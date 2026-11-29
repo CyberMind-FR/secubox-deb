@@ -37,7 +37,9 @@ async def ecrire(consigne: str, *, socket: Optional[str] = None, delai_s: float 
                                  timeout=delai_s, trust_env=False) as c:
         r = await c.post("/v1/chat/completions", json={
             "messages": [{"role": "user", "content": consigne}], "max_tokens": max_tokens,
-            "temperature": temperature, "stream": False})
+            "temperature": temperature, "stream": False,
+            # Gemma « réfléchit » sinon : la réflexion mange max_tokens et la réponse reste vide (#4058)
+            "chat_template_kwargs": {"enable_thinking": False}})
         r.raise_for_status()
         texte = (r.json().get("choices") or [{}])[0].get("message", {}).get("content")
     if not isinstance(texte, str) or not texte.strip():

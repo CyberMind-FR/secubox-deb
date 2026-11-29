@@ -116,7 +116,7 @@ input,select{background:#050b17;color:var(--texte);border:1px solid var(--trait)
         <div class="l"><span>Répliques vérifiées</span><span id="nOk">—</span></div>
         <div class="l"><span>À relire (lecture IA seule)</span><span id="nAtt" style="color:var(--orange)">—</span></div>
         <div class="l"><span>Retirées par le contrôle (jamais dites)</span><span id="nKo" style="color:var(--rouge)">—</span></div>
-        <div class="l"><span>Diapos · captures validées</span><span id="nDia">—</span></div>
+        <div class="l"><span>Diapositives</span><span id="nDia">—</span></div>
         <div class="l"><span>Balayage final (adresses, noms, jetons)</span><span id="nBal">—</span></div>
       </div>
       <ul class="controle" id="controle"></ul>
@@ -125,16 +125,8 @@ input,select{background:#050b17;color:var(--texte);border:1px solid var(--trait)
         <label>Titre<input id="eTitre" maxlength="140"></label>
         <label>Chapeau<input id="eChapeau" maxlength="400"></label>
         <button class="btn" type="button" id="bEntete">Enregistrer titre et chapeau</button>
-        <details><summary class="btn">＋ Ajouter une capture d'admin</summary>
-          <label>Page (liste blanche)<input id="cUrl" placeholder="http://127.0.0.1:…/"></label>
-          <label>Zone (sélecteur CSS, facultatif)<input id="cZone"></label>
-          <label>Sur la réplique n°<input id="cRang" type="number" min="0"></label>
-          <button class="btn" type="button" id="bCapture">Capturer et masquer</button>
-        </details>
-        <div id="captures"></div>
-        <button class="btn" type="button" id="mp4" disabled>Générer la vidéo MP4</button>
         <button class="btn prim" type="button" id="publier" disabled>Publier sur les billets</button>
-        <p class="note" id="pourquoi">Publier : brouillon prêt, balayage vide et captures validées requis.</p>
+        <p class="note" id="pourquoi">Publier : brouillon prêt et balayage vide requis.</p>
       </div>
       <h2>Rythme hebdomadaire</h2>
       <div class="cal" aria-label="Brouillons préparés chaque lundi 06:00"><div class="x">lun</div><div>mar</div><div>mer</div><div>jeu</div><div>ven</div><div>sam</div><div>dim</div></div>
@@ -143,7 +135,6 @@ input,select{background:#050b17;color:var(--texte);border:1px solid var(--trait)
       <label>Écart marquant d'un chiffre (%)<input id="rEcart" type="number" min="1" max="500"></label>
       <label>Voix 1<input id="rVoix1" maxlength="40"></label>
       <label>Voix 2<input id="rVoix2" maxlength="40"></label>
-      <label>Rétention des MP4 (jours)<input id="rMp4" type="number" min="1" max="365"></label>
       <label><span><input id="rGpu" type="checkbox"> voix sur GPU (suspend Gemma pendant la voix)</span></label>
       <button class="btn" type="button" id="bReglages">Enregistrer les réglages</button>
     </section>
@@ -314,36 +305,17 @@ input,select{background:#050b17;color:var(--texte);border:1px solid var(--trait)
   function rendreValidation() {
     var e = ETAT; if (!e) return; var v = e.verification || {};
     $('nOk').textContent = (v.verifiee || 0) + ' / ' + e.repliques.length; $('nAtt').textContent = v.ia_seule || 0; $('nKo').textContent = v.retiree || 0;
-    var caps = e.captures || {}, ids = Object.keys(caps), valid = ids.filter(function (i) { return caps[i].etat === 'validee'; });
-    $('nDia').textContent = (e.images || []).length + ' · ' + valid.length;
+    $('nDia').textContent = (e.images || []).length;
     var ul = $('controle'); vider(ul);
     if (CONTROLE) { $('nBal').textContent = CONTROLE.motifs.length ? CONTROLE.motifs.length + ' motif(s)' : '0 — publiable'; $('nBal').style.color = CONTROLE.motifs.length ? 'var(--rouge)' : 'var(--vert)';
       CONTROLE.motifs.forEach(function (m) { ul.appendChild(el('li', '', m.motif + ' — ' + m.ou)); }); }
     else { $('nBal').textContent = '—'; $('nBal').style.color = ''; }
-    var z = $('captures'); vider(z);
-    ids.forEach(function (i) {
-      var c = caps[i], b = el('div', 'cap'); var im = el('img'); im.alt = 'capture ' + i; im.src = fichier('captures/' + c.png); b.appendChild(im);
-      b.appendChild(el('span', 'chip ' + (c.etat === 'validee' ? 'ok' : c.etat === 'refusee' || c.etat === 'rejetee' ? 'ko' : 'att'), c.etat + ' · ' + c.masques + ' zone(s) masquée(s)'));
-      (c.controle || []).forEach(function (m) { b.appendChild(el('div', 'motifs', m.motif + ' — ' + m.ou)); });
-      if (c.etat === 'a_valider') { var o = el('div', 'outils'), a = el('button', 'btn petit prim', 'Floutage correct : valider'), n = el('button', 'btn petit', 'Rejeter'); a.type = n.type = 'button';
-        a.addEventListener('click', function () { valider(i, true); }); n.addEventListener('click', function () { valider(i, false); }); o.appendChild(a); o.appendChild(n); b.appendChild(o); }
-      z.appendChild(b);
-    });
-    var enAttente = ids.some(function (i) { return caps[i].etat === 'a_valider'; });
-    var ok = e.statut === 'pret' && CONTROLE && !CONTROLE.motifs.length && !enAttente;
-    $('publier').disabled = !ok; $('mp4').disabled = e.statut !== 'pret';
+    var ok = e.statut === 'pret' && CONTROLE && !CONTROLE.motifs.length;
+    $('publier').disabled = !ok;
     $('pourquoi').textContent = e.statut === 'publie' ? 'Publié.' : ok ? 'Prêt : la publication attend votre clic.' :
-      'Publier : ' + (e.statut !== 'pret' ? 'production non terminée' : !CONTROLE ? 'balayage en cours' : CONTROLE.motifs.length ? 'le balayage a trouvé des motifs' : 'captures à valider');
+      'Publier : ' + (e.statut !== 'pret' ? 'production non terminée' : !CONTROLE ? 'balayage en cours' : 'le balayage a trouvé des motifs');
   }
-  function valider(cid, accord) { api('/' + encodeURIComponent(courant) + '/capture/' + encodeURIComponent(cid) + '/valider', 'POST', { accord: accord }).then(function () { ETAT = null; chargerBrouillon(); }).catch(function (e) { toast(e.message); }); }
-  $('bCapture').addEventListener('click', function () {
-    var rang = $('cRang').value === '' ? null : Number($('cRang').value);
-    api('/' + encodeURIComponent(courant) + '/capture', 'POST', { url: $('cUrl').value.trim(), zone: $('cZone').value.trim() || null, rang: rang })
-      .then(function (c) { toast(c.etat === 'refusee' ? 'Capture refusée par le contrôle : non publiable.' : 'Capture à valider visuellement.'); ETAT = null; chargerBrouillon(); })
-      .catch(function (e) { toast(e.message); });
-  });
   $('bEntete').addEventListener('click', function () { api('/' + encodeURIComponent(courant) + '/entete', 'POST', { titre: $('eTitre').value, chapeau: $('eChapeau').value }).then(function () { toast('Titre enregistré.'); ETAT = null; chargerBrouillon(); }).catch(function (e) { toast(e.message); }); });
-  $('mp4').addEventListener('click', function () { api('/' + encodeURIComponent(courant) + '/mp4', 'POST').then(function () { toast('Vidéo MP4 mise en file.'); }).catch(function (e) { toast(e.message); }); });
   $('publier').addEventListener('click', function () {
     if (!window.confirm('Publier sur les billets (public, Internet) ?')) return;
     $('publier').disabled = true;
@@ -352,9 +324,9 @@ input,select{background:#050b17;color:var(--texte);border:1px solid var(--trait)
   });
 
   // ---- réglages ----
-  function chargerReglages() { api('/reglages').then(function (r) { $('rSeuil').value = r.seuil; $('rEcart').value = Math.round(r.ecart * 100); $('rVoix1').value = r.voix1; $('rVoix2').value = r.voix2; $('rMp4').value = r.mp4_jours; $('rGpu').checked = !!r.voix_gpu; }).catch(function () {}); }
+  function chargerReglages() { api('/reglages').then(function (r) { $('rSeuil').value = r.seuil; $('rEcart').value = Math.round(r.ecart * 100); $('rVoix1').value = r.voix1; $('rVoix2').value = r.voix2; $('rGpu').checked = !!r.voix_gpu; }).catch(function () {}); }
   $('bReglages').addEventListener('click', function () {
-    api('/reglages', 'POST', { seuil: Number($('rSeuil').value), ecart: Number($('rEcart').value) / 100, voix1: $('rVoix1').value.trim(), voix2: $('rVoix2').value.trim(), mp4_jours: Number($('rMp4').value), voix_gpu: $('rGpu').checked })
+    api('/reglages', 'POST', { seuil: Number($('rSeuil').value), ecart: Number($('rEcart').value) / 100, voix1: $('rVoix1').value.trim(), voix2: $('rVoix2').value.trim(), voix_gpu: $('rGpu').checked })
       .then(function () { toast('Réglages enregistrés.'); chargerEtat(); }).catch(function (e) { toast(e.message); });
   });
 
