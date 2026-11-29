@@ -64,18 +64,6 @@ class Entete(BaseModel):
     chapeau: str = Field(default="", max_length=400)
 
 
-class Capture(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    url: str = Field(min_length=8, max_length=300)
-    zone: Optional[str] = Field(default=None, max_length=200)
-    rang: Optional[int] = Field(default=None, ge=0, le=10000)
-
-
-class Accord(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    accord: bool
-
-
 def _outils_reels(base: Path) -> production.Outils:
     r = reglages.lire(base)
     return production.Outils(sources=Sources(r["gk2_base"], jeton_ai_lecture(r["gk2_aud"])),
@@ -254,43 +242,6 @@ def creer_app(base: Optional[Path] = None, outils: Optional[production.Outils] =
             raise HTTPException(404, "réplique introuvable")
         except Exception as exc:  # noqa: BLE001 — moteur indisponible (voix GPU en cours, arrêté…)
             raise HTTPException(503, f"réécriture impossible ({type(exc).__name__})")
-
-    @app.post("/{ident}/capture", dependencies=G)
-    async def prendre_capture(ident: str, corps: Capture):
-        _etat(ident)
-        d = production.dossier(base, ident)
-        cid = f"c{int(time.time())}{os.urandom(2).hex()}"
-        try:
-            res = await capture.capturer(corps.url, corps.zone, d / "captures" / f"{cid}.png")
-        except ValueError as exc:
-            raise HTTPException(422, str(exc))
-        capture.enregistrer_capture(d, cid, res)
-        reg = capture._lire(d)
-        reg[cid]["rang"] = corps.rang
-        capture._ecrire(d, reg)
-        return {"id": cid, **reg[cid]}
-
-    @app.post("/{ident}/capture/{cid}/valider", dependencies=G)
-    async def valider(ident: str, cid: str, corps: Accord):
-        _etat(ident)
-        try:
-            etat = capture.valider_capture(production.dossier(base, ident), cid, corps.accord)
-        except KeyError:
-            raise HTTPException(404, "capture introuvable")
-        except ValueError as exc:
-            raise HTTPException(409, str(exc))
-        production.rouvrir_montage(base, ident)        # la diapo change, pas les voix
-        if production.lire_etat(base, ident)["etapes"][-1]["etat"] == "a_faire":
-            await file.mettre(ident)
-        return {"id": cid, "etat": etat}
-
-    @app.post("/{ident}/mp4", dependencies=G)
-    async def mp4(ident: str):
-        e = _etat(ident)
-        if e.get("statut") != "pret":
-            raise HTTPException(409, "montage non fait")
-        await file.mettre(ident, "mp4")
-        return {"mp4": "en file"}
 
     @app.get("/{ident}/controle", dependencies=G)
     async def controle(ident: str):
