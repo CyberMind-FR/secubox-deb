@@ -158,6 +158,29 @@ def creer_app(base: Optional[Path] = None, outils: Optional[production.Outils] =
                         "cle": cle, "evolutions": _apercu(s, o.magasin.dernier_valide(cle), ecart)})
         return {"sujets": out}
 
+    cache_graphe: Dict[str, Any] = {}
+
+    @app.get("/graphe", dependencies=G)
+    async def graphe_relations(frais: int = 0):
+        """Graphe campagnes ↔ acteurs ↔ cibles (#4066) : relit les dossiers des sujets liés ; cache 10 min."""
+        from .graphe import construire
+        if not frais and cache_graphe.get("t", 0) > time.time() - 600:
+            return cache_graphe["g"]
+        try:
+            sujets = await o.sources.lister()
+            sem = asyncio.Semaphore(4)
+
+            async def un(s):
+                async with sem:
+                    return f"{s['genre']}/{s['id']}", await o.sources.dossier(s["genre"], s["id"])
+            dossiers = dict(await asyncio.gather(*(un(s) for s in sujets
+                                                   if s.get("genre") in ("campagne", "acteur") and s.get("id"))))
+        except Exception as e:  # noqa: BLE001 — gk2 injoignable : le panneau le dit, sans détail
+            raise HTTPException(502, f"gk2 injoignable ({type(e).__name__})")
+        g = {**construire(sujets, dossiers), "genere_le": int(time.time())}
+        cache_graphe.update(t=time.time(), g=g)
+        return g
+
     @app.get("/evolutions", dependencies=G)
     async def evolutions_completes():
         """Évolutions complètes de chaque sujet (relit chaque dossier) : pour l'hebdomadaire."""

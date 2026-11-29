@@ -67,6 +67,7 @@ mv -f "$unites/secubox-ai-emissions.service.d/reseau.conf.tmp" "$unites/secubox-
 # 3. relais : fichiers + deux lignes + onglet (idempotent)
 install -m 0644 "$paquet/relais/emissions_relais.py" "$relais/emissions_relais.py"
 install -m 0644 "$paquet/relais/emissions.html" "$relais/emissions.html"
+install -m 0644 "$paquet/relais/graphe.html" "$relais/graphe.html"
 if ! grep -q '^import emissions_relais' "$relais/relais.py"; then
   cp -p "$relais/relais.py" "$relais/relais.py.avant-emissions"
   printf '\nimport emissions_relais  # noqa: E402\nemissions_relais.brancher(app, _local)\n' >> "$relais/relais.py"

@@ -1,0 +1,213 @@
+<!doctype html>
+<!--
+SPDX-License-Identifier: LicenseRef-CMSD-1.0
+Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+See LICENCE-CMSD-1.0.md for terms.
+Graphe des campagnes, acteurs et cibles (#4066) : onglet « Graphe » du relais IA de gk0. SVG maison, aucun CDN ;
+tout texte venu de gk2 est posé par textContent. API : /api/v1/ai/emissions/graphe (relais, Host local seulement).
+-->
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Graphe des menaces</title>
+<style>
+:root{--fond:#070d1a;--plan:#0e1a30;--plan2:#13223d;--trait:rgba(110,160,255,.18);--texte:#e8eefc;--doux:#9fb0d0;--faible:#6c7da0;
+  --cyan:#3fc1f2;--vert:#38d39f;--orange:#ffad42;--rouge:#ff5d6c;--violet:#a98bff;
+  --f-titre:Georgia,"Times New Roman",serif;--f-texte:"IBM Plex Sans",system-ui,sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 420px at 80% -10%,rgba(63,193,242,.12),transparent 60%),var(--fond);color:var(--texte);font:14px/1.45 var(--f-texte)}
+.page{padding:18px 16px 40px;max-width:1440px;margin:0 auto;display:grid;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font:600 1.7rem/1.1 var(--f-titre);margin:0}
+.sous{color:var(--doux);font-size:.85rem}
+nav{margin-left:auto;display:flex;gap:8px}
+nav a{font:600 .72rem var(--f-mono);color:var(--doux);text-decoration:none;border:1px solid var(--trait);border-radius:999px;padding:3px 10px}
+nav a.on{color:var(--cyan);border-color:var(--cyan)}
+.grille{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,320px)}
+@media (max-width:1000px){.grille{grid-template-columns:1fr}}
+.pan{background:linear-gradient(160deg,var(--plan2),var(--plan));border:1px solid var(--trait);border-radius:14px;padding:14px;min-width:0;display:grid;gap:10px;align-content:start}
+.pan h2{font:600 .78rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faible);margin:0}
+.outils{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:.8rem;color:var(--doux)}
+.outils label{display:flex;gap:5px;align-items:center;cursor:pointer}
+.outils input[type=range]{width:90px}
+button{background:transparent;color:var(--cyan);border:1px solid var(--cyan);border-radius:8px;padding:4px 10px;font:600 .75rem var(--f-texte);cursor:pointer}
+.kpis{display:flex;gap:10px;flex-wrap:wrap}
+.kpi{border:1px solid var(--trait);border-radius:10px;padding:6px 10px;background:rgba(8,16,32,.5)}
+.kpi b{display:block;font:600 1.15rem var(--f-mono)}.kpi span{font-size:.7rem;color:var(--faible)}
+svg{width:100%;height:620px;background:#050b17;border:1px solid var(--trait);border-radius:12px;touch-action:none;cursor:grab}
+@media (max-width:700px){svg{height:440px}}
+.arete{stroke:rgba(110,160,255,.28)}.arete.lien{stroke:var(--orange);stroke-opacity:.55}
+.arete.on{stroke-opacity:1;stroke:var(--texte)}
+.noeud{cursor:pointer}.noeud text{font:10px var(--f-mono);fill:var(--doux);pointer-events:none}
+.noeud.campagne circle{fill:var(--cyan)}.noeud.acteur circle{fill:var(--violet)}.noeud.cible rect{fill:var(--vert)}
+.noeud circle,.noeud rect{stroke:#050b17;stroke-width:2}
+.noeud.sel circle,.noeud.sel rect{stroke:var(--texte);stroke-width:2.5}
+.noeud.pale{opacity:.18}.arete.pale{opacity:.08}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.75rem;color:var(--doux)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:.82rem}dt{color:var(--faible)}dd{margin:0}
+ul{margin:0;padding-left:18px;font-size:.82rem;display:grid;gap:4px}
+.note{color:var(--faible);font-size:.78rem;margin:0}
+.motif{font:.68rem var(--f-mono);color:var(--orange)}
+</style></head>
+<body><div class="page">
+  <header>
+    <h1>Graphe des menaces</h1>
+    <span class="sous">Campagnes, acteurs et cibles de gk2, reliés par les liens calculés sur 90 jours</span>
+    <nav><a href="/emissions">Émissions</a><a class="on" href="/graphe">Graphe</a></nav>
+  </header>
+  <div class="kpis" id="kpis"></div>
+  <div class="grille">
+    <section class="pan" aria-labelledby="hG">
+      <h2 id="hG">Relations</h2>
+      <div class="outils">
+        <label><input type="checkbox" data-t="campagne" checked> campagnes</label>
+        <label><input type="checkbox" data-t="acteur" checked> acteurs</label>
+        <label><input type="checkbox" data-t="cible" checked> cibles</label>
+        <label><input type="checkbox" id="isoles"> sujets isolés</label>
+        <label>force des liens ≥ <input type="range" id="force" min="1" max="4" value="1"><b id="forceV">1</b></label>
+        <button id="frais" type="button">Relire gk2</button>
+      </div>
+      <svg id="g" role="img" aria-label="Graphe des relations entre campagnes, acteurs et cibles"></svg>
+      <div class="leg"><span><i style="background:var(--cyan)"></i>campagne</span><span><i style="background:var(--violet)"></i>acteur</span>
+        <span><i style="background:var(--vert);border-radius:2px"></i>cible (vhost)</span><span><i style="background:var(--orange);height:3px;border-radius:0"></i>lien entre sujets</span>
+        <span>taille = bannissements sur 90 jours</span></div>
+    </section>
+    <section class="pan" aria-labelledby="hD" aria-live="polite">
+      <h2 id="hD">Détail</h2>
+      <div id="detail"><p class="note">Cliquez un nœud. Glisser déplace un nœud ; molette ou pincement pour zoomer ; glisser le fond pour se déplacer.</p></div>
+      <p class="note">Un lien est posé par gk2 quand au moins deux motifs concordent : cibles, opérateurs, blocs /24 ou adresses en commun, rythme horaire. Un lien n'est pas une attribution. Aucune adresse n'est affichée.</p>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var API = '/api/v1/ai/emissions', NS = 'http://www.w3.org/2000/svg';
+  var $ = function (i) { return document.getElementById(i); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function sv(t, a) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  function vider(e) { while (e.firstChild) e.removeChild(e.firstChild); }
+  function nb(n) { return Number(n || 0).toLocaleString('fr-FR'); }
+  var DONNEES = null, N = [], A = [], SEL = null, vue = { x: 0, y: 0, k: 1 }, svg = $('g'), racine = sv('g', {});
+  svg.appendChild(racine);
+  var MOTIFS = { cibles: 'cibles communes', operateurs: 'opérateurs communs', blocs24_communs: 'blocs /24 communs', adresses_communes: 'adresses communes', rythme: 'rythme horaire' };
+
+  function charger(frais) {
+    fetch(API + '/graphe' + (frais ? '?frais=1' : '')).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.detail || r.status); return d; }); })
+      .then(function (d) { DONNEES = d; construire(); })
+      .catch(function (e) { vider($('detail')); $('detail').appendChild(el('p', 'note', 'Graphe indisponible : ' + e.message)); });
+  }
+  function rayon(n) { return n.type === 'cible' ? 7 : 5 + Math.min(22, Math.sqrt(n.bans || 0) / 5); }
+  function filtres() {
+    var t = {}; document.querySelectorAll('[data-t]').forEach(function (c) { t[c.dataset.t] = c.checked; });
+    return { t: t, f: +$('force').value, iso: $('isoles').checked };
+  }
+  function construire() {
+    var f = filtres(), garde = {}, pos = {};
+    N.forEach(function (n) { pos[n.id] = n; });
+    A = DONNEES.aretes.filter(function (a) { return a.type === 'cible' || a.force >= f.f; });
+    var deg = {}; A.forEach(function (a) { deg[a.de] = (deg[a.de] || 0) + 1; deg[a.a] = (deg[a.a] || 0) + 1; });
+    N = DONNEES.noeuds.filter(function (n) { return f.t[n.type] && (f.iso || deg[n.id]); }).map(function (n) {
+      var p = pos[n.id]; var o = Object.assign({}, n, { r: rayon(n), x: p ? p.x : (Math.random() - .5) * 600, y: p ? p.y : (Math.random() - .5) * 400, vx: 0, vy: 0 });
+      garde[n.id] = o; return o; });
+    A = A.filter(function (a) { return garde[a.de] && garde[a.a]; }).map(function (a) { return Object.assign({}, a, { s: garde[a.de], t: garde[a.a] }); });
+    kpis(); dessiner(); simuler(300);
+  }
+  function kpis() {
+    var z = $('kpis'); vider(z);
+    function k(v, l) { var d = el('div', 'kpi'); d.appendChild(el('b', '', v)); d.appendChild(el('span', '', l)); z.appendChild(d); }
+    var c = { campagne: 0, acteur: 0, cible: 0 }; DONNEES.noeuds.forEach(function (n) { c[n.type]++; });
+    k(nb(c.campagne), 'campagnes'); k(nb(c.acteur), 'acteurs'); k(nb(c.cible), 'cibles');
+    k(nb(DONNEES.aretes.filter(function (a) { return a.type === 'lien'; }).length), 'liens entre sujets');
+    k(new Date(DONNEES.genere_le * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), 'relu à');
+  }
+  var gA, gN;
+  function dessiner() {
+    vider(racine); gA = sv('g', {}); gN = sv('g', {}); racine.appendChild(gA); racine.appendChild(gN);
+    A.forEach(function (a) { a.el = sv('line', { 'class': 'arete ' + a.type, 'stroke-width': a.type === 'lien' ? 1 + a.force : 1 }); gA.appendChild(a.el); });
+    N.forEach(function (n) {
+      var g = sv('g', { 'class': 'noeud ' + n.type, tabindex: 0, role: 'button' });
+      g.appendChild(n.type === 'cible' ? sv('rect', { x: -n.r, y: -n.r, width: 2 * n.r, height: 2 * n.r, rx: 2 }) : sv('circle', { r: n.r }));
+      var t = sv('text', { x: n.r + 3, y: 3 }); t.textContent = n.type === 'cible' ? n.nom : (n.nom.length > 28 ? n.nom.slice(0, 27) + '…' : n.nom); g.appendChild(t);
+      var ti = sv('title', {}); ti.textContent = n.nom + (n.bans ? ' · ' + nb(n.bans) + ' bans' : ''); g.appendChild(ti);
+      g.addEventListener('pointerdown', function (e) { e.stopPropagation(); tirer(e, n); });
+      g.addEventListener('click', function () { choisir(n); });
+      g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(n); } });
+      n.el = g; gN.appendChild(g);
+    });
+    poser(); surligner();
+  }
+  function poser() {
+    A.forEach(function (a) { a.el.setAttribute('x1', a.s.x); a.el.setAttribute('y1', a.s.y); a.el.setAttribute('x2', a.t.x); a.el.setAttribute('y2', a.t.y); });
+    N.forEach(function (n) { n.el.setAttribute('transform', 'translate(' + n.x + ',' + n.y + ')'); });
+    racine.setAttribute('transform', 'translate(' + (svg.clientWidth / 2 + vue.x) + ',' + (svg.clientHeight / 2 + vue.y) + ') scale(' + vue.k + ')');
+  }
+  var anim = null, chaleur = 0;
+  function simuler(pas) {
+    chaleur = Math.max(chaleur, pas); if (anim) return;
+    (function tour() {
+      for (var i = 0; i < 2 && chaleur > 0; i++, chaleur--) etape(Math.min(1, chaleur / 120 + .05));
+      poser(); anim = chaleur > 0 ? requestAnimationFrame(tour) : null;
+    })();
+  }
+  function etape(alpha) {
+    var i, j, a, b, dx, dy, d2, d, f;
+    for (i = 0; i < N.length; i++) for (j = i + 1; j < N.length; j++) {
+      a = N[i]; b = N[j]; dx = b.x - a.x; dy = b.y - a.y; d2 = dx * dx + dy * dy || 1; d = Math.sqrt(d2);
+      f = 900 * alpha / d2; if (d < a.r + b.r + 8) f += .5 * alpha;
+      a.vx -= f * dx / d; a.vy -= f * dy / d; b.vx += f * dx / d; b.vy += f * dy / d;
+    }
+    A.forEach(function (l) {
+      dx = l.t.x - l.s.x; dy = l.t.y - l.s.y; d = Math.sqrt(dx * dx + dy * dy) || 1;
+      var lg = l.type === 'lien' ? 110 : 70; f = (d - lg) * .02 * alpha;
+      l.s.vx += f * dx / d; l.s.vy += f * dy / d; l.t.vx -= f * dx / d; l.t.vy -= f * dy / d;
+    });
+    N.forEach(function (n) { n.vx -= n.x * .004 * alpha; n.vy -= n.y * .004 * alpha; if (!n.fixe) { n.x += n.vx; n.y += n.vy; } n.vx *= .6; n.vy *= .6; });
+  }
+  function versGraphe(e) { var r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left - r.width / 2 - vue.x) / vue.k, y: (e.clientY - r.top - r.height / 2 - vue.y) / vue.k }; }
+  function tirer(e, n) {
+    n.fixe = true; svg.setPointerCapture(e.pointerId);
+    function bouge(ev) { var p = versGraphe(ev); n.x = p.x; n.y = p.y; simuler(40); }
+    function fin() { n.fixe = false; svg.removeEventListener('pointermove', bouge); svg.removeEventListener('pointerup', fin); }
+    svg.addEventListener('pointermove', bouge); svg.addEventListener('pointerup', fin);
+  }
+  svg.addEventListener('pointerdown', function (e) {
+    var x0 = e.clientX - vue.x, y0 = e.clientY - vue.y; svg.setPointerCapture(e.pointerId);
+    function bouge(ev) { vue.x = ev.clientX - x0; vue.y = ev.clientY - y0; poser(); }
+    function fin() { svg.removeEventListener('pointermove', bouge); svg.removeEventListener('pointerup', fin); }
+    svg.addEventListener('pointermove', bouge); svg.addEventListener('pointerup', fin);
+  });
+  svg.addEventListener('wheel', function (e) { e.preventDefault(); vue.k = Math.max(.3, Math.min(4, vue.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); poser(); }, { passive: false });
+
+  function voisins(n) { var v = {}; v[n.id] = 1; A.forEach(function (a) { if (a.s === n) v[a.t.id] = 1; if (a.t === n) v[a.s.id] = 1; }); return v; }
+  function surligner() {
+    var v = SEL ? voisins(SEL) : null;
+    N.forEach(function (n) { n.el.classList.toggle('sel', n === SEL); n.el.classList.toggle('pale', !!v && !v[n.id]); });
+    A.forEach(function (a) { var on = SEL && (a.s === SEL || a.t === SEL); a.el.classList.toggle('on', !!on); a.el.classList.toggle('pale', !!SEL && !on); });
+  }
+  function choisir(n) {
+    SEL = SEL === n ? null : n; surligner();
+    var z = $('detail'); vider(z); if (!SEL) return;
+    z.appendChild(el('h3', '', n.nom));
+    var dl = el('dl'); function l(k, v) { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', v)); }
+    l('Type', n.type); l('Bannissements (90 j)', nb(n.bans));
+    if (n.type !== 'cible') { l('Vagues', nb(n.vagues)); l('Retours', nb(n.recurrences)); }
+    z.appendChild(dl);
+    var ls = A.filter(function (a) { return a.s === n || a.t === n; });
+    if (ls.length) {
+      z.appendChild(el('p', 'note', ls.length + ' relation(s)'));
+      var ul = el('ul');
+      ls.sort(function (a, b) { return (b.force || 0) - (a.force || 0); }).forEach(function (a) {
+        var o = a.s === n ? a.t : a.s, li = el('li'), b = el('a', '', o.nom); b.href = '#'; b.style.color = 'var(--cyan)';
+        b.addEventListener('click', function (e) { e.preventDefault(); choisir(o); }); li.appendChild(b);
+        Object.keys(a.motifs || {}).forEach(function (m) { var v = a.motifs[m]; li.appendChild(el('div', 'motif', (MOTIFS[m] || m) + ' : ' + (Array.isArray(v) ? v.join(', ') : nb(v)))); });
+        ul.appendChild(li);
+      });
+      z.appendChild(ul);
+    }
+  }
+  document.querySelectorAll('.outils input').forEach(function (c) { c.addEventListener('input', function () { $('forceV').textContent = $('force').value; if (DONNEES) { SEL = null; construire(); } }); });
+  $('frais').addEventListener('click', function () { charger(true); });
+  window.addEventListener('resize', poser);
+  charger(false);
+})();
+</script></body></html>
