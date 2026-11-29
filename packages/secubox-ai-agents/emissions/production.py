@@ -214,7 +214,8 @@ async def _etape(nom: str, base: Path, etat: Dict[str, Any], o: Outils) -> None:
         dites = dialogue.dites(etat["repliques"])
         if not dites:
             raise RuntimeError("aucune réplique à dire : toutes retirées")
-        dire = o.dire or (lambda b, reps, v, g: dire_reel(b, reps, v, g, r["voix_url"]))
+        dire = o.dire or (lambda b, reps, v, g: dire_reel(b, reps, v, g,
+                                                          r.get("voix_url_gpu") if g else r["voix_url"]))
         fichiers = await dire(d, etat["repliques"], {1: r["voix1"], 2: r["voix2"]}, bool(r["voix_gpu"]))
         etat["voix_fichiers"] = [Path(f).name for f in fichiers]
     elif nom == "montage":
