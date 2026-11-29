@@ -39,7 +39,8 @@ async def ecrire(consigne: str, *, socket: Optional[str] = None, delai_s: float 
             "messages": [{"role": "user", "content": consigne}], "max_tokens": max_tokens,
             "temperature": temperature, "stream": False,
             # Gemma « réfléchit » sinon : la réflexion mange max_tokens et la réponse reste vide (#4058)
-            "chat_template_kwargs": {"enable_thinking": False}})
+            "chat_template_kwargs": {"enable_thinking": False},
+            "repeat_penalty": 1.15, "frequency_penalty": 0.4, "presence_penalty": 0.3})
         r.raise_for_status()
         texte = (r.json().get("choices") or [{}])[0].get("message", {}).get("content")
     if not isinstance(texte, str) or not texte.strip():
@@ -93,3 +94,20 @@ def dites(repliques: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 def associer_diapos(repliques: List[Dict[str, Any]], graphs: List[Dict[str, Any]]) -> Dict[int, str]:
     """Rang → id de graphique, sur les seules répliques dites (Task 8 `associer`)."""
     return graphiques.associer(dites(repliques), graphs)
+
+
+REPLIQUES_MAX = 50
+
+
+def epurer(reps: List[Dict[str, Any]], maximum: int = REPLIQUES_MAX) -> List[Dict[str, Any]]:
+    """Retire les redites (même texte, casse et ponctuation ignorées) et borne la longueur ; renumérote."""
+    vus, out = set(), []
+    for r in reps:
+        cle = re.sub(r"[^\w]+", " ", r["texte"].lower()).strip()
+        if not cle or cle in vus:
+            continue
+        vus.add(cle)
+        out.append({**r, "rang": len(out)})
+        if len(out) >= maximum:
+            break
+    return out

@@ -45,6 +45,9 @@ def cle_fichier(chemin: Path = CLE_DEFAUT, facultative: bool = True) -> Callable
 
 
 class MoteurVoix:
+    essais_503 = 40
+    pause_503 = 5.0
+
     """Client minimal du worker : `dire(texte, voix, format_="mp3") -> bytes`. Toute défaillance lève RuntimeError."""
 
     def __init__(self, url: str = WORKER, cle: Callable[[], str] = cle_fichier(), uds: Optional[str] = None) -> None:
@@ -55,10 +58,15 @@ class MoteurVoix:
         transport = httpx.AsyncHTTPTransport(uds=self.uds) if self.uds else None
         cle = self._cle()
         entetes = {"Authorization": f"Bearer {cle}"} if cle else {}
+        import asyncio
         try:
             async with httpx.AsyncClient(trust_env=False, transport=transport,
                                          timeout=httpx.Timeout(delai_s, connect=10.0)) as c:
-                r = await c.post(self.url + "/v1/audio/speech", json=charge, headers=entetes)
+                for essai in range(self.essais_503):
+                    r = await c.post(self.url + "/v1/audio/speech", json=charge, headers=entetes)
+                    if r.status_code != 503:
+                        break
+                    await asyncio.sleep(self.pause_503)      # moteur qui charge encore son modèle (#4058)
         except (httpx.HTTPError, OSError) as e:
             raise RuntimeError(f"worker de voix injoignable ({type(e).__name__})") from e
         if r.status_code >= 400:
