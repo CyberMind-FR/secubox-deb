@@ -93,3 +93,12 @@ def test_consigne_porte_le_resume_du_dossier():
     assert "21111" in t and "Datacamp Limited" in t and "gitea.gk2.secubox.in 72" in t
     assert "Première lecture" not in t and "secubox.in 0" not in t
     assert "30 et 50 répliques" in t
+
+
+def test_epurer_redites_et_borne():
+    from emissions.dialogue import epurer
+    reps = [{"rang": i, "voix": 1 + i % 2, "texte": t} for i, t in enumerate(
+        ["Bonjour.", "Les chiffres.", "bonjour !", "Les chiffres"] + [f"Fait {n}." for n in range(80)])]
+    out = epurer(reps)
+    assert len(out) == 50 and out[0]["texte"] == "Bonjour." and out[1]["texte"] == "Les chiffres."
+    assert [r["rang"] for r in out] == list(range(50))

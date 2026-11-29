@@ -195,7 +195,7 @@ async def _etape(nom: str, base: Path, etat: Dict[str, Any], o: Outils) -> None:
     elif nom == "dialogue":
         sortie = await o.ecrire((d / "consigne.txt").read_text(encoding="utf-8"))
         _ecrire_texte(d / "dialogue.txt", sortie)
-        reps = dialogue.decouper(sortie)
+        reps = dialogue.epurer(dialogue.decouper(sortie))
         if not reps:
             raise RuntimeError("le moteur n'a rendu aucune réplique V1/V2")
         etat["repliques"] = reps
