@@ -3846,3 +3846,10 @@ Essai sur gk2 : zéro écart, 5 fichiers réécrits, Unbound ni rechargé ni red
 - gk3 : marqueur de profil corrigé mobile->lite (mobile aurait coupé 57 modules) ; apply NON lancé (lite périmé,
   VoiceStudio retiré). secubox-streamlit : fuite métriques #3813 réglée plus tôt.
 - Refus du cadrage offensif (hack-back) ; design réponse graduée défensive livré (#3827).
+
+## 2026-11-29 — Relais IA gk0 : émissions et onglet Graphe (ref #4058, #4066)
+
+- Émissions : clé de sujet toujours « genre/id » (gk2 envoie « genre:id », tout lancement échouait) — PR #4065, installé gk0.
+- Onglet Graphe (`/graphe`) : campagnes ↔ acteurs ↔ cibles depuis les liens de `rapports.py` ; route
+  `/api/v1/ai/emissions/graphe` (cache 10 min, aucune IP, test dédié) ; SVG maison sans CDN — PR #4067, installé gk0
+  (14 campagnes, 20 acteurs, 19 cibles, 19 liens). Rendu non vérifié visuellement.
