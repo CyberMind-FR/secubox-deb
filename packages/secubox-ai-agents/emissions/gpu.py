@@ -126,11 +126,40 @@ def par_relais(fichier: Path = VERROU, base: str = RELAIS) -> VerrouGPU:
 
     async def arreter() -> None:
         await _poster("/moteur/arreter")
+        await moteur_voix_gpu(True)                     # VRAM libérée : le moteur de voix GPU prend la place
 
     async def relancer() -> None:
-        await _poster("/moteur/demarrer")
+        try:
+            await moteur_voix_gpu(False)
+        finally:
+            await _poster("/moteur/demarrer")           # Gemma relancé même si l'arrêt de la voix échoue
 
     return VerrouGPU(fichier, arreter, relancer)
+
+
+UNITE_VOIX_GPU = "voicestudio-worker-gpu.service"
+URL_VOIX_GPU = "http://127.0.0.1:3911"
+
+
+async def moteur_voix_gpu(allumer: bool, unite: str = UNITE_VOIX_GPU, url: str = URL_VOIX_GPU,
+                          attente_s: float = 240.0) -> None:
+    """Démarre (et attend qu'il réponde) ou arrête le moteur Voice Studio GPU de gk0 (unité utilisateur, #4057)."""
+    import asyncio
+    import httpx
+    p = await asyncio.create_subprocess_exec("systemctl", "--user", "start" if allumer else "stop", unite)
+    if await p.wait() != 0:
+        raise RuntimeError(f"systemctl {'start' if allumer else 'stop'} {unite} a échoué")
+    if not allumer:
+        return
+    fin = asyncio.get_running_loop().time() + attente_s
+    async with httpx.AsyncClient(trust_env=False, timeout=5.0) as c:
+        while asyncio.get_running_loop().time() < fin:
+            try:
+                await c.get(url + "/")
+                return
+            except httpx.TransportError:
+                await asyncio.sleep(3)
+    raise RuntimeError("moteur de voix GPU muet après démarrage")
 
 
 class SansSuspension:
