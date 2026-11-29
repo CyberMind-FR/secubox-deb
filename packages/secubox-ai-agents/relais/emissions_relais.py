@@ -35,6 +35,7 @@ ENTETE_CLE = "X-Emissions-Cle"
 SOCKET = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "secubox-ai-emissions/emissions.sock"
 JETON = Path.home() / ".config/secubox-ai-jeton/jeton"
 PAGE = Path(__file__).parent / "emissions.html"
+PAGE_GRAPHE = Path(__file__).parent / "graphe.html"   # #4066
 API = "/api/v1/ai/emissions"
 CHEMIN_RE = re.compile(r"^[A-Za-z0-9/_.-]{1,160}$")
 CORPS_MAX = 256 * 1024
@@ -80,6 +81,11 @@ def brancher(app, local) -> None:
     def page(request: Request):
         local(request)
         return FileResponse(PAGE, headers={"Cache-Control": "no-store"})
+
+    @app.get("/graphe")
+    def page_graphe(request: Request):
+        local(request)
+        return FileResponse(PAGE_GRAPHE, headers={"Cache-Control": "no-store"})
 
     @app.api_route(API + "/{chemin:path}", methods=["GET", "POST", "DELETE"])
     async def relayer(chemin: str, request: Request):
