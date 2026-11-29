@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from . import capture, consigne as consigne_mod, dialogue, evolutions as evolutions_mod, graphiques, montage, reglages
+from . import trame
 
 log = logging.getLogger("secubox-ai-emissions.production")
 
@@ -193,9 +194,14 @@ async def _etape(nom: str, base: Path, etat: Dict[str, Any], o: Outils) -> None:
                                       list(faits.values()))
         _ecrire_texte(d / "consigne.txt", texte)
     elif nom == "dialogue":
-        sortie = await o.ecrire((d / "consigne.txt").read_text(encoding="utf-8"))
-        _ecrire_texte(d / "dialogue.txt", sortie)
-        reps = dialogue.epurer(dialogue.decouper(sortie))
+        if r.get("trame", True):          # #4074 : répliques tirées du dossier, Gemma ne fait que reformuler
+            base = [x for dos in _faits(d).values() for x in trame.construire(dos)]
+            reps = dialogue.epurer(await trame.reformuler(base, o.ecrire))
+            _ecrire_texte(d / "dialogue.txt", trame.rendu(reps))
+        else:
+            sortie = await o.ecrire((d / "consigne.txt").read_text(encoding="utf-8"))
+            _ecrire_texte(d / "dialogue.txt", sortie)
+            reps = dialogue.epurer(dialogue.decouper(sortie))
         if not reps:
             raise RuntimeError("le moteur n'a rendu aucune réplique V1/V2")
         etat["repliques"] = reps
