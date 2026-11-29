@@ -78,66 +78,108 @@ input,select{background:#050b17;color:var(--texte);border:1px solid var(--trait)
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--plan2);border:1px solid var(--cyan);border-radius:10px;padding:8px 14px;font-size:.8rem;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- mise en page v2 (#4058) ---- */
+.page{max-width:1500px;gap:16px}
+header{align-items:center;padding-bottom:12px;border-bottom:1px solid var(--trait)}
+header .titres{display:grid;gap:2px}
+nav.onglets{display:flex;gap:6px;margin-left:auto}
+nav.onglets a{font:600 .74rem var(--f-mono);color:var(--doux);text-decoration:none;border:1px solid var(--trait);border-radius:999px;padding:4px 12px}
+nav.onglets a.on{color:var(--cyan);border-color:var(--cyan);background:rgba(63,193,242,.08)}
+.etat{margin-left:0}
+.grille{grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:start}
+@media (max-width:1000px){.grille{grid-template-columns:1fr}}
+.col{display:grid;gap:14px;min-width:0}
+.liste{display:grid;gap:6px;max-height:46vh;overflow:auto;padding-right:3px}
+#brouillons{width:100%}
+.tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.tete h2{font:600 1.15rem/1.2 var(--f-titre);letter-spacing:0;text-transform:none;color:var(--texte)}
+.chaine{position:relative}
+.chaine .et{text-align:center;justify-items:center}
+.lecteur{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dial{max-height:560px}
+.valid{display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{border:1px solid var(--trait);border-radius:10px;padding:8px 10px;background:rgba(8,16,32,.5);display:grid;gap:2px}
+.stat b{font:600 1.1rem var(--f-mono)}.stat span{font-size:.7rem;color:var(--faible)}
+.edition{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;align-items:end}
+@media (max-width:800px){.edition{grid-template-columns:1fr}}
+.publier{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--trait);padding-top:10px}
+details.reglages>summary{cursor:pointer;font:600 .78rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faible);list-style:none}
+details.reglages>summary::before{content:"▸ "}details.reglages[open]>summary::before{content:"▾ "}
+.champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px;align-items:end}
 </style></head><body>
 <div class="page">
   <header>
-    <h1>Atelier des émissions</h1>
-    <span class="sous">Analyses de gk2 → dialogue vérifié → voix Voice Studio gk0 → diaporama synchronisé → billets, après votre validation</span>
-    <div class="etat"><span class="pill" id="pLlm">LLM …</span><span class="pill" id="pVoix">voix …</span><span class="pill" id="pFile">file …</span><a class="pill cy" href="/graphe" style="text-decoration:none">Graphe →</a></div>
+    <div class="titres"><h1>Atelier des émissions</h1>
+      <span class="sous">Analyses de gk2 → dialogue vérifié → voix → diaporama → billets, toujours après votre validation</span></div>
+    <div class="etat"><span class="pill" id="pLlm">LLM …</span><span class="pill" id="pVoix">voix …</span><span class="pill" id="pFile">file …</span></div>
+    <nav class="onglets" aria-label="Onglets"><a class="on" href="/emissions" aria-current="page">Émissions</a><a href="/graphe">Graphe</a></nav>
   </header>
   <div class="grille">
-    <section class="pan" aria-labelledby="hSrc">
-      <h2 id="hSrc">Sources <span class="pill">évolutions</span></h2>
-      <p class="note">Chaque fiche part des interprétations déjà validées et ne garde que ce qui a changé. Sélection multiple : une synthèse.</p>
-      <div id="sources"><p class="note">Chargement…</p></div>
-      <button class="btn sec" type="button" id="lancer" disabled>Lancer une émission sur la sélection</button>
-      <h2>Brouillons</h2>
-      <select id="brouillons" aria-label="Brouillon affiché"></select>
-    </section>
-
-    <section class="pan" aria-labelledby="hBr">
-      <h2 id="hBr"><span id="titre">Aucun brouillon</span> <span class="pill cy" id="fmt"></span></h2>
-      <div class="chaine" id="chaine" aria-label="Étapes de la chaîne"></div>
-      <p class="note" id="erreur" hidden></p>
-      <div class="lecteur">
-        <div style="display:grid;gap:8px;min-width:0">
-          <div class="diapo" id="diapo" role="img" aria-label="Diapositive de la réplique en cours"><img id="img" alt="" hidden><span class="leg" id="leg">diaporama : après le montage</span></div>
-          <div class="timeline" id="timeline" aria-label="Diapositives sur la durée de l'émission"></div>
-          <audio id="audio" controls preload="none"></audio>
-          <p class="note">La diapo suit la réplique en cours (chronologie du montage).</p>
+    <div class="col">
+      <section class="pan" aria-labelledby="hSrc">
+        <h2 id="hSrc">Nouvelle émission</h2>
+        <p class="note">Choisissez un sujet, ou plusieurs pour une synthèse. Seul ce qui a changé depuis la dernière lecture validée est raconté.</p>
+        <div class="liste" id="sources"><p class="note">Chargement…</p></div>
+        <button class="btn prim" type="button" id="lancer" disabled>Lancer l'émission</button>
+      </section>
+      <section class="pan" aria-labelledby="hBrs">
+        <h2 id="hBrs">Brouillons</h2>
+        <select id="brouillons" aria-label="Brouillon affiché"></select>
+      </section>
+    </div>
+    <div class="col">
+      <section class="pan" aria-labelledby="titre">
+        <div class="tete"><h2 id="titre">Aucun brouillon</h2><span class="pill cy" id="fmt"></span></div>
+        <div class="chaine" id="chaine" aria-label="Étapes de la chaîne"></div>
+        <p class="note" id="erreur" hidden></p>
+        <div class="lecteur">
+          <div style="display:grid;gap:8px;min-width:0;align-content:start">
+            <div class="diapo" id="diapo" role="img" aria-label="Diapositive de la réplique en cours"><img id="img" alt="" hidden><span class="leg" id="leg">diaporama : après le montage</span></div>
+            <div class="timeline" id="timeline" aria-label="Diapositives sur la durée de l'émission"></div>
+            <audio id="audio" controls preload="none"></audio>
+            <p class="note">La diapo suit la réplique en cours (chronologie du montage).</p>
+          </div>
+          <div class="dial" id="dial" aria-label="Dialogue vérifié"></div>
         </div>
-        <div class="dial" id="dial" aria-label="Dialogue vérifié"></div>
-      </div>
-    </section>
-
-    <section class="pan" aria-labelledby="hVal">
-      <h2 id="hVal">Votre validation</h2>
-      <div>
-        <div class="l"><span>Répliques vérifiées</span><span id="nOk">—</span></div>
-        <div class="l"><span>À relire (lecture IA seule)</span><span id="nAtt" style="color:var(--orange)">—</span></div>
-        <div class="l"><span>Retirées par le contrôle (jamais dites)</span><span id="nKo" style="color:var(--rouge)">—</span></div>
-        <div class="l"><span>Diapositives</span><span id="nDia">—</span></div>
-        <div class="l"><span>Balayage final (adresses, noms, jetons)</span><span id="nBal">—</span></div>
-      </div>
-      <ul class="controle" id="controle"></ul>
-      <p class="note">Rien n'est publié sans votre clic. Modifier une réplique ne refait que sa voix.</p>
-      <div class="actions">
-        <label>Titre<input id="eTitre" maxlength="140"></label>
-        <label>Chapeau<input id="eChapeau" maxlength="400"></label>
-        <button class="btn" type="button" id="bEntete">Enregistrer titre et chapeau</button>
-        <button class="btn prim" type="button" id="publier" disabled>Publier sur les billets</button>
-        <p class="note" id="pourquoi">Publier : brouillon prêt et balayage vide requis.</p>
-      </div>
-      <h2>Rythme hebdomadaire</h2>
-      <div class="cal" aria-label="Brouillons préparés chaque lundi 06:00"><div class="x">lun</div><div>mar</div><div>mer</div><div>jeu</div><div>ven</div><div>sam</div><div>dim</div></div>
-      <p class="note">Lundi 06:00 : une synthèse, puis une émission par sujet au-dessus du seuil. Brouillons seulement.</p>
-      <label>Seuil (évolutions marquantes)<input id="rSeuil" type="number" min="1" max="50"></label>
-      <label>Écart marquant d'un chiffre (%)<input id="rEcart" type="number" min="1" max="500"></label>
-      <label>Voix 1<input id="rVoix1" maxlength="40"></label>
-      <label>Voix 2<input id="rVoix2" maxlength="40"></label>
-      <label><span><input id="rGpu" type="checkbox"> voix sur GPU (suspend Gemma pendant la voix)</span></label>
-      <button class="btn" type="button" id="bReglages">Enregistrer les réglages</button>
-    </section>
+      </section>
+      <section class="pan valid" aria-labelledby="hVal">
+        <h2 id="hVal">Votre validation</h2>
+        <div class="stats">
+          <div class="stat"><b id="nOk">—</b><span>répliques vérifiées</span></div>
+          <div class="stat"><b id="nAtt" style="color:var(--orange)">—</b><span>à relire (lecture IA seule)</span></div>
+          <div class="stat"><b id="nKo" style="color:var(--rouge)">—</b><span>retirées, jamais dites</span></div>
+          <div class="stat"><b id="nDia">—</b><span>diapositives</span></div>
+          <div class="stat"><b id="nBal">—</b><span>balayage final</span></div>
+        </div>
+        <ul class="controle" id="controle"></ul>
+        <div class="edition">
+          <label>Titre<input id="eTitre" maxlength="140"></label>
+          <label>Chapeau<input id="eChapeau" maxlength="400"></label>
+          <button class="btn" type="button" id="bEntete">Enregistrer</button>
+        </div>
+        <div class="publier">
+          <p class="note" id="pourquoi">Publier : brouillon prêt et balayage vide requis.</p>
+          <button class="btn prim" type="button" id="publier" disabled>Publier sur les billets</button>
+        </div>
+        <p class="note">Rien n'est publié sans votre clic. Modifier une réplique ne refait que sa voix.</p>
+      </section>
+      <section class="pan">
+        <details class="reglages"><summary>Réglages · hebdomadaire lundi 06:00</summary>
+          <p class="note" style="margin-top:8px">Chaque lundi : une synthèse, puis une émission par sujet au-dessus du seuil. Brouillons seulement.</p>
+          <div class="champs">
+            <label>Seuil (évolutions marquantes)<input id="rSeuil" type="number" min="1" max="50"></label>
+            <label>Écart marquant d'un chiffre (%)<input id="rEcart" type="number" min="1" max="500"></label>
+            <label>Voix 1<input id="rVoix1" maxlength="40"></label>
+            <label>Voix 2<input id="rVoix2" maxlength="40"></label>
+            <label><span><input id="rGpu" type="checkbox"> voix sur GPU (suspend Gemma)</span></label>
+            <button class="btn" type="button" id="bReglages">Enregistrer les réglages</button>
+          </div>
+        </details>
+      </section>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
@@ -218,7 +260,7 @@ input,select{background:#050b17;color:var(--texte);border:1px solid var(--trait)
   function controler() { api('/' + encodeURIComponent(courant) + '/controle').then(function (c) { CONTROLE = c; rendreValidation(); }).catch(function () { CONTROLE = null; rendreValidation(); }); }
 
   function rendre() {
-    var e = ETAT; $('titre').textContent = 'Brouillon · « ' + (e.titre || e.id) + ' »'; $('fmt').textContent = e.format + ' · ' + e.statut;
+    var e = ETAT; $('titre').textContent = e.titre || e.id; $('fmt').textContent = e.format + ' · ' + e.statut;
     if (document.activeElement !== $('eTitre')) $('eTitre').value = e.titre || '';
     if (document.activeElement !== $('eChapeau')) $('eChapeau').value = e.chapeau || '';
     var ch = $('chaine'); vider(ch);

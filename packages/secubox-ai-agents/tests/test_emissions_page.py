@@ -25,8 +25,8 @@ def test_publier_desactive_par_defaut():
     assert m and "disabled" in m.group(0)
 
 
-def test_trois_colonnes_et_chaine():
-    for i in ("hSrc", "hBr", "hVal"):
+def test_mise_en_page_et_chaine():
+    for i in ("hSrc", "hBrs", "titre", "hVal", "rSeuil", "publier"):
         assert f'id="{i}"' in PAGE
     for etape in ("Faits", "Évolutions", "Consigne", "Dialogue", "Vérif", "Voix", "Montage"):
         assert etape in PAGE
