@@ -49,7 +49,7 @@ class Outils(production.Outils):
         self.bloquer, self.casser = bloquer, casser
         super().__init__(sources=FauxSources(), magasin=Magasin(tmp / "m.sqlite"), ecrire=self._ecrire,
                          dire=self._dire, monter=self._monter, png=self._png, maintenant=lambda: 1764300000.0,
-                         reglages=lambda: dict(production.reglages.DEFAUTS))
+                         reglages=lambda: dict(production.reglages.DEFAUTS, trame=False))
 
     async def _ecrire(self, consigne):
         self.nb_ecrire += 1

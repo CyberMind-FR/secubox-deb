@@ -20,6 +20,7 @@ from typing import Any, Dict
 
 DEFAUTS: Dict[str, Any] = {
     "voix_url_gpu": "http://127.0.0.1:3911",                   # même moteur sur CUDA, démarré pour la voix seulement
+    "trame": True,                                              # #4074 : dialogue tiré du dossier, Gemma reformule
     "voix_url": "http://127.0.0.1:3910",                       # Voice Studio LOCAL de gk0 (voicestudio-worker)
     "voix_gpu": False,                                         # CUDA en panne : voix sur CPU, Gemma non suspendu
     "voix1": "nova", "voix2": "onyx",
