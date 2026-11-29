@@ -189,7 +189,8 @@ async def _etape(nom: str, base: Path, etat: Dict[str, Any], o: Outils) -> None:
         faits = _faits(d)
         evo = json.loads((d / "evolutions.json").read_text(encoding="utf-8"))
         texte = consigne_mod.consigne([x.get("sujet") or {} for x in faits.values()],
-                                      [f for fs in evo.values() for f in fs], dialogue.GABARIT.read_text("utf-8"))
+                                      [f for fs in evo.values() for f in fs], dialogue.GABARIT.read_text("utf-8"),
+                                      list(faits.values()))
         _ecrire_texte(d / "consigne.txt", texte)
     elif nom == "dialogue":
         sortie = await o.ecrire((d / "consigne.txt").read_text(encoding="utf-8"))

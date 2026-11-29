@@ -82,3 +82,14 @@ def test_supposition_non_ancree_signalee():
     r = verifier_repliques([{"rang": 0, "voix": 2, "texte": "Cela suggère probablement une adaptation du pare-feu."}],
                            DOSSIER)
     assert r[0]["statut"] == "ia_seule"
+
+
+def test_consigne_porte_le_resume_du_dossier():
+    from emissions.consigne import consigne as c
+    d = {"sujet": {"nom": "Collecte", "genre": "campagne"}, "chiffres": {"bans_90j": 21111, "jours_actifs": 13},
+         "operateurs": ["Datacamp Limited"], "profil": {"vhosts": [["gitea.gk2.secubox.in", 72], ["secubox.in", 0]]}}
+    t = c([d["sujet"]], [{"texte": "Première lecture de Collecte : aucun dossier validé auparavant.", "marquant": True}],
+          "Plan", [d])
+    assert "21111" in t and "Datacamp Limited" in t and "gitea.gk2.secubox.in 72" in t
+    assert "Première lecture" not in t and "secubox.in 0" not in t
+    assert "30 et 50 répliques" in t

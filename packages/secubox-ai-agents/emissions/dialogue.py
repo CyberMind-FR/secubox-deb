@@ -30,7 +30,7 @@ _SANS_AFFIRMATION = ("phrase non adossée", "ne redit que la fenêtre")
 
 
 async def ecrire(consigne: str, *, socket: Optional[str] = None, delai_s: float = DELAI_S,
-                 max_tokens: int = 2048, temperature: float = 0.4) -> str:
+                 max_tokens: int = 4096, temperature: float = 0.4) -> str:
     """Un appel au llama-server local (contrat OpenAI) sur son socket Unix ; rend le texte de la réponse."""
     sock = socket or os.environ.get("SECUBOX_AI_AGENTS_MOTEUR", SOCKET_DEFAUT)
     async with httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(uds=sock), base_url="http://moteur",
