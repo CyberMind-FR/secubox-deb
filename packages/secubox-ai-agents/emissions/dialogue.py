@@ -40,7 +40,7 @@ async def ecrire(consigne: str, *, socket: Optional[str] = None, delai_s: float 
             "temperature": temperature, "stream": False,
             # Gemma « réfléchit » sinon : la réflexion mange max_tokens et la réponse reste vide (#4058)
             "chat_template_kwargs": {"enable_thinking": False},
-            "repeat_penalty": 1.15, "frequency_penalty": 0.4, "presence_penalty": 0.3})
+            "repeat_penalty": 1.1})   # fréquence/présence : Gemma évitait « V2: » et les chiffres
         r.raise_for_status()
         texte = (r.json().get("choices") or [{}])[0].get("message", {}).get("content")
     if not isinstance(texte, str) or not texte.strip():
