@@ -66,7 +66,7 @@ def test_normalisation_et_correlation_sans_adresse(box):
 def test_angles_morts_prouves_et_refermes(box):
     ids = {a["id"] for a in S.angles_morts(S.etat_sources(NOW))}
     assert {"ssh_reussi", "auditd_conf", "sudo", "paquets", "integrite", "haproxy", "drops_nft"} <= ids
-    box("/etc/audit/rules.d/50-secubox.rules", texte="-w /etc/secubox -p wa -k sbx_conf\n")
+    box("/var/lib/secubox/siem/config.jsonl", texte="")
     box("/var/lib/secubox/siem/haproxy.jsonl", texte="ligne\n", age=10)
     ids = {a["id"] for a in S.angles_morts(S.etat_sources(NOW))}
     assert "auditd_conf" not in ids and "haproxy" not in ids
@@ -98,7 +98,7 @@ def test_dossier_reserve_a_root_jamais_fatal(box, tmp_path):
             pytest.skip("root lit tout")
         ids = {a["id"] for a in S.angles_morts(S.etat_sources(NOW))}
         assert "auditd_conf" in ids                                  # non livré par un paquet : dit, pas deviné
-        box("/usr/share/secubox/audit/50-secubox.rules", texte="x")
+        box("/var/lib/secubox/siem/config.jsonl", texte="")
         assert "auditd_conf" not in {a["id"] for a in S.angles_morts(S.etat_sources(NOW))}
     finally:
         d.chmod(0o755)

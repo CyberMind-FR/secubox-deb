@@ -13,6 +13,8 @@ Une session SSH ouverte depuis une adresse publique (hors LAN et maillage) est m
 """
 from __future__ import annotations
 
+import glob
+import hashlib
 import ipaddress
 import json
 import os
@@ -25,6 +27,13 @@ from typing import Iterable, List, Optional
 
 DOSSIER = Path(os.environ.get("SECUBOX_SIEM_DOSSIER", "/var/lib/secubox/siem"))
 DPKG_LOG = Path(os.environ.get("SECUBOX_SIEM_DPKG", "/var/log/dpkg.log"))
+RACINE = os.environ.get("SECUBOX_SIEM_RACINE", "")
+# Configuration surveillée par empreinte (#4131) : les règles auditd `-w` sont inertes sur gk2. Les secrets ne sont
+# JAMAIS lus : tout chemin sous un dossier « secrets » est écarté avant ouverture.
+CONFIG_SURVEILLEE = ("/etc/secubox/*.toml", "/etc/secubox/*/*.toml", "/etc/sudoers", "/etc/sudoers.d/*",
+                     "/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d/*", "/etc/nftables.conf",
+                     "/etc/haproxy/haproxy.cfg", "/root/.ssh/authorized_keys")
+TAILLE_CONFIG_MAX = 2 * 1024 * 1024
 TAILLE_MAX = 4 * 1024 * 1024        # au-delà, on garde la seconde moitié du fichier
 _SSH = re.compile(r"^Accepted (\S+) for (\S+) from (\S+) port \d+")
 _SUDO = re.compile(r"^\s*(\S+) : .*?USER=(\S+) ; COMMAND=(.*)$")
@@ -70,6 +79,49 @@ def lire_dpkg(ligne: str) -> Optional[dict]:
     ts = datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S").timestamp()
     action = "installe" if m.group(2) == "status installed" else m.group(2)
     return {"ts": ts, "quoi": action, "paquet": m.group(3), "version": m.group(4)}
+
+
+def _secret(chemin: str) -> bool:
+    return "secret" in chemin.lower() or "/private" in chemin
+
+
+def empreintes() -> dict:
+    out = {}
+    for motif in CONFIG_SURVEILLEE:
+        for vrai in sorted(glob.glob(RACINE + motif)):
+            chemin = vrai[len(RACINE):] if RACINE else vrai
+            if _secret(chemin):
+                continue
+            try:
+                fd = os.open(vrai, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+            except OSError:
+                continue
+            try:
+                st = os.fstat(fd)
+                if not os.path.stat.S_ISREG(st.st_mode) or st.st_size > TAILLE_CONFIG_MAX:
+                    continue
+                h = hashlib.sha256()
+                while True:
+                    bloc = os.read(fd, 65536)
+                    if not bloc:
+                        break
+                    h.update(bloc)
+                out[chemin] = h.hexdigest()[:16]
+            finally:
+                os.close(fd)
+    return out
+
+
+def changements_config(avant: dict, apres: dict, ts: float) -> List[dict]:
+    if not avant:
+        return []                           # premier passage : référence, aucun événement
+    evts = []
+    for c in sorted(set(avant) | set(apres)):
+        a, b = avant.get(c), apres.get(c)
+        if a != b:
+            quoi = "cree" if a is None else "supprime" if b is None else "modifie"
+            evts.append({"ts": ts, "quoi": "config_" + quoi, "chemin": c, "avant": a, "apres": b})
+    return evts
 
 
 def _ajouter(nom: str, evts: Iterable[dict]) -> int:
@@ -156,8 +208,12 @@ def main() -> int:
     etat = _etat()
     ssh, sudo, curseur, services, hap = journal(etat.get("curseur"))
     paquets = dpkg(etat)
+    emp = empreintes()
+    config = changements_config(etat.get("config", {}), emp, time.time())
+    etat["config"] = emp
     n = {"sudo_services": services, "ssh": _ajouter("ssh-sessions.jsonl", ssh), "sudo": _ajouter("sudo.jsonl", sudo),
-         "paquets": _ajouter("paquets.jsonl", paquets), "haproxy": _ajouter("haproxy.jsonl", hap)}
+         "paquets": _ajouter("paquets.jsonl", paquets), "haproxy": _ajouter("haproxy.jsonl", hap),
+         "config": _ajouter("config.jsonl", config)}
     if curseur:
         etat["curseur"] = curseur
     etat["passage"] = time.time()

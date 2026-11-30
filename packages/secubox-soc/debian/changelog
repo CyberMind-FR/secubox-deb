@@ -1,3 +1,13 @@
+secubox-soc (1.21.0-1~trixie1) trixie; urgency=medium
+
+  * SBX-SIEM (ref #4131) : le collecteur suit par empreinte /etc/secubox/*.toml
+    (jamais les secrets), sudoers, sshd_config, nftables.conf, haproxy.cfg et
+    authorized_keys de root ; chaque création, modification ou suppression
+    devient un événement (haute pour sudoers, sshd, clés, pare-feu). Remplace
+    les règles auditd -w inertes sur gk2. Source santé : modules.json.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 15:00:00 +0100
+
 secubox-soc (1.20.0-1~trixie1) trixie; urgency=medium
 
   * SBX-SIEM (ref #4125) : l'auto-test WAF (198.51.100.0/24, #2200) est écarté
