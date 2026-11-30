@@ -147,6 +147,26 @@ def marche(secondes) -> Optional[str]:
     return f"en marche depuis {sem} semaine" + ("s" if sem > 1 else "")
 
 
+def _cpu_local(pause: float = 0.5) -> Optional[int]:
+    """Usage processeur réel (%), deux relevés de /proc/stat à `pause` s d'écart (#4100). La charge système (loadavg)
+    n'en est pas une mesure : elle compte aussi les tâches en attente d'E/S, et gk2 affichait 100 % à charge 7."""
+    def lire():
+        champs = [int(x) for x in Path("/proc/stat").read_text().splitlines()[0].split()[1:]]
+        return sum(champs), champs[3] + (champs[4] if len(champs) > 4 else 0)      # total, inactif (idle + iowait)
+    try:
+        t1, i1 = lire()
+        time.sleep(pause)
+        t2, i2 = lire()
+    except (OSError, ValueError, IndexError):
+        return None
+    return round(100 * (1 - (i2 - i1) / (t2 - t1))) if t2 > t1 else None
+
+
+def _pct(v) -> Optional[int]:
+    """Pourcentage publié : entier borné 0-100, jamais 46.110238967381825 (#4100)."""
+    return max(0, min(100, round(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
 def _maitre_local(nom: str) -> dict:
     """Le maître ne passe pas par le pilotage : relevé local (/proc), sans adresse."""
     n = {"nom": nom, "materiel": None, "etat": "en ligne", "cpu": None, "memoire": None, "uptime_s": None}
@@ -165,10 +185,9 @@ def _maitre_local(nom: str) -> dict:
         if mem.get("MemTotal"):
             n["memoire"] = round(100 * (1 - mem.get("MemAvailable", 0) / mem["MemTotal"]))
         n["uptime_s"] = int(float(Path("/proc/uptime").read_text().split()[0]))
-        charge = float(Path("/proc/loadavg").read_text().split()[0])
-        n["cpu"] = min(100, round(100 * charge / (os.cpu_count() or 1)))
     except (OSError, ValueError, IndexError):
         pass
+    n["cpu"] = _cpu_local()
     return n
 
 
@@ -194,7 +213,7 @@ def noeuds(src: Sources, maintenant: float, roles: dict, materiels: dict) -> Opt
                 if en_ligne:
                     etat = "interface distante" if inv.get("Device.X_SECUBOX_Pilotage.Interface") == "distante" else "en ligne"
                 res.append({"nom": str(nom), "materiel": inv.get("Device.DeviceInfo.ModelName"), "etat": etat,
-                            "cpu": inv.get("Device.DeviceInfo.ProcessStatus.CPUUsage"),
+                            "cpu": _pct(inv.get("Device.DeviceInfo.ProcessStatus.CPUUsage")),
                             "memoire": round(100 * (1 - libre / tot)) if isinstance(tot, (int, float)) and tot
                             and isinstance(libre, (int, float)) else None,
                             "uptime_s": inv.get("Device.DeviceInfo.UpTime")})
@@ -642,11 +661,14 @@ def collecter(src: Sources, maintenant: Optional[float] = None, reseau: bool = T
               "bans": serie((bn or {}).get("jours"), (bn or {}).get("depuis"), j)} for j in jours]
     aujourd = _jour(maintenant)
     en_ligne = sum(1 for n in nd or [] if n["etat"] != "hors ligne")
+    # #4100 : une box de banc éteinte est normale ; l'état du réseau ne regarde que les box en service.
+    service = [n for n in nd or [] if n.get("role") != "banc"]
+    service_ok = all(n["etat"] != "hors ligne" for n in service)
     etat = {
         "version": 1,
         "genere_le": int(maintenant),
         "production": {"depuis": date_production(conf), "historique_depuis": jours[0] if jours else None},
-        "etat_global": None if nd is None else ("ok" if en_ligne == len(nd) else "degrade"),
+        "etat_global": None if nd is None else ("ok" if service_ok else "degrade"),
         "tuiles": {"noeuds_en_ligne": en_ligne if nd is not None else None, "noeuds_total": len(nd) if nd else None,
                    "requetes_24h": (vs or {}).get("requetes", {}).get(aujourd) if vs else None,
                    "menaces_24h": mn["total24"] if mn else None, "bloquees_24h": mn["bloq24"] if mn else None,
