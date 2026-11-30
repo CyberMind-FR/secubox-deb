@@ -11,6 +11,12 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — SIEM à 100 % sur gk2 : compteurs nft nommés (closes #4135)
+
+- secubox-soc 1.23.0 : le collecteur lit les 16 compteurs nft nommés (lecture seule, aucune règle modifiée) et journalise
+  leurs hausses (drops.jsonl). Validé sur gk2 : couverture 100 %, aucun angle mort, événements pare-feu visibles
+  (sbx_drop_input_policy, sbx_ct_dns_redirige…). L'unité du collecteur n'a plus PrivateNetwork (AF_UNIX/AF_NETLINK).
+
 ## 2026-11-30 — SIEM : capteurs fermés relevés, page pliable pleine largeur ; vhosts de test retirés (closes #4133)
 
 - secubox-soc 1.22.0 sur gk2 : antirootkit (pouls.json) et sentinel (overlay/) étaient vivants mais dans des dossiers
