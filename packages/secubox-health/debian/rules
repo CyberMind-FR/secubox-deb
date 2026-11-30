@@ -3,7 +3,9 @@
 	dh $@
 
 override_dh_installsystemd:
-	dh_installsystemd --name=secubox-health-prober --no-stop-on-upgrade secubox-health-prober.service
+	# #4129 : sonde de tous les vhosts (127 toutes les 60 s sur gk2, ~7 600 requêtes/h à travers toute la chaîne)
+	# livrée mais ni activée ni démarrée ; `systemctl enable --now secubox-health-prober` pour la rallumer à la main.
+	dh_installsystemd --name=secubox-health-prober --no-enable --no-start secubox-health-prober.service
 	dh_installsystemd --name=secubox-module-prober --no-stop-on-upgrade secubox-module-prober.service
 
 override_dh_auto_install:

@@ -1,3 +1,13 @@
+secubox-health (1.5.0-1~trixie1) trixie; urgency=medium
+
+  * Sonde des vhosts retirée du démarrage (ref #4129) : secubox-health-prober
+    interrogeait chaque vhost toutes les 60 s (127 sur gk2, ~7 600 requêtes
+    HTTPS/h à travers HAProxy, sbxwaf, nginx et les applications) pour un
+    indicateur faux. Livrée mais ni activée ni démarrée ; coupée une fois à la
+    montée depuis < 1.5.0.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 14:30:00 +0100
+
 secubox-health (1.4.6-1~trixie1) trixie; urgency=medium
 
   * Auto-test du WAF : le témoin a sa propre adresse simulée ; celle des canaris,
