@@ -1,3 +1,11 @@
+secubox-haproxy (1.12.18-1~trixie1) trixie; urgency=medium
+
+  * Connexions lentes (ref #4091, constat D2) : timeout http-request 10s et
+    http-keep-alive 15s dans defaults ; délais généraux et exceptions de
+    téléversement long inchangés.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:02:37 +0100
+
 secubox-haproxy (1.12.17-1~trixie1) trixie; urgency=medium
 
   * Création du conteneur : échange borné (256M), jamais interdit ; conteneur existant inchangé (ref #3941).

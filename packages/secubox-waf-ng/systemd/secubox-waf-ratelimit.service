@@ -10,12 +10,17 @@
 [Unit]
 Description=SecuBox WAF nft rate-limit pre-mitm [Phase 7.B #498]
 After=network.target nftables.service
+# #4091 (constat A6) : /etc/nftables.conf commence par `flush ruleset`. Sans ces deux lignes, un redémarrage ou un
+# rechargement de nftables effaçait cette table (limite SYN, adresses limitées par l'IA) jusqu'au redémarrage de la box.
+PartOf=nftables.service
+ReloadPropagatedFrom=nftables.service
 
 ConditionPathExists=/etc/secubox/secubox-waf-ratelimit.nft
 
 [Service]
 Type=oneshot
 ExecStart=/usr/sbin/nft -f /etc/secubox/secubox-waf-ratelimit.nft
+ExecReload=/usr/sbin/nft -f /etc/secubox/secubox-waf-ratelimit.nft
 RemainAfterExit=yes
 
 [Install]

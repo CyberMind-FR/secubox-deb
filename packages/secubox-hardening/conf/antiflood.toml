@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# secubox-antiflood (#4091) : limites ICMP, UDP et connexions IPv6, avant la base du pare-feu.
+# Après toute modification : `secubox-antiflood appliquer` (valide, garde le rendu précédent, écrit l'audit).
+# Relevé : `secubox-antiflood etat`.
+#
+#   observe : les dépassements sont COMPTÉS, rien n'est jeté (défaut) ;
+#   enforce : les dépassements sont jetés ;
+#   off     : la table est retirée.
+mode = "observe"
+
+[seuils]
+# Écho ICMP et ICMPv6, toutes sources publiques confondues (la découverte de voisins et le PMTU ne sont jamais limités).
+icmp_echo_par_s = 20
+icmp_echo_rafale = 40
+# NOUVEAUX flux UDP par source publique (IPv4 : l'adresse ; IPv6 : le /64). Un flux établi n'est jamais compté.
+udp_nouveaux_par_s = 50
+udp_nouveaux_rafale = 100
+# Connexions TCP simultanées par /64 IPv6 (pendant IPv6 du plafond de 256 de secubox-wan-guard).
+tcp6_connexions = 256
+# `secubox-antiflood etat` signale une alerte quand la table conntrack dépasse ce pourcentage de son maximum.
+conntrack_alerte_pct = 80

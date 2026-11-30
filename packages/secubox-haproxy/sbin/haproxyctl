@@ -1067,6 +1067,12 @@ defaults
     timeout connect 5s
     timeout client 30s
     timeout server 30s
+    # CONNEXIONS LENTES (#4091, constat D2). Sans ces deux lignes, HAProxy accordait \`timeout client\` (30 s) a une
+    # connexion pour envoyer ses en-tetes, et autant a une connexion gardee ouverte sans requete : 4 096 connexions
+    # tenues par un seul poste suffisaient a fermer la porte (Slowloris). \`http-request\` ne borne QUE la reception
+    # des en-tetes : un televersement long n'est pas concerne (il releve de \`timeout client\`, delai d'inactivite).
+    timeout http-request 10s
+    timeout http-keep-alive 15s
     retries 3
     option redispatch
     option httplog
