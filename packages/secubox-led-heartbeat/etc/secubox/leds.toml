@@ -73,6 +73,7 @@ pas = 0.1              # période de calcul d'une image (s)
 repere_duree = 1.2     # repère avant chaque couche : N éclats blancs sur la LED 2
 periode_mesure = 5     # relevé des sources (s)
 reprise_auto = true    # erreurs I2C répétées -> secubox-led-reset (au plus 1 / 10 min)
+mode = "matrix"        # matrix : comète + toutes les couches en même temps (#4127) ; couches : l'une après l'autre
 
 # Palette validée par le propriétaire (R, G, B). Ajouter ou surcharger ici.
 [couleurs]

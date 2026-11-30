@@ -86,6 +86,15 @@ CLES_HORODATAGE = ("timestamp_epoch", "last_updated", "updated_at", "maj")
 CLES_HORODATAGE_FLUX = ("genere_le",)
 ERREURS_SOURCE = (OSError, ValueError, TypeError, KeyError, IndexError, ZeroDivisionError,
                   RecursionError, OverflowError, AttributeError, MemoryError)
+MODES = ("matrix", "couches")
+DEFAUT_MODE = "matrix"
+# Mode matrix (#4127) : comète sur les 3 LED, période d'un tour par niveau global 0..4,
+# palette verte « Matrix » au calme, rouge au critique (où le sens se met à sauter).
+PERIODE_COMETE = (4.0, 2.4, 1.5, 0.9, 0.5)
+PALETTE_COMETE = ("vert", "turquoise", "jaune", "orange", "rouge")
+# Couleur par défaut d'une couche dans le mode matrix (clé `couleur` sinon).
+COULEUR_COUCHE = {"systeme": "vert", "reseau": "cyan", "firewall": "violet", "waf": "rose",
+                  "actor": "orange", "adguard": "turquoise", "services": "jaune", "soc": "rouge"}
 DEFAUT_PERIODE = {"fixe": 1.0, "respiration": 6.0, "pulsation": 3.0, "eclats": 3.0}
 
 SOURCES_DEFAUT = {
@@ -414,6 +423,11 @@ class Couche:
             log.warning("couche %s : leds invalide %r, ignoré", self.nom, leds)
             leds = None
         self.leds = [i - 1 for i in leds] if leds else None
+        coul = d.get("couleur", COULEUR_COUCHE.get(self.nom, "blanc_chaud"))
+        if not isinstance(coul, str) or coul not in cfg.palette:
+            log.warning("couche %s : couleur %r inconnue -> blanc_chaud", self.nom, coul)
+            coul = "blanc_chaud"
+        self.couleur = coul
 
     def teinte(self, n, t: float, rythme=None):
         if n is None:
@@ -488,6 +502,7 @@ class Config:
         self.repere_duree = DEFAUT_REPERE
         self.periode_mesure = DEFAUT_MESURE
         self.base = BASE_LEDS
+        self.mode = DEFAUT_MODE
         self.reprise_auto = True
         self.palette = dict(PALETTE)
         self.sources: dict = {}
@@ -570,6 +585,7 @@ def charger_config(chemin, exiger_root=False) -> Config:
     cfg.periode_mesure = _nombre(m.get("periode_mesure", DEFAUT_MESURE), 1, 300,
                                  DEFAUT_MESURE, "moteur.periode_mesure")
     cfg.reprise_auto = bool(m.get("reprise_auto", True))
+    cfg.mode = _choix(m.get("mode", DEFAUT_MODE), MODES, DEFAUT_MODE, "moteur", "mode")
 
     for nom, rgb in _table(brut, "couleurs").items():
         if (isinstance(rgb, list) and len(rgb) == 3
@@ -776,6 +792,101 @@ class Ordonnanceur:
         return sorted({s for e in self.entrees for c in e for s in c.sources})
 
 
+# ---------------------------------------------------------------- mode matrix (#4127)
+
+def _bruit(*cles) -> int:
+    """Pseudo-hasard déterministe (tests reproductibles), sans état."""
+    h = 2166136261
+    for c in cles:
+        for o in str(c).encode():
+            h = ((h ^ o) * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def _palier(x: float, n: int = 4) -> float:
+    """Quantifie 0..1 en n paliers : peu de valeurs distinctes = peu d'écritures I²C."""
+    return round(max(0.0, min(1.0, x)) * n) / n
+
+
+class Matrix:
+    """Toutes les couches à la fois (« multipools ») au lieu de les enchaîner.
+
+    - une comète tourne en permanence sur les 3 LED ; sa vitesse et sa couleur disent le
+      niveau GLOBAL (le plus haut des sources, 0..4) : lente et verte au calme, rapide et
+      orange en charge ; au critique (4) son sens saute en saccades, rouge ;
+    - chaque couche dont une source dépasse 0 lance en même temps ses propres éclats, de sa
+      couleur, qui balaient les 3 LED ; leur fréquence suit SON niveau (1 à 4 par 3,2 s) ;
+    - tout inconnu = gris-bleu faible ; les canaux se combinent par maximum.
+    Même interface que l'Ordonnanceur : image(t, niveaux) et sources()."""
+
+    BALAYAGE = 0.12            # décalage entre deux LED d'un éclat (s)
+    ECLAT = 0.18               # durée d'allumage d'une LED par éclat (s)
+
+    def __init__(self, couches: list, cfg: Config):
+        self.cfg = cfg
+        self.couches = list(couches)
+
+    def sources(self):
+        return sorted({s for c in self.couches for s in c.sources})
+
+    @staticmethod
+    def _max(c, niveaux):
+        vus = [n for n in (niveaux.get(s) for s in c.sources)
+               if isinstance(n, int) and not isinstance(n, bool)]
+        return max(vus) if vus else None
+
+    def niveau_global(self, niveaux):
+        vus = [n for n in (self._max(c, niveaux) for c in self.couches) if n is not None]
+        return max(0, min(NIVEAU_MAX, max(vus))) if vus else None
+
+    def comete(self, t: float, g: int):
+        periode = PERIODE_COMETE[g]
+        sens = 1
+        if g == NIVEAU_MAX and _bruit("glitch", int(t / 0.6)) % 2:
+            sens = -1                                  # punk : le sens saute au critique
+        pos = (sens * t / periode * NB_LEDS) % NB_LEDS
+        base = self.cfg.couleur(PALETTE_COMETE[g])
+        fond, tete = (0.06, 0.55) if g == 0 else (0.1, 0.9)
+        img = []
+        for i in range(NB_LEDS):
+            d = (pos - i) % NB_LEDS if sens > 0 else (i - pos) % NB_LEDS
+            w = _palier(1 - d / 1.5) ** 2              # tête vive, traîne qui s'éteint
+            k = fond + tete * w
+            img.append(tuple(int(round(c * k)) for c in base))
+        return img
+
+    def eclats(self, t: float, rang: int, c, n: int):
+        """Éclats d'une couche : n par 3,2 s, phase propre, sens alterné par couche."""
+        img = [OFF] * NB_LEDS
+        periode = 3.2 / n
+        x = (t + (_bruit(c.nom) % 1000) / 1000 * periode) % periode
+        base = self.cfg.couleur(c.couleur)
+        ordre = range(NB_LEDS) if rang % 2 == 0 else range(NB_LEDS - 1, -1, -1)
+        for k, i in enumerate(ordre):
+            debut = k * self.BALAYAGE
+            if debut <= x < debut + self.ECLAT:
+                img[i] = base
+        return img
+
+    def image(self, t: float, niveaux: dict):
+        g = self.niveau_global(niveaux)
+        if g is None:
+            return [self.cfg.inconnu] * NB_LEDS
+        img = self.comete(t, g)
+        for rang, c in enumerate(self.couches):
+            n = self._max(c, niveaux)
+            if not n:
+                continue
+            for i, px in enumerate(self.eclats(t, rang, c, min(n, NIVEAU_MAX))):
+                img[i] = tuple(max(a, b) for a, b in zip(img[i], px))
+        return img
+
+
+def moteur(cfg: Config, couches=None):
+    couches = cfg.couches if couches is None else couches
+    return Matrix(couches, cfg) if cfg.mode == "matrix" else Ordonnanceur(couches, cfg)
+
+
 # ---------------------------------------------------------------- rendu
 
 class EcrivainSysfs:
@@ -938,8 +1049,8 @@ def servir(cfg):
     ecr = EcrivainSysfs(cfg.base)
     ecr.liberer_declencheurs()
     rendu = Rendu(ecr, cfg.debit_max, reprise=_reprise if cfg.reprise_auto else None)
-    ordo = Ordonnanceur(cfg.couches, cfg)
-    log.info("couches : %s ; débit max %s écritures/s",
+    ordo = moteur(cfg)
+    log.info("mode %s ; couches : %s ; débit max %s écritures/s", cfg.mode,
              ", ".join(c.nom for c in cfg.couches), cfg.debit_max)
     try:
         boucle(cfg, ordo, rendu, time.monotonic, time.sleep, arret=lambda: arret["demande"])
@@ -963,7 +1074,17 @@ def _couche_demo(forme, cfg, rythme=None):
 def demo(args, cfg):
     """`demo <forme|couche|toutes>` : une forme avec des niveaux synthétiques
     (0, 1, 2, 3 puis inconnu, chacun `--duree`/5), ou une couche réelle."""
-    if args.cible in FORMES:
+    if args.cible == "matrix":
+        couches = cfg.couches
+        cfg.mode = "matrix"
+        noms = sorted({s for c in couches for s in c.sources})
+
+        def fixes(t):
+            if args.niveau is not None:
+                return {s: args.niveau for s in noms}
+            g = [0, 1, 2, 3, 4][int(t / max(args.duree / 5, 0.1)) % 5]
+            return {s: (g if k % 3 == 0 else max(0, g - 1 - k % 2)) for k, s in enumerate(noms)}
+    elif args.cible in FORMES:
         couches = [_couche_demo(args.cible, cfg, args.rythme)]
         cfg.repere_duree = 0
 
@@ -985,7 +1106,7 @@ def demo(args, cfg):
             print(f"cible inconnue : {args.cible} (formes : {', '.join(FORMES)} ; couches : "
                   f"{', '.join(c.nom for c in cfg.couches)} ; toutes)", file=sys.stderr)
             return 2
-    ordo = Ordonnanceur(couches, cfg)
+    ordo = moteur(cfg, couches) if args.cible in ("matrix", "toutes") else Ordonnanceur(couches, cfg)
 
     def _interrompre(*_):
         raise KeyboardInterrupt
@@ -1020,7 +1141,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("servir", help="démon (défaut)")
     d = sub.add_parser("demo", help="montre une forme, une couche ou toutes")
-    d.add_argument("cible", help=f"{' | '.join(FORMES)} | <nom de couche> | toutes")
+    d.add_argument("cible", help=f"matrix | {' | '.join(FORMES)} | <nom de couche> | toutes")
     d.add_argument("--duree", type=float, default=20.0)
     d.add_argument("--niveau", type=int, choices=[0, 1, 2, 3, 4])
     d.add_argument("--rythme", choices=RYTHMES)
