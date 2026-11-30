@@ -285,3 +285,11 @@ cibles masquées (`cible-N`), y compris dans les textes libres.
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.
 See [LICENCE-CMSD-1.0.md](../../LICENCE-CMSD-1.0.md).
+
+## SBX-SIEM — collecteur N0 (#4119)
+
+`secubox-soc-siem-collecte.timer` (toutes les 5 min, root, oneshot) lit le journal système (`sshd-session`, `sudo`) depuis
+son dernier curseur et la suite de `/var/log/dpkg.log`, et ajoute une ligne JSON par événement dans
+`/var/lib/secubox/siem/` (`ssh-sessions.jsonl`, `sudo.jsonl`, `paquets.jsonl`, état `collecte-etat.json`), en
+`root:secubox 0640`. Les sudo des comptes `secubox*` sont seulement comptés. Une session SSH depuis une adresse publique
+apparaît en gravité haute dans `GET /siem`. Pas d'auditd : les règles `-w` sont inertes sur le noyau de gk2.

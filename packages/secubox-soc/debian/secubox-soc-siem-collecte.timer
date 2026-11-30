@@ -1,0 +1,11 @@
+[Unit]
+Description=SecuBox SOC - SBX-SIEM, collecte N0 toutes les 5 minutes (#4119)
+
+[Timer]
+OnBootSec=4min
+OnCalendar=*:0/5
+Persistent=false
+Unit=secubox-soc-siem-collecte.service
+
+[Install]
+WantedBy=timers.target

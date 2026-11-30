@@ -14,3 +14,5 @@ override_dh_auto_install:
 	install -d debian/secubox-soc/usr/lib/systemd/system
 	install -m 644 debian/secubox-soc-sade-auto.service debian/secubox-soc/usr/lib/systemd/system/
 	install -m 644 debian/secubox-soc-sade-auto.timer debian/secubox-soc/usr/lib/systemd/system/
+	install -m 644 debian/secubox-soc-siem-collecte.service debian/secubox-soc/usr/lib/systemd/system/
+	install -m 644 debian/secubox-soc-siem-collecte.timer debian/secubox-soc/usr/lib/systemd/system/

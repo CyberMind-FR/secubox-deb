@@ -1,0 +1,30 @@
+[Unit]
+Description=SecuBox SOC - SBX-SIEM, collecte des sessions SSH, de sudo et des paquets (#4119)
+Documentation=file:///usr/share/doc/secubox-soc/README.md
+ConditionPathExists=/usr/lib/secubox/soc/api/siem_collecte.py
+
+[Service]
+Type=oneshot
+# root : lecture du journal système complet (sshd, sudo) et de /var/log/dpkg.log. Écriture limitée au dossier SIEM.
+WorkingDirectory=/usr/lib/secubox/soc
+ExecStart=/usr/bin/python3 -m api.siem_collecte
+StateDirectory=secubox/siem
+StateDirectoryMode=0750
+UMask=0027
+TimeoutStartSec=5min
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/secubox/siem
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER
+ExecStartPost=/bin/sh -c 'chgrp -R secubox /var/lib/secubox/siem && chmod 0750 /var/lib/secubox/siem && chmod 0640 /var/lib/secubox/siem/*'
