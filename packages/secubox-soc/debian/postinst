@@ -10,6 +10,8 @@ if [ "$1" = "configure" ]; then
     systemctl enable --now secubox-soc-sade-auto.timer >/dev/null 2>&1 || true
     # SBX-SIEM (#4119) : collecte root des sessions SSH, de sudo et des paquets
     systemctl enable --now secubox-soc-siem-collecte.timer >/dev/null 2>&1 || true
+    # SBX-SIEM (#4121) : intégrité des paquets secubox chaque nuit (debsums)
+    systemctl enable --now secubox-soc-siem-integrite.timer >/dev/null 2>&1 || true
 fi
 #DEBHELPER#
 exit 0

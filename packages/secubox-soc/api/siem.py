@@ -69,6 +69,7 @@ SOURCES: List[Tuple[str, str, str, str, int]] = [
     ("ssh", "Sessions SSH ouvertes", "N0", "/var/lib/secubox/siem/ssh-sessions.jsonl", 30 * 86400),
     ("sudo", "Usage de sudo", "N0", "/var/lib/secubox/siem/sudo.jsonl", 30 * 86400),
     ("paquets", "Paquets installés / retirés", "N0", "/var/lib/secubox/siem/paquets.jsonl", 30 * 86400),
+    ("integrite", "Intégrité des paquets (debsums)", "N0", "/var/lib/secubox/siem/integrite.json", 2 * 86400),
 ]
 
 
@@ -266,6 +267,14 @@ def _contient(chemin: str, motif: str) -> Optional[bool]:
         return None
 
 
+def _lire_integrite() -> dict:
+    try:
+        d = json.loads(_p("/var/lib/secubox/siem/integrite.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
 def angles_morts(sources: List[dict]) -> List[dict]:
     a: List[dict] = []
 
@@ -301,6 +310,15 @@ def angles_morts(sources: List[dict]) -> List[dict]:
     if not any(_existe(c) for c in ("/var/lib/aide/aide.db", "/var/lib/secubox/siem/integrite.json")):
         ajoute("integrite", "Intégrité des fichiers", "moyenne", "N0",
                "ni AIDE ni debsums ; auditd limité à execve et aux xattr.", "debsums périodique sur les paquets secubox")
+    integ = _lire_integrite()
+    if integ.get("erreur"):
+        ajoute("integrite_erreur", "Contrôle d'intégrité en échec", "moyenne", "N0", str(integ["erreur"])[:160],
+               "vérifier debsums et le journal de secubox-soc-siem-integrite.service")
+    if integ.get("ecarts"):
+        e = integ["ecarts"]
+        ajoute("integrite_ecart", f"{len(e)} fichier(s) de paquet secubox modifié(s) ou manquant(s)", "haute", "N0",
+               ", ".join(f"{x.get('fichier')} ({x.get('motif')})" for x in e[:3])[:240],
+               "comparer à la source et réinstaller le paquet ; jamais d'édition à chaud")
     h = next((s for s in sources if s["id"] == "haproxy"), None)
     if h is None or h["etat"] in ("absente", "vide"):
         ajoute("haproxy", "Journal d'accès du frontal HAProxy", "moyenne", "N2",
