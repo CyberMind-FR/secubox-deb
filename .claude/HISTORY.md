@@ -11,6 +11,15 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — SBX-SIEM : collecteur SSH, sudo, paquets déployé sur gk2 (closes #4119)
+
+- secubox-soc 1.17.0 (PR #4120) : `secubox-soc-siem-collecte.timer` (5 min, root) lit journald `sshd-session`/`sudo` et
+  `dpkg.log` vers `/var/lib/secubox/siem/*.jsonl` (root:secubox 0640). Sudo des comptes `secubox*` comptés seulement
+  (~1 300/h sur gk2). Session SSH depuis une adresse publique = gravité haute. Pas d'auditd (`-w` inerte sur gk2).
+- Validé sur gk2 : angles morts `ssh_reussi`, `sudo`, `paquets` disparus (reste `auditd_conf`, `integrite`, `drops_nft`,
+  `muette_haproxy`) ; événements « session SSH root » et « installe secubox-soc » visibles ; `/api/v1/soc/siem` 401 sans
+  session après remontage. Suivant : intégrité (debsums), empreinte de configuration, journal HAProxy, compteurs nft.
+
 ## 2026-11-30 — SAD approfondi et anti-abus terminé sur gk2 (closes #4083, closes #4084, closes #4085, closes #4086, closes #4096, closes #4103, closes #4105, closes #4110, closes #4112)
 
 Déployé et validé sur gk2 : `secubox-waf-ng` 1.69.0. Mode auto d'actord actif (27 détournements au premier passage,
