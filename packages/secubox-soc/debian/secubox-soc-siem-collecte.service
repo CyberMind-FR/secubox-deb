@@ -18,7 +18,7 @@ ProtectSystem=strict
 ReadWritePaths=/var/lib/secubox/siem
 ProtectHome=yes
 PrivateTmp=yes
-PrivateNetwork=yes
+# PAS de PrivateNetwork : `nft -j list counters` doit voir le pare-feu de l'hôte (#4135), lecture seule.
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
@@ -26,5 +26,6 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
-CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER CAP_NET_ADMIN
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
 ExecStartPost=/bin/sh -c 'chgrp -R secubox /var/lib/secubox/siem && chmod 0750 /var/lib/secubox/siem && chmod 0640 /var/lib/secubox/siem/*'

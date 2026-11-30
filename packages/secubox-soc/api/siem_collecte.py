@@ -126,6 +126,35 @@ def changements_config(avant: dict, apres: dict, ts: float) -> List[dict]:
     return evts
 
 
+def compteurs_nft() -> dict:
+    """Compteurs nft NOMMÉS (#4135) : {"table/nom": paquets}. Aucune règle n'est modifiée ; 0,15 s sur gk2."""
+    try:
+        sortie = subprocess.run(["nft", "-j", "list", "counters"], capture_output=True, text=True, timeout=60).stdout
+        objets = json.loads(sortie).get("nftables", [])
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+        return {}
+    out = {}
+    for o in objets:
+        c = o.get("counter") if isinstance(o, dict) else None
+        if isinstance(c, dict) and isinstance(c.get("packets"), int):
+            out[f"{c.get('table')}/{c.get('name')}"] = c["packets"]
+    return out
+
+
+def deltas_nft(avant: dict, apres: dict, ts: float) -> List[dict]:
+    if not avant:
+        return []                           # premier passage : référence
+    evts = []
+    for k, v in sorted(apres.items()):
+        d = v - avant.get(k, v)
+        if d < 0:                           # règles rechargées : compteur remis à zéro
+            d = v
+        if d > 0:
+            table, _, nom = k.partition("/")
+            evts.append({"ts": ts, "quoi": "nft", "table": table, "compteur": nom, "paquets": d})
+    return evts
+
+
 def sondes() -> dict:
     out = {}
     for c in SONDES_FERMEES:
@@ -224,9 +253,13 @@ def main() -> int:
     emp = empreintes()
     config = changements_config(etat.get("config", {}), emp, time.time())
     etat["config"] = emp
+    nft = compteurs_nft()
+    drops = deltas_nft(etat.get("nft", {}), nft, time.time())
+    if nft:
+        etat["nft"] = nft
     n = {"sudo_services": services, "ssh": _ajouter("ssh-sessions.jsonl", ssh), "sudo": _ajouter("sudo.jsonl", sudo),
          "paquets": _ajouter("paquets.jsonl", paquets), "haproxy": _ajouter("haproxy.jsonl", hap),
-         "config": _ajouter("config.jsonl", config)}
+         "config": _ajouter("config.jsonl", config), "nft": _ajouter("drops.jsonl", drops)}
     if curseur:
         etat["curseur"] = curseur
     tmp = DOSSIER / "sondes.json.tmp"
