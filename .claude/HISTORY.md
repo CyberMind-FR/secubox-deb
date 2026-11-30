@@ -11,6 +11,14 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — SIEM : capteurs fermés relevés, page pliable pleine largeur ; vhosts de test retirés (closes #4133)
+
+- secubox-soc 1.22.0 sur gk2 : antirootkit (pouls.json) et sentinel (overlay/) étaient vivants mais dans des dossiers
+  fermés au SOC ; le collecteur root relève leur horodatage (sondes.json), sinon « illisible ». Couverture 98 %,
+  toutes les sources vivantes. Page SIEM : panneaux et cartes de couche pliables, état gardé par navigateur.
+- haproxy gk2 : vhosts de test wiztest2, wiztest3, shiptest, essaiwizard retirés (accord du propriétaire ; sauvegarde
+  /root/haproxy.toml.avant-retrait-tests-20261130, audit.log). identity.gk3 n'était pas déclaré sur gk2.
+
 ## 2026-11-30 — SIEM à 90 % sur gk2, journal HAProxy, sonde des vhosts retirée, LED matrix (closes #4121, closes #4123, closes #4125, closes #4129, closes #4131, ref #4127)
 
 - secubox-soc 1.18.0 → 1.21.0 sur gk2 : intégrité nocturne debsums (#4121 : 209 paquets, 241 s, 0 écart) ; collecteur
