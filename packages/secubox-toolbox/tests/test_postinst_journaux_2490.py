@@ -1,28 +1,20 @@
 # SPDX-License-Identifier: LicenseRef-CMSD-1.0
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
-"""#2490 — le postinst de la Toolbox ne reprend pas le dossier partagé /var/log/secubox à la rotation générale de secubox-core."""
+"""#2490 puis #3916 — le parent partagé /var/log/secubox appartient à root:root 0755 ; la Toolbox ne le crée que s'il
+manque et ne le réattribue JAMAIS (réattribuer faisait re-chowner récursivement tout /var/log/secubox par systemd)."""
 import re
 from pathlib import Path
 
 POSTINST = (Path(__file__).resolve().parents[1] / "debian" / "postinst").read_text(encoding="utf-8")
+_CODE = "\n".join(x for x in POSTINST.splitlines() if not x.lstrip().startswith("#"))
 
 
-def _ligne():
-    m = re.findall(r"^\s*install -d (-m \d+) (-o \S+) (-g \S+) /var/log/secubox\s*$", POSTINST, re.M)
-    assert len(m) == 1, m
-    return m[0]
+def test_le_parent_n_est_cree_que_s_il_manque_en_root_0755():
+    m = re.findall(r"^\s*\[ -d /var/log/secubox \] \|\| install -d -m (\d+) -o (\S+) -g (\S+) /var/log/secubox\s*$", _CODE, re.M)
+    assert m == [("0755", "root", "root")], m
 
 
-def test_le_dossier_partage_est_ouvert_au_groupe_de_la_rotation():
-    mode, proprio, groupe = _ligne()
-    assert groupe == "-g secubox"                                   # la rotation tourne sous `su secubox secubox`
-    assert int(mode.split()[1], 8) & 0o020 and int(mode.split()[1], 8) & 0o005 == 0o005     # groupe peut écrire ; reste traversable et lisible par tous
-
-
-def test_le_service_garde_la_main_sur_ses_journaux():
-    assert _ligne()[1] == "-o secubox-toolbox"
-
-
-def test_le_dossier_n_est_jamais_plus_ferme_que_0755():
-    """Régression #511 : un 0750 casse les tableaux de bord WAF et SOC lus par le compte `secubox`."""
-    assert int(_ligne()[0].split()[1], 8) >= 0o755
+def test_le_parent_n_est_jamais_reattribue_ni_ferme():
+    """Régressions #511 (0750 cassait les tableaux de bord WAF et SOC) et #3916 (chown récursif par systemd)."""
+    assert not re.search(r"\bch(own|grp|mod)\b[^\n]*\s/var/log/secubox/?(\s|$)", _CODE, re.M)
+    assert not re.search(r"^\s*install -d[^\n]*-o secubox-toolbox[^\n]*\s/var/log/secubox\s*$", _CODE, re.M)
