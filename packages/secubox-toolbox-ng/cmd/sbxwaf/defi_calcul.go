@@ -128,6 +128,69 @@ type DefiCalcul struct {
 	saturee  bool
 	insistes map[string]*insistant
 	bans     map[string]bansInsistance
+
+	// surcharges (#4085) : routes mises sous défi par les compteurs de volume, clé « vhost\x00route » (route vide = tout le vhost)
+	// → échéance (secondes). Défi servi aux navigateurs sans laissez-passer, JAMAIS compté pour l'insistance (aucun ban), mêmes exclusions.
+	smu        sync.Mutex
+	surcharges map[string]int64
+}
+
+// Délai de grâce après une surcharge : une solution postée juste après l'échéance est encore acceptée.
+const defiSurchargeGrace = 5 * time.Minute
+
+// MarquerSurcharge (#4085) : `route` (premier segment du chemin, vide = tout le vhost) est défiée jusqu'à maintenant + d ; prolongée si déjà
+// marquée. Au plus 1 024 routes marquées à la fois (au-delà : rien de plus, le doute profite au client).
+func (d *DefiCalcul) MarquerSurcharge(host, route string, dur time.Duration) {
+	if d == nil {
+		return
+	}
+	now := d.now()
+	k := strings.ToLower(host) + "\x00" + route
+	d.smu.Lock()
+	defer d.smu.Unlock()
+	if d.surcharges == nil {
+		d.surcharges = map[string]int64{}
+	}
+	for x, e := range d.surcharges {
+		if e+int64(defiSurchargeGrace/time.Second) < now.Unix() {
+			delete(d.surcharges, x)
+		}
+	}
+	if _, ok := d.surcharges[k]; !ok && len(d.surcharges) >= 1024 {
+		return
+	}
+	if e := now.Add(dur).Unix(); e > d.surcharges[k] {
+		d.surcharges[k] = e
+	}
+}
+
+// enSurchargeVhost : au moins une route du vhost est (ou était il y a moins de defiSurchargeGrace) sous défi — réception d'une solution.
+func (d *DefiCalcul) enSurchargeVhost(host string) bool {
+	d.smu.Lock()
+	defer d.smu.Unlock()
+	lim := d.now().Add(-defiSurchargeGrace).Unix()
+	for k, e := range d.surcharges {
+		if e > lim && strings.HasPrefix(k, host+"\x00") {
+			return true
+		}
+	}
+	return false
+}
+
+// enSurcharge : la route du chemin (ou tout le vhost) est sous défi ; `grace` étend l'échéance (réception d'une solution).
+func (d *DefiCalcul) enSurcharge(host, chemin string, grace time.Duration) bool {
+	d.smu.Lock()
+	defer d.smu.Unlock()
+	if len(d.surcharges) == 0 {
+		return false
+	}
+	now := d.now().Add(-grace).Unix()
+	for _, k := range []string{host + "\x00", host + "\x00" + premierSegment(chemin)} {
+		if e, ok := d.surcharges[k]; ok && e > now {
+			return true
+		}
+	}
+	return false
 }
 
 // Valeurs par défaut d'un fichier incomplet.
@@ -451,16 +514,29 @@ func (d *DefiCalcul) Intercepte(w http.ResponseWriter, r *http.Request, host str
 	}
 	c := d.config()
 	v := c.vhosts[host]
-	if v == nil || v.etat == "desarme" {
+	chemin := r.URL.Path
+	// #4085 : route en surcharge (compteurs de volume) — défiée même hors des chemins déclarés, même sur un vhost absent du fichier.
+	// Un vhost DÉSARMÉ par le propriétaire ne l'est jamais : son choix prime.
+	surcharge := (v == nil || (v.etat != "desarme" && (v.etat != "arme" || !d.defie(v, chemin)))) && d.enSurcharge(host, chemin, 0)
+	if !surcharge && (v == nil || v.etat == "desarme") && !(chemin == cheminCalcul && d.enSurchargeVhost(host)) {
 		return false
 	}
 	ip := clientIP(r)
 	if privateCIDR(ip) || adresseProtegee(ip, d.protegees) {
 		return false // LAN, maillage, plages protégées : jamais défiés ni comptés
 	}
-	chemin := r.URL.Path
-	if chemin == cheminCalcul && r.Method == http.MethodPost && v.etat == "arme" {
+	if chemin == cheminCalcul && r.Method == http.MethodPost && ((v != nil && v.etat == "arme") || d.enSurchargeVhost(host)) {
 		d.repondre(w, r, c, host, ip)
+		return true
+	}
+	if surcharge {
+		if exclusionDefi(r, chemin) != "" || (v != nil && d.exclu(v, chemin)) || d.CookieValide(r, host) || !navigateurAccepte(r) {
+			return false
+		}
+		if uaRobot(r.Header.Get("User-Agent")) && d.robots != nil && d.robots.Verifie(ip) != "" {
+			return false
+		}
+		d.servir(w, r, c, host) // jamais compté : une surcharge ne fait bannir personne
 		return true
 	}
 	if !d.defie(v, chemin) || exclusionDefi(r, chemin) != "" {
@@ -487,6 +563,16 @@ func (d *DefiCalcul) Intercepte(w http.ResponseWriter, r *http.Request, host str
 	}
 	d.servir(w, r, c, host)
 	return true
+}
+
+// exclu : chemin exclu par le fichier pour ce vhost.
+func (d *DefiCalcul) exclu(v *defiVhostCompile, chemin string) bool {
+	for _, re := range v.exclus {
+		if re.MatchString(chemin) {
+			return true
+		}
+	}
+	return false
 }
 
 func (d *DefiCalcul) defie(v *defiVhostCompile, chemin string) bool {

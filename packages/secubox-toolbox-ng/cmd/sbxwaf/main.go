@@ -2020,6 +2020,8 @@ func main() {
 					signal = srv.threatLog.Record
 				}
 				vol.SetAppliquer(srv.mesures.PoserLocale, signal)
+				// #4085 : fermeture lue à l'appel (le défi de calcul est créé plus bas) ; sans --defi-calcul, MarquerSurcharge sur nil ne fait rien.
+				vol.SetSurcharge(func(h, r string, d time.Duration) { srv.defiCalcul.MarquerSurcharge(h, r, d) })
 			}
 		}
 		srv.volume = vol
