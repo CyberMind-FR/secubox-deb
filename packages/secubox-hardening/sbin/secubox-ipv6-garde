@@ -1,0 +1,263 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-ipv6-garde (#4095, audit #4091 constat A7) — SSH et ports internes fermés à l'Internet IPv6.
+
+La base /etc/nftables.conf réserve SSH au LAN par une règle IPv4 seulement ; en IPv6, la ligne suivante l'accepte de
+partout. gk2 était protégé par un fichier posé à la main (#2938), les autres box non.
+
+Table `inet secubox_ipv6_garde`, priorité filter - 10, rendue dans /etc/nftables.d/zz-secubox-ipv6-garde.nft (inclus par
+la base : elle revient après un rechargement). Une source IPv6 de confiance passe ; toute autre est jetée sur les ports
+internes. Sources de confiance :
+  - boucle locale, lien local, adresses uniques locales ;
+  - préfixes IPv6 DIRECTEMENT CONNECTÉS de la box (le LAN, public chez une Freebox) ;
+  - `confiance` de /etc/secubox/ipv6-garde.toml (préfixe délégué entier, réseau d'administration distant) ;
+  - à la première installation, les préfixes du fichier posé à la main s'il existe (repris, jamais perdus).
+
+Usage : secubox-ipv6-garde rendre | appliquer [--force] | etat
+"""
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("SECUBOX_IPV6_GARDE_CONFIG", "/etc/secubox/ipv6-garde.toml"))
+RENDU = Path(os.environ.get("SECUBOX_IPV6_GARDE_RENDU", "/etc/nftables.d/zz-secubox-ipv6-garde.nft"))
+AUDIT = Path(os.environ.get("SECUBOX_IPV6_GARDE_AUDIT", "/var/log/secubox/audit.log"))
+TABLE = "secubox_ipv6_garde"
+MARQUE = "# Rendu par secubox-ipv6-garde"
+TOUJOURS = ("::1/128", "fe80::/10", "fc00::/7")
+# SSH, DNS, bases et caches, HAProxy stats, nginx interne, webui directe, Elasticsearch — la liste de #2938.
+PORTS_DEFAUT = [22, 53, 3306, 5432, 6379, 8404, 9080, 9200, 9443, 27017]
+
+
+def _reseau6(x: str) -> str:
+    n = ipaddress.ip_network(str(x).strip(), strict=False)
+    if n.version != 6:
+        raise ValueError(f"{x} n'est pas un préfixe IPv6")
+    if n.prefixlen < 16:
+        raise ValueError(f"{x} : préfixe trop large (au moins /16)")
+    return str(n)
+
+
+def lire_config(chemin: Path = CONFIG) -> dict:
+    brut: dict = {}
+    if chemin.is_file():
+        brut = tomllib.loads(chemin.read_text(encoding="utf-8"))
+    inconnus = set(brut) - {"confiance", "ports"}
+    if inconnus:
+        raise ValueError("clé inconnue : " + ", ".join(sorted(inconnus)))
+    confiance = brut.get("confiance", [])
+    ports = brut.get("ports", PORTS_DEFAUT)
+    if not isinstance(confiance, list) or not isinstance(ports, list) or not ports:
+        raise ValueError("confiance et ports sont des listes ; ports non vide")
+    for p in ports:
+        if not isinstance(p, int) or isinstance(p, bool) or not 1 <= p <= 65535:
+            raise ValueError(f"port invalide : {p!r}")
+    if 22 not in ports:
+        raise ValueError("le port 22 ne peut pas être retiré de la garde")
+    return {"confiance": sorted({_reseau6(x) for x in confiance}), "ports": sorted(set(ports))}
+
+
+def prefixes_connectes() -> list[str]:
+    try:
+        r = subprocess.run(["ip", "-6", "-j", "route", "show", "proto", "kernel"], capture_output=True, text=True, timeout=10)
+        routes = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    out = set()
+    for x in routes:
+        try:
+            n = ipaddress.ip_network(x.get("dst", ""), strict=False)
+        except ValueError:
+            continue
+        if n.version == 6 and not n.is_link_local and 16 <= n.prefixlen <= 64:      # sous-réseau, jamais une route d'hôte
+            out.add(str(n))
+    return sorted(out)
+
+
+def prefixes_du_fichier_manuel(texte: str) -> list[str]:
+    """Préfixes de la ligne `ip6 saddr { … } return` d'un fichier posé à la main (#2938) ; illisible : rien."""
+    out = set()
+    for bloc in re.findall(r"ip6 saddr \{([^}]*)\}\s+return", texte):
+        for x in bloc.split(","):
+            try:
+                n = _reseau6(x)
+            except ValueError:
+                continue
+            if not any(ipaddress.ip_network(n).subnet_of(ipaddress.ip_network(t)) for t in TOUJOURS):
+                out.add(n)                       # boucle, lien local, ULA : toujours de confiance, inutile de les recopier
+    return sorted(out)
+
+
+def rendre(c: dict, connectes: list[str]) -> str:
+    conf = sorted(set(TOUJOURS) | set(connectes) | set(c["confiance"]), key=lambda x: ipaddress.ip_network(x))
+    ports = ", ".join(str(p) for p in c["ports"])
+    return f"""{MARQUE} depuis /etc/secubox/ipv6-garde.toml (#4095) — NE PAS MODIFIER À LA MAIN.
+# SSH et ports internes : jamais depuis l'Internet IPv6 ; le LAN (préfixes connectés) et la confiance déclarée passent.
+table inet {TABLE} {{ }}
+delete table inet {TABLE}
+
+table inet {TABLE} {{
+	counter ipv6_garde_ports {{ }}
+	set confiance {{
+		type ipv6_addr
+		flags interval
+		elements = {{ {", ".join(conf)} }}
+	}}
+	chain input {{
+		type filter hook input priority filter - 10; policy accept;
+		iif "lo" accept
+		fib saddr type local accept
+		ip6 saddr @confiance return
+		ip6 nexthdr {{ tcp, udp }} th dport {{ {ports} }} counter name "ipv6_garde_ports" drop comment "ports internes : jamais depuis l Internet IPv6"
+	}}
+}}
+"""
+
+
+def _nft(*args: str, entree: str | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(["nft", *args], input=entree, text=True, capture_output=True, timeout=30)
+
+
+def _auditer(action: str, detail: dict) -> None:
+    ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "source": "secubox-ipv6-garde",
+                        "action": action, **detail}, ensure_ascii=False) + "\n"
+    try:
+        fd = os.open(AUDIT, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            os.write(fd, ligne.encode("utf-8"))
+        finally:
+            os.close(fd)
+    except OSError as e:
+        print(f"secubox-ipv6-garde: audit non écrit ({e}) : {ligne.strip()}", file=sys.stderr)
+
+
+def _ecrire_atomique(chemin: Path, texte: str, mode: int = 0o644) -> None:
+    tmp = chemin.with_name(chemin.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, mode)
+    try:
+        os.write(fd, texte.encode("utf-8"))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.chmod(tmp, mode)
+    os.replace(tmp, chemin)
+
+
+def reprendre_fichier_manuel() -> list[str]:
+    """Premier passage : un fichier posé à la main (sans notre marque) donne ses préfixes à la configuration ; il est
+    gardé en .manuel. Rend les préfixes repris."""
+    if not RENDU.is_file():
+        return []
+    texte = RENDU.read_text(encoding="utf-8")
+    if texte.startswith(MARQUE):
+        return []
+    repris = prefixes_du_fichier_manuel(texte)
+    copie = RENDU.with_name(RENDU.name + ".manuel")
+    if not copie.exists():
+        _ecrire_atomique(copie, texte)
+    if repris:
+        try:
+            c = lire_config()
+        except (ValueError, tomllib.TOMLDecodeError):
+            c = {"confiance": [], "ports": PORTS_DEFAUT}
+        neuf = sorted(set(c["confiance"]) | set(repris))
+        if neuf != c["confiance"]:
+            _ecrire_atomique(CONFIG, f"""# Repris le {time.strftime('%Y-%m-%d')} du fichier posé à la main (#2938), copie : {copie}
+confiance = [{", ".join(json.dumps(x) for x in neuf)}]
+ports = [{", ".join(str(p) for p in c["ports"])}]
+""")
+    _auditer("reprise_fichier_manuel", {"prefixes": repris})
+    return repris
+
+
+def appliquer(force: bool = False) -> int:
+    try:
+        reprendre_fichier_manuel()
+        c = lire_config()
+    except (ValueError, tomllib.TOMLDecodeError, OSError) as e:
+        print(f"secubox-ipv6-garde: configuration refusée, rien n'est changé : {e}", file=sys.stderr)
+        return 2
+    texte = rendre(c, prefixes_connectes())
+    try:
+        if not force and RENDU.is_file() and RENDU.read_text(encoding="utf-8") == texte \
+                and _nft("list", "table", "inet", TABLE).returncode == 0:
+            print(f"secubox-ipv6-garde: table {TABLE} déjà à jour")
+            return 0
+        v = _nft("-c", "-f", "-", entree=texte)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"secubox-ipv6-garde: nft indisponible, rien n'est changé : {e}", file=sys.stderr)
+        return 3
+    if v.returncode != 0:
+        print("secubox-ipv6-garde: rendu refusé par nft, rien n'est changé :\n" + v.stderr, file=sys.stderr)
+        return 3
+    ancien = RENDU.read_text(encoding="utf-8") if RENDU.is_file() else None
+    RENDU.parent.mkdir(parents=True, exist_ok=True)
+    _ecrire_atomique(RENDU, texte)
+    try:
+        r = _nft("-f", str(RENDU))
+        ok, err = r.returncode == 0, r.stderr
+    except (OSError, subprocess.SubprocessError) as e:
+        ok, err = False, str(e)
+    if not ok:
+        if ancien is not None:
+            _ecrire_atomique(RENDU, ancien)
+            try:
+                _nft("-f", str(RENDU))
+            except (OSError, subprocess.SubprocessError):
+                pass
+        else:
+            RENDU.unlink(missing_ok=True)
+        _auditer("echec", {"retour_arriere": ancien is not None})
+        print("secubox-ipv6-garde: chargement refusé, état précédent rétabli :\n" + err, file=sys.stderr)
+        return 4
+    _auditer("applique", {"ports": c["ports"], "confiance_declaree": c["confiance"]})
+    print(f"secubox-ipv6-garde: table {TABLE} chargée")
+    return 0
+
+
+def etat() -> int:
+    r = _nft("-j", "list", "counter", "inet", TABLE, "ipv6_garde_ports")
+    jetes = None
+    if r.returncode == 0:
+        for x in json.loads(r.stdout).get("nftables", []):
+            if "counter" in x:
+                jetes = x["counter"]["packets"]
+    try:
+        c, erreur = lire_config(), None
+    except (ValueError, tomllib.TOMLDecodeError) as e:
+        c, erreur = {}, str(e)
+    print(json.dumps({"config": c, "erreur_config": erreur, "prefixes_connectes": prefixes_connectes(),
+                      "table_chargee": r.returncode == 0, "paquets_jetes": jetes}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else ""
+    if cmd == "rendre":
+        try:
+            sys.stdout.write(rendre(lire_config(), prefixes_connectes()))
+        except (ValueError, tomllib.TOMLDecodeError) as e:
+            print(f"secubox-ipv6-garde: {e}", file=sys.stderr)
+            return 2
+        return 0
+    if cmd == "appliquer":
+        return appliquer(force="--force" in argv)
+    if cmd == "etat":
+        return etat()
+    print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+    return 64
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
