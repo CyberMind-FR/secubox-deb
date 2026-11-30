@@ -115,7 +115,7 @@ def main() -> int:
     if a.stdin:
         suivre(sys.stdin, magasin, cl)
         return 0
-    proc = subprocess.Popen(["journalctl", "-u", "unbound", "-f", "-n", "0", "-o", "cat"], stdout=subprocess.PIPE, text=True, bufsize=1)
+    proc = subprocess.Popen(["journalctl", "--namespace=*", "-u", "unbound", "-f", "-n", "0", "-o", "cat"], stdout=subprocess.PIPE, text=True, bufsize=1)
     signal.signal(signal.SIGTERM, lambda *_: proc.terminate())
     suivre(proc.stdout, magasin, cl)
     return proc.wait()

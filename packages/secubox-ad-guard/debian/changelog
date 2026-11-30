@@ -1,3 +1,9 @@
+secubox-ad-guard (1.33.11-1~trixie1) trixie; urgency=medium
+
+  * dnsfeed (ref #4137) : journalctl --namespace=* -u unbound, lit Unbound avant et après le journal DNS séparé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 16:20:00 +0100
+
 secubox-ad-guard (1.33.10-1~trixie1) trixie; urgency=medium
 
   * Tri Netflix (ref #4047) : *.1.nflxso.net (caches Netflix chez l opérateur)

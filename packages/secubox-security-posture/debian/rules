@@ -70,6 +70,8 @@ override_dh_auto_install:
 	# Install root-only ctl (jail/nft-load/quarantine-prep)
 	install -d $(CURDIR)/debian/secubox-security-posture/usr/sbin
 	install -m 755 $(CURDIR)/composants/antirootkit/sbin/secubox-antirootkitctl $(CURDIR)/debian/secubox-security-posture/usr/sbin/
+	# #4137 : kernel.panic=10 (un plantage redémarre au lieu de figer la box)
+	install -D -m 644 $(CURDIR)/composants/antirootkit/sysctl.d/99-secubox-panic.conf $(CURDIR)/debian/secubox-security-posture/usr/lib/sysctl.d/99-secubox-panic.conf
 	# Install composants/antirootkit/nft anti-escape table (path matches the ctl's nft-load verb)
 	install -d $(CURDIR)/debian/secubox-security-posture/usr/share/secubox-antirootkit
 	install -m 644 $(CURDIR)/composants/antirootkit/nft/secubox-antiescape.nft \

@@ -46,10 +46,16 @@ case "$verb" in
         case "$rc" in
           0|1) exit 0 ;;   # 1 = rien de neuf
           10|11|12)
+            # #4137 : rc=12 « newer complete event found before loaded checkpoint » vient d'événements écrits dans le
+            # désordre (plusieurs cœurs), toutes les ~30 s sur gk2. ausearch prévoit la reprise : --start checkpoint
+            # relit depuis l'horodatage mémorisé, sans perte. On ne réamorce (perte assumée, tracée) que si elle échoue.
+            rc2=0
+            ausearch --input-logs --checkpoint "$ck" --start checkpoint -k sbx_exec || rc2=$?
+            case "$rc2" in 0|1) exit 0 ;; esac
             rm -f "$ck"
             ausearch --input-logs --checkpoint "$ck" -k sbx_exec >/dev/null 2>&1 || true
-            printf '{"ts":"%s","module":"antirootkit","action":"execscan","result":"reamorce","detail":"point de controle (checkpoint) perime, ausearch rc=%s : reamorce"}\n' \
-              "$(date -u +%FT%TZ)" "$rc" >> "${ANTIROOTKIT_AUDIT:-/var/log/secubox/audit.log}" 2>/dev/null || true
+            printf '{"ts":"%s","module":"antirootkit","action":"execscan","result":"reamorce","detail":"point de controle (checkpoint) perime, ausearch rc=%s puis reprise rc=%s : reamorce"}\n' \
+              "$(date -u +%FT%TZ)" "$rc" "$rc2" >> "${ANTIROOTKIT_AUDIT:-/var/log/secubox/audit.log}" 2>/dev/null || true
             echo "REAMORCE rc=$rc" >&2
             exit 0 ;;
           *) exit "$rc" ;;

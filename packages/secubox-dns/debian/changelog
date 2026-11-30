@@ -1,3 +1,10 @@
+secubox-dns (1.6.4-1~trixie1) trixie; urgency=medium
+
+  * Journal DNS séparé (ref #4137) : Unbound écrit dans l'espace journald « dns » (100 Mo, 2 jours) ;
+    le journal système n'est plus noyé par log-queries. Effet au prochain redémarrage d'Unbound, jamais forcé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 16:20:00 +0100
+
 secubox-dns (1.6.3-1~trixie1) trixie; urgency=medium
 
   * dns-provider : l'adaptateur Gandi rend ses vraies erreurs (HTTPException 502 avec le message de Gandi, API
