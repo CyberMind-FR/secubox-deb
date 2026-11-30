@@ -211,3 +211,13 @@ def test_publication_metablogizer_delai_long_3465():
     source = (Path(__file__).resolve().parents[1] / "sbin/haproxyctl").read_text().replace("\\$", "$")
     acl = "acl est_metablog_long path_reg ^/api/v1/metablogizer/(site/[^/]+/(publish|unpublish)|republish-all)$"
     assert source.count(acl) == source.count("if est_streamlit_long") == source.count("if est_metablog_long")
+
+
+def test_delais_contre_les_connexions_lentes_4091(generation):
+    """D2 : en-têtes à envoyer en 10 s, connexion gardée 15 s sans requête ; les délais généraux et les exceptions de
+    téléversement long ne changent pas."""
+    cfg, _, _ = generation
+    defauts = cfg.split("\ndefaults\n", 1)[1].split("\nfrontend ", 1)[0]
+    assert "    timeout http-request 10s\n" in defauts and "    timeout http-keep-alive 15s\n" in defauts
+    assert "    timeout client 30s\n" in defauts and "    timeout server 30s\n" in defauts
+    assert "option http-buffer-request" not in cfg          # sinon http-request couvrirait aussi le corps : téléversements coupés

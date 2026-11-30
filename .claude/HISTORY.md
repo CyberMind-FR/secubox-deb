@@ -11,6 +11,25 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — durcissement sécurité V1 : audit contradictoire et lot anti-flood (ref #4091)
+
+Audit externe confronté au dépôt et à gk2 : 49 constats, 23 confirmés, 20 partiels, 5 sans objet, 1 non vérifié
+(`docs/security/SECUBOX-SECURITY-AUDIT-V1.md`). Lot 1 fusionné, **non publié** (accord du propriétaire requis) :
+limite SYN par source IPv4/IPv6 et repose de la table (`secubox-waf-ng` 1.62.0), délais HAProxy contre les connexions
+lentes (`secubox-haproxy` 1.12.18), `secubox-antiflood` en observation (`secubox-hardening` 1.8.0). Plan des lots
+suivants : `SECUBOX-HARDENING-PLAN.md`. Étude des leurres adaptatifs : `SBX-ADAPTIVE-DECEPTION-SPEC.md`.
+
+## 2026-11-30 — sbxwaf : compteurs de volume, décision graduée, défi adaptatif (closes #4083, closes #4084, closes #4085)
+
+Spec `docs/superpowers/specs/2026-11-30-sbxwaf-anti-abus-design.md` (ref #4082). `secubox-waf-ng` 1.59.0 à 1.61.0
+publié et installé sur gk2, en `--volume propose` (rien d'appliqué) ; passage en `auto` sur décision du propriétaire
+après 7 jours de relevés. Reste le lot D (#4086, profils TOML).
+
+## 2026-11-30 — relais IA gk0 : trame factuelle des émissions, voix fixes, MP4, onglets (closes #4074, closes #4077, closes #4079)
+
+Dialogue tiré du dossier, Gemma ne fait que reformuler ; voix conçues à graine fixe ; fenêtre de paramètres ; MP4 sous
+TasksMax ; onglets Graphe et Jarvis ; historique des émissions. Déployé sur gk0.
+
 ## 2026-11-28 — atelier des émissions, vague 4 : service, panneau, hebdo, publication (ref #4058)
 - `secubox-ai-emissions` (gk0, unité utilisateur, socket Unix) : file mono-production en 7 étapes avec reprise,
   routes `/api/v1/ai/emissions/*` relayées par `emissions_relais` (Host local, jeton local), voix par le Voice Studio

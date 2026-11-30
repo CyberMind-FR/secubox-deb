@@ -1,0 +1,310 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-antiflood (#4091, constats A2, A3, A4, B2) — limites ICMP, UDP et connexions IPv6, avant la base du pare-feu.
+
+Ce que la base ne bornait pas : l'écho ICMP (accepté sans limite), les NOUVEAUX flux UDP (chaque paquet d'un flood crée
+un état conntrack) et, en IPv6, le nombre de connexions TCP simultanées par source (le plafond de wan-guard est IPv4).
+
+Table à part, `inet secubox_antiflood`, priorité filter - 9 : jamais de `flush ruleset`, rien d'autre n'est touché.
+Le fichier rendu est posé dans /etc/nftables.d/, que /etc/nftables.conf inclut : il revient seul après un rechargement.
+
+MODES (/etc/secubox/antiflood.toml) :
+  observe  (défaut) : les dépassements sont COMPTÉS, rien n'est jeté ;
+  enforce           : les dépassements sont jetés ;
+  off               : la table est retirée.
+
+Jamais limités : la box elle-même, boucle locale, plages privées et CGNAT, lien local et adresses uniques locales IPv6,
+préfixes IPv6 DIRECTEMENT CONNECTÉS (un LAN de Freebox est un /64 public : relecture #4091), DHCP ; la découverte de
+voisins et les erreurs ICMP (PMTU) ne sont pas concernées — seul l'écho l'est, PAR SOURCE.
+
+Usage : secubox-antiflood rendre | appliquer [--force] | etat | retirer
+"""
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+import subprocess
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("SECUBOX_ANTIFLOOD_CONFIG", "/etc/secubox/antiflood.toml"))
+RENDU = Path(os.environ.get("SECUBOX_ANTIFLOOD_RENDU", "/etc/nftables.d/secubox-antiflood.nft"))
+AUDIT = Path(os.environ.get("SECUBOX_ANTIFLOOD_AUDIT", "/var/log/secubox/audit.log"))
+TABLE = "secubox_antiflood"
+
+# clé → (défaut, minimum, maximum)
+BORNES = {
+    "icmp_echo_par_s": (20, 1, 10000),
+    "icmp_echo_rafale": (40, 1, 10000),
+    "udp_nouveaux_par_s": (50, 1, 100000),
+    "udp_nouveaux_rafale": (100, 1, 100000),
+    "tcp6_connexions": (256, 16, 65535),
+    "conntrack_alerte_pct": (80, 10, 99),
+}
+MODES = ("observe", "enforce", "off")
+
+
+def lire_config(chemin: Path = CONFIG) -> dict:
+    """Valeurs validées ; un fichier absent rend les défauts (mode observe). Une valeur hors bornes lève ValueError."""
+    brut: dict = {}
+    if chemin.is_file():
+        brut = tomllib.loads(chemin.read_text(encoding="utf-8"))
+    mode = brut.get("mode", "observe")
+    if mode not in MODES:
+        raise ValueError(f"mode inconnu : {mode!r} (observe | enforce | off)")
+    seuils = brut.get("seuils", {})
+    if not isinstance(seuils, dict):
+        raise ValueError("[seuils] doit être une table")
+    inconnus = set(seuils) - set(BORNES)
+    if inconnus:
+        raise ValueError("seuil inconnu : " + ", ".join(sorted(inconnus)))
+    out = {"mode": mode}
+    for cle, (defaut, mini, maxi) in BORNES.items():
+        v = seuils.get(cle, defaut)
+        if not isinstance(v, int) or isinstance(v, bool) or not mini <= v <= maxi:
+            raise ValueError(f"{cle} : entier attendu entre {mini} et {maxi}")
+        out[cle] = v
+    return out
+
+
+def prefixes_connectes() -> list[str]:
+    """Préfixes IPv6 directement connectés (proto kernel), hors lien local : le LAN en adresses publiques."""
+    try:
+        r = subprocess.run(["ip", "-6", "-j", "route", "show", "proto", "kernel"], capture_output=True, text=True, timeout=10)
+        routes = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    out = set()
+    for x in routes:
+        try:
+            n = ipaddress.ip_network(x.get("dst", ""), strict=False)
+        except ValueError:
+            continue
+        if n.version == 6 and not n.is_link_local and 16 <= n.prefixlen <= 64:      # sous-réseau, jamais une route d'hôte
+            out.add(str(n))
+    return sorted(out)
+
+
+def rendre(c: dict, confiance6: list[str] | None = None) -> str:
+    """La table nft. En observe, la chaîne `verdict` est vide : le dépassement est compté puis repart (rien n'est jeté)."""
+    verdict = "\t\tcounter name \"jetes\" drop" if c["mode"] == "enforce" else "\t\t# observation : rien n'est jeté"
+    m64 = "ip6 saddr & ffff:ffff:ffff:ffff::"
+    conf6 = sorted({str(ipaddress.ip_network(p, strict=False)) for p in (confiance6 or [])})
+    elements6 = f"\n\t\telements = {{ {', '.join(conf6)} }}" if conf6 else ""
+    return f"""# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Rendu par secubox-antiflood depuis /etc/secubox/antiflood.toml — NE PAS MODIFIER À LA MAIN (mode : {c["mode"]}).
+table inet {TABLE} {{ }}
+delete table inet {TABLE}
+
+table inet {TABLE} {{
+	counter icmp_exces {{ }}
+	counter udp_exces {{ }}
+	counter tcp6_exces {{ }}
+	counter jetes {{ }}
+	set udp4 {{
+		type ipv4_addr
+		flags dynamic,timeout
+		timeout 1m
+		size 65535
+	}}
+	set udp6 {{
+		type ipv6_addr
+		flags dynamic,timeout
+		timeout 1m
+		size 65535
+	}}
+	set icmp4 {{
+		type ipv4_addr
+		flags dynamic,timeout
+		timeout 1m
+		size 65535
+	}}
+	set icmp6 {{
+		type ipv6_addr
+		flags dynamic,timeout
+		timeout 1m
+		size 65535
+	}}
+	set confiance6 {{
+		type ipv6_addr
+		flags interval{elements6}
+	}}
+	set conn6 {{
+		type ipv6_addr
+		flags dynamic
+		size 65536
+	}}
+	chain verdict {{
+{verdict}
+	}}
+	chain input {{
+		type filter hook input priority filter - 9; policy accept;
+		iif "lo" accept
+		fib saddr type local accept
+		udp dport {{ 67, 68 }} accept
+		ip6 saddr @confiance6 accept
+		ip saddr {{ 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16 }} accept
+		ip6 saddr {{ ::1, fe80::/10, fc00::/7 }} accept
+		icmp type echo-request update @icmp4 {{ ip saddr limit rate over {c["icmp_echo_par_s"]}/second burst {c["icmp_echo_rafale"]} packets }} counter name "icmp_exces" jump verdict
+		icmpv6 type echo-request update @icmp6 {{ {m64} limit rate over {c["icmp_echo_par_s"]}/second burst {c["icmp_echo_rafale"]} packets }} counter name "icmp_exces" jump verdict
+		meta l4proto udp ct state new update @udp4 {{ ip saddr limit rate over {c["udp_nouveaux_par_s"]}/second burst {c["udp_nouveaux_rafale"]} packets }} counter name "udp_exces" jump verdict
+		meta l4proto udp ct state new update @udp6 {{ {m64} limit rate over {c["udp_nouveaux_par_s"]}/second burst {c["udp_nouveaux_rafale"]} packets }} counter name "udp_exces" jump verdict
+		meta nfproto ipv6 tcp flags & (syn | ack) == syn add @conn6 {{ {m64} ct count over {c["tcp6_connexions"]} }} counter name "tcp6_exces" jump verdict
+	}}
+}}
+"""
+
+
+def _nft(*args: str, entree: str | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(["nft", *args], input=entree, text=True, capture_output=True, timeout=30)
+
+
+def _auditer(action: str, detail: dict) -> None:
+    """Une ligne JSON horodatée en UTC, en ajout, sans suivre de lien ni créer le journal ; un échec est dit sur stderr."""
+    ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "source": "secubox-antiflood",
+                        "action": action, **detail}, ensure_ascii=False) + "\n"
+    try:
+        fd = os.open(AUDIT, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            os.write(fd, ligne.encode("utf-8"))
+        finally:
+            os.close(fd)
+    except OSError as e:
+        print(f"secubox-antiflood: audit non écrit ({e}) : {ligne.strip()}", file=sys.stderr)
+
+
+def _ecrire_atomique(chemin: Path, texte: str) -> None:
+    """Fichier temporaire, fsync, renommage : un fichier inclus par /etc/nftables.conf n'est jamais vu tronqué."""
+    tmp = chemin.with_name(chemin.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644)
+    try:
+        os.write(fd, texte.encode("utf-8"))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, chemin)
+
+
+def appliquer(force: bool = False) -> int:
+    """Rend, valide (`nft -c`), garde le rendu précédent, charge la seule table antiflood ; recharge l'ancien si le neuf
+    échoue. Sans `force`, ne fait rien si le rendu est identique au fichier posé et que la table est chargée (les
+    compteurs d'observation ne repartent pas à zéro à chaque mise à jour du paquet)."""
+    try:
+        c = lire_config()
+    except (ValueError, tomllib.TOMLDecodeError) as e:
+        print(f"secubox-antiflood: configuration refusée, rien n'est changé : {e}", file=sys.stderr)
+        return 2
+    if c["mode"] == "off":
+        return retirer()
+    texte = rendre(c, prefixes_connectes())
+    try:
+        if not force and RENDU.is_file() and RENDU.read_text(encoding="utf-8") == texte \
+                and _nft("list", "table", "inet", TABLE).returncode == 0:
+            print(f"secubox-antiflood: table {TABLE} déjà à jour (mode {c['mode']})")
+            return 0
+        v = _nft("-c", "-f", "-", entree=texte)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"secubox-antiflood: nft indisponible, rien n'est changé : {e}", file=sys.stderr)
+        return 3
+    if v.returncode != 0:
+        print("secubox-antiflood: rendu refusé par nft, rien n'est changé :\n" + v.stderr, file=sys.stderr)
+        return 3
+    ancien = RENDU.read_text(encoding="utf-8") if RENDU.is_file() else None
+    RENDU.parent.mkdir(parents=True, exist_ok=True)
+    if ancien is not None:
+        _ecrire_atomique(RENDU.with_name(RENDU.name + ".precedent"), ancien)
+    _ecrire_atomique(RENDU, texte)
+    try:
+        r = _nft("-f", str(RENDU))
+        ok, err = r.returncode == 0, r.stderr
+    except (OSError, subprocess.SubprocessError) as e:
+        ok, err = False, str(e)
+    if not ok:
+        if ancien is not None:                       # retour arrière : fichier et table d'avant
+            _ecrire_atomique(RENDU, ancien)
+            try:
+                _nft("-f", str(RENDU))
+            except (OSError, subprocess.SubprocessError):
+                pass
+        else:
+            RENDU.unlink(missing_ok=True)
+        _auditer("echec", {"mode": c["mode"], "retour_arriere": ancien is not None})
+        print("secubox-antiflood: chargement refusé, état précédent rétabli :\n" + err, file=sys.stderr)
+        return 4
+    _auditer("applique", {"mode": c["mode"], **{k: c[k] for k in BORNES}})
+    print(f"secubox-antiflood: table {TABLE} chargée (mode {c['mode']})")
+    return 0
+
+
+def retirer() -> int:
+    try:
+        _nft("delete", "table", "inet", TABLE)
+        reste = _nft("list", "table", "inet", TABLE).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        reste = False
+    RENDU.unlink(missing_ok=True)
+    if reste:
+        print(f"secubox-antiflood: la table {TABLE} n'a pas pu être retirée", file=sys.stderr)
+        return 5
+    _auditer("retire", {})
+    print(f"secubox-antiflood: table {TABLE} retirée")
+    return 0
+
+
+def _lire_entier(chemin: str) -> int | None:
+    try:
+        return int(Path(chemin).read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def etat() -> int:
+    """Mode, seuils, compteurs de dépassement et occupation de conntrack (constat A2), en JSON."""
+    try:
+        c = lire_config()
+        erreur = None
+    except (ValueError, tomllib.TOMLDecodeError) as e:
+        c, erreur = {}, str(e)
+    compteurs = {}
+    r = _nft("-j", "list", "counters", "table", "inet", TABLE)
+    if r.returncode == 0:
+        for x in json.loads(r.stdout).get("nftables", []):
+            if "counter" in x:
+                compteurs[x["counter"]["name"]] = x["counter"]["packets"]
+    n, m = _lire_entier("/proc/sys/net/netfilter/nf_conntrack_count"), _lire_entier("/proc/sys/net/netfilter/nf_conntrack_max")
+    pct = round(100 * n / m, 1) if n is not None and m else None
+    print(json.dumps({"config": c, "erreur_config": erreur, "table_chargee": r.returncode == 0, "compteurs": compteurs,
+                      "conntrack": {"compte": n, "maximum": m, "pct": pct,
+                                    "alerte": bool(pct is not None and c and pct >= c["conntrack_alerte_pct"])}},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else ""
+    if cmd == "rendre":
+        try:
+            sys.stdout.write(rendre(lire_config(), prefixes_connectes()))
+        except (ValueError, tomllib.TOMLDecodeError) as e:
+            print(f"secubox-antiflood: {e}", file=sys.stderr)
+            return 2
+        return 0
+    if cmd == "appliquer":
+        return appliquer(force="--force" in argv)
+    if cmd == "etat":
+        return etat()
+    if cmd == "retirer":
+        return retirer()
+    print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+    return 64
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

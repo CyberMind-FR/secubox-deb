@@ -1,3 +1,12 @@
+secubox-hardening (1.8.0-1~trixie1) trixie; urgency=medium
+
+  * secubox-antiflood (ref #4091, constats A2, A3, A4, B2) : limites de l'écho
+    ICMP, des nouveaux flux UDP par source et des connexions TCP par /64 IPv6,
+    dans une table à part rendue depuis /etc/secubox/antiflood.toml. Mode
+    observe par défaut : compte, ne jette rien. Relevé conntrack dans `etat`.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:02:37 +0100
+
 secubox-hardening (1.7.1-1~trixie1) trixie; urgency=medium
 
   * Leurres de messagerie d'authwatch (ref #3924, secubox-toolbox-ng 0.20.0) :

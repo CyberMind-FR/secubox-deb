@@ -164,6 +164,13 @@ jobs:
           # seul : les tests de generate veulent créer /run/haproxy (root).
           - suite: secubox-haproxy-frontal
             chemin: packages/secubox-haproxy/tests/test_frontal_1841.py
+          # Durcissement réseau (#4091) : limite SYN par source et antiflood. Les essais de trafic tournent dans un
+          # espace de noms jetable (`unshare -rn`) et se sautent seuls si le runner ne le permet pas ; les contrôles
+          # de texte, de configuration et de paquet tournent toujours.
+          - suite: secubox-hardening
+            chemin: packages/secubox-hardening/tests
+          - suite: secubox-waf-ratelimit
+            chemin: packages/secubox-waf-ng/tests/test_ratelimit_par_source_4091.py
           # Le Coffre P1 (#1367) : MK, serrures, compartiments, journal chaîné, API.
           - suite: secubox-vault
             chemin: packages/secubox-vault/tests

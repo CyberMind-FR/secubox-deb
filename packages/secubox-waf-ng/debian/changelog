@@ -1,3 +1,13 @@
+secubox-waf-ng (1.62.0-1~trixie1) trixie; urgency=medium
+
+  * Limite SYN PAR SOURCE (ref #4091, constat B1) : le seuil de 30 SYN/s était
+    global et faisait bannir 5 min toute adresse ouvrant une connexion pendant
+    un flood réparti. Un seau par source, IPv4 et IPv6 (/64, constat B2).
+  * secubox-waf-ratelimit.service : PartOf et ReloadPropagatedFrom
+    nftables.service — la table revient après un rechargement (constat A6).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:02:37 +0100
+
 secubox-waf-ng (1.61.0-1~trixie1) trixie; urgency=medium
 
   * Volume (ref #4085) : défi adaptatif — en mode auto, une route (ou un
