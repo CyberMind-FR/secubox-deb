@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import tomllib
 from pathlib import Path
 from typing import Any, Dict
@@ -23,7 +22,7 @@ DEFAUTS: Dict[str, Any] = {
     "trame": True,                                              # #4074 : dialogue tiré du dossier, Gemma reformule
     "voix_url": "http://127.0.0.1:3910",                       # Voice Studio LOCAL de gk0 (voicestudio-worker)
     "voix_gpu": False,                                         # CUDA en panne : voix sur CPU, Gemma non suspendu
-    "voix1": "nova", "voix2": "onyx",
+    "voix1": "claire", "voix2": "marc",                        # catalogue voix.VOIX (#4079)
     "gk2_base": "https://admin.gk2.secubox.in/api/v1/waf",     # lecture seule : /rapports, /rapports/{genre}/{id}
     "gk2_aud": "gk2",                                          # audience des jetons ai-lecture (= AUD_GK2 du relais)
     "billets_base": "https://billets.gk2.secubox.in",          # API d'administration des billets (Task 17)
@@ -31,11 +30,17 @@ DEFAUTS: Dict[str, Any] = {
     "ecart": 0.25,                                             # écart d'un chiffre jugé marquant
     "mp4_jours": 14,                                           # rétention des MP4 locaux des brouillons
 }
-_VOIX = re.compile(r"^[a-z0-9_-]{1,40}$")
+
+
+def _catalogue():
+    from .voix import VOIX
+    return VOIX
+
+
 MODIFIABLES = {
     "voix_gpu": lambda v: v if isinstance(v, bool) else _refus("voix_gpu : booléen"),
-    "voix1": lambda v: v if isinstance(v, str) and _VOIX.match(v) else _refus("voix1 invalide"),
-    "voix2": lambda v: v if isinstance(v, str) and _VOIX.match(v) else _refus("voix2 invalide"),
+    "voix1": lambda v: v if v in _catalogue() else _refus("voix1 inconnue"),
+    "voix2": lambda v: v if v in _catalogue() else _refus("voix2 inconnue"),
     "seuil": lambda v: v if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 50 else _refus("seuil 1..50"),
     "ecart": lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0.01 <= v <= 5
     else _refus("ecart 0,01..5"),

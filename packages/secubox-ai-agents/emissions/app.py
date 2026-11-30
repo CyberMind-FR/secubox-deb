@@ -27,7 +27,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import capture, gpu, production, reglages
+from . import capture, gpu, production, reglages, voix as voix_mod
 from .magasin import Magasin
 from .sources import Sources, jeton_ai_lecture, jeton_fichier
 
@@ -206,12 +206,46 @@ def creer_app(base: Optional[Path] = None, outils: Optional[production.Outils] =
         except ValueError as exc:
             raise HTTPException(422, str(exc))
 
+    @app.get("/voix", dependencies=G)
+    def catalogue_voix():
+        return {"voix": [{"id": k, "nom": v["nom"]} for k, v in voix_mod.VOIX.items()]}
+
+    verrou_essai = asyncio.Lock()
+
+    @app.get("/voix/{nom}/essai", dependencies=G)
+    async def essai_voix(nom: str):
+        """Extrait d'écoute d'une voix du catalogue (moteur processeur), gardé en cache : jamais refait deux fois."""
+        if nom not in voix_mod.VOIX:
+            raise HTTPException(404, "voix inconnue")
+        f = Path(base) / "voix-essais" / f"{nom}.mp3"
+        async with verrou_essai:
+            if not f.is_file():
+                f.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                try:
+                    son = await voix_mod.MoteurVoix(o.reglages()["voix_url"]).dire(
+                        "Bonjour, et bienvenue dans le décryptage de la semaine du pare-feu.", nom, "mp3")
+                except RuntimeError as exc:
+                    raise HTTPException(503, str(exc))
+                tmp = f.with_suffix(".tmp")
+                tmp.write_bytes(son)
+                tmp.replace(f)
+        return FileResponse(f, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+    @app.post("/{ident}/mp4", dependencies=G)
+    async def mp4(ident: str):
+        """Vidéo à la demande (diapos + son), jamais produite par la chaîne."""
+        if _etat(ident).get("statut") not in ("pret", "publie"):
+            raise HTTPException(409, "montage non fait")
+        await file.mettre(ident, "mp4")
+        return {"mp4": "en file", "attente": file.attente()}
+
     @app.get("/{ident}", dependencies=G)
     def lire(ident: str):
         e = _etat(ident)
         e["captures"] = capture._lire(production.dossier(base, ident))
         e["verification"] = production.resume_verification(e["repliques"])
         e["en_file"] = ident in file.attente()
+        e["mp4"] = (production.dossier(base, ident) / "emission.mp4").is_file()
         return e
 
     @app.post("/{ident}/entete", dependencies=G)
