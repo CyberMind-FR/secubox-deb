@@ -1,3 +1,13 @@
+secubox-waf-ng (1.61.0-1~trixie1) trixie; urgency=medium
+
+  * Volume (ref #4085) : défi adaptatif — en mode auto, une route (ou un
+    vhost) en surcharge passe sous le défi de calcul 10 min pour les
+    navigateurs sans laissez-passer, hors chemins déclarés et même sur un
+    vhost absent du fichier ; jamais compté (aucun ban), exemptions
+    inchangées, vhost désarmé respecté. gk2 reste en propose.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 07:46:18 +0100
+
 secubox-waf-ng (1.60.0-1~trixie1) trixie; urgency=medium
 
   * Volume (ref #4084) : décision graduée des sources en mode auto —

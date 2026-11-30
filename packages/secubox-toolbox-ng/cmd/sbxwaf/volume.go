@@ -197,7 +197,15 @@ type Volume struct {
 	// #4084, mode auto seulement : pose de la mesure locale (MesuresWAF.PoserLocale) et signal au journal des menaces (actord).
 	poser  func(ip, niveau, raison string, d time.Duration) bool
 	signal func(ThreatRecord)
+	// #4085, mode auto : route (ou vhost entier) mise sous défi par DefiCalcul.MarquerSurcharge.
+	surcharge func(host, route string, d time.Duration)
 }
+
+// volumeDureeSurcharge : une route en surcharge reste défiée 10 min, prolongées tant qu'elle redépasse (spec § 3).
+const volumeDureeSurcharge = 10 * time.Minute
+
+// SetSurcharge branche le défi adaptatif des routes (mode auto seulement).
+func (v *Volume) SetSurcharge(f func(host, route string, d time.Duration)) { v.surcharge = f }
 
 // Durées des mesures locales (#4084, spec § 2).
 const (
@@ -315,11 +323,20 @@ func (v *Volume) Observer(ip, ua, vhost, chemin string) {
 		v.ecrire(t, v.bloc, n, rang, "", cb, "", "")
 	}
 	if n, rang, ok := v.route.compter(cr, s); ok {
-		v.ecrire(t, v.route, n, rang, "", cr, vhost, route)
+		v.ecrire(t, v.route, n, rang, v.defier(vhost, route), cr, vhost, route)
 	}
 	if n, rang, ok := v.vhost.compter(cv, s); ok {
-		v.ecrire(t, v.vhost, n, rang, "", cv, vhost, "")
+		v.ecrire(t, v.vhost, n, rang, v.defier(vhost, ""), cv, vhost, "")
 	}
+}
+
+// defier (#4085) : en auto, la route (vide = tout le vhost) passe sous défi pour les navigateurs sans laissez-passer ; rend l'action journalisée.
+func (v *Volume) defier(vhost, route string) string {
+	if v.Mode != "auto" || v.surcharge == nil {
+		return ""
+	}
+	v.surcharge(vhost, route, volumeDureeSurcharge)
+	return "DEFI_ROUTE"
 }
 
 // decider (#4084) : une SOURCE a dépassé. Rang 1 → DELAY 1 min ; rang 2 → CHALLENGE 10 min (un client sans page est seulement ralenti,
