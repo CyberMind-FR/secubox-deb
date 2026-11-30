@@ -41,7 +41,15 @@
   .pan{border:1px solid var(--trait2);border-radius:14px;padding:13px 15px;background:rgba(12,24,48,.7);min-width:0;display:grid;gap:9px;align-content:start}
   .pan h2{margin:0;font-size:.98rem;display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap} .pan h2 i{font-style:normal;font-weight:400;color:var(--doux);font-size:.85rem}
   .duo{display:grid;gap:12px;align-items:start} .duo>*{min-width:0}
-  #detournes,#evts{max-height:420px;overflow-y:auto}
+  #detournes,#evts{max-height:460px;overflow-y:auto}
+  .it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 10px;border:1px solid var(--trait);
+      border-radius:10px;background:rgba(6,13,27,.45);margin-bottom:6px}
+  .it .ico{font-size:1.25rem;line-height:1;width:1.6em;text-align:center} .it .t{display:grid;gap:2px;min-width:0}
+  .it .t b{font-weight:600;overflow-wrap:anywhere} .it .t small{color:var(--doux);font-size:.8rem;overflow-wrap:anywhere}
+  .puce{display:inline-block;font:600 .74rem "IBM Plex Mono",ui-monospace,monospace;padding:1px 7px;border-radius:999px;border:1px solid var(--trait2);color:var(--doux);margin-right:4px}
+  .puce.r{border-color:rgba(255,138,101,.6);color:#ffd3c5} .puce.v{border-color:rgba(196,181,253,.6);color:var(--violet)} .puce.a{border-color:rgba(255,167,38,.6);color:#ffd08a}
+  .plus{width:100%;margin-top:4px}
+  td small{display:block;color:var(--doux);font-size:.78rem;overflow-wrap:anywhere}
   @container a (min-width:980px){.duo{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
   .tab{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:.86rem}
   th{text-align:left;color:var(--doux);font-weight:500;font-size:.8rem;padding:6px 8px;border-bottom:1px solid var(--trait2)}
@@ -84,7 +92,7 @@
 
   <div class="duo">
     <section class="pan" aria-labelledby="hProp">
-      <h2 id="hProp">Propositions d'actord <i id="propNote">—</i></h2>
+      <h2 id="hProp">🧠 Propositions d'actord <i id="propNote">—</i></h2>
       <div class="tab"><table>
         <thead><tr><th scope="col">Acteur</th><th scope="col">Adresse</th><th scope="col">Risque</th><th scope="col">Échéance</th><th scope="col">Décision</th></tr></thead>
         <tbody id="props"></tbody>
@@ -92,7 +100,7 @@
       <p class="note">« Détourner » sert à cette adresse un décor (ou le théâtre) au lieu du vrai service, pour la durée choisie. « Faux positif » est compté pour la mesure qui précède tout automatisme.</p>
     </section>
     <section class="pan" aria-labelledby="hDec">
-      <h2 id="hDec">Décors <i>imitations statiques, sans donnée réelle</i></h2>
+      <h2 id="hDec">🧩 Décors <i>imitations statiques, sans donnée réelle</i></h2>
       <div id="decors"></div>
       <p class="note">Déclaration : <span class="mono">/etc/secubox/waf/decors.json</span>. Un hôte sans décor reçoit le théâtre.</p>
     </section>
@@ -100,11 +108,11 @@
 
   <div class="duo">
     <section class="pan" aria-labelledby="hEv">
-      <h2 id="hEv">Ce que les détournés ont tenté <i>pages servies, aucun identifiant gardé</i></h2>
+      <h2 id="hEv">🕵️ Ce que les détournés ont tenté <i>pages servies, aucun identifiant gardé</i></h2>
       <div id="evts"></div>
     </section>
     <section class="pan" aria-labelledby="hDet">
-      <h2 id="hDet">Détournements en cours</h2>
+      <h2 id="hDet">🎭 Détournements en cours <i>temps restant, pages servies, motif</i></h2>
       <div id="detournes"></div>
       <h2 style="margin-top:6px">Pages servies <i>fin du journal</i></h2>
       <div id="pages"></div>
@@ -141,6 +149,14 @@
         if(r.ok){info(msg);charger();}else{erreur('Refusé : '+(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail||r.status)));}});
     }).catch(function(){erreur('Geste non transmis.');});
   }
+  var LIM={props:10,det:8,evts:15};
+  function ico(page){page=page||'';if(page.indexOf('decor:nextcloud')===0)return '☁️';if(page.indexOf('decor:gitea')===0)return '🍵';
+    if(page.indexOf('decor:')===0)return '🧩';if(/secret|env|config/.test(page))return '🔑';if(/admin|login|panneau/.test(page))return '🚪';return '🎭';}
+  function libelle(page){var m=/^decor:([a-z]+):(.+)$/.exec(page||'');if(m)return (m[1]==='nextcloud'?'Nextcloud':m[1]==='gitea'?'Gitea':m[1])+' · '+m[2];return 'Théâtre · '+(page||'scène');}
+  function reste(fin){var s=fin-Date.now()/1000;if(s<=0)return 'échu';if(s<3600)return Math.round(s/60)+' min';if(s<86400)return Math.round(s/3600)+' h';return Math.round(s/86400)+' j';}
+  function puce(t,c){return cree('span','puce'+(c?' '+c:''),t);}
+  function plus(boite,cle,total,refaire){if(total<=LIM[cle])return;var b=cree('button','plus','Afficher '+Math.min(total-LIM[cle],20)+' de plus ('+total+' en tout)');b.type='button';
+    b.addEventListener('click',function(){LIM[cle]+=20;refaire();});boite.appendChild(b);}
   function source(m){return m?'source '+(m==='absent'?'absente':m==='illisible'?'illisible':'invalide'):null;}
   function rendre(d){
     el('mode').textContent='MODE : '+(d.mode==='propose'?'PROPOSE':String(d.mode).toUpperCase());
@@ -163,30 +179,43 @@
     var fp={};((d.faux_positifs||{}).adresses||[]).forEach(function(ip){fp[ip]=1;});
     var tb=vide(el('props'));
     if(!props.length){var tr=cree('tr'),td=cree('td','vide',s.propositions?'—':'Aucune proposition en cours.');td.colSpan=5;add(tb,add(tr,td));}
-    props.slice(0,100).forEach(function(p){
-      var tr=cree('tr'),g=cree('div','gestes'),sel=cree('select'),bd=cree('button','fort','Détourner'),bf=cree('button',null,fp[p.ip]?'Signalé':'Faux positif');
+    props.slice(0,LIM.props).forEach(function(p){
+      var tr=cree('tr'),g=cree('div','gestes'),sel=cree('select'),bd=cree('button','fort','🎭 Détourner'),bf=cree('button',null,fp[p.ip]?'✓ Signalé':'⚠️ Faux positif');
       sel.setAttribute('aria-label','Durée du détournement de '+masque(p.ip));
       DUREES.forEach(function(x){var o=cree('option',null,x[1]);o.value=x[0];if(x[0]===86400)o.selected=true;sel.appendChild(o);});
       bd.type=bf.type='button';bf.disabled=!!fp[p.ip];
       bd.addEventListener('click',function(){var du=+sel.value;if(!confirm('Détourner '+p.ip+' vers un décor pendant '+sel.options[sel.selectedIndex].text+' ?'))return;
         geste('detourner',{ip:p.ip,duree_s:du},'Adresse détournée : '+masque(p.ip)+'.');});
       bf.addEventListener('click',function(){geste('faux-positif',{ip:p.ip},'Faux positif noté : '+masque(p.ip)+'.');});
-      add(tb,add(tr,cree('td','mono',p.acteur||'—'),cree('td','mono',masque(p.ip)),cree('td',null,nb(p.risque)),cree('td',null,quand(p.expire)),add(cree('td'),add(g,sel,bd,bf))));
+      var deja=det.some(function(x){return x.ip===p.ip;}),ta=cree('td','mono',p.acteur||'—'),ti=cree('td','mono',masque(p.ip)),tr2=cree('td');
+      add(ta,cree('small',null,p.raison||''));
+      if(deja)add(ti,cree('small',null,'🎭 déjà détournée'));
+      add(tr2,puce('risque '+nb(p.risque),p.risque>=70?'r':''),cree('small',null,'confiance '+nb(p.confiance)+' · '+nb(p.hostiles)+' événements hostiles'));
+      add(tb,add(tr,ta,ti,tr2,cree('td',null,quand(p.expire)),add(cree('td'),add(g,sel,bd,bf))));
     });
+    if(props.length>LIM.props){var trp=cree('tr'),tdp=cree('td');tdp.colSpan=5;plus(tdp,'props',props.length,function(){rendre(ETAT);});add(tb,add(trp,tdp));}
     var zd=vide(el('decors'));
     if(!(d.decors||[]).length)add(zd,cree('p','vide',s.decors==='absent'?'Aucun décor déclaré : les détournés reçoivent le théâtre.':'—'));
-    (d.decors||[]).forEach(function(x){var b=cree('div','decor');add(zd,add(b,cree('span','n',x.decor+(x.connu?'':' (inconnu : théâtre)')),cree('b','mono',x.hote)));});
+    (d.decors||[]).forEach(function(x){var n=Object.keys(pages).filter(function(k){return k.indexOf('decor:'+x.decor+':')===0;}).reduce(function(a,k){return a+pages[k];},0),
+      it=cree('div','it'),t=cree('div','t');
+      add(t,cree('b','mono',x.hote),cree('small',null,x.connu?(x.decor==='nextcloud'?'connexion, status.php, DAV refusé':'connexion, version d’API, dépôts vides'):'décor inconnu : le théâtre est servi'));
+      add(zd,add(it,cree('span','ico',x.decor==='nextcloud'?'☁️':x.decor==='gitea'?'🍵':'🧩'),t,puce(nb(n)+' pages',n?'v':'')));});
     var ze=vide(el('evts')),ev=d.evenements||[];
     if(!ev.length)add(ze,cree('p','vide','Aucune page servie à un détourné dans la fin du journal.'));
-    ev.slice(0,40).forEach(function(e){var r=cree('div','ev'),p=cree('span','p'+(e.marque_revenue?' mk':''),e.page+(e.marque_revenue?' · marque revenue':''));
-      add(ze,add(r,cree('span','mono',heure(e.ts)),p,cree('span','mono',(e.hote||'')+(e.chemin||''))));});
+    ev.slice(0,LIM.evts).forEach(function(e){var it=cree('div','it'),t=cree('div','t'),b=cree('b',null,libelle(e.page));
+      add(t,b,cree('small','mono',(e.hote||'')+(e.chemin||'')),cree('small',null,'🌐 '+masque(e.ip)+(e.marque_revenue?' · 🔁 une de nos marques est revenue':'')));
+      add(ze,add(it,cree('span','ico',e.marque_revenue?'🔁':ico(e.page)),t,cree('span','mono',heure(e.ts))));});
+    plus(ze,'evts',ev.length,function(){rendre(ETAT);});
     var zt=vide(el('detournes'));
     if(!det.length)add(zt,cree('p','vide','Aucune adresse détournée.'));
-    det.forEach(function(x){var r=cree('div','lig'),b=cree('button',null,'Lever');b.type='button';
+    det.slice(0,LIM.det).forEach(function(x){var it=cree('div','it'),t=cree('div','t'),b=cree('button',null,'Lever');b.type='button';
       b.addEventListener('click',function(){if(confirm('Lever le détournement de '+x.ip+' ?'))geste('lever',{ip:x.ip},'Détournement levé : '+masque(x.ip)+'.');});
-      add(zt,add(r,cree('span','mono',masque(x.ip)+' · jusqu’au '+quand(x.fin)),b));});
+      var sp=cree('small');add(sp,puce('⏳ '+reste(x.fin),'a'),puce(nb(x.servies||0)+' pages',x.servies?'v':''));
+      add(t,cree('b','mono',masque(x.ip)),sp,cree('small',null,(x.motif?'motif : '+x.motif:'motif —')+((x.hotes||[]).length?' · visait '+x.hotes.join(', '):'')));
+      add(zt,add(it,cree('span','ico',x.servies?'🎭':'💤'),t,b));});
+    plus(zt,'det',det.length,function(){rendre(ETAT);});
     var zp=vide(el('pages'));
-    Object.keys(pages).forEach(function(k){add(zp,add(cree('div','lig'),cree('span','mono',k),cree('b',null,nb(pages[k]))));});
+    Object.keys(pages).forEach(function(k){add(zp,add(cree('div','lig'),cree('span',null,ico(k)+' '+libelle(k)),cree('b',null,nb(pages[k]))));});
     if(!Object.keys(pages).length)add(zp,cree('p','vide','—'));
     hauteur();
   }

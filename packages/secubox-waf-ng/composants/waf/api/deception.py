@@ -133,6 +133,18 @@ def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
             crans[m["niveau"]] += len(m.get("ips") or [])
 
     evts = _fin_du_journal(JOURNAL)
+    par_ip: Dict[str, Dict[str, Any]] = {}
+    for e in evts:                       # pages servies par adresse : le détail d'un détournement
+        ip = _texte(e.get("client_ip"), 64)
+        x = par_ip.setdefault(ip, {"servies": 0, "derniere": "", "hotes": Counter()})
+        x["servies"] += 1
+        x["derniere"] = _texte(e.get("timestamp"), 40)
+        x["hotes"][_texte(e.get("host"), 253)] += 1
+    for d in detournes:
+        x = par_ip.get(d["ip"])
+        d["servies"] = x["servies"] if x else 0
+        d["derniere"] = x["derniere"] if x else None
+        d["hotes"] = [h for h, _ in x["hotes"].most_common(3)] if x else []
     par_page: Counter = Counter(_texte(e.get("leurre") or "théâtre", 60) for e in evts)
     recents = [{"ts": _texte(e.get("timestamp"), 40), "ip": _texte(e.get("client_ip"), 64), "hote": _texte(e.get("host"), 253),
                 "chemin": _texte(e.get("path"), 200), "page": _texte(e.get("leurre") or "théâtre", 60),
