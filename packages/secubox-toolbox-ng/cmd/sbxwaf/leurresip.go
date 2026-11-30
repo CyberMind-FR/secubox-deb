@@ -275,7 +275,11 @@ func (s *Server) servirLeurreIP(w http.ResponseWriter, r *http.Request, host, ci
 	var alea string
 	var marques []string
 	servi := false
-	if dc := s.decors.Pour(host); dc != nil {
+	dc := s.decors.Pour(host)
+	if dc == nil && cheminWordpress(r.URL.Path) {
+		dc = &decorWordpress // #4110 : le décor le plus sondé, sur tout hôte sans décor propre
+	}
+	if dc != nil {
 		// #4096 : l'hôte a un décor déclaré — imitation statique du service visé, jamais le vrai service.
 		famille, servi = familleSonde("decor:"+dc.Sert(w, r)), true
 	} else if s.leurreIP != nil {

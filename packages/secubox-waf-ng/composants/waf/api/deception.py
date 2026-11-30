@@ -27,6 +27,7 @@ import json
 import os
 import subprocess
 import time
+import tomllib
 from collections import Counter
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -42,6 +43,10 @@ MESURES = Path(os.environ.get("SECUBOX_DECEPTION_MESURES", "/run/secubox/actord-
 JOURNAL = Path(os.environ.get("SECUBOX_WAF_THREATS_LOG") or "/var/log/secubox/waf/waf-threats.log")
 FAUX_POSITIFS = Path(os.environ.get("SECUBOX_DECEPTION_FAUX_POSITIFS", "/var/lib/secubox/waf/deception-faux-positifs.jsonl"))
 WAFCTL = "/usr/sbin/wafctl"
+CONFIG = Path(os.environ.get("SECUBOX_DECEPTION_CONFIG", "/etc/secubox/waf/deception.toml"))
+ETAT_AUTO = Path(os.environ.get("SECUBOX_DECEPTION_ETAT_AUTO", "/var/lib/secubox/waf/deception-auto.json"))
+PERIODE_AUTO_S = 60
+DEFAUTS = {"mode": "propose", "duree_s": 86400, "max_heure": 50, "risque_min": 0}
 OCTETS_MAX = 2 * 1024 * 1024
 JOURNAL_OCTETS = 4 * 1024 * 1024
 EVENEMENTS_MAX = 60
@@ -102,6 +107,75 @@ def _texte(v: Any, n: int = 200) -> str:
     return str(v)[:n] if v is not None else ""
 
 
+def config() -> Dict[str, Any]:
+    """/etc/secubox/waf/deception.toml validé ; absent ou invalide : mode propose (rien d'automatique)."""
+    c = dict(DEFAUTS)
+    try:
+        brut = tomllib.loads(CONFIG.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return c
+    if brut.get("mode") in ("propose", "auto"):
+        c["mode"] = brut["mode"]
+    for cle, mini, maxi in (("duree_s", 3600, 7 * 86400), ("max_heure", 1, 500), ("risque_min", 0, 100)):
+        v = brut.get(cle)
+        if isinstance(v, int) and not isinstance(v, bool) and mini <= v <= maxi:
+            c[cle] = v
+    return c
+
+
+def appliquer_auto(maintenant: Optional[float] = None) -> Dict[str, Any]:
+    """Mode auto (#4110) : détourne les propositions d'actord, une fois chacune, par `wafctl leurre` (qui refuse le privé
+    et les plages protégées). Jamais une adresse signalée en faux positif ni déjà détournée ; au plus `max_heure`
+    détournements par heure glissante (au-delà : attendre, jamais forcer) ; chaque geste audité au nom « auto-actord »."""
+    now = time.time() if maintenant is None else maintenant
+    c = config()
+    if c["mode"] != "auto":
+        return {"mode": c["mode"], "poses": 0}
+    props, motif = _json(PROPOSITIONS)
+    if motif:
+        return {"mode": "auto", "poses": 0, "motif": motif}
+    try:
+        etat = json.loads(ETAT_AUTO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        etat = {}
+    recents = [t for t in etat.get("recents", []) if isinstance(t, (int, float)) and now - t < 3600]
+    deja = set(etat.get("deja", []))
+    detournes_brut, _ = _json(DETOURNES)
+    actifs = {ip for ip, e in ((detournes_brut or {}).get("entrees") or {}).items()
+              if isinstance(e, dict) and isinstance(e.get("fin"), (int, float)) and e["fin"] > now}
+    exclus = {f["ip"] for f in _faux_positifs()} | actifs
+    poses, refus = 0, 0
+    for p in (props or {}).get("propositions") or []:
+        if len(recents) >= c["max_heure"]:
+            break
+        ip = p.get("ip") if isinstance(p, dict) else None
+        if not isinstance(ip, str) or ip in exclus or ip in deja:
+            continue
+        if not isinstance(p.get("risque"), (int, float)) or p["risque"] < c["risque_min"]:
+            continue
+        try:
+            ip = Cible(ip=ip).ip
+        except ValueError:
+            continue
+        ok, message = _wafctl(["leurre", ip, f"{c['duree_s']}s"])
+        _auditer("deception-auto-detourner" if ok else "deception-auto-refuse",
+                 f"{ip} {c['duree_s']}s acteur={_texte(p.get('actor'), 40)} risque={p.get('risque')} {message}", {"sub": "auto-actord"})
+        deja.add(ip)                      # un refus (plage protégée…) n'est pas retenté à chaque tour
+        if ok:
+            poses += 1
+            recents.append(now)
+        else:
+            refus += 1
+    etat = {"recents": recents, "deja": sorted(deja)[-20000:], "dernier": int(now)}
+    try:
+        tmp = ETAT_AUTO.with_name(ETAT_AUTO.name + ".tmp")
+        tmp.write_text(json.dumps(etat), encoding="utf-8")
+        tmp.replace(ETAT_AUTO)
+    except OSError:
+        pass
+    return {"mode": "auto", "poses": poses, "refus": refus, "plafond_atteint": len(recents) >= c["max_heure"]}
+
+
 def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
     now = time.time() if maintenant is None else maintenant
     props, motif_props = _json(PROPOSITIONS)
@@ -153,7 +227,8 @@ def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
     faux = _faux_positifs()
     return {
         "genere_le": int(now),
-        "mode": (props or {}).get("mode") or "propose",
+        "mode": config()["mode"],
+        "auto": config(),
         "sources": {"propositions": motif_props, "decors": motif_decors, "detournes": motif_det, "mesures": motif_mes},
         "propositions_le": (props or {}).get("genere_le"),
         "propositions": propositions,
