@@ -1,3 +1,12 @@
+secubox-waf-ng (1.65.0-1~trixie1) trixie; urgency=medium
+
+  * Décors par nom d'hôte (ref #4096, SAD phase B) : une adresse détournée
+    reçoit une imitation statique de Nextcloud ou de Gitea sous le même nom
+    (/etc/secubox/waf/decors.json) ; jamais le vrai service, aucun
+    identifiant gardé. Sans fichier : théâtre, comme avant.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:13:55 +0100
+
 secubox-waf-ng (1.64.0-1~trixie1) trixie; urgency=medium
 
   * Deception Center (ref #4105) : onglet « Deception » du WAF et API
