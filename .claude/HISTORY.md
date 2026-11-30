@@ -11,6 +11,11 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — toolbox-tor : plus de rechargement de Tor sans changement (closes #4141)
+
+- secubox-toolbox 2.13.13 déployé sur gk2 (PR #4142) : reapply compare l'empreinte des drop-ins torrc et ne recharge Tor que si elle change (avant : 26 rechargements / 30 min). Vérifié : « REAPPLIED (torrc inchangé, tor non rechargé) », tor actif.
+- 504 de l'API WAF (/api/v1/waf/stats, bans, ai/etat…) : concentrés sur les fenêtres de déploiement du 30/11 (14:1x, 15:1x, 16:0x-16:2x : installations apt, redémarrage d'Unbound et de l'agrégateur) ; 2 seulement depuis 16:30. Pas de cause chronique isolée ; à revoir si les tendances SIEM (HAProxy/jour) montent hors déploiement.
+
 ## 2026-11-30 — SIEM : tendances quotidiennes sur 2 ans, journal sobre (closes #4139)
 
 - secubox-soc 1.24.0 déployé sur gk2 (PR #4140) : le collecteur compte tout le journal (champs réduits) et l'espace `dns`, une ligne par jour gardée 730 jours dans `/var/lib/secubox/siem/tendances.json` (aucune adresse ni message) ; page SIEM : section « Tendances » (13 mini-histogrammes sur 30 jours + tableau mensuel).
