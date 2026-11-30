@@ -11,6 +11,16 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — SAD approfondi et anti-abus terminé sur gk2 (closes #4083, closes #4084, closes #4085, closes #4086, closes #4096, closes #4103, closes #4105, closes #4110, closes #4112)
+
+Déployé et validé sur gk2 : `secubox-waf-ng` 1.69.0. Mode auto d'actord actif (27 détournements au premier passage,
+plafond 50/h) ; décor WordPress sur tout hôte sans décor (bâti sur 224 sondes réelles) ; théâtre Git et Laravel chemin par
+chemin, faux secrets filigranés ; profils de volume dans `/etc/secubox/waf/volume.toml`, relus à chaud (profil pro
+appliqué, audité). Admin, Hall, Gitea en 200. Publication : la clé du dépôt était hors cache (`coffrectl depot etat` →
+en_cache=0) — relance de `secubox-depot-deverrouille.service`, Coffre non ouvert.
+Reste ouvert : `/var/log/secubox/waf/audit.log` contient des octets non textuels (antérieurs, à examiner) ; gk6 injoignable
+(clé d'hôte inconnue par le maillage) ; gk2 chargé (charge 17–23, 5,5 Go de swap) le 30/11 matin.
+
 ## 2026-11-30 — SAD sur gk2 : décors, Deception Center, propositions d'actord, garde SSH IPv6 (ref #4096, #4103, #4105, #4095)
 
 Déployé sur gk2 : `secubox-waf-ng` 1.66.0, `secubox-hardening` 1.9.1. Décors déclarés (`/etc/secubox/waf/decors.json`,
