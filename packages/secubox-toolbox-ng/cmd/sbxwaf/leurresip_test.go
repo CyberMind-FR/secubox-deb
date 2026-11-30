@@ -244,7 +244,7 @@ func TestLeurresRelectureAuPlusToutesLes5s(t *testing.T) {
 }
 
 // serveurLeurreTest : un vrai service amont qui compte ses appels, une route vers lui, un journal des menaces.
-func serveurLeurreTest(t *testing.T, chemin string) (*Server, *int64, string) {
+func serveurLeurreTest(t testing.TB, chemin string) (*Server, *int64, string) {
 	t.Helper()
 	var appels int64
 	amont := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

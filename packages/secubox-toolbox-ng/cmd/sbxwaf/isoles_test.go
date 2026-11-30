@@ -48,7 +48,7 @@ func dossierSur(t *testing.T) string {
 	return dir
 }
 
-func ecrireListe(t *testing.T, chemin, contenu string, mode os.FileMode) {
+func ecrireListe(t testing.TB, chemin, contenu string, mode os.FileMode) {
 	t.Helper()
 	if err := os.WriteFile(chemin, []byte(contenu), mode); err != nil {
 		t.Fatal(err)
