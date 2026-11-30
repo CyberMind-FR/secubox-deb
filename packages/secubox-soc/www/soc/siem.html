@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+
+  SecuBox SOC — SBX-SIEM v1 (#4116, maquette approuvée le 2026-11-30). Lecture seule : GET /api/v1/soc/siem, en session
+  d'administrateur. Ce que la box voit (sources, événements normalisés, incidents corrélés) ET ce qu'elle ne voit pas
+  (angles morts prouvés). Adresses toujours masquées. Tout texte venu d'un journal est posé en textContent.
+-->
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOC — SBX-SIEM</title>
+<style>
+  :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;
+    --cyan:#29b6f6;--vert:#a5e0a9;--corail:#ffb199;--ambre:#ffa726;--rouge:#ff7a85;--violet:#c4b5fd}
+  *{box-sizing:border-box} [hidden]{display:none!important}
+  html,body{margin:0;min-height:0}
+  body{background:radial-gradient(900px 520px at 50% 0%,rgba(41,182,246,.13),transparent 70%),var(--fond);color:var(--texte);
+       font-family:"IBM Plex Sans","Inter",system-ui,sans-serif;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
+  .cadre{container-type:inline-size;container-name:a;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+  .tete b{font-size:1.3rem;font-weight:800} .tete small{color:var(--doux);font-size:.85rem}
+  .tete .droite{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pil{font:600 .78rem "IBM Plex Mono",ui-monospace,monospace;padding:4px 10px;border-radius:999px;border:1px solid var(--trait2);color:var(--doux)}
+  .bandeau{border-radius:10px;padding:8px 14px;font-size:.85rem;border:1px solid var(--cyan);background:rgba(41,182,246,.12)}
+  .bandeau.err{border-color:var(--corail);background:rgba(255,138,101,.12)}
+  .tuiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  .tuile{border:1px solid var(--trait2);border-radius:14px;padding:11px 14px;background:rgba(12,24,48,.7);min-width:0}
+  .tuile .l{color:var(--doux);font-size:.85rem} .tuile .v{font-size:1.7rem;font-weight:800;line-height:1.15} .tuile .s{color:var(--doux);font-size:.85rem}
+  .pan{border:1px solid var(--trait2);border-radius:14px;padding:13px 15px;background:rgba(12,24,48,.7);min-width:0;display:grid;gap:9px;align-content:start}
+  .pan h2{margin:0;font-size:.98rem;display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap} .pan h2 i{font-style:normal;font-weight:400;color:var(--doux);font-size:.85rem}
+  .duo{display:grid;gap:12px;align-items:start} .duo>*{min-width:0}
+  @container a (min-width:1000px){.duo{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+  .tab{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:.86rem}
+  th{text-align:left;color:var(--doux);font-weight:500;font-size:.8rem;padding:6px 8px;border-bottom:1px solid var(--trait2)}
+  td{padding:7px 8px;border-bottom:1px solid var(--trait);vertical-align:top} .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+  td small{display:block;color:var(--doux);font-size:.76rem}
+  .puce{display:inline-block;font:600 .74rem "IBM Plex Mono",ui-monospace,monospace;padding:1px 8px;border-radius:999px;border:1px solid var(--trait2);color:var(--doux);margin:0 4px 2px 0}
+  .ok{color:var(--vert);border-color:rgba(165,224,169,.5)} .att{color:#ffd08a;border-color:rgba(255,167,38,.55)} .ko{color:var(--rouge);border-color:rgba(255,122,133,.55)}
+  .it{border:1px solid var(--trait);border-radius:10px;padding:9px 11px;background:rgba(6,13,27,.45);display:grid;gap:3px;margin-bottom:6px}
+  .it b{font-size:.9rem} .it small{color:var(--doux);font-size:.8rem} .it .r{color:#9be7f4;font-size:.8rem}
+  .couches{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .co{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:rgba(6,13,27,.45);display:grid;gap:4px}
+  .co .n{font:600 .76rem "IBM Plex Mono",ui-monospace,monospace;color:var(--doux)} .co .p{font:800 1.4rem "IBM Plex Mono",ui-monospace,monospace}
+  .co em{height:6px;border-radius:3px;background:rgba(159,179,214,.14);overflow:hidden;display:block} .co em i{display:block;height:100%}
+  .filtres{display:flex;gap:6px;flex-wrap:wrap}
+  button{font:inherit;color:var(--texte);min-height:36px;padding:0 11px;border-radius:8px;border:1px solid var(--trait2);background:transparent;cursor:pointer;font-size:.82rem}
+  button[aria-pressed=true]{border-color:var(--cyan);background:rgba(41,182,246,.16)} button:hover{border-color:var(--cyan)}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px} a{color:var(--cyan)}
+  .ev{display:grid;grid-template-columns:4.2em 6.8em 5.6em minmax(0,1fr) 7.6em;gap:4px 10px;font-size:.84rem;padding:6px 0;border-bottom:1px solid var(--trait)}
+  @container a (max-width:700px){.ev{grid-template-columns:4.2em 6.8em minmax(0,1fr)} .ev .g,.ev .ip{display:none}}
+  .note,.vide{color:var(--doux);font-size:.85rem;margin:0}
+  .plus{width:100%;margin-top:4px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<body>
+<div class="cadre" id="cadre">
+  <div class="tete">
+    <div><b>SBX-SIEM</b><br><small>Ce que la box voit, et ce qu’elle ne voit pas · sources, angles morts, événements, incidents</small></div>
+    <div class="droite"><span class="pil" id="couv">COUVERTURE —</span><span class="pil" id="releve">—</span></div>
+  </div>
+  <div class="bandeau" id="session" hidden>Session d'administrateur requise. <a href="/login.html" target="_top">Se connecter</a></div>
+  <div class="bandeau err" id="erreur" hidden role="alert"></div>
+
+  <div class="tuiles">
+    <div class="tuile"><div class="l">Sources vivantes</div><div class="v" id="tS">—</div><div class="s" id="tSs">—</div></div>
+    <div class="tuile"><div class="l">Événements (2 h)</div><div class="v" id="tE">—</div><div class="s" id="tEs">normalisés</div></div>
+    <div class="tuile"><div class="l">Incidents corrélés</div><div class="v" id="tI">—</div><div class="s">même adresse, 2 capteurs ou plus</div></div>
+    <div class="tuile"><div class="l">Angles morts</div><div class="v" id="tA">—</div><div class="s" id="tAs">—</div></div>
+  </div>
+
+  <section class="pan" aria-labelledby="hCo"><h2 id="hCo">🧭 Couverture par couche <i>sources vivantes, moins les angles morts</i></h2><div class="couches" id="couches"></div></section>
+
+  <div class="duo">
+    <section class="pan" aria-labelledby="hSrc">
+      <h2 id="hSrc">📡 Sources <i>vivante · muette au-delà de son rythme · vide · absente</i></h2>
+      <div class="tab"><table><thead><tr><th scope="col">Capteur</th><th scope="col">Couche</th><th scope="col">État</th><th scope="col">Dernière écriture</th></tr></thead><tbody id="sources"></tbody></table></div>
+    </section>
+    <section class="pan" aria-labelledby="hAng">
+      <h2 id="hAng">🕳️ Angles morts <i>prouvés sur la box, avec le remède</i></h2>
+      <div id="angles"></div>
+    </section>
+  </div>
+
+  <div class="duo">
+    <section class="pan" aria-labelledby="hEv">
+      <h2 id="hEv">🧾 Événements normalisés <i>2 dernières heures, toutes sources</i></h2>
+      <div class="filtres" role="group" aria-label="Filtrer les événements">
+        <button type="button" data-f="tous" aria-pressed="true">Tous</button>
+        <button type="button" data-f="grave" aria-pressed="false">Gravité ≥ moyenne</button>
+        <button type="button" data-f="corr" aria-pressed="false">Adresses corrélées</button>
+      </div>
+      <div id="evts"></div>
+    </section>
+    <section class="pan" aria-labelledby="hInc">
+      <h2 id="hInc">🔗 Incidents corrélés</h2>
+      <div id="incidents"></div>
+      <h2 style="margin-top:6px">🩺 Diagnostic</h2>
+      <div id="diag"></div>
+    </section>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var API='/api/v1/soc/siem',ETAT=null,FILTRE='tous',LIM=40;
+  var NIV={info:0,basse:1,moyenne:2,haute:3,critique:4},
+      ICO={sbxwaf:'🛡️',authwatch:'🔑',nft:'🧱','dns-guard':'🌐',audit:'📜'},
+      ETATC={vivante:'ok',muette:'att',vide:'att',absente:'ko'};
+  function el(i){return document.getElementById(i);}
+  function cree(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e;}
+  function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
+  function vide(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
+  function nb(v){return typeof v==='number'?v.toLocaleString('fr-FR'):'—';}
+  function age(s){if(s==null)return '—';if(s<90)return 'il y a '+s+' s';if(s<5400)return 'il y a '+Math.round(s/60)+' min';if(s<172800)return 'il y a '+Math.round(s/3600)+' h';return 'il y a '+Math.round(s/86400)+' j';}
+  function heure(t){var d=new Date(t*1000);return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+  function teinte(g){return g==='critique'||g==='haute'?'ko':g==='moyenne'?'att':'';}
+  function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
+  function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxVue:Math.ceil(el('cadre').getBoundingClientRect().bottom+scrollY),onglet:'siem'},location.origin);}catch(e){}}}
+  function charger(){
+    var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
+    fetch(API,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){
+      if(r.status===401||r.status===403){el('session').hidden=false;hauteur();return null;}
+      if(!r.ok){el('erreur').textContent='Lecture impossible ('+r.status+').';el('erreur').hidden=false;return null;}return r.json();
+    }).then(function(d){if(d){ETAT=d;el('erreur').hidden=true;rendre(d);}}).catch(function(){el('erreur').textContent='API du SOC injoignable.';el('erreur').hidden=false;hauteur();});
+  }
+  document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-f]');if(!b)return;FILTRE=b.getAttribute('data-f');LIM=40;
+    document.querySelectorAll('[data-f]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});if(ETAT)rendre(ETAT);});
+  function rendre(d){
+    var cg=d.couverture_globale;el('couv').textContent='COUVERTURE '+cg+' %';el('couv').className='pil '+(cg>=75?'ok':cg>=50?'att':'ko');
+    el('releve').textContent='relevé '+heure(d.genere_le);
+    var src=d.sources||[],viv=src.filter(function(s){return s.etat==='vivante';}).length,ang=d.angles_morts||[],evts=d.evenements||[],inc=d.incidents||[];
+    el('tS').textContent=viv+' / '+src.length;el('tSs').textContent=src.filter(function(s){return s.etat==='muette';}).length+' muettes, '+src.filter(function(s){return s.etat==='absente'||s.etat==='vide';}).length+' absentes ou vides';
+    el('tE').textContent=nb(evts.length);el('tEs').textContent=Object.keys(d.volumes||{}).map(function(k){return k+' '+d.volumes[k];}).join(' · ')||'normalisés';
+    el('tI').textContent=nb(inc.length);
+    el('tA').textContent=nb(ang.length);el('tAs').textContent=ang.filter(function(a){return a.gravite==='haute';}).length+' de gravité haute';
+    var zc=vide(el('couches'));
+    (d.couverture||[]).forEach(function(c){var b=cree('div','co'),m=cree('em'),i=cree('i'),col=c.pct>=75?'var(--vert)':c.pct>=50?'var(--ambre)':'var(--rouge)';
+      i.style.width=c.pct+'%';i.style.background=col;var p=cree('span','p',c.pct+' %');p.style.color=col;
+      add(zc,add(b,cree('span','n',c.niveau+' · '+c.vivantes+'/'+c.sources+' sources · '+c.angles+' angle(s)'),cree('b',null,c.nom),p,add(m,i)));});
+    var ts=vide(el('sources'));
+    src.slice().sort(function(a,b){return (a.etat==='vivante')-(b.etat==='vivante')||a.couche.localeCompare(b.couche);}).forEach(function(s){
+      var tr=cree('tr'),n=cree('td');add(n,cree('b',null,s.nom),cree('small','mono',s.chemin));
+      add(ts,add(tr,n,cree('td','mono',s.couche),add(cree('td'),cree('span','puce '+(ETATC[s.etat]||''),s.etat)),cree('td',null,age(s.age_s))));});
+    var za=vide(el('angles'));
+    if(!ang.length)add(za,cree('p','vide','Aucun angle mort détecté.'));
+    ang.forEach(function(a){var it=cree('div','it'),h=cree('div');add(h,cree('span','puce '+teinte(a.gravite),a.gravite),cree('span','puce',a.couche),cree('b',null,a.nom));
+      add(za,add(it,h,cree('small',null,a.preuve),cree('span','r','→ '+a.remede)));});
+    var corr={};inc.forEach(function(i){corr[i.ip]=1;});
+    var vus=evts.filter(function(e){return FILTRE==='tous'||(FILTRE==='grave'?NIV[e.gravite]>=2:e.ip&&corr[e.ip]);}),ze=vide(el('evts'));
+    if(!vus.length)add(ze,cree('p','vide','Aucun événement pour ce filtre.'));
+    vus.slice(0,LIM).forEach(function(e){add(ze,add(cree('div','ev'),cree('span','mono',heure(e.ts)),cree('span',null,(ICO[e.source]||'•')+' '+e.source),
+      add(cree('span','g'),cree('span','puce '+teinte(e.gravite),e.gravite)),cree('span',null,e.quoi),cree('span','mono ip',e.ip||'—')));});
+    if(vus.length>LIM){var b=cree('button','plus','Afficher '+Math.min(40,vus.length-LIM)+' de plus ('+vus.length+')');b.type='button';b.addEventListener('click',function(){LIM+=40;rendre(ETAT);});ze.appendChild(b);}
+    var zi=vide(el('incidents'));
+    if(!inc.length)add(zi,cree('p','vide','Aucune adresse vue par deux capteurs ou plus sur 2 h.'));
+    inc.slice(0,12).forEach(function(i){var it=cree('div','it'),h=cree('div'),s=cree('div');
+      add(h,cree('span','puce '+teinte(i.gravite),i.gravite),cree('b','mono',i.ip));
+      i.sources.forEach(function(x){add(s,cree('span','puce',(ICO[x]||'•')+' '+x));});
+      add(zi,add(it,h,s,cree('small',null,nb(i.n)+' événements · '+heure(i.premier)+' → '+heure(i.dernier)),cree('small',null,(i.exemples||[]).join(' · '))));});
+    var zd=vide(el('diag'));
+    (d.diagnostic||[]).forEach(function(x){var it=cree('div','it');add(it,add(cree('div'),cree('span','puce '+(x.type==='À FAIRE'?'ko':'att'),x.type)),cree('small',null,x.texte));zd.appendChild(it);});
+    hauteur();
+  }
+  charger();setInterval(charger,60000);window.addEventListener('resize',hauteur);
+})();
+</script>
+</body>
+</html>

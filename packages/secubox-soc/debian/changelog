@@ -1,3 +1,14 @@
+secubox-soc (1.16.0-1~trixie1) trixie; urgency=medium
+
+  * SBX-SIEM v1 (ref #4116) : onglet « SIEM » du SOC et GET /api/v1/soc/siem —
+    état des capteurs (vivant, muet, vide, absent), événements normalisés de
+    sbxwaf, authwatch, nft, dns-guard et audit sur 2 h, incidents corrélés
+    (même adresse, 2 capteurs ou plus), angles morts prouvés sur la box,
+    couverture par couche et diagnostic. Local, lecture seule, adresses
+    masquées.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 11:27:40 +0100
+
 secubox-soc (1.15.1-1~trixie1) trixie; urgency=medium
 
   * Situations (ref #3967) : une campagne porte le nom de l'opérateur qui en tient
