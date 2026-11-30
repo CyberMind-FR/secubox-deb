@@ -1,3 +1,14 @@
+secubox-led-heartbeat (2.5.0-1~trixie1) trixie; urgency=medium
+
+  * Mode « matrix » par défaut (ref #4127) : une comète tourne sur les 3 LED,
+    sa vitesse et sa couleur disent le niveau global (vert lent au calme, rouge
+    en saccades de sens au critique) ; toutes les couches pulsent en même temps,
+    chacune de sa couleur (clé `couleur`), à un rythme qui suit son niveau.
+    Paliers quantifiés, débit I2C inchangé. [moteur] mode = "couches" rend
+    l'ancien enchaînement ; démo : secubox-led-pulse demo matrix.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 14:00:00 +0100
+
 secubox-led-heartbeat (2.4.1-1~trixie1) trixie; urgency=medium
 
   * Collecteur : lecture des sources par blocs de 64 Kio. Un os.read de 4 Mio sur
