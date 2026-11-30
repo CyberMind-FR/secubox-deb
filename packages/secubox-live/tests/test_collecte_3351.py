@@ -395,3 +395,23 @@ def test_cartes_passe_booleens_refuses_et_ecriture_impossible(tmp_path, monkeypa
     p = C.cartes_passe(src, MAINTENANT, {}, {})
     assert [x["genere_le"] for x in p] == [MAINTENANT - 700]                       # le passé valide reste publié
     assert p[0]["attaques"] == [{"code": "DE", "n": 2}] and p[0]["tuiles"]["bans_actifs"] is None
+
+
+def test_cpu_entier_et_etat_sans_le_banc_4100(tmp_path, monkeypatch):
+    """#4100 : pourcentage entier borné ; le maître mesure son processeur (pas sa charge) ; une box de banc éteinte ne
+    dégrade pas l'état du réseau, une box en service éteinte si."""
+    assert C._pct(46.110238967381825) == 46 and C._pct(140) == 100 and C._pct(-3) == 0
+    assert C._pct(None) is None and C._pct(True) is None
+    monkeypatch.setattr(C, "_cpu_local", lambda pause=0.5: 12)
+    src = _sources(tmp_path)
+    etat = C.collecter(src, maintenant=MAINTENANT, reseau=False)
+    noms = {n["nom"]: n for n in etat["noeuds"]}
+    assert noms["gk2"]["cpu"] == 12
+    assert noms["gk5"]["etat"] == "hors ligne" and etat["etat_global"] == "degrade"     # gk5 sans rôle : en service
+    src.configuration.write_text(src.configuration.read_text().replace('gk4 = "banc"\n', 'gk4 = "banc"\ngk5 = "banc"\n'))
+    assert C.collecter(src, maintenant=MAINTENANT, reseau=False)["etat_global"] == "ok"
+
+
+def test_cpu_local_mesure_reelle():
+    v = C._cpu_local(0.05)
+    assert v is None or 0 <= v <= 100

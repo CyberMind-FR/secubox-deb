@@ -1,3 +1,12 @@
+secubox-live (0.3.2-1~trixie1) trixie; urgency=medium
+
+  * Nœuds (ref #4100) : le processeur du maître est mesuré (/proc/stat), plus
+    déduit de la charge (gk2 affichait 100 % à charge 7 sur 4 cœurs) ;
+    pourcentages publiés en entiers bornés ; une box de banc éteinte ne
+    met plus l'état du réseau en « dégradé ». Scripts versionnés 0.3.2.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:50:08 +0100
+
 secubox-live (0.3.1-1~trixie1) trixie; urgency=medium
 
   * Tâches de fond (ref #4036) : secubox-live-collecte passe(nt) dans la file FIFO à
