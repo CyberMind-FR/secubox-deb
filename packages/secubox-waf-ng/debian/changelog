@@ -1,3 +1,12 @@
+secubox-waf-ng (1.69.0-1~trixie1) trixie; urgency=medium
+
+  * Volume (ref #4086) : profil (maison | pro | fai) et seuils dans
+    /etc/secubox/waf/volume.toml, relus à chaud ; un fichier invalide est
+    refusé en entier et le dernier bon réglage reste ; chaque changement et
+    chaque refus audités. Compteurs conservés au changement de seuil.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 10:40:56 +0100
+
 secubox-waf-ng (1.68.0-1~trixie1) trixie; urgency=medium
 
   * Théâtre (ref #4112) : scènes chemin par chemin sur les sondes réelles de
