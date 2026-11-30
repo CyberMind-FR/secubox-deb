@@ -1,3 +1,11 @@
+secubox-soc (1.20.0-1~trixie1) trixie; urgency=medium
+
+  * SBX-SIEM (ref #4125) : l'auto-test WAF (198.51.100.0/24, #2200) est écarté
+    des événements et compté à part ; « local » et 127.0.0.1 = « box » ; seules
+    les adresses privées sont « LAN ». Champs autotest_ecarte et origines.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 13:00:00 +0100
+
 secubox-soc (1.19.0-1~trixie1) trixie; urgency=medium
 
   * SBX-SIEM (ref #4123) : la source N2 lisait le journal de génération de

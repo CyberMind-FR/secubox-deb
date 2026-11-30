@@ -77,3 +77,16 @@ def test_lignes_haproxy_4123():
     t = C.lire_haproxy("9.9.9.9:4000 [30/Nov/2026:12:00:00.1] gitea-ssh gitea_ssh/s1 1/-1/3001 0 SC 1/1/0/0/3 0/0", 1.0)
     assert t["statut"] is None and t["etat"] == "SC"
     assert C.lire_haproxy("Proxy https started.", 1.0) is None
+
+
+def test_autotest_et_box_ne_sont_pas_le_lan_4125(tmp_path, monkeypatch):
+    assert S.masquer("198.51.100.77") == "auto-test" and S.masquer("local") == "box"
+    assert S.masquer("127.0.0.1") == "box" and S.masquer("192.168.1.10") == "LAN"
+    monkeypatch.setattr(S, "RACINE", tmp_path)
+    f = tmp_path / "var/lib/secubox/waf/bans.jsonl"
+    f.parent.mkdir(parents=True)
+    now = time.time()
+    f.write_text("".join(json.dumps({"ip": ip, "cat": "xss", "sev": "high", "at": now - 5, "action": "ban"}) + "\n"
+                         for ip in ("198.51.100.77", "198.51.100.78", "9.9.9.9")))
+    v = S.lire(now)
+    assert v["autotest_ecarte"] == {"nft": 2} and [e["ip"] for e in v["evenements"]] == ["9.9.•.•"]
