@@ -1596,6 +1596,7 @@ func main() {
 	volumeMode := flag.String("volume", "off", "compteurs de volume HTTP à fenêtres glissantes 1/10/60 s : off | propose (journal seulement) | auto (#4084 : DELAY puis CHALLENGE des sources, signal actord ; exige --mesures auto)")
 	volumeProfil := flag.String("volume-profil", "pro", "préréglage des seuils de volume : maison | pro | fai")
 	volumeJournal := flag.String("volume-journal", "/var/log/secubox/waf/volume.jsonl", "dépassements de volume (une ligne par clé et par fenêtre, aucune adresse en clair)")
+	volumeConfig := flag.String("volume-config", "/etc/secubox/waf/volume.toml", "profil et seuils de volume, relus à chaud ; refusé en entier si invalide (#4086)")
 	volumeEtat := flag.String("volume-etat", "/var/lib/secubox/waf/volume-etat.json", "état agrégé des compteurs de volume (panneau)")
 	rotationMode := flag.String("rotation", "off", "détecteur de campagnes à rotation web (même signature, adresses louées) : off | propose | auto (#3919)")
 	rotationVerdict := flag.String("rotation-verdict", "differe", "verdict d'une adresse portant la signature d'une campagne établie : differe (bannie seulement si aucune preuve de navigateur — ressource, cookie, référent… — n'est venue d'elle 10 s après sa page ni dans les 7 jours) | immediat")
@@ -2029,6 +2030,8 @@ func main() {
 			}
 		}
 		srv.volume = vol
+		// #4086 : profil et seuils du fichier, relus à chaud (dernier bon connu) ; absent = le profil de la ligne de commande.
+		go vol.VeillerConfig(*volumeConfig, "/var/log/secubox/waf/audit.log", 30*time.Second)
 		go func() {
 			for range time.Tick(time.Minute) {
 				if err := vol.EcrireEtat(*volumeEtat); err != nil {

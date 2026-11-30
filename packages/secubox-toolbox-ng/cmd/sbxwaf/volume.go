@@ -103,7 +103,7 @@ type fragmentVolume struct {
 type familleVolume struct {
 	nom      string
 	fenetre  int
-	seuil    int
+	seuilA   atomic.Int64 // seuil courant, modifiable à chaud par volume.toml (#4086)
 	maxFrag  int
 	frags    [volumeFragments]fragmentVolume
 	signaux  atomic.Uint64
@@ -111,7 +111,8 @@ type familleVolume struct {
 }
 
 func nouvelleFamilleVolume(nom string, fenetre, seuil, max int) *familleVolume {
-	f := &familleVolume{nom: nom, fenetre: fenetre, seuil: seuil, maxFrag: max / volumeFragments}
+	f := &familleVolume{nom: nom, fenetre: fenetre, maxFrag: max / volumeFragments}
+	f.seuilA.Store(int64(seuil))
 	if f.maxFrag < 1 {
 		f.maxFrag = 1
 	}
@@ -149,7 +150,7 @@ func (f *familleVolume) compter(cle uint64, s int64) (uint32, uint8, bool) {
 	}
 	a.ajouter(s)
 	t := a.somme(s, f.fenetre)
-	if int(t) > f.seuil && (a.signale == 0 || s-a.signale >= int64(f.fenetre)) {
+	if int64(t) > f.seuilA.Load() && (a.signale == 0 || s-a.signale >= int64(f.fenetre)) {
 		if a.signale != 0 && s-a.signale <= volumeCases && a.rang > 0 {
 			if a.rang < 3 {
 				a.rang++
@@ -181,6 +182,7 @@ type Volume struct {
 	Mode       string // "propose" (lot A) ; tout autre mode est refusé au démarrage
 	Profil     string
 	seuils     VolumeSeuils
+	cfgMu      sync.RWMutex // Profil et seuils, changés à chaud par volume.toml (#4086)
 	sel        [32]byte
 	protegees  []*net.IPNet
 	source     *familleVolume
@@ -369,7 +371,7 @@ func (v *Volume) ecrire(t time.Time, f *familleVolume, n uint32, rang uint8, act
 	var b [8]byte
 	binary.BigEndian.PutUint64(b[:], cle)
 	l, _ := json.Marshal(ligneVolume{TS: t.UTC().Format(time.RFC3339), Mode: v.Mode, Famille: f.nom, Fenetre: f.fenetre,
-		Seuil: f.seuil, Compte: n, Rang: rang, Action: action, Cle: hex.EncodeToString(b[:]), Vhost: vhost, Route: route})
+		Seuil: int(f.seuilA.Load()), Compte: n, Rang: rang, Action: action, Cle: hex.EncodeToString(b[:]), Vhost: vhost, Route: route})
 	v.jmu.Lock()
 	_, err := v.journal.Write(append(l, '\n'))
 	v.jmu.Unlock()
@@ -398,10 +400,13 @@ type EtatFamilleVolume struct {
 
 func (v *Volume) Etat() EtatVolume {
 	t := v.maintenant()
-	e := EtatVolume{Mode: v.Mode, Profil: v.Profil, Seuils: v.seuils, Depuis: v.depuis.UTC().Format(time.RFC3339),
+	v.cfgMu.RLock()
+	profil, seuils := v.Profil, v.seuils
+	v.cfgMu.RUnlock()
+	e := EtatVolume{Mode: v.Mode, Profil: profil, Seuils: seuils, Depuis: v.depuis.UTC().Format(time.RFC3339),
 		EcritLe: t.UTC().Format(time.RFC3339), Famille: map[string]EtatFamilleVolume{}}
 	for _, f := range []*familleVolume{v.source, v.bloc, v.route, v.vhost} {
-		e.Famille[f.nom] = EtatFamilleVolume{Fenetre: f.fenetre, Seuil: f.seuil, Signaux: f.signaux.Load(),
+		e.Famille[f.nom] = EtatFamilleVolume{Fenetre: f.fenetre, Seuil: int(f.seuilA.Load()), Signaux: f.signaux.Load(),
 			Saturees: f.saturees.Load(), Saturee: f.saturee(t.Unix())}
 	}
 	return e
