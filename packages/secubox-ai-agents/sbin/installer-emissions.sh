@@ -13,7 +13,7 @@
 # 2. unités utilisateur : service, hebdo (service + minuterie lundi 06:00) ; drop-in réseau = adresses de
 #    admin.gk2 et billets.gk2 résolues maintenant (à relancer si elles changent) ;
 # 3. relais : emissions_relais.py + emissions.html copiés dans ~/poc-secubox-ai/relais/ ; DEUX lignes ajoutées en fin
-#    de relais.py (si absentes) ; onglet « Émissions » ajouté à index.html après « Filtres WAF » (si absent).
+#    de relais.py (si absentes) ; onglets « Émissions », « Graphe » et « Jarvis » ajoutés à index.html après « Filtres WAF » (si absents).
 #    Sauvegardes .avant-emissions ; le relais EN MARCHE n'est pas redémarré : à faire par le propriétaire.
 # 4. ~/.config/secubox-ai-emissions/noms-internes.txt créé s'il manque (jamais écrasé).
 # N'active ni ne démarre rien : les commandes à lancer sont affichées à la fin.
@@ -78,17 +78,24 @@ import shutil, sys
 from pathlib import Path
 f = Path(sys.argv[1])
 s = f.read_text(encoding="utf-8")
-if "['emissions', 'Émissions']" in s:
-    sys.exit(0)
 a = "['filtres', 'Filtres WAF'], "
 b = '  <section data-o="essai"'
 if s.count(a) != 1 or s.count(b) != 1:
-    sys.exit("index.html : repères introuvables (liste ONGLETS ou section essai) — onglet non ajouté")
-section = ('  <section data-o="emissions" hidden><iframe src="/emissions" title="Atelier des émissions" '
-           'style="width:100%;height:calc(100vh - 140px);min-height:720px;border:0;border-radius:10px"></iframe>'
-           '</section>\n')
+    sys.exit("index.html : repères introuvables (liste ONGLETS ou section essai) — onglets non ajoutés")
+# (clé, libellé, page) : Émissions, puis Graphe (#4066) et Jarvis (#4077), chacun ajouté seulement s'il manque
+ajouts, sections = "", ""
+for cle, nom, page in (("emissions", "Émissions", "/emissions"), ("graphe", "Graphe", "/graphe"),
+                       ("jarvis", "Jarvis", "/jarvis")):
+    if f"['{cle}', " in s:
+        continue
+    ajouts += f"['{cle}', '{nom}'], "
+    sections += (f'  <section data-o="{cle}" hidden><iframe src="{page}" title="{nom}" '
+                 'style="width:100%;height:calc(100vh - 140px);min-height:720px;border:0;border-radius:10px"></iframe>'
+                 '</section>\n')
+if not ajouts:
+    sys.exit(0)
 shutil.copy2(f, f.with_name(f.name + ".avant-emissions"))
-s = s.replace(a, a + "['emissions', 'Émissions'], ").replace(b, section + b)
+s = s.replace(a, a + ajouts).replace(b, sections + b)
 tmp = f.with_name(f.name + ".tmp")
 tmp.write_text(s, encoding="utf-8")
 tmp.replace(f)
