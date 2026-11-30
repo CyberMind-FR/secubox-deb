@@ -11,6 +11,10 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — toolbox : suite de tests verte (closes #4143)
+
+- PR #4144 : 38 échecs + 4 erreurs → 494 réussis. Tests des addons Python mitmproxy supprimés (#1054) retirés ; test des journaux réécrit selon #3916 ; extracteur de la page secubox-tor adapté à lire()/ecrire() ; la suite passe aussi lancée depuis la racine (avant-commit). Tests seuls : aucun paquet.
+
 ## 2026-11-30 — toolbox-tor : plus de rechargement de Tor sans changement (closes #4141)
 
 - secubox-toolbox 2.13.13 déployé sur gk2 (PR #4142) : reapply compare l'empreinte des drop-ins torrc et ne recharge Tor que si elle change (avant : 26 rechargements / 30 min). Vérifié : « REAPPLIED (torrc inchangé, tor non rechargé) », tor actif.
