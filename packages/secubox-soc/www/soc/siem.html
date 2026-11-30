@@ -34,6 +34,19 @@
   .pan h2{margin:0;font-size:.98rem;display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap} .pan h2 i{font-style:normal;font-weight:400;color:var(--doux);font-size:.85rem}
   .duo{display:grid;gap:12px;align-items:start} .duo>*{min-width:0}
   @container a (min-width:1000px){.duo{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
+  @container a (min-width:1700px){.duo{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)} .couches{grid-template-columns:repeat(6,minmax(0,1fr))}}
+  /* Cartes pliables (#4133) : <details> natif, clavier et lecteur d'écran compris ; état gardé par navigateur. */
+  details.pan>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:8px;border-radius:8px}
+  details.pan>summary::-webkit-details-marker{display:none}
+  details.pan>summary::before{content:"▸";color:var(--cyan);font-size:.9rem;transition:transform .15s;display:inline-block}
+  details.pan[open]>summary::before{transform:rotate(90deg)}
+  details.pan>summary .cpt{margin-left:auto;font:600 .74rem "IBM Plex Mono",ui-monospace,monospace;color:var(--doux)}
+  details.pan:not([open]){padding-bottom:13px}
+  .outils{display:flex;gap:6px;flex-wrap:wrap}
+  details.co{cursor:pointer} details.co>summary{list-style:none;display:grid;gap:4px} details.co>summary::-webkit-details-marker{display:none}
+  details.co[open]{grid-column:span 2} details.co .det{display:grid;gap:4px;margin-top:6px;font-size:.8rem;cursor:default}
+  details.co .det div{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap} details.co .det small{color:var(--doux)}
+  .illisible{color:var(--violet);border-color:rgba(196,181,253,.5)}
   .tab{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:.86rem}
   th{text-align:left;color:var(--doux);font-weight:500;font-size:.8rem;padding:6px 8px;border-bottom:1px solid var(--trait2)}
   td{padding:7px 8px;border-bottom:1px solid var(--trait);vertical-align:top} .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere}
@@ -60,7 +73,7 @@
 <div class="cadre" id="cadre">
   <div class="tete">
     <div><b>SBX-SIEM</b><br><small>Ce que la box voit, et ce qu’elle ne voit pas · sources, angles morts, événements, incidents</small></div>
-    <div class="droite"><span class="pil" id="couv">COUVERTURE —</span><span class="pil" id="releve">—</span></div>
+    <div class="droite"><div class="outils"><button type="button" id="toutOuvrir">Tout déplier</button><button type="button" id="toutFermer">Tout plier</button></div><span class="pil" id="couv">COUVERTURE —</span><span class="pil" id="releve">—</span></div>
   </div>
   <div class="bandeau" id="session" hidden>Session d'administrateur requise. <a href="/login.html" target="_top">Se connecter</a></div>
   <div class="bandeau err" id="erreur" hidden role="alert"></div>
@@ -72,35 +85,31 @@
     <div class="tuile"><div class="l">Angles morts</div><div class="v" id="tA">—</div><div class="s" id="tAs">—</div></div>
   </div>
 
-  <section class="pan" aria-labelledby="hCo"><h2 id="hCo">🧭 Couverture par couche <i>sources vivantes, moins les angles morts</i></h2><div class="couches" id="couches"></div></section>
+  <details class="pan" data-pli="hCo" open><summary><h2 id="hCo">🧭 Couverture par couche <i>sources vivantes, moins les angles morts</i></h2><span class="cpt" id="chCo"></span></summary><div class="couches" id="couches"></div></details>
 
   <div class="duo">
-    <section class="pan" aria-labelledby="hSrc">
-      <h2 id="hSrc">📡 Sources <i>vivante · muette au-delà de son rythme · vide · absente</i></h2>
+    <details class="pan" data-pli="hSrc" open><summary><h2 id="hSrc">📡 Sources <i>vivante · muette au-delà de son rythme · vide · absente · illisible (dossier fermé, aucun relevé)</i></h2><span class="cpt" id="chSrc"></span></summary>
       <div class="tab"><table><thead><tr><th scope="col">Capteur</th><th scope="col">Couche</th><th scope="col">État</th><th scope="col">Dernière écriture</th></tr></thead><tbody id="sources"></tbody></table></div>
-    </section>
-    <section class="pan" aria-labelledby="hAng">
-      <h2 id="hAng">🕳️ Angles morts <i>prouvés sur la box, avec le remède</i></h2>
+    </details>
+    <details class="pan" data-pli="hAng" open><summary><h2 id="hAng">🕳️ Angles morts <i>prouvés sur la box, avec le remède</i></h2><span class="cpt" id="chAng"></span></summary>
       <div id="angles"></div>
-    </section>
+    </details>
   </div>
 
   <div class="duo">
-    <section class="pan" aria-labelledby="hEv">
-      <h2 id="hEv">🧾 Événements normalisés <i>2 dernières heures, toutes sources</i></h2>
+    <details class="pan" data-pli="hEv" open><summary><h2 id="hEv">🧾 Événements normalisés <i>2 dernières heures, toutes sources</i></h2><span class="cpt" id="chEv"></span></summary>
       <div class="filtres" role="group" aria-label="Filtrer les événements">
         <button type="button" data-f="tous" aria-pressed="true">Tous</button>
         <button type="button" data-f="grave" aria-pressed="false">Gravité ≥ moyenne</button>
         <button type="button" data-f="corr" aria-pressed="false">Adresses corrélées</button>
       </div>
       <div id="evts"></div>
-    </section>
-    <section class="pan" aria-labelledby="hInc">
-      <h2 id="hInc">🔗 Incidents corrélés</h2>
+    </details>
+    <details class="pan" data-pli="hInc" open><summary><h2 id="hInc">🔗 Incidents corrélés</h2><span class="cpt" id="chInc"></span></summary>
       <div id="incidents"></div>
       <h2 style="margin-top:6px">🩺 Diagnostic</h2>
       <div id="diag"></div>
-    </section>
+    </details>
   </div>
 </div>
 <script>
@@ -109,7 +118,7 @@
   var API='/api/v1/soc/siem',ETAT=null,FILTRE='tous',LIM=40;
   var NIV={info:0,basse:1,moyenne:2,haute:3,critique:4},
       ICO={sbxwaf:'🛡️',authwatch:'🔑',nft:'🧱','dns-guard':'🌐',audit:'📜'},
-      ETATC={vivante:'ok',muette:'att',vide:'att',absente:'ko'};
+      ETATC={vivante:'ok',muette:'att',vide:'att',absente:'ko',illisible:'illisible'};
   function el(i){return document.getElementById(i);}
   function cree(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e;}
   function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
@@ -136,11 +145,19 @@
     el('tS').textContent=viv+' / '+src.length;el('tSs').textContent=src.filter(function(s){return s.etat==='muette';}).length+' muettes, '+src.filter(function(s){return s.etat==='absente'||s.etat==='vide';}).length+' absentes ou vides';
     el('tE').textContent=nb(evts.length);el('tEs').textContent=Object.keys(d.volumes||{}).map(function(k){return k+' '+d.volumes[k];}).join(' · ')||'normalisés';
     el('tI').textContent=nb(inc.length);
+    el('chCo').textContent=cg+' %';el('chSrc').textContent=viv+' / '+src.length+' vivantes';el('chAng').textContent=ang.length+' ouvert(s)';
+    el('chEv').textContent=nb(evts.length);el('chInc').textContent=nb(inc.length)+' incident(s)';
     el('tA').textContent=nb(ang.length);el('tAs').textContent=ang.filter(function(a){return a.gravite==='haute';}).length+' de gravité haute';
-    var zc=vide(el('couches'));
-    (d.couverture||[]).forEach(function(c){var b=cree('div','co'),m=cree('em'),i=cree('i'),col=c.pct>=75?'var(--vert)':c.pct>=50?'var(--ambre)':'var(--rouge)';
+    var zc=vide(el('couches')),ouvertes={};
+    document.querySelectorAll('details.co[open]').forEach(function(x){ouvertes[x.getAttribute('data-n')]=1;});
+    (d.couverture||[]).forEach(function(c){var b=cree('details','co'),sm=cree('summary'),m=cree('em'),i=cree('i'),col=c.pct>=75?'var(--vert)':c.pct>=50?'var(--ambre)':'var(--rouge)';
+      b.setAttribute('data-n',c.niveau);if(ouvertes[c.niveau])b.open=true;b.addEventListener('toggle',hauteur);
       i.style.width=c.pct+'%';i.style.background=col;var p=cree('span','p',c.pct+' %');p.style.color=col;
-      add(zc,add(b,cree('span','n',c.niveau+' · '+c.vivantes+'/'+c.sources+' sources · '+c.angles+' angle(s)'),cree('b',null,c.nom),p,add(m,i)));});
+      add(sm,cree('span','n',c.niveau+' · '+c.vivantes+'/'+c.sources+' sources · '+c.angles+' angle(s)'),cree('b',null,c.nom),p,add(m,i));
+      var det=cree('div','det');
+      src.filter(function(s){return s.couche===c.niveau;}).forEach(function(s){add(det,add(cree('div'),cree('span','puce '+(ETATC[s.etat]||''),s.etat),cree('span',null,s.nom),cree('small',null,age(s.age_s))));});
+      ang.filter(function(a){return a.couche===c.niveau;}).forEach(function(a){add(det,add(cree('div'),cree('span','puce '+teinte(a.gravite),'angle mort'),cree('span',null,a.nom)));});
+      add(zc,add(b,sm,det));});
     var ts=vide(el('sources'));
     src.slice().sort(function(a,b){return (a.etat==='vivante')-(b.etat==='vivante')||a.couche.localeCompare(b.couche);}).forEach(function(s){
       var tr=cree('tr'),n=cree('td');add(n,cree('b',null,s.nom),cree('small','mono',s.chemin));
@@ -165,6 +182,13 @@
     (d.diagnostic||[]).forEach(function(x){var it=cree('div','it');add(it,add(cree('div'),cree('span','puce '+(x.type==='À FAIRE'?'ko':'att'),x.type)),cree('small',null,x.texte));zd.appendChild(it);});
     hauteur();
   }
+  var CLE='sbx_siem_plis';
+  function plis(){try{return JSON.parse(localStorage.getItem(CLE)||'{}')||{};}catch(e){return {};}}
+  function garder(){var o={};document.querySelectorAll('details[data-pli]').forEach(function(d){o[d.getAttribute('data-pli')]=d.open;});try{localStorage.setItem(CLE,JSON.stringify(o));}catch(e){}}
+  (function(){var o=plis();document.querySelectorAll('details[data-pli]').forEach(function(d){var k=d.getAttribute('data-pli');if(k in o)d.open=!!o[k];
+    d.addEventListener('toggle',function(){garder();hauteur();});});})();
+  function tous(v){document.querySelectorAll('details.pan,details.co').forEach(function(d){d.open=v;});garder();hauteur();}
+  el('toutOuvrir').addEventListener('click',function(){tous(true);});el('toutFermer').addEventListener('click',function(){tous(false);});
   charger();setInterval(charger,60000);window.addEventListener('resize',hauteur);
 })();
 </script>

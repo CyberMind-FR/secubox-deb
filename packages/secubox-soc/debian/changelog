@@ -1,3 +1,14 @@
+secubox-soc (1.22.0-1~trixie1) trixie; urgency=medium
+
+  * SBX-SIEM (ref #4133) : un capteur dont le dossier est fermé au SOC n'est
+    plus dit « absente » : le collecteur root relève son horodatage
+    (sondes.json), sinon l'état est « illisible ». Sentinel lu sur overlay/.
+  * Page SIEM pleine largeur : panneaux pliables et dépliables (état gardé par
+    navigateur, tout plier / tout déplier, compteurs dans l'en-tête plié) ;
+    cartes de couche dépliables sur leurs capteurs et angles morts.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 15:30:00 +0100
+
 secubox-soc (1.21.0-1~trixie1) trixie; urgency=medium
 
   * SBX-SIEM (ref #4131) : le collecteur suit par empreinte /etc/secubox/*.toml

@@ -105,3 +105,23 @@ def test_empreintes_config_sans_secrets_4131(tmp_path, monkeypatch):
     (tmp_path / "etc/secubox/haproxy.toml").write_text("b")
     ev = C.changements_config(e1, C.empreintes(), 2.0)
     assert [(e["quoi"], e["chemin"]) for e in ev] == [("config_modifie", "/etc/secubox/haproxy.toml")]
+
+
+def test_capteur_ferme_releve_par_le_collecteur_4133(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "RACINE", tmp_path)
+    now = time.time()
+    vrai = Path.stat
+
+    def stat_ferme(self, *a, **k):
+        if "antirootkit" in str(self):
+            raise PermissionError(13, "fermé")
+        return vrai(self, *a, **k)
+    monkeypatch.setattr(Path, "stat", stat_ferme)
+    etat = {s["id"]: s["etat"] for s in S.etat_sources(now)}
+    assert etat["antirootkit"] == "illisible"                          # jamais « absente » par défaut de droits
+    d = tmp_path / "var/lib/secubox/siem"
+    d.mkdir(parents=True)
+    (d / "sondes.json").write_text(json.dumps({"/var/lib/secubox/antirootkit/pouls.json": {"mtime": now - 60,
+                                                                                          "taille": 203}}))
+    etat = {s["id"]: s for s in S.etat_sources(now)}
+    assert etat["antirootkit"]["etat"] == "vivante" and etat["antirootkit"]["age_s"] == 60

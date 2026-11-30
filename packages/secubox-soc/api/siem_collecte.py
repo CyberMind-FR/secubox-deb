@@ -33,6 +33,8 @@ RACINE = os.environ.get("SECUBOX_SIEM_RACINE", "")
 CONFIG_SURVEILLEE = ("/etc/secubox/*.toml", "/etc/secubox/*/*.toml", "/etc/sudoers", "/etc/sudoers.d/*",
                      "/etc/ssh/sshd_config", "/etc/ssh/sshd_config.d/*", "/etc/nftables.conf",
                      "/etc/haproxy/haproxy.cfg", "/root/.ssh/authorized_keys")
+# Capteurs écrits dans des dossiers fermés au SOC (#4133) : seul l'horodatage est relevé, jamais le contenu.
+SONDES_FERMEES = ("/var/lib/secubox/antirootkit/pouls.json", "/var/lib/secubox/sentinel/overlay")
 TAILLE_CONFIG_MAX = 2 * 1024 * 1024
 TAILLE_MAX = 4 * 1024 * 1024        # au-delà, on garde la seconde moitié du fichier
 _SSH = re.compile(r"^Accepted (\S+) for (\S+) from (\S+) port \d+")
@@ -122,6 +124,17 @@ def changements_config(avant: dict, apres: dict, ts: float) -> List[dict]:
             quoi = "cree" if a is None else "supprime" if b is None else "modifie"
             evts.append({"ts": ts, "quoi": "config_" + quoi, "chemin": c, "avant": a, "apres": b})
     return evts
+
+
+def sondes() -> dict:
+    out = {}
+    for c in SONDES_FERMEES:
+        try:
+            st = os.stat(RACINE + c)
+        except OSError:
+            continue
+        out[c] = {"mtime": st.st_mtime, "taille": st.st_size}
+    return out
 
 
 def _ajouter(nom: str, evts: Iterable[dict]) -> int:
@@ -216,6 +229,10 @@ def main() -> int:
          "config": _ajouter("config.jsonl", config)}
     if curseur:
         etat["curseur"] = curseur
+    tmp = DOSSIER / "sondes.json.tmp"
+    tmp.write_text(json.dumps(sondes()))
+    os.chmod(tmp, 0o640)
+    os.replace(tmp, DOSSIER / "sondes.json")
     etat["passage"] = time.time()
     etat["dernier"] = n
     _ecrire_etat(etat)
