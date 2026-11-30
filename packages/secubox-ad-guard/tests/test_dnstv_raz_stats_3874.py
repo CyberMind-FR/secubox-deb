@@ -6,6 +6,7 @@
 import json
 import sqlite3
 import stat
+import time
 from pathlib import Path
 
 from api import dnstv
@@ -16,7 +17,8 @@ ICI = Path(__file__).resolve().parents[1]
 
 def _remplir(etat: Path, n: int = 3) -> None:
     m = dnstv.Magasin(etat / "dnstv.db")
-    evts = [(dnstv.Evenement(ts=1795400000 + i, client=f"192.168.1.{10 + i}", qname=f"pub{i}.exemple.test", qtype="A", rcode="NXDOMAIN",
+    debut = int(time.time()) - 60                    # récent : la purge des récents (48 h) ne doit pas les retirer (#4145)
+    evts = [(dnstv.Evenement(ts=debut + i, client=f"192.168.1.{10 + i}", qname=f"pub{i}.exemple.test", qtype="A", rcode="NXDOMAIN",
                              decision="bloque"), "PUBLICITE") for i in range(n)]
     m.ajouter(evts)
 
