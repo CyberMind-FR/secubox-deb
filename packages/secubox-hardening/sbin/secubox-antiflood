@@ -86,7 +86,7 @@ def prefixes_connectes() -> list[str]:
             n = ipaddress.ip_network(x.get("dst", ""), strict=False)
         except ValueError:
             continue
-        if n.version == 6 and not n.is_link_local and n.prefixlen > 0:
+        if n.version == 6 and not n.is_link_local and 16 <= n.prefixlen <= 64:      # sous-réseau, jamais une route d'hôte
             out.add(str(n))
     return sorted(out)
 
