@@ -62,6 +62,14 @@ Ne sont jamais limités : la box elle-même, le LAN (adresses privées, et en IP
 publics chez une Freebox), le maillage, la boucle locale et le DHCP. Retour arrière : remettre
 `mode = "observe"` (ou `off`) puis `secubox-antiflood appliquer`.
 
+### Garde IPv6 (`secubox-ipv6-garde`, #4095)
+
+Table `inet secubox_ipv6_garde` (`/etc/nftables.d/zz-secubox-ipv6-garde.nft`) : SSH (22) et ports internes (53, 3306,
+5432, 6379, 8404, 9080, 9200, 9443, 27017) jamais joignables depuis l'Internet IPv6. Passent : la box, la boucle, le lien
+local, les ULA, les préfixes IPv6 directement connectés (LAN) et `confiance` de `/etc/secubox/ipv6-garde.toml` (préfixe
+délégué entier, réseau d'administration distant). `secubox-ipv6-garde etat` / `appliquer`. Le port 22 ne peut pas être
+retiré de la liste.
+
 ## API Endpoints
 
 - `GET /api/v1/hardening/status` - Module status

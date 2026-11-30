@@ -1,3 +1,13 @@
+secubox-hardening (1.9.0-1~trixie1) trixie; urgency=medium
+
+  * secubox-ipv6-garde (ref #4095, audit #4091 constat A7) : SSH et ports
+    internes fermés à l'Internet IPv6 sur toutes les box (la base ne
+    réservait SSH au LAN qu'en IPv4). LAN (préfixes connectés), boucle,
+    lien local, ULA et confiance déclarée exemptés ; le fichier posé à la
+    main sur gk2 (#2938) est repris sans perte et gardé en .manuel.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:48:59 +0100
+
 secubox-hardening (1.8.0-1~trixie1) trixie; urgency=medium
 
   * secubox-antiflood (ref #4091, constats A2, A3, A4, B2) : limites de l'écho
