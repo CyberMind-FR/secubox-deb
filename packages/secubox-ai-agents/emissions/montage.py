@@ -119,9 +119,10 @@ def video(mp3: Path, chronologie: List[Dict[str, Any]], images: List[Path], sort
             lignes += [f"file '{Path(images[d]).resolve()}'", f"duration {max(b - a, 0.04):.3f}"]
         lignes.append(f"file '{Path(images[plages[-1][0]]).resolve()}'")
         liste.write_text("\n".join(lignes) + "\n", encoding="utf-8")
-        _ff(["-f", "concat", "-safe", "0", "-i", str(liste), "-i", str(mp3), "-map", "0:v", "-map", "1:a",
+        # fils bornés : le service tourne sous TasksMax=64, x264 en ouvre sinon un par cœur et plus (#4079)
+        _ff(["-threads", "2", "-f", "concat", "-safe", "0", "-i", str(liste), "-i", str(mp3), "-map", "0:v", "-map", "1:a",
              "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,fps=25,format=yuv420p", "-c:v", "libx264",
-             "-preset", "veryfast", "-tune", "stillimage", "-c:a", "aac", "-b:a", "128k", "-shortest",
+             "-threads", "4", "-preset", "veryfast", "-tune", "stillimage", "-c:a", "aac", "-b:a", "128k", "-shortest",
              "-movflags", "+faststart", str(tmp)])
         os.chmod(tmp, 0o600)
         os.replace(tmp, sortie)

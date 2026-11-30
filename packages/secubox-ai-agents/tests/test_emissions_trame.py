@@ -45,3 +45,11 @@ def test_reformuler_repli_sur_origine():
 
     out = asyncio.run(trame.reformuler(reps, faux))
     assert out[0]["texte"] == reps[0]["texte"] and out[0]["reformulee"] is False
+
+
+def test_reformulation_qui_ajoute_un_fait_rejetee():
+    o = "Aujourd'hui, nous regardons cette campagne : une activité tournée vers gitea.gk2.secubox.in."
+    assert not trame.reformulation_valide(o, "C'est la même campagne que celle de l'année dernière qui s'occupe "
+                                             "d'activités dans le domaine du gitea.gk2.secubox.in.")
+    assert trame.reformulation_valide(o, "Aujourd'hui, on s'intéresse à cette campagne, tournée vers "
+                                         "gitea.gk2.secubox.in.")
