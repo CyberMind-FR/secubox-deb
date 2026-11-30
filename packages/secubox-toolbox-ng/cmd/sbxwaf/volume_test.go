@@ -123,3 +123,53 @@ func TestNouvelleFenetreResignale(t *testing.T) {
 }
 
 func itoaVolume(i int) string { return strconv.Itoa(i) }
+
+func TestRangMonteDelayPuisChallengePuisActord(t *testing.T) {
+	v, j, now := volumeEssai(VolumeSeuils{Source10: 3, Bloc60: 100000, EmpreinteRoute60: 100000, Vhost10: 100000}, 0, "")
+	var poses []string
+	var signaux []ThreatRecord
+	v.SetAppliquer(func(ip, niveau, raison string, d time.Duration) bool { poses = append(poses, niveau+"/"+d.String()); return true },
+		func(r ThreatRecord) { signaux = append(signaux, r) })
+	for tour := 0; tour < 3; tour++ {
+		for i := 0; i < 5; i++ {
+			v.Observer("203.0.113.7", "x", "h", "/p")
+		}
+		*now = now.Add(11 * time.Second)
+	}
+	if strings.Join(poses, ",") != "DELAY/1m0s,CHALLENGE/10m0s,CHALLENGE/10m0s" {
+		t.Fatalf("poses : %v", poses)
+	}
+	if len(signaux) != 1 || signaux[0].Category != "volume_excessif" || signaux[0].Signaux["rang"] != 3 {
+		t.Fatalf("signaux : %+v", signaux)
+	}
+	l := lignesVolume(t, j)
+	if l[2].Action != "CHALLENGE+actord" || l[0].Mode != "auto" {
+		t.Fatalf("journal : %+v", l)
+	}
+}
+
+func TestRangRepartApresUnCalme(t *testing.T) {
+	v, _, now := volumeEssai(VolumeSeuils{Source10: 3, Bloc60: 100000, EmpreinteRoute60: 100000, Vhost10: 100000}, 0, "")
+	var poses []string
+	v.SetAppliquer(func(ip, niveau, raison string, d time.Duration) bool { poses = append(poses, niveau); return true }, nil)
+	for i := 0; i < 5; i++ {
+		v.Observer("203.0.113.7", "x", "h", "/")
+	}
+	*now = now.Add(5 * time.Minute)
+	for i := 0; i < 5; i++ {
+		v.Observer("203.0.113.7", "x", "h", "/")
+	}
+	if strings.Join(poses, ",") != "DELAY,DELAY" {
+		t.Fatalf("poses : %v", poses)
+	}
+}
+
+func TestProposeNAppliqueRien(t *testing.T) {
+	v, j, _ := volumeEssai(VolumeSeuils{Source10: 1, Bloc60: 100000, EmpreinteRoute60: 100000, Vhost10: 100000}, 0, "")
+	for i := 0; i < 5; i++ {
+		v.Observer("203.0.113.7", "x", "h", "/")
+	}
+	if l := lignesVolume(t, j); l[0].Action != "" || l[0].Mode != "propose" {
+		t.Fatalf("propose a agi : %+v", l)
+	}
+}

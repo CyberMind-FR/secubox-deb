@@ -91,8 +91,10 @@ type MesuresWAF struct {
 	// delaiVerification : le tour n'attend pas plus longtemps la vérification DNS des robots (le reste s'achève en arrière-plan).
 	delaiVerification time.Duration
 
-	mu       sync.RWMutex
-	actives  map[string]mesureActive
+	mu      sync.RWMutex
+	actives map[string]mesureActive
+	// locales (#4084) : mesures posées par sbxwaf lui-même (compteurs de volume), hors du fichier d'actord : Tick ne les efface pas.
+	locales  map[string]mesureActive
 	vus      map[string]int64 // ip|niveau|depuis → vu (preuve déjà écrite)
 	bannis   map[string]bool  // ip|depuis → ban déjà posé
 	recents  []time.Time
@@ -104,7 +106,7 @@ func NewMesuresWAF(chemin, mode string, store *BanStore, b banneurDuree) *Mesure
 	_, _ = rand.Read(sec)
 	return &MesuresWAF{chemin: chemin, mode: mode, store: store, banneur: b, now: time.Now,
 		delai: 1500 * time.Millisecond, tarpitPas: 2 * time.Second, tarpitMax: 60 * time.Second, tarpitSlots: make(chan struct{}, 64),
-		maxBansHeure: 20, secret: sec, delaiVerification: 20 * time.Second, actives: map[string]mesureActive{}, vus: map[string]int64{}, bannis: map[string]bool{}}
+		maxBansHeure: 20, secret: sec, delaiVerification: 20 * time.Second, actives: map[string]mesureActive{}, locales: map[string]mesureActive{}, vus: map[string]int64{}, bannis: map[string]bool{}}
 }
 
 var rangMesure = map[string]int{"DELAY": 1, "CHALLENGE": 2, "TARPIT": 3, "DENY": 4}
@@ -299,11 +301,38 @@ func (m *MesuresWAF) Veiller(pas time.Duration) {
 func (m *MesuresWAF) active(ip string) (mesureActive, bool) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+	now := m.now().Unix()
 	a, ok := m.actives[ip]
-	if !ok || a.Expire <= m.now().Unix() {
-		return a, false
+	ok = ok && a.Expire > now
+	if l, lok := m.locales[ip]; lok && l.Expire > now && (!ok || rangMesure[l.Niveau] > rangMesure[a.Niveau]) {
+		return l, true
 	}
-	return a, true
+	return a, ok
+}
+
+// PoserLocale (#4084) : mesure DELAY ou CHALLENGE décidée par sbxwaf (volume excessif), seulement en mode auto, jamais sur une adresse
+// privée ou protégée. Une mesure plus forte déjà posée est gardée. Rend vrai si la mesure est (ou reste) active.
+func (m *MesuresWAF) PoserLocale(ip, niveau, raison string, d time.Duration) bool {
+	if m == nil || m.mode != "auto" || (niveau != "DELAY" && niveau != "CHALLENGE") || privateCIDR(ip) ||
+		adresseProtegee(ip, m.protegees) {
+		return false
+	}
+	now := m.now()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for k, l := range m.locales {
+		if l.Expire <= now.Unix() {
+			delete(m.locales, k)
+		}
+	}
+	if l, ok := m.locales[ip]; ok && rangMesure[l.Niveau] >= rangMesure[niveau] && l.Expire >= now.Add(d).Unix() {
+		return true
+	}
+	if len(m.locales) >= 65536 {
+		return false // borne : au-delà, le volume ne pose plus rien (le doute profite au client)
+	}
+	m.locales[ip] = mesureActive{Niveau: niveau, Expire: now.Add(d).Unix(), Actor: "volume", Raison: raison, IP: ip}
+	return true
 }
 
 func (m *MesuresWAF) attendre(ctx context.Context, d time.Duration) {
