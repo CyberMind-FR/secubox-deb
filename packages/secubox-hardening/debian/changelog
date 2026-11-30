@@ -1,3 +1,12 @@
+secubox-hardening (1.9.1-1~trixie1) trixie; urgency=medium
+
+  * secubox-ipv6-garde, antiflood (ref #4095) : plages de confiance qui se
+    recouvrent fusionnées avant le rendu — nft refusait la garde sur gk2
+    (/64 du LAN dans le /60 délégué) ; rien n'avait changé, la garde
+    manuelle était restée en place.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:05:09 +0100
+
 secubox-hardening (1.9.0-1~trixie1) trixie; urgency=medium
 
   * secubox-ipv6-garde (ref #4095, audit #4091 constat A7) : SSH et ports

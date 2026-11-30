@@ -95,7 +95,7 @@ def rendre(c: dict, confiance6: list[str] | None = None) -> str:
     """La table nft. En observe, la chaîne `verdict` est vide : le dépassement est compté puis repart (rien n'est jeté)."""
     verdict = "\t\tcounter name \"jetes\" drop" if c["mode"] == "enforce" else "\t\t# observation : rien n'est jeté"
     m64 = "ip6 saddr & ffff:ffff:ffff:ffff::"
-    conf6 = sorted({str(ipaddress.ip_network(p, strict=False)) for p in (confiance6 or [])})
+    conf6 = [str(n) for n in ipaddress.collapse_addresses(ipaddress.ip_network(p, strict=False) for p in (confiance6 or []))]
     elements6 = f"\n\t\telements = {{ {', '.join(conf6)} }}" if conf6 else ""
     return f"""# SPDX-License-Identifier: LicenseRef-CMSD-1.0
 # Rendu par secubox-antiflood depuis /etc/secubox/antiflood.toml — NE PAS MODIFIER À LA MAIN (mode : {c["mode"]}).
