@@ -214,7 +214,12 @@ def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
         x["servies"] += 1
         x["derniere"] = _texte(e.get("timestamp"), 40)
         x["hotes"][_texte(e.get("host"), 253)] += 1
+    try:
+        par_auto = set(json.loads(ETAT_AUTO.read_text(encoding="utf-8")).get("deja", []))
+    except (OSError, ValueError):
+        par_auto = set()
     for d in detournes:
+        d["auto"] = d["ip"] in par_auto     # posé par le mode auto d'actord (#4110), pas par un geste
         x = par_ip.get(d["ip"])
         d["servies"] = x["servies"] if x else 0
         d["derniere"] = x["derniere"] if x else None
@@ -229,6 +234,7 @@ def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
         "genere_le": int(now),
         "mode": config()["mode"],
         "auto": config(),
+        "auto_etat": _etat_auto(now),
         "sources": {"propositions": motif_props, "decors": motif_decors, "detournes": motif_det, "mesures": motif_mes},
         "propositions_le": (props or {}).get("genere_le"),
         "propositions": propositions,
@@ -239,6 +245,16 @@ def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
         "evenements": recents,
         "faux_positifs": {"total": len(faux), "adresses": sorted({f["ip"] for f in faux})[:500]},
     }
+
+
+def _etat_auto(now: float) -> Dict[str, Any]:
+    """Ce que le mode auto a fait : détournements de la dernière heure, dernier passage (aucune adresse)."""
+    try:
+        e = json.loads(ETAT_AUTO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"heure": 0, "dernier": None, "traitees": 0}
+    rec = [t for t in e.get("recents", []) if isinstance(t, (int, float)) and now - t < 3600]
+    return {"heure": len(rec), "dernier": e.get("dernier"), "traitees": len(e.get("deja", []))}
 
 
 def _faux_positifs() -> List[dict]:
