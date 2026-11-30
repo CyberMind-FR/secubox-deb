@@ -117,3 +117,8 @@ def test_page_et_onglet():
     assert "/api/v1/waf/deception" in page and "onglet:'deception'" in page
     index = (www / "index.html").read_text(encoding="utf-8")
     assert 'data-tab="deception"' in index and "deception: 'deception'" in index
+
+
+def test_detournement_porte_ses_pages_servies(c):
+    det = {x["ip"]: x for x in c.get("/deception").json()["detournes"]}["1.1.1.1"]
+    assert det["servies"] == 2 and det["hotes"] == ["cloud.exemple", "x.exemple"] and det["derniere"].startswith("2026-11-30")

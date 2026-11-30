@@ -1,3 +1,12 @@
+secubox-waf-ng (1.66.0-1~trixie1) trixie; urgency=medium
+
+  * Deception Center (ref #4105) : listes détaillées — raison, confiance et
+    événements hostiles des propositions ; temps restant, pages servies,
+    motif et hôtes visés des détournements ; pictogramme par décor ;
+    « Afficher plus » au lieu de listes sans fin.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:17:40 +0100
+
 secubox-waf-ng (1.65.0-1~trixie1) trixie; urgency=medium
 
   * Décors par nom d'hôte (ref #4096, SAD phase B) : une adresse détournée
