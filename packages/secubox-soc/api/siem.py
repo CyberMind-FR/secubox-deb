@@ -92,13 +92,32 @@ def etat_sources(maintenant: float) -> List[Dict[str, Any]]:
 
 
 # ── 2. Normalisation ────────────────────────────────────────────────────────────────────────────────────────────────
+# Auto-test de santé du WAF (#2200, health-doctor) : adresses simulées TEST-NET-2, jamais routées. Ce ne sont ni des
+# menaces ni le LAN : écartées des événements et comptées à part (#4125).
+_AUTOTEST = ipaddress.ip_network("198.51.100.0/24")
+
+
+def est_autotest(ip: Any) -> bool:
+    try:
+        return ipaddress.ip_address(str(ip)) in _AUTOTEST
+    except ValueError:
+        return False
+
+
 def masquer(ip: Any) -> Optional[str]:
     try:
         a = ipaddress.ip_address(str(ip))
     except ValueError:
-        return "LAN" if str(ip) == "local" else None
-    if not a.is_global:
+        # « local » : requête émise par la box elle-même (sonde interne), pas par un poste du LAN.
+        return "box" if str(ip) == "local" else None
+    if a.is_loopback:
+        return "box"
+    if a in _AUTOTEST:
+        return "auto-test"
+    if a.is_private or a.is_link_local:
         return "LAN"
+    if not a.is_global:
+        return "réservée"
     if a.version == 4:
         o = str(a).split(".")
         return f"{o[0]}.{o[1]}.•.•"
@@ -221,12 +240,16 @@ NORMALISEURS: List[Tuple[str, Callable[[dict], Optional[dict]]]] = [
 ]
 
 
-def evenements(maintenant: float) -> List[dict]:
+def evenements(maintenant: float, autotest: Optional[Dict[str, int]] = None) -> List[dict]:
     out = []
     for chemin, f in NORMALISEURS:
         for d in _fin_jsonl(_p(chemin)):
             e = f(d)
             if e and e["ts"] and maintenant - FENETRE_S <= e["ts"] <= maintenant + 60:
+                if est_autotest(e.get("ip")):
+                    if autotest is not None:
+                        autotest[e["source"]] = autotest.get(e["source"], 0) + 1
+                    continue
                 out.append(e)
     out.sort(key=lambda e: -e["ts"])
     return out
@@ -366,7 +389,8 @@ def couverture(sources: List[dict], angles: List[dict]) -> List[dict]:
 def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
     now = time.time() if maintenant is None else maintenant
     src = etat_sources(now)
-    evts = evenements(now)
+    autotest: Dict[str, int] = {}
+    evts = evenements(now, autotest)
     inc = incidents(evts)
     ang = angles_morts(src)
     couv = couverture(src, ang)
@@ -384,6 +408,8 @@ def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
                         "ip": masquer(e["ip"]) if e.get("ip") else None} for e in evts[:200]],
         "volumes": {s: sum(1 for e in evts if e["source"] == s) for s in sorted({e["source"] for e in evts})},
         "diagnostic": diag,
+        "autotest_ecarte": autotest,
+        "origines": {o: sum(1 for e in evts if masquer(e.get("ip")) == o) for o in ("box", "LAN", "réservée")},
     }
 
 
