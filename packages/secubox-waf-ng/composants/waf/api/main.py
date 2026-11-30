@@ -1138,7 +1138,7 @@ async def _warm_loop():
     await asyncio.sleep(1)
     dernier_sites_php = dernier_php = dernier_leurres = derniere_purge = dernier_stats7j = dernier_filtres_ia = dernier_populations = dernier_dossiers = 0.0
     _leurres_panne = _dossiers_panne = _activite_panne = ""
-    dernier_activite = dernier_rapports = 0.0
+    dernier_activite = dernier_rapports = dernier_deception = 0.0
     while True:
         try:
             await asyncio.to_thread(_refresh_warm_caches)
@@ -1165,6 +1165,14 @@ async def _warm_loop():
             else:
                 _activite_panne = ""
             dernier_activite = time.time()
+        if time.time() - dernier_deception >= _deception.PERIODE_AUTO_S:   # #4110 : détournement automatique (mode auto)
+            try:
+                r = await asyncio.to_thread(_deception.appliquer_auto)
+                if r.get("poses") or r.get("refus"):
+                    log.info("deception auto : %s", r)
+            except Exception as e:  # noqa: BLE001 — repris au tour suivant
+                log.warning("deception auto : %s", e)
+            dernier_deception = time.time()
         if time.time() - dernier_leurres >= LEURRES_PERIODE:
             try:
                 await asyncio.to_thread(_leurres.ingerer)       # la mémoire se remplit même sans visiteur

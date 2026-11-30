@@ -122,3 +122,39 @@ def test_page_et_onglet():
 def test_detournement_porte_ses_pages_servies(c):
     det = {x["ip"]: x for x in c.get("/deception").json()["detournes"]}["1.1.1.1"]
     assert det["servies"] == 2 and det["hotes"] == ["cloud.exemple", "x.exemple"] and det["derniere"].startswith("2026-11-30")
+
+
+def test_auto_detourne_les_propositions_avec_garde_fous(c, monkeypatch):
+    from api import deception as d
+    cfg = c.tmp / "deception.toml"
+    monkeypatch.setattr(d, "CONFIG", cfg)
+    monkeypatch.setattr(d, "ETAT_AUTO", c.tmp / "auto.json")
+    now = int(time.time())
+    (c.tmp / "props.json").write_text(json.dumps({"mode": "propose", "propositions": [
+        {"ip": "8.8.8.8", "actor": "A", "risque": 80}, {"ip": "8.8.4.4", "actor": "B", "risque": 20},
+        {"ip": "1.1.1.1", "actor": "C", "risque": 90},                 # déjà détournée
+        {"ip": "9.9.9.9", "actor": "D", "risque": 90},                 # wafctl refuse (plage protégée)
+        {"ip": "192.168.1.5", "actor": "E", "risque": 99}]}))          # privée
+    assert d.appliquer_auto(now)["poses"] == 0 and c.appels == []    # sans fichier : mode propose, rien d'automatique
+    cfg.write_text('mode = "auto"\nduree_s = 7200\nmax_heure = 50\nrisque_min = 50\n')
+    r = d.appliquer_auto(now)
+    assert r == {"mode": "auto", "poses": 1, "refus": 1, "plafond_atteint": False}
+    assert [a[3:] for a in c.appels] == [["leurre", "8.8.8.8", "7200s"], ["leurre", "9.9.9.9", "7200s"]]
+    audit = (c.tmp / "audit.log").read_text()
+    assert "deception-auto-detourner" in audit and "deception-auto-refuse" in audit and "auto-actord" in audit
+    assert d.appliquer_auto(now + 60)["poses"] == 0 and len(c.appels) == 2      # une fois chacune, refus non retenté
+    assert c.get("/deception").json()["mode"] == "auto"
+
+
+def test_auto_plafond_horaire_et_faux_positif(c, monkeypatch):
+    from api import deception as d
+    cfg = c.tmp / "deception.toml"
+    cfg.write_text('mode = "auto"\nmax_heure = 2\n')
+    monkeypatch.setattr(d, "CONFIG", cfg)
+    monkeypatch.setattr(d, "ETAT_AUTO", c.tmp / "auto.json")
+    (c.tmp / "fp.jsonl").write_text(json.dumps({"ip": "8.8.8.8"}) + "\n")
+    ips = ["8.8.8.8", "8.8.4.4", "4.4.4.4", "4.2.2.2"]
+    (c.tmp / "props.json").write_text(json.dumps({"propositions": [{"ip": i, "risque": 90} for i in ips]}))
+    r = d.appliquer_auto(time.time())
+    assert r["poses"] == 2 and r["plafond_atteint"] is True
+    assert [a[4] for a in c.appels] == ["8.8.4.4", "4.4.4.4"]         # le faux positif est sauté, le plafond arrête

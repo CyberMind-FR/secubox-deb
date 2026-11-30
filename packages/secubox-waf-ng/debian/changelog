@@ -1,3 +1,16 @@
+secubox-waf-ng (1.67.0-1~trixie1) trixie; urgency=medium
+
+  * SAD (ref #4110) : détournement automatique des propositions d'actord,
+    /etc/secubox/waf/deception.toml (mode propose par défaut | auto, durée,
+    plafond horaire, risque minimal) ; faux positifs et adresses déjà
+    détournées exclus ; chaque geste audité au nom « auto-actord ».
+  * Décor WordPress (ref #4110) : faux wp-login.php, xmlrpc.php (POST :
+    échec d'authentification), wp-admin, wp-json, wlwmanifest.xml, servi à
+    une adresse détournée sur tout hôte sans décor propre ; wp-config et
+    .env restent au théâtre (secrets filigranés).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:37:59 +0100
+
 secubox-waf-ng (1.66.0-1~trixie1) trixie; urgency=medium
 
   * Deception Center (ref #4105) : listes détaillées — raison, confiance et

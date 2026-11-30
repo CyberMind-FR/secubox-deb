@@ -178,3 +178,64 @@ func BenchmarkDecisionDecor(b *testing.B) {
 		_ = srv.decors.Pour("cloud.exemple")
 	}
 }
+
+// #4110 : le faux WordPress, sur les sondes réellement vues sur gk2, pour tout hôte sans décor propre.
+func TestDecorWordpressSurToutHoteSansDecor(t *testing.T) {
+	srv, appels, journal := serveurDecorTest(t)
+	h := srv.handler()
+	cas := []struct {
+		methode, chemin, corps string
+		code                   int
+		attendu                string
+	}{
+		{"GET", "/wp-login.php", "", 200, `name="loginform"`},
+		{"POST", "/wp-login.php", "log=admin&pwd=MotDePasse-4110", 200, "login_error"},
+		{"GET", "/xmlrpc.php", "", 405, "accepts POST requests only"},
+		{"POST", "/xmlrpc.php", "<methodCall><methodName>wp.getUsersBlogs</methodName></methodCall>", 200, "Incorrect username or password"},
+		{"GET", "/wp-admin/", "", 302, ""},
+		{"GET", "/wp-json/", "", 200, `"namespaces"`},
+		{"GET", "/wp-json/wp/v2/users", "", 401, "rest_user_cannot_view"},
+		{"GET", "//wp-includes/wlwmanifest.xml", "", 200, "<clientType>WordPress"},
+		{"GET", "/blog/wp-includes/wlwmanifest.xml", "", 200, "<clientType>WordPress"},
+		{"GET", "/wp-admin/install.php", "", 200, "Déjà installé"},
+	}
+	for _, c := range cas {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, requeteDecor(c.methode, "vitrine.exemple", c.chemin, "203.0.113.7:5555", c.corps))
+		if rec.Code != c.code || !strings.Contains(rec.Body.String(), c.attendu) {
+			t.Fatalf("%s %s : %d %q", c.methode, c.chemin, rec.Code, rec.Body.String())
+		}
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, requeteDecor("GET", "vitrine.exemple", "/wp-admin/", "203.0.113.7:5555", ""))
+	if !strings.HasPrefix(rec.Header().Get("Location"), "/wp-login.php?redirect_to=") {
+		t.Fatalf("redirection attendue : %v", rec.Header())
+	}
+	// les secrets restent au théâtre (faux secret filigrané), l'hôte avec décor propre garde le sien
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, requeteDecor("GET", "vitrine.exemple", "/wp-config.php.bak", "203.0.113.7:5555", ""))
+	if strings.Contains(rec.Body.String(), "<h1>Blog</h1>") {
+		t.Fatal("wp-config doit rester au théâtre (secrets filigranés), pas au décor")
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, requeteDecor("GET", "cloud.exemple", "/wp-login.php", "203.0.113.7:5555", ""))
+	if !strings.Contains(rec.Body.String(), `action="/login"`) {
+		t.Fatalf("un hôte avec décor propre garde son décor : %q", rec.Body.String())
+	}
+	if atomic.LoadInt64(appels) != 0 {
+		t.Fatal("le vrai service a été appelé")
+	}
+	brut, _ := os.ReadFile(journal)
+	if strings.Contains(string(brut), "MotDePasse-4110") || !strings.Contains(string(brut), "decor:wordpress:xmlrpc.php:post") {
+		t.Fatalf("journal : mot de passe gardé ou décor absent")
+	}
+}
+
+func TestCheminWordpress(t *testing.T) {
+	for c, oui := range map[string]bool{"/xmlrpc.php": true, "/WordPress/wp-login.php": false, "/wordpress/wp-login.php": true,
+		"/wp-config.php": false, "/wordpress/.env": false, "/index.php": false, "/wp-content/uploads/x.png": true} {
+		if cheminWordpress(c) != oui {
+			t.Fatalf("%s : %v attendu", c, oui)
+		}
+	}
+}

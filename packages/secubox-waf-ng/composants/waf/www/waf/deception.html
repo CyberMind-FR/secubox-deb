@@ -102,7 +102,7 @@
     <section class="pan" aria-labelledby="hDec">
       <h2 id="hDec">🧩 Décors <i>imitations statiques, sans donnée réelle</i></h2>
       <div id="decors"></div>
-      <p class="note">Déclaration : <span class="mono">/etc/secubox/waf/decors.json</span>. Un hôte sans décor reçoit le théâtre.</p>
+      <p class="note">Déclaration : <span class="mono">/etc/secubox/waf/decors.json</span>. 📝 WordPress est servi d’office sur tout hôte sans décor pour <span class="mono">wp-login.php</span>, <span class="mono">xmlrpc.php</span>, <span class="mono">wp-admin</span>, <span class="mono">wp-json</span> ; le reste reçoit le théâtre.</p>
     </section>
   </div>
 
@@ -150,16 +150,16 @@
     }).catch(function(){erreur('Geste non transmis.');});
   }
   var LIM={props:10,det:8,evts:15};
-  function ico(page){page=page||'';if(page.indexOf('decor:nextcloud')===0)return '☁️';if(page.indexOf('decor:gitea')===0)return '🍵';
+  function ico(page){page=page||'';if(page.indexOf('decor:nextcloud')===0)return '☁️';if(page.indexOf('decor:gitea')===0)return '🍵';if(page.indexOf('decor:wordpress')===0)return '📝';
     if(page.indexOf('decor:')===0)return '🧩';if(/secret|env|config/.test(page))return '🔑';if(/admin|login|panneau/.test(page))return '🚪';return '🎭';}
-  function libelle(page){var m=/^decor:([a-z]+):(.+)$/.exec(page||'');if(m)return (m[1]==='nextcloud'?'Nextcloud':m[1]==='gitea'?'Gitea':m[1])+' · '+m[2];return 'Théâtre · '+(page||'scène');}
+  function libelle(page){var m=/^decor:([a-z]+):(.+)$/.exec(page||'');if(m)return (m[1]==='nextcloud'?'Nextcloud':m[1]==='gitea'?'Gitea':m[1]==='wordpress'?'WordPress':m[1])+' · '+m[2];return 'Théâtre · '+(page||'scène');}
   function reste(fin){var s=fin-Date.now()/1000;if(s<=0)return 'échu';if(s<3600)return Math.round(s/60)+' min';if(s<86400)return Math.round(s/3600)+' h';return Math.round(s/86400)+' j';}
   function puce(t,c){return cree('span','puce'+(c?' '+c:''),t);}
   function plus(boite,cle,total,refaire){if(total<=LIM[cle])return;var b=cree('button','plus','Afficher '+Math.min(total-LIM[cle],20)+' de plus ('+total+' en tout)');b.type='button';
     b.addEventListener('click',function(){LIM[cle]+=20;refaire();});boite.appendChild(b);}
   function source(m){return m?'source '+(m==='absent'?'absente':m==='illisible'?'illisible':'invalide'):null;}
   function rendre(d){
-    el('mode').textContent='MODE : '+(d.mode==='propose'?'PROPOSE':String(d.mode).toUpperCase());
+    el('mode').textContent='MODE : '+(d.mode==='auto'?'AUTO · actord détourne (≤ '+((d.auto||{}).max_heure||'—')+'/h)':'PROPOSE');
     el('releve').textContent='relevé '+quand(d.genere_le);
     var cr=d.crans||{},fr=(cr.DELAY||0)+(cr.CHALLENGE||0)+(cr.TARPIT||0),props=d.propositions||[],det=d.detournes||[],
         pages=d.pages||{},servies=Object.keys(pages).reduce(function(s,k){return s+pages[k];},0),
@@ -199,7 +199,7 @@
     (d.decors||[]).forEach(function(x){var n=Object.keys(pages).filter(function(k){return k.indexOf('decor:'+x.decor+':')===0;}).reduce(function(a,k){return a+pages[k];},0),
       it=cree('div','it'),t=cree('div','t');
       add(t,cree('b','mono',x.hote),cree('small',null,x.connu?(x.decor==='nextcloud'?'connexion, status.php, DAV refusé':'connexion, version d’API, dépôts vides'):'décor inconnu : le théâtre est servi'));
-      add(zd,add(it,cree('span','ico',x.decor==='nextcloud'?'☁️':x.decor==='gitea'?'🍵':'🧩'),t,puce(nb(n)+' pages',n?'v':'')));});
+      add(zd,add(it,cree('span','ico',x.decor==='nextcloud'?'☁️':x.decor==='gitea'?'🍵':x.decor==='wordpress'?'📝':'🧩'),t,puce(nb(n)+' pages',n?'v':'')));});
     var ze=vide(el('evts')),ev=d.evenements||[];
     if(!ev.length)add(ze,cree('p','vide','Aucune page servie à un détourné dans la fin du journal.'));
     ev.slice(0,LIM.evts).forEach(function(e){var it=cree('div','it'),t=cree('div','t'),b=cree('b',null,libelle(e.page));
