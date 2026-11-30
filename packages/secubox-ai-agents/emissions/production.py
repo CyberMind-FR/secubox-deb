@@ -381,7 +381,12 @@ class File:
             self.en_cours = ident
             try:
                 if travail == "mp4":
-                    await faire_mp4(self.base, ident)
+                    try:
+                        await faire_mp4(self.base, ident)
+                        _noter_mp4(self.base, ident, None)
+                    except Exception as e:  # noqa: BLE001
+                        _noter_mp4(self.base, ident, str(e)[-300:])
+                        raise
                 else:
                     await produire(self.base, ident, self.outils)
             except asyncio.CancelledError:
@@ -423,6 +428,13 @@ class File:
                 await self.mettre(b["id"])
                 n += 1
         return n
+
+
+def _noter_mp4(base: Path, ident: str, erreur: Optional[str]) -> None:
+    """Échec du MP4 visible dans la page (etat.json), effacé au succès suivant."""
+    etat = lire_etat(base, ident)
+    etat["mp4_erreur"] = erreur
+    ecrire_etat(base, etat)
 
 
 async def faire_mp4(base: Path, ident: str) -> Path:

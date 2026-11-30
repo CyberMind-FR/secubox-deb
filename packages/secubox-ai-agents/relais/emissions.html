@@ -406,6 +406,8 @@ dialog.params h2{margin:0 0 4px;font:600 .9rem var(--f-mono);letter-spacing:.06e
     var fini = e.statut === 'pret' || e.statut === 'publie';
     $('mp4').disabled = !fini || e.mp4; $('mp4').hidden = !!e.mp4;
     $('mp4Lien').hidden = !e.mp4; if (e.mp4) $('mp4Lien').href = fichier('emission.mp4');
+    $('mp4').title = e.mp4_erreur ? 'Dernier essai en échec : ' + e.mp4_erreur : '';
+    if (e.mp4_erreur && !e.mp4) $('mp4').textContent = 'Réessayer le MP4 (échec)'; else $('mp4').textContent = 'Enregistrer en MP4';
     $('pourquoi').textContent = e.statut === 'publie' ? 'Publié.' : ok ? 'Prêt : la publication attend votre clic.' :
       'Publier : ' + (e.statut !== 'pret' ? 'production non terminée' : !CONTROLE ? 'balayage en cours' : 'le balayage a trouvé des motifs');
   }

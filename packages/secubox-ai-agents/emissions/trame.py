@@ -137,15 +137,28 @@ def _noms(s: str) -> set:
     return out
 
 
+# Mots qui ajoutent un fait (comparaison dans le temps, ancienneté) : jamais introduits par une reformulation (#4079)
+AJOUTS_INTERDITS = ("année", "dernier", "dernière", "même", "déjà", "encore", "toujours", "jamais", "habituel",
+                    "nouveau", "nouvelle", "retour", "récidive", "célèbre", "connu", "grave", "dangereu")
+NOUVEAUX_MAX = 4
+
+
+def _racines(s: str) -> set:
+    return {m[:5] for m in re.findall(r"[a-zà-ÿ]{5,}", s.lower().replace("'", " "))}
+
+
 def reformulation_valide(origine: str, prop: str) -> bool:
-    """Mêmes nombres, mêmes noms, aucun mot interdit nouveau, longueur bornée, une seule ligne."""
+    """Mêmes nombres, mêmes noms, aucun mot interdit nouveau, au plus quelques mots pleins nouveaux, longueur
+    bornée, une seule ligne : une reformulation change la forme, jamais le fond."""
     prop = (prop or "").strip()
     if not prop or len(prop) > 1.6 * len(origine) + 20 or "\n" in prop:
         return False
     if _nombres(prop) != _nombres(origine) or _noms(prop) != _noms(origine):
         return False
     bas, orig = prop.lower(), origine.lower()
-    return not any(m in bas and m not in orig for m in INTERDITS)
+    if any(m in bas and m not in orig for m in INTERDITS + AJOUTS_INTERDITS):
+        return False
+    return len(_racines(prop) - _racines(origine)) <= NOUVEAUX_MAX
 
 
 CONSIGNE = ("Reformule cette réplique d'une émission de radio à deux voix pour qu'elle sonne naturelle à l'oral, "
