@@ -91,7 +91,8 @@ nav.onglets a.on{color:var(--cyan);border-color:var(--cyan);background:rgba(63,1
 @media (max-width:1000px){.grille{grid-template-columns:1fr}}
 .col{display:grid;gap:14px;min-width:0}
 .liste{display:grid;gap:6px;max-height:46vh;overflow:auto;padding-right:3px}
-#brouillons{width:100%}
+#brouillons{max-height:40vh}
+.src .q{font:.72rem var(--f-mono);color:var(--doux);display:flex;justify-content:space-between;gap:8px;align-items:center}
 .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .tete h2{font:600 1.15rem/1.2 var(--f-titre);letter-spacing:0;text-transform:none;color:var(--texte)}
 .chaine{position:relative}
@@ -126,8 +127,8 @@ details.reglages>summary::before{content:"▸ "}details.reglages[open]>summary::
         <button class="btn prim" type="button" id="lancer" disabled>Lancer l'émission</button>
       </section>
       <section class="pan" aria-labelledby="hBrs">
-        <h2 id="hBrs">Brouillons</h2>
-        <select id="brouillons" aria-label="Brouillon affiché"></select>
+        <h2 id="hBrs">Historique des émissions <span class="pill" id="nBrs"></span></h2>
+        <div class="liste" id="brouillons" role="list"><p class="note">Chargement…</p></div>
       </section>
     </div>
     <div class="col">
@@ -241,12 +242,25 @@ details.reglages>summary::before{content:"▸ "}details.reglages[open]>summary::
   function chargerBrouillons() {
     api('/brouillons').then(function (r) {
       var s = $('brouillons'); vider(s);
-      r.brouillons.forEach(function (b) { var o = el('option', '', (b.titre || b.id) + ' · ' + b.statut); o.value = b.id; s.appendChild(o); });
+      var ST = { pret: ['prêt', 'ok'], publie: ['publié', 'cy'], erreur: ['erreur', 'ko'] };
+      $('nBrs').textContent = String(r.brouillons.length);
+      if (!r.brouillons.length) s.appendChild(el('p', 'note', 'Aucune émission générée.'));
       if (!courant && r.brouillons.length) courant = r.brouillons[0].id;
-      if (courant) { s.value = courant; chargerBrouillon(); }
+      r.brouillons.forEach(function (b) {
+        var c = el('div', 'src' + (b.id === courant ? ' on' : '')); c.tabIndex = 0; c.setAttribute('role', 'listitem');
+        c.appendChild(el('div', 'n', b.titre || b.id));
+        var q = el('div', 'q'), m = /^e(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(b.id || '');
+        q.appendChild(el('span', '', m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5] : ''));
+        var st = ST[b.statut] || [b.statut || 'en cours', 'att'];
+        q.appendChild(el('span', 'pill ' + st[1], st[0])); c.appendChild(q);
+        function ouvrir() { courant = b.id; edition = null; chargerBrouillons(); }
+        c.addEventListener('click', ouvrir);
+        c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrir(); } });
+        s.appendChild(c);
+      });
+      if (courant) chargerBrouillon();
     }).catch(function () { /* service arrêté : l'en-tête le dit */ });
   }
-  $('brouillons').addEventListener('change', function () { courant = this.value; edition = null; chargerBrouillon(); });
 
   function chargerBrouillon() {
     if (!courant) return;

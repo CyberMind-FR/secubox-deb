@@ -222,7 +222,15 @@ async def _etape(nom: str, base: Path, etat: Dict[str, Any], o: Outils) -> None:
             raise RuntimeError("aucune réplique à dire : toutes retirées")
         dire = o.dire or (lambda b, reps, v, g: dire_reel(b, reps, v, g,
                                                           r.get("voix_url_gpu") if g else r["voix_url"]))
-        fichiers = await dire(d, etat["repliques"], {1: r["voix1"], 2: r["voix2"]}, bool(r["voix_gpu"]))
+        voix = {1: r["voix1"], 2: r["voix2"]}
+        try:
+            fichiers = await dire(d, etat["repliques"], voix, bool(r["voix_gpu"]))
+        except Exception as e:  # noqa: BLE001
+            if not r["voix_gpu"]:
+                raise
+            # #4074 : le moteur GPU (carte de 3,7 Go) sature parfois au chargement ; repli sur le moteur processeur
+            log.warning("production %s : voix GPU en échec (%s), repli sur le processeur", d.name, e)
+            fichiers = await dire(d, etat["repliques"], voix, False)
         etat["voix_fichiers"] = [Path(f).name for f in fichiers]
     elif nom == "montage":
         graphs = {g["id"]: g for g in json.loads((d / "graphiques.json").read_text(encoding="utf-8"))}
