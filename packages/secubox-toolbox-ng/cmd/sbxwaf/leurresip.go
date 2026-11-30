@@ -275,7 +275,10 @@ func (s *Server) servirLeurreIP(w http.ResponseWriter, r *http.Request, host, ci
 	var alea string
 	var marques []string
 	servi := false
-	if s.leurreIP != nil {
+	if dc := s.decors.Pour(host); dc != nil {
+		// #4096 : l'hôte a un décor déclaré — imitation statique du service visé, jamais le vrai service.
+		famille, servi = familleSonde("decor:"+dc.Sert(w, r)), true
+	} else if s.leurreIP != nil {
 		servi, famille, alea, marques = s.leurreIP.sert(w, r, host, false)
 	}
 	if !servi {

@@ -165,7 +165,9 @@ type Server struct {
 	// leurresIP : adresses redirigées vers le théâtre par le geste `leurre`
 	// de SecuBox AI (#3723), et le leurre qui leur répond (toujours armé).
 	// Nil = désactivé.
-	leurresIP      *ListeLeurres
+	leurresIP *ListeLeurres
+	// decors : imitation statique du service par nom d'hôte pour une adresse détournée (#4096, decor.go). nil = théâtre seul.
+	decors         *Decors
 	leurreIP       *LeurreHTTP
 	journalLeurres *JournalLeurres
 
@@ -1472,6 +1474,7 @@ func main() {
 			"marque plutôt que des marques invérifiables.")
 	gardeIsoles := flag.String("garde-isoles", defaultGardeIsoles,
 		"Liste JSON des adresses isolées par secubox-garde (#3800) ; vide = désactivé")
+	decorsChemin := flag.String("decors", "/etc/secubox/waf/decors.json", "décors par nom d'hôte servis aux adresses détournées par le geste leurre (#4096) ; absent = théâtre seul")
 	leurresIPChemin := flag.String("leurres-ip", defaultLeurresIP,
 		"Liste JSON des adresses redirigées vers le théâtre par le geste leurre (#3723, root seul) ; vide = désactivé")
 	hostAnomaly := flag.Bool("host-anomaly", true,
@@ -1795,6 +1798,7 @@ func main() {
 		leurre:      construitLeurre(*honeypot, *honeypotSecret),
 		isoles:      nouvelleListeIsoles(*gardeIsoles),
 		leurresIP:   nouvelleListeLeurres(*leurresIPChemin),
+		decors:      NewDecors(*decorsChemin),
 		ja4Header:   *ja4Header,
 		// #1080 phase G: profils de service par vhost (nil = désactivé).
 		vhostProfiles:      profils,
