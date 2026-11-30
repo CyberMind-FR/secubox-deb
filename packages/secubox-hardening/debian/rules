@@ -21,6 +21,8 @@ override_dh_auto_install:
 
 	# Limites ICMP / UDP / connexions IPv6 (#4091) : table rendue depuis /etc/secubox/antiflood.toml, mode observe par défaut.
 	install -m 755 sbin/secubox-antiflood $(CURDIR)/debian/secubox-hardening/usr/sbin/
+	# SSH et ports internes fermés à l'Internet IPv6 (#4095) : table rendue depuis /etc/secubox/ipv6-garde.toml.
+	install -m 755 sbin/secubox-ipv6-garde $(CURDIR)/debian/secubox-hardening/usr/sbin/
 	install -D -m 644 conf/antiflood.toml $(CURDIR)/debian/secubox-hardening/etc/secubox/antiflood.toml
 
 	# Fragment nftables des leurres de messagerie (#3924) : valide par la postinst.

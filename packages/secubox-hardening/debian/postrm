@@ -5,6 +5,7 @@ set -e
 case "$1" in
     remove|purge)
         command -v nft >/dev/null 2>&1 && nft delete table inet secubox_antiflood 2>/dev/null || true
+        # La garde IPv6 reste : retirer le paquet ne doit pas rouvrir SSH à l'Internet IPv6 (#4095).
         rm -f /etc/nftables.d/secubox-antiflood.nft /etc/nftables.d/secubox-antiflood.nft.precedent \
             /etc/nftables.d/secubox-antiflood.nft.tmp \
             /etc/nftables.d/secubox-leurres-mail.nft /etc/nftables.d/secubox-leurres-mail.nft.rejete \

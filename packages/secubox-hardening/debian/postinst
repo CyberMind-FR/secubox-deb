@@ -29,6 +29,12 @@ case "$1" in
             /usr/sbin/secubox-antiflood appliquer || echo "secubox-hardening: antiflood non appliqué (voir ci-dessus)" >&2
         fi
 
+        # SSH et ports internes fermés à l'Internet IPv6 (#4095) : reprend sans perte un fichier posé à la main (#2938),
+        # LAN (préfixes connectés) et confiance déclarée exemptés. Un échec ne change rien et n'arrête pas l'installation.
+        if command -v nft >/dev/null 2>&1 && [ -x /usr/sbin/secubox-ipv6-garde ]; then
+            /usr/sbin/secubox-ipv6-garde appliquer || echo "secubox-hardening: garde IPv6 non appliquée (voir ci-dessus)" >&2
+        fi
+
         # Base du pare-feu (#1306) : UNE base pour toutes les SecuBox, livrée
         # par ce paquet. Remplacés : un fichier déjà géré ici, l'ancienne base
         # écrite à la main (table `inet filter`) et celle de firstboot
