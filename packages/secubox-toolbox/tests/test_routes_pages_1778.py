@@ -81,8 +81,18 @@ def _expand(path_tpl: str) -> list[str]:
     return out
 
 
+def _calls_lire_ecrire(src: str) -> set[tuple[str, str]]:
+    """Page secubox-tor (#4143) : `lire(TOOLBOX, '/x')` (GET) et `ecrire(TOOLBOX, 'POST', '/x', …)`."""
+    found = {("GET", m.group(1)) for m in re.finditer(r"\blire\(\s*TOOLBOX\s*,\s*'(/[^']*)'", src)}
+    found |= {(m.group(1).upper(), m.group(2))
+              for m in re.finditer(r"\becrire\(\s*TOOLBOX\s*,\s*'(\w+)'\s*,\s*'(/[^']*)'", src)}
+    return {(meth, p.split("?", 1)[0]) for meth, p in found if p.startswith(_PREFIXES)}
+
+
 def _calls(page: str) -> set[tuple[str, str]]:
     src = PAGES[page].read_text(encoding="utf-8")
+    if page == "tor":
+        return _calls_lire_ecrire(src)
     api_var = _API_VARS[page]
     found: set[tuple[str, str]] = set()
     for m in re.finditer(_CALLERS[page], src):
