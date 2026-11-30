@@ -1,0 +1,317 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""
+SecuBox SOC :: SBX-SIEM v1 (#4116) — ce que la box voit, et ce qu'elle ne voit pas.
+
+Cinq missions, une seule lecture (`GET /siem`), locale et autonome (aucun appel réseau, aucun maillage requis) :
+  1. OBSERVER : l'état de chaque capteur existant — vivant, muet (silencieux au-delà de son rythme), absent ;
+  2. NORMALISER : les derniers événements de plusieurs sources ramenés à un format commun
+     {ts (époque), source, gravite, quoi, ip_masquee} ;
+  3. CORRÉLER : une même adresse vue par au moins deux capteurs dans la fenêtre devient un incident ;
+  4. DIAGNOSTIQUER : les angles morts, chacun prouvé par un contrôle sur la box (fichier absent, journal jamais lu…) ;
+  5. RAPPORTER : couverture par couche et liste « corrigé / à faire / à vérifier ».
+
+Rien n'est écrit. Les adresses ne sortent que MASQUÉES (a.b.•.• ou préfixe IPv6) ; la corrélation travaille sur un condensé
+salé, jamais renvoyé. Les fichiers sont lus par la FIN (quelques Mio) : le coût ne grandit pas avec l'historique.
+La veille de secubox-ai (normalisation et incidents à 30 min sur gk3) reste la référence riche ; cette vue est celle que
+la box sait produire seule.
+"""
+from __future__ import annotations
+
+import hashlib
+import ipaddress
+import json
+import os
+import re
+import secrets
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+
+from fastapi import APIRouter, Depends
+from secubox_core.auth import require_jwt
+
+router = APIRouter(prefix="/siem", dependencies=[Depends(require_jwt)])
+RACINE = Path(os.environ.get("SECUBOX_SIEM_RACINE", "/"))
+FENETRE_S = 2 * 3600            # événements normalisés et corrélation
+OCTETS_FIN = 4 * 1024 * 1024    # fin de fichier lue par source
+_SEL = secrets.token_bytes(16)  # condensé des adresses : vit le temps du processus, jamais écrit
+
+
+def _p(chemin: str) -> Path:
+    return RACINE / chemin.lstrip("/")
+
+
+# ── 1. Sources ──────────────────────────────────────────────────────────────────────────────────────────────────────
+# (id, nom, couche, chemin, rythme attendu en s : au-delà sans écriture, la source est « muette »)
+SOURCES: List[Tuple[str, str, str, str, int]] = [
+    ("waf", "sbxwaf — menaces", "N3", "/var/log/secubox/waf/waf-threats.log", 900),
+    ("volume", "sbxwaf — volume", "N3", "/var/lib/secubox/waf/volume-etat.json", 180),
+    ("bans", "Bans du pare-feu", "N1", "/var/lib/secubox/waf/bans.jsonl", 3600),
+    ("mesures", "Mesures actord appliquées", "N4", "/var/lib/secubox/waf/mesures.jsonl", 3600),
+    ("actord", "actord — crans", "N4", "/run/secubox/actord-mesures.json", 300),
+    ("deception", "Deception — propositions", "N4", "/run/secubox/actord-leurres-propositions.json", 300),
+    ("dns", "DNS — alertes", "N5", "/var/lib/secubox/dns-guard/alerts.jsonl", 86400),
+    ("anomalie", "Anomalies réseau", "N5", "/var/lib/secubox/network-anomaly/alerts.jsonl", 86400),
+    ("audit", "Audit CSPN", "N0", "/var/log/secubox/audit.log", 3600),
+    ("antirootkit", "Antirootkit — pouls", "N0", "/var/lib/secubox/antirootkit/pouls.json", 3600),
+    ("sentinel", "sentinel — verdicts C2", "N5", "/var/lib/secubox/sentinel/verdicts.db", 86400),
+    ("netstats", "Compteurs nft (hub)", "N1", "/var/lib/secubox/hub/netstats.db", 600),
+    ("sante", "Santé des services", "N0", "/var/cache/secubox/health/status.json", 900),
+    ("garde", "Garde (isolements LAN)", "N5", "/var/lib/secubox/garde/garde.db", 86400),
+    ("haproxy", "Journal HAProxy", "N2", "/var/log/secubox/haproxy.log", 3600),
+]
+
+
+def etat_sources(maintenant: float) -> List[Dict[str, Any]]:
+    out = []
+    for ident, nom, couche, chemin, rythme in SOURCES:
+        f = _p(chemin)
+        try:
+            st = f.stat()
+        except OSError:
+            out.append({"id": ident, "nom": nom, "couche": couche, "chemin": chemin, "etat": "absente", "age_s": None,
+                        "taille": None})
+            continue
+        age = max(0, int(maintenant - st.st_mtime))
+        etat = "vide" if st.st_size == 0 else ("vivante" if age <= rythme else "muette")
+        out.append({"id": ident, "nom": nom, "couche": couche, "chemin": chemin, "etat": etat, "age_s": age,
+                    "taille": st.st_size})
+    return out
+
+
+# ── 2. Normalisation ────────────────────────────────────────────────────────────────────────────────────────────────
+def masquer(ip: Any) -> Optional[str]:
+    try:
+        a = ipaddress.ip_address(str(ip))
+    except ValueError:
+        return "LAN" if str(ip) == "local" else None
+    if not a.is_global:
+        return "LAN"
+    if a.version == 4:
+        o = str(a).split(".")
+        return f"{o[0]}.{o[1]}.•.•"
+    return ":".join(a.exploded.split(":")[:2]) + ":…"
+
+
+def _cle(ip: Any) -> Optional[str]:
+    try:
+        a = ipaddress.ip_address(str(ip))
+    except ValueError:
+        return None
+    if not a.is_global:
+        return None                       # le LAN n'est jamais corrélé comme une menace
+    return hashlib.sha256(_SEL + a.packed).hexdigest()[:16]
+
+
+def _epoque(v: Any) -> Optional[float]:
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return float(v) if v < 1e11 else float(v) / 1000
+    if isinstance(v, str) and v:
+        try:
+            return datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return None
+    return None
+
+
+def _fin_jsonl(f: Path, octets: int = OCTETS_FIN) -> List[dict]:
+    try:
+        with open(f, "rb") as h:
+            h.seek(0, os.SEEK_END)
+            taille = h.tell()
+            h.seek(max(0, taille - octets))
+            brut = h.read()
+    except OSError:
+        return []
+    lignes = brut.split(b"\n")
+    if taille > octets:
+        lignes = lignes[1:]
+    out = []
+    for ligne in lignes:
+        try:
+            d = json.loads(ligne)
+        except ValueError:
+            continue                       # une ligne illisible (octets parasites) est sautée, jamais fatale
+        if isinstance(d, dict):
+            out.append(d)
+    return out
+
+
+_GRAV = {"critical": "critique", "high": "haute", "medium": "moyenne", "low": "basse", "info": "info", "audit": "info"}
+
+
+def _grav(v: Any) -> str:
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return "critique" if v >= 85 else "haute" if v >= 65 else "moyenne" if v >= 40 else "basse"
+    return _GRAV.get(str(v or "").lower(), "info")
+
+
+def _norm_waf(d: dict) -> Optional[dict]:
+    cat = str(d.get("category") or "")
+    source = "authwatch" if cat.startswith(("ssh", "auth", "sasl", "imap", "leurre_mail")) else "sbxwaf"
+    quoi = cat + (" · " + str(d.get("host") or "") if d.get("host") else "")
+    if d.get("leurre"):
+        quoi = f"{cat} · {d['leurre']}"
+    return {"ts": _epoque(d.get("timestamp")), "source": source, "gravite": _grav(d.get("severity")), "quoi": quoi[:160],
+            "ip": d.get("client_ip"), "action": d.get("action")}
+
+
+def _norm_ban(d: dict) -> Optional[dict]:
+    return {"ts": _epoque(d.get("at")), "source": "nft", "gravite": _grav(d.get("sev")),
+            "quoi": f"{d.get('action') or 'ban'} · {d.get('cat') or ''}"[:160], "ip": d.get("ip")}
+
+
+def _norm_dns(d: dict) -> Optional[dict]:
+    return {"ts": _epoque(d.get("timestamp")), "source": "dns-guard", "gravite": _grav(d.get("severity")),
+            "quoi": f"{d.get('type') or 'alerte'} · {d.get('domain') or ''}"[:160], "ip": d.get("client_ip")}
+
+
+def _norm_audit(d: dict) -> Optional[dict]:
+    quoi = d.get("evenement") or d.get("action") or d.get("event") or "audit"
+    return {"ts": _epoque(d.get("ts")), "source": "audit", "gravite": "info",
+            "quoi": f"{d.get('module') or d.get('source') or ''} · {quoi}"[:160], "ip": None}
+
+
+NORMALISEURS: List[Tuple[str, Callable[[dict], Optional[dict]]]] = [
+    ("/var/log/secubox/waf/waf-threats.log", _norm_waf),
+    ("/var/lib/secubox/waf/bans.jsonl", _norm_ban),
+    ("/var/lib/secubox/dns-guard/alerts.jsonl", _norm_dns),
+    ("/var/log/secubox/audit.log", _norm_audit),
+]
+
+
+def evenements(maintenant: float) -> List[dict]:
+    out = []
+    for chemin, f in NORMALISEURS:
+        for d in _fin_jsonl(_p(chemin)):
+            e = f(d)
+            if e and e["ts"] and maintenant - FENETRE_S <= e["ts"] <= maintenant + 60:
+                out.append(e)
+    out.sort(key=lambda e: -e["ts"])
+    return out
+
+
+# ── 3. Corrélation ──────────────────────────────────────────────────────────────────────────────────────────────────
+def incidents(evts: Iterable[dict]) -> List[dict]:
+    par: Dict[str, Dict[str, Any]] = {}
+    for e in evts:
+        k = _cle(e.get("ip"))
+        if not k:
+            continue
+        x = par.setdefault(k, {"sources": set(), "n": 0, "premier": e["ts"], "dernier": e["ts"], "ip": masquer(e["ip"]),
+                               "gravite": "info", "exemples": []})
+        x["sources"].add(e["source"])
+        x["n"] += 1
+        x["premier"], x["dernier"] = min(x["premier"], e["ts"]), max(x["dernier"], e["ts"])
+        if _RANG[e["gravite"]] > _RANG[x["gravite"]]:
+            x["gravite"] = e["gravite"]
+        if len(x["exemples"]) < 3 and e["quoi"] not in x["exemples"]:
+            x["exemples"].append(e["quoi"])
+    out = [{**{k: v for k, v in x.items() if k != "sources"}, "sources": sorted(x["sources"])}
+           for x in par.values() if len(x["sources"]) >= 2]
+    out.sort(key=lambda x: (-len(x["sources"]), -_RANG[x["gravite"]], -x["n"]))
+    return out[:30]
+
+
+_RANG = {"info": 0, "basse": 1, "moyenne": 2, "haute": 3, "critique": 4}
+
+
+# ── 4. Angles morts : chacun prouvé par un contrôle sur la box ──────────────────────────────────────────────────────
+def _contient(chemin: str, motif: str) -> Optional[bool]:
+    try:
+        return re.search(motif, _p(chemin).read_text(encoding="utf-8", errors="replace"), re.M) is not None
+    except OSError:
+        return None
+
+
+def angles_morts(sources: List[dict]) -> List[dict]:
+    a: List[dict] = []
+
+    def ajoute(ident, nom, gravite, couche, preuve, remede):
+        a.append({"id": ident, "nom": nom, "gravite": gravite, "couche": couche, "preuve": preuve, "remede": remede})
+
+    # Connexions SSH réussies : aucune source ne les compte (authwatch ne garde que les échecs).
+    if not _p("/var/lib/secubox/siem/ssh-sessions.jsonl").exists():
+        ajoute("ssh_reussi", "Connexions SSH réussies", "haute", "N0",
+               "authwatch ne retient que les échecs ; aucune trace des sessions ouvertes.",
+               "compter les ouvertures de session et alerter hors LAN et maillage")
+    regle = any(_p(f"/etc/audit/rules.d/{n}").exists() for n in ("50-secubox.rules", "50-secubox-conf.rules"))
+    if not regle:
+        ajoute("auditd_conf", "Modifications de /etc/secubox, sudoers, sshd_config", "haute", "N0",
+               "aucune règle auditd de surveillance de la configuration dans /etc/audit/rules.d/.",
+               "livrer la règle auditd déjà écrite (common/audit/50-secubox.rules)")
+    if not _p("/var/lib/secubox/siem/sudo.jsonl").exists():
+        ajoute("sudo", "Usage de sudo", "moyenne", "N0", "aucun lecteur de pam_unix ni des lignes COMMAND= de sudo.",
+               "source journald sudo")
+    if not _p("/var/lib/secubox/siem/paquets.jsonl").exists():
+        ajoute("paquets", "Installations et mises à jour de paquets", "moyenne", "N0",
+               "dpkg.log et apt/history.log ne sont lus par aucun module.", "un événement par installation")
+    if not any(_p(c).exists() for c in ("/var/lib/aide/aide.db", "/var/lib/secubox/siem/integrite.json")):
+        ajoute("integrite", "Intégrité des fichiers", "moyenne", "N0",
+               "ni AIDE ni debsums ; auditd limité à execve et aux xattr.", "debsums périodique sur les paquets secubox")
+    h = next((s for s in sources if s["id"] == "haproxy"), None)
+    if h is None or h["etat"] in ("absente", "vide"):
+        ajoute("haproxy", "Journal d'accès du frontal HAProxy", "moyenne", "N2",
+               "le fichier de journal HAProxy est " + ("absent" if not h or h["etat"] == "absente" else "vide") + ".",
+               "envoyer le journal HAProxy (log) vers un fichier lu")
+    ajoute("drops_nft", "Paquets jetés par le pare-feu (journal noyau)", "basse", "N1",
+           "les préfixes [secubox-rl], SBX-BL-DROP sont écrits au journal noyau mais lus par aucun module.",
+           "compteurs nft nommés plutôt que journal")
+    for s in sources:
+        if s["etat"] == "muette":
+            ajoute("muette_" + s["id"], f"{s['nom']} silencieuse", "basse", s["couche"],
+                   f"aucune écriture depuis {s['age_s'] // 3600} h, au-delà de son rythme habituel.",
+                   "vérifier que le capteur tourne et qu'il a quelque chose à voir")
+    return a
+
+
+# ── 5. Couverture et diagnostic ─────────────────────────────────────────────────────────────────────────────────────
+COUCHES = [("N0", "Système"), ("N1", "Réseau / nft"), ("N2", "Frontal"), ("N3", "HTTP / WAF"), ("N4", "Acteurs"),
+           ("N5", "DNS / LAN")]
+_POIDS = {"haute": 3, "moyenne": 2, "basse": 1}
+
+
+def couverture(sources: List[dict], angles: List[dict]) -> List[dict]:
+    out = []
+    for niv, nom in COUCHES:
+        s = [x for x in sources if x["couche"] == niv]
+        vivantes = sum(1 for x in s if x["etat"] == "vivante")
+        trous = sum(_POIDS.get(x["gravite"], 1) for x in angles if x["couche"] == niv)
+        base = vivantes / len(s) if s else 0.5
+        pct = max(0, min(100, round(100 * base - 12 * trous)))
+        out.append({"niveau": niv, "nom": nom, "pct": pct, "sources": len(s), "vivantes": vivantes,
+                    "angles": sum(1 for x in angles if x["couche"] == niv)})
+    return out
+
+
+def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
+    now = time.time() if maintenant is None else maintenant
+    src = etat_sources(now)
+    evts = evenements(now)
+    inc = incidents(evts)
+    ang = angles_morts(src)
+    couv = couverture(src, ang)
+    diag = [{"type": "À FAIRE" if x["gravite"] in ("haute", "moyenne") else "À VÉRIFIER", "gravite": x["gravite"],
+             "texte": f"{x['nom']} : {x['remede']}."} for x in ang]
+    return {
+        "genere_le": int(now),
+        "fenetre_s": FENETRE_S,
+        "couverture_globale": round(sum(c["pct"] for c in couv) / len(couv)),
+        "sources": src,
+        "couverture": couv,
+        "angles_morts": ang,
+        "incidents": inc,
+        "evenements": [{"ts": int(e["ts"]), "source": e["source"], "gravite": e["gravite"], "quoi": e["quoi"],
+                        "ip": masquer(e["ip"]) if e.get("ip") else None} for e in evts[:200]],
+        "volumes": {s: sum(1 for e in evts if e["source"] == s) for s in sorted({e["source"] for e in evts})},
+        "diagnostic": diag,
+    }
+
+
+@router.get("")
+def vue() -> Dict[str, Any]:
+    return lire()
