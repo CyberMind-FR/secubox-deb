@@ -61,3 +61,16 @@
     notifempty
     copytruncate
 }
+
+# Dépassements de volume (#4083) : une ligne par clé et par fenêtre, rouvert à chaque ligne (renommage sans risque).
+/var/log/secubox/waf/volume.jsonl {
+    su secubox-waf secubox-waf
+    daily
+    maxsize 20M
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 secubox-waf secubox-waf
+}

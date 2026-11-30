@@ -92,6 +92,8 @@ type Server struct {
 	// rotation : détecteur de campagnes à rotation web (#3919, rotation.go). nil = désactivé (--rotation off). Un SEUL processus doit le porter : les preuves
 	// d'un visiteur réparties entre plusieurs processus seraient perdues.
 	rotation *Rotation
+	// volume : compteurs de volume à fenêtres glissantes (#4083, volume.go). nil = désactivé (--volume off). Mode propose : journal seulement.
+	volume *Volume
 
 	// ca holds the loaded forging CA. May be nil when --ca-cert/--ca-key are not
 	// provided (tests, non-TLS deployments).
@@ -683,6 +685,10 @@ func (s *Server) handler() http.Handler {
 			if !skip && s.rotation != nil {
 				candidat = s.rotation.Observe(RotationRequete{IP: ip, UA: r.Header.Get("User-Agent"), JA4: s.lireJA4(r), Hote: host,
 					Navigation: estNavigation(r.Method, rawPath, r.Header), Preuve: preuve}, time.Now())
+			}
+			// #4083 : compteurs de volume, mêmes exclusions que la rotation (privé, NC, hôte de confiance) ; plages protégées écartées dans Observer.
+			if !skip {
+				s.volume.Observer(ip, r.Header.Get("User-Agent"), host, rawPath)
 			}
 
 			if !skip {
@@ -1584,6 +1590,10 @@ func main() {
 	actorBanMin := flag.Int("actor-ban-min", 2, "sanctions LOCALES de ce WAF (hors bans automatiques) requises dans la fenêtre avant un ban automatique")
 	actorBanMaxHeure := flag.Int("actor-ban-max-heure", 20, "coupe-circuit : bans automatiques maximum par heure glissante")
 	actorBanProtegees := flag.String("actor-ban-protegees", "", "adresses/plages (CIDR, virgules) jamais bannies automatiquement, en plus du privé/local (box, Freebox, mesh)")
+	volumeMode := flag.String("volume", "off", "compteurs de volume HTTP à fenêtres glissantes 1/10/60 s : off | propose (#4083 : journal seulement, rien d'appliqué)")
+	volumeProfil := flag.String("volume-profil", "pro", "préréglage des seuils de volume : maison | pro | fai")
+	volumeJournal := flag.String("volume-journal", "/var/log/secubox/waf/volume.jsonl", "dépassements de volume (une ligne par clé et par fenêtre, aucune adresse en clair)")
+	volumeEtat := flag.String("volume-etat", "/var/lib/secubox/waf/volume-etat.json", "état agrégé des compteurs de volume (panneau)")
 	rotationMode := flag.String("rotation", "off", "détecteur de campagnes à rotation web (même signature, adresses louées) : off | propose | auto (#3919)")
 	rotationVerdict := flag.String("rotation-verdict", "differe", "verdict d'une adresse portant la signature d'une campagne établie : differe (bannie seulement si aucune preuve de navigateur — ressource, cookie, référent… — n'est venue d'elle 10 s après sa page ni dans les 7 jours) | immediat")
 	rotationEtat := flag.String("rotation-etat", "/var/lib/secubox/waf/rotation-etat.json", "état des campagnes à rotation (panneau, relevé populations)")
@@ -1986,6 +1996,32 @@ func main() {
 				time.AfterFunc(3*time.Second, func() { nb.Reparer("rechargement signalé") })
 			}
 		}()
+	}
+	// #4083 : compteurs de volume. Lot A = propose seulement : tout autre mode est refusé (lots B/C à venir).
+	switch *volumeMode {
+	case "off":
+	case "propose":
+		seuils, ok := ProfilsVolume[*volumeProfil]
+		if !ok {
+			log.Fatalf("sbxwaf: --volume-profil inconnu : %q (maison | pro | fai)", *volumeProfil)
+		}
+		// Ouvert, écrit et refermé à chaque ligne (rares) : la rotation par renommage (logrotate.d/secubox-waf) n'a rien à rouvrir.
+		j := journalAjout(*volumeJournal)
+		vol := NewVolume(*volumeProfil, seuils, 0, protegees, j)
+		if srv.nftBan != nil && srv.nftBan.robots != nil {
+			vol.SetRobots(srv.nftBan.robots.VerifieSur)
+		}
+		srv.volume = vol
+		go func() {
+			for range time.Tick(time.Minute) {
+				if err := vol.EcrireEtat(*volumeEtat); err != nil {
+					log.Printf("sbxwaf: volume — état : %v", err)
+				}
+			}
+		}()
+		log.Printf("sbxwaf: volume mode=propose profil=%s seuils=%+v", *volumeProfil, seuils)
+	default:
+		log.Fatalf("sbxwaf: --volume %q : seuls off et propose existent (#4083)", *volumeMode)
 	}
 	// #4021 : défi de calcul. Ban par insistance seulement, par la pose existante (Epargne) ; nft absent = défis sans ban.
 	if *defiCalculFichier != "" {

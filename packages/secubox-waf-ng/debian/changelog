@@ -1,3 +1,11 @@
+secubox-waf-ng (1.59.0-1~trixie1) trixie; urgency=medium
+
+  * Volume (ref #4083) : compteurs de requêtes HTTP à fenêtres glissantes
+    1/10/60 s (source, bloc /24, empreinte+route, vhost), mode propose :
+    journal volume.jsonl et état volume-etat.json, rien d'appliqué.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 07:31:37 +0100
+
 secubox-waf-ng (1.58.3-1~trixie1) trixie; urgency=medium
 
   * Rapports IA (ref #4042) : un nombre lu dans une phrase de la lecture

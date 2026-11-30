@@ -1,0 +1,371 @@
+// SPDX-License-Identifier: LicenseRef-CMSD-1.0
+// Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+// Source-Disclosed License — All rights reserved except as expressly granted.
+// See LICENCE-CMSD-1.0.md for terms.
+//
+// COMPTEURS DE VOLUME À FENÊTRES GLISSANTES (#4083, spec docs/superpowers/specs/2026-11-30-sbxwaf-anti-abus-design.md § 1 et § 5).
+//
+// sbxwaf ne comptait pas les requêtes HTTP dans le temps : un aspirateur sous les seuils de nftables (en paquets) et hors des chemins défiés
+// n'était freiné qu'une fois reconnu par une règle. Ce fichier COMPTE, par seconde sur 60 s, quatre familles de clés :
+//
+//	source          : adresse IPv4, ou /64 IPv6                    — fenêtre 10 s
+//	bloc            : /24 IPv4, ou /48 IPv6                         — fenêtre 60 s
+//	empreinte_route : User-Agent + vhost + premier segment du chemin — fenêtre 60 s
+//	vhost           : le vhost                                      — fenêtre 10 s
+//
+// LOT A = MODE `propose` SEULEMENT : un dépassement est une ligne de volume.jsonl (une par clé et par fenêtre, pas une par requête) et un
+// total dans volume-etat.json. Rien n'est ralenti, défié ni banni (lots B et C).
+//
+// GARDE-FOUS : jamais une adresse en clair (condensés de 64 bits salés, sel tiré au démarrage et jamais écrit) ; jamais une adresse privée,
+// le NC ni un hôte de confiance (l'appelant ne compte que hors `skip`) ; une plage protégée n'est pas comptée ; mémoire BORNÉE par famille :
+// une table pleine est d'abord balayée des clés muettes depuis 60 s, puis se déclare SATURÉE (les clés nouvelles ne sont plus comptées, le
+// doute profite au client) et le dit dans l'état.
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"log"
+	"net"
+	"net/netip"
+	"os"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"syscall"
+	"time"
+)
+
+// VolumeSeuils : requêtes au-delà desquelles une clé est signalée, sur la fenêtre de sa famille.
+type VolumeSeuils struct {
+	Source10         int `json:"source_10s"`
+	Bloc60           int `json:"bloc_60s"`
+	EmpreinteRoute60 int `json:"empreinte_route_60s"`
+	Vhost10          int `json:"vhost_10s"`
+}
+
+// ProfilsVolume : préréglages de la spec (§ 4), à confirmer par le rejeu du journal de gk2.
+var ProfilsVolume = map[string]VolumeSeuils{
+	"maison": {Source10: 50, Bloc60: 600, EmpreinteRoute60: 300, Vhost10: 400},
+	"pro":    {Source10: 100, Bloc60: 1200, EmpreinteRoute60: 600, Vhost10: 1000},
+	"fai":    {Source10: 200, Bloc60: 3000, EmpreinteRoute60: 1500, Vhost10: 5000},
+}
+
+const (
+	volumeFragments = 16
+	volumeCases     = 60
+	volumeMaxDefaut = 65536 // clés par famille
+)
+
+// anneauVolume : 60 cases d'une seconde ; `sec` dit à quelle seconde appartient chaque case (une case périmée vaut zéro).
+type anneauVolume struct {
+	n       [volumeCases]uint32
+	sec     [volumeCases]int64
+	dernier int64 // dernière seconde comptée
+	signale int64 // seconde du dernier signalement (0 = jamais)
+}
+
+func (a *anneauVolume) ajouter(s int64) {
+	i := s % volumeCases
+	if a.sec[i] != s {
+		a.sec[i], a.n[i] = s, 0
+	}
+	a.n[i]++
+	a.dernier = s
+}
+
+// somme des `w` dernières secondes, `s` comprise.
+func (a *anneauVolume) somme(s int64, w int) uint32 {
+	var t uint32
+	for k := int64(0); k < int64(w); k++ {
+		j := s - k
+		if j < 0 {
+			break
+		}
+		if i := j % volumeCases; a.sec[i] == j {
+			t += a.n[i]
+		}
+	}
+	return t
+}
+
+type fragmentVolume struct {
+	mu      sync.Mutex
+	m       map[uint64]*anneauVolume
+	balaye  int64 // seconde du dernier balayage
+	satureA int64 // saturé jusqu'à cette seconde
+}
+
+type familleVolume struct {
+	nom      string
+	fenetre  int
+	seuil    int
+	maxFrag  int
+	frags    [volumeFragments]fragmentVolume
+	signaux  atomic.Uint64
+	saturees atomic.Uint64
+}
+
+func nouvelleFamilleVolume(nom string, fenetre, seuil, max int) *familleVolume {
+	f := &familleVolume{nom: nom, fenetre: fenetre, seuil: seuil, maxFrag: max / volumeFragments}
+	if f.maxFrag < 1 {
+		f.maxFrag = 1
+	}
+	for i := range f.frags {
+		f.frags[i].m = make(map[uint64]*anneauVolume)
+	}
+	return f
+}
+
+// compter : ajoute une requête ; rend le total de la fenêtre et vrai si la clé franchit le seuil pour la première fois de la fenêtre.
+func (f *familleVolume) compter(cle uint64, s int64) (uint32, bool) {
+	fr := &f.frags[cle%volumeFragments]
+	fr.mu.Lock()
+	defer fr.mu.Unlock()
+	a := fr.m[cle]
+	if a == nil {
+		if len(fr.m) >= f.maxFrag && fr.balaye != s {
+			fr.balaye = s
+			for k, v := range fr.m {
+				if s-v.dernier >= volumeCases {
+					delete(fr.m, k)
+				}
+			}
+		}
+		if len(fr.m) >= f.maxFrag {
+			if fr.satureA < s {
+				f.saturees.Add(1)
+			}
+			fr.satureA = s + volumeCases
+			return 0, false
+		}
+		a = &anneauVolume{}
+		fr.m[cle] = a
+	}
+	a.ajouter(s)
+	t := a.somme(s, f.fenetre)
+	if int(t) > f.seuil && (a.signale == 0 || s-a.signale >= int64(f.fenetre)) {
+		a.signale = s
+		f.signaux.Add(1)
+		return t, true
+	}
+	return t, false
+}
+
+func (f *familleVolume) saturee(s int64) bool {
+	for i := range f.frags {
+		f.frags[i].mu.Lock()
+		sat := f.frags[i].satureA >= s
+		f.frags[i].mu.Unlock()
+		if sat {
+			return true
+		}
+	}
+	return false
+}
+
+// Volume : les quatre familles, le journal des dépassements et l'état agrégé.
+type Volume struct {
+	Mode       string // "propose" (lot A) ; tout autre mode est refusé au démarrage
+	Profil     string
+	seuils     VolumeSeuils
+	sel        [32]byte
+	protegees  []*net.IPNet
+	source     *familleVolume
+	bloc       *familleVolume
+	route      *familleVolume
+	vhost      *familleVolume
+	jmu        sync.Mutex
+	journal    io.Writer
+	depuis     time.Time
+	maintenant func() time.Time
+	// robots : vérification des robots d'indexation (crawlers.go, peut interroger le DNS) ; appelée hors du chemin de la requête, seulement
+	// au franchissement d'un seuil par une source. Un robot vérifié n'est pas signalé.
+	robots func(ip string) (string, bool)
+}
+
+// SetRobots : branche la vérification des robots d'indexation.
+func (v *Volume) SetRobots(f func(ip string) (string, bool)) { v.robots = f }
+
+// NewVolume : `max` = clés par famille (0 = défaut).
+func NewVolume(profil string, seuils VolumeSeuils, max int, protegees []*net.IPNet, journal io.Writer) *Volume {
+	if max <= 0 {
+		max = volumeMaxDefaut
+	}
+	v := &Volume{Mode: "propose", Profil: profil, seuils: seuils, sel: nouveauSel(), protegees: protegees, journal: journal,
+		depuis: time.Now(), maintenant: time.Now}
+	v.source = nouvelleFamilleVolume("source", 10, seuils.Source10, max)
+	v.bloc = nouvelleFamilleVolume("bloc", 60, seuils.Bloc60, max)
+	v.route = nouvelleFamilleVolume("empreinte_route", 60, seuils.EmpreinteRoute60, max)
+	v.vhost = nouvelleFamilleVolume("vhost", 10, seuils.Vhost10, max)
+	return v
+}
+
+func (v *Volume) condense(parts ...string) uint64 {
+	h := sha256.New()
+	h.Write(v.sel[:])
+	for _, p := range parts {
+		h.Write([]byte(p))
+		h.Write([]byte{0})
+	}
+	var c [32]byte
+	return binary.LittleEndian.Uint64(h.Sum(c[:0])[:8])
+}
+
+// blocDe : /24 IPv4, /48 IPv6.
+func blocDe(a netip.Addr) netip.Addr {
+	if a.Is4() || a.Is4In6() {
+		b := a.Unmap().As4()
+		b[3] = 0
+		return netip.AddrFrom4(b)
+	}
+	b := a.As16()
+	for i := 6; i < 16; i++ {
+		b[i] = 0
+	}
+	return netip.AddrFrom16(b)
+}
+
+// premierSegment : « /src/commit/x » → « src » ; racine → « / ».
+func premierSegment(chemin string) string {
+	c := strings.TrimLeft(chemin, "/")
+	if i := strings.IndexAny(c, "/?"); i >= 0 {
+		c = c[:i]
+	}
+	if c == "" {
+		return "/"
+	}
+	if len(c) > 64 {
+		c = c[:64]
+	}
+	return c
+}
+
+type ligneVolume struct {
+	TS      string `json:"ts"`
+	Mode    string `json:"mode"`
+	Famille string `json:"famille"`
+	Fenetre int    `json:"fenetre_s"`
+	Seuil   int    `json:"seuil"`
+	Compte  uint32 `json:"compte"`
+	Cle     string `json:"cle"`
+	Vhost   string `json:"vhost,omitempty"`
+	Route   string `json:"route,omitempty"`
+}
+
+// Observer : une requête publique (hors `skip` de l'appelant). O(fenêtre), sans E/S sauf au franchissement d'un seuil.
+func (v *Volume) Observer(ip, ua, vhost, chemin string) {
+	if v == nil {
+		return
+	}
+	a, err := netip.ParseAddr(ip)
+	if err != nil || adresseProtegee(ip, v.protegees) {
+		return
+	}
+	a = a.Unmap()
+	t := v.maintenant()
+	s := t.Unix()
+	vhost = strings.ToLower(vhost)
+	route := premierSegment(chemin)
+	cs := cleAdresse(&v.sel, a)
+	cb := cleAdresse(&v.sel, blocDe(a))
+	cr := v.condense("r", ua, vhost, route)
+	cv := v.condense("v", vhost)
+	if n, ok := v.source.compter(cs, s); ok {
+		if v.robots == nil {
+			v.ecrire(t, v.source, n, cs, "", "")
+		} else {
+			go func() { // DNS possible : jamais dans le chemin de la requête
+				if nom, sur := v.robots(ip); sur && nom != "" {
+					return
+				}
+				v.ecrire(t, v.source, n, cs, "", "")
+			}()
+		}
+	}
+	if n, ok := v.bloc.compter(cb, s); ok {
+		v.ecrire(t, v.bloc, n, cb, "", "")
+	}
+	if n, ok := v.route.compter(cr, s); ok {
+		v.ecrire(t, v.route, n, cr, vhost, route)
+	}
+	if n, ok := v.vhost.compter(cv, s); ok {
+		v.ecrire(t, v.vhost, n, cv, vhost, "")
+	}
+}
+
+func (v *Volume) ecrire(t time.Time, f *familleVolume, n uint32, cle uint64, vhost, route string) {
+	if v.journal == nil {
+		return
+	}
+	var b [8]byte
+	binary.BigEndian.PutUint64(b[:], cle)
+	l, _ := json.Marshal(ligneVolume{TS: t.UTC().Format(time.RFC3339), Mode: v.Mode, Famille: f.nom, Fenetre: f.fenetre,
+		Seuil: f.seuil, Compte: n, Cle: hex.EncodeToString(b[:]), Vhost: vhost, Route: route})
+	v.jmu.Lock()
+	_, err := v.journal.Write(append(l, '\n'))
+	v.jmu.Unlock()
+	if err != nil {
+		log.Printf("sbxwaf: volume — journal : %v", err)
+	}
+}
+
+// EtatVolume : ce que lit le panneau (aucune clé, aucune adresse).
+type EtatVolume struct {
+	Mode    string                       `json:"mode"`
+	Profil  string                       `json:"profil"`
+	Seuils  VolumeSeuils                 `json:"seuils"`
+	Depuis  string                       `json:"depuis"`
+	EcritLe string                       `json:"ecrit_le"`
+	Famille map[string]EtatFamilleVolume `json:"familles"`
+}
+
+type EtatFamilleVolume struct {
+	Fenetre  int    `json:"fenetre_s"`
+	Seuil    int    `json:"seuil"`
+	Signaux  uint64 `json:"signaux"`
+	Saturees uint64 `json:"saturations"`
+	Saturee  bool   `json:"saturee"`
+}
+
+func (v *Volume) Etat() EtatVolume {
+	t := v.maintenant()
+	e := EtatVolume{Mode: v.Mode, Profil: v.Profil, Seuils: v.seuils, Depuis: v.depuis.UTC().Format(time.RFC3339),
+		EcritLe: t.UTC().Format(time.RFC3339), Famille: map[string]EtatFamilleVolume{}}
+	for _, f := range []*familleVolume{v.source, v.bloc, v.route, v.vhost} {
+		e.Famille[f.nom] = EtatFamilleVolume{Fenetre: f.fenetre, Seuil: f.seuil, Signaux: f.signaux.Load(),
+			Saturees: f.saturees.Load(), Saturee: f.saturee(t.Unix())}
+	}
+	return e
+}
+
+// EcrireEtat : écriture atomique (fichier temporaire puis renommage), 0640.
+func (v *Volume) EcrireEtat(chemin string) error {
+	b, err := json.MarshalIndent(v.Etat(), "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := chemin + ".tmp"
+	if err := os.WriteFile(tmp, append(b, '\n'), 0o640); err != nil {
+		return err
+	}
+	return os.Rename(tmp, chemin)
+}
+
+// journalAjout : écrivain qui ouvre le fichier en ajout, écrit et le referme à chaque appel (0640, sans suivre de lien).
+type journalAjout string
+
+func (j journalAjout) Write(b []byte) (int, error) {
+	f, err := os.OpenFile(string(j), os.O_WRONLY|os.O_CREATE|os.O_APPEND|syscall.O_NOFOLLOW, 0o640)
+	if err != nil {
+		return 0, err
+	}
+	n, err := f.Write(b)
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	return n, err
+}
