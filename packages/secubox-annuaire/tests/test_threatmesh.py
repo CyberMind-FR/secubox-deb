@@ -94,12 +94,13 @@ def test_bans_federate_bidirectionally(tmp_journal, tmp_path):
 from annuaire.threatmesh import is_ipv4, meshban_ruleset  # noqa: E402
 
 
-def test_meshban_ruleset_own_table_drops_v4_only():
+def test_meshban_ruleset_own_table_v4_et_v6():
     rs = meshban_ruleset(["1.2.3.4", "not-an-ip", "10.0.0.9", "dead::beef"])
     assert "table inet secubox_meshban" in rs          # its own table
-    assert "ip saddr @banned drop" in rs
-    assert "elements = { 1.2.3.4, 10.0.0.9 }" in rs    # v4 only, sorted, deduped
-    assert "dead::beef" not in rs and "not-an-ip" not in rs
+    assert "ip saddr @banned drop" in rs and "ip6 saddr @banned6 drop" in rs
+    assert "elements = { 1.2.3.4, 10.0.0.9 }" in rs    # v4, sorted, deduped
+    assert "elements = { dead::beef }" in rs           # #4093 : IPv6 appliqué (il était ignoré en silence)
+    assert "not-an-ip" not in rs
     assert is_ipv4("1.2.3.4") and not is_ipv4("dead::beef")
 
 

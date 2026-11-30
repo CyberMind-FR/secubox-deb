@@ -27,6 +27,10 @@ Socket Unix : `/run/secubox/annuaire.sock`, `/run/secubox/openpgp.sock`.
 - `secubox-annuaire-apply.timer` : SecuBox Annuaire — periodic config apply (gondwana P2, #768)
 - `secubox-annuaire-bans-apply.service` : SecuBox Annuaire — enforce the federated ban union into nft (#768), lance `annuairectl`
 - `secubox-annuaire-bans-apply.timer` : SecuBox Annuaire — periodic threatmesh ban enforcement (#768)
+- Garde-fous des bans fédérés (#4093) : `bans-apply` n'applique que les bans d'un **membre admis** (ou de la box), visant
+  une adresse **publique** hors plages protégées (`/etc/secubox/waf/protegees.env`) et hors adresses de la box et de sa
+  passerelle, pour **7 jours au plus après réception** quand ils viennent d'un autre nœud ; IPv4 et IPv6. Les bans écartés
+  sont comptés (`ecartes` dans la sortie) et une ligne `bans_federes_ecartes` est écrite dans l'audit quand le compte change.
 - `secubox-annuaire-noms.service` : SecuBox — la box se fait connaître : Bonjour + noms <box>.lan/.mesh (#1556), lance `secubox-annuaire-noms`
 - `secubox-annuaire-noms.timer` : SecuBox — rafraîchir l'annonce Bonjour et les noms du maillage (#1556)
 - `secubox-annuaire.service` : SecuBox Annuaire-Miroir — federated trust substrate API (utilisateur `secubox`), lance `python3`
