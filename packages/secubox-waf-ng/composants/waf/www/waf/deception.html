@@ -49,6 +49,13 @@
   .puce{display:inline-block;font:600 .74rem "IBM Plex Mono",ui-monospace,monospace;padding:1px 7px;border-radius:999px;border:1px solid var(--trait2);color:var(--doux);margin-right:4px}
   .puce.r{border-color:rgba(255,138,101,.6);color:#ffd3c5} .puce.v{border-color:rgba(196,181,253,.6);color:var(--violet)} .puce.a{border-color:rgba(255,167,38,.6);color:#ffd08a}
   .plus{width:100%;margin-top:4px}
+  .auto{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border:1px solid rgba(196,181,253,.45);border-radius:12px;
+        padding:9px 14px;background:rgba(40,24,72,.35);font-size:.88rem}
+  .auto b{font-family:"IBM Plex Mono",ui-monospace,monospace} .auto .jauge{flex:1 1 160px;height:8px;border-radius:4px;background:rgba(159,179,214,.15);overflow:hidden}
+  .auto .jauge i{display:block;height:100%;background:var(--violet)}
+  .filtres{display:flex;gap:6px;flex-wrap:wrap} .filtres button[aria-pressed=true]{border-color:var(--cyan);background:rgba(41,182,246,.16)}
+  .grille{display:grid;gap:6px} @container a (min-width:1300px){.grille{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .sep{font-size:.8rem;color:var(--doux);margin:6px 0 2px}
   td small{display:block;color:var(--doux);font-size:.78rem;overflow-wrap:anywhere}
   @container a (min-width:980px){.duo{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}}
   .tab{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:.86rem}
@@ -90,9 +97,16 @@
     <div class="tuile"><div class="l">Faux positifs signalés</div><div class="v" id="tF">—</div><div class="s">mesure exigée avant le mode appliqué</div></div>
   </div>
 
+  <div class="auto" id="auto" hidden></div>
+
   <div class="duo">
     <section class="pan" aria-labelledby="hProp">
       <h2 id="hProp">🧠 Propositions d'actord <i id="propNote">—</i></h2>
+      <div class="filtres" role="group" aria-label="Filtrer les propositions">
+        <button type="button" data-f="attente" aria-pressed="true">En attente</button>
+        <button type="button" data-f="detournee" aria-pressed="false">Déjà détournées</button>
+        <button type="button" data-f="toutes" aria-pressed="false">Toutes</button>
+      </div>
       <div class="tab"><table>
         <thead><tr><th scope="col">Acteur</th><th scope="col">Adresse</th><th scope="col">Risque</th><th scope="col">Échéance</th><th scope="col">Décision</th></tr></thead>
         <tbody id="props"></tbody>
@@ -112,7 +126,7 @@
       <div id="evts"></div>
     </section>
     <section class="pan" aria-labelledby="hDet">
-      <h2 id="hDet">🎭 Détournements en cours <i>temps restant, pages servies, motif</i></h2>
+      <h2 id="hDet">🎭 Détournements en cours <i>actifs d’abord, triés par pages servies</i></h2>
       <div id="detournes"></div>
       <h2 style="margin-top:6px">Pages servies <i>fin du journal</i></h2>
       <div id="pages"></div>
@@ -149,7 +163,9 @@
         if(r.ok){info(msg);charger();}else{erreur('Refusé : '+(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail||r.status)));}});
     }).catch(function(){erreur('Geste non transmis.');});
   }
-  var LIM={props:10,det:8,evts:15};
+  var LIM={props:10,det:8,evts:15},FILTRE='attente';
+  document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-f]');if(!b)return;FILTRE=b.getAttribute('data-f');LIM.props=10;
+    document.querySelectorAll('[data-f]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});if(ETAT)rendre(ETAT);});
   function ico(page){page=page||'';if(page.indexOf('decor:nextcloud')===0)return '☁️';if(page.indexOf('decor:gitea')===0)return '🍵';if(page.indexOf('decor:wordpress')===0)return '📝';
     if(page.indexOf('decor:')===0)return '🧩';if(/secret|env|config/.test(page))return '🔑';if(/admin|login|panneau/.test(page))return '🚪';return '🎭';}
   function libelle(page){var m=/^decor:([a-z]+):(.+)$/.exec(page||'');if(m)return (m[1]==='nextcloud'?'Nextcloud':m[1]==='gitea'?'Gitea':m[1]==='wordpress'?'WordPress':m[1])+' · '+m[2];return 'Théâtre · '+(page||'scène');}
@@ -177,8 +193,13 @@
     el('tF').textContent=nb((d.faux_positifs||{}).total);
     el('propNote').textContent=s.propositions?source(s.propositions)+' — actord ne publie pas encore ses propositions':'relevé '+quand(d.propositions_le)+' · mode '+(d.mode||'—');
     var fp={};((d.faux_positifs||{}).adresses||[]).forEach(function(ip){fp[ip]=1;});
+    var detSet={};det.forEach(function(x){detSet[x.ip]=1;});
+    var nAtt=props.filter(function(p){return !detSet[p.ip];}).length;
+    document.querySelectorAll('[data-f]').forEach(function(b){var f=b.getAttribute('data-f');
+      b.textContent=(f==='attente'?'En attente':f==='detournee'?'Déjà détournées':'Toutes')+' ('+(f==='attente'?nAtt:f==='detournee'?props.length-nAtt:props.length)+')';});
+    props=props.filter(function(p){return FILTRE==='toutes'||(FILTRE==='attente'?!detSet[p.ip]:!!detSet[p.ip]);});
     var tb=vide(el('props'));
-    if(!props.length){var tr=cree('tr'),td=cree('td','vide',s.propositions?'—':'Aucune proposition en cours.');td.colSpan=5;add(tb,add(tr,td));}
+    if(!props.length){var tr=cree('tr'),td=cree('td','vide',s.propositions?'—':FILTRE==='attente'?'Aucune proposition en attente'+(d.mode==='auto'?' : le mode auto les a toutes traitées.':'.'):'Aucune proposition.');td.colSpan=5;add(tb,add(tr,td));}
     props.slice(0,LIM.props).forEach(function(p){
       var tr=cree('tr'),g=cree('div','gestes'),sel=cree('select'),bd=cree('button','fort','🎭 Détourner'),bf=cree('button',null,fp[p.ip]?'✓ Signalé':'⚠️ Faux positif');
       sel.setAttribute('aria-label','Durée du détournement de '+masque(p.ip));
@@ -206,13 +227,22 @@
       add(t,b,cree('small','mono',(e.hote||'')+(e.chemin||'')),cree('small',null,'🌐 '+masque(e.ip)+(e.marque_revenue?' · 🔁 une de nos marques est revenue':'')));
       add(ze,add(it,cree('span','ico',e.marque_revenue?'🔁':ico(e.page)),t,cree('span','mono',heure(e.ts))));});
     plus(ze,'evts',ev.length,function(){rendre(ETAT);});
+    var za=el('auto'),ae=d.auto_etat||{},ac=d.auto||{};vide(za);za.hidden=d.mode!=='auto';
+    if(d.mode==='auto'){var j=cree('span','jauge'),ji=cree('i');ji.style.width=Math.min(100,100*(ae.heure||0)/(ac.max_heure||50))+'%';
+      add(za,cree('span',null,'🤖 Mode auto'),add(cree('span'),cree('b',null,nb(ae.heure||0)+' / '+nb(ac.max_heure)),document.createTextNode(' détournements cette heure')),
+        add(j,ji),cree('span',null,'durée '+Math.round((ac.duree_s||0)/3600)+' h · '+nb(ae.traitees||0)+' propositions traitées · dernier passage '+(ae.dernier?quand(ae.dernier):'—')));}
     var zt=vide(el('detournes'));
     if(!det.length)add(zt,cree('p','vide','Aucune adresse détournée.'));
-    det.slice(0,LIM.det).forEach(function(x){var it=cree('div','it'),t=cree('div','t'),b=cree('button',null,'Lever');b.type='button';
+    var tri=det.slice().sort(function(a,b){return (b.servies||0)-(a.servies||0)||b.fin-a.fin;}),
+        actifs=tri.filter(function(x){return x.servies;}),dormants=tri.filter(function(x){return !x.servies;}),
+        vus=actifs.concat(dormants).slice(0,LIM.det),gr=null,etiq=null;
+    vus.forEach(function(x){var g=x.servies?'actifs':'dormants';
+      if(g!==etiq){etiq=g;add(zt,cree('p','sep',g==='actifs'?'🎭 Actifs : ont reçu des pages ('+actifs.length+')':'💤 Dormants : rien demandé depuis le détournement ('+dormants.length+')'));gr=add(zt,cree('div','grille'));}
+      var it=cree('div','it'),t=cree('div','t'),b=cree('button',null,'Lever');b.type='button';
       b.addEventListener('click',function(){if(confirm('Lever le détournement de '+x.ip+' ?'))geste('lever',{ip:x.ip},'Détournement levé : '+masque(x.ip)+'.');});
-      var sp=cree('small');add(sp,puce('⏳ '+reste(x.fin),'a'),puce(nb(x.servies||0)+' pages',x.servies?'v':''));
+      var sp=cree('small');add(sp,puce('⏳ '+reste(x.fin),'a'),puce(nb(x.servies||0)+' pages',x.servies?'v':''),x.auto?puce('🤖 actord','v'):puce('✋ geste'));
       add(t,cree('b','mono',masque(x.ip)),sp,cree('small',null,(x.motif?'motif : '+x.motif:'motif —')+((x.hotes||[]).length?' · visait '+x.hotes.join(', '):'')));
-      add(zt,add(it,cree('span','ico',x.servies?'🎭':'💤'),t,b));});
+      add(gr,add(it,cree('span','ico',x.servies?'🎭':'💤'),t,b));});
     plus(zt,'det',det.length,function(){rendre(ETAT);});
     var zp=vide(el('pages'));
     Object.keys(pages).forEach(function(k){add(zp,add(cree('div','lig'),cree('span',null,ico(k)+' '+libelle(k)),cree('b',null,nb(pages[k]))));});

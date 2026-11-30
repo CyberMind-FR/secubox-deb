@@ -1,3 +1,13 @@
+secubox-waf-ng (1.70.0-1~trixie1) trixie; urgency=medium
+
+  * Deception Center (ref #4105) : bandeau du mode auto (détournements de
+    l'heure / plafond, dernier passage), filtres des propositions (en
+    attente / déjà détournées / toutes), détournements triés par pages
+    servies, actifs puis dormants, marqués 🤖 actord ou ✋ geste ; grille
+    sur deux colonnes en grand écran.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 11:19:45 +0100
+
 secubox-waf-ng (1.69.0-1~trixie1) trixie; urgency=medium
 
   * Volume (ref #4086) : profil (maison | pro | fai) et seuils dans

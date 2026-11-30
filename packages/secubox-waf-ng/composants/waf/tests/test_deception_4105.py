@@ -158,3 +158,15 @@ def test_auto_plafond_horaire_et_faux_positif(c, monkeypatch):
     r = d.appliquer_auto(time.time())
     assert r["poses"] == 2 and r["plafond_atteint"] is True
     assert [a[4] for a in c.appels] == ["8.8.4.4", "4.4.4.4"]         # le faux positif est sauté, le plafond arrête
+
+
+def test_vue_mode_auto_et_detournements_marques(c, monkeypatch):
+    from api import deception as d
+    cfg, etat = c.tmp / "deception.toml", c.tmp / "auto.json"
+    cfg.write_text('mode = "auto"\nmax_heure = 50\n')
+    etat.write_text(json.dumps({"recents": [time.time() - 60, time.time() - 7200], "deja": ["1.1.1.1", "9.9.9.9"], "dernier": 1}))
+    monkeypatch.setattr(d, "CONFIG", cfg)
+    monkeypatch.setattr(d, "ETAT_AUTO", etat)
+    v = c.get("/deception").json()
+    assert v["auto_etat"] == {"heure": 1, "dernier": 1, "traitees": 2}
+    assert {x["ip"]: x["auto"] for x in v["detournes"]} == {"1.1.1.1": True}
