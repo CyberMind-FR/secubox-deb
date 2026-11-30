@@ -62,7 +62,8 @@ SOURCES: List[Tuple[str, str, str, str, int]] = [
     ("netstats", "Compteurs nft (hub)", "N1", "/var/lib/secubox/hub/netstats.db", 600),
     ("sante", "Santé des services", "N0", "/var/cache/secubox/health/status.json", 900),
     ("garde", "Garde (isolements LAN)", "N5", "/var/lib/secubox/garde/garde.db", 86400),
-    ("haproxy", "Journal HAProxy", "N2", "/var/log/secubox/haproxy.log", 3600),
+    # #4123 : connexions anormales seulement (dontlog-normal), relevées du journal système par le collecteur.
+    ("haproxy", "HAProxy — connexions anormales", "N2", "/var/lib/secubox/siem/haproxy.jsonl", 86400),
     # Collecteur N0 (#4119) : le fichier peut rester sans écriture longtemps (aucune session, aucun paquet) ;
     # c'est l'état du passage qui prouve que le collecteur tourne.
     ("collecte", "Collecteur SSH / sudo / paquets", "N0", "/var/lib/secubox/siem/collecte-etat.json", 900),
@@ -201,6 +202,13 @@ def _norm_paquet(d: dict) -> Optional[dict]:
             "quoi": f"{d.get('quoi') or 'paquet'} · {d.get('paquet') or '?'} {d.get('version') or ''}"[:160], "ip": None}
 
 
+def _norm_haproxy(d: dict) -> Optional[dict]:
+    st = d.get("statut")
+    grav = "moyenne" if isinstance(st, int) and st >= 500 else "basse"
+    return {"ts": _epoque(d.get("ts")), "source": "haproxy", "gravite": grav,
+            "quoi": f"{d.get('frontal') or '?'} · {st or 'tcp'} · {d.get('etat') or ''}"[:160], "ip": d.get("ip")}
+
+
 NORMALISEURS: List[Tuple[str, Callable[[dict], Optional[dict]]]] = [
     ("/var/log/secubox/waf/waf-threats.log", _norm_waf),
     ("/var/lib/secubox/waf/bans.jsonl", _norm_ban),
@@ -209,6 +217,7 @@ NORMALISEURS: List[Tuple[str, Callable[[dict], Optional[dict]]]] = [
     ("/var/lib/secubox/siem/ssh-sessions.jsonl", _norm_ssh),
     ("/var/lib/secubox/siem/sudo.jsonl", _norm_sudo),
     ("/var/lib/secubox/siem/paquets.jsonl", _norm_paquet),
+    ("/var/lib/secubox/siem/haproxy.jsonl", _norm_haproxy),
 ]
 
 
@@ -323,7 +332,7 @@ def angles_morts(sources: List[dict]) -> List[dict]:
     if h is None or h["etat"] in ("absente", "vide"):
         ajoute("haproxy", "Journal d'accès du frontal HAProxy", "moyenne", "N2",
                "le fichier de journal HAProxy est " + ("absent" if not h or h["etat"] == "absente" else "vide") + ".",
-               "envoyer le journal HAProxy (log) vers un fichier lu")
+               "log global dans defaults (secubox-haproxy) et collecteur SIEM actif")
     ajoute("drops_nft", "Paquets jetés par le pare-feu (journal noyau)", "basse", "N1",
            "les préfixes [secubox-rl], SBX-BL-DROP sont écrits au journal noyau mais lus par aucun module.",
            "compteurs nft nommés plutôt que journal")

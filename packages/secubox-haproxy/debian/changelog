@@ -1,3 +1,12 @@
+secubox-haproxy (1.12.19-1~trixie1) trixie; urgency=medium
+
+  * Journal d'accès (ref #4123) : `log global` absent de defaults, HAProxy
+    n'écrivait rien. Ajout de `log global` et `option dontlog-normal` (seules
+    les connexions anormales : erreurs, délais, coupures, 5xx), dans haproxyctl
+    et le générateur de l'API.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 13:00:00 +0100
+
 secubox-haproxy (1.12.18-1~trixie1) trixie; urgency=medium
 
   * Connexions lentes (ref #4091, constat D2) : timeout http-request 10s et

@@ -1075,8 +1075,12 @@ defaults
     timeout http-keep-alive 15s
     retries 3
     option redispatch
+    # JOURNAL D'ACCES (#4123). Sans \`log global\`, la ligne \`log\` de global ne s'applique a aucun proxy : HAProxy
+    # n'ecrivait rien. \`dontlog-normal\` ne garde que l'anormal (erreurs, delais, coupures, 5xx) : lu par le SIEM.
+    log global
     option httplog
     option dontlognull
+    option dontlog-normal
     option forwardfor
     # Smart self-healing error pages (#626) — shipped by secubox-haproxy.
     errorfile 400 /etc/haproxy/secubox-errors/400.http

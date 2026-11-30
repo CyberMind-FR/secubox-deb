@@ -1,3 +1,12 @@
+secubox-soc (1.19.0-1~trixie1) trixie; urgency=medium
+
+  * SBX-SIEM (ref #4123) : la source N2 lisait le journal de génération de
+    haproxyctl. Le collecteur relève désormais les lignes HAProxy du journal
+    système (connexions anormales) vers /var/lib/secubox/siem/haproxy.jsonl ;
+    5xx en gravité moyenne, adresses masquées dans la vue.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 13:00:00 +0100
+
 secubox-soc (1.18.0-1~trixie1) trixie; urgency=medium
 
   * SBX-SIEM (ref #4121) : contrôle d'intégrité nocturne des paquets secubox

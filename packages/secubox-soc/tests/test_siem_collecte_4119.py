@@ -66,5 +66,14 @@ def test_sudo_des_services_comptes_pas_journalises(monkeypatch):
     class R:
         stdout = "\n".join(json.dumps(x) for x in lignes)
     monkeypatch.setattr(C.subprocess, "run", lambda *a, **k: R())
-    ssh, sudo, curseur, services = C.journal("c0")
+    ssh, sudo, curseur, services, _hap = C.journal("c0")
     assert services == 1 and [e["compte"] for e in sudo] == ["gerald"] and len(ssh) == 1 and curseur == "c3"
+
+
+def test_lignes_haproxy_4123():
+    h = C.lire_haproxy("9.9.9.9:51234 [30/Nov/2026:12:00:00.123] https~ be_waf/waf 0/0/1/-1/10001 504 194 - - sH-- "
+                       "1/1/0/0/0 0/0 \"GET / HTTP/1.1\"", 1.0)
+    assert h["ip"] == "9.9.9.9" and h["frontal"] == "https~" and h["statut"] == 504 and h["etat"] == "sH--"
+    t = C.lire_haproxy("9.9.9.9:4000 [30/Nov/2026:12:00:00.1] gitea-ssh gitea_ssh/s1 1/-1/3001 0 SC 1/1/0/0/3 0/0", 1.0)
+    assert t["statut"] is None and t["etat"] == "SC"
+    assert C.lire_haproxy("Proxy https started.", 1.0) is None
