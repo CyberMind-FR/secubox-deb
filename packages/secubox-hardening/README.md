@@ -47,7 +47,7 @@ Table `inet secubox_antiflood`, à part de la base, rendue depuis `/etc/secubox/
 | Clé | Défaut | Rôle |
 |---|---|---|
 | `mode` | `observe` | `observe` compte sans jeter, `enforce` jette, `off` retire la table |
-| `seuils.icmp_echo_par_s` / `icmp_echo_rafale` | 20 / 40 | écho ICMP et ICMPv6 (voisinage et PMTU jamais limités) |
+| `seuils.icmp_echo_par_s` / `icmp_echo_rafale` | 20 / 40 | écho ICMP et ICMPv6 par source (voisinage et PMTU jamais limités) |
 | `seuils.udp_nouveaux_par_s` / `udp_nouveaux_rafale` | 50 / 100 | nouveaux flux UDP par source publique (IPv6 : par /64) |
 | `seuils.tcp6_connexions` | 256 | connexions TCP simultanées par /64 IPv6 |
 | `seuils.conntrack_alerte_pct` | 80 | seuil d'alerte de l'occupation de conntrack |
@@ -58,7 +58,8 @@ secubox-antiflood appliquer   # après modification du fichier : valide, garde l
 secubox-antiflood retirer     # retire la table
 ```
 
-Le LAN, le maillage, les plages privées et la boucle locale ne sont jamais limités. Retour arrière : remettre
+Ne sont jamais limités : la box elle-même, le LAN (adresses privées, et en IPv6 les préfixes directement connectés,
+publics chez une Freebox), le maillage, la boucle locale et le DHCP. Retour arrière : remettre
 `mode = "observe"` (ou `off`) puis `secubox-antiflood appliquer`.
 
 ## API Endpoints

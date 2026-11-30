@@ -26,6 +26,10 @@ ni sur le poste de test ni sur une box. Rien n'a été exécuté sur gk2, hormis
 | `secubox-hardening/tests` (ensemble) | non-régression du paquet | 60 passés avec le test ci-dessus |
 | `secubox-haproxy/tests/test_generation_cfg.py` (14 tests) | délais `http-request 10s` et `http-keep-alive 15s` présents ; délais généraux et exceptions de téléversement intacts | passé, dans un espace de noms où `/run/haproxy` est inscriptible |
 
+Après la relecture de sécurité : 65 tests passés pour `secubox-hardening` et la limite SYN (dont : le LAN IPv6 public
+inonde sans être banni ; retour arrière d'antiflood quand `nft -f` échoue après un `nft -c` réussi ; application
+idempotente ; désinstallation propre), 14 pour la génération HAProxy.
+
 ## Preuve du défaut B1 (avant correction)
 
 Même sonde, ancien fichier `secubox-waf-ratelimit.nft`, flood réparti de 300 adresses :

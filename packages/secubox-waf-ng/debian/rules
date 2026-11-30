@@ -192,6 +192,7 @@ execute_after_dh_auto_install:
 	install -D -m 0644 apparmor/secubox-waf-indices debian/secubox-waf-ng/etc/apparmor.d/secubox-waf-indices
 	install -d debian/secubox-waf-ng/etc/secubox
 	install -m 0644 config/secubox-waf-ratelimit.nft debian/secubox-waf-ng/etc/secubox/
+	install -D -m 0755 sbin/secubox-waf-ratelimit-confiance debian/secubox-waf-ng/usr/sbin/secubox-waf-ratelimit-confiance
 	install -m 0755 sbxwaf debian/secubox-waf-ng/usr/sbin/sbxwaf
 	install -m 0755 sbx-actord debian/secubox-waf-ng/usr/sbin/sbx-actord
 	# Panneau admin Actor Intelligence (console d'administration, /actor/) — statique, standard maison.

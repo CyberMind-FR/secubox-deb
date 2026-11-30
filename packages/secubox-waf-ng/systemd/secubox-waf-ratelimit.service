@@ -20,8 +20,10 @@ ConditionPathExists=/etc/secubox/secubox-waf-ratelimit.nft
 [Service]
 Type=oneshot
 ExecStart=/usr/sbin/nft -f /etc/secubox/secubox-waf-ratelimit.nft
+ExecStartPost=/usr/sbin/secubox-waf-ratelimit-confiance
 ExecReload=/usr/sbin/nft -f /etc/secubox/secubox-waf-ratelimit.nft
+ExecReload=/usr/sbin/secubox-waf-ratelimit-confiance
 RemainAfterExit=yes
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target nftables.service

@@ -23,6 +23,22 @@ publier un paquet, c'est le déployer. Chaque lot attend l'accord du propriétai
 | D2 connexions lentes | `secubox-haproxy/sbin/haproxyctl` (section `defaults`) | `timeout http-request 10s`, `timeout http-keep-alive 15s` | `secubox-haproxy/tests/test_generation_cfg.py::test_delais_contre_les_connexions_lentes_4091` |
 | A3, A4, B2, A2 | `secubox-hardening/sbin/secubox-antiflood` (nouveau), `conf/antiflood.toml` (nouveau), `debian/rules`, `debian/postinst`, `debian/postrm` | table `inet secubox_antiflood`, priorité `filter - 9` : écho ICMP 20/s, nouveaux flux UDP 50/s par source, 256 connexions TCP par /64 IPv6 ; mode `observe` par défaut ; relevé conntrack | `secubox-hardening/tests/test_antiflood_4091.py` (12 tests, dont trafic réel dans les deux modes) |
 
+Corrigé après la relecture de sécurité (0 bloquant, 3 importants, 13 mineurs) :
+
+- **LAN IPv6 en adresses publiques** (Freebox : un /64 public pour tout le LAN) : il n'était pas exempté et partageait
+  un seul seau. Les deux tables exemptent désormais la box elle-même (`fib saddr type local`), la boucle locale et les
+  préfixes IPv6 **directement connectés** (`ip -6 route show proto kernel`), remplis au démarrage
+  (`secubox-waf-ratelimit-confiance`, et au rendu de `secubox-antiflood`).
+- **Un ban ne jette que 80/443.** Il jetait tout : DNS, voisinage, PMTU, réponses aux connexions de la box.
+- `secubox-antiflood` : écho ICMP par source, DHCP exempté, écriture atomique avec `fsync` y compris au retour arrière,
+  exceptions de `nft` rattrapées, audit en JSON UTC sans suivre de lien, application idempotente (les compteurs ne
+  repartent plus à zéro à chaque mise à jour), table retirée du noyau à la désinstallation.
+- L'unité de limite est aussi `WantedBy=nftables.service`. Les deux suites entrent dans l'intégration continue.
+
+Restent ouverts (mineurs) : `/etc/secubox/secubox-waf-ratelimit.nft` est un fichier de configuration ; une box qui l'a
+modifié garde l'ancienne limite globale à la mise à jour. `antiflood.toml` vit dans `/etc/secubox`, inscriptible par le
+compte `secubox`. Un `nft -f /etc/nftables.conf` lancé hors systemd efface la table jusqu'au prochain démarrage de l'unité.
+
 Versions : `secubox-waf-ng` 1.62.0, `secubox-haproxy` 1.12.18, `secubox-hardening` 1.8.0.
 
 Ce que le lot 1 ne change pas : aucune règle de la base `nftables.conf`, aucun ban existant, aucun délai de
