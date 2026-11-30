@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Journal sobre (#4139), posé par secubox-soc. Les comptes de service lancent sudo des centaines de fois par heure ;
+# chaque appel ouvrait et fermait une session PAM (2 lignes « pam_unix(sudo:session) » sans information). La ligne
+# « COMMAND= » de sudo, elle, reste : le SIEM la compte (sudo des services).
+Defaults:secubox, secubox-antirootkit !pam_session

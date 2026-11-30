@@ -46,6 +46,10 @@
   details.co{cursor:pointer} details.co>summary{list-style:none;display:grid;gap:4px} details.co>summary::-webkit-details-marker{display:none}
   details.co[open]{grid-column:span 2} details.co .det{display:grid;gap:4px;margin-top:6px;font-size:.8rem;cursor:default}
   details.co .det div{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap} details.co .det small{color:var(--doux)}
+  .tdc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+  .td{border:1px solid var(--trait);border-radius:12px;padding:8px 11px;background:rgba(6,13,27,.45);display:grid;gap:2px}
+  .td .n{color:var(--doux);font-size:.8rem} .td .v{font:800 1.15rem "IBM Plex Mono",ui-monospace,monospace} .td small{color:var(--doux);font-size:.74rem}
+  .td svg{width:100%;height:34px;display:block} .td rect{fill:var(--cyan);opacity:.55} .td rect.auj{opacity:1} .td rect:hover{opacity:1;fill:var(--vert)}
   .illisible{color:var(--violet);border-color:rgba(196,181,253,.5)}
   .tab{overflow-x:auto} table{width:100%;border-collapse:collapse;font-size:.86rem}
   th{text-align:left;color:var(--doux);font-weight:500;font-size:.8rem;padding:6px 8px;border-bottom:1px solid var(--trait2)}
@@ -111,6 +115,11 @@
       <div id="diag"></div>
     </details>
   </div>
+
+  <details class="pan" data-pli="hTd" open><summary><h2 id="hTd">📈 Tendances <i>un résumé par jour gardé 2 ans ; le détail, lui, ne vit que quelques heures ou semaines</i></h2><span class="cpt" id="chTd"></span></summary>
+    <div class="tdc" id="tdJours"></div>
+    <div class="tab"><table><thead><tr><th scope="col">Mois</th><th scope="col">Jours relevés</th><th scope="col">Journal / j</th><th scope="col">Erreurs / j</th><th scope="col">DNS / j</th><th scope="col">HAProxy</th><th scope="col">SSH</th><th scope="col">sudo</th><th scope="col">Pare-feu</th><th scope="col">Charge moy · max</th><th scope="col">Mémoire moy · max</th></tr></thead><tbody id="tdMois"></tbody></table></div>
+  </details>
 </div>
 <script>
 (function(){
@@ -178,9 +187,36 @@
       add(h,cree('span','puce '+teinte(i.gravite),i.gravite),cree('b','mono',i.ip));
       i.sources.forEach(function(x){add(s,cree('span','puce',(ICO[x]||'•')+' '+x));});
       add(zi,add(it,h,s,cree('small',null,nb(i.n)+' événements · '+heure(i.premier)+' → '+heure(i.dernier)),cree('small',null,(i.exemples||[]).join(' · '))));});
+    tendances(d.tendances||{});
     var zd=vide(el('diag'));
     (d.diagnostic||[]).forEach(function(x){var it=cree('div','it');add(it,add(cree('div'),cree('span','puce '+(x.type==='À FAIRE'?'ko':'att'),x.type)),cree('small',null,x.texte));zd.appendChild(it);});
     hauteur();
+  }
+  var TD=[['journal','Lignes de journal'],['erreurs','Erreurs (journal)'],['avertissements','Avertissements'],['dns','Requêtes DNS'],
+    ['haproxy','Anomalies HAProxy'],['ssh','Sessions SSH'],['sudo','sudo humains'],['sudo_services','sudo des services'],['drops','Rejets pare-feu'],
+    ['config','Changements de config'],['paquets','Paquets'],['charge_moy','Charge moyenne'],['mem_moy','Mémoire moyenne (%)']];
+  var SVGNS='http://www.w3.org/2000/svg';
+  function tendances(t){
+    var jours=t.jours||[],z=vide(el('tdJours')),zm=vide(el('tdMois'));
+    el('chTd').textContent=jours.length?(t.depuis?'depuis le '+t.depuis+' · ':'')+jours.length+' j':'en cours de constitution';
+    if(!jours.length){add(z,cree('p','vide','Le premier résumé s’écrit au prochain passage du collecteur (5 min).'));}
+    TD.forEach(function(m){
+      if(!jours.length)return;
+      var k=m[0],vals=jours.map(function(j){return typeof j[k]==='number'?j[k]:0;}),max=Math.max.apply(null,vals.concat([0])),c=cree('div','td'),sv=document.createElementNS(SVGNS,'svg');
+      var n=vals.length,somme=vals.reduce(function(a,b){return a+b;},0),moy=n?somme/n:0,der=vals[n-1];
+      sv.setAttribute('viewBox','0 0 '+(n*6)+' 34');sv.setAttribute('preserveAspectRatio','none');sv.setAttribute('role','img');
+      sv.setAttribute('aria-label',m[1]+' sur '+n+' jours, maximum '+nb(max));
+      vals.forEach(function(v,i){var h=max?Math.max(1,Math.round(32*v/max)):1,r=document.createElementNS(SVGNS,'rect'),ti=document.createElementNS(SVGNS,'title');
+        r.setAttribute('x',i*6);r.setAttribute('width',4);r.setAttribute('y',34-h);r.setAttribute('height',h);r.setAttribute('rx',1);if(i===n-1)r.setAttribute('class','auj');
+        ti.textContent=jours[i].periode+' : '+nb(v);r.appendChild(ti);sv.appendChild(r);});
+      var dec=k.indexOf('_moy')>0?1:0;
+      add(z,add(c,cree('span','n',m[1]),cree('span','v',nb(dec?Math.round(der*10)/10:der)),sv,cree('small',null,'moyenne '+nb(Math.round(moy*(dec?10:1))/(dec?10:1))+' / j · max '+nb(max))));
+    });
+    (t.mois||[]).slice().reverse().forEach(function(m){var j=m.jours||1,pj=function(v){return nb(Math.round(v/j));};
+      add(zm,add(cree('tr'),cree('td','mono',m.periode),cree('td',null,nb(m.jours)),cree('td',null,pj(m.journal)),cree('td',null,pj(m.erreurs)),cree('td',null,pj(m.dns)),
+        cree('td',null,nb(m.haproxy)),cree('td',null,nb(m.ssh)),cree('td',null,nb(m.sudo)),cree('td',null,nb(m.drops)),
+        cree('td','mono',(m.charge_moy==null?'—':m.charge_moy)+' · '+(m.charge_max==null?'—':m.charge_max)),
+        cree('td','mono',(m.mem_moy==null?'—':m.mem_moy+' %')+' · '+(m.mem_max==null?'—':m.mem_max+' %'))));});
   }
   var CLE='sbx_siem_plis';
   function plis(){try{return JSON.parse(localStorage.getItem(CLE)||'{}')||{};}catch(e){return {};}}
