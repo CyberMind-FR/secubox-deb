@@ -17,18 +17,15 @@ PKG_ROOT = Path(__file__).resolve().parent.parent
 DEBIAN = PKG_ROOT / "debian"
 
 
-# #2050 : antirootkit est un composant de secubox-security-posture. control et rules sont ceux de l'absorbeur ; le changelog et
-# compat restent à l'ancien paquet (devenu transitoire) ; postinst/prerm/postrm et les unités restent dans le composant.
+# #2050 : antirootkit est un composant de secubox-security-posture. control, rules et changelog sont ceux de l'absorbeur
+# (le paquet transitoire secubox-antirootkit a été retiré, #4145) ; postinst/prerm/postrm et les unités restent dans le composant.
 ABSORBEUR = PKG_ROOT.parents[1]
-TRANSITOIRE = ABSORBEUR.parent / "secubox-antirootkit"
 
 
 def _read(relpath: str) -> str:
     base = PKG_ROOT
-    if relpath in ("debian/control", "debian/rules"):
+    if relpath in ("debian/control", "debian/rules", "debian/changelog"):
         base = ABSORBEUR
-    elif relpath in ("debian/changelog", "debian/compat"):
-        base = TRANSITOIRE
     return (base / relpath).read_text()
 
 
@@ -59,9 +56,6 @@ def test_control_package_metadata():
     absorbeur = _read("debian/control")
     assert "Replaces:" in absorbeur and "secubox-antirootkit (<<" in absorbeur and "Breaks:" in absorbeur
     assert "Architecture: all" in absorbeur and "Standards-Version: 4.6.2" in absorbeur
-    transitoire = (TRANSITOIRE / "debian" / "control").read_text()
-    assert "Source: secubox-antirootkit" in transitoire and "Package: secubox-antirootkit" in transitoire
-    assert "Section: oldlibs" in transitoire
 
 
 def test_postinst_creates_module_dir_without_chowning_shared_parent():
@@ -144,8 +138,7 @@ def test_audit_rule_skips_enoent_path_probes_only():
 
 
 def test_compat_level_13():
-    compat = _read("debian/compat").strip()
-    assert compat == "13"
+    assert "debhelper-compat (= 13)" in _read("debian/control")
 
 
 def test_service_units_present_and_wired():
@@ -173,7 +166,7 @@ def test_slice_is_top_level_not_nested():
 def test_changelog_version_and_distribution():
     changelog = _read("debian/changelog")
     import re
-    assert re.match(r"secubox-antirootkit \(\d+\.\d+\.\d+-1~bookworm1\) bookworm;", changelog)
+    assert re.match(r"secubox-security-posture \(\d+\.\d+\.\d+-1~(trixie|bookworm)1\) (trixie|bookworm);", changelog)
     assert "Gérald Kerma <devel@cybermind.fr>" in changelog
 
 
