@@ -686,3 +686,16 @@ publication d'une nouvelle version.
 | Route | Garde | Rend |
 |---|---|---|
 | `GET /api/v1/waf/bibliotheque` | `require_lecture` | `familles` : `categorie`, `mode`, `identifier_seulement`, `regles`, `regex`, `chemins_exacts`, `importees`, `rejetees_rejeu`, `touches_rejouees`, `touches_7j` (`touches`, `par_jour`, `technos`) ; `sources`, `rejeu`, `total_regles` |
+
+## Deception Center (#4105)
+
+Onglet « Deception » (`/waf/#deception`, page `deception.html`) et API en session d'administrateur :
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| `GET` | `/api/v1/waf/deception` | propositions d'actord, décors (`/etc/secubox/waf/decors.json`), adresses détournées, pages servies, crans d'actord, faux positifs |
+| `POST` | `/api/v1/waf/deception/detourner` | `{ip, duree_s}` (3 600 à 604 800) → `wafctl leurre` ; adresse publique seulement |
+| `POST` | `/api/v1/waf/deception/lever` | `{ip}` → `wafctl leurre-lever` |
+| `POST` | `/api/v1/waf/deception/faux-positif` | `{ip}` → `/var/lib/secubox/waf/deception-faux-positifs.jsonl` |
+
+Chaque geste est écrit dans `/var/log/secubox/audit.log`.
