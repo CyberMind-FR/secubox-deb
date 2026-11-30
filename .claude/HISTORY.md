@@ -11,11 +11,11 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
-## 2026-11-30 — gk2 : redémarrage du 30/11 sans trace, trois causes d'aveuglement corrigées (ref #4137)
+## 2026-11-30 — gk2 : redémarrage du 30/11 sans trace, trois causes d'aveuglement corrigées (closes #4137)
 
 - Redémarrage brutal à 09:00:32 UTC (dernière trace 08:59:19) : ni arrêt, ni manque de mémoire, panic=0 (aurait figé), watchdog inactif → coupure d'alimentation ou remise à zéro matérielle, cause non enregistrable.
 - Déployé sur gk2 (PR #4138) : secubox-security-posture 2.10.8 (execscan reprend par `--start checkpoint` — fini le réamorçage toutes les 30 s ; `kernel.panic=10`), secubox-dns 1.6.4 (Unbound en `LogNamespace=dns`, 100 Mo / 2 j), ad-guard 1.33.11 et webfilter 0.5.8 (`journalctl --namespace=*`).
-- RESTE : journal DNS séparé effectif au prochain redémarrage d'Unbound (coupure DNS, non forcée) ; puis fermer #4137. pstore/ramoops non disponible sans réserve mémoire dans le DT.
+- Unbound redémarré le 30/11 16:14 (coupure DNS 51 s) : journal « dns » actif, journal système ~360 lignes/min au lieu de ~1 300 (systemd, haproxy, sudo restent les plus bavards). pstore/ramoops non disponible sans réserve mémoire dans le DT.
 
 ## 2026-11-30 — SIEM à 100 % sur gk2 : compteurs nft nommés (closes #4135)
 
