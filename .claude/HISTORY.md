@@ -11,6 +11,20 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — SIEM à 90 % sur gk2, journal HAProxy, sonde des vhosts retirée, LED matrix (closes #4121, closes #4123, closes #4125, closes #4129, closes #4131, ref #4127)
+
+- secubox-soc 1.18.0 → 1.21.0 sur gk2 : intégrité nocturne debsums (#4121 : 209 paquets, 241 s, 0 écart) ; collecteur
+  du journal HAProxy (#4123) ; auto-test WAF 198.51.100.0/24 écarté et « box » ≠ « LAN » (#4125) ; empreinte de
+  317 fichiers de configuration, jamais /etc/secubox/secrets (#4131) ; source santé = modules.json. Couverture 60 → 90 %,
+  seul angle mort restant : drops_nft.
+- secubox-haproxy 1.12.19 (#4123) : `log global` manquait, HAProxy n'écrivait aucun accès ; `option dontlog-normal`
+  (~200 lignes/3 min). Il a révélé secubox-metrics et secubox-led-pulse désactivés au boot (réactivés, audités) ;
+  cause de la désactivation non trouvée (journal vide du 28/11 10:11 au redémarrage du 30/11 10:00).
+- secubox-health 1.5.0 (#4129) : secubox-health-prober (127 vhosts / 60 s, ~7 600 requêtes/h, indicateur faux) ni
+  activé ni démarré, coupé à la montée.
+- secubox-led-heartbeat 2.5.0 (#4127) : mode matrix par défaut (comète dont la vitesse suit le niveau global, éclats
+  simultanés par couche). Installé sur gk2 ; gk1 et gk6 injoignables ce jour : DÉPLOIEMENT gk1/gk6 NON FAIT.
+
 ## 2026-11-30 — SBX-SIEM : collecteur SSH, sudo, paquets déployé sur gk2 (closes #4119)
 
 - secubox-soc 1.17.0 (PR #4120) : `secubox-soc-siem-collecte.timer` (5 min, root) lit journald `sshd-session`/`sudo` et
