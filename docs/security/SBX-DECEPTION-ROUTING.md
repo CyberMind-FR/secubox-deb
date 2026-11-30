@@ -53,11 +53,28 @@ et un service amont local (`httptest`). Médianes :
 Comparaison utile : servir un décor coûte huit fois moins que relayer une requête au vrai service ; détourner un
 attaquant **soulage** la box.
 
+### Sur arm64 (MOCHAbin), sous charge réelle
+
+Même banc, compilé pour arm64 et lancé sur gk2 le 2026-11-30 à 09:28, **un seul cœur** (`GOMAXPROCS=1`), priorité
+minimale (`nice 19`), 3 passes d'une seconde, pendant que la box servait la production sous une charge de 17 à 23 pour
+4 cœurs (actord rejouait sa semaine d'événements). gk6, la MOCHAbin du banc, n'était pas joignable. Médianes :
+
+| Critère | Résultat |
+|---|---|
+| Visiteur légitime, avec décors contre sans décor | 912 µs contre 971 µs : **aucune différence mesurable** (dans le bruit d'une box chargée) |
+| Temps de décision | **348 ns**, 0 allocation |
+| Réponse d'un décor | **186 µs** : environ 5 000 réponses par seconde sur un seul cœur chargé |
+
+Sur la carte de production, un détourné coûte cinq fois moins qu'un visiteur relayé au vrai service.
+
+Validation terrain du routage sur gk2 (même jour) : adresse détournée → faux Nextcloud (connexion, `status.php`) et faux
+Gitea ; visiteur légitime → vrai Gitea (200), Nextcloud en veille (503, attendu) ; pages `decor:` écrites au journal.
+
 ## Ce qui n'est pas encore mesuré, et pourquoi
 
 | Critère de la spec | État |
 |---|---|
-| Débit maximal, processeur et mémoire sous charge réelle | à faire au banc arm64 (MOCHAbin), avec HAProxy devant ; le banc Go mesure le code, pas la carte |
+| Débit maximal de bout en bout, avec HAProxy devant | le banc mesure le gestionnaire sur la carte (ci-dessus), pas le chemin réseau complet ; à faire au banc quand gk6 sera de nouveau joignable |
 | Faux positifs et faux négatifs | sans objet tant que le détournement reste un geste explicite (`wafctl leurre`, SecuBox AI) : personne n'est détourné par un score. Ils deviendront mesurables avec le cran automatique `DECEIVE` d'actord. |
 | Tenue à la déconnexion du leurre | sans objet pour un décor compilé (il ne peut pas tomber) ; à mesurer pour les leurres L3 |
 | Qualité des événements | une ligne par requête servie, bornée par adresse (`journalLeurres`), avec le nom de la page |
