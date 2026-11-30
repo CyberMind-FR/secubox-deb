@@ -1,3 +1,10 @@
+secubox-toolbox (2.13.13-1~trixie1) trixie; urgency=medium
+
+  * toolbox-tor (ref #4141) : reapply ne recharge Tor que si ses drop-ins torrc ont changé
+    (gk2 : 26 rechargements en 30 min sans raison) ; ensembles nft repeuplés à chaque passage.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 17:30:00 +0100
+
 secubox-toolbox (2.13.12-1~trixie1) trixie; urgency=medium
 
   * Parent /var/log/secubox laissé à root : plus de LogsDirectory=secubox ni
