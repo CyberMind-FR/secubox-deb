@@ -28,6 +28,8 @@ DPKG_LOG = Path(os.environ.get("SECUBOX_SIEM_DPKG", "/var/log/dpkg.log"))
 TAILLE_MAX = 4 * 1024 * 1024        # au-delà, on garde la seconde moitié du fichier
 _SSH = re.compile(r"^Accepted (\S+) for (\S+) from (\S+) port \d+")
 _SUDO = re.compile(r"^\s*(\S+) : .*?USER=(\S+) ; COMMAND=(.*)$")
+# httplog : « ip:port [date] front back/serv Tq/Tw/Tc/Tr/Ta statut octets - - ETAT … » ; tcplog : sans statut.
+_HAPROXY = re.compile(r"^\[?([0-9a-fA-F:.]+?)\]?:\d+ \[[^]]+\] (\S+) (\S+) \S+ (?:(\d{3}) )?\d+ (?:\S+ \S+ )?([-A-Za-z]{2,4})")
 _DPKG = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) (status installed|remove|purge) (\S+?)(?::\S+)? (\S+)")
 
 
@@ -51,6 +53,14 @@ def lire_sudo(message: str, ts: float) -> Optional[dict]:
     if not m:
         return None
     return {"ts": ts, "quoi": "sudo", "compte": m.group(1), "cible": m.group(2), "commande": m.group(3)[:200]}
+
+
+def lire_haproxy(message: str, ts: float) -> Optional[dict]:
+    m = _HAPROXY.match(message)
+    if not m:
+        return None
+    return {"ts": ts, "quoi": "haproxy", "ip": m.group(1), "frontal": m.group(2), "arriere": m.group(3),
+            "statut": int(m.group(4)) if m.group(4) else None, "etat": m.group(5)}
 
 
 def lire_dpkg(ligne: str) -> Optional[dict]:
@@ -93,11 +103,11 @@ def _ecrire_etat(e: dict) -> None:
     os.replace(tmp, DOSSIER / "collecte-etat.json")
 
 
-def journal(curseur: Optional[str]) -> tuple[List[dict], List[dict], Optional[str], int]:
-    cmd = ["journalctl", "-o", "json", "--no-pager", "-t", "sshd", "-t", "sshd-session", "-t", "sudo"]
+def journal(curseur: Optional[str]) -> tuple[List[dict], List[dict], Optional[str], int, List[dict]]:
+    cmd = ["journalctl", "-o", "json", "--no-pager", "-t", "sshd", "-t", "sshd-session", "-t", "sudo", "-t", "haproxy"]
     cmd += ["--after-cursor", curseur] if curseur else ["--since", "-10min"]
     sortie = subprocess.run(cmd, capture_output=True, text=True, timeout=120).stdout
-    ssh, sudo, dernier, services = [], [], curseur, 0
+    ssh, sudo, dernier, services, hap = [], [], curseur, 0, []
     for ligne in sortie.splitlines():
         try:
             d = json.loads(ligne)
@@ -108,7 +118,11 @@ def journal(curseur: Optional[str]) -> tuple[List[dict], List[dict], Optional[st
         if not isinstance(msg, str):
             continue
         ts = int(d.get("__REALTIME_TIMESTAMP", time.time() * 1e6)) / 1e6
-        if d.get("SYSLOG_IDENTIFIER") == "sudo":
+        if d.get("SYSLOG_IDENTIFIER") == "haproxy":
+            e = lire_haproxy(msg, ts)
+            if e:
+                hap.append(e)
+        elif d.get("SYSLOG_IDENTIFIER") == "sudo":
             e = lire_sudo(msg, ts)
             if e and e["compte"].startswith("secubox"):
                 services += 1               # sudoers des services (~1 300/h sur gk2) : comptés, pas journalisés
@@ -118,7 +132,7 @@ def journal(curseur: Optional[str]) -> tuple[List[dict], List[dict], Optional[st
             e = lire_ssh(msg, ts)
             if e:
                 ssh.append(e)
-    return ssh, sudo, dernier, services
+    return ssh, sudo, dernier, services, hap
 
 
 def dpkg(etat: dict) -> List[dict]:
@@ -140,10 +154,10 @@ def dpkg(etat: dict) -> List[dict]:
 def main() -> int:
     DOSSIER.mkdir(parents=True, exist_ok=True)
     etat = _etat()
-    ssh, sudo, curseur, services = journal(etat.get("curseur"))
+    ssh, sudo, curseur, services, hap = journal(etat.get("curseur"))
     paquets = dpkg(etat)
     n = {"sudo_services": services, "ssh": _ajouter("ssh-sessions.jsonl", ssh), "sudo": _ajouter("sudo.jsonl", sudo),
-         "paquets": _ajouter("paquets.jsonl", paquets)}
+         "paquets": _ajouter("paquets.jsonl", paquets), "haproxy": _ajouter("haproxy.jsonl", hap)}
     if curseur:
         etat["curseur"] = curseur
     etat["passage"] = time.time()

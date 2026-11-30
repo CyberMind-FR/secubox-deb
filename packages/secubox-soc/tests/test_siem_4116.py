@@ -38,7 +38,7 @@ def iso(dt):
 def test_sources_vivante_muette_absente_vide(box):
     box("/var/log/secubox/waf/waf-threats.log", [{"x": 1}], age=60)
     box("/var/lib/secubox/sentinel/verdicts.db", texte="x", age=7 * 86400)
-    box("/var/log/secubox/haproxy.log", texte="")
+    box("/var/lib/secubox/siem/haproxy.jsonl", texte="")
     s = {x["id"]: x["etat"] for x in S.etat_sources(NOW)}
     assert s["waf"] == "vivante" and s["sentinel"] == "muette" and s["haproxy"] == "vide" and s["dns"] == "absente"
 
@@ -67,7 +67,7 @@ def test_angles_morts_prouves_et_refermes(box):
     ids = {a["id"] for a in S.angles_morts(S.etat_sources(NOW))}
     assert {"ssh_reussi", "auditd_conf", "sudo", "paquets", "integrite", "haproxy", "drops_nft"} <= ids
     box("/etc/audit/rules.d/50-secubox.rules", texte="-w /etc/secubox -p wa -k sbx_conf\n")
-    box("/var/log/secubox/haproxy.log", texte="ligne\n", age=10)
+    box("/var/lib/secubox/siem/haproxy.jsonl", texte="ligne\n", age=10)
     ids = {a["id"] for a in S.angles_morts(S.etat_sources(NOW))}
     assert "auditd_conf" not in ids and "haproxy" not in ids
 
