@@ -11,6 +11,11 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — tests : ad-guard et antirootkit verts (closes #4145)
+
+- PR #4146 : test_dnstv_raz_stats_3874 daté sur l'heure courante (la purge 48 h des récents retirait ses événements fixés au 22/11) ; test_packaging antirootkit lit l'absorbeur secubox-security-posture (transitoire retiré, #2050). Tests seuls : aucun paquet.
+- test_defense_releve_3839 (SOC) : 11 passages sur 11 aujourd'hui, seul et dans la suite ; l'erreur PermissionError /var/lib/secubox de l'historique venait d'une CI d'octobre corrigée par #3946. Rien de réel à corriger.
+
 ## 2026-11-30 — toolbox : suite de tests verte (closes #4143)
 
 - PR #4144 : 38 échecs + 4 erreurs → 494 réussis. Tests des addons Python mitmproxy supprimés (#1054) retirés ; test des journaux réécrit selon #3916 ; extracteur de la page secubox-tor adapté à lire()/ecrire() ; la suite passe aussi lancée depuis la racine (avant-commit). Tests seuls : aucun paquet.
