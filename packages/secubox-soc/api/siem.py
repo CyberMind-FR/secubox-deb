@@ -221,6 +221,17 @@ _RANG = {"info": 0, "basse": 1, "moyenne": 2, "haute": 3, "critique": 4}
 
 
 # ── 4. Angles morts : chacun prouvé par un contrôle sur la box ──────────────────────────────────────────────────────
+def _existe(chemin: str) -> Optional[bool]:
+    """Vrai / faux, ou None si le SOC n'a pas le droit de regarder (dossier réservé à root) : jamais d'exception."""
+    try:
+        _p(chemin).stat()
+        return True
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return None
+
+
 def _contient(chemin: str, motif: str) -> Optional[bool]:
     try:
         return re.search(motif, _p(chemin).read_text(encoding="utf-8", errors="replace"), re.M) is not None
@@ -235,22 +246,32 @@ def angles_morts(sources: List[dict]) -> List[dict]:
         a.append({"id": ident, "nom": nom, "gravite": gravite, "couche": couche, "preuve": preuve, "remede": remede})
 
     # Connexions SSH réussies : aucune source ne les compte (authwatch ne garde que les échecs).
-    if not _p("/var/lib/secubox/siem/ssh-sessions.jsonl").exists():
+    if not _existe("/var/lib/secubox/siem/ssh-sessions.jsonl"):
         ajoute("ssh_reussi", "Connexions SSH réussies", "haute", "N0",
                "authwatch ne retient que les échecs ; aucune trace des sessions ouvertes.",
                "compter les ouvertures de session et alerter hors LAN et maillage")
-    regle = any(_p(f"/etc/audit/rules.d/{n}").exists() for n in ("50-secubox.rules", "50-secubox-conf.rules"))
-    if not regle:
+    vus = [_existe(f"/etc/audit/rules.d/{n}") for n in ("50-secubox.rules", "50-secubox-conf.rules")]
+    if True in vus:
+        pass
+    elif None in vus:
+        # /etc/audit/rules.d est réservé à root : le SOC ne peut pas le lire. On se replie sur le marqueur que le paquet
+        # qui livrera la règle posera (lisible), sinon l'angle est dit non vérifiable plutôt que deviné.
+        if not _existe("/usr/share/secubox/audit/50-secubox.rules"):
+            ajoute("auditd_conf", "Modifications de /etc/secubox, sudoers, sshd_config", "haute", "N0",
+                   "aucune règle auditd de surveillance de la configuration n'est livrée par un paquet "
+                   "(/etc/audit/rules.d n'est pas lisible par le SOC).",
+                   "livrer la règle auditd déjà écrite (common/audit/50-secubox.rules)")
+    else:
         ajoute("auditd_conf", "Modifications de /etc/secubox, sudoers, sshd_config", "haute", "N0",
                "aucune règle auditd de surveillance de la configuration dans /etc/audit/rules.d/.",
                "livrer la règle auditd déjà écrite (common/audit/50-secubox.rules)")
-    if not _p("/var/lib/secubox/siem/sudo.jsonl").exists():
+    if not _existe("/var/lib/secubox/siem/sudo.jsonl"):
         ajoute("sudo", "Usage de sudo", "moyenne", "N0", "aucun lecteur de pam_unix ni des lignes COMMAND= de sudo.",
                "source journald sudo")
-    if not _p("/var/lib/secubox/siem/paquets.jsonl").exists():
+    if not _existe("/var/lib/secubox/siem/paquets.jsonl"):
         ajoute("paquets", "Installations et mises à jour de paquets", "moyenne", "N0",
                "dpkg.log et apt/history.log ne sont lus par aucun module.", "un événement par installation")
-    if not any(_p(c).exists() for c in ("/var/lib/aide/aide.db", "/var/lib/secubox/siem/integrite.json")):
+    if not any(_existe(c) for c in ("/var/lib/aide/aide.db", "/var/lib/secubox/siem/integrite.json")):
         ajoute("integrite", "Intégrité des fichiers", "moyenne", "N0",
                "ni AIDE ni debsums ; auditd limité à execve et aux xattr.", "debsums périodique sur les paquets secubox")
     h = next((s for s in sources if s["id"] == "haproxy"), None)

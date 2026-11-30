@@ -86,3 +86,19 @@ def test_route_protegee():
     from api.main import app
     r = TestClient(app).get("/siem")
     assert r.status_code in (401, 403)
+
+
+def test_dossier_reserve_a_root_jamais_fatal(box, tmp_path):
+    """gk2 : /etc/audit/rules.d est en 0750 root — le SOC (compte secubox) ne peut pas le lire."""
+    d = tmp_path / "etc/audit/rules.d"
+    d.mkdir(parents=True)
+    d.chmod(0o000)
+    try:
+        if os.geteuid() == 0:
+            pytest.skip("root lit tout")
+        ids = {a["id"] for a in S.angles_morts(S.etat_sources(NOW))}
+        assert "auditd_conf" in ids                                  # non livré par un paquet : dit, pas deviné
+        box("/usr/share/secubox/audit/50-secubox.rules", texte="x")
+        assert "auditd_conf" not in {a["id"] for a in S.angles_morts(S.etat_sources(NOW))}
+    finally:
+        d.chmod(0o755)
