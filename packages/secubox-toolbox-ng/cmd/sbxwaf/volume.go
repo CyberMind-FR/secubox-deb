@@ -66,6 +66,7 @@ type anneauVolume struct {
 	sec     [volumeCases]int64
 	dernier int64 // dernière seconde comptée
 	signale int64 // seconde du dernier signalement (0 = jamais)
+	rang    uint8 // #4084 : 1 DELAY, 2 CHALLENGE, 3 signal actord ; monte si la clé redépasse dans les 60 s
 }
 
 func (a *anneauVolume) ajouter(s int64) {
@@ -120,8 +121,9 @@ func nouvelleFamilleVolume(nom string, fenetre, seuil, max int) *familleVolume {
 	return f
 }
 
-// compter : ajoute une requête ; rend le total de la fenêtre et vrai si la clé franchit le seuil pour la première fois de la fenêtre.
-func (f *familleVolume) compter(cle uint64, s int64) (uint32, bool) {
+// compter : ajoute une requête ; rend le total de la fenêtre, le rang atteint et vrai si la clé franchit le seuil pour la première fois de
+// la fenêtre. Le rang monte d'un cran (au plus 3) quand la clé redépasse moins de 60 s après son signalement précédent, sinon il repart à 1.
+func (f *familleVolume) compter(cle uint64, s int64) (uint32, uint8, bool) {
 	fr := &f.frags[cle%volumeFragments]
 	fr.mu.Lock()
 	defer fr.mu.Unlock()
@@ -140,7 +142,7 @@ func (f *familleVolume) compter(cle uint64, s int64) (uint32, bool) {
 				f.saturees.Add(1)
 			}
 			fr.satureA = s + volumeCases
-			return 0, false
+			return 0, 0, false
 		}
 		a = &anneauVolume{}
 		fr.m[cle] = a
@@ -148,11 +150,18 @@ func (f *familleVolume) compter(cle uint64, s int64) (uint32, bool) {
 	a.ajouter(s)
 	t := a.somme(s, f.fenetre)
 	if int(t) > f.seuil && (a.signale == 0 || s-a.signale >= int64(f.fenetre)) {
+		if a.signale != 0 && s-a.signale <= volumeCases && a.rang > 0 {
+			if a.rang < 3 {
+				a.rang++
+			}
+		} else {
+			a.rang = 1
+		}
 		a.signale = s
 		f.signaux.Add(1)
-		return t, true
+		return t, a.rang, true
 	}
-	return t, false
+	return t, a.rang, false
 }
 
 func (f *familleVolume) saturee(s int64) bool {
@@ -185,6 +194,20 @@ type Volume struct {
 	// robots : vérification des robots d'indexation (crawlers.go, peut interroger le DNS) ; appelée hors du chemin de la requête, seulement
 	// au franchissement d'un seuil par une source. Un robot vérifié n'est pas signalé.
 	robots func(ip string) (string, bool)
+	// #4084, mode auto seulement : pose de la mesure locale (MesuresWAF.PoserLocale) et signal au journal des menaces (actord).
+	poser  func(ip, niveau, raison string, d time.Duration) bool
+	signal func(ThreatRecord)
+}
+
+// Durées des mesures locales (#4084, spec § 2).
+const (
+	volumeDureeDelay     = time.Minute
+	volumeDureeChallenge = 10 * time.Minute
+)
+
+// SetAppliquer branche la décision graduée ; le mode passe à auto. Sans cet appel, le volume reste en propose (journal seulement).
+func (v *Volume) SetAppliquer(poser func(ip, niveau, raison string, d time.Duration) bool, signal func(ThreatRecord)) {
+	v.poser, v.signal, v.Mode = poser, signal, "auto"
 }
 
 // SetRobots : branche la vérification des robots d'indexation.
@@ -251,6 +274,8 @@ type ligneVolume struct {
 	Fenetre int    `json:"fenetre_s"`
 	Seuil   int    `json:"seuil"`
 	Compte  uint32 `json:"compte"`
+	Rang    uint8  `json:"rang"`
+	Action  string `json:"action,omitempty"`
 	Cle     string `json:"cle"`
 	Vhost   string `json:"vhost,omitempty"`
 	Route   string `json:"route,omitempty"`
@@ -274,37 +299,60 @@ func (v *Volume) Observer(ip, ua, vhost, chemin string) {
 	cb := cleAdresse(&v.sel, blocDe(a))
 	cr := v.condense("r", ua, vhost, route)
 	cv := v.condense("v", vhost)
-	if n, ok := v.source.compter(cs, s); ok {
+	if n, rang, ok := v.source.compter(cs, s); ok {
 		if v.robots == nil {
-			v.ecrire(t, v.source, n, cs, "", "")
+			v.decider(t, ip, vhost, chemin, ua, n, rang, cs)
 		} else {
 			go func() { // DNS possible : jamais dans le chemin de la requête
 				if nom, sur := v.robots(ip); sur && nom != "" {
 					return
 				}
-				v.ecrire(t, v.source, n, cs, "", "")
+				v.decider(t, ip, vhost, chemin, ua, n, rang, cs)
 			}()
 		}
 	}
-	if n, ok := v.bloc.compter(cb, s); ok {
-		v.ecrire(t, v.bloc, n, cb, "", "")
+	if n, rang, ok := v.bloc.compter(cb, s); ok {
+		v.ecrire(t, v.bloc, n, rang, "", cb, "", "")
 	}
-	if n, ok := v.route.compter(cr, s); ok {
-		v.ecrire(t, v.route, n, cr, vhost, route)
+	if n, rang, ok := v.route.compter(cr, s); ok {
+		v.ecrire(t, v.route, n, rang, "", cr, vhost, route)
 	}
-	if n, ok := v.vhost.compter(cv, s); ok {
-		v.ecrire(t, v.vhost, n, cv, vhost, "")
+	if n, rang, ok := v.vhost.compter(cv, s); ok {
+		v.ecrire(t, v.vhost, n, rang, "", cv, vhost, "")
 	}
 }
 
-func (v *Volume) ecrire(t time.Time, f *familleVolume, n uint32, cle uint64, vhost, route string) {
+// decider (#4084) : une SOURCE a dépassé. Rang 1 → DELAY 1 min ; rang 2 → CHALLENGE 10 min (un client sans page est seulement ralenti,
+// MesuresWAF.Intercepte) ; rang 3 → CHALLENGE gardé et ligne `volume_excessif` au journal des menaces, que lit actord : le ban éventuel
+// reste SA décision. En propose : la ligne de volume dit le rang, rien n'est appliqué.
+func (v *Volume) decider(t time.Time, ip, vhost, chemin, ua string, n uint32, rang uint8, cle uint64) {
+	action := ""
+	if v.poser != nil {
+		niveau, d := "DELAY", volumeDureeDelay
+		if rang >= 2 {
+			niveau, d = "CHALLENGE", volumeDureeChallenge
+		}
+		if v.poser(ip, niveau, "volume_excessif", d) {
+			action = niveau
+		}
+		if rang >= 3 && v.signal != nil {
+			v.signal(ThreatRecord{ClientIP: ip, Host: vhost, Method: "GET", Path: chemin, Category: "volume_excessif",
+				Severity: "medium", RuleID: "volume-source-10s", Action: "detect", UA: ua, Mode: "detect",
+				Signaux: map[string]int{"requetes_10s": int(n), "rang": int(rang)}})
+			action += "+actord"
+		}
+	}
+	v.ecrire(t, v.source, n, rang, action, cle, "", "")
+}
+
+func (v *Volume) ecrire(t time.Time, f *familleVolume, n uint32, rang uint8, action string, cle uint64, vhost, route string) {
 	if v.journal == nil {
 		return
 	}
 	var b [8]byte
 	binary.BigEndian.PutUint64(b[:], cle)
 	l, _ := json.Marshal(ligneVolume{TS: t.UTC().Format(time.RFC3339), Mode: v.Mode, Famille: f.nom, Fenetre: f.fenetre,
-		Seuil: f.seuil, Compte: n, Cle: hex.EncodeToString(b[:]), Vhost: vhost, Route: route})
+		Seuil: f.seuil, Compte: n, Rang: rang, Action: action, Cle: hex.EncodeToString(b[:]), Vhost: vhost, Route: route})
 	v.jmu.Lock()
 	_, err := v.journal.Write(append(l, '\n'))
 	v.jmu.Unlock()

@@ -1590,7 +1590,7 @@ func main() {
 	actorBanMin := flag.Int("actor-ban-min", 2, "sanctions LOCALES de ce WAF (hors bans automatiques) requises dans la fenêtre avant un ban automatique")
 	actorBanMaxHeure := flag.Int("actor-ban-max-heure", 20, "coupe-circuit : bans automatiques maximum par heure glissante")
 	actorBanProtegees := flag.String("actor-ban-protegees", "", "adresses/plages (CIDR, virgules) jamais bannies automatiquement, en plus du privé/local (box, Freebox, mesh)")
-	volumeMode := flag.String("volume", "off", "compteurs de volume HTTP à fenêtres glissantes 1/10/60 s : off | propose (#4083 : journal seulement, rien d'appliqué)")
+	volumeMode := flag.String("volume", "off", "compteurs de volume HTTP à fenêtres glissantes 1/10/60 s : off | propose (journal seulement) | auto (#4084 : DELAY puis CHALLENGE des sources, signal actord ; exige --mesures auto)")
 	volumeProfil := flag.String("volume-profil", "pro", "préréglage des seuils de volume : maison | pro | fai")
 	volumeJournal := flag.String("volume-journal", "/var/log/secubox/waf/volume.jsonl", "dépassements de volume (une ligne par clé et par fenêtre, aucune adresse en clair)")
 	volumeEtat := flag.String("volume-etat", "/var/lib/secubox/waf/volume-etat.json", "état agrégé des compteurs de volume (panneau)")
@@ -1997,10 +1997,10 @@ func main() {
 			}
 		}()
 	}
-	// #4083 : compteurs de volume. Lot A = propose seulement : tout autre mode est refusé (lots B/C à venir).
+	// #4083/#4084 : compteurs de volume. propose = journal seulement ; auto = décision graduée par l'échelle de mesures existante.
 	switch *volumeMode {
 	case "off":
-	case "propose":
+	case "propose", "auto":
 		seuils, ok := ProfilsVolume[*volumeProfil]
 		if !ok {
 			log.Fatalf("sbxwaf: --volume-profil inconnu : %q (maison | pro | fai)", *volumeProfil)
@@ -2011,6 +2011,17 @@ func main() {
 		if srv.nftBan != nil && srv.nftBan.robots != nil {
 			vol.SetRobots(srv.nftBan.robots.VerifieSur)
 		}
+		if *volumeMode == "auto" {
+			if srv.mesures == nil || srv.mesures.mode != "auto" {
+				log.Printf("sbxwaf: volume auto DEMANDÉ mais --mesures n'est pas en auto : volume ramené en propose (rien d'appliqué)")
+			} else {
+				var signal func(ThreatRecord)
+				if srv.threatLog != nil {
+					signal = srv.threatLog.Record
+				}
+				vol.SetAppliquer(srv.mesures.PoserLocale, signal)
+			}
+		}
 		srv.volume = vol
 		go func() {
 			for range time.Tick(time.Minute) {
@@ -2019,9 +2030,9 @@ func main() {
 				}
 			}
 		}()
-		log.Printf("sbxwaf: volume mode=propose profil=%s seuils=%+v", *volumeProfil, seuils)
+		log.Printf("sbxwaf: volume mode=%s profil=%s seuils=%+v", vol.Mode, *volumeProfil, seuils)
 	default:
-		log.Fatalf("sbxwaf: --volume %q : seuls off et propose existent (#4083)", *volumeMode)
+		log.Fatalf("sbxwaf: --volume %q : off | propose | auto", *volumeMode)
 	}
 	// #4021 : défi de calcul. Ban par insistance seulement, par la pose existante (Epargne) ; nft absent = défis sans ban.
 	if *defiCalculFichier != "" {
