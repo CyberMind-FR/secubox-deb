@@ -131,6 +131,35 @@ Une box peut confier ses leurres à une autre box autorisée du maillage.
 
 Chaque phase : tests, documentation, mode observation, désactivation et retour arrière.
 
+## Validation de la phase B : un benchmark, pas une démonstration
+
+Décision du propriétaire (2026-11-30) : le routage adaptatif doit être **mesuré** avant toute autre brique. La phase B
+n'est validée que si ces critères sont relevés et publiés dans `SBX-DECEPTION-ROUTING.md`, sur un banc reproductible.
+
+| Critère | Mesure | Comment |
+|---|---|---|
+| Latence ajoutée aux visiteurs légitimes | médiane et 99e centile, avec et sans le routeur | même charge, deux passes |
+| Temps de décision | durée de la décision de routage par requête | banc Go (`testing.B`) sur le chemin chaud |
+| Débit maximal | requêtes par seconde tenues sans erreur | montée en charge par paliers |
+| Coût | processeur et mémoire de sbxwaf sous charge | relevé pendant les paliers |
+| Faux positifs | visiteurs légitimes détournés | trafic rejoué d'un journal réel, sessions valides comprises |
+| Faux négatifs | sources hostiles non détournées | jeu de sources connues du journal des menaces |
+| Tenue | comportement à la déconnexion du leurre et en surcharge | le service réel ne doit jamais en pâtir : repli sur la réponse ordinaire |
+| Qualité des événements | chaque décision retrouvable, avec sa raison | relecture du journal après l'essai |
+
+Règle de repli : si le leurre ne répond pas, la source reçoit la mesure du cran précédent (défi ou tarpit), jamais le
+service réel par défaut et jamais une erreur qui révélerait le détournement.
+
+## Suite de la feuille de route
+
+1. SAD : phases B à E ci-dessus, la phase B d'abord, avec son benchmark.
+2. Inventaire des sources de données existantes (journaux, API, états JSON, compteurs).
+3. SBX-SIEM : composant natif et léger — observer, normaliser, corréler, diagnostiquer, rapporter — qui réutilise les
+   capteurs existants et dit aussi **ce qu'il ne voit pas** (capteur muet, protection absente, angle mort). Conception
+   seulement après la validation du SAD. Wazuh sert de référence fonctionnelle, jamais de dépendance ; aucun déploiement
+   de Wazuh sur une box.
+4. Premier rapport de sécurité produit par la box elle-même, puis intégration au SOC.
+
 ## Documents à venir
 
 `SBX-DECEPTION-ROUTING.md` (phase B, interfaces exactes), `SBX-HONEYPOT-SECURITY.md` (phase D, matrice de flux et
