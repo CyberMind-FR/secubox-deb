@@ -1,3 +1,11 @@
+secubox-security-posture (2.10.8-1~trixie1) trixie; urgency=medium
+
+  * antirootkit execscan (ref #4137) : rc 10/11/12 d'ausearch (événements dans le désordre,
+    toutes les ~30 s sur gk2) repris par --start checkpoint, sans perte ; réamorçage seulement si la reprise échoue.
+  * kernel.panic=10 (ref #4137) : un plantage noyau redémarre la box au lieu de la figer.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 16:20:00 +0100
+
 secubox-security-posture (2.10.7-1~trixie1) trixie; urgency=medium
 
   * Veille V2 (#3720) : /overview lisible par le compte `ai-lecture` (jeton lié à

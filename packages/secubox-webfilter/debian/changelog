@@ -1,3 +1,9 @@
+secubox-webfilter (0.5.8-1~trixie1) trixie; urgency=medium
+
+  * webfilter-feed (ref #4137) : journalctl --namespace=* -u unbound, lit Unbound avant et après le journal DNS séparé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 16:20:00 +0100
+
 secubox-webfilter (0.5.7-1~trixie1) trixie; urgency=medium
 
   * Source Unbound compacte (ref #3893) : une zone commune à plusieurs vues est écrite une

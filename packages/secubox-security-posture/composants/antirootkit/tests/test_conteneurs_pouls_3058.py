@@ -146,9 +146,11 @@ def test_le_statut_de_l_api_porte_le_pouls_et_dit_quand_le_demon_est_aveugle(tmp
 FAUX_AUSEARCH = """#!/usr/bin/env bash
 # ausearch factice : un point de contrôle « stale » (inode disparu) sort en 10, comme le vrai ; sinon il l'écrit.
 printf '%s\\n' "$*" >> "$FAUX_JOURNAL"
-ck=""
-while [ $# -gt 0 ]; do if [ "$1" = "--checkpoint" ]; then ck="$2"; fi; shift; done
+ck=""; reprise=""
+while [ $# -gt 0 ]; do if [ "$1" = "--checkpoint" ]; then ck="$2"; fi; if [ "$1" = "--start" ]; then reprise=1; fi; shift; done
 if [ -f "$ck" ] && grep -q stale "$ck"; then exit 10; fi
+# « desordre » : événements écrits dans le désordre (#4137) — rc 12, mais --start checkpoint reprend sans perte
+if [ -f "$ck" ] && grep -q desordre "$ck" && [ -z "$reprise" ]; then exit 12; fi
 echo "fresh" > "$ck"
 exit 0
 """
@@ -174,7 +176,15 @@ def test_execscan_reamorce_un_point_de_controle_perime_au_lieu_de_rester_aveugle
     assert r.returncode == 0 and r.stdout == ""
     assert ck.read_text().strip() == "fresh", "le point de contrôle périmé est remplacé et la lecture reprend"
     assert "checkpoint" in audit.read_text().lower() and "reamorce" in audit.read_text().lower()
-    assert (tmp_path / "appels").read_text().count("--checkpoint") == 2
+    assert (tmp_path / "appels").read_text().count("--checkpoint") == 3, "lecture, reprise ratée, réamorçage"
+
+
+def test_execscan_reprend_par_start_checkpoint_sans_reamorcer_4137(tmp_path):
+    r, ck, audit = _ctl(tmp_path, "desordre")
+    assert r.returncode == 0 and ck.read_text().strip() == "fresh"
+    appels = (tmp_path / "appels").read_text().splitlines()
+    assert len(appels) == 2 and "--start checkpoint" in appels[1]
+    assert not audit.exists(), "une reprise réussie n'est pas un réamorçage : rien dans audit.log"
 
 
 def test_execscan_normal_ne_reamorce_pas(tmp_path):
