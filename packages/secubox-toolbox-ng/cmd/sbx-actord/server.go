@@ -28,8 +28,10 @@ import (
 // Server porte l'état partagé du démon. Phase 0/1 : SHADOW — on ingère, on
 // corrèle et on expose, on ne décide ni n'applique rien (RFC-0013 §11).
 type Server struct {
-	store  *store.Store
-	shadow bool
+	// leurresPropositions : fichier du cran DECEIVE en mode propose (#4103) ; vide = désactivé.
+	leurresPropositions string
+	store               *store.Store
+	shadow              bool
 
 	// Corrélation en mémoire (reconstruite au démarrage depuis le store).
 	mu    sync.Mutex

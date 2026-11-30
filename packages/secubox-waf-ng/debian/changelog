@@ -1,3 +1,12 @@
+secubox-waf-ng (1.63.0-1~trixie1) trixie; urgency=medium
+
+  * actord : cran DECEIVE du SAD en mode propose (ref #4103) — les adresses
+    publiques retenues au cran TARPIT sont écrites comme candidates au
+    détournement vers un leurre (/run/secubox/actord-leurres-propositions.json).
+    Personne n'est détourné : sert à mesurer les faux positifs.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:54:25 +0100
+
 secubox-waf-ng (1.62.0-1~trixie1) trixie; urgency=medium
 
   * Limite SYN PAR SOURCE (ref #4091, constat B1) : le seuil de 30 SYN/s était

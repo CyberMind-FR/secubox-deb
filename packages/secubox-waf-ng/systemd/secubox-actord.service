@@ -38,6 +38,7 @@ ExecStart=/usr/sbin/sbx-actord --shadow \
   --api-socket /run/secubox/actor.sock \
   --propositions /run/secubox/actord-propositions.json \
   --mesures /run/secubox/actord-mesures.json \
+  --leurres-propositions /run/secubox/actord-leurres-propositions.json \
   --workers 1
 # #3919 : recharge la base ASN et les catalogues de classes de réseau (sans redémarrer ni rejouer).
 ExecReload=/bin/kill -HUP $MAINPID
