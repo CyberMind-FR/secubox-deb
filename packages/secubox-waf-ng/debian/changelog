@@ -1,3 +1,12 @@
+secubox-waf-ng (1.64.0-1~trixie1) trixie; urgency=medium
+
+  * Deception Center (ref #4105) : onglet « Deception » du WAF et API
+    /api/v1/waf/deception (administrateur) — propositions d'actord, décors,
+    adresses détournées, pages servies aux détournés ; gestes Détourner
+    (wafctl leurre, 1 h à 7 j), Lever, Faux positif, chacun audité.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:03:58 +0100
+
 secubox-waf-ng (1.63.0-1~trixie1) trixie; urgency=medium
 
   * actord : cran DECEIVE du SAD en mode propose (ref #4103) — les adresses

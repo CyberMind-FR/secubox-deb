@@ -132,6 +132,7 @@
             <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="history">Historique</button>
             <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="campaigns">Campagnes</button>
             <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="decoys">Leurres</button>
+            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="deception">Deception</button>
             <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="filtresia">Filtres IA</button>
             <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="modes">Modes</button>
             <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="config">Configuration</button>
@@ -396,7 +397,7 @@
         $('rafraichir').addEventListener('click', () => { charger(); rechargerCadre(); });
 
         // ----- Onglets : pages autonomes encadrées (même origine) -----
-        const WAF_PAGES = { sites: 'sites', overview: 'menaces', attackers: 'attaquants', visits: 'visites', recon: 'surfaces', history: 'historique', campaigns: 'campagnes', decoys: 'leurres', filtresia: 'filtres-ia', modes: 'modes' };
+        const WAF_PAGES = { sites: 'sites', overview: 'menaces', attackers: 'attaquants', visits: 'visites', recon: 'surfaces', history: 'historique', campaigns: 'campagnes', decoys: 'leurres', deception: 'deception', filtresia: 'filtres-ia', modes: 'modes' };
         const ONGLETS = ['vue', 'config'].concat(Object.keys(WAF_PAGES));
         let SITE = '';   // #3963 : « #sites:<nom> » ouvre le dossier de ce site
         const suffixe = (embed) => (embed ? '?embed=1' : '') + (DEMO ? (embed ? '&' : '?') + 'demo=1' : '');

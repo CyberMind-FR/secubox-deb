@@ -2715,6 +2715,14 @@ _leurres.configurer(bans=_bans_chauds, audit=_audit,
                     unban=lambda ip: _vider_bans_chauds(_unban_ip(ip)))
 app.include_router(_leurres.router)
 
+# ── Deception Center (#4105, SAD) : propositions d'actord, décors, détournements, faux positifs ──
+try:
+    from api import deception as _deception
+except ImportError:  # standalone
+    import deception as _deception
+_deception.configurer(audit=_audit)
+app.include_router(_deception.router)
+
 
 # ── Bannir un acteur depuis sa fiche (#3960) : aperçu, geste de l'administrateur, levée ──
 try:
