@@ -74,6 +74,15 @@ Code partagé : `common/secubox_core/`. Suivi de projet : `.claude/`.
   paquet si l'API, un modèle Pydantic, le TOML ou `debian/control` changent.
 - Un déploiement sur une box se fait par paquet (jamais d'édition à chaud), puis dépôt `apt.secubox.in`.
 
+## Guidé par le terrain
+
+Méthode détaillée : `docs/development/SECUBOX-FIELD-DRIVEN-DEVELOPMENT.md` (modèles d'issue, de PR, de validation).
+- Partir d'un constat réel (incident, mesure, retour de box) ; chercher l'existant avant de conclure qu'il manque.
+- États distincts, chacun prouvé : fusionné ≠ empaqueté ≠ publié (= déployé sur le parc) ≠ installé ≠ validé sur gk2.
+  Toujours dire le dernier état prouvé ; sinon écrire `DÉPLOIEMENT : NON FAIT` / `VALIDATION : NON TESTÉE`.
+- Valider sur gk2 avant d'étendre ; une protection neuve démarre en observation.
+- Compte rendu de fin : objectif, issues/PR, tests réellement exécutés, paquet, déploiement, validation, limites.
+
 ## Lire quoi, quand
 
 | Besoin | Fichier | Quand |
