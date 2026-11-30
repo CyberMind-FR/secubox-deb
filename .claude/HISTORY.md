@@ -11,6 +11,15 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — durcissement V1 : lot anti-flood et bans fédérés déployés sur gk2 (ref #4091, ref #4093)
+
+Publiés et installés sur gk2 : `secubox-waf-ng` 1.62.0, `secubox-haproxy` 1.12.18, `secubox-hardening` 1.8.0,
+`secubox-annuaire` 0.24.0. HAProxy régénéré par `secubox-haproxy-regen-safe` (seul écart : les deux délais).
+Validation terrain : **EN OBSERVATION**. Relevé à 08:41 UTC — services actifs ; limite SYN par source chargée (IPv4 et
+IPv6), LAN IPv6 connecté en confiance ; antiflood en `observe`, 0 dépassement, conntrack 1,7 % ; bans fédérés : 0
+appliqué, 0 écarté ; admin, Hall et Gitea en 200. Relève dans 7 jours avant tout passage en mode appliqué.
+SAD phase B (#4096, PR #4099) : non déployée. Méthode guidée par le terrain (#4097) : `docs/development/`, page wiki.
+
 ## 2026-11-30 — durcissement sécurité V1 : audit contradictoire et lot anti-flood (ref #4091)
 
 Audit externe confronté au dépôt et à gk2 : 49 constats, 23 confirmés, 20 partiels, 5 sans objet, 1 non vérifié
