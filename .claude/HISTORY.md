@@ -11,6 +11,16 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — SAD sur gk2 : décors, Deception Center, propositions d'actord, garde SSH IPv6 (ref #4096, #4103, #4105, #4095)
+
+Déployé sur gk2 : `secubox-waf-ng` 1.66.0, `secubox-hardening` 1.9.1. Décors déclarés (`/etc/secubox/waf/decors.json`,
+audité) : faux Nextcloud sur `nextcloud.gk2`, faux Gitea sur `gitea.gk2` et `git.gk2`. Validation terrain : **VALIDÉ** pour
+le routage (détourné → décor, vu par `X-Forwarded-For` depuis la boucle ; légitime → vrai Gitea 200, Nextcloud en veille
+503 attendu ; pages `decor:` au journal). actord publie ses propositions (104 au premier passage, mode propose). Garde
+IPv6 livrée par le paquet (la 1.9.0 était refusée par nft : plages qui se recouvrent, corrigé en 1.9.1), sessions SSH
+intactes. Mode appliqué sur gk2 depuis 08:48 : antiflood `enforce`, volume `auto` (décision du propriétaire, copies dans
+`/root/*.avant-*`). Onglet « Deception » du WAF : listes détaillées, gestes Détourner / Lever / Faux positif audités.
+
 ## 2026-11-30 — durcissement V1 : lot anti-flood et bans fédérés déployés sur gk2 (ref #4091, ref #4093)
 
 Publiés et installés sur gk2 : `secubox-waf-ng` 1.62.0, `secubox-haproxy` 1.12.18, `secubox-hardening` 1.8.0,
