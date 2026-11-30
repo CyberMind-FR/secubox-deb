@@ -67,8 +67,10 @@ def test_reapply_writes_torrc_before_tor_reload(tmp_path):
     marker = tmp_path / "calls.log"
     body = f"""
 MARKER="{marker}"
+EXIT_CC_DROPIN="{tmp_path}/cc.conf"
+BRIDGES_DROPIN="{tmp_path}/br.conf"
 table_present() {{ return 0; }}                     # pretend armed
-_write_torrc_dropins() {{ echo "write_torrc_dropins" >> "$MARKER"; }}
+_write_torrc_dropins() {{ echo "write_torrc_dropins" >> "$MARKER"; echo "ExitNodes {{fr}}" > "$EXIT_CC_DROPIN"; }}
 populate_vpn_clients() {{ echo "10.0.0.5"; }}         # stdout -> piped into _apply_set
 populate_exempt() {{ echo "127.0.0.0/8"; }}
 populate_exempt_dynamic_hosts() {{ echo "exempt_dynamic" >> "$MARKER"; }}
@@ -121,3 +123,29 @@ nft() {{
     assert "add element inet toolbox_tor tor_vpn_src { 10.0.0.5 }" in content
     # and NOT the non-atomic bare-flush path for tor_vpn_src
     assert "ARGS:flush set inet toolbox_tor tor_vpn_src" not in content
+
+
+def test_reapply_ne_recharge_pas_tor_si_torrc_inchange_4141(tmp_path):
+    """Le minuteur repasse toutes les ~2 min : sans changement des drop-ins torrc, aucun `systemctl reload tor`,
+    mais les ensembles nft sont tout de même repeuplés."""
+    marker = tmp_path / "calls.log"
+    cc = tmp_path / "cc.conf"
+    cc.write_text("ExitNodes {fr}\n")
+    body = f"""
+MARKER="{marker}"
+EXIT_CC_DROPIN="{cc}"
+BRIDGES_DROPIN="{tmp_path}/br.conf"
+table_present() {{ return 0; }}
+_write_torrc_dropins() {{ echo "ExitNodes {{fr}}" > "$EXIT_CC_DROPIN"; }}
+populate_vpn_clients() {{ :; }}
+populate_exempt() {{ :; }}
+populate_exempt_dynamic_hosts() {{ :; }}
+_apply_set() {{ cat >/dev/null || true; echo "apply_set $1" >> "$MARKER"; }}
+nft() {{ return 0; }}
+systemctl() {{ echo "systemctl $*" >> "$MARKER"; }}
+"""
+    r = _run_harness(tmp_path, '{"tor_mode": true}\n', body)
+    assert r.returncode == 0, r.stderr
+    lines = marker.read_text().splitlines()
+    assert "apply_set tor_exempt" in lines and not any(x.startswith("systemctl") for x in lines)
+    assert "torrc inchangé" in r.stderr + r.stdout
