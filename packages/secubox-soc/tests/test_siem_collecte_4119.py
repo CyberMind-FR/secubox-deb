@@ -90,3 +90,18 @@ def test_autotest_et_box_ne_sont_pas_le_lan_4125(tmp_path, monkeypatch):
                          for ip in ("198.51.100.77", "198.51.100.78", "9.9.9.9")))
     v = S.lire(now)
     assert v["autotest_ecarte"] == {"nft": 2} and [e["ip"] for e in v["evenements"]] == ["9.9.•.•"]
+
+
+def test_empreintes_config_sans_secrets_4131(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "RACINE", str(tmp_path))
+    (tmp_path / "etc/secubox/secrets").mkdir(parents=True)
+    (tmp_path / "etc/secubox/waf").mkdir()
+    (tmp_path / "etc/secubox/haproxy.toml").write_text("a")
+    (tmp_path / "etc/secubox/waf/deception.toml").write_text("mode = 'auto'")
+    (tmp_path / "etc/secubox/secrets/cle.toml").write_text("NE PAS LIRE")
+    e1 = C.empreintes()
+    assert set(e1) == {"/etc/secubox/haproxy.toml", "/etc/secubox/waf/deception.toml"}
+    assert C.changements_config({}, e1, 1.0) == []                     # premier passage : référence
+    (tmp_path / "etc/secubox/haproxy.toml").write_text("b")
+    ev = C.changements_config(e1, C.empreintes(), 2.0)
+    assert [(e["quoi"], e["chemin"]) for e in ev] == [("config_modifie", "/etc/secubox/haproxy.toml")]

@@ -60,7 +60,8 @@ SOURCES: List[Tuple[str, str, str, str, int]] = [
     ("antirootkit", "Antirootkit — pouls", "N0", "/var/lib/secubox/antirootkit/pouls.json", 3600),
     ("sentinel", "sentinel — verdicts C2", "N5", "/var/lib/secubox/sentinel/verdicts.db", 86400),
     ("netstats", "Compteurs nft (hub)", "N1", "/var/lib/secubox/hub/netstats.db", 600),
-    ("sante", "Santé des services", "N0", "/var/cache/secubox/health/status.json", 900),
+    # #4131 : status.json était écrit par la sonde des vhosts (retirée, #4129) ; modules.json = module-prober.
+    ("sante", "Santé des modules", "N0", "/var/cache/secubox/health/modules.json", 900),
     ("garde", "Garde (isolements LAN)", "N5", "/var/lib/secubox/garde/garde.db", 86400),
     # #4123 : connexions anormales seulement (dontlog-normal), relevées du journal système par le collecteur.
     ("haproxy", "HAProxy — connexions anormales", "N2", "/var/lib/secubox/siem/haproxy.jsonl", 86400),
@@ -70,6 +71,7 @@ SOURCES: List[Tuple[str, str, str, str, int]] = [
     ("ssh", "Sessions SSH ouvertes", "N0", "/var/lib/secubox/siem/ssh-sessions.jsonl", 30 * 86400),
     ("sudo", "Usage de sudo", "N0", "/var/lib/secubox/siem/sudo.jsonl", 30 * 86400),
     ("paquets", "Paquets installés / retirés", "N0", "/var/lib/secubox/siem/paquets.jsonl", 30 * 86400),
+    ("config", "Configuration (empreintes)", "N0", "/var/lib/secubox/siem/config.jsonl", 30 * 86400),
     ("integrite", "Intégrité des paquets (debsums)", "N0", "/var/lib/secubox/siem/integrite.json", 2 * 86400),
 ]
 
@@ -228,6 +230,12 @@ def _norm_haproxy(d: dict) -> Optional[dict]:
             "quoi": f"{d.get('frontal') or '?'} · {st or 'tcp'} · {d.get('etat') or ''}"[:160], "ip": d.get("ip")}
 
 
+def _norm_config(d: dict) -> Optional[dict]:
+    sensible = any(k in str(d.get("chemin")) for k in ("sudoers", "sshd", "authorized_keys", "nftables"))
+    return {"ts": _epoque(d.get("ts")), "source": "config", "gravite": "haute" if sensible else "moyenne",
+            "quoi": f"{d.get('quoi') or 'config'} · {d.get('chemin') or '?'}"[:160], "ip": None}
+
+
 NORMALISEURS: List[Tuple[str, Callable[[dict], Optional[dict]]]] = [
     ("/var/log/secubox/waf/waf-threats.log", _norm_waf),
     ("/var/lib/secubox/waf/bans.jsonl", _norm_ban),
@@ -237,6 +245,7 @@ NORMALISEURS: List[Tuple[str, Callable[[dict], Optional[dict]]]] = [
     ("/var/lib/secubox/siem/sudo.jsonl", _norm_sudo),
     ("/var/lib/secubox/siem/paquets.jsonl", _norm_paquet),
     ("/var/lib/secubox/siem/haproxy.jsonl", _norm_haproxy),
+    ("/var/lib/secubox/siem/config.jsonl", _norm_config),
 ]
 
 
@@ -318,21 +327,12 @@ def angles_morts(sources: List[dict]) -> List[dict]:
         ajoute("ssh_reussi", "Connexions SSH réussies", "haute", "N0",
                "authwatch ne retient que les échecs ; aucune trace des sessions ouvertes.",
                "compter les ouvertures de session et alerter hors LAN et maillage")
-    vus = [_existe(f"/etc/audit/rules.d/{n}") for n in ("50-secubox.rules", "50-secubox-conf.rules")]
-    if True in vus:
-        pass
-    elif None in vus:
-        # /etc/audit/rules.d est réservé à root : le SOC ne peut pas le lire. On se replie sur le marqueur que le paquet
-        # qui livrera la règle posera (lisible), sinon l'angle est dit non vérifiable plutôt que deviné.
-        if not _existe("/usr/share/secubox/audit/50-secubox.rules"):
-            ajoute("auditd_conf", "Modifications de /etc/secubox, sudoers, sshd_config", "haute", "N0",
-                   "aucune règle auditd de surveillance de la configuration n'est livrée par un paquet "
-                   "(/etc/audit/rules.d n'est pas lisible par le SOC).",
-                   "livrer la règle auditd déjà écrite (common/audit/50-secubox.rules)")
-    else:
+    # #4131 : les règles auditd `-w` sont inertes sur le noyau de gk2 ; le collecteur suit la configuration par
+    # empreinte (config.jsonl). L'angle n'est ouvert que si ce suivi n'existe pas.
+    if not _existe("/var/lib/secubox/siem/config.jsonl"):
         ajoute("auditd_conf", "Modifications de /etc/secubox, sudoers, sshd_config", "haute", "N0",
-               "aucune règle auditd de surveillance de la configuration dans /etc/audit/rules.d/.",
-               "livrer la règle auditd déjà écrite (common/audit/50-secubox.rules)")
+               "aucun suivi des fichiers de configuration (empreintes du collecteur absentes).",
+               "activer secubox-soc-siem-collecte.timer")
     if not _existe("/var/lib/secubox/siem/sudo.jsonl"):
         ajoute("sudo", "Usage de sudo", "moyenne", "N0", "aucun lecteur de pam_unix ni des lignes COMMAND= de sudo.",
                "source journald sudo")
