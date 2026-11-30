@@ -58,7 +58,8 @@ SOURCES: List[Tuple[str, str, str, str, int]] = [
     ("anomalie", "Anomalies réseau", "N5", "/var/lib/secubox/network-anomaly/alerts.jsonl", 86400),
     ("audit", "Audit CSPN", "N0", "/var/log/secubox/audit.log", 3600),
     ("antirootkit", "Antirootkit — pouls", "N0", "/var/lib/secubox/antirootkit/pouls.json", 3600),
-    ("sentinel", "sentinel — verdicts C2", "N5", "/var/lib/secubox/sentinel/verdicts.db", 86400),
+    # #4133 : sentinel n'écrit pas verdicts.db ; sa sortie vivante est overlay/ (flux rafraîchi chaque nuit).
+    ("sentinel", "sentinel — flux de menaces", "N5", "/var/lib/secubox/sentinel/overlay", 2 * 86400),
     ("netstats", "Compteurs nft (hub)", "N1", "/var/lib/secubox/hub/netstats.db", 600),
     # #4131 : status.json était écrit par la sonde des vhosts (retirée, #4129) ; modules.json = module-prober.
     ("sante", "Santé des modules", "N0", "/var/cache/secubox/health/modules.json", 900),
@@ -76,12 +77,34 @@ SOURCES: List[Tuple[str, str, str, str, int]] = [
 ]
 
 
+def _sondes() -> Dict[str, Any]:
+    """Horodatages relevés par le collecteur root pour les capteurs dont le dossier est fermé au SOC (#4133)."""
+    try:
+        d = json.loads(_p("/var/lib/secubox/siem/sondes.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
 def etat_sources(maintenant: float) -> List[Dict[str, Any]]:
     out = []
+    relevees = _sondes()
     for ident, nom, couche, chemin, rythme in SOURCES:
         f = _p(chemin)
         try:
             st = f.stat()
+        except PermissionError:
+            r = relevees.get(chemin)
+            if isinstance(r, dict) and isinstance(r.get("mtime"), (int, float)):
+                age = max(0, int(maintenant - r["mtime"]))
+                taille = int(r.get("taille") or 0)
+                etat = "vide" if taille == 0 else ("vivante" if age <= rythme else "muette")
+                out.append({"id": ident, "nom": nom, "couche": couche, "chemin": chemin, "etat": etat, "age_s": age,
+                            "taille": taille})
+            else:                           # dossier fermé et aucun relevé : on le dit, on ne conclut pas à l'absence
+                out.append({"id": ident, "nom": nom, "couche": couche, "chemin": chemin, "etat": "illisible",
+                            "age_s": None, "taille": None})
+            continue
         except OSError:
             out.append({"id": ident, "nom": nom, "couche": couche, "chemin": chemin, "etat": "absente", "age_s": None,
                         "taille": None})
