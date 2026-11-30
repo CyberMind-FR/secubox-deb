@@ -25,6 +25,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable, List, Optional
 
+try:
+    from . import siem_tendances as T
+except ImportError:                    # lancé comme script par l'unité root
+    import siem_tendances as T  # type: ignore[no-redef]
+
 DOSSIER = Path(os.environ.get("SECUBOX_SIEM_DOSSIER", "/var/lib/secubox/siem"))
 DPKG_LOG = Path(os.environ.get("SECUBOX_SIEM_DPKG", "/var/log/dpkg.log"))
 RACINE = os.environ.get("SECUBOX_SIEM_RACINE", "")
@@ -197,8 +202,10 @@ def _ecrire_etat(e: dict) -> None:
     os.replace(tmp, DOSSIER / "collecte-etat.json")
 
 
-def journal(curseur: Optional[str]) -> tuple[List[dict], List[dict], Optional[str], int, List[dict]]:
-    cmd = ["journalctl", "-o", "json", "--no-pager", "-t", "sshd", "-t", "sshd-session", "-t", "sudo", "-t", "haproxy"]
+def journal(curseur: Optional[str], stats: Optional[dict] = None) -> tuple[List[dict], List[dict], Optional[str], int, List[dict]]:
+    """Tout le journal système depuis le curseur, champs réduits (#4139) : SSH, sudo et HAProxy deviennent des événements ;
+    chaque ligne est COMPTÉE dans `stats` (par source et par gravité) pour les tendances, sans rien garder de son texte."""
+    cmd = ["journalctl", "-o", "json", "--no-pager", "--output-fields=MESSAGE,SYSLOG_IDENTIFIER,PRIORITY"]
     cmd += ["--after-cursor", curseur] if curseur else ["--since", "-10min"]
     sortie = subprocess.run(cmd, capture_output=True, text=True, timeout=120).stdout
     ssh, sudo, dernier, services, hap = [], [], curseur, 0, []
@@ -208,6 +215,10 @@ def journal(curseur: Optional[str]) -> tuple[List[dict], List[dict], Optional[st
         except ValueError:
             continue
         dernier = d.get("__CURSOR") or dernier
+        if stats is not None:
+            _compter(stats, d)
+        if d.get("SYSLOG_IDENTIFIER") not in ("sshd", "sshd-session", "sudo", "haproxy"):
+            continue
         msg = d.get("MESSAGE")
         if not isinstance(msg, str):
             continue
@@ -229,6 +240,68 @@ def journal(curseur: Optional[str]) -> tuple[List[dict], List[dict], Optional[st
     return ssh, sudo, dernier, services, hap
 
 
+def _compter(stats: dict, d: dict) -> None:
+    stats["journal"] = stats.get("journal", 0) + 1
+    try:
+        prio = int(d.get("PRIORITY", 6))
+    except (TypeError, ValueError):
+        prio = 6
+    if prio <= 3:
+        stats["erreurs"] = stats.get("erreurs", 0) + 1
+    elif prio == 4:
+        stats["avertissements"] = stats.get("avertissements", 0) + 1
+    src = d.get("SYSLOG_IDENTIFIER")
+    src = src if isinstance(src, str) and src else "?"
+    sources = stats.setdefault("sources", {})
+    sources[src[:40]] = sources.get(src[:40], 0) + 1
+
+
+def requetes_dns(curseur: Optional[str]) -> tuple[int, Optional[str]]:
+    """Lignes de l'espace de journal « dns » (Unbound, #4137) depuis le curseur : un compte, rien d'autre."""
+    cmd = ["journalctl", "--namespace=dns", "-o", "cat", "-q", "--no-pager", "--show-cursor"]
+    cmd += ["--after-cursor", curseur] if curseur else ["--since", "-5min"]
+    try:
+        sortie = subprocess.run(cmd, capture_output=True, text=True, timeout=120).stdout
+    except (OSError, subprocess.SubprocessError):
+        return 0, curseur
+    n, nouveau = 0, curseur
+    for ligne in sortie.splitlines():
+        if ligne.startswith("-- cursor: "):
+            nouveau = ligne[len("-- cursor: "):].strip()
+        elif ligne:
+            n += 1
+    return n, nouveau
+
+
+def charge_memoire() -> tuple[Optional[float], Optional[float]]:
+    try:
+        charge = float(Path(RACINE + "/proc/loadavg").read_text().split()[0])
+        info = dict(x.split(":", 1) for x in Path(RACINE + "/proc/meminfo").read_text().splitlines() if ":" in x)
+        total = int(info["MemTotal"].split()[0])
+        dispo = int(info["MemAvailable"].split()[0])
+        return charge, round(100.0 * (total - dispo) / total, 1)
+    except (OSError, ValueError, KeyError, IndexError, ZeroDivisionError):
+        return None, None
+
+
+def tendances(n: dict, stats: dict, dns: int, maintenant: float) -> None:
+    f = DOSSIER / "tendances.json"
+    try:
+        tend = json.loads(f.read_text())
+    except (OSError, ValueError):
+        tend = {}
+    charge, mem = charge_memoire()
+    compteurs = {k: stats.get(k, 0) for k in ("journal", "erreurs", "avertissements")}
+    compteurs.update({"dns": dns, "ssh": n["ssh"], "sudo": n["sudo"], "sudo_services": n["sudo_services"],
+                      "paquets": n["paquets"], "haproxy": n["haproxy"], "config": n["config"], "drops": n["nft"]})
+    T.cumuler(tend, maintenant, compteurs, stats.get("sources"), charge, mem)
+    T.elaguer(tend, maintenant)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(tend, separators=(",", ":")))
+    os.chmod(tmp, 0o640)
+    os.replace(tmp, f)
+
+
 def dpkg(etat: dict) -> List[dict]:
     try:
         st = DPKG_LOG.stat()
@@ -248,7 +321,9 @@ def dpkg(etat: dict) -> List[dict]:
 def main() -> int:
     DOSSIER.mkdir(parents=True, exist_ok=True)
     etat = _etat()
-    ssh, sudo, curseur, services, hap = journal(etat.get("curseur"))
+    stats: dict = {}
+    ssh, sudo, curseur, services, hap = journal(etat.get("curseur"), stats)
+    dns, curseur_dns = requetes_dns(etat.get("curseur_dns"))
     paquets = dpkg(etat)
     emp = empreintes()
     config = changements_config(etat.get("config", {}), emp, time.time())
@@ -262,6 +337,12 @@ def main() -> int:
          "config": _ajouter("config.jsonl", config), "nft": _ajouter("drops.jsonl", drops)}
     if curseur:
         etat["curseur"] = curseur
+    if curseur_dns:
+        etat["curseur_dns"] = curseur_dns
+    try:
+        tendances(n, stats, dns, time.time())
+    except OSError:
+        pass
     tmp = DOSSIER / "sondes.json.tmp"
     tmp.write_text(json.dumps(sondes()))
     os.chmod(tmp, 0o640)

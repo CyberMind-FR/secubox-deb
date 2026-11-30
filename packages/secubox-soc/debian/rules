@@ -18,3 +18,8 @@ override_dh_auto_install:
 	install -m 644 debian/secubox-soc-siem-collecte.timer debian/secubox-soc/usr/lib/systemd/system/
 	install -m 644 debian/secubox-soc-siem-integrite.service debian/secubox-soc/usr/lib/systemd/system/
 	install -m 644 debian/secubox-soc-siem-integrite.timer debian/secubox-soc/usr/lib/systemd/system/
+	# #4139 : journal sobre — LogLevelMax=notice sur les oneshot fréquents, pas de session PAM pour le sudo des services
+	grep -v '^\s*\(#\|$$\)' journal-sobre/unites | while read -r u; do \
+	  install -D -m 644 journal-sobre/90-secubox-journal-sobre.conf debian/secubox-soc/usr/lib/systemd/system/$$u.service.d/90-secubox-journal-sobre.conf; done
+	visudo -cf journal-sobre/sudoers
+	install -D -m 440 journal-sobre/sudoers debian/secubox-soc/etc/sudoers.d/secubox-soc-journal-sobre

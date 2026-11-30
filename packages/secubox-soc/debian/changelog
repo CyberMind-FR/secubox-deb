@@ -1,3 +1,12 @@
+secubox-soc (1.24.0-1~trixie1) trixie; urgency=medium
+
+  * SIEM tendances (ref #4139) : résumé quotidien (journal par source et gravité, DNS,
+    événements SIEM, charge, mémoire) gardé 730 jours ; section « Tendances » de la page.
+  * Journal sobre (ref #4139) : LogLevelMax=notice sur ~40 oneshot fréquents ;
+    sudo des comptes de service sans session PAM.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 17:00:00 +0100
+
 secubox-soc (1.23.0-1~trixie1) trixie; urgency=medium
 
   * SBX-SIEM (ref #4135) : le collecteur relève les compteurs nft nommés

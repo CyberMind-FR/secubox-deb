@@ -87,6 +87,19 @@ def _sondes() -> Dict[str, Any]:
     return d if isinstance(d, dict) else {}
 
 
+def _tendances(maintenant: float) -> Dict[str, Any]:
+    """Résumés quotidiens du collecteur (#4139) : 30 derniers jours + cumul par mois, 2 ans au plus."""
+    try:
+        from . import siem_tendances as T
+    except ImportError:
+        import siem_tendances as T  # type: ignore[no-redef]
+    try:
+        d = json.loads(_p("/var/lib/secubox/siem/tendances.json").read_text())
+    except (OSError, ValueError):
+        return {"jours": [], "mois": [], "depuis": None}
+    return T.resume(d if isinstance(d, dict) else {}, maintenant)
+
+
 def etat_sources(maintenant: float) -> List[Dict[str, Any]]:
     out = []
     relevees = _sondes()
@@ -442,6 +455,7 @@ def lire(maintenant: Optional[float] = None) -> Dict[str, Any]:
         "diagnostic": diag,
         "autotest_ecarte": autotest,
         "origines": {o: sum(1 for e in evts if masquer(e.get("ip")) == o) for o in ("box", "LAN", "réservée")},
+        "tendances": _tendances(now),
     }
 
 

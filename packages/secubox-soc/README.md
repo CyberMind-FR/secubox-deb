@@ -299,3 +299,14 @@ apparaît en gravité haute dans `GET /siem`. Pas d'auditd : les règles `-w` so
 `secubox-soc-siem-integrite.timer` (chaque nuit vers 04:20, root, priorité basse) lance `debsums -c` sur les paquets
 `secubox-*` installés et écrit `/var/lib/secubox/siem/integrite.json` (`ts`, `duree_s`, `paquets`, `ecarts`, `erreur`).
 Un écart (fichier modifié ou manquant) apparaît dans `GET /siem` comme angle mort `integrite_ecart` de gravité haute.
+
+## SBX-SIEM — tendances et journal sobre (#4139)
+
+- **Tendances** : à chaque passage (5 min), le collecteur root lit tout le journal système (champs `MESSAGE`,
+  `SYSLOG_IDENTIFIER`, `PRIORITY` seulement) et l'espace `dns` d'Unbound, puis cumule dans
+  `/var/lib/secubox/siem/tendances.json` une ligne par jour : lignes de journal, erreurs, avertissements, requêtes DNS,
+  événements SIEM (SSH, sudo, paquets, HAProxy, config, pare-feu), charge et mémoire (moyenne, pointe), 12 sources
+  principales. 730 jours gardés, aucune adresse ni message. `GET /api/v1/soc/siem` → `tendances` (30 jours + mois).
+- **Journal sobre** : `LogLevelMax=notice` sur ~40 tâches oneshot fréquentes (`journal-sobre/unites`, échecs gardés) ;
+  `/etc/sudoers.d/secubox-soc-journal-sobre` : `!pam_session` pour `secubox` et `secubox-antirootkit` (la ligne
+  `COMMAND=` reste).
