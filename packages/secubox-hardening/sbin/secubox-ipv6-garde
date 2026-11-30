@@ -100,7 +100,10 @@ def prefixes_du_fichier_manuel(texte: str) -> list[str]:
 
 
 def rendre(c: dict, connectes: list[str]) -> str:
-    conf = sorted(set(TOUJOURS) | set(connectes) | set(c["confiance"]), key=lambda x: ipaddress.ip_network(x))
+    # Plages fusionnées : nft refuse deux intervalles qui se recouvrent (« conflicting intervals », vu sur gk2 :
+    # le /64 du LAN est dans le /60 délégué, le /64 des conteneurs dans fc00::/7).
+    conf = [str(n) for n in ipaddress.collapse_addresses(
+        ipaddress.ip_network(x) for x in set(TOUJOURS) | set(connectes) | set(c["confiance"]))]
     ports = ", ".join(str(p) for p in c["ports"])
     return f"""{MARQUE} depuis /etc/secubox/ipv6-garde.toml (#4095) — NE PAS MODIFIER À LA MAIN.
 # SSH et ports internes : jamais depuis l'Internet IPv6 ; le LAN (préfixes connectés) et la confiance déclarée passent.

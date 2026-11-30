@@ -50,7 +50,7 @@ def test_defauts_et_refus(tmp_path):
 def test_rendu_lan_connecte_et_confiance():
     texte = g.rendre({"confiance": ["2001:db8:dec:c4e0::/60"], "ports": [22, 9080]}, ["2001:db8:dec:c4e1::/64"])
     assert texte.startswith(g.MARQUE) and "flush ruleset" not in texte
-    for p in ("::1/128", "fe80::/10", "fc00::/7", "2001:db8:dec:c4e0::/60", "2001:db8:dec:c4e1::/64"):
+    for p in ("::1/128", "fe80::/10", "fc00::/7", "2001:db8:dec:c4e0::/60"):      # c4e1::/64 est dans le /60 : fusionné
         assert p in texte
     chaine = texte.split("chain input")[1]
     assert chaine.index("@confiance return") < chaine.index("th dport { 22, 9080 }")
@@ -120,3 +120,13 @@ def test_le_rendu_remplace_la_table_manuelle(tmp_path):
     script = f"nft -f - <<'X'\n{MANUEL}X\nnft -f - <<'X'\n{rendu}X\nnft list table inet secubox_ipv6_garde | grep -c 'set confiance'\n"
     r = subprocess.run(["unshare", "-rn", "bash", "-c", script], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0 and r.stdout.strip() == "1", r.stdout + r.stderr
+
+
+def test_plages_qui_se_recouvrent_fusionnees():
+    """Cas de gk2 : le /64 du LAN dans le /60 délégué, un /64 de conteneurs dans fc00::/7 — nft refusait le rendu."""
+    texte = g.rendre({"confiance": ["2001:db8:dec:c4e0::/60"], "ports": [22]}, ["2001:db8:dec:c4e0::/64", "fc42:5009:1:2::/64"])
+    assert "2001:db8:dec:c4e0::/64" not in texte and "fc42:5009" not in texte and "2001:db8:dec:c4e0::/60" in texte
+    if shutil.which("unshare") and shutil.which("nft") \
+            and subprocess.run(["unshare", "-rn", "nft", "list", "ruleset"], capture_output=True).returncode == 0:
+        r = subprocess.run(["unshare", "-rn", "nft", "-c", "-f", "-"], input=texte, capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
