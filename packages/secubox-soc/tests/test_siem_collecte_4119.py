@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""SBX-SIEM collecteur N0 (#4119) : SSH, sudo, dpkg ; angles morts refermés ; aucune adresse en clair."""
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from api import siem as S  # noqa: E402
+from api import siem_collecte as C  # noqa: E402
+
+
+def test_lignes_ssh_sudo_dpkg():
+    e = C.lire_ssh("Accepted publickey for root from 9.9.9.9 port 4242 ssh2: ED25519 SHA256:x", 1.0)
+    assert e["compte"] == "root" and e["hors_confiance"] is True
+    assert C.lire_ssh("Accepted publickey for root from 192.168.1.10 port 1 ssh2", 1.0)["hors_confiance"] is False
+    assert C.lire_ssh("Failed password for root from 1.2.3.4 port 1", 1.0) is None
+    s = C.lire_sudo("secubox : PWD=/ ; USER=root ; COMMAND=/usr/sbin/wafctl ban x", 1.0)
+    assert s["compte"] == "secubox" and s["cible"] == "root" and s["commande"].startswith("/usr/sbin/wafctl")
+    d = C.lire_dpkg("2026-11-30 10:00:01 status installed secubox-soc:all 1.17.0-1~trixie1")
+    assert d["quoi"] == "installe" and d["paquet"] == "secubox-soc" and d["version"] == "1.17.0-1~trixie1"
+    assert C.lire_dpkg("2026-11-30 10:00:01 status unpacked secubox-soc:all 1.17.0") is None
+
+
+def test_dpkg_reprend_au_decalage_et_part_de_maintenant(tmp_path, monkeypatch):
+    log = tmp_path / "dpkg.log"
+    log.write_text("2026-11-30 09:00:00 status installed vieux:all 1\n")
+    monkeypatch.setattr(C, "DPKG_LOG", log)
+    etat = {}
+    assert C.dpkg(etat) == []                      # premier passage : pas l'historique
+    with open(log, "a") as h:
+        h.write("2026-11-30 10:00:00 status installed neuf:arm64 2\n2026-11-30 10:00:01 remove x:all 3")
+    assert [e["paquet"] for e in C.dpkg(etat)] == ["neuf"]   # ligne incomplète gardée pour le passage suivant
+    with open(log, "a") as h:
+        h.write("\n")
+    assert [e["paquet"] for e in C.dpkg(etat)] == ["x"]
+
+
+def test_angles_morts_refermes_et_ip_masquee(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "RACINE", tmp_path)
+    d = tmp_path / "var/lib/secubox/siem"
+    d.mkdir(parents=True)
+    now = time.time()
+    (d / "ssh-sessions.jsonl").write_text(json.dumps(
+        {"ts": now - 10, "quoi": "ssh_ouvert", "methode": "publickey", "compte": "root", "ip": "9.9.9.9",
+         "hors_confiance": True}) + "\n")
+    (d / "sudo.jsonl").write_text("")
+    (d / "paquets.jsonl").write_text("")
+    ids = {a["id"] for a in S.angles_morts(S.etat_sources(now))}
+    assert not {"ssh_reussi", "sudo", "paquets"} & ids
+    ev = [e for e in S.evenements(now) if e["source"] == "ssh"]
+    assert ev and ev[0]["gravite"] == "haute" and "9.9.9.9" not in json.dumps(ev[0]["quoi"])
+
+
+def test_sudo_des_services_comptes_pas_journalises(monkeypatch):
+    lignes = [{"__CURSOR": "c1", "__REALTIME_TIMESTAMP": "1000000", "SYSLOG_IDENTIFIER": "sudo",
+               "MESSAGE": " secubox : PWD=/ ; USER=root ; COMMAND=/sbin/nft -j list"},
+              {"__CURSOR": "c2", "__REALTIME_TIMESTAMP": "2000000", "SYSLOG_IDENTIFIER": "sudo",
+               "MESSAGE": "gerald : TTY=pts/0 ; PWD=/root ; USER=root ; COMMAND=/bin/bash"},
+              {"__CURSOR": "c3", "__REALTIME_TIMESTAMP": "3000000", "SYSLOG_IDENTIFIER": "sshd-session",
+               "MESSAGE": "Accepted publickey for root from 192.168.1.10 port 5 ssh2"}]
+
+    class R:
+        stdout = "\n".join(json.dumps(x) for x in lignes)
+    monkeypatch.setattr(C.subprocess, "run", lambda *a, **k: R())
+    ssh, sudo, curseur, services = C.journal("c0")
+    assert services == 1 and [e["compte"] for e in sudo] == ["gerald"] and len(ssh) == 1 and curseur == "c3"

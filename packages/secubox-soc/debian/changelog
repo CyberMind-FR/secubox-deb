@@ -1,3 +1,14 @@
+secubox-soc (1.17.0-1~trixie1) trixie; urgency=medium
+
+  * SBX-SIEM (ref #4119) : collecteur root minuté (5 min) des sessions SSH
+    ouvertes, de sudo (comptes humains ; services comptés) et des paquets
+    installés ou retirés, vers /var/lib/secubox/siem/*.jsonl lisibles par le
+    SOC. Une session SSH depuis une adresse publique remonte en gravité haute.
+    Ferme les angles morts ssh_reussi, sudo et paquets sans auditd (règles -w
+    inertes sur le noyau de gk2).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 12:00:00 +0100
+
 secubox-soc (1.16.1-1~trixie1) trixie; urgency=medium
 
   * SBX-SIEM (ref #4116) : un dossier réservé à root (/etc/audit/rules.d sur

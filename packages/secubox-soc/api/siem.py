@@ -63,6 +63,12 @@ SOURCES: List[Tuple[str, str, str, str, int]] = [
     ("sante", "Santé des services", "N0", "/var/cache/secubox/health/status.json", 900),
     ("garde", "Garde (isolements LAN)", "N5", "/var/lib/secubox/garde/garde.db", 86400),
     ("haproxy", "Journal HAProxy", "N2", "/var/log/secubox/haproxy.log", 3600),
+    # Collecteur N0 (#4119) : le fichier peut rester sans écriture longtemps (aucune session, aucun paquet) ;
+    # c'est l'état du passage qui prouve que le collecteur tourne.
+    ("collecte", "Collecteur SSH / sudo / paquets", "N0", "/var/lib/secubox/siem/collecte-etat.json", 900),
+    ("ssh", "Sessions SSH ouvertes", "N0", "/var/lib/secubox/siem/ssh-sessions.jsonl", 30 * 86400),
+    ("sudo", "Usage de sudo", "N0", "/var/lib/secubox/siem/sudo.jsonl", 30 * 86400),
+    ("paquets", "Paquets installés / retirés", "N0", "/var/lib/secubox/siem/paquets.jsonl", 30 * 86400),
 ]
 
 
@@ -176,11 +182,32 @@ def _norm_audit(d: dict) -> Optional[dict]:
             "quoi": f"{d.get('module') or d.get('source') or ''} · {quoi}"[:160], "ip": None}
 
 
+def _norm_ssh(d: dict) -> Optional[dict]:
+    hors = bool(d.get("hors_confiance"))
+    return {"ts": _epoque(d.get("ts")), "source": "ssh", "gravite": "haute" if hors else "info",
+            "quoi": f"session SSH {d.get('compte') or '?'} ({d.get('methode') or '?'})"
+                    + (" · hors LAN et maillage" if hors else ""), "ip": d.get("ip")}
+
+
+def _norm_sudo(d: dict) -> Optional[dict]:
+    return {"ts": _epoque(d.get("ts")), "source": "sudo", "gravite": "info",
+            "quoi": f"sudo {d.get('compte') or '?'} → {d.get('cible') or '?'} · {d.get('commande') or ''}"[:160],
+            "ip": None}
+
+
+def _norm_paquet(d: dict) -> Optional[dict]:
+    return {"ts": _epoque(d.get("ts")), "source": "paquets", "gravite": "info",
+            "quoi": f"{d.get('quoi') or 'paquet'} · {d.get('paquet') or '?'} {d.get('version') or ''}"[:160], "ip": None}
+
+
 NORMALISEURS: List[Tuple[str, Callable[[dict], Optional[dict]]]] = [
     ("/var/log/secubox/waf/waf-threats.log", _norm_waf),
     ("/var/lib/secubox/waf/bans.jsonl", _norm_ban),
     ("/var/lib/secubox/dns-guard/alerts.jsonl", _norm_dns),
     ("/var/log/secubox/audit.log", _norm_audit),
+    ("/var/lib/secubox/siem/ssh-sessions.jsonl", _norm_ssh),
+    ("/var/lib/secubox/siem/sudo.jsonl", _norm_sudo),
+    ("/var/lib/secubox/siem/paquets.jsonl", _norm_paquet),
 ]
 
 
