@@ -146,7 +146,13 @@ func (s *Server) publierMesuresUneFois(chemin string, now time.Time) error {
 	}
 	mettreAuGroupeLecteur(tmp)
 	_ = os.Chmod(tmp, 0o640)
-	return os.Rename(tmp, filepath.Clean(chemin))
+	if err := os.Rename(tmp, filepath.Clean(chemin)); err != nil {
+		return err
+	}
+	if s.leurresPropositions != "" { // #4103 : cran DECEIVE en mode propose, tiré des mêmes mesures
+		return ecrirePropositionsLeurre(s.leurresPropositions, ms, now)
+	}
+	return nil
 }
 
 // publierMesures réécrit le fichier toutes les `pas`.

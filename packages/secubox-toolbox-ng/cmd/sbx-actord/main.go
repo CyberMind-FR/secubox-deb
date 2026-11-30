@@ -50,13 +50,14 @@ func main() {
 				"DISTINCT de --retention : ce qu'on garde et ce qu'on recharge en "+
 				"mémoire n'ont pas les mêmes contraintes. Le rejeu est linéaire "+
 				"(~220 µs/événement sur la cible) et l'API reste fermée pendant")
-		queue      = flag.Int("queue", 4096, "profondeur de la file d'ingestion (backpressure)")
-		workers    = flag.Int("workers", 1, "nombre de workers d'écriture (#3321 : 1 par défaut, bbolt n'admet qu'un écrivain)")
-		mesPath    = flag.String("mesures", "", "fichier où publier les mesures de l'échelle de réponse (délai, défi, tarpit, ban, quarantaine) ; vide = désactivé")
-		propsPath  = flag.String("propositions", "", "fichier où publier les propositions de blocage (acteurs en DENY/QUARANTINE) ; vide = désactivé")
-		replayPath = flag.String("replay", "", "rejoue un journal NDJSON d'enveloppes (calibration RFC-0013 §13) puis quitte")
-		sinceDur   = flag.Duration("since", 0, "avec --replay : ne rejoue que les événements plus récents que cette durée")
-		geoipASN   = flag.String("geoip-asn", "/var/lib/GeoIP/GeoLite2-ASN.mmdb",
+		queue        = flag.Int("queue", 4096, "profondeur de la file d'ingestion (backpressure)")
+		workers      = flag.Int("workers", 1, "nombre de workers d'écriture (#3321 : 1 par défaut, bbolt n'admet qu'un écrivain)")
+		leurresProps = flag.String("leurres-propositions", "", "fichier des adresses candidates au détournement vers un leurre (cran DECEIVE, mode propose, #4103) ; vide = désactivé")
+		mesPath      = flag.String("mesures", "", "fichier où publier les mesures de l'échelle de réponse (délai, défi, tarpit, ban, quarantaine) ; vide = désactivé")
+		propsPath    = flag.String("propositions", "", "fichier où publier les propositions de blocage (acteurs en DENY/QUARANTINE) ; vide = désactivé")
+		replayPath   = flag.String("replay", "", "rejoue un journal NDJSON d'enveloppes (calibration RFC-0013 §13) puis quitte")
+		sinceDur     = flag.Duration("since", 0, "avec --replay : ne rejoue que les événements plus récents que cette durée")
+		geoipASN     = flag.String("geoip-asn", "/var/lib/GeoIP/GeoLite2-ASN.mmdb",
 			"base MaxMind des ASN, lue LOCALEMENT (\"\" = désactivée) : ASN des sources dont l'enveloppe n'en porte pas (#3919)")
 		reseauxClasses = flag.String("reseaux-classes",
 			"/usr/share/secubox/waf/reseaux-classes.toml,/etc/secubox/waf/reseaux-classes.toml",
@@ -143,6 +144,7 @@ func main() {
 	if *propsPath != "" {
 		go srv.publierPropositions(*propsPath, publicationPas)
 	}
+	srv.leurresPropositions = *leurresProps
 	if *mesPath != "" {
 		go srv.publierMesures(*mesPath, mesuresPas)
 	}
