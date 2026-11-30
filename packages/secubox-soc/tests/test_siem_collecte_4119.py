@@ -125,3 +125,23 @@ def test_capteur_ferme_releve_par_le_collecteur_4133(tmp_path, monkeypatch):
                                                                                           "taille": 203}}))
     etat = {s["id"]: s for s in S.etat_sources(now)}
     assert etat["antirootkit"]["etat"] == "vivante" and etat["antirootkit"]["age_s"] == 60
+
+
+def test_compteurs_nft_deltas_et_angle_referme_4135(tmp_path, monkeypatch):
+    class R:
+        stdout = json.dumps({"nftables": [{"metainfos": {}}, {"counter": {"family": "inet", "table": "filter",
+                                                                        "name": "sbx_drop_input_policy", "packets": 700}}]})
+    monkeypatch.setattr(C.subprocess, "run", lambda *a, **k: R())
+    apres = C.compteurs_nft()
+    assert apres == {"filter/sbx_drop_input_policy": 700}
+    assert C.deltas_nft({}, apres, 1.0) == []                                        # référence
+    ev = C.deltas_nft({"filter/sbx_drop_input_policy": 634}, apres, 2.0)
+    assert ev == [{"ts": 2.0, "quoi": "nft", "table": "filter", "compteur": "sbx_drop_input_policy", "paquets": 66}]
+    assert C.deltas_nft({"filter/sbx_drop_input_policy": 900}, apres, 3.0)[0]["paquets"] == 700   # rechargé
+    monkeypatch.setattr(S, "RACINE", tmp_path)
+    d = tmp_path / "var/lib/secubox/siem"
+    d.mkdir(parents=True)
+    (d / "drops.jsonl").write_text(json.dumps(ev[0] | {"ts": time.time()}) + "\n")
+    now = time.time()
+    assert "drops_nft" not in {a["id"] for a in S.angles_morts(S.etat_sources(now))}
+    assert any(e["source"] == "pare-feu" and "+66" in e["quoi"] for e in S.evenements(now))

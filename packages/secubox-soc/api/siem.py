@@ -72,6 +72,7 @@ SOURCES: List[Tuple[str, str, str, str, int]] = [
     ("ssh", "Sessions SSH ouvertes", "N0", "/var/lib/secubox/siem/ssh-sessions.jsonl", 30 * 86400),
     ("sudo", "Usage de sudo", "N0", "/var/lib/secubox/siem/sudo.jsonl", 30 * 86400),
     ("paquets", "Paquets installés / retirés", "N0", "/var/lib/secubox/siem/paquets.jsonl", 30 * 86400),
+    ("drops", "Pare-feu — compteurs nommés", "N1", "/var/lib/secubox/siem/drops.jsonl", 30 * 86400),
     ("config", "Configuration (empreintes)", "N0", "/var/lib/secubox/siem/config.jsonl", 30 * 86400),
     ("integrite", "Intégrité des paquets (debsums)", "N0", "/var/lib/secubox/siem/integrite.json", 2 * 86400),
 ]
@@ -259,6 +260,12 @@ def _norm_config(d: dict) -> Optional[dict]:
             "quoi": f"{d.get('quoi') or 'config'} · {d.get('chemin') or '?'}"[:160], "ip": None}
 
 
+def _norm_drops(d: dict) -> Optional[dict]:
+    n = d.get("paquets") if isinstance(d.get("paquets"), int) else 0
+    return {"ts": _epoque(d.get("ts")), "source": "pare-feu", "gravite": "moyenne" if n >= 1000 else "basse",
+            "quoi": f"{d.get('compteur') or '?'} · +{n} paquets ({d.get('table') or '?'})"[:160], "ip": None}
+
+
 NORMALISEURS: List[Tuple[str, Callable[[dict], Optional[dict]]]] = [
     ("/var/log/secubox/waf/waf-threats.log", _norm_waf),
     ("/var/lib/secubox/waf/bans.jsonl", _norm_ban),
@@ -269,6 +276,7 @@ NORMALISEURS: List[Tuple[str, Callable[[dict], Optional[dict]]]] = [
     ("/var/lib/secubox/siem/paquets.jsonl", _norm_paquet),
     ("/var/lib/secubox/siem/haproxy.jsonl", _norm_haproxy),
     ("/var/lib/secubox/siem/config.jsonl", _norm_config),
+    ("/var/lib/secubox/siem/drops.jsonl", _norm_drops),
 ]
 
 
@@ -379,9 +387,10 @@ def angles_morts(sources: List[dict]) -> List[dict]:
         ajoute("haproxy", "Journal d'accès du frontal HAProxy", "moyenne", "N2",
                "le fichier de journal HAProxy est " + ("absent" if not h or h["etat"] == "absente" else "vide") + ".",
                "log global dans defaults (secubox-haproxy) et collecteur SIEM actif")
-    ajoute("drops_nft", "Paquets jetés par le pare-feu (journal noyau)", "basse", "N1",
-           "les préfixes [secubox-rl], SBX-BL-DROP sont écrits au journal noyau mais lus par aucun module.",
-           "compteurs nft nommés plutôt que journal")
+    if not _existe("/var/lib/secubox/siem/drops.jsonl"):
+        ajoute("drops_nft", "Paquets jetés par le pare-feu", "basse", "N1",
+               "les compteurs nft nommés ne sont relevés par aucun passage du collecteur.",
+               "activer secubox-soc-siem-collecte.timer")
     for s in sources:
         if s["etat"] == "muette":
             ajoute("muette_" + s["id"], f"{s['nom']} silencieuse", "basse", s["couche"],

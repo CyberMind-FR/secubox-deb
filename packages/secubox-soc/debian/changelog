@@ -1,3 +1,13 @@
+secubox-soc (1.23.0-1~trixie1) trixie; urgency=medium
+
+  * SBX-SIEM (ref #4135) : le collecteur relève les compteurs nft nommés
+    (nft -j list counters, lecture seule) et journalise leurs hausses dans
+    drops.jsonl ; dernier angle mort (drops_nft) refermé. L'unité perd
+    PrivateNetwork (elle doit voir le pare-feu de l'hôte) ; familles limitées à
+    AF_UNIX et AF_NETLINK.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 16:00:00 +0100
+
 secubox-soc (1.22.0-1~trixie1) trixie; urgency=medium
 
   * SBX-SIEM (ref #4133) : un capteur dont le dossier est fermé au SOC n'est
