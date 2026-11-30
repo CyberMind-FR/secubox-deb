@@ -92,7 +92,8 @@ func classeSonde(chemin string) familleSonde {
 		strings.Contains(p, "manager/html") || strings.Contains(p, "/console"):
 		return sondeAdmin
 	case strings.Contains(p, "phpinfo") || strings.Contains(p, "server-status") ||
-		strings.Contains(p, "/debug") || strings.Contains(p, "actuator"):
+		strings.Contains(p, "/debug") || strings.Contains(p, "actuator") ||
+		strings.Contains(p, "_ignition") || strings.Contains(p, "__clockwork") || strings.Contains(p, "storage/logs"):
 		return sondeInfo
 	case strings.HasSuffix(p, ".sql") || strings.HasSuffix(p, ".zip") ||
 		strings.HasSuffix(p, ".bak") || strings.HasSuffix(p, ".tar.gz"):
@@ -182,6 +183,9 @@ func (l *LeurreHTTP) sert(w http.ResponseWriter, r *http.Request, hote string, j
 	etape, _ := l.theatre.Avance(cle, famille, alea)
 
 	corps, typeMIME := corpsLeurre(famille, hote, jeton)
+	if c, t, ok := sceneChemin(famille, r.URL.Path, hote, jeton); ok { // #4112 : la scène du chemin exact
+		corps, typeMIME = c, t
+	}
 	// Si le visiteur REJOUE une valeur qu'on lui a donnée, on lui accorde ce
 	// que cette valeur promet. Il croit être entré ; il va donc faire ce qu'il
 	// fait UNE FOIS ENTRÉ — et c'est précisément ce qu'on veut voir. Rien
@@ -433,6 +437,9 @@ func (l *LeurreHTTP) LeurrerLe404(resp *http.Response) bool {
 		jeton, alea = l.fil.Marque()
 	}
 	corps, typeMIME := corpsLeurre(famille, r.Host, jeton)
+	if c, t, ok := sceneChemin(famille, r.URL.Path, r.Host, jeton); ok { // #4112
+		corps, typeMIME = c, t
+	}
 
 	if l.theatre != nil {
 		l.theatre.Avance(l.theatre.Cle(clientIP(r), signatureEnTetes(r)), famille, alea)
@@ -527,6 +534,9 @@ func (l *LeurreHTTP) SertAuLieuDeBloquer(w http.ResponseWriter, r *http.Request)
 		jeton, alea = l.fil.Marque()
 	}
 	corps, typeMIME := corpsLeurre(famille, r.Host, jeton)
+	if c, t, ok := sceneChemin(famille, r.URL.Path, r.Host, jeton); ok { // #4112
+		corps, typeMIME = c, t
+	}
 
 	if l.theatre != nil {
 		l.theatre.Avance(l.theatre.Cle(clientIP(r), signatureEnTetes(r)), famille, alea)
