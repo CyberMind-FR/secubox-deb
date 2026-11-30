@@ -1,0 +1,11 @@
+[Unit]
+Description=SecuBox SOC - SBX-SIEM, intégrité des paquets secubox chaque nuit (#4121)
+
+[Timer]
+OnCalendar=*-*-* 04:20
+RandomizedDelaySec=30min
+Persistent=true
+Unit=secubox-soc-siem-integrite.service
+
+[Install]
+WantedBy=timers.target

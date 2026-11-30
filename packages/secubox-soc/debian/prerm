@@ -4,6 +4,7 @@ if [ "$1" = "remove" ]; then
     systemctl disable --now secubox-soc-sade-auto.timer || true
     systemctl stop secubox-soc-sade-auto.service || true
     systemctl disable --now secubox-soc-siem-collecte.timer || true
+    systemctl disable --now secubox-soc-siem-integrite.timer || true
     systemctl stop secubox-soc.service || true
     systemctl disable secubox-soc.service || true
 fi

@@ -293,3 +293,9 @@ son dernier curseur et la suite de `/var/log/dpkg.log`, et ajoute une ligne JSON
 `/var/lib/secubox/siem/` (`ssh-sessions.jsonl`, `sudo.jsonl`, `paquets.jsonl`, état `collecte-etat.json`), en
 `root:secubox 0640`. Les sudo des comptes `secubox*` sont seulement comptés. Une session SSH depuis une adresse publique
 apparaît en gravité haute dans `GET /siem`. Pas d'auditd : les règles `-w` sont inertes sur le noyau de gk2.
+
+## SBX-SIEM — intégrité des paquets (#4121)
+
+`secubox-soc-siem-integrite.timer` (chaque nuit vers 04:20, root, priorité basse) lance `debsums -c` sur les paquets
+`secubox-*` installés et écrit `/var/lib/secubox/siem/integrite.json` (`ts`, `duree_s`, `paquets`, `ecarts`, `erreur`).
+Un écart (fichier modifié ou manquant) apparaît dans `GET /siem` comme angle mort `integrite_ecart` de gravité haute.

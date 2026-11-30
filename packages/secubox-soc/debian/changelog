@@ -1,3 +1,12 @@
+secubox-soc (1.18.0-1~trixie1) trixie; urgency=medium
+
+  * SBX-SIEM (ref #4121) : contrôle d'intégrité nocturne des paquets secubox
+    (debsums -c, priorité basse) vers /var/lib/secubox/siem/integrite.json ;
+    un fichier modifié ou manquant remonte en angle mort de gravité haute.
+    Recommends: debsums.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 12:30:00 +0100
+
 secubox-soc (1.17.0-1~trixie1) trixie; urgency=medium
 
   * SBX-SIEM (ref #4119) : collecteur root minuté (5 min) des sessions SSH
