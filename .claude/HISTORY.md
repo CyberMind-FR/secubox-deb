@@ -11,6 +11,11 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 
 
 
+## 2026-11-30 — SIEM : tendances quotidiennes sur 2 ans, journal sobre (closes #4139)
+
+- secubox-soc 1.24.0 déployé sur gk2 (PR #4140) : le collecteur compte tout le journal (champs réduits) et l'espace `dns`, une ligne par jour gardée 730 jours dans `/var/lib/secubox/siem/tendances.json` (aucune adresse ni message) ; page SIEM : section « Tendances » (13 mini-histogrammes sur 30 jours + tableau mensuel).
+- Journal sobre : `LogLevelMax=notice` sur 42 tâches oneshot fréquentes, sudoers `!pam_session` pour `secubox` et `secubox-antirootkit`. Vérifié sur gk2 : plus de lignes de session PAM ni de Starting/Finished de ces tâches ; journal système ~320 lignes/min (contre ~1 300 avant #4137). Restent bavards : haproxy (anomalies réelles : 504 de l'API WAF, robots en 400), systemd (autres unités).
+
 ## 2026-11-30 — gk2 : redémarrage du 30/11 sans trace, trois causes d'aveuglement corrigées (closes #4137)
 
 - Redémarrage brutal à 09:00:32 UTC (dernière trace 08:59:19) : ni arrêt, ni manque de mémoire, panic=0 (aurait figé), watchdog inactif → coupure d'alimentation ou remise à zéro matérielle, cause non enregistrable.
