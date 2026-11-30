@@ -428,7 +428,7 @@ class File:
 async def faire_mp4(base: Path, ident: str) -> Path:
     """MP4 SUR DEMANDE seulement (route `/mp4`) : jamais produit par la chaîne."""
     etat = lire_etat(base, ident)
-    if etat.get("statut") != "pret" or not etat.get("chronologie"):
+    if etat.get("statut") not in ("pret", "publie") or not etat.get("chronologie"):
         raise RuntimeError("montage non fait : pas de MP4")
     d = dossier(base, ident)
     return await asyncio.to_thread(montage.video, d / "emission.mp3", etat["chronologie"],

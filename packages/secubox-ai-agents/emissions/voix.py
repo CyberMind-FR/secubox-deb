@@ -44,6 +44,28 @@ def cle_fichier(chemin: Path = CLE_DEFAUT, facultative: bool = True) -> Callable
     return lire
 
 
+# Voix fixes (#4079) : les noms OpenAI (nova, onyx…) renvoient tous à la voix par défaut du moteur, au timbre changeant.
+# Une voix est ici conçue par les étiquettes d'OmniVoice et une graine fixe, toujours en français.
+VOIX: Dict[str, Dict[str, Any]] = {
+    "claire": {"nom": "Claire — femme, jeune adulte, voix moyenne", "instruct": "female, young adult, moderate pitch",
+               "seed": 1101},
+    "helene": {"nom": "Hélène — femme, âge mûr, voix grave", "instruct": "female, middle-aged, low pitch", "seed": 1202},
+    "julien": {"nom": "Julien — homme, jeune adulte, voix moyenne", "instruct": "male, young adult, moderate pitch",
+               "seed": 2101},
+    "marc": {"nom": "Marc — homme, âge mûr, voix grave", "instruct": "male, middle-aged, low pitch", "seed": 2202},
+    "yves": {"nom": "Yves — homme âgé, voix grave", "instruct": "male, elderly, low pitch", "seed": 2303},
+}
+
+
+def charge_voix(texte: str, voix: str, format_: str) -> Dict[str, Any]:
+    """Corps de `/v1/audio/speech` : voix du catalogue (étiquettes + graine + fr), sinon identifiant de profil tel quel."""
+    v = VOIX.get(voix)
+    if v:
+        return {"model": "tts-1", "input": texte, "voice": "default", "instruct": v["instruct"], "seed": v["seed"],
+                "language": "fr", "response_format": format_}
+    return {"model": "tts-1", "input": texte, "voice": voix, "response_format": format_}
+
+
 class MoteurVoix:
     essais_503 = 40
     pause_503 = 5.0
@@ -54,7 +76,7 @@ class MoteurVoix:
         self.url, self._cle, self.uds = url.rstrip("/"), cle, uds
 
     async def dire(self, texte: str, voix: str, format_: str = "mp3", delai_s: float = 120) -> bytes:
-        charge = {"model": "tts-1", "input": texte, "voice": voix, "response_format": format_}
+        charge = charge_voix(texte, voix, format_)
         transport = httpx.AsyncHTTPTransport(uds=self.uds) if self.uds else None
         cle = self._cle()
         entetes = {"Authorization": f"Bearer {cle}"} if cle else {}

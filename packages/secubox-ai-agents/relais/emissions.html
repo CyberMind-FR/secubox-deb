@@ -107,9 +107,12 @@ nav.onglets a.on{color:var(--cyan);border-color:var(--cyan);background:rgba(63,1
 .edition{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;align-items:end}
 @media (max-width:800px){.edition{grid-template-columns:1fr}}
 .publier{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--trait);padding-top:10px}
-details.reglages>summary{cursor:pointer;font:600 .78rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faible);list-style:none}
-details.reglages>summary::before{content:"▸ "}details.reglages[open]>summary::before{content:"▾ "}
 .champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px;align-items:end}
+dialog.params{max-width:560px;width:calc(100% - 32px);border:1px solid var(--trait);border-radius:14px;background:var(--plan2);color:var(--texte);padding:16px}
+dialog.params::backdrop{background:rgba(2,6,14,.7)}
+dialog.params h2{margin:0 0 4px;font:600 .9rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faible)}
+.voixl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
+.pied{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 </style></head><body>
 <div class="page">
   <header>
@@ -163,26 +166,35 @@ details.reglages>summary::before{content:"▸ "}details.reglages[open]>summary::
         </div>
         <div class="publier">
           <p class="note" id="pourquoi">Publier : brouillon prêt et balayage vide requis.</p>
-          <button class="btn prim" type="button" id="publier" disabled>Publier sur les billets</button>
+          <span><button class="btn" type="button" id="mp4" disabled>Enregistrer en MP4</button>
+          <a class="btn" id="mp4Lien" hidden download>Télécharger le MP4</a>
+          <button class="btn prim" type="button" id="publier" disabled>Publier sur les billets</button></span>
         </div>
         <p class="note">Rien n'est publié sans votre clic. Modifier une réplique ne refait que sa voix.</p>
       </section>
       <section class="pan">
-        <details class="reglages"><summary>Réglages · hebdomadaire lundi 06:00</summary>
-          <p class="note" style="margin-top:8px">Chaque lundi : une synthèse, puis une émission par sujet au-dessus du seuil. Brouillons seulement.</p>
-          <div class="champs">
-            <label>Seuil (évolutions marquantes)<input id="rSeuil" type="number" min="1" max="50"></label>
-            <label>Écart marquant d'un chiffre (%)<input id="rEcart" type="number" min="1" max="500"></label>
-            <label>Voix 1<input id="rVoix1" maxlength="40"></label>
-            <label>Voix 2<input id="rVoix2" maxlength="40"></label>
-            <label><span><input id="rGpu" type="checkbox"> voix sur GPU (suspend Gemma)</span></label>
-            <button class="btn" type="button" id="bReglages">Enregistrer les réglages</button>
-          </div>
-        </details>
+        <div class="tete"><h2>Paramètres · hebdomadaire lundi 06:00</h2>
+          <button class="btn" type="button" id="bParams">⚙ Paramètres d'émission</button></div>
       </section>
     </div>
   </div>
 </div>
+<dialog class="params" id="dParams" aria-labelledby="hParams">
+  <h2 id="hParams">Paramètres d'émission</h2>
+  <p class="note" id="dSujets"></p>
+  <div class="champs">
+    <div class="voixl"><label>Voix 1<select id="rVoix1"></select></label><button class="btn" type="button" data-ecoute="rVoix1">▶ Écouter</button></div>
+    <div class="voixl"><label>Voix 2<select id="rVoix2"></select></label><button class="btn" type="button" data-ecoute="rVoix2">▶ Écouter</button></div>
+    <label><span><input id="rGpu" type="checkbox"> voix sur GPU (suspend Gemma ; repli processeur si la carte sature)</span></label>
+    <label>Seuil hebdomadaire (évolutions marquantes)<input id="rSeuil" type="number" min="1" max="50"></label>
+    <label>Écart marquant d'un chiffre (%)<input id="rEcart" type="number" min="1" max="500"></label>
+  </div>
+  <audio id="aEssai" preload="none"></audio>
+  <p class="note">Les voix sont fixes : même timbre à chaque émission. Le premier extrait d'écoute prend environ une minute.</p>
+  <div class="pied"><button class="btn" type="button" id="bAnnuler">Annuler</button>
+    <button class="btn" type="button" id="bReglages">Enregistrer</button>
+    <button class="btn prim" type="button" id="bLancerD">Lancer l'émission</button></div>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 <script>
 (function () {
@@ -232,10 +244,33 @@ details.reglages>summary::before{content:"▸ "}details.reglages[open]>summary::
       });
     }).catch(function (e) { var z = $('sources'); vider(z); z.appendChild(el('p', 'note', 'Sources indisponibles : ' + e.message)); });
   }
-  $('lancer').addEventListener('click', function () {
+  function ouvrirParams(lancer) {
     var s = Object.keys(choix);
-    api('/produire', 'POST', { sources: s, format: s.length > 1 ? 'synthese' : 'sujet' }).then(function (r) { toast('Brouillon mis en file.'); courant = r.id; chargerBrouillons(); })
+    $('bLancerD').hidden = !lancer;
+    $('dSujets').textContent = lancer ? (s.length > 1 ? 'Synthèse de ' + s.length + ' sujets.' : 'Sujet : ' + s[0]) : 'Réglages gardés pour les prochaines émissions et l\u2019hebdomadaire.';
+    chargerReglages(); $('dParams').showModal();
+  }
+  $('lancer').addEventListener('click', function () { ouvrirParams(true); });
+  $('bParams').addEventListener('click', function () { ouvrirParams(false); });
+  $('bAnnuler').addEventListener('click', function () { $('aEssai').pause(); $('dParams').close(); });
+  document.querySelectorAll('[data-ecoute]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var a = $('aEssai'); toast('Extrait en préparation…');
+      a.src = API + '/voix/' + encodeURIComponent($(b.getAttribute('data-ecoute')).value) + '/essai';
+      a.play().catch(function () { toast('Extrait indisponible (moteur de voix arrêté ?)'); });
+    });
+  });
+  function enregistrerReglages() {
+    return api('/reglages', 'POST', { seuil: Number($('rSeuil').value), ecart: Number($('rEcart').value) / 100, voix1: $('rVoix1').value, voix2: $('rVoix2').value, voix_gpu: $('rGpu').checked });
+  }
+  $('bLancerD').addEventListener('click', function () {
+    var s = Object.keys(choix);
+    enregistrerReglages().then(function () { return api('/produire', 'POST', { sources: s, format: s.length > 1 ? 'synthese' : 'sujet' }); })
+      .then(function (r) { $('dParams').close(); toast('Brouillon mis en file.'); courant = r.id; chargerBrouillons(); })
       .catch(function (e) { toast(e.message); });
+  });
+  $('mp4').addEventListener('click', function () {
+    api('/' + encodeURIComponent(courant) + '/mp4', 'POST').then(function () { toast('Vidéo MP4 en préparation…'); $('mp4').disabled = true; setTimeout(function () { ETAT = null; chargerBrouillon(); }, 15000); }).catch(function (e) { toast(e.message); });
   });
 
   // ---- brouillons ----
@@ -368,6 +403,9 @@ details.reglages>summary::before{content:"▸ "}details.reglages[open]>summary::
     else { $('nBal').textContent = '—'; $('nBal').style.color = ''; }
     var ok = e.statut === 'pret' && CONTROLE && !CONTROLE.motifs.length;
     $('publier').disabled = !ok;
+    var fini = e.statut === 'pret' || e.statut === 'publie';
+    $('mp4').disabled = !fini || e.mp4; $('mp4').hidden = !!e.mp4;
+    $('mp4Lien').hidden = !e.mp4; if (e.mp4) $('mp4Lien').href = fichier('emission.mp4');
     $('pourquoi').textContent = e.statut === 'publie' ? 'Publié.' : ok ? 'Prêt : la publication attend votre clic.' :
       'Publier : ' + (e.statut !== 'pret' ? 'production non terminée' : !CONTROLE ? 'balayage en cours' : 'le balayage a trouvé des motifs');
   }
@@ -380,10 +418,22 @@ details.reglages>summary::before{content:"▸ "}details.reglages[open]>summary::
   });
 
   // ---- réglages ----
-  function chargerReglages() { api('/reglages').then(function (r) { $('rSeuil').value = r.seuil; $('rEcart').value = Math.round(r.ecart * 100); $('rVoix1').value = r.voix1; $('rVoix2').value = r.voix2; $('rGpu').checked = !!r.voix_gpu; }).catch(function () {}); }
+  var CATALOGUE = null;
+  function remplirVoix(r) {
+    ['rVoix1', 'rVoix2'].forEach(function (id, k) {
+      var sel = $(id); vider(sel);
+      CATALOGUE.forEach(function (v) { var o = el('option', '', v.nom); o.value = v.id; sel.appendChild(o); });
+      sel.value = k ? r.voix2 : r.voix1;
+    });
+  }
+  function chargerReglages() {
+    api('/reglages').then(function (r) {
+      $('rSeuil').value = r.seuil; $('rEcart').value = Math.round(r.ecart * 100); $('rGpu').checked = !!r.voix_gpu;
+      if (CATALOGUE) remplirVoix(r); else api('/voix').then(function (c) { CATALOGUE = c.voix; remplirVoix(r); });
+    }).catch(function () {});
+  }
   $('bReglages').addEventListener('click', function () {
-    api('/reglages', 'POST', { seuil: Number($('rSeuil').value), ecart: Number($('rEcart').value) / 100, voix1: $('rVoix1').value.trim(), voix2: $('rVoix2').value.trim(), voix_gpu: $('rGpu').checked })
-      .then(function () { toast('Réglages enregistrés.'); chargerEtat(); }).catch(function (e) { toast(e.message); });
+    enregistrerReglages().then(function () { toast('Paramètres enregistrés.'); $('dParams').close(); }).catch(function (e) { toast(e.message); });
   });
 
   chargerEtat(); chargerSources(); chargerBrouillons(); chargerReglages();
