@@ -203,6 +203,11 @@ jobs:
           # décroître.
           - suite: depot-lxc-uniquement
             chemin: scripts/tests/test_lxc_uniquement.py
+          # Un prerm ne désactive une unité qu'à la suppression (#4176) : un disable
+          # sur upgrade/deconfigure éteignait le service au redémarrage suivant ;
+          # aucune boucle de scripts absorbés répétée.
+          - suite: depot-prerm-sans-disable
+            chemin: scripts/tests/test_prerm_sans_disable_upgrade.py
           # Aucune règle sudoers livrée n'accorde lxc-* (#1785) : le seul
           # passage est secubox-lxcctl.
           - suite: depot-sudoers-lxc

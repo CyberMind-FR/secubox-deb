@@ -19,11 +19,6 @@ for _s in /usr/lib/secubox/metanews/maintscripts/*.postinst; do
   [ -f "$_s" ] && { sh "$_s" "$@" || echo "metanews : postinst de $(basename "$_s") en échec" >&2; }
 done
 
-# Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
-for _s in /usr/lib/secubox/metanews/maintscripts/*.postinst; do
-  [ -f "$_s" ] && { sh "$_s" "$@" || echo "metanews : postinst de $(basename "$_s") en échec" >&2; }
-done
-
 # >>> retrait-yacy (#3581)
 # ── YaCy retiré du paquet (remplacé par le composant searxng) : nettoyage d'une box qui l'avait ──
 # Mise à jour depuis une version << 0.6.0 SEULEMENT. Les anciens fichiers de configuration partent par rm_conffile

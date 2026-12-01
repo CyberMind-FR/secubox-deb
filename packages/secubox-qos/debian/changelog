@@ -1,3 +1,11 @@
+secubox-qos (1.6.3-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-nettweak.service, secubox-
+    traffic.service, secubox-qos.service lors d'une mise à jour (seulement à la suppression) ;
+    composants absorbés lancés une seule fois (postinst, prerm : boucle répétée retirée).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-qos (1.6.2-1~trixie1) trixie; urgency=medium
 
   * postinst : une unite masquee par l image ne fait plus echouer dpkg

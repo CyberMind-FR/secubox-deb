@@ -1,3 +1,10 @@
+secubox-waf-ng (1.74.2-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-waf-ng-worker@{1,2}.service lors
+    d'une mise à jour (seulement à la suppression).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-waf-ng (1.74.1-1~trixie1) trixie; urgency=medium
 
   * Visibilité (ref #4165) : le verrou de la passe est ouvert en lecture seule ; un verrou

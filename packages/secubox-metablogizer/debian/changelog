@@ -1,3 +1,12 @@
+secubox-metablogizer (1.11.6-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-droplet.service, secubox-
+    metablogizer, metablog-shots.timer, metablog-audit.timer lors d'une mise à jour (seulement à la
+    suppression) ; composants absorbés lancés une seule fois (postinst, prerm : boucle répétée
+    retirée).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-metablogizer (1.11.5-1~trixie1) trixie; urgency=medium
 
   * metablogizerctl : site créé par root rendu à secubox ; téléversement refusé :

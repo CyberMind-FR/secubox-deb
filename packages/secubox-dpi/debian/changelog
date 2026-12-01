@@ -1,3 +1,11 @@
+secubox-dpi (1.15.1-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-dpi.service lors d'une mise à jour
+    (seulement à la suppression) ; composants absorbés lancés une seule fois (postinst, prerm :
+    boucle répétée retirée).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-dpi (1.15.0-1~trixie1) trixie; urgency=medium
 
   * ndpid (ref #4010) : GET /api/v1/ndpid/couches-menaces (require_jwt) —

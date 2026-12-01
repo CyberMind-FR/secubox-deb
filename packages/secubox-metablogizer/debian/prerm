@@ -1,9 +1,15 @@
 #!/bin/bash
 set -e
 systemctl stop secubox-metablogizer 2>/dev/null || true
-systemctl disable secubox-metablogizer 2>/dev/null || true
-systemctl disable --now metablog-shots.timer 2>/dev/null || true
-systemctl disable --now metablog-audit.timer 2>/dev/null || true
+systemctl stop metablog-shots.timer 2>/dev/null || true
+systemctl stop metablog-audit.timer 2>/dev/null || true
+# #4176 : désactivation à la suppression seulement ; sur upgrade/deconfigure le service est arrêté, pas désactivé
+# (un disable à chaque mise à jour supprimait le lien wants : service éteint au redémarrage suivant, gk2 30/11).
+if [ "$1" = "remove" ]; then
+    systemctl disable secubox-metablogizer 2>/dev/null || true
+    systemctl disable metablog-shots.timer 2>/dev/null || true
+    systemctl disable metablog-audit.timer 2>/dev/null || true
+fi
 case "$1" in
   remove|deconfigure)
     # Mosaic wall thumbnail route (#977): drop it immediately rather than
@@ -15,11 +21,6 @@ case "$1" in
     # Don't remove nginx config on upgrade — postinst reinstalls it.
     ;;
 esac
-
-# Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
-for _s in /usr/lib/secubox/metablogizer/maintscripts/*.prerm; do
-  [ -f "$_s" ] && { sh "$_s" "$@" || echo "metablogizer : prerm de $(basename "$_s") en échec" >&2; }
-done
 
 # Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
 for _s in /usr/lib/secubox/metablogizer/maintscripts/*.prerm; do

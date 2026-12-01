@@ -1,3 +1,10 @@
+secubox-hub (1.13.5-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-hub.service lors d'une mise à jour
+    (seulement à la suppression).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-hub (1.13.4-1~trixie1) trixie; urgency=medium
 
   * espaces.json : l'entrée de menu companion (appli Android, secubox-companion) rejoint l'espace Système (ref #3683).

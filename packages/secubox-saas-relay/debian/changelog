@@ -1,3 +1,10 @@
+secubox-saas-relay (1.3.1-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-saas-relay.service lors d'une mise
+    à jour (seulement à la suppression).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-saas-relay (1.3.0-1~bookworm1) bookworm; urgency=medium
 
   * Page /saas-relay/ refaite au profil Aurora (ref #2647) : page autonome en français (plus de polices distantes ni de feuilles CRT), tuiles (services, activés, sains, requêtes du jour et totales), onglets Services, Clés d'API, Statistiques et Journal, mode ?demo=1 (données fictives, actions inertes) et ?embed=1, bandeau « session requise » sur 401/403, hauteur annoncée à l'hôte (sbxVue, onglet saas-relay).

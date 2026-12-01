@@ -10,4 +10,8 @@ case "$1" in
     ;;
 esac
 systemctl stop    secubox-mirror.service 2>/dev/null || true
-systemctl disable secubox-mirror.service 2>/dev/null || true
+# #4176 : désactivation à la suppression seulement ; sur upgrade/deconfigure le service est arrêté, pas désactivé
+# (un disable à chaque mise à jour supprimait le lien wants : service éteint au redémarrage suivant, gk2 30/11).
+if [ "$1" = "remove" ]; then
+    systemctl disable secubox-mirror.service 2>/dev/null || true
+fi
