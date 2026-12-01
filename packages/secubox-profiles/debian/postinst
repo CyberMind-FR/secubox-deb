@@ -15,6 +15,15 @@ case "$1" in
             fi
         done
         # --- fin migration LED
+        # --- migration traffic on-demand (#4150) : seul un manifeste traffic SANS ligne lifecycle (dérivé par scan,
+        # donc always-on par défaut) passe en on-demand ; un choix explicite, quel qu'il soit, reste.
+        f="$MODULES_D/traffic.toml"
+        if [ -f "$f" ] && [ ! -L "$f" ] && ! grep -q '^lifecycle[[:space:]]*=' "$f"; then
+            printf 'lifecycle = "on-demand"\n' >> "$f"
+            grep -q '^wake_class[[:space:]]*=' "$f" || printf 'wake_class = "normal"\n' >> "$f"
+            echo "secubox-profiles : traffic.toml passe en on-demand (#4150)"
+        fi
+        # --- fin migration traffic
         # Create secubox system user/group if missing (idempotent, matches
         # sibling packages — see secubox-users/debian/postinst).
         getent group secubox >/dev/null || groupadd --system secubox
