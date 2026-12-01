@@ -91,15 +91,7 @@ for _s in /usr/lib/secubox/metrics/maintscripts/*.postinst; do
   [ -f "$_s" ] && { sh "$_s" "$@" || echo "metrics : postinst de $(basename "$_s") en échec" >&2; }
 done
 
-# Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
-for _s in /usr/lib/secubox/metrics/maintscripts/*.postinst; do
-  [ -f "$_s" ] && { sh "$_s" "$@" || echo "metrics : postinst de $(basename "$_s") en échec" >&2; }
-done
 
-# Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
-for _s in /usr/lib/secubox/metrics/maintscripts/*.postinst; do
-  [ -f "$_s" ] && { sh "$_s" "$@" || echo "metrics : postinst de $(basename "$_s") en échec" >&2; }
-done
 
 
 # ── LE SERVICE PRINCIPAL DOIT TOUJOURS ETRE ARME (#1368) ──────────────────────
@@ -115,6 +107,12 @@ if [ "$1" = "configure" ]; then
     # service coeur soit TOUJOURS arme (registre deb-systemd-helper desynchronise constate) ; enable force, comme avant.
     deb-systemd-helper enable secubox-metrics.service >/dev/null 2>&1 || true
     if [ -d /run/systemd/system ]; then
+        # #4174 : deb-systemd-helper ne recrée pas le lien wants supprimé par un « systemctl disable » (ancien prerm) :
+        # systemctl enable le pose réellement. Même chose pour la minuterie geoipupdate, désactivée par l'ancien prerm.
+        systemctl enable secubox-metrics.service >/dev/null 2>&1 || true
+        if systemctl cat secubox-geoipupdate.timer >/dev/null 2>&1; then
+            systemctl enable --now secubox-geoipupdate.timer >/dev/null 2>&1 || true
+        fi
         systemctl restart secubox-metrics.service >/dev/null 2>&1 || true
     fi
 fi
