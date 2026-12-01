@@ -210,3 +210,20 @@ def test_integration_onglet_dans_vhost(navigateur):
     p.click("#o-annonce")
     assert not p.is_visible("#fVisibilite") and err == [] and appels == []
     ctx.close()
+
+
+def test_raison_des_muets_et_valeurs_reprises_4163(navigateur):
+    """#4163 : la raison donnée par SearXNG s'affiche (« Brave : CAPTCHA »), et un site non interrogé cette passe
+    montre la date de ses valeurs reprises, jamais comme fraîches."""
+    s = site("a.example.org", raisons_muets={"brave": "CAPTCHA"}, teste=False,
+             reprise_du="2026-11-17T03:00:00+00:00", searxng="reprise du 2026-11-17 (rotation)")
+    vue = {**VUE, "releve": {**VUE["releve"], "sites": [s]}}
+    ctx, p, err, _ = ouvre(navigateur, "http://sbx.test/vhost/visibilite.html", lecture=(200, vue))
+    p.wait_for_function("document.querySelectorAll('details.site').length === 1")
+    a = p.locator("details.site").nth(0)
+    assert a.locator(".past.muet").get_attribute("title").endswith("— CAPTCHA (valeur du 17/11/2026)")
+    a.locator(":scope > summary").click()
+    assert "valeurs reprises de l’interrogation du 17/11/2026" in a.inner_text()
+    a.locator("details.moteur").nth(4).locator(":scope > summary").click()
+    assert "— Brave : CAPTCHA" in a.inner_text() and err == []
+    ctx.close()

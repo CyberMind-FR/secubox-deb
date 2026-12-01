@@ -18,7 +18,8 @@ Passe de fond (`secubox-waf-visibilite`, oneshot, minuterie hebdomadaire + bouto
    plan du site (ligne `Sitemap:` du robots.txt, sinon /sitemap.xml).
 3. Indexation : UNE requête `site:<domaine public>` par site au SearXNG local (moteurs google, bing, duckduckgo, qwant,
    brave). Rien d'autre n'est envoyé. Cadence basse : `pause_s` (3 s au moins) entre deux requêtes, délai par requête,
-   plafond de requêtes par passe ; un site au-delà du plafond est « non testé » et la passe est partielle.
+   plafond de requêtes par passe. #4163 : rotation (les moins récemment interrogés d'abord) ; un site non interrogé
+   reprend ses dernières valeurs datées (`reprise_du`), sinon il est « non testé » et la passe est partielle.
    Moteur muet (`unresponsive_engines`) ou SearXNG injoignable : `None` (« — » à l'écran), jamais 0.
 4. Fuites : un résultat sur un hôte du domaine qui n'est pas public, ou sur un chemin /api/, /login, /admin.
 5. Score (0–100) et recommandations en phrases claires (voir `score`).
@@ -212,15 +213,50 @@ def _texte(corps: bytes) -> str:
     return corps.decode("utf-8", "replace")
 
 
-def verifier_fichiers(site: str, ia: str, moteurs: str, contacts: bool, obtenir: Obtenir) -> dict:
+def _html(r: Tuple[int, Dict[str, str], bytes]) -> bool:
+    """Réponse HTML (page d'accueil d'une application à repli « tout chemin → index.html », #4163)."""
+    if "text/html" in r[1].get("content-type", "").lower():
+        return True
+    debut = r[2][:512].lstrip(b"\xef\xbb\xbf \t\r\n").lower()
+    return debut.startswith(b"<!doctype") or debut.startswith(b"<html")
+
+
+def _source(r: Tuple[int, Dict[str, str], bytes]) -> str:
+    """Qui a servi le fichier : le défaut du WAF (en-tête X-SecuBox-Public), ou le site."""
+    return "le défaut du WAF" if r[1].get("x-secubox-public") == "defaut" else "le site lui-même"
+
+
+def verifier_fichiers(site: str, ia: str, moteurs: str, contacts: bool, obtenir: Obtenir,
+                      etat: Optional[dict] = None) -> dict:
     """Fichiers servis pour `site`, vérifiés contre les réglages. Chaque entrée : etat ok | ecart | sans_objet | None
-    (non vérifiable ou injoignable), et un motif en clair."""
+    (non vérifiable ou injoignable), et un motif en clair.
+
+    #4163 : au premier délai dépassé (exception de délai, ou 504 du WAF), `etat["delai"]` passe à vrai et les
+    fichiers suivants du site ne sont plus demandés (« délai dépassé ») : un amont éteint ne coûte qu'un délai."""
+    etat = etat if etat is not None else {}
+    etat.setdefault("delai", False)
+    ctx = {"motif": "WAF injoignable"}
+
     def get(chemin, methode="GET"):
+        if etat["delai"]:
+            return None
         try:
-            return obtenir(WAF[0], WAF[1], chemin, host=site, methode=methode, delai=10.0)
+            r = obtenir(WAF[0], WAF[1], chemin, host=site, methode=methode, delai=10.0)
+        except TimeoutError:
+            log.info("visibilite : %s%s délai dépassé", site, chemin)
+            etat["delai"], ctx["motif"] = True, "délai dépassé (amont lent ou éteint)"
+            return None
         except (OSError, http.client.HTTPException) as e:
             log.info("visibilite : %s%s injoignable (%s)", site, chemin, type(e).__name__)
+            ctx["motif"] = "WAF injoignable"
             return None
+        if r[0] == 504:
+            etat["delai"], ctx["motif"] = True, "délai dépassé (HTTP 504 : amont lent ou éteint)"
+            return None
+        return r
+
+    def ko() -> dict:
+        return {"etat": None, "motif": ctx["motif"]}
 
     out: Dict[str, dict] = {}
     attendu = {"search": "yes" if moteurs == "admettre" else "no",
@@ -228,9 +264,12 @@ def verifier_fichiers(site: str, ia: str, moteurs: str, contacts: bool, obtenir:
     r = get("/robots.txt")
     robots = ""
     if r is None:
-        out["robots"] = {"etat": None, "motif": "WAF injoignable"}
+        out["robots"] = ko()
     elif r[0] != 200:
         out["robots"] = {"etat": "ecart", "motif": f"robots.txt absent (HTTP {r[0]})"}
+    elif _html(r):
+        out["robots"] = {"etat": "ecart", "motif": "robots.txt remplacé par une page HTML (repli de l'application) : "
+                         "le WAF à jour sert alors le défaut, mettez secubox-waf-ng à jour (≥ 1.74.0)"}
     else:
         robots = _texte(r[2])
         m = CONTENT_SIGNAL.search(robots)
@@ -246,17 +285,25 @@ def verifier_fichiers(site: str, ia: str, moteurs: str, contacts: bool, obtenir:
     if ia == "refuser":
         r = get("/.well-known/tdmrep.json")
         if r is None:
-            out["tdmrep"] = {"etat": None, "motif": "WAF injoignable"}
+            out["tdmrep"] = ko()
         else:
             try:
                 ok = r[0] == 200 and any(isinstance(x, dict) and x.get("tdm-reservation") == 1 for x in json.loads(r[2]))
             except (ValueError, TypeError):
                 ok = False
-            out["tdmrep"] = {"etat": "ok" if ok else "ecart",
-                             "motif": "réserve TDMRep servie" if ok else f"tdmrep.json absent ou sans réserve (HTTP {r[0]})"}
+            if ok:
+                motif = "réserve TDMRep servie"
+            elif r[0] != 200:
+                motif = f"tdmrep.json absent (HTTP {r[0]})"
+            elif _html(r):
+                motif = "tdmrep.json remplacé par une page HTML (repli de l'application) : mettez secubox-waf-ng à jour (≥ 1.74.0)"
+            else:
+                motif = (f"tdmrep.json sans réserve, servi par {_source(r)} : à corriger là "
+                         "(ou retirer le fichier pour que le WAF serve le défaut)")
+            out["tdmrep"] = {"etat": "ok" if ok else "ecart", "motif": motif}
         r = get("/", "HEAD")
         if r is None:
-            out["entete_tdm"] = {"etat": None, "motif": "WAF injoignable"}
+            out["entete_tdm"] = ko()
         elif r[0] != 200 or "text/html" not in r[1].get("content-type", ""):
             out["entete_tdm"] = {"etat": None, "motif": f"page d'accueil non HTML (HTTP {r[0]}) : non vérifiable"}
         else:
@@ -269,7 +316,7 @@ def verifier_fichiers(site: str, ia: str, moteurs: str, contacts: bool, obtenir:
     if contacts:
         r = get("/.well-known/security.txt")
         if r is None:
-            out["security"] = {"etat": None, "motif": "WAF injoignable"}
+            out["security"] = ko()
         else:
             ok = r[0] == 200 and re.search(r"^Contact:", _texte(r[2]), re.M) is not None
             out["security"] = {"etat": "ok" if ok else "ecart",
@@ -283,7 +330,7 @@ def verifier_fichiers(site: str, ia: str, moteurs: str, contacts: bool, obtenir:
     else:
         r = get("/sitemap.xml", "HEAD")
         if r is None:
-            out["plan"] = {"etat": None, "motif": "WAF injoignable"}
+            out["plan"] = ko()
         else:
             ok = r[0] == 200
             out["plan"] = {"etat": "ok" if ok else "ecart",
@@ -323,12 +370,15 @@ def analyser(reponse: Optional[dict], site: str, publics: List[str], prives: Lis
     """Résultats SearXNG → par moteur (nombre ou None), pages vues, fuites. `reponse` None : tout est « — »."""
     if reponse is None:
         return {"moteurs": {m: None for m in MOTEURS}, "pages": None, "fuites": None, "resultats": [],
-                "muets": list(MOTEURS), "joignable": False}
-    muets = set()
+                "muets": list(MOTEURS), "raisons_muets": {}, "joignable": False}
+    muets, raisons = set(), {}
     for x in reponse.get("unresponsive_engines") or []:
         nom = x[0] if isinstance(x, (list, tuple)) and x else x
         if isinstance(nom, str) and nom.lower() in MOTEURS:
             muets.add(nom.lower())
+            # #4163 : raison telle que SearXNG la donne (captcha, accès refusé, délai…), rien d'inventé.
+            if isinstance(x, (list, tuple)) and len(x) > 1 and isinstance(x[1], str) and x[1].strip():
+                raisons[nom.lower()] = x[1].strip()[:120]
     par = {m: (None if m in muets else 0) for m in MOTEURS}
     publics_set, prives_set = set(publics), set(prives)
     pages, fuites, resultats = set(), [], []
@@ -362,7 +412,31 @@ def analyser(reponse: Optional[dict], site: str, publics: List[str], prives: Lis
             resultats.append({"url": url[:300], "titre": str(r.get("title") or "")[:TITRE_MAX],
                               "extrait": str(r.get("content") or "")[:EXTRAIT_MAX], "moteurs": eng})
     return {"moteurs": par, "pages": len(pages), "fuites": fuites, "resultats": resultats, "muets": sorted(muets),
-            "joignable": True}
+            "raisons_muets": raisons, "joignable": True}
+
+
+#: Champs SearXNG d'un site, repris tels quels d'un relevé précédent quand le site n'est pas interrogé (#4163).
+CLES_SEARX = ("moteurs", "pages", "fuites", "resultats", "muets", "raisons_muets")
+
+
+def derniers_resultats(releve) -> Dict[str, dict]:
+    """Dernières valeurs SearXNG connues par site (relevé précédent) : seulement celles qui ont une date
+    d'interrogation et des moteurs mesurés. Un relevé d'avant #4163 (sans `interroge_le`) ne fournit rien."""
+    out: Dict[str, dict] = {}
+    for x in (releve or {}).get("sites") or [] if isinstance(releve, dict) else []:
+        if not isinstance(x, dict) or not isinstance(x.get("interroge_le"), str) or not isinstance(x.get("moteurs"), dict):
+            continue
+        out[str(x.get("site"))] = {"interroge_le": x["interroge_le"], "moteurs": x["moteurs"], "pages": x.get("pages"),
+                                   "fuites": x.get("fuites"), "resultats": x.get("resultats") or [],
+                                   "muets": x.get("muets") or [], "raisons_muets": x.get("raisons_muets") or {}}
+    return out
+
+
+def amont_de(route) -> Optional[str]:
+    """Amont d'un site dans la table de routes du WAF ([ip, port]) → « ip:port » ; None si illisible."""
+    if isinstance(route, (list, tuple)) and len(route) >= 2:
+        return f"{route[0]}:{route[1]}"
+    return None
 
 
 # ── score et recommandations ─────────────────────────────────────────────
@@ -434,9 +508,15 @@ def recommandations(site: dict, contournements: Optional[int]) -> List[dict]:
         if montrent:
             out.append({"niveau": "alerte", "texte": "Moteurs refusés, mais le site apparaît encore dans : "
                         + ", ".join(montrent) + ". Le retrait prend du temps ; demandez-le si c'est urgent."})
-    muets = [NOMS[m] for m, v in site["moteurs"].items() if v is None]
+    if site.get("noeud_injoignable"):
+        out.insert(0, {"niveau": "alerte", "texte": f"Nœud injoignable ({site['noeud_injoignable']}) : l'amont de ce "
+                       "site n'a pas répondu dans le délai à deux reprises, ses fichiers n'ont pas été vérifiés cette "
+                       "passe. Vérifiez que le nœud est allumé et joignable, ou retirez le site s'il n'est plus servi."})
+    raisons = site.get("raisons_muets") or {}
+    muets = [NOMS[m] + (f" ({raisons[m]})" if raisons.get(m) else "") for m, v in site["moteurs"].items() if v is None]
     if muets and len(muets) < len(MOTEURS):
-        out.append({"niveau": "info", "texte": "Sans réponse cette semaine : " + ", ".join(muets)
+        quand = "cette semaine" if not site.get("reprise_du") else "lors de l'interrogation du " + site["reprise_du"][:10]
+        out.append({"niveau": "info", "texte": f"Sans réponse {quand} : " + ", ".join(muets)
                     + " (résultat partiel, pas un zéro)."})
     if site.get("reglage_ia") == "refuser" and contournements:
         out.append({"niveau": "alerte", "texte": f"{contournements} passage(s) de robots qui contournent robots.txt "
@@ -481,11 +561,30 @@ def passe(*, obtenir: Obtenir = obtenir_http, dormir: Callable[[float], None] = 
     if not base:
         motifs.append("SearXNG non configuré (/etc/secubox/searxng.toml)")
     searx_ko = 0
+    # #4163 rotation : les sites les moins récemment interrogés passent d'abord (jamais interrogé = premier), de
+    # sorte que chacun le soit au moins une fois en ceil(N / plafond) passes. Un site non interrogé reprend ses
+    # dernières valeurs connues, datées (`reprise_du`), jamais présentées comme fraîches.
+    connus = derniers_resultats(lire(RELEVE))
+    elus = set(sorted(publics, key=lambda h: ((connus.get(h) or {}).get("interroge_le") or "", h))[:cfg["plafond"]]) \
+        if base else set()
+    # #4163 nœuds injoignables : 2 délais consécutifs sur un même amont (ip:port de la table de routes) → les
+    # autres sites de cet amont sont sautés pour la passe et marqués « nœud injoignable ».
+    delais: Dict[str, int] = {}
     for s in publics:
         ria, rmo = reglage_site(reglages, s)
-        fichiers = verifier_fichiers(s, ria, rmo, bool(reglages["contact"]), obtenir)
+        cle_amont = amont_de((routes or {}).get(s))
+        if cle_amont and delais.get(cle_amont, 0) >= 2:
+            fichiers = {k: {"etat": None, "motif": "nœud injoignable : non vérifié cette passe"}
+                        for k in ("robots", "tdmrep", "entete_tdm", "security", "plan")}
+            noeud = cle_amont
+        else:
+            et: dict = {}
+            fichiers = verifier_fichiers(s, ria, rmo, bool(reglages["contact"]), obtenir, et)
+            if cle_amont:
+                delais[cle_amont] = delais.get(cle_amont, 0) + 1 if et["delai"] else 0
+            noeud = cle_amont if et["delai"] and delais.get(cle_amont, 0) >= 2 else None
         reponse, teste = None, False
-        if base and requetes < cfg["plafond"]:
+        if s in elus:
             if requetes:
                 dormir(cfg["pause_s"])
             requetes += 1
@@ -493,22 +592,39 @@ def passe(*, obtenir: Obtenir = obtenir_http, dormir: Callable[[float], None] = 
             reponse = interroger_searxng(base, s, cfg["delai_s"], obtenir)
             searx_ko += reponse is None
         a = analyser(reponse, s, publics, prives)
+        precedent = connus.get(s) if not a["joignable"] else None
+        if precedent:
+            a = {**a, **{k: precedent[k] for k in CLES_SEARX}, "joignable": True}
         site = {"site": s, "reglage_ia": ria, "reglage_moteurs": rmo, "fichiers": fichiers,
-                "teste": teste, **{k: a[k] for k in ("moteurs", "pages", "fuites", "resultats", "muets")},
-                "searxng": "ok" if a["joignable"] else ("non testé (plafond)" if base and not teste else
-                                                        "injoignable" if teste else "non configuré")}
-        site["indexes"] = sum(1 for v in a["moteurs"].values() if v) if a["joignable"] else None
+                "teste": teste, **{k: a[k] for k in CLES_SEARX},
+                "interroge_le": horloge().isoformat() if teste and reponse is not None else
+                (precedent or {}).get("interroge_le"),
+                "reprise_du": precedent["interroge_le"] if precedent else None,
+                "noeud_injoignable": noeud,
+                "searxng": ("ok" if not precedent else f"reprise du {precedent['interroge_le'][:10]}"
+                            + (" (injoignable cette passe)" if teste else " (rotation)")) if a["joignable"] else
+                           ("non testé (plafond)" if base and not teste else "injoignable" if teste else "non configuré")}
+        site["indexes"] = sum(1 for v in a["moteurs"].values() if v is not None and v > 0) if a["joignable"] else None
         site.update(score(site))
         site["recommandations"] = recommandations(site, ia["contournements_7j"])
         sites.append(site)
-    non_testes = sum(1 for x in sites if not x["teste"])
+    non_testes = sum(1 for x in sites if not x["teste"] and not x["reprise_du"])
     if non_testes and base:
         motifs.append(f"{non_testes} site(s) non testé(s) : plafond de {cfg['plafond']} requêtes par passe")
     if searx_ko:
         motifs.append(f"SearXNG sans réponse pour {searx_ko} site(s)")
-    waf_ko = sum(1 for x in sites if (x["fichiers"].get("robots") or {}).get("etat") is None)
+    reprises = sum(1 for x in sites if x["reprise_du"])
+    if reprises:
+        motifs.append(f"{reprises} site(s) non interrogé(s) cette passe : dernières valeurs connues reprises, datées "
+                      f"(rotation, plafond de {cfg['plafond']} requêtes par passe)")
+    noeuds = sorted({x["noeud_injoignable"] for x in sites if x["noeud_injoignable"]})
+    if noeuds:
+        motifs.append(f"{sum(1 for x in sites if x['noeud_injoignable'])} site(s) sur nœud injoignable "
+                      f"({', '.join(noeuds)}) : fichiers non vérifiés")
+    waf_ko = sum(1 for x in sites if (x["fichiers"].get("robots") or {}).get("etat") is None
+                 and not x["noeud_injoignable"])
     if waf_ko:
-        motifs.append(f"WAF injoignable pour {waf_ko} site(s)")
+        motifs.append(f"WAF injoignable ou délai dépassé pour {waf_ko} site(s)")
     if routes is None or (publics and (not base or searx_ko == requetes and requetes)) or (sites and waf_ko == len(sites)):
         etat = "degradee"
     elif motifs or any(x["partiel"] for x in sites):

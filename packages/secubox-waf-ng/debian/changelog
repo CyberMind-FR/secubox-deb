@@ -1,3 +1,22 @@
+secubox-waf-ng (1.74.0-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf, fichiers publics (ref #4163) : un 410, ou un 200 HTML (page
+    d'accueil d'une application à repli « tout chemin → index.html »,
+    reconnue au Content-Type text/html ou à un corps commençant par
+    <!DOCTYPE / <html, 512 octets lus) vaut « absent » : le défaut est servi
+    pour robots.txt, humans.txt, security.txt et tdmrep.json. Un vrai fichier
+    texte du site reste prioritaire et intact.
+  * Visibilité (ref #4163) : rotation des interrogations SearXNG (les sites
+    les moins récemment interrogés d'abord, date par site dans le relevé) ;
+    un site non interrogé reprend ses dernières valeurs, datées. Nœud
+    injoignable : un seul délai par site, puis 2 délais consécutifs sur un
+    même amont font sauter ses autres sites (« — », recommandation). Raison
+    des moteurs muets gardée telle que SearXNG la donne. Repli HTML et
+    origine d'un tdmrep.json sans réserve (site ou défaut) dits en clair.
+  * Aucun redémarrage ajouté au postinst ; aucun motif du WAF touché.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 12:00:59 +0100
+
 secubox-waf-ng (1.73.0-1~trixie1) trixie; urgency=medium
 
   * Visibilité des sites publics (ref #4160) : passe secubox-waf-visibilite

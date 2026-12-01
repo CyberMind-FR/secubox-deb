@@ -580,7 +580,9 @@ ressource externe) qui résout une preuve de travail SHA-256 puis repose la requ
 ## Fichiers publics par défaut, robots d'IA et robots.txt (#4157, 1.71.0)
 
 - `GET|HEAD /robots.txt`, `/humans.txt`, `/.well-known/security.txt` : sbxwaf sert un défaut **seulement si le site
-  répond 404**. Défauts : `/usr/share/secubox/waf/publics/` ; surcharge : `/etc/secubox/waf/publics/` (même nom de
+  répond 404** (#4163 : ou 410, ou un 200 HTML, page d'accueil d'une application à repli « tout chemin →
+  index.html », reconnue au `Content-Type: text/html` ou à un corps commençant par `<!DOCTYPE`/`<html`, 512 octets lus ;
+  un vrai fichier texte du site reste prioritaire et intact). Défauts : `/usr/share/secubox/waf/publics/` ; surcharge : `/etc/secubox/waf/publics/` (même nom de
   fichier, relu à chaud depuis #4159). `{host}` est remplacé par l'hôte demandé.
 - `robots.txt` par défaut : les robots d'IA (liste `robotsIA`, `cmd/sbxwaf/publics.go`, insérée à la place de
   `{robots_ia}`) en `Disallow: /`, puis `User-agent: *` / `Disallow: /api/`.
@@ -629,6 +631,16 @@ ressource externe) qui résout une preuve de travail SHA-256 puis repose la requ
   (−10 par fuite), plan 10. Partie non mesurée exclue, total ramené sur 100 et marqué « partiel ».
 - Sorties : `/var/lib/secubox/waf/visibilite.json` (double tampon ; une passe partielle ou dégradée n'écrase jamais un
   relevé complet, elle n'y ajoute que `tentative`) et `visibilite-historique.json` (une entrée par semaine ISO).
+- Rotation (#4163, 1.74.0) : les sites les moins récemment interrogés passent d'abord (`interroge_le` par site dans
+  le relevé) ; chacun l'est au moins une fois en ceil(N / plafond) passes. Un site non interrogé reprend ses dernières
+  valeurs connues avec leur date (`reprise_du`, « reprise du … » dans la page), jamais présentées comme fraîches. Les
+  fichiers (locaux) restent vérifiés pour tous les sites à chaque passe.
+- Nœud injoignable (#4163) : au premier délai dépassé (ou 504) les autres fichiers du site ne sont plus demandés ;
+  après 2 délais consécutifs sur un même amont (`ip:port` de la table de routes), ses autres sites sont sautés pour la
+  passe et marqués `noeud_injoignable` (« — », recommandation claire).
+- Moteurs muets (#4163) : la raison donnée par SearXNG (`unresponsive_engines`, ex. CAPTCHA, accès refusé, délai) est
+  gardée telle quelle dans `raisons_muets` et affichée (« Google : CAPTCHA ») ; aucune raison inventée, aucun
+  contournement de captcha.
 - API : `GET /api/v1/waf/visibilite` (`require_lecture`, lecture du cache seule, compteurs IA du relevé stats7j),
   `POST /api/v1/waf/visibilite/relancer` (`require_jwt`, `sudo -n systemctl start --no-block
   secubox-waf-visibilite.service`, alias sudoers `SBX_WAF_VISIBILITE`, intention et issue dans audit.log).

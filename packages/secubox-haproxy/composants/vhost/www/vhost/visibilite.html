@@ -336,7 +336,7 @@
                 const ci = el('div', 'cel'); ci.appendChild(el('span', 'et', 'Indexé'));
                 const inv = s.reglage_moteurs === 'refuser';
                 MOTEURS.forEach(m => { const v = (s.moteurs || {})[m], p = el('span', 'past' + (v === null || v === undefined ? ' muet' : v > 0 ? ' oui' : ' non') + (inv ? ' inv' : ''), COURT[m]);
-                    p.title = NOM[m] + ' : ' + (v === null || v === undefined ? '— (muet ou non testé)' : v + ' résultat(s)') + (inv ? ' — moteurs refusés pour ce site' : ''); ci.appendChild(p); });
+                    p.title = NOM[m] + ' : ' + (v === null || v === undefined ? ('— ' + ((s.raisons_muets || {})[m] || 'muet ou non testé')) : v + ' résultat(s)') + (s.reprise_du ? ' (valeur du ' + jour(s.reprise_du) + ')' : '') + (inv ? ' — moteurs refusés pour ce site' : ''); ci.appendChild(p); });
                 ci.appendChild(el('span', '', s.indexes === null || s.indexes === undefined ? '—/5' : s.indexes + '/5')); sm.appendChild(ci);
                 const cp = el('div', 'cel'); cp.appendChild(el('span', 'et', 'Pages')); cp.appendChild(el('span', '', nb(s.pages))); sm.appendChild(cp);
                 const cia = el('div', 'cel'); cia.appendChild(el('span', 'et', 'IA')); const pi = el('span', 'puce ' + (s.reglage_ia === 'refuser' ? 'ok' : 'so'), s.reglage_ia === 'refuser' ? 'refusées' : s.reglage_ia === 'admettre' ? 'admises' : '—');
@@ -347,6 +347,9 @@
                 l.appendChild(d);
             });
         }
+        // #4163 : raison donnée par SearXNG pour un moteur muet (« Google : CAPTCHA »), telle quelle ; rien d'inventé.
+        function raison(s, m) { const x = (s.raisons_muets || {})[m]; return x ? NOM[m] + ' : ' + x : ''; }
+        function jour(iso) { const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleDateString('fr-FR'); }
         function detailSite(s, r) {
             const z = el('div', 'detail');
             const rc = s.recommandations || [];
@@ -357,12 +360,12 @@
             const b2 = el('div'); b2.appendChild(el('h4', '', 'Fichiers servis (vérifiés en local par le WAF)'));
             const uf = el('ul', 'fich'); FICHIERS.forEach(([k, lib]) => { const f = (s.fichiers || {})[k]; uf.appendChild(el('li', '', (f && f.etat === 'ok' ? '✓ ' : f && f.etat === 'ecart' ? '⚠ ' : f && f.etat === 'sans_objet' ? '∅ ' : '— ') + lib + ' : ' + ((f && f.motif) || 'non vérifié'))); });
             b2.appendChild(uf); z.appendChild(b2);
-            const b3 = el('div'); b3.appendChild(el('h4', '', 'Vu par chaque moteur · passe du ' + (r.genere_le ? new Date(r.genere_le).toLocaleString('fr-FR') : '—') + ' · SearXNG : ' + (s.searxng || '—')));
+            const b3 = el('div'); b3.appendChild(el('h4', '', 'Vu par chaque moteur · ' + (s.reprise_du ? 'valeurs reprises de l’interrogation du ' + jour(s.reprise_du) + ' (site non interrogé cette passe, rotation)' : 'passe du ' + (r.genere_le ? new Date(r.genere_le).toLocaleString('fr-FR') : '—')) + ' · SearXNG : ' + (s.searxng || '—')));
             const fuites = new Set((s.fuites || []).map(f => f.url));
             MOTEURS.forEach(m => {
                 const v = (s.moteurs || {})[m], res = (s.resultats || []).filter(x => (x.moteurs || []).includes(m));
                 const dm = el('details', 'moteur'), sm = el('summary');
-                sm.appendChild(el('b', '', NOM[m])); sm.appendChild(el('span', 'expl', v === null || v === undefined ? '— muet ou non testé' : v + ' résultat(s) sur le site'));
+                sm.appendChild(el('b', '', NOM[m])); sm.appendChild(el('span', 'expl', v === null || v === undefined ? (raison(s, m) ? '— ' + raison(s, m) : '— muet ou non testé') : v + ' résultat(s) sur le site'));
                 dm.appendChild(sm);
                 if (!res.length) dm.appendChild(el('p', 'expl', v === null || v === undefined ? 'Aucune réponse de ce moteur : rien à montrer (ce n’est pas un zéro).' : 'Aucun résultat retenu pour ce moteur.'));
                 else { const ul = el('ul', 'res'); res.forEach(x => { const li = el('li', fuites.has(x.url) ? 'fuite' : ''); li.appendChild(el('div', 't', (fuites.has(x.url) ? '⚠ fuite · ' : '') + (x.titre || '(sans titre)'))); li.appendChild(el('div', 'u', x.url)); if (x.extrait) li.appendChild(el('div', 'x', x.extrait)); ul.appendChild(li); }); dm.appendChild(ul); }

@@ -563,3 +563,72 @@ func TestPublicsContentSignalEtTDMRep(t *testing.T) {
 		t.Fatalf("IA admises : en-tête posé %q", h)
 	}
 }
+
+// #4163 : application à repli « tout chemin → index.html » : un 200 HTML vaut absent.
+func TestPublicsRepliHTMLVautAbsent(t *testing.T) {
+	cas := []struct {
+		nom, ct, corps string
+	}{
+		{"content-type html", "text/html; charset=utf-8", "<p>accueil</p>"},
+		{"doctype sans content-type html", "text/plain", "\n  <!DOCTYPE html><html><body>accueil</body></html>"},
+		{"balise html", "application/octet-stream", "<HTML lang=fr>accueil</HTML>"},
+	}
+	for _, c := range cas {
+		t.Run(c.nom, func(t *testing.T) {
+			p, _ := publicsDeTest(t, "")
+			r := amont(t, p, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", c.ct)
+				_, _ = io.WriteString(w, c.corps)
+			})
+			rec := servir(r, http.MethodGet, "/robots.txt", "Mozilla/5.0")
+			if rec.Code != 200 || rec.Header().Get("X-SecuBox-Public") != "defaut" ||
+				!strings.Contains(rec.Body.String(), "User-agent: GPTBot\n") {
+				t.Fatalf("défaut non servi : %d %q", rec.Code, rec.Body.String())
+			}
+			rec = servir(r, http.MethodGet, "/.well-known/tdmrep.json", "")
+			if !strings.Contains(rec.Body.String(), `"tdm-reservation":1`) {
+				t.Fatalf("tdmrep.json : %q", rec.Body.String())
+			}
+		})
+	}
+}
+
+func TestPublicsAmont410VautAbsent(t *testing.T) {
+	p, _ := publicsDeTest(t, "")
+	r := amont(t, p, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusGone) })
+	if rec := servir(r, http.MethodGet, "/humans.txt", ""); rec.Code != 200 || rec.Header().Get("X-SecuBox-Public") != "defaut" {
+		t.Fatalf("410 : %d", rec.Code)
+	}
+}
+
+// Un vrai fichier de l'amont (texte, JSON, même long) reste intact, sondage compris.
+func TestPublicsFichierTexteAmontIntact(t *testing.T) {
+	long := "User-agent: *\nDisallow: /prive/\n" + strings.Repeat("# commentaire\n", 200)
+	cas := map[string]string{
+		"/robots.txt":              long,
+		"/.well-known/tdmrep.json": `[{"location":"/*","tdm-reservation":0}]`,
+	}
+	for chemin, corps := range cas {
+		p, _ := publicsDeTest(t, "")
+		r := amont(t, p, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/plain")
+			_, _ = io.WriteString(w, corps)
+		})
+		rec := servir(r, http.MethodGet, chemin, "Mozilla/5.0")
+		if rec.Code != 200 || rec.Body.String() != corps || rec.Header().Get("X-SecuBox-Public") != "" {
+			t.Fatalf("%s altéré : %d %q", chemin, rec.Code, rec.Body.String())
+		}
+	}
+}
+
+// Une page HTML hors fichiers publics n'est jamais touchée.
+func TestPublicsHTMLHorsFichiersPublicsIntact(t *testing.T) {
+	p, _ := publicsDeTest(t, "")
+	r := amont(t, p, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, "<!DOCTYPE html>accueil")
+	})
+	if rec := servir(r, http.MethodGet, "/", ""); rec.Body.String() != "<!DOCTYPE html>accueil" {
+		t.Fatalf("page altérée : %q", rec.Body.String())
+	}
+}
