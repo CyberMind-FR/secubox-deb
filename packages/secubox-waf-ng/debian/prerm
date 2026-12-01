@@ -15,6 +15,8 @@ case "$1" in
       # une mise à jour la garde (le postinst la démarre).
       if [ "$1" = "remove" ]; then
         systemctl stop secubox-waf-blocs-veille.timer 2>/dev/null || true
+        # #4160 : minuterie activée par le postinst (sans extrait debhelper).
+        systemctl disable --now secubox-waf-visibilite.timer 2>/dev/null || true
       fi
     fi
     ;;

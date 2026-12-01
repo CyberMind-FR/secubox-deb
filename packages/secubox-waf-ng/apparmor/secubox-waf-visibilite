@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil AppArmor ENFORCE de secubox-waf-visibilite (#4160) : passe hebdomadaire de visibilité des sites publics.
+# Lit la table de routes, haproxy.toml, publics.toml, searxng.toml, visibilite.toml et le relevé stats7j ; écrit son
+# relevé, son historique et son verrou dans /var/lib/secubox/waf. Réseau TCP vers sbxwaf (127.0.0.1) et SearXNG.
+# Aucun assistant privilégié. Tout ce qui n'est pas listé est refusé. Chargé par le postinst.
+
+#include <tunables/global>
+
+profile secubox-waf-visibilite /usr/sbin/secubox-waf-visibilite {
+  #include <abstractions/base>
+  #include <abstractions/python>
+
+  /usr/sbin/secubox-waf-visibilite r,
+  /usr/bin/python3* rix,
+  /usr/lib/secubox/waf/ r,
+  /usr/lib/secubox/waf/** r,
+  deny /usr/lib/secubox/waf/** w,
+  /usr/lib/python3/dist-packages/** r,
+  /usr/lib/python3.*/** r,
+  /usr/local/lib/python3*/** r,
+
+  /etc/secubox/ r,
+  /etc/secubox/haproxy.toml r,
+  /etc/secubox/searxng.toml r,
+  /etc/secubox/waf/ r,
+  /etc/secubox/waf/haproxy-routes.json r,
+  /etc/secubox/waf/publics.toml r,
+  /etc/secubox/waf/visibilite.toml r,
+  deny /etc/secubox/secrets/** rwklx,
+
+  /var/lib/secubox/waf/ r,
+  /var/lib/secubox/waf/stats7j-categories.json r,
+  /var/lib/secubox/waf/visibilite.json rw,
+  /var/lib/secubox/waf/visibilite-historique.json rw,
+  /var/lib/secubox/waf/.visibilite.json.*.tmp rw,
+  /var/lib/secubox/waf/.visibilite-historique.json.*.tmp rw,
+  /var/lib/secubox/waf/.visibilite.verrou rwk,
+
+  network inet stream,
+  network inet6 stream,
+}

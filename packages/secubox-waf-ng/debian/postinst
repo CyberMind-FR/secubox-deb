@@ -327,6 +327,13 @@ PROTEGEES
         || echo "secubox-waf-ng: profil AppArmor secubox-waf-indices non chargé (apparmor_parser -r /etc/apparmor.d/secubox-waf-indices)" >&2
     fi
 
+    # secubox-waf-visibilite (#4160) : profil ENFORCE chargé AVANT la première passe de la minuterie.
+    if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1 \
+       && [ -f /etc/apparmor.d/secubox-waf-visibilite ]; then
+      apparmor_parser -r /etc/apparmor.d/secubox-waf-visibilite \
+        || echo "secubox-waf-ng: profil AppArmor secubox-waf-visibilite non chargé (apparmor_parser -r /etc/apparmor.d/secubox-waf-visibilite)" >&2
+    fi
+
     # ── 5b. Profils de vhost : services et vhosts livrés absents (#3193) ──────
     # /etc/secubox/waf/vhost_profiles.json est un conffile MODIFIÉ à l'exécution
     # (cases anti-robots du panneau Vhost, vhosts ajoutés par l'opérateur) : avec
@@ -548,6 +555,10 @@ PROTEGEES
       fi
       systemctl start secubox-waf-indices.timer 2>/dev/null || true
       systemctl start secubox-actord-ingest-garde.timer 2>/dev/null || true
+      # #4160 : visibilité des sites publics, chaque semaine. La minuterie seule : la passe ne part pas à l'installation
+      # (cadence basse vers les moteurs) ; le bouton « relancer » de /vhost/ la déclenche à la demande.
+      systemctl enable --now secubox-waf-visibilite.timer 2>/dev/null \
+        || echo "secubox-waf-ng: minuterie secubox-waf-visibilite non activée (systemctl enable --now secubox-waf-visibilite.timer)" >&2
     fi
 
     # ── 7. #1240 : vhost dédié actor.<domaine> (Renseignement) ─────────────────

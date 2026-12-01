@@ -33,7 +33,7 @@ def test_routes_lues_et_ecrites():
 
 def test_hote_encadre_l_onglet():
     assert 'id="o-annonce"' in HOTE and "/vhost/annonce.html?embed=1" in HOTE
-    assert "e.origin !== location.origin" in HOTE and "e.data.onglet !== 'annonce'" in HOTE
+    assert "e.origin !== location.origin" in HOTE and "{ annonce: 'fAnnonce', visibilite: 'fVisibilite' }[e.data.onglet]" in HOTE
 
 
 playwright = pytest.importorskip("playwright.sync_api")

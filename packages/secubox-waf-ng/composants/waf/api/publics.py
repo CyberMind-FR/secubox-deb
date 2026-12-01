@@ -11,6 +11,8 @@
 - `GET  /publics/apercu?hote=…&reglages=<json>` (lecture) : texte EXACT que sbxwaf servirait, rendu ici par la
   même génération que `rendrePublic` (sbxwaf/publics.go) ; les deux sont tenues égales par des rendus de
   référence communs (tests/donnees/publics-rendu/).
+- `GET /visibilite` (lecture), `POST /visibilite/relancer` (administrateur) : relevé hebdomadaire de visibilité
+  (#4160, logique dans visibilite.py) ; la lecture ne lance jamais de recherche.
 - `POST /publics` (administrateur) : écriture par `wafctl publics ecrire` (ombre → validation → copie de retour →
   échange atomique → relecture, retour arrière), intention et issue auditées. sbxwaf relit à chaud : aucun
   redémarrage.
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -270,3 +273,40 @@ def publics_ecrire(corps: Reglages, user: dict = Depends(require_jwt)):
                    "waf-publics", detail, user)
     _invalider()
     return publics()
+
+
+# ── Visibilité (#4160) : lecture du cache de la passe hebdomadaire, relance de l'unité ─────────
+
+try:
+    from api import visibilite as _visibilite
+except ImportError:  # standalone
+    import visibilite as _visibilite
+
+#: argv exact du sudoers (SBX_WAF_VISIBILITE) : démarrage sans attente de l'unité oneshot.
+RELANCER = ["/usr/bin/systemctl", "start", "--no-block", _visibilite.UNITE]
+
+
+@router.get("/visibilite", dependencies=[Depends(require_lecture)])
+def visibilite():
+    """Dernier relevé (jamais de recherche à l'affichage), historique hebdomadaire et compteurs IA du relevé 7 j."""
+    r = _visibilite.lire(_visibilite.RELEVE)
+    h = _visibilite.lire(_visibilite.HISTORIQUE)
+    return {"releve": r if isinstance(r, dict) else None, "historique": h if isinstance(h, list) else [],
+            "en_cours": _visibilite.en_cours(), "ia": compteurs(), "bareme": _visibilite.BAREME,
+            "moteurs": list(_visibilite.MOTEURS)}
+
+
+@router.post("/visibilite/relancer")
+def visibilite_relancer(user: dict = Depends(require_jwt)):
+    """Démarre la passe (unité oneshot, verrou : un seul exemplaire). Intention et issue dans audit.log."""
+    _modes._auditer("waf-visibilite", "relance demandée", user)
+    try:
+        r = _modes._executer(_modes._SUDO + RELANCER, b"")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        _modes._auditer_issue("waf-visibilite", f"refus {type(e).__name__}", user)
+        raise HTTPException(503, detail={"motif": "ctl"}) from None
+    if r.returncode != 0:
+        _modes._auditer_issue("waf-visibilite", f"refus rc={r.returncode}", user)
+        raise HTTPException(503, detail={"motif": "ctl"})
+    _modes._auditer_issue("waf-visibilite", "ok relance", user)
+    return {"ok": True, "en_cours": True}

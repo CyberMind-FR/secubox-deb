@@ -121,6 +121,7 @@
             <button type="button" role="tab" id="o-acces" data-t="acces" aria-selected="false" aria-controls="t-acces">Accès</button>
             <button type="button" role="tab" id="o-certs" data-t="certs" aria-selected="false" aria-controls="t-certs">Certificats</button>
             <button type="button" role="tab" id="o-annonce" data-t="annonce" aria-selected="false" aria-controls="t-annonce">Annonce publique</button>
+            <button type="button" role="tab" id="o-visibilite" data-t="visibilite" aria-selected="false" aria-controls="t-visibilite">Visibilité</button>
         </div>
 
         <section id="t-apercu" role="tabpanel" aria-labelledby="o-apercu" class="grille">
@@ -165,6 +166,10 @@
         <section id="t-annonce" role="tabpanel" aria-labelledby="o-annonce" hidden>
             <!-- #4159 : page autonome encadrée (AURORA § 9), chargée au premier affichage de l'onglet. -->
             <iframe id="fAnnonce" title="Annonce publique : robots.txt, security.txt, humans.txt" style="width:100%;height:900px;border:0;display:block;background:transparent"></iframe>
+        </section>
+        <section id="t-visibilite" role="tabpanel" aria-labelledby="o-visibilite" hidden>
+            <!-- #4160 : page autonome encadrée (AURORA § 9), chargée au premier affichage de l'onglet. -->
+            <iframe id="fVisibilite" title="Visibilité : ce que les moteurs voient des sites publics" style="width:100%;height:900px;border:0;display:block;background:transparent"></iframe>
         </section>
     </div></div></main>
 
@@ -475,8 +480,9 @@
         function onglet(nom) {
             ONGLET = nom;
             document.querySelectorAll('.onglets [role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === nom)));
-            ['apercu', 'vhosts', 'acces', 'certs', 'annonce'].forEach(t => { $('t-' + t).hidden = t !== nom; });
+            ['apercu', 'vhosts', 'acces', 'certs', 'annonce', 'visibilite'].forEach(t => { $('t-' + t).hidden = t !== nom; });
             if (nom === 'annonce' && !$('fAnnonce').getAttribute('src')) $('fAnnonce').src = '/vhost/annonce.html?embed=1' + (DEMO ? '&demo=1' : '');
+            if (nom === 'visibilite' && !$('fVisibilite').getAttribute('src')) $('fVisibilite').src = '/vhost/visibilite.html?embed=1' + (DEMO ? '&demo=1' : '');
             annoncer();
         }
         document.querySelectorAll('.onglets [role=tab]').forEach(b => b.addEventListener('click', () => onglet(b.dataset.t)));
@@ -493,8 +499,10 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         // Hauteur annoncée par l'onglet encadré : même origine et bon onglet seulement, bornée 300–4000 px (AURORA § 7).
         addEventListener('message', e => {
-            if (e.origin !== location.origin || !e.data || e.data.onglet !== 'annonce' || typeof e.data.sbxVue !== 'number') return;
-            $('fAnnonce').style.height = (Math.min(4000, Math.max(300, e.data.sbxVue)) + 4) + 'px'; annoncer();
+            if (e.origin !== location.origin || !e.data || typeof e.data.sbxVue !== 'number') return;
+            const cadre = { annonce: 'fAnnonce', visibilite: 'fVisibilite' }[e.data.onglet];
+            if (!cadre) return;
+            $(cadre).style.height = (Math.min(4000, Math.max(300, e.data.sbxVue)) + 4) + 'px'; annoncer();
         });
         addEventListener('resize', annoncer);
 

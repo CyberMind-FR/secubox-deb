@@ -1,3 +1,18 @@
+secubox-haproxy (1.14.0-1~trixie1) trixie; urgency=medium
+
+  * /vhost/ (ref #4160) : onglet « Visibilité » (page autonome
+    vhost/visibilite.html, profil Aurora, chargée au premier affichage) :
+    tableau par site (fichiers servis, indexé N/5 par moteur en pastilles,
+    pages, IA, score avec mini-série et tendance 12 semaines), détail
+    repliable (recommandations, titres et extraits par moteur), petits
+    multiples de tendance, formule du score expliquée, bouton ▶ Relancer
+    avec confirmation intégrée ; ?demo=1 annoncé (example.org) et inerte.
+    Absent = « — ». Dépend de l'API de secubox-waf-ng ≥ 1.73.0.
+  * Pas fait : aucun réglage de la passe dans la page (cadence et plafond
+    dans /etc/secubox/waf/visibilite.toml).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 15:00:00 +0100
+
 secubox-haproxy (1.13.0-1~trixie1) trixie; urgency=medium
 
   * /vhost/ (ref #4159) : onglet « Annonce publique » (page autonome

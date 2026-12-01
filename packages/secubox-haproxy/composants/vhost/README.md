@@ -47,6 +47,14 @@ Configuration file: `/etc/secubox/vhost.toml`
 (robots d'IA, moteurs, contact, langues, humans.txt, exceptions par site), aperçu exact et compteurs 7 j. Appelle
 `GET|POST /api/v1/waf/publics` et `GET /api/v1/waf/publics/apercu` (secubox-waf-ng ≥ 1.72.0), même origine.
 
+## Onglet « Visibilité » (#4160)
+
+`/vhost/visibilite.html`, encadrée par `/vhost/` : par site public, fichiers servis (✓/⚠), indexation N/5 par moteur
+(pastilles, « — » pour un moteur muet), pages, réglage IA, score 0–100 avec tendance 12 semaines, détail repliable
+(recommandations, titres et extraits vus par chaque moteur). Formule du score dans la page et dans le README de
+secubox-waf-ng. Appelle `GET /api/v1/waf/visibilite` et `POST /api/v1/waf/visibilite/relancer` (secubox-waf-ng
+≥ 1.73.0), relance après confirmation intégrée ; `?demo=1` : données fictives example.org, inerte.
+
 ## License
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.
