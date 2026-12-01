@@ -92,6 +92,8 @@ COMPTE_RESUME = "secubox"
 FAMILLES_NEUTRES = frozenset({"ban", "ban_actif", "decision", "inconnue", "body-inspect-skipped", "robots", "garde",
                               "dns", "leurre_redirige", "rotation"})
 GRAVITES_NEUTRES = frozenset({"audit"})
+#: #4157 : traçage des IA et contournements de robots.txt — observation, jamais une adresse hostile.
+CATEGORIES_NEUTRES = frozenset({"ai_crawler", "robots_contournement"})
 
 _DID = re.compile(r"^did:plc:([0-9a-f]{32})$")
 _FAMILLE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -231,7 +233,7 @@ def vues_hostiles(ips: Set[str]) -> Dict[str, float]:
         if ip not in ips:
             continue
         fam = _g.famille(e.get("category"))
-        if not fam or fam in FAMILLES_NEUTRES or e.get("severity") in GRAVITES_NEUTRES:
+        if not fam or fam in FAMILLES_NEUTRES or e.get("severity") in GRAVITES_NEUTRES or e.get("category") in CATEGORIES_NEUTRES:
             continue
         instant = _g._instant(e.get("timestamp")) if isinstance(e.get("timestamp"), str) else None
         if instant is not None and instant > vues.get(ip, float("-inf")):

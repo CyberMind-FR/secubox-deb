@@ -95,7 +95,7 @@ func construireProfils(r io.Reader) map[string]*AttackerProfile {
 		}
 		// #3919 : une ligne du détecteur de rotation est un VERDICT, pas une sonde. La compter ferait entrer une adresse dans le ban de campagne (seuil de
 		// sondes) et réunirait toutes les adresses jugées en une fausse campagne.
-		if strings.HasPrefix(e.Category, "rotation:") {
+		if strings.HasPrefix(e.Category, "rotation:") || ligneHorsMenace(&e) { // #4157 : robots, IA, contournements
 			continue
 		}
 		// Clé = JA4 quand il est présent (#1070 phase E) : l'empreinte TLS

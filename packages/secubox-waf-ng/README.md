@@ -577,6 +577,21 @@ ressource externe) qui résout une preuve de travail SHA-256 puis repose la requ
   UA/plateforme) ; journalisée dans `waf-threats.log` (catégorie `defi_calcul_indice`, champ `indice`, sévérité `audit`) et
   versée à actord en étiquettes. Jamais motif de ban seule.
 
+## Fichiers publics par défaut, robots d'IA et robots.txt (#4157, 1.71.0)
+
+- `GET|HEAD /robots.txt`, `/humans.txt`, `/.well-known/security.txt` : sbxwaf sert un défaut **seulement si le site
+  répond 404**. Défauts : `/usr/share/secubox/waf/publics/` ; surcharge : `/etc/secubox/waf/publics/` (même nom de
+  fichier, relu au redémarrage de `secubox-waf-ng`). `{host}` est remplacé par l'hôte demandé.
+- `robots.txt` par défaut : les robots d'IA (liste `robotsIA`, `cmd/sbxwaf/publics.go`, insérée à la place de
+  `{robots_ia}`) en `Disallow: /`, puis `User-agent: *` / `Disallow: /api/`.
+- `security.txt` : servi seulement si `/etc/secubox/waf/publics.toml` déclare un contact
+  (`contact = ["mailto:…"]`, `langues = "fr, en"` ; exemple : `/usr/share/secubox/waf/publics.toml.exemple`).
+  `Expires` = maintenant + 180 jours.
+- Journal des menaces, **sans ban** : `ai_crawler` / `ia` / `info` (robot d'IA vu, une ligne par adresse, robot et
+  hôte et par heure) ; `robots_contournement` / `detect` / `low` (robots.txt lu puis chemin interdit demandé, une ligne
+  par adresse et règle sur 24 h, preuve dans `traits`). Ces lignes ne comptent pas comme menaces.
+- Désactiver : `--publics-dossiers ""`.
+
 ## Migration / cutover
 
 Shadow → parity → **go/no-go gate** (bench `>5×` req/s·core, `p99 < ⅓`, `RSS < ¼`;

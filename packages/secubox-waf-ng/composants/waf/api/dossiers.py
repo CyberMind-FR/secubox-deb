@@ -85,6 +85,8 @@ COUCHES = ("arrete", "refuse", "detourne", "passe", "robots")
 HOSTILES = 4                      # les quatre premières couches ; les robots sont à part
 NOMS_COUCHES = {"arrete": "Arrêté", "refuse": "Refusé", "detourne": "Détourné", "passe": "Laissé passer",
                 "robots": "Robots refusés"}
+#: #4157 : traçage des IA et contournements de robots.txt (sbxwaf, `ligneHorsMenace`) : jamais une requête hostile.
+HORS_MENACE = frozenset({"ai_crawler", "robots_contournement"})
 ACTIONS = {"banned": 0, "warning": 1, "leurre_redirige": 2, "detect": 3, "robot": 4}
 DEFINITIONS = {"arrete": "Requête refusée et adresse bannie.",
                "refuse": "Page de refus, adresse pas encore bannie.",
@@ -380,7 +382,7 @@ class Agregateur:
                 self.e["hors_web"][str(h)] = self.e["hors_web"].get(str(h), 0) + 1
             return
         couche = ACTIONS.get(action) if isinstance(action, str) else None
-        if couche is None:
+        if couche is None or cat in HORS_MENACE:          # #4157 : IA et robots.txt, vie privée, pas une couche
             return
         n = 1
         if action == "leurre_redirige":

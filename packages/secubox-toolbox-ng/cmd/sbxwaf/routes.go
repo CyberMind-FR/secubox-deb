@@ -77,6 +77,10 @@ type Routes struct {
 	// LoadRoutes time; never mutated afterwards.
 	cookieAudit *CookieAudit
 
+	// publics (#4157) : fichiers publics par défaut sur 404 de l'amont et
+	// lecture de robots.txt. Lu à chaque réponse (câblé dans main après LoadRoutes).
+	publics *Publics
+
 	// #747: first-party host suffixes + Hub origin for the injected SecuBox health
 	// banner. Read inside ModifyResponse; set in main() after LoadRoutes.
 	widgetHosts []string
@@ -192,6 +196,10 @@ func (r *Routes) buildEntries(parsed map[string][2]string) map[string]routeEntry
 				}
 				if ca := r.cookieAudit; ca != nil {
 					ca.Record(reqHost, resp.Request, resp)
+				}
+				// #4157 : défaut servi sur 404 d'un fichier public (pas de widget sur du texte).
+				if r.publics.Remplacer(resp) {
+					return nil
 				}
 				// #747: inject the SecuBox health/visit widget on first-party HTML.
 				if bare, _, e := net.SplitHostPort(reqHost); e == nil {

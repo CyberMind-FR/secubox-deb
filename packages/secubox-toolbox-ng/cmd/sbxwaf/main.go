@@ -147,6 +147,10 @@ type Server struct {
 	// Nil means no threat logging.
 	threatLog *ThreatLog
 
+	// publics (#4157) : fichiers publics par défaut, traçage des IA et
+	// contournements de robots.txt. Nil = rien de tout cela.
+	publics *Publics
+
 	// hostAnomaly active la détection d'anomalie d'hôte (#1070, phase A) : un
 	// Host non routé (vide / IP brute / DGA / nom inconnu) est journalisé et
 	// sanctionné au lieu d'un simple 421 muet. Kill-switch --host-anomaly.
@@ -521,6 +525,10 @@ func (s *Server) handler() http.Handler {
 				if ca := s.cookieAudit; ca != nil {
 					ca.Record(host, resp.Request, resp)
 				}
+				// #4157 : défaut servi sur 404 d'un fichier public, AVANT le leurre.
+				if s.publics.Remplacer(resp) {
+					return nil
+				}
 				// #1290 — RÉPERTOIRE INEXISTANT : un 404 du vhost réel sur un
 				// chemin-appât devient un leurre. On n'agit qu'APRÈS la réponse
 				// du service : aucun chemin légitime ne peut être masqué, et
@@ -603,6 +611,11 @@ func (s *Server) handler() http.Handler {
 					}
 					refuserRobot(w, nom)
 					return
+				}
+				// #4157 : traçage des IA et contournements de robots.txt —
+				// observation seule, la requête continue.
+				if s.publics != nil {
+					s.publics.Observer(r, ip, s.lireJA4(r))
 				}
 			}
 
@@ -1491,6 +1504,10 @@ func main() {
 	reseauxClasses := flag.String("reseaux-classes",
 		"/usr/share/secubox/waf/reseaux-classes.toml,/etc/secubox/waf/reseaux-classes.toml",
 		"catalogues de classes de réseaux, séparés par des virgules ; le dernier gagne ASN par ASN (#3919)")
+	publicsDossiers := flag.String("publics-dossiers", "/etc/secubox/waf/publics,/usr/share/secubox/waf/publics",
+		"dossiers des fichiers publics par défaut (robots.txt, humans.txt, security.txt.modele), le premier qui a le fichier gagne ; \"\" = désactivé (#4157)")
+	publicsConfig := flag.String("publics-config", "/etc/secubox/waf/publics.toml",
+		"contact(s) du security.txt ; sans contact, security.txt n'est pas servi (#4157)")
 	threatLog := flag.String("threat-log", "/var/log/secubox/waf/waf-threats.log",
 		"path for append-only WAF threat log (NDJSON, one record per hit)")
 	// Ban nft natif (#1070 phase B) — WAF autonome.
@@ -1795,6 +1812,7 @@ func main() {
 		escalateFenetre: *escalateWindow,
 		// Task 3.2: append-only threat log (+ émission Actor Intelligence).
 		threatLog:   tl,
+		publics:     construitPublics(*publicsDossiers, *publicsConfig, tl),
 		hostAnomaly: *hostAnomaly,
 		leurre:      construitLeurre(*honeypot, *honeypotSecret),
 		isoles:      nouvelleListeIsoles(*gardeIsoles),
@@ -2082,6 +2100,7 @@ func main() {
 		r := LoadRoutes(*routesFile, sharedTransport)
 		// Task 5.1: inject cookie audit so Routes-built proxies also record cookies.
 		r.cookieAudit = cookieAudit
+		r.publics = srv.publics // #4157
 		r.widgetHosts = srv.widgetHosts
 		r.widgetExclude = srv.widgetExclude
 		r.bannerOrigin = srv.bannerOrigin

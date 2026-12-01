@@ -48,8 +48,11 @@ type robotSig struct {
 // robotsConnus — robots qui s'annoncent. Trois familles, séparées pour rester
 // lisibles à la relecture : moteurs de recherche, moissonneurs d'IA, outils
 // SEO/commerciaux. Un robot d'ici est nommé avec certitude.
-var robotsConnus = []robotSig{
-	// Moteurs de recherche
+var robotsConnus = append(append(append(append([]robotSig{}, robotsMoteurs...), robotsIASignatures()...), robotsIAComplements...), robotsSEO...)
+
+// robotsMoteurs — moteurs de recherche, lus AVANT les robots d'IA (PetalBot et
+// Applebot y gardent leur nom de moteur).
+var robotsMoteurs = []robotSig{
 	{"googlebot", reI(`googlebot`)},
 	{"bingbot", reI(`bingbot|msnbot`)},
 	{"duckduckbot", reI(`duckduckbot|duckduckgo-favicons-bot`)},
@@ -64,28 +67,19 @@ var robotsConnus = []robotSig{
 	{"petalbot", reI(`petalbot`)},
 	{"applebot", reI(`applebot`)},
 	{"ia_archiver", reI(`ia_archiver|archive\.org_bot`)},
+}
 
-	// Moissonneurs pour modèles de langage
-	{"gptbot", reI(`gptbot`)},
-	{"chatgpt-user", reI(`chatgpt-user`)},
-	{"oai-searchbot", reI(`oai-searchbot`)},
-	{"claudebot", reI(`claudebot|claude-web|anthropic-ai`)},
-	{"perplexitybot", reI(`perplexity(bot|-user)`)},
-	{"ccbot", reI(`ccbot`)},
-	{"google-extended", reI(`google-extended`)},
-	{"bytespider", reI(`bytespider`)},
-	{"amazonbot", reI(`amazonbot`)},
-	{"meta-externalagent", reI(`meta-external(agent|fetcher)|facebookbot`)},
-	{"cohere-ai", reI(`cohere-(ai|training-data-crawler)`)},
-	{"diffbot", reI(`diffbot`)},
-	{"imagesiftbot", reI(`imagesiftbot`)},
-	{"youbot", reI(`youbot`)},
-	{"timpibot", reI(`timpibot`)},
-	{"omgilibot", reI(`omgili(bot)?`)},
+// Moissonneurs pour modèles de langage : la liste vit dans robotsIA (publics.go,
+// #4157), source unique avec le robots.txt par défaut et le traçage. Ici, les
+// seules variantes d'UA que ses jetons ne couvrent pas.
+var robotsIAComplements = []robotSig{
+	{"cohere-ai", reI(`cohere-training-data-crawler`)},
+	{"omgilibot", reI(`omgili`)},
 	{"webzio", reI(`webzio-extended`)},
-	{"mistralai", reI(`mistralai-user`)},
+}
 
-	// SEO, veille commerciale, moissonnage de masse
+// SEO, veille commerciale, moissonnage de masse.
+var robotsSEO = []robotSig{
 	{"ahrefsbot", reI(`ahrefs(bot|siteaudit)`)},
 	{"semrushbot", reI(`semrushbot`)},
 	{"mj12bot", reI(`mj12bot`)},

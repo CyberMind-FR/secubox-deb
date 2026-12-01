@@ -709,6 +709,9 @@ def _get_threat_stats() -> dict:
                     try:
                         entry = json.loads(line.strip())
 
+                        if str(entry.get("category") or "") in CATEGORIES_HORS_MENACE:
+                            continue           # #4157 : vie privée (IA, robots.txt), jamais une menace
+
                         if _est_ligne_d_etat(entry):
                             etats += 1
                             if entry.get("timestamp", "").startswith(today):
@@ -819,6 +822,11 @@ def _get_threat_stats() -> dict:
         observed_threats, observed_today, noms_non_routes,
         par_origine, par_type, comptes_vises, leurres_touches, efficacite,
     ), "etats": etats, "etats_today": etats_today, **_fenetre_24h(par_heure)}
+
+
+#: #4157 : traçage des robots d'IA et contournements de robots.txt — dimension vie privée, observation
+#: seule : ni menace, ni observation de menace, ni ban (miroir de `ligneHorsMenace`, sbxwaf/publics.go).
+CATEGORIES_HORS_MENACE = frozenset({"ai_crawler", "robots_contournement"})
 
 
 def _est_ligne_d_etat(entry: dict) -> bool:
