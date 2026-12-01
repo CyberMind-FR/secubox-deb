@@ -48,7 +48,7 @@ Modèle : `/usr/share/secubox/searxng/searxng.toml.example` (copié au premier p
 l'ouvre sans suivre de lien et le refuse s'il n'appartient pas à root ou s'il est inscriptible par le groupe ou les autres.
 Sections `[lxc]` (nom, adresse,
 passerelle, pont, chemin, mémoire, DNS) et `[searxng]` (port, nom de l'instance, langue, safe_search, délais sortants,
-suspension des moteurs en échec, `moteurs_desactives`). Une clé inconnue est refusée.
+suspension des moteurs en échec, `moteurs_desactives`) et `[sortie]` (sortie Tor, ci-dessous). Une clé inconnue est refusée.
 
 `settings.yml` est **généré** (`use_default_settings: true`, `limiter: false`, `public_instance: false`, `image_proxy: false`,
 `enable_metrics: false`, `formats: [html, json]`, `default_locale: fr`, `request_timeout` 3 s, `max_request_timeout` 6 s,
@@ -63,6 +63,28 @@ Après une modification : `searxngctl reload` ou le bouton « Recharger la confi
 remplacement atomique, relance, sonde `/healthz` (30 s) ; si SearXNG ne répond plus, l'ancien fichier revient. Chaque issue
 (`applique`, `refuse`, `retour-arriere`, `echec`, `conteneur-arrete`) est une ligne JSON de `/var/log/secubox/audit.log`.
 Si la relance échoue ou dépasse son délai après le remplacement, le même retour arrière s'applique.
+
+### Sortie par Tor des moteurs bloqués — `[sortie]` (#4169)
+
+Google, DuckDuckGo, Qwant et Brave bloquent l'adresse publique de la box (CAPTCHA, « accès refusé », « trop de
+requêtes ») : ils sortent par Tor, Bing et les autres restent en direct. Clés : `tor` (défaut `true`), `moteurs_tor`
+(défaut `["google", "duckduckgo", "qwant", "brave"]`), `port_socks` (défaut 9052), `delai_moteur` (défaut 12 s).
+
+- La sortie n'est **effective** que si Tor est installé sur l'hôte et que `lxc.gateway` est posée sur le pont ; sinon
+  ces moteurs restent en direct et `settings.yml` est celui d'avant #4169.
+- Hôte : `/etc/tor/torrc.d/70-secubox-searxng-socks.conf` (`SocksPort <lxc.gateway>:<port_socks> IsolateDestAddr`, et
+  `%include /etc/tor/torrc.d/*.conf` ajouté au torrc s'il manque) et `/etc/nftables.d/zz-secubox-searxng-tor.nft`
+  (table `inet secubox_searxng_tor`, priorité filter - 10 : seul `br-lxc` / `lxc.ip` → `lxc.gateway:port_socks` passe,
+  tout autre paquet vers ce port est jeté). **Pas de `SocksPolicy`** : elle est globale dans Tor et refuserait les clients
+  des SocksPort du maillage et du LAN. nft est posé avant le port ; Tor n'est **rechargé** (jamais redémarré) que si son
+  drop-in change, après `tor --verify-config` (refus : ancien état remis). Chaque changement est audité (`sortie-tor`).
+- `settings.yml` : pour ces moteurs seulement, `proxies: {all://: socks5h://<lxc.gateway>:<port_socks>}` (format par
+  moteur de SearXNG, `docs/admin/settings/settings_engines.rst` du commit figé ; `socks5h` : le nom est résolu par Tor) et
+  `timeout: <delai_moteur>` ; `outgoing.max_request_timeout` relevé au moins à `delai_moteur` (une page peut alors
+  attendre jusqu'à ce délai le moteur le plus lent).
+- `searxngctl reload` et `install` mettent la sortie en état avant `settings.yml` ; le postinst lance
+  `searxngctl sortie-tor` (SearXNG relancé seulement si `settings.yml` change). Le retrait du paquet retire les deux
+  fichiers et la table.
 
 Depuis la page, aucun sudo : l'API dépose `<id>.demande` (`{"acteur": …}`) dans `/run/secubox/searxng-reload`
 (root:secubox-searxng 1770) ; `secubox-searxng-reload.path` démarre le contrôleur root, qui revalide la demande (sans suivre de

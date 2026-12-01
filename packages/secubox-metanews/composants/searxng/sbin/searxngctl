@@ -12,6 +12,8 @@
   searxngctl reload     [--json]      régénère settings.yml en double tampon (root), audité
   searxngctl reload --demandes        traite UNE demande déposée par l'API (secubox-searxng-reload.service, root)
   searxngctl preparer                 crée les dossiers de demandes et de résultats (root ; postinst, ExecStartPre)
+  searxngctl sortie-tor [--json]      pose ou retire la sortie Tor des moteurs bloqués ([sortie] du TOML, #4169) puis
+                                      régénère settings.yml SANS relance s'il est inchangé (root ; postinst)
 
 Codes de sortie : 0 fait ; 1 échec ; 2 usage ou configuration refusée ; 3 reload refusé ou défait (ancien settings.yml
 rétabli) ; 4 conteneur absent ou arrêté ; 5 un autre reload ou install en cours.
@@ -164,9 +166,9 @@ def attendre_sante(cfg: dict, delai: float = DELAI_SANTE_RELOAD, *, sante=S.sond
 # ── reload : double tampon (écrit à côté → relu et validé → remplacé atomiquement → relance → sonde ; sinon retour) ──
 
 def appliquer_settings(cfg: dict, conteneur, *, sante=None, acteur: str = "?", relancer_si_identique: bool = True,
-                       audit_fn=audit) -> tuple[int, dict]:
+                       audit_fn=audit, tor: bool = False) -> tuple[int, dict]:
     sante = sante or (lambda: attendre_sante(cfg))
-    texte = C.rendre_yaml(C.generer_settings(cfg))
+    texte = C.rendre_yaml(C.generer_settings(cfg, tor))
     empreinte = hashlib.sha256(texte.encode()).hexdigest()[:16]
     base = {"acteur": acteur, "sha256": empreinte}
     nouveau, precedent = SETTINGS + ".nouveau", SETTINGS + ".precedent"
@@ -183,7 +185,7 @@ def appliquer_settings(cfg: dict, conteneur, *, sante=None, acteur: str = "?", r
         conteneur.ecrire(nouveau, texte)
         relu = conteneur.lire(nouveau)
         try:
-            C.valider_settings(relu or "", cfg)
+            C.valider_settings(relu or "", cfg, tor)
         except C.ConfigInvalide as e:
             conteneur.supprimer(nouveau)
             sortie = {"issue": "refuse", "detail": str(e), **base}
@@ -252,17 +254,20 @@ class Verrou:
             os.close(self.fd)
 
 
-def executer_reload(cfg: dict, acteur: str) -> tuple[int, dict]:
-    """Un reload complet sous le verrou : conteneur en marche exigé, puis double tampon (appliquer_settings)."""
+def executer_reload(cfg: dict, acteur: str, *, relancer_si_identique: bool = True) -> tuple[int, dict]:
+    """Un reload complet sous le verrou : sortie Tor mise en état (#4169), conteneur en marche exigé, puis double tampon
+    (appliquer_settings). Tor n'est rechargé que si son drop-in change ; SearXNG, avec relancer_si_identique=False,
+    seulement si settings.yml change."""
     try:
         with Verrou(ETAT_ROOT / "verrou"):
+            tor = assurer_sortie_tor(cfg, acteur=acteur)["actif"]
             ct = Conteneur(cfg)
             etat = ct.etat()
             if etat != "running":
                 sortie = {"issue": "conteneur-arrete", "detail": f"conteneur {cfg['lxc']['name']} : {etat}", "acteur": acteur}
                 audit("reload", sortie)
                 return 4, sortie
-            return appliquer_settings(cfg, ct, acteur=acteur)
+            return appliquer_settings(cfg, ct, acteur=acteur, relancer_si_identique=relancer_si_identique, tor=tor)
     except BlockingIOError:
         return 5, {"issue": "occupe", "detail": "un autre reload ou install est en cours", "acteur": acteur}
 
@@ -275,6 +280,178 @@ def cmd_reload(cfg: dict, args: list[str]) -> int:
     if not _ACTEUR.fullmatch(acteur):
         acteur = "?"
     code, sortie = executer_reload(cfg, acteur)
+    _sortie(sortie, "--json" in args)
+    return code
+
+
+# ── sortie Tor des moteurs bloqués (#4169) ──
+# Drop-in torrc (SocksPort sur l'adresse hôte du pont) + table nft qui le réserve au conteneur. Fichiers rendus par
+# config.py ; écrits seulement s'ils changent ; Tor rechargé (jamais redémarré) seulement si son drop-in change, après
+# « tor --verify-config » ; sinon l'ancien drop-in revient. nft d'abord : le port n'existe jamais sans son cantonnement.
+
+TORRC = Path(os.environ.get("SECUBOX_SEARXNG_TORRC", "/etc/tor/torrc"))
+TORRC_D = Path(os.environ.get("SECUBOX_SEARXNG_TORRC_D", "/etc/tor/torrc.d"))
+TORRC_DROPIN_NOM = "70-secubox-searxng-socks.conf"
+TOR_DEFAUTS = Path("/usr/share/tor/tor-service-defaults-torrc")
+NFT_DROPIN = Path(os.environ.get("SECUBOX_SEARXNG_NFT_DROPIN", "/etc/nftables.d/zz-secubox-searxng-tor.nft"))
+UNITE_TOR = "tor@default.service"
+
+
+def tor_present() -> bool:
+    """Tor installé sur l'hôte (binaire et torrc de Debian)."""
+    return shutil.which("tor") is not None and TORRC.is_file()
+
+
+def adresse_pont_presente(cfg: dict) -> bool:
+    """L'adresse hôte du pont (lxc.gateway) est posée : sinon un SocksPort dessus empêcherait Tor de démarrer."""
+    try:
+        p = executer(["ip", "-4", "-o", "addr", "show", "dev", cfg["lxc"]["bridge"]], delai=10)
+    except (subprocess.SubprocessError, OSError):
+        return False
+    return f" {cfg['lxc']['gateway']}/" in p.stdout
+
+
+def _lire(chemin: Path) -> str | None:
+    try:
+        return chemin.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+
+
+def _poser(chemin: Path, contenu: str | None) -> bool:
+    """Écrit (atomique, 0644) ou retire (None) ; rend True si le fichier a changé."""
+    if _lire(chemin) == contenu:
+        return False
+    if contenu is None:
+        chemin.unlink(missing_ok=True)
+        return True
+    chemin.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    tmp = chemin.with_name(f".{chemin.name}.{os.getpid()}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644)
+    with os.fdopen(fd, "w", encoding="utf-8") as h:
+        h.write(contenu)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, chemin)
+    return True
+
+
+def assurer_include_torrc() -> bool:
+    """Le torrc de Debian n'inclut pas torrc.d : ajoute « %include <torrc.d>/*.conf » s'il manque (même patron que
+    secubox-exposure et secubox-toolbox). Rend True si le torrc a changé."""
+    texte = _lire(TORRC) or ""
+    if re.search(rf"^\s*%include\s+{re.escape(str(TORRC_D))}/", texte, re.M):
+        return False
+    if texte and not texte.endswith("\n"):
+        texte += "\n"
+    return _poser(TORRC, texte + f"%include {TORRC_D}/*.conf\n")
+
+
+def tor_verifie() -> bool:
+    """« tor --verify-config » avec la configuration Debian ; tor rend 0 même en échec : verdict sur la sortie."""
+    cmd = ["tor", "--verify-config"]
+    if TOR_DEFAUTS.exists():
+        cmd += ["--defaults-torrc", str(TOR_DEFAUTS)]
+    cmd += ["-f", str(TORRC)]
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
+    except (subprocess.SubprocessError, OSError):
+        return False
+    sortie = (p.stdout or "") + (p.stderr or "")
+    return "Configuration was valid" in sortie and "[err]" not in sortie
+
+
+def recharger_tor() -> bool:
+    """SIGHUP par systemd : Tor ouvre ou ferme le SocksPort sans couper les autres (maillage, LAN, onions)."""
+    try:
+        executer(["systemctl", "reload", UNITE_TOR], delai=60)
+        return True
+    except (subprocess.SubprocessError, OSError):
+        return False
+
+
+def table_nft_chargee() -> bool:
+    try:
+        executer(["nft", "list", "table", "inet", C.TABLE_NFT], delai=10)
+        return True
+    except (subprocess.SubprocessError, OSError):
+        return False
+
+
+def charger_nft() -> bool:
+    try:
+        executer(["nft", "-f", str(NFT_DROPIN)], delai=30)
+        return True
+    except (subprocess.SubprocessError, OSError):
+        return False
+
+
+def retirer_table_nft() -> None:
+    try:
+        executer(["nft", "delete", "table", "inet", C.TABLE_NFT], delai=10)
+    except (subprocess.SubprocessError, OSError):
+        pass
+
+
+def assurer_sortie_tor(cfg: dict, *, acteur: str = "?") -> dict:
+    """Met l'hôte dans l'état voulu par [sortie] ; rend {"actif": bool, ...}. Idempotent : rien n'est écrit, chargé ni
+    rechargé quand tout est déjà en place. Toute décision qui change quelque chose est auditée."""
+    dropin = TORRC_D / TORRC_DROPIN_NOM
+    so = cfg["sortie"]
+    raison = ""
+    if not so["tor"] or not so["moteurs_tor"]:
+        raison = "désactivée dans [sortie]"
+    elif not tor_present():
+        raison = "Tor absent de l'hôte"
+    elif not adresse_pont_presente(cfg):
+        raison = f"adresse {cfg['lxc']['gateway']} absente de {cfg['lxc']['bridge']}"
+    if raison:
+        torrc_change = _poser(dropin, None)
+        if torrc_change and tor_present():
+            recharger_tor()
+        nft_change = _poser(NFT_DROPIN, None)
+        if nft_change or table_nft_chargee():
+            retirer_table_nft()
+        sortie = {"actif": False, "detail": raison, "torrc": torrc_change, "nft": nft_change}
+        if torrc_change or nft_change:
+            audit("sortie-tor", {"issue": "retiree", "acteur": acteur, **sortie})
+        return sortie
+    # 1. Cantonnement nft AVANT le port.
+    nft_change = _poser(NFT_DROPIN, C.rendre_nft(cfg))
+    if (nft_change or not table_nft_chargee()) and not charger_nft():
+        # Sans cantonnement, pas de port : le drop-in torrc est retiré (Tor rechargé s'il existait).
+        if _poser(dropin, None):
+            recharger_tor()
+        sortie = {"actif": False, "detail": "table nft non chargée : SocksPort non posé", "nft": nft_change}
+        audit("sortie-tor", {"issue": "echec", "acteur": acteur, **sortie})
+        return sortie
+    # 2. SocksPort réservé, Tor vérifié puis rechargé seulement si quelque chose a changé.
+    ancien_dropin, ancien_torrc = _lire(dropin), _lire(TORRC)
+    torrc_change = assurer_include_torrc()
+    dropin_change = _poser(dropin, C.rendre_torrc(cfg))
+    if not (torrc_change or dropin_change):
+        return {"actif": True, "detail": "en place", "torrc": False, "nft": nft_change,
+                "socks": C.url_socks(cfg)}
+    if not tor_verifie():
+        _poser(dropin, ancien_dropin)
+        if torrc_change and ancien_torrc is not None:
+            _poser(TORRC, ancien_torrc)
+        sortie = {"actif": ancien_dropin == C.rendre_torrc(cfg), "detail": "tor --verify-config refuse : ancien état remis",
+                  "torrc": False, "nft": nft_change}
+        audit("sortie-tor", {"issue": "refuse", "acteur": acteur, **sortie})
+        return sortie
+    recharge = recharger_tor()
+    sortie = {"actif": True, "detail": "posée" if recharge else "posée, rechargement de Tor en échec",
+              "torrc": True, "nft": nft_change, "socks": C.url_socks(cfg), "moteurs": so["moteurs_tor"]}
+    audit("sortie-tor", {"issue": "posee", "acteur": acteur, **sortie})
+    return sortie
+
+
+def cmd_sortie_tor(cfg: dict, args: list[str]) -> int:
+    """Postinst : sortie Tor en état, puis settings.yml régénéré, SearXNG relancé seulement s'il a changé."""
+    if os.geteuid() != 0:
+        journal("sortie-tor demande root")
+        return 2
+    code, sortie = executer_reload(cfg, "sortie-tor", relancer_si_identique=False)
     _sortie(sortie, "--json" in args)
     return code
 
@@ -713,8 +890,9 @@ def cmd_install(cfg: dict, args: list[str]) -> int:
             preparer_systeme(cfg, ct)
             installer_searxng(cfg, ct)
             secret_change = remettre_secret(ct, secret_cle())
+            tor = assurer_sortie_tor(cfg, acteur="install")["actif"]
             code, sortie = appliquer_settings(cfg, ct, acteur="install", relancer_si_identique=False,
-                                              sante=lambda: True)
+                                              sante=lambda: True, tor=tor)
             if code != 0:
                 raise RuntimeError(f"settings.yml : {sortie.get('issue')} — {sortie.get('detail', '')}")
             ct.executer(["systemctl", "enable", UNITE_CONTENEUR], delai=30)
@@ -778,7 +956,7 @@ def aide() -> int:
 
 
 COMMANDES = {"status": cmd_status, "components": cmd_components, "engines": cmd_engines,
-             "install": cmd_install, "reload": cmd_reload, "preparer": None}
+             "install": cmd_install, "reload": cmd_reload, "sortie-tor": cmd_sortie_tor, "preparer": None}
 OPTIONS = {"--json", "--demandes"}
 
 

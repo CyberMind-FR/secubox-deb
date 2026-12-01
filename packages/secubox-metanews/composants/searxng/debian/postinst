@@ -62,6 +62,12 @@ case "$1" in
     done
     if [ -d /run/systemd/system ]; then
       systemctl daemon-reload || true
+      # Sortie Tor des moteurs bloqués (#4169) : drop-in torrc + table nft posés ou retirés selon [sortie] ; Tor
+      # rechargé et SearXNG relancé SEULEMENT si leur configuration change. Conteneur absent ou arrêté : seul l'hôte est
+      # mis en état (code 4, sans conséquence).
+      if [ -f /var/lib/secubox-searxng/.provisioned ]; then
+        /usr/sbin/searxngctl sortie-tor >/dev/null || echo "secubox-searxng : sortie Tor non mise en état (searxngctl sortie-tor --json)" >&2
+      fi
       # Service dédié (sa propre socket) : redémarré pour prendre le nouveau code, le compte et le profil — s'il est activé.
       # L'unité .path (sans état) est (re)démarrée si elle est activée : elle seule déclenche le contrôleur root.
       if systemctl is-enabled --quiet secubox-searxng-reload.path 2>/dev/null; then

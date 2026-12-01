@@ -4,13 +4,20 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 #
-# Composant searxng (#3581) : l'API hôte s'arrête au retrait. Le conteneur n'est jamais touché par le paquet.
+# Composant searxng (#3581) : l'API hôte s'arrête au retrait, la sortie Tor (#4169) est retirée. Le conteneur n'est jamais touché par le paquet.
 set -e
 case "$1" in
   remove|deconfigure)
     if [ -d /run/systemd/system ]; then
       systemctl stop secubox-searxng-reload.path secubox-searxng.service >/dev/null 2>&1 || true
     fi
+    # Sortie Tor (#4169) : drop-in torrc et table nft de searxngctl retirés, Tor rechargé seulement s'il en avait un.
+    if [ -f /etc/tor/torrc.d/70-secubox-searxng-socks.conf ]; then
+      rm -f /etc/tor/torrc.d/70-secubox-searxng-socks.conf
+      [ -d /run/systemd/system ] && { systemctl reload tor@default.service >/dev/null 2>&1 || true; }
+    fi
+    rm -f /etc/nftables.d/zz-secubox-searxng-tor.nft
+    nft delete table inet secubox_searxng_tor >/dev/null 2>&1 || true
     ;;
 esac
 exit 0
