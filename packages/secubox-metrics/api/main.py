@@ -246,6 +246,31 @@ try:
 except OSError:
     pass
 
+CGROUP_RACINE = Path("/sys/fs/cgroup")
+
+
+def conteneurs_actifs(racine: Path = CGROUP_RACINE) -> int:
+    """Nombre de conteneurs LXC actifs, d'après leurs cgroups v2 (lisibles sans root) (#4154)."""
+    try:
+        return sum(1 for d in racine.glob("lxc.payload.*") if d.is_dir())
+    except OSError:
+        return 0
+
+
+def conteneur_actif(nom: str, racine: Path = CGROUP_RACINE) -> bool:
+    """Vrai si le conteneur LXC « nom » tourne (cgroup v2 présent)."""
+    return bool(nom) and "/" not in nom and (racine / f"lxc.payload.{nom}").is_dir()
+
+
+def pid_vivant(pidfile: Path) -> bool:
+    """Vrai si le premier PID du fichier désigne un processus existant (repli quand systemctl ne répond pas)."""
+    try:
+        pid = int(pidfile.read_text(encoding="ascii").split()[0])
+    except (OSError, ValueError, IndexError):
+        return False
+    return pid > 1 and Path(f"/proc/{pid}").is_dir()
+
+
 def run_cmd(cmd: list, default: str = "") -> str:
     """Run a command and return output."""
     try:
@@ -429,8 +454,8 @@ def build_overview() -> dict:
 
     # Service status checks
     def check_lxc_running(name: str) -> bool:
-        result = run_cmd(['lxc-info', '-n', name, '-s'])
-        return 'RUNNING' in result
+        # #4154 : lxc-info exige root (le service tourne sous « secubox ») ; le cgroup v2 d'un conteneur actif est lisible par tous.
+        return conteneur_actif(name)
 
     def check_process(name: str) -> bool:
         result = run_cmd(['pgrep', '-x', name])
@@ -440,7 +465,8 @@ def build_overview() -> dict:
         result = run_cmd(['systemctl', 'is-active', name])
         return result == 'active'
 
-    haproxy_up = check_lxc_running('haproxy') or check_systemd_service('haproxy')
+    # #4154 : sous forte charge, systemctl dépasse le délai de run_cmd et HAProxy paraissait « en erreur » : repli sur son pidfile.
+    haproxy_up = check_lxc_running('haproxy') or check_systemd_service('haproxy') or pid_vivant(Path('/run/haproxy.pid'))
     # sbxwaf d'abord ; le contrôle de l'ancien mitmproxy reste en repli pour une box qui ne l'a pas migré (#2391)
     mitmproxy_up = sbxwaf_actif() or check_lxc_running('mitmproxy-in') or check_process('mitmdump')
 
@@ -489,13 +515,8 @@ def build_overview() -> dict:
     except Exception:
         pass
 
-    lxc_running = 0
-    try:
-        result = run_cmd(['lxc-ls', '--running'])
-        if result:
-            lxc_running = len(result.split())
-    except Exception:
-        pass
+    # #4154 : « lxc-ls --running » exige root et rendait 0 sous « secubox » ; un conteneur actif = un cgroup lxc.payload.<nom>.
+    lxc_running = conteneurs_actifs()
 
     return {
         "uptime": uptime,
