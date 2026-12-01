@@ -25,6 +25,7 @@ dns           = ["1.1.1.1", "9.9.9.9"]
 [searxng]
 port                 = 8888       # sur l'adresse du conteneur seulement ; aucune exposition publique
 instance_name        = "SecuBox"
+contact_url          = "https://secubox.in/"  # exigé par wikipedia, wikidata, openstreetmap (https:// ou mailto:)
 langue               = "fr"       # ui.default_locale et langue des recherches de l'API
 safe_search          = 0          # 0 aucun, 1 modéré, 2 strict
 request_timeout      = 3.0        # délai d'un moteur (s)

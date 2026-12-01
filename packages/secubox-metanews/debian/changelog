@@ -1,3 +1,24 @@
+secubox-metanews (0.6.6-1~trixie1) trixie; urgency=medium
+
+  * Composant searxng (ref #3581) : SearXNG monté du commit figé 3e95f6c (2026.11.5) à ac80ddb
+    (2026.11.30, tête de master amont) (ref #4171). Correctifs amont retenus :
+    - cf3c201 google : remplace l'en-tête Nokia WML, réponses de nouveau exploitables (#6892) ;
+    - 2d500cb duckduckgo : empreinte Firefox (curl_cffi) et cache du vqd (#6946) ;
+    - a7163d0 duckduckgo_web : ne désactive plus les en-têtes par défaut (#6979) ;
+    - 219b63b duckduckgo : ignore les résultats web sans lien (#6930) ;
+    - e8c749a et a3a114c brave : moteur web marqué inactif amont (URL masquées), correctif de #6971 (#6972) ;
+    - c9c5d1b startpage : HTTP/2 désactivé (#6960) ;
+    - b867c56 webapp : délai sortant appliqué au mandataire d'images (#6927) ;
+    - deab13e et 38929d1 réglages : general.contact_url (SEARXNG_CONTACT_URL) devient obligatoire pour
+      wikipedia, wikidata et openstreetmap, outgoing.useragent_suffix accepte null (#6870).
+    Nouvelle clé searxng.contact_url (défaut https://secubox.in/), écrite dans general.contact_url : sans elle ces
+    trois moteurs ne se chargent plus. Exigences Python régénérées (roues seules, aarch64 et x86_64) : certifi
+    2026.11.20, granian 2.8.9, pyyaml 6.0.4, markdown-it-py 4.3.0, typer 0.29.1, annotated-doc 0.0.7 ;
+    nouveaux paquets tirés par typer : pydantic 2.14.4, pydantic-core 2.50.5, annotated-types 0.8.0,
+    typing-inspection 0.4.5.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:30:00 +0100
+
 secubox-metanews (0.6.5-1~trixie1) trixie; urgency=medium
 
   * Composant searxng (ref #3581) : Google, DuckDuckGo, Qwant et Brave sortent par Tor (ref #4169) ; Bing et

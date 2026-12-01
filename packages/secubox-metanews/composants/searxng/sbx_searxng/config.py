@@ -37,6 +37,9 @@ DEFAUTS: dict[str, dict[str, Any]] = {
     "searxng": {
         "port": 8888,
         "instance_name": "SecuBox",
+        # general.contact_url (#4171) : depuis le commit ac80ddb, wikipedia, wikidata et openstreetmap refusent de se
+        # charger sans lui (politique User-Agent de Wikimedia et d'OSM). Adresse du projet, jamais une donnée de la box.
+        "contact_url": "https://secubox.in/",
         "langue": "fr",
         "safe_search": 0,
         # Délais sortants bornés : un moteur lent ne fait pas attendre la page plus de max_request_timeout.
@@ -66,6 +69,7 @@ _PONT = re.compile(r"^[a-z][a-z0-9-]{0,14}$")
 _CHEMIN = re.compile(r"^/[A-Za-z0-9_./-]{1,200}$")
 _MEMOIRE = re.compile(r"^[1-9][0-9]{0,5}[MG]$")
 _LANGUE = re.compile(r"^[a-z]{2}(-[A-Z]{2})?$")
+_CONTACT = re.compile(r"^(https://[A-Za-z0-9.-]+(/[!-~]*)?|mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+)$")
 _MOTEUR = re.compile(r"^[a-z0-9][a-z0-9 _.-]{0,63}$")
 
 
@@ -121,6 +125,9 @@ def valider(cfg: dict) -> dict:
     nom = sx.get("instance_name")
     if not isinstance(nom, str) or not 1 <= len(nom) <= 64 or any(ord(c) < 32 or ord(c) == 127 for c in nom):
         raise ConfigInvalide("searxng.instance_name : 1 à 64 caractères imprimables")
+    contact = sx.get("contact_url")
+    if not isinstance(contact, str) or len(contact) > 200 or not _CONTACT.match(contact):
+        raise ConfigInvalide("searxng.contact_url : adresse https:// ou mailto: (200 caractères au plus, sans espace)")
     if not isinstance(sx.get("langue"), str) or not _LANGUE.match(sx["langue"]):
         raise ConfigInvalide("searxng.langue : « fr » ou « fr-FR » attendu")
     sx["safe_search"] = _entier(sx.get("safe_search"), "searxng.safe_search", 0, 2)
@@ -225,7 +232,7 @@ def generer_settings(cfg: dict, tor: bool = False) -> dict:
     tor = bool(tor and cfg["sortie"]["tor"] and cfg["sortie"]["moteurs_tor"])
     reglages: dict[str, Any] = {
         "use_default_settings": True,
-        "general": {"instance_name": sx["instance_name"], "enable_metrics": False},
+        "general": {"instance_name": sx["instance_name"], "contact_url": sx["contact_url"], "enable_metrics": False},
         "server": {
             "bind_address": lxc["ip"],
             "port": sx["port"],
