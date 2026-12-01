@@ -81,7 +81,16 @@ Méthode détaillée : `docs/development/SECUBOX-FIELD-DRIVEN-DEVELOPMENT.md` (m
 - États distincts, chacun prouvé : fusionné ≠ empaqueté ≠ publié (= déployé sur le parc) ≠ installé ≠ validé sur gk2.
   Toujours dire le dernier état prouvé ; sinon écrire `DÉPLOIEMENT : NON FAIT` / `VALIDATION : NON TESTÉE`.
 - Valider sur gk2 avant d'étendre ; une protection neuve démarre en observation.
-- Compte rendu de fin : objectif, issues/PR, tests réellement exécutés, paquet, déploiement, validation, limites.
+- Une documentation ne prouve rien : vérifier le code réel avant de croire qu'un composant, une route ou un service existe.
+- Compte rendu de fin : objectif, issues/PR, tests réellement exécutés, paquet, déploiement, validation, limites ;
+  faits vérifiés distingués des hypothèses, jamais de résultat de test inventé.
+
+## Feuille de route
+
+- **Bêta 2** : consolidation (inventaire des paquets, cohérence trixie, audit des gardes, LXC, systemd, nginx, ARM64, mémoire).
+- **Bêta 3** : internationalisation. `fr-FR` reste la source, `en-US` d'abord (puis en-GB, de-DE, es-ES, it-IT) ; un seul
+  mécanisme léger et partagé, catalogues par module, repli, test de complétude ; ne jamais traduire un identifiant technique
+  (route, clé JSON, unité, chemin, nom de paquet, clé de config). La bêta 3 ne doit rien casser de la bêta 2.
 
 ## Lire quoi, quand
 
@@ -103,6 +112,7 @@ Méthode détaillée : `docs/development/SECUBOX-FIELD-DRIVEN-DEVELOPMENT.md` (m
 | Exposition Tor/DNS/mesh | `.claude/reference/EXPOSITION-PUNK.md` | `secubox-exposure` |
 | Shell Debian | `.claude/reference/SHELL-DEBIAN.md` | scripts |
 | Eye Remote (boot media) | `.claude/reference/API-EYE-REMOTE.md` | module eye-remote |
+| Règles d'ingénierie génériques (Codex, 2026-12-01) | `.claude/reference/REGLES-INGENIERIE-GENERIQUES.md` | sur demande ; `AGENTS.md` prime |
 | Historique, anciens chantiers | `.claude/archive/INDEX.md` | **sur demande seulement** |
 
 Index de `.claude/reference/` : `.claude/reference/README.md`.

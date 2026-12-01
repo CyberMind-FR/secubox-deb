@@ -27,3 +27,4 @@ Détail extrait **à l'identique** de l'ancien `CLAUDE.md` racine et de l'ancien
 | `PROJET-STRUCTURE.md` | Ce qu'est le projet, arborescence, priorités de migration |
 | `PROJET-CONNAISSANCES.md` | Ancien `.claude/CLAUDE.md` : stack, conventions, ANSSI, palette, ZKP |
 | `DIVERGENCES-CLAUDE-AGENTS.md` | Contradictions entre les deux anciens fichiers racine, arbitrées le 2026-10-02 |
+| `REGLES-INGENIERIE-GENERIQUES.md` | Règles génériques proposées pour Codex (2026-12-01), gardées en référence ; `AGENTS.md` prime |
