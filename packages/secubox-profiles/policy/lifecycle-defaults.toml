@@ -130,6 +130,7 @@ eye-network_at_              = "eager"
 "rtty"                       = "on-demand"
 "streamlit"                  = "on-demand"
 "torrent"                    = "on-demand"
+"traffic"                    = "on-demand"   # #4150 : API du shaper servie par l'agrégateur ; l'unité autonome dort
 
 # Manuels — ne démarrent que sur décision explicite d'un opérateur.
 "frigate"                    = "manual"

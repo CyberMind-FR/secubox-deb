@@ -1,3 +1,11 @@
+secubox-profiles (0.29.5-1~trixie1) trixie; urgency=medium
+
+  * traffic endormi par défaut (ref #4150) : politique lifecycle on-demand ; migration postinst
+    du seul manifeste traffic sans ligne lifecycle (un choix explicite reste). L'API reste
+    servie par l'agrégateur.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 08:12:58 +0100
+
 secubox-profiles (0.29.4-1~trixie1) trixie; urgency=medium
 
   * Tâches de fond (ref #4036) : secubox-profiles-releve passe(nt) dans la tranche basse
