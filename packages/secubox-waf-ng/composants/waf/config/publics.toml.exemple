@@ -20,6 +20,11 @@
 #           /.well-known/security.txt n'est PAS servi : aucun contact n'est inventé.
 # langues = codes de langue (Preferred-Languages), défaut « fr, en ».
 # humains = texte ajouté à humans.txt (2000 caractères, sauts de ligne en \n).
+# politique_tdm = URL https:// de la politique de fouille (tdm-policy de tdmrep.json) ; vide = absent.
+#
+# Dérivés des mêmes options (IA refusées sur un site) : ligne « Content-Signal: search=…,
+# ai-input=no, ai-train=no » dans robots.txt, /.well-known/tdmrep.json (TDMRep) et en-tête
+# « tdm-reservation: 1 » sur les pages HTML. IA admises : ni tdmrep.json ni en-tête.
 # [vhost."nom"] : exception exacte pour un site, clés ia et/ou moteurs seulement.
 #
 # ia = "refuser"
@@ -27,6 +32,7 @@
 # contact = ["mailto:securite@exemple.fr", "https://exemple.fr/contact-securite"]
 # langues = "fr, en"
 # humains = "Équipe : l'atelier\nContact : bonjour@exemple.fr"
+# politique_tdm = "https://exemple.fr/conditions-ia"
 #
 # [vhost."blog.exemple.fr"]
 # ia = "admettre"

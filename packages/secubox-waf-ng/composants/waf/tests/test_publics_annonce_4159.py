@@ -22,7 +22,7 @@ ROBOTS_IA = [x.strip() for x in (LIVRES / "robots-ia.liste").read_text().splitli
 
 REGLAGES = {"ia": "refuser", "moteurs": "admettre", "contact": ["mailto:secu@exemple.fr"], "langues": "fr, en",
             "humains": "Équipe : l'atelier \"Couture\"\nContact : bonjour@exemple.fr",
-            "vhosts": {"prive.exemple": {"ia": "admettre", "moteurs": "refuser"}}}
+            "politique_tdm": "", "vhosts": {"prive.exemple": {"ia": "admettre", "moteurs": "refuser"}}}
 
 
 # ── wafctl publics, réel, sur de faux chemins ────────────────────────────
@@ -53,8 +53,8 @@ def test_lister_sans_fichier_defauts_modeles_et_liste(ctl):
     rc, d = ctl("publics", "lister")
     assert rc == 0 and d["present"] is False and d["valide"] is True
     assert d["reglages"] == {"ia": "refuser", "moteurs": "admettre", "contact": [], "langues": "fr, en", "humains": "",
-                             "vhosts": {}}
-    assert set(d["modeles"]) == {"robots.txt", "humans.txt", "security.txt.modele"} and d["robots_ia"] == ROBOTS_IA
+                             "politique_tdm": "", "vhosts": {}}
+    assert set(d["modeles"]) == {"robots.txt", "humans.txt", "security.txt.modele", "tdmrep.json.modele"} and d["robots_ia"] == ROBOTS_IA
     assert ctl.audits() == [] and not ctl.fichier.exists()
 
 
@@ -82,6 +82,7 @@ def test_ecrire_double_tampon_toml_lisible_et_audit(ctl):
     {"vhosts": {"A B": {"ia": "refuser"}}},
     {"vhosts": {"a.fr": {"ia": "jamais"}}},
     {"inconnu": 1},
+    {"politique_tdm": "http://exemple.fr/tdm"},
 ])
 def test_ecrire_refuse_sans_rien_toucher(ctl, mauvais):
     ctl("publics", "ecrire", entree={"acteur": "admin", "reglages": REGLAGES})
@@ -111,7 +112,7 @@ def test_apercu_identique_aux_rendus_de_reference():
                   | {"vhosts": tomllib.loads((REFERENCE / "publics.toml").read_text())["vhost"]})
     fixe = datetime(2026, 12, 1, tzinfo=timezone.utc)
     refs = sorted(REFERENCE.glob("*.attendu"))
-    assert len(refs) == 6
+    assert len(refs) == 7
     for ref in refs:
         hote, nom = ref.name[:-len(".attendu")].split("--")
         modele = p.retirer_entete((LIVRES / nom).read_text())
@@ -128,7 +129,7 @@ def test_security_txt_absent_sans_contact():
 
 def _lister(reglages=None, **extra):
     return {"ok": True, "present": True, "valide": True, "erreur": None, "reglages": reglages or REGLAGES,
-            "modeles": {n: (LIVRES / n).read_text() for n in ("robots.txt", "humans.txt", "security.txt.modele")},
+            "modeles": {n: (LIVRES / n).read_text() for n in ("robots.txt", "humans.txt", "security.txt.modele", "tdmrep.json.modele")},
             "robots_ia": ROBOTS_IA, **extra}
 
 
@@ -174,7 +175,7 @@ def test_apercu_rend_le_texte_exact(api):
     r = api.get("/publics/apercu", params={"hote": "prive.exemple", "reglages": json.dumps(REGLAGES)})
     assert r.status_code == 200
     f = r.json()["fichiers"]
-    assert "User-agent: *\nDisallow: /\n" in f["robots.txt"] and "PetalBot\nDisallow: /api/\n" in f["robots.txt"]
+    assert "ai-train=yes\nDisallow: /\n" in f["robots.txt"] and "PetalBot\nDisallow: /api/\n" in f["robots.txt"]
     assert "SPDX" not in f["robots.txt"] and f["security.txt"].startswith("Contact: mailto:secu@exemple.fr\nExpires: ")
     assert 'Équipe : l\'atelier "Couture"' in f["humans.txt"]
     sans = api.get("/publics/apercu", params={"hote": "a.fr", "reglages": json.dumps({**REGLAGES, "contact": []})})
@@ -203,6 +204,7 @@ def test_ecriture_appel_exact_validation_et_audit(api):
     {"vhosts": {"a.fr": {"ia": "jamais"}}},
     {"vhosts": {"a;b": {"ia": "refuser"}}},
     {"autre": True},
+    {"politique_tdm": "https://exemple.fr/a\nb"},
 ])
 def test_ecriture_refusee_avant_wafctl(api, mauvais):
     r = api.post("/publics", json={**REGLAGES, **mauvais})
@@ -231,3 +233,15 @@ def test_exemple_livre_valide_une_fois_decommente():
     r = p.valider({k: v for k, v in lu.items() if k != "vhost"} | {"vhosts": lu["vhost"]})
     assert r["vhosts"] == {"blog.exemple.fr": {"ia": "admettre"}, "prive.exemple.fr": {"moteurs": "refuser"}}
     assert "\n" in r["humains"]
+
+
+def test_content_signal_et_tdmrep_selon_les_options(api):
+    def apercu(hote, **r):
+        return api.get("/publics/apercu", params={"hote": hote, "reglages": json.dumps({**REGLAGES, **r})}).json()["fichiers"]
+    f = apercu("site.exemple")
+    assert "User-agent: *\nContent-Signal: search=yes, ai-input=no, ai-train=no\nDisallow: /api/" in f["robots.txt"]
+    assert json.loads(f["tdmrep.json"]) == [{"location": "/*", "tdm-reservation": 1}]            # pas de tdm-policy inventée
+    f = apercu("site.exemple", politique_tdm="https://exemple.fr/tdm")
+    assert json.loads(f["tdmrep.json"])[0]["tdm-policy"] == "https://exemple.fr/tdm"
+    f = apercu("prive.exemple")                                                                    # IA admises, moteurs refusés
+    assert "Content-Signal: search=no, ai-input=yes, ai-train=yes\nDisallow: /\n" in f["robots.txt"] and f["tdmrep.json"] is None

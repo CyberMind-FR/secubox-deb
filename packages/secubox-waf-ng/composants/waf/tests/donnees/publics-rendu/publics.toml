@@ -8,6 +8,7 @@ moteurs = "admettre"
 contact = ["mailto:secu@exemple.fr", "https://exemple.fr/secu"]
 langues = "fr, en"
 humains = "Équipe : l'atelier \"Couture\"\nContact : bonjour@exemple.fr"
+politique_tdm = "https://exemple.fr/politique-tdm"
 
 [vhost."ouvert.exemple"]
 ia = "admettre"

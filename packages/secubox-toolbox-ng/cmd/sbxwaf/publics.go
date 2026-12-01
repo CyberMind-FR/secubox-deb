@@ -35,6 +35,7 @@ import (
 	"bufio"
 	"bytes"
 	"container/list"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -126,6 +127,7 @@ var fichiersPublics = map[string]string{
 	"/robots.txt":               "robots.txt",
 	"/humans.txt":               "humans.txt",
 	"/.well-known/security.txt": "security.txt.modele",
+	"/.well-known/tdmrep.json":  "tdmrep.json.modele", // #4159 : TDMRep (W3C CG), réserve de fouille (art. 4 dir. UE 2019/790)
 }
 
 // ── Mémoire bornée (LRU + TTL) ─────────────────────────────────────────────
@@ -302,11 +304,12 @@ type reglageVhost struct {
 // reglagesPublics : ce que publics.toml dit (#4159). Les valeurs absentes gardent
 // les défauts : IA refusées, moteurs admis, pas de contact, langues « fr, en ».
 type reglagesPublics struct {
-	ia, moteurs string // "refuser" | "admettre"
-	contacts    []string
-	langues     string
-	humains     string
-	vhosts      map[string]reglageVhost
+	ia, moteurs  string // "refuser" | "admettre"
+	contacts     []string
+	langues      string
+	humains      string
+	politiqueTDM string // URL https de la politique TDM (tdm-policy) ; vide = champ absent
+	vhosts       map[string]reglageVhost
 }
 
 func reglagesParDefaut() reglagesPublics {
@@ -460,6 +463,7 @@ const (
 )
 
 var (
+	rePolitiqueTDM  = regexp.MustCompile(`^https://[^\s<>"\\]+$`)
 	reContactPublic = regexp.MustCompile(`^(mailto:[^\s<>"]+@[^\s<>"]+|https://[^\s<>"]+|tel:\+?[0-9 .-]+)$`)
 	reLanguesPublic = regexp.MustCompile(`^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?( ?, ?[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?){0,9}$`)
 	reHotePublic    = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
@@ -542,6 +546,7 @@ func choixPublic(cle, v string) error {
 //	contact = "…" | ["…", …]    langues = "fr, en"    humains = "…\n…"
 //	[vhost."nom.exemple"]       ia = …   moteurs = …
 //
+// politique_tdm = "https://…" (tdm-policy de tdmrep.json, facultatif).
 // Chaînes de base sur une ligne (échappements \n, \", \\, \uXXXX), tableaux sur
 // une ligne. Toute autre forme, clé inconnue, valeur hors énumération, contact
 // avec saut de ligne ou hors schéma, est une ERREUR : rien n'est appliqué.
@@ -625,6 +630,11 @@ func lireConfigPublics(txt string) (reglagesPublics, error) {
 				return r, fmt.Errorf("ligne %d : langues %q refusées", n+1, vals[0])
 			}
 			r.langues = vals[0]
+		case "politique_tdm":
+			if v := vals[0]; v != "" && (len(v) > publicsContactLong || !rePolitiqueTDM.MatchString(v)) {
+				return r, fmt.Errorf("ligne %d : politique_tdm %q refusée (https://, une ligne)", n+1, v)
+			}
+			r.politiqueTDM = vals[0]
 		case "humains":
 			h := vals[0]
 			if len([]rune(h)) > publicsHumainsLong {
@@ -651,7 +661,22 @@ const (
 	robotsIAAdmisApi    = "# Robots d'IA : admis (réglage du propriétaire ; leur passage reste tracé), hors des chemins d'API."
 	robotsMoteursAdmis  = "# Moteurs de recherche et autres robots : admis, hors des chemins d'API.\nUser-agent: *\nDisallow: /api/"
 	robotsMoteursRefus  = "# Moteurs de recherche et autres robots : refusés.\nUser-agent: *\nDisallow: /"
+	// Content Signals (Cloudflare, sept. 2025, pas un standard IETF) : déclaration d'usage, pas une barrière.
+	robotsSignalTete = "# Content-Signal : search = indexation par les moteurs, ai-input = réponses d'IA à partir du\n" +
+		"# contenu, ai-train = entraînement d'IA ; yes = permis, no = refusé (réserve déclarée, pas une barrière)."
 )
+
+// ligneContentSignal rend la ligne Content-Signal dérivée des réglages de l'hôte.
+func ligneContentSignal(ia, moteurs string) string {
+	oui := func(b bool) string {
+		if b {
+			return "yes"
+		}
+		return "no"
+	}
+	a := oui(ia == "admettre")
+	return "Content-Signal: search=" + oui(moteurs == "admettre") + ", ai-input=" + a + ", ai-train=" + a
+}
 
 // blocRobotsIA rend {robots_ia}. IA admises et moteurs refusés : les IA sont
 // nommées avec « Disallow: /api/ », sans quoi le groupe « * » les refuserait.
@@ -671,11 +696,22 @@ func blocRobotsIA(ia, moteurs string) string {
 	return robotsIAAdmis
 }
 
-func blocRobotsMoteurs(moteurs string) string {
+func blocRobotsMoteurs(ia, moteurs string) string {
+	b := robotsMoteursAdmis
 	if moteurs == "refuser" {
-		return robotsMoteursRefus
+		b = robotsMoteursRefus
 	}
-	return robotsMoteursAdmis
+	tete, reste, _ := strings.Cut(b, "\nUser-agent: *\n")
+	return tete + "\n" + robotsSignalTete + "\nUser-agent: *\n" + ligneContentSignal(ia, moteurs) + "\n" + reste
+}
+
+// jsonTDMRep rend /.well-known/tdmrep.json (IA refusées seulement) ; tdm-policy seulement si configurée.
+func jsonTDMRep(politique string) string {
+	if politique == "" {
+		return `[{"location":"/*","tdm-reservation":1}]`
+	}
+	b, _ := json.Marshal(politique)
+	return `[{"location":"/*","tdm-reservation":1,"tdm-policy":` + string(b) + `}]`
 }
 
 // contenu rend le fichier à servir pour un chemin public, hôte substitué.
@@ -698,7 +734,12 @@ func rendrePublic(nom, brut string, rg reglagesPublics, host string, now time.Ti
 	switch nom {
 	case "robots.txt":
 		ia, moteurs := rg.pour(host)
-		r = append(r, "{robots_ia}", blocRobotsIA(ia, moteurs), "{robots_moteurs}", blocRobotsMoteurs(moteurs))
+		r = append(r, "{robots_ia}", blocRobotsIA(ia, moteurs), "{robots_moteurs}", blocRobotsMoteurs(ia, moteurs))
+	case "tdmrep.json.modele":
+		if ia, _ := rg.pour(host); ia != "refuser" {
+			return "", false // IA admises : aucune réserve déclarée
+		}
+		r = append(r, "{tdmrep}", jsonTDMRep(rg.politiqueTDM))
 	case "humans.txt":
 		r = append(r, "{humains}", rg.humains)
 	case "security.txt.modele":
@@ -733,10 +774,11 @@ func (p *Publics) Remplacer(resp *http.Response) bool {
 		return false
 	}
 	chemin := req.URL.Path
+	host := hoteNu(req.Host)
+	p.entetesTDM(resp, host)
 	if _, ok := fichiersPublics[chemin]; !ok {
 		return false
 	}
-	host := hoteNu(req.Host)
 	if resp.StatusCode == http.StatusNotFound {
 		txt, ok := p.contenu(chemin, host)
 		if !ok {
@@ -747,6 +789,9 @@ func (p *Publics) Remplacer(resp *http.Response) bool {
 		}
 		h := http.Header{}
 		h.Set("Content-Type", "text/plain; charset=utf-8")
+		if strings.HasSuffix(chemin, ".json") {
+			h.Set("Content-Type", "application/json")
+		}
 		h.Set("Content-Length", strconv.Itoa(len(txt)))
 		h.Set("Cache-Control", "public, max-age=3600")
 		h.Set("X-SecuBox-WAF", "inspected")
@@ -774,6 +819,18 @@ func (p *Publics) Remplacer(resp *http.Response) bool {
 		p.memoriserLecture(req, host, string(lu), "amont")
 	}
 	return false
+}
+
+// entetesTDM pose « tdm-reservation: 1 » (TDMRep) sur une réponse HTML d'un hôte où les
+// IA sont refusées, sans écraser un en-tête déjà posé par le site.
+func (p *Publics) entetesTDM(resp *http.Response, host string) {
+	if resp.Header == nil || resp.Header.Get("Tdm-Reservation") != "" ||
+		!strings.HasPrefix(strings.ToLower(resp.Header.Get("Content-Type")), "text/html") {
+		return
+	}
+	if ia, _ := p.etat.Load().reglages.pour(host); ia == "refuser" {
+		resp.Header.Set("Tdm-Reservation", "1")
+	}
 }
 
 func (p *Publics) memoriserLecture(req *http.Request, host, txt, source string) {

@@ -42,6 +42,7 @@ CONTACT = re.compile(r'^(mailto:[^\s<>"]+@[^\s<>"]+|https://[^\s<>"]+|tel:\+?[0-
 LANGUES = re.compile(r"^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?( ?, ?[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?){0,9}$")
 HOTE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$")
 CONTROLE = re.compile(r"[\x00-\x1f\x7f]")
+POLITIQUE_TDM = re.compile(r'^https://[^\s<>"\\]+$')
 EXPIRES = timedelta(days=180)
 LECTURE_TTL = 30.0          # s : réglages lus par wafctl gardés en mémoire (invalidés à l'écriture)
 
@@ -51,6 +52,24 @@ IA_ADMIS = "# Robots d'IA : admis (réglage du propriétaire ; leur passage rest
 IA_ADMIS_API = "# Robots d'IA : admis (réglage du propriétaire ; leur passage reste tracé), hors des chemins d'API."
 MOTEURS_ADMIS = "# Moteurs de recherche et autres robots : admis, hors des chemins d'API.\nUser-agent: *\nDisallow: /api/"
 MOTEURS_REFUS = "# Moteurs de recherche et autres robots : refusés.\nUser-agent: *\nDisallow: /"
+SIGNAL_TETE = ("# Content-Signal : search = indexation par les moteurs, ai-input = réponses d'IA à partir du\n"
+               "# contenu, ai-train = entraînement d'IA ; yes = permis, no = refusé (réserve déclarée, pas une barrière).")
+
+
+def _bloc_moteurs(ia: str, moteurs: str) -> str:
+    """Comme blocRobotsMoteurs : groupe « * » avec sa ligne Content-Signal (Cloudflare, sept. 2025)."""
+    tete, _, reste = (MOTEURS_REFUS if moteurs == "refuser" else MOTEURS_ADMIS).partition("\nUser-agent: *\n")
+    oui = lambda b: "yes" if b else "no"  # noqa: E731
+    a = oui(ia == "admettre")
+    return (f"{tete}\n{SIGNAL_TETE}\nUser-agent: *\n"
+            f"Content-Signal: search={oui(moteurs == 'admettre')}, ai-input={a}, ai-train={a}\n{reste}")
+
+
+def json_tdmrep(politique: str) -> str:
+    """Comme jsonTDMRep : TDMRep (W3C CG), tdm-policy seulement si configurée."""
+    if not politique:
+        return '[{"location":"/*","tdm-reservation":1}]'
+    return '[{"location":"/*","tdm-reservation":1,"tdm-policy":' + json.dumps(politique) + '}]'
 
 _verrou = threading.Lock()
 _lecture: Dict[str, object] = {"quand": 0.0, "donnees": None}
@@ -60,7 +79,7 @@ _lecture: Dict[str, object] = {"quand": 0.0, "donnees": None}
 
 def valider(d: dict) -> dict:
     """Rend les réglages normalisés ; lève ValueError (message en français) sur toute valeur refusée."""
-    if not isinstance(d, dict) or set(d) - {"ia", "moteurs", "contact", "langues", "humains", "vhosts"}:
+    if not isinstance(d, dict) or set(d) - {"ia", "moteurs", "contact", "langues", "humains", "politique_tdm", "vhosts"}:
         raise ValueError("clé inconnue")
     ia, mo = d.get("ia", "refuser"), d.get("moteurs", "admettre")
     if ia not in CHOIX or mo not in CHOIX:
@@ -78,6 +97,9 @@ def valider(d: dict) -> dict:
     humains = d.get("humains", "")
     if not isinstance(humains, str) or len(humains) > HUMAINS_LONG or CONTROLE.search(humains.replace("\n", "")):
         raise ValueError(f"humains : {HUMAINS_LONG} caractères au plus, sans caractère de contrôle")
+    politique = d.get("politique_tdm", "")
+    if not isinstance(politique, str) or (politique and (len(politique) > CONTACT_LONG or not POLITIQUE_TDM.match(politique))):
+        raise ValueError("politique_tdm : adresse https:// sur une seule ligne")
     vhosts = d.get("vhosts", {})
     if not isinstance(vhosts, dict) or len(vhosts) > VHOSTS_MAX:
         raise ValueError(f"exceptions : {VHOSTS_MAX} au plus")
@@ -90,7 +112,7 @@ def valider(d: dict) -> dict:
         if e:
             out[h] = {k: e[k] for k in ("ia", "moteurs") if k in e}
     return {"ia": ia, "moteurs": mo, "contact": list(contacts), "langues": langues, "humains": humains,
-            "vhosts": dict(sorted(out.items()))}
+            "politique_tdm": politique, "vhosts": dict(sorted(out.items()))}
 
 
 # ── génération (miroir de rendrePublic) ──────────────────────────────────
@@ -132,7 +154,11 @@ def rendre(nom: str, modele: str, r: dict, hote: str, robots_ia: List[str], main
     if nom == "robots.txt":
         ia, mo = _pour(r, hote)
         paires += [("{robots_ia}", _bloc_ia(ia, mo, robots_ia)),
-                   ("{robots_moteurs}", MOTEURS_REFUS if mo == "refuser" else MOTEURS_ADMIS)]
+                   ("{robots_moteurs}", _bloc_moteurs(ia, mo))]
+    elif nom == "tdmrep.json.modele":
+        if _pour(r, hote)[0] != "refuser":
+            return None
+        paires.append(("{tdmrep}", json_tdmrep(r["politique_tdm"])))
     elif nom == "humans.txt":
         paires.append(("{humains}", r["humains"]))
     elif nom == "security.txt.modele":
@@ -207,7 +233,8 @@ def publics_apercu(hote: str = Query("site.exemple", max_length=253),
         raise HTTPException(503, detail={"motif": "liste des robots d'IA absente"})
     maintenant = datetime.now(timezone.utc).replace(microsecond=0)
     sortie = {}
-    for nom, cle in (("robots.txt", "robots.txt"), ("humans.txt", "humans.txt"), ("security.txt.modele", "security.txt")):
+    for nom, cle in (("robots.txt", "robots.txt"), ("humans.txt", "humans.txt"), ("security.txt.modele", "security.txt"),
+                     ("tdmrep.json.modele", "tdmrep.json")):
         m = modeles.get(nom)
         sortie[cle] = None if m is None else rendre(nom, retirer_entete(m), r, hote, robots_ia, maintenant)
     return {"hote": hote, "fichiers": sortie}
@@ -226,6 +253,7 @@ class Reglages(BaseModel):
     contact: Union[List[str], str] = Field(default_factory=list)
     langues: str = "fr, en"
     humains: str = ""
+    politique_tdm: str = ""
     vhosts: Dict[str, Exception_] = Field(default_factory=dict)
 
 

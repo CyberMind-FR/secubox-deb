@@ -599,6 +599,8 @@ ressource externe) qui résout une preuve de travail SHA-256 puis repose la requ
   `humains`, exceptions `[vhost."nom"]` (`ia`, `moteurs`). Fichier invalide = refusé en entier, ancien réglage gardé.
 - robots.txt : IA admises → plus de groupe `Disallow: /` pour elles ; moteurs refusés → `User-agent: *` /
   `Disallow: /` ; les deux → IA nommées avec `Disallow: /api/`. Le traçage `ai_crawler` reste actif.
+- Dérivés : `Content-Signal` dans le groupe `*` de robots.txt ; IA refusées → `/.well-known/tdmrep.json` (TDMRep,
+  `tdm-policy` si `politique_tdm`) et en-tête `tdm-reservation: 1` sur le HTML (jamais écrasé). Pas de llms.txt (voulu).
 - Relecture à chaud (date de modification, au plus toutes les 2 s) de `publics.toml` et des modèles, surcharges comprises.
 - Écriture : `wafctl publics ecrire` (double tampon, copie `publics.toml.precedent`, retour arrière, audit).
 - API : `GET /api/v1/waf/publics` (réglages + compteurs 7 j du relevé stats7j), `GET /api/v1/waf/publics/apercu?hote=…&reglages=<json>`

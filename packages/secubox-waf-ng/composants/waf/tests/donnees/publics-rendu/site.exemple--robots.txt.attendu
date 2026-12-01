@@ -30,5 +30,8 @@ User-agent: PetalBot
 Disallow: /
 
 # Moteurs de recherche et autres robots : admis, hors des chemins d'API.
+# Content-Signal : search = indexation par les moteurs, ai-input = réponses d'IA à partir du
+# contenu, ai-train = entraînement d'IA ; yes = permis, no = refusé (réserve déclarée, pas une barrière).
 User-agent: *
+Content-Signal: search=yes, ai-input=no, ai-train=no
 Disallow: /api/

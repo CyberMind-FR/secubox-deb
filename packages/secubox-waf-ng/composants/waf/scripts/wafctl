@@ -1673,8 +1673,9 @@ CONTACT = re.compile(r'^(mailto:[^\s<>"]+@[^\s<>"]+|https://[^\s<>"]+|tel:\+?[0-
 LANGUES = re.compile(r"^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?( ?, ?[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?){0,9}$")
 HOTE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$")
 CONTROLE = re.compile(r"[\x00-\x1f\x7f]")
+POLITIQUE_TDM = re.compile(r'^https://[^\s<>"\\]+$')
 def normaliser(d):
-    if not isinstance(d, dict) or set(d) - {"ia", "moteurs", "contact", "langues", "humains", "vhost", "vhosts"}:
+    if not isinstance(d, dict) or set(d) - {"ia", "moteurs", "contact", "langues", "humains", "politique_tdm", "vhost", "vhosts"}:
         raise ValueError("clé inconnue")
     ia, mo = d.get("ia", "refuser"), d.get("moteurs", "admettre")
     if ia not in CHOIX or mo not in CHOIX:
@@ -1689,6 +1690,9 @@ def normaliser(d):
     hu = d.get("humains", "")
     if not isinstance(hu, str) or len(hu) > 2000 or CONTROLE.search(hu.replace("\n", "")):
         raise ValueError("humains : 2000 caractères, sans caractère de contrôle")
+    pt = d.get("politique_tdm", "")
+    if not isinstance(pt, str) or (pt and (len(pt) > 256 or not POLITIQUE_TDM.match(pt))):
+        raise ValueError("politique_tdm : https://, une ligne")
     vh = d.get("vhosts", d.get("vhost", {}))
     if not isinstance(vh, dict) or len(vh) > 256:
         raise ValueError("vhosts : 256 au plus")
@@ -1700,7 +1704,8 @@ def normaliser(d):
             raise ValueError(f"exception {h} : refuser ou admettre")
         if e:
             out[h] = {k: e[k] for k in ("ia", "moteurs") if k in e}
-    return {"ia": ia, "moteurs": mo, "contact": list(c), "langues": la, "humains": hu, "vhosts": dict(sorted(out.items()))}
+    return {"ia": ia, "moteurs": mo, "contact": list(c), "langues": la, "humains": hu, "politique_tdm": pt,
+            "vhosts": dict(sorted(out.items()))}
 def chaine(v):
     return json.dumps(v, ensure_ascii=False)   # chaîne JSON sans contrôle brut = chaîne de base TOML valide
 def toml(r):
@@ -1708,7 +1713,7 @@ def toml(r):
               "# onglet « Annonce publique ») ; relu à chaud par sbxwaf. Format : publics.toml.exemple.",
               f"ia = {chaine(r['ia'])}", f"moteurs = {chaine(r['moteurs'])}",
               "contact = [" + ", ".join(chaine(x) for x in r["contact"]) + "]",
-              f"langues = {chaine(r['langues'])}", f"humains = {chaine(r['humains'])}"]
+              f"langues = {chaine(r['langues'])}", f"humains = {chaine(r['humains'])}", f"politique_tdm = {chaine(r['politique_tdm'])}"]
     for h, e in r["vhosts"].items():
         lignes += ["", f"[vhost.{chaine(h)}]"] + [f"{k} = {chaine(v)}" for k, v in e.items()]
     return "\n".join(lignes) + "\n"
@@ -1723,7 +1728,7 @@ if verbe == "lister":
         except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
             valide, erreur = False, str(e)[:200]
     modeles = {}
-    for nom in ("robots.txt", "humans.txt", "security.txt.modele"):
+    for nom in ("robots.txt", "humans.txt", "security.txt.modele", "tdmrep.json.modele"):
         for d in dossiers:
             try:
                 with open(os.path.join(d, nom), encoding="utf-8") as f:

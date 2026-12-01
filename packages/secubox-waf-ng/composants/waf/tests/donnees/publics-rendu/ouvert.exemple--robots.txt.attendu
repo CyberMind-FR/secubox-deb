@@ -2,5 +2,8 @@
 # Robots d'IA : admis (réglage du propriétaire ; leur passage reste tracé).
 
 # Moteurs de recherche et autres robots : admis, hors des chemins d'API.
+# Content-Signal : search = indexation par les moteurs, ai-input = réponses d'IA à partir du
+# contenu, ai-train = entraînement d'IA ; yes = permis, no = refusé (réserve déclarée, pas une barrière).
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /api/

@@ -92,7 +92,7 @@ func TestPublicsDefautSurAmont404(t *testing.T) {
 		t.Fatalf("Content-Type %q", ct)
 	}
 	corps := rec.Body.String()
-	for _, attendu := range []string{"pour site.example", "User-agent: GPTBot\n", "User-agent: PetalBot\nDisallow: /\n", "User-agent: *\nDisallow: /api/"} {
+	for _, attendu := range []string{"pour site.example", "User-agent: GPTBot\n", "User-agent: PetalBot\nDisallow: /\n", "search=yes, ai-input=no, ai-train=no\nDisallow: /api/"} {
 		if !strings.Contains(corps, attendu) {
 			t.Errorf("robots.txt sans %q :\n%s", attendu, corps)
 		}
@@ -364,10 +364,10 @@ func TestPublicsGenerationSelonOptions(t *testing.T) {
 		cfg        string
 		avec, sans []string
 	}{
-		{"", []string{"User-agent: GPTBot\n", "User-agent: *\nDisallow: /api/"}, []string{"refusés.\nUser-agent: *", "admis (réglage"}},
-		{"ia = \"admettre\"\n", []string{"Robots d'IA : admis", "User-agent: *\nDisallow: /api/"}, []string{"GPTBot"}},
-		{"moteurs = \"refuser\"\n", []string{"User-agent: GPTBot\n", "User-agent: *\nDisallow: /\n"}, []string{"Disallow: /api/"}},
-		{"ia = \"admettre\"\nmoteurs = \"refuser\"\n", []string{"User-agent: GPTBot\n", "PetalBot\nDisallow: /api/\n", "User-agent: *\nDisallow: /\n"}, nil},
+		{"", []string{"User-agent: GPTBot\n", "search=yes, ai-input=no, ai-train=no\nDisallow: /api/"}, []string{"refusés.\nUser-agent: *", "admis (réglage"}},
+		{"ia = \"admettre\"\n", []string{"Robots d'IA : admis", "search=yes, ai-input=yes, ai-train=yes\nDisallow: /api/"}, []string{"GPTBot"}},
+		{"moteurs = \"refuser\"\n", []string{"User-agent: GPTBot\n", "search=no, ai-input=no, ai-train=no\nDisallow: /\n"}, []string{"Disallow: /api/"}},
+		{"ia = \"admettre\"\nmoteurs = \"refuser\"\n", []string{"User-agent: GPTBot\n", "PetalBot\nDisallow: /api/\n", "search=no, ai-input=yes, ai-train=yes\nDisallow: /\n"}, nil},
 	}
 	for _, c := range cas {
 		p, _ := publicsDeTest(t, c.cfg)
@@ -402,7 +402,8 @@ func TestPublicsRendusDeReference(t *testing.T) {
 	}
 	fixe := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	for _, c := range [][2]string{{"robots.txt", "site.exemple"}, {"robots.txt", "ouvert.exemple"}, {"robots.txt", "prive.exemple"},
-		{"robots.txt", "cache.exemple"}, {"humans.txt", "site.exemple"}, {"security.txt.modele", "site.exemple"}} {
+		{"robots.txt", "cache.exemple"}, {"humans.txt", "site.exemple"}, {"security.txt.modele", "site.exemple"},
+		{"tdmrep.json.modele", "site.exemple"}} {
 		brut, err := os.ReadFile(filepath.Join(dossierLivre, c[0]))
 		if err != nil {
 			t.Fatal(err)
@@ -474,12 +475,12 @@ func TestPublicsRelectureAChaud(t *testing.T) {
 	// Réglage changé : pris sans redémarrage, exception par vhost comprise.
 	ecrireDate(t, cfg, "ia = \"admettre\"\n[vhost.\"site.example\"]\nmoteurs = \"refuser\"\n", -30*time.Minute)
 	if c := corps(); strings.Contains(c, "Robots d'IA : admis (réglage du propriétaire ; leur passage reste tracé).") ||
-		!strings.Contains(c, "User-agent: *\nDisallow: /\n") || !strings.Contains(c, "hors des chemins d'API.\nUser-agent: GPTBot") {
+		!strings.Contains(c, "ai-train=yes\nDisallow: /\n") || !strings.Contains(c, "hors des chemins d'API.\nUser-agent: GPTBot") {
 		t.Fatalf("relecture non appliquée :\n%s", c)
 	}
 	// Fichier invalide : l'ancien réglage reste servi.
 	ecrireDate(t, cfg, "ia = \"n'importe\"\n", -20*time.Minute)
-	if c := corps(); !strings.Contains(c, "User-agent: *\nDisallow: /\n") {
+	if c := corps(); !strings.Contains(c, "ai-train=yes\nDisallow: /\n") {
 		t.Fatalf("réglage précédent perdu après un fichier invalide :\n%s", c)
 	}
 	// Surcharge de modèle posée par l'opérateur : prise aussi à chaud.
@@ -496,5 +497,69 @@ func TestPublicsIATraceeMemeAdmise(t *testing.T) {
 	p.Observer(requeteDe("/page", "GPTBot/1.2"), ipPubliqueRobots, "")
 	if l := lignesPublics(t, journal); len(l) != 1 || l[0].Category != "ai_crawler" {
 		t.Fatalf("IA admises : traçage perdu %+v", l)
+	}
+}
+
+func TestPublicsContentSignalEtTDMRep(t *testing.T) {
+	p, _ := publicsDeTest(t, "politique_tdm = \"https://exemple.fr/tdm\"\n[vhost.\"ouvert.example\"]\nia = \"admettre\"\nmoteurs = \"refuser\"\n")
+	robots, _ := p.contenu("/robots.txt", "site.example")
+	if !strings.Contains(robots, "User-agent: *\nContent-Signal: search=yes, ai-input=no, ai-train=no\nDisallow: /api/") ||
+		!strings.Contains(robots, "# Content-Signal : search") {
+		t.Fatalf("Content-Signal (IA refusées) :\n%s", robots)
+	}
+	ouvert, _ := p.contenu("/robots.txt", "ouvert.example")
+	if !strings.Contains(ouvert, "Content-Signal: search=no, ai-input=yes, ai-train=yes\nDisallow: /\n") {
+		t.Fatalf("Content-Signal (exception) :\n%s", ouvert)
+	}
+	tdm, ok := p.contenu("/.well-known/tdmrep.json", "site.example")
+	var v []map[string]any
+	if !ok || json.Unmarshal([]byte(tdm), &v) != nil || len(v) != 1 || v[0]["tdm-reservation"] != float64(1) || v[0]["tdm-policy"] != "https://exemple.fr/tdm" {
+		t.Fatalf("tdmrep.json : %q", tdm)
+	}
+	if _, ok := p.contenu("/.well-known/tdmrep.json", "ouvert.example"); ok {
+		t.Fatal("tdmrep.json servi alors que les IA sont admises")
+	}
+	sans, _ := publicsDeTest(t, "")
+	if tdm, _ := sans.contenu("/.well-known/tdmrep.json", "a.example"); strings.Contains(tdm, "tdm-policy") {
+		t.Fatalf("tdm-policy inventée : %q", tdm)
+	}
+	if _, err := lireConfigPublics("politique_tdm = \"http://x.fr\"\n"); err == nil {
+		t.Fatal("politique_tdm non https acceptée")
+	}
+	// Servi sur 404 en JSON ; en-tête sur le HTML seulement, jamais écrasé.
+	r := amont(t, p, func(w http.ResponseWriter, req *http.Request) {
+		switch req.URL.Path {
+		case "/page":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		case "/deja":
+			w.Header().Set("Content-Type", "text/html")
+			w.Header().Set("tdm-reservation", "0")
+		case "/data.json":
+			w.Header().Set("Content-Type", "application/json")
+		default:
+			http.NotFound(w, nil)
+			return
+		}
+		_, _ = io.WriteString(w, "x")
+	})
+	if rec := servir(r, http.MethodGet, "/.well-known/tdmrep.json", ""); rec.Code != 200 || rec.Header().Get("Content-Type") != "application/json" {
+		t.Fatalf("tdmrep.json sur 404 : %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if h := servir(r, http.MethodGet, "/page", "").Header().Get("tdm-reservation"); h != "1" {
+		t.Fatalf("en-tête HTML : %q", h)
+	}
+	if h := servir(r, http.MethodGet, "/deja", "").Header().Get("tdm-reservation"); h != "0" {
+		t.Fatalf("en-tête de l'amont écrasé : %q", h)
+	}
+	if h := servir(r, http.MethodGet, "/data.json", "").Header().Get("tdm-reservation"); h != "" {
+		t.Fatalf("en-tête hors HTML : %q", h)
+	}
+	ad, _ := publicsDeTest(t, "ia = \"admettre\"\n")
+	r2 := amont(t, ad, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, "x")
+	})
+	if h := servir(r2, http.MethodGet, "/page", "").Header().Get("tdm-reservation"); h != "" {
+		t.Fatalf("IA admises : en-tête posé %q", h)
 	}
 }
