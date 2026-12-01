@@ -2,8 +2,40 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-# Fichiers publics servis par sbxwaf quand le site n'en sert pas (#4157).
-# Copier dans /etc/secubox/waf/publics.toml puis redémarrer secubox-waf-ng.
-# Sans `contact`, /.well-known/security.txt n'est PAS servi : aucun contact n'est inventé.
+# Fichiers publics servis par sbxwaf quand le site n'en sert pas (#4157, #4159).
+# Se règle depuis /vhost/, onglet « Annonce publique » (écrit par « wafctl publics ecrire »,
+# double tampon + audit). À la main : copier dans /etc/secubox/waf/publics.toml (0640
+# root:secubox-waf). sbxwaf le relit À CHAUD (au plus toutes les 2 s), sans redémarrage ;
+# un fichier invalide est refusé en entier et l'ancien réglage reste servi.
+#
+# FORMAT : sous-ensemble strict de TOML (tout lecteur TOML le lit, sbxwaf le lit à la main) :
+#   - une valeur par ligne : chaîne "…" (échappements \n \" \\ \uXXXX) ou tableau ["…", "…"] ;
+#   - aucune autre clé, aucune autre section que celles ci-dessous ; commentaires # admis.
+#
+# ia      = "refuser" (défaut) | "admettre" : robots d'IA (liste robots-ia.liste) nommés dans
+#           robots.txt avec « Disallow: / », ou non. Leur passage reste tracé (ai_crawler) dans
+#           les deux cas, jamais banni.
+# moteurs = "admettre" (défaut, hors /api/) | "refuser" (« User-agent: * / Disallow: / »).
+# contact = mailto:, https:// ou tel:, 8 au plus, une ligne chacun. Sans contact,
+#           /.well-known/security.txt n'est PAS servi : aucun contact n'est inventé.
+# langues = codes de langue (Preferred-Languages), défaut « fr, en ».
+# humains = texte ajouté à humans.txt (2000 caractères, sauts de ligne en \n).
+# politique_tdm = URL https:// de la politique de fouille (tdm-policy de tdmrep.json) ; vide = absent.
+#
+# Dérivés des mêmes options (IA refusées sur un site) : ligne « Content-Signal: search=…,
+# ai-input=no, ai-train=no » dans robots.txt, /.well-known/tdmrep.json (TDMRep) et en-tête
+# « tdm-reservation: 1 » sur les pages HTML. IA admises : ni tdmrep.json ni en-tête.
+# [vhost."nom"] : exception exacte pour un site, clés ia et/ou moteurs seulement.
+#
+# ia = "refuser"
+# moteurs = "admettre"
 # contact = ["mailto:securite@exemple.fr", "https://exemple.fr/contact-securite"]
 # langues = "fr, en"
+# humains = "Équipe : l'atelier\nContact : bonjour@exemple.fr"
+# politique_tdm = "https://exemple.fr/conditions-ia"
+#
+# [vhost."blog.exemple.fr"]
+# ia = "admettre"
+#
+# [vhost."prive.exemple.fr"]
+# moteurs = "refuser"

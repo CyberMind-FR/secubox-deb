@@ -4,3 +4,4 @@
 # See LICENCE-CMSD-1.0.md for terms. (En-tête retiré par sbxwaf au service.)
 /* SITE */
 Nom : {host}
+{humains}

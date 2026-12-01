@@ -2762,6 +2762,14 @@ _modes.configurer(audit=_audit, journal=THREATS_LOG, regles_livrees=RULES_PATH,
                   liste_blanche=lambda: (_cfg() or {}).get("whitelist", "127.0.0.1").split(","))
 app.include_router(_modes.router)
 
+# ── Annonce publique (#4159) : réglages de robots.txt / security.txt / humans.txt, aperçu exact, compteurs 7 j ──
+try:
+    from api import publics as _publics
+except ImportError:  # standalone
+    import publics as _publics
+
+app.include_router(_publics.router)
+
 # ── Bibliothèque figée OWASP CRS / Nuclei (#4020) : vue par famille ; l'écriture passe par /categories/modes ──
 try:
     from api import bibliotheque as _bibliotheque

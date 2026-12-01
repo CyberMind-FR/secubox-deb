@@ -385,6 +385,7 @@ func (s *Server) handler() http.Handler {
 		if s.vhostProfilesWatch != nil {
 			s.vhostProfilesWatch.Maybe()
 		}
+		s.publics.Relire() // #4159 : publics.toml et modèles relus à chaud (nil-safe)
 		// #896: same hot-reload check for the on-demand vhosts set — an operator
 		// flipping a service to/from on-demand must take effect without
 		// restarting the WAF. Same one-stat cost as routes/rules.
@@ -1507,7 +1508,7 @@ func main() {
 	publicsDossiers := flag.String("publics-dossiers", "/etc/secubox/waf/publics,/usr/share/secubox/waf/publics",
 		"dossiers des fichiers publics par défaut (robots.txt, humans.txt, security.txt.modele), le premier qui a le fichier gagne ; \"\" = désactivé (#4157)")
 	publicsConfig := flag.String("publics-config", "/etc/secubox/waf/publics.toml",
-		"contact(s) du security.txt ; sans contact, security.txt n'est pas servi (#4157)")
+		"réglages des fichiers publics (IA, moteurs, contact, langues, humains, exceptions par vhost), relus à chaud ; sans contact, security.txt n'est pas servi (#4157, #4159)")
 	threatLog := flag.String("threat-log", "/var/log/secubox/waf/waf-threats.log",
 		"path for append-only WAF threat log (NDJSON, one record per hit)")
 	// Ban nft natif (#1070 phase B) — WAF autonome.

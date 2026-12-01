@@ -1,3 +1,48 @@
+secubox-waf-ng (1.72.0-1~trixie1) trixie; urgency=medium
+
+  * Annonce publique (ref #4159) : publics.toml règle désormais robots.txt,
+    security.txt et humans.txt. Format (sous-ensemble strict de TOML, documenté
+    dans publics.toml.exemple) : ia = "refuser"|"admettre", moteurs =
+    "admettre"|"refuser", contact, langues, humains, et exceptions par site
+    [vhost."nom"] (ia, moteurs). Toute clé inconnue, valeur hors énumération ou
+    contact sur plusieurs lignes rend le fichier invalide en entier.
+  * sbxwaf : robots.txt généré selon les réglages (IA admises : plus de
+    « Disallow: / » pour les IA ; moteurs refusés : « User-agent: * /
+    Disallow: / » ; IA admises et moteurs refusés : IA nommées hors /api/).
+    Modèle robots.txt : nouveau marqueur {robots_moteurs} ; humans.txt :
+    {humains}. Le traçage ai_crawler continue même quand les IA sont admises.
+  * sbxwaf : publics.toml et les modèles (surcharges /etc/secubox/waf/publics/
+    comprises) relus À CHAUD par date de modification (au plus toutes les 2 s,
+    mécanisme reload.Watcher de vhost_profiles.json #3741). Un fichier invalide
+    ne remplace rien : l'ancien réglage reste servi. Aucun redémarrage.
+  * wafctl publics lister|ecrire (root, JSON sur stdin) : écriture en double
+    tampon (ombre → relecture TOML identique à la demande → copie
+    publics.toml.precedent → échange atomique → relecture, retour arrière en
+    cas d'écart), fichier 0640 root:secubox-waf, chaque issue dans audit.log.
+    Sudoers : deux lignes exactes ajoutées à SBX_WAF_MODES (aucune relance).
+  * API : GET /publics (lecture : réglages + compteurs 7 j ai_crawler et
+    robots_contournement pris dans le relevé stats7j déjà calculé),
+    GET /publics/apercu (texte exact, même génération que sbxwaf, tenue égale
+    par des rendus de référence communs aux tests Go et Python),
+    POST /publics (administrateur, intention et issue auditées).
+  * Réserves déclarées, dérivées des mêmes options : ligne Content-Signal
+    (Cloudflare, sept. 2025, pas un standard IETF) dans le groupe « * » de
+    robots.txt (search=yes|no, ai-input/ai-train=no si IA refusées), commentée ;
+    /.well-known/tdmrep.json (TDMRep, W3C CG, art. 4 dir. UE 2019/790 /
+    L122-5-3 CPI) servi sur 404 quand les IA sont refusées, tdm-policy seulement
+    si politique_tdm est configurée ; en-tête « tdm-reservation: 1 » ajouté aux
+    réponses HTML de ces sites sans écraser celui du site. IA admises : ni
+    fichier ni en-tête. AppArmor : lecture de tdmrep.json.modele.
+  * Livré : /usr/share/secubox/waf/publics/robots-ia.liste (copie de robotsIA,
+    vérifiée identique par test) pour l'aperçu.
+  * Pas fait : pas de bouton de retour à la copie précédente dans la page (la
+    copie publics.toml.precedent existe), pas de sitemap.xml, aucun ban des IA
+    ni des contournements, exceptions par nom exact seulement (pas de joker).
+    Pas de llms.txt, volontairement : ce n'est pas un refus mais une aide à la
+    lecture pour les IA.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 10:35:00 +0100
+
 secubox-waf-ng (1.71.0-1~trixie1) trixie; urgency=medium
 
   * sbxwaf (ref #4157) : fichiers publics par défaut. GET|HEAD /robots.txt, /humans.txt

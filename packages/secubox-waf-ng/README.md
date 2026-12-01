@@ -581,7 +581,7 @@ ressource externe) qui résout une preuve de travail SHA-256 puis repose la requ
 
 - `GET|HEAD /robots.txt`, `/humans.txt`, `/.well-known/security.txt` : sbxwaf sert un défaut **seulement si le site
   répond 404**. Défauts : `/usr/share/secubox/waf/publics/` ; surcharge : `/etc/secubox/waf/publics/` (même nom de
-  fichier, relu au redémarrage de `secubox-waf-ng`). `{host}` est remplacé par l'hôte demandé.
+  fichier, relu à chaud depuis #4159). `{host}` est remplacé par l'hôte demandé.
 - `robots.txt` par défaut : les robots d'IA (liste `robotsIA`, `cmd/sbxwaf/publics.go`, insérée à la place de
   `{robots_ia}`) en `Disallow: /`, puis `User-agent: *` / `Disallow: /api/`.
 - `security.txt` : servi seulement si `/etc/secubox/waf/publics.toml` déclare un contact
@@ -591,6 +591,22 @@ ressource externe) qui résout une preuve de travail SHA-256 puis repose la requ
   hôte et par heure) ; `robots_contournement` / `detect` / `low` (robots.txt lu puis chemin interdit demandé, une ligne
   par adresse et règle sur 24 h, preuve dans `traits`). Ces lignes ne comptent pas comme menaces.
 - Désactiver : `--publics-dossiers ""`.
+
+### Annonce publique : réglages relus à chaud (#4159, 1.72.0)
+
+- `/etc/secubox/waf/publics.toml` (0640 root:secubox-waf), sous-ensemble strict de TOML documenté dans
+  `publics.toml.exemple` : `ia = "refuser"|"admettre"`, `moteurs = "admettre"|"refuser"`, `contact`, `langues`,
+  `humains`, exceptions `[vhost."nom"]` (`ia`, `moteurs`). Fichier invalide = refusé en entier, ancien réglage gardé.
+- robots.txt : IA admises → plus de groupe `Disallow: /` pour elles ; moteurs refusés → `User-agent: *` /
+  `Disallow: /` ; les deux → IA nommées avec `Disallow: /api/`. Le traçage `ai_crawler` reste actif.
+- Dérivés : `Content-Signal` dans le groupe `*` de robots.txt ; IA refusées → `/.well-known/tdmrep.json` (TDMRep,
+  `tdm-policy` si `politique_tdm`) et en-tête `tdm-reservation: 1` sur le HTML (jamais écrasé). Pas de llms.txt (voulu).
+- Relecture à chaud (date de modification, au plus toutes les 2 s) de `publics.toml` et des modèles, surcharges comprises.
+- Écriture : `wafctl publics ecrire` (double tampon, copie `publics.toml.precedent`, retour arrière, audit).
+- API : `GET /api/v1/waf/publics` (réglages + compteurs 7 j du relevé stats7j), `GET /api/v1/waf/publics/apercu?hote=…&reglages=<json>`
+  (texte exact), `POST /api/v1/waf/publics` (`require_jwt`). Page : `/vhost/`, onglet « Annonce publique » (secubox-haproxy).
+- La génération Python (aperçu) et Go (service) sont tenues égales par `composants/waf/tests/donnees/publics-rendu/`
+  (`SBX_MAJ_RENDUS=1 go test ./cmd/sbxwaf/ -run RendusDeReference` régénère les références).
 
 ## Migration / cutover
 

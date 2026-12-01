@@ -123,6 +123,7 @@
   /usr/share/secubox/waf/publics/robots.txt          r,
   /usr/share/secubox/waf/publics/humans.txt          r,
   /usr/share/secubox/waf/publics/security.txt.modele r,
+  /usr/share/secubox/waf/publics/tdmrep.json.modele  r,   # #4159 : TDMRep
 
   # ── Go runtime ───────────────────────────────────────────────────────────
   /proc/self/maps            r,
