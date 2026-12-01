@@ -13,7 +13,7 @@ il n'existe pas d'autre copie. Garder ce fichier sous 150 lignes : le détail vi
 
 ## Le projet
 
-SecuBox-DEB : portage Debian bookworm arm64 de SecuBox OpenWrt (GlobalScale Marvell Armada),
+SecuBox-DEB : portage de SecuBox OpenWrt vers Debian 13 Trixie (ARM64 prioritaire, GlobalScale Marvell Armada),
 cible certification ANSSI CSPN. Un module = un paquet `packages/secubox-<module>/` (`api/`, `www/`,
 `debian/`). FastAPI + Uvicorn sur **socket Unix** par module ; nginx ; HAProxy TLS 1.3 → `sbxwaf`
 (Go, WAF) → nginx ; nftables ; LXC (jamais Docker ni Podman) ; config TOML dans `/etc/secubox/`.
