@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — SearXNG monté au commit ac80ddb (closes #4171)
+
+- PR #4172, secubox-metanews 0.6.6 (arm64) : commit figé 3e95f6c (05/11) → ac80ddb (30/11) ; exigences régénérées (37 roues, empreintes, aarch64 + x86_64) ; régression amont évitée : `general.contact_url` requis par wikipedia/wikidata/openstreetmap (#6870) → `searxng.contact_url`.
+- Déployé gk2 : `searxngctl install` 5 min 47 s, SearXNG ac80ddb relancé, contact_url présent.
+- Mesure après montée : seul Bing répond. Google et Qwant « accès refusé », Brave « trop de requêtes » (et marqué inactif en amont, #6971), DuckDuckGo passe de CAPTCHA à « délai dépassé », même avec timeout_limit=10. Les correctifs amont ne lèvent pas le blocage de l'adresse de gk2.
+
 ## 2026-12-01 — SearXNG : sortie par Tor des moteurs bloqués, déployée puis coupée (closes #4169)
 
 - PR #4170, secubox-metanews 0.6.5 (arm64) : SocksPort Tor dédié `10.100.0.1:9052` réservé au conteneur searxng (adresse d'écoute + table nft `secubox_searxng_tor`, sans SocksPolicy globale), proxies socks5h par moteur pour Google, DuckDuckGo, Qwant et Brave, délai 12 s ; `[sortie]` dans searxng.toml.
