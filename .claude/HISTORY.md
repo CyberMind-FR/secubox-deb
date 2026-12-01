@@ -9,6 +9,27 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — profils : traffic endormi par défaut (closes #4150)
+
+- PR #4152, secubox-profiles 0.29.5 : politique `traffic = on-demand` ; migration postinst du seul manifeste sans ligne lifecycle. Déployé gk2 : `/etc/secubox/modules.d/traffic.toml` porte `lifecycle = "on-demand"`, `wake_class = "normal"`. L'API reste servie par l'agrégateur.
+
+## 2026-12-01 — santé : le test WAF ne se bannit plus lui-même, bloc repliable (closes #4149)
+
+- PR #4151, secubox-health 1.5.1 + secubox-hub 1.13.3. Le témoin visait `/robots.txt` = motif recon-001 (recon_crawler) : banni 24 h, chaque tour suivant échouait (« requête saine HTTP 403 »). Témoin sur `/`, adresse 198.51.100.79 ; test qui interdit au témoin tout motif des règles livrées. Bloc WAF replié s'il est sain, verdict nommant le test fautif. Déployé gk2 : témoin 200, quatre canaris 403.
+- Hors périmètre, signalé : recon_crawler bannit dès la 1re touche des robots légitimes lisant robots.txt/sitemap/security.txt (6 à 13 bans par jour), alors que la note de la règle dit « Disabled ». Décision du propriétaire attendue.
+- gk2 : `secubox-streamlit-demarrage` en échec périmé (délai de 300 s dépassé au boot chargé du 30/11, conteneur RUNNING) : reset-failed, geste dans audit.log.
+
+## 2026-12-01 — certs : onglets Métriques et Attaques retirés (closes #4147)
+
+- PR #4148, secubox-certs 1.3.5 : onglets vides retirés avec leurs panneaux. Tuile « Attaques du jour » et colonne « Attaques » conservées. Déployé gk2 (page 200).
+- Publication : `en_cache=0` sur la clé du dépôt après le redémarrage ; `systemctl restart secubox-depot-deverrouille` → `en_cache=1` (Coffre non sollicité).
+
+## 2026-12-01 — ménage des branches et des PR
+
+- 54 worktrees et 318 branches locales supprimés (PR fusionnée/fermée ou 0 commit hors master) ; branches distantes 127, 2940, 2964 supprimées. Gardées sur décision du propriétaire : branches à commits non fusionnés d'issues ouvertes (3919 ×2, 3921, 3924, 3930, 3932, 3936, 3795, 2891, 3360) et le worktree sale de 2361.
+- PR #3275 fermée sans fusion (mail revenu en bookworm, Dovecot 2.4). PR #3685 (Companion 2.0) fusionnée après fusion de master (changelogs hub 1.13.4, meta 0.1.57, ytsas 0.8.14) ; tests companion 32 verts, hub : 7 échecs identiques à master. DÉPLOIEMENT : NON FAIT.
+- dnsfeed figé 16 h sans écrire dnstv.db, redémarré (audit.log) : suivi #4153. Sondes fausses du Portail : #4154.
+
 
 
 ## 2026-11-30 — tests : ad-guard et antirootkit verts (closes #4145)
