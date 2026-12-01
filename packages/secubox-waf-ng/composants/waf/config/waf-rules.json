@@ -1020,48 +1020,17 @@
       "name": "Reconnaissance Crawlers",
       "severity": "info",
       "enabled": true,
-      "_note": "Disabled: causes FP on robots.txt, sitemap.xml, .well-known (ACME/OAuth)",
+      "_note": "#4155 : fichiers publics (robots.txt, sitemap.xml, security.txt, humans.txt, favicon, /.well-known/) retirés, les lire n'est pas une attaque ; restent les vraies sondes",
       "patterns": [
-        {
-          "id": "recon-001",
-          "pattern": "/robots\\.txt",
-          "desc": "Robots.txt enumeration"
-        },
-        {
-          "id": "recon-002",
-          "pattern": "/sitemap\\.xml",
-          "desc": "Sitemap enumeration"
-        },
         {
           "id": "recon-003",
           "pattern": "/crossdomain\\.xml",
           "desc": "Flash crossdomain probe"
         },
         {
-          "id": "recon-004",
-          "pattern": "/security\\.txt",
-          "desc": "Security.txt enumeration"
-        },
-        {
-          "id": "recon-005",
-          "pattern": "/\\.well-known/",
-          "desc": "Well-known directory scan"
-        },
-        {
-          "id": "recon-006",
-          "pattern": "/favicon\\.ico",
-          "desc": "Favicon fingerprint",
-          "check": "hash"
-        },
-        {
           "id": "recon-007",
           "pattern": "/(readme|changelog|license)\\.(txt|md|html)",
           "desc": "Version disclosure files"
-        },
-        {
-          "id": "recon-008",
-          "pattern": "/humans\\.txt",
-          "desc": "Humans.txt enumeration"
         },
         {
           "id": "recon-009",

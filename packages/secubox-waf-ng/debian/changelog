@@ -1,3 +1,12 @@
+secubox-waf-ng (1.70.1-1~trixie1) trixie; urgency=medium
+
+  * recon_crawler (ref #4155) : la lecture des fichiers publics n'est plus sanctionnée
+    (robots.txt, sitemap.xml, security.txt, humans.txt, favicon, /.well-known/) ; robots
+    légitimes bannis 24 h sur gk2. Restent visés crossdomain.xml, fichiers de version,
+    .svn, .hg. Pas de reclassement : ces lectures ne comptent plus comme menaces.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 08:53:36 +0100
+
 secubox-waf-ng (1.70.0-1~trixie1) trixie; urgency=medium
 
   * Deception Center (ref #4105) : bandeau du mode auto (détournements de
