@@ -1,3 +1,56 @@
+secubox-peertube (1.7.2-1~trixie1) trixie; urgency=medium
+
+  * Création du conteneur : échange borné (1G), jamais interdit ; conteneur existant inchangé (ref #3941).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:17:44 +0100
+
+secubox-peertube (1.7.1-1~trixie1) trixie; urgency=medium
+
+  * Installation (ref #3896) : surcharge de redis-server dans la LXC (trixie
+    non privilégiée refuse ses espaces de noms : 226/NAMESPACE) et Redis
+    vérifié (PING) avant la suite ; sans lui PeerTube n'authentifie personne.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 14:11:02 +0100
+
+secubox-peertube (1.7.0-1~trixie1) trixie; urgency=medium
+
+  * Direct (live) : « peertubectl direct activer|etat » règle la seule section
+    live de la configuration de l'instance par l'API d'administration
+    (rediffusion enregistrée, pas de transcodage du direct, 6 h au plus,
+    2 directs sur l'instance, 1 par compte), crée la liste de lecture privée
+    « À garder » du compte root ; audité (ref #3890).
+  * Rediffusions : « peertubectl rediffusions purger [--simuler] » et la
+    minuterie quotidienne secubox-peertube-rediffusions.timer effacent les
+    rediffusions de directs de plus de [direct] jours_conservation jours
+    (7 par défaut) absentes de « À garder » ; une ligne d'audit par
+    suppression, un échec d'API n'efface rien (ref #3890).
+  * La section [direct] de peertube.toml est conservée par le tableau de bord
+    quand il réécrit la configuration (ref #3890).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 12:43:49 +0100
+
+secubox-peertube (1.6.9-1~trixie1) trixie; urgency=medium
+
+  * Backlog : un seul lxc-attach (dépassait le délai de 60 s sous charge) et coercition entière
+    de redis/psql (« total + 0 : syntax error », comparaison d entier sur du vide) (#3829).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 11:25:53 +0100
+
+secubox-peertube (1.6.8-1~trixie1) trixie; urgency=medium
+
+  * Dépend de secubox-core >= 1.8.29 : le format de journal sbx_masque
+    n'existe qu'à partir de cette version (1.8.25 à 1.8.28 sont ceux de
+    #3548, sans ce format) ; 1.6.7 retiré du dépôt (ref #3691).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 13 Nov 2026 08:03:52 +0100
+
+secubox-peertube (1.6.7-1~trixie1) trixie; urgency=medium
+
+  * Journal du site au format sbx_masque : le jeton d'accès de socket.io
+    n'est plus écrit en clair ; dépend de secubox-core >= 1.8.25 (ref #3691).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 13 Nov 2026 04:56:40 +0100
+
 secubox-peertube (1.6.6-1~trixie1) trixie; urgency=medium
 
   * /data rendu optionnel dans le bac a sable systemd : sans disque de

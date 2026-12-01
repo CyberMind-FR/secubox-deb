@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+Source: secubox-datascope
+Section: admin
+Priority: optional
+Maintainer: Gérald Kerma <devel@cybermind.fr>
+Build-Depends: debhelper (>= 13)
+Standards-Version: 4.6.2
+Homepage: https://secubox.in
+Rules-Requires-Root: no
+
+Package: secubox-datascope
+Architecture: all
+Depends: ${misc:Depends},
+ python3 (>= 3.11),
+ python3-fastapi,
+ python3-uvicorn,
+ secubox-core (>= 1.8.51~),
+ adduser,
+ systemd
+Recommends: secubox-nac,
+ secubox-health,
+ acl
+Description: SecuBox DataScope — cockpit réseau, graphe d'entités observées (lecture seule)
+ Construit chaque minute, à partir des sources locales existantes (appareils
+ du contrôle d'accès, débits des interfaces, santé des modules), un graphe
+ d'entités (nœud, réseau, interface, appareil, IP, service) et de relations
+ observées ou rapportées, jamais inférées. Aucun nom de domaine n'est stocké.
+ Vue « Paysage » des menaces (relevé des populations du WAF), instantanés
+ conservés 30 jours, tendances et enregistreur à rembobinage (#3921).
+ Base SQLite, API locale gardée sur /run/secubox/datascope.sock, page
+ « DataScope » dans l'administration.

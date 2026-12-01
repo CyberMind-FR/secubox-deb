@@ -57,6 +57,11 @@
         .pan{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:rgba(10,22,46,.6);min-width:0}
         .pan h3{margin:0 0 8px;font-size:.88rem} .pan h3 i{font-style:normal;font-weight:500;color:var(--faible);font-size:.7rem;margin-left:6px}
         .pan h3 .btn{margin-left:8px;vertical-align:middle}
+        #wafPli>summary{list-style:none;cursor:pointer} #wafPli>summary::-webkit-details-marker{display:none}
+        #wafPli>summary h3{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px} #wafPli>summary h3::before{content:"▸";color:var(--faible);margin-right:4px}
+        #wafPli[open]>summary h3{margin-bottom:8px} #wafPli[open]>summary h3::before{content:"▾"}
+        .verdict{font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid currentColor;margin-left:6px}
+        .verdict.ok{color:var(--vert);background:rgba(46,204,113,.12)} .verdict.ko{color:var(--rouge);background:rgba(255,77,94,.12)}
         .liste{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
         /* Une ligne = un service ; cliquable (déplie), clavier, et SON TEXTE RESTE SÉLECTIONNABLE */
         .svc{border:1px solid var(--trait);border-left:3px solid var(--vert);border-radius:10px;background:rgba(8,18,38,.5);min-width:0}
@@ -107,9 +112,10 @@
         </div>
 
         <div class="pan" id="wafSection" hidden>
-            <h3>🛡️ WAF — test dynamique <i id="wafAge"></i><button class="btn sm" id="wafRun" type="button">▶ Rejouer</button> <span id="retour" role="status"></span></h3>
-            <div class="liste" id="waf"></div>
+            <details id="wafPli"><summary><h3>🛡️ WAF — test dynamique <span class="verdict" id="wafVerdict">—</span> <i id="wafAge"></i><button class="btn sm" id="wafRun" type="button">▶ Rejouer</button> <span id="retour" role="status"></span></h3></summary>
+            <div class="liste" id="waf"></div></details>
         </div>
+        <div class="pan" id="avSection" hidden><h3>⚠️ Avertissements</h3><div class="liste" id="av"></div></div>
         <div class="pan"><h3>Services vitaux <span class="count" id="vitalCount"></span> <i>la colonne vertébrale de sécurité et de service</i></h3><div class="liste" id="vital"><div class="vide">Chargement…</div></div></div>
         <div class="pan"><h3>Autres services <span class="count" id="commonCount"></span></h3><div class="liste" id="common"><div class="vide">—</div></div></div>
     </div></div></main>
@@ -245,18 +251,36 @@
         }
 
         // Preuve dynamique du WAF (health-doctor, #1883) : charges canari attendues en 403 + témoin non bloqué. Section masquée si l'API n'est pas lisible.
+        let WAF_SAIN = null;
         function rendWaf(entree) {
             const d = (entree && entree.details) || {}, tests = d.tests || [], zone = $('waf'); zone.textContent = '';
             const ligne = (nom, ok, msg) => { const e = ok ? 'ok' : 'hors'; const x = el('div', 'svc ' + (ok ? '' : 'hors')); const t = el('div', 'svc-tete'); t.appendChild(el('span', 'pt')); t.appendChild(el('span', 'svc-nom', nom)); t.appendChild(el('span', 'svc-msg', msg)); x.appendChild(t); zone.appendChild(x); return e; };
-            ligne('WAF', !!(entree && entree.ok), entree && entree.ok ? (d.avertissement ? 'bloque les attaques · amont lent (la requête saine a expiré)' : 'bloque les attaques, laisse passer le trafic sain') : 'défaillant — voir le détail');
+            // #4149 : le verdict dit QUEL test échoue (l'ancien renvoi vers un détail ne menait nulle part) ; replié s'il est sain, ouvert sinon.
+            const echecs = tests.filter(t => !t.ok).map(t => (t.libelle || t.id) + ' : ' + (t.code == null ? (t.erreur || 'pas de réponse') : 'HTTP ' + t.code));
+            const sain = !!(entree && entree.ok);
+            const resume = sain ? (d.avertissement ? 'bloque les attaques · amont lent (la requête saine a expiré)' : 'bloque les attaques, laisse passer le trafic sain')
+                : (echecs.length ? 'en échec — ' + echecs.join(' · ') : (d.erreur || 'test non exécuté'));
+            ligne('WAF', sain, resume);
+            const v = $('wafVerdict'); v.className = 'verdict ' + (sain ? 'ok' : 'ko'); v.textContent = sain ? '✓ sain' : '✗ ' + (echecs.length ? echecs.join(' · ') : 'en échec');
+            if (WAF_SAIN !== sain) { $('wafPli').open = !sain; WAF_SAIN = sain; }   // l'ouverture suit un CHANGEMENT de verdict, pas chaque relevé
             tests.forEach(t => ligne(t.libelle || t.id, !!t.ok, (t.attendu || '') + ' · ' + (t.indetermine ? 'délai dépassé (amont lent)' : t.code == null ? (t.erreur || 'pas de réponse') : 'HTTP ' + t.code)));
             if (!tests.length) ligne('sbxwaf', false, d.erreur || 'test non exécuté');
             $('wafAge').textContent = d.age_s != null ? 'il y a ' + d.age_s + ' s' : '';
             $('wafSection').hidden = false;
         }
+        // Avertissements du diagnostic (#3708 : administrateurs sans mot de passe). Le relevé porte un nombre, jamais un nom.
+        function rendAvertissements(checks) {
+            const zone = $('av'); zone.textContent = '';
+            Object.values(checks || {}).filter(c => c && c.niveau === 'avertissement' && c.ok === false).forEach(c => {
+                const x = el('div', 'svc att'), t = el('div', 'svc-tete'), m = (c.details || {}).message;
+                t.appendChild(el('span', 'pt')); t.appendChild(el('span', 'svc-nom', 'Comptes')); t.appendChild(el('span', 'svc-msg', typeof m === 'string' ? m : 'à vérifier'));
+                x.appendChild(t); zone.appendChild(x);
+            });
+            $('avSection').hidden = !zone.childElementCount;
+        }
         async function chargeWaf() {
             if (DEMO) { rendWaf({ ok: true, details: { age_s: 42, tests: [{ libelle: 'Injection SQL', attendu: '403', code: 403, ok: true }, { libelle: 'Page saine', attendu: '200', code: 200, ok: true }] } }); return; }
-            try { const s = await lire('/api/v1/health-doctor/checks'); const e = s && s.checks && s.checks['waf-selftest']; if (e) rendWaf(e); } catch (e) { /* illisible : section masquée */ }
+            try { const s = await lire('/api/v1/health-doctor/checks'); const e = s && s.checks && s.checks['waf-selftest']; if (e) rendWaf(e); rendAvertissements(s && s.checks); } catch (e) { /* illisible : section masquée */ }
         }
         async function rejouerWaf() {
             const b = $('wafRun'), r = $('retour'); b.disabled = true; r.className = ''; r.textContent = 'Test en cours…';
@@ -296,7 +320,7 @@
 
         $('demo').hidden = !DEMO;
         $('rafraichir').addEventListener('click', charge);
-        $('wafRun').addEventListener('click', rejouerWaf);
+        $('wafRun').addEventListener('click', e => { e.preventDefault(); rejouerWaf(); });   // bouton dans le résumé : ne replie pas le bloc
         $('filtre').addEventListener('input', e => { TEXTE = e.target.value; rend(); });
         document.querySelectorAll('#tuiles [data-f]').forEach(b => b.addEventListener('click', () => { FILTRE = (FILTRE === b.dataset.f && FILTRE !== 'tous') ? 'tous' : b.dataset.f; rend(); }));
         $('deplier').addEventListener('click', () => {

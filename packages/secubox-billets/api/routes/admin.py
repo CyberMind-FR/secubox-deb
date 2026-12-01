@@ -23,7 +23,7 @@ from pydantic import ValidationError
 from .. import repo
 from ..ids import new_ulid
 from ..models import BilletIn
-from ..services import archive, eventlog, linkcard, media, revisions, snapshot
+from ..services import archive, eventlog, linkcard, media, pdfpages, revisions, snapshot
 from ..services import security as sec
 from ..services import ssrf as ssrf_mod
 
@@ -191,6 +191,23 @@ async def _maybe_capture_snapshot(request: Request, billet_id: str, embed_url: s
         pass
 
 
+def _taille_envois(files) -> int:
+    """#4058 : volume annoncé des fichiers envoyés (UploadFile.size), pour la garde d'espace AVANT toute écriture."""
+    return sum(int(getattr(up, "size", 0) or 0) for up in (files or []) if up is not None)
+
+
+def _espace_refuse(files) -> bool:
+    n = _taille_envois(files)
+    return n > 0 and not media.espace_suffisant(n)
+
+
+async def chrono_diapos_ok(conn, billet_id: str, chrono) -> bool:
+    """#4058 : chaque `diapo` d'une chronologie désigne une image EXISTANTE du billet (index 0-based dans l'ordre des médias image)."""
+    if not chrono:
+        return True
+    return max(e["diapo"] for e in chrono) < await repo.nb_images(conn, billet_id)
+
+
 def register_admin(app: FastAPI, templates: Jinja2Templates) -> None:
     login_limiter = sec.RateLimiter(max_events=5, window_s=3600)
     app.state.login_limiter = login_limiter
@@ -350,29 +367,39 @@ def register_admin(app: FastAPI, templates: Jinja2Templates) -> None:
                 await repo.add_media(conn, billet_id, filename=fn, thumb=poster,
                                      mime=processed["mime"], width=0, height=0,
                                      alt="", now=_now(request), ulid=mid)
+                if processed["kind"] == "pdf":
+                    # #4049 : pages du PDF en images pour le diaporama, EN FOND (l'envoi ne l'attend pas)
+                    pdfpages.planifier(mid, media.media_dir() / fn)
         return skipped
 
     @app.post("/admin/billets")
     async def create(request: Request, body: str = Form(...), url: str = Form(""),
                      url_kind: str = Form("ref"), style: str = Form("default"),
-                     action: str = Form("draft"),
+                     action: str = Form("draft"), chronologie: str = Form(""),
                      csrf: str = Form(""), media_files: list[UploadFile] = File(default=[])):
         author = await _current_author(request)
         if author is None:
             return _redirect("/admin/login")
         if not sec.csrf_ok(request.cookies.get(CSRF_COOKIE), csrf):
             return _redirect("/admin/login?error=csrf")
+        if _espace_refuse(media_files):
+            # #4058 : volume des billets presque plein → rien n'est écrit, ni billet ni média
+            return HTMLResponse("Espace disque insuffisant sur le volume des billets.", status_code=507)
         ref_url, embed_url = _urls(url, url_kind)
         try:
             data = BilletIn(body=body, ref_url=ref_url, embed_url=embed_url,
-                            style=style, publish=(action == "publish"))
+                            style=style, publish=(action == "publish"), chronologie=chronologie)
         except ValidationError:
             resp = templates.TemplateResponse(request, "admin_edit.html",
-                {"billet": None, "error": "Entrée invalide (corps ou URL https).",
+                {"billet": None, "error": "Entrée invalide (corps, URL https ou chronologie).",
                  "csrf": request.cookies.get(CSRF_COOKIE) or ""})
             return resp
         billet_id = await repo.create_billet(request.app.state.conn, data, now=_now(request))
         skipped = await _save_uploads(request, billet_id, media_files)
+        if data.chronologie and not await chrono_diapos_ok(request.app.state.conn, billet_id, data.chronologie):
+            # #4058 : une diapo désignée n'existe pas parmi les images envoyées → chronologie refusée (le billet reste créé, sans elle)
+            await repo.set_chronologie(request.app.state.conn, billet_id, None, now=_now(request))
+            return _redirect("/admin?chrono_refusee=1")
         await _resolve_and_store_embed(request, billet_id, data.embed_url)
         await _maybe_ref_card(request, billet_id, data.ref_url, data.embed_url)
         await _maybe_capture_snapshot(request, billet_id, data.embed_url, data.style)
@@ -400,7 +427,7 @@ def register_admin(app: FastAPI, templates: Jinja2Templates) -> None:
     @app.post("/admin/billets/{billet_id}")
     async def update(request: Request, billet_id: str, body: str = Form(...),
                      url: str = Form(""), url_kind: str = Form("ref"),
-                     style: str = Form("default"),
+                     style: str = Form("default"), chronologie: str = Form(""),
                      action: str = Form("save"), csrf: str = Form(""),
                      media_files: list[UploadFile] = File(default=[])):
         author = await _current_author(request)
@@ -412,11 +439,13 @@ def register_admin(app: FastAPI, templates: Jinja2Templates) -> None:
         row = await repo.get_by_id(conn, billet_id)
         if row is None:
             return _redirect("/admin")
+        if _espace_refuse(media_files):
+            return HTMLResponse("Espace disque insuffisant sur le volume des billets.", status_code=507)
         prev_embed_url = row["embed_url"]
         prev_snapshot = row["embed_snapshot"]
         ref_url, embed_url = _urls(url, url_kind)
         try:
-            data = BilletIn(body=body, ref_url=ref_url, embed_url=embed_url, style=style)
+            data = BilletIn(body=body, ref_url=ref_url, embed_url=embed_url, style=style, chronologie=chronologie)
         except ValidationError:
             resp = templates.TemplateResponse(request, "admin_edit.html",
                 {"billet": dict(row), "error": "Entrée invalide.",
@@ -425,6 +454,12 @@ def register_admin(app: FastAPI, templates: Jinja2Templates) -> None:
         await repo.update_billet(conn, billet_id, body=body, ref_url=ref_url,
                                  embed_url=embed_url, style=data.style, now=_now(request))
         skipped = await _save_uploads(request, billet_id, media_files)
+        if not await chrono_diapos_ok(conn, billet_id, data.chronologie):
+            resp = templates.TemplateResponse(request, "admin_edit.html",
+                {"billet": dict(row), "error": "Chronologie : une diapositive désignée n'existe pas (images du billet).",
+                 "csrf": request.cookies.get(CSRF_COOKIE) or ""})
+            return resp
+        await repo.set_chronologie(conn, billet_id, data.chronologie, now=_now(request))
         if action in ("publish", "archive"):
             await repo.set_status(conn, billet_id,
                                   "published" if action == "publish" else "archived",
@@ -462,6 +497,7 @@ def register_admin(app: FastAPI, templates: Jinja2Templates) -> None:
         if row is not None:
             for m in await repo.list_media(conn, billet_id):
                 await asyncio.to_thread(media.delete_files, m["filename"], m["thumb"])
+                await asyncio.to_thread(pdfpages.supprimer, m["id"])
             await eventlog.append_event(conn, "billet.deleted",
                                         {"id": billet_id, "slug": row["slug"],
                                          "by": author["username"]}, ts=_now(request))
@@ -481,6 +517,7 @@ def register_admin(app: FastAPI, templates: Jinja2Templates) -> None:
             return _redirect("/admin")
         billet_id = row["billet_id"]
         await asyncio.to_thread(media.delete_files, row["filename"], row["thumb"])
+        await asyncio.to_thread(pdfpages.supprimer, row["id"])
         await repo.delete_media(conn, media_id)
         return _redirect(f"/admin/billets/{billet_id}/edit")
 

@@ -91,7 +91,8 @@ Shared Python modules for all SecuBox services:
 (`secubox-pilotagectl renommer`). Dans l'ordre, chaque étape défaite si une suivante échoue :
 ligne `127.0.1.1` de `/etc/hosts` (les autres lignes intactes), `hostname` de la section `[global]` de
 `/etc/secubox/secubox.conf`, `hostnamectl set-hostname`, audit `box_renommee {ancien, nouveau, acteur}` (audit
-impossible ⇒ tout est rétabli), puis `systemctl try-restart avahi-daemon.service` (échec dit, non bloquant).
+impossible ⇒ tout est rétabli), puis `usersctl renommer-compte-machine` (#3708 : plus de compte admin sans mot de passe
+sous l'ancien nom) et `systemctl try-restart avahi-daemon.service` (échecs dits, non bloquants).
 Idempotent (`"inchange": true`, non audité), y compris pour un nom actuel réservé (`secubox` de l'installeur).
 Un renommage à la fois : verrou attendu 15 s au plus, puis code 1 « renommage déjà en cours ». Un ancien nom hors motif
 est rétabli tel quel au retour arrière. Refus : nom hors libellé DNS (code 2), réservé `admin`, `www`, `secubox`,
@@ -162,6 +163,120 @@ the same inputs is retried after one hour, a source deposited during a compilati
 `/etc/secubox/dns-listes.toml`: `mode = "compile"` (default) or `mode = "direct"` (rollback: sources copied unchanged
 under their old names, no compilation).
 
+**Spacing (1.8.51, #4040).** Sources are fingerprinted by content (sha256, cached on size/mtime/inode): a source rewritten
+identically never recompiles. `local-zone` lines of blocking or pass-through type inside context views (TV rules learned
+by ad-guard, applied hot with `view_local_zone`) have their own fingerprint: alone, they recompile at most every
+`intervalle_vues_s` (state `differe`; the stale 92 can only over-block, the view is evaluated first). Any full compilation
+waits until inputs are stable for `stabilite_s` (max `stabilite_max_s`) and at least `intervalle_min_s` after the previous
+one (state `espace`; the direct mode is never delayed). Defaults in `dns-listes.toml`: `stabilite_s = 20`,
+`stabilite_max_s = 300`, `intervalle_min_s = 1800` (≤ 3600), `intervalle_vues_s = 21600`. Compilation runs outside the
+lock shared with ad-guard (`/var/lib/secubox-dns-listes/verrou`), held only for write + unbound-checkconf + fast_reload;
+`compilation.verrou` prevents two compilations at once.
+
+**Compact source form (1.8.43, #3893).** Directives only the compiler reads (never seen by Unbound; an older core
+rejects them loudly instead of dropping an exemption):
+
+- `server:` `secubox-derogation: <block> <type>` = one `local-zone-override: "<z>." <block> <type>` for every
+  `local-zone` and `secubox-derogation-zone: "<d>."` of the file's `server:` (in name order), declared after them —
+  adult exemptions: one line per exempted address instead of one per domain and address (gk2: 690 000 → 77 000 lines);
+- section `secubox-ensemble:` + `name: "<e>"` + `local-zone:` lines, declared before use; inside a `view:`,
+  `secubox-ensemble: "<e>"` = those zones copied into the view — webfilter writes each zone shared by several views
+  once (gk2: 863 674 → 317 057 lines).
+
+In `direct` mode the source is **unfolded** (`listes.developper`): the adult file becomes its old render byte for byte,
+each webfilter view carries the same zones (line order aside); a file without compact directives is copied unchanged,
+and the unfolded file left in `unbound.conf.d` is not re-adopted when going back to `compile`. Compiled output is
+byte-identical (gk2's real sources: 92 unchanged; compilation 30 s → 12 s on a workstation, 152 → 62 MB of sources).
+
+## Accueil du nom de nœud (`secubox-noeud`, 1.8.44, #3821, #3824, #3883, #3938)
+
+Le nom nu de la box, `<nœud>.<zone>` (`secubox-domaine`, ex. `gk2.secubox.in`), montre **par défaut** le dé
+SecuBox en plein écran, qui tourne sans fin (`/usr/share/secubox/www/noeud/index.html`, profil Aurora : aucune donnée, aucun appel
+réseau, aucune ressource extérieure ; quart de vitesse sous `prefers-reduced-motion`, comme le composant).
+
+Depuis 1.8.44 (#3938) c'est le **dé holographique en 3D réelle** (`www/noeud/de3d.js`, WebGL 2 sans bibliothèque) posé sur un
+échiquier, exactement dans le cercle central de la mire : rotation sans fin ni dérive (angles et temps repliés sur leur
+période), rebond élastique, résolution adaptative (1 → 0,45 et retour), ~60 images/s au plus, en pause onglet caché.
+Sans WebGL 2, shader refusé, image absente, contexte perdu non rendu ou rendu trop lent (GL logiciel d'un kiosque, plus de
+120 ms par image à la plus petite échelle), le dé 2D du Hall (`<sbx-dice>`) prend sa place, et seulement alors. Le titre ne
+s'anime que sur un GPU matériel à l'aise. Polices Unbounded et JetBrains Mono (OFL, copiées à la construction depuis
+`packages/secubox-live/www/live/polices/`, sans dépendance vers ce paquet) sous `/_noeud/polices/`.
+Un vhost déjà posé gagne ces emplacements (et `font-src 'self'`) à la mise à jour : `appliquer` le régénère, `nginx -t`
+avant rechargement, l'ancien fichier revient sinon (la page se replie alors sur le dé 2D). Ni la route ni HAProxy ne bougent.
+
+Il vivait dans secubox-webos (le Hall, optionnel) jusqu'à 1.21.2 ; il est du cœur depuis 1.8.40 (#3883) : une box
+**sans** le Hall sert son accueil, et la carte « Nom du nœud » de `/system/` s'affiche. Le moteur et les six faces du dé
+(source : `packages/secubox-webos/www/hall/`) sont livrés par ce paquet sous `/usr/share/secubox/www/noeud/`.
+
+`secubox-noeud appliquer` (lancé par le `postinst`) pose :
+
+- le vhost **généré** `/etc/nginx/conf.d/secubox-noeud.conf` sur `:9080` : `location = /` (la page),
+  `/_noeud/de3d.js`, les deux polices de `/_noeud/polices/` (noms exacts), `/_noeud/sbx-dice.js`, `/_noeud/dice/` (moteur de
+  repli et faces du dé, sous `www/noeud/`) et `location = /api/v1/health`
+  (relayée à l'ancienne cible s'il y en a une, sinon `{"status": "ok"}` rendu sur place) ; **tout le reste rend 404**
+  (#3824) ; `nginx -t` avant tout rechargement, l'ancien fichier revient sinon ;
+- la route sbxwaf `<nœud>.<zone> → :9080` (`secubox-waf-route`) : le WAF reste sur le chemin, jamais de contournement ;
+- le vhost HAProxy derrière `sbxwaf_inspector`, s'il n'est pas déjà déclaré.
+
+**L'existant gagne** : un `server_name` qui nomme déjà ce domaine (exact ou `.domaine`), ou une route vers une autre
+cible qui **sert** « / », et rien n'est posé. Une ancienne cible qui rend **404** à « / » (cas de gk2 : route à la
+main vers le serveur sans nom de `:8000`) est reprise : seule sa santé lui est relayée (voir ci-dessous). Aucune
+**nouvelle** exposition tant que le mot de passe admin par défaut est actif (#3401, refus audité). Chaque décision
+va dans `/var/log/secubox/audit.log` ; état dans `/var/lib/secubox-noeud/etat.json` (root 0600).
+Désactiver : `[noeud] accueil = false` dans `/etc/secubox/noeud/noeud.toml`, puis `secubox-noeud appliquer`. `secubox-noeud
+retirer` (`prerm`) retire le vhost et rend à une route reprise son ancienne cible ; `secubox-noeud etat` dit ce qui est en place.
+
+### Relais des autres chemins : une option fermée par défaut (#3824)
+
+Le nom public ne sert **que** le dé et `/api/v1/health` (décision du propriétaire : l'API d'administration n'est jamais
+exposée par ce nom). Relayer les autres chemins à l'ancienne cible (sur gk2 : `/api/v1/admin/`, `metrics`,
+`metablogizer`, `system/metrics` du serveur `eye-remote-api` :8000) est une **option**, `[noeud] relais_api` de
+`/etc/secubox/noeud/noeud.toml`, **fausse par défaut** (absente, illisible, refusée ou autre que `true` = fermé). Une montée depuis
+1.21.0, qui relayait tout, réécrit donc le vhost **fermé** (audit `vhost regenere`).
+
+L'administrateur l'ouvre ou la ferme depuis la page **Système** (panneau « Nom du nœud ») :
+
+| Méthode | Route | Garde | Effet |
+|---|---|---|---|
+| GET | `/api/v1/system/noeud/relais` (secubox-system) | `require_jwt` | état : `relais_api`, `relais_actif`, `vhost`, `domaine`, `cible`, `chemins_cible` (les `location` du serveur nginx qui écoute sur la cible), `source_chemins`, `servis`, `mot_de_passe_defaut` |
+| POST | `/api/v1/system/noeud/relais` (secubox-system) | `require_jwt` | `{"actif": bool}` ; **409** pour ouvrir tant que le mot de passe admin par défaut est actif (#3401) ; 500 si `nginx -t` refuse (réglage et vhost remis) |
+
+Écritures **sans sudo** : l'API (secubox, `NoNewPrivileges`) dépose `<id>.demande` dans `/run/secubox/noeud`
+(root:secubox 1770) ; `secubox-noeud.path` lance `secubox-noeud.service` (oneshot root durci,
+exception RULES-CODE § 10) qui exécute `secubox-noeud traite` : `noeud.toml` réécrit atomiquement (seule la clé change,
+TOML validé, mode et propriétaire gardés), vhost régénéré (ni la route sbxwaf ni HAProxy ne sont touchées),
+`nginx -t` (par `systemd-run`) puis rechargement, audit `relais_api ouvert|ferme|refus|echec` avec l'acteur et les
+chemins relayés ; résultat dans `/run/secubox/noeud-resultats/<id>.json` (0640). Les demandes ne sont pas ouvertes
+au jeton délégué du pilotage. En ligne de commande (root) : `secubox-noeud relais activer|desactiver [acteur]`,
+`secubox-noeud relais etat`.
+
+### Réglages `/etc/secubox/noeud/noeud.toml` et migration depuis secubox-webos (#3883)
+
+```toml
+[noeud]
+accueil = true      # false : rien n'est posé sur <nœud>.<zone>, ce qui l'avait été est retiré
+relais_api = false  # relais des autres chemins vers l'ancienne cible, FERMÉ par défaut
+```
+
+Exemple commenté : `/usr/share/secubox-core/noeud.toml.example`. Le dossier `/etc/secubox/noeud/` est **root:root
+0755** et le fichier **root:root 0640** : `/etc/secubox` appartient au compte secubox, qui pourrait y remplacer un
+fichier. `secubox-noeud` lit et écrit tout par le descripteur de ce dossier (O_NOFOLLOW, fstat, `fchmod` sur le
+descripteur, renommage dans le dossier) ; un dossier ou un fichier lié, d'un autre propriétaire que root ou
+inscriptible par groupe ou autres est **ignoré** (accueil par défaut, relais FERMÉ, dit sur stderr). Un relais ouvert
+n'est servi par `appliquer` que si le mot de passe admin par défaut est prouvé changé (sinon fermé, audit
+`relais_api refuse`).
+
+Le `postinst` lance `secubox-noeud migrer` : dossier créé (un chemin `noeud/` qui n'est pas un vrai dossier de root est
+refusé bruyamment), puis `noeud.toml` créé **une fois**, s'il est absent, avec les clés booléennes `accueil` et
+`relais_api` de la section `[noeud]` de `/etc/secubox/webos.toml` s'il y en a, sinon les défauts. `relais_api = true`
+n'est repris que si le mot de passe admin par défaut est prouvé changé (audit `relais_api migre`, sinon posé fermé et
+audit `relais_api refuse-migration`). `webos.toml` présent mais illisible : rien n'est créé, nouvel essai au prochain
+configure. `webos.toml` n'est jamais modifié et sa section `[noeud]`
+n'est plus lue. L'état `/var/lib/secubox-webos-noeud` est repris (déplacé) vers `/var/lib/secubox-noeud` s'il n'existe
+pas encore. Le vhost `/etc/nginx/conf.d/secubox-noeud.conf` garde son nom ; celui posé par webos (en-tête
+`webos-noeud`) est reconnu comme le nôtre et régénéré. `Breaks/Replaces: secubox-webos (<< 1.21.3~)` : les deux paquets ne
+gèrent jamais ce fichier ensemble.
+
 ## LED Heartbeat
 
 Visual system status indicator using IS31FL3199 RGB LEDs on MOCHAbin.
@@ -223,3 +338,35 @@ apt install secubox-core
 ## License
 
 Proprietary - CyberMind / ANSSI CSPN candidate
+
+## File des tâches de fond et tranche basse priorité (#4036)
+
+`/usr/lib/secubox/tache-fifo [--nom N] [--attente-max S] -- commande…` laisse passer au plus
+`concurrence` oneshots de collecte à la fois (défaut 2, `/etc/secubox/taches.toml`, section `[file]`,
+`actif = false` pour la couper) ; les autres attendent dans l'ordre d'arrivée et sont abandonnés
+proprement (sortie 0, ligne de journal) au-delà de `--attente-max`. Tickets et emplacements :
+`/run/secubox/taches/` (flock ; un processus tué libère son emplacement et son ticket est ignoré).
+En cas de doute (dossier absent, file coupée), la commande part directement.
+`secubox-taches.slice` (CPUWeight=20, IOWeight=20) accueille les mêmes oneshots.
+
+Une unité de collecte s'y range ainsi, dans le paquet qui la livre :
+
+```ini
+[Service]
+Slice=secubox-taches.slice
+ReadWritePaths=-/run/secubox/taches
+ExecStart=/usr/lib/secubox/tache-fifo --nom <unité> --attente-max <intervalle> -- <commande>
+```
+
+`--attente-max` : l'intervalle de la minuterie, borné par la moitié de `TimeoutStartSec` (l'attente
+compte dans le délai de démarrage). Une unité sous `AppArmorProfile=` ou à plusieurs `ExecStart`
+ne reçoit que la tranche.
+
+**Jamais derrière la file** (décisions de sécurité ou de survie, qui doivent partir à l'heure) :
+bans et listes (`annuaire-bans-apply`, `blacklist-sync`, `blacklist-attrib`, `escalate`,
+`actord-ingest-garde`, `soc-sade-auto`), WAF (`waf-*`, `waf-blocs-veille`, `waf-watchdog`), nft et
+gardes réseau (`gitea-ssh-garde-maj`, `wan-link-guard`, `realip`, `mobile-suivi`, `ad-guard-auto`,
+`ad-guard-tri`, `tcp-etats`, `pseudo-routeur-*sonde`), coffre et audit (`depot-coffre`,
+`masquer-jetons-journaux`), veilles de survie (`aggregator-watchdog`, `health-doctor-runner`,
+`healthbump`, `dirs-guard`, `minuteries-garde`, `p2p-mesh-liveness`, `ui-health`, `lyrion-watchdog`,
+`ytsas-conserve`, `torrent-conserve`, `garde-passage`).

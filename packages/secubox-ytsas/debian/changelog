@@ -1,8 +1,33 @@
-secubox-ytsas (0.8.12-1~trixie1) trixie; urgency=medium
+secubox-ytsas (0.8.14-1~trixie1) trixie; urgency=medium
 
   * Commentaires de ytsas-routes.conf : le vhost companion n'est plus un proxy d'API mais une redirection (ref #3683). Aucun changement de comportement.
 
  -- Gérald Kerma <devel@cybermind.fr>  Thu, 12 Nov 2026 12:25:00 +0100
+
+secubox-ytsas (0.8.13-1~trixie1) trixie; urgency=medium
+
+  * Cache négatif des refus d'authentification (#4055) : une adresse refusée faute
+    de cookies valables n'est plus soumise à yt-dlp tant que le coffre n'a pas
+    changé (inode, taille, mtime) ni avant YTSAS_REFUS_AUTH_MIN minutes (30) ;
+    réponse 401 immédiate, même message, `cookies_a_renouveler: true`. Un dépôt
+    de cookies lève le cache aussitôt. Constaté sur gk2 : 2 737 sondes refusées
+    (yt-dlp + deno) venues de secubox-radiod, charge 92.
+  * yt-dlp lancé dans sa propre session : au délai, le GROUPE est tué (deno,
+    bgutil, ffmpeg compris) ; le téléchargement est désormais borné
+    (YTSAS_DELAI_TELECHARGEMENT_S, 3 h par défaut). Le flux du compte aussi.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 10:05:00 +0100
+
+secubox-ytsas (0.8.12-1~trixie1) trixie; urgency=medium
+
+  * Cookies : le dépôt (POST /cookies) refuse désormais un fichier SANS cookie
+    de session Google/YouTube (export fait déconnecté ou tronqué) — HTTP 400
+    avec message clair, sans écraser le coffre existant (#3837). Validateur isolé
+    dans cookies_verif.py (ne lit que les noms, jamais les valeurs). Évite le cas
+    constaté sur gk2 : cookies.txt de 114 o accepté, verdict « inconnu », puis
+    échecs « auth requise » sans cause visible.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 20 Nov 2026 08:39:21 +0100
 
 secubox-ytsas (0.8.11-1~trixie1) trixie; urgency=medium
 

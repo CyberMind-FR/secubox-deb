@@ -1,0 +1,439 @@
+secubox-ai (2.3.3-1~trixie1) trixie; urgency=medium
+
+  * Menu : catégorie « mind », thème « ia » (charte ; « apps » n'apparaissait
+    dans aucun groupe) (ref #3946).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:40:00 +0100
+
+secubox-ai (2.3.2-1~trixie1) trixie; urgency=medium
+
+  * Corrélateur, dossiers et riposte : un verdict de rotation de gk2
+    (rotation:<8 hex>) n'est ni tentative, ni preuve, ni récidive ; un ban de
+    rotation échu n'est pas une sanction (ref #3919).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 17:30:00 +0100
+
+secubox-ai (2.3.1-1~trixie1) trixie; urgency=medium
+
+  * Radar, populations : âge du relevé (refait toutes les 30 min sur gk2),
+    pivot annoncé seulement là où il est vérifié, conclusion du recouvrement
+    au-delà de 1 % (ref #3919).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 15:10:00 +0100
+
+secubox-ai (2.3.0-1~trixie1) trixie; urgency=medium
+
+  * Radar : la liste « Campagnes » montre les populations d'attaquants
+    relevées sur gk2 (/waf/populations, secubox-waf-ng 1.44.0) : famille,
+    classes de réseau, pays, cible, série sur 7 jours, recouvrement. Relevé
+    absent : « relevé indisponible ». Ces données ne vont jamais au modèle
+    (ref #3919).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 14:15:00 +0100
+
+secubox-ai (2.2.1-1~trixie1) trixie; urgency=medium
+
+  * Menaces : une source de gk2 en erreur (bans, campagnes, alertes) se lit
+    « — » et non plus 0 ; gk2 saturé, le Radar affichait « 0 ban » pour
+    ~2 000 adresses bannies. Le résumé automatique en échec attend son
+    intervalle au lieu d'être relancé à chaque tour (ref #3901).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 05:50:00 +0100
+
+secubox-ai (2.2.0-1~trixie1) trixie; urgency=medium
+
+  * Onglet Salle (ref #TBD), porté du POC gk0 : vue SBX-SOC d'une page, premier
+    onglet et onglet par défaut de /ai/. Lit /menaces/releve, /menaces/series,
+    /actions, /veille/etat et /status ; aucune valeur inventée.
+  * Défauts du POC corrigés : gravité sans retour à la ligne, points du radar
+    répartis (rang et échelle log, rayon minimal), colonnes des incidents
+    rééquilibrées avec l'action réelle de gk2.
+  * Radar et Menaces restylés aux mêmes jetons (comportement inchangé).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 22 Nov 2026 08:59:23 +0100
+
+secubox-ai (2.1.2-1~trixie1) trixie; urgency=medium
+
+  * Onglet Réponses (ref #3862) : « ai-filtres » affichait « relevé
+    indisponible » en dur ; /veille/etat rend cle_ai_filtres, la page l'utilise.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 22 Nov 2026 07:19:28 +0100
+
+secubox-ai (2.1.1-1~trixie1) trixie; urgency=medium
+
+  * Tour Nuclei (ref #3862) : agent HTTP sans « nuclei » (CISA rendait 403 sur
+    la liste KEV) ; pages légitimes servies par gk2 ajoutées au refus d'office
+    (/api/config, /api/login, /login.html, /login.php, /index.jsp, /login.action).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 22 Nov 2026 06:15:06 +0100
+
+secubox-ai (2.1.0-1~trixie1) trixie; urgency=medium
+
+  * Tour de filtres WAF Nuclei (ref #3862), porté du POC gk0
+    (relais/filtres.py) : mêmes identifiants, empreintes et versions, les filtres déjà posés par gk0 sur gk2
+    sont reconnus et adoptés, jamais doublés ni retirés.
+  * Collecteur SANS CLÉ secubox-ai-nuclei.service (oneshot) + secubox-ai-nuclei.timer (horaire) : dépôt git
+    --depth 1 borné, KEV et EPSS en cache 24 h, candidats.json et etat.json (atomiques, 0640, bornés) dans
+    /var/lib/secubox/ai/nuclei ; profil AppArmor secubox-ai-nuclei en enforce.
+  * Veille : seconde source de la boucle apprentissage, réseau inchangé (gk2 seul) ; candidats.json revalidé en
+    entier ; observation, suspension ou SADE observe : aucun envoi ; lots signés ai-filtres ; migration 0012
+    (filtres.origine, version, adopte).
+  * Interrupteur [filtres] nuclei = true dans /etc/secubox/ai.toml, éteint par défaut ; GET /veille/etat expose
+    tour_nuclei.
+  * GET /ai/filtres lu jusqu'à 8 Mio (64 Kio rendait le rapprochement impossible avec les filtres de gk0).
+  * Dépendances : git, python3-yaml.
+  * Relecture 1 (ref #3862) : refus `chemin_legitime` des pages d'accueil et de connexion et des modèles de simple
+    détection (faux positif de production ia-cve-2025-8110-c109f2 = /user/login) ; liste de refus
+    /etc/secubox/ai/filtres-refuses.txt ; compte dédié secubox-ai-nuclei ; candidats.json ouvert O_NONBLOCK, droits et
+    propriétaire vérifiés, imbrication refusée, lu après la surveillance ; git durci ; plages privées fermées au
+    collecteur ; rapprochement par version ; pas de renvoi dans l'heure d'un plafond de gk2 ; candidats de plus de
+    48 h ignorés ; erreurs KEV/EPSS et git journalisées.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 22 Nov 2026 12:00:00 +0100
+
+secubox-ai (2.0.1-1~trixie1) trixie; urgency=medium
+
+  * AppArmor secubox-ai-veille (ref #3723) : audit.log en `w` et non `a` ; le
+    write() sur un descripteur O_APPEND était refusé (file_perm, gk3 22/11),
+    aucune ligne ai-reponse/ai-riposte n'arrivait dans audit.log.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 22 Nov 2026 04:40:12 +0100
+
+secubox-ai (2.0.0-1~trixie1) trixie; urgency=medium
+
+  * SecuBox AI V2, phases 4 à 7 (#3722, #3723, #3724, #3725), version majeure : le module passe de l'assistant de
+    dialogue à un analyste des menaces qui propose, une riposte graduée que seul gk2 applique, un apprentissage
+    de filtres et une console /ai/ complète.
+  * Phase 4, analyste (#3722) : le modèle explique un dossier d'attaquant sur des preuves vérifiées ; le code décide
+    de tout le reste (gravité, titre, motif, gestes), rien du modèle ne devient un chiffre.
+  * Phase 5, riposte et exécuteur (#3723) : niveaux observer / contenir / usager fixés par le code, gestes du
+    catalogue proposés puis exécutés par gk2 via la clé ai-ban (retours audités, effet mesuré, garde du réseau
+    protégé), levée possible d'un geste.
+  * Phase 6, apprentissage (#3723) : filtres WAF d'office (clé ai-filtres), politiques par niveau, boucle de 300 s.
+  * Phase 7, console (#3724) : onglets Radar, Dossier et Réponses ; GET /dossiers, /dossiers/{id},
+    POST /dossiers/{id}/redescendre|analyser, POST /actions/{id}/defaire.
+  * Montée depuis 0.4.0 (#3725, test_montee_3725) : veille.db reçoit les migrations 0005 à 0009 (analyses, riposte,
+    actions, filtres, redescentes) après la sauvegarde veille.db.avant-0005 ; memoire.db, préférences, historique et
+    modèles ne sont pas touchés.
+  * Profils de charge à 100, 500 et 1 000 événements par minute (test_charge_3725, SECUBOX_CHARGE=1, mesures
+    imprimées).
+  * Profil AppArmor secubox-ai-moteur : enforce (plus de flags=(complain)). À vérifier au déploiement sur gk3 :
+    aucun refus apparmor="DENIED" de secubox-ai-moteur, secubox-ai-veille, secubox-waf-indices.
+  * Rétention bornée de veille.db (#3725, migration 0010 : index) : dossiers sans incident ni action 30 j (avec : 365 j),
+    propositions closes et approbations 90 j (jamais une chaîne de référence vivante), actions closes 365 j avant
+    leurs propositions (jamais un ban vivant), acteurs_adresses 30 j, filtres retirés 90 j, audit_chaine 365 j (le déjà
+    relayé seulement), plafonds de secours par table ; jamais une ligne vivante ou en vol.
+  * Garde d'espace sur la partition de veille.db (statvfs de son dossier) : sous le seuil, TOUTES les boucles
+    d'écriture se suspendent, seule la rétention tourne (toutes les 5 min) ; reprise à seuil + 256 Mio ; état dans
+    /veille/etat (garde_espace).
+  * Ordre de déploiement : secubox-waf-ng 1.43.0, secubox-soc 1.12.0, secubox-mirrornet 0.7.0 et
+    secubox-annuaire 0.23.0 AVANT secubox-ai 2.0.0 (README, § Mise en service).
+  * Revue finale #3723 (phases 4-7) :
+    I2 : l'exécuteur lit le mode SADE du relevé de /ai/etat : en observe rien ne part (clic compris), en reactive
+    d'office limiter seul ; chaque corps porte `mode`. Un refus sade_observe, sade_reactive ou protegee_inconnue
+    n'est pas définitif : la proposition revient à son état, sans action ni plafond consommé, et ne repart pas avant
+    15 min (migration 0011, propositions.reessai_le).
+    I3 : préfixes IPv6 globaux on-link de gk3 (/proc/net/if_inet6) jamais proposés ni signés.
+    I5 : ban vivant = fin rendue par gk2 (decisions.fin_geste) ; une clôture `couvert` reste comptée en récidive,
+    comme sur gk2.
+    M6 : sans clé ai-lecture, la collecte s'éteint mais l'exécuteur agit et rapproche par /ai/etat signé ai-ban ;
+    /veille/etat le dit (cle_ai_lecture).
+    F1 : rule_id de sbxwaf rangé à part (evenements.rule_id, migration 0011) et dans l'empreinte quand il est
+    connu ; les touches d'un filtre WAF d'office se lisent sur lui seul, jamais sur `message`.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 18:00:00 +0100
+
+secubox-ai (0.7.0-1~trixie1) trixie; urgency=medium
+
+  * Console /ai/ (#3724) : onglets Dossier et Réponses, fidèles aux maquettes
+    approuvées (palette sombre, cibles de 44 px, ?demo=1 annoncé, adresses de
+    documentation). Chaque chiffre vient d'une route ; absent = « relevé
+    indisponible », jamais un zéro inventé.
+  * GET /dossiers (curseur derniere_vue|id, 100 par défaut, 500 au plus,
+    filtre niveau) et GET /dossiers/{id} : chronologie multicouche (couche et
+    étape calculées par le code), étapes, outils et traits, niveau avec
+    signaux, seuils et historique, dernière analyse et son état, gestes avec
+    la réponse de gk2, l'effet mesuré et la possibilité de les défaire.
+    Lecture seule de veille.db, require_jwt.
+  * Décisions humaines écrites par l'API en une transaction courte, auditées
+    et relayées dans audit.log par la veille : POST /dossiers/{id}/redescendre
+    (table redescentes, migration 0009 ; la veille l'applique à sa passe
+    suivante, preuves antérieures soldées, aucun geste défait),
+    POST /dossiers/{id}/analyser (un travail analyser en file),
+    POST /actions/{id}/defaire (levée unban approuvée, reference = la
+    proposition du geste ; 409 si l'action n'a pas été posée par V2, n'est pas
+    faite, est échue, est une levée ou une prolongation, ou déjà levée).
+  * Exécuteur : la levée d'une limite ou d'un leurre part vers POST /ai/lever
+    de gk2 (secubox-waf-ng 1.43.0), celle d'un ban, d'un bloc ou d'un partage
+    vers /ai/unban ; revalidation avant signature inchangée (même cible, geste
+    V2 fait). La riposte enregistre les seuils qui ont fixé le niveau.
+  * GET /veille/etat : partages_7j (partagés ; revus et contenus chez un pair
+    à null, non remontés à gk3).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 16:00:00 +0100
+
+secubox-ai (0.6.0-1~trixie1) trixie; urgency=medium
+
+  * Riposte graduée défensive (#3723, spec 2026-11-19) : niveau observer /
+    contenir / usager de chaque dossier, calculé par le code sur des signaux
+    chiffrés (tentatives, couches, fenêtre, campagne, récidive, règle
+    critique) ; redescente après 6 h sans preuve, aucun geste défait
+    (migration 0006 : niveau, niveau_depuis, signaux_json ; tables
+    propositions et approbations).
+  * Propositions par politique (veille/riposte.py) : contenir → ban 24 h
+    (2 sources ou 2 étapes) sinon limiter 6 h ; usager web seul → leurre ;
+    usager autre → ban long, ban_bloc si cas sûr local (veille/cas_sur.py,
+    copie de gestes_ia.py), prolonger sur retour après ban ; partager si
+    campagne ou outil identifié. Une vivante par (geste, cible), jamais une
+    cible protégée, jamais de levée, motif produit par le code ; audit_chaine
+    et audit.log par proposition admise. Rien n'est encore envoyé à gk2.
+  * /etc/secubox/ai/politiques.toml et riposte.toml déposés s'ils sont
+    absents (jamais écrasés), lus par la veille (profil AppArmor) ; double
+    tampon : un fichier invalide garde la politique précédente (audit
+    politiques-invalides, une fois par contenu fautif).
+  * Propositions compatibles avec gk2 : IPv6 jamais bannie ni partagée
+    (limiter, ou leurre si web seul) ; rien de neuf tant qu'un ban V2 est en
+    vol ; ban V2 fait et actif → prolonger (colonne reference), puis
+    partager seulement alors ; retour après ban → nouveau ban à la durée de
+    récidive de gk2 (duree_recidive, relue par test).
+  * leurre_redirige (requêtes servies par le leurre de la box) : neutre,
+    jamais preuve d'une règle ni tentative (pas de boucle leurre → ban).
+  * Exécuteur des réponses (#3723, veille/executeur.py, boucle reponses de
+    10 s) : seul chemin d'écriture vers gk2, les routes ai-ban. En mode
+    observation rien ne part (pas même un clic approuvé) ; en hybride,
+    propositions approuvées (clic) ou d'office (automatique non suspendu,
+    filtré en SQL : jamais de clic affamé), par gravité, étapes puis
+    récence, sous les plafonds de gk3 (unban compris) ; revalidation avant
+    signature (forme de la cible, publique, hors plages protégées, bornes de
+    durée), sinon échec local audité ; ligne actions créée en
+    envoi AVANT l'appel (migration 0007, UNIQUE par proposition), réponse de
+    gk2 enregistrée telle quelle (200 faite, 409/404 refusee_gk2, autre
+    echec). prolonger et unban visent l'id de gk2 du ban de reference
+    (introuvable : echec local, rien n'est envoyé). 503, 401, 403 arrêtent
+    la passe ; 5xx autre que 503 = issue inconnue, rapprochée.
+  * Rapprochement : une action restée en envoi plus de 90 s (arrêt en plein
+    envoi, délai, 5xx) est confrontée à GET /ai/etat avant toute nouvelle
+    tentative, jamais renvoyée ; levée d'un ban déjà échu : echec echue ;
+    gk2 illisible : rien d'autre ne part.
+  * Suspension de l'automatique dans veille.db (survit au redémarrage) :
+    console, secubox-aictl veille suspendre|reprendre, ou d'elle-même après
+    trois 409 plafond_* en 10 min, un 503 ou un 401/403 (clé refusée, dit
+    par /veille/etat ; audit veille-auto-suspendue) ; les gestes approuvés
+    restent possibles.
+  * Isolement : l'API ne voit plus les clés de la veille
+    (InaccessiblePaths) ni /var/log/secubox ; sortie réseau de la veille
+    fermée (IPAddressDeny=any), gk2, gk0 et résolveurs rouverts un à un par
+    secubox-aictl preparer.
+  * API (require_jwt) : GET /propositions, /propositions/{id}, /actions
+    (curseur, 100 par défaut, 500 au plus), /veille/etat ; POST
+    /propositions/{id}/approuver|refuser ({version}, une seule décision
+    gagne), /veille/suspendre|reprendre. L'API n'écrit que ces décisions
+    (veille.db en mode=rw, jamais créée) ; la veille les relaie dans
+    audit.log.
+  * Clé ai-ban : secubox-aictl cle-ai-ban generer (root, jamais
+    d'écrasement, publique imprimée), remise par LoadCredential=ai-ban à la
+    seule veille ; client signé (corps exact, audience, jti unique). Toute
+    clé remise a sa valeur de repli SetCredential=<nom>:absente (ai-lecture
+    corrigée : une clé absente empêchait l'unité de démarrer).
+  * Audit : chaque envoi, réponse, rapprochement, suspension et décision →
+    audit_chaine et audit.log (jamais le jeton ni la clé, son empreinte).
+    La veille n'a sur audit.log que l'ajout (AppArmor a), par une ACL
+    nommée reposée en root par secubox-aictl acl-audit au démarrage et,
+    après une rotation, sur demande acl-audit. Dépendance : acl.
+  * Apprentissage, carte 4 (veille/apprentissage.py, boucle de 300 s,
+    migration 0008) : mécanique des filtres WAF d'office signés ai-filtres
+    (secubox-aictl cle-ai-filtres generer, LoadCredential=ai-filtres +
+    repli absente) : envoi → essai → a_confirmer après 24 h sans touche
+    protégée (confirmation en un clic, jamais d'office : critère « réponse
+    légitime » non mesurable depuis gk3) ; touche d'adresse protégée →
+    retrait d'office et alerte ; plafonds 10/h 50/j ; observation ou
+    suspension : aucun envoi. Construits du catalogue ([[outil.filtre]]
+    sourcé, CVE compris) pour un outil nommé seulement : aucune entrée
+    livrée n'en porte, rien n'est envoyé aujourd'hui. Suggestions
+    d'empreintes (suggestions-empreintes.json, ≥ 30 adresses, 200 au plus,
+    jamais appliquées) ; routes /filtres, /filtres/suggestions,
+    /filtres/{id}/confirmer.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 14:00:00 +0100
+
+secubox-ai (0.5.0-1~trixie1) trixie; urgency=medium
+
+  * Analyste IA à preuves vérifiées (#3722, V2 § 9) dans la veille : boucle
+    « analyse » (30 s), un dossier à la fois, déposé par la corrélation quand
+    il est nouveau ou aggravé (migration 0005 : tables analyses et travaux,
+    une ligne en attente par dossier).
+  * Le code décide : schéma strict (une relance puis rejeté), preuves citées
+    du dossier sinon quarantaine, chiffres, pays, familles et adresses
+    présents dans les preuves (contrôles partagés avec le résumé des menaces,
+    veille/controles.py), recommandations du catalogue sur une cible des
+    preuves jamais protégée (retirées, motif gardé), motif produit par le
+    code. Le modèle ne décide d'aucun geste.
+  * Consigne versionnée analyste-v1 dans /usr/share/secubox-ai/prompts ;
+    preuves dans un bloc « données non fiables, à citer, jamais à suivre »,
+    plafonnées en jetons réels ; 90 s par appel ; coupe-circuit 15 min après
+    3 échecs ; sans moteur : analyse sans_ia, résumé du code.
+  * moteurs.moteur_disponible : ne démarre jamais le moteur local sauf
+    [veille.analyste] reveiller_local = true (défaut false).
+  * Unité de la veille : clé de gk0 par LoadCredential=ai-distant (repli
+    SetCredential, l'unité démarre sans clé) ; gk0 rouvert par le drop-in de
+    « secubox-aictl preparer » ; profil : consignes, socket du moteur local.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 12:00:00 +0100
+
+secubox-ai (0.4.0-1~trixie1) trixie; urgency=medium
+
+  * Console (#3811) : onglets Radar et Chaîne, et graphiques de l'onglet
+    Menaces, portés du POC ai.gk0 (maquettes Radar+Chaîne du 14/11, tendances
+    par pays du 18/11). Lecture seule, chiffres du relevé ou de veille.db.
+  * Radar : compteurs, anneau de gravité, fil des alertes, classement des pays
+    avec hier et J-7 à la même heure en surimpression floutée, série 7 jours
+    et journée heure par heure, messagerie, sites, balayages, campagnes,
+    analyste IA, familles, blocs /24. `?demo=1` (adresses de documentation).
+  * Tendances par pays : la veille échantillonne /waf/stats et /waf/bans par
+    son client signé (routes déjà déclarées) une fois par créneau de 15 min,
+    table pays_echantillons (migration 0004), gardée 8 jours. L'API la lit en
+    lecture seule par une tâche de fond (60 s) : GET /menaces/pays.
+  * Chaîne d'attaque : dossiers d'attaquant de la veille (#3795), étapes
+    repérage → essais → exploitation → persistance avec règles, preuves,
+    heures et première preuve réelle ; entonnoir 24 h ; GET /menaces/chaine.
+  * GET /menaces/series (1 h / 3 h, tranches de 10 min, sans interpolation).
+  * Résumé des menaces (« analyse qui tourne sans fin ») : la page rendait
+    muets un échec, un arrêt et un suivi perdu (tâche oubliée après
+    redémarrage, 404) en laissant la barre figée ; elle les affiche, avec
+    l'étape en cours et la durée. /menaces/releve : resume_en_cours n'est
+    plus que la tâche réellement en cours ; resume_tache, resume_etat,
+    resume_echec ajoutés.
+  * Non repris du POC : panneau Réponses et verdict « cas sûr » des blocs
+    (gestes ai-ban #3716, pas dans ce module), « Écouter le rapport » (voix).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 10:00:00 +0100
+
+secubox-ai (0.3.4-1~trixie1) trixie; urgency=medium
+
+  * Veille V2 (#3720) : délai de lecture propre à la route des bans (`enforcement`,
+    30 s, gk2 relit bans.jsonl), configurable par `[veille.delais]` d'ai.toml
+    (bornes 1..60 s) ; route `posture_overview` (/security-posture/overview,
+    chemin signé `/overview`, nginx retire le préfixe).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 12:26:17 +0100
+
+secubox-ai (0.3.3-1~trixie1) trixie; urgency=medium
+
+  * Veille V2 (#3795) : identification des outils (veille/outils.py) sur un
+    catalogue d'empreintes sourcées (/usr/share/secubox-ai/empreintes/*.toml,
+    plus /etc/secubox/ai/empreintes.local.toml facultatif). Entrée sans source
+    refusée ; motifs littéraux échappés, entrée tronquée. Un outil n'est
+    nommé qu'avec deux traits indépendants (agent + chemins = un trait),
+    sinon « inconnu » avec les traits observés. dossiers.outils_json rempli ;
+    campagne meme_outil_multi_adresses (outil-nom:<outil>:<début>).
+
+ -- Gerald KERMA <devel@cybermind.fr>  Wed, 18 Nov 2026 22:00:00 +0000
+
+secubox-ai (0.3.2-1~trixie1) trixie; urgency=medium
+
+  * Veille V2 (#3795) : dossiers d'attaquant et de campagne (veille/dossiers.py,
+    migration 0003). Clé = acteur d'actord (ACT-nnnn) sinon adresse ; une
+    adresse rattachée plus tard rejoint le dossier de l'acteur. Campagnes par
+    règles meme_outil, meme_bloc, meme_cible. Étapes nommées reperage, essais,
+    exploitation, persistance, chacune avec ses règles, preuves et heures.
+    Passe après la corrélation, dans la boucle de 60 s. Source mesures
+    (/waf/mesures : actor, ip) ; campagnes par vagues closes au calme,
+    sans balayages, membres bornés ; passe incrémentale bornée ; rétention
+    des dossiers vides de plus de 365 j.
+
+ -- Gerald KERMA <devel@cybermind.fr>  Wed, 18 Nov 2026 21:00:00 +0000
+
+secubox-ai (0.3.1-1~trixie1) trixie; urgency=medium
+
+  * Veille V2 (#3721) : corrélateur d'incidents déterministe (veille/regles.py,
+    veille/correlation.py), passe de 60 s sur une fenêtre de 30 min. Règles
+    multi_source, multi_service, bloc_mixte, retour_apres_ban,
+    campagne_etendue, leurre_puis_attaque, garde_et_waf. Gravité = maximum des
+    preuves (+1 cran pour leurre_puis_attaque), sans score de confiance ;
+    incident étendu, jamais dupliqué ; calme après 6 h, clos après 7 j.
+    LAN (« local »), autotest du WAF et plages de documentation jamais
+    corrélés. Réglages [veille.correlation] d'ai.toml bornés (clos_s >= 7 j) ;
+    migration 0002 : index evenements(source, horodatage).
+
+ -- Gerald KERMA <devel@cybermind.fr>  Wed, 18 Nov 2026 20:00:00 +0000
+
+secubox-ai (0.3.0-1~trixie1) trixie; urgency=medium
+
+  * Veille V2 (#3720) : collecteur de gk2 (veille/client.py, veille/sources/,
+    veille/normaliser.py, veille/collecte.py). GET signés par le compte
+    ai-lecture (jeton lié à GET et au chemin exact), trust_env=False ; menaces,
+    bans, bans actifs, blocs, campagnes, décisions, réévaluations, posture,
+    garde, actord, alertes DNS ; essais des leurres. Normalisation UTC,
+    familles de gk2, « local », plages de documentation et autotest marqués ;
+    insertion idempotente par empreinte ; curseurs ok/en_panne/suspendu ;
+    espacement exponentiel (15 min max) après un refus 401 et une ligne
+    d'audit par motif et par 10 min.
+  * secubox-ai-veille.service : LoadCredential=ai-lecture ; « secubox-aictl
+    preparer » rouvre aussi les adresses de gk2 à la veille ;
+    « secubox-aictl cle-ai-lecture generer » crée la paire Ed25519.
+  * Depends: secubox-core (>= 1.8.35~).
+
+ -- Gerald KERMA <devel@cybermind.fr>  Wed, 18 Nov 2026 18:00:00 +0000
+
+secubox-ai (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Veille V2 (#3719) : second processus secubox-ai-veille (User=secubox-ai, AppArmor
+    enforce, socle de durcissement), seul écrivain régulier de
+    /var/lib/secubox/ai/veille.db (WAL, clés étrangères, busy_timeout 5000).
+    Migrations /usr/lib/secubox/ai/migrations/NNNN-*.sql appliquées au démarrage
+    après sauvegarde veille.db.avant-NNNN (une seule gardée) ; rétention
+    (événements 30 j, incidents 365 j, mesures 30 j, lots de 1 000) ; garde
+    d'espace (collecte suspendue sous 1 Gio libre de /var/lib) ; boucles
+    isolées (une boucle en erreur est journalisée et réessayée). Pas encore de
+    collecte ni de corrélation.
+
+ -- Gerald KERMA <devel@cybermind.fr>  Wed, 18 Nov 2026 12:00:00 +0000
+
+secubox-ai (0.1.2-1~trixie1) trixie; urgency=medium
+
+  * Moteur local : surcoût mémoire calibré sur gk3 (Llama 3.2 1B, contexte 4096 :
+    tampons de calcul + exécution environ 600 Mo, l'ancien 300 Mo laissait le
+    cgroup à son plafond et évinçait les pages du modèle). MemoryMax = poids +
+    cache(contexte) + max(640 Mo, 0,35 × poids) ; même surcoût dans la règle de
+    refus mémoire et dans le contexte automatique (contexte_auto le retranche
+    avant de dimensionner le cache) (ref #3583).
+  * Défauts : moteur.contexte = 0 (automatique, jamais utilisé avec l'ancien 4096)
+    et moteur.threads = 0 (tous les coeurs disponibles, validé 0..64) ; le
+    contrôleur passe -t <n> au moteur (THREADS dans moteur.env). Les valeurs déjà
+    enregistrées, dont l'ancien 4096, sont conservées (donnée de l'usager) :
+    0 signifie automatique, voir le README.
+
+ -- Gerald Kerma <devel@cybermind.fr>  Sat, 14 Nov 2026 18:00:00 +0100
+
+secubox-ai (0.1.1-1~trixie1) trixie; urgency=medium
+
+  * Formats ARM retirés de llama.cpp (Q4_0_4_4, Q4_0_4_8, Q4_0_8_8) : refusés
+    avec un message clair au téléchargement (422 avant tout accès réseau),
+    signalés « refuse » dans la liste du dépôt (grisés dans la page), refusés à
+    l'activation et à la validation des réglages, ignorés par secubox-aictl
+    (constaté sur gk3 : le moteur rejetait Q4_0_8_8) (ref #3583).
+  * Téléchargements de modèles : un seul à la fois (409 avec le nom de celui
+    en cours), délai de lecture de 120 s et de connexion de 10 s, reprise HTTP
+    Range depuis le .part après une erreur réseau (empreinte recalculée sur
+    les octets présents, repart de zéro au moindre doute), 3 reprises
+    automatiques avec attente croissante, chaque tentative repassant par la
+    garde SSRF ; journal sans adresse (ref #3583).
+  * Reprise durcie : Content-Range 206 vérifié en entier (début, fin, total),
+    Accept-Encoding identity, 5xx/429 retentés en gardant l'avance, reprise
+    refusée sans consommer de tentative, empreinte fausse après reprise =
+    une seule réception complète depuis zéro avant .faux ; motif des formats
+    retirés tolérant aux séparateurs (Q4-0-8-8, q4.0.8.8), identique dans
+    l'API et le contrôleur ; bouton Ajouter grisé pendant un téléchargement
+    (ref #3583).
+
+ -- Gerald Kerma <devel@cybermind.fr>  Sat, 14 Nov 2026 14:00:00 +0100
+
+secubox-ai (0.1.0-1~trixie1) trixie; urgency=medium
+
+  * Squelette du paquet : application FastAPI, GET /health, GET /status,
+    toute route gardée par require_jwt (ref #3583).
+  * Empaquetage complet : comptes secubox-ai et secubox-ai-moteur, dossiers
+    par descripteur, profils AppArmor (API enforce, moteur complain), route
+    nginx, rotation du journal, activation après preparer (ref #3583).
+
+ -- Gerald Kerma <devel@cybermind.fr>  Sat, 14 Nov 2026 09:00:00 +0100

@@ -179,7 +179,7 @@ def test_waf_section_et_relecture_avec_retour_integre(navigateur):
     routes = {**API, "/api/v1/health-doctor/waf-selftest/run": (200, DOCTOR["checks"]["waf-selftest"])}
     ctx, p, _ = ouvre(navigateur, "http://sbx.test/health/", routes, jeton="jeton-test")
     p.wait_for_selector("#wafSection:not([hidden])")
-    assert "Injection SQL" in p.inner_text("#waf") and "il y a 12 s" in p.inner_text("#wafAge")
+    assert "Injection SQL" in p.text_content("#waf") and "il y a 12 s" in p.inner_text("#wafAge")
     p.click("#wafRun")
     p.wait_for_function("document.getElementById('retour').textContent.includes('rejoué')")
     ctx.close()
@@ -232,3 +232,26 @@ def test_aucune_boite_native_ni_ressource_externe():
     for f in ("confirm", "alert", "prompt"):
         assert not re.search(r"(?<![A-Za-z.])%s\(" % f, code), f
     assert "googleapis" not in src and "health.js" not in src and "health.css" not in src
+
+
+def test_waf_replie_si_sain_et_bouton_ne_deplie_pas_4149(navigateur):
+    routes = {**API, "/api/v1/health-doctor/waf-selftest/run": (200, DOCTOR["checks"]["waf-selftest"])}
+    ctx, p, _ = ouvre(navigateur, "http://sbx.test/health/", routes, jeton="jeton-test")
+    p.wait_for_selector("#wafSection:not([hidden])")
+    assert p.get_attribute("#wafPli", "open") is None and "sain" in p.inner_text("#wafVerdict")
+    p.click("#wafRun")
+    p.wait_for_function("document.getElementById('retour').textContent.includes('rejoué')")
+    assert p.get_attribute("#wafPli", "open") is None
+    ctx.close()
+
+
+def test_waf_en_echec_ouvert_et_nomme_le_test_fautif_4149(navigateur):
+    ko = {"ok": False, "details": {"age_s": 3, "tests": [
+        {"id": "temoin", "libelle": "requête saine", "attendu": "non bloqué", "code": 403, "ok": False},
+        {"id": "sqli", "libelle": "Injection SQL", "attendu": "bloqué", "code": 403, "ok": True}]}}
+    doc = {**DOCTOR, "checks": {**DOCTOR["checks"], "waf-selftest": ko}}
+    ctx, p, _ = ouvre(navigateur, "http://sbx.test/health/", {**API, "/api/v1/health-doctor/checks": (200, doc)})
+    p.wait_for_selector("#wafSection:not([hidden])")
+    assert p.get_attribute("#wafPli", "open") is not None
+    assert "requête saine : HTTP 403" in p.inner_text("#wafVerdict") and "voir le détail" not in p.inner_text("#waf")
+    ctx.close()

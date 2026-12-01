@@ -1,3 +1,84 @@
+secubox-profiles (0.29.5-1~trixie1) trixie; urgency=medium
+
+  * traffic endormi par défaut (ref #4150) : politique lifecycle on-demand ; migration postinst
+    du seul manifeste traffic sans ligne lifecycle (un choix explicite reste). L'API reste
+    servie par l'agrégateur.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 08:12:58 +0100
+
+secubox-profiles (0.29.4-1~trixie1) trixie; urgency=medium
+
+  * Tâches de fond (ref #4036) : secubox-profiles-releve passe(nt) dans la tranche basse
+    priorité secubox-taches.slice de secubox-core (CPUWeight/IOWeight 20),
+    hors file FIFO (profil AppArmor propre ou ExecStart multiples).
+    Dépend de secubox-core (>= 1.8.50~).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 12:00:00 +0100
+
+secubox-profiles (0.29.3-1~trixie1) trixie; urgency=high
+
+  * Apply : une action (éteindre, redémarrer, mise à jour automatique…) et un
+    oneshot statique ne sont plus jamais lancés ni activés par un profil ; un
+    instantané qui les listait aurait éteint la box (ref #3939).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 03:57:45 +0100
+
+secubox-profiles (0.29.2-1~trixie1) trixie; urgency=medium
+
+  * Apply : un module fait seulement de oneshots sans RemainAfterExit n'est plus
+    attendu « actif » ; il annulait toute une bascule, dont le retour en locale
+    d'une box pilotée (ref #3939).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 03:54:21 +0100
+
+secubox-profiles (0.29.1-1~trixie1) trixie; urgency=medium
+
+  * Parent /var/log/secubox laissé à root : plus de LogsDirectory=secubox ni
+    de réattribution en postinst ; journaux du service pré-créés (ref #3916).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 10:38:19 +0100
+
+secubox-profiles (0.29.0-1~trixie1) trixie; urgency=medium
+
+  * Nouvelle lecture GET /api/v1/profiles/module/{id} (require_jwt) : état
+    d'UN module, de chacune de ses unités (ActiveState/SubState/Result) et
+    de ses dépendances `needs`, avec la raison d'un « HORS LIGNE » (unité en
+    échec, endormi, arrêté, dépendance endormie ou en panne, inconnu). Id
+    validé par motif entier avant toute sonde (422), inconnu 404 ; une seule
+    `systemctl show` batchée hors de la boucle, cache 10 s. « endormi » n'est
+    dit que si sleep_state le dit et que rien ne tourne ; une sonde muette
+    donne « inconnu ». Sert le bouton d'état commun des pages (ref #3812).
+  * /wake et /sleep vident la fiche du module et le cache de /status : la
+    page relit l'état juste après le geste (ref #3812).
+  * Rien d'autre ne change : aucune nouvelle action, ni sudoers ni ctl.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 12:00:00 +0100
+
+secubox-profiles (0.28.7-1~trixie1) trixie; urgency=medium
+
+  * Réunit le retrait de YaCy (0.28.5, branche #3581) et le verrou de réveil
+    périmé (0.28.6, master #3700) : chaque version publiée n'avait que l'un
+    des deux (ref #3581).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 13 Nov 2026 10:29:13 +0100
+
+secubox-profiles (0.28.6-1~trixie1) trixie; urgency=medium
+
+  * (0.28.5 déjà publié depuis la branche #3581 : numéro suivant.)
+  * sleeper : un fichier de verrous de réveil plus vieux que 90 s ne
+    verrouille plus rien. Le waker ne purgeait ses entrées qu'au réveil
+    suivant : sur gk2, torrent, peertube et billets sont restés éveillés
+    7 jours (WebTorrent à 71 % de CPU, charge ~24) (ref #3700).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 13 Nov 2026 05:14:53 +0100
+
+secubox-profiles (0.28.5-1~trixie1) trixie; urgency=low
+
+  * YaCy retiré (ref #3581) : sorti des profils full et media-lab (searxng y entre à sa place) et de la
+    politique de cycle de vie (searxng = manual) ; exemples des tests et commentaires sans yacy.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 12 Nov 2026 11:30:00 +0100
+
 secubox-profiles (0.28.4-1~trixie1) trixie; urgency=medium
 
   * scan : LXC non installé (ni lxc-ls ni lxc-start) = aucun conteneur, le

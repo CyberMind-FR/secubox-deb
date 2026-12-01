@@ -272,6 +272,7 @@ lxc.net.0.name = eth0
 
 # Resource limits
 lxc.cgroup2.memory.max = 512M
+lxc.cgroup2.memory.swap.max = 256M
 EOF
 
             lxc-start -n "$LXC_NAME"
@@ -1066,10 +1067,20 @@ defaults
     timeout connect 5s
     timeout client 30s
     timeout server 30s
+    # CONNEXIONS LENTES (#4091, constat D2). Sans ces deux lignes, HAProxy accordait \`timeout client\` (30 s) a une
+    # connexion pour envoyer ses en-tetes, et autant a une connexion gardee ouverte sans requete : 4 096 connexions
+    # tenues par un seul poste suffisaient a fermer la porte (Slowloris). \`http-request\` ne borne QUE la reception
+    # des en-tetes : un televersement long n'est pas concerne (il releve de \`timeout client\`, delai d'inactivite).
+    timeout http-request 10s
+    timeout http-keep-alive 15s
     retries 3
     option redispatch
+    # JOURNAL D'ACCES (#4123). Sans \`log global\`, la ligne \`log\` de global ne s'applique a aucun proxy : HAProxy
+    # n'ecrivait rien. \`dontlog-normal\` ne garde que l'anormal (erreurs, delais, coupures, 5xx) : lu par le SIEM.
+    log global
     option httplog
     option dontlognull
+    option dontlog-normal
     option forwardfor
     # Smart self-healing error pages (#626) — shipped by secubox-haproxy.
     errorfile 400 /etc/haproxy/secubox-errors/400.http

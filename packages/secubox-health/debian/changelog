@@ -1,3 +1,67 @@
+secubox-health (1.5.1-1~trixie1) trixie; urgency=medium
+
+  * waf-selftest (ref #4149) : témoin sur « / » au lieu de « /robots.txt » (motif recon-001,
+    il se faisait bannir 24 h et le contrôle échouait à chaque tour) ; adresse témoin 198.51.100.79.
+    Test : le témoin ne touche aucun motif des règles livrées.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 08:11:25 +0100
+
+secubox-health (1.5.0-1~trixie1) trixie; urgency=medium
+
+  * Sonde des vhosts retirée du démarrage (ref #4129) : secubox-health-prober
+    interrogeait chaque vhost toutes les 60 s (127 sur gk2, ~7 600 requêtes
+    HTTPS/h à travers HAProxy, sbxwaf, nginx et les applications) pour un
+    indicateur faux. Livrée mais ni activée ni démarrée ; coupée une fois à la
+    montée depuis < 1.5.0.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 14:30:00 +0100
+
+secubox-health (1.4.6-1~trixie1) trixie; urgency=medium
+
+  * Auto-test du WAF : le témoin a sa propre adresse simulée ; celle des canaris,
+    bannie dès la première touche, faisait refuser le témoin (faux échec vital).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 26 Nov 2026 08:10:00 +0100
+
+secubox-health (1.4.5-1~trixie1) trixie; urgency=medium
+
+  * Sonde des sites : la page de veille ou de réveil d'un module à la demande
+    (marque de secubox-profiles) est l'état « veille », compté disponible, jamais
+    « down » (ref #3970).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 16:00:00 +0100
+
+secubox-health (1.4.4-1~trixie1) trixie; urgency=medium
+
+  * Diagnostic (ref #3967) : conteneurs lus par leur cgroup (la sonde tourne sans
+    root, lxc-info y échouait toujours) ; arrêt normal d'un module à la demande ou
+    du courrier entre deux fenêtres planifiées ; hub servi par l'agrégateur.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 20:10:00 +0100
+
+secubox-health (1.4.3-1~trixie1) trixie; urgency=medium
+
+  * Diagnostic : avertissement si un administrateur actif n'a pas de mot de passe
+    (ref #3708) ; un nombre, jamais un nom ; hors du compte des services vitaux
+    (summary.avertissements).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 12:00:00 +0100
+
+secubox-health (1.4.2-1~trixie1) trixie; urgency=medium
+
+  * Parent /var/log/secubox laissé à root : plus de LogsDirectory=secubox ni
+    de réattribution en postinst ; journaux du service pré-créés (ref #3916).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 10:38:19 +0100
+
+secubox-health (1.4.1-1~trixie1) trixie; urgency=medium
+
+  * Réparer : relance aussi la minuterie qui déclenche l'unité si elle est
+    activée mais arrêtée (mail-imap-sync : minuterie morte depuis 6 jours) ;
+    une minuterie désactivée n'est jamais touchée (ref #3692).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 13 Nov 2026 05:28:40 +0100
+
 secubox-health (1.4.0-1~trixie1) trixie; urgency=medium
 
   * Bouton « Réparer » de la page Santé (ref #3628) : POST /api/v1/health-doctor/reparer/{id}

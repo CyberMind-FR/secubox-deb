@@ -19,6 +19,7 @@ override_dh_auto_install:
 	# l'installation du paquet (#2940 etape 6 : rien ne transfere seul).
 	install -d debian/secubox-pseudo-routeur/usr/share/secubox/pseudo-routeur
 	install -m 644 nft/secubox-pseudo-routeur.nft debian/secubox-pseudo-routeur/usr/share/secubox/pseudo-routeur/secubox-pseudo-routeur.nft.reference
+	install -m 644 conf/pseudo-routeur.toml.example debian/secubox-pseudo-routeur/usr/share/secubox/pseudo-routeur/pseudo-routeur.toml.example
 	install -d debian/secubox-pseudo-routeur/etc/sudoers.d
 	install -m 440 sudoers/secubox-pseudo-routeur debian/secubox-pseudo-routeur/etc/sudoers.d/secubox-pseudo-routeur
 	install -d debian/secubox-pseudo-routeur/lib/systemd/system
@@ -26,6 +27,11 @@ override_dh_auto_install:
 	install -m 644 systemd/pseudo-routeur-sonde.service debian/secubox-pseudo-routeur/lib/systemd/system/
 	install -m 644 systemd/pseudo-routeur-sonde.timer debian/secubox-pseudo-routeur/lib/systemd/system/
 	install -m 644 systemd/pseudo-routeur-retour.service debian/secubox-pseudo-routeur/lib/systemd/system/
+	# Relais IPv6 (#3807) : rien n'est active a l'installation (relais6-preparer / relais6-basculer).
+	install -m 644 systemd/secubox-relais6-ra.service debian/secubox-pseudo-routeur/lib/systemd/system/
+	install -m 644 systemd/pseudo-routeur-relais6-sonde.service debian/secubox-pseudo-routeur/lib/systemd/system/
+	install -m 644 systemd/pseudo-routeur-relais6-sonde.timer debian/secubox-pseudo-routeur/lib/systemd/system/
+	install -m 644 systemd/pseudo-routeur-relais6-retour.service debian/secubox-pseudo-routeur/lib/systemd/system/
 
 override_dh_installsystemd:
 	# Postinst gere l'activation a la main : l'API demarre (enable+start), la sonde et

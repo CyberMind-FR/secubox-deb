@@ -7,7 +7,11 @@ case "$1" in
     install -d -o root -g root -m 1777 /run/secubox
     install -d -o secubox -g secubox -m 755 /var/lib/secubox
     install -d -o secubox -g secubox -m 755 /srv/streamlit/apps /srv/streamlit/logs
-    install -d -o secubox -g secubox -m 755 /var/log/secubox
+    # Cache des ressources par appli (#4050), écrit par l'API (utilisateur secubox).
+    install -d -o secubox -g secubox -m 755 /var/lib/secubox/streamlit-ressources
+    # Parent partagé : root:root 0755, jamais réattribué à un module (#3916).
+    [ -d /var/log/secubox ] || install -d -m 0755 -o root -g root /var/log/secubox
+    [ -e /var/log/secubox/streamlit.log ] || install -m 0640 -o secubox -g secubox /dev/null /var/log/secubox/streamlit.log  # #3916 : le service ne peut pas créer dans le parent root
     install -d -o root -g root -m 755 /etc/secubox
 
     # Create example config if none exists
@@ -23,6 +27,25 @@ case "$1" in
     if [ -d /data/lxc/streamlit ] && [ ! -e /var/lib/lxc/streamlit ]; then
       ln -sf /data/lxc/streamlit /var/lib/lxc/streamlit
     fi
+
+    # COPIES ANCIENNES des unités d'inventaire sous /etc/systemd/system (#4053) :
+    # posées à la main sur gk2 le 2026-08-02, elles masquaient celles du paquet
+    # (TimeoutStartSec=60, minuterie à 5 min) — inventaire tué une fois sur deux.
+    # Retirées seulement si dpkg ne les possède pas et qu'elles sont bien les
+    # nôtres (#956) ; sauvegarde hors des dossiers de systemd.
+    for _u in streamlit-audit.service streamlit-audit.timer; do
+      _e=/etc/systemd/system/$_u
+      if [ -f "$_e" ] && [ ! -L "$_e" ] && ! dpkg -S "$_e" >/dev/null 2>&1 \
+         && grep -q 'issues/956\|app-fleet audit cache' "$_e"; then
+        install -d -m 0700 /var/backups/secubox/streamlit-avant-4053
+        cp -p "$_e" /var/backups/secubox/streamlit-avant-4053/
+        [ "$_u" = streamlit-audit.timer ] && systemctl disable streamlit-audit.timer >/dev/null 2>&1 || true
+        rm -f "$_e"
+        echo "secubox-streamlit : copie ancienne $_e retirée (sauvegarde /var/backups/secubox/streamlit-avant-4053)"
+      fi
+    done
+    # Temporaire d'un inventaire interrompu : jamais lu, il ne doit pas traîner.
+    rm -f /var/cache/secubox/streamlit/.audit.tmp
 
     systemctl daemon-reload
     systemctl enable secubox-streamlit.service

@@ -22,13 +22,16 @@ import (
 	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/actor/evidence"
 	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/actor/graph"
 	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/actor/store"
+	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/reseau"
 )
 
 // Server porte l'état partagé du démon. Phase 0/1 : SHADOW — on ingère, on
 // corrèle et on expose, on ne décide ni n'applique rien (RFC-0013 §11).
 type Server struct {
-	store  *store.Store
-	shadow bool
+	// leurresPropositions : fichier du cran DECEIVE en mode propose (#4103) ; vide = désactivé.
+	leurresPropositions string
+	store               *store.Store
+	shadow              bool
 
 	// Corrélation en mémoire (reconstruite au démarrage depuis le store).
 	mu    sync.Mutex
@@ -41,7 +44,19 @@ type Server struct {
 	inexistants map[string]bool
 	ledger      *evidence.Ledger
 	accum       map[string]*actorSignals
-	robots      *Robots // robots connus classés à part (#2201) ; le registre est créé à la première observation
+	// #3919 : annuaire de réseaux (ASN → classe) et fiches par adresse source
+	// (enrichissement.go). annuaire nil = classes « inconnu ».
+	annuaire *reseau.Annuaire
+	sources  map[string]*ficheSource
+	// sourcesMax : plafond des fiches (0 = sourcesMaxDefaut) ; réduit en test.
+	sourcesMax int
+	// #3936 : compteurs d'activité (activite.go), sous mu ; actChemin vide = aucun instantané.
+	act       activite
+	actChemin string
+	actEcrit  sync.Mutex
+	detailT   cacheDetail
+	campDetT  tampon[map[string][]*campagne]
+	robots    *Robots // robots connus classés à part (#2201) ; le registre est créé à la première observation
 
 	// Clé des identifiants de campagne de la vue réduite (vue.go), tirée au
 	// premier usage et gardée en mémoire seulement.
@@ -49,7 +64,8 @@ type Server struct {
 	cleVue     []byte
 
 	// Aperçu de la vue d'ensemble, en double tampon (overview.go).
-	apercuT tampon[Apercu]
+	apercuT   tampon[Apercu]
+	paysPasse []PaysPasse // derniers relevés des pays (#3945), sous mu, jamais écrits
 
 	// Stats des 24 dernières heures, en double tampon (handleStats).
 	statsT tampon[store.Stats]
@@ -289,6 +305,7 @@ func (s *Server) apiMux() *http.ServeMux {
 		mux.HandleFunc("GET "+p+"/stats", route(s.handleStats))
 		mux.HandleFunc("GET "+p+"/actors", route(s.handleActors))
 		mux.HandleFunc("GET "+p+"/actors/{id}", route(s.handleActor))
+		mux.HandleFunc("GET "+p+"/activite", route(s.handleActivite)) // #3936 : compteurs horaires de 60 acteurs au plus, sans adresse ni cible
 		mux.HandleFunc("GET "+p+"/campaigns", route(s.handleCampaigns))
 		mux.HandleFunc("GET "+p+"/robots", route(s.handleRobots))                          // compteurs par famille : jamais d'adresse (#2201)
 		mux.HandleFunc("GET "+p+"/mesures", route(s.handleMesures))                        // compteurs par cran ; adresses seulement en vue complète (#2274)

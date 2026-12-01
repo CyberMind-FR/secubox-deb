@@ -31,6 +31,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from cookies_verif import cookies_session_presents
 from engine import AuthRequired, EngineError, Engine, PlaylistTimeout
 import flux as _flux
 from library import Library
@@ -156,6 +157,13 @@ def _item_file(row) -> str:
 
 
 # ---------------------------------------------------------------------- routes
+def _refus_auth(e):
+    """401 d'un refus d'authentification : même message, et l'appelant sait qu'il doit attendre de NOUVEAUX
+    cookies — réessayer avant n'y changera rien et ne relance d'ailleurs plus yt-dlp (cache négatif, #4055)."""
+    return JSONResponse({"error": str(e), "auth_required": True, "cookies_a_renouveler": True},
+                        status_code=401)
+
+
 @app.get(API + "/health")
 async def health():
     return {"status": "ok", "module": "ytsas"}
@@ -182,13 +190,13 @@ async def add(request: Request):
         try:
             return await engine.add_playlist(url, limit=PLAYLIST_ADD_MAX, tor=tor)
         except AuthRequired as e:
-            return JSONResponse({"error": str(e), "auth_required": True}, status_code=401)
+            return _refus_auth(e)
         except EngineError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
     try:
         return await engine.add(url, tor=tor)
     except AuthRequired as e:
-        return JSONResponse({"error": str(e), "auth_required": True}, status_code=401)
+        return _refus_auth(e)
     except EngineError as e:
         return JSONResponse({"error": str(e)}, status_code=502)
 
@@ -207,7 +215,7 @@ async def retry(id: str, request: Request):
     try:
         return await engine.add(row["url"], tor=b.get("tor") is True)
     except AuthRequired as e:
-        return JSONResponse({"error": str(e), "auth_required": True}, status_code=401)
+        return _refus_auth(e)
     except EngineError as e:
         return JSONResponse({"error": str(e)}, status_code=502)
 
@@ -687,6 +695,15 @@ async def upload_cookies(request: Request):
             text = raw.decode("utf-8", "replace")
     if not text or not text.strip():
         return JSONResponse({"error": "cookies body required"}, status_code=400)
+    # Refuse un export sans session : on ne touche PAS au coffre existant (il peut
+    # encore être valide), et on dit clairement quoi refaire. Aucun nom/valeur n'est journalisé.
+    if not cookies_session_presents(text):
+        return JSONResponse(
+            {"error": "aucun cookie de session YouTube dans ce fichier — "
+                      "refais l'export en étant connecté à ton compte "
+                      "(le fichier doit contenir par ex. __Secure-1PSID, SAPISID ou LOGIN_INFO)",
+             "cause": "sans_session"},
+            status_code=400)
     try:
         os.makedirs(os.path.dirname(COOKIE_PATH), exist_ok=True)
         # Write 0600 atomically (never widen the vault).
@@ -701,6 +718,7 @@ async def upload_cookies(request: Request):
         return JSONResponse({"error": "vault write failed: " + e.strerror},
                             status_code=500)
     engine.cookies_stale = False
+    engine.oublie_refus()            # de nouveaux cookies lèvent le cache négatif aussitôt (#4055)
     return {"status": "stored"}
 
 

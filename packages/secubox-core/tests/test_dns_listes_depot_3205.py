@@ -52,11 +52,11 @@ def lieux(tmp_path):
     conf.mkdir()
     (conf / "10-acl.conf").write_text(ACL)
     return {"sources": tmp_path / "sources", "conf_d": conf, "etat": tmp_path / "etat.json",
-            "reglages": tmp_path / "dns-listes.toml", "verrou": tmp_path / "verrou"}
+            "reglages": tmp_path / "dns-listes.toml", "verrou": tmp_path / "verrou", "dormir": lambda _s: None}
 
 
-def _appliquer(lieux, s=None, **kw):
-    return D.appliquer(systeme=s or Faux(), **lieux, **kw)
+def _appliquer(lieux, s=None):
+    return D.appliquer(systeme=s or Faux(), **lieux)
 
 
 # ── transaction sur plusieurs fichiers ───────────────────────────────────────
@@ -348,35 +348,8 @@ def test_un_reseau_nouveau_dans_le_contexte_recompile(lieux, compilations):
     D.deposer_source("95-secubox-adblock.conf", ADBLOCK, lieux["sources"])
     _appliquer(lieux)
     (lieux["conf_d"] / "94-tv.conf").write_text("server:\n    access-control-view: 192.168.1.95/32 tv\nview:\n    name: \"tv\"\n")
-    _appliquer(lieux, maintenant=lambda: _T0 + D.CONTEXTE_DELAI_S + 1)
+    _appliquer(lieux)
     assert len(compilations) == 2
-
-
-_T0 = 1_800_000_000
-TV = "server:\n    access-control-view: 192.168.1.95/32 tv\nview:\n    name: \"tv\"\n"
-
-
-def test_un_contexte_reecrit_souvent_est_differe_puis_repris_3592(lieux, compilations):
-    """#3592 : TV Privacy réécrit sa vue toutes les quelques minutes ; une seule compilation par délai, reprise ensuite."""
-    D.deposer_source("95-secubox-adblock.conf", ADBLOCK, lieux["sources"])
-    _appliquer(lieux, maintenant=lambda: _T0)
-    (lieux["conf_d"] / "94-tv.conf").write_text(TV)
-    r = _appliquer(lieux, maintenant=lambda: _T0 + 60)
-    assert r["etat"] == "differe" and len(compilations) == 1
-    r = _appliquer(lieux, maintenant=lambda: _T0 + 120)                      # second déclenchement : toujours différé
-    assert r["etat"] == "differe" and len(compilations) == 1
-    r = _appliquer(lieux, maintenant=lambda: _T0 + D.CONTEXTE_DELAI_S + 1)    # la minuterie reprend
-    assert r["etat"] in ("applique", "inchange") and len(compilations) == 2  # compilé ; le 92 peut être identique
-    assert _appliquer(lieux, maintenant=lambda: _T0 + D.CONTEXTE_DELAI_S + 60)["etat"] == "inchange"
-    assert len(compilations) == 2
-
-
-def test_une_source_deposee_n_est_jamais_differee_3592(lieux, compilations):
-    D.deposer_source("95-secubox-adblock.conf", ADBLOCK, lieux["sources"])
-    _appliquer(lieux, maintenant=lambda: _T0)
-    (lieux["conf_d"] / "94-tv.conf").write_text(TV)
-    D.deposer_source("96-secubox-adult.conf", ADULT, lieux["sources"])
-    assert _appliquer(lieux, maintenant=lambda: _T0 + 60)["etat"] != "differe" and len(compilations) == 2
 
 
 def test_une_source_deposee_pendant_la_compilation_est_reprise(lieux, monkeypatch):
@@ -526,7 +499,7 @@ def _commandes(monkeypatch, statuts):
 
     def commande(args, delai):
         appels.append(args[-1])
-        return (True, "ok") if args[-1] == "reload" else next(reponses)
+        return (True, "ok") if args[-1] in ("reload", "fast_reload") else next(reponses)
     monkeypatch.setattr(U, "commande", commande)
     monkeypatch.setattr(D, "commande", commande)
     monkeypatch.setattr(D.time, "sleep", lambda s: None)
@@ -536,7 +509,7 @@ def _commandes(monkeypatch, statuts):
 def test_le_rechargement_attend_qu_unbound_reponde(monkeypatch):
     appels = _commandes(monkeypatch, [(False, "refusé"), (False, "refusé"), (True, "is running")])
     D.SystemeListes().recharger_unbound()
-    assert appels == ["reload", "status", "status", "status"]
+    assert appels == ["fast_reload", "status", "status", "status"]     # #3850 : le DNS répond pendant le rechargement
 
 
 def test_un_unbound_qui_ne_repond_plus_est_une_erreur(monkeypatch):
@@ -566,7 +539,7 @@ def test_service_root_durci_et_exception_ecrite():
     u = _unite("secubox-dns-listes.service")
     for cle, val in {"NoNewPrivileges": "yes", "ProtectSystem": "strict", "ProtectHome": "yes", "PrivateTmp": "yes",
                      "ProtectKernelTunables": "yes", "ProtectControlGroups": "yes", "RestrictSUIDSGID": "yes",
-                     "LockPersonality": "yes", "Type": "oneshot", "Nice": "10", "IOSchedulingClass": "idle",
+                     "LockPersonality": "yes", "Type": "oneshot", "Nice": "19", "IOSchedulingClass": "idle",
                      "ProtectKernelModules": "yes", "ProtectKernelLogs": "yes", "RestrictNamespaces": "yes",
                      "RestrictRealtime": "yes", "SystemCallArchitectures": "native", "UMask": "0027",
                      "CapabilityBoundingSet": "CAP_DAC_OVERRIDE", "IPAddressDeny": "any", "IPAddressAllow": "localhost",

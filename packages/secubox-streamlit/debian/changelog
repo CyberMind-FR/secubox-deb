@@ -1,3 +1,59 @@
+secubox-streamlit (1.9.0-1~trixie1) trixie; urgency=medium
+
+  * Inventaire (streamlit-audit) : chaque lecture du conteneur (ps, ss,
+    journalctl) est bornée ; au-delà, inventaire partiel (summary.partiel)
+    plutôt qu'une attente sans fin ; unité bornée (timeout 240), un résultat
+    vide n'écrase plus l'inventaire complet, plus de .audit.tmp qui traîne.
+    Le postinst retire les copies anciennes de streamlit-audit.{service,timer}
+    sous /etc/systemd/system (délai 60 s, minuterie 5 min) qui masquaient
+    celles du paquet sur gk2 (ref #4053).
+  * Veille : `autostart = true` n'exempte plus de la mise en veille ; seule
+    `[apps.<nom>] veille = false` le fait ; délai propre `veille_minutes`.
+    Nouveau verbe `streamlitctl app veille <nom> on|off [minutes]`, audité
+    (ref #4053).
+  * API : /apps, /access, /status, /apps/vitrine et /instances lus dans
+    l'inventaire en cache et le TOML, plus jamais `streamlitctl app list` dans
+    la requête (504 et boucle figée sur gk2) ; /instances en lecture gardée,
+    « en ligne » d'après les processus du conteneur (ref #4053).
+  * Fiche par appli : GET /app/{nom} (lecture gardée), POST /app/{nom}/port,
+    /veille, /autostart (require_jwt) ; journaux de l'unité dans le conteneur
+    (ref #4053).
+  * Panneau : fiche ouverte depuis la Mosaïque, les Applis et les Instances
+    (état, actions, port, publication, veille, démarrage au boot, journaux) ;
+    onglet Instances : créer (publier), démarrer, arrêter, supprimer ; mode
+    démonstration conservé (ref #4053).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 10:00:00 +0100
+
+secubox-streamlit (1.8.0-1~trixie1) trixie; urgency=medium
+
+  * Panneau « Charge » (onglet par défaut) : applis éveillées en haut avec CPU %,
+    mémoire, mini-histogramme, âge et dernier accès ; endormies estompées en bas,
+    mesures à zéro ; total Streamlit en tête (ref #4050).
+  * GET /apps/ressources (require_lecture) : cgroup de chaque unité
+    streamlit-app@<nom> (cpu.stat différencié, memory.current), relevé en fond
+    toutes les 10 s tant que le panneau est lu, cache en double tampon dans
+    /var/lib/secubox/streamlit-ressources/ (ref #4050).
+  * streamlit-audit : toutes les 30 min (au lieu de 15), Nice=15, CPUWeight=20,
+    IOSchedulingClass=idle, délai 300 s (tué à 60 s sous charge, sans écrire).
+  * Mode démonstration (?demo=1) du panneau Charge ; non repris : aucune
+    mesure disque ni réseau par appli.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 09:00:53 +0100
+
+secubox-streamlit (1.7.7-1~trixie1) trixie; urgency=medium
+
+  * Création du conteneur : échange borné (512M), jamais interdit ; conteneur existant inchangé (ref #3941).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:17:44 +0100
+
+secubox-streamlit (1.7.6-1~trixie1) trixie; urgency=medium
+
+  * Parent /var/log/secubox laissé à root : plus de LogsDirectory=secubox ni
+    de réattribution en postinst ; journaux du service pré-créés (ref #3916).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 10:38:19 +0100
+
 secubox-streamlit (1.7.5-1~trixie1) trixie; urgency=medium
 
   * Charge de gk2 : minuteries étalées (RandomizedDelaySec, FixedRandomDelay, AccuracySec), périodes allongées pour les tâches non critiques (ref #3355).

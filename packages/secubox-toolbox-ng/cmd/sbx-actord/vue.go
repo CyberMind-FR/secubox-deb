@@ -105,6 +105,8 @@ type webActorReduit struct {
 	Src      srcCounts    `json:"src"`
 	First    string       `json:"first"`
 	Last     string       `json:"last"`
+	Premier  int64        `json:"premier"` // #3936 : epoch
+	Dernier  int64        `json:"dernier"`
 	// NbCibles dit l'ampleur de ce qui est visé sans dire quoi.
 	NbCibles int      `json:"nb_cibles"`
 	Bans     int      `json:"bans"`
@@ -116,7 +118,7 @@ func toWebReduit(a *graph.Actor) webActorReduit {
 		ID: a.ID, Priority: a.Priority, Level: niveau(a.Priority),
 		Tags: tags(a.Vector), Vec: a.Vector,
 		Src:   srcCounts{IPs: len(a.IPs), ASNs: len(a.ASNs), Countries: len(a.Countries)},
-		First: hhmm(a.FirstSeen), Last: hhmm(a.LastSeen),
+		First: hhmm(a.FirstSeen), Last: hhmm(a.LastSeen), Premier: a.FirstSeen, Dernier: a.LastSeen,
 		NbCibles: len(a.Targets), Bans: a.Bans, Hyp: hypotheses(a.Vector),
 	}
 }
@@ -136,6 +138,13 @@ type campagneReduite struct {
 	Continuite  int      `json:"continuite"`
 	Premier     int64    `json:"premier"`
 	Dernier     int64    `json:"dernier"`
+	// #3919 : les mêmes champs lisibles que la vue complète, SAUF cibles_noms.
+	Famille  string         `json:"famille"`
+	Classes  map[string]int `json:"classes,omitempty"`
+	PaysTop  []PaysPart     `json:"pays_top,omitempty"`
+	Une      *int           `json:"une,omitempty"`
+	Le3      *int           `json:"le3,omitempty"`
+	Rotation bool           `json:"rotation"`
 }
 
 func (s *Server) campagneReduite(c *campagne) campagneReduite {
@@ -146,6 +155,8 @@ func (s *Server) campagneReduite(c *campagne) campagneReduite {
 		NbCibles: c.nbCibles, Inexistants: c.Inexistants,
 		Priorite: c.Priorite, Continuite: c.Continuite,
 		Premier: c.Premier, Dernier: c.Dernier,
+		Famille: c.Famille, Classes: c.Classes, PaysTop: c.PaysTop,
+		Une: c.Une, Le3: c.Le3, Rotation: c.Rotation,
 	}
 }
 

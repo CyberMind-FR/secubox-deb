@@ -18,8 +18,9 @@ SRC = {k: v.read_text(encoding="utf-8") for k, v in PAGES.items()}
 def test_page_autonome_sans_dialogue_natif(nom):
     s = SRC[nom]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in s
-    scripts = re.findall(r'<script[^>]*\bsrc=', s)
-    assert scripts == [] and "hybrid" not in s and "googleapis" not in s and "<link" not in s
+    # seule ressource chargée : les repères partagés des cartes de campagne (#3919), servis à côté de la page
+    scripts = re.findall(r'<script[^>]*\bsrc="([^"]*)"', s)
+    assert scripts == ([] if nom != "actor" else ["reperes.js", "rapport-menaces.js"]) and "hybrid" not in s and "googleapis" not in s and "<link" not in s
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "Math.random"):
         assert interdit not in s, interdit
     assert "lorem" not in s.lower() and "demo" in s.lower() and "embed" in s and "sbxVue" in s
@@ -30,7 +31,10 @@ def test_actor_lecture_seule_memes_routes():
     s = SRC["actor"]
     for r in ("/api/v1/actor/stats", "/api/v1/actor/actors", "/api/v1/actor/campaigns", "/api/v1/actor/overview"):
         assert r in s
-    assert "POST" not in s and "method:" not in s
+    # un seul chemin d'écriture, celui du geste « Bannir cet acteur » (#3960) : le WAF, jamais le moteur
+    assert s.count("POST") == 1 and "method:" not in s and s.count("o.method='POST'") == 1
+    i = s.index("function banAppel(")
+    assert i < s.index("o.method='POST'") < s.index("fetch('/api/v1/waf/acteurs/'+u,o)") < s.index("function banEtat(")
     assert "onglet:'actor'" in s and "/shared/sidebar.js" in s
 
 
@@ -64,6 +68,11 @@ def ouvre(nav, nom, chemin_url, api, taille=None):
         c = r.request.url.split("http://sbx.test/", 1)[1].split("?")[0]
         if c.startswith("shared/"):
             r.fulfill(status=200, content_type="text/css" if c.endswith(".css") else "application/javascript", body="")
+        elif c == "page/reperes.js":
+            r.fulfill(status=200, content_type="application/javascript", body=(RACINE / "www" / "actor" / "reperes.js").read_text(encoding="utf-8"))
+        elif c == "page/rapport-menaces.js":   # #4006 : servi à côté de la page (copie de celui du WAF)
+            r.fulfill(status=200, content_type="application/javascript",
+                      body=(RACINE / "composants" / "waf" / "www" / "waf" / "rapport-menaces.js").read_text(encoding="utf-8"))
         elif c.startswith("page/"):
             r.fulfill(status=200, content_type="text/html", body=SRC[nom])
         else:
@@ -90,7 +99,8 @@ OVER = {"top_pays": [{"code": "US", "n": 9}], "recents": [{"ts": 1760000000, "ac
         "robots": [{"famille": "Googlebot<script>", "hits": 7, "ips": 2}], "activite_acteurs": {"ACT-1": list(range(24))}, "techniques": {"ACT-1": [{"nom": "sql.injection", "n": 3}]}}
 API_ACTOR = {"/api/v1/actor/stats": (200, STATS), "/api/v1/actor/actors": (200, [ACT, ACT_XSS]),
              "/api/v1/actor/campaigns": (200, [{"signature": "sig", "nb_acteurs": 2, "sources": 4, "cibles": ["x"], "cibles_inexistantes": 0, "pays": 1, "acteurs": ["ACT-1"]}]),
-             "/api/v1/actor/overview": (200, OVER)}
+             "/api/v1/actor/overview": (200, OVER),
+             "/api/v1/actor/actors/ACT-1": (200, dict(ACT, detail={"heures": {"debut": 1760000400, "pas": 3600, "valeurs": list(range(24))}, "techniques": [{"nom": "sql.injection", "n": 3}]}))}
 
 
 def test_actor_valeurs_serveur_jamais_interpretees_et_zero_est_une_mesure(nav):
@@ -110,7 +120,8 @@ def test_actor_profil_activite_techniques(nav):
     ctx, p, err, _ = ouvre(nav, "actor", "actor.html", API_ACTOR)
     p.wait_for_selector("#profile .pid")
     assert p.inner_text("#profile .pid") == "ACT-1"
-    assert "Techniques observées" in p.inner_text("#profile").replace("TECHNIQUES OBSERVÉES", "Techniques observées") and p.locator("#profile svg.actv").count() == 1
+    p.wait_for_selector("#profile svg.actv")
+    assert "Techniques" in p.inner_text("#profile") and p.locator("#profile .duo svg.actv").count() == 1
     assert "sql.injection" in p.inner_text("#profile") and err == []
     ctx.close()
 

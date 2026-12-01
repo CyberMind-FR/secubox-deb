@@ -38,10 +38,12 @@ import time
 from collections import Counter, OrderedDict, defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Tuple, Iterable, Optional
 
 REP_LOGS = Path("/var/log/nginx")
 CACHE = Path("/var/cache/secubox/metrics/vhost_stats.json")
+# #3970 : résumé léger par jour (sans adresse), à côté du cache complet.
+RESUME_JOURS = "vhost-jours.json"
 SUFFIXE = "_access.log"
 
 RETENTION = 30          # jours conserves
@@ -107,6 +109,17 @@ SONDES = re.compile(
 
 # L'ordre compte : Edge se declare Chrome, Chrome se declare Safari.
 NAVIGATEURS = [
+    # #4017 : ce qui tombait dans « Autre » (16 % sur gk2) est nommé, avant les robots génériques.
+    ("Sans UA", re.compile(r'^-?$')),
+    ("Agent SecuBox", re.compile(r'secubox|sbx[-_]', re.I)),
+    ("Aperçu de lien", re.compile(r'facebookexternalhit|facebookcatalog|meta-externalagent|Twitterbot|'
+                                  r'LinkedInBot|Slackbot|Discordbot|TelegramBot|WhatsApp|SkypeUriPreview|'
+                                  r'redditbot|Pinterest|Embedly|Iframely|vkShare|Mastodon|Pleroma|Misskey|Bluesky', re.I)),
+    ("Gestionnaire de paquets", re.compile(r'APT-HTTP|apt-|Debian APT|pip/|npm/|yarn/|Go-module|cargo/|'
+                                           r'Homebrew|composer/|dnf|yum|apk-tools|conda/', re.I)),
+    ("Scanner", re.compile(r'Palo Alto|Cortex|Xpanse|Censys|Shodan|zgrab|masscan|nmap|Nuclei|'
+                           r'Expanse|InternetMeasurement|ModatScanner|LeakIX|Onyphe|BinaryEdge|'
+                           r'Netcraft|Qualys|Nessus|OpenVAS|ZoomEye|fofa', re.I)),
     ("Robot", re.compile(r'bot|crawl|spider|slurp|curl|wget|python-|go-http|'
                          r'okhttp|libwww|scrapy|headless|monitoring', re.I)),
     ("Edge", re.compile(r'Edg[e/]', re.I)),
@@ -168,6 +181,25 @@ def _classe(ua: str, table) -> str:
         if motif.search(ua):
             return nom
     return "Autre"
+
+
+# Familles qui ne sont pas des personnes : comptées avec les robots (#4017). Sans cela, aperçus de lien, agents
+# internes et scanners gonflaient les « humains ».
+NON_HUMAINS = {"Robot", "Sans UA", "Agent SecuBox", "Aperçu de lien", "Gestionnaire de paquets", "Scanner"}
+_PRODUIT = re.compile(r'^\s*([A-Za-z][A-Za-z0-9._+-]{1,31})')
+
+
+def navigateur(ua: str) -> Tuple[str, bool]:
+    """Famille du user-agent et « humain ? » (#4017). Jamais « Autre » seul : un navigateur inconnu (Mozilla/…) devient
+    « Autre navigateur » ; un client qui n'imite pas un navigateur prend le nom du produit qu'il déclare (premier jeton,
+    32 caractères au plus), et n'est pas compté comme humain."""
+    nom = _classe(ua or "", NAVIGATEURS)
+    if nom != "Autre":
+        return nom, nom not in NON_HUMAINS
+    if (ua or "").startswith("Mozilla/"):
+        return "Autre navigateur", True
+    m = _PRODUIT.match(ua or "")
+    return (m.group(1) if m else "Autre"), False
 
 
 def _jour_de(horodatage: str) -> Optional[str]:
@@ -388,9 +420,9 @@ def _compter(s: dict, m: re.Match) -> None:
     elif _lan(g["ip"]) and len(s["ips_lan"]) < PLAFOND_IP:
         s["ips_lan"].add(g["ip"])
 
-    nav = _classe(ua, NAVIGATEURS)
+    nav, humain = navigateur(ua)
     s["navigateurs"][nav] += 1
-    if nav == "Robot":
+    if not humain:
         s["robots"] += 1
     else:
         s["plateformes"][_classe(ua, PLATEFORMES)] += 1
@@ -929,6 +961,18 @@ class VhostStatsAggregator:
                 for j, vhosts in self._jours.items()},
         }
 
+    def resume_jours(self) -> dict:
+        """Résumé LÉGER par jour et par site, sans adresse (#3970) : ce que lisent le rapport de pilotage et le relevé quotidien,
+        qui ne peuvent pas relire le cache complet (60 Mo sur gk2). `depuis` exclut le plus vieux jour de la fenêtre, qui peut
+        n'avoir été lu qu'en partie ; un jour absent entre `depuis` et `maj` est un 0 réel."""
+        with self._verrou:
+            jours = {j: {v: {c: s[c] for c in ("requetes", "visites", "robots", "sondes", "erreurs")} for v, s in vh.items()}
+                     for j, vh in self._jours.items()}
+            maj = self._maj
+        cles = sorted(jours)
+        depuis = (date.fromisoformat(cles[0]) + timedelta(days=1)).isoformat() if cles else None
+        return {"version": 1, "depuis": depuis, "maj": maj, "jours": jours}
+
     def _persister(self) -> None:
         # La sérialisation lit `_jours` : sous le verrou. L'écriture (60 Mo sur gk2) se fait
         # dehors, pour ne pas retenir les lectures pendant ce temps.
@@ -939,6 +983,14 @@ class VhostStatsAggregator:
             tmp = CACHE.with_suffix(".tmp")
             tmp.write_text(contenu)
             os.replace(tmp, CACHE)      # remplacement atomique
+        except OSError:
+            pass
+        # #3970 : le résumé léger, à côté du cache complet, remplacé de la même façon.
+        try:
+            leger = CACHE.with_name(RESUME_JOURS)
+            tmp = leger.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.resume_jours(), separators=(",", ":")))
+            os.replace(tmp, leger)
         except OSError:
             pass
 

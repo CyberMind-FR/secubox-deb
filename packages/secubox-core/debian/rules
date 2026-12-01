@@ -4,6 +4,11 @@ export DH_VERBOSE = 1
 %:
 	dh $@ --with python3
 
+# Le masquage des journaux (oneshot, relit toutes les archives) est lancé par le postinst sans attendre (#3938) :
+# dh_installsystemd le relancerait en bloquant dpkg. Sa minuterie reste gérée normalement.
+override_dh_installsystemd:
+	dh_installsystemd -Xsecubox-masquer-jetons-journaux.service
+
 override_dh_auto_install:
 	install -D -m 0644 logrotate.d/secubox \
 		debian/secubox-core/etc/logrotate.d/secubox
@@ -76,6 +81,8 @@ override_dh_auto_install:
 	# Secrets generes SUR la box (#3243) : constat, creation au premier demarrage, renouvellement d'une box issue d'une image publiee.
 	install -D -m 0755 sbin/secubox-renouvelle-secrets debian/secubox-core/usr/sbin/secubox-renouvelle-secrets
 	install -D -m 0755 sbin/secubox-secrets-paquets debian/secubox-core/usr/sbin/secubox-secrets-paquets
+	# Jetons masqués dans les journaux nginx déjà écrits (#3691).
+	install -D -m 0755 sbin/secubox-masquer-jetons-journaux debian/secubox-core/usr/sbin/secubox-masquer-jetons-journaux
 
 	# Renommage unique d'une box (#3126 L2 tache 5, #3242) : hosts, secubox.conf, hostnamectl, Avahi, audit.
 	install -D -m 0755 sbin/secubox-renommer debian/secubox-core/usr/sbin/secubox-renommer
@@ -85,7 +92,6 @@ override_dh_auto_install:
 	install -D -m 0644 systemd/secubox-dns-listes.service debian/secubox-core/usr/lib/systemd/system/secubox-dns-listes.service
 	install -D -m 0644 systemd/secubox-dns-listes.path debian/secubox-core/usr/lib/systemd/system/secubox-dns-listes.path
 	install -D -m 0644 systemd/secubox-dns-listes.timer debian/secubox-core/usr/lib/systemd/system/secubox-dns-listes.timer
-	install -D -m 0644 systemd/secubox-dns-listes-contexte.timer debian/secubox-core/usr/lib/systemd/system/secubox-dns-listes-contexte.timer
 	install -D -m 0644 apparmor/secubox-dns-listes debian/secubox-core/etc/apparmor.d/secubox-dns-listes
 
 	# SSH : root par mot de passe depuis le reseau local seulement (#2528). Fichier de configuration (conffile) :
@@ -154,6 +160,11 @@ override_dh_auto_install:
 	# Create modular nginx directory (modules install their snippets here)
 	install -d debian/secubox-core/etc/nginx/secubox.d
 
+	# File FIFO des tâches de fond et tranche basse priorité (ref #4036)
+	install -D -m 0755 usr/lib/secubox/tache-fifo debian/secubox-core/usr/lib/secubox/tache-fifo
+	install -D -m 0644 systemd/secubox-taches.slice debian/secubox-core/usr/lib/systemd/system/secubox-taches.slice
+	install -D -m 0644 etc/secubox/taches.toml debian/secubox-core/etc/secubox/taches.toml
+
 	# tmpfiles.d for /run/secubox socket directory (world-writable for all services)
 	install -d debian/secubox-core/usr/lib/tmpfiles.d
 	install -m 644 tmpfiles.d/secubox.conf \
@@ -203,6 +214,30 @@ override_dh_auto_install:
 	               debian/secubox-core/usr/lib/systemd/system/
 	install -m 644 systemd/secubox-dirs-guard.timer \
 	               debian/secubox-core/usr/lib/systemd/system/
+	install -m 644 systemd/secubox-masquer-jetons-journaux.service systemd/secubox-masquer-jetons-journaux.timer \
+	               debian/secubox-core/usr/lib/systemd/system/
+	# Garde des minuteries (#3692) : une minuterie SecuBox activée ne reste jamais arrêtée.
+	install -m 644 systemd/secubox-minuteries-garde.service systemd/secubox-minuteries-garde.timer \
+	               debian/secubox-core/usr/lib/systemd/system/
+	install -D -m 0755 sbin/secubox-minuteries-garde debian/secubox-core/usr/sbin/secubox-minuteries-garde
+
+	# ACCUEIL DU NOM DE NŒUD (#3821, #3824), dans le cœur depuis #3883 (il vivait dans secubox-webos, le Hall, optionnel) :
+	# le script root qui pose le vhost, la route sbxwaf et le vhost HAProxy, et traite les demandes de l'API system ;
+	# ses deux unités ; la page et le dé. Le moteur et les faces du dé ont pour source le Hall (comme secubox-hub) : ils
+	# sont livrés ICI sous www/noeud/, pour qu'une box sans secubox-webos serve son accueil.
+	install -D -m 0755 sbin/secubox-noeud debian/secubox-core/usr/sbin/secubox-noeud
+	install -D -m 0644 systemd/secubox-noeud.path debian/secubox-core/usr/lib/systemd/system/secubox-noeud.path
+	install -D -m 0644 systemd/secubox-noeud.service debian/secubox-core/usr/lib/systemd/system/secubox-noeud.service
+	install -D -m 0644 www/noeud/index.html debian/secubox-core/usr/share/secubox/www/noeud/index.html
+	install -D -m 0644 www/noeud/404.html debian/secubox-core/usr/share/secubox/www/noeud/404.html
+	install -D -m 0644 www/noeud/de3d.js debian/secubox-core/usr/share/secubox/www/noeud/de3d.js
+	# Polices OFL de l'accueil (#3938) : source secubox-live, copiées à la construction (aucune dépendance vers ce paquet).
+	install -d debian/secubox-core/usr/share/secubox/www/noeud/polices
+	install -m 0644 ../secubox-live/www/live/polices/unbounded-latin.woff2 ../secubox-live/www/live/polices/jetbrains-mono-latin.woff2 ../secubox-live/www/live/polices/OFL-unbounded.txt ../secubox-live/www/live/polices/OFL-jetbrains-mono.txt debian/secubox-core/usr/share/secubox/www/noeud/polices/
+	install -D -m 0644 ../secubox-webos/www/hall/sbx-dice.js debian/secubox-core/usr/share/secubox/www/noeud/sbx-dice.js
+	install -d debian/secubox-core/usr/share/secubox/www/noeud/dice
+	install -m 0644 ../secubox-webos/www/hall/dice/*.jpg debian/secubox-core/usr/share/secubox/www/noeud/dice/
+	install -D -m 0644 etc/noeud.toml.example debian/secubox-core/usr/share/secubox-core/noeud.toml.example
 
 	# LED scripts and services
 	install -d debian/secubox-core/usr/sbin

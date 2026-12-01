@@ -67,6 +67,10 @@
    "espace": "systeme",
    "objet": "BOX"
   },
+  "ai": {
+   "espace": "services",
+   "objet": "SERVICE"
+  },
   "ai-gateway": {
    "espace": "services",
    "objet": "SERVICE"
@@ -155,6 +159,10 @@
    "espace": "protection",
    "objet": null
   },
+  "datascope": {
+   "espace": "surveillance",
+   "objet": "DEVICE"
+  },
   "devwatch": {
    "espace": "surveillance",
    "objet": "SERVICE"
@@ -194,6 +202,10 @@
   "freebox": {
    "espace": "systeme",
    "objet": "BOX"
+  },
+  "garde": {
+   "espace": "protection",
+   "objet": "ALERT"
   },
   "gitea": {
    "espace": "services",
@@ -375,6 +387,10 @@
    "espace": "services",
    "objet": "SERVICE"
   },
+  "pilotage-console": {
+   "espace": "systeme",
+   "objet": "BOX"
+  },
   "podcaster": {
    "espace": "services",
    "objet": "SERVICE"
@@ -436,6 +452,10 @@
    "objet": "USER"
   },
   "sbxos-audio-mood": {
+   "espace": "services",
+   "objet": "SERVICE"
+  },
+  "searxng": {
    "espace": "services",
    "objet": "SERVICE"
   },
@@ -546,10 +566,6 @@
   "wireguard": {
    "espace": "protection",
    "objet": "DEVICE"
-  },
-  "yacy": {
-   "espace": "services",
-   "objet": "SERVICE"
   },
   "ytsas": {
    "espace": "services",

@@ -14,3 +14,5 @@ sys.path.insert(0, str(_pkg_root / "api"))
 # repo root → common/
 _repo_root = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_repo_root / "common"))
+
+# Les tests du nom de nœud (#3821, #3824) vivent dans secubox-core depuis #3883.

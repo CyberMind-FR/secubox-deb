@@ -27,6 +27,16 @@ disponible et bascule seul quand un service apprend à se résumer.
 | **Le BiB** | voir ci-dessous |
 | **Vue maître (v2)** | coque responsive derrière le flag `hall_v2` de `/etc/secubox/webos.toml` (prévisualisation : `?hall=v2`) — jetons `tokens.css`, `hall-v2.css`, `hall-v2.js` ; état public `GET /api/v1/webos/public/etat` → `{hall_v2, version, en_ligne}` ; dé SecuBox `<sbx-dice>` (`sbx-dice.js`, textures `dice/`) dans la topbar ; composants `window.SbxUI` (`composants.js/.css` : Card, Hero, StatRing, Sparkline, Tabs, Pill, Tile, ModuleTile, NewsItem, DeviceRow) ; relevé `GET /api/v1/webos/public/systeme` → `{cpu_pct, charge, coeurs, mem, disque, reseau, es, uptime_s, releve}` ; `GET /public/services` porte `status ∈ {active, idle, offline, stale, nosource}`, `releve`, `intervalle_s` ; dossier `docs/dossiers/hall-vue-maitre.md` (#2996) |
 
+## Accueil du nom de nœud (#3821, #3824) : dans secubox-core depuis 1.21.3 (#3883)
+
+L'accueil public du nom nu de la box (`<nœud>.<zone>` : le dé, `/api/v1/health`, relais optionnel fermé par défaut) et
+son relais ne sont plus à ce paquet : programme `secubox-noeud`, unités `secubox-noeud.path/.service` et réglages
+`/etc/secubox/noeud/noeud.toml` dans **secubox-core** (voir son README), route `GET|POST /api/v1/system/noeud/relais` dans
+**secubox-system**. Une box sans le Hall sert donc son accueil. La montée vers 1.21.3 arrête et désactive les anciennes
+unités `secubox-webos-noeud.*` (preinst) ; le vhost, la route, l'état et la section `[noeud]` de `webos.toml` sont repris
+par le postinst du cœur. Le moteur et les faces du dé (`www/hall/sbx-dice.js`, `www/hall/dice/`) restent ici : ils
+sont la **source** que secubox-core et secubox-hub livrent.
+
 ## Les cartes du Hall
 
 Chaque carte est un aperçu **vivant** d'un service — elle ne peint rien qu'elle

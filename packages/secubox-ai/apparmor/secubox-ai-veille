@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil AppArmor ENFORCE de secubox-ai-veille (#3719). Chargé par le postinst AVANT le démarrage de l'unité, qui le
+# nomme par AppArmorProfile=. Tout ce qui n'est pas listé est refusé : ni /etc/secubox/** (les clés ai-lecture et ai-ban
+# arrivent par LoadCredential=), ni shell, ni exécution hors de Python.
+
+#include <tunables/global>
+
+profile secubox-ai-veille {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+  #include <abstractions/openssl>
+  #include <abstractions/ssl_certs>
+
+  /usr/bin/python3* rix,
+  /usr/sbin/secubox-ai-veille r,
+  /usr/lib/secubox/ r,
+  /usr/lib/secubox/ai/ r,
+  /usr/lib/secubox/ai/** r,
+  /usr/lib/python3/dist-packages/** r,
+  /usr/lib/python3.*/** r,
+  /usr/local/lib/python3*/** r,
+
+  # Configuration du module (lecture seule) ; jamais /etc/secubox/**.
+  /etc/secubox/ r,
+  /etc/secubox/ai.toml r,
+  # Catalogue d'empreintes des outils (#3795) : paquet, puis fichier local facultatif de l'opérateur.
+  /usr/share/secubox-ai/empreintes/ r,
+  /usr/share/secubox-ai/empreintes/*.toml r,
+  /etc/secubox/ai/ r,
+  /etc/secubox/ai/empreintes.local.toml r,
+  # Politiques de réponse et seuils de la riposte (#3723) : lus à chaque passe (double tampon), jamais écrits.
+  /etc/secubox/ai/politiques.toml r,
+  # Liste de refus des filtres de l'opérateur (#3862), facultative, lue à chaque passe.
+  /etc/secubox/ai/filtres-refuses.txt r,
+  /etc/secubox/ai/riposte.toml r,
+
+  # Consignes versionnées de l'analyste IA (#3722) : du paquet seulement.
+  /usr/share/secubox-ai/prompts/ r,
+  /usr/share/secubox-ai/prompts/*.txt r,
+
+  # Clés remises par LoadCredential= : compte de lecture de gk2 (#3720), moteur distant gk0 (#3722), compte ai-ban
+  # des réponses (#3723) ; mémoire libre pour les mesures.
+  /run/credentials/secubox-ai-veille.service/ r,
+  /run/credentials/secubox-ai-veille.service/ai-lecture r,
+  /run/credentials/secubox-ai-veille.service/ai-distant r,
+  /run/credentials/secubox-ai-veille.service/ai-ban r,
+  /run/credentials/secubox-ai-veille.service/ai-filtres r,
+
+  # Journal d'audit (#3723) : ce fichier seulement. `w` et non `a` : le write() d'un descripteur O_APPEND est contrôlé
+  # comme une écriture (refus file_perm vu sur gk3, 22/11). L'ajout seul ne tient qu'au code (O_WRONLY|O_APPEND,
+  # épinglé par les tests) : ni ce profil ni l'ACL -w- ne l'imposent (borne noyau possible : chattr +a, à part).
+  /var/log/secubox/audit.log w,
+  @{PROC}/meminfo r,
+
+  # veille.db (WAL : -wal, -shm), sauvegardes avant migration, tmp/ (SQLITE_TMPDIR). L'espace libre se lit par statvfs.
+  /var/lib/secubox/ai/ r,
+  /var/lib/secubox/ai/** rwk,
+  # Tour Nuclei (#3862) : candidats.json et etat.json se LISENT (écrits par le seul collecteur).
+  deny /var/lib/secubox/ai/nuclei/** w,
+
+  # Moteur local (#3722) : sa socket et l'état publié par le contrôleur ; dépôt des demandes seulement si
+  # reveiller_local = true (temporaire créé puis renommé par la veille elle-même). Ni moteur.env, ni le verrou.
+  /run/secubox-ai/ r,
+  /run/secubox-ai/moteur-etat.json r,
+  /run/secubox-ai/moteur.sock rw,
+  /run/secubox-ai/demandes/ r,
+  owner /run/secubox-ai/demandes/* rw,
+  # (#3723 : la même dépose sert la demande « acl-audit.demande » après une rotation d'audit.log.)
+
+  network unix stream,
+  network unix dgram,
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+}

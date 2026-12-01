@@ -61,6 +61,13 @@ try:
 except ImportError as e:
     log.error("Router ssh non chargé : %s", e)
 
+# Relais du nom de nœud (#3824, #3883) : demandes par fichier à secubox-noeud (secubox-core, root)
+try:
+    from api.routers.noeud import router as noeud_router
+    app.include_router(noeud_router)
+except ImportError as e:
+    log.error("Router noeud non chargé : %s", e)
+
 # Import et inclusion du router remote-ui (OTG + WiFi)
 try:
     from api.routers.remote_ui import router as remote_ui_router
@@ -461,6 +468,20 @@ async def resources():
     }
 
 
+# #3907 : entrées/sorties (débits par disque, pression, swap, services qui écrivent le plus), sans root.
+_MESURE_ES = None
+
+
+@router.get("/io", dependencies=[Depends(require_lecture)])
+def entrees_sorties():
+    """Débits entre deux relevés ; le premier appel n'en a pas encore (intervalle_s null)."""
+    global _MESURE_ES
+    from .es import Mesure      # noqa: PLC0415 — relatif, comme pare_feu (agrégateur en processus)
+    if _MESURE_ES is None:
+        _MESURE_ES = Mesure()
+    return _MESURE_ES.releve(time.time())
+
+
 @router.get("/metrics", dependencies=[Depends(require_lecture)])
 def metrics_public():
     """
@@ -572,9 +593,10 @@ async def network():
 # network) restent publiques : elles alimentent le tableau de bord Eye Remote.
 @router.get("/security", dependencies=[Depends(require_jwt)])
 def security():
-    """Security status for dashboard (public)."""
-    # nftables always active on SecuBox (rules loaded at boot)
-    firewall = "Active"
+    """Posture pour le tableau de bord. Pare-feu : MESURE datée relevée par l'unité root (#3780), jamais une affirmation."""
+    from .pare_feu import lire as _pare_feu      # noqa: PLC0415 — module léger, testé seul (#3780)
+    pare_feu = _pare_feu()
+    firewall = pare_feu["libelle"]
 
     # Check SSH
     try:
@@ -592,9 +614,11 @@ def security():
 
     return {
         "firewall": firewall,
+        "pare_feu": pare_feu,
         "ssh_status": ssh_status,
         "apparmor": apparmor,
     }
+
 
 
 @router.get("/packages", dependencies=[Depends(require_jwt)])

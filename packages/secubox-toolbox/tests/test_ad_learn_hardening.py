@@ -10,18 +10,6 @@ ADDON_DIR = pathlib.Path(__file__).resolve().parents[1] / "mitmproxy_addons"
 sys.path.insert(0, str(ADDON_DIR))
 
 
-def test_allowed_never_blocks_own_infra(monkeypatch, tmp_path):
-    # point the allowlist file at a nonexistent path → only the hard-coded
-    # _SELF_REGS guard can allow secubox.in
-    import ad_ghost
-    importlib.reload(ad_ghost)
-    monkeypatch.setattr(ad_ghost, "_ALLOW_PATH", str(tmp_path / "nope.txt"))
-    assert ad_ghost._allowed("admin.gk2.secubox.in") is True   # own infra
-    assert ad_ghost._allowed("kbin.gk2.secubox.in") is True
-    assert ad_ghost._allowed("secubox.in") is True
-    assert ad_ghost._allowed("ads.doubleclick.net") is False   # real ad host still blockable
-
-
 def _load_autolearn():
     p = pathlib.Path(__file__).resolve().parents[1] / "sbin" / "secubox-toolbox-autolearn"
     spec = importlib.util.spec_from_loader("autolearn_h", loader=None)

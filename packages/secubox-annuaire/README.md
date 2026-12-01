@@ -27,6 +27,10 @@ Socket Unix : `/run/secubox/annuaire.sock`, `/run/secubox/openpgp.sock`.
 - `secubox-annuaire-apply.timer` : SecuBox Annuaire — periodic config apply (gondwana P2, #768)
 - `secubox-annuaire-bans-apply.service` : SecuBox Annuaire — enforce the federated ban union into nft (#768), lance `annuairectl`
 - `secubox-annuaire-bans-apply.timer` : SecuBox Annuaire — periodic threatmesh ban enforcement (#768)
+- Garde-fous des bans fédérés (#4093) : `bans-apply` n'applique que les bans d'un **membre admis** (ou de la box), visant
+  une adresse **publique** hors plages protégées (`/etc/secubox/waf/protegees.env`) et hors adresses de la box et de sa
+  passerelle, pour **7 jours au plus après réception** quand ils viennent d'un autre nœud ; IPv4 et IPv6. Les bans écartés
+  sont comptés (`ecartes` dans la sortie) et une ligne `bans_federes_ecartes` est écrite dans l'audit quand le compte change.
 - `secubox-annuaire-noms.service` : SecuBox — la box se fait connaître : Bonjour + noms <box>.lan/.mesh (#1556), lance `secubox-annuaire-noms`
 - `secubox-annuaire-noms.timer` : SecuBox — rafraîchir l'annonce Bonjour et les noms du maillage (#1556)
 - `secubox-annuaire.service` : SecuBox Annuaire-Miroir — federated trust substrate API (utilisateur `secubox`), lance `python3`
@@ -178,6 +182,18 @@ plus) et signe l'offre `tv-indices` (offre conforme : dataset ; création ou ret
 versions (une action par heure, retour de contenu possible) et les abonnements aux offres des autres box : gratuites
 seulement, d'un jour au moins, bornés, un seul par fournisseur (l'ancien résilié une fois le nouveau approuvé), sous
 le seuil `confiance_min` de MirrorNet. Chaque geste est audité par « fond » dans `audit.log`.
+
+## Indicateurs d'adresses du maillage (#3723, 0.23.0)
+
+`mirrornet_locaux.py` tient une table de jeux (`JEUX`) : `tv-indices` (constantes d'origine inchangées : ses offres
+en place restent conformes) et `ip-indices` (indicateurs d'adresses du WAF, demande écrite par secubox-mirrornet
+0.7.0). Chaque jeu a SA propre offre (`scope.usage = ip-indices`, endpoint `mirrornet://<did>/ip-indices`, nom
+« Indicateurs d'adresses — <box> », provenance `secubox-waf-ng:ip-indices`), ses versions et ses abonnements, signés
+avec `node.key` exactement comme tv-indices, au seuil `confiance_min` de MirrorNet. Les jeux sont traités à part
+(`_tv_indices_fond`, `_ip_indices_fond`) : un geste d'offre, l'historique et les résiliations d'un jeu ne voient
+jamais les offres ni les abonnements de l'autre. Audit `mirrornet_ip_indices_*`. Classe `communaute` en approbation
+automatique (la classe `specialise` imposerait une approbation manuelle de chaque abonnement) et
+`donnees_personnelles = agregees` : la qualification RGPD de ces adresses reste à arbitrer.
 
 ## Jeux de données MirrorNet (#3653)
 

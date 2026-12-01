@@ -1,3 +1,307 @@
+secubox-core (1.8.52-1~trixie1) trixie; urgency=medium
+
+  * Listes DNS (ref #4040) : plus de recompilation en boucle (13 en 3 h sur
+    gk2). Sources reconnues par condensat sha256 (une réécriture à l'identique
+    ne recompile rien) ; zones des vues du contexte (règles TV posées à chaud
+    par ad-guard) à part : seules, rattrapées au plus toutes les 6 h ;
+    compilation complète après stabilité des entrées (20 s) et au plus une
+    toutes les 30 min (réglables dans /etc/secubox/dns-listes.toml).
+  * Compilation hors du verrou partagé avec ad-guard, tenu seulement pour la
+    pose, unbound-checkconf et fast_reload ; second verrou contre deux
+    compilations simultanées. Unité en priorité basse (Nice 19, CPUWeight et
+    IOWeight 10).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 06:24:12 +0100
+
+secubox-core (1.8.51-1~trixie1) trixie; urgency=medium
+
+  * Tâches de fond (ref #4036) : file FIFO à concurrence bornée
+    /usr/lib/secubox/tache-fifo (tickets et emplacements flock sous
+    /run/secubox/taches, au plus 2 collectes à la fois par défaut, abandon
+    propre en sortie 0 au-delà de --attente-max, tickets des processus morts
+    ignorés et purgés) et tranche basse priorité secubox-taches.slice
+    (CPUWeight=20, IOWeight=20). Réglage /etc/secubox/taches.toml (section
+    [file] : actif, concurrence), relu à chaque lancement. Sur gk2, jusqu'à
+    neuf oneshots de collecte s'empilaient sous charge (systemd 48 % CPU,
+    charge 40+) et les webui comme le WAF ne répondaient plus.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 12:00:00 +0100
+
+secubox-core (1.8.50-1~trixie1) trixie; urgency=medium
+
+  * Dé de l accueil : face verte tournée dans le bon sens (1.8.49 la tournait
+    dans le sens des aiguilles d une montre à l écran) (ref #3938).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 05:45:50 +0100
+
+secubox-core (1.8.49-1~trixie1) trixie; urgency=medium
+
+  * Dé de l accueil : face verte tournée d un quart de tour dans le sens
+    inverse des aiguilles d une montre (ref #3938).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 05:23:42 +0100
+
+secubox-core (1.8.48-1~trixie1) trixie; urgency=medium
+
+  * Accueil de nœud (ref #3938) : face bleue du dé tournée d'un quart de tour.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 26 Nov 2026 07:10:00 +0100
+
+secubox-core (1.8.47-1~trixie1) trixie; urgency=medium
+
+  * Accueil de nœud (ref #3938) : faces orange et bleue du dé permutées.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 26 Nov 2026 07:00:00 +0100
+
+secubox-core (1.8.46-1~trixie1) trixie; urgency=medium
+
+  * Comptes admin sans mot de passe (ref #3708) : règle commune
+    secubox_core.comptes_admin (administrateur configuré, comptes de service,
+    première configuration permise), lue par la connexion, le postinst de
+    secubox-auth, le renommage et la santé.
+  * secubox-renommer : plus de compte admin sans mot de passe sous l'ancien nom
+    de la box (usersctl renommer-compte-machine : désactivé, ou renommé tant
+    qu'aucun administrateur n'est configuré ; audité ; non bloquant).
+  * Porte des vérifications de mot de passe (secubox_core.porte_argon2) : 3 à la
+    fois, dont 2 au plus hors de la zone de confiance, 2 par source, attente
+    bornée (429/503) ; connexion historique des modules hors de la boucle et au
+    même coût pour un compte inconnu. Verrou commun des écrivains de users.json.
+  * Connexion historique : rang pris avant tout fil, exécuteur propre à la porte.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 12:00:00 +0100
+
+secubox-core (1.8.45-1~trixie1) trixie; urgency=medium
+
+  * Depends : python3-fastapi, python3-uvicorn, python3-httpx et
+    python-multipart sans repli « | python3-pip » — pip, déjà dans l'image,
+    satisfaisait l'alternative et rien n'était installé (ref #3621, #3946).
+  * unites : secubox-pilotage-agent ne s'arrête plus par une API, comme dans
+    le moteur de profils (ref #3946).
+  * mitm_ingest : rien n'est créé au montage des routes ; la base naît au
+    premier événement (ref #3946).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:40:00 +0100
+
+secubox-core (1.8.44-1~trixie1) trixie; urgency=medium
+
+  * Accueil du nom de nœud (ref #3938) : dé holographique en 3D réelle (WebGL 2,
+    sans bibliothèque) sur un échiquier, dans le cercle de la mire. Rotation sans
+    fin ni dérive, résolution adaptative, pause hors écran ; repli sur le dé 2D
+    (<sbx-dice>) sans WebGL 2, sur erreur, contexte perdu ou rendu trop lent.
+  * Nom en lettres holographiques (Unbounded, JetBrains Mono ; polices OFL
+    hébergées ici), contraste 4,5:1, noms longs, couleurs forcées.
+  * Vhost régénéré à la mise à jour (/_noeud/de3d.js, /_noeud/polices/, CSP :
+    font-src 'self' seul ajout) ; nginx -t, retour arrière ; route et HAProxy
+    inchangés, aucune nouvelle exposition.
+  * Dé de repli : faces verte et rouge redressées (source secubox-webos).
+  * postinst prudent (ref #3938) : sockets de /run/secubox retirées seulement
+    sur preuve (ss sûr, connexion refusée), seules leurs unités relancées ;
+    secubox-proxy.conf posé d'un coup, l'ancien gardé si nginx refuse, directive
+    du verdict LAN jamais perdue ; pip ne complète que ce qui manque, sans
+    --upgrade ; masquage des journaux lancé hors de dpkg.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 03:45:00 +0100
+
+secubox-core (1.8.43-1~trixie1) trixie; urgency=medium
+
+  * Listes DNS (ref #3893) : forme COMPACTE des sources lue par secubox-dns-listes.
+    `secubox-derogation: <bloc> <type>` vaut une local-zone-override pour chaque zone
+    du fichier (et chaque `secubox-derogation-zone`) ; une section `secubox-ensemble:`
+    nomme des zones qu'une vue reprend par `secubox-ensemble: "<nom>"`. Le mode direct
+    déplie la source (adulte : l'ancien rendu octet pour octet ; filtre web : mêmes
+    zones dans chaque vue) ; un fichier déplié n'est pas réadopté au retour en compilé.
+    Filtrage inchangé : 92 identique octet pour octet sur les sources réelles de gk2.
+  * Compilation : chaîne des parents, zone globale et zone de chaque vue calculées une fois
+    par nom pour tous les profils (mêmes décisions). Sources réelles de gk2 : 30 s → 12 s
+    au poste (152 → 62 Mo de sources).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 13:57:43 +0100
+
+secubox-core (1.8.42-1~trixie1) trixie; urgency=medium
+
+  * Nom public des nœuds (ref #3885) : tout chemin inconnu rend la page 404 à
+    la mire (www/noeud/404.html, générée par scripts/pages-erreur.py), servie
+    en interne avec la CSP de l'accueil. Les réponses relayées à l'ancienne
+    cible ne sont jamais remplacées.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 11:26:05 +0100
+
+secubox-core (1.8.41-1~trixie1) trixie; urgency=medium
+
+  * Accueil du nœud (ref #3886) : la mire de télévision des pages d'erreur
+    (#3885), sans texte, en fond de la page, le dé SecuBox au centre de son
+    cercle. SVG écrit dans la page, aucune ressource externe, CSP inchangée.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 11:17:19 +0100
+
+secubox-core (1.8.40-1~trixie1) trixie; urgency=medium
+
+  * Accueil du nom de nœud dans le cœur (ref #3883) : secubox-noeud (ex
+    webos-noeud de secubox-webos), unités secubox-noeud.path/.service, page
+    et dé sous /usr/share/secubox/www/noeud/. Une box sans le Hall sert son
+    accueil public (dé, /api/v1/health, relais optionnel fermé par défaut).
+  * Réglages /etc/secubox/noeud/noeud.toml, créés une fois (repris de [noeud] de
+    webos.toml s'il y en a) ; état /var/lib/secubox-noeud (repris de
+    /var/lib/secubox-webos-noeud) ; dépôts /run/secubox/noeud et
+    noeud-resultats. Le vhost secubox-noeud.conf posé par webos est reconnu.
+  * Relecture sécurité : réglages dans le dossier root /etc/secubox/noeud/
+    (noeud.toml root:root 0640, écrit et lu par descripteur ; lien, autre
+    propriétaire ou fichier inscriptible ignorés, relais fermé). Le relais
+    n'est servi, et repris de webos.toml, que si le mot de passe admin par
+    défaut est prouvé changé (audit migre / refuse-migration / refuse).
+  * Breaks/Replaces secubox-webos (<< 1.21.3~). Publier DANS LE MÊME LOT
+    secubox-core 1.8.40, secubox-system 1.13.4 et secubox-webos 1.21.3.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 07:57:09 +0100
+
+secubox-core (1.8.39-1~trixie1) trixie; urgency=medium
+
+  * secubox-domaine --migrer (ref #3858) : une section [gk2] / [gk2.*] n'est
+    jamais réécrite ; la veille secubox-ai de gk3 collectait auprès d'elle-même.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 18:15:28 +0100
+
+secubox-core (1.8.38-1~trixie1) trixie; urgency=medium
+
+  * fast_reload (ref #3850) : un code 0 sans message d'erreur est un succès.
+    Sans +v, unbound-control fast_reload n'affiche rien (gk2, 21/11) ; exiger
+    « ok » faisait suivre chaque fast_reload d'un reload complet (coupure DNS).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 08:13:29 +0100
+
+secubox-core (1.8.37-1~trixie1) trixie; urgency=medium
+
+  * secubox_unbound (ref #3850) : rechargement d'Unbound par fast_reload (le DNS
+    répond pendant le chargement ; reload coupait la résolution plus d'une minute
+    sur gk2), repli sur reload seulement si Unbound refuse, jamais après un délai
+    dépassé. Chemin de unbound-control réglable par l'appelant (CONTROLE).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 04:36:09 +0100
+
+secubox-core (1.8.36-1~trixie1) trixie; urgency=medium
+
+  * #3826 : garde des minuteries — une minuterie dont l'unité déclenchée est
+    masquée ou absente (secubox-ui-health.service masqué par l'image live,
+    gk3) n'est plus relancée ni comptée en échec ; rendue à part
+    (minuteries_sans_service).
+  * #3826 : rotation de /var/log/secubox en root (`su root root` au lieu de
+    `su secubox secubox`) : elle échouait dès que le dossier partagé
+    appartenait à root (tmpfiles de secubox-waf-ng) — gk3 en échec, audit.log
+    de gk2 sans rotation depuis le 08/11. Ni copytruncate ni changement de
+    propriétaire : audit.log reste secubox:secubox 0640, en ajout seul.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 10:55:22 +0100
+
+secubox-core (1.8.35-1~trixie1) trixie; urgency=medium
+
+  * #3720 : compte de service `ai-lecture` (portée waf-lecture, GET seulement,
+    jeton lié à la méthode et au chemin exact sans chaîne de requête) et
+    garde require_lecture_ou_compte("ai-lecture"), sans repli anonyme dès
+    qu'un porteur EdDSA est présent. Comptes ai-ban, ai-filtres, garde
+    inchangés.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 10:18:11 +0100
+
+secubox-core (1.8.34-1~trixie1) trixie; urgency=medium
+
+  * #3794 : compte de service `garde` (portée garde-ban, require_garde) et
+    expéditeur facultatif de courriel.envoie, requis par secubox-waf-ng
+    1.40.1 et secubox-garde 0.3.2.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 08:13:30 +0100
+
+secubox-core (1.8.33-1~trixie1) trixie; urgency=medium
+
+  * secubox_core.compte_service : second compte de service ai-filtres
+    (portée waf-filtres, clés sous /etc/secubox-comptes-service/ai-filtres),
+    garde require_ai_filtres ; un jeton ai-ban n'y vaut rien, et inversement
+    (ref #3732).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 14:00:00 +0100
+
+secubox-core (1.8.32-1~trixie1) trixie; urgency=medium
+
+  * secubox_core.compte_service : comptes de service par clé publique Ed25519
+    (/etc/secubox-comptes-service/<compte>/<empreinte>.pub, arbre root), garde
+    require_ai_ban : jeton EdDSA par requête, audience = nom court de la box,
+    portée waf-ban, durée de 60 s au plus, jti à usage unique, empreinte SHA-256
+    du corps brut, corps lu borné après la signature ; refus audités sans perte
+    (ref #3716).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 14 Nov 2026 08:56:33 +0100
+
+secubox-core (1.8.31-1~trixie1) trixie; urgency=medium
+
+  * secubox-masquer-jetons-journaux suit le lien /var/log/nginx -> /data/log/nginx
+    quand le lien et sa cible appartiennent à root et que la cible n'est
+    inscriptible par personne d'autre. Sur gk2, l'ouverture avec O_NOFOLLOW
+    échouait et le programme sortait avec 0 sans rien masquer ; un dossier
+    présent mais inutilisable est désormais une erreur signalée (ref #3691).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 13 Nov 2026 11:02:40 +0100
+
+secubox-core (1.8.30-1~trixie1) trixie; urgency=medium
+
+  * Garde des minuteries : secubox-minuteries-garde relance toute minuterie
+    secubox-*, sbx-* ou peertube-* ACTIVÉE restée arrêtée (audit
+    minuterie_relancee) et efface les restes d'unités retirées ; au postinst
+    puis toutes les 10 min (minuterie sur l'horloge). Sur gk2,
+    mail-imap-sync, premier-pas-decouverte et sentinel-feeds étaient morts
+    depuis des jours : dh_installsystemd --no-start les arrête à la mise à
+    jour de leur paquet sans les relancer (ref #3692).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 13 Nov 2026 10:29:56 +0100
+
+secubox-core (1.8.29-1~trixie1) trixie; urgency=medium
+
+  * Journaux nginx : les jetons passés dans l'URL (accessToken de PeerTube,
+    jeton du Hall, token, api_key) sont masqués dans la requête et le
+    référent (formats sbx_host et nouveau sbx_masque), casse indifférente,
+    trois jetons par URL ; les journaux déjà écrits, les journaux d'erreurs
+    et les sites au format « combined » sont masqués à longueur égale par
+    secubox-masquer-jetons-journaux, au postinst puis toutes les heures
+    (minuterie sur l'horloge). Programme root sans lien suivi : dossier
+    ouvert par descripteur, O_NOFOLLOW, fichier ordinaire à un seul lien.
+    Limite connue : un nom de paramètre encodé en %XX n'est pas reconnu
+    (ref #3691). Numéro 1.8.29 : 1.8.25 à 1.8.28 sont ceux de #3548.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 13 Nov 2026 04:56:40 +0100
+
+secubox-core (1.8.28-1~trixie1) trixie; urgency=medium
+
+  * dns-listes : une autorisation TV sur un nom qu aucune liste ne bloque
+    (api.oqee.net sur gk2) faisait refuser toute la configuration par
+    unbound-checkconf ; le 92 déclare ces noms en zone transparente
+    (ref #3548).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 08 Nov 2026 14:42:10 +0100
+
+secubox-core (1.8.27-1~trixie1) trixie; urgency=medium
+
+  * dns-listes : la passe de rattrapage (adresse TV changée pendant une
+    compilation) repose aussi les adresses sans recompiler (ref #3548).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 08 Nov 2026 14:30:20 +0100
+
+secubox-core (1.8.26-1~trixie1) trixie; urgency=medium
+
+  * dns-listes : une TV qui change d adresse ne relance plus de compilation.
+    Sources inchangées et contexte qui ne diffère que par des adresses : les
+    lignes d adresses du 92 sont reposées d après les étiquettes de leur profil
+    (0,2 s contre plusieurs minutes), fichier identique à une compilation
+    complète (mesuré sur la configuration de gk2). Tout autre cas recompile
+    (ref #3548, ref #3592).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 08 Nov 2026 14:07:46 +0100
+
+secubox-core (1.8.25-1~trixie1) trixie; urgency=medium
+
+  * dns-listes : retrait du report de 15 min d un contexte seul (1.8.24) ; il
+    retardait l application des nouvelles adresses des TV (ref #3592,
+    ref #3548).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 08 Nov 2026 13:54:05 +0100
+
 secubox-core (1.8.24-1~trixie1) trixie; urgency=medium
 
   * dns-listes : un changement du seul contexte (vue TV Privacy réécrite) ne

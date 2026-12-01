@@ -97,15 +97,28 @@ override_dh_auto_install:
 	install -d debian/secubox-waf-ng/etc/secubox/waf
 	[ -f composants/waf/config/vhost_profiles.json ] && install -m 0644 composants/waf/config/vhost_profiles.json \
 		debian/secubox-waf-ng/etc/secubox/waf/vhost_profiles.json || true
+	# #4021 : défi de calcul par vhost et par chemin, CONFFILE (l'opérateur arme ou désarme ses vhosts), lu par --defi-calcul.
+	install -m 0644 composants/waf/config/defi-calcul.json debian/secubox-waf-ng/etc/secubox/waf/defi-calcul.json
 	# wafctl control script
 	install -d debian/secubox-waf-ng/usr/sbin
 	[ -f composants/waf/scripts/wafctl ] && install -m 755 composants/waf/scripts/wafctl debian/secubox-waf-ng/usr/sbin/ || true
 	# Mise à jour des règles livrées sans perdre les générées (#1858)
 	install -m 755 composants/waf/scripts/waf-rules-sync debian/secubox-waf-ng/usr/sbin/waf-rules-sync
+	# #3716 : gardes et bans de bloc /24 (table nft inet secubox_waf_blocs), appelé par wafctl et l'unité secubox-waf-blocs.
+	install -m 755 composants/waf/scripts/waf-blocs debian/secubox-waf-ng/usr/sbin/waf-blocs
+	install -m 755 composants/waf/scripts/secubox-waf-leurres-cle debian/secubox-waf-ng/usr/sbin/secubox-waf-leurres-cle
+	# #3716 (P8) : profil AppArmor de waf-blocs, livré en complain ; enforce après le banc gk6. Chargé par le postinst.
+	install -D -m 0644 apparmor/usr.sbin.waf-blocs \
+	  debian/secubox-waf-ng/etc/apparmor.d/usr.sbin.waf-blocs
+	# #3716 : /ai/* servi par secubox-waf.service SEUL (waf.sock, mono-processus : mémoire de rejeu par processus) — drapeau posé par ce drop-in.
+	install -D -m 0644 systemd/secubox-waf-gestes-ia.conf \
+	  debian/secubox-waf-ng/usr/lib/systemd/system/secubox-waf.service.d/secubox-waf-gestes-ia.conf
 	# #3193 : vhost_profiles.json est un conffile MODIFIÉ à l'exécution (anti-robots, vhosts de l'opérateur) :
 	# --force-confold n'installe jamais la version livrée. Le postinst complète la copie de la box avec les
 	# services et vhosts livrés absents, depuis la copie de référence /usr/share/secubox/waf/vhost_profiles.json.
 	install -m 755 composants/waf/scripts/waf-profils-fusion debian/secubox-waf-ng/usr/sbin/waf-profils-fusion
+	# #3974 : détecteur des sites PHP, lancé par `wafctl php-sites` (root).
+	install -D -m 755 composants/waf/scripts/waf-php-sites debian/secubox-waf-ng/usr/lib/secubox/waf/waf-php-sites
 	# Sudoers : `secubox` peut purger le cache média du WAF (wafctl purge-cache).
 	# Conffile /etc/sudoers.d (0440) — permet aux tâches de contenu tournant sous
 	# `secubox` (metablog-sync) de rafraîchir le cache après une synchro git.
@@ -136,7 +149,9 @@ override_dh_installsystemd:
 	install -d debian/secubox-waf-ng/lib/systemd/system
 	install -m 0644 systemd/secubox-waf-ng.service \
 	  debian/secubox-waf-ng/lib/systemd/system/
-	dh_installsystemd --name=secubox-waf-ng
+	# #3932 : UNE relance par mise à jour, celle du postinst (après vérification du binaire). Sans ces options, l'extrait debhelper en
+	# faisait une seconde ; il ne fait plus que `start` (sans effet s'il tourne) et `stop` au retrait.
+	dh_installsystemd --name=secubox-waf-ng --no-restart-after-upgrade --no-stop-on-upgrade
 	# #1070 D : générateur de synthèse des campagnes (timer 5 min).
 	install -m 0644 systemd/secubox-waf-campaigns.service systemd/secubox-waf-campaigns.timer \
 	  debian/secubox-waf-ng/lib/systemd/system/
@@ -147,22 +162,50 @@ override_dh_installsystemd:
 	  debian/secubox-waf-ng/lib/systemd/system/
 	dh_installsystemd --name=secubox-actord
 	dh_installsystemd --name=secubox-actord-ingest --no-start
+	# #3880 : garde périodique du groupe de la socket (un démarrage d'actord plus long que l'attente laissait l'ingestion muette).
+	install -m 0644 systemd/secubox-actord-ingest-garde.service systemd/secubox-actord-ingest-garde.timer \
+	  debian/secubox-waf-ng/lib/systemd/system/
+	dh_installsystemd --name=secubox-actord-ingest-garde.timer
 	# #498 : rate-limit nft pre-inspection, jusqu'ici orpheline dans /etc.
+	install -m 0644 systemd/secubox-waf-leurres-cle.service debian/secubox-waf-ng/lib/systemd/system/
 	install -m 0644 systemd/secubox-waf-ratelimit.service \
 	  debian/secubox-waf-ng/lib/systemd/system/
 	dh_installsystemd --name=secubox-waf-ratelimit
+	# #3716 : rejoue la table des blocs et leurs bans non échus au démarrage et à chaque rechargement de nftables.
+	install -m 0644 systemd/secubox-waf-blocs.service \
+	  debian/secubox-waf-ng/lib/systemd/system/
+	dh_installsystemd --name=secubox-waf-blocs
+	# #3716 : veille (60 s) — répare la table effacée par un « nft -f » direct, hors de nftables.service.
+	install -m 0644 systemd/secubox-waf-blocs-veille.service systemd/secubox-waf-blocs-veille.timer \
+	  debian/secubox-waf-ng/lib/systemd/system/
+	dh_installsystemd --name=secubox-waf-blocs-veille.timer
+	# #3723 : indicateurs d'adresses reçus des pairs du maillage (oneshot, minuterie de 5 min, compte secubox).
+	install -m 0644 systemd/secubox-waf-indices.service systemd/secubox-waf-indices.timer \
+	  debian/secubox-waf-ng/lib/systemd/system/
+	dh_installsystemd --name=secubox-waf-indices.timer
 
 execute_after_dh_auto_install:
 	install -d debian/secubox-waf-ng/usr/sbin
 	install -m 0755 sbin/secubox-actord-ingest-perms debian/secubox-waf-ng/usr/sbin/
+	# #3723 : lanceur de secubox-waf-indices (logique dans /usr/lib/secubox/waf/api/indices_ip.py) et son profil ENFORCE.
+	install -m 0755 sbin/secubox-waf-indices debian/secubox-waf-ng/usr/sbin/
+	install -D -m 0644 apparmor/secubox-waf-indices debian/secubox-waf-ng/etc/apparmor.d/secubox-waf-indices
 	install -d debian/secubox-waf-ng/etc/secubox
 	install -m 0644 config/secubox-waf-ratelimit.nft debian/secubox-waf-ng/etc/secubox/
+	install -D -m 0644 config/deception.toml debian/secubox-waf-ng/etc/secubox/waf/deception.toml
+	install -D -m 0644 config/volume.toml debian/secubox-waf-ng/etc/secubox/waf/volume.toml
+	install -D -m 0755 sbin/secubox-waf-ratelimit-confiance debian/secubox-waf-ng/usr/sbin/secubox-waf-ratelimit-confiance
 	install -m 0755 sbxwaf debian/secubox-waf-ng/usr/sbin/sbxwaf
 	install -m 0755 sbx-actord debian/secubox-waf-ng/usr/sbin/sbx-actord
 	# Panneau admin Actor Intelligence (console d'administration, /actor/) — statique, standard maison.
 	install -d debian/secubox-waf-ng/usr/share/secubox/www/actor
 	install -m 0644 www/actor/index.html \
 	  debian/secubox-waf-ng/usr/share/secubox/www/actor/index.html
+	install -m 0644 www/actor/reperes.js \
+	  debian/secubox-waf-ng/usr/share/secubox/www/actor/reperes.js
+	# #4006 : le rapport multi-historique, partagé avec la page Campagnes du WAF (même fichier).
+	install -m 0644 composants/waf/www/waf/rapport-menaces.js \
+	  debian/secubox-waf-ng/usr/share/secubox/www/actor/rapport-menaces.js
 	# #1240 : vhost dédié actor.<domaine> (servi en direct par nginx, comme
 	# le vhost du tableau WAF). Déposé dans sites-available ; activé + semé « lan » par le postinst.
 	install -d debian/secubox-waf-ng/etc/nginx/sites-available

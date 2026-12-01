@@ -22,6 +22,8 @@ import subprocess
 import json
 import hashlib
 import hmac
+import logging
+import os
 import time
 import threading
 import socket
@@ -37,11 +39,48 @@ from secubox_core.config import get_config
 # P2P API socket path
 P2P_SOCKET = "/run/secubox/p2p.sock"
 
+log = logging.getLogger("secubox.soc")
+
 app = FastAPI(title="SecuBox SOC", version="2.0.0")
 
 # Phase 2b/2c (#488/#490) : ingest mitm SOC events + score aggregation
 from secubox_core.mitm_ingest import mount_ingest_routes  # noqa: E402
 from secubox_core.auth import require_lecture
+from . import defense  # noqa: E402  (façade SADE lecture seule, #3839)
+
+app.include_router(defense.router, prefix="/defense")
+
+from . import situations  # noqa: E402  (première vue de la Vigie, lecture seule, #3963)
+
+app.include_router(situations.router)
+
+from . import siem  # noqa: E402  (SBX-SIEM v1 : sources, angles morts, couverture, incidents, #4116)
+
+app.include_router(siem.router)
+
+from . import defense_etat  # noqa: E402  (publication du mode pour gk2, #3723)
+
+#: Battement de la publication du mode SADE (`/run/secubox/sade-mode.json`) : gk2 tient pour `observe` un fichier
+#: daté de plus de 15 min ; 60 s laissent une large marge et rattrapent une publication manquée (sade-auto, dont le
+#: bac à sable n'écrit pas /run/secubox, change le mode sans pouvoir publier).
+BATTEMENT_SADE_S = 60
+_taches_sade: set = set()
+
+
+async def _battement_sade(une_fois: bool = False) -> None:
+    """Publie le mode au démarrage, puis toutes les `BATTEMENT_SADE_S` (dans un fil : SQLite et fsync)."""
+    while True:
+        await asyncio.to_thread(defense_etat.publier_mode)
+        if une_fois:
+            return
+        await asyncio.sleep(BATTEMENT_SADE_S)
+
+
+@app.on_event("startup")
+async def _demarrer_battement_sade() -> None:
+    tache = asyncio.create_task(_battement_sade())
+    _taches_sade.add(tache)  # référence gardée : une tâche sans référence peut être ramassée
+    tache.add_done_callback(_taches_sade.discard)
 
 
 def _soc_enrich(event: dict) -> dict:
@@ -70,25 +109,25 @@ def _soc_enrich(event: dict) -> dict:
     return event
 
 
+# Dossier d'état : posé par le postinst (secubox, 0750). Rien n'est créé à l'import (#3946) : les tests le déplacent
+# par SECUBOX_SOC_DATA (sauf defense.db : SECUBOX_SOC_DEFENSE_DB), la première écriture le recrée s'il manque (_save_json, _init_db de mitm_ingest).
+DATA_DIR = Path(os.environ.get("SECUBOX_SOC_DATA", "/var/lib/secubox/soc"))
+MITM_DB = DATA_DIR / "mitm-ingest.db"
+
 mount_ingest_routes(
     app,
     endpoint_path="/event",
-    db_path="/var/lib/secubox/soc/mitm-ingest.db",
+    db_path=MITM_DB,
     kind="soc",
     enrich_hook=_soc_enrich,
 )
 
-# Data directories
-DATA_DIR = Path("/var/lib/secubox/soc")
 TICKETS_FILE = DATA_DIR / "tickets.json"
 INTEL_FILE = DATA_DIR / "intel.json"
 PEERS_FILE = DATA_DIR / "peers.json"
 ALERTS_FILE = DATA_DIR / "alerts.json"
 WEBHOOKS_FILE = DATA_DIR / "webhooks.json"
 STATS_FILE = DATA_DIR / "stats_history.json"
-
-# Ensure directories exist
-DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # WebSocket connections for real-time updates
 active_connections: List[WebSocket] = []
@@ -176,10 +215,11 @@ def _load_json(path: Path) -> list:
 
 def _save_json(path: Path, data):
     try:
+        path.parent.mkdir(mode=0o750, parents=True, exist_ok=True)
         with open(path, 'w') as f:
             json.dump(data, f, indent=2, default=str)
-    except:
-        pass
+    except (OSError, TypeError, ValueError):
+        log.exception("état SOC non écrit : %s", path.name)
 
 
 def _generate_id() -> str:

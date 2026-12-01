@@ -92,7 +92,8 @@ func classeSonde(chemin string) familleSonde {
 		strings.Contains(p, "manager/html") || strings.Contains(p, "/console"):
 		return sondeAdmin
 	case strings.Contains(p, "phpinfo") || strings.Contains(p, "server-status") ||
-		strings.Contains(p, "/debug") || strings.Contains(p, "actuator"):
+		strings.Contains(p, "/debug") || strings.Contains(p, "actuator") ||
+		strings.Contains(p, "_ignition") || strings.Contains(p, "__clockwork") || strings.Contains(p, "storage/logs"):
 		return sondeInfo
 	case strings.HasSuffix(p, ".sql") || strings.HasSuffix(p, ".zip") ||
 		strings.HasSuffix(p, ".bak") || strings.HasSuffix(p, ".tar.gz"):
@@ -138,6 +139,12 @@ func NewLeurreHTTP(actif bool, fil *Filigrane,
 // n'entendraient jamais parler — c'est-à-dire perdre le signal le plus fort du
 // dispositif au moment précis où il se produit.
 func (l *LeurreHTTP) Sert(w http.ResponseWriter, r *http.Request, hote string) (bool, familleSonde, string, []string) {
+	return l.sert(w, r, hote, true)
+}
+
+// sert : `journaliser=false` quand l'appelant écrit lui-même le filigrane (#3723, adresses leurrées : la ligne du
+// journal des menaces le porte, bornée par adresse ; le journal du semis, lui, ne l'était pas).
+func (l *LeurreHTTP) sert(w http.ResponseWriter, r *http.Request, hote string, journaliser bool) (bool, familleSonde, string, []string) {
 	if l == nil || !l.actif {
 		return false, "", "", nil
 	}
@@ -176,6 +183,9 @@ func (l *LeurreHTTP) Sert(w http.ResponseWriter, r *http.Request, hote string) (
 	etape, _ := l.theatre.Avance(cle, famille, alea)
 
 	corps, typeMIME := corpsLeurre(famille, hote, jeton)
+	if c, t, ok := sceneChemin(famille, r.URL.Path, hote, jeton); ok { // #4112 : la scène du chemin exact
+		corps, typeMIME = c, t
+	}
 	// Si le visiteur REJOUE une valeur qu'on lui a donnée, on lui accorde ce
 	// que cette valeur promet. Il croit être entré ; il va donc faire ce qu'il
 	// fait UNE FOIS ENTRÉ — et c'est précisément ce qu'on veut voir. Rien
@@ -198,7 +208,7 @@ func (l *LeurreHTTP) Sert(w http.ResponseWriter, r *http.Request, hote string) (
 		_, _ = w.Write([]byte(corps))
 	}
 
-	if l.journal != nil {
+	if journaliser && l.journal != nil {
 		l.journal(hote, r.URL.Path, famille, alea)
 	}
 	_ = etape
@@ -305,13 +315,15 @@ func construitLeurre(actif bool, cheminSecret string) *LeurreHTTP {
 		log.Printf("sbxwaf: leurre ARMÉ sur les hôtes non routés, filigrane actif " +
 			"(un contact avec le leurre est banni si --leurre-ban : le leurre n'a pas d'autre but que de détecter)")
 	}
-	return NewLeurreHTTP(true, fil, func(hote, chemin string, f familleSonde, alea string) {
-		// Journal du SEMIS : c'est lui qui, plus tard, dira d'où vient une
-		// marque qui revient. L'aléa seul suffit — le jeton complet n'a pas à
-		// traîner dans un fichier.
-		log.Printf("sbxwaf: leurre semé host=%s path=%s famille=%s filigrane=%s",
-			hote, chemin, f, alea)
-	})
+	return NewLeurreHTTP(true, fil, journalSemis)
+}
+
+// journalSemis : journal du SEMIS. C'est lui qui, plus tard, dira d'où vient
+// une marque qui revient. L'aléa seul suffit — le jeton complet n'a pas à
+// traîner dans un fichier.
+func journalSemis(hote, chemin string, f familleSonde, alea string) {
+	log.Printf("sbxwaf: leurre semé host=%s path=%s famille=%s filigrane=%s",
+		hote, chemin, f, alea)
 }
 
 // marquesRevenues cherche, dans une requête ENTRANTE, une marque que nous avons
@@ -425,11 +437,15 @@ func (l *LeurreHTTP) LeurrerLe404(resp *http.Response) bool {
 		jeton, alea = l.fil.Marque()
 	}
 	corps, typeMIME := corpsLeurre(famille, r.Host, jeton)
+	if c, t, ok := sceneChemin(famille, r.URL.Path, r.Host, jeton); ok { // #4112
+		corps, typeMIME = c, t
+	}
 
 	if l.theatre != nil {
 		l.theatre.Avance(l.theatre.Cle(clientIP(r), signatureEnTetes(r)), famille, alea)
 	}
 
+	exclureDuVerdict(r.Context()) // #3919 : un 404 maquillé n'ouvre pas de verdict de rotation
 	resp.StatusCode = http.StatusOK
 	resp.Status = "200 OK"
 	resp.Body = io.NopCloser(strings.NewReader(corps))
@@ -518,6 +534,9 @@ func (l *LeurreHTTP) SertAuLieuDeBloquer(w http.ResponseWriter, r *http.Request)
 		jeton, alea = l.fil.Marque()
 	}
 	corps, typeMIME := corpsLeurre(famille, r.Host, jeton)
+	if c, t, ok := sceneChemin(famille, r.URL.Path, r.Host, jeton); ok { // #4112
+		corps, typeMIME = c, t
+	}
 
 	if l.theatre != nil {
 		l.theatre.Avance(l.theatre.Cle(clientIP(r), signatureEnTetes(r)), famille, alea)

@@ -43,5 +43,8 @@ override_dh_auto_install:
 	# #3167 : ancre DNSSEC vide réparée avant le démarrage d'Unbound
 	install -m 644 composants/dns-lan/conf/unbound-ancre.conf debian/secubox-dns/usr/lib/systemd/system/unbound.service.d/20-secubox-ancre.conf
 	install -m 755 composants/dns-lan/sbin/secubox-unbound-ancre debian/secubox-dns/usr/sbin/
+	# #4137 : journal DNS séparé (espace « dns »), plafonné à part
+	install -m 644 composants/dns-lan/conf/unbound-journal.conf debian/secubox-dns/usr/lib/systemd/system/unbound.service.d/30-secubox-journal-dns.conf
+	install -D -m 644 composants/dns-lan/conf/journald-dns.conf debian/secubox-dns/usr/lib/systemd/journald@dns.conf.d/10-secubox.conf
 	install -D -m 755 composants/dns-lan/debian/postinst debian/secubox-dns/usr/lib/secubox/dns/maintscripts/dns-lan.postinst
 

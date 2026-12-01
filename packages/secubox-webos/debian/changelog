@@ -1,3 +1,99 @@
+secubox-webos (1.21.6-1~trixie1) trixie; urgency=medium
+
+  * Tâches de fond (ref #4036) : secubox-webos-vignettes passe(nt) dans la file FIFO à
+    concurrence bornée de secubox-core (/usr/lib/secubox/tache-fifo, au plus
+    2 collectes à la fois, abandon propre au-delà de l'attente) et dans la
+    tranche basse priorité secubox-taches.slice (CPUWeight/IOWeight 20).
+    Dépend de secubox-core (>= 1.8.50~).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 12:00:00 +0100
+
+secubox-webos (1.21.5-1~trixie1) trixie; urgency=medium
+
+  * <sbx-dice> (ref #3938) : face verte (terminal) redressée, elle était en
+    miroir ; fusée rouge tournée de 180°. Mêmes sens que le dé 3D de l'accueil.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 03:45:00 +0100
+
+secubox-webos (1.21.4-1~trixie1) trixie; urgency=medium
+
+  * Cadence (ref #3891) : aucune requête périodique onglet caché ; LED du menu
+    toutes les 15 s (au lieu de 5) ; carte Lyrion du Hall idem. Une page
+    oubliée ouverte chargeait gk2 toutes les 2,5 s.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 13:23:38 +0100
+
+secubox-webos (1.21.3-1~trixie1) trixie; urgency=medium
+
+  * Accueil et relais du nom de nœud retirés de ce paquet (ref #3883) : ils
+    passent dans secubox-core (secubox-noeud, /etc/secubox/noeud/noeud.toml) et la
+    route de la carte « Nom du nœud » dans secubox-system
+    (/api/v1/system/noeud/relais). webos-noeud, ses unités, la page noeud et
+    la route /api/v1/webos/noeud/relais sont retirés.
+  * preinst : arrête et désactive secubox-webos-noeud.path/.service avant la
+    montée ; postinst : filet (activation, dépôts /run/secubox/webos-noeud*).
+    Le vhost secubox-noeud.conf, la route et l'état sont repris par le cœur.
+  * Depends secubox-core (>= 1.8.40~).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 07:57:09 +0100
+
+secubox-webos (1.21.2-1~trixie1) trixie; urgency=medium
+
+  * Hall : le dé SecuBox (sbx-dice) remplace le médaillon rond dans
+    l'en-tête, en v1 comme en v2. Le dé est posé dans le HTML statique
+    (.logo-de) ; de() (hall-v2.js) se rebranche sur l'élément existant
+    (taille responsive + survol) au lieu de remplacer le médaillon, avec
+    repli pour une page ancienne encore en cache. Le badge « diffusions »
+    et le mot « SbX » sont conservés.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 14:46:47 +0100
+
+secubox-webos (1.21.1-1~trixie1) trixie; urgency=high
+
+  * Nom de nœud : API publiques fermées (ref #3824). Le vhost généré ne sert
+    plus que « / » (le dé), /_noeud/ et /api/v1/health (relayée à l'ancienne
+    cible, sinon 200 JSON local) ; tout le reste rend 404. 1.21.0 relayait
+    tous les autres chemins à l'ancienne cible : sur gk2, l'API admin,
+    metrics et metablogizer de :8000 étaient publiques par gk2.secubox.in.
+  * Relais des autres chemins = option [noeud] relais_api, FERMÉE par défaut
+    (absente ou illisible = fermée) ; la montée réécrit le vhost fermé.
+  * webos-noeud relais activer|desactiver|etat : webos.toml réécrit
+    atomiquement (seule la clé change), vhost régénéré (nginx -t, réglage et
+    vhost remis sinon), ouvrir refusé tant que le mot de passe admin par
+    défaut est actif (#3401), chaque geste audité avec l'acteur.
+  * API GET|POST /api/v1/webos/noeud/relais (require_jwt) : demande déposée
+    dans /run/secubox/webos-noeud, traitée par secubox-webos-noeud.path →
+    .service (oneshot root durci, sans sudo ; exception RULES-CODE § 10).
+    L'interrupteur est dans la page Système (secubox-system 1.13.1).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 09:41:42 +0100
+
+secubox-webos (1.21.0-1~trixie1) trixie; urgency=medium
+
+  * Accueil du nom de nœud (ref #3821) : <nœud>.<zone> (ex. gk2.secubox.in)
+    montre par défaut, sur chaque box, le dé SecuBox en plein écran qui tourne
+    sans fin (www/noeud/index.html, profil Aurora, aucune donnée ni ressource
+    extérieure). Moteur <sbx-dice> et faces partagés avec le Hall (servis sous
+    /_noeud/), jamais recopiés.
+  * webos-noeud (postinst : appliquer ; prerm : retirer) : vhost nginx généré
+    /etc/nginx/conf.d/secubox-noeud.conf (« / » exact seulement, nginx -t avant
+    rechargement), route sbxwaf vers :9080 par secubox-waf-route (jamais de
+    contournement), vhost HAProxy derrière sbxwaf_inspector s'il manque.
+    L'existant gagne : server_name déjà servi, ou route qui sert déjà « / ».
+    Une ancienne cible qui rend 404 à « / » est reprise et garde tous ses
+    autres chemins (relayés). Aucune nouvelle exposition tant que le mot de
+    passe admin par défaut est actif (#3401). Désactivable :
+    [noeud] accueil = false dans webos.toml. Décisions auditées.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 09:30:00 +0100
+
+secubox-webos (1.20.8-1~trixie1) trixie; urgency=medium
+
+  * Légendes des graphiques : chaque libellé prend la couleur de sa courbe
+    (demande du propriétaire, 17/11).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 17 Nov 2026 07:12:28 +0100
+
 secubox-webos (1.20.7-1~trixie1) trixie; urgency=medium
 
   * Moteur du dé : ses faces sont cherchées à côté de lui (ref #3556).

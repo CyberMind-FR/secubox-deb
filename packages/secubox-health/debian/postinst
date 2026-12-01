@@ -4,5 +4,14 @@ set -e
 for _s in /usr/lib/secubox/health/maintscripts/*.postinst; do
   [ -f "$_s" ] && { sh "$_s" "$@" || echo "health : postinst de $(basename "$_s") en échec" >&2; }
 done
+if [ "$1" = configure ]; then
+    [ -d /var/log/secubox ] || install -d -m 0755 -o root -g root /var/log/secubox
+    # #4129 : migration une seule fois (montée depuis < 1.5.0) : la sonde des vhosts est coupée ; un réarmement
+    # manuel ultérieur est respecté.
+    if [ -n "$2" ] && dpkg --compare-versions "$2" lt 1.5.0~; then
+        systemctl disable --now secubox-health-prober.service >/dev/null 2>&1 || true
+    fi
+    [ -e /var/log/secubox/watchdog.log ] || install -m 0640 -o secubox -g secubox /dev/null /var/log/secubox/watchdog.log  # #3916 : le service ne peut pas créer dans le parent root
+fi
 #DEBHELPER#
 exit 0

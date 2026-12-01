@@ -15,6 +15,11 @@ from pathlib import Path as _Path
 _COMMON = str(_Path(__file__).resolve().parents[3] / "common")
 if _COMMON not in _sys.path:
     _sys.path.insert(0, _COMMON)
+# Le paquet lui-même (#4143) : lancée depuis la racine du dépôt (scripts/avant-commit.sh), la suite ne trouvait
+# pas `secubox_toolbox` — sa racine pytest n'était alors pas celle du paquet.
+_PAQUET = str(_Path(__file__).resolve().parents[1])
+if _PAQUET not in _sys.path:
+    _sys.path.insert(0, _PAQUET)
 
 # Le harnais represente un client de tableau de bord LAN (#1256) : mode arme +
 # en-tete LAN. `require_jwt` n'est PAS satisfait pour autant — les tests qui

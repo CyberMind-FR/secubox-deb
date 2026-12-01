@@ -47,8 +47,11 @@ import (
 // Default tuning, overridable via Config for production and tests alike.
 const (
 	defaultFlushInterval = 30 * time.Second
-	defaultDialBackoff   = 3 * time.Second
-	defaultReloadEvery   = 15 * time.Second
+	// #3903 : le relevé disque ne sert qu'au redémarrage (l'API lit la mémoire) ; 3,5 Mo toutes les 30 s
+	// faisaient ~10 Go/jour sur le SSD de gk2.
+	defaultPersistInterval = 10 * time.Minute
+	defaultDialBackoff     = 3 * time.Second
+	defaultReloadEvery     = 15 * time.Second
 	// 0666: the socket serves read-only, non-PII aggregate counters and is
 	// fronted by nginx (JWT) on the same box; a world-readable local socket
 	// avoids a cross-group chown the unprivileged daemon user cannot perform.
@@ -76,6 +79,8 @@ type Config struct {
 	// relue à chaud. Absente → les noms viennent des seules sources déduites.
 	NamesFile     string
 	FlushInterval time.Duration
+	// PersistInterval : écriture de CachePath sur disque (et toujours à l'arrêt propre).
+	PersistInterval time.Duration
 	// DialBackoff is the reconnect delay between distributor dial attempts.
 	DialBackoff time.Duration
 
@@ -95,6 +100,9 @@ type Config struct {
 	// SBX TV Privacy lot 4 (#3374) : cibles (écrites par root pour ad-guard) et sortie par appareil.
 	TargetsFile string
 	DevicesOut  string
+	// Couches de menace par source externe (#4010) : fichier interne (vide = désarmé) et fenêtre glissante.
+	CouchesOut     string
+	CouchesFenetre time.Duration
 
 	// onReady, if set, is called once the API listener is up (test hook).
 	onReady func()
@@ -130,6 +138,7 @@ func defaultConfig() Config {
 		CachePath:       getenvDefault("DPI_STATS_CACHE", "/data/secubox/sbxdpi/stats.json"),
 		NamesFile:       getenvDefault("DPI_NAMES_FILE", "/etc/secubox/dpi/ip-names.json"),
 		FlushInterval:   envDurationDefault("DPI_FLUSH_INTERVAL", defaultFlushInterval),
+		PersistInterval: envDurationDefault("DPI_PERSIST_INTERVAL", defaultPersistInterval),
 		DialBackoff:     envDurationDefault("DPI_DIAL_BACKOFF", defaultDialBackoff),
 		AllowFile:       getenvDefault("DPI_ALLOW_FILE", "/etc/secubox/dpi/app-allow.txt"),
 		DenyFile:        getenvDefault("DPI_DENY_FILE", "/etc/secubox/dpi/app-deny.txt"),
@@ -142,6 +151,8 @@ func defaultConfig() Config {
 		ActorSeuil:      envIntDefault("DPI_ACTOR_SEUIL", 0),
 		TargetsFile:     getenvDefault("DPI_TARGETS_FILE", "/run/secubox/sbxdpi-cibles/cibles.json"),
 		DevicesOut:      getenvDefault("DPI_DEVICES_OUT", "/run/secubox/sbxdpi/appareils.json"),
+		CouchesOut:      getenvDefault("DPI_COUCHES_OUT", "/run/secubox/sbxdpi/couches-menaces.json"),
+		CouchesFenetre:  envDurationDefault("DPI_COUCHES_FENETRE", fenetreCouchesDefaut),
 	}
 }
 
@@ -155,6 +166,9 @@ func envIntDefault(key string, def int) int {
 func withDefaults(cfg Config) Config {
 	if cfg.FlushInterval <= 0 {
 		cfg.FlushInterval = defaultFlushInterval
+	}
+	if cfg.PersistInterval <= 0 {
+		cfg.PersistInterval = defaultPersistInterval
 	}
 	if cfg.DialBackoff <= 0 {
 		cfg.DialBackoff = defaultDialBackoff
@@ -199,8 +213,14 @@ func run(ctx context.Context, cfg Config) error {
 		agg.appareils.recharger()
 	}
 	filt := newFilter(cfg)
+	if cfg.CouchesOut != "" {
+		agg.couches = newCouchesMenaces(cfg.CouchesOut, cfg.CouchesFenetre)
+		agg.couches.muet = filt.riskMuted
+		agg.couches.connecte = agg.connected.Load
+	}
 	if agg.capteur != nil {
-		agg.capteur.muet = filt.riskMuted // la liste de silence de l'opérateur vaut aussi pour le capteur
+		agg.capteur.ja4De = agg.couches.ja4De // nil-safe : sans couches, rend ""
+		agg.capteur.muet = filt.riskMuted     // la liste de silence de l'opérateur vaut aussi pour le capteur
 	}
 	enr := newEnricher(cfg.RulesFile, cfg.ReloadEvery)
 	sess := newSessionTracker(enr)

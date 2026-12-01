@@ -57,6 +57,9 @@ on:
       - 'packages/secubox-soc/**'
       - 'packages/secubox-health/**'
       - 'packages/secubox-hub/**'
+      - 'packages/secubox-system/**'
+      # Protégés du moteur de profils, comparés aux unités de secubox_core (system).
+      - 'packages/secubox-profiles/api/manifest.py'
       - 'packages/secubox-mqtt/**'
       - 'packages/secubox-metrics/sbin/**'
       - 'packages/secubox-metrics/tests/**'
@@ -74,6 +77,9 @@ on:
       - 'packages/secubox-annuaire/**'
       - 'secubox.conf.example'
       - 'packages/*/menu.d/**'
+      # Profils AppArmor : audit.log en « w » (pilotage, #3861).
+      - 'packages/*/apparmor/**'
+      - 'packages/*/composants/*/apparmor/**'
       # conftest.py et pytest.ini de la racine pèsent sur la collecte.
       - 'conftest.py'
       - 'pytest.ini'
@@ -147,6 +153,10 @@ jobs:
           # toute la suite depuis que test_cache_warm suit le contrat actuel.
           - suite: secubox-hub
             chemin: packages/secubox-hub/tests
+          # System Hub : unités qu'aucune API n'arrête, en accord avec les protégés
+          # du moteur de profils ; la suite n'était jouée nulle part (#3946).
+          - suite: secubox-system
+            chemin: packages/secubox-system/tests
           # zigbee : relevé partagé, plus de mosquitto par lecteur (#1835).
           - suite: secubox-zigbee
             chemin: packages/secubox-mqtt/composants/zigbee/tests
@@ -154,6 +164,13 @@ jobs:
           # seul : les tests de generate veulent créer /run/haproxy (root).
           - suite: secubox-haproxy-frontal
             chemin: packages/secubox-haproxy/tests/test_frontal_1841.py
+          # Durcissement réseau (#4091) : limite SYN par source et antiflood. Les essais de trafic tournent dans un
+          # espace de noms jetable (`unshare -rn`) et se sautent seuls si le runner ne le permet pas ; les contrôles
+          # de texte, de configuration et de paquet tournent toujours.
+          - suite: secubox-hardening
+            chemin: packages/secubox-hardening/tests
+          - suite: secubox-waf-ratelimit
+            chemin: packages/secubox-waf-ng/tests/test_ratelimit_par_source_4091.py
           # Le Coffre P1 (#1367) : MK, serrures, compartiments, journal chaîné, API.
           - suite: secubox-vault
             chemin: packages/secubox-vault/tests
@@ -170,6 +187,9 @@ jobs:
           # Relais de l'agrégateur réservé aux admins réels (actor, radio, vault).
           - suite: secubox-aggregator-relais
             chemin: packages/secubox-aggregator/tests/test_socket_dedie_admin.py
+          # Précache des lectures en double tampon (#4037) : isolation par identité, double tampon, invalidation.
+          - suite: secubox-aggregator-cache
+            chemin: packages/secubox-aggregator/tests/test_cache_lecture_4037.py
           - suite: depot-firstboot-frontal
             chemin: scripts/tests/test_firstboot_frontal_1845.py
           # secubox-vhost-logs ne restaure que sa propre passe (#1777) : la
@@ -213,6 +233,7 @@ jobs:
         pyotp==2.6.0
         qrcode==8.2
         pillow==12.3.0
+        psutil==7.0.0
     steps:
       - name: Récupération du dépôt
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

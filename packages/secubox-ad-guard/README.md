@@ -52,6 +52,17 @@ Configuration file: `/etc/secubox/ad-guard.toml`
   409 si le fichier est absent, un lien, ou illisible (rien n'est écrit) ; 503 « écriture non autorisée » si sudo ou le verbe manquent
   (rc et stderr journalisés), 503 « contrôleur occupé, réessayer » sur délai dépassé ;
   502 si l'écriture échoue côté root. Jamais 500.
+- `GET /api/v1/ad-guard/dnsguard/alertes?depuis=&max=` (1.33.0, #3795, `require_lecture_ou_compte("ai-lecture")`) - alertes
+  du capteur DNS (`/var/lib/secubox/dns-guard/alerts.jsonl`, telles quelles) pour la veille V2 de gk3. `depuis` : RFC 3339 AVEC
+  fuseau ou epoch en secondes (défaut : 24 h ; 422 sinon), premier appel ; `apres=<epoch>:<rang>` (curseur opaque rendu en
+  `suivant`, exclusif avec `depuis`) pour la suite ; `max` 1…2000 (défaut 500, 422 hors bornes). Lecture par la FIN, par blocs,
+  au plus 16 Mio relus : rend les plus anciennes alertes à partir du point de départ, dans l'ordre du fichier.
+  Réponse `{alertes, depuis, suivant, complet, trou, releve}` : `complet=false` ⇒ redemander avec `apres=suivant` (ni doublon ni
+  trou, même au-delà de `max` alertes dans une seconde) ; `trou=true` ⇒ la borne d'octets a coupé la remontée avant `depuis`. Anonyme du tableau de bord LAN : comme
+  `require_lecture` ; autre porteur : 401. **Chemin que gk3 signe** (réclamation `chemin`, sans chaîne de requête) : ad-guard est
+  groupable (#2748) et d'ordinaire MONTÉ dans l'agrégateur, qui voit le chemin complet ⇒ `/api/v1/ad-guard/dnsguard/alertes` ; s'il
+  tourne sur sa socket propre (`/run/secubox/ad-guard.sock`, relais de l'agrégateur qui RETIRE le préfixe) ⇒ `/dnsguard/alertes`.
+  Vérifier sur la box (`/api/v1/aggregator/…` liste des montés) avant d'arrêter le chemin de gk3.
 
 ### Retiré en 1.23.0 (lot 6 « nettoyage », #3374)
 
@@ -149,7 +160,7 @@ En mode `auto`, l'appareil sort du puits DNS de production (vue transparente pro
 identité : deux appareils auto ne doivent pas avoir des noms qui ne diffèrent que par la casse ou la ponctuation (refusé).
 
 Routes (`require_lecture` / `require_jwt`) : `auto/regles`, `auto/regles/{id}/{essayer|confirmer|rejeter|retirer|rouvrir}`, `auto/appareils/{appareil}/ca-ne-marche-plus`,
-`auto/reglage`, `auto/reglage/auto-essai`, et `dns-box` (fiche en lecture seule des adresses DNS de la box, #1938). TOML : section `[adblock_tv_auto]` (`declencheurs`, `seuil_refus_min`, `duree_rafale_min`, `min_requetes_actif`).
+`auto/reglage`, `auto/reglage/auto-essai`, et `dns-box` (fiche en lecture seule des adresses DNS de la box, #1938). Filtrages automatiques (#3774) : `GET /adblock-tv/auto/filtrages`, `POST /adblock-tv/auto/filtrages` {cle, actif} (admin ; cle = ajout_auto, auto_essai, confirmation_auto, declencheurs_pub, tri_nouvelles, indices ; prime sur le TOML), `POST /adblock-tv/auto/filtrages/defaut` (tout actif + tri Netflix des TV en mode auto). TOML : section `[adblock_tv_auto]` (`declencheurs`, `seuil_refus_min`, `duree_rafale_min`, `min_requetes_actif`, et pour la détection par système TV, #3771 : `plateformes_tv`, `min_plateforme`).
 Modèle Pydantic : `AutoEssaiIn{actif}`. L'état gagne `auto_essai` (faux par défaut).
 
 Limite connue du module existant : l'exemption d'un client par une vue Unbound **vide** (allowlist d'IP de `secubox-adblock-sync`) ne fonctionne pas ;
@@ -173,6 +184,7 @@ La page s'ouvre sur l'essentiel : l'état en une phrase, une carte par appareil 
 |---|---|---|
 | `GET /adblock-tv/gardien` | `require_lecture_nominative` | Guardian (#2287) : appareils connectés (NAC), DNS du jour, menaces 24 h (actord, `null` si indisponible), courbe 7 jours, types, catégories, appareils principaux ; cache 60 s. Page : `/guardian/` (`?embed=1` cardlet, `?demo=1` démonstration annoncée) |
 | `GET /adblock-tv/simple` | `require_lecture` | cartes par appareil (adresses regroupées), protégés, blocages 24 h |
+| `POST /adblock-tv/stats/raz` | `require_jwt` | remise à zéro des statistiques TV Privacy (#3874) : corps `{"confirmer": true}` exact ; copie `dnstv.db.avant-raz-<epoch>` (3 gardées), audit `raz-stats` par le contrôleur root avant de vider compteurs, clients vus et requêtes récentes ; appareils, modes et règles inchangés. Bouton : onglet Diagnostic |
 | `POST /adblock-tv/simple/appareils/{nom}/protection` | `require_jwt` | `{"actif": bool}` ; applique puis relit le drop-in Unbound ; réponse `verifie` / `ecart` |
 | `GET /adblock-tv/simple/suspects?minutes=60` | `require_lecture` | noms servis qui ressemblent à une pub (mot entier dans un libellé), hors bloqués et jugés légitimes |
 | `POST /adblock-tv/simple/suspects/legitime` | `require_jwt` | `{"domaine": ...}` ; mémorisé dans `suspects-ignores.json` (500 au plus) |
@@ -361,7 +373,7 @@ vérifiée dans le code (fichier cité) ; rien n'a été mesuré sur une box.
 | whitelist du puits (dns-guard `/sinkhole/whitelist`) | `/var/lib/secubox/filterlists/whitelist-domains.txt` | domaine | lue à la compilation des listes (`_load_whitelist`, `common/secubox_filterlists`) ; prise en compte au `/sinkhole/sync` suivant |
 | domaines exemptés d'adblock (#1819) | `/var/lib/secubox/ad-guard/domain-allowlist.txt` | domaine | rendu en `local-zone … always_transparent`, non rendu en `always_nxdomain` : reste résolu même sous un parent bloqué (`sbin/secubox-adblock-sync`) |
 | `ip-allowlist` (dns-guard `/sinkhole/ip-allowlist`) | `/var/lib/secubox/ad-guard/ip-allowlist.txt` | client (IP) | **aucun effet aujourd'hui** : `secubox-adblock-sync` attache ces IP à la vue `sbx-allow`, mais cette vue est VIDE et déclarée `view-first: yes` ; la résolution retombe sur les zones globales, qui s'appliquent donc quand même à ces clients |
-| `adult-exempt-ip` / `adult-exempt-mac` | `/var/lib/secubox/ad-guard/adult-exempt-{ip,mac}.txt` | client × domaines adultes | rendu par `secubox-adguard-adult-sync` en `local-zone-override "<domaine>." <ip> always_transparent`, une entrée par domaine adulte (#2969/#2979) ; pubs et pistage restent filtrés pour ce client |
+| `adult-exempt-ip` / `adult-exempt-mac` | `/var/lib/secubox/ad-guard/adult-exempt-{ip,mac}.txt` | client × domaines adultes | rendu par `secubox-adguard-adult-sync` en `secubox-derogation: <ip> always_transparent`, une ligne par adresse (1.33.5, #3893), que secubox-dns-listes lit comme une `local-zone-override "<domaine>." <ip> always_transparent` par domaine adulte (#2969/#2979) et déplie ainsi, octet pour octet, en mode direct ; pubs et pistage restent filtrés pour ce client |
 | exceptions dnstv `autoriser` (TV Privacy) | `dnstv/exceptions.json` | appareil (MAC) × domaine | rejette la règle du couple (jamais reproposée) et, si l'appareil voit le puits global, pose l'autorisation au puits (#1965) (`api/dnstv_protection.py`) |
 
 Ordre de primauté — **seulement ce que le code établit** :

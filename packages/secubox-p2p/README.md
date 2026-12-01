@@ -185,8 +185,12 @@ Un nœud sans accès Internet (ex. gk3) est servi par un nœud qui en a un (ex. 
 
 Un nom relayé vers un pair qui, joint avec succès, ne le publie plus est retiré (vhost, route, Hall du parc) ; un pair injoignable garde ses noms (#3132).
 
+**`admin.<box>` d'office (#3686).** Pour tout pair vivant (ni muet, ni « à valider »), quelle que soit la source de ses autres noms (webos, plan du pilotage, jonction), `admin.<box>.<zone-du-relais>` est ajouté s'il répond vraiment (`Host: admin.<box>…` sur le port 9080 du pair, code 2xx ou 3xx), puis relayé par la chaîne ordinaire (DNS public, certificat, vhost, route). Il n'est jamais retiré par une synchronisation suivante, même si le pair ne le publie pas ou ne répond plus un moment (seul le retrait d'un pair disparu, ci-dessous, l'emporte). Rien n'est sondé ni touché si : le domaine du pair n'est pas `<box>.<zone-du-relais>` ou `<box>` est un nom réservé (`admin`, `hall`, `www`, `secubox`…) ; le domaine est celui du relais ou déjà relayé vers une autre cible (dont le vhost de pilotage d'une box légère sur le maître : refus audité `relais_domaine_refuse`) ; la box est « distante » ou `admin.<box>` figure dans les exclusions du pilotage ; `admin` est exclu (`exclure`) ou hors des communs ; le plan du pilotage est rejeté ou en désaccord avec `wg_mesh.json`.
+
+Ports d'un pair sans webos : `GET /api/v1/webos/public/ports` y tombe sur le serveur nginx par défaut, qui répond 200 avec la page HTML « mauvais domaine ». Le journal le dit tel quel (« page HTML au lieu de la liste de ports (pas de webos sur ce pair) ») ; réponse vide ou corps non JSON ont aussi leur message. Dans tous ces cas, aucun port n'est ajouté ni retiré.
+
 Apparitions et disparitions (#3638) :
-- un pair sans webos ni plan du pilotage (box en profil mobile) est exposé par `admin.<box>` (nom de sa jonction dans `wg_mesh.json`), s'il répond ; jamais si le plan du pilotage est rejeté ou désigne une autre box ;
+- un pair sans webos ni plan du pilotage (box en profil mobile) est exposé par `admin.<box>` (nom de sa jonction dans `wg_mesh.json`), s'il répond ; jamais si le plan du pilotage est rejeté ou désigne une autre box (voir aussi `admin.<box>` d'office, #3686) ;
 - un pair dont la dernière poignée de main a plus de `retrait_disparus_h` heures (72 par défaut, `0` : jamais ; une poignée à 0 après remontée de l'interface vaut « inconnu ») perd ses noms et ports relayés ; il reste dans le maillage (l'oublier reste un geste de l'administrateur) et retrouve ses noms à son retour ;
 - une jonction d'un pair neuf (ou sa validation) pose `/var/lib/secubox/p2p/relais.demande` : `secubox-relais-maillage-demande.path` lance la synchronisation sans attendre l'heure (au plus une passe ainsi déclenchée toutes les 5 min) ; un pair « à valider » n'est jamais exposé.
 
@@ -271,6 +275,27 @@ puis toutes les minutes, ±10 s ; charge sur le maître : au plus 32 requêtes p
   la sortie `(none)` de `wg show allowed-ips` pour une sonde.
 - Variables `SBX_PAIRS_*` (dont `SBX_PAIRS_MAITRE_URL`) : réservées aux tests ; ne jamais les poser en production,
   `SBX_PAIRS_MAITRE_URL` remplaçant l'adresse du maître.
+
+## Nœud distant, hors du LAN (#3742)
+
+Un nœud placé dans une autre maison (derrière une autre box) joint le maître par Internet (`sbx-mesh-join admin.gk2.secubox.in
+<jeton>`) : le script se déclare alors `"distant": true` dans la requête de jonction (parent non local au sens de
+`es_adresse_locale`).
+
+- Côté maître, l'adresse annoncée par un nœud distant (celle de SON LAN) ne devient jamais un `Endpoint` ; le pair est marqué
+  `distant` dans `wg_mesh.json`, WireGuard apprend son adresse à la poignée de main.
+- Si le rendez-vous déclare `[wireguard] public_endpoint = "gk2.secubox.in:51822"` dans `/etc/secubox/p2p.toml` (nom DNS,
+  IPv4 ou `[IPv6]`, validé strictement : ce texte finit dans un fichier lu en root par wg-quick), l'offre WireGuard remise au
+  nœud distant porte `master_endpoint` et `persistent_keepalive = 25` ; le nœud écrit cet Endpoint et
+  `PersistentKeepalive = 25` (c'est lui qui appelle). Sans annonce valide remise (ou module p2p introuvable pour la
+  valider), la jonction distante **échoue** (code 5, message clair) : jamais de repli silencieux sur l'adresse jointe.
+  `PersistentKeepalive` est borné à 0..65535 (refus au-delà) dans `sbx-mesh-join` comme au rendu de la configuration ;
+  au rendu, une chaîne numérique d'un état existant est normalisée en entier.
+- Les nœuds du LAN ne reçoivent rien de plus : offre et configuration inchangées.
+- Migration : le postinst ne modifie jamais un `p2p.toml` existant (clé absente = aucune annonce, comportement d'avant) ; un
+  rendez-vous (`role = "master"`) sans annonce est seulement signalé.
+- Ouverture du port sur la Freebox : `secubox-freebox` (`POST /api/v1/freebox/maillage-distant` ou item d'autoconfiguration
+  « maillage distant »).
 
 ## Projection des pairs enrôlés pour le pilotage (#3126)
 

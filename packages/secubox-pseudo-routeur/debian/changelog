@@ -1,3 +1,79 @@
+secubox-pseudo-routeur (0.3.2-1~trixie1) trixie; urgency=medium
+
+  * Relais IPv6 : contrôles par tube sans grep -q (pipefail + SIGPIPE refusait la
+    bascule au hasard) (#3807).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 16:30:35 +0100
+
+secubox-pseudo-routeur (0.3.1-1~trixie1) trixie; urgency=medium
+
+  * Relais IPv6 : préfixe explicite dans dhcp-range (constructor: n annonçait rien
+    sur gk2) ; bascule et sonde exigent la preuve que les annonces partent (#3807).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 15:22:42 +0100
+
+secubox-pseudo-routeur (0.3.0-1~trixie1) trixie; urgency=medium
+
+  * Relais IPv6 par next hop Freebox (#3807), section [relais_ipv6], inactif
+    par défaut. Rôle routeur : relais6-preparer / relais6-retirer / relais6-etat
+    (drop-in networkd adresse fixe + route via la Freebox, dnsmasq RA dédié
+    secubox-relais6-ra.service, table nft inet secubox_relais6 sans redirections
+    ICMPv6). Rôle repli : relais6-basculer (sonde d'abord) / relais6-revenir,
+    minuterie pseudo-routeur-relais6-sonde (60 s, retour au 3e échec).
+  * API GET /relais6, POST /relais6/basculer et /relais6/revenir (admin) ;
+    panneau « Relais IPv6 » de la page (CSP recalculée).
+  * Rôle « tout » (une seule box routeur et repli, sonde du routage local,
+    adresse fixe déjà posée jamais doublée) ; sonde armée avant la bascule et
+    désarmée seulement après un retour réussi ; preparer défait tout en cas
+    d'échec ; verrou flock ; dnsmasq limité à lan_if (user/group explicites).
+  * Depends secubox-freebox (>= 0.8.4), dnsmasq-base ; sudoers nexthop-lire,
+    nexthop-regler.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 16:30:00 +0100
+
+secubox-pseudo-routeur (0.2.2-1~trixie1) trixie; urgency=medium
+
+  * Activer / retour lancés depuis la page : relance en tâche systemd transitoire,
+    hors du bac à sable de l API (/etc en lecture seule) (#3803).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 13:43:22 +0100
+
+secubox-pseudo-routeur (0.2.1-1~trixie1) trixie; urgency=medium
+
+  * Activer arme lui-même la sonde de secours puis ne bascule le DHCP que si
+    son premier contrôle réussit ; le retour à la Freebox désarme la sonde (#3803).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 13:40:54 +0100
+
+secubox-pseudo-routeur (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Page d'administration refaite sur la maquette approuvée (coque Aurora, CSP par
+    hachage) : état, passerelle distribuée lue, contrôle de secours et historique,
+    compteurs forward, appareils par MAC (zone NAC, passe par gk2, IPv6 actif sans
+    part inventée), aperçu, activation confirmée, essai à blanc du retour, journal (#3803).
+  * API : GET /etat (etat-complet), GET /appareils, POST /retour, POST /tester-retour ;
+    ctl etat-complet, appareils, tester-retour ; ensemble dynamique vus_lan (15 min) ;
+    sonde-secours garde l'historique des 20 derniers contrôles (#3803).
+  * GET /appareils réservé à l'administrateur (/etat ne rend que des comptes) ; règle sudoers
+    étroite root -> secubox-freebox pour freeboxctl lire-passerelle (#3803).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 14:00:00 +0100
+
+secubox-pseudo-routeur (0.1.3-1~trixie1) trixie; urgency=medium
+
+  * Chaine forward limitee au trafic entre par l'interface LAN (lan_if du TOML,
+    sinon interface du sous-reseau LAN ; generation refusee si inconnue) : br-lxc,
+    wg et maillage ne sont jamais touches ; policy accept, non classes acceptes,
+    seuls blocked et quarantine_zone jetes (copies locales des ensembles NAC, la
+    reference inter-table etait refusee par nft) (#3803).
+  * pseudo-routeurctl apercu + GET /apercu : voisins LAN non classes, informatif (#3803).
+  * Activation idempotente (table supprimee puis redeclaree en une transaction) ;
+    retour-freebox supprime la table et le fichier persistant ; exemple TOML, README (#3803).
+  * activer-transfert : temporaire valide par nft -c puis mv atomique ; retour-freebox
+    signale et audite une table restante sans bloquer le retour DHCP (#3803).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 12:00:00 +0100
+
 secubox-pseudo-routeur (0.1.2-1~trixie1) trixie; urgency=medium
 
   * Activation des unités hors du test /run/systemd/system (deb-systemd-helper enable) : dans le chroot des images

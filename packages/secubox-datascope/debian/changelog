@@ -1,0 +1,79 @@
+secubox-datascope (0.3.2-1~trixie1) trixie; urgency=medium
+
+  * Tâches de fond (ref #4036) : secubox-datascope-collect passe(nt) dans la tranche basse
+    priorité secubox-taches.slice de secubox-core (CPUWeight/IOWeight 20),
+    hors file FIFO (profil AppArmor propre ou ExecStart multiples).
+    Dépend de secubox-core (>= 1.8.50~).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 12:00:00 +0100
+
+secubox-datascope (0.3.1-1~trixie1) trixie; urgency=medium
+
+  * Enregistreur (ref #3921) : bouton ↻, lecture en boucle. La reprise se fait
+    aux relevés déjà en cache : aucune lecture de plus sur la box. Arrêt à
+    l'onglet caché, comme la lecture simple.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 17:00:00 +0100
+
+secubox-datascope (0.3.0-1~trixie1) trixie; urgency=medium
+
+  * Vue « Carte » (#3921, #3945) : origine géographique estimée des populations
+    (adresses × part), liste des pays avec mini-série de 24 h, fiche d'un pays
+    (populations et leurs réseaux), au clavier et au doigt. Estimation
+    incomplète dite : trois pays au plus par population ; reste, populations
+    sans origine ou repliées comptés ; pays non rendu = non mesuré, jamais 0.
+  * L'enregistreur pilote la carte ; en direct et au repos, pouls.js (#3945)
+    recule sur les relevés complets des 24 dernières heures (12 lectures au plus).
+  * Copies identiques testées : pouls.js (secubox-hub), carte-monde.js
+    (carte.js de secubox-live).
+  * Relecture : rayon exact en relecture, pas de pouls sur un relevé périmé ou en
+    panne, traces jamais comptées 0, plafonds des réseaux dits.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 14:00:00 +0100
+
+secubox-datascope (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Vue « Paysage » (#3921) : graphe des menaces tiré du relevé des populations
+    du WAF (populations.json) : populations, réseaux, classes, cibles, CVE,
+    pays ; compteurs cumulés par population, part bannie, fiche, synthèse et
+    fil des changements, lisible à 1280 et 400 px, au clavier et au doigt.
+  * Connecteur « paysage », table des instantanés (migration 0002-paysage) :
+    un instantané compressé à chaque nouveau relevé (toutes les 30 min),
+    différentiel avec le précédent, éclaircissement à un par heure au-delà de
+    48 h, conservation 30 jours, budget de 60 Mio ; un instantané illisible ne
+    bloque plus l'écriture (sans_precedent).
+  * API : GET paysage, paysage/chronologie (differences=N), paysage/instantane/{ts},
+    paysage/difference, paysage/tendance/{id} ; champs reference_partiel,
+    sans_precedent, illisibles ; toutes gardées par require_jwt, lecture seule.
+  * Compteurs à histogrammes (24 h, 7 j), tendance par population, écarts
+    signalés partiels ou non mesurés ; repères partagés (reperes.js).
+  * Enregistreur à rembobinage : lecture, pause, pas, vitesses, fenêtre 48 h ou
+    30 j, comparaison 24 h, 7 j ou date, badges apparu, disparu, hausse et
+    baisse, fantômes ; pannes contournées, onglet caché = pause.
+  * AppArmor : lecture de /var/lib/secubox/waf/populations.json (r seulement).
+  * postinst : ACL setfacl u:secubox-datascope:--x sur /var/lib/secubox/waf à
+    chaque configure (traversée seule, silencieuse si absent) ; prerm remove
+    la retire. Recommends: acl.
+  * Comptes visés masqués (« ger… ») gardés comme cibles : mêmes nombres que le
+    relevé ; « hébergée sur » réservé aux services connus de la topologie.
+  * État et motif du relevé publiés sous la source « paysage » (GET sources,
+    overview.json) et affichés dans la page.
+  * Limites : un instantané toutes les 30 min, historique court au début.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 12:00:00 +0100
+
+secubox-datascope (0.1.1-1~trixie1) trixie; urgency=medium
+
+  * AppArmor : verrou de lecture (rk) sur la base du NAC et ses -wal/-shm.
+    Sans lui, SQLite répondait « database is locked » même en mode=ro et la
+    source Network restait inaccessible (constaté sur gk2, ref #3853).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 08:01:38 +0100
+
+secubox-datascope (0.1.0-1~trixie1) trixie; urgency=medium
+
+  * SBXOS DataScope V0.1 (#3853) : squelette du paquet, API locale gardée sur
+    /run/secubox/datascope.sock, collecteur et minuterie (60 s), route nginx,
+    profil AppArmor, compte dédié.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 10:00:00 +0100

@@ -1,3 +1,110 @@
+secubox-mail (2.17.2-1~trixie1) trixie; urgency=medium
+
+  * postinst : SRV Unbound posés seulement s'ils changent, checkconf puis fast_reload (secubox_unbound), plus de
+    reload-or-restart (coupure DNS à chaque mise à jour).
+  * mailctl services : dovecot, clamav-daemon et rspamd relancés seulement si leur surcharge a changé ou en échec
+    (ref #3941).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:33:22 +0100
+
+secubox-mail (2.17.1-1~trixie1) trixie; urgency=medium
+
+  * Conteneur mail : plus de frein 900M sous le plafond 1G avec échange interdit ; plafond 1G inchangé (celui que compte
+    la fenêtre #3925), échange borné à 256M, copie config.avant-3941, appliqué à chaud sans redémarrage (ref #3941).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:17:44 +0100
+
+secubox-mail (2.17.0-1~trixie1) trixie; urgency=medium
+
+  * Fenêtre de relance planifiée (ref #3925) : mailctl fenetre éveille le
+    conteneur mail laissé arrêté (lxc.start.auto=0), attend le port 25, le tient
+    90 min puis le remet en veille après vidange de la file active. Garde de
+    pression (mémoire, charge), instance unique (flock), marqueur de reprise par
+    un « mailctl start » humain, arrêt anticipé si la mémoire manque.
+    secubox-mail-fenetre.timer : 04:52, lundi 07:07 et 18:02. Inerte tant que
+    [fenetre] actif = false dans mail.toml (section ajoutée sans réécriture).
+  * Sûreté : n'arrête jamais qu'une instance démarrée par la fenêtre (état
+    STOPPED exact, identité PID+instant dans le marqueur, lxc.start.auto relu) ;
+    arrêt vérifié avec reprise puis lxc-stop -k ; ExecStopPost fenetre-fermer ;
+    bornes de temps sur lxc-attach/lxc-stop ; même garde mémoire dans toutes les
+    phases (1400 Mo pour éveiller, 350 Mo en tenue, 120 Mo critique) ; unité
+    alignée sur celles qui démarrent un LXC (sans ProtectKernelLogs) ; la mise à
+    jour du paquet ne redémarre pas la fenêtre ni ne réactive une minuterie
+    désactivée (imap-sync, fenetre) ; la veille se tait pendant l'ouverture.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 09:00:00 +0100
+
+secubox-mail (2.16.18-1~trixie1) trixie; urgency=medium
+
+  * Antispam rspamd désactivable (ref #3845) : mailctl antispam on|off|status,
+    routes /spam/status et /spam/enable|disable (require_jwt) que la page
+    appelait sans qu elles existent. « off » vide les milters puis arrête
+    rspamd ; la page prévient que la signature DKIM sortante est coupée aussi.
+    Gestes audités ; la veille ne relance pas un rspamd désactivé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 20 Nov 2026 15:02:56 +0100
+
+secubox-mail (2.16.17-1~trixie1) trixie; urgency=medium
+
+  * Postfix et Dovecot du conteneur repartent seuls après un échec (surcharge
+    Restart=on-failure, 5 essais / 10 min) ; rspamd et clamav-daemon tués en
+    premier par l'OOM (OOMScoreAdjust=500). Sur gk2, l'OOM du conteneur avait
+    tué le maître de Postfix le 19/11 : 31 h sans courrier ni alerte (ref #3842).
+  * mailctl veille + secubox-mail-veille.timer (5 min) : un service de courrier
+    en échec est relancé et journalisé ; s'il ne repart pas, l'unité est en
+    échec et visible dans le relevé de flotte (ref #3842).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 20 Nov 2026 14:30:03 +0100
+
+secubox-mail (2.16.16-1~trixie1) trixie; urgency=medium
+
+  * Minuteries autocrypt-sync et imap-sync (sans cible) : conteneur mail
+    arrêté ou endormi (module hors profil, sommeil) = « rien à faire »,
+    sortie 0, sans le réveiller ; une panne conteneur en marche reste une
+    panne, et un rapatriement demandé pour une boîte reste une erreur
+    (gk3, #3826).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 10:55:22 +0100
+
+secubox-mail (2.16.15-1~trixie1) trixie; urgency=medium
+
+  * Mémoire du conteneur mail : bloc unique réécrit (1G, haut 900M, sans swap) à la place des lignes
+    du budget #496 répétées (512M), appliqué à chaud ; rapatriement IMAP réactivé par la minuterie.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 08:30:52 +0100
+
+secubox-mail (2.16.14-1~trixie1) trixie; urgency=medium
+
+  * Rapatriement IMAP : fenêtre -t de dsync (dernier succès moins 3 jours,
+    14 jours sans succès connu). Sans elle, la liste entière d'une INBOX de
+    307 000 messages (~250 Mo) dépassait le plafond de 384 Mo du conteneur :
+    113 OOM le 16/11 sur gk2 (#3760). Index imapc sur disque
+    (/var/vmail/.imapc-index/<adresse>) : la fenêtre seule ne suffisait pas,
+    l'index en mémoire relisait toute la boîte distante à chaque passage.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 16 Nov 2026 10:13:31 +0100
+
+secubox-mail (2.16.12-1~trixie1) trixie; urgency=medium
+
+  * Rapatriement IMAP distant : le mot de passe ne passe plus en argument de
+    doveadm (`-o imapc_password=…` était lisible par tout compte de l'HÔTE,
+    `ps` voit les processus des conteneurs). Réglages imapc écrits par
+    l'entrée standard dans un fichier 0600 du conteneur (umask 077), inclus
+    par `doveadm -c`, effacé après chaque synchronisation (ref #3739).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 12:10:00 +0100
+
+secubox-mail (2.16.11-1~trixie1) trixie; urgency=medium
+
+  * Rapatriement IMAP à sens unique (doveadm sync -1 -R) : en double sens,
+    dsync voulait accorder le GUID des dossiers créés des deux côtés
+    (« Backend didn't update mailbox Sent GUID »), échec à chaque passage
+    depuis le 06/11 sur gk2. Rien n'est supprimé en local ni renvoyé vers
+    la boîte distante. Minuterie sur l'horloge (OnCalendar=*:0/15) : elle
+    ne peut plus s'arrêter après un échec (ref #3693, ref #3692).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 13 Nov 2026 05:31:02 +0100
+
 secubox-mail (2.16.10-1~trixie1) trixie; urgency=medium
 
   * Conteneur mail sans privilèges (ref #3667) : `mailctl services` pose la surcharge du bac à

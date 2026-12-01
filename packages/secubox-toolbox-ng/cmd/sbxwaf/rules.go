@@ -65,6 +65,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"regexp"
 
@@ -97,6 +98,14 @@ type compiledPattern struct {
 	desc string
 	// severity is inherited from the parent category at compile time.
 	severity string
+	// champ (#4020) : champ lu par ce motif — "" (texte joint historique :
+	// chemin, requête, corps, UA), champChemin, champRequete, champUA,
+	// champCorps. Un motif de la bibliothèque ancré (« ^…$ ») ne vaut que
+	// sur son champ.
+	champ uint8
+	// uaBit (#4020) : rang de ce motif parmi les motifs d'UA mémoïsés
+	// (memoUA), -1 sinon.
+	uaBit int8
 }
 
 // compiledCategory is one loaded WAF category with all its compiled patterns.
@@ -104,7 +113,26 @@ type compiledCategory struct {
 	name     string
 	severity string
 	mode     string // modeBlock | modeDetect — never empty after loadFile
+	// banSeuil / banDuree (#3732) : seuil et durée de ban propres à une
+	// catégorie escalate. 0 = absent ou hors bornes → réglages globaux
+	// (-escalate-threshold, -nft-ban-duration).
+	banSeuil int
+	banDuree time.Duration
+	// sondeCMS (#4019) : CMS dont la catégorie décrit les chemins par défaut
+	// ("wordpress", "drupal", "joomla", "web"). Vide = catégorie ordinaire.
+	sondeCMS string
 	patterns []compiledPattern
+	// exacts (#4020) : motifs « ^littéral$ » sur le chemin, indexés par leur
+	// littéral en minuscules (une consultation de table au lieu de N regex).
+	// Ils restent comptés dans patterns pour Integrite, mais n'y sont pas
+	// évalués (exactsIdx marque leurs positions).
+	exacts map[string]int
+	// bib (#4020) : la catégorie vient de la bibliothèque figée (OWASP CRS,
+	// modèles Nuclei) ; ses motifs portent famille et techno.
+	bib bool
+	// infos (#4020) : famille et techno de chaque motif de la bibliothèque,
+	// par identifiant. Nil hors bibliothèque.
+	infos map[string]infoBib
 	// structurelles : signatures lues sur le ResultatMultipart de l'analyseur
 	// (#3257). Jamais consultees par MatchDetail.
 	structurelles []signatureStructurelle
@@ -128,6 +156,8 @@ type DetectionStructurelle struct {
 	RuleID    string
 	Severity  string
 	CVE       string
+	// Mode (#3741) : mode de la catégorie (detect, escalate, block).
+	Mode string
 }
 
 // parametreRequis donne, par controle connu, le parametre entier obligatoire
@@ -207,9 +237,10 @@ func compileStructurel(brut json.RawMessage, mode string) (signatureStructurelle
 	if sj.ID == "" {
 		return signatureStructurelle{}, "", errStructurel("id vide")
 	}
-	if mode != modeDetect {
-		return signatureStructurelle{}, sj.ID, errStructurel("categorie en mode " + mode + " : l'analyse en flux ne peut que detecter")
-	}
+	// #3741 : une signature structurelle se charge dans les trois modes. Elle
+	// est évaluée APRÈS le relais (la requête a déjà atteint le backend) : en
+	// escalate elle nourrit le compteur de la catégorie, en block elle bannit
+	// l'adresse (analyserRequetePHP). Le mode n'est plus un motif de rejet.
 	requis, connu := parametreRequis[sj.Check]
 	if !connu {
 		return signatureStructurelle{}, sj.ID, errStructurel("controle inconnu " + strconv.Quote(sj.Check))
@@ -390,6 +421,11 @@ type rulesData struct {
 	// inconnu, sous la forme <categorie>/<id>:<service>.
 	avertis []string
 
+	// memo (#4020) : verdicts des motifs d'UA par UA (bornée, neuve à
+	// chaque rechargement) ; uaMotifs leurs regex, dans l'ordre des bits.
+	memo     *memoUA
+	uaMotifs []*regexp.Regexp
+
 	// ind : indicateurs lus sur le chemin de chaque requête, calculés une
 	// fois par calculerIndicateurs à la fin du chargement (passe finale I1).
 	ind indicateursPHP
@@ -503,6 +539,10 @@ func loadRulesJSON(path string) *rulesData {
 		ID      string `json:"id"`
 		Pattern string `json:"pattern"`
 		Desc    string `json:"desc"`
+		// #4020 : champ lu, et pour la bibliothèque famille et techno visée.
+		Champ   string `json:"champ"`
+		Famille string `json:"famille"`
+		Techno  string `json:"techno"`
 	}
 	type categoryJSON struct {
 		Name     string        `json:"name"`
@@ -510,9 +550,18 @@ func loadRulesJSON(path string) *rulesData {
 		Enabled  *bool         `json:"enabled"` // pointer: nil means absent (default true)
 		Mode     *string       `json:"mode"`    // pointer: nil means absent (default block)
 		Patterns []patternJSON `json:"patterns"`
+		// Bibliotheque (#4020) : catégorie issue de la bibliothèque figée.
+		Bibliotheque bool `json:"bibliotheque"`
 		// Brut : une forme inattendue est rejetee nommement plus bas, elle ne
 		// doit pas faire sauter la categorie entiere (ses motifs regex).
 		Structural json.RawMessage `json:"structural"`
+		// Bruts : une valeur de mauvais type est ignorée avec avertissement,
+		// elle ne fait pas sauter la catégorie entière.
+		BanSeuil json.RawMessage `json:"ban_seuil"`
+		BanDuree json.RawMessage `json:"ban_duree"`
+		// SondeCMS (#4019) : catégorie de sonde d'un CMS absent. Brut : une
+		// valeur qui n'est pas un nom simple est ignorée, la catégorie reste.
+		SondeCMS json.RawMessage `json:"sonde_cms"`
 	}
 
 	// Use a simple ordered parse: json.Decoder over the categories object,
@@ -576,10 +625,13 @@ func loadRulesJSON(path string) *rulesData {
 			name:     cat.Name,
 			severity: sev,
 			mode:     mode,
+			bib:      cat.Bibliotheque,
 		}
 		if cc.name == "" {
 			cc.name = catID
 		}
+		cc.banSeuil, cc.banDuree = lireParamsBan(catID, cat.BanSeuil, cat.BanDuree)
+		cc.sondeCMS = lireSondeCMS(catID, cat.SondeCMS)
 
 		for _, p := range cat.Patterns {
 			if p.Pattern == "" {
@@ -598,12 +650,39 @@ func loadRulesJSON(path string) *rulesData {
 				data.rejetes = append(data.rejetes, catID+"/"+p.ID)
 				continue
 			}
-			cc.patterns = append(cc.patterns, compiledPattern{
+			champ, champOK := champsMotif[p.Champ]
+			if !champOK {
+				// Champ inconnu : le motif ne vaudrait sur rien de prévu. Rejeté
+				// NOMMÉMENT, comme une regex qui ne compile pas.
+				log.Printf("sbxwaf/rules: category %q pattern %q: champ %q inconnu (skipped)", catID, p.ID, p.Champ)
+				data.rejetes = append(data.rejetes, catID+"/"+p.ID)
+				continue
+			}
+			cp := compiledPattern{
 				id:       p.ID,
 				re:       re,
 				desc:     p.Desc,
 				severity: sev,
-			})
+				champ:    champ,
+				uaBit:    -1,
+			}
+			if champ == champUA && len(data.uaMotifs) < memoUABits {
+				cp.uaBit = int8(len(data.uaMotifs))
+				data.uaMotifs = append(data.uaMotifs, re)
+			}
+			if cc.bib {
+				cc.bibInfo(p.ID, p.Famille, p.Techno)
+			}
+			if lit, ok := litteralExact(p.Pattern); ok && champ == champChemin {
+				if cc.exacts == nil {
+					cc.exacts = map[string]int{}
+				}
+				if _, deja := cc.exacts[lit]; !deja {
+					cc.exacts[lit] = len(cc.patterns)
+				}
+				cp.re = nil // évalué par la table, jamais par la boucle
+			}
+			cc.patterns = append(cc.patterns, cp)
 			total++
 		}
 
@@ -650,6 +729,7 @@ func loadRulesJSON(path string) *rulesData {
 	}
 
 	data.ind = calculerIndicateurs(data)
+	data.memo = nouveauMemoUA()
 	log.Printf("sbxwaf/rules: loaded %d patterns in %d categories from %s", total, len(data.cats), path)
 	if len(data.rejetes) > 0 {
 		// « ALERTE » et non « info » : des motifs ecrits et livres ne
@@ -713,6 +793,115 @@ func unquotePlus(s string) string {
 	return decoded
 }
 
+// Bornes des réglages de ban par catégorie (#3732).
+const (
+	banSeuilMin = 1
+	banSeuilMax = 10
+	banDureeMin = time.Hour
+	banDureeMax = 168 * time.Hour
+)
+
+// lireParamsBan lit "ban_seuil" et "ban_duree" d'une catégorie. Une valeur
+// absente donne 0 (réglage global) en silence ; une valeur présente mais
+// illisible ou hors bornes donne aussi 0, avec un avertissement : jamais de
+// panique, jamais une sanction plus dure ou plus molle que prévu.
+func lireParamsBan(catID string, seuilBrut, dureeBrute json.RawMessage) (int, time.Duration) {
+	seuil := 0
+	if len(seuilBrut) > 0 && string(seuilBrut) != "null" {
+		var n int
+		if err := json.Unmarshal(seuilBrut, &n); err != nil || n < banSeuilMin || n > banSeuilMax {
+			log.Printf("sbxwaf/rules: category %q: ban_seuil %s ignoré (entier %d à %d attendu) — seuil global",
+				catID, string(seuilBrut), banSeuilMin, banSeuilMax)
+		} else {
+			seuil = n
+		}
+	}
+	var duree time.Duration
+	if len(dureeBrute) > 0 && string(dureeBrute) != "null" {
+		var txt string
+		err := json.Unmarshal(dureeBrute, &txt)
+		var d time.Duration
+		if err == nil {
+			d, err = time.ParseDuration(txt)
+		}
+		if err != nil || d < banDureeMin || d > banDureeMax {
+			log.Printf("sbxwaf/rules: category %q: ban_duree %s ignoré (durée de %s à %s attendue) — durée globale",
+				catID, string(dureeBrute), banDureeMin, banDureeMax)
+		} else {
+			duree = d
+		}
+	}
+	return seuil, duree
+}
+
+// ParamsBan rend le seuil et la durée de ban propres à la catégorie cat (0, 0
+// si absents, hors bornes ou catégorie inconnue).
+func (r *Rules) ParamsBan(cat string) (int, time.Duration) {
+	r.mu.RLock()
+	cur := r.current
+	r.mu.RUnlock()
+	if cur == nil {
+		return 0, 0
+	}
+	for _, c := range cur.cats {
+		if c.id == cat {
+			return c.data.banSeuil, c.data.banDuree
+		}
+	}
+	return 0, 0
+}
+
+// SondeCMS rend le CMS d'une catégorie de sonde de CMS (#4019), "" sinon.
+func (r *Rules) SondeCMS(cat string) string {
+	r.mu.RLock()
+	cur := r.current
+	r.mu.RUnlock()
+	if cur == nil {
+		return ""
+	}
+	for _, c := range cur.cats {
+		if c.id == cat {
+			return c.data.sondeCMS
+		}
+	}
+	return ""
+}
+
+// CategoriesSondeCMS rend l'ensemble des catégories de sonde de CMS (#4019).
+func (r *Rules) CategoriesSondeCMS() map[string]bool {
+	r.mu.RLock()
+	cur := r.current
+	r.mu.RUnlock()
+	out := map[string]bool{}
+	if cur == nil {
+		return out
+	}
+	for _, c := range cur.cats {
+		if c.data.sondeCMS != "" {
+			out[c.id] = true
+		}
+	}
+	return out
+}
+
+// nomCMS : un nom de CMS est un mot simple en minuscules (il entre dans la
+// catégorie du ban, « cms_sonde:<nom> »).
+var nomCMS = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
+
+// lireSondeCMS lit "sonde_cms" (#4019). Absent ou invalide → "" (catégorie
+// ordinaire), avec avertissement si la valeur est présente mais invalide.
+func lireSondeCMS(catID string, brut json.RawMessage) string {
+	if len(brut) == 0 {
+		return ""
+	}
+	var nom string
+	if err := json.Unmarshal(brut, &nom); err != nil || !nomCMS.MatchString(nom) {
+		log.Printf("sbxwaf/rules: catégorie %s : sonde_cms %s invalide, ignoré", catID, string(brut))
+		return ""
+	}
+	return nom
+}
+
 // Match checks the request against all compiled WAF rules (all modes). See the
 // package doc for scan-target and iteration semantics. Equivalent to
 // MatchModes(..., includeBlock=true).
@@ -769,20 +958,31 @@ func (r *Rules) MatchExcept(method, rawPath, rawQuery, body, ua string, includeB
 func (r *Rules) MatchDetail(method, rawPath, rawQuery, body, ua string, includeBlock bool, exclure map[string]bool) (cat, sev, mode, ruleID string, hit bool) {
 	decodedPath := unquotePlus(rawPath)
 	decodedQuery := unquotePlus(rawQuery)
-	scanParts := []string{decodedPath, decodedQuery, body, ua}
+	// #4020 : chaque champ est mis en minuscules À PART, puis joint : le texte
+	// joint est identique à l'ancien (ToLower d'une jointure par espaces), et
+	// les motifs de la bibliothèque lisent leur seul champ sans recalcul.
+	ch := champsRequete{
+		chemin:  strings.ToLower(decodedPath),
+		requete: strings.ToLower(decodedQuery),
+		corps:   strings.ToLower(body),
+		ua:      strings.ToLower(ua),
+	}
+	scanParts := []string{ch.chemin, ch.requete, ch.corps, ch.ua}
 
 	// Variante normalisée (voir replierchemin.go). Elle est AJOUTÉE, jamais
 	// substituée : tout ce que le décodage simple attrapait aujourd'hui
 	// continue d'être attrapé, et on ne gagne que des prises. La quasi-totalité
 	// du trafic ne produit aucune variante et ne paie donc rien.
 	if v := varianteNormalisee(rawPath, decodedPath); v != "" {
-		scanParts = append(scanParts, v)
+		ch.cheminV = strings.ToLower(v)
+		scanParts = append(scanParts, ch.cheminV)
 	}
 	if v := varianteNormalisee(rawQuery, decodedQuery); v != "" {
-		scanParts = append(scanParts, v)
+		ch.requeteV = strings.ToLower(v)
+		scanParts = append(scanParts, ch.requeteV)
 	}
 
-	scanText := strings.ToLower(strings.Join(scanParts, " "))
+	scanText := strings.Join(scanParts, " ")
 
 	r.mu.RLock()
 	cur := r.current
@@ -791,6 +991,7 @@ func (r *Rules) MatchDetail(method, rawPath, rawQuery, body, ua string, includeB
 	if cur == nil {
 		return "", "", "", "", false
 	}
+	ch.donnees = cur
 
 	for _, c := range cur.cats {
 		if !includeBlock && c.data.mode == modeBlock {
@@ -799,8 +1000,29 @@ func (r *Rules) MatchDetail(method, rawPath, rawQuery, body, ua string, includeB
 		if exclure[c.id] {
 			continue
 		}
+		if c.data.exacts != nil {
+			if i, ok := c.data.exacts[ch.chemin]; ok {
+				p := c.data.patterns[i]
+				return c.id, p.severity, c.data.mode, p.id, true
+			}
+			if ch.cheminV != "" {
+				if i, ok := c.data.exacts[ch.cheminV]; ok {
+					p := c.data.patterns[i]
+					return c.id, p.severity, c.data.mode, p.id, true
+				}
+			}
+		}
 		for _, p := range c.data.patterns {
-			if p.re.MatchString(scanText) {
+			if p.re == nil {
+				continue // motif exact : déjà consulté dans la table
+			}
+			if p.champ == champTout {
+				if p.re.MatchString(scanText) {
+					return c.id, p.severity, c.data.mode, p.id, true
+				}
+				continue
+			}
+			if ch.touche(p) {
 				return c.id, p.severity, c.data.mode, p.id, true
 			}
 		}
@@ -885,8 +1107,8 @@ func (r *Rules) EvaluerStructurel(res ResultatMultipart) []DetectionStructurelle
 
 // EvaluerPHP rend toutes les signatures structurelles qui declenchent sur
 // l'entree : categories activees dans l'ordre du fichier, puis signatures dans
-// l'ordre, filtrees par service. Pur et sans effet de bord ; ne bloque rien
-// (mode detect seulement).
+// l'ordre, filtrees par service. Pur et sans effet de bord ; la sanction selon
+// le mode porté par chaque détection est décidée par l'appelant (#3741).
 func (r *Rules) EvaluerPHP(e *EntreePHP) []DetectionStructurelle {
 	r.mu.RLock()
 	cur := r.current
@@ -900,6 +1122,7 @@ func (r *Rules) EvaluerPHP(e *EntreePHP) []DetectionStructurelle {
 			if s.visePHP(e.Service) && s.declenche(e) {
 				out = append(out, DetectionStructurelle{
 					Categorie: c.id, RuleID: s.id, Severity: s.severity, CVE: s.cve,
+					Mode: c.data.mode,
 				})
 			}
 		}

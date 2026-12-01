@@ -58,6 +58,17 @@ case "$1" in
           usermod -aG actord-ingest "$u" || true
         fi
       done
+      # #3720 : groupe en LECTURE SEULE des fichiers publiés par sbx-actord (propositions, mesures, 0640) :
+      # sbxwaf (secubox-waf) et l'API du WAF (secubox) les lisent ; aucun fichier n'est inscriptible par ce groupe.
+      if ! getent group actord-lecture >/dev/null 2>&1; then
+        addgroup --system actord-lecture || true
+      fi
+      for u in secubox secubox-waf; do
+        if getent passwd "$u" >/dev/null 2>&1 \
+           && ! id -nG "$u" 2>/dev/null | tr ' ' '\n' | grep -qx actord-lecture; then
+          usermod -aG actord-lecture "$u" || true
+        fi
+      done
 
     # ── 2. Config directories ─────────────────────────────────────────────────
     # IMPORTANT: NEVER chmod the SHARED PARENTS /etc/secubox to 0750 — that
@@ -70,6 +81,13 @@ case "$1" in
     mkdir -p /etc/secubox/waf
     chown root:secubox-waf /etc/secubox/waf
     chmod 0750 /etc/secubox/waf
+    # #3919 : sbx-actord lit la surcharge reseaux-classes.toml de ce dossier. Il n'entre JAMAIS dans le groupe
+    # secubox-waf (écriture de waf-threats.log, #3720) : ACL nommée, en TRAVERSÉE seule (« x »), comme
+    # secubox-mirrornet sur /var/lib/secubox/waf. Absente : catalogue livré seul, sans erreur.
+    if command -v setfacl >/dev/null 2>&1; then
+      setfacl -m u:secubox-actord:x /etc/secubox/waf \
+        || echo "secubox-waf-ng: ACL de /etc/secubox/waf pour secubox-actord non posée (surcharge reseaux-classes.toml ignorée par actord)" >&2
+    fi
 
     mkdir -p /etc/secubox/waf/ca
     chown root:secubox-waf /etc/secubox/waf/ca
@@ -79,6 +97,103 @@ case "$1" in
     # traversable. Do NOT re-mode /etc/secubox/secrets to 0750 — the parent
     # /etc/secubox must stay 0755 (traversal constraint above).
     mkdir -p /etc/secubox/secrets
+
+    # ── 2a. Clés publiques des comptes de service (#3716) ────────────────────
+    # Arbre ROOT, hors de /etc/secubox (qui appartient au compte secubox) :
+    # compte_service refuse un dossier qui n'est pas à root ou qui est
+    # inscriptible par le groupe ou les autres. Les clés n'y sont posées que
+    # par le propriétaire (`wafctl cle-ai-ban ajouter`, root). Le paquet ne les
+    # vide JAMAIS : une mise à jour ne révoque pas la box de l'IA.
+    mkdir -p /etc/secubox-comptes-service
+    chown root:root /etc/secubox-comptes-service
+    chmod 0755 /etc/secubox-comptes-service
+    mkdir -p /etc/secubox-comptes-service/ai-ban
+    chown root:root /etc/secubox-comptes-service/ai-ban
+    chmod 0755 /etc/secubox-comptes-service/ai-ban
+    # Compte ai-filtres (#3732, `wafctl cle-ai-filtres ajouter`) : même règle.
+    mkdir -p /etc/secubox-comptes-service/ai-filtres
+    chown root:root /etc/secubox-comptes-service/ai-filtres
+    chmod 0755 /etc/secubox-comptes-service/ai-filtres
+    # Compte ai-lecture (#3720, `wafctl cle-ai-lecture ajouter`) : même règle.
+    mkdir -p /etc/secubox-comptes-service/ai-lecture
+    chown root:root /etc/secubox-comptes-service/ai-lecture
+    chmod 0755 /etc/secubox-comptes-service/ai-lecture
+
+    # ── 2b. Plages protégées de la box (#3450, #3716 ruling P2) ───────────────
+    # waf-blocs REFUSE tout ban de bloc /24 tant que protegees.env ne déclare pas
+    # les plages de la box : derrière un NAT, son adresse publique n'est sur
+    # aucune interface et la garde « box » ne la voit pas. Aucune source LOCALE
+    # fiable ne la donne (DNS public, ipify… : appels réseau, hors d'un postinst
+    # et hors de confiance). On sème donc un fichier COMMENTÉ qui dit quoi écrire
+    # et laisse les blocs refusés jusqu'à ce que l'administrateur pose sa ligne.
+    # Un fichier présent (repris par le preinst #3450, ou écrit à la main), même
+    # vide, n'est JAMAIS touché ; un lien n'est jamais suivi ni remplacé.
+    # >>> plages protégées (#3716)
+    _penv="${WAF_PROTEGEES_ENV:-/etc/secubox/waf/protegees.env}"
+    if [ ! -e "$_penv" ] && [ ! -L "$_penv" ]; then
+      _ptmp=$(mktemp "$_penv.XXXXXX")
+      cat > "$_ptmp" <<'PROTEGEES'
+# Plages protégées de cette box (#3450, #3716) : jamais bannies, ni par sbxwaf
+# (--actor-ban-protegees) ni par waf-blocs (ban d'adresse ou de bloc /24).
+#
+# À COMPLÉTER PAR L'ADMINISTRATEUR. Semé sans valeur par secubox-waf-ng : derrière
+# un NAT, l'adresse publique de la box n'est sur aucune interface et le paquet ne
+# la devine pas. Tant qu'aucune ligne SECUBOX_WAF_PROTEGEES n'est écrite ici,
+# tout ban de bloc /24 est REFUSÉ (garde_illisible) ; les bans d'adresse restent
+# possibles (les adresses des interfaces et les pairs WireGuard restent gardés).
+#
+# Une seule ligne (systemd ne garde que la dernière), plages séparées par des
+# virgules : l'adresse publique IPv4 de la box en /32, son préfixe IPv6, et tout
+# ce qui ne doit jamais être banni. Exemple (plages de documentation) :
+#   SECUBOX_WAF_PROTEGEES=203.0.113.7/32,2001:db8:1234::/56
+# Rien de plus à protéger : écrire la ligne vide SECUBOX_WAF_PROTEGEES=
+#
+# Pris en compte par waf-blocs à l'appel suivant, par sbxwaf au redémarrage de
+# secubox-waf-ng.
+PROTEGEES
+      chmod 0644 "$_ptmp"
+      mv -f "$_ptmp" "$_penv"
+    fi
+    # <<< plages protégées (#3716)
+
+    # ── 2c. Dossiers tmpfiles, AVANT tout démarrage d'unité (#3716) ───────────
+    # secubox-waf-blocs (rejeu) et sa veille déclarent
+    # ReadWritePaths=/var/lib/secubox-waf-blocs : absent, systemd ne monte pas
+    # leur espace de noms (226/NAMESPACE) ; et waf-blocs refuse un dossier d'état
+    # qui n'est pas root 0700. dh_installtmpfiles le crée aussi, mais plus tard,
+    # dans le bloc debhelper. Une AUTRE ligne du fichier peut échouer (sous
+    # /var/lib/secubox, « unsafe path transition », #3172) : on vérifie donc le
+    # seul dossier dont dépendent ces unités, et on le dit s'il manque.
+    if command -v systemd-tmpfiles >/dev/null 2>&1; then
+      systemd-tmpfiles --create secubox-waf-ng.conf >/dev/null || true
+    fi
+    if [ ! -d /var/lib/secubox-waf-blocs ] || [ -L /var/lib/secubox-waf-blocs ] \
+       || [ "$(stat -c '%u %a' /var/lib/secubox-waf-blocs)" != "0 700" ]; then
+      echo "secubox-waf-ng: ATTENTION — /var/lib/secubox-waf-blocs absent ou pas root 0700 : bans de bloc refusés, secubox-waf-blocs ne démarrera pas (systemd-tmpfiles --create secubox-waf-ng.conf)" >&2
+    fi
+    # Journal des gestes de l'IA : écrit par secubox-waf.service (compte secubox) PAR LE GROUPE secubox-waf, puisque
+    # secubox-waf-ng.service le rend à secubox-waf (chown -R) à chaque démarrage. Un journal créé en 0640 faisait
+    # retirer chaque ban aussitôt posé (motif « journal », gk2 le 14/11).
+    _jai=/var/lib/secubox/waf/ai-ban.jsonl
+    [ -f "$_jai" ] && [ ! -L "$_jai" ] && chmod 0660 "$_jai" || true
+    # Mémoire des leurres (#3734) : la 1.36.0/1.36.1 la posait dans /var/lib/secubox/waf, lisible par secubox-live.
+    # Elle vit désormais dans /var/lib/secubox-waf-leurres (0700 secubox, créé par tmpfiles ci-dessus) et se
+    # reconstruit depuis le journal des menaces.
+    rm -f /var/lib/secubox/waf/leurres.db /var/lib/secubox/waf/leurres.db-journal
+    # Indicateurs d'adresses (#3723) : publication vide créée si elle manque (wafctl, root, 0644), pour que cette box
+    # s'abonne aux indicateurs des pairs ; secubox-mirrornet la lit en TRAVERSANT seulement /var/lib/secubox/waf
+    # (ACL nommée « x », jamais le groupe du WAF). secubox-mirrornet pose la même ACL s'il est installé après.
+    if [ -d /var/lib/secubox/waf ] && [ ! -L /var/lib/secubox/waf ]; then
+      /usr/sbin/wafctl indices-init >/dev/null \
+        || echo "secubox-waf-ng: publication des indicateurs d'adresses non créée (wafctl indices-init)" >&2
+      if getent passwd secubox-mirrornet >/dev/null 2>&1 && command -v setfacl >/dev/null 2>&1; then
+        setfacl -m u:secubox-mirrornet:x /var/lib/secubox/waf \
+          || echo "secubox-waf-ng: ACL de /var/lib/secubox/waf pour secubox-mirrornet non posée" >&2
+      fi
+    fi
+    if [ ! -d /var/lib/secubox-waf-leurres ] || [ -L /var/lib/secubox-waf-leurres ]; then
+      echo "secubox-waf-ng: ATTENTION — /var/lib/secubox-waf-leurres absent : la mémoire des leurres restera vide (systemd-tmpfiles --create secubox-waf-ng.conf)" >&2
+    fi
 
       # ── Secret HMAC des identifiants (#1240, corrélation multi-couche) ────────
       # authwatch apporte au graphe d'acteurs le COMPTE VISÉ — l'axe le plus
@@ -96,6 +211,39 @@ case "$1" in
         if getent passwd secubox-waf >/dev/null 2>&1; then
           chown secubox-waf:secubox-waf /etc/secubox/secrets/actor-credential 2>/dev/null || true
         fi
+      fi
+
+      # #4021 : clé HMAC des jetons et laissez-passer du défi de calcul. 32 octets aléatoires, secubox-waf 0600, créée si absente,
+      # jamais régénérée (la tourner invalide seulement les laissez-passer en cours) ; jamais écrite dans un journal.
+      if [ ! -s /etc/secubox/secrets/waf-defi-calcul.key ]; then
+        ( umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n" \
+            > /etc/secubox/secrets/waf-defi-calcul.key ) 2>/dev/null || true
+      fi
+      if [ -s /etc/secubox/secrets/waf-defi-calcul.key ]; then
+        chmod 0600 /etc/secubox/secrets/waf-defi-calcul.key 2>/dev/null || true
+        if getent passwd secubox-waf >/dev/null 2>&1; then
+          chown secubox-waf:secubox-waf /etc/secubox/secrets/waf-defi-calcul.key 2>/dev/null || true
+        fi
+      fi
+
+      # #3795 : clé du HMAC des mots de passe tentés sur les leurres de service (veille V2). 32 octets aléatoires,
+      # root:secubox 0640, créée si absente, JAMAIS tournée automatiquement (les empreintes de gk3 restent comparables).
+      # Lue directement par l'API (utilisateur secubox) ; jamais bloquante pour secubox-waf.service.
+      # Même création que l'oneshot secubox-waf-leurres-cle.service (activé ici, lancé avant secubox-waf.service).
+      # Clé d'une installation antérieure (root 0600) : remise à root:secubox 0640 SANS la régénérer.
+      if [ -s /etc/secubox/secrets/leurres-hmac.key ] && getent group secubox >/dev/null 2>&1; then
+        chown root:secubox /etc/secubox/secrets/leurres-hmac.key 2>/dev/null || true
+        chmod 0640 /etc/secubox/secrets/leurres-hmac.key 2>/dev/null || true
+      fi
+      /usr/sbin/secubox-waf-leurres-cle || true
+      if [ ! -s /etc/secubox/secrets/leurres-hmac.key ]; then
+        echo "secubox-waf-ng: ATTENTION — /etc/secubox/secrets/leurres-hmac.key absente : l'API du WAF rend mot_de_passe_hmac=null tant qu'elle manque" >&2
+        mkdir -p /var/log/secubox 2>/dev/null || true
+        printf '%s secubox-waf-ng postinst leurres-hmac-absente : clé non créée, mots de passe des leurres non exposés (HMAC null)\n' \
+          "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> /var/log/secubox/audit.log 2>/dev/null || true
+      fi
+      if [ -d /run/systemd/system ]; then
+        deb-systemd-helper enable secubox-waf-leurres-cle.service >/dev/null 2>&1 || true
       fi
 
     # ── 3. Log directories ────────────────────────────────────────────────────
@@ -148,13 +296,35 @@ case "$1" in
 
     # ── 5. AppArmor profile ───────────────────────────────────────────────────
     # Load and enforce the profile if AppArmor is present and active.
-    if command -v aa-enforce >/dev/null 2>&1 && \
-       [ -f /etc/apparmor.d/usr.sbin.sbxwaf ] && \
+    if [ -f /etc/apparmor.d/usr.sbin.sbxwaf ] && \
        [ -d /sys/kernel/security/apparmor ]; then
-      aa-enforce /etc/apparmor.d/usr.sbin.sbxwaf 2>/dev/null || true
+      sbx_aa=""
+      if command -v aa-enforce >/dev/null 2>&1; then
+        aa-enforce /etc/apparmor.d/usr.sbin.sbxwaf 2>/dev/null || true
+        sbx_aa=1
+      # #3919 : sans apparmor-utils, un profil déjà chargé au démarrage gardait ses anciennes règles (base ASN refusée).
+      elif grep -q '^/usr/sbin/sbxwaf ' /sys/kernel/security/apparmor/profiles 2>/dev/null; then
+        sbx_aa=1
+      fi
       # aa-enforce ne recharge PAS un profil déjà en enforce : sans ceci, une règle ajoutée par une mise à jour restait absente du noyau (le DNS des
       # robots d'indexation refusé en silence). Rechargement à chaud, sans redémarrer le démon.
-      apparmor_parser -r /etc/apparmor.d/usr.sbin.sbxwaf 2>/dev/null || true
+      if [ -n "$sbx_aa" ] && command -v apparmor_parser >/dev/null 2>&1; then
+        apparmor_parser -r /etc/apparmor.d/usr.sbin.sbxwaf 2>/dev/null \
+          || echo "secubox-waf-ng: profil AppArmor sbxwaf non rechargé (apparmor_parser -r /etc/apparmor.d/usr.sbin.sbxwaf)" >&2
+      fi
+    fi
+    # waf-blocs (#3716, P8) : profil livré en COMPLAIN (drapeau dans le fichier),
+    # chargé tel quel — jamais aa-enforce ici : il passe en enforce après le banc gk6.
+    if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1 \
+       && [ -f /etc/apparmor.d/usr.sbin.waf-blocs ]; then
+      apparmor_parser -r /etc/apparmor.d/usr.sbin.waf-blocs \
+        || echo "secubox-waf-ng: profil AppArmor waf-blocs non chargé (apparmor_parser -r /etc/apparmor.d/usr.sbin.waf-blocs)" >&2
+    fi
+    # secubox-waf-indices (#3723) : profil ENFORCE chargé AVANT la première passe de la minuterie.
+    if [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1 \
+       && [ -f /etc/apparmor.d/secubox-waf-indices ]; then
+      apparmor_parser -r /etc/apparmor.d/secubox-waf-indices \
+        || echo "secubox-waf-ng: profil AppArmor secubox-waf-indices non chargé (apparmor_parser -r /etc/apparmor.d/secubox-waf-indices)" >&2
     fi
 
     # ── 5b. Profils de vhost : services et vhosts livrés absents (#3193) ──────
@@ -165,15 +335,36 @@ case "$1" in
     # ajoute les SEULS services et vhosts livrés qui manquent ; aucune valeur de
     # l'opérateur n'est touchée, et rien n'est écrit (ni audité) s'il ne manque rien.
     #
-    # sbxwaf ne lit ce fichier qu'au démarrage (SIGHUP ne répare que nft) : la
-    # fusion se fait AVANT la section 6, dont le redémarrage inconditionnel le lui
-    # fait relire. Pas de redémarrage de plus ici : il en ferait deux.
+    # sbxwaf relit ce fichier à chaud (surveillerVhostProfiles, mtime, #3741) ; la
+    # fusion se fait quand même AVANT la section 6, dont le redémarrage
+    # inconditionnel le relit aussi. Pas de redémarrage de plus ici.
     if [ -x /usr/sbin/waf-profils-fusion ] && command -v python3 >/dev/null 2>&1; then
       sbx_fusion=0
       /usr/sbin/waf-profils-fusion || sbx_fusion=$?
       case "$sbx_fusion" in
         0|10) ;;
         *) echo "secubox-waf-ng: fusion des profils de vhost refusée (code $sbx_fusion) — /etc/secubox/waf/vhost_profiles.json laissé intact" >&2 ;;
+      esac
+    fi
+
+    # ── 5b bis. Sites PHP détectés (#3974) : première détection, qui reprend les anciens hôtes PHP cochés comme
+    # exceptions « forcer » (rien n'est retiré de la couverture). Avant la relance de la section 6. Échec non bloquant :
+    # l'ancien réglage reste en place, la tâche de fond de l'API refait la détection.
+    if [ -x /usr/lib/secubox/waf/waf-php-sites ] && [ -f /etc/secubox/waf/vhost_profiles.json ]; then
+      /usr/sbin/wafctl php-sites detecter </dev/null >/dev/null \
+        || echo "secubox-waf-ng: détection des sites PHP non faite (wafctl php-sites detecter), ancien réglage gardé" >&2
+    fi
+
+    # ── 5c. Règles du WAF (#1858, #3932) : AVANT l'unique relance de la section 6.
+    # Le postinst du composant les mettait à jour après elle et relançait sbxwaf
+    # une fois de plus quand elles avaient changé. Les livrées passent, les
+    # générées restent ; sauvegarde `.avant-<version>`.
+    if [ -x /usr/sbin/waf-rules-sync ]; then
+      sbx_regles=0
+      /usr/sbin/waf-rules-sync --version "${2:-nouveau}" || sbx_regles=$?
+      case "$sbx_regles" in
+        0|10) ;;
+        *) echo "secubox-waf-ng: mise à jour des règles refusée (code $sbx_regles) — /etc/secubox/waf/waf-rules.json laissé intact" >&2 ;;
       esac
     fi
 
@@ -184,7 +375,13 @@ case "$1" in
     # #3411 : activation HORS du test systemd — dans le chroot d'une image il est faux et l'unite restait
     # desactivee sur la box flashee ; deb-systemd-helper travaille sur le systeme de fichiers. Le demarrage reste conditionne.
     # Motif debhelper : un disable manuel de l'operateur survit a la mise a jour.
-    for _u in secubox-waf-ng.service secubox-waf-campaigns.timer; do
+    # #3716 : rejeu des bans de bloc (suit nftables.service ; démarré par le bloc debhelper) et veille de 60 s
+    # (minuterie : dh_installsystemd n'en génère rien, démarrée plus bas comme celle des campagnes).
+    # #3880 : garde du groupe de la socket d'Actor Intelligence et indicateurs des pairs (#3723) : minuteries elles aussi, restées
+    # désactivées (démarrées mais perdues au redémarrage) faute d'être dans cette liste.
+    for _u in secubox-waf-ng.service secubox-waf-campaigns.timer \
+              secubox-waf-blocs.service secubox-waf-blocs-veille.timer \
+              secubox-actord-ingest-garde.timer secubox-waf-indices.timer; do
       if deb-systemd-helper --quiet was-enabled "$_u"; then
         deb-systemd-helper enable "$_u" >/dev/null || true
       else
@@ -208,32 +405,149 @@ case "$1" in
       fi
 
       systemctl daemon-reload || true
-      # Fresh install starts it; upgrade restarts it (dpkg SIGTERMs the unit
-      # before this postinst runs, so `restart` — not `try-restart` — is needed
-      # to bring it back). HAProxy srv0 → 127.0.0.1:8085 keeps pointing at it.
-      systemctl restart secubox-waf-ng.service 2>/dev/null || true
+
+      # >>> avertir (#3932)
+      sbx_avertir() {
+        echo "secubox-waf-ng: ATTENTION — $*" >&2
+        if command -v logger >/dev/null 2>&1; then
+          logger -t secubox-waf-ng -p daemon.warning -- "$*" || true
+        fi
+      }
+      # La ligne de commande EFFECTIVE (unité + surcharge locale), mots séparés par des espaces.
+      sbx_execstart() {
+        systemctl show secubox-waf-ng.service -p ExecStart --value 2>/dev/null \
+          | sed -n 's/^{ path=[^;]* ; argv\[\]=\(.*\) ; ignore_errors=.*/\1/p' | tail -n 1
+      }
+      # <<< avertir (#3932)
+
+      # >>> drapeaux de la surcharge (#3932)
+      # Une surcharge qui redéfinit ExecStart (conf/honeypot.conf recopié à la
+      # main) garde l'ancienne liste : un drapeau ajouté à l'unité y reste sans
+      # effet, sans erreur (2026-10-07). On le DIT ; la surcharge n'est jamais
+      # modifiée : elle appartient à l'administrateur.
+      _unite=""
+      for _f in ${WAF_UNITE:-/usr/lib/systemd/system/secubox-waf-ng.service /lib/systemd/system/secubox-waf-ng.service}; do
+        if [ -f "$_f" ]; then _unite="$_f"; break; fi
+      done
+      _effectifs=$(sbx_execstart | grep -oE -- ' --?[a-z0-9-]+' | sed 's/^ -*//' | tr '\n' ' ' || true)
+      if [ -n "$_unite" ] && [ -n "$_effectifs" ]; then
+        _absents=""
+        for _d in $(sed -n '/^ExecStart=\/usr\/sbin\/sbxwaf/,/[^\\]$/p' "$_unite" | grep -oE -- '(^| )--[a-z0-9-]+' | sed 's/^ *-*//'); do
+          case " $_effectifs" in
+            *" $_d "*) ;;
+            *) _absents="$_absents --$_d" ;;
+          esac
+        done
+        if [ -n "$_absents" ]; then
+          sbx_avertir "la surcharge locale d'ExecStart (systemctl cat secubox-waf-ng) n'a pas ces drapeaux de l'unité, sans effet sur cette box :$_absents — modèle à jour : /usr/share/secubox/waf/honeypot.conf (surcharge laissée telle quelle)"
+        fi
+      fi
+      # <<< drapeaux de la surcharge (#3932)
+
+      # >>> vérification avant la relance (#3932)
+      # Le NOUVEAU binaire, la ligne de commande effective, le compte du service :
+      # drapeaux, règles, routes. Pendant ce temps l'ancien processus sert encore.
+      sbx_verifier() {
+        set -f
+        _mots=$(sbx_execstart)
+        # shellcheck disable=SC2086
+        set -- $_mots
+        set +f
+        [ "${1:-}" = "/usr/sbin/sbxwaf" ] || return 0   # surcharge d'un autre genre : rien à vérifier
+        shift
+        # La dernière ligne, comme systemd : une plage trop large doit être refusée ICI.
+        _plages=$(sed -n 's/^[[:space:]]*SECUBOX_WAF_PROTEGEES=//p' "${WAF_PROTEGEES_ENV:-/etc/secubox/waf/protegees.env}" 2>/dev/null | tail -n 1 | tr -d "\"'" || true)
+        _n=$#
+        while [ "$_n" -gt 0 ]; do
+          _m="$1"; shift
+          # shellcheck disable=SC2016
+          [ "$_m" = '${SECUBOX_WAF_PROTEGEES}' ] && _m="$_plages"
+          set -- "$@" "$_m"
+          _n=$((_n - 1))
+        done
+        # --verifier en TÊTE : après un mot sans tiret, il ne serait plus lu et le WAF démarrerait.
+        timeout 30 setpriv --reuid secubox-waf --regid secubox-waf --init-groups -- \
+          "${WAF_BINAIRE:-/usr/sbin/sbxwaf}" --verifier "$@" 2>&1
+      }
+      # Les propriétaires que l'unité reposera de toute façon (ExecStartPre) : sans eux, un journal à un autre
+      # compte, que la relance réparerait, ferait refuser la nouvelle version. Les liens ne sont pas suivis.
+      chown -R secubox-waf:secubox-waf /var/log/secubox/cookie-audit /var/log/secubox/waf 2>/dev/null || true
+      sbx_relancer=1
+      if ! _bilan=$(sbx_verifier) && systemctl is-active --quiet secubox-waf-ng.service; then
+        sbx_relancer=""
+        sbx_avertir "la nouvelle version ne peut pas démarrer ($(printf '%s\n' "$_bilan" | head -n 1)) : l'ancienne continue de servir, rien n'est relancé. Corriger, puis relancer l'unité secubox-waf-ng ; sans cela elle s'arrête au plus tard 12 h après son démarrage (RuntimeMaxSec) et ne repart pas."
+      fi
+      # <<< vérification avant la relance (#3932)
+
+      # UNE SEULE relance par mise à jour (#3932). Le 2026-11-24 il y en a eu deux
+      # (16:47 puis 16:48) : celle-ci et celle de l'extrait debhelper, désormais
+      # un simple `start` sans effet sur un service qui tourne (debian/rules,
+      # --no-restart-after-upgrade). `restart` et pas `try-restart` : il doit
+      # tourner au bout, première installation comprise.
+      if [ -n "$sbx_relancer" ]; then
+        systemctl restart secubox-waf-ng.service 2>/dev/null || true
+      fi
       # #1693 : VÉRIFIER qu'il tourne vraiment. Sur gk3, sbxwaf était tué par
       # seccomp dès le démarrage et bouclait (35 000+ redémarrages) sans que rien
       # ne le dise : `restart` rend la main avant que le processus ne meure. On
       # attend l'écoute sur 8085 et, si --nft-ban est actif, la chaîne de drop.
       # Avertissement seulement : un postinst en échec bloquerait apt et les
       # mises à jour nocturnes, qui sont justement le moyen de corriger.
-      sbx_ok=""
-      for _i in 1 2 3 4 5 6 7 8 9 10; do
-        if ss -ltn 2>/dev/null | grep -q '127.0.0.1:8085 '; then sbx_ok=1; break; fi
-        sleep 1
-      done
-      if [ -z "$sbx_ok" ]; then
-        echo "secubox-waf-ng: ATTENTION — sbxwaf n'écoute pas sur 127.0.0.1:8085 après redémarrage." >&2
+      # >>> réponse réelle (#3932)
+      # Le port s'ouvre AVANT le chargement : l'écoute ne prouve plus rien (un
+      # binaire qui panique ensuite, ou reste figé, l'a ouvert aussi). On exige une
+      # RÉPONSE HTTP (2xx, 3xx ou 4xx : 421 pour un nom sans route) et aucun
+      # redémarrage entre-temps. `Host: localhost` depuis la boucle locale : trafic
+      # de la box avec elle-même, ni menace ni anomalie au journal.
+      sbx_repond() {
+        _avant=$(systemctl show secubox-waf-ng.service -p NRestarts --value 2>/dev/null || true)
+        _code=000
+        _i=0
+        while [ "$_i" -lt "${WAF_ESSAIS:-12}" ]; do
+          _code=$(curl --noproxy '*' -s -o /dev/null -m 3 -w '%{http_code}' -H 'Host: localhost' http://127.0.0.1:8085/ 2>/dev/null) || _code=000
+          case "$_code" in 2??|3??|4??) break ;; esac
+          _i=$((_i + 1))
+          sleep 1
+        done
+        case "$_code" in 2??|3??|4??) ;; *) sbx_motif="aucune réponse HTTP valable (dernier code $_code)"; return 1 ;; esac
+        # Une panique juste après le premier service : RestartSec=5.
+        sleep "${WAF_REPOS:-6}"
+        _apres=$(systemctl show secubox-waf-ng.service -p NRestarts --value 2>/dev/null || true)
+        if [ "$_apres" != "$_avant" ] || ! systemctl is-active --quiet secubox-waf-ng.service; then
+          sbx_motif="le service redémarre en boucle ou s'est arrêté (NRestarts ${_avant:-?} puis ${_apres:-?})"
+          return 1
+        fi
+      }
+      sbx_motif=""
+      # <<< réponse réelle (#3932)
+      if ! sbx_repond; then
+        sbx_avertir "sbxwaf ne sert pas sur 127.0.0.1:8085 après la mise à jour : $sbx_motif"
         echo "  → systemctl status secubox-waf-ng ; systemctl show secubox-waf-ng -p NRestarts -p Result" >&2
-      elif systemctl show secubox-waf-ng.service -p ExecStart --value 2>/dev/null | grep -q -- '--nft-ban' \
-           && ! nft list chain inet secubox waf_drop 2>/dev/null | grep -q '@waf_ban'; then
-        echo "secubox-waf-ng: ATTENTION — sbxwaf tourne mais la chaîne nft inet secubox waf_drop est absente : aucun ban n'est appliqué." >&2
+      elif systemctl show secubox-waf-ng.service -p ExecStart --value 2>/dev/null | grep -q -- '--nft-ban'; then
+        # Le port s'ouvre avant la pose de la chaîne (#3932) : on lui laisse le temps.
+        sbx_ok=""
+        for _i in 1 2 3 4 5 6 7 8 9 10; do
+          if nft list chain inet secubox waf_drop 2>/dev/null | grep -q '@waf_ban'; then sbx_ok=1; break; fi
+          sleep 1
+        done
+        if [ -z "$sbx_ok" ]; then
+          echo "secubox-waf-ng: ATTENTION — sbxwaf tourne mais la chaîne nft inet secubox waf_drop est absente : aucun ban n'est appliqué (la veille réessaie toutes les 30 s)." >&2
+        fi
       fi
       # #1070 D : activer le timer de corrélation des campagnes + une première
       # passe immédiate pour que le tableau de bord ait des données tout de suite.
       systemctl start secubox-waf-campaigns.timer 2>/dev/null || true
       systemctl start secubox-waf-campaigns.service 2>/dev/null || true
+      # #3716 : veille des bans de bloc (60 s) ; le dossier d'état existe déjà (2c).
+      systemctl start secubox-waf-blocs-veille.timer 2>/dev/null || true
+      # #3723 : indicateurs d'adresses reçus des pairs (5 min). Ses appels sudo portent log_output (comme tous les
+      # alias SBX_WAF_*) sous ProtectSystem=strict : le journal d'E/S de sudo doit exister AVANT, sinon
+      # « -/var/log/sudo-io » est ignoré par ReadWritePaths, sudo ne peut pas le créer et refuse chaque commande.
+      if [ ! -e /var/log/sudo-io ] && [ ! -L /var/log/sudo-io ]; then
+        install -d -m 0700 -o root -g root /var/log/sudo-io
+      fi
+      systemctl start secubox-waf-indices.timer 2>/dev/null || true
+      systemctl start secubox-actord-ingest-garde.timer 2>/dev/null || true
     fi
 
     # ── 7. #1240 : vhost dédié actor.<domaine> (Renseignement) ─────────────────

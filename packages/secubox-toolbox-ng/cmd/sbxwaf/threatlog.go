@@ -40,6 +40,7 @@ import (
 	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/actor/emit"
 	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/actor/envelope"
 	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/actor/features"
+	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/reseau"
 )
 
 // ThreatRecord holds the fields for one WAF threat event.
@@ -72,6 +73,16 @@ type ThreatRecord struct {
 	// une observation (« detect ») ; Signaux porte des COMPTEURS seulement.
 	Mode    string
 	Signaux map[string]int
+
+	// HorsActeur (#3723) : la ligne n'est PAS émise vers sbx-actord. Une
+	// adresse redirigée vers le théâtre par le geste `leurre` ne doit nourrir
+	// ni score d'acteur ni mesure : ce n'est pas un signal d'attaque.
+	HorsActeur bool
+	// Servies (#3723) : requêtes servies par le leurre que la ligne représente (elle-même et celles qui n'ont pas
+	// été écrites depuis la précédente). La somme du champ compte les requêtes, pas le nombre de lignes.
+	Servies int64
+	// Indice (#4021) : empreinte d'automatisation renvoyée par la page de défi de calcul. INDICE seulement : jamais motif de ban seul.
+	Indice []string
 }
 
 // ThreatLog appends JSON threat records to a file, one per line.
@@ -81,6 +92,13 @@ type ThreatLog struct {
 	mu      sync.Mutex
 	emitter *emit.Emitter // #1240 : émission Actor Intelligence (facultative)
 	geo     *Geo          // #1240 : pays source, lecture locale (facultative)
+	reseau  classeur      // #3919 : ASN, opérateur et classe de réseau (facultatif)
+}
+
+// classeur est ce que le journal demande à l'annuaire de réseaux ;
+// *reseau.Annuaire le satisfait, un test y met un annuaire factice.
+type classeur interface {
+	Classer(ip string) reseau.Info
 }
 
 // NewThreatLog creates a ThreatLog that writes to path.
@@ -99,6 +117,17 @@ func (l *ThreatLog) SetEmitter(e *emit.Emitter) { l.emitter = e }
 // SetGeo branche (facultativement) la résolution du pays source. Sans elle, les
 // enveloppes partent sans pays — le graphe perd un axe, pas une couche.
 func (l *ThreatLog) SetGeo(g *Geo) { l.geo = g }
+
+// SetReseau branche (facultativement) l'annuaire de réseaux (#3919) : ASN,
+// opérateur et classe posés sur chaque ligne et dans l'enveloppe. Sans lui,
+// les lignes n'ont pas ces clés. Indépendant de l'émission vers actord.
+func (l *ThreatLog) SetReseau(a *reseau.Annuaire) {
+	if a == nil {
+		l.reseau = nil
+		return
+	}
+	l.reseau = a
+}
 
 // sevToInt projette la sévérité WAF (low/medium/high/critical) sur 0..100.
 // « audit » vaut 10 (#3257) : une ligne d'état (body-inspect-truncated,
@@ -145,6 +174,7 @@ func entryToEnvelope(e *logEntry) *envelope.Envelope {
 	// eux que deux adresses au même outil se rapprochent, même quand l'une
 	// ment sur son User-Agent et l'autre non.
 	tags = append(tags, e.Traits...)
+	tags = append(tags, e.Indice...)
 	if e.Leurre != "" {
 		tags = append(tags, "leurre:"+e.Leurre)
 	}
@@ -172,6 +202,7 @@ func entryToEnvelope(e *logEntry) *envelope.Envelope {
 		PathShape:       features.PathShape(e.Path),
 		UserAgentFamily: uaFam,
 		TLSFingerprint:  e.JA4,
+		ASN:             e.ASN,
 		HTTPFingerprint: e.EmpreinteHTTP,
 		BehaviorTags:    tags,
 	}
@@ -205,6 +236,14 @@ type logEntry struct {
 	// #3257 — absents des lignes qui ne les portent pas.
 	Mode    string         `json:"mode,omitempty"`
 	Signals map[string]int `json:"signals,omitempty"`
+	// #3723 — lignes leurre_redirige : requêtes représentées par la ligne.
+	Servies int64 `json:"servies,omitempty"`
+	// #4021 — indices d'automatisation (défi de calcul), versés à actord comme étiquettes.
+	Indice []string `json:"indice,omitempty"`
+	// #3919 — réseau de l'adresse source (absents sans annuaire ni base).
+	ASN          uint32 `json:"asn,omitempty"`
+	ASNOrg       string `json:"asn_org,omitempty"`
+	ReseauClasse string `json:"reseau_classe,omitempty"`
 }
 
 // Record appends one JSON line to the threat log for the given ThreatRecord.
@@ -264,6 +303,16 @@ func (l *ThreatLog) Record(rec ThreatRecord) {
 		MarqueRevenue: rec.MarqueRevenue,
 		Mode:          rec.Mode,
 		Signals:       rec.Signaux,
+		Servies:       rec.Servies,
+		Indice:        rec.Indice,
+	}
+
+	// #3919 : classé avec l'adresse d'origine, avant son masquage en « local ».
+	// Une adresse locale ou sans base reste sans clé réseau.
+	if l.reseau != nil && entry.ClientIP != "local" {
+		if info := l.reseau.Classer(rec.ClientIP); info.ASN != 0 {
+			entry.ASN, entry.ASNOrg, entry.ReseauClasse = info.ASN, info.Org, info.Classe
+		}
 	}
 
 	if estAutoTest(rec.ClientIP, rec.UA) {
@@ -287,7 +336,7 @@ func (l *ThreatLog) Record(rec ThreatRecord) {
 	// actord est absent/lent/tombé, l'enveloppe est déposée et la requête n'attend
 	// jamais. Le trafic interne (agrégé sous "local" plus haut) n'est pas un
 	// acteur → non émis ; on n'émet que pour une IP source réelle.
-	if l.emitter != nil && entry.ClientIP != "local" && net.ParseIP(entry.ClientIP) != nil {
+	if l.emitter != nil && !rec.HorsActeur && entry.ClientIP != "local" && net.ParseIP(entry.ClientIP) != nil {
 		env := entryToEnvelope(&entry)
 		env.GeoCountry = l.geo.Pays(entry.ClientIP) // nil-safe
 		l.emitter.Emit(env)

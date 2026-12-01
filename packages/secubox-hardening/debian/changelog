@@ -1,3 +1,76 @@
+secubox-hardening (1.9.1-1~trixie1) trixie; urgency=medium
+
+  * secubox-ipv6-garde, antiflood (ref #4095) : plages de confiance qui se
+    recouvrent fusionnées avant le rendu — nft refusait la garde sur gk2
+    (/64 du LAN dans le /60 délégué) ; rien n'avait changé, la garde
+    manuelle était restée en place.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:05:09 +0100
+
+secubox-hardening (1.9.0-1~trixie1) trixie; urgency=medium
+
+  * secubox-ipv6-garde (ref #4095, audit #4091 constat A7) : SSH et ports
+    internes fermés à l'Internet IPv6 sur toutes les box (la base ne
+    réservait SSH au LAN qu'en IPv4). LAN (préfixes connectés), boucle,
+    lien local, ULA et confiance déclarée exemptés ; le fichier posé à la
+    main sur gk2 (#2938) est repris sans perte et gardé en .manuel.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:48:59 +0100
+
+secubox-hardening (1.8.0-1~trixie1) trixie; urgency=medium
+
+  * secubox-antiflood (ref #4091, constats A2, A3, A4, B2) : limites de l'écho
+    ICMP, des nouveaux flux UDP par source et des connexions TCP par /64 IPv6,
+    dans une table à part rendue depuis /etc/secubox/antiflood.toml. Mode
+    observe par défaut : compte, ne jette rien. Relevé conntrack dans `etat`.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:02:37 +0100
+
+secubox-hardening (1.7.1-1~trixie1) trixie; urgency=medium
+
+  * Leurres de messagerie d'authwatch (ref #3924, secubox-toolbox-ng 0.20.0) :
+    110, 143 et les ports locaux 18025, 18465, 18587, 18993, 18995 reconnus
+    comme voulus par la page de garde et fermés en IPv6. Fragment
+    /etc/nftables.d/secubox-leurres-mail.nft, rejouable : sous la base en
+    `policy drop`, les ports locaux ne sont acceptés que par la redirection
+    d'authwatch (chaîne leurres_mail de la base). Posé par
+    secubox-fragment-leurres (postinst), qui valide une COPIE de l'ensemble par
+    `nft -c` avant un renommage atomique, et l'écarte (.rejete) s'il est
+    refusé ; là où nft ne tourne pas (chroot d'image), gardé en
+    .non-verifie jusqu'à la prochaine mise à jour du paquet.
+    Sans effet sans redirection.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 16:00:00 +0100
+
+secubox-hardening (1.7.0-1~trixie1) trixie; urgency=medium
+
+  * Protection contre l'épuisement d'états TCP (#3735) : famille Sockstress
+    (fenêtre nulle), clôtures bloquées (MS13-018 côté Windows), TCP STOMP de
+    Mirai, SYN porteurs de données. Noyau : tcp_fin_timeout 20, orphelins
+    plafonnés (8192, 2 relances), suivi des clôtures 30 s, établies 1 jour.
+    Pare-feu (eth2, br-lan) : SYN porteurs de données refusés en IPv4 et
+    IPv6 ; au plus 256 connexions TCP simultanées par adresse publique.
+    Détecteur secubox-tcp-etats (minuterie, 1 min) : par adresse externe, nos
+    connexions serveur à fenêtre nulle ou en clôture bloquée (jamais
+    CLOSE_WAIT, jamais le LAN) ; au-delà de 20, ban 24 h par wafctl, ligne
+    tcp_etats:* au journal des menaces, audit ; relevé d'impact (orphelins,
+    mémoire TCP, table de suivi) dans /var/lib/secubox-tcp-etats/etat.json.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 11:30:00 +0100
+
+secubox-hardening (1.6.5-1~trixie1) trixie; urgency=medium
+
+  * Leurres de service de sbx-authwatch OUVERTS sur eth2 et br-lan (#3728) :
+    23, 1433, 3306, 3389, 5432, 5900, 6379, 9200, 27017 sortent de la garde
+    WAN. Fermés, ils ne pouvaient jamais être touchés (102 123 paquets jetés
+    sur gk2, zéro touche). Les vrais backends (8088, 8404, 8880, 8900, 8910,
+    9080) restent fermés ; leurres fermés en IPv6. L'ouverture suppose eth2
+    déclarée de confiance (nft-input-trust.d, cas de gk2). La page de garde
+    liste les leurres à part (`leurres_ouverts`) au lieu de les signaler
+    comme exposés.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 10:00:00 +0100
+
 secubox-hardening (1.6.4-1~trixie1) trixie; urgency=medium
 
   * Dépend d'apparmor : il n'arrivait que par secubox-waf-ng, absent du profil

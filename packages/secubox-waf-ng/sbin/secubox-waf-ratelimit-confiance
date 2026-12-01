@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# secubox-waf-ratelimit-confiance (#4091) : remplit `confiance_v6` de la table secubox_waf_ratelimit avec les préfixes
+# IPv6 DIRECTEMENT CONNECTÉS de la box (proto kernel, hors lien local) — le LAN en adresses publiques. Jamais d'échec :
+# sans préfixe ou sans table, rien n'est ajouté et l'unité reste active.
+set -u
+prefixes=$(ip -6 route show proto kernel 2>/dev/null | awk '$1 !~ /^fe80/ && $1 ~ /\// {print $1}' | sort -u)
+[ -n "$prefixes" ] || exit 0
+for p in $prefixes; do
+	nft add element inet secubox_waf_ratelimit confiance_v6 "{ $p }" 2>/dev/null || true
+done
+exit 0

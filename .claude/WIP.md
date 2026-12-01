@@ -9,6 +9,24 @@
 *Mis à jour : 2026-11-11 (MirrorNet 4b déployée) ; 2026-11-09 (bêta 1 complète : installateur validé en VM, images RPi publiées ; Status Live jalons 1-2 ; bouton « Réparer »).* Moins de 200 lignes, par construction : l'historique du
 travail fait est dans `HISTORY.md` (mois courant) et `archive/` (le reste, sur demande).
 
+- ⬜ **Next Up (2026-11-28, #4058)** : atelier des émissions prêt (branche `feature/4058-…`, vague 4) : après fusion, `installer-emissions.sh` sur gk0, jeton `lecture-gk2` à poser, relance du relais, premier brouillon réel (voix CPU) ; captures Playwright non essayées sous l'unité.
+- ⬜ **Next Up (2026-11-23, BÊTA 2 #3878)** : arbitrage du propriétaire, pas de retour en alpha. Bêta 2 = consolidation depuis la
+  bêta 1 : clore la série corrective (vérifier puis marqueur), traiter #3516 #3527 #3528 #3489 #3532, image contrôlée + VM x64
+  + RPi4 LCD, notes de version. SBX Trust #3468 en parallèle (audit seul ; cahier des charges du 04/11 introuvable dans le dépôt).
+  gk2 : ad-guard 1.33.4 + freebox 0.8.5 (agrégateur et groupe g1 redémarrés 23/11). gk7 : system 1.13.2 (#3876).
+- ⬜ **Next Up (2026-11-22, Salle)** : secubox-ai 2.2.0 déployé gk3 (onglet Salle, #3867) : regard du propriétaire, puis `closes #3867` ; panneaux suivants de la maquette (graphe d'acteur dans Dossier, chronologie verticale) sur accord.
+- ⬜ **Next Up (2026-11-22)** : V2 en service, gk3 seul décideur (HISTORY 22/11). Tour Nuclei allumé sur gk3 (2.1.1, 522 adoptés) : surveiller touches et rejets une journée. File de l'analyste pleine (moteur distant gk0 en délai). À trancher : levée de la suspension `ai-ban`, classe RGPD `ip-indices`. #3861 (`chattr +a`, profils en `a`). `closes #3722-#3725 #3858 #3862` après une journée sans anomalie. Défaut mineur : `depuis` de `sade-mode.json`.
+- ⬜ **Next Up (2026-11-20)** : SADE ACTIVE v1 (1.10.1) : banc gk1, liste blanche foyer posée gk1+gk2 ; ACTIVE sur gk1 par sa page puis relevé 24 h, puis gk2 sur accord ; profil AppArmor #3847 ; SADE #3839 à vérifier par le propriétaire puis `closes` ; #3850 : recompilations et coupures DNS corrigées (déployé gk1+gk2) ; reste tampon nDPIsrvd et drop-ins journald de gk2. **DataScope V0.1 déployé sur gk2** (0.1.1, #3853) : vérification du propriétaire puis `closes` ; V0.2 = Cytoscape/Sigma + connecteur acteurs ; OSINT ensuite (intégration profonde / outils SBX).
+- ⬜ **Next Up (2026-11-19)** : rapatriement IMAP gk2 suspendu (limite mémoire du conteneur mail ou lots plus petits) ; bump toolbox-ng (sbx-actord modifié sans bump) ; projet maillage IA (gk0 annonce son moteur) ; V2 phases 4-7.
+- ⬜ **Next Up (2026-11-18, soir)** : pseudo-routeur 0.3.1 + relais IPv6 #3807 installés, inactifs sur gk2. Relais IPv6 fonctionne (3 appareils via gk2) mais le Player ne passe ni en IPv6 (repli IPv4) ni en IPv4 (option 121 non demandée, passerelle DHCP ignorée) : coupe réseau Netflix sans issue sur Freebox Ultra, reste le DNS.
+- ⬜ **Next Up (2026-11-18, après-midi)** : V2 phases 1-3 en service (gk3 veille 12/12 sources) ; fusionner #3583 ; plan phases 4-7 (#3722-#3725) avec tout automatique ; posture 2.10.7 à livrer au prochain lot gk2.
+- ⬜ **Next Up (2026-11-18)** : `secubox-garde` (#3794) en ligne sur gk2 : régler courriel + SMS dans Réglages et « Envoyer un test » ; brancher `isole.html` (route déclarative) ; essai quarantaine/évasion sur un appareil de test puis ban/débannir ; `closes #3794` après une journée sans anomalie ; ensuite IA propositions #3795.
+- ⬜ **Next Up (2026-11-17)** : `closes` #3769/#3771/#3774/#3780 après une journée sans anomalie ; bêta 1 en relais seul : annoncer la limite pubs Netflix.
+- ⬜ **Next Up (2026-11-16)** : #3741/#3748/#3751/#3745/#3747 déployés sur gk2 ; **23/11 : basculer les catégories PHP** (page Modes) ; lot suivant #3732 : avis sans preuve de concept (CERT-FR) ; gk7 à rejoindre (`sbx-mesh-join`) ; gk6 hors ligne (initrd `MODULES=dep`, reprise sur place par netboot). `wg-quick@wg-mesh` : faux échec du 30/10, wg-mesh monté par secubox-p2p-mesh (vu le 16/11).
+- ⬜ **Next Up (2026-11-15, soir)** : #3732 lot 1 déployé sur gk2 (clé `ai-filtres` et automatique du relais à poser sur accord) ; #3742 maillage distant déployé sur gk2 (p2p 1.23.2, freebox 0.7.3) : gk7 à rejoindre par `sbx-mesh-join admin.gk2.secubox.in <jeton>`, puis vérifier la détection TV (adresse maillée multi-identités du 11/11) ; #3741 bascule des modes (adapter la validation `product_absent_probes`) ; gk6 : libérer `/boot` puis finir `initramfs-tools`.
+- ⬜ **Next Up (2026-11-15, midi)** : #3734 lot 1 et #3735 fusionnés et déployés sur gk2 ; suite #3734 (règles de ban, /24, groupes, SYN sans état, comparer aux comptes) ; issues à ouvrir : fuite mémoire secubox-metrics, mot de passe IMAP dans la ligne de commande de doveadm (secubox-mail) ; ne plus enchaîner les installations de waf-ng (relance sbx-actord).
+- ⬜ **Next Up (2026-11-15)** : leurres de service ouverts + identifiants captés (#3728, PR #3733) déployés sur gk2, `closes` après une journée sans anomalie ; **suite demandée : mémorisation des honeypots (attaquants, couples, rejeux, SYN sans état côté nft) et intervention sur les bans — maquette Aurora d'abord** ; #3732 à concevoir. V2 phase 0 (#3718) livrée (branche #3583), Q2 à trancher avec #3726.
+- ⬜ **Next Up (2026-11-14)** : conseils de l'IA applicables (#3716) déployés sur gk2, automatique relancé par le propriétaire ; correctif 1.35.3 du 14/11 (journal fermé au groupe, PR #3731) déployé ; `closes #3716` après une journée sans anomalie (à compter du 14/11 16 h). Console de pilotage (#3702) déployée sur gk2 (0.7.1), `closes` après usage sans anomalie.
 - ⬜ **Next Up (2026-11-09)** : bouton « Réparer » livré (#3628) et relance groupée de l'agrégateur par majauto (#3630), pilotage `synchroniser` corrigé (#3632), autojoin par appairage + relais automatique (#3638/#3639) ; **MirrorNet v1 : phases 0-3 + interface web `/mirrornet/` + phases 4a (#3653) et 4b (#3659) déployées ; **4c (#3661) déployée gk2, gk6, gk12 (annuaire 0.21.x, mirrornet 0.5.1), banc à finir au retour de gk12 (hors ligne depuis 09:11 le 11/11) : preuve de possession réussie + transfert depuis la réplique ; puis retirer sur gk12 l'offre « Espace banc 3661 » et la session `banc3661`** (gk6/gk2 déjà nettoyés) ; premier vrai jeu FAIT : indices TV Privacy partagés entre box (#3666, déployé gk2+gk6, livraison vérifiée) — agrégateur de gk2 relancé le 11/11 (page en ligne) ; encart « Pubs bloquées récemment » livré (#3676, 1.25.3, gk2/gk7/gk6 ; agrégateur gk7/gk6 à relancer) ; à voir : relais public admin.gk6 → 404 sur /mirrornet/** ; leurres CERT-FR livrés et fermés (#3584 : étape B 2.6.0 en ligne sur gk2 ; suite : id unique par leurre et verrou partagé, #3682) ; **MirrorNet : adresse maillée revendiquée par plusieurs identités (réinstallation) → gk7 sans indices de gk2, départager par clé WireGuard** ; reste : Status Live jalon 3 (section « Appliances » de live.secubox.in, en attente de l'accord du propriétaire), #3554 (tutoriel). Ensuite : WAF 1.34 (accord donné, confirmation avant gk2) ; `secubox-ai` en paquets pour gk3 (#3583) ; compte de service ZIA (#3579) ; SearXNG (#3581).
 
 ## ✅ Fusionné et nettoyé le 2026-10-02 et 03
@@ -486,3 +504,117 @@ apt protégée au niveau 0 #1366. Détail : `HISTORY.md` (octobre).
 - Endpoints: 2043
 - Migration: 64%
 - Commits: 7564
+
+## CI Sync 2026-11-13
+- Packages: 122
+- Endpoints: 2043
+- Migration: 64%
+- Commits: 7570
+
+## CI Sync 2026-11-14
+- Packages: 122
+- Endpoints: 2044
+- Migration: 64%
+- Commits: 7585
+
+## CI Sync 2026-11-15
+- Packages: 122
+- Endpoints: 2059
+- Migration: 64%
+- Commits: 7590
+
+## CI Sync 2026-11-16
+- Packages: 122
+- Endpoints: 2061
+- Migration: 64%
+- Commits: 7599
+
+## CI Sync 2026-11-17
+- Packages: 122
+- Endpoints: 2065
+- Migration: 64%
+- Commits: 7621
+
+## CI Sync 2026-11-18
+- Packages: 122
+- Endpoints: 2068
+- Migration: 64%
+- Commits: 7642
+
+## CI Sync 2026-11-19
+- Packages: 123
+- Endpoints: 2085
+- Migration: 65%
+- Commits: 7667
+
+## CI Sync 2026-11-20
+- Packages: 124
+- Endpoints: 2089
+- Migration: 65%
+- Commits: 7686
+
+## CI Sync 2026-11-21
+- Packages: 124
+- Endpoints: 2105
+- Migration: 65%
+- Commits: 7717
+
+## CI Sync 2026-11-22
+- Packages: 125
+- Endpoints: 2115
+- Migration: 65%
+- Commits: 7730
+
+## CI Sync 2026-11-23
+- Packages: 125
+- Endpoints: 2115
+- Migration: 65%
+- Commits: 7745
+
+## CI Sync 2026-11-24
+- Packages: 125
+- Endpoints: 2114
+- Migration: 65%
+- Commits: 7774
+
+## CI Sync 2026-11-25
+- Packages: 125
+- Endpoints: 2115
+- Migration: 65%
+- Commits: 7800
+
+## CI Sync 2026-11-26
+- Packages: 125
+- Endpoints: 2122
+- Migration: 65%
+- Commits: 7825
+
+## CI Sync 2026-11-27
+- Packages: 126
+- Endpoints: 2122
+- Migration: 65%
+- Commits: 7844
+
+## CI Sync 2026-11-28
+- Packages: 126
+- Endpoints: 2123
+- Migration: 65%
+- Commits: 7861
+
+## CI Sync 2026-11-29
+- Packages: 126
+- Endpoints: 2128
+- Migration: 65%
+- Commits: 7884
+
+## CI Sync 2026-11-30
+- Packages: 126
+- Endpoints: 2128
+- Migration: 65%
+- Commits: 7893
+
+## CI Sync 2026-12-01
+- Packages: 126
+- Endpoints: 2129
+- Migration: 65%
+- Commits: 7946

@@ -56,7 +56,7 @@ Code partagé : `common/secubox_core/`. Suivi de projet : `.claude/`.
   `systemctl enable --now`, `prerm` `systemctl stop`. Source modifiée et déployée = version montée.
 - Frontend `htdocs` porté de LuCI : ne pas modifier le JS/CSS/HTML porté (`scripts/rewrite-xhr.py`).
   Look & feel des webui de gestion : `.claude/WEBUI-PANEL-GUIDELINES.md`.
-- En-tête SPDX CMSD-1.0 sur tout fichier (`scripts/license-headers.py`).
+- En-tête SPDX CMSD-1.0 sur **tout** fichier créé, documents `.md` compris (`scripts/license-headers.py --fix <fichier>`). Avant un commit : `scripts/avant-commit.sh` (`RULES-CODE.md` § 11).
 - Ne pas utiliser `uci`/LuCI, ne pas écrire de secrets en clair, ne pas mentionner « CyberMind Produits SASU ».
 
 ## Flux de travail
@@ -73,6 +73,15 @@ Code partagé : `common/secubox_core/`. Suivi de projet : `.claude/`.
   (déplacer le fait, pointer le suivant), `.claude/MIGRATION-MAP.md` si module terminé, README du
   paquet si l'API, un modèle Pydantic, le TOML ou `debian/control` changent.
 - Un déploiement sur une box se fait par paquet (jamais d'édition à chaud), puis dépôt `apt.secubox.in`.
+
+## Guidé par le terrain
+
+Méthode détaillée : `docs/development/SECUBOX-FIELD-DRIVEN-DEVELOPMENT.md` (modèles d'issue, de PR, de validation).
+- Partir d'un constat réel (incident, mesure, retour de box) ; chercher l'existant avant de conclure qu'il manque.
+- États distincts, chacun prouvé : fusionné ≠ empaqueté ≠ publié (= déployé sur le parc) ≠ installé ≠ validé sur gk2.
+  Toujours dire le dernier état prouvé ; sinon écrire `DÉPLOIEMENT : NON FAIT` / `VALIDATION : NON TESTÉE`.
+- Valider sur gk2 avant d'étendre ; une protection neuve démarre en observation.
+- Compte rendu de fin : objectif, issues/PR, tests réellement exécutés, paquet, déploiement, validation, limites.
 
 ## Lire quoi, quand
 

@@ -8,8 +8,8 @@
   SecuBox — Vigie SOC au profil Aurora (.claude/AURORA-REFERENCE.md, #2676). Page autonome, aucune dépendance.
 
   ELLE NE PEINT RIEN QU'ELLE N'A OBSERVÉ. Elle lit les SOURCES VIVANTES de la box : le WAF (menaces, bans, campagnes
-  corrélées, géo), les métriques, les profils, la sentinelle GSM, et encadre les pages de même origine (Guardian, Réseau
-  en direct, /waf/*, /dpi/vue.html, /actor-intelligence/). Un panneau qui ne peut pas lire sa source le DIT : une mesure
+  corrélées, géo), les métriques, les profils, la sentinelle GSM, et encadre les pages de même origine (Situations, Guardian, Réseau
+  en direct, /dpi/vue.html, /actor-intelligence/ ; le détail du WAF s'ouvre dans /waf/, une place par panneau, #3922). Un panneau qui ne peut pas lire sa source le DIT : une mesure
   absente s'affiche « — », jamais 0 (« rien ne nous attaque » et « on ne voit plus rien » ne se ressemblent pas).
   Page en lecture seule : aucun appel d'écriture.
   `?embed=1` : sans menu ; `?demo=1` : données fictives annoncées par un bandeau, sans menu ni appel d'API.
@@ -50,6 +50,7 @@
 
   .onglets{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .onglet{font:inherit;font-size:.78rem;font-weight:500;color:var(--doux);background:rgba(10,22,46,.6);border:1px solid var(--trait);border-radius:999px;padding:6px 13px;min-height:32px;cursor:pointer;display:flex;gap:7px;align-items:center}
+  .onglet.lien{text-decoration:none}
   .onglet:hover{border-color:var(--trait2);color:var(--texte)}
   .onglet[aria-selected="true"]{color:var(--texte);border-color:var(--cyan);background:rgba(41,182,246,.16)}
   .onglet:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
@@ -178,15 +179,13 @@
   <div class="bandeau info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
 
   <div class="onglets" role="tablist" aria-label="Écrans du SOC">
-    <button class="onglet" role="tab" aria-selected="true" aria-controls="e0" id="t0"><span class="pt"></span>Guardian</button>
+    <button class="onglet" role="tab" aria-selected="true" aria-controls="e4" id="tsit" data-vue="situations.html?embed=1"><span class="pt"></span>Situations</button>
+    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tdef" data-vue="defense.html?embed=1"><span class="pt"></span>Cyber Defense Live</button>
+    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tsiem" data-vue="siem.html?embed=1"><span class="pt"></span>SIEM</button>
+    <button class="onglet" role="tab" aria-selected="false" aria-controls="e0" id="t0"><span class="pt"></span>Guardian</button>
     <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tn" data-vue="reseau.html?embed=1"><span class="pt"></span>Réseau en direct</button>
     <span class="grp" aria-hidden="true">Pare-feu</span>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tm" data-vue="/waf/menaces.html?embed=1"><span class="pt"></span>Menaces</button>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="ta" data-vue="/waf/attaquants.html?embed=1"><span class="pt"></span>Attaquants</button>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tc" data-vue="/waf/campagnes.html?embed=1"><span class="pt"></span>Campagnes</button>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="ts" data-vue="/waf/surfaces.html?embed=1"><span class="pt"></span>Surfaces</button>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tv" data-vue="/waf/visites.html?embed=1"><span class="pt"></span>Visites</button>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="th" data-vue="/waf/historique.html?embed=1"><span class="pt"></span>Historique</button>
+    <a class="onglet lien" id="twaf" href="/waf/" target="_top" title="Le détail des menaces, attaquants, campagnes, surfaces, visites et historique vit dans le WAF (#3922)"><span class="pt"></span>Détail dans le WAF ↗</a>
     <span class="grp" aria-hidden="true">Réseau &amp; acteurs</span>
     <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="td" data-vue="/dpi/vue.html?embed=1"><span class="pt"></span>Trafic (DPI)</button>
     <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tr" data-vue="/actor-intelligence/?embed=1"><span class="pt"></span>Renseignement</button>
@@ -196,14 +195,14 @@
     <button class="onglet" role="tab" aria-selected="false" aria-controls="e3" id="t3"><span class="pt"></span>Centrale d'alertes</button>
   </div>
 
-  <!-- ÉCRAN 4 — LES VUES RASSEMBLÉES (#2358) : une page Aurora de même origine par onglet, une seule source (/waf, /dpi, /actor-intelligence), hauteur annoncée par la page -->
-  <section class="ecran" id="e4" role="tabpanel" hidden>
+  <!-- ÉCRAN 4 — LES VUES RASSEMBLÉES (#2358) : une page Aurora de même origine par onglet, une seule source (/dpi, /actor-intelligence), hauteur annoncée par la page -->
+  <section class="ecran" id="e4" role="tabpanel">
     <iframe id="vueFrame" title="Vue SecuBox"></iframe>
   </section>
 
   <!-- ÉCRAN 0 — GUARDIAN (#2341) : la vue d'ensemble de la maquette, page encadrée de même origine, hauteur annoncée par la page -->
-  <section class="ecran" id="e0" role="tabpanel" aria-labelledby="t0">
-    <iframe id="guardianFrame" src="guardian.html" title="SecuBox Guardian — la vigie du réseau"></iframe>
+  <section class="ecran" id="e0" role="tabpanel" aria-labelledby="t0" hidden>
+    <iframe id="guardianFrame" src="guardian.html" loading="lazy" title="SecuBox Guardian — la vigie du réseau"></iframe>
   </section>
 
   <!-- ÉCRAN 1 — VIGIE -->
@@ -582,9 +581,24 @@
     }
   }
 
+  // Mesures vivantes (#3945) : composant partagé, relevés réels seulement ; absent, la page reste fixe.
+  var VIE = null;
+  function vivre() { var P = window.SbxPouls; if (!P || !VIE) { return; } try { VIE(P); } catch (e) { console.warn("pouls", e); } }
+  (function () { var j = document.createElement("script"); j.src = "/shared/pouls.js?v=1.13.0"; j.onload = vivre; document.head.appendChild(j); })();
+  function vivreCarte(rangs) {
+    var r = { t: Date.now() / 1000, pays: rangs.slice(0, 60).map(function (x) { return { code: x[0], n: x[1] }; }) };
+    VIE = function (P) {
+      var g = $("carte-bulles"), svg = g.ownerSVGElement;
+      P.bouton(document.querySelector(".droite"), "btn");
+      P.carte(svg, { cle: "soc", coul: "#ff2d6f", echelle: 4.5, fond: g, coeur: false, centres: function (c) { var p = Object.prototype.hasOwnProperty.call(LATLON, c) ? projette(c) : null; return p && [p.x, p.y]; },
+        instantanes: !rangs.length ? [] : DEMO ? [r] : P.memoire("soc-alertes", r), quand: $("carte-pied").parentNode, zone: svg.closest(".pan") });
+    };
+    vivre();
+  }
+
   function carte(d) {
     var g = vide($("carte-bulles"));
-    if (d.__erreur) { $("carte-pied").textContent = "géo illisible : " + d.__erreur; return; }
+    if (d.__erreur) { vivreCarte([]); $("carte-pied").textContent = "géo illisible : " + d.__erreur; return; }
     var liste = d.alerts || [];
     var parPays = {}, ips = 0, coups = 0;
     liste.forEach(function (a) {
@@ -595,6 +609,7 @@
     });
     var rangs = Object.keys(parPays).map(function (k) { return [k, parPays[k]]; })
       .sort(function (a, b) { return b[1] - a[1]; });
+    vivreCarte(rangs);
     $("carte-pied").textContent = nb(ips) + " adresses · " + nb(coups) + " coups";
     if (!rangs.length) { $("carte-pied").textContent += " · aucun pays résolu"; return; }
     var max = rangs[0][1] || 1;
@@ -801,7 +816,7 @@
     // Les vues rassemblées : WAF (sbxWafVue + onglet), DPI (sbxdpiVue), génériques (sbxVue) ; une page sans annonce garde la hauteur par défaut.
     var hv = e.data.sbxWafVue || e.data.sbxdpiVue || e.data.sbxVue;
     if (hv && v && e.source === v.contentWindow) {
-      v.style.height = Math.min(4000, Math.max(400, +hv + 4)) + "px";
+      v.style.height = Math.min(9000, Math.max(400, +hv + 4)) + "px";
     }
     if (hv && g && e.source === g.contentWindow) {
       g.style.height = Math.min(4000, Math.max(600, +hv + 4)) + "px";
@@ -814,7 +829,7 @@
     if (!DEMO) { return url; }
     return url + (url.indexOf("?") === -1 ? "?" : "&") + "demo=1";
   }
-  var onglets = [].slice.call(document.querySelectorAll(".onglet"));
+  var onglets = [].slice.call(document.querySelectorAll(".onglet:not(.lien)"));
   onglets.forEach(function (o) {
     o.addEventListener("click", function () {
       var cible = o.getAttribute("aria-controls");
@@ -825,6 +840,14 @@
       hauteur();
     });
   });
+  // #3963 : « Situations » ouvre la Vigie ; Guardian ne se charge (loading="lazy") qu'à l'ouverture de son onglet.
+  $("tsit").click();
+  function parFragment() {
+    var o = document.getElementById((location.hash || "").slice(1));
+    if (o && onglets.indexOf(o) >= 0 && o.getAttribute("aria-selected") !== "true") { o.click(); }
+  }
+  window.addEventListener("hashchange", parFragment);
+  parFragment();
   if (DEMO) { $("guardianFrame").src = avecDemo("guardian.html"); }
 
   // ── Chargement ─────────────────────────────────────────────────────

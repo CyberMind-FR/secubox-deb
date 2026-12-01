@@ -94,6 +94,19 @@ if [ "$1" = "configure" ]; then
         secubox-waf-route hall.gk2.net 9080 || true
       fi
     fi
+    # ACCUEIL DU NOM DE NŒUD (#3821, #3824) : passé dans secubox-core (#3883 : secubox-noeud, réglages
+    # /etc/secubox/noeud.toml, état et vhost repris par SON postinst). Filet : les anciennes unités de ce paquet,
+    # déjà arrêtées par le preinst, ne doivent laisser ni activation ni dépôt (leurs fichiers sont partis avec 1.21.3).
+    if [ -d /run/systemd/system ]; then
+        systemctl stop secubox-webos-noeud.path secubox-webos-noeud.service 2>/dev/null || true
+    fi
+    if command -v deb-systemd-helper >/dev/null 2>&1; then
+        deb-systemd-helper purge secubox-webos-noeud.path secubox-webos-noeud.service >/dev/null 2>&1 || true
+    fi
+    rm -f /etc/systemd/system/paths.target.wants/secubox-webos-noeud.path \
+          /etc/systemd/system/multi-user.target.wants/secubox-webos-noeud.service
+    rm -rf /run/secubox/webos-noeud /run/secubox/webos-noeud-resultats
+    systemctl daemon-reload || true
     # CONSOLE LOCALE DU KIOSQUE (#1695). Un secret partage par nginx, qui le
     # joint aux seules demandes recues sur le port console (127.0.0.1:9078),
     # et l'auth, qui le verifie : il prouve qu'une demande est passee par ce

@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: LicenseRef-CMSD-1.0
 set -e
 
+# #4137 : kernel.panic=10 appliqué tout de suite (sinon au prochain démarrage seulement).
+sysctl -q -p /usr/lib/sysctl.d/99-secubox-panic.conf 2>/dev/null || true
+
 # Writable cache dir for the posture snapshot (service runs as secubox).
 # IMPORTANT: never use `install -d -m 0750 /var/lib/secubox/<leaf>` — it re-modes
 # the SHARED parent /var/lib/secubox to 0750, which breaks traversal for every

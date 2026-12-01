@@ -9,6 +9,892 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+
+
+## 2026-11-30 — tests : ad-guard et antirootkit verts (closes #4145)
+
+- PR #4146 : test_dnstv_raz_stats_3874 daté sur l'heure courante (la purge 48 h des récents retirait ses événements fixés au 22/11) ; test_packaging antirootkit lit l'absorbeur secubox-security-posture (transitoire retiré, #2050). Tests seuls : aucun paquet.
+- test_defense_releve_3839 (SOC) : 11 passages sur 11 aujourd'hui, seul et dans la suite ; l'erreur PermissionError /var/lib/secubox de l'historique venait d'une CI d'octobre corrigée par #3946. Rien de réel à corriger.
+
+## 2026-11-30 — toolbox : suite de tests verte (closes #4143)
+
+- PR #4144 : 38 échecs + 4 erreurs → 494 réussis. Tests des addons Python mitmproxy supprimés (#1054) retirés ; test des journaux réécrit selon #3916 ; extracteur de la page secubox-tor adapté à lire()/ecrire() ; la suite passe aussi lancée depuis la racine (avant-commit). Tests seuls : aucun paquet.
+
+## 2026-11-30 — toolbox-tor : plus de rechargement de Tor sans changement (closes #4141)
+
+- secubox-toolbox 2.13.13 déployé sur gk2 (PR #4142) : reapply compare l'empreinte des drop-ins torrc et ne recharge Tor que si elle change (avant : 26 rechargements / 30 min). Vérifié : « REAPPLIED (torrc inchangé, tor non rechargé) », tor actif.
+- 504 de l'API WAF (/api/v1/waf/stats, bans, ai/etat…) : concentrés sur les fenêtres de déploiement du 30/11 (14:1x, 15:1x, 16:0x-16:2x : installations apt, redémarrage d'Unbound et de l'agrégateur) ; 2 seulement depuis 16:30. Pas de cause chronique isolée ; à revoir si les tendances SIEM (HAProxy/jour) montent hors déploiement.
+
+## 2026-11-30 — SIEM : tendances quotidiennes sur 2 ans, journal sobre (closes #4139)
+
+- secubox-soc 1.24.0 déployé sur gk2 (PR #4140) : le collecteur compte tout le journal (champs réduits) et l'espace `dns`, une ligne par jour gardée 730 jours dans `/var/lib/secubox/siem/tendances.json` (aucune adresse ni message) ; page SIEM : section « Tendances » (13 mini-histogrammes sur 30 jours + tableau mensuel).
+- Journal sobre : `LogLevelMax=notice` sur 42 tâches oneshot fréquentes, sudoers `!pam_session` pour `secubox` et `secubox-antirootkit`. Vérifié sur gk2 : plus de lignes de session PAM ni de Starting/Finished de ces tâches ; journal système ~320 lignes/min (contre ~1 300 avant #4137). Restent bavards : haproxy (anomalies réelles : 504 de l'API WAF, robots en 400), systemd (autres unités).
+
+## 2026-11-30 — gk2 : redémarrage du 30/11 sans trace, trois causes d'aveuglement corrigées (closes #4137)
+
+- Redémarrage brutal à 09:00:32 UTC (dernière trace 08:59:19) : ni arrêt, ni manque de mémoire, panic=0 (aurait figé), watchdog inactif → coupure d'alimentation ou remise à zéro matérielle, cause non enregistrable.
+- Déployé sur gk2 (PR #4138) : secubox-security-posture 2.10.8 (execscan reprend par `--start checkpoint` — fini le réamorçage toutes les 30 s ; `kernel.panic=10`), secubox-dns 1.6.4 (Unbound en `LogNamespace=dns`, 100 Mo / 2 j), ad-guard 1.33.11 et webfilter 0.5.8 (`journalctl --namespace=*`).
+- Unbound redémarré le 30/11 16:14 (coupure DNS 51 s) : journal « dns » actif, journal système ~360 lignes/min au lieu de ~1 300 (systemd, haproxy, sudo restent les plus bavards). pstore/ramoops non disponible sans réserve mémoire dans le DT.
+
+## 2026-11-30 — SIEM à 100 % sur gk2 : compteurs nft nommés (closes #4135)
+
+- secubox-soc 1.23.0 : le collecteur lit les 16 compteurs nft nommés (lecture seule, aucune règle modifiée) et journalise
+  leurs hausses (drops.jsonl). Validé sur gk2 : couverture 100 %, aucun angle mort, événements pare-feu visibles
+  (sbx_drop_input_policy, sbx_ct_dns_redirige…). L'unité du collecteur n'a plus PrivateNetwork (AF_UNIX/AF_NETLINK).
+
+## 2026-11-30 — SIEM : capteurs fermés relevés, page pliable pleine largeur ; vhosts de test retirés (closes #4133)
+
+- secubox-soc 1.22.0 sur gk2 : antirootkit (pouls.json) et sentinel (overlay/) étaient vivants mais dans des dossiers
+  fermés au SOC ; le collecteur root relève leur horodatage (sondes.json), sinon « illisible ». Couverture 98 %,
+  toutes les sources vivantes. Page SIEM : panneaux et cartes de couche pliables, état gardé par navigateur.
+- haproxy gk2 : vhosts de test wiztest2, wiztest3, shiptest, essaiwizard retirés (accord du propriétaire ; sauvegarde
+  /root/haproxy.toml.avant-retrait-tests-20261130, audit.log). identity.gk3 n'était pas déclaré sur gk2.
+
+## 2026-11-30 — SIEM à 90 % sur gk2, journal HAProxy, sonde des vhosts retirée, LED matrix (closes #4121, closes #4123, closes #4125, closes #4129, closes #4131, ref #4127)
+
+- secubox-soc 1.18.0 → 1.21.0 sur gk2 : intégrité nocturne debsums (#4121 : 209 paquets, 241 s, 0 écart) ; collecteur
+  du journal HAProxy (#4123) ; auto-test WAF 198.51.100.0/24 écarté et « box » ≠ « LAN » (#4125) ; empreinte de
+  317 fichiers de configuration, jamais /etc/secubox/secrets (#4131) ; source santé = modules.json. Couverture 60 → 90 %,
+  seul angle mort restant : drops_nft.
+- secubox-haproxy 1.12.19 (#4123) : `log global` manquait, HAProxy n'écrivait aucun accès ; `option dontlog-normal`
+  (~200 lignes/3 min). Il a révélé secubox-metrics et secubox-led-pulse désactivés au boot (réactivés, audités) ;
+  cause de la désactivation non trouvée (journal vide du 28/11 10:11 au redémarrage du 30/11 10:00).
+- secubox-health 1.5.0 (#4129) : secubox-health-prober (127 vhosts / 60 s, ~7 600 requêtes/h, indicateur faux) ni
+  activé ni démarré, coupé à la montée.
+- secubox-led-heartbeat 2.5.0 (#4127) : mode matrix par défaut (comète dont la vitesse suit le niveau global, éclats
+  simultanés par couche). Installé sur gk2 ; gk1 et gk6 injoignables ce jour : DÉPLOIEMENT gk1/gk6 NON FAIT.
+
+## 2026-11-30 — SBX-SIEM : collecteur SSH, sudo, paquets déployé sur gk2 (closes #4119)
+
+- secubox-soc 1.17.0 (PR #4120) : `secubox-soc-siem-collecte.timer` (5 min, root) lit journald `sshd-session`/`sudo` et
+  `dpkg.log` vers `/var/lib/secubox/siem/*.jsonl` (root:secubox 0640). Sudo des comptes `secubox*` comptés seulement
+  (~1 300/h sur gk2). Session SSH depuis une adresse publique = gravité haute. Pas d'auditd (`-w` inerte sur gk2).
+- Validé sur gk2 : angles morts `ssh_reussi`, `sudo`, `paquets` disparus (reste `auditd_conf`, `integrite`, `drops_nft`,
+  `muette_haproxy`) ; événements « session SSH root » et « installe secubox-soc » visibles ; `/api/v1/soc/siem` 401 sans
+  session après remontage. Suivant : intégrité (debsums), empreinte de configuration, journal HAProxy, compteurs nft.
+
+## 2026-11-30 — SAD approfondi et anti-abus terminé sur gk2 (closes #4083, closes #4084, closes #4085, closes #4086, closes #4096, closes #4103, closes #4105, closes #4110, closes #4112)
+
+Déployé et validé sur gk2 : `secubox-waf-ng` 1.69.0. Mode auto d'actord actif (27 détournements au premier passage,
+plafond 50/h) ; décor WordPress sur tout hôte sans décor (bâti sur 224 sondes réelles) ; théâtre Git et Laravel chemin par
+chemin, faux secrets filigranés ; profils de volume dans `/etc/secubox/waf/volume.toml`, relus à chaud (profil pro
+appliqué, audité). Admin, Hall, Gitea en 200. Publication : la clé du dépôt était hors cache (`coffrectl depot etat` →
+en_cache=0) — relance de `secubox-depot-deverrouille.service`, Coffre non ouvert.
+Reste ouvert : `/var/log/secubox/waf/audit.log` contient des octets non textuels (antérieurs, à examiner) ; gk6 injoignable
+(clé d'hôte inconnue par le maillage) ; gk2 chargé (charge 17–23, 5,5 Go de swap) le 30/11 matin.
+
+## 2026-11-30 — SAD sur gk2 : décors, Deception Center, propositions d'actord, garde SSH IPv6 (ref #4096, #4103, #4105, #4095)
+
+Déployé sur gk2 : `secubox-waf-ng` 1.66.0, `secubox-hardening` 1.9.1. Décors déclarés (`/etc/secubox/waf/decors.json`,
+audité) : faux Nextcloud sur `nextcloud.gk2`, faux Gitea sur `gitea.gk2` et `git.gk2`. Validation terrain : **VALIDÉ** pour
+le routage (détourné → décor, vu par `X-Forwarded-For` depuis la boucle ; légitime → vrai Gitea 200, Nextcloud en veille
+503 attendu ; pages `decor:` au journal). actord publie ses propositions (104 au premier passage, mode propose). Garde
+IPv6 livrée par le paquet (la 1.9.0 était refusée par nft : plages qui se recouvrent, corrigé en 1.9.1), sessions SSH
+intactes. Mode appliqué sur gk2 depuis 08:48 : antiflood `enforce`, volume `auto` (décision du propriétaire, copies dans
+`/root/*.avant-*`). Onglet « Deception » du WAF : listes détaillées, gestes Détourner / Lever / Faux positif audités.
+
+## 2026-11-30 — durcissement V1 : lot anti-flood et bans fédérés déployés sur gk2 (ref #4091, ref #4093)
+
+Publiés et installés sur gk2 : `secubox-waf-ng` 1.62.0, `secubox-haproxy` 1.12.18, `secubox-hardening` 1.8.0,
+`secubox-annuaire` 0.24.0. HAProxy régénéré par `secubox-haproxy-regen-safe` (seul écart : les deux délais).
+Validation terrain : **EN OBSERVATION**. Relevé à 08:41 UTC — services actifs ; limite SYN par source chargée (IPv4 et
+IPv6), LAN IPv6 connecté en confiance ; antiflood en `observe`, 0 dépassement, conntrack 1,7 % ; bans fédérés : 0
+appliqué, 0 écarté ; admin, Hall et Gitea en 200. Relève dans 7 jours avant tout passage en mode appliqué.
+SAD phase B (#4096, PR #4099) : non déployée. Méthode guidée par le terrain (#4097) : `docs/development/`, page wiki.
+
+## 2026-11-30 — durcissement sécurité V1 : audit contradictoire et lot anti-flood (ref #4091)
+
+Audit externe confronté au dépôt et à gk2 : 49 constats, 23 confirmés, 20 partiels, 5 sans objet, 1 non vérifié
+(`docs/security/SECUBOX-SECURITY-AUDIT-V1.md`). Lot 1 fusionné, **non publié** (accord du propriétaire requis) :
+limite SYN par source IPv4/IPv6 et repose de la table (`secubox-waf-ng` 1.62.0), délais HAProxy contre les connexions
+lentes (`secubox-haproxy` 1.12.18), `secubox-antiflood` en observation (`secubox-hardening` 1.8.0). Plan des lots
+suivants : `SECUBOX-HARDENING-PLAN.md`. Étude des leurres adaptatifs : `SBX-ADAPTIVE-DECEPTION-SPEC.md`.
+
+## 2026-11-30 — sbxwaf : compteurs de volume, décision graduée, défi adaptatif (closes #4083, closes #4084, closes #4085)
+
+Spec `docs/superpowers/specs/2026-11-30-sbxwaf-anti-abus-design.md` (ref #4082). `secubox-waf-ng` 1.59.0 à 1.61.0
+publié et installé sur gk2, en `--volume propose` (rien d'appliqué) ; passage en `auto` sur décision du propriétaire
+après 7 jours de relevés. Reste le lot D (#4086, profils TOML).
+
+## 2026-11-30 — relais IA gk0 : trame factuelle des émissions, voix fixes, MP4, onglets (closes #4074, closes #4077, closes #4079)
+
+Dialogue tiré du dossier, Gemma ne fait que reformuler ; voix conçues à graine fixe ; fenêtre de paramètres ; MP4 sous
+TasksMax ; onglets Graphe et Jarvis ; historique des émissions. Déployé sur gk0.
+
+## 2026-11-28 — atelier des émissions, vague 4 : service, panneau, hebdo, publication (ref #4058)
+- `secubox-ai-emissions` (gk0, unité utilisateur, socket Unix) : file mono-production en 7 étapes avec reprise,
+  routes `/api/v1/ai/emissions/*` relayées par `emissions_relais` (Host local, jeton local), voix par le Voice Studio
+  LOCAL `127.0.0.1:3910`, Gemma suspendu seulement si `voix_gpu = true` (défaut false, CUDA en panne).
+- Panneau `/emissions` (onglet « Émissions » après « Filtres WAF ») : ✗ visibles avec motifs, « Réécrire cette
+  réplique » (proposition vérifiée), Publier désactivé tant que le balayage n'est pas vide.
+- Hebdo lundi 06:00 (synthèse puis sujets ≥ 3 évolutions, écart 25 %), brouillons seulement ; publication sur les
+  billets après balayage final bloquant, par le jeton de l'auteur `emissions`.
+- NON installé : `sbin/installer-emissions.sh` à lancer par le propriétaire (relais en marche intouché).
+
+## 2026-11-28 — rapports IA sans remplissage, rapports d'acteurs, export WAF (closes #4030)
+
+- waf-ng 1.58.1 (PR #4031) : pas de rédaction IA sans ban sur la période ; consigne (blocs /24, fenêtre, niveau) ;
+  vérificateur : « bloc 24 heures », niveau de risque contraire au dossier, phrases de fenêtre seule retirés.
+- Rapports d'acteurs montés dans l'onglet Attaquants suivis ; route GET /export (bouton Exporter en 404).
+- Déployé sur gk2 à la demande malgré une charge de 33-37 (seuil 15 levé) : couture 151×200, 4×503, 5×000 ; export 401
+  sans jeton (route présente), plages protégées 31 gardées.
+
+## 2026-11-27 — leurres de service : premier ban à 7 j (closes #4027)
+
+- Rapport IA accès distant (telnet, 93 % de phrases retenues) : 76 retours sur 245 adresses relâchées, médiane 6 j.
+- `secubox-authwatch` : `--duree-ban-leurre 168h` (option existante #3988) ; récidive inchangée (7 j). toolbox-ng 0.22.2
+  déployé sur gk2 (PR #4028), cmdline vérifiée, couture 200.
+- Bibliothèque #4020 : les 7 familles étaient déjà en escalade (3 touches, 24 h) depuis 10:48 par la page Modes ;
+  surveillance 6 h en cours. Rapports IA rédigés : balayage_web, acces_distant, collecte.
+
+## 2026-11-27 — vague d'aspiration Gitea qualifiée, couches de menace, défi de calcul, bibliothèque de filtres
+
+- **#4001 (PR #4002, déployé gk2)** : dns-guard 1.4.10, classement network-anomaly agrégé par type + métrique (closes #4001).
+- **#4003 (PR #4004, déployé gk2)** : waf-ng 1.52.2, une prolongation ne descend plus sous la durée de sa catégorie (aspirateur_ua 168 h
+  prolongé à 24 h : 13 438 fois en 3 j). Liste waf_ban 20 931 → 10 738 entre le 26 et le 27 : relâchements normaux (closes #4003).
+- **#4005 (PR #4007)**, **#4008 (PR #4009)**, **#4006 (PR #4015)**, **#4014 (PR #4016)** : waf-ng 1.53.0 → 1.55.0, déployé gk2. Profil
+  déduit et ruptures 1 h / 8 h / 1 j / 7 j, double tampon et double lecture ; « epargne » au lieu de « banned » pour un ban écarté, bans
+  de sbx-authwatch hors double lecture ; rapports multi-historiques rédigés par l'IA et vérifiés par le code (cas fautif du 27/11 rejoué :
+  4 phrases fausses sur 7 retirées) ; couche nDPI des populations (closes #4005, closes #4008, closes #4006, closes #4014).
+- **#4010 (PR #4013, déployé gk2)** : toolbox-ng 0.21.0, dpi 1.15.0, nDPId comme source par adresse externe (sbxdpi 1,8 % CPU) (closes #4010).
+- **#4011 (PR #4012)**, **#4017 (PR #4018)** : metrics 1.33.0 → 1.33.1, déployé gk2. Entrée / sortie par site, sessions des vrais
+  visiteurs ; « Autre » des navigateurs détaillé, non-humains comptés à part (closes #4011, closes #4017). Retours visiteurs : jeton à décider.
+- **#4019 (PR #4022, déployé gk2)** : waf-ng 1.56.0, sondes de CMS absents bannies dès la 1re requête (rejeu : 1 373 sondes, 0 page
+  légitime), faux « site PHP » de l'admin corrigé (closes #4019).
+- **#4021 (PR #4023, déployé gk2)** : waf-ng 1.57.0, défi de calcul armé sur gitea.gk2 (rejeu de la vague : 18 422 requêtes défiées,
+  0 git/apt défié). Drop-in 10-honeypot.conf remis au modèle ; plages protégées : 31 (box + Meta) via protegees.env, 2 retirées sur
+  décision du propriétaire (closes #4021).
+- **#4020 (PR #4024, déployé gk2)** : waf-ng 1.58.0, toolbox-ng 0.22.1, bibliothèque
+  figée OWASP CRS / Nuclei (2 180 règles, identifier seulement). Coût arm64 à mesurer sur gk6 avant tout passage en escalate/block ; 31 plages protégées actives (closes #4020).
+- Couture : 4 à 16 s de coupure par installation de waf-ng (16 s quand le drop-in impose un second redémarrage).
+- Biais trouvé : l'auto-test du WAF pose de vrais bans xss/lfi/sqli (exclu des mesures). Gitea en veille → 401 du réveil, voulu.
+
+## 2026-11-26 — WAF Modes lisible (en revue)
+
+- **#3980 (ref #3980, PR ouverte, non déployé)** : waf-ng 1.52.0, page Modes en trois onglets pleine largeur (Catégories par famille
+  avec mini-série 7 j et filtre « avec touches », Leurres en cartes, Sites PHP), barre d'attente collante ; `stats7j` gagne `par_jour`.
+
+## 2026-11-25 (19:45) — bannir un acteur, SOC et WAF en dossiers, enregistreur en boucle
+
+- **#3960 (PR #3962, #3964, déployé gk2)** : fiche Actor, aperçu puis ban 24 h sur geste, levée du geste (waf-ng 1.48.0, 1.48.1). Essai au banc :
+  200 adresses en 0,5 s. Les numéros d'acteurs changent à chaque relance du moteur : gestes rattachés par adresses.
+- **#3963 (PR #3965, déployé gk2)** : waf-ng 1.49.0 (onglet Sites, agrégat horaire), soc 1.15.0 (Situations). Chiffres recomptés à l'identique.
+- **#3921 (PR #3961, déployé gk2)** : datascope 0.3.1, lecture en boucle.
+- Couture : 10 s de coupure à 17:34 (1.48.0), 35 s à 19:31 (1.49.0, installée sous une charge de 25). #3966 : deux tests intermittents.
+
+## 2026-11-25 (16:00) — comptes admin, graphiques vivants, DataScope Carte et métapaquets sur gk2
+
+- **#3708 (PR #3953, déployé gk2)** : core 1.8.46, auth 1.8.22, premier-pas 0.9.19, health 1.4.3, hub 1.13.0, system 1.14.3. Comptes inchangés
+  (seul ajout : `admin_configure_le`), mot de passe vide refusé (401). Reste à essayer : connexion TOTP.
+- **#3945 (PR #3956, déployé gk2)** : metrics 1.31.0, live 0.3.0, soc 1.14.0. **#3921 (PR #3957, déployé gk2)** : datascope 0.3.0, vue Carte.
+- **#3946 (déployé gk2)** : freebox 0.8.6, garde 0.3.13, tor 1.7.8, métapaquets 0.1.56. pilotage-agent 0.8.2 arm64 publié, non installé sur gk2.
+- Incident : la mise à jour de tor a coupé le DNS deux fois (23 s et 25 s) ; corrigé le jour même par tor 1.7.9
+  (#3958, PR #3959, déployé gk2 : 1 454 requêtes DNS pendant l'installation, 0 échec). Charge montée à 41 pendant le premier lot.
+- Essai IA arm64 (gk6, gk1) : petits modèles et modèle partagé abandonnés, routage vers le meilleur moteur gardé.
+
+## 2026-11-25 (10:00) — WAF 1.46.1, Actor détaillé, DataScope 0.2.0, freins mémoire, CI verte, dé 3D sur le parc
+
+- **#3932/#3936/#3939 (PR #3942, #3944, déployé gk2)** : waf-ng 1.46.1 (1.46.0 jamais installée : sa borne refusait les plages Meta de gk2). Une
+  relance au lieu de deux, trois sondes couture en échec ; 0 ban manquant sur 19 084 le lendemain matin. Page Actor refaite.
+- **#3941 (PR #3948, déployé gk2)** : gitea étouffé (frein 384 Mo sous budget 512, échange interdit) : 13 700 relectures/s et 41 % de pression
+  mémoire sur la box → moins de 2 %. system 1.14.1, gitea 1.9.1, metrics 1.30.1, mail 2.17.2 ; 70 sondes couture sans échec, agrégateur non relancé.
+- **#3921 (PR #3949, déployé gk2)** : DataScope 0.2.0, vue Paysage, compteurs, enregistreur ; un instantané par relevé. Vue Carte en cours (0.3.0).
+- **#3938 (PR #3943)** : accueil de nœud, dé 3D sur échiquier : gk1, gk2, gk3, gk6 (gk6 sans domaine). postinst du core rendu prudent.
+- **#3939 (PR #3940)** : un instantané listait `systeme-eteindre` ; profiles 0.29.3 n'exécute plus jamais une action. gk6 revenue en interface locale.
+- **#3946 (PR #3952), #3950 (PR #3951)** : CI de master entièrement verte (168/168) ; en-têtes posés d'avance, RULES-CODE § 11, `avant-commit.sh`.
+- **#3925** : fenêtre mail automatique de 04:57, rapports partis à 05:01 et 05:38. Garde 0.3.12 fusionnée (PR #3915).
+- En cours : #3708 comptes admin (deux relectures, pas prêt), #3945 graphiques vivants, bêta 2 (#3878, audit du 25/11).
+
+## 2026-11-25 (03:20) — live.secubox.in refondue, fenêtre mail active, pilotage, consigne de densité Aurora
+
+- **#3933 (PR #3937, déployé gk2, secubox-live 0.2.0)** : page publique redessinée d'après la maquette validée (nuit par défaut, jour au
+  bouton). Vérifiée en production à 1280 et 400 px, sans erreur. Sites protégés 132 → 131 : un vhost hors pare-feu n'est plus compté.
+  Rôle de gk3 corrigé dans `/etc/secubox/live.toml` (« voicestudio » → « ia »).
+- **#3925** : essai réussi à 02:44 (mémoire minimale 1 462 Mo, témoin jamais en erreur, fermeture en 12 s) ; fenêtre activée.
+- **#3934 (PR #3935, déployé gk2, pilotage 0.7.2)** : page de confirmation au lieu du 403 quand une box est ouverte par un lien du domaine.
+- **Aurora § 12 bis** : densité des mesures (consigne du propriétaire). En cours : Actor (#3936), DataScope (#3921, tâches 1 à 4 validées).
+- Nuit WAF 1.45.0 : 0 ban manquant à 02:41 (17 106 attendus), la campagne Gitea trouvée par le détecteur, rien de banni par lui.
+
+## 2026-11-24 (17:00) — WAF 1.45.0 en production : bans reposés, leurres mail, campagnes à rotation en observation
+
+- **PR #3931 (intégration #3919, #3924, #3930), déployé** : gk2 waf-ng 1.45.0, toolbox-ng 0.20.0, soc 1.13.2 ; gk3 ai 2.3.2.
+  hardening 1.7.1 construit mais **pas publié** : il remplacerait `/etc/nftables.conf` de gk2, qui n'en a pas besoin.
+- **Bans (#3930)** : cause de l'affichage « 0 blocage actif, waf_arrete » corrigée (repose par lots, sans DNS, éléments
+  manquants seulement). Contrôle après redémarrage : 11 226 bans attendus, 0 manquant. Levées inscrites au journal ;
+  8 visiteurs bannis à tort levés par `wafctl unban-liste` ; les 230 adresses de l'aspirateur restent bannies.
+- **Campagnes à rotation (#3919)** : détecteur en `propose`, il ne bannit pas. Le drop-in de gk2 masque l'ExecStart de
+  l'unité : les deux drapeaux y ont été ajoutés à la main. Relecture du propriétaire à 48 h, puis décision.
+- **Leurres de messagerie (#3924)** : armés en observation ; la redirection ne vise que les adresses publiques et tombe
+  quand le conteneur mail démarre. Aucune sonde reçue au moment de l'écriture.
+- Trouvé à l'intégration : un verdict de rotation pouvait changer la catégorie d'un ban plus long, qui n'était plus prolongé.
+- Couture : 503 par intermittence, 35 à 45 s au total ; le paquet redémarre le WAF **deux fois** par montée (prévu : une).
+- Aussi publiés plus tôt : lot 1 bis (PR #3929) et fenêtre planifiée du mail 2.17.0 (PR #3927, inactive, essai à faire).
+- **Rectificatif** de l'entrée de 14:30 : la limite mémoire d'actord n'était pas la cause de son démarrage lent ; ce sont
+  les parcours de la liste libre de bbolt (corrigé en 1.44.1).
+
+## 2026-11-24 (14:30) — populations d'attaquants et campagnes lisibles en ligne (lot 1 de #3919)
+
+- **PR #3926, déployé** : gk2 waf-ng 1.44.0, toolbox-ng 0.19.0, soc 1.13.0 ; gk3 ai 2.3.0. Cartes de campagnes dans
+  /waf/ (Campagnes), synthèse dans Guardian, page Actor, Radar. Relevé `/api/v1/waf/populations` : 14 populations,
+  18 260 adresses, 68 à 107 s de calcul sur gk2. Couture 200, aucun refus AppArmor.
+- La relecture d'ensemble a trouvé un bloquant avant déploiement : le réseau posé dans l'enveloppe entrait dans la
+  corrélation des acteurs (confiance 1 → 90), donc dans les mesures automatiques. Retiré, testé en direct et au rejeu.
+- actord : au redémarrage, API fermée dix minutes (MemoryHigh 200 Mo pour 1,28 Go de base, 3 Go relus) ; limite
+  desserrée à chaud le temps du démarrage, puis remise. Correctif durable au lot 1b.
+- Détecteur de rotation (tâche 9) : relu deux fois, trois défauts critiques corrigés, pas déployé.
+- Mail de gk2 arrêté depuis le 23/11 : rapports en échec. Fenêtre planifiée (#3925, PR #3927) et leurres de
+  messagerie (#3924) en cours. Disque de gk0 : 7 → 33 Go libres.
+
+## 2026-11-24 (après-midi) — SOC sans doublons WAF, veille des images gk0, chantiers #3919/#3921
+
+- **#3922 (PR #3923, déployé gk2, secubox-soc 1.12.1)** : le SOC n'encadre plus 6 pages du WAF (lien « Détail dans le WAF »)
+  et Guardian ne recalcule plus 5 panneaux du WAF (bande « Pare-feu applicatif », évolution hier vs avant-hier).
+  Refonte plus large (fin des pages complètes en iframe, panneaux partagés natifs, mobile d'abord) consignée dans #3920.
+- **gk0 POC** : résumés IA en échec (délai 15 min) car mémoire saturée (llama + sd-server, swap 19 Go plein). sd-server
+  arrêté ; relais : veille du générateur d'images après 15 min, réveil à la demande (hors dépôt, sauvegarde
+  `relais.py.avant-veille-images`).
+- **#3919** (populations d'attaquants, rotation) : conception + plan, exécution par sous-agents, tâches 1-5 validées.
+  **#3921** (DataScope paysage, tendances, enregistreur) : conception + plan, enchaîné après #3919. Maquette des cartes
+  de campagne validée par le propriétaire.
+
+## 2026-11-24 (11:10) — parent des journaux laissé à root, aspirateur banni 24 h
+
+- **#3916 (PR #3917, déployé gk2)** : `LogsDirectory=secubox` retiré de 11 unités `User=secubox` (systemd re-chownait
+  récursivement tout /var/log/secubox, journaux du WAF compris, dès que le tmpfiles de waf-ng remettait le parent à root).
+  13 postinsts ne réattribuent plus le parent (root:root 0755, créé seulement s'il manque) ; repairs.log, watchdog.log,
+  sentinelle-gsm-audit.log, soc-agent-audit.log, streamlit.log pré-créés. Test `secubox-core/tests/test_parent_journaux_3916.py`.
+  16 paquets montés ; 13 installés sur gk2, parent root:root 755 après coup, couture 200.
+- **toolbox 2.13.12** : le postinst redémarrait unbound à CHAQUE mise à jour (coupure DNS) ; désormais seulement si un
+  écouteur change, par `fast_reload`. Vérifié sur gk2 : pid unbound inchangé après installation.
+- **#3905 (PR #3918, déployé gk2)** : `aspirateur_ua` banni 24 h au lieu de 168 h (waf-rules 1.8.2, waf-ng 1.43.7),
+  décision du propriétaire ; `waf_ban` à 7 212 entrées, ~1 000 neuves/h. Bans posés avant gardent 7 j. Gitea : aucune
+  sonde sur .env/.git/admin, aucun 200 sensible — aspiration de contenu, pas d'exploitation.
+- Reste : `secubox-metrics-rapport-waf.service` en échec depuis 05:37 (antérieur) ; disque de gk0 plein (8 Go libérés
+  dans le bloc-notes, 11 Go dans le dossier d'une autre session).
+
+## 2026-11-24 (suite) — garde levée par MAC, journaux du WAF, moteur IA gk0
+
+- garde 0.3.12 (#3914, PR #3915) : une décision multi-adresses d'une même MAC est levée en UN geste
+  (`lever <mac>`, un seul rendu Unbound) ; déployée gk2. gk0 (ac:19:8e:ab:26:c9, classé « TV 26c9 ») : décision
+  afb0 levée par l'administrateur, 7 évasions orphelines levées par MAC.
+- `unbound-checkconf` limité au fichier TV écarté : le fichier ne tient pas seul (local-zone-override vers les
+  listes), et depuis la fin de la boucle garde le pilote TV ne recharge plus que quelques fois par jour.
+- Bans 3 300 → 5 400 : aspirateur_ua (#3905), ~1 000 IP/h du parc de proxies de l'aspirateur Gitea, 7 j chacune.
+- #3916 : `LogsDirectory=secubox` (10 unités) re-chowne tout /var/log/secubox au démarrage si le parent est root ;
+  le redémarrage de secubox-system à 05:54 a coupé waf-threats.log jusqu'à 08:50. Triage chown fait sur gk2.
+- Relais gk0 : socket du moteur effacée par deux démarrages concurrents (llama vivant, injoignable, analyses en
+  échec) ; verrou + relance sur socket perdue dans relais.py (hors dépôt, sauvegarde .avant-verrou-moteur).
+
+## 2026-11-24 — gk2 : PTR de sbxdpi sans fin, faux « 0 ban » du Radar, résumés empilés sur gk0 (ref #3899 #3901)
+- Relevé externe « 1 113 alertes, 0 ban » : gk2 tenait ~2 000 bans (set waf_ban). Le 0 venait de secubox-ai : gk2
+  saturé le 23/11 (ReadTimeout sur /waf/*), liste vide comptée 0. #3901 (PR #3902, secubox-ai 2.2.1, gk3 05:30) :
+  bans/campagnes/alertes à None (« — ») si la source est en erreur ; résumé auto en échec attend son intervalle.
+- Relais POC gk0 : résumé automatique relancé chaque minute (intervalle compté au seul succès, aucun test « déjà en
+  cours »), jusqu'à 3 en parallèle sur gk2. Corrigé dans ~/poc-secubox-ai/relais/relais.py (copie
+  relais.py.avant-resume-empile), poc-relais redémarré.
+- `unrouted` : ~270/j viennent de gk3 (192.168.1.9, sonde prober.py) qui vérifie identity.gk3, plus routé sur gk2
+  (décision du propriétaire en attente : relayer ou retirer) ; le reste = anciens noms gk2 visités par 34.179.253.75.
+- Charge gk2 (27-31, CPU 390 %/400) : 85 % du DNS = PTR émis par sbxdpi (~750/min, 256 adresses ≥ 8 fois en 10 min) ;
+  ptrCap 1500 jamais purgé → plein, plus rien mémorisé. Chaque requête = 2 lignes de journal Unbound relues par le
+  capteur TV Privacy. #3899 (PR #3900, toolbox-ng 0.18.1, gk2 05:27) : durée de vie 24 h/1 h, remplacement plein,
+  une seule mise en file. Après : 849 adresses distinctes pour 850 PTR en 3 min (plus de répétition). couture 200.
+  Gitea (LXC) ~39 % CPU, sbxwaf ~41 % : à suivre.
+- sbxdpi #3903 (PR #3904, toolbox-ng 0.18.2, gk2 05:37) : stats.json (3,5 Mo, ~10 Go/j sur le SSD) persisté toutes les
+  10 min (DPI_PERSIST_INTERVAL) et à l'arrêt, fichiers par appareil (tmpfs) toujours à 30 s.
+- Gitea : aspirateur distribué (UA exact Chrome/150 Mac, 1 004 adresses, src/commit, blame ; 576 × 499). Décision du
+  propriétaire : attaque, l'UA suffit. #3905 : catégorie waf-rules aspirateur_ua (PR #3906, waf-ng 1.43.5, 05:43) — en
+  mode block sbxwaf IGNORE ban_seuil/ban_duree (compteur global 3, 1 h) : rien banni ; corrigé en mode escalate (PR #3908,
+  waf-ng 1.43.6, 05:51) → ban 7 j dès la 1re requête. 213 bans en 10 min, Gitea 39 % → 5 % CPU. couture 503 pendant
+  chaque redémarrage du WAF (quelques secondes), 200 ensuite. REQUIRE_SIGNIN_VIEW non appliqué (préférence : bannir).
+- Système #3907 (PR #3909, secubox-system 1.13.5, gk2 05:58) : panneau Entrées/sorties + GET /api/v1/system/io (débits,
+  IOPS, % occupé par disque, pression, swap, 5 services qui écrivent le plus, io.stat des cgroups, sans root). Mesure gk2 :
+  eMMC 68 % occupée (4 Mo/s lus, 448 lectures/s), pression CPU 80 %. Charge encore 35 : garde-passage 45 %, unbound 42 %,
+  sbxwaf 34 %, metrics + metrics-publish 44 %, ad-guard-auto 19 % — à instruire. Carte Système du Hall : à faire.
+- eMMC lue ~7 Mo/s par des services éphémères (minuteries Python ~20/min, cache de pages chassé faute de mémoire).
+  Tâches planifiées ≈ 1 cœur : dnssensor 12 s/passage, garde-passage 9 s, network-anomaly 6 s. garde-passage EN BOUCLE :
+  levée d'évasion (192.168.1.112 + IPv6) relancée chaque minute, `evasion lever` régénérait + rechargeait Unbound même
+  sans changement (11-36 s), passage tué à 55 s avant commit ; audit.log refusé (AppArmor, O_CREAT). #3910 (PR #3911,
+  ad-guard 1.33.6 + garde 0.3.9, gk2 06:12) : ctl « inchange » sans rendu, commit par adresse levée, audit O_APPEND seul.
+  Suite (PR #3912 garde 0.3.10, PR #3913 ad-guard 1.33.7 + garde 0.3.11, gk2 06:20) : profils AppArmor de garde en « w »
+  sur audit.log (« a » refusait chaque write(), revérifié MAY_WRITE) ; marqueur root « rendu en attente » (un geste tué
+  entre écriture de l'état et rechargement n'est plus pris pour « inchange » — risque introduit par 1.33.6) ;
+  garde-passage TimeoutStartSec 300 / MemoryMax 448M (unbound-checkconf ~300 Mo dans le même cgroup : swap, tué à 55 s).
+  Reste : 3 entrées d'évasion orphelines pour ac:19:8e:ab:26:c9 dans etat.json d'ad-guard, que garde ne suit plus
+  (décisions 86d7…/da97… échues le 21-22/11, toujours « active ») — à arbitrer. Chaque geste TV coûte ~30-40 s
+  (unbound-checkconf de toute la configuration) : vérifier seulement le fichier TV serait le vrai gain.
+
+## 2026-11-22 — gk7 (autre site) : pubs sur le Player, DNS Freebox non délégué ; TV Privacy nettoyé
+- gk7 = 192.168.1.11 sur une autre Freebox (préfixe 2a01:e0a:e7d:2290). Cette Freebox distribue son propre DNS
+  (192.168.1.254 et fd0f:ee:b0::1 en RA) ; seul le Player 192.168.1.10 (8c:97:ea:0f:c7:60) interroge gk7, 270
+  requêtes/24 h, IPv4 seulement → le reste passe par la Freebox. `freeboxctl` : SecuBox pas encore autorisé sur cette
+  Freebox (validation sur l'écran à faire sur place), puis dns-regler/dns6-regler vers gk7 et redémarrage du Player.
+- Freebox du site autorisée par le propriétaire : DNS IPv4 déjà 192.168.1.11 (autoconfig 11:57) ; IPv6 bloqué par
+  `"dns": {}` (#3872, secubox-freebox 0.8.5, PR #3873, déployé gk7) puis `dns6-regler 1` vers gk7 : l'annonce RA porte
+  gk7. Reste : redémarrer le Player puis compter ses requêtes IPv6. NB : `freeboxctl` lancé en root dit « pas encore
+  autorisé » ; sous `secubox-freebox` il marche.
+- 23/11 : retours des usagers du site gk7 : aucune publicité sur francetv. Le Player passe par gk7 (58 requêtes IPv4
+  en 2 h). Statistiques TV Privacy de gk7 remises à zéro à la demande du propriétaire : tables dnstv_counts, clients et
+  recents vidées (1987/28/1586 lignes), pubs-bloquees.json recalculé. Sauvegarde : dnstv.db.avant-raz-1795406542.
+  Aucun geste de remise à zéro n'existe dans la webui (à prévoir avec #3871).
+- Bouton « Remettre les statistiques à zéro » (TV Privacy, onglet Diagnostic) : secubox-ad-guard 1.33.4 (#3874, PR #3875),
+  route POST /adblock-tv/stats/raz (admin, {confirmer: true}), copie gardée (3), audit raz-stats root avant de vider.
+  Publié sur apt, déployé gk7 et gk2 (ad-guard 1.33.4 + freebox 0.8.5 ; groupe g1 et agrégateur redémarrés pour charger la route).
+- secubox-system 1.13.2 (#3876, PR #3877) : carte « Nom du nœud » sans webos dit « pas installé » (cas de gk7). Déployé gk7.
+- Bêta 2 (#3878) : consolidation, SBX Trust #3468 en parallèle (arbitrage du propriétaire).
+- secubox-system 1.13.3 (#3527, PR #3879) : Administration, services absents (not-found) retirés, état classé par l'API
+  (actif, échec, arrêté, à la demande, terminé, désactivé). Déployé gk2 (admin = module dédié, relancé par le postinst) :
+  400 services, un seul échec réel, secubox-actord-ingest. Consigne du propriétaire : travailler sur gk2, plus sur gk7.
+- Actor Intelligence muet 25 h sur gk2 (#3880) : le 22/11 actord a ouvert sa socket 18 min après son démarrage, l'attente
+  de 900 s a expiré, socket restée au groupe secubox, sbxwaf n'émettait plus (sans erreur). Réparé le 23/11 (relance de
+  l'unité). waf-ng 1.43.2 (PR #3881) : minuterie de garde toutes les 5 min ; 1.43.3 (PR #3882) : le postinst active la
+  garde et secubox-waf-indices (#3723, démarrée mais désactivée). gk2 : 1.43.2 installé, minuteries activées à la main ;
+  1.43.3 publié, à installer au prochain redémarrage du WAF (groupé).
+- gk7 : secubox-webos installé par erreur pour remplir la carte « Nom du nœud » ; c'est le Hall : retiré (purge) aussitôt,
+  nginx -t bon, racine et /admin/ en 200.
+- Relais « Nom du nœud » sorti du Hall vers le cœur (#3883, PR #3884) : secubox-core 1.8.40 (secubox-noeud, unités, page et
+  dé sous www/noeud/, réglages /etc/secubox/noeud/noeud.toml dossier root lu par descripteur, migration auditée), system
+  1.13.4 (routes /api/v1/system/noeud/relais), webos 1.21.3 (copie retirée). Relecture sécurité : 2 importants corrigés.
+  gk2 : installé (1 h d'apt) ; pendant l'install `secubox-domaine` a dépassé 30 s, rien posé, ancien vhost gardé ;
+  `secubox-noeud appliquer` relancé à la main → vhost régénéré par le cœur, dé depuis www/noeud, admin API 404, audité.
+  gk7 : core + system seuls, vhost posé pour secubox-rpi.secubox.in (port 9080, pas de route HAProxy), relais fermé.
+  Suites : un échec de domaine pendant l'install ne réessaie pas tout seul ; rendre_route écrit encore
+  /etc/secubox/waf/haproxy-routes.json par chemin (dossier secubox).
+- gk7 renommé (accord du propriétaire) : domaine SecuBox secubox-rpi.secubox.in (resté de l'image, hostname déjà gk7) →
+  gk7.secubox.in dans secubox.conf ([global] domain, [api] sso_cookie_domain) et /etc/default/secubox (SECUBOX_HOSTNAME),
+  copies .avant-gk7-<epoch>. Vhost du nœud régénéré, auth et system relancés. Un nom de compte de users.json contient
+  copies .avant-gk7-<epoch>. Aucun geste de renommage n'existe dans SecuBox.
+- gk7 : compte admin désactivé « secubox-rpi » (compte au nom de la machine, image) renommé « gk7 » à la demande du
+  propriétaire (écriture atomique du magasin sous secubox, copie users.json.avant-gk7-<epoch>, auth relancé). Reste le
+  compte admin désactivé « runnervm7aw5e » (runner de CI de l'image) : retiré à la demande du propriétaire (même méthode,
+  copie users.json.avant-retrait-runner-<epoch>, ligne d'audit compte-retire, auth relancé, /admin/ 200).
+  ATTENTION : les clés d'hôte SSH de gk7 datent du 06/11 et portent « root@runnervm7aw5e » : générées sur le runner de CI,
+  donc communes à toute copie de cette image bêta 1 RPi.
+- gk7 : `secubox-renouvelle-secrets --tout --oui` avec l'accord du propriétaire (systemd-run, 53 s, rc 0) : clés d'hôte SSH
+  (SHA256:Y3whvx…, root@gk7), TLS, OIDC, jeton p2p et clé wg-ephemeral neufs ; machine-id gardé. wg-mesh intact (5 pairs),
+  session SSH restée ouverte ; known_hosts de gk2 mis à jour (empreinte vérifiée avant acceptation). ssh, nginx, auth actifs.
+- Pages d'erreur à la mire (#3885, PR #3888 hub 1.12.60, haproxy 1.12.16, waf-ng 1.43.4 ; PR #3889 core 1.8.42 : 404 sur
+  le nom public des nœuds) et mire en fond de l'accueil des nœuds (#3886, PR #3887 core 1.8.41). Lot core 1.8.41 + hub +
+  haproxy + waf-ng installé sur gk2 le 23/11 à partir de 11:19 : configuration de core 32 min ; WAF arrêté 11:59:38 →
+  12:03:30 (tous les sites via WAF en 503). core 1.8.42 publié, NON installé (gk2 saturé).
+- gk2 SATURÉ 23/11 midi : charge 114-123, 140 Mo libres, 6,5 Go de swap ; couture.gk2 en 503 puis 200 en 13 s. Unbound
+  1,36 Go (633 Mo + 723 Mo swap), secubox-dns-listes appliquer depuis 1 h 16 (unbound-checkconf 323 Mo, fast_reload),
+  import IMAP doveadm 5 h (359 Mo). Sur ordre du propriétaire : rapatriement IMAP ARRÊTÉ (minuterie + service + doveadm,
+  SIGKILL après TERM sans effet), ligne d'audit imap-sync-arrete ; minuterie à relancer à la main (reprend où elle en était).
+  Exigence du propriétaire : couture en ligne 24 h/24.
+- gk2 13:15-13:22 (accord du propriétaire) : charge 107 → 14, pression mémoire 75 % → 0. Gestes, tous audités :
+  minuterie secubox-mail-imap-sync DÉSACTIVÉE (secubox-minuteries-garde l'avait relancée à 12:10) ; secubox-dns-listes.path
+  DÉSACTIVÉ (compilation relancée à chaque changement de source, >1 h 30 et timeout en boucle) ; secubox-surf arrêté ;
+  conteneur mail arrêté avec lxc.start.auto=0 (sinon le watchdog secubox-health le relance ; copie config.avant-veille-*) ;
+  conteneur lyrion arrêté et minuterie secubox-lyrion-watchdog désactivée. Pas de robot en cause : 4 req/s au total, le
+  plus gros client est 192.168.1.3 (ac:19:8e:ab:26:c9, page Hall/admin ouverte : led_status toutes les 2,5 s).
+  À FAIRE : réduire la cadence de cette page ; comprendre Unbound à 1,4 Go ; réactiver dns-listes.path, mail, lyrion, surf,
+  imap-sync quand gk2 aura de la marge. PeerTube gk1 (#3890) : LXC installé (8.3.2), paquet 1.7.0 prêt, pas encore relié.
+- gk2 13:45-13:53 (charge 7,7) : core 1.8.42 (404 à la mire sur le nom public, #3885), hub 1.12.61 + webos 1.21.4 (#3891,
+  PR #3892 : LED du menu toutes les 15 s, aucune requête onglet caché) installés en 8 min ; couture/accueil/admin 200, 404 OK.
+- Mesure Unbound (#3893) : 642 000 zones chargées (adblock 296 k, webfilter 295 k, adult 31 k, communes 16 k) ; sources
+  150 Mo dont 614 k lignes d'exemptions adultes (liste répétée pour 8 IP d'un appareil) et webfilter répété dans 3 vues.
+  Point 1 accordé (sources compactes, filtrage inchangé) : en cours, banc Unbound isolé sur gk1.
+- PeerTube sur gk1 pour le direct (#3890) : LXC peertube 8.3.2 (10.100.0.120, /data/lxc ; 1er essai d'install raté, 2e
+  OK), relayé par gk2 (`secubox-relais-maillage relayer peertube.gk1.secubox.in 10.10.0.8`, joker *.gk1, 200). Paquet
+  1.7.0 (PR #3895 : `peertubectl direct activer|etat`, purge quotidienne des rediffusions >7 j hors « À garder », relecture
+  3 importants + 5 mineurs corrigés, dette compte dédié #3894) puis 1.7.1 (PR #3897, #3896 : Redis en 226/NAMESPACE dans
+  la LXC trixie → surcharge d'unité + PING obligatoire). Mot de passe admin réinitialisé sans être lu (peertubectl
+  reset-admin-password, résultat effacé). Direct actif : RTMP rtmp://192.168.1.94:1935/live depuis le LAN (DNAT
+  peertube-rtmp.nft), sans transcodage, rediffusion permise (à cocher par direct), 6 h max. Minuterie de purge activée.
+  NB : 192.168.1.3 = le poste du propriétaire (gk0) : c'est lui la page qui interrogeait gk2 et l'appareil exempté adulte.
+- Sources DNS compactes (#3893, PR #3898 : core 1.8.43, ad-guard 1.33.5, webfilter 0.5.7 ; relecture 4 mineurs corrigés)
+  installées sur gk2 14:50-14:59. Source adulte 65 Mo → 4 Mo (filtre web compacté à sa prochaine régénération).
+  secubox-dns-listes.path RÉACTIVÉ à 15:20 (audité) ; compilation : « inchange », 4,5 s (contre 10 min à >1 h 30 ce
+  midi), fichier chargé identique → pas de rechargement d'Unbound (681 Mo, inchangé). couture 200 en 0,26 s.
+  Restent en veille (décision du propriétaire) : mail (lxc.start.auto=0), lyrion (minuterie de garde désactivée),
+  secubox-surf, imap-sync (minuterie désactivée). Réduire la mémoire d'Unbound = choix de listes plus compactes (point 2).
+- TV Privacy de gk7 suivait 6 adresses du site de gk2 (TV 4e95, TV fb5b, dont 4 IPv6 2a01:e0a:dec:c4e0 en mode
+  block) : retirées avec l'accord du propriétaire (mêmes fonctions que DELETE /clients, puis apply). Reste TV c760
+  (auto). Sauvegarde gk7 `/root/etat.json.avant-nettoyage-1795355239`. Écart produit : un changement de réseau ne
+  purge pas les appareils de l'ancien site.
+
+## 2026-11-22 — TV Privacy : échec imprévu lisible et audité, secubox-ad-guard 1.33.3 sur gk7 (ref #3869)
+- gk7 : trois « appliquer » à 14:26 ont rendu « Refusé : Traceback … with verrou_controleur() » ; l'exception
+  n'était pas interceptée et l'API ne gardait que les 300 PREMIERS caractères de stderr (cause perdue). Rejoué : OK.
+- Correctif (PR #3870) : `echec_imprevu` audite `<action>-echec` (type, endroit), trace complète au journal système
+  (syslog `secubox-adguard-tv`), refus JSON + une ligne ; l'API garde les 300 DERNIERS caractères. Déployé gk7
+  (`ii 1.33.3`), apply OK, Unbound actif. gk2 non mis à jour (paquet sur apt). Cause du 14:26 inconnue : à lire au
+  prochain échec dans `journalctl -t secubox-adguard-tv`.
+- gk7 refait : clé d'hôte du maillage (10.10.0.2) renouvelée sur gk2 ; elle date d'une image d'avant #3559 →
+  `secubox-renouvelle-secrets` à passer sur accord.
+
+## 2026-11-22 — secubox-ai 2.2.0 : onglet Salle SBX-SOC sur gk3 (ref #3867)
+- POC d'abord sur le relais gk0 (onglet « Salle », sauvegarde `index.html.avant-sbx-soc-1795329382`), maquette des
+  panneaux (graphe d'acteur, chronologie, plafonds) publiée en artifact, puis report dans le module (PR #3868).
+- Salle = premier onglet : 11 indicateurs, flux d'entrée, classification, radar par couches, jauge de posture,
+  terminal des gestes, incidents avec l'action réelle, frise 1 h / 3 h. Sources : `/menaces/releve`, `/menaces/series`,
+  `/actions` (remplace `/menaces/gestes` du POC), `/veille/etat` (automatique, SADE, clés, Nuclei), `/status`.
+  Valeur absente = « relevé indisponible ». Radar et Menaces restylés. Défauts du POC corrigés (gravité sur une ligne,
+  radar rang + volume log, colonnes des incidents).
+- Déployé gk3 par apt : `ii 2.2.0-1~trixie1`, secubox-ai et la veille actifs, page 200. Pas de `closes` avant le regard
+  du propriétaire. Reste : chevauchement « Campagnes les plus actives » (Radar, déjà sur master), terminal sans durée
+  des gestes (`/actions` ne la porte pas), seules les 50 dernières actions rapprochées.
+
+## 2026-11-22 — Faux positifs des filtres IA (281 bans levés) ; tour Nuclei porté dans gk3 (ref #3862 #3723 #3861)
+
+- **Incident** : le filtre `ia-cve-2025-8110` (tour de gk0, critique = ban 7 j) visait `/user/login` (page de connexion
+  Gitea) : 272 bans. Recoupement des 56 filtres de gk0 sur des pages de détection avec les réponses 2xx/3xx nginx de gk2
+  (14 j) : 11 servaient de vraies pages (`/index.php` de lldh.ganimed.fr et ganimed.fr, `/login.action`, `/api/config`…).
+  Retirés par `secubox-cvectl filtres-ia retirer --apply` (acteur `admin`, audités) ; 281 bans levés (40 + 241), seulement les
+  adresses sans autre preuve (27 gardées) ; 19 limites de gk3 dérivées défaites par sa route « défaire ». 44 filtres de
+  détection de gk0, jamais servis sur gk2, restent en vigueur sans surveillance (gk3 ne les adopte pas).
+- gk0 : conseils de bans en mode `proposer` (plus aucun geste) et tour de filtres éteint (`filtres-auto.json`), sauvegardes
+  `.avant-v2-gk3-*` / `.avant-gk3-*`. Clé `ai-ban` de gk0 gardée (choix du propriétaire) ; clé `ai-ban` de gk3 (47c3292a…)
+  ajoutée sur gk2 : gk3 agit seul (72 gestes auto la 1re heure).
+- waf-ng 1.43.1 (PR #3863, gk2) : `_reste_element` lisait `nft -j get element`, rendu en texte sur trixie : toute levée V2
+  tombait en 503 `etat`.
+- secubox-ai 2.0.1 (PR #3860, gk3) : `audit.log` refusé par AppArmor (`a` ne couvre pas le write() O_APPEND) → `w` ; l'ajout
+  seul ne tient plus qu'au code ; suite `chattr +a` et autres profils en `a` : #3861.
+- secubox-ai 2.1.0 (PR #3864, gk3) : tour Nuclei porté du POC (collecteur `secubox-ai-nuclei` sans clé, git durci, AppArmor ;
+  la veille revérifie et envoie), refus `chemin_legitime`, liste `/etc/secubox/ai/filtres-refuses.txt` (12 ids posés),
+  adoption des filtres de gk0 par id/version. Clé `ai-filtres` de gk3 (53437761…) inscrite sur gk2. **Interrupteur
+  `[filtres] nuclei` éteint** : allumage sur accord du propriétaire après l'incident.
+- Allumé sur accord (22/11 06:11). 1er tour : 557 candidats, KEV en 403 (CISA refuse un agent « nuclei ») → secubox-ai
+  2.1.1 (PR #3865, agent `secubox-ai/2`, KEV 1790, pages servies par gk2 ajoutées au refus ; `/api/config` revenait sous
+  `ia-cve-2026-116070`, aussi mis dans `filtres-refuses.txt`). Veille de gk3 en auto-suspension depuis 04:24 (3 × 503 du
+  défaut waf-ng 1.43.0) : reprise par `admin`. 1re passe : 522 filtres de gk0 adoptés sans envoi, 10 envoyés et rejetés
+  par gk2 (7 `deja_couvert`, 3 `present`). Les 44 filtres de détection de gk0 sont gardés (choix du propriétaire).
+
+## 2026-11-21 (soir) — SecuBox AI V2 phases 4-7 déployées ; secubox-domaine corrigé (ref #3722 #3723 #3724 #3725 #3858)
+
+- Publiés et installés : gk2 waf-ng 1.43.0, toolbox-ng 0.18.0, soc 1.12.0, mirrornet 0.7.0, annuaire 0.23.0 (installation
+  groupée, RC=0, Hub et admin 200, aucun refus AppArmor) ; gk1 waf-ng 1.43.0 ; gk3 secubox-ai 2.0.0 (migrations
+  0005-0011, sauvegarde `veille.db.avant-0005`) puis secubox-core 1.8.39.
+- Contrôles gk2 : sets `limite_ia` chargés, `protegees.env` avec le préfixe IPv6, threatmesh `/peers` lu par
+  gestes_ia (7 pairs + 16 wg), minuteries `secubox-waf-indices` et `sade-auto` actives. SADE de gk2 en ACTIVE par
+  l'administrateur depuis 14:09Z (geste du propriétaire). Défaut noté : `depuis` de `sade-mode.json` porte l'heure du
+  battement, pas celle de la bascule.
+- Contrôles gk3 : veille 190 Mo RSS (< 256M), l'API ne voit pas les clés de la veille, profils AppArmor chargés sans
+  refus, ACL d'`audit.log` reposée par `preparer` (refus d'écriture avant). Clés `ai-ban` et `ai-filtres` absentes sur
+  gk3 : aucune réponse n'est exécutée tant que le propriétaire ne les pose pas.
+- #3858 : `secubox-domaine --migrer` (postinst de secubox-core) avait réécrit `[gk2] menaces_url/sources_url` de
+  l'`ai.toml` de gk3 en gk3 (18 et 19/11) : la veille collectait auprès d'elle-même (404/401). Remise en état à la
+  main (copie `ai.toml.avant-retour-gk2-*`), puis correctif : une section `[gk2]`/`[gk2.*]` n'est jamais réécrite
+  (PR #3859, core 1.8.39, vérifié sur gk3). 12/12 sources ensuite, `dns` en délai intermittent (charge de gk2).
+- Échecs CI préexistants sur master : `test_secubox_filterlists_2863` (core), webos, soc, hub, pilotage, appstore.
+
+## 2026-11-21 — SecuBox AI V2 phases 4-7 fusionnées, pas déployées (ref #3722 #3723 #3724 #3725 #3839)
+
+PR #3857 (squash da83d2ca9) : 13 tâches menées par sous-agents, chacune relue, puis revue de toute la branche.
+- gk2 : secubox-waf-ng 1.43.0, toolbox-ng 0.18.0, soc 1.12.0, mirrornet 0.7.0, annuaire 0.23.0.
+  - Gestes `ai-ban` : ban d'office d'adresse vue < 24 h, prolonger, limiter (nft par adresse), leurre (théâtre sbxwaf), partager (`ip-indices`), lever.
+  - Plafonds par geste ; cibles protégées sur tout chemin (préfixe `lan` limité à l'IPv6).
+  - Mode SADE publié dans `/run/secubox/sade-mode.json` : OBSERVE refuse tout geste IA, ne dépend jamais de l'audit et vide la file.
+  - Cartes 3 et 4 de `/soc/` vivantes ; gestes approuvés exécutés par sade-auto.
+- gk3 : secubox-ai 2.0.0.
+  - Analyste à preuves vérifiées ; riposte observer/contenir/usager ; politiques.
+  - Exécuteur signé avec rapprochement et suspension automatique.
+  - Mécanique des filtres d'office ; onglets Dossier et Réponses (maquettes approuvées) ; rétention bornée et garde d'espace.
+- Reste avant déploiement (décisions du propriétaire) : classe RGPD de `ip-indices`, levée de la suspension de l'automatique, retrait de la clé `ai-ban` du POC gk0. Vérifications : README de secubox-ai, « Mise en service ».
+- Suite (à ouvrir) : filtres « outil » sans CVE et route gk2 des réponses légitimes, seconds traits du catalogue ; utilisateur dédié pour la veille.
+
+## 2026-11-21 — fast_reload silencieux pris pour un refus : reload en double corrigé (ref #3850)
+
+- gk2 à nouveau saturé (charge 46, pression CPU 78 %, 24 556 pertes nDPIsrvd en 30 min). Cause : sans `+v`,
+  `unbound-control fast_reload` rend rc 0 SANS sortie ; le code #3852 exigeait « ok » ⇒ `fast-reload-refuse` (~1/min,
+  poses d'évasion de la garde) puis `reload` complet (coupure DNS + relecture des 50 Mo).
+- PR #3856 : succès = rc 0 sans « error » (secubox-core 1.8.38, annuaire 0.22.3, toolbox 2.13.11 ; ad-guard hérite du
+  cœur). Déployé gk2 (795 requêtes DNS pendant l'installation, 0 échec ; 0 refus depuis ; charge 46 → 17) et gk1.
+
+## 2026-11-21 — SBXOS DataScope V0.1 livré et déployé sur gk2 (ref #3853)
+
+- secubox-datascope 0.1.0 (PR #3854, plan docs/superpowers/plans/2026-11-21-datascope-v0-1.md, 6 tâches par sous-agents
+  + relecture finale + corrections, 146 tests) puis 0.1.1 (PR #3855) : AppArmor `rk` sur la base du NAC (SQLite pose un
+  verrou de lecture même en mode=ro ; sans `k` : « database is locked », trouvé au premier déploiement sur gk2).
+- Socket `/run/secubox/datascope.sock` hors agrégateur, collecteur 60 s, base sur /data/secubox-datascope, page
+  /datascope/ (vue Bulles par défaut + Arbre, inspecteur avec preuve, liste d'appareils au doigt). Consignes du
+  propriétaire en cours de route : bulles reliées + les deux vues.
+- gk2 : collecte complète (772 appareils, 25 interfaces, 103 modules, 1 228 relations), passe 2,1 s ; health 200,
+  overview 200, graph 401 sans jeton, page 200, Hall 200 ; 0 refus AppArmor, aucun port TCP, API 64 Mo. Banc gk1 sauté
+  à la demande du propriétaire (« deploy sur gk2 »).
+- Maquette : https://claude.ai/artifact/6hM3qLHbq5vxBBXAwza8eD
+
+## 2026-11-21 — gk2 saturé : listes DNS recompilées en continu, DNS coupé aux rechargements (ref #3850)
+
+- Cause 1 : `94-secubox-adguard-tv.conf` réécrit à chaque passage (deux vues sbx-evasion permutaient) ⇒
+  `secubox-dns-listes.path` relançait une compilation complète (1 M candidats, 7-9 min, squelette changé donc pas de
+  retouche) + unbound-checkconf + reload. secubox-ad-guard 1.33.1 (PR #3851) : rendu trié. Mesuré : 2 réécritures en
+  30 min, pression CPU 74 % → 36 %, pertes nDPIsrvd 0 ; la nuit, 2 compilations en 8 h.
+- Cause 2 : `unbound-control reload` coupe la résolution > 1 min sur gk2 (TV coupée le 20/11 vers 17:30, au
+  déploiement). PR #3852 : secubox-core 1.8.37 (`recharger_unbound` = fast_reload, repli reload si refusé, jamais
+  après délai), ad-guard 1.33.2, annuaire 0.22.2 (noms), toolbox 2.13.10 (autolearn : drop-in non réécrit à
+  l'identique, fast_reload). Déployé gk1 puis gk2 : 716 requêtes DNS pendant l'installation sur gk2, 0 échec.
+- Reste #3850 : tampon nDPIsrvd (-M), 3 drop-ins journald posés à la main sur gk2 (effectif 120 Mo).
+
+## 2026-11-20 — SADE : liste blanche modifiable ; banc ACTIVE = gk1 (ref #3839)
+
+- secubox-soc 1.10.1 (PR #3849), déployé gk1, gk2, gk3 : ajout/retrait audités de la liste blanche (page,
+  `POST /defense/liste-blanche[/retirer]` require_jwt, `runuser -u secubox -- python3 -m api.liste_blanche`,
+  opérateur = loginuid), bornes /24 et /48, préfixes IPv6 porteurs d'IPv4 refusés, ajout/retrait confirmés.
+  Relecture sécurité : 0 bloquant, 3 à corriger traités.
+- Banc choisi par le propriétaire : **gk1** (gk6 hors ligne). Liste blanche posée sur gk1 et gk2 :
+  82.67.100.75/32 (adresse publique du foyer, gk2 maître, poste admin) et 2a01:e0a:dec:c4e0::/64 (LAN v6).
+- gk1 encore en `observe`/`reactive` : passage en ACTIVE par sa page (geste du propriétaire), puis relevé 24 h.
+
+## 2026-11-20 — SADE ACTIVE v1 livré, aucune box en ACTIVE (ref #3839)
+
+- secubox-soc 1.10.0 (PR #3848, plan `docs/superpowers/plans/2026-11-20-sade-active-v1.md`, 4 tâches par
+  sous-agents + relecture finale + vague de corrections, 349 tests). Déployé gk2 (reste `reactive`), gk1, gk3 ;
+  gk6 hors ligne (maillage 10.10.0.x muet), banc à choisir.
+- Exécuteur `secubox-soc-sade-auto.timer` (2 min, User=secubox, sudo `wafctl ban`) : n'agit qu'en `active`, sur les
+  propositions d'actord du cas sûr (ban, score 60-79, ≤ 8 adresses publiques hors liste blanche/passerelles/pairs
+  `wg_mesh.json`+threatmesh, ≤ 24 h et 4 h par défaut, apparues après le passage en ACTIVE, sans refus humain
+  sur l'empreinte ni sur une adresse). Plafond 20 adresses/h ⇒ retour OBSERVE. Audit avant geste.
+- Vérifié sur les 3 box : exécuteur `success`, 0 ligne `sade-auto` (rien fait), sudo `wafctl ban` autorisé dans
+  le confinement de l'unité (`sudo -l`). Pas encore de profil AppArmor (#3847).
+- Limite v1 : IP publique de la box et du poste admin non détectées ⇒ à mettre en liste blanche avant ACTIVE.
+
+## 2026-11-20 — mail : antispam rspamd désactivable (closes #3845)
+
+- secubox-mail 2.16.18 (PR #3846), déployé gk2 : `mailctl antispam on|off|status` (off : milters vidés puis rspamd
+  arrêté/désactivé ; on : l'inverse ; audit), routes `GET /spam/status`, `POST /spam/enable|disable` (require_jwt)
+  que la page appelait sans qu'elles existent ; avertissement : off coupe aussi la signature DKIM sortante.
+  La veille (#3842) ne relance pas un rspamd désactivé. rspamd laissé ACTIF sur gk2 (choix du propriétaire par la
+  page). Vérifié : routes servies (401 sans jeton, 404 pour une route inexistante).
+
+## 2026-11-20 — SADE 1.9.2 : « Gestes et blocages » fiable sur gk2 chargé (ref #3839)
+
+- Vu sur la capture du propriétaire : « relevé indisponible » + « RELEVÉ PARTIEL ». Cause : délai de lecture des
+  sources à 3 s, `/bans/history` du WAF à 1-3 s sur gk2 (pression CPU ~40 %), échec gardé au-delà de 120 s.
+- secubox-soc 1.9.2 (PR #3844), déployé gk2 (agrégateur relancé 14:49, revenu 14:51), gk1, gk3 : délai 20 s,
+  tampon 15 min daté (`releve_a`, badge « RELEVÉ DU HH:MM »), nœud nommé par le nom d'hôte (`identifiant` à part,
+  note pairs silencieux #3450), incidents regroupés par minute (×n), « …? » d'actord → « (probable) ».
+- Vérifié par le chemin public : actions 2 081, source WAF ok (3,6 s puis cache), maillage « gk2 », Hall 200.
+- Limite connue : le WAF ne remplit pas `created_at` de ses bans (heure des gestes « — »).
+
+## 2026-11-20 — mail : Postfix et Dovecot repartent seuls après OOM, veille des services (closes #3842)
+
+- secubox-mail 2.16.17 (PR #3843), déployé gk2, gk1, gk3 par apt. Dans le LXC mail : `Restart=on-failure` sur
+  `postfix@` et `dovecot` (5 essais / 10 min) ; `OOMScoreAdjust=500` sur rspamd et clamav-daemon (un ajustement
+  négatif est refusé dans ce LXC sans privilèges, vérifié). `mailctl veille` + `secubox-mail-veille.timer` (5 min,
+  `TimeoutStartSec=2min`, socle compatible lxc-attach, exception RULES-CODE § 10) : relance un service en échec,
+  unité en échec si le conteneur est injoignable ou si le service ne repart pas.
+- Vérifié sur gk2 : SIGKILL du maître Postfix → relancé par systemd en 14 s, SMTP 250 ; veille `success` sur les
+  trois box (gk1 sans conteneur mail, gk3 conteneur arrêté : rien à faire). Relecture sécurité : 0 bloquant, 5 points
+  traités. Reste ouvert dans #3760 : budget mémoire du conteneur (rspamd ≈ 300 Mo).
+
+## 2026-11-20 — bans.jsonl compacté en service (closes #3816) ; Postfix gk2 rétabli après 31 h (ref #3842)
+
+- #3816 : toolbox-ng 0.17.2 / waf-ng 1.42.1 / metrics 1.29.13 / live 0.1.8 installés sur gk2 depuis le 19/11 08:45,
+  sbxwaf relancé ; archives `bans-2026{08,09,10,11}.jsonl.gz` écrites, bans.jsonl 11 → 8,3 Mo. Lecteurs sains
+  (waf-ng, metrics ; plus d'une journée sans anomalie).
+- `secubox-metrics-rapport-waf` en échec : SMTP refusé. Cause : dans le LXC mail (1 Go, sans swap, 116 `oom_kill`
+  en 21 jours), le maître Postfix est mort le 19/11 vers 06:00 UTC ; `postfix@-` failed à 06:39, sans relance ni
+  alerte (~31 h sans courrier). Relancé à la main : SMTP 250, file vide, rapport WAF envoyé. Correctif durable : #3842.
+- Journal hôte de gk2 : > 110 000 lignes/h, des tranches entières perdues (rien de 05:30 le 20/11).
+
+## 2026-11-20 — SADE chapeau livré : console Cyber Defense Live + façade /defense (ref #3839)
+
+- secubox-soc 1.9.0 (PR #3840) : façade `/api/v1/soc/defense/*` sur le substrat réel (actord `actor.sock`, WAF,
+  threatmesh), vue « Cyber Defense Live » (onglet du SOC), modes observe (défaut) / reactive, active/aggressive
+  refusés (409) tant que V2 4-7 n'est pas livrée. File d'approbation : seul geste `POST /ban` du WAF avec le porteur
+  de l'admin, décision par empreinte liée à l'affiché, exactement une fois, liste blanche verrouillée en base, audit
+  JSON avant/après, simulation, reprise. Adresses et empreintes réservées aux administrateurs réels.
+- Exécution par sous-agents (7 tâches, relecture par tâche, relecteur-securite, relecture finale « ship en observe »),
+  248 tests. Chiffres corrigés pour ne rien afficher de faux : « Acteurs suivis » (pas de compteur de menaces 24 h
+  dans le substrat), « Événements 24 h » marqué « ≥ N » quand actord plafonne son échantillon (5 000).
+- Déployé en **observe** : gk2 (SOC monté dans l'agrégateur, redémarré à 10:34, route `/defense` 401 sans jeton =
+  présente) ; gk3 via gk2 par le maillage (10.10.0.5), SOC hors agrégateur. **gk1 non déployé : route SSH
+  introuvable** (gk1.secubox.in pointe l'IP publique de la maison, clé d'hôte ≠ gk1 — non contournée).
+- Préexistant, non lié : `secubox-metrics-rapport-waf` en échec sur gk2 depuis 05:32.
+- 1.9.1 (PR #3841), déployé gk2 + gk3 : en mode tableau de bord LAN, le verdict LAN de nginx est retransmis aux
+  lectures WAF/threatmesh (le WAF répondait 401, cartes vides). Vérifié par le chemin public de gk2 : WAF ok, 1 976 bans
+  appliqués, 2 042 actions ; mode `reactive` (posé par la console à 10:38).
+- threatmesh 1.2.0 installé sur gk2 par apt (accord du propriétaire) : socket `/run/secubox/threatmesh.sock`, port
+  8780 fermé, partage non signé retiré (#3450). Console : les trois sources ok (actord, WAF, threatmesh) ; page
+  /threatmesh/ 200.
+- gk1 trouvé sur le maillage (10.10.0.8, rebond gk2) : secubox-soc 1.9.1, webos 1.21.2, threatmesh 1.2.0 installés
+  par apt ; SOC actif, sockets actord/WAF/threatmesh présents.
+- Comparateur de flotte (gk1 kiosk/plymouth « en erreur ») : **pas un faux positif**. /boot de gk1 (vfat 253 Mo) plein
+  depuis le 19/11 → postinst plymouth en échec, secubox-kiosk et secubox-plymouth restés `iU`. Réparé : purge du
+  noyau 6.12.107 (non chargeable par boot.scr), `dpkg --configure -a` ; Image/initrd.img inchangés (sha256). Relevé
+  signé republié : kiosk et plymouth « fonctionnel », kiosk toujours désactivé. Aucun changement de code.
+- gk2 /boot : `linux-image-arm64` est en hold (pas de noyau automatique), plymouth absent → pas de risque immédiat.
+  Purgés sur accord (non chargeables par extlinux) : linux-image-6.12.85, 6.12.85+deb12, 6.12.111+deb13 et ses
+  en-têtes. Gardés : 6.12.113 (défaut, switch #3093) et 6.12.111 SecuBox (modules de l'entrée de secours Image-stock).
+  Fichiers de démarrage identiques (sha256). /boot 53 → 60 Mo libres, / 78 → 75 %. Restent sans paquet dans
+  /lib/modules (≈ 133 Mo, laissés) : 6.6.137, lib/, 6.12.85 (reste), 6.1.0-42/-53.
+- `dailyaidecheck.service` en échec sur gk1 (préexistant).
+
+## 2026-11-20 — ytsas : dépôt de cookies validé (closes #3837) ; design SADE (défense active, chapeau)
+
+- ytsas 0.8.12 (déployé gk2, LXC) : POST /cookies refuse un cookies.txt SANS cookie de session Google/YouTube
+  (export déconnecté/tronqué) — 400 `cause: sans_session`, sans écraser le coffre. Validateur `cookies_verif.py`
+  (noms seulement, domaine google/youtube exigé). Constat gk2 : fichier de 114 o accepté, verdict « inconnu ».
+  yt-dlp est déjà à jour (2026.10.26). PR #3838. Item « service host fantôme » : vérifié inexistant — ytsas tourne
+  dans son LXC (10.100.0.180:8091) ; le llama-server host (127.0.0.1:8091) est sur une autre IP, pas de collision.
+- SADE (SecuBox Active Defense Engine) : design consolidé
+  `docs/superpowers/specs/2026-11-20-sade-active-defense-design.md`, arbitrages propriétaire 20/11 : **chapeau
+  unifiant** (pas de moteur neuf, réutilise WAF/Actor Intelligence/V2/#3827/garde/threatmesh/SOC), **mode ACTIVE**
+  concilié avec « l'IA propose » (auto = déterministe réversible ; IA-inféré = proposé ; irréversible/95-100 =
+  validation humaine). Zéro offensif. En conception, à valider avant plan.
+
+## 2026-11-20 — metanews : blogs du Club Mediapart sans RSS + dé SecuBox dans le Hall (closes #3835)
+
+- Mediapart ne publie plus de flux RSS par blog (seul `/articles/feed`, déjà seedé). metanews 0.6.3 : nouveau type
+  de source `mediapart-blog` (+ auto-détection de l'hôte `blogs.mediapart.fr`) qui lit la liste publique des billets
+  (`li[data-type=blog]`) et en fait des articles ; dispatch `Collecter` (Sonder + test), réutilise la garde anti-SSRF
+  et le client à redirections gardées du linker RSS ; lien restreint au domaine mediapart. Seed : « Mediapart — Sudfa ».
+- Déployé gk2 (arm64) : source id=32 collectée, **10 billets sudfa ingérés** sans erreur. Option B (adaptateur maison)
+  retenue avec le propriétaire plutôt que RSSHub (pas de route Mediapart). PR #3836 fusionnée, relecture 0 bloquant.
+- Hall (webos 1.21.2) : le dé SecuBox (`sbx-dice`) remplace le médaillon rond dans l'en-tête, en v1 comme en v2 (dé
+  dans le HTML statique, `de()` rebranché). Déployé gk2. gk1/gk3 en attente de route SSH (seul gk2 est joignable d'ici).
+
+## 2026-11-18 — SecuBox AI V2 phases 1-3 livrées (veille, corrélation, dossiers, outils) (ref #3719, #3720, #3721, #3795)
+
+- Branche #3583 (non fusionnée, 70+ commits) : 8 tâches en sous-agents relues une à une + relecture finale. Déployé : gk2
+  secubox-core 1.8.35, secubox-waf-ng 1.41.1, secubox-garde 0.3.8, secubox-ad-guard 1.33.0 ; gk3 secubox-ai 0.3.4.
+- gk3 : `secubox-ai-veille` collecte 12/12 sources de gk2 par jetons `ai-lecture` (chemins signés vérifiés en réel :
+  WAF sans préfixe, garde et ad-guard avec préfixe) ; ≈ 8 000 événements, 1 300 dossiers au premier passage.
+- Réglage gk3 : `/etc/secubox/ai.toml` [gk2] menaces_url admin.gk3 → admin.gk2 (sauvegarde `.avant-3720`, audit) ;
+  clé ai-lecture générée sur gk3, publique posée sur gk2 (`wafctl cle-ai-lecture ajouter`).
+- Catalogue d'empreintes : seules les entrées vérifiées à la source (Nuclei/Nikto/DirBuster/Mirai retirés) ; un seul
+  trait par entrée → aucun outil nommé tant qu'un second trait sourcé n'existe pas.
+- Reste : secubox-security-posture 2.10.7 (garde ai-lecture, non urgente) à livrer ; fusion de #3583 dans master ;
+  phases 4-7 (analyste, réponses tout automatiques, console avec vue Dossier — maquette D88pq48vxLVqXBPygXpCAk).
+- POC ai.gk0 : carte « D'où viennent les menaces » avec hier/J-7 à la même heure (barres floutées, tendance 7 j,
+  graphique de la journée), historique `relais/pays-historique.json` relevé toutes les 15 min en tâche de fond
+  (maquette JkYpb9WgEfsohs262nZoir) ; à reporter dans la console du paquet (phase 6).
+
+## 2026-11-18 — secubox-garde : détection et réponse automatiques (ref #3794)
+
+- Nouveau module `secubox-garde` (0.3.5) : lit capteurs DNS/DPI, décide seul (ban d'adresse d'Internet par le geste WAF
+  `garde/ban|unban`, quarantaine DNS d'un appareil et fermeture d'évasion par les verbes ad-guard `quarantaine|evasion`), prévient
+  par la page `/garde/`, courriel (`<nœud>@secubox.in`) et SMS Free Mobile. Un appareil = un seul item (toutes adresses, nom déduit).
+  Conception + plan dans `docs/superpowers/` ; 8 tâches en sous-agents relues une à une + relecture finale (PR #3796).
+- Déployé gk2 : secubox-garde 0.3.5, secubox-waf-ng 1.40.2, secubox-ad-guard 1.32.0, secubox-core 1.8.34.
+- **Incident ~8 min** : `secubox-core` (compte de service `garde`) non reconstruit → API du WAF en boucle de redémarrage
+  (`ImportError require_garde`), trafic public non touché ; corrigé (core 1.8.34) puis dépendance `secubox-core (>= 1.8.34~)`
+  (PR #3797). Leçon : un changement de `common/` impose de reconstruire et publier `secubox-core` AVANT les paquets qui l'utilisent.
+- Page : CSP rétablit `script-src-attr 'unsafe-inline'` (sidebar.js commun) et bandeau rouge masqué (PR #3798) ; page alignée sur
+  les webui, aperçus retirés (PR #3799).
+- Reste (T9) : test réel courriel/SMS, essai de quarantaine/évasion et de ban/débannir, page `isole.html` à brancher par route
+  déclarative ; noms TV Privacy (etat.json 0600) en suivi ; suite IA : #3795.
+
+## 2026-11-18 — Audit des changements d'ACL : règle sbx_acl (ref #3791)
+
+- `secubox-security-posture` 2.10.6 (PR #3792, #3793) : `/etc/audit/rules.d/98-sbx-waf-droits.rules` =
+  `-S setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -k sbx_acl`, sans filtre de chemin.
+- Piège : le noyau de gk2 n'a ni `CONFIG_AUDIT_WATCH` ni `CONFIG_AUDIT_TREE` ; `-w <dossier>` et `-F dir=` sont inertes (0
+  enregistrement, vérifié). Volume sans filtre : 1 évènement/min. `ausearch -k` ne liste pas ces lignes : `grep 'key="sbx_acl"'`.
+- Testé sur gk2 : setfacl sur `waf-threats.log` enregistré (exe=/usr/bin/setfacl).
+
+## 2026-11-18 — cve-leurres : ACL du journal WAF perdue, remise avant chaque passage (ref #3789)
+
+- gk2 04:24 : `secubox-cve-leurres` en échec (Permission denied sur `waf-threats.log`) ; ACL nommée `u:secubox-cve-leurres` absente
+  du dossier, du défaut et du fichier ; `secubox-cve-triage.service` aussi désactivé. Réparé par relance du maintscript du composant.
+- Cause NON identifiée : aucune installation à cette heure, aucune connexion SSH ni sudo inhabituel (20:00-04:30), antirootkit
+  silencieux ; mais aucune règle d'audit sur les attributs de ce dossier, donc rien ne prouve l'origine.
+- `secubox-security-posture` 2.10.4 (PR #3790) : `secubox-cve-leurres-acl` en `ExecStartPre=+` remet l'ACL nommée si absente, trace
+  au journal. Testé sur gk2 (ACL retirée exprès → remise au passage suivant).
+
+## 2026-11-18 — TV Privacy : nom de régie publicitaire découvert dès la première coupure (ref #3787)
+
+- `secubox-ad-guard` 1.31.0 (PR #3788) : un libellé d'hôte portant un mot de régie (`ads`, `adserver`, `adservice`, `pubads`,
+  `advert…`, `publicite`, `vast`, `vmap`, `vpaid` ; ni `ad` seul ni `ssai`) classe le nom PUBLICITE (source `lexique`, confiance 60) :
+  candidat dès UNE coupure, essai automatique 24 h, même locataire d'un CDN générique (`*.akamaized.net`). Jamais au-dessus d'une
+  catégorie STREAMING/DRM ; le CDN générique reste protégé. Déployé gk7 et gk2.
+- Limite dite au propriétaire : un nom sans mot de régie (`vizchoice.viznet.tv`) reste INCONNU donc jamais bloqué seul — impossible à
+  distinguer, au seul DNS, de `lbcdn.6cloud.fr` (vidéo M6, demandé dans la même seconde qu'une pub). Il passe par l'essai devant la TV
+  puis le profil de base, ou par les indices du maillage une fois confirmé quelque part.
+- Piège : retoucher `www/tv-privacy/index.html` casse l'empreinte CSP du script (24 tests de page rouges) ; retouche retirée.
+
+## 2026-11-17 — TV Privacy : pubs RTL9+ (OQEE) bloquées en relais seul (ref #3785)
+
+- Pub RTL9+ signalée sur gk7 : OQEE demande `vizchoice.viznet.tv` et `ads-canalplus.akamaized.net` au lancement du replay (14:11:28),
+  dans la même seconde que `pagead2` (déjà bloqué). Essai sur `tv-4e95` : pubs zappées, lecture OK (propriétaire devant la TV).
+- `secubox-ad-guard` 1.30.0 (PR #3786) : les deux noms au profil de base ; `ads-canalplus.akamaized.net` classé PUBLICITE par entrée
+  exacte dans `reference-tv.txt` (le suffixe `akamaized.net` reste CDN protégé, sinon la garde refusait la pose). Déployé gk7 et gk2
+  (marqueur `.profil-base-43da56c73c71`, règles posées à toutes les TV auto). 1232 tests verts.
+- Non découverts seuls : un nom INCONNU exige ≥ 2 coupures ; une seule pause pub vue. Pistes proposées (indice lexical `ads`/`vast`…,
+  démarrage de replay compté comme coupure), en attente du go du propriétaire.
+
+## 2026-11-17 — TV Privacy : pubs M6+ bloquées en relais seul (ref #3783)
+
+- Test devant la TV avec le propriétaire (gk7, Freebox Pop, 11:34-11:38) : FreeWheel `7cbf2` + `stickyadstv`, `2mdn.net`,
+  smartclip, adform, realytics, everesttech, `ups.analytics.yahoo.com` bloqués → « plus de pubs et stream ok ».
+- ad-guard 1.29.0 (PR #3784) : profil de base complété + `migrer_graine()` (chaque nouveau profil posé une fois aux TV déjà
+  en mode auto). gk7 (tv-4e95, tv-fb5b) et gk2 (5 appareils) équipés ; `tv-banc` de gk2 garde `7cbf2` retiré le 16/11
+  (une règle retirée n'est jamais reproposée automatiquement).
+- Pièges : les requêtes `…​.home` (suffixe de recherche) comptent « autorisées » dans les relevés — aucune fuite réelle
+  (journal Unbound : NXDOMAIN) ; la vue TV n'hérite pas des listes globales (fwmrm.net, stickyadstv.com y sont).
+
+## 2026-11-17 — Relais seul (bêta 1) : garde des deux box, clé mobile, fiche DNS, posture pare-feu (ref #3769, #3780)
+
+- freebox 0.8.2 (PR #3777) : en « auto », jamais de remplacement d'un autre résolveur du réseau qui répond (état « délégué »).
+  0.8.3 (PR #3778) : sur une clé (secubox-mobile installé), le contrôle surveille sans corriger — c'est secubox-mobile qui
+  possède le DNS de la Freebox (pose, retrait, réglage de l'utilisateur ; c'est lui qui avait posé gk7 le 17/11). gk7 + gk2.
+- ad-guard 1.28.1 (PR #3779) : fiche « DNS de la box » sans « gk2 » en dur, IPv6 dérivée de la MAC = durable. gk7.
+- system 1.13.0 (PR #3781) : posture « Pare-feu » mesurée (unité root lecture seule `secubox-systeme-pare-feu-releve`, 5 min)
+  au lieu de « Active » en dur. gk7 (64 règles, entrée fermée par inet filter input) ; installé sur gk2 aussi (agrégateur relancé, 21 s ; migration #3774 : tri Netflix sur 5 appareils auto de gk2).
+- Légendes des graphiques aux couleurs de leurs courbes (PR #3782 : ad-guard 1.28.2, status 0.1.4, webos 1.20.8), gk7 + gk2.
+- Consigne du propriétaire : le produit doit marcher tel quel, surtout en relais seul (= bêta 1) ; mise en routeur écartée.
+  Limite connue en relais seul : pubs dans les vidéos Netflix (TV jointe hors DNS).
+
+## 2026-11-17 — TV Privacy : tous les filtrages en automatique par défaut (ref #3774) ; IPv6 auto du contrôle DNS (ref #3769)
+
+- ad-guard 1.27.0 (PR #3775) : essai et confirmation automatiques, déclencheurs pub, tri Netflix d'office pour chaque TV en mode
+  auto ; migration unique au postinst (marque `dnstv/.politique-auto-3774`). Déployé gk7 (tri Netflix sur `tv-4e95`) ; gk2 non
+  mis à jour (réglé à la main, TV passées sur gk7). Onglet « Filtrages automatiques » (maquette approuvée) livré en 1.28.0 (PR #3776), déployé gk7 (agrégateur relancé).
+- freebox 0.8.1 (PR #3773) : DNS IPv6 « auto » = IPv6 stable relevée par le minuteur quand dns-lan.toml n'en déclare pas
+  (gk7 couvert) ; un DNS IPv6 non contrôlé est signalé. Déployé gk7 et gk2.
+
+## 2026-11-17 — TV Privacy : TV de la maison basculées sur gk7, détection par système TV (ref #3771)
+
+- Freebox (DHCP + DHCPv6) annonce gk7 (192.168.1.128 / `…dea6:32ff:fe64:f596`), maintenu par le contrôle DNS de gk2
+  (réglage sauvegardé `dns-reglage.json.avant-gk7`) ; contrôle DNS de gk7 désactivé (même Freebox que gk2 : pas de bascule
+  entre deux box). gk7 et gk2 sont sur le MÊME réseau 192.168.1.x (gk7 n'est pas distant).
+- Freebox Pop (`…4e:95`) ajouté en auto sur gk7 (`TV 4e95`), stream france.tv sans pub (npaw, firebase bloqués).
+- ad-guard 1.26.0 (PR #3772) : seconde voie de détection par service du système TV (Android TV, Freebox Player, webOS, Tizen,
+  VIDAA, Roku), sans condition FreeWheel ; déployé gk7 et gk2.
+- Pièges : gk7 n'avait pas tcpdump (installé) ; dans `dnstv/etat.json`, les appareils sont sous `clients`, pas `appareils`.
+
+## 2026-11-17 — Freebox : contrôle des DNS IPv4 et IPv6 annoncés (ref #3769)
+
+- Onglet « DNS du réseau » (maquette approuvée) : contrôle activable, alerte ou correction (défaut), attendus auto/saisis,
+  remise aux DNS d'origine ; passage toutes les 15 min dans `secubox-freebox-maillage` (`freeboxctl dns-controle`).
+- Garde-fous : jamais de secondaire, jamais de correction vers un serveur muet, écritures relues et journalisées.
+- secubox-freebox 0.8.0 (PR #3770) publiée, installée sur gk2 (conforme, rien écrit) et gk7 (Freebox non autorisée : état
+  « illisible », rien écrit). `closes` après une journée sans anomalie.
+
+## 2026-11-16 — Veille CVE : profils AppArmor des relevés en enforce, lot 2 (closes #3766)
+
+- Journal relevé sur les 5 relevés (audit.log de gk2 tourne en ~5 min : capturer juste après chaque passage).
+- `secubox-cve-releves` : aucun accès hors profil ; `secubox-cve-certfr-classer` complété (menu.d, nameservice, `deny /dev/tty`).
+- security-posture 2.10.3 publiée et installée sur gk2 (PR #3768) ; 3 profils cve en enforce, 5 relevés « success », zéro refus.
+
+## 2026-11-16 — Veille CVE : profils AppArmor des relevés, lot 1 en complain (ref #3766)
+
+- security-posture 2.10.2 : `secubox-cve-releves` (certfr, certfr-nuclei, flux, paquets) et `secubox-cve-certfr-classer`, complain, chargés au postinst. Chaîne CERT-FR en succès sur gk2, profils attachés.
+- **Lot 2 (après le 17/11)** : relire `audit.log` (événements ALLOWED : menu.d, nsswitch, …), compléter, passer en enforce.
+
+## 2026-11-16 — Filtres IA : plus jamais de filtre sur nos propres pages (ref #3764)
+
+- Faux positif latent : ia-cve-2021-20021-58165c (chemin_exact `/login.html`) bannissait 7 j toute visite de la page de connexion. Retiré sur gk2 (`cvectl filtres-ia retirer`, audit) ; les 571 restants confrontés à 2 237 chemins servis : aucun autre.
+- security-posture 2.10.1 (PR #3765) : motif de rejet `secubox` (chemins fixes + /usr/share/secubox/www). Installé gk2, vérifié avec les chemins réels.
+
+## 2026-11-16 — Kiosque gk7 : « Connexion requise » au lieu d'« état illisible » ; gk6 hors ligne (ref #3762)
+
+- secubox-wireguard 1.3.2 (PR #3763) : un 401 sur /status (kiosque limité à la console, #3488) affiche « CONNEXION REQUISE » + lien de connexion. Installé sur gk7, tunnels intacts.
+- gk6 : /boot nettoyé (6.12.107 purgé, 39 %), passé en `MODULES=dep` (initrd 12,9 Mo, sauvegarde `initramfs.conf.avant-dep`) puis redémarré SANS initrd de secours → ne revient pas. Pas de console : récupération sur place (netboot, remettre MODULES=most). Généralisation suspendue ; agrandir /boot reste la piste sûre.
+
+## 2026-11-16 — Rapatriement IMAP du conteneur mail : plus d'OOM (ref #3760)
+
+- `doveadm sync -1 -R imapc:` (INBOX distante ~307 000 messages) tué par le plafond 384M du conteneur mail à chaque passage (116 OOM, aucun succès en 3 jours).
+- secubox-mail 2.16.14 (PR #3761) : fenêtre `-t` (dernier succès − 3 j ; 14 j sans succès), index imapc sur disque `/var/vmail/.imapc-index/<adresse>`.
+- Mesure : doveadm ~253 Mo anonymes + ~185 Mo au repos (rspamd). Plafond live gk2 relevé 384M → 512M (`/data/lxc/mail/config.avant-3760`, audit). Passages ok : 130 s puis 33 s.
+
+## 2026-11-16 — Veille CVE planifiée, OSV et Debian Security Tracker ; gk7 nœud mobile ; plus de 504 (ref #3754, #3755, #3758)
+
+- **#3758** (security-posture 2.10.0) : minuteries CERT-FR (horaire, classement root isolé sans réseau), KEV/EPSS/NVD et paquets (6 h) ; OSV.dev + Debian Security Tracker → « Vos paquets » : 1561 paquets, 269 touchés, 4231 CVE ouvertes sur gk2 (tracker 90 Mo, pic 245 Mo). Relecture : écriture root qui suivait les liens corrigée.
+- **#3755** (p2p 1.24.0, gk2 + gk7) : sbx-mesh-reresolve ; gk7 joint gk2 par `gk2.secubox.in:51822` (WAN, DMZ ; rebouclage Freebox vérifié) ; `wg-quick@wg-mesh` en double désactivé.
+- **#3754** (2.9.1) : « Synchroniser les flux » en tâche de fond (504 du relais HTTP).
+- Constat : `doveadm` (rapatriement IMAP) tué par le cgroup mémoire du LXC mail (07:03, 07:32).
+
+## 2026-11-16 — Filtres IA chargés en grand, bascule des modes du WAF, pages Filtres IA et Couverture, réveil de Gitea (ref #3741, #3745, #3747, #3748, #3751)
+
+- **Filtres IA (#3732, #3745)** : clé `ai-filtres` enregistrée sur gk2 (empreinte 0af440ac…), onglet « Filtres WAF » dans le relais gk0 (tour à la demande, interrupteur horaire `filtres-auto.json`, journal descriptif). Plafonds réglables `[filtres_ia]` de `/etc/secubox/cve-triage.toml` (security-posture 2.7.1) : amorçage à 700/h puis retour à 10/50 ; **572 filtres appliqués** (256 critiques, 223 hautes, 93 moyennes, 102 KEV), 105 écartés (100 déjà couverts, 5 présents). Tour horaire allumé.
+- **#3741 — page « Modes »** (security-posture 2.8.0, toolbox-ng 0.17.0, waf-ng 1.38.0, PR #3749) : mode par catégorie avec `mode_choisi` gardé aux mises à jour, contrôles structurels en escalate/block et au journal des menaces, leurres de service observer/bannir, hôtes PHP cochés à la main. Catégories PHP laissées en détection : bascule par le propriétaire après une semaine de mesure (Nextcloud 3 touches/24 h, les autres immédiat).
+- **#3748 — onglet « Filtres IA » du WAF** (waf-ng 1.39.0, security-posture 2.8.1, PR #3752) : tuiles, chaîne, filtres touchés, radar commun avec les leurres, retrait d'un filtre par l'administrateur (cvectl : retrait seulement).
+- **#3751 — couverture WAF par CVE dans cve-triage** (security-posture 2.9.0, PR #3753) : colonne Protection WAF et onglet Couverture ; agrégateur relancé une fois (route servie en processus). Premier relevé : 618 CVE couvertes, 114/1769 KEV.
+- **#3747 — Gitea en veille réveillé toutes les 4 h** pour ses miroirs (secubox-gitea 1.8.0, PR #3750).
+- couture.gk2 : planning du créneau choisi (prénoms, réservés seulement), ZIP `atelier-partage-5.zip`. DMARC `_dmarc.cybermind.fr` posé par le propriétaire chez Gandi.
+- Constats : `wg-quick@wg-mesh` en échec depuis le 30/10 (maillage actif par ailleurs) ; sonde locale `/health` en 301.
+
+## 2026-11-15 — Maillage distant : nœud hors du LAN vers le WAN de gk2, Freebox réglée par secubox-freebox (ref #3742)
+
+- Constat : gk7 (autre maison) sans tunnel `wg-mesh` ; tous les pairs déclarés avec un Endpoint LAN, aucune adresse
+  publique annoncée. Freebox de gk2 lue en direct : DMZ → 192.168.1.200 (l'UDP 51822 arrive déjà), aucune
+  redirection 51822, pare-feu IPv6 actif, `fw/ipv6/`, `fw/ipv6/redir/`, `fw/pinhole/` refusés (pas d'exception IPv6
+  ciblée sur ce modèle).
+- `secubox-p2p` 1.23.2 : `[wireguard] public_endpoint` (validé strictement) ; nœud qui joint par nom → `distant`,
+  reçoit `master_endpoint` + `PersistentKeepalive = 25` ; sans annonce valide, la jonction distante échoue (code 5).
+- `secubox-freebox` 0.7.3 : redirection UDP 51822 idempotente (seule la règle SecuBox est corrigée, règle tierce →
+  `port_pris`, DMZ vers la box → `couvert_par_dmz`), exception IPv6 seulement si l'API l'offre (jamais de pare-feu
+  coupé), contrôle de l'IPv6 fixe toutes les 15 min (`secubox-freebox-maillage.timer`), profil AppArmor enforce
+  pour `freeboxctl` (banc gk6 : `attach_disconnected` et `/usr/sbin/` ajoutés après refus relevés).
+- Déployé sur gk2 le 15/11 ; `p2p.toml` : `public_endpoint = "gk2.secubox.in:51822"` (copie `p2p.toml.avant-3742`) ;
+  contrôle : `::200` présente sur eth2, conforme ; AAAA de `gk2.secubox.in` à poser à la main. Reste : gk7 à mettre
+  à jour puis `sbx-mesh-join admin.gk2.secubox.in <jeton>` quand il sera à sa place.
+
+## 2026-11-15 — Filtres WAF conçus par l'IA depuis les preuves de concept, lot 1 (ref #3732)
+
+- Chaîne : relais du POC (gk0) → modèles Nuclei enrichis KEV/EPSS, motif copié tel quel du modèle → compte de service
+  `ai-filtres` (jeton Ed25519 d'une requête) → `POST /api/v1/waf/ai/filtres` → `secubox-cvectl filtres-ia appliquer`
+  (root, sudoers exact) qui revérifie tout : forme fermée, gravité calculée par le code, motif échappé, spécificité,
+  chemins fréquents, produit absent (inventaire ET vhosts, un doute vaut présent), plafonds 10/h et 50/j.
+- Catégories `ia_filtres_critique` (1 touche, 168 h), `ia_filtres_haute` (1, 24 h), `ia_filtres_moyenne` (3, 4 h) ;
+  sbxwaf lit `ban_seuil`/`ban_duree` par catégorie. Paquets : toolbox-ng 0.16.0, security-posture 2.7.0,
+  core 1.8.33, waf-ng 1.37.0 (dépend de security-posture ≥ 2.7.0).
+- Banc gk6 : 10 filtres critiques appliqués ; une requête `/storfs-asup` → 403 puis ban nft 7 j, ligne de menace avec
+  `rule_id` = id du filtre ; `waf-rules generate --apply` les garde. Pièges vus au banc : `haproxy-routes.json` vide
+  (0 octet) sur gk6 → inventaire incomplet → tout « présent » (comportement voulu) ; `product_absent_probes` en
+  `escalate` sur gk6 refusé par la validation partagée (à revoir pour #3741) ; `/boot` de gk6 plein
+  (`initramfs-tools` à moitié configuré, ancien noyau 6.12.107 à retirer).
+- Déployé sur gk2 le 15/11 (quatre paquets ensemble) ; clé `ai-filtres` non posée, automatique du relais coupé
+  (`SECUBOX_AI_FILTRES_AUTO`) jusqu'à l'accord du propriétaire.
+
+## 2026-11-15 — Mémoire des leurres (ref #3734) et protection contre l'épuisement d'états TCP (ref #3735)
+
+- **#3734 lot 1 (PR #3737, waf-ng 1.36.2)** : base SQLite `/var/lib/secubox-waf-leurres/leurres.db` (0700 secubox, hors
+  de /var/lib/secubox/waf : chown -R du moteur + ACL secubox-live), ingestion à curseur des lignes `leurre:*`, 30 jours ;
+  routes `/waf/leurres/*` en require_jwt ; gestes ban/unban (prolonger = lever puis reposer) ; page + onglet Leurres
+  (maquette approuvée). Relecture : 5 importants corrigés. Restent : règles de ban, /24 et groupes, SYN sans état,
+  comparer aux comptes.
+- **Incident gk2 10:15-10:35** : mémoire épuisée (metrics 662 Mo, synchro IMAP OVH, sbx-actord relancé par 3
+  installations de waf-ng en 30 min) → hub muet. Résolu : synchro IMAP arrêtée, secubox-metrics redémarré seul.
+  Leçons : grouper les installations de waf-ng ; fuite mémoire de metrics à ouvrir ; mot de passe IMAP visible dans la
+  ligne de commande de doveadm (à passer par fichier, et à changer chez OVH).
+- **#3735 (PR #3736, hardening 1.7.0)** : Sockstress / MS13-018 / STOMP / SYN porteurs de données. sysctl (fin 20 s,
+  orphelins 8192/2, conntrack clôtures 30 s, établies 1 j), nft (SYN porteurs de données refusés v4/v6, 256 connexions
+  par adresse publique), détecteur `secubox-tcp-etats` (minute ; fenêtre nulle / clôture bloquée sur nos ports serveur,
+  jamais CLOSE_WAIT ni LAN ; ban 24 h, journal, audit, impact). Déployé gk2, aucun faux positif, routage intact.
+
+## 2026-11-15 — Leurres de service ouverts sur le WAN, identifiants des robots captés (ref #3728)
+
+- PR #3733 : `secubox-hardening` 1.6.5 (9 ports leurres sortis de la garde WAN/br-lan, IPv4 seulement, backends
+  toujours fermés, `leurres_ouverts` à part dans la page) ; `secubox-toolbox-ng` 0.15.0 (sbx-authwatch en régime
+  bannière, dialogue borné 3 s / 10 s / 4 Kio / 5 essais : telnet multi-essais, redis AUTH, postgres en clair,
+  HTTP Basic 9200, cookie RDP, version VNC, pilote Mongo ; journal : `essais` en clair, `agent`
+  balayeur/sondeur/force-brute, `user_agent` = client). Relecture `relecteur-securite` : 0 bloquant, 3 importants
+  corrigés (fenêtre courte car le ban nft coupe la connexion établie, IPv6 fermé, compte hors du graphe d'acteurs).
+- Déployé gk2 par apt (le postinst toolbox attend `secubox-sentinel-feeds`, oneshot de ~10 min quand abuse.ch
+  traîne). Vérifié : session telnet du poste captée (2 couples) ; 1re touche Internet `142.93.82.193` → leurre:vnc,
+  sondeur « RFB 003.003 », banni. Les balayages SYN sans état (fenêtre 1025) n'achèvent jamais la connexion :
+  invisibles des leurres, à voir côté nft (suite « mémorisation »).
+- Ouvert : #3732 (leurres filtrables par vulnérabilité, avis de sécurité, IA locale).
+
+## 2026-11-14 — Bans de l'IA retirés aussitôt posés sur gk2 : journal fermé au groupe (ref #3716)
+
+- Symptôme : depuis 13:33, chaque geste du relais gk0 sur 51.8.102.0/24 refusé « gk2 injoignable » ; gk2 répondait 503
+  motif `journal` (ban posé puis retiré, audit `ai-ban-echec`).
+- Cause : `secubox-waf-ng.service` fait `chown -R secubox-waf /var/lib/secubox/waf` à chaque démarrage ; `ai-ban.jsonl`,
+  créé en 0640 par l'API (compte secubox), lui devenait fermé en écriture après le redémarrage de 11:38 (install 1.35.2).
+- Correctif : `secubox-waf-ng` 1.35.3 (PR #3731) — création en 0660 malgré l'umask, postinst répare le fichier existant.
+  Déployé gk2 (apt), journal inscriptible par `secubox` vérifié après redémarrage du moteur.
+
+## 2026-11-14 — Console de pilotage du maître : actions, macros, journal en direct, zoom des panneaux (ref #3702)
+
+- `secubox-pilotage` 0.7.1 + `secubox-hub` 1.12.58 sur gk2 (apt) : page `/pilotage/console/` au menu « Console de pilotage » (catégorie de la Flotte) ; flotte et barre de commande (Ctrl K), un bouton par action du catalogue, journal en direct (flux authentifié, borné), macros livrées et programmées (« chaque nuit HH:MM »), éditeur et écran de lancement, `<box> · maintenant` (sans ligne disque), zoom « Agrandir » par panneau (Échap, agrandi d'office sous 720 px).
+- API : `/api/v1/pilotage/{flotte,catalogue,macros,executions…}` sous `require_jwt` ; moteur à une exécution par box (409), arrêt après l'étape en cours, exécution coupée → `interrompue` au redémarrage ; actions fortes : nom de chaque box retapé, vérifié par le serveur ; box cliente : session de support ouverte ; renommer jamais dans une macro.
+- Revue finale : entrée de menu filtrée par le hub (`www` sans index.html à la racine) → `"www": "pilotage/console"` (0.7.1, constaté sur gk2 puis corrigé). Agrégateur non relancé (service dédié, nginx direct). Banc gk6/gk7 non fait : déploiement direct demandé par le propriétaire.
+- Suivis (mineurs parqués) : demande d'arrêt non auditée ; course check-then-act de l'action manuelle ; nom du maître depuis `location.hostname` ; blocage intermittent de `test_renommage_reussi` (préexistant) ; 3 tests Playwright de secubox-hub déjà rouges sur master.
+
+## 2026-11-14 — Conseils de l'IA applicables : bans d'office des cas sûrs, un clic sinon (ref #3716)
+
+- gk2 (`secubox-waf-ng` 1.35.2, `secubox-core` 1.8.32) : bans de bloc /24 dans une table nft à part (`inet secubox_waf_blocs`, `waf-blocs` root : privé, `protegees.env`, adresses de la box, pairs WireGuard ; rejoué au rechargement) ; compte de service `ai-ban` (jeton Ed25519 d'une requête, 30 s, rejeu et audience refusés ; `wafctl cle-ai-ban`) ; routes `/api/v1/waf/ai/{ban,unban,etat}` servies par `secubox-waf.service` seul (drapeau `SECUBOX_WAF_GESTES_IA=1`, plus de relance d'agrégateur), plafonds 5/h et 20/j d'office, 30/h et 100/j au total, audit `ai-ban`/`ai-unban`/`ai-ban-refus`.
+- Décision du propriétaire « automatisme plus fréquent » : catégorie d'un ban tirée de `bans.jsonl` (historique depuis le 20/08, lu par incréments) au lieu des 6 h du journal des menaces ; cas sûr = ≥ 20 adresses du bloc bannies, toutes de familles de reconnaissance (scanners, recon_crawler, host_anomaly, leurre, product_absent_probes, honeypot, waf_fingerprint) ; attaques en un clic. Mesuré le 14/11 : 5 blocs gk2 le deviendraient (0 avant).
+- Relais du POC gk0 : catalogue fermé vérifié par le relais, cas sûr décidé par le relais ET recontrôlé par gk2, journal des gestes, page Menaces (conseils, Réglages, graphiques). Clé `~/.config/secubox-ai/ai-ban/` (gk0 ne laisse pas traverser `/etc/secubox/secrets`), `gestes.toml` : 82.67.100.75/32, 2a01:e0a:dec:c4e0::/60, pair itinérant 176.149.248.27/32.
+- Revue finale : le WAF de gk2 n'est pas monté par l'agrégateur (entrée `secubox-waf` orpheline) → gestes servis par `secubox-waf.service` ; `NoNewPrivileges=false` dans l'unité (gk2 ne marchait que par un `allow-sudo.conf` posé à la main).
+- Banc gk6 vert (paquets non publiés) : persistance du bloc, refus, clic, annulation, auto hors cas sûr, plafond, rejeu/audience, relais en copie jetable (`SECUBOX_AI_BANC=1`), AppArmor 0 refus. Deux défauts de `waf-blocs` trouvés sur le vrai `wg show all endpoints` (nom d'interface absent des pairs suivants, au banc ; interface sans pair, au premier essai sur gk2) → tout ban de bloc rendait `garde_illisible` ; corrigés (1.35.0, 1.35.1) ; profil AppArmor de waf-blocs, `audit.log` en `w` (1.35.2, attrapé par la CI).
+- Déployé gk2 le 14/11 : essai unique 203.0.113.0/24 1 h posé puis annulé, lignes d'audit. Relais relancé : mode auto **suspendu** — c'est le propriétaire qui lève la suspension ; `closes` après une journée sans anomalie.
+- Suivis : relais lit `/waf/bans` en cache ~1 min (gk2 tranche) ; mode tableau de bord relu seulement au redémarrage ; API WAF sans profil AppArmor ; `wafctl ban` manuel hérite de la famille du dernier ban sbxwaf ; POC : 503 `wafctl` compté refus certain ; gk6 : /boot plein, initramfs-tools à demi configuré (démarrage intact).
+
 ## 2026-11-12 — Leurres du WAF : apprentissage, promotion vers le bannissement, retrait (closes #3584, étape B)
 
 - Option 1 du propriétaire (sans toucher au moteur Go ni à secubox-waf-ng) : `secubox-security-posture` 2.6.0 (PR #3681).
@@ -3027,3 +3913,53 @@ Essai sur gk2 : zéro écart, 5 fichiers réécrits, Unbound ni rechargé ni red
 
 ## 2026-11-05 — DPI : détail par appareil vivant (ref #3494)
 - secubox-dpi 1.14.7 : /pub/clients et /pub/sessions tirés de sbxdpi ; cumul de plus de 7 jours écarté. Cause du gel : flowcap écoute wg-toolbox, sans trafic depuis le 2026-10-13. Sens des octets par appareil non mesuré par sbxdpi.
+
+## 2026-11-18 — Pseudo-routeur 0.2.0→0.2.2 et essai devant la TV (ref #3803)
+- 0.2.0 (#3804) : chaîne forward limitée au LAN eth2 (LXC/hôte/maillage jamais filtrés, seuls NAC bloqués/quarantaine
+  coupés), fichier persistant validé avant bascule, page d'administration (appareils réservés à l'admin), sudoers étroit.
+- 0.2.1 (#3805) : activer arme la sonde puis ne bascule que si son 1er contrôle réussit ; retour la désarme.
+- 0.2.2 (#3806) : activer/retour relancés en tâche systemd transitoire (ProtectSystem=strict de l'API).
+- Essai : la Freebox Ultra ignore `dhcp/config gateway` ; option 121 par bail statique acceptée ; IPv6 LAN non
+  désactivable ; Netflix du Player 100 % IPv6 direct Freebox. Arrêt de la coupe réseau (choix du propriétaire),
+  bail d'essai retiré, pseudo-routeur installé inactif sur gk2.
+
+## 2026-11-18 — Relais IPv6 par Next Hop Freebox (ref #3807)
+- secubox-freebox 0.8.4 (nexthop-lire/regler, tableau delegations complet + relecture) ; secubox-pseudo-routeur
+  0.3.0 (#3808, rôles routeur/repli/tout, sonde 60 s) puis 0.3.1 (#3809) : `constructor:` n'annonçait rien sur
+  gk2 → préfixe explicite ; bascule et sonde exigent des RTR-ADVERT récents.
+- Essai gk2 rôle tout ~1 h : 3 appareils en IPv6 via gk2, sonde 0 échec ; le Player n'est jamais passé par gk2
+  (repli IPv4 direct Freebox). Next Hop et DNS retirés à la main par le propriétaire (coupures de session), gk2
+  nettoyé (revenir + retirer), DNS DHCP remis à 192.168.1.200. Relais installé, inactif.
+- 18/11 soir, 2e essai (0.3.2, #3810 : `grep -q` en tube + pipefail refusait la bascule au hasard) : le PC du
+  propriétaire perd ses connexions longues (API Claude, ECONNRESET) quand son IPv6 passe par gk2 ; cause non
+  trouvée (aucune redirection 443 IPv6, pistes : bascule de route en cours de connexion, pare-feu IPv6 Freebox
+  avec Next Hop). Relais retiré, Next Hop vide. Tout nouvel essai : depuis un autre appareil, gk2 préparé avant.
+
+## 2026-11-19 — gk2 saturé, correctifs et fusion V2
+- gk2 charge 110-130, pression mémoire 49 % : fuite secubox-metrics (bans.jsonl relu à chaque appel, boucle lancée
+  deux fois, reconstruction du cache par requête) corrigée en 1.29.12 (#3813, PR #3815, plafond MemoryMax 400M) ;
+  rapatriement IMAP (doveadm 350 Mo dans le conteneur mail 512 Mo, 116 OOM) suspendu, minuteur arrêté (audit).
+- Bouton d'état du module + raison du HORS LIGNE (#3812, PR #3814) : profiles 0.29.0, hub 1.12.59 sur gk2.
+- secubox-ai 0.4.0 : Radar, pays hier/J-7, Chaîne, blocage de l'analyse corrigé (#3811) sur gk3.
+- WAF 1.41.2 : « Tout couvrir » des hôtes PHP (301/301 sur gk2).
+- Branche V2 #3583 fusionnée dans master (PR #3817, 79 commits, sans conflit).
+
+## 2026-11-19 (suite) — flotte au propre, correctifs divers
+- #3826 (core 1.8.36, mail 2.16.16, meet 0.2.9) déployé gk1/gk2/gk3 : tâches de conteneur arrêté = « rien à faire »,
+  garde des minuteries, logrotate en root (audit.log de gk2 rétabli, bloqué depuis le 08/11). gk1/gk3 : 0 échec.
+- #3829 peertube 1.6.9 : backlog en un seul lxc-attach + coercition entière (dépassait son délai, erreurs shell).
+- #3831 gitea 1.8.1 : réveil « rien à faire » quand gitea coupé/endormi (gk3) ; issue #3831 ouverte (faille profils :
+  minuteries d'un module éteint).
+- #3833 ipblock 1.6.1 + webfilter 0.5.6 : URLhaus repointée vers le miroir malware-filter (abuse.ch /hostfile/ = 410),
+  migration du conffile live, déployé gk1/gk2/gk3.
+- #3834 tor 1.7.7 : diagnostic .onion reconnaît la zone sous ses deux noms (secubox-onion-forward.conf / 48-…).
+- gk3 : marqueur de profil corrigé mobile->lite (mobile aurait coupé 57 modules) ; apply NON lancé (lite périmé,
+  VoiceStudio retiré). secubox-streamlit : fuite métriques #3813 réglée plus tôt.
+- Refus du cadrage offensif (hack-back) ; design réponse graduée défensive livré (#3827).
+
+## 2026-11-29 — Relais IA gk0 : émissions et onglet Graphe (ref #4058, #4066)
+
+- Émissions : clé de sujet toujours « genre/id » (gk2 envoie « genre:id », tout lancement échouait) — PR #4065, installé gk0.
+- Onglet Graphe (`/graphe`) : campagnes ↔ acteurs ↔ cibles depuis les liens de `rapports.py` ; route
+  `/api/v1/ai/emissions/graphe` (cache 10 min, aucune IP, test dédié) ; SVG maison sans CDN — PR #4067, installé gk0
+  (14 campagnes, 20 acteurs, 19 cibles, 19 liens). Rendu non vérifié visuellement.

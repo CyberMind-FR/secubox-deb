@@ -2,6 +2,7 @@
 set -e
 if [ "$1" = "remove" ]; then
     systemctl stop secubox-webos.service || true
+    # #3883 : le vhost du nom de nœud n'est plus à ce paquet (secubox-core) : il reste servi.
     systemctl disable --now secubox-webos-vignettes.timer 2>/dev/null || true
 fi
 #DEBHELPER#

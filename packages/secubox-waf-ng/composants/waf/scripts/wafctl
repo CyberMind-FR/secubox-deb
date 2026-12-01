@@ -142,7 +142,7 @@ lxc.net.0.ipv4.gateway = 10.100.0.1
 # Routes: bind-mount the host-maintained haproxy routes DIRECTORY into the
 # container; the addon reads /etc/secubox/waf/haproxy-routes.json via a symlink
 # into it (created below). A *directory* mount (not a file mount) is required
-# so route tools that edit via `jq > tmp && mv` (new inode) stay visible — a
+# so route tools that edit via « jq > tmp && mv » (new inode) stay visible — a
 # file mount binds one inode and goes stale on mv (#609, was #603). Combined
 # with the addon's mtime live-reload, route edits apply with no restart.
 lxc.mount.entry = /srv/mitmproxy var/lib/secubox-waf-routes none bind,ro,create=dir 0 0
@@ -324,8 +324,10 @@ cmd_anti_robots() {
     local filtre tmp
     if [ "$action" = "on" ]; then
         # unique : cocher deux fois ne doit pas dupliquer la ligne.
+        # shellcheck disable=SC2016  # $h est une variable jq, pas du shell
         filtre='.anti_robots = ((.anti_robots // []) + [$h] | unique)'
     else
+        # shellcheck disable=SC2016  # $h est une variable jq, pas du shell
         filtre='.anti_robots = ((.anti_robots // []) - [$h])'
     fi
 
@@ -353,6 +355,217 @@ cmd_anti_robots() {
     fi
 }
 
+# ── Page Modes du WAF (#3741) ───────────────────────────────────────────
+# Deux réglages que l'API (User=secubox) ne peut pas écrire elle-même : le mode
+# des leurres de service (lu à chaud par sbx-authwatch) et les hôtes PHP cochés
+# (php_hotes de vhost_profiles.json, relu à chaud par sbxwaf). L'entrée vient
+# sur STDIN (JSON, 16 Kio au plus), jamais en argument : les lignes sudoers
+# restent exactes. Validation par liste blanche, écriture atomique (fichier
+# temporaire du même dossier, mode et propriétaire repris, os.replace).
+LEURRES_MODES="/etc/secubox/authwatch/leurres-modes.json"
+ROUTES_HAPROXY="/etc/secubox/waf/haproxy-routes.json"
+
+AUDIT_SECUBOX="/var/log/secubox/audit.log"
+# Sites PHP détectés (#3974) : état à côté de vhost_profiles.json, détecteur livré par le paquet, journal nginx commun.
+PHP_SITES="/etc/secubox/waf/php-sites.json"
+WAF_PHP_SITES="/usr/lib/secubox/waf/waf-php-sites"
+JOURNAL_HOTES_NGINX="/var/log/nginx/secubox-hosts.log"
+
+# Préambule Python commun : audit de CHAQUE issue d'écriture (ok, refus, échec), écrit par wafctl lui-même pour
+# qu'un appel sudo direct soit tracé aussi. Ajout seul, jamais créé ici, jamais au travers d'un lien.
+# shellcheck disable=SC2016
+WAFCTL_PY_AUDIT='
+import json, os, stat, sys, time
+def auditer(action, resultat, detail, acteur):
+    ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "module": "waf", "action": action,
+                        "result": resultat, "detail": str(detail)[:300], "acteur": acteur,
+                        "par": os.environ.get("SUDO_USER") or "root"}, ensure_ascii=False)
+    try:
+        fd = os.open(os.environ["WAFCTL_AUDIT"], os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise OSError("pas un fichier régulier")
+            os.write(fd, (ligne + "\n").encode())
+        finally:
+            os.close(fd)
+    except OSError as e:
+        print(f"audit non écrit ({e}) : {ligne}", file=sys.stderr)
+def acteur_de(entree):
+    a = entree.get("acteur") if isinstance(entree, dict) else None
+    return a if isinstance(a, str) and 0 < len(a) <= 64 and all(c.isalnum() or c in "_.@-" for c in a) else "local"
+def sortir(action, code, message, acteur, detail=""):
+    auditer(action, "ok" if code == 0 else ("refus" if code == 2 else "echec"), message + (" " + detail if detail else ""), acteur)
+    print(json.dumps({"ok": code == 0, "code": code, "erreur": None if code == 0 else message}, ensure_ascii=False))
+    sys.exit(code)
+'
+
+cmd_leurres_modes() {
+    case "${1:-}" in
+        lister|ecrire) ;;
+        *) error "Usage: wafctl leurres-modes <lister|ecrire>  (ecrire : JSON sur stdin)"; return 1 ;;
+    esac
+    WAFCTL_AUDIT="$AUDIT_SECUBOX" python3 -I - "$1" "$LEURRES_MODES" "$WAFCTL_PY_AUDIT" 3<&0 <<'PY'
+import json, os, sys, tempfile
+verbe, chemin = sys.argv[1], sys.argv[2]
+exec(sys.argv[3])
+SERVICES = {"rdp", "vnc", "telnet", "smb", "mysql", "postgres", "redis", "mongodb", "elasticsearch", "mssql",
+            "submission", "imap", "pop3"}  # messagerie (#3924), « observer » par défaut ; smtp, smtps, imaps, pop3s toujours
+def lire():
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            d = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        print(json.dumps({"ok": False, "code": 3, "erreur": f"illisible : {e}"})); sys.exit(3)
+    m = d.get("modes") if isinstance(d, dict) else None
+    return {k: v for k, v in (m or {}).items() if k in SERVICES and v in ("observer", "bannir")}
+if verbe == "lister":
+    print(json.dumps({"ok": True, "modes": lire(), "present": os.path.exists(chemin)})); sys.exit(0)
+brut = os.fdopen(3, "rb").read(16385)
+try:
+    entree = json.loads(brut.decode("utf-8")) if len(brut) <= 16384 else None
+except (UnicodeDecodeError, ValueError):
+    entree = None
+acteur = acteur_de(entree)
+modes = entree.get("modes") if isinstance(entree, dict) else None
+if not isinstance(modes, dict) or any(k not in SERVICES or v not in ("observer", "bannir") for k, v in modes.items()):
+    sortir("waf-leurres-modes", 2, "modes : {service connu: observer|bannir} attendu", acteur)
+detail = " ".join(f"{k}={v}" for k, v in sorted(modes.items()))
+dossier = os.path.dirname(chemin)
+if not os.path.isdir(dossier):
+    sortir("waf-leurres-modes", 3, f"dossier {dossier} absent (posé par secubox-toolbox-ng)", acteur, detail)
+tmp = None
+try:
+    fd, tmp = tempfile.mkstemp(dir=dossier, prefix=".leurres-modes.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"modes": dict(sorted(modes.items()))}, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+        f.flush()
+        os.fchmod(f.fileno(), 0o644)
+        os.fsync(f.fileno())
+    os.replace(tmp, chemin)
+except OSError as e:
+    if tmp and os.path.exists(tmp):
+        os.unlink(tmp)
+    sortir("waf-leurres-modes", 3, f"écriture impossible : {e}", acteur, detail)
+auditer("waf-leurres-modes", "ok", detail, acteur)
+print(json.dumps({"ok": True, "modes": lire()}))
+PY
+}
+
+cmd_php_hotes() {
+    case "${1:-}" in
+        lister|ecrire) ;;
+        *) error "Usage: wafctl php-hotes <lister|ecrire>  (ecrire : JSON sur stdin)"; return 1 ;;
+    esac
+    PHP_SITES="$PHP_SITES" WAFCTL_AUDIT="$AUDIT_SECUBOX" python3 -I - "$1" "$PROFILS_VHOST" "$ROUTES_HAPROXY" "$WAFCTL_PY_AUDIT" 3<&0 <<'PY'
+import json, os, re, stat, sys, tempfile
+verbe, chemin, routes = sys.argv[1], sys.argv[2], sys.argv[3]
+exec(sys.argv[4])
+HOTE = re.compile(r"^[a-z0-9]([a-z0-9_-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9_-]*[a-z0-9])?)+$")
+# Motif « explicite » : ^nom\.domaine$ exact, posé par ce verbe ; les autres motifs ne sont jamais touchés.
+EXPLICITE = re.compile(r"^\^[a-z0-9_-]+(\\\.[a-z0-9_-]+)+\$$")
+def motif(h):
+    return "^" + h.replace(".", "\\.") + "$"
+entree = None
+if verbe == "ecrire":
+    brut = os.fdopen(3, "rb").read(16385)
+    try:
+        entree = json.loads(brut.decode("utf-8")) if len(brut) <= 16384 else None
+    except (UnicodeDecodeError, ValueError):
+        entree = None
+acteur = acteur_de(entree)
+try:
+    with open(chemin, encoding="utf-8") as f:
+        profils = json.load(f)
+except (OSError, ValueError) as e:
+    if verbe == "lister":
+        print(json.dumps({"ok": False, "code": 3, "erreur": f"profils illisibles : {e}"})); sys.exit(3)
+    sortir("waf-php-hotes", 3, f"profils illisibles : {e}", acteur)
+if verbe == "ecrire":
+    # Même verrou que « wafctl php-sites » (#3974) : pas d'écriture croisée pendant une migration ou une détection.
+    import fcntl
+    sites = os.environ.get("PHP_SITES", "")
+    try:
+        vfd = os.open(sites + ".lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+        if not stat.S_ISREG(os.fstat(vfd).st_mode):
+            raise OSError("pas un fichier régulier")
+        fcntl.flock(vfd, fcntl.LOCK_EX)
+    except OSError as e:
+        sortir("waf-php-hotes", 3, f"verrou impossible : {e}", acteur)
+    try:
+        with open(sites, encoding="utf-8") as f:
+            actif = not (json.load(f) or {}).get("retabli")
+    except FileNotFoundError:
+        actif = False
+    except (OSError, ValueError):
+        actif = True
+    if actif:
+        sortir("waf-php-hotes", 3, "remplacé par « wafctl php-sites » (#3974) ; « wafctl php-sites retablir » pour revenir", acteur)
+    with open(chemin, encoding="utf-8") as f:      # relu sous verrou
+        profils = json.load(f)
+if verbe == "lister":
+    try:
+        with open(routes, encoding="utf-8") as f:
+            r = json.load(f)
+        vhosts = sorted(k for k in r if isinstance(k, str)) if isinstance(r, dict) else []
+    except (OSError, ValueError):
+        vhosts = None
+    print(json.dumps({"ok": True, "vhosts": vhosts, "profils_vhosts": profils.get("vhosts") or {},
+                      "php_services": profils.get("php_services") or [],
+                      "php_hotes": [m for m in profils.get("php_hotes") or [] if isinstance(m, str)]}))
+    sys.exit(0)
+TOUS = "^.*$"   # « Tout couvrir » : un seul motif, vaut aussi pour les vhosts ajoutés plus tard
+hotes = entree.get("hotes") if isinstance(entree, dict) else None
+tous = entree.get("tous") if isinstance(entree, dict) else None
+if tous is not None and not isinstance(tous, bool):
+    sortir("waf-php-hotes", 2, "tous : vrai ou faux attendu", acteur)
+if hotes is None and tous is not None:
+    hotes = [m[1:-1].replace("\\.", ".") for m in profils.get("php_hotes") or [] if isinstance(m, str) and EXPLICITE.fullmatch(m)]
+if not isinstance(hotes, list) or len(hotes) > 200 or any(not isinstance(h, str) or not HOTE.fullmatch(h) for h in hotes):
+    sortir("waf-php-hotes", 2, "hotes : liste de noms d'hôte (200 au plus) attendue", acteur)
+detail = "explicites " + (",".join(sorted(set(hotes))) or "aucun")
+gardes = [m for m in profils.get("php_hotes") or [] if not (isinstance(m, str) and EXPLICITE.fullmatch(m))]
+if tous is not None:
+    gardes = [m for m in gardes if m != TOUS] + ([TOUS] if tous else [])
+    detail += " ; tous " + ("oui" if tous else "non")
+profils["php_hotes"] = gardes + [motif(h) for h in sorted(set(hotes))]
+tmp = None
+try:
+    st = os.stat(chemin)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(chemin), prefix=".vhost_profiles.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(profils, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+        f.flush()
+        os.fchmod(f.fileno(), stat.S_IMODE(st.st_mode))
+        os.fchown(f.fileno(), st.st_uid, st.st_gid)
+        os.fsync(f.fileno())
+    os.replace(tmp, chemin)
+except OSError as e:
+    if tmp and os.path.exists(tmp):
+        os.unlink(tmp)
+    sortir("waf-php-hotes", 3, f"écriture impossible : {e}", acteur, detail)
+auditer("waf-php-hotes", "ok", detail, acteur)
+print(json.dumps({"ok": True, "explicites": sorted(set(hotes)), "tous": TOUS in profils["php_hotes"], "php_hotes": profils["php_hotes"]}))
+PY
+}
+
+# Sites PHP (#3974) : le WAF détecte les sites servis qui font du PHP et y arme les contrôles PHP ; l'administrateur
+# pose des exceptions (forcer, exclure). Entrée de « ecrire » en JSON sur STDIN ; « retablir » = retour arrière.
+cmd_php_sites() {
+    case "${1:-}" in
+        lister|ecrire|detecter|retablir) ;;
+        *) error "Usage: wafctl php-sites <lister|ecrire|detecter|retablir>  (ecrire : JSON sur stdin)"; return 1 ;;
+    esac
+    local journaux=()
+    [ "$1" = detecter ] && journaux=("$JOURNAL_HOTES_NGINX.1" "$JOURNAL_HOTES_NGINX")
+    # Échéance côté root (#3974) : le détecteur borne ses sondes à 18 s ; « timeout » coupe tout reste avant le
+    # délai de 30 s de l'API, pour qu'un détecteur root ne survive jamais à son appelant en tenant le verrou.
+    timeout -k 2 25 python3 -I "$WAF_PHP_SITES" "$1" "$PHP_SITES" "$PROFILS_VHOST" "$ROUTES_HAPROXY" "$AUDIT_SECUBOX" "${journaux[@]}"
+}
+
 NFT_TABLE="secubox"
 
 # cmd_ban / cmd_unban — bannissement MANUEL depuis le tableau de bord (#1225).
@@ -365,9 +578,11 @@ NFT_TABLE="secubox"
 #
 # GARDE-FOU identique a celui du moteur : jamais une adresse privee. Le drop est
 # reel ; bannir 192.168.x.x couperait l'administration de la box depuis la box.
+# `_valide_ip <ip> ban` refuse aussi le CGNAT (100.64.0.0/10, #3932), comme sbxwaf et waf-blocs ; sans « ban » (levées), il
+# reste admis : un ban posé avant doit pouvoir être levé.
 _valide_ip() {
-    local ip="$1"
-    python3 - "$ip" <<'PY' 2>/dev/null
+    local ip="$1" geste="${2:-}"
+    python3 - "$ip" "$geste" <<'PY' 2>/dev/null
 import ipaddress, sys
 # On refuse EXACTEMENT ce qui couperait l'administration : le RFC 1918, le
 # loopback, le lien-local, l'adresse nulle, et les ULA IPv6. PAS `is_private`
@@ -381,6 +596,8 @@ INTERDITS = [ipaddress.ip_network(r) for r in (
     "127.0.0.0/8", "169.254.0.0/16", "0.0.0.0/8",
     "::1/128", "fe80::/10", "fc00::/7", "::/128",
 )]
+if sys.argv[2] == "ban":
+    INTERDITS.append(ipaddress.ip_network("100.64.0.0/10"))
 try:
     a = ipaddress.ip_address(sys.argv[1])
 except ValueError:
@@ -392,29 +609,119 @@ print(6 if a.version == 6 else 4)
 PY
 }
 
+# _secondes <durée> — 30m, 4h, 1d… en secondes sur la sortie ; rend 1 si la forme
+# est fausse. Base 10 forcée (« 08h » n'est pas de l'octal) et 7 chiffres au plus
+# (pas de dépassement de l'arithmétique du shell).
+_secondes() {
+    local duree="$1" nombre
+    [[ "$duree" =~ ^[0-9]+[smhd]$ ]] || return 1
+    nombre="${duree%[smhd]}"
+    [ "${#nombre}" -le 7 ] || return 1
+    case "${duree: -1}" in
+        s) echo $((10#$nombre)) ;;
+        m) echo $((10#$nombre * 60)) ;;
+        h) echo $((10#$nombre * 3600)) ;;
+        d) echo $((10#$nombre * 86400)) ;;
+    esac
+}
+
+# _reste_element <table> <ensemble> <ip> — secondes restantes d'un élément nft (revue finale #3723 I4) : un entier,
+# « inf » (élément sans délai), « absent » (nft get en échec : l'élément n'y est pas), ou rend 2 si la réponse de nft
+# est illisible (jamais « absent » par défaut d'une réponse lue).
+_reste_element() {
+    local sortie
+    # `nft -j list set`, jamais `nft -j get element` : nftables 1.1 de trixie répond à ce dernier en TEXTE malgré -j
+    # (gk2, 22/11 : chaque levée V2 tombait en refus:etat). Ensemble absent = élément absent.
+    sortie=$(nft -j list set inet "$1" "$2" 2>/dev/null) || { echo absent; return 0; }
+    printf '%s' "$sortie" | python3 -I -c '
+import json, sys
+ip = sys.argv[1]
+try:
+    doc = json.load(sys.stdin)
+    for it in doc["nftables"]:
+        ens = it.get("set") if isinstance(it, dict) else None
+        if not isinstance(ens, dict):
+            continue
+        for el in ens.get("elem") or []:
+            if el == ip:
+                print("inf")
+                sys.exit(0)
+            e = el.get("elem") if isinstance(el, dict) else None
+            if isinstance(e, dict) and e.get("val") == ip:
+                r = e.get("expires", e.get("timeout"))
+                print(int(r) if isinstance(r, int) and not isinstance(r, bool) else "inf")
+                sys.exit(0)
+    print("absent")
+except Exception:
+    sys.exit(2)
+' "$3"
+}
+
+# _fin_couverte <reste> <fin_max> — vrai (0) si la fin réelle (maintenant + reste) dépasse `fin_max` de plus de
+# MARGE_COUVERT_S : un autre (SADE, l'administrateur) a allongé le geste depuis ai-ban, qui ne le lève pas.
+MARGE_COUVERT_S=60
+_fin_couverte() {
+    [ "$1" = "absent" ] && return 1
+    [ "$1" = "inf" ] && return 0
+    [ $(( $(date +%s) + $1 )) -gt $(( $2 + MARGE_COUVERT_S )) ]
+}
+
+# _fin_max_valide <texte> — une fin epoch (10 chiffres au plus), argument optionnel des levées d'ai-ban.
+_fin_max_valide() { [[ "$1" =~ ^[0-9]{1,10}$ ]]; }
+
+# _garde <cible> — `waf-blocs verifier` en root (#3716) : jamais le privé, une
+# plage protégée, une adresse de la box ni un pair WireGuard, pour TOUT ban.
+# Toute sortie non nulle refuse, y compris un script absent ou une réponse
+# illisible (garde_illisible) ; le motif part sur stderr en « refus:<motif> ».
+# `_garde <cible> --exiger` (#3723) : geste d'office d'une adresse, protegees.env exigé comme pour un bloc.
+_garde() {
+    local sortie="" motif=""
+    if sortie=$(/usr/sbin/waf-blocs verifier "$@" 2>/dev/null); then
+        return 0
+    fi
+    motif=$(printf '%s' "$sortie" | jq -r '.motif // empty' 2>/dev/null) || motif=""
+    [[ "$motif" =~ ^[a-z_]{1,32}$ ]] || motif="garde_illisible"
+    printf 'refus:%s\n' "$motif" >&2
+    return 1
+}
+
 cmd_ban() {
-    local ip="$1" duree="${2:-4h}" version
-    version=$(_valide_ip "$ip") || {
+    local ip="$1" duree="${2:-4h}" option="${3:-}" version secondes
+    # 3e argument : seulement « --exiger-protegees » (ban d'adresse d'office du compte ai-ban, #3723)
+    case "$option" in
+        "") _garde "$ip" || return 1 ;;
+        --exiger-protegees) _garde "$ip" --exiger || return 1 ;;
+        *) error "Option inconnue : $option"; return 1 ;;
+    esac
+    version=$(_valide_ip "$ip" ban) || {
         case $? in
             2) error "Adresse privée refusée : $ip" ;;
             *) error "Adresse invalide : $ip" ;;
         esac
         return 1
     }
-    if ! [[ "$duree" =~ ^[0-9]+[smhd]$ ]]; then
+    if ! secondes=$(_secondes "$duree"); then
         error "Durée invalide : $duree (attendu 30m, 4h, 1d…)"
         return 1
     fi
-    local secondes unite nombre
-    nombre="${duree%[smhd]}"; unite="${duree: -1}"
-    case "$unite" in
-        s) secondes=$nombre ;;
-        m) secondes=$((nombre * 60)) ;;
-        h) secondes=$((nombre * 3600)) ;;
-        d) secondes=$((nombre * 86400)) ;;
-    esac
-    local ensemble="waf_ban"
+    local ensemble="waf_ban" reste
     [ "$version" = "6" ] && ensemble="waf_ban6"
+    # Revue finale #3723 I4 : jamais une fin raccourcie. Déjà banni plus longtemps (SADE, WAF, administrateur) : rien
+    # n'est touché ; plus court : retrait + ajout en UNE transaction (jamais un instant libre) ; état illisible : `add`
+    # seul (sans effet sur un élément présent, donc sans raccourcir).
+    reste=$(_reste_element "$NFT_TABLE" "$ensemble" "$ip") || reste="inconnu"
+    if [ "$reste" = "inf" ] || { [[ "$reste" =~ ^[0-9]+$ ]] && [ "$reste" -ge "$secondes" ]; }; then
+        log "ban $ip : déjà dans $ensemble pour plus longtemps (${reste}), rien n'est raccourci"
+        return 0
+    fi
+    if [[ "$reste" =~ ^[0-9]+$ ]]; then
+        if _lot_prolonger "$ip" "$ensemble" "$secondes" | nft -f - 2>/dev/null; then
+            log "ban $ip → $ensemble (${secondes}s, allongé)"
+            return 0
+        fi
+        error "nft a refusé le bannissement de $ip"
+        return 1
+    fi
     if nft add element inet "$NFT_TABLE" "$ensemble" "{ $ip timeout ${secondes}s }" 2>/dev/null; then
         log "ban $ip → $ensemble (${secondes}s)"
     else
@@ -423,15 +730,924 @@ cmd_ban() {
     fi
 }
 
-cmd_unban() {
-    local ip="$1" version
+# cmd_ban_lot <N>s / cmd_unban_lot <fin> [incertain] — lot d'adresses d'un acteur (#3960), une par ligne sur l'entrée
+# standard, 200 au plus. Gardes root lues UNE fois (`waf-blocs verifier-lot`, protegees.env exigé), ensembles lus UNE
+# fois, une transaction nft. Pose par `create element` : si une adresse a été bannie entre-temps par un autre, RIEN n'est
+# posé (depuis le noyau 6.12, `add` changerait son délai) ; l'état est relu et le lot rejoué une fois. La levée ne retire
+# que ce qui finit à <fin> (LOT_MARGE_S après au plus ; `incertain` : pose interrompue, LOT_MARGE_INCERTAIN_S). Chaque
+# appel est borné ici : l'API ne peut pas tuer un enfant de sudo. Sortie : une ligne JSON (`fin` comprise pour une pose) ;
+# sinon `refus:<motif>` sur stderr, où seul `incertain` (nft interrompu) peut avoir laissé des adresses posées.
+# Aucun fichier temporaire : des tubes (bac à sable de l'API, AppArmor de waf-blocs).
+LOT_MARGE_S=20
+LOT_MARGE_INCERTAIN_S=75
+_lot_json() {
+    python3 -I -c '
+import json, sys, time
+mode, fin, marge, f_verdict, f4, f6 = sys.argv[1:7]
+fin, marge = int(fin), int(marge)
+verdict = json.load(open(f_verdict))
+restes = {}
+for f in (f4, f6):
+    jeux = [b["set"] for b in json.load(open(f))["nftables"] if isinstance(b, dict) and "set" in b]
+    if len(jeux) != 1:
+        sys.exit(2)
+    for el in jeux[0].get("elem") or []:
+        e = el.get("elem") if isinstance(el, dict) else None
+        if isinstance(e, dict):
+            restes[e["val"]] = e.get("expires", e.get("timeout"))
+        else:
+            restes[el] = None
+out = {"poses": [], "presents": [], "refuses": {}, "leves": [], "couverts": [], "absents": [], "fin": fin}
+for ip, motif in verdict.items():
+    if mode == "ban":
+        if motif:
+            out["refuses"][ip] = motif
+        else:
+            out["presents" if ip in restes else "poses"].append(ip)
+    elif ip not in restes:
+        out["absents"].append(ip)
+    else:
+        r = restes[ip]
+        libre = isinstance(r, int) and -3 <= time.time() + r - fin <= marge
+        out["leves" if libre else "couverts"].append(ip)
+print(json.dumps(out))
+' "$@"
+}
+
+_lot_essai() {
+    local mode="$1" arg="$2" marge="$3" verdict="$4" v4 v6 doc lignes rc=0
+    if ! v4=$(timeout -k 1 6 nft -j list set inet "$NFT_TABLE" waf_ban 2>/dev/null) \
+        || ! v6=$(timeout -k 1 6 nft -j list set inet "$NFT_TABLE" waf_ban6 2>/dev/null) \
+        || ! doc=$(_lot_json "$mode" "$arg" "$marge" <(printf '%s' "$verdict") <(printf '%s' "$v4") <(printf '%s' "$v6") 2>/dev/null); then
+        printf 'refus:etat\n' >&2
+        return 1
+    fi
+    if [ "$mode" = ban ]; then
+        lignes=$(printf '%s' "$doc" | jq -r --arg t "$NFT_TABLE" --arg s "$(( arg - $(date +%s) ))" \
+            '.poses[] | "create element inet \($t) " + (if contains(":") then "waf_ban6" else "waf_ban" end) + " { \(.) timeout \($s)s }"') || return 1
+    else
+        lignes=$(printf '%s' "$doc" | jq -r --arg t "$NFT_TABLE" \
+            '.leves[] | "delete element inet \($t) " + (if contains(":") then "waf_ban6" else "waf_ban" end) + " { \(.) }"') || return 1
+    fi
+    if [ -n "$lignes" ]; then
+        printf '%s\n' "$lignes" | timeout -k 1 10 nft -f - 2>/dev/null || rc=$?
+        case "$rc" in
+            0) ;;
+            124|137) printf 'refus:incertain\n' >&2; return 1 ;;
+            *) return 2 ;;
+        esac
+    fi
+    printf '%s\n' "$doc"
+}
+
+_lot() {
+    local mode="$1" arg="$2" marge="$3" ips verdict rc
+    ips=$(head -c 20000)
+    if [ "$mode" = ban ]; then
+        verdict=$(printf '%s\n' "$ips" | timeout -k 1 10 /usr/sbin/waf-blocs verifier-lot 2>/dev/null) \
+            || { printf 'refus:garde_illisible\n' >&2; return 1; }
+        arg=$(( $(date +%s) + arg ))
+    else
+        verdict=$(printf '%s\n' "$ips" | python3 -I -c '
+import ipaddress, json, re, sys
+l = sys.stdin.read().split()
+if not 0 < len(l) <= 200 or not all(re.fullmatch(r"[0-9a-f:.]{2,45}", ip) for ip in l):
+    sys.exit(1)
+print(json.dumps({ip: None for ip in l if str(ipaddress.ip_address(ip)) == ip}))
+' 2>/dev/null) || { printf 'refus:forme\n' >&2; return 1; }
+    fi
+    rc=0
+    _lot_essai "$mode" "$arg" "$marge" "$verdict" || rc=$?
+    [ "$rc" -eq 2 ] || return "$rc"
+    # transaction refusée : un élément a changé entre la lecture et elle ; relu et rejoué une fois
+    rc=0
+    _lot_essai "$mode" "$arg" "$marge" "$verdict" || rc=$?
+    [ "$rc" -ne 2 ] || printf 'refus:nft\n' >&2
+    [ "$rc" -eq 0 ]
+}
+
+cmd_ban_lot() {
+    local secondes
+    if [ "$#" -ne 1 ] || ! secondes=$(_secondes "$1") || [ "$secondes" -lt 3600 ] || [ "$secondes" -gt 86400 ]; then
+        printf 'refus:duree\n' >&2
+        return 1
+    fi
+    _lot ban "$secondes" 0
+}
+
+cmd_unban_lot() {
+    local marge="$LOT_MARGE_S"
+    if [ "$#" -lt 1 ] || [ "$#" -gt 2 ] || ! _fin_max_valide "$1" || { [ "$#" -eq 2 ] && [ "$2" != incertain ]; }; then
+        printf 'refus:fin\n' >&2
+        return 1
+    fi
+    [ "$#" -eq 1 ] || marge="$LOT_MARGE_INCERTAIN_S"
+    _lot unban "$1" "$marge"
+}
+
+# cmd_prolonger <ip> <durée> — prolonge le ban d'une adresse DÉJÀ dans waf_ban (#3723, geste `prolonger` du compte
+# ai-ban). `nft add element` d'un élément présent ne rafraîchit pas son délai de façon garantie : le retrait et le
+# nouvel ajout passent en UNE transaction (`nft -f`), sans instant où l'adresse serait libre. Absente de l'ensemble :
+# refus (`refus:absent`), jamais un nouveau ban par ce verbe. IPv4 seulement ; garde d'office (protegees.env exigé).
+_lot_prolonger() {
+    printf 'delete element inet %s %s { %s }\n' "$NFT_TABLE" "$2" "$1"
+    printf 'add element inet %s %s { %s timeout %ss }\n' "$NFT_TABLE" "$2" "$1" "$3"
+}
+
+cmd_prolonger() {
+    [ "$#" -eq 2 ] || { error "Usage : wafctl prolonger <ip> <durée>"; return 1; }
+    local ip="$1" duree="$2" version secondes
+    _garde "$ip" --exiger || return 1
+    version=$(_valide_ip "$ip" ban) || { error "Adresse invalide ou privée : $ip"; return 1; }
+    [ "$version" = "4" ] || { error "IPv4 seulement : $ip"; return 1; }
+    if ! secondes=$(_secondes "$duree"); then
+        error "Durée invalide : $duree"
+        return 1
+    fi
+    local reste
+    reste=$(_reste_element "$NFT_TABLE" waf_ban "$ip") || reste="inconnu"
+    if [ "$reste" = "absent" ]; then
+        printf 'refus:absent\n' >&2
+        return 1
+    fi
+    # I4 : la fin la plus tardive est gardée (une prolongation plus longue d'un autre n'est jamais raccourcie)
+    [ "$reste" = "inf" ] && { log "prolonger $ip : ban sans délai, rien à faire"; return 0; }
+    if [[ "$reste" =~ ^[0-9]+$ ]] && [ "$reste" -gt "$secondes" ]; then
+        secondes="$reste"
+    fi
+    if _lot_prolonger "$ip" waf_ban "$secondes" | nft -f - 2>/dev/null; then
+        log "prolonger $ip → waf_ban (${secondes}s)"
+    else
+        error "nft a refusé la prolongation de $ip"
+        return 1
+    fi
+}
+
+# cmd_limiter <ip> <durée> / cmd_limiter_lever <ip> — geste `limiter` du compte ai-ban (#3723). L'adresse PUBLIQUE
+# (IPv4 ou IPv6) entre dans limite_ia_v4|v6 de la table inet secubox_waf_ratelimit (règle `drop` au-delà de 5/s vers
+# 80/443) pour 1 h à 24 h. Ajout idempotent en UNE transaction (`add` sans effet si présente, `delete`, puis `add`
+# avec le nouveau délai) : le délai est toujours celui demandé. Sortie : une ligne JSON `{"fin": <epoch>}`, ou
+# `refus:<motif>` sur stderr. Garde d'office (protegees.env exigé).
+NFT_TABLE_DEBIT="secubox_waf_ratelimit"
+LIMITE_MIN_S=3600
+LIMITE_MAX_S=86400
+
+_lot_limiter() {
+    printf 'add element inet %s %s { %s }\n' "$NFT_TABLE_DEBIT" "$2" "$1"
+    printf 'delete element inet %s %s { %s }\n' "$NFT_TABLE_DEBIT" "$2" "$1"
+    printf 'add element inet %s %s { %s timeout %ss }\n' "$NFT_TABLE_DEBIT" "$2" "$1" "$3"
+}
+
+cmd_limiter() {
+    [ "$#" -eq 2 ] || { error "Usage : wafctl limiter <ip> <durée>"; return 1; }
+    local ip="$1" duree="$2" version secondes ensemble
+    if ! secondes=$(_secondes "$duree") || [ "$secondes" -lt "$LIMITE_MIN_S" ] || [ "$secondes" -gt "$LIMITE_MAX_S" ]; then
+        printf 'refus:duree\n' >&2
+        return 1
+    fi
+    _garde "$ip" --exiger || return 1
+    version=$(_valide_ip "$ip") || { printf 'refus:privee\n' >&2; return 1; }
+    ensemble="limite_ia_v$version"
+    # I4 : une limite plus longue posée par un autre (SADE) est gardée ; `fin` = la fin réelle, `demandee` = la sienne
+    local reste demandee effectif
+    demandee=$(( $(date +%s) + secondes ))
+    effectif="$secondes"
+    reste=$(_reste_element "$NFT_TABLE_DEBIT" "$ensemble" "$ip") || reste="inconnu"
+    if [[ "$reste" =~ ^[0-9]+$ ]] && [ "$reste" -gt "$secondes" ]; then
+        effectif="$reste"
+    fi
+    if _lot_limiter "$ip" "$ensemble" "$effectif" | nft -f - 2>/dev/null; then
+        printf '{"fin": %s, "demandee": %s}\n' "$(( $(date +%s) + effectif ))" "$demandee"
+    else
+        printf 'refus:nft\n' >&2
+        return 1
+    fi
+}
+
+# `limiter-lever <ip> <fin_max>` (I4) : la limite n'est levée que si sa fin réelle ne dépasse pas `fin_max` (la fin
+# posée par ai-ban) ; sinon `refus:couvert` (allongée par un autre) ; état illisible : `refus:etat`.
+cmd_limiter_lever() {
+    { [ "$#" -eq 1 ] || { [ "$#" -eq 2 ] && _fin_max_valide "$2"; }; } || {
+        error "Usage : wafctl limiter-lever <ip> [fin_max]"; return 1; }
+    local ip="$1" version ensemble reste
     version=$(_valide_ip "$ip") || { error "Adresse invalide ou privée : $ip"; return 1; }
+    ensemble="limite_ia_v$version"
+    if [ "$#" -eq 2 ]; then
+        reste=$(_reste_element "$NFT_TABLE_DEBIT" "$ensemble" "$ip") || { printf 'refus:etat\n' >&2; return 1; }
+        if _fin_couverte "$reste" "$2"; then
+            printf 'refus:couvert\n' >&2
+            return 1
+        fi
+    fi
+    # Absente : déjà levée (comme cmd_unban), l'échec n'en est un que si l'élément est toujours là.
+    if ! nft delete element inet "$NFT_TABLE_DEBIT" "$ensemble" "{ $ip }" 2>/dev/null; then
+        if nft get element inet "$NFT_TABLE_DEBIT" "$ensemble" "{ $ip }" >/dev/null 2>&1; then
+            error "nft a refusé de lever la limite de $ip"
+            return 1
+        fi
+    fi
+    log "limiter-lever $ip"
+}
+
+# cmd_leurre <ip> <durée> / cmd_leurre_lever <ip> — geste `leurre` du compte ai-ban (#3723). L'adresse PUBLIQUE (IPv4
+# ou IPv6) entre dans la liste que sbxwaf relit (leurres-ip.json) pour 1 h à 7 j : ses requêtes reçoivent une scène du
+# théâtre, jamais le vhost réel. Écriture en root, sous verrou du dossier, par REMPLACEMENT atomique (fichier
+# temporaire exclusif, 0644, fsync, rename) : jamais à travers un lien, jamais un fichier modifié en place. Un fichier
+# existant n'est repris que s'il est ordinaire, à root (le compte qui écrit), à un seul lien, sans écriture de groupe ni
+# d'autres et au format 1 ; sinon il est remplacé. Les entrées échues sont purgées ; 2 048 au plus (`refus:plein`).
+# Sortie : une ligne JSON `{"fin": <epoch>}`, ou `refus:<motif>` sur stderr. Garde d'office (protegees.env exigé).
+LEURRES_IP="/var/lib/secubox/waf/leurres-ip.json"
+LEURRE_MIN_S=3600
+LEURRE_MAX_S=604800
+LEURRES_MAX=2048
+
+_leurres_ecrire() {
+    python3 -I - "$1" "$LEURRES_IP" "$2" "${3:-0}" "$LEURRES_MAX" "${4:-}" "${MARGE_COUVERT_S}" <<'PY'
+import fcntl, ipaddress, json, os, stat, sys, tempfile, time
+verbe, chemin, ip, secondes, maxi = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+fin_max, marge = (int(sys.argv[6]) if sys.argv[6] else None), int(sys.argv[7])
+def refus(motif):
+    print(f"refus:{motif}", file=sys.stderr)
+    sys.exit(1)
+try:
+    ip = str(ipaddress.ip_address(ip))
+except ValueError:
+    refus("privee")
+dossier = os.path.dirname(chemin)
+try:
+    dfd = os.open(dossier, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+except OSError:
+    refus("etat")
+fcntl.flock(dfd, fcntl.LOCK_EX)
+maintenant = int(time.time())
+entrees = {}
+try:
+    fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+except OSError:
+    fd = None  # absent, ou lien (jamais suivi) : remplacé
+if fd is not None:
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        doc = None
+        if (stat.S_ISREG(st.st_mode) and st.st_uid == os.geteuid() and st.st_nlink == 1
+                and not st.st_mode & 0o022):
+            try:
+                doc = json.loads(f.read(4 << 20))
+            except ValueError:
+                doc = None
+        if isinstance(doc, dict) and doc.get("format") == 1 and isinstance(doc.get("entrees"), dict):
+            for k, v in doc["entrees"].items():
+                fin = v.get("fin") if isinstance(v, dict) else None
+                if isinstance(fin, int) and not isinstance(fin, bool) and fin > maintenant and len(entrees) < maxi:
+                    entrees[k] = {"fin": fin, "motif": str(v.get("motif") or "")[:64]}
+        else:
+            print("wafctl: liste des leurres illisible ou douteuse, remplacée", file=sys.stderr)
+fin = demandee = None
+if verbe == "poser":
+    if ip not in entrees and len(entrees) >= maxi:
+        refus("plein")
+    # revue finale I4 : la fin la plus tardive est gardée (un leurre plus long d'un autre n'est jamais raccourci)
+    demandee = maintenant + secondes
+    ancienne = entrees.pop(ip, None)
+    fin = max(demandee, ancienne["fin"]) if ancienne else demandee
+    entrees[ip] = {"fin": fin, "motif": (ancienne or {}).get("motif") or "ai-leurre"}
+else:
+    # levée d'ai-ban avec sa fin (I4) : un leurre allongé par un autre depuis n'est pas levé
+    if fin_max is not None and ip in entrees and entrees[ip]["fin"] > fin_max + marge:
+        refus("couvert")
+    entrees.pop(ip, None)
+tmp = None
+try:
+    fd, tmp = tempfile.mkstemp(dir=dossier, prefix=".leurres-ip.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"format": 1, "entrees": entrees}, f, ensure_ascii=True)
+        f.write("\n")
+        f.flush()
+        os.fchmod(f.fileno(), 0o644)
+        os.fsync(f.fileno())
+    os.replace(tmp, chemin)
+    tmp = None
+    os.fsync(dfd)
+except OSError as e:
+    if tmp:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    print(f"wafctl: écriture de la liste des leurres impossible : {e}", file=sys.stderr)
+    refus("etat")
+if fin is not None:
+    print(json.dumps({"fin": fin, "demandee": demandee}))
+PY
+}
+
+cmd_leurre() {
+    [ "$#" -eq 2 ] || { error "Usage : wafctl leurre <ip> <durée>"; return 1; }
+    local ip="$1" duree="$2" secondes
+    if ! secondes=$(_secondes "$duree") || [ "$secondes" -lt "$LEURRE_MIN_S" ] || [ "$secondes" -gt "$LEURRE_MAX_S" ]; then
+        printf 'refus:duree\n' >&2
+        return 1
+    fi
+    _garde "$ip" --exiger || return 1
+    _valide_ip "$ip" >/dev/null || { printf 'refus:privee\n' >&2; return 1; }
+    _leurres_ecrire poser "$ip" "$secondes"
+}
+
+cmd_leurre_lever() {
+    { [ "$#" -eq 1 ] || { [ "$#" -eq 2 ] && _fin_max_valide "$2"; }; } || {
+        error "Usage : wafctl leurre-lever <ip> [fin_max]"; return 1; }
+    local ip="$1"
+    _valide_ip "$ip" >/dev/null || { error "Adresse invalide ou privée : $ip"; return 1; }
+    _leurres_ecrire lever "$ip" 0 "${2:-}" || return 1
+    log "leurre-lever $ip"
+}
+
+# cmd_indice_partager <ip> <durée> <famille> / cmd_indice_retirer <ip> / cmd_indice_revu <ip> — geste `partager` du
+# compte ai-ban et revue des pairs (#3723, tâche 4). La publication des indicateurs d'adresses
+# (/var/lib/secubox/waf/ip-indices-publication.json), que secubox-mirrornet signe et publie au maillage, est le contenu
+# exact {"format": 1, "jeu": "ip-indices", "indicateurs": [{ip, famille, expire}], "revus": [ip]}. Écriture en root,
+# sous verrou du dossier, par REMPLACEMENT atomique (temporaire exclusif, 0644, fsync, rename) : jamais à travers un
+# lien. Un fichier existant n'est repris que s'il est ordinaire, à root, à un seul lien, sans écriture de groupe ni
+# d'autres ; sinon il est remplacé (mirrornet ne croit que ces fichiers-là). Indicateurs échus purgés, 500 au plus
+# (`refus:plein`) ; `revus` sans doublon, les 500 derniers. partager : 1 h à 7 j, garde d'office (protegees.env exigé),
+# sortie `{"expire": <epoch>}` ; revu : une adresse publique bannie par ce pair après l'avoir vue hostile chez lui
+# (secubox-waf-indices) ; indices-init (postinst, root seul) : crée la publication vide si elle manque.
+INDICES_IP="/var/lib/secubox/waf/ip-indices-publication.json"
+INDICE_MIN_S=3600
+INDICE_MAX_S=604800
+INDICES_MAX=500
+
+_indices_ecrire() {
+    python3 -I - "$1" "$INDICES_IP" "${2:-}" "${3:-0}" "${4:-}" "$INDICES_MAX" <<'PY'
+import fcntl, ipaddress, json, os, re, stat, sys, tempfile, time
+verbe, chemin, ip, secondes, famille, maxi = sys.argv[1:7]
+secondes, maxi = int(secondes), int(maxi)
+FAMILLE = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
+def refus(motif):
+    print(f"refus:{motif}", file=sys.stderr)
+    sys.exit(1)
+def canonique(v):
+    try:
+        return isinstance(v, str) and str(ipaddress.ip_address(v)) == v
+    except ValueError:
+        return False
+if verbe != "init" and not canonique(ip):
+    refus("privee")
+if verbe == "partager" and not FAMILLE.fullmatch(famille):
+    refus("invalide")
+dossier = os.path.dirname(chemin)
+try:
+    dfd = os.open(dossier, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+except OSError:
+    refus("etat")
+fcntl.flock(dfd, fcntl.LOCK_EX)
+maintenant = int(time.time())
+indicateurs, revus, present = [], [], False
+try:
+    fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+except OSError:
+    fd = None  # absent, ou lien (jamais suivi) : remplacé
+if fd is not None:
+    present = True
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        doc = None
+        if (stat.S_ISREG(st.st_mode) and st.st_uid == os.geteuid() and st.st_nlink == 1
+                and not st.st_mode & 0o022):
+            try:
+                doc = json.loads(f.read(4 << 20))
+            except ValueError:
+                doc = None
+        if (isinstance(doc, dict) and doc.get("format") == 1 and doc.get("jeu") == "ip-indices"
+                and isinstance(doc.get("indicateurs"), list) and isinstance(doc.get("revus"), list)):
+            vus = set()
+            for e in doc["indicateurs"]:
+                if not isinstance(e, dict):
+                    continue
+                a, fam, exp = e.get("ip"), e.get("famille"), e.get("expire")
+                if (canonique(a) and a not in vus and isinstance(fam, str) and FAMILLE.fullmatch(fam)
+                        and type(exp) is int and exp > maintenant and len(indicateurs) < maxi):
+                    vus.add(a)
+                    indicateurs.append({"ip": a, "famille": fam, "expire": exp})
+            vus = set()
+            for r in doc["revus"]:
+                if canonique(r) and r not in vus:
+                    vus.add(r)
+                    revus.append(r)
+            revus = revus[-maxi:]
+        else:
+            print("wafctl: publication des indicateurs illisible ou douteuse, remplacée", file=sys.stderr)
+if verbe == "init" and present:
+    sys.exit(0)
+expire = None
+if verbe == "partager":
+    if ip not in {e["ip"] for e in indicateurs} and len(indicateurs) >= maxi:
+        refus("plein")
+    expire = maintenant + secondes
+    indicateurs = [e for e in indicateurs if e["ip"] != ip] + [{"ip": ip, "famille": famille, "expire": expire}]
+elif verbe == "retirer":
+    indicateurs = [e for e in indicateurs if e["ip"] != ip]
+elif verbe == "revu":
+    revus = ([r for r in revus if r != ip] + [ip])[-maxi:]
+tmp = None
+try:
+    fd, tmp = tempfile.mkstemp(dir=dossier, prefix=".ip-indices-publication.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"format": 1, "jeu": "ip-indices", "indicateurs": indicateurs, "revus": revus}, f,
+                  ensure_ascii=True, sort_keys=True)
+        f.write("\n")
+        f.flush()
+        os.fchmod(f.fileno(), 0o644)
+        os.fsync(f.fileno())
+    os.replace(tmp, chemin)
+    tmp = None
+    os.fsync(dfd)
+except OSError as e:
+    if tmp:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+    print(f"wafctl: écriture de la publication des indicateurs impossible : {e}", file=sys.stderr)
+    refus("etat")
+if expire is not None:
+    print(json.dumps({"expire": expire}))
+PY
+}
+
+cmd_indice_partager() {
+    [ "$#" -eq 3 ] || { error "Usage : wafctl indice-partager <ip> <durée> <famille>"; return 1; }
+    local ip="$1" duree="$2" famille="$3" secondes
+    if ! secondes=$(_secondes "$duree") || [ "$secondes" -lt "$INDICE_MIN_S" ] || [ "$secondes" -gt "$INDICE_MAX_S" ]; then
+        printf 'refus:duree\n' >&2
+        return 1
+    fi
+    [[ "$famille" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]] || { printf 'refus:invalide\n' >&2; return 1; }
+    _valide_ip "$ip" >/dev/null || { printf 'refus:privee\n' >&2; return 1; }
+    _garde "$ip" --exiger || return 1
+    _indices_ecrire partager "$ip" "$secondes" "$famille"
+}
+
+cmd_indice_retirer() {
+    [ "$#" -eq 1 ] || { error "Usage : wafctl indice-retirer <ip>"; return 1; }
+    _valide_ip "$1" >/dev/null || { error "Adresse invalide ou privée : $1"; return 1; }
+    _indices_ecrire retirer "$1" || return 1
+    log "indice-retirer $1"
+}
+
+cmd_indice_revu() {
+    [ "$#" -eq 1 ] || { error "Usage : wafctl indice-revu <ip>"; return 1; }
+    _valide_ip "$1" >/dev/null || { printf 'refus:privee\n' >&2; return 1; }
+    _indices_ecrire revu "$1"
+}
+
+cmd_indices_init() {
+    [ "$#" -eq 0 ] || { error "Usage : wafctl indices-init"; return 1; }
+    _indices_ecrire init
+}
+
+# JOURNAL DES BANS (#3930). sbxwaf remet dans nft, toutes les 2 min, chaque ban de son journal qui y manque : un simple
+# `nft delete` se défaisait donc tout seul. Toute levée (sauf `unban <ip> <fin_max>`) écrit d'abord une ligne `unban` au journal, puis retire l'élément.
+#
+# Le dossier est inscriptible par secubox-waf et wafctl tourne en root : rien n'est créé, aucun lien n'est suivi, le
+# fichier doit être ordinaire, à un seul lien et à secubox-waf ; UNE écriture en O_APPEND (comme sbxwaf), donc ni mode ni
+# propriétaire touchés. Compactage horaire (nouveau fichier renommé) : si le chemin a changé d'inode après l'écriture, on
+# récrit ; si elle a précédé le rename, c'est sbxwaf qui recopie ce qui est arrivé entre-temps (recopierTardives).
+# Journal absent (sbxwaf n'a jamais rien banni) : rien à écrire. Journal présent mais douteux ou inscriptible : refus
+# (`refus:journal`), l'élément reste — une levée qui se déferait en 2 min serait un mensonge.
+BANS_JOURNAL="/var/lib/secubox/waf/bans.jsonl"
+BANS_PROPRIO="secubox-waf"
+
+# Adresse normalisée comme sbxwaf l'écrit (net/netip : IPv6 abrégée, IPv4 en ::ffff: ramenée à l'IPv4, pas de zone).
+# shellcheck disable=SC2016
+WAFCTL_PY_IP='
+import ipaddress
+INTERDITS = [ipaddress.ip_network(r) for r in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16", "0.0.0.0/8",
+    "::1/128", "fe80::/10", "fc00::/7", "::/128")]
+def normaliser(texte):
+    if "%" in texte:
+        return None
+    try:
+        a = ipaddress.ip_address(texte)
+    except ValueError:
+        return None
+    if a.version == 6 and a.ipv4_mapped is not None:
+        a = a.ipv4_mapped
+    if any(a.version == r.version and a in r for r in INTERDITS):
+        return None
+    return a
+'
+
+# _ip_levee <ip> — « <version> <adresse normalisée> », ou rend 1 (invalide ou privée).
+_ip_levee() {
+    python3 -I -c "$WAFCTL_PY_IP"'
+import sys
+a = normaliser(sys.argv[1])
+if a is None:
+    sys.exit(1)
+print(a.version, a)
+' "$1" 2>/dev/null
+}
+
+# _journal_unban <action> <détail> — adresses normalisées sur le descripteur 3, une par ligne : une ligne `unban` chacune,
+# d'un seul bloc, puis une ligne d'audit. Rend 1 (`refus:journal` sur stderr) si le journal existe et n'a pas pu l'être.
+_journal_unban() {
+    WAFCTL_AUDIT="$AUDIT_SECUBOX" python3 -I - "$BANS_JOURNAL" "$BANS_PROPRIO" "$WAFCTL_PY_AUDIT" "$1" "$2" <<'PY'
+import errno, json, os, pwd, stat, sys, time
+chemin, proprio, preambule, action, detail = sys.argv[1:6]
+exec(preambule)
+adresses = [l for l in os.fdopen(3, "r", encoding="ascii").read().split("\n") if l]
+def refus(message):
+    auditer(action, "refus", f"{detail} : journal des bans : {message}", "local")
+    print(f"wafctl: journal des bans : {message}", file=sys.stderr)
+    print("refus:journal", file=sys.stderr)
+    sys.exit(1)
+maintenant = int(time.time())
+bloc = "".join(json.dumps({"ip": a, "cat": "levee:" + action, "sev": "info", "at": maintenant, "exp": 0,
+                           "action": "unban"}, separators=(",", ":")) + "\n" for a in adresses).encode("ascii")
+dossier, nom = os.path.split(chemin)
+try:
+    dfd = os.open(dossier, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+except FileNotFoundError:
+    dfd = None
+except OSError as e:
+    refus(os.strerror(e.errno))
+ecrit = False
+for _ in range(5 if dfd is not None else 0):
+    try:
+        fd = os.open(nom, os.O_RDWR | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=dfd)
+    except FileNotFoundError:
+        ecrit = True  # absent : rien n'est banni par le journal (le rename du compactage ne le fait jamais disparaître)
+        break
+    except OSError as e:
+        refus("lien symbolique" if e.errno == errno.ELOOP else os.strerror(e.errno))
+    try:
+        st = os.fstat(fd)
+        try:
+            uid = pwd.getpwnam(proprio).pw_uid
+        except KeyError:
+            refus(f"compte {proprio} inconnu")
+        if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1 or st.st_uid != uid:
+            refus("pas un fichier ordinaire de " + proprio)
+        # Une fin sans saut de ligne (écriture interrompue) ne doit pas avaler la première ligne.
+        tete = b"\n" if st.st_size and os.pread(fd, 1, st.st_size - 1) != b"\n" else b""
+        if os.write(fd, tete + bloc) != len(tete) + len(bloc):
+            refus("écriture partielle")
+        os.fsync(fd)
+        try:
+            ici = os.stat(nom, dir_fd=dfd, follow_symlinks=False)
+        except FileNotFoundError:
+            continue
+        if (ici.st_dev, ici.st_ino) == (st.st_dev, st.st_ino):
+            ecrit = True
+            break
+    except OSError as e:
+        refus(os.strerror(e.errno))
+    finally:
+        os.close(fd)
+if dfd is not None and not ecrit:
+    refus("remplacé sans cesse")
+auditer(action, "ok", detail, "local")
+PY
+}
+
+# `unban <ip> [fin_max]` : avec `fin_max` (levée d'ai-ban, revue finale #3723 I4), le ban n'est levé que si sa fin
+# réelle ne la dépasse pas (`refus:couvert` sinon : prolongé par SADE ou un autre) ; état illisible : `refus:etat`.
+# L'appelant y défait le ban qu'il a posé, pas celui de sbxwaf : rien au journal (#3930), un ban de sbxwaf plus court revient
+# à la ré-affirmation. Sans `fin_max`, levée entière voulue par l'opérateur : `unban` au journal d'abord.
+cmd_unban() {
+    local ip="$1" fin_max="${2:-}" version reste
+    reste=$(_ip_levee "$ip") || { error "Adresse invalide ou privée : $ip"; return 1; }
+    read -r version ip <<< "$reste"
     local ensemble="waf_ban"
     [ "$version" = "6" ] && ensemble="waf_ban6"
+    command -v nft >/dev/null 2>&1 || { error "nft introuvable"; return 1; }
+    if [ -n "$fin_max" ]; then
+        _fin_max_valide "$fin_max" || { error "Usage : wafctl unban <ip> [fin_max]"; return 1; }
+        reste=$(_reste_element "$NFT_TABLE" "$ensemble" "$ip") || { printf 'refus:etat\n' >&2; return 1; }
+        if _fin_couverte "$reste" "$fin_max"; then
+            printf 'refus:couvert\n' >&2
+            return 1
+        fi
+    fi
     # Retirer une adresse absente n'est pas une erreur : l'operateur veut
-    # qu'elle ne soit plus bannie, et c'est deja le cas.
-    nft delete element inet "$NFT_TABLE" "$ensemble" "{ $ip }" 2>/dev/null
+    # qu'elle ne soit plus bannie, et c'est deja le cas. Sous `set -e`, un
+    # `nft delete` nu d'un element absent sortait en 1 AVANT ce constat (#3716) :
+    # l'echec n'en est un que si l'element est TOUJOURS la apres le retrait.
+    if [ -z "$fin_max" ]; then
+        _journal_unban waf-unban "$ip" 3<<< "$ip" || return 1
+    fi
+    if ! nft delete element inet "$NFT_TABLE" "$ensemble" "{ $ip }" 2>/dev/null; then
+        if nft get element inet "$NFT_TABLE" "$ensemble" "{ $ip }" >/dev/null 2>&1; then
+            error "nft a refusé le retrait de $ip"
+            return 1
+        fi
+    fi
     log "unban $ip"
+}
+
+# cmd_unban_liste <fichier> — levée en nombre (root seul, hors sudoers) : une adresse par ligne, lignes vides et « # »
+# ignorées, adresses invalides ou privées comptées et sautées. Une seule écriture au journal, puis nft par lots de 1 000 :
+# ajout et retrait dans la même transaction, car retirer un élément absent ferait échouer tout le lot.
+UNBAN_LISTE_OCTETS=8388608
+UNBAN_LOT=1000
+
+_lot_unban() {
+    local ensemble="$1" ip ajout="" retrait=""
+    shift
+    [ "$#" -gt 0 ] || return 0
+    for ip in "$@"; do
+        ajout="${ajout:+$ajout, }$ip timeout 60s"
+        retrait="${retrait:+$retrait, }$ip"
+    done
+    printf 'add element inet %s %s { %s }\n' "$NFT_TABLE" "$ensemble" "$ajout"
+    printf 'delete element inet %s %s { %s }\n' "$NFT_TABLE" "$ensemble" "$retrait"
+}
+
+cmd_unban_liste() {
+    [ "$#" -eq 1 ] || { error "Usage : wafctl unban-liste <fichier>"; return 1; }
+    command -v nft >/dev/null 2>&1 || { error "nft introuvable"; return 1; }
+    local texte v4=() v6=() ip total echecs=0 i
+    texte=$(python3 -I -c "$WAFCTL_PY_IP"'
+import os, stat, sys
+chemin, maxi = sys.argv[1], int(sys.argv[2])
+try:
+    fd = os.open(chemin, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise OSError("pas un fichier ordinaire")
+        brut = f.read(maxi + 1)
+    if len(brut) > maxi:
+        raise OSError(f"plus de {maxi} octets")
+except OSError as e:
+    print(f"wafctl: {chemin} : {e}", file=sys.stderr)
+    sys.exit(1)
+vues, invalides = {}, 0
+for n, ligne in enumerate(brut.decode("utf-8", "replace").splitlines(), 1):
+    ligne = ligne.strip()
+    if not ligne or ligne.startswith("#"):
+        continue
+    a = normaliser(ligne)
+    if a is None:
+        invalides += 1
+        if invalides <= 20:
+            print(f"wafctl: ligne {n} : adresse invalide ou privée", file=sys.stderr)
+        continue
+    vues[a] = None
+print(invalides)
+for a in vues:
+    print(a)
+' "$1" "$UNBAN_LISTE_OCTETS") || return 1
+    local invalides="${texte%%$'\n'*}"
+    [ "$texte" != "$invalides" ] || { error "unban-liste : aucune adresse valide ($invalides invalide(s))"; return 1; }
+    texte="${texte#*$'\n'}"
+    while read -r ip; do
+        case "$ip" in *:*) v6+=("$ip") ;; *) v4+=("$ip") ;; esac
+    done <<< "$texte"
+    total=$(( ${#v4[@]} + ${#v6[@]} ))
+    _journal_unban waf-unban-liste "$total adresse(s), $invalides invalide(s), $1" 3<<< "$texte" || return 1
+    for (( i = 0; i < ${#v4[@]}; i += UNBAN_LOT )); do
+        _lot_unban waf_ban "${v4[@]:i:UNBAN_LOT}" | nft -f - 2>/dev/null || echecs=$(( echecs + 1 ))
+    done
+    for (( i = 0; i < ${#v6[@]}; i += UNBAN_LOT )); do
+        _lot_unban waf_ban6 "${v6[@]:i:UNBAN_LOT}" | nft -f - 2>/dev/null || echecs=$(( echecs + 1 ))
+    done
+    if [ "$echecs" -gt 0 ]; then
+        error "unban-liste : $total adresse(s) au journal, $echecs lot(s) refusé(s) par nft (encore bannis jusqu'à leur échéance)"
+        return 1
+    fi
+    log "unban-liste : $total adresse(s) levée(s), $invalides ligne(s) invalide(s)"
+}
+
+# cmd_ban_bloc / cmd_unban_bloc / cmd_blocs — bans de bloc /24 (#3716).
+#
+# Délégués à waf-blocs (root), qui tient la table nft à part
+# inet secubox_waf_blocs, son état et l'audit. Ici, seulement ce que le droit
+# sudo (« ban-bloc * ») ne borne pas : le NOMBRE d'arguments et la forme de la
+# durée. Réponse : une ligne JSON {"ok", "motif", …}, comme waf-blocs.
+_json_refus() {
+    printf '{"ok": false, "motif": "%s"}\n' "$1"
+    exit "$2"
+}
+
+cmd_ban_bloc() {
+    [ "$#" -eq 2 ] || _json_refus usage 64
+    local secondes
+    secondes=$(_secondes "$2") || _json_refus duree 8
+    exec /usr/sbin/waf-blocs ajouter "$1" "$secondes"
+}
+
+cmd_unban_bloc() {
+    [ "$#" -eq 1 ] || _json_refus usage 64
+    exec /usr/sbin/waf-blocs retirer "$1"
+}
+
+cmd_blocs() {
+    [ "$#" -eq 0 ] || _json_refus usage 64
+    exec /usr/sbin/waf-blocs lister
+}
+
+# cmd_cle_ai_ban — clés publiques du compte de service ai-ban (#3716).
+#
+# La box de l'IA signe chaque geste avec sa clé PRIVÉE Ed25519 ; gk2 ne garde
+# que la clé publique, dans un arbre root lu par secubox_core.compte_service :
+# /etc/secubox-comptes-service/ai-ban/<empreinte>.pub, où l'empreinte est le
+# SHA-256 hex du DER de la clé (le `kid` des jetons). Ces verbes sont réservés au
+# propriétaire, en root : ils ne sont PAS dans le sudoers de `secubox`.
+#
+#   ajouter <fichier.pub>   pose la clé sous son empreinte calculée (forme PEM
+#                           canonique, root:root 0644) ; refuse au-delà de deux
+#                           clés : compte_service n'en reconnaîtrait plus AUCUNE
+#   retirer <empreinte>     révoque une clé (effet à la requête suivante)
+#   retirer --toutes        révoque toutes les clés
+#   lister                  empreintes posées, et si le nom est la vraie empreinte
+#
+# Chaque ajout ou retrait est une ligne de l'audit ; un ajout non audité est
+# défait.
+CLES_RACINE="/etc/secubox-comptes-service"
+CLES_MAX_COMPTE=2
+AUDIT_LOG="/var/log/secubox/audit.log"
+# DER SubjectPublicKeyInfo d'une clé Ed25519 : 12 octets d'en-tête puis 32 de clé.
+_DER_ED25519="302a300506032b6570032100"
+
+_auditer_cle() {
+    local ligne
+    ligne=$(jq -cn --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg a "$1" --arg d "$2" \
+        '{ts: $ts, module: "waf", action: $a, detail: $d, by: "wafctl"}') || return 1
+    printf '%s\n' "$ligne" >> "$AUDIT_LOG" 2>/dev/null
+}
+
+# Empreintes des fichiers <64 hex>.pub du dossier (liens compris : ils comptent).
+_cles_posees() {
+    local f nom
+    for f in "$1"/*.pub; do
+        [ -e "$f" ] || [ -L "$f" ] || continue
+        nom=$(basename "$f" .pub)
+        [[ "$nom" =~ ^[0-9a-f]{64}$ ]] && printf '%s\n' "$nom"
+    done
+    return 0
+}
+
+# _der_ed25519 <fichier> <der> — écrit dans <der> le DER SubjectPublicKeyInfo
+# de la clé publique ; rend 1 si ce n'est pas une clé Ed25519. Tout le reste
+# (empreinte, PEM posé) part de CET instantané : un fichier source modifié
+# entre deux lectures ne peut pas faire poser une clé sous le nom d'une autre.
+_der_ed25519() {
+    local der
+    openssl pkey -pubin -in "$1" -outform DER -out "$2" 2>/dev/null || return 1
+    der=$(od -An -v -tx1 "$2" | tr -d ' \n')
+    [ "${#der}" -eq 88 ] && [ "${der:0:24}" = "$_DER_ED25519" ]
+}
+
+# _empreinte_der <der> — SHA-256 hex du DER (`openssl pkey -pubin -outform DER | sha256sum`).
+_empreinte_der() {
+    local kid
+    kid=$(sha256sum "$1" | cut -d' ' -f1)
+    [[ "$kid" =~ ^[0-9a-f]{64}$ ]] && printf '%s\n' "$kid"
+}
+
+_cle_compte_ajouter() {
+    local source="$1" dossier="$2" compte kid nb tmp
+    compte=$(basename "$2")
+    if [ ! -f "$source" ] || [ -L "$source" ]; then
+        error "Fichier de clé absent (ou lien) : $source"; return 1
+    fi
+    tmp=$(mktemp -d)
+    if ! _der_ed25519 "$source" "$tmp/cle.der" || ! kid=$(_empreinte_der "$tmp/cle.der"); then
+        rm -rf "$tmp"; error "Pas une clé publique Ed25519 (PEM) : $source"; return 1
+    fi
+    install -d -m 0755 -o root -g root "$CLES_RACINE" "$dossier"
+    if [ -e "$dossier/$kid.pub" ]; then
+        rm -rf "$tmp"; log "clé $compte déjà présente : $kid"; return 0
+    fi
+    nb=$(_cles_posees "$dossier" | wc -l)
+    if [ "$nb" -ge "$CLES_MAX_COMPTE" ]; then
+        rm -rf "$tmp"
+        error "Déjà $nb clés $compte (au plus $CLES_MAX_COMPTE) : retirer l'ancienne d'abord (wafctl cle-$compte retirer <empreinte>)"
+        return 1
+    fi
+    # PEM canonique tiré du DER vérifié, posé root:root 0644.
+    if ! openssl pkey -pubin -inform DER -in "$tmp/cle.der" -out "$tmp/cle.pem" 2>/dev/null \
+       || ! install -m 0644 -o root -g root "$tmp/cle.pem" "$dossier/$kid.pub"; then
+        rm -rf "$tmp"; error "Pose de la clé échouée"; return 1
+    fi
+    rm -rf "$tmp"
+    if ! _auditer_cle "cle-$compte-ajout" "$kid"; then
+        rm -f "$dossier/$kid.pub"
+        error "Audit impossible ($AUDIT_LOG) : clé retirée"; return 1
+    fi
+    log "clé $compte ajoutée : $kid"
+}
+
+_cle_compte_retirer() {
+    local quoi="$1" dossier="$2" compte kid n=0
+    compte=$(basename "$2")
+    if [ "$quoi" = "--toutes" ]; then
+        for kid in $(_cles_posees "$dossier"); do
+            rm -f "$dossier/$kid.pub"; n=$((n + 1))
+        done
+        _auditer_cle "cle-$compte-retrait" "toutes ($n)" || { error "Clés retirées, audit impossible"; return 1; }
+        log "clés $compte retirées : $n"
+        return 0
+    fi
+    if ! [[ "$quoi" =~ ^[0-9a-f]{64}$ ]]; then
+        error "Empreinte invalide (64 hex attendus) : $quoi"; return 1
+    fi
+    if [ ! -e "$dossier/$quoi.pub" ] && [ ! -L "$dossier/$quoi.pub" ]; then
+        log "clé $compte absente : $quoi"; return 0
+    fi
+    rm -f "$dossier/$quoi.pub"
+    _auditer_cle "cle-$compte-retrait" "$quoi" || { error "Clé retirée, audit impossible"; return 1; }
+    log "clé $compte retirée : $quoi"
+}
+
+_cle_compte_lister() {
+    local dossier="$1" kid reel nb tmp
+    nb=0
+    tmp=$(mktemp)
+    for kid in $(_cles_posees "$dossier"); do
+        nb=$((nb + 1))
+        if [ -L "$dossier/$kid.pub" ]; then
+            printf '%s  refusée (lien)\n' "$kid"
+        elif _der_ed25519 "$dossier/$kid.pub" "$tmp" && reel=$(_empreinte_der "$tmp") && [ "$reel" = "$kid" ]; then
+            printf '%s  valide\n' "$kid"
+        else
+            printf '%s  refusée (nom ≠ empreinte, ou pas Ed25519)\n' "$kid"
+        fi
+    done
+    rm -f "$tmp"
+    if [ "$nb" -gt "$CLES_MAX_COMPTE" ]; then
+        error "$nb clés (> $CLES_MAX_COMPTE) : AUCUNE n'est reconnue"
+    fi
+    return 0
+}
+
+# cmd_cle_compte <compte> <verbe> … — clés d'un compte de service (ai-ban #3716, ai-filtres #3732).
+cmd_cle_compte() {
+    local compte="$1" dossier="$CLES_RACINE/$1"; shift
+    case "${1:-}" in
+        ajouter) [ "$#" -eq 2 ] || { error "Usage: wafctl cle-$compte ajouter <fichier.pub>"; return 1; }
+                 _cle_compte_ajouter "$2" "$dossier" ;;
+        retirer) [ "$#" -eq 2 ] || { error "Usage: wafctl cle-$compte retirer <empreinte>|--toutes"; return 1; }
+                 _cle_compte_retirer "$2" "$dossier" ;;
+        lister)  [ "$#" -eq 1 ] || { error "Usage: wafctl cle-$compte lister"; return 1; }
+                 _cle_compte_lister "$dossier" ;;
+        *)       error "Usage: wafctl cle-$compte ajouter <fichier.pub> | retirer <empreinte>|--toutes | lister"
+                 return 1 ;;
+    esac
+}
+
+cmd_cle_ai_ban() { cmd_cle_compte ai-ban "$@"; }
+cmd_cle_ai_filtres() { cmd_cle_compte ai-filtres "$@"; }
+# Compte ai-lecture (#3720) : l'IA de gk3 lit les routes du WAF (GET, jeton lié
+# à la méthode et au chemin). Clé PRIVÉE générée sur gk3, jamais sur gk2 : on ne
+# pose ici que sa clé publique, comme cle-ai-ban.
+cmd_cle_ai_lecture() { cmd_cle_compte ai-lecture "$@"; }
+
+# cmd_cle_garde_ban — clés du compte de service garde (#3794, secubox-garde).
+#
+# La garde tourne SUR la box : `generer` y crée la paire Ed25519, pose la clé
+# PRIVÉE dans /etc/secubox/secrets/garde-ban.pem, root:secubox-garde 0640 (lue
+# par le seul groupe du service de la garde ; root reste propriétaire, la garde
+# ne peut ni la réécrire ni la supprimer), puis la clé publique sous son
+# empreinte dans /etc/secubox-comptes-service/garde/ (comme `ajouter`). Le
+# groupe secubox-garde est créé par le paquet de la garde : absent, on refuse.
+# Une clé privée déjà là n'est jamais écrasée (retirer l'ancienne d'abord).
+CLE_GARDE_PRIVEE="/etc/secubox/secrets/garde-ban.pem"
+GROUPE_GARDE="secubox-garde"
+
+_cle_garde_generer() {
+    local tmp
+    getent group "$GROUPE_GARDE" >/dev/null 2>&1 || { error "Groupe $GROUPE_GARDE absent (paquet de la garde non installé)"; return 1; }
+    if [ -e "$CLE_GARDE_PRIVEE" ] || [ -L "$CLE_GARDE_PRIVEE" ]; then
+        error "Clé privée déjà présente : $CLE_GARDE_PRIVEE (wafctl cle-garde-ban retirer, puis la supprimer)"; return 1
+    fi
+    tmp=$(mktemp -d)
+    chmod 0700 "$tmp"
+    if ! openssl genpkey -algorithm ed25519 -out "$tmp/garde-ban.pem" 2>/dev/null \
+       || ! openssl pkey -in "$tmp/garde-ban.pem" -pubout -out "$tmp/garde-ban.pub" 2>/dev/null; then
+        rm -rf "$tmp"; error "Génération de la paire Ed25519 échouée"; return 1
+    fi
+    # Le dossier des secrets n'est jamais modifié ici (droits gérés par secubox-core).
+    [ -d "$(dirname "$CLE_GARDE_PRIVEE")" ] || { rm -rf "$tmp"; error "Dossier absent : $(dirname "$CLE_GARDE_PRIVEE")"; return 1; }
+    if ! install -m 0640 -o root -g "$GROUPE_GARDE" "$tmp/garde-ban.pem" "$CLE_GARDE_PRIVEE"; then
+        rm -rf "$tmp"; error "Pose de la clé privée échouée"; return 1
+    fi
+    if ! _cle_compte_ajouter "$tmp/garde-ban.pub" "$CLES_RACINE/garde"; then
+        rm -f "$CLE_GARDE_PRIVEE"; rm -rf "$tmp"; return 1
+    fi
+    rm -rf "$tmp"
+    log "clé privée de la garde posée : $CLE_GARDE_PRIVEE (root:$GROUPE_GARDE 0640)"
+}
+
+cmd_cle_garde_ban() {
+    if [ "${1:-}" = "generer" ]; then
+        [ "$#" -eq 1 ] || { error "Usage: wafctl cle-garde-ban generer"; return 1; }
+        _cle_garde_generer
+        return
+    fi
+    cmd_cle_compte garde "$@"
 }
 
 case "${1:-}" in
@@ -447,8 +1663,32 @@ case "${1:-}" in
     reload)     cmd_reload ;;
     purge-cache) cmd_purge_cache ;;
     anti-robots) cmd_anti_robots "${2:-}" "${3:-}" ;;
-    ban)        cmd_ban "${2:-}" "${3:-}" ;;
-    unban)      cmd_unban "${2:-}" ;;
+    leurres-modes) cmd_leurres_modes "${2:-}" ;;
+    php-hotes)  cmd_php_hotes "${2:-}" ;;
+    php-sites)  cmd_php_sites "${2:-}" ;;
+    ban)        [ "$#" -le 4 ] || { error "Usage : wafctl ban <ip> [durée] [--exiger-protegees]"; exit 1; }
+                cmd_ban "${2:-}" "${3:-}" "${4:-}" ;;
+    ban-lot)    shift; cmd_ban_lot "$@" ;;
+    unban-lot)  shift; cmd_unban_lot "$@" ;;
+    prolonger)  shift; cmd_prolonger "$@" ;;
+    limiter)    shift; cmd_limiter "$@" ;;
+    limiter-lever) shift; cmd_limiter_lever "$@" ;;
+    leurre)     shift; cmd_leurre "$@" ;;
+    leurre-lever) shift; cmd_leurre_lever "$@" ;;
+    indice-partager) shift; cmd_indice_partager "$@" ;;
+    indice-retirer) shift; cmd_indice_retirer "$@" ;;
+    indice-revu) shift; cmd_indice_revu "$@" ;;
+    indices-init) shift; cmd_indices_init "$@" ;;
+    unban)      [ "$#" -le 3 ] || { error "Usage : wafctl unban <ip> [fin_max]"; exit 1; }
+                cmd_unban "${2:-}" "${3:-}" ;;
+    unban-liste) shift; cmd_unban_liste "$@" ;;
+    ban-bloc)   shift; cmd_ban_bloc "$@" ;;
+    unban-bloc) shift; cmd_unban_bloc "$@" ;;
+    blocs)      shift; cmd_blocs "$@" ;;
+    cle-ai-ban) shift; cmd_cle_ai_ban "$@" ;;
+    cle-ai-filtres) shift; cmd_cle_ai_filtres "$@" ;;
+    cle-ai-lecture) shift; cmd_cle_ai_lecture "$@" ;;
+    cle-garde-ban) shift; cmd_cle_garde_ban "$@" ;;
     test)       cmd_test "$2" ;;
     *)
         cat << EOF
@@ -471,6 +1711,39 @@ Routes:
 Cache:
   purge-cache   Vide le cache média du WAF (SIGUSR1) — fraîcheur immédiate
                 après un déploiement d'assets (TTL 1 h sinon)
+
+Bans (garde waf-blocs : jamais le privé, une plage protégée, la box ni un pair):
+  ban <ip> [durée]           Bannit une adresse (30m, 4h, 1d… ; 4h par défaut)
+  unban <ip>                 Retire le ban d'une adresse (nft et journal de sbxwaf)
+  unban-liste <fichier>      Idem pour une adresse par ligne (root seul)
+  ban-bloc <a.b.c.0/24> <durée>  Bannit un bloc /24 (1h à 7d), rejoué après un
+                             rechargement du pare-feu (secubox-waf-blocs)
+  unban-bloc <a.b.c.0/24>    Retire le ban d'un bloc
+  blocs                      Liste les blocs bannis (JSON)
+
+Indicateurs d'adresses partagés au maillage (#3723, publication ip-indices) :
+  indice-partager <ip> <durée> <famille>  Publie une adresse bannie (1h à 7d)
+  indice-retirer <ip>        Retire un indicateur publié
+  indice-revu <ip>           Note une adresse reçue et bannie ici (revus)
+  indices-init               Crée la publication vide si elle manque (root)
+
+Compte de service ai-ban (root seulement, hors sudoers ; deux clés au plus) :
+  cle-ai-ban ajouter <fichier.pub>   Pose une clé publique Ed25519 sous son empreinte
+  cle-ai-ban retirer <empreinte>|--toutes   Révoque une clé, ou toutes
+  cle-ai-ban lister                  Empreintes posées et leur validité
+  cle-ai-filtres ajouter|retirer|lister   Idem pour le compte ai-filtres (#3732,
+                                     /etc/secubox-comptes-service/ai-filtres)
+  cle-ai-lecture ajouter|retirer|lister   Idem pour le compte ai-lecture (#3720,
+                                     lecture GET, /etc/secubox-comptes-service/ai-lecture)
+  cle-garde-ban generer              Compte garde (#3794) : paire Ed25519, clé privée
+                                     /etc/secubox/secrets/garde-ban.pem (root:secubox-garde
+                                     0640), publique dans /etc/secubox-comptes-service/garde
+  cle-garde-ban ajouter|retirer|lister   Idem cle-ai-ban pour le compte garde
+
+Page Modes (#3741, JSON sur stdin pour ecrire) :
+  leurres-modes lister|ecrire  Mode observer|bannir des leurres de service
+  php-hotes lister|ecrire      Hôtes PHP cochés (ancien réglage, refusé une fois php-sites en place)
+  php-sites lister|ecrire|detecter|retablir  Sites PHP détectés et exceptions (#3974)
 
 Operations:
   logs [n]      Show last n log lines (default 50)

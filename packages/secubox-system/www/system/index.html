@@ -87,6 +87,13 @@
         .jl .m{color:var(--doux);overflow-wrap:anywhere}
         pre.brut{margin:8px 0 0;max-height:220px;overflow:auto;background:rgba(4,10,22,.8);border:1px solid var(--trait);border-radius:8px;padding:8px;font-size:.7rem;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--doux)}
         details summary{cursor:pointer;color:var(--doux);font-size:.78rem}
+        /* Interrupteur (#3824) : un bouton role=switch, la bascule passe par la confirmation du panneau. */
+        .interr{display:inline-flex;align-items:center;gap:9px;font:inherit;font-size:.78rem;background:none;border:0;color:var(--texte);cursor:pointer;padding:2px 0}
+        .interr .piste{flex:none;width:40px;height:22px;border-radius:999px;border:1px solid var(--trait2);background:rgba(159,179,214,.16);position:relative;transition:background .15s,border-color .15s}
+        .interr .piste::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--doux);transition:left .15s,background .15s}
+        .interr[aria-checked="true"] .piste{background:rgba(255,159,28,.25);border-color:var(--orange)} .interr[aria-checked="true"] .piste::after{left:21px;background:var(--orange)}
+        .interr:disabled{opacity:.5;cursor:default} .interr:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px}
+        ul.chemins{margin:4px 0 0;padding-left:18px;font-size:.74rem;color:var(--doux);display:grid;gap:2px} ul.chemins li{overflow-wrap:anywhere}
         .toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,12px);background:rgba(8,18,38,.96);border:1px solid var(--cyan);border-radius:10px;padding:8px 14px;font-size:.8rem;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw}
         .toast.show{opacity:1;transform:translate(-50%,0)}
     </style>
@@ -127,10 +134,19 @@
                     <div class="t"><span>Charge 1 / 5 / 15 min</span><span id="rLoad">—</span></div>
                 </div>
                 <p class="note">Valeurs instantanées lues à chaque actualisation ; l’API ne fournit pas d’historique.</p></div>
+            <div class="pan" id="pEs"><h3>Entrées/sorties <i id="esInt"></i></h3>
+                <div class="res">
+                    <div id="esDisques"></div>
+                    <div class="t"><span>Pression processeur · mémoire · disque</span><span id="esPres">—</span></div>
+                    <div class="t"><span>Swap entrées · sorties</span><span id="esSwap">—</span></div>
+                    <div class="t"><span>Services qui écrivent le plus</span><span></span></div>
+                    <div id="esEcr"></div>
+                </div>
+                <p class="note">Débits entre deux actualisations. Pression : part du temps (10 s) où des tâches attendaient la ressource. Swap en pages par seconde.</p></div>
 
             <div class="pan"><h3>Sécurité <i>posture</i></h3>
                 <dl class="kv"><dt>Pare-feu</dt><dd id="sFw">—</dd><dt>SSH</dt><dd id="sSsh">—</dd><dt>AppArmor</dt><dd id="sAa">—</dd></dl>
-                <p class="note">Le pare-feu est annoncé « actif » par l’API sans interroger nftables : c’est une affirmation, pas une mesure.</p></div>
+                <p class="note" id="sFwNote">Pare-feu : relevé de nftables par la box toutes les 5 min.</p></div>
 
             <div class="pan"><h3>Mode kiosque</h3>
                 <div id="cKiosk" class="conf"></div><div id="rKiosk" class="retour" hidden></div>
@@ -148,6 +164,19 @@
                     <button class="btn prim" id="sshOn" type="button">Activer SSH</button><button class="btn danger" id="sshOff" type="button">Désactiver SSH</button>
                     <button class="btn" id="sshMdpOn" type="button">Permettre le mot de passe</button><button class="btn" id="sshMdpOff" type="button">Clé seulement</button>
                 </div></div>
+
+            <div class="pan" id="pNoeud"><h3>Nom du nœud <i>accueil public</i></h3>
+                <div id="cNoeud" class="conf"></div><div id="rNoeud" class="retour" hidden></div>
+                <dl class="kv"><dt>Nom public</dt><dd class="mono" id="noDom">—</dd>
+                    <dt title="Ce que le nom public sert toujours, quel que soit le relais.">Toujours servi</dt><dd id="noServi">—</dd>
+                    <dt title="Tout autre chemin du nom public : 404, ou relayé à l’ancienne cible de sa route si le relais est ouvert.">Autres chemins</dt><dd id="noRelais">—</dd>
+                    <dt title="Ancienne cible de la route du nom, reprise par l’accueil (#3821).">Ancienne cible</dt><dd class="mono" id="noCible">—</dd></dl>
+                <div class="actions" style="margin-top:10px;align-items:center">
+                    <button class="interr" id="noInterr" type="button" role="switch" aria-checked="false" disabled><span class="piste" aria-hidden="true"></span><span id="noInterrTxt">Relayer les API de l’ancienne cible</span></button>
+                </div>
+                <div id="noChemins" hidden><p class="note">Chemins relayés publiquement (à travers le WAF), lus dans <span class="mono" id="noSource">—</span> :</p><ul class="chemins mono" id="noListe"></ul></div>
+                <p class="note" id="noDefaut" hidden>Mot de passe par défaut actif : le relais ne peut pas être ouvert. <a href="/users/" style="color:var(--cyan)">Changez d’abord le mot de passe par défaut</a>.</p>
+                <p class="note" id="noNote">Fermé par défaut : le nom public ne sert que le dé SecuBox et /api/v1/health. Chaque bascule est écrite dans le journal d’audit.</p></div>
 
             <div class="pan large"><h3>Détection de la carte <button class="btn sm" id="redetect" type="button">Relancer la détection</button></h3>
                 <div id="cCarte" class="conf"></div><div id="rCarte" class="retour" hidden></div>
@@ -217,7 +246,7 @@
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const nb = v => (typeof v === 'number' && isFinite(v)) ? v : null;
 
-        let INFO = null, RES = null, SERV = null, NET = null, SEC = null, PKG = null, BOARD = null, KIOSK = null, SESS = null, SUMM = null, JOUR = null;
+        let ES = null, INFO = null, RES = null, SERV = null, NET = null, SEC = null, PKG = null, BOARD = null, KIOSK = null, SESS = null, SUMM = null, JOUR = null;
         let SESSION_OK = true, CONFIRM = null, REGLAGES_INIT = false, NOM_CHARGE = '';
 
         // Jeton : sbx_token, puis les anciennes clés de cette page (secubox_token, token).
@@ -258,6 +287,10 @@
         function ligneVide(tb, n, txt) { const tr = el('tr'); const td = el('td', 'vide', txt); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
 
         function demoData() {
+            ES = { intervalle_s: 30, disques: [{ nom: 'mmcblk0', lecture_o_s: 2048, ecriture_o_s: 51200, lectures_s: 0.4, ecritures_s: 6.1, occupe_pct: 3.2 },
+                { nom: 'sda', lecture_o_s: 409600, ecriture_o_s: 1843200, lectures_s: 12, ecritures_s: 41, occupe_pct: 18.5 }],
+                pression: { cpu: { some: 12.4, full: null }, memory: { some: 1.2, full: 0.3 }, io: { some: 4.8, full: 0.6 } },
+                swap: { entrees_s: 0, sorties_s: 2.5 }, ecrivains: [{ unite: 'sbxdpi.service', ecriture_o_s: 116000 }, { unite: 'systemd-journald.service', ecriture_o_s: 42000 }, { unite: 'lxc.payload.gitea', ecriture_o_s: 9000 }] };
             INFO = { hostname: 'gk2', board: 'MOCHAbin', arch: 'aarch64', kernel: '6.1.0-demo-arm64', uptime_formatted: '12d 4h 31m', uptime_seconds: 1060000, local_time: '13/10/2026 09:41:07' };
             RES = { cpu_percent: 23.4, memory_percent: 61.2, memory_used: 4.9e9, memory_total: 8e9, disk_percent: 47.8, disk_used: 1.2e11, disk_total: 2.5e11, load_avg: [0.82, 0.64, 0.51] };
             SERV = { services: ['secubox-hub', 'secubox-wireguard', 'secubox-dpi', 'secubox-system', 'nginx', 'nftables', 'dnsmasq'].map((n, i) => ({ name: n, active: i !== 2, status: i === 2 ? 'inactive' : 'active', enabled: true })) };
@@ -276,6 +309,7 @@
             if (DEMO) { demoData(); SESSION_OK = true; rendre(); return; }
             const chemins = ['/info', '/resources', '/services', '/network', '/security', '/packages', '/board', '/kiosk/status', '/sessions', '/sessions/summary', '/secubox_logs'];
             const essais = await Promise.allSettled(chemins.map(lire));
+            try { ES = await lire('/io'); } catch (e) { ES = null; }    // #3907 : à part, une absence ne compte pas comme panne
             const val = i => essais[i].status === 'fulfilled' ? essais[i].value : null;
             const refus = essais.some(e => e.status === 'rejected' && (e.reason.statut === 401 || e.reason.statut === 403));
             const tous = essais.every(e => e.status === 'rejected');
@@ -284,6 +318,29 @@
             $('erreur').hidden = !(tous && !refus);
             if (tous && !refus) $('erreur').textContent = 'Impossible de lire le système (service arrêté ou injoignable).';
             rendre();
+        }
+
+        // #3907 : entrées/sorties. Débits null au premier relevé (« première mesure »).
+        function debitEs(v) { return nb(v) === null ? '—' : octets(v) + '/s'; }
+        function rendreEs() {
+            const e = ES || {}, premier = !nb(e.intervalle_s);
+            $('esInt').textContent = !ES ? 'indisponible' : premier ? 'première mesure' : 'sur ' + Math.round(e.intervalle_s) + ' s';
+            const d = $('esDisques'); d.replaceChildren();
+            (Array.isArray(e.disques) ? e.disques : []).forEach(x => {
+                const l = el('div', 't'); l.appendChild(el('span', null, tiret(x.nom)));
+                l.appendChild(el('span', null, premier ? '—' : 'lu ' + debitEs(x.lecture_o_s) + ' · écrit ' + debitEs(x.ecriture_o_s) + ' · ' + (nb(x.ecritures_s) === null ? '—' : x.ecritures_s.toFixed(1).replace('.', ',')) + ' écr./s'));
+                const b = el('div', 'barre'), i = el('i'); b.appendChild(i); i.style.width = nb(x.occupe_pct) === null ? '0' : Math.min(100, x.occupe_pct) + '%'; i.className = couleurPct(x.occupe_pct);
+                b.title = 'occupé ' + pct(x.occupe_pct);
+                const c = el('div'); c.appendChild(l); c.appendChild(b); d.appendChild(c);
+            });
+            const p = e.pression || {}, s = k => p[k] && nb(p[k].some) !== null ? p[k].some.toFixed(1).replace('.', ',') + ' %' : '—';
+            $('esPres').textContent = s('cpu') + ' · ' + s('memory') + ' · ' + s('io');
+            const w = e.swap || {}, f = v => nb(v) === null ? '—' : v.toFixed(1).replace('.', ',') + '/s';
+            $('esSwap').textContent = f(w.entrees_s) + ' · ' + f(w.sorties_s);
+            const z = $('esEcr'); z.replaceChildren();
+            const ecr = Array.isArray(e.ecrivains) ? e.ecrivains : [];
+            if (!ecr.length) z.appendChild(el('div', 't', premier ? 'première mesure' : 'aucune écriture notable'));
+            ecr.forEach(x => { const l = el('div', 't'); l.appendChild(el('span', null, tiret(x.unite))); l.appendChild(el('span', null, debitEs(x.ecriture_o_s))); z.appendChild(l); });
         }
 
         function etatTuile(id, classe) { $(id).className = 'tuile ' + classe; }
@@ -324,9 +381,18 @@
             $('rMem').textContent = nb(r.memory_percent) === null ? '—' : octets(r.memory_used) + ' / ' + octets(r.memory_total) + ' · ' + pct(r.memory_percent); barre('bMem', r.memory_percent);
             $('rDisk').textContent = nb(r.disk_percent) === null ? '—' : octets(r.disk_used) + ' / ' + octets(r.disk_total) + ' · ' + pct(r.disk_percent); barre('bDisk', r.disk_percent);
             $('rLoad').textContent = charge ? charge.map(x => nb(x) === null ? '—' : x.toFixed(2).replace('.', ',')).join(' · ') : '—';
+            rendreEs();
             // Sécurité
             const pos = (id, v, bon, mauvais) => { const c = $(id); c.replaceChildren(); if (!v) { c.textContent = '—'; return; } c.appendChild(pastille(bon.includes(v) ? 'ok' : mauvais.includes(v) ? 'hors' : '', v.toUpperCase())); };
-            pos('sFw', SEC && SEC.firewall, ['Active'], ['Inactive']);
+            {   // #3780 : mesure datée de nftables, jamais une affirmation
+                const pf = SEC && SEC.pare_feu, c = $('sFw'); c.replaceChildren();
+                const cl = { actif: 'ok', inactif: 'hors', ouvert: 'hors', perime: 'att', inconnu: '' };
+                if (!pf) c.textContent = '—'; else c.appendChild(pastille(cl[pf.etat] || '', String(pf.libelle || '—').toUpperCase()));
+                const n = $('sFwNote');
+                n.textContent = pf && pf.releve ? 'Pare-feu relevé ' + new Date(pf.releve * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' : '
+                    + (pf.regles ?? '—') + ' règles dans ' + (pf.tables ?? '—') + ' tables' + (pf.chaines_drop && pf.chaines_drop.length ? ', entrée fermée par « ' + pf.chaines_drop[0] + ' »' : '') + '.'
+                    : 'Pare-feu : pas encore relevé (relevé de nftables toutes les 5 min).';
+            }
             pos('sSsh', SEC && SEC.ssh_status, ['Running'], ['Stopped']);
             pos('sAa', SEC && SEC.apparmor, ['Enabled'], ['Disabled']);
             // Kiosque
@@ -338,7 +404,7 @@
                 $('kkServ').appendChild(pastille(k.service_active ? 'ok' : 'hors', k.service_active ? 'EN COURS' : 'ARRÊTÉ'));
             } else { $('kkEtat').textContent = '—'; $('kkMode').textContent = '—'; $('kkServ').textContent = '—'; }
             rendreCarte(); rendreServices(); rendreReseau(); rendreSessions(); rendreJournal(); rendrePaquets(); rendreConf();
-            chargerSsh();
+            chargerSsh(); chargerNoeud();
             $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
             annoncer();
         }
@@ -519,6 +585,72 @@
         $('sshOff').addEventListener('click', () => demande('cSsh', 'Désactiver le service SSH', () => ssh('/ssh/acces', false, 'SSH désactivé.')));
         $('sshMdpOn').addEventListener('click', () => demande('cSsh', 'Permettre SSH par mot de passe', () => ssh('/ssh/mot-de-passe', true, 'SSH par mot de passe permis.')));
         $('sshMdpOff').addEventListener('click', () => demande('cSsh', 'SSH par clé seulement', () => ssh('/ssh/mot-de-passe', false, 'SSH par clé seulement.')));
+
+        // Nom du nœud (#3824) : relais des autres chemins du nom public vers l'ancienne cible, FERMÉ par défaut.
+        // API de secubox-system (administrateur réel, #3883) ; l'écriture passe par l'unité root `secubox-noeud traite` (secubox-core).
+        const API_NOEUD = '/api/v1/system/noeud/relais';
+        let NOEUD = null;
+        const DEMO_NOEUD = { domaine: 'gk2.secubox.in', relais_api: false, relais_actif: false, vhost: true, cible: '192.0.2.1:8000',
+            chemins_cible: ['/api/v1/metrics', '/api/v1/metablogizer/', '/api/v1/admin/', '/api/v1/system/metrics', '/api/v1/health', '/'],
+            source_chemins: '/etc/nginx/sites-enabled/eye-remote-api', servis: ['/', '/_noeud/sbx-dice.js', '/_noeud/dice/', '/api/v1/health'], mot_de_passe_defaut: false };
+        // Les chemins qui deviendraient publics : ceux de la cible, hors « / » (son repli) et la santé (déjà servie).
+        const cheminsExposes = e => (Array.isArray(e && e.chemins_cible) ? e.chemins_cible : []).filter(c => c !== '/' && c !== '/api/v1/health').map(String);
+        async function chargerNoeud() {
+            if (DEMO) { NOEUD = NOEUD || Object.assign({}, DEMO_NOEUD); rendreNoeud(); return; }
+            try {
+                const r = await fetch(API_NOEUD, { credentials: 'same-origin', cache: 'no-store', headers: entetes() });
+                NOEUD = r.ok ? await r.json() : { erreur: r.status };
+            } catch (e) { NOEUD = { erreur: 0 }; }
+            rendreNoeud();
+        }
+        function rendreNoeud() {
+            const e = NOEUD, sw = $('noInterr');
+            $('noRelais').replaceChildren(); $('noServi').replaceChildren(); $('noListe').replaceChildren();
+            $('noChemins').hidden = true; $('noDefaut').hidden = true;
+            if (!e || e.erreur !== undefined) {
+                ['noDom', 'noServi', 'noRelais', 'noCible'].forEach(id => { $(id).textContent = '—'; });
+                sw.disabled = true; sw.setAttribute('aria-checked', 'false');
+                $('noNote').textContent = e && e.erreur === 404 ? 'secubox-core trop ancien sur ce nœud (secubox-noeud absent) : mettez-le à jour.'
+                    : e && (e.erreur === 401 || e.erreur === 403) ? 'Réservé aux administrateurs.' : 'État du relais illisible (secubox-noeud ou son unité root injoignable).';
+                return;
+            }
+            $('noNote').textContent = 'Fermé par défaut : le nom public ne sert que le dé SecuBox et /api/v1/health. Chaque bascule est écrite dans le journal d’audit.';
+            $('noDom').textContent = tiret(e.domaine);
+            $('noServi').textContent = e.vhost ? '« / » (le dé), /api/v1/health' : 'aucun vhost du nœud posé';
+            const ouvert = !!e.relais_actif;
+            $('noRelais').appendChild(ouvert ? pastille('att', 'RELAYÉS', 'Relayés à ' + tiret(e.cible)) : e.relais_api ? pastille('', 'RELAIS DEMANDÉ, RIEN À RELAYER') : pastille('ok', '404 — FERMÉ'));
+            $('noCible').textContent = e.cible ? String(e.cible) : 'aucune';
+            sw.setAttribute('aria-checked', e.relais_api ? 'true' : 'false');
+            $('noInterrTxt').textContent = e.relais_api ? 'Relais ouvert' : 'Relais fermé';
+            // Ouvrir : seulement s'il y a une cible et que le mot de passe par défaut est changé. Fermer : toujours.
+            sw.disabled = !e.relais_api && (!e.cible || !!e.mot_de_passe_defaut);
+            $('noDefaut').hidden = !(e.mot_de_passe_defaut && !e.relais_api);
+            const liste = cheminsExposes(e);
+            if (ouvert) {
+                $('noChemins').hidden = false; $('noSource').textContent = tiret(e.source_chemins);
+                if (!liste.length) $('noListe').appendChild(el('li', '', 'tout chemin autre que « / » et /_noeud/ (liste de la cible non lue)'));
+                liste.forEach(c => $('noListe').appendChild(el('li', '', c)));
+            }
+        }
+        async function basculerNoeud(actif) {
+            if (DEMO) { retour('rNoeud', true, 'Démonstration : action inerte.'); return; }
+            const r = await (async () => {
+                try {
+                    const x = await fetch(API_NOEUD, { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }), body: JSON.stringify({ actif }) });
+                    let data = null; try { data = await x.json(); } catch (err) { /* corps vide */ }
+                    return { ok: x.ok, statut: x.status, data };
+                } catch (err) { return { ok: false, statut: 0, data: null }; }
+            })();
+            if (reussi(r)) { NOEUD = r.data; rendreNoeud(); retour('rNoeud', true, actif ? 'Relais ouvert : les autres chemins sont relayés à ' + tiret(r.data.cible) + '.' : 'Relais fermé : le nom public ne sert plus que le dé et sa santé.'); }
+            else retour('rNoeud', false, 'Refusé : ' + detail(r));
+        }
+        $('noInterr').addEventListener('click', () => {
+            const e = NOEUD; if (!e || e.erreur !== undefined) return;
+            if (e.relais_api) { demande('cNoeud', 'Fermer le relais : ' + tiret(e.domaine) + ' ne servira plus que le dé et /api/v1/health', () => basculerNoeud(false)); return; }
+            const l = cheminsExposes(e);
+            demande('cNoeud', 'Ouvrir le relais : ' + (l.length ? l.length + ' chemin' + (l.length > 1 ? 's' : '') + ' (' + l.slice(0, 4).join(', ') + (l.length > 4 ? '…' : '') + ')' : 'tous les autres chemins')
+                + ' de ' + tiret(e.cible) + ' deviendront publics sur ' + tiret(e.domaine), () => basculerNoeud(true));
+        });
 
         $('redetect').addEventListener('click', async () => {
             const r = await ecrire('POST', '/board/detect');

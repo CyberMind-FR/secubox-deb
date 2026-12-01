@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Compteurs de volume de sbxwaf (#4086) : profil et seuils, relus à chaud (30 s). Un fichier invalide est refusé EN
+# ENTIER, les seuils en service restent, et le refus est écrit dans /var/log/secubox/waf/audit.log.
+# Le mode (propose | auto) reste dans la ligne de commande de l'unité.
+#
+#   maison : source 50/10 s, bloc 600/60 s, empreinte+route 300/60 s, vhost 400/10 s
+#   pro    : source 100/10 s, bloc 1200/60 s, empreinte+route 600/60 s, vhost 1000/10 s
+#   fai    : source 200/10 s, bloc 3000/60 s, empreinte+route 1500/60 s, vhost 5000/10 s
+profil = "pro"
+
+# Surcharges facultatives, une par seuil :
+# [seuils]
+# source_10s = 100
+# bloc_60s = 1200
+# empreinte_route_60s = 600
+# vhost_10s = 1000

@@ -1543,8 +1543,10 @@ async def generate_config():
         "    timeout connect 5s",
         "    timeout client 30s",
         "    timeout server 30s",
+        "    log global",  # #4123 : sans elle, aucun journal d'accès
         "    option httplog",
         "    option dontlognull",
+        "    option dontlog-normal",
         "    option forwardfor",
         "",
     ]

@@ -10,7 +10,8 @@ Agrège des sources EXISTANTES du maître, en lecture seule, et écrit /var/cach
   et par jour ; les totaux par jour sont persistés (menaces-etat.json, JOURS_MAX jours) et survivent aux rotations ;
 - visites : le cache de secubox-metrics (vhost_stats.json), par jour et par pays ;
 - bans : le journal de bans de sbxwaf (bans.jsonl, ban/unban append-only, celui que sbxwaf relit au démarrage pour
-  réinjecter ses bans dans nft) : bans posés par jour et bans actifs ; aucun DPI (décision du propriétaire) ;
+  réinjecter ses bans dans nft ; compacté par rename depuis #3816) : bans posés par jour et bans actifs ; aucun DPI
+  (décision du propriétaire) ;
 - développement : l'API publique de GitHub, sans jeton, gardée en cache 10 min.
 
 RÈGLES (page publique) : aucune adresse IP ni privée, aucun nom de compte ni d'appareil, aucun secret. Les pays sont
@@ -28,6 +29,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import sys
 import time
 import tomllib
 import urllib.request
@@ -41,6 +43,10 @@ EN_LIGNE_S = 300                 # un nœud vu il y a moins de 5 min est en lign
 GITHUB_DEPOT = "CyberMind-FR/secubox-deb"
 GITHUB_TTL = 600
 JOURS_MAX = 400                  # totaux par jour gardés (au-delà, les plus anciens tombent)
+PASSE_PAS_S = 600                # #3945 : un relevé de la carte et des compteurs toutes les 10 min…
+PASSE_MAX = 12                   # … douze gardés (2 h), plus rien au-delà de PASSE_AGE_S
+PASSE_AGE_S = PASSE_PAS_S * (PASSE_MAX + 1)
+PASSE_TUILES = ("requetes_24h", "menaces_24h", "bloquees_24h", "bans_actifs")
 ACTIONS_BLOQUANTES = {"block", "ban", "deny", "drop", "reject", "blocked", "banned"}
 
 _RE_IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
@@ -62,6 +68,7 @@ class Sources:
                                                  Path("/var/lib/GeoIP/GeoLite2-Country.mmdb")])
     etat_menaces: Path = Path("/var/cache/secubox/live/menaces-etat.json")
     etat_visites: Path = Path("/var/cache/secubox/live/visites-etat.json")
+    etat_cartes: Path = Path("/var/cache/secubox/live/cartes-etat.json")
     local_nom: Optional[str] = None
 
 
@@ -140,6 +147,26 @@ def marche(secondes) -> Optional[str]:
     return f"en marche depuis {sem} semaine" + ("s" if sem > 1 else "")
 
 
+def _cpu_local(pause: float = 0.5) -> Optional[int]:
+    """Usage processeur réel (%), deux relevés de /proc/stat à `pause` s d'écart (#4100). La charge système (loadavg)
+    n'en est pas une mesure : elle compte aussi les tâches en attente d'E/S, et gk2 affichait 100 % à charge 7."""
+    def lire():
+        champs = [int(x) for x in Path("/proc/stat").read_text().splitlines()[0].split()[1:]]
+        return sum(champs), champs[3] + (champs[4] if len(champs) > 4 else 0)      # total, inactif (idle + iowait)
+    try:
+        t1, i1 = lire()
+        time.sleep(pause)
+        t2, i2 = lire()
+    except (OSError, ValueError, IndexError):
+        return None
+    return round(100 * (1 - (i2 - i1) / (t2 - t1))) if t2 > t1 else None
+
+
+def _pct(v) -> Optional[int]:
+    """Pourcentage publié : entier borné 0-100, jamais 46.110238967381825 (#4100)."""
+    return max(0, min(100, round(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
 def _maitre_local(nom: str) -> dict:
     """Le maître ne passe pas par le pilotage : relevé local (/proc), sans adresse."""
     n = {"nom": nom, "materiel": None, "etat": "en ligne", "cpu": None, "memoire": None, "uptime_s": None}
@@ -158,10 +185,9 @@ def _maitre_local(nom: str) -> dict:
         if mem.get("MemTotal"):
             n["memoire"] = round(100 * (1 - mem.get("MemAvailable", 0) / mem["MemTotal"]))
         n["uptime_s"] = int(float(Path("/proc/uptime").read_text().split()[0]))
-        charge = float(Path("/proc/loadavg").read_text().split()[0])
-        n["cpu"] = min(100, round(100 * charge / (os.cpu_count() or 1)))
     except (OSError, ValueError, IndexError):
         pass
+    n["cpu"] = _cpu_local()
     return n
 
 
@@ -187,10 +213,12 @@ def noeuds(src: Sources, maintenant: float, roles: dict, materiels: dict) -> Opt
                 if en_ligne:
                     etat = "interface distante" if inv.get("Device.X_SECUBOX_Pilotage.Interface") == "distante" else "en ligne"
                 res.append({"nom": str(nom), "materiel": inv.get("Device.DeviceInfo.ModelName"), "etat": etat,
-                            "cpu": inv.get("Device.DeviceInfo.ProcessStatus.CPUUsage"),
+                            "cpu": _pct(inv.get("Device.DeviceInfo.ProcessStatus.CPUUsage")),
                             "memoire": round(100 * (1 - libre / tot)) if isinstance(tot, (int, float)) and tot
                             and isinstance(libre, (int, float)) else None,
                             "uptime_s": inv.get("Device.DeviceInfo.UpTime")})
+                if not en_ligne:          # #3933 : dernier relevé périmé, jamais publié comme une mesure actuelle
+                    res[-1].update(cpu=None, memoire=None, uptime_s=None)
         except (sqlite3.Error, ValueError):
             pass
         finally:
@@ -384,22 +412,26 @@ def menaces(src: Sources, maintenant: float):
 
 
 def _bans(src: Sources, etat: dict, maintenant: float) -> Optional[dict]:
-    """Bans posés par jour et bans actifs, d'après le journal de bans de sbxwaf (ban/unban, append-only, jamais tourné).
+    """Bans posés par jour et bans actifs, d'après le journal de bans de sbxwaf (ban/unban, append-only, compacté par
+    rename depuis #3816 : nouvel inode = relecture complète, les jours déjà comptés sont gardés au maximum).
     Lu par incréments (inode + position). L'état ne garde des adresses qu'une empreinte tronquée, et seulement le temps
     du ban ; rien n'en sort hormis deux comptes."""
     try:
-        st = os.stat(src.bans)
+        f = open(src.bans, "rb")
     except OSError:
         return None
-    b = etat.get("bans") if isinstance(etat.get("bans"), dict) else None
-    if b is None or b.get("ino") != st.st_ino or b.get("pos", 0) > st.st_size:
-        b = {"ino": st.st_ino, "pos": 0, "jours": (b or {}).get("jours", {}) if b else {}, "actifs": {},
-             "depuis": (b or {}).get("depuis")}
-        refait = True
-    else:
-        refait = False
-    recompte = {}
-    with open(src.bans, "rb") as f:
+    with f:
+        # Identité lue sur le descripteur ouvert : sbxwaf compacte le journal par rename (#3816) ; un stat du chemin
+        # avant l'ouverture ferait relire le nouveau fichier à la position de l'ancien (jours comptés deux fois).
+        st = os.fstat(f.fileno())
+        b = etat.get("bans") if isinstance(etat.get("bans"), dict) else None
+        if b is None or b.get("ino") != st.st_ino or b.get("pos", 0) > st.st_size:
+            b = {"ino": st.st_ino, "pos": 0, "jours": (b or {}).get("jours", {}) if b else {}, "actifs": {},
+                 "depuis": (b or {}).get("depuis")}
+            refait = True
+        else:
+            refait = False
+        recompte = {}
         f.seek(b["pos"])
         for brut in f:
             try:
@@ -464,6 +496,43 @@ def visites(src: Sources):
             "pays": [{"code": c, "n": n} for c, n in pays.most_common(30)]}
 
 
+# ---------------------------------------------------------------------------------------------------------------- passé récent
+
+def _entier(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+
+def _pays_passe(v) -> Optional[list]:
+    """Liste de pays relue de notre état : codes à deux lettres et entiers seulement ; None = non mesuré (jamais un zéro)."""
+    if not isinstance(v, list):
+        return None
+    return [{"code": p["code"], "n": int(p["n"])} for p in v if isinstance(p, dict) and _entier(p.get("n"))
+            and re.fullmatch(r"[A-Z]{2}", str(p.get("code")))][:30]
+
+
+def cartes_passe(src: Sources, maintenant: float, cartes: dict, tuiles: dict) -> list:
+    """Derniers relevés RÉELS des cartes et des compteurs (#3945) : un toutes les PASSE_PAS_S, PASSE_MAX au plus, du plus
+    ancien au plus récent, hors relevé courant. Mêmes pays et mêmes compteurs que ceux déjà publiés, aucune adresse."""
+    brut = _json(src.etat_cartes)
+    gardes = []
+    for x in brut.get("releves") if isinstance(brut, dict) and isinstance(brut.get("releves"), list) else []:
+        t = x.get("genere_le") if isinstance(x, dict) else None
+        if _entier(t) and maintenant - PASSE_AGE_S < t < maintenant:
+            tu = x.get("tuiles") if isinstance(x.get("tuiles"), dict) else {}
+            gardes.append({"genere_le": t, "attaques": _pays_passe(x.get("attaques")), "visiteurs": _pays_passe(x.get("visiteurs")),
+                           "tuiles": {k: tu[k] if _entier(tu.get(k)) else None for k in PASSE_TUILES}})
+    gardes = sorted(gardes, key=lambda x: x["genere_le"])[-PASSE_MAX:]
+    # 30 s de marge : la minuterie n'est pas à la seconde près
+    if not gardes or maintenant - gardes[-1]["genere_le"] >= PASSE_PAS_S - 30:
+        neuf = {"genere_le": int(maintenant), "attaques": _pays_passe(cartes.get("attaques")),
+                "visiteurs": _pays_passe(cartes.get("visiteurs")), "tuiles": {k: tuiles.get(k) for k in PASSE_TUILES}}
+        try:
+            ecrire(src.etat_cartes, {"version": 1, "releves": (gardes + [neuf])[-PASSE_MAX:]}, mode=0o600)
+        except OSError as e:                        # disque plein : le passé déjà relu reste publié
+            print(f"secubox-live : passé récent non gardé ({e.__class__.__name__})", file=sys.stderr)
+    return gardes
+
+
 # ---------------------------------------------------------------------------------------------------------------- divers
 
 def sites_publies(src: Sources) -> Optional[int]:
@@ -472,7 +541,9 @@ def sites_publies(src: Sources) -> Optional[int]:
             vh = tomllib.load(f).get("vhosts") or {}
     except (OSError, tomllib.TOMLDecodeError):
         return None
-    return sum(1 for v in vh.values() if isinstance(v, dict) and v.get("enabled", True))
+    # #3933 : publié comme « derrière le pare-feu » ; un vhost waf_bypass (honoré par haproxyctl) n'y est pas.
+    return sum(1 for v in vh.values() if isinstance(v, dict) and v.get("enabled", True)
+               and "true" not in str(v.get("waf_bypass", False)).lower())
 
 
 def date_production(conf: dict) -> Optional[str]:
@@ -533,7 +604,7 @@ def _sur(fn, *a):
 # Liste blanche des champs publiés (relecture #3351) : tout autre champ est retiré avant l'écriture.
 CHAMPS = {
     "": {"version", "genere_le", "production", "etat_global", "tuiles", "noeuds", "waf_heure", "menaces", "cartes",
-         "histo", "dev", "feuille_de_route"},
+         "cartes_passe", "histo", "dev", "feuille_de_route"},
     "production": {"depuis", "historique_depuis"},
     "tuiles": {"noeuds_en_ligne", "noeuds_total", "requetes_24h", "menaces_24h", "bloquees_24h", "bans_actifs",
                "disponibilite_30j", "sites_publies"},
@@ -542,6 +613,10 @@ CHAMPS = {
     "menaces": {"categorie", "n"},
     "cartes": {"attaques", "visiteurs"},
     "cartes.*": {"code", "n"},
+    "cartes_passe": {"genere_le", "attaques", "visiteurs", "tuiles"},
+    "cartes_passe.attaques": {"code", "n"},
+    "cartes_passe.visiteurs": {"code", "n"},
+    "cartes_passe.tuiles": set(PASSE_TUILES),
     "histo": {"jour", "visites", "attaques", "bans"},
     "dev": {"fusions_7j", "issues_ouvertes", "ci_master", "dernieres"},
     "dev.dernieres": {"num", "titre", "le"},
@@ -586,11 +661,14 @@ def collecter(src: Sources, maintenant: Optional[float] = None, reseau: bool = T
               "bans": serie((bn or {}).get("jours"), (bn or {}).get("depuis"), j)} for j in jours]
     aujourd = _jour(maintenant)
     en_ligne = sum(1 for n in nd or [] if n["etat"] != "hors ligne")
+    # #4100 : une box de banc éteinte est normale ; l'état du réseau ne regarde que les box en service.
+    service = [n for n in nd or [] if n.get("role") != "banc"]
+    service_ok = all(n["etat"] != "hors ligne" for n in service)
     etat = {
         "version": 1,
         "genere_le": int(maintenant),
         "production": {"depuis": date_production(conf), "historique_depuis": jours[0] if jours else None},
-        "etat_global": None if nd is None else ("ok" if en_ligne == len(nd) else "degrade"),
+        "etat_global": None if nd is None else ("ok" if service_ok else "degrade"),
         "tuiles": {"noeuds_en_ligne": en_ligne if nd is not None else None, "noeuds_total": len(nd) if nd else None,
                    "requetes_24h": (vs or {}).get("requetes", {}).get(aujourd) if vs else None,
                    "menaces_24h": mn["total24"] if mn else None, "bloquees_24h": mn["bloq24"] if mn else None,
@@ -605,6 +683,7 @@ def collecter(src: Sources, maintenant: Optional[float] = None, reseau: bool = T
         "feuille_de_route": [{"nom": str(f.get("nom"))[:60], "etat": str(f.get("etat"))[:30]}
                              for f in (conf.get("feuille_de_route") or []) if isinstance(f, dict)] or None,
     }
+    etat["cartes_passe"] = _sur(cartes_passe, src, maintenant, etat["cartes"], etat["tuiles"])
     return nettoyer(filtrer(etat))
 
 

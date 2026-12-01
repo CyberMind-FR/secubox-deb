@@ -72,7 +72,7 @@ def _sources(tmp: Path) -> C.Sources:
     conf.write_text('mise_en_production = "2026-03-01"\nnoeuds_publics = ["gk2", "gk4", "gk5"]\n'
                     '[roles]\ngk2 = "maître"\ngk4 = "banc"\n'
                     '[[feuille_de_route]]\nnom = "Alpha 20"\netat = "bientôt"\n')
-    return C.Sources(pilotage_db=_pilotage(tmp), menaces=[_menaces(tmp)], vhost_stats=_vhosts(tmp),
+    return C.Sources(pilotage_db=_pilotage(tmp), menaces=[_menaces(tmp)], vhost_stats=_vhosts(tmp), etat_cartes=tmp / "cartes-etat.json",
                      bans=tmp / "absent-bans.jsonl", haproxy_toml=tmp / "absent.toml",
                      configuration=conf, github_cache=tmp / "github.json", geoip=[], local_nom="gk2",
                      etat_menaces=tmp / "menaces-etat.json", etat_visites=tmp / "visites-etat.json")
@@ -271,6 +271,33 @@ def test_bans_par_jour_et_actifs_depuis_le_journal_de_bans(tmp_path):
     assert etat["tuiles"]["bans_actifs"] == 1 and {x["jour"]: x["bans"] for x in etat["histo"]}["2026-10-31"] == 2
 
 
+def test_bans_compactage_par_rename_3816(tmp_path, monkeypatch):
+    """sbxwaf compacte bans.jsonl par rename (#3816) : identité lue sur le descripteur ouvert (un stat périmé du chemin
+    ne fait pas lire le nouveau fichier à la position de l'ancien), jours déjà comptés gardés, actifs recalculés."""
+    import os
+    s = _sources(tmp_path)
+    j = 86400
+    anciens = [{"ip": f"203.0.113.{i}", "cat": "x", "at": MAINTENANT - 2 * j, "exp": MAINTENANT - j, "action": "ban"}
+               for i in range(40)]
+    actif = {"ip": "198.51.100.1", "cat": "leurre", "at": MAINTENANT - 600, "exp": MAINTENANT + j, "action": "ban"}
+    s.bans = _bans(tmp_path, anciens + [actif])
+    etat = C.collecter(s, maintenant=MAINTENANT, reseau=False)
+    assert etat["tuiles"]["bans_actifs"] == 1
+    perime = os.stat(s.bans)
+    # compactage : les 40 vieux bans partent en archive ; le nouveau fichier est plus long que la position lue
+    nouveaux = [actif] + [{"ip": f"198.51.100.{i}", "cat": "y", "at": MAINTENANT - 300, "exp": MAINTENANT + j,
+                           "action": "ban"} for i in range(2, 80)]
+    tmp = tmp_path / "bans.jsonl.tmp-1"
+    tmp.write_text("".join(json.dumps(x) + "\n" for x in nouveaux))
+    os.rename(tmp, s.bans)
+    vrai_stat = os.stat
+    monkeypatch.setattr(C.os, "stat", lambda p, *a, **k: perime if str(p) == str(s.bans) else vrai_stat(p, *a, **k))
+    etat = C.collecter(s, maintenant=MAINTENANT + 60, reseau=False)
+    h = {x["jour"]: x["bans"] for x in etat["histo"]}
+    assert etat["tuiles"]["bans_actifs"] == 79
+    assert h["2026-10-29"] == 40 and h["2026-10-31"] == 79
+
+
 def test_sans_journal_de_bans_rien_n_est_invente(tmp_path):
     etat = C.collecter(_sources(tmp_path), maintenant=MAINTENANT, reseau=False)
     assert etat["tuiles"]["bans_actifs"] is None and all(x["bans"] is None for x in etat["histo"])
@@ -300,3 +327,91 @@ def test_visites_bornees_et_nulles_avant_la_premiere_mesure(tmp_path):
     s2.menaces[0].write_text(_ligne(MAINTENANT - 5 * 86400))   # attaque avant la première visite mesurée
     h = {x["jour"]: x for x in C.collecter(s2, maintenant=MAINTENANT, reseau=False)["histo"]}
     assert h["2026-10-26"]["visites"] is None
+
+
+def test_noeud_hors_ligne_sans_mesure_perimee(tmp_path):
+    # #3933 : le dernier relevé d'un nœud muet n'est pas une mesure actuelle
+    src = _sources(tmp_path)
+    cx = sqlite3.connect(src.pilotage_db)
+    for chemin, v in (("Device.DeviceInfo.ProcessStatus.CPUUsage", 96), ("Device.DeviceInfo.MemoryStatus.Total", 1000),
+                      ("Device.DeviceInfo.MemoryStatus.Free", 40), ("Device.DeviceInfo.UpTime", 93600)):
+        cx.execute("INSERT INTO inventaire VALUES('maillage:gk5',?,?,?,0)", (chemin, json.dumps(v), MAINTENANT - 3600))
+    cx.commit()
+    cx.close()
+    n = {x["nom"]: x for x in C.noeuds(src, MAINTENANT, {}, {})}
+    assert n["gk5"]["etat"] == "hors ligne" and n["gk5"]["cpu"] is None and n["gk5"]["memoire"] is None and n["gk5"]["marche"] is None
+    assert n["gk4"]["cpu"] == 7 and n["gk4"]["memoire"] == 50
+
+
+def test_sites_publies_sans_les_vhosts_hors_waf(tmp_path):
+    # #3933 : la page dit « derrière le pare-feu » : un vhost waf_bypass ou désactivé n'en est pas
+    src = _sources(tmp_path)
+    src.haproxy_toml = tmp_path / "h.toml"
+    src.haproxy_toml.write_text('[vhosts.a]\ndomain="a"\n[vhosts.b]\nwaf_bypass = true\n[vhosts.c]\nwaf_bypass = false\n'
+                                '[vhosts.d]\nenabled = false\n[vhosts.e]\nwaf_bypass = "true"\n')
+    assert C.sites_publies(src) == 2
+
+
+# ------------------------------------------------------------------------------------------------ passé récent (#3945)
+
+def test_cartes_passe_un_releve_toutes_les_dix_minutes_borne(tmp_path):
+    src = _sources(tmp_path)
+    for i in range(200):                                     # une collecte par minute
+        e = C.collecter(src, MAINTENANT + 60 * i, reseau=False)
+        p = e["cartes_passe"]
+        assert len(p) <= C.PASSE_MAX
+        assert all(MAINTENANT + 60 * i - C.PASSE_AGE_S < x["genere_le"] < e["genere_le"] for x in p)
+        assert all(b["genere_le"] - a["genere_le"] >= C.PASSE_PAS_S - 30 for a, b in zip(p, p[1:]))
+    assert len(p) == C.PASSE_MAX
+    assert set(p[0]) == {"genere_le", "attaques", "visiteurs", "tuiles"} and set(p[0]["tuiles"]) == set(C.PASSE_TUILES)
+    assert p[0]["visiteurs"][0] == {"code": "FR", "n": 40} and p[0]["attaques"] is None      # pas de base GeoIP : non mesuré
+    assert len(json.dumps(p)) < 20_000
+    assert oct(src.etat_cartes.stat().st_mode & 0o777) == "0o600"
+
+
+def test_cartes_passe_sans_adresse_et_etat_douteux(tmp_path):
+    src = _sources(tmp_path)
+    src.etat_cartes.write_text(json.dumps({"version": 1, "releves": [
+        {"genere_le": MAINTENANT - 700, "attaques": [{"code": "FR", "n": 3, "ip": "203.0.113.7"}, {"code": "<b>", "n": 1}, {"code": "DE", "n": "9"}, 4],
+         "visiteurs": "203.0.113.9", "tuiles": {"bans_actifs": 5, "requetes_24h": "x", "ip": "203.0.113.8"}, "secret": "x"},
+        {"genere_le": MAINTENANT + 50, "attaques": []}, {"genere_le": MAINTENANT - 90000}, {"genere_le": True}, None, "x"]}))
+    e = C.collecter(src, MAINTENANT, reseau=False)
+    assert e["cartes_passe"] == [{"genere_le": MAINTENANT - 700, "attaques": [{"code": "FR", "n": 3}], "visiteurs": None,
+                                  "tuiles": {"requetes_24h": None, "menaces_24h": None, "bloquees_24h": None, "bans_actifs": 5}}]
+    assert "203.0.113" not in json.dumps(e)
+    for brut in ("{pas du json", "[]", '{"releves": 3}'):
+        src.etat_cartes.write_text(brut)
+        assert C.collecter(src, MAINTENANT, reseau=False)["cartes_passe"] == []
+
+
+def test_cartes_passe_booleens_refuses_et_ecriture_impossible(tmp_path, monkeypatch):
+    src = _sources(tmp_path)
+    src.etat_cartes.write_text(json.dumps({"releves": [{"genere_le": MAINTENANT - 700, "attaques": [{"code": "FR", "n": True}, {"code": "DE", "n": 2}],
+                                                        "visiteurs": [], "tuiles": {"bans_actifs": True}}]}))
+
+    def plein(*a, **k):
+        raise OSError(28, "plein")
+    monkeypatch.setattr(C, "ecrire", plein)
+    p = C.cartes_passe(src, MAINTENANT, {}, {})
+    assert [x["genere_le"] for x in p] == [MAINTENANT - 700]                       # le passé valide reste publié
+    assert p[0]["attaques"] == [{"code": "DE", "n": 2}] and p[0]["tuiles"]["bans_actifs"] is None
+
+
+def test_cpu_entier_et_etat_sans_le_banc_4100(tmp_path, monkeypatch):
+    """#4100 : pourcentage entier borné ; le maître mesure son processeur (pas sa charge) ; une box de banc éteinte ne
+    dégrade pas l'état du réseau, une box en service éteinte si."""
+    assert C._pct(46.110238967381825) == 46 and C._pct(140) == 100 and C._pct(-3) == 0
+    assert C._pct(None) is None and C._pct(True) is None
+    monkeypatch.setattr(C, "_cpu_local", lambda pause=0.5: 12)
+    src = _sources(tmp_path)
+    etat = C.collecter(src, maintenant=MAINTENANT, reseau=False)
+    noms = {n["nom"]: n for n in etat["noeuds"]}
+    assert noms["gk2"]["cpu"] == 12
+    assert noms["gk5"]["etat"] == "hors ligne" and etat["etat_global"] == "degrade"     # gk5 sans rôle : en service
+    src.configuration.write_text(src.configuration.read_text().replace('gk4 = "banc"\n', 'gk4 = "banc"\ngk5 = "banc"\n'))
+    assert C.collecter(src, maintenant=MAINTENANT, reseau=False)["etat_global"] == "ok"
+
+
+def test_cpu_local_mesure_reelle():
+    v = C._cpu_local(0.05)
+    assert v is None or 0 <= v <= 100

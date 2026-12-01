@@ -14,6 +14,19 @@ override_dh_auto_install:
 
 	# Install hardeningctl
 	install -m 755 sbin/hardeningctl $(CURDIR)/debian/secubox-hardening/usr/sbin/
+	# Détecteur d'épuisement d'états TCP (#3735)
+	install -m 755 sbin/secubox-tcp-etats $(CURDIR)/debian/secubox-hardening/usr/sbin/
+	install -D -m 644 systemd/secubox-tcp-etats.service $(CURDIR)/debian/secubox-hardening/lib/systemd/system/secubox-tcp-etats.service
+	install -D -m 644 systemd/secubox-tcp-etats.timer $(CURDIR)/debian/secubox-hardening/lib/systemd/system/secubox-tcp-etats.timer
+
+	# Limites ICMP / UDP / connexions IPv6 (#4091) : table rendue depuis /etc/secubox/antiflood.toml, mode observe par défaut.
+	install -m 755 sbin/secubox-antiflood $(CURDIR)/debian/secubox-hardening/usr/sbin/
+	# SSH et ports internes fermés à l'Internet IPv6 (#4095) : table rendue depuis /etc/secubox/ipv6-garde.toml.
+	install -m 755 sbin/secubox-ipv6-garde $(CURDIR)/debian/secubox-hardening/usr/sbin/
+	install -D -m 644 conf/antiflood.toml $(CURDIR)/debian/secubox-hardening/etc/secubox/antiflood.toml
+
+	# Fragment nftables des leurres de messagerie (#3924) : valide par la postinst.
+	install -m 755 sbin/secubox-fragment-leurres $(CURDIR)/debian/secubox-hardening/usr/sbin/
 
 	# Install API
 	cp -r api/* $(CURDIR)/debian/secubox-hardening/usr/lib/secubox/hardening/api/
@@ -40,7 +53,10 @@ override_dh_auto_install:
 	install -m 644 nft/secubox-wan-guard.nft $(CURDIR)/debian/secubox-hardening/etc/nftables.d/secubox-wan-guard.nft
 
 	install -d $(CURDIR)/debian/secubox-hardening/usr/share/secubox/hardening
+	# #3924 : pose dans /etc/nftables.d par la postinst, apres validation de l'ensemble.
+	install -m 644 nft/secubox-leurres-mail.nft $(CURDIR)/debian/secubox-hardening/usr/share/secubox/hardening/secubox-leurres-mail.nft
 	install -m 644 nft/nftables.conf $(CURDIR)/debian/secubox-hardening/usr/share/secubox/hardening/nftables.conf
 
 override_dh_installsystemd:
 	dh_installsystemd --name=secubox-hardening
+	dh_installsystemd --name=secubox-tcp-etats secubox-tcp-etats.timer

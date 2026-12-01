@@ -1,3 +1,62 @@
+secubox-annuaire (0.24.0-1~trixie1) trixie; urgency=medium
+
+  * Garde-fous des bans fédérés (ref #4093, audit #4091 : F2, F3, F4, F5, F8) :
+    seuls atteignent nftables les bans d'un membre admis (ou de la box),
+    visant une adresse publique hors plages protégées et hors adresses de la
+    box, pour 7 jours au plus après réception quand ils viennent d'un autre
+    nœud. IPv6 appliqué. Table reposée en une seule transaction. Bans écartés
+    comptés et audités.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:13:21 +0100
+
+secubox-annuaire (0.23.1-1~trixie1) trixie; urgency=medium
+
+  * Tâches de fond (ref #4036) : secubox-annuaire-noms passe(nt) dans la file FIFO à
+    concurrence bornée de secubox-core (/usr/lib/secubox/tache-fifo, au plus
+    2 collectes à la fois, abandon propre au-delà de l'attente) et dans la
+    tranche basse priorité secubox-taches.slice (CPUWeight/IOWeight 20).
+    Dépend de secubox-core (>= 1.8.50~).
+  * Tâches de fond (ref #4036) : secubox-metrics-publish passe(nt) dans la tranche basse
+    priorité secubox-taches.slice de secubox-core (CPUWeight/IOWeight 20),
+    hors file FIFO (profil AppArmor propre ou ExecStart multiples).
+    Dépend de secubox-core (>= 1.8.50~).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 12:00:00 +0100
+
+secubox-annuaire (0.23.0-1~trixie1) trixie; urgency=medium
+
+  * Indicateurs d'adresses (ref #3723) : mirrornet_locaux devient une table
+    de jeux. tv-indices inchangé (mêmes constantes, mêmes audits, offres en
+    place conformes) ; ip-indices ajouté avec sa propre offre (usage
+    ip-indices, endpoint et provenance propres), ses versions et ses
+    abonnements, signés avec node.key au seuil confiance_min de MirrorNet.
+    Chaque jeu est traité à part (_ip_indices_fond dans la boucle de
+    synchronisation) : un abonnement ip-indices n'est jamais résilié par le
+    traitement tv-indices, et inversement.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 17:00:00 +0100
+
+secubox-annuaire (0.22.3-1~trixie1) trixie; urgency=medium
+
+  * fast_reload (ref #3850) : un code 0 sans message d'erreur est un succès.
+    Sans +v, unbound-control fast_reload n'affiche rien (gk2, 21/11) ; exiger
+    « ok » faisait suivre chaque fast_reload d'un reload complet (coupure DNS).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 08:13:29 +0100
+
+secubox-annuaire (0.22.2-1~trixie1) trixie; urgency=medium
+
+  * secubox-annuaire-noms (ref #3850) : rechargement d'Unbound par fast_reload,
+    reload seulement si refusé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 04:36:09 +0100
+
+secubox-annuaire (0.22.1-1~trixie1) trixie; urgency=low
+
+  * Exemples d'aide (annuairectl --scope) et de modèle sans yacy, module retiré (ref #3581).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 12 Nov 2026 11:30:00 +0100
+
 secubox-annuaire (0.22.0-1~trixie1) trixie; urgency=medium
 
   * Indices TV (ref #3666) : signature de fond de l'offre, des versions et des abonnements

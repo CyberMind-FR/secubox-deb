@@ -1,3 +1,123 @@
+secubox-system (1.14.4-1~trixie1) trixie; urgency=medium
+
+  * Tâches de fond (ref #4036) : secubox-systeme-pare-feu-releve passe(nt) dans la file FIFO à
+    concurrence bornée de secubox-core (/usr/lib/secubox/tache-fifo, au plus
+    2 collectes à la fois, abandon propre au-delà de l'attente) et dans la
+    tranche basse priorité secubox-taches.slice (CPUWeight/IOWeight 20).
+    Dépend de secubox-core (>= 1.8.50~).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 12:00:00 +0100
+
+secubox-system (1.14.3-1~trixie1) trixie; urgency=medium
+
+  * secubox-systeme-renommer@ : écriture de /var/lib/secubox/auth (sessions d'un
+    compte désactivé au renommage, ref #3708).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 12:00:00 +0100
+
+secubox-system (1.14.2-1~trixie1) trixie; urgency=medium
+
+  * Arrêt de secubox-pilotage-agent refusé (secubox-core >= 1.8.45) : une box
+    reste administrable par son maître (ref #3946).
+  * API admin : /var/lib/secubox/admin n'est plus créé à l'import (inutilisé).
+  * secubox-majctl : upgrade --with-new-pkgs, simulation comprise ; une
+    nouvelle dépendance ne retient plus le paquet (ref #3946).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:55:00 +0100
+
+secubox-system (1.14.1-1~trixie1) trixie; urgency=medium
+
+  * postinst : l'agrégateur n'est relancé que si le code Python qu'il sert a changé (empreinte prise au preinst).
+  * secubox-lxc-memoire : configuration écrite avant le cgroup et même échange des deux côtés, copie posée d'un coup,
+    sauvegardes et homonymes périmés ignorés, lxc.include et « lxc.cgroup2 = » suivis comme LXC.
+  * secubox-tuning-apply : propriétaire et mode gardés, dernière ligne sans \n jamais prolongée, rien d'écrit si
+    identique ; garde du dépôt renforcée (ref #3941).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:33:22 +0100
+
+secubox-system (1.14.0-1~trixie1) trixie; urgency=medium
+
+  * Réglage mémoire : un conteneur LXC qui a son propre memory.max ne reçoit plus jamais de frein
+    (memory.high) de lxc-memory-high.toml ; un frein hérité est retiré (configuration et cgroup).
+  * secubox-lxc-memoire (nouveau) : au configure, les configurations LXC où un frein est sous le plafond avec
+    l'échange interdit (toute origine) et celles de l'ancien budget #496 sont corrigées : frein retiré, échange borné
+    à la moitié du plafond, copie config.avant-3941, limites à chaud ; aucun conteneur redémarré.
+    Garde du dépôt : aucun paquet ne livre cette combinaison (ref #3941).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:17:44 +0100
+
+secubox-system (1.13.6-1~trixie1) trixie; urgency=medium
+
+  * Parent /var/log/secubox laissé à root : plus de LogsDirectory=secubox ni
+    de réattribution en postinst ; journaux du service pré-créés (ref #3916).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 10:38:19 +0100
+
+secubox-system (1.13.5-1~trixie1) trixie; urgency=medium
+
+  * Page Système : panneau « Entrées/sorties » (débits, IOPS et % occupé par
+    disque physique, pression processeur/mémoire/disque, swap, 5 services qui
+    écrivent le plus) ; route GET /api/v1/system/io, sans root (ref #3907).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 07:10:00 +0100
+
+secubox-system (1.13.4-1~trixie1) trixie; urgency=medium
+
+  * Nom du nœud (ref #3883) : routes GET|POST /api/v1/system/noeud/relais
+    (require_jwt, même contrat JSON), demande déposée dans /run/secubox/noeud
+    et traitée par secubox-noeud de secubox-core. La carte de /system/ lit
+    cette API : elle s'affiche sans secubox-webos. Un 404 signifie désormais
+    « secubox-core trop ancien ».
+  * Depends secubox-core (>= 1.8.40~).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 07:57:09 +0100
+
+secubox-system (1.13.3-1~trixie1) trixie; urgency=medium
+
+  * Administration, liste des services (ref #3527, #3516) : les services
+    absents de la box (unités not-found) ne sont plus listés ; chaque service
+    porte un état lisible (actif, échec, arrêté, à la demande, terminé,
+    désactivé). Une tâche de minuterie, ponctuelle ou dont la condition n'est
+    pas remplie n'est plus montrée arrêtée ; la tuile compte les services
+    attendus.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 06:54:31 +0100
+
+secubox-system (1.13.2-1~trixie1) trixie; urgency=medium
+
+  * Carte « Nom du nœud » (ref #3876) : sans secubox-webos, le message dit
+    qu'il n'est pas installé (ou trop ancien), au lieu de « antérieur à
+    1.21.1 » seulement.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 06:05:55 +0100
+
+secubox-system (1.13.1-1~trixie1) trixie; urgency=medium
+
+  * Page Système : panneau « Nom du nœud » (ref #3824), interrupteur du relais
+    des autres chemins du nom public vers l'ancienne cible, fermé par défaut.
+    État, ancienne cible, chemins relayés quand il est ouvert ; confirmation
+    dans le panneau ; ouverture impossible tant que le mot de passe par défaut
+    est actif. API de secubox-webos >= 1.21.1 (GET|POST
+    /api/v1/webos/noeud/relais, require_jwt) ; webos plus ancien : « — ».
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 09:41:42 +0100
+
+secubox-system (1.13.0-1~trixie1) trixie; urgency=medium
+
+  * Posture « Pare-feu » mesurée (#3780) : unité root en lecture seule
+    (secubox-systeme-pare-feu-releve, toutes les 5 min) qui relève
+    `nft -j list ruleset` (tables, règles, politique d'entrée) ; l'API rend la
+    mesure datée (fermé par défaut, ouvert, inactif, périmé, non relevé) au
+    lieu de « Active » écrit en dur.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 17 Nov 2026 06:38:06 +0100
+
+secubox-system (1.12.4-1~trixie1) trixie; urgency=low
+
+  * system-tuning : plafond CPU du conteneur « yacy » remplacé par « searxng » (0,4 ; YaCy retiré, ref #3581).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 12 Nov 2026 11:30:00 +0100
+
 secubox-system (1.12.3-1~trixie1) trixie; urgency=medium
 
   * Routeur ssh charge meme si un autre routeur est casse (#3401) : imports isoles dans api/routers/__init__.py (metrics importe `core`, absent du paquet : « Router ssh non charge », interrupteur SSH en 404 au banc gk7).

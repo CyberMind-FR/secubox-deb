@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Journal sobre (#4139) : tâches oneshot relancées toutes les 30 s à 5 min (mesuré sur gk2 le 30/11, ~7 000 lignes/h de
+# « Starting / Finished / Deactivated »). Chacune reçoit LogLevelMax=notice : avertissements, erreurs et échecs
+# (« Failed with result ») restent au journal ; le bavardage de routine part. Une unité absente ne coûte rien.
+secubox-p2p-mesh-liveness
+secubox-waf-blocs-veille
+secubox-tcp-etats
+secubox-status-collect
+secubox-health-doctor-runner
+secubox-garde-passage
+secubox-garde-envoi
+secubox-depot-coffre
+secubox-ad-guard-tri
+secubox-p2p-mesh-reresolve
+secubox-realip
+secubox-maillage-pairs
+secubox-wan-link-guard
+secubox-network-anomaly-collecte
+secubox-datascope-collect
+secubox-ad-guard-dnssensor
+secubox-live-collecte
+secubox-ad-guard-auto
+secubox-courbes-serie
+secubox-soc-sade-auto
+secubox-aggregator-watchdog
+peertube-backlog
+secubox-ui-health
+secubox-netstats
+secubox-toolbox-tor
+secubox-bbs-urlshot
+secubox-nft-cache
+secubox-webos-vignettes
+secubox-metrics-publish
+secubox-annuaire-bans-apply
+secubox-sbxid-activites
+secubox-waf-indices
+secubox-systeme-pare-feu-releve
+secubox-soc-siem-collecte
+secubox-meet-activite
+secubox-mail-veille
+secubox-lan-dhcp-surveille
+secubox-interceptor-snapshot
+secubox-gitea-reaper
+secubox-dirs-guard
+secubox-annuaire-noms
+secubox-actord-ingest-garde

@@ -6,14 +6,12 @@ import re
 
 P = pathlib.Path(__file__).resolve().parents[2]
 SOC = (P / "secubox-soc/www/soc/index.html").read_text(encoding="utf-8")
-VUES = {"menaces": "/waf/menaces.html", "attaquants": "/waf/attaquants.html", "campagnes": "/waf/campagnes.html",
-        "surfaces": "/waf/surfaces.html", "visites": "/waf/visites.html", "historique": "/waf/historique.html",
-        "trafic": "/dpi/vue.html", "renseignement": "/actor-intelligence/"}
+VUES = {"trafic": "/dpi/vue.html", "renseignement": "/actor-intelligence/"}   # les vues du WAF ne sont plus des onglets (#3922)
 
 
 def test_chaque_vue_est_un_onglet_de_meme_origine():
     urls = re.findall(r'data-vue="([^"]+)"', SOC)
-    assert len(urls) == len(VUES) + 1          # + « Réseau en direct » (#2364), page du SOC lui-même
+    assert len(urls) == len(VUES) + 4          # + « Situations » (#3963), « Réseau en direct » (#2364), « Cyber Defense Live » (#3839), « SIEM » (#4116), pages du SOC
     for u in VUES.values():
         assert any(x.startswith(u) for x in urls), u
     assert all(not x.startswith("//") and "://" not in x for x in urls)   # jamais une autre origine

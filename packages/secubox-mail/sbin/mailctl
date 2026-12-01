@@ -106,12 +106,24 @@ lxc_attach() {
 # ProtectSystem, PrivateDevices, PrivateTmp, ProtectHome et ReadWritePaths échouent (226/NAMESPACE) : redis-server n'a pas
 # démarré depuis la migration Trixie du 2026-10-05, et rspamd attendait 65 s par message (règle REPLIES_SET). dovecot, apache2
 # et clamav-daemon portent la même surcharge ; redis-server n'en avait pas.
+# Pose dans le conteneur une surcharge lue sur l'entrée standard, seulement si elle change (#3941 : chaque mise à jour du
+# paquet relançait dovecot et clamav-daemon pour des fichiers identiques). SURCHARGES_CHANGEES retient les services touchés.
+SURCHARGES_CHANGEES=" "
+_lxc_poser_surcharge() {
+    local svc="$1" nom="$2" cont="$3" d sortie
+    d="/etc/systemd/system/${svc}.service.d"
+    sortie="$(lxc_attach "$cont" sh -c "mkdir -p ${d} && cat > ${d}/.${nom}.nouveau && if cmp -s ${d}/.${nom}.nouveau ${d}/${nom}.conf; then rm -f ${d}/.${nom}.nouveau; else mv -f ${d}/.${nom}.nouveau ${d}/${nom}.conf && echo surcharge-changee; fi")" || return 1
+    case "$sortie" in *surcharge-changee*) SURCHARGES_CHANGEES="${SURCHARGES_CHANGEES}${svc}/${nom} " ;; esac
+    return 0
+}
+_surcharge_changee() { [[ "$SURCHARGES_CHANGEES" == *" $1/$2 "* ]]; }
+
 lxc_service_sans_sandbox() {
     local svc="${1:-}" cont="${2:-$CONTAINER}"
     case "$svc" in
         ""|*[!a-zA-Z0-9@._-]*) error "nom de service invalide : '$svc'"; return 1 ;;
     esac
-    lxc_attach "$cont" sh -c "mkdir -p /etc/systemd/system/${svc}.service.d && cat > /etc/systemd/system/${svc}.service.d/10-lxc-sans-sandbox.conf" <<'EOF_SANDBOX'
+    _lxc_poser_surcharge "$svc" 10-lxc-sans-sandbox "$cont" <<'EOF_SANDBOX' || return 1
 [Service]
 PrivateDevices=false
 PrivateTmp=false
@@ -468,11 +480,12 @@ cmd_webmail_pgp() {
 cmd_autocrypt_sync() {
     local ct="$CONTAINER" tpl="${TEMPLATES_DIR:-/usr/lib/secubox/mail/templates}/rspamd" table rc=0
     # Messagerie installée mais jamais provisionnée (gk1, #3185) : rien à synchroniser, pas une panne de la minuterie.
-    # Un conteneur qui existe et qui est arrêté, lui, reste une panne (plus bas).
     lxc_exists "$ct" || { log "conteneur '$ct' non provisionné : rien à synchroniser"; return 0; }
+    # Conteneur arrêté ou endormi (module hors profil, sommeil, gk3 #3826) : rien à faire, et surtout pas le réveiller.
+    # La table sera poussée au premier passage qui le trouve en marche ; une panne conteneur EN MARCHE reste une panne.
+    lxc_running "$ct" || { log "rien à faire : conteneur '$ct' arrêté"; return 0; }
     command -v sbx-openpgp >/dev/null 2>&1 || { error "secubox-openpgp absent : pas d'annuaire de clés"; return 1; }
     [ -f "$tpl/autocrypt.lua" ] || { error "gabarit autocrypt.lua introuvable ($tpl)"; return 1; }
-    lxc_running "$ct" || { error "conteneur '$ct' a l'arret"; return 1; }
     table="$(sbx-openpgp autocrypt)" || { error "annuaire illisible"; return 1; }
     printf '%s' "$table" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert isinstance(d,dict)' 2>/dev/null \
         || { error "table Autocrypt invalide — rien n'est poussé"; return 1; }
@@ -540,14 +553,522 @@ SERVICES_SANS_SANDBOX="dovecot clamav-daemon"
 cmd_services() {
     local svc
     lxc_running "$CONTAINER" || { error "conteneur mail '$CONTAINER' a l'arret"; return 1; }
+    # Avant les relances ci-dessous (clamav-daemon prend sa priorité OOM) ; un échec ici n'empêche pas la suite (#3667).
+    cmd_services_relance || warn "relance automatique et priorite OOM non posees dans '$CONTAINER'"
     for svc in $SERVICES_SANS_SANDBOX; do
         lxc_attach "$CONTAINER" sh -c "systemctl cat ${svc}.service >/dev/null 2>&1" || continue   # service absent du conteneur
         lxc_service_sans_sandbox "$svc" "$CONTAINER" || return 1
-        lxc_attach "$CONTAINER" sh -c "systemctl reset-failed ${svc} ${svc}.socket 2>/dev/null; systemctl restart ${svc}" >/dev/null 2>&1 \
-            || warn "${svc} n'a pas demarre dans '$CONTAINER'"
+        # Relance seulement si une surcharge prise au démarrage a changé (bac à sable, priorité OOM), ou service en échec.
+        if _surcharge_changee "$svc" 10-lxc-sans-sandbox || _surcharge_changee "$svc" 20-secubox-oom \
+           || lxc_attach "$CONTAINER" systemctl is-failed --quiet "$svc"; then
+            lxc_attach "$CONTAINER" sh -c "systemctl reset-failed ${svc} ${svc}.socket 2>/dev/null; systemctl restart ${svc}" >/dev/null 2>&1 \
+                || warn "${svc} n'a pas demarre dans '$CONTAINER'"
+        fi
     done
     log "services du conteneur sans bac a sable : $SERVICES_SANS_SANDBOX (redis-server : mailctl redis)"
 }
+
+# Relance et priorité mémoire des services du conteneur mail (#3842). Le 19/11 sur gk2, l'OOM du conteneur (1 Go, sans
+# swap) a tué le maître de Postfix : postfix@- est resté en échec 31 h, sans courrier ni alerte. Postfix et Dovecot
+# repartent seuls après un échec. Le conteneur sans privilèges refuse un OOMScoreAdjust NÉGATIF (systemd ne
+# démarrerait plus le service) : on désigne donc rspamd et clamav-daemon comme premières victimes (+500).
+SERVICES_RELANCE="postfix@ dovecot"
+SERVICES_SACRIFIES="rspamd clamav-daemon"
+OOM_SACRIFIE=500
+
+# Pose une surcharge systemd nommée dans le conteneur ; le contenu arrive sur l'entrée standard.
+_lxc_surcharge() {
+    local svc="${1:-}" nom="${2:-}" cont="${3:-$CONTAINER}"
+    case "$svc" in
+        ""|*[!a-zA-Z0-9@._-]*) error "nom de service invalide : '$svc'"; return 1 ;;
+    esac
+    case "$nom" in
+        ""|*[!a-z0-9-]*) error "nom de surcharge invalide : '$nom'"; return 1 ;;
+    esac
+    _lxc_poser_surcharge "$svc" "$nom" "$cont"
+}
+
+lxc_service_relance() {
+    local svc="${1:-}" cont="${2:-$CONTAINER}"
+    _lxc_surcharge "$svc" 20-secubox-relance "$cont" <<'EOF_RELANCE' || return 1
+# secubox-mail (#3842) : repartir seul après un échec (OOM du conteneur).
+[Unit]
+StartLimitIntervalSec=10min
+StartLimitBurst=5
+
+[Service]
+Restart=on-failure
+RestartSec=10s
+EOF_RELANCE
+}
+
+lxc_service_sacrifie() {
+    local svc="${1:-}" cont="${2:-$CONTAINER}"
+    # Pas de tube : SURCHARGES_CHANGEES serait noté dans un sous-shell.
+    _lxc_surcharge "$svc" 20-secubox-oom "$cont" <<EOF_OOM
+# secubox-mail (#3842) : tué en premier quand la mémoire du conteneur manque, avant Postfix et Dovecot.
+[Service]
+OOMScoreAdjust=$OOM_SACRIFIE
+EOF_OOM
+}
+
+cmd_services_relance() {
+    local svc unite
+    lxc_running "$CONTAINER" || { error "conteneur mail '$CONTAINER' a l'arret"; return 1; }
+    for svc in $SERVICES_RELANCE; do
+        unite="$svc"; [[ "${svc%@}" != "$svc" ]] && unite="${svc}-"          # gabarit : une instance suffit pour le test
+        lxc_attach "$CONTAINER" sh -c "systemctl cat ${unite}.service >/dev/null 2>&1" || continue
+        lxc_service_relance "$svc" "$CONTAINER" || return 1
+    done
+    for svc in $SERVICES_SACRIFIES; do
+        lxc_attach "$CONTAINER" sh -c "systemctl cat ${svc}.service >/dev/null 2>&1" || continue
+        lxc_service_sacrifie "$svc" "$CONTAINER" || return 1
+    done
+    lxc_attach "$CONTAINER" systemctl daemon-reload >/dev/null 2>&1 || warn "daemon-reload refuse dans '$CONTAINER'"
+    # La priorité OOM se prend au démarrage : rspamd repart si elle a changé ; clamav-daemon est relancé par cmd_services.
+    _surcharge_changee rspamd 20-secubox-oom && lxc_attach "$CONTAINER" sh -c "systemctl is-active --quiet rspamd && systemctl restart rspamd" >/dev/null 2>&1 || true
+    log "relance automatique : $SERVICES_RELANCE ; premiers tués par l'OOM : $SERVICES_SACRIFIES"
+}
+
+# Veille des services de courrier (#3842), lancée par secubox-mail-veille.timer : un service en échec est relancé une
+# fois et journalisé ; s'il ne repart pas, la veille sort en erreur (unité en échec, visible du relevé de flotte).
+SERVICES_VEILLES="postfix@- dovecot rspamd"
+cmd_veille() {
+    local svc ko=""
+    # Fenêtre en train d'ouvrir ou de fermer le conteneur (#3925) : les services sont en transition, la veille se tait
+    # (borné : un marqueur oublié depuis plus de 30 min ne la réduit pas au silence).
+    if [[ -e "$FENETRE_MARQUEUR" ]] && grep -qE '^phase=(ouverture|fermeture)$' "$FENETRE_MARQUEUR" 2>/dev/null \
+       && (( $(date +%s) - $(stat -c %Y "$FENETRE_MARQUEUR" 2>/dev/null || echo 0) < 1800 )); then
+        log "fenetre en cours d'ouverture ou de fermeture : veille suspendue"
+        return 0
+    fi
+    if ! lxc_running "$CONTAINER"; then
+        log "conteneur mail '$CONTAINER' a l'arret : rien a veiller"
+        return 0
+    fi
+    # Sans cette sonde, une attache en échec (conteneur figé) passerait pour « service absent » : la veille se tairait.
+    if ! lxc_attach "$CONTAINER" true >/dev/null 2>&1; then
+        error "conteneur mail '$CONTAINER' injoignable (lxc-attach en echec)"
+        logger -t secubox-mail -p mail.err "veille : conteneur ${CONTAINER} injoignable (#3842)" 2>/dev/null || true
+        return 1
+    fi
+    # reset-failed remet à zéro StartLimitBurst : un service qui replante en boucle est relancé à chaque passage
+    # (toutes les 5 min), chaque relance laissant une ligne mail.warning.
+    for svc in $SERVICES_VEILLES; do
+        lxc_attach "$CONTAINER" sh -c "systemctl cat ${svc}.service >/dev/null 2>&1" || continue
+        lxc_attach "$CONTAINER" systemctl is-failed --quiet "$svc" || continue
+        # rspamd désactivé par « mailctl antispam off » (#3845) : son échec éventuel n'appelle pas de relance
+        if [[ "$svc" == rspamd ]] && ! lxc_attach "$CONTAINER" systemctl is-enabled --quiet rspamd; then continue; fi
+        warn "${svc} en echec dans '$CONTAINER' : relance"
+        logger -t secubox-mail -p mail.warning "veille : ${svc} en echec dans le conteneur ${CONTAINER}, relance (#3842)" 2>/dev/null || true
+        lxc_attach "$CONTAINER" sh -c "systemctl reset-failed ${svc}; systemctl start ${svc}" >/dev/null 2>&1 || true
+        lxc_attach "$CONTAINER" systemctl is-active --quiet "$svc" || ko="$ko $svc"
+    done
+    if [[ -n "$ko" ]]; then
+        error "toujours en echec apres relance :$ko"
+        logger -t secubox-mail -p mail.err "veille : toujours en echec apres relance :$ko (#3842)" 2>/dev/null || true
+        return 1
+    fi
+    log "services de courrier en service : $SERVICES_VEILLES"
+}
+
+# Fenêtre de relance planifiée (#3925). Sur la box de production le conteneur mail reste arrêté (lxc.start.auto=0)
+# pour économiser la mémoire ; les rapports de 05:07, 05:34 et du lundi 07:20 ont besoin du relais SMTP. La minuterie
+# secubox-mail-fenetre.timer l'éveille pour une fenêtre bornée, puis le remet en veille. Inerte tant que
+# [fenetre] actif = false. RÈGLE : on n'arrête jamais qu'une instance que NOUS avons démarrée. Elle est identifiée par
+# le PID de l'init du conteneur et son instant de démarrage (champ 22 de /proc/PID/stat), gardés dans le marqueur ;
+# un conteneur déjà en marche, démarré à la main, par un autre outil ou au boot (lxc.start.auto = 1) n'est jamais touché.
+FENETRE_LOCK="${FENETRE_LOCK:-/run/secubox-mail-fenetre.lock}"
+FENETRE_MARQUEUR="${FENETRE_MARQUEUR:-/run/secubox-mail-fenetre.active}"
+FENETRE_CRITIQUE_MO="${FENETRE_CRITIQUE_MO:-120}"
+FENETRE_CEDE="${FENETRE_CEDE:-/run/secubox-mail-fenetre.cede}"
+FEN_SMTP_PHASE=0
+FEN_PROPRIETAIRE=0 FEN_IDENT="" FEN_ARRETE=0 FEN_BAS=0 FEN_ARRET_MEM=350 FEN_MEMOIRE_ARRET=0
+FEN_DEBUT="" FEN_MOTIF="" FEN_FIN="" FEN_TICKS=""
+
+# Mesures et gestes bruts. Tout fils lancé ferme le descripteur 9 (verrou) : un conteneur démarré par la fenêtre ne
+# doit jamais tenir le verrou après elle. Bornes de temps sur chaque appel au conteneur (un conteneur figé ne gèle rien).
+_fen_sleep() { sleep "$1" 9>&- & wait $!; }
+_fen_mem_mo() { awk '/^MemAvailable:/ { printf "%d", $2/1024; exit }' "${FENETRE_MEMINFO:-/proc/meminfo}" 2>/dev/null; }
+_fen_charge() { awk '{ print $1; exit }' "${FENETRE_LOADAVG:-/proc/loadavg}" 2>/dev/null; }
+_fen_ticks() { awk -v h="$(getconf CLK_TCK 2>/dev/null || echo 100)" '{ printf "%d", $1*h }' "${FENETRE_UPTIME:-/proc/uptime}" 2>/dev/null; }
+_fen_attach() { timeout 20 lxc-attach -P "$LXC_PATH" -n "$CONTAINER" -- "$@" 9>&-; }
+_fen_lxc_stop() { timeout "$2" lxc-stop -P "$LXC_PATH" -n "$CONTAINER" -t "$1" 9>&-; }
+# Démarrage direct (pas cmd_start) : « déjà en marche » échoue ici, ce qui distingue « je l'ai démarré » de « un autre
+# l'avait démarré ». Même décalage préalable du rootfs que cmd_start (#1729).
+_fen_lxc_start() {
+    if [ "$(stat -c %u "$LXC_PATH/$CONTAINER/rootfs" 2>/dev/null || echo 0)" -lt 100000 ]; then
+        secubox-lxc-decaler "$LXC_PATH/$CONTAINER/rootfs" 9>&- || error "décalage du rootfs impossible"
+    fi
+    timeout 90 lxc-start -P "$LXC_PATH" -n "$CONTAINER" -d 9>&-
+}
+_fen_lxc_kill() { timeout 20 lxc-stop -P "$LXC_PATH" -n "$CONTAINER" -k 9>&-; }
+_fen_smtp_repond() { timeout 3 bash -c "exec 3<>/dev/tcp/${LXC_IP}/25" >/dev/null 2>&1 9>&-; }
+
+# État EXACT du conteneur : « STOPPED », « RUNNING »… ; « ERREUR » si lxc-info échoue (jamais pris pour un arrêt).
+_fen_etat() {
+    local e
+    e="$(timeout 20 lxc-info -P "$LXC_PATH" -n "$CONTAINER" -sH 2>/dev/null 9>&-)" || { echo ERREUR; return 0; }
+    echo "${e:-ERREUR}"
+}
+# Identité de l'instance : « PIDinit:instant-de-démarrage » (vide si indéterminable).
+_fen_identite() {
+    local pid st
+    pid="$(timeout 20 lxc-info -P "$LXC_PATH" -n "$CONTAINER" -pH 2>/dev/null 9>&-)" || return 1
+    [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+    st="$(sed -E 's/^.*\) //' "${FENETRE_PROC:-/proc}/$pid/stat" 2>/dev/null | awk '{ print $20 }')"
+    [[ "$st" =~ ^[0-9]+$ ]] || return 1
+    echo "${pid}:${st}"
+}
+_fen_auto1() { grep -Eq '^[[:space:]]*lxc\.start\.auto[[:space:]]*=[[:space:]]*1' "$LXC_PATH/$CONTAINER/config" 2>/dev/null; }
+
+# _fen_entier <valeur> <défaut> <min> <max> : entier décimal (10#, pas d'octal), 9 chiffres au plus, borné.
+_fen_entier() {
+    local v="$1" def="$2" min="$3" max="$4"
+    [[ "$v" =~ ^[0-9]{1,9}$ ]] || v="$def"
+    v=$(( 10#$v ))
+    (( v < min )) && v="$min"
+    (( v > max )) && v="$max"
+    echo "$v"
+}
+
+# _fen_journal <priorité> <message> : sortie + journal secubox-mail (jamais de secret : durée, mémoire, motif filtré).
+_fen_journal() {
+    local prio="$1" msg="$2"
+    case "$prio" in warning|err) warn "$msg" ;; *) log "$msg" ;; esac
+    logger -t secubox-mail -p "mail.${prio}" "fenetre : ${msg} (#3925)" 2>/dev/null || true
+}
+
+# Marqueur (clé=valeur, écrit atomiquement). phase : ouverture | ouverte | fermeture.
+_fen_marq_ecrire() {
+    local phase="$1" ident="$2" tmp
+    tmp="${FENETRE_MARQUEUR}.$$"
+    printf 'debut=%s\nmotif=%s\nfin=%s\nticks=%s\nphase=%s\nidentite=%s\n' \
+        "$FEN_DEBUT" "$FEN_MOTIF" "$FEN_FIN" "$FEN_TICKS" "$phase" "$ident" > "$tmp" && mv -f "$tmp" "$FENETRE_MARQUEUR"
+}
+_fen_marq() { sed -n "s/^$1=//p" "$FENETRE_MARQUEUR" 2>/dev/null | head -1; }
+_fen_marq_phase() {
+    [[ -e "$FENETRE_MARQUEUR" ]] || return 0
+    local tmp="${FENETRE_MARQUEUR}.$$"
+    sed "s/^phase=.*/phase=$1/" "$FENETRE_MARQUEUR" > "$tmp" && mv -f "$tmp" "$FENETRE_MARQUEUR"
+}
+
+# Un geste humain (« mailctl start|restart ») reprend la main : il retire le marqueur, la fenêtre le voit et laisse le
+# conteneur tourner. cmd_start, lui, n'y touche pas.
+# Tout « mailctl start|restart » pendant une fenêtre (donc aussi backupctl stop/start) cède la propriété : le conteneur
+# n'est plus remis en veille par la fenêtre. Trace dans /run : la fenêtre suivante le signale tant qu'il tourne.
+_fen_trace_cede() {
+    _fen_auto1 && return 0
+    printf 'date=%s\nraison=%s\n' "$(date '+%F %T')" "$1" > "$FENETRE_CEDE" 2>/dev/null || true
+}
+fenetre_cede() {
+    if [[ -e "$FENETRE_MARQUEUR" ]]; then
+        rm -f "$FENETRE_MARQUEUR" 2>/dev/null || true
+        _fen_journal warning "demarrage manuel pendant la fenetre : propriete cedee, le conteneur '$CONTAINER' restera en marche jusqu'a un arret manuel (lxc.start.auto = 0)"
+        _fen_trace_cede "demarrage manuel pendant la fenetre"
+    fi
+    return 0
+}
+
+# Abandon de propriété : le conteneur reste comme il est, le marqueur disparaît.
+_fen_ceder() {
+    _fen_journal warning "$1 : propriete cedee, le conteneur '$CONTAINER' est laisse tel quel (non remis en veille par la fenetre)"
+    _fen_trace_cede "$1"
+    FEN_PROPRIETAIRE=0
+    rm -f "$FENETRE_MARQUEUR"
+    trap - EXIT TERM INT HUP
+}
+
+# Arrêt vérifié : lxc-stop propre, deuxième essai, puis lxc-stop -k ; vrai seulement si l'état EXACT est STOPPED.
+_fen_arreter() {
+    _fen_lxc_stop 60 90 >/dev/null 2>&1 || true
+    [[ "$(_fen_etat)" == STOPPED ]] && return 0
+    _fen_journal warning "arret propre sans effet : deuxieme essai"
+    _fen_lxc_stop 30 45 >/dev/null 2>&1 || true
+    [[ "$(_fen_etat)" == STOPPED ]] && return 0
+    _fen_journal warning "arret force (lxc-stop -k)"
+    _fen_lxc_kill >/dev/null 2>&1 || true
+    [[ "$(_fen_etat)" == STOPPED ]]
+}
+
+# Fermeture, idempotente, utilisable seule (« mailctl fenetre-fermer », ExecStopPost) : n'arrête que si le marqueur existe,
+# que l'instance est LA NÔTRE (identité, ou à défaut démarrée après l'ouverture) et que lxc.start.auto vaut toujours 0.
+_fen_fermer_fenetre() {
+    [[ -e "$FENETRE_MARQUEUR" ]] || return 0
+    trap '' TERM INT HUP
+    local m_id m_ticks etat ident
+    m_id="$(_fen_marq identite)"; m_ticks="$(_fen_marq ticks)"
+    etat="$(_fen_etat)"
+    case "$etat" in
+        STOPPED) rm -f "$FENETRE_MARQUEUR"; _fen_journal info "conteneur '$CONTAINER' deja arrete : marqueur retire"; return 0 ;;
+        RUNNING) ;;
+        *) _fen_journal warning "etat du conteneur '$CONTAINER' indeterminable (${etat}) : marqueur conserve"; return 1 ;;
+    esac
+    if _fen_auto1; then
+        rm -f "$FENETRE_MARQUEUR"; _fen_journal info "lxc.start.auto = 1 : le conteneur n'est pas a nous"; return 0
+    fi
+    ident="$(_fen_identite)" || ident=""
+    if [[ -z "$ident" ]]; then
+        # Identité illisible : ce n'est PAS une preuve d'instance différente. Marqueur gardé, nouvel essai plus tard.
+        _fen_journal warning "identite de l'instance illisible : marqueur conserve, le conteneur '$CONTAINER' n'est pas touche (nouvel essai a la prochaine fermeture ou fenetre)"
+        return 1
+    fi
+    if [[ -n "$m_id" ]]; then
+        [[ "$ident" == "$m_id" ]] || { rm -f "$FENETRE_MARQUEUR"; _fen_journal info "instance differente de la notre : le conteneur '$CONTAINER' n'est pas touche"; return 0; }
+    else
+        [[ "$m_ticks" =~ ^[0-9]+$ && "${ident#*:}" -ge "$m_ticks" ]] \
+            || { rm -f "$FENETRE_MARQUEUR"; _fen_journal info "instance non prouvee comme la notre : le conteneur '$CONTAINER' n'est pas touche"; return 0; }
+    fi
+    # Dernière relecture avant le geste irréversible : un humain a pu reprendre la main depuis le début de la fermeture.
+    [[ -e "$FENETRE_MARQUEUR" ]] || { _fen_journal warning "marqueur retire juste avant l'arret : le conteneur '$CONTAINER' est laisse en marche"; return 0; }
+    if _fen_auto1; then rm -f "$FENETRE_MARQUEUR"; _fen_journal info "lxc.start.auto = 1 apparu : le conteneur n'est pas a nous"; return 0; fi
+    _fen_marq_phase fermeture
+    FEN_PROPRIETAIRE=0
+    _fen_journal info "fin de fenetre : remise en veille du conteneur '$CONTAINER'"
+    if _fen_arreter; then
+        rm -f "$FENETRE_MARQUEUR"
+        _antispam_audit "fenetre_fermee"
+        return 0
+    fi
+    _fen_journal err "conteneur '$CONTAINER' toujours en marche apres arret force : marqueur conserve"
+    return 1
+}
+_fen_sortie() { [[ "$FEN_PROPRIETAIRE" == 1 ]] && _fen_fermer_fenetre; return 0; }
+_fen_signal() { exit 143; }
+
+# Garde mémoire commune à toutes les phases. 1 = arrêt demandé : sous le seuil critique tout de suite, sous
+# arret_memoire_mo (ou mesure illisible) sur 4 contrôles de suite.
+_fen_garde_memoire() {
+    local mem; mem="$(_fen_mem_mo)"
+    if [[ "$mem" =~ ^[0-9]+$ ]]; then
+        if (( mem < FENETRE_CRITIQUE_MO )); then
+            _fen_journal warning "memoire ${mem} Mo sous le seuil critique (${FENETRE_CRITIQUE_MO} Mo) : arret immediat"
+            FEN_MEMOIRE_ARRET=1; return 1
+        fi
+        if (( mem < FEN_ARRET_MEM )); then FEN_BAS=$(( FEN_BAS + 1 )); else FEN_BAS=0; fi
+    else
+        FEN_BAS=$(( FEN_BAS + 1 ))
+    fi
+    if (( FEN_BAS >= 4 )); then
+        _fen_journal warning "memoire ${mem:-illisible} Mo < ${FEN_ARRET_MEM} Mo sur 4 controles : arret anticipe"
+        FEN_MEMOIRE_ARRET=1; return 1
+    fi
+    return 0
+}
+
+# Contrôle de propriété, une fois par tour. Retourne 1 (et cède) si le conteneur n'est plus à nous : marqueur retiré,
+# lxc.start.auto passé à 1, autre instance, ou STOPPED exact deux fois de suite. Un lxc-info en échec ne cède jamais.
+_fen_controle() {
+    [[ -e "$FENETRE_MARQUEUR" ]] || { _fen_ceder "marqueur retire : le proprietaire reprend la main"; return 1; }
+    _fen_auto1 && { _fen_ceder "lxc.start.auto = 1 apparu"; return 1; }
+    local etat ident
+    etat="$(_fen_etat)"
+    case "$etat" in
+        RUNNING)
+            FEN_ARRETE=0
+            if [[ -n "$FEN_IDENT" ]]; then
+                ident="$(_fen_identite)" || ident=""
+                if [[ -n "$ident" && "$ident" != "$FEN_IDENT" ]]; then _fen_ceder "autre instance du conteneur"; return 1; fi
+            fi ;;
+        STOPPED)
+            FEN_ARRETE=$(( FEN_ARRETE + 1 ))
+            if (( FEN_ARRETE >= 2 )); then
+                if (( FEN_SMTP_PHASE )); then
+                    _fen_journal err "conteneur '$CONTAINER' arrete pendant l'attente du port 25 : echec de l'ouverture"
+                    FEN_PROPRIETAIRE=0; rm -f "$FENETRE_MARQUEUR"; trap - EXIT TERM INT HUP
+                    return 2
+                fi
+                _fen_ceder "conteneur arrete par un autre outil"; return 1
+            fi ;;
+        *) : ;;
+    esac
+    return 0
+}
+
+# Courrier ACTIF (« * » après l'identifiant) dans la file Postfix ; le différé n'est pas attendu.
+_fen_file_active() {
+    _fen_attach postqueue -p 2>/dev/null | grep -cE '^[0-9A-Za-z]+\*' || true
+}
+
+cmd_fenetre_fermer() {
+    exec 9>"$FENETRE_LOCK" || { error "verrou $FENETRE_LOCK impossible"; return 1; }
+    flock -n 9 || { log "fenetre en cours : rien a fermer"; return 0; }
+    _fen_fermer_fenetre
+}
+
+cmd_fenetre() {
+    local duree_arg="" motif="fenetre planifiee"
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --duree) duree_arg="${2:-}"; shift 2 || { error "--duree attend une valeur"; return 2; } ;;
+            --motif) motif="${2:-}"; shift 2 || { error "--motif attend une valeur"; return 2; } ;;
+            *) error "option inconnue"; return 2 ;;
+        esac
+    done
+    motif="$(printf '%s' "$motif" | LC_ALL=C tr -cd '[:print:]' | tr -d '\\' | cut -c1-80)"
+    [[ -n "$motif" ]] || motif="fenetre planifiee"
+
+    if [[ "$(config_get_section "fenetre" "actif" "false")" != "true" ]]; then
+        log "fenetre inactive ([fenetre] actif = false) : rien a faire"
+        return 0
+    fi
+    local duree_min memoire_min charge_max duree_s
+    duree_min="$(_fen_entier "${duree_arg:-$(config_get_section "fenetre" "duree_min" 90)}" 90 10 240)"
+    memoire_min="$(_fen_entier "$(config_get_section "fenetre" "memoire_min_mo" 1400)" 1400 500 8192)"
+    charge_max="$(_fen_entier "$(config_get_section "fenetre" "charge_max" 25)" 25 1 1000)"
+    FEN_ARRET_MEM="$(_fen_entier "$(config_get_section "fenetre" "arret_memoire_mo" 350)" 350 150 4000)"
+    duree_s="${FENETRE_DUREE_S:-$(( duree_min * 60 ))}"
+    FEN_BAS=0 FEN_ARRETE=0 FEN_MEMOIRE_ARRET=0 FEN_IDENT=""
+
+    # Une seule fenêtre à la fois ; le descripteur 9 est fermé pour tout fils.
+    exec 9>"$FENETRE_LOCK" || { error "verrou $FENETRE_LOCK impossible"; return 1; }
+    if ! flock -n 9; then
+        log "fenetre deja en cours : rien a faire"
+        return 0
+    fi
+
+    if ! lxc_exists "$CONTAINER"; then
+        log "conteneur mail '$CONTAINER' absent : rien a faire"
+        return 0
+    fi
+    # Marqueur périmé d'une fenêtre qui n'a pas pu se fermer (crash, KILL) : adopté et fermé, jamais ignoré.
+    if [[ -e "$FENETRE_MARQUEUR" ]]; then
+        _fen_journal warning "marqueur d'une fenetre precedente : fermeture"
+        _fen_fermer_fenetre || { error "fenetre precedente non fermee : on n'en ouvre pas une autre"; return 1; }
+        trap - TERM INT HUP
+    fi
+    local etat
+    etat="$(_fen_etat)"
+    case "$etat" in
+        STOPPED) rm -f "$FENETRE_CEDE" ;;
+        RUNNING)
+            log "conteneur mail '$CONTAINER' deja en marche : il n'est pas a nous, rien a faire"
+            if [[ -r "$FENETRE_CEDE" ]]; then
+                _fen_journal warning "conteneur laisse en marche depuis la cession de propriete ($(tr '\n' ' ' < "$FENETRE_CEDE")) : a arreter a la main (lxc.start.auto = 0)"
+            fi
+            return 0 ;;
+        ERREUR) _fen_journal warning "etat du conteneur '$CONTAINER' indeterminable (lxc-info en echec) : abandon"; return 1 ;;
+        *) log "conteneur mail '$CONTAINER' en transition (${etat}) : rien a faire"; return 0 ;;
+    esac
+    if _fen_auto1; then
+        log "conteneur mail '$CONTAINER' en demarrage automatique (lxc.start.auto = 1) : gere ailleurs, rien a faire"
+        return 0
+    fi
+
+    # Garde de pression : mesure illisible = refus ; nouvelle chance toutes les 60 s, 10 min au plus.
+    local attendu=0 pas_att="${FENETRE_PAS_ATTENTE:-60}" max_att="${FENETRE_ATTENTE_MAX:-600}" mem charge ok
+    while :; do
+        mem="$(_fen_mem_mo)"; charge="$(_fen_charge)"; ok=0
+        if [[ "$mem" =~ ^[0-9]+$ && "$charge" =~ ^[0-9]+([.][0-9]+)?$ ]] && (( mem >= memoire_min )) \
+           && awk -v c="$charge" -v m="$charge_max" 'BEGIN { exit !(c <= m) }'; then ok=1; fi
+        (( ok )) && break
+        if awk -v a="$attendu" -v m="$max_att" 'BEGIN { exit !(a >= m) }'; then
+            error "fenetre abandonnee : memoire ${mem:-illisible} Mo (min ${memoire_min}), charge ${charge:-illisible} (max ${charge_max})"
+            logger -t secubox-mail -p mail.warning "fenetre : abandonnee apres ${attendu}s, memoire ${mem:-illisible} Mo, charge ${charge:-illisible} (#3925)" 2>/dev/null || true
+            return 1
+        fi
+        log "pression (memoire ${mem:-illisible} Mo, charge ${charge:-illisible}) : nouvelle tentative dans ${pas_att}s"
+        _fen_sleep "$pas_att"
+        attendu="$(awk -v a="$attendu" -v p="$pas_att" 'BEGIN { print a + p }')"
+    done
+
+    # Nouvelle vérification JUSTE avant d'écrire le marqueur : pendant l'attente quelqu'un a pu démarrer le conteneur.
+    etat="$(_fen_etat)"
+    if [[ "$etat" != STOPPED ]]; then
+        _fen_journal info "conteneur '$CONTAINER' non arrete apres l'attente (${etat}) : il n'est pas a nous, abandon"
+        return 0
+    fi
+    if _fen_auto1; then log "lxc.start.auto = 1 apparu : abandon"; return 0; fi
+
+    FEN_DEBUT="$(date +%s)"; FEN_MOTIF="$motif"; FEN_FIN=$(( FEN_DEBUT + duree_s )); FEN_TICKS="$(_fen_ticks)"
+    _fen_marq_ecrire ouverture "" || { error "marqueur impossible"; return 1; }
+    FEN_PROPRIETAIRE=1
+    trap _fen_sortie EXIT
+    trap _fen_signal TERM INT HUP
+    _fen_journal info "ouverture de fenetre (${motif}) : ${duree_s}s, memoire ${mem} Mo, charge ${charge}"
+    _antispam_audit "fenetre_ouverte"
+
+    # Démarrage direct, relu juste avant : marqueur encore là, état STOPPED exact ; « déjà en marche » = pas à nous.
+    if [[ "$(_fen_etat)" != STOPPED ]]; then _fen_ceder "conteneur non arrete juste avant le demarrage"; return 0; fi
+    [[ -e "$FENETRE_MARQUEUR" ]] || { _fen_ceder "marqueur retire avant le demarrage : le proprietaire reprend la main"; return 0; }
+    if ! _fen_lxc_start >/dev/null 2>&1; then
+        if [[ "$(_fen_etat)" == RUNNING ]]; then _fen_ceder "conteneur deja en marche (demarre par un autre)"; return 0; fi
+        _fen_journal warning "demarrage du conteneur '$CONTAINER' en echec"
+        _fen_fermer_fenetre || true
+        return 1
+    fi
+    local _w
+    for _w in 1 2 3 4 5 6 7 8 9 10; do
+        [[ "$(_fen_etat)" == RUNNING ]] && break
+        _fen_sleep "${FENETRE_PAS_IDENT:-1}"
+    done
+    if [[ "$(_fen_etat)" != RUNNING ]]; then
+        _fen_journal warning "le conteneur '$CONTAINER' n'est pas passe a RUNNING apres le demarrage"
+        _fen_fermer_fenetre || true
+        return 1
+    fi
+    # Identité de CETTE instance ; démarrée avant notre appel = pas la nôtre (course avec un autre outil).
+    local ident=""
+    for _ in 1 2 3 4 5; do ident="$(_fen_identite)" && break; ident=""; _fen_sleep "${FENETRE_PAS_IDENT:-1}"; done
+    if [[ -n "$ident" && "$FEN_TICKS" =~ ^[0-9]+$ && "${ident#*:}" -lt "$FEN_TICKS" ]]; then
+        _fen_ceder "conteneur demarre par un autre avant nous"
+        return 0
+    fi
+    FEN_IDENT="$ident"
+    # Le marqueur peut avoir été retiré pendant l'ouverture (« mailctl start » humain) : jamais le recréer.
+    [[ -e "$FENETRE_MARQUEUR" ]] || { _fen_ceder "marqueur retire pendant l'ouverture : le proprietaire reprend la main"; return 0; }
+    _fen_marq_ecrire ouverture "$ident"
+
+    # SMTP : le port 25 doit répondre ; mêmes gardes (propriété, mémoire) que pendant la tenue.
+    local rc t=0 pas_smtp="${FENETRE_PAS_SMTP:-5}" max_smtp="${FENETRE_SMTP_MAX:-300}" smtp_ko=0
+    FEN_SMTP_PHASE=1
+    until _fen_smtp_repond; do
+        _fen_controle; rc=$?
+        case "$rc" in 1) return 0 ;; 2) return 1 ;; esac
+        _fen_garde_memoire || break
+        if awk -v a="$t" -v m="$max_smtp" 'BEGIN { exit !(a >= m) }'; then
+            _fen_journal warning "le port 25 de ${LXC_IP} ne repond pas apres ${t}s : arret du conteneur"
+            smtp_ko=1; break
+        fi
+        _fen_sleep "$pas_smtp"
+        t="$(awk -v a="$t" -v p="$pas_smtp" 'BEGIN { print a + p }')"
+    done
+    if (( smtp_ko )); then _fen_fermer_fenetre; local rc=$?; trap - EXIT TERM INT HUP; (( rc )) || rc=1; return "$rc"; fi
+    FEN_SMTP_PHASE=0
+    # La phase « ouverture » dure jusqu'à la réponse du port 25 : la veille reste muette jusque-là.
+    (( FEN_MEMOIRE_ARRET )) || { _fen_marq_phase ouverte; _fen_journal info "relais SMTP ${LXC_IP}:25 disponible"; }
+
+    # Tenue de la fenêtre : un contrôle toutes les 15 s.
+    local pas="${FENETRE_PAS:-15}"
+    while (( ! FEN_MEMOIRE_ARRET )) && (( $(date +%s) < FEN_FIN )); do
+        _fen_sleep "$pas"
+        _fen_controle || return 0
+        _fen_garde_memoire || break
+    done
+
+    # Vidange : jamais couper Postfix sur du courrier actif (bornée) ; sautée après un arrêt pour mémoire.
+    if (( ! FEN_MEMOIRE_ARRET )); then
+        local v=0 pas_v="${FENETRE_PAS_VIDANGE:-15}" max_v="${FENETRE_VIDANGE_MAX:-600}" n
+        while n="$(_fen_file_active)"; [[ "${n:-0}" -gt 0 ]]; do
+            if awk -v a="$v" -v m="$max_v" 'BEGIN { exit !(a >= m) }'; then
+                _fen_journal warning "file Postfix encore active (${n}) apres ${v}s : arret quand meme"
+                break
+            fi
+            _fen_controle || return 0
+            _fen_garde_memoire || break
+            _fen_sleep "$pas_v"
+            v="$(awk -v a="$v" -v p="$pas_v" 'BEGIN { print a + p }')"
+        done
+    else
+        _antispam_audit "fenetre_arret_memoire"
+    fi
+
+    _fen_fermer_fenetre
+    local rc=$?
+    trap - EXIT TERM INT HUP
+    return "$rc"
+}
+
 
 cmd_antispam_apprentissage() {
     local wc="$WEBMAIL_CONTAINER"
@@ -785,7 +1306,10 @@ cmd_webmail_comptes() {
 }
 
 # ── Rapatriement d'une boîte IMAP distante (#3033) ───────────────────────────
-# `doveadm sync -R` avec le backend imapc de Dovecot, DANS le conteneur mail : rien à installer. Les identifiants de la
+# `doveadm sync -1 -R` avec le backend imapc de Dovecot, DANS le conteneur mail : rien à installer. À SENS UNIQUE (#3693),
+# de la boîte distante vers la boîte locale : en double sens, dsync voulait accorder le GUID des dossiers créés des deux
+# côtés (Sent), ce que imapc ne sait pas faire — « Backend didn't update mailbox Sent GUID », échec à chaque passage
+# depuis le 06/11 sur gk2. `-1` ne supprime rien en local et ne renvoie rien vers la boîte distante. Les identifiants de la
 # boîte distante sont gardés par la box (root, 0600) — c'est le prix d'une synchronisation sans la personne devant son
 # écran, et le volet de la page le dit. Le mot de passe ne passe jamais en argument de mailctl : stdin ou MAILCTL_PASSWORD.
 IMAP_SYNC_DIR="/etc/secubox/secrets/mail/imap-sync"
@@ -846,27 +1370,73 @@ PY
             ;;
         run)
             local cible="${1:-}" f rc=0
-            # Jamais provisionné (#3185) : rien à rapatrier ; provisionné mais arrêté : panne.
+            # Jamais provisionné (#3185) : rien à rapatrier. Arrêté ou endormi (hors profil, sommeil, #3826) : pour la
+            # minuterie (passage sans cible), rien à faire et jamais de réveil ; le rapatriement reprend au premier passage
+            # qui le trouve en marche. Un passage demandé pour UNE boîte (geste de l'administrateur) reste une erreur.
             lxc_exists "$CONTAINER" || { log "imap-sync run : conteneur $CONTAINER non provisionné, rien à rapatrier"; return 0; }
-            lxc_running "$CONTAINER" || { error "imap-sync run : conteneur $CONTAINER à l'arrêt"; return 1; }
+            if ! lxc_running "$CONTAINER"; then
+                if [ -n "$cible" ]; then error "imap-sync run : conteneur $CONTAINER à l'arrêt"; return 1; fi
+                log "imap-sync run : rien à faire : conteneur $CONTAINER arrêté"; return 0
+            fi
             install -d -m 0700 "$IMAP_SYNC_ETAT"
             for f in "$IMAP_SYNC_DIR"/*.json; do
                 [ -f "$f" ] || continue
                 local lu; lu=$(basename "$f" .json)
                 [ -z "$cible" ] || [ "$cible" = "$lu" ] || continue
-                local host port user mdp debut fin sortie ok
-                eval "$(python3 -c 'import json,shlex,sys; c=json.load(open(sys.argv[1])); print("host=%s port=%s user=%s mdp=%s" % tuple(shlex.quote(str(c.get(k,""))) for k in ("host","port","user","password")))' "$f")"
+                local host user debut fin sortie ok conf
+                eval "$(python3 -c 'import json,shlex,sys; c=json.load(open(sys.argv[1])); print("host=%s user=%s" % tuple(shlex.quote(str(c.get(k,""))) for k in ("host","user")))' "$f")"
                 debut=$(date +%s)
-                # imapc_password en option de doveadm : visible le temps de la commande dans le ps DU CONTENEUR, pas sur l'hôte.
-                if sortie=$(lxc_attach "$CONTAINER" doveadm -o mail_fsync=never -o "imapc_host=$host" -o "imapc_port=$port" -o "imapc_user=$user" \
-                        -o "imapc_password=$mdp" -o imapc_ssl=imaps -o ssl_client_ca_dir=/etc/ssl/certs -o "imapc_features=rfc822.size fetch-headers" \
-                        sync -R -u "$lu" imapc: 2>&1); then ok=true; else ok=false; rc=1; fi
-                fin=$(date +%s)
-                python3 - "$IMAP_SYNC_ETAT/$lu.json" "$ok" "$((fin-debut))" "$(printf '%s' "$sortie" | tail -c 600)" <<'PY'
+                # #3760 : fenêtre de rapatriement. Sans `-t`, dsync charge en mémoire la liste ENTIÈRE de la boîte distante
+                # (INBOX de ~307 000 messages sur gk2 : ~250 Mo, tué par le plafond du conteneur à chaque passage). L'historique
+                # est rapatrié une fois ; ensuite on ne demande que les messages reçus depuis le dernier succès moins 3 jours
+                # (14 jours sans succès connu). MAILCTL_IMAP_DEPUIS=<horodatage unix> force la fenêtre (reprise complète : 0).
+                local depuis
+                depuis=$(python3 - "$IMAP_SYNC_ETAT/$lu.json" "$debut" "${MAILCTL_IMAP_DEPUIS:-}" <<'PY'
 import datetime, json, sys
-f, ok, duree, msg = sys.argv[1:]
-json.dump({"dernier": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "ok": ok == "true",
-           "duree_s": int(duree), "message": msg.strip()}, open(f, "w"))
+f, maintenant, force = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+if force.isdigit():
+    print(int(force)); sys.exit()
+try:
+    ok = datetime.datetime.fromisoformat(json.load(open(f))["dernier_ok"]).timestamp()
+    print(max(0, int(ok) - 3 * 86400))
+except (OSError, ValueError, KeyError, TypeError):
+    print(maintenant - 14 * 86400)
+PY
+)
+                # #3760 : index imapc SUR DISQUE. Avec la destination nue `imapc:`, l'index de la boîte distante est
+                # tenu en mémoire et reconstruit à chaque passage (FETCH de tous les UID) : la fenêtre seule ne suffit pas.
+                # Sur disque, il est persistant et chaque passage ne demande que ce qui a changé.
+                local index="/var/vmail/.imapc-index/$lu"
+                lxc_attach "$CONTAINER" install -d -o vmail -g mail -m 0700 /var/vmail/.imapc-index "$index"
+                local -a fenetre=()
+                [[ "$depuis" =~ ^[0-9]+$ ]] && [ "$depuis" -gt 0 ] && fenetre=(-t "$depuis")
+                # #3739 : JAMAIS le mot de passe en argument. `ps` sur l'HÔTE voit les processus des conteneurs : un
+                # `-o imapc_password=…` y était lisible par tout compte de la box. Les réglages imapc passent par
+                # l'entrée standard vers un fichier 0600 du conteneur (umask 077), inclus par `doveadm -c`, effacé après.
+                conf="/run/secubox-imapc-$lu.conf"
+                python3 -c '
+import json, sys
+c = json.load(open(sys.argv[1]))
+q = lambda v: "\"" + str(v).replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+print("!include /etc/dovecot/dovecot.conf")
+for k, cle in (("host", "imapc_host"), ("port", "imapc_port"), ("user", "imapc_user"), ("password", "imapc_password")):
+    print(cle, "=", q(c.get(k, "")))
+' "$f" | lxc_attach "$CONTAINER" sh -c "umask 077; cat > '$conf'"
+                if sortie=$(lxc_attach "$CONTAINER" doveadm -c "$conf" -o mail_fsync=never -o imapc_ssl=imaps -o ssl_client_ca_dir=/etc/ssl/certs \
+                        -o "imapc_features=rfc822.size fetch-headers" sync -1 -R "${fenetre[@]}" -u "$lu" "imapc:$index" 2>&1); then ok=true; else ok=false; rc=1; fi
+                lxc_attach "$CONTAINER" rm -f "$conf" || true
+                fin=$(date +%s)
+                python3 - "$IMAP_SYNC_ETAT/$lu.json" "$ok" "$((fin-debut))" "$(printf '%s' "$sortie" | tail -c 600)" "$depuis" <<'PY'
+import datetime, json, sys
+f, ok, duree, msg, depuis = sys.argv[1:]
+maintenant = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+try:
+    avant = json.load(open(f)).get("dernier_ok")
+except (OSError, ValueError, AttributeError):
+    avant = None
+# #3760 : « dernier_ok » survit aux échecs, c'est lui qui borne la fenêtre du passage suivant.
+json.dump({"dernier": maintenant, "ok": ok == "true", "dernier_ok": maintenant if ok == "true" else avant,
+           "depuis": int(depuis), "duree_s": int(duree), "message": msg.strip()}, open(f, "w"))
 PY
                 log "imap-sync : $lu ← $user@$host : $([ "$ok" = true ] && echo ok || echo ECHEC) en $((fin-debut)) s"
             done
@@ -1056,6 +1626,18 @@ cmd_status() {
         echo -e "  Status:    ${YELLOW}Stopped${NC}"
     else
         echo -e "  Status:    ${RED}Not installed${NC}"
+    fi
+    echo ""
+
+    # Fenêtre de relance planifiée (#3925)
+    if [[ -e "$FENETRE_MARQUEUR" ]]; then
+        local _fm _ff _fp
+        _fm="$(_fen_marq motif)"; _ff="$(_fen_marq fin)"; _fp="$(_fen_marq phase)"
+        echo -e "  Fenêtre:   ${GREEN}ouverte${NC} (${_fm:-?}, ${_fp:-?}) jusqu'à $(date -d "@${_ff:-0}" '+%F %T' 2>/dev/null || echo '?')"
+    elif [[ "$(config_get_section "fenetre" "actif" "false")" == "true" ]]; then
+        echo "  Fenêtre:   planifiée (secubox-mail-fenetre.timer)"
+    else
+        echo "  Fenêtre:   inactive ([fenetre] actif = false)"
     fi
     echo ""
 
@@ -1717,6 +2299,53 @@ cmd_antivirus() {
     esac
 }
 
+# Antispam rspamd désactivable (#3845). rspamd est le milter de Postfix : il filtre l'entrant ET signe en DKIM le
+# sortant (et porte l'antivirus). « off » retire d'abord les milters (Postfix n'appelle plus un service arrêté), puis
+# arrête et désactive rspamd ; « on » fait l'inverse. L'état vit dans le conteneur (unité + milters), rien à garder
+# ailleurs : une mise à jour du paquet ne le réactive pas (configure_rspamd_milter ne tourne qu'à l'installation).
+MILTER_RSPAMD="inet:127.0.0.1:11332"
+_antispam_audit() {
+    local journal="${SECUBOX_AUDIT_LOG:-/var/log/secubox/audit.log}"
+    printf '{"ts":"%s","module":"mail","action":"%s","acteur":"%s"}\n' \
+        "$(date -u +%FT%TZ)" "$1" "${SUDO_USER:-$(id -un)}" >> "$journal" 2>/dev/null || true
+}
+cmd_antispam() {
+    local m
+    case "${1:-status}" in
+        on|off) lxc_running "$CONTAINER" || { error "conteneur mail '$CONTAINER' a l'arret"; return 1; } ;;
+    esac
+    case "${1:-status}" in
+        on)
+            lxc_attach "$CONTAINER" sh -c 'systemctl reset-failed rspamd 2>/dev/null; systemctl enable --now rspamd' >/dev/null 2>&1 \
+                || { error "rspamd n'a pas demarre : milters laisses vides"; return 1; }
+            lxc_attach "$CONTAINER" postconf -e "smtpd_milters=$MILTER_RSPAMD" "non_smtpd_milters=$MILTER_RSPAMD" \
+                && lxc_attach "$CONTAINER" postfix reload >/dev/null 2>&1 \
+                || { error "milters non poses dans Postfix"; return 1; }
+            _antispam_audit antispam_active
+            log "antispam active (rspamd : filtrage entrant, signature DKIM sortante)"
+            ;;
+        off)
+            lxc_attach "$CONTAINER" postconf -e "smtpd_milters=" "non_smtpd_milters=" \
+                && lxc_attach "$CONTAINER" postfix reload >/dev/null 2>&1 \
+                || { error "milters non retires : rspamd laisse en marche"; return 1; }
+            lxc_attach "$CONTAINER" systemctl disable --now rspamd >/dev/null 2>&1 || warn "rspamd non arrete"
+            _antispam_audit antispam_desactive
+            log "antispam desactive : courrier entrant non filtre, sortant NON signe en DKIM"
+            ;;
+        status)
+            if ! lxc_running "$CONTAINER"; then echo "conteneur=arrete"; return 0; fi
+            m="$(lxc_attach "$CONTAINER" postconf -h smtpd_milters 2>/dev/null)"
+            echo "rspamd_unite=$(lxc_attach "$CONTAINER" systemctl is-enabled rspamd 2>/dev/null || true)"
+            echo "rspamd_actif=$(lxc_attach "$CONTAINER" systemctl is-active rspamd 2>/dev/null || true)"
+            if [[ "$m" == *"$MILTER_RSPAMD"* ]]; then echo "milter=branche"; else echo "milter=absent"; fi
+            ;;
+        *)
+            error "usage: mailctl antispam on|off|status"
+            return 1
+            ;;
+    esac
+}
+
 # ============================================================================
 # Logs
 # ============================================================================
@@ -1756,6 +2385,8 @@ Service:
   start                Start mail services
   stop                 Stop mail services
   restart              Restart mail services
+  fenetre [--duree MIN] [--motif TXT]
+                       Fenêtre de relance planifiée : éveille le conteneur arrêté, puis le remet en veille (#3925)
 
 Users:
   user add <email>     Add mail user
@@ -1981,9 +2612,9 @@ case "${1:-}" in
     # Phase 2 — Rspamd
     rspamd)      shift; cmd_rspamd "$@" ;;
     # Service control
-    start)       shift; cmd_start "$@" ;;
+    start)       shift; fenetre_cede; cmd_start "$@" ;;
     stop)        shift; cmd_stop "$@" ;;
-    restart)     shift; cmd_restart "$@" ;;
+    restart)     shift; fenetre_cede; cmd_restart "$@" ;;
     # Users and aliases
     user)        shift; cmd_user "$@" ;;
     user-repair) shift; cmd_user_repair "$@" ;;
@@ -1997,6 +2628,7 @@ case "${1:-}" in
     ssl)         shift; cmd_ssl "$@" ;;
     dkim)        shift; cmd_dkim "$@" ;;
     antivirus)   shift; cmd_antivirus "$@" ;;
+    antispam)    shift; cmd_antispam "$@" ;;
     dns-setup)   cmd_dns_setup ;;
     # Diagnostics
     logs)        shift; cmd_logs "$@" ;;
@@ -2013,6 +2645,9 @@ case "${1:-}" in
     antispam-apprentissage) cmd_antispam_apprentissage ;;
     redis)       cmd_redis ;;
     services)    cmd_services ;;
+    veille)      cmd_veille ;;
+    fenetre)     shift; cmd_fenetre "$@" ;;
+    fenetre-fermer) cmd_fenetre_fermer ;;
     webmail)     cmd_webmail ;;
     sync)        cmd_sync ;;
     # Help

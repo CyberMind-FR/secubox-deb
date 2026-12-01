@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Deception Center (#4110) : que faire des propositions d'actord (adresses retenues au cran TARPIT).
+#   propose : elles sont montrées dans l'onglet Deception, personne n'est détourné sans clic (défaut) ;
+#   auto    : l'API du WAF les détourne elle-même vers un décor (wafctl leurre), une fois chacune, chaque geste audité.
+# Jamais une adresse signalée en faux positif, ni privée, ni d'une plage protégée (wafctl refuse).
+mode = "propose"
+# Durée d'un détournement automatique (s, 3 600 à 604 800).
+duree_s = 86400
+# Au plus tant de détournements automatiques par heure glissante (1 à 500).
+max_heure = 50
+# Risque minimal d'actord pour un détournement automatique (0 à 100).
+risque_min = 0

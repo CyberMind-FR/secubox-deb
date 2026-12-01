@@ -1,8 +1,131 @@
-secubox-hub (1.12.57-1~trixie1) trixie; urgency=medium
+secubox-hub (1.13.4-1~trixie1) trixie; urgency=medium
 
   * espaces.json : l'entrée de menu companion (appli Android, secubox-companion) rejoint l'espace Système (ref #3683).
 
  -- Gérald Kerma <devel@cybermind.fr>  Thu, 12 Nov 2026 12:20:00 +0100
+
+secubox-hub (1.13.3-1~trixie1) trixie; urgency=medium
+
+  * /health/ (ref #4149) : bloc « WAF — test dynamique » repliable, fermé s'il est sain,
+    ouvert au passage en échec ; le verdict nomme le test fautif et son code HTTP (fin de
+    « voir le détail », qui ne menait nulle part). Le bouton Rejouer ne replie plus le bloc.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 08:11:25 +0100
+
+secubox-hub (1.13.2-1~trixie1) trixie; urgency=medium
+
+  * Barre d état du bas retirée (CPU, MEM, DISK, Uptime) et sa marge de
+    40 px ; window.SBX_BARRE_ETAT = true la remet (ref #4045).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 06:44:11 +0100
+
+secubox-hub (1.13.1-1~trixie1) trixie; urgency=medium
+
+  * Tâches de fond (ref #4036) : secubox-netstats et secubox-nft-cache passe(nt) dans la file FIFO à
+    concurrence bornée de secubox-core (/usr/lib/secubox/tache-fifo, au plus
+    2 collectes à la fois, abandon propre au-delà de l'attente) et dans la
+    tranche basse priorité secubox-taches.slice (CPUWeight/IOWeight 20).
+    Dépend de secubox-core (>= 1.8.50~).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 12:00:00 +0100
+
+secubox-hub (1.13.0-1~trixie1) trixie; urgency=medium
+
+  * Graphiques vivants (ref #3945, maquette validée) : composant partagé
+    /shared/pouls.js (cartes, compteurs, barres), sans bibliothèque. Une mesure
+    bat au présent, recule sur ses dernières mesures réelles (date écrite),
+    rebondit et revient ; une seule à la fois ; arrêt au survol, hors écran,
+    onglet caché, mouvement réduit et au bouton « vivant / fixe ». Sans
+    historique, rien ne bouge. API dans le README, tests node et navigateur.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 12:00:00 +0100
+
+secubox-hub (1.12.65-1~trixie1) trixie; urgency=medium
+
+  * Page Santé : avertissements du diagnostic, dont les administrateurs actifs
+    sans mot de passe (un nombre, jamais un nom) (ref #3708).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 12:00:00 +0100
+
+secubox-hub (1.12.64-1~trixie1) trixie; urgency=medium
+
+  * espaces.json : ai (Services), datascope (Surveillance) et garde
+    (Protection), jusqu'ici dans « autre » (ref #3946).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:40:00 +0100
+
+secubox-hub (1.12.63-1~trixie1) trixie; urgency=medium
+
+  * Dé du menu (copie de secubox-webos, ref #3938) : face verte redressée, fusée
+    rouge tournée de 180°.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 03:45:00 +0100
+
+secubox-hub (1.12.62-1~trixie1) trixie; urgency=medium
+
+  * Parent /var/log/secubox laissé à root : plus de LogsDirectory=secubox ni
+    de réattribution en postinst ; journaux du service pré-créés (ref #3916).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 10:38:19 +0100
+
+secubox-hub (1.12.61-1~trixie1) trixie; urgency=medium
+
+  * Cadence (ref #3891) : aucune requête périodique onglet caché ; LED du menu
+    toutes les 15 s (au lieu de 5) ; carte Lyrion du Hall idem. Une page
+    oubliée ouverte chargeait gk2 toutes les 2,5 s.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 13:23:38 +0100
+
+secubox-hub (1.12.60-1~trixie1) trixie; urgency=medium
+
+  * Pages d'erreur nginx (ref #3885) : toutes au dessin de la mire de
+    télévision validé, générées par scripts/pages-erreur.py (un modèle, une
+    table des codes). Nouvelle page 404 et snippet à part
+    secubox-errorpages-404.conf, jamais dans secubox-errorpages.conf : ce
+    dernier est inclus là où proxy_intercept_errors est actif, une 404 y
+    remplacerait le JSON des API. 503 : rafraîchissement 15 s gardé. Copies
+    .http jamais installées retirées.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 11:07:18 +0100
+
+secubox-hub (1.12.59-1~trixie1) trixie; urgency=medium
+
+  * Bouton d'état du module (#3812) : /shared/etat-module.js et
+    /shared/etat-module.css, chargés par sidebar.js (même origine, aucun
+    gestionnaire ni style en ligne, DOM sans innerHTML). Dans l'en-tête de
+    chaque page de module, avant « ⟳ Actualiser » : pastille Éveillé,
+    Endormi, Arrêté, En échec, Dépendance en panne ; au clic, panneau
+    (politique, unités, dépendances), Réveiller (session) et Endormir
+    (administrateur, confirmation dans le panneau). Module de la page :
+    attribut data-sbx-module ou <meta name="secubox-module">, sinon l'entrée
+    de menu au plus long préfixe, sinon le premier segment ; aucun module
+    connu de /api/v1/profiles/lifecycles : rien n'est affiché.
+  * Badge « HORS LIGNE » d'une page : la vraie raison s'affiche à côté
+    (endormi + Réveiller, service arrêté, unité en échec, dépendance
+    endormie ou en panne, raison inconnue). « endormi » seulement si l'API
+    de secubox-profiles le dit (ref #3812).
+  * Sans session d'administration : seulement ce que /lifecycles donne,
+    jamais de bouton Endormir. Inactif en ?demo=1.
+  * Lit GET /api/v1/profiles/module/{id} (secubox-profiles >= 0.29.0) ; sans
+    elle, la pastille retombe sur /lifecycles.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 12:00:00 +0100
+
+secubox-hub (1.12.58-1~trixie1) trixie; urgency=medium
+
+  * espaces.json : la nouvelle entrée de menu pilotage-console (Console de pilotage du maître du parc, #3702)
+    rangée dans « systeme », objet BOX, comme fleet.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 14 Nov 2026 12:00:00 +0100
+
+secubox-hub (1.12.57-1~trixie1) trixie; urgency=medium
+
+  * espaces.json : la nouvelle entrée de menu searxng (métamoteur interne, composant de
+    secubox-metanews) rangée dans « services », comme yacy (ref #3581).
+  * espaces.json : entrée yacy retirée (module retiré, ref #3581) ; l'icône du menu latéral
+    de /yacy/ passe à /searxng/.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 12 Nov 2026 12:00:00 +0100
 
 secubox-hub (1.12.56-1~trixie1) trixie; urgency=medium
 

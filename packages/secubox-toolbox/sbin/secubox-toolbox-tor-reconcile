@@ -99,6 +99,14 @@ _apply_set() {  # $1=setname; members comma-joined on stdin
 # boots reading %include torrc.d/*.conf with neither present → a direct,
 # unbridged connection (fails in exactly the censored network obfs4 exists
 # for), with nothing to reload it afterwards.
+# Empreinte des drop-ins torrc écrits par ce script (#4141) : absent et vide se distinguent.
+_empreinte_torrc() {
+  local f
+  for f in "$EXIT_CC_DROPIN" "$BRIDGES_DROPIN"; do
+    if [ -f "$f" ]; then printf '%s\n' "$f"; cat "$f"; else printf '%s absent\n' "$f"; fi
+  done | sha256sum | cut -d' ' -f1
+}
+
 _write_torrc_dropins() {
   local cc_stanza br
   cc_stanza="$(_emit_exit_country "$EXIT_CC_STATE")"
@@ -240,13 +248,22 @@ reapply() {
   # one txn — never an empty @set window → no clearnet fall-through). Both sets
   # are gated by @-membership in the redirect/kill-switch rules, so a bare
   # flush-then-repopulate would leak a routed client's forward traffic.
+  local avant apres
+  avant="$(_empreinte_torrc)"
   _write_torrc_dropins
+  apres="$(_empreinte_torrc)"
   populate_vpn_clients | _apply_set tor_vpn_src
   populate_exempt      | _apply_set tor_exempt
   populate_exempt_dynamic_hosts
-  systemctl reload tor 2>/dev/null || systemctl restart tor 2>/dev/null || \
-    log "WARN tor failed to reload/restart during reapply"
-  log "REAPPLIED"
+  # #4141 : le minuteur repasse toutes les ~2 min ; Tor n'est rechargé que si ses drop-ins ont changé (sinon
+  # 26 rechargements en 30 min sur gk2, pour rien). Les ensembles nft ci-dessus, eux, sont repeuplés à chaque passage.
+  if [ "$avant" != "$apres" ]; then
+    systemctl reload tor 2>/dev/null || systemctl restart tor 2>/dev/null || \
+      log "WARN tor failed to reload/restart during reapply"
+    log "REAPPLIED (torrc changé, tor rechargé)"
+  else
+    log "REAPPLIED (torrc inchangé, tor non rechargé)"
+  fi
 }
 
 main() {

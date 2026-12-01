@@ -21,7 +21,7 @@ func serveurAnomalieNft(t *testing.T) (*Server, string, *fauxNft) {
 	fx := &fauxNft{}
 	nb := NewNftBanner("nft", "secubox", time.Hour,
 		NewBanStore(filepath.Join(t.TempDir(), "bans.jsonl")))
-	nb.runner = fx.run
+	nb.runner, nb.scripts = fx.run, fx.script
 	if err := nb.Ensure(); err != nil {
 		t.Fatalf("Ensure: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestRecordHostAnomaly_FortDepuisWANBannitParLeWAF(t *testing.T) {
 	// Le ban nft est posé dans une goroutine : on attend l'élément.
 	deadline := time.Now().Add(2 * time.Second)
 	for time.Now().Before(deadline) {
-		if contains(joint(fx.dernier()), "add element inet secubox waf_ban") &&
+		if contains(joint(fx.dernier()), "create element inet secubox waf_ban") &&
 			contains(joint(fx.dernier()), "203.0.113.42") {
 			return
 		}

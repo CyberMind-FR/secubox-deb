@@ -9,10 +9,12 @@ Threat detection with in-engine nft ban enforcement (sbxwaf).
 300+ rules across 14+ categories (SQLi, XSS, RCE, VoIP, router botnets, etc.)
 """
 import asyncio
+import logging
 import os
 import json
 import re
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -20,13 +22,18 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Any
 from collections import defaultdict
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi import FastAPI, Depends, HTTPException, Request, Query
+from fastapi import Path as ParamChemin
 from secubox_core.auth import require_lecture
+from secubox_core.compte_service import require_lecture_ou_compte
 from pydantic import BaseModel
 from secubox_core.auth import require_jwt
 from secubox_core.config import get_config
 import geoip2.database
 import geoip2.errors
+
+# `_audit` s'en servait sans qu'il soit défini : un audit impossible levait NameError (#3716).
+log = logging.getLogger("secubox.waf")
 
 # Paths
 RULES_PATH = "/usr/share/secubox/waf/waf-rules.json"
@@ -58,9 +65,29 @@ try:
 except ImportError:  # standalone (WorkingDirectory=…/waf)
     from historique import agreger_historique as _agreger_historique, bucket_ip
 try:
+    from api import veille_lecture as _veille
+except ImportError:  # standalone
+    import veille_lecture as _veille
+try:
     from api import php_signaux as _php_signaux
 except ImportError:  # standalone
     import php_signaux as _php_signaux
+try:
+    from api import populations as _populations
+except ImportError:  # standalone
+    import populations as _populations
+try:
+    from api import rapports as _rapports
+except ImportError:  # standalone
+    import rapports as _rapports
+try:
+    from api import dossiers as _dossiers
+except ImportError:  # standalone
+    import dossiers as _dossiers
+try:
+    from api import activite as _activite
+except ImportError:  # standalone
+    import activite as _activite
 try:
     from api.application import application as _application, lire_etat as _lire_etat_nft
 except ImportError:  # standalone
@@ -80,7 +107,18 @@ HISTORY_CACHE = "/var/lib/secubox/waf/waf-history.json"
 # Profils de vhost déclaratifs (lus aussi par sbxwaf) et relevé des signaux PHP (#3273), calculé en tâche de fond.
 VHOST_PROFILES = Path("/etc/secubox/waf/vhost_profiles.json")
 PHP_SIGNAUX_CACHE = Path("/var/lib/secubox/waf/php-signaux.json")
+SITES_PHP_PERIODE = 3600   # #3974 : détection des sites PHP (journal nginx, en-têtes d'origine), wafctl root
+LEURRES_PERIODE = 60  # s : ingestion de la mémoire des leurres (#3734)
 PHP_SIGNAUX_PERIODE = 60  # s : le balayage du journal est rare, jamais par requête
+# Relevé « populations d'attaquants » (#3919) : 7 jours du journal balayés par un PROCESSUS à part (nice 10), lu par
+# gk3. Dossier 0770 secubox-waf, où l'API (secubox, membre du groupe) écrit déjà php-signaux.json.
+POPULATIONS_CACHE = Path("/var/lib/secubox/waf/populations.json")
+POPULATIONS_PERIODE = 1800  # s : 30 min (une passe coûtait 68 à 107 s de processeur sur gk2, boîte saturée)
+POPULATIONS_DELAI = 540    # s : au-delà, le processus est tué (sous la période : jamais deux passes à la fois)
+# Rapports multi-historiques (#4006) : 90 jours de bans.jsonl et archives, même patron (processus à part, nice 10).
+RAPPORTS_CACHE = Path(_rapports.CACHE)
+RAPPORTS_PERIODE = 3600
+RAPPORTS_DELAI = 540
 _history_lock = threading.Lock()
 
 
@@ -391,9 +429,18 @@ def _get_bans() -> List[dict]:
 
     L'echeance vient de nft (`expires`), le motif du journal de menaces, le pays
     de la base GeoIP. Rien n'est invente : un champ inconnu reste vide.
+
+    `famille` (#3716, I4) : famille du dernier ban de l'adresse dans bans.jsonl,
+    a defaut celle du motif — la meme que celle que recontrole `/ai/ban` (le
+    relais du POC la lit ici). Lecture non stricte : bans.jsonl illisible, on
+    se rabat sur le motif (la garde de `/ai/ban`, elle, refuse).
     """
     bans: List[dict] = []
     raisons = _raisons_recentes()
+    try:
+        familles = _gestes_ia.familles_bans_waf()
+    except Exception:  # noqa: BLE001 — affichage : repli sur le motif
+        familles = {}
     reader = _get_geoip_reader()
     maintenant = int(time.time())
 
@@ -433,6 +480,7 @@ def _get_bans() -> List[dict]:
                     "value": ip,
                     "scenario": categorie,
                     "reason": categorie,
+                    "famille": familles[ip] if ip in familles else _gestes_ia.famille(categorie),
                     "duration": f"{int(expire)}s" if isinstance(expire, int) else "",
                     "expires_in": int(expire) if isinstance(expire, int) else None,
                     "type": "ban",
@@ -989,25 +1037,186 @@ def _rafraichir_php_signaux(maintenant: Optional[float] = None) -> None:
     _php_signaux.ecrire_cache(PHP_SIGNAUX_CACHE, etat)
 
 
+# Dossier qui contient le paquet `api` : le processus de calcul y est lancé (`python3 -m api.populations`).
+_POPULATIONS_CWD = str(Path(__file__).resolve().parent.parent)
+_populations_tache: Optional["asyncio.Task"] = None
+_populations_delai_signale = False
+
+
+def _argv_populations() -> List[str]:
+    return ["nice", "-n", "10", "ionice", "-c", "2", "-n", "7", sys.executable, "-m", "api.populations", "--ecrire", str(POPULATIONS_CACHE)]
+
+
+async def _lancer_populations() -> Optional[int]:
+    """Une passe du relevé des populations (#3919) dans un processus à part, même utilisateur que l'API : le balayage
+    de 7 jours de journal ne prend jamais le GIL de l'API. Tué au-delà de POPULATIONS_DELAI (signalé une fois).
+    Rend le code de sortie, ou None (délai dépassé, lancement impossible)."""
+    global _populations_delai_signale
+    debut = time.monotonic()
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            *_argv_populations(), cwd=_POPULATIONS_CWD, stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+    except OSError as e:
+        log.warning("populations : lancement impossible : %s", e)
+        return None
+    try:
+        _, err = await asyncio.wait_for(proc.communicate(), POPULATIONS_DELAI)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        if not _populations_delai_signale:
+            log.warning("populations : calcul tué après %d s, le relevé précédent reste servi", POPULATIONS_DELAI)
+            _populations_delai_signale = True
+        return None
+    except asyncio.CancelledError:      # arrêt de l'API : pas de processus orphelin
+        if proc.returncode is None:
+            proc.kill()
+            await proc.wait()
+        raise
+    _populations_delai_signale = False
+    duree = time.monotonic() - debut
+    if proc.returncode != 0:
+        log.warning("populations : sortie %s en %.1f s : %s", proc.returncode, duree,
+                    (err or b"").decode("utf-8", "replace").strip()[-300:])
+    else:
+        log.info("populations : relevé écrit en %.1f s", duree)
+    return proc.returncode
+
+
+def _demarrer_populations() -> bool:
+    """Lance une passe si aucune n'est en cours (jamais deux à la fois) ; la boucle de fond n'attend pas sa fin."""
+    global _populations_tache
+    if _populations_tache is not None and not _populations_tache.done():
+        return False
+    _populations_tache = asyncio.create_task(_lancer_populations())
+    return True
+
+
+_rapports_tache: Optional["asyncio.Task"] = None
+
+
+async def _lancer_rapports() -> Optional[int]:
+    """Une passe des rapports (#4006) dans un processus à part (même patron que les populations)."""
+    argv = ["nice", "-n", "10", "ionice", "-c", "2", "-n", "7", sys.executable, "-m", "api.rapports", "--ecrire", str(RAPPORTS_CACHE)]
+    try:
+        proc = await asyncio.create_subprocess_exec(*argv, cwd=_POPULATIONS_CWD, stdin=asyncio.subprocess.DEVNULL,
+                                                    stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+    except OSError as e:
+        log.warning("rapports : lancement impossible : %s", e)
+        return None
+    try:
+        _, err = await asyncio.wait_for(proc.communicate(), RAPPORTS_DELAI)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        log.warning("rapports : calcul tué après %d s, le relevé précédent reste servi", RAPPORTS_DELAI)
+        return None
+    except asyncio.CancelledError:
+        if proc.returncode is None:
+            proc.kill()
+            await proc.wait()
+        raise
+    if proc.returncode != 0:
+        log.warning("rapports : sortie %s : %s", proc.returncode, (err or b"").decode("utf-8", "replace").strip()[-300:])
+    return proc.returncode
+
+
+def _demarrer_rapports() -> bool:
+    global _rapports_tache
+    if _rapports_tache is not None and not _rapports_tache.done():
+        return False
+    _rapports_tache = asyncio.create_task(_lancer_rapports())
+    return True
+
+
 async def _warm_loop():
     """Background refresher. Survives individual failures so a single
     bad log line can't kill the loop."""
     # Stagger the very first refresh by 1 s so uvicorn finishes binding
     # before we burn CPU on the initial full scan.
     await asyncio.sleep(1)
-    dernier_php = 0.0
+    dernier_sites_php = dernier_php = dernier_leurres = derniere_purge = dernier_stats7j = dernier_filtres_ia = dernier_populations = dernier_dossiers = 0.0
+    _leurres_panne = _dossiers_panne = _activite_panne = ""
+    dernier_activite = dernier_rapports = dernier_deception = 0.0
     while True:
         try:
             await asyncio.to_thread(_refresh_warm_caches)
         except Exception:
             # Swallow — next tick will retry. Logging would spam.
             pass
+        if time.time() - dernier_dossiers >= _dossiers.PERIODE_S:   # #3963 : agrégat par site, seuls les octets neufs sont lus
+            try:
+                await asyncio.to_thread(_dossiers.rafraichir)
+            except Exception as e:  # noqa: BLE001 — le relevé précédent reste servi avec son âge, repris au tour suivant
+                if str(e) != _dossiers_panne:
+                    log.warning("dossiers : calcul en échec : %s", e)
+                    _dossiers_panne = str(e)
+            else:
+                _dossiers_panne = ""
+            dernier_dossiers = time.time()
+        if time.time() - dernier_activite >= _activite.PERIODE_S:   # #3969 : activité des campagnes, octets neufs seulement
+            try:
+                await asyncio.to_thread(_activite.rafraichir)
+            except Exception as e:  # noqa: BLE001 — la vue précédente reste servie avec son âge
+                if str(e) != _activite_panne:
+                    log.warning("activité des campagnes : calcul en échec : %s", e)
+                    _activite_panne = str(e)
+            else:
+                _activite_panne = ""
+            dernier_activite = time.time()
+        if time.time() - dernier_deception >= _deception.PERIODE_AUTO_S:   # #4110 : détournement automatique (mode auto)
+            try:
+                r = await asyncio.to_thread(_deception.appliquer_auto)
+                if r.get("poses") or r.get("refus"):
+                    log.info("deception auto : %s", r)
+            except Exception as e:  # noqa: BLE001 — repris au tour suivant
+                log.warning("deception auto : %s", e)
+            dernier_deception = time.time()
+        if time.time() - dernier_leurres >= LEURRES_PERIODE:
+            try:
+                await asyncio.to_thread(_leurres.ingerer)       # la mémoire se remplit même sans visiteur
+                if time.time() - derniere_purge >= 86400:
+                    await asyncio.to_thread(_leurres.purger)
+                    derniere_purge = time.time()
+            except Exception as e:  # noqa: BLE001 — repris au tour suivant, le curseur n'a pas avancé
+                if str(e) != _leurres_panne:        # une trace par motif : une mémoire figée ne doit pas être muette
+                    log.warning("mémoire des leurres : ingestion en échec : %s", e)
+                    _leurres_panne = str(e)
+            else:
+                _leurres_panne = ""
+            dernier_leurres = time.time()
         if time.time() - dernier_php >= PHP_SIGNAUX_PERIODE:
             try:
                 await asyncio.to_thread(_rafraichir_php_signaux)
                 dernier_php = time.time()
             except Exception:
                 pass  # le relevé précédent reste servi ; la route annonce son âge
+        if time.time() - dernier_sites_php >= SITES_PHP_PERIODE:     # #3974 : sites PHP détectés (wafctl, root)
+            try:
+                await asyncio.to_thread(_modes.detecter_sites)
+            except Exception as e:  # noqa: BLE001 — la couverture déjà écrite reste, repris au tour suivant
+                log.warning("sites PHP : détection en échec : %s", getattr(e, "detail", e))
+            dernier_sites_php = time.time()
+        if time.time() - dernier_stats7j >= _modes.STATS7J_TTL:      # #3741 : touches 7 j par catégorie
+            try:
+                await asyncio.to_thread(_modes.rafraichir_stats7j)
+            except Exception as e:  # noqa: BLE001 — le cache précédent reste servi, repris au tour suivant
+                log.warning("stats7j : calcul en échec : %s", e)
+            dernier_stats7j = time.time()
+        if time.time() - dernier_filtres_ia >= _filtres_ia_vue.CACHE_TTL:   # #3748 : onglet Filtres IA
+            try:
+                await asyncio.to_thread(_filtres_ia_vue.rafraichir)
+            except Exception as e:  # noqa: BLE001 — le cache précédent reste servi, repris au tour suivant
+                log.warning("filtres-ia : calcul en échec : %s", e)
+            dernier_filtres_ia = time.time()
+        if time.time() - dernier_populations >= POPULATIONS_PERIODE:   # #3919 : relevé populations, lu par gk3
+            if _demarrer_populations():
+                dernier_populations = time.time()
+        # #4006 : après une passe des populations (le rapport en lit le relevé), jamais pendant
+        if time.time() - dernier_rapports >= RAPPORTS_PERIODE and (_populations_tache is None or _populations_tache.done()):
+            if _demarrer_rapports():
+                dernier_rapports = time.time()
         await asyncio.sleep(WAF_WARM_INTERVAL)
 
 
@@ -1017,15 +1226,23 @@ async def _lifespan(_app):
     try:
         yield
     finally:
-        task.cancel()
-        try:
-            await task
-        except (asyncio.CancelledError, Exception):
-            pass
+        for t in (task, _populations_tache, _rapports_tache, _redaction_tache):
+            if t is None:
+                continue
+            t.cancel()
+            try:
+                await t
+            except (asyncio.CancelledError, Exception):
+                pass
 
 
 app = FastAPI(title="SecuBox WAF", lifespan=_lifespan)
 
+
+# Garde des routes de lecture que la veille V2 (gk3) lit avec le compte de service `ai-lecture` (#3720) : sans
+# porteur, `require_lecture` inchangé (session, tableau de bord LAN) ; porteur EdDSA ⇒ jeton `ai-lecture` lié à GET
+# et au chemin exact, ou 401 (jamais de repli anonyme). Seul le CHEMIN est lié : chaque route bornée ses paramètres.
+require_lecture_ai = require_lecture_ou_compte("ai-lecture")
 
 # === Public Endpoints ===
 
@@ -1039,8 +1256,8 @@ async def waf_history():
 CAMPAIGNS_FILE = "/var/cache/secubox/waf/campaigns.json"
 
 
-@app.get("/campaigns", dependencies=[Depends(require_lecture)])
-async def waf_campaigns():
+@app.get("/campaigns", dependencies=[Depends(require_lecture_ai)])
+async def waf_campaigns(limite: int = Query(20, ge=1, le=1000)):
     """Campagnes d'attaque corrélées (#1070 phase D) : attaquants regroupés par
     MÊME workflow (même jeu de sondes, même outil), à travers le temps et les IP.
     Produit par le timer secubox-waf-campaigns (corrélateur Go de sbxwaf) ; on lit
@@ -1049,11 +1266,130 @@ async def waf_campaigns():
         data = json.loads(Path(CAMPAIGNS_FILE).read_text())
     except (OSError, ValueError):
         return {"available": False, "attaquants": 0, "campagnes": []}
-    camps = data.get("campagnes", [])[:20]
+    camps = data.get("campagnes", [])
+    camps = camps[:limite] if isinstance(camps, list) else []
     for c in camps:
         c["exemple_sequence"] = c.get("exemple_sequence", [])[:12]
         c["nb_attaquants"] = len(c.get("attaquants", []))
     return {"available": True, "attaquants": data.get("attaquants", 0), "campagnes": camps}
+
+
+@app.get("/campaigns/activite", dependencies=[Depends(require_lecture_ai)])
+async def waf_campaigns_activite():
+    """Activité des campagnes sur 7 jours, par tranche de 6 h (#3969) : agrégat de la tâche de fond, jamais calculé
+    ici. Tranche non mesurée = null ; aucune adresse. Rien de mesuré → `{"disponible": False}`."""
+    return await asyncio.to_thread(_activite.vue)
+
+
+@app.get("/populations", dependencies=[Depends(require_lecture_ai)])
+async def waf_populations():
+    """Populations d'attaquants sur 7 jours (#3919), lues par gk3 : le cache de la tâche de fond tel quel, avec son
+    âge. Jamais de calcul ici ; cache absent ou illisible → `{"disponible": False}` (jamais un zéro inventé)."""
+    releve = await asyncio.to_thread(_populations.lire_cache, str(POPULATIONS_CACHE))
+    if releve is None:
+        return {"disponible": False}
+    genere = releve.get("genere_le")
+    age = int(_maintenant() - genere) if isinstance(genere, (int, float)) and not isinstance(genere, bool) else None
+    return {**releve, "disponible": True, "age_s": age}
+
+
+# ── Rapports de menaces multi-historiques (#4006) ──────────────────────────────────────────────────────────────
+# Lecture : le cache de la tâche de fond, jamais un calcul ici ; aucune adresse (dossiers sans IP). Rédaction IA :
+# POST administrateur, en tâche de fond, une à la fois ; vérifiée par le code avant d'être gardée.
+_RAPPORT_ID = r"^[A-Za-z0-9_:.-]{1,80}$"
+_redaction_tache: Optional["asyncio.Task"] = None
+_redaction_cle: Optional[str] = None
+
+
+def _rapport_lu(genre: str, ident: str) -> tuple:
+    if genre not in _rapports.GENRES:
+        raise HTTPException(404, detail={"motif": "genre inconnu"})
+    releve = _rapports.lire_cache(str(RAPPORTS_CACHE))
+    if releve is None:
+        raise HTTPException(503, detail={"motif": "relevé pas encore calculé"})
+    cle = f"{genre}:{ident}"
+    r = releve["rapports"].get(cle)
+    if not isinstance(r, dict):
+        raise HTTPException(404, detail={"motif": "sujet inconnu"})
+    return releve, cle, r
+
+
+EXPORT_MAX = 5000
+
+
+def _export_journal(chemin: str = None, maximum: int = EXPORT_MAX) -> list:
+    """Les `maximum` dernières entrées du journal des menaces, lues en flux (deque bornée), lignes illisibles ignorées."""
+    from collections import deque
+    try:
+        with open(chemin or THREATS_LOG, encoding="utf-8", errors="replace") as f:
+            lignes = deque(f, maxlen=maximum)
+    except OSError:
+        return []
+    out = []
+    for l in lignes:
+        try:
+            out.append(json.loads(l))
+        except ValueError:
+            continue
+    return out
+
+
+@app.get("/export")
+async def waf_export(_user: dict = Depends(require_jwt)):
+    """Bouton « Exporter » (#4030 : la route manquait, HTTP 404) : les dernières entrées du journal des menaces, en JSON.
+    Administrateur seulement : le journal porte des adresses."""
+    entrees = await asyncio.to_thread(_export_journal)
+    return {"genere_le": int(time.time()), "entrees": len(entrees), "max": EXPORT_MAX, "menaces": entrees}
+
+
+@app.get("/rapports", dependencies=[Depends(require_lecture_ai)])
+async def waf_rapports():
+    """Les sujets (campagnes, acteurs) qui ont un rapport, avec l'âge du relevé ; `{"disponible": False}` sans cache."""
+    releve = await asyncio.to_thread(_rapports.lire_cache, str(RAPPORTS_CACHE))
+    if releve is None:
+        return {"disponible": False}
+    genere = releve.get("genere_le")
+    age = int(_maintenant() - genere) if isinstance(genere, (int, float)) and not isinstance(genere, bool) else None
+    return {"disponible": True, "age_s": age, "complet": releve.get("complet"), "manques": releve.get("manques", []),
+            "sujets": releve.get("sujets", []), "redaction_en_cours": _redaction_cle if _redaction_tache and not _redaction_tache.done() else None}
+
+
+@app.get("/rapports/{genre}/{ident}", dependencies=[Depends(require_lecture_ai)])
+async def waf_rapport(genre: str, ident: str = ParamChemin(..., pattern=_RAPPORT_ID)):
+    """Le rapport d'un sujet : dossier de faits, séries, lecture par règles (toujours), lecture IA vérifiée si elle
+    existe (avec son taux de phrases retenues et `perimee` si le dossier a changé depuis), et l'export Markdown."""
+    releve, cle, r = await asyncio.to_thread(_rapport_lu, genre, ident)
+    ia = (await asyncio.to_thread(_rapports.lire_ia)).get(cle)
+    if isinstance(ia, dict):
+        ia = {**ia, "perimee": ia.get("signature") != _rapports.signature(r["dossier"])}
+    else:
+        ia = None
+    en_cours = _redaction_cle == cle and _redaction_tache is not None and not _redaction_tache.done()
+    return {"cle": cle, "genere_le": releve.get("genere_le"), **r, "ia": ia, "redaction_en_cours": en_cours,
+            "markdown": _rapports.markdown(r, ia)}
+
+
+async def _rediger_rapport(cle: str, dossier: dict) -> None:
+    try:
+        res = await _rapports.rediger(cle, dossier, _rapports.urls_moteurs(get_config("waf")))
+    except Exception as e:  # noqa: BLE001 — la rédaction ne doit jamais tuer la boucle ; repli enregistré
+        log.warning("rapports : rédaction en échec (%s) : %s", cle, e)
+        res = {"cle": cle, "etat": "repli", "motif": "erreur interne", "quand": int(time.time()),
+               "signature": _rapports.signature(dossier)}
+    log.info("rapports : %s rédigé (%s, %s %% retenues)", cle, res.get("etat"), res.get("taux_retenues_pct"))
+    await asyncio.to_thread(_rapports.garder_ia, cle, res)
+
+
+@app.post("/rapports/{genre}/{ident}/rediger")
+async def waf_rapport_rediger(genre: str, ident: str = ParamChemin(..., pattern=_RAPPORT_ID), _user: dict = Depends(require_jwt)):
+    """Demande la rédaction IA du rapport (une à la fois) ; le résultat, vérifié, se lit ensuite par GET."""
+    global _redaction_tache, _redaction_cle
+    _, cle, r = await asyncio.to_thread(_rapport_lu, genre, ident)
+    if _redaction_tache is not None and not _redaction_tache.done():
+        return {"etat": "occupe", "en_cours": _redaction_cle}
+    _redaction_cle = cle
+    _redaction_tache = asyncio.create_task(_rediger_rapport(cle, r["dossier"]))
+    return {"etat": "en_cours", "cle": cle}
 
 
 @app.get("/status", dependencies=[Depends(require_lecture)])
@@ -1303,13 +1639,7 @@ def _ports_leurres() -> List[str]:
     return [p for p in candidats if p in ouverts and p not in echoues]
 
 
-@app.get("/categories", dependencies=[Depends(require_lecture)])
-async def get_categories():
-    """List all WAF categories with stats (public)."""
-    return {
-        "categories": _category_stats,
-        "total_rules": sum(c["rules_count"] for c in _category_stats.values()),
-    }
+# GET /categories : servi par api/modes.py (#3741) — mode, seuil, durée, motifs + structurels.
 
 
 @app.get("/rules", dependencies=[Depends(require_jwt)])
@@ -1559,7 +1889,7 @@ async def get_cookies():
     return {"services": services, "registre": COOKIE_LEDGER}
 
 
-@app.get("/stats", dependencies=[Depends(require_lecture)])
+@app.get("/stats", dependencies=[Depends(require_lecture_ai)])
 async def get_stats():
     """Threat statistics for the dashboard (public).
 
@@ -1646,8 +1976,8 @@ def _slice_alerts(alerts: List[dict], limit: int, aggregate: bool) -> dict:
     return {"alerts": aggregated, "aggregated": True}
 
 
-@app.get("/alerts", dependencies=[Depends(require_lecture)])
-async def get_alerts(limit: int = 50, aggregate: bool = False):
+@app.get("/alerts", dependencies=[Depends(require_lecture_ai)])
+async def get_alerts(limit: int = Query(50, ge=1, le=500), aggregate: bool = False):
     """Recent threat alerts, sliced/aggregated from the warm cache."""
     with _warm_lock:
         raw = _warm["alerts_raw"]
@@ -1657,7 +1987,7 @@ async def get_alerts(limit: int = 50, aggregate: bool = False):
     return _slice_alerts(raw or [], limit, aggregate)
 
 
-@app.get("/bans", dependencies=[Depends(require_lecture)])
+@app.get("/bans", dependencies=[Depends(require_lecture_ai)])
 async def get_bans():
     """Active IP bans from the WAF nft set. Read from warm cache; the
     underlying `nft list set` call is too slow to run on the request
@@ -1831,25 +2161,156 @@ def _ips_bannies_actives() -> set:
     return {b["ip"] for b in bans}
 
 
-def _audit(action: str, detail: str, user) -> None:
-    """Toute décision de sécurité est une ligne de /var/log/secubox/audit.log (ajout seul)."""
+def _audit(action: str, detail: str, user, lever: bool = False) -> None:
+    """Toute décision de sécurité est une ligne de /var/log/secubox/audit.log (ajout seul). `lever` : l'échec
+    d'écriture est propagé (OSError) au lieu d'être seulement journalisé — pour un geste qui doit être défait s'il
+    n'est pas audité (#3716)."""
     try:
         with open(AUDIT_LOG, "a", encoding="utf-8") as f:
             f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "module": "waf", "action": action,
                                 "detail": detail[:300], "by": str((user or {}).get("sub") or "")}, ensure_ascii=False) + "\n")
     except OSError as e:
         log.warning("audit non écrit (%s) : %s", action, e)
+        if lever:
+            raise
 
 
-@app.get("/enforcement", dependencies=[Depends(require_lecture)])
-async def enforcement(statut: str = "", limite: int = 200):
-    """Actions défensives (bans posés par sbxwaf) : type, cible, raison, durée, échéance, rollback possible."""
+@app.get("/enforcement", dependencies=[Depends(require_lecture_ai)])
+async def enforcement(statut: str = Query("", pattern="^(|active|expired|released)$"),
+                      limite: int = Query(200, ge=1, le=1000),
+                      depuis: Optional[int] = Query(None, ge=0, le=4_102_444_800)):
+    """Actions défensives (bans posés par sbxwaf) : type, cible, raison, durée, échéance, rollback possible.
+
+    `depuis=<époque>` (#3720, veille V2) : seulement les bans posés à `at >= depuis`, lus depuis la FIN de bans.jsonl
+    (jamais le journal entier), les plus ANCIENS d'abord pour que la veille avance par `depuis = max(created_at)` ;
+    `complet` faux si `limite` ou la borne de relecture a coupé."""
     now = int(time.time())
-    lignes, actifs = await asyncio.to_thread(lambda: (_lire_journal_bans(now), _ips_bannies_actives()))
+    if depuis is None:
+        lignes, actifs = await asyncio.to_thread(lambda: (_lire_journal_bans(now), _ips_bannies_actives()))
+        complet = True
+    else:
+        (lignes, complet), actifs = await asyncio.to_thread(lambda: (_lire_bans_depuis(depuis), _ips_bannies_actives()))
     acts = _actions_def(lignes, now, actifs, limite=10**9)
     if statut:
         acts = [a for a in acts if a["status"] == statut]
-    return {"genere_le": now, "total": len(acts), "actions": acts[:max(1, min(limite, 1000))]}
+    if depuis is None:
+        return {"genere_le": now, "total": len(acts), "actions": acts[:limite]}
+    acts = [a for a in acts if a["created_at"] >= depuis]
+    acts.sort(key=lambda a: (a["created_at"], a["id"]))
+    return {"genere_le": now, "total": len(acts), "depuis": depuis, "complet": complet and len(acts) <= limite,
+            "actions": acts[:limite]}
+
+
+#: Relecture par la fin de bans.jsonl pour `depuis` : marge sur l'ordre (sbxwaf écrit à peu près dans l'ordre de
+#: `at`), octets et enregistrements relus au plus (≈ 110 o/ligne : 16 Mio ≈ 150 000 bans, des semaines).
+_BANS_DEPUIS_MARGE_S = 600
+_BANS_DEPUIS_OCTETS = 16 * 1024 * 1024
+_BANS_DEPUIS_LIGNES = 200_000
+
+
+def _lire_bans_depuis(depuis: int):
+    def at(r):
+        try:
+            return int(r.get("at") or 0)
+        except (TypeError, ValueError):
+            return 0
+    return _veille.lire_fin_jsonl(BANS_JOURNAL, lambda r: at(r) >= depuis,
+                                  lambda r: at(r) < depuis - _BANS_DEPUIS_MARGE_S,
+                                  _BANS_DEPUIS_OCTETS, _BANS_DEPUIS_LIGNES)
+
+
+# ── Lectures de la veille V2 (#3720) ─────────────────────────────────────
+FLUX_MAX_LIGNES = 2000
+FLUX_OCTETS_MAX = 1024 * 1024          # par réponse : ≈ 2 000 lignes de 480 o tiennent dedans
+MESURES_JOURNAL = Path("/var/lib/secubox/waf/mesures.jsonl")
+_MESURES_OCTETS = 8 * 1024 * 1024     # fin relue au plus ; sbxwaf en garde toujours davantage au compactage (#3820)
+ACTORD_PROPOSITIONS = Path("/run/secubox/actord-propositions.json")
+_ACTORD_OCTETS_MAX = 2 * 1024 * 1024
+
+
+@app.get("/menaces/flux", dependencies=[Depends(require_lecture_ai)])
+async def menaces_flux(depuis: Optional[str] = Query(None, max_length=40, pattern=r"^[0-9]{1,20}:[0-9]{1,15}$"),
+                       max: int = Query(500, ge=1, le=FLUX_MAX_LIGNES)):
+    """Flux à curseur du journal des menaces : `depuis=<inode>:<octet>` (début de ligne ; absent : début du fichier
+    courant), au plus `max` lignes entières et `FLUX_OCTETS_MAX` octets ; à la rotation, fin de `.1` puis courant
+    depuis 0. Chaque ligne porte sa position (identité unique, garde les doublons réels). Les `essais` des leurres
+    de service sont rendus sans mot de passe en clair (`masquer_essais`)."""
+    try:
+        flux = await asyncio.to_thread(_veille.lire_flux, Path(THREATS_LOG), depuis, max, FLUX_OCTETS_MAX)
+    except _veille.PositionInvalide:
+        raise HTTPException(422, detail={"motif": "position"}) from None
+    # #3795 : leurres de service (#3728) — jamais un mot de passe tenté en clair hors de gk2 (HMAC à clé locale + longueur).
+    cle = _veille.cle_leurres()
+    for x in flux["lignes"]:
+        x["ligne"] = _veille.masquer_essais(x.get("ligne"), cle)
+    return flux
+
+
+def _horodatage_epoque(v: Any) -> Optional[float]:
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    if isinstance(v, str) and v:
+        try:
+            d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).timestamp()
+    return None
+
+
+@app.get("/mesures", dependencies=[Depends(require_lecture_ai)])
+async def mesures(depuis: int = Query(0, ge=0, le=4_102_444_800), limite: int = Query(500, ge=1, le=2000)):
+    """Mesures Actor Intelligence (`mesures.jsonl`) d'horodatage `>= depuis`, lues par la FIN (8 Mio au plus), dans
+    l'ordre du fichier ; `complet` faux si une borne a coupé (la veille relance avec le dernier `ts`)."""
+    def ts(r):
+        return _horodatage_epoque(r.get("ts"))
+    recs, complet = await asyncio.to_thread(
+        _veille.lire_fin_jsonl, MESURES_JOURNAL, lambda r: (ts(r) or 0) >= depuis,
+        lambda r: ts(r) is not None and ts(r) < depuis - _BANS_DEPUIS_MARGE_S, _MESURES_OCTETS, limite)
+    return {"genere_le": int(time.time()), "depuis": depuis, "complet": complet, "mesures": recs}
+
+
+_PROPOSITIONS_LOG_S = 600
+_propositions_logue: Dict[str, float] = {}
+
+
+def _noter_propositions(motif: str) -> None:
+    """Une ligne de journal par motif toutes les 10 min au plus (la veille interroge souvent)."""
+    t = time.monotonic()
+    if t - _propositions_logue.get(motif, -_PROPOSITIONS_LOG_S) >= _PROPOSITIONS_LOG_S:
+        _propositions_logue[motif] = t
+        log.warning("actord-propositions : %s (%s)", motif, ACTORD_PROPOSITIONS)
+
+
+def _lire_propositions():
+    """(données, None) ou (None, motif) : `absent`, `illisible` (droits, autre erreur d'E/S), `invalide`
+    (JSON illisible ou fichier > 2 Mio)."""
+    try:
+        with open(ACTORD_PROPOSITIONS, "rb") as f:
+            brut = f.read(_ACTORD_OCTETS_MAX + 1)
+    except FileNotFoundError:
+        return None, "absent"
+    except OSError:      # PermissionError compris : groupe du fichier pas encore secubox-waf
+        return None, "illisible"
+    if len(brut) > _ACTORD_OCTETS_MAX:
+        return None, "invalide"
+    try:
+        return json.loads(brut.decode("utf-8")), None
+    except (UnicodeDecodeError, ValueError):
+        return None, "invalide"
+
+
+@app.get("/actord/propositions", dependencies=[Depends(require_lecture_ai)])
+async def actord_propositions():
+    """Instantané des propositions d'actord (`/run/secubox/actord-propositions.json`, 2 Mio au plus), tel quel ;
+    sinon `{"available": false, "motif": "absent"|"illisible"|"invalide"}`."""
+    data, motif = await asyncio.to_thread(_lire_propositions)
+    if motif:
+        _noter_propositions(motif)
+        return {"available": False, "motif": motif, "propositions": None}
+    return {"available": True, "propositions": data}
 
 
 @app.get("/enforcement/mode", dependencies=[Depends(require_lecture)])
@@ -1858,7 +2319,7 @@ async def enforcement_mode():
     return _mode_global(await asyncio.to_thread(_lire_etats_ban), int(time.time()))
 
 
-@app.get("/decisions", dependencies=[Depends(require_lecture)])
+@app.get("/decisions", dependencies=[Depends(require_lecture_ai)])
 async def decisions_ban():
     """Décisions des bans automatiques : BLOCKED, WOULD_BLOCK (simulation) ou OBSERVE (écarté, avec le motif)."""
     now = int(time.time())
@@ -1866,7 +2327,7 @@ async def decisions_ban():
 
 
 REEVALUATIONS_JOURNAL = Path("/var/lib/secubox/waf/reevaluations.jsonl")
-_REEVAL_LIGNES_MAX = 5000   # on ne relit que la fin du journal : il est append-only et ne cesse de grossir
+_REEVAL_LIGNES_MAX = 5000   # dernières lignes relues ; sbxwaf en garde toujours au moins autant au compactage (#3820)
 
 
 def _lire_reevaluations() -> List[dict]:
@@ -1886,8 +2347,8 @@ def _lire_reevaluations() -> List[dict]:
     return out
 
 
-@app.get("/reevaluations", dependencies=[Depends(require_lecture)])
-async def reevaluations_ban(limite: int = 100):
+@app.get("/reevaluations", dependencies=[Depends(require_lecture_ai)])
+async def reevaluations_ban(limite: int = Query(100, ge=1, le=1000)):
     """Kill switch logique : ce que sbxwaf a décidé à l'échéance de chaque ban (RELEASE ou EXTEND), avec le motif et la durée."""
     return _reevaluations_def(await asyncio.to_thread(_lire_reevaluations), int(time.time()), limite)
 
@@ -2168,8 +2629,8 @@ def _lookup_country(ip: str, reader=None) -> str:
     return "??"
 
 
-@app.get("/geoip/{ip}", dependencies=[Depends(require_lecture)])
-async def get_geoip(ip: str):
+@app.get("/geoip/{ip}", dependencies=[Depends(require_lecture_ai)])
+async def get_geoip(ip: str = ParamChemin(..., min_length=2, max_length=45, pattern=r"^[0-9A-Fa-f:.]+$")):
     """Lookup country code for IP address using local MaxMind database."""
     if ip in _geoip_cache:
         return {"ip": ip, "country": _geoip_cache[ip]}
@@ -2192,3 +2653,135 @@ async def get_geoip(ip: str):
             pass
     
     return {"ip": ip, "country": ""}
+
+
+# ── Gestes d'une box d'IA, compte de service ai-ban (#3716) ─────────────
+# Exception écrite à RULES-CODE § 3 : `require_ai_ban`, pas `require_jwt`. Bans lus FRAIS dans nft (recontrôle du
+# cas sûr, cible déjà bannie) ; audit qui lève (un geste non audité n'est pas fait, ou est défait).
+try:
+    from api import gestes_ia as _gestes_ia
+except ImportError:  # standalone
+    import gestes_ia as _gestes_ia
+
+
+def _bans_stricts() -> List[dict]:
+    """`waf_ban` lu dans nft, motif du journal des menaces : lecture STRICTE (lève si nft ne répond pas ou si la
+    table manque — `_get_bans` rend alors une liste vide) et LÉGÈRE (sans GeoIP), pour les gardes de `/ai/ban`. Le
+    motif ne couvre que la fin du journal des menaces (4000 lignes, ≈ 6 h) : ce n'est que le REPLI du cas sûr, dont la
+    famille vient d'abord de bans.jsonl (`gestes_ia.familles_bans_waf`, I4)."""
+    adresses = _gestes_ia.lire_waf_ban()
+    raisons = _raisons_recentes()
+    return [{"ip": ip, "reason": _raison_du_ban(ip, raisons)} for ip in sorted(adresses)]
+
+
+_gestes_ia.configurer(bans=_bans_stricts, audit=lambda action, detail, user: _audit(action, detail, user, lever=True))
+app.include_router(_gestes_ia.router)
+
+# ── Filtres du WAF proposés par une box d'IA, compte de service ai-filtres (#3732) ──
+# Même exception à RULES-CODE § 3 (`require_ai_filtres`), même processus désigné ; écriture par secubox-cvectl (root).
+try:
+    from api import filtres_ia as _filtres_ia
+except ImportError:  # standalone
+    import filtres_ia as _filtres_ia
+
+_filtres_ia.configurer(audit=lambda action, detail, user: _audit(action, detail, user, lever=True))
+app.include_router(_filtres_ia.router)
+
+# ── Ban posé par secubox-garde, compte de service garde (#3794) ─────────
+# Même exception à RULES-CODE § 3 (`require_garde`), même processus désigné ; même chemin `wafctl ban` que l'ai-ban.
+try:
+    from api import garde_ban as _garde_ban
+except ImportError:  # standalone
+    import garde_ban as _garde_ban
+
+_garde_ban.configurer(audit=lambda action, detail, user: _audit(action, detail, user, lever=True))
+app.include_router(_garde_ban.router)
+
+
+# ── Mémoire des leurres de service (#3734) ──────────────────────────────
+try:
+    from api import leurres as _leurres
+except ImportError:  # standalone
+    import leurres as _leurres
+
+
+def _bans_chauds() -> List[dict]:
+    with _warm_lock:
+        bans = _warm["bans"]
+    return bans if bans is not None else _get_bans()
+
+
+def _vider_bans_chauds(resultat: tuple) -> tuple:
+    stats_cache.invalidate()
+    with _warm_lock:
+        _warm["bans"] = None
+    return resultat
+
+
+_leurres.configurer(bans=_bans_chauds, audit=_audit,
+                    ban=lambda ip, duree: _vider_bans_chauds(_ban_ip(ip, duree, "leurre")),
+                    unban=lambda ip: _vider_bans_chauds(_unban_ip(ip)))
+app.include_router(_leurres.router)
+
+# ── Deception Center (#4105, SAD) : propositions d'actord, décors, détournements, faux positifs ──
+try:
+    from api import deception as _deception
+except ImportError:  # standalone
+    import deception as _deception
+_deception.configurer(audit=_audit)
+app.include_router(_deception.router)
+
+
+# ── Bannir un acteur depuis sa fiche (#3960) : aperçu, geste de l'administrateur, levée ──
+try:
+    from api import acteurs as _acteurs
+except ImportError:  # standalone
+    import acteurs as _acteurs
+
+_acteurs.configurer(audit=lambda action, detail, user: _audit(action, detail, user, lever=True),
+                    liste_blanche=lambda: (_cfg() or {}).get("whitelist", "127.0.0.1").split(","),
+                    apres=lambda: _vider_bans_chauds((True, "")))
+app.include_router(_acteurs.router)
+
+
+# ── Page Modes (#3741) : mode par catégorie, touches 7 j, leurres de service, hôtes PHP ──
+try:
+    from api import modes as _modes
+except ImportError:  # standalone
+    import modes as _modes
+
+_modes.configurer(audit=_audit, journal=THREATS_LOG, regles_livrees=RULES_PATH,
+                  liste_blanche=lambda: (_cfg() or {}).get("whitelist", "127.0.0.1").split(","))
+app.include_router(_modes.router)
+
+# ── Bibliothèque figée OWASP CRS / Nuclei (#4020) : vue par famille ; l'écriture passe par /categories/modes ──
+try:
+    from api import bibliotheque as _bibliotheque
+except ImportError:  # standalone
+    import bibliotheque as _bibliotheque
+
+_bibliotheque.configurer(categories=_modes.lire_categories, stats7j=_modes.stats7j)
+app.include_router(_bibliotheque.router)
+
+
+# ── Onglet Filtres IA (#3748) : filtres de l'IA en vigueur, touches, bans, recoupement avec les leurres ──
+try:
+    from api import filtres_ia_vue as _filtres_ia_vue
+except ImportError:  # standalone
+    import filtres_ia_vue as _filtres_ia_vue
+
+
+def _leurres_par_adresse() -> Dict[str, List[str]]:
+    _leurres.ingerer()
+    return {a["ip"]: a["services"] for a in _leurres._memoire.attaquants(int(time.time()), limite=1_000_000)}
+
+
+_filtres_ia_vue.configurer(audit=_audit, journal=THREATS_LOG, bans=_bans_chauds, leurres=_leurres_par_adresse,
+                           liste_blanche=lambda: (_cfg() or {}).get("whitelist", "127.0.0.1").split(","))
+app.include_router(_filtres_ia_vue.router)
+
+
+# ── Dossiers par site (#3963) : l'agrégat est tenu par `_warm_loop`, les routes ne lisent que son résultat ──
+_dossiers.configurer(journal=THREATS_LOG, populations=POPULATIONS_CACHE, vie=NFT_ETAT, **ETATS_BAN)
+app.include_router(_dossiers.router)
+_activite.configurer(journal=THREATS_LOG, campagnes=CAMPAIGNS_FILE, vie=NFT_ETAT)

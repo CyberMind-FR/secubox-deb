@@ -1,3 +1,198 @@
+secubox-toolbox-ng (0.22.2-1~trixie1) trixie; urgency=medium
+
+  * secubox-authwatch : premier ban de leurre de service à 7 j
+    (--duree-ban-leurre 168h) au lieu de 24 h ; rapport IA accès distant :
+    76 retours sur 245 adresses relâchées, délai médian 6 j (ref #4027).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 11:40:47 +0100
+
+secubox-toolbox-ng (0.22.1-1~trixie1) trixie; urgency=medium
+
+  * reseau.Famille (ref #4020) : les étiquettes de la bibliothèque figée
+    du WAF (bib:<famille>:<techno>) sont rangées en balayage_web
+    (sbx-authwatch).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 07:58:32 +0100
+
+secubox-toolbox-ng (0.22.0-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf (ref #4019) : catégories « sonde_cms » (escalate, ban_seuil 1) :
+    ban et journal « cms_sonde:<cms> », durée graduée comme un leurre (24 h,
+    7 j à la récidive), sauf sur un vhost déclaré dans cms_vhosts
+    (vhost_profiles.json) ; garde anti-contrebande et règle plus précise
+    prioritaire. Livré par secubox-waf-ng 1.56.0.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 07:31:32 +0100
+
+secubox-toolbox-ng (0.21.0-1~trixie1) trixie; urgency=medium
+
+  * sbxdpi (ref #4010) : couches de menace par adresse source externe
+    (flux entrants vers la box, jamais le LAN) — services visés par
+    protocole L7/port, risques nDPI, empreintes JA4 rattachées par flux —
+    sur 24 h glissantes, bornées (4096 sources). Fichier interne
+    /run/secubox/sbxdpi/couches-menaces.json (DPI_COUCHES_OUT, 0640),
+    double tampon : un relevé dégradé n'écrase pas un relevé complet.
+  * Capteur Actor Intelligence : l'enveloppe dpi porte désormais le JA4
+    calculé par sbxdpi (la libndpi livrée n'en fournit pas).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 06:38:29 +0100
+
+secubox-toolbox-ng (0.20.1-1~trixie1) trixie; urgency=medium
+
+  * sbx-authwatch (ref #3988) : un contact sur un leurre de service (telnet,
+    rdp, mssql…) bannit 24 h, 7 j à la récidive dans les 30 jours, au lieu
+    de --duree-ban (4 h). Réglables par --duree-ban-leurre et
+    --duree-ban-leurre-recidive ; la relecture du journal au démarrage
+    applique les mêmes durées. Mots de passe ratés, liste blanche, LAN et
+    maillage inchangés.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 26 Nov 2026 10:29:19 +0100
+
+secubox-toolbox-ng (0.20.0-1~trixie1) trixie; urgency=medium
+
+  * sbx-authwatch : leurres de messagerie (ref #3924), ÉTEINTS par défaut
+    (SBX_MAIL_CONTENEUR dans /etc/default/secubox-authwatch, lu par
+    authwatch lui-même et seulement s'il est à root).
+    Pendant l'arrêt du conteneur de courrier, sondé toutes les 30 s
+    (--mail-sonde), une table nft propre à authwatch redirige 25, 465, 587,
+    993 et 995 vers des ports locaux ; la règle du site n'est pas touchée.
+    Il faut deux sondes ratées, un conteneur CONNU arrêté (cgroup, socket
+    LXC) et une configuration LXC portant bien l'adresse réglée. Une sonde réussie,
+    un conteneur qui démarre, l'arrêt et le plantage (ExecStopPost) la
+    retirent, et elle expire seule en trois périodes. 110 et 143 : leurres
+    permanents si rien d'autre n'y écoute. --simulation ne redirige rien.
+  * Port 25 : 421 dès la bannière, sans capture. 587, 143, 110 :
+    authentification en clair non annoncée, STARTTLS annoncé et refusé ;
+    seul le compte est lu, échecs tous temporaires. Aucun mot de passe
+    gardé, journalisé ni haché ; un compte ne s'affiche (masqué) que s'il
+    existe, et ne part jamais vers sbx-actord.
+  * Seul bannit un compte INEXISTANT, liste de comptes chargée et leurre
+    réglé « bannir » (défaut : observer). Le reste est une ligne « detect »
+    de gravité audit. 465, 993, 995 : adresse et cadence comptées par jour
+    dans /run/secubox-authwatch/leurres-mail.json (0600), jamais de ban.
+  * Lignes bornées : une par minute et par (adresse, leurre) avec le total,
+    60 `detect` par minute en tout ; compteurs du jour complets.
+  * Liste des comptes réels relue quand elle change.
+  * Unité : LimitCORE=0, UMask=0027.
+  * --leurres refuse les ports de messagerie, et identifiants.go n'y
+    capture jamais rien.
+  * Famille « messagerie » : auth_imap* s'ajoute à auth_smtp*.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 16:00:00 +0100
+
+secubox-toolbox-ng (0.19.0-1~trixie1) trixie; urgency=medium
+
+  * sbx-authwatch : asn, asn_org, reseau_classe et identifiant de campagne
+    sur ses alertes (--geoip-asn, --reseaux-classes) ; état des campagnes par
+    compte visé, compte masqué, dans /run/secubox-authwatch/campagnes.json
+    (--campagnes-etat, RuntimeDirectory propre au service) (ref #3919).
+  * Paquet Go internal/reseau : annuaire ASN local et catalogue des classes
+    de réseau, partagé avec sbxwaf et sbx-actord (secubox-waf-ng 1.44.0).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 14:15:00 +0100
+
+secubox-toolbox-ng (0.18.2-1~trixie1) trixie; urgency=medium
+
+  * sbxdpi : le snapshot disque stats.json (3,5 Mo sur gk2) s'écrit toutes
+    les 10 min (DPI_PERSIST_INTERVAL) et à l'arrêt propre, non plus toutes
+    les 30 s (~10 Go/jour sur le SSD) ; les fichiers par appareil (tmpfs)
+    gardent le tour de 30 s (ref #3903).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 06:10:00 +0100
+
+secubox-toolbox-ng (0.18.1-1~trixie1) trixie; urgency=medium
+
+  * sbxdpi : le cache de DNS inverse vieillit (24 h trouvé, 1 h sans réponse)
+    et accepte toujours une nouvelle réponse ; une adresse n'est mise en file
+    qu'une fois tant qu'elle attend. Plein, il ne mémorisait plus rien et
+    gk2 redemandait ~750 PTR/min (ref #3899).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 05:45:00 +0100
+
+secubox-toolbox-ng (0.18.0-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf : geste leurre de SecuBox AI (ref #3723), livré par
+    secubox-waf-ng 1.43.0. Liste /var/lib/secubox/waf/leurres-ip.json
+    (--leurres-ip, root seul, 2 048 entrées au plus, relue sur changement
+    au plus toutes les 5 s, entrées échues ignorées, LAN jamais leurré) :
+    une adresse listée reçoit une scène du théâtre (#1290), jamais le vhost
+    réel, quel que soit l hôte. Ligne leurre_redirige (gravité audit) au
+    journal des menaces, sans émission vers sbx-actord : ni ban, ni
+    compteur d escalade, ni anomalie d hôte.
+    Journal borné par adresse leurrée : une ligne par nouvelle étape de
+    scène plus 6 par minute ; champ servies (requêtes représentées) et
+    solde chaque minute, somme exacte ; plus de journal du semis pour ces
+    requêtes (la ligne porte le filigrane).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 12:30:00 +0100
+
+secubox-toolbox-ng (0.17.2-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf : compactage de mesures.jsonl et reevaluations.jsonl (ref #3820),
+    livré par secubox-waf-ng 1.42.1. Suffixe récent gardé (8 j, plus de
+    8 Mio pour /mesures, 5 000 lignes au moins pour /reevaluations), le reste
+    en archives mensuelles gzip ; aides d'archive de #3816 rendues génériques.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 08:52:03 +0100
+
+secubox-toolbox-ng (0.17.1-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf : compactage de bans.jsonl et archives mensuelles gzip (ref #3816),
+    livré par secubox-waf-ng 1.42.0. Prend aussi la montée oubliée des
+    changements de sbx-actord de la fusion V2 (#3817).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 12:00:00 +0100
+
+secubox-toolbox-ng (0.17.0-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf : contrôles structurels dans les trois modes (ref #3741). En
+    escalate, une touche nourrit le compteur de la catégorie (ban_seuil,
+    sinon -escalate-threshold) ; en block, elle bannit l'adresse (la requête
+    analysée est déjà relayée, le ban couvre les suivantes). Chaque touche
+    est écrite au journal des menaces avec son action et son mode.
+  * sbxwaf : vhost_profiles.json relu à chaud (mtime) : un hôte coché dans
+    php_hotes est couvert sans redémarrer ; un fichier illisible garde les
+    profils précédents.
+  * sbx-authwatch : réglage observer|bannir par leurre de service dans
+    /etc/secubox/authwatch/leurres-modes.json (--leurres-modes), relu à
+    chaud ; absent, illisible ou valeur inconnue : bannir (comportement
+    d'origine). Un leurre observé est journalisé « detect » sans ban.
+  * postinst : /etc/secubox/authwatch en 0750 root:secubox (ref #3741).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 16 Nov 2026 06:00:00 +0100
+
+secubox-toolbox-ng (0.16.0-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf : seuil et durée de ban par catégorie escalate (ref #3732).
+    Champs facultatifs "ban_seuil" (entier 1 à 10) et "ban_duree" (durée Go,
+    1h à 168h) : compteur escalate propre à la catégorie et durée de ban
+    nft choisie. Absents, illisibles ou hors bornes (avertissement au
+    chargement) : comportement inchangé (-escalate-threshold,
+    -nft-ban-duration).
+  * Test de bout en bout des catégories ia_filtres_* telles que cvectl les
+    écrit (ref #3732).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 11:30:00 +0100
+
+secubox-toolbox-ng (0.15.0-1~trixie1) trixie; urgency=medium
+
+  * sbx-authwatch : les leurres de service captent les identifiants des
+    robots (#3728). Régime bannière activé dans l'unité ; dialogue borné par
+    protocole (3 s pour un premier octet, 10 s au total : le ban attend la fin
+    du dialogue car il coupe aussi la connexion établie ; 4 Kio, 5 essais,
+    64 caractères par champ) : telnet
+    (plusieurs couples par connexion, négociation gardée comme signature),
+    redis (AUTH et HELLO AUTH, RESP et en ligne), postgres (demande du mot
+    de passe en clair, application_name, base), HTTP Basic sur 9200
+    (User-Agent), compte et protocoles du cookie RDP, version VNC, pilote
+    Mongo. Mots de passe journalisés EN CLAIR (décision du propriétaire :
+    aucun service ni compte derrière ces ports). Journal des menaces :
+    `essais`, `agent` (balayeur, sondeur, force-brute), `user_agent` = client ;
+    `rule_id` ne porte que le nombre d'essais, et le compte tenté n'est pas
+    émis vers sbx-actord (il relierait tous les robots qui tentent root).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 10:00:00 +0100
+
 secubox-toolbox-ng (0.14.0-1~trixie1) trixie; urgency=medium
 
   * sbxdpi : agregat PAR APPAREIL, opt-in et borne (SBX TV Privacy lot 4, ref #3374). Seules les adresses du fichier de cibles (DPI_TARGETS_FILE, /run/secubox/sbxdpi-cibles/cibles.json, ecrit par root via secubox-adguard-tv dpi-cibles) sont comptees par adresse : application nDPI, categorie, nom d'hote (SNI/QUIC), port, adresse distante seulement sans nom, flux, octets, premiere et derniere vue, a la minute. Fenetre glissante de 10 minutes, 20 000 cles et 2 000 par adresse au plus, fichier DPI_DEVICES_OUT (/run/secubox/sbxdpi/appareils.json, 0640, groupe secubox) reecrit atomiquement a chaque flush. Sans cibles, rien n'est compte ni ecrit : le reste de sbxdpi reste sans PII. tmpfiles : /run/secubox/sbxdpi 2750 secubox-toolbox:secubox. 3 tests Go.

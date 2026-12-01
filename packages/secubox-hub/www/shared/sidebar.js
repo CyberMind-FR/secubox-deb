@@ -72,6 +72,14 @@
         script.defer = true;
         document.head.appendChild(script);
     })();
+    // Bouton d'état du module de la page (#3812) : fichier à part, même origine (CSP `script-src 'self'`), DOM bâti sans innerHTML.
+    (function chargerEtatModule() {
+        if (window.SbxEtatModule || document.querySelector('script[src="/shared/etat-module.js"]')) return;
+        var script = document.createElement('script');
+        script.src = '/shared/etat-module.js';
+        script.defer = true;
+        document.head.appendChild(script);
+    })();
 
     // Resilience settings
     const HEARTBEAT_INTERVAL = 15000;  // 15s - check sidebar health
@@ -571,7 +579,7 @@
         '/auth/': '🔑', '/cdn/': '💾', '/mediaflow/': '🎬', '/portal/': '🚪',
         '/metrics/': '📈', '/certs/': '📜', '/vortex-dns/': '🌀', '/eye-remote/': '👁️',
         '/sentinelle/': '📡', '/lyrion/': '🎵', '/grafana/': '📈',
-        '/zigbee/': '🐝', '/yacy/': '🔍', '/mqtt/': '📡'
+        '/zigbee/': '🐝', '/searxng/': '🔍', '/mqtt/': '📡'
     };
 
     // window._menuDataCache is populated by buildMenu() after the
@@ -773,7 +781,8 @@
         }
 
         // 5d. Inject global BOTTOM status bar with health + Smart Strip
-        if (!EMBARQUE && !document.getElementById('global-status-bar')) {
+        // Barre d'état du bas retirée à la demande du propriétaire (28/11) : SBX_BARRE_ETAT = true la remet.
+        if (window.SBX_BARRE_ETAT === true && !EMBARQUE && !document.getElementById('global-status-bar')) {
             var statusBar = document.createElement('div');
             statusBar.id = 'global-status-bar';
             statusBar.className = 'global-status-bar';
@@ -858,7 +867,8 @@
 
     // Fetch real LED status from hardware via API
     async function fetchHardwareLedStatus() {
-        if (ledFetchInProgress) return;
+        // #3891 : onglet caché = aucune requête (une page oubliée interrogeait gk2 toutes les 2,5 s, box saturée).
+        if (ledFetchInProgress || document.hidden) return;
         ledFetchInProgress = true;
         try {
             var result = await safeFetch('/api/v1/hub/public/led_status', {}, 3000);
@@ -875,10 +885,11 @@
         ledFetchInProgress = false;
     }
 
-    // Start periodic LED status refresh (every 5 seconds)
+    // Relevé périodique de la LED : toutes les 15 s (#3891 : 5 s par menu ouvert chargeait gk2), relu dès que l'onglet revient.
     function startLedStatusRefresh() {
         fetchHardwareLedStatus();  // Initial fetch
-        setInterval(fetchHardwareLedStatus, 5000);  // Refresh every 5s
+        setInterval(fetchHardwareLedStatus, 15000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) fetchHardwareLedStatus(); });
     }
 
     // Metrics history for sparkline histograms with localStorage persistence

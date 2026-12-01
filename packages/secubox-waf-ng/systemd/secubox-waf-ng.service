@@ -92,13 +92,25 @@ ExecStartPre=+/bin/sh -c 'test -e /var/log/secubox/waf/waf-threats.log && /bin/c
 # secubox-waf) y écrit le cache d'historique waf-history.json (#1070 D) — sinon
 # l'onglet « Historique » reste vide (le calcul réussit, le cache échoue).
 ExecStartPre=+/bin/mkdir -p /var/lib/secubox/waf
-ExecStartPre=+/bin/chown -R secubox-waf:secubox-waf /var/lib/secubox/waf
+# #3723 : SAUF la liste des leurres de SecuBox AI (leurres-ip.json), écrite par `wafctl leurre` en root et que sbxwaf
+# ne croit qu'à root : un `chown -R` la rendait à secubox-waf, et le moteur l'aurait ignorée jusqu'au geste suivant.
+# Ni ses fichiers temporaires (`.leurres-ip.*`, renommés en root par wafctl).
+# #3723 (tâche 4) : de même la publication des indicateurs d'adresses (ip-indices-publication.json et ses
+# temporaires), écrite par `wafctl indice-*` en root : secubox-mirrornet ne la croit qu'à root.
+# #3945 : ni le relevé des populations (populations.json et ses temporaires), écrit 0640 secubox:secubox par l'API : re-possédé à
+# chaque démarrage du WAF, il n'était plus lisible par le groupe secubox (DataScope) jusqu'au relevé suivant.
+# `-h` : un lien est re-possédé lui-même, jamais sa cible (comme `chown -R`, qui ne suit pas les liens).
+# `-` (#3919) : un fichier qui disparaît pendant la passe (temporaire renommé par le relevé des populations) fait échouer
+# find/chown ; le WAF ne doit pas rester arrêté pour cela.
+ExecStartPre=-+/usr/bin/find /var/lib/secubox/waf -xdev ! -name leurres-ip.json ! -name '.leurres-ip.*' ! -name ip-indices-publication.json ! -name '.ip-indices-publication.*' ! -name populations.json ! -name '.populations-*' -exec /bin/chown -h secubox-waf:secubox-waf {} +
 ExecStartPre=+/bin/chmod 0770 /var/lib/secubox/waf
 # Le cache (signaux d'activité des vhosts, cache média) appartient au service (#1001, #2283). Il appartenait à `secubox` alors que le service tourne en `secubox-waf` : sbxwaf ne
 # pouvait pas y écrire ses signaux d'activité, le fichier est resté figé ONZE JOURS et tous les vhosts paraissaient inactifs — la mise en veille branchée dessus aurait éteint la box.
 # Ce correctif vivait dans un drop-in posé à la main sur gk2 ; il est ici, dans le paquet.
 ExecStartPre=+/bin/mkdir -p /var/cache/secubox/waf
-ExecStartPre=+/bin/chown -R secubox-waf:secubox-waf /var/cache/secubox/waf
+# #3932 : seulement ce qui n'est pas déjà au service. `chown -R` récrivait chaque fichier du cache média (des dizaines de milliers)
+# à chaque démarrage, port fermé. `-` : un fichier du cache évincé pendant la passe n'empêche pas de démarrer.
+ExecStartPre=-+/usr/bin/find /var/cache/secubox/waf -xdev ( ! -user secubox-waf -o ! -group secubox-waf ) -exec /bin/chown -h secubox-waf:secubox-waf {} +
 # DELAI AMONT : 10 s PAR DEFAUT, TROP COURT POUR QUI ECRIT SUR DISQUE (#1030).
 #
 # Un depot de 22 Mio a mis 116 s a s'ecrire sur cette board. Le WAF abandonnait
@@ -140,18 +152,28 @@ ExecStart=/usr/sbin/sbxwaf \
   --cookie-audit-log /var/log/secubox/cookie-audit/server.jsonl \
   --media-cache-dir /var/cache/secubox/waf/media \
   --vhost-profiles /etc/secubox/waf/vhost_profiles.json \
+  --defi-calcul /etc/secubox/waf/defi-calcul.json \
+  --defi-calcul-cle /etc/secubox/secrets/waf-defi-calcul.key \
   --nft-ban \
   --scan-sensor \
   --actor-ban auto \
   --campagne-ban auto \
   --reevaluation auto \
   --mesures auto \
+  --rotation propose \
+  --rotation-verdict differe \
+  --volume propose \
   --actor-ban-protegees ${SECUBOX_WAF_PROTEGEES}
 
 # BANS AUTOMATIQUES (#2238, décision du propriétaire du 2026-10-11) : `--actor-ban auto` (acteurs suivis : 2 sanctions locales, plafond 20/h) et
 # `--campagne-ban auto` (campagnes à sondes de haute valeur, durée graduée 4 h / 24 h / 7 j, plafond 30/h) ; jamais d'adresse privée/protégée. États écrits dans
 # /var/lib/secubox/waf/{actor,campagne}-ban-etat.json. Le ban sur le leurre (`--leurre-ban`, 1 h / 24 h / 7 j) n'a de sens qu'avec `--honeypot` : il est dans conf/honeypot.conf.
 # Pour repasser en observation : remplacer `auto` par `propose` (rien n'est appliqué, les candidats restent écrits).
+# VOLUME (#4083/#4084) : `--volume propose` = compteurs 1/10/60 s (`auto` : DELAY puis CHALLENGE puis signal actord, sur accord du propriétaire), dépassements écrits dans /var/log/secubox/waf/volume.jsonl et
+# /var/lib/secubox/waf/volume-etat.json ; RIEN d appliqué. Profil : --volume-profil maison|pro|fai (défaut pro). Jamais dans worker@ ni à la main.
+# ROTATION WEB (#3919) : `propose` par décision du propriétaire (2026-11-24) — campagnes établies, comptées et écrites dans
+# /var/lib/secubox/waf/rotation-etat.json, AUCUN ban ni ligne de menace. `auto` : sur son accord seulement, ici ET dans conf/honeypot.conf. Un seul processus
+# porte le détecteur (verrou rotation-etat.json.verrou) : jamais ce drapeau dans worker@.
 # BAN AUTONOME (#1218) : le WAF pose ses propres drops via --nft-ban (set nft
 # `inet secubox waf_ban{,6}`, persistant, retrait differe par le timeout nft).
 # Aucune source de blocage externe n'est plus interrogee sur le chemin de ban.

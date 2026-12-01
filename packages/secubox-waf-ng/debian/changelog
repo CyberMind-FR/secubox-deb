@@ -1,3 +1,1053 @@
+secubox-waf-ng (1.70.0-1~trixie1) trixie; urgency=medium
+
+  * Deception Center (ref #4105) : bandeau du mode auto (détournements de
+    l'heure / plafond, dernier passage), filtres des propositions (en
+    attente / déjà détournées / toutes), détournements triés par pages
+    servies, actifs puis dormants, marqués 🤖 actord ou ✋ geste ; grille
+    sur deux colonnes en grand écran.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 11:19:45 +0100
+
+secubox-waf-ng (1.69.0-1~trixie1) trixie; urgency=medium
+
+  * Volume (ref #4086) : profil (maison | pro | fai) et seuils dans
+    /etc/secubox/waf/volume.toml, relus à chaud ; un fichier invalide est
+    refusé en entier et le dernier bon réglage reste ; chaque changement et
+    chaque refus audités. Compteurs conservés au changement de seuil.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 10:40:56 +0100
+
+secubox-waf-ng (1.68.0-1~trixie1) trixie; urgency=medium
+
+  * Théâtre (ref #4112) : scènes chemin par chemin sur les sondes réelles de
+    gk2 — dépôt Git exposé (HEAD, config avec faux jeton de déploiement,
+    logs/HEAD, packed-refs, .git-credentials, workflows GitHub), Laravel en
+    debug (_ignition, __clockwork, storage/logs/laravel.log). Fichiers
+    cohérents entre eux ; chaque faux secret porte le filigrane entier.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 10:17:19 +0100
+
+secubox-waf-ng (1.67.0-1~trixie1) trixie; urgency=medium
+
+  * SAD (ref #4110) : détournement automatique des propositions d'actord,
+    /etc/secubox/waf/deception.toml (mode propose par défaut | auto, durée,
+    plafond horaire, risque minimal) ; faux positifs et adresses déjà
+    détournées exclus ; chaque geste audité au nom « auto-actord ».
+  * Décor WordPress (ref #4110) : faux wp-login.php, xmlrpc.php (POST :
+    échec d'authentification), wp-admin, wp-json, wlwmanifest.xml, servi à
+    une adresse détournée sur tout hôte sans décor propre ; wp-config et
+    .env restent au théâtre (secrets filigranés).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:37:59 +0100
+
+secubox-waf-ng (1.66.0-1~trixie1) trixie; urgency=medium
+
+  * Deception Center (ref #4105) : listes détaillées — raison, confiance et
+    événements hostiles des propositions ; temps restant, pages servies,
+    motif et hôtes visés des détournements ; pictogramme par décor ;
+    « Afficher plus » au lieu de listes sans fin.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:17:40 +0100
+
+secubox-waf-ng (1.65.0-1~trixie1) trixie; urgency=medium
+
+  * Décors par nom d'hôte (ref #4096, SAD phase B) : une adresse détournée
+    reçoit une imitation statique de Nextcloud ou de Gitea sous le même nom
+    (/etc/secubox/waf/decors.json) ; jamais le vrai service, aucun
+    identifiant gardé. Sans fichier : théâtre, comme avant.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:13:55 +0100
+
+secubox-waf-ng (1.64.0-1~trixie1) trixie; urgency=medium
+
+  * Deception Center (ref #4105) : onglet « Deception » du WAF et API
+    /api/v1/waf/deception (administrateur) — propositions d'actord, décors,
+    adresses détournées, pages servies aux détournés ; gestes Détourner
+    (wafctl leurre, 1 h à 7 j), Lever, Faux positif, chacun audité.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 09:03:58 +0100
+
+secubox-waf-ng (1.63.0-1~trixie1) trixie; urgency=medium
+
+  * actord : cran DECEIVE du SAD en mode propose (ref #4103) — les adresses
+    publiques retenues au cran TARPIT sont écrites comme candidates au
+    détournement vers un leurre (/run/secubox/actord-leurres-propositions.json).
+    Personne n'est détourné : sert à mesurer les faux positifs.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:54:25 +0100
+
+secubox-waf-ng (1.62.0-1~trixie1) trixie; urgency=medium
+
+  * Limite SYN PAR SOURCE (ref #4091, constat B1) : le seuil de 30 SYN/s était
+    global et faisait bannir 5 min toute adresse ouvrant une connexion pendant
+    un flood réparti. Un seau par source, IPv4 et IPv6 (/64, constat B2).
+  * secubox-waf-ratelimit.service : PartOf et ReloadPropagatedFrom
+    nftables.service — la table revient après un rechargement (constat A6).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 08:02:37 +0100
+
+secubox-waf-ng (1.61.0-1~trixie1) trixie; urgency=medium
+
+  * Volume (ref #4085) : défi adaptatif — en mode auto, une route (ou un
+    vhost) en surcharge passe sous le défi de calcul 10 min pour les
+    navigateurs sans laissez-passer, hors chemins déclarés et même sur un
+    vhost absent du fichier ; jamais compté (aucun ban), exemptions
+    inchangées, vhost désarmé respecté. gk2 reste en propose.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 07:46:18 +0100
+
+secubox-waf-ng (1.60.0-1~trixie1) trixie; urgency=medium
+
+  * Volume (ref #4084) : décision graduée des sources en mode auto —
+    DELAY 1 min, puis CHALLENGE 10 min (client sans page seulement
+    ralenti), puis signal volume_excessif à actord ; mesures locales
+    gardées hors du fichier d'actord. gk2 reste en propose (rang journalisé).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 07:42:09 +0100
+
+secubox-waf-ng (1.59.0-1~trixie1) trixie; urgency=medium
+
+  * Volume (ref #4083) : compteurs de requêtes HTTP à fenêtres glissantes
+    1/10/60 s (source, bloc /24, empreinte+route, vhost), mode propose :
+    journal volume.jsonl et état volume-etat.json, rien d'appliqué.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 30 Nov 2026 07:31:37 +0100
+
+secubox-waf-ng (1.58.3-1~trixie1) trixie; urgency=medium
+
+  * Rapports IA (ref #4042) : un nombre lu dans une phrase de la lecture
+    n ancre que la même unité ; « blocs 24 » garde « blocs » comme unité ;
+    la fenêtre d analyse lue comme une durée (« a duré 90 jours ») est
+    retirée ; « suggérant » marque une hypothèse.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 06:24:31 +0100
+
+secubox-waf-ng (1.58.2-1~trixie1) trixie; urgency=medium
+
+  * /categories en double tampon (ref #4034) : dernier relevé servi aussitôt,
+    recalcul en arrière-plan après 30 s ; une bascule de mode invalide le
+    relevé. Sous forte charge, la page Modes restait vide (> 30 s).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 05:28:29 +0100
+
+secubox-waf-ng (1.58.1-1~trixie1) trixie; urgency=medium
+
+  * Rapports IA (ref #4030) : pas de rédaction sans ban sur la période ;
+    consigne (blocs /24, fenêtre d analyse, niveau du dossier) ; vérificateur :
+    retire « bloc 24 heures », un niveau de risque contraire au dossier et les
+    phrases qui ne redisent que la fenêtre ou le nom du sujet.
+  * Rapports d acteurs affichés dans l onglet Attaquants suivis.
+  * Route GET /export (bouton Exporter, HTTP 404) : dernières entrées du
+    journal des menaces, administrateur seulement.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 28 Nov 2026 04:58:54 +0100
+
+secubox-waf-ng (1.58.0-1~trixie1) trixie; urgency=medium
+
+  * Bibliothèque figée de motifs (ref #4020) : motifs RE2 tirés d'OWASP CRS
+    v4.31.0 (Apache-2.0) et des modèles Nuclei v10.5.3 (MIT), sources de
+    motifs seulement, construits et rejoués côté dépôt
+    (composants/waf/bibliotheque/construire.py), livrés dans
+    /usr/share/secubox/waf/bibliotheque/ avec licences et NOTICE.md.
+    2 180 règles en 8 familles (catégories bib_<famille>), mode detect
+    (identifier seulement) par défaut ; aucun téléchargement sur la box.
+  * waf-rules-sync range la bibliothèque en fin des règles livrées ; le mode
+    choisi par famille depuis la page Modes tient aux mises à jour.
+  * sbxwaf : motif lié à un champ (chemin, requete, ua, corps), chemins
+    exacts en table, verdicts des motifs d'UA mémoïsés (bornés) ; touche
+    étiquetée bib:<famille>:<techno> dans waf-threats.log ; jamais appliqué
+    sur un vhost qui héberge la techno visée (cms_vhosts de #4019, à
+    défaut le service du vhost).
+  * Page WAF › Modes : onglet Bibliothèque (règles, touches rejouées et 7 j,
+    detect / escalate / block par famille par la voie /categories/modes) ;
+    GET /bibliotheque en lecture.
+  * Populations et acteurs : bib:* rangé en balayage_web.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 07:58:32 +0100
+
+secubox-waf-ng (1.57.0-1~trixie1) trixie; urgency=medium
+
+  * Défi de calcul par vhost et par chemin (ref #4021) : page minimale
+    embarquée (CSP stricte, sans dépendance externe) qui résout une preuve
+    de travail SHA-256 (14 bits par défaut) et repose la requête ; cookie
+    `sbx_calcul` signé HMAC (6 h), lié à une empreinte UA + préfixe /24 ou
+    /48 (jamais l'adresse en clair) ; jetons signés, horodatés, à usage
+    unique borné. Clé /etc/secubox/secrets/waf-defi-calcul.key créée par le
+    postinst (secubox-waf 0600, jamais régénérée).
+  * Ciblage déclaratif /etc/secubox/waf/defi-calcul.json (conffile, relu à
+    chaud) : desarme | observe | arme, chemins et exclus par vhost. Armé
+    pour gitea.gk2.secubox.in (src/commit, blame, raw, commits, compare,
+    archive), après rejeu de la vague Gitea.
+  * Jamais défiés : méthodes autres que GET/HEAD, API, git en HTTP, APT,
+    agents secubox-*, webhooks, robots vérifiés, LAN/maillage/plages
+    protégées. Placé après les règles : aspirateur_ua inchangé.
+  * Ban seulement de qui insiste (20 requêtes défiées sans solution en
+    10 min) : 24 h puis 7 j, par la pose existante (Epargne).
+  * Empreinte d'automatisation de la page journalisée en INDICE (champ
+    `indice` de waf-threats.log, étiquettes vers actord), jamais motif de
+    ban. Le laissez-passer vaut aussi pour la mesure CHALLENGE d'actord.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 09:30:00 +0100
+
+secubox-waf-ng (1.56.0-1~trixie1) trixie; urgency=medium
+
+  * Sondes de CMS (ref #4019), règles 1.9.0 : catégories cms_wordpress,
+    cms_drupal, cms_joomla et cms_defauts_web (wp-login.php, wp-admin,
+    wp-json, ?rest_route=, xmlrpc.php, wlwmanifest.xml, wp-includes/,
+    wp-content/, core/CHANGELOG.txt, sites/default/, administrator,
+    components/com_, ?option=com_, .DS_Store, cgi-bin/, vendor/phpunit/,
+    .aws/, .svn/…), ancrées au début du chemin (un dossier devant au plus,
+    fin de segment), jamais le corps ni l'UA. Sur un vhost qui n'héberge pas
+    ce CMS : ban dès la 1re requête, 24 h puis 7 j à la récidive sous 30 j,
+    journal et ban « cms_sonde:<cms> » (« epargne » pour une plage
+    protégée). Une règle plus précise (filtre IA, blocage) nomme le ban.
+    Placées avant recon_crawler (detect), qui les masquait.
+  * vhost_profiles.json : cms_vhosts (hôte → CMS réellement hébergés),
+    vide à la livraison, relu à chaud : sur ces vhosts la catégorie de CE
+    CMS ne bannit jamais. /user/login n'est pas une sonde Drupal (Gitea).
+  * Graine product_absent_probes : wordpress-001/002 retirés (non ancrés,
+    repris par cms_wordpress).
+  * waf-php-sites : une page de repli (même taille pour 3 chemins .php
+    distincts) n'est plus une preuve PHP ; une détection « fichier » faite
+    sur une telle page est retirée, auditée (admin.gk2 classé PHP à tort par
+    « /info.php servi en 2xx »).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 07:31:32 +0100
+
+secubox-waf-ng (1.55.0-1~trixie1) trixie; urgency=medium
+
+  * Populations (ref #4014) : couche nDPI rapprochée par adresse (jamais
+    rendue) depuis le relevé de ndpid, à défaut celui de sbxdpi : services
+    hors HTTP visés, risques nDPI, forme JA4 tronquée, part « outil
+    probable », part des adresses vues par nDPI. Phrases de lecture par
+    règles, celles tirées du JA4 marquées « indice » (jamais motif de ban).
+  * Ruptures : couches « sources nDPI hors HTTP neuves » et « sources
+    outil probable neuves » (1 h / 8 h / 1 j / 7 j), mémoire interne des
+    premières vues dans la réserve des populations.
+  * Relevé nDPI absent, illisible ou périmé (> 1 h) : populations sans ces
+    champs, `ndpi: indisponible`, relevé toujours complet.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 08:30:00 +0100
+
+secubox-waf-ng (1.54.0-1~trixie1) trixie; urgency=medium
+
+  * Rapports de menaces multi-historiques par campagne et par acteur
+    (ref #4006) : 90 jours de bans.jsonl et de ses archives mensuelles,
+    séries jour et semaine, vagues, récurrences (adresses, /24, opérateurs
+    qui reviennent après une extinction), phases repérage → collecte →
+    attaque par règles, liens entre sujets (empreinte, opérateurs, cibles,
+    /24, rythme). Tâche de fond horaire en processus à part (nice 10),
+    cache /var/lib/secubox/waf/rapports.json en double tampon.
+  * Dossier de faits JSON sans adresse et lecture par règles (repli sans
+    IA). Rédaction IA à la demande (POST …/rediger, administrateur) par le
+    relais OpenAI-compatible de la ZIA, depuis le dossier seul, puis
+    vérification par le code (api/verif_rapport.py) : nombre, date, nom et
+    liaison nombre/unité contrôlés contre le dossier, causalité et capacité
+    retirées, supposition marquée hypothèse ; taux de phrases retenues
+    publié.
+  * Routes GET /rapports et /rapports/{genre}/{id} (require_lecture_ai) ;
+    section « Rapport » dans les pages Campagnes et Acteurs, export
+    Markdown (téléchargement ou copie).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 09:30:00 +0100
+
+secubox-waf-ng (1.53.1-1~trixie1) trixie; urgency=medium
+
+  * Journal des menaces (ref #4008) : un ban que la pose écarte (plage
+    protégée, robot d'indexation vérifié) s'écrit « epargne », plus
+    « banned ».
+  * Double lecture : les bans de sbx-authwatch (leurres de service, auth_),
+    absents de bans.jsonl par construction, ne sont plus comptés côté
+    journal ; agrégats en version 4, recalculés une fois.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 06:17:33 +0100
+
+secubox-waf-ng (1.53.0-1~trixie1) trixie; urgency=medium
+
+  * Populations (ref #4005) : profil déduit de chaque population (empreinte
+    user-agent, méthodes, classes de pages, vhosts, retours après
+    relâchement) et lecture factuelle produite par règles, chaque phrase
+    adossée à un chiffre, jamais une adresse. Ruptures par couches (bans,
+    adresses, /24 et ASN neufs, alertes par famille et par vhost) sur 1 h,
+    8 h, 1 j et 7 j contre la médiane des fenêtres précédentes ; double
+    lecture bans.jsonl / journal avec indicateur d'écart. Même tâche de
+    fond, même cache en double tampon ; page des campagnes : profils et
+    tableau des ruptures avec mini-histogrammes.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 06:10:00 +0100
+
+secubox-waf-ng (1.52.2-1~trixie1) trixie; urgency=medium
+
+  * Réévaluation des bans (ref #4003) : une prolongation ne descend plus
+    sous la durée configurée de la catégorie (ban_duree), plafonnée à 7 j et
+    à la chaîne de 30 j. aspirateur_ua (168 h) et les filtres IA critiques
+    étaient prolongés à 24 h par l'échelle générique.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 27 Nov 2026 05:24:53 +0100
+
+secubox-waf-ng (1.52.1-1~trixie1) trixie; urgency=medium
+
+  * Leurres HTTP de sbxwaf (ref #3988) : ban de 24 h au premier contact,
+    7 j à la récidive (30 jours), au lieu de 1 h / 24 h / 7 j. Les mesures
+    (mesure:) gardent leur gradation 1 h / 24 h / 7 j (dureeMesure).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 26 Nov 2026 10:29:19 +0100
+
+secubox-waf-ng (1.52.0-1~trixie1) trixie; urgency=medium
+
+  * Page Modes refaite (ref #3980) : trois onglets internes pleine largeur,
+    Catégories, Leurres, Sites PHP, chacun avec son compteur ; fragment
+    #modes:categories|leurres|php dans index.html (?vue= passé au cadre).
+  * Catégories : une ligne par catégorie regroupée par famille (Attaques web,
+    Robots et balayeurs, Applications PHP, Messagerie et voix, Autres), triée
+    par touches 7 j, avec mini-série par jour, mode en sélecteur segmenté
+    (Après N : seuil et durée sur la même ligne), faux positifs en pastille.
+    Recherche, filtre « avec touches seulement » coché par défaut, catégories
+    fixées repliées à part. Les changements en attente deviennent une barre
+    collante en bas (Appliquer / Annuler), visible seulement s'il y en a.
+  * Leurres : grille de cartes (service, port, Observer/Bannir), messagerie à
+    part avec sa règle en une phrase.
+  * Sites PHP : contenu de #3975 en pleine largeur, bandeau « tout couvrir »
+    en tête, exceptions à droite des détectés.
+  * Notes longues repliées dans « En savoir plus » ; texte >= .85rem, cibles
+    >= 40 px, sans débordement à 400 px ; tout texte de l'API en textContent.
+  * API : /categories/stats7j porte par_jour (7 cases) calculé dans la même
+    passe de la tâche de fond ; aucune règle ni route d'écriture changée.
+  * Non repris : touches et bans par leurre (l'API ne les fournit pas) ; dans
+    le cadre de l'admin, la barre d'attente colle au bas du cadre, pas de
+    l'écran (le cadre prend la hauteur de la page).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 26 Nov 2026 12:00:00 +0100
+
+secubox-waf-ng (1.51.0-1~trixie1) trixie; urgency=medium
+
+  * Campagnes, bas de page refait (ref #3969) ; le haut (populations, tuiles)
+    est inchangé.
+  * Frise : une ligne fine par campagne (12 au plus, puis « + N campagnes »),
+    triée par dernier signe, sur 7 jours, graduations par jour, « maintenant »
+    marqué. Activité par tranche de 6 h tirée des alertes recoupées, une même
+    échelle annoncée ; avant la plus ancienne alerte lue : hachuré « non lu »,
+    jamais un zéro. Marques : dernier ban (alerte « banned »), dernier signe.
+    Survol et clavier disent les valeurs.
+  * Tableau compact (nom, état, adresses, sondes, gravité, dernier signe,
+    mini-série de 7 jours), 10 lignes puis « Afficher plus » par 10, et UN
+    détail de la campagne choisie (clic, clavier, ou depuis la frise) :
+    chiffres, dates, activité, cibles, catégories, pays, séquence, adresses
+    repliées. Les campagnes sans alerte récente restent repliées en lignes.
+  * « Ce qui est visé » : catégories, pays et cibles en trois colonnes de
+    barres (une à 400 px) ; le donut seul disparaît.
+  * Mini-série : population « profileur:<signature> » du relevé des
+    populations quand il la porte (agrégat déjà lu par la page), sinon les
+    alertes lues par jour. Aucune donnée ajoutée côté serveur.
+  * Activité des campagnes (ref #3969) : agrégat incrémental en tâche de fond
+    (api/activite.py, patron des dossiers par site), 7 jours par tranche de
+    6 h, état atomique /var/lib/secubox/waf/activite-campagnes.json, aucune
+    adresse gardée. GET /campaigns/activite (require_lecture_ai) ; tranche
+    non mesurée = null. La frise des campagnes s'en sert, les alertes lues
+    restent le repli. Une campagne n'est comptée qu'à partir de la tranche
+    qui suit son entrée dans l'instantané du corrélateur.
+  * Attaquants (ref #3969) : frise fine bornée (12), classement compact 10 +
+    « Afficher plus », un seul détail, répartitions gravité/nature
+    regroupées (le donut disparaît). Adresses masquées hors du détail, où
+    l'adresse complète reste repliée. Rien de nouveau côté serveur.
+  * Leurres (ref #3969) : par leurre en barres avec le mode de la page Modes,
+    tuile « Balayage des leurres » (population acces_distant, 7 jours),
+    frise bornée, classement compact 10 + « Afficher plus », un détail
+    (fiche lue à la demande, gestes ban/levée), dictionnaire, comptes et
+    rejeux regroupés ; la couche « détourné » par site reste dans Sites
+    (lien). Mode démonstration ajouté.
+  * Hôte /waf/ : hauteur maximale portée à 16000 px pour Attaquants et
+    Leurres.
+  * Pas repris : la frise par premier→dernier signe et les cartes par
+    campagne. Le corrélateur ne date toujours pas ses campagnes : tout ce qui
+    est daté vient des alertes lues (500 au plus).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 26 Nov 2026 09:00:00 +0100
+
+secubox-waf-ng (1.50.0-1~trixie1) trixie; urgency=medium
+
+  * Sites PHP détectés (ref #3974) : la section « Hôtes PHP » de la page Modes
+    ne montre plus la liste brute de tous les vhosts (adresses, noms non
+    servis, « PHP : inconnu ») ni le tout-ou-rien. Le WAF détecte lui-même les
+    sites servis qui font du PHP (appli d'un service PHP déclaré, .php servi
+    en 2xx dans le journal nginx commun hors attrape-tout, X-Powered-By: PHP
+    ou cookie de session PHP du serveur d'origine) et y arme les contrôles
+    PHP ; l'administrateur voit les sites détectés (preuve, date), ses
+    exceptions (forcer, exclure, par recherche parmi les sites servis) et le
+    compte des autres sites, non PHP.
+  * wafctl php-sites lister|ecrire|detecter|retablir (root, écriture
+    atomique sous verrou, audit de chaque changement) ; détecteur
+    /usr/lib/secubox/waf/waf-php-sites ; détection horaire par la tâche de
+    fond de l'API et au postinst. Les anciens hôtes cochés deviennent des
+    exceptions « forcer », « ^.*$ » reste jusqu'à son retrait explicite ;
+    retour arrière : wafctl php-sites retablir. Aucune règle ajoutée.
+  * API : GET/POST /php-sites, POST /php-sites/detecter ; POST /php-hotes
+    retiré (wafctl php-hotes ecrire refusé tant que php-sites est en place),
+    sudoers : php-sites lister|ecrire|detecter au lieu de php-hotes ecrire.
+  * Relecture : retour arrière tenu (marqueur « rétabli », détection
+    suspendue jusqu'à « reactiver ») ; sondes bornées à 18 s par fils démons
+    et « timeout 25 » côté root ; journal nginx suivi par curseur inode +
+    position, 32 Mio au plus par passage ; verrou O_NOFOLLOW partagé avec
+    php-hotes ecrire ; « contrôlé » lu dans php_hotes réellement écrit
+    (relu à chaud par sbxwaf, commentaire du postinst corrigé).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 26 Nov 2026 10:00:00 +0100
+
+secubox-waf-ng (1.49.0-1~trixie1) trixie; urgency=medium
+
+  * Dossiers par site (ref #3963) : onglet « Sites », premier de la navigation
+    du WAF (aucun onglet retiré, la vue d'ensemble reste ouverte par défaut).
+    Liste triée par urgence avec mini-série de 24 h ; dossier : phrase,
+    journée par couches, chaîne, motifs, origine, faits datés, geste (lien).
+  * API : GET /dossiers/sites et /dossiers/sites/{id} (require_lecture, aucune
+    adresse). Agrégat horaire tenu en tâche de fond par le curseur de
+    veille_lecture : seuls les octets neufs du journal sont lus, une passe par
+    minute, plafonds explicites, état atomique dans
+    /var/lib/secubox/waf/dossiers.json, reprise bornée à 24 Mio. Couverture à
+    la minute, retard dit puis saut au plus récent, lot entier ou rien, aucun
+    double compte d'un journal recréé ou tronqué. Noms des sites sans
+    événement : administrateur réel seulement.
+  * Couches : arrêté (banned), refusé (warning, page 403), détourné
+    (leurre_redirige), laissé passer (detect) ; robots à part. Heure non
+    mesurée = null. « Requêtes reçues » vaut « — » : le moteur n'a pas de
+    total par site sur 24 h.
+  * Un fragment changé (#modes, #sites:<nom>) change d'onglet.
+  * Pas repris : « Durcir ce site » (issue à part), « Pages légitimes
+    touchées » (aucune mesure).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 20:00:00 +0100
+
+secubox-waf-ng (1.48.1-1~trixie1) trixie; urgency=medium
+
+  * Actor (ref #3960) : un geste est rattaché à une fiche par ses adresses, plus
+    par le numéro d'acteur, que sbx-actord refait à chaque relance ; les autres
+    gestes en cours restent visibles et levables.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 18:20:00 +0100
+
+secubox-waf-ng (1.48.0-1~trixie1) trixie; urgency=medium
+
+  * Actor (ref #3960) : bannir un acteur depuis sa fiche. Aperçu obligatoire
+    (à bannir, déjà bannies, épargnées et pourquoi), geste de l'administrateur
+    sur la liste montrée, 200 adresses et 24 h au plus, dix gestes par heure,
+    audit avant et après, levée des seules adresses du geste. La fiche sépare
+    sanctions passées et blocage en cours. sbx-actord reste en lecture seule.
+  * wafctl ban-lot / unban-lot, waf-blocs verifier-lot : gardes root et
+    ensembles nft lus une fois, une transaction, jamais un ban d'un autre
+    raccourci, allongé ou levé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 18:00:00 +0100
+
+secubox-waf-ng (1.47.0-1~trixie1) trixie; urgency=medium
+
+  * Graphiques vivants (ref #3945) : cartes d'Actor, vue, menaces, visites,
+    surfaces et tableau ; mini-séries de la vue (par jour) et d'Actor (24 h).
+    Composant /shared/pouls.js de secubox-hub 1.13.0 ; absent, pages fixes.
+  * sbx-actord : /overview porte top_pays_passe, un relevé des pays toutes les
+    10 min, douze gardés en mémoire (2 h), rien sur disque, aucune adresse.
+  * L'API du WAF ne compte pas les pays par heure : ces cartes reculent sur les
+    relevés successifs de l'onglet (sessionStorage, 12, 3 h), aucun balayage
+    ajouté.
+  * secubox-waf-ng.service : populations.json (et ses temporaires) n'est plus
+    re-possédé à chaque démarrage ; il reste lisible par le groupe secubox.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 12:00:00 +0100
+
+secubox-waf-ng (1.46.2-1~trixie1) trixie; urgency=medium
+
+  * AppArmor secubox-waf-indices : audit.log en « w » ; « a » refusait chaque
+    write(), et un ban d'indice non audité n'est pas posé (ref #3861, #3946).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 05:40:00 +0100
+
+secubox-waf-ng (1.46.1-1~trixie1) trixie; urgency=medium
+
+  * Borne des plages protégées portée à /12 (IPv4) et /28 (IPv6) : celle de
+    1.46.0 refusait des plages d'opérateur légitimes déclarées sur une box
+    (/14, /29, /31) et aurait empêché la relance du WAF (ref #3932). Le plafond
+    de 200 levées au démarrage reste la garde.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 04:42:46 +0100
+
+secubox-waf-ng (1.46.0-1~trixie1) trixie; urgency=medium
+
+  * Suites de la relecture de 1.45.0 (ref #3932).
+  * sbxwaf ouvre son port avant de charger quoi que ce soit (une connexion
+    attend dans la file du noyau, rien n'est servi avant) ; au redémarrage il
+    n'attend plus la repose des bans, que le noyau applique déjà.
+  * Chaîne, règles et ensembles posés en UNE transaction nft ; pose en échec :
+    l'état le dit (actif=false), la veille réessaie toutes les 30 s et les
+    automatismes partent à la première pose réussie.
+  * Prolongation d'un ban : jamais avalée par un ban de la même adresse en
+    file, échéance la plus longue, aucun instant où l'adresse est libre.
+  * Levées pendant une repose : écartées avant le lot, retrait refusé refait à
+    la passe suivante, ban à la main postérieur à la levée laissé ; journal
+    suivi (octets ajoutés), hors du verrou des requêtes.
+  * Réévaluation : l'attente du verrou n'est plus comptée dans le délai.
+  * Plages SECUBOX_WAF_PROTEGEES et CGNAT (100.64.0.0/10) : jamais bannies par
+    sbxwaf, quel que soit l'appelant ; bans existants levés au démarrage
+    (journal et audit). wafctl et waf-blocs refusent le CGNAT ; les levées
+    restent possibles.
+  * /ai/unban : « ban_waf_restant » quand un ban de sbxwaf reste ou revient.
+  * Une seule relance du WAF par mise à jour (l'extrait debhelper en faisait
+    une seconde, les règles une troisième), après vérification du nouveau
+    binaire (sbxwaf --verifier) ; en échec l'ancien continue de servir.
+  * postinst : signale les drapeaux de l'unité absents de la surcharge locale.
+  * Après la relance, une vraie réponse HTTP est exigée (le port s'ouvre avant
+    le chargement) et le service ne doit pas avoir redémarré ; --verifier
+    refuse aussi un registre de cookies ou un journal des menaces impossible à
+    ouvrir.
+  * Plage protégée plus large que /16 (IPv4) ou /32 (IPv6) : refusée par
+    --verifier, ignorée et dite par le service ; plus de 200 levées visées au
+    démarrage : aucune.
+  * nft-etat.json : comptes de bans gardés (ou null) pendant une repose.
+  * secubox-actord-ingest : passée quand actord n'est pas actif (ref #3939).
+  * sbx-actord (ref #3936) : activité par acteur comptée à l'ingestion
+    (24 h, 168 h, 15 jours), reprise au redémarrage, jamais lue du magasin.
+    GET /actors : premier et dernier passage datés. GET /actors/{id} :
+    détail à la demande (séries, tendances, modules, techniques, pays,
+    réseaux, dernier ban, campagnes). GET /activite : 60 acteurs par lot.
+    Tranche non mesurée : null, jamais 0. Corrélation inchangée (test).
+  * Page Actor (ref #3936) : résumé en clair, quatre grands chiffres avec
+    tendance et mini-barres, barres 24 h et carte de chaleur 7 jours,
+    vecteur en mots, campagnes cliquables, le reste replié ; barres 24 h
+    sur chaque acteur et campagne. L'ASN n'est plus affiché comme mesure.
+    Listes relues une fois par minute (étaient 15 s), 60 lignes à la fois.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 25 Nov 2026 04:00:00 +0100
+
+secubox-waf-ng (1.45.0-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf : détecteur de campagnes à rotation web (ref #3919), actif en
+    « propose » (--rotation propose --rotation-verdict differe) : campagnes
+    établies, comptées et écrites dans rotation-etat.json et l'audit, aucun
+    ban ni ligne de menace. « auto » : décision du propriétaire. Un seul
+    processus le porte (verrou rotation-etat.json.verrou).
+  * sbxwaf --rotation-rejeu : rejeu hors ligne sur des journaux nginx.
+  * Une vue de code de la forge (/x/y/src/branch/…/a.js) est une page, pas
+    une preuve de navigateur.
+  * AppArmor : verrou du détecteur, liste des sorties Tor de secubox-ipblock.
+  * Indices partagés : famille « rotation » neutre, jamais envoyée aux pairs.
+  * Un verdict de rotation ne remplace pas au journal un ban au moins aussi
+    long d'une autre famille (réévaluation, gradation).
+  * Bans (ref #3930) : « nft create element » d'abord, l'ensemble n'est lu
+    que si l'élément existe (0,7 s par ban à 60 000 éléments, sous le verrou
+    de pose) ; une adresse n'attend qu'une fois.
+  * wafctl unban <ip> <fin_max> n'écrit plus d'unban au journal de sbxwaf :
+    un retour arrière (ai-ban, indices, garde) ne lève que son propre ban.
+    Les retours arrière de la garde passent fin_max ; « Débannir » reste une
+    levée entière.
+  * Fin de repose : seul un unban écrit au journal retire un élément posé par
+    la passe, jamais une échéance ni un journal illisible.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 20:00:00 +0100
+
+secubox-waf-ng (1.44.3-1~trixie1) trixie; urgency=medium
+
+  * Page Modes : leurres de messagerie d'authwatch (ref #3924). submission,
+    imap et pop3 réglables, « observer » tant que « bannir » n'est pas
+    écrit ; smtp, smtps, imaps et pop3s toujours en observation. Les autres
+    leurres ne changent pas (absent = bannir).
+  * Populations : auth_imap* rejoint la famille « messagerie », comme dans
+    reseau.Famille (agrégats gardés recalculés). sbx-actord : service pop3
+    connu. Les lignes de gravité audit des leurres de messagerie (compte
+    réel, mode observer) ne comptent pas comme attaquants.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 18:00:00 +0100
+
+secubox-waf-ng (1.44.2-1~trixie1) trixie; urgency=high
+
+  * Repose des bans (ref #3930) : à 10 000 bans, un « nft add element » et un
+    DNS inverse par adresse duraient des heures ; l'état n'était plus publié
+    (page « waf_arrete ») et la table n'était plus réparée. Désormais par lots
+    de 1 000 (nft -f -), sans DNS, et seulement les bans manquants (un ajout
+    sur un élément présent change son échéance depuis le noyau 6.12). Un lot
+    refusé est recoupé jusqu'à l'élément fautif. 50 000 bans : 52 exécutions.
+  * Veille : état écrit toutes les 30 s quoi que fasse nft, table recréée même
+    pendant une repose. Champs ajoutés à nft-etat.json : repose_en_cours,
+    derniere_repose, bans_attendus, bans_poses.
+  * Démarrage : l'écoute n'attend pas la repose plus de 3 s ; le contrôle des
+    compteurs ne lit plus les éléments ; un seul « list set » à la fois.
+  * Robots vérifiés : libérés en arrière-plan à 5 vérifications/s et 20 min par
+    passe (démarrage, puis chaque heure), réseaux des moteurs d'abord ; une
+    panne DNS est retentée à chaque passe, un robot connu n'est plus chassé de la mémoire.
+  * wafctl unban : écrit l'unban au journal de sbxwaf avant le retrait nft
+    (la ré-affirmation remettait le ban en 2 min) ; nouveau verbe
+    unban-liste <fichier> (root seul). Un ban levé pendant une repose est
+    retiré en fin de passe ; le compactage garde les lignes écrites pendant
+    le rename ; une adresse n'a qu'une clé au journal.
+  * Un nouveau ban ne raccourcit plus un ban en place (échéance la plus
+    tardive). Ensemble nft illisible : second essai, puis famille sautée,
+    jamais de repose à l'aveugle. nft-etat.json : nft_fige.
+  * Journal des bans : index suivi au fil du fichier au lieu d'une relecture
+    complète toutes les 30 s.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 17:30:00 +0100
+
+secubox-waf-ng (1.44.1-1~trixie1) trixie; urgency=medium
+
+  * Relevé des populations (ref #3919) : toutes les 30 min au lieu de 10
+    (68 à 107 s de processeur par passe sur gk2), agrégats des journaux
+    tournés et recherches GeoIP gardés dans
+    /var/lib/secubox/waf/populations-agregats, lignes hors sujet écartées
+    sans décodage ; une rotation pendant la passe ne compte plus deux fois
+    un journal. Réserve 2770 au groupe secubox-waf, fichiers 0640,
+    contenu contrôlé à la lecture. La classe d'un réseau est celle du catalogue du jour.
+  * secubox-actord : MemoryHigh=450M, MemoryMax=512M (cache de pages des
+    bases) ; liste des pages libres écrite à l'arrêt propre, l'ouverture ne
+    parcourt plus les bases (3 Go lus, API fermée 10 min sur gk2).
+  * secubox-waf-ng.service : un fichier qui disparaît pendant la remise des
+    droits de /var/lib/secubox/waf n'empêche plus le WAF de démarrer.
+  * Catalogue : 33 fournisseurs d'accès, 6 hébergeurs de plus.
+  * Campagnes d'actord : « ports (balayage) » au lieu de « ports:N », à
+    défaut d'hôte seulement.
+  * Page Campagnes : celles sans alerte récente en lignes repliées ; âge du
+    relevé, légende de rotation et conclusion du recouvrement.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 15:10:00 +0100
+
+secubox-waf-ng (1.44.0-1~trixie1) trixie; urgency=medium
+
+  * Populations d'attaquants, lot 1 (ref #3919), sans détecteur de rotation.
+  * sbxwaf : asn, asn_org et reseau_classe sur chaque alerte et dans
+    l'enveloppe d'actord (--geoip-asn, --reseaux-classes) ; catalogue des
+    classes de réseau reseaux-classes.toml, surcharge de l'opérateur dans
+    /etc/secubox/waf. Le profil AppArmor lit ces deux fichiers, et le
+    postinst le recharge même sans apparmor-utils.
+  * API : relevé des populations sur 7 jours, calculé toutes les 10 min par
+    un processus à part, servi par GET /api/v1/waf/populations (dépendance
+    python3-maxminddb).
+  * sbx-actord : campagnes enrichies (famille, cibles, classes, pays,
+    rotation) ; parts calculées sur les seules adresses vues depuis 48 h,
+    absentes si aucune ne l'est. ExecReload (SIGHUP) recharge la base ASN.
+    ACL de traversée de /etc/secubox/waf pour secubox-actord (acl). L'ASN
+    ne sert qu'aux vues : il n'entre pas dans la corrélation, donc aucune
+    mesure ni aucun ban automatique ne change.
+  * Page Actor : liste des campagnes en cartes lisibles.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 14:15:00 +0100
+
+secubox-waf-ng (1.43.7-1~trixie1) trixie; urgency=medium
+
+  * waf-rules 1.8.2 : aspirateur_ua banni 24 h au lieu de 168 h. Environ
+    1 000 adresses neuves par heure : 7 j menaient waf_ban vers 170 000
+    entrées sur gk2 (ref #3905).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 10:59:51 +0100
+
+secubox-waf-ng (1.43.6-1~trixie1) trixie; urgency=medium
+
+  * waf-rules 1.8.1 : aspirateur_ua en mode escalate, le seul qui lit
+    ban_seuil et ban_duree de la catégorie. En block, le compteur global
+    (3 touches, 1 h) s'appliquait : aucune adresse n'était bannie sur gk2
+    (ref #3905).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 06:50:00 +0100
+
+secubox-waf-ng (1.43.5-1~trixie1) trixie; urgency=medium
+
+  * waf-rules 1.8.0 : catégorie aspirateur_ua (bloquée, bannie 7 j dès la
+    1re requête) pour l'UA figé de l'aspirateur distribué de Gitea (Chrome 150
+    Mac, 1 000+ adresses sur gk2) ; chaîne complète ancrée, les navigateurs
+    voisins ne correspondent pas (ref #3905).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 24 Nov 2026 06:30:00 +0100
+
+secubox-waf-ng (1.43.4-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf (ref #3885) : pages 502, 503, 504, avertissement et bannissement
+    au dessin de la mire, en français, générées par scripts/pages-erreur.py et
+    embarquées (go:embed). Marqueurs sbxwaf-warning / sbxwaf-banned et
+    en-têtes X-SecuBox-WAF inchangés ; la catégorie de l'avertissement est
+    désormais échappée. 502/504 : rechargement 10 s par meta refresh, plus de
+    JavaScript.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 11:07:18 +0100
+
+secubox-waf-ng (1.43.3-1~trixie1) trixie; urgency=medium
+
+  * postinst (ref #3880, #3723) : les minuteries secubox-actord-ingest-garde
+    et secubox-waf-indices sont activées (elles étaient démarrées mais
+    désactivées, donc perdues au redémarrage).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 07:20:28 +0100
+
+secubox-waf-ng (1.43.2-1~trixie1) trixie; urgency=medium
+
+  * Actor Intelligence (ref #3880) : minuterie secubox-actord-ingest-garde
+    (toutes les 5 min) qui repose le groupe actord-ingest de la socket
+    d'ingestion si elle écoute avec un autre groupe. Le 22/11 sur gk2, actord a
+    mis 18 min à ouvrir sa socket, l'attente de 900 s a expiré et sbxwaf n'a
+    plus rien émis pendant 25 h.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 23 Nov 2026 07:03:10 +0100
+
+secubox-waf-ng (1.43.1-1~trixie1) trixie; urgency=medium
+
+  * wafctl _reste_element (ref #3723) : `nft -j list set` au lieu de
+    `nft -j get element`, rendu en texte par nftables de trixie malgré -j ;
+    toute levée V2 (limiter-lever, unban borné, prolonger) tombait en
+    refus:etat (503 etat sur gk2, 22/11).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 22 Nov 2026 05:39:53 +0100
+
+secubox-waf-ng (1.43.0-1~trixie1) trixie; urgency=medium
+
+  * #3723 : compte ai-ban, gestes d office. POST /ai/ban accepte mode auto
+    sur une adresse seule, vue dans waf-threats.log depuis moins de 24 h
+    (non_vue sinon) ; la durée est calculée par gk2 (24 h, x 4 par ban
+    ai-ban précédent de l adresse, 7 j au plus) et rendue dans la réponse.
+    Nouvelle route POST /ai/prolonger (un ban ai-ban actif seulement, ne
+    raccourcit jamais, 7 j au plus, audit ai-prolonger-demande puis
+    ai-prolonger). Plafonds par geste : ban d adresse 60/h et 400/j, bloc
+    d office 5/h et 20/j, tout bloc 30/h et 100/j, prolonger 30/h et 100/j ;
+    chaque ligne de ai-ban.jsonl porte son geste. Porte du mode SADE lue dans
+    /run/secubox/sade-mode.json (publié par secubox-soc 1.11.0) : observe,
+    fichier illisible ou daté de plus de 15 min refusent tout geste d office,
+    reactive n admet que limiter ; sa liste blanche protège toute cible.
+    GET /ai/etat rend plafonds_par_geste et sade_mode. Cibles jamais visées
+    d office : pairs du maillage (wg_mesh.json et threatmesh /peers), robots
+    d indexation vérifiés (FCrDNS, comme sbxwaf) ; source muette =
+    protegee_inconnue. wafctl ban --exiger-protegees (waf-blocs verifier
+    --exiger) et nouveau verbe wafctl prolonger (retrait et ajout en une
+    transaction nft, sudoers SBX_WAF_PROLONGER). Fichier du mode SADE cru
+    seulement s il appartient à root ou à secubox, sans g+w ni o+w.
+    Geste limiter : POST /ai/limiter (adresse publique IPv4 ou IPv6, 1 h à
+    24 h, 60/h et 400/j, seul geste d office admis en SADE reactive), verbes
+    wafctl limiter et limiter-lever (sudoers SBX_WAF_LIMITER), ensembles
+    limite_ia_v4 et limite_ia_v6 de inet secubox_waf_ratelimit, règle drop
+    au-delà de 5/s (rafale 20) par adresse vers 80/443, LAN jamais limité.
+    Un rechargement de la table perd les limites en cours.
+    Geste leurre : POST /ai/leurre (adresse publique IPv4 ou IPv6, 1 h à
+    7 j, 30/h et 200/j, refusé en SADE observe et reactive, mêmes cibles
+    protégées ; cible déjà bannie = 409 deja_banni, rien n est levé),
+    verbes wafctl leurre et leurre-lever (sudoers SBX_WAF_LEURRE) qui
+    remplacent atomiquement /var/lib/secubox/waf/leurres-ip.json (root,
+    0644, 2 048 entrées au plus). sbxwaf (secubox-toolbox-ng 0.18.0) sert
+    à ces adresses une scène du théâtre au lieu du vhost réel, journalisée
+    en leurre_redirige, sans ban ni émission vers sbx-actord. L unité ne
+    rend plus cette liste ni ses fichiers temporaires à secubox-waf au
+    démarrage (find ... ! -name). Lignes leurre_redirige bornées par
+    adresse (6/min plus une par étape de scène), champ servies cumulable.
+    Geste partager : POST /ai/partager (adresse publique IPv4 ou IPv6 BANNIE
+    sur gk2 à cet instant selon nft, waf_ban, waf_ban6 ou bloc actif ; sinon
+    409 non_bannie), famille [a-z0-9_-] de 64 au plus, 1 h à 7 j, 30/h et
+    200/j, refusé en SADE observe et reactive, mêmes cibles protégées ;
+    verbes wafctl indice-partager, indice-retirer, indice-revu (sudoers
+    SBX_WAF_INDICES) et indices-init (postinst) qui remplacent atomiquement
+    /var/lib/secubox/waf/ip-indices-publication.json (root, 0644, 500
+    indicateurs et 500 revus au plus), publiée au maillage par
+    secubox-mirrornet 0.7.0 (jeu ip-indices). Nouveau service
+    secubox-waf-indices (oneshot, minuterie de 5 min, compte secubox, profil
+    AppArmor enforce) : lit livraisons/ip-indices, ne bannit 24 h une
+    adresse reçue que si le journal des menaces local la montre hostile
+    APRÈS sa réception (hors leurre_redirige, gravité audit et familles
+    neutres), jamais une cible protégée, 30/h, motif
+    indice-maillage:<famille>, audit avant et après, puis l ajoute aux revus
+    de sa publication ; résumé /run/secubox/waf-indices-etat.json pour SADE
+    (indices_etat). L unité secubox-waf-ng ne rend plus la publication à
+    secubox-waf au démarrage.
+    #3724 : POST /ai/lever (compte ai-ban), corps {geste: lever, cible_geste:
+    limiter|leurre, id} : lève seulement une entrée de ai-ban.jsonl du type
+    annoncé (409 geste sinon, 404 inconnu hors du journal), wafctl
+    limiter-lever ou leurre-lever, audit ai-lever-demande avant et ai-lever
+    après, plafonds 30/h et 100/j (PLAFONDS_LEVER, hors PLAFONDS_PAR_GESTE).
+  * Revue finale #3723 (phases 4-7) :
+    I1 : /run/secubox/sade-mode.json absent alors que secubox-soc est
+    installé (defense.db ou son unité) = observe, jamais « aucune porte »
+    (gestes ai-ban et indicateurs des pairs).
+    I2 : OBSERVE refuse TOUT geste posé du compte ai-ban, clic compris (spec
+    SADE « zéro action ») ; REACTIVE admet tous les clics, d'office limiter
+    seul ; `mode` (auto|clic) obligatoire dans limiter, leurre, partager et
+    prolonger. Les levées (unban, lever) ne sont pas gardées par le mode.
+    I3 : waf-blocs refuse les préfixes IPv6 globaux on-link de la box (motif
+    lan, code 12 ; jamais un préfixe IPv4 : voisins du WAN bannissables) pour tout ban, limite, leurre et partage.
+    I4 : wafctl ban, prolonger, limiter et leurre gardent la fin la plus
+    tardive (jamais raccourcie ; limiter/leurre rendent `demandee`, la fin
+    d'ai-ban) ; unban, limiter-lever et leurre-lever acceptent une fin
+    maximale : un geste allongé par SADE n'est pas levé (refus:couvert,
+    409 couvert) ; /ai/unban, /ai/lever et les retours arrière la passent.
+    M1 : un clic de ban passe la garde des pairs du maillage. M4 : /ai/unban
+    plafonné à 30/h et 100/j. M5 : non_vue tranché avant toute requête DNS.
+    Le journal ai-ban retient le mode réel (auto|clic) des limites, leurres
+    et partages.
+    M3 : secubox-waf-indices.service reçoit le socle § 10 complet
+    (PrivateDevices, RestrictNamespaces, RestrictSUIDSGID,
+    SystemCallFilter=@system-service, CapabilityBoundingSet borné), vérifié
+    avec sudo.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 21 Nov 2026 11:16:06 +0100
+
+secubox-waf-ng (1.42.1-1~trixie1) trixie; urgency=medium
+
+  * #3820 : sbxwaf compacte aussi /var/lib/secubox/waf/mesures.jsonl (84 Mo
+    sur gk2, jamais tourné) et reevaluations.jsonl (9 Mo), au démarrage puis
+    chaque heure : il garde un SUFFIXE du fichier (octets et ordre
+    inchangés) à partir de la première ligne de moins de --preuves-fenetre
+    (8 j, 24 h au moins), reculé pour garder plus de 8 Mio de mesures.jsonl
+    (fin relue par /mesures) et au moins 5 000 lignes de reevaluations.jsonl
+    (relues par /reevaluations) : les deux routes rendent exactement la même
+    chose, prouvé par test contre les lecteurs Python réels. Le reste part
+    dans mesures-AAAAMM.jsonl.gz / reevaluations-AAAAMM.jsonl.gz
+    (--preuves-archives, 6 mois) ; pas de réécriture sous 1 Mio archivable
+    (--preuves-seuil). Réécriture atomique comme bans.jsonl ; les écrivains
+    prennent un verrou d'ajout par chemin. Commentaires de l'API mis à jour.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 08:52:03 +0100
+
+secubox-waf-ng (1.42.0-1~trixie1) trixie; urgency=medium
+
+  * #3816 : sbxwaf compacte /var/lib/secubox/waf/bans.jsonl (11 Mo, 105 000
+    lignes sur gk2, jamais tourné) au démarrage puis chaque heure : gardés,
+    les lignes de moins de 31 jours (--ban-store-fenetre, 30 j au moins :
+    récidive leurre/campagne, plafond de chaîne, vue /enforcement), le
+    dernier état de chaque ban actif et toute chaîne de bans qui atteint la
+    fenêtre ; le reste part dans bans-AAAAMM.jsonl.gz (--ban-store-archives,
+    6 mois). Réécriture atomique (temporaire, fsync, rename, fsync du
+    dossier, mode et ACL recopiés), sans bloquer les bans pendant le tri ;
+    relecture identique prouvée par test. Pas de réécriture sous 256 Kio
+    archivables (--ban-store-seuil).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 12:00:00 +0100
+
+secubox-waf-ng (1.41.2-1~trixie1) trixie; urgency=medium
+
+  * Hôtes PHP : « Tout couvrir » (motif global, vhosts futurs compris), au-delà de 200 vhosts.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 19 Nov 2026 08:19:42 +0100
+
+secubox-waf-ng (1.41.1-1~trixie1) trixie; urgency=medium
+
+  * #3795 : leurres de service (#3728) lus par la veille V2 — /menaces/flux
+    rend les identifiants tentés (essais) sans mot de passe en clair :
+    mot_de_passe_hmac (HMAC-SHA256, clé locale leurres-hmac.key root:secubox
+    0640 lue directement, null sans clé, jamais bloquante) et
+    mot_de_passe_longueur ; champs bruts retirés, chaînes masquées. Clé
+    garantie avant l'API par l'oneshot secubox-waf-leurres-cle.service
+    (Wants/After du drop-in) ; postinst bruyant si elle manque, remet une
+    clé 0600 antérieure en root:secubox 0640.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 12:00:00 +0100
+
+secubox-waf-ng (1.41.0-1~trixie1) trixie; urgency=medium
+
+  * #3720 : routes de lecture de la veille V2 : GET /menaces/flux (curseur
+    inode:octet, rotation .1 sans trou, max 2000, 1 Mio par réponse),
+    /enforcement?depuis= (lu par la fin de bans.jsonl), /campaigns?limite=,
+    GET /mesures, GET /actord/propositions ; garde
+    require_lecture_ou_compte("ai-lecture") sur les routes de lecture de la
+    veille (sans porteur : inchangé), /ai/etat ouvert à ai-lecture ;
+    paramètres bornés (422 hors bornes). Depends secubox-core >= 1.8.35.
+  * #3720 : sbx-actord publie propositions et mesures au groupe en lecture
+    seule actord-lecture (créé par le postinst, membres secubox et
+    secubox-waf ; SupplementaryGroups=actord-lecture, repli actord-ingest) :
+    lisibles par l'API du WAF ; /actord/propositions dit son motif (absent, illisible,
+    invalide) ; les octets d'une ligne démesurée comptent dans le plafond.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 14:00:00 +0100
+
+secubox-waf-ng (1.40.4-1~trixie1) trixie; urgency=medium
+
+  * #3720 : wafctl cle-ai-lecture ajouter|retirer|lister (clé publique de
+    l'IA de gk3 ; la clé privée n'est jamais sur gk2) ; le postinst crée
+    /etc/secubox-comptes-service/ai-lecture (root:root 0755).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 10:18:11 +0100
+
+secubox-waf-ng (1.40.3-1~trixie1) trixie; urgency=medium
+
+  * #3800 : sbxwaf sert une page d'explication (200, no-store, CSP propre)
+    au lieu du 421 quand l'adresse cliente est isolée par secubox-garde
+    (/run/secubox/garde/isoles.json, relu sur changement, au plus un stat
+    par seconde ; option --garde-isoles). Fichier cru seulement s'il est
+    sûr (O_NOFOLLOW, ordinaire, dossier et fichier à secubox-garde ou root,
+    sans écriture de groupe ni d'autres) et frais (genere_le < 600 s) ;
+    adresses publiques jamais exemptées. Ni anomalie d'hôte ni ban pour
+    ces requêtes, une ligne « isolé-servi » par adresse et par minute ;
+    Referrer-Policy no-referrer. Sinon : 421 inchangé.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 09:13:56 +0100
+
+secubox-waf-ng (1.40.2-1~trixie1) trixie; urgency=medium
+
+  * #3794 : dépend de secubox-core (>= 1.8.34~) (compte de service garde,
+    expéditeur de courriel) ; sans lui l'API ne démarre pas (incident gk2
+    du 18/11).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 08:23:11 +0100
+
+secubox-waf-ng (1.40.1-1~trixie1) trixie; urgency=medium
+
+  * Geste garde-unban (ref #3794) : POST /api/v1/waf/garde/unban, même
+    compte de service garde ; seulement un ban de la garde actif dans
+    garde-ban.jsonl (409 pas_garde sinon, jamais un ban étranger), plafond
+    60/h, wafctl unban, journal (annule, geste unban) et audit garde-unban.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 21:00:00 +0100
+
+secubox-waf-ng (1.40.0-1~trixie1) trixie; urgency=medium
+
+  * Geste garde-ban (ref #3794) : POST /api/v1/waf/garde/ban, compte de
+    service garde (portée garde-ban, jeton EdDSA par requête), une adresse
+    IPv4 ou IPv6 publique seule (409 forme|privee sinon), durée 1 h à 30 j,
+    plafonds 120/h et 1000/j, journal /var/lib/secubox/waf/garde-ban.jsonl
+    et audit.log ; même chemin que l'ai-ban (wafctl ban → waf_ban/waf_ban6).
+  * wafctl cle-garde-ban generer|ajouter|retirer|lister : clé privée
+    /etc/secubox/secrets/garde-ban.pem root:secubox-garde 0640.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 18 Nov 2026 12:00:00 +0100
+
+secubox-waf-ng (1.39.0-1~trixie1) trixie; urgency=medium
+
+  * Onglet Filtres IA (ref #3748) : GET /filtres-ia/resume|touches|radar
+    (require_lecture, cache /var/lib/secubox/waf/filtres-ia.json recalculé
+    toutes les 5 min par la tâche de fond), POST /filtres-ia/{id}/retirer
+    (require_jwt, cvectl filtres-ia retirer, audit intention puis issue).
+    Touches 24 h/7 j par filtre, faux positifs LAN/maillage, bans actifs,
+    adresses communes avec les leurres, écartés lus dans l'audit de cvectl ;
+    ce que gk2 ne sait pas (relais gk0) vaut null, affiché « — ».
+  * Page /waf/filtres-ia.html : tuiles, chaîne, tableau filtrable et trié,
+    radar SVG partagé avec les leurres, leurres ↔ filtres, sources ;
+    ?demo=1 sans écriture. Onglet ajouté à /waf/.
+  * Depends: secubox-security-posture (>= 2.8.1~) (retrait par
+    l'administrateur, waf-modes de #3741).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 16 Nov 2026 12:00:00 +0100
+
+secubox-waf-ng (1.38.0-1~trixie1) trixie; urgency=medium
+
+  * Page Modes (ref #3741) : bascule du mode de chaque catégorie par lot
+    (cvectl waf-modes), touches et faux positifs estimés sur 7 jours,
+    mode observer|bannir des leurres de service, hôtes PHP cochés
+    (wafctl leurres-modes|php-hotes, sudoers exacts). GET /categories rend
+    le mode et le vrai total (motifs + structurels). waf-rules-sync garde
+    le mode choisi sur la box (mode_choisi).
+  * Onglet « Modes » (/waf/modes.html) : tuiles, tableau des catégories
+    (sélecteur 3 états, seuil et durée en après-N), changements en attente
+    avec Appliquer/Annuler, leurres de service, hôtes PHP ; ?demo=1 sans
+    écriture. Le panneau des catégories affiche le mode et le vrai total.
+  * Revue de sécurité (ref #3741) : wafctl audite chaque issue des
+    écritures (ok, refus, échec), ne crée plus /etc/secubox/authwatch ;
+    l'API audite l'intention avant et l'issue après ; touches 7 j par
+    tâche de fond (15 min), cache écrit atomiquement, la requête ne fait
+    que lire. Une bascule ne change jamais « enabled ».
+
+ -- Gérald Kerma <devel@cybermind.fr>  Mon, 16 Nov 2026 06:00:00 +0100
+
+secubox-waf-ng (1.37.0-1~trixie1) trixie; urgency=medium
+
+  * Compte de service ai-filtres : POST /ai/filtres (1 à 50 filtres),
+    DELETE /ai/filtres/{id}, GET /ai/filtres, gardés par require_ai_filtres
+    et servis par le seul processus désigné ; écriture par sudo -n
+    secubox-cvectl filtres-ia (entrée sur STDIN, acteur ai-filtres:<kid>),
+    chaque appel audité (ai-filtres-appliquer|retirer|lister). Clés gérées en
+    root par wafctl cle-ai-filtres ajouter|retirer|lister (même code que
+    cle-ai-ban) ; le postinst crée le dossier root (ref #3732).
+  * Revue finale (ref #3732) : l'audit de POST /ai/filtres porte les ids
+    appliqués et inchangés (listes de chaînes de cvectl) ; code 5 de cvectl
+    (erreur interne) documenté en 503 ctl ; Depends secubox-security-posture
+    (>= 2.7.0~) pour le verbe filtres-ia et son sudoers.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 14:00:00 +0100
+
+secubox-waf-ng (1.36.2-1~trixie1) trixie; urgency=medium
+
+  * Mémoire des leurres déplacée dans /var/lib/secubox-waf-leurres (0700
+    secubox, tmpfiles) : dans /var/lib/secubox/waf, le chown -R du moteur la
+    rendait à secubox-waf et l'ACL du répertoire la laissait lisible par
+    secubox-live. L'ancienne base est retirée ; la mémoire se reconstruit
+    depuis le journal des menaces (ref #3734).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 12:20:00 +0100
+
+secubox-waf-ng (1.36.1-1~trixie1) trixie; urgency=medium
+
+  * Mémoire des leurres, relecture de sécurité (ref #3734) : agrégats servis
+    depuis un instantané recalculé seulement quand la base change (plus de
+    relecture de 30 jours par requête) ; « Prolonger » lève puis repose le
+    ban (nft ne change pas l'échéance d'un élément présent) ; base sans ACL
+    nommée (secubox-live ne la lit pas) ; bans illisibles affichés « — »,
+    jamais « non banni » ; ingestion par tranches, pannes journalisées ;
+    connexions SQLite fermées ; export du dictionnaire complet.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 12:00:00 +0100
+
+secubox-waf-ng (1.36.0-1~trixie1) trixie; urgency=medium
+
+  * Mémoire des leurres de service (#3734, lot 1) : base SQLite
+    /var/lib/secubox/waf/leurres.db alimentée à curseur depuis le journal des
+    menaces (lignes leurre:*, 30 jours, rotation suivie), routes
+    /api/v1/waf/leurres/{resume,attaquants,attaquant/<ip>,dictionnaire,rejeux}
+    et gestes {ban,unban} (4 h, 24 h, 7 j ; jamais le LAN ; audités), toutes en
+    require_jwt : les mots de passe tentés par les robots y sont en clair.
+    Page /waf/leurres.html et onglet « Leurres » : attaquants regroupés par
+    adresse avec leur fiche, dictionnaire des robots (export), rejeux.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 15 Nov 2026 11:30:00 +0100
+
+secubox-waf-ng (1.35.3-1~trixie1) trixie; urgency=medium
+
+  * Journal des gestes de l'IA (/var/lib/secubox/waf/ai-ban.jsonl) ouvert au
+    groupe secubox-waf (0660, quel que soit l'umask ; réparé par le postinst).
+    secubox-waf-ng.service le rend à secubox-waf (chown -R) à chaque démarrage :
+    créé en 0640 par l'API (compte secubox), il lui devenait fermé en écriture
+    et chaque ban était posé puis retiré, motif « journal » (gk2, 14/11) (ref #3716).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 14 Nov 2026 15:45:00 +0100
+
+secubox-waf-ng (1.35.2-1~trixie1) trixie; urgency=medium
+
+  * Profil AppArmor de waf-blocs : audit.log en `w` (patron du dépôt) ; `a` seul
+    casse write() sur un descripteur O_WRONLY|O_APPEND en enforce (ref #3716).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 14 Nov 2026 11:36:32 +0100
+
+secubox-waf-ng (1.35.1-1~trixie1) trixie; urgency=medium
+
+  * waf-blocs : une interface WireGuard sans pair (« interface<TAB> ») n'est plus
+    une garde illisible ; sans quoi tout ban de bloc rendait garde_illisible sur
+    gk2 (wg-ephemeral). Une clé sans endpoint reste refusée (ref #3716).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 14 Nov 2026 11:12:28 +0100
+
+secubox-waf-ng (1.35.0-1~trixie1) trixie; urgency=medium
+
+  * Bans de bloc /24 dans une table nft à part (inet secubox_waf_blocs) : waf-blocs
+    (root) garde le privé, les plages de protegees.env, les adresses de la box et les
+    pairs WireGuard ; wafctl ban-bloc, unban-bloc, blocs ; état root
+    /var/lib/secubox-waf-blocs ; unité secubox-waf-blocs (rejeu au rechargement du
+    pare-feu, temps restant) et minuterie secubox-waf-blocs-veille (60 s, réparation
+    après un nft -f direct) (ref #3716).
+  * Compte de service ai-ban : POST /ai/ban, POST /ai/unban, GET /ai/etat, gardés par
+    require_ai_ban (jeton EdDSA à usage unique, clé publique seule sur la box) ; clés
+    gérées en root par wafctl cle-ai-ban ajouter|retirer|lister (ref #3716).
+  * /ai/* servi par secubox-waf.service seul (uvicorn mono-processus sur waf.sock,
+    où le webui envoie déjà /api/v1/waf/) : drapeau SECUBOX_WAF_GESTES_IA=1 posé par
+    un drop-in secubox-waf.service.d ; tout autre importateur (un agrégateur qui
+    monterait waf) rend 503 « processus ». L'agrégateur n'est jamais relancé ;
+    la route nginx waf-ai.conf et le drop-in de l'agrégateur des premières 1.35.0
+    sont retirés (rm_conffile) (ref #3716).
+  * secubox-waf.service : NoNewPrivileges=false, sudo -n des gestes et du bouton
+    Ban (gk2 tenait par un drop-in posé à la main) (ref #3716).
+  * La fin journalisée d'un ban de bloc est celle que waf-blocs a enregistrée : une
+    annulation n'est plus prise pour « couvert » (ref #3716).
+  * postinst : protegees.env semé COMMENTÉ s'il est absent (jamais écrasé) ; un bloc
+    est refusé tant qu'aucune ligne SECUBOX_WAF_PROTEGEES n'est déclarée ;
+    systemd-tmpfiles avant les unités ; rejeu et veille activés ; profil AppArmor
+    de waf-blocs livré en complain (enforce après le banc) (ref #3716).
+  * Cas sûr d'un ban d'office plus fréquent (I4) : famille d'une adresse bannie tirée
+    de son dernier ban dans bans.jsonl (catégorie coupée à « | » puis à « : »), repli
+    sur le journal des menaces (~6 h) ; bans.jsonl illisible = refus 503 etat ;
+    familles sûres scanners, recon_crawler, host_anomaly, leurre,
+    product_absent_probes, honeypot, waf_fingerprint (attaques : un clic) ;
+    GET /bans porte le champ famille, lu par le relais (ref #3716).
+  * Dépend de secubox-core (>= 1.8.32~) (secubox_core.compte_service) (ref #3716).
+  * waf-blocs : pairs WireGuard lus aussi sur les lignes sans nom d'interface
+    (wireguard-tools n'écrit le nom qu'en tête d'interface) ; sans quoi tout ban
+    de bloc rendait « garde_illisible » dès deux pairs (banc gk6, ref #3716).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 14 Nov 2026 08:56:33 +0100
+
 secubox-waf-ng (1.34.1-1~trixie1) trixie; urgency=medium
 
   * Ligne d'alerte en direct : heure façon console [HH:MM:SS] (ref #3545).

@@ -42,6 +42,8 @@ type aggregator struct {
 	capteur *ActorSensor
 	// appareils : agrégat par adresse cible (SBX TV Privacy lot 4, #3374), nil si non armé ; nil-safe.
 	appareils *suiviAppareils
+	// couches : couches de menace par source externe (#4010), nil si non armé ; nil-safe.
+	couches *couchesMenaces
 
 	mu         sync.Mutex
 	protocols  map[string]*counter // master proto: "TLS"
@@ -225,6 +227,7 @@ func (a *aggregator) recordTLS(ev *dpiEvent) {
 	if !ok {
 		return
 	}
+	a.couches.Empreinte(ev.FlowID, e.JA4) // #4010 : verrou propre aux couches, pris AVANT celui de l'agrégat
 	a.mu.Lock()
 	bump(a.fps, e.JA4, 1, 0)
 	bump(a.fpsJA3, e.JA3, 1, 0)
@@ -518,16 +521,21 @@ func (a *aggregator) loadSnapshot(path string) {
 	}
 }
 
-// flushLoop rewrites the snapshot every FlushInterval until ctx is cancelled.
+// flushLoop : fichiers par appareil (tmpfs) à chaque FlushInterval ; relevé disque (CachePath) seulement toutes les
+// PersistInterval (#3903) — l'arrêt propre l'écrit de toute façon (Run).
 func flushLoop(ctx context.Context, cfg Config, agg *aggregator) {
 	t := time.NewTicker(cfg.FlushInterval)
 	defer t.Stop()
+	p := time.NewTicker(cfg.PersistInterval)
+	defer p.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-t.C:
+		case <-p.C:
 			agg.writeSnapshot(cfg.CachePath)
+		case <-t.C:
+			agg.couches.ecrire()  // #4010 : tmpfs, double tampon
 			agg.appareils.flush() // lot 4 : fichier par appareil, seulement si des cibles existent
 		}
 	}
