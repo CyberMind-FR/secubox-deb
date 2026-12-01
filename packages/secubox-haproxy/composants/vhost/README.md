@@ -41,6 +41,12 @@ Configuration file: `/etc/secubox/vhost.toml`
 - `GET /api/v1/vhost/status` - Module status
 - `GET /api/v1/vhost/health` - Health check
 
+## Onglet « Annonce publique » (#4159)
+
+`/vhost/annonce.html`, encadrée par `/vhost/` : réglages de robots.txt, security.txt et humans.txt servis par le WAF
+(robots d'IA, moteurs, contact, langues, humans.txt, exceptions par site), aperçu exact et compteurs 7 j. Appelle
+`GET|POST /api/v1/waf/publics` et `GET /api/v1/waf/publics/apercu` (secubox-waf-ng ≥ 1.72.0), même origine.
+
 ## License
 
 LicenseRef-CMSD-1.0 (Source-Disclosed License) — CyberMind © 2024-2026.

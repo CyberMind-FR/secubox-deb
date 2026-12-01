@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+
+  Annonce publique (#4159), profil Aurora (.claude/AURORA-REFERENCE.md) : ce que les sites annoncent d'eux-mêmes
+  (robots.txt, security.txt, humans.txt), servi par le WAF quand le site ne sert pas son propre fichier.
+  Encadrée par /vhost/ (onglet « Annonce publique »), autonome, aucune dépendance. Mesure absente = « — ».
+  Lecture : GET /api/v1/waf/publics, GET /api/v1/waf/publics/apercu (texte exact rendu par l'API, même génération que
+  sbxwaf). Écriture : POST /api/v1/waf/publics après confirmation intégrée. ?demo=1 : données fictives, rien n'est écrit.
+  Aucune donnée d'API n'est injectée comme balisage (textContent seul).
+-->
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecuBox — Annonce publique</title>
+    <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <style>
+        :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
+          --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
+        *{box-sizing:border-box}
+        html,body{margin:0}
+        body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(41,182,246,.10),transparent 60%),var(--fond);
+             color:var(--texte);font-family:"IBM Plex Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.35}
+        body.emb{scrollbar-width:none} body.emb::-webkit-scrollbar{display:none} body.emb #sidebar{display:none}
+        .principal{min-width:0}
+        body:not(.emb) .principal{margin-left:220px;padding-top:48px}
+        @media (max-width:900px),(hover:none) and (pointer:coarse){body:not(.emb) .principal{margin-left:0}}
+        .cadre{container-type:inline-size;container-name:a;padding:10px}
+        .app{border:1px solid var(--trait2);border-radius:16px;background:linear-gradient(160deg,rgba(15,32,64,.92),rgba(7,15,32,.96));box-shadow:0 0 0 1px rgba(41,182,246,.10),0 0 38px rgba(41,182,246,.08);padding:14px;display:grid;gap:12px;min-width:0}
+        .app>*{min-width:0}
+        .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+        .marque h1{margin:0;font-size:1.3rem;font-weight:800} .marque small{color:var(--cyan);font-size:.72rem;display:block}
+        .actif{border:1px solid var(--vert);color:var(--vert);background:rgba(46,204,113,.12);border-radius:999px;padding:3px 12px;font-size:.7rem;font-weight:700;letter-spacing:.04em}
+        .actif.hors{border-color:var(--rouge);color:var(--rouge);background:rgba(255,77,94,.12)} .actif.neutre{border-color:var(--faible);color:var(--doux);background:rgba(159,179,214,.12)} .actif.att{border-color:var(--orange);color:var(--orange);background:rgba(255,159,28,.12)}
+        .droite{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;color:var(--doux);font-size:.74rem}
+        .btn{font:inherit;font-size:.8rem;padding:7px 13px;min-height:36px;border-radius:8px;border:1px solid var(--trait2);background:rgba(10,22,46,.7);color:var(--texte);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+        .btn:hover{border-color:var(--cyan)} .btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px} .btn:disabled{opacity:.5;cursor:default}
+        .btn.prim{border-color:var(--cyan);background:rgba(41,182,246,.18)} .btn.danger{border-color:var(--rouge);color:var(--rouge)}
+        .demo{background:var(--orange);color:#1a1000;text-align:center;font-weight:700;border-radius:8px;padding:3px 8px;font-size:.78rem}
+        .info{border:1px solid var(--cyan);background:rgba(41,182,246,.1);border-radius:10px;padding:8px 12px;font-size:.82rem}
+        .alerte{border:1px solid var(--rouge);background:rgba(255,77,94,.1);border-radius:10px;padding:8px 12px;font-size:.82rem}
+        [hidden]{display:none!important}
+        .tuiles{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+        @container a (min-width:700px){.tuiles{grid-template-columns:repeat(6,1fr)}}
+        .tuile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--trait);border-radius:12px;padding:9px 11px;background:linear-gradient(160deg,rgba(18,40,78,.7),rgba(8,18,38,.7));min-width:0}
+        .tuile .v{font-size:1.35rem;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;overflow-wrap:anywhere} .tuile .l{color:var(--doux);font-size:.74rem} .tuile .s{color:var(--faible);font-size:.7rem}
+        .tuile.ok .v{color:var(--vert)} .tuile.att .v{color:var(--orange)} .tuile.hors .v{color:var(--rouge)} .tuile.cy .v{color:var(--cyan)}
+        .mini{display:block;width:100%;height:22px}
+        .grille{display:grid;gap:10px;grid-template-columns:1fr}
+        @container a (min-width:900px){.grille{grid-template-columns:1fr 1fr}}
+        .pan{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:rgba(10,22,46,.6);min-width:0}
+        .pan h3{margin:0 0 8px;font-size:.88rem;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px} .pan h3 i{font-style:normal;font-weight:500;color:var(--faible);font-size:.72rem}
+        .pan h3 .btn{margin-left:auto}
+        .large{grid-column:1/-1}
+        fieldset{border:0;margin:0 0 10px;padding:0;min-width:0}
+        legend{font-size:.82rem;color:var(--doux);padding:0;margin-bottom:5px}
+        .choix{display:flex;flex-wrap:wrap;gap:6px}
+        .choix label{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--trait2);border-radius:9px;padding:7px 12px;min-height:40px;cursor:pointer;font-size:.85rem}
+        .choix label:has(input:checked){border-color:var(--cyan);background:rgba(41,182,246,.16)}
+        .choix input{accent-color:var(--cyan);width:17px;height:17px;margin:0}
+        .expl{color:var(--faible);font-size:.78rem;margin:5px 0 0}
+        .champ{display:grid;gap:4px;font-size:.82rem;color:var(--doux);margin:0 0 10px;min-width:0}
+        input[type=text],input:not([type]),textarea,select{font:inherit;font-size:.85rem;background:rgba(8,18,38,.8);color:var(--texte);border:1px solid var(--trait2);border-radius:8px;padding:7px 9px;min-width:0;width:100%;min-height:38px}
+        textarea{min-height:84px;resize:vertical;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.8rem}
+        input:focus,textarea:focus,select:focus{outline:none;border-color:var(--cyan)}
+        .tab{overflow-x:auto}
+        table{width:100%;border-collapse:collapse;font-size:.82rem}
+        th{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;color:var(--faible);text-align:left;padding:5px 6px;font-weight:600;white-space:nowrap}
+        td{padding:6px;border-top:1px solid rgba(86,150,255,.12);vertical-align:middle}
+        td select{min-width:104px} td input{min-width:170px}
+        .vide{color:var(--faible);padding:12px 6px;text-align:center;font-size:.82rem}
+        .fichiers{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+        .fichiers button{font:inherit;font-size:.8rem;padding:6px 12px;min-height:36px;border-radius:9px;border:1px solid var(--trait);background:rgba(10,22,46,.5);color:var(--doux);cursor:pointer}
+        .fichiers button[aria-selected=true]{background:rgba(41,182,246,.22);border-color:var(--cyan);color:#d9f2ff;font-weight:700}
+        pre{margin:0;max-height:340px;overflow:auto;background:rgba(4,10,22,.85);border:1px solid var(--trait);border-radius:10px;padding:10px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.76rem;line-height:1.45;white-space:pre;color:#cfe3ff}
+        .ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+        .ligne select{width:auto;max-width:100%}
+        .retour{font-size:.8rem;padding:7px 10px;border-radius:8px;border:1px solid var(--trait2);background:rgba(8,18,38,.7);overflow-wrap:anywhere} .retour.ko{border-color:var(--rouge)} .retour.ok{border-color:var(--vert)}
+        .conf{display:grid;gap:8px;padding:10px;border:1px solid var(--cyan);border-radius:10px;background:rgba(8,18,38,.7)}
+        .conf p{margin:0;font-size:.84rem;overflow-wrap:anywhere} .conf ul{margin:0;padding-left:18px;font-size:.82rem;color:var(--doux)}
+        .conf .bout,.barre-actions{display:flex;gap:8px;flex-wrap:wrap}
+        .barre-actions{justify-content:flex-end;align-items:center}
+        .barre-actions .etat{margin-right:auto;font-size:.8rem;color:var(--faible)}
+        .preuve{display:grid;gap:6px;font-size:.84rem}
+        .preuve a{color:var(--cyan)}
+        @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    </style>
+</head>
+<body>
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="principal"><div class="cadre"><div class="app">
+        <header class="tete">
+            <div class="marque"><h1>Annonce publique</h1><small>robots.txt · security.txt · humans.txt servis par le WAF</small></div>
+            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+        </header>
+        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, rien n’est enregistré</div>
+        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="alerte" id="erreur" role="alert" hidden></div>
+        <div class="alerte" id="invalide" hidden></div>
+
+        <section class="tuiles" aria-label="Indicateurs">
+            <div class="tuile" id="cIa" title="Réglage global des robots d’IA (entraînement, collecte, assistants) dans robots.txt."><span class="l">Robots d’IA</span><span class="v" id="tIa">—</span><span class="s">réglage global</span></div>
+            <div class="tuile" id="cMoteurs" title="Réglage global des moteurs de recherche et autres robots dans robots.txt."><span class="l">Moteurs de recherche</span><span class="v" id="tMoteurs">—</span><span class="s">réglage global</span></div>
+            <div class="tuile cy" title="Contacts publiés dans /.well-known/security.txt. Aucun contact : security.txt n’est pas servi."><span class="l">Contact sécurité</span><span class="v" id="tContact">—</span><span class="s" id="sContact">security.txt</span></div>
+            <div class="tuile cy" title="Sites qui ont leur propre réglage (IA ou moteurs)."><span class="l">Exceptions</span><span class="v" id="tExc">—</span><span class="s">sites</span></div>
+            <div class="tuile cy" id="cVues" title="Passages de robots d’IA tracés sur 7 jours (au plus un par heure, adresse, robot et site). Tracés même admis, jamais bannis. Mini-série : un trait par jour, le plus ancien à gauche."><span class="l">IA vues (7 j)</span><span class="v" id="tVues">—</span><svg class="mini" id="gVues" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile" id="cCont" title="Robots qui ont lu robots.txt puis demandé un chemin qu’il leur interdit, sur 7 jours (une ligne par adresse et règle sur 24 h). Observation seule, jamais un ban."><span class="l">Contournements (7 j)</span><span class="v" id="tCont">—</span><svg class="mini" id="gCont" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        </section>
+
+        <div class="grille">
+            <form class="pan" id="fReglages" autocomplete="off">
+                <h3>Réglages globaux <i>pour tous les sites sans exception</i></h3>
+                <fieldset><legend>Robots d’IA</legend>
+                    <div class="choix"><label><input type="radio" name="ia" value="refuser"> Refusés</label><label><input type="radio" name="ia" value="admettre"> Admis</label></div>
+                    <p class="expl">Refusés : robots.txt demande aux robots d’IA connus de ne rien collecter. Admis : rien ne leur est interdit. Dans les deux cas, leur passage reste tracé.</p></fieldset>
+                <fieldset><legend>Moteurs de recherche</legend>
+                    <div class="choix"><label><input type="radio" name="moteurs" value="admettre"> Admis</label><label><input type="radio" name="moteurs" value="refuser"> Refusés</label></div>
+                    <p class="expl">Admis : indexation permise hors des chemins d’API. Refusés : « Disallow: / » pour tous les robots.</p></fieldset>
+                <label class="champ">Contact sécurité (un par ligne : adresse e-mail, https:// ou tel:)
+                    <textarea id="contact" rows="2" placeholder="securite@exemple.fr" spellcheck="false"></textarea></label>
+                <p class="expl" style="margin-top:-6px">Vide : pas de security.txt (aucun contact n’est inventé). Une adresse e-mail devient « mailto: ».</p>
+                <label class="champ">Langues préférées (security.txt)<input id="langues" type="text" placeholder="fr, en" spellcheck="false"></label>
+                <label class="champ">Politique de fouille de textes et de données (facultatif, https://)<input id="politique" type="text" placeholder="https://exemple.fr/conditions-ia" spellcheck="false"></label>
+                <p class="expl" style="margin-top:-6px">Publiée dans tdmrep.json (« tdm-policy ») quand les IA sont refusées. Vide : champ absent.</p>
+                <label class="champ">humans.txt : texte libre<textarea id="humains" rows="4" maxlength="2000" placeholder="Équipe : …&#10;Contact : …"></textarea></label>
+            </form>
+
+            <div class="pan">
+                <h3>Exceptions par site <i id="nExc"></i><button class="btn" id="ajout" type="button">+ Ajouter un site</button></h3>
+                <div class="tab"><table><thead><tr><th>Site (vhost)</th><th>Robots d’IA</th><th>Moteurs</th><th></th></tr></thead><tbody id="bExc"></tbody></table></div>
+                <datalist id="lVhosts"></datalist>
+                <p class="expl">« Global » suit le réglage du dessus. Le nom doit être celui du site, exactement (ex. blog.exemple.fr).</p>
+            </div>
+
+            <div class="pan large">
+                <h3>Aperçu en direct <i id="apercuNote">texte exact que le WAF servira</i></h3>
+                <div class="ligne" style="margin-bottom:8px"><label class="champ" style="margin:0;grid-auto-flow:column;align-items:center">Site<select id="hote"></select></label></div>
+                <div class="fichiers" role="tablist" aria-label="Fichier">
+                    <button type="button" role="tab" data-f="robots.txt" aria-selected="true">robots.txt</button>
+                    <button type="button" role="tab" data-f="security.txt" aria-selected="false">security.txt</button>
+                    <button type="button" role="tab" data-f="humans.txt" aria-selected="false">humans.txt</button>
+                    <button type="button" role="tab" data-f="tdmrep.json" aria-selected="false">tdmrep.json</button>
+                </div>
+                <pre id="apercu" tabindex="0">—</pre>
+                <p class="expl">Servi seulement quand le site ne sert pas son propre fichier (réponse 404 du site). Un fichier propre au site reste prioritaire.</p>
+                <p class="expl" id="declarations">Ce sont des déclarations : robots.txt est suivi volontairement par les robots ; Content-Signal (dans robots.txt) et TDMRep (tdmrep.json et l’en-tête « tdm-reservation: 1 » sur les pages, IA refusées seulement) expriment une réserve juridique (fouille de textes et de données, art. 4 de la directive UE 2019/790). La preuve reste le traçage des robots d’IA et la détection des contournements ci-dessous.</p>
+            </div>
+
+            <div class="pan large">
+                <h3>Preuves <i>7 derniers jours, relevé du WAF</i></h3>
+                <div class="preuve">
+                    <span>Robots d’IA vus : <b id="pVues">—</b> · contournements de robots.txt : <b id="pCont">—</b> <span id="pGenere" class="expl"></span></span>
+                    <span><a href="/waf/sites.html" target="_top">Voir le détail par site (WAF) →</a></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="conf" class="conf" role="alertdialog" aria-labelledby="confTitre" hidden></div>
+        <div id="retour" class="retour" role="status" hidden></div>
+        <div class="barre-actions"><span class="etat" id="modifie">Aucune modification.</span>
+            <button class="btn" id="annuler" type="button" disabled>Annuler les modifications</button>
+            <button class="btn prim" id="enregistrer" type="button" disabled>Enregistrer…</button></div>
+    </div></div></main>
+    <script src="/shared/sidebar.js"></script>
+    <script>
+        const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
+        if (Q.get('embed')) document.body.classList.add('emb');
+        const API = '/api/v1/waf';
+        const $ = id => document.getElementById(id);
+        const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        let VUE = null, ENREG = null, FORM = null, SESSION_OK = true, FICHIER = 'robots.txt', APERCU = null, CONFIRM = false, minuteur = null;
+        function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
+        function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
+        async function lire(chemin) {
+            const r = await fetch(chemin, { credentials: 'same-origin', cache: 'no-store', headers: entetes() });
+            if (!r.ok) { let d = null; try { d = await r.json(); } catch (e) { /* corps vide */ } const x = new Error('HTTP ' + r.status); x.statut = r.status; x.data = d; throw x; }
+            return r.json();
+        }
+        const copie = o => JSON.parse(JSON.stringify(o));
+
+        // ---------- démonstration (noms fictifs, RFC 2606) ----------
+        const DEMO_VUE = { present: true, valide: true, erreur: null,
+            reglages: { ia: 'refuser', moteurs: 'admettre', contact: ['mailto:securite@example.net'], langues: 'fr, en', humains: 'Équipe : atelier de démonstration',
+                        vhosts: { 'blog.example.net': { ia: 'admettre' }, 'prive.example.net': { moteurs: 'refuser' } } },
+            compteurs: { ia_vues_7j: 214, contournements_7j: 6, ia_par_jour: [22, 31, 28, 40, 25, 33, 35], contournements_par_jour: [0, 1, 0, 2, 1, 0, 2], genere_le: new Date().toISOString() } };
+        const DEMO_VHOSTS = ['blog.example.net', 'prive.example.net', 'wiki.example.net'];
+        function apercuDemo(f) {
+            const e = FORM.vhosts[$('hote').value] || {}, ia = e.ia || FORM.ia, mo = e.moteurs || FORM.moteurs;
+            if (f === 'robots.txt') return '# (démonstration — le texte réel est rendu par le WAF)\n' + (ia === 'refuser' ? '# Robots d\'IA … : refusés.\nUser-agent: GPTBot\nUser-agent: ClaudeBot\n…\nDisallow: /\n' : '# Robots d\'IA : admis.\n') + '\nUser-agent: *\nDisallow: ' + (mo === 'refuser' ? '/' : '/api/');
+            if (f === 'security.txt') return FORM.contact.length ? FORM.contact.map(c => 'Contact: ' + c).join('\n') + '\nPreferred-Languages: ' + FORM.langues : null;
+            if (f === 'tdmrep.json') return ia === 'refuser' ? JSON.stringify([Object.assign({ location: '/*', 'tdm-reservation': 1 }, FORM.politique_tdm ? { 'tdm-policy': FORM.politique_tdm } : {})]) : null;
+            return '/* SITE */\nNom : ' + $('hote').value + '\n' + FORM.humains;
+        }
+
+        // ---------- chargement ----------
+        async function charger() {
+            $('demo').hidden = !DEMO;
+            let vhosts = [];
+            if (DEMO) { VUE = copie(DEMO_VUE); vhosts = DEMO_VHOSTS; SESSION_OK = true; $('erreur').hidden = true; }
+            else {
+                try { VUE = await lire(API + '/publics'); SESSION_OK = true; $('erreur').hidden = true; }
+                catch (e) {
+                    VUE = null; SESSION_OK = !(e.statut === 401 || e.statut === 403);
+                    $('erreur').hidden = !SESSION_OK; $('erreur').textContent = 'Impossible de lire les réglages de l’annonce publique (API du WAF arrêtée ou injoignable).';
+                }
+                try { const v = await lire('/api/v1/vhost/vhosts'); vhosts = (v.vhosts || []).map(x => x.domain).filter(Boolean); } catch (e) { vhosts = []; }
+            }
+            if (VUE) { ENREG = copie(VUE.reglages); if (!FORM || !modifie()) FORM = copie(ENREG); }
+            remplirVhosts(vhosts);
+            rendre();
+            demanderApercu();
+        }
+        function remplirVhosts(liste) {
+            const dl = $('lVhosts'); dl.replaceChildren();
+            liste.forEach(d => { const o = el('option'); o.value = d; dl.appendChild(o); });
+            const s = $('hote'), avant = s.value, noms = [...new Set([...liste, ...Object.keys((FORM && FORM.vhosts) || {})])].sort();
+            if (!noms.length) noms.push('site.exemple');
+            s.replaceChildren(); noms.forEach(d => s.appendChild(el('option', '', d)));
+            if (noms.includes(avant)) s.value = avant;
+        }
+
+        // ---------- rendu ----------
+        function nb(v) { return (v === null || v === undefined) ? '—' : String(v); }
+        function mini(svg, serie, couleur) {
+            svg.replaceChildren();
+            if (!Array.isArray(serie) || !serie.length) return;
+            const max = Math.max(1, ...serie), l = 70 / serie.length;
+            serie.forEach((v, i) => { const h = Math.max(v ? 2 : 0, 20 * v / max), r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                r.setAttribute('x', (i * l + 1).toFixed(1)); r.setAttribute('width', (l - 2).toFixed(1)); r.setAttribute('y', (22 - h).toFixed(1)); r.setAttribute('height', h.toFixed(1));
+                r.setAttribute('fill', couleur); r.setAttribute('fill-opacity', i === serie.length - 1 ? '1' : '.55'); svg.appendChild(r); });
+            svg.parentNode.title = svg.parentNode.title.split(' Pic')[0] + ' Pic : ' + max + ' en un jour.';
+        }
+        function rendre() {
+            $('session').hidden = SESSION_OK;
+            const etat = $('etat');
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
+            else if (!VUE) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
+            else if (!VUE.valide) { etat.className = 'actif att'; etat.textContent = 'FICHIER INVALIDE'; }
+            else { etat.className = 'actif'; etat.textContent = VUE.present ? 'RÉGLÉ' : 'PAR DÉFAUT'; }
+            $('invalide').hidden = !(VUE && !VUE.valide);
+            if (VUE && !VUE.valide) $('invalide').textContent = 'publics.toml est invalide (' + (VUE.erreur || 'erreur inconnue') + ') : le WAF garde son réglage précédent. Enregistrer ici le remplace par un fichier valide.';
+            const r = ENREG, c = VUE && VUE.compteurs;
+            $('tIa').textContent = r ? (r.ia === 'refuser' ? 'Refusés' : 'Admis') : '—'; $('cIa').className = 'tuile ' + (r ? (r.ia === 'refuser' ? 'ok' : 'att') : '');
+            $('tMoteurs').textContent = r ? (r.moteurs === 'admettre' ? 'Admis' : 'Refusés') : '—'; $('cMoteurs').className = 'tuile ' + (r ? (r.moteurs === 'admettre' ? 'cy' : 'att') : '');
+            $('tContact').textContent = r ? (r.contact.length || 'aucun') : '—'; $('sContact').textContent = r ? (r.contact.length ? 'security.txt servi' : 'security.txt non servi') : 'security.txt';
+            $('tExc').textContent = r ? Object.keys(r.vhosts).length : '—';
+            $('tVues').textContent = nb(c && c.ia_vues_7j); $('tCont').textContent = nb(c && c.contournements_7j);
+            $('cCont').className = 'tuile ' + (c && c.contournements_7j ? 'att' : (c && c.contournements_7j === 0 ? 'ok' : ''));
+            mini($('gVues'), c && c.ia_vues_7j !== null ? c.ia_par_jour : null, 'var(--cyan)');
+            mini($('gCont'), c && c.contournements_7j !== null ? c.contournements_par_jour : null, 'var(--orange)');
+            $('pVues').textContent = nb(c && c.ia_vues_7j); $('pCont').textContent = nb(c && c.contournements_7j);
+            $('pGenere').textContent = c && c.genere_le ? '(relevé du ' + new Date(c.genere_le).toLocaleString('fr-FR') + ')' : (c && c.etat ? '(' + c.etat + ')' : '');
+            rendreFormulaire(); rendreExceptions(); rendreEtat(); rendreConfirmation();
+            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            annoncer();
+        }
+        function rendreFormulaire() {
+            const f = $('fReglages'), actif = !!FORM;
+            f.querySelectorAll('input,textarea').forEach(i => { i.disabled = !actif; });
+            if (!FORM) return;
+            f.querySelector('input[name=ia][value=' + FORM.ia + ']').checked = true;
+            f.querySelector('input[name=moteurs][value=' + FORM.moteurs + ']').checked = true;
+            if (document.activeElement !== $('contact')) $('contact').value = FORM.contact.map(c => c.replace(/^mailto:/, '')).join('\n');
+            if (document.activeElement !== $('langues')) $('langues').value = FORM.langues;
+            if (document.activeElement !== $('humains')) $('humains').value = FORM.humains;
+            if (document.activeElement !== $('politique')) $('politique').value = FORM.politique_tdm || '';
+        }
+        function selectChoix(valeur, global, fn) {
+            const s = el('select');
+            [['', 'Global'], ['refuser', 'Refusés'], ['admettre', 'Admis']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; s.appendChild(o); });
+            s.value = valeur || ''; s.setAttribute('aria-label', global); s.disabled = !FORM;
+            s.addEventListener('change', () => fn(s.value)); return s;
+        }
+        function rendreExceptions() {
+            const b = $('bExc'); b.replaceChildren();
+            const noms = FORM ? Object.keys(FORM.vhosts) : [];
+            $('nExc').textContent = FORM ? noms.length + ' site(s)' : ''; $('ajout').disabled = !FORM;
+            if (!noms.length) { const tr = el('tr'), td = el('td', 'vide', FORM ? 'Aucune exception : tous les sites suivent le réglage global.' : '—'); td.colSpan = 4; tr.appendChild(td); b.appendChild(tr); return; }
+            noms.forEach(nom => {
+                const e = FORM.vhosts[nom], tr = el('tr');
+                const nomIn = el('input'); nomIn.type = 'text'; nomIn.value = nom; nomIn.setAttribute('list', 'lVhosts'); nomIn.setAttribute('aria-label', 'Nom du site'); nomIn.spellcheck = false;
+                nomIn.addEventListener('change', () => { const n = nomIn.value.trim().toLowerCase(); if (!n || n === nom) return;
+                    const neuf = {}; Object.keys(FORM.vhosts).forEach(k => { neuf[k === nom ? n : k] = FORM.vhosts[k]; }); FORM.vhosts = neuf; changement(true); });
+                const td1 = el('td'); td1.appendChild(nomIn); tr.appendChild(td1);
+                const td2 = el('td'); td2.appendChild(selectChoix(e.ia, 'Robots d’IA pour ' + nom, v => { if (v) e.ia = v; else delete e.ia; changement(true); })); tr.appendChild(td2);
+                const td3 = el('td'); td3.appendChild(selectChoix(e.moteurs, 'Moteurs pour ' + nom, v => { if (v) e.moteurs = v; else delete e.moteurs; changement(true); })); tr.appendChild(td3);
+                const sup = el('button', 'btn danger', 'Retirer'); sup.type = 'button'; sup.addEventListener('click', () => { delete FORM.vhosts[nom]; changement(true); });
+                const td4 = el('td'); td4.appendChild(sup); tr.appendChild(td4);
+                b.appendChild(tr);
+            });
+        }
+        function modifie() { return !!(FORM && ENREG) && JSON.stringify(normaliser(FORM)) !== JSON.stringify(normaliser(ENREG)); }
+        function normaliser(r) {
+            const v = {}; Object.keys(r.vhosts).sort().forEach(k => { const e = {}; if (r.vhosts[k].ia) e.ia = r.vhosts[k].ia; if (r.vhosts[k].moteurs) e.moteurs = r.vhosts[k].moteurs; v[k] = e; });
+            return { ia: r.ia, moteurs: r.moteurs, contact: r.contact, langues: r.langues, humains: r.humains, politique_tdm: r.politique_tdm || '', vhosts: v };
+        }
+        function rendreEtat() {
+            const m = modifie();
+            $('modifie').textContent = !FORM ? '—' : (m ? 'Modifications non enregistrées.' : 'Aucune modification.');
+            $('enregistrer').disabled = !m || CONFIRM; $('annuler').disabled = !m || CONFIRM;
+        }
+
+        // ---------- saisie ----------
+        function lireFormulaire() {
+            const f = $('fReglages');
+            FORM.ia = f.querySelector('input[name=ia]:checked').value;
+            FORM.moteurs = f.querySelector('input[name=moteurs]:checked').value;
+            FORM.contact = $('contact').value.split('\n').map(s => s.trim()).filter(Boolean).map(s => /^(mailto:|https:\/\/|tel:)/i.test(s) ? s : (s.includes('@') ? 'mailto:' + s : s));
+            FORM.langues = $('langues').value.trim() || 'fr, en';
+            FORM.humains = $('humains').value.replace(/\r/g, '');
+            FORM.politique_tdm = $('politique').value.trim();
+        }
+        function changement(reconstruire) {
+            if (reconstruire) { rendreExceptions(); remplirVhosts([...$('lVhosts').options].map(o => o.value)); }
+            rendreEtat(); demanderApercu(); annoncer();
+        }
+        $('fReglages').addEventListener('input', () => { if (!FORM) return; lireFormulaire(); changement(false); });
+        $('fReglages').addEventListener('submit', ev => ev.preventDefault());
+        $('ajout').addEventListener('click', () => { if (!FORM) return; let n = 'nouveau.site', i = 1; while (FORM.vhosts[n]) n = 'nouveau' + (++i) + '.site'; FORM.vhosts[n] = {}; changement(true); });
+        $('annuler').addEventListener('click', () => { FORM = copie(ENREG); retourMasque(); rendre(); demanderApercu(); });
+
+        // ---------- aperçu : texte rendu par l'API (même génération que sbxwaf) ----------
+        function demanderApercu() { clearTimeout(minuteur); minuteur = setTimeout(apercu, 300); }
+        async function apercu() {
+            if (!FORM) { APERCU = null; montrerApercu(); return; }
+            if (DEMO) { APERCU = { demo: true }; montrerApercu(); return; }
+            const q = new URLSearchParams({ hote: $('hote').value || 'site.exemple', reglages: JSON.stringify(normaliser(FORM)) });
+            try { const d = await lire(API + '/publics/apercu?' + q); APERCU = d.fichiers; APERCU.erreur = null; }
+            catch (e) { APERCU = { erreur: (e.data && e.data.detail && e.data.detail.erreur) || ('aperçu indisponible (HTTP ' + (e.statut || '—') + ')') }; }
+            montrerApercu();
+        }
+        function montrerApercu() {
+            const p = $('apercu');
+            if (!APERCU) p.textContent = '—';
+            else if (APERCU.erreur) p.textContent = 'Réglage refusé : ' + APERCU.erreur;
+            else { const t = APERCU.demo ? apercuDemo(FICHIER) : APERCU[FICHIER]; p.textContent = t === null || t === undefined ? (FICHIER === 'security.txt' ? '(non servi : aucun contact sécurité)' : FICHIER === 'tdmrep.json' ? '(non servi : robots d’IA admis pour ce site, aucune réserve)' : '—') : t; }
+            annoncer();
+        }
+        $('hote').addEventListener('change', demanderApercu);
+        document.querySelectorAll('.fichiers [role=tab]').forEach(b => b.addEventListener('click', () => {
+            FICHIER = b.dataset.f; document.querySelectorAll('.fichiers [role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); montrerApercu();
+        }));
+
+        // ---------- enregistrement : confirmation intégrée, jamais de dialogue natif ----------
+        function retourMasque() { $('retour').hidden = true; }
+        function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
+        function rendreConfirmation() {
+            const z = $('conf'); z.replaceChildren();
+            if (!CONFIRM || !FORM) { z.hidden = true; return; }
+            z.hidden = false;
+            const t = el('strong', '', 'Enregistrer l’annonce publique ?'); t.id = 'confTitre'; z.appendChild(t);
+            const ul = el('ul'), n = normaliser(FORM);
+            ul.appendChild(el('li', '', 'Robots d’IA : ' + (n.ia === 'refuser' ? 'refusés' : 'admis') + ' · moteurs : ' + (n.moteurs === 'admettre' ? 'admis' : 'refusés')));
+            ul.appendChild(el('li', '', n.contact.length ? 'security.txt servi, contact(s) : ' + n.contact.join(', ') : 'security.txt non servi (aucun contact)'));
+            ul.appendChild(el('li', '', Object.keys(n.vhosts).length + ' exception(s) par site'));
+            z.appendChild(ul);
+            z.appendChild(el('p', '', 'Le WAF relit le fichier à chaud : effet en quelques secondes, sans redémarrage. Chaque enregistrement est écrit au journal d’audit ; l’ancien fichier est gardé en copie.'));
+            const bout = el('div', 'bout'), ok = el('button', 'btn prim', 'Confirmer'), ko = el('button', 'btn', 'Annuler');
+            ok.type = ko.type = 'button';
+            ok.addEventListener('click', () => { CONFIRM = false; rendreConfirmation(); enregistrer(); });
+            ko.addEventListener('click', () => { CONFIRM = false; rendreConfirmation(); rendreEtat(); annoncer(); });
+            bout.appendChild(ok); bout.appendChild(ko); z.appendChild(bout);
+            ok.focus();
+        }
+        $('enregistrer').addEventListener('click', () => { if (!modifie()) return; CONFIRM = true; retourMasque(); rendreConfirmation(); rendreEtat(); annoncer(); });
+        async function enregistrer() {
+            if (DEMO) { retour(false, 'Démonstration : rien n’est enregistré (action inerte).'); rendreEtat(); return; }
+            const corps = normaliser(FORM);
+            try {
+                const r = await fetch(API + '/publics', { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }), body: JSON.stringify(corps) });
+                let d = null; try { d = await r.json(); } catch (e) { /* corps vide */ }
+                if (!r.ok) { const det = d && d.detail; retour(false, 'Refusé : ' + ((det && (det.erreur || det.motif)) || (typeof det === 'string' ? det : 'HTTP ' + r.status))); rendreEtat(); return; }
+                VUE = d; ENREG = copie(d.reglages); FORM = copie(ENREG);
+                retour(true, 'Annonce publique enregistrée : le WAF l’applique dans quelques secondes.');
+                rendre(); demanderApercu();
+            } catch (e) { retour(false, 'Serveur injoignable : rien n’a été enregistré.'); rendreEtat(); }
+        }
+
+        // ---------- hauteur annoncée à l'hôte (iframes) ----------
+        function annoncer() {
+            try { parent.postMessage({ sbxVue: Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom + scrollY), onglet: 'annonce' }, location.origin); } catch (e) { /* hors iframe */ }
+        }
+        if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
+        addEventListener('resize', annoncer);
+        $('rafraichir').addEventListener('click', charger);
+
+        charger();
+        // Pas d'actualisation onglet masqué, en démonstration, pendant une confirmation, une saisie ou des modifications en cours.
+        setInterval(() => {
+            const a = document.activeElement, saisie = a && ['INPUT', 'SELECT', 'TEXTAREA'].includes(a.tagName);
+            if (document.hidden || DEMO || CONFIRM || saisie || modifie()) return;
+            charger();
+        }, 60000);
+    </script>
+</body>
+</html>

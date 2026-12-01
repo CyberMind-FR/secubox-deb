@@ -1,3 +1,23 @@
+secubox-haproxy (1.13.0-1~trixie1) trixie; urgency=medium
+
+  * /vhost/ (ref #4159) : onglet « Annonce publique » (page autonome
+    vhost/annonce.html, profil Aurora, encadrée et chargée au premier
+    affichage) : robots d'IA refusés/admis, moteurs admis/refusés, contact
+    sécurité, langues, texte de humans.txt, exceptions par site, aperçu en
+    direct du texte exact servi (rendu par l'API du WAF), compteurs de preuve
+    7 j (IA vues, contournements, mini-séries par jour) et lien vers le détail
+    par site. Enregistrement après confirmation intégrée (jamais de dialogue
+    natif), refus affiché dans la page ; ?demo=1 inerte. Aperçu de
+    tdmrep.json, champ « politique TDM », et une phrase rappelant que ce sont
+    des déclarations (robots.txt volontaire ; Content-Signal et TDMRep réserves
+    juridiques), la preuve restant le traçage et les contournements.
+  * Routes appelées : /api/v1/waf/publics, /api/v1/waf/publics/apercu (servies
+    sur l'hôte admin par secubox-waf-ng 1.72.0) et /api/v1/vhost/vhosts.
+  * Pas fait : aucune dépendance déclarée vers secubox-waf-ng (sans lui,
+    l'onglet affiche « API injoignable »), aperçu de démonstration simplifié.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 10:35:00 +0100
+
 secubox-haproxy (1.12.19-1~trixie1) trixie; urgency=medium
 
   * Journal d'accès (ref #4123) : `log global` absent de defaults, HAProxy
