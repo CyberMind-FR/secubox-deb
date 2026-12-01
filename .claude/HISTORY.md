@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — /vhost/ : onglet « Annonce publique », Content-Signal et TDMRep (closes #4159)
+
+- PR #4161, secubox-waf-ng 1.72.0 (arm64) + secubox-haproxy 1.13.0. Réglages `/etc/secubox/waf/publics.toml` (ia, moteurs, contact, langues, humains, politique_tdm, exceptions par vhost) écrits par `wafctl publics` (double tampon, audit), relus à chaud par sbxwaf (aucun redémarrage). robots.txt avec `Content-Signal`, `/.well-known/tdmrep.json` et en-tête `tdm-reservation: 1` quand les IA sont refusées. Pas de llms.txt (aide aux IA, pas un refus).
+- Déployé gk2 : API WAF 200 après relance, `/vhost/annonce.html` 200, Content-Signal `search=yes, ai-input=no, ai-train=no`, tdmrep.json 200, en-tête `Tdm-Reservation: 1` sur hall, admin 200.
+- Reste : retour arrière depuis la page (`publics.toml.precedent` existe), jokers dans les exceptions, `Depends` haproxy → waf-ng. Suite : onglet « Visibilité » #4160.
+
 ## 2026-12-01 — sbxwaf : fichiers publics par défaut, IA refusées et tracées (closes #4157)
 
 - PR #4158, secubox-waf-ng 1.71.0 (arm64). Sur 404 de l'amont, sbxwaf sert robots.txt (robots d'IA en Disallow: /, `/api/` fermé), humans.txt, et security.txt seulement si un contact est configuré (`/etc/secubox/waf/publics.toml`). Robots d'IA tracés (`ai_crawler`, action `ia`) ; lecture de robots.txt puis chemin interdit → `robots_contournement` (detect). Jamais de ban ; hors menaces (actord, campagnes, profils, stats, dossiers, indices).
