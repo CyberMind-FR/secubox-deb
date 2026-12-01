@@ -33,3 +33,15 @@ ban_time_on_fail     = 5          # suspension d'un moteur en échec (s), doubl�
 max_ban_time_on_fail = 120        # … jusqu'à ce plafond (s) : on n'insiste pas auprès d'un moteur qui répond « trop de requêtes »
 # Moteurs désactivés (noms SearXNG, ex. "brave", "google") ; les autres gardent le réglage par défaut de SearXNG.
 moteurs_desactives   = []
+
+# ── Sortie par Tor des moteurs qui bloquent l'adresse publique de la box (#4169) ─────────────────────────────────────
+# Google, DuckDuckGo, Qwant et Brave répondent « accès refusé », CAPTCHA ou « trop de requêtes » à l'adresse de la box :
+# ils sortent par Tor ; Bing et les autres restent en direct. Effective seulement si Tor est installé sur l'hôte et que
+# lxc.gateway est posée sur le pont ; sinon ces moteurs restent en direct (« searxngctl sortie-tor --json » dit pourquoi).
+# searxngctl pose /etc/tor/torrc.d/70-secubox-searxng-socks.conf (SocksPort lxc.gateway:port_socks) et la table nft
+# /etc/nftables.d/zz-secubox-searxng-tor.nft qui réserve ce port au seul conteneur ; Tor n'est rechargé que s'il change.
+[sortie]
+tor          = true
+moteurs_tor  = ["google", "duckduckgo", "qwant", "brave"]   # noms SearXNG
+port_socks   = 9052       # SocksPort réservé au conteneur, sur lxc.gateway
+delai_moteur = 12.0       # délai d'un moteur passant par Tor (s) ; max_request_timeout relevé d'autant

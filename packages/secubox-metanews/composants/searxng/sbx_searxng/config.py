@@ -47,6 +47,18 @@ DEFAUTS: dict[str, dict[str, Any]] = {
         "max_ban_time_on_fail": 120,
         "moteurs_desactives": [],
     },
+    # Sortie par Tor de certains moteurs (#4169) : Google, DuckDuckGo, Qwant et Brave bloquent l'adresse publique de la
+    # box (CAPTCHA, « accès refusé », « trop de requêtes »). Activée par défaut, effective seulement si Tor est installé
+    # sur l'hôte et l'adresse hôte du pont présente (searxngctl le constate ; sinon ces moteurs restent en direct).
+    "sortie": {
+        "tor": True,
+        "moteurs_tor": ["google", "duckduckgo", "qwant", "brave"],
+        # SocksPort Tor réservé au conteneur, sur lxc.gateway (adresse hôte du pont) ; nft le ferme à tout autre.
+        "port_socks": 9052,
+        # Délai d'un moteur passant par Tor (s) : un circuit ajoute plusieurs secondes. max_request_timeout est relevé
+        # au moins à cette valeur quand la sortie Tor est effective.
+        "delai_moteur": 12.0,
+    },
 }
 
 _NOM = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
@@ -127,7 +139,22 @@ def valider(cfg: dict) -> dict:
         if not isinstance(m, str) or not _MOTEUR.match(m):
             raise ConfigInvalide("searxng.moteurs_desactives : nom de moteur refusé")
     sx["moteurs_desactives"] = sorted(set(moteurs))
-    return {"lxc": lxc, "searxng": sx}
+
+    so = dict(cfg["sortie"])
+    if not isinstance(so.get("tor"), bool):
+        raise ConfigInvalide("sortie.tor : true ou false")
+    tor = so.get("moteurs_tor")
+    if not isinstance(tor, list) or len(tor) > 50:
+        raise ConfigInvalide("sortie.moteurs_tor : liste de 50 noms au plus")
+    for m in tor:
+        if not isinstance(m, str) or not _MOTEUR.match(m):
+            raise ConfigInvalide("sortie.moteurs_tor : nom de moteur refusé")
+    so["moteurs_tor"] = sorted(set(tor))
+    so["port_socks"] = _entier(so.get("port_socks"), "sortie.port_socks", 1024, 65535)
+    if so["port_socks"] in (9050, 9040, 9051, 9053, sx["port"]):
+        raise ConfigInvalide("sortie.port_socks : port déjà pris par Tor (9040, 9050, 9051, 9053) ou par SearXNG")
+    so["delai_moteur"] = _reel(so.get("delai_moteur"), "sortie.delai_moteur", 1.0, 30.0)
+    return {"lxc": lxc, "searxng": sx, "sortie": so}
 
 
 def fusionner(brut: dict) -> dict:
@@ -186,9 +213,16 @@ def charger(chemin: Path | str | None = None, *, proprietaire: int | None = None
     return fusionner(brut)
 
 
-def generer_settings(cfg: dict) -> dict:
-    """settings.yml de SearXNG, sur le modèle du POC de gk0 (relais.py), sans secret."""
+def url_socks(cfg: dict) -> str:
+    """Mandataire SOCKS des moteurs sortant par Tor : socks5h (le NOM est résolu par Tor, jamais par le DNS du conteneur)."""
+    return f"socks5h://{cfg['lxc']['gateway']}:{cfg['sortie']['port_socks']}"
+
+
+def generer_settings(cfg: dict, tor: bool = False) -> dict:
+    """settings.yml de SearXNG, sur le modèle du POC de gk0 (relais.py), sans secret. `tor` : la sortie Tor est EFFECTIVE
+    (constatée par searxngctl : Tor installé, SocksPort réservé posé) ; sans elle, aucun moteur ne passe par Tor."""
     lxc, sx = cfg["lxc"], cfg["searxng"]
+    tor = bool(tor and cfg["sortie"]["tor"] and cfg["sortie"]["moteurs_tor"])
     reglages: dict[str, Any] = {
         "use_default_settings": True,
         "general": {"instance_name": sx["instance_name"], "enable_metrics": False},
@@ -208,13 +242,63 @@ def generer_settings(cfg: dict) -> dict:
         "ui": {"default_locale": sx["langue"]},
         "outgoing": {
             "request_timeout": sx["request_timeout"],
-            "max_request_timeout": sx["max_request_timeout"],
+            "max_request_timeout": max(sx["max_request_timeout"], cfg["sortie"]["delai_moteur"]) if tor
+            else sx["max_request_timeout"],
         },
     }
     # use_default_settings: true fusionne la liste par nom avec les moteurs par défaut. Les moteurs .onion (ahmia, torch)
     # exigent un mandataire Tor que le conteneur n'a pas : toujours désactivés (sinon « can't register engine » au démarrage).
-    reglages["engines"] = [{"name": m, "disabled": True} for m in sorted(set(sx["moteurs_desactives"]) | set(MOTEURS_TOR))]
+    moteurs: dict[str, dict[str, Any]] = {m: {"name": m, "disabled": True}
+                                           for m in sorted(set(sx["moteurs_desactives"]) | set(MOTEURS_TOR))}
+    if tor:
+        # Format par moteur de SearXNG (docs/admin/settings/settings_engines.rst, commit figé) : « proxies » écrase celui
+        # de « outgoing », clé « all:// » = tout protocole (searx/network/network.py) ; « timeout » écrase request_timeout.
+        # Les autres moteurs (Bing…) ne reçoivent rien : ils restent en direct.
+        for m in cfg["sortie"]["moteurs_tor"]:
+            moteurs.setdefault(m, {"name": m}).update(
+                {"proxies": {"all://": url_socks(cfg)}, "timeout": cfg["sortie"]["delai_moteur"]})
+    reglages["engines"] = [moteurs[m] for m in sorted(moteurs)]
     return reglages
+
+
+# ── sortie Tor (#4169) : fichiers de l'HÔTE rendus ici (fonctions pures), écrits par searxngctl (root) ──
+
+def rendre_torrc(cfg: dict) -> str:
+    """Drop-in torrc : un SocksPort sur l'adresse hôte du pont LXC, pour le seul conteneur searxng.
+
+    PAS de SocksPolicy : cette option est GLOBALE dans Tor et refuserait les clients des autres SocksPort (maillage,
+    LAN). Le cantonnement à l'adresse du conteneur est fait par nft (rendre_nft). IsolateDestAddr : un circuit par
+    destination, les moteurs ne partagent pas de sortie."""
+    lxc, so = cfg["lxc"], cfg["sortie"]
+    return ("# /etc/tor/torrc.d/70-secubox-searxng-socks.conf — ÉCRIT PAR searxngctl (secubox-metanews, #4169).\n"
+            "# Ne pas modifier ici : [sortie] de /etc/secubox/searxng.toml. Réservé au conteneur "
+            f"{lxc['name']} ({lxc['ip']}) par /etc/nftables.d/zz-secubox-searxng-tor.nft.\n"
+            f"SocksPort {lxc['gateway']}:{so['port_socks']} IsolateDestAddr\n")
+
+
+TABLE_NFT = "secubox_searxng_tor"
+
+
+def rendre_nft(cfg: dict) -> str:
+    """Table nft autonome (rechargeable, idempotente : créer, supprimer, redéfinir) qui réserve le SocksPort au conteneur.
+
+    Priorité filter - 10 : passe AVANT la base. Le paquet du conteneur (pont, adresse source, adresse hôte du pont) y est
+    accepté, puis évalué par la base qui accepte le réseau des conteneurs ; tout autre paquet vers ce port, de toute
+    interface et de toute famille (IPv6 comprise), est jeté ici. Rien d'autre n'est touché."""
+    lxc, so = cfg["lxc"], cfg["sortie"]
+    port = so["port_socks"]
+    return (f"# /etc/nftables.d/zz-secubox-searxng-tor.nft — ÉCRIT PAR searxngctl (secubox-metanews, #4169).\n"
+            f"# SocksPort Tor {lxc['gateway']}:{port} réservé au conteneur {lxc['name']} ({lxc['ip']}).\n"
+            f"table inet {TABLE_NFT}\n"
+            f"delete table inet {TABLE_NFT}\n"
+            f"table inet {TABLE_NFT} {{\n"
+            "\tchain input {\n"
+            "\t\ttype filter hook input priority filter - 10; policy accept;\n"
+            f"\t\tiifname \"{lxc['bridge']}\" ip saddr {lxc['ip']} ip daddr {lxc['gateway']} tcp dport {port} accept "
+            "comment \"searxng vers Tor (#4169)\"\n"
+            f"\t\ttcp dport {port} counter drop comment \"SocksPort searxng : tout autre client refusé (#4169)\"\n"
+            "\t}\n"
+            "}\n")
 
 
 ENTETE = ("# /etc/searxng/settings.yml — ÉCRIT PAR searxngctl (secubox-metanews, #3581). Ne pas modifier ici :\n"
@@ -227,7 +311,7 @@ def rendre_yaml(reglages: dict) -> str:
     return ENTETE + yaml.safe_dump(reglages, sort_keys=False, allow_unicode=True, default_flow_style=False)
 
 
-def valider_settings(texte: str, cfg: dict) -> dict:
+def valider_settings(texte: str, cfg: dict, tor: bool = False) -> dict:
     """Relit un settings.yml ÉCRIT (pas celui qu'on croit avoir écrit) : YAML lisible, clés attendues, aucun secret."""
     import yaml  # noqa: PLC0415
 
@@ -239,7 +323,7 @@ def valider_settings(texte: str, cfg: dict) -> dict:
         raise ConfigInvalide(f"settings.yml : YAML illisible ({e.__class__.__name__})") from e
     if not isinstance(d, dict):
         raise ConfigInvalide("settings.yml : table attendue")
-    attendu = generer_settings(cfg)
+    attendu = generer_settings(cfg, tor)
     if d.get("use_default_settings") is not True:
         raise ConfigInvalide("settings.yml : use_default_settings doit valoir true")
     for section in ("general", "server", "search", "ui", "outgoing"):

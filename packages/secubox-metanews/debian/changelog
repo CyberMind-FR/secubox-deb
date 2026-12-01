@@ -1,3 +1,14 @@
+secubox-metanews (0.6.5-1~trixie1) trixie; urgency=medium
+
+  * Composant searxng (ref #3581) : Google, DuckDuckGo, Qwant et Brave sortent par Tor (ref #4169) ; Bing et
+    les autres restent en direct. Section [sortie] de searxng.toml (tor = true par défaut, effective seulement si
+    Tor est installé sur l'hôte). SocksPort dédié sur l'adresse hôte du pont LXC (10.100.0.1:9052, drop-in
+    /etc/tor/torrc.d/70-secubox-searxng-socks.conf, sans SocksPolicy globale) réservé au seul conteneur par la
+    table nft secubox_searxng_tor ; Tor rechargé et SearXNG relancé seulement si leur configuration change.
+    Délai de 12 s pour ces moteurs. Nouvelle commande « searxngctl sortie-tor » (postinst).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 12:59:16 +0100
+
 secubox-metanews (0.6.4-1~trixie1) trixie; urgency=medium
 
   * Composant searxng (ref #3581) : échange borné à la moitié du plafond dans la configuration du conteneur, réécrite par
