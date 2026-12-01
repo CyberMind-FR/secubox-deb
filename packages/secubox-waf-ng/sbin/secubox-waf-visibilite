@@ -1,0 +1,17 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-waf-visibilite (#4160) : une passe de visibilité des sites publics (fichiers servis, indexation par le
+SearXNG local, fuites, score). Logique dans /usr/lib/secubox/waf/api/visibilite.py ; lancé par
+secubox-waf-visibilite.service (minuterie hebdomadaire, ou bouton « relancer » de la page /vhost/), compte secubox.
+"""
+import sys
+
+sys.path.insert(0, "/usr/lib/secubox/waf")
+
+from api import visibilite  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(visibilite.main())

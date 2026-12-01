@@ -101,6 +101,9 @@ Cmnd_Alias SBX_WAF_MODES = /usr/sbin/wafctl leurres-modes lister, \
                            /usr/sbin/wafctl publics lister, \
                            /usr/sbin/wafctl publics ecrire
 
+# #4160 : bouton « relancer » de l'onglet Visibilité — démarre la passe (unité oneshot, compte secubox, sans privilège).
+Cmnd_Alias SBX_WAF_VISIBILITE = /usr/bin/systemctl start --no-block secubox-waf-visibilite.service
+
 Cmnd_Alias SBX_WAF_BLOCS = /usr/bin/systemd-run --wait --pipe --collect --quiet /usr/sbin/wafctl ban-bloc *, \
                            /usr/bin/systemd-run --wait --pipe --collect --quiet /usr/sbin/wafctl unban-bloc *, \
                            /usr/sbin/wafctl blocs
@@ -116,6 +119,7 @@ secubox ALL=(root) NOPASSWD: SBX_WAF_LIMITER
 secubox ALL=(root) NOPASSWD: SBX_WAF_LEURRE
 secubox ALL=(root) NOPASSWD: SBX_WAF_MODES
 secubox ALL=(root) NOPASSWD: SBX_WAF_INDICES
+secubox ALL=(root) NOPASSWD: SBX_WAF_VISIBILITE
 
 # Déclenché depuis une minuterie (pas de terminal) et tracé.
 Defaults!SBX_WAF_PURGE !requiretty
@@ -146,3 +150,6 @@ Defaults!SBX_WAF_LEURRE log_output
 
 Defaults!SBX_WAF_INDICES !requiretty
 Defaults!SBX_WAF_INDICES log_output
+
+Defaults!SBX_WAF_VISIBILITE !requiretty
+Defaults!SBX_WAF_VISIBILITE log_output

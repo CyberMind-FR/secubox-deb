@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Visibilité des sites publics (#4160) : une passe (fichiers servis vérifiés par sbxwaf en local, une requête
+# `site:<domaine public>` par site au SearXNG local, fuites, score), écrite en double tampon dans
+# /var/lib/secubox/waf/visibilite.json. Minuterie hebdomadaire ; le bouton « relancer » de la page /vhost/ démarre
+# cette unité (sudoers SBX_WAF_VISIBILITE, argv exact). Un seul exemplaire : verrou flock dans la passe.
+#
+# Compte secubox (celui de l'API du WAF, qui lit le relevé), groupe secubox-waf en plus : il lit publics.toml et la
+# table de routes (/etc/secubox/waf, root:secubox-waf 0750), écrit dans /var/lib/secubox/waf (0770 secubox-waf) ;
+# searxng.toml (0640 root:secubox) par le groupe principal. Aucun sudo, aucune capacité.
+# Réseau : 127.0.0.1 (sbxwaf) et le réseau des conteneurs 10.100.0.0/24 (SearXNG) seulement.
+[Unit]
+Description=SecuBox WAF — visibilité des sites publics (#4160)
+After=secubox-waf-ng.service network-online.target
+
+[Service]
+Type=oneshot
+User=secubox
+Group=secubox
+SupplementaryGroups=secubox-waf
+ExecStart=/usr/sbin/secubox-waf-visibilite
+AppArmorProfile=secubox-waf-visibilite
+# 40 requêtes SearXNG au plus, 5 s entre deux, 20 s chacune au pire, plus les fichiers : borné.
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/secubox/waf
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost 10.100.0.0/24
+UMask=0027

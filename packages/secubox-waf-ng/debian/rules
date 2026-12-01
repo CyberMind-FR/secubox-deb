@@ -183,6 +183,10 @@ override_dh_installsystemd:
 	install -m 0644 systemd/secubox-waf-indices.service systemd/secubox-waf-indices.timer \
 	  debian/secubox-waf-ng/lib/systemd/system/
 	dh_installsystemd --name=secubox-waf-indices.timer
+	# #4160 : visibilité des sites publics (oneshot, minuterie hebdomadaire, compte secubox). Activée par le postinst
+	# (`systemctl enable --now` de la minuterie seule) ; aucun extrait debhelper, aucun démarrage du service à l'installation.
+	install -m 0644 systemd/secubox-waf-visibilite.service systemd/secubox-waf-visibilite.timer \
+	  debian/secubox-waf-ng/lib/systemd/system/
 
 execute_after_dh_auto_install:
 	install -d debian/secubox-waf-ng/usr/sbin
@@ -190,6 +194,9 @@ execute_after_dh_auto_install:
 	# #3723 : lanceur de secubox-waf-indices (logique dans /usr/lib/secubox/waf/api/indices_ip.py) et son profil ENFORCE.
 	install -m 0755 sbin/secubox-waf-indices debian/secubox-waf-ng/usr/sbin/
 	install -D -m 0644 apparmor/secubox-waf-indices debian/secubox-waf-ng/etc/apparmor.d/secubox-waf-indices
+	# #4160 : lanceur de la passe de visibilité (logique dans /usr/lib/secubox/waf/api/visibilite.py) et son profil ENFORCE.
+	install -m 0755 sbin/secubox-waf-visibilite debian/secubox-waf-ng/usr/sbin/
+	install -D -m 0644 apparmor/secubox-waf-visibilite debian/secubox-waf-ng/etc/apparmor.d/secubox-waf-visibilite
 	install -d debian/secubox-waf-ng/etc/secubox
 	install -m 0644 config/secubox-waf-ratelimit.nft debian/secubox-waf-ng/etc/secubox/
 	install -D -m 0644 config/deception.toml debian/secubox-waf-ng/etc/secubox/waf/deception.toml

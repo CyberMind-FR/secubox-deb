@@ -1,3 +1,27 @@
+secubox-waf-ng (1.73.0-1~trixie1) trixie; urgency=medium
+
+  * Visibilité des sites publics (ref #4160) : passe secubox-waf-visibilite
+    (oneshot, compte secubox + groupe secubox-waf, profil AppArmor enforce,
+    réseau limité à localhost et 10.100.0.0/24), minuterie hebdomadaire
+    activée par le postinst (minuterie seule, la passe ne part pas à
+    l'installation). Vérifie en local par sbxwaf (sans X-Forwarded-For) les
+    fichiers servis de chaque site public, interroge le SearXNG local (une
+    requête site:<domaine> par site, 3 s au moins entre deux, plafond par
+    passe), détecte les fuites (hôte non public, /api/, /login, /admin),
+    calcule un score 0-100 et des recommandations. Moteur muet = « — ».
+  * Relevé /var/lib/secubox/waf/visibilite.json en double tampon (passe
+    dégradée ou partielle : n'écrase jamais un relevé complet) et historique
+    hebdomadaire borné (12 à 104 semaines). Verrou : un seul exemplaire.
+  * API : GET /visibilite (require_lecture, cache seul), POST
+    /visibilite/relancer (require_jwt, sudoers SBX_WAF_VISIBILITE à argv
+    exact, audit intention et issue).
+  * Pas fait : compteurs IA par site (le relevé stats7j est global à la box ;
+    pas de nouveau balayage du journal) ; exposition LAN seule d'un vhost non
+    prise en compte dans « public » (table de routes du WAF seulement) ; un
+    moteur désactivé dans SearXNG apparaît comme 0, non comme muet.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 15:00:00 +0100
+
 secubox-waf-ng (1.72.0-1~trixie1) trixie; urgency=medium
 
   * Annonce publique (ref #4159) : publics.toml règle désormais robots.txt,

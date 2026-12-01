@@ -608,6 +608,31 @@ ressource externe) qui résout une preuve de travail SHA-256 puis repose la requ
 - La génération Python (aperçu) et Go (service) sont tenues égales par `composants/waf/tests/donnees/publics-rendu/`
   (`SBX_MAJ_RENDUS=1 go test ./cmd/sbxwaf/ -run RendusDeReference` régénère les références).
 
+### Visibilité des sites publics (#4160, 1.73.0)
+
+- Passe `secubox-waf-visibilite` (oneshot, compte `secubox` + groupe `secubox-waf`, profil AppArmor enforce, réseau
+  limité à localhost et 10.100.0.0/24) : minuterie hebdomadaire (`secubox-waf-visibilite.timer`, activée par le
+  postinst) ou bouton « relancer ». Verrou `flock` : un seul exemplaire.
+- Sites publics : clés FQDN de `haproxy-routes.json`, moins `waf_bypass` / désactivés de `haproxy.toml`, moins
+  `admin.*`, `.local`, `.onion`, adresses IP.
+- Fichiers servis : requêtes locales à sbxwaf (127.0.0.1:8085, `Host:` du site, SANS X-Forwarded-For : adresse locale,
+  jamais bannie ni comptée comme robot) : robots.txt (Content-Signal conforme à `publics.toml`), tdmrep.json et en-tête
+  `tdm-reservation` (IA refusées), security.txt (si contact), plan du site (`Sitemap:` ou `/sitemap.xml`).
+- Indexation : une requête `site:<domaine public>` par site au SearXNG local (`[lxc].ip` / `[searxng].port` de
+  `/etc/secubox/searxng.toml`, ou `searxng_url` de `/etc/secubox/waf/visibilite.toml`), moteurs google, bing,
+  duckduckgo, qwant, brave. `visibilite.toml` (facultatif) : `pause_s` (≥ 3, défaut 5), `delai_s` (20), `plafond`
+  (40 requêtes par passe), `historique_semaines` (12–104, défaut 26). Moteur muet = `null` (« — »), jamais 0.
+- Fuite : résultat sur un hôte non public (table de routes, sous-domaine non routé, `admin.` d'un domaine parent) ou
+  sur un chemin `/api/`, `/login`, `/admin`.
+- Score (0–100) : indexation 40 (moteurs admis : part des moteurs ayant répondu qui montrent le site ; refusés : part
+  qui ne le montrent pas), fichiers 30 (robots 15, tdmrep 5, security 5, en-tête 5 ; « sans objet » acquis), fuites 20
+  (−10 par fuite), plan 10. Partie non mesurée exclue, total ramené sur 100 et marqué « partiel ».
+- Sorties : `/var/lib/secubox/waf/visibilite.json` (double tampon ; une passe partielle ou dégradée n'écrase jamais un
+  relevé complet, elle n'y ajoute que `tentative`) et `visibilite-historique.json` (une entrée par semaine ISO).
+- API : `GET /api/v1/waf/visibilite` (`require_lecture`, lecture du cache seule, compteurs IA du relevé stats7j),
+  `POST /api/v1/waf/visibilite/relancer` (`require_jwt`, `sudo -n systemctl start --no-block
+  secubox-waf-visibilite.service`, alias sudoers `SBX_WAF_VISIBILITE`, intention et issue dans audit.log).
+
 ## Migration / cutover
 
 Shadow → parity → **go/no-go gate** (bench `>5×` req/s·core, `p99 < ⅓`, `RSS < ¼`;
