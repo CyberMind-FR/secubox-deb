@@ -55,8 +55,8 @@ from sbx_searxng import recherche as R  # noqa: E402
 from sbx_searxng import sondes as S  # noqa: E402
 
 DEPOT = "https://github.com/searxng/searxng"
-# Version 2026.11.5+3e95f6c, celle du POC de gk0.
-COMMIT = "3e95f6cd2a68add0329cb162907b49289e2bc1fd"
+# Version 2026.11.30+ac80ddb (#4171 : correctifs Google #6892 et DuckDuckGo #6946 ; gk0 reste à 3e95f6c).
+COMMIT = "ac80ddb032691c723bdf0ecb4ab71848036a6cb7"
 
 CONFIG = os.environ.get("SECUBOX_SEARXNG_CONFIG", str(C.CHEMIN_DEFAUT))
 # Le TOML pilote un contrôleur root : il doit appartenir à root et n'être inscriptible ni par le groupe ni par les autres.

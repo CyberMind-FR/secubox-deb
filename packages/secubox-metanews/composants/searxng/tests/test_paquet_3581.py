@@ -16,7 +16,7 @@ import pytest
 COMPOSANT = Path(__file__).resolve().parents[1]
 PAQUET = COMPOSANT.parents[1]
 RACINE = PAQUET.parents[1]
-COMMIT = "3e95f6cd2a68add0329cb162907b49289e2bc1fd"
+COMMIT = "ac80ddb032691c723bdf0ecb4ab71848036a6cb7"
 CTL = (COMPOSANT / "sbin" / "searxngctl").read_text(encoding="utf-8")
 INSTALLEUR = (COMPOSANT / "lib" / "searxng" / "installer-searxng.sh").read_text(encoding="utf-8")
 UNITE = (COMPOSANT / "debian" / "secubox-searxng.service").read_text(encoding="utf-8")
@@ -112,12 +112,12 @@ def test_secret_cree_une_fois(ctl, tmp_path, monkeypatch):
 
 # ── Dépendances Python : figées, empreintes, aucune mise à jour flottante ──
 
-# requirements.txt + requirements-server.txt de SearXNG au commit 3e95f6c (copie : le test reste hors réseau).
+# requirements.txt + requirements-server.txt de SearXNG au commit ac80ddb (copie : le test reste hors réseau).
 EXIGENCES_DU_COMMIT = {
-    "certifi": "2026.10.23", "babel": "2.18.0", "flask-babel": "4.0.0", "flask": "3.1.3", "jinja2": "3.1.6",
-    "lxml": "6.1.3", "pygments": "2.21.0", "python-dateutil": "3.0.0", "pyyaml": "6.0.3", "curl-cffi": "0.17.0",
-    "valkey": "6.1.1", "markdown-it-py": "4.2.0", "msgspec": "0.22.0", "typer": "0.27.3", "isodate": "0.7.2",
-    "whitenoise": "6.12.0", "typing-extensions": "4.16.0", "granian": "2.8.5"}
+    "certifi": "2026.11.20", "babel": "2.18.0", "flask-babel": "4.0.0", "flask": "3.1.3", "jinja2": "3.1.6",
+    "lxml": "6.1.3", "pygments": "2.21.0", "python-dateutil": "3.0.0", "pyyaml": "6.0.4", "curl-cffi": "0.17.0",
+    "valkey": "6.1.1", "markdown-it-py": "4.3.0", "msgspec": "0.22.0", "typer": "0.29.1", "isodate": "0.7.2",
+    "whitenoise": "6.12.0", "typing-extensions": "4.16.0", "granian": "2.8.9"}
 
 
 def test_installeur_par_empreintes_sans_mise_a_jour_flottante():

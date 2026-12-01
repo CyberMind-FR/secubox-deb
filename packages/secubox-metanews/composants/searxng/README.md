@@ -16,7 +16,7 @@ LXC et **n'est exposé nulle part** : ni vhost, ni nom public, ni route WAF. La 
 | Couche | Où | Qui |
 |---|---|---|
 | Conteneur LXC `searxng` | `/data/lxc/searxng` (`lxc.path` du TOML, dossier root:root 0755, `rootfs` à l'idmap), non privilégié (idmap 0 → 100000), Debian de l'hôte (trixie), `lxc.start.auto = 1`, mémoire 384 Mio | root |
-| SearXNG | commit figé `3e95f6cd2a68` (2026.11.5+3e95f6c), venv `/usr/local/searxng/venv`, unité `searxng.service`, écoute **10.100.0.85:8888** seulement | utilisateur `searxng` du conteneur |
+| SearXNG | commit figé `ac80ddb03269` (2026.11.30+ac80ddb), venv `/usr/local/searxng/venv`, unité `searxng.service`, écoute **10.100.0.85:8888** seulement | utilisateur `searxng` du conteneur |
 | API hôte | `secubox-searxng.service` (`NoNewPrivileges`, socle de durcissement complet, aucune capacité), socket `/run/secubox/searxng.sock`, AppArmor `secubox-searxng-api` (enforce) | `secubox-searxng` (dédié, groupe `secubox-searxng` en plus) |
 | Reload | `secubox-searxng-reload.path` → `secubox-searxng-reload.service` (oneshot, `searxngctl reload --demandes`) | root |
 | Contrôleur | `/usr/sbin/searxngctl` | root (lectures : n'importe qui) |
@@ -47,7 +47,8 @@ searxngctl status                         # sans privilège
 Modèle : `/usr/share/secubox/searxng/searxng.toml.example` (copié au premier passage, root:secubox 0640). `searxngctl`
 l'ouvre sans suivre de lien et le refuse s'il n'appartient pas à root ou s'il est inscriptible par le groupe ou les autres.
 Sections `[lxc]` (nom, adresse,
-passerelle, pont, chemin, mémoire, DNS) et `[searxng]` (port, nom de l'instance, langue, safe_search, délais sortants,
+passerelle, pont, chemin, mémoire, DNS) et `[searxng]` (port, nom de l'instance, `contact_url` — `general.contact_url`, exigé depuis
+ac80ddb par wikipedia, wikidata et openstreetmap, défaut `https://secubox.in/` —, langue, safe_search, délais sortants,
 suspension des moteurs en échec, `moteurs_desactives`) et `[sortie]` (sortie Tor, ci-dessous). Une clé inconnue est refusée.
 
 `settings.yml` est **généré** (`use_default_settings: true`, `limiter: false`, `public_instance: false`, `image_proxy: false`,

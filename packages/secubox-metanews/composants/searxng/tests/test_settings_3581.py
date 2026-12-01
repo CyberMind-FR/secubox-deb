@@ -21,7 +21,7 @@ def test_exemple_identique_aux_defauts(cfg):
 def test_cles_du_poc_et_bornes(cfg):
     d = yaml.safe_load(C.rendre_yaml(C.generer_settings(cfg)))
     assert d["use_default_settings"] is True
-    assert d["general"] == {"instance_name": "SecuBox", "enable_metrics": False}
+    assert d["general"] == {"instance_name": "SecuBox", "contact_url": "https://secubox.in/", "enable_metrics": False}
     assert d["server"] == {"bind_address": "10.100.0.85", "port": 8888, "limiter": False, "public_instance": False, "image_proxy": False}
     assert d["search"]["safe_search"] == 0 and d["search"]["formats"] == ["html", "json"]
     assert d["ui"]["default_locale"] == "fr"
@@ -68,6 +68,9 @@ def test_moteurs_desactives_pilotes_par_le_toml(tmp_path, cfg):
     '[searxng]\nmoteurs_desactives = ["$(reboot)"]\n',
     '[searxng]\ninstance_name = "a\\nb"\n',
     '[searxng]\nsafe_search = true\n',
+    '[searxng]\ncontact_url = ""\n',                    # wikipedia, wikidata, osm refusés sans contact (#4171)
+    '[searxng]\ncontact_url = "http://x.fr"\n',
+    '[searxng]\ncontact_url = "https://a b"\n',
     'pas du toml',
 ])
 def test_configuration_refusee(tmp_path, toml):
