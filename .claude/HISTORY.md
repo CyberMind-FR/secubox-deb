@@ -9,6 +9,10 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — CI : test webos trop strict sur la version de secubox-core (closes #4167)
+
+- PR #4168 : test_noeud_sorti_3883 vérifie un plancher (>= 1.8.40) au lieu de la valeur exacte ; la dépendance est 1.8.51~ depuis #4036. Test seul, aucun paquet.
+
 ## 2026-12-01 — Visibilité : repli HTML, rotation, nœuds injoignables, raisons des moteurs muets (closes #4163, closes #4165)
 
 - PR #4164, secubox-waf-ng 1.74.0 + secubox-haproxy 1.14.1 : sbxwaf sert le fichier public par défaut aussi sur 410 et sur un 200 HTML (repli « tout chemin → index.html » des applications) ; rotation des sites interrogés ; amont sauté après 2 délais ; raison SearXNG des moteurs muets affichée ; page « Annonce publique » vérifiée sans défaut (`ia = "admettre"` sur gk2 = choix du propriétaire).
