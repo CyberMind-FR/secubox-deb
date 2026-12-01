@@ -189,3 +189,23 @@ def test_integration_onglet_dans_vhost(navigateur):
     p.click("#o-vhosts")
     assert not p.is_visible("#fAnnonce") and err == [] and appels == []
     ctx.close()
+
+
+# #4163 point 6 : l'état initial reflète la valeur LUE, et rien ne part avec une valeur que l'utilisateur n'a pas
+# choisie (gk2 : `ia = "admettre"` enregistré le 2026-12-01, choix voulu du propriétaire).
+@pytest.mark.parametrize("lu, present", [("admettre", True), ("refuser", True), ("refuser", False)])
+def test_etat_initial_reflete_la_valeur_lue_4163(navigateur, lu, present):
+    vue = {**VUE, "present": present, "reglages": {**REGLAGES, "ia": lu, "vhosts": {}}}
+    ctx, p, err, appels = ouvre(navigateur, "http://sbx.test/vhost/annonce.html", lecture=(200, vue))
+    p.wait_for_function("document.getElementById('tIa').textContent === %s" % json.dumps("Admis" if lu == "admettre" else "Refusés"))
+    assert p.is_checked(f"input[name=ia][value={lu}]")
+    assert not p.is_checked("input[name=ia][value=%s]" % ("refuser" if lu == "admettre" else "admettre"))
+    assert p.is_disabled("#enregistrer")                                   # aucune modification : rien à envoyer
+    # Seul le choix des moteurs change : l'envoi garde la valeur IA lue, telle quelle.
+    p.check("input[name=moteurs][value=refuser]")
+    p.click("#enregistrer")
+    p.locator("#conf").get_by_text("Confirmer").click()
+    p.wait_for_function("document.getElementById('retour').textContent.includes('enregistrée')")
+    post = [json.loads(a[2]) for a in appels if a[0] == "POST"]
+    assert len(post) == 1 and post[0]["ia"] == lu and post[0]["moteurs"] == "refuser" and err == []
+    ctx.close()
