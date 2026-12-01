@@ -696,7 +696,9 @@ def enregistrer(releve: dict, semaines: int = DEFAUTS["historique_semaines"]) ->
 def verrou():
     """Un seul exemplaire : flock non bloquant. Lève BlockingIOError si une passe tourne déjà."""
     DOSSIER.mkdir(parents=True, exist_ok=True)
-    fd = os.open(VERROU, os.O_RDWR | os.O_CREAT, 0o640)
+    # Lecture seule (#4165) : flock n'a pas besoin d'écrire, et le fichier peut appartenir à un autre compte du
+    # groupe secubox-waf (créé par une passe précédente en 0640) : O_RDWR y était refusé.
+    fd = os.open(VERROU, os.O_RDONLY | os.O_CREAT, 0o640)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield

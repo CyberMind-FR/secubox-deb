@@ -296,3 +296,12 @@ def test_sudoers_unite_et_postinst():
     assert "sbin/secubox-waf-visibilite" in rules and "apparmor/secubox-waf-visibilite" in rules
     profil = (PAQUET / "apparmor" / "secubox-waf-visibilite").read_text()
     assert "/var/lib/secubox/waf/visibilite.json rw," in profil and "audit.log" not in profil
+
+
+def test_verrou_en_lecture_seule_suffit_4165(v):
+    """#4165 : un verrou laissé en lecture seule par un autre compte (0640) ne doit pas empêcher la passe."""
+    import os
+    v.VERROU.write_text("")
+    os.chmod(v.VERROU, 0o440)
+    with v.verrou():
+        assert v.en_cours()
