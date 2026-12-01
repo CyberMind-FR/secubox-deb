@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# Réglages de référence (#4159) : rendus par sbxwaf (test Go) ET par l'API (test Python), mêmes sorties attendues.
+ia = "refuser"
+moteurs = "admettre"
+contact = ["mailto:secu@exemple.fr", "https://exemple.fr/secu"]
+langues = "fr, en"
+humains = "Équipe : l'atelier \"Couture\"\nContact : bonjour@exemple.fr"
+
+[vhost."ouvert.exemple"]
+ia = "admettre"
+
+[vhost."prive.exemple"]
+ia = "admettre"
+moteurs = "refuser"
+
+[vhost."cache.exemple"]
+moteurs = "refuser"

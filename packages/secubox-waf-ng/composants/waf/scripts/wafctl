@@ -1650,6 +1650,158 @@ cmd_cle_garde_ban() {
     cmd_cle_compte garde "$@"
 }
 
+# #4159 : réglages des fichiers publics (publics.toml, relu à chaud par sbxwaf). Entrée JSON sur STDIN, jamais en argument.
+# Écriture en double tampon : ombre du même dossier → validation par relecture TOML → copie de retour
+# publics.toml.precedent → échange atomique → relecture ; écart ou échec = retour arrière. Chaque issue est auditée.
+PUBLICS_TOML="/etc/secubox/waf/publics.toml"
+PUBLICS_DOSSIERS="/etc/secubox/waf/publics:/usr/share/secubox/waf/publics"
+PUBLICS_ROBOTS_IA="/usr/share/secubox/waf/publics/robots-ia.liste"
+
+cmd_publics() {
+    case "${1:-}" in
+        lister|ecrire) ;;
+        *) error "Usage: wafctl publics <lister|ecrire>  (ecrire : JSON sur stdin)"; return 1 ;;
+    esac
+    WAFCTL_AUDIT="$AUDIT_SECUBOX" python3 -I - "$1" "$PUBLICS_TOML" "$PUBLICS_DOSSIERS" "$PUBLICS_ROBOTS_IA" \
+        "$WAFCTL_PY_AUDIT" 3<&0 <<'PY'
+import json, os, re, shutil, sys, tempfile, tomllib
+verbe, chemin, dossiers, liste_ia = sys.argv[1], sys.argv[2], sys.argv[3].split(":"), sys.argv[4]
+exec(sys.argv[5])
+# Mêmes bornes et motifs que sbxwaf (publics.go) et l'API (api/publics.py).
+CHOIX = ("refuser", "admettre")
+CONTACT = re.compile(r'^(mailto:[^\s<>"]+@[^\s<>"]+|https://[^\s<>"]+|tel:\+?[0-9 .-]+)$')
+LANGUES = re.compile(r"^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?( ?, ?[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?){0,9}$")
+HOTE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$")
+CONTROLE = re.compile(r"[\x00-\x1f\x7f]")
+def normaliser(d):
+    if not isinstance(d, dict) or set(d) - {"ia", "moteurs", "contact", "langues", "humains", "vhost", "vhosts"}:
+        raise ValueError("clé inconnue")
+    ia, mo = d.get("ia", "refuser"), d.get("moteurs", "admettre")
+    if ia not in CHOIX or mo not in CHOIX:
+        raise ValueError("ia / moteurs : refuser ou admettre")
+    c = d.get("contact", [])
+    c = [c] if isinstance(c, str) else c
+    if not isinstance(c, list) or len(c) > 8 or any(not isinstance(x, str) or len(x) > 256 or CONTROLE.search(x) or not CONTACT.match(x) for x in c):
+        raise ValueError("contact : mailto:, https:// ou tel:, une ligne, 8 au plus")
+    la = d.get("langues", "fr, en")
+    if not isinstance(la, str) or not LANGUES.match(la):
+        raise ValueError("langues refusées")
+    hu = d.get("humains", "")
+    if not isinstance(hu, str) or len(hu) > 2000 or CONTROLE.search(hu.replace("\n", "")):
+        raise ValueError("humains : 2000 caractères, sans caractère de contrôle")
+    vh = d.get("vhosts", d.get("vhost", {}))
+    if not isinstance(vh, dict) or len(vh) > 256:
+        raise ValueError("vhosts : 256 au plus")
+    out = {}
+    for h, e in vh.items():
+        if not isinstance(h, str) or len(h) > 253 or not HOTE.match(h) or not isinstance(e, dict) or set(e) - {"ia", "moteurs"}:
+            raise ValueError(f"exception invalide : {str(h)[:64]}")
+        if any(v not in CHOIX for v in e.values()):
+            raise ValueError(f"exception {h} : refuser ou admettre")
+        if e:
+            out[h] = {k: e[k] for k in ("ia", "moteurs") if k in e}
+    return {"ia": ia, "moteurs": mo, "contact": list(c), "langues": la, "humains": hu, "vhosts": dict(sorted(out.items()))}
+def chaine(v):
+    return json.dumps(v, ensure_ascii=False)   # chaîne JSON sans contrôle brut = chaîne de base TOML valide
+def toml(r):
+    lignes = ["# Fichiers publics servis par sbxwaf (#4157, #4159). Écrit par « wafctl publics ecrire » (page /vhost/,",
+              "# onglet « Annonce publique ») ; relu à chaud par sbxwaf. Format : publics.toml.exemple.",
+              f"ia = {chaine(r['ia'])}", f"moteurs = {chaine(r['moteurs'])}",
+              "contact = [" + ", ".join(chaine(x) for x in r["contact"]) + "]",
+              f"langues = {chaine(r['langues'])}", f"humains = {chaine(r['humains'])}"]
+    for h, e in r["vhosts"].items():
+        lignes += ["", f"[vhost.{chaine(h)}]"] + [f"{k} = {chaine(v)}" for k, v in e.items()]
+    return "\n".join(lignes) + "\n"
+def lire_fichier(p):
+    with open(p, "rb") as f:
+        return normaliser(tomllib.load(f))
+if verbe == "lister":
+    present, valide, erreur, reglages = os.path.exists(chemin), True, None, normaliser({})
+    if present:
+        try:
+            reglages = lire_fichier(chemin)
+        except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
+            valide, erreur = False, str(e)[:200]
+    modeles = {}
+    for nom in ("robots.txt", "humans.txt", "security.txt.modele"):
+        for d in dossiers:
+            try:
+                with open(os.path.join(d, nom), encoding="utf-8") as f:
+                    modeles[nom] = f.read(65536)
+                break
+            except OSError:
+                continue
+    try:
+        with open(liste_ia, encoding="utf-8") as f:
+            robots_ia = [l.strip() for l in f if l.strip() and not l.startswith("#")]
+    except OSError:
+        robots_ia = None
+    print(json.dumps({"ok": True, "present": present, "valide": valide, "erreur": erreur, "reglages": reglages,
+                      "modeles": modeles, "robots_ia": robots_ia}, ensure_ascii=False))
+    sys.exit(0)
+brut = os.fdopen(3, "rb").read(16385)
+try:
+    entree = json.loads(brut.decode("utf-8")) if len(brut) <= 16384 else None
+except (UnicodeDecodeError, ValueError):
+    entree = None
+acteur = acteur_de(entree)
+try:
+    voulu = normaliser(entree.get("reglages") if isinstance(entree, dict) else None)
+except ValueError as e:
+    sortir("waf-publics", 2, f"réglages refusés : {e}", acteur)
+detail = f"ia={voulu['ia']} moteurs={voulu['moteurs']} contacts={len(voulu['contact'])} exceptions={len(voulu['vhosts'])}"
+dossier = os.path.dirname(chemin)
+if not os.path.isdir(dossier):
+    sortir("waf-publics", 3, f"dossier {dossier} absent", acteur, detail)
+precedent = chemin + ".precedent"
+avait = os.path.exists(chemin)
+ombre = None
+try:
+    # 1. ombre, dans le même dossier (échange atomique possible)
+    fd, ombre = tempfile.mkstemp(dir=dossier, prefix=".publics.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(toml(voulu))
+        f.flush()
+        if avait:
+            st = os.stat(chemin)
+            os.fchmod(f.fileno(), st.st_mode & 0o777)
+            os.fchown(f.fileno(), st.st_uid, st.st_gid)
+        else:
+            os.fchmod(f.fileno(), 0o640)                       # lu par sbxwaf : groupe du dossier
+            os.fchown(f.fileno(), -1, os.stat(dossier).st_gid)
+        os.fsync(f.fileno())
+    # 2. validation de l'ombre : relue par un vrai lecteur TOML, identique à la demande
+    if lire_fichier(ombre) != voulu:
+        os.unlink(ombre)
+        sortir("waf-publics", 3, "ombre relue différente de la demande", acteur, detail)
+    # 3. copie de retour, puis 4. échange atomique
+    if avait:
+        shutil.copy2(chemin, precedent)
+    os.replace(ombre, chemin)
+    ombre = None
+except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
+    if ombre and os.path.exists(ombre):
+        os.unlink(ombre)
+    sortir("waf-publics", 3, f"écriture impossible : {e}", acteur, detail)
+# 5. relecture du fichier en place ; écart = retour arrière sur la copie
+try:
+    relu = lire_fichier(chemin)
+except (OSError, ValueError, tomllib.TOMLDecodeError):
+    relu = None
+if relu != voulu:
+    try:
+        if avait:
+            os.replace(precedent, chemin)
+        else:
+            os.unlink(chemin)
+    except OSError as e:
+        sortir("waf-publics", 3, f"relecture en écart, retour arrière impossible : {e}", acteur, detail)
+    sortir("waf-publics", 3, "relecture en écart : retour arrière fait", acteur, detail)
+auditer("waf-publics", "ok", detail, acteur)
+print(json.dumps({"ok": True, "reglages": voulu}, ensure_ascii=False))
+PY
+}
+
 case "${1:-}" in
     status)     cmd_status ;;
     components) cmd_components ;;
@@ -1666,6 +1818,7 @@ case "${1:-}" in
     leurres-modes) cmd_leurres_modes "${2:-}" ;;
     php-hotes)  cmd_php_hotes "${2:-}" ;;
     php-sites)  cmd_php_sites "${2:-}" ;;
+    publics)    cmd_publics "${2:-}" ;;
     ban)        [ "$#" -le 4 ] || { error "Usage : wafctl ban <ip> [durée] [--exiger-protegees]"; exit 1; }
                 cmd_ban "${2:-}" "${3:-}" "${4:-}" ;;
     ban-lot)    shift; cmd_ban_lot "$@" ;;
@@ -1742,6 +1895,7 @@ Compte de service ai-ban (root seulement, hors sudoers ; deux clés au plus) :
 
 Page Modes (#3741, JSON sur stdin pour ecrire) :
   leurres-modes lister|ecrire  Mode observer|bannir des leurres de service
+  publics lister|ecrire  Réglages des fichiers publics (robots.txt, security.txt, humans.txt)
   php-hotes lister|ecrire      Hôtes PHP cochés (ancien réglage, refusé une fois php-sites en place)
   php-sites lister|ecrire|detecter|retablir  Sites PHP détectés et exceptions (#3974)
 

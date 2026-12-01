@@ -13,7 +13,11 @@
 //     répond 404 : un fichier servi par le site reste prioritaire. Défauts dans
 //     /usr/share/secubox/waf/publics/, surcharge dans /etc/secubox/waf/publics/.
 //     security.txt n'est servi que si un contact est configuré (publics.toml) :
-//     aucun contact inventé.
+//     aucun contact inventé. #4159 : publics.toml règle aussi les robots d'IA
+//     (refuser|admettre), les moteurs (admettre|refuser), le texte de humans.txt
+//     et des exceptions par vhost ; modèles et réglages sont relus À CHAUD (date
+//     de modification, au plus toutes les 2 s), un fichier invalide ne remplace
+//     rien. Le traçage des IA (2) reste actif même quand elles sont admises.
 //  2. Traçage des IA : un User-Agent de la liste robotsIA donne une ligne
 //     `ai_crawler` / `ia` / info, dédupliquée par adresse, robot et hôte sur une
 //     heure. Dimension vie privée : jamais un ban, jamais une mesure de menace,
@@ -31,6 +35,7 @@ import (
 	"bufio"
 	"bytes"
 	"container/list"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -40,7 +45,10 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+
+	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/reload"
 )
 
 // robotsIA — LA source unique des robots d'IA (entraînement, collecte,
@@ -109,6 +117,8 @@ const (
 	publicsReglesMax    = 256       // règles gardées par lecture (groupe applicable seul)
 	publicsRobotsMax    = 512 << 10 // octets lus d'un robots.txt de l'amont
 	publicsExpiresDelai = 180 * 24 * time.Hour
+	// publicsRelectureDelai : au plus un stat des fichiers publics par période (#4159).
+	publicsRelectureDelai = 2 * time.Second
 )
 
 // fichiersPublics : chemin demandé → nom du fichier dans les dossiers publics.
@@ -284,44 +294,145 @@ type lectureRobots struct {
 	regles []regleRobots
 }
 
-// Publics porte les fichiers par défaut (chargés au démarrage), la config du
-// security.txt et les deux mémoires bornées. Récepteur nil-safe.
-type Publics struct {
+// reglageVhost : exception d'un site (vide = valeur globale).
+type reglageVhost struct {
+	ia, moteurs string
+}
+
+// reglagesPublics : ce que publics.toml dit (#4159). Les valeurs absentes gardent
+// les défauts : IA refusées, moteurs admis, pas de contact, langues « fr, en ».
+type reglagesPublics struct {
+	ia, moteurs string // "refuser" | "admettre"
+	contacts    []string
+	langues     string
+	humains     string
+	vhosts      map[string]reglageVhost
+}
+
+func reglagesParDefaut() reglagesPublics {
+	return reglagesPublics{ia: "refuser", moteurs: "admettre", langues: "fr, en", vhosts: map[string]reglageVhost{}}
+}
+
+// pour rend les choix (ia, moteurs) qui s'appliquent à un hôte (exception exacte, sinon global).
+func (r reglagesPublics) pour(host string) (ia, moteurs string) {
+	ia, moteurs = r.ia, r.moteurs
+	if e, ok := r.vhosts[strings.ToLower(host)]; ok {
+		if e.ia != "" {
+			ia = e.ia
+		}
+		if e.moteurs != "" {
+			moteurs = e.moteurs
+		}
+	}
+	return ia, moteurs
+}
+
+// etatPublics : modèles et réglages, remplacés d'un bloc à la relecture (pointeur atomique).
+type etatPublics struct {
 	fichiers map[string]string // nom → contenu brut, en-tête de licence retiré
-	contacts []string
-	langues  string
-	journal  *ThreatLog
-	now      func() time.Time
+	reglages reglagesPublics
+}
+
+// Publics porte les modèles et les réglages (relus à chaud, #4159) et les deux
+// mémoires bornées. Récepteur nil-safe.
+type Publics struct {
+	etat    atomic.Pointer[etatPublics]
+	journal *ThreatLog
+	now     func() time.Time
+	watch   *reload.Watcher
 
 	mu       sync.Mutex
 	lectures *memoireBornee // ip|ua|hôte → *lectureRobots
 	signales *memoireBornee // clé de dédoublonnage → struct{}
 }
 
-// NouveauPublics charge les fichiers des dossiers (le premier qui a le fichier
-// gagne : surcharge opérateur d'abord) et la config TOML du security.txt.
-func NouveauPublics(dossiers []string, config string, journal *ThreatLog) *Publics {
-	p := &Publics{fichiers: map[string]string{}, langues: "fr, en", journal: journal, now: time.Now,
-		lectures: nouvelleMemoirePublics(publicsMemoireMax), signales: nouvelleMemoirePublics(publicsMemoireMax)}
+// chargerEtatPublics lit les modèles (le premier dossier qui a le fichier gagne :
+// surcharge opérateur d'abord) et publics.toml. Un publics.toml présent mais
+// invalide est une erreur : l'appelant garde alors l'état précédent.
+func chargerEtatPublics(dossiers []string, config string) (*etatPublics, error) {
+	e := &etatPublics{fichiers: map[string]string{}, reglages: reglagesParDefaut()}
 	for _, nom := range fichiersPublics {
 		for _, d := range dossiers {
 			if d == "" {
 				continue
 			}
 			if b, err := os.ReadFile(filepath.Join(d, nom)); err == nil {
-				p.fichiers[nom] = retirerEnteteLicence(string(b))
+				e.fichiers[nom] = retirerEnteteLicence(string(b))
 				break
 			}
 		}
 	}
-	if config != "" {
-		if b, err := os.ReadFile(config); err == nil {
-			p.contacts, p.langues = lireConfigPublics(string(b), p.langues)
-		} else if !os.IsNotExist(err) {
-			log.Printf("sbxwaf/publics: %s illisible : %v", config, err)
+	if config == "" {
+		return e, nil
+	}
+	b, err := os.ReadFile(config)
+	if os.IsNotExist(err) {
+		return e, nil
+	}
+	if err != nil {
+		return e, fmt.Errorf("%s illisible : %w", config, err)
+	}
+	r, err := lireConfigPublics(string(b))
+	if err != nil {
+		return e, fmt.Errorf("%s invalide : %w", config, err)
+	}
+	e.reglages = r
+	return e, nil
+}
+
+// NouveauPublics charge modèles et réglages. Un publics.toml invalide au démarrage
+// donne les défauts (journalisé) ; à la relecture, l'état précédent est gardé.
+func NouveauPublics(dossiers []string, config string, journal *ThreatLog) *Publics {
+	p := &Publics{journal: journal, now: time.Now,
+		lectures: nouvelleMemoirePublics(publicsMemoireMax), signales: nouvelleMemoirePublics(publicsMemoireMax)}
+	e, err := chargerEtatPublics(dossiers, config)
+	if err != nil {
+		log.Printf("sbxwaf/publics: %v ; réglages par défaut", err)
+	}
+	p.etat.Store(e)
+	return p
+}
+
+// surveiller pose la relecture à chaud (#4159, même mécanisme que vhost_profiles.json
+// #3741) : publics.toml et chaque modèle de chaque dossier, par date de modification.
+// Un fichier invalide ne remplace rien : l'ancien réglage reste servi.
+func (p *Publics) surveiller(dossiers []string, config string, throttle time.Duration) {
+	charger := func(string) any {
+		e, err := chargerEtatPublics(dossiers, config)
+		if err != nil {
+			log.Printf("sbxwaf/publics: relecture refusée, réglage précédent gardé : %v", err)
+			return nil
+		}
+		return e
+	}
+	appliquer := func(x any) {
+		if e, ok := x.(*etatPublics); ok && e != nil {
+			p.etat.Store(e)
+			log.Printf("sbxwaf/publics: relu à chaud (ia=%s, moteurs=%s, %d exception(s), %d contact(s))",
+				e.reglages.ia, e.reglages.moteurs, len(e.reglages.vhosts), len(e.reglages.contacts))
 		}
 	}
-	return p
+	var cibles []reload.Target
+	if config != "" {
+		cibles = append(cibles, reload.Target{Path: config, LastMtime: reload.StatMtime(config), Load: charger, Apply: appliquer})
+	}
+	for _, d := range dossiers {
+		if d == "" {
+			continue
+		}
+		for _, nom := range fichiersPublics {
+			c := filepath.Join(d, nom)
+			cibles = append(cibles, reload.Target{Path: c, LastMtime: reload.StatMtime(c), Load: charger, Apply: appliquer})
+		}
+	}
+	p.watch = reload.NewWatcher(throttle, cibles...)
+}
+
+// Relire vérifie (au plus une fois par période) si un fichier a changé.
+func (p *Publics) Relire() {
+	if p != nil && p.watch != nil {
+		p.watch.Maybe()
+	}
 }
 
 // retirerEnteteLicence ôte le bloc SPDX de tête des fichiers livrés : il n'a rien
@@ -340,36 +451,231 @@ func retirerEnteteLicence(s string) string {
 	return s
 }
 
-// lireConfigPublics lit `contact = "…"` ou `contact = ["…", "…"]` et
-// `langues = "…"` (sous-ensemble de TOML, sections ignorées). Une valeur de
-// contact contenant un retour à la ligne est refusée (pas d'injection de champ).
-func lireConfigPublics(txt, languesDefaut string) (contacts []string, langues string) {
-	langues = languesDefaut
-	chaine := regexp.MustCompile(`"([^"\r\n]*)"`)
-	for _, ligne := range strings.Split(txt, "\n") {
-		ligne = strings.TrimSpace(ligne)
-		if ligne == "" || strings.HasPrefix(ligne, "#") || strings.HasPrefix(ligne, "[") {
+// Bornes et motifs de publics.toml : les MÊMES que l'API (api/publics.py) et wafctl.
+const (
+	publicsContactsMax = 8
+	publicsContactLong = 256
+	publicsHumainsLong = 2000
+	publicsVhostsMax   = 256
+)
+
+var (
+	reContactPublic = regexp.MustCompile(`^(mailto:[^\s<>"]+@[^\s<>"]+|https://[^\s<>"]+|tel:\+?[0-9 .-]+)$`)
+	reLanguesPublic = regexp.MustCompile(`^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?( ?, ?[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})?){0,9}$`)
+	reHotePublic    = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
+	reSectionVhost  = regexp.MustCompile(`^\[\s*vhost\s*\.\s*"([^"]*)"\s*\]$`)
+)
+
+// lireChaineTOML lit une chaîne de base TOML ("…", échappements \" \\ \n \t \uXXXX…)
+// en tête de s ; rend la valeur et le reste.
+func lireChaineTOML(s string) (string, string, error) {
+	if !strings.HasPrefix(s, `"`) {
+		return "", s, fmt.Errorf("chaîne entre guillemets attendue")
+	}
+	for i := 1; i < len(s); i++ {
+		switch s[i] {
+		case '\\':
+			i++
+		case '"':
+			v, err := strconv.Unquote(s[:i+1])
+			if err != nil {
+				return "", s, fmt.Errorf("chaîne invalide : %w", err)
+			}
+			return v, s[i+1:], nil
+		}
+	}
+	return "", s, fmt.Errorf("chaîne non fermée")
+}
+
+// lireValeurTOML lit une chaîne ou un tableau de chaînes sur UNE ligne, suivi au
+// plus d'un commentaire.
+func lireValeurTOML(s string) ([]string, bool, error) {
+	s = strings.TrimSpace(s)
+	var out []string
+	tableau := strings.HasPrefix(s, "[")
+	if !tableau {
+		v, reste, err := lireChaineTOML(s)
+		if err != nil {
+			return nil, false, err
+		}
+		if r := strings.TrimSpace(reste); r != "" && !strings.HasPrefix(r, "#") {
+			return nil, false, fmt.Errorf("texte en trop après la valeur")
+		}
+		return []string{v}, false, nil
+	}
+	s = strings.TrimSpace(s[1:])
+	for {
+		if strings.HasPrefix(s, "]") {
+			break
+		}
+		v, reste, err := lireChaineTOML(s)
+		if err != nil {
+			return nil, true, err
+		}
+		out = append(out, v)
+		s = strings.TrimSpace(reste)
+		if strings.HasPrefix(s, ",") {
+			s = strings.TrimSpace(s[1:])
+			continue
+		}
+		if !strings.HasPrefix(s, "]") {
+			return nil, true, fmt.Errorf("tableau mal formé")
+		}
+	}
+	if r := strings.TrimSpace(s[1:]); r != "" && !strings.HasPrefix(r, "#") {
+		return nil, true, fmt.Errorf("texte en trop après le tableau")
+	}
+	return out, true, nil
+}
+
+func choixPublic(cle, v string) error {
+	if v != "refuser" && v != "admettre" {
+		return fmt.Errorf("%s = %q : « refuser » ou « admettre » attendu", cle, v)
+	}
+	return nil
+}
+
+// lireConfigPublics lit publics.toml (#4157, #4159) : un SOUS-ENSEMBLE strict de
+// TOML, écrit par wafctl et lisible par tout lecteur TOML.
+//
+//	ia = "refuser"|"admettre"   moteurs = "admettre"|"refuser"
+//	contact = "…" | ["…", …]    langues = "fr, en"    humains = "…\n…"
+//	[vhost."nom.exemple"]       ia = …   moteurs = …
+//
+// Chaînes de base sur une ligne (échappements \n, \", \\, \uXXXX), tableaux sur
+// une ligne. Toute autre forme, clé inconnue, valeur hors énumération, contact
+// avec saut de ligne ou hors schéma, est une ERREUR : rien n'est appliqué.
+func lireConfigPublics(txt string) (reglagesPublics, error) {
+	r := reglagesParDefaut()
+	section := ""
+	for n, ligne := range strings.Split(txt, "\n") {
+		ligne = strings.TrimSpace(strings.TrimSuffix(ligne, "\r"))
+		if ligne == "" || strings.HasPrefix(ligne, "#") {
+			continue
+		}
+		if strings.HasPrefix(ligne, "[") {
+			if i := strings.Index(ligne, "]"); i >= 0 && strings.HasPrefix(strings.TrimSpace(ligne[i+1:]), "#") {
+				ligne = strings.TrimSpace(ligne[:i+1])
+			}
+			m := reSectionVhost.FindStringSubmatch(ligne)
+			if m == nil || !reHotePublic.MatchString(m[1]) || len(m[1]) > 253 {
+				return r, fmt.Errorf("ligne %d : section inconnue %q", n+1, ligne)
+			}
+			if _, deja := r.vhosts[m[1]]; deja {
+				return r, fmt.Errorf("ligne %d : section %q en double", n+1, m[1])
+			}
+			if len(r.vhosts) >= publicsVhostsMax {
+				return r, fmt.Errorf("ligne %d : plus de %d exceptions", n+1, publicsVhostsMax)
+			}
+			section = m[1]
+			r.vhosts[section] = reglageVhost{}
 			continue
 		}
 		cle, val, ok := strings.Cut(ligne, "=")
 		if !ok {
+			return r, fmt.Errorf("ligne %d : « clé = valeur » attendu", n+1)
+		}
+		cle = strings.TrimSpace(cle)
+		vals, tableau, err := lireValeurTOML(val)
+		if err != nil {
+			return r, fmt.Errorf("ligne %d (%s) : %w", n+1, cle, err)
+		}
+		if cle != "contact" && tableau {
+			return r, fmt.Errorf("ligne %d : %s n'est pas un tableau", n+1, cle)
+		}
+		if section != "" {
+			e := r.vhosts[section]
+			switch cle {
+			case "ia":
+				e.ia = vals[0]
+			case "moteurs":
+				e.moteurs = vals[0]
+			default:
+				return r, fmt.Errorf("ligne %d : clé %q inconnue dans [vhost.%q]", n+1, cle, section)
+			}
+			if err := choixPublic(cle, vals[0]); err != nil {
+				return r, fmt.Errorf("ligne %d : %w", n+1, err)
+			}
+			r.vhosts[section] = e
 			continue
 		}
-		vals := chaine.FindAllStringSubmatch(val, -1)
-		switch strings.TrimSpace(cle) {
+		switch cle {
+		case "ia", "moteurs":
+			if err := choixPublic(cle, vals[0]); err != nil {
+				return r, fmt.Errorf("ligne %d : %w", n+1, err)
+			}
+			if cle == "ia" {
+				r.ia = vals[0]
+			} else {
+				r.moteurs = vals[0]
+			}
 		case "contact":
-			for _, v := range vals {
-				if c := strings.TrimSpace(v[1]); c != "" {
-					contacts = append(contacts, c)
+			if len(vals) > publicsContactsMax {
+				return r, fmt.Errorf("ligne %d : plus de %d contacts", n+1, publicsContactsMax)
+			}
+			r.contacts = nil
+			for _, c := range vals {
+				if len(c) > publicsContactLong || !reContactPublic.MatchString(c) {
+					return r, fmt.Errorf("ligne %d : contact %q refusé (mailto:, https:// ou tel:, une ligne)", n+1, c)
 				}
+				r.contacts = append(r.contacts, c)
 			}
 		case "langues":
-			if len(vals) > 0 && strings.TrimSpace(vals[0][1]) != "" {
-				langues = strings.TrimSpace(vals[0][1])
+			if !reLanguesPublic.MatchString(vals[0]) {
+				return r, fmt.Errorf("ligne %d : langues %q refusées", n+1, vals[0])
 			}
+			r.langues = vals[0]
+		case "humains":
+			h := vals[0]
+			if len([]rune(h)) > publicsHumainsLong {
+				return r, fmt.Errorf("ligne %d : humains dépasse %d caractères", n+1, publicsHumainsLong)
+			}
+			for _, c := range h {
+				if c < 0x20 && c != '\n' || c == 0x7f {
+					return r, fmt.Errorf("ligne %d : humains contient un caractère de contrôle", n+1)
+				}
+			}
+			r.humains = h
+		default:
+			return r, fmt.Errorf("ligne %d : clé %q inconnue", n+1, cle)
 		}
 	}
-	return contacts, langues
+	return r, nil
+}
+
+// Morceaux du robots.txt généré (#4159). Les MÊMES textes sont rendus par l'API
+// pour l'aperçu : tout écart casse le test des rendus de référence.
+const (
+	robotsIARefusesTete = "# Robots d'IA (entraînement, collecte, assistants) : refusés."
+	robotsIAAdmis       = "# Robots d'IA : admis (réglage du propriétaire ; leur passage reste tracé)."
+	robotsIAAdmisApi    = "# Robots d'IA : admis (réglage du propriétaire ; leur passage reste tracé), hors des chemins d'API."
+	robotsMoteursAdmis  = "# Moteurs de recherche et autres robots : admis, hors des chemins d'API.\nUser-agent: *\nDisallow: /api/"
+	robotsMoteursRefus  = "# Moteurs de recherche et autres robots : refusés.\nUser-agent: *\nDisallow: /"
+)
+
+// blocRobotsIA rend {robots_ia}. IA admises et moteurs refusés : les IA sont
+// nommées avec « Disallow: /api/ », sans quoi le groupe « * » les refuserait.
+func blocRobotsIA(ia, moteurs string) string {
+	if ia == "refuser" {
+		return robotsIARefusesTete + "\n" + groupeRobotsIA()
+	}
+	if moteurs == "refuser" {
+		var b strings.Builder
+		b.WriteString(robotsIAAdmisApi + "\n")
+		for _, j := range robotsIA {
+			b.WriteString("User-agent: " + j + "\n")
+		}
+		b.WriteString("Disallow: /api/")
+		return b.String()
+	}
+	return robotsIAAdmis
+}
+
+func blocRobotsMoteurs(moteurs string) string {
+	if moteurs == "refuser" {
+		return robotsMoteursRefus
+	}
+	return robotsMoteursAdmis
 }
 
 // contenu rend le fichier à servir pour un chemin public, hôte substitué.
@@ -378,25 +684,34 @@ func (p *Publics) contenu(chemin, host string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	brut, ok := p.fichiers[nom]
+	e := p.etat.Load()
+	brut, ok := e.fichiers[nom]
 	if !ok {
 		return "", false
 	}
+	return rendrePublic(nom, brut, e.reglages, host, p.now())
+}
+
+// rendrePublic : la génération elle-même (pure, testée contre les rendus de référence).
+func rendrePublic(nom, brut string, rg reglagesPublics, host string, now time.Time) (string, bool) {
 	r := []string{"{host}", host}
 	switch nom {
 	case "robots.txt":
-		r = append(r, "{robots_ia}", groupeRobotsIA())
+		ia, moteurs := rg.pour(host)
+		r = append(r, "{robots_ia}", blocRobotsIA(ia, moteurs), "{robots_moteurs}", blocRobotsMoteurs(moteurs))
+	case "humans.txt":
+		r = append(r, "{humains}", rg.humains)
 	case "security.txt.modele":
-		if len(p.contacts) == 0 {
+		if len(rg.contacts) == 0 {
 			return "", false // aucun contact configuré : rien d'inventé, pas de security.txt
 		}
-		lignes := make([]string, len(p.contacts))
-		for i, c := range p.contacts {
+		lignes := make([]string, len(rg.contacts))
+		for i, c := range rg.contacts {
 			lignes[i] = "Contact: " + c
 		}
 		r = append(r, "{contacts}", strings.Join(lignes, "\n"),
-			"{expires}", p.now().UTC().Add(publicsExpiresDelai).Format(time.RFC3339),
-			"{langues}", p.langues)
+			"{expires}", now.UTC().Add(publicsExpiresDelai).Format(time.RFC3339),
+			"{langues}", rg.langues)
 	}
 	return strings.NewReplacer(r...).Replace(brut), true
 }
@@ -541,6 +856,9 @@ func construitPublics(dossiers, config string, journal *ThreatLog) *Publics {
 		return nil
 	}
 	p := NouveauPublics(ds, config, journal)
-	log.Printf("sbxwaf/publics: %d fichier(s) par défaut, %d contact(s) security.txt", len(p.fichiers), len(p.contacts))
+	p.surveiller(ds, config, publicsRelectureDelai)
+	e := p.etat.Load()
+	log.Printf("sbxwaf/publics: %d fichier(s) par défaut, %d contact(s) security.txt, ia=%s, moteurs=%s, %d exception(s) ; relu à chaud",
+		len(e.fichiers), len(e.reglages.contacts), e.reglages.ia, e.reglages.moteurs, len(e.reglages.vhosts))
 	return p
 }

@@ -140,7 +140,7 @@ func TestPublicsSecurityTxtSeulementAvecContact(t *testing.T) {
 	if rec := servir(r, http.MethodGet, "/.well-known/security.txt", ""); rec.Code != 404 {
 		t.Fatalf("security.txt sans contact : %d, attendu 404", rec.Code)
 	}
-	avec, _ := publicsDeTest(t, "# x\n[securite]\ncontact = [\"mailto:secu@exemple.fr\", \"https://exemple.fr/secu\"]\nlangues = \"fr\"\n")
+	avec, _ := publicsDeTest(t, "# x\ncontact = [\"mailto:secu@exemple.fr\", \"https://exemple.fr/secu\"]\nlangues = \"fr\"\n")
 	fixe := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	avec.now = func() time.Time { return fixe }
 	r = amont(t, avec, func(w http.ResponseWriter, _ *http.Request) { http.NotFound(w, nil) })
@@ -316,5 +316,185 @@ func TestRobotsIASourceUnique(t *testing.T) {
 		if _, ok := identifierRobot("Mozilla/5.0 (compatible; " + j + "/1.0)"); !ok {
 			t.Errorf("%s inconnu de l'anti-robots", j)
 		}
+	}
+}
+
+// ── #4159 : réglages, exceptions par vhost, relecture à chaud ───────────────
+
+// rendusReference : rendus attendus, partagés avec le test Python de l'API (aperçu).
+const rendusReference = "../../../secubox-waf-ng/composants/waf/tests/donnees/publics-rendu"
+
+func TestPublicsConfigStricte(t *testing.T) {
+	r, err := lireConfigPublics("ia = \"admettre\" # commentaire\nmoteurs = \"refuser\"\ncontact = \"tel:+33 1 23 45 67 89\"\nlangues = \"fr\"\nhumains = \"a\\nb\"\n\n[vhost.\"a.exemple\"]\nia = \"refuser\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.ia != "admettre" || r.moteurs != "refuser" || len(r.contacts) != 1 || r.humains != "a\nb" || r.vhosts["a.exemple"].ia != "refuser" {
+		t.Fatalf("lecture : %+v", r)
+	}
+	if ia, m := r.pour("A.exemple"); ia != "refuser" || m != "refuser" {
+		t.Fatalf("exception : %s %s", ia, m)
+	}
+	if ia, m := r.pour("autre.exemple"); ia != "admettre" || m != "refuser" {
+		t.Fatalf("global : %s %s", ia, m)
+	}
+	for _, mauvais := range []string{
+		"ia = \"peut-être\"\n",
+		"moteurs = \"oui\"\n",
+		"contact = \"mailto:a@b.fr\\nExpires: 2099\"\n", // saut de ligne échappé : pas d'injection de champ
+		"contact = \"securite@exemple.fr\"\n",           // sans schéma
+		"inconnu = \"x\"\n",
+		"[securite]\ncontact = \"mailto:a@b.fr\"\n",
+		"[vhost.\"a.exemple\"]\ncontact = \"mailto:a@b.fr\"\n",
+		"[vhost.\"A B\"]\nia = \"refuser\"\n",
+		"ia = refuser\n",
+		"ia = \"refuser\" en trop\n",
+		"humains = \"a\\u0007b\"\n",
+		"langues = \"fr\\nen\"\n",
+		"ia = [\"refuser\"]\n",
+	} {
+		if _, err := lireConfigPublics(mauvais); err == nil {
+			t.Errorf("accepté à tort : %q", mauvais)
+		}
+	}
+}
+
+func TestPublicsGenerationSelonOptions(t *testing.T) {
+	cas := []struct {
+		cfg        string
+		avec, sans []string
+	}{
+		{"", []string{"User-agent: GPTBot\n", "User-agent: *\nDisallow: /api/"}, []string{"refusés.\nUser-agent: *", "admis (réglage"}},
+		{"ia = \"admettre\"\n", []string{"Robots d'IA : admis", "User-agent: *\nDisallow: /api/"}, []string{"GPTBot"}},
+		{"moteurs = \"refuser\"\n", []string{"User-agent: GPTBot\n", "User-agent: *\nDisallow: /\n"}, []string{"Disallow: /api/"}},
+		{"ia = \"admettre\"\nmoteurs = \"refuser\"\n", []string{"User-agent: GPTBot\n", "PetalBot\nDisallow: /api/\n", "User-agent: *\nDisallow: /\n"}, nil},
+	}
+	for _, c := range cas {
+		p, _ := publicsDeTest(t, c.cfg)
+		txt, ok := p.contenu("/robots.txt", "site.example")
+		if !ok {
+			t.Fatalf("%q : pas de robots.txt", c.cfg)
+		}
+		for _, a := range c.avec {
+			if !strings.Contains(txt, a) {
+				t.Errorf("%q : sans %q\n%s", c.cfg, a, txt)
+			}
+		}
+		for _, a := range c.sans {
+			if strings.Contains(txt, a) {
+				t.Errorf("%q : contient %q\n%s", c.cfg, a, txt)
+			}
+		}
+		if strings.Contains(txt, "{") {
+			t.Errorf("%q : marqueur non substitué\n%s", c.cfg, txt)
+		}
+	}
+}
+
+func TestPublicsRendusDeReference(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(rendusReference, "publics.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rg, err := lireConfigPublics(string(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixe := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	for _, c := range [][2]string{{"robots.txt", "site.exemple"}, {"robots.txt", "ouvert.exemple"}, {"robots.txt", "prive.exemple"},
+		{"robots.txt", "cache.exemple"}, {"humans.txt", "site.exemple"}, {"security.txt.modele", "site.exemple"}} {
+		brut, err := os.ReadFile(filepath.Join(dossierLivre, c[0]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		txt, ok := rendrePublic(c[0], retirerEnteteLicence(string(brut)), rg, c[1], fixe)
+		if !ok {
+			t.Fatalf("%s %s : rien rendu", c[0], c[1])
+		}
+		ref := filepath.Join(rendusReference, c[1]+"--"+c[0]+".attendu")
+		if os.Getenv("SBX_MAJ_RENDUS") == "1" {
+			if err := os.WriteFile(ref, []byte(txt), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		att, err := os.ReadFile(ref)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(att) != txt {
+			t.Errorf("%s : rendu différent de la référence\n--- obtenu\n%s\n--- attendu\n%s", ref, txt, att)
+		}
+	}
+}
+
+func TestRobotsIAListeLivreeIdentique(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(dossierLivre, "robots-ia.liste"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lue []string
+	for _, l := range strings.Split(string(b), "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			lue = append(lue, l)
+		}
+	}
+	if strings.Join(lue, ",") != strings.Join(robotsIA, ",") {
+		t.Fatalf("robots-ia.liste diffère de robotsIA :\n%v\n%v", lue, robotsIA)
+	}
+}
+
+func ecrireDate(t *testing.T, chemin, txt string, decalage time.Duration) {
+	t.Helper()
+	if err := os.WriteFile(chemin, []byte(txt), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d := time.Now().Add(decalage)
+	if err := os.Chtimes(chemin, d, d); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPublicsRelectureAChaud(t *testing.T) {
+	dir := t.TempDir()
+	cfg := filepath.Join(dir, "publics.toml")
+	surcharge := filepath.Join(dir, "surcharge")
+	if err := os.Mkdir(surcharge, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ecrireDate(t, cfg, "ia = \"refuser\"\n", -time.Hour)
+	dossiers := []string{surcharge, dossierLivre}
+	p := NouveauPublics(dossiers, cfg, NewThreatLog(filepath.Join(dir, "threats.log")))
+	p.surveiller(dossiers, cfg, 0)
+	r := amont(t, p, func(w http.ResponseWriter, _ *http.Request) { http.NotFound(w, nil) })
+	corps := func() string { p.Relire(); return servir(r, http.MethodGet, "/robots.txt", "").Body.String() }
+	if !strings.Contains(corps(), "User-agent: GPTBot") {
+		t.Fatal("état initial : IA non refusées")
+	}
+	// Réglage changé : pris sans redémarrage, exception par vhost comprise.
+	ecrireDate(t, cfg, "ia = \"admettre\"\n[vhost.\"site.example\"]\nmoteurs = \"refuser\"\n", -30*time.Minute)
+	if c := corps(); strings.Contains(c, "Robots d'IA : admis (réglage du propriétaire ; leur passage reste tracé).") ||
+		!strings.Contains(c, "User-agent: *\nDisallow: /\n") || !strings.Contains(c, "hors des chemins d'API.\nUser-agent: GPTBot") {
+		t.Fatalf("relecture non appliquée :\n%s", c)
+	}
+	// Fichier invalide : l'ancien réglage reste servi.
+	ecrireDate(t, cfg, "ia = \"n'importe\"\n", -20*time.Minute)
+	if c := corps(); !strings.Contains(c, "User-agent: *\nDisallow: /\n") {
+		t.Fatalf("réglage précédent perdu après un fichier invalide :\n%s", c)
+	}
+	// Surcharge de modèle posée par l'opérateur : prise aussi à chaud.
+	ecrireDate(t, filepath.Join(surcharge, "humans.txt"), "Fait main pour {host}\n", 0)
+	ecrireDate(t, cfg, "ia = \"refuser\"\n", -10*time.Minute)
+	p.Relire()
+	if c := servir(r, http.MethodGet, "/humans.txt", "").Body.String(); c != "Fait main pour site.example\n" {
+		t.Fatalf("surcharge non relue : %q", c)
+	}
+}
+
+func TestPublicsIATraceeMemeAdmise(t *testing.T) {
+	p, journal := publicsDeTest(t, "ia = \"admettre\"\n")
+	p.Observer(requeteDe("/page", "GPTBot/1.2"), ipPubliqueRobots, "")
+	if l := lignesPublics(t, journal); len(l) != 1 || l[0].Category != "ai_crawler" {
+		t.Fatalf("IA admises : traçage perdu %+v", l)
 	}
 }

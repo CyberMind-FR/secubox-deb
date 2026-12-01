@@ -1,0 +1,6 @@
+# robots.txt servi par défaut par le WAF de la box pour ouvert.exemple (#4157), seulement si le site n'en sert pas.
+# Robots d'IA : admis (réglage du propriétaire ; leur passage reste tracé).
+
+# Moteurs de recherche et autres robots : admis, hors des chemins d'API.
+User-agent: *
+Disallow: /api/
