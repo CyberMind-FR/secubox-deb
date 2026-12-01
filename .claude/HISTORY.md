@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — 62 paquets : le prerm ne désactive plus les unités lors d'une mise à jour (closes #4176)
+
+- PR #4177 : 69 prerm dans 62 paquets désactivaient leurs unités sur upgrade/deconfigure ou sans condition (lien wants perdu → service éteint au redémarrage, cause du 30/11). stop conservé, disable seulement sur remove ; boucles de scripts absorbés dédoublonnées (system en avait 3) ; test de dépôt `scripts/tests/test_prerm_sans_disable_upgrade.py`, suite CI `depot-prerm-sans-disable`. Aucun nouvel échec de test (86 dossiers comparés à master).
+- Déployé gk2 en 5 lots (secondaires 23 + 21, cœur 6 + 5, haproxy + waf-ng) avec relevé des unités activées avant et réactivation de toute unité éteinte par l'ancien prerm : 57/57 paquets à la bonne version, 0 réactivation nécessaire, aucune unité en échec ; admin, Hall, couture, Portail, /vhost/ 200 à chaque lot ; API SOC et WAF revenues en 10 s. Deux tâches de cache (streamlit-audit, peertube-backlog) en échec pendant le lot 2 sous charge 22, relancées avec succès.
+- Non déployé : secubox-zia-llm (binaire llama-server précompilé absent du dépôt ; son défaut ne jouait que sur remove|deconfigure). Signalés sans changement : ephemeride, freebox, ipv6guard, netmodes, pseudo-routeur, zia-llm réarment leurs unités par deb-systemd-helper seulement.
+
 ## 2026-12-01 — Portail : conteneurs et HAProxy ; metrics ne se désactive plus à la mise à jour (closes #4154, closes #4174)
 
 - PR #4173, secubox-metrics 1.33.3 : « Conteneurs LXC actifs » compté par cgroup v2 (`lxc-ls` exige root, le service tourne sous secubox → 0) ; HAProxy : repli sur `/run/haproxy.pid` quand systemctl dépasse 5 s sous charge. Déployé gk2 : Portail 8 conteneurs, HAProxy ok.
