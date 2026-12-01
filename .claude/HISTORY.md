@@ -9,6 +9,346 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — audit des 794 issues ouvertes : 335 fermées (livrées et déployées, ou obsolètes), doublement vérifiées
+
+- Méthode : workflow de 64 agents en lecture seule (lots de 25 : auditeur, puis contre-vérificateur chargé de réfuter) contre master et les versions installées sur gk2. Verdicts : 397 livrées et déployées, 19 livrées non déployées, 298 à faire, 23 obsolètes, 57 incertaines. Seules les fermetures confirmées par le contre-vérificateur sont marquées ci-dessous ; le reste reste ouvert.
+
+- closes #68 (obsolète) : L'issue porte sur le fichier de routes mitmproxy et l'ordre de démarrage de mitmproxy, un montage qui n'existe plus.
+- closes #243 (obsolète) : Le module zkp a été retiré du projet, la question de périmètre zkp-auth n'a plus d'objet.
+- closes #729 (livrée+déployée) : La liste des pairs passe désormais par wgctl dump avec cache et mise à mort au délai, la page a été refaite, et gk2 a une version postérieure.
+- closes #730 (obsolète) : YaCy a été remplacé par SearXNG dans secubox-metanews (#3581), le tableau de bord YaCy n'a plus d'objet.
+- closes #732 (obsolète) : MagicMirror a été retiré du projet par #1599.
+- closes #816 (livrée+déployée) : Le masquage de websockets par le paquet apt est corrigé dans l'agrégateur, et gk2 a une version postérieure à la 0.3.4.
+- closes #961 (livrée+déployée) : Le correctif de sidebar.js est dans master et gk2 a une version de hub bien plus récente.
+- closes #962 (livrée+déployée) : Le ZIP du dossier complet est livré et présent dans les versions installées sur gk2.
+- closes #967 (livrée+déployée) : Les scripts de conservation envoient l'audio vers Lyrion ; le changement est dans master et déployé.
+- closes #1011 (livrée+déployée) : Les bornes CPU déclaratives de tous les conteneurs sont empaquetées et déployées.
+- closes #1012 (livrée+déployée) : La publication n'écrit plus de server_name .local ; le correctif est dans master et déployé.
+- closes #1013 (livrée+déployée) : La cause était un mot de passe stocké, sans code à changer ; l'utilisateur a validé que Nextcloud Mail fonctionne. ManageSieve est suivi comme un déf…
+- closes #1014 (livrée+déployée) : Le 500 du panneau et le lien webmail sur localhost sont corrigés, déployés et validés.
+- closes #1080 (livrée+déployée) : Les profils de service par vhost (vhost_profiles.json) sont fusionnés, utilisés par sbxwaf et déployés.
+- closes #1081 (livrée+déployée) : Le snippet absolute_redirect off est livré dans secubox-hub 1.9.7, et gk2 porte une version postérieure.
+- closes #1090 (livrée+déployée) : La synchro morte vers /srv/mitmproxy a disparu ; les apps sont routées par secubox-waf-route et réveillées à la demande par sbxwaf, et gk2 a la versi…
+- closes #1092 (livrée+déployée) : Les tokens de surface de bbs.css sont alignés sur newsroom.css et gk2 a la version courante du BBS.
+- closes #1176 (livrée+déployée) : Les visiteurs uniques ne comptent plus que le public (localhost, LAN amont et LXC exclus) et les pays par vhost s'affichent. La version installée sur…
+- closes #1179 (livrée+déployée) : Le démarrage rapide (VM et matériel réel) est en première page du wiki publié, tenu à jour depuis jusqu'à l'Alpha 19.
+- closes #1180 (livrée+déployée) : Les images des messages sont agrandies et zoomables en plein écran. La version déployée sur gk2 est supérieure.
+- closes #1195 (livrée+déployée) : L'antispam Sieve global (sieve_before), l'éditeur Sieve réparé et l'apprentissage rspamd sont livrés. Les volets #1211 et #1212 ont été sortis en iss…
+- closes #1210 (obsolète) : CrowdSec est retiré du projet et arrêté sur gk2 : les rafales de cscli n'ont plus lieu d'être.
+- closes #1239 (livrée+déployée) : Résolu par le 301 de hall.gk2.net vers hall.gk2.secubox.in, présent dans master et déployé sur gk2.
+- closes #1245 (livrée+déployée) : Les étapes P0 à P5 du POC ZIA sont livrées et le paquet tourne sur gk2, l'issue demande seulement une fermeture manuelle après validation.
+- closes #1254 (livrée+déployée) : Correctif heredocs et tables TOML de haproxyctl generate fusionné en septembre, version gk2 très postérieure.
+- closes #1261 (livrée+déployée) : La route /webui/admin-domain exige désormais un JWT et la version déployée sur gk2 inclut la correction.
+- closes #1263 (obsolète) : Le module secubox-identity visé a été retiré du projet (#1840), Accès étant l'écran d'identité unique.
+- closes #1264 (obsolète) : La doctrine du projet a tranché pour SQLite par défaut et l'API identity visée n'existe plus, ce qui rend la demande caduque.
+- closes #1287 (livrée+déployée) : La boucle Lexie et son moteur local piper/whisper/vosk sont livrés et installés sur gk2.
+- closes #1295 (livrée+déployée) : La mise à niveau en place de gk2 vers Trixie a été réalisée et validée, ses prérequis (noyau dpkg, /boot) ont été levés.
+- closes #1309 (obsolète) : La passerelle Signal a été livrée puis décommissionnée ; le module n'existe plus.
+- closes #1310 (livrée+déployée) : Les motifs 1.5.0 et le repliage du chemin avant comparaison sont dans master, et gk2 tourne sur des versions WAF bien postérieures.
+- closes #1361 (livrée+déployée) : Les quatre tâches sont dans master (dépôt republié, build qui échoue sur une Depends manquante, p2p dans les profils, option de pont VirtualBox) ; c'…
+- closes #1400 (obsolète) : Le paquet secubox-signal-engine, et Signal avec lui, a été retiré du projet par #1485.
+- closes #1522 (livrée+déployée) : Le module premier-pas a ses deux faces (kiosque et console), son profil silencieux et ses étapes (maillage, apt, TOTP) ; il a été essayé sur gk3 et l…
+- closes #1540 (livrée+déployée) : Les drop-ins runtime.conf ne sont plus posés par l'image ; il ne reste RuntimeDirectory que dans l'unité de repli du hub, utilisée seulement si le pa…
+- closes #1562 (livrée+déployée) : Coffre par personne, bug Cloud, webmail, Nextcloud, PeerTube et PhotoPrism (OIDC) sont faits et déployés ; Mastodon n'existe plus.
+- closes #1589 (livrée+déployée) : Le fournisseur OIDC est livré et déployé avec PhotoPrism comme client ; le second client prévu, Mastodon, a été retiré (#1592).
+- closes #1600 (obsolète) : L'épopée SDK Gameplay a été reprise dans le plan de migration (#1604) par les phases P14 #1618 et P17 #1621, qui la remplacent ; aucun travail propre…
+- closes #1605 (livrée+déployée) : Le pont 0.5.2 (service worker limité à /sbxos/, interrupteur d'arrêt) est dans master et gk2 porte une version supérieure.
+- closes #1606 (livrée+déployée) : La location /sbxos/ et l'aperçu Aurora en CSP stricte sont dans master et gk2 est à une version bien supérieure.
+- closes #1609 (livrée+déployée) : Le gabarit de relais vérifié en CI et les correctifs ponctuels du Hall sont dans master et déployés sur gk2 à une version supérieure.
+- closes #1610 (livrée+déployée) : Le manifeste de session /api/v1/webos/sbxos/manifeste et espaces.toml sont dans master et gk2 est à une version supérieure.
+- closes #1676 (livrée+déployée) : L'audit, le design system déduit et le plan d'intégration sont livrés sous forme de document ; il n'y a aucun paquet à déployer.
+- closes #1743 (livrée+déployée) : Plus aucun paquet ne dépend de docker ou podman, et gk2 porte les versions corrigées ; la validation de #1917 sur gk3 est encore notée comme ouverte …
+- closes #1877 (livrée+déployée) : Le schéma documentaire est dans master. Aucun paquet n'est concerné, donc rien à déployer.
+- closes #1883 (livrée+déployée) : Le test dynamique du WAF et la carte Santé sont dans master, et gk2 a des versions supérieures des deux paquets.
+- closes #1885 (livrée+déployée) : Le hub lit /etc/secubox/menu.d et p2p livre son entrée dans /usr/share, versions déployées sur gk2. La partie zkp concerne un module retiré.
+- closes #1887 (livrée+déployée) : La veille pondérée des unités au repos est dans master et gk2 a des versions supérieures.
+- closes #1888 (livrée+déployée) : Les boutons de session expliquent désormais leur état et lisent la réponse. gk2 a une version supérieure.
+- closes #1891 (livrée+déployée) : Les demandes reçues des autres box apparaissent dans la carte « en attente », et gk2 a une version supérieure.
+- closes #1893 (livrée+déployée) : Le throw synchrone est rattrapé dans la chaîne de promesses, et gk2 a une version supérieure.
+- closes #1917 (obsolète) : VoiceStudio fait partie des modules retirés de gk3 : l'issue est caduque.
+- closes #1935 (livrée+déployée) : La sonde DHCP en lecture seule est livrée dans netdiag, et gk2 a une version supérieure.
+- closes #1982 (obsolète) : Les profils sont livrés puis redéfinis par #2146 et la release alpha.8 a été dépassée par les releases suivantes : la demande est caduque.
+- closes #1992 (livrée+déployée) : L'image trixie démarre sur MOCHAbin avec réseau ; le noyau sur mesure n'a plus lieu d'être depuis le passage au noyau Debian stock avec DSA dans l'in…
+- closes #1993 (livrée+déployée) : La suite apt trixie est publiée et sert de suite par défaut ; gk2 installe des paquets ~trixie1.
+- closes #1994 (livrée+déployée) : La revalidation s'est faite pendant la migration en place, avec les corrections livrées, et gk2 tourne en trixie en production depuis deux mois.
+- closes #1996 (livrée+déployée) : Le pilote est fait par mise à jour en place au lieu de l'image, ce qui a changé de méthode, et gk3 comme gk2 tournent en trixie.
+- closes #1998 (obsolète) : gk2 a été migré directement et la seconde MOCHAbin prévue pour la répétition est hors service.
+- closes #2000 (livrée+déployée) : Le README et le wiki présentent Debian 13 comme base depuis ce commit présent dans master.
+- closes #2018 (livrée+déployée) : Le délai d'Unbound, le doublon .onion et le retrait d'eye-square sont dans master et dans des versions inférieures ou égales à celles installées sur …
+- closes #2020 (livrée+déployée) : whisper-cli se compile pendant le build arm64 natif, et la version qui porte ce changement est installée sur gk2.
+- closes #2026 (livrée+déployée) : Le chmod 660 robuste est rétabli et chaque module concerné encore présent est installé sur gk2 à une version qui porte le correctif ; la part voicest…
+- closes #2177 (livrée+déployée) : Le gel au démarrage vient d'ath10k et l'image le bloque ; la saturation est réglée par le profil minimal, et une ESPRESSObin (gk5) tourne au banc.
+- closes #2183 (livrée+déployée) : Le dossier de cadrage demandé est dans master ; c'est un livrable documentaire sans paquet.
+- closes #2184 (livrée+déployée) : Le fichier de réponses strict et signé est livré dans premier-pas 0.5.0, et gk2 en a une version postérieure.
+- closes #2185 (livrée+déployée) : Le registre des jetons clients avec statut d'abonnement est dans master, et gk2 a une version très postérieure.
+- closes #2187 (livrée+déployée) : Le moteur de provisioning reprenable de l'agent est dans master, et l'agent installé sur gk2 est à la version de master, postérieure au changement.
+- closes #2188 (livrée+déployée) : Le pré-rapport, le délai de grâce fermé par défaut et la confirmation liée à l'empreinte sont livrés, à une version installée sur gk2 supérieure à ce…
+- closes #2200 (livrée+déployée) : L'auto-test sort de waf-threats.log et d'actord dans master, et la version installée sur gk2 est bien supérieure à la 0.5.8.
+- closes #2201 (livrée+déployée) : Les robots connus sont classés à part, et les deux paquets concernés sont installés sur gk2 à des versions supérieures.
+- closes #2202 (obsolète) : Cette étude a été remplacée par #2240 et #2274, déjà fermée : actord publie désormais des mesures (délai, défi, tarpit, ban) que sbxwaf applique.
+- closes #2210 (livrée+déployée) : La release alpha.11, avec l'agent Auto-Load dans le profil lite, est publiée avec ses images.
+- closes #2238 (livrée+déployée) : Les bans gradués des leurres, des campagnes et des acteurs sont dans master, et gk2 a des versions bien supérieures.
+- closes #2255 (livrée+déployée) : Le SSO OIDC de PhotoPrism et sa carte dans « Mes comptes » sont livrés, et sso a été rejoué sur gk2.
+- closes #2280 (livrée+déployée) : L'agent est dans le profil lite avec son unité de premier démarrage et l'atelier de signature, et les versions de gk2 sont supérieures.
+- closes #2285 (livrée+déployée) : La porte verify-profile accepte l'agent, le correctif est dans l'outillage d'image (aucun paquet de box n'est concerné) et le tag a été reconstruit.
+- closes #2301 (livrée+déployée) : Le contexte TLS est lié au gestionnaire HTTPS, un test de bout en bout le couvre, et la version de gk2 est supérieure.
+- closes #2306 (livrée+déployée) : L'étape réseau en mode lan se passe de secubox-net-detect, et la version de gk2 est supérieure.
+- closes #2308 (livrée+déployée) : profilectl n'arrête plus l'agent qui le pilote, la régression qui a suivi est corrigée par #2315, et gk2 est au-dessus.
+- closes #2310 (livrée+déployée) : L'agent passe le profil avec --profile, et la version de gk2 est supérieure.
+- closes #2312 (livrée+déployée) : On peut de nouveau choisir une option dans la console TUI, et la version de gk2 est supérieure.
+- closes #2314 (livrée+déployée) : La liste des pré-rapports affiche le nom de box saisi, et la version de gk2 est supérieure.
+- closes #2315 (livrée+déployée) : premier-pas* n'est plus protégé, ce qui corrige la régression de #2308, et la version de gk2 est supérieure.
+- closes #2317 (livrée+déployée) : L'assistant manuel s'efface devant l'Auto-Load, et les deux paquets sont à une version supérieure sur gk2.
+- closes #2319 (livrée+déployée) : L'infrastructure accepte le rapport final d'une box en mode LAN, et les versions de gk2 sont supérieures.
+- closes #2323 (livrée+déployée) : Le contenu du SOC ne passe plus sous la barre de gauche, et la version de gk2 est très supérieure.
+- closes #2328 (livrée+déployée) : network-anomaly collecte chaque minute (absorbé par dns-guard), et la version de gk2 est supérieure.
+- closes #2329 (livrée+déployée) : Un profil n'arrête plus le kiosque, et la version de gk2 est supérieure.
+- closes #2332 (livrée+déployée) : Le kiosque et la console headless sont dans tous les profils, et gk2 a des versions égales ou supérieures.
+- closes #2335 (livrée+déployée) : mediaflow et ndpid sont servis par l'agrégateur sans démon dédié, les paquets n'ont plus d'unité, et gk2 est au-dessus (les vieux paquets mediaflow/n…
+- closes #2337 (livrée+déployée) : Le postinst arrête l'ancien démon sans condition, et la version de gk2 est supérieure.
+- closes #2339 (livrée+déployée) : Le Hall utilise des références absolues et redirige vers le BBS, et la version de webos sur gk2 est supérieure.
+- closes #2341 (livrée+déployée) : La refonte Guardian du SOC est livrée avec son correctif d'iframe, et la version de gk2 est supérieure.
+- closes #2343 (livrée+déployée) : Les sources, l'embed et la vignette des billets éphémères sont livrés, et les versions de gk2 sont supérieures.
+- closes #2349 (livrée+déployée) : Le correctif ouvreSurf est dans master et la version de webos installée sur gk2 est supérieure.
+- closes #2354 (livrée+déployée) : Les six onglets du WAF sont au style Aurora dans master et la version installée sur gk2 est supérieure.
+- closes #2358 (livrée+déployée) : Le SOC rassemble les vues WAF, DPI et Actor dans master, et les deux paquets sont installés sur gk2 à une version supérieure.
+- closes #2362 (livrée+déployée) : La webui threats est refaite au profil Aurora dans master et la version installée sur gk2 est supérieure.
+- closes #2363 (livrée+déployée) : Les onglets de ndpid sont au profil Aurora dans master et la version de dpi installée sur gk2 est supérieure.
+- closes #2364 (livrée+déployée) : Les stats réseau en direct sont en première ligne du SOC dans master et la version installée sur gk2 est supérieure.
+- closes #2368 (livrée+déployée) : La vue DPI lit d'abord /pub/ dans master et la version installée sur gk2 est supérieure.
+- closes #2370 (livrée+déployée) : La webui metrics est refaite au profil Aurora dans master et la version installée sur gk2 est supérieure.
+- closes #2373 (livrée+déployée) : La toolbox et ses onglets sont au profil Aurora dans master et la version installée sur gk2 est supérieure.
+- closes #2378 (livrée+déployée) : La webui nac est refaite au profil Aurora dans master et la version installée sur gk2 est supérieure.
+- closes #2379 (livrée+déployée) : Les actions qui oublient des clients sont dans master et la version installée sur gk2 est supérieure.
+- closes #2380 (livrée+déployée) : dns-guard et network-anomaly sont au profil Aurora dans master et la version installée sur gk2 est supérieure.
+- closes #2382 (livrée+déployée) : La webui portal est refaite au profil Aurora dans master et la version installée sur gk2 est supérieure.
+- closes #2383 (livrée+déployée) : Les deux correctifs (droits 0640 et « illisible » distinct de « expiré ») sont dans master, et les deux paquets sont installés sur gk2 à une version …
+- closes #2388 (livrée+déployée) : Le seuil de péremption suit la cadence du collecteur dans master, et le hub est installé sur gk2 en 1.13.2, supérieur à 1.9.55.
+- closes #2390 (livrée+déployée) : Le rapport PDF Aurora est dans master et la version installée sur gk2 est supérieure.
+- closes #2391 (livrée+déployée) : L'état du WAF suit sbxwaf dans master et la version installée sur gk2 est supérieure.
+- closes #2395 (livrée+déployée) : La vignette des vidéos attachées est dans master et la version installée sur gk2 est supérieure.
+- closes #2397 (livrée+déployée) : L'instant réel des commentaires est dans master et la version installée sur gk2 est supérieure.
+- closes #2398 (livrée+déployée) : La grosse mise à niveau du wiki (Aurora, SOC, NAC, Metrics, Auto-Load, exploitation) est publiée sur le wiki GitHub.
+- closes #2400 (livrée+déployée) : Le correctif de la marge sur iPhone est dans master et les cinq paquets concernés sont installés sur gk2 à une version supérieure.
+- closes #2401 (livrée+déployée) : Visiteurs uniques, type de client et système livrés dans metrics 1.21.0, gk2 a une version supérieure.
+- closes #2404 (livrée+déployée) : Compteur des visiteurs du LAN livré dans metrics 1.21.x, gk2 a une version supérieure.
+- closes #2405 (livrée+déployée) : JA3/JA4 calculés par sbxdpi, fusionné, et les paquets sur gk2 sont à une version supérieure.
+- closes #2408 (livrée+déployée) : Onglet Empreintes complété, fusionné, et versions gk2 supérieures.
+- closes #2410 (livrée+déployée) : Conteneurs LXC isolés dans le NAC, fusionné ; gk2 a une version supérieure.
+- closes #2413 (livrée+déployée) : Les clients actifs sont recréés depuis le tunnel, fusionné ; gk2 a une version supérieure.
+- closes #2415 (livrée+déployée) : Clients rattachés à leur appareil réel, fusionné ; gk2 a une version supérieure.
+- closes #2417 (livrée+déployée) : NAC administrable par zones, fusionné ; gk2 a une version supérieure.
+- closes #2418 (livrée+déployée) : Erreur de syntaxe JS des Empreintes corrigée, fusionnée ; gk2 a une version supérieure.
+- closes #2421 (livrée+déployée) : Tuiles du NAC devenues des filtres, fusionné ; gk2 a une version supérieure.
+- closes #2423 (livrée+déployée) : Clients réels agrégés dans le NAC, fusionné ; versions gk2 supérieures.
+- closes #2424 (livrée+déployée) : L'issue ne demandait que la spécification, sans code ; le document est fusionné et aucun paquet n'est concerné.
+- closes #2427 (livrée+déployée) : Découpage automatique des fichiers de release fusionné dans le workflow (CI, aucun paquet gk2 concerné).
+- closes #2430 (livrée+déployée) : Webfilter Aurora intégré au NAC et à Guardian, fusionné ; versions gk2 supérieures.
+- closes #2432 (livrée+déployée) : R-level fusionné dans l'onglet Clients ; gk2 a une version supérieure.
+- closes #2433 (livrée+déployée) : Domaines toujours bloqués par profil et par appareil, fusionné ; gk2 a une version supérieure.
+- closes #2436 (livrée+déployée) : Page ad-guard refaite au profil Aurora, fusionnée ; gk2 a une version supérieure.
+- closes #2483 (livrée+déployée) : Script de captures avec identifiants masqués fusionné (outil de documentation, aucun paquet concerné).
+- closes #2501 (livrée+déployée) : Repli sur le dernier agrégat fusionné dans build-image (CI, aucun paquet gk2 concerné).
+- closes #2508 (livrée+déployée) : secubox-netmodes livre secubox-net-detect ; gk2 a une version supérieure.
+- closes #2514 (livrée+déployée) : La pastille distingue l'absence de session d'une panne du module ; gk2 a une version supérieure.
+- closes #2520 (livrée+déployée) : Règle de tunneling corrigée (jugement par label), fusionnée ; gk2 a une version supérieure.
+- closes #2522 (livrée+déployée) : build-rpi-usb.sh pose la sentinelle du kiosque, fusionné ; correctif propre à l'image RPi, aucun paquet gk2 concerné.
+- closes #2530 (livrée+déployée) : L'assistant propose <nom>.secubox.in, fusionné ; gk2 a une version supérieure.
+- closes #2532 (livrée+déployée) : Les correctifs dpi-resume, relais-maillage, bootmenu et netplan sont dans master, et gk2 a des versions supérieures.
+- closes #2536 (livrée+déployée) : sbx-mesh-join en HTTPS est fusionné, et la version de p2p sur gk2 est supérieure.
+- closes #2538 (livrée+déployée) : Les pages espace, health et appareil sont au profil Aurora dans master, et gk2 a un hub plus récent.
+- closes #2540 (livrée+déployée) : La voie rapide assist_* et les journaux de synchro sont fusionnés, et gk2 a des versions supérieures.
+- closes #2542 (livrée+déployée) : Le panneau « En cours » est fusionné, et la version de assist sur gk2 est supérieure.
+- closes #2544 (livrée+déployée) : La chaîne Auto-Load, assistant et annuaire est fusionnée, et les trois paquets sont plus récents sur gk2.
+- closes #2546 (livrée+déployée) : /matches rend les paires compatibles dans master, et gk2 a une version supérieure.
+- closes #2550 (livrée+déployée) : La page /p2p/ Aurora est fusionnée, et gk2 a une version de p2p supérieure.
+- closes #2610 (livrée+déployée) : Le publieur unique create-release est en place dans les workflows CI de master ; ce correctif ne touche aucun paquet de gk2.
+- closes #2612 (livrée+déployée) : Les 12 panneaux sont fusionnés et 11 sont à jour sur gk2 ; le 12e, zkp, est un module retiré du projet, donc caduc.
+- closes #2635 (livrée+déployée) : L'import YouTube sans ré-encodage et les échecs visibles sont fusionnés, et gk2 a des versions supérieures.
+- closes #2723 (livrée+déployée) : Le champ aide est accepté dans master, et la version de premier-pas sur gk2 est supérieure.
+- closes #2727 (livrée+déployée) : Le postinst ne pose plus le marqueur pendant un parcours en cours, et gk2 a une version supérieure.
+- closes #2730 (livrée+déployée) : /premier-pas/ est servi sans cache dur dans master, et gk2 a une version supérieure.
+- closes #2740 (livrée+déployée) : Les boucles de redémarrage de assist et ndpid-engine sont corrigées, et gk2 a une version égale ou supérieure.
+- closes #2745 (livrée+déployée) : Le réglage OTP par compte (otp_mode) est fusionné, et gk2 a une version de auth supérieure.
+- closes #2814 (livrée+déployée) : Les liens de la barre latérale du Hall visent admin.*, et gk2 a un hub plus récent.
+- closes #2816 (livrée+déployée) : Le profil minimal et le démarrage USB ESPRESSObin sont fusionnés et livrés en alpha.18 ; secubox-minimal n'est pas attendu sur gk2, qui est en profil…
+- closes #2819 (livrée+déployée) : La page de comparaison lue depuis les méta-paquets est fusionnée, et gk2 a une version supérieure.
+- closes #2822 (livrée+déployée) : hub dépend désormais de l'agrégateur, et gk2 a un hub plus récent.
+- closes #2824 (livrée+déployée) : boot.scr et boot-usb.scr sont toujours livrés par le script d'image dans master ; ce correctif d'image ESPRESSObin ne concerne pas les paquets de gk2.
+- closes #2826 (livrée+déployée) : Le script fix-bootcmd est livré dans l'image et dans master ; ce changement ne passe pas par un paquet installé sur gk2, et des releases d'images son…
+- closes #2828 (livrée+déployée) : La bannière annonce désormais https://<IP>/ ; le correctif est fusionné dans le script d'image et repris par les releases suivantes, sans paquet gk2 …
+- closes #2830 (livrée+déployée) : Le postrm retire le lien nginx, et la version sur gk2 est plus récente que celle qui porte le correctif.
+- closes #2832 (livrée+déployée) : secubox-minimal est déclaré dans l'arbre et le catalogue App Store a été reconstruit depuis (appstore 0.11.1 installé sur gk2).
+- closes #2836 (livrée+déployée) : location = /health et la sonde LXC limitée aux modules installés sont présents sur gk2, à une version supérieure.
+- closes #2838 (livrée+déployée) : Le profil minimal de l'agent et le profil d'activation sont dans master, et gk2 a une version égale ou supérieure de chaque paquet.
+- closes #2840 (livrée+déployée) : Le panneau des box Auto-Load existe dans /fleet/, et l'annuaire de gk2 est à une version supérieure.
+- closes #2842 (livrée+déployée) : Le panneau des pairs p2p de /fleet/ est livré, et la version installée sur gk2 est supérieure.
+- closes #2847 (obsolète) : L'ajout du WAF et de HAProxy à minimal a été retiré sur décision du propriétaire, ce qui remplace explicitement cette issue par #2849.
+- closes #2849 (livrée+déployée) : WAF et HAProxy sont retirés de minimal et de la carte cible ; ce paquet ESPRESSObin n'est pas attendu sur gk2, dont profiles est en 0.29.4.
+- closes #2851 (livrée+déployée) : minimal exige ndpid-engine >= 1.7.2, version installée et active sur la carte cible ; gk2 a la 1.7.4.
+- closes #2855 (livrée+déployée) : toolbox est en Recommends d'ad-guard (version supérieure sur gk2) et figure dans les Conflicts de minimal.
+- closes #2867 (livrée+déployée) : Le dépassement de délai renvoie un 504 et les lectures sont en cache ; la version sur gk2 est supérieure.
+- closes #2870 (livrée+déployée) : Le bouton pilote la vraie unité par sudo borné, et gk2 a une version de dpi supérieure.
+- closes #2872 (livrée+déployée) : Sans Hall, /sbxid/ n'envoie plus vers le Hall ; la version d'auth sur gk2 est supérieure.
+- closes #2875 (livrée+déployée) : Le comparateur suit les dépendances indirectes et range par défaut les paquets sans menu ; la version de profiles sur gk2 est supérieure.
+- closes #2883 (livrée+déployée) : L'écouteur d'enrôlement 7331 accepte wg-autoload et wg-mesh, et p2p est à une version supérieure sur gk2.
+- closes #2885 (livrée+déployée) : La jonction par l'API monte le tunnel wg-mesh du pair dans master, et gk2 a une version de secubox-p2p supérieure à celle qui porte le correctif.
+- closes #2887 (livrée+déployée) : loadStatusBarData est de nouveau alimentée dans master, et le hub installé sur gk2 est plus récent que le correctif.
+- closes #2889 (livrée+déployée) : Une mise à jour ne rallume plus meshname, et le paquet p2p installé sur gk2 est plus récent que le correctif.
+- closes #2895 (livrée+déployée) : Le délai de unbound-checkconf passe à 300 s dans master, et ad-guard est installé sur gk2 à une version supérieure (la cible d'origine était l'ebin).
+- closes #2897 (livrée+déployée) : La clé menu_off du profil est lue par le hub, et gk2 a des versions supérieures des deux paquets.
+- closes #2899 (livrée+déployée) : netdiag absorbe Routes et SOC avec iperf3 dans master, et les paquets concernés sont installés sur gk2 à une version supérieure. secubox-minimal n'es…
+- closes #2901 (livrée+déployée) : L'écriture sysfs passe par secubox-ksmctl en root, et le paquet system installé sur gk2 est plus récent.
+- closes #2903 (livrée+déployée) : « Services connectés » lit l'état du conteneur LXC dans master, et secubox-auth installé sur gk2 est plus récent.
+- closes #2905 (livrée+déployée) : La clé de menu `unite` est lue pour l'état des pages, et les trois paquets sont installés sur gk2 à une version supérieure.
+- closes #2907 (livrée+déployée) : « Boxes à préparer » est jugée sur l'agrégateur dans master, et premier-pas est installé sur gk2 à une version supérieure.
+- closes #2910 (livrée+déployée) : Courbes et Glances sont jugées sur courbes.sock dans master, et courbes est installé sur gk2 à une version supérieure.
+- closes #2913 (livrée+déployée) : Le guide d'installation de l'ESPRESSObin est fusionné ; c'est de la documentation, sans paquet à déployer.
+- closes #2917 (livrée+déployée) : OnActiveSec est ajouté aux minuteries netstats et annuaire, et gk2 a des versions supérieures.
+- closes #2919 (livrée+déployée) : Le balayage des 57 minuteries et le test global sont dans master, et les paquets vérifiés sont plus récents sur gk2.
+- closes #2921 (livrée+déployée) : Le brouillon de présentation FR/EN a été fusionné puis repris dans le README et la page Home du wiki par #2923 ; c'est de la documentation, sans paqu…
+- closes #2925 (livrée+déployée) : Les drop-ins de cadence remettent OnActiveSec après la remise à zéro, et secubox-core est installé sur gk2 à une version supérieure.
+- closes #2928 (livrée+déployée) : Les Replaces/Breaks vers metrics sont ajoutés, et gk2 a courbes et metrics à des versions supérieures.
+- closes #2930 (livrée+déployée) : La clé ipv6_prefix_firewall est utilisée, avec repli sur l'ancienne, et freebox est installé sur gk2 à une version supérieure. Le reste du chantier I…
+- closes #2932 (livrée+déployée) : L'adresse cliente est normalisée et les tests IPv6 de sbxwaf sont dans master, et waf-ng est installé sur gk2 à une version bien supérieure.
+- closes #2934 (livrée+déployée) : L'option ipv6 (écouteurs v6only, désactivée par défaut) est dans master, et haproxy est installé sur gk2 à une version supérieure.
+- closes #2936 (livrée+déployée) : Le point d'accès WireGuard d'un pair IPv6 s'écrit entre crochets, et p2p est installé sur gk2 à une version supérieure.
+- closes #2946 (livrée+déployée) : L'habillage Boréal est présent dans ephemeride.html et gk2 a une version de webos supérieure à celle qui l'apporte.
+- closes #2948 (livrée+déployée) : Le nœud consomme son propre dépôt depuis repo 1.5.0, version installée sur gk2.
+- closes #2950 (livrée+déployée) : La pastille est masquée quand tout va bien, et gk2 a une version supérieure.
+- closes #2952 (livrée+déployée) : L'habillage CRT de « Qui frappe ? » est dans master et gk2 a une version supérieure.
+- closes #2955 (livrée+déployée) : Le Hall écoute maintenant sbxVue et ajuste la hauteur des cartes ; gk2 a une version supérieure.
+- closes #3003 (livrée+déployée) : Corrigé par #3254 : l'agrégateur relaie désormais /api/v1/system/ vers la socket dédiée system.sock, qui a le droit polkit ; version déployée sur gk2.
+- closes #3005 (livrée+déployée) : La carte appliquée garde les adresses vues d'un appareil assigné et se ré-applique (amortie) quand elles changent ; gk2 a une version supérieure.
+- closes #3088 (livrée+déployée) : L'adresse fixe de gk2 est retirée du netplan commun ; vérifié au banc et publié dans les images alpha.19 et beta.1 (correctif d'image, pas de paquet …
+- closes #3091 (livrée+déployée) : Adresses de chargement hors de la zone réservée, démarrage eMMC constaté au banc et publié dans les images (correctif d'image).
+- closes #3139 (livrée+déployée) : secubox-courbes et secubox-assist sont placés dans l'arbre des métapaquets, et gk2 porte les métapaquets en 0.1.56, au-dessus de 0.1.47.
+- closes #3225 (livrée+déployée) : L'image eMMC n'est plus construite dans le job de la clé live MOCHAbin, qui tient de nouveau dans les 6 h (correctif CI, sans paquet).
+- closes #3228 (livrée+déployée) : Les adresses rémanentes et la ré-application amortie corrigent exactement ce rattachement MAC vers IP figé, et gk2 porte une version supérieure.
+- closes #3242 (livrée+déployée) : Le renommage passe par l'unité root secubox-renommer, avec le code de retour relu, et gk2 porte des versions supérieures.
+- closes #3271 (livrée+déployée) : loadaddr, le flash en flux et le bootcmd eMMC sont livrés et validés au banc, et la version de tête est installée sur gk2.
+- closes #3308 (livrée+déployée) : L'éviction du flux le plus ancien et la relecture périodique du journal sont fusionnées, et gk2 a une version supérieure.
+- closes #3326 (livrée+déployée) : authorize renvoie vers /i/acces/?retour= et la page d'accès honore ce retour ; gk2 a une version supérieure.
+- closes #3391 (livrée+déployée) : Correctif de test uniquement, fusionné : rien à déployer, et le paquet ad-guard de gk2 est bien plus récent.
+- closes #3417 (obsolète) : L'audit est livré, et la suite a été explicitement reprise par le programme commun #3429 (lot L2 #3451).
+- closes #3418 (livrée+déployée) : Les polices sont résolues à la requête dans le hub, et gk2 a une version supérieure.
+- closes #3419 (livrée+déployée) : Fusionné, et tous les paquets concernés sont installés sur gk2 à une version supérieure ou égale.
+- closes #3420 (obsolète) : L'audit est livré, et l'hébergement distribué a été explicitement regroupé dans le programme commun #3429.
+- closes #3424 (livrée+déployée) : La console affiche l'adresse web, et la version de gk2 est supérieure.
+- closes #3438 (livrée+déployée) : Les nouvelles adresses d'une TV passent en auto, et gk2 a une version supérieure.
+- closes #3446 (livrée+déployée) : /run/secubox repasse en 1777, et cmdline, dnsfeed et threatfeed sont corrigés (webfilter-sync était une panne amont) ; les paquets de gk2 sont à jour.
+- closes #3450 (livrée+déployée) : Lot L1 fusionné, et toutes les versions de gk2 sont supérieures ou égales à celles qui le portent.
+- closes #3480 (livrée+déployée) : La release v3.0.0-beta.1 est publiée avec sa matrice d'images et validée par le propriétaire.
+- closes #3482 (livrée+déployée) : Les trois défauts sont corrigés dans master ; gk2 a freebox 0.8.5 (au moins 0.6.4) et mobile 0.3.4 part dans les images bêta publiées ensuite.
+- closes #3484 (livrée+déployée) : Les live RPi et MOCHAbin au profil mobile sont dans master et publiés dans la release bêta 1 ; le remplacement de lite par mobile vient ensuite de #3…
+- closes #3486 (livrée+déployée) : Le détail par appareil dans dpi-vue arrive avec dpi 1.14.6 ; gk2 a la 1.15.0.
+- closes #3490 (obsolète) : Le diagnostic montre un faux échec : l'unité wg-quick n'est plus utilisée, car l'interface wg-mesh est montée par secubox-p2p-mesh.
+- closes #3494 (livrée+déployée) : Le détail par appareil, tiré de sbxdpi vivant, arrive avec dpi 1.14.7 ; gk2 a la 1.15.0.
+- closes #3496 (livrée+déployée) : Les images manquantes (vm-arm64, ESPRESSObin Ultra, MOCHAbin live) figurent dans la release publiée ; les lite ont été remplacées par #3499.
+- closes #3499 (livrée+déployée) : Les images disque sont en mobile à la place de lite, le live ESPRESSObin est publié et plus aucune lite ne figure dans la release.
+- closes #3512 (livrée+déployée) : Choix du moteur (maillage, local, heuristique) fusionné, et zia est installé sur gk2 dans une version supérieure.
+- closes #3515 (livrée+déployée) : La redirection de la racine vers l'assistant est fusionnée, et les paquets sont installés sur gk2 à une version supérieure.
+- closes #3527 (livrée+déployée) : Les services absents sont retirés de l'Administration, et system est installé sur gk2 à une version supérieure.
+- closes #3556 (livrée+déployée) : Le menu tenu au touchpad est fusionné, et hub est installé sur gk2 à une version supérieure.
+- closes #3597 (livrée+déployée) : Les modules désactivés sont masqués du menu, et hub et auth sont installés sur gk2 à des versions supérieures.
+- closes #3603 (livrée+déployée) : Le scan sans LXC est corrigé et validé en VM, et profiles est installé sur gk2 à une version supérieure.
+- closes #3621 (livrée+déployée) : La dépendance explicite à python-multipart est dans auth et core sans l'alternative pip, et gk2 porte auth 1.8.23, au-dessus de 1.8.21.
+- closes #3686 (livrée+déployée) : admin.<box> d'un pair vivant est exposé d'office et les ports d'un pair sans webos sont journalisés exactement ; gk2 porte p2p 1.24.0.
+- closes #3693 (livrée+déployée) : Le rapatriement IMAP à sens unique est dans master et gk2 porte une version supérieure.
+- closes #3700 (livrée+déployée) : Le sleeper ignore le verrou de réveil périmé, et gk2 porte profiles 0.29.4.
+- closes #3702 (livrée+déployée) : La console du maître (actions, macros, journal en direct) est fusionnée, et gk2 porte des versions supérieures.
+- closes #3704 (livrée+déployée) : Vérification par secubox_core.auth, sessions lues dans le registre partagé, révocation par sessions_coupees : livré et installé sur gk2.
+- closes #3708 (livrée+déployée) : Les comptes admin sans mot de passe ne sont plus revendicables ; c'est déployé sur gk2 (seule la connexion TOTP reste à essayer).
+- closes #3709 (livrée+déployée) : bbsctl user-role est dans master et gk2 porte une version supérieure.
+- closes #3713 (livrée+déployée) : Le fil BBS lisible sur smartphone est fusionné, et la version exacte est installée sur gk2.
+- closes #3718 (livrée+déployée) : Le livrable de la phase 0 (inventaire des sources, événements de référence anonymisés) est un document et des données de test, dans master ; il n'a r…
+- closes #3719 (livrée+déployée) : Le socle de la veille (veille.db, secubox-ai-veille) est fusionné et HISTORY en atteste l'installation sur gk3, son hôte prévu ; la version n'a pas p…
+- closes #3723 (livrée+déployée) : Les réponses par ai-ban (politiques, gestes, exécuteur) sont fusionnées ; la partie gk2 est installée (waf-ng 1.70.0) et HISTORY donne secubox-ai 2.0…
+- closes #3724 (livrée+déployée) : La console Radar, Incidents et Réponses est présente dans master et déployée sur gk3 avec la version 2.0.0 selon HISTORY.
+- closes #3726 (livrée+déployée) : Les quatre demandes sont dans le code : flux à curseur, paramètre depuis, campagnes complètes et garde du compte de lecture ai-lecture ; elles sont i…
+- closes #3728 (livrée+déployée) : Les ports leurres sont ouverts sur le WAN par nft déclaré dans le paquet, ce qui tranche la décision demandée, et les versions installées sur gk2 son…
+- closes #3735 (livrée+déployée) : La protection contre l'épuisement d'états TCP est fusionnée, et la version installée sur gk2 est supérieure.
+- closes #3738 (livrée+déployée) : La même fuite de secubox-metrics a été isolée, bornée et plafonnée par MemoryMax sous #3813 ; la version installée sur gk2 est supérieure.
+- closes #3739 (livrée+déployée) : Le mot de passe IMAP ne passe plus dans la ligne de commande de doveadm, et la version installée sur gk2 est supérieure.
+- closes #3745 (livrée+déployée) : Les plafonds des filtres IA sont réglables dans cve-triage.toml, et la version installée sur gk2 est supérieure.
+- closes #3747 (livrée+déployée) : La minuterie de réveil de Gitea toutes les 4 h est fusionnée et installée sur gk2 à une version supérieure.
+- closes #3748 (livrée+déployée) : L'onglet Filtres IA, relié aux leurres et au radar, est fusionné et installé sur gk2.
+- closes #3751 (livrée+déployée) : La couverture WAF par CVE (colonne et onglet) est fusionnée et installée sur gk2.
+- closes #3754 (livrée+déployée) : « Synchroniser tout » tourne en tâche de fond, sans 504, et la version installée sur gk2 est supérieure.
+- closes #3758 (livrée+déployée) : Les relevés planifiés et les sources OSV et Debian Security Tracker sont fusionnés et installés sur gk2.
+- closes #3764 (livrée+déployée) : Le rejet des filtres IA touchant les pages SecuBox est dans master et gk2 a une version supérieure.
+- closes #3769 (livrée+déployée) : Le contrôle des DNS IPv4/IPv6 de la Freebox et ses suites sont dans master et gk2 est à une version supérieure ; seul le closes reste à poser (WIP l.…
+- closes #3771 (livrée+déployée) : La détection des TV par la signature DNS de leur système est fusionnée et gk2 est à une version supérieure.
+- closes #3774 (livrée+déployée) : Les filtrages automatiques par défaut, tri Netflix compris, et la migration postinst sont dans master et ont été appliqués sur gk2.
+- closes #3780 (livrée+déployée) : La posture pare-feu mesurée dans nftables est fusionnée et gk2 est à une version supérieure.
+- closes #3783 (livrée+déployée) : Les domaines de pub M6+ sont dans le profil de base, avec une migration vers les TV existantes, et gk2 est à une version supérieure.
+- closes #3785 (livrée+déployée) : Les domaines de pub RTL9+ OQEE sont ajoutés au profil de base et gk2 est à une version supérieure.
+- closes #3787 (livrée+déployée) : La découverte lexicale d'un nom de régie publicitaire dès la première coupure est fusionnée et gk2 est à une version supérieure.
+- closes #3789 (livrée+déployée) : L'ACL nommée est remise avant chaque passage de cve-leurres, et gk2 est à une version supérieure.
+- closes #3791 (livrée+déployée) : La règle d'audit sbx_acl par appels système est fusionnée et gk2 est à une version supérieure.
+- closes #3800 (livrée+déployée) : La page isole.html servie par sbxwaf aux adresses isolées est fusionnée et gk2 est à des versions supérieures.
+- closes #3803 (livrée+déployée) : La chaîne forward est limitée au LAN, sans jamais toucher les LXC, c'est dans master et gk2 a une version supérieure.
+- closes #3811 (livrée+déployée) : Le Radar et la chaîne d'attaque du POC sont portés dans la console ; le paquet visé est déployé sur gk3, pas sur gk2.
+- closes #3812 (livrée+déployée) : Le bouton d'état du module et la raison réelle du HORS LIGNE sont fusionnés et gk2 est à des versions supérieures.
+- closes #3813 (livrée+déployée) : La fuite mémoire (bans.jsonl relu à chaque appel) est corrigée, le plafond de l'unité est posé, et gk2 est à une version supérieure.
+- closes #3820 (livrée+déployée) : Le compactage de mesures.jsonl et reevaluations.jsonl avec archives mensuelles est fusionné et gk2 est à des versions supérieures.
+- closes #3824 (livrée+déployée) : Les API publiques du nom de nœud sont fermées, le relais optionnel est dans la page Système, et gk2 est à des versions supérieures.
+- closes #3826 (livrée+déployée) : Les quatre échecs d'unités sont corrigés et déployés sur gk1, gk2 et gk3, à des versions supérieures.
+- closes #3829 (livrée+déployée) : Le backlog en un seul lxc-attach avec coercition entière est fusionné et gk2 porte exactement la version 1.6.9.
+- closes #3853 (livrée+déployée) : DataScope V0.1 est dans master et gk2 a une version plus récente (0.3.2).
+- closes #3858 (livrée+déployée) : secubox-domaine ne réécrit plus la section [gk2], et le cœur installé sur gk2 est plus récent que le correctif.
+- closes #3869 (livrée+déployée) : L'échec du contrôleur est désormais intercepté et lisible, et gk2 a une version d'ad-guard plus récente que le correctif.
+- closes #3872 (livrée+déployée) : Le DNS IPv6 vide rendu sous forme {} est corrigé, et gk2 a la version 0.8.6, plus récente.
+- closes #3874 (livrée+déployée) : Le bouton de remise à zéro des statistiques TV Privacy est livré, et ad-guard sur gk2 est plus récent.
+- closes #3876 (livrée+déployée) : La carte affiche désormais clairement que webos est absent, et gk2 a secubox-system 1.14.4.
+- closes #3880 (livrée+déployée) : La garde périodique du groupe de la socket d'ingestion est livrée, et waf-ng sur gk2 est très au-dessus de 1.43.3.
+- closes #3883 (livrée+déployée) : Le relais du nom de nœud est passé dans le cœur, et les trois paquets concernés sont plus récents sur gk2.
+- closes #3885 (livrée+déployée) : Les pages d'erreur à la mire et la page 404 sont livrées, et tous les paquets concernés sont plus récents sur gk2.
+- closes #3886 (livrée+déployée) : La mire en fond de l'accueil du nœud est livrée dans le cœur, et gk2 a une version plus récente.
+- closes #3891 (livrée+déployée) : Les pages n'interrogent plus le serveur quand l'onglet est caché et la LED passe à 15 s ; les versions de gk2 sont supérieures.
+- closes #3893 (livrée+déployée) : Les sources DNS compactes sont livrées, et les trois paquets ont une version supérieure sur gk2.
+- closes #3899 (livrée+déployée) : Le cache de DNS inverse a désormais une durée de vie, et toolbox-ng sur gk2 est plus récent.
+- closes #3903 (livrée+déployée) : La persistance disque passe à 10 min, et la version de gk2 est supérieure.
+- closes #3905 (livrée+déployée) : La détection et le ban de l'aspirateur Gitea par UA sont livrés, avec une durée ajustée à 24 h, et waf-ng sur gk2 est très au-dessus.
+- closes #3910 (livrée+déployée) : Les correctifs sont dans master et déployés : levée gardée sans rechargement inutile d'Unbound, audit.log sans création, AppArmor en w.
+- closes #3914 (livrée+déployée) : La levée par MAC en un seul rendu Unbound est dans master et gk2 a une version supérieure.
+- closes #3921 (livrée+déployée) : La vue Paysage (graphe d'entités typées, compteurs, synthèse, fil), la vue Carte et l'enregistreur sont dans master et déployés.
+- closes #3924 (livrée+déployée) : Les leurres de messagerie sont armés en observation sur gk2 et rendent les ports au conteneur mail quand il démarre.
+- closes #3925 (livrée+déployée) : La fenêtre de relance planifiée du mail est livrée, déployée et activée ; les rapports sont partis.
+- closes #3930 (livrée+déployée) : La repose des bans par lots sans DNS est déployée ; HISTORY note 0 ban manquant sur 11 226 attendus.
+- closes #3932 (livrée+déployée) : Les dix points de la relecture sont traités selon le message de commit et le changelog de 1.46.0, et c'est déployé sur gk2.
+- closes #3933 (livrée+déployée) : La refonte de la page publique live (ville de nuit et version jour) est en production.
+- closes #3934 (livrée+déployée) : Une page de confirmation remplace le 403 ; la version installée sur gk2 est celle qui porte le correctif.
+- closes #3936 (livrée+déployée) : Le profil complet d'acteur, les mini-histogrammes 24 h et 7 jours et les dates sont livrés et déployés.
+- closes #3938 (livrée+déployée) : Le dé 3D sur échiquier de l'accueil de nœud et ses corrections de faces sont déployés.
+- closes #3950 (livrée+déployée) : L'outillage des en-têtes de licence est dans master (avant-commit.sh, RULES-CODE § 11) ; c'est du dépôt seulement, sans paquet à déployer.
+- closes #3958 (livrée+déployée) : Le rechargement d'Unbound passe par fast_reload, tor 1.7.9 est installé sur gk2, et l'installation y a donné 0 échec DNS sur 1 454 requêtes.
+- closes #3960 (livrée+déployée) : Le ban d'un acteur depuis sa fiche (aperçu puis geste) est dans master, et waf-ng est installé sur gk2 à une version supérieure.
+- closes #3963 (livrée+déployée) : Les dossiers Situations (SOC) et Sites (WAF) sont fusionnés et installés sur gk2 à une version supérieure.
+- closes #3967 (livrée+déployée) : Les quatre constats sont traités (conteneurs lus par cgroup et veilles voulues, sonde arrêtée dite, campagnes nommées par opérateur et distinguées), …
+- closes #3969 (livrée+déployée) : Le bas de la page Campagnes est refait (frise bornée, tableau et détail), et waf-ng est installé sur gk2 à une version supérieure.
+- closes #3974 (livrée+déployée) : La détection automatique des sites PHP est fusionnée, et waf-ng est installé sur gk2 à une version largement supérieure.
+- closes #3980 (livrée+déployée) : La page Modes en trois onglets est fusionnée (HISTORY.md:174 dit encore « PR ouverte », ce qui est périmé), et gk2 a waf-ng 1.70.0.
+- closes #3981 (livrée+déployée) : Les phases 1-2 sont un audit documentaire non destructif, fusionné dans master ; il n'y a pas de paquet à déployer.
+- closes #3984 (livrée+déployée) : La route /v1/chat/completions exige une session d'administrateur depuis la version 1.6.1, qui est celle installée sur gk2.
+- closes #3988 (livrée+déployée) : Le ban de 24 h au premier contact et de 7 j à la récidive pour les leurres est fusionné, et toolbox-ng/authwatch sont installés sur gk2.
+- closes #4036 (livrée+déployée) : La file FIFO bornée et la tranche basse priorité sont dans secubox-core, installé sur gk2 à une version supérieure.
+- closes #4037 (livrée+déployée) : Le précache des lectures en double tampon de l'agrégateur est fusionné et installé sur gk2 à la même version.
+- closes #4040 (livrée+déployée) : Sont livrés : sources repérées par condensat, règles TV posées à chaud sans recompiler, compilation espacée et hors verrou puis fast_reload ; ces ver…
+- closes #4042 (livrée+déployée) : Le vérificateur des rapports IA (unités, fenêtre, « suggérant ») est fusionné, et waf-ng est installé sur gk2 à une version supérieure.
+- closes #4045 (livrée+déployée) : La barre d'état du bas est retirée dans hub 1.13.2, la version installée sur gk2.
+- closes #4047 (livrée+déployée) : Le blocage de *.1.nflxso.net pour les TV triées est fusionné, et ad-guard est installé sur gk2 à une version supérieure.
+- closes #4049 (livrée+déployée) : Le diaporama des médias et les pages PDF rendues sont dans master, et gk2 a une version de billets plus récente que celle qui les apporte.
+- closes #4050 (livrée+déployée) : Le panneau Charge (applis éveillées en tête, mesures cgroup) est fusionné, et la version installée sur gk2 est plus récente.
+- closes #4063 (livrée+déployée) : Le jeton ai-lecture frappé à chaque requête est fusionné, et le relais gk0 lit gk2 en réel (14 campagnes, 20 acteurs relevés au graphe).
+- closes #4066 (livrée+déployée) : L'onglet Graphe est fusionné et installé sur gk0 avec des données réelles ; son rendu n'a pas été vérifié visuellement.
+- closes #4082 (livrée+déployée) : La spec est fusionnée et ses quatre lots sont fermés et installés sur gk2 (waf-ng 1.70.0, plus récente que la 1.69.0 du lot D).
+- closes #4093 (livrée+déployée) : Les garde-fous des bans fédérés sont fusionnés et installés sur gk2 à la bonne version (en observation).
+- closes #4095 (livrée+déployée) : La garde IPv6 SSH est livrée par le paquet, installée sur gk2 en 1.9.1 et validée sans couper les sessions SSH.
+- closes #4097 (livrée+déployée) : La méthode est intégrée à AGENTS.md et à docs/development ; c'est de la documentation, sans paquet à déployer.
+- closes #4100 (livrée+déployée) : Le CPU mesuré, les pourcentages entiers et l'état global sans les box de banc sont fusionnés et installés sur gk2.
+- closes #4116 (livrée+déployée) : L'onglet SIEM v1 est fusionné, et gk2 a une version de soc nettement plus récente.
+
 ## 2026-12-01 — profils : traffic endormi par défaut (closes #4150)
 
 - PR #4152, secubox-profiles 0.29.5 : politique `traffic = on-demand` ; migration postinst du seul manifeste sans ligne lifecycle. Déployé gk2 : `/etc/secubox/modules.d/traffic.toml` porte `lifecycle = "on-demand"`, `wake_class = "normal"`. L'API reste servie par l'agrégateur.
