@@ -9,7 +9,11 @@ case "$1" in
       for unit in secubox-waf-ng-worker@1.service \
                   secubox-waf-ng-worker@2.service; do
         systemctl stop "$unit" 2>/dev/null || true
-        systemctl disable "$unit" 2>/dev/null || true
+        # #4176 : désactivé à la suppression seulement ; un disable à chaque mise à jour supprimait le lien wants
+        # (service éteint au redémarrage suivant, gk2 30/11).
+        if [ "$1" = "remove" ]; then
+          systemctl disable "$unit" 2>/dev/null || true
+        fi
       done
       # #3716 : minuterie sans extrait debhelper (dh_installsystemd n'en génère pas) — arrêtée au retrait seulement ;
       # une mise à jour la garde (le postinst la démarre).

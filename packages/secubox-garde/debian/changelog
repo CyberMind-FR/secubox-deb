@@ -1,3 +1,10 @@
+secubox-garde (0.3.14-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-garde-passage.timer, secubox-
+    garde.service lors d'une mise à jour (seulement à la suppression).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-garde (0.3.13-1~trixie1) trixie; urgency=medium
 
   * Menu : catégorie « wall », thème « bouclier » (charte ; « security »

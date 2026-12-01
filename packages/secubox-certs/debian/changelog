@@ -1,3 +1,9 @@
+secubox-certs (1.3.6-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : .
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-certs (1.3.5-1~trixie1) trixie; urgency=medium
 
   * Page /certs/ (ref #4147) : onglets « Métriques » et « Attaques » retirés, vides sur gk2.

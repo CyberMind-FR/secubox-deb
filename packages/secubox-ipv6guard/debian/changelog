@@ -1,3 +1,10 @@
+secubox-ipv6guard (0.2.4-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-ipv6guard.service lors d'une mise à
+    jour (seulement à la suppression).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-ipv6guard (0.2.3-1~trixie1) trixie; urgency=medium
 
   * Activation des unités hors du test /run/systemd/system (deb-systemd-helper enable) : dans le chroot des images

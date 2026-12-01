@@ -1,3 +1,10 @@
+secubox-netmodes (1.9.1-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-netmodes.service lors d'une mise à
+    jour (seulement à la suppression).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-netmodes (1.9.0-1~trixie1) trixie; urgency=medium
 
   * Panneau Réseau selon le matériel réel (ref #3688) : GET /reseau/materiel (et champ materiel de /reseau/carte), lu

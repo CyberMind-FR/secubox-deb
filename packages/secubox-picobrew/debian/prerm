@@ -13,9 +13,13 @@ case "$1" in
   remove|upgrade)
     # Stop and disable service
     systemctl stop    secubox-picobrew.service 2>/dev/null || true
-    systemctl disable secubox-picobrew.service 2>/dev/null || true
     ;;
 esac
+# #4176 : désactivation à la suppression seulement ; sur upgrade/deconfigure le service est arrêté, pas désactivé
+# (un disable à chaque mise à jour supprimait le lien wants : service éteint au redémarrage suivant, gk2 30/11).
+if [ "$1" = "remove" ]; then
+    systemctl disable secubox-picobrew.service 2>/dev/null || true
+fi
 # Reload nginx to pick up whatever changed above
 systemctl reload nginx 2>/dev/null || true
 #DEBHELPER#

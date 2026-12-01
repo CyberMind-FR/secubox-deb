@@ -1,3 +1,10 @@
+secubox-dns (1.6.5-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : composants absorbés lancés une seule fois (postinst : boucle répétée
+    retirée).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-dns (1.6.4-1~trixie1) trixie; urgency=medium
 
   * Journal DNS séparé (ref #4137) : Unbound écrit dans l'espace journald « dns » (100 Mo, 2 jours) ;

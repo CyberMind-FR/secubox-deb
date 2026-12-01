@@ -1,3 +1,11 @@
+secubox-pseudo-routeur (0.3.3-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus pseudo-routeur-relais6-sonde.timer, pseudo-
+    routeur-sonde.timer, secubox-pseudo-routeur.service lors d'une mise à jour (seulement à la
+    suppression).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-pseudo-routeur (0.3.2-1~trixie1) trixie; urgency=medium
 
   * Relais IPv6 : contrôles par tube sans grep -q (pipefail + SIGPIPE refusait la

@@ -1,3 +1,10 @@
+secubox-console (1.2.3-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-console.service lors d'une mise à
+    jour (seulement à la suppression).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:50:11 +0100
+
 secubox-console (1.2.2-1~bookworm1) bookworm; urgency=medium
 
   * Interface locale (#2332) : le paquet livre deux dependances de configuration systemd. Le kiosque WebUI ne demarre qu'avec sa sentinelle /var/lib/secubox/.kiosk-enabled, en CONDITION d'unite (son ExecStartPre `|| exit 1` faisait ECHOUER l'unite sur une box sans tete, et le moteur de profils, qui demarre ce que le profil liste, annulait tout l'apply — piege de #2315) ; la console TUI ne demarre que sans kiosque (partie headless, tty1).
