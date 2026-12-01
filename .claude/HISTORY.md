@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — WAF : lire un fichier public n'est plus une attaque (closes #4155)
+
+- PR #4156, secubox-waf-ng 1.70.1 (arm64) : recon_crawler ne vise plus robots.txt, sitemap.xml, security.txt, humans.txt, favicon, /.well-known/ (robots légitimes bannis 24 h, 6 à 13 par jour). Restent crossdomain.xml, fichiers de version, .svn, .hg. Pas de reclassement (décision du propriétaire : métriques de sécurité non gonflées). Déployé gk2 : règles en place, trois lectures de robots.txt depuis trois adresses → 200 « inspected », aucun ban, admin 200.
+- Suite demandée par le propriétaire (à cadrer) : fichiers publics par défaut, génériques par vhost (maîtrise de ce que la box annonce), et détection des robots qui passent outre robots.txt après l'avoir lu.
+
 ## 2026-12-01 — audit des 794 issues ouvertes : 335 fermées (livrées et déployées, ou obsolètes), doublement vérifiées
 
 - Méthode : workflow de 64 agents en lecture seule (lots de 25 : auditeur, puis contre-vérificateur chargé de réfuter) contre master et les versions installées sur gk2. Verdicts : 397 livrées et déployées, 19 livrées non déployées, 298 à faire, 23 obsolètes, 57 incertaines. Seules les fermetures confirmées par le contre-vérificateur sont marquées ci-dessous ; le reste reste ouvert.
