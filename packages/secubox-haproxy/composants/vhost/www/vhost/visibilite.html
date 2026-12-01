@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+
+  Visibilité (#4160), profil Aurora (.claude/AURORA-REFERENCE.md, § 12 bis) : ce que les moteurs de référence voient de
+  nos sites publics, en auto-évaluation hebdomadaire. Encadrée par /vhost/ (onglet « Visibilité »), autonome.
+  Lecture : GET /api/v1/waf/visibilite (relevé en cache, jamais de recherche à l'affichage). Action :
+  POST /api/v1/waf/visibilite/relancer après confirmation intégrée. Mesure absente ou moteur muet = « — », jamais 0.
+  ?demo=1 : données de démonstration annoncées (domaines example.org), rien n'est déclenché.
+  Aucune donnée d'API n'est injectée comme balisage (textContent seul).
+-->
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecuBox — Visibilité</title>
+    <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <style>
+        :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#7f93b6;
+          --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
+        *{box-sizing:border-box}
+        html,body{margin:0}
+        body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(41,182,246,.10),transparent 60%),var(--fond);
+             color:var(--texte);font-family:"IBM Plex Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.35}
+        body.emb{scrollbar-width:none} body.emb::-webkit-scrollbar{display:none} body.emb #sidebar{display:none}
+        .principal{min-width:0}
+        body:not(.emb) .principal{margin-left:220px;padding-top:48px}
+        @media (max-width:900px),(hover:none) and (pointer:coarse){body:not(.emb) .principal{margin-left:0}}
+        .cadre{container-type:inline-size;container-name:a;padding:10px}
+        .app{border:1px solid var(--trait2);border-radius:16px;background:linear-gradient(160deg,rgba(15,32,64,.92),rgba(7,15,32,.96));box-shadow:0 0 0 1px rgba(41,182,246,.10),0 0 38px rgba(41,182,246,.08);padding:14px;display:grid;gap:12px;min-width:0}
+        .app>*{min-width:0}
+        .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+        .marque h1{margin:0;font-size:1.3rem;font-weight:800} .marque small{color:var(--cyan);font-size:.72rem;display:block}
+        .actif{border:1px solid var(--vert);color:var(--vert);background:rgba(46,204,113,.12);border-radius:999px;padding:3px 12px;font-size:.7rem;font-weight:700;letter-spacing:.04em}
+        .actif.hors{border-color:var(--rouge);color:var(--rouge);background:rgba(255,77,94,.12)} .actif.neutre{border-color:var(--faible);color:var(--doux);background:rgba(159,179,214,.12)} .actif.att{border-color:var(--orange);color:var(--orange);background:rgba(255,159,28,.12)}
+        .actif.cours{border-color:var(--cyan);color:var(--cyan);background:rgba(41,182,246,.12);animation:pouls 1.6s ease-in-out infinite}
+        @keyframes pouls{50%{opacity:.55}}
+        .droite{margin-left:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;color:var(--doux);font-size:.78rem}
+        .btn{font:inherit;font-size:.8rem;padding:7px 13px;min-height:40px;border-radius:8px;border:1px solid var(--trait2);background:rgba(10,22,46,.7);color:var(--texte);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+        .btn:hover{border-color:var(--cyan)} .btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px} .btn:disabled{opacity:.5;cursor:default}
+        .btn.prim{border-color:var(--cyan);background:rgba(41,182,246,.18)}
+        .demo{background:var(--orange);color:#1a1000;text-align:center;font-weight:700;border-radius:8px;padding:3px 8px;font-size:.8rem}
+        .info{border:1px solid var(--cyan);background:rgba(41,182,246,.1);border-radius:10px;padding:8px 12px;font-size:.85rem}
+        .alerte{border:1px solid var(--rouge);background:rgba(255,77,94,.1);border-radius:10px;padding:8px 12px;font-size:.85rem}
+        .avert{border:1px solid var(--orange);background:rgba(255,159,28,.1);border-radius:10px;padding:8px 12px;font-size:.85rem;overflow-wrap:anywhere}
+        [hidden]{display:none!important}
+        .tuiles{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+        @container a (min-width:700px){.tuiles{grid-template-columns:repeat(6,1fr)}}
+        .tuile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--trait);border-radius:12px;padding:9px 11px;background:linear-gradient(160deg,rgba(18,40,78,.7),rgba(8,18,38,.7));min-width:0}
+        .tuile .v{font-size:1.35rem;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;overflow-wrap:anywhere} .tuile .l{color:var(--doux);font-size:.78rem} .tuile .s{color:var(--faible);font-size:.78rem}
+        .tuile.ok .v{color:var(--vert)} .tuile.att .v{color:var(--orange)} .tuile.hors .v{color:var(--rouge)} .tuile.cy .v{color:var(--cyan)}
+        .tend{font-size:.78rem;font-weight:700;margin-left:6px} .tend.haut{color:var(--vert)} .tend.bas{color:var(--rouge)} .tend.egal{color:var(--faible)}
+        .tend.inv.haut{color:var(--rouge)} .tend.inv.bas{color:var(--vert)}
+        .mini{display:block;width:100%;height:22px}
+        .pan{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:rgba(10,22,46,.6);min-width:0}
+        .pan h3{margin:0 0 8px;font-size:.9rem;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px} .pan h3 i{font-style:normal;font-weight:500;color:var(--faible);font-size:.78rem}
+        .entete,.site>summary{display:grid;gap:6px 10px;align-items:center;grid-template-columns:minmax(0,1fr) auto;padding:7px 6px}
+        .entete{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--faible);font-weight:600;display:none}
+        @container a (min-width:820px){
+            .entete{display:grid}
+            .entete,.site>summary{grid-template-columns:minmax(150px,1.6fr) minmax(150px,1.3fr) minmax(130px,1.1fr) 60px 90px minmax(120px,1fr)}
+        }
+        .site{border-top:1px solid rgba(86,150,255,.14)}
+        .site>summary{cursor:pointer;list-style:none;min-height:44px;border-radius:8px}
+        .site>summary::-webkit-details-marker{display:none}
+        .site>summary:hover{background:rgba(41,182,246,.06)} .site>summary:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+        .nom{font-weight:700;overflow-wrap:anywhere;display:flex;gap:6px;align-items:center;min-width:0} .nom::before{content:"▸";color:var(--faible);font-size:.8rem} .site[open] .nom::before{content:"▾"}
+        .cel{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0;font-size:.85rem}
+        .cel .et{display:none;color:var(--faible);font-size:.74rem;width:100%}
+        @container a (max-width:819px){.site>summary>.cel{grid-column:1/-1}.cel .et{display:block}.site>summary>.score{grid-column:2;grid-row:1}}
+        .puce{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--trait2);border-radius:999px;padding:1px 7px;font-size:.78rem;white-space:nowrap}
+        .puce.ok{border-color:rgba(46,204,113,.55);color:var(--vert)} .puce.ecart{border-color:rgba(255,159,28,.7);color:var(--orange)} .puce.so{color:var(--faible)} .puce.nd{color:var(--faible);border-style:dashed}
+        .past{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:6px;font-size:.74rem;font-weight:700;border:1px solid var(--trait2);color:var(--faible)}
+        .past.oui{background:rgba(46,204,113,.2);border-color:var(--vert);color:var(--vert)} .past.non{background:rgba(255,159,28,.12);border-color:rgba(255,159,28,.6);color:var(--orange)} .past.muet{border-style:dashed}
+        .past.oui.inv{background:rgba(255,159,28,.12);border-color:rgba(255,159,28,.6);color:var(--orange)} .past.non.inv{background:rgba(46,204,113,.2);border-color:var(--vert);color:var(--vert)}
+        .score{display:flex;align-items:center;gap:6px;justify-content:flex-end;min-width:0}
+        .score b{font-size:1.1rem;font-variant-numeric:tabular-nums} .score b.bon{color:var(--vert)} .score b.moyen{color:var(--orange)} .score b.faible{color:var(--rouge)}
+        .score svg{width:56px;height:20px;flex:none}
+        .partiel{font-size:.7rem;color:var(--orange);border:1px solid rgba(255,159,28,.6);border-radius:6px;padding:0 4px}
+        .detail{padding:4px 8px 12px 18px;display:grid;gap:10px;min-width:0}
+        .detail h4{margin:0 0 4px;font-size:.82rem;color:var(--doux)}
+        .reco{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+        .reco li{font-size:.85rem;padding:6px 9px;border-radius:8px;border-left:3px solid var(--cyan);background:rgba(41,182,246,.07);overflow-wrap:anywhere}
+        .reco li.alerte{border-left-color:var(--rouge);background:rgba(255,77,94,.08)} .reco li.conseil{border-left-color:var(--orange);background:rgba(255,159,28,.07)}
+        .fich{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:.85rem} .fich li{overflow-wrap:anywhere}
+        .moteur{border:1px solid var(--trait);border-radius:10px;padding:7px 9px;min-width:0}
+        .moteur>summary{cursor:pointer;font-size:.85rem;min-height:32px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+        .res{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+        .res li{font-size:.85rem;min-width:0} .res .t{font-weight:600;overflow-wrap:anywhere} .res .u{color:var(--cyan);font-size:.78rem;overflow-wrap:anywhere} .res .x{color:var(--doux);font-size:.8rem;overflow-wrap:anywhere}
+        .res li.fuite .t{color:var(--rouge)}
+        .vide{color:var(--faible);padding:12px 6px;text-align:center;font-size:.85rem}
+        .multiples{display:grid;gap:8px;grid-template-columns:1fr}
+        @container a (min-width:640px){.multiples{grid-template-columns:repeat(2,1fr)}}
+        @container a (min-width:1000px){.multiples{grid-template-columns:repeat(4,1fr)}}
+        .multiple{border:1px solid var(--trait);border-radius:10px;padding:8px 10px;min-width:0}
+        .multiple .l{color:var(--doux);font-size:.8rem;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+        .multiple svg{display:block;width:100%;height:38px;margin-top:4px}
+        .multiple .axe{display:flex;justify-content:space-between;color:var(--faible);font-size:.72rem}
+        .expl{color:var(--faible);font-size:.8rem;margin:5px 0 0}
+        .formule{font-size:.85rem;color:var(--doux)} .formule summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--texte)} .formule ul{margin:4px 0;padding-left:18px}
+        .retour{font-size:.85rem;padding:7px 10px;border-radius:8px;border:1px solid var(--trait2);background:rgba(8,18,38,.7);overflow-wrap:anywhere} .retour.ko{border-color:var(--rouge)} .retour.ok{border-color:var(--vert)}
+        .conf{display:grid;gap:8px;padding:10px;border:1px solid var(--cyan);border-radius:10px;background:rgba(8,18,38,.7)}
+        .conf p{margin:0;font-size:.85rem;overflow-wrap:anywhere} .conf .bout{display:flex;gap:8px;flex-wrap:wrap}
+        @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+    </style>
+</head>
+<body>
+    <nav class="sidebar" id="sidebar"></nav>
+    <main class="principal"><div class="cadre"><div class="app">
+        <header class="tete">
+            <div class="marque"><h1>Visibilité</h1><small>ce que les moteurs voient de vos sites publics · auto-évaluation hebdomadaire</small></div>
+            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <div class="droite"><span id="maj" title="Date de la dernière passe complète ou partielle enregistrée.">—</span>
+                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button>
+                <button class="btn prim" id="relancer" type="button" title="Lance une passe maintenant (une requête par site, espacées). Le résultat arrive en quelques minutes.">▶ Relancer</button></div>
+        </header>
+        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — domaines example.org fictifs, aucune mesure réelle, rien n’est déclenché</div>
+        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="alerte" id="erreur" role="alert" hidden></div>
+        <div class="avert" id="tentative" hidden></div>
+        <div class="avert" id="motifs" hidden></div>
+        <div id="conf" class="conf" role="alertdialog" aria-labelledby="confTitre" hidden></div>
+        <div id="retour" class="retour" role="status" hidden></div>
+
+        <section class="tuiles" aria-label="Indicateurs">
+            <div class="tuile cy" title="Sites publics testés : routés par le WAF, hors contournement (waf_bypass), hors admin.* et noms locaux."><span class="l">Sites publics</span><span class="v" id="tSites">—</span><span class="s" id="sSites">testés cette passe</span></div>
+            <div class="tuile" id="cScore" title="Moyenne des scores des sites (0–100). Mini-série : une barre par semaine, 12 semaines, la plus récente à droite. ▲▼ : écart avec la semaine précédente."><span class="l">Score moyen<span class="tend" id="dScore"></span></span><span class="v" id="tScore">—</span><svg class="mini" id="gScore" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile" id="cIdx" title="Sites montrés par au moins un moteur, sur les sites dont l’indexation a été mesurée. Mini-série : 12 semaines."><span class="l">Sites indexés<span class="tend" id="dIdx"></span></span><span class="v" id="tIdx">—</span><svg class="mini" id="gIdx" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile" id="cFuites" title="Résultats de moteurs qui montrent une adresse qui ne devrait pas être publique (hôte non public, /api/, /login, /admin). Mini-série : 12 semaines."><span class="l">Fuites<span class="tend inv" id="dFuites"></span></span><span class="v" id="tFuites">—</span><svg class="mini" id="gFuites" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile cy" id="cIa" title="Passages de robots d’IA tracés par le WAF sur 7 jours, toute la box (relevé du WAF, #4157). Mini-série : un trait par jour."><span class="l">IA vues (7 j)</span><span class="v" id="tIa">—</span><svg class="mini" id="gIa" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile" id="cCont" title="Robots qui ont lu robots.txt puis demandé un chemin qu’il leur interdit, sur 7 jours, toute la box. Observation seule, jamais un ban."><span class="l">Contournements (7 j)</span><span class="v" id="tCont">—</span><svg class="mini" id="gCont" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        </section>
+
+        <div class="pan">
+            <h3>Par site <i id="nSites"></i></h3>
+            <div class="entete" aria-hidden="true"><span>Site</span><span title="robots.txt (Content-Signal), tdmrep.json, security.txt, en-tête tdm-reservation, plan du site : ✓ conforme, ⚠ écart, — non vérifiable, ∅ sans objet.">Fichiers servis</span><span title="Moteurs qui montrent le site (requête site:), sur 5 : G Google, B Bing, D DuckDuckGo, Q Qwant, Br Brave. Pointillé : moteur muet (—).">Indexé</span><span title="Pages distinctes du site vues dans les résultats.">Pages</span><span title="Réglage des robots d’IA pour ce site (onglet Annonce publique).">IA</span><span id="hScore" style="text-align:right">Score</span></div>
+            <div id="lSites"><div class="vide">—</div></div>
+            <details class="formule" id="formule"><summary>Comment le score est calculé</summary>
+                <ul>
+                    <li><b>Indexation, 40 points</b> : moteurs admis → 40 × moteurs qui montrent le site ÷ moteurs qui ont répondu ; moteurs refusés → 40 × moteurs qui ne le montrent pas ÷ moteurs qui ont répondu.</li>
+                    <li><b>Fichiers servis, 30 points</b> : robots.txt conforme 15, tdmrep.json 5, security.txt 5, en-tête tdm-reservation 5 (« sans objet » compte comme acquis).</li>
+                    <li><b>Fuites, 20 points</b> : 20 moins 10 par fuite, jamais sous 0.</li>
+                    <li><b>Plan du site, 10 points</b> : ligne « Sitemap: » dans robots.txt ou /sitemap.xml servi (sans objet si les moteurs sont refusés).</li>
+                </ul>
+                Une partie non mesurée (moteur muet, SearXNG ou WAF injoignable) sort du calcul : le total est ramené sur 100 et marqué « partiel ». Un moteur muet n’est jamais compté comme 0.</details>
+        </div>
+
+        <div class="pan">
+            <h3>Tendance <i id="nSemaines">12 dernières semaines, une barre par semaine</i></h3>
+            <div class="multiples" id="multiples"></div>
+            <p class="expl">Chaque série a sa propre échelle (pic en infobulle). Une semaine sans relevé reste vide ; une semaine partielle est en pointillé.</p>
+        </div>
+        <p class="expl" id="note">Une requête « site:&lt;domaine public&gt; » par site, envoyée au SearXNG local de la box (Google, Bing, DuckDuckGo, Qwant, Brave), espacée d’au moins 3 s et plafonnée par passe. Aucune autre donnée n’est envoyée. Les fichiers sont vérifiés en local, par le WAF lui-même.</p>
+    </div></div></main>
+    <script src="/shared/sidebar.js"></script>
+    <script>
+        const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
+        if (Q.get('embed')) document.body.classList.add('emb');
+        const API = '/api/v1/waf';
+        const $ = id => document.getElementById(id);
+        const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        const SVG = 'http://www.w3.org/2000/svg';
+        const MOTEURS = ['google', 'bing', 'duckduckgo', 'qwant', 'brave'];
+        const COURT = { google: 'G', bing: 'B', duckduckgo: 'D', qwant: 'Q', brave: 'Br' };
+        const NOM = { google: 'Google', bing: 'Bing', duckduckgo: 'DuckDuckGo', qwant: 'Qwant', brave: 'Brave' };
+        const FICHIERS = [['robots', 'robots'], ['tdmrep', 'tdmrep'], ['security', 'security'], ['entete_tdm', 'en-tête'], ['plan', 'plan']];
+        let VUE = null, SESSION_OK = true, CONFIRM = false, OUVERTS = new Set();
+        function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
+        function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
+        async function lire(chemin) {
+            const r = await fetch(chemin, { credentials: 'same-origin', cache: 'no-store', headers: entetes() });
+            if (!r.ok) { const x = new Error('HTTP ' + r.status); x.statut = r.status; throw x; }
+            return r.json();
+        }
+        const nb = v => (v === null || v === undefined) ? '—' : String(v);
+
+        // ---------- démonstration (domaines fictifs example.org, RFC 2606) ----------
+        function demo() {
+            const t = new Date(), iso = d => d.toISOString().slice(0, 19) + '+00:00';
+            const ok = m => ({ etat: 'ok', motif: m });
+            const site = (s, o) => Object.assign({ site: s, reglage_ia: 'refuser', reglage_moteurs: 'admettre', teste: true, searxng: 'ok', muets: [], fuites: [], resultats: [],
+                fichiers: { robots: ok('Content-Signal conforme aux réglages'), tdmrep: ok('réserve TDMRep servie'), security: ok('security.txt avec contact'), entete_tdm: ok('en-tête tdm-reservation: 1'), plan: ok('ligne Sitemap: dans robots.txt') } }, o);
+            const sites = [
+                site('blog.example.org', { moteurs: { google: 14, bing: 9, duckduckgo: 8, qwant: 6, brave: 5 }, indexes: 5, pages: 21, score: 100, partiel: false, non_mesure: [],
+                    resultats: [{ url: 'https://blog.example.org/', titre: 'Le blog de démonstration', extrait: 'Articles de démonstration sur l’auto-hébergement.', moteurs: ['google', 'bing', 'brave'] },
+                                { url: 'https://blog.example.org/2026/11/sauvegardes', titre: 'Sauvegardes : la méthode 3-2-1', extrait: 'Trois copies, deux supports, une hors site…', moteurs: ['google', 'duckduckgo', 'qwant'] }],
+                    recommandations: [] }),
+                site('wiki.example.org', { moteurs: { google: 3, bing: 0, duckduckgo: 2, qwant: 0, brave: null }, muets: ['brave'], indexes: 2, pages: 4, score: 63, partiel: false, non_mesure: [],
+                    fichiers: { robots: { etat: 'ecart', motif: 'robots.txt servi sans ligne Content-Signal (le site sert le sien ?)' }, tdmrep: ok('réserve TDMRep servie'), security: { etat: 'sans_objet', motif: 'aucun contact configuré' }, entete_tdm: { etat: null, motif: 'page d’accueil non HTML (HTTP 302) : non vérifiable' }, plan: { etat: 'ecart', motif: 'aucun plan du site (ni Sitemap: ni /sitemap.xml)' } },
+                    fuites: [{ url: 'https://wiki.example.org/login?next=/admin', motif: 'chemin privé (/login)', moteurs: ['google'] }],
+                    resultats: [{ url: 'https://wiki.example.org/login?next=/admin', titre: 'Connexion — Wiki', extrait: 'Identifiant, mot de passe…', moteurs: ['google'] },
+                                { url: 'https://wiki.example.org/accueil', titre: 'Accueil du wiki', extrait: 'Bienvenue sur le wiki de démonstration.', moteurs: ['google', 'duckduckgo'] }],
+                    recommandations: [{ niveau: 'alerte', texte: 'Fuite : https://wiki.example.org/login?next=/admin (chemin privé (/login)) apparaît dans un moteur. Fermez l’accès public de cette adresse ou demandez son retrait au moteur.' },
+                                      { niveau: 'alerte', texte: 'Fichier non conforme (robots) : robots.txt servi sans ligne Content-Signal (le site sert le sien ?).' },
+                                      { niveau: 'conseil', texte: 'Plan du site absent : ajoutez /sitemap.xml ou une ligne « Sitemap: » dans robots.txt pour aider les moteurs à trouver vos pages.' },
+                                      { niveau: 'conseil', texte: 'Moteur(s) qui ignorent le site : Bing, Qwant. Vérifiez robots.txt et le plan du site, puis soumettez le site à ces moteurs.' },
+                                      { niveau: 'info', texte: 'Sans réponse cette semaine : Brave (résultat partiel, pas un zéro).' }] }),
+                site('prive.example.org', { reglage_ia: 'admettre', reglage_moteurs: 'refuser', moteurs: { google: 0, bing: 0, duckduckgo: 0, qwant: 0, brave: 0 }, indexes: 0, pages: 0, score: 100, partiel: false, non_mesure: [],
+                    fichiers: { robots: ok('Content-Signal conforme aux réglages'), tdmrep: { etat: 'sans_objet', motif: 'IA admises : pas de réserve à déclarer' }, security: ok('security.txt avec contact'), entete_tdm: { etat: 'sans_objet', motif: 'IA admises' }, plan: { etat: 'sans_objet', motif: 'moteurs refusés : pas de plan attendu' } },
+                    recommandations: [] }),
+                site('photos.example.org', { teste: false, searxng: 'non testé (plafond)', moteurs: { google: null, bing: null, duckduckgo: null, qwant: null, brave: null }, muets: MOTEURS, indexes: null, pages: null, fuites: null, score: 100, partiel: true, non_mesure: ['indexation', 'fuites'],
+                    recommandations: [] })];
+            const hist = [];
+            for (let i = 11; i >= 0; i--) {
+                const d = new Date(t.getTime() - i * 7 * 864e5), k = 11 - i;
+                hist.push({ semaine: 'S' + k, genere_le: iso(d), etat: k === 7 ? 'partielle' : 'complete', ia_vues_7j: 150 + 9 * k, contournements_7j: k % 3,
+                    sites: { 'blog.example.org': { score: 80 + 2 * k > 100 ? 100 : 80 + 2 * k, indexes: k > 3 ? 5 : 4, pages: 12 + k, fuites: 0 },
+                             'wiki.example.org': { score: 70 - (k > 8 ? 7 : 0), indexes: 2, pages: 3 + (k > 5 ? 1 : 0), fuites: k > 8 ? 1 : 0 },
+                             'prive.example.org': { score: 100, indexes: 0, pages: 0, fuites: 0 } } });
+            }
+            return { en_cours: false, moteurs: MOTEURS, bareme: { indexation: 40, fichiers: 30, fuites: 20, plan: 10 },
+                ia: { ia_vues_7j: 214, contournements_7j: 6, ia_par_jour: [22, 31, 28, 40, 25, 33, 35], contournements_par_jour: [0, 1, 0, 2, 1, 0, 2] },
+                historique: hist,
+                releve: { etat: 'partielle', genere_le: iso(t), motifs: ['1 site(s) non testé(s) : plafond de 3 requêtes par passe'], requetes_searxng: 3, plafond: 3, pause_s: 5, sites } };
+        }
+
+        // ---------- chargement ----------
+        async function charger() {
+            $('demo').hidden = !DEMO;
+            if (DEMO) { VUE = demo(); SESSION_OK = true; $('erreur').hidden = true; }
+            else {
+                try { VUE = await lire(API + '/visibilite'); SESSION_OK = true; $('erreur').hidden = true; }
+                catch (e) {
+                    VUE = null; SESSION_OK = !(e.statut === 401 || e.statut === 403);
+                    $('erreur').hidden = !SESSION_OK; $('erreur').textContent = 'Impossible de lire le relevé de visibilité (API du WAF arrêtée ou injoignable).';
+                }
+            }
+            rendre();
+        }
+
+        // ---------- mini-séries ----------
+        function barres(svg, serie, couleur, largeur, opts) {
+            svg.replaceChildren();
+            const o = opts || {}, vals = (serie || []).map(v => (v === null || v === undefined) ? null : v);
+            if (!vals.length || vals.every(v => v === null)) return null;
+            const max = Math.max(o.max || 1, ...vals.filter(v => v !== null)), l = largeur / vals.length, h0 = o.hauteur || 22;
+            vals.forEach((v, i) => {
+                if (v === null) return;
+                const h = Math.max(v ? 2 : 1, (h0 - 2) * v / max), r = document.createElementNS(SVG, 'rect');
+                r.setAttribute('x', (i * l + 1).toFixed(1)); r.setAttribute('width', Math.max(1, l - 2).toFixed(1)); r.setAttribute('y', (h0 - h).toFixed(1)); r.setAttribute('height', h.toFixed(1));
+                r.setAttribute('fill', couleur); r.setAttribute('fill-opacity', i === vals.length - 1 ? '1' : (v === max ? '.85' : '.5'));
+                if (o.partiels && o.partiels[i]) { r.setAttribute('fill-opacity', '.25'); r.setAttribute('stroke', couleur); r.setAttribute('stroke-dasharray', '2 2'); }
+                svg.appendChild(r);
+            });
+            return max;
+        }
+        function tendance(span, serie, inverse) {
+            span.textContent = ''; span.className = 'tend' + (inverse ? ' inv' : '');
+            const v = (serie || []).filter(x => x !== null && x !== undefined);
+            if (v.length < 2) return;
+            const d = v[v.length - 1] - v[v.length - 2], r = Math.round(d * 10) / 10;
+            span.textContent = d > 0 ? '▲ +' + r : d < 0 ? '▼ ' + r : '＝ 0';
+            span.classList.add(d > 0 ? 'haut' : d < 0 ? 'bas' : 'egal');
+        }
+        function moyenne(l) { const v = l.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; }
+        function historique12() { return ((VUE && VUE.historique) || []).slice(-12); }
+        function serieSemaine(fn) { return historique12().map(h => { const s = Object.values(h.sites || {}); return s.length ? fn(s, h) : null; }); }
+        function titre(elm, base, pic) { elm.title = base.split(' Pic')[0] + (pic === null || pic === undefined ? '' : ' Pic : ' + pic + '.'); }
+
+        // ---------- rendu ----------
+        function rendre() {
+            $('session').hidden = SESSION_OK;
+            const r = VUE && VUE.releve, etat = $('etat');
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
+            else if (!VUE) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
+            else if (VUE.en_cours) { etat.className = 'actif cours'; etat.textContent = 'PASSE EN COURS'; }
+            else if (!r) { etat.className = 'actif neutre'; etat.textContent = 'JAMAIS MESURÉ'; }
+            else if (r.etat === 'complete') { etat.className = 'actif'; etat.textContent = 'À JOUR'; }
+            else if (r.etat === 'partielle') { etat.className = 'actif att'; etat.textContent = 'PARTIEL'; }
+            else { etat.className = 'actif hors'; etat.textContent = 'DÉGRADÉ'; }
+            $('maj').textContent = r && r.genere_le ? 'Passe du ' + new Date(r.genere_le).toLocaleString('fr-FR') : '—';
+            $('relancer').disabled = !VUE || !!VUE.en_cours || CONFIRM;
+            const t = r && r.tentative;
+            $('tentative').hidden = !t;
+            if (t) $('tentative').textContent = 'Dernière tentative (' + new Date(t.genere_le).toLocaleString('fr-FR') + ') ' + (t.etat === 'degradee' ? 'dégradée' : 'partielle') + ' : ' + ((t.motifs || []).join(' ; ') || 'motif inconnu') + '. Le relevé complet précédent est gardé ci-dessous.';
+            $('motifs').hidden = !(r && r.motifs && r.motifs.length);
+            if (r && r.motifs && r.motifs.length) $('motifs').textContent = (r.etat === 'complete' ? 'Note : ' : 'Relevé ' + (r.etat === 'partielle' ? 'partiel' : 'dégradé') + ' : ') + r.motifs.join(' ; ') + '.';
+            rendreTuiles(r); rendreSites(r); rendreMultiples(); rendreConfirmation();
+            annoncer();
+        }
+        function rendreTuiles(r) {
+            const sites = (r && r.sites) || null;
+            $('tSites').textContent = sites ? sites.length : '—';
+            $('sSites').textContent = r ? (r.requetes_searxng !== undefined ? r.requetes_searxng + ' requête(s), plafond ' + nb(r.plafond) : 'testés cette passe') : 'testés cette passe';
+            const sc = sites ? moyenne(sites.map(s => s.score)) : null;
+            $('tScore').textContent = nb(sc); $('cScore').className = 'tuile ' + (sc === null ? '' : sc >= 80 ? 'ok' : sc >= 50 ? 'att' : 'hors');
+            const serieScore = serieSemaine(s => moyenne(s.map(x => x.score))), partiels = historique12().map(h => h.etat !== 'complete');
+            titre($('cScore'), $('cScore').title, barres($('gScore'), serieScore, 'var(--cyan)', 120, { max: 100, partiels })); tendance($('dScore'), serieScore);
+            const mes = sites ? sites.filter(s => s.indexes !== null && s.indexes !== undefined) : [];
+            $('tIdx').textContent = sites && mes.length ? mes.filter(s => s.indexes > 0 && s.reglage_moteurs !== 'refuser').length + ' / ' + mes.filter(s => s.reglage_moteurs !== 'refuser').length : '—';
+            const serieIdx = serieSemaine(s => s.filter(x => x.indexes > 0).length);
+            titre($('cIdx'), $('cIdx').title, barres($('gIdx'), serieIdx, 'var(--vert)', 120, { partiels })); tendance($('dIdx'), serieIdx);
+            const mesF = sites ? sites.filter(s => Array.isArray(s.fuites)) : [], nf = mesF.length ? mesF.reduce((a, s) => a + s.fuites.length, 0) : null;
+            $('tFuites').textContent = nb(nf); $('cFuites').className = 'tuile ' + (nf === null ? '' : nf ? 'hors' : 'ok');
+            const serieF = serieSemaine(s => { const m = s.filter(x => x.fuites !== null && x.fuites !== undefined); return m.length ? m.reduce((a, x) => a + x.fuites, 0) : null; });
+            titre($('cFuites'), $('cFuites').title, barres($('gFuites'), serieF, 'var(--rouge)', 120, { partiels })); tendance($('dFuites'), serieF, true);
+            const ia = VUE && VUE.ia;
+            $('tIa').textContent = nb(ia && ia.ia_vues_7j); $('tCont').textContent = nb(ia && ia.contournements_7j);
+            $('cCont').className = 'tuile ' + (ia && ia.contournements_7j ? 'att' : (ia && ia.contournements_7j === 0 ? 'ok' : ''));
+            titre($('cIa'), $('cIa').title, barres($('gIa'), ia && ia.ia_vues_7j !== null ? ia.ia_par_jour : null, 'var(--cyan)', 70));
+            titre($('cCont'), $('cCont').title, barres($('gCont'), ia && ia.contournements_7j !== null ? ia.contournements_par_jour : null, 'var(--orange)', 70));
+        }
+        function puceFichier(cle, libelle, f) {
+            const e = f && f.etat, p = el('span', 'puce ' + (e === 'ok' ? 'ok' : e === 'ecart' ? 'ecart' : e === 'sans_objet' ? 'so' : 'nd'),
+                (e === 'ok' ? '✓ ' : e === 'ecart' ? '⚠ ' : e === 'sans_objet' ? '∅ ' : '— ') + libelle);
+            p.title = libelle + ' : ' + ((f && f.motif) || 'non vérifié'); return p;
+        }
+        function scoreCase(s) {
+            const c = el('div', 'score');
+            const serie = historique12().map(h => (h.sites && h.sites[s.site] && h.sites[s.site].score !== undefined) ? h.sites[s.site].score : null);
+            const g = document.createElementNS(SVG, 'svg'); g.setAttribute('viewBox', '0 0 56 20'); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('aria-hidden', 'true');
+            barres(g, serie, 'var(--cyan)', 56, { max: 100, hauteur: 20 }); c.appendChild(g);
+            const d = el('span'); tendance(d, serie); c.appendChild(d);
+            if (s.partiel) { const p = el('span', 'partiel', 'partiel'); p.title = 'Non mesuré : ' + (s.non_mesure || []).join(', ') + '. Score ramené sur 100 à partir des parties mesurées.'; c.appendChild(p); }
+            const b = el('b', s.score === null || s.score === undefined ? '' : s.score >= 80 ? 'bon' : s.score >= 50 ? 'moyen' : 'faible', nb(s.score));
+            b.title = 'Score sur 100 (formule sous le tableau). Tendance : 12 semaines.'; c.appendChild(b);
+            return c;
+        }
+        function rendreSites(r) {
+            const l = $('lSites');
+            l.querySelectorAll('details.site[open]').forEach(d => OUVERTS.add(d.dataset.site));
+            l.replaceChildren();
+            const sites = (r && r.sites) || null;
+            $('nSites').textContent = sites ? sites.length + ' site(s)' : '';
+            if (!sites || !sites.length) { l.appendChild(el('div', 'vide', !VUE ? '—' : !r ? 'Aucun relevé encore : la première passe part dans la semaine, ou maintenant avec ▶ Relancer.' : 'Aucun site public dans la table de routes du WAF.')); return; }
+            sites.forEach(s => {
+                const d = el('details', 'site'); d.dataset.site = s.site; if (OUVERTS.has(s.site)) d.open = true;
+                d.addEventListener('toggle', () => { if (d.open) OUVERTS.add(s.site); else OUVERTS.delete(s.site); annoncer(); });
+                const sm = el('summary');
+                sm.appendChild(el('span', 'nom', s.site));
+                const cf = el('div', 'cel'); cf.appendChild(el('span', 'et', 'Fichiers servis'));
+                FICHIERS.forEach(([k, lib]) => cf.appendChild(puceFichier(k, lib, (s.fichiers || {})[k]))); sm.appendChild(cf);
+                const ci = el('div', 'cel'); ci.appendChild(el('span', 'et', 'Indexé'));
+                const inv = s.reglage_moteurs === 'refuser';
+                MOTEURS.forEach(m => { const v = (s.moteurs || {})[m], p = el('span', 'past' + (v === null || v === undefined ? ' muet' : v > 0 ? ' oui' : ' non') + (inv ? ' inv' : ''), COURT[m]);
+                    p.title = NOM[m] + ' : ' + (v === null || v === undefined ? '— (muet ou non testé)' : v + ' résultat(s)') + (inv ? ' — moteurs refusés pour ce site' : ''); ci.appendChild(p); });
+                ci.appendChild(el('span', '', s.indexes === null || s.indexes === undefined ? '—/5' : s.indexes + '/5')); sm.appendChild(ci);
+                const cp = el('div', 'cel'); cp.appendChild(el('span', 'et', 'Pages')); cp.appendChild(el('span', '', nb(s.pages))); sm.appendChild(cp);
+                const cia = el('div', 'cel'); cia.appendChild(el('span', 'et', 'IA')); const pi = el('span', 'puce ' + (s.reglage_ia === 'refuser' ? 'ok' : 'so'), s.reglage_ia === 'refuser' ? 'refusées' : s.reglage_ia === 'admettre' ? 'admises' : '—');
+                pi.title = 'Réglage des robots d’IA pour ce site (Annonce publique). Les passages sont comptés pour toute la box (tuiles du haut).'; cia.appendChild(pi); sm.appendChild(cia);
+                sm.appendChild(scoreCase(s));
+                d.appendChild(sm);
+                d.appendChild(detailSite(s, r));
+                l.appendChild(d);
+            });
+        }
+        function detailSite(s, r) {
+            const z = el('div', 'detail');
+            const rc = s.recommandations || [];
+            const b1 = el('div'); b1.appendChild(el('h4', '', 'Recommandations'));
+            if (!rc.length) b1.appendChild(el('p', 'expl', s.teste === false ? 'Site non testé cette passe (' + (s.searxng || '—') + ') : pas de recommandation sur l’indexation.' : 'Rien à signaler cette semaine.'));
+            else { const ul = el('ul', 'reco'); rc.forEach(x => ul.appendChild(el('li', x.niveau, x.texte))); b1.appendChild(ul); }
+            z.appendChild(b1);
+            const b2 = el('div'); b2.appendChild(el('h4', '', 'Fichiers servis (vérifiés en local par le WAF)'));
+            const uf = el('ul', 'fich'); FICHIERS.forEach(([k, lib]) => { const f = (s.fichiers || {})[k]; uf.appendChild(el('li', '', (f && f.etat === 'ok' ? '✓ ' : f && f.etat === 'ecart' ? '⚠ ' : f && f.etat === 'sans_objet' ? '∅ ' : '— ') + lib + ' : ' + ((f && f.motif) || 'non vérifié'))); });
+            b2.appendChild(uf); z.appendChild(b2);
+            const b3 = el('div'); b3.appendChild(el('h4', '', 'Vu par chaque moteur · passe du ' + (r.genere_le ? new Date(r.genere_le).toLocaleString('fr-FR') : '—') + ' · SearXNG : ' + (s.searxng || '—')));
+            const fuites = new Set((s.fuites || []).map(f => f.url));
+            MOTEURS.forEach(m => {
+                const v = (s.moteurs || {})[m], res = (s.resultats || []).filter(x => (x.moteurs || []).includes(m));
+                const dm = el('details', 'moteur'), sm = el('summary');
+                sm.appendChild(el('b', '', NOM[m])); sm.appendChild(el('span', 'expl', v === null || v === undefined ? '— muet ou non testé' : v + ' résultat(s) sur le site'));
+                dm.appendChild(sm);
+                if (!res.length) dm.appendChild(el('p', 'expl', v === null || v === undefined ? 'Aucune réponse de ce moteur : rien à montrer (ce n’est pas un zéro).' : 'Aucun résultat retenu pour ce moteur.'));
+                else { const ul = el('ul', 'res'); res.forEach(x => { const li = el('li', fuites.has(x.url) ? 'fuite' : ''); li.appendChild(el('div', 't', (fuites.has(x.url) ? '⚠ fuite · ' : '') + (x.titre || '(sans titre)'))); li.appendChild(el('div', 'u', x.url)); if (x.extrait) li.appendChild(el('div', 'x', x.extrait)); ul.appendChild(li); }); dm.appendChild(ul); }
+                dm.addEventListener('toggle', annoncer);
+                b3.appendChild(dm);
+            });
+            z.appendChild(b3);
+            return z;
+        }
+        function rendreMultiples() {
+            const z = $('multiples'); z.replaceChildren();
+            const h = historique12(), partiels = h.map(x => x.etat !== 'complete');
+            const series = [
+                ['Score moyen', serieSemaine(s => moyenne(s.map(x => x.score))), 'var(--cyan)', false, 100],
+                ['Sites indexés', serieSemaine(s => s.filter(x => x.indexes > 0).length), 'var(--vert)', false, 1],
+                ['Pages vues', serieSemaine(s => { const m = s.filter(x => x.pages !== null && x.pages !== undefined); return m.length ? m.reduce((a, x) => a + x.pages, 0) : null; }), 'var(--violet)', false, 1],
+                ['Fuites', serieSemaine(s => { const m = s.filter(x => x.fuites !== null && x.fuites !== undefined); return m.length ? m.reduce((a, x) => a + x.fuites, 0) : null; }), 'var(--rouge)', true, 1]];
+            $('nSemaines').textContent = h.length ? h.length + ' semaine(s) de relevé, une barre par semaine' : 'aucun relevé hebdomadaire encore';
+            series.forEach(([nom, serie, coul, inv, max]) => {
+                const c = el('div', 'multiple'), lig = el('div', 'l'), gauche = el('span', '', nom), d = el('span');
+                const der = serie.filter(v => v !== null && v !== undefined).slice(-1)[0];
+                gauche.appendChild(el('b', '', ' ' + nb(der))); lig.appendChild(gauche); tendance(d, serie, inv); lig.appendChild(d); c.appendChild(lig);
+                const g = document.createElementNS(SVG, 'svg'); g.setAttribute('viewBox', '0 0 120 38'); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('aria-hidden', 'true');
+                const pic = barres(g, serie, coul, 120, { max, hauteur: 38, partiels }); c.appendChild(g);
+                c.title = nom + ' par semaine.' + (pic === null ? ' Aucune mesure.' : ' Pic : ' + pic + '.');
+                const axe = el('div', 'axe'); axe.appendChild(el('span', '', h.length ? new Date(h[0].genere_le).toLocaleDateString('fr-FR') : '—')); axe.appendChild(el('span', '', h.length ? new Date(h[h.length - 1].genere_le).toLocaleDateString('fr-FR') : '—')); c.appendChild(axe);
+                z.appendChild(c);
+            });
+        }
+
+        // ---------- relance : confirmation intégrée, jamais de dialogue natif ----------
+        function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
+        function rendreConfirmation() {
+            const z = $('conf'); z.replaceChildren();
+            if (!CONFIRM) { z.hidden = true; return; }
+            z.hidden = false;
+            const t = el('strong', '', 'Lancer une passe de visibilité maintenant ?'); t.id = 'confTitre'; z.appendChild(t);
+            const n = VUE && VUE.releve && VUE.releve.sites ? VUE.releve.sites.length : null;
+            z.appendChild(el('p', '', 'Une requête « site: » par site public' + (n === null ? '' : ' (' + n + ' site(s) au dernier relevé)') + ', envoyée au SearXNG local et espacée de quelques secondes, plus la vérification locale des fichiers servis. Durée : quelques minutes. La demande est écrite au journal d’audit.'));
+            const bout = el('div', 'bout'), ok = el('button', 'btn prim', 'Confirmer'), ko = el('button', 'btn', 'Annuler');
+            ok.type = ko.type = 'button';
+            ok.addEventListener('click', () => { CONFIRM = false; rendre(); relancer(); });
+            ko.addEventListener('click', () => { CONFIRM = false; rendre(); });
+            bout.appendChild(ok); bout.appendChild(ko); z.appendChild(bout);
+            ok.focus();
+        }
+        $('relancer').addEventListener('click', () => { CONFIRM = true; $('retour').hidden = true; rendre(); });
+        async function relancer() {
+            if (DEMO) { retour(false, 'Démonstration : aucune passe n’est lancée (action inerte).'); return; }
+            try {
+                const r = await fetch(API + '/visibilite/relancer', { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }) });
+                if (!r.ok) { retour(false, r.status === 401 || r.status === 403 ? 'Refusé : session administrateur requise.' : 'Refusé : la passe n’a pas pu être lancée (HTTP ' + r.status + ').'); return; }
+                retour(true, 'Passe lancée : le relevé se met à jour dans quelques minutes.');
+                if (VUE) VUE.en_cours = true; rendre();
+            } catch (e) { retour(false, 'Serveur injoignable : aucune passe lancée.'); }
+        }
+
+        // ---------- hauteur annoncée à l'hôte (iframes) ----------
+        function annoncer() {
+            try { parent.postMessage({ sbxVue: Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom + scrollY), onglet: 'visibilite' }, location.origin); } catch (e) { /* hors iframe */ }
+        }
+        if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
+        addEventListener('resize', annoncer);
+        $('formule').addEventListener('toggle', annoncer);
+        $('rafraichir').addEventListener('click', charger);
+
+        charger();
+        // Pas d'actualisation onglet masqué, en démonstration ou pendant une confirmation ; plus fréquente pendant une passe.
+        setInterval(() => { if (document.hidden || DEMO || CONFIRM) return; if (VUE && VUE.en_cours) charger(); }, 15000);
+        setInterval(() => { if (document.hidden || DEMO || CONFIRM) return; charger(); }, 300000);
+    </script>
+</body>
+</html>
