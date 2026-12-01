@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — Visibilité : repli HTML, rotation, nœuds injoignables, raisons des moteurs muets (closes #4163, closes #4165)
+
+- PR #4164, secubox-waf-ng 1.74.0 + secubox-haproxy 1.14.1 : sbxwaf sert le fichier public par défaut aussi sur 410 et sur un 200 HTML (repli « tout chemin → index.html » des applications) ; rotation des sites interrogés ; amont sauté après 2 délais ; raison SearXNG des moteurs muets affichée ; page « Annonce publique » vérifiée sans défaut (`ia = "admettre"` sur gk2 = choix du propriétaire).
+- PR #4166, secubox-waf-ng 1.74.1 : la passe échouait en 3 s (verrou 0640 d'un autre compte ouvert en O_RDWR) ; verrou en lecture seule, test qui reproduit le cas.
+- Déployé gk2, passe 12:22→12:28 (succès, partielle, 5 min au lieu de 13) : robots.txt sans Content-Signal 182 → 7 ; 9 sites gk1 sautés (nœud 10.10.0.8:9080) ; 0 fuite ; moteurs muets avec leur raison : Google et Qwant « accès refusé », DuckDuckGo « CAPTCHA », Brave « trop de requêtes » — seul Bing répond depuis gk2. 241 sites non interrogés : la rotation prend le relais aux passes suivantes.
+
 ## 2026-12-01 — /vhost/ : onglet « Visibilité », 1re passe réelle (closes #4160)
 
 - PR #4162, secubox-waf-ng 1.73.0 (arm64) + secubox-haproxy 1.14.0 : passe hebdomadaire (minuterie lundi 04:32, relance POST require_jwt + audit) qui teste les fichiers publics servis, l'indexation `site:` sur 5 moteurs via le SearXNG local, les fuites, les IA ; score 0–100 (partiel si non mesuré), double tampon, historique borné ; page `/vhost/visibilite.html`.
