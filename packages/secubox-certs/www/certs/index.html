@@ -150,8 +150,6 @@
             <button type="button" role="tab" id="o-bientot" data-t="bientot" aria-selected="false" aria-controls="t-certs">À renouveler</button>
             <button type="button" role="tab" id="o-sains" data-t="sains" aria-selected="false" aria-controls="t-certs">Sains</button>
             <button type="button" role="tab" id="o-inconnus" data-t="inconnus" aria-selected="false" aria-controls="t-certs">Illisibles</button>
-            <button type="button" role="tab" id="o-metriques" data-t="metriques" aria-selected="false" aria-controls="t-metriques">Métriques</button>
-            <button type="button" role="tab" id="o-attaques" data-t="attaques" aria-selected="false" aria-controls="t-attaques">Attaques</button>
         </div>
 
         <section id="t-certs" role="tabpanel" class="pan">
@@ -170,22 +168,6 @@
             <dl class="kv"><dt>Domaine</dt><dd class="mono" id="dDomaine">—</dd><dt>Origine</dt><dd id="dOrigine">—</dd><dt>État</dt><dd id="dEtat">—</dd><dt>Fin de validité</dt><dd id="dFin">—</dd><dt>Jours restants</dt><dd id="dJours">—</dd>
                 <dt>Émetteur</dt><dd id="dEmetteur">—</dd><dt>Fichier</dt><dd class="mono" id="dFichier">—</dd><dt>Taille</dt><dd id="dTaille">—</dd><dt>Modifié</dt><dd id="dModifie">—</dd><dt>Attaques</dt><dd id="dAttaques">—</dd></dl>
             <div class="bout" style="margin-top:10px"><button class="btn prim" id="dRenouvelle" type="button">Renouveler</button><button class="btn danger" id="dRevoque" type="button">Révoquer</button></div>
-        </section>
-
-        <section id="t-metriques" role="tabpanel" class="grille" hidden>
-            <div class="pan"><h3>Visites <i>journal HAProxy</i></h3>
-                <div class="gros" id="mVisites">—</div><div class="note" style="margin:2px 0 8px">lignes du journal, au total</div>
-                <dl class="kv"><dt>Aujourd’hui</dt><dd id="mVisitesJour">—</dd></dl>
-                <p class="note">Compte de lignes du journal HAProxy (total et lignes du jour), pas de visiteurs uniques ; l’API ne fournit pas de visites par domaine.</p></div>
-            <div class="pan"><h3>Attaques <i>journal WAF</i></h3>
-                <div class="gros" id="mAttaques">—</div><div class="note" style="margin:2px 0 8px">entrées du journal des menaces, au total</div>
-                <dl class="kv"><dt>Aujourd’hui</dt><dd id="mAttaquesJour">—</dd><dt>Adresses distinctes</dt><dd id="mIps">—</dd></dl>
-                <p class="note">Journal absent ou vide : l’API répond aussi 0 ; la page ne peut pas distinguer « aucune attaque » de « journal absent ».</p></div>
-        </section>
-
-        <section id="t-attaques" role="tabpanel" class="grille" hidden>
-            <div class="pan"><h3>Catégories d’attaque les plus fréquentes <i>top 5</i></h3><div id="topCategories"></div></div>
-            <div class="pan"><h3>Domaines les plus ciblés <i>top 5</i></h3><div id="topCibles"></div></div>
         </section>
     </div></div></main>
 
@@ -313,27 +295,6 @@
                 tr.appendChild(ac); tb.appendChild(tr);
             });
         }
-        function rendreMetriques() {
-            const s = METR && METR.summary ? METR.summary : null;
-            const v = k => s ? nombre(s[k]) : '—';
-            $('mVisites').textContent = v('total_visits'); $('mVisitesJour').textContent = v('today_visits');
-            $('mAttaques').textContent = v('total_attacks'); $('mAttaquesJour').textContent = v('today_attacks'); $('mIps').textContent = v('blocked_ips');
-            // Catégories
-            const cats = $('topCategories'); cats.replaceChildren();
-            const entrees = s && s.top_categories ? Object.entries(s.top_categories).sort((a, b) => b[1] - a[1]).slice(0, 5) : [];
-            barres(cats, entrees, s ? 'Aucune catégorie enregistrée' : '—');
-            const cibles = $('topCibles'); cibles.replaceChildren();
-            const doms = METR && Array.isArray(METR.domains) ? METR.domains.filter(d => d.attacks_total > 0).sort((a, b) => b.attacks_total - a.attacks_total).slice(0, 5).map(d => [d.domain, d.attacks_total]) : [];
-            barres(cibles, doms, METR ? 'Aucune attaque enregistrée sur ces domaines' : '—');
-        }
-        function barres(zone, entrees, videTxt) {
-            if (!entrees.length) { zone.appendChild(el('div', 'vide', videTxt)); return; }
-            const max = Math.max(...entrees.map(e => e[1]), 1);
-            entrees.forEach(([nom, n]) => {
-                const l = el('div', 'ligne'); l.appendChild(el('span', 'nom', nom)); l.appendChild(el('span', 'val', nombre(n)));
-                const b = el('div', 'barre'), i = document.createElement('b'); i.style.width = Math.max(2, Math.round(100 * n / max)) + '%'; b.appendChild(i); l.appendChild(b); zone.appendChild(l);
-            });
-        }
         function rendreDetail() {
             const p = $('detail');
             const c = DETAIL && CERTS ? CERTS.find(x => x.domain === DETAIL) : null;
@@ -346,7 +307,7 @@
             $('dEmetteur').textContent = emetteur(c); $('dFichier').textContent = tiret(c.file); $('dTaille').textContent = tailleKo(c.size); $('dModifie').textContent = date10(c.modified);
             $('dAttaques').textContent = a ? nombre(a.attacks_total) + ' au total, ' + nombre(a.attacks_today) + ' aujourd’hui' : '—';
         }
-        function rendre() { rendreTuiles(); majOrigines(); rendreListe(); rendreMetriques(); rendreDetail(); annoncer(); }
+        function rendre() { rendreTuiles(); majOrigines(); rendreListe(); rendreDetail(); annoncer(); }
 
         // ----- Chargement -----
         async function charger() {
@@ -465,9 +426,7 @@
         function onglet(nom) {
             TAB = nom;
             document.querySelectorAll('.onglets [role=tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === nom)));
-            const certs = !['metriques', 'attaques'].includes(nom);
-            $('t-certs').hidden = !certs; $('t-metriques').hidden = nom !== 'metriques'; $('t-attaques').hidden = nom !== 'attaques';
-            if (certs) rendreListe();
+            rendreListe();
             annoncer();
         }
         document.querySelectorAll('.onglets [role=tab]').forEach(b => b.addEventListener('click', () => onglet(b.dataset.t)));

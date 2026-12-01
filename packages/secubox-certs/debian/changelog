@@ -1,3 +1,11 @@
+secubox-certs (1.3.5-1~trixie1) trixie; urgency=medium
+
+  * Page /certs/ (ref #4147) : onglets « Métriques » et « Attaques » retirés, vides sur gk2.
+    Non repris : leurs panneaux (visites HAProxy, attaques WAF, tops). La tuile « Attaques du jour »
+    et la colonne « Attaques » de la liste restent. Aucune route d'API changée.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 08:04:40 +0100
+
 secubox-certs (1.3.4-1~bookworm1) bookworm; urgency=medium
 
   * Suite de 1.3.3 (ref #2874) : `acme.sh --renew` ignore `-w` et rejoue le webroot memorise dans la conf du domaine, donc le defi tombait encore dans /var/www/<domaine> (404 reel sur apt.secubox.in). `certsctl renew` reecrit `Le_Webroot` dans la conf du domaine avant le renouvellement.

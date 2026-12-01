@@ -95,8 +95,7 @@ def test_tuiles_et_tableau_viennent_de_l_api(navigateur):
     p.click("#o-expires"); assert p.locator("#bCerts tr").count() == 1 and "d.example.org" in p.inner_text("#bCerts")
     p.click("#o-inconnus"); assert p.locator("#bCerts tr").count() == 1 and "e.example.org" in p.inner_text("#bCerts")
     p.click("#o-bientot"); assert p.locator("#bCerts tr").count() == 2
-    p.click("#o-metriques"); assert p.is_visible("#t-metriques") and not p.is_visible("#t-certs") and p.inner_text("#mIps") == "9"
-    p.click("#o-attaques"); assert "Injection SQL" in p.inner_text("#topCategories") and "b.example.org" in p.inner_text("#topCibles")
+    assert p.locator("#o-metriques, #o-attaques, #t-metriques, #t-attaques").count() == 0   # onglets vides retirés (#4147)
     assert err == []
     ctx.close()
 
