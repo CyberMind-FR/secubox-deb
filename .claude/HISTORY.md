@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — Portail : conteneurs et HAProxy ; metrics ne se désactive plus à la mise à jour (closes #4154, closes #4174)
+
+- PR #4173, secubox-metrics 1.33.3 : « Conteneurs LXC actifs » compté par cgroup v2 (`lxc-ls` exige root, le service tourne sous secubox → 0) ; HAProxy : repli sur `/run/haproxy.pid` quand systemctl dépasse 5 s sous charge. Déployé gk2 : Portail 8 conteneurs, HAProxy ok.
+- PR #4175, secubox-metrics 1.33.4 : le prerm désactivait secubox-metrics et geoipupdate.timer à CHAQUE mise à jour, et le postinst (deb-systemd-helper) ne recréait pas le lien → service éteint au redémarrage (cause du 30/11). Disable seulement sur remove, réarmement par systemctl enable, boucles des composants absorbés ×3 → ×1. Déployé gk2 : les deux unités « enabled ».
+- Même défaut dans 23 autres prerm : #4176.
+
 ## 2026-12-01 — SearXNG monté au commit ac80ddb (closes #4171)
 
 - PR #4172, secubox-metanews 0.6.6 (arm64) : commit figé 3e95f6c (05/11) → ac80ddb (30/11) ; exigences régénérées (37 roues, empreintes, aarch64 + x86_64) ; régression amont évitée : `general.contact_url` requis par wikipedia/wikidata/openstreetmap (#6870) → `searxng.contact_url`.
