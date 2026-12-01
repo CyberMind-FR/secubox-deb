@@ -1,3 +1,11 @@
+secubox-metrics (1.33.4-1~trixie1) trixie; urgency=medium
+
+  * Mise à jour (ref #4174) : le prerm ne désactive plus secubox-metrics ni geoipupdate.timer à
+    chaque mise à jour (seulement à la suppression) ; le postinst réarme par systemctl enable
+    (deb-systemd-helper ne recréait pas le lien) ; composants absorbés lancés une fois, pas trois.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 13:41:35 +0100
+
 secubox-metrics (1.33.3-1~trixie1) trixie; urgency=medium
 
   * Portail (ref #4154) : « Conteneurs LXC actifs » compté par cgroup v2 (lxc.payload.*) ; lxc-ls exige

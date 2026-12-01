@@ -1,27 +1,23 @@
 #!/bin/bash
 set -e
 
+# #4174 : on ARRÊTE sur remove, upgrade et deconfigure, mais on ne DÉSACTIVE que sur remove. Désactiver à chaque mise à
+# jour supprimait le lien wants : le service tournait encore après le postinst mais disparaissait au redémarrage (gk2, 30/11).
 case "$1" in
     remove|upgrade|deconfigure)
         systemctl stop secubox-geoipupdate.timer 2>/dev/null || true
         systemctl stop secubox-geoipupdate.service 2>/dev/null || true
-        systemctl disable secubox-geoipupdate.timer 2>/dev/null || true
         systemctl stop secubox-metrics.service || true
+        ;;
+esac
+case "$1" in
+    remove)
+        systemctl disable secubox-geoipupdate.timer 2>/dev/null || true
         systemctl disable secubox-metrics.service || true
         ;;
 esac
 
 #DEBHELPER#
-# Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
-for _s in /usr/lib/secubox/metrics/maintscripts/*.prerm; do
-  [ -f "$_s" ] && { sh "$_s" "$@" || echo "metrics : prerm de $(basename "$_s") en échec" >&2; }
-done
-
-# Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
-for _s in /usr/lib/secubox/metrics/maintscripts/*.prerm; do
-  [ -f "$_s" ] && { sh "$_s" "$@" || echo "metrics : prerm de $(basename "$_s") en échec" >&2; }
-done
-
 # Composants absorbés (#2050) : leurs scripts de maintenance, mêmes arguments.
 for _s in /usr/lib/secubox/metrics/maintscripts/*.prerm; do
   [ -f "$_s" ] && { sh "$_s" "$@" || echo "metrics : prerm de $(basename "$_s") en échec" >&2; }
