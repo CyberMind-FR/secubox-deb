@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — sbxwaf : fichiers publics par défaut, IA refusées et tracées (closes #4157)
+
+- PR #4158, secubox-waf-ng 1.71.0 (arm64). Sur 404 de l'amont, sbxwaf sert robots.txt (robots d'IA en Disallow: /, `/api/` fermé), humans.txt, et security.txt seulement si un contact est configuré (`/etc/secubox/waf/publics.toml`). Robots d'IA tracés (`ai_crawler`, action `ia`) ; lecture de robots.txt puis chemin interdit → `robots_contournement` (detect). Jamais de ban ; hors menaces (actord, campagnes, profils, stats, dossiers, indices).
+- Déployé gk2 : streamlit (sans robots.txt) → défaut (`X-Secubox-Public: defaut`) ; hall garde le sien ; humans 200 ; security.txt 404 (aucun contact) ; ClaudeBot → ligne `ia`, aucun ban.
+- Incident de déploiement : le postinst relance `secubox-waf` (API) ; arrêt lent sous charge 25, API injoignable ~45 s (10:10:15→10:11, panneaux WAF « Session requise » / « Impossible de lire le WAF »). sbxwaf a servi sans coupure.
+- Reste : assistant de génération dans le panneau /vhost/ (options expliquées, par vhost), contact security.txt, validation de la détection de contournement avant tout ban.
+
 ## 2026-12-01 — WAF : lire un fichier public n'est plus une attaque (closes #4155)
 
 - PR #4156, secubox-waf-ng 1.70.1 (arm64) : recon_crawler ne vise plus robots.txt, sitemap.xml, security.txt, humans.txt, favicon, /.well-known/ (robots légitimes bannis 24 h, 6 à 13 par jour). Restent crossdomain.xml, fichiers de version, .svn, .hg. Pas de reclassement (décision du propriétaire : métriques de sécurité non gonflées). Déployé gk2 : règles en place, trois lectures de robots.txt depuis trois adresses → 200 « inspected », aucun ban, admin 200.
