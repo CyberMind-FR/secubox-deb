@@ -10,7 +10,9 @@
 //
 //  1. Fichiers publics par défaut. Pour GET|HEAD /robots.txt, /humans.txt et
 //     /.well-known/security.txt, le WAF sert un défaut SEULEMENT si l'amont
-//     répond 404 : un fichier servi par le site reste prioritaire. Défauts dans
+//     répond 404 : un fichier servi par le site reste prioritaire. #4163 : 410,
+//     ou un 200 HTML (application à repli « tout chemin → index.html »), valent
+//     aussi « absent » ; un vrai fichier texte de l'amont reste intact. Défauts dans
 //     /usr/share/secubox/waf/publics/, surcharge dans /etc/secubox/waf/publics/.
 //     security.txt n'est servi que si un contact est configuré (publics.toml) :
 //     aucun contact inventé. #4159 : publics.toml règle aussi les robots d'IA
@@ -757,12 +759,40 @@ func rendrePublic(nom, brut string, rg reglagesPublics, host string, now time.Ti
 	return strings.NewReplacer(r...).Replace(brut), true
 }
 
+const publicsSondeHTML = 512 // octets lus pour reconnaître une page HTML servie à la place du fichier
+
+// absentDeLAmont (#4163) : l'amont n'a pas le fichier public demandé. 404 et 410,
+// mais aussi un 200 qui rend de l'HTML (Content-Type text/html, ou corps non
+// compressé commençant par <!DOCTYPE ou <html, lu de façon bornée) : c'est la page
+// d'accueil d'une application à repli, pas un robots.txt. Le corps sondé est
+// toujours rendu intact quand le fichier est bien celui du site.
+func absentDeLAmont(resp *http.Response) bool {
+	switch resp.StatusCode {
+	case http.StatusNotFound, http.StatusGone:
+		return true
+	case http.StatusOK:
+	default:
+		return false
+	}
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(resp.Header.Get("Content-Type"))), "text/html") {
+		return true
+	}
+	if resp.Body == nil || resp.Body == http.NoBody || resp.Header.Get("Content-Encoding") != "" {
+		return false
+	}
+	lu, _ := io.ReadAll(io.LimitReader(resp.Body, publicsSondeHTML))
+	resp.Body = corpsRelu{io.MultiReader(bytes.NewReader(lu), resp.Body), resp.Body}
+	debut := strings.ToLower(strings.TrimLeft(strings.TrimPrefix(string(lu), "\ufeff"), " \t\r\n"))
+	return strings.HasPrefix(debut, "<!doctype") || strings.HasPrefix(debut, "<html")
+}
+
 type corpsRelu struct {
 	io.Reader
 	io.Closer
 }
 
-// Remplacer est appelé dans ModifyResponse. Il remplace un 404 de l'amont sur un
+// Remplacer est appelé dans ModifyResponse. Il remplace un fichier absent de
+// l'amont (404, 410, ou page HTML à la place, voir absentDeLAmont) sur un
 // chemin public par le défaut, et mémorise la lecture de robots.txt (celui de
 // l'amont ou le défaut). Rend vrai si la réponse est désormais un défaut.
 func (p *Publics) Remplacer(resp *http.Response) bool {
@@ -779,7 +809,7 @@ func (p *Publics) Remplacer(resp *http.Response) bool {
 	if _, ok := fichiersPublics[chemin]; !ok {
 		return false
 	}
-	if resp.StatusCode == http.StatusNotFound {
+	if absentDeLAmont(resp) {
 		txt, ok := p.contenu(chemin, host)
 		if !ok {
 			return false
