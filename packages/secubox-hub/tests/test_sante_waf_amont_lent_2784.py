@@ -13,5 +13,6 @@ def test_la_page_distingue_un_amont_lent_d_un_waf_defaillant():
     assert "t.indetermine" in PAGE and "délai dépassé (amont lent)" in PAGE
 
 
-def test_le_message_defaillant_reste_pour_un_vrai_echec():
-    assert "défaillant — voir le détail" in PAGE and "entree && entree.ok ?" in PAGE
+def test_le_message_d_echec_nomme_le_test_fautif():
+    # #4149 : « défaillant — voir le détail » ne menait nulle part ; le verdict nomme le test en échec.
+    assert "voir le détail" not in PAGE and "en échec — " in PAGE and "entree && entree.ok" in PAGE

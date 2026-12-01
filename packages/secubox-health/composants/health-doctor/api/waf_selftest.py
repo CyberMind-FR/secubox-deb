@@ -31,13 +31,15 @@ ROUTES = Path("/etc/secubox/waf/haproxy-routes.json")
 IP_SIMULEE = "198.51.100.77"                    # TEST-NET-2 : jamais routée
 # Le témoin a sa propre adresse : les canaris font bannir IP_SIMULEE (catégories à ban dès la 1re touche), et un témoin
 # venu de la même adresse serait refusé au passage suivant, faux échec du contrôle vital (26/11).
-IP_TEMOIN = "198.51.100.78"
+IP_TEMOIN = "198.51.100.79"                     # .78 bannie 24 h le 01/12 par l'ancien témoin (#4149)
 UA = "SecuBox-WAF-SelfTest/1 (health-doctor)"
 VALIDITE_S = 300
 # Le témoin traverse le WAF JUSQU'À L'AMONT : sous charge (gk2 : charge ~14, mémoire 94 %) l'amont dépasse 5 s. Les canaris, eux, sont refusés par le WAF seul.
 DELAI_TEMOIN_S = 12.0
 
-TEMOIN = ("temoin", "requête saine", "/robots.txt")
+# Le témoin vise « / » : un chemin servi par tout vhost et qu'aucune catégorie ne vise. « /robots.txt » (jusqu'au 01/12) tombait sur
+# recon-001 (recon_crawler) : le témoin se faisait bannir lui-même et chaque tour suivant échouait pendant 24 h (#4149).
+TEMOIN = ("temoin", "requête saine", "/")
 CANARIS = (
     ("xss", "Cross-Site Scripting", "/?q=%3Cscript%3Ealert(1)%3C/script%3E"),
     ("sqli", "Injection SQL", "/?id=1%27%20UNION%20SELECT%20password%20FROM%20users--"),

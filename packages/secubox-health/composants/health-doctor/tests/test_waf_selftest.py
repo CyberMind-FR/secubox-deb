@@ -14,7 +14,7 @@ _spec.loader.exec_module(ws)
 
 
 def waf_sain(host, chemin):
-    return 200 if chemin == "/robots.txt" else 403
+    return 200 if chemin == ws.TEMOIN[2] else 403
 
 
 def test_choisir_host_public_et_inspecte():
@@ -77,7 +77,7 @@ def test_waf_arrete(tmp_path):
 # ---------- #2784 : un témoin qui expire sous charge n'est pas un WAF défaillant ----------
 
 def amont_lent(host, chemin):
-    if chemin == "/robots.txt":
+    if chemin == ws.TEMOIN[2]:
         raise TimeoutError("timed out")             # l'amont (nginx, service) ne répond pas dans le délai
     return 403                                      # le WAF, lui, refuse les canaris aussitôt
 
@@ -92,7 +92,7 @@ def test_un_temoin_qui_expire_alors_que_les_canaris_sont_bloques_est_un_waf_sain
 
 def test_un_temoin_qui_expire_ne_masque_pas_un_canari_non_bloque():
     def casse(host, chemin):
-        if chemin == "/robots.txt":
+        if chemin == ws.TEMOIN[2]:
             raise TimeoutError("timed out")
         return 200                                  # le WAF ne bloque plus rien
     r = ws.executer("h.x", casse)
@@ -103,7 +103,7 @@ def test_un_canari_qui_expire_est_un_echec():
     def un_canari_muet(host, chemin):
         if "script" in chemin:
             raise TimeoutError("timed out")
-        return 200 if chemin == "/robots.txt" else 403
+        return 200 if chemin == ws.TEMOIN[2] else 403
     r = ws.executer("h.x", un_canari_muet)
     assert r["ok"] is False
     assert [t["id"] for t in r["tests"] if not t["ok"]] == ["xss"]
@@ -116,7 +116,7 @@ def test_un_temoin_bloque_reste_un_faux_positif_meme_si_les_canaris_passent():
 
 def test_un_temoin_en_refus_de_connexion_n_est_pas_un_delai():
     def refus(host, chemin):
-        if chemin == "/robots.txt":
+        if chemin == ws.TEMOIN[2]:
             raise ConnectionRefusedError("refused")
         return 403
     r = ws.executer("h.x", refus)
@@ -188,7 +188,7 @@ def test_verifier_utilise_le_domaine_de_la_box(tmp_path, monkeypatch):
     monkeypatch.setattr(ws, "ROUTES", routes)
     monkeypatch.setattr(ws, "_domaine_de_la_box", lambda: "gk2.secubox.in")
     vus = []
-    ws.verifier(maintenant=5000.0, requete=lambda h, p: (vus.append(h), 200 if p == "/robots.txt" else 403)[1], ecoute=lambda: True, cache=tmp_path / "c.json")
+    ws.verifier(maintenant=5000.0, requete=lambda h, p: (vus.append(h), 200 if p == ws.TEMOIN[2] else 403)[1], ecoute=lambda: True, cache=tmp_path / "c.json")
     assert set(vus) == {"hall.gk2.secubox.in"}
 
 
@@ -213,3 +213,23 @@ def test_temoin_et_canaris_ont_des_adresses_distinctes(monkeypatch):
         ws._requete("hall.exemple.test", chemin)
     assert vus[ws.TEMOIN[2]] == ws.IP_TEMOIN
     assert all(vus[c] == ws.IP_SIMULEE for _, _, c in ws.CANARIS) and ws.IP_TEMOIN != ws.IP_SIMULEE
+
+
+def test_temoin_hors_de_toute_regle_du_waf_4149():
+    """Le témoin ne doit toucher AUCUN motif des règles livrées : sinon il se fait bannir et le contrôle échoue 24 h (#4149)."""
+    import json, re
+    from pathlib import Path
+    regles = Path(__file__).resolve().parents[4] / "secubox-waf-ng/composants/waf/config/waf-rules.json"
+    cats = json.loads(regles.read_text())["categories"]
+    touches = [(nom, m["id"]) for nom, c in cats.items() if c.get("enabled", True)
+               for m in c.get("patterns", []) if isinstance(m, dict) and m.get("pattern")
+               and (lambda r: r is not None and r.search(ws.TEMOIN[2]))(_compile(m["pattern"]))]
+    assert touches == [], touches
+
+
+def _compile(motif):
+    import re
+    try:
+        return re.compile(motif, re.I)
+    except re.error:
+        return None
