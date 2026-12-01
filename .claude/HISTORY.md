@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — /vhost/ : onglet « Visibilité », 1re passe réelle (closes #4160)
+
+- PR #4162, secubox-waf-ng 1.73.0 (arm64) + secubox-haproxy 1.14.0 : passe hebdomadaire (minuterie lundi 04:32, relance POST require_jwt + audit) qui teste les fichiers publics servis, l'indexation `site:` sur 5 moteurs via le SearXNG local, les fuites, les IA ; score 0–100 (partiel si non mesuré), double tampon, historique borné ; page `/vhost/visibilite.html`.
+- Déployé gk2, 1re passe 11:22→11:35 (succès, état « partielle ») : 281 sites, 40 requêtes (plafond), 0 fuite ; Google, DuckDuckGo et Qwant muets via SearXNG (seul Bing répond) ; 182 sites servent leur propre robots.txt sans Content-Signal ; 10 sites gk1 injoignables. Suites : #4163.
+
 ## 2026-12-01 — /vhost/ : onglet « Annonce publique », Content-Signal et TDMRep (closes #4159)
 
 - PR #4161, secubox-waf-ng 1.72.0 (arm64) + secubox-haproxy 1.13.0. Réglages `/etc/secubox/waf/publics.toml` (ia, moteurs, contact, langues, humains, politique_tdm, exceptions par vhost) écrits par `wafctl publics` (double tampon, audit), relus à chaud par sbxwaf (aucun redémarrage). robots.txt avec `Content-Signal`, `/.well-known/tdmrep.json` et en-tête `tdm-reservation: 1` quand les IA sont refusées. Pas de llms.txt (aide aux IA, pas un refus).
