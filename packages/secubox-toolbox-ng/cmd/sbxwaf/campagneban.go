@@ -100,7 +100,7 @@ func (c *CampagneBan) profilsDuJournal() map[string]*AttackerProfile {
 	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	for sc.Scan() {
 		var e logEntry
-		if json.Unmarshal(sc.Bytes(), &e) != nil || e.ClientIP == "" || e.Action == "robot" || e.Category == "robots" || estAutoTest(e.ClientIP, e.UserAgent) {
+		if json.Unmarshal(sc.Bytes(), &e) != nil || e.ClientIP == "" || ligneHorsMenace(&e) || estAutoTest(e.ClientIP, e.UserAgent) {
 			continue
 		}
 		if t, err := time.Parse(time.RFC3339, e.Timestamp); err == nil && t.Before(depuis) {

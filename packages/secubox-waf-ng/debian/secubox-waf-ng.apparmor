@@ -117,6 +117,13 @@
   /var/lib/GeoIP/GeoLite2-ASN.mmdb              r,
   /usr/share/secubox/waf/reseaux-classes.toml   r,
 
+  # ── Fichiers publics par défaut (#4157) ─────────────────────────────────
+  # Les trois défauts livrés, au fichier près ; la surcharge
+  # /etc/secubox/waf/publics/ et publics.toml sont couverts par /etc/secubox/waf/**.
+  /usr/share/secubox/waf/publics/robots.txt          r,
+  /usr/share/secubox/waf/publics/humans.txt          r,
+  /usr/share/secubox/waf/publics/security.txt.modele r,
+
   # ── Go runtime ───────────────────────────────────────────────────────────
   /proc/self/maps            r,
   /proc/self/status          r,

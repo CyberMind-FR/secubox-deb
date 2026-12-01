@@ -1,3 +1,31 @@
+secubox-waf-ng (1.71.0-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf (ref #4157) : fichiers publics par défaut. GET|HEAD /robots.txt, /humans.txt
+    et /.well-known/security.txt reçoivent un défaut SEULEMENT si le site répond 404 ;
+    un fichier servi par le site reste prioritaire. Défauts dans
+    /usr/share/secubox/waf/publics/, surcharge dans /etc/secubox/waf/publics/ (lus au
+    démarrage), {host} remplacé. robots.txt : robots d'IA en « Disallow: / », les
+    autres admis hors /api/. security.txt servi seulement si un contact est déclaré
+    dans /etc/secubox/waf/publics.toml (exemple livré) ; Expires = maintenant + 180 j.
+    Drapeaux --publics-dossiers ("" désactive) et --publics-config.
+  * sbxwaf : traçage des robots d'IA par User-Agent (liste unique robotsIA, qui écrit
+    aussi le robots.txt et nomme les IA de l'anti-robots) : ligne ai_crawler / ia /
+    info, une par adresse, robot et hôte et par heure. Jamais de ban, jamais émise
+    vers sbx-actord.
+  * sbxwaf : contournement de robots.txt en observation : adresse (+UA) qui a lu
+    robots.txt (celui du site ou le défaut) puis demande un chemin interdit → une
+    ligne robots_contournement / detect / low par adresse et règle sur 24 h, preuve
+    dans traits (date de lecture, règle, groupe, source). Mémoire en RAM bornée
+    (8192 entrées, LRU, 24 h). Jamais de ban.
+  * Les tableaux de bord (stats, dossiers par site, indices d'adresse) et les
+    campagnes/profils de sbxwaf écartent ces lignes : elles ne comptent pas comme
+    menaces.
+  * AppArmor : lecture des trois défauts de /usr/share/secubox/waf/publics/ seulement.
+  * Pas fait : aucun ban des IA ni des contournements (à décider après validation sur
+    gk2), pas de sitemap.xml générique, aucun affichage dédié dans la webui.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 09:55:50 +0100
+
 secubox-waf-ng (1.70.1-1~trixie1) trixie; urgency=medium
 
   * recon_crawler (ref #4155) : la lecture des fichiers publics n'est plus sanctionnée

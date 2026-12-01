@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# Fichiers publics servis par sbxwaf quand le site n'en sert pas (#4157).
+# Copier dans /etc/secubox/waf/publics.toml puis redémarrer secubox-waf-ng.
+# Sans `contact`, /.well-known/security.txt n'est PAS servi : aucun contact n'est inventé.
+# contact = ["mailto:securite@exemple.fr", "https://exemple.fr/contact-securite"]
+# langues = "fr, en"

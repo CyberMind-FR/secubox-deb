@@ -604,3 +604,11 @@ def test_etats_accessoires_hostiles(box):
     box.c["populations"].write_text(json.dumps({"populations": [{"nom_cible": ["x"], "famille": {}, "actives_24h": 3, "etat": "observee", "dernier": 5}]}))
     box.ecrire(ligne())
     assert box.passe()["liste"]["decisions"]["campagnes"]["a_bannir"] == 0
+
+
+def test_ia_et_contournement_robots_hors_couches_4157(box):
+    box.ecrire(ligne(), ligne(action="ia", category="ai_crawler", severity="info"),
+               ligne(action="detect", category="robots_contournement", severity="low"))
+    d = box.site()
+    assert d["totaux"] == {"arrete": 1, "refuse": 0, "detourne": 0, "passe": 0, "robots": None}
+    assert d["total"] == 1
