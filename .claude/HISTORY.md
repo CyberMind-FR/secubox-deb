@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-01 — SearXNG : sortie par Tor des moteurs bloqués, déployée puis coupée (closes #4169)
+
+- PR #4170, secubox-metanews 0.6.5 (arm64) : SocksPort Tor dédié `10.100.0.1:9052` réservé au conteneur searxng (adresse d'écoute + table nft `secubox_searxng_tor`, sans SocksPolicy globale), proxies socks5h par moteur pour Google, DuckDuckGo, Qwant et Brave, délai 12 s ; `[sortie]` dans searxng.toml.
+- Déployé gk2 et validé : conteneur `IsTor: true`, hôte refusé, clients LAN/maillage intacts. Mais les quatre moteurs refusent AUSSI via Tor (Google et Qwant « accès refusé », DuckDuckGo CAPTCHA, Brave « trop de requêtes ») ; seul Bing répond.
+- Décision du propriétaire : sortie coupée (`[sortie] tor = false`, copie `searxng.toml.avant-4169`), code gardé ; drop-in Tor, port 9052 et table nft retirés, settings.yml sans proxy, geste dans audit.log. Cause probable : extracteurs SearXNG figés au 05/11 → #4171 (montée du commit).
+
 ## 2026-12-01 — CI : test webos trop strict sur la version de secubox-core (closes #4167)
 
 - PR #4168 : test_noeud_sorti_3883 vérifie un plancher (>= 1.8.40) au lieu de la valeur exacte ; la dépendance est 1.8.51~ depuis #4036. Test seul, aucun paquet.
