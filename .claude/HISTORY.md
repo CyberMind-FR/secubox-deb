@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Kiosque : connexion automatique active par défaut, vérifiée (closes #3488)
+
+- Décision du propriétaire (02/12, confirme le 06/11) : autologin du kiosque ACTIVÉ par défaut, que le mot de passe par défaut soit changé ou non. Code : secubox-auth `/console/jeton` (`[console] actif`, défaut vrai), compte de service `console` dédié (mot de passe aléatoire jeté, jamais celui de l'admin), session liée au processus `secubox-kiosk` sur le port 9078 (jamais d'après 127.0.0.1). Aucune condition sur le mot de passe par défaut.
+- gk7 02/12 : `[console]` absent (= actif), console.key présente, `GET /__console/jeton` 200 à 05:14, 0 refus audité. Désactivation : `[console] actif = false` dans secubox.conf (pas d'interrupteur au System Hub).
+
 ## 2026-12-02 — Mobile : zone de confiance, nginx -t hors bac à sable (closes #3514)
 
 - Corrigé par PR #3536 (secubox-mobile 0.3.5, publié). Vérifié sur gk2 02/12 : `nginx -t` sous ProtectSystem=strict échoue (/run/nginx.pid en lecture seule) ; par `systemd-run --wait --pipe --collect` depuis le même bac à sable, il passe. Reste : image mobile de la bêta 2 reconstruite et essayée en VM (étape image de #3878).
