@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Relais vers un nœud du LAN : ACME relayé, ai.secubox.in servi par gk3 (closes #4213)
+
+- secubox-haproxy 1.14.4 (PR #4215) : `[acme] relais` (défi servi en local, sinon relayé), `haproxyctl noeud on|off|list` (domaine racine → nœud par la route sbxwaf), `[[tls_relais]]` (sous-zones de nœud sans déchiffrer, NON activé). Sans réglage : haproxy.cfg identique (vérifié par diff sur gk2).
+- gk2 : `[acme] relais = ["192.168.1.9"]` ; jeton gk3 via gk2 200, inconnu 404, jeton local gk2 200. gk3 : site nginx acme-challenge :8880 recopié de gk2 (fait main, dette d'empaquetage, comme ai-dialogue.conf).
+- ai.secubox.in : vhost + certificat Let's Encrypt sur gk2 (racine, maître ; certbot webroot puis pem déposé à la main : certsctl ne le connaît pas, renouvellement à vérifier) ; `noeud on ai.secubox.in 10.10.0.5:9080` (maillage : le pare-feu de gk3 n'ouvre 9080 qu'à gk2 par wg-mesh) ; filtre de gk3 étendu à ai.secubox.in et ai.gk3.secubox.in. Externe (gk7) : 200, attaque 403, admin relais 404, CN=ai.secubox.in. Retour : `haproxyctl noeud off ai.secubox.in`.
+- Constat : gk2 détient déjà `*.gk3.secubox.in.pem` (clé de sous-zone de nœud sur le maître) : à migrer vers gk3 avec tls_relais si l'on veut appliquer « sous-zone par le nœud ».
+
 ## 2026-12-02 — Freebox : la box n'est plus annoncée comme DNS sans résolution réelle (closes #4211)
 
 - Cause : l'auto-config (service.py appliquer_autoconfig) écrivait la box comme DNS sans aucune sonde ; la sonde `repond` n'était qu'UDP non connectée. secubox-freebox 0.8.9 (PR #4212) : garde unique UDP+TCP sur l'adresse LAN (jamais 127.0.0.1), sonde après écriture + retour arrière, DMZ vers un tiers « laissée telle quelle », DNS « non applicable » si la box ne sert pas le LAN.
