@@ -27,7 +27,7 @@ def test_protocole_cadre_et_demo():
 
 def test_aucune_ressource_externe():
     s = _src()
-    assert not re.search(r"<script[^>]+src=", s, re.I)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", s, re.I)
     assert not re.search(r"https?://(?!www\.w3\.org)", s.replace("https?://", ""))
 
 

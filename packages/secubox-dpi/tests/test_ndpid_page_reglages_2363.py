@@ -17,7 +17,7 @@ def test_spdx_et_marqueurs():
 
 
 def test_aucune_ressource_externe_ni_secret():
-    assert not re.search(r"<script[^>]+src=", PAGE)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", PAGE)
     assert not re.search(r"https?://", re.sub(r"http://www\.w3\.org", "", PAGE))
     assert "lorem" not in PAGE.lower()
     assert not re.search(r"(password|secret|api[_-]?key)\s*[:=]", PAGE, re.I)

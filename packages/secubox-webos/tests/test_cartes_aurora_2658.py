@@ -18,7 +18,7 @@ HALL = Path(__file__).resolve().parents[1] / "www" / "hall"
 CARTES = ["activite", "actor", "coffre", "comptes", "cumul", "dpi", "ephemeride"]
 SRC = {n: (HALL / "cardlets" / f"{n}.html").read_text(encoding="utf-8") for n in CARTES}
 # Scripts partagés du Hall que les cartes chargeaient déjà : la garde des sondes, le slicer, l'aide, le domaine de la box.
-PARTAGES = {"../sonde.js", "../slicebar.js", "../aide.js", "../domaine.js", "/api/v1/webos/public/hotes.js"}
+PARTAGES = {"../sonde.js", "../slicebar.js", "../aide.js", "../domaine.js", "/api/v1/webos/public/hotes.js", "/shared/dernier-releve.js"}
 # L'API lue par chaque carte, à l'identique de l'ancienne.
 ROUTES = {
     "activite": ["/api/v1/sbxid/activite?n=30"],
@@ -153,7 +153,7 @@ def ouvre(nav, nom, query="", routes=None, largeur=420):
         chemin = r.request.url.split("http://sbx.test/", 1)[1].split("?")[0].split("#")[0]
         if chemin == "__parent.html":
             r.fulfill(status=200, content_type="text/html", body=PARENT)
-        elif chemin == "sonde.js" or chemin == "api/v1/webos/public/hotes.js":
+        elif chemin in ("sonde.js", "api/v1/webos/public/hotes.js", "shared/dernier-releve.js"):   # #4194 : même origine, neutralisé
             r.fulfill(status=200, content_type="application/javascript", body="")
         elif chemin.startswith("api/"):
             appels.append((r.request.method, "/" + chemin, r.request.post_data))

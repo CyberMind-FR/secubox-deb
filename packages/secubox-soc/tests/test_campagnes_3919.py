@@ -30,9 +30,9 @@ def test_bloc_entier_lien_vers_le_waf():
 
 
 def test_scripts_relatifs_seulement():
-    assert re.findall(r'<script src="([^"]+)"', G) == ["reperes.js", "cartes-campagnes.js"]
+    assert re.findall(r'<script src="([^"]+)"', G) == ["/shared/dernier-releve.js", "reperes.js", "cartes-campagnes.js"]
     for page in ("index", "defense", "reseau"):
-        assert "<script src=" not in (WWW / f"{page}.html").read_text(encoding="utf-8"), page
+        assert "<script src=" not in (WWW / f"{page}.html").read_text(encoding="utf-8").replace('<script src="/shared/dernier-releve.js"></script>', ""), page
 
 
 def test_ni_carte_ni_copie_du_waf():

@@ -28,7 +28,7 @@ def test_postmessage_et_demo():
 
 
 def test_aucune_ressource_externe():
-    assert not re.search(r"<script[^>]+src=", SRC, re.I)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC, re.I)
     assert not re.search(r"""(?:href|src)=["']https?://""", SRC, re.I)
     assert "@import" not in SRC
 

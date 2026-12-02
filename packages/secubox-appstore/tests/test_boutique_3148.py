@@ -18,7 +18,7 @@ BESOINS = json.loads((WWW / "boutique-besoins.json").read_text(encoding="utf-8")
 
 def test_page_autonome_sans_dialogue_natif_ni_innerhtml():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert not re.findall(r"<script[^>]+src=", SRC)
+    assert not re.findall(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC)
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "insertAdjacentHTML", "http://", "https://"):
         assert interdit not in SRC
     assert "lorem" not in SRC.lower()

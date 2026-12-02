@@ -38,7 +38,7 @@ ONGLET = {"freeboxtv": "freeboxtv", "ipv6guard": "ipv6guard", "lyrion": "lyrion"
 def test_page_aurora_autonome_sans_dialogue_natif(nom):
     t = SRC[nom]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in t and "Copyright (c) 2026 CyberMind" in t
-    assert re.findall(r'<script src="([^"]+)"', t) == SCRIPTS[nom]            # aucune dépendance distante
+    assert [x for x in re.findall(r'<script src="([^"]+)"', t) if x != "/shared/dernier-releve.js"] == SCRIPTS[nom]            # aucune dépendance distante
     assert "--fond:#060d1b" in t and "container-type:inline-size" in t and "container-name:a" in t
     assert "data-theme" not in t and "prefers-color-scheme" not in t            # thème unique sombre
     assert "hybrid-skin" not in t and "spicy.css" not in t and "SBXSliceBar" not in t and "slicebar.js" not in t and "slicebar.css" not in t

@@ -17,7 +17,7 @@ USAGER = (WWW / "usager.html").read_text(encoding="utf-8")
 @pytest.mark.parametrize("src", [ADMIN, USAGER], ids=["admin", "usager"])
 def test_pages_autonomes_sans_dialogue_natif(src):
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in src
-    assert not re.findall(r"<script[^>]+src=", src)
+    assert not re.findall(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", src)
     assert not re.search(r"""(src|href)=["']https?://""", src)
     assert "hybrid-dark" not in src and "hybrid-skin" not in src and "fonts.googleapis" not in src
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick="):

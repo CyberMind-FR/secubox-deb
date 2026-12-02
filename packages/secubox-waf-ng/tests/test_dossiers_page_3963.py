@@ -25,7 +25,7 @@ def _bloc(texte, debut, fin):
 
 def test_un_script_en_ligne_aucune_dependance_aucun_balisage_injecte():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in PAGE
-    assert len(re.findall(r"<script", PAGE)) == 1 and "<link" not in PAGE and "@import" not in PAGE
+    assert len(re.findall(r"<script(?! src=\"/shared/dernier-releve\.js\")", PAGE)) == 1 and "<link" not in PAGE and "@import" not in PAGE
     for interdit in ("innerHTML", "insertAdjacentHTML", "outerHTML", "document.write", "eval(", "confirm(", "alert(", "prompt(",
                      "POST", "http://", "scrollHeight", "100vh", "requestAnimationFrame", "lorem"):
         assert interdit not in PAGE.replace("http://www.w3.org/2000/svg", ""), interdit
