@@ -128,7 +128,7 @@ async def collect_root(probe: Probe) -> List[Indicator]:
                                 note="system.sock and /proc both unavailable", link="/system/"))
 
     # Failed systemd units via public /services.
-    ok, s = await sources.socket_get("system", "/services")
+    ok, s = await sources.socket_get("system", "/services", timeout=15.0)   # #4183 : > 3 s sous forte charge
     if ok and isinstance(s, dict) and isinstance(s.get("services"), list):
         svcs = s["services"]
         total = len(svcs)
@@ -257,8 +257,9 @@ async def collect_mesh(probe: Probe) -> List[Indicator]:
                            remediation="Issue certs for plain-HTTP vhosts", link="/vhost/", ok=0.9, warn=0.6))
     # DNS blocklist active (public dns-guard /status).
     ok, dg = await sources.socket_get("dns-guard", "/status")
-    if ok and isinstance(dg, dict) and dg.get("blocklist_count") is not None:
-        cnt = dg.get("blocklist_count") or 0
+    # #4183 : `blocklist_size` (taille réelle du puits) ; `blocklist_count` est un reliquat resté à 0.
+    if ok and isinstance(dg, dict) and (dg.get("blocklist_size") is not None or dg.get("blocklist_count") is not None):
+        cnt = max(int(dg.get("blocklist_size") or 0), int(dg.get("blocklist_count") or 0))
         out.append(_scored("dns_blocklist", "mesh", "DNS blocklist", 1.0 if cnt > 0 else 0.0,
                            "socket:dns-guard.sock /status", detail=f"{cnt} blocklist entries",
                            remediation="Enable DNS blocklists in /dns-guard/", link="/dns-guard/"))
@@ -284,10 +285,18 @@ async def collect_mind(probe: Probe) -> List[Indicator]:
     ok, dg = await sources.socket_get("dns-guard", "/status")
     if ok and isinstance(dg, dict) and dg.get("alerts_24h") is not None:
         alerts = dg.get("alerts_24h") or 0
-        # 0 alerts → 1.0 ; degrade linearly, floor at 20 alerts/24h.
-        val = max(0.0, 1.0 - alerts / 20.0)
+        requetes = dg.get("queries_24h")
+        if isinstance(requetes, int) and requetes > 0:
+            # #4183 : pression = part des requêtes en alerte (5 % ou plus → 0) ; un compte absolu punissait une box active.
+            taux = alerts / requetes
+            val = max(0.0, 1.0 - taux / 0.05)
+            detail = f"{alerts} DNS alerts / {requetes} queries in 24h ({taux * 100:.1f} %)"
+        else:
+            # Sans volume de requêtes : 0 alert → 1.0, linéaire jusqu'à 20 alertes/24 h.
+            val = max(0.0, 1.0 - alerts / 20.0)
+            detail = f"{alerts} DNS alerts in 24h"
         out.append(_scored("dns_anomaly", "mind", "DNS anomaly pressure", val,
-                           "socket:dns-guard.sock /status", detail=f"{alerts} DNS alerts in 24h",
+                           "socket:dns-guard.sock /status", detail=detail,
                            remediation="Review DGA/tunnelling alerts in /dns-guard/", link="/dns-guard/",
                            ok=0.8, warn=0.4))
 
