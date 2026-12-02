@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — gk3 frontal d'essai de gk0, en parallèle de gk2 (closes #4209) ; incident DNS chez le client (ref #4211)
+
+- secubox-freebox 0.8.8 (PR #4210) : création/retrait de redirections (80/443 refusés, IP privée, port pris refusé, règles « SecuBox : » seules retirables). Posées sur NOTRE Freebox depuis gk2 : TCP 8080 → 192.168.1.9:80, 8443 → 192.168.1.9:443. DMZ (→ gk2) et gk2 inchangés.
+- gk3 mis à jour (core 1.8.54, haproxy 1.14.3, waf-ng 1.74.8 amd64 publié) ; vhost ai.gk0.secubox.in → sbxwaf → nginx 9080 (copie du filtre ai-dialogue.conf de gk2 : dialogue seul, admin du relais 404) → tunnel gk0 poc-tunnel-gk3 (unité utilisateur sur gk0, -R 8097 vers gk3). Test externe depuis gk7 : page :8443 200, traversée 403 (WAF gk3), gk2 :443 200. Certificat sur :8443 : non Let's Encrypt (avertissement) ; prévu : défi relayé par gk2, clé sur gk3. Incident pendant la pose : un lien nginx vers un fichier non copié a fait échouer un rechargement sur gk3 (ancienne config gardée, retiré aussitôt).
+- Incident 11:20 chez le client (gk7) : sa Freebox annonçait gk7 comme seul DNS alors qu'Unbound de gk7 n'écoute que sur 127.0.0.1 ; rétabli 11:22 (DNS d'origine, contrôle DNS gk7 désactivé). Correctif produit : #4211.
+
 ## 2026-12-02 — Vigie SOC : compteurs cohérents, libellés, Vue d'ensemble (ref #4204)
 
 - Relevé de 37 compteurs (scratchpad releve-compteurs-4204.md). Bugs corrigés (PR #4205, waf-ng 1.74.7, soc 1.24.2) : « 0 écartée » (soustraction d'ensembles disjoints) → retenues + observées ; rotation du journal WAF sans remise à zéro de par_origine & co (108 758 « requêtes analysées »).
