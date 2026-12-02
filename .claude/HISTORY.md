@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — ai.secubox.in:8443 servi par gk3 avec son propre certificat (ref #4213)
+
+- 421 sur :8443 : gk3 ne déclarait pas ai.secubox.in. Ajout sur gk3 : route WAF → 9080, vhost, certificat Let's Encrypt obtenu PAR gk3 via le défi relayé par gk2 (premier usage réel du relais ACME ; clé née sur gk3), pem déposé dans /srv/haproxy/certs (un `systemctl reload haproxy` a été nécessaire). Public :8443 : 200, CN=ai.secubox.in. Racine ai.secubox.in : clé aussi sur gk2 (racine partagée, accord du propriétaire).
+- Ouvert : exposition possible de l'admin gk2 :9443 par la DMZ (issue dédiée).
+
 ## 2026-12-02 — Relais vers un nœud du LAN : ACME relayé, ai.secubox.in servi par gk3 (closes #4213)
 
 - secubox-haproxy 1.14.4 (PR #4215) : `[acme] relais` (défi servi en local, sinon relayé), `haproxyctl noeud on|off|list` (domaine racine → nœud par la route sbxwaf), `[[tls_relais]]` (sous-zones de nœud sans déchiffrer, NON activé). Sans réglage : haproxy.cfg identique (vérifié par diff sur gk2).
