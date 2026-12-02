@@ -1,3 +1,9 @@
+secubox-toolbox-ng (0.22.4-1~trixie1) trixie; urgency=medium
+
+  * sbx-authwatch : un ban réaffirmé (toutes les 30 s, et au démarrage depuis le journal) ne défait plus la liste blanche ni une levée de l opérateur (wafctl unban) ; le client de gk7 restait rebanni en boucle (ref #4217).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 13:07:53 +0100
+
 secubox-toolbox-ng (0.22.3-1~trixie1) trixie; urgency=medium
 
   * Le WireGuard du maillage venant d un pair connu n est jamais coupé par un ban (marque 0x00100000 posée par secubox-p2p, respectée par les chaînes de ban sbxwaf, blocs, meshban) ; le web de l adresse bannie reste bloqué (ref #4217).
