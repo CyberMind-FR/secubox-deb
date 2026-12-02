@@ -120,7 +120,7 @@ class FauxNft:
                 for b, d in self.ensemble.items()]}})
         if self.chaine:
             objets.append({"chain": {"name": "entree", "hook": "input", "prio": -101}})
-        expr = self.wb._EXPR_REGLE[:2] + [{"counter": {"packets": 3, "bytes": 9}}] + self.wb._EXPR_REGLE[2:]
+        expr = self.wb._EXPR_REGLE[:3] + [{"counter": {"packets": 3, "bytes": 9}}] + self.wb._EXPR_REGLE[3:]
         objets += [{"rule": {"chain": "entree", "expr": expr}} for _ in range(self.regles)]
         return json.dumps({"nftables": objets})
 
@@ -260,7 +260,7 @@ def test_fichier_nft_rejouable_dans_un_espace_de_noms(wb):
     regle = [o["rule"] for o in json.loads(r.stdout)["nftables"] if "rule" in o][0]
     assert regle["expr"][0] == {"match": {"op": "==", "left": {"ct": {"key": "direction"}}, "right": "original"}}
     # Le fichier livré et la structure que `reparer` rajoute sont la même : l'inspection les dit complets.
-    assert wb._inspecter(lambda argv: r.stdout) == {"ensemble": {"203.0.113.0/24"}, "chaine": True, "regle": True}
+    assert wb._inspecter(lambda argv: r.stdout) == {"ensemble": {"203.0.113.0/24"}, "chaine": True, "regle": True, "autres": False}
 
 
 def test_structure_de_reparer_egale_le_fichier_dans_un_espace_de_noms(wb):
@@ -765,3 +765,25 @@ def test_cli_reparer(wb, etat, monkeypatch, capsys):
     assert _cli(wb, monkeypatch, FauxNft(wb, table=False), "reparer") == wb.CODES["audit"]
     assert _cli(wb, monkeypatch, FauxNft(wb, echecs=(["nft", "-j"],)), "reparer") == wb.CODES["nft"]
     assert _cli(wb, monkeypatch, FauxNft(wb), "reparer", "x") == 64
+
+
+# --- #4217 : le WireGuard du maillage n'est jamais jeté par un ban de bloc ----------------------------------------
+
+def test_regle_epargne_la_marque_du_maillage(wb):
+    assert "meta mark & 0x00100000 == 0" in wb._REGLE
+    assert "meta mark & 0x00100000 == 0 ip saddr @blocs4" in TABLE.read_text(encoding="utf-8")
+
+
+def test_ancienne_regle_remplacee_par_reparer(wb):
+    ancienne = [x for x in wb._EXPR_REGLE if "&" not in json.dumps(x)]
+    sortie = json.dumps({"nftables": [
+        {"set": {"name": "blocs4", "elem": []}},
+        {"chain": {"name": "entree"}},
+        {"rule": {"chain": "entree", "expr": ancienne}}]})
+    etat = wb._inspecter(lambda argv: sortie)
+    assert etat == {"ensemble": set(), "chaine": True, "regle": False, "autres": True}
+    assert wb._l_structure(etat) == [f"flush chain {wb._CIBLE} entree", f"add rule {wb._CIBLE} entree {wb._REGLE}"]
+    # Règle à jour seule : rien à faire (idempotent).
+    sortie = json.dumps({"nftables": [{"set": {"name": "blocs4"}}, {"chain": {"name": "entree"}},
+                                      {"rule": {"chain": "entree", "expr": wb._EXPR_REGLE}}]})
+    assert wb._l_structure(wb._inspecter(lambda argv: sortie)) == []

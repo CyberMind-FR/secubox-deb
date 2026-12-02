@@ -1,3 +1,9 @@
+secubox-annuaire (0.24.2-1~trixie1) trixie; urgency=medium
+
+  * Le WireGuard du maillage venant d un pair connu n est jamais coupé par un ban (marque 0x00100000 posée par secubox-p2p, respectée par les chaînes de ban sbxwaf, blocs, meshban) ; le web de l adresse bannie reste bloqué (ref #4217).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 12:41:49 +0100
+
 secubox-annuaire (0.24.1-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-annuaire-apply.timer, secubox-

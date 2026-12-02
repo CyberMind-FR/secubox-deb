@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+[Unit]
+Description=SecuBox P2P — endpoints des pairs wg-mesh épargnés des bans, toutes les 30 s (#4217)
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=30s
+AccuracySec=5s
+Unit=secubox-p2p-mesh-garde-bans.service
+
+[Install]
+WantedBy=timers.target

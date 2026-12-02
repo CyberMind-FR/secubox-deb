@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""sbx-mesh-garde-bans — un ban ne coupe jamais le WireGuard du maillage d'un pair connu (#4217).
+
+Incident du 02/12 : sbxwaf a banni l'adresse publique du site de gk7 ; le ban nft jetait TOUT le trafic de cette
+adresse, dont le WireGuard de wg-mesh : gk7 injoignable 8 min.
+
+Dans nftables, un `accept` ne vaut que pour sa chaîne de base : une chaîne plus tôt qui « accepte » n'empêche pas
+un ban d'une autre table de jeter le paquet. Cette table MARQUE donc, à la priorité -200 (avant tous les bans du
+crochet input : blocs -101, waf_drop -100, meshban -5), le seul paquet UDP vers le port d'écoute de wg-mesh venant
+d'un endpoint connu d'un pair ; chaque règle de ban ignore ce bit (`meta mark & 0x00100000 == 0`). Rien n'est
+accepté ni ouvert ici (politique accept, aucun verdict) : le filtrage général et DEFAULT DROP restent seuls juges.
+Le web (HTTP) de la même adresse reste banni.
+
+Lancé toutes les 30 s (secubox-p2p-mesh-garde-bans.timer). Ensemble voulu = `wg show wg-mesh endpoints` (IPv4,
+IPv6) ; si la table en place diffère, nouvelle table validée par `nft -c` (tampon), puis posée en UNE transaction
+(bascule atomique : l'ancienne reste si la nouvelle est refusée), changement écrit dans audit.log. Rien sinon."""
+import ipaddress
+import json
+import os
+import subprocess
+import sys
+import time
+
+IFACE = "wg-mesh"
+TABLE = "secubox_maillage_garde"
+MARQUE = 0x00100000            # même bit dans sbxwaf (MarqueMaillage), waf-blocs (MARQUE_MAILLAGE), meshban
+AUDIT_LOG = os.environ.get("SBX_AUDIT_LOG") or "/var/log/secubox/audit.log"
+
+
+def wg(args, executer=subprocess.run):
+    r = executer(["wg", "show", IFACE, *args], capture_output=True, text=True, timeout=10)
+    return r.stdout if r.returncode == 0 else None
+
+
+def port_ecoute(sortie):
+    s = (sortie or "").strip()
+    return int(s) if s.isdigit() and 1 <= int(s) <= 65535 else None
+
+
+def adresses_pairs(sortie):
+    """(v4, v6) triés des adresses des endpoints `clé\\thôte:port` ; « (none) » et formes invalides ignorés."""
+    v4, v6 = set(), set()
+    for ligne in (sortie or "").splitlines():
+        parts = ligne.split()
+        if len(parts) != 2:
+            continue
+        hote = parts[1].rpartition(":")[0].strip("[]")
+        try:
+            ip = ipaddress.ip_address(hote.split("%")[0])
+        except ValueError:
+            continue
+        if ip.is_unspecified or ip.is_multicast or ip.is_loopback:
+            continue
+        if ip.version == 6 and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        (v4 if ip.version == 4 else v6).add(ip)
+    return [str(a) for a in sorted(v4)], [str(a) for a in sorted(v6)]
+
+
+def regles(port, v4, v6):
+    """Table complète (sans verdict) : ensembles des pairs et chaîne qui marque leur seul WireGuard."""
+    def ens(nom, genre, elems):
+        e = f"\n        elements = {{ {', '.join(elems)} }}" if elems else ""
+        return f"    set {nom} {{\n        type {genre}{e}\n    }}\n"
+    return (f"table inet {TABLE} {{\n"
+            + ens("pairs4", "ipv4_addr", v4) + ens("pairs6", "ipv6_addr", v6)
+            + "    chain marque {\n"
+            "        type filter hook input priority -200; policy accept;\n"
+            f"        udp dport {port} ip saddr @pairs4 meta mark set meta mark | {MARQUE:#010x}\n"
+            f"        udp dport {port} ip6 saddr @pairs6 meta mark set meta mark | {MARQUE:#010x}\n"
+            "    }\n}\n")
+
+
+def etat_en_place(executer=subprocess.run):
+    """(port, v4, v6) lus dans la table posée ; None si absente ou incomplète (2 règles marquantes attendues)."""
+    r = executer(["nft", "-j", "list", "table", "inet", TABLE], capture_output=True, text=True, timeout=10)
+    if r.returncode != 0:
+        return None
+    try:
+        objets = json.loads(r.stdout)["nftables"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    ens, ports, nb = {"pairs4": [], "pairs6": []}, set(), 0
+    for o in objets:
+        s = o.get("set") if isinstance(o, dict) else None
+        if s and s.get("name") in ens:
+            ens[s["name"]] = sorted((e if isinstance(e, str) else str(e)) for e in s.get("elem") or [])
+        regle = o.get("rule") if isinstance(o, dict) else None
+        if regle and regle.get("chain") == "marque":
+            for x in regle.get("expr") or []:
+                m = x.get("match") if isinstance(x, dict) else None
+                if m and m.get("left") == {"payload": {"protocol": "udp", "field": "dport"}}:
+                    ports.add(m.get("right"))
+            if any("mangle" in x for x in regle.get("expr") or []):
+                nb += 1
+    if nb != 2 or len(ports) != 1:
+        return None
+    cle = lambda a: ipaddress.ip_address(a)  # noqa: E731
+    return ports.pop(), sorted(ens["pairs4"], key=cle), sorted(ens["pairs6"], key=cle)
+
+
+def auditer(detail):
+    ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "module": "p2p",
+                        "action": "maillage-garde-bans", "detail": detail[:500], "by": "sbx-mesh-garde-bans"},
+                       ensure_ascii=False)
+    try:
+        f = os.open(AUDIT_LOG, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+        try:
+            os.write(f, (ligne + "\n").encode("utf-8"))
+        finally:
+            os.close(f)
+    except OSError as e:
+        print(f"sbx-mesh-garde-bans: audit impossible : {e}", file=sys.stderr)
+
+
+def main(executer=subprocess.run):
+    port = port_ecoute(wg(["listen-port"], executer))
+    if port is None:
+        return 0                                   # wg-mesh absent : sbx-mesh-up s'en occupe, table laissée telle
+    v4, v6 = adresses_pairs(wg(["endpoints"], executer))
+    avant = etat_en_place(executer)
+    if avant == (port, v4, v6):
+        return 0                                   # idempotent : rien ne change, rien n'est écrit
+    texte = regles(port, v4, v6)
+    chk = executer(["nft", "-c", "-f", "-"], input=texte, capture_output=True, text=True, timeout=15)
+    if chk.returncode != 0:
+        print(f"sbx-mesh-garde-bans: table refusée par nft -c : {chk.stderr.strip()[:300]}", file=sys.stderr)
+        return 1
+    lot = f"table inet {TABLE} {{ }}\ndelete table inet {TABLE}\n" + texte
+    r = executer(["nft", "-f", "-"], input=lot, capture_output=True, text=True, timeout=15)
+    if r.returncode != 0:
+        print(f"sbx-mesh-garde-bans: pose refusée (ancienne table gardée) : {r.stderr.strip()[:300]}",
+              file=sys.stderr)
+        return 1
+    _, a4, a6 = avant or (None, [], [])
+    auditer(f"port {port} ; pairs {len(v4)}+{len(v6)} ; ajoutés {sorted(set(v4 + v6) - set(a4 + a6))} ; "
+            f"retirés {sorted(set(a4 + a6) - set(v4 + v6))}" + ("" if avant else " ; table posée"))
+    print(f"sbx-mesh-garde-bans: {len(v4)} pair(s) IPv4, {len(v6)} IPv6 épargnés des bans sur udp/{port}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

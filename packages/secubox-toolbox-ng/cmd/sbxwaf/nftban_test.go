@@ -86,8 +86,8 @@ func TestNftBanner_EnsurePuisBan(t *testing.T) {
 		"add set inet secubox waf_ban6",
 		"add chain inet secubox waf_drop",
 		"flush chain inet secubox waf_drop",
-		"add rule inet secubox waf_drop ip saddr @waf_ban counter drop",
-		"add rule inet secubox waf_drop ip6 saddr @waf_ban6 counter drop",
+		"add rule inet secubox waf_drop meta mark & 0x00100000 == 0 ip saddr @waf_ban counter drop",
+		"add rule inet secubox waf_drop meta mark & 0x00100000 == 0 ip6 saddr @waf_ban6 counter drop",
 	} {
 		if !strings.Contains(tout, attendu) {
 			t.Fatalf("Ensure n'a pas posé %q ; commandes:\n%s", attendu, tout)

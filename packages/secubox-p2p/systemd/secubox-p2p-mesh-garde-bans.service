@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+[Unit]
+Description=SecuBox P2P — WireGuard du maillage jamais coupé par un ban (#4217)
+After=nftables.service secubox-p2p-mesh.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sbx-mesh-garde-bans

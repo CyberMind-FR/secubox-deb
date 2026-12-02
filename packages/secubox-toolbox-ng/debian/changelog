@@ -1,3 +1,9 @@
+secubox-toolbox-ng (0.22.3-1~trixie1) trixie; urgency=medium
+
+  * Le WireGuard du maillage venant d un pair connu n est jamais coupé par un ban (marque 0x00100000 posée par secubox-p2p, respectée par les chaînes de ban sbxwaf, blocs, meshban) ; le web de l adresse bannie reste bloqué (ref #4217).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 12:41:49 +0100
+
 secubox-toolbox-ng (0.22.2-1~trixie1) trixie; urgency=medium
 
   * secubox-authwatch : premier ban de leurre de service à 7 j

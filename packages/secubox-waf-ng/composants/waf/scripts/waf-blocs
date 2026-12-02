@@ -434,9 +434,13 @@ CHAINE = "entree"
 _DEF_ENSEMBLE = "{ type ipv4_addr; flags interval, timeout; counter; }"
 _DEF_CHAINE = "{ type filter hook input priority -101; policy accept; }"
 # Seuls les flux ouverts PAR le bloc banni sont jetés : les réponses aux connexions que la box ouvre vers lui passent.
-_REGLE = f"ct direction original ip saddr @{ENSEMBLE} counter drop"
+# #4217 : jamais le WireGuard du maillage venant d'un pair connu (bit posé par secubox-p2p, table
+# inet secubox_maillage_garde, priorité -200) ; même bit dans sbxwaf (MarqueMaillage) et le meshban.
+MARQUE_MAILLAGE = 0x00100000
+_REGLE = f"ct direction original meta mark & {MARQUE_MAILLAGE:#010x} == 0 ip saddr @{ENSEMBLE} counter drop"
 _EXPR_REGLE = [
     {"match": {"op": "==", "left": {"ct": {"key": "direction"}}, "right": "original"}},
+    {"match": {"op": "==", "left": {"&": [{"meta": {"key": "mark"}}, MARQUE_MAILLAGE]}, "right": 0}},
     {"match": {"op": "==", "left": {"payload": {"protocol": "ip", "field": "saddr"}}, "right": f"@{ENSEMBLE}"}},
     {"drop": None},
 ]
@@ -488,7 +492,7 @@ def _inspecter(lancer):
         raise ErreurNft(f"nft list table : {e}") from e
     except Exception as e:
         raise ErreurNft(f"nft list table : {e}") from e
-    etat = {"ensemble": None, "chaine": False, "regle": False}
+    etat = {"ensemble": None, "chaine": False, "regle": False, "autres": False}
     try:
         for objet in json.loads(sortie)["nftables"]:
             if objet.get("set", {}).get("name") == ENSEMBLE:
@@ -499,8 +503,11 @@ def _inspecter(lancer):
                         etat["ensemble"].add(f"{valeur['prefix']['addr']}/{valeur['prefix']['len']}")
             elif objet.get("chain", {}).get("name") == CHAINE:
                 etat["chaine"] = True
-            elif objet.get("rule", {}).get("chain") == CHAINE and _est_notre_regle(objet["rule"].get("expr") or []):
-                etat["regle"] = True
+            elif objet.get("rule", {}).get("chain") == CHAINE:
+                if _est_notre_regle(objet["rule"].get("expr") or []):
+                    etat["regle"] = True
+                else:
+                    etat["autres"] = True    # ancienne règle (sans la marque du maillage, #4217) ou étrangère
     except (ValueError, KeyError, TypeError, AttributeError) as e:
         raise ErreurNft(f"sortie nft illisible : {e}") from e
     return etat
@@ -516,7 +523,11 @@ def _l_structure(inspection):
         lignes.append(f"add set {_CIBLE} {ENSEMBLE} {_DEF_ENSEMBLE}")
     if not inspection["chaine"]:
         lignes.append(f"add chain {_CIBLE} {CHAINE} {_DEF_CHAINE}")
-    if not inspection["regle"]:
+    if inspection["chaine"] and inspection.get("autres"):
+        # Une règle d'avant #4217 jetterait encore le maillage : la chaîne repart avec la seule règle attendue.
+        lignes.append(f"flush chain {_CIBLE} {CHAINE}")
+        lignes.append(f"add rule {_CIBLE} {CHAINE} {_REGLE}")
+    elif not inspection["regle"]:
         lignes.append(f"add rule {_CIBLE} {CHAINE} {_REGLE}")
     return lignes
 

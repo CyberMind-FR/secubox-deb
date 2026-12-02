@@ -8,6 +8,12 @@ case "$1" in
         if [ "$1" = "remove" ]; then
             systemctl disable secubox-maillage-pairs.timer || true
         fi
+        # #4217 : la table de marque reste posée pendant une mise à jour (aucun trou) ; retirée à la suppression.
+        if [ "$1" = "remove" ]; then
+            systemctl stop secubox-p2p-mesh-garde-bans.timer || true
+            systemctl disable secubox-p2p-mesh-garde-bans.timer || true
+            nft delete table inet secubox_maillage_garde 2>/dev/null || true
+        fi
         # Stop the service
         systemctl stop secubox-p2p.service || true
         ;;
