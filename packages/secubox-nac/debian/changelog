@@ -1,3 +1,10 @@
+secubox-nac (3.9.13-1~trixie1) trixie; urgency=medium
+
+  * secubox-nac-partages.service : CAP_DAC_OVERRIDE (borné par ProtectSystem=strict) pour écrire
+    l état, les files et audit.log dans des répertoires de secubox (ref #4227).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 14:46:45 +0100
+
 secubox-nac (3.9.12-1~trixie1) trixie; urgency=medium
 
   * NAC distribuer (#4218) : partage d un appareil du LAN (IPP 631) avec un pair du maillage (nftables pair seul, un port, audit, double tampon), bloc « Distribuer au maillage » de la page ; côté pair : file CUPS sans pilote annoncée au LAN (secubox-nac-partages file-poser).
