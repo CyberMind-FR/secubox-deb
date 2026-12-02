@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Vue WAF : dernier relevé en flou au chargement (closes #4192)
+
+- waf-ng 1.74.5, PR #4193 : dernier relevé réussi gardé dans le navigateur (< 24 h), affiché flouté et daté au chargement ; une lecture tout en échec (API qui redémarre) le garde au lieu d'afficher HORS LIGNE. gk2 : installé, vue.html 200.
+- À étendre aux autres pages Aurora si le propriétaire le veut (même patron).
+
 ## 2026-12-02 — Posture : onglet « Salle » (closes #4190)
 
 - security-posture 2.10.15, PR #4191 : salle.html (Salle SecuBox AI portée sur les API locales : waf stats/bans/campaigns/alerts/populations, posture), onglet « Salle » en iframe même origine. Non repris : IA, conseils, automatique, SADE ; flux et frise d'après les 500 dernières alertes.
