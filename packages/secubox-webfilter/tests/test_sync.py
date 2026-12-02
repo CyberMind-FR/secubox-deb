@@ -38,14 +38,15 @@ def test_succes_total_et_partiel_rendent_zero(tmp_path, monkeypatch):
     assert rc == 0 and listes.Index.charger(tmp_path / "listes" / "adulte" / "s1.idx").contient("evil.example.com")
 
 
-def test_toutes_les_sources_d_une_categorie_en_echec_rendent_un(tmp_path, monkeypatch):
-    monkeypatch.setattr(sources.audit, "ecrire", lambda a, d="", chemin=None: None)
-
-    def fetch(url, taille):
-        raise sources.ErreurSource("coupé")
-    assert sync.principal(["--catalogue", conf(tmp_path), "--etat", str(tmp_path)], fetch=fetch) == 1
-
-
 def test_catalogue_invalide_rend_deux(tmp_path, capsys):
     assert sync.principal(["--catalogue", conf(tmp_path, "[[categorie\n"), "--etat", str(tmp_path)]) == 2
     assert "webfilter" in capsys.readouterr().err
+
+
+def test_aucune_source_joignable_rend_degrade_75(tmp_path, monkeypatch):
+    """#4223 : réseau coupé = passe dégradée (75, déclaré SuccessExitStatus), jamais 1 (relances en rafale)."""
+    monkeypatch.setattr(sources.audit, "ecrire", lambda a, d="", chemin=None: None)
+
+    def fetch(url, taille):
+        raise sources.ErreurSource("URLError")
+    assert sync.principal(["--catalogue", conf(tmp_path), "--etat", str(tmp_path)], fetch=fetch) == sync.RC_DEGRADE == 75

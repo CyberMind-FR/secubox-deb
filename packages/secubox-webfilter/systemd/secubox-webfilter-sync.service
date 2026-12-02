@@ -8,11 +8,16 @@ Wants=network-online.target
 
 [Service]
 # #3467 : au premier démarrage, le réseau peut manquer ; on réessaie au lieu de rester en panne.
+# #4223 : un réseau absent rend 75 (passe dégradée, listes précédentes gardées) : succès pour systemd, pas de relance
+# en rafale ni d'unité .path en échec ; la minuterie retente. Seule une panne réelle (code 1, 2) est relancée.
 Restart=on-failure
-RestartSec=120
+RestartSec=300
+SuccessExitStatus=75
 Type=oneshot
 User=secubox-webfilter
 Group=secubox
+# #4223 : audit.log (secubox:secubox 0640) : ACL nominative d'écriture posée par root, comme secubox-pilotage-audit-acl.
+ExecStartPre=+-/usr/sbin/secubox-webfilter-audit-acl
 ExecStart=/usr/sbin/secubox-webfilter-sync
 # La demande déposée par l'API (ou la minuterie) est consommée, que la synchronisation réussisse ou non.
 ExecStopPost=/bin/rm -f /var/lib/secubox/webfilter/sync.demande

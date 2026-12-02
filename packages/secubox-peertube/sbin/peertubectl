@@ -168,6 +168,15 @@ lxc_state() {
         | awk -F: '/^State:/ { gsub(/ /,"",$2); print tolower($2) }'
 }
 lxc_running() { [ "$(lxc_state)" = "running" ]; }
+# #4223 : ExecCondition des unités root qui font lxc-attach. Conteneur arrêté ou absent (service migré sur un autre nœud) :
+# code 1 = unité SAUTÉE par systemd, jamais en échec ; une note dit pourquoi.
+cmd_conteneur_actif() {
+    local etat
+    etat=$(lxc_state)
+    [ "$etat" = "running" ] && return 0
+    echo "peertube : conteneur '$LXC_NAME' ${etat:-absent} : passage sauté" >&2
+    return 1
+}
 svc() { lxc-attach -n "$LXC_NAME" -P "$LXC_PATH" -- systemctl "$@" peertube.service; }
 
 # ── Verbs ─────────────────────────────────────────────────────────────────────
@@ -1035,6 +1044,7 @@ main() {
     case "$noun" in
         install|status|start|stop|restart|logs|reload) "cmd_${noun}" "$@" ;;
         backlog) cmd_backlog "$@" ;;
+        conteneur-actif) cmd_conteneur_actif ;;
         unstick) cmd_unstick "$@" ;;
         transcodage) cmd_transcodage "$@" ;;
         set-youtube-cookies) cmd_set_youtube_cookies "$@" ;;

@@ -28,6 +28,9 @@ case "$1" in
     # #3205 : le retour arrière appartient à secubox-dns-listes ; l'ancienne copie du drop-in (~40 Mo) n'a plus d'usage.
     rm -f /var/lib/secubox-webfilter-ctl/precedent.conf
 
+    # #4223 : la synchronisation (compte secubox-webfilter) AJOUTE ses lignes à audit.log par ACL nominative d'écriture seule.
+    /usr/sbin/secubox-webfilter-audit-acl \
+      || echo "secubox-webfilter : ACL du journal d'audit non posée (reposée à chaque synchronisation)" >&2
     # --- Confinement AppArmor (enforce) : un échec de chargement ne bloque pas l'installation, il est affiché ---
     if command -v apparmor_parser >/dev/null 2>&1 && [ -d /sys/kernel/security/apparmor ]; then
       apparmor_parser -r /etc/apparmor.d/secubox-webfilter >/dev/null 2>&1 \

@@ -208,3 +208,13 @@ def test_la_configuration_est_rendue_au_service_par_le_controleur_3172():
     post = lire("debian/postinst")
     assert '[ ! -L "$cfg" ]' in post and 'stat -c %u "$cfg"' in post and "id -u secubox-webfilter" in post
     assert "runuser -u secubox-webfilter -- /usr/bin/touch /var/lib/secubox/webfilter/appliquer.demande" in post
+
+
+def test_sync_reseau_absent_ni_echec_ni_tempete_et_audit_par_acl():
+    """#4223 : 75 est un succès pour systemd ; l'ACL d'audit est posée par root avant chaque passage."""
+    u = lire("systemd/secubox-webfilter-sync.service")
+    assert "SuccessExitStatus=75" in u
+    assert "ExecStartPre=+-/usr/sbin/secubox-webfilter-audit-acl" in u
+    assert "sbin/secubox-webfilter-audit-acl" in lire("debian/rules")
+    assert '":-w-"' in lire("sbin/secubox-webfilter-audit-acl") or ":-w-" in lire("sbin/secubox-webfilter-audit-acl")
+    assert "O_NOFOLLOW" in lire("sbin/secubox-webfilter-audit-acl")

@@ -1,3 +1,9 @@
+secubox-security-posture (2.10.17-1~trixie1) trixie; urgency=medium
+
+  * AIDE (ref #4223) : dailyaidecheck sauté tant que /var/lib/aide/aide.db manque (drop-in ConditionPathExists) au lieu d'échouer ; secubox-aide-init.service initialise la base une seule fois, en arrière-plan et en priorité basse, sans délai imposé ; lancée --no-block par le postinst, redemandée par dailyaidecheck.
+
+ -- Gerald KERMA <devel@cybermind.fr>  Wed, 02 Dec 2026 12:00:00 +0100
+
 secubox-security-posture (2.10.16-1~trixie1) trixie; urgency=medium
 
   * Libellés de compteurs sans ambiguïté (#4204) : Adresses bannies (maintenant), Menaces retenues (24 h), Événements bloqués / non bloqués (24 h), Acteurs suivis (15 j), Acteurs multi-adresses, Campagnes (même outil) avec total, Incidents corrélés (2 h), plus de +12 en dur ; infobulles avec fenêtre et source.

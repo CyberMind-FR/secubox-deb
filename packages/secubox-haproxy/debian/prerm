@@ -3,6 +3,8 @@ set -e
 case "$1" in
   remove|deconfigure)
     rm -f /etc/nginx/secubox.d/haproxy.conf
+    # #4223 : serveur ACME :8880 posé par le postinst (seulement le nôtre, jamais un site écrit à la main)
+    rm -f /etc/nginx/sites-enabled/secubox-acme-challenge /etc/nginx/sites-available/secubox-acme-challenge
     systemctl reload nginx 2>/dev/null || true
     ;;
   upgrade)
