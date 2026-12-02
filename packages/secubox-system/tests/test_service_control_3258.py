@@ -184,9 +184,11 @@ def test_get_service_action_rend_405_sans_rien_executer(client, banc):
 
 
 def test_aucune_route_get_n_execute_une_action_de_service(api):
-    for route in api.app.routes:
-        if getattr(route, "path", "") in ("/service_action", "/service_control"):
-            assert "GET" not in route.methods, route.path
+    # Routeur du module : sous FastAPI ≥ 0.141, app.routes ne liste plus ces routes et la boucle ne vérifiait rien (#4235).
+    vues = [r for r in api.router.routes if getattr(r, "path", "") in ("/service_action", "/service_control")]
+    assert {r.path for r in vues} == {"/service_action", "/service_control"}
+    for route in vues:
+        assert "GET" not in route.methods, route.path
 
 
 def test_post_service_action_execute_et_audite(client, banc):

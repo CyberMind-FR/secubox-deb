@@ -30,7 +30,8 @@ API = charge_api()
 
 
 def _route():
-    return next(r for r in API.app.routes if str(getattr(r, "path", "")).endswith("/kiosk/veille"))  # préfixe selon le montage (CI : /api/v1/system)
+    # Routeur du module, pas app.routes : FastAPI ≥ 0.141 y garde les routeurs inclus en bloc (_IncludedRouter, #4235).
+    return next(r for r in API.router.routes if str(getattr(r, "path", "")).endswith("/kiosk/veille"))
 
 
 def test_route_post_gardee_par_require_jwt():

@@ -1,3 +1,11 @@
+secubox-hub (1.13.12-1~trixie1) trixie; urgency=medium
+
+  * espaces.json : l'entrée de menu soc-vue-ensemble (Vigie SOC, #4204) rejoint l'espace Surveillance (ref #4235).
+  * sidebar.js : le bloc « dernier relevé connu » reprend le correctif #4224 de dernier-releve.js
+    (flou levé après la relance et sur réponse 4xx) ; les deux copies étaient divergentes (ref #4235).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 18:00:00 +0100
+
 secubox-hub (1.13.11-1~trixie1) trixie; urgency=medium
 
   * Dernier relevé connu : le flou se lève aussi pour une requête lente après la
