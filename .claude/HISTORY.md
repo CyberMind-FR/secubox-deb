@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Posture : contrôle DPI, TPN-DNS-01, services désactivés (closes #4188)
+
+- health 1.5.4 : contrôle health-doctor « dpi » (nDPId, nDPIsrvd, sbxdpi ; absent = sans objet). Posture 2.10.13/2.10.14 : TPN-DNS-01 sur blocklist_size, unités désactivées/masquées/absentes hors panne, contrôle sans objet lu « inconnu ». PR #4187, #4189.
+- gk2 : dpi_active ok, services 11/11, TPN-DNS-01 pass (678 380 entrées) ; score 86,6, couverture 83 %.
+
 ## 2026-12-02 — Posture de sécurité : sondes signées, plus aveugle (closes #4183)
 
 - Cause : depuis l'audit des gardes, les routes de lecture des voisins répondaient 401 aux sondes sans jeton → presque tout « injoignable » (2 domaines sur 6 mesurés).
