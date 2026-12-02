@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""
+SecuBox-Deb :: haproxy — relais vers un autre nœud du LAN (#4213)
+
+Trois réglages, tous ABSENTS par défaut (aucune option = haproxy.cfg identique) :
+
+  A. relais ACME  — haproxy.toml : [acme] relais = ["192.168.1.9"]
+     Un défi HTTP-01 est servi localement s'il existe, sinon relayé au nœud.
+  B. tls_relais   — haproxy.toml : [[tls_relais]] suffixe = ".gk3.secubox.in"
+                    cible = "192.168.1.9:443"  actif = true  (proxy = false)
+     Sous-zones d'un nœud transmises SANS déchiffrer (SNI) : la clé reste sur le nœud.
+  C. noeud        — route sbxwaf d'un domaine RACINE vers un nœud du LAN
+     (/etc/secubox/waf/haproxy-routes.json) : gk2 termine le TLS et le WAF inspecte.
+
+Sous-commandes internes (lues par haproxyctl generate) : `acme-ip`, `tls-lignes`.
+Interrupteurs : `tls-relais list|on|off`, `noeud list|on|off`.
+Toute adresse cible doit être une IPv4 PRIVÉE (RFC 1918) : jamais un relais vers Internet.
+"""
+from __future__ import annotations
+
+import datetime
+import ipaddress
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+CONF = os.environ.get("SECUBOX_HAPROXY_CONF", "/etc/secubox/haproxy.toml")
+ROUTES = os.environ.get("SBX_WAF_ROUTES", "/etc/secubox/waf/haproxy-routes.json")
+ORIGINES = os.environ.get("SBX_NOEUD_ORIGINES", "/etc/secubox/waf/noeud-origines.json")
+AUDIT = os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log")
+HAPROXYCTL = os.environ.get("SECUBOX_HAPROXYCTL", os.path.join(os.path.dirname(os.path.abspath(__file__)), "haproxyctl"))
+
+NOM = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+SUFFIXE = re.compile(r"^\.[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
+PRIVES = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+
+
+class Refus(ValueError):
+    pass
+
+
+def ip_privee(brut: str) -> str:
+    try:
+        ip = ipaddress.IPv4Address(brut)
+    except ValueError as exc:
+        raise Refus(f"adresse invalide : {brut!r}") from exc
+    if not any(ip in n for n in PRIVES):
+        raise Refus(f"adresse non privée refusée : {brut}")
+    return str(ip)
+
+
+def cible(brut: str, port_defaut: int | None = None) -> tuple[str, int]:
+    hote, _, port = brut.partition(":")
+    if not port:
+        if port_defaut is None:
+            raise Refus(f"cible sans port : {brut!r}")
+        port = str(port_defaut)
+    if not port.isdigit() or not 1 <= int(port) <= 65535:
+        raise Refus(f"port invalide : {brut!r}")
+    return ip_privee(hote), int(port)
+
+
+def lire_conf(chemin: str = CONF) -> dict:
+    if not os.path.exists(chemin):
+        return {}
+    with open(chemin, "rb") as fh:
+        return tomllib.load(fh)
+
+
+def acme_relais(conf: dict) -> list[str]:
+    relais = (conf.get("acme") or {}).get("relais") or []
+    if isinstance(relais, str):
+        relais = [relais]
+    # UN seul relais : l'ordre « local puis relais » n'est garanti par HAProxy (balance first + redispatch qui évite le
+    # serveur précédent) que pour deux serveurs ; au-delà, un essai pourrait revenir au premier.
+    if len(relais) > 1:
+        raise Refus("[acme] relais : une seule adresse est prise en charge")
+    return [ip_privee(str(r)) for r in relais]
+
+
+def tls_relais(conf: dict, actifs_seuls: bool = True) -> list[dict]:
+    sortie = []
+    for e in conf.get("tls_relais") or []:
+        suffixe = str(e.get("suffixe", "")).lower()
+        if not SUFFIXE.match(suffixe):
+            raise Refus(f"[[tls_relais]] suffixe invalide : {suffixe!r} (ex. « .gk3.secubox.in »)")
+        ip, port = cible(str(e.get("cible", "")), 443)
+        actif = e.get("actif", False) is True
+        if actif or not actifs_seuls:
+            sortie.append({"suffixe": suffixe, "ip": ip, "port": port, "actif": actif, "proxy": e.get("proxy", False) is True})
+    return sortie
+
+
+def audit(action: str, **champs) -> None:
+    ligne = {"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+             "module": "haproxy", "action": action, **champs}
+    try:
+        with open(AUDIT, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+    except OSError as exc:
+        print(f"audit non écrit ({exc})", file=sys.stderr)
+
+
+def ecrire_atomique(chemin: str, texte: str, mode: int = 0o644) -> None:
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(chemin) or ".", prefix=".ombre-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(texte)
+        os.chmod(tmp, mode)
+        os.replace(tmp, chemin)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+# ── B : interrupteur tls_relais (édite haproxy.toml en double tampon) ────────────────────────────────────────────
+def _basculer_toml(texte: str, suffixe: str, actif: bool, cible_brute: str | None) -> str:
+    """Pose `actif` dans le bloc [[tls_relais]] du suffixe ; ajoute le bloc s'il manque (cible exigée)."""
+    lignes = texte.splitlines(keepends=True)
+    debut = None
+    for i, ligne in enumerate(lignes):
+        if ligne.strip() == "[[tls_relais]]":
+            j = i + 1
+            while j < len(lignes) and not lignes[j].lstrip().startswith("["):
+                j += 1
+            bloc = "".join(lignes[i:j])
+            if re.search(rf'^\s*suffixe\s*=\s*"{re.escape(suffixe)}"\s*$', bloc, re.M):
+                debut, fin = i, j
+                break
+    valeur = "true" if actif else "false"
+    if debut is None:
+        if not actif:
+            raise Refus(f"aucun [[tls_relais]] pour {suffixe}")
+        if not cible_brute:
+            raise Refus(f"{suffixe} n'est pas déclaré : donner la cible ip:port")
+        ip, port = cible(cible_brute, 443)
+        sep = "" if texte.endswith("\n") or not texte else "\n"
+        return texte + f'{sep}\n[[tls_relais]]\nsuffixe = "{suffixe}"\ncible = "{ip}:{port}"\nactif = {valeur}\n'
+    bloc = lignes[debut:fin]
+    if cible_brute:
+        ip, port = cible(cible_brute, 443)
+        bloc = [re.sub(r'^(\s*cible\s*=\s*).*$', rf'\g<1>"{ip}:{port}"', x) for x in bloc]
+    est_actif = re.compile(r"^(\s*actif\s*=\s*).*$")
+    if any(est_actif.match(x) for x in bloc):
+        bloc = [est_actif.sub(rf"\g<1>{valeur}", x.rstrip("\n")) + "\n" if est_actif.match(x) else x for x in bloc]
+    else:
+        k = len(bloc)
+        while k > 1 and not bloc[k - 1].strip():
+            k -= 1
+        bloc = bloc[:k] + [f"actif = {valeur}\n"] + bloc[k:]
+    return "".join(lignes[:debut] + bloc + lignes[fin:])
+
+
+def cmd_tls_relais(args: list[str]) -> int:
+    if not args or args[0] == "list":
+        print(json.dumps(tls_relais(lire_conf(), actifs_seuls=False), indent=2))
+        return 0
+    if args[0] not in ("on", "off") or len(args) < 2:
+        raise Refus("usage : tls-relais list | on <.suffixe> [ip:port] | off <.suffixe>")
+    actif = args[0] == "on"
+    suffixe = args[1].lower()
+    if not SUFFIXE.match(suffixe):
+        raise Refus(f"suffixe invalide : {suffixe!r} (ex. « .gk3.secubox.in »)")
+    avant = open(CONF, encoding="utf-8").read() if os.path.exists(CONF) else ""
+    apres = _basculer_toml(avant, suffixe, actif, args[2] if len(args) > 2 else None)
+    if apres == avant:
+        print(f"tls-relais {suffixe} : déjà {'actif' if actif else 'inactif'}")
+        return 0
+    # Ombre → validation (TOML + nos règles) → bascule atomique → generate (haproxy -c) → sinon retour arrière.
+    tls_relais(tomllib.loads(apres), actifs_seuls=False)
+    if avant:
+        shutil.copy2(CONF, CONF + ".avant-tls-relais")
+    ecrire_atomique(CONF, apres)
+    gen = subprocess.run([HAPROXYCTL, "generate"], capture_output=True, text=True)
+    if gen.returncode != 0:
+        if avant:
+            ecrire_atomique(CONF, avant)
+        else:
+            os.unlink(CONF)
+        audit("tls_relais_refuse", suffixe=suffixe, actif=actif)
+        print(gen.stderr, file=sys.stderr)
+        raise Refus("haproxy -c a refusé la configuration : haproxy.toml remis en l'état")
+    subprocess.run([HAPROXYCTL, "reload"], check=False)
+    audit("tls_relais", suffixe=suffixe, actif=actif)
+    print(f"tls-relais {suffixe} : {'actif' if actif else 'inactif'}")
+    return 0
+
+
+# ── C : interrupteur racine → nœud (route sbxwaf) ────────────────────────────────────────────────────────────────
+def _lire_json(chemin: str, defaut):
+    if not os.path.exists(chemin):
+        return defaut
+    with open(chemin, encoding="utf-8") as fh:
+        valeur = json.load(fh)
+    if not isinstance(valeur, dict):
+        raise Refus(f"{chemin} n'est pas un objet JSON — ABANDON")
+    return valeur
+
+
+def _ecrire_routes(table: dict, nb_attendu: int) -> None:
+    texte = json.dumps(table, indent=2, sort_keys=True) + "\n"
+    relu = json.loads(texte)                        # validation de l'ombre avant bascule
+    if not isinstance(relu, dict) or len(relu) != nb_attendu:
+        raise Refus("table des routes incohérente — ABANDON")
+    ecrire_atomique(ROUTES, texte)                  # sbxwaf relit la table à chaud (mtime), sans signal (#2629)
+
+
+def _vhost_declare(domaine: str) -> bool:
+    try:
+        vhosts = (lire_conf().get("vhosts") or {}).values()
+    except (OSError, tomllib.TOMLDecodeError):
+        return False
+    return any(isinstance(v, dict) and v.get("domain") == domaine for v in vhosts)
+
+
+def cmd_noeud(args: list[str]) -> int:
+    if not os.path.isfile(ROUTES) and (args[:1] or ["list"])[0] != "list":
+        raise Refus(f"{ROUTES} absent : sbxwaf n'est pas installé")
+    table = _lire_json(ROUTES, {})
+    origines = _lire_json(ORIGINES, {})
+    if not args or args[0] == "list":
+        print(json.dumps({d: {"local": o, "actuelle": table.get(d)} for d, o in origines.items()}, indent=2))
+        return 0
+    if len(args) < 2 or args[0] not in ("on", "off") or (args[0] == "on" and len(args) < 3):
+        raise Refus("usage : noeud list | on <domaine> <ip:port> | off <domaine>")
+    domaine = args[1].lower()
+    if not NOM.match(domaine):
+        raise Refus(f"domaine invalide : {domaine!r}")
+    if args[0] == "on":
+        ip, port = cible(args[2])
+        voulu = [ip, port]
+        if table.get(domaine) == voulu:
+            print(f"noeud {domaine} : déjà vers {ip}:{port}")
+            return 0
+        if domaine not in origines:             # la route LOCALE n'est mémorisée qu'une fois : on/on ne l'écrase pas
+            origines[domaine] = table.get(domaine)
+            ecrire_atomique(ORIGINES, json.dumps(origines, indent=2, sort_keys=True) + "\n", 0o640)
+        nb = len(table) + (0 if domaine in table else 1)
+        table[domaine] = voulu
+        _ecrire_routes(table, nb)
+        audit("noeud_on", domaine=domaine, cible=f"{ip}:{port}", local=origines[domaine])
+        print(f"noeud {domaine} -> {ip}:{port}")
+        if not _vhost_declare(domaine):
+            # Un hôte inconnu de HAProxy tombe quand même sur sbxwaf (default_backend) ; ce qui manque alors, c'est
+            # le certificat (SNI) et la redirection https du port 80.
+            print(f"ATTENTION : aucun vhost « {domaine} » dans haproxy.toml — vérifier qu'un certificat de cette box "
+                  f"couvre {domaine} (haproxyctl cert list), sinon le certificat par défaut est présenté", file=sys.stderr)
+        return 0
+    if domaine not in origines:
+        print(f"noeud {domaine} : déjà local")
+        return 0
+    local = origines.pop(domaine)
+    if local is None:
+        nb = len(table) - (1 if domaine in table else 0)
+        table.pop(domaine, None)
+    else:
+        nb = len(table) + (0 if domaine in table else 1)
+        table[domaine] = local
+    _ecrire_routes(table, nb)
+    ecrire_atomique(ORIGINES, json.dumps(origines, indent=2, sort_keys=True) + "\n", 0o640)
+    audit("noeud_off", domaine=domaine, local=local)
+    print(f"noeud {domaine} : retour local ({local})")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    try:
+        if argv[:1] == ["acme-ip"]:                 # pour haproxyctl generate : rien si absent
+            print("\n".join(acme_relais(lire_conf())))
+            return 0
+        if argv[:1] == ["tls-lignes"]:              # suffixe ip port proxy, une ligne par relais ACTIF
+            for e in tls_relais(lire_conf()):
+                print(e["suffixe"], e["ip"], e["port"], "1" if e["proxy"] else "0")
+            return 0
+        if argv[:1] == ["tls-relais"]:
+            return cmd_tls_relais(argv[1:])
+        if argv[:1] == ["noeud"]:
+            return cmd_noeud(argv[1:])
+    except (Refus, tomllib.TOMLDecodeError, json.JSONDecodeError) as exc:
+        print(f"secubox-haproxy-relais: {exc}", file=sys.stderr)
+        return 2
+    print("usage : secubox-haproxy-relais {acme-ip|tls-lignes|tls-relais …|noeud …}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
