@@ -1,3 +1,9 @@
+secubox-hub (1.13.6-1~trixie1) trixie; urgency=medium
+
+  * La coquille commune dit « Non inclus dans le profil » (pastille, raison, bandeau avec lien vers les profils) au lieu d'une panne (ref #3516).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 18:17:12 +0100
+
 secubox-hub (1.13.5-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-hub.service lors d'une mise à jour

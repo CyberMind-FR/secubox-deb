@@ -310,9 +310,31 @@ _module_cache: dict[tuple[str, str], _StatusCacheEntry] = {}
 
 def _compute_module_payload(root: Path, mid: str) -> Optional[dict]:
     """Bloquant (systemctl show) — via asyncio.to_thread seulement."""
-    mod_dir, _prof_dir, _pins_file, _active_file = _cli._paths(root)
+    mod_dir, prof_dir, pins_file, active_file = _cli._paths(root)
     manifests = _load_manifests_or_500(mod_dir)
-    return _etat_module.etat_du_module(mid, manifests)
+    return _etat_module.etat_du_module(mid, manifests,
+                                       decision=_decision_off(manifests.get(mid), prof_dir, pins_file, active_file))
+
+
+def _decision_off(m, prof_dir, pins_file, active_file) -> Optional[str]:
+    """#3516 : "epingle" si l'opérateur a épinglé le module sur off, "profil" si le profil
+    ACTIF ne l'inclut pas, sinon None. Sans profil actif lisible : None (jamais de
+    « non inclus » inventé)."""
+    if m is None or m.protected:
+        return None
+    try:
+        pin = load_pins(Path(pins_file)).get(m.id)
+        if pin == "off":
+            return "epingle"
+        if pin == "on":
+            return None
+        nom = Path(active_file).read_text(encoding="utf-8").strip()
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,40}", nom):
+            return None
+        prof = load_profile(Path(prof_dir) / f"{nom}.toml")
+    except (OSError, StateError):
+        return None
+    return None if m.id in prof.on else "profil"
 
 
 async def _get_module_cached(root: Path, mid: str) -> Optional[dict]:
