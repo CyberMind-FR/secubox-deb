@@ -73,6 +73,9 @@ class Probe:
         good = False
         for n in names:
             c = self.hd.get(n)
+            # #4188 : un contrôle « sans objet » (paquet absent) ne dit rien de l'état : ignoré, donc « inconnu ».
+            if isinstance(c, dict) and (c.get("details") or {}).get("skipped"):
+                continue
             if isinstance(c, dict) and "ok" in c:
                 seen = True
                 good = good or bool(c["ok"])

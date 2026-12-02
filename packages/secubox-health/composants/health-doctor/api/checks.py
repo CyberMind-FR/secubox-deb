@@ -234,6 +234,17 @@ def check_clamav() -> tuple[bool, dict]:
                 "dernier_demarrage_s": d.get("dernier_demarrage_s")}
 
 
+def check_dpi() -> tuple[bool, dict]:
+    """#4188 : moteur DPI (nDPId + distributeur nDPIsrvd + agrégateur sbxdpi). Paquet absent : rien à surveiller
+    (`skipped`, que la posture lit comme « inconnu », jamais comme un moteur en marche)."""
+    unites = ("secubox-ndpid-engine", "secubox-ndpisrvd", "sbxdpi")
+    if not any(Path(d, u + ".service").exists() for u in unites
+               for d in ("/usr/lib/systemd/system", "/lib/systemd/system", "/etc/systemd/system")):
+        return True, {"present": False, "skipped": True}
+    etats = {u: _systemd_active(u) for u in unites}
+    return all(etats.values()), {"present": True, "unites": etats}
+
+
 def _comptes_admin():
     """Règle partagée (secubox_core.comptes_admin) chargée par son chemin : le paquet tire FastAPI, la sonde tourne
     chaque minute."""
@@ -286,6 +297,8 @@ REGISTRY: Dict[str, CheckFn] = {
     "waf-selftest":        check_waf_selftest,
     # Base de signatures de l'antivirus à la demande ; le LXC endormi est NORMAL, une base périmée non.
     "clamav":              check_clamav,
+    # #4188 : moteur DPI (lu par la posture de sécurité, domaine Mind).
+    "dpi":                 check_dpi,
 }
 # check_act_runner_arm64 kept as a module-level function (cheap) so a
 # future REGISTRY_INFORMATIONAL tier can reuse it without duplication.
