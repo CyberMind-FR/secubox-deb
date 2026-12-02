@@ -1,3 +1,9 @@
+secubox-haproxy (1.14.6-1~trixie1) trixie; urgency=medium
+
+  * Relais ACME vers plusieurs nœuds (ref #4231) : [acme] relais accepte plusieurs entrées « IP » (port 80) ou « IP:port » (IPv4 privées, port 1-65535, sans doublon) ; un défi inconnu ici est essayé sur chaque nœud dans l'ordre jusqu'à un 200 (chaîne de backends HAProxy à deux serveurs, retry-on 404). Relais hors port 80 : Host remplacé pour le default_server :9080 du nœud. Un seul relais en port 80 : cfg inchangée.
+
+ -- Gerald KERMA <devel@cybermind.fr>  Wed, 02 Dec 2026 15:22:11 +0100
+
 secubox-haproxy (1.14.5-1~trixie1) trixie; urgency=medium
 
   * Serveur nginx des défis ACME (ref #4223) : 127.0.0.1:8880, webroot /usr/share/secubox/www, cible du backend acme_challenge ; posé et activé par le postinst (nginx -t, retour arrière si refus, site :8880 existant laissé tel quel), retiré au remove. README : [acme] relais et haproxyctl noeud pour le vhosting d'un nœud du LAN.
