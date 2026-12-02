@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — DevWatch : réglages au profil Aurora (closes #3532)
+
+- metanews 0.6.8, PR #4182 : admin.html refondu (Aurora, menu commun, plus de Google Fonts), six POST identiques, confirmation dans la page. /devwatch/ et admin.html 200 sur gk2.
+- Non repris : /devwatch/ sur hall.* reste le Hall (admin jamais au Hall), devwatch.gk2 en 421 (aucun vhost public déclaré, voulu).
+
 ## 2026-12-02 — Carte réseau d'après le matériel réel (closes #3528)
 
 - netmodes 1.9.2, PR #4181 : WAN = interface physique de la route par défaut (repli eth2 seulement s'il existe), rôles lus dans sysfs, « Pont LAN » sans switch DSA, ports du LAN en nombre variable. Actions sur les ports inchangées (lan0..lan3).
