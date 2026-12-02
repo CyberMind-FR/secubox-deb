@@ -1,3 +1,9 @@
+secubox-system (1.14.8-1~trixie1) trixie; urgency=medium
+
+  * Paquets : seuls les paquets dpkg ii/hi sont comptés installés, retirés/inachevés à part avec leur état ; mises à jour marquées par ligne ; boutons au style aurore boréale (ref #4199).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 08:39:30 +0100
+
 secubox-system (1.14.7-1~trixie1) trixie; urgency=medium
 
   * Veille du kiosque en option (désactivée par défaut) : dé 3D puis gel de Chromium après ecran_min, arrêt après arret_min, réveil au clavier/souris/tactile, reconnexion automatique (ref #3489).

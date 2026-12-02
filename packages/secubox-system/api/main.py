@@ -630,16 +630,23 @@ def security():
 @router.get("/packages", dependencies=[Depends(require_jwt)])
 def packages():
     """Installed SecuBox packages (public)."""
+    # #4199 : l'état dpkg départage les installés (ii, hi) des retirés (rc) ou inachevés (it, iU, iF…) : ces derniers
+    # ne sont plus comptés comme installés, ils sont rendus à part, avec leur état.
     r = subprocess.run(
-        ["dpkg-query", "-W", "-f", "${Package} ${Version}\n"],
+        ["dpkg-query", "-W", "-f", "${db:Status-Abbrev}\t${Package}\t${Version}\n", "secubox-*", "sbx*"],
         capture_output=True, text=True
     )
-    pkgs = []
-    for line in r.stdout.strip().split("\n"):
-        if line.startswith("secubox-"):
-            parts = line.split(" ", 1)
-            pkgs.append({"name": parts[0], "version": parts[1] if len(parts) > 1 else "?"})
-    return {"packages": pkgs}
+    pkgs, autres = [], []
+    for line in r.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) != 3 or not parts[1]:
+            continue
+        etat, nom, version = parts[0].strip(), parts[1], parts[2]
+        if etat.startswith("un") or not version:
+            continue                                   # jamais installé : connu d'apt seulement
+        entree = {"name": nom, "version": version, "etat": etat}
+        (pkgs if etat in ("ii", "hi") else autres).append(entree)
+    return {"packages": pkgs, "autres": autres}
 
 
 # #2788 — l'API tourne en User=secubox + NoNewPrivileges : elle ne peut ni recharger nftables, ni regler l'heure, ni vider les caches, ni eteindre.
