@@ -20,6 +20,13 @@ Connecteur de l'API Freebox OS (v0.1, lecture). Conception : `docs/dossiers/conn
   {confirme, corriger}, `POST /dns/reinitialiser` {confirme} (admin). Réglage `/var/lib/secubox/freebox/dns-reglage.json`,
   état `dns-controle.json`. IPv6 « auto » : dns-lan.toml, sinon l’IPv6 stable relevée par le minuteur. Passage toutes les 15 min (`freeboxctl dns-controle`, unité `secubox-freebox-maillage`).
   Jamais de DNS secondaire ; jamais de correction vers un serveur qui ne répond pas ; en « auto », jamais de remplacement d’un autre résolveur du réseau qui répond (état « délégué ») ; sur une clé mobile, surveillance seule (secubox-mobile possède le réglage). Défaut : actif, corriger.
+- Arrêt et redémarrage de la box (#4230) : unité `secubox-freebox-dns-relais` (active d'office). À l'arrêt (ExecStop,
+  avant la coupure du réseau, 25 s au plus), si le contrôle est actif et que la Freebox annonce la box (IPv4 et/ou IPv6),
+  son réglage d'origine lui est rendu (`dns-origine.json`, mémorisé à la première pose par la box ; sinon elle-même)
+  et la marque `dns-a-reposer.json` est écrite. Au démarrage (`freeboxctl dns-reprendre`), la box ne reprend le DNS
+  qu'après une résolution UDP+TCP réussie sur son adresse LAN (10 essais, 30 s d'écart), par le même chemin gardé que
+  le contrôle (sonde, écriture relue, retour arrière) ; sinon la Freebox garde son DNS. Décisions dans l'audit
+  (`dns_rendu_arret`, `dns_reprise_demarrage`, `dns_reprise_abandon`). Rien si la Freebox n'annonce pas la box.
 - Autoconfiguration : `GET /autoconfig` (écarts), `POST /autoconfig` {ids, confirme, confirme_dmz} (admin, droit « settings », audit ; la DMZ exige `confirme_dmz`).
 - Écriture : `POST /pare-feu/ipv6` {actif, confirme:true} (réglage `ipv6_prefix_firewall` de la Freebox, `ipv6_firewall` sur les anciens firmwares ; un interrupteur global : le désactiver laisse entrer l'IPv6 vers tout le réseau) (admin, droit « settings », relecture, audit). Redirections de ports : celle du maillage distant (ci-dessous).
 - **Maillage distant (#3742)** : sur un rendez-vous qui déclare `[wireguard] public_endpoint` dans `/etc/secubox/p2p.toml`,
