@@ -129,6 +129,9 @@ func main() {
 
 	banneur := NewBanneur(*nftPath, *table, *set4, *set6, *duree, *simule)
 	banneur.RegleLeurres(*dureeL, *dureeLR)
+	// #4217 : une adresse de la liste blanche ou levée par l'opérateur (wafctl unban) n'est jamais réaffirmée.
+	banneur.Exempte = lb.Contient
+	banneur.Levees = func() map[string]time.Time { return LeveesJournal("/var/lib/secubox/waf/bans.jsonl") }
 	ctx, arret := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer arret()
 

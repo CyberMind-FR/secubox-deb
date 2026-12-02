@@ -58,6 +58,12 @@ type Banneur struct {
 	// sbxwaf la recrée avec SES bans, pas avec ceux d'authwatch.
 	mu     sync.Mutex
 	actifs map[string]time.Time
+	// #4217 : début de chaque ban, pour reconnaître une levée (wafctl unban) postérieure.
+	debuts map[string]time.Time
+	// #4217 : adresse exemptée (liste blanche relue) et levées manuelles (ip → instant) :
+	// un ban réaffirmé ne doit jamais défaire une exemption ni une levée de l'opérateur.
+	Exempte func(ip string) bool
+	Levees  func() map[string]time.Time
 
 	// LEURRES DE SERVICE (#3988). Un contact sur un service inexistant n'a
 	// aucune lecture innocente : 24 h au premier contact, 7 j à la récidive
@@ -190,6 +196,7 @@ func (b *Banneur) bannitPour(ctx context.Context, ip string, duree time.Duration
 	b.mu.Lock()
 	if fin := time.Now().Add(duree); fin.After(b.actifs[ip]) {
 		b.actifs[ip] = fin
+		b.noteDebut(ip, time.Now())
 	}
 	b.mu.Unlock()
 	if out, err := b.run(ctx, "add", "element", "inet", b.table, set, elem); err != nil {
@@ -208,11 +215,17 @@ func (b *Banneur) bannitPour(ctx context.Context, ip string, duree time.Duration
 func (b *Banneur) Reaffirme(ctx context.Context) int {
 	maintenant := time.Now()
 	par := map[string][]string{}
+	var levees map[string]time.Time
+	if b.Levees != nil {
+		levees = b.Levees()
+	}
 	b.mu.Lock()
 	for ip, fin := range b.actifs {
 		reste := int(fin.Sub(maintenant).Seconds())
-		if reste <= 0 {
+		leve, ok := levees[ip]
+		if reste <= 0 || (b.Exempte != nil && b.Exempte(ip)) || (ok && !leve.Before(b.debuts[ip])) {
 			delete(b.actifs, ip)
+			delete(b.debuts, ip)
 			continue
 		}
 		set := b.set6
@@ -309,7 +322,53 @@ func (b *Banneur) RechargeJournal(chemins []string, maintenant time.Time) int {
 		}
 		if fin := x.at.Add(d); fin.After(maintenant) && fin.After(b.actifs[x.ip]) {
 			b.actifs[x.ip] = fin
+			b.noteDebut(x.ip, x.at)
 		}
 	}
 	return len(b.actifs) - avant
+}
+
+// noteDebut retient le premier instant connu d'un ban (appelé sous b.mu).
+func (b *Banneur) noteDebut(ip string, at time.Time) {
+	if b.debuts == nil {
+		b.debuts = map[string]time.Time{}
+	}
+	if d, ok := b.debuts[ip]; !ok || at.After(d) {
+		b.debuts[ip] = at
+	}
+}
+
+// LeveesJournal lit la fin du journal des bans du WAF (bans.jsonl) et rend, pour chaque adresse levée par
+// l'opérateur (« action »: « unban »), l'instant de la dernière levée (#4217). Fichier absent : aucune levée.
+func LeveesJournal(chemin string) map[string]time.Time {
+	out := map[string]time.Time{}
+	f, err := os.Open(chemin)
+	if err != nil {
+		return out
+	}
+	defer f.Close()
+	if st, err := f.Stat(); err == nil && st.Size() > 4<<20 {
+		_, _ = f.Seek(st.Size()-4<<20, io.SeekStart)
+	}
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 64<<10), 1<<20)
+	for sc.Scan() {
+		l := sc.Bytes()
+		if !bytes.Contains(l, []byte(`"unban"`)) {
+			continue
+		}
+		var e struct {
+			IP     string  `json:"ip"`
+			At     float64 `json:"at"`
+			Action string  `json:"action"`
+		}
+		if json.Unmarshal(l, &e) != nil || e.Action != "unban" || e.IP == "" {
+			continue
+		}
+		t := time.Unix(int64(e.At), 0)
+		if t.After(out[e.IP]) {
+			out[e.IP] = t
+		}
+	}
+	return out
 }
