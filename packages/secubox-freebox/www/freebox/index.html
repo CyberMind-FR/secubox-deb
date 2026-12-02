@@ -155,7 +155,17 @@
         <section id="t-redirections" role="tabpanel" aria-labelledby="o-redirections" class="grille" hidden>
             <div class="pan"><h3>Redirections de ports IPv4 <i id="nRed"></i></h3>
                 <p class="note" style="margin:0 0 8px">Configurées sur la Freebox. « Sensible » signale l’ouverture vers Internet d’un service d’accès à distance, de partage de fichiers ou de base de données.</p>
-                <div class="tab"><table><thead><tr><th>Redirection</th><th>Protocole</th><th>Port externe</th><th>Destination</th><th>Source</th><th>État</th></tr></thead><tbody id="bRed"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th>Redirection</th><th>Protocole</th><th>Port externe</th><th>Destination</th><th>Source</th><th>État</th><th></th></tr></thead><tbody id="bRed"></tbody></table></div>
+                <h3 style="margin-top:14px">Ajouter une redirection</h3>
+                <p class="note" style="margin:0 0 8px">⚠ Le port externe choisi n’ira plus à la DMZ : il sera envoyé à l’appareil indiqué. Les ports 80 et 443 restent à la DMZ (refusés). Seules les redirections posées ici (commentaire « SecuBox : ») peuvent être retirées depuis SecuBox.</p>
+                <form id="fRed" class="actions" autocomplete="off">
+                    <label>Protocole <select id="rProto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></label>
+                    <label>Port externe <input id="rExt" type="number" min="1" max="65535" required style="width:7em"></label>
+                    <label>Adresse du LAN <input id="rIp" type="text" maxlength="15" placeholder="192.168.1.9" required style="width:10em"></label>
+                    <label>Port local <input id="rLoc" type="number" min="1" max="65535" required style="width:7em"></label>
+                    <label>Commentaire <input id="rCom" type="text" maxlength="60" style="width:12em"></label>
+                    <button type="submit" class="btn prim">Ajouter</button>
+                </form></div>
             <div class="pan"><h3>UPnP <i id="nUpnp"></i></h3>
                 <p class="note" style="margin:0 0 8px">L’UPnP laisse les appareils du réseau ouvrir eux-mêmes des ports vers Internet, sans que vous le sachiez.</p>
                 <div id="upEtat" style="font-size:.9rem">—</div>
@@ -451,16 +461,17 @@
 
         function rendreRedirections(lr, up) {
             const tb = $('bRed'); tb.replaceChildren();
-            if (!lr) { $('nRed').textContent = ''; ligneVide(tb, 6, ERREURS.redirections || vide()); }
+            if (!lr) { $('nRed').textContent = ''; ligneVide(tb, 7, ERREURS.redirections || vide()); }
             else {
                 $('nRed').textContent = lr.length + ' redirection' + (lr.length > 1 ? 's' : '');
-                if (!lr.length) ligneVide(tb, 6, 'Aucune redirection de port');
+                if (!lr.length) ligneVide(tb, 7, 'Aucune redirection de port');
                 lr.forEach(i => {
                     const tr = el('tr');
                     cellule(tr, tiret(i.commentaire || i.nom_appareil || i.appareil_ip)); cellule(tr, tiret(i.protocole));
                     cellule(tr, tiret(i.port_externe_debut) + (i.port_externe_fin !== i.port_externe_debut && i.port_externe_fin != null ? '–' + i.port_externe_fin : ''), 'mono');
                     cellule(tr, tiret(i.appareil_ip) + ':' + tiret(i.port_local), 'mono'); cellule(tr, tiret(i.source));
                     const e = el('td'); if (i.sensible) e.appendChild(pastille('att', 'SENSIBLE', 'Ouvre un service d’accès à distance, de partage ou de base de données')); e.appendChild(pastille(i.actif ? 'ok' : '', i.actif ? 'ACTIVE' : 'DÉSACTIVÉE')); tr.appendChild(e);
+                    const ac = el('td'); if (String(i.commentaire || '').startsWith('SecuBox : ') && i.id != null) ac.appendChild(btn('Retirer', 'danger', () => retirerRedir(i))); tr.appendChild(ac);
                     tb.appendChild(tr);
                 });
             }
@@ -540,6 +551,34 @@
             else if (r.st === 403 && r.d && r.d.droit_manquant) retour(false, String(r.d.erreur));
             else retour(false, 'Échec : ' + motif(r));
         }
+        async function supprimer(chemin) {
+            if (DEMO) return { demo: true, st: 0, d: null };
+            try {
+                const r = await fetch(API + chemin, { method: 'DELETE', credentials: 'same-origin', headers: entetes() });
+                let d = null; try { d = await r.json(); } catch (e) { /* corps vide */ }
+                return { st: r.status, d };
+            } catch (e) { return { st: 0, d: null }; }
+        }
+        function retirerRedir(i) {
+            demanderConfirmation('Retirer cette redirection ?', ['Le port ' + tiret(i.protocole) + ' ' + tiret(i.port_externe_debut) + ' ne sera plus envoyé à ' + tiret(i.appareil_ip) + ':' + tiret(i.port_local) + '.'],
+                [tiret(i.commentaire)], true, 'Retirer', async () => {
+                    const r = await supprimer('/redirections/' + encodeURIComponent(i.id));
+                    if (reussi(r)) { retour(true, 'Redirection retirée.'); charger(); }
+                    else if (r.st === 403 && r.d && r.d.droit_manquant) retour(false, String(r.d.erreur));
+                    else retour(false, 'Échec : ' + motif(r));
+                });
+        }
+        $('fRed').addEventListener('submit', ev => {
+            ev.preventDefault();
+            const corps = { proto: $('rProto').value, port_externe: parseInt($('rExt').value, 10), ip_lan: $('rIp').value.trim(),
+                            port_local: parseInt($('rLoc').value, 10), commentaire: $('rCom').value.trim(), confirme: true };
+            if (!(corps.port_externe >= 1 && corps.port_externe <= 65535 && corps.port_local >= 1 && corps.port_local <= 65535) || !corps.ip_lan) { retour(false, 'Ports (1 à 65535) et adresse du LAN requis.'); return; }
+            demanderConfirmation('Ajouter cette redirection ?',
+                ['⚠ Le port ' + corps.proto.toUpperCase() + ' ' + corps.port_externe + ' n’ira plus à la DMZ : il sera envoyé à ' + corps.ip_lan + ':' + corps.port_local + ' depuis tout Internet.',
+                 'L’état est relu avant et après, et l’action est journalisée.'],
+                null, true, 'Ajouter la redirection',
+                () => envoyerReglage('/redirections', corps, r => (r.d && r.d.change === false) ? 'Cette redirection existe déjà : rien à changer.' : 'Redirection ajoutée.'));
+        });
         function reglageUpnp(actif) {
             demanderConfirmation(actif ? 'Activer l’UPnP ?' : 'Désactiver l’UPnP ?',
                 [actif ? 'Les appareils du réseau pourront ouvrir des ports vers Internet sans demander.' : 'Les appareils (consoles, visio, partage) ne pourront plus ouvrir de ports tout seuls ; ceux qui en dépendent pourront perdre des fonctions.'],
@@ -592,7 +631,7 @@
         (function boucle() {
             const delai = STATUT && STATUT.etat === 'attente_validation' ? 15000 : 30000;
             setTimeout(() => {
-                if (!(document.hidden || DEMO || CONF || document.activeElement === $('rechApp') || ['dAtt4', 'dAtt6', 'dActif', 'dMode'].includes(document.activeElement && document.activeElement.id))) charger();
+                if (!(document.hidden || DEMO || CONF || document.activeElement === $('rechApp') || ['dAtt4', 'dAtt6', 'dActif', 'dMode', 'rProto', 'rExt', 'rIp', 'rLoc', 'rCom'].includes(document.activeElement && document.activeElement.id))) charger();
                 boucle();
             }, delai);
         })();

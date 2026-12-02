@@ -29,6 +29,9 @@ CHEMINS_EXCEPTIONS_IPV6 = ("fw/ipv6/", "fw/ipv6/redir/", "fw/pinhole/")
 
 # Maillage distant (#3742) : la règle que SecuBox pose et reconnaît comme sienne.
 COMMENTAIRE_MAILLAGE = "SecuBox maillage distant (wg-mesh)"
+PREFIXE_REDIR = "SecuBox : "                 # seules les redirections portant ce préfixe peuvent être retirées depuis SecuBox (#4209)
+PORTS_DMZ = (80, 443)                        # vont à la DMZ (box de production) : jamais redirigés ailleurs
+RESEAUX_RFC1918 = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 
 
 class Freebox:
@@ -646,6 +649,84 @@ class Freebox:
                     if self._analyse6(apres6 if isinstance(apres6, list) else [], ipv6, port)[0] != "conforme":
                         raise C.ErreurFreebox("La Freebox n'a pas pris en compte l'exception IPv6 du maillage.")
         return {"change": change, "redirection": geste, "exception_ipv6": r6, "doublons": a["doublons"], "occupants_ipv6": occ6}
+
+    # ── redirections générales (#4209) : création et retrait des seules règles « SecuBox : » ─────────────
+    def _exiger_settings(self):
+        if not self.client.session:
+            self.client.ouvrir_session()
+        if not self.client.droits.get("settings"):
+            raise C.DroitManquant("Cette action demande le droit « Modification des réglages de la Freebox » : réglez-le dans "
+                                  "Paramètres → Gestion des accès → Applications.")
+
+    @staticmethod
+    def _proto_croise(a, b):
+        a, b = a or "tcp", b or "tcp"
+        return a == b or "tcp_udp" in (a, b)
+
+    def poser_redirection(self, proto, port_ext, ip_lan, port_local, commentaire=""):
+        """Idempotente : lit d'abord ; rien d'écrit si la même règle existe ; refus si le port externe est déjà pris (autre destination)
+        ou s'il s'agit de 80/443 (DMZ) ; écrit, relit, journalise."""
+        proto = str(proto or "").lower()
+        if proto not in ("tcp", "udp"):
+            raise ValueError("Protocole attendu : tcp ou udp.")
+        try:
+            port_ext, port_local = int(port_ext), int(port_local)
+        except (TypeError, ValueError):
+            raise ValueError("Ports attendus : nombres entiers.")
+        if not (1 <= port_ext <= 65535 and 1 <= port_local <= 65535):
+            raise ValueError("Ports attendus entre 1 et 65535.")
+        if port_ext in PORTS_DMZ:
+            raise ValueError("Les ports externes 80 et 443 vont à la DMZ (box de production) : SecuBox ne les redirige pas ailleurs.")
+        try:
+            ip = ipaddress.IPv4Address(str(ip_lan or "").strip())
+        except ValueError:
+            raise ValueError("Adresse du réseau local attendue (IPv4).")
+        if not any(ip in n for n in RESEAUX_RFC1918):
+            raise ValueError("L'adresse de destination doit être une adresse privée du réseau local (10.x, 172.16-31.x, 192.168.x).")
+        commentaire = " ".join(str(commentaire or "").split())[:60]
+        self._exiger_settings()
+        voulu = {"enabled": True, "comment": PREFIXE_REDIR + (commentaire or "redirection"), "lan_port": port_local,
+                 "wan_port_start": port_ext, "wan_port_end": port_ext, "lan_ip": str(ip), "ip_proto": proto, "src_ip": "0.0.0.0"}
+        avant = [r for r in (self.client.lire("fw/redir/") or []) if isinstance(r, dict)]
+        couvrent = [r for r in avant if self._proto_croise(r.get("ip_proto"), proto) and self._couvre(r, port_ext)]
+        if any(self._redir_conforme(r, voulu, commentaire=False) for r in couvrent):
+            return {"change": False, "geste": "inchangee", "voulue": voulu}
+        if couvrent:
+            occ = couvrent[0]
+            self.journal({"action": "redirection_posee", "geste": "port_pris", "voulu": voulu, "occupant": N.redirections([occ])})
+            raise C.ErreurFreebox("Le port %s %d de la Freebox est déjà redirigé vers %s (règle n° %s) : rien n'a été écrit. "
+                                  "Retirez d'abord cette règle." % (proto.upper(), port_ext, occ.get("lan_ip") or "un autre appareil",
+                                                                    occ.get("id")))
+        self.client.ecrire("POST", "fw/redir/", voulu)
+        apres = [r for r in (self.client.lire("fw/redir/") or []) if isinstance(r, dict)]
+        self._cache.clear()
+        self.journal({"action": "redirection_posee", "geste": "creee", "avant": N.redirections(avant), "apres": N.redirections(apres),
+                      "voulu": voulu})
+        if not any(self._redir_conforme(r, voulu) for r in apres):
+            raise C.ErreurFreebox("La Freebox n'a pas pris en compte la redirection.")
+        return {"change": True, "geste": "creee", "voulue": voulu}
+
+    def retirer_redirection(self, ident):
+        """Retire une redirection posée par SecuBox (commentaire « SecuBox : ») ; jamais une règle manuelle ni celle du maillage."""
+        try:
+            ident = int(ident)
+        except (TypeError, ValueError):
+            raise ValueError("Identifiant de redirection attendu (entier).")
+        self._exiger_settings()
+        avant = [r for r in (self.client.lire("fw/redir/") or []) if isinstance(r, dict)]
+        regle = next((r for r in avant if str(r.get("id")) == str(ident)), None)
+        if regle is None:
+            raise ValueError("Redirection n° %d introuvable." % ident)
+        if not str(regle.get("comment") or "").startswith(PREFIXE_REDIR):
+            self.journal({"action": "redirection_retiree", "geste": "refus_non_secubox", "regle": N.redirections([regle])})
+            raise ValueError("Cette redirection n'a pas été posée par SecuBox : retirez-la dans Freebox OS.")
+        self.client.ecrire("DELETE", "fw/redir/%d" % ident)
+        apres = [r for r in (self.client.lire("fw/redir/") or []) if isinstance(r, dict)]
+        self._cache.clear()
+        self.journal({"action": "redirection_retiree", "geste": "retiree", "avant": N.redirections([regle]), "apres": N.redirections(apres)})
+        if any(str(r.get("id")) == str(ident) for r in apres):
+            raise C.ErreurFreebox("La Freebox n'a pas retiré la redirection.")
+        return {"change": True, "geste": "retiree", "id": ident}
 
     def redirections(self):
         return self._lu("redirections", lambda: N.redirections(self.client.lire("fw/redir/")))
