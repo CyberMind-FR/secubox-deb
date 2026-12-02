@@ -77,7 +77,7 @@ def test_frontal_dedie(tmp_path):
     assert p.returncode == 0, p.stderr
     fe = _frontal(cfg)
     binds = [x.strip() for x in fe.splitlines() if x.strip().startswith("bind ")]
-    assert binds == ["bind 10.10.0.8:8443 freebind ssl crt /srv/haproxy/certs/ ssl-min-ver TLSv1.3"]
+    assert binds == ["bind 10.10.0.8:8443 ssl crt /srv/haproxy/certs/ ssl-min-ver TLSv1.3"]
     assert "    tcp-request connection reject unless { src 10.10.0.2 }" in fe.splitlines()
     assert "default_backend sbxwaf_inspector" in fe
     assert "http-request del-header X-SecuBox-LAN" in fe

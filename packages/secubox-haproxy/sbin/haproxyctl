@@ -1529,12 +1529,20 @@ EOF
 
     if [ -n "$entree_lignes" ]; then
         local _eip _eport _epairs
+        # Ecoute sur l'IP wg-mesh : au demarrage, wg-mesh peut monter apres HAProxy. ip_nonlocal_bind evite qu'un bind
+        # sur une adresse pas encore presente fasse refuser TOUT HAProxy (#4248). Pose seulement si une entree est declaree.
+        if [ "$(id -u)" = 0 ] && [ -d /etc/sysctl.d ] && [ -z "${HAPROXYCTL_ESSAI:-}" ]; then
+            printf '# Pose par haproxyctl (#4248) : entree maillee declaree dans haproxy.toml.\nnet.ipv4.ip_nonlocal_bind = 1\n' \
+                > /etc/sysctl.d/60-secubox-haproxy-entree-maillage.conf
+            sysctl -q -w net.ipv4.ip_nonlocal_bind=1 >/dev/null 2>&1 || true
+        fi
         while read -r _eip _eport _epairs; do
             {
                 printf '# Entree maillee dediee (#4246) : trafic renvoye par un pair, jamais l administration.\n'
                 printf 'frontend entree-maillage-%s\n' "$_eport"
-                # freebind : wg-mesh peut monter apres HAProxy au demarrage ; sans lui, tout HAProxy refuserait de demarrer.
-                printf '    bind %s:%s freebind ssl crt %s/ ssl-min-ver TLSv1.3\n' "$_eip" "$_eport" "$CERTS_DIR"
+                # Pas d'option freebind (inconnue de HAProxy, #4248) : net.ipv4.ip_nonlocal_bind=1, pose ci-dessous, permet
+                # a HAProxy de demarrer meme si wg-mesh monte apres lui.
+                printf '    bind %s:%s ssl crt %s/ ssl-min-ver TLSv1.3\n' "$_eip" "$_eport" "$CERTS_DIR"
                 printf '    mode http\n'
                 printf '    tcp-request connection reject unless { src %s }\n' "${_epairs//,/ }"
                 printf '%s\n' "$effacer_verdicts"
