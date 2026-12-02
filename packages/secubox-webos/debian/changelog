@@ -1,3 +1,9 @@
+secubox-webos (1.21.8-1~trixie1) trixie; urgency=medium
+
+  * Libellés de compteurs sans ambiguïté (#4204) : Adresses bannies (maintenant), Menaces retenues (24 h), Événements bloqués / non bloqués (24 h), Acteurs suivis (15 j), Acteurs multi-adresses, Campagnes (même outil) avec total, Incidents corrélés (2 h), plus de +12 en dur ; infobulles avec fenêtre et source.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 10:22:01 +0100
+
 secubox-webos (1.21.7-1~trixie1) trixie; urgency=medium
 
   * Pages encadrées : /shared/dernier-releve.js (dernier relevé connu en flou au chargement, repli en panne) (ref #4194).

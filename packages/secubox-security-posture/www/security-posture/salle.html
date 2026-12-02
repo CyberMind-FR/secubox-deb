@@ -115,10 +115,10 @@ body.emb .cadre{padding:0}
     </div>
     <div class="scol">
       <div class="scarte"><header><span class="scap">Posture de la box</span><small>/security-posture/overview</small></header><div id="posture" class="sjauge"></div></div>
-      <div class="scarte"><header><span class="scap">Bans actifs par raison</span><small>/waf/bans</small></header><div id="raisons" class="sliste"></div></div>
-      <div class="scarte"><header><span class="scap">Campagnes</span><small>/waf/campaigns</small></header><div id="campagnes" class="sliste"></div></div>
+      <div class="scarte"><header><span class="scap">Adresses bannies (maintenant) par raison</span><small>/waf/bans</small></header><div id="raisons" class="sliste"></div></div>
+      <div class="scarte"><header><span class="scap">Campagnes (même outil)</span><small>/waf/campaigns</small></header><div id="campagnes" class="sliste"></div></div>
     </div>
-    <div class="scarte sc-plein"><header><span class="scap">Incidents actifs</span><small>/waf/alerts · /waf/bans · gravité moyenne ou plus</small></header><div class="tab" id="incidents"></div></div>
+    <div class="scarte sc-plein"><header><span class="scap">Alertes sévères récentes</span><small>/waf/alerts · /waf/bans · gravité moyenne ou plus · 10 dernières lues</small></header><div class="tab" id="incidents"></div></div>
     <div class="scarte sc-plein"><header><span class="scap">Frise des alertes par catégorie · 3 h</span><small>/waf/alerts · tranches de 10 min</small></header><div id="frise" class="sfrise"></div>
       <p class="note" id="noteFrise">D'après les 500 dernières alertes : avant la plus ancienne, la frise est vide (non mesuré), jamais à zéro.</p></div>
   </div>
@@ -196,6 +196,7 @@ body.emb .cadre{padding:0}
     var cp = obj(src.camps);
     R.campDispo = !!(cp && cp.available === true);
     R.campagnes = cp ? liste(cp.campagnes) : null;
+    R.campTotal = cp && R.campDispo && estN(cp.total) ? cp.total : null;
     R.attaquants = cp && R.campDispo && estN(cp.attaquants) ? cp.attaquants : null;
     var po = obj(src.posture); R.posture = po && obj(po.overall) ? po.overall : null; R.couverture = po && estN(po.coverage) ? po.coverage : null;
     var pp = obj(src.pops); R.pops = pp && pp.disponible === true && Array.isArray(pp.populations) ? pp : null;
@@ -225,9 +226,9 @@ body.emb .cadre{padding:0}
     kpi(z, 'Alertes · 1 h', R.alertes ? String(R.alertes1h) : null, R.alertes ? (typeof R.alertes1h === 'string' ? 'au moins : fenêtre lue saturée' : 'par tranche de 10 min') : null,
       'Alertes horodatées dans la dernière heure, comptées sur les 500 dernières alertes de /waf/alerts.',
       { mini: dern && dern.some(estN) ? mini(dern, 'Alertes par tranche de 10 min : ' + dern.map(function (v) { return estN(v) ? v : 'non mesuré'; }).join(', ')) : null });
-    kpi(z, 'Bans actifs', R.bans ? nb(R.bans.length) : null, R.bans ? 'ensemble nft du WAF' : null, 'Adresses actuellement bannies (ensemble nft lu par /waf/bans).');
+    kpi(z, 'Adresses bannies (maintenant)', R.bans ? nb(R.bans.length) : null, R.bans ? 'ensemble nft du WAF' : null, 'Adresses présentes maintenant dans l’ensemble nft du WAF (instantané lu par /waf/bans).');
     kpi(z, 'Attaquants', R.attaquants != null ? nb(R.attaquants) : null, R.campagnes ? (R.campDispo ? 'en campagne' : 'corrélateur pas encore passé') : null, 'Attaquants regroupés en campagnes par le corrélateur (/waf/campaigns).');
-    kpi(z, 'Campagnes', R.campagnes && R.campDispo ? nb(R.campagnes.length) : null, R.campDispo ? 'même empreinte d’outil' : null, 'Campagnes : attaquants au même jeu de sondes (/waf/campaigns, 20 premières).');
+    kpi(z, 'Campagnes (même outil)', R.campagnes && R.campDispo ? nb(estN(R.campTotal) ? R.campTotal : R.campagnes.length) : null, R.campDispo ? 'même empreinte d’outil' : null, 'Campagnes : attaquants au même jeu de sondes, instantané du corrélateur WAF (/waf/campaigns, champ total ; la liste ne montre que les 20 premières). Pas les campagnes d’Actor.');
     var niv = p && estN(p.level) ? p.level : null;
     kpi(z, 'Posture', p && estN(p.score) ? String(p.score).replace('.', ',') : null, niv != null ? 'DEFCON ' + niv + (p.name ? ' · ' + p.name : '') : null,
       'Score global de la posture (0 à 100) et niveau DEFCON (1 = critique, 5 = nominal).', { alerte: niv != null && niv <= 2 });
@@ -248,7 +249,7 @@ body.emb .cadre{padding:0}
       vals.forEach(function (v) { var b = el('i', estN(v) ? '' : 'vide'); if (estN(v)) { b.style.height = (mx && v ? Math.max(6, Math.round(100 * v / mx)) : 2) + '%'; b.style.background = s[2]; if (!v) b.style.opacity = '.25'; } c.appendChild(b); });
       z.appendChild(c); z.appendChild(el('span', 'sv', vus.length ? nb(tot) + (vus.length < vals.length ? ' (partiel)' : ' / h') : '—'));
     });
-    z.appendChild(el('span', '', 'Bans actifs'));
+    z.appendChild(el('span', '', 'Adresses bannies (maintenant)'));
     z.appendChild(el('span', 'snd', 'instantané : la box ne date pas ses bans'));
     z.appendChild(el('span', 'sv', R.bans ? nb(R.bans.length) : '—'));
     $('noteFlux').textContent = 'D’après les ' + nb(R.alertes.length) + ' dernières alertes, par tranche de 10 min' + (R.plusVieille != null ? ' ; plus ancienne lue : ' + new Date(R.plusVieille * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '') + '. Pointillé = non mesuré.';

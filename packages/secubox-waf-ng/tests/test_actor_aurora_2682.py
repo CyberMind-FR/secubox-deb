@@ -107,7 +107,7 @@ def test_actor_valeurs_serveur_jamais_interpretees_et_zero_est_une_mesure(nav):
     ctx, p, err, appels = ouvre(nav, "actor", "actor.html", API_ACTOR)
     p.wait_for_selector("#kpis .tuile")
     t = p.inner_text("#kpis")
-    assert "Bloquées\n0" in t.replace("\n\n", "\n")          # 0 est une mesure, pas « — »
+    assert "Événements bloqués\n0" in t.replace("\n\n", "\n")          # 0 est une mesure, pas « — »
     p.click("text=Tous")
     p.wait_for_selector("#list .acteur")
     assert p.evaluate("window.xss") is None and p.locator("#even img, #even b, #even i, #list img, #tuiles script").count() == 0

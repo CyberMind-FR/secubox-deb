@@ -1,3 +1,9 @@
+secubox-security-posture (2.10.16-1~trixie1) trixie; urgency=medium
+
+  * Libellés de compteurs sans ambiguïté (#4204) : Adresses bannies (maintenant), Menaces retenues (24 h), Événements bloqués / non bloqués (24 h), Acteurs suivis (15 j), Acteurs multi-adresses, Campagnes (même outil) avec total, Incidents corrélés (2 h), plus de +12 en dur ; infobulles avec fenêtre et source.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 10:22:01 +0100
+
 secubox-security-posture (2.10.15-1~trixie1) trixie; urgency=medium
 
   * Onglet « Salle » (salle.html) : supervision de la box portée de la Salle SecuBox AI, sur les API locales (waf stats/bans/campaigns/alerts/populations, posture), lecture seule. Non repris : moteur IA, conseils, automatique, SADE, écarts datés des bans ; flux et frise d après les 500 dernières alertes (ref #4190).

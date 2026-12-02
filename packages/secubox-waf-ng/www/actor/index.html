@@ -348,10 +348,10 @@ function rendKPIs(s){
   var te=ev&&bl?ev.map(function(x,i){return x==null||bl[i]==null?null:Math.max(0,x-bl[i]);}):null;
   SERIES={ev:ev,bl:bl,te:te};
   tuile(k,icone('#2ecc71','M12 7l5 2v3c0 3-2 5-5 6-3-1-5-3-5-6V9z'),'Posture',s.posture||'—','annoncée par le moteur','Posture globale annoncée par le moteur de renseignement (valeur fournie par le serveur, pas une mesure de la page).');
-  tuile(k,icone('#ff4d5e','M8 8l8 8M16 8l-8 8'),'Bloquées',mes(s.blocked_24h),'24 h','Menaces écartées par le WAF sur 24 h (source : sbx-actord).',mini(bl,'Bloquées'));
-  tuile(k,icone('#ff9f1c','M12 7v6M12 16v1'),'Tentatives',mes(s.attempts_24h),'24 h','Tentatives hostiles vues sur 24 h, qu’elles aient été écartées ou seulement observées.',mini(te,'Tentatives'));
-  tuile(k,icone('#a78bfa','M9 10a3 3 0 106 0 3 3 0 00-6 0M6 18c1-3 3-4 6-4s5 1 6 4'),'Acteurs',mes(s.actors),'profils corrélés','Profils d’acteurs reconstruits par corrélation d’événements (une adresse change, le profil reste).');
-  tuile(k,icone('#3b82f6','M7 8h10M7 12h10M7 16h6'),'Campagnes',mes(s.campaigns),'modes opératoires partagés','Groupes d’acteurs qui rejouent le même mode opératoire. Un regroupement n’est jamais une identité.');
+  tuile(k,icone('#ff4d5e','M8 8l8 8M16 8l-8 8'),'Événements bloqués',mes(s.blocked_24h),'24 h','Événements vus par Actor dont l’action est BLOCK ou QUARANTINE, 24 h glissantes (source : sbx-actord, actor/stats). Ce n’est pas le nombre d’adresses bannies.',mini(bl,'Événements bloqués'));
+  tuile(k,icone('#ff9f1c','M12 7v6M12 16v1'),'Événements non bloqués (24 h)',mes(s.attempts_24h),'24 h','Événements hostiles vus par Actor et non bloqués (observés ou atténués), 24 h glissantes (source : sbx-actord, actor/stats).',mini(te,'Événements non bloqués'));
+  tuile(k,icone('#a78bfa','M9 10a3 3 0 106 0 3 3 0 00-6 0M6 18c1-3 3-4 6-4s5 1 6 4'),'Acteurs suivis (15 j)',mes(s.actors),'profils corrélés','Profils d’acteurs du graphe d’actord, rétention 15 jours, reconstruits par corrélation d’événements (une adresse change, le profil reste).');
+  tuile(k,icone('#3b82f6','M7 8h10M7 12h10M7 16h6'),'Acteurs multi-adresses',mes(s.campaigns),'≥ 2 adresses ou pays','Acteurs du graphe d’actord (rétention 15 jours) vus depuis au moins 2 adresses ou 2 pays (actor/stats, champ campaigns). Un regroupement n’est jamais une identité.');
   tuile(k,icone('#29b6f6','M5 17l4-5 3 3 5-7'),'Événements',mes(s.events_24h),'24 h','Événements de sécurité rattachés ou non à un acteur sur 24 h.',mini(ev,'Événements'));
   var e=$('etat');e.className='actif';e.textContent='renseignement · '+(s.mode||'observe')+' — le WAF protège';
 }

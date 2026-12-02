@@ -199,11 +199,11 @@
     var rob=d.robots||[],rh=rob.reduce(function(t,r){return t+num(r.hits);},0);
     var N=function(v){return v==null?'—':fmt(v);},sr=d.radar?'parmi les '+R.length+' suivis':'session requise';
     el('tuiles').innerHTML=
-      tuile('',IC.bouclier,s?esc(s.posture||'—'):'—','Réseau protégé','Posture globale','Posture déclarée par actord (un mot) : mode, bans actifs et compteurs.')
-     +tuile('',IC.bloque,N(s&&s.blocked_24h),'Bloquées','24 h','Événements dont l’action est BLOCK ou QUARANTINE. Fenêtre : 24 h glissantes. Source : actord. Un événement bloqué compte une fois.')
-     +tuile('',IC.pouls,N(s&&s.attempts_24h),'Tentatives','24 h','Événements hostiles non bloqués (observés ou atténués). Fenêtre : 24 h. Source : actord. N’est pas un nombre d’attaques distinctes.')
-     +tuile('',IC.acteurs,N(s&&s.actors),'Acteurs identifiés','uniques, au total','Acteurs corrélés (IP, empreinte, cibles) ; un acteur peut regrouper plusieurs adresses. Corrélation, pas attribution.')
-     +tuile('',IC.cible,N(s&&s.campaigns),'Campagnes actives','','Groupes d’acteurs partageant une signature de cibles. Source : actord.')
+      tuile('',IC.bouclier,s?esc(s.posture||'—'):'—','Réseau protégé','Posture globale','Posture déclarée par actord (un mot) : mode, adresses bannies et compteurs.')
+     +tuile('',IC.bloque,N(s&&s.blocked_24h),'Événements bloqués','24 h','Événements vus par Actor dont l’action est BLOCK ou QUARANTINE. Fenêtre : 24 h glissantes. Source : actord (actor/stats). Ce n’est pas le nombre d’adresses bannies.')
+     +tuile('',IC.pouls,N(s&&s.attempts_24h),'Événements non bloqués (24 h)','24 h','Événements hostiles vus par Actor et non bloqués (observés ou atténués). Fenêtre : 24 h glissantes. Source : actord (actor/stats). N’est pas un nombre d’attaques distinctes.')
+     +tuile('',IC.acteurs,N(s&&s.actors),'Acteurs suivis (15 j)','','Acteurs corrélés (IP, empreinte, cibles) présents dans le graphe d’actord, rétention 15 jours, reconstruit au démarrage depuis au plus 50 000 événements ; un acteur peut regrouper plusieurs adresses. Corrélation, pas attribution.')
+     +tuile('',IC.cible,N(s&&s.campaigns),'Acteurs multi-adresses','','Acteurs du graphe d’actord (rétention 15 jours) vus depuis au moins 2 adresses ou 2 pays (actor/stats, champ campaigns). Pas une notion d’activité récente.')
      +tuile('',IC.doc,N(s&&s.events_24h),'Événements analysés','24 h','Tous les événements ingérés par actord sur 24 h, après déduplication à l’ingestion.')
      +tuile('crit',IC.alerte,d.radar?fmt(crit):'—','Acteurs critiques','risque ≥ 70 · '+sr,'Acteurs suivis (radar) dont le RISQUE est ≥ 70/100. Le risque dit la gravité si l’hypothèse est vraie ; la confiance est séparée.')
      +tuile('susp',IC.warn,d.radar?fmt(susp):'—','Acteurs suspects','risque 40–69 · à vérifier','Acteurs suivis dont le risque est entre 40 et 69. Suspect n’est pas malveillant.')
