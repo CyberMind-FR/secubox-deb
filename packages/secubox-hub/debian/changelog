@@ -1,3 +1,10 @@
+secubox-hub (1.13.11-1~trixie1) trixie; urgency=medium
+
+  * Dernier relevé connu : le flou se lève aussi pour une requête lente après la
+    première relance, et sur une réponse 4xx (ref #4224).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 14:11:31 +0100
+
 secubox-hub (1.13.10-1~trixie1) trixie; urgency=medium
 
   * /netstats/summary : champ wan (interface de la route par défaut), lu par la Vue d ensemble (ref #4204).
