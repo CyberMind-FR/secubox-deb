@@ -39,6 +39,16 @@
         .btn:hover{border-color:var(--cyan)} .btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px} .btn:disabled{opacity:.5;cursor:default}
         .btn.sm{padding:3px 9px;font-size:.72rem} .btn.danger{border-color:var(--rouge);color:var(--rouge)} .btn.danger:hover{background:rgba(255,77,94,.14)}
         .btn.prim{border-color:var(--cyan);background:rgba(41,182,246,.18)} .btn.att{border-color:var(--orange);color:var(--orange)}
+        /* #4199 : boutons « aurore boréale » — bord en dégradé vert → cyan → violet, reflet qui glisse au survol. Danger et attention gardent leur couleur de sens. */
+        .btn:not(.danger):not(.att){border:1px solid transparent;
+          background:linear-gradient(rgba(8,18,38,.92),rgba(8,18,38,.92)) padding-box,linear-gradient(120deg,#2ecc71,#29b6f6 45%,#a78bfa) border-box;
+          box-shadow:0 0 10px rgba(41,182,246,.12)}
+        .btn:not(.danger):not(.att):hover{background:linear-gradient(110deg,rgba(46,204,113,.16),rgba(41,182,246,.2),rgba(167,139,250,.16),rgba(46,204,113,.16)) padding-box,linear-gradient(120deg,#2ecc71,#29b6f6 45%,#a78bfa) border-box;
+          background-size:300% 100%,100% 100%;animation:aurore 3s linear infinite;box-shadow:0 0 14px rgba(46,204,113,.25),0 0 22px rgba(167,139,250,.18)}
+        .btn.prim:not(.danger):not(.att){background:linear-gradient(120deg,rgba(46,204,113,.22),rgba(41,182,246,.26),rgba(167,139,250,.22)) padding-box,linear-gradient(120deg,#2ecc71,#29b6f6 45%,#a78bfa) border-box}
+        @keyframes aurore{from{background-position:0% 0,0 0}to{background-position:300% 0,0 0}}
+        @media (prefers-reduced-motion:reduce){.btn:not(.danger):not(.att):hover{animation:none}}
+        .paqMaj{color:var(--vert);font-weight:700;margin-left:8px;font-size:.7rem} .paqEtat{color:var(--orange);margin-left:8px;font-size:.7rem}
         .demo{background:var(--orange);color:#1a1000;text-align:center;font-weight:700;border-radius:8px;padding:3px 8px;font-size:.78rem}
         .info{border:1px solid var(--cyan);background:rgba(41,182,246,.1);border-radius:10px;padding:8px 12px;font-size:.8rem}
         #erreur{border:1px solid var(--rouge);background:rgba(255,77,94,.1);border-radius:10px;padding:8px 12px;font-size:.8rem}
@@ -508,12 +518,21 @@
             });
         }
 
+        let MAJ = new Set();   // #4199 : paquets à mettre à jour, d'après la dernière recherche
         function rendrePaquets() {
             const tb = $('bPaq'); tb.replaceChildren();
             const liste = PKG && Array.isArray(PKG.packages) ? PKG.packages : [];
-            $('nPaq').textContent = liste.length ? liste.length + ' installés' : '';
-            if (!liste.length) { ligneVide(tb, 2, PKG && SESSION_OK ? 'Aucun paquet' : '—'); return; }
-            liste.forEach(p => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(p.name))); tr.appendChild(el('td', 'mono', tiret(p.version))); tb.appendChild(tr); });
+            const autres = PKG && Array.isArray(PKG.autres) ? PKG.autres : [];
+            // #4199 : seuls les paquets réellement installés (dpkg ii/hi) sont comptés ; les retirés ou inachevés suivent, avec leur état.
+            const nMaj = liste.filter(p => MAJ.has(p.name)).length;
+            $('nPaq').textContent = liste.length ? liste.length + ' installés' + (nMaj ? ' · ' + nMaj + ' à mettre à jour' : '') + (autres.length ? ' · ' + autres.length + ' hors service' : '') : '';
+            if (!liste.length && !autres.length) { ligneVide(tb, 2, PKG && SESSION_OK ? 'Aucun paquet' : '—'); return; }
+            const ETATS = { rc: 'retiré (configuration restante)', it: 'installation inachevée', iU: 'dépaqueté, non configuré', iF: 'configuration en échec', iH: 'à moitié installé' };
+            liste.forEach(p => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(p.name))); const td = el('td', 'mono', tiret(p.version));
+                if (MAJ.has(p.name)) { const m = el('span', 'paqMaj', '↑ mise à jour'); m.title = 'Une version plus récente est disponible (dernière recherche).'; td.appendChild(m); }
+                tr.appendChild(td); tb.appendChild(tr); });
+            autres.forEach(p => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(p.name))); const td = el('td', 'mono', tiret(p.version));
+                td.appendChild(el('span', 'paqEtat', ETATS[p.etat] || ('état dpkg ' + p.etat))); tr.appendChild(td); tb.appendChild(tr); });
         }
 
         function bouton(txt, cls, fn) { const b = el('button', 'btn ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
@@ -552,7 +571,7 @@
             $('aCheck').disabled = true; retour('rPaq', true, 'Recherche en cours (apt-get update par l’unité root, jusqu’à deux minutes)…');
             const r = DEMO ? { demo: true } : await ecrire('POST', '/check_updates');
             $('aCheck').disabled = false;
-            if (r.ok) { const n = r.data.count != null ? r.data.count : (r.data.packages || []).length; retour('rPaq', true, n ? n + ' mise(s) à jour disponible(s) : ' + (r.data.packages || []).slice(0, 12).join(', ') + (n > 12 ? '…' : '') : 'Aucune mise à jour disponible.'); }
+            if (r.ok) { MAJ = new Set(r.data.packages || []); rendrePaquets(); const n = r.data.count != null ? r.data.count : (r.data.packages || []).length; retour('rPaq', true, n ? n + ' mise(s) à jour disponible(s) : ' + (r.data.packages || []).slice(0, 12).join(', ') + (n > 12 ? '…' : '') : 'Aucune mise à jour disponible.'); }
             else retour('rPaq', false, 'Échec : ' + detail(r));
         });
         // La mise à niveau tourne en arrière-plan (unité root) : on suit GET /maj_status jusqu'à la fin (#3002).
@@ -562,7 +581,7 @@
                 let e; try { e = await lire('/maj_status'); } catch (err) { continue; }
                 if (!e || e.en_cours) { retour('rPaq', true, 'Mise à niveau en cours… (' + ((e && e.count) || '?') + ' paquet(s))'); continue; }
                 if (e.derniere === 'appliquer') {
-                    if (e.ok) retour('rPaq', true, (e.appliques || 0) + ' paquet(s) mis à jour.' + (e.count ? ' Restent : ' + e.paquets.slice(0, 8).join(', ') : ''));
+                    if (e.ok) { MAJ = new Set(e.paquets || []); try { charger(); } catch (x) { rendrePaquets(); } } if (e.ok) retour('rPaq', true, (e.appliques || 0) + ' paquet(s) mis à jour.' + (e.count ? ' Restent : ' + e.paquets.slice(0, 8).join(', ') : ''));
                     else retour('rPaq', false, 'Échec de la mise à niveau : ' + (e.erreur || 'raison inconnue'));
                 }
                 charger(); return;
