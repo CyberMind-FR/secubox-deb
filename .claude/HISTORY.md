@@ -9,6 +9,10 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — NAC distribuer : la Brother de gk2 imprimable chez le client via gk7 (closes #4218)
+
+- secubox-nac 3.9.12 (PR #4222). gk2 : partage brother 192.168.1.120 IPP → pair 10.10.0.2, port relais 16631 (table inet secubox_nac_partages : pair seul, un port, drop du reste). gk7 : cups, cups-filters, avahi installés ; file `brother` ipp://10.10.0.1:16631/ipp/print, partagée au LAN du client (192.168.1.0/24, eth0). Page de test brother-1 transmise (26 paquets comptés), job terminé côté CUPS ; impression physique à confirmer par le propriétaire.
+
 ## 2026-12-02 — Sécurité gk2 : admin fermée à Internet, maillage jamais coupé par un ban (closes #4216, closes #4217)
 
 - #4216 (secubox-hardening 1.9.3, PR #4219) : `iif "eth2" accept` (migration #1306) laissait Internet (DMZ) joindre 9443 (admin), 53, 9050, 69, 8000, 8099. Remplacé par secubox-confiance-entree : sources LAN acceptées, 9443 refusé, ports publics déclarés (leurres, TURN). Vérifié depuis gk7 (extérieur) : avant 9443/53/9050/8099 ouverts, après fermés, 443 ouvert.
