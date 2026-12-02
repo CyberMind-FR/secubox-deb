@@ -21,5 +21,9 @@ if [ "$1" = "remove" ]; then
     systemctl disable secubox-nac.service 2>/dev/null || true
     systemctl disable secubox-presence-report.timer 2>/dev/null || true
     systemctl disable secubox-nac-lxc-names.timer 2>/dev/null || true
+    # #4218 : à la suppression, les partages se ferment (table retirée, fichier nft supprimé).
+    systemctl disable --now secubox-nac-partages.path 2>/dev/null || true
+    nft delete table inet secubox_nac_partages 2>/dev/null || true
+    rm -f /etc/nftables.d/secubox-nac-partages.nft
 fi
 #DEBHELPER#

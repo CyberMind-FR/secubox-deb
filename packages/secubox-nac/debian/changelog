@@ -1,3 +1,9 @@
+secubox-nac (3.9.12-1~trixie1) trixie; urgency=medium
+
+  * NAC distribuer (#4218) : partage d un appareil du LAN (IPP 631) avec un pair du maillage (nftables pair seul, un port, audit, double tampon), bloc « Distribuer au maillage » de la page ; côté pair : file CUPS sans pilote annoncée au LAN (secubox-nac-partages file-poser).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 13:23:06 +0100
+
 secubox-nac (3.9.11-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-nac.service, secubox-presence-
