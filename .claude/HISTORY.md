@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Toutes les pages Aurora : dernier relevé connu en flou (closes #4194)
+
+- hub 1.13.7 (PR #4195) : sidebar.js enveloppe fetch (GET /api/ même origine, cache navigateur 24 h, 64 lectures) ; chargement lent > 350 ms : dernier relevé flouté et daté, puis relance par le bouton d'actualisation ; panne (réseau, 5xx) : dernier relevé annoncé. Jamais 401/403 ni auth/secrets/clés/config.
+- hub 1.13.8 + webos, waf-ng, toolbox, dpi, soc, ad-guard, appstore, voicestudio (PR #4196) : /shared/dernier-releve.js (bloc identique, test) dans 59 pages encadrées. Laissées : login du portail, lecteur torrent public, dépôt metablogizer.
+- gk2 : 8 paquets installés (voicestudio absent de gk2), pages 200, aucune unité en échec. Rendu réel à confirmer par le propriétaire.
+
 ## 2026-12-02 — Vue WAF : dernier relevé en flou au chargement (closes #4192)
 
 - waf-ng 1.74.5, PR #4193 : dernier relevé réussi gardé dans le navigateur (< 24 h), affiché flouté et daté au chargement ; une lecture tout en échec (API qui redémarre) le garde au lieu d'afficher HORS LIGNE. gk2 : installé, vue.html 200.
