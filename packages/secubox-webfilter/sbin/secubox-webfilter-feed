@@ -11,6 +11,8 @@ Rien n'est bloqué ni écrit dans Unbound : un nom de domaine, une adresse, un c
 """
 import argparse
 import subprocess
+import time
+import os
 import sys
 from pathlib import Path
 
@@ -21,6 +23,32 @@ from webfilter import catalogue, feed, magasin, remanence, voisins  # noqa: E402
 
 RETENTION_JOURS = 30
 
+
+
+# #4153 : `journalctl -f` sur un namespace qui tourne vite (dns, #4137) peut rester figé après une rotation, sans
+# erreur ni fin de flux (16 h sans compteur sur gk2, 30/11). Sans ligne d'Unbound pendant SILENCE_S, journalctl est
+# tué : le flux se ferme, le service sort en échec et systemd le relance (Restart=on-failure, 10 s). Coût : les
+# lignes de la panne elle-même, déjà perdues sans ce garde ; un réseau muet relance au pire toutes les 2 min.
+SILENCE_S = float(os.environ.get("SECUBOX_FEED_SILENCE_S", "120"))
+
+
+def _garde_silence(proc, lignes, silence_s=SILENCE_S, pas_s=15.0):
+    """Itère `lignes` en notant l'heure de chaque ligne ; un fil tue `proc` après `silence_s` sans ligne."""
+    import threading
+    derniere = [time.monotonic()]
+
+    def surveiller():
+        while proc.poll() is None:
+            time.sleep(min(pas_s, silence_s))
+            if time.monotonic() - derniere[0] > silence_s and proc.poll() is None:
+                print(f"journal figé : aucune ligne depuis {int(silence_s)} s, relance du lecteur (#4153)",
+                      file=sys.stderr, flush=True)
+                proc.kill()
+                return
+    threading.Thread(target=surveiller, daemon=True).start()
+    for ligne in lignes:
+        derniere[0] = time.monotonic()
+        yield ligne
 
 def main() -> int:
     ap = argparse.ArgumentParser(prog="secubox-webfilter-feed")
@@ -57,7 +85,7 @@ def main() -> int:
     p = subprocess.Popen(["/usr/bin/journalctl", "--namespace=*", "-u", "unbound", "-f", "-n", "0", "-o", "short-unix"], stdout=subprocess.PIPE, text=True,
                          errors="replace")
     try:
-        feed.suivre(p.stdout, mag, indexes, exclus, retention_jours=RETENTION_JOURS, carte_fn=carte, connus_fn=connus,
+        feed.suivre(_garde_silence(p, p.stdout), mag, indexes, exclus, retention_jours=RETENTION_JOURS, carte_fn=carte, connus_fn=connus,
                     carte_sig_fn=lambda: feed.signature(etat / "carte.json"))
     finally:
         p.terminate()
