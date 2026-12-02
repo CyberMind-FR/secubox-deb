@@ -9,6 +9,17 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — WAF : courbe en 24 h glissantes, débit analysé en ombre (closes #4179)
+
+- /history porte 14 fenêtres de 24 h finissant au relevé ; le compteur de sbxwaf est relevé toutes les 5 min (debit.jsonl, 15 j). waf-ng 1.74.3, PR #4180.
+- gk2 : installé, vue.html 200, premier relevé écrit 04:43, fenêtres réelles (dernière 26 677, plus de plongeon). Ombre visible ≈ 48 h après l'installation.
+
+## 2026-12-02 — Module coupé par le profil : « Non inclus dans le profil » (closes #3516)
+
+- /module/{id} : raison hors_profil / epingle_off ; pastille, raison et bandeau avec lien /profiles/. hub 1.13.6, profiles 0.29.6, PR #4178.
+- gk2 : installé ; fiche calculée sur place : jabber et metalogizer → hors_profil.
+- Dépôt : clé rouverte par secubox-depot-deverrouille.service (Coffre scellé, clé en cache).
+
 ## 2026-12-01 — 62 paquets : le prerm ne désactive plus les unités lors d'une mise à jour (closes #4176)
 
 - PR #4177 : 69 prerm dans 62 paquets désactivaient leurs unités sur upgrade/deconfigure ou sans condition (lien wants perdu → service éteint au redémarrage, cause du 30/11). stop conservé, disable seulement sur remove ; boucles de scripts absorbés dédoublonnées (system en avait 3) ; test de dépôt `scripts/tests/test_prerm_sans_disable_upgrade.py`, suite CI `depot-prerm-sans-disable`. Aucun nouvel échec de test (86 dossiers comparés à master).
