@@ -9,6 +9,20 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Parité des nœuds, gk1 libéré, gk7 débloqué (closes #4223, closes #4224, closes #4227)
+- gk1 → gk6 : meet et peertube migrés (coupure 201 s), routes gk2 basculées, secrets copiés sans lecture, autostart gk6
+  (lxcpath /data/lxc, searxng gardé arrêté) ; usage réel visio + PeerTube validé par le propriétaire.
+- #4223 (PR #4225) : webfilter 0.5.10 (coupure réseau = run dégradé, audit ACL), security-posture 2.10.17 (base AIDE
+  initialisée en fond, contrôle sauté avant), peertube 1.7.4 (backlog sauté sans conteneur), haproxy 1.14.5 (site ACME
+  8880 packagé) ; déployés gk1, gk2, gk3, gk6, gk7 ; unités relancées en succès.
+- #4224 (PR #4226) : hub 1.13.11, le flou du dernier relevé se lève après relance et sur 4xx ; déployé partout.
+- #4227 (PR #4228) : nac 3.9.13, nac-partages écrit son état (CAP_DAC_OVERRIDE borné) ; gk2 success.
+- gk1 : authwatch + dpi-flowcap épinglés, liste blanche maillage, SOC/agrégateur relancés (SIEM 404 → route présente).
+- gk3 : authwatch + dpi-flowcap épinglés (parité gk2).
+- gk7 : /boot/firmware plein (initrd 6.12.117 tronqué) → copies non référencées retirées, noyau configuré, majauto OK ;
+  agrandir la partition de démarrage en bêta 2 (#4229), DNS Freebox rendu avant redémarrage (#4230).
+- Suite : relais ACME multi-nœuds (#4231), déménagement gk1 (#4214).
+
 ## 2026-12-02 — NAC distribuer : la Brother de gk2 imprimable chez le client via gk7 (closes #4218)
 
 - secubox-nac 3.9.12 (PR #4222). gk2 : partage brother 192.168.1.120 IPP → pair 10.10.0.2, port relais 16631 (table inet secubox_nac_partages : pair seul, un port, drop du reste). gk7 : cups, cups-filters, avahi installés ; file `brother` ipp://10.10.0.1:16631/ipp/print, partagée au LAN du client (192.168.1.0/24, eth0). Page de test brother-1 transmise (26 paquets comptés), job terminé côté CUPS ; impression physique à confirmer par le propriétaire.
