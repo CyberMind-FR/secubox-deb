@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Posture de sécurité : sondes signées, plus aveugle (closes #4183)
+
+- Cause : depuis l'audit des gardes, les routes de lecture des voisins répondaient 401 aux sondes sans jeton → presque tout « injoignable » (2 domaines sur 6 mesurés).
+- secubox-core 1.8.53 : compte de service `posture-lecture` (Ed25519, GET + chemin exact, usage unique, ≤ 60 s), `require_lecture_ou_compte(*comptes)`, `require_jwt_ou_compte`. 10 routes admises (waf /stats /categories, system /services /security, certs /status, wireguard /peers, vhost /access, dns-guard /status, hardening /status, health-doctor /checks). PR #4184.
+- Posture 2.10.12 : utilisateur dédié `secubox-security-posture`, clé dans /etc/secubox-comptes-service-prive/posture-lecture (root:secubox-security-posture 0750, relecture sécurité, PR #4185) ; liste DNS lue sur blocklist_size, pression DNS en part des requêtes, /services à 15 s (PR #4186).
+- gk2 : 10 paquets installés ; score 82,7, couverture 78 % (était 62,5 % sur 2 domaines). Restent : dpi_active inconnu (health-doctor ne publie aucun contrôle ndpid/dpi), service_health 11/14 car la liste fixe de system /services compte hub, mediaflow et dnsmasq (normaux à l'arrêt sur gk2) — à revoir.
+
 ## 2026-12-02 — DevWatch : réglages au profil Aurora (closes #3532)
 
 - metanews 0.6.8, PR #4182 : admin.html refondu (Aurora, menu commun, plus de Google Fonts), six POST identiques, confirmation dans la page. /devwatch/ et admin.html 200 sur gk2.
