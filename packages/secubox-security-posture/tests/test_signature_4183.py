@@ -41,4 +41,4 @@ def test_unite_utilisateur_dedie_et_cle_au_postinst():
     u = (RACINE / "debian" / "secubox-security-posture.service").read_text()
     assert "User=secubox-security-posture" in u and "SupplementaryGroups=secubox-security-posture" in u
     pi = (RACINE / "debian" / "postinst").read_text()
-    assert "install -m 0640 -o root -g secubox-security-posture" in pi and "/etc/secubox-comptes-service/posture-lecture" in pi
+    assert "install -m 0640 -o root -g secubox-security-posture" in pi and "/etc/secubox-comptes-service/posture-lecture" in pi and "/etc/secubox-comptes-service-prive/posture-lecture" in pi

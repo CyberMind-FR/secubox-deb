@@ -1,3 +1,9 @@
+secubox-security-posture (2.10.11-1~trixie1) trixie; urgency=medium
+
+  * Clé posture-lecture dans un dossier root dédié (/etc/secubox-comptes-service-prive/posture-lecture, root:secubox-security-posture 0750) : sous /etc/secubox/secrets elle était illisible du service. Ancienne clé retirée, rotation auditée, chown -h, clé en cache, échec journalisé une fois (ref #4183, relecture sécurité).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 05:41:17 +0100
+
 secubox-security-posture (2.10.10-1~trixie1) trixie; urgency=medium
 
   * Sondes signées (compte posture-lecture) ; service sous l utilisateur dédié secubox-security-posture ; clé Ed25519 générée au postinst (ref #4183).

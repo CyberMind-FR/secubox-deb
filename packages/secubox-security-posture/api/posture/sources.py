@@ -28,19 +28,38 @@ DEFAULT_TIMEOUT = 3.0
 # #4183 : les routes de lecture des voisins sont gardées. La posture signe chaque GET avec le compte de service
 # `posture-lecture` (Ed25519, jeton lié à GET + chemin exact, 30 s, usage unique). Clé privée : root:secubox-security-posture
 # 0640, lue par le seul utilisateur dédié du service. Absente ou illisible : appel sans jeton (la sonde dira « inconnu »).
-CLE_PRIVEE = Path(os.environ.get("SECUBOX_POSTURE_CLE", "/etc/secubox/secrets/posture-lecture.pem"))
+CLE_PRIVEE = Path(os.environ.get("SECUBOX_POSTURE_CLE",
+                                 "/etc/secubox-comptes-service-prive/posture-lecture/posture-lecture.pem"))
 COMPTE = "posture-lecture"
+
+
+_cle_cache: dict = {}
+_signale = set()
+
+
+def _cle() -> bytes:
+    """Clé lue une fois (relue si le fichier change) ; l'échec est journalisé une seule fois, jamais avalé en silence."""
+    st = CLE_PRIVEE.stat()
+    sig = (st.st_ino, st.st_mtime_ns)
+    if _cle_cache.get("sig") != sig:
+        _cle_cache.update(sig=sig, cle=CLE_PRIVEE.read_bytes())
+    return _cle_cache["cle"]
 
 
 def _entetes(chemin: str) -> dict:
     try:
-        cle = CLE_PRIVEE.read_bytes()
+        cle = _cle()
         from secubox_core.auth import nom_box_locale
         from secubox_core.compte_service import frapper_jeton
         import time
         jeton = frapper_jeton(cle, COMPTE, aud=nom_box_locale(), corps=b"", maintenant=time.time(),
                               methode="GET", chemin=chemin)
-    except Exception:  # noqa: BLE001 — sans clé ni nom de box : lecture anonyme, refusée et marquée inconnue
+    except Exception as e:  # noqa: BLE001 — sans clé ni nom de box : lecture anonyme, refusée et marquée inconnue
+        motif = type(e).__name__
+        if motif not in _signale:
+            _signale.add(motif)
+            import logging
+            logging.getLogger("security-posture").warning("compte posture-lecture inutilisable (%s) : sondes sans jeton", motif)
         return {}
     return {"Authorization": f"Bearer {jeton}"}
 

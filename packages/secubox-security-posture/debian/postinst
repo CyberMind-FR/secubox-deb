@@ -25,32 +25,42 @@ if getent group secubox >/dev/null 2>&1; then
     chmod 0750 /var/lib/secubox/security-posture 2>/dev/null || true
 fi
 
-# #4183 : compte de service posture-lecture. Clé PRIVÉE root:secubox-security-posture 0640 (jamais réécrite si
-# présente), clé publique sous son empreinte dans l'arbre root /etc/secubox-comptes-service/posture-lecture/.
-CLE=/etc/secubox/secrets/posture-lecture.pem
+# #4183 : compte de service posture-lecture. Clé PRIVÉE dans un dossier À ROOT (root:secubox-security-posture 0750),
+# jamais sous /etc/secubox/secrets (dossier partagé, non traversable par l'utilisateur dédié) ; fichier 0640, jamais
+# réécrit si présent. Clé publique sous son empreinte dans l'arbre root /etc/secubox-comptes-service/posture-lecture/.
+PRIVE=/etc/secubox-comptes-service-prive/posture-lecture
+CLE=$PRIVE/posture-lecture.pem
 PUBS=/etc/secubox-comptes-service/posture-lecture
-if [ -d /etc/secubox/secrets ] && command -v openssl >/dev/null 2>&1; then
+_audit() { printf '{"ts":"%s","acteur":"secubox-security-posture.postinst","action":"%s","empreinte":"%s"}\n' \
+    "$(date -Is)" "$1" "${2:-}" >> /var/log/secubox/audit.log 2>/dev/null || true; }
+# Première version (2.10.10) : clé posée sous /etc/secubox/secrets, illisible du service : retirée.
+[ -f /etc/secubox/secrets/posture-lecture.pem ] && [ ! -L /etc/secubox/secrets/posture-lecture.pem ] \
+    && rm -f /etc/secubox/secrets/posture-lecture.pem && _audit cle-posture-lecture-ancien-emplacement-retiree
+if command -v openssl >/dev/null 2>&1; then
+    install -d -m 0755 -o root -g root /etc/secubox-comptes-service-prive
+    install -d -m 0750 -o root -g secubox-security-posture "$PRIVE"
     if [ ! -e "$CLE" ] && [ ! -L "$CLE" ]; then
         _t=$(mktemp -d); chmod 0700 "$_t"
         if openssl genpkey -algorithm ed25519 -out "$_t/k.pem" 2>/dev/null; then
             install -m 0640 -o root -g secubox-security-posture "$_t/k.pem" "$CLE"
-            printf '{"ts":"%s","acteur":"secubox-security-posture.postinst","action":"cle-posture-lecture-generee"}\n' \
-                "$(date -Is)" >> /var/log/secubox/audit.log 2>/dev/null || true
+            _audit cle-posture-lecture-generee
         else
             echo "security-posture : génération de la clé posture-lecture échouée" >&2
         fi
         rm -rf "$_t"
     fi
     if [ -f "$CLE" ] && [ ! -L "$CLE" ]; then
-        chown root:secubox-security-posture "$CLE"; chmod 0640 "$CLE"
+        chown -h root:secubox-security-posture "$CLE"; chmod 0640 "$CLE"
         _t=$(mktemp -d); chmod 0700 "$_t"
         if openssl pkey -in "$CLE" -pubout -outform DER -out "$_t/p.der" 2>/dev/null \
            && openssl pkey -pubin -inform DER -in "$_t/p.der" -out "$_t/p.pem" 2>/dev/null; then
             kid=$(sha256sum "$_t/p.der" | cut -d' ' -f1)
             install -d -m 0755 -o root -g root /etc/secubox-comptes-service "$PUBS"
             # Une seule clé valide : les anciennes de ce compte sont retirées (CLES_MAX = 2 côté garde).
-            for f in "$PUBS"/*.pub; do [ -e "$f" ] && [ "$f" != "$PUBS/$kid.pub" ] && rm -f "$f"; done
-            [ -e "$PUBS/$kid.pub" ] || install -m 0644 -o root -g root "$_t/p.pem" "$PUBS/$kid.pub"
+            for f in "$PUBS"/*.pub; do
+                [ -e "$f" ] && [ "$f" != "$PUBS/$kid.pub" ] && rm -f "$f" && _audit cle-posture-lecture-retrait "$(basename "$f" .pub)"
+            done
+            [ -e "$PUBS/$kid.pub" ] || { install -m 0644 -o root -g root "$_t/p.pem" "$PUBS/$kid.pub" && _audit cle-posture-lecture-ajout "$kid"; }
         fi
         rm -rf "$_t"
     fi
