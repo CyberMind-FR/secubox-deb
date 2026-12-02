@@ -1,3 +1,9 @@
+secubox-hub (1.13.10-1~trixie1) trixie; urgency=medium
+
+  * /netstats/summary : champ wan (interface de la route par défaut), lu par la Vue d ensemble (ref #4204).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 11:00:07 +0100
+
 secubox-hub (1.13.9-1~trixie1) trixie; urgency=medium
 
   * Veille du kiosque en option (désactivée par défaut) : dé 3D puis gel de Chromium après ecran_min, arrêt après arret_min, réveil au clavier/souris/tactile, reconnexion automatique (ref #3489).

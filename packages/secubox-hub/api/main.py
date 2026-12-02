@@ -1293,8 +1293,24 @@ def network_summary(user=Depends(require_jwt)):
 @router.get("/netstats/summary")
 async def netstats_summary(user=Depends(require_jwt)) -> dict:
     """#758 — latest network-stats snapshot (categories, interfaces, drops).
-    Read-only; served from the collector's JSON snapshot (cheap)."""
-    return netstats.read_snapshot()
+    Read-only; served from the collector's JSON snapshot (cheap). #4204 : `wan` = interface de la route par défaut IPv4
+    de plus petite métrique (table locale, aucun réseau sortant), None si aucune."""
+    return {**netstats.read_snapshot(), "wan": wan_par_defaut(await asyncio.to_thread(_routes_defaut))}
+
+
+def _routes_defaut():
+    try:
+        return json.loads(subprocess.run(["ip", "-j", "-4", "route", "show", "default"], capture_output=True, text=True, timeout=5).stdout)
+    except Exception:
+        return None
+
+
+def wan_par_defaut(routes):
+    """Interface de la route par défaut de plus petite métrique (#4204) ; None si aucune."""
+    rs = [r for r in (routes or []) if isinstance(r, dict) and r.get("dst") == "default" and isinstance(r.get("dev"), str) and r["dev"]]
+    if not rs:
+        return None
+    return min(rs, key=lambda r: r.get("metric") if isinstance(r.get("metric"), int) else 0)["dev"]
 
 
 @router.get("/netstats/series")

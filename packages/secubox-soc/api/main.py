@@ -58,6 +58,10 @@ from . import siem  # noqa: E402  (SBX-SIEM v1 : sources, angles morts, couvertu
 
 app.include_router(siem.router)
 
+from . import mesures  # noqa: E402  (dictionnaire des mesures de la Vigie, lecture seule, #4204)
+
+app.include_router(mesures.router)
+
 from . import defense_etat  # noqa: E402  (publication du mode pour gk2, #3723)
 
 #: Battement de la publication du mode SADE (`/run/secubox/sade-mode.json`) : gk2 tient pour `observe` un fichier
