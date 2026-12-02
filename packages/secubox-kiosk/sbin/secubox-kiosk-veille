@@ -1,0 +1,378 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-kiosk-veille — veille automatique du kiosque (#3489), désactivée par défaut.
+
+Inactivité ≥ ecran_min : Chromium gelé (`systemctl freeze secubox-kiosk.service`). La page du kiosque (/shared/veille-kiosque.js,
+secubox-hub) a posé ~20 s plus tôt le calque plein écran du dé 3D SecuBox : l'image du dé reste à l'écran, sans calcul. Une page
+qui ne charge pas sidebar.js est gelée telle quelle.
+Inactivité ≥ arret_min : écran éteint puis kiosque arrêté (mémoire rendue). Au réveil il est relancé tel quel (console 9078, connexion automatique #3488).
+Activité (clavier, souris, tactile) : dégel et écran rallumé, ou écran rallumé et kiosque relancé.
+
+ACTIVITÉ SANS LIRE LES TOUCHES. Un périphérique /dev/input/event* qui devient lisible = activité. Les octets sont lus pour vider la file
+et JETÉS aussitôt : jamais décodés, jamais conservés, jamais journalisés. Seule l'heure de la dernière activité est retenue.
+
+GEL. `systemctl freeze` (systemd ≥ 254 ; trixie : 257) gèle le cgroup de l'unité. S'il échoue (systemd plus ancien, cgroup v1),
+repli : SIGSTOP à chaque processus de cgroup.procs de l'unité, SIGCONT au réveil (même effet, moins propre : un processus né entre
+la lecture de la liste et le signal n'est pas arrêté).
+
+Réglages : /etc/secubox/kiosk.toml, section [veille], relue à chaque tour. Fichier absent ou invalide = veille inactive."""
+from __future__ import annotations
+
+import json
+import os
+import select
+import signal
+import subprocess
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+REGLAGES = Path(os.environ.get("SECUBOX_KIOSK_TOML", "/etc/secubox/kiosk.toml"))
+MARQUEUR = Path(os.environ.get("SECUBOX_KIOSK_MARQUEUR", "/var/lib/secubox/.kiosk-enabled"))
+MODE_FICHIER = Path(os.environ.get("SECUBOX_KIOSK_MODE", "/var/lib/secubox/.kiosk-mode"))
+ETAT = Path(os.environ.get("SECUBOX_KIOSK_VEILLE_ETAT", "/run/secubox/kiosk-veille.json"))
+AUDIT = Path(os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log"))
+ENTREES = Path(os.environ.get("SECUBOX_KIOSK_ENTREES", "/dev/input"))
+UNITE = "secubox-kiosk.service"
+UTILISATEUR = "secubox-kiosk"
+ECRAN_DEFAUT, ARRET_DEFAUT, BORNE_MAX = 5, 30, 1440
+TOUR_S = 5          # relecture des réglages et décision
+RESCAN_S = 15       # apparition / disparition des périphériques d'entrée
+
+
+def log(msg: str) -> None:
+    print(f"[kiosk-veille] {msg}", file=sys.stderr, flush=True)
+
+
+# ── Réglages ────────────────────────────────────────────────────────────────
+def _entier(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def valider(veille) -> dict | None:
+    """Section [veille] validée, ou None (= veille inactive). Délais absents : 5 et 30 min."""
+    if not isinstance(veille, dict):
+        return None
+    actif = veille.get("actif", False)
+    ecran = veille.get("ecran_min", ECRAN_DEFAUT)
+    arret = veille.get("arret_min", ARRET_DEFAUT)
+    if not isinstance(actif, bool) or not _entier(ecran) or not _entier(arret):
+        return None
+    if not (1 <= ecran < arret <= BORNE_MAX):
+        return None
+    return {"actif": actif, "ecran_min": ecran, "arret_min": arret}
+
+
+def lire_reglages(chemin: Path = None) -> dict | None:
+    """None si le fichier est absent, illisible ou invalide : jamais de veille par erreur."""
+    chemin = chemin or REGLAGES
+    try:
+        with open(chemin, "rb") as f:
+            donnees = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError):
+        return None
+    return valider(donnees.get("veille"))
+
+
+# ── Automate (logique pure : horloge et sondes injectées) ───────────────────
+class Automate:
+    """États : eveil, veille (gel, dé affiché par la page), arret (écran éteint, (kiosque arrêté par nous). Les gestes passent par `actions`."""
+
+    def __init__(self, actions, horloge=time.monotonic):
+        self.actions = actions
+        self.horloge = horloge
+        self.etat = "eveil"
+        self.derniere = horloge()
+        self.depuis = self.derniere
+
+    def activite(self, t: float | None = None) -> None:
+        self.derniere = self.horloge() if t is None else t
+
+    def _passe(self, etat: str, t: float) -> None:
+        self.etat, self.depuis = etat, t
+
+    def _reveiller(self, t: float, relancer: bool) -> None:
+        if self.etat == "veille":
+            self.actions.degeler()
+            self.actions.journal("reveil", "dégel")
+        elif self.etat == "arret":
+            self.actions.ecran_allume()
+            if relancer:
+                self.actions.demarrer()
+            self.actions.journal("reveil_relance" if relancer else "reveil",
+                                 "écran rallumé et kiosque relancé" if relancer else "écran rallumé")
+        self.derniere = t
+        self._passe("eveil", t)
+
+    def tour(self, reglages: dict | None, marqueur: bool, unite_active: bool) -> str:
+        t = self.horloge()
+        # Veille coupée (réglage absent, invalide, désactivé) ou kiosque désactivé : on rend ce qu'on a pris, puis rien.
+        if not reglages or not reglages.get("actif") or not marqueur:
+            if self.etat != "eveil":
+                self._reveiller(t, relancer=marqueur)
+            self.derniere = t
+            return self.etat
+        ecran_s, arret_s = reglages["ecran_min"] * 60, reglages["arret_min"] * 60
+        if self.etat == "eveil":
+            if not unite_active:            # kiosque pas lancé (ou arrêté par un tiers) : rien à mettre en veille
+                self.derniere = t
+                return self.etat
+            if t - self.derniere >= ecran_s:
+                self.actions.geler()
+                self.actions.journal("veille_gel", f"kiosque gelé (dé affiché) après {reglages['ecran_min']} min")
+                self._passe("veille", t)
+            else:
+                return self.etat
+        if self.etat == "veille":
+            if self.derniere > self.depuis:
+                self._reveiller(t, relancer=False)
+            elif not unite_active:          # arrêté par un tiers pendant la veille : rien à rendre, on ne relance pas
+                self.actions.journal("reveil", "kiosque arrêté par un tiers pendant la veille")
+                self.derniere = t
+                self._passe("eveil", t)
+            elif t - self.derniere >= arret_s:
+                self.actions.degeler()      # un arrêt propre : SIGTERM à des processus qui tournent
+                self.actions.ecran_eteint()
+                self.actions.arreter()
+                self.actions.journal("arret", f"écran éteint et kiosque arrêté après {reglages['arret_min']} min")
+                self._passe("arret", t)
+            return self.etat
+        if self.etat == "arret":
+            if self.derniere > self.depuis:
+                self._reveiller(t, relancer=True)
+            elif unite_active:              # relancé par un tiers : la veille reprend son cours
+                self.actions.ecran_allume()
+                self.derniere = t
+                self._passe("eveil", t)
+        return self.etat
+
+
+# ── Gestes réels ────────────────────────────────────────────────────────────
+def _run(cmd: list, **kw) -> bool:
+    try:
+        return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, **kw).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _ecrire_sys(chemin: Path, valeur: str) -> bool:
+    try:
+        with open(chemin, "w") as f:
+            f.write(valeur)
+        return True
+    except OSError:
+        return False
+
+
+def ecrire_audit(evenement: str, detail: str, chemin: Path = None) -> None:
+    """Une ligne JSON en ajout seul ; jamais de contenu d'entrée (il n'y en a aucun à disposition)."""
+    ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "module": "kiosk", "acteur": "secubox-kiosk-veille",
+                        "evenement": evenement, "detail": detail}, ensure_ascii=False)
+    try:
+        fd = os.open(chemin or AUDIT, os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW, 0o640)
+        try:
+            os.write(fd, (ligne + "\n").encode())
+        finally:
+            os.close(fd)
+    except OSError as e:
+        log(f"audit non écrit ({type(e).__name__})")
+
+
+class Gestes:
+    def __init__(self):
+        self.gel_par_signal: list[int] = []
+        self.ecran_par: str = ""
+
+    # Écran ─────────────────────────────────────────────
+    def _xset(self, *args) -> bool:
+        xauth = Path(f"/home/{UTILISATEUR}/.Xauthority")
+        env = {"DISPLAY": ":0", "XAUTHORITY": str(xauth), "PATH": "/usr/bin:/bin"}
+        return _run(["xset", *args], env=env, user=UTILISATEUR, group=UTILISATEUR, extra_groups=[])
+
+    def ecran_eteint(self) -> None:
+        mode = ""
+        try:
+            mode = MODE_FICHIER.read_text().strip()
+        except OSError:
+            pass
+        if mode != "wayland" and self._xset("dpms", "force", "off"):
+            self.ecran_par = "x11"
+            return
+        retro = sorted(Path("/sys/class/backlight").glob("*/bl_power"))
+        if retro and all(_ecrire_sys(p, "4") for p in retro):
+            self.ecran_par = "retroeclairage"
+            return
+        if _ecrire_sys(Path("/sys/class/graphics/fb0/blank"), "4"):
+            self.ecran_par = "fb0"
+            return
+        self.ecran_par = ""
+        log("aucun moyen d'éteindre l'écran ; le gel s'applique quand même")
+
+    def ecran_allume(self) -> None:
+        par, self.ecran_par = self.ecran_par, ""
+        if par == "x11":
+            self._xset("dpms", "force", "on")
+            self._xset("-dpms")         # le kiosque tourne sans DPMS (.xinitrc) : on rend cet état
+        elif par == "retroeclairage":
+            for p in sorted(Path("/sys/class/backlight").glob("*/bl_power")):
+                _ecrire_sys(p, "0")
+        elif par == "fb0":
+            _ecrire_sys(Path("/sys/class/graphics/fb0/blank"), "0")
+
+    # Gel ───────────────────────────────────────────────
+    def _pids(self) -> list[int]:
+        try:
+            r = subprocess.run(["systemctl", "show", "-p", "ControlGroup", "--value", UNITE], capture_output=True, text=True, timeout=10)
+            cg = r.stdout.strip()
+            if not cg:
+                return []
+            procs = Path("/sys/fs/cgroup") / cg.lstrip("/") / "cgroup.procs"
+            return [int(x) for x in procs.read_text().split() if x.isdigit()]
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return []
+
+    def geler(self) -> None:
+        if _run(["systemctl", "freeze", UNITE]):
+            return
+        # Repli (systemd < 254 ou cgroup v1) : SIGSTOP processus par processus.
+        self.gel_par_signal = []
+        for pid in self._pids():
+            try:
+                os.kill(pid, signal.SIGSTOP)
+                self.gel_par_signal.append(pid)
+            except OSError:
+                pass
+        log(f"systemctl freeze refusé : repli SIGSTOP ({len(self.gel_par_signal)} processus)")
+
+    def degeler(self) -> None:
+        if self.gel_par_signal:
+            for pid in self.gel_par_signal:
+                try:
+                    os.kill(pid, signal.SIGCONT)
+                except OSError:
+                    pass
+            self.gel_par_signal = []
+            return
+        _run(["systemctl", "thaw", UNITE])
+
+    # Arrêt / relance ───────────────────────────────────
+    def arreter(self) -> None:
+        _run(["systemctl", "stop", UNITE])
+
+    def demarrer(self) -> None:
+        _run(["systemctl", "--no-block", "start", UNITE])
+
+    def journal(self, evenement: str, detail: str) -> None:
+        log(f"{evenement} : {detail}")
+        ecrire_audit(evenement, detail)
+
+
+# ── Périphériques d'entrée : lisible = activité, octets jetés ───────────────
+class Entrees:
+    def __init__(self, dossier: Path = None):
+        self.dossier = dossier or ENTREES
+        self.fds: dict[str, int] = {}
+
+    def rescanner(self) -> None:
+        presents = {str(p) for p in self.dossier.glob("event*")}
+        for chemin in list(self.fds):
+            if chemin not in presents:
+                self._fermer(chemin)
+        for chemin in presents - set(self.fds):
+            try:
+                self.fds[chemin] = os.open(chemin, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+            except OSError:
+                pass
+
+    def _fermer(self, chemin: str) -> None:
+        fd = self.fds.pop(chemin, None)
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    def attendre(self, delai: float) -> bool:
+        """True si un périphérique a parlé. Les octets lus sont jetés sans être regardés."""
+        if not self.fds:
+            time.sleep(delai)
+            return False
+        try:
+            prets, _, _ = select.select(list(self.fds.values()), [], [], delai)
+        except (OSError, ValueError):
+            self.rescanner()
+            return False
+        for fd in prets:
+            while True:
+                try:
+                    if not os.read(fd, 4096):       # jeté : ni décodé, ni conservé
+                        break
+                except BlockingIOError:
+                    break
+                except OSError:                      # périphérique retiré
+                    for chemin, f in list(self.fds.items()):
+                        if f == fd:
+                            self._fermer(chemin)
+                    break
+        return bool(prets)
+
+
+# ── Boucle ──────────────────────────────────────────────────────────────────
+def unite_active() -> bool:
+    try:
+        r = subprocess.run(["systemctl", "is-active", UNITE], capture_output=True, text=True, timeout=10)
+        return r.stdout.strip() == "active"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def ecrire_etat(etat: str, reglages: dict | None) -> None:
+    corps = {"etat": etat if reglages and reglages.get("actif") else "inactif", "depuis": int(time.time())}
+    try:
+        ETAT.parent.mkdir(parents=True, exist_ok=True)
+        tmp = ETAT.with_name(ETAT.name + ".tmp")
+        tmp.write_text(json.dumps(corps))
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, ETAT)
+    except OSError:
+        pass
+
+
+def main() -> int:
+    gestes = Gestes()
+    auto = Automate(gestes)
+    entrees = Entrees()
+    entrees.rescanner()
+    prochain_tour = prochain_scan = 0.0
+    dernier_etat = None
+    arret_demande = []
+    signal.signal(signal.SIGTERM, lambda *_: arret_demande.append(1))
+    log("démarrée")
+    while not arret_demande:
+        if entrees.attendre(TOUR_S):
+            auto.activite()
+        t = time.monotonic()
+        if t >= prochain_scan:
+            entrees.rescanner()
+            prochain_scan = t + RESCAN_S
+        if t >= prochain_tour or auto.etat != "eveil":
+            reglages = lire_reglages()
+            etat = auto.tour(reglages, MARQUEUR.exists(), unite_active())
+            cle = (etat, bool(reglages and reglages.get("actif")))
+            if cle != dernier_etat:
+                ecrire_etat(etat, reglages)
+                dernier_etat = cle
+            prochain_tour = t + TOUR_S
+    # Arrêt du service : on ne laisse ni écran éteint ni kiosque gelé.
+    if auto.etat != "eveil":
+        auto.tour(None, MARQUEUR.exists(), unite_active())
+    ecrire_etat("inactif", None)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

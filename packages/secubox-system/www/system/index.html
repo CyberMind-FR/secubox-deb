@@ -154,7 +154,16 @@
                 <div class="actions" style="margin-top:10px">
                     <select id="kioskMode" class="sel" aria-label="Mode d’affichage"><option value="x11">X11 (machines virtuelles)</option><option value="wayland">Wayland (natif)</option></select>
                     <button class="btn prim" id="kioskOn" type="button">Activer</button><button class="btn danger" id="kioskOff" type="button">Désactiver</button>
-                </div></div>
+                </div>
+                <div id="rVeille" class="retour" hidden></div>
+                <dl class="kv" style="margin-top:10px"><dt>Veille automatique</dt><dd id="kkVeille">—</dd></dl>
+                <div class="actions" style="margin-top:8px;align-items:center">
+                    <label style="display:flex;align-items:center;gap:6px;font-size:.8rem"><input type="checkbox" id="veilleActif"> Veille automatique</label>
+                    <label style="display:flex;align-items:center;gap:4px;font-size:.8rem">Dé après <input type="number" id="veilleEcran" class="sel" min="1" max="1439" step="1" value="5" style="width:5em" aria-label="Minutes avant le dé"> min</label>
+                    <label style="display:flex;align-items:center;gap:4px;font-size:.8rem">Arrêt après <input type="number" id="veilleArret" class="sel" min="2" max="1440" step="1" value="30" style="width:5em" aria-label="Minutes avant l’arrêt"> min</label>
+                    <button class="btn" id="veilleEnr" type="button">Enregistrer</button>
+                </div>
+                <p class="note">Désactivée par défaut. Sans clavier, souris ni toucher pendant le premier délai, l’écran affiche le dé SecuBox et le navigateur est mis en pause (il ne calcule plus) ; après le second délai, l’écran s’éteint et le kiosque s’arrête, ce qui rend sa mémoire (environ 280 Mo). Une touche, la souris ou un toucher le réveille ; après un arrêt, il redémarre en une vingtaine de secondes.</p></div>
 
             <div class="pan" id="pSsh"><h3>Accès SSH</h3>
                 <div id="cSsh" class="conf"></div><div id="rSsh" class="retour" hidden></div>
@@ -403,6 +412,17 @@
                 $('kkMode').textContent = tiret(k.mode).toUpperCase();
                 $('kkServ').appendChild(pastille(k.service_active ? 'ok' : 'hors', k.service_active ? 'EN COURS' : 'ARRÊTÉ'));
             } else { $('kkEtat').textContent = '—'; $('kkMode').textContent = '—'; $('kkServ').textContent = '—'; }
+            // Veille automatique (#3489)
+            $('kkVeille').replaceChildren();
+            const v = k && k.veille;
+            if (v) {
+                const libEtat = { eveil: 'ÉVEILLÉ', veille: 'DÉ, EN PAUSE', arret: 'ARRÊTÉ (VEILLE)', inactif: 'ACTIVÉE', inconnu: 'ACTIVÉE' };
+                $('kkVeille').appendChild(pastille(v.actif ? 'ok' : '', v.actif ? (libEtat[v.etat] || 'ACTIVÉE') : 'DÉSACTIVÉE'));
+                if (v.actif) $('kkVeille').appendChild(document.createTextNode(' dé ' + v.ecran_min + ' min · arrêt ' + v.arret_min + ' min'));
+                if (document.activeElement === null || !['veilleEcran', 'veilleArret'].includes(document.activeElement.id)) {
+                    $('veilleActif').checked = !!v.actif; $('veilleEcran').value = v.ecran_min; $('veilleArret').value = v.arret_min;
+                }
+            } else $('kkVeille').textContent = '—';
             rendreCarte(); rendreServices(); rendreReseau(); rendreSessions(); rendreJournal(); rendrePaquets(); rendreConf();
             chargerSsh(); chargerNoeud();
             $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
@@ -565,6 +585,16 @@
         }
         $('kioskOn').addEventListener('click', () => { const m = $('kioskMode').value; demande('cKiosk', 'Activer le mode kiosque (' + m + ')', () => kiosque('POST', '/kiosk/enable?mode=' + encodeURIComponent(m), 'Mode kiosque activé (' + m + ').')); });
         $('kioskOff').addEventListener('click', () => demande('cKiosk', 'Désactiver le mode kiosque', () => kiosque('POST', '/kiosk/disable', 'Mode kiosque désactivé.')));
+        // Veille automatique du kiosque (#3489) : 1 <= dé < arrêt <= 1440 minutes, revérifié par l'API et par le script root.
+        $('veilleEnr').addEventListener('click', async () => {
+            const corps = { actif: $('veilleActif').checked, ecran_min: parseInt($('veilleEcran').value, 10), arret_min: parseInt($('veilleArret').value, 10) };
+            if (!Number.isInteger(corps.ecran_min) || !Number.isInteger(corps.arret_min) || corps.ecran_min < 1 || corps.ecran_min >= corps.arret_min || corps.arret_min > 1440) {
+                retour('rVeille', false, 'Délais : le dé entre 1 et 1439 min, l’arrêt plus tard que le dé et au plus 1440 min.'); return;
+            }
+            const r = await ecrire('POST', '/kiosk/veille', corps);
+            if (reussi(r)) { retour('rVeille', true, corps.actif ? 'Veille activée : dé après ' + corps.ecran_min + ' min, arrêt après ' + corps.arret_min + ' min.' : 'Veille désactivée.'); charger(); }
+            else retour('rVeille', false, 'Échec : ' + ((r.data && r.data.error) || detail(r)));
+        });
 
         // Accès SSH (#3401) : écritures par secubox-sshctl ; SSH par mot de passe refusé tant que le défaut est actif.
         async function chargerSsh() {

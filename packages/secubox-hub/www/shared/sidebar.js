@@ -216,6 +216,15 @@
         script.defer = true;
         document.head.appendChild(script);
     })();
+    // Veille du kiosque (#3489) : le dé plein écran avant le gel de Chromium. Seulement sur la console 9078 (le kiosque).
+    (function chargerVeilleKiosque() {
+        if (String(window.location.port) !== '9078') return;
+        if (window.SbxVeilleKiosque || document.querySelector('script[src="/shared/veille-kiosque.js"]')) return;
+        var script = document.createElement('script');
+        script.src = '/shared/veille-kiosque.js';
+        script.defer = true;
+        document.head.appendChild(script);
+    })();
 
     // Resilience settings
     const HEARTBEAT_INTERVAL = 15000;  // 15s - check sidebar health

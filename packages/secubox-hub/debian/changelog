@@ -1,3 +1,9 @@
+secubox-hub (1.13.9-1~trixie1) trixie; urgency=medium
+
+  * Veille du kiosque en option (désactivée par défaut) : dé 3D puis gel de Chromium après ecran_min, arrêt après arret_min, réveil au clavier/souris/tactile, reconnexion automatique (ref #3489).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 08:19:14 +0100
+
 secubox-hub (1.13.8-1~trixie1) trixie; urgency=medium
 
   * /shared/dernier-releve.js : même mécanisme que sidebar.js, pour les pages qui ne chargent pas le menu (ref #4194).

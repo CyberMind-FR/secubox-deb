@@ -22,6 +22,7 @@ err() { echo -e "${RED}[FAIL ]${NC} $*" >&2; exit 1; }
 usage() {
     cat <<EOF
 Usage: secubox-kiosk-setup {install|enable|disable|console|no-console|status} [--x11|--wayland]
+       secubox-kiosk-setup veille {on|off|statut} [--ecran N] [--arret N]   (#3489)
 
 Commands:
   install     - Install GUI packages for kiosk mode
@@ -571,6 +572,111 @@ show_status() {
 
     echo ""
 }
+
+# ── Veille automatique (#3489) ─────────────────────────────────
+# Réglages dans /etc/secubox/kiosk.toml [veille], écrits en double tampon : fichier ombre -> relecture validée -> copie .precedent ->
+# renommage atomique. Le service secubox-kiosk-veille n'est actif que si la veille l'est.
+VEILLE_TOML="${SECUBOX_KIOSK_TOML:-/etc/secubox/kiosk.toml}"
+VEILLE_UNITE="secubox-kiosk-veille.service"
+VEILLE_AUDIT="${SECUBOX_AUDIT_LOG:-/var/log/secubox/audit.log}"
+VEILLE_ETAT="${SECUBOX_KIOSK_VEILLE_ETAT:-/run/secubox/kiosk-veille.json}"
+
+veille_audit() {
+    local ts
+    ts="$(date +%Y-%m-%dT%H:%M:%S%z)"
+    printf '{"ts":"%s","module":"kiosk","acteur":"secubox-kiosk-setup","evenement":"%s","detail":"%s"}\n' "$ts" "$1" "$2" \
+        >>"$VEILLE_AUDIT" 2>/dev/null || echo "[kiosk] audit non écrit" >&2
+}
+
+veille_valeurs() {
+    # actif ecran arret (défauts si le fichier est absent ou invalide)
+    python3 - "$VEILLE_TOML" <<'PY'
+import sys, tomllib
+try:
+    v = tomllib.load(open(sys.argv[1], "rb")).get("veille") or {}
+except Exception:
+    v = {}
+a, e, r = v.get("actif", False), v.get("ecran_min", 5), v.get("arret_min", 30)
+ok = isinstance(a, bool) and all(isinstance(x, int) and not isinstance(x, bool) for x in (e, r)) and 1 <= e < r <= 1440
+print(("true" if a else "false") + f" {e} {r}" if ok else "false 5 30")
+PY
+}
+
+veille_ecrire() {
+    local actif="$1" ecran="$2" arret="$3" dir ombre lu
+    dir="$(dirname "$VEILLE_TOML")"
+    mkdir -p "$dir"
+    ombre="$(mktemp "$dir/.kiosk.toml.XXXXXX")"
+    {
+        echo "# SPDX-License-Identifier: LicenseRef-CMSD-1.0"
+        echo "# Kiosque SecuBox — écrit par secubox-kiosk-setup veille (#3489)."
+        echo "[veille]"
+        echo "actif = $actif"
+        echo "ecran_min = $ecran"
+        echo "arret_min = $arret"
+    } >"$ombre"
+    chmod 0644 "$ombre"
+    lu="$(veille_valeurs_de "$ombre")"
+    if [[ "$lu" != "$actif $ecran $arret" ]]; then
+        rm -f "$ombre"
+        err "Relecture du fichier ombre invalide (« $lu ») : réglage inchangé"
+    fi
+    [[ -f "$VEILLE_TOML" ]] && cp -p "$VEILLE_TOML" "$VEILLE_TOML.precedent"
+    mv -f "$ombre" "$VEILLE_TOML"
+}
+
+veille_valeurs_de() { VEILLE_TOML="$1" veille_valeurs; }
+
+veille_cmd() {
+    local action="${1:-statut}" ecran="" arret=""
+    shift || true
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --ecran) ecran="${2:-}"; shift 2 || err "--ecran N" ;;
+            --arret) arret="${2:-}"; shift 2 || err "--arret N" ;;
+            *) err "Argument inconnu : $1" ;;
+        esac
+    done
+    local cur_a cur_e cur_r
+    read -r cur_a cur_e cur_r <<<"$(veille_valeurs)"
+    case "$action" in
+        statut|status)
+            local etat="inactif"
+            [[ -r "$VEILLE_ETAT" ]] && etat="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("etat","inconnu"))' "$VEILLE_ETAT" 2>/dev/null || echo inconnu)"
+            echo "actif=$cur_a ecran_min=$cur_e arret_min=$cur_r etat=$etat"
+            return 0 ;;
+        on|off) ;;
+        *) err "Usage : secubox-kiosk-setup veille {on|off|statut} [--ecran N] [--arret N]" ;;
+    esac
+    ecran="${ecran:-$cur_e}"; arret="${arret:-$cur_r}"
+    [[ "$ecran" =~ ^[0-9]{1,4}$ && "$arret" =~ ^[0-9]{1,4}$ ]] || err "Délais entiers attendus"
+    ecran=$((10#$ecran)); arret=$((10#$arret))
+    (( ecran >= 1 && ecran < arret && arret <= 1440 )) || err "Bornes : 1 <= ecran < arret <= 1440"
+    local actif=false
+    [[ "$action" == "on" ]] && actif=true
+    veille_ecrire "$actif" "$ecran" "$arret"
+    if [[ "$actif" == true ]]; then
+        systemctl enable --now "$VEILLE_UNITE" >/dev/null 2>&1 || echo "[kiosk] $VEILLE_UNITE non démarré" >&2
+    else
+        # Le service rend écran et kiosque (dégel, relance) à son arrêt.
+        systemctl disable --now "$VEILLE_UNITE" >/dev/null 2>&1 || true
+    fi
+    veille_audit "veille_reglage" "actif=$actif ecran_min=$ecran arret_min=$arret"
+    ok "Veille : actif=$actif écran ${ecran} min, arrêt ${arret} min"
+}
+
+# Instance de l'unité root secubox-kiosk-setup@veille-….service (API système) : motif strict.
+veille_instance() {
+    local i="${1:-}"
+    if [[ "$i" == "veille-off" ]]; then veille_cmd off; return; fi
+    if [[ "$i" =~ ^veille-on-([0-9]{1,4})-([0-9]{1,4})$ ]]; then
+        veille_cmd on --ecran "${BASH_REMATCH[1]}" --arret "${BASH_REMATCH[2]}"; return
+    fi
+    err "Instance refusée : $i"
+}
+
+if [[ "${1:-}" == "veille" ]]; then shift; veille_cmd "$@"; exit 0; fi
+if [[ "${1:-}" == "veille-instance" ]]; then veille_instance "${2:-}"; exit 0; fi
 
 # ── Main ────────────────────────────────────────────────────────
 MODE=""
