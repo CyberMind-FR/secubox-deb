@@ -8,8 +8,9 @@ ConditionPathExists=/etc/secubox/nac-partages.toml
 [Service]
 Type=oneshot
 ExecStart=/usr/sbin/secubox-nac-partages appliquer
-# Étroit : root pour nftables et `wg show`, rien d'autre.
-CapabilityBoundingSet=CAP_NET_ADMIN
+# Étroit : root pour nftables et `wg show` ; DAC_OVERRIDE pour écrire l état, les files et audit.log
+# dans des répertoires de secubox (#4227), borné par ProtectSystem=strict + ReadWritePaths.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_DAC_OVERRIDE
 NoNewPrivileges=true
 ProtectSystem=strict
 ReadWritePaths=/etc/nftables.d /var/lib/secubox/nac /var/log/secubox
