@@ -126,7 +126,7 @@ def test_nginx_le_prefixe_ouvert_ne_pose_toujours_pas_l_en_tete():
 # ───────────────────────── statique : la carte ─────────────────────────
 
 def test_carte_reste_une_page_autonome_sans_html_injecte_ni_dialogue():
-    assert re.findall(r'<script src="([^"]+)"', SRC) == ["../sonde.js"]
+    assert [x for x in re.findall(r'<script src="([^"]+)"', SRC) if x != "/shared/dernier-releve.js"] == ["../sonde.js"]
     for interdit in ("innerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "confirm(", "alert(", "prompt(", "onclick="):
         assert interdit not in SRC, interdit
     assert "fetch('http" not in SRC and 'fetch("http' not in SRC

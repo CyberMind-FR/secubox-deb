@@ -32,7 +32,7 @@ def test_routes_lues():
 
 def test_aucun_script_externe_ni_secret():
     s = _src()
-    assert not re.search(r"<script[^>]+src=", s, re.I)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", s, re.I)
     assert not re.search(r"https?://[^\s\"']*\.(js|css)", s)
     assert "lorem" not in s.lower()
     assert not re.search(r"(password|passwd|secret|api[_-]?key)\s*[:=]", s, re.I)

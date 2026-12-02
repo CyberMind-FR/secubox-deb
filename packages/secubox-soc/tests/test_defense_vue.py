@@ -14,7 +14,7 @@ def test_entete_spdx():
 
 
 def test_aucune_autre_origine_ni_bibliotheque():
-    assert "<script src=" not in PAGE and "<link" not in PAGE and "@import" not in PAGE
+    assert "<script src=" not in PAGE.replace('<script src="/shared/dernier-releve.js"></script>', '') and "<link" not in PAGE and "@import" not in PAGE
     assert not re.search(r"https?://|//[a-z0-9.-]+\.[a-z]{2,}", PAGE.replace("</", "")), "aucune URL externe"
 
 

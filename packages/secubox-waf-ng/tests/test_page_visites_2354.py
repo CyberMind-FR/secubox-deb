@@ -34,7 +34,7 @@ def test_route_api_et_actualisation():
 
 
 def test_aucun_script_externe():
-    assert not re.search(r"<script[^>]+src=", _src(), re.I)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", _src(), re.I)
     assert not re.search(r"https?://", re.sub(r"https?://www\.w3\.org\S*", "", _src()))
 
 

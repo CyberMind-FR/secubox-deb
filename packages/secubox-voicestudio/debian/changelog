@@ -1,3 +1,9 @@
+secubox-voicestudio (0.5.14-1~trixie1) trixie; urgency=medium
+
+  * Pages encadrées : /shared/dernier-releve.js (dernier relevé connu en flou au chargement, repli en panne) (ref #4194).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 07:25:25 +0100
+
 secubox-voicestudio (0.5.13-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-voicestudio-pub.socket, secubox-

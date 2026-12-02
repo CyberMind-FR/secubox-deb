@@ -1,3 +1,9 @@
+secubox-webos (1.21.7-1~trixie1) trixie; urgency=medium
+
+  * Pages encadrées : /shared/dernier-releve.js (dernier relevé connu en flou au chargement, repli en panne) (ref #4194).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 07:25:25 +0100
+
 secubox-webos (1.21.6-1~trixie1) trixie; urgency=medium
 
   * Tâches de fond (ref #4036) : secubox-webos-vignettes passe(nt) dans la file FIFO à

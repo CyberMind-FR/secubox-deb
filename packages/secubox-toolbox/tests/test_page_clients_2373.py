@@ -22,7 +22,7 @@ def test_contrat_cadre():
 
 
 def test_pas_de_script_externe():
-    assert not re.search(r"<script[^>]+src=", SRC, re.I)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC, re.I)
     assert not re.search(r"https?://(?!www\.w3\.org)", re.sub(r"<!--.*?-->", "", SRC, flags=re.S))
 
 

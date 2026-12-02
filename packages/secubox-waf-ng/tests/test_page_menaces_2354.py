@@ -25,7 +25,7 @@ def test_mode_demo_annonce():
 
 
 def test_aucun_script_externe():
-    assert not re.search(r"<script[^>]+src\s*=", SRC, re.I)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src\s*=", SRC, re.I)
     assert not re.search(r"https?://", re.sub(r"<!--.*?-->", "", SRC, flags=re.S))
 
 

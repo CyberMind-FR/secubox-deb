@@ -17,7 +17,7 @@ def test_spdx_et_contrat():
 
 
 def test_pas_de_externe_ni_dialogue_ni_secret():
-    assert not re.search(r"<script[^>]+src=", SRC)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC)
     assert not re.search(r"https?://[^\s'\"]*\.(js|css)", SRC)
     for interdit in ("confirm(", "alert(", "prompt(", "lorem"):
         assert interdit not in SRC.lower().replace("ask(", "")

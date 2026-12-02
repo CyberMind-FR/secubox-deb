@@ -38,7 +38,7 @@ def test_route_api_citee_et_lecture_seule():
 
 def test_aucune_librairie_externe():
     t = texte()
-    assert not re.search(r"<script[^>]+src\s*=", t, re.I)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src\s*=", t, re.I)
     assert "cdn" not in t.lower()
     assert "@import" not in t
 

@@ -28,7 +28,7 @@ def test_route_api_lue():
 
 
 def test_aucun_script_externe():
-    assert not re.search(r"<script[^>]+src=", S, re.I)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", S, re.I)
     assert not re.search(r"https?://(?!www\.w3\.org)", S.replace("https://cybermind.fr", ""))
 
 

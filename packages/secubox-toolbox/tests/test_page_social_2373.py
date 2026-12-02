@@ -21,7 +21,7 @@ def test_contrat_avec_l_index_et_la_demo():
 
 
 def test_aucune_ressource_externe_ni_texte_factice():
-    assert not re.search(r"<script[^>]+src=", SRC)
+    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC)
     assert not re.search(r"https?://(?!www\.w3\.org)", re.sub(r"<!--.*?-->", "", SRC, flags=re.S))
     assert "lorem" not in SRC.lower()
     assert not re.search(r"(BEGIN [A-Z ]*PRIVATE KEY|password\s*[:=]\s*['\"][^'\"]+)", SRC)
