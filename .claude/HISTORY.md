@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Posture : onglet « Salle » (closes #4190)
+
+- security-posture 2.10.15, PR #4191 : salle.html (Salle SecuBox AI portée sur les API locales : waf stats/bans/campaigns/alerts/populations, posture), onglet « Salle » en iframe même origine. Non repris : IA, conseils, automatique, SADE ; flux et frise d'après les 500 dernières alertes.
+- gk2 : installé, /security-posture/ et salle.html 200. Rendu avec vraies données à regarder par le propriétaire.
+
 ## 2026-12-02 — Posture : contrôle DPI, TPN-DNS-01, services désactivés (closes #4188)
 
 - health 1.5.4 : contrôle health-doctor « dpi » (nDPId, nDPIsrvd, sbxdpi ; absent = sans objet). Posture 2.10.13/2.10.14 : TPN-DNS-01 sur blocklist_size, unités désactivées/masquées/absentes hors panne, contrôle sans objet lu « inconnu ». PR #4187, #4189.
