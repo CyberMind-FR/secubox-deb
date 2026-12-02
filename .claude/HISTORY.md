@@ -9,6 +9,12 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Vigie SOC : compteurs cohérents, libellés, Vue d'ensemble (ref #4204)
+
+- Relevé de 37 compteurs (scratchpad releve-compteurs-4204.md). Bugs corrigés (PR #4205, waf-ng 1.74.7, soc 1.24.2) : « 0 écartée » (soustraction d'ensembles disjoints) → retenues + observées ; rotation du journal WAF sans remise à zéro de par_origine & co (108 758 « requêtes analysées »).
+- Libellés (PR #4206, waf-ng 1.74.8, soc 1.24.3, posture 2.10.16, webos 1.21.8) : Adresses bannies (maintenant), Menaces retenues (24 h), Événements bloqués / non bloqués, Acteurs suivis (15 j), Acteurs multi-adresses, Campagnes (même outil) + total servi, Incidents corrélés (2 h), +12 retiré. Restent : +6 (sites) et +8 (vitaux) dans situations.html.
+- Vue d'ensemble (PR #4207, soc 1.24.4) d'après la maquette validée par le propriétaire : sources réelles seulement ; validation automatique 30 s des propositions SADE (approve/refuse existants) ; visites sans or/argent (aucune donnée revenu/nouveau), interface WAN déduite. gk2 : installés, vue-ensemble.html 200. Rendu réel à regarder par le propriétaire. Reste #4204 : route du dictionnaire.
+
 ## 2026-12-02 — Interrupteur « Connexion automatique » du kiosque (closes #4202)
 
 - auth 1.8.25 + system 1.14.9 (PR #4203) : GET /console/etat, POST /console/actif (require_jwt, corps strict) ; coupure = compte de service console désactivé (session révoquée, jeton refusé), rétablissement = réactivé ; audit console_auto_activee/desactivee. Case dans « Mode kiosque », active par défaut.
