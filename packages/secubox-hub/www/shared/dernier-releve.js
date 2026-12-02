@@ -115,6 +115,12 @@
                                : 'Dernier relevé connu (' + heure(v.t) + ') : actualisation en cours…', motif === 'panne');
     }
 
+    // Filet (#4237) : passé la fenêtre de démarrage, « actualisation en cours » ne peut plus rester affiché.
+    setTimeout(function () {
+        var n = document.getElementById('sbx-dr-note');
+        if (n && !n.querySelector('button')) { anciennes = {}; nbAnciennes = 0; retirerNote(); }
+    }, FENETRE_MS + 10000);
+
     W.fetch = function (entree, init) {
         var url = typeof entree === 'string' ? entree : (entree && entree.url) || String(entree);
         var k = methodeGet(entree, init) ? cle(url) : null;
@@ -122,8 +128,12 @@
         var v = lire(k);
         var reseau = ORIG(entree, init).then(function (r) {
             if (r.ok) {
+                // Réponse fraîche : le flou se lève tout de suite, quel que soit le type ou la taille du corps (#4237).
+                // Le corps n'est gardé qu'à part, s'il est du JSON ou du texte.
                 var ct = r.headers.get('Content-Type') || '';
-                if (/json|text/i.test(ct)) r.clone().text().then(function (t) { recus[k] = true; garder(k, t, ct); frais(k); }, function () {});
+                recus[k] = true;
+                if (/json|text/i.test(ct)) r.clone().text().then(function (t) { garder(k, t, ct); }, function () {});
+                frais(k);
                 return r;
             }
             if (r.status >= 500 && v) { ancienne(k, v, 'panne'); return reponse(v); }
