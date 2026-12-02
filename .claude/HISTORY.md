@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Interrupteur « Connexion automatique » du kiosque (closes #4202)
+
+- auth 1.8.25 + system 1.14.9 (PR #4203) : GET /console/etat, POST /console/actif (require_jwt, corps strict) ; coupure = compte de service console désactivé (session révoquée, jeton refusé), rétablissement = réactivé ; audit console_auto_activee/desactivee. Case dans « Mode kiosque », active par défaut.
+- gk2 et gk7 installés ; /console/etat sans jeton = 401. Rendu de la case non regardé à l'écran.
+
 ## 2026-12-02 — Kiosque : connexion automatique active par défaut, vérifiée (closes #3488)
 
 - Décision du propriétaire (02/12, confirme le 06/11) : autologin du kiosque ACTIVÉ par défaut, que le mot de passe par défaut soit changé ou non. Code : secubox-auth `/console/jeton` (`[console] actif`, défaut vrai), compte de service `console` dédié (mot de passe aléatoire jeté, jamais celui de l'admin), session liée au processus `secubox-kiosk` sur le port 9078 (jamais d'après 127.0.0.1). Aucune condition sur le mot de passe par défaut.
