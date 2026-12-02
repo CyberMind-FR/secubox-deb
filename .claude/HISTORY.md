@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Lecteurs du journal d'Unbound : garde de silence (closes #4153)
+
+- Constat 02/12 : webfilter-feed figé depuis le 30/11 (27 ms CPU pour 1 164 lignes Unbound/min, webfilter.db non écrite depuis le 30/11 01:01), même panne que dnsfeed le 30/11 (journalctl --namespace=* -f figé après rotation).
+- ad-guard 1.33.13, webfilter 0.5.9 (PR #4197) : sans ligne pendant 120 s, journalctl tué, sortie en échec, relance systemd (10 s). gk2 : installés, webfilter relit (366 ms/min), base écrite 07:49. Données webfilter du 30/11 au 02/12 perdues.
+
 ## 2026-12-02 — Toutes les pages Aurora : dernier relevé connu en flou (closes #4194)
 
 - hub 1.13.7 (PR #4195) : sidebar.js enveloppe fetch (GET /api/ même origine, cache navigateur 24 h, 64 lectures) ; chargement lent > 350 ms : dernier relevé flouté et daté, puis relance par le bouton d'actualisation ; panne (réseau, 5xx) : dernier relevé annoncé. Jamais 401/403 ni auth/secrets/clés/config.
