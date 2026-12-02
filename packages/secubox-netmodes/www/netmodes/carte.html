@@ -7,7 +7,7 @@
 
   SecuBox — panneau Réseau, onglet « Cartographie » (#3190), profil Aurora (.claude/AURORA-REFERENCE.md).
   Schéma SVG écrit à la main (disposition de la maquette approuvée, version étroite sous 1000 px de cadre) :
-  Internet → passerelle → voisins WAN ; cette box (WAN eth2) ; maillage wg-mesh ; autres tunnels ; pont LXC ; switch, ports et clients ;
+  Internet → passerelle → voisins WAN ; cette box (WAN = route par défaut, #3528) ; maillage wg-mesh ; autres tunnels ; pont LXC ; switch, ports et clients ;
   carte « Hubs et switchs détectés ».
   DONNÉES RÉELLES, lecture seule (aucun appel d'écriture) :
     GET /api/v1/netmodes/reseau/carte    passerelle, voisins WAN, adresse WAN, conteneurs actifs, interfaces WireGuard
@@ -266,6 +266,10 @@
     var ports = R.ports.ok ? R.ports.d.ports : null;
     var parNom = {}; (ports || []).forEach(function (p) { if (p && p.nom) { parNom[p.nom] = p; } });
     var wan = carte ? carte.wan : null;
+    // #3528 : rôles et noms lus par l'API (sysfs, route par défaut), jamais un schéma de carte supposé.
+    var mat = materielDe(R), inter = mat && Array.isArray(mat.interfaces) ? mat.interfaces : [];
+    var wanNom = (wan && wan.interface) || null;
+    function deRole(role) { return (ports || []).filter(function (p) { return p && p.role === role; }); }
 
     // Internet, passerelle, voisins WAN
     M.internet = { style: "n-sombre", l: [L("moyen", S("Internet", "c-doux"))] };
@@ -285,13 +289,13 @@
       } else { v2 = S("voisins : source en panne", "c-rouge"); }
       M.voisins = { style: "n-sombre", l: [L("normal", S("Réseau WAN", "g")), L("normal", S(net || "réseau —", "mono")), L("petit", v2)] };
     }
-    var pw = parNom.eth2;
-    M.wan = { panne: !R.carte.ok || !wan, l: [S("WAN " + ((wan && wan.interface) || "eth2") + (pw && pw.porteuse && debit(pw.vitesse_mbps) ? " · " + debit(pw.vitesse_mbps) : ""), "c-cyan"), S(wan ? (wan.adresse || "adresse —") : raison(R.carte.ok ? { panne: true } : R.carte), wan ? "c-cyan" : couleurRaison(R.carte.ok ? { panne: true } : R.carte))] };
+    var pw = wanNom ? parNom[wanNom] : null;
+    M.wan = { panne: !R.carte.ok || !wan, l: [S("WAN " + (wanNom || "—") + (pw && pw.porteuse && debit(pw.vitesse_mbps) ? " · " + debit(pw.vitesse_mbps) : ""), "c-cyan"), S(wan ? (wan.adresse || "adresse —") : raison(R.carte.ok ? { panne: true } : R.carte), wan ? "c-cyan" : couleurRaison(R.carte.ok ? { panne: true } : R.carte))] };
 
     // Cette box
     var nT = carte && Array.isArray(carte.tunnels) ? carte.tunnels.length : (R.wgsum.ok ? (R.wgsum.d.interfaces || []).length : null);
     M.box = { style: "n-central", l: [L("grand", S("Cette box", "g")), L("normal", S(hoteNom || "—", "c-cyan", true)),
-      L("petit", S("WAN eth2 · LAN br-lan · br-lxc · " + (nT == null ? "tunnels —" : nT + " tunnel" + (nT > 1 ? "s" : "") + " WireGuard"), "c-doux"))] };
+      L("petit", S("WAN " + (wanNom || "—") + (mat && mat.pont_lan === false ? "" : " · LAN br-lan") + " · br-lxc · " + (nT == null ? "tunnels —" : nT + " tunnel" + (nT > 1 ? "s" : "") + " WireGuard"), "c-doux"))] };
 
     // Pont LXC
     if (!carte || !carte.lxc) {
@@ -341,19 +345,23 @@
     }
     M.tunnels = { style: R.wgsum.ok || (carte && carte.tunnels) ? "n-tunnels" : "n-panne", titre: [S("Autres tunnels WireGuard", "g")], l: lt, notes: [] };
 
-    // Switch : conduit eth1, br-lan, SFP eth0
-    var c1 = parNom.eth1, sfp = parNom.eth0, l2, l3;
+    // Switch : conduit, br-lan, autres prises (rôles lus par l API, #3528)
+    var c1 = deRole("conduit")[0] || null, autres = deRole("filaire"), l2, l3;
     if (R.routeur.ok) {
       var adr = R.routeur.d.adresses_pont || [], temp = R.routeur.d.etat !== "actif";
       l2 = adr.length ? L("normal", S("br-lan " + adr.join(", ") + (temp ? " (temp.)" : ""), temp ? "c-orange" : "c-vert", true)) : L("normal", S("br-lan sans adresse", "c-doux"));
     } else { l2 = L("normal", S("br-lan : " + raison(R.routeur), couleurRaison(R.routeur))); }
     if (!ports) { l3 = L("petit", S("ports : " + raison(R.ports.ok ? { panne: true } : R.ports), couleurRaison(R.ports.ok ? { panne: true } : R.ports))); }
-    else { l3 = L("petit", S("SFP eth0 · " + (!sfp ? "—" : sfp.porteuse ? (debit(sfp.vitesse_mbps) || "lien") : sfp.porteuse === false ? "pas de lien" : "lien —"), "c-eteint")); }
-    M.sw = { style: ports ? "n-bleu" : "n-panne", l: [L("moyen", S("Switch DSA", "g"), S(" · eth1 " + (c1 && debit(c1.vitesse_mbps) ? debit(c1.vitesse_mbps) : "—"), "")), l2, l3] };
+    else { l3 = L("petit", S(autres.length ? autres.map(function (a) { return a.nom + " · " + (a.porteuse ? (debit(a.vitesse_mbps) || "lien") : a.porteuse === false ? "pas de lien" : "lien —"); }).join(" · ") : "aucune autre prise Ethernet", "c-eteint", true)); }
+    var dsa = mat ? mat.switch_dsa === true : !!c1;
+    M.sw = { style: ports ? "n-bleu" : "n-panne", l: [L("moyen", S(dsa ? "Switch DSA" : "Pont LAN", "g"), S(c1 ? " · " + c1.nom + " " + (debit(c1.vitesse_mbps) || "—") : "", "")), l2, l3] };
 
-    // Ports lan0..lan3 et ce qu'il y a derrière
+    // Ports du LAN et ce qu il y a derrière
     var clients = R.clients.ok ? R.clients.d.clients : null;
-    M.ports = ["lan0", "lan1", "lan2", "lan3"].map(function (nom) {
+    // Ports du LAN : ceux que l'API classe « lan » ; source en panne : les ports du switch lus dans sysfs. Aucun nom supposé.
+    var nomsLan = ports ? deRole("lan").map(function (p) { return p.nom; })
+      : inter.filter(function (i) { return i.genre === "port_switch" && i.nom !== wanNom; }).map(function (i) { return i.nom; });
+    M.ports = nomsLan.slice(0, 8).map(function (nom) {
       var p = parNom[nom];
       if (!ports) { var rp = R.ports.ok ? { panne: true } : R.ports; return { nom: nom, style: "n-panne", fil: "f-rouge", l: [L("moyen", S(nom, "g")), L("normal", S(raison(rp), couleurRaison(rp)))] }; }
       if (!p) { return { nom: nom, style: "n-port-off", fil: "f-eteint", l: [L("moyen", S(nom, "g")), L("normal", S("port absent", "c-eteint"))] }; }
@@ -501,8 +509,9 @@
     fil(g, "M560 428 L560 568 L289 568", "f-neutre", true);
     fil(g, "M840 428 L840 620 L995 620", "f-faible", true);
     fil(g, "M700 600 L700 650", "f-neutre", false);
-    fil(g, "M412 650 L988 650", "f-neutre", false);
-    var xs = [412, 604, 796, 988];
+    var np = M.ports.length, pas = np ? 744 / np : 0, lp = Math.min(168, pas - 16);
+    var xs = M.ports.map(function (p, i) { return 328 + pas * i + pas / 2; });
+    if (np) { fil(g, "M" + Math.min(xs[0], 700) + " 650 L" + Math.max(xs[np - 1], 700) + " 650", "f-neutre", false); }
     M.ports.forEach(function (p, i) { fil(g, "M" + xs[i] + " 650 L" + xs[i] + " 695", p.fil, p.fil === "f-vert"); });
     boite(g, { x: 64, y: 140, w: 220, h: 64 }, M.internet.style, M.internet.l);
     boite(g, { x: 64, y: 300, w: 220, h: 96 }, M.passerelle.style, M.passerelle.l);
@@ -512,7 +521,7 @@
     boite(g, { x: 1000, y: 198, w: 380, h: 300 }, M.maillage.style, plafonne(M.maillage.l, M.maillage.notes, 10, "pairs"), { gauche: true, titre: M.maillage.titre, pad: 12 });
     boite(g, { x: 1000, y: 560, w: 380, h: 120 }, M.tunnels.style, plafonne(M.tunnels.l, M.tunnels.notes, 3, "tunnels"), { gauche: true, titre: M.tunnels.titre, pad: 12 });
     boite(g, { x: 575, y: 520, w: 250, h: 80 }, M.sw.style, M.sw.l);
-    M.ports.forEach(function (p, i) { boite(g, { x: 328 + 192 * i, y: 700, w: 168, h: 104 }, p.style, p.l); });
+    M.ports.forEach(function (p, i) { boite(g, { x: xs[i] - lp / 2, y: 700, w: lp, h: 104 }, p.style, p.l); });
     boite(g, { x: 328, y: 836, w: 744, h: 48 }, M.hubs.style, [L("normal", M.hubs.t)], { rx: 10 });
     ligne(g, 402, 318, L("normal", M.wan.l[0]), "middle", 220);
     ligne(g, 402, 336, L("normal", M.wan.l[1]), "middle", 220);
@@ -545,14 +554,15 @@
     var basSw = y + 76; y = basSw + 24;
     fil(g, "M" + X + " 264 L8 264 L8 " + branches[branches.length - 1][0], "f-neutre", false);
     branches.forEach(function (b) { fil(g, "M8 " + b[0] + " L" + (X - 4) + " " + b[0], b[1], true); });
-    var hp = 92, mi = [y + hp / 2, y + hp + 14 + hp / 2];
-    fil(g, "M174 " + basSw + " L174 " + mi[1], "f-neutre", false);
+    var hp = 92, rangs = Math.ceil(M.ports.length / 2), mi = [];
+    for (var ri = 0; ri < rangs; ri++) { mi.push(y + ri * (hp + 14) + hp / 2); }
+    if (rangs) { fil(g, "M174 " + basSw + " L174 " + mi[rangs - 1], "f-neutre", false); }
     M.ports.forEach(function (p, i) {
       var col = i % 2, rang = Math.floor(i / 2), bx = col ? 182 : X;
       boite(g, { x: bx, y: y + rang * (hp + 14), w: 148, h: hp }, p.style, p.l.map(function (ln) { return ln.f === "moyen" ? ln : { f: ln.f === "normal" ? "normal" : "petit", s: ln.s }; }));
       fil(g, col ? "M174 " + mi[rang] + " L178 " + mi[rang] : "M174 " + mi[rang] + " L170 " + mi[rang], p.fil, p.fil === "f-vert");
     });
-    y += 2 * hp + 14 + 16;
+    y += rangs ? rangs * (hp + 14) + 2 : 0;
     // La phrase des hubs, coupée en deux lignes au séparateur « · ».
     var t = M.hubs.t.t, k = t.indexOf(" · "), l1 = k > 0 ? t.slice(0, k) : t, l2 = k > 0 ? t.slice(k + 3) : "";
     boite(g, { x: X, y: y, w: W, h: l2 ? 56 : 40 }, M.hubs.style, [L("petit", S(l1, M.hubs.t.c, true))].concat(l2 ? [L("petit", S(l2, M.hubs.t.c, true))] : []), { rx: 10 });
@@ -672,7 +682,7 @@
       ports: { ok: true, d: { ports: [
         { nom: "eth2", role: "wan", porteuse: true, vitesse_mbps: 1000, etat_admin: "up", maitre: null, macs: [], plusieurs_appareils: false, coupe: false },
         { nom: "eth1", role: "conduit", porteuse: true, vitesse_mbps: 2500, etat_admin: "up", maitre: null, macs: [], plusieurs_appareils: false, coupe: false },
-        { nom: "eth0", role: "sfp", porteuse: false, vitesse_mbps: null, etat_admin: "up", maitre: null, macs: [], plusieurs_appareils: false, coupe: false },
+        { nom: "eth0", role: "filaire", porteuse: false, vitesse_mbps: null, etat_admin: "up", maitre: null, macs: [], plusieurs_appareils: false, coupe: false },
         { nom: "lan0", role: "lan", porteuse: true, vitesse_mbps: 1000, etat_admin: "up", maitre: "br-lan", macs: ["00:00:5e:00:53:c0"], plusieurs_appareils: false, coupe: false },
         { nom: "lan1", role: "lan", porteuse: false, vitesse_mbps: null, etat_admin: "up", maitre: "br-lan", macs: [], plusieurs_appareils: false, coupe: false },
         { nom: "lan2", role: "lan", porteuse: true, vitesse_mbps: 100, etat_admin: "up", maitre: "br-lan", macs: ["00:00:5e:00:53:a1", "00:00:5e:00:53:a2", "00:00:5e:00:53:a3"], plusieurs_appareils: true, coupe: false },

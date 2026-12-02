@@ -12,7 +12,42 @@ from . import isolement
 ROLES = {"eth2": "wan", "eth1": "conduit", "eth0": "sfp", "lan0": "lan", "lan1": "lan", "lan2": "lan", "lan3": "lan"}
 PONT_LAN = "br-lan"
 PONT_LXC = "br-lxc"
-WAN = "eth2"
+WAN = "eth2"   # repli historique (MOCHAbin) : seulement si aucune route par défaut ne désigne une interface physique (#3528)
+
+
+def wan_reel(route_defaut, physiques) -> str | None:
+    """#3528 : le WAN est l'interface PHYSIQUE de la route par défaut de plus petite métrique ; sinon eth2 s'il existe ;
+    sinon None (jamais une interface inventée)."""
+    physiques = set(physiques or ())
+    routes = sorted((r for r in route_defaut or [] if isinstance(r, dict) and r.get("dev")),
+                    key=lambda r: r.get("metric") or 0)
+    for r in routes:
+        if r["dev"] in physiques:
+            return r["dev"]
+    return WAN if WAN in physiques else None
+
+
+def roles_reels(interfaces, wan: str | None, ip_link=None) -> dict:
+    """#3528 : rôle de chaque interface physique lue dans sysfs (materiel.lire), jamais d'après un nom de carte.
+    wan, conduit (porte le switch DSA), lan (port du switch, ou membre de br-lan), filaire (autre prise), wifi.
+    Sans lecture du matériel (None) : la table historique."""
+    if not isinstance(interfaces, list):
+        return dict(ROLES)
+    maitres = {l.get("ifname"): l.get("master") for l in ip_link or [] if isinstance(l, dict)}
+    out = {}
+    for i in interfaces:
+        nom, genre = i.get("nom"), i.get("genre")
+        if not nom:
+            continue
+        if nom == wan:
+            out[nom] = "wan"
+        elif genre == "conduit_switch":
+            out[nom] = "conduit"
+        elif genre == "port_switch" or maitres.get(nom) == PONT_LAN:
+            out[nom] = "lan"
+        elif genre in ("filaire", "wifi"):
+            out[nom] = genre
+    return out
 
 
 def _entier(v) -> int | None:
@@ -35,7 +70,7 @@ def _fdb_apprises(fdb) -> list[dict]:
 
 
 def ports(ip_link: list, fdb: list | None, sysfs: dict, coupes: set | None, macs_box: set,
-          isoles: set | None) -> list[dict]:
+          isoles: set | None, roles: dict | None = None) -> list[dict]:
     """fdb, coupes ou isoles None (source en échec) : `macs`/`plusieurs_appareils`, `coupe` ou `isole` valent None, jamais
     « aucun ». Seuls les ports lan* s'isolent (#3201) : `reseau_isole` est le réseau du port isolé, sinon None."""
     macs_box = {m.lower() for m in macs_box}
@@ -49,7 +84,7 @@ def ports(ip_link: list, fdb: list | None, sysfs: dict, coupes: set | None, macs
             liste.append(mac)
     liens = {l.get("ifname"): l for l in ip_link or [] if isinstance(l, dict)}
     sortie = []
-    for nom, role in ROLES.items():
+    for nom, role in (ROLES if roles is None else roles).items():
         lien = liens.get(nom)
         if lien is None:
             continue
@@ -107,7 +142,7 @@ def clients(baux: str | None, fdb: list | None, voisins: list | None) -> list[di
     return sortie
 
 
-def carte(wan_addr, route_defaut, voisins_wan, membres_lxc, liens_wg) -> dict:
+def carte(wan_addr, route_defaut, voisins_wan, membres_lxc, liens_wg, wan_nom: str | None = WAN) -> dict:
     """Chaque bloc vaut None quand sa source a échoué (wan : adresse ; voisins : None si ip neigh a échoué)."""
     wan = None
     if wan_addr is not None:
@@ -119,7 +154,7 @@ def carte(wan_addr, route_defaut, voisins_wan, membres_lxc, liens_wg) -> dict:
                     break
         passerelle = None if route_defaut is None else next(
             (r.get("gateway") for r in route_defaut if r.get("gateway")), None)
-        wan = {"interface": WAN, "adresse": adresse, "passerelle": passerelle,
+        wan = {"interface": wan_nom, "adresse": adresse, "passerelle": passerelle,
                "voisins": None if voisins_wan is None else
                [{"ip": v["dst"], "mac": v["lladdr"]} for v in voisins_wan if v.get("dst") and v.get("lladdr")]}
     return {

@@ -153,8 +153,13 @@ def test_carte_routeur_lit_les_memes_sources_qu_avant(monkeypatch, tmp_path, car
     rien « sans objet »."""
     vus = _systeme(monkeypatch, tmp_path, getattr(sysfs_simule, carte)(tmp_path / "sys"))
     s = reseau_api.lire_systeme()
-    assert vus == list(SOURCES_AVANT.values()) + [["ip", "-j", "addr", "show"]]
-    assert {k: v for k, v in reseau_api.SOURCES.items() if k != "adresses"} == SOURCES_AVANT
+    # #3528 : les lectures du WAN suivent la route par défaut (ici eth0, ROUTE_RPI), après elle — plus d'eth2 supposé.
+    attendu = {k: v for k, v in SOURCES_AVANT.items() if k not in ("wan_addr", "voisins_wan")}
+    assert vus == list(attendu.values()) + [["ip", "-j", "addr", "show"],
+                                            ["ip", "-j", "-4", "addr", "show", "dev", "eth0"],
+                                            ["ip", "-j", "neigh", "show", "dev", "eth0"]]
+    assert {k: v for k, v in reseau_api.SOURCES.items() if k != "adresses"} == attendu
+    assert s["wan"] == "eth0" and s["roles"]["eth0"] == "wan" and s["roles"].get("eth2") != "wan"
     assert s["sans_objet"] == [] and s["pannes"] == [] and s["baux"].startswith("1 aa:bb")
     assert s["materiel"]["vue_routeur"] is True
     reseau_api._cache.clear()
@@ -183,7 +188,7 @@ def client():
 def test_routes_sur_mochabin_inchangees_et_materiel_en_plus(monkeypatch, tmp_path, client):
     _systeme(monkeypatch, tmp_path, sysfs_simule.mochabin(tmp_path / "sys"))
     r = client.get("/reseau/carte").json()
-    assert r["carte"] == reseau_lecture.carte([], ROUTE_RPI, [], [], []) and r["pannes"] == [] and r["sans_objet"] == []
+    assert r["carte"] == reseau_lecture.carte([], ROUTE_RPI, [], [], [], "eth0") and r["pannes"] == [] and r["sans_objet"] == []
     assert r["materiel"]["vue_routeur"] is True and r["materiel"]["switch_dsa"] is True
     assert client.get("/reseau/materiel").json()["materiel"] == r["materiel"]
     assert client.get("/reseau/ports").json()["sans_objet"] == [] and client.get("/reseau/clients").json()["sans_objet"] == []
