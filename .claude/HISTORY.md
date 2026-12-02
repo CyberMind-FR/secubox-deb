@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Freebox : la box n'est plus annoncée comme DNS sans résolution réelle (closes #4211)
+
+- Cause : l'auto-config (service.py appliquer_autoconfig) écrivait la box comme DNS sans aucune sonde ; la sonde `repond` n'était qu'UDP non connectée. secubox-freebox 0.8.9 (PR #4212) : garde unique UDP+TCP sur l'adresse LAN (jamais 127.0.0.1), sonde après écriture + retour arrière, DMZ vers un tiers « laissée telle quelle », DNS « non applicable » si la box ne sert pas le LAN.
+- gk2 et gk7 installés ; gk7 (client) : dns = non_applicable, dmz = laissée (→ 192.168.1.24). Limite : la sonde part de la box (ne voit pas un pare-feu qui couperait le port 53 depuis le LAN).
+
 ## 2026-12-02 — gk3 frontal d'essai de gk0, en parallèle de gk2 (closes #4209) ; incident DNS chez le client (ref #4211)
 
 - secubox-freebox 0.8.8 (PR #4210) : création/retrait de redirections (80/443 refusés, IP privée, port pris refusé, règles « SecuBox : » seules retirables). Posées sur NOTRE Freebox depuis gk2 : TCP 8080 → 192.168.1.9:80, 8443 → 192.168.1.9:443. DMZ (→ gk2) et gk2 inchangés.
