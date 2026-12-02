@@ -1039,6 +1039,27 @@ cmd_generate() {
     # la main sur la board avant que ce routage ne soit généré.
     local acme_port=$(grep -E '^acme_port\s*=' "$CONF_PATH" 2>/dev/null | cut -d'=' -f2 | tr -d ' ')
     [ -n "$acme_port" ] || acme_port=8880
+    # RELAIS VERS UN AUTRE NŒUD DU LAN (#4213), deux reglages ABSENTS par defaut — sans eux, cfg identique :
+    #   [acme] relais = ["IP"]  : un defi HTTP-01 inconnu ici est redemande au noeud (A) ;
+    #   [[tls_relais]] actif    : sous-zones d'un noeud transmises en TCP par SNI, sans dechiffrer (B).
+    # Lus et VALIDES (IPv4 privees seulement) par secubox-haproxy-relais ; une valeur refusee arrete generate.
+    # Sans table [acme] ni [[tls_relais]] dans le TOML, l'aide n'est meme pas appelee.
+    local relais_bin acme_relais="" tls_lignes="" bind_https_in bind_v6_https_in
+    if grep -qE '^[[:space:]]*\[(acme|\[tls_relais\])\][[:space:]]*$' "$CONF_PATH" 2>/dev/null; then
+        relais_bin="$(dirname "$(readlink -f "$0")")/secubox-haproxy-relais"
+        [ -x "$relais_bin" ] || relais_bin=/usr/sbin/secubox-haproxy-relais
+        acme_relais=$("$relais_bin" acme-ip) || { error "[acme] relais invalide dans $CONF_PATH"; return 1; }
+        tls_lignes=$("$relais_bin" tls-lignes) || { error "[[tls_relais]] invalide dans $CONF_PATH"; return 1; }
+    fi
+    if [ -n "$tls_lignes" ]; then
+        # Le frontal TLS quitte le port public pour un socket abstrait (injoignable du reseau) ; accept-proxy lui rend
+        # l'adresse REELLE du client (src, X-Forwarded-For vers sbxwaf, ACL src_privee) envoyee par https-sni.
+        bind_https_in="    bind abns@secubox-https-in accept-proxy ssl crt $CERTS_DIR/"
+        bind_v6_https_in=""
+    else
+        bind_https_in="    bind *:${https_port} ssl crt $CERTS_DIR/"
+        bind_v6_https_in="$bind_v6_https"
+    fi
     # En tete de http-in et https-in (#3258) : voir ENTETES_VERDICT.
     local effacer_verdicts
     effacer_verdicts=$(_lignes_effacer_verdicts)
@@ -1217,8 +1238,8 @@ EOF
     default_backend sbxwaf_inspector
 
 frontend https-in
-    bind *:${https_port} ssl crt $CERTS_DIR/
-${bind_v6_https}
+${bind_https_in}
+${bind_v6_https_in}
     mode http
 ${effacer_verdicts}
     # X-FORWARDED-PROTO, ET IL N'ETAIT POSE NULLE PART (#1269).
@@ -1562,6 +1583,49 @@ backend acme_challenge
     mode http
     server acme1 127.0.0.1:${acme_port}
 EOF
+    # (seulement si le backend vient d'etre emis ici, juste au-dessus)
+    if [ -n "$acme_relais" ] && [ "$(tail -n 1 "$out")" = "    server acme1 127.0.0.1:${acme_port}" ]; then
+        # RELAIS DES DEFIS ACME (#4213, A). Le port 80 public n'arrive qu'ici : un noeud du LAN qui demande son propre
+        # certificat recoit son defi par ce chemin. LOCAL D'ABORD — les renouvellements de cette box ne changent pas :
+        # `balance first` envoie a acme1 ; sur 404 (jeton inconnu ici) ou echec de connexion, UNE reprise, et
+        # `redispatch 1` la porte sur l'autre serveur (HAProxy evite le serveur deja essaye). Host inchange.
+        # Reprise sans risque : un defi est un GET sans corps. Pas de `check` : un noeud eteint coute un essai.
+        cat >> "$out" << EOF
+    balance first
+    retry-on 404 conn-failure empty-response
+    retries 1
+    option redispatch 1
+    server relais1 ${acme_relais}:80
+EOF
+    fi
+    if [ -n "$tls_lignes" ]; then
+        # SOUS-ZONES DE NOEUD SANS DECHIFFRER (#4213, B). La cle du noeud ne quitte jamais le noeud : ce frontal ne lit
+        # que le SNI du ClientHello et transmet l'octet-flux. Tout le reste va au frontal https-in local, intact.
+        # Le WAF de CETTE box ne voit pas ce trafic : c'est celui du noeud qui l'inspecte.
+        {
+            printf '\nfrontend https-sni\n    bind *:%s\n' "$https_port"
+            [ -n "$bind_v6_https" ] && printf '    bind :::%s v6only\n' "$https_port"
+            printf '    mode tcp\n    option tcplog\n'
+            # 5 s pour recevoir le ClientHello, puis l'inactivite est bornee par les frontaux en aval.
+            printf '    tcp-request inspect-delay 5s\n    tcp-request content accept if { req.ssl_hello_type 1 }\n'
+            printf '    timeout client 1h\n'
+            local n=0 suffixe ip port proxy
+            while read -r suffixe ip port proxy; do
+                n=$((n + 1))
+                printf '    use_backend tls_relais_%s if { req.ssl_sni -m end -i %s }\n' "$n" "$suffixe"
+            done <<< "$tls_lignes"
+            printf '    default_backend https_local\n'
+            printf '\nbackend https_local\n    mode tcp\n    timeout server 1h\n'
+            printf '    server local abns@secubox-https-in send-proxy-v2\n'
+            n=0
+            while read -r suffixe ip port proxy; do
+                n=$((n + 1))
+                # send-proxy-v2 SEULEMENT sur demande (proxy = true) : le noeud doit alors porter accept-proxy.
+                printf '\nbackend tls_relais_%s\n    mode tcp\n    timeout server 1h\n    server noeud %s:%s%s\n' \
+                    "$n" "$ip" "$port" "$([ "$proxy" = 1 ] && echo ' send-proxy-v2')"
+            done <<< "$tls_lignes"
+        } >> "$out"
+    fi
     grep -q '^backend nginx_vhosts$' "$out" || cat >> "$out" << EOF
 
 backend nginx_vhosts
@@ -2023,6 +2087,13 @@ case "${1:-}" in
 
     migrate)    cmd_migrate "$2" ;;
 
+    # Relais vers un autre noeud du LAN (#4213) : sous-zones TLS sans dechiffrer, route WAF d'un domaine racine.
+    tls-relais|noeud)
+        _aide_relais="$(dirname "$(readlink -f "$0")")/secubox-haproxy-relais"
+        [ -x "$_aide_relais" ] || _aide_relais=/usr/sbin/secubox-haproxy-relais
+        exec "$_aide_relais" "$@"
+        ;;
+
     waf)
         case "${2:-}" in
             status)  cmd_waf_status ;;
@@ -2069,6 +2140,11 @@ Certificates:
   cert list               List certificates
   cert add <domain> [--staging]   Request certificate
   cert renew              Renew all certificates
+
+Relais vers un noeud du LAN (#4213, IPv4 privees seulement, audit) :
+  tls-relais list|on <.suffixe> [ip:port]|off <.suffixe>   sous-zones transmises par SNI, sans dechiffrer
+  noeud list|on <domaine> <ip:port>|off <domaine>          route sbxwaf d'un domaine racine vers un noeud
+  ([acme] relais = ["IP"] dans haproxy.toml : defis HTTP-01 inconnus ici relayes au noeud)
 
 Migration:
   migrate [source]        Migrate from OpenWrt (default: 192.168.255.1)
