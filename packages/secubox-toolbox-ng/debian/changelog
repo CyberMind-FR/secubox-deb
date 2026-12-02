@@ -1,3 +1,11 @@
+secubox-toolbox-ng (0.23.1-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf : relecture des routes ET des amonts TLS sur SIGHUP (toujours enregistré avec --routes) et sur changement du
+    mtime de l'un ou l'autre ; échange atomique, ancien jeu gardé si un fichier est illisible ; « routes reloaded » au
+    journal à chaque relecture (ref #4244).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 17:18:43 +0100
+
 secubox-toolbox-ng (0.23.0-1~trixie1) trixie; urgency=medium
 
   * sbxwaf : amont HTTPS déclaré par route (amonts-tls.json voisin des routes) ; transport dédié, certificat auto-signé accepté seulement si verifier=false ; Host public transmis tel quel (ref #4239).

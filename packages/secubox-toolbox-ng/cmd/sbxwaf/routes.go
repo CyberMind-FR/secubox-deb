@@ -23,13 +23,12 @@
 // that entries with the same backend but different virtual-host names share
 // one proxy instance.
 //
-// Hot-reload mirrors cmd/sbxmitm/policy.go:
-//   - reload.NewWatcher(throttle=0, target) — throttle is 0 so tests call
-//     Maybe() and it fires immediately; production callers may layer their own
-//     throttle around Maybe() if needed (same pattern as Policy.maybeReload).
-//   - reload.StatMtime is used for the initial LastMtime.
-//   - The Target.Load func re-parses the file; Target.Apply atomically swaps
-//     the routes map under the RWLock.
+// Rechargement à chaud (#4244) : Maybe() compare le mtime de
+// haproxy-routes.json ET de amonts-tls.json (un amont TLS seul changé est
+// relu) ; Recharger() force la relecture (SIGHUP, `systemctl reload`). Les
+// deux fichiers sont lus ensemble puis échangés d'un bloc sous le verrou ; un
+// fichier présent mais illisible (JSON cassé) garde l'ancien jeu complet, dit
+// au journal — jamais une table vidée par une écriture à moitié faite.
 //
 // Amont TLS déclaré (#4239) : fichier voisin amonts-tls.json, relu à chaque
 // rechargement des routes (le relais réécrit les routes juste après lui) :
@@ -53,12 +52,15 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 
+	"fmt"
 	"github.com/CyberMind-FR/secubox-deb/secubox-toolbox-ng/internal/reload"
 )
 
@@ -115,8 +117,11 @@ type Routes struct {
 	// time, never captured, so hot-reloaded proxies see it too.
 	onUpstreamError func(w http.ResponseWriter, req *http.Request, code int, host string) bool
 
-	// watcher handles mtime tracking + Apply callbacks (throttle=0 → eager).
-	watcher *reload.Watcher
+	// #4244 : suivi des deux fichiers relus ensemble (routes + amonts TLS).
+	path        string
+	rechargeMu  sync.Mutex // sérialise Maybe/Recharger
+	mtimeRoutes int64
+	mtimeAmonts int64
 }
 
 // amontTLS : route relayée en HTTPS (#4239).
@@ -138,15 +143,28 @@ func cheminAmontsTLS(routes string) string {
 // chargerAmontsTLS lit amonts-tls.json ; absent ou illisible = aucun amont TLS
 // (l'entrée invalide est ignorée et dite au journal, jamais devinée).
 func chargerAmontsTLS(chemin string) map[string]amontTLS {
+	out, err := lireAmontsTLS(chemin)
+	if err != nil {
+		log.Printf("sbxwaf/routes: %s illisible, aucun amont TLS : %v", chemin, err)
+		return map[string]amontTLS{}
+	}
+	return out
+}
+
+// lireAmontsTLS : absent = vide sans erreur ; présent mais illisible = erreur
+// (le rechargement garde alors l'ancien jeu, #4244).
+func lireAmontsTLS(chemin string) (map[string]amontTLS, error) {
 	out := map[string]amontTLS{}
 	data, err := os.ReadFile(chemin)
+	if os.IsNotExist(err) {
+		return out, nil
+	}
 	if err != nil {
-		return out
+		return nil, err
 	}
 	var brut map[string]map[string]json.RawMessage
 	if err := json.Unmarshal(data, &brut); err != nil {
-		log.Printf("sbxwaf/routes: %s illisible, aucun amont TLS : %v", chemin, err)
-		return out
+		return nil, err
 	}
 	for hote, champs := range brut {
 		hote = strings.ToLower(strings.TrimSpace(hote))
@@ -168,7 +186,7 @@ func chargerAmontsTLS(chemin string) map[string]amontTLS {
 		}
 		out[hote] = a
 	}
-	return out
+	return out, nil
 }
 
 // transportTLS : transport DÉDIÉ à une route en HTTPS, cloné du partagé
@@ -194,17 +212,29 @@ type chargeRoutes struct {
 // Malformed entries are skipped (logged at DEBUG level) without panicking.
 // Returns nil on a fatal parse error (unreadable file / root JSON syntax).
 func loadRoutesJSON(path string) map[string][2]string {
-	data, err := os.ReadFile(path)
+	out, err := lireRoutesJSON(path)
 	if err != nil {
-		// Missing file is best-effort (same as reload.LoadLines).
+		log.Printf("sbxwaf/routes: parse %s: %v", path, err)
 		return map[string][2]string{}
+	}
+	return out
+}
+
+// lireRoutesJSON : absent = table vide sans erreur ; présent mais illisible
+// (lecture, JSON racine) = erreur, pour que le rechargement garde l'ancien jeu.
+func lireRoutesJSON(path string) (map[string][2]string, error) {
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return map[string][2]string{}, nil
+	}
+	if err != nil {
+		return nil, err
 	}
 
 	// Parse as map[string]json.RawMessage so we can inspect each value.
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(data, &raw); err != nil {
-		log.Printf("sbxwaf/routes: parse %s: %v", path, err)
-		return map[string][2]string{}
+		return nil, err
 	}
 
 	out := make(map[string][2]string, len(raw))
@@ -245,7 +275,7 @@ func loadRoutesJSON(path string) map[string][2]string {
 
 		out[host] = [2]string{ip, portStr}
 	}
-	return out
+	return out, nil
 }
 
 // buildEntries converts a parsed map into routeEntry values, reusing existing
@@ -356,30 +386,74 @@ func LoadRoutes(path string, transport http.RoundTripper) *Routes {
 	if transport == nil {
 		transport = http.DefaultTransport
 	}
-	r := &Routes{transport: transport}
+	r := &Routes{transport: transport, path: path}
 
-	// Initial load.
+	// Initial load (un fichier illisible au démarrage = table vide, comme avant).
+	r.mtimeRoutes, r.mtimeAmonts = reload.StatMtime(path), reload.StatMtime(cheminAmontsTLS(path))
 	parsed := loadRoutesJSON(path)
 	r.entries = r.buildEntries(parsed, chargerAmontsTLS(cheminAmontsTLS(path)))
-
-	// Register the reload target.  throttle=0 so Maybe() fires immediately in
-	// tests; production can wrap with its own throttle like Policy.maybeReload.
-	target := reload.Target{
-		Path:      path,
-		LastMtime: reload.StatMtime(path),
-		Load: func(p string) any {
-			return chargeRoutes{routes: loadRoutesJSON(p), tls: chargerAmontsTLS(cheminAmontsTLS(p))}
-		},
-		Apply: func(v any) {
-			c := v.(chargeRoutes)
-			newEntries := r.buildEntries(c.routes, c.tls)
-			r.mu.Lock()
-			r.entries = newEntries
-			r.mu.Unlock()
-		},
-	}
-	r.watcher = reload.NewWatcher(0, target)
 	return r
+}
+
+// lireCharge lit routes + amonts TLS ; la moindre erreur de lecture annule tout.
+func (r *Routes) lireCharge() (chargeRoutes, error) {
+	routes, err := lireRoutesJSON(r.path)
+	if err != nil {
+		return chargeRoutes{}, fmt.Errorf("%s : %w", r.path, err)
+	}
+	amonts, err := lireAmontsTLS(cheminAmontsTLS(r.path))
+	if err != nil {
+		return chargeRoutes{}, fmt.Errorf("%s : %w", cheminAmontsTLS(r.path), err)
+	}
+	return chargeRoutes{routes: routes, tls: amonts}, nil
+}
+
+// recharger : relecture si un des deux fichiers a changé (ou si force) ;
+// échange atomique ; erreur = ancien jeu gardé. Renvoie true si échangé.
+func (r *Routes) recharger(raison string, force bool) bool {
+	r.rechargeMu.Lock()
+	defer r.rechargeMu.Unlock()
+	mr, ma := reload.StatMtime(r.path), reload.StatMtime(cheminAmontsTLS(r.path))
+	if !force && mr == r.mtimeRoutes && ma == r.mtimeAmonts {
+		return false
+	}
+	// Mtimes notés même en échec : pas une relecture par requête ; la
+	// prochaine écriture (ou un reload) retente.
+	r.mtimeRoutes, r.mtimeAmonts = mr, ma
+	c, err := r.lireCharge()
+	if err != nil {
+		log.Printf("sbxwaf: routes NON rechargées (%s), ancien jeu gardé : %v", raison, err)
+		return false
+	}
+	nouvelles := r.buildEntries(c.routes, c.tls)
+	r.mu.Lock()
+	r.entries = nouvelles
+	r.mu.Unlock()
+	log.Printf("sbxwaf: routes reloaded from %s (%d entries, %d amont(s) TLS, %s)", r.path, len(nouvelles), len(c.tls), raison)
+	return true
+}
+
+// ecouterSIGHUPRoutes : chaque SIGHUP force Recharger (ExecReload de
+// secubox-waf-ng). Le canal rendu reçoit un signe après chaque relecture.
+func ecouterSIGHUPRoutes(r *Routes) <-chan struct{} {
+	hup := make(chan os.Signal, 1)
+	signal.Notify(hup, syscall.SIGHUP)
+	fait := make(chan struct{}, 1)
+	go func() {
+		for range hup {
+			r.Recharger("SIGHUP")
+			select {
+			case fait <- struct{}{}:
+			default:
+			}
+		}
+	}()
+	return fait
+}
+
+// Recharger force la relecture des routes et des amonts TLS (SIGHUP, #4244).
+func (r *Routes) Recharger(raison string) bool {
+	return r.recharger(raison, true)
 }
 
 // Maybe triggers a hot-reload check — stats the routes file and atomically
@@ -389,7 +463,7 @@ func LoadRoutes(path string, transport http.RoundTripper) *Routes {
 // since the Watcher's own throttle=0 is intentional for test eagerness; a
 // production wrapper can add its own rate gate.
 func (r *Routes) Maybe() {
-	r.watcher.Maybe()
+	r.recharger("fichier modifié", false)
 }
 
 // Lookup resolves host to a backend (ip, port). host is lowercased and
