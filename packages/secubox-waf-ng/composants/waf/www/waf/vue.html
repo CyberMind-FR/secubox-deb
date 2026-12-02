@@ -99,7 +99,7 @@
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
     <div class="pan sec"><h3>Carte des attaques <i>pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde" id="monde" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des menaces"></svg><div class="pays" id="pays"></div></div><div class="legT" id="legT" role="group" aria-label="Types de menace : appuyer pour mettre un type en avant"></div><div class="note" id="geoNote"></div><div class="tip" id="tip" role="tooltip" hidden></div></div>
-    <div class="pan"><h3>Évolution des événements <i>par jour</i></h3><div id="courbe"></div><div class="legende" id="legCourbe"></div></div>
+    <div class="pan"><h3>Évolution des événements <i id="courbePas">par jour</i></h3><div id="courbe"></div><div class="legende" id="legCourbe"></div></div>
   </div>
   <div class="grille g3">
     <div class="pan"><h3>Répartition par catégorie d’attaque <i>aujourd’hui</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="cats"></div></div></div>
@@ -244,13 +244,16 @@
   function carte(){monde(etat.pays);liste(etat.pays);legende();vivre();}
   function courbe(j){
     var n=j.length;if(n<2) return '<div class="vide">Pas encore assez de jours mesurés.</div>';
-    var W=520,H=170,L=38,R=8,T=8,B=20,max=Math.max.apply(null,j.map(function(d){return num(d.total);}).concat([1]));
+    var W=520,H=170,L=38,R=8,T=8,B=20,max=Math.max.apply(null,j.map(function(d){return Math.max(num(d.total),d.debit==null?0:num(d.debit));}).concat([1]));
     var pas=[10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000,25000,50000,100000,200000,250000,500000,1000000].filter(function(u){return u*3>=max;})[0]||Math.ceil(max/3),haut=pas*3;
     var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return T+(H-T-B)*(1-num(v)/haut);};
     function ch(cle){var d='';j.forEach(function(p,i){var X=x(i),Y=y(p[cle]);if(!i)d='M'+X+','+Y;else{var cx=(x(i-1)+X)/2;d+=' C'+cx+','+y(j[i-1][cle])+' '+cx+','+Y+' '+X+','+Y;}});return d;}
     var g='';for(var k=0;k<=3;k++){var v=pas*k,Y=y(v);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(v)+'</text>';}
-    var st=Math.max(1,Math.ceil(n/6)),xs='';j.forEach(function(p,i){if(i%st===0||i===n-1)xs+='<text x="'+x(i)+'" y="'+(H-5)+'" text-anchor="middle">'+esc(String(p.jour).slice(5))+'</text>';});
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Événements par jour">'+g+xs+'<path d="'+ch('total')+'" fill="none" stroke="#29b6f6" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('menaces')+'" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('bloc')+'" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    var st=Math.max(1,Math.ceil(n/6)),xs='';j.forEach(function(p,i){if(i%st===0||i===n-1)xs+='<text x="'+x(i)+'" y="'+(H-5)+'" text-anchor="'+(i===n-1?'end':i?'middle':'start')+'">'+esc(p.lib||String(p.jour).slice(5))+'</text>';});
+    // #4179 : débit de requêtes analysées en ombre, seulement sur les tranches que les relevés couvrent (jamais inventé).
+    var om='',pts=[];j.forEach(function(p,i){if(p.debit!=null)pts.push([x(i),y(p.debit)]);else if(pts.length){om+=aire(pts);pts=[];}});if(pts.length)om+=aire(pts);
+    function aire(q){if(q.length<2)return '';var b=y(0),d='M'+q[0][0]+','+b;q.forEach(function(p){d+=' L'+p[0]+','+p[1];});return '<path d="'+d+' L'+q[q.length-1][0]+','+b+' Z" fill="#9fb3d6" fill-opacity=".16" stroke="#9fb3d6" stroke-opacity=".35" stroke-width="1"/>';}
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Événements par tranche">'+g+om+xs+'<path d="'+ch('total')+'" fill="none" stroke="#29b6f6" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('menaces')+'" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('bloc')+'" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linecap="round"/></svg>';
   }
   var GRAV={critical:['Critique','#ff4d5e',250],high:['Haute','#ff4d5e',200],medium:['Moyenne','#ff9f1c',120],low:['Faible','#ffd23f',60],info:['Info','#6f84a8',10],audit:['Audit','#6f84a8',10]};
   var ACT={robot:['Robot','v'],banned:['Banni','b'],blocked:['Bloqué','b'],block:['Bloqué','b'],warning:['Alerte','o'],log:['Capturé','o'],captured:['Capturé','o'],limited:['Limité','o']};
@@ -267,6 +270,11 @@
     var sev=s&&s.by_severity||{},men=s?num(sev.critical)+num(sev.high)+num(sev.medium):null;
     var jr=(d.history&&d.history.jours)||{},dates=Object.keys(jr).sort().slice(-14);
     var J=dates.map(function(k){var v=jr[k],sv=v.severites||{};return {jour:k,total:num(v.total),menaces:num(sv.critical)+num(sv.high)+num(sv.medium),bloc:num(sv.critical)+num(sv.high)};});
+    // #4179 : tranches de 24 h glissantes finissant au relevé (le jour calendaire entamé plongeait vers 0). Sans elles (API ancienne) : jours calendaires.
+    var FE=d.history&&Array.isArray(d.history.fenetres)?d.history.fenetres:null;
+    if(FE&&FE.length){var i0=0;while(i0<FE.length-2&&!FE[i0].total&&FE[i0].debit==null)i0++;J=FE.slice(i0).map(function(f){var sv=f.severites||{},q=new Date(f.fin*1000),z=function(v){return (v<10?'0':'')+v;};
+      return {jour:q.toISOString().slice(0,10),lib:z(q.getDate())+'/'+z(q.getMonth()+1)+' '+z(q.getHours())+'h',total:num(f.total),menaces:num(sv.critical)+num(sv.high)+num(sv.medium),bloc:num(sv.critical)+num(sv.high),debit:f.debit==null?null:num(f.debit)};});}
+    el('courbePas').textContent=FE&&FE.length?'par 24 h glissantes':'par jour';
     var N=function(v){return v==null?'—':fmt(v);},rob=s&&s.by_category?num(s.by_category.robots):null,pt=s&&s.par_type||null;
     var surf=pt?Object.keys(pt).filter(function(k){return num(pt[k])>0;}):null;
     el('tuiles').innerHTML=
@@ -290,13 +298,13 @@
       // Mini-séries par jour : le compteur affiché n'en est pas un point (jour ou 24 h), seule la date porte la valeur.
       [['total','#3b82f6'],['bloc','#ff4d5e'],['menaces','#a78bfa']].forEach(function(x,i){
         var t=el('tuiles').children[i],b=t&&t.querySelectorAll('svg.sp rect');if(!b||!b.length)return;
-        P.compteur(t.querySelector('.v'),{cle:x[0],total:true,valeurs:J.map(function(j){return j[x[0]];}),libelles:J.map(function(j){return jourDit(j.jour);}),format:fmt,coul:x[1],barres:b,quand:t,zone:t,maintenant:jourDit(J[J.length-1].jour)});
+        P.compteur(t.querySelector('.v'),{cle:x[0],total:true,valeurs:J.map(function(j){return j[x[0]];}),libelles:J.map(function(j){return j.lib?'24 h jusqu’au '+j.lib:jourDit(j.jour);}),format:fmt,coul:x[1],barres:b,quand:t,zone:t,maintenant:jourDit(J[J.length-1].jour)});
       });
     };
     carte();
     el('geoNote').textContent=pays.length?'Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle. Taille = événements du pays ; secteurs et couleur = type de menace, calculés sur les '+(etat.cx.n?fmt(etat.cx.n):'—')+' alertes récentes lues (500 au plus), pas sur tout le compteur.'+(d.demo?' Répartition fictive (démonstration).':''):'';
     el('courbe').innerHTML=J.length?courbe(J):'<div class="vide">Historique indisponible (session requise).</div>';
-    el('legCourbe').innerHTML=J.length?'<span><i style="background:#29b6f6"></i>Événements</span><span><i style="background:#a78bfa"></i>Menaces</span><span><i style="background:#ff4d5e"></i>Bloquées (haute et critique)</span>':'';
+    el('legCourbe').innerHTML=J.length?'<span><i style="background:#29b6f6"></i>Événements</span><span><i style="background:#a78bfa"></i>Menaces</span><span><i style="background:#ff4d5e"></i>Bloquées (haute et critique)</span>'+(J.some(function(x){return x.debit!=null;})?'<span><i style="background:#9fb3d6;opacity:.5"></i>Requêtes analysées (ombre)</span>':''):'';
     var bc=s&&s.by_category||{},fam={},tot=0;
     Object.keys(bc).filter(function(k){return k!=='robots';}).forEach(function(k){var f=famille(k),v=num(bc[k]);if(f&&v>0){fam[f]=(fam[f]||0)+v;tot+=v;}});
     var fl=TYPES.filter(function(t){return fam[t.id];}).sort(function(x,y){return fam[y.id]-fam[x.id];}),cats=el('cats');cats.textContent='';

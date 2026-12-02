@@ -22,7 +22,20 @@ import gzip
 import ipaddress
 import json
 from collections import Counter, defaultdict
-from typing import Iterable
+from datetime import datetime
+from typing import Iterable, Optional
+
+# #4179 : tranches de 24 h GLISSANTES se terminant au relevé (le jour calendaire en cours, entamé, plongeait vers 0).
+FENETRE_S = 86400
+NB_FENETRES = 14
+
+
+def epoque(ts) -> Optional[float]:
+    """Horodatage ISO 8601 (Z ou décalage) → secondes epoch ; None si illisible."""
+    try:
+        return datetime.fromisoformat(str(ts).replace("Z", "+00:00")).timestamp()
+    except (ValueError, TypeError):
+        return None
 
 
 def bucket_ip(ip: str) -> str:
@@ -51,7 +64,7 @@ def _ouvrir(chemin):
         s, "r", errors="replace")
 
 
-def agreger_historique(chemins: Iterable, top_n: int = 50) -> dict:
+def agreger_historique(chemins: Iterable, top_n: int = 50, fin: Optional[float] = None) -> dict:
     """Agrège une liste de journaux de menaces (courant + tournés, gzip compris).
 
     Retourne ``{jours: {AAAA-MM-JJ: {total, categories, severites}}, top_ips,
@@ -62,6 +75,9 @@ def agreger_historique(chemins: Iterable, top_n: int = 50) -> dict:
         lambda: {"total": 0, "categories": Counter(), "severites": Counter()})
     top_ips: Counter = Counter()
     total = 0
+    import time as _t
+    fin = float(fin if fin is not None else _t.time())
+    fen = [{"total": 0, "severites": Counter()} for _ in range(NB_FENETRES)]
 
     for chemin in chemins:
         try:
@@ -82,6 +98,12 @@ def agreger_historique(chemins: Iterable, top_n: int = 50) -> dict:
                     continue
                 d = jours[jour]
                 d["total"] += 1
+                t = epoque(e.get("timestamp"))
+                k = int((fin - t) // FENETRE_S) if t is not None and t <= fin else -1
+                if 0 <= k < NB_FENETRES:
+                    fen[k]["total"] += 1
+                    if e.get("severity"):
+                        fen[k]["severites"][e["severity"]] += 1
                 total += 1
                 cat = e.get("category")
                 if cat:
@@ -104,6 +126,13 @@ def agreger_historique(chemins: Iterable, top_n: int = 50) -> dict:
             }
             for j, d in sorted(jours.items())
         },
+        # Plus ancienne d'abord ; la dernière finit au relevé.
+        "fenetres": [
+            {"debut": fin - (k + 1) * FENETRE_S, "fin": fin - k * FENETRE_S,
+             "total": fen[k]["total"], "severites": dict(fen[k]["severites"])}
+            for k in reversed(range(NB_FENETRES))
+        ],
+        "fenetre_s": FENETRE_S,
         "top_ips": dict(top_ips.most_common(top_n)),
         "total": total,
     }

@@ -65,6 +65,10 @@ try:
 except ImportError:  # standalone (WorkingDirectory=…/waf)
     from historique import agreger_historique as _agreger_historique, bucket_ip
 try:
+    from api import debit as _debit
+except ImportError:  # standalone
+    import debit as _debit
+try:
     from api import veille_lecture as _veille
 except ImportError:  # standalone
     import veille_lecture as _veille
@@ -1146,8 +1150,14 @@ async def _warm_loop():
     await asyncio.sleep(1)
     dernier_sites_php = dernier_php = dernier_leurres = derniere_purge = dernier_stats7j = dernier_filtres_ia = dernier_populations = dernier_dossiers = 0.0
     _leurres_panne = _dossiers_panne = _activite_panne = ""
-    dernier_activite = dernier_rapports = dernier_deception = 0.0
+    dernier_activite = dernier_rapports = dernier_deception = dernier_debit = 0.0
     while True:
+        if time.time() - dernier_debit >= _debit.PERIODE_S:   # #4179 : relevé du compteur de requêtes de sbxwaf
+            try:
+                await asyncio.to_thread(_debit.echantillonner, Path(VISITS_STATS))
+            except Exception:  # noqa: BLE001 — un relevé manqué laisse un écart, jamais une valeur inventée
+                pass
+            dernier_debit = time.time()
         try:
             await asyncio.to_thread(_refresh_warm_caches)
         except Exception:
@@ -1258,7 +1268,17 @@ require_lecture_ai = require_lecture_ou_compte("ai-lecture")
 async def waf_history():
     """Tendances des menaces par jour + top attaquants persistants, sur toute la
     fenêtre de rétention des logs (courant + tournés). Cache disque 1 h."""
-    return await asyncio.to_thread(_history_cached)
+    return await asyncio.to_thread(_history_avec_debit)
+
+
+def _history_avec_debit() -> dict:
+    """#4179 : chaque tranche de 24 h porte aussi le débit de requêtes analysées (None si non couverte)."""
+    data = dict(_history_cached())
+    fen = data.get("fenetres")
+    if isinstance(fen, list) and fen:
+        deb = _debit.fenetres(float(fen[-1]["fin"]), len(fen), float(data.get("fenetre_s") or 86400))
+        data["fenetres"] = [dict(f, debit=d) for f, d in zip(fen, deb)]
+    return data
 
 
 CAMPAIGNS_FILE = "/var/cache/secubox/waf/campaigns.json"
