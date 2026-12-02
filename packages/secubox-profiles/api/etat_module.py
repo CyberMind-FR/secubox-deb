@@ -141,12 +141,17 @@ def _fiche(m: Manifest, a: Actual, props_par_unite: dict) -> dict:
     }
 
 
-def _raison(fiche: dict, deps: list[dict]) -> dict:
+def _raison(fiche: dict, deps: list[dict], decision: Optional[str] = None) -> dict:
     """La raison qu'on peut afficher à côté d'un « HORS LIGNE », par ordre de
-    vérité : échec d'une unité, sommeil, arrêt, dépendance, rien de connu."""
+    vérité : échec d'une unité, exclusion par le profil ou un épinglage (#3516),
+    sommeil, arrêt, dépendance, rien de connu. `decision` : "profil" ou "epingle"
+    quand l'état désiré du module est OFF ; un module qui tourne malgré tout reste
+    « éveillé »."""
     e = fiche["etat"]
     if e == "echec":
         return {"code": "echec", "unite": fiche["unites_en_echec"][0]}
+    if decision in ("profil", "epingle") and e in ("endormi", "arrete", "inconnu"):
+        return {"code": "hors_profil" if decision == "profil" else "epingle_off"}
     if e == "endormi":
         return {"code": "endormi"}
     if e == "arrete":
@@ -162,7 +167,7 @@ def _raison(fiche: dict, deps: list[dict]) -> dict:
 
 
 def etat_du_module(mid: str, manifests: dict[str, Manifest], *, routes=None,
-                   run: Optional[Callable] = None) -> Optional[dict]:
+                   run: Optional[Callable] = None, decision: Optional[str] = None) -> Optional[dict]:
     """Fiche du module `mid` (None s'il n'a pas de manifeste). Bloquant :
     à appeler par asyncio.to_thread. `run` (argv -> (rc, sortie)) est résolu à
     l'appel : les tests remplacent `_run_batch` sans toucher au vrai systemctl."""
@@ -195,7 +200,8 @@ def etat_du_module(mid: str, manifests: dict[str, Manifest], *, routes=None,
         f["connue"] = True
         deps.append(f)
     fiche["dependances"] = deps
-    fiche["raison"] = _raison(fiche, deps)
+    fiche["raison"] = _raison(fiche, deps, decision)
+    fiche["hors_profil"] = fiche["raison"]["code"] in ("hors_profil", "epingle_off")
     if fiche["etat"] == "eveille" and fiche["raison"]["code"].startswith("dependance_"):
         fiche["etat_global"] = "dependance"
     else:

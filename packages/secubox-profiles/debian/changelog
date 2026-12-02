@@ -1,3 +1,9 @@
+secubox-profiles (0.29.6-1~trixie1) trixie; urgency=medium
+
+  * /module/{id} porte la raison hors_profil ou epingle_off et le drapeau hors_profil (ref #3516).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Tue, 01 Dec 2026 18:17:12 +0100
+
 secubox-profiles (0.29.5-1~trixie1) trixie; urgency=medium
 
   * traffic endormi par défaut (ref #4150) : politique lifecycle on-demand ; migration postinst

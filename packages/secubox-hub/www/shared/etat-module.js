@@ -38,7 +38,8 @@
     var MOTS = {
         eveille: 'Éveillé', endormi: 'Endormi', arrete: 'Arrêté', echec: 'En échec',
         dependance: 'Dépendance en panne', inconnu: 'État inconnu', permanent: 'Permanent',
-        manuel: 'Manuel', chargement: 'État…'
+        manuel: 'Manuel', chargement: 'État…',
+        hors_profil: 'Non inclus dans le profil'
     };
     var POLITIQUES = {
         'always-on': 'toujours actif', 'eager': 'démarré d\'office, s\'endort inactif',
@@ -104,6 +105,7 @@
     /** Clé d'état de la pastille. `fiche` = /module/{id} ; sinon `lecture` = ligne de /lifecycles. */
     function etatPastille(fiche, lecture) {
         if (fiche) {
+            if (fiche.hors_profil) return 'hors_profil';   // #3516 : coupé par le profil, pas en panne
             var e = fiche.etat_global || fiche.etat;
             return MOTS[e] ? e : 'inconnu';
         }
@@ -127,6 +129,8 @@
         if (fiche && fiche.raison) {
             var r = fiche.raison;
             if (r.code === 'endormi') return { texte: 'endormi', reveiller: fiche.id };
+            if (r.code === 'hors_profil') return { texte: 'non inclus dans le profil actif', reveiller: null, profils: true };
+            if (r.code === 'epingle_off') return { texte: 'épinglé sur « arrêt » par l\'opérateur', reveiller: null, profils: true };
             if (r.code === 'echec') return { texte: 'en échec : ' + (r.unite || 'unité'), reveiller: null };
             if (r.code === 'arrete') return { texte: 'service arrêté', reveiller: null };
             if (r.code === 'dependance_endormie') return { texte: 'dépendance ' + r.dependance + ' endormie', reveiller: r.dependance };
@@ -503,7 +507,35 @@
             rendrePuce();
             rendrePanneau();
             rendreRaisons();
+            rendreBandeau();
         });
+    }
+
+    /**
+     * #3516 : accès direct à la page d'un module coupé par le profil (ou épinglé off) :
+     * un bandeau le dit, avec un lien vers les profils, au lieu de laisser croire à une panne.
+     * Construit par createElement seulement ; retiré dès que le module est de nouveau inclus.
+     */
+    function rendreBandeau() {
+        var ancien = document.getElementById('sbx-hors-profil');
+        var f = etat.fiche;
+        if (!f || !f.hors_profil) { if (ancien && ancien.parentNode) ancien.parentNode.removeChild(ancien); return; }
+        var b = ancien || el('div', 'sbx-hors-profil');
+        b.id = 'sbx-hors-profil';
+        b.setAttribute('role', 'status');
+        vider(b);
+        var epingle = f.raison && f.raison.code === 'epingle_off';
+        b.appendChild(el('strong', '', 'Non inclus dans le profil'));
+        b.appendChild(el('span', '', epingle
+            ? ' — ' + etat.id + ' est épinglé sur « arrêt » : ses données ne sont pas relevées, ce n\'est pas une panne. '
+            : ' — le profil actif n\'inclut pas ' + etat.id + ' : ses données ne sont pas relevées, ce n\'est pas une panne. '));
+        var a = el('a', '', 'Voir les profils');
+        a.href = '/profiles/';
+        b.appendChild(a);
+        if (!ancien) {
+            var hote = document.querySelector('main') || document.querySelector('.contenu, .content, .container') || document.body;
+            hote.insertBefore(b, hote.firstChild);
+        }
     }
 
     function geste(nom, id) {
