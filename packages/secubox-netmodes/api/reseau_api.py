@@ -42,13 +42,13 @@ SOURCES = {          # clé -> argv (lecture seule : ip/bridge en mode show)
     "ip_link": ["ip", "-j", "link"],
     "fdb": ["bridge", "-j", "fdb", "show", "br", lect.PONT_LAN],
     "voisins_lan": ["ip", "-j", "neigh", "show", "dev", lect.PONT_LAN],
-    "wan_addr": ["ip", "-j", "-4", "addr", "show", "dev", lect.WAN],
     "route_defaut": ["ip", "-j", "-4", "route", "show", "default"],
-    "voisins_wan": ["ip", "-j", "neigh", "show", "dev", lect.WAN],
     "membres_lxc": ["ip", "-j", "link", "show", "master", lect.PONT_LXC],
     "liens_wg": ["ip", "-j", "link", "show", "type", "wireguard"],
     "adresses": ["ip", "-j", "addr", "show"],          # adresses des interfaces physiques (#3688)
 }
+# #3528 : lues APRÈS la route par défaut, sur l'interface WAN réelle (lect.wan_reel), jamais sur un eth2 supposé.
+SOURCES_WAN = {"wan_addr": ["ip", "-j", "-4", "addr", "show", "dev"], "voisins_wan": ["ip", "-j", "neigh", "show", "dev"]}
 # Lectures du matériel routeur (WAN eth2, pont br-lan, baux du DHCP du LAN) : sans objet sur une carte qui n'en a pas (#3688).
 SOURCES_ROUTEUR = ("fdb", "voisins_lan", "wan_addr", "voisins_wan", "baux")
 
@@ -119,7 +119,21 @@ def lire_systeme() -> dict:
             except (OSError, ValueError, subprocess.SubprocessError):
                 res[cle] = None
                 pannes.append(cle)
-        res["sysfs"] = {p: {f: _sys(p, f) for f in ("carrier", "speed", "operstate")} for p in lect.ROLES}
+        physiques = [i["nom"] for i in mat["interfaces"]] if isinstance(mat.get("interfaces"), list) else list(lect.ROLES)
+        res["wan"] = lect.wan_reel(res["route_defaut"], physiques)
+        for cle, argv in SOURCES_WAN.items():
+            if cle in sans_objet or res["wan"] is None:
+                res[cle] = None
+                if cle not in sans_objet:
+                    pannes.append(cle)
+                continue
+            try:
+                res[cle] = _json(argv + [res["wan"]])
+            except (OSError, ValueError, subprocess.SubprocessError):
+                res[cle] = None
+                pannes.append(cle)
+        res["roles"] = lect.roles_reels(mat.get("interfaces"), res["wan"], res["ip_link"])
+        res["sysfs"] = {p: {f: _sys(p, f) for f in ("carrier", "speed", "operstate")} for p in res["roles"]}
         try:
             res["baux"] = None if "baux" in sans_objet else BAUX.read_text()
         except OSError:
@@ -164,7 +178,8 @@ def lire_ports(user: Any = Depends(require_lecture)) -> dict:
     if s["ip_link"] is None:
         liste = None
     else:
-        liste = lect.ports(s["ip_link"], s["fdb"], s["sysfs"], s["coupes"], _macs_box(s), s["isoles"])
+        liste = lect.ports(s["ip_link"], s["fdb"], s["sysfs"], s["coupes"], _macs_box(s), s["isoles"],
+                           s.get("roles"))
         if _restreint(user):                    # pas un administrateur réel : ni MAC apprises, des comptes seulement
             for p in liste:
                 p["nb_appareils"] = None if p["macs"] is None else len(p["macs"])
@@ -183,7 +198,8 @@ def lire_clients(_user: Any = Depends(require_jwt)) -> dict:
 @router.get("/carte")
 def lire_carte(user: Any = Depends(require_lecture)) -> dict:
     s = lire_systeme()
-    c = lect.carte(s["wan_addr"], s["route_defaut"], s["voisins_wan"], s["membres_lxc"], s["liens_wg"])
+    c = lect.carte(s["wan_addr"], s["route_defaut"], s["voisins_wan"], s["membres_lxc"], s["liens_wg"],
+                   s.get("wan"))
     if _restreint(user) and c["wan"] and c["wan"]["voisins"] is not None:
         c["wan"]["nb_voisins"] = len(c["wan"]["voisins"])
         del c["wan"]["voisins"]

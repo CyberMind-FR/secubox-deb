@@ -153,7 +153,8 @@ def test_carte_sans_switch_ne_masque_rien_si_le_routeur_est_actif_ou_le_materiel
         return r, j
     r, j = _avec_navigateur(scenario)
     assert r["onglets"] == ["carte", "switch", "clients", "maillage", "routeur", "modes"]
-    assert "Switch DSA" in r["schema"] and len(r["sources"]) == 7 and not r["legendeSR"]
+    assert ("Switch DSA" in r["schema"] or "Pont LAN" in r["schema"])  # #3528 : switch seulement s il existe
+    assert len(r["sources"]) == 7 and not r["legendeSR"]
     assert r["pastille"] != "SANS SWITCH NI WAN DÉDIÉ" and j["erreurs"] == []
 
 
