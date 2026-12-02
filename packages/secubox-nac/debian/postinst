@@ -77,6 +77,12 @@ m.add(sys.argv[1],sys.argv[2])" "$_dst_set" "$_mac" 2>/dev/null || true
     systemctl enable secubox-nac-apply.path 2>/dev/null || true
     systemctl start  secubox-nac-apply.path 2>/dev/null || true
     systemctl start  secubox-nac-apply.service 2>/dev/null || true
+
+    # #4218 : partages vers le maillage. Unité .path seulement ; le service ne part que si le TOML
+    # existe (ConditionPathExists) : sans partage déclaré, rien n'est ouvert.
+    systemctl enable secubox-nac-partages.path 2>/dev/null || true
+    systemctl start  secubox-nac-partages.path 2>/dev/null || true
+    systemctl start  secubox-nac-partages.service 2>/dev/null || true
     ;;
 esac
 #DEBHELPER#

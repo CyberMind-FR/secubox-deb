@@ -1,0 +1,21 @@
+[Unit]
+Description=SecuBox NAC — applique les partages d'appareils vers le maillage (#4218)
+After=nftables.service
+# Un redémarrage de nftables (flush ruleset) efface la table : on la reconstruit.
+PartOf=nftables.service
+ConditionPathExists=/etc/secubox/nac-partages.toml
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/secubox-nac-partages appliquer
+# Étroit : root pour nftables et `wg show`, rien d'autre.
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/etc/nftables.d /var/lib/secubox/nac /var/log/secubox
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_NETLINK AF_UNIX
+
+[Install]
+WantedBy=multi-user.target nftables.service

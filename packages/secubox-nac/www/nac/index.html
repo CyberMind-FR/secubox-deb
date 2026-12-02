@@ -174,6 +174,9 @@
   <div class="pan" style="margin-top:10px"><h3>Clients réels <i id="reelsNote">appareil, identités et activité réunis</i></h3>
     <div class="rg"><div><h4>Usages <i>octets, tous clients</i></h4><div id="reelDonut"></div></div><div><h4>Clients les plus actifs <i>octets par type d’usage</i></h4><div id="reelHisto"></div></div></div>
     <div class="rc" id="reelCartes"></div><div class="note" id="reelFoot"></div></div>
+  <div class="pan" style="margin-top:10px"><h3>Distribuer au maillage <i>un service d’un appareil, ouvert au seul pair désigné</i></h3>
+    <div id="partagesListe"></div><div id="partagesForm"></div>
+    <div class="note">Seul le service choisi passe (IPP : 631/tcp) ; jamais l’interface web, 9100 ni SNMP de l’appareil, jamais depuis Internet. Chez le pair : <code>secubox-nac-partages file-poser &lt;nom&gt; &lt;IP maillée d’ici&gt; &lt;port relais&gt;</code>. Chaque ouverture et fermeture est écrite dans le journal d’audit.</div></div>
   <div class="pan" style="margin-top:10px"><h3>Comportement des zones <i>règles nftables réellement appliquées</i></h3><div id="comport"></div></div>
   <div class="note">Les actions sont réversibles · chaque décision de sécurité est écrite dans le journal d’audit · les conteneurs LXC (pont br-lxc) sont isolés dans leur propre panneau, hors de la liste des appareils.</div>
 </div></div>
@@ -593,6 +596,56 @@
     if(b.hasAttribute('data-ko')){ETAT.conf=null;liste();hauteur();return;}
     if(b.hasAttribute('data-ok')){var r=TOUS[Number(b.getAttribute('data-ok'))],v=ETAT.conf&&ETAT.conf.v;ETAT.conf=null;liste();if(r&&v) agir(v,r);}
   });
+
+  // ---- Distribuer au maillage (#4218) : DOM construit par createElement, aucune donnée en HTML
+  function mk(tag,txt,cls){var n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;}
+  function partagePoser(p){
+    return api('/partages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}).then(function(x){
+      if(x.ok){msg('Partage « '+p.nom+' » '+(p.actif?'ouvert au pair '+p.pair:'enregistré, fermé')+'.',false);}
+      else{x.json().then(function(j){msg('Partage refusé : '+((j&&j.detail)||('HTTP '+x.status)),true);}).catch(function(){msg('Partage refusé (HTTP '+x.status+').',true);});}
+      partagesCharger();
+    }).catch(function(){msg('Action impossible : le service ne répond pas.',true);});
+  }
+  function partagesCharger(){
+    if(DEMOMODE){return;}
+    jget('/partages').then(function(d){
+      var box=el('partagesListe');box.textContent='';
+      var liste=(d&&Array.isArray(d.partages))?d.partages:[];
+      if(!liste.length){box.appendChild(mk('div','Aucun partage déclaré.','note'));}
+      liste.forEach(function(p){
+        var l=mk('div',null,'filtres');
+        l.appendChild(mk('b',p.nom));
+        l.appendChild(mk('span',p.appareil+' · '+p.service.toUpperCase()+' → pair '+p.pair+' · port relais '+p.port_relais));
+        l.appendChild(mk('span',p.ouvert?'ouvert':(p.actif?'en cours…':'fermé'),'actif '+(p.ouvert?'':'neutre')));
+        var lab=mk('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!p.actif;
+        cb.setAttribute('aria-label','Ouvrir le partage '+p.nom);
+        cb.addEventListener('change',function(){partagePoser({nom:p.nom,appareil:p.appareil,service:p.service,pair:p.pair,port_relais:p.port_relais,actif:cb.checked});});
+        lab.appendChild(cb);lab.appendChild(document.createTextNode(' actif'));l.appendChild(lab);
+        var bx=mk('button','Retirer');bx.type='button';
+        bx.addEventListener('click',function(){
+          api('/partages/retirer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nom:p.nom})})
+            .then(function(x){msg(x.ok?'Partage « '+p.nom+' » retiré.':'Retrait refusé (HTTP '+x.status+').',!x.ok);partagesCharger();})
+            .catch(function(){msg('Action impossible : le service ne répond pas.',true);});
+        });
+        l.appendChild(bx);box.appendChild(l);
+      });
+      hauteur();
+    });
+  }
+  (function partagesForm(){
+    var f=el('partagesForm'),l=mk('div',null,'filtres'),champs={};
+    [['nom','Nom (ex. brother)'],['appareil','IP de l’appareil (LAN)'],['pair','IP maillée du pair (10.10.0.x)']].forEach(function(c){
+      var i=document.createElement('input');i.type='text';i.placeholder=c[1];i.setAttribute('aria-label',c[1]);i.autocomplete='off';champs[c[0]]=i;l.appendChild(i);});
+    var s=document.createElement('select');s.setAttribute('aria-label','Service');var o=mk('option','IPP (impression, 631/tcp)');o.value='ipp';s.appendChild(o);l.appendChild(s);
+    var lab=mk('label'),cb=document.createElement('input');cb.type='checkbox';lab.appendChild(cb);lab.appendChild(document.createTextNode(' ouvrir maintenant'));l.appendChild(lab);
+    var b=mk('button','Distribuer');b.type='button';
+    b.addEventListener('click',function(){
+      if(DEMOMODE){msg('Démonstration : action inerte.',false);return;}
+      partagePoser({nom:champs.nom.value.trim().toLowerCase(),appareil:champs.appareil.value.trim(),service:s.value,pair:champs.pair.value.trim(),actif:cb.checked});
+    });
+    l.appendChild(b);f.appendChild(l);
+  })();
+  partagesCharger();
 
   heure();
   if(DEMOMODE){rend(DEMO);hauteur();return;}

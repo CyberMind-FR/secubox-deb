@@ -2241,4 +2241,72 @@ def get_presence(pid: str, user=Depends(require_jwt)):
     return p
 
 
+# ══════════════════════════════════════════════════════════════════
+# Distribuer au maillage (#4218) : un service d'un appareil du LAN ouvert au seul pair désigné.
+# L'API écrit le TOML (double tampon) ; secubox-nac-partages (root, unité .path) applique et audite.
+# ══════════════════════════════════════════════════════════════════
+_spec_p = _ilu.spec_from_file_location("secubox_nac_partages_api", Path(__file__).with_name("partages.py"))
+_partages = _ilu.module_from_spec(_spec_p)
+_spec_p.loader.exec_module(_partages)
+PARTAGES_APPLIQUES = Path("/var/lib/secubox/nac/partages-appliques.json")
+
+
+class PartageRequest(BaseModel):
+    nom: str = Field(..., max_length=32)
+    appareil: str = Field(..., max_length=15)
+    service: str = Field("ipp", max_length=16)
+    pair: str = Field(..., max_length=15)
+    port_relais: Optional[int] = None
+    actif: bool = False
+
+
+class PartageNom(BaseModel):
+    nom: str = Field(..., max_length=32)
+
+
+def _partages_lire() -> list:
+    try:
+        return _partages.lire()
+    except ValueError as e:
+        raise HTTPException(500, f"nac-partages.toml invalide : {e}")
+
+
+@router.get("/partages")
+def partages_liste(user=Depends(require_jwt)):
+    try:
+        appliques = json.loads(PARTAGES_APPLIQUES.read_text())
+    except (OSError, ValueError):
+        appliques = []
+    ouverts = {_partages.cle(p) for p in appliques if isinstance(p, dict) and "nom" in p}
+    liste = [{**p, "ouvert": _partages.cle(p) in ouverts} for p in _partages_lire()]
+    return {"partages": liste, "services": _partages.SERVICES,
+            "port_relais": [_partages.PORT_RELAIS_MIN, _partages.PORT_RELAIS_MAX]}
+
+
+@router.post("/partages")
+def partages_poser(req: PartageRequest, user=Depends(require_jwt)):
+    """Crée ou remplace (par nom) un partage ; actif=false le garde déclaré mais fermé."""
+    entree = req.model_dump()
+    if entree["port_relais"] is None:
+        entree.pop("port_relais")
+    liste = [p for p in _partages_lire() if p["nom"] != req.nom.strip().lower()]
+    try:
+        _partages.ecrire(liste + [entree])
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    _record_event("partage_maillage", {"nom": req.nom, "actif": req.actif, "by": user.get("sub", "unknown")})
+    return {"success": True}
+
+
+@router.post("/partages/retirer")
+def partages_retirer(req: PartageNom, user=Depends(require_jwt)):
+    liste = _partages_lire()
+    reste = [p for p in liste if p["nom"] != req.nom.strip().lower()]
+    if len(reste) == len(liste):
+        raise HTTPException(404, "partage inconnu")
+    _partages.ecrire(reste)
+    _record_event("partage_maillage_retire", {"nom": req.nom, "by": user.get("sub", "unknown")})
+    return {"success": True}
+
+
 app.include_router(router)

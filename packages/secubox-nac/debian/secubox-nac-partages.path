@@ -1,0 +1,9 @@
+[Unit]
+Description=SecuBox NAC — surveille les partages vers le maillage (#4218)
+
+[Path]
+PathChanged=/etc/secubox/nac-partages.toml
+Unit=secubox-nac-partages.service
+
+[Install]
+WantedBy=multi-user.target
