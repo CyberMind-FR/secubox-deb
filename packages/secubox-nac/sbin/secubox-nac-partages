@@ -16,8 +16,9 @@ Sur la SOURCE (la box qui a l'appareil, ex. gk2) — root, étroit, lancé par s
   etat             partages et renvois appliqués (JSON)
   partage-poser <nom> <ip-appareil> <ipp|http|https> <ip-maillée-du-pair> [port-relais]
                    déclare (actif) un partage : pair -> <IP maillée d'ici>:port-relais -> appareil:service
-  renvoi-poser <nom> <port-entree> <ip-maillée-du-pair> [80|443]      (#4239)
-                   déclare (actif) un renvoi : port d'arrivée côté LAN (8000-8999) -> pair:443 (son WAF),
+  renvoi-poser <nom> <port-entree> <ip-maillée-du-pair> [port-du-pair]      (#4239, #4246)
+                   déclare (actif) un renvoi : port d'arrivée côté LAN (8000-8999) -> pair:port (443 par défaut ;
+                   80, 443 ou l'entrée maillée dédiée du pair, 1024-65535 hors 8085),
                    masquerade pour que la réponse revienne par cette box
   retirer <nom>    retire le partage ou le renvoi <nom>
                    Ces trois commandes écrivent le TOML (double tampon), auditent, puis appliquent.
@@ -222,7 +223,7 @@ def cmd_partage_poser(args: list[str]) -> int:
 
 def cmd_renvoi_poser(args: list[str]) -> int:
     if len(args) not in (3, 4):
-        meurt("usage : renvoi-poser <nom> <port-entree> <ip-maillée-du-pair> [80|443]")
+        meurt("usage : renvoi-poser <nom> <port-entree> <ip-maillée-du-pair> [port-du-pair]")
     partages, renvois = _actuels()
     nom = args[0].strip().lower()
     if any(p["nom"] == nom for p in partages):

@@ -1,3 +1,10 @@
+secubox-nac (3.10.2-1~trixie1) trixie; urgency=medium
+
+  * nac-partages [[renvoi]] : le port du pair peut être son entrée maillée dédiée (1024-65535 hors 8085), en plus
+    de 80/443 (ref #4246).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 17:42:16 +0100
+
 secubox-nac (3.10.1-1~trixie1) trixie; urgency=medium
 
   * nac-partages : un pair joint par relais du maillage (allowed-ips couvrant, préfixe >= /16) est accepté (ref #4242).

@@ -126,6 +126,25 @@ masquerade arrive d'une source privée avec pour Host l'IP publique du client. `
 `/etc/haproxy/hotes-amont.lst` (un hôte validé par ligne) et pose `acl hote_amont` / `!hote_amont` ;
 liste vide, cfg inchangée. `secubox-relais-maillage amont` régénère d'office.
 
+### Entrée maillée dédiée (#4246)
+
+#4244 ne suffit pas : le visiteur choisit son Host (`Host: 1.2.3.4` depuis le pair => administration). Le trafic
+qu'un pair renvoie (`secubox-nac-partages renvoi-poser`, #4239) doit arriver sur un frontal **à part** :
+
+```toml
+[[entree_maillage]]
+port = 8443                 # 1024-65535, libre (ni 80/443/stats/onion/acme/WAF, ni 8085/9080/9443, ni cfg.d)
+pairs = ["10.10.0.2"]       # IPv4 de 10.10.0.0/24, au moins une
+```
+
+`generate` rend `frontend entree-maillage-<port>` : `bind <IP wg-mesh>:<port> freebind ssl crt … ssl-min-ver TLSv1.3`
+(adresse lue sur l'interface, validée dans 10.10.0.0/24), `tcp-request connection reject unless { src <pairs> }`,
+effacement des verdicts internes, `X-Forwarded-Proto https`, `.onion` refusé, `default_backend sbxwaf_inspector`.
+Aucune règle d'administration, d'ACME ni de redirection. Une entrée invalide arrête `generate` (cfg vivante
+intacte) ; `haproxy -c` avant bascule. Pare-feu : `/etc/nftables.d/secubox-haproxy-entree-maillage.nft`
+(refus en tête sur wg-mesh hors pairs, accept des pairs), appliqué à chaud (`nft -c` d'abord) et audité ;
+table retirée du TOML = drop-in et règles retirés. Sans table : cfg identique à l'octet.
+
 ## API Endpoints
 
 - `GET /api/v1/haproxy/status` - Module status

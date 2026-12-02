@@ -20,7 +20,7 @@ Liste DÉCLARATIVE, dans /etc/secubox/nac-partages.toml :
     nom = "dmz-waf"
     port_entree = 8443         # 8000-8999 (hors 8085), redirigé par la box Internet vers cette box
     pair = "10.10.0.8"         # … renvoyé au pair du maillage (son HAProxy/WAF)…
-    port_pair = 443            # … sur 80 ou 443 seulement
+    port_pair = 443            # … sur 80, 443 ou son entrée maillée dédiée (1024-65535 hors 8085, #4246)
     actif = true
 
 Module PUR (bibliothèque standard seule) : importé par l'API (sans privilège, écrit le TOML en
@@ -50,7 +50,10 @@ CLES = ("nom", "appareil", "service", "pair", "port_relais", "actif")
 # Renvois (#4239) : port d'arrivée côté LAN -> pair:port_pair. Rien d'autre n'est renvoyé.
 PORT_ENTREE_MIN, PORT_ENTREE_MAX = 8000, 8999
 PORTS_ENTREE_RESERVES = {8085}       # sbxwaf
-PORTS_PAIR = {80, 443}               # le frontal HAProxy du pair, et lui seul
+PORTS_PAIR = {80, 443}               # le frontal HAProxy du pair…
+# … ou son entrée maillée dédiée (#4246, haproxy [[entree_maillage]]) : port non privilégié, jamais sbxwaf.
+PORT_PAIR_MIN, PORT_PAIR_MAX = 1024, 65535
+PORTS_PAIR_RESERVES = {8085}
 
 
 def _ipv4(valeur, champ: str) -> ipaddress.IPv4Address:
@@ -106,8 +109,10 @@ def valider_renvoi(brut: dict) -> dict:
         raise ValueError(f"port_entree {entree!r} : entier {PORT_ENTREE_MIN}-{PORT_ENTREE_MAX} hors 8085 attendu")
     pair = _pair(brut.get("pair", ""))
     port_pair = brut.get("port_pair", 443)
-    if isinstance(port_pair, bool) or port_pair not in PORTS_PAIR:
-        raise ValueError(f"port_pair {port_pair!r} : 80 ou 443 attendu")
+    if isinstance(port_pair, bool) or not isinstance(port_pair, int) or not (
+            port_pair in PORTS_PAIR
+            or (PORT_PAIR_MIN <= port_pair <= PORT_PAIR_MAX and port_pair not in PORTS_PAIR_RESERVES)):
+        raise ValueError(f"port_pair {port_pair!r} : 80, 443 ou 1024-65535 hors 8085 attendu")
     actif = brut.get("actif", False)
     if not isinstance(actif, bool):
         raise ValueError("actif : booléen attendu")

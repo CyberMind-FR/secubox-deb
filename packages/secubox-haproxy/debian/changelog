@@ -1,3 +1,16 @@
+secubox-haproxy (1.14.8-1~trixie1) trixie; urgency=high
+
+  * SÉCURITÉ (ref #4246, constat #4239/#4244) : entrée maillée DÉDIÉE. Le trafic qu'un pair renvoie en masquerade
+    par wg-mesh n'arrive plus sur https-in : le visiteur choisissait son Host (« Host: 1.2.3.4 » depuis 10.10.0.2)
+    et obtenait l'administration. Table [[entree_maillage]] port = 8443  pairs = ["10.10.0.2"] dans haproxy.toml :
+    frontal entree-maillage-<port> lié à la SEULE adresse wg-mesh (lue sur l'interface, 10.10.0.0/24), TLS 1.3,
+    connexion rejetée hors des pairs, aucune règle admin/acme/redirection, tout vers sbxwaf_inspector. Validation
+    stricte (port 1024-65535 libre, pairs du maillage), haproxy -c avant bascule. Drop-in nftables
+    /etc/nftables.d/secubox-haproxy-entree-maillage.nft (refus en tête hors pairs sur wg-mesh), nft -c puis à chaud,
+    audité. Sans table : cfg identique à l'octet.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 17:42:16 +0100
+
 secubox-haproxy (1.14.7-1~trixie1) trixie; urgency=high
 
   * SÉCURITÉ (ref #4244) : un hôte routé par sbxwaf (haproxy-routes.json, amonts-tls.json) n'est plus jamais envoyé
