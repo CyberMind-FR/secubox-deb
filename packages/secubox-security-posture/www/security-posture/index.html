@@ -98,6 +98,12 @@
         tbody tr:hover{background:rgba(41,182,246,.07)}
         td .rd{color:var(--faible);font-size:.72rem;margin-top:2px;overflow-wrap:anywhere}
         .vide{color:var(--faible);padding:14px 8px;text-align:center;font-size:.8rem}
+.onglets{display:flex;gap:4px;border-bottom:1px solid var(--trait);flex-wrap:wrap}
+        .onglets button{font:inherit;font-size:.84rem;font-weight:600;color:var(--doux);background:none;border:1px solid transparent;border-bottom:none;border-radius:10px 10px 0 0;padding:8px 16px;min-height:40px;cursor:pointer}
+        .onglets button[aria-selected="true"]{color:var(--texte);border-color:var(--trait2);background:rgba(41,182,246,.12);box-shadow:inset 0 2px 0 var(--cyan)}
+        .onglets button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+        .vue{display:grid;gap:12px;min-width:0} .vue>*{min-width:0}
+        #cadreSalle{display:block;width:100%;height:1400px;border:0;background:transparent}
         .retour{font-size:.78rem;padding:6px 10px;border-radius:8px;border:1px solid var(--trait2);background:rgba(8,18,38,.7);overflow-wrap:anywhere} .retour.ko{border-color:var(--rouge)} .retour.ok{border-color:var(--vert)}
     </style>
 </head>
@@ -112,6 +118,11 @@
             <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
             <div class="droite"><span id="maj">—</span><button class="btn prim" id="btnRecalc" type="button" title="Recalcule la posture maintenant (POST /refresh, administrateur).">↻ Recalculer</button><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
         </header>
+        <div class="onglets" role="tablist" aria-label="Vues de la posture">
+            <button type="button" role="tab" id="oPosture" aria-controls="vPosture" aria-selected="true">Posture</button>
+            <button type="button" role="tab" id="oSalle" aria-controls="vSalle" aria-selected="false" title="Salle de supervision de la box : WAF, bans, campagnes, alertes et posture, en lecture seule.">Salle</button>
+        </div>
+        <div class="vue" id="vPosture" role="tabpanel" aria-labelledby="oPosture">
         <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
         <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
         <div class="info" id="calcul" hidden>Calcul de la posture en cours… nouvelle tentative automatique.</div>
@@ -147,6 +158,10 @@
             <div class="tab"><table><thead><tr><th>ID</th><th>Exigence</th><th>État</th></tr></thead><tbody id="bCspn"></tbody></table></div></details>
         <details class="audit"><summary>Protection des médias (TPN) <span class="pill" id="tpnPill">—</span></summary>
             <div class="tab"><table><thead><tr><th>ID</th><th>Exigence</th><th>État</th></tr></thead><tbody id="bTpn"></tbody></table></div></details>
+        </div>
+        <div class="vue" id="vSalle" role="tabpanel" aria-labelledby="oSalle" hidden>
+            <iframe id="cadreSalle" title="Salle de supervision de la box" loading="lazy"></iframe>
+        </div>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
@@ -340,6 +355,30 @@
             b.disabled = false;
         });
         $('rafraichir').addEventListener('click', charger);
+        // ----- Onglets (#4190) : « Posture » = contenu ci-dessus inchangé ; « Salle » = page autonome encadrée, même origine -----
+        function montrerOnglet(nom) {
+            const salle = nom === 'salle';
+            $('oPosture').setAttribute('aria-selected', salle ? 'false' : 'true');
+            $('oSalle').setAttribute('aria-selected', salle ? 'true' : 'false');
+            $('vPosture').hidden = salle; $('vSalle').hidden = !salle;
+            document.querySelector('.tete .droite').hidden = salle;              // Recalculer / Rafraîchir appartiennent à la Posture
+            const f = $('cadreSalle');
+            if (salle && !f.getAttribute('src')) f.setAttribute('src', 'salle.html?embed=1' + (DEMO ? '&demo=1' : ''));
+            try { history.replaceState(null, '', location.pathname + location.search + (salle ? '#salle' : '')); } catch (e) { /* file:// */ }
+            annoncer();
+        }
+        $('oPosture').addEventListener('click', () => montrerOnglet('posture'));
+        $('oSalle').addEventListener('click', () => montrerOnglet('salle'));
+        $('oPosture').addEventListener('keydown', e => { if (e.key === 'ArrowRight') { montrerOnglet('salle'); $('oSalle').focus(); } });
+        $('oSalle').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { montrerOnglet('posture'); $('oPosture').focus(); } });
+        addEventListener('hashchange', () => montrerOnglet(location.hash === '#salle' ? 'salle' : 'posture'));
+        // Hauteur annoncée par la Salle (§ 7) : même origine, clé sbxVue, onglet « salle », bornée 300–4000 px.
+        addEventListener('message', e => {
+            const d = e.data;
+            if (e.origin !== location.origin || !d || d.onglet !== 'salle' || typeof d.sbxVue !== 'number' || !isFinite(d.sbxVue)) return;
+            const f = $('cadreSalle'); if (e.source !== f.contentWindow) return;
+            f.style.height = (Math.max(300, Math.min(4000, d.sbxVue)) + 4) + 'px';
+        });
 
         // ----- Hauteur annoncée à l'hôte (iframes) -----
         function annoncer() {
@@ -348,6 +387,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
+        if (location.hash === '#salle') montrerOnglet('salle');
         charger();
         setInterval(() => { if (document.hidden || DEMO) return; charger(); }, 60000);
     </script>
