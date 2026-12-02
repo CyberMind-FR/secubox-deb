@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Sécurité gk2 : admin fermée à Internet, maillage jamais coupé par un ban (closes #4216, closes #4217)
+
+- #4216 (secubox-hardening 1.9.3, PR #4219) : `iif "eth2" accept` (migration #1306) laissait Internet (DMZ) joindre 9443 (admin), 53, 9050, 69, 8000, 8099. Remplacé par secubox-confiance-entree : sources LAN acceptées, 9443 refusé, ports publics déclarés (leurres, TURN). Vérifié depuis gk7 (extérieur) : avant 9443/53/9050/8099 ouverts, après fermés, 443 ouvert.
+- #4217 (p2p 1.24.2, toolbox-ng 0.22.3/0.22.4, waf-ng 1.74.9, annuaire 0.24.2 ; PR #4220, #4221) : marque nft du WireGuard des pairs (table secubox_maillage_garde, -200) ignorée par waf_drop, blocs, meshban ; sbx-authwatch ne réaffirme plus un ban levé (bans.jsonl unban) ni exempté (liste blanche). Incidents : mes tests depuis gk7 ont fait bannir l'adresse du client (lfi 12:09, leurre mysql 12:31) et coupé gk7 du maillage ; waf_drop reposée à la main (sbxwaf ne remplace pas une règle existante : à corriger), liste blanche authwatch + adresse du site gk7. Vérifié : ban levé tenu 70 s, gk7 joignable.
+
 ## 2026-12-02 — ai.secubox.in:8443 servi par gk3 avec son propre certificat (ref #4213)
 
 - 421 sur :8443 : gk3 ne déclarait pas ai.secubox.in. Ajout sur gk3 : route WAF → 9080, vhost, certificat Let's Encrypt obtenu PAR gk3 via le défi relayé par gk2 (premier usage réel du relais ACME ; clé née sur gk3), pem déposé dans /srv/haproxy/certs (un `systemctl reload haproxy` a été nécessaire). Public :8443 : 200, CN=ai.secubox.in. Racine ai.secubox.in : clé aussi sur gk2 (racine partagée, accord du propriétaire).
