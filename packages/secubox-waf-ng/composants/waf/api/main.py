@@ -697,6 +697,12 @@ def _get_threat_stats() -> dict:
         if size_now < byte_position:
             by_category.clear(); by_severity.clear(); top_ips.clear()
             top_countries.clear(); top_vhosts.clear(); noms_non_routes.clear()
+            # #4204 : MÊMES remises à zéro que la relecture complète ci-dessus. Sans elles, par_origine (« requêtes
+            # analysées »), par_type, comptes_vises, leurres_touches, efficacite et par_heure cumulaient d'une rotation
+            # à l'autre (108 758 « aujourd'hui » sur gk2 le 02/12 pour 936 menaces).
+            par_origine.clear(); par_type.clear()
+            comptes_vises.clear(); leurres_touches.clear(); efficacite.clear()
+            par_heure.clear()
             total_threats = 0
             threats_today = 0
             observed_threats = 0

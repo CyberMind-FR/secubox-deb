@@ -285,7 +285,7 @@
     var N=function(v){return v==null?'—':fmt(v);},rob=s&&s.by_category?num(s.by_category.robots):null,pt=s&&s.par_type||null;
     var surf=pt?Object.keys(pt).filter(function(k){return num(pt[k])>0;}):null;
     el('tuiles').innerHTML=
-      tuile(IC.req,N(s&&s.par_origine&&s.par_origine.waf),'Requêtes analysées','aujourd’hui','Requêtes vues par le WAF depuis minuit (compteur du jour, source : journal du WAF).',spark(J.map(function(x){return x.total;}),'#3b82f6'))
+      tuile(IC.req,N(s&&s.par_origine&&s.par_origine.waf),'Menaces vues (web)','depuis la rotation du journal','Lignes du journal des menaces venues du WAF web (par_origine.waf), depuis la rotation nocturne du journal (≈ 00:43). Ce ne sont pas toutes les requêtes analysées : seules celles qui ont produit un événement (#4204).',spark(J.map(function(x){return x.total;}),'#3b82f6'))
      +tuile(IC.bloc,N(s&&s.blocked_24h),'Requêtes bloquées','24 h','Menaces dont l’action est un ban ou un blocage, sur 24 h (source : journal du WAF). Une requête bloquée compte une fois.',spark(J.map(function(x){return x.bloc;}),'#ff4d5e'))
      +tuile(IC.men,N(men),'Menaces détectées','gravité moyenne et plus · aujourd’hui','Événements de gravité moyenne, haute ou critique, aujourd’hui. Les robots (gravité info) n’y sont pas comptés.',spark(J.map(function(x){return x.menaces;}),'#a78bfa'))
      +tuile(IC.rob,N(rob),'Robots connus','aujourd’hui','Requêtes de robots reconnus (catégorie « robots »). Contexte, pas verdict.','')

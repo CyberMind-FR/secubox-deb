@@ -1,3 +1,9 @@
+secubox-soc (1.24.2-1~trixie1) trixie; urgency=medium
+
+  * Compteurs (#4204) : retenues et observées sont deux ensembles distincts (plus de « 0 écartée »), vues = leur somme.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 09:45:44 +0100
+
 secubox-soc (1.24.1-1~trixie1) trixie; urgency=medium
 
   * Pages encadrées : /shared/dernier-releve.js (dernier relevé connu en flou au chargement, repli en panne) (ref #4194).
