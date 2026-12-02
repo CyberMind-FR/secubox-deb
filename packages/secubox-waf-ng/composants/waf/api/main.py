@@ -1301,11 +1301,12 @@ async def waf_campaigns(limite: int = Query(20, ge=1, le=1000)):
     except (OSError, ValueError):
         return {"available": False, "attaquants": 0, "campagnes": []}
     camps = data.get("campagnes", [])
+    total = len(camps) if isinstance(camps, list) else 0
     camps = camps[:limite] if isinstance(camps, list) else []
     for c in camps:
         c["exemple_sequence"] = c.get("exemple_sequence", [])[:12]
         c["nb_attaquants"] = len(c.get("attaquants", []))
-    return {"available": True, "attaquants": data.get("attaquants", 0), "campagnes": camps}
+    return {"available": True, "attaquants": data.get("attaquants", 0), "total": total, "campagnes": camps}
 
 
 @app.get("/campaigns/activite", dependencies=[Depends(require_lecture_ai)])

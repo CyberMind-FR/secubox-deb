@@ -301,7 +301,7 @@ function LISTE(c){
   PAR_ID={};items.forEach(function(x){PAR_ID[x.id]=x;});
   var al=ko.map(function(x){return 'Source « '+x.nom+' » : '+x.erreur+'.';});
   var au=c.autres||{};
-  if(au.populations>0)al.push('Au moins '+pl(au.populations+12,'campagne active','campagnes actives')+' : '+pl(au.populations,'autre à lire','autres à lire')+' dans le WAF.');
+  if(au.populations>0)al.push('Populations actives : '+pl(au.populations,'autre à lire','autres à lire')+' dans le WAF, au-delà de celles listées.');
   if(au.sites>0)al.push('Au moins '+pl(au.sites+6,'site sous attaque','sites sous attaque')+' : '+pl(au.sites,'autre à lire','autres à lire')+' dans le WAF.');
   if(au.vitaux>0)al.push('Au moins '+pl(au.vitaux+8,'contrôle vital en échec','contrôles vitaux en échec')+' : '+pl(au.vitaux,'autre à lire','autres à lire')+' dans la Santé.');
   $('bas').textContent=TEXTES.bas+arr.map(function(x){return ' '+x.nom+' : non mesuré depuis le '+new Date(x.arret*1000).toLocaleDateString('fr-FR',{timeZone:TZ,day:'numeric',month:'long'})+', la sonde ne tourne plus.';}).join('');

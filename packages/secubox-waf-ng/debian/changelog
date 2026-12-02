@@ -1,3 +1,9 @@
+secubox-waf-ng (1.74.8-1~trixie1) trixie; urgency=medium
+
+  * Libellés de compteurs sans ambiguïté (#4204) : Adresses bannies (maintenant), Menaces retenues (24 h), Événements bloqués / non bloqués (24 h), Acteurs suivis (15 j), Acteurs multi-adresses, Campagnes (même outil) avec total, Incidents corrélés (2 h), plus de +12 en dur ; infobulles avec fenêtre et source.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 10:22:01 +0100
+
 secubox-waf-ng (1.74.7-1~trixie1) trixie; urgency=medium
 
   * Compteurs (#4204) : la rotation du journal remet aussi à zéro par_origine, par_type, comptes_vises, leurres_touches, efficacite, par_heure ; tuile « Menaces vues (web) » au lieu de « Requêtes analysées ».

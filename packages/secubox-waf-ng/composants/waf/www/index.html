@@ -121,7 +121,7 @@
             <div class="tuile ro" title="Menaces du jour courant (champ threats_today de /stats), remises à zéro à minuit."><span class="l">Menaces du jour</span><span class="v" id="threatsToday">—</span><span class="s">depuis minuit</span></div>
             <div class="tuile cy" title="Règles chargées par le WAF (champ total_rules de /status)."><span class="l">Règles actives</span><span class="v" id="totalRules">—</span><span class="s">en service</span></div>
             <div class="tuile vi" title="Catégories de règles chargées (champ active_categories de /status)."><span class="l">Catégories</span><span class="v" id="activeCategories">—</span><span class="s">chargées</span></div>
-            <div class="tuile or" title="Adresses actuellement écartées par le pare-feu (route /bans)."><span class="l">Bans actifs</span><span class="v" id="activeBans">—</span><span class="s">adresses écartées</span></div>
+            <div class="tuile or" title="Adresses présentes maintenant dans l’ensemble de bannissement nft du WAF (instantané, route /bans)."><span class="l">Adresses bannies (maintenant)</span><span class="v" id="activeBans">—</span><span class="s">adresses écartées</span></div>
         </section>
 
         <div class="pan" id="banForm" hidden><h3>Bannir une adresse <i>POST /ban</i></h3>
