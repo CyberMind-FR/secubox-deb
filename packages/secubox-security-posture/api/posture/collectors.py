@@ -130,7 +130,9 @@ async def collect_root(probe: Probe) -> List[Indicator]:
     # Failed systemd units via public /services.
     ok, s = await sources.socket_get("system", "/services", timeout=15.0)   # #4183 : > 3 s sous forte charge
     if ok and isinstance(s, dict) and isinstance(s.get("services"), list):
-        svcs = s["services"]
+        # #4183 : une unité désactivée (ou absente, masquée) ET arrêtée n'est pas une panne : seules comptent celles
+        # qui doivent tourner (activées) ou qui tournent. Sans champ `enabled` (ancienne API) : toutes, comme avant.
+        svcs = [x for x in s["services"] if x.get("active") or x.get("enabled", True)]
         total = len(svcs)
         active = sum(1 for x in svcs if x.get("active"))
         if total:

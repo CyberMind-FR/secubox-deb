@@ -32,3 +32,24 @@ def test_liste_de_blocage_taille_reelle(monkeypatch):
 def test_pression_dns_proportionnelle(monkeypatch):
     i = _ind(monkeypatch, GK2, collectors.collect_mind, collectors.Probe())["dns_anomaly"]
     assert 0.6 < i.value < 0.8 and "1.4 %" in i.detail
+
+
+def test_tpn_dns_01_taille_reelle(monkeypatch):
+    from posture import tpn
+
+    async def faux(nom, chemin, timeout=3.0):
+        return (True, dict(GK2)) if nom == "dns-guard" else (False, None)
+    monkeypatch.setattr(sources, "socket_get", faux)
+    it = next(i for i in asyncio.run(tpn.run_report())["items"] if i["id"] == "TPN-DNS-01")
+    assert it["status"] == tpn.PASS and "678380" in it["detail"]
+
+
+def test_services_desactives_ne_sont_pas_des_pannes(monkeypatch):
+    svcs = [{"name": "a", "active": True, "enabled": True}, {"name": "secubox-hub", "active": False, "enabled": False},
+            {"name": "dnsmasq", "active": False, "enabled": False}, {"name": "b", "active": False, "enabled": True}]
+
+    async def faux(nom, chemin, timeout=3.0):
+        return (True, {"services": svcs}) if chemin == "/services" else (False, None)
+    monkeypatch.setattr(sources, "socket_get", faux)
+    i = {x.id: x for x in asyncio.run(collectors.collect_root(collectors.Probe()))}["service_health"]
+    assert i.value == 0.5 and i.detail == "1/2 units active"

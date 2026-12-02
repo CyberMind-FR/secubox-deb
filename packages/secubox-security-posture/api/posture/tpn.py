@@ -30,8 +30,9 @@ async def run_report() -> dict:
 
     # Anti-piracy DNS layer (real, public).
     ok, dg = await sources.socket_get("dns-guard", "/status")
-    if ok and isinstance(dg, dict) and dg.get("blocklist_count") is not None:
-        cnt = dg.get("blocklist_count") or 0
+    # #4183 : `blocklist_size` (taille réelle du puits) ; `blocklist_count` est un reliquat resté à 0.
+    if ok and isinstance(dg, dict) and (dg.get("blocklist_size") is not None or dg.get("blocklist_count") is not None):
+        cnt = max(int(dg.get("blocklist_size") or 0), int(dg.get("blocklist_count") or 0))
         items.append({"id": "TPN-DNS-01", "title": "Anti-piracy DNS blocklist active",
                       "status": PASS if cnt > 0 else FAIL,
                       "detail": f"{cnt} DNS blocklist entries enforced",

@@ -1,3 +1,9 @@
+secubox-security-posture (2.10.13-1~trixie1) trixie; urgency=medium
+
+  * TPN-DNS-01 lu sur blocklist_size ; santé des services : une unité désactivée et arrêtée n est plus une panne (ref #4183).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 06:02:07 +0100
+
 secubox-security-posture (2.10.12-1~trixie1) trixie; urgency=medium
 
   * Liste de blocage DNS lue sur blocklist_size (blocklist_count restait à 0) ; pression DNS en part des requêtes ; sonde /services à 15 s (ref #4183).
