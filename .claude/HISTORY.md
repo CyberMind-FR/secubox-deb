@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Carte réseau d'après le matériel réel (closes #3528)
+
+- netmodes 1.9.2, PR #4181 : WAN = interface physique de la route par défaut (repli eth2 seulement s'il existe), rôles lus dans sysfs, « Pont LAN » sans switch DSA, ports du LAN en nombre variable. Actions sur les ports inchangées (lan0..lan3).
+- gk2 : installé, service actif, carte 200, rôles identiques à avant (eth2 wan, eth1 conduit, eth0 filaire, lan0-3). Non vérifié sur VM x86 ni sur RPi en mode routeur (aucune au banc joignable).
+
 ## 2026-12-02 — WAF : courbe en 24 h glissantes, débit analysé en ombre (closes #4179)
 
 - /history porte 14 fenêtres de 24 h finissant au relevé ; le compteur de sbxwaf est relevé toutes les 5 min (debit.jsonl, 15 j). waf-ng 1.74.3, PR #4180.
