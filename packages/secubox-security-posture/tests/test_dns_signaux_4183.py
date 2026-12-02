@@ -53,3 +53,11 @@ def test_services_desactives_ne_sont_pas_des_pannes(monkeypatch):
     monkeypatch.setattr(sources, "socket_get", faux)
     i = {x.id: x for x in asyncio.run(collectors.collect_root(collectors.Probe()))}["service_health"]
     assert i.value == 0.5 and i.detail == "1/2 units active"
+
+
+def test_controle_sans_objet_reste_inconnu():
+    p = collectors.Probe()
+    p.hd = {"dpi": {"ok": True, "details": {"present": False, "skipped": True}}}
+    assert p.svc_ok("dpi") is None
+    p.hd = {"dpi": {"ok": True, "details": {"present": True}}}
+    assert p.svc_ok("dpi") is True

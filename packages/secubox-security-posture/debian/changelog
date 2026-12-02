@@ -1,3 +1,9 @@
+secubox-security-posture (2.10.14-1~trixie1) trixie; urgency=medium
+
+  * Un contrôle health-doctor sans objet reste « inconnu » (ref #4188).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 06:08:24 +0100
+
 secubox-security-posture (2.10.13-1~trixie1) trixie; urgency=medium
 
   * TPN-DNS-01 lu sur blocklist_size ; santé des services : une unité désactivée et arrêtée n est plus une panne (ref #4183).
