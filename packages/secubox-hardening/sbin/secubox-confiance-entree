@@ -1,0 +1,296 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""secubox-confiance-entree (#4216) — une interface « de confiance » côté box opérateur n'accepte en bloc que le LAN.
+
+/etc/secubox/hardening/nft-input-trust.d/<if>.nft portait `iif "<if>" accept` (#1306, repris de l'ancienne base). Sur
+gk2, eth2 est le côté Freebox : la Freebox y envoie AUSSI tout Internet (DMZ), si bien que l'administration
+(HAProxy webui-lan 192.168.1.200:9443), DNS, Tor SOCKS, TFTP… étaient joignables depuis Internet.
+
+Pour chaque fichier de confiance dont l'interface porte la route par défaut (le côté Internet), le fichier est rendu :
+  - sources du réseau local (préfixes IPv4 privés connectés à l'interface ; IPv6 lien local, ULA et préfixes connectés)
+    : acceptées en bloc, comme avant ;
+  - ports d'administration (9443) : jetés pour toute autre source (la base les accepte plus loin pour tous) ;
+  - ports publics déclarés : leurres d'authwatch (#3728, IPv4), TURN s'il est installé ; tout le reste tombe dans la
+    suite de la base (80/443 HAProxy, WireGuard, maillage…) puis dans la politique drop.
+Un fichier écrit à la main (ni la ligne d'origine ni notre marque) n'est jamais touché. Une interface sans route par
+défaut (LAN pur, eth1 de gk2) garde son accept total.
+
+Double tampon : rendu → `nft -c` → copie .precedent → remplacement atomique → bascule à chaud en UNE transaction
+(insertion des nouvelles règles à la place de l'ancienne). Refus = rien ne change. `retablir` remet .precedent.
+Chaque décision dans /var/log/secubox/audit.log.
+
+Configuration facultative /etc/secubox/confiance-entree.toml :
+  ports_publics_tcp = [..]   ports_publics_udp = [..]   (remplacent les défauts)   admin = [9443]
+
+Usage : secubox-confiance-entree rendre <if> | appliquer | retablir <if> | etat
+"""
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import tomllib
+from pathlib import Path
+
+DOSSIER = Path(os.environ.get("SECUBOX_CONFIANCE_DOSSIER", "/etc/secubox/hardening/nft-input-trust.d"))
+CONFIG = Path(os.environ.get("SECUBOX_CONFIANCE_CONFIG", "/etc/secubox/confiance-entree.toml"))
+TURN = Path(os.environ.get("SECUBOX_CONFIANCE_TURN", "/etc/turnserver.conf"))
+AUDIT = Path(os.environ.get("SECUBOX_CONFIANCE_AUDIT", "/var/log/secubox/audit.log"))
+MARQUE = "# Rendu par secubox-confiance-entree"
+RETABLI = "# Rétabli par secubox-confiance-entree"
+NOM_IF = re.compile(r"^[A-Za-z0-9_.@-]{1,15}$")
+# Leurres d'authwatch ouverts à Internet en IPv4 (#3728, #3924) : rien ne tourne derrière, un contact vaut ban.
+LEURRES = [23, 110, 143, 1433, 3306, 3389, 5432, 5900, 6379, 9200, 27017]
+ADMIN = [9443]
+PRIVES4 = [ipaddress.ip_network(x) for x in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+
+
+def _ports(v, cle: str) -> list[str]:
+    if not isinstance(v, list):
+        raise ValueError(f"{cle} : liste attendue")
+    out = []
+    for p in v:
+        if isinstance(p, str) and p.isdigit():
+            p = int(p)
+        if isinstance(p, int) and not isinstance(p, bool) and 1 <= p <= 65535:
+            out.append(str(p))
+        elif isinstance(p, str) and re.fullmatch(r"(\d{1,5})-(\d{1,5})", p):
+            a, b = (int(x) for x in p.split("-"))
+            if not 1 <= a < b <= 65535:
+                raise ValueError(f"{cle} : plage invalide {p!r}")
+            out.append(f"{a}-{b}")
+        else:
+            raise ValueError(f"{cle} : port invalide {p!r}")
+    return out
+
+
+def turn_ports() -> tuple[list[str], list[str]]:
+    """TURN (coturn) installé : 3478 et sa plage de relais restent publics (visio depuis Internet)."""
+    if not TURN.is_file():
+        return [], []
+    texte = TURN.read_text(encoding="utf-8", errors="replace")
+    v = dict(re.findall(r"(?m)^\s*(min-port|max-port|listening-port)\s*=\s*(\d+)", texte))
+    ecoute = int(v.get("listening-port", 3478))
+    bas, haut = int(v.get("min-port", 49152)), int(v.get("max-port", 65535))
+    udp = [str(ecoute)] + ([f"{bas}-{haut}"] if 1 <= bas < haut <= 65535 else [])
+    return [str(ecoute)], udp
+
+
+def lire_config(chemin: Path = CONFIG) -> dict:
+    brut: dict = tomllib.loads(chemin.read_text(encoding="utf-8")) if chemin.is_file() else {}
+    inconnus = set(brut) - {"ports_publics_tcp", "ports_publics_udp", "admin"}
+    if inconnus:
+        raise ValueError("clé inconnue : " + ", ".join(sorted(inconnus)))
+    ttcp, tudp = turn_ports()
+    tcp = _ports(brut["ports_publics_tcp"], "ports_publics_tcp") if "ports_publics_tcp" in brut \
+        else [str(p) for p in LEURRES] + ttcp
+    udp = _ports(brut.get("ports_publics_udp", tudp), "ports_publics_udp")
+    admin = _ports(brut.get("admin", ADMIN), "admin")
+    if "9443" not in admin:
+        raise ValueError("9443 (administration) ne peut pas être retiré de admin")
+    if set(admin) & set(tcp):
+        raise ValueError("un port d'administration ne peut pas être public : " + ", ".join(sorted(set(admin) & set(tcp))))
+    return {"tcp": tcp, "udp": udp, "admin": admin}
+
+
+def _ip_json(*args: str) -> list:
+    try:
+        r = subprocess.run(["ip", "-j", *args], capture_output=True, text=True, timeout=10)
+        return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
+def interfaces_internet() -> set[str]:
+    return {x.get("dev") for v in ("-4", "-6") for x in _ip_json(v, "route", "show", "default") if x.get("dev")}
+
+
+def prefixes_lan(ifc: str) -> tuple[list[str], list[str]]:
+    v4, v6 = set(), {"fe80::/10", "fc00::/7"}
+    for lien in _ip_json("addr", "show", "dev", ifc):
+        for a in lien.get("addr_info", []):
+            try:
+                n = ipaddress.ip_network(f"{a['local']}/{a['prefixlen']}", strict=False)
+            except (KeyError, ValueError):
+                continue
+            if n.version == 4 and any(n.subnet_of(p) for p in PRIVES4) and n.prefixlen >= 8:
+                v4.add(str(n))                    # une adresse publique sur l'interface n'est pas un LAN
+            elif n.version == 6 and not n.is_link_local and 16 <= n.prefixlen <= 64:
+                v6.add(str(n))
+    fusion6 = [str(n) for n in ipaddress.collapse_addresses(ipaddress.ip_network(x) for x in v6)]
+    return sorted(v4), sorted(fusion6)
+
+
+def rendre(ifc: str, c: dict, lan4: list[str], lan6: list[str]) -> str:
+    if not NOM_IF.match(ifc):
+        raise ValueError(f"nom d'interface invalide : {ifc!r}")
+    com = f'comment "secubox-confiance-entree {ifc}"'
+    lignes = [f'{MARQUE} (#4216) — NE PAS MODIFIER À LA MAIN (config : {CONFIG}).',
+              f"# {ifc} porte la route par défaut : LAN accepté en bloc, Internet limité aux ports publics."]
+    if lan4:
+        lignes.append(f'iifname "{ifc}" ip saddr {{ {", ".join(lan4)} }} accept {com}')
+    lignes.append(f'iifname "{ifc}" ip6 saddr {{ {", ".join(lan6)} }} accept {com}')
+    lignes.append(f'iifname "{ifc}" tcp dport {{ {", ".join(c["admin"])} }} counter drop {com}')
+    if c["tcp"]:
+        lignes.append(f'iifname "{ifc}" meta nfproto ipv4 tcp dport {{ {", ".join(c["tcp"])} }} accept {com}')
+    if c["udp"]:
+        lignes.append(f'iifname "{ifc}" udp dport {{ {", ".join(c["udp"])} }} accept {com}')
+    return "\n".join(lignes) + "\n"
+
+
+def regles(texte: str) -> list[str]:
+    return [x.strip() for x in texte.splitlines() if x.strip() and not x.strip().startswith("#")]
+
+
+def _nft(*args: str, entree: str | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(["nft", *args], input=entree, text=True, capture_output=True, timeout=30)
+
+
+def _auditer(action: str, detail: dict) -> None:
+    ligne = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "source": "secubox-confiance-entree",
+                        "action": action, **detail}, ensure_ascii=False) + "\n"
+    try:
+        fd = os.open(AUDIT, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            os.write(fd, ligne.encode("utf-8"))
+        finally:
+            os.close(fd)
+    except OSError as e:
+        print(f"secubox-confiance-entree: audit non écrit ({e}) : {ligne.strip()}", file=sys.stderr)
+
+
+def _ecrire_atomique(chemin: Path, texte: str) -> None:
+    tmp = chemin.with_name(chemin.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o644)
+    try:
+        os.write(fd, texte.encode("utf-8"))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(tmp, chemin)
+
+
+def handles_vivants(ifc: str, chaine: str) -> list[int]:
+    """Handles de la chaîne inet filter input tenus par ce fichier : la ligne d'origine ou nos règles marquées."""
+    out = []
+    for ligne in chaine.splitlines():
+        m = re.search(r"# handle (\d+)\s*$", ligne)
+        if not m:
+            continue
+        corps = ligne[:m.start()].strip()
+        if corps in (f'iif "{ifc}" accept', f'iifname "{ifc}" accept') \
+                or f'comment "secubox-confiance-entree {ifc}"' in corps:
+            out.append(int(m.group(1)))
+    return out
+
+
+def script_bascule(ifc: str, nouvelles: list[str], handles: list[int]) -> str:
+    """Une transaction : les nouvelles règles avant la première ancienne, puis les anciennes retirées."""
+    if not handles:
+        raise ValueError(f"aucune règle vivante pour {ifc} dans inet filter input")
+    t = [f"insert rule inet filter input position {handles[0]} {r}" for r in nouvelles]
+    t += [f"delete rule inet filter input handle {h}" for h in handles]
+    return "\n".join(t) + "\n"
+
+
+def _basculer(ifc: str, texte: str) -> tuple[bool, str]:
+    chaine = _nft("-a", "list", "chain", "inet", "filter", "input")
+    if chaine.returncode != 0:
+        return True, "chaîne inet filter input absente : prise d'effet au prochain chargement"
+    try:
+        s = script_bascule(ifc, regles(texte), handles_vivants(ifc, chaine.stdout))
+    except ValueError as e:
+        return True, str(e) + " : prise d'effet au prochain chargement"
+    r = _nft("-f", "-", entree=s)
+    return r.returncode == 0, r.stderr
+
+
+def _installer(ifc: str, f: Path, texte: str, action: str) -> int:
+    v = _nft("-c", "-f", "-", entree="table inet filter {\nchain input {\n" + texte + "}\n}\n")
+    if v.returncode != 0:
+        print(f"secubox-confiance-entree: rendu de {ifc} refusé par nft, rien n'est changé :\n{v.stderr}", file=sys.stderr)
+        return 3
+    ancien = f.read_text(encoding="utf-8")
+    prec = f.with_name(f.name + ".precedent")
+    _ecrire_atomique(prec, ancien)
+    _ecrire_atomique(f, texte)
+    ok, msg = _basculer(ifc, texte)
+    if not ok:
+        _ecrire_atomique(f, ancien)
+        _auditer("echec", {"interface": ifc, "operation": action, "erreur": msg.strip()[:300]})
+        print(f"secubox-confiance-entree: bascule à chaud refusée pour {ifc}, fichier rétabli :\n{msg}", file=sys.stderr)
+        return 4
+    _auditer(action, {"interface": ifc, "regles": regles(texte), "note": msg.strip()})
+    print(f"secubox-confiance-entree: {ifc} : {action}" + (f" ({msg.strip()})" if msg.strip() else ""))
+    return 0
+
+
+def appliquer() -> int:
+    try:
+        c = lire_config()
+    except (ValueError, tomllib.TOMLDecodeError, OSError) as e:
+        print(f"secubox-confiance-entree: configuration refusée, rien n'est changé : {e}", file=sys.stderr)
+        return 2
+    rc, internet = 0, interfaces_internet()
+    for f in sorted(DOSSIER.glob("*.nft")) if DOSSIER.is_dir() else []:
+        ifc = f.stem
+        if ifc not in internet or not NOM_IF.match(ifc):
+            continue
+        actuel = f.read_text(encoding="utf-8")
+        if actuel.startswith(RETABLI):
+            continue                              # retour arrière voulu : jamais reconverti d'office
+        if not (actuel.startswith(MARQUE) or regles(actuel) == [f'iif "{ifc}" accept']):
+            print(f"secubox-confiance-entree: {f} écrit à la main, laissé tel quel", file=sys.stderr)
+            _auditer("ignore_manuel", {"interface": ifc})
+            continue
+        texte = rendre(ifc, c, *prefixes_lan(ifc))
+        if texte == actuel:
+            continue
+        rc = max(rc, _installer(ifc, f, texte, "applique"))
+    return rc
+
+
+def retablir(ifc: str) -> int:
+    f = DOSSIER / f"{ifc}.nft"
+    prec = f.with_name(f.name + ".precedent")
+    if not NOM_IF.match(ifc) or not prec.is_file():
+        print(f"secubox-confiance-entree: pas de copie {prec}", file=sys.stderr)
+        return 2
+    texte = prec.read_text(encoding="utf-8")
+    if not texte.startswith(RETABLI):
+        texte = f"{RETABLI} le {time.strftime('%Y-%m-%d')} : `appliquer` le laisse ; supprimer cette ligne pour reconvertir.\n" + texte
+    return _installer(ifc, f, texte, "retabli")
+
+
+def main(argv: list[str]) -> int:
+    cmd = argv[1] if len(argv) > 1 else ""
+    try:
+        if cmd == "rendre" and len(argv) > 2:
+            sys.stdout.write(rendre(argv[2], lire_config(), *prefixes_lan(argv[2])))
+            return 0
+        if cmd == "appliquer":
+            return appliquer()
+        if cmd == "retablir" and len(argv) > 2:
+            return retablir(argv[2])
+        if cmd == "etat":
+            print(json.dumps({"config": lire_config(), "interfaces_internet": sorted(interfaces_internet()),
+                              "fichiers": {f.name: f.read_text(encoding="utf-8").startswith(MARQUE)
+                                           for f in sorted(DOSSIER.glob("*.nft"))} if DOSSIER.is_dir() else {}},
+                             ensure_ascii=False, indent=2))
+            return 0
+    except (ValueError, tomllib.TOMLDecodeError) as e:
+        print(f"secubox-confiance-entree: {e}", file=sys.stderr)
+        return 2
+    print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+    return 64
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
