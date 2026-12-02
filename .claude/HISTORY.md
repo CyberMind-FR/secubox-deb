@@ -9,6 +9,10 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Mobile : zone de confiance, nginx -t hors bac à sable (closes #3514)
+
+- Corrigé par PR #3536 (secubox-mobile 0.3.5, publié). Vérifié sur gk2 02/12 : `nginx -t` sous ProtectSystem=strict échoue (/run/nginx.pid en lecture seule) ; par `systemd-run --wait --pipe --collect` depuis le même bac à sable, il passe. Reste : image mobile de la bêta 2 reconstruite et essayée en VM (étape image de #3878).
+
 ## 2026-12-02 — Série corrective bêta 1 : images RPi (closes #3523, closes #3524, closes #3525)
 
 - Validés par le propriétaire (02/12) : #3523 écran DSI au premier démarrage, #3525 Plymouth sur LCD DSI avec le dé.
