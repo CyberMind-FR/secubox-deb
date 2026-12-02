@@ -86,6 +86,11 @@
   @container a (max-width:599px){.sec{display:none}.repart{grid-template-columns:100px 1fr}.donut{width:100px;height:100px}.donut span{inset:18px}}
   @container a (min-width:600px){.tuiles{grid-template-columns:repeat(3,1fr)}.sec2{display:block}}
   @container a (min-width:900px){.tuiles{grid-template-columns:repeat(5,1fr)} .g1{grid-template-columns:1.2fr 1fr} .g3{grid-template-columns:1fr 1fr 1fr} .g4{grid-template-columns:1fr 1fr 1fr} .carte{grid-template-columns:1fr 130px}}
+/* #4192 : dernier relevé connu affiché au chargement, flouté et daté, jusqu'aux données fraîches. */
+.cadre.ancien .tuiles,.cadre.ancien .grille{filter:blur(1.6px) saturate(.7);opacity:.75;transition:filter .3s,opacity .3s}
+.ancienNote{display:none;margin:0 0 6px;padding:4px 10px;border:1px solid rgba(255,159,28,.45);border-radius:8px;color:#ff9f1c;background:rgba(255,159,28,.08);font-size:.8rem}
+.cadre.ancien .ancienNote{display:block}
+@media (prefers-reduced-motion:reduce){.cadre.ancien .tuiles,.cadre.ancien .grille{transition:none}}
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
@@ -94,6 +99,7 @@
     <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
   </div>
   <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
+  <div class="ancienNote" id="ancienNote" role="status"></div>
   <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
   <div><h2>Vue d’ensemble</h2><div class="sous">Protection en temps réel de vos services web, API et applications.</div></div>
   <div class="tuiles" id="tuiles"></div>
@@ -341,19 +347,29 @@
     detections:{detections:[{nom:'Hôtes non routés',actif:true},{nom:'Anti-robots',actif:true},{nom:'Leurres de service',actif:true}]}};
   el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   if(q.get('demo')){rend(DEMO);return;}
+  var CLE_ANCIEN='sbx-waf-vue-dernier',ANCIEN=null;
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function jget(u){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
     return fetch(u,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
   function charge(){
     var b='/api/v1/waf/';
     Promise.all([jget(b+'stats'),jget(b+'status'),jget(b+'alerts?limit=500'),jget(b+'campaigns'),jget(b+'history'),jget(b+'detections')]).then(function(r){
-      rend({lu:Date.now()/1000,stats:r[0],status:r[1],alerts:r[2]&&r[2].alerts||null,campaigns:r[3],history:r[4],detections:r[5]});
+      var d={lu:Date.now()/1000,stats:r[0],status:r[1],alerts:r[2]&&r[2].alerts||null,campaigns:r[3],history:r[4],detections:r[5]};
+      // Une lecture tout en échec (API qui redémarre) ne remplace pas un dernier relevé affiché : on le garde, flouté.
+      if(!d.stats&&!d.status&&ANCIEN){el('ancienNote').textContent='API du WAF injoignable : dernier relevé connu ('+ANCIEN+'), nouvel essai en cours…';return;}
+      document.querySelector('.cadre').classList.remove('ancien');ANCIEN=null;
+      rend(d);
+      if(d.stats||d.status){try{localStorage.setItem(CLE_ANCIEN,JSON.stringify(d));}catch(e){}}
     });
   }
   // encadrée par la page /waf/ : on lui dit sa hauteur pour qu'elle n'ait pas de défilement interne
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxwafVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom+window.scrollY)},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
   el('rafraichir').addEventListener('click',charge);
+  // #4192 : dernier relevé réussi de CE navigateur (moins de 24 h), montré flouté et daté pendant le premier chargement.
+  try{var c=JSON.parse(localStorage.getItem(CLE_ANCIEN)||'null');
+    if(c&&c.lu&&Date.now()/1000-c.lu<86400){ANCIEN=new Date(c.lu*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+      document.querySelector('.cadre').classList.add('ancien');el('ancienNote').textContent='Dernier relevé connu ('+ANCIEN+') : actualisation en cours…';rend(c);}}catch(e){}
   charge();setInterval(charge,60000);
 })();
 </script>

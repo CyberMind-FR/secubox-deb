@@ -1,3 +1,9 @@
+secubox-waf-ng (1.74.5-1~trixie1) trixie; urgency=medium
+
+  * Vue WAF : dernier relevé connu (cache local du navigateur, < 24 h) affiché flouté et daté au chargement ; une API injoignable ne l efface plus et n affiche plus HORS LIGNE à tort (ref #4192).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 06:32:06 +0100
+
 secubox-waf-ng (1.74.4-1~trixie1) trixie; urgency=medium
 
   * Route lue par la posture de sécurité admise aussi au compte de service posture-lecture (GET signé) (ref #4183).
