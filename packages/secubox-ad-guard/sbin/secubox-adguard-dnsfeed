@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import signal
 import subprocess
+import os
 import sys
 import time
 from pathlib import Path
@@ -106,6 +107,32 @@ def suivre(lignes, magasin: dnstv.Magasin, cl: dnstv.Classifieur, recharger=clas
     return total
 
 
+
+# #4153 : `journalctl -f` sur un namespace qui tourne vite (dns, #4137) peut rester figé après une rotation, sans
+# erreur ni fin de flux (16 h sans compteur sur gk2, 30/11). Sans ligne d'Unbound pendant SILENCE_S, journalctl est
+# tué : le flux se ferme, le service sort en échec et systemd le relance (Restart=on-failure, 10 s). Coût : les
+# lignes de la panne elle-même, déjà perdues sans ce garde ; un réseau muet relance au pire toutes les 2 min.
+SILENCE_S = float(os.environ.get("SECUBOX_FEED_SILENCE_S", "120"))
+
+
+def _garde_silence(proc, lignes, silence_s=SILENCE_S, pas_s=15.0):
+    """Itère `lignes` en notant l'heure de chaque ligne ; un fil tue `proc` après `silence_s` sans ligne."""
+    import threading
+    derniere = [time.monotonic()]
+
+    def surveiller():
+        while proc.poll() is None:
+            time.sleep(min(pas_s, silence_s))
+            if time.monotonic() - derniere[0] > silence_s and proc.poll() is None:
+                print(f"journal figé : aucune ligne depuis {int(silence_s)} s, relance du lecteur (#4153)",
+                      file=sys.stderr, flush=True)
+                proc.kill()
+                return
+    threading.Thread(target=surveiller, daemon=True).start()
+    for ligne in lignes:
+        derniere[0] = time.monotonic()
+        yield ligne
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--stdin", action="store_true")
@@ -117,8 +144,8 @@ def main() -> int:
         return 0
     proc = subprocess.Popen(["journalctl", "--namespace=*", "-u", "unbound", "-f", "-n", "0", "-o", "cat"], stdout=subprocess.PIPE, text=True, bufsize=1)
     signal.signal(signal.SIGTERM, lambda *_: proc.terminate())
-    suivre(proc.stdout, magasin, cl)
-    return proc.wait()
+    suivre(_garde_silence(proc, proc.stdout), magasin, cl)
+    return proc.wait() or 1                                       # flux fermé : toujours un échec, systemd relance
 
 
 if __name__ == "__main__":
