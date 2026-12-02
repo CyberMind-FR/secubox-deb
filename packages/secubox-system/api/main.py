@@ -557,7 +557,10 @@ def metrics_public():
     }
 
 
-@router.get("/services", dependencies=[Depends(require_lecture)])
+from secubox_core.compte_service import require_jwt_ou_compte, require_lecture_ou_compte  # noqa: E402  #4183
+_posture_lecture = require_lecture_ou_compte("posture-lecture")  # #4183 : lue aussi par la posture (compte posture-lecture, GET signé)
+
+@router.get("/services", dependencies=[Depends(_posture_lecture)])
 async def services():
     """Services list for dashboard (public)."""
     return {"services": [_svc_status(s) for s in SECUBOX_SERVICES]}
@@ -591,7 +594,9 @@ async def network():
 # journaux. Aucune de ces quatre n'est consommee par une page de www/ dans le
 # depot. Les autres routes du module (info, resources, metrics, services,
 # network) restent publiques : elles alimentent le tableau de bord Eye Remote.
-@router.get("/security", dependencies=[Depends(require_jwt)])
+_posture_jwt = require_jwt_ou_compte("posture-lecture")  # #4183 : lue aussi par la posture (compte posture-lecture, GET signé)
+
+@router.get("/security", dependencies=[Depends(_posture_jwt)])
 def security():
     """Posture pour le tableau de bord. Pare-feu : MESURE datée relevée par l'unité root (#3780), jamais une affirmation."""
     from .pare_feu import lire as _pare_feu      # noqa: PLC0415 — module léger, testé seul (#3780)

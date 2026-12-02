@@ -76,9 +76,11 @@ from . import auth
 #: Arbre root des clés publiques, HORS de /etc/secubox (qui appartient au compte secubox).
 DOSSIER_COMPTES_SERVICE = "/etc/secubox-comptes-service"
 #: Liste FERMÉE des comptes de service et de leur portée unique.
-COMPTES_SERVICE = {"ai-ban": "waf-ban", "ai-filtres": "waf-filtres", "garde": "garde-ban", "ai-lecture": "waf-lecture"}
+COMPTES_SERVICE = {"ai-ban": "waf-ban", "ai-filtres": "waf-filtres", "garde": "garde-ban", "ai-lecture": "waf-lecture",
+                   # #4183 : la posture de sécurité de la box (secubox-security-posture, utilisateur dédié) lit ses voisins.
+                   "posture-lecture": "posture-lecture"}
 #: Comptes dont le jeton est lié à la méthode et au chemin exact de la requête (#3720), et leurs méthodes permises.
-COMPTES_LIES_REQUETE = {"ai-lecture": frozenset({"GET"})}
+COMPTES_LIES_REQUETE = {"ai-lecture": frozenset({"GET"}), "posture-lecture": frozenset({"GET"})}
 _TAILLE_MAX_CHEMIN = 1024
 DUREE_MAX_S = 60
 DERIVE_S = 5
@@ -571,30 +573,71 @@ def _porteur_eddsa(jeton: str) -> bool:
     return not isinstance(entete, dict) or entete.get("alg") == ALGORITHME
 
 
-def require_lecture_ou_compte(compte: str) -> Callable[..., Any]:
-    """#3720 : garde de lecture qui admet aussi un compte de service lié à la requête (`COMPTES_LIES_REQUETE`,
-    ValueError sinon). Porteur EdDSA ou illisible ⇒ vérifié comme jeton de `compte` (portée, méthode, chemin, jti,
-    ≤ 60 s) ou 401 ; autre porteur ⇒ session valide exigée (401 sinon, pas de repli anonyme) ; aucun porteur ⇒
-    `auth.require_lecture` inchangé (cookie de session, tableau de bord LAN)."""
-    if compte not in COMPTES_LIES_REQUETE:
-        raise ValueError(f"compte de service non lié à la requête : {compte!r}")
-    garde_compte = garde_compte_service(compte)
+def _sujet_non_verifie(jeton: str) -> str:
+    """Le `sub` annoncé (NON vérifié) d'un porteur EdDSA : sert seulement à choisir la garde du compte, qui vérifie tout."""
+    try:
+        sub = jwt.decode(jeton, options={"verify_signature": False}).get("sub")
+    except (jwt.PyJWTError, ValueError, TypeError, AttributeError):
+        return ""
+    return sub if isinstance(sub, str) else ""
+
+
+def _garde_parmi(comptes: Tuple[str, ...]) -> Callable[..., Any]:
+    """#4183 : porteur EdDSA vérifié par la garde du compte qu'il annonce, s'il est dans `comptes` ; sinon la garde
+    du premier (qui refuse : sujet). Jamais de repli anonyme."""
+    for c in comptes:
+        if c not in COMPTES_LIES_REQUETE:
+            raise ValueError(f"compte de service non lié à la requête : {c!r}")
+    gardes = {c: garde_compte_service(c) for c in comptes}
+
+    async def verifier(request: Request, creds: HTTPAuthorizationCredentials) -> Dict[str, Any]:
+        sub = _sujet_non_verifie(creds.credentials)
+        return await gardes.get(sub, gardes[comptes[0]])(request, creds)
+    return verifier
+
+
+def require_jwt_ou_compte(*comptes: str) -> Callable[..., Any]:
+    """#4183 : route d'administration (`require_jwt`) qui admet AUSSI, en lecture, un compte de service lié à la
+    requête (GET + chemin exact, ≤ 60 s, jti unique). Porteur EdDSA ⇒ compte ; sinon `auth.require_jwt` inchangé."""
+    if not comptes:
+        raise ValueError("au moins un compte")
+    verifier = _garde_parmi(comptes)
 
     async def garde(request: Request,
                     creds: Optional[HTTPAuthorizationCredentials] = Depends(auth._bearer)) -> Dict[str, Any]:
         jeton = creds.credentials if creds is not None and creds.credentials else ""
         if jeton and _porteur_eddsa(jeton):
-            return await garde_compte(request, creds)
+            return await verifier(request, creds)
+        return await auth.require_jwt(request, creds)
+
+    garde.__name__ = "require_jwt_ou_" + "_".join(c.replace("-", "_") for c in comptes)
+    return garde
+
+
+def require_lecture_ou_compte(*comptes: str) -> Callable[..., Any]:
+    """#3720 : garde de lecture qui admet aussi un compte de service lié à la requête (`COMPTES_LIES_REQUETE`,
+    ValueError sinon). Porteur EdDSA ou illisible ⇒ vérifié comme jeton de `compte` (portée, méthode, chemin, jti,
+    ≤ 60 s) ou 401 ; autre porteur ⇒ session valide exigée (401 sinon, pas de repli anonyme) ; aucun porteur ⇒
+    `auth.require_lecture` inchangé (cookie de session, tableau de bord LAN)."""
+    if not comptes:
+        raise ValueError("au moins un compte")
+    verifier = _garde_parmi(comptes)
+
+    async def garde(request: Request,
+                    creds: Optional[HTTPAuthorizationCredentials] = Depends(auth._bearer)) -> Dict[str, Any]:
+        jeton = creds.credentials if creds is not None and creds.credentials else ""
+        if jeton and _porteur_eddsa(jeton):
+            return await verifier(request, creds)
         payload = await auth.require_lecture(request, creds)
         if jeton and payload.get("tableau_de_bord") and payload.get("sub") is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Porteur invalide",
                                 headers={"WWW-Authenticate": "Bearer"})
         return payload
 
-    garde.__name__ = f"require_lecture_ou_{compte.replace('-', '_')}"
+    garde.__name__ = "require_lecture_ou_" + "_".join(c.replace("-", "_") for c in comptes)
     return garde
 
 __all__ = ["DOSSIER_COMPTES_SERVICE", "COMPTES_SERVICE", "DUREE_MAX_S", "DERIVE_S", "ALGORITHME", "CLES_MAX",
            "REJEU_MAX", "TAILLE_MAX_CORPS", "RefusCompteService", "empreinte", "cles_publiques", "verifier_jeton", "frapper_jeton",
            "garde_compte_service", "require_ai_ban", "require_ai_filtres", "require_garde",
-           "COMPTES_LIES_REQUETE", "require_lecture_ou_compte"]
+           "COMPTES_LIES_REQUETE", "require_lecture_ou_compte", "require_jwt_ou_compte"]

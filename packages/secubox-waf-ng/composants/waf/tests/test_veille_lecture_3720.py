@@ -237,7 +237,8 @@ def test_routes_ai_lecture_get_seulement(v):
     for chemin in ROUTES_AI_LECTURE:
         route = next(r for r in v.w.app.routes if getattr(r, "path", None) == chemin)
         assert route.methods == {"GET"}, chemin
-        assert garde in [d.call for d in route.dependant.dependencies], chemin
+        gardes = [d.call for d in route.dependant.dependencies]
+        assert garde in gardes or (chemin == "/stats" and v.w._ia_ou_posture in gardes), chemin  # #4183
     # aucune route POST ni d'administration n'admet le jeton
     assert v.get("/history").status_code == 401 and v.get("/info").status_code == 401
     (v.t / "bans.jsonl").write_text("")

@@ -1,3 +1,9 @@
+secubox-waf-ng (1.74.4-1~trixie1) trixie; urgency=medium
+
+  * Route lue par la posture de sécurité admise aussi au compte de service posture-lecture (GET signé) (ref #4183).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 05:28:20 +0100
+
 secubox-waf-ng (1.74.3-1~trixie1) trixie; urgency=medium
 
   * Vue WAF : courbe en tranches de 24 h glissantes finissant au relevé, débit de requêtes analysées en ombre (relevé du compteur de sbxwaf toutes les 5 min, debit.jsonl) (ref #4179).

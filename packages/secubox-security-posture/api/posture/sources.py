@@ -25,6 +25,24 @@ import httpx
 
 RUN_DIR = "/run/secubox"
 DEFAULT_TIMEOUT = 3.0
+# #4183 : les routes de lecture des voisins sont gardées. La posture signe chaque GET avec le compte de service
+# `posture-lecture` (Ed25519, jeton lié à GET + chemin exact, 30 s, usage unique). Clé privée : root:secubox-security-posture
+# 0640, lue par le seul utilisateur dédié du service. Absente ou illisible : appel sans jeton (la sonde dira « inconnu »).
+CLE_PRIVEE = Path(os.environ.get("SECUBOX_POSTURE_CLE", "/etc/secubox/secrets/posture-lecture.pem"))
+COMPTE = "posture-lecture"
+
+
+def _entetes(chemin: str) -> dict:
+    try:
+        cle = CLE_PRIVEE.read_bytes()
+        from secubox_core.auth import nom_box_locale
+        from secubox_core.compte_service import frapper_jeton
+        import time
+        jeton = frapper_jeton(cle, COMPTE, aud=nom_box_locale(), corps=b"", maintenant=time.time(),
+                              methode="GET", chemin=chemin)
+    except Exception:  # noqa: BLE001 — sans clé ni nom de box : lecture anonyme, refusée et marquée inconnue
+        return {}
+    return {"Authorization": f"Bearer {jeton}"}
 
 
 async def _uds_get(sock: str, host: str, path: str,
@@ -32,7 +50,8 @@ async def _uds_get(sock: str, host: str, path: str,
     try:
         transport = httpx.AsyncHTTPTransport(uds=sock)
         async with httpx.AsyncClient(transport=transport, timeout=timeout) as client:
-            resp = await client.get(f"http://{host}{path}")
+            # Le chemin signé est celui que voit l'application cible (sans chaîne de requête).
+            resp = await client.get(f"http://{host}{path}", headers=_entetes(path.split("?")[0]))
             if resp.status_code != 200:
                 return False, None
             return True, resp.json()
