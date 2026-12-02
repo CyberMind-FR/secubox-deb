@@ -113,19 +113,25 @@ def cmd_appliquer() -> int:
     except ValueError as e:
         audit("nac_partages_refuse", raison=str(e))
         meurt(f"{e} — table vivante conservée")
-    pairs = {n for n in reseaux_wg() if n.prefixlen == 32}
+    # Un pair est joignable par le maillage s'il est couvert par un allowed-ips de wg-mesh : pair direct (/32) ou relayé par un
+    # autre nœud (gk2 couvre 10.10.0.0/24, #4242). Jamais une route large (préfixe < /16) : elle couvrirait n'importe quoi.
+    reseaux = [n for n in reseaux_wg() if n.prefixlen >= 16]
+
+    def joignable(ip: str) -> bool:
+        a = ipaddress.IPv4Address(ip)
+        return any(a in n for n in reseaux)
     retenus = []
     for p in voulus:
-        if p["actif"] and ipaddress.IPv4Network(p["pair"] + "/32") not in pairs:
+        if p["actif"] and not joignable(p["pair"]):
             audit("nac_partage_pair_absent", nom=p["nom"], pair=p["pair"])
-            print(f"[nac-partages] {p['nom']} : {p['pair']} n'est pas un pair de wg-mesh — non ouvert")
+            print(f"[nac-partages] {p['nom']} : {p['pair']} n'est pas joignable par wg-mesh — non ouvert")
             continue
         retenus.append(p)
     renvois_retenus = []
     for r in renvois:
-        if r["actif"] and ipaddress.IPv4Network(r["pair"] + "/32") not in pairs:
+        if r["actif"] and not joignable(r["pair"]):
             audit("nac_renvoi_pair_absent", nom=r["nom"], pair=r["pair"])
-            print(f"[nac-partages] renvoi {r['nom']} : {r['pair']} n'est pas un pair de wg-mesh — non ouvert")
+            print(f"[nac-partages] renvoi {r['nom']} : {r['pair']} n'est pas joignable par wg-mesh — non ouvert")
             continue
         renvois_retenus.append(r)
     rendu = P.rendu_nft(retenus, renvois_retenus)
