@@ -1676,7 +1676,9 @@ esac
 # ne restait que 4230 MiB de ROOT pour un profil lite de 5010 MiB.
 # Jusqu'a 8192 MiB inclus pour lite et isp : l'isp de la MOCHAbin (8G) a besoin de 5824 MiB pour 5184 utilisables sur ROOT (alpha.10).
 if (( IMG_MIB < 8192 )) || { (( IMG_MIB == 8192 )) && [[ "${PROFILE_TAG}" != "full" ]]; }; then
-  ESP_MIB=256
+  # 512 et non 256 (#4229, bêta 2) : DTB sur mesure (~129 Mio) + deux noyaux et leurs initrd ne tenaient pas
+  # dans 256 ; /boot plein = noyau à moitié configuré et mises à jour bloquées (gk1/gk2 20/11, gk7 02/12).
+  ESP_MIB=512
   DATA_MIB=512
   log "Image petite (${IMG_MIB} MiB) — parts reduites : ESP ${ESP_MIB}, DATA ${DATA_MIB}"
 else

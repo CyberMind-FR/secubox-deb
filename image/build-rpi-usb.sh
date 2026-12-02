@@ -1393,10 +1393,12 @@ rm -f "${IMG_FILE}" "${IMG_FILE}.gz"
 truncate -s "${IMG_SIZE}" "${IMG_FILE}"
 
 # Partition: MBR with boot + root
+# /boot/firmware de 1 Gio (#4229, bêta 2) : 256 Mio étaient pleins dès deux noyaux + initrd (gk7, 02/12),
+# initrd copié tronqué et linux-image à moitié configuré.
 parted -s "${IMG_FILE}" \
   mklabel msdos \
-  mkpart primary fat32 1MiB 257MiB \
-  mkpart primary ext4 257MiB 100% \
+  mkpart primary fat32 1MiB 1025MiB \
+  mkpart primary ext4 1025MiB 100% \
   set 1 boot on
 
 # Setup loop device
