@@ -1,3 +1,10 @@
+secubox-waf-ng (1.75.0-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf reconstruit depuis toolbox-ng 0.23.0 : amonts HTTPS déclarés par route
+    (/etc/secubox/waf/amonts-tls.json, certificat non vérifié seulement si déclaré, Host conservé) (ref #4239).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 16:58:53 +0100
+
 secubox-waf-ng (1.74.9-1~trixie1) trixie; urgency=medium
 
   * Le WireGuard du maillage venant d un pair connu n est jamais coupé par un ban (marque 0x00100000 posée par secubox-p2p, respectée par les chaînes de ban sbxwaf, blocs, meshban) ; le web de l adresse bannie reste bloqué (ref #4217).
