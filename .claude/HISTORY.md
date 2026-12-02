@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Série corrective bêta 1 : images RPi (closes #3523, closes #3524, closes #3525)
+
+- Validés par le propriétaire (02/12) : #3523 écran DSI au premier démarrage, #3525 Plymouth sur LCD DSI avec le dé.
+- #3524 : corrigé par PR #3538 (secubox-bootmenu sans [Install], lancé à la main seulement, TimeoutStartSec=30) ; gk7 (RPi4 LCD) 02/12 : unité disabled, absente de systemd-analyze blame, box en service depuis 5 jours.
+
 ## 2026-12-02 — ytsas : refus cookies sans boucle yt-dlp, vérifié en production (closes #4055)
 
 - Correctif fusionné le 28/11 (PR #4056 : cache négatif des refus d'auth, yt-dlp tué en groupe, radio sans sonde). gk2 02/12 : ytsas 0.8.13, radio 0.2.5 ; 0 POST /api/v1/ytsas/add dans les journaux courants, aucun yt-dlp en cours.
