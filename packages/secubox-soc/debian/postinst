@@ -1,6 +1,13 @@
 #!/bin/sh
 set -e
 if [ "$1" = "configure" ]; then
+    # #4250 : contrôle du sudoers livré, avec le visudo de la box. Invalide : renommé avec un point (sudo ignore ces
+    # fichiers dans sudoers.d), donc sudo n'est jamais cassé.
+    F=/etc/sudoers.d/secubox-soc-journal-sobre
+    if [ -f "$F" ] && command -v visudo >/dev/null 2>&1 && ! visudo -cf "$F" >/dev/null 2>&1; then
+        mv -f "$F" "$F.refuse-par-visudo"
+        echo "secubox-soc : sudoers journal-sobre refusé par visudo, mis de côté" >&2
+    fi
     # base d'état SADE (#3839) : répertoire propre à l'utilisateur du service
     install -d -o secubox -g secubox -m 0750 /var/lib/secubox/soc || true
     systemctl daemon-reload

@@ -21,5 +21,10 @@ override_dh_auto_install:
 	# #4139 : journal sobre — LogLevelMax=notice sur les oneshot fréquents, pas de session PAM pour le sudo des services
 	grep -v '^\s*\(#\|$$\)' journal-sobre/unites | while read -r u; do \
 	  install -D -m 644 journal-sobre/90-secubox-journal-sobre.conf debian/secubox-soc/usr/lib/systemd/system/$$u.service.d/90-secubox-journal-sobre.conf; done
-	visudo -cf journal-sobre/sudoers
+	# #4250 : le visudo de l'hôte de construction (CI) peut être plus ancien que celui de trixie et ignorer pam_session ;
+	# dans ce seul cas le contrôle est laissé au postinst (visudo de la box). Toute autre erreur arrête la construction.
+	out=$$(visudo -cf journal-sobre/sudoers 2>&1) || { \
+	  if printf '%s\n' "$$out" | grep -q "unknown setting: 'pam_session'" && [ "$$(printf '%s\n' "$$out" | grep -c 'syntax error')" = 1 ]; then \
+	    echo "visudo de l'hote trop ancien (pam_session) : controle laisse au postinst"; \
+	  else printf '%s\n' "$$out"; exit 1; fi; }
 	install -D -m 440 journal-sobre/sudoers debian/secubox-soc/etc/sudoers.d/secubox-soc-journal-sobre
