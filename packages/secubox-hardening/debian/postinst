@@ -76,6 +76,12 @@ PY
             rm -f "$tmp"
         fi
 
+        # Interface de confiance côté box opérateur (#4216) : LAN accepté en bloc, Internet limité aux ports publics.
+        # Après la reprise des interfaces ci-dessus ; un refus ne change rien et n'arrête pas l'installation.
+        if command -v nft >/dev/null 2>&1 && [ -x /usr/sbin/secubox-confiance-entree ]; then
+            /usr/sbin/secubox-confiance-entree appliquer || echo "secubox-hardening: confiance d'entrée non restreinte (voir ci-dessus)" >&2
+        fi
+
         # Fragment nftables des leurres de messagerie (#3924) : validé avant d'être posé, jamais chargé ici.
         /usr/sbin/secubox-fragment-leurres || true
 
