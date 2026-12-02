@@ -475,6 +475,10 @@
    "espace": "surveillance",
    "objet": "ALERT"
   },
+  "soc-vue-ensemble": {
+   "espace": "surveillance",
+   "objet": "ALERT"
+  },
   "status": {
    "espace": "surveillance",
    "objet": "BOX"
