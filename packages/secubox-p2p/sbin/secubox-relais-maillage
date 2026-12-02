@@ -1484,6 +1484,27 @@ audit_amont() {   # audit_amont <evenement> <hôte> <ip> <port> <tls> <verifier>
         "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" "$4" "$5" "$6" >> "$AUDIT" 2>/dev/null || true
 }
 
+# #4244 : un hôte amont doit être exclu de l'administration par IP (hotes-amont.lst de haproxyctl) AVANT d'être
+# servi. `haproxyctl generate` valide (haproxy -c) et laisse la cfg vivante intacte en cas d'échec ; ici, en cas
+# d'échec, routes et amonts TLS reviennent à leur état d'avant (sbxwaf ne sert jamais un hôte non exclu).
+amont_appliquer() {   # amont_appliquer <copie-routes> <copie-amonts> [--allow-shrink]
+    local cr="$1" ca="$2"; shift 2
+    if SECUBOX_WAF_ROUTES="$ROUTES" haproxyctl generate "$@" >/dev/null && haproxyctl reload >/dev/null; then
+        rm -f "$cr" "$ca"
+        systemctl reload secubox-waf-ng 2>/dev/null || true
+        return 0
+    fi
+    if [ -f "$cr" ]; then mv -f "$cr" "$ROUTES"; else rm -f "$ROUTES"; fi
+    if [ -f "$ca" ]; then mv -f "$ca" "$AMONTS_TLS"; else rm -f "$AMONTS_TLS"; fi
+    SECUBOX_WAF_ROUTES="$ROUTES" haproxyctl generate "$@" >/dev/null 2>&1 || true
+    return 1
+}
+
+amont_copier() {   # amont_copier <fichier> <copie> : copie de retour arrière (absente si le fichier l'est)
+    rm -f "$2"
+    [ ! -f "$1" ] || cp -p "$1" "$2"
+}
+
 cmd_amont() {
     local hote="${1:-}" ip="${2:-}" port="${3:-}" tls=false verifier=true sni=""
     shift 3 2>/dev/null || meurt "usage : amont <hôte> <ip-maillée> <port> [--tls] [--certificat-non-verifie] [--sni <nom>]"
@@ -1502,9 +1523,12 @@ cmd_amont() {
     port_valide "$port" || meurt "port invalide : « $port »"
     [ "$tls" = true ] || { [ "$verifier" = true ] && [ -z "$sni" ]; } || meurt "--certificat-non-verifie et --sni exigent --tls"
     pair_du_maillage "$ip" || meurt "$ip n'est pas un pair de wg-mesh sur ce nœud"
+    amont_copier "$ROUTES" "$ROUTES.avant-amont"; amont_copier "$AMONTS_TLS" "$AMONTS_TLS.avant-amont"
     # amonts-tls.json AVANT les routes : sbxwaf relit les deux quand les routes changent.
     if [ "$tls" = true ]; then amonts_tls_ecrire "$hote" "$verifier" "$sni"; else amonts_tls_ecrire "$hote"; fi
     routes_ecrire "$hote" "$ip" "$port"
+    amont_appliquer "$ROUTES.avant-amont" "$AMONTS_TLS.avant-amont" \
+        || meurt "HAProxy n'a pas rechargé : route $hote retirée (exclusion de l'administration non posée)"
     audit_amont amont_pose "$hote" "$ip" "$port" "$tls" "$verifier"
     local schema=http; [ "$tls" = true ] && schema=https
     log "route sbxwaf : $hote → $schema://$ip:$port$([ "$verifier" = false ] && echo ' (certificat non vérifié, déclaré)')"
@@ -1515,6 +1539,10 @@ cmd_retirer_amont() {
     hote_amont_valide "$hote" || meurt "hôte invalide : « $hote »"
     amonts_tls_ecrire "$hote"
     routes_ecrire "$hote"
+    # Retrait : l'exclusion devient superflue ; un échec la laisse en place (sûr), la route reste retirée.
+    SECUBOX_WAF_ROUTES="$ROUTES" haproxyctl generate --allow-shrink >/dev/null && haproxyctl reload >/dev/null \
+        || log "génération HAProxy refusée : l'exclusion de $hote reste jusqu'au prochain « haproxyctl generate »"
+    systemctl reload secubox-waf-ng 2>/dev/null || true
     audit_amont amont_retire "$hote" "" 0 false true
     log "route sbxwaf retirée : $hote"
 }

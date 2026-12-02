@@ -2118,6 +2118,10 @@ func main() {
 			r.mu.RUnlock()
 			return n
 		}())
+		// #4244 : SIGHUP force la relecture des routes ET des amonts TLS (échange atomique,
+		// ancien jeu gardé sur erreur). Toujours enregistré quand --routes est donné : un
+		// SIGHUP n'arrête plus sbxwaf (#2629), même sans le réparateur nft plus haut.
+		ecouterSIGHUPRoutes(r)
 	} else {
 		// No routes file: answer 421 to every request (smoke-test / dev mode).
 		srv.routeLookup = func(host string) (string, int, bool) {

@@ -1,3 +1,13 @@
+secubox-haproxy (1.14.7-1~trixie1) trixie; urgency=high
+
+  * SÉCURITÉ (ref #4244) : un hôte routé par sbxwaf (haproxy-routes.json, amonts-tls.json) n'est plus jamais envoyé
+    à l'administration (webui_direct) ni redirigé par l'accès LAN par IP/nom local. Un pair qui relaie en masquerade
+    (source 10.10.0.x, Host = IP publique du client) exposait sinon l'administration à tout visiteur. generate écrit
+    /etc/haproxy/hotes-amont.lst (un hôte validé par ligne, atomique) et pose « acl hote_amont » + « !hote_amont » ;
+    liste vide : cfg inchangée. SECUBOX_WAF_ROUTES surcharge le chemin des routes.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 17:18:43 +0100
+
 secubox-haproxy (1.14.6-1~trixie1) trixie; urgency=medium
 
   * Relais ACME vers plusieurs nœuds (ref #4231) : [acme] relais accepte plusieurs entrées « IP » (port 80) ou « IP:port » (IPv4 privées, port 1-65535, sans doublon) ; un défi inconnu ici est essayé sur chaque nœud dans l'ordre jusqu'à un 200 (chaîne de backends HAProxy à deux serveurs, retry-on 404). Relais hors port 80 : Host remplacé pour le default_server :9080 du nœud. Un seul relais en port 80 : cfg inchangée.

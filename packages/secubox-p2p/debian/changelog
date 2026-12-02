@@ -1,3 +1,11 @@
+secubox-p2p (1.25.1-1~trixie1) trixie; urgency=high
+
+  * secubox-relais-maillage amont / retirer-amont : régénèrent HAProxy (exclusion de l'hôte amont de l'administration,
+    haproxyctl generate validé par haproxy -c) puis rechargent sbxwaf ; échec à la pose = routes et amonts TLS remis
+    à leur état d'avant, aucune trace « amont_pose » (ref #4244).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 17:18:43 +0100
+
 secubox-p2p (1.25.0-1~trixie1) trixie; urgency=medium
 
   * secubox-relais-maillage amont/retirer-amont : route sbxwaf seule vers un pair maillé, hôte nom ou IPv4, amont HTTPS déclaré (--tls, --certificat-non-verifie pour cette route seule, --sni), auditée (ref #4239).

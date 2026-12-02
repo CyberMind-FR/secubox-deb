@@ -1014,8 +1014,59 @@ _lignes_effacer_verdicts() {
     done
 }
 
+# HOTES AMONT DU MAILLAGE (#4244, constat #4239). Un hote route par sbxwaf (haproxy-routes.json, amonts-tls.json :
+# amont maille, relais d'un pair) arrive souvent d'une source privee (10.10.0.x : un pair relaie en masquerade) avec
+# pour Host l'IP publique du client. Sans exclusion, hote_ip + src_privee l'enverraient a l'administration
+# (webui_direct) : tout visiteur exterieur l'atteindrait. La liste est declarative, refaite a chaque generate :
+# un hote par ligne, valide (nom DNS ou IPv4), sans port. Vide : aucune ligne de plus dans la cfg.
+WAF_ROUTES_JSON="${SECUBOX_WAF_ROUTES:-/etc/secubox/waf/haproxy-routes.json}"
+HOTES_AMONT="$CONFIG_DIR/hotes-amont.lst"
+
+# _ecrire_hotes_amont : (re)ecrit $HOTES_AMONT de facon atomique ; affiche le nombre d'hotes.
+_ecrire_hotes_amont() {
+    python3 - "$WAF_ROUTES_JSON" "$(dirname "$WAF_ROUTES_JSON")/amonts-tls.json" "$HOTES_AMONT" <<'PY'
+import json, os, re, sys
+routes, amonts, sortie = sys.argv[1:4]
+valide = re.compile(r"^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)*[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9])?$")
+hotes = set()
+for chemin in (routes, amonts):
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            d = json.load(f)
+    except FileNotFoundError:
+        continue
+    except (OSError, ValueError) as e:
+        print(f"hotes-amont : {chemin} illisible ({e}), ignore", file=sys.stderr)
+        continue
+    if not isinstance(d, dict):
+        continue
+    for h in d:
+        h = str(h).strip().lower()
+        if h.count(":") == 1:
+            h = h.split(":", 1)[0]
+        if h and len(h) <= 253 and valide.match(h):
+            hotes.add(h)
+tmp = sortie + ".sbxtmp"
+with open(tmp, "w", encoding="utf-8") as f:
+    f.writelines(h + "\n" for h in sorted(hotes))
+os.chmod(tmp, 0o644)
+os.replace(tmp, sortie)
+print(len(hotes))
+PY
+}
+
 cmd_generate() {
     log "Generating HAProxy configuration..."
+
+    # #4244 : hotes amont exclus de l'administration par adresse IP / nom local.
+    mkdir -p "$CONFIG_DIR"
+    local _nb_amont _acl_amont="" _non_amont=""
+    _nb_amont=$(_ecrire_hotes_amont) || { error "liste des hotes amont non ecrite ($HOTES_AMONT)"; return 1; }
+    if [ "${_nb_amont:-0}" -gt 0 ]; then
+        _acl_amont="    acl hote_amont req.hdr(host),field(1,:),lower -m str -f $HOTES_AMONT
+"
+        _non_amont=" !hote_amont"
+    fi
 
     local http_port=$(cle_conf http_port 80)
     local https_port=$(cle_conf https_port 443)
@@ -1164,8 +1215,10 @@ EOF
     acl hote_local hdr(host) -i secubox.local localhost
     acl hote_local hdr(host) -m reg -i ^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.local(:[0-9]+)?$
     acl src_privee src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8
-    redirect scheme https code 301 if src_privee hote_ip !is_acme_challenge or src_privee hote_local !is_acme_challenge
 EOF
+    printf '%s' "$_acl_amont" >> "$out"
+    printf '    redirect scheme https code 301 if src_privee hote_ip%s !is_acme_challenge or src_privee hote_local%s !is_acme_challenge\n' \
+        "$_non_amont" "$_non_amont" >> "$out"
 
     # Add ACLs and use_backend rules for vhosts
     if [ -f "$CONF_PATH" ]; then
@@ -1276,8 +1329,10 @@ EOF
     acl hote_local hdr(host) -i secubox.local localhost
     acl hote_local hdr(host) -m reg -i ^[a-z0-9]([a-z0-9-]*[a-z0-9])?\.local(:[0-9]+)?$
     acl src_privee src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8
-    use_backend webui_direct if src_privee hote_ip or src_privee hote_local
 EOF
+    # #4244 : un hote amont (relaye par un pair, Host = IP publique du client) va a sbxwaf, jamais a l'admin.
+    printf '%s' "$_acl_amont" >> "$out"
+    printf '    use_backend webui_direct if src_privee hote_ip%s or src_privee hote_local%s\n' "$_non_amont" "$_non_amont" >> "$out"
 
     # HTTPS vhost rules (same pattern)
     if [ -f "$CONF_PATH" ]; then

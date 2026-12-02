@@ -118,6 +118,14 @@ Un nœud du LAN qui héberge ses propres vhosts derrière la box exposée (gk3 d
    route locale, `haproxyctl noeud list` pour l'état ; ou `[[tls_relais]]` pour transmettre une
    sous-zone entière sans déchiffrer (le nœud porte alors ses certificats).
 
+### Hôtes amont exclus de l'administration (#4244)
+
+L'accès LAN par IP ou nom `.local` (source privée) mène à l'administration. Un hôte routé par sbxwaf
+(`/etc/secubox/waf/haproxy-routes.json`, `amonts-tls.json`) en est exclu : un pair qui relaie en
+masquerade arrive d'une source privée avec pour Host l'IP publique du client. `generate` écrit
+`/etc/haproxy/hotes-amont.lst` (un hôte validé par ligne) et pose `acl hote_amont` / `!hote_amont` ;
+liste vide, cfg inchangée. `secubox-relais-maillage amont` régénère d'office.
+
 ## API Endpoints
 
 - `GET /api/v1/haproxy/status` - Module status
