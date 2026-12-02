@@ -9,6 +9,17 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — POC routage maillé souple : la FreedomBox du client servie par le WAF de gk1 via gk7 (closes #4239, closes #4242, closes #4244, closes #4246, closes #4248)
+- Chemin validé depuis Internet : https://82.65.224.119:8443/ → Freebox client (redirection 8443 → gk7, DMZ intacte vers .24)
+  → gk7 renvoi nft (masquerade) → maillage → gk1 entrée dédiée 10.10.0.8:8443 (pair 10.10.0.2 seul) → sbxwaf → maillage
+  → gk7 partage → FreedomBox 192.168.1.24:443 : 302 puis 200 /freedombox ; Host forgé → 421 (anomalie notée).
+- gk7 : routage seul (nac 3.10.2), aucun HAProxy ni WAF ; gk1 : frontal à la gk3 (haproxyctl frontal), haproxy 1.14.9,
+  p2p 1.25.1, waf-ng 1.75.1 (amonts HTTPS, rechargement des routes).
+- Faille trouvée et fermée avant exposition : Host IP + source privée menait à l'admin de gk1 → entrée maillée dédiée.
+- Limites : visiteurs vus comme 10.10.0.2 (pas de ban par visiteur), certificat par défaut de gk1 ; DMZ client → gk7 au
+  déménagement de gk1 (#4214). Copies de clés de gk2 sur gk1 (/data) : effacement à arbitrer.
+- Release v3.0.0-beta.2 : secubox-soc amd64 non construit (visudo CI, pam_session) → corrigé #4250 (soc 1.24.6), hors étiquette.
+
 ## 2026-12-02 — Parité des nœuds, gk1 libéré, gk7 débloqué (closes #4223, closes #4224, closes #4227)
 - gk1 → gk6 : meet et peertube migrés (coupure 201 s), routes gk2 basculées, secrets copiés sans lecture, autostart gk6
   (lxcpath /data/lxc, searxng gardé arrêté) ; usage réel visio + PeerTube validé par le propriétaire.
