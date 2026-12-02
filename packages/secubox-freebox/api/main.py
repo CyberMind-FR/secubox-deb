@@ -10,6 +10,8 @@
   GET  /connexion       état de la connexion Internet, IPv6 délégué
   GET  /pare-feu        pare-feu IPv6 et exceptions
   GET  /redirections    redirections de ports IPv4
+  POST /redirections   pose une redirection {proto, port_externe, ip_lan, port_local, commentaire, confirme:true} (administrateur, #4209)
+  DELETE /redirections/{id}  retire une redirection « SecuBox : » (administrateur, #4209)
   POST /autoriser       demande d'autorisation       (administrateur : require_jwt)
   POST /revoquer        oublier l'autorisation       (administrateur)
   GET  /explorer        lecture brute d'un chemin    (administrateur)
@@ -26,6 +28,7 @@ import re
 
 from fastapi import Depends, FastAPI, Query
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from secubox_core.auth import require_jwt, require_lecture
 
@@ -109,6 +112,28 @@ def pare_feu():
 @app.get("/redirections", dependencies=[Depends(require_lecture)])
 def redirections():
     return _repondre(lambda: {"redirections": _service.redirections()})
+
+
+class CorpsRedirection(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    proto: str = Field(pattern="^(tcp|udp)$")
+    port_externe: int = Field(ge=1, le=65535)
+    ip_lan: str = Field(max_length=15)
+    port_local: int = Field(ge=1, le=65535)
+    commentaire: str = Field(default="", max_length=60)
+    confirme: bool
+
+
+@app.post("/redirections", dependencies=[Depends(require_jwt)])
+def poser_redirection(corps: CorpsRedirection):
+    if corps.confirme is not True:
+        return JSONResponse({"erreur": "Confirmation explicite requise."}, status_code=400)
+    return _repondre(lambda: _service.poser_redirection(corps.proto, corps.port_externe, corps.ip_lan, corps.port_local, corps.commentaire))
+
+
+@app.delete("/redirections/{ident}", dependencies=[Depends(require_jwt)])
+def retirer_redirection(ident: int):
+    return _repondre(lambda: _service.retirer_redirection(ident))
 
 
 @app.post("/autoriser", dependencies=[Depends(require_jwt)])
