@@ -5,7 +5,7 @@
 
 """secubox-system — System Hub with Role-Based Access Control (systemd DBus + psutil)"""
 from fastapi import FastAPI, APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictBool, StrictInt
 from secubox_core.auth import router as auth_router, require_jwt
 from secubox_core.config import get_board_info
 from secubox_core.logger import get_logger
@@ -13,6 +13,7 @@ from secubox_core.kiosk import (
     kiosk_status as _kiosk_status,
     kiosk_enable as _kiosk_enable,
     kiosk_disable as _kiosk_disable,
+    kiosk_veille as _kiosk_veille,
     detect_board_type,
     get_board_profile,
     get_board_capabilities,
@@ -1457,6 +1458,22 @@ async def kiosk_disable_endpoint(user=Depends(require_jwt)):
     if result["success"]:
         log.info("Kiosk mode disabled")
     return result
+
+
+class KioskVeille(BaseModel):
+    """Veille automatique du kiosque (#3489) : bornes revérifiées par secubox_core.kiosk et par le script root."""
+    model_config = {"extra": "forbid"}
+    actif: StrictBool
+    ecran_min: StrictInt = Field(5, ge=1, le=1439)
+    arret_min: StrictInt = Field(30, ge=2, le=1440)
+
+
+@router.post("/kiosk/veille")
+async def kiosk_veille_endpoint(corps: KioskVeille, user=Depends(require_jwt)):
+    """Règle la veille du kiosque (gel sous le dé, puis arrêt). Administrateur réel seulement."""
+    if corps.ecran_min >= corps.arret_min:
+        raise HTTPException(400, "ecran_min doit être inférieur à arret_min")
+    return _kiosk_veille(corps.actif, corps.ecran_min, corps.arret_min)
 
 
 # ══════════════════════════════════════════════════════════════════

@@ -1,3 +1,9 @@
+secubox-kiosk (1.2.4-1~trixie1) trixie; urgency=medium
+
+  * Veille du kiosque en option (désactivée par défaut) : dé 3D puis gel de Chromium après ecran_min, arrêt après arret_min, réveil au clavier/souris/tactile, reconnexion automatique (ref #3489).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 08:19:14 +0100
+
 secubox-kiosk (1.2.3-1~trixie1) trixie; urgency=medium
 
   * Console sans mot de passe aussi sans secubox-webos : secret créé au lancement du kiosque (ref #3488).

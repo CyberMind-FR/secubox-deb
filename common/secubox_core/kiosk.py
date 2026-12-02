@@ -35,6 +35,38 @@ KIOSK_SETUP_SCRIPT = Path("/usr/sbin/secubox-kiosk-setup")
 KIOSK_ABSENT = "Le paquet secubox-kiosk n'est pas installé : apt install secubox-kiosk"
 # Sortie de l'unite root secubox-kiosk-setup@<action>.service (voir _lance_setup).
 KIOSK_SETUP_LOG = Path("/run/secubox/kiosk-setup.log")
+# Veille automatique (#3489) : réglages écrits par secubox-kiosk-setup, état écrit par secubox-kiosk-veille.service.
+KIOSK_TOML = Path("/etc/secubox/kiosk.toml")
+KIOSK_VEILLE_ETAT = Path("/run/secubox/kiosk-veille.json")
+VEILLE_ECRAN_DEFAUT, VEILLE_ARRET_DEFAUT, VEILLE_BORNE_MAX = 5, 30, 1440
+
+
+def veille_valide(actif, ecran_min, arret_min) -> bool:
+    """Bornes de la veille : 1 <= ecran_min < arret_min <= 1440, entiers (jamais de booléen)."""
+    entiers = all(isinstance(x, int) and not isinstance(x, bool) for x in (ecran_min, arret_min))
+    return isinstance(actif, bool) and entiers and 1 <= ecran_min < arret_min <= VEILLE_BORNE_MAX
+
+
+def veille_status() -> dict:
+    """{actif, ecran_min, arret_min, etat}. Fichier absent ou invalide = inactif (jamais de veille par erreur)."""
+    import json
+    import tomllib
+    actif, ecran, arret = False, VEILLE_ECRAN_DEFAUT, VEILLE_ARRET_DEFAUT
+    try:
+        with open(KIOSK_TOML, "rb") as f:
+            v = tomllib.load(f).get("veille") or {}
+        a, e, r = v.get("actif", False), v.get("ecran_min", ecran), v.get("arret_min", arret)
+        if veille_valide(a, e, r):
+            actif, ecran, arret = a, e, r
+    except (OSError, ValueError, AttributeError):
+        pass
+    etat = "inactif"
+    if actif:
+        try:
+            etat = str(json.loads(KIOSK_VEILLE_ETAT.read_text()).get("etat", "inconnu"))[:16]
+        except (OSError, ValueError, AttributeError):
+            etat = "inconnu"
+    return {"actif": actif, "ecran_min": ecran, "arret_min": arret, "etat": etat}
 
 
 def kiosk_status() -> dict:
@@ -89,6 +121,7 @@ def kiosk_status() -> dict:
         "mode": mode if enabled else "disabled",
         "service_active": service_active,
         "service_enabled": service_enabled,
+        "veille": veille_status(),
     }
 
 
@@ -215,6 +248,29 @@ def kiosk_disable() -> dict:
         return {"success": False, "error": "Disable timed out"}
     except Exception as e:
         return {"success": False, "error": str(e)}
+
+
+def kiosk_veille(actif: bool, ecran_min: int, arret_min: int) -> dict:
+    """Règle la veille automatique du kiosque (#3489) par `secubox-kiosk-setup veille` (root : unité
+    secubox-kiosk-setup@veille-on-<e>-<a>.service ou @veille-off.service)."""
+    if not veille_valide(actif, ecran_min, arret_min):
+        return {"success": False, "error": "Bornes : 1 <= ecran_min < arret_min <= 1440"}
+    if not KIOSK_SETUP_SCRIPT.exists():
+        return {"success": False, "error": KIOSK_ABSENT}
+    if actif:
+        action, args = f"veille-on-{ecran_min}-{arret_min}", ["veille", "on", "--ecran", str(ecran_min), "--arret", str(arret_min)]
+    else:
+        action, args = "veille-off", ["veille", "off", "--ecran", str(ecran_min), "--arret", str(arret_min)]
+    try:
+        code, error = _lance_setup(action, args, 60)
+    except subprocess.TimeoutExpired:
+        return {"success": False, "error": "Setup timed out"}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
+    if code == 0:
+        log.info("Veille du kiosque : actif=%s ecran=%s arret=%s", actif, ecran_min, arret_min)
+        return {"success": True, "error": None, "veille": {"actif": actif, "ecran_min": ecran_min, "arret_min": arret_min}}
+    return {"success": False, "error": error}
 
 
 # ══════════════════════════════════════════════════════════════════

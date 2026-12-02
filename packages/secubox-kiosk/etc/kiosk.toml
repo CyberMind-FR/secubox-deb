@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Kiosque SecuBox. Se règle dans le System Hub (Mode kiosque) ou par « secubox-kiosk-setup veille ».
+[veille]
+# Désactivée par défaut. Bornes : 1 <= ecran_min < arret_min <= 1440 ; valeur invalide = veille inactive.
+actif = false
+ecran_min = 5
+arret_min = 30

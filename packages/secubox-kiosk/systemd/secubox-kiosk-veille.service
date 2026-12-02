@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# SecuBox :: veille automatique du kiosque (#3489), désactivée par défaut (activée par « secubox-kiosk-setup veille on »).
+# ROOT nécessaire : lecture de /dev/input/event* (lisible = activité, octets jetés sans décodage), systemctl freeze/thaw/stop/start
+# de secubox-kiosk.service, rétroéclairage (/sys/class/backlight) ; xset est lancé SOUS le compte secubox-kiosk (CAP_SETUID/SETGID).
+# Exceptions au socle (RULES-CODE § 10) : pas de PrivateDevices (périphériques d'entrée, bornés par DevicePolicy/DeviceAllow),
+# pas de ProtectKernelTunables (rend /sys en lecture seule : rétroéclairage et fb0/blank), pas de PrivateTmp (socket X /tmp/.X11-unix).
+[Unit]
+Description=SecuBox kiosque : veille automatique (Chromium gelé sous le dé, puis écran éteint et arrêt)
+After=secubox-kiosk.service
+ConditionPathExists=/usr/sbin/secubox-kiosk-setup
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/secubox-kiosk-veille
+Restart=on-failure
+RestartSec=10
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=-/run/secubox -/var/log/secubox
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+DevicePolicy=closed
+DeviceAllow=char-input r
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_KILL CAP_SETUID CAP_SETGID
+MemoryMax=64M
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target
