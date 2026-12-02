@@ -92,10 +92,16 @@
         for (var i = 0; i < tous.length; i++) if (/^\s*[⟳↻]?\s*(Actualiser|Rafraîchir)\s*$/i.test(tous[i].textContent || '')) return tous[i];
         return null;
     }
-    function frais(k) {
-        if (!anciennes[k]) return;
+    function regle(k) {
+        // Réponse définitive (fraîche ou erreur non 5xx) : la clé n'est plus « ancienne ».
+        if (!anciennes[k]) return false;
         delete anciennes[k]; nbAnciennes--;
-        if (nbAnciennes > 0 || relance) return;
+        if (nbAnciennes > 0) return false;
+        if (relance) { retirerNote(); return false; }
+        return true;
+    }
+    function frais(k) {
+        if (!regle(k)) return;
         relance = true;
         var b = boutonActualiser();
         if (typeof W.sbxRafraichir === 'function') { retirerNote(); W.sbxRafraichir(); }
@@ -121,6 +127,8 @@
                 return r;
             }
             if (r.status >= 500 && v) { ancienne(k, v, 'panne'); return reponse(v); }
+            recus[k] = true;
+            if (regle(k)) { relance = true; retirerNote(); }
             return r;
         }, function (e) {
             if (v) { ancienne(k, v, 'panne'); return reponse(v); }
