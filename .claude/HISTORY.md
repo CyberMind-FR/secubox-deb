@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — Veille du kiosque (closes #3489) ; System Hub paquets et boutons aurore (closes #4199)
+
+- #3489 (PR #4198) : secubox-core 1.8.54, kiosk 1.2.4, system 1.14.7, hub 1.13.9. Veille en option (off par défaut) : dé 3D (/shared/veille-kiosque.js, port 9078) puis gel systemctl freeze à ecran_min, écran éteint + arrêt à arret_min, réveil clavier/souris/tactile, reconnexion automatique (consigne du propriétaire). Activité = /dev/input lisible, octets jetés sans décodage. gk2 installé (veille off, pas d'écran) ; gk7 installé, veille ACTIVE 5/30 pour le test. VALIDATION : NON TESTÉE à l'écran (gk7 ou gk4). Dette : profil AppArmor de secubox-kiosk-veille.
+- #4199 (PR #4200) : system 1.14.8 — /packages ne compte que ii/hi (gk7 : 27 → 25, rc/it à part), « ↑ mise à jour » par ligne, boutons aurore boréale. gk2 et gk7 installés.
+
 ## 2026-12-02 — Lecteurs du journal d'Unbound : garde de silence (closes #4153)
 
 - Constat 02/12 : webfilter-feed figé depuis le 30/11 (27 ms CPU pour 1 164 lignes Unbound/min, webfilter.db non écrite depuis le 30/11 01:01), même panne que dnsfeed le 30/11 (journalctl --namespace=* -f figé après rotation).
