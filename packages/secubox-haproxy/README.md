@@ -66,7 +66,7 @@ Toute cible doit être une IPv4 privée (RFC 1918), sinon `generate` ou la comma
 
 ```toml
 [acme]
-relais = ["192.168.1.9"]          # une seule adresse
+relais = ["192.168.1.9", "10.10.0.8:9080"]   # gk2 : « IP » (port 80) ou « IP:port », essayés dans l'ordre
 
 [[tls_relais]]
 suffixe = ".gk3.secubox.in"
@@ -75,9 +75,19 @@ actif = true
 proxy = false                     # true : send-proxy-v2 (le nœud doit porter accept-proxy)
 ```
 
-- **Relais ACME** : `backend acme_challenge` essaie d'abord le serveur local (:`acme_port`) ; sur
-  404 ou échec de connexion, une reprise part vers `<relais>:80`, Host inchangé (`balance first`,
-  `retry-on 404 conn-failure empty-response`, `retries 1`, `option redispatch 1`).
+- **Relais ACME** (#4213, plusieurs nœuds #4231) : chaque entrée est `IP` (port 80) ou `IP:port`, IPv4
+  privée (RFC 1918 ; le maillage WireGuard 10.10.0.0/24 est dans 10/8), port 1-65535, sans doublon ; une
+  valeur refusée arrête `generate`. `backend acme_challenge` essaie d'abord le serveur local
+  (:`acme_port`), puis chaque relais dans l'ordre jusqu'à un 200 : un 404 ou un échec de connexion passe
+  au suivant, le 404 du dernier revient au client. Mécanisme HAProxy seul : un backend n'a jamais que deux
+  serveurs (`balance first`, `retry-on 404 conn-failure empty-response`, `retries 1`, `option redispatch 1`),
+  le second étant le maillon suivant d'une chaîne (`frontend acme-relais-K` sur `abns@secubox-acme-relais-K`
+  → `backend acme_relais_K`). Un seul relais en port 80 : configuration identique à celle d'avant #4231.
+  Relais en port 80 (HAProxy du nœud) : Host inchangé. Relais sur un autre port (nginx `:9080` du nœud, joint
+  par le maillage) : Host remplacé par `secubox-acme-relais.invalid`, nom que personne ne déclare, pour tomber
+  sur le `default_server` `:9080` de `secubox-hub` (`webui.conf`) qui sert
+  `/.well-known/acme-challenge/` depuis `/usr/share/secubox/www` quel que soit le domaine demandé ; le Host
+  d'origine est rendu au maillon suivant.
 - **tls_relais** (au moins une entrée active) : un frontal `https-sni` en `mode tcp` prend le 443
   public, lit le SNI et transmet sans déchiffrer les noms finissant par le suffixe ; tout le reste va
   à `https-in`, déplacé sur `abns@secubox-https-in` avec `accept-proxy` (adresse réelle du client
@@ -101,8 +111,8 @@ rechargement ; un refus retire le lien et rien d'autre ne change. Un site déjà
 Un nœud du LAN qui héberge ses propres vhosts derrière la box exposée (gk3 derrière gk2) :
 
 1. sur le nœud : ce paquet installé (serveur :8880 ci-dessus, HAProxy sur son :80) ;
-2. sur la box exposée, `haproxy.toml` : `[acme]` `relais = ["<IP LAN du nœud>"]` puis
-   `haproxyctl generate` : un défi inconnu ici (404 local) est redemandé au `:80` du nœud ;
+2. sur la box exposée, `haproxy.toml` : `[acme]` `relais = ["<IP LAN du nœud>", "<IP maillage>:9080"]` puis
+   `haproxyctl generate` : un défi inconnu ici (404 local) est redemandé à chaque nœud, dans l'ordre ;
 3. sur la box exposée : `haproxyctl noeud on <domaine> <IP du nœud>:<port>` pour envoyer un domaine
    racine au nœud (TLS terminé sur la box exposée), `haproxyctl noeud off <domaine>` pour revenir à la
    route locale, `haproxyctl noeud list` pour l'état ; ou `[[tls_relais]]` pour transmettre une

@@ -144,11 +144,6 @@ def test_ip_publique_ou_invalide_refusee(tmp_path, ip):
     assert p2.returncode != 0
 
 
-def test_un_seul_relais_acme(tmp_path):
-    p, _ = _generer(tmp_path, TOML_REF + '\n[acme]\nrelais = ["192.168.1.9", "192.168.1.10"]\n')
-    assert p.returncode != 0
-
-
 # ── interrupteurs ────────────────────────────────────────────────────────────────────────────────────────────────
 def _env(tmp_path, ctl_rc=0):
     faux = tmp_path / "haproxyctl"
@@ -226,3 +221,60 @@ def test_haproxy_valide_la_config_ab(tmp_path):
     f = tmp_path / "v.cfg"
     f.write_text(cfg)
     assert subprocess.run(["haproxy", "-c", "-f", str(f)]).returncode == 0
+
+
+# --- #4231 : plusieurs relais ACME, IP ou IP:port, essayés dans l'ordre -------------------------------------------
+
+def _section(cfg: str, entete: str) -> str:
+    return cfg.split(f"\n{entete}\n", 1)[1].split("\n\n", 1)[0]
+
+
+def test_un_relais_port_80_sortie_inchangee(tmp_path):
+    """Compatibilité : ["IP"] et ["IP:80"] donnent la sortie d'avant #4231."""
+    _, a = _generer(tmp_path / "a", TOML_REF + '\n[acme]\nrelais = ["192.168.1.9"]\n')
+    _, b = _generer(tmp_path / "b", TOML_REF + '\n[acme]\nrelais = ["192.168.1.9:80"]\n')
+    assert a == b
+    acme = _section(a, "backend acme_challenge")
+    assert "server relais1 192.168.1.9:80" in acme and "abns@" not in a
+
+
+def test_plusieurs_relais_chaine_ordonnee(tmp_path):
+    p, cfg = _generer(tmp_path, TOML_REF + '\n[acme]\nrelais = ["192.168.1.9", "10.10.0.8:9080"]\n')
+    assert p.returncode == 0, p.stderr
+    acme = _section(cfg, "backend acme_challenge")
+    assert acme.index("server acme1 127.0.0.1:8880") < acme.index("server suite abns@secubox-acme-relais-1")
+    assert "http-request del-header X-Acme-Relais-Host" in acme
+    for ligne in ("balance first", "retry-on 404 conn-failure empty-response", "retries 1", "option redispatch 1"):
+        assert ligne in acme
+    f1 = _section(cfg, "frontend acme-relais-1")
+    assert "bind abns@secubox-acme-relais-1" in f1 and "default_backend acme_relais_1" in f1
+    r1 = _section(cfg, "backend acme_relais_1")
+    assert r1.index("server relais1 192.168.1.9:80") < r1.index("server suite abns@secubox-acme-relais-2")
+    assert "retry-on 404" in r1 and "set-header Host secubox-acme-relais.invalid" not in r1   # port 80 : Host gardé
+    r2 = _section(cfg, "backend acme_relais_2")
+    assert "server relais2 10.10.0.8:9080" in r2 and "suite" not in r2                        # dernier maillon
+    assert "http-request set-header Host secubox-acme-relais.invalid" in r2                   # :9080 -> default_server
+    f2 = _section(cfg, "frontend acme-relais-2")
+    assert "set-header Host %[req.hdr(x-acme-relais-host)]" in f2
+
+
+@pytest.mark.parametrize("valeur", [
+    '["192.168.1.9", "192.168.1.9"]', '["192.168.1.9", "192.168.1.9:80"]',   # doublons
+    '["192.168.1.9:0"]', '["192.168.1.9:65536"]', '["192.168.1.9:"]', '["192.168.1.9:http"]',
+    '["8.8.8.8:80"]', '["192.168.1.9", "1.1.1.1"]', '[1]',
+])
+def test_relais_acme_refuses(tmp_path, valeur):
+    p, _ = _generer(tmp_path, TOML_REF + f'\n[acme]\nrelais = {valeur}\n')
+    assert p.returncode != 0
+
+
+def test_relais_acme_valides_sortie_aide():
+    env = dict(os.environ)
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False) as fh:
+        fh.write('[acme]\nrelais = ["192.168.1.9", "10.10.0.8:9080", "172.16.0.1:65535"]\n')
+    env["SECUBOX_HAPROXY_CONF"] = fh.name
+    p = subprocess.run([str(RELAIS), "acme-ip"], env=env, capture_output=True, text=True)
+    os.unlink(fh.name)
+    assert p.returncode == 0, p.stderr
+    assert p.stdout.split() == ["192.168.1.9:80", "10.10.0.8:9080", "172.16.0.1:65535"]

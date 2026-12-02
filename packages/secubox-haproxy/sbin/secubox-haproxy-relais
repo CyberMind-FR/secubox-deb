@@ -8,7 +8,7 @@ SecuBox-Deb :: haproxy — relais vers un autre nœud du LAN (#4213)
 
 Trois réglages, tous ABSENTS par défaut (aucune option = haproxy.cfg identique) :
 
-  A. relais ACME  — haproxy.toml : [acme] relais = ["192.168.1.9"]
+  A. relais ACME  — haproxy.toml : [acme] relais = ["192.168.1.9", "10.10.0.8:9080"] (#4231 : plusieurs, IP[:port])
      Un défi HTTP-01 est servi localement s'il existe, sinon relayé au nœud.
   B. tls_relais   — haproxy.toml : [[tls_relais]] suffixe = ".gk3.secubox.in"
                     cible = "192.168.1.9:443"  actif = true  (proxy = false)
@@ -77,14 +77,26 @@ def lire_conf(chemin: str = CONF) -> dict:
 
 
 def acme_relais(conf: dict) -> list[str]:
+    """[acme] relais : liste de « IP » (port 80) ou « IP:port » (#4231), IPv4 privées, sans doublon.
+
+    Sortie « ip:port », une par ligne, dans l'ordre du TOML : c'est l'ordre des essais."""
     relais = (conf.get("acme") or {}).get("relais") or []
     if isinstance(relais, str):
         relais = [relais]
-    # UN seul relais : l'ordre « local puis relais » n'est garanti par HAProxy (balance first + redispatch qui évite le
-    # serveur précédent) que pour deux serveurs ; au-delà, un essai pourrait revenir au premier.
-    if len(relais) > 1:
-        raise Refus("[acme] relais : une seule adresse est prise en charge")
-    return [ip_privee(str(r)) for r in relais]
+    if not isinstance(relais, list):
+        raise Refus("[acme] relais : liste attendue")
+    sortie: list[str] = []
+    for r in relais:
+        if not isinstance(r, str):
+            raise Refus(f"[acme] relais : entrée invalide {r!r}")
+        if r.endswith(":"):
+            raise Refus(f"[acme] relais : port vide {r!r}")
+        ip, port = cible(r, 80)
+        e = f"{ip}:{port}"
+        if e in sortie:
+            raise Refus(f"[acme] relais : doublon {e}")
+        sortie.append(e)
+    return sortie
 
 
 def tls_relais(conf: dict, actifs_seuls: bool = True) -> list[dict]:

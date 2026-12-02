@@ -1040,7 +1040,7 @@ cmd_generate() {
     local acme_port=$(grep -E '^acme_port\s*=' "$CONF_PATH" 2>/dev/null | cut -d'=' -f2 | tr -d ' ')
     [ -n "$acme_port" ] || acme_port=8880
     # RELAIS VERS UN AUTRE NŒUD DU LAN (#4213), deux reglages ABSENTS par defaut — sans eux, cfg identique :
-    #   [acme] relais = ["IP"]  : un defi HTTP-01 inconnu ici est redemande au noeud (A) ;
+    #   [acme] relais = ["IP", "IP:port"] : un defi HTTP-01 inconnu ici est redemande aux noeuds, dans l'ordre (A, #4231) ;
     #   [[tls_relais]] actif    : sous-zones d'un noeud transmises en TCP par SNI, sans dechiffrer (B).
     # Lus et VALIDES (IPv4 privees seulement) par secubox-haproxy-relais ; une valeur refusee arrete generate.
     # Sans table [acme] ni [[tls_relais]] dans le TOML, l'aide n'est meme pas appelee.
@@ -1585,18 +1585,49 @@ backend acme_challenge
 EOF
     # (seulement si le backend vient d'etre emis ici, juste au-dessus)
     if [ -n "$acme_relais" ] && [ "$(tail -n 1 "$out")" = "    server acme1 127.0.0.1:${acme_port}" ]; then
-        # RELAIS DES DEFIS ACME (#4213, A). Le port 80 public n'arrive qu'ici : un noeud du LAN qui demande son propre
-        # certificat recoit son defi par ce chemin. LOCAL D'ABORD — les renouvellements de cette box ne changent pas :
-        # `balance first` envoie a acme1 ; sur 404 (jeton inconnu ici) ou echec de connexion, UNE reprise, et
-        # `redispatch 1` la porte sur l'autre serveur (HAProxy evite le serveur deja essaye). Host inchange.
+        # RELAIS DES DEFIS ACME (#4213, A ; plusieurs noeuds #4231). Le port 80 public n'arrive qu'ici : un noeud qui
+        # demande son propre certificat recoit son defi par ce chemin. LOCAL D'ABORD — les renouvellements de cette box
+        # ne changent pas. Chaque backend n'a que DEUX serveurs, le seul cas ou HAProxy garantit l'ordre :
+        # `balance first` envoie au premier ; sur 404 (jeton inconnu) ou echec de connexion, UNE reprise, et
+        # `redispatch 1` la porte sur l'autre serveur (HAProxy evite celui deja essaye). Pour N relais, le second
+        # serveur est le maillon suivant d'une CHAINE : frontal interne abns@secubox-acme-relais-K -> backend
+        # acme_relais_K (relais K, puis maillon K+1) ; le dernier n'a que son relais. Un 404 passe donc au noeud
+        # suivant, jusqu'a un 200 ; le 404 du dernier revient au client. Un seul relais en port 80 : sortie d'avant.
         # Reprise sans risque : un defi est un GET sans corps. Pas de `check` : un noeud eteint coute un essai.
-        cat >> "$out" << EOF
-    balance first
-    retry-on 404 conn-failure empty-response
-    retries 1
-    option redispatch 1
-    server relais1 ${acme_relais}:80
-EOF
+        # Relais hors port 80 (ex. 10.10.0.8:9080, nginx du noeud) : Host remplace par un nom que personne ne
+        # declare, pour tomber sur le default_server :9080 (secubox-hub webui.conf) qui sert le webroot ACME quel
+        # que soit le domaine. Un relais en port 80 (HAProxy du noeud) garde le Host : il route sur le chemin.
+        _acme_reprise() {
+            printf '    balance first\n    retry-on 404 conn-failure empty-response\n    retries 1\n    option redispatch 1\n'
+        }
+        local -a _rl
+        mapfile -t _rl <<< "$acme_relais"
+        local _n=${#_rl[@]} _k _cible
+        if [ "$_n" -eq 1 ] && [ "${_rl[0]##*:}" = "80" ]; then
+            { _acme_reprise; printf '    server relais1 %s\n' "${_rl[0]}"; } >> "$out"
+        else
+            # en-tete interne a la chaine (hors liste #3258 : efface ICI, a l entree, seul chemin qui le lit)
+            { printf '    http-request del-header X-Acme-Relais-Host\n'; _acme_reprise
+              printf '    server suite abns@secubox-acme-relais-1\n'; } >> "$out"
+            for ((_k = 1; _k <= _n; _k++)); do
+                _cible=${_rl[$((_k - 1))]}
+                {
+                    printf '\nfrontend acme-relais-%s\n    bind abns@secubox-acme-relais-%s\n    mode http\n' "$_k" "$_k"
+                    # Host d'origine rendu au maillon suivant (le relais precedent l'a peut-etre remplace)
+                    printf '    http-request set-header Host %%[req.hdr(x-acme-relais-host)] if { req.hdr(x-acme-relais-host) -m found }\n'
+                    printf '    http-request del-header X-Acme-Relais-Host\n'
+                    printf '    default_backend acme_relais_%s\n' "$_k"
+                    printf '\nbackend acme_relais_%s\n    mode http\n' "$_k"
+                    [ "${_cible##*:}" = "80" ] || printf '    http-request set-header X-Acme-Relais-Host %%[req.hdr(host)]\n    http-request set-header Host secubox-acme-relais.invalid\n'
+                    if [ "$_k" -lt "$_n" ]; then
+                        _acme_reprise
+                        printf '    server relais%s %s\n    server suite abns@secubox-acme-relais-%s\n' "$_k" "$_cible" "$((_k + 1))"
+                    else
+                        printf '    server relais%s %s\n' "$_k" "$_cible"
+                    fi
+                } >> "$out"
+            done
+        fi
     fi
     if [ -n "$tls_lignes" ]; then
         # SOUS-ZONES DE NOEUD SANS DECHIFFRER (#4213, B). La cle du noeud ne quitte jamais le noeud : ce frontal ne lit
@@ -2144,7 +2175,7 @@ Certificates:
 Relais vers un noeud du LAN (#4213, IPv4 privees seulement, audit) :
   tls-relais list|on <.suffixe> [ip:port]|off <.suffixe>   sous-zones transmises par SNI, sans dechiffrer
   noeud list|on <domaine> <ip:port>|off <domaine>          route sbxwaf d'un domaine racine vers un noeud
-  ([acme] relais = ["IP"] dans haproxy.toml : defis HTTP-01 inconnus ici relayes au noeud)
+  ([acme] relais = ["IP", "IP:port"] dans haproxy.toml : defis HTTP-01 inconnus ici relayes aux noeuds, dans l'ordre)
 
 Migration:
   migrate [source]        Migrate from OpenWrt (default: 192.168.255.1)
