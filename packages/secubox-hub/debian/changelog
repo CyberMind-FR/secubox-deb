@@ -1,3 +1,11 @@
+secubox-hub (1.13.13-1~trixie1) trixie; urgency=medium
+
+  * Dernier relevé connu (dernier-releve.js et sidebar.js) : le flou se lève dès la réponse fraîche,
+    quel que soit son type (204, corps vide, non JSON), et ne peut plus rester après la fenêtre
+    de démarrage (ref #4237).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 15:51:19 +0100
+
 secubox-hub (1.13.12-1~trixie1) trixie; urgency=medium
 
   * espaces.json : l'entrée de menu soc-vue-ensemble (Vigie SOC, #4204) rejoint l'espace Surveillance (ref #4235).
