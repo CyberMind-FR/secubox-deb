@@ -1,3 +1,9 @@
+secubox-nac (3.10.1-1~trixie1) trixie; urgency=medium
+
+  * nac-partages : un pair joint par relais du maillage (allowed-ips couvrant, préfixe >= /16) est accepté (ref #4242).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 17:05:51 +0100
+
 secubox-nac (3.10.0-1~trixie1) trixie; urgency=medium
 
   * Distribuer au maillage : services http (80) et https (443) en plus d ipp ; renvois inverses déclaratifs (port d arrivée LAN 8000-8999 -> pair maillé:80|443, masquerade, audités) ; commandes partage-poser, renvoi-poser, retirer (ref #4239).
