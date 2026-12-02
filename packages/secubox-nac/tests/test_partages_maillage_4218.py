@@ -329,6 +329,8 @@ RENVOI = {"nom": "dmz-waf", "port_entree": 8443, "pair": "10.10.0.8", "port_pair
 
 @pytest.mark.parametrize("cle,valeur", [("port_entree", 8085), ("port_entree", 443), ("port_entree", 22),
                                         ("port_entree", 9000), ("port_entree", True), ("port_pair", 22),
+                                        ("port_pair", 1023), ("port_pair", 65536), ("port_pair", "8443"),
+                                        ("port_pair", True),
                                         ("port_pair", 8085), ("pair", "192.168.1.1"), ("nom", "A B"),
                                         ("actif", "oui")])
 def test_renvoi_refuse_4239(tmp_path, monkeypatch, cle, valeur):
@@ -373,3 +375,14 @@ def test_ctl_poc_gk7_4239(tmp_path, monkeypatch):
     assert _audit(tmp_path)[-2:] == ["nac_partage_renvoi_retire", "nac_renvoi_ferme"]
     assert ctl.main(["retirer", "dmz"]) == 0
     assert not (tmp_path / "partages.nft").exists()
+
+
+@pytest.mark.parametrize("port", [80, 443, 1024, 8443, 65535])
+def test_renvoi_vers_entree_maillee_4246(tmp_path, monkeypatch, port):
+    """#4246 : le renvoi peut viser l'entrée maillée dédiée du pair (frontal HAProxy sans administration)."""
+    P = _partages(tmp_path, monkeypatch)
+    r = P.valider_renvoi({**RENVOI, "port_pair": port})
+    assert r["port_pair"] == port
+    nft = P.rendu_nft([], [r])
+    assert f"tcp dport 8443 counter dnat ip to 10.10.0.8:{port}" in nft
+    assert f'oifname "wg-mesh" ip daddr 10.10.0.8 tcp dport {port}' in nft

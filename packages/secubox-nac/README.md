@@ -130,7 +130,7 @@ restent soumises à la liste de refus (secrets). Voir le README de secubox-core.
 
 - `[[partage]]` (« distribuer ») : `pair -> <IP maillée d'ici>:port_relais (16000-16999) -> appareil:service`,
   services `ipp` (631), `http` (80), `https` (443) ; défaut `port_relais` = 16000 + port.
-- `[[renvoi]]` (#4239, sens inverse) : `port_entree` côté LAN (8000-8999, hors 8085) -> `pair:port_pair` (80|443),
+- `[[renvoi]]` (#4239, sens inverse) : `port_entree` côté LAN (8000-8999, hors 8085) -> `pair:port_pair` (80|443, ou l'entrée maillée dédiée du pair 1024-65535 hors 8085, #4246),
   masquerade vers `wg-mesh` pour que la réponse revienne par cette box. Aucun HAProxy ni WAF ici : le filtrage
   est celui du pair.
 

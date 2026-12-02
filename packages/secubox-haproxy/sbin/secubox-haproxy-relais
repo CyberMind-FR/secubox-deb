@@ -16,7 +16,12 @@ Trois réglages, tous ABSENTS par défaut (aucune option = haproxy.cfg identique
   C. noeud        — route sbxwaf d'un domaine RACINE vers un nœud du LAN
      (/etc/secubox/waf/haproxy-routes.json) : gk2 termine le TLS et le WAF inspecte.
 
-Sous-commandes internes (lues par haproxyctl generate) : `acme-ip`, `tls-lignes`.
+  D. entree_maillage — haproxy.toml : [[entree_maillage]] port = 8443  pairs = ["10.10.0.2"]   (#4246)
+     Frontal DÉDIÉ au trafic qu'un pair renvoie en masquerade par wg-mesh : lié à la seule adresse wg-mesh de la
+     box, connexion rejetée hors des pairs déclarés, aucune règle d'administration, tout vers sbxwaf.
+
+Sous-commandes internes (lues par haproxyctl generate) : `acme-ip`, `tls-lignes`, `entree-lignes <port pris>…`,
+`entree-nft` (drop-in nftables du port, appliqué à chaud si root).
 Interrupteurs : `tls-relais list|on|off`, `noeud list|on|off`.
 Toute adresse cible doit être une IPv4 PRIVÉE (RFC 1918) : jamais un relais vers Internet.
 """
@@ -110,6 +115,154 @@ def tls_relais(conf: dict, actifs_seuls: bool = True) -> list[dict]:
         if actif or not actifs_seuls:
             sortie.append({"suffixe": suffixe, "ip": ip, "port": port, "actif": actif, "proxy": e.get("proxy", False) is True})
     return sortie
+
+
+# ── D : entrée maillée dédiée (#4246) ────────────────────────────────────────────────────────────────────────────
+MAILLAGE = ipaddress.ip_network("10.10.0.0/24")
+INTERFACE_MAILLAGE = "wg-mesh"
+ENTREE_NFT = os.environ.get("SECUBOX_HAPROXY_ENTREE_NFT", "/etc/nftables.d/secubox-haproxy-entree-maillage.nft")
+EXTRA_CFG_DIR = os.environ.get("HAPROXY_EXTRA_CFG_DIR", "/etc/haproxy/cfg.d")
+COMMENTAIRE_NFT = "secubox-haproxy-entree-maillage"
+# Ports toujours pris sur une box, quoi que dise haproxy.toml : sbxwaf, nginx, admin LAN, acme, relais du maillage.
+PORTS_RESERVES = {8085, 9080, 9443, 8880, 7331, 8798, 8799}
+
+
+def ip_maillage() -> str:
+    """Adresse IPv4 de wg-mesh (lue sur l'interface ; SECUBOX_HAPROXY_MESH_IP pour les essais), dans 10.10.0.0/24."""
+    brut = os.environ.get("SECUBOX_HAPROXY_MESH_IP")
+    if brut is None:
+        r = subprocess.run(["ip", "-4", "-o", "addr", "show", "dev", INTERFACE_MAILLAGE],
+                           capture_output=True, text=True, check=False)
+        m = re.search(r"\binet (\d+\.\d+\.\d+\.\d+)/", r.stdout or "")
+        if not m:
+            raise Refus(f"[[entree_maillage]] : aucune adresse IPv4 sur {INTERFACE_MAILLAGE}")
+        brut = m.group(1)
+    try:
+        ip = ipaddress.IPv4Address(brut)
+    except ValueError as exc:
+        raise Refus(f"[[entree_maillage]] : adresse maillée invalide {brut!r}") from exc
+    if ip not in MAILLAGE or ip in (MAILLAGE.network_address, MAILLAGE.broadcast_address):
+        raise Refus(f"[[entree_maillage]] : {ip} hors du maillage {MAILLAGE}")
+    return str(ip)
+
+
+def _ports_cfgd(dossier: str = EXTRA_CFG_DIR) -> set[int]:
+    pris: set[int] = set()
+    try:
+        noms = sorted(os.listdir(dossier))
+    except OSError:
+        return pris
+    for nom in noms:
+        if not nom.endswith(".cfg"):
+            continue
+        try:
+            texte = open(os.path.join(dossier, nom), encoding="utf-8").read()
+        except OSError:
+            continue
+        pris.update(int(p) for p in re.findall(r"^\s*bind\s+\S*:(\d{1,5})\b", texte, re.M))
+    return pris
+
+
+def entrees_maillage(conf: dict, ports_pris: set[int] = frozenset()) -> list[dict]:
+    """[[entree_maillage]] validées : port 1024-65535 libre, pairs IPv4 de 10.10.0.0/24, sans doublon."""
+    brut = conf.get("entree_maillage") or []
+    if not isinstance(brut, list):
+        raise Refus("[[entree_maillage]] : tableau de tables attendu")
+    pris = set(ports_pris) | PORTS_RESERVES | _ports_cfgd()
+    sortie: list[dict] = []
+    for e in brut:
+        if not isinstance(e, dict):
+            raise Refus("[[entree_maillage]] : table attendue")
+        inconnues = set(e) - {"port", "pairs"}
+        if inconnues:
+            raise Refus(f"[[entree_maillage]] : clé inconnue {sorted(inconnues)}")
+        port = e.get("port")
+        if isinstance(port, bool) or not isinstance(port, int) or not 1024 <= port <= 65535:
+            raise Refus(f"[[entree_maillage]] port {port!r} : entier 1024-65535 attendu")
+        if port in pris:
+            raise Refus(f"[[entree_maillage]] port {port} déjà pris sur cette box")
+        pris.add(port)
+        pairs = e.get("pairs")
+        if not isinstance(pairs, list) or not pairs:
+            raise Refus(f"[[entree_maillage]] port {port} : pairs = [\"10.10.0.x\", …] attendu")
+        vus: list[str] = []
+        for p in pairs:
+            try:
+                ip = ipaddress.IPv4Address(str(p)) if isinstance(p, str) else None
+            except ValueError:
+                ip = None
+            if ip is None or ip not in MAILLAGE or ip in (MAILLAGE.network_address, MAILLAGE.broadcast_address):
+                raise Refus(f"[[entree_maillage]] port {port} : pair {p!r} hors du maillage {MAILLAGE}")
+            if str(ip) in vus:
+                raise Refus(f"[[entree_maillage]] port {port} : pair {ip} en double")
+            vus.append(str(ip))
+        sortie.append({"port": port, "pairs": vus})
+    return sortie
+
+
+def rendu_nft_entrees(entrees: list[dict], table: str) -> str:
+    """Drop-in : refus en tête (avant l'accept 10.0.0.0/8 de la base) hors pairs, accept des pairs déclarés."""
+    lignes = []
+    for e in entrees:
+        pairs = ", ".join(e["pairs"])
+        lignes.append(f'insert rule inet {table} input iifname "{INTERFACE_MAILLAGE}" tcp dport {e["port"]} '
+                      f'ip saddr != {{ {pairs} }} drop comment "{COMMENTAIRE_NFT}"')
+        lignes.append(f'add rule inet {table} input iifname "{INTERFACE_MAILLAGE}" ip saddr {{ {pairs} }} '
+                      f'tcp dport {e["port"]} accept comment "{COMMENTAIRE_NFT}"')
+    return "".join(x + "\n" for x in lignes)
+
+
+def _nft(args: list[str]) -> subprocess.CompletedProcess:
+    return subprocess.run(["nft", *args], capture_output=True, text=True, check=False)
+
+
+def _table_filtre() -> str:
+    for t in ("secubox_filter", "filter"):
+        if _nft(["list", "chain", "inet", t, "input"]).returncode == 0:
+            return t
+    raise Refus("chaîne inet filter input introuvable")
+
+
+def _retirer_regles_vivantes(table: str) -> None:
+    sortie = _nft(["-a", "list", "chain", "inet", table, "input"]).stdout or ""
+    for ligne in sortie.splitlines():
+        m = re.search(r'comment "%s" # handle (\d+)$' % COMMENTAIRE_NFT, ligne.strip())
+        if m:
+            _nft(["delete", "rule", "inet", table, "input", "handle", m.group(1)])
+
+
+def cmd_entree_nft(entrees: list[dict]) -> int:
+    """Écrit le drop-in du port (persistance au démarrage) et, en root, l'applique à chaud : nft -c avant."""
+    vivant = os.geteuid() == 0 and shutil.which("nft") is not None
+    table = _table_filtre() if vivant else "filter"
+    if not entrees:
+        if os.path.exists(ENTREE_NFT):
+            os.unlink(ENTREE_NFT)
+            audit("entree_maillage_nft_retire")
+        if vivant:
+            _retirer_regles_vivantes(table)
+        return 0
+    texte = (f"# secubox-haproxy (#4246) : entrée maillée, régénéré par haproxyctl generate depuis haproxy.toml.\n"
+             f"# Ne pas éditer.\n{rendu_nft_entrees(entrees, table)}")
+    if vivant:
+        fd, tmp = tempfile.mkstemp(prefix=".entree-maillage-", suffix=".nft")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(texte)
+        try:
+            if _nft(["-c", "-f", tmp]).returncode != 0:
+                audit("entree_maillage_nft_refuse")
+                raise Refus("nft -c refuse les règles de l'entrée maillée : rien n'est changé")
+            _retirer_regles_vivantes(table)
+            r = _nft(["-f", tmp])
+            if r.returncode != 0:
+                audit("entree_maillage_nft_echec")
+                raise Refus(f"nft a refusé les règles à chaud : {r.stderr.strip()}")
+        finally:
+            os.unlink(tmp)
+    os.makedirs(os.path.dirname(ENTREE_NFT) or ".", exist_ok=True)
+    ecrire_atomique(ENTREE_NFT, texte)
+    audit("entree_maillage_nft", entrees=entrees)
+    return 0
 
 
 def audit(action: str, **champs) -> None:
@@ -294,6 +447,16 @@ def main(argv: list[str]) -> int:
             for e in tls_relais(lire_conf()):
                 print(e["suffixe"], e["ip"], e["port"], "1" if e["proxy"] else "0")
             return 0
+        if argv[:1] == ["entree-lignes"]:           # ip-maillée port pair,pair — une ligne par entrée
+            pris = {int(x) for x in argv[1:] if x.isdigit()}
+            entrees = entrees_maillage(lire_conf(), pris)
+            if entrees:
+                ip = ip_maillage()
+                for e in entrees:
+                    print(ip, e["port"], ",".join(e["pairs"]))
+            return 0
+        if argv[:1] == ["entree-nft"]:
+            return cmd_entree_nft(entrees_maillage(lire_conf(), {int(x) for x in argv[1:] if x.isdigit()}))
         if argv[:1] == ["tls-relais"]:
             return cmd_tls_relais(argv[1:])
         if argv[:1] == ["noeud"]:
@@ -301,7 +464,7 @@ def main(argv: list[str]) -> int:
     except (Refus, tomllib.TOMLDecodeError, json.JSONDecodeError) as exc:
         print(f"secubox-haproxy-relais: {exc}", file=sys.stderr)
         return 2
-    print("usage : secubox-haproxy-relais {acme-ip|tls-lignes|tls-relais …|noeud …}", file=sys.stderr)
+    print("usage : secubox-haproxy-relais {acme-ip|tls-lignes|entree-lignes|entree-nft|tls-relais …|noeud …}", file=sys.stderr)
     return 2
 
 
