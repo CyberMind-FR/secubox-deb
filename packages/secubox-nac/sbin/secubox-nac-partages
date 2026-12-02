@@ -13,7 +13,14 @@ Sur la SOURCE (la box qui a l'appareil, ex. gk2) — root, étroit, lancé par s
                    `inet secubox_nac_partages` (/etc/nftables.d/secubox-nac-partages.nft), `nft -c` puis
                    bascule ; chaque ouverture / fermeture écrite dans /var/log/secubox/audit.log.
                    Fichier invalide : rien ne change, refus audité.
-  etat             partages appliqués (JSON)
+  etat             partages et renvois appliqués (JSON)
+  partage-poser <nom> <ip-appareil> <ipp|http|https> <ip-maillée-du-pair> [port-relais]
+                   déclare (actif) un partage : pair -> <IP maillée d'ici>:port-relais -> appareil:service
+  renvoi-poser <nom> <port-entree> <ip-maillée-du-pair> [80|443]      (#4239)
+                   déclare (actif) un renvoi : port d'arrivée côté LAN (8000-8999) -> pair:443 (son WAF),
+                   masquerade pour que la réponse revienne par cette box
+  retirer <nom>    retire le partage ou le renvoi <nom>
+                   Ces trois commandes écrivent le TOML (double tampon), auditent, puis appliquent.
 
 Sur le PAIR (la box du client, ex. gk7) — root, à la main :
   file-poser <nom> <ip-maillée-de-la-source> <port-relais> [--lan <interface>]
@@ -39,6 +46,7 @@ from pathlib import Path
 ESSAI = os.getuid() != 0 and bool(os.environ.get("NAC_PARTAGES_ESSAI"))
 API = Path(os.environ.get("NAC_PARTAGES_API", "/usr/lib/secubox/nac/api/partages.py"))
 REGLES = Path(os.environ.get("NAC_PARTAGES_NFT", "/etc/nftables.d/secubox-nac-partages.nft"))
+ETAT_RENVOIS = Path(os.environ.get("NAC_PARTAGES_ETAT_RENVOIS", "/var/lib/secubox/nac/renvois-appliques.json"))
 ETAT = Path(os.environ.get("NAC_PARTAGES_ETAT", "/var/lib/secubox/nac/partages-appliques.json"))
 AUDIT = Path(os.environ.get("NAC_PARTAGES_AUDIT", "/var/log/secubox/audit.log"))
 FILES = Path(os.environ.get("NAC_PARTAGES_FILES", "/var/lib/secubox/nac/files-partagees.json"))
@@ -101,6 +109,7 @@ def reseaux_wg() -> list[ipaddress.IPv4Network]:
 def cmd_appliquer() -> int:
     try:
         voulus = P.lire()
+        renvois = P.lire_renvois()
     except ValueError as e:
         audit("nac_partages_refuse", raison=str(e))
         meurt(f"{e} — table vivante conservée")
@@ -112,7 +121,14 @@ def cmd_appliquer() -> int:
             print(f"[nac-partages] {p['nom']} : {p['pair']} n'est pas un pair de wg-mesh — non ouvert")
             continue
         retenus.append(p)
-    rendu = P.rendu_nft(retenus)
+    renvois_retenus = []
+    for r in renvois:
+        if r["actif"] and ipaddress.IPv4Network(r["pair"] + "/32") not in pairs:
+            audit("nac_renvoi_pair_absent", nom=r["nom"], pair=r["pair"])
+            print(f"[nac-partages] renvoi {r['nom']} : {r['pair']} n'est pas un pair de wg-mesh — non ouvert")
+            continue
+        renvois_retenus.append(r)
+    rendu = P.rendu_nft(retenus, renvois_retenus)
     table = f"inet {P.TABLE}"
     if not rendu:
         lancer(["nft", "delete", "table", "inet", P.TABLE])
@@ -141,13 +157,86 @@ def cmd_appliquer() -> int:
         nom, app, service, pair, port = k.split("|")
         audit("nac_partage_ferme", nom=nom, appareil=app, service=service, pair=pair, port_relais=int(port))
     _ecrire_json(ETAT, apres)
-    print(f"[nac-partages] {len(apres)} partage(s) ouvert(s)")
+    rv_avant = {P.cle_renvoi(r) for r in _lire_json(ETAT_RENVOIS, []) if isinstance(r, dict) and "nom" in r}
+    rv_apres = [r for r in renvois_retenus if r["actif"]]
+    for r in rv_apres:
+        if P.cle_renvoi(r) not in rv_avant:
+            audit("nac_renvoi_ouvert", nom=r["nom"], port_entree=r["port_entree"], pair=r["pair"],
+                  port_pair=r["port_pair"])
+    for k in sorted(rv_avant - {P.cle_renvoi(r) for r in rv_apres}):
+        nom, entree, pair, port_pair = k.split("|")
+        audit("nac_renvoi_ferme", nom=nom, port_entree=int(entree), pair=pair, port_pair=int(port_pair))
+    _ecrire_json(ETAT_RENVOIS, rv_apres)
+    print(f"[nac-partages] {len(apres)} partage(s), {len(rv_apres)} renvoi(s) ouvert(s)")
     return 0
 
 
 def cmd_etat() -> int:
-    print(json.dumps(_lire_json(ETAT, []), ensure_ascii=False, indent=1))
+    print(json.dumps({"partages": _lire_json(ETAT, []), "renvois": _lire_json(ETAT_RENVOIS, [])},
+                     ensure_ascii=False, indent=1))
     return 0
+
+
+def _entier(v: str, champ: str) -> int:
+    if not re.fullmatch(r"[0-9]{1,5}", v or ""):
+        meurt(f"{champ} : entier attendu, pas « {v} »")
+    return int(v)
+
+
+def _declarer(partages: list[dict], renvois: list[dict], evenement: str, **champs) -> int:
+    try:
+        P.ecrire(partages, renvois=renvois)
+    except ValueError as e:
+        audit(evenement + "_refuse", raison=str(e), **champs)
+        meurt(str(e))
+    audit(evenement, **champs)
+    return cmd_appliquer()
+
+
+def _actuels() -> tuple[list[dict], list[dict]]:
+    try:
+        return P.lire(), P.lire_renvois()
+    except ValueError as e:
+        meurt(f"{e} — rien n'est changé")
+
+
+def cmd_partage_poser(args: list[str]) -> int:
+    if len(args) not in (4, 5):
+        meurt("usage : partage-poser <nom> <ip-appareil> <ipp|http|https> <ip-maillée-du-pair> [port-relais]")
+    partages, renvois = _actuels()
+    nouveau = {"nom": args[0], "appareil": args[1], "service": args[2], "pair": args[3], "actif": True}
+    if len(args) == 5:
+        nouveau["port_relais"] = _entier(args[4], "port-relais")
+    nom = args[0].strip().lower()
+    if any(r["nom"] == nom for r in renvois):
+        meurt(f"« {nom} » est déjà un renvoi")
+    return _declarer([p for p in partages if p["nom"] != nom] + [nouveau], renvois,
+                     "nac_partage_declare", nom=nom, appareil=args[1], service=args[2], pair=args[3])
+
+
+def cmd_renvoi_poser(args: list[str]) -> int:
+    if len(args) not in (3, 4):
+        meurt("usage : renvoi-poser <nom> <port-entree> <ip-maillée-du-pair> [80|443]")
+    partages, renvois = _actuels()
+    nom = args[0].strip().lower()
+    if any(p["nom"] == nom for p in partages):
+        meurt(f"« {nom} » est déjà un partage")
+    nouveau = {"nom": args[0], "port_entree": _entier(args[1], "port-entree"), "pair": args[2], "actif": True,
+               "port_pair": _entier(args[3], "port du pair") if len(args) == 4 else 443}
+    return _declarer(partages, [r for r in renvois if r["nom"] != nom] + [nouveau], "nac_renvoi_declare",
+                     nom=nom, port_entree=nouveau["port_entree"], pair=args[2], port_pair=nouveau["port_pair"])
+
+
+def cmd_retirer(args: list[str]) -> int:
+    if len(args) != 1:
+        meurt("usage : retirer <nom>")
+    nom = args[0].strip().lower()
+    partages, renvois = _actuels()
+    p2 = [p for p in partages if p["nom"] != nom]
+    r2 = [r for r in renvois if r["nom"] != nom]
+    if len(p2) == len(partages) and len(r2) == len(renvois):
+        meurt(f"« {nom} » inconnu")
+    return _declarer(p2, r2, "nac_partage_renvoi_retire", nom=nom)
 
 
 # ── PAIR ───────────────────────────────────────────────────────────────────────
@@ -267,6 +356,12 @@ def main(argv: list[str]) -> int:
         return cmd_appliquer()
     if cmd == "etat":
         return cmd_etat()
+    if cmd == "partage-poser":
+        return cmd_partage_poser(args)
+    if cmd == "renvoi-poser":
+        return cmd_renvoi_poser(args)
+    if cmd == "retirer":
+        return cmd_retirer(args)
     if cmd == "file-poser":
         return cmd_file_poser(args)
     if cmd == "file-retirer":

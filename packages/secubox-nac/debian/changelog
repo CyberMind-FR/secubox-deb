@@ -1,3 +1,9 @@
+secubox-nac (3.10.0-1~trixie1) trixie; urgency=medium
+
+  * Distribuer au maillage : services http (80) et https (443) en plus d ipp ; renvois inverses déclaratifs (port d arrivée LAN 8000-8999 -> pair maillé:80|443, masquerade, audités) ; commandes partage-poser, renvoi-poser, retirer (ref #4239).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 16:11:50 +0100
+
 secubox-nac (3.9.13-1~trixie1) trixie; urgency=medium
 
   * secubox-nac-partages.service : CAP_DAC_OVERRIDE (borné par ProtectSystem=strict) pour écrire

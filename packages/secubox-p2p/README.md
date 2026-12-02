@@ -163,6 +163,7 @@ Un nœud sans accès Internet (ex. gk3) est servi par un nœud qui en a un (ex. 
 | Commande | Où | Effet |
 |---|---|---|
 | `secubox-relais-maillage relayer <nom> <ip-maillée> [port]` | relais | Relaie un nom : pair vérifié, DNS public vérifié, certificat (joker s'il existe), vhost HAProxy derrière le WAF, route sbxwaf |
+| `secubox-relais-maillage amont <hôte> <ip-maillée> <port> [--tls] [--certificat-non-verifie] [--sni <nom>]` | WAF | Route sbxwaf seule (ni DNS, ni certificat, ni vhost), hôte = nom ou IPv4 ; `--tls` : amont HTTPS (`amonts-tls.json`), auto-signé accepté pour cette route seule ; auditée ; `retirer-amont <hôte>` (#4239) |
 | `secubox-relais-maillage retirer <nom>` | relais | Retire le vhost et la route (certificat et DNS inchangés) |
 | `secubox-relais-maillage relayer --sans-sonde <nom> <ip-maillée> [port]` | relais | **Root, réservé au retour arrière** de `secubox-pilotage-vhost` (#3126) : mêmes contrôles et mêmes vhost/route, sans sonde du pair ni DNS — jamais pour exposer un nouveau nom |
 | `secubox-relais-maillage pair-de <box>` | relais | IP maillée du pair `<box>` (wg_mesh.json, présent une fois et connu de wg-mesh), lue sous le verrou commun |

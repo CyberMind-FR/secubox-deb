@@ -123,3 +123,17 @@ qu'appellent ses pages. Toute autre écriture déléguée est refusée par `secu
 restent soumises à la liste de refus (secrets). Voir le README de secubox-core.
 
 `POST /api/v1/nac/sync_zones` (GET avant 3.9.6) réapplique les zones. `POST /api/v1/nac/send_test_alert` (GET avant 3.9.6) envoie une alerte de test.
+
+## Partages et renvois vers le maillage (#4218, #4239)
+
+`/etc/secubox/nac-partages.toml`, appliqué par `secubox-nac-partages` (root, `.path`), tout fermé par défaut :
+
+- `[[partage]]` (« distribuer ») : `pair -> <IP maillée d'ici>:port_relais (16000-16999) -> appareil:service`,
+  services `ipp` (631), `http` (80), `https` (443) ; défaut `port_relais` = 16000 + port.
+- `[[renvoi]]` (#4239, sens inverse) : `port_entree` côté LAN (8000-8999, hors 8085) -> `pair:port_pair` (80|443),
+  masquerade vers `wg-mesh` pour que la réponse revienne par cette box. Aucun HAProxy ni WAF ici : le filtrage
+  est celui du pair.
+
+Commandes : `secubox-nac-partages partage-poser <nom> <ip-appareil> <ipp|http|https> <ip-pair> [port-relais]`,
+`renvoi-poser <nom> <port-entree> <ip-pair> [80|443]`, `retirer <nom>`, `etat`. Chaque déclaration et chaque
+ouverture/fermeture est écrite dans `/var/log/secubox/audit.log`. L'API (`POST /partages`) garde les renvois.
