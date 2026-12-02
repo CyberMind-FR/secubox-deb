@@ -1,3 +1,9 @@
+secubox-soc (1.24.5-1~trixie1) trixie; urgency=medium
+
+  * Dictionnaire des mesures GET /api/v1/soc/mesures (20 grandeurs, infobulles de la Vue d ensemble) ; Situations sans +6/+8 en dur (ref #4204).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 11:00:07 +0100
+
 secubox-soc (1.24.4-1~trixie1) trixie; urgency=medium
 
   * Vigie SOC : page « Vue d ensemble » (vue-ensemble.html, onglet et menu) d après la maquette validée : tuiles, sources et moteurs, trafic WAN, carte des flux attaques/visites, types et gravités, dernières alertes, propositions SADE à décider avec validation automatique (approve/refuse existants). Mesures sans série réelle : sans courbe ni flèche (ref #4204).

@@ -9,7 +9,8 @@
   DONNÉES RÉELLES UNIQUEMENT, lues en session sur les routes existantes (rien n'est recalculé de ce que l'API sert déjà) :
     WAF      /api/v1/waf/stats, /status, /alerts?limit=500, /visits, /history (relevé horaire, relu toutes les 5 min)
     SOC      /api/v1/soc/situations, /soc/siem, /soc/defense/status, /soc/defense/proposals (seulement si SADE attend)
-    Réseau   /api/v1/hub/netstats/summary et /series (la source de soc/reseau.html)
+    Réseau   /api/v1/hub/netstats/summary (champ wan) et /series (la source de soc/reseau.html)
+    Mesures  /api/v1/soc/mesures (libellés et définitions des tuiles, repli sur le texte de la page)
   Retenues (total_threats) et observées (observed_threats) sont deux ensembles DISTINCTS : « vues » = leur somme.
   Mesure absente = « — ». Une tendance ou une mini-courbe n'apparaît que si l'API sert une série réelle de la MÊME grandeur.
   Seul geste exécuté d'ici : valider (POST /soc/defense/approve) ou écarter (POST /soc/defense/refuse) les propositions de
@@ -200,9 +201,11 @@ function charger(){
   var L=[['stats','/api/v1/waf/stats'],['status','/api/v1/waf/status'],['alerts','/api/v1/waf/alerts?limit=500'],['visits','/api/v1/waf/visits'],
     ['sit','/api/v1/soc/situations'],['siem','/api/v1/soc/siem'],['def','/api/v1/soc/defense/status'],
     ['sum','/api/v1/hub/netstats/summary'],['s1h','/api/v1/hub/netstats/series?window=7200&step=60']];
+  if(!DICO)L.push(['mes','/api/v1/soc/mesures']);
   if(lents)L.push(['history','/api/v1/waf/history'],['s48','/api/v1/hub/netstats/series?window=172800&step=300']);
   Promise.all(L.map(function(x){return lire(x[1]);})).then(function(R){
     var n={};L.forEach(function(x,i){n[x[0]]=R[i];});
+    if(n.mes&&n.mes.ok&&n.mes.d&&Array.isArray(n.mes.d.mesures)){DICO={};n.mes.d.mesures.forEach(function(m){if(m&&m.id)DICO[m.id]=m;});}
     if(lents){if(n.history.ok)LENT.t=Date.now();LENT.history=n.history;LENT.s48=n.s48;}else{n.history=LENT.history;n.s48=LENT.s48;}
     var sit=n.sit.ok?n.sit.d:null,sade=!!(sit&&Array.isArray(sit.situations)&&sit.situations.some(function(x){return x&&x.id==='sade';}));
     (sade?lire('/api/v1/soc/defense/proposals'):Promise.resolve(null)).then(function(p){n.props=p;E=n;rendre();});
@@ -217,7 +220,14 @@ function rendre(){
   [tuiles,sources,moteurs,trafic,carte,top,types,gravites,alertes,situations,renseignement].forEach(function(f){try{f();}catch(e){if(window.console)console.error(e);}});
   hauteur();}
 
+// Dictionnaire des mesures (/soc/mesures, #4204) : libellé, définition, fenêtre et source de chaque tuile ; repli sur le
+// texte de la page si la route ne répond pas.
+var DICO=null;
+function selonDico(t){var m=DICO&&t.id?DICO[t.id]:null;if(!m)return t;
+  if(m.libelle)t.l=String(m.libelle);if(m.definition)t.def=String(m.definition);if(m.fenetre)t.fen=String(m.fenetre);
+  if(m.source&&m.source.route)t.src=String(m.source.route)+(m.source.champ?', '+String(m.source.champ):'');return t;}
 function tuile(t){
+  t=selonDico(t);
   var d=h('div','tuile');d.tabIndex=0;
   d.appendChild(h('div','l',t.l));d.appendChild(h('div','v',t.v));
   var l=h('div','t');if(t.tr){l.appendChild(t.tr);l.appendChild(document.createTextNode(' '));}l.appendChild(h('span','eq',t.sous||''));d.appendChild(l);
@@ -233,15 +243,15 @@ function tuiles(){
   var src=siem&&Array.isArray(siem.sources)?siem.sources:null,viv=src?src.filter(function(x){return x&&x.etat==='vivante';}).length:null;
   var ban=def?num(def.blocages_enregistres):null,app=def&&typeof def.blocages_application==='string'?def.blocages_application:null;
   var T=[
-    {l:'Menaces vues',v:fmt(vues),sous:ret!=null&&obs!=null?fmt(ret)+' retenues · '+fmt(obs)+' observées':'pas de série publiée',
+    {id:'waf_menaces_vues',l:'Menaces vues',v:fmt(vues),sous:ret!=null&&obs!=null?fmt(ret)+' retenues · '+fmt(obs)+' observées':'pas de série publiée',
      def:'Retenues + observées : deux ensembles distincts du journal WAF (une ligne observée n’est jamais retenue), additionnés.',fen:'depuis la rotation nocturne du journal',src:'WAF /stats, total_threats + observed_threats'},
-    {l:'Menaces retenues (24 h)',v:fmt(m24),tr:hb?tendance(hb[22],hb[21],-1,'Dernière heure complète contre la précédente'):null,sous:hb?'h-1 vs h-2':'',serie:hb,coul:'#ff4d5e',
+    {id:'waf_menaces_retenues_24h',l:'Menaces retenues (24 h)',v:fmt(m24),tr:hb?tendance(hb[22],hb[21],-1,'Dernière heure complète contre la précédente'):null,sous:hb?'h-1 vs h-2':'',serie:hb,coul:'#ff4d5e',
      def:'Lignes du journal WAF hors observation (detect), hors états, hors vie privée.',fen:'24 h glissantes, par heure (série horaire servie)',src:'WAF /stats, menaces_24h et hourly_blocks'},
-    {l:'Adresses bannies (maintenant)',v:fmt(ban),sous:app?'application : '+app:'pas de série publiée',
+    {id:'bans_actifs',l:'Adresses bannies (maintenant)',v:fmt(ban),sous:app?'application : '+app:'pas de série publiée',
      def:'Éléments des ensembles nft waf_ban et waf_ban6.',fen:'instantané',src:'WAF /bans (total), relayé par /soc/defense/status, blocages_enregistres'},
-    {l:'Situations en cours',v:enc==null?'—':(ch.en_cours_partiel?'≥ ':'')+fmt(enc),sous:adec!=null?(ch.a_decider_partiel?'≥ ':'')+fmt(adec)+' à décider':'pas de série publiée',
+    {id:'situations_en_cours',l:'Situations en cours',v:enc==null?'—':(ch.en_cours_partiel?'≥ ':'')+fmt(enc),sous:adec!=null?(ch.a_decider_partiel?'≥ ':'')+fmt(adec)+' à décider':'pas de série publiée',
      def:'Situations construites par la Vigie SOC (campagnes, sites, SADE, santé). « ≥ » : une source est muette ou la liste est plafonnée.',fen:'instantané',src:'/soc/situations, chiffres.en_cours et a_decider'},
-    {l:'Sources SIEM vivantes',v:src?fmt(viv)+' / '+fmt(src.length):'—',sous:'pas de série publiée',
+    {id:'siem_sources_vivantes',l:'Sources SIEM vivantes',v:src?fmt(viv)+' / '+fmt(src.length):'—',sous:'pas de série publiée',
      def:'Sources écrites dans leur rythme propre (1 h à 30 j selon la source).',fen:'instantané',src:'/soc/siem, sources[].etat'}];
   var box=vider($('tuiles'));T.forEach(function(t){box.appendChild(tuile(t));});}
 
@@ -281,18 +291,18 @@ function moteurs(){
   var connus=M.filter(function(m){return m[1]!=='ar';}),actifs=connus.filter(function(m){return m[1]==='ok';}).length,a=$('actif');
   a.textContent=connus.length?actifs+'/'+connus.length+' MOTEURS ACTIFS':'— MOTEURS';a.className='actif'+(!connus.length?' ar':actifs<connus.length?' av':'');}
 
-// ── Trafic : la source de soc/reseau.html (hub netstats). L'API ne nomme pas l'interface WAN : la plus chargée des
-// interfaces physiques est montrée, et la page le dit.
+// ── Trafic : la source de soc/reseau.html (hub netstats). Interface WAN = champ `wan` du résumé (route par défaut, #4204) ;
+// s'il manque, la plus chargée des interfaces physiques est montrée, et la page le dit.
 var VIRT=/^(lo|wg|veth|br|lxc|lxd|docker|virbr|eye-br|tun|tap|ifb|dummy)/;
 function trafic(){
   var sum=D('sum'),s1=D('s1h'),s48=D('s48'),base=s48||s1,crb=vider($('crb'));
   ['tE','tS'].forEach(function(id){vider($(id));});
   var noms={};[base&&base.in_bps,base&&base.out_bps,sum&&sum.interfaces].forEach(function(o){if(o)Object.keys(o).forEach(function(k){if(!VIRT.test(k))noms[k]=1;});});
   var tot=function(n){var t=0;[base&&base.in_bps,base&&base.out_bps].forEach(function(o){((o&&o[n])||[]).forEach(function(p){t+=num(p[1])||0;});});return t;};
-  var itf=Object.keys(noms).sort(function(a,b){return tot(b)-tot(a);})[0];
+  var wan=sum&&typeof sum.wan==='string'&&sum.wan?sum.wan:null,itf=wan||Object.keys(noms).sort(function(a,b){return tot(b)-tot(a);})[0];
   if(!itf){$('trIf').textContent='—';$('tEv').textContent='—';$('tSv').textContent='—';$('trNote').textContent=sum||s1?'Aucune interface physique mesurée.':'Compteurs réseau non lus (session requise).';return;}
   var li=sum&&sum.interfaces&&sum.interfaces[itf]||{},vieux=!!(sum&&sum.stale);
-  $('trIf').textContent=itf+' · 1 h';$('trIf').title='L’API ne nomme pas l’interface WAN : la plus chargée des interfaces physiques est montrée.';
+  $('trIf').textContent=itf+(wan?'':' (la plus chargée)')+' · 1 h';$('trIf').title=wan?'Interface WAN : celle de la route par défaut (hub netstats, champ wan).':'Interface WAN non servie par l’API : la plus chargée des interfaces physiques est montrée.';
   $('tEv').textContent=bps(num(li.rx_bps))+(vieux?' (périmé)':'');$('tSv').textContent=bps(num(li.tx_bps))+(vieux?' (périmé)':'');
   var now=Date.now()/1000;
   function pts(o,de,a){return ((o&&o[itf])||[]).filter(function(p){return p[0]>de&&p[0]<=a&&num(p[1])!=null;});}
@@ -565,7 +575,7 @@ function demo(){
       volumes:{sbxwaf:24800,authwatch:1200,'nft':6200,'dns-guard':82,ssh:440,haproxy:38000,audit:170,'pare-feu':24},
       incidents:[{},{},{}],couverture_globale:86,tendances:{jours:[{periode:jour(2),ssh:5200,haproxy:420000,drops:280,sudo:30,config:2,paquets:0},{periode:jour(1),ssh:5600,haproxy:441000,drops:300,sudo:31,config:2,paquets:4}]}}),
     def:ok({mode:'reactive',sources:{actord:{ok:true}},blocages_enregistres:1284,blocages_actifs:1284,blocages_application:'appliqués',menaces_suivies:37,a_valider:2}),
-    sum:ok({stale:false,interfaces:{eth2:{rx_bps:84200000,tx_bps:12600000},'br-lxc':{rx_bps:4000,tx_bps:8000}}}),
+    sum:ok({stale:false,wan:'eth2',interfaces:{eth2:{rx_bps:84200000,tx_bps:12600000},'br-lxc':{rx_bps:4000,tx_bps:8000}}}),
     s1h:ok({step_s:60,in_bps:{eth2:serie(7.8e7,.3,120,60,t1)},out_bps:{eth2:serie(1.2e7,.3,120,60,t1)}}),
     s48:ok({step_s:300,in_bps:{eth2:serie(3.6e7,.4,576,300,t48)},out_bps:{eth2:serie(5.4e6,.4,576,300,t48)}})};}
 

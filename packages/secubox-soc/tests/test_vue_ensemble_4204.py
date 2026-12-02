@@ -37,6 +37,7 @@ ROUTES = {
     "/api/v1/soc/defense/approve": (SOC / "defense.py", '@router.post("/approve")'),
     "/api/v1/soc/defense/refuse": (SOC / "defense.py", '@router.post("/refuse")'),
     "/api/v1/hub/netstats/summary": (HUB, '@router.get("/netstats/summary")'),
+    "/api/v1/soc/mesures": (SOC / "mesures.py", '@router.get("/mesures"'),
     "/api/v1/hub/netstats/series": (HUB, '@router.get("/netstats/series")'),
 }
 ECRITURE = {"/api/v1/soc/defense/approve", "/api/v1/soc/defense/refuse"}

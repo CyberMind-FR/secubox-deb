@@ -495,7 +495,7 @@ def test_page_situations_donnees_hostiles_inertes_et_sources_dites(nav):
     p.wait_for_selector("#dossier h2")
     t = p.inner_text("body").replace(" ", " ")
     assert p.evaluate("window.xss") is None and p.locator("img").count() == 0 and XSS in t
-    assert f"Source « {XSS} » : injoignable." in t and "au moins : 1 source lue sur 2" in t and "5 heures mesurées" in t and "Populations actives : 2 autres à lire dans le WAF" in t and "Au moins 9 sites sous attaque" in t and "Au moins 9 contrôles vitaux" in t
+    assert f"Source « {XSS} » : injoignable." in t and "au moins : 1 source lue sur 2" in t and "5 heures mesurées" in t and "Populations actives : 2 autres à lire dans le WAF" in t and "Sites sous attaque : 3 autres à lire dans le WAF, au-delà de ceux listés." in t and "Contrôles vitaux en échec : 1 autre à lire dans la Santé" in t and "Au moins" not in t
     assert "Sept derniers jours" in t and "1 jour non mesuré" in p.get_attribute(".graphe", "aria-label").replace(" ", " ") and "Mesuré par jour." in t
     assert p.locator("#chiffres b").all_inner_texts()[3] == "—" and p.locator("#chiffres svg").count() == 1
     p.click("#liste .item >> nth=1")

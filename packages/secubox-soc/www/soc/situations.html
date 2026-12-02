@@ -302,8 +302,8 @@ function LISTE(c){
   var al=ko.map(function(x){return 'Source « '+x.nom+' » : '+x.erreur+'.';});
   var au=c.autres||{};
   if(au.populations>0)al.push('Populations actives : '+pl(au.populations,'autre à lire','autres à lire')+' dans le WAF, au-delà de celles listées.');
-  if(au.sites>0)al.push('Au moins '+pl(au.sites+6,'site sous attaque','sites sous attaque')+' : '+pl(au.sites,'autre à lire','autres à lire')+' dans le WAF.');
-  if(au.vitaux>0)al.push('Au moins '+pl(au.vitaux+8,'contrôle vital en échec','contrôles vitaux en échec')+' : '+pl(au.vitaux,'autre à lire','autres à lire')+' dans la Santé.');
+  if(au.sites>0)al.push('Sites sous attaque : '+pl(au.sites,'autre à lire','autres à lire')+' dans le WAF, au-delà de ceux listés.');
+  if(au.vitaux>0)al.push('Contrôles vitaux en échec : '+pl(au.vitaux,'autre à lire','autres à lire')+' dans la Santé, au-delà de ceux listés.');
   $('bas').textContent=TEXTES.bas+arr.map(function(x){return ' '+x.nom+' : non mesuré depuis le '+new Date(x.arret*1000).toLocaleDateString('fr-FR',{timeZone:TZ,day:'numeric',month:'long'})+', la sonde ne tourne plus.';}).join('');
   return {items:items,alertes:al,genere_le:c.genere_le,age_s:c.age_s,
     videTexte:ko.length?'Aucune situation visible, mais '+(ko.length<2?'une source ne répond pas.':pl(ko.length,'source','sources')+' ne répondent pas.'):'Aucune situation en cours.',
