@@ -10,7 +10,8 @@ TV Privacy, ad-guard et les noms internes ne marchent que si les appareils du r�
 le DNS IPv4 (DHCP) et le DNS IPv6 (DHCPv6/RA, « DNS personnalisés ») : ce module vérifie qu'elle annonce la box, seule, et
 selon le réglage alerte ou corrige. Garde-fous :
   - jamais de DNS secondaire (il servirait à contourner le filtrage) ;
-  - jamais de correction vers un serveur qui ne répond pas (un DNS mort couperait Internet à tout le réseau) ;
+  - jamais de correction vers un serveur qui ne répond pas (un DNS mort couperait Internet à tout le réseau) : sonde UDP et TCP
+    à l'adresse LAN annoncée (jamais 127.0.0.1), avant ET après écriture, retour arrière sinon (`poser`, #4211) ;
   - chaque écriture sur la Freebox passe par service.regler_dns/regler_dns6 (relue, journalisée).
 Réglage : /var/lib/secubox/freebox/dns-reglage.json (écrit par l'API, remplacement atomique). État : dns-controle.json.
 """
@@ -150,22 +151,106 @@ def attendus(reglage, ip_box, stable):
     return v4 or "", v6 or ""
 
 
-def repond(serveur, delai=2.0):
-    """Le serveur répond-il à une requête DNS (A secubox.in) ? Toute réponse bien formée compte, même NXDOMAIN."""
-    ident = random.randint(0, 0xFFFF)
+def _question(ident):
+    """Requête A secubox.in, récursion demandée."""
     q = struct.pack(">HHHHHH", ident, 0x0100, 1, 0, 0, 0)
-    q += b"".join(bytes([len(p)]) + p.encode() for p in ("secubox", "in")) + b"\x00" + struct.pack(">HH", 1, 1)
-    fam = socket.AF_INET6 if ":" in serveur else socket.AF_INET
-    s = socket.socket(fam, socket.SOCK_DGRAM)
-    try:
+    return q + b"".join(bytes([len(p)]) + p.encode() for p in ("secubox", "in")) + b"\x00" + struct.pack(">HH", 1, 1)
+
+
+def _reponse_valide(r, ident):
+    """Réponse à NOTRE question, bien formée, NOERROR ou NXDOMAIN (REFUSED/SERVFAIL = le serveur ne sert pas)."""
+    return len(r) >= 12 and struct.unpack(">H", r[:2])[0] == ident and bool(r[2] & 0x80) and (r[3] & 0x0F) in (0, 3)
+
+
+def _repond_udp(serveur, fam, delai):
+    ident = random.randint(0, 0xFFFF)
+    with socket.socket(fam, socket.SOCK_DGRAM) as s:
         s.settimeout(delai)
-        s.sendto(q, (serveur, 53))
-        r, _ = s.recvfrom(512)
-        return len(r) >= 12 and struct.unpack(">H", r[:2])[0] == ident and bool(r[2] & 0x80) and (r[3] & 0x0F) in (0, 3)
+        s.connect((serveur, 53))               # connectée : seule une réponse venue de CETTE adresse est lue
+        s.send(_question(ident))
+        return _reponse_valide(s.recv(512), ident)
+
+
+def _repond_tcp(serveur, fam, delai):
+    ident = random.randint(0, 0xFFFF)
+    q = _question(ident)
+    with socket.socket(fam, socket.SOCK_STREAM) as s:
+        s.settimeout(delai)
+        s.connect((serveur, 53))
+        s.sendall(struct.pack(">H", len(q)) + q)
+        r = b""
+        while len(r) < 14:
+            bout = s.recv(512)
+            if not bout:
+                break
+            r += bout
+        return len(r) >= 2 and _reponse_valide(r[2:], ident)
+
+
+def repond(serveur, delai=2.0):
+    """`serveur` résout-il secubox.in (A) en UDP ET en TCP, interrogé à CETTE adresse ? Une boucle locale, une adresse
+    non spécifiée ou illisible ne prouvent rien pour le réseau local : refusées (#4211)."""
+    try:
+        ip = ipaddress.ip_address(str(serveur).split("%")[0])
+    except ValueError:
+        return False
+    if ip.is_loopback or ip.is_unspecified:
+        return False
+    fam = socket.AF_INET6 if ip.version == 6 else socket.AF_INET
+    try:
+        return _repond_udp(serveur, fam, delai) and _repond_tcp(serveur, fam, delai)
     except OSError:
         return False
-    finally:
-        s.close()
+
+
+def message_muet(ip):
+    return "La box ne sert pas le DNS sur le réseau local (Unbound n'écoute pas sur %s) : la Freebox n'est pas modifiée." % ip
+
+
+def garde(ip, sonde=repond, journal=None):
+    """Garde commune à TOUTE écriture du DNS de la box sur la Freebox (#4211). None = l'adresse répond ; sinon le refus,
+    journalisé. Rien n'est écrit sur la Freebox par cette fonction."""
+    if ip and sonde(ip):
+        return None
+    if journal:
+        journal({"action": "dns_refus_lan_muet", "ip": ip})
+    return message_muet(ip or "?")
+
+
+def poser(svc, famille, ip, sonde=repond):
+    """Pose `ip` comme seul DNS `famille` de la Freebox : garde → écriture relue (regler_dns/6) → nouvelle sonde ; sonde
+    KO après écriture (ou écriture non confirmée) → retour immédiat aux DNS d'avant, journalisé. Rend None si posé,
+    sinon le message de refus ou de retour arrière."""
+    journal = getattr(svc, "journal", None)
+    refus = garde(ip, sonde, journal)
+    if refus:
+        return refus
+    if famille == "ipv4":
+        avant = svc.lire_dns()
+        ecrire, revenir = (lambda: svc.regler_dns([ip])), (lambda: svc.regler_dns(avant))
+    else:
+        avant = svc.lire_dns6()
+        ecrire, revenir = (lambda: svc.regler_dns6(True, [ip])), (lambda: svc.regler_dns6(avant["use_custom_dns"], avant["dns"]))
+    try:
+        ecrire()
+    except Exception:
+        retour_arriere(revenir, journal, famille, ip, avant, "écriture non confirmée")
+        raise
+    if sonde(ip):
+        return None
+    retour_arriere(revenir, journal, famille, ip, avant, "la box ne répond plus après écriture")
+    return ("%s : %s ne répond plus après l'écriture ; DNS d'avant remis sur la Freebox (%s)."
+            % (famille.upper(), ip, ", ".join(avant if famille == "ipv4" else avant["dns"]) or "ses propres DNS"))
+
+
+def retour_arriere(revenir, journal, famille, ip, avant, motif):
+    try:
+        revenir()
+        fait = True
+    except Exception:              # le retour arrière lui-même échoue : on le dit, l'erreur d'origine prime
+        fait = False
+    if journal:
+        journal({"action": "dns_retour_arriere", "famille": famille, "ip": ip, "avant": avant, "motif": motif, "fait": fait})
 
 
 def comparer(dns4, dns6, v4, v6):
@@ -211,13 +296,10 @@ def controler(svc, ip_box, reglage=None, stable=None, sonde=repond, horloge=time
             if tiers:
                 etat["delegue"].append({"famille": e["famille"], "serveurs": tiers})
                 continue
-            if not sonde(e["attendu"]):
-                etat["refus"].append("%s : %s ne répond pas, la Freebox n'est pas modifiée." % (e["famille"].upper(), e["attendu"]))
+            refus = poser(svc, e["famille"], e["attendu"], sonde)
+            if refus:
+                etat["refus"].append("%s : %s" % (e["famille"].upper(), refus))
                 continue
-            if e["famille"] == "ipv4":
-                svc.regler_dns([v4])
-            else:
-                svc.regler_dns6(True, [v6])
             etat["corrections"].append(e["famille"])
         dns4, dns6 = svc.lire_dns(), svc.lire_dns6()
         etat["annonce"] = {"ipv4": dns4, "ipv6": dns6.get("dns") if dns6.get("use_custom_dns") else [], "ipv6_personnalise": bool(dns6.get("use_custom_dns"))}

@@ -16,6 +16,7 @@ import socket
 import time
 
 from . import client as C
+from . import dnscontrole as DC
 from . import normalise as N
 
 TTL_LECTURE_S = 30
@@ -42,6 +43,7 @@ class Freebox:
         self.nom_appareil = nom_appareil or socket.gethostname()
         self.ttl = ttl
         self._cache = {}
+        self.sonde_dns = DC.repond     # #4211 : la box sert-elle le DNS à cette adresse du LAN ?
         self.journal = self._journal_fichier      # remplaçable (tests) ; jamais de jeton dans une entrée
 
     # ── état ─────────────────────────────────────────────────────────────────
@@ -331,7 +333,20 @@ class Freebox:
                                       "Le pare-feu IPv6 global n'est jamais désactivé pour cela." + (" " + m["ipv6"]["message"] if m["ipv6"]["message"] else "")})
         for i in items:
             i["conforme"] = i["actuel"] == i["cible"]
+            i["etat"] = "conforme" if i["conforme"] else "ecart"
+        par = {i["id"]: i for i in items}
+        # #4211 : une DMZ active vers un AUTRE appareil est un choix du propriétaire, laissé tel quel (jamais un écart).
+        if self._dmz_tierce(cur["dmz"], ip_box):
+            par["dmz"].update(conforme=True, etat="laissee", note="DMZ vers %s, un autre appareil : laissée telle quelle." % cur["dmz"]["ip"])
+        # #4211 : la box ne sert pas le DNS sur le LAN → la proposer comme DNS couperait le réseau ; non applicable.
+        if not self.sonde_dns(ip_box):
+            par["dns"].update(conforme=True, etat="non_applicable", note="Non applicable : la box ne sert pas le DNS sur le LAN "
+                                                                       "(Unbound n'écoute pas sur %s)." % ip_box)
         return {"items": items, "ecarts": sum(1 for i in items if not i["conforme"]), "ip_box": ip_box}
+
+    @staticmethod
+    def _dmz_tierce(dmz, ip_box):
+        return bool(dmz.get("enabled")) and bool(dmz.get("ip")) and dmz.get("ip") != ip_box
 
     def ip_freebox(self):
         """Adresse LAN de la Freebox (passerelle du DHCP) : son propre résolveur ; "" si illisible (#3769)."""
@@ -454,10 +469,21 @@ class Freebox:
                     continue
                 if ident == "pare_feu_ipv6":
                     corps = {cle6[0]: True}
+                if ident == "dmz" and self._dmz_tierce(avant, ip_box):
+                    raise ValueError("La DMZ vise un autre appareil (%s) : elle est laissée telle quelle." % avant["ip"])
+                if ident == "dns":                # #4211 : même garde que le contrôle DNS, avant toute écriture
+                    refus = DC.garde(ip_box, self.sonde_dns, self.journal)
+                    if refus:
+                        raise ValueError(refus)
             self.client.ecrire(methode, chemin, corps)
             apres = lire()
             self._cache.clear()
             self.journal({"action": "autoconfig_" + ident, "avant": avant, "apres": apres, "voulu": voulu})
+            if ident == "dns" and (apres != voulu or not self.sonde_dns(ip_box)):
+                DC.retour_arriere(lambda: self.regler_dns(avant), self.journal, "ipv4", ip_box, avant,
+                                  "écriture non confirmée" if apres != voulu else "la box ne répond plus après écriture")
+                raise C.ErreurFreebox("DNS : %s ne répond plus après l'écriture ; DNS d'avant remis sur la Freebox." % ip_box
+                                      if apres == voulu else "La Freebox n'a pas pris en compte le changement de « dns » ; DNS d'avant remis.")
             if apres != voulu:
                 raise C.ErreurFreebox("La Freebox n'a pas pris en compte le changement de « %s »." % ident)
             appliques.append(ident)

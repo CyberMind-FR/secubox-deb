@@ -504,8 +504,9 @@
             $('nAuto').textContent = d.ecarts ? d.ecarts + ' écart' + (d.ecarts > 1 ? 's' : '') : 'tout est conforme';
             items.forEach(i => {
                 const tr = el('tr');
-                cellule(tr, tiret(i.titre)); cellule(tr, pastille(i.conforme ? 'ok' : (i.sensible ? 'att' : 'cy'), i.conforme ? 'CONFORME' : 'ÉCART'));
-                cellule(tr, texteValeur(i.actuel)); cellule(tr, texteValeur(i.cible)); cellule(tr, tiret(i.pourquoi));
+                const neutre = { laissee: 'LAISSÉE TELLE QUELLE', non_applicable: 'NON APPLICABLE' }[i.etat];   // #4211
+                cellule(tr, tiret(i.titre)); cellule(tr, neutre ? pastille('cy', neutre) : pastille(i.conforme ? 'ok' : (i.sensible ? 'att' : 'cy'), i.conforme ? 'CONFORME' : 'ÉCART'));
+                cellule(tr, texteValeur(i.actuel)); cellule(tr, neutre ? '—' : texteValeur(i.cible)); cellule(tr, tiret(i.note || i.pourquoi));
                 const a = el('td', 'act');
                 if (!i.conforme) a.appendChild(btn(i.sensible ? 'Appliquer (sensible)' : 'Appliquer', i.sensible ? 'danger' : 'prim', () => appliqueAuto(i)));
                 tr.appendChild(a); tb.appendChild(tr);
