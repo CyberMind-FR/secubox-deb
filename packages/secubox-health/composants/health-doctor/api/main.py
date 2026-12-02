@@ -45,7 +45,10 @@ def health():
     return {"status": "ok", "service": "secubox-health-doctor"}
 
 
-@app.get("/checks", dependencies=[Depends(require_lecture)])
+from secubox_core.compte_service import require_jwt_ou_compte, require_lecture_ou_compte  # noqa: E402  #4183
+_posture_lecture = require_lecture_ou_compte("posture-lecture")  # #4183 : lue aussi par la posture (compte posture-lecture, GET signé)
+
+@app.get("/checks", dependencies=[Depends(_posture_lecture)])
 def list_checks():
     """Read the persisted health state. CORS-open for the portal banner."""
     return JSONResponse(

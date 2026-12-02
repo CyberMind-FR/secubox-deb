@@ -14,10 +14,46 @@ sysctl -q -p /usr/lib/sysctl.d/99-secubox-panic.conf 2>/dev/null || true
 if [ -d /var/lib/secubox ]; then
     chmod 0755 /var/lib/secubox 2>/dev/null || true
 fi
-if getent passwd secubox >/dev/null 2>&1; then
+# #4183 : utilisateur dédié du service (il tournait sous `secubox`, partagé par la plupart des modules).
+if ! getent passwd secubox-security-posture >/dev/null 2>&1; then
+    adduser --system --group --no-create-home --home /nonexistent --shell /usr/sbin/nologin \
+        --quiet secubox-security-posture
+fi
+if getent group secubox >/dev/null 2>&1; then
     mkdir -p /var/lib/secubox/security-posture 2>/dev/null || true
-    chown secubox:secubox /var/lib/secubox/security-posture 2>/dev/null || true
+    chown -R secubox-security-posture:secubox /var/lib/secubox/security-posture 2>/dev/null || true
     chmod 0750 /var/lib/secubox/security-posture 2>/dev/null || true
+fi
+
+# #4183 : compte de service posture-lecture. Clé PRIVÉE root:secubox-security-posture 0640 (jamais réécrite si
+# présente), clé publique sous son empreinte dans l'arbre root /etc/secubox-comptes-service/posture-lecture/.
+CLE=/etc/secubox/secrets/posture-lecture.pem
+PUBS=/etc/secubox-comptes-service/posture-lecture
+if [ -d /etc/secubox/secrets ] && command -v openssl >/dev/null 2>&1; then
+    if [ ! -e "$CLE" ] && [ ! -L "$CLE" ]; then
+        _t=$(mktemp -d); chmod 0700 "$_t"
+        if openssl genpkey -algorithm ed25519 -out "$_t/k.pem" 2>/dev/null; then
+            install -m 0640 -o root -g secubox-security-posture "$_t/k.pem" "$CLE"
+            printf '{"ts":"%s","acteur":"secubox-security-posture.postinst","action":"cle-posture-lecture-generee"}\n' \
+                "$(date -Is)" >> /var/log/secubox/audit.log 2>/dev/null || true
+        else
+            echo "security-posture : génération de la clé posture-lecture échouée" >&2
+        fi
+        rm -rf "$_t"
+    fi
+    if [ -f "$CLE" ] && [ ! -L "$CLE" ]; then
+        chown root:secubox-security-posture "$CLE"; chmod 0640 "$CLE"
+        _t=$(mktemp -d); chmod 0700 "$_t"
+        if openssl pkey -in "$CLE" -pubout -outform DER -out "$_t/p.der" 2>/dev/null \
+           && openssl pkey -pubin -inform DER -in "$_t/p.der" -out "$_t/p.pem" 2>/dev/null; then
+            kid=$(sha256sum "$_t/p.der" | cut -d' ' -f1)
+            install -d -m 0755 -o root -g root /etc/secubox-comptes-service "$PUBS"
+            # Une seule clé valide : les anciennes de ce compte sont retirées (CLES_MAX = 2 côté garde).
+            for f in "$PUBS"/*.pub; do [ -e "$f" ] && [ "$f" != "$PUBS/$kid.pub" ] && rm -f "$f"; done
+            [ -e "$PUBS/$kid.pub" ] || install -m 0644 -o root -g root "$_t/p.pem" "$PUBS/$kid.pub"
+        fi
+        rm -rf "$_t"
+    fi
 fi
 
 #DEBHELPER#

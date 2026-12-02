@@ -58,7 +58,7 @@ def _j(cs, cle, methode="GET", chemin=CHEMIN, compte="ai-lecture"):
 def test_compte_et_portee(cs):
     assert cs.COMPTES_SERVICE["ai-lecture"] == "waf-lecture"
     # les autres comptes inchangés
-    assert {k: v for k, v in cs.COMPTES_SERVICE.items() if k != "ai-lecture"} == {
+    assert {k: v for k, v in cs.COMPTES_SERVICE.items() if k not in ("ai-lecture", "posture-lecture")} == {
         "ai-ban": "waf-ban", "ai-filtres": "waf-filtres", "garde": "garde-ban"}
 
 

@@ -1,3 +1,9 @@
+secubox-core (1.8.53-1~trixie1) trixie; urgency=medium
+
+  * compte_service : compte posture-lecture (GET + chemin) ; require_lecture_ou_compte multi-comptes ; require_jwt_ou_compte (ref #4183).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 05:28:20 +0100
+
 secubox-core (1.8.52-1~trixie1) trixie; urgency=medium
 
   * Listes DNS (ref #4040) : plus de recompilation en boucle (13 en 3 h sur

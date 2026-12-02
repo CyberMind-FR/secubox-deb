@@ -195,7 +195,10 @@ async def get_components():
 # ACCESS - VHosts list and connection info
 # =============================================================================
 
-@app.get("/access", dependencies=[Depends(require_lecture)])
+from secubox_core.compte_service import require_jwt_ou_compte, require_lecture_ou_compte  # noqa: E402  #4183
+_posture_lecture = require_lecture_ou_compte("posture-lecture")  # #4183 : lue aussi par la posture (compte posture-lecture, GET signé)
+
+@app.get("/access", dependencies=[Depends(_posture_lecture)])
 async def get_access():
     """Get all vhosts with their access URLs (public)"""
     vhosts = []

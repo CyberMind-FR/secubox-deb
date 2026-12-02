@@ -1917,7 +1917,10 @@ async def get_cookies():
     return {"services": services, "registre": COOKIE_LEDGER}
 
 
-@app.get("/stats", dependencies=[Depends(require_lecture_ai)])
+from secubox_core.compte_service import require_jwt_ou_compte, require_lecture_ou_compte  # noqa: E402  #4183
+_ia_ou_posture = require_lecture_ou_compte("ai-lecture", "posture-lecture")  # #4183 : lue aussi par la posture (compte posture-lecture, GET signé)
+
+@app.get("/stats", dependencies=[Depends(_ia_ou_posture)])
 async def get_stats():
     """Threat statistics for the dashboard (public).
 

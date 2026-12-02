@@ -6,8 +6,11 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=secubox
+# #4183 : utilisateur dédié, seul lecteur (groupe supplémentaire) de la clé du compte de service posture-lecture.
+# Groupe principal secubox : traversée de /etc/secubox et socket partagée inchangées.
+User=secubox-security-posture
 Group=secubox
+SupplementaryGroups=secubox-security-posture
 
 # Service runtime directory
 RuntimeDirectory=secubox-security-posture

@@ -406,7 +406,10 @@ async def list_certificates():
     }
 
 
-@router.get("/status", dependencies=[Depends(require_jwt)])
+from secubox_core.compte_service import require_jwt_ou_compte, require_lecture_ou_compte  # noqa: E402  #4183
+_posture_jwt = require_jwt_ou_compte("posture-lecture")  # #4183 : lue aussi par la posture (compte posture-lecture, GET signé)
+
+@router.get("/status", dependencies=[Depends(_posture_jwt)])
 async def cert_status():
     """Get overall certificate health status."""
     certs = _certs_cache if _certs_cache else scan_certificates()

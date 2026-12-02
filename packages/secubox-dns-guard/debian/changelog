@@ -1,3 +1,9 @@
+secubox-dns-guard (1.4.12-1~trixie1) trixie; urgency=medium
+
+  * Route lue par la posture de sécurité admise aussi au compte de service posture-lecture (GET signé) (ref #4183).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 05:28:20 +0100
+
 secubox-dns-guard (1.4.11-1~trixie1) trixie; urgency=medium
 
   * Tâches de fond (ref #4036) : secubox-network-anomaly-collecte passe(nt) dans la file FIFO à

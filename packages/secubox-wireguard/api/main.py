@@ -494,7 +494,10 @@ async def interface_down(name: str, user=Depends(require_jwt)):
 
 # === Peer Management ===
 
-@app.get("/peers", dependencies=[Depends(require_jwt)])
+from secubox_core.compte_service import require_jwt_ou_compte, require_lecture_ou_compte  # noqa: E402  #4183
+_posture_jwt = require_jwt_ou_compte("posture-lecture")  # #4183 : lue aussi par la posture (compte posture-lecture, GET signé)
+
+@app.get("/peers", dependencies=[Depends(_posture_jwt)])
 async def list_peers(interface: Optional[str] = None):
     """List all peers (public)."""
     if interface:

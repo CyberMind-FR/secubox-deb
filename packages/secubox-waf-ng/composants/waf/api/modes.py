@@ -205,7 +205,10 @@ def _invalider_categories() -> None:
         _cat["releve"], _cat["quand"] = None, 0.0
 
 
-@router.get("/categories", dependencies=[Depends(require_lecture)])
+from secubox_core.compte_service import require_jwt_ou_compte, require_lecture_ou_compte  # noqa: E402  #4183
+_posture_lecture = require_lecture_ou_compte("posture-lecture")  # #4183 : lue aussi par la posture (compte posture-lecture, GET signé)
+
+@router.get("/categories", dependencies=[Depends(_posture_lecture)])
 async def categories():
     """Catégories : mode, seuil et durée de ban, motifs + structurels (vrai total), verrouillage. Dernier relevé
     servi aussitôt (`age_s`), rafraîchi en arrière-plan (#4034)."""

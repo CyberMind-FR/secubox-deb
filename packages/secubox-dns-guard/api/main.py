@@ -579,7 +579,10 @@ guard = DnsGuard(DATA_DIR)
 # API Endpoints
 # ============================================================================
 
-@app.get("/status", dependencies=[Depends(require_lecture)])
+from secubox_core.compte_service import require_jwt_ou_compte, require_lecture_ou_compte  # noqa: E402  #4183
+_posture_lecture = require_lecture_ou_compte("posture-lecture")  # #4183 : lue aussi par la posture (compte posture-lecture, GET signé)
+
+@app.get("/status", dependencies=[Depends(_posture_lecture)])
 def status():
     """Public status endpoint. Route SYNCHRONE (exécutée dans un fil) : elle lit des bases SQLite, jamais sur la boucle partagée de l'agrégateur.
 
