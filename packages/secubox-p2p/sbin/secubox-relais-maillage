@@ -15,6 +15,12 @@
 #   pair-de <box>                               IP maillée du pair <box> (wg_mesh.json + wg-mesh)
 #   oublier-pair <ip-maillée>                   pair oublié (#3362) : retire tous les noms et ports relayés vers <ip>
 #   etat
+#   amont <hôte> <ip-maillée> <port> [--tls] [--certificat-non-verifie] [--sni <nom>]   (#4239)
+#                 route sbxwaf SEULE (ni DNS, ni certificat, ni vhost : le frontal HAProxy envoie
+#                 déjà tout hôte inconnu à sbxwaf). <hôte> = nom, ou IPv4 tant qu'il n'y a pas de nom.
+#                 --tls : amont en HTTPS (amonts-tls.json) ; --certificat-non-verifie : auto-signé accepté,
+#                 pour CETTE route seulement. Host d'origine transmis tel quel. Audité.
+#   retirer-amont <hôte>
 # Sur le PAIR (le nœud sans WAN, ex. gk3) :
 #   ouvrir <ip-maillée-du-relais> [port]        (port par défaut : 9080)
 #   fermer <ip-maillée-du-relais> [port]
@@ -1443,7 +1449,79 @@ cmd_fermer() {
     log "fermé au relais $relais sur $port"
 }
 
+AMONTS_TLS="$(dirname "$ROUTES")/amonts-tls.json"
+
+hote_amont_valide() {   # nom DNS, ou IPv4 littérale (POC sans nom, #4239)
+    nom_valide "$1" || [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]
+}
+
+amonts_tls_ecrire() {   # amonts_tls_ecrire <hôte> [verifier(true|false) sni] — sans réglage : retire
+    python3 - "$AMONTS_TLS" "$@" <<'PY'
+import json, os, sys
+chemin, hote = sys.argv[1], sys.argv[2]
+try:
+    d = json.load(open(chemin))
+except FileNotFoundError:
+    d = {}
+if len(sys.argv) > 3:
+    e = {"verifier": sys.argv[3] == "true"}
+    if sys.argv[4]:
+        e["sni"] = sys.argv[4]
+    d[hote] = e
+else:
+    d.pop(hote, None)
+tmp = chemin + ".sbxtmp"
+with open(tmp, "w") as f:
+    json.dump(d, f, indent=2, sort_keys=True)
+    f.write("\n")
+os.chmod(tmp, 0o644)
+os.replace(tmp, chemin)
+PY
+}
+
+audit_amont() {   # audit_amont <evenement> <hôte> <ip> <port> <tls> <verifier>  (valeurs déjà validées)
+    printf '{"ts":"%s","module":"p2p","evenement":"%s","hote":"%s","pair":"%s","port":%s,"tls":%s,"verifier":%s}\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" "$4" "$5" "$6" >> "$AUDIT" 2>/dev/null || true
+}
+
+cmd_amont() {
+    local hote="${1:-}" ip="${2:-}" port="${3:-}" tls=false verifier=true sni=""
+    shift 3 2>/dev/null || meurt "usage : amont <hôte> <ip-maillée> <port> [--tls] [--certificat-non-verifie] [--sni <nom>]"
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --tls) tls=true ;;
+            --certificat-non-verifie) verifier=false ;;
+            --sni) sni="${2:-}"; nom_valide "$sni" || meurt "sni invalide : « $sni »"; shift ;;
+            *) meurt "option inconnue : $1" ;;
+        esac
+        shift
+    done
+    hote="${hote,,}"
+    hote_amont_valide "$hote" || meurt "hôte invalide : « $hote »"
+    ip_valide "$ip" || meurt "IP maillée invalide : « $ip » (attendu 10.10.0.x)"
+    port_valide "$port" || meurt "port invalide : « $port »"
+    [ "$tls" = true ] || { [ "$verifier" = true ] && [ -z "$sni" ]; } || meurt "--certificat-non-verifie et --sni exigent --tls"
+    pair_du_maillage "$ip" || meurt "$ip n'est pas un pair de wg-mesh sur ce nœud"
+    # amonts-tls.json AVANT les routes : sbxwaf relit les deux quand les routes changent.
+    if [ "$tls" = true ]; then amonts_tls_ecrire "$hote" "$verifier" "$sni"; else amonts_tls_ecrire "$hote"; fi
+    routes_ecrire "$hote" "$ip" "$port"
+    audit_amont amont_pose "$hote" "$ip" "$port" "$tls" "$verifier"
+    local schema=http; [ "$tls" = true ] && schema=https
+    log "route sbxwaf : $hote → $schema://$ip:$port$([ "$verifier" = false ] && echo ' (certificat non vérifié, déclaré)')"
+}
+
+cmd_retirer_amont() {
+    local hote="${1:-}"; hote="${hote,,}"
+    hote_amont_valide "$hote" || meurt "hôte invalide : « $hote »"
+    amonts_tls_ecrire "$hote"
+    routes_ecrire "$hote"
+    audit_amont amont_retire "$hote" "" 0 false true
+    log "route sbxwaf retirée : $hote"
+}
+
 case "${1:-}" in
+    amont) shift; verrou_commun; cmd_amont "$@" ;;
+    retirer-amont) shift; verrou_commun; cmd_retirer_amont "$@" ;;
     relayer) shift; verrou_commun; cmd_relayer "$@" ;;
     retirer) shift; verrou_commun; cmd_retirer "$@" ;;
     pair-de) shift; verrou_commun; cmd_pair_de "$@" ;;
@@ -1461,5 +1539,5 @@ case "${1:-}" in
             log "passe demandée il y a moins de 5 min : laissée au minuteur horaire"; exit 0
         fi
         verrou_commun; cmd_synchroniser ;;
-    *) sed -n '8,23p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '8,29p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

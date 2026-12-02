@@ -143,3 +143,11 @@ retire à l'arrêt comme au plantage. Un authwatch mort ne masque donc jamais un
 
 Sous une base nftables dont le WAN n'est pas de confiance, secubox-hardening ≥ 1.7.1 accepte les ports locaux, par la
 redirection seulement (`/etc/nftables.d/secubox-leurres-mail.nft`, posé après validation par `secubox-fragment-leurres`) ; 110 et 143 y restent fermés.
+
+## sbxwaf : amont HTTPS déclaré par route (#4239, 0.23.0)
+
+`/etc/secubox/waf/amonts-tls.json`, voisin de `haproxy-routes.json`, relu à chaque rechargement des routes :
+`{"<hôte>": {"verifier": false, "sni": "nom"}}`. L'hôte listé est relayé en HTTPS vers son `ip:port`
+(transport dédié). `verifier` vaut `true` par défaut ; `false` accepte un certificat auto-signé pour cette route
+seulement. `sni` vaut par défaut le nom public. L'en-tête `Host` d'origine est transmis tel quel. Écrit par
+`secubox-relais-maillage amont … --tls`.

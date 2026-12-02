@@ -35,7 +35,7 @@ def _partages(tmp_path, monkeypatch):
     ("appareil", "10.10.0.5"),        # dans le maillage
     ("appareil", "127.0.0.1"),
     ("appareil", "192.168.1.120; drop"),
-    ("service", "http"),
+    ("service", "ssh"),   # http/https permis depuis #4239
     ("service", "9100"),
     ("pair", "192.168.1.11"),         # hors maillage
     ("pair", "10.10.0.255"),
@@ -143,7 +143,7 @@ def _ctl(tmp_path, monkeypatch, faux):
     monkeypatch.setenv("NAC_PARTAGES_ESSAI", "1")
     monkeypatch.setenv("NAC_PARTAGES_TOML", str(tmp_path / "nac-partages.toml"))
     for k, n in (("NFT", "partages.nft"), ("ETAT", "etat.json"), ("AUDIT", "audit.log"),
-                 ("FILES", "files.json"), ("CUPS_NFT", "cups.nft")):
+                 ("FILES", "files.json"), ("CUPS_NFT", "cups.nft"), ("ETAT_RENVOIS", "renvois.json")):
         monkeypatch.setenv(f"NAC_PARTAGES_{k}", str(tmp_path / n))
     monkeypatch.setenv("NAC_PARTAGES_API", str(PKG / "api" / "partages.py"))
     loader = importlib.machinery.SourceFileLoader("ctl_partages_essai", str(CTL))
@@ -284,3 +284,92 @@ def test_api_pose_et_retire(tmp_path, monkeypatch):
     assert e.value.status_code == 400
     main.partages_retirer(main.PartageNom(nom="brother"), user)
     assert P.lire() == []
+
+
+# --- #4239 : interface web d'un appareil du LAN (FreedomBox en DMZ chez le client) -------------------------------
+
+DMZ = {"nom": "dmz", "appareil": "192.168.1.24", "service": "https", "pair": "10.10.0.1", "actif": True}
+
+
+def test_services_web_declares_4239(tmp_path, monkeypatch):
+    P = _partages(tmp_path, monkeypatch)
+    assert P.SERVICES == {"ipp": 631, "http": 80, "https": 443}
+    for service, port, relais in (("https", 443, 16443), ("http", 80, 16080)):
+        p = P.valider_partage({**DMZ, "service": service})
+        assert p["service"] == service and p["port_relais"] == relais   # défaut : 16000 + port du service
+        nft = P.rendu_nft([p])
+        assert f"iifname \"wg-mesh\" ip saddr 10.10.0.1 tcp dport {relais} counter dnat ip to 192.168.1.24:{port}" in nft
+        assert f"ip saddr 10.10.0.1 ip daddr 192.168.1.24 tcp dport {port} ct status dnat counter masquerade" in nft
+        assert 'iifname "wg-mesh" ip daddr 192.168.1.24 counter drop' in nft
+
+
+def test_services_hors_liste_toujours_refuses_4239(tmp_path, monkeypatch):
+    P = _partages(tmp_path, monkeypatch)
+    for service in ("ssh", "9100", "snmp", "HTTPS2", ""):
+        with pytest.raises(ValueError):
+            P.valider_partage({**DMZ, "service": service})
+
+
+def test_ecriture_relue_https_4239(tmp_path, monkeypatch):
+    P = _partages(tmp_path, monkeypatch)
+    assert P.ecrire([DMZ, BROTHER]) == P.lire()
+    assert {p["service"] for p in P.lire()} == {"https", "ipp"}
+
+
+def test_page_propose_services_web_4239():
+    page = (PKG / "www" / "nac" / "index.html").read_text()
+    for v in ("'ipp'", "'https'", "'http'"):
+        assert v in page
+
+
+# --- #4239 : renvoi inverse, port d'arrivée côté LAN -> WAF d'un pair du maillage ---------------------------------
+
+RENVOI = {"nom": "dmz-waf", "port_entree": 8443, "pair": "10.10.0.8", "port_pair": 443, "actif": True}
+
+
+@pytest.mark.parametrize("cle,valeur", [("port_entree", 8085), ("port_entree", 443), ("port_entree", 22),
+                                        ("port_entree", 9000), ("port_entree", True), ("port_pair", 22),
+                                        ("port_pair", 8085), ("pair", "192.168.1.1"), ("nom", "A B"),
+                                        ("actif", "oui")])
+def test_renvoi_refuse_4239(tmp_path, monkeypatch, cle, valeur):
+    P = _partages(tmp_path, monkeypatch)
+    with pytest.raises(ValueError):
+        P.valider_renvoi({**RENVOI, cle: valeur})
+
+
+def test_renvoi_rendu_nft_4239(tmp_path, monkeypatch):
+    P = _partages(tmp_path, monkeypatch)
+    assert P.rendu_nft([], [{**RENVOI, "actif": False}]) == ""
+    nft = P.rendu_nft([], [RENVOI])
+    assert ('iifname != "wg-mesh" fib daddr type local tcp dport 8443 counter dnat ip to 10.10.0.8:443'
+            in nft)
+    assert 'oifname "wg-mesh" ip daddr 10.10.0.8 tcp dport 443 ct status dnat counter masquerade' in nft
+    assert 'oifname "wg-mesh" ip daddr 10.10.0.8 tcp dport 443 ct status dnat accept' in nft
+
+
+def test_api_partages_garde_les_renvois_4239(tmp_path, monkeypatch):
+    P = _partages(tmp_path, monkeypatch)
+    P.ecrire([], renvois=[RENVOI])
+    P.ecrire([DMZ])                       # écriture de l'API (renvois=None) : renvois conservés
+    assert P.lire_renvois() == [RENVOI] and P.lire()[0]["nom"] == "dmz"
+    with pytest.raises(ValueError):
+        P.ecrire([], renvois=[RENVOI, {**RENVOI, "nom": "autre"}])   # même port d'entrée actif
+
+
+def test_ctl_poc_gk7_4239(tmp_path, monkeypatch):
+    faux = Faux(wg="pk\t10.10.0.8/32\n")
+    ctl = _ctl(tmp_path, monkeypatch, faux)
+    assert ctl.main(["partage-poser", "dmz", "192.168.1.24", "https", "10.10.0.8"]) == 0
+    assert ctl.main(["renvoi-poser", "dmz-waf", "8443", "10.10.0.8"]) == 0
+    regles = (tmp_path / "partages.nft").read_text()
+    assert "tcp dport 16443 counter dnat ip to 192.168.1.24:443" in regles
+    assert "tcp dport 8443 counter dnat ip to 10.10.0.8:443" in regles
+    assert _audit(tmp_path) == ["nac_partage_declare", "nac_partage_ouvert",
+                                "nac_renvoi_declare", "nac_renvoi_ouvert"]
+    with pytest.raises(SystemExit):
+        ctl.main(["renvoi-poser", "dmz", "8080", "10.10.0.8"])     # nom déjà pris par un partage
+    assert ctl.main(["retirer", "dmz-waf"]) == 0
+    assert "8443" not in (tmp_path / "partages.nft").read_text()
+    assert _audit(tmp_path)[-2:] == ["nac_partage_renvoi_retire", "nac_renvoi_ferme"]
+    assert ctl.main(["retirer", "dmz"]) == 0
+    assert not (tmp_path / "partages.nft").exists()

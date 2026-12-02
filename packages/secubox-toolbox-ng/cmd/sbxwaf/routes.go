@@ -30,9 +30,22 @@
 //   - reload.StatMtime is used for the initial LastMtime.
 //   - The Target.Load func re-parses the file; Target.Apply atomically swaps
 //     the routes map under the RWLock.
+//
+// Amont TLS déclaré (#4239) : fichier voisin amonts-tls.json, relu à chaque
+// rechargement des routes (le relais réécrit les routes juste après lui) :
+//
+//	{ "dmz.gk7.secubox.in": {"verifier": false}, "x.example": {"sni": "x.lan"} }
+//
+// Un hôte qui y figure est relayé en HTTPS vers son ip:port. "verifier"
+// (défaut true) : false accepte un certificat auto-signé, pour CETTE route
+// seulement (transport dédié, jamais le transport partagé). "sni" (défaut :
+// le nom public) : nom présenté et vérifié. L'en-tête Host envoyé à l'amont
+// reste le nom public (les redirections de l'appareil restent sur ce nom).
+// Hôte absent du fichier = HTTP comme avant ; fichier absent = aucun amont TLS.
 package main
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"log"
 	"net"
@@ -40,6 +53,8 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -104,6 +119,77 @@ type Routes struct {
 	watcher *reload.Watcher
 }
 
+// amontTLS : route relayée en HTTPS (#4239).
+type amontTLS struct {
+	verifier bool   // false : certificat de l'amont non vérifié (auto-signé), pour cette route seule
+	sni      string // nom TLS présenté ; vide = nom public de la route
+}
+
+// NomAmontsTLS : fichier voisin de haproxy-routes.json.
+const NomAmontsTLS = "amonts-tls.json"
+
+var sniRe = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`)
+
+// cheminAmontsTLS : le fichier des amonts TLS, dans le dossier des routes.
+func cheminAmontsTLS(routes string) string {
+	return filepath.Join(filepath.Dir(routes), NomAmontsTLS)
+}
+
+// chargerAmontsTLS lit amonts-tls.json ; absent ou illisible = aucun amont TLS
+// (l'entrée invalide est ignorée et dite au journal, jamais devinée).
+func chargerAmontsTLS(chemin string) map[string]amontTLS {
+	out := map[string]amontTLS{}
+	data, err := os.ReadFile(chemin)
+	if err != nil {
+		return out
+	}
+	var brut map[string]map[string]json.RawMessage
+	if err := json.Unmarshal(data, &brut); err != nil {
+		log.Printf("sbxwaf/routes: %s illisible, aucun amont TLS : %v", chemin, err)
+		return out
+	}
+	for hote, champs := range brut {
+		hote = strings.ToLower(strings.TrimSpace(hote))
+		a := amontTLS{verifier: true}
+		ok := hote != ""
+		for cle, v := range champs {
+			switch cle {
+			case "verifier":
+				ok = ok && json.Unmarshal(v, &a.verifier) == nil
+			case "sni":
+				ok = ok && json.Unmarshal(v, &a.sni) == nil && sniRe.MatchString(a.sni)
+			default:
+				ok = false
+			}
+		}
+		if !ok {
+			log.Printf("sbxwaf/routes: amont TLS %q ignoré (attendu {\"verifier\": bool, \"sni\": nom})", hote)
+			continue
+		}
+		out[hote] = a
+	}
+	return out
+}
+
+// transportTLS : transport DÉDIÉ à une route en HTTPS, cloné du partagé
+// (délais, pool) ; le partagé n'est jamais modifié.
+func transportTLS(base http.RoundTripper, sni string, verifier bool) http.RoundTripper {
+	var t *http.Transport
+	if b, ok := base.(*http.Transport); ok && b != nil {
+		t = b.Clone()
+	} else {
+		t = http.DefaultTransport.(*http.Transport).Clone()
+	}
+	t.TLSClientConfig = &tls.Config{ServerName: sni, InsecureSkipVerify: !verifier, MinVersion: tls.VersionTLS12} //nolint:gosec // #4239 : déclaré par route
+	return t
+}
+
+// chargeRoutes : routes + amonts TLS, lus ensemble à chaque rechargement.
+type chargeRoutes struct {
+	routes map[string][2]string
+	tls    map[string]amontTLS
+}
+
 // loadRoutesJSON parses the haproxy-routes.json format into a map.
 // Malformed entries are skipped (logged at DEBUG level) without panicking.
 // Returns nil on a fatal parse error (unreadable file / root JSON syntax).
@@ -164,11 +250,28 @@ func loadRoutesJSON(path string) map[string][2]string {
 
 // buildEntries converts a parsed map into routeEntry values, reusing existing
 // proxy instances from proxyCache where the backend ip:port is unchanged.
-func (r *Routes) buildEntries(parsed map[string][2]string) map[string]routeEntry {
+func (r *Routes) buildEntries(parsed map[string][2]string, amonts ...map[string]amontTLS) map[string]routeEntry {
 	entries := make(map[string]routeEntry, len(parsed))
+	var tlsAmonts map[string]amontTLS
+	if len(amonts) > 0 {
+		tlsAmonts = amonts[0]
+	}
 	for host, pair := range parsed {
 		ip, portStr := pair[0], pair[1]
 		key := net.JoinHostPort(ip, portStr)
+		scheme, transport := "http", r.transport
+		if a, ok := tlsAmonts[host]; ok {
+			sni := a.sni
+			if sni == "" {
+				sni = host
+			}
+			scheme, transport = "https", transportTLS(r.transport, sni, a.verifier)
+			// Jamais partagé avec une route HTTP ni une autre réglage TLS.
+			key = "https|" + key + "|" + sni + "|" + strconv.FormatBool(a.verifier)
+			if !a.verifier {
+				log.Printf("sbxwaf/routes: %s → https://%s (certificat de l'amont NON vérifié, déclaré)", host, net.JoinHostPort(ip, portStr))
+			}
+		}
 
 		// Reuse proxy from cache if already built for this backend.
 		var proxy *httputil.ReverseProxy
@@ -177,11 +280,12 @@ func (r *Routes) buildEntries(parsed map[string][2]string) map[string]routeEntry
 		} else {
 			port, _ := strconv.Atoi(portStr)
 			target := &url.URL{
-				Scheme: "http",
+				Scheme: scheme,
 				Host:   net.JoinHostPort(ip, strconv.Itoa(port)),
 			}
+			// Director par défaut : seul l'URL change, req.Host (nom public) est gardé.
 			p := httputil.NewSingleHostReverseProxy(target)
-			p.Transport = r.transport
+			p.Transport = transport
 			// ModifyResponse stamps the WAF sentinel header (mirrors handler's
 			// inline proxy; centralised here so cached proxies also stamp it).
 			// Task 5.1: also records Set-Cookie headers to the RGPD ledger.
@@ -256,7 +360,7 @@ func LoadRoutes(path string, transport http.RoundTripper) *Routes {
 
 	// Initial load.
 	parsed := loadRoutesJSON(path)
-	r.entries = r.buildEntries(parsed)
+	r.entries = r.buildEntries(parsed, chargerAmontsTLS(cheminAmontsTLS(path)))
 
 	// Register the reload target.  throttle=0 so Maybe() fires immediately in
 	// tests; production can wrap with its own throttle like Policy.maybeReload.
@@ -264,11 +368,11 @@ func LoadRoutes(path string, transport http.RoundTripper) *Routes {
 		Path:      path,
 		LastMtime: reload.StatMtime(path),
 		Load: func(p string) any {
-			return loadRoutesJSON(p)
+			return chargeRoutes{routes: loadRoutesJSON(p), tls: chargerAmontsTLS(cheminAmontsTLS(p))}
 		},
 		Apply: func(v any) {
-			parsed := v.(map[string][2]string)
-			newEntries := r.buildEntries(parsed)
+			c := v.(chargeRoutes)
+			newEntries := r.buildEntries(c.routes, c.tls)
 			r.mu.Lock()
 			r.entries = newEntries
 			r.mu.Unlock()

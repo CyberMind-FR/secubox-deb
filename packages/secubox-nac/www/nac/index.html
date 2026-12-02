@@ -636,7 +636,7 @@
     var f=el('partagesForm'),l=mk('div',null,'filtres'),champs={};
     [['nom','Nom (ex. brother)'],['appareil','IP de l’appareil (LAN)'],['pair','IP maillée du pair (10.10.0.x)']].forEach(function(c){
       var i=document.createElement('input');i.type='text';i.placeholder=c[1];i.setAttribute('aria-label',c[1]);i.autocomplete='off';champs[c[0]]=i;l.appendChild(i);});
-    var s=document.createElement('select');s.setAttribute('aria-label','Service');var o=mk('option','IPP (impression, 631/tcp)');o.value='ipp';s.appendChild(o);l.appendChild(s);
+    var s=document.createElement('select');s.setAttribute('aria-label','Service');[['ipp','IPP (impression, 631/tcp)'],['https','HTTPS (interface web, 443/tcp)'],['http','HTTP (interface web, 80/tcp)']].forEach(function(v){var o=mk('option',v[1]);o.value=v[0];s.appendChild(o);});l.appendChild(s);
     var lab=mk('label'),cb=document.createElement('input');cb.type='checkbox';lab.appendChild(cb);lab.appendChild(document.createTextNode(' ouvrir maintenant'));l.appendChild(lab);
     var b=mk('button','Distribuer');b.type='button';
     b.addEventListener('click',function(){

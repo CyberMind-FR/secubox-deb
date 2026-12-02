@@ -1,3 +1,9 @@
+secubox-toolbox-ng (0.23.0-1~trixie1) trixie; urgency=medium
+
+  * sbxwaf : amont HTTPS déclaré par route (amonts-tls.json voisin des routes) ; transport dédié, certificat auto-signé accepté seulement si verifier=false ; Host public transmis tel quel (ref #4239).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 16:11:50 +0100
+
 secubox-toolbox-ng (0.22.4-1~trixie1) trixie; urgency=medium
 
   * sbx-authwatch : un ban réaffirmé (toutes les 30 s, et au démarrage depuis le journal) ne défait plus la liste blanche ni une levée de l opérateur (wafctl unban) ; le client de gk7 restait rebanni en boucle (ref #4217).
