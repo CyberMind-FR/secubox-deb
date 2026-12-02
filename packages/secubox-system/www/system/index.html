@@ -166,6 +166,13 @@
                     <button class="btn prim" id="kioskOn" type="button">Activer</button><button class="btn danger" id="kioskOff" type="button">Désactiver</button>
                 </div>
                 <div id="rVeille" class="retour" hidden></div>
+                <dl class="kv" style="margin-top:10px"><dt>Connexion automatique</dt><dd id="kkAuto">—</dd></dl>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">
+                    <label style="display:flex;align-items:center;gap:6px;font-size:.8rem"><input type="checkbox" id="autoActif"> Connexion automatique de l’écran local</label>
+                    <button class="btn" id="autoEnr" type="button">Enregistrer</button>
+                </div>
+                <div id="rAuto" class="retour" hidden></div>
+                <p class="note">Active par défaut : le kiosque ouvre l’administration sans mot de passe, seulement sur l’écran branché à la box (jamais depuis le réseau). La couper ferme aussitôt la session de l’écran, qui affiche alors la page de connexion. Toute personne devant l’écran a accès à l’administration tant qu’elle est active.</p>
                 <dl class="kv" style="margin-top:10px"><dt>Veille automatique</dt><dd id="kkVeille">—</dd></dl>
                 <div class="actions" style="margin-top:8px;align-items:center">
                     <label style="display:flex;align-items:center;gap:6px;font-size:.8rem"><input type="checkbox" id="veilleActif"> Veille automatique</label>
@@ -614,6 +621,38 @@
             if (reussi(r)) { retour('rVeille', true, corps.actif ? 'Veille activée : dé après ' + corps.ecran_min + ' min, arrêt après ' + corps.arret_min + ' min.' : 'Veille désactivée.'); charger(); }
             else retour('rVeille', false, 'Échec : ' + ((r.data && r.data.error) || detail(r)));
         });
+
+        // Connexion automatique du kiosque (#4202) : compte de service « console » activé ou désactivé par secubox-auth.
+        const API_AUTH = '/api/v1/auth/console';
+        async function appelAuth(methode, chemin, corps) {
+            if (DEMO) return { ok: false, demo: true };
+            try {
+                const opts = { method: methode, credentials: 'same-origin', headers: entetes(corps !== undefined ? { 'Content-Type': 'application/json' } : {}) };
+                if (corps !== undefined) opts.body = JSON.stringify(corps);
+                const r = await fetch(API_AUTH + chemin, opts);
+                let data = null; try { data = await r.json(); } catch (e) { /* corps vide */ }
+                return { ok: r.ok, statut: r.status, data };
+            } catch (e) { return { ok: false, statut: 0, data: null }; }
+        }
+        function rendreAuto(e) {
+            $('kkAuto').replaceChildren();
+            if (!e) { $('kkAuto').textContent = '—'; return; }
+            $('kkAuto').appendChild(pastille(e.actif ? 'ok' : '', e.actif ? 'ACTIVE' : 'COUPÉE'));
+            if (!e.config_actif) $('kkAuto').appendChild(document.createTextNode(' (coupée dans secubox.conf : [console] actif = false)'));
+            if (document.activeElement !== $('autoActif')) $('autoActif').checked = !!e.actif;
+        }
+        async function chargerAuto() {
+            if (DEMO) { rendreAuto({ actif: true, config_actif: true }); return; }
+            const r = await appelAuth('GET', '/etat');
+            rendreAuto(r.ok ? r.data : null);
+        }
+        $('autoEnr').addEventListener('click', async () => {
+            const actif = $('autoActif').checked;
+            const r = await appelAuth('POST', '/actif', { actif });
+            if (r.ok) { retour('rAuto', true, actif ? 'Connexion automatique active : l’écran local s’ouvre sans mot de passe.' : 'Connexion automatique coupée : la session de l’écran est fermée.'); rendreAuto(r.data); }
+            else retour('rAuto', false, r.demo ? 'Démonstration : rien n’est enregistré.' : 'Échec : ' + detail(r));
+        });
+        chargerAuto();
 
         // Accès SSH (#3401) : écritures par secubox-sshctl ; SSH par mot de passe refusé tant que le défaut est actif.
         async function chargerSsh() {

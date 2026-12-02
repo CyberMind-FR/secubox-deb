@@ -538,6 +538,44 @@ def _console_compte(nom: str) -> None:
         raise HTTPException(status_code=409, detail=f"le compte « {nom} » n'est pas administrateur")
 
 
+class _ConsoleActif(BaseModel):
+    model_config = {"extra": "forbid"}
+    actif: bool
+
+
+def _console_etat() -> dict:
+    """#4202 : état de la connexion automatique du kiosque. `actif` = réglage effectif (secubox.conf ET compte console)."""
+    reg = _console.reglages(get_config("console"))
+    u = _users_engine.get_user(reg["compte"])
+    compte = None if u is None else bool(u.get("enabled"))
+    return {"actif": reg["actif"] and compte is not False, "config_actif": reg["actif"], "compte": reg["compte"],
+            "compte_actif": compte, "kiosque_present": _console.uid_kiosque() is not None}
+
+
+@_login_router.get("/console/etat", dependencies=[Depends(require_jwt)])
+def _console_etat_route():
+    return _console_etat()
+
+
+@_login_router.post("/console/actif")
+def _console_actif(corps: _ConsoleActif, user=Depends(require_jwt)):
+    """#4202 : coupe ou rétablit la connexion automatique du kiosque en désactivant/réactivant le compte de service
+    `console`. Désactiver révoque aussitôt la session en cours (le kiosque retombe sur la page de connexion)."""
+    nom = _console.reglages(get_config("console"))["compte"]
+    acteur = str((user or {}).get("sub") or "?")
+    if _users_engine.get_user(nom) is None:
+        _console_compte(nom)                       # compte de service créé comme au premier jeton
+    if corps.actif:
+        _users_engine.enable_user(nom)
+        _append_audit("console_auto_activee", acteur, {"compte": nom})
+    else:
+        revoquees = _users_engine.disable_user(nom)
+        _append_audit("console_auto_desactivee", acteur, {"compte": nom, "sessions_revoquees": revoquees})
+        with _console_lock:
+            _console_session.update(jti=None, jeton=None, fin=0.0)
+    return _console_etat()
+
+
 @_login_router.get("/console/jeton")
 def _console_jeton(request: _Request):
     """Session d'administration de la console locale. Ne répond qu'à nginx, par
