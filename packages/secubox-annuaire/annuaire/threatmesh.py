@@ -47,8 +47,9 @@ def meshban_ruleset(ips: List[str]) -> str:
         + _set("banned6", "ipv6_addr", v6)
         + "    chain input {\n"
         "        type filter hook input priority -5; policy accept;\n"
-        "        ip saddr @banned drop\n"
-        "        ip6 saddr @banned6 drop\n"
+        # #4217 : jamais le WireGuard du maillage d'un pair connu (bit posé par secubox-p2p, priorité -200).
+        "        meta mark & 0x00100000 == 0 ip saddr @banned drop\n"
+        "        meta mark & 0x00100000 == 0 ip6 saddr @banned6 drop\n"
         "    }\n"
         "}\n"
     )

@@ -125,7 +125,7 @@ def test_echeance_illisible_d_un_autre_noeud_ecartee(journal):
 
 def test_ipv6_applique_et_table_valide():
     regles = meshban_ruleset(["8.8.8.8", "2001:4860:4860::8888", "2001:4860:4860:0::8888", "pas-une-adresse"])
-    assert "type ipv6_addr" in regles and "ip6 saddr @banned6 drop" in regles
+    assert "type ipv6_addr" in regles and "0x00100000 == 0 ip6 saddr @banned6 drop" in regles
     assert regles.count("2001:4860:4860::8888") == 1 and "8.8.8.8" in regles
     assert "type ipv4_addr\n    }" in meshban_ruleset(["2001:4860:4860::8888"])        # set vide : pas d'« elements = { } »
     if shutil.which("unshare") and shutil.which("nft") \

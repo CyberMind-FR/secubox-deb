@@ -206,6 +206,10 @@ func (b *NftBanner) ensure(delai time.Duration) (dejaLa bool, err error) {
 	return dejaLa, nil
 }
 
+// MarqueMaillage : bit de meta mark posé par secubox-p2p (table inet secubox_maillage_garde, #4217) sur le seul
+// WireGuard du maillage venant d'un pair connu. Même valeur dans waf-blocs et dans le meshban de l'annuaire.
+const MarqueMaillage = "0x00100000"
+
 // scriptChaine : la transaction qui pose le blocage. `migres` : ensembles à recréer avec leur compteur.
 func (b *NftBanner) scriptChaine(migres []string) []byte {
 	var s []byte
@@ -226,8 +230,10 @@ func (b *NftBanner) scriptChaine(migres []string) []byte {
 	ajouter("%s", chaine)
 	// `add rule` n'est PAS idempotent : sans ce flush, chaque démarrage empilerait un doublon de plus.
 	ajouter("flush chain inet %s %s", b.table, b.chain)
-	ajouter("add rule inet %s %s ip saddr @%s counter drop", b.table, b.chain, b.set4)
-	ajouter("add rule inet %s %s ip6 saddr @%s counter drop", b.table, b.chain, b.set6)
+	// #4217 : un paquet marqué MarqueMaillage (WireGuard wg-mesh d'un pair connu, marqué par secubox-p2p à la priorité
+	// -200) n'est jamais jeté par un ban : bannir l'adresse publique d'un site ne coupe plus son tunnel du maillage.
+	ajouter("add rule inet %s %s meta mark & %s == 0 ip saddr @%s counter drop", b.table, b.chain, MarqueMaillage, b.set4)
+	ajouter("add rule inet %s %s meta mark & %s == 0 ip6 saddr @%s counter drop", b.table, b.chain, MarqueMaillage, b.set6)
 	return s
 }
 

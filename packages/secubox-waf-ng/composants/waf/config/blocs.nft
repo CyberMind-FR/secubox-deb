@@ -34,6 +34,7 @@ table inet secubox_waf_blocs {
         type filter hook input priority -101; policy accept;
         # Seuls les flux OUVERTS par le bloc banni : les réponses aux connexions
         # que la box ouvre vers lui passent (P7). Même règle que waf-blocs reparer.
-        ct direction original ip saddr @blocs4 counter drop
+        # Jamais le WireGuard du maillage d'un pair connu : bit posé par secubox-p2p (#4217).
+        ct direction original meta mark & 0x00100000 == 0 ip saddr @blocs4 counter drop
     }
 }
