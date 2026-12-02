@@ -1,3 +1,9 @@
+secubox-haproxy (1.14.5-1~trixie1) trixie; urgency=medium
+
+  * Serveur nginx des défis ACME (ref #4223) : 127.0.0.1:8880, webroot /usr/share/secubox/www, cible du backend acme_challenge ; posé et activé par le postinst (nginx -t, retour arrière si refus, site :8880 existant laissé tel quel), retiré au remove. README : [acme] relais et haproxyctl noeud pour le vhosting d'un nœud du LAN.
+
+ -- Gerald KERMA <devel@cybermind.fr>  Wed, 02 Dec 2026 12:00:00 +0100
+
 secubox-haproxy (1.14.4-1~trixie1) trixie; urgency=medium
 
   * Relais vers un autre nœud du LAN (#4213) : [acme] relais (défis servis en local puis relayés), haproxyctl noeud on|off|list (domaine racine envoyé à un nœud par la route sbxwaf), [[tls_relais]] sous-zones de nœud transmises sans déchiffrer. Sans réglage : configuration générée identique.

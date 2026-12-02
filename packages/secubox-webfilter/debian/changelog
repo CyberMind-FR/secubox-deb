@@ -1,3 +1,10 @@
+secubox-webfilter (0.5.10-1~trixie1) trixie; urgency=medium
+
+  * Synchronisation sans aucune source joignable : passe dégradée (code 75, SuccessExitStatus), listes précédentes gardées, plus de relances en rafale ni d'unité .path en échec (ref #4223).
+  * audit.log : ACL nominative d'écriture seule posée par root (secubox-webfilter-audit-acl, ExecStartPre=+ et postinst), même méthode que secubox-pilotage-audit-acl ; dépendance acl (ref #4223).
+
+ -- Gerald KERMA <devel@cybermind.fr>  Wed, 02 Dec 2026 12:00:00 +0100
+
 secubox-webfilter (0.5.9-1~trixie1) trixie; urgency=medium
 
   * Lecteur du journal d Unbound : sans ligne pendant 120 s (journalctl -f figé après une rotation du namespace dns), journalctl est tué et systemd relance le service (ref #4153).

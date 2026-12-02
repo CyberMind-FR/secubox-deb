@@ -19,6 +19,9 @@ Type=oneshot
 # /var/cache/secubox is shared by ~29 modules and must keep its
 # secubox:secubox 0755 ownership — never let a unit chown a shared parent.
 TimeoutStartSec=60
+# #4223 : conteneur arrêté ou absent (service migré sur un autre nœud) : passage SAUTÉ, pas en échec ; le dernier
+# backlog.json reste (le tableau de bord lit déjà l'état du conteneur).
+ExecCondition=/usr/sbin/peertubectl conteneur-actif
 ExecStart=/bin/sh -c 'install -d -m 0755 /var/cache/secubox/peertube && \
   /usr/sbin/peertubectl backlog > /var/cache/secubox/peertube/.backlog.tmp && \
   mv /var/cache/secubox/peertube/.backlog.tmp /var/cache/secubox/peertube/backlog.json'

@@ -88,6 +88,26 @@ proxy = false                     # true : send-proxy-v2 (le nœud doit porter a
   est mémorisée dans `/etc/secubox/waf/noeud-origines.json` et rétablie par `off`. Le TLS reste
   terminé ici, avec le certificat de cette box.
 
+### Serveur des défis ACME et vhosting « à la gk3 » (#4223)
+
+Le paquet livre `/usr/share/secubox/haproxy/nginx-acme-challenge.conf`, que le postinst pose en
+`/etc/nginx/sites-available/secubox-acme-challenge` et active : nginx écoute `127.0.0.1:8880` et sert le
+webroot `/usr/share/secubox/www/.well-known/acme-challenge/` (celui de
+`certbot certonly --webroot -w /usr/share/secubox/www -d <domaine>`). C'est la cible locale du
+`backend acme_challenge` généré par `haproxyctl` (`acme_port`, 8880 par défaut). `nginx -t` avant
+rechargement ; un refus retire le lien et rien d'autre ne change. Un site déjà présent sur `:8880`
+(posé à la main avant ce paquet) est laissé tel quel et le nôtre n'est pas activé.
+
+Un nœud du LAN qui héberge ses propres vhosts derrière la box exposée (gk3 derrière gk2) :
+
+1. sur le nœud : ce paquet installé (serveur :8880 ci-dessus, HAProxy sur son :80) ;
+2. sur la box exposée, `haproxy.toml` : `[acme]` `relais = ["<IP LAN du nœud>"]` puis
+   `haproxyctl generate` : un défi inconnu ici (404 local) est redemandé au `:80` du nœud ;
+3. sur la box exposée : `haproxyctl noeud on <domaine> <IP du nœud>:<port>` pour envoyer un domaine
+   racine au nœud (TLS terminé sur la box exposée), `haproxyctl noeud off <domaine>` pour revenir à la
+   route locale, `haproxyctl noeud list` pour l'état ; ou `[[tls_relais]]` pour transmettre une
+   sous-zone entière sans déchiffrer (le nœud porte alors ses certificats).
+
 ## API Endpoints
 
 - `GET /api/v1/haproxy/status` - Module status

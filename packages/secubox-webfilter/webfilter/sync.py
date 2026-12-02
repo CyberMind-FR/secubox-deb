@@ -8,6 +8,9 @@ from . import catalogue, sources
 
 CATALOGUE = "/etc/secubox/webfilter.toml"
 ETAT = "/var/lib/secubox/webfilter"
+# #4223 : aucune source joignable (réseau coupé, DNS absent) = passe DÉGRADÉE, pas une panne. Les listes précédentes restent
+# en service ; l'unité déclare ce code en SuccessExitStatus : ni tempête de relances, ni unité .path en échec.
+RC_DEGRADE = 75                                                    # EX_TEMPFAIL
 
 
 def principal(argv=None, fetch=sources.telecharger) -> int:
@@ -25,5 +28,8 @@ def principal(argv=None, fetch=sources.telecharger) -> int:
         res = sources.synchroniser(cat, Path(a.etat) / "listes", fetch=fetch)
         if cat.sources and not any(r["ok"] for r in res.values()):
             print(f"secubox-webfilter : {cat.id} : aucune source synchronisée ({'; '.join(r['erreur'] or '' for r in res.values())})", file=sys.stderr)
-            rc = 1
+            rc = RC_DEGRADE
+    if rc == RC_DEGRADE:
+        print("secubox-webfilter : synchronisation dégradée, listes précédentes conservées ; nouvel essai à la prochaine minuterie",
+              file=sys.stderr)
     return rc
