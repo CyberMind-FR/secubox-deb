@@ -9,6 +9,10 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-02 — ytsas : refus cookies sans boucle yt-dlp, vérifié en production (closes #4055)
+
+- Correctif fusionné le 28/11 (PR #4056 : cache négatif des refus d'auth, yt-dlp tué en groupe, radio sans sonde). gk2 02/12 : ytsas 0.8.13, radio 0.2.5 ; 0 POST /api/v1/ytsas/add dans les journaux courants, aucun yt-dlp en cours.
+
 ## 2026-12-02 — Veille du kiosque (closes #3489) ; System Hub paquets et boutons aurore (closes #4199)
 
 - #3489 (PR #4198) : secubox-core 1.8.54, kiosk 1.2.4, system 1.14.7, hub 1.13.9. Veille en option (off par défaut) : dé 3D (/shared/veille-kiosque.js, port 9078) puis gel systemctl freeze à ecran_min, écran éteint + arrêt à arret_min, réveil clavier/souris/tactile, reconnexion automatique (consigne du propriétaire). Activité = /dev/input lisible, octets jetés sans décodage. gk2 installé (veille off, pas d'écran) ; gk7 installé, veille ACTIVE 5/30 pour le test. VALIDATION : NON TESTÉE à l'écran (gk7 ou gk4). Dette : profil AppArmor de secubox-kiosk-veille.
