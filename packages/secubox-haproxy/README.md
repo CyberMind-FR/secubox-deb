@@ -137,7 +137,7 @@ port = 8443                 # 1024-65535, libre (ni 80/443/stats/onion/acme/WAF,
 pairs = ["10.10.0.2"]       # IPv4 de 10.10.0.0/24, au moins une
 ```
 
-`generate` rend `frontend entree-maillage-<port>` : `bind <IP wg-mesh>:<port> freebind ssl crt … ssl-min-ver TLSv1.3`
+`generate` rend `frontend entree-maillage-<port>` : `bind <IP wg-mesh>:<port> ssl crt … ssl-min-ver TLSv1.3`
 (adresse lue sur l'interface, validée dans 10.10.0.0/24), `tcp-request connection reject unless { src <pairs> }`,
 effacement des verdicts internes, `X-Forwarded-Proto https`, `.onion` refusé, `default_backend sbxwaf_inspector`.
 Aucune règle d'administration, d'ACME ni de redirection. Une entrée invalide arrête `generate` (cfg vivante
