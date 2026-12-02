@@ -1,3 +1,9 @@
+secubox-soc (1.24.4-1~trixie1) trixie; urgency=medium
+
+  * Vigie SOC : page « Vue d ensemble » (vue-ensemble.html, onglet et menu) d après la maquette validée : tuiles, sources et moteurs, trafic WAN, carte des flux attaques/visites, types et gravités, dernières alertes, propositions SADE à décider avec validation automatique (approve/refuse existants). Mesures sans série réelle : sans courbe ni flèche (ref #4204).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Wed, 02 Dec 2026 10:39:37 +0100
+
 secubox-soc (1.24.3-1~trixie1) trixie; urgency=medium
 
   * Libellés de compteurs sans ambiguïté (#4204) : Adresses bannies (maintenant), Menaces retenues (24 h), Événements bloqués / non bloqués (24 h), Acteurs suivis (15 j), Acteurs multi-adresses, Campagnes (même outil) avec total, Incidents corrélés (2 h), plus de +12 en dur ; infobulles avec fenêtre et source.

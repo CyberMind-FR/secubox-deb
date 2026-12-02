@@ -1,0 +1,11 @@
+{
+  "id": "soc-vue-ensemble",
+  "name": "Vigie SOC — vue d’ensemble",
+  "subtitle": "SOC overview",
+  "category": "wall",
+  "icon": "🛰️",
+  "path": "/soc/vue-ensemble.html",
+  "order": 101,
+  "description": "Menaces, sources SIEM, moteurs, trafic WAN, carte des flux et situations à décider (#4204)",
+  "theme": "bouclier"
+}
