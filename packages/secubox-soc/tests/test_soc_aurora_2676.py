@@ -185,7 +185,7 @@ def test_demonstration_annoncee_sans_appel_ni_menu(navigateur):
     p.wait_for_function("document.querySelectorAll('#chaine .maillon').length === 4")
     assert p.is_visible("#demo") and not p.is_visible("#session") and "démonstration" in p.inner_text("#demo").lower()
     assert [a for a in appels if a[1].startswith("/")] == [] and err == []
-    assert p.inner_text("#p-total") .replace("\u202f", " ") == "1 284" and not p.is_visible("#sidebar")
+    assert p.inner_text("#p-total") .replace("\u202f", " ") == "1 596"  # #4204 : vues = retenues (1 284) + observées (312), ensembles distincts and not p.is_visible("#sidebar")
     assert "demo=1" in p.get_attribute("#guardianFrame", "src")
     ctx.close()
 

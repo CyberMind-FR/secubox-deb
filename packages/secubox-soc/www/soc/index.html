@@ -209,9 +209,9 @@
   <section class="ecran" id="e1" role="tabpanel" aria-labelledby="t1" hidden>
     <div class="sect"><h2>Posture du jour</h2><span class="quoi">ce qui est arrivé, ce qui est passé</span><span class="src">waf/stats · waf/bans</span></div>
     <div class="tuiles">
-      <div class="tuile" title="Menaces vues par le WAF aujourd'hui (compteur total_threats de waf/stats). « — » : le WAF n'a pas pu être lu, ce qui n'est pas « zéro menace »."><span class="l">Menaces vues aujourd'hui</span><span class="v r" id="p-total">—</span><span class="s" id="p-detail">lecture…</span></div>
+      <div class="tuile" title="Lignes du journal des menaces depuis sa rotation nocturne (≈ 00:43) : retenues + observées, deux ensembles distincts de waf/stats (#4204). « — » : le WAF n'a pas pu être lu, ce qui n'est pas « zéro menace »."><span class="l">Menaces vues depuis la rotation</span><span class="v r" id="p-total">—</span><span class="s" id="p-detail">lecture…</span></div>
       <div class="tuile" title="Menaces seulement observées (le WAF les note sans les écarter) : compteur observed_threats."><span class="l">Observées</span><span class="v c" id="p-obs">—</span><span class="s">notées, non bloquées</span></div>
-      <div class="tuile" title="Menaces écartées d'emblée. Valeur déduite par la page : total des menaces moins observées."><span class="l">Écartées d'emblée</span><span class="v g" id="p-ecart">—</span><span class="s">déduit : total − observées</span></div>
+      <div class="tuile" title="Menaces retenues par le WAF (tout ce qui n'est pas seulement observé : bloquées, bannies, robots, leurres) : compteur total_threats, ensemble DISTINCT des observées, depuis la rotation nocturne du journal (#4204)."><span class="l">Retenues</span><span class="v g" id="p-ecart">—</span><span class="s">hors simple observation</span></div>
       <div class="tuile" title="Adresses actuellement bannies selon waf/bans. Si les bans ne sont pas appliqués au pare-feu, la page le signale dans « Derniers bans »."><span class="l">Bans actifs</span><span class="v o" id="p-bans">—</span><span class="s" id="p-bans-s">waf/bans</span></div>
     </div>
     <div class="grille deux">
@@ -533,12 +533,14 @@
     var c = d.counters || d;
     var total = c.total_threats != null ? c.total_threats : d.threats_today;
     var obs = c.observed_threats != null ? c.observed_threats : d.observed_today;
+    // #4204 : retenues (total_threats) et observées (action detect) sont deux ensembles DISTINCTS du WAF : vues = la somme.
+    var ecart = total;
+    if (total != null && obs != null) total = ecart + obs;
     $("p-total").textContent = nb(total);
     $("p-obs").textContent = nb(obs);
     if (total != null && obs != null) {
-      var ecart = Math.max(0, total - obs);
       $("p-ecart").textContent = nb(ecart);
-      $("p-detail").textContent = nb(obs) + " observées · " + nb(ecart) + " écartées";
+      $("p-detail").textContent = nb(obs) + " observées · " + nb(ecart) + " retenues";
       $("p-iobs").style.width = total ? (obs / total * 100).toFixed(1) + "%" : "0";
       $("p-iecart").style.width = total ? (ecart / total * 100).toFixed(1) + "%" : "0";
     } else {

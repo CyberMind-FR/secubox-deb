@@ -185,18 +185,19 @@
     el('session').hidden=!!(d.demo||s||dp||d.gardien);
     var em=en&&en.mode,libMode={PASSIVE_ONLY:'passif (observation)',SIMULATION:'simulation',ACTIVE:'actif (mesures et blocages)'}[em];
     el('modeTitre').textContent=em?('Mode '+libMode):'Mode —';
-    var total=s?num(s.total_threats!=null?s.total_threats:s.blocked_24h):null,obs=s?num(s.observed_threats):null,ecart=(total!=null&&obs!=null)?Math.max(0,total-obs):null;
+    // #4204 : observées (detect) et écartées (total_threats) sont deux ensembles distincts du WAF ; vues = leur somme.
+    var ecart=s?num(s.total_threats!=null?s.total_threats:s.blocked_24h):null,obs=s?num(s.observed_threats):null,total=(ecart!=null&&obs!=null)?ecart+obs:ecart;
     var sev=s&&s.by_severity||{},crit=s?num(sev.critical)+num(sev.high):null;
     var G=d.gardien,A=G&&G.appareils,P=d.dpiPays,pr=dp&&dp.protocols;
     var N=function(v){return v==null?'—':fmt(v);};
     el('tuiles').innerHTML=
-      tuile('',IC.oeil,N(total),'Menaces vues',obs!=null?(fmt(obs)+' observées · '+fmt(ecart)+' écartées'):'','vert','Événements du journal des menaces aujourd’hui (robots compris). Observées = retenues pour analyse ; écartées = écartées d’emblée. Source : WAF.')
+      tuile('',IC.oeil,N(total),'Menaces vues',obs!=null?(fmt(obs)+' observées · '+fmt(ecart)+' retenues'):'','vert','Lignes du journal des menaces depuis sa rotation nocturne (≈ 00:43), robots compris : retenues + observées, deux ensembles distincts (#4204). Source : WAF.')
      +tuile('',IC.app,A?fmt(A.connectes):'—','Appareils connectés',A&&A.total>A.connectes?('sur '+fmt(A.total)+' connus'):'','','Appareils vus sur le réseau dans les 15 dernières minutes. Source : NAC.')
      +tuile('',IC.flux,dp?fmt(dp.total_flows):'—','Connexions','cumul du moteur DPI','','Flux comptés par le DPI depuis le démarrage du moteur (pas une fenêtre de 24 h).')
      +tuile('',IC.prot,pr?fmt(pr.length):'—','Protocoles détectés','','','Protocoles distincts identifiés par le DPI.')
      +tuile('',IC.pays,P?fmt(P.length):'—','Pays contactés','','','Pays distincts des destinations vues par le DPI.')
      +tuile('crit',IC.crit,N(crit),'Événements critiques','gravité haute et critique','rouge','Événements de gravité haute ou critique aujourd’hui. Source : WAF.')
-     +tuile('',IC.ok,N(ecart),'Événements écartés',ecart!=null&&total?(Math.round(100*ecart/total)+' % des menaces vues'):'','vert','Menaces écartées d’emblée (non retenues). Source : WAF.');
+     +tuile('',IC.ok,N(ecart),'Menaces retenues',ecart!=null&&total?(Math.round(100*ecart/total)+' % des menaces vues'):'','vert','Menaces retenues par le WAF, hors simple observation (bloquées, bannies, robots, leurres) : compteur total_threats. Source : WAF.');
     pareFeu(s,d.history);
     var U=d.usage&&d.usage.usages;
     if(U&&U.length){var tt=U.reduce(function(t,u){return t+num(u.bytes);},0)||1;barres(el('apps'),U.slice(0,8).map(function(u){return [u.name,100*num(u.bytes)/tt];}),function(v){return Math.round(v)+' %';});}
