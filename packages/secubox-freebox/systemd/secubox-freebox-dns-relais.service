@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# #4230 : une box annoncée comme seul DNS du LAN par la Freebox ne coupe pas Internet en redémarrant.
+# Arrêt (ExecStop, avant la coupure du réseau grâce à After=network-online.target) : DNS d'origine rendu à la Freebox
+# si elle annonce la box, marque « à reposer ». Démarrage (ExecStart) : la box ne reprend le DNS qu'une fois sa
+# résolution UDP+TCP prouvée sur son adresse LAN (jusqu'à ~5 min), sinon la Freebox garde le sien. Rien d'autre.
+[Unit]
+Description=SecuBox Freebox — DNS rendu à la Freebox pendant un arrêt de la box
+Wants=network-online.target
+After=network-online.target unbound.service secubox-freebox.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=secubox-freebox
+Group=secubox
+ExecStart=/usr/sbin/freeboxctl dns-reprendre
+ExecStop=/usr/sbin/freeboxctl dns-rendre-arret
+TimeoutStartSec=420
+# Un arrêt n'est jamais retenu longtemps : au-delà, la Freebox garde la box (le contrôle la corrigera au besoin).
+TimeoutStopSec=25
+SyslogLevelPrefix=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0027
+ReadWritePaths=/var/lib/secubox/freebox
+-ReadWritePaths=/var/log/secubox
+
+[Install]
+WantedBy=multi-user.target

@@ -27,6 +27,8 @@ import tomllib
 DOSSIER = os.environ.get("SECUBOX_FREEBOX_ETAT", "/var/lib/secubox/freebox")
 CHEMIN_REGLAGE = os.path.join(DOSSIER, "dns-reglage.json")
 CHEMIN_ETAT = os.path.join(DOSSIER, "dns-controle.json")
+# #4230 : DNS de la Freebox AVANT la première pose de la box, par famille ; rendu à l'arrêt de la box.
+CHEMIN_ORIGINE = os.path.join(DOSSIER, "dns-origine.json")
 CHEMIN_DNS_LAN = os.environ.get("SECUBOX_DNS_LAN_TOML", "/etc/secubox/dns-lan.toml")
 MODES = ("alerter", "corriger")
 # Sur une clé mobile (#3467), secubox-mobile POSSÈDE le DNS de la Freebox : il le pose, le rend au retrait et ne réécrit
@@ -231,6 +233,7 @@ def poser(svc, famille, ip, sonde=repond):
     else:
         avant = svc.lire_dns6()
         ecrire, revenir = (lambda: svc.regler_dns6(True, [ip])), (lambda: svc.regler_dns6(avant["use_custom_dns"], avant["dns"]))
+    memoriser_origine(famille, ip, avant)
     try:
         ecrire()
     except Exception:
@@ -241,6 +244,20 @@ def poser(svc, famille, ip, sonde=repond):
     retour_arriere(revenir, journal, famille, ip, avant, "la box ne répond plus après écriture")
     return ("%s : %s ne répond plus après l'écriture ; DNS d'avant remis sur la Freebox (%s)."
             % (famille.upper(), ip, ", ".join(avant if famille == "ipv4" else avant["dns"]) or "ses propres DNS"))
+
+
+def memoriser_origine(famille, ip, avant, chemin=None):
+    """Garde le réglage de la Freebox d'avant la PREMIÈRE pose de la box (#4230) ; jamais écrasé ensuite, jamais un réglage
+    qui annonce déjà la box. Erreur d'écriture ignorée : l'arrêt rendra alors la Freebox à elle-même."""
+    chemin = chemin or CHEMIN_ORIGINE
+    deja = _lire_json(chemin) or {}
+    contient = ip in (avant if famille == "ipv4" else (avant.get("dns") or []))
+    if famille in deja or contient:
+        return
+    try:
+        _ecrire_json(chemin, dict(deja, **{famille: avant}))
+    except OSError:
+        pass
 
 
 def retour_arriere(revenir, journal, famille, ip, avant, motif):

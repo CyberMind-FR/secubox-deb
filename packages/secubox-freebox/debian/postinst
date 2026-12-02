@@ -26,6 +26,13 @@ case "$1" in
         deb-systemd-helper update-state "$_u" >/dev/null || true
       fi
     done
+    # #4230 : protection active d'office à la première installation de l'unité ; un disable de l'opérateur survit ensuite.
+    _u=secubox-freebox-dns-relais.service
+    if deb-systemd-helper --quiet was-enabled "$_u" || ! deb-systemd-helper debian-installed "$_u"; then
+      deb-systemd-helper enable "$_u" >/dev/null || true
+    else
+      deb-systemd-helper update-state "$_u" >/dev/null || true
+    fi
     if [ -d /run/systemd/system ]; then
       systemctl daemon-reload || true
       # try-restart : une mise à jour recharge le code sans démarrer ce que l'opérateur a arrêté ; un premier démarrage se fait.
@@ -37,6 +44,11 @@ case "$1" in
       # #3742 : contrôle léger de l'IPv6 fixe du maillage distant (lecture seule) ; un arrêt de l'opérateur est respecté.
       if deb-systemd-helper --quiet is-enabled secubox-freebox-maillage.timer; then
         systemctl start secubox-freebox-maillage.timer || true
+      fi
+      # #4230 : unité d'arrêt active pour que son ExecStop rende le DNS à la Freebox au prochain arrêt (son ExecStart ne
+      # fait rien sans marque « à reposer »). Un disable de l'opérateur est respecté.
+      if deb-systemd-helper --quiet is-enabled secubox-freebox-dns-relais.service; then
+        systemctl start secubox-freebox-dns-relais.service || true
       fi
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
         systemctl reload nginx >/dev/null 2>&1 || true

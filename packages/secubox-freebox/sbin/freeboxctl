@@ -16,6 +16,8 @@ l'utilisateur secubox-freebox (sudo -u, cote appelant).
   maillage-lire <ip_box> état de la redirection UDP du maillage et de l'exception IPv6 (lecture seule, #3742)
   maillage-appliquer <ip_box>  pose/corrige la redirection et l'exception IPv6 (idempotent, audité)
   maillage-controle      relève l'IPv6 fixe du WAN et l'AAAA publiée, écrit l'état, alerte au journal (minuteur)
+  dns-rendre-arret       à l'arrêt du système : rend son DNS à la Freebox si elle annonce la box (#4230)
+  dns-reprendre          au démarrage : repose le DNS de la box une fois sa résolution LAN prouvée (#4230)
   dns-controle           contrôle des DNS IPv4/IPv6 annoncés par la Freebox, corrige selon le réglage (minuteur, #3769)
   dns-lire, dns-regler, dns6-lire, dns6-regler, ip-fixe-lire, ip-fixe-poser, ip-fixe-retirer, bail-poser : clé mobile (#3467)
 """
@@ -34,6 +36,7 @@ from api import dnscontrole as DC  # noqa: E402
 from api import maillage as MA  # noqa: E402
 from api import magasin as M  # noqa: E402
 from api import service as S  # noqa: E402
+from api import relais as RL  # noqa: E402
 
 CHEMIN_MAGASIN = os.environ.get("SECUBOX_FREEBOX_MAGASIN", "/var/lib/secubox/freebox/app.json")
 HOTE = os.environ.get("SECUBOX_FREEBOX_HOTE", C.HOTE_DEFAUT)
@@ -116,12 +119,50 @@ def controle_dns(fabriquer=None, sortie=sys.stderr):
     return etat
 
 
+def _attendus_dns():
+    r = DC.lire_reglage()
+    stable = DC.ipv6_stable()
+    if not stable:
+        try:
+            stable = DC.ipv6_box(MA._ip_json(), MA._routes_json())
+        except (OSError, ValueError, __import__("subprocess").SubprocessError):
+            stable = ""
+    return r, DC.attendus(r, _ip_box(), stable)
+
+
+def dns_relais(verbe, fabriquer=None, sortie=sys.stderr):
+    """#4230 : « dns-rendre-arret » (ExecStop) et « dns-reprendre » (ExecStart). Arrêt de l'unité = arrêt du système ou retrait du paquet (une mise à jour ne l'arrête pas). Jamais d'échec d'unité : l'arrêt ne doit
+    pas être bloqué, le démarrage non plus ; les erreurs vont au journal."""
+    try:
+        if verbe == "dns-rendre-arret":
+            r, (v4, v6) = _attendus_dns()
+            if not r["actif"]:
+                return {"rendues": []}
+            out = {"rendues": RL.rendre((fabriquer or _fabriquer)(), v4, v6, r)}
+            for f in out["rendues"]:
+                print("<4>arrêt : DNS %s rendu à la Freebox (%s)" % (f["famille"].upper(), f["rendu"]), file=sortie)
+            return out
+        marque = DC._lire_json(RL.CHEMIN_MARQUE)
+        if not marque:
+            return {"reposees": [], "laissees": []}
+        out = RL.reprendre((fabriquer or _fabriquer)(), marque, DC.lire_reglage())
+        for f in out["laissees"]:
+            print("<4>démarrage : DNS %s laissé à la Freebox : %s" % (f["famille"].upper(), f["motif"]), file=sortie)
+        return out
+    except Exception as e:          # Freebox injoignable, non autorisée… : dit, jamais bloquant
+        print("<3>%s : %s" % (verbe, str(e)[:200]), file=sortie)
+        return {"erreur": str(e)[:200]}
+
+
 def main(argv):
     if argv and argv[0] == "maillage-controle" and len(argv) == 1:
         print(json.dumps(controle_maillage(), ensure_ascii=False))     # sans session Freebox : rien ne lui est demandé
         return 0
     if argv and argv[0] == "dns-controle" and len(argv) == 1:
         print(json.dumps(controle_dns(), ensure_ascii=False))
+        return 0
+    if argv and argv[0] in ("dns-rendre-arret", "dns-reprendre") and len(argv) == 1:
+        print(json.dumps(dns_relais(argv[0]), ensure_ascii=False))
         return 0
     if not argv:
         print("usage : freeboxctl passerelle-dhcp <ip>|lire-passerelle", file=sys.stderr)
