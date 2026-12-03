@@ -9,6 +9,16 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03 — auth : verrou de sessions créé par root, connexion refusée à tort (closes #4283)
+- Constat gk6 : `sessions.json.verrou` root → PermissionError dans `sessions.muter` (O_CREAT) → « Identifiants invalides ».
+- PR #4286 : secubox-core 1.8.56 (`sessions.ouvrir_verrou` : verrou existant ouvert sans O_CREAT, créé par root il
+  hérite du propriétaire du fichier protégé ; aussi `second_facteur`), secubox-auth 1.8.26 (panne interne au login →
+  503 explicite journalisé ; postinst rend secubox:secubox aux `*.verrou` ; Depends core >= 1.8.56~), secubox-portal
+  2.6.4 (réponse 5xx affichée comme erreur serveur).
+- Tests : secubox-auth 155 passés (5 neufs), core second facteur 17, portal login 27.
+- Publié apt ; installé gk6, gk2, gk1, gk3 : auth actif, POST /api/v1/auth/login mauvais compte → 401, aucune
+  PermissionError au journal, verrous secubox:secubox. Connexion réussie non testée (pas de vrai mot de passe utilisé).
+
 ## 2026-12-03 — gk2 : collecteurs à la demande et résidents (closes #4282)
 - Constat : charge 9-12, pression CPU 50-88 %, 38 python3 éphémères/min. Cadences mesurées : datascope-collect et
   live-collecte 60 s (2,4 s CPU/tour pour live), status-collect 60 s (0,8 s), tcp-etats 60 s (0,5 s).
