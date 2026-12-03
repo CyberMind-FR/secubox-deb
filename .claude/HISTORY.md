@@ -23,6 +23,7 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 - Reste vu : API profiles (`systemctl show` de 166 secubox-*.service, ~toutes les 65 s, sans -p) et sleeper (root,
   même liste) ; non traités. Tests waf/profiles : échecs préexistants identiques sur master (test_dossiers_page_3963,
   test_page_attaquants_2354, 11 profiles). Déployé gk2 seulement ; gk1/gk3/gk6 à mettre à jour (NON FAIT).
+
 ## 2026-12-03 — Bêta 2 : images lite ajoutées, premier démarrage VM x64 (ref #4287, #4289, #4293)
 - Causes des échecs lite : (1) dispatch build-image sans `paquets_run`, repli sur l'agrégat partiel d'un run
   `pull_request` (PR #4288 : repli limité aux runs push, agrégat < 50 .deb refusé tôt) ; (2) agrégat de la release
