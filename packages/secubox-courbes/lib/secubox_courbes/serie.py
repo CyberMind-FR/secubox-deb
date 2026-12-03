@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -23,8 +24,40 @@ RETENTION_S = 7 * 86400
 PAS_S = 60
 MAX_POINTS = 600
 MIN_DUREE_S = 60
-SERIES = ("cpu", "mem", "charge", "rx", "tx", "conn", "disque")
+SERIES = ("cpu", "mem", "charge", "rx", "tx", "conn", "disque", "io_some", "io_full", "cpu_some", "mem_some", "mem_full", "bloques")
 _EXCLUES = ("lo", "veth", "br", "lxcbr", "docker", "virbr")
+# #4263 : disques ENTIERS seulement (pas les partitions ni les périphériques virtuels) ; séries par disque « <mesure>.<disque> ».
+_DISQUE_VIRTUEL = re.compile(r"^(loop|ram|zram|mtdblock|nbd|sr|fd)\d*|boot\d+$|rpmb$")
+_PARTITION = re.compile(r"^((sd|vd|hd|xvd)[a-z]+\d+|(mmcblk|nvme\d+n|md)\d+p\d+)$")
+MESURES_DISQUE = ("occ", "lec", "ecr", "rio", "wio")
+_PSI = (("io", "some", "io_some"), ("io", "full", "io_full"), ("cpu", "some", "cpu_some"), ("memory", "some", "mem_some"), ("memory", "full", "mem_full"))
+
+
+def _disques_entiers(texte: str) -> Dict[str, List[int]]:
+    """/proc/diskstats → {disque: [lectures, secteurs lus, écritures, secteurs écrits, ms occupés]} (compteurs bruts)."""
+    out: Dict[str, List[int]] = {}
+    for l in texte.splitlines():
+        v = l.split()
+        if len(v) < 13 or _DISQUE_VIRTUEL.search(v[2]) or _PARTITION.match(v[2]):
+            continue
+        try:
+            out[v[2]] = [int(v[3]), int(v[5]), int(v[7]), int(v[9]), int(v[12])]
+        except ValueError:
+            continue
+    return out
+
+
+def _psi(texte: str, ligne: str) -> Optional[int]:
+    """Compteur cumulé total= (µs) de la ligne some|full d'un fichier /proc/pressure/*."""
+    for l in texte.splitlines():
+        if l.startswith(ligne + " "):
+            for champ in l.split():
+                if champ.startswith("total="):
+                    try:
+                        return int(champ[6:])
+                    except ValueError:
+                        return None
+    return None
 
 
 def _lire(chemin: Path) -> Optional[str]:
@@ -45,6 +78,19 @@ def releve(proc="/proc", racine: str = "/", maintenant: Optional[float] = None) 
             r["cpu_tot"], r["cpu_idle"] = sum(v), v[3] + v[4]
         except (ValueError, IndexError):
             pass
+        for l in s.splitlines():
+            if l.startswith("procs_blocked "):
+                try:
+                    r["bloques"] = int(l.split()[1])
+                except (ValueError, IndexError):
+                    pass
+    s = _lire(proc / "diskstats")
+    if s:
+        r["disques"] = _disques_entiers(s)
+    for fichier, ligne, cle in _PSI:
+        s = _lire(proc / "pressure" / fichier)
+        if s:
+            r["psi_" + cle] = _psi(s, ligne)
     s = _lire(proc / "meminfo")
     if s:
         try:
@@ -151,8 +197,21 @@ def _derives(brut: List[dict]) -> List[dict]:
     """Un point par relevé (sauf le premier) : valeurs instantanées + CPU et débits déduits du relevé précédent."""
     out = []
     for a, b in zip(brut, brut[1:]):
-        out.append({"t": b["t"], "cpu": _cpu(a, b), "mem": b.get("mem_pct"), "charge": b.get("load1"), "rx": _taux(a, b, "rx"), "tx": _taux(a, b, "tx"),
-                    "conn": b.get("conn"), "disque": b.get("disque_pct")})
+        d = {"t": b["t"], "cpu": _cpu(a, b), "mem": b.get("mem_pct"), "charge": b.get("load1"), "rx": _taux(a, b, "rx"), "tx": _taux(a, b, "tx"),
+             "conn": b.get("conn"), "disque": b.get("disque_pct"), "bloques": b.get("bloques")}
+        for _f, _l, cle in _PSI:      # µs de blocage par seconde → % du temps (#4263)
+            v = _taux(a, b, "psi_" + cle)
+            d[cle] = None if v is None else round(min(100.0, v / 1e4), 2)
+        da, db = a.get("disques") or {}, b.get("disques") or {}
+        dt = b["t"] - a["t"]
+        for nom, y in db.items():
+            x = da.get(nom)
+            if dt <= 0 or not isinstance(x, list) or not isinstance(y, list) or len(x) != 5 or len(y) != 5 or any(j < i for i, j in zip(x, y)):
+                continue
+            dd = [j - i for i, j in zip(x, y)]
+            d["rio." + nom], d["lec." + nom], d["wio." + nom], d["ecr." + nom] = dd[0] / dt, dd[1] * 512 / dt, dd[2] / dt, dd[3] * 512 / dt
+            d["occ." + nom] = round(min(100.0, dd[4] / (dt * 10.0)), 2)
+        out.append(d)
     return out
 
 
@@ -172,14 +231,15 @@ def vue(duree_s: Optional[float], points: int = 240, chemin: Path = FICHIER, mai
     brut = lire(chemin, deb - 2 * PAS_S)
     brut.sort(key=lambda d: d["t"])
     dv = [d for d in _derives(brut) if deb <= d["t"] <= fin]
-    tranches: Dict[str, List[List[float]]] = {k: [[] for _ in range(n)] for k in SERIES}
+    cles = list(SERIES) + sorted({k for d in dv for k in d if k.split(".")[0] in MESURES_DISQUE and "." in k})
+    tranches: Dict[str, List[List[float]]] = {k: [[] for _ in range(n)] for k in cles}
     for d in dv:
         i = min(n - 1, int((d["t"] - deb) / pas))
-        for k in SERIES:
+        for k in cles:
             v = d.get(k)
             if v is not None:
                 tranches[k][i].append(float(v))
-    series = {k: [round(sum(t) / len(t), 2) if t else None for t in tranches[k]] for k in SERIES}
+    series = {k: [round(sum(t) / len(t), 2) if t else None for t in tranches[k]] for k in cles}
     return {"t": [round(deb + (i + .5) * pas, 1) for i in range(n)], "series": series, "pas_s": round(pas, 1), "duree_s": round(fin - deb, 1),
             "points": len(dv), "releve_s": PAS_S}
 

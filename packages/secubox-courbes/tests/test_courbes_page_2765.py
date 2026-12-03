@@ -69,7 +69,7 @@ def test_six_courbes_et_la_plage_par_defaut_est_une_heure(navigateur):
     ctx, p, err, appels = ouvre(navigateur, serie())
     try:
         p.wait_for_selector(".courbe path.ligne")
-        assert p.locator(".courbe").count() == 6
+        assert p.locator(".courbe").count() == 9  # #4263 : + pressions E/S, CPU/mémoire, bloqués (sans disque dans le jeu simulé)
         assert appels[0]["duree"] == "3600" and int(appels[0]["points"]) >= 60
         assert p.locator('#plages button[aria-pressed="true"]').inner_text().strip() == "1 h"
         assert "EN DIRECT" in p.inner_text("#etat").upper() and not err
@@ -154,7 +154,7 @@ def test_le_survol_affiche_toutes_les_valeurs_et_synchronise_les_courbes(navigat
         txt = p.inner_text("#lecture")
         assert "Processeur" in txt and "%" in txt and "↓" in txt
         visibles = p.locator(".courbe .repere:visible").count()
-        assert visibles == 6, "le repère suit sur les six courbes"
+        assert visibles == 9, "le repère suit sur toutes les courbes (#4263)"
     finally:
         ctx.close()
 
@@ -268,7 +268,7 @@ def test_demonstration_sans_api(navigateur):
     p.goto("http://sbx.test/grafana/?demo=1")
     try:
         p.wait_for_selector(".courbe path.ligne")
-        assert not p.locator("#demo").is_hidden() and p.locator(".courbe").count() == 6
+        assert not p.locator("#demo").is_hidden() and p.locator(".courbe").count() == 12  # #4263 : + 3 courbes par disque, 3 de pression
     finally:
         ctx.close()
 
