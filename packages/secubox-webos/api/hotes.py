@@ -79,6 +79,15 @@ def lire_sites(dossier: Path = SITES) -> list[str]:
     return out
 
 
+def a_la_demande(chemin: Path = None) -> set:
+    """Les vhosts à la demande (sbxwaf les sert : page de réveil puis service). Illisible = aucun."""
+    try:
+        endormis = json.loads((chemin or A_LA_DEMANDE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    return {str(n).lower() for n in endormis} if isinstance(endormis, list) else set()
+
+
 def noms_routes(routes: Path = None, a_la_demande: Path = None) -> Optional[set]:
     """Les noms que sbxwaf sert : les clés de sa table de routes, plus les vhosts endormis à la demande (il leur sert
     la page de réveil, pas un 421). Même règle que sbxwaf (nom exact, en minuscules). None sans table lisible — une box
@@ -120,12 +129,20 @@ async def _joignable(nom: str) -> bool:
         return False
 
 
+async def _vrai() -> bool:
+    return True
+
+
 async def recalculer(domaine: str) -> list[str]:
     noms = candidats(lire_sites(), domaine)
     servis = noms_routes()
     if servis is not None:
         noms = [n for n in noms if n in servis]                 # #3174 : non routé = 421 d'avance, aucune requête
-    oks = await asyncio.gather(*(_joignable(n) for n in noms))
+    # #4258 : un vhost à la demande n'est JAMAIS sondé. La sonde (toutes les 600 s, sous le seuil de sommeil de 900 s)
+    # réveillait le module endormi par le 502 → waker et rafraîchissait son signal sbxwaf : gitea ne dormait plus sur gk2.
+    # Il est servi par cette box (sbxwaf rend la page de réveil puis le service) : compté local sans requête.
+    dormeurs = a_la_demande()
+    oks = await asyncio.gather(*(_vrai() if n in dormeurs else _joignable(n) for n in noms))
     _etat["locaux"] = [n for n, ok in zip(noms, oks) if ok]
     _etat["t"] = time.time()
     return _etat["locaux"]

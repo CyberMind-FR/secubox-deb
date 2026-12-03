@@ -131,6 +131,7 @@ eye-network_at_              = "eager"
 "streamlit"                  = "on-demand"
 "torrent"                    = "on-demand"
 "traffic"                    = "on-demand"   # #4150 : API du shaper servie par l'agrégateur ; l'unité autonome dort
+"publish"                    = "on-demand"   # #4258 : API servie par l'agrégateur ; l'unité autonome (publish.sock) dort
 
 # Manuels — ne démarrent que sur décision explicite d'un opérateur.
 "frigate"                    = "manual"

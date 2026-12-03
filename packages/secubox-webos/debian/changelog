@@ -1,3 +1,9 @@
+secubox-webos (1.21.10-1~trixie1) trixie; urgency=medium
+
+  * La sonde des hôtes ne touche plus un vhost à la demande : elle le réveillait toutes les 600 s et le tenait éveillé (gitea sur gk2) ; il est compté local sans requête (ref #4258).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 04:59:24 +0100
+
 secubox-webos (1.21.9-1~trixie1) trixie; urgency=medium
 
   * Actor Intelligence : onglets TOUS / WAF / DPI / DNS / PARE-FEU retirés ; derniers événements tous capteurs (ref #4254).

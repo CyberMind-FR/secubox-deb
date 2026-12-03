@@ -24,6 +24,17 @@ case "$1" in
             echo "secubox-profiles : traffic.toml passe en on-demand (#4150)"
         fi
         # --- fin migration traffic
+        # --- migration publish on-demand (#4258) : l'API publish est servie DANS l'agrégateur (nginx → aggregator.sock) ;
+        # secubox-publish.service (publish.sock) n'a aucun consommateur. Même règle que traffic : seul un manifeste SANS ligne
+        # lifecycle passe en on-demand ; un choix explicite de l'opérateur, quel qu'il soit, reste.
+        f="$MODULES_D/publish.toml"
+        if [ -f "$f" ] && [ ! -L "$f" ] && ! grep -q '^lifecycle[[:space:]]*=' "$f"; then
+            [ -z "$(tail -c1 "$f")" ] || printf '\n' >> "$f"
+            printf 'lifecycle = "on-demand"\n' >> "$f"
+            grep -q '^wake_class[[:space:]]*=' "$f" || printf 'wake_class = "normal"\n' >> "$f"
+            echo "secubox-profiles : publish.toml passe en on-demand (#4258)"
+        fi
+        # --- fin migration publish
         # Create secubox system user/group if missing (idempotent, matches
         # sibling packages — see secubox-users/debian/postinst).
         getent group secubox >/dev/null || groupadd --system secubox

@@ -87,7 +87,8 @@ def test_un_nom_non_route_n_est_pas_sonde_3174(monkeypatch, tmp_path):
         return True
     monkeypatch.setattr(hotes, "_joignable", joignable)
     assert asyncio.run(hotes.recalculer("gk2.secubox.in")) == ["a.gk2.secubox.in", "c.gk2.secubox.in"]
-    assert sorted(sondes) == ["a.gk2.secubox.in", "c.gk2.secubox.in"]               # b : le WAF répondrait 421, aucune requête
+    # b : le WAF répondrait 421, aucune requête ; c : à la demande, local sans sonde (#4258, la sonde le réveillait)
+    assert sorted(sondes) == ["a.gk2.secubox.in"]
 
 
 def test_sans_table_du_waf_tout_est_sonde_comme_avant_3174(monkeypatch, tmp_path):
