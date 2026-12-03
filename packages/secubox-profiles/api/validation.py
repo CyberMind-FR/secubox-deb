@@ -131,6 +131,28 @@ def lire_show(texte: str) -> Dict[str, Dict[str, str]]:
     return out
 
 
+_SUFFIXES_UNITE = (".service", ".timer", ".socket", ".path", ".target", ".mount", ".slice", ".scope", ".automount",
+                   ".swap", ".device")
+
+
+def lire_list_units(texte: str) -> Dict[str, Dict[str, str]]:
+    """`systemctl list-units --plain --no-legend` : UNITÉ CHARGEMENT ACTIF SOUS-ÉTAT DESCRIPTION, une ligne par unité.
+    Toute ligne d'une autre forme est ignorée : l'unité retombe alors sur `systemctl show`."""
+    out: Dict[str, Dict[str, str]] = {}
+    for ligne in (texte or "").splitlines():
+        champs = ligne.split(None, 4)
+        if len(champs) >= 4 and champs[0].endswith(_SUFFIXES_UNITE) and "=" not in champs[0]:
+            out[champs[0]] = {"Id": champs[0], "LoadState": champs[1], "ActiveState": champs[2], "SubState": champs[3]}
+    return out
+
+
+def _etat_suffit(unite: str, props: Optional[Dict[str, str]]) -> bool:
+    """Vrai si l'état lu par list-units suffit : unité chargée, active, et pas un service (mémoire et CPU n'ont de sens
+    que pour un service ; un service actif est donc toujours relu)."""
+    return bool(props) and props.get("LoadState") == "loaded" and props.get("ActiveState") == "active" \
+        and not unite.endswith(".service")
+
+
 def etat_unite(props: Optional[Dict[str, str]], sommeil: bool) -> str:
     """actif | erreur | declenche | non_requis | termine | veille | arrete | inconnu.
 
@@ -230,8 +252,18 @@ def collecter(*, executer: Executer, lire_liste: Callable[[str], str],
     toutes = sorted({u for unites, _ in livres.values() for u in unites[:MAX_UNITES]})
     show: Dict[str, Dict[str, str]] = {}
     if toutes:
-        rc, sortie = executer(["systemctl", "show", "--property=" + ",".join(PROPRIETES), "--", *toutes])
-        show = lire_show(sortie) if rc == 0 else {}
+        # #4298 : `systemctl show` coûte à PID 1 un GetAll par unité (424 en ~60 s sur gk2). Un seul ListUnits d'abord :
+        # une unité active qui n'est pas un service (minuteur, socket, chemin) n'a besoin de rien d'autre que son état.
+        rc, sortie = executer(["systemctl", "list-units", "--all", "--plain", "--no-legend", "--full", "--", *toutes])
+        listees = lire_list_units(sortie) if rc == 0 else {}
+        a_lire = [u for u in toutes if not _etat_suffit(u, listees.get(u))]
+        show = {u: listees[u] for u in toutes if u not in a_lire}
+        if a_lire:
+            rc, sortie = executer(["systemctl", "show", "--property=" + ",".join(PROPRIETES), "--", *a_lire])
+            lus = lire_show(sortie) if rc == 0 else {}
+            if not lus:
+                show = {}
+            show.update(lus)
         if not show:
             partiel.append("systemctl indisponible")
     sante = sante_agregateur()

@@ -1,3 +1,12 @@
+secubox-profiles (0.29.10-1~trixie1) trixie; urgency=medium
+
+  * Relevé de validation (ref #4298), mesuré sur gk2 : 424 GetAll vers PID 1 en ~60 s toutes les 5 min
+    (systemctl show de toutes les unités livrées). Un ListUnits d'abord, show sans les unités non-services
+    actives (minuteurs) ; minuterie à 10 min (péremption secubox-status à 900 s) ; AppArmor : ListUnits* en
+    lecture.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 13:23:27 +0100
+
 secubox-profiles (0.29.9-1~trixie1) trixie; urgency=medium
 
   * secubox-sleeper : tick à 60 s au lieu de 30 s (verrou de réveil 90 s toujours vu) ; chaque tick coûte à PID 1 un GetAll par unité (ref #4292).

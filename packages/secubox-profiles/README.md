@@ -159,7 +159,7 @@ Mesure à faire sur la carte (gk5) après installation : `scripts/bench/mesure-b
 | `/usr/share/secubox/profiles/*.toml` | profils de référence livrés |
 | `/usr/share/secubox/profiles/empreintes-livrees.txt` | sha256 de toutes les versions livrées des profils (#3218) |
 | `/usr/lib/secubox/profiles/maj-references.py` | mise à jour des profils non modifiés, appelée par le postinst en root : préparée dans un dossier root seul sous /etc, renommée par descripteur sans suivre de lien, FIFO et liens laissés (#3218, relecture #3248) |
-| `/var/lib/secubox/profiles/validation/releve.json` | relevé de validation de la box (#3212), écrit toutes les 5 min par `secubox-profiles-releve.timer` (compte dédié `secubox-profiles`, profil AppArmor `secubox-profiles-releve`, fichier 0640 au groupe secubox) |
+| `/var/lib/secubox/profiles/validation/releve.json` | relevé de validation de la box (#3212), écrit toutes les 10 min (#4298 : un ListUnits, puis `systemctl show` sans les unités non-services actives) par `secubox-profiles-releve.timer` (compte dédié `secubox-profiles`, profil AppArmor `secubox-profiles-releve`, fichier 0640 au groupe secubox) |
 
 `menu.d/` reste la source UI (path, ordre, icône) et n'est pas dupliqué ici.
 

@@ -3,11 +3,11 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 [Unit]
-Description=SecuBox — relevé de validation des modules toutes les 5 minutes (#3212)
+Description=SecuBox — relevé de validation des modules toutes les 10 minutes (#3212, #4298)
 
 [Timer]
 OnBootSec=3min
-OnUnitActiveSec=5min
+OnUnitActiveSec=10min
 RandomizedDelaySec=30
 AccuracySec=30s
 
