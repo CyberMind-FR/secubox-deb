@@ -9,6 +9,21 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03 — gk2 : PID 1 chargé par les `systemctl show` en lot (closes #4292)
+- Mesuré : échantillonnage /proc 60 s (18 processus neufs/s ; 1er lanceur streamlit-audit, ~545 processus par passage de
+  `streamlitctl app audit`, 16,6 s CPU ; puis mediactl roots via sudo) ; `busctl monitor` 30 s : ~930 appels vers systemd1,
+  dont ~340 GetAll (≈25 ms de PID 1 chacun) issus de `systemctl show` en lot : hub (deux show/min sur ~120 unités),
+  sleeper (~90 unités/30 s), module-prober ; `list-units` = un seul appel (12 ms). Démarrages d'unités : ~7/min, dont
+  garde-bans toutes les 30 s (63/30 min).
+- PR #4295 : hub 1.13.16 (un seul show, unités non actives seulement, toutes les 180 s), health 1.5.5 (prober par
+  list-units), profiles 0.29.9 (sleeper à 60 s). Publiés, installés sur gk2, agrégateur et prober relancés une fois ;
+  hub/health 200, status.json frais.
+- Avant → après (60 s, gk2 chargé par la migration rsync en parallèle, non concluant) : PID 1 27 % → 18-32 % ;
+  forks/s 10-18 → 14-24 ; GetAll vers systemd1 680/min → 605/min dont 424 d'un seul `list-timers`-like ponctuel
+  (minuteries-garde toutes les 10 min ou API admin, non identifié).
+- Reste : streamlit-audit lancé 4×/h malgré minuterie 30 min ; mediactl roots en rafale ; appelant des 424 GetAll ;
+  garde-bans 30 s. Paquets génériques : gk1/gk3/gk6 à mettre à jour (non fait).
+
 ## 2026-12-03 — gk2 : charge continue des API surf, metrics, waf (closes #4290)
 - Mesuré (cgroups, chronométrage par étape sur copies d'état) : surf ~37 % continu = robots Meta (~90 % des 4 110 req/h,
   2 766 /robots.txt relayés, 3 354 réponses 499) ; metrics pic ~17 % toutes les 120 s = `entree_sortie.construire`
