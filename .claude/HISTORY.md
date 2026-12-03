@@ -9,6 +9,19 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03 — gk2 : collecteurs à la demande et résidents (closes #4282)
+- Constat : charge 9-12, pression CPU 50-88 %, 38 python3 éphémères/min. Cadences mesurées : datascope-collect et
+  live-collecte 60 s (2,4 s CPU/tour pour live), status-collect 60 s (0,8 s), tcp-etats 60 s (0,5 s).
+- PR #4284 : secubox-datascope 0.3.4 et secubox-live 0.3.3 — `ExecCondition` : passe seulement si la page a été lue
+  < 10 min (fichier `demande` touché par l'API ; journal nginx `/var/log/nginx/secubox-live-demande.log`, heure seule)
+  ou relevé ≥ 9 min. Péremption 15 min. Vérifié sur gk2 : sautée sans demande, passe avec, /overview public touche `demande`.
+- PR #4285 : secubox-status 0.1.10 et secubox-hardening 1.9.4 — collecteurs résidents `--boucle 60` (Type=simple,
+  Restart=always, RuntimeMaxSec=1d), minuteries retirées par le postinst. Relevés frais chaque minute vérifiés sur gk2.
+- Mesure après : 30 python3 éphémères/min (38 avant) ; charge 9,9 et pression 52-64 % : **pas d'amélioration nette**
+  (rsync de la migration Streamlit en cours). Gros consommateurs résidents : uvicorn waf (~55 %), metrics (~49 %),
+  surf (~40 %) — à traiter à part. Laissés : sbxid-activites (3 min), waf-blocs-veille (sécurité, paquet Go),
+  p2p-mesh-liveness (bash, 20 s).
+
 ## 2026-12-03 — SOC : priorité des campagnes par le risque, phase 1 (ref #4279)
 
 - secubox-soc 1.26.0 : score pur /100 (8 critères, « abs » jamais compté 0, score sur le maximum connu), P0-P3, états
