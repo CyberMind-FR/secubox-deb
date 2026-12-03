@@ -126,13 +126,18 @@
     else return null;
     return r.filter(function(x){return x[1]>0;}).sort(function(a,b){return b[1]-a[1];});
   }
+  // authwatch masque le compte visé (#3924) : « abc… » = compte réel tronqué, « … » seul = nom inconnu,
+  // peut-être un mot de passe tapé à la place du nom : jamais dévoilé, seulement nommé (#4296).
+  function compteLu(k){return k==='…'?'nom inconnu (masqué)':k;}
+  function peuDeTentatives(p){var t=(p||[]).reduce(function(a,x){return a+x[1];},0);
+    return t>0&&t<10?fmt(t)+(t>1?' tentatives':' tentative')+' sur la période : SSH et messagerie ne sont pas ouverts au public, l’essentiel passe par le web.':'';}
   function liste(cible,p,ent,couleur,vide,code){
     var e=el(cible);
     if(!p){e.innerHTML='<div class="vide">Session requise.</div>';return;}
     if(!p.length){e.innerHTML='<div class="vide">'+esc(vide)+'</div>';return;}
     var m=p[0][1];
     e.innerHTML='<div class="ligne ent"><span style="text-align:left">'+esc(ent[0])+'</span><span>'+esc(ent[1])+'</span><span></span></div>'
-      +p.slice(0,10).map(function(x){return '<div class="ligne"><span class="n" title="'+esc(x[0])+'" style="text-align:left">'+(code?'<code>'+esc(x[0])+'</code>':esc(x[0]))+'</span><span>'+fmt(x[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*x[1]/m)+'%;background:'+couleur+'"></i></div></div>';}).join('');
+      +p.slice(0,10).map(function(x){var k=cible==='comptes'?compteLu(x[0]):x[0];return '<div class="ligne"><span class="n" title="'+esc(k)+'" style="text-align:left">'+(code&&k===x[0]?'<code>'+esc(k)+'</code>':esc(k))+'</span><span>'+fmt(x[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*x[1]/m)+'%;background:'+couleur+'"></i></div></div>';}).join('');
   }
   function rend(d){
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||d.stats);
@@ -173,6 +178,7 @@
     };
     vivre();
     liste('comptes',cpt,['Compte','Tentatives'],'var(--rouge)','Aucune tentative d’authentification enregistrée pour l’instant.',true);
+    var peu=peuDeTentatives(cpt);if(peu)el('comptes').insertAdjacentHTML('afterbegin','<div class="vide">'+esc(peu)+'</div>');
     liste('leurres',leu,['Service','Contacts'],'var(--violet)','Aucun leurre touché pour l’instant.',true);
     liste('nonservis',ns,['Nom demandé','Requêtes'],'var(--orange)','Aucun nom non servi.',true);
     el('nsNote').textContent=nsDist?fmt(nsDist)+' noms · '+fmt(nsTot)+' requêtes':'';

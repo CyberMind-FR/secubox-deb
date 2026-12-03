@@ -399,6 +399,8 @@ function surfaces(parType,parOrigine){
   if(w||a)add(el,add(h('div','surf'),h('div','k','⚙️ Moteurs'),h('div','sub','sbxwaf '+nb(w)),h('div','sub','authwatch '+nb(a))));
 }
 // Petit tableau deux colonnes trié, pour comptes visés, leurres touchés et noms non routés.
+// authwatch masque le compte visé (#3924) : « … » seul = nom inconnu, jamais dévoilé (#4296).
+function compteLu(k){return k==='…'?'nom inconnu (masqué)':k;}
 function table1(cible,obj,entete,videTexte){
   var el=vide($(cible));
   if(!obj){add(el,h('div','vide','—'));return;}
@@ -406,7 +408,9 @@ function table1(cible,obj,entete,videTexte){
   if(!items.length){add(el,h('div','vide',videTexte));return;}
   var t=h('table'),hd=h('tr'),tb=h('tbody');
   add(hd,h('th',null,entete[0]),h('th','d',entete[1]));add(t,add(h('thead'),hd),tb);
-  items.forEach(function(kv){add(tb,add(h('tr'),h('td','mono',kv[0],kv[0]),h('td','d n',nb(kv[1]))));});
+  var tot=0;Object.keys(obj).forEach(function(k){tot+=num(obj[k]);});
+  if(cible==='comptesVises'&&tot>0&&tot<10)add(el,h('div','vide',nb(tot)+(tot>1?' tentatives':' tentative')+' sur la période : SSH et messagerie ne sont pas ouverts au public, l’essentiel passe par le web.'));
+  items.forEach(function(kv){var k=cible==='comptesVises'?compteLu(kv[0]):kv[0];add(tb,add(h('tr'),h('td',k===kv[0]?'mono':null,k,k),h('td','d n',nb(kv[1]))));});
   add(el,t);
 }
 function detections(liste){
