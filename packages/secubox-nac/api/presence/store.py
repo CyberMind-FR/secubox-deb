@@ -25,6 +25,7 @@ is the only thing that touches disk.
 """
 from __future__ import annotations
 
+import contextlib
 import sqlite3
 import threading
 import time
@@ -99,8 +100,35 @@ class PresenceStore:
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
+        # #4262 : WAL borné (un WAL de 9,5 Mo restait sur l'eMMC de gk2).
+        self._conn.execute("PRAGMA journal_size_limit=4194304")
+        self._differe = 0
         self._conn.executescript(_SCHEMA)
         self._conn.commit()
+
+    # #4262 : un seul commit par cycle de collecte. Hors d'un `lot()`, chaque écriture est validée aussitôt (comportement inchangé) ;
+    # dans un `lot()`, la validation est reportée à la sortie (un fsync et une seule recopie des pages dans le WAL au lieu de ~850).
+    def _commit(self) -> None:
+        if not self._differe:
+            self._conn.commit()
+
+    @contextlib.contextmanager
+    def lot(self):
+        with self._lock:
+            self._differe += 1
+        try:
+            yield self
+        finally:
+            with self._lock:
+                self._differe -= 1
+                if not self._differe:
+                    self._conn.commit()
+
+    def checkpoint(self) -> None:
+        """#4262 : ramène le WAL à zéro octet (TRUNCATE) ; sans effet si un lecteur le retient encore."""
+        with self._lock:
+            if not self._differe:
+                self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     def close(self) -> None:
         with self._lock:
@@ -159,7 +187,7 @@ class PresenceStore:
         )
         with self._lock:
             self._conn.execute(sql, values)
-            self._conn.commit()
+            self._commit()
 
     def get(self, id: str) -> dict | None:  # noqa: A002 - matches spec's `get(id)`
         with self._lock:
@@ -203,7 +231,7 @@ class PresenceStore:
                 "INSERT INTO presence_alerts (ts, plane, tier, detail) VALUES (?, ?, ?, ?)",
                 (int(time.time()), plane, tier, detail),
             )
-            self._conn.commit()
+            self._commit()
 
     def alerts(self, limit: int = 200) -> list:
         with self._lock:
@@ -237,5 +265,5 @@ class PresenceStore:
                 "DELETE FROM presences WHERE plane = 'wan' AND last_seen < ? AND hits < ?",
                 (cutoff, min_hits),
             )
-            self._conn.commit()
+            self._commit()
         return cur.rowcount
