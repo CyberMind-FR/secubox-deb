@@ -1,3 +1,9 @@
+secubox-system (1.14.10-1~trixie1) trixie; urgency=medium
+
+  * Relevé du pare-feu : CAP_DAC_READ_SEARCH pour traverser /var/lib/secubox sur un système neuf (ref #4304).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 18:30:00 +0100
+
 secubox-system (1.14.9-1~trixie1) trixie; urgency=medium
 
   * Interrupteur « Connexion automatique » du kiosque (compte de service console activé/désactivé, session révoquée à la coupure) (ref #4202).
