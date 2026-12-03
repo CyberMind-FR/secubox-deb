@@ -17,7 +17,6 @@ override_dh_auto_install:
 	# Détecteur d'épuisement d'états TCP (#3735)
 	install -m 755 sbin/secubox-tcp-etats $(CURDIR)/debian/secubox-hardening/usr/sbin/
 	install -D -m 644 systemd/secubox-tcp-etats.service $(CURDIR)/debian/secubox-hardening/lib/systemd/system/secubox-tcp-etats.service
-	install -D -m 644 systemd/secubox-tcp-etats.timer $(CURDIR)/debian/secubox-hardening/lib/systemd/system/secubox-tcp-etats.timer
 
 	# Limites ICMP / UDP / connexions IPv6 (#4091) : table rendue depuis /etc/secubox/antiflood.toml, mode observe par défaut.
 	install -m 755 sbin/secubox-antiflood $(CURDIR)/debian/secubox-hardening/usr/sbin/
@@ -61,4 +60,4 @@ override_dh_auto_install:
 
 override_dh_installsystemd:
 	dh_installsystemd --name=secubox-hardening
-	dh_installsystemd --name=secubox-tcp-etats secubox-tcp-etats.timer
+	dh_installsystemd --name=secubox-tcp-etats

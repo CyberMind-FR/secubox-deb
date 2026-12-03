@@ -129,5 +129,19 @@ def test_unite_et_minuterie_livrees():
     rules = (PAQUET / "debian" / "rules").read_text()
     assert "secubox-tcp-etats" in rules
     unite = (PAQUET / "systemd" / "secubox-tcp-etats.service").read_text()
-    assert "ExecStart=/usr/sbin/secubox-tcp-etats" in unite and "Type=oneshot" in unite
-    assert "OnUnitActiveSec=1min" in (PAQUET / "systemd" / "secubox-tcp-etats.timer").read_text()
+    # #4282 : processus résident, un tour par minute ; plus de minuterie.
+    assert "ExecStart=/usr/sbin/secubox-tcp-etats --boucle 60" in unite and "Type=simple" in unite
+    assert "Restart=always" in unite and not (PAQUET / "systemd" / "secubox-tcp-etats.timer").exists()
+
+
+def test_boucle_residente_4282():
+    appels, sommes = [], []
+
+    def un():
+        appels.append(1)
+        if len(appels) == 1:
+            raise OSError("ss absent")
+
+    horloge = iter([0.0, 1.0, 5.0, 65.0]).__next__
+    te.boucle(60, un, dormir=sommes.append, horloge=horloge, tours=2)
+    assert len(appels) == 2 and sommes == [59.0]

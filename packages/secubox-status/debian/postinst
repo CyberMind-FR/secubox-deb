@@ -23,11 +23,16 @@ case "$1" in
         if [ -d /run/systemd/system ]; then
             systemctl daemon-reload
             systemctl enable secubox-status.service >/dev/null 2>&1 || true
-            systemctl enable secubox-status-collect.timer >/dev/null 2>&1 || true
+            # #4282 : la minuterie de 60 s est remplacée par un collecteur résident (--boucle 60). Migration : la
+            # minuterie d'une version précédente est arrêtée et désactivée (son fichier n'est plus livré).
+            systemctl stop secubox-status-collect.timer >/dev/null 2>&1 || true
+            systemctl disable secubox-status-collect.timer >/dev/null 2>&1 || true
+            rm -f /etc/systemd/system/timers.target.wants/secubox-status-collect.timer
+            systemctl daemon-reload
+            systemctl enable secubox-status-collect.service >/dev/null 2>&1 || true
             systemctl restart secubox-status.service || true
-            systemctl start secubox-status-collect.timer || true
-            # Premier relevé tout de suite, sans attendre le minuteur (souple : un échec reste dans le journal).
-            systemctl start --no-block secubox-status-collect.service || true
+            # Premier relevé tout de suite (souple : un échec reste dans le journal).
+            systemctl restart --no-block secubox-status-collect.service || true
             if nginx -t >/dev/null 2>&1; then systemctl reload nginx 2>/dev/null || true; fi
         fi
         ;;

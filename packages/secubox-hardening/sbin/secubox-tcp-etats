@@ -4,7 +4,8 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 """
-secubox-tcp-etats — détecteur d'épuisement d'états TCP (#3735), lancé chaque minute (root, minuterie).
+secubox-tcp-etats — détecteur d'épuisement d'états TCP (#3735), processus résident root : un tour par minute
+(`--boucle 60`, #4282 ; sans option, un seul tour).
 
 Une attaque de la famille Sockstress ouvre de vraies connexions puis ne les laisse jamais finir : l'autre bout annonce
 une fenêtre NULLE (nos données restent en mémoire noyau, sondées sans fin) ou n'achève pas la clôture (FIN_WAIT_1,
@@ -186,16 +187,42 @@ def ports_en_ecoute() -> Set[int]:
             for p in [_adresse(ligne.split()[3])[1]] if p > 0}
 
 
-def main() -> int:
+def un_tour(seuil: int, observer: bool) -> None:
+    ss = subprocess.run(["ss", "-tanio"], capture_output=True, text=True, timeout=30).stdout
+    r = tour(ss, etat=ETAT, journal=JOURNAL, seuil=max(5, seuil), bannir=_bannir_wafctl, impact_fn=impact,
+             maintenant=int(time.time()), ports_serveur=ports_en_ecoute(), audit=AUDIT, observer=observer)
+    for s in r["suspects"]:
+        print(f"secubox-tcp-etats : {s['ip']} {s['motif']} {s['nombre']}/{s['total']} → {s['etat']}")
+
+
+def boucle(periode: float, tour_fn: Callable[[], None], dormir=time.sleep, horloge=time.monotonic,
+           tours: Optional[int] = None) -> None:
+    """Processus résident (#4282) : un tour toutes les `periode` secondes sans relancer Python ni une unité systemd.
+    Un tour en échec (ss absent, délai, écriture) est signalé et n'arrête pas la boucle."""
+    n = 0
+    while tours is None or n < tours:
+        debut = horloge()
+        try:
+            tour_fn()
+        except Exception as e:  # noqa: BLE001 — un tour raté ne doit jamais tuer le détecteur résident
+            print(f"<3>secubox-tcp-etats : tour en échec : {e}", file=sys.stderr)  # <3> : err pour journald
+        n += 1
+        if tours is None or n < tours:
+            dormir(max(1.0, periode - (horloge() - debut)))
+
+
+def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--seuil", type=int, default=SEUIL)
     ap.add_argument("--observer", action="store_true", help="relever et journaliser sans bannir")
-    a = ap.parse_args()
-    ss = subprocess.run(["ss", "-tanio"], capture_output=True, text=True, timeout=30).stdout
-    r = tour(ss, etat=ETAT, journal=JOURNAL, seuil=max(5, a.seuil), bannir=_bannir_wafctl, impact_fn=impact,
-             maintenant=int(time.time()), ports_serveur=ports_en_ecoute(), audit=AUDIT, observer=a.observer)
-    for s in r["suspects"]:
-        print(f"secubox-tcp-etats : {s['ip']} {s['motif']} {s['nombre']}/{s['total']} → {s['etat']}")
+    ap.add_argument("--boucle", type=int, metavar="SECONDES", help="processus résident : un tour toutes les N s (10-3600)")
+    a = ap.parse_args(argv)
+    if a.boucle is not None:
+        if not 10 <= a.boucle <= 3600:
+            ap.error("--boucle : entre 10 et 3600 secondes")
+        boucle(float(a.boucle), lambda: un_tour(a.seuil, a.observer))
+        return 0
+    un_tour(a.seuil, a.observer)
     return 0
 
 

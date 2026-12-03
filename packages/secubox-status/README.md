@@ -11,7 +11,7 @@ Supervision locale de l'appliance, en lecture seule. Spécification : `docs/supe
 
 ## Ce que fait le paquet
 
-- **Collecte** (`secubox-status-collect.timer`, toutes les 60 s) : lit les caches existants, sans lancer de commande.
+- **Collecte** (`secubox-status-collect.service`, processus résident `--boucle 60` depuis #4282, plus de minuterie) : lit les caches existants, sans lancer de commande.
   - `/var/cache/secubox/health/status.json` (sondes des vhosts), périmé après 300 s ;
   - `/var/cache/secubox/health/modules.json` (santé des modules), périmé après 300 s ;
   - `/var/lib/secubox/profiles/validation/releve.json` (validation du profil), périmé après 900 s ;

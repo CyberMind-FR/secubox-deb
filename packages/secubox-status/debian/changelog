@@ -1,3 +1,9 @@
+secubox-status (0.1.10-1~trixie1) trixie; urgency=medium
+
+  * Collecte résidente (ref #4282) : secubox-status-collect tourne en processus résident (--boucle 60, Type=simple, Restart=always, recyclé chaque jour) au lieu d'une minuterie de 60 s ; minuterie arrêtée et désactivée par le postinst.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 10:28:39 +0100
+
 secubox-status (0.1.9-1~trixie1) trixie; urgency=medium
 
   * Collecte (ref #4264) : index services(collected_at), snapshots(collected_at) et index couvrant

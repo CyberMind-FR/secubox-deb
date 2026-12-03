@@ -21,7 +21,7 @@ override_dh_auto_install:
 	install -m 644 conf/status.toml $(P)/usr/share/secubox/status/status.toml.example
 	install -d $(P)/usr/lib/systemd/system
 	install -m 644 debian/secubox-status.service debian/secubox-status-collect.service \
-	  debian/secubox-status-collect.timer $(P)/usr/lib/systemd/system/
+	  $(P)/usr/lib/systemd/system/
 	install -d $(P)/usr/share/secubox/www $(P)/usr/share/secubox/menu.d
 	cp -r www/. $(P)/usr/share/secubox/www/
 	cp -r menu.d/. $(P)/usr/share/secubox/menu.d/

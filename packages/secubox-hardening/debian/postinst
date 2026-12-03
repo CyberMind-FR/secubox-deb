@@ -3,6 +3,17 @@ set -e
 
 case "$1" in
     configure)
+        # #4282 : secubox-tcp-etats devient un processus résident (--boucle 60) ; la minuterie d'une version précédente
+        # (fichier plus livré) est arrêtée et désactivée. Le service est activé et lancé par dh_installsystemd.
+        if [ -d /run/systemd/system ]; then
+            systemctl stop secubox-tcp-etats.timer >/dev/null 2>&1 || true
+            systemctl disable secubox-tcp-etats.timer >/dev/null 2>&1 || true
+            rm -f /etc/systemd/system/timers.target.wants/secubox-tcp-etats.timer
+            # Une version précédente a déjà enregistré l'unité (sans [Install]) : dh_installsystemd ne l'activerait
+            # pas sur une mise à jour. Activée ici ; dh_installsystemd la (re)lance ensuite.
+            systemctl daemon-reload >/dev/null 2>&1 || true
+            systemctl enable secubox-tcp-etats.service >/dev/null 2>&1 || true
+        fi
         # Apply sysctl hardening on install. `sysctl --system`, jamais `-p` sur ce seul fichier (#3209) : il porte
         # ip_forward = 0, que 99-secubox-zz-lxc-forward.conf (secubox-core) remet à 1 en passant après ; appliqué
         # seul, il coupait le routage (LXC, LAN routé) jusqu'au redémarrage suivant.

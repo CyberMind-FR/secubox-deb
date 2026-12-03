@@ -12,12 +12,17 @@ After=secubox-core.service
 [Service]
 # Tâche de fond de collecte (ref #4036) : tranche basse priorité ; hors file (voir README de secubox-core).
 Slice=secubox-taches.slice
-Type=oneshot
+# Processus résident (#4282) : un tour toutes les 60 s sans relancer Python ni une unité (gk2 : ~20 interpréteurs
+# éphémères en 10 s). Relancé s'il tombe ; recyclé chaque jour par précaution mémoire. Plus de minuterie.
+Type=simple
+Restart=always
+RestartSec=30
+RuntimeMaxSec=1d
 User=secubox-status
 Group=secubox
 WorkingDirectory=/usr/lib/secubox/status
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/usr/bin/python3 -m secubox_status.collecte
+ExecStart=/usr/bin/python3 -m secubox_status.collecte --boucle 60
 StateDirectory=secubox-status
 StateDirectoryMode=0750
 UMask=0027
@@ -25,7 +30,6 @@ AppArmorProfile=-secubox-status
 Nice=10
 MemoryMax=128M
 # #4264 : la première collecte après mise à jour construit les index sur une base déjà grosse (540 Mo sur gk2).
-TimeoutStartSec=1800
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -45,3 +49,6 @@ SystemCallArchitectures=native
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_UNIX
 IPAddressDeny=any
+
+[Install]
+WantedBy=multi-user.target
