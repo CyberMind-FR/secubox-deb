@@ -308,21 +308,24 @@ jobs:
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "date=$(date -u +%Y-%m-%d)" >> $GITHUB_OUTPUT
 
-      - name: Delete existing release assets (if any)
+      # PUBLICATION EXISTANTE (#4303) : celle de release.yml. On n'y remplace que l'ISO et l'image ; les sommes de
+      # l'installeur partent sous SHA256SUMS.installer, le SHA256SUMS, le titre et le corps de la release restent les siens.
+      - name: Publication existante — envoyer l'installeur seul
+        id: existante
         run: |
           VERSION="${{ github.ref_name }}"
           if gh release view "$VERSION" &>/dev/null; then
-            echo "Release $VERSION exists, deleting duplicate assets..."
-            for file in release/*.iso.gz release/*.img.gz release/SHA256SUMS release/SHA256SUMS.gpg; do
-              [ -f "$file" ] || continue
-              name=$(basename "$file")
-              gh release delete-asset "$VERSION" "$name" --yes 2>/dev/null || true
-            done
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+            cd release/
+            mv SHA256SUMS SHA256SUMS.installer
+            [ -f SHA256SUMS.gpg ] && mv SHA256SUMS.gpg SHA256SUMS.installer.gpg
+            gh release upload "$VERSION" *.iso.gz *.img.gz SHA256SUMS.installer* --clobber
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create GitHub Release
+        if: steps.existante.outputs.existe != 'true'
         uses: softprops/action-gh-release@v2
         with:
           name: SecuBox Installer ${{ steps.version.outputs.version }}
