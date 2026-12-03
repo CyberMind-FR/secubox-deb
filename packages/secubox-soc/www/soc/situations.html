@@ -79,6 +79,26 @@
   @container a (min-width:1080px){.duo{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}
   @container a (max-width:480px){.faits li{grid-template-columns:5.6em minmax(0,1fr)} .faits em{grid-column:2} .app{padding:10px} .lig{grid-template-columns:minmax(0,8.5em) minmax(24px,1fr) minmax(3.2em,auto)}}
   /* ── fin du style commun ── */
+  /* ── priorités par le risque (#4279) : hors du style commun ── */
+  :root{--jaune:#ffd23f}
+  .prio{border:1px solid var(--trait);border-radius:12px;background:rgba(10,22,46,.6);padding:12px 14px;display:grid;gap:8px} .prio>*{min-width:0}
+  .prio h2{margin:0;font-size:1.05rem;font-weight:700} .prio .tete2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+  .pb{display:inline-flex;align-items:center;justify-content:center;min-width:2.6em;border:1px solid;border-radius:999px;padding:1px 8px;font-size:.85rem;font-weight:700;font-style:normal;margin-right:6px}
+  .pb.P0{color:var(--rouge);border-color:var(--rouge);background:rgba(255,77,94,.14)} .pb.P1{color:var(--orange);border-color:var(--orange);background:rgba(255,159,28,.13)}
+  .pb.P2{color:var(--jaune);border-color:var(--jaune);background:rgba(255,210,63,.12)} .pb.P3{color:var(--cyan);border-color:var(--bleu);background:rgba(59,130,246,.12)}
+  .pb.vide{color:var(--doux);border-color:var(--trait2);background:none}
+  .compte{display:flex;flex-wrap:wrap;gap:6px;font-size:.88rem;color:var(--doux)}
+  .pr{border-top:1px solid rgba(86,150,255,.12)} .pr summary{cursor:pointer;min-height:40px;padding:8px 2px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;list-style:none}
+  .pr summary::-webkit-details-marker{display:none} .pr summary b{font-weight:600;overflow-wrap:anywhere} .pr summary small{grid-column:2/4;color:var(--doux);font-size:.85rem}
+  .pr summary .sc{color:var(--doux);font-size:.88rem;white-space:nowrap} .pr[open] summary{background:rgba(41,182,246,.07)}
+  .pr .corps{display:grid;gap:8px;padding:4px 2px 12px}
+  .crit .lig b{white-space:nowrap} .crit .lig.abs span,.crit .lig.abs b{color:var(--doux)} .crit .lig.abs em{background:repeating-linear-gradient(90deg,rgba(159,179,214,.16) 0 4px,transparent 4px 8px)}
+  .crit .motif{grid-column:1/-1;margin:-6px 0 2px;color:var(--doux);font-size:.85rem;overflow-wrap:anywhere}
+  .esc{margin:0;padding-left:1.2em;font-size:.88rem;color:var(--texte)} .esc li{margin:2px 0}
+  .dprio{border:1px solid var(--trait);border-radius:10px;padding:0 12px} .dprio summary{cursor:pointer;min-height:40px;padding:9px 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+  .dprio .corps{display:grid;gap:8px;padding:0 0 12px}
+  .plus2 summary{cursor:pointer;min-height:40px;padding:9px 2px;color:var(--doux);font-size:.88rem}
+  /* ── fin des priorités ── */
 </style>
 </head>
 <body>
@@ -335,6 +355,91 @@ function DEMO_LISTE(){
       faits:[f(60,'depot.exemple.test : 1 840 ms','contrôle de santé')],geste:{libelle:'Ouvrir la Santé',href:'/health/',note:'Le détail par site vit dans la page Santé.',genre:''}}];
   return {genere_le:t,age_s:4,situations:l,autres:{},sources:[{nom:'WAF, relevé par site',ok:true},{nom:'WAF, campagnes',ok:true},{nom:'Propositions de SADE',ok:false,erreur:'ne répond pas à temps'}],
     chiffres:{a_decider:1,a_decider_partiel:true,en_cours:l.length,en_cours_partiel:true,ecartees_24h:n-T[3],passees_24h:T[3],heures_mesurees:24,series:{ecartees:a.map(function(_,i){return L[0][i]+L[1][i]+L[2][i];}),passees:L[3]}}};
+}
+// ── priorités par le risque (#4279) : hors du tronc commun. Lecture seule de GET /api/v1/soc/priorites. Un critère absent
+// est montré « abs », jamais compté 0 ; la priorité ne déclenche aucun blocage. ──
+var PRIO={d:null,statut:null},PRIO_LIM=12,ETATS={observe:'Observé',suspect:'Suspect',confirme:'Confirmé'},REPONSES={observee:'observée par la box',bannie:'bannie par la box'};
+TEXTES.urlPrio='/api/v1/soc/priorites';
+function niv(n){return n==='P0'||n==='P1'||n==='P2'||n==='P3'?n:'';}
+function pastille(x){var n=niv(x&&x.niveau);return h('i','pb '+(n||'vide'),n||'—','Priorité par le risque : P0 (85-100) à P3 (0-39).');}
+function scoreTexte(x){return nombre(x.total)&&nombre(x.max_connu)&&x.max_connu>0?x.total+'/'+x.max_connu+' ('+x.pourcent+' %)':'— (aucun critère mesuré)';}
+function prioPar(id){var l=PRIO.d?tab(PRIO.d.items):[];for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null;}
+function criteres(x){
+  var box=h('div','crit');
+  tab(x.criteres).forEach(function(c){
+    var abs=c.abs===true,l=h('div','lig'+(abs?' abs':''),null,c.nom+' : '+(abs?'absent, non compté':c.points+' sur '+c.max)+(c.source?' — '+c.source:'')),e=h('em'),i=h('i');
+    i.style.width=(!abs&&nombre(c.points)&&c.max>0?Math.max(c.points>0?2:0,100*c.points/c.max):0)+'%';i.style.background='var(--cyan)';
+    add(box,add(l,h('span',null,c.nom),add(e,i),h('b',null,abs?'abs':c.points+'/'+c.max)),h('p','motif',c.source||''));
+  });
+  return box;
+}
+function detail(x,avecLien){
+  var c=h('div','corps');
+  var rep=REPONSES[x.reponse];
+  add(c,h('p','note',(ETATS[x.etat]||'—')+(rep?' · réponse : '+rep:'')+' · '+tab(x.absents).length+' critère(s) absent(s), le score est rapporté au maximum connu.'));
+  var per=tab(x.perimetre);
+  add(c,h('p','note',per.length?'Cible : '+per.map(function(p){return p.cible+' ('+(p.criticite||'—')+')';}).join(', '):'Cible inconnue : le relevé de campagne ne la porte pas.'));
+  add(c,criteres(x));
+  if(tab(x.escalade).length){var ul=h('ul','esc');tab(x.escalade).forEach(function(t){add(ul,h('li',null,t));});add(c,add(h('div'),h('h3',null,'Règles d’escalade appliquées'),ul));}
+  if(avecLien&&x.carte&&PAR_ID[x.id]){var b=h('button',null,'Ouvrir la situation');b.type='button';b.addEventListener('click',function(){choisir(x.id,true);});add(c,b);}
+  else if(avecLien&&!PAR_ID[x.id])add(c,h('p','note','Pas de carte de situation pour cet objet : il n’existe que dans les priorités.'));
+  return c;
+}
+function ligne(x){
+  var d=h('details','pr'),s=h('summary');
+  d.setAttribute('data-prio',x.id);
+  add(s,pastille(x),h('b',null,x.titre),h('span','sc',scoreTexte(x)),h('small',null,(ETATS[x.etat]||'—')+' · '+(x.type==='campagne'?'campagne d’attaque':'population')+(PAR_ID[x.id]?'':' · sans carte')));
+  add(d,s);d.addEventListener('toggle',function(){if(d.open&&!d.querySelector('.corps'))add(d,detail(x,true));annoncer();});
+  return d;
+}
+function rendPrio(){
+  var box=$('prio');if(!box)return;
+  var ouverts=[].slice.call(box.querySelectorAll('details[open][data-prio]')).map(function(e){return e.getAttribute('data-prio');});
+  vide(box);
+  var t=add(h('div','tete2'),h('h2',null,'Priorités, par le risque'));
+  var cpt=h('div','compte'),k=PRIO.d&&PRIO.d.compte;
+  ['P0','P1','P2','P3'].forEach(function(n){add(cpt,add(h('span'),h('i','pb '+n,n),document.createTextNode(k&&nombre(k[n])?nb(k[n]):'—')));});
+  add(box,add(t,cpt));
+  if(!PRIO.d||PRIO.d.disponible===false){add(box,h('p','note',PRIO.statut===null?'Chargement…':PRIO.d?'Priorités pas encore calculées : premier relevé dans deux minutes.':'Priorités indisponibles : aucune mesure.'));return;}
+  var L=tab(PRIO.d.items);
+  if(!L.length)add(box,h('p','note','Aucune campagne à classer.'));
+  L.slice(0,PRIO_LIM).forEach(function(x){add(box,ligne(x));});
+  if(L.length>PRIO_LIM){var p=add(h('details','plus2'),h('summary',null,pl(L.length-PRIO_LIM,'autre objet classé','autres objets classés')));L.slice(PRIO_LIM).forEach(function(x){add(p,ligne(x));});add(box,p);}
+  var ko=tab(PRIO.d.sources).filter(function(s){return s.ok!==true;}).map(function(s){return s.nom+' : '+s.erreur;});
+  add(box,h('p','note',(nombre(PRIO.d.age_s)?'Relevé '+age(PRIO.d.age_s)+'. ':'')+'Le score classe par le risque pour les services protégés ; il ne bloque rien.'+(ko.length?' Sources incomplètes — '+ko.join(' ; ')+'.':'')+(PRIO.d.autres>0?' '+pl(PRIO.d.autres,'objet','objets')+' de plus non listés.':'')));
+  ouverts.forEach(function(id){[].slice.call(box.querySelectorAll('details[data-prio]')).forEach(function(e){if(e.getAttribute('data-prio')===id){e.open=true;}});});
+}
+function chargerPrio(){
+  (DEMO?Promise.resolve({statut:200,corps:DEMO_PRIO()}):lire(TEXTES.urlPrio)).then(function(r){
+    PRIO={d:r.statut===200&&r.corps&&typeof r.corps==='object'?r.corps:null,statut:r.statut};
+    rendPrio();rendListe();if(ETAT.dossier)rendDossier();annoncer();
+  });
+}
+var rendListeBase=rendListe,rendDossierBase=rendDossier,LISTE_BASE=LISTE;
+rendListe=function(){rendListeBase();[].slice.call($('liste').querySelectorAll('.item[data-id]')).forEach(function(b){var x=prioPar(b.getAttribute('data-id')),t=b.querySelector('b');if(x&&t)t.insertBefore(pastille(x),t.firstChild);});};
+rendDossier=function(){
+  rendDossierBase();
+  var x=ETAT.dossier&&!ETAT.dossier.erreur?prioPar(ETAT.dossier.id):null,box=$('dossier');if(!x||!box.firstChild)return;
+  var d=h('details','dprio'),s=h('summary');
+  add(s,pastille(x),h('b',null,'Priorité '+scoreTexte(x)),h('span',null,ETATS[x.etat]||'—'));add(d,s,detail(x,false));
+  d.addEventListener('toggle',annoncer);
+  box.insertBefore(d,box.firstChild.nextSibling);
+};
+LISTE=function(c){var r=LISTE_BASE(c);chargerPrio();return r;};
+(function(){var s=h('section','prio');s.id='prio';s.setAttribute('aria-label','Priorités par le risque');var cols=document.querySelector('.cols');cols.parentNode.insertBefore(s,cols);rendPrio();})();
+function DEMO_PRIO(){
+  function c(cle,nom,mx,p,src){return {cle:cle,nom:nom,max:mx,abs:p===null,points:p,source:src};}
+  var git={id:'campagne:demo0001',type:'campagne',titre:'Campagne d’attaque : /.git/config',carte:false,reponse:null,perimetre:[],niveau:'P1',niveau_score:'P0',etat:'suspect',total:40,max_connu:45,pourcent:89,
+    absents:['exposition','impact','recurrence','vulnerabilite'],escalade:['score sur 45 points seulement : plafonné à P1'],
+    criteres:[c('exposition','Exposition',15,null,'cible inconnue'),c('dangerosite','Dangerosité',20,20,'76 % de sondes de haute valeur'),c('impact','Impact',20,null,'cible inconnue'),c('intensite','Intensité',10,10,'1385 sonde(s) au journal courant'),
+      c('recurrence','Récurrence',10,null,'pas de dates'),c('confiance','Confiance',10,8,'profileur, 5 membre(s)'),c('vulnerabilite','Vulnérabilité',10,null,'aucun lien cible → paquet → CVE'),c('propagation','Propagation',5,2,'5 adresse(s), réseaux inconnus')]};
+  var p1={id:'p1',type:'population',titre:'Collecte : depot.exemple.test',carte:true,reponse:'observee',perimetre:[{cible:'depot.exemple.test',criticite:'haute',exposition:'publique'}],niveau:'P1',niveau_score:'P1',etat:'suspect',total:70,max_connu:90,pourcent:78,absents:['vulnerabilite'],escalade:[],
+    criteres:[c('exposition','Exposition',15,15,'site public servi par le WAF'),c('dangerosite','Dangerosité',20,8,'famille collecte, rotation'),c('impact','Impact',20,15,'criticité haute (référentiel : depot.*)'),c('intensite','Intensité',10,10,'212 adresse(s) active(s) en 24 h'),
+      c('recurrence','Récurrence',10,10,'7 jour(s) actif(s) sur 7'),c('confiance','Confiance',10,7,'rotation'),c('vulnerabilite','Vulnérabilité',10,null,'aucun lien cible → paquet → CVE'),c('propagation','Propagation',5,5,'58 réseau(x)')]};
+  var m1={id:'m1',type:'population',titre:'Mots de passe sur la messagerie',carte:true,reponse:'bannie',perimetre:[{cible:'module mail',criticite:'critique',exposition:null}],niveau:'P2',niveau_score:'P2',etat:'suspect',total:41,max_connu:75,pourcent:55,absents:['exposition','vulnerabilite'],escalade:[],
+    criteres:[c('exposition','Exposition',15,null,'exposition de la cible inconnue'),c('dangerosite','Dangerosité',20,14,'famille messagerie'),c('impact','Impact',20,20,'criticité critique (référentiel : module mail)'),c('intensite','Intensité',10,6,'38 adresse(s) active(s) en 24 h'),
+      c('recurrence','Récurrence',10,6,'5 jour(s) actif(s) sur 7'),c('confiance','Confiance',10,5,'famille'),c('vulnerabilite','Vulnérabilité',10,null,'aucun lien cible → paquet → CVE'),c('propagation','Propagation',5,3,'9 réseau(x)')]};
+  return {disponible:true,genere_le:Math.floor(Date.now()/1000),age_s:40,items:[git,p1,m1],autres:0,compte:{P0:0,P1:2,P2:1,P3:0},sources:[{nom:'Paquets vulnérables (cve-triage)',ok:false,erreur:'absent'}]};
 }
 demarrer();
 </script>

@@ -1,3 +1,19 @@
+secubox-soc (1.26.0-1~trixie1) trixie; urgency=medium
+
+  * Priorité des campagnes par le RISQUE (#4279) : score /100 (Exposition 15, Dangerosité 20, Impact 20,
+    Intensité 10, Récurrence 10, Confiance 10, Vulnérabilité 10, Propagation 5), niveaux P0-P3, états
+    Observé/Suspect/Confirmé, règles d'escalade ; critère absent = « abs », jamais compté 0 (score sur le
+    maximum connu). Module pur api/priorite.py. La priorité ne déclenche aucun blocage.
+  * Référentiel /etc/secubox/criticite.toml (vhost glob, module ; défaut « normale »), écriture en double
+    tampon auditée (POST /criticite, require_jwt), exemple empaqueté copié par le postinst s'il manque.
+  * Producteur de fond (2 min) : populations.json + campaigns.json + routes du WAF + cve-triage →
+    /var/lib/secubox/soc/priorites.json en double tampon ; GET /priorites (require_lecture) lit seulement.
+  * Page Situations : pastille P sur les cartes, détail des critères dans le dossier, bloc « Priorités »
+    P0→P3 où paraissent les campagnes d'attaque sans carte (moins de 10 adresses).
+  * Non repris : indicateur de succès, cible et dates des campagnes (Go), lien vhost → paquet → CVE.
+
+ -- Gerald KERMA <devel@cybermind.fr>  Thu, 03 Dec 2026 06:39:12 +0100
+
 secubox-soc (1.25.0-1~trixie1) trixie; urgency=medium
 
   * /situations calculé par un fil de fond chaque minute, en double tampon (vues administrateur et lecteur) ;

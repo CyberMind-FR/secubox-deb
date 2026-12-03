@@ -17,6 +17,9 @@ import pytest
 # SECUBOX_SOC_DEFENSE_DB.
 _ETAT = tempfile.TemporaryDirectory(prefix="soc-tests-")
 os.environ["SECUBOX_SOC_DATA"] = _ETAT.name
+# #4279 : le fil de fond des priorités ne tourne jamais pendant la suite (il lirait les vrais relevés de la machine)
+os.environ["SECUBOX_SOC_PRIORITES_FOND"] = "0"
+os.environ["SECUBOX_SOC_PRIORITES"] = os.path.join(_ETAT.name, "priorites.json")
 
 
 @pytest.fixture(autouse=True)

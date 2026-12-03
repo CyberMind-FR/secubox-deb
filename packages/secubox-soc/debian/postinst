@@ -10,6 +10,10 @@ if [ "$1" = "configure" ]; then
     fi
     # base d'état SADE (#3839) : répertoire propre à l'utilisateur du service
     install -d -o secubox -g secubox -m 0750 /var/lib/secubox/soc || true
+    # #4279 : référentiel de criticité ; jamais écrasé (le SOC le réécrit en double tampon)
+    if [ ! -e /etc/secubox/criticite.toml ] && [ -f /usr/share/secubox/soc/criticite.toml.exemple ]; then
+        install -o secubox -g secubox -m 0640 /usr/share/secubox/soc/criticite.toml.exemple /etc/secubox/criticite.toml || true
+    fi
     systemctl daemon-reload
     systemctl enable secubox-soc.service || true
     systemctl start secubox-soc.service || true

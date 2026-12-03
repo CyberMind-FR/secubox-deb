@@ -62,6 +62,10 @@ from . import mesures  # noqa: E402  (dictionnaire des mesures de la Vigie, lect
 
 app.include_router(mesures.router)
 
+from . import priorites  # noqa: E402  (priorité des campagnes par le risque, lecture seule pour le score, #4279)
+
+app.include_router(priorites.router)
+
 from . import defense_etat  # noqa: E402  (publication du mode pour gk2, #3723)
 
 #: Battement de la publication du mode SADE (`/run/secubox/sade-mode.json`) : gk2 tient pour `observe` un fichier
@@ -84,6 +88,7 @@ async def _battement_sade(une_fois: bool = False) -> None:
 async def _demarrer_situations() -> None:
     """#4257 : les situations sont calculées en fond dès le démarrage, la route ne fait que lire le dernier relevé."""
     situations.demarrer()
+    priorites.demarrer()      # #4279 : même patron, relevé /var/lib/secubox/soc/priorites.json
 
 
 @app.on_event("startup")

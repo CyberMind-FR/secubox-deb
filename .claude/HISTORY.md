@@ -9,6 +9,14 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03 — SOC : priorité des campagnes par le risque, phase 1 (ref #4279)
+
+- secubox-soc 1.26.0 : score pur /100 (8 critères, « abs » jamais compté 0, score sur le maximum connu), P0-P3, états
+  Observé/Suspect/Confirmé, escalade ; référentiel `/etc/secubox/criticite.toml` (double tampon, audit) ; producteur de fond
+  → `/var/lib/secubox/soc/priorites.json`, `GET /priorites` ; page Situations : pastilles, détail des critères, bloc Priorités
+  où paraît la campagne `/.git/config` sans carte. Tests : suite secubox-soc 538 + 7 (Playwright compris) verts.
+- Hors périmètre : succès, cible/dates des campagnes (Go), lien vhost → paquet → CVE. DÉPLOIEMENT : NON FAIT ; VALIDATION : NON TESTÉE.
+
 ## 2026-12-03 — Médias : racines personnalisées sous /data, zones interdites (ref #4272)
 
 - PR #4275 + #4277 fusionnées ; secubox-media 1.9.9-1~trixie1 publié (apt.secubox.in), installé sur gk1 et gk6 (service actif).

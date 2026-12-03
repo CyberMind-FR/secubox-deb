@@ -313,3 +313,12 @@ Un écart (fichier modifié ou manquant) apparaît dans `GET /siem` comme angle 
 - **Journal sobre** : `LogLevelMax=notice` sur ~40 tâches oneshot fréquentes (`journal-sobre/unites`, échecs gardés) ;
   `/etc/sudoers.d/secubox-soc-journal-sobre` : `!pam_session` pour `secubox` et `secubox-antirootkit` (la ligne
   `COMMAND=` reste).
+
+## Priorités par le risque (#4279)
+
+- `GET /api/v1/soc/priorites` (`require_lecture`) : dernier relevé de `/var/lib/secubox/soc/priorites.json`, écrit toutes
+  les 2 min par un fil de fond (double tampon) ; `disponible: false` au premier démarrage. Chaque objet (population ou
+  campagne d'attaque) porte ses critères (`points`/`max`/`source`, ou `abs`), `total`/`max_connu`/`pourcent`,
+  `niveau` (P0-P3), `etat` (observe/suspect/confirme) et `escalade`. Aucun blocage n'en découle.
+- `GET /api/v1/soc/criticite` (`require_lecture`), `POST /api/v1/soc/criticite` (`require_jwt`, corps `{"texte": "<TOML>"}`) :
+  référentiel `/etc/secubox/criticite.toml` (`[vhosts]` glob → criticité, `[modules]`), double tampon + audit + retour arrière.
