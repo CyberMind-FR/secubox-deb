@@ -53,7 +53,7 @@ profile secubox-profiles-releve {
        member={Hello,AddMatch,RemoveMatch,GetNameOwner,NameHasOwner,GetConnectionUnixUser} peer=(name=org.freedesktop.DBus),
   dbus send bus=system path=/org/freedesktop/systemd1{,/**}
        interface={org.freedesktop.DBus.Properties,org.freedesktop.systemd1.Manager}
-       member={Get,GetAll,GetUnit,LoadUnit,ListUnitsByNames,GetUnitByPID} peer=(name=org.freedesktop.systemd1),
+       member={Get,GetAll,GetUnit,LoadUnit,ListUnitsByNames,ListUnits,ListUnitsFiltered,ListUnitsByPatterns,GetUnitByPID} peer=(name=org.freedesktop.systemd1),
   dbus receive bus=system peer=(name=org.freedesktop.systemd1),
   dbus receive bus=system peer=(name=org.freedesktop.DBus),
 

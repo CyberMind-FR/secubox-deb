@@ -394,3 +394,25 @@ def test_dossier_du_releve_et_profil_apparmor_livres():
     assert "profile secubox-profiles-releve" in profil and "deny /etc/secubox/secrets/** r," in profil
     assert "/var/lib/secubox/profiles/validation/** rw" in profil and "/usr/bin/sudo" not in profil
     assert "apparmor/secubox-profiles-releve" in (racine / "debian" / "rules").read_text()
+
+
+def test_list_units_d_abord_minuteurs_actifs_sans_show_4298():
+    """#4298 : un minuteur actif se lit par ListUnits seul ; services et unités inactives passent par `systemctl show`."""
+    appels = []
+    lu = "secubox-p2p.service loaded active running P2P\nsecubox-x.timer loaded active waiting X\n" \
+         "secubox-y.timer loaded inactive dead Y\n"
+
+    def executer(argv):
+        appels.append(argv)
+        if argv[0] == "dpkg-query":
+            return 0, DPKG
+        if argv[1] == "list-units":
+            return 0, lu
+        return 0, SHOW
+    toutes = ["secubox-p2p.service", "secubox-x.timer", "secubox-y.timer"]
+    listees = v.lire_list_units(lu)
+    assert [u for u in toutes if not v._etat_suffit(u, listees.get(u))] == ["secubox-p2p.service", "secubox-y.timer"]
+    assert v.lire_list_units(SHOW) == {}
+    v.collecter(executer=executer, lire_liste=lambda p: LISTES.get(p, ""), sante_agregateur=lambda: SANTE,
+                cycles={}, precedent=None, hostname="gk2", maintenant=1000.0)
+    assert [a[1] for a in appels if a[0] == "systemctl"] == ["list-units", "show"]
