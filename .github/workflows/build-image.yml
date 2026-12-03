@@ -241,6 +241,11 @@ jobs:
           # Le dernier run « reussi » peut etre un run SANS agregat (commit sans
           # paquet, collect saute) : remonter jusqu'a un run qui en a un.
           search_artifacts: true
+          # #4287 : un run `pull_request` (build cible d'une PR) laisse un
+          # agregat PARTIEL (155 kB, sans meta-paquet) qui gagnait le repli et
+          # faisait echouer les images lite de la beta 2. Seuls les runs `push`
+          # produisent l'agregat complet.
+          event: push
         continue-on-error: true
 
       - name: Provenance des paquets
@@ -260,8 +265,10 @@ jobs:
           # selection par profil echouera plus loin faute de meta-paquet,
           # mais autant le dire ICI, ou la cause est encore lisible.
           if [ "$n" -lt 50 ]; then
-            echo "::warning::agregat suspect — ${n} .deb seulement." \
-                 "Un run de paquets cible a-t-il pris la place du dernier complet ?"
+            # #4287 : echouer ICI, pas 20 min plus tard a la selection du profil.
+            echo "::error::agregat partiel — ${n} .deb seulement." \
+                 "Relancer avec paquets_run=<run build-packages complet> (ex. celui de la release)."
+            exit 1
           fi
 
       - name: Verify profile is clean (#1112)
