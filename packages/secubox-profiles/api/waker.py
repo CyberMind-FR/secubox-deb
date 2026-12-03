@@ -70,7 +70,42 @@ log = logging.getLogger("secubox-waker")
 
 
 from . import streamlit_apps as _streamlit
-from secubox_core.auth import require_lecture
+import re
+
+from fastapi import HTTPException
+from secubox_core.auth import _bearer, require_lecture
+
+# GARDE DU RÉVEIL (#4258). `/_wake/<vhost>` n'est joignable que par le front (sbxwaf, error_page de nginx) : c'est la
+# page d'un vhost PUBLIC endormi, servie à l'internaute qui le visite. Depuis #1256 elle portait `require_lecture` :
+# hors LAN, le visiteur recevait un 401 JSON et rien ne réveillait le module (gk2 : gitea ne s'éveillait que par la
+# sonde interne secubox-webos-hotes, depuis le LAN). La garde est donc celle du visiteur anonyme, avec ce qu'elle
+# autorise de PLUS ÉTROIT : un réveil d'un module déclaré à la demande (garde de wake() inchangée), au plus un toutes
+# les _WAKE_MIN_INTERVAL_S, et JAMAIS pour un robot ou un client programmatique — seule une vraie visite réveille.
+_UA_NON_VISITE = re.compile(
+    r"bot\b|bot/|crawl|spider|slurp|externalhit|preview|monitor|uptime|scan|archiver|"
+    r"^curl/|^wget/|python-|httpx|aiohttp|go-http-client|okhttp|java/|libwww|^secubox-",
+    re.I)
+
+
+def visite_reelle(ua: str) -> bool:
+    """Un User-Agent de navigateur ? Vide ou robot/client programmatique = non (aucun réveil)."""
+    ua = (ua or "").strip()
+    return bool(ua) and _UA_NON_VISITE.search(ua) is None
+
+
+async def garde_reveil(request: Request) -> dict:
+    """Garde de `/_wake`. Lecteur reconnu (`require_lecture` : jeton ou tableau de bord LAN) : toutes les branches,
+    comme avant. Sinon, visiteur ANONYME : il n'atteint QUE le réveil d'un module déclaré eager/on-demand, borné par
+    _WAKE_MIN_INTERVAL_S ; toute autre branche (Streamlit, panne qualifiée, épingle, inconnu) lui rend la page
+    d'attente statique sans rien tirer ni rien dire. Le filtre de User-Agent n'est PAS une garde (un UA se forge) :
+    il écarte seulement les robots polis et les sondes ; la borne réelle est l'intervalle de réveil."""
+    visite = visite_reelle(request.headers.get("user-agent", ""))
+    try:
+        creds = await _bearer(request)
+        lecteur = await require_lecture(request, creds)
+        return {"anonyme": False, "visite": visite, "lecteur": lecteur}
+    except HTTPException:
+        return {"anonyme": True, "visite": visite}
 
 
 def _root() -> Path:
@@ -232,10 +267,14 @@ def _splash(module: str, budget: float, retry: int) -> HTMLResponse:
 def create_app() -> FastAPI:
     app = FastAPI(title="SecuBox Waker", docs_url=None, redoc_url=None)
 
-    @app.get("/_wake/{vhost}", dependencies=[Depends(require_lecture)])
-    async def wake_vhost(vhost: str, request: Request) -> Response:
+    @app.get("/_wake/{vhost}")
+    async def wake_vhost(vhost: str, request: Request, garde: dict = Depends(garde_reveil)) -> Response:
         manifests = load_all(_root() / "modules.d")
         mid = _resolve(vhost, manifests)
+        # #4258 : un visiteur anonyme n'atteint QUE le réveil borné d'un module à la demande (cf. garde_reveil).
+        if garde["anonyme"] and (mid is None or _epingle_off(mid)
+                                 or effective_lifecycle(manifests[mid]) not in ("eager", "on-demand")):
+            return _splash(vhost, 0.0, retry=300)
         if mid is None:
             # VHOST NON DECLARE. Un 404 ici remontait a nginx comme une page
             # brute — c'est ce que l'utilisateur voyait sur les vhosts tombes
@@ -258,6 +297,8 @@ def create_app() -> FastAPI:
             app = _streamlit.app_depuis_vhost(vhost)
             if app is not None and vhost in _streamlit.vhosts_streamlit(
                     _lire_routes(), _IP_STREAMLIT):
+                if not garde["visite"]:                           # #4258 : un robot ne réveille rien
+                    return _splash(app, 0.0, retry=300)
                 log.info("wake: application Streamlit %s (vhost %s)", app, vhost)
                 _fire_wake_streamlit(app)
                 return _splash(app, 0.0, retry=10)
@@ -316,6 +357,10 @@ def create_app() -> FastAPI:
             return HTMLResponse(corps, status_code=statut, headers=entetes)
         if is_on(_observe_one(m)):
             return Response(status_code=200, headers={"X-Sbx-Wake": "up"})
+        if not garde["visite"]:
+            # #4258 : un robot ou une sonde ne réveille rien ; il reçoit la page d'attente (503 + Retry-After).
+            log.info("wake: %s — pas une visite (robot/sonde), aucun reveil", mid)
+            return _splash(mid, wake_budget(m), retry=300)
         async with _lock(mid):
             now = time.monotonic()
             if now - _last_wake.get(mid, 0.0) >= _WAKE_MIN_INTERVAL_S:

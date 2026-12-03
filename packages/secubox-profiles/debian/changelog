@@ -1,3 +1,9 @@
+secubox-profiles (0.29.8-1~trixie1) trixie; urgency=medium
+
+  * Waker : /_wake joignable par le visiteur public (garde_reveil au lieu de require_lecture, 401 hors LAN depuis #1256) ; seule une vraie visite de navigateur réveille, jamais un robot ni une sonde (ref #4258).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 05:51:41 +0100
+
 secubox-profiles (0.29.7-1~trixie1) trixie; urgency=medium
 
   * publish passe à la demande (politique + migration postinst d'un manifeste sans lifecycle) : son API est servie par l'agrégateur, publish.sock n'a aucun consommateur (ref #4258).
