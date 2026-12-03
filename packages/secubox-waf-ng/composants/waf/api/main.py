@@ -215,6 +215,10 @@ _request_counts: Dict[str, List[float]] = defaultdict(list)
 
 WAF_WARM_INTERVAL = 30  # seconds between background refreshes
 WAF_ALERTS_TAIL_BYTES = 512 * 1024  # how much of the log tail to keep hot
+# #4290 : relecture de fond des ensembles nft du WAF. 14 500 bans sur gk2 : ~0,4 s de CPU de l'API + ~0,7 s de
+# sudo/nft par passe, soit ~4 % d'un cœur à 30 s. Les gestes (ban, unban, retour arrière) vident déjà le cache :
+# la liste est relue à la requête suivante ; seuls les bans posés par sbxwaf lui-même attendent la passe de fond.
+WAF_BANS_PERIODE = 120
 
 _warm_lock = threading.Lock()
 _warm: Dict[str, Any] = {
@@ -1046,10 +1050,17 @@ def _refresh_warm_caches() -> dict:
     t0 = time.time()
     new_stats = _decorate_dashboard_stats(_get_threat_stats())
     new_alerts = _read_alerts_raw()
-    try:
-        new_bans = _get_bans()
-    except Exception:
-        new_bans = []
+    with _warm_lock:
+        bans_prec, bans_age = _warm["bans"], time.time() - _warm.get("bans_lus", 0.0)
+    if bans_prec is not None and bans_age < WAF_BANS_PERIODE:
+        new_bans = bans_prec                  # #4290 : relevé encore frais (un geste l'aurait vidé)
+    else:
+        try:
+            new_bans = _get_bans()
+        except Exception:
+            new_bans = []
+        with _warm_lock:
+            _warm["bans_lus"] = time.time()
     # Le moteur (sbxwaf) est la seule couche de détection : il écrit un journal
     # riche (#744) et applique lui-même ses bannissements en nft (#1218).
     new_stats["vhosts_count"] = _protected_vhost_count()
@@ -1058,7 +1069,8 @@ def _refresh_warm_caches() -> dict:
     with _warm_lock:
         _warm["stats"] = new_stats
         _warm["alerts_raw"] = new_alerts
-        _warm["bans"] = new_bans
+        if not (new_bans is bans_prec and _warm["bans"] is None):   # un geste survenu pendant la passe garde la priorité
+            _warm["bans"] = new_bans
         _warm["last_refresh"] = time.time()
         _warm["refresh_count"] += 1
         _warm["refresh_duration_ms"] = duration_ms

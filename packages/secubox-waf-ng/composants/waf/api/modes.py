@@ -51,7 +51,7 @@ _DELAI_S = 30
 _STATUTS = {2: 422, 3: 409, 4: 404}
 
 STATS7J_CACHE = Path("/var/lib/secubox/waf/stats7j-categories.json")
-STATS7J_TTL = 900                     # s : période de la tâche de fond (main._warm_loop)
+STATS7J_TTL = 3600                    # s : période de la tâche de fond (main._warm_loop) ; #4290 : ~16 s de CPU par passe sur gk2, une par heure suffit à 7 j
 MAILLAGE = ipaddress.ip_network("10.10.0.0/24")
 #: RFC 1918 + ULA (pas `is_private`, qui compte aussi les plages de documentation).
 PRIVES = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"))
