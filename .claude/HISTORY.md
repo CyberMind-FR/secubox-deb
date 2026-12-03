@@ -9,6 +9,20 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03 — Streamlit migré sur gk6 : couture + 19 applis *.gk2 (ref #4268)
+- gk6 : `secubox-streamlit` 1.9.1-1~trixie1 installé par apt (systemd-run) ; `/etc/secubox/streamlit.toml` posé AVANT
+  (data_path `/data/srv/streamlit`, sans jeton gitea) ; postinst : lien `/var/lib/lxc/streamlit` → `/data/lxc/streamlit`,
+  conteneur intact. Dossier `/data/srv/streamlit/apps` rechowné secubox (était 107:114, uid gk2 = Debian-exim sur gk6).
+  Ports alignés sur les routes (`app port --apply`) : Francetv_magazine 8522, bazi_calculator 8598, wuyun_liuqi 8503
+  (trois en 8501), generix 8513, pdf_slideshow 8524 (fichier de port absent).
+- Exposition : vhost nginx gk6 `streamlit-frontal-applis.conf` sur :9080 (déjà ouvert au seul 10.10.0.1 sur wg-mesh,
+  fermé eth2/br-lan/IPv6, persistant) → 10.100.0.50:85xx par table d'hôtes, WebSocket OK (101). Aucune règle nft ajoutée.
+- gk2 : 19 routes 10.100.0.50:85xx → 10.10.0.11:9080 (sauvegarde `/root/haproxy-routes.json.avant-4268-streamlit-apps`),
+  haproxyctl generate+reload, waf-ng rechargé. Public : avant 19×502 ; après réveil sur gk6, 19×200 ; couture 200 tout du long.
+  Conteneur gk2 resté arrêté. Panneau Streamlit = admin gk6.
+- Limite : pas de réveil par visite publique (applis hors on-demand déjà sur gk2, garde #4258 anonyme) ; réveil par le
+  panneau gk6 ou `streamlitctl app wake`. Une appli endormie rend 502.
+
 ## 2026-12-03 — Surfaces WAF lisibles, cache media, relevé de validation allégé (closes #4296, closes #4297, closes #4298)
 - #4296 (PR #4299, secubox-waf-ng 1.76.2) : panneau Comptes visés (surfaces.html, tableau.html) : « … » seul (nom inconnu
   masqué par authwatch, #3924) s'affiche « nom inconnu (masqué) », « abc… » inchangé ; sous 10 tentatives, une phrase dit
