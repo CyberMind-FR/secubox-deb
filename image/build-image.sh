@@ -371,9 +371,10 @@ cat > "${ROOTFS}/etc/hosts" <<EOF
 EOF
 
 # fstab
-if [[ $IS_X64 -eq 1 ]]; then
+# vm-arm64 a une ESP (label ESP, /boot/efi) comme vm-x64 : le fstab ARM (LABEL=boot) la cherchait en vain (#4307).
+if [[ $IS_X64 -eq 1 ]] || [[ "${BOARD}" == "vm-arm64" ]]; then
   cat > "${ROOTFS}/etc/fstab" <<EOF
-# SecuBox fstab — VM x64
+# SecuBox fstab — VM (x64, arm64)
 LABEL=rootfs   /       ext4  defaults,noatime,commit=60  0  1
 LABEL=data     /data   ext4  defaults,noatime             0  2
 LABEL=ESP      /boot/efi  vfat  umask=0077              0  0
