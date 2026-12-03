@@ -1,3 +1,9 @@
+secubox-core (1.8.55-1~trixie1) trixie; urgency=medium
+
+  * Crochet initramfs-tools secubox-boot-espace : refuse net de générer un initrd si /boot manque de place (2x l'initrd en vfat), /boot laissé intact, message clair (ref #4278).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 06:31:03 +0100
+
 secubox-core (1.8.54-1~trixie1) trixie; urgency=medium
 
   * Veille du kiosque en option (désactivée par défaut) : dé 3D puis gel de Chromium après ecran_min, arrêt après arret_min, réveil au clavier/souris/tactile, reconnexion automatique (ref #3489).

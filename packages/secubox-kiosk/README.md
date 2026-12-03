@@ -40,3 +40,9 @@ Réglages : `/etc/secubox/kiosk.toml`, section `[veille]` (`actif`, `ecran_min`,
 L'activité est détectée par `/dev/input/event*` devenu lisible ; les octets sont jetés sans être décodés ni journalisés.
 Chaque transition est écrite dans `/var/log/secubox/audit.log` ; l'état courant dans `/run/secubox/kiosk-veille.json`.
 API : `POST /api/v1/system/kiosk/veille` (`require_jwt`), `GET /api/v1/system/kiosk/status` → champ `veille`.
+
+## Espace /boot et box sans écran (#4278)
+
+`secubox-plymouth` n'est qu'un `Recommends` (plus un `Depends`), et `secubox-lite` ne fait que suggérer le
+kiosque : une box sans écran ne tire plus plymouth (dont le postinst régénère l'initrd). Les images RPi et ISO
+installent `secubox-kiosk` et `secubox-plymouth` explicitement.

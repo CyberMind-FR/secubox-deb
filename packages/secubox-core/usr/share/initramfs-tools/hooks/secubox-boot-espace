@@ -1,0 +1,56 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Garde d'espace sur /boot avant d'écrire un initrd (ref #4278).
+# Incident gk2 02→03/12 : /boot vfat de 253 Mo, update-initramfs y copie l'initrd en .dpkg-bak (pas de lien
+# physique en vfat) puis écrit un .new : « No space left on device » au milieu, paquets laissés iU/iF.
+# Ce crochet tourne dans mkinitramfs AVANT l'écriture du .new : s'il manque de la place, il échoue avec un
+# message clair, update-initramfs s'arrête et /boot reste tel quel (ancien initrd intact).
+# Besoin : 2 x l'initrd courant sur vfat (copie de secours + .new), 1 x si la copie existe déjà ou hors vfat.
+# Contournement assumé : SECUBOX_BOOT_ESPACE=ignorer.
+set -e
+
+case "${1:-}" in
+    prereqs) echo ""; exit 0 ;;
+esac
+
+[ "${SECUBOX_BOOT_ESPACE:-}" = "ignorer" ] && exit 0
+
+BOOT="${SECUBOX_BOOT_DIR:-/boot}"
+[ -d "$BOOT" ] || exit 0
+
+# Taille de référence : l'initrd du noyau visé, sinon le plus gros présent ; aucun = rien à estimer.
+taille=0
+if [ -n "${version:-}" ] && [ -f "$BOOT/initrd.img-$version" ]; then
+    taille=$(stat -c %s "$BOOT/initrd.img-$version")
+else
+    for f in "$BOOT"/initrd.img-*; do
+        [ -f "$f" ] || continue
+        case "$f" in *.dpkg-bak|*.new|*.old-dkms) continue ;; esac
+        s=$(stat -c %s "$f")
+        [ "$s" -gt "$taille" ] && taille=$s
+    done
+fi
+[ "$taille" -gt 0 ] || exit 0
+
+fstype="${SECUBOX_BOOT_FSTYPE:-$(stat -f -c %T "$BOOT" 2>/dev/null || echo inconnu)}"
+facteur=1
+if [ "$fstype" = "msdos" ] || [ "$fstype" = "vfat" ]; then
+    if [ -z "${version:-}" ] || [ ! -f "$BOOT/initrd.img-$version.dpkg-bak" ]; then
+        facteur=2
+    fi
+fi
+besoin_ko=$(( taille * facteur / 1024 ))
+libre_ko="${SECUBOX_BOOT_LIBRE_KO:-$(df -Pk "$BOOT" | awk 'NR==2 {print $4}')}"
+
+if [ "$libre_ko" -lt "$besoin_ko" ]; then
+    echo "E: secubox-boot-espace : $BOOT ($fstype) n'a que $((libre_ko / 1024)) Mo libres, il en faut $((besoin_ko / 1024)) Mo" \
+         "(initrd de $((taille / 1048576)) Mo x $facteur). Initrd NON régénéré, $BOOT inchangé." >&2
+    echo "E: libérer $BOOT (anciens noyaux, initrd.img-*.dpkg-bak) puis « dpkg --configure -a » ;" \
+         "si la box démarre sur un initrd fait main (#3093) : update_initramfs=no dans /etc/initramfs-tools/update-initramfs.conf." >&2
+    exit 1
+fi
+exit 0

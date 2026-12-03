@@ -160,6 +160,9 @@ override_dh_auto_install:
 	# Create modular nginx directory (modules install their snippets here)
 	install -d debian/secubox-core/etc/nginx/secubox.d
 
+	# Garde d'espace sur /boot avant tout initrd (ref #4278) : refus net plutôt que /boot vfat plein à mi-écriture.
+	install -D -m 0755 usr/share/initramfs-tools/hooks/secubox-boot-espace debian/secubox-core/usr/share/initramfs-tools/hooks/secubox-boot-espace
+
 	# File FIFO des tâches de fond et tranche basse priorité (ref #4036)
 	install -D -m 0755 usr/lib/secubox/tache-fifo debian/secubox-core/usr/lib/secubox/tache-fifo
 	install -D -m 0644 systemd/secubox-taches.slice debian/secubox-core/usr/lib/systemd/system/secubox-taches.slice
