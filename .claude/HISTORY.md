@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03 — Médias : racines personnalisées sous /data, zones interdites (ref #4272)
+
+- PR #4275 + #4277 fusionnées ; secubox-media 1.9.9-1~trixie1 publié (apt.secubox.in), installé sur gk1 et gk6 (service actif).
+- `lib/racines.py` + `mediactl roots-add|roots-del|roots-rollback|roots-migrate|explore|zone|montages` ; double tampon + audit fermé ; routes `require_jwt` ; smbctl refuse une zone interdite.
+- gk1 : SHARE migrée dans le bloc perso ; explorateur /data marque lxc, secubox, secubox-backups, backups, config-vault, mailserver, lib, var, rustdesk (clé id_ed25519) « interdit » ; `roots-add /data/lxc` refusé ; `/montages` sans jeton = 401.
+- Phase 2 (maillage, identité fédérée) : conception en commentaire de #4272, pas de code. Page non validée au navigateur sur gk1/gk6 (VALIDATION UI : NON TESTÉE) ; gk2 non déployé.
+
 ## 2026-12-03 — v3.0.0-beta.2 publiée (closes #3878, closes #4250, closes #4229, closes #4253, closes #4254)
 - Release GitHub v3.0.0-beta.2 publiée : 27 fichiers (live amd64/mochabin/espressobin, disques mobile et minimal pour
   MOCHAbin, ESPRESSObin v7/Ultra, RPi, RPi4 DSI, VM x64/arm64, installateur amd64, archives CLI, SHA256SUMS).
