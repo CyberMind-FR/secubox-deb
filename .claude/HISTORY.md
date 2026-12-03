@@ -9,6 +9,21 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03 — Surfaces WAF lisibles, cache media, relevé de validation allégé (closes #4296, closes #4297, closes #4298)
+- #4296 (PR #4299, secubox-waf-ng 1.76.2) : panneau Comptes visés (surfaces.html, tableau.html) : « … » seul (nom inconnu
+  masqué par authwatch, #3924) s'affiche « nom inconnu (masqué) », « abc… » inchangé ; sous 10 tentatives, une phrase dit
+  que SSH et messagerie ne sont pas ouverts au public. Nom jamais dévoilé. Pages 200 par admin.gk2.secubox.in.
+- #4297 (PR #4300, secubox-media 1.9.10) : mesuré sur gk2 : sudo mediactl seulement page media ouverte (sondage 15 s
+  roots+detect, 5 s jobs), jusqu'à 19/min par onglet ; le « 130/min » de #4292 n'est pas reproduit. Cache API (roots 30 s,
+  detect 10 s, jobs 3 s, vidé par tout geste), file sondée à 30 s hors transfert. Vérifié : 6 GET /roots → 1 sudo mediactl.
+- #4298 (PR #4301, secubox-profiles 0.29.10) : l'appelant des 424 GetAll est `secubox-profiles-releve` (systemctl show
+  de toutes les unités livrées, ~60 s, toutes les 5 min). ListUnits d'abord, show sans les minuteurs actifs, minuterie
+  10 min, AppArmor ListUnits*. Mesuré : 424 → 322 GetAll par passage, ~60 s → 19,5 s, soit ~85 → ~32 GetAll/min ; états
+  du relevé identiques, partiel vide, aucun refus AppArmor. Avant (9 min, toutes sources) : ~285 GetAll/min.
+- Reste vu : API profiles (`systemctl show` de 166 secubox-*.service, ~toutes les 65 s, sans -p) et sleeper (root,
+  même liste) ; non traités. Tests waf/profiles : échecs préexistants identiques sur master (test_dossiers_page_3963,
+  test_page_attaquants_2354, 11 profiles). Déployé gk2 seulement ; gk1/gk3/gk6 à mettre à jour (NON FAIT).
+
 ## 2026-12-03 — gk2 : PID 1 chargé par les `systemctl show` en lot (closes #4292)
 - Mesuré : échantillonnage /proc 60 s (18 processus neufs/s ; 1er lanceur streamlit-audit, ~545 processus par passage de
   `streamlitctl app audit`, 16,6 s CPU ; puis mediactl roots via sudo) ; `busctl monitor` 30 s : ~930 appels vers systemd1,
