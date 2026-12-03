@@ -448,7 +448,7 @@ def test_page_situations_donnees_hostiles_inertes_et_sources_dites(nav):
     p.keyboard.press("ArrowDown")
     p.keyboard.press("Enter")
     p.wait_for_function("document.querySelector('#dossier h2').textContent.startsWith('Situation 2')")
-    assert p.erreurs == [] and set(p.appels) == {"GET /api/v1/soc/situations"}
+    assert p.erreurs == [] and set(p.appels) == {"GET /api/v1/soc/situations", "GET /api/v1/soc/priorites"}   # #4279
     p.context.close()
 
 

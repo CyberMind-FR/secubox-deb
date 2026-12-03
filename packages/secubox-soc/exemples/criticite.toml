@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Référentiel de criticité des services protégés (#4279), lu par le SOC (Impact et Exposition de la priorité).
+# Criticités : critique, haute, normale, faible, leurre. Un nom absent vaut « normale » (défaut prudent).
+# Le nom exact gagne, puis le motif glob le plus long. Modifier par POST /api/v1/soc/criticite (double tampon, audité).
+
+[vhosts]
+# "admin.*" = "critique"
+# "mail.*" = "critique"
+# "*.exemple.test" = "haute"
+# "leurre.*" = "leurre"
+
+[modules]
+# Cibles qui ne sont pas des sites : comptes de messagerie (mail), accès distant (acces_distant).
+mail = "critique"

@@ -8,6 +8,8 @@ override_dh_auto_install:
 	install -d debian/secubox-soc/usr/share/secubox/www/soc
 	cp -r www/soc/. debian/secubox-soc/usr/share/secubox/www/soc/
 	install -d debian/secubox-soc/usr/share/secubox/menu.d
+	# #4279 : exemple du référentiel de criticité, copié dans /etc/secubox par le postinst s'il manque
+	install -D -m 644 exemples/criticite.toml debian/secubox-soc/usr/share/secubox/soc/criticite.toml.exemple
 	[ -d menu.d ] && cp -r menu.d/. debian/secubox-soc/usr/share/secubox/menu.d/ || true
 	# SADE ACTIVE (#3839) : exécuteur minuté du cas sûr. dh_installsystemd ne
 	# reconnaît que l'unité au nom du paquet ; ces deux-là sont posées à la main.
