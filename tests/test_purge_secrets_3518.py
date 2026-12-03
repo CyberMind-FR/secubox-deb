@@ -72,3 +72,16 @@ def test_chaque_image_purge_avant_empaquetage(nom):
     assert 'purger_secrets "${ROOTFS}"' in s
     if "mksquashfs \"${ROOTFS}\"" in s:
         assert s.index('purger_secrets "${ROOTFS}"') < s.rindex('mksquashfs "${ROOTFS}"')
+
+
+def test_purge_compte_service_posture_et_mime_imagemagick_4293(tmp_path):
+    service_premier(tmp_path)
+    cle = tmp_path / "etc/secubox-comptes-service-prive/posture-lecture/posture-lecture.pem"
+    pub = tmp_path / "etc/secubox-comptes-service/posture-lecture/abc.pub"
+    mime = tmp_path / "etc/ImageMagick-7/mime.xml"
+    for f, t in [(cle, "-----BEGIN " + "PRIVATE KEY-----\n"), (pub, "pub"), (mime, "<magic>-----BEGIN " + "PRIVATE KEY</magic>")]:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(t)
+    r = purge(tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert not cle.exists() and not pub.exists() and cle.parent.is_dir() and mime.exists()
