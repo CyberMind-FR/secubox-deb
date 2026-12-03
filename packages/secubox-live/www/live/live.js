@@ -6,7 +6,8 @@
 (function () {
   'use strict';
   var SVG = 'http://www.w3.org/2000/svg', RACINE = document.documentElement;
-  var PERIODE = 20000, VIEUX_S = 300, L_JOUR = 864e5;
+  // VIEUX_S (#4282) : hors consultation, la collecte passe toutes les 10 min ; un relevé de moins de 15 min est normal.
+  var PERIODE = 20000, VIEUX_S = 900, L_JOUR = 864e5;
 
   // ---------------------------------------------------------------------------------------------- ambiance
   // Exécuté dans l'en-tête, avant le premier affichage : nuit par défaut, quel que soit le système.

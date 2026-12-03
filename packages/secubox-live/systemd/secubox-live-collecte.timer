@@ -3,7 +3,7 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 [Unit]
-Description=SecuBox Live — collecte toutes les minutes (#3351)
+Description=SecuBox Live — collecte, chaque minute si la page est lue, sinon toutes les 10 min (#3351, #4282)
 
 [Timer]
 # #3355 : décalage aléatoire stable par box (FixedRandomDelay), pour que les minuteries ne partent pas toutes ensemble

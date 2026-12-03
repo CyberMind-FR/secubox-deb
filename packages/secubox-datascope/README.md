@@ -12,7 +12,7 @@ locales — appareils du NAC, débits des interfaces, santé des modules — et 
 | Élément | Rôle |
 |---|---|
 | `secubox-datascope.service` | API FastAPI/Uvicorn sur `/run/secubox/datascope.sock` (`0660`, groupe `secubox`) |
-| `secubox-datascope-collect.{service,timer}` | passe de collecte, minuterie 60 s, `Nice=10`, `CPUQuota=25%`, I/O idle |
+| `secubox-datascope-collect.{service,timer}` | passe de collecte, minuterie 60 s ; Python ne démarre que si la page a été lue il y a < 10 min (fichier `demande` touché par `/overview`, `/graph`, `/paysage`) ou si le relevé a ≥ 9 min (#4282), `Nice=10`, `CPUQuota=25%`, I/O idle |
 | `nginx/datascope.conf` | route `/api/v1/datascope/` vers la socket (routes WAF : `/etc/nginx/secubox-routes.d/`) |
 | `apparmor/secubox-datascope` | profil `enforce` : lecture des sources, écriture base, cache et socket |
 | `conf/datascope.toml` | `/etc/secubox/datascope.toml` (`[stockage]`, `[sources]`) |

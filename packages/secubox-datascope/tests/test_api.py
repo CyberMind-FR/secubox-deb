@@ -89,7 +89,7 @@ def test_overview_lecture(env, client):
 
 def test_overview_perime_sur_verifie_le(env, client):
     (env.cache / "overview.json").write_text(json.dumps(
-        {"genere_le": _iso(), "verifie_le": _iso(400), "complet": True, "entites": {}, "relations": 0}))
+        {"genere_le": _iso(), "verifie_le": _iso(1200), "complet": True, "entites": {}, "relations": 0}))
     assert client.get(P + "/overview").json()["perime"] is True
 
 
@@ -309,3 +309,15 @@ def test_connexion_lecture_temp_en_memoire(env):
         assert db.execute("PRAGMA temp_store").fetchone()[0] == 2  # MEMORY
     finally:
         db.close()
+
+
+def test_overview_marque_la_demande(env, client, monkeypatch):
+    """#4282 : lire la page touche `demande` (le collecteur passe alors en cadence rapide), au plus toutes les 30 s."""
+    import api.main as m
+    monkeypatch.setattr(m, "_derniere_demande", 0.0)
+    client.get(P + "/overview")
+    d = env.cache / "demande"
+    assert d.exists()
+    t = d.stat().st_mtime
+    client.get(P + "/overview")
+    assert d.stat().st_mtime == t

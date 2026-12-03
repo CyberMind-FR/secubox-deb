@@ -39,6 +39,8 @@ server {
     location = /etat.json {
         limit_except GET HEAD { deny all; }
         alias /var/cache/secubox/live/etat.json;
+        # Demande (#4282) : l'heure seule (format sbx_live_demande, conf.d) ; le collecteur passe à 60 s tant qu'il bouge.
+        access_log /var/log/nginx/secubox-live-demande.log sbx_live_demande;
         default_type application/json;
         expires 15s;
         add_header Cache-Control "public, max-age=15" always;

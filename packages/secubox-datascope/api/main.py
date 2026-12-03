@@ -67,7 +67,12 @@ async def status_route() -> Dict[str, Any]:
     return await asyncio.to_thread(status)
 
 
-PERIME_S = 180
+# Collecte à la demande (#4282) : passe toutes les 10 min hors consultation, 60 s tant que la page a été lue il y a
+# moins de 10 min. Le seuil de péremption couvre la cadence lente et sa marge.
+PERIME_S = 900
+DEMANDE = "demande"
+DEMANDE_INTERVALLE_S = 30.0
+_derniere_demande = 0.0
 TYPES = ("node", "network", "interface", "device", "ip", "service")
 # Module propriétaire d'une entité (source_module) -> source du curseur ; défaut : identité.
 SOURCE_DU_MODULE = {"nac": "network"}
@@ -147,7 +152,22 @@ def _lire_cache(nom: str, cfg: Optional[config.Config] = None) -> Optional[Dict[
     return d if isinstance(d, dict) else None
 
 
+def _marquer_demande() -> None:
+    """Signale au collecteur que la page est consultée (#4282) : touche `demande` dans le cache, au plus une fois
+    toutes les 30 s. Aucune erreur ne remonte : sans ce fichier, le collecteur garde simplement la cadence lente."""
+    global _derniere_demande
+    t = time.monotonic()
+    if t - _derniere_demande < DEMANDE_INTERVALLE_S:
+        return
+    _derniere_demande = t
+    try:
+        (Path(CFG.cache) / DEMANDE).touch()
+    except OSError as e:
+        _log.debug("demande non marquée : %s", e)
+
+
 def _overview() -> Dict[str, Any]:
+    _marquer_demande()
     d = _lire_cache("overview.json")
     if d is None:
         return {"disponible": False, "motif": "relevé absent ou illisible"}
@@ -298,6 +318,8 @@ def _aretes_entre(db: sqlite3.Connection, ids: List[str]) -> List[Dict[str, Any]
 
 
 def _graphe(type: Optional[str]) -> Dict[str, Any]:
+    _marquer_demande()
+
     def lire(db):
         etats = _etats(db)
         if type is None:
@@ -428,6 +450,7 @@ def _paysage() -> Dict[str, Any]:
 
 @router.get("/paysage", dependencies=[Depends(require_jwt)])
 async def paysage() -> Dict[str, Any]:
+    await asyncio.to_thread(_marquer_demande)
     return await asyncio.to_thread(_paysage)
 
 

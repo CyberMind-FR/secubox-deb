@@ -16,6 +16,10 @@ User=secubox-datascope
 Group=secubox
 WorkingDirectory=/usr/lib/secubox/datascope
 Environment=PYTHONDONTWRITEBYTECODE=1
+# À la demande (#4282) : Python ne démarre que si la page a été lue il y a moins de 10 min (fichier `demande`, touché
+# par l'API) ou si le dernier relevé a 9 min ou plus ; sinon la passe est sautée (condition non remplie, pas un échec).
+# '+' : simple test de dates hors bac à sable ; la collecte elle-même reste confinée.
+ExecCondition=+/bin/sh -c 'test -n "$$(find /var/cache/secubox/datascope/demande -mmin -10 2>/dev/null)" || test -z "$$(find /var/cache/secubox/datascope/overview.json -mmin -9 2>/dev/null)"'
 ExecStart=/usr/bin/python3 -m secubox_datascope.collecte
 StateDirectory=secubox-datascope
 StateDirectoryMode=0750
