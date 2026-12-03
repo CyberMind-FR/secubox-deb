@@ -1,3 +1,9 @@
+secubox-live (0.3.3-1~trixie1) trixie; urgency=medium
+
+  * Collecte à la demande (ref #4282) : la passe ne tourne que si /etat.json a été lu il y a moins de 10 min (journal de demande nginx, heure seule) ou si le relevé a 9 min ou plus ; relevé ancien à 15 min.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 10:09:57 +0100
+
 secubox-live (0.3.2-1~trixie1) trixie; urgency=medium
 
   * Nœuds (ref #4100) : le processeur du maître est mesuré (/proc/stat), plus

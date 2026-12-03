@@ -16,6 +16,9 @@ Group=secubox-live
 # Base du pilotage : groupe secubox-pilotage (0640). Journal du WAF et caches : ACL ciblées reposées en root avant chaque
 # collecte (liste figée de secubox-live-acl, '+' : hors bac à sable, la collecte elle-même reste confinée).
 SupplementaryGroups=secubox-pilotage
+# À la demande (#4282) : la passe ne démarre que si /etat.json a été lu il y a moins de 10 min (journal de demande de
+# nginx, heure seule) ou si le dernier relevé a 9 min ou plus ; sinon elle est sautée (condition, pas un échec).
+ExecCondition=+/bin/sh -c 'test -n "$$(find /var/log/nginx/secubox-live-demande.log -mmin -10 2>/dev/null)" || test -z "$$(find /var/cache/secubox/live/etat.json -mmin -9 2>/dev/null)"'
 ExecStartPre=+/usr/sbin/secubox-live-acl
 ExecStart=/usr/lib/secubox/tache-fifo --nom secubox-live-collecte --attente-max 60 -- /usr/sbin/secubox-live-collecte
 UMask=0022

@@ -36,7 +36,7 @@ l'écriture (test `test_jamais_d_adresse_ni_de_secret_dans_l_etat`). Une source 
 
 ## Fonctionnement
 
-- `secubox-live-collecte.timer` (toutes les minutes) → `secubox-live-collecte` (compte `secubox-live`, groupe
+- `secubox-live-collecte.timer` (toutes les minutes ; la passe ne tourne que si `/etat.json` a été lu il y a < 10 min — journal `/var/log/nginx/secubox-live-demande.log`, heure seule — ou si le relevé a ≥ 9 min, #4282) → `secubox-live-collecte` (compte `secubox-live`, groupe
   `secubox-pilotage` seulement, AppArmor enforce ; `pilotage.db-shm` en lecture seule suffit en `mode=ro`) → `/var/cache/secubox/live/etat.json` (0644, écriture atomique). Une source en erreur donne
   `null` sans arrêter les autres.
 - nginx, rendu par l'exposeur depuis `/usr/share/secubox/live/live.vhost.conf.in` : `listen 9080` (comme boutique et hall : sbxwaf joint l adresse hôte ; 9080 fermé par nftables côté WAN/LAN),
