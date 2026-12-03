@@ -92,7 +92,8 @@ def verifie_totp(compte: str, code: str, fenetre: int = 1) -> bool:
     totp = pyotp.TOTP(t["secret"])
     plancher = _plancher()
     plancher.parent.mkdir(parents=True, exist_ok=True)
-    verrou = os.open(str(plancher) + ".verrou", os.O_RDONLY | os.O_CREAT, 0o644)
+    from secubox_core.sessions import ouvrir_verrou
+    verrou = ouvrir_verrou(str(plancher) + ".verrou", plancher)
     try:
         fcntl.flock(verrou, fcntl.LOCK_EX)
         try:

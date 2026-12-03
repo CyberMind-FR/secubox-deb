@@ -30,6 +30,10 @@ case "$1" in
         chown secubox:secubox /var/lib/secubox/auth/sessions.json
         chmod 644 /var/lib/secubox/auth/sessions.json
     fi
+    # Verrous flock (#4283) : un verrou créé par root (gk6 : sessions.json.verrou) bloquait l'ouverture par le
+    # service et la connexion échouait. Seuls les *.verrou réguliers du répertoire, jamais suivis s'ils sont liens.
+    find /var/lib/secubox/auth -maxdepth 1 -type f -name '*.verrou' ! -user secubox \
+        -exec chown --no-dereference secubox:secubox {} + 2>/dev/null || true
 
     # Journal et historique d'authentification : 0640, jamais modifiables
     # par tous. Trouvés en 0666 sur gk2 (#1366) — un compte quelconque

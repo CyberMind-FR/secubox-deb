@@ -373,9 +373,29 @@ def _saturee(exc: "_porte.Saturee") -> HTTPException:
 _IDENTIFIANTS = "Identifiants incorrects"
 
 
+_ERREUR_SERVEUR = "Erreur interne du service d'authentification : connexion impossible pour l'instant (identifiants non en cause)."
+
+
 @_login_router.post("/login")
 def _login_v2(req: _LoginIn, request: _Request, response: _Response):
-    """Branching login: setup_token / mfa_token / enrollment_token / access_token."""
+    """Branching login: setup_token / mfa_token / enrollment_token / access_token.
+
+    #4283 : une panne interne (registre des sessions, verrou, coffre…) n'est JAMAIS rendue comme un refus
+    d'identifiants : 503 explicite, journalisé, que la page de connexion affiche comme une erreur serveur."""
+    try:
+        return _login_v2_flux(req, request, response)
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 — toute panne interne : 503, jamais « identifiants invalides »
+        logging.getLogger("secubox.auth").exception("connexion : erreur interne (%s)", type(exc).__name__)
+        try:
+            _append_audit("login_error", req.username[:128], {"erreur": type(exc).__name__})
+        except Exception:  # noqa: BLE001 — le journal lui-même peut être en cause
+            pass
+        raise HTTPException(status_code=503, detail=_ERREUR_SERVEUR) from None
+
+
+def _login_v2_flux(req: _LoginIn, request: _Request, response: _Response):
     ip, ua = _client_meta(request)
 
     def refus(motif: str) -> HTTPException:

@@ -127,6 +127,51 @@ def count() -> int:
     return len(_live_ids())
 
 
+
+class VerrouInaccessible(PermissionError):
+    """Le fichier verrou existe mais le processus ne peut pas l'ouvrir (#4283).
+    Ce n'est PAS un refus d'identifiants : l'appelant rend une erreur serveur."""
+
+
+def ouvrir_verrou(verrou: os.PathLike, protege: Optional[os.PathLike] = None) -> int:
+    """Ouvre (ou crée) le fichier verrou d'un flock, en lecture seule (#4283).
+
+    - Un verrou EXISTANT s'ouvre sans O_CREAT : lire suffit à flock, peu importe
+      son propriétaire (gk6 : verrou root 0644, service User=secubox).
+    - Créé par root (postinst, ctl), il prend le propriétaire et le groupe du
+      fichier protégé, à défaut de son répertoire : sinon le service, non root,
+      ne pourrait plus le rouvrir si le mode était resserré.
+    - Existant mais illisible : `VerrouInaccessible` (erreur serveur, jamais
+      « identifiants invalides »).
+    """
+    v = str(verrou)
+    drapeaux = os.O_RDONLY | os.O_CLOEXEC
+    try:
+        return os.open(v, drapeaux)
+    except FileNotFoundError:
+        pass
+    except PermissionError as exc:
+        raise VerrouInaccessible(f"verrou illisible par ce service : {v}") from exc
+    try:
+        fd = os.open(v, drapeaux | os.O_CREAT, 0o644)
+    except PermissionError as exc:
+        raise VerrouInaccessible(f"verrou impossible à créer : {v}") from exc
+    if os.geteuid() == 0:
+        ref = Path(protege) if protege is not None else Path(v + "_").parent
+        for cible in (ref, ref.parent):
+            try:
+                st = os.stat(cible)
+            except OSError:
+                continue
+            try:
+                if (st.st_uid, st.st_gid) != (0, 0):
+                    os.fchown(fd, st.st_uid, st.st_gid)
+            except OSError:
+                pass
+            break
+    return fd
+
+
 def muter(transforme: Callable[[List[dict]], List[dict]],
           chemin: Optional[os.PathLike] = None) -> List[dict]:
     """Lecture-modification-écriture VERROUILLÉE et ATOMIQUE du registre (#1803).
@@ -140,7 +185,7 @@ def muter(transforme: Callable[[List[dict]], List[dict]],
     `chemin` : le registre d'un appelant qui tient le sien (tests, modules).
     """
     p = Path(chemin) if chemin is not None else _path()
-    verrou = os.open(str(p) + ".verrou", os.O_RDONLY | os.O_CREAT, 0o644)
+    verrou = ouvrir_verrou(str(p) + ".verrou", p)
     try:
         fcntl.flock(verrou, fcntl.LOCK_EX)
         try:
