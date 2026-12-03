@@ -191,6 +191,11 @@ function _sbxRedirect() {
 
 function lireJson(r, repli) {
   return r.json().catch(function () { return {}; }).then(function (d) {
+    // #4283 : une panne du serveur (5xx) n'est jamais « identifiants invalides » ; le détail de l'API est gardé s'il existe.
+    if (!r.ok && r.status >= 500) {
+      throw new Error((d && typeof d.detail === 'string' && d.detail) ||
+        'Erreur du serveur (' + r.status + ') : connexion impossible pour l\'instant, identifiants non en cause. Réessayez dans un moment.');
+    }
     if (!r.ok) throw new Error((d && d.detail) || repli);
     return d;
   });

@@ -149,10 +149,19 @@ def test_echec_message_et_pas_de_jeton(navigateur):
 
 
 def test_echec_sans_corps_json_message_de_repli(navigateur):
-    ctx, p, err, _ = ouvre(navigateur, "/login.html", {("POST", "/api/v1/auth/login"): (500, {})})
+    ctx, p, err, _ = ouvre(navigateur, "/login.html", {("POST", "/api/v1/auth/login"): (401, {})})
     saisir(p)
     p.wait_for_selector("#msg.error")
     assert p.inner_text("#msg") == "Identifiants invalides" and err == []
+    ctx.close()
+
+
+def test_erreur_serveur_jamais_identifiants_invalides_4283(navigateur):
+    ctx, p, err, _ = ouvre(navigateur, "/login.html", {("POST", "/api/v1/auth/login"): (500, {})})
+    saisir(p)
+    p.wait_for_selector("#msg.error")
+    msg = p.inner_text("#msg")
+    assert "Erreur du serveur (500)" in msg and "Identifiants invalides" not in msg and err == []
     ctx.close()
 
 
