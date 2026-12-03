@@ -20,7 +20,9 @@ purger_secrets() {
     rm -f -- "$r/etc/secubox/secrets/console.key" "$r/etc/nginx/secubox-console/secret.conf"
     # Purge par défaut (#3558) : une liste de cas connus oubliait la clé de la CA du Toolbox. Les dossiers restent, avec leurs droits ;
     # secubox-secrets-paquets repasse les postinst au premier démarrage.
-    for f in etc/secubox/secrets etc/secubox/credstore etc/secubox/toolbox/ca etc/secubox/toolbox/mitm var/lib/secubox-pilotage-relais; do
+    # #4293 : comptes de service (clé posture-lecture #4183) : clé privée ET clé publique, régénérées par le postinst au premier démarrage.
+    for f in etc/secubox/secrets etc/secubox/credstore etc/secubox/toolbox/ca etc/secubox/toolbox/mitm var/lib/secubox-pilotage-relais \
+             etc/secubox-comptes-service-prive etc/secubox-comptes-service; do
         if [[ -d "$r/$f" ]]; then find "$r/$f" -type f -delete; fi
     done
     rm -f -- "$r/etc/ssl/private/ssl-cert-snakeoil.key" "$r/etc/ssl/certs/ssl-cert-snakeoil.pem"
@@ -52,8 +54,9 @@ PY
     if grep -rlsE 'runnervm|fv-az' "$r/etc/secubox/users.json" >/dev/null; then
         echo "purger_secrets : compte de construction encore présent" >&2; return 1
     fi
+    # ImageMagick-*/mime.xml décrit le format PEM (motif magique), ce n'est pas une clé (#4293).
     # Garde-fou (#3558) : aucune clé privée, d'où qu'elle vienne. Les exemples livrés sous /usr ne sont pas concernés.
-    f="$(grep -rlsE -- '-----BEGIN ([A-Z0-9]+ )?PRIVATE KEY' "$r/etc" "$r/var/lib" | head -5)"
+    f="$(grep -rlsE --exclude-dir='ImageMagick-*' -- '-----BEGIN ([A-Z0-9]+ )?PRIVATE KEY' "$r/etc" "$r/var/lib" | head -5)"
     if [[ -n "$f" ]]; then
         echo "purger_secrets : clé privée encore présente : $f" >&2; return 1
     fi
