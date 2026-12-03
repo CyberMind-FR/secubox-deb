@@ -1,3 +1,9 @@
+secubox-nac (3.10.4-1~trixie1) trixie; urgency=medium
+
+  * Correctif 3.10.3 (ref #4262) : les lots appareils et présences (deux connexions, même fichier) étaient ouverts ensemble ; chaque écriture de présence attendait le verrou 5 s et la passe ne finissait plus (gk2 : aucun commit pendant 8 min). Les deux lots sont désormais successifs ; test de régression.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 06:22:10 +0100
+
 secubox-nac (3.10.3-1~trixie1) trixie; urgency=medium
 
   * Écritures (ref #4262) : un seul commit par passe de collecte (appareils et présences), un appareil inchangé n'est plus réécrit (last_seen persisté au plus toutes les 5 min, vue mémoire exacte), WAL borné à 4 Mo et ramené à zéro (checkpoint TRUNCATE) toutes les 10 passes.
