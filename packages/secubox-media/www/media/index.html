@@ -651,7 +651,11 @@
         if (!DEMO) { chargerMontages(); explorer(''); }
         // Pas d'actualisation onglet masqué, ni en démonstration.
         setInterval(() => { if (!document.hidden && !DEMO) refresh(); }, 15000);
-        setInterval(() => { if (!document.hidden && !DEMO) loadJobs(); }, 5000);
+        // File : 5 s pendant un transfert, 30 s sinon (#4297) ; un geste de copie relance loadJobs.
+        (function sonderJobs() {
+            const actifs = (st.jobs || []).some(j => j.state !== 'done' && j.state !== 'failed');
+            setTimeout(async () => { if (!document.hidden && !DEMO) await loadJobs(); sonderJobs(); }, actifs ? 5000 : 30000);
+        })();
     </script>
 </body>
 </html>
