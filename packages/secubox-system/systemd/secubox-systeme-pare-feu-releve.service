@@ -32,6 +32,7 @@ LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
 RestrictAddressFamilies=AF_UNIX AF_NETLINK
-CapabilityBoundingSet=CAP_NET_ADMIN
+# CAP_DAC_READ_SEARCH : traverser /var/lib/secubox (secubox:secubox 0750) sur un système neuf (#4304).
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_DAC_READ_SEARCH
 UMask=0022
 ReadWritePaths=/var/lib/secubox/system
