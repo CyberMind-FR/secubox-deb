@@ -23,6 +23,18 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 - Reste vu : API profiles (`systemctl show` de 166 secubox-*.service, ~toutes les 65 s, sans -p) et sleeper (root,
   même liste) ; non traités. Tests waf/profiles : échecs préexistants identiques sur master (test_dossiers_page_3963,
   test_page_attaquants_2354, 11 profiles). Déployé gk2 seulement ; gk1/gk3/gk6 à mettre à jour (NON FAIT).
+## 2026-12-03 — Bêta 2 : images lite ajoutées, premier démarrage VM x64 (ref #4287, #4289, #4293)
+- Causes des échecs lite : (1) dispatch build-image sans `paquets_run`, repli sur l'agrégat partiel d'un run
+  `pull_request` (PR #4288 : repli limité aux runs push, agrégat < 50 .deb refusé tôt) ; (2) agrégat de la release
+  sans `secubox-soc` (build CI cassé à l'étiquette, corrigé par #4250 après) ; (3) avec les paquets master,
+  `purger_secrets` refusait la clé posture-lecture (#4183) et un faux positif ImageMagick mime.xml (PR #4294).
+- Images lite construites depuis master (paquets run 47078809362 ; images runs 47095067880, 47095061854) et ajoutées
+  à la publication (rpi-arm64 en .gz, vm-x64 en .xz car > 2 Go en gzip), SHA256SUMS mis à jour.
+- Essai QEMU/KVM local : minimal et lite vm-x64 démarrent (~57 s), aucun service en échec, login 200, API 401 sans
+  jeton ; clé posture-lecture régénérée au 1er démarrage (lite). Défaut : pas de console série (#4289, corrigé dans
+  les sources, PR #4288 ; validé à la main dans la VM). Notes de version et corps de la publication mis à jour.
+- Non fait : RPi/MOCHAbin/ESPRESSObin/VM arm64 non démarrées ; issues #4287/#4289/#4293 restent ouvertes jusqu'à
+  une construction release qui les porte.
 
 ## 2026-12-03 — gk2 : PID 1 chargé par les `systemctl show` en lot (closes #4292)
 - Mesuré : échantillonnage /proc 60 s (18 processus neufs/s ; 1er lanceur streamlit-audit, ~545 processus par passage de
