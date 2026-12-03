@@ -80,3 +80,25 @@ def test_hors_lot_ecriture_validee_aussitot(tmp_path):
     s.upsert({"mac": "aa:bb:cc:00:05:01", "ip": "10.0.5.1", "last_seen": 1})
     autre = DeviceStore(str(tmp_path / "d.db"))
     assert autre.get("aa:bb:cc:00:05:01") is not None
+
+
+def test_appareils_et_presences_meme_base_sans_blocage(tmp_path, monkeypatch):
+    """Régression gk2 : les deux lots ouverts ensemble se bloquaient (busy 5 s par présence, aucune passe ne finissait)."""
+    import time as _t
+    import api.collector as C
+    from api.store import DeviceStore
+    from api.presence.store import PresenceStore
+    db = str(tmp_path / "d.db")
+    s, p = DeviceStore(db), PresenceStore(db)
+    appareils = [{"mac": f"aa:bb:cc:00:06:{i:02x}", "ip": f"10.0.6.{i}", "hostname": f"h{i}", "source": "arp"} for i in range(5)]
+    monkeypatch.setattr(C, "discover", lambda **k: [dict(a) for a in appareils])
+    monkeypatch.setattr(C, "collect_wan", lambda *a, **k: 0)
+    monkeypatch.setattr(C, "collect_kbin", lambda *a, **k: 0)
+    monkeypatch.setattr(C, "load_config", lambda: None)
+    col = C.Collector(s, oui_map={}, interval=0, presence_store=p)
+    col._emit = lambda ev, d: None
+    t0 = _t.monotonic()
+    col.cycle_once()
+    assert _t.monotonic() - t0 < 3
+    assert p.count() >= 5
+    assert DeviceStore(db).count() == 5 and PresenceStore(db).count() >= 5   # tout est validé, visible d'une autre connexion

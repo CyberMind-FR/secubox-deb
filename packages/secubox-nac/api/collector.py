@@ -136,14 +136,15 @@ class Collector:
         return json.dumps(sig, sort_keys=True, default=str)
 
     def cycle_once(self) -> None:
-        """#4262 : une passe = un seul commit par base (lot), puis checkpoint TRUNCATE périodique du WAL."""
-        lots = [self.store.lot()]
-        if self.presence_store is not None and hasattr(self.presence_store, "lot"):
-            lots.append(self.presence_store.lot())
-        with contextlib.ExitStack() as pile:
-            for lot in lots:
-                pile.enter_context(lot)
+        """#4262 : une passe = un commit par base, l'une APRÈS l'autre : appareils et présences ont chacun leur connexion
+        sur le même fichier ; deux transactions d'écriture ouvertes ensemble se bloqueraient (busy) — d'où deux lots successifs.
+        Puis checkpoint TRUNCATE périodique du WAL."""
+        with self.store.lot():
             self._cycle()
+        if self.presence_store is not None:
+            lot = self.presence_store.lot() if hasattr(self.presence_store, "lot") else contextlib.nullcontext()
+            with lot:
+                self._presences()
         self._cycles += 1
         if self._cycles % CHECKPOINT_TOUS_LES == 0:
             for st in (self.store, self.presence_store):
@@ -267,6 +268,8 @@ class Collector:
         # but this belt-and-braces try/except guarantees a genuinely
         # unexpected exception in one plane can never skip the others nor
         # abort device discovery above.
+    def _presences(self) -> None:
+        """#820 : collecteurs de présence, hors du lot des appareils (#4262)."""
         if self.presence_store is not None:
             try:
                 collect_local(self.presence_store, self.store)
