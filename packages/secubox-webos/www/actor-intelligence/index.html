@@ -33,9 +33,6 @@
   .tete .marque{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.05rem}
   .tete .marque b{color:var(--cyan);font-weight:600}
   .mode{border:1px solid var(--vert);color:var(--vert);border-radius:6px;padding:2px 8px;font-size:.7rem;font-weight:700;letter-spacing:.04em}
-  .onglets{display:flex;flex-wrap:wrap;gap:4px;margin-left:8px}
-  .onglets button{background:none;border:0;color:var(--doux);font:inherit;font-size:.7rem;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:6px;cursor:pointer}
-  .onglets button[aria-pressed=true]{background:rgba(59,130,246,.25);color:var(--texte)}
   .tete .droite{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--doux);font-size:.74rem}
   .etat{background:rgba(46,204,113,.16);border:1px solid rgba(46,204,113,.5);color:var(--vert);border-radius:999px;padding:2px 10px;font-weight:700;font-size:.72rem}
   .etat.hors{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.5);color:var(--rouge)}
@@ -97,7 +94,6 @@
   <div class="tete">
     <span class="marque"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><circle cx="12" cy="11" r="2.4"/><path d="M12 8.6V7M12 15v-1.6"/></svg><span>SecuBox <b>Actor Intelligence</b></span></span>
     <span class="mode" id="mode" title="Mode d'exploitation lu d'actord">MODE : —</span>
-    <div class="onglets" id="onglets" role="group" aria-label="Filtrer les derniers événements par capteur"></div>
     <div class="droite"><span id="heure"></span><span class="etat" id="etat">…</span></div>
   </div>
   <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
@@ -173,13 +169,9 @@
   var ETAPES=[['OBSERVE','Collecter des métadonnées réseau et des événements locaux.'],['BASELINE','Apprendre le comportement normal par appareil ou service.'],['DETECT','Repérer les écarts et les signatures pertinentes.'],['CORRELATE','Rapprocher les signaux indépendants dans le temps.'],['SCORE','Calculer le risque et la confiance séparément.'],['DECIDE','Appliquer la politique et le mode autorisé.'],['CONTAIN','Mesure limitée, réversible et expirante.'],['PROVE','Conserver la justification et la trace d’audit.']];
   el('chaine').innerHTML=ETAPES.map(function(e){return '<div class="etape"><b>'+e[0]+'</b>'+esc(e[1])+'</div>';}).join('');
   var MODES=['PASSIVE','SIMULATION','MITIGATE','BLOCK'],MAPMODE={observe:'PASSIVE',passive:'PASSIVE',simulation:'SIMULATION',mitigate:'MITIGATE',block:'BLOCK'};
-  var ETAT={recents:[],radar:{},filtre:'TOUS'};
-  var MODULES=[['TOUS',null],['WAF','waf'],['DPI','dpi'],['DNS','dns'],['PARE-FEU','firewall']];
-  el('onglets').innerHTML=MODULES.map(function(m){return '<button type="button" data-f="'+m[0]+'" aria-pressed="'+(m[0]==='TOUS')+'">'+m[0]+'</button>';}).join('');
-  el('onglets').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;ETAT.filtre=b.getAttribute('data-f');
-    Array.prototype.forEach.call(el('onglets').children,function(x){x.setAttribute('aria-pressed',x===b);});evenements();});
+  var ETAT={recents:[],radar:{}};
   function evenements(){
-    var m=MODULES.filter(function(x){return x[0]===ETAT.filtre;})[0][1],r=ETAT.recents.filter(function(e){return !m||e.module===m;}).slice(0,8);
+    var r=ETAT.recents.slice(0,8);
     el('events').innerHTML=r.length?r.map(function(e){var a=ETAT.radar[e.acteur],rk=num(e.score);
       return '<tr><td>'+esc(e.heure)+'</td><td class="act">'+esc(e.acteur)+'</td><td title="'+esc(e.type)+'">'+esc(e.type)+'</td><td>'+esc(e.module)+'</td><td style="color:'+COUL(rk)+'"><i style="background:'+COUL(rk)+'"></i>'+fmt(rk)+'</td><td>'+(a?(num(a.confiance.valeur)/100).toFixed(2):'—')+'</td></tr>';}).join(''):'<tr><td colspan="6" class="vide">Aucun événement pour ce capteur.</td></tr>';
   }
