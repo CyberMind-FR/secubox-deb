@@ -2,7 +2,7 @@
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
-"""Collecte locale (oneshot, `secubox-status-collect.timer`, 60 s) : sources → relevé v2 → historique → projection.
+"""Collecte locale (processus résident `--boucle 60`, #4282 ; un seul tour sans option) : sources → relevé v2 → historique → projection.
 
 Ordre et sûreté : le relevé local et la projection s'écrivent par renommage atomique ; l'historique est
 transactionnel. Une source en échec ne fait jamais échouer la collecte : elle passe à `unknown`.
@@ -15,6 +15,7 @@ import os
 import sqlite3
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -147,17 +148,43 @@ def collecter(cfg: Dict[str, Any], etat: Path, maintenant: Optional[datetime] = 
     return releve
 
 
-def main(argv=None) -> int:
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+def tour() -> int:
     cfg = config.charger()
     try:
         r = collecter(cfg, config.ETAT)
     except (OSError, sqlite3.Error) as e:
-        log.exception("collecte impossible : %s", e)
+        log.exception("<3>collecte impossible : %s", e)
         return 1
     log.info("relevé %s n°%d : %s (sources %s)", r["node"]["id"], r["sequence"], r["health"]["overall"],
              ", ".join(f"{k}={v}" for k, v in r["sources"].items()))
     return 0
+
+
+def boucle(periode: float, tour_fn=tour, dormir=time.sleep, horloge=time.monotonic, tours: Optional[int] = None) -> None:
+    """Processus résident (#4282) : un tour toutes les `periode` secondes, sans relancer Python ni une unité systemd.
+    Configuration relue à chaque tour ; une erreur imprévue d'un tour est journalisée et n'arrête pas la boucle."""
+    n = 0
+    while tours is None or n < tours:
+        debut = horloge()
+        try:
+            tour_fn()
+        except Exception:  # noqa: BLE001 — un tour raté ne doit jamais tuer le collecteur résident
+            log.exception("<3>tour de collecte en échec")  # <3> : err pour journald (journal sobre)
+        n += 1
+        if tours is None or n < tours:
+            dormir(max(1.0, periode - (horloge() - debut)))
+
+
+def main(argv=None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if len(argv) == 2 and argv[0] == "--boucle" and argv[1].isdigit() and 10 <= int(argv[1]) <= 3600:
+        boucle(float(argv[1]))
+        return 0
+    if argv:
+        print("usage : python3 -m secubox_status.collecte [--boucle SECONDES]", file=sys.stderr)
+        return 2
+    return tour()
 
 
 if __name__ == "__main__":

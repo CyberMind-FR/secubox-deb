@@ -307,3 +307,22 @@ def test_disponibilite_par_jour_de_paris_3970(tmp_path):
         ("autre", 4, "2026-11-20T11:00:00+00:00", "operational", "{}")])
     r = _h.par_jour(cx, "gk2", 35, datetime(2026, 11, 21, tzinfo=timezone.utc))
     assert r == {"2026-11-20": {"connus": 2, "operationnels": 1, "pannes": 1}}
+
+
+def test_boucle_residente_4282():
+    """#4282 : la boucle enchaîne les tours à la période, survit à un tour en échec, et l'unité est résidente."""
+    appels, sommes = [], []
+
+    def tour():
+        appels.append(1)
+        if len(appels) == 2:
+            raise RuntimeError("tour raté")
+        return 0
+
+    horloge = iter([0.0, 2.0, 10.0, 10.5, 20.0, 21.0]).__next__
+    collecte.boucle(60, tour_fn=tour, dormir=sommes.append, horloge=horloge, tours=3)
+    assert len(appels) == 3 and sommes == [58.0, 59.5]
+    assert collecte.main(["--boucle", "5"]) == 2 and collecte.main(["--autre"]) == 2
+    unite = (Path(__file__).resolve().parent.parent / "debian" / "secubox-status-collect.service").read_text()
+    assert "Type=simple" in unite and "--boucle 60" in unite and "Restart=always" in unite
+    assert not (Path(__file__).resolve().parent.parent / "debian" / "secubox-status-collect.timer").exists()

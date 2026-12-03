@@ -6,16 +6,23 @@ Documentation=https://github.com/CyberMind-FR/secubox-deb/issues/3735
 After=network-online.target nftables.service
 
 [Service]
-Type=oneshot
+# Processus résident (#4282) : un tour par minute sans relancer Python ni une unité systemd. Relancé s'il tombe,
+# recyclé chaque jour par précaution mémoire. Plus de minuterie.
+Type=simple
+Restart=always
+RestartSec=30
+RuntimeMaxSec=1d
 # root : lit les connexions de tous les comptes (ss) et appelle wafctl ban (qui refuse le privé et les protégées).
-ExecStart=/usr/sbin/secubox-tcp-etats
+ExecStart=/usr/sbin/secubox-tcp-etats --boucle 60
 StateDirectory=secubox-tcp-etats
 StateDirectoryMode=0755
 Nice=10
-TimeoutStartSec=50
 MemoryMax=96M
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 ReadWritePaths=/var/log/secubox -/var/lib/secubox -/run/secubox
+
+[Install]
+WantedBy=multi-user.target
