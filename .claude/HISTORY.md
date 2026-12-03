@@ -9,6 +9,18 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03 — v3.0.0-beta.2 publiée (closes #3878, closes #4250, closes #4229, closes #4253, closes #4254)
+- Release GitHub v3.0.0-beta.2 publiée : 27 fichiers (live amd64/mochabin/espressobin, disques mobile et minimal pour
+  MOCHAbin, ESPRESSObin v7/Ultra, RPi, RPi4 DSI, VM x64/arm64, installateur amd64, archives CLI, SHA256SUMS).
+  149 tâches CI réussies, 1 échec : secubox-soc amd64 (visudo de la CI sans pam_session) → publication apt de la CI
+  sautée ; corrigé #4250, secubox-soc 1.24.6 publié à la main. Images non touchées (soc hors profils mobile/minimal/lite).
+  Images construites, jamais démarrées (VM x64, RPi4 DSI) : aucun essai sur gk7 (consigne du propriétaire).
+- Partition de démarrage agrandie dans les constructeurs d'images (#4229) : effective à partir de ces images.
+- hub 1.13.14 : /shared/ revalidé (no-cache, #4253) ; webos 1.21.9 : Actor Intelligence sans onglets (#4254).
+- gk1 avant déménagement : copies de clés de gk2 effacées (certificats + anciennes CA mitmproxy, jabber, mail, jitsi).
+- En cours : veille à la demande sur gk2 (mémoire saturée, charge 18), double tampon WAF/SOC, reconnexion automatique
+  du maillage (gk1 + clé live mobile).
+
 ## 2026-12-02 — POC routage maillé souple : la FreedomBox du client servie par le WAF de gk1 via gk7 (closes #4239, closes #4242, closes #4244, closes #4246, closes #4248)
 - Chemin validé depuis Internet : https://82.65.224.119:8443/ → Freebox client (redirection 8443 → gk7, DMZ intacte vers .24)
   → gk7 renvoi nft (masquerade) → maillage → gk1 entrée dédiée 10.10.0.8:8443 (pair 10.10.0.2 seul) → sbxwaf → maillage
