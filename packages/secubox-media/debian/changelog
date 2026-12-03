@@ -1,3 +1,11 @@
+secubox-media (1.9.10-1~trixie1) trixie; urgency=medium
+
+  * Cache court des lectures sondées (ref #4297) : roots 30 s, detect 10 s, jobs 3 s, un appel en vol par verbe,
+    vidé par tout geste d'écriture ; la page sonde la file toutes les 30 s hors transfert (5 s pendant).
+    Mesuré sur gk2 : jusqu'à 19 sudo mediactl/min par onglet ouvert.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 13:17:06 +0100
+
 secubox-media (1.9.9-1~trixie1) trixie; urgency=medium
 
   * Zones interdites intégrées (ref #4272), constat gk1 : /data/backups, /data/config-vault,

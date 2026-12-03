@@ -31,7 +31,8 @@ import asyncio
 import json
 import logging
 import subprocess
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -86,8 +87,39 @@ async def _run_ctl(ctl: str, args: tuple, timeout: int, stdin: Optional[str] = N
     return await asyncio.to_thread(_run)
 
 
+# Lectures sondées par le panneau (#4297) : sans cache, chaque onglet ouvert
+# lançait un `sudo mediactl` toutes les 5 à 15 s. Durée de vie courte, un seul
+# appel en vol par verbe, et tout geste d'écriture vide le cache : l'écran
+# reflète un ajout, un retrait ou une copie au relevé suivant.
+CACHE_TTL: Dict[str, float] = {"roots": 30.0, "detect": 10.0, "jobs": 3.0}
+# Verbes sans effet : ils ne vident pas le cache.
+_SANS_EFFET = frozenset({"roots", "detect", "jobs", "browse", "explore", "montages", "compare"})
+_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_verrous: Dict[str, asyncio.Lock] = {}
+
+
+def _invalider_cache() -> None:
+    _cache.clear()
+
+
 async def _ctl(*args: str, timeout: int = 60) -> Dict[str, Any]:
-    return await _run_ctl(CTL, args, timeout)
+    verbe = args[0] if args else ""
+    ttl = CACHE_TTL.get(verbe) if len(args) == 1 else None
+    if ttl is None:
+        try:
+            return await _run_ctl(CTL, args, timeout)
+        finally:
+            if verbe not in _SANS_EFFET:
+                _invalider_cache()
+    verrou = _verrous.setdefault(verbe, asyncio.Lock())
+    async with verrou:
+        trouve = _cache.get(verbe)
+        if trouve and time.monotonic() - trouve[0] < ttl:
+            return trouve[1]
+        d = await _run_ctl(CTL, args, timeout)
+        if d.get("ok") is not False:
+            _cache[verbe] = (time.monotonic(), d)
+        return d
 
 
 async def _smb(*args: str, timeout: int = 30, stdin: Optional[str] = None) -> Dict[str, Any]:
