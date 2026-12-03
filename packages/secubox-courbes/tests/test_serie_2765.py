@@ -70,7 +70,7 @@ def test_vue_deduit_cpu_et_debits_des_compteurs(tmp_path):
         serie.ajoute(p, f, maintenant=p["t"])
     v = serie.vue(3600, 6, f, maintenant=1000.0 + 5 * 60)
     s = v["series"]
-    assert set(s) == {"cpu", "mem", "charge", "rx", "tx", "conn", "disque"}
+    assert {"cpu", "mem", "charge", "rx", "tx", "conn", "disque"} <= set(s)  # #4263 : séries E/S en plus
     valides = [x for x in s["cpu"] if x is not None]
     assert valides and all(abs(x - 50.0) < 0.01 for x in valides)
     assert all(abs(x - 1000.0) < 0.01 for x in s["rx"] if x is not None) and all(abs(x - 500.0) < 0.01 for x in s["tx"] if x is not None)
