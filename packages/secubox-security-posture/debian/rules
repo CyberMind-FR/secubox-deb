@@ -130,6 +130,3 @@ override_dh_auto_install:
 	install -D -m 755 composants/antirootkit/debian/prerm debian/secubox-security-posture/usr/lib/secubox/security-posture/maintscripts/antirootkit.prerm
 	install -D -m 755 composants/antirootkit/debian/postrm debian/secubox-security-posture/usr/lib/secubox/security-posture/maintscripts/antirootkit.postrm
 	install -D -m 644 composants/antirootkit/debian/secubox-antirootkit.service debian/secubox-security-posture/usr/lib/systemd/system/secubox-antirootkit.service
-	# #4223 : AIDE : vérification quotidienne sautée tant que la base manque, initialisation unique en arrière-plan
-	install -D -m 644 systemd/secubox-aide-init.service debian/secubox-security-posture/usr/lib/systemd/system/secubox-aide-init.service
-	install -D -m 644 systemd/dailyaidecheck-secubox.conf debian/secubox-security-posture/usr/lib/systemd/system/dailyaidecheck.service.d/secubox-base.conf

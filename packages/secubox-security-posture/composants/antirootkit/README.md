@@ -48,7 +48,7 @@ manual quarantine.
 ### SCAFFOLDED — v1.1 follow-up (not yet running automatically)
 
 - **Integrity wrap (B):** `api/integrity.py` wraps `debsums`/`rkhunter` and
-  the module Recommends `aide`, `rkhunter` and `chkrootkit` alongside a hard
+  the module Recommends `rkhunter` and `chkrootkit` alongside a hard
   `debsums` dependency, but **no `.timer` schedules a scan yet** in this
   release. Do not assume integrity scanning runs automatically until that
   timer ships.

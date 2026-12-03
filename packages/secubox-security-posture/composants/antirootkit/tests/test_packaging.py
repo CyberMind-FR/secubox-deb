@@ -48,7 +48,8 @@ def test_control_depends_and_recommends():
 
     recommends = _champ(control, "Recommends")
     assert recommends, "control has no Recommends field"
-    assert "aide" in recommends
+    assert "aide" not in recommends  # #4269 : AIDE retiré
+    assert "rkhunter" in recommends
 
 
 def test_control_package_metadata():

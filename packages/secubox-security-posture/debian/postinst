@@ -72,13 +72,15 @@ for _s in /usr/lib/secubox/security-posture/maintscripts/*.postinst; do
   [ -f "$_s" ] && { sh "$_s" "$@" || echo "security-posture : postinst de $(basename "$_s") en échec" >&2; }
 done
 
-# #4223 : base AIDE absente (jamais initialisée) : initialisation lancée en ARRIÈRE-PLAN (--no-block), jamais d'attente ni
-# de délai sur dpkg. Idempotent : l'unité ne s'exécute que si aide est installé et que /var/lib/aide/aide.db manque.
+# #4269 : AIDE retiré (décision du propriétaire, suite #4223). Migration : si aide est encore installé, ses vérifications
+# planifiées et l'initialisation #4223 sont arrêtées. Aucun gestionnaire de paquets appelé ici : la purge d'aide/aide-common est une étape explicite.
 systemctl daemon-reload >/dev/null 2>&1 || true
-if [ -x /usr/sbin/aideinit ] && [ ! -e /var/lib/aide/aide.db ] && [ -d /run/systemd/system ]; then
-    systemctl start --no-block secubox-aide-init.service >/dev/null 2>&1 \
-        || echo "security-posture : initialisation AIDE non lancée (secubox-aide-init.service)" >&2
+if [ -d /run/systemd/system ] && dpkg-query -W -f='${Status}' aide aide-common 2>/dev/null | grep -q "install ok installed"; then
+    systemctl disable --now dailyaidecheck.timer >/dev/null 2>&1 || true
+    systemctl stop secubox-aide-init.service dailyaidecheck.service >/dev/null 2>&1 || true
 fi
+rm -f /etc/systemd/system/dailyaidecheck.service.d/secubox-base.conf 2>/dev/null || true
+systemctl reset-failed secubox-aide-init.service dailyaidecheck.service >/dev/null 2>&1 || true
 
 # Reload nginx so the /api/v1/security-posture/ route drop-in takes effect.
 if command -v nginx >/dev/null 2>&1; then

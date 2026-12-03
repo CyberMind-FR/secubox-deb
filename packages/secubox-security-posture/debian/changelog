@@ -1,3 +1,9 @@
+secubox-security-posture (2.10.18-1~trixie1) trixie; urgency=medium
+
+  * AIDE retiré (ref #4269, suite #4223) : plus de Recommends aide ; unité secubox-aide-init et drop-in dailyaidecheck supprimés ; le postinst arrête dailyaidecheck.timer et secubox-aide-init si aide est encore installé, sans jamais lancer apt (purge d aide/aide-common à part).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 05:52:25 +0100
+
 secubox-security-posture (2.10.17-1~trixie1) trixie; urgency=medium
 
   * AIDE (ref #4223) : dailyaidecheck sauté tant que /var/lib/aide/aide.db manque (drop-in ConditionPathExists) au lieu d'échouer ; secubox-aide-init.service initialise la base une seule fois, en arrière-plan et en priorité basse, sans délai imposé ; lancée --no-block par le postinst, redemandée par dailyaidecheck.

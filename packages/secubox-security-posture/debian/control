@@ -27,8 +27,7 @@ Replaces: secubox-cve-triage (<< 1.2.5~),
  secubox-antirootkit (<< 0.1.7~)
 Breaks: secubox-cve-triage (<< 1.2.5~),
  secubox-antirootkit (<< 0.1.7~)
-Recommends: aide,
- rkhunter,
+Recommends: rkhunter,
  chkrootkit,
  apparmor
 Description: SecuBox Security Posture - honest board-truthful scorecard
