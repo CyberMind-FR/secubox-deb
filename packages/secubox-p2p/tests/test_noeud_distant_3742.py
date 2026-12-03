@@ -72,7 +72,9 @@ def test_offre_au_noeud_distant_porte_l_annonce_et_le_keepalive(monkeypatch, tmp
 def test_offre_au_noeud_lan_inchangee(monkeypatch, tmp_path):
     o = _offre(monkeypatch, tmp_path, {}, ANNONCE)
     assert "master_endpoint" not in o and "persistent_keepalive" not in o
-    assert set(o) == {"master_public_key", "master_port", "master_mesh_ip", "address", "network"}
+    # #4259 : l'endpoint du nœud LAN reste son adresse jointe ; il garde seulement l'annonce publique en réserve.
+    assert set(o) == {"master_public_key", "master_port", "master_mesh_ip", "address", "network", "master_endpoint_public"}
+    assert mesh.endpoint_vers_maitre(o, "192.168.1.200") == "192.168.1.200:51822"
 
 
 def test_sans_annonce_le_noeud_distant_garde_l_adresse_jointe(monkeypatch, tmp_path):

@@ -12,7 +12,13 @@ chaque pair dont l'endpoint est un NOM et dont la dernière poignée de main a p
 eu lieu), refait `wg set wg-mesh peer <clé> endpoint <nom:port>` : wg résout le nom à cet instant.
 
 Rien ne vient du réseau : clé et nom sont lus dans l'état local, validés, passés en liste d'arguments (pas de shell).
-Un endpoint en adresse IP littérale n'est jamais touché (le roaming WireGuard s'en charge)."""
+Un endpoint en adresse IP littérale n'est jamais re-résolu (le roaming WireGuard s'en charge).
+
+REPLI PUBLIC (#4259) : un membre déplacé (gk1 chez un client, clé USB mobile) ne joint plus l'adresse LAN du maître.
+Si le pair « master » est muet depuis plus de SEUIL s sur un endpoint littéral et que l'état porte son annonce publique
+(`endpoint_public`), l'endpoint À CHAUD devient cette annonce, keepalive 25. Une marque dans /run retient la bascule :
+on y reste (aucun va-et-vient) jusqu'à une poignée de main, puis le roaming WireGuard reprend la main (retour LAN
+compris). Chaque bascule est écrite dans audit.log. wg_mesh.json n'est jamais modifié."""
 import ipaddress
 import json
 import os
@@ -23,6 +29,8 @@ import time
 
 ETAT = os.environ.get("SBX_RERESOLVE_ETAT") or "/var/lib/secubox/p2p/wg_mesh.json"
 IFACE = "wg-mesh"
+MARQUES = os.environ.get("SBX_RERESOLVE_MARQUES") or "/run/secubox/p2p-mesh-bascule.json"
+AUDIT_LOG = os.environ.get("SBX_AUDIT_LOG") or "/var/log/secubox/audit.log"
 SEUIL = 150                    # s : au-delà de 2 rekey (120 s) + marge, le pair est muet
 CLE_RE = re.compile(r"^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$")
 NOM_RE = re.compile(r"^(?=.{1,253}$)([A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$")
@@ -41,6 +49,75 @@ def nom_et_port(endpoint):
     except ValueError:
         pass
     return (hote, int(port)) if NOM_RE.match(hote) else None
+
+
+def annonce_valide(valeur):
+    """« nom:port » ou « IPv4:port » strict, sinon None (finit en argument de wg, jamais dans un shell)."""
+    np = nom_et_port(valeur)
+    if np:
+        return "%s:%d" % np
+    if not isinstance(valeur, str) or valeur.count(":") != 1:
+        return None
+    hote, _, port = valeur.partition(":")
+    try:
+        ad = ipaddress.IPv4Address(hote)
+    except ValueError:
+        return None
+    return "%s:%d" % (ad, int(port)) if port.isdigit() and 1 <= int(port) <= 65535 else None
+
+
+def replis_publics(etat, vues, maintenant, marques, seuil=SEUIL):
+    """Décision du repli public (#4259). Renvoie ([(clé, annonce, motif)], marques mises à jour).
+    motif « bascule » : première bascule (auditée) ; « maintien » : déjà basculé, toujours muet, nom re-posé.
+    Une poignée de main postérieure à la marque l'efface : le roaming WireGuard décide ensuite."""
+    marques = dict(marques or {})
+    actions = []
+    for p in (etat or {}).get("peers") or []:
+        if not isinstance(p, dict) or p.get("name") != "master" or p.get("direct"):
+            continue
+        cle, annonce = p.get("public_key"), annonce_valide(p.get("endpoint_public"))
+        if not annonce or not isinstance(cle, str) or not CLE_RE.match(cle) or cle not in vues:
+            continue
+        if nom_et_port(p.get("endpoint")) or p.get("endpoint") == annonce:
+            continue                               # déjà un nom (re-résolution ordinaire) ou déjà l'annonce
+        t, marque = vues[cle], marques.get(cle)
+        muet = t == 0 or maintenant - t > seuil
+        if isinstance(marque, (int, float)) and not isinstance(marque, bool):
+            if t > marque:
+                marques.pop(cle)                   # poignée depuis la bascule : rester, le roaming gère le retour
+            elif muet:
+                actions.append((cle, annonce, "maintien"))
+        elif muet:
+            marques[cle] = maintenant
+            actions.append((cle, annonce, "bascule"))
+    return actions, marques
+
+
+def _lire_marques():
+    try:
+        with open(MARQUES, encoding="utf-8") as f:
+            m = json.load(f)
+        return m if isinstance(m, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _ecrire_marques(m):
+    tmp = MARQUES + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(m, f)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, MARQUES)
+
+
+def _audit(evenement, **champs):
+    ligne = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "module": "p2p", "evenement": evenement}
+    ligne.update(champs)
+    try:
+        with open(AUDIT_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
 
 
 def poignees(executer=subprocess.run):
@@ -89,6 +166,26 @@ def main(executer=subprocess.run, maintenant=None):
             print("sbx-mesh-reresolve: %s… -> %s : échec (%s)" % (cle[:8], endpoint, (r.stderr or "").strip()[:120]),
                   file=sys.stderr)
             rc = 1
+    marques = _lire_marques()
+    actions, nouvelles = replis_publics(etat, vues, maintenant, marques)
+    for cle, annonce, motif in actions:
+        r = executer(["wg", "set", IFACE, "peer", cle, "endpoint", annonce, "persistent-keepalive", "25"],
+                     capture_output=True, text=True, timeout=15)
+        if r.returncode != 0:
+            print("sbx-mesh-reresolve: repli %s… -> %s : échec (%s)" % (cle[:8], annonce, (r.stderr or "").strip()[:120]),
+                  file=sys.stderr)
+            if motif == "bascule":
+                nouvelles.pop(cle, None)           # pas de marque sans bascule effective
+            rc = 1
+            continue
+        if motif == "bascule":
+            print("sbx-mesh-reresolve: maître %s… muet -> annonce publique %s" % (cle[:8], annonce))
+            _audit("maillage_repli_public", pair=cle[:8], annonce=annonce)
+    if nouvelles != marques:
+        try:
+            _ecrire_marques(nouvelles)
+        except OSError as e:
+            print("sbx-mesh-reresolve: marque non écrite (%s)" % e, file=sys.stderr)
     return rc
 
 

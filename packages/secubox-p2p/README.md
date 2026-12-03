@@ -348,3 +348,13 @@ Cette route est LE point d'entrée de l'oubli sur le maître ; la Flotte (secubo
 Un nom encore porté par un autre pair (ancienne clé d'un nœud réinstallé, désignée par `public_key`) garde son abonnement, ses noms et sa Flotte. `secubox-oubli-pair` revérifie chaque cible contre l'état écrit (clé absente de `wg_mesh.json` et différente de l'ancre, adresse libre et dans le réseau, nom porté par aucun pair) et refuse sinon (code 2). Réponse : `{"status": "ok" | "partiel", "oublie", "retires", "etapes": {étape: {ok, detail}}, "restes": [étapes en échec]}` ; chaque étape en échec est journalisée et auditée (`p2p_noeud_oubli_partiel`), chaque suite root aussi (`p2p_oubli_suite`).
 
 Statut d'un pair : `/peers` et `/status` le MESURENT (poignée de main WireGuard du pair wg-mesh de même adresse, `mesh.statut_registre`) ; le `status` écrit dans `peers.json` n'est jamais rendu, et un pair approuvé n'y est plus écrit `online`.
+
+### Membre déplacé : repli public automatique (#4259)
+
+Tout membre garde l'annonce publique du maître (`endpoint_public` sur l'entrée `master` de `wg_mesh.json`,
+`persistent_keepalive = 25`), remise par l'offre à toute jonction (`master_endpoint_public`) ou posée par le postinst
+pour un maître connu du paquet. Quand le maître est muet depuis plus de 150 s sur un endpoint littéral (adresse LAN
+d'un autre réseau), `sbx-mesh-reresolve` (minuterie, chaque minute) bascule l'endpoint à chaud vers l'annonce,
+écrit `maillage_repli_public` dans `audit.log` et pose une marque dans `/run/secubox/p2p-mesh-bascule.json` : on reste
+sur l'annonce jusqu'à une poignée de main, ensuite le roaming WireGuard décide (retour LAN compris). `wg_mesh.json`
+n'est jamais réécrit par le repli. Aucune commande à l'arrivée sur un nouveau réseau (clé USB mobile comprise).

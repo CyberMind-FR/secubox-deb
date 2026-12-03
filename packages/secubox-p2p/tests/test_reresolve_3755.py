@@ -55,3 +55,57 @@ def test_main_appelle_wg_set_en_liste(tmp_path, monkeypatch):
 def test_main_sans_etat_ni_interface(tmp_path, monkeypatch):
     monkeypatch.setattr(R, "ETAT", str(tmp_path / "absent.json"))
     assert R.main(lambda *a, **k: None) == 0
+
+
+# ── #4259 : repli public automatique du maître ────────────────────────────────
+def _etat_maitre(endpoint="192.168.1.200:51822", annonce="gk2.secubox.in:51822"):
+    return {"peers": [{"public_key": K1, "name": "master", "endpoint": endpoint, "endpoint_public": annonce},
+                      {"public_key": K2, "name": "gk6", "direct": True, "endpoint": "192.168.1.2:51822",
+                       "endpoint_public": "gk2.secubox.in:51822"}]}
+
+
+def test_repli_bascule_si_maitre_muet_sur_litteral():
+    actions, m = R.replis_publics(_etat_maitre(), {K1: 1000, K2: 0}, 1200, {})
+    assert actions == [(K1, "gk2.secubox.in:51822", "bascule")] and m == {K1: 1200}
+
+
+def test_repli_rien_si_frais_ou_sans_annonce_ou_nom():
+    assert R.replis_publics(_etat_maitre(), {K1: 1100}, 1200, {}) == ([], {})
+    assert R.replis_publics(_etat_maitre(annonce=None), {K1: 0}, 1200, {}) == ([], {})
+    assert R.replis_publics(_etat_maitre(annonce="x;rm -rf /:1"), {K1: 0}, 1200, {}) == ([], {})
+    assert R.replis_publics(_etat_maitre(endpoint="gk2.secubox.in:51822"), {K1: 0}, 1200, {}) == ([], {})
+    assert R.replis_publics(_etat_maitre(), {}, 1200, {}) == ([], {})            # inconnu de l'interface
+
+
+def test_repli_sans_va_et_vient():
+    # Basculé à 1200, toujours muet : on reste sur l'annonce (maintien), aucune nouvelle bascule auditée.
+    actions, m = R.replis_publics(_etat_maitre(), {K1: 1000}, 1500, {K1: 1200})
+    assert actions == [(K1, "gk2.secubox.in:51822", "maintien")] and m == {K1: 1200}
+    # Poignée après la bascule : marque effacée, aucune action (le roaming décide).
+    assert R.replis_publics(_etat_maitre(), {K1: 1300}, 1350, {K1: 1200}) == ([], {})
+
+
+def test_repli_annonce_ipv4_acceptee_ipv6_refusee():
+    assert R.annonce_valide("203.0.113.5:51822") == "203.0.113.5:51822"
+    assert R.annonce_valide("[2001:db8::1]:51822") is None
+    assert R.annonce_valide("203.0.113.5:0") is None
+
+
+def test_main_repli_audite(tmp_path, monkeypatch):
+    f = tmp_path / "wg_mesh.json"
+    f.write_text(json.dumps(_etat_maitre()))
+    monkeypatch.setattr(R, "ETAT", str(f))
+    monkeypatch.setattr(R, "MARQUES", str(tmp_path / "marques.json"))
+    monkeypatch.setattr(R, "AUDIT_LOG", str(tmp_path / "audit.log"))
+    appels = []
+
+    def executer(argv, **kw):
+        appels.append(argv)
+        out = "%s\t1000\n" % K1 if argv[:3] == ["wg", "show", "wg-mesh"] else ""
+        return types.SimpleNamespace(returncode=0, stdout=out, stderr="")
+    assert R.main(executer, maintenant=2000) == 0
+    assert appels[-1] == ["wg", "set", "wg-mesh", "peer", K1, "endpoint", "gk2.secubox.in:51822", "persistent-keepalive", "25"]
+    assert json.loads((tmp_path / "marques.json").read_text()) == {K1: 2000}
+    assert "maillage_repli_public" in (tmp_path / "audit.log").read_text()
+    assert R.main(executer, maintenant=2100) == 0                                # 2e passage : maintien, pas d'audit
+    assert (tmp_path / "audit.log").read_text().count("maillage_repli_public") == 1

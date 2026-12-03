@@ -2728,6 +2728,10 @@ def _wg_offer(join_request: Dict) -> Optional[Dict]:
         "address": f"{join_request['mesh_ip']}/24",
         "network": state.get("network", WG_NETWORK),
     }
+    annonce_pub = mesh.public_endpoint_valide(mesh.load_p2p_config(CONFIG_FILE).get("public_endpoint"))
+    if annonce_pub:
+        # #4259 : TOUT membre (LAN compris) garde l'annonce publique, pour retrouver le maître seul une fois déplacé.
+        offre["master_endpoint_public"] = annonce_pub
     if join_request.get("distant") is True:
         # #3742 : un nœud hors LAN reçoit l'annonce publique déclarée (p2p.toml [wireguard] public_endpoint) et appelle
         # avec un keepalive. Les nœuds LAN ne reçoivent rien de plus : leur conf reste celle d'avant.
