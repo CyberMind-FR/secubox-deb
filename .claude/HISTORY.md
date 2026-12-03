@@ -9,6 +9,19 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03 — gk2 : charge continue des API surf, metrics, waf (closes #4290)
+- Mesuré (cgroups, chronométrage par étape sur copies d'état) : surf ~37 % continu = robots Meta (~90 % des 4 110 req/h,
+  2 766 /robots.txt relayés, 3 354 réponses 499) ; metrics pic ~17 % toutes les 120 s = `entree_sortie.construire`
+  (6,5 s CPU, `_serie` filtrait tous les vhosts pour 1 148 séries) ; waf 5–24 % = cumul de la boucle de fond
+  (`_get_bans` 14 500 bans ~1,1 s/30 s, stats7j 16 s/15 min, populations).
+- PR #4291 : surf 1.0.39 (/robots.txt local, robots déclarés en 403 sans sortie), metrics 1.33.6 (`_serie`/`_somme`
+  en accès direct, rapport identique vérifié sur l'état de gk2, 6,5 s → 0,65 s), waf-ng 1.76.1 (bans relus toutes
+  les 120 s, gestes vident le cache ; stats7j horaire). Publiés et installés sur gk2 ; pages 200, données fraîches.
+- Mesure 5 min avant → après (cgroups) : surf 36,4 % → 0,4 %, metrics 9,8 % → 5,0 %, waf 9,9 % → 10,4 % (gain non
+  mesurable sur 5 min) ; charge 9,6 → 7,5 (1 min), pression CPU avg300 56 % → 48 %.
+- Limites : robots Meta à UA de navigateur (57.141.0.0/16) non filtrés ; systemd (init.scope) ~65 % d'un cœur et
+  ~37 forks/s observés hors de ces API, non traités ; metrics tué au délai d'arrêt pendant la mise à jour (relancé).
+
 ## 2026-12-03 — auth : verrou de sessions créé par root, connexion refusée à tort (closes #4283)
 - Constat gk6 : `sessions.json.verrou` root → PermissionError dans `sessions.muter` (O_CREAT) → « Identifiants invalides ».
 - PR #4286 : secubox-core 1.8.56 (`sessions.ouvrir_verrou` : verrou existant ouvert sans O_CREAT, créé par root il
