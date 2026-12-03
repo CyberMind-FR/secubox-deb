@@ -1,3 +1,10 @@
+secubox-media (1.9.9-1~trixie1) trixie; urgency=medium
+
+  * Zones interdites intégrées (ref #4272), constat gk1 : /data/backups, /data/config-vault,
+    /data/mailserver, /data/lib et /data/var apparaissaient choisissables dans l'explorateur.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 12:30:00 +0100
+
 secubox-media (1.9.8-1~trixie1) trixie; urgency=medium
 
   * Racines personnalisées (ref #4272) : depuis la page Médias, l'administrateur (require_jwt)

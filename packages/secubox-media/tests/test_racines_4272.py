@@ -30,7 +30,7 @@ Musique     | /data/music              | rw
 def env(tmp_path):
     data = tmp_path / "data"
     for d in ("lxc/web/rootfs/etc", "secubox/podcaster", "secubox-backups", "SHARE/films",
-              "photos/2025", "cles/.ssh", "compta", "vide"):
+              "photos/2025", "cles/.ssh", "compta", "vide", "backups", "config-vault", "mailserver", "lib", "var"):
         (data / d).mkdir(parents=True)
     (data / "SHARE" / "films" / "a.mkv").write_text("x")
     (tmp_path / "ailleurs").mkdir()
@@ -64,7 +64,7 @@ def test_explore_data_marque_les_zones(env):
     d, rc = run(env, "explore", "")
     assert rc == 0 and d["ok"]
     par = {e["name"]: e for e in d["entries"]}
-    for z in ("lxc", "secubox", "secubox-backups", "compta", "cles", "lien"):
+    for z in ("lxc", "secubox", "secubox-backups", "compta", "cles", "lien", "backups", "config-vault", "mailserver", "lib", "var"):
         assert par[z]["interdit"], z
         assert par[z]["raison"]
     assert not par["photos"]["interdit"]
