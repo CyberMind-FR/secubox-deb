@@ -28,7 +28,7 @@
 
 set -uo pipefail
 
-readonly VERSION="1.1.0"
+readonly VERSION="1.2.0"
 readonly CONF="${SECUBOX_SMB_CONF:-/etc/ksmbd/ksmbd.conf}"
 readonly USERDB="${SECUBOX_SMB_USERDB:-/etc/ksmbd/ksmbdpwd.db}"
 readonly AUDIT="${SECUBOX_SMB_AUDIT:-/var/log/secubox/audit.log}"
@@ -258,6 +258,20 @@ cmd_share_add() {
         [ "$real" = "$r" ] || [ "${real#"$r"/}" != "$real" ] && ok=true
     done
     [ "$ok" = true ] || { printf '{"ok":false,"error":%s}\n' "$(_json "chemin hors des racines partageables ($ROOTS)")"; return 2; }
+    # Zones interdites (#4272) : même verdict que les racines du module médias —
+    # /data/lxc, /data/secubox, sauvegardes, magasins de clés ne se partagent pas.
+    local zone_py="${SECUBOX_SMB_RACINES_PY:-/usr/lib/secubox/media/racines.py}" motif
+    # Échec fermé : sans verdict lisible, pas de partage.
+    if [ -f "$zone_py" ]; then
+        motif=$(python3 -I "$zone_py" zone "$real" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("raison") or "")' 2>/dev/null) \
+            || motif="verdict de zone illisible"
+    else
+        motif="vérificateur de zones absent ($zone_py)"
+    fi
+    if [ -n "$motif" ]; then
+        _audit partage-refuse "partage=$name" "chemin=$real" "motif=$motif"
+        printf '{"ok":false,"error":%s}\n' "$(_json "zone interdite : $motif")"; return 2
+    fi
     # Comptes : chacun valide et existant ; separes par des virgules en entree, par des espaces pour ksmbd.
     local u vu=""
     if [ -n "$users" ]; then

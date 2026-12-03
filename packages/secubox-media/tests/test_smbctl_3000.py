@@ -87,7 +87,8 @@ def env(tmp_path):
         "PATH": f"{bin_}:" + os.environ.get("PATH", "/usr/bin:/bin"),
         "SECUBOX_SMB_CONF": str(conf), "SECUBOX_SMB_USERDB": str(db),
         "SECUBOX_SMB_AUDIT": str(tmp_path / "audit.log"),
-        "SECUBOX_SMB_ROOTS": f"{tmp_path}/data:{tmp_path}/media", "SUDO_USER": "gk2", "HOME": str(tmp_path),
+        "SECUBOX_SMB_ROOTS": f"{tmp_path}/data:{tmp_path}/media", "SUDO_USER": "gk2",
+        "SECUBOX_SMB_RACINES_PY": str(Path(__file__).resolve().parents[1] / "lib" / "racines.py"), "SECUBOX_MEDIA_DATA_ROOT": f"{tmp_path}/data", "HOME": str(tmp_path),
     }
 
 

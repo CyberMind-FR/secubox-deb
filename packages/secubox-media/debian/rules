@@ -22,6 +22,9 @@ override_dh_auto_install:
 	# racine ajoutee par l'administrateur survit aux mises a jour.
 	install -d debian/secubox-media/etc/secubox
 	install -m 0644 etc/media.roots debian/secubox-media/etc/secubox/media.roots
+	install -m 0644 etc/media-interdits.conf debian/secubox-media/etc/secubox/media-interdits.conf
+	# Racines et zones interdites (#4272), appelé par mediactl et smbctl.
+	install -D -m 0644 lib/racines.py debian/secubox-media/usr/lib/secubox/media/racines.py
 	install -d debian/secubox-media/etc/sudoers.d
 	install -m 0440 debian/secubox-media.sudoers debian/secubox-media/etc/sudoers.d/secubox-media
 	# Route nginx dans les DEUX répertoires (#989) : le vhost principal

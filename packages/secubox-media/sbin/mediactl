@@ -31,16 +31,23 @@
 
 set -uo pipefail
 
-readonly VERSION="1.6.0"
+readonly VERSION="1.7.0"
 readonly MOUNT_ROOT="${SECUBOX_MEDIA_MOUNT_ROOT:-/media/secubox-media}"
 readonly STATE_DIR="${SECUBOX_MEDIA_STATE_DIR:-/var/lib/secubox/media}"
 readonly QUEUE_DIR="$STATE_DIR/queue"
 readonly JOBS_DIR="$STATE_DIR/jobs"
 # Destinations inscriptibles déclarées. Une destination n'est PAS libre : elle
 # est choisie dans cette liste, ce qui évite qu'une requête écrive où elle veut.
-readonly ROOTS_FILE="${SECUBOX_MEDIA_ROOTS_FILE:-/etc/secubox/media.roots}"
+# Lu par lib/racines.py (même variable, même défaut).
+: "${SECUBOX_MEDIA_ROOTS_FILE:=/etc/secubox/media.roots}"
+export SECUBOX_MEDIA_ROOTS_FILE
 # Supports à monter au démarrage (#1571), par UUID. Écrit par ce ctl seul.
 readonly AUTO_FILE="${SECUBOX_MEDIA_AUTO_FILE:-/etc/secubox/media-automount.json}"
+# Racines et zones interdites (#4272) : une seule implémentation, en Python.
+RACINES_PY="${SECUBOX_MEDIA_RACINES_PY:-/usr/lib/secubox/media/racines.py}"
+[ -f "$RACINES_PY" ] || RACINES_PY="$(dirname "$(readlink -f "$0")")/../lib/racines.py"
+readonly RACINES_PY
+_racines() { python3 -I "$RACINES_PY" "$@"; }
 readonly EXTRA_ROOTS="${SECUBOX_MEDIA_EXTRA_ROOTS:-/data/lyrion/music:/data/media}"
 
 _json() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
@@ -99,16 +106,9 @@ _host_ns() {
 # declare est inaccessible. Le fichier documente aussi ce qui est volontairement
 # exclu (rootfs des conteneurs, sauvegardes) — voir etc/media.roots.
 _declared_roots() {
-    [ -r "$ROOTS_FILE" ] || return 0
-    local line label path mode
-    while IFS='|' read -r label path mode; do
-        case "$label" in ''|\#*) continue ;; esac
-        label=$(printf '%s' "$label" | sed 's/^ *//; s/ *$//')
-        path=$(printf '%s' "$path"  | sed 's/^ *//; s/ *$//')
-        mode=$(printf '%s' "$mode"  | sed 's/^ *//; s/ *$//')
-        [ -n "$path" ] || continue
-        printf '%s\t%s\t%s\n' "$label" "$path" "${mode:-ro}"
-    done < "$ROOTS_FILE"
+    # Racines EFFECTIVES : une racine personnalisée tombée dans une zone
+    # interdite (liste locale enrichie, lien posé après coup) n'en fait plus partie.
+    _racines tsv
 }
 
 _allowed_roots() {
@@ -169,27 +169,16 @@ _resolve_in_roots() {
 # roots — les racines declarees, telles que le panneau doit les proposer.
 # Le panneau ne devine aucun chemin : il affiche ce que le ctl declare, donc
 # ce que le confinement autorise. Une seule source de verite.
-cmd_roots() {
-    python3 - <<PY
-import json, os
-rows = []
-$(_declared_roots | while IFS=$'\t' read -r l pth m; do
-    printf 'rows.append((%s, %s, %s))\n' "\"$l\"" "\"$pth\"" "\"$m\""
-done)
-out = []
-for label, path, mode in rows:
-    ok = os.path.isdir(path)
-    n = 0
-    if ok:
-        try:
-            n = len(os.listdir(path))
-        except OSError:
-            ok = False
-    out.append({"label": label, "path": path, "mode": mode,
-                "writable": mode == "rw", "exists": ok, "entries": n})
-print(json.dumps({"ok": True, "roots": out}))
-PY
-}
+cmd_roots() { _racines list; }
+
+# Racines personnalisées (#4272) — admin seulement (l'API exige require_jwt).
+cmd_roots_add() { _racines add "${1:-}" "${2:-}" "${3:-}"; }
+cmd_roots_del() { _racines del "${1:-}"; }
+cmd_roots_migrate() { _racines migrate; }
+cmd_roots_rollback() { _racines rollback; }
+cmd_explore() { _racines explore "${1:-}"; }
+cmd_zone() { _racines zone "${1:-}"; }
+cmd_montages() { _racines montages; }
 
 cmd_detect() {
     python3 - "$MOUNT_ROOT" "$(command -v ntfs-3g >/dev/null 2>&1 && echo 1 || echo 0)" \
@@ -743,6 +732,14 @@ mediactl v$VERSION — supports externes
   sync <src> <dst>        Aligne la destination (sans jamais supprimer)
   compare <src> <dst>     Liste les écarts, n'écrit rien
   automount-set <dev> on|off [--rw]  Monter (ou non) ce support au démarrage
+  roots                   Racines déclarées (paquet / perso, zone interdite)
+  roots-add <label> <chemin> ro|rw   Déclare une racine personnalisée (double tampon, audit)
+  roots-del <label>       Retire une racine personnalisée
+  roots-rollback          Rétablit la version précédente de media.roots (.prev)
+  roots-migrate           Range les racines ajoutées à la main dans le bloc perso (postinst)
+  explore [chemin]        Sous-répertoires de /data ou d'un support (noms seuls, zones interdites marquées)
+  zone <chemin>           Verdict zone interdite pour un chemin
+  montages                Montages système, du module et mémorisés au démarrage
   automount               Monte les supports mémorisés (unité de démarrage)
   jobs                    État de la file
   drain                   Exécute la file (minuteur)
@@ -754,6 +751,13 @@ case "${1:-help}" in
     browse)  cmd_browse "${2:-}" ;;
     mount)   cmd_mount "${2:-}" "${3:-}" ;;
     roots)   cmd_roots ;;
+    roots-add) cmd_roots_add "${2:-}" "${3:-}" "${4:-}" ;;
+    roots-del) cmd_roots_del "${2:-}" ;;
+    roots-migrate) cmd_roots_migrate ;;
+    roots-rollback) cmd_roots_rollback ;;
+    explore) cmd_explore "${2:-}" ;;
+    zone)    cmd_zone "${2:-}" ;;
+    montages) cmd_montages ;;
     unmount) cmd_unmount "${2:-}" ;;
     automount) cmd_automount ;;
     automount-set) cmd_automount_set "${2:-}" "${3:-}" "${4:-}" ;;

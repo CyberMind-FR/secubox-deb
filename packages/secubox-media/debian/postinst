@@ -20,6 +20,9 @@ case "$1" in
     # Enable and start service
     install -d -o root -g root -m 0755 /media/secubox-media
     install -d -o root -g root -m 0755 /var/lib/secubox/media
+    # Racines ajoutées à la main (ex. SHARE sur gk1) rangées dans le bloc
+    # personnalisé, sans perte ; une racine en zone interdite est ignorée et auditée (#4272).
+    /usr/sbin/mediactl roots-migrate >/dev/null 2>&1 || echo "media : migration des racines en échec" >&2
     systemctl daemon-reload
     systemctl enable --now secubox-media-drain.timer 2>/dev/null || true
     # Supports USB montés au démarrage (#1571) — enable seulement : on ne monte

@@ -1,3 +1,23 @@
+secubox-media (1.9.8-1~trixie1) trixie; urgency=medium
+
+  * Racines personnalisées (ref #4272) : depuis la page Médias, l'administrateur (require_jwt)
+    parcourt /data et les supports montés (noms de répertoires seuls), choisit un répertoire,
+    une étiquette et lecture/écriture ; mediactl roots-add / roots-del écrit
+    /etc/secubox/media.roots en double tampon (ombre relue et validée, copie .prev, échange
+    atomique) avec une ligne d'audit. Nouveau lib/racines.py, source unique des zones interdites :
+    /data/lxc, /data/secubox, /data/secubox-backups, /var/lib/lxc, /var/lib/secubox, /etc, /root,
+    /boot, tout ancêtre de ces zones, tout chemin contenant rootfs, etc, .ssh, .gnupg, secrets,
+    private ou un fichier de clé, liens symboliques, plus la liste locale
+    /etc/secubox/media-interdits.conf (conffile). Une racine personnalisée qui tombe en zone
+    interdite cesse d'être servie (vérifié à chaque lecture).
+  * postinst : mediactl roots-migrate range les racines ajoutées à la main (SHARE sur gk1) dans
+    le bloc personnalisé, sans perte.
+  * Page : panneau « Racines et montages » — racines paquet/perso, montages système (information,
+    non démontables), montages du module, supports montés au démarrage.
+  * smbctl 1.2.0 : share-add refuse une zone interdite (même verdict), audité.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 12:00:00 +0100
+
 secubox-media (1.9.7-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-media.service lors d'une mise à
