@@ -96,7 +96,16 @@ def collecter(cfg: Dict[str, Any], etat: Path, maintenant: Optional[datetime] = 
         }
         ecrire_atomique(etat / "snapshot.json", releve)
         historique.inscrire(cx, releve, detail)
-        historique.purger(cx, int(cfg["history"].get("retention_days", 90)), maintenant)
+        # #4264 : purge au plus une fois l'heure (la rétention se compte en jours).
+        jalon = etat / ".purge"
+        try:
+            purge_due = maintenant.timestamp() - jalon.stat().st_mtime > 3600
+        except OSError:
+            purge_due = True
+        if purge_due:
+            historique.purger(cx, int(cfg["history"].get("retention_days", 90)), maintenant)
+            jalon.touch(mode=0o640)
+            os.utime(jalon, (maintenant.timestamp(), maintenant.timestamp()))
         # #3970 : disponibilité par jour de Paris pour le rapport de pilotage (secubox-metrics, groupe secubox), une fois l'heure :
         # le rapport ne peut pas lire la base WAL sous ProtectSystem=strict.
         dj = etat / "disponibilite.json"

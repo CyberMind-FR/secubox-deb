@@ -31,6 +31,11 @@ CREATE TABLE IF NOT EXISTS services (
 );
 CREATE INDEX IF NOT EXISTS services_quand ON services (service_id, collected_at);
 CREATE INDEX IF NOT EXISTS services_noeud ON services (node_id, collected_at);
+-- #4264 : la purge (DELETE ... WHERE collected_at < ?) balayait toute la table services (3,4 M lignes, 540 Mo sur gk2)
+-- à chaque relevé ; l'index couvrant de snapshots évite de relire les documents JSON pour heures/disponibilité/par jour.
+CREATE INDEX IF NOT EXISTS services_collecte ON services (collected_at);
+CREATE INDEX IF NOT EXISTS snapshots_collecte ON snapshots (collected_at);
+CREATE INDEX IF NOT EXISTS snapshots_etat ON snapshots (node_id, collected_at, overall);
 """
 
 

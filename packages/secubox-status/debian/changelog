@@ -1,3 +1,12 @@
+secubox-status (0.1.9-1~trixie1) trixie; urgency=medium
+
+  * Collecte (ref #4264) : index services(collected_at), snapshots(collected_at) et index couvrant
+    snapshots(node_id, collected_at, overall) ; purge au plus une fois l heure. La collecte ne balaie
+    plus toute status.db (540 Mo sur gk2) chaque minute. TimeoutStartSec porté à 1800 s pour la
+    construction initiale des index.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 05:17:54 +0100
+
 secubox-status (0.1.8-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-status-collect.timer, secubox-
