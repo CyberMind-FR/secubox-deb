@@ -153,6 +153,43 @@ def keepalive_valide(valeur) -> int:
     return valeur
 
 
+# Annonces publiques connues du paquet (#4259), par clé publique du maître : seule source de la migration d'un membre joint
+# avant que l'offre ne porte l'annonce. Une clé inconnue ne reçoit rien (jamais de supposition).
+ANNONCES_CONNUES = {
+    "yM8rIAE2MPiH1vpLI6eWsU+2ZryBXyFq69D0D6mG1yM=": "gk2.secubox.in:51822",     # gk2, maître du maillage gondwana
+}
+
+
+def pair_maitre(state: dict) -> dict | None:
+    """L'entrée « master » (non directe) de l'état d'un membre, ou None."""
+    for p in (state or {}).get("peers") or []:
+        if isinstance(p, dict) and p.get("name") == "master" and not p.get("direct"):
+            return p
+    return None
+
+
+def completer_annonce(state: dict, annonce) -> bool:
+    """Pose l'annonce publique du maître (#4259) sur l'entrée « master » d'un membre, avec keepalive 25 si absent.
+    Valeur validée strictement (elle finit dans un fichier lu en root par wg-quick) ; invalide : rien. True si changé."""
+    a = public_endpoint_valide(annonce)
+    p = pair_maitre(state)
+    if not a or p is None or state.get("role") != "peer":
+        return False
+    avant = (p.get("endpoint_public"), p.get("persistent_keepalive"))
+    p["endpoint_public"] = a
+    if p.get("persistent_keepalive") is None:
+        p["persistent_keepalive"] = 25
+    return avant != (p.get("endpoint_public"), p.get("persistent_keepalive"))
+
+
+def migrer_annonce(state: dict) -> bool:
+    """Migration (#4259) d'un membre existant sans annonce : celle que le paquet connaît pour la clé de son maître."""
+    p = pair_maitre(state)
+    if p is None or p.get("endpoint_public"):
+        return False
+    return completer_annonce(state, ANNONCES_CONNUES.get(p.get("public_key")))
+
+
 def endpoint_distant(offre: dict) -> str:
     """Endpoint d'un nœud DISTANT : l'annonce publique validée, sinon ValueError (jamais de repli sur une adresse LAN)."""
     annonce = public_endpoint_valide((offre or {}).get("master_endpoint"))

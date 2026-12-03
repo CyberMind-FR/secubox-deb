@@ -20,6 +20,14 @@ précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `arch
 - gk1 avant déménagement : copies de clés de gk2 effacées (certificats + anciennes CA mitmproxy, jabber, mail, jitsi).
 - En cours : veille à la demande sur gk2 (mémoire saturée, charge 18), double tampon WAF/SOC, reconnexion automatique
   du maillage (gk1 + clé live mobile).
+## 2026-12-03 — Membre déplacé : retrouve le maître tout seul (ref #4259)
+
+- secubox-p2p 1.26.1 : annonce publique du maître gardée par tout membre (`endpoint_public`, keepalive 25), remise par
+  l'offre à toute jonction, migrée au postinst (clé de gk2 connue du paquet). `sbx-mesh-reresolve` bascule à chaud vers
+  l'annonce quand le maître est muet > 150 s sur un endpoint littéral, audit `maillage_repli_public`, marque dans /run
+  (pas de va-et-vient). 1.26.0 cassait `sbx-mesh-join` (apostrophe) : corrigée en 1.26.1 avant toute jonction.
+- Publié, installé sur gk1 seul : état porte `gk2.secubox.in:51822`, keepalive 25, poignée fraîche, ping 10.10.0.1 OK.
+  Repli réel hors LAN : VALIDATION : NON TESTÉE (gk1 encore sur notre LAN).
 
 ## 2026-12-02 — POC routage maillé souple : la FreedomBox du client servie par le WAF de gk1 via gk7 (closes #4239, closes #4242, closes #4244, closes #4246, closes #4248)
 - Chemin validé depuis Internet : https://82.65.224.119:8443/ → Freebox client (redirection 8443 → gk7, DMZ intacte vers .24)

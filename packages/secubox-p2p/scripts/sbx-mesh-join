@@ -457,6 +457,11 @@ if wg.get("persistent_keepalive") is not None:
         print("PersistentKeepalive hors de 0..65535", file=sys.stderr)
         sys.exit(3)
     maitre["persistent_keepalive"] = ka
+if mesh is not None:
+    # #4259 : annonce publique du maitre gardee par tout membre (LAN compris), keepalive 25.
+    st_maitre = {"role": "peer", "peers": [maitre]}
+    mesh.completer_annonce(st_maitre, wg.get("master_endpoint_public") or wg.get("master_endpoint")
+                           or mesh.ANNONCES_CONNUES.get(wg["master_public_key"]))
 st.update({
     "address": wg["address"],
     "network": wg["network"],

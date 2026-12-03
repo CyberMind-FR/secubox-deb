@@ -1,3 +1,21 @@
+secubox-p2p (1.26.1-1~trixie1) trixie; urgency=high
+
+  * sbx-mesh-join : apostrophe retirée d'un commentaire du Python en ligne (chaîne shell entre apostrophes),
+    qui cassait la jonction en 1.26.0 (ref #4259).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 12:30:00 +0100
+
+secubox-p2p (1.26.0-1~trixie1) trixie; urgency=high
+
+  * Un membre déplacé retrouve le maître tout seul (ref #4259) : l'offre remet à toute jonction (LAN comprise)
+    l'annonce publique du maître (master_endpoint_public) ; le membre la garde (endpoint_public, keepalive 25) ;
+    postinst la pose pour les membres existants dont le maître est connu du paquet (gk2 -> gk2.secubox.in:51822).
+  * sbx-mesh-reresolve : maître muet > 150 s sur un endpoint littéral -> bascule à chaud vers l'annonce publique,
+    keepalive 25, auditée (maillage_repli_public) ; marque dans /run, maintenue jusqu'à une poignée de main (pas de
+    va-et-vient), puis le roaming WireGuard décide. sbx-mesh-up garde ce chemin au rendu tant que la marque vit.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 12:00:00 +0100
+
 secubox-p2p (1.25.1-1~trixie1) trixie; urgency=high
 
   * secubox-relais-maillage amont / retirer-amont : régénèrent HAProxy (exclusion de l'hôte amont de l'administration,

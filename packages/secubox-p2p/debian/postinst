@@ -120,6 +120,27 @@ case "$1" in
                          secubox-p2p-mesh-liveness.timer >/dev/null 2>&1 || true
         systemctl start secubox-p2p-mesh.path secubox-p2p-mesh-liveness.timer || true
         systemctl start secubox-p2p-mesh-liveness.service || true
+        # #4259 : un membre joint avant l'annonce publique la reçoit (clé du maître connue du paquet), pour retrouver le
+        # maître seul une fois déplacé. Écriture atomique, droits conservés ; sans effet si déjà présente ou maître inconnu.
+        if [ -f /var/lib/secubox/p2p/wg_mesh.json ]; then
+            python3 -I - /var/lib/secubox/p2p/wg_mesh.json <<'PYMIG' || echo "secubox-p2p : annonce publique du maître non migrée" >&2
+import json, os, sys
+sys.path.insert(0, "/usr/lib/secubox/p2p")
+from api import mesh
+chemin = sys.argv[1]
+with open(chemin, encoding="utf-8") as f:
+    st = json.load(f)
+if mesh.migrer_annonce(st):
+    s = os.stat(chemin)
+    tmp = chemin + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(st, f, indent=2)
+    os.chown(tmp, s.st_uid, s.st_gid)
+    os.replace(tmp, chemin)
+    print("secubox-p2p : annonce publique du maître ajoutée (%s)" % mesh.pair_maitre(st)["endpoint_public"])
+PYMIG
+        fi
         # Nœud mobile (#3755) : un endpoint NOMMÉ muet est re-résolu chaque minute (WireGuard ne le refait jamais seul).
         systemctl enable secubox-p2p-mesh-reresolve.timer >/dev/null 2>&1 || true
         systemctl start secubox-p2p-mesh-reresolve.timer || true

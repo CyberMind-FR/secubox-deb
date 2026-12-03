@@ -53,7 +53,19 @@ if not state.get("address"):
     sys.exit(10)
 
 conf_path.parent.mkdir(parents=True, exist_ok=True)
-conf_path.write_text(mesh.render_wg_conf(state))
+# #4259 : maître basculé sur son annonce publique par sbx-mesh-reresolve -> le rendu garde ce chemin (sinon chaque
+# changement d'état ramènerait l'endpoint LAN muet). L'état n'est pas modifié ; la marque vit dans /run.
+rendu = json.loads(json.dumps(state))
+try:
+    marques = json.loads(pathlib.Path("/run/secubox/p2p-mesh-bascule.json").read_text())
+except (OSError, ValueError):
+    marques = {}
+for p in rendu.get("peers", []):
+    if isinstance(marques, dict) and p.get("public_key") in marques:
+        a = mesh.public_endpoint_valide(p.get("endpoint_public"))
+        if a:
+            p["endpoint"] = a
+conf_path.write_text(mesh.render_wg_conf(rendu))
 conf_path.chmod(0o600)
 # N'ÉCRIRE L'ÉTAT QUE S'IL A CHANGÉ (#1360). Ce script est lancé par
 # secubox-p2p-mesh.path à chaque modification de ce fichier : le réécrire
