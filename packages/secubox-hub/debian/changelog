@@ -1,3 +1,10 @@
+secubox-hub (1.13.14-1~trixie1) trixie; urgency=medium
+
+  * nginx /shared/ : Cache-Control no-cache (revalidation par ETag) au lieu du cache heuristique ou
+    « immutable » 1 h ; un script partagé mis à jour est repris au chargement suivant (ref #4253).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 04:25:45 +0100
+
 secubox-hub (1.13.13-1~trixie1) trixie; urgency=medium
 
   * Dernier relevé connu (dernier-releve.js et sidebar.js) : le flou se lève dès la réponse fraîche,
