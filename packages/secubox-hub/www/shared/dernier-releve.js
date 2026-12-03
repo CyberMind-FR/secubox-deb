@@ -5,9 +5,9 @@
 
 /* ── Dernier relevé connu (#4194) ──────────────────────────────────────────────────────────────────────────────────────
  * Chaque GET même origine sur /api/ qui réussit est gardé dans CE navigateur (24 h au plus, 64 lectures, 256 Ko chacune).
- * 1. Premier chargement (20 s) : si l'API tarde plus de 350 ms, la page reçoit le dernier relevé, affiché FLOUTÉ et daté ;
- *    dès que toutes les réponses fraîches sont là, la page est relancée par son bouton d'actualisation (sinon, un bouton
- *    « Actualiser » est proposé) — jamais de donnée ancienne présentée comme actuelle.
+ * 1. Premier chargement (20 s) : si l'API tarde plus de 350 ms, la page reçoit le dernier relevé, affiché tel quel, sans
+ *    flou ni note (#4257) ; dès que toutes les réponses fraîches sont là, la page est relancée par son bouton
+ *    d'actualisation et les valeurs changent sans bruit (sans bouton connu, « Actualiser » est proposé).
  * 2. API en panne (réseau, 5xx) : le dernier relevé est rendu, annoncé « API injoignable », au lieu de vider la page
  *    ou d'afficher un faux « hors ligne ».
  * Jamais : autre méthode que GET, autre origine, 401/403 (la session décide), routes d'authentification, de secrets, de
@@ -110,9 +110,9 @@
     }
     function ancienne(k, v, motif) {
         if (!anciennes[k]) { anciennes[k] = true; nbAnciennes++; }
+        if (motif !== 'panne') return;   // lent (#4257) : le dernier relevé s'affiche tel quel, ni flou ni note
         document.documentElement.classList.add('sbx-ancien');
-        note(motif === 'panne' ? 'API injoignable : dernier relevé connu (' + heure(v.t) + ')'
-                               : 'Dernier relevé connu (' + heure(v.t) + ') : actualisation en cours…', motif === 'panne');
+        note('API injoignable : dernier relevé connu (' + heure(v.t) + ')', true);
     }
 
     // Filet (#4237) : passé la fenêtre de démarrage, « actualisation en cours » ne peut plus rester affiché.

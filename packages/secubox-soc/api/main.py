@@ -81,6 +81,12 @@ async def _battement_sade(une_fois: bool = False) -> None:
 
 
 @app.on_event("startup")
+async def _demarrer_situations() -> None:
+    """#4257 : les situations sont calculées en fond dès le démarrage, la route ne fait que lire le dernier relevé."""
+    situations.demarrer()
+
+
+@app.on_event("startup")
 async def _demarrer_battement_sade() -> None:
     tache = asyncio.create_task(_battement_sade())
     _taches_sade.add(tache)  # référence gardée : une tâche sans référence peut être ramassée

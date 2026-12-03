@@ -75,12 +75,14 @@ def banc(tmp_path, monkeypatch):
     monkeypatch.setenv("SECUBOX_SOC_DEFENSE_DB", str(tmp_path / "defense.db"))
     monkeypatch.setenv("SECUBOX_SOC_SANTE", str(tmp_path / "sante.json"))
     monkeypatch.setenv("SECUBOX_SOC_SANTE_SITES", str(tmp_path / "sites.json"))
+    monkeypatch.setenv("SECUBOX_SOC_SITUATIONS", str(tmp_path / "situations"))
+    monkeypatch.setenv("SECUBOX_SOC_SITUATIONS_FOND", "0")
     b = Banc(tmp_path, monkeypatch)
     monkeypatch.setattr(S.substrat, "lire", b.lire)
+    monkeypatch.setattr(S, "_waf_fichier", lambda chemin: b.lire("waf", chemin))   # #4257 : le WAF est lu en fichier
     S.vider()
     yield b
     S.vider()
-    S._EN_COURS.clear()
 
 
 def src(p, i):
@@ -265,7 +267,9 @@ def test_echeance_globale_epuisee(banc):
     vrai = S.substrat.lire
     banc.mp.setattr(S.substrat, "lire", lambda *a, **k: {"ok": False, "donnees": None, "erreur": "délai"} if k.get("echeance", 0) <= _t.monotonic() else vrai(*a, **k))
     p = S.calculer({}, T, True, _t.monotonic() - 1)
-    assert {x["erreur"] for x in p["sources"][:3]} == {"ne répond pas à temps"} and banc.appels == []
+    # #4257 : le WAF est lu en fichier, l'échéance ne borne plus que la source par socket (SADE)
+    assert src(p, "sade")["erreur"] == "ne répond pas à temps" and src(p, "waf_sites")["ok"]
+    assert not [a for a in banc.appels if a[0] == "actord"]
 
 
 def test_detail_muet_n_est_attendu_qu_une_fois(banc):
@@ -337,66 +341,6 @@ def test_tri_par_urgence_et_plafond_des_populations(banc):
     p = banc.calc()
     u = [x["urgence"] for x in p["situations"]]
     assert u == sorted(u, reverse=True) and u[0] == 85 and len(u) == S.POPULATIONS_MAX + 1 and p["autres"]["populations"] == 18 and p["chiffres"]["en_cours_partiel"]
-
-
-def test_route_gardee_cache_court_et_identifiants_retransmis(banc):
-    c = TestClient(main.app)
-    assert c.get("/situations", headers={"X-SecuBox-LAN": "0"}).status_code == 401
-    main.app.dependency_overrides[require_lecture] = lambda: {"sub": "lecteur"}
-    try:
-        banc.rep[("waf", "/populations")]["populations"] = [pop()]
-        j = c.get("/situations", headers={"Authorization": "Bearer a"}).json()
-        n = len(banc.appels)
-        assert j["age_s"] >= 0 and len(j["situations"]) == 1
-        assert c.get("/situations", headers={"Authorization": "Bearer a"}).json()["genere_le"] == j["genere_le"] and len(banc.appels) == n
-        c.get("/situations", headers={"Authorization": "Bearer b"})
-        assert len(banc.appels) == 2 * n                                  # un cache par appelant
-        c.get("/situations", headers={"Authorization": "Bearer b", "Cookie": "pub=1; autre=2"})
-        assert len(banc.appels) == 2 * n                                  # un cookie quelconque ne fait ni clé ni retransmission
-        c.get("/situations", headers={"Authorization": "Bearer b", "Cookie": "pub=1; secubox_session=jeton; z=2"})
-        assert len(banc.appels) == 3 * n and banc.appels[-n][2].get("Cookie") == "secubox_session=jeton" if banc.appels[-n][0] == "waf" else False
-        assert banc.appels[0][2]["Authorization"] == "Bearer a" and all("Authorization" not in e for s, _, e in banc.appels if s == "actord")
-    finally:
-        main.app.dependency_overrides.pop(require_lecture, None)
-
-
-def test_tableau_de_bord_sans_session_une_seule_cle(banc):
-    from types import SimpleNamespace
-    req = SimpleNamespace(headers={"authorization": "Bearer faux-1", "cookie": "secubox_session=faux", "x-secubox-lan": "1"}, cookies={"secubox_session": "faux"})
-    e = S._entetes(req, {"sub": None, "tableau_de_bord": True})
-    assert set(e) <= {"X-SecuBox-LAN"}                                    # des jetons refusés ne multiplient pas les calculs
-    assert set(S._entetes(req, {"sub": "a"})) >= {"Authorization", "Cookie"}
-
-
-def test_file_bornee_verrou_par_cle_et_503(banc, monkeypatch):
-    import threading
-    feu, lances = threading.Event(), []
-
-    def lent(entetes, maintenant, admin=False, echeance=None):
-        lances.append(entetes)
-        feu.wait(10)
-        return {"genere_le": int(maintenant), "situations": []}
-    monkeypatch.setattr(S, "calculer", lent)
-    try:
-        f = [S._obtenir({"Authorization": f"b{i}"}, False) for i in range(S.FILE_MAX)]
-        assert S._obtenir({"Authorization": "b0"}, False) is f[0]          # même clé : le calcul en cours, pas un second
-        with pytest.raises(S.Occupe):
-            S._obtenir({"Authorization": "de-trop"}, False)
-        assert S._obtenir({"Authorization": "b0"}, False) is f[0]          # une clé en cours reste servie, file pleine ou non
-        main.app.dependency_overrides[require_lecture] = lambda: {"sub": "lecteur"}
-        r = TestClient(main.app).get("/situations", headers={"Authorization": "Bearer z"})
-        assert r.status_code == 503 and r.headers["retry-after"] == "15"
-        monkeypatch.setattr(S, "ATTENTE_S", .1)
-        monkeypatch.setattr(S, "_entetes", lambda *a: {"Authorization": "b0"})
-        debut = time.monotonic()
-        assert TestClient(main.app).get("/situations").status_code == 503 and time.monotonic() - debut < 5     # attente bornée
-        assert len(lances) <= S.FILS                                       # fils dédiés, bornés
-    finally:
-        main.app.dependency_overrides.pop(require_lecture, None)
-        feu.set()
-        for x in f:
-            x.result(10)
-    assert S._obtenir({"Authorization": "b0"}, False)["situations"] == []
 
 
 def test_lecture_au_compte_gouttes_bornee_par_l_echeance(tmp_path, monkeypatch):

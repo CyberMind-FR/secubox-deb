@@ -62,14 +62,17 @@ Une place par panneau : le WAF garde le détail, le SOC en donne la synthèse.
 Première vue de `/soc/` (page `situations.html`, encadrée) : liste triée par urgence, dossier à droite, lecture seule. Le geste est un lien
 (WAF, Actor, Santé, Cyber Defense Live). `/soc/#<id d'onglet>` ouvre l'onglet (ex. `#tdef`).
 
-`GET /api/v1/soc/situations` (`require_lecture`, cache 30 s par appelant, aucune adresse, aucun journal relu) rend `situations` (`id`, `titre`,
+`GET /api/v1/soc/situations` (`require_lecture`, aucune adresse, aucun journal relu) lit le dernier relevé d'un fil de fond
+(#4257 : une passe par minute, vues administrateur et lecteur, double tampon dans `/var/lib/secubox/soc/situations-*.json` ;
+une passe partielle ne remplace pas un relevé complet de moins de 15 min ; jamais de calcul dans la requête ; premier démarrage :
+`disponible: false`, source « pas encore calculé ») et rend `situations` (`id`, `titre`,
 `sous_titre`, `etiquettes`, `urgence`, `phrase`, `serie` ou `serie_jours` ou null, `couches`, `chaine`, `origine`, `faits`, `geste`), `sources`
 (`ok`, `erreur`), `chiffres`, `complet`, `genere_le`, `age_s`.
 
 | Source | Situations | Muette |
 |---|---|---|
-| WAF `/dossiers/sites` (secubox-waf-ng ≥ 1.49.0) | sites sous attaque (6), bans proposés (rotation, campagnes, acteurs) | « mesure absente de cette version » si 404 |
-| WAF `/populations` | campagnes actives depuis 24 h (12), série par jour | « aucun relevé », « relevé figé » (> 2 h) |
+| WAF `/var/lib/secubox/waf/dossiers-vues.json` (vues de `/dossiers/sites`, secubox-waf-ng ≥ 1.76.0, lues en fichier) | sites sous attaque (6), bans proposés (rotation, campagnes, acteurs) | « mesure absente de cette version » si 404 |
+| WAF `/var/lib/secubox/waf/populations.json` (relevé de `/populations`, lu en fichier) | campagnes actives depuis 24 h (12), série par jour | « aucun relevé », « relevé figé » (> 2 h) |
 | actord `/proposals` et base SADE | gestes en attente ; « à décider » en REACTIVE ou ACTIVE seulement | dite |
 | `health-doctor.json`, `health/status.json` | contrôle vital en échec ; site en délai dépassé, 5xx ou lent | « mesure périmée » (> 10 min) |
 

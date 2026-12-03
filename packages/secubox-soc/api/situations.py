@@ -6,47 +6,54 @@
 
 Sources, toutes déjà calculées ailleurs : WAF (`/dossiers/sites` pour les sites sous attaque et les décisions en attente,
 `/populations` pour les campagnes), actord (propositions de SADE) et la base de décisions, santé (`health-doctor.json`,
-`health/status.json`). Les identifiants de l'appelant sont retransmis au WAF tels quels, comme la façade SADE.
+`health/status.json`). Le WAF est lu dans les fichiers que ses tâches de fond écrivent (#4257) ; tout est calculé par
+un fil de fond, chaque minute, en double tampon : la route rend le dernier relevé, jamais un calcul.
 
 Une source injoignable, trop ancienne ou périmée est DITE dans `sources` et n'est jamais lue comme « rien à signaler » :
 les chiffres qui en dépendent valent null. Les noms de services et de
 sites relevés par la Santé sont un inventaire : administrateur réel seulement. Les phrases sont construites ici à partir de mesures ; aucune adresse ne sort."""
 import asyncio
-import hashlib
 import json
 import os
 import re
 import stat
+import tempfile
 import threading
 import time
 from collections import OrderedDict
-from concurrent.futures import Future, ThreadPoolExecutor
+import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends
 
-from secubox_core.auth import ENTETE_LAN, SESSION_COOKIE, require_lecture
+from secubox_core.auth import require_lecture
 
 from . import defense, defense_etat, substrat
 
 router = APIRouter(tags=["situations"])
+log = logging.getLogger("secubox.soc.situations")
 
-TTL_S = 30.0
-CACHE_MAX = 64
 DELAI_S = 4.0
-ECHEANCE_S = 12.0        # un calcul entier, toutes sources comprises
-ATTENTE_S = 14.0         # une requête n'attend pas plus ; au-delà, 503
-FILS, FILE_MAX = 2, 6    # fils dédiés (jamais ceux de to_thread) et calculs en cours ou en file, toutes clés comprises
+ECHEANCE_S = 12.0        # une passe de fond entière, toutes sources comprises
 PARIS = ZoneInfo("Europe/Paris")
 SITES_MAX, POPULATIONS_MAX, VITAUX_MAX, LENTS_MAX = 6, 12, 8, 8
 SANTE_FRAICHE_S = 600
 SONDE_ARRETEE_S = 24 * 3600   # sans relevé depuis un jour : la sonde est arrêtée
 TAILLE_MAX = 4 * 1024 * 1024
+VUES_MAX = 24 * 1024 * 1024      # vues prêtes du WAF (dossiers de tous les sites)
+WAF_PERIME_S = 600               # même seuil que le WAF (`dossiers.PERIME_S`)
+PERIODE_S = 60.0                 # une passe de fond par minute (#4257)
+DOUBLE_TAMPON_S = 900            # une passe partielle ne remplace pas un relevé complet de moins de 15 min (#3011)
 POPULATIONS_FRAICHES_S = 2 * 3600
 DEFAUTS = {"SECUBOX_SOC_SANTE": "/var/cache/secubox/health-doctor.json",
-           "SECUBOX_SOC_SANTE_SITES": "/var/cache/secubox/health/status.json"}
+           "SECUBOX_SOC_SANTE_SITES": "/var/cache/secubox/health/status.json",
+           # #4257 : relevés prêts du WAF, lus en fichier (groupe secubox-waf) — plus de socket par calcul
+           "SECUBOX_SOC_WAF_VUES": "/var/lib/secubox/waf/dossiers-vues.json",
+           "SECUBOX_SOC_WAF_POPULATIONS": "/var/lib/secubox/waf/populations.json",
+           # #4257 : dernier relevé des situations, écrit par la tâche de fond en double tampon
+           "SECUBOX_SOC_SITUATIONS": "/var/lib/secubox/soc/situations"}
 
 FAMILLES = {"collecte": "Collecte", "messagerie": "Mots de passe sur la messagerie",
             "acces_distant": "Balayage des leurres de service", "balayage_web": "Balayage des sites web",
@@ -123,17 +130,79 @@ def _motif(r: Dict[str, Any]) -> str:
     return "injoignable"
 
 
+_memo_vues: Dict[str, Any] = {"cle": None, "vues": None}
+
+
+def _vues_waf() -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """Vues prêtes du WAF (#4257), relues une fois par écriture. (vues, motif) ; (None, None) : pas encore écrites."""
+    chemin = os.environ.get("SECUBOX_SOC_WAF_VUES") or DEFAUTS["SECUBOX_SOC_WAF_VUES"]
+    try:
+        st = os.stat(chemin)
+    except FileNotFoundError:
+        return None, None
+    except OSError:
+        return None, "http 403"
+    cle = (chemin, st.st_mtime_ns, st.st_ino, st.st_size)
+    if _memo_vues["cle"] == cle:
+        return _memo_vues["vues"], None
+    d, motif = _fichier("SECUBOX_SOC_WAF_VUES", VUES_MAX)
+    if motif == "aucune mesure":
+        return None, None
+    v = d.get("vues") if isinstance(d, dict) else None
+    if motif or not isinstance(v, dict) or not all(isinstance(v.get(k), dict) for k in ("commun", "dossiers", "liste")):
+        return None, "http 403" if motif == "illisible" else "réponse inattendue"
+    _memo_vues.update(cle=cle, vues=v)
+    return v, None
+
+
+def _avec_age_waf(d: Dict[str, Any], maintenant: float) -> Dict[str, Any]:
+    age = max(0, int(maintenant - (_entier(d.get("genere_le")) or 0)))
+    return {**d, "age_s": age, "perime": age > WAF_PERIME_S, "disponible": True}
+
+
+def _waf_fichier(chemin: str) -> Dict[str, Any]:
+    """Même réponse que les routes du WAF (`/dossiers/sites`, `/dossiers/sites/<site>`, `/populations`), lue dans les
+    fichiers que ses tâches de fond écrivent : aucun appel au WAF, aucun calcul chez lui (#4257)."""
+    t = time.time()
+    if chemin == "/populations":
+        d, motif = _fichier("SECUBOX_SOC_WAF_POPULATIONS")
+        if motif == "aucune mesure":
+            return {"ok": True, "donnees": {"disponible": False}, "erreur": None}
+        if motif or not isinstance(d, dict) or not isinstance(d.get("populations"), list):
+            return {"ok": False, "donnees": None, "erreur": "http 403" if motif == "illisible" else "réponse inattendue"}
+        g = d.get("genere_le")
+        age = int(t - g) if isinstance(g, (int, float)) and not isinstance(g, bool) else None
+        return {"ok": True, "donnees": {**d, "disponible": True, "age_s": age}, "erreur": None}
+    v, motif = _vues_waf()
+    if motif:
+        return {"ok": False, "donnees": None, "erreur": motif}
+    if chemin == "/dossiers/sites":
+        if v is None:
+            return {"ok": True, "donnees": {"disponible": False, "genere_le": None, "couverture_depuis": None}, "erreur": None}
+        return {"ok": True, "donnees": {**_avec_age_waf(v["liste"], t), "calmes": []}, "erreur": None}
+    if chemin.startswith("/dossiers/sites/"):
+        d = v["dossiers"].get(chemin[len("/dossiers/sites/"):]) if v else None
+        if not isinstance(d, dict):
+            return {"ok": False, "donnees": None, "erreur": "http 404"}
+        return {"ok": True, "donnees": {**_avec_age_waf(v["commun"], t), **d}, "erreur": None}
+    return {"ok": False, "donnees": None, "erreur": "http 404"}
+
+
 def _lire_waf(chemin: str, entetes: Dict[str, str], echeance: float) -> Dict[str, Any]:
-    r = substrat.lire("waf", chemin, entetes=entetes, delai=DELAI_S, echeance=echeance)
+    r = _waf_fichier(chemin)
     if r["ok"] and not isinstance(r["donnees"], dict):
         return {"ok": False, "donnees": None, "erreur": "réponse inattendue"}
     return r
 
 
-def _fichier(var: str) -> Tuple[Any, Optional[str]]:
+def _fichier(var: str, maxi: int = TAILLE_MAX) -> Tuple[Any, Optional[str]]:
+    return _json_borne(os.environ.get(var) or DEFAUTS[var], maxi)
+
+
+def _json_borne(chemin: str, maxi: int = TAILLE_MAX) -> Tuple[Any, Optional[str]]:
     """JSON d'un fichier ordinaire (jamais un lien), borné. (donnée, motif)."""
     try:
-        fd = os.open(os.environ.get(var) or DEFAUTS[var], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        fd = os.open(chemin, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
     except FileNotFoundError:
         return None, "aucune mesure"
     except OSError:
@@ -142,8 +211,8 @@ def _fichier(var: str) -> Tuple[Any, Optional[str]]:
         with os.fdopen(fd, "rb") as f:
             if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
                 return None, "illisible"
-            brut = f.read(TAILLE_MAX + 1)
-        return (json.loads(brut.decode("utf-8")), None) if len(brut) <= TAILLE_MAX else (None, "illisible")
+            brut = f.read(maxi + 1)
+        return (json.loads(brut.decode("utf-8")), None) if len(brut) <= maxi else (None, "illisible")
     except (OSError, UnicodeDecodeError, ValueError, RecursionError):
         return None, "illisible"
 
@@ -510,70 +579,126 @@ def calculer(entetes: Dict[str, str], maintenant: float, admin: bool = False, ec
     }
 
 
-# ── service : cache court par appelant, un calcul à la fois par clé, file bornée, échéance globale ───────────────
+# ── service (#4257) : tâche de fond en double tampon ; la route ne calcule jamais ───────────────────────────────────
+# Le calcul ne dépend plus de l'appelant (WAF lu en fichier, actord sans jeton, santé en fichier) : deux vues seulement,
+# administrateur réel ou lecteur, calculées chaque minute par un fil de fond. La route rend la dernière, avec son âge.
 
-_CACHE: "OrderedDict[str, Tuple[float, Dict[str, Any]]]" = OrderedDict()
-_EN_COURS: Dict[str, "Future[Dict[str, Any]]"] = {}
+_RELEVES: Dict[bool, Optional[Dict[str, Any]]] = {True: None, False: None}
 _VERROU = threading.Lock()
-_FILS = ThreadPoolExecutor(max_workers=FILS, thread_name_prefix="situations")
+_fil: Dict[str, Any] = {"fil": None}
 
 
-class Occupe(Exception):
-    """Trop de calculs en cours : la requête est refusée plutôt qu'empilée."""
+def _chemin(admin: bool) -> str:
+    base = os.environ.get("SECUBOX_SOC_SITUATIONS") or DEFAUTS["SECUBOX_SOC_SITUATIONS"]
+    return os.path.join(base, "situations-admin.json" if admin else "situations-lecture.json")
+
+
+def _valide(d: Any) -> bool:
+    return isinstance(d, dict) and isinstance(d.get("situations"), list) and isinstance(d.get("genere_le"), int) \
+        and isinstance(d.get("sources"), list)
+
+
+def lire_releve(admin: bool) -> Optional[Dict[str, Any]]:
+    """Le dernier relevé de cette vue : en mémoire, sinon le fichier de la dernière passe (redémarrage). Jamais calculé."""
+    with _VERROU:
+        p = _RELEVES[admin]
+    if p is not None:
+        return p
+    d, motif = _json_borne(_chemin(admin), VUES_MAX)
+    if motif or not _valide(d):
+        return None
+    with _VERROU:
+        if _RELEVES[admin] is None:
+            _RELEVES[admin] = d
+        return _RELEVES[admin]
+
+
+def _garder(neuf: Dict[str, Any], en_place: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Double tampon (#3011) : un relevé partiel ne remplace pas un relevé complet de moins de DOUBLE_TAMPON_S."""
+    if neuf.get("complet") is True or not en_place or en_place.get("complet") is not True:
+        return neuf
+    return en_place if neuf["genere_le"] - en_place["genere_le"] < DOUBLE_TAMPON_S else neuf
+
+
+def _ecrire(chemin: str, releve: Dict[str, Any]) -> bool:
+    """Temporaire du même dossier puis rename : un lecteur voit l'ancien relevé entier ou le nouveau entier."""
+    dossier = os.path.dirname(chemin)
+    tmp = None
+    try:
+        os.makedirs(dossier, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=".situations-", suffix=".tmp", dir=dossier)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            os.fchmod(f.fileno(), 0o640)
+            json.dump(releve, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, chemin)
+        return True
+    except (OSError, TypeError, ValueError):
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+        return False
+
+
+def produire(maintenant: Optional[float] = None) -> None:
+    """Une passe de fond : les deux vues, chacune gardée en double tampon puis écrite atomiquement."""
+    for admin in (True, False):
+        t = time.time() if maintenant is None else maintenant
+        neuf = calculer({}, t, admin, time.monotonic() + ECHEANCE_S)
+        en_place = lire_releve(admin)
+        garde = _garder(neuf, en_place)
+        with _VERROU:
+            _RELEVES[admin] = garde
+        if garde is neuf:
+            _ecrire(_chemin(admin), neuf)
+
+
+def _boucle() -> None:
+    while True:
+        try:
+            produire()
+        except Exception as e:  # noqa: BLE001 — le relevé précédent reste servi avec son âge ; repris au tour suivant
+            log.warning("situations : passe en échec : %s", type(e).__name__)
+        time.sleep(PERIODE_S)
+
+
+def demarrer() -> None:
+    """Lance le fil de fond une fois par processus (au démarrage, ou à la première lecture si le module est monté sans
+    cycle de vie, comme dans l'agrégateur)."""
+    if os.environ.get("SECUBOX_SOC_SITUATIONS_FOND") == "0":    # bancs d'essai : passes lancées à la main
+        return
+    with _VERROU:
+        f = _fil["fil"]
+        if f is not None and f.is_alive():
+            return
+        f = _fil["fil"] = threading.Thread(target=_boucle, name="situations-fond", daemon=True)
+    f.start()
 
 
 def vider() -> None:
     with _VERROU:
-        _CACHE.clear()
+        _RELEVES[True] = _RELEVES[False] = None
+    _memo_vues.update(cle=None, vues=None)
 
 
-def _entetes(request: Request, payload: Any) -> Dict[str, str]:
-    """Les seuls identifiants retransmis et mis en clé : porteur, cookie de SESSION (jamais les autres cookies), verdict LAN.
-    Un tableau de bord sans session valable n'est connu que par le réseau local : ses jetons refusés ne font pas de clé."""
-    e = defense._entetes_appelant(request)
-    if isinstance(payload, dict) and payload.get("tableau_de_bord") is True:
-        return {ENTETE_LAN: e[ENTETE_LAN]} if ENTETE_LAN in e else {}
-    e.pop("Cookie", None)
-    jeton = request.cookies.get(SESSION_COOKIE)
-    if jeton:
-        e["Cookie"] = f"{SESSION_COOKIE}={jeton}"
-    return e
-
-
-def _calcul(cle: str, entetes: Dict[str, str], admin: bool, depuis: float) -> Dict[str, Any]:
-    p = calculer(entetes, time.time(), admin, depuis + ECHEANCE_S)
-    with _VERROU:
-        _CACHE.pop(cle, None)
-        while len(_CACHE) >= CACHE_MAX:
-            _CACHE.popitem(last=False)
-        _CACHE[cle] = (time.monotonic(), p)
-    return p
-
-
-def _obtenir(entetes: Dict[str, str], admin: bool) -> Any:
-    """Le résultat en cache, ou le calcul de cette clé (en cours, ou lancé ici). Lève `Occupe` si la file est pleine."""
-    cle = hashlib.sha256((f"admin={admin}\0" + "\0".join(f"{k}={v}" for k, v in sorted(entetes.items()))).encode()).hexdigest()
-    with _VERROU:
-        e = _CACHE.get(cle)
-        if e is not None and 0 <= time.monotonic() - e[0] < TTL_S:
-            return e[1]
-        for k in [k for k, f in _EN_COURS.items() if f.done()]:
-            del _EN_COURS[k]
-        f = _EN_COURS.get(cle)
-        if f is None:
-            if len(_EN_COURS) >= FILE_MAX:
-                raise Occupe
-            f = _EN_COURS[cle] = _FILS.submit(_calcul, cle, entetes, admin, time.monotonic())
-        return f
+def _pas_encore(t: float) -> Dict[str, Any]:
+    """Premier démarrage : rien n'est encore calculé. Dit tel quel, jamais « rien à signaler »."""
+    return {"genere_le": int(t), "age_s": 0, "disponible": False, "situations": [], "complet": False,
+            "sources": [{"id": "situations", "nom": "Situations", "ok": False, "erreur": "pas encore calculé"}],
+            "autres": {"populations": 0, "sites": 0, "vitaux": 0},
+            "chiffres": {"a_decider": None, "a_decider_partiel": True, "en_cours": None, "en_cours_partiel": True,
+                         "ecartees_24h": None, "passees_24h": None, "series": {"ecartees": None, "passees": None},
+                         "heures_mesurees": None}}
 
 
 @router.get("/situations")
-async def situations(request: Request, payload: Any = Depends(require_lecture), admin: bool = Depends(defense._est_admin)):
-    """Les situations, de la plus urgente à la plus calme, et l'état de lecture de chaque source."""
-    try:
-        p = _obtenir(_entetes(request, payload), admin)
-        if isinstance(p, Future):
-            p = await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(p)), ATTENTE_S)
-    except (Occupe, asyncio.TimeoutError):
-        raise HTTPException(503, detail={"motif": "occupe"}, headers={"Retry-After": "15"}) from None
-    return {**p, "age_s": max(0, int(time.time() - p["genere_le"]))}
+async def situations(payload: Any = Depends(require_lecture), admin: bool = Depends(defense._est_admin)):
+    """Les situations, de la plus urgente à la plus calme, et l'état de lecture de chaque source. Lit le dernier relevé
+    de la tâche de fond (#4257) : jamais de calcul ici, 200 avec son âge même ancien."""
+    demarrer()
+    t = time.time()
+    p = await asyncio.to_thread(lire_releve, bool(admin))
+    if p is None:
+        return _pas_encore(t)
+    return {**p, "disponible": True, "age_s": max(0, int(t - p["genere_le"]))}

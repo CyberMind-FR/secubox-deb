@@ -1,3 +1,13 @@
+secubox-waf-ng (1.76.0-1~trixie1) trixie; urgency=medium
+
+  * Calculs lourds en tâche de fond, double tampon (#3011) : /history et /bans/history lisent le relevé écrit par la
+    boucle de fond (historique 1 h, attaquants suivis 2 min, toutes fenêtres en un seul balayage), jamais de
+    balayage dans la requête ; /stats et /alerts à froid rendent le dernier relevé ou « pas encore calculé » ;
+    vues des dossiers par site écrites dans /var/lib/secubox/waf/dossiers-vues.json (relues par le SOC et
+    l'agrégateur, plus de reconstruction à la lecture) ; helper commun api/tampon.py (ref #4257).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 05:07:30 +0100
+
 secubox-waf-ng (1.75.1-1~trixie1) trixie; urgency=medium
 
   * sbxwaf reconstruit depuis toolbox-ng 0.23.1 : systemctl reload relit routes et amonts-tls.json (SIGHUP, ancien

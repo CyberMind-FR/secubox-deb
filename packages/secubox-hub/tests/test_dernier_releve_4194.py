@@ -3,7 +3,7 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 
-"""#4194 : /shared/sidebar.js garde le dernier relevé de chaque GET /api/ ; flou au chargement lent, repli en panne."""
+"""#4194 : /shared/sidebar.js garde le dernier relevé de chaque GET /api/ ; chargement lent sans flou ni note (#4257), repli annoncé en panne."""
 from __future__ import annotations
 
 import json
@@ -53,15 +53,17 @@ def _page(pw, mode, ancien=True, chemin="/api/v1/x/etat"):
     return b, p, err
 
 
-def test_lent_montre_l_ancien_flou_puis_le_frais():
+def test_lent_montre_l_ancien_sans_flou_ni_note_puis_le_frais():
+    """#4257 : API lente au chargement, le dernier relevé s'affiche tel quel ; les valeurs fraîches le remplacent sans bruit."""
     with playwright.sync_playwright() as pw:
         b, p, err = _page(pw, "lent")
         p.wait_for_timeout(700)
         assert p.inner_text("#v") == "ancien"
-        assert "sbx-ancien" in p.evaluate("document.documentElement.className")
-        assert "Dernier relevé connu" in p.inner_text("#sbx-dr-note")
+        assert "sbx-ancien" not in p.evaluate("document.documentElement.className")
+        assert p.query_selector("#sbx-dr-note") is None
         p.wait_for_timeout(3500)
         assert p.inner_text("#v") == "frais" and "sbx-ancien" not in p.evaluate("document.documentElement.className")
+        assert p.query_selector("#sbx-dr-note") is None
         assert err == []
         b.close()
 
