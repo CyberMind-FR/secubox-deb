@@ -9,6 +9,24 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-03/04 — Bêta 2 ré-étiquetée sur master, publication complète refaite, essais VM (closes #4287, closes #4289, closes #4293, closes #4303, closes #4307 ; ref #4304, #4305)
+- Consigne du propriétaire : pas de nouvelle étiquette ; `v3.0.0-beta.2` déplacée deux fois sur master (66c758b58 puis
+  c2dfc6290), publication remplacée en place, préversion gardée. Notes : docs/release-notes/v3.0.0-beta.2.md (correctifs
+  du 2-3/12, tableau des essais, limites). Étiquette v3.0.0-beta.2.1 poussée par erreur puis supprimée (aucune release).
+- 1er run Release 47134719925 : vm-arm64 mobile et live rpi4-dsi en échec (téléchargement d'artefact « Unknown error »,
+  transitoire). Défauts trouvés à l'essai et corrigés : #4307 fstab vm-arm64 (mode urgence, PR #4308), #4304 relevé
+  du pare-feu sans CAP_DAC_READ_SEARCH (PR #4306, secubox-system 1.14.10), #4303 build-installer-iso écrasait
+  SHA256SUMS et le corps de la release (PR #4309, sommes sous SHA256SUMS.installer).
+- 2e run Release 47177479434 : tous les jobs en succès ; installeur 47177479478 succès (titre/corps/SHA256SUMS intacts,
+  #4303 vérifié). Lite (vm-x64, vm-arm64, rpi400, mochabin, espressobin-ultra) : runs 47188093618…47188162867 avec
+  paquets_run=47177479496, ajoutées à la main (vm-x64 en .xz), SHA256SUMS fusionné (lite + installeur).
+- Essais locaux (QEMU/KVM, aarch64 TCG) : minimal/mobile/lite vm-x64, live amd64, installeur .iso et .img (installation
+  sans intervention puis système installé), minimal/mobile/lite vm-arm64 : résultats dans les notes. Console série
+  vérifiée (#4289). Non démarrées (matériel) : RPi, MOCHAbin, ESPRESSObin, live USB ARM.
+- Restent : #4305 ipv6guard (socket refusé au 1er démarrage, ~2 min de retard ; hypothèse fstab /run/secubox 0755) ;
+  installeur avec secubox-system 1.14.9 (paquets pris avant la construction de l'étiquette). #4304 : fusionné et dans
+  les images, DÉPLOIEMENT parc : NON FAIT.
+
 ## 2026-12-03 — Streamlit migré sur gk6 : couture + 19 applis *.gk2 (ref #4268)
 - gk6 : `secubox-streamlit` 1.9.1-1~trixie1 installé par apt (systemd-run) ; `/etc/secubox/streamlit.toml` posé AVANT
   (data_path `/data/srv/streamlit`, sans jeton gitea) ; postinst : lien `/var/lib/lxc/streamlit` → `/data/lxc/streamlit`,
