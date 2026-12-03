@@ -72,7 +72,9 @@ DEFAULT_ROOT = Path("/etc/secubox")
 # waker garde une entrée _last_wake au moins jusqu'à cette TTL, donc un tick
 # à cet intervalle (ou plus court) est garanti de voir le verrou pendant sa
 # fenêtre de validité.
-DEFAULT_INTERVAL_S = 30.0
+# #4292 : 60 s (< 90 s, le verrou reste vu). Chaque tick fait un `systemctl show` sur ~90 unités, soit
+# un GetAll par unité côté PID 1 (~25 ms chacun sur gk2) : 30 s coûtaient ~7 % d'un cœur à PID 1.
+DEFAULT_INTERVAL_S = 60.0
 _RUN_TIMEOUT_S = 30
 
 # Chemin LEGACY (fallback) partagé avec sbxwaf (packages/secubox-toolbox-ng/

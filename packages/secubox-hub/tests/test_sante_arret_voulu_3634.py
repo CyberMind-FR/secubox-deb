@@ -77,7 +77,6 @@ def test_releve_de_sante_rpi4(monkeypatch):
             out = ""
         return subprocess.CompletedProcess(args, 0, out, "")
     monkeypatch.setattr(main.subprocess, "run", faux_run)
-    monkeypatch.setattr(main, "unites_au_repos", lambda noms: (frozenset(), frozenset()))
     monkeypatch.setattr(main, "_load_sleepable_modules", lambda: {"nextcloud"})
     monkeypatch.setattr(main, "modules_montes", lambda *a, **k: frozenset())
     monkeypatch.setattr(main, "superposer_lxc", lambda *a, **k: None)

@@ -18,14 +18,9 @@ _spec = importlib.util.spec_from_file_location(
 mp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mp)
 
-SHOW = """Id=secubox-hub.service
-ActiveState=active
-
-Id=secubox-dpi.service
-ActiveState=inactive
-
-Id=secubox-aggregator.service
-ActiveState=active
+SHOW = """secubox-hub.service loaded active running Hub
+secubox-dpi.service loaded inactive dead DPI
+secubox-aggregator.service loaded active running Agg
 """
 
 
@@ -35,7 +30,7 @@ def lancements(monkeypatch, tmp_path):
 
     def faux_run(args, **kw):
         vus.append(args)
-        if args[:2] == ["systemctl", "show"]:
+        if args[:2] == ["systemctl", "list-units"]:
             return subprocess.CompletedProcess(args, 0, SHOW, "")
         return subprocess.CompletedProcess(args, 0, "active\n", "")
 
@@ -49,7 +44,7 @@ def test_etats_en_un_appel(lancements):
     etats = mp.check_systemd_states(["hub", "dpi", "aggregator", "absent"])
     assert etats == {"hub": True, "dpi": False, "aggregator": True, "absent": False}
     assert len(lancements) == 1
-    assert lancements[0][:4] == ["systemctl", "show", "-p", "Id,ActiveState"]
+    assert lancements[0][:3] == ["systemctl", "list-units", "--all"]  # #4292 : jamais show (GetAll par unité)
 
 
 def test_nom_invalide_hors_du_lot(lancements):

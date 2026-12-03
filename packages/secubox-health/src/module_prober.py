@@ -72,7 +72,7 @@ def check_systemd_status(service_name):
         return False
 
 
-# UN SEUL `systemctl show` PAR PASSAGE (#1835). Un `is-active` par socket, c'était
+# UN SEUL `systemctl list-units` PAR PASSAGE (#1835, #4292). Un `is-active` par socket, c'était
 # une soixantaine de lancements à la minute sur gk2 — le prober était le premier
 # lanceur de systemctl de la board. Un nom qui ne ferait pas une unité valide
 # n'entre pas dans le lot : systemctl refuserait le lot entier pour lui seul.
@@ -85,23 +85,20 @@ def check_systemd_states(names):
     actifs = set()
     if valides:
         try:
+            # #4292 : list-units (un seul appel ListUnitsByPatterns) au lieu de show, qui coûte à
+            # PID 1 un GetAll par unité. Une unité non chargée n'est pas listée : elle n'est pas active.
             result = subprocess.run(
-                ["systemctl", "show", "-p", "Id,ActiveState", "--",
+                ["systemctl", "list-units", "--all", "--plain", "--no-legend", "--no-pager", "--",
                  *[f"secubox-{n}.service" for n in valides]],
                 capture_output=True, text=True, timeout=15
             )
             sortie = result.stdout
         except Exception:
             sortie = ""
-        bloc = {}
-        for ligne in sortie.splitlines() + [""]:
-            if not ligne.strip():
-                if bloc.get("ActiveState") == "active" and bloc.get("Id"):
-                    actifs.add(bloc["Id"])
-                bloc = {}
-                continue
-            cle, _, valeur = ligne.partition("=")
-            bloc[cle] = valeur
+        for ligne in sortie.splitlines():
+            champs = ligne.split()
+            if len(champs) >= 3 and champs[2] == "active":
+                actifs.add(champs[0])
     return {n: f"secubox-{n}.service" in actifs for n in names}
 
 

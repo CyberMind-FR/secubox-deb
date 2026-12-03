@@ -1,3 +1,9 @@
+secubox-hub (1.13.16-1~trixie1) trixie; urgency=medium
+
+  * Relevé de santé : un seul systemctl show (au repos, absents, sautées) sur les seules unités non actives, toutes les 180 s au lieu de deux show sur toutes les unités par minute ; PID 1 sérialisait un GetAll par unité (ref #4292).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 12:12:28 +0100
+
 secubox-hub (1.13.15-1~trixie1) trixie; urgency=medium
 
   * dernier-releve.js / sidebar.js : chargement lent, le dernier relevé s'affiche sans flou ni note et les valeurs
