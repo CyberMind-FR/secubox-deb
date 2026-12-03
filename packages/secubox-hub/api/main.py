@@ -14,7 +14,7 @@ from secubox_core.kiosk import (
     detect_board_type, get_board_profile, get_board_capabilities,
     get_interface_classification,
 )
-from secubox_core.health import systemd_batch, unites_au_repos
+from secubox_core.health import parse_absents, parse_au_repos, systemd_batch
 import http.client
 import socket
 import subprocess
@@ -668,7 +668,9 @@ def _unite_active(unite: str) -> bool:
         return False
 
 
-_AU_REPOS_TTL = 60
+# #4292 : 180 s. Un `systemctl show` coûte à PID 1 un GetAll (~25 ms sur gk2) PAR UNITÉ ; une unité
+# en échec reste vue à chaque cycle par list-units (état « failed »), seul le classement au repos attend.
+_AU_REPOS_TTL = 180
 _au_repos: dict = {"ts": 0.0, "repos": frozenset(), "absents": frozenset(), "sautees": frozenset()}
 
 
@@ -691,15 +693,30 @@ def unites_sautees(show_text: str) -> frozenset:
     return frozenset(res)
 
 
-def _unites_sautees(noms) -> frozenset:
+def _show_non_actives(noms) -> str:
+    """UN SEUL `systemctl show` (#4292) pour au repos, absents et sautées, sur les seules unités non actives.
+
+    Une unité active n'est ni au repos, ni absente, ni sautée : inutile de la faire sérialiser par PID 1.
+    Sans relevé : chaîne vide, rien n'est déclaré au repos, absent ni sauté."""
     if not noms:
-        return frozenset()
+        return ""
     try:
-        r = subprocess.run(["systemctl", "show", "--no-pager", "-p", "Id,ActiveState,LoadState,Result,ConditionResult",
+        r = subprocess.run(["systemctl", "show", "--no-pager", "-p",
+                            "Id,Type,ActiveState,LoadState,Result,ConditionResult,TriggeredBy",
                             *[f"secubox-{n}.service" for n in noms]], capture_output=True, text=True, timeout=10)
-        return unites_sautees(r.stdout)
-    except Exception:  # noqa: BLE001 — sans relevé, rien n'est déclaré sauté
-        return frozenset()
+        return r.stdout
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def noms_non_actifs(brut: str) -> list:
+    """Ids (sans `secubox-` ni `.service`) des services d'une sortie `list-units --all --plain` dont ACTIVE n'est pas `active`."""
+    noms = []
+    for ligne in (brut or "").splitlines():
+        c = ligne.split()
+        if len(c) >= 3 and c[0].startswith("secubox-") and c[0].endswith(".service") and c[2] != "active":
+            noms.append(c[0][8:-8])
+    return noms
 
 
 def _unites_au_repos_cache() -> tuple:
@@ -709,22 +726,17 @@ def _unites_au_repos_cache() -> tuple:
     """
     if time.time() - _au_repos["ts"] >= _AU_REPOS_TTL:
         try:
-            # Les noms viennent du list-units du cycle (#1835) quand il est frais :
-            # unites_au_repos() relancerait sinon son propre list-units secubox-*.
-            noms = None
+            # Les noms viennent du list-units du cycle (#1835) quand il est frais ; seules les unités non
+            # actives sont interrogées, en un seul show (#4292).
             brut = _cache.get("units_brut")
-            if brut and time.time() - _cache.get("units_ts", 0) < CACHE_TTL:
-                noms = [c[0][8:-8] for c in (l.split() for l in brut.splitlines())
-                        if c and c[0].startswith("secubox-") and c[0].endswith(".service")]
-            repos, absents = unites_au_repos(noms)
+            if not (brut and time.time() - _cache.get("units_ts", 0) < CACHE_TTL):
+                brut = subprocess.run(["systemctl", "list-units", "secubox-*", "--all", "--full", "--no-legend",
+                                       "--plain", "--no-pager"], capture_output=True, text=True, timeout=10).stdout
+            show = _show_non_actives(noms_non_actifs(brut))
+            repos, absents = parse_au_repos(show), parse_absents(show)
             # #3634 : désactivée (et pas un module à veille, qui garde « Asleep ») = pas surveillée, comme au menu (#3597).
             absents = frozenset(absents) | frozenset(_unites_desactivees() - _load_sleepable_modules())
-            if noms is None:
-                brut_all = subprocess.run(["systemctl", "list-units", "secubox-*", "--all", "--full", "--no-legend",
-                                           "--plain", "--no-pager"], capture_output=True, text=True, timeout=10).stdout
-                noms = [c[0][8:-8] for c in (ligne.split() for ligne in brut_all.splitlines())
-                        if c and c[0].startswith("secubox-") and c[0].endswith(".service")]
-            sautees = _unites_sautees(noms)
+            sautees = unites_sautees(show)
             _au_repos["repos"], _au_repos["absents"], _au_repos["sautees"] = frozenset(repos) | sautees, absents, sautees
         except Exception as e:  # noqa: BLE001 — garder la valeur précédente
             log.warning("unités au repos indisponibles : %s", e)
