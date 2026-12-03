@@ -39,7 +39,7 @@ from pydantic import BaseModel, Field
 from secubox_core.auth import require_jwt
 from secubox_core.auth import require_lecture
 
-VERSION = "1.9.0"
+VERSION = "1.10.0"
 CTL = "/usr/sbin/mediactl"
 CTL_SMB = "/usr/sbin/smbctl"
 
@@ -140,6 +140,50 @@ async def roots() -> Dict[str, Any]:
     Le panneau ne devine aucun chemin — il affiche ce que le ctl déclare, donc
     exactement ce que le confinement autorise."""
     return await _ctl("roots", timeout=30)
+
+
+# ── Racines personnalisées (#4272) — administrateur seulement ──────────────
+# Choisir une racine élargit le confinement : c'est une décision de sécurité.
+# Explorer /data (noms de répertoires seulement), déclarer, retirer : tout
+# exige require_jwt. Le ctl refait chaque vérification (zones interdites,
+# liens, double tampon, audit) — la couche HTTP ne décide rien.
+class RootAddBody(BaseModel):
+    label: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,31}$")
+    path: str = Field(min_length=1, max_length=512)
+    rw: bool = False
+
+
+class RootDelBody(BaseModel):
+    label: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,31}$")
+
+
+async def _ctl_refus(*args: str, timeout: int = 30) -> Dict[str, Any]:
+    d = await _ctl(*args, timeout=timeout)
+    if d.get("ok") is False:
+        raise HTTPException(status_code=400, detail=str(d.get("error") or "refusé par mediactl")[:300])
+    return d
+
+
+@app.get("/roots/explore", dependencies=[Depends(require_jwt)])
+async def roots_explore(path: str = "") -> Dict[str, Any]:
+    """Sous-répertoires de /data ou d'un support monté, noms seuls, zones interdites marquées."""
+    return await _ctl_refus("explore", path, timeout=45)
+
+
+@app.post("/roots/add")
+async def roots_add(body: RootAddBody, _: Any = Depends(require_jwt)) -> Dict[str, Any]:
+    return await _ctl_refus("roots-add", body.label, body.path, "rw" if body.rw else "ro")
+
+
+@app.post("/roots/delete")
+async def roots_delete(body: RootDelBody, _: Any = Depends(require_jwt)) -> Dict[str, Any]:
+    return await _ctl_refus("roots-del", body.label)
+
+
+@app.get("/montages", dependencies=[Depends(require_jwt)])
+async def montages() -> Dict[str, Any]:
+    """Montages système (information), montages du module, supports montés au démarrage."""
+    return await _ctl("montages", timeout=30)
 
 
 @app.post("/mount")

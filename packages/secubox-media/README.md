@@ -35,6 +35,10 @@ Socket Unix : `/run/secubox/media.sock`.
 | `GET` | `/roots` | require_lecture |
 | `POST` | `/mount` | require_jwt |
 | `POST` | `/automount` | require_jwt |
+| `GET` | `/roots/explore?path=` | require_jwt — sous-répertoires de /data ou d'un support, noms seuls, zones interdites marquées (#4272) |
+| `POST` | `/roots/add` | require_jwt — `{label, path, rw}` ; double tampon + audit |
+| `POST` | `/roots/delete` | require_jwt — `{label}` ; racines perso seulement |
+| `GET` | `/montages` | require_jwt — système / module / au démarrage |
 | `POST` | `/unmount` | require_jwt |
 | `POST` | `/copy` | require_jwt |
 | `POST` | `/sync` | require_jwt |

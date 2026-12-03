@@ -86,6 +86,15 @@
         .jobs{display:grid;gap:6px}
         .job{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--trait);border-radius:8px;padding:6px 10px;font-size:.78rem;background:rgba(8,18,38,.5)}
         .job span:first-child{min-width:0;overflow-wrap:anywhere}
+        .grille2{display:grid;gap:10px;grid-template-columns:1fr}
+        @container a (min-width:900px){.grille2{grid-template-columns:1fr 1fr}}
+        .tbl{width:100%;border-collapse:collapse;font-size:.78rem} .tbl th{text-align:left;font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;color:var(--faible);font-weight:600;padding:4px 6px}
+        .tbl td{padding:6px;border-top:1px solid rgba(86,150,255,.12);vertical-align:top;overflow-wrap:anywhere}
+        .xrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid rgba(86,150,255,.12);font-size:.8rem;min-height:32px}
+        .xrow:last-child{border-bottom:none} .xrow .nm{min-width:0;overflow-wrap:anywhere} .xrow.ok .nm{color:var(--bleu);cursor:pointer} .xrow.ok.on{background:rgba(41,182,246,.14)}
+        .xrow.ko .nm{color:var(--faible)} .rz{display:block;color:#ffb3bb;font-size:.7rem}
+        .form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+        .form input[type=text]{font:inherit;font-size:.8rem;background:rgba(8,18,38,.8);color:var(--texte);border:1px solid var(--trait2);border-radius:8px;padding:6px 9px;min-width:0;flex:1 1 140px}
         .toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,12px);background:rgba(8,18,38,.96);border:1px solid var(--cyan);border-radius:10px;padding:8px 14px;font-size:.8rem;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw}
         .toast.show{opacity:1;transform:translate(-50%,0)}
         @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -148,6 +157,35 @@
             </div>
             <div id="rTransfert" class="retour" hidden></div>
             <p class="note">Un clic sélectionne dans la source, un double-clic ouvre un dossier. Le montage source reste en <b>lecture seule</b>.</p>
+        </div>
+
+        <div class="pan" id="pRacines"><h3>Racines et montages <i>GET /roots, /montages · administrateur</i></h3>
+            <div class="grille2">
+                <div>
+                    <div class="volet-tete"><span class="t">Racines déclarées</span></div>
+                    <table class="tbl"><thead><tr><th>Étiquette</th><th>Chemin</th><th>Mode</th><th>Origine</th><th></th></tr></thead><tbody id="racines"></tbody></table>
+                    <p class="note">Une <b>racine</b> est un répertoire que l'explorateur, les copies et les partages SMB ont le droit de toucher. Hors racine : rien. Les racines <b>paquet</b> sont livrées ; les racines <b>perso</b> se déclarent ici.</p>
+                    <div class="volet-tete" style="margin-top:10px"><span class="t">Montages</span></div>
+                    <table class="tbl"><thead><tr><th>Point</th><th>Source</th><th>Nature</th></tr></thead><tbody id="montages"></tbody></table>
+                    <p class="note"><b>Système</b> : /, /boot, /data — information seulement, jamais démontables d'ici. <b>Module</b> : supports montés par cette page. <b>Au démarrage</b> : supports mémorisés (secubox-media-automount), remontés par UUID.</p>
+                </div>
+                <div>
+                    <div class="volet-tete"><span class="t">Choisir une racine</span>
+                        <button class="btn sm" id="x-up" type="button" title="Dossier parent" aria-label="Dossier parent">⬆</button>
+                        <button class="btn sm" id="x-home" type="button" title="Revenir à /data" aria-label="/data">⌂ /data</button>
+                        <select id="x-supports" aria-label="Support monté"></select></div>
+                    <div class="crumb mono" id="x-crumb">—</div>
+                    <div class="liste" id="x-list"></div>
+                    <p class="note">Noms de répertoires seulement. Une <b>zone interdite</b> (conteneurs, configuration, sauvegardes, clés, secrets, liste locale <span class="mono">/etc/secubox/media-interdits.conf</span>) n'est ni parcourable ni déclarable.</p>
+                    <div class="form">
+                        <span class="mono" id="x-choix">aucun répertoire choisi</span>
+                        <input type="text" id="x-label" maxlength="32" placeholder="Étiquette" aria-label="Étiquette de la racine">
+                        <label class="autos"><input type="checkbox" id="x-rw"> en écriture</label>
+                        <button class="btn prim" id="x-add" type="button" disabled>Déclarer la racine</button>
+                    </div>
+                    <div id="rRacines" class="retour" hidden></div>
+                </div>
+            </div>
         </div>
 
         <div class="pan"><h3>File de transfert <i>GET /jobs</i></h3>
@@ -247,6 +285,7 @@
             else if (!st.detectOk) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
             else if (st.alerts.length) { etat.className = 'actif att'; etat.textContent = 'PORT INSTABLE'; }
             else { etat.className = 'actif'; etat.textContent = 'PRÊT'; }
+            rendreRacines();
             const mesure = SESSION_OK && st.detectOk;
             $('tSupports').textContent = mesure ? st.devices.length : '—';
             $('tMontes').textContent = mesure ? st.devices.filter(d => d.mounted).length : '—';
@@ -509,6 +548,90 @@
                 basculer(row);
             }
         });
+
+        // ----- Racines et montages (#4272) — administrateur -----
+        const rx = { path: null, choix: null };
+        // Confirmation en deux clics (aucun dialogue natif) : le premier arme le bouton et dit l'effet.
+        function arme(b, msg) {
+            if (b.dataset.arme === '1') { b.dataset.arme = ''; b.textContent = b.dataset.txt; return true; }
+            b.dataset.txt = b.textContent; b.dataset.arme = '1'; b.textContent = 'Confirmer ?'; retourR(true, msg);
+            setTimeout(() => { if (b.dataset.arme === '1') { b.dataset.arme = ''; b.textContent = b.dataset.txt; } }, 6000);
+            return false;
+        }
+        function retourR(ok, msg) { const r = $('rRacines'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
+        function rendreRacines() {
+            const tb = $('racines'); tb.replaceChildren();
+            (st.roots || []).forEach(r => {
+                const tr = el('tr');
+                tr.appendChild(el('td', '', r.label));
+                const td = el('td', 'mono', r.path); if (r.interdit) { td.appendChild(el('span', 'rz', ' — ignorée : ' + r.interdit)); } tr.appendChild(td);
+                const tm = el('td'); tm.appendChild(pill(r.mode === 'rw' ? 'écriture' : 'lecture', r.mode === 'rw' ? 'att' : 'cy')); tr.appendChild(tm);
+                const to = el('td'); to.appendChild(pill(r.kind === 'perso' ? 'perso' : 'paquet', r.kind === 'perso' ? 'ok' : '')); if (!r.exists) to.appendChild(pill('absente', 'hors')); tr.appendChild(to);
+                const ta = el('td');
+                if (r.kind === 'perso') { const b = el('button', 'btn sm', 'Retirer'); b.type = 'button'; b.dataset.retirer = r.label; ta.appendChild(b); }
+                tr.appendChild(ta); tb.appendChild(tr);
+            });
+            if (!(st.roots || []).length) { const tr = el('tr'); const td = el('td', 'vide', '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); }
+        }
+        async function chargerMontages() {
+            const tb = $('montages'); tb.replaceChildren();
+            let m = null;
+            try { m = await api('/montages'); } catch (e) { const tr = el('tr'); const td = el('td', 'vide', refus(e) ? 'session administrateur requise' : e.message); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); return; }
+            m = m || {};
+            const ligne = (pt, src, nat, cls) => { const tr = el('tr'); tr.appendChild(el('td', 'mono', pt)); tr.appendChild(el('td', 'mono', src)); const tn = el('td'); tn.appendChild(pill(nat, cls)); tr.appendChild(tn); tb.appendChild(tr); };
+            (m.systeme || []).forEach(x => ligne(x.target, x.source + ' · ' + x.fstype + (x.size ? ' · ' + fmt(x.free) + ' libres / ' + fmt(x.size) : ''), 'système' + (x.ro ? ' · lecture' : ''), ''));
+            (m.module || []).forEach(x => ligne(x.target, x.source + ' · ' + x.fstype, 'module' + (x.ro ? ' · lecture' : ' · écriture'), 'cy'));
+            (m.autres || []).forEach(x => ligne(x.target, x.source + ' · ' + x.fstype, 'hors module', 'att'));
+            (m.automount || []).forEach(x => ligne(x.label || x.uuid, 'UUID ' + x.uuid + (x.present ? '' : ' · absent'), 'au démarrage' + (x.rw ? ' · écriture' : ''), x.present ? 'ok' : 'hors'));
+            const sup = $('x-supports'), garde = sup.value; sup.replaceChildren();
+            const o0 = el('option', '', 'Supports montés…'); o0.value = ''; sup.appendChild(o0);
+            (m.module || []).concat(m.autres || []).forEach(x => { const o = el('option', '', x.target); o.value = x.target; sup.appendChild(o); });
+            sup.value = garde;
+        }
+        async function explorer(path) {
+            const box = $('x-list');
+            let d;
+            try { d = await api('/roots/explore?path=' + encodeURIComponent(path || '')); }
+            catch (e) { box.replaceChildren(el('div', 'vide', refus(e) ? 'Session administrateur requise.' : e.message)); return; }
+            if (!d || !Array.isArray(d.entries)) { box.replaceChildren(el('div', 'vide', '—')); return; }
+            rx.path = d.path; rx.parent = d.parent; $('x-crumb').textContent = d.path;
+            box.replaceChildren();
+            if (!d.entries.length) box.appendChild(el('div', 'vide', 'Aucun sous-répertoire.'));
+            d.entries.forEach(x => {
+                const r = el('div', 'xrow ' + (x.interdit ? 'ko' : 'ok') + (rx.choix === x.path ? ' on' : ''));
+                const nm = el('span', 'nm', (x.interdit ? '⛔ ' : '📁 ') + x.name);
+                if (x.interdit) nm.appendChild(el('span', 'rz', 'interdit — ' + x.raison));
+                else { nm.dataset.ouvrir = x.path; nm.title = 'Double-clic : ouvrir'; }
+                r.appendChild(nm);
+                const c = el('span');
+                if (x.racine) c.appendChild(pill('racine', 'ok'));
+                else if (!x.interdit) { const b = el('button', 'btn sm', 'Choisir'); b.type = 'button'; b.dataset.choisir = x.path; b.dataset.nom = x.name; c.appendChild(b); }
+                r.appendChild(c); box.appendChild(r);
+            });
+            annoncer();
+        }
+        $('x-list').addEventListener('click', ev => {
+            const b = ev.target.closest('[data-choisir]');
+            if (b) { rx.choix = b.dataset.choisir; $('x-choix').textContent = rx.choix; if (!$('x-label').value) $('x-label').value = b.dataset.nom.replace(/[^A-Za-z0-9 _.-]/g, '').slice(0, 32); $('x-add').disabled = false; explorer(rx.path); }
+        });
+        $('x-list').addEventListener('dblclick', ev => { const n = ev.target.closest('[data-ouvrir]'); if (n) explorer(n.dataset.ouvrir); });
+        $('x-up').addEventListener('click', () => { if (rx.parent) explorer(rx.parent); });
+        $('x-home').addEventListener('click', () => explorer(''));
+        $('x-supports').addEventListener('change', ev => { if (ev.target.value) explorer(ev.target.value); });
+        $('x-add').addEventListener('click', async () => {
+            if (!rx.choix) return;
+            const label = $('x-label').value.trim(), rw = $('x-rw').checked;
+            if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,31}$/.test(label)) { retourR(false, 'Étiquette : lettres, chiffres, espace . _ - (32 au plus).'); return; }
+            if (!arme($('x-add'), 'Déclarer ' + rx.choix + (rw ? ' en ÉCRITURE : copies et partages pourront y écrire.' : ' en lecture seule.') + ' Cliquez « Confirmer ? ».')) return;
+            try { await api('/roots/add', { method: 'POST', headers: hdrs(), body: JSON.stringify({ label, path: rx.choix, rw }) }); retourR(true, 'Racine « ' + label + ' » déclarée.'); rx.choix = null; $('x-add').disabled = true; $('x-choix').textContent = 'aucun répertoire choisi'; $('x-label').value = ''; await refresh(); explorer(rx.path); }
+            catch (e) { retourR(false, refus(e) ? 'Session administrateur requise.' : e.message); }
+        });
+        $('racines').addEventListener('click', async ev => {
+            const b = ev.target.closest('[data-retirer]'); if (!b) return;
+            if (!arme(b, 'Retirer « ' + b.dataset.retirer + ' » : les fichiers restent, ils cessent seulement d\'être accessibles d\'ici. Cliquez « Confirmer ? ».')) return;
+            try { await api('/roots/delete', { method: 'POST', headers: hdrs(), body: JSON.stringify({ label: b.dataset.retirer }) }); retourR(true, 'Racine retirée.'); await refresh(); explorer(rx.path); }
+            catch (e) { retourR(false, refus(e) ? 'Session administrateur requise.' : e.message); }
+        });
         $('refresh').addEventListener('click', refresh);
 
         // ----- Hauteur annoncée à l'hôte (iframes) -----
@@ -525,6 +648,7 @@
             if (t) setRoot('dst', t);
         });
         loadJobs();
+        if (!DEMO) { chargerMontages(); explorer(''); }
         // Pas d'actualisation onglet masqué, ni en démonstration.
         setInterval(() => { if (!document.hidden && !DEMO) refresh(); }, 15000);
         setInterval(() => { if (!document.hidden && !DEMO) loadJobs(); }, 5000);
