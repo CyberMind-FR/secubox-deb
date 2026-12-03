@@ -60,11 +60,10 @@ def test_sans_session_les_mesures_de_session_sont_des_tirets_pas_des_zeros(nav):
     p.context.close()
 
 
-def test_le_filtre_par_capteur_ne_garde_que_ce_capteur(nav):
+def test_sans_onglets_les_evenements_de_tous_les_capteurs(nav):
+    # #4254 : onglets de filtre par capteur retirés à la demande du propriétaire ; tous les capteurs restent listés.
     p, _, _ = ouvre(nav, {"/api/v1/actor/stats": STATS, "/api/v1/actor/overview": OVERVIEW, "/api/v1/actor/radar": RADAR})
-    p.click("#onglets button[data-f=DPI]")
-    assert "Aucun événement pour ce capteur" in p.inner_text("#events")
-    p.click("#onglets button[data-f=WAF]")
+    assert p.query_selector("#onglets") is None
     assert "ACT-0002" in p.inner_text("#events")
     p.context.close()
 
