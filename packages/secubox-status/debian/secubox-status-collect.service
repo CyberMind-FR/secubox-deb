@@ -24,7 +24,8 @@ UMask=0027
 AppArmorProfile=-secubox-status
 Nice=10
 MemoryMax=128M
-TimeoutStartSec=60
+# #4264 : la première collecte après mise à jour construit les index sur une base déjà grosse (540 Mo sur gk2).
+TimeoutStartSec=1800
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
