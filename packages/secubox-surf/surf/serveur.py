@@ -122,6 +122,35 @@ def _est_manifeste(ct: str, chemin: str) -> bool:
     return (any(t in ct for t in _CT_MEDIA) or c.endswith((".m3u8", ".mpd")))
 
 
+# ROBOTS (#4290). Le relais est public (origines `surf-*`) : les robots d'aperçu de Meta (facebookexternalhit,
+# meta-externalagent) y suivaient ~4 000 liens par heure sur gk2, 2/3 sur /robots.txt, presque tous abandonnés (499)
+# pendant que le relais allait quand même chercher l'amont. Un relais de lecture n'a rien à offrir à un robot :
+# /robots.txt est répondu ICI (tout interdit), et un agent qui se déclare robot est refusé avant toute sortie.
+# Le rendu headless (MARQUEUR_UA) et les navigateurs ne sont jamais concernés.
+_ROBOTS_TXT = b"User-agent: *\nDisallow: /\n"
+_UA_ROBOTS = ("facebookexternalhit", "meta-externalagent", "facebookcatalog", "bot", "crawler", "spider",
+              "slurp", "bingpreview", "embedly", "whatsapp", "telegram", "skypeuripreview", "python-requests",
+              "curl/", "wget/", "go-http-client", "httpx", "scrapy", "headlesschrome")
+_ENTETES_ROBOTS = [("x-robots-tag", "noindex, nofollow, noarchive"), ("cache-control", "public, max-age=86400")]
+
+
+def est_robot(ua: str) -> bool:
+    """Vrai si l'agent se DÉCLARE robot (ou client d'outillage). Jamais pour un agent vide ni pour le rendu headless."""
+    u = (ua or "").lower()
+    if not u or rendu.MARQUEUR_UA.lower() in u:
+        return False
+    return any(m in u for m in _UA_ROBOTS)
+
+
+def reponse_robot(chemin: str, ua: str):
+    """(code, en-têtes, corps) à servir SANS sortir vers l'amont, ou None si la requête suit son cours."""
+    if chemin.split("?", 1)[0] == "/robots.txt":
+        return 200, [("content-type", "text/plain; charset=utf-8")] + _ENTETES_ROBOTS, _ROBOTS_TXT
+    if est_robot(ua):
+        return 403, [("content-type", "text/plain; charset=utf-8")] + _ENTETES_ROBOTS, b"relais en lecture : robots refuses\n"
+    return None
+
+
 async def _lire_corps(receive) -> bytes:
     corps = b""
     while True:
@@ -322,6 +351,12 @@ async def app(scope, receive, send):
         await repond(400, [("content-type", "text/html; charset=utf-8")],
                      _bannette(hote_proxy or "?",
                                "Cette adresse ne nomme aucun site à relayer.", 400))
+        return
+
+    # ROBOTS (#4290) : réponse locale, aucune sortie vers l'amont.
+    _rob = reponse_robot(chemin0, entetes_in.get("user-agent", ""))
+    if _rob is not None:
+        await repond(*_rob)
         return
 
     # PRÉFLIGHT CORS (#1235). Un fetch cross-origine entre hôtes relayés (avec

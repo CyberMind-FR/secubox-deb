@@ -1,3 +1,11 @@
+secubox-surf (1.0.39-1~trixie1) trixie; urgency=medium
+
+  * Robots refusés sans sortie vers l'amont (ref #4290) : /robots.txt répondu localement (Disallow: /),
+    agents qui se déclarent robots (facebookexternalhit, meta-externalagent, *bot, crawler…) en 403
+    avec X-Robots-Tag. Sur gk2, ~90 % des 4 110 requêtes/h du relais venaient des robots Meta.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 10:57:50 +0100
+
 secubox-surf (1.0.38-1~trixie1) trixie; urgency=medium
 
   * Relances bornées (StartLimitBurst=5 en 600 s, RestartSec=15) : plus de boucle sans fin au premier démarrage

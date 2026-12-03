@@ -1,3 +1,10 @@
+secubox-waf-ng (1.76.1-1~trixie1) trixie; urgency=medium
+
+  * Charge de l'API secubox-waf (ref #4290) : relecture de fond des ensembles nft des bans toutes les 120 s
+    au lieu de 30 s (un geste vide toujours le cache) ; relevé stats7j toutes les heures au lieu de 15 min.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 10:57:50 +0100
+
 secubox-waf-ng (1.76.0-1~trixie1) trixie; urgency=medium
 
   * Calculs lourds en tâche de fond, double tampon (#3011) : /history et /bans/history lisent le relevé écrit par la

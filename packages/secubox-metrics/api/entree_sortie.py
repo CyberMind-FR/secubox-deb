@@ -555,15 +555,21 @@ class EntreeSortie:
     def _somme(table: Dict[int, Dict[str, Dict[str, int]]], vhost: Optional[str], a: int, b: int) -> Dict[str, int]:
         tot: Dict[str, int] = {}
         for k in range(a, b):
-            for v, c in table.get(k, {}).items():
-                if vhost is None or v == vhost:
-                    for cle, n in c.items():
-                        tot[cle] = tot.get(cle, 0) + n
+            par = table.get(k)
+            if not par:
+                continue
+            for c in (par.values() if vhost is None else ((par[vhost],) if vhost in par else ())):   # #4290 : accès direct
+                for cle, n in c.items():
+                    tot[cle] = tot.get(cle, 0) + n
         return tot
 
     @staticmethod
     def _serie(table, vhost: Optional[str], cle: str) -> Dict[int, int]:
-        return {k: sum(c.get(cle, 0) for v, c in par.items() if vhost is None or v == vhost) for k, par in table.items()}
+        # #4290 : pour un vhost, accès direct (O(heures)) ; le filtre sur tous les vhosts de chaque heure coûtait
+        # ~8 s de CPU par passe sur gk2 (41 vhosts x 28 séries x heures x vhosts).
+        if vhost is not None:
+            return {k: par[vhost].get(cle, 0) if vhost in par else 0 for k, par in table.items()}
+        return {k: sum(c.get(cle, 0) for c in par.values()) for k, par in table.items()}
 
     @staticmethod
     def _bloc(c: Dict[str, int]) -> Dict[str, Any]:
