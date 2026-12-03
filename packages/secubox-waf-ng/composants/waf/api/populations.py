@@ -25,8 +25,12 @@ import stat
 import tempfile
 import zlib
 from datetime import date, datetime, timezone
-from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
+
+try:
+    from api import tampon as _tampon
+except ImportError:  # standalone
+    import tampon as _tampon
 
 try:  # facultatif : sans lui (ou sans base), classes tirées des lignes seules, pays vides
     import maxminddb as _maxminddb
@@ -1263,42 +1267,19 @@ def rafraichir(dossier: str, cache: str, campagnes_profileur: str, maintenant: f
 
 # ── cache en double tampon ──────────────────────────────────────────────────────────────────────────────────────
 
+def _valide(d: Dict[str, Any]) -> bool:
+    return isinstance(d.get("populations"), list)
+
+
 def lire_cache(chemin: str) -> Optional[Dict[str, Any]]:
     """Le dernier relevé, ou None s'il manque ou est illisible."""
-    try:
-        d = json.loads(Path(chemin).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return d if isinstance(d, dict) and isinstance(d.get("populations"), list) else None
+    return _tampon.lire(chemin, _valide)
 
 
 def ecrire_cache(chemin: str, releve: Dict[str, Any]) -> bool:
-    """Écriture atomique (temporaire du même dossier puis rename), mode 0640. Double tampon (#3011) : un relevé
-    `complet: False` n'écrase pas un relevé `complet: True` de moins de DOUBLE_TAMPON_S. Rend True si écrit."""
-    if releve.get("complet") is False:
-        ancien = lire_cache(chemin)
-        if ancien and ancien.get("complet") is True:
-            a, n = ancien.get("genere_le"), releve.get("genere_le")
-            if isinstance(a, (int, float)) and isinstance(n, (int, float)) and n - a < DOUBLE_TAMPON_S:
-                return False
-    dossier = os.path.dirname(os.path.abspath(chemin))
-    try:
-        os.makedirs(dossier, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix=".populations-", suffix=".tmp", dir=dossier)
-    except OSError:
-        return False
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            os.fchmod(f.fileno(), MODE_CACHE)
-            json.dump(releve, f, ensure_ascii=False, separators=(",", ":"))
-        os.replace(tmp, chemin)
-    except OSError:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        return False
-    return True
+    """Écriture atomique (temporaire du même dossier puis rename), mode 0640. Double tampon (#3011, helper commun #4257) :
+    un relevé `complet: False` n'écrase pas un relevé `complet: True` de moins de DOUBLE_TAMPON_S. Rend True si écrit."""
+    return _tampon.ecrire(chemin, releve, DOUBLE_TAMPON_S, _valide, prefixe=".populations-")
 
 
 # ── point d'entrée du processus de calcul ───────────────────────────────────────────────────────────────────────

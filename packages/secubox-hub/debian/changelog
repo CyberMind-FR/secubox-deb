@@ -1,3 +1,10 @@
+secubox-hub (1.13.15-1~trixie1) trixie; urgency=medium
+
+  * dernier-releve.js / sidebar.js : chargement lent, le dernier relevé s'affiche sans flou ni note et les valeurs
+    fraîches le remplacent ; la note « API injoignable » reste pour la seule panne (ref #4257).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 05:07:30 +0100
+
 secubox-hub (1.13.14-1~trixie1) trixie; urgency=medium
 
   * nginx /shared/ : Cache-Control no-cache (revalidation par ETag) au lieu du cache heuristique ou

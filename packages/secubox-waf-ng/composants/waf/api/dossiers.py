@@ -46,9 +46,10 @@ from fastapi.security import HTTPAuthorizationCredentials
 from secubox_core.auth import SESSION_COOKIE, _validate_token, est_admin_reel, require_jwt, require_lecture
 
 try:
-    from api import populations as _populations, veille_lecture as _veille
+    from api import populations as _populations, tampon as _tampon, veille_lecture as _veille
 except ImportError:  # standalone
     import populations as _populations
+    import tampon as _tampon
     import veille_lecture as _veille
 
 log = logging.getLogger("secubox.waf.dossiers")
@@ -59,6 +60,8 @@ HEURES = 24
 PERIODE_S = 55                    # s : une passe par minute (la boucle de fond tourne toutes les 30 s)
 ECRITURE_S = 300                  # s entre deux écritures de l'état (usure de l'eMMC)
 PERIME_S = 600                    # relevé plus vieux : la page le dit
+VUES_ECRITURE_S = 120             # s entre deux écritures des vues servies (#4257 : lues par le SOC et l'agrégateur)
+DOUBLE_TAMPON_S = 900             # une passe dégradée ne remplace pas des vues complètes de moins de 15 min (#3011)
 REPRISE_OCTETS = 24 * 1024 * 1024  # relus au plus au premier départ
 PASSE_LIGNES, PASSE_OCTETS, PASSE_TOURS = 4000, 1024 * 1024, 4   # par passe de fond
 MAX_SITES = 300                   # sites distincts suivis
@@ -122,6 +125,7 @@ _AUTHWATCH = ("auth_", "leurre:", "leurre_ssh", "leurre_smtp")
 CHEMINS: Dict[str, Path] = {
     "journal": Path("/var/log/secubox/waf/waf-threats.log"),
     "etat": Path("/var/lib/secubox/waf/dossiers.json"),
+    "vues": Path("/var/lib/secubox/waf/dossiers-vues.json"),     # #4257 : vues prêtes, en double tampon (0640 secubox-waf)
     "routes": Path("/etc/secubox/waf/haproxy-routes.json"),
     "vie": Path("/var/cache/secubox/waf/nft-etat.json"),
     "populations": Path("/var/lib/secubox/waf/populations.json"),
@@ -904,7 +908,7 @@ def construire(a: Agregateur, maintenant: float, lu: bool) -> Dict[str, Any]:
 _verrou = threading.Lock()
 _passe = threading.Lock()
 _relecture = threading.Lock()
-_fond: Dict[str, Any] = {"agregateur": None, "vues": None, "ecrit": 0.0}
+_fond: Dict[str, Any] = {"agregateur": None, "vues": None, "ecrit": 0.0, "vues_ecrites": 0.0}
 _relu: Dict[str, Any] = {"cle": None, "vues": None}
 
 
@@ -913,6 +917,24 @@ def _vie(maintenant: float) -> bool:
         return -60 <= maintenant - CHEMINS["vie"].stat().st_mtime <= VIE_MOTEUR_S
     except OSError:
         return False
+
+
+def _complet(vues: Optional[Dict[str, Any]]) -> bool:
+    return bool(vues) and vues["commun"].get("complet") is True
+
+
+def _garder(neuves: Dict[str, Any], en_place: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Double tampon (#3011, #4257) : des vues dégradées ne remplacent pas des vues complètes de moins de DOUBLE_TAMPON_S."""
+    if _complet(neuves) or not _complet(en_place):
+        return neuves
+    if neuves["commun"]["genere_le"] - en_place["commun"]["genere_le"] < DOUBLE_TAMPON_S:
+        return en_place
+    return neuves
+
+
+def _valide_vues(d: Dict[str, Any]) -> bool:
+    v = d.get("vues")
+    return isinstance(v, dict) and all(isinstance(v.get(k), dict) for k in ("commun", "dossiers", "liste"))
 
 
 def rafraichir(maintenant: Optional[float] = None, forcer: bool = False) -> Dict[str, Any]:
@@ -931,40 +953,42 @@ def rafraichir(maintenant: Optional[float] = None, forcer: bool = False) -> Dict
         vues = construire(a, t, lu)
         _fond["agregateur"] = a
         with _verrou:
-            _fond["vues"] = vues
+            vues = _fond["vues"] = _garder(vues, _fond["vues"])
         if forcer or t - _fond["ecrit"] >= ECRITURE_S or t < _fond["ecrit"]:
             if ecrire_etat(CHEMINS["etat"], {**a.e, "lu": lu, "genere_le": int(t)}):
                 _fond["ecrit"] = t
+        if forcer or t - _fond["vues_ecrites"] >= VUES_ECRITURE_S or t < _fond["vues_ecrites"]:
+            releve = {"genere_le": vues["commun"]["genere_le"], "complet": _complet(vues), "vues": vues}
+            if _tampon.ecrire(str(CHEMINS["vues"]), releve, DOUBLE_TAMPON_S, _valide_vues, prefixe=".dossiers-vues-"):
+                _fond["vues_ecrites"] = t
         return vues
 
 
 def vider() -> None:
     """Oublie l'état en mémoire (tests)."""
     with _verrou:
-        _fond.update(agregateur=None, vues=None, ecrit=0.0)
+        _fond.update(agregateur=None, vues=None, ecrit=0.0, vues_ecrites=0.0)
         _relu.update(cle=None, vues=None)
         _routes_memo.clear()
 
 
 def _vues() -> Optional[Dict[str, Any]]:
-    """Les vues de la tâche de fond ; dans un processus qui ne la lance pas (agrégateur), celles du fichier d'état,
-    reconstruites une fois par écriture. None : rien n'a encore été mesuré."""
+    """Les vues de la tâche de fond ; dans un processus qui ne la lance pas (agrégateur), celles du fichier de vues
+    prêtes que la tâche de fond écrit (#4257), relu une fois par écriture. Jamais de calcul ici. None : rien encore."""
     with _verrou:
         if _fond["vues"] is not None:
             return _fond["vues"]
     try:
-        st = CHEMINS["etat"].stat()
+        st = CHEMINS["vues"].stat()
     except OSError:
         return None
     cle = (st.st_mtime_ns, st.st_ino, st.st_size)
-    with _relecture:                   # une seule reconstruction à la fois, les autres attendent son résultat
+    with _relecture:                   # une seule relecture à la fois, les autres attendent son résultat
         with _verrou:
             if _relu["cle"] == cle:
                 return _relu["vues"]
-        brut = _json(CHEMINS["etat"])
-        vues = None
-        if _valide(brut) and _entier(brut.get("genere_le")):
-            vues = construire(Agregateur({k: brut[k] for k in _neuf()}), float(brut["genere_le"]), bool(brut.get("lu")))
+        brut = _tampon.lire(str(CHEMINS["vues"]), _valide_vues)
+        vues = brut["vues"] if brut else None
         with _verrou:
             _relu.update(cle=cle, vues=vues)
         return vues

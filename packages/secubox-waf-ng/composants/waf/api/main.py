@@ -69,6 +69,10 @@ try:
 except ImportError:  # standalone
     import debit as _debit
 try:
+    from api import tampon as _tampon
+except ImportError:  # standalone
+    import tampon as _tampon
+try:
     from api import veille_lecture as _veille
 except ImportError:  # standalone
     import veille_lecture as _veille
@@ -123,38 +127,55 @@ POPULATIONS_DELAI = 540    # s : au-delà, le processus est tué (sous la pério
 RAPPORTS_CACHE = Path(_rapports.CACHE)
 RAPPORTS_PERIODE = 3600
 RAPPORTS_DELAI = 540
-_history_lock = threading.Lock()
 
 
-def _history_cached(max_age: int = 3600) -> dict:
-    """Historique agrégé, servi depuis un cache disque (1 h). Recalcule sous
-    verrou si périmé, en balayant waf-threats.log* (courant + tournés)."""
-    p = Path(HISTORY_CACHE)
+# #4257 : relevés lourds produits par la tâche de fond, en double tampon ; les routes ne font que lire le fichier.
+HISTORIQUE_PERIODE = 3600            # s : balayage de tous les journaux (courant + tournés)
+BANS_HISTORIQUE_CACHE = "/var/lib/secubox/waf/bans-historique.json"
+BANS_HISTORIQUE_PERIODE = 120        # s
+BANS_HISTORIQUE_FENETRES = (1, 6, 24, 72, 168, 744)   # heures précalculées ; une demande prend la plus petite qui la couvre
+BANS_HISTORIQUE_MAX = 1000
+STATS_CACHE = "/var/lib/secubox/waf/stats-chaudes.json"   # dernières stats chaudes, relues au démarrage à froid
+STATS_ECRITURE_S = 300               # s entre deux écritures (usure de l'eMMC)
+DOUBLE_TAMPON_S = 3600               # une passe dégradée ne remplace pas un relevé complet de moins d'1 h (#3011)
 
-    def _frais():
+
+def _historique_valide(d: dict) -> bool:
+    return isinstance(d.get("jours"), dict) or isinstance(d.get("fenetres"), list)
+
+
+def _rafraichir_historique(maintenant: Optional[float] = None) -> bool:
+    """Producteur (tâche de fond seulement) : balaie waf-threats.log* et écrit le relevé. True si écrit."""
+    t = time.time() if maintenant is None else maintenant
+    chemins = sorted(_glob.glob(THREATS_LOG + "*"))
+    data = dict(_agreger_historique(chemins, fin=t))
+    data["genere_le"] = int(t)
+    data["complet"] = bool(chemins) and all(os.access(c, os.R_OK) for c in chemins)
+    return _tampon.ecrire(HISTORY_CACHE, data, DOUBLE_TAMPON_S, _historique_valide, prefixe=".waf-history-")
+
+
+def _historique_du() -> bool:
+    """Le relevé manque ou a dépassé sa période : la tâche de fond le refait."""
+    try:
+        return time.time() - os.stat(HISTORY_CACHE).st_mtime >= HISTORIQUE_PERIODE
+    except OSError:
+        return True
+
+
+def _history_lu() -> dict:
+    """Le dernier relevé de l'historique, tel quel, avec son âge ; jamais un balayage ici. Pas encore calculé : la forme
+    vide (aucun fichier lu) annoncée `disponible: False`, jamais des zéros présentés comme mesurés."""
+    d = _tampon.lire(HISTORY_CACHE, _historique_valide)
+    if d is None:
+        return {**_agreger_historique([]), "disponible": False, "age_s": None, "motif": "pas encore calculé"}
+    age = _tampon.age(d)
+    if age is None:
         try:
-            return p.exists() and (time.time() - p.stat().st_mtime) < max_age
+            age = max(0, int(time.time() - os.stat(HISTORY_CACHE).st_mtime))
         except OSError:
-            return False
+            age = None
+    return {**d, "disponible": True, "age_s": age}
 
-    if _frais():
-        try:
-            return json.loads(p.read_text())
-        except (OSError, ValueError):
-            pass
-    with _history_lock:
-        if _frais():
-            try:
-                return json.loads(p.read_text())
-            except (OSError, ValueError):
-                pass
-        data = _agreger_historique(sorted(_glob.glob(THREATS_LOG + "*")))
-        try:
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(json.dumps(data))
-        except OSError:
-            pass
-        return data
 
 # Phase 7+ (#509) — disk-persisted counters + log byte position for
 # the double-buffered cache.  Survives aggregator restart, populated
@@ -1041,6 +1062,11 @@ def _refresh_warm_caches() -> dict:
         _warm["last_refresh"] = time.time()
         _warm["refresh_count"] += 1
         _warm["refresh_duration_ms"] = duration_ms
+        ecrire = time.time() - _warm.get("stats_ecrites", 0.0) >= STATS_ECRITURE_S
+    if ecrire and _tampon.ecrire(STATS_CACHE, {"genere_le": int(time.time()), "complet": True, "stats": new_stats},
+                                 DOUBLE_TAMPON_S, lambda d: isinstance(d.get("stats"), dict), prefixe=".stats-chaudes-"):
+        with _warm_lock:
+            _warm["stats_ecrites"] = time.time()
     return {
         "duration_ms": duration_ms,
         "alerts": len(new_alerts),
@@ -1157,6 +1183,7 @@ async def _warm_loop():
     dernier_sites_php = dernier_php = dernier_leurres = derniere_purge = dernier_stats7j = dernier_filtres_ia = dernier_populations = dernier_dossiers = 0.0
     _leurres_panne = _dossiers_panne = _activite_panne = ""
     dernier_activite = dernier_rapports = dernier_deception = dernier_debit = 0.0
+    dernier_bans_hist = 0.0
     while True:
         if time.time() - dernier_debit >= _debit.PERIODE_S:   # #4179 : relevé du compteur de requêtes de sbxwaf
             try:
@@ -1169,6 +1196,17 @@ async def _warm_loop():
         except Exception:
             # Swallow — next tick will retry. Logging would spam.
             pass
+        if time.time() - dernier_bans_hist >= BANS_HISTORIQUE_PERIODE:   # #4257 : attaquants suivis, par fenêtre
+            try:
+                await asyncio.to_thread(_rafraichir_bans_historique)
+            except Exception as e:  # noqa: BLE001 — le relevé précédent reste servi avec son âge
+                log.warning("bans/history : calcul en échec : %s", e)
+            dernier_bans_hist = time.time()
+        if await asyncio.to_thread(_historique_du):                  # #4257 : historique de tous les journaux, 1 h
+            try:
+                await asyncio.to_thread(_rafraichir_historique)
+            except Exception as e:  # noqa: BLE001 — le relevé précédent reste servi avec son âge
+                log.warning("historique : calcul en échec : %s", e)
         if time.time() - dernier_dossiers >= _dossiers.PERIODE_S:   # #3963 : agrégat par site, seuls les octets neufs sont lus
             try:
                 await asyncio.to_thread(_dossiers.rafraichir)
@@ -1273,13 +1311,14 @@ require_lecture_ai = require_lecture_ou_compte("ai-lecture")
 @app.get("/history", dependencies=[Depends(require_lecture)])
 async def waf_history():
     """Tendances des menaces par jour + top attaquants persistants, sur toute la
-    fenêtre de rétention des logs (courant + tournés). Cache disque 1 h."""
+    fenêtre de rétention des logs (courant + tournés). Relevé de la tâche de fond
+    (#4257, 1 h) lu tel quel avec son âge : jamais de balayage dans la requête."""
     return await asyncio.to_thread(_history_avec_debit)
 
 
 def _history_avec_debit() -> dict:
     """#4179 : chaque tranche de 24 h porte aussi le débit de requêtes analysées (None si non couverte)."""
-    data = dict(_history_cached())
+    data = _history_lu()
     fen = data.get("fenetres")
     if isinstance(fen, list) and fen:
         deb = _debit.fenetres(float(fen[-1]["fin"]), len(fen), float(data.get("fenetre_s") or 86400))
@@ -1944,14 +1983,14 @@ async def get_stats():
         out["source"] = "warm-cache"
         return out
 
-    # Cold start: warm task hasn't completed yet. Compute once on this
-    # request thread so the dashboard sees real data immediately, then
-    # the background loop takes over.
-    stats = await asyncio.to_thread(
-        lambda: _decorate_dashboard_stats(_get_threat_stats())
-    )
-    stats["source"] = "cold-start"
-    return stats
+    # Démarrage à froid (#4257) : jamais de balayage dans la requête. Les dernières stats chaudes écrites par la
+    # tâche de fond (double tampon), avec leur âge ; à défaut, « pas encore calculé ».
+    d = await asyncio.to_thread(_tampon.lire, STATS_CACHE, lambda x: isinstance(x.get("stats"), dict))
+    if d is None:
+        return {"disponible": False, "source": "pas-encore-calcule", "cache_last_run": None}
+    out = dict(d["stats"])
+    out.update(source="dernier-releve", cache_last_run=d.get("genere_le"), age_s=_tampon.age(d))
+    return out
 
 
 def _slice_alerts(alerts: List[dict], limit: int, aggregate: bool) -> dict:
@@ -2020,9 +2059,9 @@ async def get_alerts(limit: int = Query(50, ge=1, le=500), aggregate: bool = Fal
     with _warm_lock:
         raw = _warm["alerts_raw"]
     if raw is None:
-        # Cold start — tail-read once.
-        raw = await asyncio.to_thread(_read_alerts_raw)
-    return _slice_alerts(raw or [], limit, aggregate)
+        # Démarrage à froid (#4257) : la tâche de fond lit le journal, jamais la requête.
+        return {**_slice_alerts([], limit, aggregate), "disponible": False, "motif": "pas encore calculé"}
+    return _slice_alerts(raw, limit, aggregate)
 
 
 @app.get("/bans", dependencies=[Depends(require_lecture_ai)])
@@ -2040,25 +2079,24 @@ async def get_bans():
     return {"bans": bans, "total": len(bans), "application": appl}
 
 
-def _aggregate_threats(hours: int, limit: int) -> List[dict]:
-    """Walk waf-threats.log and aggregate per-IP within the last N hours.
+def _aggregate_threats_fenetres(fenetres, limit: int, maintenant: Optional[datetime] = None) -> Dict[int, List[dict]]:
+    """Walk waf-threats.log ONCE and aggregate per-IP for each window (hours) of `fenetres`.
 
-    Returns the top `limit` source IPs ordered by hit count. Each entry
-    carries first-seen / last-seen / top categories / max severity so the
-    UI can show 'silence but track' status even after the nft ban
-    expired (active ban set in `currently_banned`)."""
+    Each entry carries first-seen / last-seen / top categories / max severity so the
+    UI can show 'silence but track' status even after the nft ban expired.
+    Producteur de la tâche de fond seulement (#4257) : jamais appelé par une route."""
     log_path = Path(THREATS_LOG)
+    fenetres = sorted(set(int(h) for h in fenetres))
     if not log_path.exists():
-        return []
-
-    cutoff = datetime.utcnow() - timedelta(hours=hours)
-    cutoff_iso = cutoff.isoformat() + "Z"
+        return {h: [] for h in fenetres}
+    fin = maintenant or datetime.utcnow()
+    coupures = {h: (fin - timedelta(hours=h)).isoformat() + "Z" for h in fenetres}
+    plus_ancienne = coupures[fenetres[-1]]
 
     sev_rank = {"critical": 4, "high": 3, "medium": 2, "low": 1}
-    by_ip: dict = {}
+    par_fenetre: Dict[int, dict] = {h: {} for h in fenetres}
 
-    # Reading the whole log keeps the request simple ; threats.log is rotated
-    # by logrotate so this stays bounded. For very large logs we tail by size.
+    # threats.log is rotated by logrotate ; for very large logs we tail by size.
     raw_lines = _read_log_tail(log_path, max_bytes=8 * 1024 * 1024)
     for raw in raw_lines:
         try:
@@ -2066,55 +2104,84 @@ def _aggregate_threats(hours: int, limit: int) -> List[dict]:
         except Exception:
             continue
         ts = e.get("timestamp", "")
-        if ts < cutoff_iso:
+        if not isinstance(ts, str) or ts < plus_ancienne:
             continue
-        # mitm WAF writes the source IP as "client_ip" ; the in-process WAF
-        # writes it as "ip". Accept both so this works no matter which path
-        # produced the entry.
+        # mitm WAF writes the source IP as "client_ip" ; the in-process WAF writes it as "ip".
         ip = e.get("client_ip") or e.get("ip")
         if not ip:
             continue
-        # Trafic interne (loopback/privé) fondu sous « local » : ce n'est pas
-        # un attaquant, il ne doit pas trôner dans le top (cf. sbxwaf #1163).
+        # Trafic interne (loopback/privé) fondu sous « local » (cf. sbxwaf #1163).
         ip = bucket_ip(ip)
-        rec = by_ip.setdefault(ip, {
-            "ip": ip,
-            "count": 0,
-            "first_seen": ts,
-            "last_seen": ts,
-            "categories": {},
-            "severity_max": "low",
-            "sample_path": e.get("path", ""),
-        })
-        rec["count"] += 1
-        if ts < rec["first_seen"]:
-            rec["first_seen"] = ts
-        if ts > rec["last_seen"]:
-            rec["last_seen"] = ts
-            rec["sample_path"] = e.get("path", "")
         cat = e.get("category") or "unknown"
-        rec["categories"][cat] = rec["categories"].get(cat, 0) + 1
         sev = e.get("severity") or "low"
-        if sev_rank.get(sev, 0) > sev_rank.get(rec["severity_max"], 0):
-            rec["severity_max"] = sev
+        for h in fenetres:
+            if ts < coupures[h]:
+                continue
+            rec = par_fenetre[h].setdefault(ip, {
+                "ip": ip, "count": 0, "first_seen": ts, "last_seen": ts,
+                "categories": {}, "severity_max": "low", "sample_path": e.get("path", ""),
+            })
+            rec["count"] += 1
+            if ts < rec["first_seen"]:
+                rec["first_seen"] = ts
+            if ts > rec["last_seen"]:
+                rec["last_seen"] = ts
+                rec["sample_path"] = e.get("path", "")
+            rec["categories"][cat] = rec["categories"].get(cat, 0) + 1
+            if sev_rank.get(sev, 0) > sev_rank.get(rec["severity_max"], 0):
+                rec["severity_max"] = sev
 
-    # Cross-reference active nft bans so the UI can mark "currently
-    # silenced (drop) vs only tracked".
-    active = set()
+    out: Dict[int, List[dict]] = {}
+    for h, by_ip in par_fenetre.items():
+        lignes = []
+        for rec in by_ip.values():
+            cats = sorted(rec["categories"].items(), key=lambda kv: kv[1], reverse=True)
+            rec["top_categories"] = [{"category": c, "count": n} for c, n in cats[:3]]
+            del rec["categories"]
+            lignes.append(rec)
+        lignes.sort(key=lambda r: r["count"], reverse=True)
+        out[h] = lignes[:limit]
+    return out
+
+
+def _aggregate_threats(hours: int, limit: int) -> List[dict]:
+    """Une seule fenêtre (compatibilité des appelants hors route) ; `currently_banned` posé depuis le cache chaud."""
+    return _marquer_bannies(_aggregate_threats_fenetres([hours], limit)[hours])
+
+
+def _marquer_bannies(rows: List[dict]) -> List[dict]:
+    """`currently_banned` d'après l'ensemble nft du cache chaud (lecture mémoire, aucun appel nft)."""
     with _warm_lock:
         bans = _warm.get("bans")
-    if bans:
-        active = {b.get("ip") for b in bans if b.get("ip")}
+    active = {b.get("ip") for b in (bans or []) if b.get("ip")}
+    return [dict(r, currently_banned=r.get("ip") in active) for r in rows]
 
-    out = []
-    for rec in by_ip.values():
-        cats = sorted(rec["categories"].items(), key=lambda kv: kv[1], reverse=True)
-        rec["top_categories"] = [{"category": c, "count": n} for c, n in cats[:3]]
-        rec["currently_banned"] = rec["ip"] in active
-        del rec["categories"]
-        out.append(rec)
-    out.sort(key=lambda r: r["count"], reverse=True)
-    return out[:limit]
+
+def _bans_historique_valide(d: dict) -> bool:
+    return isinstance(d.get("fenetres"), dict)
+
+
+def _rafraichir_bans_historique(maintenant: Optional[float] = None) -> bool:
+    """Producteur (#4257) : un seul balayage pour toutes les fenêtres, écrit en double tampon. True si écrit."""
+    t = time.time() if maintenant is None else maintenant
+    lisible = os.access(THREATS_LOG, os.R_OK)
+    par = _aggregate_threats_fenetres(BANS_HISTORIQUE_FENETRES, BANS_HISTORIQUE_MAX,
+                                      datetime.fromtimestamp(t, tz=timezone.utc).replace(tzinfo=None))
+    releve = {"genere_le": int(t), "complet": lisible, "fenetres": {str(h): rows for h, rows in par.items()}}
+    return _tampon.ecrire(BANS_HISTORIQUE_CACHE, releve, DOUBLE_TAMPON_S, _bans_historique_valide, prefixe=".bans-historique-")
+
+
+def _bans_historique_lu(hours: int, limit: int) -> dict:
+    """Lecture seule du relevé : la plus petite fenêtre précalculée qui couvre `hours`."""
+    fen = next((h for h in BANS_HISTORIQUE_FENETRES if h >= hours), BANS_HISTORIQUE_FENETRES[-1])
+    d = _tampon.lire(BANS_HISTORIQUE_CACHE, _bans_historique_valide)
+    if d is None:
+        return {"window_hours": fen, "total_ips": 0, "tracked": [], "disponible": False, "motif": "pas encore calculé",
+                "genere_le": None, "age_s": None}
+    rows = d["fenetres"].get(str(fen))
+    rows = _marquer_bannies(rows[:limit] if isinstance(rows, list) else [])
+    return {"window_hours": fen, "total_ips": len(rows), "tracked": rows, "disponible": True,
+            "genere_le": d.get("genere_le"), "age_s": _tampon.age(d)}
 
 
 @app.get("/bans/history", dependencies=[Depends(require_lecture)])
@@ -2130,12 +2197,8 @@ async def get_bans_history(hours: int = 24, limit: int = 100):
         hours = 24
     if limit < 1 or limit > 1000:
         limit = 100
-    rows = await asyncio.to_thread(_aggregate_threats, hours, limit)
-    return {
-        "window_hours": hours,
-        "total_ips": len(rows),
-        "tracked": rows,
-    }
+    # #4257 : relevé de la tâche de fond (toutes les 2 min), jamais de balayage du journal dans la requête.
+    return await asyncio.to_thread(_bans_historique_lu, hours, limit)
 
 
 class BanRequest(BaseModel):

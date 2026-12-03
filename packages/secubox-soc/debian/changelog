@@ -1,3 +1,11 @@
+secubox-soc (1.25.0-1~trixie1) trixie; urgency=medium
+
+  * /situations calculé par un fil de fond chaque minute, en double tampon (vues administrateur et lecteur) ;
+    la route rend le dernier relevé avec son âge, jamais un calcul ; WAF lu dans ses fichiers de relevé
+    (dossiers-vues.json, populations.json) au lieu de son socket ; Depends secubox-waf-ng >= 1.76.0 (ref #4257).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 05:07:30 +0100
+
 secubox-soc (1.24.6-1~trixie1) trixie; urgency=medium
 
   * Build : contrôle visudo du sudoers journal-sobre laissé au postinst quand le visudo de l'hôte ignore
