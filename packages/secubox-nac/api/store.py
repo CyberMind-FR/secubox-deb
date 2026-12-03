@@ -22,6 +22,7 @@ import json
 import logging
 import os
 import re
+import contextlib
 import sqlite3
 import threading
 import time
@@ -133,6 +134,9 @@ class DeviceStore:
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
+        # #4262 : WAL borné (un WAL de 9,5 Mo restait sur l'eMMC de gk2).
+        self._conn.execute("PRAGMA journal_size_limit=4194304")
+        self._differe = 0
         self._conn.executescript(_SCHEMA)
         self._migrate_columns()
         self._conn.commit()
@@ -150,6 +154,30 @@ class DeviceStore:
         for col, decl in (("interface", "TEXT"), ("os", "TEXT"), ("os_source", "TEXT"), ("device_subtype", "TEXT"), ("mac_random", "INTEGER DEFAULT 0"), ("services", "TEXT"), ("bonjour_name", "TEXT")):
             if col not in have:
                 self._conn.execute(f"ALTER TABLE devices ADD COLUMN {col} {decl}")
+
+    # #4262 : un seul commit par cycle de collecte. Hors d'un `lot()`, chaque écriture est validée aussitôt (comportement inchangé) ;
+    # dans un `lot()`, la validation est reportée à la sortie (un fsync et une seule recopie des pages dans le WAL au lieu de ~850).
+    def _commit(self) -> None:
+        if not self._differe:
+            self._conn.commit()
+
+    @contextlib.contextmanager
+    def lot(self):
+        with self._lock:
+            self._differe += 1
+        try:
+            yield self
+        finally:
+            with self._lock:
+                self._differe -= 1
+                if not self._differe:
+                    self._conn.commit()
+
+    def checkpoint(self) -> None:
+        """#4262 : ramène le WAL à zéro octet (TRUNCATE) ; sans effet si un lecteur le retient encore."""
+        with self._lock:
+            if not self._differe:
+                self._conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     def close(self) -> None:
         with self._lock:
@@ -213,7 +241,7 @@ class DeviceStore:
         )
         with self._lock:
             self._conn.execute(sql, values)
-            self._conn.commit()
+            self._commit()
 
     def set_detection(self, mac: str, *, os: str | None, os_source: str | None, device_subtype: str | None, mac_random: bool) -> None:
         """Enregistre la détection passive d'OS / de type fin (#2236). CONTRAIREMENT à `upsert`, une valeur absente REMPLACE : une conclusion dont la
@@ -223,7 +251,7 @@ class DeviceStore:
         with self._lock:
             self._conn.execute("UPDATE devices SET os=?, os_source=?, device_subtype=?, mac_random=? WHERE mac=?",
                                (os, os_source if os else None, device_subtype, 1 if mac_random else 0, mac))
-            self._conn.commit()
+            self._commit()
 
     def set_services(self, mac: str, services: list, nom: str | None) -> None:
         """#2440 : services Bonjour (JSON) et nom annoncé. Une valeur absente REMPLACE : un service disparu ne doit pas survivre."""
@@ -231,7 +259,7 @@ class DeviceStore:
         with self._lock:
             self._conn.execute("UPDATE devices SET services=?, bonjour_name=? WHERE mac=?",
                                (json.dumps(list(services), ensure_ascii=False) if services else None, nom or None, mac))
-            self._conn.commit()
+            self._commit()
 
     def get(self, mac: str) -> dict | None:
         with self._lock:
@@ -290,7 +318,7 @@ class DeviceStore:
                 "INSERT INTO device_history (mac, ts, event, detail) VALUES (?, ?, ?, ?)",
                 (mac, int(time.time()), event, detail),
             )
-            self._conn.commit()
+            self._commit()
 
     def history(self, mac: str | None = None, limit: int = 200) -> list:
         with self._lock:
@@ -338,7 +366,7 @@ class DeviceStore:
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (group_id, name, description, color, icon, now, now),
             )
-            self._conn.commit()
+            self._commit()
         return {
             "id": group_id, "name": name, "description": description,
             "color": color, "icon": icon, "created_at": now, "updated_at": now,
@@ -350,7 +378,7 @@ class DeviceStore:
             self._conn.execute(
                 "UPDATE devices SET group_id = NULL WHERE group_id = ?", (group_id,)
             )
-            self._conn.commit()
+            self._commit()
 
     def assign_group(self, mac: str, group_id: str | None) -> None:
         """Assign (or clear, if `group_id` is None) the group for `mac`."""
@@ -358,7 +386,7 @@ class DeviceStore:
             self._conn.execute(
                 "UPDATE devices SET group_id = ? WHERE mac = ?", (group_id, mac)
             )
-            self._conn.commit()
+            self._commit()
 
     def group_members(self, group_id: str) -> list:
         with self._lock:

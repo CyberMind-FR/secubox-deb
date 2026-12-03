@@ -20,6 +20,7 @@ Pure stdlib + local package imports only — no FastAPI import here.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import time
 
@@ -36,6 +37,11 @@ from .presence.wan import collect_wan
 from .store import DeviceStore
 
 logger = logging.getLogger("secubox.nac.collector")
+
+
+# #4262 : last_seen persisté au plus toutes les 5 min par appareil inchangé ; WAL ramené à zéro toutes les 10 passes.
+LAST_SEEN_PERIODE = 300
+CHECKPOINT_TOUS_LES = 10
 
 
 class Collector:
@@ -80,6 +86,10 @@ class Collector:
         # its `seen_countries` novelty memory actually span cycles instead
         # of resetting (and re-emailing) on every tick.
         self._alert_state: dict = {}
+        # #4262 : dernière écriture par appareil, {mac: (signature, last_seen écrit)} ; un appareil inchangé n'est réécrit
+        # que pour rafraîchir last_seen, au plus toutes les LAST_SEEN_PERIODE secondes (la vue mémoire garde l'heure exacte).
+        self._ecrit: dict = {}
+        self._cycles = 0
 
     def _dns_domaines(self) -> dict:
         """Domaines DNS par adresse, relus au plus toutes les 10 minutes ; un fournisseur défaillant donne le dernier résultat connu (ou rien)."""
@@ -94,23 +104,56 @@ class Collector:
                 logger.warning("collector: dns_provider failed", exc_info=True)
         return self._dns_cache
 
-    def _detecter(self, mac: str, dev: dict, enriched: dict, vendor, dns: dict) -> None:
-        """#2236 : OS et type fin par preuves passives (osdetect) ; chaque conclusion porte sa source."""
+    def _detecter(self, mac: str, dev: dict, enriched: dict, vendor, dns: dict, ecrire: bool = True) -> None:
+        """#2236 : OS et type fin par preuves passives (osdetect) ; chaque conclusion porte sa source.
+        #4262 : `ecrire=False` calcule seulement ; l'écriture se fait par `_ecrire_detection` si quelque chose a changé."""
         ev = DeviceEvidence(hostname=dev.get("hostname") or None, vendor=vendor, mac=mac, dns_domains=dns.get(dev.get("ip") or "", []),
                             is_openwrt=bool(enriched.get("is_openwrt")), is_secubox=bool(enriched.get("is_secubox")),
                             mdns=list(dev.get("bonjour_types") or []))
         d = detecter(ev)
+        enriched.update(os=d["os"], os_source=d["os_source"], device_subtype=d["device_subtype"], mac_random=int(mac_aleatoire(mac)))
+        if ecrire:
+            self._ecrire_detection(mac, dev, enriched)
+
+    def _ecrire_detection(self, mac: str, dev: dict, enriched: dict) -> None:
         try:   # #2440 : services et nom annoncés par Bonjour (la preuve disparue remplace)
             self.store.set_services(mac, dev.get("services") or [], dev.get("bonjour_name"))
         except Exception:  # noqa: BLE001
             logger.warning("collector: set_services failed for %s", mac, exc_info=True)
         try:
-            self.store.set_detection(mac, os=d["os"], os_source=d["os_source"], device_subtype=d["device_subtype"], mac_random=mac_aleatoire(mac))
+            self.store.set_detection(mac, os=enriched["os"], os_source=enriched["os_source"], device_subtype=enriched["device_subtype"],
+                                     mac_random=bool(enriched["mac_random"]))
         except Exception:  # noqa: BLE001
             logger.warning("collector: set_detection failed for %s", mac, exc_info=True)
-        enriched.update(os=d["os"], os_source=d["os_source"], device_subtype=d["device_subtype"], mac_random=int(mac_aleatoire(mac)))
+
+    @staticmethod
+    def _signature(enriched: dict, dev: dict) -> str:
+        """#4262 : tout ce qu'une écriture porterait, sauf les horodatages."""
+        import json
+        sig = {k: v for k, v in enriched.items() if k not in ("first_seen", "last_seen")}
+        sig["_services"] = dev.get("services") or []
+        sig["_bonjour"] = dev.get("bonjour_name")
+        return json.dumps(sig, sort_keys=True, default=str)
 
     def cycle_once(self) -> None:
+        """#4262 : une passe = un seul commit par base (lot), puis checkpoint TRUNCATE périodique du WAL."""
+        lots = [self.store.lot()]
+        if self.presence_store is not None and hasattr(self.presence_store, "lot"):
+            lots.append(self.presence_store.lot())
+        with contextlib.ExitStack() as pile:
+            for lot in lots:
+                pile.enter_context(lot)
+            self._cycle()
+        self._cycles += 1
+        if self._cycles % CHECKPOINT_TOUS_LES == 0:
+            for st in (self.store, self.presence_store):
+                try:
+                    if st is not None and hasattr(st, "checkpoint"):
+                        st.checkpoint()
+                except Exception:  # noqa: BLE001 - un checkpoint manqué n'arrête pas la collecte
+                    logger.warning("collector: checkpoint failed", exc_info=True)
+
+    def _cycle(self) -> None:
         """Run one discover -> enrich -> upsert cycle, synchronously.
 
         A MAC not already present in the store is treated as a new
@@ -191,8 +234,15 @@ class Collector:
                 enriched["device_type"] = device_type
                 enriched["risk_score"] = score
                 enriched["risk_level"] = level
-            self.store.upsert(enriched)
-            self._detecter(mac, dev, enriched, vendor, dns)
+            # #4262 : on n'écrit que si quelque chose a changé, ou pour rafraîchir last_seen toutes les LAST_SEEN_PERIODE s.
+            self._detecter(mac, dev, enriched, vendor, dns, ecrire=False)
+            sig = self._signature(enriched, dev)
+            precedent = self._ecrit.get(mac)
+            ecrire = is_new or precedent is None or precedent[0] != sig or now - precedent[1] >= LAST_SEEN_PERIODE
+            if ecrire:
+                self.store.upsert(enriched)
+                self._ecrire_detection(mac, dev, enriched)
+                self._ecrit[mac] = (sig, now)
 
             if is_new:
                 self.store.record_event(mac, "client_joined", hostname or "")

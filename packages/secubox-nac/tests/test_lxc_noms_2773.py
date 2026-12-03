@@ -92,5 +92,5 @@ def test_le_fichier_ecrit_ne_contient_que_noms_et_adresses(deux_racines, tmp_pat
 def test_le_service_peut_lire_les_deux_dossiers_et_le_script_est_livre():
     compile(SBIN.read_text(), str(SBIN), "exec")
     unite = (SBIN.parents[1] / "debian" / "secubox-nac-lxc-names.service").read_text()
-    assert "ReadOnlyPaths=/var/lib/lxc /data/lxc" in unite, "le bac à sable laisse déjà lire les deux"
+    assert "ReadOnlyPaths=-/var/lib/lxc -/data/lxc" in unite, "le bac à sable laisse déjà lire les deux"
     assert "secubox-nac-lxc-names" in (SBIN.parents[1] / "debian" / "rules").read_text()
