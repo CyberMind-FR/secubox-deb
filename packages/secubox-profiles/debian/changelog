@@ -1,3 +1,9 @@
+secubox-profiles (0.29.7-1~trixie1) trixie; urgency=medium
+
+  * publish passe à la demande (politique + migration postinst d'un manifeste sans lifecycle) : son API est servie par l'agrégateur, publish.sock n'a aucun consommateur (ref #4258).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 04:59:24 +0100
+
 secubox-profiles (0.29.6-1~trixie1) trixie; urgency=medium
 
   * /module/{id} porte la raison hors_profil ou epingle_off et le drapeau hors_profil (ref #3516).
