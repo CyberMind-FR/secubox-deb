@@ -1,3 +1,9 @@
+secubox-kiosk (1.2.5-1~trixie1) trixie; urgency=medium
+
+  * secubox-plymouth passe de Depends à Recommends : sur une box sans écran (gk2), plymouth lançait update-initramfs et remplissait /boot vfat (ref #4278).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Thu, 03 Dec 2026 06:31:03 +0100
+
 secubox-kiosk (1.2.4-1~trixie1) trixie; urgency=medium
 
   * Veille du kiosque en option (désactivée par défaut) : dé 3D puis gel de Chromium après ecran_min, arrêt après arret_min, réveil au clavier/souris/tactile, reconnexion automatique (ref #3489).

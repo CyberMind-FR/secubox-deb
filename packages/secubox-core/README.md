@@ -370,3 +370,11 @@ gardes réseau (`gitea-ssh-garde-maj`, `wan-link-guard`, `realip`, `mobile-suivi
 `masquer-jetons-journaux`), veilles de survie (`aggregator-watchdog`, `health-doctor-runner`,
 `healthbump`, `dirs-guard`, `minuteries-garde`, `p2p-mesh-liveness`, `ui-health`, `lyrion-watchdog`,
 `ytsas-conserve`, `torrent-conserve`, `garde-passage`).
+
+## Espace /boot et box sans écran (#4278)
+
+`/usr/share/initramfs-tools/hooks/secubox-boot-espace` tourne dans `mkinitramfs` avant l'écriture de l'initrd.
+Si `/boot` n'a pas 2 x la taille de l'initrd courant (vfat : copie `.dpkg-bak` + `.new`, sans lien physique ;
+1 x hors vfat ou si la copie existe déjà), il échoue avec un message clair : `update-initramfs` s'arrête,
+`/boot` reste intact. Libérer `/boot` puis `dpkg --configure -a`. Box sur initrd fait main (#3093) :
+`update_initramfs=no` dans `/etc/initramfs-tools/update-initramfs.conf`. Contournement : `SECUBOX_BOOT_ESPACE=ignorer`.

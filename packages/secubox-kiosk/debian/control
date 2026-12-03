@@ -10,12 +10,11 @@ Rules-Requires-Root: no
 Package: secubox-kiosk
 Architecture: all
 Depends: ${misc:Depends},
-         secubox-plymouth,
          bash,
          python3 (>= 3.11),
          systemd,
          secubox-premier-pas
-Recommends: secubox-console, x11-xserver-utils
+Recommends: secubox-console, x11-xserver-utils, secubox-plymouth
 Description: SecuBox GUI kiosk — installation and setup tool
  Provides secubox-kiosk-setup, which installs a minimal GUI (X11 or
  Wayland) with Chromium fullscreen on the SecuBox WebUI, creates the
