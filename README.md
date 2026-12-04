@@ -97,17 +97,28 @@ Packages are built as `~trixie1` and published in the `trixie` suite of
 | **Being tested** | DPI classification (nDPId), self-provisioning of boards (Auto-Load), lighter profiles (`minimal`, `lite`) | A fresh x86 install still uses about 3 GB of RAM: making the default lighter, with the same features, is the next priority. |
 | **Design only** | Zone-based firewall (per port and per device), automatic peering of freshly prepared boards | Not coded or not deployed yet. |
 
-## ⚡ Quick Start
+## ⚡ Quick Start — Essayer en 1 commande (VirtualBox)
 
-**Fastest path — a VM on your own machine, no hardware needed.**
+**No git clone, no hardware: one launcher file + the image, on any VirtualBox 7 host (x86-64).**
+The launcher downloads the image from the release, checks its SHA256, creates and boots the VM.
+
+Linux / macOS (Intel):
 
 ```bash
-git clone https://github.com/CyberMind-FR/secubox-deb.git
-cd secubox-deb
-./image/create-vbox-vm.sh --download      # downloads the latest amd64 image, creates & boots the VM
+curl -fsSLO https://github.com/CyberMind-FR/secubox-deb/releases/latest/download/secubox-vbox.sh
+bash secubox-vbox.sh test
 ```
 
-Then open **https://localhost:9443** and log in with `admin` / `secubox`.
+Windows (PowerShell):
+
+```powershell
+Invoke-WebRequest https://github.com/CyberMind-FR/secubox-deb/releases/latest/download/secubox-vbox.ps1 -OutFile secubox-vbox.ps1
+powershell -ExecutionPolicy Bypass -File .\secubox-vbox.ps1 test
+```
+
+`test` boots a ready image (`--profil minimal|mobile|lite`); `install` boots the installer ISO on an empty 20 GB
+disk. Then open **https://127.0.0.1:9443** and log in with `admin` / `secubox` (SSH: `ssh -p 2222 root@127.0.0.1`,
+password `secubox`). Details: [docs/VIRTUALBOX-RAPIDE.md](docs/VIRTUALBOX-RAPIDE.md).
 
 > Change that password before the box ever sees a network it does not own.
 
