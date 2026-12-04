@@ -57,16 +57,6 @@ jobs:
           sudo apt-get clean
           df -h
 
-      - name: Download package artifacts
-        if: github.event_name == 'workflow_run'
-        uses: actions/download-artifact@v4
-        with:
-          name: secubox-debs-all
-          path: output/debs/
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ github.token }}
-        continue-on-error: true
-
       # PAQUETS DU MÊME COMMIT (#1478, même schéma que build-image #1383). Le
       # live d'alpha.6 a pris l'agrégat de la DERNIÈRE construction réussie —
       # d'avant le 25/09 (secubox-ossec encore dedans, rien du jour), la
@@ -85,61 +75,97 @@ jobs:
           done
           echo "::warning::paquets du commit toujours pas prêts après 2 h 45 — repli sur le dernier agrégat"
 
-      - name: Download SecuBox packages (run designe)
-        if: github.event_name == 'workflow_dispatch' && inputs.paquets_run != ''
-        uses: dawidd6/action-download-artifact@v3
-        with:
-          workflow: build-packages.yml
-          name: secubox-debs-all
-          run_id: ${{ inputs.paquets_run }}
-          path: output/debs/
-
-      - name: Download SecuBox packages (commit exact)
-        id: debs-exact
-        if: github.event_name != 'workflow_run' && inputs.paquets_run == ''
-        uses: dawidd6/action-download-artifact@v3
-        with:
-          workflow: build-packages.yml
-          name: secubox-debs-all
-          commit: ${{ github.sha }}
-          # #1501 : les paquets sont construits même si le dernier job
-          # (publication de la release) échoue ; ne pas exiger « success ».
-          workflow_conclusion: completed
-          path: output/debs/
-          if_no_artifact_found: warn
-        continue-on-error: true
-
-      - name: Download SecuBox packages (repli — dernier réussi)
-        if: github.event_name != 'workflow_run' && inputs.paquets_run == '' && (steps.debs-exact.outcome != 'success' || hashFiles('output/debs/*.deb') == '')
-        uses: dawidd6/action-download-artifact@v3
-        with:
-          workflow: build-packages.yml
-          name: secubox-debs-all
-          path: output/debs/
-          if_no_artifact_found: warn
-        continue-on-error: true
-
-      - name: Provenance des paquets
-        if: github.event_name != 'workflow_run'
+      # CHOIX DU LOT (#4313). Un push sur master ne construit que les paquets
+      # modifiés : le run build-packages déclencheur n'a souvent AUCUN agrégat,
+      # ou un agrégat partiel. En workflow_run, l'ancien téléchargement
+      # (continue-on-error) se disait réussi avec 0 .deb et l'ISO partait sans
+      # paquets (run 47267770994) ; les replis de #4311 ne couvraient pas ce
+      # chemin. Règle unique, celle de build-image (#4287) : seuls des runs
+      # `push`, lot retenu seulement s'il compte au moins 50 .deb.
+      - name: Choisir un lot de paquets complet
+        id: lot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENEMENT: ${{ github.event_name }}
+          RUN_DESIGNE: ${{ inputs.paquets_run }}
+          RUN_DECLENCHEUR: ${{ github.event.workflow_run.id }}
+          EVT_DECLENCHEUR: ${{ github.event.workflow_run.event }}
+          MINIMUM: '50'
         run: |
-          if [ -n "${{ inputs.paquets_run }}" ]; then
-            echo "paquets : agrégat du run ${{ inputs.paquets_run }}"
-          elif ! ls output/debs/*.deb >/dev/null 2>&1; then
-            echo "::warning::paquets : AUCUN .deb — l'installeur ne prendra que les versions du dépôt"
-          elif [ "${{ steps.debs-exact.outcome }}" = "success" ]; then
-            echo "paquets : agrégat DU COMMIT ${{ github.sha }}"
+          set -u
+          candidats=""
+          if [ -n "$RUN_DESIGNE" ]; then
+            candidats="$RUN_DESIGNE"
           else
-            echo "::warning::paquets : agrégat d'un AUTRE commit (le plus récent réussi) — l'image ne reflète pas ${{ github.sha }}"
+            if [ "$EVENEMENT" = "workflow_run" ] && [ "$EVT_DECLENCHEUR" = "push" ]; then
+              candidats="$RUN_DECLENCHEUR"
+            elif [ "$EVENEMENT" != "workflow_run" ]; then
+              candidats=$(gh run list -R "$GITHUB_REPOSITORY" --workflow build-packages.yml \
+                            --commit "$GITHUB_SHA" --event push --status completed \
+                            --json databaseId -q '.[].databaseId' 2>/dev/null || true)
+            fi
+            # Repli : runs push terminés les plus récents, du plus récent au plus ancien.
+            repli=$(gh run list -R "$GITHUB_REPOSITORY" --workflow build-packages.yml \
+                      --event push --status completed -L 40 \
+                      --json databaseId -q '.[].databaseId' 2>/dev/null || true)
+            candidats="$candidats $repli"
           fi
 
+          mkdir -p output/debs output/lots
+          retenu=""; n=0; vus=" "
+          for id in $candidats; do
+            case "$vus" in *" $id "*) continue ;; esac
+            vus="$vus$id "
+            taille=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" \
+                       -q '[.artifacts[] | select(.name=="secubox-debs-all" and .expired==false) | .size_in_bytes][0] // 0' 2>/dev/null || echo 0)
+            if [ "${taille:-0}" = "0" ]; then
+              echo "run $id : pas d'agrégat secubox-debs-all"
+              continue
+            fi
+            d="output/lots/$id"
+            if ! gh run download "$id" -R "$GITHUB_REPOSITORY" -n secubox-debs-all -D "$d" >/dev/null 2>&1; then
+              echo "run $id : téléchargement de l'agrégat impossible"
+              continue
+            fi
+            c=$(find "$d" -name '*.deb' | wc -l)
+            if [ "$c" -ge "$MINIMUM" ]; then
+              find "$d" -name '*.deb' -exec mv -t output/debs/ {} +
+              retenu="$id"; n="$c"
+              break
+            fi
+            echo "run $id : agrégat partiel (${c} .deb < ${MINIMUM}), écarté"
+            find "$d" -type f -delete
+            [ -n "$RUN_DESIGNE" ] && break
+          done
+
+          if [ -z "$retenu" ]; then
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            if [ "$EVENEMENT" = "workflow_run" ]; then
+              echo "::notice::aucun lot complet (>= ${MINIMUM} .deb, run push) disponible — construction de l'installeur SAUTÉE"
+              exit 0
+            fi
+            echo "::error::aucun lot complet (>= ${MINIMUM} .deb, run push)${RUN_DESIGNE:+ dans le run $RUN_DESIGNE} — jamais d'installeur sans paquets"
+            exit 1
+          fi
+          src=$(gh run view "$retenu" -R "$GITHUB_REPOSITORY" --json headSha,event,createdAt \
+                  -q '"sha " + .headSha[0:9] + ", " + .event + ", " + .createdAt' 2>/dev/null || true)
+          echo "paquets : ${n} .deb pris du run build-packages ${retenu} (${src})"
+          [ "$retenu" = "${RUN_DECLENCHEUR:-}" ] || [ "$retenu" = "$RUN_DESIGNE" ] \
+            || echo "::warning::lot d'un autre run que celui de ${GITHUB_SHA:0:9} — l'image ne reflète pas forcément ce commit"
+          {
+            echo "ok=true"
+            echo "n=$n"
+            echo "run=$retenu"
+          } >> "$GITHUB_OUTPUT"
+
       - name: List available packages
+        if: steps.lot.outputs.ok == 'true'
         run: |
-          echo "=== Available .deb packages ==="
-          ls -lh output/debs/*.deb 2>/dev/null || echo "No packages found"
-          echo "=== Package count ==="
-          ls output/debs/*.deb 2>/dev/null | wc -l || echo "0"
+          echo "=== Paquets du run ${{ steps.lot.outputs.run }} : ${{ steps.lot.outputs.n }} .deb ==="
+          ls -lh output/debs/*.deb
 
       - name: Install build dependencies
+        if: steps.lot.outputs.ok == 'true'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq \
@@ -149,12 +175,16 @@ jobs:
             keyboard-configuration console-setup kbd locales
 
       - name: Build Installer ISO
+        if: steps.lot.outputs.ok == 'true'
         run: |
-          SLIPSTREAM_OPT=""
-          if ls output/debs/*.deb >/dev/null 2>&1; then
-            SLIPSTREAM_OPT="--slipstream"
-            echo "Slipstream enabled: $(ls output/debs/*.deb | wc -l) packages"
+          # #4313 : jamais d'installeur sans paquets.
+          n=$(find output/debs -maxdepth 1 -name '*.deb' | wc -l)
+          if [ "$n" -eq 0 ]; then
+            echo "::error::0 .deb dans output/debs — construction refusée"
+            exit 1
           fi
+          SLIPSTREAM_OPT="--slipstream"
+          echo "Slipstream enabled: $n packages"
 
           ISO_NAME="${{ github.event.inputs.name || 'secubox-installer' }}"
 
@@ -165,18 +195,21 @@ jobs:
         timeout-minutes: 60
 
       - name: Generate checksums
+        if: steps.lot.outputs.ok == 'true'
         run: |
           cd output/
           sha256sum *.iso *.img 2>/dev/null > SHA256SUMS || true
           cat SHA256SUMS
 
       - name: List output
+        if: steps.lot.outputs.ok == 'true'
         run: |
           ls -lh output/
           echo "=== ISO Info ==="
           file output/*.iso 2>/dev/null || true
 
       - name: Upload ISO artifact
+        if: steps.lot.outputs.ok == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: secubox-installer-iso-amd64
