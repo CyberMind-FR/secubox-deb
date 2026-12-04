@@ -21,6 +21,8 @@ Testé sur une ESPRESSObin v7 de 1 Go (951 Mo utilisables), du 16 au 18 octobre 
 | Réseau | câble Ethernet sur le port WAN (eth0), DHCP du réseau local |
 | Poste | un terminal série (`minicom`) ; sur disque : `mox-imager`, `flash-image-1gb.bin` |
 
+> **Version retenue (04/12/2026)** : ESPRESSObin v7 **2 Go sans eMMC** ; le système vit sur la microSD ou sur une clé/disque USB, l'étape 7 (eMMC) ne s'applique pas. Ce guide reste valable pour une carte 1 Go en profil `minimal`.
+
 > ⚠️ La v7 existe en 1 Go et en 2 Go. Lisez l'étiquette ou les puces mémoire avant de choisir une image.
 
 ## 2. Télécharger l'image et préparer la clé

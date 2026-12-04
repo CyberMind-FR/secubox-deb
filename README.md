@@ -188,7 +188,7 @@ release actually ships.
 | Any x86_64 PC | Repurposed hardware | `secubox-live-amd64-trixie.img.gz` (live) | Debian 13 |
 | Any x86_64 PC | Permanent install from a USB stick, then **[Premier Pas](docs/PREMIER-PAS-TUTORIEL.md)** wizard | `secubox-installer-amd64-trixie.img.gz` (USB) or `.iso.gz` | Debian 13 |
 | MOCHAbin | Enterprise | `secubox-lite-mochabin-trixie.img.gz`, `secubox-isp-mochabin-trixie.img.gz`, or the live stick `secubox-mochabin-live-usb.img.gz` | Debian 13 |
-| ESPRESSObin v7 | Small gateway (1 GB: use the `minimal` profile) | `secubox-lite-espressobin-v7-trixie.img.xz` (1.7 GB compressed) | Debian 13 |
+| ESPRESSObin v7 **2 GB, no eMMC** (retained model; system on microSD or USB) | Small gateway (a 1 GB board: `minimal` profile only) | `secubox-lite-espressobin-v7-trixie.img.xz` (1.7 GB compressed) | Debian 13 |
 
 Large images are split into `.part00`, `.part01`… in the release: join them before use
 (`cat secubox-full-vm-x64-trixie.img.gz.part* > secubox-full-vm-x64-trixie.img.gz`) and check the result
