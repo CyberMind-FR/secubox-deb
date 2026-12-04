@@ -27,6 +27,7 @@ Référence complète des outils de build, génération et déploiement.
 | **Packages** | `scripts/build-all.sh` | Build + deploy |
 | **Deploy** | `scripts/deploy.sh` | Déploiement SSH |
 | **VM** | `scripts/run-qemu.sh` | Test QEMU |
+| **VM** | `image/secubox-vbox.sh` / `.ps1` | Essai VirtualBox bêta 2 en 1 commande (`docs/VIRTUALBOX-RAPIDE.md`) |
 | **VM** | `scripts/run-vbox.sh` | Test VirtualBox |
 
 ---
