@@ -9,6 +9,14 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-04 — Premier pas : profils en français, ordonnés, « Garder » seulement en réinstallation (ref #4316, PR #4317)
+
+- Constat : installation fraîche ISO bêta 2 (VirtualBox), étape « Services » en franglais, ordre alphabétique, « Garder les modules actuels » présélectionné sur une box neuve.
+- `secubox-profiles` 0.29.11 : `label` des profils en français (Complet, Lite — usage quotidien, Passerelle durcie, Box maison-média, Fournisseur d'accès, Minimal sans franglais) ; identifiants inchangés ; empreintes livrées complétées (union).
+- `secubox-premier-pas` 0.9.21 : `premier_pas/offre.py` (page et console) — ordre généraux puis « Usages particuliers » ; « Garder » seulement si `/etc/secubox/profiles/active` ou admin en service, avec le nombre de `secubox-*.service` activés ; box neuve : Lite, Minimal sous 1536 Mo. `/choix` : `profil_propose`, `deja_configuree`, `groupes`.
+- Tests : pytest premier-pas 370 passés ; profiles sans échec nouveau (échecs préexistants de master). Publié sur apt.secubox.in ; installé sur gk6 : `/choix` par le chemin public rend l'ordre, les libellés et « Garder » (91 modules, admin en service) présélectionné.
+- Limites : chemin « box neuve » validé par tests seulement (aucune installation fraîche refaite) ; l'installeur ISO reformate le disque, donc une réinstallation par ISO est une box neuve.
+
 ## 2026-12-04 — Installeur amd64 : lot complet aussi en workflow_run (closes #4313)
 
 - Cause (constatée) : en `workflow_run`, seul `download-artifact` du run déclencheur tournait, en `continue-on-error` ; le run push 47267720716 n'avait aucun agrégat → ISO sans paquets (run 47267770994), replis de #4311 gardés hors `workflow_run`.
