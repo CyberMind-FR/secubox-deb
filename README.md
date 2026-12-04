@@ -117,7 +117,8 @@ powershell -ExecutionPolicy Bypass -File .\secubox-vbox.ps1 test
 ```
 
 `test` boots a ready image (`--profil minimal|mobile|lite`); `install` boots the installer ISO on an empty 20 GB
-disk. Then open **https://127.0.0.1:9443** and log in with `admin` / `secubox` (SSH: `ssh -p 2222 root@127.0.0.1`,
+disk, where the default GRUB entry, **SecuBox Install**, installs on its own after 10 s (**SecuBox Live**, second, writes
+nothing). Then open **https://127.0.0.1:9443** and log in with `admin` / `secubox` (SSH: `ssh -p 2222 root@127.0.0.1`,
 password `secubox`). Details: [docs/VIRTUALBOX-RAPIDE.md](docs/VIRTUALBOX-RAPIDE.md).
 
 > Change that password before the box ever sees a network it does not own.
@@ -213,7 +214,8 @@ machine, not on the link your household depends on. Full notes:
 - **Try it in one command.** `secubox-vbox.sh` / `secubox-vbox.ps1` download a ready image (or the installer),
   check its SHA256 and boot it in VirtualBox, without cloning the repository (see Quick Start).
 - **Installer.** USB stick (`.img.gz`) or `.iso.gz`; it now registers its own UEFI boot entry, so the PC boots the
-  installed system even if the stick stays plugged in. The Premier Pas wizard offers profiles from the lightest
+  installed system even if the stick stays plugged in. Its default GRUB entry is now **SecuBox Install** (after 10 s;
+  a disk that already holds partitions is never erased without a console), **SecuBox Live** comes second. The Premier Pas wizard offers profiles from the lightest
   (hardened gateway, minimal, mobile, lite) to the complete one, in French.
 - **Lighter boxes.** Collectors run on demand or as resident loops instead of 60 s timers, heavy WAF/SOC/hub
   computations run in the background, far fewer calls to systemd.

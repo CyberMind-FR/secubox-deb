@@ -11,7 +11,7 @@
 #  Équivalent Windows : image/secubox-vbox.ps1 (mêmes modes, mêmes options).
 #
 #    install  installeur .iso en DVD + disque VDI vide de 20 Go ;
-#             l'installation se fait à l'écran de la VM.
+#             l'entrée GRUB par défaut « SecuBox Install » installe seule (#4324).
 #    test|vm  image prête (vm-x64) convertie en VDI, démarre directement.
 #
 #  Télécharge depuis la release GitHub (curl, sans gh), vérifie la somme
@@ -249,8 +249,9 @@ cat <<EOF
  SecuBox ($MODE$( [ "$MODE" = test ] && echo ", profil $PROFIL")) — VM « $NOM »
 EOF
 if [ "$MODE" = install ]; then cat <<EOF
- 1. Dans le menu GRUB de la VM (une dizaine de secondes), choisissez « SecuBox Install » ;
-    sinon le système live démarre (rien n'est écrit sur le disque).
+ 1. Le menu GRUB de la VM démarre « SecuBox Install » (entrée par défaut) au bout de 10 s :
+    l'installation sur le disque vide se fait seule. « SecuBox Live » (seconde entrée)
+    démarre le système live sans rien écrire. Un disque déjà utilisé n'est jamais effacé.
  2. À la fin, la VM redémarre sur le disque (entrée UEFI « SecuBox ») ;
     le DVD peut rester en place.
 EOF
