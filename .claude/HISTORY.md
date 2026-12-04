@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-04 — Lanceur VirtualBox autonome Linux/macOS/Windows (closes #4322)
+
+- `image/secubox-vbox.sh` et `.ps1` (PR #4323), publiés comme assets de v3.0.0-beta.2 (URL `releases/latest/download/` vérifiée) ;
+  README Quick Start sans clone, `docs/VIRTUALBOX-RAPIDE.md`, wiki `Essayer-dans-VirtualBox`. Ports SSH 2222, HTTPS 9443.
+- Essai Linux VirtualBox 7.2.14 : `test --profil minimal` (téléchargement + SHA256, HTTPS 302→200 en 30 s, SSH) ;
+  `install` jusqu'au menu GRUB. PowerShell, macOS, Windows : NON TESTÉS.
+
 ## 2026-12-04 — Installeur amd64 de la bêta 2 remplacé, validé sous VirtualBox (closes #4319, closes #4316)
 - Paquets : build-packages complet lancé à la main sur master d327afadc (run 47306296921, 173 .deb) ; installeur
   run 47308282691 avec `paquets_run=47306296921`. Journal : secubox-profiles 0.29.13, secubox-premier-pas 0.9.22,
