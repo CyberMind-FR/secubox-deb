@@ -459,6 +459,11 @@ def _cmd_scan(args) -> int:
         print("aucune politique de cycle de vie — tout reste always-on")
     manifests = discover(units=units, lxc_names=lxc_names, routes=routes,
                          politique=politique)
+    ids = {i.strip() for i in (getattr(args, "ids", "") or "").split(",") if i.strip()}
+    if ids:
+        # #4315 : régénérer les seuls manifestes vides, sans dériver au passage
+        # les modules jamais scannés sur cette box (84 sur gk6 au premier essai).
+        manifests = [m for m in manifests if m.id in ids]
     written = write_drafts(manifests, mod_dir, force=args.force)
     skipped = len(manifests) - len(written)
     print(f"{len(manifests)} module(s) découvert(s) — {len(written)} manifeste(s) écrit(s), "
@@ -596,6 +601,9 @@ def main(argv: list[str] | None = None) -> int:
     sp = sub.add_parser("scan", help="dériver les manifestes du réel")
     sp.add_argument("--force", action="store_true",
                     help="écraser les manifestes existants (ils font autorité par défaut)")
+    sp.add_argument("--ids", default="",
+                    help="n'écrire que ces modules (liste séparée par des virgules) ; "
+                         "le postinst #4315 ne régénère que les manifestes vides retirés")
     sp.set_defaults(func=_cmd_scan)
 
     sp = sub.add_parser("export", help="liste des paquets des modules actifs d'un profil")

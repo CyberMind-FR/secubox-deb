@@ -10,11 +10,13 @@ case "$1" in
         # --- migration manifestes vides (#4315) : une coupure au premier démarrage a laissé des manifestes de 0 octet
         # (écriture non atomique de scan). Vides, ils ne sont l'avis de personne : on les retire, scan les régénère plus bas.
         VIDES_4315=0
+        IDS_4315=""
         for f in "$MODULES_D"/*.toml; do
             [ -f "$f" ] && [ ! -L "$f" ] || continue
             if ! grep -q '[^[:space:]]' "$f"; then
                 rm -f -- "$f"
                 VIDES_4315=$((VIDES_4315 + 1))
+                IDS_4315="${IDS_4315:+$IDS_4315,}$(basename "$f" .toml)"
             fi
         done
         [ "$VIDES_4315" -eq 0 ] || echo "secubox-profiles : $VIDES_4315 manifeste(s) vide(s) retiré(s), régénération par scan (#4315)"
@@ -170,7 +172,7 @@ case "$1" in
         # /etc/secubox/waf et /etc/secubox/health : préparés plus haut par maj-references.py --dossiers.
         # #4315 : régénère les manifestes vides retirés plus haut (scan exige un systemd vivant ; jamais dans un chroot).
         if [ "${VIDES_4315:-0}" -gt 0 ] && [ -d /run/systemd/system ]; then
-            /usr/sbin/secubox-profilectl scan || echo "secubox-profiles : scan à relancer à la main (#4315)" >&2
+            /usr/sbin/secubox-profilectl scan --ids "$IDS_4315" || echo "secubox-profiles : scan à relancer à la main (#4315)" >&2
         fi
         /usr/sbin/secubox-wakectl waf-sync 2>/dev/null || true
         /usr/sbin/secubox-wakectl health-sync 2>/dev/null || true
