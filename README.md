@@ -88,7 +88,7 @@ Packages are built as `~trixie1` and published in the `trixie` suite of
 
 ## 🧭 Where we are
 
-*State on 2026-11-08, beta 1. SecuBox is neither certified nor ready for every use: CSPN (ANSSI) certification is a goal, not an achievement.*
+*State on 2026-12-04, beta 2. SecuBox is neither certified nor ready for every use: CSPN (ANSSI) certification is a goal, not an achievement.*
 
 | Level | Components | Note |
 |---|---|---|
@@ -185,7 +185,7 @@ release actually ships.
 | VirtualBox / QEMU | Lab & demo | `secubox-full-vm-x64-trixie.img.gz` (also `isp`) | Debian 13 |
 | Raspberry Pi 4 / 400 | Desktop appliance, kiosk | `secubox-full-rpi-arm64-trixie.img.gz` (also `lite`, `isp`) | Debian 13 |
 | Any x86_64 PC | Repurposed hardware | `secubox-live-amd64-trixie.img.gz` (live) | Debian 13 |
-| Any x86_64 PC | Permanent install from a USB stick, then **[Premier Pas](docs/PREMIER-PAS-TUTORIEL.md)** wizard (beta 1) | `secubox-installer-amd64-trixie.img.gz` (USB) or `.iso.gz` | Debian 13 |
+| Any x86_64 PC | Permanent install from a USB stick, then **[Premier Pas](docs/PREMIER-PAS-TUTORIEL.md)** wizard | `secubox-installer-amd64-trixie.img.gz` (USB) or `.iso.gz` | Debian 13 |
 | MOCHAbin | Enterprise | `secubox-lite-mochabin-trixie.img.gz`, `secubox-isp-mochabin-trixie.img.gz`, or the live stick `secubox-mochabin-live-usb.img.gz` | Debian 13 |
 | ESPRESSObin v7 | Small gateway (1 GB: use the `minimal` profile) | `secubox-lite-espressobin-v7-trixie.img.xz` (1.7 GB compressed) | Debian 13 |
 
@@ -203,35 +203,34 @@ Flashing, U-Boot and first-boot steps:
 [ARM / U-Boot](https://github.com/CyberMind-FR/secubox-deb/wiki/ARM-Installation) ·
 [Supported hardware](https://github.com/CyberMind-FR/secubox-deb/wiki/Hardware)
 
-### 🧪 Current release: `v3.0.0-beta.1`
+### 🧪 Current release: `v3.0.0-beta.2`
 
-**First beta.** The goal changes: until alpha 20, SecuBox ran on boxes prepared in the workshop; beta 1 is the first
-version meant to be installed by someone else, on their own PC, without a serial console. It is still a
-**pre-release**: install it on a spare machine, not on the link your household depends on.
+**Second beta: consolidation.** Beta 2 fixes what the beta 1 images revealed, makes the admin pages easier to read
+and lets several SecuBox boxes serve each other from one site to another. Still a beta: install it on a spare
+machine, not on the link your household depends on. Full notes:
+[v3.0.0-beta.2](https://github.com/CyberMind-FR/secubox-deb/releases/tag/v3.0.0-beta.2).
 
-- **Install from a USB stick.** Write `secubox-installer-amd64-trixie.img.gz` to a stick, boot the PC on it: the live
-  system starts, the installer copies it to the first disk, then the PC boots from the disk. No disk encryption yet
-  (planned for a later beta).
-- **Premier Pas, a 9-step wizard** on the box's own screen or from any device on the LAN: language and keyboard,
-  box name, clock, administrator, network and domain, services, mesh, updates, then apply.
-  Step-by-step tutorials with screenshots (FR): [Premier Pas](docs/PREMIER-PAS-TUTORIEL.md) ·
-  [finding your way in the admin](docs/ADMIN-NAVIGATION-TUTORIEL.md).
-- **A real boot screen and kiosk.** The SecuBox dice spins while the system starts (Plymouth, amd64 and Raspberry Pi),
-  then the local screen opens the dashboard; the new WebOS desktop is included.
-- **No shared secrets.** Images no longer embed any private key: certificates, WAF and toolbox keys are created by
-  each box at first boot, and the image build refuses any private key it finds.
-- **Security by default.** nftables in default drop, all web traffic through the `sbxwaf` WAF behind HAProxy
-  TLS 1.3, DNS and ad filtering on for the whole LAN, apps in LXC containers.
-- **Robustness fixes found while testing the install:** the installer no longer fails on a live system copy, the
-  installed system no longer hangs behind the boot logo, services that need a `/data` disk no longer restart in a
-  loop without one, and package upgrades no longer fail on services the image disables.
+- **Try it in one command.** `secubox-vbox.sh` / `secubox-vbox.ps1` download a ready image (or the installer),
+  check its SHA256 and boot it in VirtualBox, without cloning the repository (see Quick Start).
+- **Installer.** USB stick (`.img.gz`) or `.iso.gz`; it now registers its own UEFI boot entry, so the PC boots the
+  installed system even if the stick stays plugged in. The Premier Pas wizard offers profiles from the lightest
+  (hardened gateway, minimal, mobile, lite) to the complete one, in French.
+- **Lighter boxes.** Collectors run on demand or as resident loops instead of 60 s timers, heavy WAF/SOC/hub
+  computations run in the background, far fewer calls to systemd.
+- **Monitoring and defence.** SOC watch (situations to decide, correlated incidents), signed security posture
+  probes, WAF curves over rolling 24 h windows, administration closed to the Internet (LAN and mesh only).
+- **Several boxes, several sites.** A box on another site joins the mesh over the Internet; a domain can be served
+  by another mesh box behind the main box's WAF; a LAN device can be shared with one mesh box only.
+- **Robustness.** Login lock created with the right owner (no more false "invalid credentials"), module manifests
+  written atomically (a power cut on first boot no longer leaves empty files), boot partitions of 512 MiB minimum
+  (1 GiB on Raspberry Pi).
 
-Known limits: about 3 GB of RAM used after install (lightening is the next work item), the double menu bar shown in
-the mock-ups is not in this beta, and ARM images get the same fixes but were tested less than amd64.
+Known limits: no disk encryption yet (SBX Trust comes later); change the default password at first login; ARM
+board images were not booted on hardware for this release (VMs only, amd64 and emulated arm64).
 
-Images: the amd64 installer (`.img.gz` for a USB stick, `.iso.gz`), the x64 live system, and the board images
-listed in the release (Raspberry Pi, MOCHAbin, ESPRESSObin, VMs). Previous release notes:
-[releases](https://github.com/CyberMind-FR/secubox-deb/releases).
+Images: the amd64 installer (`.img.gz` for a USB stick, `.iso.gz`), VM images (minimal, mobile, lite; x64 and
+arm64), the x64 live system, and the board images listed in the release (Raspberry Pi, MOCHAbin, ESPRESSObin).
+Previous release notes: [releases](https://github.com/CyberMind-FR/secubox-deb/releases).
 
 ### Verifying downloads
 
