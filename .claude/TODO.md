@@ -12,6 +12,16 @@ y dorment, par mois) — ne le lire que sur demande.
 
 ---
 
+## 2026-12-04 — après la bêta 2
+- [ ] **Installeur en BIOS** : menu et comportement non testés ; média laissé branché → Install sur disque non vide au lieu du Live.
+- [ ] **Disque avec données sans signature `lsblk`** : vu vierge et écrit par l'installeur — garde à durcir.
+- [ ] **Lanceur VirtualBox** : `secubox-vbox.ps1` (Windows) et macOS non essayés.
+- [ ] **Wiki** : retirer le paragraphe périmé « images coupées en parties » des pages Installation.
+- [ ] **`image/firstboot.sh`** : écritures shell non atomiques (même défaut que #4315).
+- [ ] **gk2** : jeton Gitea en clair dans `/etc/secubox/streamlit.toml` à déplacer vers `/etc/secubox/secrets/` et renouveler ; 27 routes mortes vers 192.168.1.200:8000.
+
+---
+
 ## 2026-11-08 — après la bêta 1 (publiée en pré-version)
 - [ ] **Images RPi de la bêta 1** (#3587) : fusion, compilation RPi 4 / RPi 400 / DSI, contrôle des secrets, ajout à la release.
 - [ ] **Installation complète de l'image finale** sur VM, puis fermeture de #3554 (marqueur dans HISTORY).

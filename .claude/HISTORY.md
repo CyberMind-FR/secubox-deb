@@ -9,6 +9,15 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-04 — Déploiement parc : profils 0.29.13 et Premier Pas 0.9.22 sur gk2, gk3, gk6 (#4315, #4316)
+
+- gk2 : secubox-profiles 0.29.13 et secubox-premier-pas 0.9.22 par apt (systemd-run) ; 0 manifeste vide, Hub 200,
+  disque 80 %. Reste en échec l'unité transitoire `sbx-4268-streamlit-precopie` (ancien chantier, non touchée).
+- gk3 : 105 paquets secubox mis à niveau (dont lot perf du 03/12) ; plus rien en attente, 0 manifeste vide, 0 échec.
+- gk6 : 14 paquets mis à niveau ; minuteries retirées par #4282 (`secubox-status-collect.timer`,
+  `secubox-tcp-etats.timer`) en « not-found failed » : `reset-failed`. Disque 87 % (932 Mo libres).
+- Non vérifié : `/choix` par le chemin public ; gk1 éteint (déménagement) non mis à niveau.
+
 ## 2026-12-04 — Installeur amd64 : « SecuBox Install » entrée GRUB par défaut (closes #4324, PR #4326)
 - Menu GRUB unique (UEFI et BIOS) : Install en entrée 0, délai 10 s gardé, « SecuBox Live » en second. Pas d'effacement
   silencieux : sans console, `secubox-installer` refuse un disque déjà partitionné/formaté (#3529, sauf `secubox.effacer=1`,

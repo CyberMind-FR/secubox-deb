@@ -6,9 +6,10 @@
 -->
 
 # WIP — chantier en cours + Next Up
-*Mis à jour : 2026-11-11 (MirrorNet 4b déployée) ; 2026-11-09 (bêta 1 complète : installateur validé en VM, images RPi publiées ; Status Live jalons 1-2 ; bouton « Réparer »).* Moins de 200 lignes, par construction : l'historique du
+*Mis à jour : 2026-12-04 (bêta 2 publiée, parc à niveau) ; 2026-11-11 (MirrorNet 4b déployée) ; 2026-11-09 (bêta 1 complète : installateur validé en VM, images RPi publiées ; Status Live jalons 1-2 ; bouton « Réparer »).* Moins de 200 lignes, par construction : l'historique du
 travail fait est dans `HISTORY.md` (mois courant) et `archive/` (le reste, sur demande).
 
+- ⬜ **Next Up (2026-12-04)** : bêta 2 publiée (installeur VirtualBox validé, lanceur `secubox-vbox.sh/.ps1`, README/wiki à jour) ; profils 0.29.13 + Premier Pas 0.9.22 déployés gk2/gk3/gk6. Reste : `/choix` par le chemin public ; gk1 à mettre à niveau et vérifier (maillage, 8 routes `*.gk1`) une fois branché chez le client ; DMZ client #4214 sur accord seulement ; purger `sbx-4268-streamlit-precopie` en échec sur gk2 ; disque gk6 87 %.
 - ⬜ **Next Up (2026-12-03, #4279)** : secubox-soc 1.26.0 (priorités par le risque) fusionné, à déployer sur gk2 puis vérifier `GET /api/v1/soc/priorites` sur les vrais relevés ; phase 2 : succès, cible/dates dans campaigns.json, lien CVE.
 - ⬜ **Next Up (2026-11-28, #4058)** : atelier des émissions prêt (branche `feature/4058-…`, vague 4) : après fusion, `installer-emissions.sh` sur gk0, jeton `lecture-gk2` à poser, relance du relais, premier brouillon réel (voix CPU) ; captures Playwright non essayées sous l'unité.
 - ⬜ **Next Up (2026-11-23, BÊTA 2 #3878)** : arbitrage du propriétaire, pas de retour en alpha. Bêta 2 = consolidation depuis la
