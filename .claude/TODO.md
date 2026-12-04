@@ -13,6 +13,7 @@ y dorment, par mois) — ne le lire que sur demande.
 ---
 
 ## 2026-12-04 — après la bêta 2
+- [ ] **Bêta 3 (avec le multilangue)** : défauts du parcours VM #4327 (images VM sans #4316, « vdev », Routeur par défaut, comptes de services incohérents, mises à jour « non vérifié », case Maillage).
 - [ ] **Installeur en BIOS** : menu et comportement non testés ; média laissé branché → Install sur disque non vide au lieu du Live.
 - [ ] **Disque avec données sans signature `lsblk`** : vu vierge et écrit par l'installeur — garde à durcir.
 - [ ] **Lanceur VirtualBox** : `secubox-vbox.ps1` (Windows) et macOS non essayés.
