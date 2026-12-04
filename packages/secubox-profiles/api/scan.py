@@ -19,7 +19,10 @@ une dépendance. Le test qui compte est l'aller-retour to_toml -> load_manifest.
 from __future__ import annotations
 
 import json
+import tomllib
 from pathlib import Path
+
+from .ecriture import ecrire_atomique, fsync_repertoire, manifeste_vide
 
 from .manifest import (CATEGORIES, DEFAULT_LIFECYCLE, DEFAULT_WAKE_CLASS,
                        PROTECTED_IDS, Manifest)
@@ -233,8 +236,25 @@ def write_drafts(manifests, out_dir: Path, *, force: bool = False) -> list[Path]
     written: list[Path] = []
     for m in manifests:
         p = out_dir / f"{m.id}.toml"
-        if p.exists() and not force:
+        if p.exists() and not force and not _a_regenerer(p):
             continue
-        p.write_text(to_toml(m), encoding="utf-8")
+        # #4315 : tmp + fsync + os.replace + fsync du répertoire. Un write_text
+        # direct, coupé au premier démarrage, a laissé 109 manifestes de 0 octet.
+        ecrire_atomique(p, to_toml(m), mode=0o644)
         written.append(p)
+    if written:
+        fsync_repertoire(out_dir)
     return written
+
+
+def _a_regenerer(p: Path) -> bool:
+    """Un manifeste existant fait autorité, SAUF s'il est vide ou n'est pas du
+    TOML : c'est la trace d'une écriture interrompue (#4315), pas un choix.
+    Un manifeste lisible mais incomplet (corrigé à la main) reste intouché."""
+    if manifeste_vide(p):
+        return True
+    try:
+        tomllib.loads(p.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return True
+    return False

@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from . import durable
 from . import ancre_p2p
 from . import profil as P
 
@@ -171,13 +172,7 @@ def _ecrit_conf(domaine: Optional[str]) -> None:
 
     pose("global", "domain", domaine)
     pose("api", "sso_cookie_domain", f".{domaine}" if domaine else None)
-    tmp = SECUBOX_CONF.with_suffix(".premier-pas.tmp")
-    tmp.write_text("\n".join(lignes) + "\n")
-    if SECUBOX_CONF.exists():
-        st = SECUBOX_CONF.stat()
-        os.chown(tmp, st.st_uid, st.st_gid)
-        os.chmod(tmp, st.st_mode & 0o7777)
-    os.replace(tmp, SECUBOX_CONF)
+    durable.ecrire(SECUBOX_CONF, "\n".join(lignes) + "\n")  # #4315 : fsync + replace, propriétaire et mode gardés
 
 
 def _verrou(e):
@@ -236,7 +231,7 @@ def _garde_mot_de_passe_defaut() -> None:
 def _majauto(auto: bool, heure: str) -> None:
     if auto:
         MAJAUTO_DROPIN.parent.mkdir(parents=True, exist_ok=True)
-        MAJAUTO_DROPIN.write_text(f"[Timer]\nOnCalendar=\nOnCalendar=*-*-* {heure}:00\n")
+        durable.ecrire(MAJAUTO_DROPIN, f"[Timer]\nOnCalendar=\nOnCalendar=*-*-* {heure}:00\n", mode=0o644)
     elif MAJAUTO_DROPIN.exists():
         MAJAUTO_DROPIN.unlink()
 

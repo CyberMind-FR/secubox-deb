@@ -38,6 +38,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from .ecriture import ecrire_atomique
+
 DEFAULT_LXC_PATH = Path("/data/lxc")
 
 # Délai après lancement, en secondes, par tranche de priorité.
@@ -136,7 +138,7 @@ def apply(manifests, *, lxc_path: Path = DEFAULT_LXC_PATH) -> list[str]:
         text = cfg.read_text(encoding="utf-8")
         text = _set_key(text, _ORDER_RE, f"lxc.start.order = {item['order']}")
         text = _set_key(text, _DELAY_RE, f"lxc.start.delay = {item['delay']}")
-        cfg.write_text(text, encoding="utf-8")
+        ecrire_atomique(cfg, text)  # #4315 : jamais une config LXC tronquée
         changed.append(item["module"])
     return changed
 

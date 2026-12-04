@@ -29,6 +29,7 @@ from .diff import (ProtectedViolation, changements_epingles,
                    epingles_encore_activees, plan_changes)
 from .export import format_apt, format_json, format_pkglist, resolve_packages
 from .lifecycle import effective_lifecycle
+from .ecriture import ecrire_atomique
 from .manifest import LIFECYCLES, WAKE_CLASSES, ManifestError, load_all
 from .observe import Actual, is_on, load_route_values, load_routes, observe, observe_all
 from .scan import charger_politique, discover, write_drafts
@@ -149,10 +150,7 @@ def noter_profil_actif(root: Path, nom: str) -> None:
     """Sans ce fichier, le hub ne voit aucun profil actif et `menu_off` reste sans effet : le menu d'une box appliquée
     en ligne de commande (premier pas) montrait des modules arrêtés, qui répondaient 404 (#3467)."""
     actif = _paths(root)[3]
-    tmp = actif.with_name(actif.name + ".tmp")
-    tmp.write_text(nom + "\n", encoding="utf-8")
-    tmp.chmod(0o644)
-    tmp.replace(actif)
+    ecrire_atomique(actif, nom + "\n", mode=0o644)  # #4315 : fsync + replace
 
 
 def _cmd_apply(args) -> int:

@@ -1,3 +1,10 @@
+secubox-premier-pas (0.9.22-1~trixie1) trixie; urgency=medium
+
+  * Écriture durable (ref #4315) : secubox.conf, profil du premier pas et drop-in de mise à jour
+    automatique écrits par tmp + fsync + os.replace + fsync du répertoire.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 04 Dec 2026 09:06:09 +0100
+
 secubox-premier-pas (0.9.21-1~trixie1) trixie; urgency=medium
 
   * Étape « Services » (ref #4316) : profils dans un ordre déterministe (généraux du plus léger au plus

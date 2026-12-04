@@ -1,3 +1,13 @@
+secubox-profiles (0.29.12-1~trixie1) trixie; urgency=medium
+
+  * Coupure au premier démarrage (ref #4315) : `scan` écrivait les manifestes par write_text direct ;
+    une coupure ~9 s après a laissé 109 manifestes de 0 octet et pins-apply échouait à chaque démarrage.
+    Écriture atomique (tmp même répertoire, fsync, os.replace, fsync du répertoire) pour scan,
+    profil actif, config LXC (lxcstagger) et actuate. scan régénère un manifeste vide ou non-TOML ;
+    load_all ignore (et journalise) un manifeste vide ; le postinst retire les manifestes vides et relance scan.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 04 Dec 2026 09:06:09 +0100
+
 secubox-profiles (0.29.11-1~trixie1) trixie; urgency=medium
 
   * Libellés des profils en français (ref #4316) : Complet, Lite — usage quotidien, Passerelle durcie,
