@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-04 — Installeur amd64 : lot complet aussi en workflow_run (closes #4313)
+
+- Cause (constatée) : en `workflow_run`, seul `download-artifact` du run déclencheur tournait, en `continue-on-error` ; le run push 47267720716 n'avait aucun agrégat → ISO sans paquets (run 47267770994), replis de #4311 gardés hors `workflow_run`.
+- PR #4314 : étape unique « Choisir un lot de paquets complet » (runs `push`, ≥ 50 .deb, règle #4287) ; sans lot : `workflow_run` sauté avec notice, sinon échec ; 0 .deb refusé au build.
+- Prouvé : dispatch 47281010039 et **workflow_run 47282700391** (master 7523adfe6) → « 187 .deb pris du run build-packages 47177479496 (sha c2dfc6290, push) », slipstream 187 ; release skipped.
+- Limite : le lot reste celui d'un autre commit (avertissement) tant qu'aucun push ne reconstruit tout.
+
 ## 2026-12-04 — Installeur amd64 de la bêta 2 reconstruit (closes #4304, closes #4305)
 - #4305, cause vérifiée : `secubox-live-init` (live) était recopié et activé sur la box installée et faisait
   `chmod 755 /run/secubox` après le tmpfiles de secubox-core (1777) → EACCES d'ipv6guard. Retiré de la cible, borné à
