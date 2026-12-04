@@ -153,8 +153,8 @@ sudo bash image/build-installer-iso.sh [OPTIONS]
 | `--preseed FILE` | Include preseed config | - |
 
 **Boot Options:**
+- **SecuBox Install (Headless)** - default entry (10 s): auto-install to the first disk, only if it is blank (#3529, #4324)
 - **SecuBox Live** - Boot live system, test before installing
-- **SecuBox Install (Headless)** - Auto-install to first disk
 - **SecuBox Install (Expert)** - Interactive installation
 
 **Headless Installation:**

@@ -58,8 +58,8 @@ Output:
   secubox-installer-amd64-bookworm.img   - Raw USB image
 
 Boot Options at GRUB menu:
+  - SecuBox Install (default): Auto-install to first disk, only if blank (a used disk is never erased, #3529)
   - SecuBox Live             : Boot live system
-  - SecuBox Install          : Auto-install to first disk
   - SecuBox Install (Expert) : Interactive installation
 
 Flash to USB:
@@ -1087,6 +1087,9 @@ mkdir -p "${ISO_DIR}/boot/grub"
 
 if [[ $INCLUDE_INSTALLER -eq 1 ]]; then
   # Full menu with install options
+  # #4324 : « SecuBox Install » est l'entrée par défaut (démarrée au bout de 10 s), « SecuBox Live » vient en second.
+  # Pas d'effacement silencieux : sans console, secubox-installer refuse tout disque cible qui porte déjà une table de
+  # partitions ou un système de fichiers (#3529, sauf secubox.effacer=1) ; seul un disque vierge est écrit.
   cat > "${ISO_DIR}/boot/grub/grub.cfg" <<'EOF'
 set default=0
 set timeout=10
@@ -1100,13 +1103,13 @@ loadfont unicode
 set menu_color_normal=cyan/black
 set menu_color_highlight=white/blue
 
-menuentry "SecuBox Live (Default)" {
-    linux /live/vmlinuz boot=live components persistence consoleblank=0 quiet splash loglevel=1 usbcore.autosuspend=-1 libata.force=noncq
+menuentry "SecuBox Install (Headless Auto-Install)" {
+    linux /live/vmlinuz boot=live components toram systemd.unit=secubox-installer.target consoleblank=0 quiet splash loglevel=1 usbcore.autosuspend=-1 libata.force=noncq
     initrd /live/initrd.img
 }
 
-menuentry "SecuBox Install (Headless Auto-Install)" {
-    linux /live/vmlinuz boot=live components toram systemd.unit=secubox-installer.target consoleblank=0 quiet splash loglevel=1 usbcore.autosuspend=-1 libata.force=noncq
+menuentry "SecuBox Live" {
+    linux /live/vmlinuz boot=live components persistence consoleblank=0 quiet splash loglevel=1 usbcore.autosuspend=-1 libata.force=noncq
     initrd /live/initrd.img
 }
 
@@ -1282,8 +1285,8 @@ echo -e "    xorriso -as cdrecord -v dev=/dev/sr0 ${ISO_FILE}"
 echo ""
 echo -e "  ${BOLD}Boot options:${NC}"
 if [[ $INCLUDE_INSTALLER -eq 1 ]]; then
+echo -e "    - SecuBox Install (défaut) : Auto-install to first disk if blank (headless)"
 echo -e "    - SecuBox Live           : Boot live system"
-echo -e "    - SecuBox Install        : Auto-install to first disk (headless)"
 fi
 echo -e "    - SecuBox Live (To RAM)  : Load entire system to RAM"
 echo ""

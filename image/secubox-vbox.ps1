@@ -191,7 +191,7 @@ Write-Host ''
 Write-Host '────────────────────────────────────────────────────────────────'
 Write-Host " SecuBox ($titre) — VM « $Nom »"
 if ($Mode -eq 'install') {
-    Write-Host " 1. Dans le menu GRUB de la VM (une dizaine de secondes), choisissez « SecuBox Install » ; sinon le live démarre."
+    Write-Host " 1. Le menu GRUB démarre « SecuBox Install » (par défaut) au bout de 10 s : installation seule sur le disque vide. « SecuBox Live » (2e entrée) n'écrit rien."
     Write-Host " 2. À la fin, la VM redémarre sur le disque (entrée UEFI « SecuBox ») ; le DVD peut rester."
 }
 Write-Host " Administration : https://127.0.0.1:$PortHttps/   (certificat auto-signé)"

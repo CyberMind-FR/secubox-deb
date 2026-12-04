@@ -38,8 +38,9 @@ Modes :
 
 - `test` (ou `vm`) : image prête `secubox-<profil>-vm-x64-trixie` convertie en disque VDI, démarre directement.
   `--profil minimal` (défaut), `mobile` ou `lite`.
-- `install` : installeur `.iso` en DVD et disque VDI vide de 20 Go. Dans le menu GRUB (une dizaine de secondes), choisissez
-  « SecuBox Install » ; l'entrée par défaut démarre le système live sans rien écrire sur le disque.
+- `install` : installeur `.iso` en DVD et disque VDI vide de 20 Go. Le menu GRUB démarre au bout de 10 s l'entrée par
+  défaut « SecuBox Install », qui installe seule sur le disque vide ; la seconde entrée, « SecuBox Live », démarre le
+  système live sans rien écrire. Un disque qui porte déjà des partitions n'est jamais effacé sans console (#3529).
   Le DVD peut rester branché : l'entrée UEFI « SecuBox » démarre le disque une fois l'installation finie.
 
 Options (PowerShell : `-Profil`, `-Nom`, `-Memoire`, `-Cpus`, `-Version`, `-Headless`, `-Attendre`, …) :
