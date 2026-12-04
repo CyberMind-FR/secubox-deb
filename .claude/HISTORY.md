@@ -9,6 +9,17 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-04 — Installeur amd64 : « SecuBox Install » entrée GRUB par défaut (closes #4324, PR #4326)
+- Menu GRUB unique (UEFI et BIOS) : Install en entrée 0, délai 10 s gardé, « SecuBox Live » en second. Pas d'effacement
+  silencieux : sans console, `secubox-installer` refuse un disque déjà partitionné/formaté (#3529, sauf `secubox.effacer=1`,
+  jamais posé par le menu) ; seul un disque vierge est écrit. Lanceur vbox sh/ps1, README, VIRTUALBOX-RAPIDE, wiki mis à jour.
+- Installeur run 47319301374 (master 59b2ecb16, `paquets_run=47306296921`, 173 .deb) : profiles 0.29.13, premier-pas 0.9.22,
+  system 1.14.10 installés. VirtualBox 7.2.14 EFI 4 Go, aucune touche : menu GRUB capturé avec Install en surbrillance ;
+  .iso en DVD → installation 207 s, .img en second disque → 218 s ; démarrage sur l'entrée UEFI « SecuBox » (BootCurrent),
+  1 min 16 s / 1 min 14 s, aucun service en échec, HTTP 200/200/401, nftables `policy drop`, 0 manifeste vide.
+- Release v3.0.0-beta.2 : .iso.gz et .img.gz remplacés, SHA256SUMS(.installer) mis à jour et revérifiés après
+  téléchargement ; notes et corps mis à jour ; étiquette non déplacée, release non-préversion et latest.
+
 ## 2026-12-04 — Lanceur VirtualBox autonome Linux/macOS/Windows (closes #4322)
 
 - `image/secubox-vbox.sh` et `.ps1` (PR #4323), publiés comme assets de v3.0.0-beta.2 (URL `releases/latest/download/` vérifiée) ;
