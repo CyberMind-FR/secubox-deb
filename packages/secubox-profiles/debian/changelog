@@ -1,3 +1,10 @@
+secubox-profiles (0.29.13-1~trixie1) trixie; urgency=medium
+
+  * Postinst #4315 : ne régénère QUE les manifestes vides retirés (`scan --ids`). Sur gk6, le
+    `scan` complet de 0.29.12 avait dérivé au passage 83 manifestes de modules jamais scannés.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 04 Dec 2026 09:15:52 +0100
+
 secubox-profiles (0.29.12-1~trixie1) trixie; urgency=medium
 
   * Coupure au premier démarrage (ref #4315) : `scan` écrivait les manifestes par write_text direct ;

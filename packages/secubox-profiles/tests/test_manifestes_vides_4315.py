@@ -85,3 +85,24 @@ def test_postinst_supprime_les_manifestes_vides(tmp_path):
     assert r.returncode == 0, r.stderr
     assert "2 manifeste(s) vide(s)" in r.stdout
     assert sorted(f.name for f in d.iterdir()) == ["plein.toml"]
+
+
+def test_postinst_ne_regenere_que_les_vides():
+    script = POSTINST.read_text()
+    assert 'scan --ids "$IDS_4315"' in script
+    debut = script.index("# --- migration manifestes vides (#4315)")
+    bloc = script[debut:script.index("# --- fin migration manifestes vides", debut)]
+    assert 'IDS_4315="${IDS_4315:+$IDS_4315,}$(basename "$f" .toml)"' in bloc
+
+
+def test_scan_ids_restreint(tmp_path, monkeypatch):
+    from api import cli
+    monkeypatch.setattr(cli, "_run", lambda argv, **k: (0, "secubox-a.service x\nsecubox-b.service x\n")
+                        if argv[0] == "systemctl" else (0, ""))
+    monkeypatch.setattr(cli, "_running_as_root", lambda: True)
+    monkeypatch.setattr(cli, "_lxc_installe", lambda: False)
+    monkeypatch.setattr(cli, "load_routes", lambda: set())
+    monkeypatch.setattr(cli, "charger_politique", lambda: {})
+    rc = cli.main(["--root", str(tmp_path), "scan", "--ids", "b"])
+    assert rc == 0
+    assert sorted(f.name for f in (tmp_path / "modules.d").iterdir()) == ["b.toml"]
