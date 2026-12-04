@@ -4,7 +4,7 @@
 # See LICENCE-CMSD-1.0.md for terms.
 
 name  = "full"
-label = "Full — loadout courant (baseline)"
+label = "Complet — tous les services"
 # #2909 : zkp et assistance ne font partie d'aucun profil ; leurs entrees de menu sont masquees.
 menu_off = ["zkp", "assist"]
 on = [

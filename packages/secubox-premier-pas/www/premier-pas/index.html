@@ -46,6 +46,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,.opt:focus-visible
 .opt{text-align:left;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.8em 1em;cursor:pointer}
 .opt small{display:block;color:var(--muted);font-size:.75em}
 .opt[aria-pressed="true"]{border-color:var(--acc);background:var(--acc-soft)}
+.options .groupe{grid-column:1/-1;margin:.6em 0 0;color:var(--muted);font-size:.8em;text-transform:uppercase;letter-spacing:.06em}
 .nav{display:flex;justify-content:space-between;gap:12px;margin-top:auto;padding-top:8px}
 button.b{font:inherit;padding:.6em 1.4em;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
 button.b.prim{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:700}
@@ -161,7 +162,9 @@ const PAGES = {
   },
   services: {
     aide: "Ce que la box fera. Vous pourrez ajouter ou retirer des services plus tard, depuis l'administration.",
-    options: () => CHOIX.profils.map(p => [p.id, p.libelle, p.modules == null ? "ce que la box a déjà" : p.modules + " modules"]),
+    // #4316 : ordre et groupes rendus par l'API ; « Garder » n'y figure que sur une box déjà configurée.
+    options: () => CHOIX.profils.map(p => [p.id, p.libelle, p.modules == null ? "ce que la box a déjà" : p.modules + " modules", p.groupe]),
+    defaut: () => CHOIX.profil_propose,
     cle: "profil", section: "services",
     valeurs: () => ({profil: brouillon.profil}),
   },
@@ -200,8 +203,10 @@ function rendEtape() {
   const opts = optionsDe(pg);
   if (opts) {
     const actuel = pg.code ? pg.code((p[pg.section] || {})[pg.cle]) : (p[pg.section] || {})[pg.cle];
-    if (brouillon[pg.cle] === undefined) brouillon[pg.cle] = actuel ?? opts[0][0];
-    h += `<div class="options" role="group">${opts.map(o => `<button type="button" class="opt" data-v="${esc(o[0])}" aria-pressed="${brouillon[pg.cle] === o[0]}">${esc(o[1])}${o[2] ? `<small>${esc(o[2])}</small>` : ""}</button>`).join("")}</div>`;
+    const offert = v => opts.some(o => o[0] === v);
+    if (brouillon[pg.cle] === undefined) brouillon[pg.cle] = offert(actuel) ? actuel : (pg.defaut && offert(pg.defaut()) ? pg.defaut() : opts[0][0]);
+    const groupes = CHOIX.groupes || {};
+    h += `<div class="options" role="group">${opts.map((o, i) => `${o[3] && i && o[3] !== opts[i - 1][3] ? `<p class="groupe">${esc(groupes[o[3]] || "")}</p>` : ""}<button type="button" class="opt" data-v="${esc(o[0])}" aria-pressed="${brouillon[pg.cle] === o[0]}">${esc(o[1])}${o[2] ? `<small>${esc(o[2])}</small>` : ""}</button>`).join("")}</div>`;
   }
   if (pg.corps) h += pg.corps(p);
   if (pg.extra) h += pg.extra(p);

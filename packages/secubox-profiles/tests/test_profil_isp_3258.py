@@ -61,7 +61,7 @@ def test_le_profil_isp_est_livre_et_se_charge():
     assert (PROFILS / "isp.toml").is_file(), "isp.toml absent : l'apply Auto-Load « isp » échoue"
     isp = _isp()
     assert isp.name == "isp"
-    assert isp.label.startswith("ISP — ")
+    assert isp.label.startswith("Fournisseur d'accès — ")
     assert not isp.proteges_off
 
 

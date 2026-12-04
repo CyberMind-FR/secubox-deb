@@ -1,3 +1,13 @@
+secubox-premier-pas (0.9.21-1~trixie1) trixie; urgency=medium
+
+  * Étape « Services » (ref #4316) : profils dans un ordre déterministe (généraux du plus léger au plus
+    complet, puis « Usages particuliers ») ; « Garder les modules actuels » offert seulement sur une box
+    déjà configurée (profil actif enregistré ou administrateur en service), avec le nombre réel de services
+    activés, et présélectionné ; sur une box neuve, Lite présélectionné (Minimal sous 1,5 Go de mémoire).
+    /choix ajoute profil_propose, deja_configuree, groupes et le champ groupe de chaque profil.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 04 Dec 2026 08:51:40 +0100
+
 secubox-premier-pas (0.9.20-1~trixie1) trixie; urgency=medium
 
   * Tâches de fond (ref #4036) : secubox-premier-pas-decouverte passe(nt) dans la file FIFO à

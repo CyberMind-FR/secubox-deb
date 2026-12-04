@@ -51,16 +51,11 @@ class Page:
     valeurs: Callable[[Dict[str, str]], Dict[str, Any]]
 
 
-def _profils() -> List[Tuple[str, str]]:
-    import tomllib
-    out = [(P.GARDER, P.GARDER_LIBELLE)]
-    for p in sorted(P.PROFILS_DIR.glob("*.toml")) if P.PROFILS_DIR.is_dir() else []:
-        try:
-            d = tomllib.loads(p.read_text())
-            out.append((p.stem, f"{d.get('label', p.stem)[:34]} ({len(d.get('on', []))})"))
-        except (OSError, ValueError):
-            continue
-    return out
+def _profils() -> Tuple[List[Tuple[str, str]], str]:
+    """#4316 : même offre que la page (ordre, « Garder » seulement sur une box déjà configurée) et son défaut proposé."""
+    from . import offre as OF  # noqa: PLC0415
+    o = OF.offre()
+    return [(p["id"], f"{p['libelle'][:34]} ({p['modules']})") for p in o["profils"]], o["propose"]
 
 
 def _fuseau() -> str:
@@ -72,6 +67,10 @@ def pages(profil: Dict[str, Any]) -> List[Page]:
     b, r = profil.get("box") or {}, profil.get("reseau") or {}
     m, a = profil.get("maillage") or {}, profil.get("apt") or {}
     oui_non = lambda v: "oui" if v is True else "non" if v is False else "oui"  # noqa: E731
+    offerts, propose = _profils()
+    retenu = (profil.get("services") or {}).get("profil")
+    if retenu not in [o[0] for o in offerts]:
+        retenu = propose                    # « Garder » retenu ailleurs mais pas offert ici (box neuve) : le défaut proposé
     return [
         Page("bienvenue", "Une box SecuBox neuve : nom, administrateur, services, maillage.",
              [Champ("langue", "Langue", "choix", [("fr", "Français"), ("en", "English")], b.get("langue", "fr")),
@@ -90,7 +89,7 @@ def pages(profil: Dict[str, Any]) -> List[Page]:
               Champ("domaine", "Domaine", valeur=r.get("domaine") or P.domaine_propose(b.get("nom")), visible=lambda v: v.get("mode") != "lan")],
              lambda v: {"mode": v["mode"], **({"domaine": v["domaine"]} if v["mode"] != "lan" else {})}),
         Page("services", "Ce que la box fera (modifiable plus tard).",
-             [Champ("profil", "Profil", "choix", _profils(), (profil.get("services") or {}).get("profil", ""))],
+             [Champ("profil", "Profil", "choix", offerts, retenu)],
              lambda v: {"profil": v["profil"]}),
         Page("maillage", "Rejoindre vos autres box, ou être la première.",
              [Champ("mode", "Maillage", "choix", [("automesh", "Automatique (code reçu)"), ("rejoindre", "Rejoindre"), ("premiere", "Première box"), ("plus_tard", "Plus tard")], m.get("mode", "plus_tard")),

@@ -61,6 +61,23 @@ Paquet Debian : version `0.4.9-1~bookworm1`, architecture `all`.
 
 Routes relevées dans le code source, relatives au montage du module. « aucune » : pas de garde déclarée à cet endroit de la route.
 
+### Profils offerts à l'étape « Services » (0.9.21, #4316)
+
+`GET /choix` rend `profils` (chacun `{id, libelle, modules, groupe}`), `profil_propose`, `deja_configuree` et `groupes`
+(`general` → « Profils généraux », `particulier` → « Usages particuliers »). La logique vit dans `premier_pas/offre.py`,
+partagée par la page et la console :
+
+- **Libellés** : le `label` des profils livrés par `secubox-profiles` (`/usr/share/secubox/profiles/<id>.toml`), seule
+  source ; les identifiants ne changent pas.
+- **Ordre** : `secure-gateway`, `minimal`, `mobile`, `lite`, `full`, puis `distante`, `isp`, `media-lab` ; un profil
+  inconnu va en fin d'« Usages particuliers ».
+- **« Garder les modules actuels »** (`actuel`) n'est offert que sur une box déjà configurée : `/etc/secubox/profiles/active`
+  porte un nom de profil (écrit par `secubox-profilectl apply`), ou un administrateur est déjà en service
+  (`en_service.box_en_service`). `modules` = services `secubox-*.service` activés (`multi-user.target.wants`). Il est
+  alors présélectionné.
+- **Box neuve** : `lite` présélectionné, `minimal` si `MemTotal` < 1536 Mo.
+- L'installeur ISO reformate tout le disque cible : une box réinstallée par l'ISO est une box neuve pour l'assistant.
+
 ## Configurer une box sans écran (0.6.0, #2725)
 
 L'assistant ouvert depuis un navigateur du réseau local est le même que celui du kiosque : la page demande une session (`POST /session`) et se déroule

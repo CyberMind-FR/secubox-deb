@@ -9,7 +9,7 @@
 # N'y figurent que des services durables ou des oneshot RemainAfterExit : un oneshot de minuterie listé serait démarré par l'apply,
 # ne deviendrait jamais « actif » et annulerait tout l'apply.
 name  = "lite"
-label = "Lite — daily-driver optimisé"
+label = "Lite — usage quotidien"
 # #2909 : zkp et assistance ne font partie d'aucun profil. #3218 (décision du 2026-10-28) : ni KSM, ni Centres, ni DPI, nDPId
 # ou Media Flow, ni « Boxes à préparer » (panneau du maître, premier-pas-maitre) dans lite ; leurs entrées de menu sont masquées.
 menu_off = ["zkp", "assist", "ksm", "centers", "premier-pas-maitre", "dpi", "ndpid", "mediaflow", "toolbox"]

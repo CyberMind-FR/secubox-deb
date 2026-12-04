@@ -4,7 +4,7 @@
 # See LICENCE-CMSD-1.0.md for terms.
 
 name  = "secure-gateway"
-label = "Secure Gateway — appliance durcie"
+label = "Passerelle durcie"
 # #2909 : zkp et assistance ne font partie d'aucun profil ; leurs entrees de menu sont masquees.
 menu_off = ["zkp", "assist"]
 # #3258 : minuteries de l'union (api/minuteurs.py) que ce profil RALLUMERAIT et qui relanceraient un service qu'il

@@ -1,3 +1,11 @@
+secubox-profiles (0.29.11-1~trixie1) trixie; urgency=medium
+
+  * Libellés des profils en français (ref #4316) : Complet, Lite — usage quotidien, Passerelle durcie,
+    Box maison-média, Fournisseur d'accès, Minimal sans franglais. Identifiants inchangés ;
+    empreintes livrées régénérées (les copies non modifiées de /etc/secubox/profiles suivent).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Fri, 04 Dec 2026 08:51:40 +0100
+
 secubox-profiles (0.29.10-1~trixie1) trixie; urgency=medium
 
   * Relevé de validation (ref #4298), mesuré sur gk2 : 424 GetAll vers PID 1 en ~60 s toutes les 5 min
