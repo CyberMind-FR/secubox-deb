@@ -33,9 +33,9 @@
 ---
 
 <p align="center">
-  <a href="#-current-release-v300-beta1"><img src="docs/assets/poster/secubox-beta1.jpg" alt="SecuBox 3.0 — Bêta 1 : installation par clé USB, Premier Pas en 9 étapes, pare-feu fermé par défaut + WAF, applications en conteneurs LXC, filtrage DNS, secrets uniques par box" width="900"></a>
+  <a href="#-current-release-v300-beta2"><img src="docs/assets/poster/secubox-beta2.jpg" alt="SecuBox 3.0 — Bêta 2 : installeur en 1 étape, Vigie SOC, administration fermée à Internet, plusieurs box et plusieurs sites, box plus légères, pages vivantes, essai VirtualBox en 1 commande" width="900"></a>
 </p>
-<p align="center"><sub><b>SecuBox 3.0 — Bêta 1</b> · <a href="#-current-release-v300-beta1">What's new</a></sub></p>
+<p align="center"><sub><b>SecuBox 3.0 — Bêta 2</b> · <a href="#-current-release-v300-beta2">What's new</a> · <a href="docs/assets/poster/secubox-beta1.jpg">affiche bêta 1</a></sub></p>
 
 <p align="center">
   <img src="docs/assets/poster/secubox-affiche-bilingue.jpg" alt="SecuBox — Reprenez le contrôle de votre réseau. Your network. Your rules." width="900">
