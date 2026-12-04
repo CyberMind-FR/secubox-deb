@@ -699,12 +699,52 @@ mount --bind /dev "$INSTALL_MNT/dev"
 mount --bind /proc "$INSTALL_MNT/proc"
 mount --bind /sys "$INSTALL_MNT/sys"
 
+# Chemin de secours \EFI\BOOT\BOOTX64.EFI (firmware sans NVRAM, disque déplacé sur une autre machine).
 chroot "$INSTALL_MNT" grub-install --target=x86_64-efi \
     --efi-directory=/boot/efi \
     --bootloader-id=secubox \
     --no-nvram --removable
+# #4319 : chargeur propre \EFI\secubox\ et entrée UEFI « SecuBox » en tête du BootOrder. Sans elle, une fois la clé
+# retirée, le firmware pouvait passer au shell UEFI ou au réseau avant le disque (constaté QEMU et VirtualBox).
+chroot "$INSTALL_MNT" grub-install --target=x86_64-efi \
+    --efi-directory=/boot/efi \
+    --bootloader-id=secubox \
+    --no-nvram || warn "grub-install \\EFI\\secubox\\ a échoué — seul le chemin de secours BOOTX64.EFI reste"
 
 chroot "$INSTALL_MNT" update-grub
+
+# Entrée UEFI : jamais bloquante. BIOS (pas d'efivars), NVRAM pleine ou en lecture seule → journal, installation poursuivie.
+enregistrer_entree_uefi() {
+    local esp_dev="$1" esp_mnt="$2" disque part chargeur n
+    if [[ ! -d /sys/firmware/efi/efivars ]]; then
+        warn "UEFI : démarrage BIOS/hérité (pas d'efivars) — aucune entrée NVRAM, BOOTX64.EFI seul"; return 0
+    fi
+    if ! command -v efibootmgr >/dev/null 2>&1; then
+        warn "UEFI : efibootmgr absent du live — aucune entrée NVRAM, BOOTX64.EFI seul"; return 0
+    fi
+    mountpoint -q /sys/firmware/efi/efivars || mount -t efivarfs efivarfs /sys/firmware/efi/efivars 2>/dev/null || true
+    if [[ -f "$esp_mnt/EFI/secubox/shimx64.efi" ]]; then chargeur='\EFI\secubox\shimx64.efi'
+    elif [[ -f "$esp_mnt/EFI/secubox/grubx64.efi" ]]; then chargeur='\EFI\secubox\grubx64.efi'
+    else warn "UEFI : aucun chargeur dans \\EFI\\secubox\\ — aucune entrée NVRAM"; return 0; fi
+    disque="/dev/$(lsblk -no PKNAME "$esp_dev" 2>/dev/null | head -1)"
+    part=$(cat "/sys/class/block/$(basename "$esp_dev")/partition" 2>/dev/null || true)
+    if [[ "$disque" == "/dev/" || -z "$part" ]]; then
+        warn "UEFI : disque ou numéro de partition de l'ESP introuvable ($esp_dev) — aucune entrée NVRAM"; return 0
+    fi
+    # Réinstallation : les anciennes entrées « SecuBox » pointeraient vers une ESP effacée.
+    for n in $(efibootmgr 2>/dev/null | sed -nE 's/^Boot([0-9A-Fa-f]{4})[* ] SecuBox([[:space:]].*)?$/\1/p'); do
+        efibootmgr -q -b "$n" -B >/dev/null 2>&1 || warn "UEFI : ancienne entrée Boot$n non supprimée"
+    done
+    # --create place la nouvelle entrée en tête du BootOrder.
+    if efibootmgr -q --create --disk "$disque" --part "$part" --label "SecuBox" --loader "$chargeur" >/dev/null 2>&1; then
+        ok "UEFI : entrée « SecuBox » ($chargeur sur ${disque} partition ${part}) en tête du BootOrder"
+        efibootmgr 2>/dev/null | head -20 || true
+    else
+        warn "UEFI : la NVRAM a refusé l'entrée « SecuBox » — démarrage par BOOTX64.EFI seul"
+    fi
+    return 0
+}
+enregistrer_entree_uefi "$PART_ESP" "$INSTALL_MNT/boot/efi" || true
 
 # Enable firstboot service
 chroot "$INSTALL_MNT" systemctl enable secubox-firstboot.service 2>/dev/null || true
@@ -1022,6 +1062,11 @@ EOF
   [[ -L "${ROOTFS}/etc/systemd/system/secubox-installer.target.wants/secubox-autoinstall.service" ]] \
     || err "secubox-autoinstall.service non activée dans le live — l'installation automatique ne partirait pas"
 fi
+
+# #4319 : l'installeur enregistre l'entrée UEFI « SecuBox » depuis le live ; sans efibootmgr ni grub-install EFI dans le
+# squashfs, le disque installé ne démarrerait que par BOOTX64.EFI. Image refusée plutôt que livrée sans.
+[[ -x "${ROOTFS}/usr/bin/efibootmgr" || -x "${ROOTFS}/bin/efibootmgr" ]] || err "efibootmgr absent du live (#4319)"
+[[ -d "${ROOTFS}/usr/lib/grub/x86_64-efi" ]] || err "grub-efi-amd64 (x86_64-efi) absent du live (#4319)"
 
 mksquashfs "${ROOTFS}" "${ISO_DIR}/live/filesystem.squashfs" \
   -comp xz -b 1M -Xdict-size 100% \
