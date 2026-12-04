@@ -9,6 +9,19 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-04 — Installeur amd64 de la bêta 2 reconstruit (closes #4304, closes #4305)
+- #4305, cause vérifiée : `secubox-live-init` (live) était recopié et activé sur la box installée et faisait
+  `chmod 755 /run/secubox` après le tmpfiles de secubox-core (1777) → EACCES d'ipv6guard. Retiré de la cible, borné à
+  `boot=live` ; fstab installeur et build-image en `mode=1777` (PR #4310).
+- #4304, cause vérifiée : `chroot … dpkg -i /tmp/secubox-debs/*.deb` étendait le motif sur l'hôte, dpkg échouait en
+  silence, l'image gardait secubox-system 1.14.9 du dépôt. Étendu dans le chroot + contrôle ii=version (PR #4310) ;
+  entrée `paquets_run` et repli sans .deb dans build-installer-iso (PR #4311 : un push master n'a pas d'agrégat complet).
+- Run 47270582356 (master, paquets_run=47177479496 = agrégat de l'étiquette). Essai VM : .iso → 1er démarrage 26 s,
+  `--failed` vide, ipv6guard actif 0 relance, /run/secubox 1777, secubox-system 1.14.10, HTTP 200/200/401, nft drop ;
+  .img → idem (démarrage après deux amorçages de diagnostic : NVRAM OVMF de l'installation USB → Shell, vars neuves OK).
+- Release : ISO/IMG, SHA256SUMS.installer et lignes installeur de SHA256SUMS remplacés ; étiquette NON déplacée
+  (correctif d'installeur seulement, aucun paquet changé). DÉPLOIEMENT parc : sans objet (installeur).
+
 ## 2026-12-03/04 — Bêta 2 ré-étiquetée sur master, publication complète refaite, essais VM (closes #4287, closes #4289, closes #4293, closes #4303, closes #4307 ; ref #4304, #4305)
 - Consigne du propriétaire : pas de nouvelle étiquette ; `v3.0.0-beta.2` déplacée deux fois sur master (66c758b58 puis
   c2dfc6290), publication remplacée en place, préversion gardée. Notes : docs/release-notes/v3.0.0-beta.2.md (correctifs
