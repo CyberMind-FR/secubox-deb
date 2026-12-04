@@ -378,7 +378,7 @@ if [[ $IS_X64 -eq 1 ]] || [[ "${BOARD}" == "vm-arm64" ]]; then
 LABEL=rootfs   /       ext4  defaults,noatime,commit=60  0  1
 LABEL=data     /data   ext4  defaults,noatime             0  2
 LABEL=ESP      /boot/efi  vfat  umask=0077              0  0
-tmpfs          /run/secubox  tmpfs  mode=0755  0  0
+tmpfs          /run/secubox  tmpfs  mode=1777  0  0
 EOF
 else
   cat > "${ROOTFS}/etc/fstab" <<EOF
@@ -386,7 +386,7 @@ else
 LABEL=rootfs   /       ext4  defaults,noatime,commit=60  0  1
 LABEL=data     /data   ext4  defaults,noatime             0  2
 LABEL=boot     /boot   vfat  defaults,noatime             0  0
-tmpfs          /run/secubox  tmpfs  mode=0755  0  0
+tmpfs          /run/secubox  tmpfs  mode=1777  0  0
 EOF
 fi
 

@@ -429,12 +429,22 @@ if [[ $SLIPSTREAM_DEBS -eq 1 ]]; then
 
     # Install secubox-core first
     if ls "${ROOTFS}/tmp/secubox-debs/secubox-core_"*.deb >/dev/null 2>&1; then
-      chroot "${ROOTFS}" dpkg -i /tmp/secubox-debs/secubox-core_*.deb 2>/dev/null || true
+      chroot "${ROOTFS}" bash -c 'dpkg -i /tmp/secubox-debs/secubox-core_*.deb' || true
     fi
 
-    # Install all packages
-    chroot "${ROOTFS}" dpkg -i /tmp/secubox-debs/*.deb 2>/dev/null || true
-    chroot "${ROOTFS}" apt-get install -f -y -q 2>/dev/null || true
+    # #4304 : le motif doit s'étendre DANS le chroot (bash -c). Écrit `chroot … dpkg -i /tmp/secubox-debs/*.deb`, il s'étendait
+    # sur l'hôte, où ce dossier n'existe pas : dpkg recevait le motif littéral, échouait en silence (2>/dev/null), et l'image
+    # gardait les versions du dépôt (secubox-system 1.14.9 au lieu de la 1.14.10 du commit).
+    chroot "${ROOTFS}" bash -c 'dpkg -i /tmp/secubox-debs/*.deb' || true
+    chroot "${ROOTFS}" apt-get install -f -y -q || true
+    # Contrôle : chaque paquet de la sélection doit être installé (ii) à la version du lot, sinon pas d'image.
+    _ecart=0
+    for _deb in "${ROOTFS}"/tmp/secubox-debs/*.deb; do
+      _pkg=$(dpkg-deb -f "$_deb" Package); _ver=$(dpkg-deb -f "$_deb" Version)
+      _inst=$(chroot "${ROOTFS}" dpkg-query -W -f='${db:Status-Abbrev}${Version}' "$_pkg" 2>/dev/null || true)
+      [[ "$_inst" == "ii ${_ver}" ]] || { warn "slipstream : ${_pkg} attendu ii ${_ver}, trouvé « ${_inst} »"; _ecart=1; }
+    done
+    [[ $_ecart -eq 0 ]] || err "slipstream : sélection incomplète — image non produite"
 
     rm -rf "${ROOTFS}/tmp/secubox-debs"
     ok "Slipstream: profil mobile, sélection installée"
@@ -667,8 +677,15 @@ cat > "$INSTALL_MNT/etc/fstab" <<FSTAB
 UUID=$(blkid -s UUID -o value "$PART_ROOT")  /          ext4  defaults,noatime,commit=60  0  1
 UUID=$(blkid -s UUID -o value "$PART_ESP")   /boot/efi  vfat  umask=0077                  0  0
 UUID=$(blkid -s UUID -o value "$PART_DATA")  /data      ext4  defaults,noatime            0  2
-tmpfs                                        /run/secubox tmpfs mode=0755               0  0
+tmpfs                                        /run/secubox tmpfs mode=1777               0  0
 FSTAB
+
+# #4305 : secubox-live-init est propre au live (clavier, netplan, comptes par défaut, chmod de /run/secubox). Copié tel quel
+# par rsync, il tournait aussi sur la box installée, APRÈS le tmpfiles de secubox-core, et remettait /run/secubox en 0755 :
+# les services à utilisateur dédié (ipv6guard…) ne pouvaient plus y créer leur socket (EACCES) jusqu'à ce qu'un postinst
+# rétablisse 1777. La box installée ne le garde pas.
+chroot "$INSTALL_MNT" systemctl disable secubox-live-init.service 2>/dev/null || true
+rm -f "$INSTALL_MNT/etc/systemd/system/secubox-live-init.service" "$INSTALL_MNT/usr/bin/secubox-live-init"
 
 # Remove live-boot packages markers
 rm -f "$INSTALL_MNT/etc/live" 2>/dev/null || true
@@ -798,9 +815,8 @@ EOF
     chmod 600 /etc/secubox/users.json
 fi
 
-# Create runtime directory
-mkdir -p /run/secubox
-chmod 755 /run/secubox
+# Create runtime directory — 1777 root:root comme le tmpfiles de secubox-core (#3446, #4305)
+install -d -o root -g root -m 1777 /run/secubox
 
 # Skip enabling services on live boot - they are masked for stability
 # Services will be enabled after installation to disk
@@ -835,6 +851,8 @@ chmod +x "${ROOTFS}/usr/bin/secubox-live-init"
 cat > "${ROOTFS}/etc/systemd/system/secubox-live-init.service" <<EOF
 [Unit]
 Description=SecuBox Live System Initialization
+# Live seulement (#4305) : jamais sur une box installée.
+ConditionKernelCommandLine=boot=live
 After=network-online.target
 Wants=network-online.target
 
