@@ -9,6 +9,21 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-04 — Installeur amd64 de la bêta 2 remplacé, validé sous VirtualBox (closes #4319, closes #4316)
+- Paquets : build-packages complet lancé à la main sur master d327afadc (run 47306296921, 173 .deb) ; installeur
+  run 47308282691 avec `paquets_run=47306296921`. Journal : secubox-profiles 0.29.13, secubox-premier-pas 0.9.22,
+  secubox-system 1.14.10 installés dans le chroot, aucun écart de version au contrôle du slipstream.
+- Essai VirtualBox 7.2.14, EFI, 4 Go, 4 vCPU, disque 20 Go. .iso en DVD : installation 205 s ; .img en second disque :
+  212 s. Au redémarrage le système installé part de l'entrée « SecuBox » (BootCurrent = SecuBox, première du BootOrder),
+  y compris média encore branché. Après retrait du média : démarrage 20,7 s / 12,5 s, aucun service en échec,
+  ipv6guard actif sans EACCES, `/run/secubox` 1777, 109 manifestes dont 0 vide, pins-apply success, HTTP 200/200/401,
+  nftables `policy drop`. 25 paquets secubox installés (sélection mobile + kiosque du slipstream).
+- #4316 box neuve : `/api/v1/premier-pas/choix` → `deja_configuree` false, pas de carte « Garder », `profil_propose`
+  lite ; ordre secure-gateway, minimal, mobile, lite, full puis « Usages particuliers » (distante, isp, media-lab) ;
+  étape Services vue à l'écran.
+- Release v3.0.0-beta.2 : `secubox-installer-amd64-trixie.iso.gz` et `.img.gz` remplacés, `SHA256SUMS.installer` et
+  lignes installeur de `SHA256SUMS` mis à jour, sommes revérifiées après téléchargement. Étiquette non déplacée.
+
 ## 2026-12-04 — Manifestes de 0 octet après coupure au premier démarrage (closes #4315, PR #4318, #4321)
 
 - Cause (code) : `scan.write_drafts()` écrivait par `write_text` direct, et scan ne réécrivait jamais un fichier existant ;
