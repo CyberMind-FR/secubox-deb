@@ -9,6 +9,25 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-04 — Manifestes de 0 octet après coupure au premier démarrage (closes #4315, PR #4318, #4321)
+
+- Cause (code) : `scan.write_drafts()` écrivait par `write_text` direct, et scan ne réécrivait jamais un fichier existant ;
+  `load_all` échouait en bloc sur un vide → pins-apply en échec à chaque démarrage. `ad-guard-auto.toml` n'est pas livré par
+  dpkg : scan le dérive de `secubox-ad-guard-auto.service` (même date que les autres). Coupure ext4 → 0 octet : hypothèse cohérente, non reproduite.
+- Correctifs : `api/ecriture.py` (tmp, fsync, os.replace, fsync du répertoire) pour scan, profil actif, lxcstagger, actuate ; scan régénère
+  un manifeste vide/non-TOML ; `load_all` ignore et journalise un vide ; postinst retire les vides et lance `scan --ids` sur eux seuls.
+  premier-pas : secubox.conf, profil, drop-in majauto en écriture durable.
+- Paquets : secubox-profiles 0.29.13-1~trixie1, secubox-premier-pas 0.9.22-1~trixie1 — publiés apt.secubox.in, installés gk6.
+- gk6 : manifeste vidé à la main → pins-apply en échec (0.29.11) puis, après installation, régénéré identique, pins-apply success, 0 vide, failed vide.
+  0.29.12 lançait un scan complet : 83 manifestes en plus dérivés sur gk6, retirés (sauvegarde /root/manifestes-scan-4315/) ; corrigé en 0.29.13.
+
+## 2026-12-04 — Installeur amd64 : entrée UEFI « SecuBox » en tête du BootOrder (ref #4319, PR #4320)
+
+- `\EFI\secubox\grubx64.efi` + `efibootmgr --create` depuis le live, BOOTX64.EFI gardé ; BIOS/NVRAM refusée = avertissement.
+  Construction refusée sans efibootmgr ni grub x86_64-efi.
+- VM QEMU (run 47296208150, .img) : clé retirée, NVRAM de l'installation → BootCurrent 0004 « SecuBox » en tête ; running, failed vide,
+  200/200/401, input drop. VirtualBox : NON TESTÉ. Release v3.0.0-beta.2 non modifiée (remplacement des fichiers à décider).
+
 ## 2026-12-04 — Premier pas : profils en français, ordonnés, « Garder » seulement en réinstallation (ref #4316, PR #4317)
 
 - Constat : installation fraîche ISO bêta 2 (VirtualBox), étape « Services » en franglais, ordre alphabétique, « Garder les modules actuels » présélectionné sur une box neuve.
