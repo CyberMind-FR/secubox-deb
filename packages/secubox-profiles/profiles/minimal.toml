@@ -12,7 +12,7 @@
 # Les ids sont ceux des manifestes dérivés des unités. N'y figurent que des services durables ou des oneshot RemainAfterExit :
 # un oneshot de minuterie listé ici serait DÉMARRÉ par l'apply, ne deviendrait jamais « actif » et annulerait tout l'apply.
 name  = "minimal"
-label = "Minimal — garde DNS, ad-guard, webfilter, NAC, Freebox, WireGuard"
+label = "Minimal — garde DNS, blocage des publicités, filtrage web, contrôle d'accès, Freebox, WireGuard"
 # Entrées de menu masquées tant que ce profil est actif (#2897) : leurs paquets restent (premier-pas est importé par l'agent
 # Auto-Load, admin et ksm sont des composants de secubox-system, network-anomaly de dns-guard, Centres d'annuaire) ou sont
 # exclus (DPI, Courbes, netdiag) ; « Boxes à préparer » (premier-pas-maitre) est le panneau du maître, pas d'une box de 1 Go.

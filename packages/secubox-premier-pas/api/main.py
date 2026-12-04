@@ -23,14 +23,13 @@ from __future__ import annotations
 import hmac
 import os
 import sys
-import tomllib
 from pathlib import Path
 from typing import Any, Dict, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from premier_pas import en_service as E, moteur as M, ouverture as O, profil as P, remplir as R  # noqa: E402
+from premier_pas import en_service as E, moteur as M, offre as OF, ouverture as O, profil as P, remplir as R  # noqa: E402
 
 app = FastAPI(title="SecuBox Premier Pas", version="0.3.0")
 
@@ -129,14 +128,11 @@ def choix():
         nom = Path("/etc/hostname").read_text().strip()
     except OSError:
         nom = ""
-    profils = [{"id": P.GARDER, "libelle": P.GARDER_LIBELLE, "modules": None}]
-    for p in sorted(P.PROFILS_DIR.glob("*.toml")) if P.PROFILS_DIR.is_dir() else []:
-        try:
-            d = tomllib.loads(p.read_text())
-            profils.append({"id": p.stem, "libelle": d.get("label", p.stem), "modules": len(d.get("on", []))})
-        except (OSError, ValueError):
-            continue
-    return {"fuseau": fuseau, "fuseaux": P.fuseaux(), "nom": nom, "profils": profils,
+    # #4316 : ordre déterministe, « Garder » seulement sur une box déjà configurée, défaut proposé selon la box.
+    o = OF.offre()
+    return {"fuseau": fuseau, "fuseaux": P.fuseaux(), "nom": nom, "profils": o["profils"],
+            "profil_propose": o["propose"], "deja_configuree": o["deja_configuree"],
+            "groupes": OF.LIBELLES_GROUPES,
             "modes_reseau": list(P.MODES_RESEAU), "modes_maillage": list(P.MODES_MAILLAGE)}
 
 

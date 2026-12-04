@@ -95,12 +95,21 @@ def test_champ_inconnu_refuse(api):
     assert c.put("/etape/nom", json={"nom": "gk3", "root": "x"}, headers=J).status_code == 400
 
 
-def test_choix_liste_les_profils(api):
-    c, _, _ = api
-    profils = c.get("/choix").json()["profils"]
-    # « Garder les modules actuels » d'abord : le bon défaut d'une box déjà équipée (#1544).
-    assert profils[0]["id"] == "actuel"
-    assert profils[1] == {"id": "full", "libelle": "Complet", "modules": 2}
+def test_choix_liste_les_profils(api, monkeypatch):
+    c, main, t = api
+    monkeypatch.setenv("SECUBOX_PROFIL_ACTIF", str(t / "active"))
+    monkeypatch.setenv("SECUBOX_UNITES_ACTIVEES", str(t / "wants"))
+    monkeypatch.setattr(main.OF.E, "box_en_service", lambda *a: False)
+    monkeypatch.setattr(main.OF, "deja_configuree", lambda en_service=None: False)
+    d = c.get("/choix").json()
+    # #4316 : box neuve, « Garder » n'est pas offert ; le seul profil livré est proposé.
+    assert d["profils"] == [{"id": "full", "libelle": "Complet", "modules": 2, "groupe": "general"}]
+    assert d["profil_propose"] == "full" and d["deja_configuree"] is False
+    # Box déjà configurée (#1544) : « Garder les modules actuels » d'abord, présélectionné.
+    (t / "active").write_text("full\n")
+    monkeypatch.setattr(main.OF, "deja_configuree", lambda en_service=None: True)
+    d = c.get("/choix").json()
+    assert d["profils"][0]["id"] == "actuel" and d["profil_propose"] == "actuel"
 
 
 MDP = "une-phrase-longue-et-sure"
