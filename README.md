@@ -184,7 +184,7 @@ release actually ships.
 | Target | Best for | Image (release asset) | Suite |
 |---|---|---|---|
 | VirtualBox / QEMU | Lab & demo | `secubox-full-vm-x64-trixie.img.gz` (also `isp`) | Debian 13 |
-| Raspberry Pi 4 / 400 | Desktop appliance, kiosk | `secubox-full-rpi-arm64-trixie.img.gz` (also `lite`, `isp`) | Debian 13 |
+| Raspberry Pi 4 / 400 | Desktop appliance, kiosk, mesh node | `secubox-{minimal,mobile,lite}-rpi-arm64-trixie.img.gz`; 7" DSI screen: `secubox-mobile-rpi4-dsi-arm64-trixie.img.gz` | Debian 13 |
 | Any x86_64 PC | Repurposed hardware | `secubox-live-amd64-trixie.img.gz` (live) | Debian 13 |
 | Any x86_64 PC | Permanent install from a USB stick, then **[Premier Pas](docs/PREMIER-PAS-TUTORIEL.md)** wizard | `secubox-installer-amd64-trixie.img.gz` (USB) or `.iso.gz` | Debian 13 |
 | MOCHAbin | Enterprise | `secubox-lite-mochabin-trixie.img.gz`, `secubox-isp-mochabin-trixie.img.gz`, or the live stick `secubox-mochabin-live-usb.img.gz` | Debian 13 |
