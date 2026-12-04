@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Dict
 
 from . import adresses as A
+from . import durable
 from . import moteur as M
 from . import profil as P
 
@@ -68,10 +69,7 @@ def ecrit(profil: Dict[str, Any]) -> None:
             continue
         lignes += ["", f"[{section}]"] + [f"{k} = {_toml_val(v)}" for k, v in bloc.items() if v is not None]
     dossier().mkdir(parents=True, exist_ok=True)
-    tmp = profil_path().with_suffix(".tmp")
-    tmp.write_text("\n".join(lignes) + "\n")
-    os.chmod(tmp, 0o640)
-    os.replace(tmp, profil_path())
+    durable.ecrire(profil_path(), "\n".join(lignes) + "\n", mode=0o640)  # #4315
 
 
 def vue(profil: Dict[str, Any]) -> Dict[str, Any]:

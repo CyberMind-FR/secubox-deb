@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 from . import portal_routes as _portal_routes
+from .ecriture import fsync_repertoire
 from .diff import START, STOP, Change
 from .manifest import Manifest
 from .observe import ROUTES_FILE, is_on, observe as _observe
@@ -116,6 +117,8 @@ def _write_text_atomic(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
+            f.flush()
+            os.fsync(f.fileno())  # #4315 : durable avant le renommage
         os.chmod(tmp, stat.S_IMODE(orig_mode))
         os.replace(tmp, path)
     except BaseException:
@@ -124,6 +127,7 @@ def _write_text_atomic(path: Path, text: str) -> None:
         except FileNotFoundError:
             pass
         raise
+    fsync_repertoire(path.parent)
 
 
 def _lxc_root(run) -> Path:

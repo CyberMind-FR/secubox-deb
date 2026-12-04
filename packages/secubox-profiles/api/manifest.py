@@ -16,6 +16,7 @@ deviendrait une décision d'extinction erronée. Mieux vaut refuser au chargemen
 """
 from __future__ import annotations
 
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -177,6 +178,17 @@ def load_all(directory: Path) -> dict[str, Manifest]:
     """Charge tous les *.toml d'un répertoire, indexés par id."""
     out: dict[str, Manifest] = {}
     for p in sorted(Path(directory).glob("*.toml")):
+        # #4315 : un manifeste vide (écriture coupée) n'est l'avis de personne.
+        # Le refuser en bloc faisait échouer pins-apply à chaque démarrage pour
+        # tout l'inventaire ; on l'ignore, on le dit, `scan` le régénère.
+        try:
+            vide = not p.read_bytes().strip()
+        except OSError:
+            vide = False
+        if vide:
+            print(f"⚠️  {p} : manifeste vide ignoré (écriture interrompue ?) — "
+                  "`secubox-profilectl scan` le régénère.", file=sys.stderr)
+            continue
         m = load_manifest(p)
         out[m.id] = m
     return out
