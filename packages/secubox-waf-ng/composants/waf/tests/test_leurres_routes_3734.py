@@ -3,6 +3,7 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 """#3734 : routes de la mémoire des leurres — lecture en JWT (mots de passe en clair), gestes de ban audités."""
+import re
 import json
 import time
 
@@ -99,7 +100,7 @@ def test_page_et_onglet():
     assert "innerHTML" not in page.split("<script>", 1)[1]      # textes choisis par l'attaquant : textContent seulement
     assert "/api/v1/waf/leurres/" in page and "sbx_token" in page
     index = (www / "index.html").read_text(encoding="utf-8")
-    assert 'data-tab="decoys">Leurres<' in index and "decoys: 'leurres'" in index
+    assert re.search(r'data-tab="decoys"[^>]*>Leurres<', index) and "decoys: 'leurres'" in index
 
 
 def test_prolonger_leve_puis_repose(c):

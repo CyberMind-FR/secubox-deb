@@ -160,14 +160,21 @@ def test_hote_tuiles_et_etat_viennent_de_l_api(navigateur):
     ctx.close()
 
 
+def ouvre_onglet(p, onglet):
+    """#4362 : l'onglet vit dans une famille ; on ouvre la famille, puis l'onglet (comme un humain)."""
+    famille = p.get_attribute(f'#wafTabs [data-tab="{onglet}"]', "data-famille")
+    p.click(f'#wafFamilles [data-famille="{famille}"]')
+    p.click(f'#wafTabs [data-tab="{onglet}"]')
+
+
 def test_hote_onglet_par_defaut_et_navigation_entre_pages(navigateur):
     ctx, p, err, _, cadres = ouvre(navigateur, "http://sbx.test/waf/", API)
     assert p.is_visible("#vueCard") and not p.is_visible("#pageCard") and p.get_attribute('[data-tab="vue"]', "aria-selected") == "true"
     for onglet, page in (("overview", "menaces"), ("attackers", "attaquants"), ("visits", "visites"), ("recon", "surfaces"), ("history", "historique"), ("campaigns", "campagnes")):
-        p.click(f'[data-tab="{onglet}"]')
+        ouvre_onglet(p, onglet)
         assert p.get_attribute("#pageFrame", "src") == page + ".html?embed=1"
         assert p.is_visible("#pageCard") and not p.is_visible("#vueCard") and p.get_attribute(f'[data-tab="{onglet}"]', "aria-selected") == "true"
-    p.click('[data-tab="config"]')
+    ouvre_onglet(p, "config")
     assert p.is_visible("#configCard") and not p.is_visible("#pageCard")
     assert err == []
     ctx.close()
@@ -177,7 +184,7 @@ def test_hote_hauteur_des_cadres_suit_les_messages(navigateur):
     ctx, p, _, _, _ = ouvre(navigateur, "http://sbx.test/waf/", API)
     p.evaluate("window.postMessage({sbxwafVue: 900}, location.origin)")
     p.wait_for_function("document.getElementById('vueFrame').style.height === '904px'")
-    p.click('[data-tab="visits"]')
+    ouvre_onglet(p, "visits")
     p.evaluate("window.postMessage({sbxWafVue: 700, onglet: 'visites'}, location.origin)")
     p.wait_for_function("document.getElementById('pageFrame').style.height === '704px'")
     ctx.close()
