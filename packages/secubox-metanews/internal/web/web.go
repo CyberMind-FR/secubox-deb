@@ -130,9 +130,9 @@ func (s *Serveur) health(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Serveur) status(w http.ResponseWriter, _ *http.Request) {
 	srcs, _ := s.st.Sources()
-	tops, _ := s.st.SujetsListe("", 100000)
+	n, _ := s.st.NombreSujets() // #4351 : compter, jamais charger 100 000 sujets
 	ecrire(w, 200, map[string]any{"ok": true, "module": "metanews", "version": s.version,
-		"sources": len(srcs), "topics": len(tops)})
+		"sources": len(srcs), "topics": n})
 }
 
 func (s *Serveur) topics(w http.ResponseWriter, r *http.Request) {
@@ -485,7 +485,7 @@ func (s *Serveur) vueTopic(t store.Topic, noms map[int64]string, complet bool) m
 		"id": t.ID, "title": t.Title, "summary": t.Summary,
 		"tags": dieze(t.Tags), "sources_count": t.SourcesCount,
 		"updated_at": t.UpdatedAt, "confidence": t.Confidence, "importance": t.Importance,
-		"vignette": t.Vignette,
+		"vignette":      t.Vignette,
 		"bbs_thread_id": t.BBSThreadID, "bbs_slug": t.BBSSlug,
 	}
 	src := s.sourcesDuSujet(t.ID)
