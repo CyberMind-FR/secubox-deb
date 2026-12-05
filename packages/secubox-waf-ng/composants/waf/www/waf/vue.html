@@ -259,6 +259,9 @@
     var st=Math.max(1,Math.ceil(n/6)),xs='';j.forEach(function(p,i){if(i%st===0||i===n-1)xs+='<text x="'+x(i)+'" y="'+(H-5)+'" text-anchor="'+(i===n-1?'end':i?'middle':'start')+'">'+esc(p.lib||String(p.jour).slice(5))+'</text>';});
     // #4179 : débit de requêtes analysées en ombre, seulement sur les tranches que les relevés couvrent (jamais inventé).
     var om='',pts=[];j.forEach(function(p,i){if(p.debit!=null)pts.push([x(i),y(p.debit)]);else if(pts.length){om+=aire(pts);pts=[];}});if(pts.length)om+=aire(pts);
+    // #4353 : tranches sans relevé de débit = ombre hachurée « non mesuré » sur toute la hauteur (jamais une valeur inventée).
+    if(j.some(function(p){return p.debit!=null;})){var dm=(W-L-R)/(n-1)/2,nm='<defs><pattern id="nonMesure" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9fb3d6" stroke-opacity=".22" stroke-width="2"/></pattern></defs>';
+      j.forEach(function(p,i){if(p.debit==null){var x0=i&&j[i-1].debit!=null?x(i-1):Math.max(L,x(i)-dm),x1=i<n-1&&j[i+1].debit!=null?x(i+1):Math.min(W-R,x(i)+dm);nm+='<rect x="'+x0+'" y="'+T+'" width="'+(x1-x0)+'" height="'+(y(0)-T)+'" fill="url(#nonMesure)"><title>'+esc(p.lib||p.jour)+' : débit non mesuré (aucun relevé)</title></rect>';}});om=nm+om;}
     function aire(q){if(q.length<2)return '';var b=y(0),d='M'+q[0][0]+','+b;q.forEach(function(p){d+=' L'+p[0]+','+p[1];});return '<path d="'+d+' L'+q[q.length-1][0]+','+b+' Z" fill="#9fb3d6" fill-opacity=".16" stroke="#9fb3d6" stroke-opacity=".35" stroke-width="1"/>';}
     return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Événements par tranche">'+g+om+xs+'<path d="'+ch('total')+'" fill="none" stroke="#29b6f6" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('menaces')+'" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('bloc')+'" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linecap="round"/></svg>';
   }
@@ -311,7 +314,7 @@
     carte();
     el('geoNote').textContent=pays.length?'Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle. Taille = événements du pays ; secteurs et couleur = type de menace, calculés sur les '+(etat.cx.n?fmt(etat.cx.n):'—')+' alertes récentes lues (500 au plus), pas sur tout le compteur.'+(d.demo?' Répartition fictive (démonstration).':''):'';
     el('courbe').innerHTML=J.length?courbe(J):'<div class="vide">Historique indisponible (session requise).</div>';
-    el('legCourbe').innerHTML=J.length?'<span><i style="background:#29b6f6"></i>Événements</span><span><i style="background:#a78bfa"></i>Menaces</span><span><i style="background:#ff4d5e"></i>Bloquées (haute et critique)</span>'+(J.some(function(x){return x.debit!=null;})?'<span><i style="background:#9fb3d6;opacity:.5"></i>Requêtes analysées (ombre)</span>':''):'';
+    el('legCourbe').innerHTML=J.length?'<span><i style="background:#29b6f6"></i>Événements</span><span><i style="background:#a78bfa"></i>Menaces</span><span><i style="background:#ff4d5e"></i>Bloquées (haute et critique)</span>'+(J.some(function(x){return x.debit!=null;})?'<span><i style="background:#9fb3d6;opacity:.5"></i>Requêtes analysées (ombre)</span><span><i style="background:repeating-linear-gradient(45deg,#9fb3d6 0 2px,transparent 2px 5px);opacity:.6"></i>Non mesuré</span>':''):'';
     var bc=s&&s.by_category||{},fam={},tot=0;
     Object.keys(bc).filter(function(k){return k!=='robots';}).forEach(function(k){var f=famille(k),v=num(bc[k]);if(f&&v>0){fam[f]=(fam[f]||0)+v;tot+=v;}});
     var fl=TYPES.filter(function(t){return fam[t.id];}).sort(function(x,y){return fam[y.id]-fam[x.id];}),cats=el('cats');cats.textContent='';
