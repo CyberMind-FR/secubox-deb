@@ -14,9 +14,10 @@
   ?demo=1 : données de DÉMONSTRATION annoncées par un bandeau, aucune écriture.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toolbox — Clients</title>
+<title data-i18n="clients.titre">Toolbox — Clients</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -90,43 +91,45 @@
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2" fill="rgba(59,130,246,.16)"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.4 0 4 1.9 4 4.5"/></svg><span><b>Clients</b><small>Passerelle MITM · appareils connectés</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2" fill="rgba(59,130,246,.16)"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.4 0 4 1.9 4 4.5"/></svg><span><b data-i18n="clients.entete">Clients</b><small data-i18n="clients.sous_entete">Passerelle MITM · appareils connectés</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button><button type="button" id="razTous" class="danger" title="Efface les statistiques de chaque client (événements, consentements, graphe social, score) ; les clients restent dans la liste">↺ RAZ des statistiques</button><button type="button" id="oublieInact" class="danger" title="Retire de la liste les clients non vus depuis 30 jours">🧹 Oublier les inactifs (30 j)</button><button type="button" id="oublieTous" class="danger" title="Vide la liste : tous les clients sont retirés et reviennent avec leur activité">🗑 Oublier tous</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="clients.rafraichir">⟳ Rafraîchir</button><button type="button" id="razTous" class="danger" title="Efface les statistiques de chaque client (événements, consentements, graphe social, score) ; les clients restent dans la liste" data-i18n="clients.raz_tous" data-i18n-attr="title:clients.raz_tous.t">↺ RAZ des statistiques</button><button type="button" id="oublieInact" class="danger" title="Retire de la liste les clients non vus depuis 30 jours" data-i18n="clients.oublie_inact" data-i18n-attr="title:clients.oublie_inact.t">🧹 Oublier les inactifs (30 j)</button><button type="button" id="oublieTous" class="danger" title="Vide la liste : tous les clients sont retirés et reviennent avec leur activité" data-i18n="clients.oublie_tous" data-i18n-attr="title:clients.oublie_tous.t">🗑 Oublier tous</button></div>
   </div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
+  <div class="demo" id="demo" hidden data-i18n="clients.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
   <div class="demo info" id="session" hidden></div>
   <div class="demo" id="msg" hidden></div>
   <div class="conf" id="confTous" hidden>
-    <div><b>Remettre à zéro TOUS les clients ?</b> Événements, consentements et graphes sociaux effacés, scores remis à zéro, clients conservés. Irréversible.</div>
-    <div class="bt"><button type="button" class="danger" id="confTousOui">Oui, tout remettre à zéro</button><button type="button" id="confTousNon">Annuler</button></div>
+    <div><b data-i18n="clients.conf_tous.q">Remettre à zéro TOUS les clients ?</b> <span data-i18n="clients.conf_tous.txt">Événements, consentements et graphes sociaux effacés, scores remis à zéro, clients conservés. Irréversible.</span></div>
+    <div class="bt"><button type="button" class="danger" id="confTousOui" data-i18n="clients.conf_tous.oui">Oui, tout remettre à zéro</button><button type="button" id="confTousNon" data-i18n="clients.annuler">Annuler</button></div>
   </div>
   <div class="conf" id="confOubli" hidden>
     <div id="confOubliTxt"></div>
-    <div class="bt"><button type="button" class="danger" id="confOubliOui">Oui, oublier</button><button type="button" id="confOubliNon">Annuler</button></div>
+    <div class="bt"><button type="button" class="danger" id="confOubliOui" data-i18n="clients.conf_oubli.oui">Oui, oublier</button><button type="button" id="confOubliNon" data-i18n="clients.annuler">Annuler</button></div>
   </div>
-  <div><h2>Appareils clients</h2><div class="sous">Chaque appareil est identifié par un condensat de son adresse matérielle, jamais par l’adresse elle-même.</div></div>
+  <div><h2 data-i18n="clients.h2">Appareils clients</h2><div class="sous" data-i18n="clients.h2.sous">Chaque appareil est identifié par un condensat de son adresse matérielle, jamais par l’adresse elle-même.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Répartition par niveau R <i>tous les clients</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="leg"></div></div></div>
+    <div class="pan"><h3><span data-i18n="clients.repart">Répartition par niveau R</span> <i data-i18n="clients.repart.i">tous les clients</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="leg"></div></div></div>
     <div class="pan">
-      <h3>Liste des clients <i id="compte"></i></h3>
+      <h3><span data-i18n="clients.liste">Liste des clients</span> <i id="compte"></i></h3>
       <div class="outils">
-        <input type="search" id="rech" placeholder="Rechercher un client…" title="Empreinte, IP, appareil, opérateur, pays" aria-label="Rechercher un client">
-        <select id="tri" aria-label="Trier"><option value="recent">Plus récents</option><option value="score">Score décroissant</option><option value="niveau">Niveau R</option><option value="ancien">Plus anciens</option></select>
+        <input type="search" id="rech" placeholder="Rechercher un client…" title="Empreinte, IP, appareil, opérateur, pays" aria-label="Rechercher un client" data-i18n-attr="placeholder:clients.rech.ph;title:clients.rech.t;aria-label:clients.rech.aria">
+        <select id="tri" aria-label="Trier" data-i18n-attr="aria-label:clients.tri.aria"><option value="recent" data-i18n="clients.tri.recent">Plus récents</option><option value="score" data-i18n="clients.tri.score">Score décroissant</option><option value="niveau" data-i18n="clients.tri.niveau">Niveau R</option><option value="ancien" data-i18n="clients.tri.ancien">Plus anciens</option></select>
       </div>
       <div class="puces" id="puces" style="margin-top:8px"></div>
     </div>
   </div>
   <div class="cartes" id="cartes"></div>
-  <div class="pan" id="detailPan" hidden><h3 id="detailTitre">Détails client</h3><div id="detail"></div></div>
-  <div class="note">Les niveaux R0 à R3 règlent la profondeur d’inspection. Changer un niveau met à jour le magasin du Toolbox ; les ensembles nft ne sont pas modifiés automatiquement.</div>
+  <div class="pan" id="detailPan" hidden><h3 id="detailTitre" data-i18n="clients.detail">Détails client</h3><div id="detail"></div></div>
+  <div class="note" data-i18n="clients.note">Les niveaux R0 à R3 règlent la profondeur d’inspection. Changer un niveau met à jour le magasin du Toolbox ; les ensembles nft ne sont pas modifiés automatiquement.</div>
 </div></div>
 <script>
 (function(){
   "use strict";
   var API='/api/v1/toolbox';
   var el=function(i){return document.getElementById(i);};
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
   function fmt(n){return Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
@@ -139,18 +142,30 @@
            r3:['R3','Déchiffré','#a78bfa','Interception TLS complète par le moteur MITM.']};
   var ORDRE=['r0','r1','r2','r3'];
   var ETAT={actif:['Actif','#2ecc71'],idle:['Inactif','#ffd23f'],'expiré':['Expiré','#6f84a8'],quarantine:['Quarantaine','#ff4d5e']};
+  /* i18n : libellés des tables traduits en place, après charger (les identifiants restent). */
+  function traduireTables(){
+    NIV.r0[1]=T("clients.niv.r0", "Direct");NIV.r0[3]=T("clients.niv.r0.d", "Sans inspection : trafic transmis tel quel.");
+    NIV.r1[1]=T("clients.niv.r1", "Protégé");NIV.r1[3]=T("clients.niv.r1.d", "Protection de base : filtrage sans déchiffrement.");
+    NIV.r2[1]=T("clients.niv.r2", "Inspecté");NIV.r2[3]=T("clients.niv.r2.d", "Inspection du trafic (SNI / DPI).");
+    NIV.r3[1]=T("clients.niv.r3", "Déchiffré");NIV.r3[3]=T("clients.niv.r3.d", "Interception TLS complète par le moteur MITM.");
+    ETAT.actif[0]=T("clients.etat.actif", "Actif");ETAT.idle[0]=T("clients.etat.idle", "Inactif");ETAT['expiré'][0]=T("clients.etat.expire", "Expiré");ETAT.quarantine[0]=T("clients.etat.quarantine", "Quarantaine");
+    RL.off[0]=T("clients.rl.off", "Aucune");RL.off[1]=T("clients.rl.off.d", "Pas d’interception : le trafic ne passe pas par l’inspection.");
+    RL.passive[0]=T("clients.rl.passive", "Passive");RL.passive[1]=T("clients.rl.passive.d", "Ne déchiffre jamais : le trafic passe tel quel, seul ce qui est visible sans déchiffrer est observé.");
+    RL.active[0]=T("clients.rl.active", "Active");RL.active[1]=T("clients.rl.active.d", "Déchiffre et inspecte, mais ne bloque rien (un blocage est seulement noté). Un hôte épinglé n’est jamais déchiffré.");
+    RL.reel[0]=T("clients.rl.reel", "Réelle");RL.reel[1]=T("clients.rl.reel.d", "Inspection complète avec application des blocages.");
+  }
 
   var etat={rl:null,confRl:null,fant:false,clients:null,metrics:null,erreur:null,fNiv:'',fEtat:'',confirm:null,confirmOubli:null,oubli:null,tous:false,detail:null};
 
   function rel(ts){
     if(!ts) return '—';
     var s=Math.max(0,Date.now()/1000-ts);
-    if(s<60) return 'à l’instant';
-    if(s<3600) return 'il y a '+Math.round(s/60)+' min';
-    if(s<86400) return 'il y a '+Math.round(s/3600)+' h';
-    return 'il y a '+Math.round(s/86400)+' j';
+    if(s<60) return T("clients.rel.instant", "à l’instant");
+    if(s<3600) return T("clients.rel.min", "il y a {n} min", {n:Math.round(s/60)});
+    if(s<86400) return T("clients.rel.h", "il y a {n} h", {n:Math.round(s/3600)});
+    return T("clients.rel.j", "il y a {n} j", {n:Math.round(s/86400)});
   }
-  function complet(ts){return ts?new Date(ts*1000).toLocaleString('fr-FR',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';}
+  function complet(ts){return ts?new Date(ts*1000).toLocaleString(LOCALE(),{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';}
   function niv(c){var l=String(c.level||'r1').toLowerCase();return NIV[l]?l:'r1';}
   function statut(c){return c.status_label||(c.state==='quarantine'?'quarantine':'');}
 
@@ -166,11 +181,11 @@
   function tuile(ic,v,l,s,def){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+ic+'<div><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';}
 
   function donut(cnt,tot){
-    if(!tot) return '<svg viewBox="0 0 120 120" role="img" aria-label="Aucun client"><circle cx="60" cy="60" r="44" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="18"/><text x="60" y="66" text-anchor="middle" fill="#9fb3d6" font-size="18">—</text></svg>';
-    var R=44,C=2*Math.PI*R,off=0,s='<svg viewBox="0 0 120 120" role="img" aria-label="Répartition des clients par niveau R"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(159,179,214,.1)" stroke-width="18"/>';
+    if(!tot) return '<svg viewBox="0 0 120 120" role="img" aria-label="'+esc(T("clients.aucun_client_aria", "Aucun client"))+'"><circle cx="60" cy="60" r="44" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="18"/><text x="60" y="66" text-anchor="middle" fill="#9fb3d6" font-size="18">—</text></svg>';
+    var R=44,C=2*Math.PI*R,off=0,s='<svg viewBox="0 0 120 120" role="img" aria-label="'+esc(T("clients.donut.aria", "Répartition des clients par niveau R"))+'"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(159,179,214,.1)" stroke-width="18"/>';
     ORDRE.forEach(function(l){var n=cnt[l]||0;if(!n)return;var len=C*n/tot;
       s+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+NIV[l][2]+'" stroke-width="18" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 60 60)"><title>'+NIV[l][0]+' : '+n+'</title></circle>';off+=len;});
-    return s+'<text x="60" y="58" text-anchor="middle" fill="#eaf1ff" font-size="22" font-weight="700">'+fmt(tot)+'</text><text x="60" y="73" text-anchor="middle" fill="#9fb3d6" font-size="9">clients</text></svg>';
+    return s+'<text x="60" y="58" text-anchor="middle" fill="#eaf1ff" font-size="22" font-weight="700">'+fmt(tot)+'</text><text x="60" y="73" text-anchor="middle" fill="#9fb3d6" font-size="9">'+esc(T("clients.donut.clients", "clients"))+'</text></svg>';
   }
 
   /* #2415 : une identité SANS tunnel (ni adresse, ni poignée de main) n'est pas un appareil : écartée du compte et de la liste, sauf demande. */
@@ -209,13 +224,13 @@
     var p=etat.rl&&etat.rl[h];if(!p) return '';
     var ef=RL[p.effective]||[p.effective||'—','',''],cf=etat.confRl&&etat.confRl.h===h,br=function(k){return (RL[k]||[k||'—'])[0];};
     var opt=function(sel,vide){return (vide?'<option value="">'+vide+'</option>':'')+RL_ORDRE.map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+esc(RL[k][0])+'</option>';}).join('');};
-    return '<div class="rl" data-rl="'+esc(h)+'"><div class="rlt"><b>Profondeur d’inspection</b><span class="pastille" title="'+esc(ef[1])+'" style="color:'+ef[2]+';border-color:'+ef[2]+';background:'+ef[2]+'22">'+esc(ef[0])+'</span>'
-      +(p.live?'<span class="sep">tunnel actif</span>':'')+'</div>'
-      +'<div class="sep">Choisi : '+esc(br(p.chosen))+' · plancher : '+esc(br(p.floor))+' · forcé : '+esc(p.forced?br(p.forced):'aucun')+' — '+esc(ef[1])+'</div>'
-      +(cf?'<div class="conf"><div>'+esc(etat.confRl.msg)+'</div><div class="b"><button type="button" class="btn dg" data-rl-ok="'+esc(h)+'">Confirmer</button><button type="button" class="btn" data-rl-ko="1">Annuler</button></div></div>'
-         :'<div class="acts"><span class="sep">Plancher :</span><select data-rl-floor="'+esc(h)+'" aria-label="Plancher">'+opt(p.floor)+'</select>'
-          +'<span class="sep">Forcer :</span><select data-rl-forced="'+esc(h)+'" aria-label="Profondeur forcée">'+opt(p.forced||'','aucun')+'</select>'
-          +'<button type="button" class="btn" data-rl-apply="'+esc(h)+'">Appliquer</button></div>')+'</div>';
+    return '<div class="rl" data-rl="'+esc(h)+'"><div class="rlt"><b>'+esc(T("clients.rl.titre", "Profondeur d’inspection"))+'</b><span class="pastille" title="'+esc(ef[1])+'" style="color:'+ef[2]+';border-color:'+ef[2]+';background:'+ef[2]+'22">'+esc(ef[0])+'</span>'
+      +(p.live?'<span class="sep">'+esc(T("clients.rl.tunnel_actif", "tunnel actif"))+'</span>':'')+'</div>'
+      +'<div class="sep">'+esc(T("clients.rl.resume", "Choisi : {c} · plancher : {p} · forcé : {f}", {c:br(p.chosen),p:br(p.floor),f:p.forced?br(p.forced):T("clients.rl.aucun", "aucun")}))+' — '+esc(ef[1])+'</div>'
+      +(cf?'<div class="conf"><div>'+esc(etat.confRl.msg)+'</div><div class="b"><button type="button" class="btn dg" data-rl-ok="'+esc(h)+'">'+esc(T("clients.confirmer", "Confirmer"))+'</button><button type="button" class="btn" data-rl-ko="1">'+esc(T("clients.annuler", "Annuler"))+'</button></div></div>'
+         :'<div class="acts"><span class="sep">'+esc(T("clients.rl.plancher", "Plancher :"))+'</span><select data-rl-floor="'+esc(h)+'" aria-label="'+esc(T("clients.rl.plancher.aria", "Plancher"))+'">'+opt(p.floor)+'</select>'
+          +'<span class="sep">'+esc(T("clients.rl.forcer", "Forcer :"))+'</span><select data-rl-forced="'+esc(h)+'" aria-label="'+esc(T("clients.rl.forcer.aria", "Profondeur forcée"))+'">'+opt(p.forced||'',esc(T("clients.rl.aucun", "aucun")))+'</select>'
+          +'<button type="button" class="btn" data-rl-apply="'+esc(h)+'">'+esc(T("clients.rl.appliquer", "Appliquer"))+'</button></div>')+'</div>';
   }
   function rlDemande(h){
     var p=etat.rl&&etat.rl[h];if(!p) return;
@@ -223,43 +238,43 @@
     var plancher=fl.value,force=fo.value||null,rang=function(k){return RL_ORDRE.indexOf(k);};
     var cible=force||p.effective;
     var plus=rang(cible)>rang(p.effective)&&rang(cible)>=rang('active');            // plus intrusif qu'aujourd'hui, au moins « active »
-    var msg='Régler la profondeur de ce client : plancher « '+RL[plancher][0]+' », forcé « '+(force?RL[force][0]:'aucun')+' ».'+(plus?' L’inspection devient PLUS profonde : '+RL[cible][1]:'');
+    var msg=T("clients.rl.msg", "Régler la profondeur de ce client : plancher « {p} », forcé « {f} ».", {p:RL[plancher][0],f:force?RL[force][0]:T("clients.rl.aucun", "aucun")})+(plus?T("clients.rl.msg.plus", " L’inspection devient PLUS profonde : {d}", {d:RL[cible][1]}):'');
     if(plus){etat.confRl={h:h,plancher:plancher,force:force,msg:msg};rend();return;}
     rlAppliquer(h,plancher,force);
   }
   function rlAppliquer(h,plancher,force){
     var p=etat.rl&&etat.rl[h];etat.confRl=null;if(!p){rend();return;}
-    if(DEMO){msg('Démonstration : aucune écriture.','');rend();return;}
-    ecrire(API+'/rlevel/peer',{pubkey:p.pubkey,floor:plancher,forced:force},function(){return 'Profondeur d’inspection enregistrée.';},'Profondeur refusée');
+    if(DEMO){msg(T("clients.demo.ecriture", "Démonstration : aucune écriture."),'');rend();return;}
+    ecrire(API+'/rlevel/peer',{pubkey:p.pubkey,floor:plancher,forced:force},function(){return T("clients.rl.ok", "Profondeur d’inspection enregistrée.");},T("clients.rl.ko", "Profondeur refusée"));
     rend();
   }
   function carte(c){
     var l=niv(c),N=NIV[l],st=statut(c),E=ETAT[st]||[st||'—','#6f84a8'],h=String(c.mac_hash||''),sc=c.score==null?null:num(c.score);
     var sCol=sc==null?'#6f84a8':sc<30?'#2ecc71':sc<70?'#ffd23f':'#ff4d5e';
     var cf=etat.confirm===h, cfo=etat.confirmOubli===h;
-    var lien=function(t,href){return DEMO?'<a title="Désactivé en démonstration">'+t+'</a>':'<a href="'+API+'/admin/clients/'+esc(encodeURIComponent(h))+href+'" target="_blank" rel="noopener">'+t+'</a>';};
-    var sw=ORDRE.filter(function(x){return x!==l;}).map(function(x){return '<button type="button" class="niv" data-niveau="'+x+'" data-h="'+esc(h)+'" title="Passer en '+NIV[x][0]+' — '+esc(NIV[x][3])+'" style="color:'+NIV[x][2]+'">'+NIV[x][0]+'</button>';}).join('');
+    var lien=function(t,href){return DEMO?'<a title="'+esc(T("clients.lien.demo", "Désactivé en démonstration"))+'">'+t+'</a>':'<a href="'+API+'/admin/clients/'+esc(encodeURIComponent(h))+href+'" target="_blank" rel="noopener">'+t+'</a>';};
+    var sw=ORDRE.filter(function(x){return x!==l;}).map(function(x){return '<button type="button" class="niv" data-niveau="'+x+'" data-h="'+esc(h)+'" title="'+esc(T("clients.niv.passer", "Passer en {n} — {d}", {n:NIV[x][0],d:NIV[x][3]}))+'" style="color:'+NIV[x][2]+'">'+NIV[x][0]+'</button>';}).join('');
     return '<div class="carte'+(st==='quarantine'?' q':'')+'" data-h="'+esc(h)+'">'
-      +'<div class="ch"><div class="emo">'+esc(c.device_emoji||'📱')+'</div><div class="nom"><b title="'+esc(c.device||'Appareil non identifié')+'">'+esc(c.device||'Appareil non identifié')+'</b><span title="'+esc(h)+'"><code>'+esc(h.slice(0,16))+'</code> · '+esc(c.ip||'—')+'</span></div>'
+      +'<div class="ch"><div class="emo">'+esc(c.device_emoji||'📱')+'</div><div class="nom"><b title="'+esc(c.device||T("clients.appareil_inconnu", "Appareil non identifié"))+'">'+esc(c.device||T("clients.appareil_inconnu", "Appareil non identifié"))+'</b><span title="'+esc(h)+'"><code>'+esc(h.slice(0,16))+'</code> · '+esc(c.ip||'—')+'</span></div>'
       +'<span class="pastille" title="'+esc(N[1]+' — '+N[3])+'" style="color:'+N[2]+';border-color:'+N[2]+';background:'+N[2]+'22">'+N[0]+'</span></div>'
-      +(c.appareil?'<div class="hw" title="Appareil réel vu par le NAC (rattaché sur l’adresse locale ; aucune adresse MAC n’est affichée)">🖥 '+esc(c.appareil)+(c.appareil_fabricant?' · '+esc(c.appareil_fabricant):'')+(c.appareil_os?' · '+esc(c.appareil_os):'')+((c._autres||[]).length?' · <b title="Identités du même matériel : '+esc(c._autres.map(function(x){return String(x.mac_hash||'').slice(0,8);}).join(', '))+'">'+((c._autres||[]).length+1)+' identités</b>':'')+'</div>':'')
+      +(c.appareil?'<div class="hw" title="'+esc(T("clients.hw.t", "Appareil réel vu par le NAC (rattaché sur l’adresse locale ; aucune adresse MAC n’est affichée)"))+'">🖥 '+esc(c.appareil)+(c.appareil_fabricant?' · '+esc(c.appareil_fabricant):'')+(c.appareil_os?' · '+esc(c.appareil_os):'')+((c._autres||[]).length?' · <b title="'+esc(T("clients.hw.identites.t", "Identités du même matériel : {l}", {l:c._autres.map(function(x){return String(x.mac_hash||'').slice(0,8);}).join(', ')}))+'">'+esc(T("clients.hw.identites", "{n} identités", {n:(c._autres||[]).length+1}))+'</b>':'')+'</div>':'')
       +'<div class="infos"><div><span class="etat"><i style="background:'+E[1]+'"></i>'+esc(E[0])+'</span></div>'
-      +'<div title="'+esc(complet(c.last_seen))+'">Dernière activité : <b>'+esc(rel(c.last_seen))+'</b></div>'
+      +'<div title="'+esc(complet(c.last_seen))+'">'+esc(T("clients.carte.derniere", "Dernière activité :"))+' <b>'+esc(rel(c.last_seen))+'</b></div>'
       +'<div title="'+esc(c.asn_org||'')+'">'+esc((c.flag||'')+' '+(c.country_iso||''))+' <b>'+esc(c.asn_org||'—')+'</b></div>'
-      +'<div title="'+esc(complet(c.first_seen))+'">Premier passage : <b>'+esc(rel(c.first_seen))+'</b></div></div>'
-      +'<div title="Score de risque (0 à 100)"><div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--doux);margin-bottom:2px"><span>Score de risque</span><b style="color:var(--texte)">'+(sc==null?'—':fmt(sc))+'</b></div><div class="barre"><i style="width:'+(sc==null?0:Math.max(3,Math.min(100,sc)))+'%;background:'+sCol+'"></i></div></div>'
-      +'<div class="acts"><span class="sep">Niveau :</span>'+sw+'</div>'
+      +'<div title="'+esc(complet(c.first_seen))+'">'+esc(T("clients.carte.premier", "Premier passage :"))+' <b>'+esc(rel(c.first_seen))+'</b></div></div>'
+      +'<div title="'+esc(T("clients.carte.score.t", "Score de risque (0 à 100)"))+'"><div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--doux);margin-bottom:2px"><span>'+esc(T("clients.carte.score", "Score de risque"))+'</span><b style="color:var(--texte)">'+(sc==null?'—':fmt(sc))+'</b></div><div class="barre"><i style="width:'+(sc==null?0:Math.max(3,Math.min(100,sc)))+'%;background:'+sCol+'"></i></div></div>'
+      +'<div class="acts"><span class="sep">'+esc(T("clients.carte.niveau", "Niveau :"))+'</span>'+sw+'</div>'
       +rlBloc(h)
-      +'<div class="acts">'+lien('🕸️ Carto','/social')+lien('PDF','/report')+'<a href="#" data-ev="'+esc(h)+'">Events</a><a href="#" data-raz="'+esc(h)+'" style="color:var(--rouge)" title="Efface ses statistiques, le client reste">↺ Reset</a><a href="#" data-oubli="'+esc(h)+'" style="color:var(--rouge)" title="Retire le client de la liste">🗑 Oublier</a></div>'
-      +(cfo?'<div class="conf"><div>Oublier le client <code>'+esc(h.slice(0,16))+'…</code> ? Sa ligne, ses événements et son graphe social sont supprimés ; il reviendra avec son activité (niveau R par défaut). Irréversible.</div><div class="bt"><button type="button" class="danger" data-oublioui="'+esc(h)+'">Oui, oublier ce client</button><button type="button" data-razno="1">Annuler</button></div></div>':'')+(cf?'<div class="conf"><div>Remettre à zéro les statistiques du client <code>'+esc(h.slice(0,16))+'…</code> ? Cela efface sa cartographie sociale et ses événements. Irréversible.</div><div class="bt"><button type="button" class="danger" data-razoui="'+esc(h)+'">Oui, remettre à zéro</button><button type="button" data-razno="1">Annuler</button></div></div>':'')
+      +'<div class="acts">'+lien('🕸️ Carto','/social')+lien('PDF','/report')+'<a href="#" data-ev="'+esc(h)+'">Events</a><a href="#" data-raz="'+esc(h)+'" style="color:var(--rouge)" title="'+esc(T("clients.carte.reset.t", "Efface ses statistiques, le client reste"))+'">'+esc(T("clients.carte.reset", "↺ Reset"))+'</a><a href="#" data-oubli="'+esc(h)+'" style="color:var(--rouge)" title="'+esc(T("clients.carte.oublier.t", "Retire le client de la liste"))+'">'+esc(T("clients.carte.oublier", "🗑 Oublier"))+'</a></div>'
+      +(cfo?'<div class="conf"><div>'+T("clients.conf_oubli.un", "Oublier le client {h} ? Sa ligne, ses événements et son graphe social sont supprimés ; il reviendra avec son activité (niveau R par défaut). Irréversible.", {h:'<code>'+esc(h.slice(0,16))+'…</code>'})+'</div><div class="bt"><button type="button" class="danger" data-oublioui="'+esc(h)+'">'+esc(T("clients.conf_oubli.un.oui", "Oui, oublier ce client"))+'</button><button type="button" data-razno="1">'+esc(T("clients.annuler", "Annuler"))+'</button></div></div>':'')+(cf?'<div class="conf"><div>'+T("clients.conf_raz.un", "Remettre à zéro les statistiques du client {h} ? Cela efface sa cartographie sociale et ses événements. Irréversible.", {h:'<code>'+esc(h.slice(0,16))+'…</code>'})+'</div><div class="bt"><button type="button" class="danger" data-razoui="'+esc(h)+'">'+esc(T("clients.conf_raz.un.oui", "Oui, remettre à zéro"))+'</button><button type="button" data-razno="1">'+esc(T("clients.annuler", "Annuler"))+'</button></div></div>':'')
       +'</div>';
   }
 
   function rendListe(){
     var L=visibles(),tot=base().length;
-    el('compte').textContent=etat.clients?L.length+' / '+tot+(L.length<tot?' (identités regroupées par appareil)':''):'';
-    el('cartes').innerHTML=etat.clients==null?'<div class="vide">'+esc(etat.erreur||'Chargement…')+'</div>'
-      :!tot?'<div class="vide">Aucun client.</div>':!L.length?'<div class="vide">Aucun client ne correspond au filtre.</div>':L.map(carte).join('');
+    el('compte').textContent=etat.clients?L.length+' / '+tot+(L.length<tot?T("clients.compte.regroupees", " (identités regroupées par appareil)"):''):'';
+    el('cartes').innerHTML=etat.clients==null?'<div class="vide">'+esc(etat.erreur||T("clients.chargement", "Chargement…"))+'</div>'
+      :!tot?'<div class="vide">'+esc(T("clients.aucun", "Aucun client."))+'</div>':!L.length?'<div class="vide">'+esc(T("clients.aucun_filtre", "Aucun client ne correspond au filtre."))+'</div>':L.map(carte).join('');
     hauteur();
   }
 
@@ -267,29 +282,29 @@
     var C0=etat.clients,C=C0==null?null:base(),M=etat.metrics;
     el('demo').hidden=!DEMO;
     var s=el('session');
-    if(!DEMO&&C==null){s.textContent=etat.erreur?'Aucune mesure : '+etat.erreur:'Chargement…';s.hidden=false;}else s.hidden=true;
+    if(!DEMO&&C==null){s.textContent=etat.erreur?T("clients.session.aucune", "Aucune mesure : {e}", {e:etat.erreur}):T("clients.chargement", "Chargement…");s.hidden=false;}else s.hidden=true;
     el('razTous').disabled=!C||!C.length;el('oublieInact').disabled=!C||!C.length;el('oublieTous').disabled=!C||!C.length;
-    var a=el('actif');a.textContent=C?'EN LIGNE':'HORS LIGNE';a.classList.toggle('hors',!C);
+    var a=el('actif');a.textContent=C?T("clients.etat.en_ligne", "EN LIGNE"):T("clients.etat.hors", "HORS LIGNE");a.classList.toggle('hors',!C);
     var cnt={},act=0,qua=0,nou=0,now=Date.now()/1000;
     (C||[]).forEach(function(c){var l=niv(c);cnt[l]=(cnt[l]||0)+1;if(statut(c)==='actif')act++;if(statut(c)==='quarantine')qua++;if(c.first_seen&&now-c.first_seen<86400)nou++;});
     var N=function(v){return C?fmt(v):'—';};
     var evs=M&&M.events_24h_total!=null?fmt(M.events_24h_total):'—';
     var parN=C?ORDRE.map(function(l){return NIV[l][0]+' '+(cnt[l]||0);}).join(' · '):'';
     el('tuiles').innerHTML=
-       tuile(IC.cli,N((C||[]).length),'Clients','connus de la passerelle','Nombre d’appareils enregistrés dans le magasin du Toolbox.')
-      +tuile(IC.act,N(act),'Actifs maintenant','vus il y a moins de 5 min','Clients dont la dernière activité date de moins de 5 minutes.')
-      +tuile(IC.niv,C?(qua?fmt(qua):'0'):'—','En quarantaine',parN,'Clients dont l’état est « quarantaine » (trafic coupé). Sous le chiffre : répartition par niveau R.')
-      +tuile(IC.nou,N(nou),'Nouveaux','premier passage < 24 h','Clients vus pour la première fois il y a moins de 24 h.')
-      +tuile(IC.evt,evs,'Événements 24 h','toutes sources','Événements enregistrés sur 24 h, toutes sources confondues (DPI, cookies, JA4…). Source : /admin/metrics.');
+       tuile(IC.cli,N((C||[]).length),T("clients.t.clients", "Clients"),T("clients.t.clients.s", "connus de la passerelle"),T("clients.t.clients.d", "Nombre d’appareils enregistrés dans le magasin du Toolbox."))
+      +tuile(IC.act,N(act),T("clients.t.actifs", "Actifs maintenant"),T("clients.t.actifs.s", "vus il y a moins de 5 min"),T("clients.t.actifs.d", "Clients dont la dernière activité date de moins de 5 minutes."))
+      +tuile(IC.niv,C?(qua?fmt(qua):'0'):'—',T("clients.t.quarantaine", "En quarantaine"),parN,T("clients.t.quarantaine.d", "Clients dont l’état est « quarantaine » (trafic coupé). Sous le chiffre : répartition par niveau R."))
+      +tuile(IC.nou,N(nou),T("clients.t.nouveaux", "Nouveaux"),T("clients.t.nouveaux.s", "premier passage < 24 h"),T("clients.t.nouveaux.d", "Clients vus pour la première fois il y a moins de 24 h."))
+      +tuile(IC.evt,evs,T("clients.t.evenements", "Événements 24 h"),T("clients.t.evenements.s", "toutes sources"),T("clients.t.evenements.d", "Événements enregistrés sur 24 h, toutes sources confondues (DPI, cookies, JA4…). Source : /admin/metrics."));
     el('donut').innerHTML=donut(cnt,(C||[]).length);
     el('leg').innerHTML=ORDRE.map(function(l){var n=cnt[l]||0,t=(C||[]).length;return '<div title="'+esc(NIV[l][3])+'"><i style="background:'+NIV[l][2]+'"></i><span>'+NIV[l][0]+' · '+NIV[l][1]+'</span><b>'+(C?n+' ('+(t?Math.round(100*n/t):0)+'%)':'—')+'</b></div>';}).join('');
-    var p='<button type="button" class="puce'+(etat.fNiv?'':' on')+'" data-fn="">Tous niveaux</button>'+ORDRE.map(function(l){return '<button type="button" class="puce'+(etat.fNiv===l?' on':'')+'" data-fn="'+l+'">'+NIV[l][0]+'</button>';}).join('')
-      +'<span style="width:10px"></span><button type="button" class="puce'+(etat.fEtat?'':' on')+'" data-fe="">Tous états</button>'+['actif','idle','expiré','quarantine'].map(function(k){return '<button type="button" class="puce'+(etat.fEtat===k?' on':'')+'" data-fe="'+k+'">'+ETAT[k][0]+'</button>';}).join('');
+    var p='<button type="button" class="puce'+(etat.fNiv?'':' on')+'" data-fn="">'+esc(T("clients.puce.niveaux", "Tous niveaux"))+'</button>'+ORDRE.map(function(l){return '<button type="button" class="puce'+(etat.fNiv===l?' on':'')+'" data-fn="'+l+'">'+NIV[l][0]+'</button>';}).join('')
+      +'<span style="width:10px"></span><button type="button" class="puce'+(etat.fEtat?'':' on')+'" data-fe="">'+esc(T("clients.puce.etats", "Tous états"))+'</button>'+['actif','idle','expiré','quarantine'].map(function(k){return '<button type="button" class="puce'+(etat.fEtat===k?' on':'')+'" data-fe="'+k+'">'+ETAT[k][0]+'</button>';}).join('');
     var nf=(C0||[]).filter(aucunTunnel).length;
-    if(nf) p+='<span style="width:10px"></span><button type="button" class="puce'+(etat.fant?' on':'')+'" data-fant="1" title="Identités sans adresse ni poignée de main : anciennes clés ou niveaux modifiés, pas des appareils présents">Identités sans tunnel ('+nf+')</button>';
+    if(nf) p+='<span style="width:10px"></span><button type="button" class="puce'+(etat.fant?' on':'')+'" data-fant="1" title="'+esc(T("clients.puce.fant.t", "Identités sans adresse ni poignée de main : anciennes clés ou niveaux modifiés, pas des appareils présents"))+'">'+esc(T("clients.puce.fant", "Identités sans tunnel ({n})", {n:nf}))+'</button>';
     el('puces').innerHTML=p;
     el('confTous').hidden=!etat.tous;
-    el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
     rendListe();
   }
 
@@ -322,35 +337,35 @@
     ]).then(function(r){
       etat.rl=indexRl(r[2]);
       var d=r[0],rows=d&&d.clients?d.clients:(Array.isArray(d)?d:null);
-      etat.clients=rows;etat.erreur=rows?null:(d&&d.__error)||'pas de données';etat.metrics=r[1];rend();
+      etat.clients=rows;etat.erreur=rows?null:(d&&d.__error)||T("clients.pas_de_donnees", "pas de données");etat.metrics=r[1];rend();
     });
   }
 
   /* ---- écriture : appels identiques à l'ancien onglet ---- */
-  function bloque(){if(DEMO){msg('Démonstration : aucune écriture.','');return true;}return false;}
+  function bloque(){if(DEMO){msg(T("clients.demo.ecriture", "Démonstration : aucune écriture."),'');return true;}return false;}
   function setLevel(h,l){
     if(bloque()) return;
     var fd=new FormData();fd.append('level',l);
     fetch(API+'/admin/clients/'+h+'/level',{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){
       if(!r.ok) throw new Error('HTTP '+r.status);
-      msg('Niveau du client '+h.slice(0,8)+'… passé en '+l.toUpperCase()+'.','ok');charge();
-    }).catch(function(e){msg('Échec changement niveau : '+e.message,'err');});
+      msg(T("clients.msg.niveau", "Niveau du client {h}… passé en {l}.", {h:h.slice(0,8),l:l.toUpperCase()}),'ok');charge();
+    }).catch(function(e){msg(T("clients.msg.niveau_ko", "Échec changement niveau : {e}", {e:e.message}),'err');});
   }
   function resetClient(h){
     if(bloque()) return;
     fetch(API+'/admin/clients/'+h+'/reset',{method:'POST',credentials:'same-origin'}).then(function(r){
       if(!r.ok) throw new Error('HTTP '+r.status);return r.json();
-    }).then(function(j){msg('RAZ effectuée : client conservé, '+(j.rows_deleted||0)+' enregistrement'+((j.rows_deleted||0)>1?'s':'')+' supprimé'+((j.rows_deleted||0)>1?'s':'')+'.','ok');charge();})
-    .catch(function(e){msg('Échec RAZ : '+e.message,'err');});
+    }).then(function(j){msg(((j.rows_deleted||0)>1?T("clients.msg.raz_un.pl", "RAZ effectuée : client conservé, {n} enregistrements supprimés.", {n:j.rows_deleted}):T("clients.msg.raz_un", "RAZ effectuée : client conservé, {n} enregistrement supprimé.", {n:j.rows_deleted||0})),'ok');charge();})
+    .catch(function(e){msg(T("clients.msg.raz_ko", "Échec RAZ : {e}", {e:e.message}),'err');});
   }
   function resetAll(){
     if(bloque()) return;
     fetch(API+'/admin/clients/reset-all',{method:'POST',credentials:'same-origin'}).then(function(r){
       return r.json().catch(function(){return {};}).then(function(d){
-        if(!r.ok){msg('Reset all refusé : '+(d.detail||('HTTP '+r.status)),'err');return;}
-        msg('RAZ effectuée : '+(d.clients_reset||0)+' clients remis à zéro et conservés, '+(d.rows_deleted||0)+' enregistrement'+((d.rows_deleted||0)>1?'s':'')+' supprimé'+((d.rows_deleted||0)>1?'s':'')+(d.rows_deleted?'':' (rien à effacer)')+'.','ok');return charge();
+        if(!r.ok){msg(T("clients.msg.tous_refuse", "Reset all refusé : {e}", {e:d.detail||('HTTP '+r.status)}),'err');return;}
+        msg(((d.rows_deleted||0)>1?T("clients.msg.raz_tous.pl", "RAZ effectuée : {c} clients remis à zéro et conservés, {n} enregistrements supprimés.", {c:d.clients_reset||0,n:d.rows_deleted}):d.rows_deleted?T("clients.msg.raz_tous", "RAZ effectuée : {c} clients remis à zéro et conservés, {n} enregistrement supprimé.", {c:d.clients_reset||0,n:d.rows_deleted}):T("clients.msg.raz_tous.rien", "RAZ effectuée : {c} clients remis à zéro et conservés, 0 enregistrement supprimé (rien à effacer).", {c:d.clients_reset||0})),'ok');return charge();
       });
-    }).catch(function(e){msg('Reset all erreur : '+e,'err');});
+    }).catch(function(e){msg(T("clients.msg.tous_erreur", "Reset all erreur : {e}", {e:String(e)}),'err');});
   }
   /* #2379 — OUBLIER : retire la ligne du client (la RAZ, elle, garde la ligne). Mêmes gardes que la RAZ : confirmation intégrée, inerte en démonstration. */
   function ecrire(url,corps,ok,ko){
@@ -358,34 +373,34 @@
     var o={method:'POST',credentials:'same-origin'};
     if(corps!==null){o.headers={'Content-Type':'application/json'};o.body=JSON.stringify(corps);}
     fetch(url,o).then(function(r){return r.json().catch(function(){return {};}).then(function(d){
-      if(!r.ok){msg(ko+' : '+(d.detail||('HTTP '+r.status)),'err');return;}
+      if(!r.ok){msg(T("clients.msg.ko", "{ko} : {e}", {ko:ko,e:d.detail||('HTTP '+r.status)}),'err');return;}
       msg(ok(d),'ok');charge();
-    });}).catch(function(e){msg(ko+' : '+e,'err');});
+    });}).catch(function(e){msg(T("clients.msg.ko", "{ko} : {e}", {ko:ko,e:String(e)}),'err');});
   }
   function forgetClient(h){
-    ecrire(API+'/admin/clients/'+encodeURIComponent(h)+'/forget',null,function(d){return d.clients_forgotten?'Client oublié : retiré de la liste ('+(d.rows_deleted||0)+' enregistrement'+((d.rows_deleted||0)>1?'s':'')+' supprimé'+((d.rows_deleted||0)>1?'s':'')+').':'Client introuvable (déjà oublié ?).';},'Échec de l’oubli');
+    ecrire(API+'/admin/clients/'+encodeURIComponent(h)+'/forget',null,function(d){return d.clients_forgotten?((d.rows_deleted||0)>1?T("clients.msg.oubli_un.pl", "Client oublié : retiré de la liste ({n} enregistrements supprimés).", {n:d.rows_deleted}):T("clients.msg.oubli_un", "Client oublié : retiré de la liste ({n} enregistrement supprimé).", {n:d.rows_deleted||0})):T("clients.msg.introuvable", "Client introuvable (déjà oublié ?).");},T("clients.msg.oubli_ko", "Échec de l’oubli"));
   }
   function forgetClients(jours){
-    ecrire(API+'/admin/clients/forget',{inactive_days:jours},function(d){return d.clients_forgotten+' client'+(d.clients_forgotten>1?'s':'')+' oublié'+(d.clients_forgotten>1?'s':'')+' (retiré'+(d.clients_forgotten>1?'s':'')+' de la liste), '+(d.rows_deleted||0)+' enregistrement'+((d.rows_deleted||0)>1?'s':'')+' supprimé'+((d.rows_deleted||0)>1?'s':'')+'.';},'Échec de l’oubli');
+    ecrire(API+'/admin/clients/forget',{inactive_days:jours},function(d){return (d.clients_forgotten>1?T("clients.msg.oubli_n.pl", "{c} clients oubliés (retirés de la liste)", {c:d.clients_forgotten}):T("clients.msg.oubli_n", "{c} client oublié (retiré de la liste)", {c:d.clients_forgotten}))+', '+((d.rows_deleted||0)>1?T("clients.msg.enreg.pl", "{n} enregistrements supprimés.", {n:d.rows_deleted}):T("clients.msg.enreg", "{n} enregistrement supprimé.", {n:d.rows_deleted||0}));},T("clients.msg.oubli_ko", "Échec de l’oubli"));
   }
   function proposeOubli(jours){
     etat.oubli=jours;
     el('confOubliTxt').innerHTML=jours===0
-      ?'<b>Oublier TOUS les clients ?</b> La liste est vidée : chaque client, ses événements, consentements, rapports et son graphe social sont supprimés. Un client revient avec son activité, <b>avec le niveau R par défaut</b> (le niveau que vous lui aviez donné est perdu). L’accès réseau n’en dépend pas. Irréversible.'
-      :'<b>Oublier les clients inactifs ?</b> Les clients non vus depuis '+jours+' jours sont retirés de la liste, avec leurs données. Les clients récents et leur niveau R ne sont pas touchés. Irréversible.';
+      ?'<b>'+esc(T("clients.conf_oubli.tous.q", "Oublier TOUS les clients ?"))+'</b> '+esc(T("clients.conf_oubli.tous", "La liste est vidée : chaque client, ses événements, consentements, rapports et son graphe social sont supprimés. Un client revient avec son activité, avec le niveau R par défaut (le niveau que vous lui aviez donné est perdu). L’accès réseau n’en dépend pas. Irréversible."))
+      :'<b>'+esc(T("clients.conf_oubli.inact.q", "Oublier les clients inactifs ?"))+'</b> '+esc(T("clients.conf_oubli.inact", "Les clients non vus depuis {j} jours sont retirés de la liste, avec leurs données. Les clients récents et leur niveau R ne sont pas touchés. Irréversible.", {j:jours}));
     el('confOubli').hidden=false;hauteur();
   }
   function events(h){
-    el('detailPan').hidden=false;el('detailTitre').textContent='Détails client — '+h;
+    el('detailPan').hidden=false;el('detailTitre').textContent=T("clients.detail.titre", "Détails client — {h}", {h:h});
     var d=el('detail');
-    if(DEMO){d.innerHTML='<p><b>ja4</b> : 412 · <b>cookies</b> : 133 · <b>dpi</b> : 87</p><div class="vide">Détail non disponible en démonstration.</div>';hauteur();return;}
-    d.innerHTML='<div class="vide">Chargement…</div>';hauteur();
+    if(DEMO){d.innerHTML='<p><b>ja4</b> : 412 · <b>cookies</b> : 133 · <b>dpi</b> : 87</p><div class="vide">'+esc(T("clients.detail.demo", "Détail non disponible en démonstration."))+'</div>';hauteur();return;}
+    d.innerHTML='<div class="vide">'+esc(T("clients.chargement", "Chargement…"))+'</div>';hauteur();
     jget('/admin/clients/'+h+'/events').then(function(x){
       var ev=x.events_by_source||{},k=Object.keys(ev);
-      var sum=k.length?k.map(function(s){return '<span style="margin-right:1rem"><b>'+esc(s)+'</b> : '+fmt(ev[s])+'</span>';}).join(''):'<i style="color:var(--faible)">aucun événement</i>';
+      var sum=k.length?k.map(function(s){return '<span style="margin-right:1rem"><b>'+esc(s)+'</b> : '+fmt(ev[s])+'</span>';}).join(''):'<i style="color:var(--faible)">'+esc(T("clients.detail.aucun_evt", "aucun événement"))+'</i>';
       var rec=(x.recent||[]);
-      var tb=rec.length?'<div class="scroll"><table><thead><tr><th>Heure</th><th>Source</th><th>Détail</th></tr></thead><tbody>'+rec.map(function(e){return '<tr><td>'+esc(new Date(e.ts*1000).toLocaleTimeString('fr-FR'))+'</td><td><b>'+esc(e.source)+'</b></td><td title="'+esc(e.host||e.url||e.sni||e.kind||'?')+'"><code>'+esc(e.host||e.url||e.sni||e.kind||'?')+'</code></td></tr>';}).join('')+'</tbody></table></div>':'';
-      d.innerHTML='<p style="margin:0 0 8px">'+sum+'</p>'+tb+'<p style="margin:8px 0 0"><a href="'+API+'/admin/clients/'+esc(encodeURIComponent(h))+'/report" target="_blank" rel="noopener" style="color:var(--cyan)">⬇ Télécharger le PDF complet</a></p>';hauteur();
+      var tb=rec.length?'<div class="scroll"><table><thead><tr><th>'+esc(T("clients.col.heure", "Heure"))+'</th><th>'+esc(T("clients.col.source", "Source"))+'</th><th>'+esc(T("clients.col.detail", "Détail"))+'</th></tr></thead><tbody>'+rec.map(function(e){return '<tr><td>'+esc(new Date(e.ts*1000).toLocaleTimeString(LOCALE()))+'</td><td><b>'+esc(e.source)+'</b></td><td title="'+esc(e.host||e.url||e.sni||e.kind||'?')+'"><code>'+esc(e.host||e.url||e.sni||e.kind||'?')+'</code></td></tr>';}).join('')+'</tbody></table></div>':'';
+      d.innerHTML='<p style="margin:0 0 8px">'+sum+'</p>'+tb+'<p style="margin:8px 0 0"><a href="'+API+'/admin/clients/'+esc(encodeURIComponent(h))+'/report" target="_blank" rel="noopener" style="color:var(--cyan)">'+esc(T("clients.detail.pdf", "⬇ Télécharger le PDF complet"))+'</a></p>';hauteur();
     }).catch(function(e){d.innerHTML='<div class="vide">'+esc(e.message)+'</div>';hauteur();});
   }
 
@@ -421,7 +436,8 @@
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);
   if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
 
-  charge();
+  var pret=window.sbxI18n?window.sbxI18n.charger("toolbox").catch(function(){}):Promise.resolve();
+  pret.then(function(){traduireTables();charge();});
   if(!DEMO) setInterval(function(){
     if(document.hidden||etat.confirm||etat.tous||document.activeElement===el('rech')) return;
     charge();

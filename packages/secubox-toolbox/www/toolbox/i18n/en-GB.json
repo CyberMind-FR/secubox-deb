@@ -1,0 +1,9 @@
+{
+  "coque.tuile.events.t": "Events received from the analysers (DPI, cookies, SOC, JA4, avatar) over the last 24 hours.",
+  "apercu.note": "Read-only · client identifiers are pseudonymised (fingerprint, never the MAC address) · every security decision is written to the audit log.",
+  "social.pan.clients": "Anonymised clients",
+  "tor.alerte.ipv6.b": "IPv6 not tunnelled (phase 1):",
+  "tor.nac.aucun": "No client online and authorised.",
+  "tor.nac.aucun_v6": "No client online and authorised ({n} IPv6-only hidden).",
+  "tor.nac.sous": "Online and authorised: route all their 80/443 traffic through Tor without typing the address."
+}

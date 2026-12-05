@@ -23,7 +23,7 @@ def test_f7_encart_des_indices_interrupteurs_et_appel():
 
 def test_f5_date_affichee_est_celle_du_resume():
     assert "new Date(j.maj*1000)" in CODE_TV
-    ligne = next(x for x in CODE_TV.splitlines() if "el('ix-note').textContent=fmt(j.recus)" in x)
+    ligne = next(x for x in CODE_TV.splitlines() if "el('ix-note').textContent=(j.recus>1" in x)
     assert "new Date()" not in ligne                               # plus l'heure du navigateur
 
 
@@ -34,7 +34,7 @@ def test_f8_texte_exact_sur_le_declenchement():
 
 def test_f7_ad_guard_affiche_les_box_qui_ont_suggere():
     assert "function autoDomaine(r)" in AG
-    assert "'suggéré par ' + r.indice.join(', ')" in AG
+    assert 'T("auto.suggere", "suggéré par {l}", {l: r.indice.join(', ')})' in AG
     assert "par('essai').forEach(r => tvLigne(tb, [r.appareil, autoDomaine(r)," in AG
     assert "par('confirme').forEach(r => tvLigne(tb, [r.appareil, autoDomaine(r)," in AG
     corps = AG[AG.index("function autoDomaine(r)"):AG.index("function autoCell(")]

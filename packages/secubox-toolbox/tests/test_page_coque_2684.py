@@ -19,7 +19,7 @@ PAGES = {"overview": "apercu.html", "clients": "clients.html", "filtres": "filtr
 
 def test_page_autonome_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert not re.search(r"<script[^>]+src=", SRC, re.I)                    # le menu est injecté, jamais en dur
+    assert not re.search(r"<script(?![^>]*/shared/i18n\.js)[^>]+src=", SRC, re.I)                    # le menu est injecté, jamais en dur
     assert "/shared/sidebar.js" in SRC and "!EMBED && !DEMO" in SRC
     assert "fonts.googleapis" not in SRC and "hybrid-dark" not in SRC and "crt-light" not in SRC
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "min-height:100vh"):

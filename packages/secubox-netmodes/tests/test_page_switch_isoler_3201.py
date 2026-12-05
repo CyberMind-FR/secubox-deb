@@ -43,7 +43,7 @@ def test_statique_chemins_libelles_et_note():
     assert '"isoler"' in code and '"rattacher"' in code
     assert "/api/v1/netmodes/ports/" in SRC                                  # le même fetch construit /isoler et /rattacher
     assert "VLAN (livraison 3)" not in SRC and "livraison 3" not in SRC
-    note = re.search(r'<p class="note">(.*?)</p>', SRC, re.S).group(1)
+    note = re.search(r'<p class="note"[^>]*>(.*?)</p>', SRC, re.S).group(1)
     assert ("« Isoler » sort un port du pont : son propre réseau (192.168.248.0/24 pour lan0 … 192.168.251.0/24 pour lan3), DHCP et DNS de la box, "
             "Internet seul ; en mode routeur actif seulement, jamais sur le port de votre poste. « Rendre au LAN » le rattache en tout mode.") in note
     for f in ("confirm(", "alert(", "prompt("):

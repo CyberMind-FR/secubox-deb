@@ -14,7 +14,7 @@ def test_spdx_et_vue():
 
 
 def test_autonome_sans_externe():
-    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC)
+    assert not re.search(r"<script(?![^>]*(?:dernier-releve|i18n)\.js)[^>]+src=", SRC)
     assert not re.search(r"https?://(?!www\.w3\.org)", re.sub(r"<!--.*?-->", "", SRC, flags=re.S))
 
 

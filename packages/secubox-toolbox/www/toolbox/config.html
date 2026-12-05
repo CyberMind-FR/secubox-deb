@@ -14,9 +14,10 @@
   `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau. `?embed=1` : version encadrée (hauteur postée au parent).
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toolbox — configuration</title>
+<title data-i18n="config.titre">Toolbox — configuration</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -68,27 +69,29 @@
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" fill="rgba(59,130,246,.16)"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg><span><b>Configuration</b><small>Toolbox · cabine numérique</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" fill="rgba(59,130,246,.16)"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg><span><b data-i18n="config.entete">Configuration</b><small data-i18n="config.sous_entete">Toolbox · cabine numérique</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="config.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Configuration actuelle</h2><div class="sous">Lecture seule : niveau par défaut, certificats, options et politiques de la passerelle.</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="config.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="config.se_connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="config.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="config.h2">Configuration actuelle</h2><div class="sous" data-i18n="config.h2.sous">Lecture seule : niveau par défaut, certificats, options et politiques de la passerelle.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g2">
-    <div class="pan"><h3>Options <i>configuration en service</i></h3><div id="options"></div></div>
-    <div class="pan"><h3>Certificats <i>empreintes, jamais de clé privée</i></h3><div id="certs"></div></div>
+    <div class="pan"><h3><span data-i18n="config.pan.options">Options</span> <i data-i18n="config.pan.options.i">configuration en service</i></h3><div id="options"></div></div>
+    <div class="pan"><h3><span data-i18n="config.pan.certs">Certificats</span> <i data-i18n="config.pan.certs.i">empreintes, jamais de clé privée</i></h3><div id="certs"></div></div>
   </div>
   <div class="grille g2">
-    <div class="pan"><h3>Politiques <i>quarantaine et niveaux R</i></h3><div id="politiques"></div></div>
-    <div class="pan"><h3>Services reliés <i>modules appelés par la passerelle</i></h3><div id="addons"></div></div>
+    <div class="pan"><h3><span data-i18n="config.pan.politiques">Politiques</span> <i data-i18n="config.pan.politiques.i">quarantaine et niveaux R</i></h3><div id="politiques"></div></div>
+    <div class="pan"><h3><span data-i18n="config.pan.addons">Services reliés</span> <i data-i18n="config.pan.addons.i">modules appelés par la passerelle</i></h3><div id="addons"></div></div>
   </div>
-  <div class="pan"><h3>Exportations <i>lecture seule</i></h3><div class="exp" id="exports"></div><div class="note">La configuration brute est servie par l’API d’administration (session requise). Seul le certificat public est exportable ; la clé privée ne quitte jamais la boîte.</div></div>
+  <div class="pan"><h3><span data-i18n="config.pan.exports">Exportations</span> <i data-i18n="config.pan.exports.i">lecture seule</i></h3><div class="exp" id="exports"></div><div class="note" data-i18n="config.exports.note">La configuration brute est servie par l’API d’administration (session requise). Seul le certificat public est exportable ; la clé privée ne quitte jamais la boîte.</div></div>
 </div></div>
 <script>
 (function(){
   "use strict";
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function V(x){return x==null||x===''||x==='?'?'—':esc(x);}
@@ -104,66 +107,66 @@
   };
   function tuile(ic,v,l,s,def){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+ic+'<div><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div></div>'+(s?'<div class="s">'+s+'</div>':'')+'</div>';}
   function kv(rows){return '<div class="kv">'+rows.map(function(r){return '<span class="k">'+esc(r[0])+'</span><span class="v">'+r[1]+'</span>';}).join('')+'</div>';}
-  function bool(b){return b==null?'<span class="inc">?</span>':b?'<span class="on">ACTIF</span>':'<span class="off">INACTIF</span>';}
-  var NIV={off:['#6f84a8','Off — aucune interception pour ce pair'],passive:['#2ecc71','Passif — métadonnées seulement (SNI, volumes), TLS intact'],active:['#ff9f1c','Actif — TLS ouvert avec le consentement, filtres appliqués'],reel:['#ff4d5e','Réel — interception complète, bannière et journalisation maximales']};
+  function bool(b){return b==null?'<span class="inc">?</span>':b?'<span class="on">'+T("config.actif", "ACTIF")+'</span>':'<span class="off">'+T("config.inactif", "INACTIF")+'</span>';}
+  var NIV={get off(){return ['#6f84a8',T("config.niv.off", "Off — aucune interception pour ce pair")];},get passive(){return ['#2ecc71',T("config.niv.passive", "Passif — métadonnées seulement (SNI, volumes), TLS intact")];},get active(){return ['#ff9f1c',T("config.niv.active", "Actif — TLS ouvert avec le consentement, filtres appliqués")];},get reel(){return ['#ff4d5e',T("config.niv.reel", "Réel — interception complète, bannière et journalisation maximales")];}};
   function nivLabel(m){return m?String(m).charAt(0).toUpperCase()+String(m).slice(1):'—';}
   function court(fp){fp=String(fp||'');return fp&&fp!=='?'?fp.split(':').slice(0,6).join(':')+'…':'—';}
   // Jauge des seuils de quarantaine : 0 — débit limité — quarantaine — 100
   function jauge(t,qn){
-    if(t==null||qn==null) return '<div class="vide">Seuils indisponibles.</div>';
+    if(t==null||qn==null) return '<div class="vide">'+esc(T("config.seuils_indispo", "Seuils indisponibles."))+'</div>';
     var W=300,x=function(v){return 10+Math.max(0,Math.min(100,v))*(W-20)/100;};
-    return '<svg class="gauge" viewBox="0 0 '+W+' 46" role="img" aria-label="Seuils de score : limitation à '+t+', quarantaine à '+qn+'">'
+    return '<svg class="gauge" viewBox="0 0 '+W+' 46" role="img" aria-label="'+esc(T("config.jauge.aria", "Seuils de score : limitation à {t}, quarantaine à {q}", {t:t,q:qn}))+'">'
       +'<rect x="10" y="12" width="'+(x(t)-10)+'" height="12" rx="3" fill="#2ecc71" opacity=".8"/>'
       +'<rect x="'+x(t)+'" y="12" width="'+(x(qn)-x(t))+'" height="12" fill="#ff9f1c" opacity=".85"/>'
       +'<rect x="'+x(qn)+'" y="12" width="'+(W-10-x(qn))+'" height="12" rx="3" fill="#ff4d5e" opacity=".85"/>'
       +'<text x="10" y="40">0</text><text x="'+x(t)+'" y="40" text-anchor="middle">'+t+'</text><text x="'+x(qn)+'" y="40" text-anchor="middle">'+qn+'</text><text x="'+(W-10)+'" y="40" text-anchor="end">100</text>'
-      +'<text x="'+(10+(x(t)-10)/2)+'" y="8" text-anchor="middle">libre</text><text x="'+((x(t)+x(qn))/2)+'" y="8" text-anchor="middle">limité</text><text x="'+((x(qn)+W-10)/2)+'" y="8" text-anchor="middle">quarantaine</text></svg>';
+      +'<text x="'+(10+(x(t)-10)/2)+'" y="8" text-anchor="middle">'+esc(T("config.jauge.libre", "libre"))+'</text><text x="'+((x(t)+x(qn))/2)+'" y="8" text-anchor="middle">'+esc(T("config.jauge.limite", "limité"))+'</text><text x="'+((x(qn)+W-10)/2)+'" y="8" text-anchor="middle">'+esc(T("config.jauge.quarantaine", "quarantaine"))+'</text></svg>';
   }
   function carte(titre,f,dl){
-    if(!f) return '<div class="ca"><h4>'+esc(titre)+'</h4><div class="vide">Empreinte indisponible.</div></div>';
-    return '<div class="ca"><h4>'+esc(titre)+' <span class="inc">PUBLIC</span></h4>'+kv([['Sujet','<code>'+V(f.subject)+'</code>'],['SHA-256','<code title="'+esc(f.sha256)+'">'+V(f.sha256)+'</code>'],['SHA-1','<code>'+V(f.sha1)+'</code>'],['Valide jusqu’au',V(f.valide_jusqu)]])
+    if(!f) return '<div class="ca"><h4>'+esc(titre)+'</h4><div class="vide">'+esc(T("config.empreinte_indispo", "Empreinte indisponible."))+'</div></div>';
+    return '<div class="ca"><h4>'+esc(titre)+' <span class="inc">PUBLIC</span></h4>'+kv([[T("config.ca.sujet", "Sujet"),'<code>'+V(f.subject)+'</code>'],['SHA-256','<code title="'+esc(f.sha256)+'">'+V(f.sha256)+'</code>'],['SHA-1','<code>'+V(f.sha1)+'</code>'],[T("config.ca.valide", "Valide jusqu’au"),V(f.valide_jusqu)]])
       +(dl?'<div class="note">'+dl+'</div>':'')+'</div>';
   }
   function rend(d){
     el('demo').hidden=!d.demo;
     var c=d.cfg,h=d.health,rl=d.rlevel,fd=d.fpDef,fw=d.fpWg;
     el('session').hidden=!!(d.demo||c||h||rl||fd);
-    var a=el('actif');a.textContent=c?(c.r2&&c.r2.enabled?'R2 ACTIF':'R1 MÉTADONNÉES'):(h?'EN LIGNE':'HORS LIGNE');a.classList.toggle('hors',!(c||h));
+    var a=el('actif');a.textContent=c?(c.r2&&c.r2.enabled?T("config.etat.r2", "R2 ACTIF"):T("config.etat.r1", "R1 MÉTADONNÉES")):(h?T("config.etat.en_ligne", "EN LIGNE"):T("config.etat.hors", "HORS LIGNE"));a.classList.toggle('hors',!(c||h));
     var def=rl&&rl.defaults||null;
     el('tuiles').innerHTML=
-      tuile(IC.niv,def?esc(nivLabel(def.mode)):'—','Niveau R par défaut',def?'plancher : '+esc(nivLabel(def.floor)):'','Mode appliqué à un pair WireGuard sans réglage propre (off, passif, actif, réel) ; le plancher est le niveau minimal qu’un pair ne peut pas descendre.')
-     +tuile(IC.ca,fd&&fd.valide_jusqu?esc(fd.valide_jusqu):'—','CA valide jusqu’au',fd?'SHA-256 '+esc(court(fd.sha256)):'','Date de fin de validité du certificat racine de la cabine (fournie si l’API la publie).')
-     +tuile(IC.mode,c?(c.r2&&c.r2.enabled?'R2':'R1'):'—','Mode',c?(c.r2&&c.r2.enabled?'TLS-break sur consentement':'métadonnées seules'):'','R2 : le trafic chiffré est ouvert pour les clients consentants ; R1 : métadonnées seulement.')
-     +tuile(IC.ver,h&&h.version?'v'+esc(h.version):'—','Version',h&&h.module?esc(h.module):'','Version du module Toolbox annoncée par son contrôle de santé.')
-     +tuile(IC.qua,c&&c.quarantine?esc(c.quarantine.score_quarantine):'—','Seuil de quarantaine',c&&c.quarantine?'limitation dès '+esc(c.quarantine.score_throttle):'','Score de risque d’un client à partir duquel il est mis en quarantaine.');
+      tuile(IC.niv,def?esc(nivLabel(def.mode)):'—',T("config.t.niveau", "Niveau R par défaut"),def?T("config.t.niveau.s", "plancher : {p}", {p:esc(nivLabel(def.floor))}):'',T("config.t.niveau.d", "Mode appliqué à un pair WireGuard sans réglage propre (off, passif, actif, réel) ; le plancher est le niveau minimal qu’un pair ne peut pas descendre."))
+     +tuile(IC.ca,fd&&fd.valide_jusqu?esc(fd.valide_jusqu):'—',T("config.t.ca", "CA valide jusqu’au"),fd?'SHA-256 '+esc(court(fd.sha256)):'',T("config.t.ca.d", "Date de fin de validité du certificat racine de la cabine (fournie si l’API la publie)."))
+     +tuile(IC.mode,c?(c.r2&&c.r2.enabled?'R2':'R1'):'—',T("config.t.mode", "Mode"),c?(c.r2&&c.r2.enabled?T("config.t.mode.r2", "TLS-break sur consentement"):T("config.t.mode.r1", "métadonnées seules")):'',T("config.t.mode.d", "R2 : le trafic chiffré est ouvert pour les clients consentants ; R1 : métadonnées seulement."))
+     +tuile(IC.ver,h&&h.version?'v'+esc(h.version):'—',T("config.t.version", "Version"),h&&h.module?esc(h.module):'',T("config.t.version.d", "Version du module Toolbox annoncée par son contrôle de santé."))
+     +tuile(IC.qua,c&&c.quarantine?esc(c.quarantine.score_quarantine):'—',T("config.t.quarantaine", "Seuil de quarantaine"),c&&c.quarantine?T("config.t.quarantaine.s", "limitation dès {n}", {n:esc(c.quarantine.score_throttle)}):'',T("config.t.quarantaine.d", "Score de risque d’un client à partir duquel il est mis en quarantaine."));
     if(c){
       el('options').innerHTML=kv([
-        ['Point d’accès','<b>'+V(c.ap&&c.ap.ssid)+'</b> · '+V(c.ap&&c.ap.band)+' · canal '+V(c.ap&&c.ap.channel)],
-        ['Interface','<code>'+V(c.ap&&c.ap.iface)+'</code>'],
+        [T("config.opt.ap", "Point d’accès"),'<b>'+V(c.ap&&c.ap.ssid)+'</b> · '+V(c.ap&&c.ap.band)+' · '+esc(T("config.opt.canal", "canal"))+' '+V(c.ap&&c.ap.channel)],
+        [T("config.opt.interface", "Interface"),'<code>'+V(c.ap&&c.ap.iface)+'</code>'],
         ['DHCP',V(c.dhcp&&c.dhcp.range_start)+' → '+V(c.dhcp&&c.dhcp.range_end)],
-        ['Bail',V(c.dhcp&&c.dhcp.lease_ttl)],
-        ['Passerelle / DNS',V(c.dhcp&&c.dhcp.gateway)+' · '+((c.dhcp&&c.dhcp.dns||[]).map(esc).join(', ')||'—')],
-        ['Portail',V(c.portal&&c.portal.listen_host)+':'+V(c.portal&&c.portal.listen_port)],
-        ['Rapports conservés',V(c.portal&&c.portal.report_ttl)],
+        [T("config.opt.bail", "Bail"),V(c.dhcp&&c.dhcp.lease_ttl)],
+        [T("config.opt.passerelle", "Passerelle / DNS"),V(c.dhcp&&c.dhcp.gateway)+' · '+((c.dhcp&&c.dhcp.dns||[]).map(esc).join(', ')||'—')],
+        [T("config.opt.portail", "Portail"),V(c.portal&&c.portal.listen_host)+':'+V(c.portal&&c.portal.listen_port)],
+        [T("config.opt.rapports", "Rapports conservés"),V(c.portal&&c.portal.report_ttl)],
         ['R2 (TLS-break)',bool(c.r2?!!c.r2.enabled:null)],
-        ['Relais MITM','<code>'+V(c.r2&&c.r2.mitm_listen)+'</code>']]);
+        [T("config.opt.relais", "Relais MITM"),'<code>'+V(c.r2&&c.r2.mitm_listen)+'</code>']]);
       var ad=c.addons||{},ks=Object.keys(ad);
-      el('addons').innerHTML=ks.length?kv(ks.map(function(k){return [k,'<code>'+esc(ad[k]).replace(/^http\+unix:\/\//,'')+'</code>'];})):'<div class="vide">Aucun service relié.</div>';
+      el('addons').innerHTML=ks.length?kv(ks.map(function(k){return [k,'<code>'+esc(ad[k]).replace(/^http\+unix:\/\//,'')+'</code>'];})):'<div class="vide">'+esc(T("config.aucun_service", "Aucun service relié."))+'</div>';
     }else{
-      el('options').innerHTML='<div class="vide">Configuration indisponible (session requise).</div>';
+      el('options').innerHTML='<div class="vide">'+esc(T("config.cfg_indispo", "Configuration indisponible (session requise)."))+'</div>';
       el('addons').innerHTML='<div class="vide">—</div>';
     }
-    el('certs').innerHTML=carte('CA captive R1 / R2',fd,'Installée sur l’appareil via le portail ; ne se confond pas avec la CA du tunnel.')+carte('CA du tunnel R3 (WireGuard)',fw&&fw.ca==='r3'?fw:null,fw&&fw.ca!=='r3'?'Aucune CA R3 distincte sur cette boîte.':'');
+    el('certs').innerHTML=carte(T("config.ca.captive", "CA captive R1 / R2"),fd,esc(T("config.ca.captive.note", "Installée sur l’appareil via le portail ; ne se confond pas avec la CA du tunnel.")))+carte(T("config.ca.tunnel", "CA du tunnel R3 (WireGuard)"),fw&&fw.ca==='r3'?fw:null,fw&&fw.ca!=='r3'?esc(T("config.ca.tunnel.aucune", "Aucune CA R3 distincte sur cette boîte.")):'');
     var q2=c&&c.quarantine;
     el('politiques').innerHTML='<div class="pal">'
       +'<div>'+jauge(q2?Number(q2.score_throttle):null,q2?Number(q2.score_quarantine):null)+'</div>'
-      +(def?kv([['Mode par défaut',V(nivLabel(def.mode))],['Plancher par défaut',V(nivLabel(def.floor))]]):'<div class="vide">Niveaux par défaut indisponibles (session requise).</div>')
+      +(def?kv([[T("config.pol.mode", "Mode par défaut"),V(nivLabel(def.mode))],[T("config.pol.plancher", "Plancher par défaut"),V(nivLabel(def.floor))]]):'<div class="vide">'+esc(T("config.pol.indispo", "Niveaux par défaut indisponibles (session requise)."))+'</div>')
       +['off','passive','active','reel'].map(function(m){return '<div class="niv"><b style="background:'+NIV[m][0]+'">'+m.charAt(0).toUpperCase()+'</b><span>'+esc(NIV[m][1])+'</span></div>';}).join('')
       +'</div>';
-    el('exports').innerHTML='<a href="'+API+'/admin/config" target="_blank" rel="noopener">⚙ Configuration brute (JSON)</a>'
-      +'<a href="'+API+'/ca/android.crt" target="_blank" rel="noopener">⬇ Certificat public (PEM)</a>'
-      +'<a href="'+API+'/ca/android.der" target="_blank" rel="noopener">⬇ Certificat public (DER)</a>'
-      +'<a href="'+API+'/ca/mobileconfig" target="_blank" rel="noopener">⬇ Profil iOS (.mobileconfig)</a>';
+    el('exports').innerHTML='<a href="'+API+'/admin/config" target="_blank" rel="noopener">'+esc(T("config.exp.brute", "⚙ Configuration brute (JSON)"))+'</a>'
+      +'<a href="'+API+'/ca/android.crt" target="_blank" rel="noopener">'+esc(T("config.exp.pem", "⬇ Certificat public (PEM)"))+'</a>'
+      +'<a href="'+API+'/ca/android.der" target="_blank" rel="noopener">'+esc(T("config.exp.der", "⬇ Certificat public (DER)"))+'</a>'
+      +'<a href="'+API+'/ca/mobileconfig" target="_blank" rel="noopener">'+esc(T("config.exp.ios", "⬇ Profil iOS (.mobileconfig)"))+'</a>';
   }
   var DEMO={demo:true,
     cfg:{ap:{ssid:'VILLAGE3B',iface:'wlan0',channel:6,band:'2g'},dhcp:{range_start:'10.99.0.10',range_end:'10.99.0.250',lease_ttl:'1h',gateway:'10.99.0.1',dns:['10.99.0.1']},portal:{listen_host:'10.99.0.1',listen_port:8088,report_ttl:'24h'},r2:{enabled:true,mitm_listen:'10.99.0.1:8080'},addons:{cookies:'http+unix:///run/secubox/cookies.sock/inject',dpi:'http+unix:///run/secubox/dpi.sock/classify',ja4:'http+unix:///run/secubox/threat-analyst.sock/ja4',soc_relay:'http+unix:///run/secubox/soc.sock/event'},quarantine:{score_throttle:30,score_quarantine:70}},
@@ -171,10 +174,11 @@
     rlevel:{defaults:{mode:'passive',floor:'passive'}},
     fpDef:{ca:'default',subject:'CN = Gondwana Toolbox CA',sha256:'4A:1F:9C:02:7B:E3:55:D0:AA:18:6C:91:0E:42:B7:F3:19:8D:C4:6A:30:E5:77:2B:90:D1:5F:A8:03:BC:61:E9',sha1:'9B:03:AA:41:6E:D2:17:C8:5D:F0:22:7A:B4:19:E6:3C:80:55:D9:01',valide_jusqu:'2036-04-12'},
     fpWg:{ca:'r3',subject:'CN = sbxmitm CA',sha256:'C1:7E:20:B9:44:D8:0A:63:F5:9E:12:AB:7D:38:C0:56:E1:84:2F:9A:B3:60:1D:F7:48:CE:05:72:A9:3B:D6:80',sha1:'2D:90:EB:11:67:A3:F4:08:5C:BE:79:D2:30:A1:4F:86:E7:15:CB:62',valide_jusqu:'2036-01-03'}};
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  function heure(){el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxToolboxVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().height),onglet:'config'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.querySelector('.cadre'));
-  if(q.get('demo')){rend(DEMO);hauteur();return;}
+  var pret=(window.sbxI18n?window.sbxI18n.charger("toolbox").catch(function(){}):Promise.resolve());
+  if(q.get('demo')){pret.then(function(){heure();rend(DEMO);hauteur();});return;}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function jget(u){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
     return fetch(u,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
@@ -184,7 +188,7 @@
     });
   }
   el('rafraichir').addEventListener('click',charge);
-  charge();
+  pret.then(function(){heure();charge();});
   setInterval(function(){if(!document.hidden) charge();},30000);
 })();
 </script>

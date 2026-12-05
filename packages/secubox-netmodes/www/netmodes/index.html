@@ -25,7 +25,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Réseau</title>
+    <title data-i18n="idx.titre">SecuBox — Réseau</title>
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -100,58 +101,58 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="1.5" fill="rgba(41,182,246,.14)"/><path d="M7 17h.01M11 17h.01M15 17h.01"/><path d="M12 14V9M12 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
-                <div><b>Réseau</b><small id="sousTitre">cartographie, switch, clients, maillage et mode routeur</small></div>
+                <div><b data-i18n="idx.entete">Réseau</b><small id="sousTitre" data-i18n="idx.sous_titre">cartographie, switch, clients, maillage et mode routeur</small></div>
             </div>
-            <span class="actif neutre" id="pastilleRouteur" title="État du mode routeur, lu sur /api/v1/netmodes/routeur/etat (actif, à confirmer, inactif, configuration invalide).">LECTURE…</span>
-            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh" type="button" title="Relire l'état du mode routeur et recharger l'onglet affiché">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="pastilleRouteur" data-i18n-attr="title:idx.pastille.t" title="État du mode routeur, lu sur /api/v1/netmodes/routeur/etat (actif, à confirmer, inactif, configuration invalide)." data-i18n="c.lecture">LECTURE…</span>
+            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh" type="button" data-i18n-attr="title:idx.actualiser.t" title="Relire l'état du mode routeur et recharger l'onglet affiché" data-i18n="c.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
-        <div class="bandeau-lan" id="bandeauLan" role="status" hidden><span id="bandeauTexte"></span><button class="btn primary" id="versRouteur" type="button">Passer au mode routeur durable…</button></div>
+        <div class="demo" id="demo" hidden data-i18n="c.demo">DONNÉES DE DÉMONSTRATION — maquette, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="c.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="c.se_connecter">Se connecter</a></div>
+        <div class="bandeau-lan" id="bandeauLan" role="status" hidden><span id="bandeauTexte"></span><button class="btn primary" id="versRouteur" type="button" data-i18n="idx.bt.durable">Passer au mode routeur durable…</button></div>
 
-        <div class="onglets" role="tablist" aria-label="Pages du panneau Réseau">
-            <button class="onglet" type="button" role="tab" id="onglet-carte" aria-controls="ecran-vue" aria-selected="true" data-onglet="carte" data-vue="carte.html">Cartographie</button>
-            <button class="onglet" type="button" role="tab" id="onglet-switch" aria-controls="ecran-vue" aria-selected="false" tabindex="-1" data-onglet="switch" data-vue="switch.html">Switch</button>
-            <button class="onglet" type="button" role="tab" id="onglet-clients" aria-controls="ecran-vue" aria-selected="false" tabindex="-1" data-onglet="clients" data-vue="clients.html">Clients LAN</button>
-            <button class="onglet" type="button" role="tab" id="onglet-maillage" aria-controls="ecran-vue" aria-selected="false" tabindex="-1" data-onglet="maillage" data-vue="maillage.html">Liens du maillage</button>
-            <button class="onglet" type="button" role="tab" id="onglet-routeur" aria-controls="ecran-vue" aria-selected="false" tabindex="-1" data-onglet="routeur" data-vue="routeur.html">Mode routeur</button>
-            <button class="onglet herite" type="button" role="tab" id="onglet-modes" aria-controls="ecran-modes" aria-selected="false" tabindex="-1" data-onglet="modes" title="L'ancienne page des modes réseau (netplan)">Modes (hérité)</button>
+        <div class="onglets" role="tablist" aria-label="Pages du panneau Réseau" data-i18n-attr="aria-label:idx.onglets">
+            <button class="onglet" type="button" role="tab" id="onglet-carte" aria-controls="ecran-vue" aria-selected="true" data-onglet="carte" data-vue="carte.html" data-i18n="idx.o.carte">Cartographie</button>
+            <button class="onglet" type="button" role="tab" id="onglet-switch" aria-controls="ecran-vue" aria-selected="false" tabindex="-1" data-onglet="switch" data-vue="switch.html" data-i18n="idx.o.switch">Switch</button>
+            <button class="onglet" type="button" role="tab" id="onglet-clients" aria-controls="ecran-vue" aria-selected="false" tabindex="-1" data-onglet="clients" data-vue="clients.html" data-i18n="idx.o.clients">Clients LAN</button>
+            <button class="onglet" type="button" role="tab" id="onglet-maillage" aria-controls="ecran-vue" aria-selected="false" tabindex="-1" data-onglet="maillage" data-vue="maillage.html" data-i18n="idx.o.maillage">Liens du maillage</button>
+            <button class="onglet" type="button" role="tab" id="onglet-routeur" aria-controls="ecran-vue" aria-selected="false" tabindex="-1" data-onglet="routeur" data-vue="routeur.html" data-i18n="idx.o.routeur">Mode routeur</button>
+            <button class="onglet herite" type="button" role="tab" id="onglet-modes" aria-controls="ecran-modes" aria-selected="false" tabindex="-1" data-onglet="modes" data-i18n-attr="title:idx.o.modes.t" title="L'ancienne page des modes réseau (netplan)" data-i18n="idx.o.modes">Modes (hérité)</button>
         </div>
 
         <!-- Les cinq pages du panneau : une seule iframe de même origine, la page annonce sa hauteur. -->
         <section class="ecran" id="ecran-vue" role="tabpanel" aria-labelledby="onglet-carte">
-            <iframe id="vue" title="Cartographie réseau"></iframe>
+            <iframe id="vue" title="Cartographie réseau" data-i18n-attr="title:idx.iframe"></iframe>
         </section>
 
         <!-- Onglet « Modes (hérité) » : l'ancienne page, identifiants et comportements conservés (#2457). -->
         <section class="ecran" id="ecran-modes" role="tabpanel" aria-labelledby="onglet-modes" hidden>
-            <div class="sous-tete"><b>Modes réseau</b><span class="actif neutre" id="pastille">LECTURE…</span><small id="subline">Mode de la box, interfaces et connexion</small></div>
-            <div class="note-herite">Ancien mécanisme (netplan). Sur un MOCHAbin, ses actions sont refusées : le mode routeur se règle dans l’onglet « Mode routeur ».</div>
-            <div class="info" id="inconnu" hidden>Le mode réseau de cette box n’est pas enregistré : elle n’a jamais changé de mode par ce module. Ce qui tourne réellement est lu dans les interfaces et la route par défaut ci-dessous.</div>
-            <div id="dialogue" role="alertdialog" aria-label="Confirmation" hidden></div>
+            <div class="sous-tete"><b data-i18n="idx.m.titre">Modes réseau</b><span class="actif neutre" id="pastille" data-i18n="c.lecture">LECTURE…</span><small id="subline" data-i18n="idx.m.sub">Mode de la box, interfaces et connexion</small></div>
+            <div class="note-herite" data-i18n="idx.m.herite">Ancien mécanisme (netplan). Sur un MOCHAbin, ses actions sont refusées : le mode routeur se règle dans l’onglet « Mode routeur ».</div>
+            <div class="info" id="inconnu" hidden data-i18n="idx.m.inconnu">Le mode réseau de cette box n’est pas enregistré : elle n’a jamais changé de mode par ce module. Ce qui tourne réellement est lu dans les interfaces et la route par défaut ci-dessous.</div>
+            <div id="dialogue" role="alertdialog" aria-label="Confirmation" data-i18n-attr="aria-label:c.confirmation" hidden></div>
 
             <div class="tuiles">
-                <div class="tuile" title="Mode enregistré par ce module (GET /status, champ current_mode) ; « Inconnu » s'il n'a jamais été changé ici."><div class="l">Mode</div><div class="v" id="sMode" style="font-size:1.1rem">—</div><div class="s" id="sModeS">enregistré par ce module</div></div>
-                <div class="tuile" title="Interfaces montées sur le total des interfaces lues (GET /status)."><div class="l">Interfaces</div><div class="v" id="sIf">—</div><div class="s">montées / total</div></div>
-                <div class="tuile" title="Interface de la route par défaut et sa passerelle (GET /status)."><div class="l">Sortie Internet (WAN)</div><div class="v" id="sWan" style="font-size:1.1rem">—</div><div class="s" id="sWanS">route par défaut</div></div>
-                <div class="tuile" title="Carte détectée par secubox-net-detect (GET /detect)."><div class="l">Détection matérielle</div><div class="v" id="sDet" style="font-size:1.1rem">—</div><div class="s" id="sDetS">secubox-net-detect</div></div>
-                <div class="tuile" title="Date du dernier changement de mode fait par ce module."><div class="l">Dernier changement</div><div class="v" id="sLast" style="font-size:1.1rem">—</div><div class="s">par ce module</div></div>
+                <div class="tuile" data-i18n-attr="title:idx.t.mode.t" title="Mode enregistré par ce module (GET /status, champ current_mode) ; « Inconnu » s'il n'a jamais été changé ici."><div class="l" data-i18n="idx.t.mode">Mode</div><div class="v" id="sMode" style="font-size:1.1rem">—</div><div class="s" id="sModeS" data-i18n="idx.t.mode.s">enregistré par ce module</div></div>
+                <div class="tuile" data-i18n-attr="title:idx.t.if.t" title="Interfaces montées sur le total des interfaces lues (GET /status)."><div class="l" data-i18n="idx.t.if">Interfaces</div><div class="v" id="sIf">—</div><div class="s" data-i18n="idx.t.if.s">montées / total</div></div>
+                <div class="tuile" data-i18n-attr="title:idx.t.wan.t" title="Interface de la route par défaut et sa passerelle (GET /status)."><div class="l" data-i18n="idx.t.wan">Sortie Internet (WAN)</div><div class="v" id="sWan" style="font-size:1.1rem">—</div><div class="s" id="sWanS" data-i18n="idx.t.wan.s">route par défaut</div></div>
+                <div class="tuile" data-i18n-attr="title:idx.t.det.t" title="Carte détectée par secubox-net-detect (GET /detect)."><div class="l" data-i18n="idx.t.det">Détection matérielle</div><div class="v" id="sDet" style="font-size:1.1rem">—</div><div class="s" id="sDetS">secubox-net-detect</div></div>
+                <div class="tuile" data-i18n-attr="title:idx.t.last.t" title="Date du dernier changement de mode fait par ce module."><div class="l" data-i18n="idx.t.last">Dernier changement</div><div class="v" id="sLast" style="font-size:1.1rem">—</div><div class="s" data-i18n="idx.t.last.s">par ce module</div></div>
             </div>
 
-            <div class="pan"><h3>Modes disponibles <i>appliquer remplace la configuration réseau : une sauvegarde est faite avant</i></h3><div class="modes" id="modes"><div class="vide">Chargement…</div></div>
+            <div class="pan"><h3><span data-i18n="idx.p.modes">Modes disponibles</span> <i data-i18n="idx.p.modes.i">appliquer remplace la configuration réseau : une sauvegarde est faite avant</i></h3><div class="modes" id="modes"><div class="vide" data-i18n="c.chargement">Chargement…</div></div>
                 <div class="row" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-                    <button class="btn sm" id="btnValider" type="button">✓ Valider la configuration actuelle</button>
-                    <button class="btn danger sm" id="btnRestaurer" type="button">↺ Restaurer la dernière sauvegarde</button>
+                    <button class="btn sm" id="btnValider" type="button" data-i18n="idx.bt.valider">✓ Valider la configuration actuelle</button>
+                    <button class="btn danger sm" id="btnRestaurer" type="button" data-i18n="idx.bt.restaurer">↺ Restaurer la dernière sauvegarde</button>
                 </div>
                 <div class="peer-note" id="resultat" role="status"></div>
             </div>
 
             <div class="grille g2">
-                <div class="pan"><h3>Interfaces réseau <i>lues sur la box</i></h3><div class="tw" id="interfaces"><div class="vide">—</div></div></div>
-                <div class="pan"><h3>Détection du matériel</h3><div id="detection"><div class="vide">—</div></div></div>
+                <div class="pan"><h3><span data-i18n="idx.p.if">Interfaces réseau</span> <i data-i18n="idx.p.if.i">lues sur la box</i></h3><div class="tw" id="interfaces"><div class="vide">—</div></div></div>
+                <div class="pan"><h3 data-i18n="idx.p.det">Détection du matériel</h3><div id="detection"><div class="vide">—</div></div></div>
             </div>
 
-            <div class="pan" id="aperc" hidden><h3>Aperçu <i id="aperN"></i></h3><pre id="yaml"></pre></div>
+            <div class="pan" id="aperc" hidden><h3><span data-i18n="idx.p.apercu">Aperçu</span> <i id="aperN"></i></h3><pre id="yaml"></pre></div>
         </section>
     </div></div></main>
 
@@ -166,12 +167,14 @@
             const sb = document.createElement('script'); sb.src = '/shared/sidebar.js'; document.body.appendChild(sb);
         }
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         let etat = null, modes = [];
         function token() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         function entetes(x) { const h = Object.assign({}, x || {}), t = token(); if (t) h['Authorization'] = 'Bearer ' + t; return h; }
-        const fmtDate = s => { try { return new Date(s).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '—'; } };
+        const fmtDate = s => { try { return new Date(s).toLocaleString(LOCALE(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '—'; } };
         function vide(el, msg) { el.replaceChildren(); const d = document.createElement('div'); d.className = 'vide'; d.textContent = msg; el.append(d); }
-        function releve() { $('heure').textContent = 'Relevé ' + new Date().toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+        function releve() { $('heure').textContent = T("c.releve", "Relevé {h}", { h: new Date().toLocaleString(LOCALE(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) }); }
 
         // ── Hauteur annoncée à l'hôte (la page mesure son cadre, pas le document) ─────────────────────────────────────────────────────
         function hauteur() {
@@ -193,9 +196,9 @@
         }
         function delai(ms) {
             const s = Math.max(0, Math.round(ms / 1000)), m = Math.floor(s / 60), h = Math.floor(m / 60);
-            if (h >= 48) return Math.round(h / 24) + ' j';
-            if (h) return h + ' h ' + String(m % 60).padStart(2, '0') + ' min';
-            return m ? m + ' min ' + String(s % 60).padStart(2, '0') + ' s' : s + ' s';
+            if (h >= 48) return T("c.d.j", "{n} j", { n: Math.round(h / 24) });
+            if (h) return T("c.d.hmin", "{h} h {m} min", { h: h, m: String(m % 60).padStart(2, '0') });
+            return m ? T("c.d.mins", "{m} min {s} s", { m: m, s: String(s % 60).padStart(2, '0') }) : T("c.d.s", "{s} s", { s: s });
         }
         function rendreRouteur(r) {
             routeur = r;
@@ -203,45 +206,45 @@
             clearInterval(tCompte); tCompte = null;
             $('session').hidden = DEMO || !r.session;
             if (!r.ok) {
-                pa.textContent = r.session ? 'SESSION REQUISE' : 'ÉTAT DU ROUTEUR ILLISIBLE';
-                pa.className = 'actif hors'; pa.title = r.session ? 'Session requise pour lire l’état du mode routeur.' : 'Source en panne : ' + r.panne;
+                pa.textContent = r.session ? T("c.session_requise", "SESSION REQUISE") : T("idx.r.illisible", "ÉTAT DU ROUTEUR ILLISIBLE");
+                pa.className = 'actif hors'; pa.title = r.session ? T("idx.r.session.t", "Session requise pour lire l’état du mode routeur.") : T("c.source_panne", "Source en panne : {p}", { p: r.panne });
                 bd.hidden = true; return;
             }
             const e = r.d, adr = Array.isArray(e.adresses_pont) ? e.adresses_pont : [];
-            let classe = 'actif neutre', libelle = 'MODE ROUTEUR INACTIF';
-            if (e.bascule_en_cours === true) { classe = 'actif info'; libelle = 'BASCULE EN COURS'; }
-            else if (e.etat === 'actif') { classe = 'actif'; libelle = 'MODE ROUTEUR ACTIF'; }
-            else if (e.etat === 'en_attente') { classe = 'actif att'; libelle = 'MODE ROUTEUR À CONFIRMER'; }
-            else if (e.etat === 'config_invalide') { classe = 'actif hors'; libelle = 'CONFIGURATION INVALIDE'; }
-            else if (e.etat === 'inactif' && adr.length) { classe = 'actif att'; libelle = 'LAN TEMPORAIRE'; }
-            else if (e.etat !== 'inactif') { libelle = 'ÉTAT INCONNU'; }
+            let classe = 'actif neutre', libelle = T("idx.r.inactif", "MODE ROUTEUR INACTIF");
+            if (e.bascule_en_cours === true) { classe = 'actif info'; libelle = T("idx.r.bascule", "BASCULE EN COURS"); }
+            else if (e.etat === 'actif') { classe = 'actif'; libelle = T("idx.r.actif", "MODE ROUTEUR ACTIF"); }
+            else if (e.etat === 'en_attente') { classe = 'actif att'; libelle = T("idx.r.attente", "MODE ROUTEUR À CONFIRMER"); }
+            else if (e.etat === 'config_invalide') { classe = 'actif hors'; libelle = T("idx.r.invalide", "CONFIGURATION INVALIDE"); }
+            else if (e.etat === 'inactif' && adr.length) { classe = 'actif att'; libelle = T("idx.r.lan_temp", "LAN TEMPORAIRE"); }
+            else if (e.etat !== 'inactif') { libelle = T("c.etat_inconnu", "ÉTAT INCONNU"); }
             pa.className = classe; pa.textContent = libelle;
-            pa.title = 'État du mode routeur : ' + (e.etat || '—') + (e.depuis ? ' depuis ' + fmtDate(e.depuis) : '') + (e.bascule_en_cours === null ? ' ; bascule en cours : —' : '');
+            pa.title = T("idx.r.title", "État du mode routeur : {e}", { e: e.etat || '—' }) + (e.depuis ? T("idx.r.depuis", " depuis {d}", { d: fmtDate(e.depuis) }) : '') + (e.bascule_en_cours === null ? T("idx.r.bascule_nc", " ; bascule en cours : —") : '');
             // Bandeau : seulement quand l'état est lu, connu, et n'est pas « actif ».
             if (!['inactif', 'en_attente', 'config_invalide'].includes(e.etat) && e.bascule_en_cours !== true) { bd.hidden = true; return; }
             tx.replaceChildren(); bd.className = 'bandeau-lan';
             const titre = document.createElement('b'), suite = document.createTextNode('');
             if (e.bascule_en_cours === true) {
-                titre.textContent = 'Bascule du mode routeur en cours';
-                suite.textContent = ' : application ou retour en arrière en cours sur la box ; l’état se relit toutes les 30 s.';
-                bt.textContent = 'Suivre dans l’onglet Mode routeur…';
+                titre.textContent = T("idx.b.bascule", "Bascule du mode routeur en cours");
+                suite.textContent = T("idx.b.bascule.s", " : application ou retour en arrière en cours sur la box ; l’état se relit toutes les 30 s.");
+                bt.textContent = T("idx.bt.suivre", "Suivre dans l’onglet Mode routeur…");
             } else if (e.etat === 'en_attente') {
-                titre.textContent = 'Mode routeur appliqué, à confirmer';
+                titre.textContent = T("idx.b.attente", "Mode routeur appliqué, à confirmer");
                 const ech = e.echeance ? Date.parse(e.echeance) : NaN;
-                const maj = () => { suite.textContent = isNaN(ech) ? ' : échéance du retour automatique illisible (—).' : ' : retour automatique à ' + new Date(ech).toLocaleTimeString('fr-FR') + ' (dans ' + delai(ech - Date.now()) + ') sans confirmation.'; };
+                const maj = () => { suite.textContent = isNaN(ech) ? T("idx.b.ech_illisible", " : échéance du retour automatique illisible (—).") : T("idx.b.ech", " : retour automatique à {h} (dans {d}) sans confirmation.", { h: new Date(ech).toLocaleTimeString(LOCALE()), d: delai(ech - Date.now()) }); };
                 maj(); if (!isNaN(ech)) tCompte = setInterval(maj, 1000);
-                bt.textContent = 'Confirmer dans l’onglet Mode routeur…';
+                bt.textContent = T("idx.bt.confirmer", "Confirmer dans l’onglet Mode routeur…");
             } else if (e.etat === 'config_invalide') {
                 bd.className = 'bandeau-lan grave';
-                titre.textContent = 'Configuration du mode routeur invalide';
-                suite.textContent = ' : ' + (e.erreur || 'motif non fourni') + '.';
-                bt.textContent = 'Voir l’onglet Mode routeur…';
+                titre.textContent = T("idx.b.invalide", "Configuration du mode routeur invalide");
+                suite.textContent = ' : ' + (e.erreur || T("c.motif_absent", "motif non fourni")) + '.';
+                bt.textContent = T("idx.bt.voir", "Voir l’onglet Mode routeur…");
             } else {
-                titre.textContent = adr.length ? 'LAN temporaire — mode routeur non actif' : 'Mode routeur non actif';
+                titre.textContent = adr.length ? T("idx.b.lan_temp", "LAN temporaire — mode routeur non actif") : T("idx.b.non_actif", "Mode routeur non actif");
                 suite.textContent = adr.length
-                    ? ' : br-lan porte ' + adr.join(', ') + (e.dhcp_actif === true ? ' (DHCP actif)' : '') + ', hors du mode routeur durable. Le WAN (eth2) n’est jamais relancé.'
-                    : ' : br-lan ne porte aucune adresse ; les ports lan0 à lan3 ne servent pas de LAN.';
-                bt.textContent = 'Passer au mode routeur durable…';
+                    ? T("idx.b.lan_temp.s", " : br-lan porte {a}{dhcp}, hors du mode routeur durable. Le WAN (eth2) n’est jamais relancé.", { a: adr.join(', '), dhcp: e.dhcp_actif === true ? T("idx.b.dhcp", " (DHCP actif)") : '' })
+                    : T("idx.b.non_actif.s", " : br-lan ne porte aucune adresse ; les ports lan0 à lan3 ne servent pas de LAN.");
+                bt.textContent = T("idx.bt.durable", "Passer au mode routeur durable…");
             }
             tx.append(titre, suite); bd.hidden = false;
         }
@@ -267,13 +270,13 @@
         function appliquerMateriel() {
             const sr = sansRouteur();
             onglets.forEach(o => { o.hidden = sr && ONGLETS_ROUTEUR.includes(o.dataset.onglet); });
-            $('sousTitre').textContent = sr ? 'cartographie, maillage et interfaces de la carte' : 'cartographie, switch, clients, maillage et mode routeur';
+            $('sousTitre').textContent = sr ? T("idx.sous_titre.sr", "cartographie, maillage et interfaces de la carte") : T("idx.sous_titre", "cartographie, switch, clients, maillage et mode routeur");
             if (sr) {
                 const m = materiel.d.materiel, pa = $('pastilleRouteur');
                 $('bandeauLan').hidden = true; clearInterval(tCompte); tCompte = null;
                 if (!routeur || routeur.ok) {
-                    pa.className = 'actif neutre'; pa.textContent = 'SANS SWITCH NI WAN DÉDIÉ';
-                    pa.title = (m.modele ? m.modele + ' : ' : '') + 'carte sans switch DSA ni WAN dédié (lu par /api/v1/netmodes/reseau/materiel). Les onglets Switch, Clients LAN et Mode routeur sont masqués.';
+                    pa.className = 'actif neutre'; pa.textContent = T("idx.r.sans_switch", "SANS SWITCH NI WAN DÉDIÉ");
+                    pa.title = (m.modele ? m.modele + ' : ' : '') + T("idx.r.sans_switch.t", "carte sans switch DSA ni WAN dédié (lu par /api/v1/netmodes/reseau/materiel). Les onglets Switch, Clients LAN et Mode routeur sont masqués.");
                 }
             }
             if (courant && ONGLETS_ROUTEUR.includes(courant) && sr) choisir('carte');
@@ -334,7 +337,7 @@
                 const r = await fetch(API + chemin, { method: methode || 'GET', headers: entetes(corps ? { 'Content-Type': 'application/json' } : null), body: corps ? JSON.stringify(corps) : undefined });
                 if (r.status === 401) return { _session: true };
                 let j = null; try { j = await r.json(); } catch (e) { /* pas de JSON */ }
-                if (!r.ok) return { _erreur: (j && (j.detail || j.error)) || ('erreur ' + r.status) };
+                if (!r.ok) return { _erreur: (j && (j.detail || j.error)) || T("c.erreur_http", "erreur {n}", { n: r.status }) };
                 return j;
             } catch (e) { return { _erreur: e.message }; }
         }
@@ -343,27 +346,27 @@
             const ok = s && !s._session && !s._erreur;
             etat = ok ? s : null;
             const pa = $('pastille');
-            if (!ok) { pa.textContent = s && s._session ? 'SESSION REQUISE' : 'ÉTAT ILLISIBLE'; pa.className = 'actif hors'; vide($('interfaces'), s && s._session ? 'Session requise : connectez-vous.' : 'Interfaces illisibles.'); ['sMode', 'sIf', 'sWan', 'sLast'].forEach(i => $(i).textContent = '—'); $('inconnu').hidden = true; return; }
+            if (!ok) { pa.textContent = s && s._session ? T("c.session_requise", "SESSION REQUISE") : T("c.etat_illisible", "ÉTAT ILLISIBLE"); pa.className = 'actif hors'; vide($('interfaces'), s && s._session ? T("c.connectez", "Session requise : connectez-vous.") : T("idx.if_illisibles", "Interfaces illisibles.")); ['sMode', 'sIf', 'sWan', 'sLast'].forEach(i => $(i).textContent = '—'); $('inconnu').hidden = true; return; }
             const up = (s.interfaces || []).filter(i => i.state === 'up').length;
             $('sIf').textContent = up + ' / ' + (s.interfaces || []).length;
             const m = modes.find(x => x.id === s.current_mode);
-            $('sMode').textContent = s.mode_connu ? (m ? m.name : s.current_mode) : 'Inconnu';
-            $('sModeS').textContent = s.mode_connu ? 'enregistré par ce module' : 'jamais changé par ce module';
+            $('sMode').textContent = s.mode_connu ? (m ? m.name : s.current_mode) : T("idx.inconnu", "Inconnu");
+            $('sModeS').textContent = s.mode_connu ? T("idx.t.mode.s", "enregistré par ce module") : T("idx.t.mode.jamais", "jamais changé par ce module");
             $('inconnu').hidden = !!s.mode_connu;
             const w = s.wan || {};
-            $('sWan').textContent = w.interface || 'aucune';
-            $('sWanS').textContent = w.passerelle ? 'passerelle ' + w.passerelle : 'pas de route par défaut';
+            $('sWan').textContent = w.interface || T("idx.aucune", "aucune");
+            $('sWanS').textContent = w.passerelle ? T("idx.passerelle", "passerelle {g}", { g: w.passerelle }) : T("idx.pas_route", "pas de route par défaut");
             $('sLast').textContent = s.last_change ? fmtDate(s.last_change) : '—';
-            pa.textContent = w.interface ? 'EN LIGNE · ' + w.interface : 'SANS ROUTE PAR DÉFAUT'; pa.className = 'actif' + (w.interface ? '' : ' hors');
-            $('subline').textContent = (s.hostname || 'box') + ' · ' + up + ' interface' + (up > 1 ? 's' : '') + ' montée' + (up > 1 ? 's' : '');
+            pa.textContent = w.interface ? T("idx.en_ligne", "EN LIGNE · {i}", { i: w.interface }) : T("idx.sans_route", "SANS ROUTE PAR DÉFAUT"); pa.className = 'actif' + (w.interface ? '' : ' hors');
+            $('subline').textContent = (s.hostname || 'box') + ' · ' + (up > 1 ? T("idx.montees", "{n} interfaces montées", { n: up }) : T("idx.montee", "{n} interface montée", { n: up }));
             // tableau des interfaces : texte brut uniquement
             const tb = $('interfaces'); tb.replaceChildren();
-            if (!(s.interfaces || []).length) { vide(tb, 'Aucune interface.'); return; }
+            if (!(s.interfaces || []).length) { vide(tb, T("idx.aucune_if", "Aucune interface.")); return; }
             const t = document.createElement('table'); t.className = 't';
-            const th = document.createElement('tr'); ['Nom', 'État', 'Adresses'].forEach(x => { const h = document.createElement('th'); h.textContent = x; th.append(h); }); t.append(th);
+            const th = document.createElement('tr'); [T("idx.col.nom", "Nom"), T("idx.col.etat", "État"), T("idx.col.adresses", "Adresses")].forEach(x => { const h = document.createElement('th'); h.textContent = x; th.append(h); }); t.append(th);
             for (const i of s.interfaces) {
                 const r = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td'), c = document.createElement('td');
-                a.textContent = i.name + (w.interface === i.name ? ' (WAN)' : ''); const p = document.createElement('span'); p.className = 'pill ' + (i.state === 'up' ? 'up' : 'down'); p.textContent = i.state === 'up' ? '● monté' : '○ descendu'; b.append(p);
+                a.textContent = i.name + (w.interface === i.name ? ' (WAN)' : ''); const p = document.createElement('span'); p.className = 'pill ' + (i.state === 'up' ? 'up' : 'down'); p.textContent = i.state === 'up' ? T("idx.monte", "● monté") : T("idx.descendu", "○ descendu"); b.append(p);
                 c.textContent = (i.addrs || []).join(', ') || '—'; r.append(a, b, c); t.append(r);
             }
             tb.append(t);
@@ -371,14 +374,14 @@
 
         function rendreModes() {
             const z = $('modes'); z.replaceChildren();
-            if (!modes.length) { vide(z, 'Modes illisibles.'); return; }
+            if (!modes.length) { vide(z, T("idx.modes_illisibles", "Modes illisibles.")); return; }
             for (const m of modes) {
                 const c = document.createElement('div'); c.className = 'mode' + (etat && etat.current_mode === m.id ? ' cur' : '');
-                const b = document.createElement('b'); b.textContent = m.name + (etat && etat.current_mode === m.id ? ' · actuel' : '');
+                const b = document.createElement('b'); b.textContent = m.name + (etat && etat.current_mode === m.id ? T("idx.actuel", " · actuel") : '');
                 const d = document.createElement('small'); d.textContent = m.desc;
                 const r = document.createElement('div'); r.className = 'row';
-                const ap = document.createElement('button'); ap.type = 'button'; ap.className = 'btn sm'; ap.textContent = '👁 Aperçu du YAML'; ap.addEventListener('click', () => apercu(m));
-                const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn danger sm'; ok.textContent = '▶ Appliquer'; ok.addEventListener('click', () => appliquer(m));
+                const ap = document.createElement('button'); ap.type = 'button'; ap.className = 'btn sm'; ap.textContent = T("idx.bt.apercu", "👁 Aperçu du YAML"); ap.addEventListener('click', () => apercu(m));
+                const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'btn danger sm'; ok.textContent = T("idx.bt.appliquer", "▶ Appliquer"); ok.addEventListener('click', () => appliquer(m));
                 r.append(ap, ok); c.append(b, d, r); z.append(c);
             }
         }
@@ -386,37 +389,37 @@
         async function apercu(m) {
             const r = await appeler('/preview_changes?mode=' + encodeURIComponent(m.id));
             $('aperc').hidden = false; $('aperN').textContent = m.name;
-            $('yaml').textContent = r && r.yaml ? r.yaml : (r && r._erreur ? 'Aperçu indisponible : ' + r._erreur : (r && r._session ? 'Session requise.' : 'Aperçu indisponible.'));
+            $('yaml').textContent = r && r.yaml ? r.yaml : (r && r._erreur ? T("idx.apercu_ko", "Aperçu indisponible : {e}", { e: r._erreur }) : (r && r._session ? T("c.session_requise_p", "Session requise.") : T("idx.apercu_indispo", "Aperçu indisponible.")));
             hauteur(); $('aperc').scrollIntoView({ block: 'nearest' });
         }
         async function appliquer(m) {
-            if (!await confirmer('Appliquer le mode « ' + m.name + ' » ?\n\nLa configuration réseau est remplacée (une sauvegarde est faite avant) puis « netplan apply » est lancé. Si vous êtes connecté par le réseau, la connexion peut être coupée : n’appliquez que depuis la console ou en ayant un autre accès.', true)) return;
-            msg('Application du mode ' + m.name + '…');
+            if (!await confirmer(T("idx.conf.appliquer", "Appliquer le mode « {m} » ?\n\nLa configuration réseau est remplacée (une sauvegarde est faite avant) puis « netplan apply » est lancé. Si vous êtes connecté par le réseau, la connexion peut être coupée : n’appliquez que depuis la console ou en ayant un autre accès.", { m: m.name }), true)) return;
+            msg(T("idx.application", "Application du mode {m}…", { m: m.name }));
             const r = await appeler('/apply_mode', 'POST', { mode: m.id });
-            if (r && r.success) { msg('✅ Mode « ' + m.name + ' » appliqué.'); await charger(); } else msg('❌ ' + ((r && (r.stderr || r._erreur || r.error)) || 'échec'));
+            if (r && r.success) { msg(T("idx.applique", "✅ Mode « {m} » appliqué.", { m: m.name })); await charger(); } else msg('❌ ' + ((r && (r.stderr || r._erreur || r.error)) || T("c.echec", "échec")));
         }
         async function valider() {
             const r = await appeler('/validate_config');
-            msg(r && r.valid ? '✅ Configuration actuelle valide.' : '❌ ' + ((r && (r.output || r._erreur)) || (r && r._session ? 'session requise' : 'échec')));
+            msg(r && r.valid ? T("idx.valide", "✅ Configuration actuelle valide.") : '❌ ' + ((r && (r.output || r._erreur)) || (r && r._session ? T("c.session_min", "session requise") : T("c.echec", "échec"))));
         }
         async function restaurer() {
-            if (!await confirmer('Restaurer la dernière sauvegarde de la configuration réseau ?\n\nElle est réappliquée aussitôt : la connexion peut être coupée.', true)) return;
+            if (!await confirmer(T("idx.conf.restaurer", "Restaurer la dernière sauvegarde de la configuration réseau ?\n\nElle est réappliquée aussitôt : la connexion peut être coupée."), true)) return;
             const r = await appeler('/rollback', 'POST');
-            if (r && r.success) { msg('✅ Sauvegarde restaurée (' + r.restored_from + ').'); await charger(); } else msg('❌ ' + ((r && (r._erreur || r.detail)) || 'échec'));
+            if (r && r.success) { msg(T("idx.restauree", "✅ Sauvegarde restaurée ({f}).", { f: r.restored_from })); await charger(); } else msg('❌ ' + ((r && (r._erreur || r.detail)) || T("c.echec", "échec")));
         }
         function msg(t) { $('resultat').textContent = t; hauteur(); }
 
         function rendreDetection(d) {
             const z = $('detection'); z.replaceChildren();
             const dispo = d && !d._session && !d._erreur && !d.error;
-            $('sDet').textContent = dispo ? (d.board || 'détecté') : 'indisponible';
-            $('sDetS').textContent = dispo ? 'secubox-net-detect' : 'secubox-net-detect absent';
+            $('sDet').textContent = dispo ? (d.board || T("idx.detecte", "détecté")) : T("idx.indisponible", "indisponible");
+            $('sDetS').textContent = dispo ? 'secubox-net-detect' : T("idx.det_absent", "secubox-net-detect absent");
             if (!dispo) {
-                vide(z, d && d._session ? 'Session requise.' : 'La détection automatique du matériel n’est pas disponible : l’outil secubox-net-detect n’est pas installé sur cette box. Les interfaces ci-contre sont lues directement.');
+                vide(z, d && d._session ? T("c.session_requise_p", "Session requise.") : T("idx.det_indispo", "La détection automatique du matériel n’est pas disponible : l’outil secubox-net-detect n’est pas installé sur cette box. Les interfaces ci-contre sont lues directement."));
                 return;
             }
             const kv = document.createElement('div'); kv.className = 'kv';
-            const lignes = [['Carte', d.board], ['WAN', (d.interfaces || {}).wan], ['LAN', (d.interfaces || {}).lan], ['SFP', (d.interfaces || {}).sfp]];
+            const lignes = [[T("idx.carte", "Carte"), d.board], ['WAN', (d.interfaces || {}).wan], ['LAN', (d.interfaces || {}).lan], ['SFP', (d.interfaces || {}).sfp]];
             for (const [k, v] of lignes) { const a = document.createElement('div'), b = document.createElement('div'); a.className = 'k'; a.textContent = k; b.textContent = v || '—'; kv.append(a, b); }
             z.append(kv);
         }
@@ -426,7 +429,7 @@
                 const z = $('dialogue'); z.replaceChildren(); z.className = grave ? 'grave' : '';
                 const m = document.createElement('span'); m.textContent = message; m.style.whiteSpace = 'pre-line';
                 const oui = document.createElement('button'), non = document.createElement('button');
-                oui.type = non.type = 'button'; oui.className = 'btn danger'; non.className = 'btn'; oui.textContent = 'Confirmer'; non.textContent = 'Annuler';
+                oui.type = non.type = 'button'; oui.className = 'btn danger'; non.className = 'btn'; oui.textContent = T("c.confirmer", "Confirmer"); non.textContent = T("c.annuler", "Annuler");
                 const fin = v => { z.hidden = true; z.replaceChildren(); hauteur(); resolve(v); };
                 oui.addEventListener('click', () => fin(true)); non.addEventListener('click', () => fin(false));
                 z.append(m, oui, non); z.hidden = false; hauteur(); z.scrollIntoView({ block: 'nearest' }); non.focus();
@@ -446,7 +449,7 @@
         // ── Démonstration : lectures fictives, écritures inertes ─────────────────────────────────────────────────────────────────────────
         function demo(chemin, methode) {
             const rep = d => Promise.resolve(d), e = chemin.split('?')[0];
-            if (methode && methode !== 'GET') return rep({ success: false, _erreur: 'démonstration : action inerte' });
+            if (methode && methode !== 'GET') return rep({ success: false, _erreur: T("c.demo_inerte", "démonstration : action inerte") });
             if (e === '/get_available_modes') return rep([{ id: 'router', name: 'Routeur', desc: 'Mode routeur NAT complet avec DHCP, NAC, DPI' }, { id: 'sniffer-inline', name: 'Sniffer Inline', desc: 'Bridge transparent avec DPI dual-stream' }, { id: 'sniffer-passive', name: 'Sniffer Passif', desc: 'Monitoring hors-bande via port SPAN/TAP' }, { id: 'access-point', name: 'Point d’accès', desc: 'AP Wi-Fi avec band steering' }, { id: 'relay', name: 'Relay/Extender', desc: 'Relay réseau avec WireGuard VPN' }]);
             if (e === '/status') return rep({ mode_connu: true, current_mode: 'router', last_change: '2026-10-10T09:12:00', hostname: 'box-exemple', wan: { interface: 'eth2', passerelle: '192.0.2.1' }, interfaces: [{ name: 'eth1', state: 'up', addrs: ['192.0.2.10/24'] }, { name: 'eth2', state: 'up', addrs: ['198.51.100.7/24'] }, { name: '<img src=x onerror=alert(1)>', state: 'down', addrs: [] }] });
             if (e === '/detect') return rep({ error: 'secubox-net-detect not installed', board: 'unknown' });
@@ -457,8 +460,11 @@
         if (DEMO) $('demo').hidden = false;
 
         // Démarrage : l'onglet du lien (#carte, #modes…) ou la Cartographie. Actualisation 30 s, page visible, jamais pendant une confirmation.
+        (async () => {
+        await window.sbxI18n?.charger("netmodes");
         choisir(location.hash.slice(1) || 'carte');
         chargerRouteur();
+        })();
         setInterval(() => {
             if (document.hidden) return;
             chargerRouteur();

@@ -11,9 +11,10 @@
   `?embed=1` : page encadrée (une colonne). `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Réseau en direct — SecuBox</title>
+<title data-i18n="r.titre">Réseau en direct — SecuBox</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -63,25 +64,28 @@
 </style>
 <div class="cadre" id="cadre"><div class="app">
   <div class="tete">
-    <div class="marque"><b>Réseau en direct</b><small>Débit par interface · paquets écartés par le pare-feu</small></div>
+    <div class="marque"><b data-i18n="r.entete">Réseau en direct</b><small data-i18n="r.sous_titre">Débit par interface · paquets écartés par le pare-feu</small></div>
     <span class="etat" id="etat">…</span>
-    <div class="droite"><span id="heure">—</span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure">—</span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="bandeau demo" id="demo" hidden>Données de démonstration — aucune mesure réelle</div>
-  <div class="bandeau info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="bandeau demo" id="demo" hidden data-i18n="r.demo">Données de démonstration — aucune mesure réelle</div>
+  <div class="bandeau info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="se_connecter">Se connecter</a></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grp" id="ifaces"></div>
   <div class="grp" id="drops"></div>
-  <div class="note">Fenêtre 24 h, un point toutes les 5 min. Débits en bits par seconde ; les paquets écartés viennent des compteurs nftables nommés (input_policy, blacklist, quarantaine, doh…).</div>
+  <div class="note" data-i18n="r.note">Fenêtre 24 h, un point toutes les 5 min. Débits en bits par seconde ; les paquets écartés viennent des compteurs nftables nommés (input_policy, blacklist, quarantaine, doh…).</div>
 </div></div>
 <script>
 (function(){
   'use strict';
   var Q = new URLSearchParams(location.search), DEMO = Q.has('demo'), EMB = Q.has('embed');
   var $ = function(id){ return document.getElementById(id); };
+  var T = function(k, fr, v){ return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : String(fr).replace(/\{(\w+)\}/g, function(m, x){ return v && x in v ? v[x] : m; }); };
+  var LOCALE = function(){ return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR'; };
+  var PRET = (window.sbxI18n ? window.sbxI18n.charger("soc") : Promise.resolve()).catch(function(){});
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function bps(b){ if (b == null) return '—'; if (b >= 1e9) return (b/1e9).toFixed(1)+' Gb/s'; if (b >= 1e6) return (b/1e6).toFixed(1)+' Mb/s'; if (b >= 1e3) return (b/1e3).toFixed(1)+' kb/s'; return Math.round(b)+' b/s'; }
-  function nb(n){ return n == null ? '—' : Number(n).toLocaleString('fr-FR'); }
+  function nb(n){ return n == null ? '—' : Number(n).toLocaleString(LOCALE()); }
   var dernier = function(a){ var p = (a||[]).slice(-1)[0]; return p ? p[1] : null; };
   var maxi = function(a){ var m = 0; (a||[]).forEach(function(p){ if (p[1] > m) m = p[1]; }); return m; };
 
@@ -123,14 +127,15 @@
   }
 
   function groupe(nom){ if (/^wg-/.test(nom)) return 'Tunnels'; if (/^(veth|lxcbr|br-lxc|lxdbr)/.test(nom)) return 'Conteneurs'; return 'Interfaces'; }
+  function nomGroupe(g){ return {Interfaces: T("r.g.Interfaces", "Interfaces"), Tunnels: T("r.g.Tunnels", "Tunnels"), Conteneurs: T("r.g.Conteneurs", "Conteneurs")}[g]; }
 
   function rendu(sum, ser){
     var vieux = !!(sum && sum.stale), ok = !!(ser && ser.in_bps);
     $('session').hidden = DEMO || ok;
     $('demo').hidden = !DEMO;
     var e = $('etat'); e.className = 'etat' + (ok ? (vieux ? ' vieux' : '') : ' hors');
-    e.textContent = !ok ? 'AUCUNE MESURE' : (vieux ? 'DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?' : 'EN DIRECT');
-    $('heure').textContent = new Date().toLocaleString('fr-FR', {dateStyle:'medium', timeStyle:'short'});
+    e.textContent = !ok ? T("r.etat.aucune", "AUCUNE MESURE") : (vieux ? T("r.etat.perimees", "DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?") : T("etat.direct", "EN DIRECT"));
+    $('heure').textContent = new Date().toLocaleString(LOCALE(), {dateStyle:'medium', timeStyle:'short'});
 
     var inb = (ser && ser.in_bps) || {}, outb = (ser && ser.out_bps) || {}, drops = (ser && ser.drops) || {};
     var noms = Object.keys(inb).concat(Object.keys(outb).filter(function(k){ return !(k in inb); }));
@@ -144,32 +149,32 @@
     var total = sum && sum.network_drops != null ? sum.network_drops : (ok ? sommeDrops : null);
 
     $('tuiles').innerHTML =
-      tuile('Entrant maintenant', ok ? bps(totIn) : '—', 'c', 'somme des interfaces actives') +
-      tuile('Sortant maintenant', ok ? bps(totOut) : '—', 'o', 'somme des interfaces actives') +
-      tuile('Interfaces actives', ok ? actives.length + ' / ' + noms.length : '—', 'g', ok ? repos.length + ' au repos sur 24 h' : '') +
-      tuile('Paquets écartés', total == null ? '—' : nb(total), total ? 'r' : 'g', principale ? 'surtout : ' + principale : 'pare-feu nftables');
+      tuile(T("r.t.entrant", "Entrant maintenant"), ok ? bps(totIn) : '—', 'c', T("r.t.somme", "somme des interfaces actives")) +
+      tuile(T("r.t.sortant", "Sortant maintenant"), ok ? bps(totOut) : '—', 'o', T("r.t.somme", "somme des interfaces actives")) +
+      tuile(T("r.t.actives", "Interfaces actives"), ok ? actives.length + ' / ' + noms.length : '—', 'g', ok ? T("r.t.repos", "{n} au repos sur 24 h", {n: repos.length}) : '') +
+      tuile(T("r.t.ecartes", "Paquets écartés"), total == null ? '—' : nb(total), total ? 'r' : 'g', principale ? T("r.t.surtout", "surtout : {c}", {c: principale}) : T("r.t.nft", "pare-feu nftables"));
 
     var html = '', G = {Interfaces:[], Conteneurs:[], Tunnels:[]};
     actives.forEach(function(n){ G[groupe(n)].push(n); });
     ['Interfaces','Tunnels','Conteneurs'].forEach(function(g){
       if (!G[g].length) return;
-      html += '<h3>' + g + ' <i>' + G[g].length + ' active' + (G[g].length>1?'s':'') + '</i></h3><div class="cartes">' + G[g].map(function(n){
+      html += '<h3>' + esc(nomGroupe(g)) + ' <i>' + esc(G[g].length > 1 ? T("r.actives_n", "{n} actives", {n: G[g].length}) : T("r.active_1", "{n} active", {n: G[g].length})) + '</i></h3><div class="cartes">' + G[g].map(function(n){
         var i = inb[n]||[], o = outb[n]||[];
-        return '<div class="itf" title="Fenêtre 24 h"><div class="tt"><span class="nom">'+esc(n)+'</span><span class="pic">pic '+bps(Math.max(maxi(i),maxi(o)))+'</span></div>'+
+        return '<div class="itf" title="'+esc(T("r.fenetre", "Fenêtre 24 h"))+'"><div class="tt"><span class="nom">'+esc(n)+'</span><span class="pic">'+esc(T("r.pic", "pic"))+' '+bps(Math.max(maxi(i),maxi(o)))+'</span></div>'+
           '<div class="tt"><span class="fl in">↓ <b>'+bps(dernier(i))+'</b></span><span class="fl out">↑ <b>'+bps(dernier(o))+'</b></span></div>'+graphe(i,o,['#29b6f6','#ffd23f'])+'</div>';
       }).join('') + '</div>';
     });
-    if (!ok) html = '<div class="vide">Aucune série de débit.</div>';
-    if (repos.length) html += '<h3>Au repos <i>aucun trafic sur 24 h</i></h3><div class="repos">' + repos.map(function(n){ return '<span>'+esc(n)+'</span>'; }).join('') + '</div>';
+    if (!ok) html = '<div class="vide">' + esc(T("r.aucune_serie", "Aucune série de débit.")) + '</div>';
+    if (repos.length) html += '<h3>' + esc(T("r.repos", "Au repos")) + ' <i>' + esc(T("r.repos.i", "aucun trafic sur 24 h")) + '</i></h3><div class="repos">' + repos.map(function(n){ return '<span>'+esc(n)+'</span>'; }).join('') + '</div>';
     $('ifaces').innerHTML = html;
 
     var dh = '';
     if (cats.length){
-      dh = '<h3>Paquets écartés par catégorie <i>24 h</i></h3><div class="cartes">' + cats.map(function(c){
+      dh = '<h3>' + esc(T("r.drops", "Paquets écartés par catégorie")) + ' <i>24 h</i></h3><div class="cartes">' + cats.map(function(c){
         var s = 0; (drops[c]||[]).forEach(function(p){ s += p[1]; });
         return '<div class="drop"><div class="tt"><span class="nom">'+esc(c)+'</span><span class="tot">'+nb(s)+'</span></div>'+courbeSimple(drops[c], '#ff4d5e')+'</div>';
       }).join('') + '</div>';
-    } else if (ok) dh = '<h3>Paquets écartés par catégorie <i>24 h</i></h3><div class="vide">Aucune catégorie mesurée.</div>';
+    } else if (ok) dh = '<h3>' + esc(T("r.drops", "Paquets écartés par catégorie")) + ' <i>24 h</i></h3><div class="vide">' + esc(T("r.aucune_cat", "Aucune catégorie mesurée.")) + '</div>';
     $('drops').innerHTML = dh;
     hauteur();
   }
@@ -185,7 +190,7 @@
   }
   $('rafraichir').addEventListener('click', charge);
   if (EMB) document.body.classList.add('emb');
-  charge();
+  PRET.then(charge);
   setInterval(function(){ if (!document.hidden) charge(); }, 15000);
   addEventListener('resize', hauteur);
   if (window.ResizeObserver) new ResizeObserver(hauteur).observe(document.body);

@@ -14,6 +14,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vigie SOC — situations</title>
@@ -104,13 +105,13 @@
 <body>
 <div class="cadre" id="cadre"><main class="app">
   <header class="tete"><h1><span id="titre"></span><small id="sousTitre"></small></h1>
-    <div class="droite"><span id="maj">—</span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div></header>
-  <div class="bandeau demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — aucune mesure réelle, aucun appel</div>
-  <div class="bandeau" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
+    <div class="droite"><span id="maj">—</span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div></header>
+  <div class="bandeau demo" id="demo" hidden data-i18n="x.demo">DONNÉES DE DÉMONSTRATION — aucune mesure réelle, aucun appel</div>
+  <div class="bandeau" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="se_connecter">Se connecter</a></div>
   <div id="alertes" aria-live="polite"></div>
-  <section class="chiffres" id="chiffres" aria-label="Chiffres clés"></section>
-  <div class="cols"><nav class="liste" id="liste" aria-label="Dossiers, du plus urgent au plus calme"></nav>
-    <div><button type="button" id="retour" hidden>← Liste</button><article class="dossier" id="dossier" tabindex="-1" aria-live="off"></article></div></div>
+  <section class="chiffres" id="chiffres" aria-label="Chiffres clés" data-i18n-attr="aria-label:x.chiffres_cles"></section>
+  <div class="cols"><nav class="liste" id="liste" aria-label="Dossiers, du plus urgent au plus calme" data-i18n-attr="aria-label:x.dossiers"></nav>
+    <div><button type="button" id="retour" hidden data-i18n="x.retour">← Liste</button><article class="dossier" id="dossier" tabindex="-1" aria-live="off"></article></div></div>
   <p class="note" id="bas"></p>
 </main></div>
 <script>
@@ -119,6 +120,9 @@
 var Q=new URLSearchParams(location.search),DEMO=!!Q.get('demo'),EMB=!!Q.get('embed');
 if(EMB)document.body.classList.add('emb');
 var NS='http://www.w3.org/2000/svg',$=function(i){return document.getElementById(i);};
+var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
+var PRET=(window.sbxI18n?window.sbxI18n.charger("soc"):Promise.resolve()).catch(function(){});
 function h(tag,cls,txt,title){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(title)e.title=title;return e;}
 function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i]!=null)p.appendChild(arguments[i]);return p;}
 function vide(e){e.textContent='';return e;}
@@ -131,13 +135,13 @@ function pl(n,s,p){return nb(n)+' '+(Math.abs(n)<2?s:p);}
 function court(n){return n>=1e6?String(Math.round(n/1e5)/10).replace('.',',')+'M':n>=1e4?Math.round(n/1e3)+'k':nb(n);}
 function tab(v){return Array.isArray(v)?v:[];}
 // Heures de Paris, comme les phrases du serveur, quel que soit le fuseau du poste ; les deux « 2 h » du retour à l'heure d'hiver se distinguent.
-var TZ='Europe/Paris',FH=new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,hour:'numeric',hourCycle:'h23'}),FJ=new Intl.DateTimeFormat('fr-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+var TZ='Europe/Paris',FH=new Intl.DateTimeFormat(LOCALE(),{timeZone:TZ,hour:'numeric',hourCycle:'h23'}),FJ=new Intl.DateTimeFormat('fr-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
 function heure(ts){return parseInt(FH.format(new Date(ts*1000)),10);}
 function jour(ts){return FJ.format(new Date(ts*1000));}
-function hh(ts){var h=heure(ts);return h+'\u00a0h'+(heure(ts+3600)===h?' (été)':heure(ts-3600)===h?' (hiver)':'');}
-function quand(ts){var d=new Date(ts*1000),m=d.toLocaleTimeString('fr-FR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
-  return jour(ts)===jour(Date.now()/1000)?m:d.toLocaleDateString('fr-FR',{timeZone:TZ,weekday:'short'})+' '+m;}
-function age(s){return s<90?'à l’instant':s<5400?'il y a '+Math.round(s/60)+' min':'il y a '+Math.round(s/3600)+' h';}
+function hh(ts){var h=heure(ts);return h+'\u00a0h'+(heure(ts+3600)===h?T("x.ete"," (été)"):heure(ts-3600)===h?T("x.hiver"," (hiver)"):'');}
+function quand(ts){var d=new Date(ts*1000),m=d.toLocaleTimeString(LOCALE(),{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+  return jour(ts)===jour(Date.now()/1000)?m:d.toLocaleDateString(LOCALE(),{timeZone:TZ,weekday:'short'})+' '+m;}
+function age(s){return s<90?T("age.instant","à l’instant"):s<5400?T("age.min","il y a {n} min",{n:Math.round(s/60)}):T("age.h","il y a {n} h",{n:Math.round(s/3600)});}
 function genre(c){return c==='r'||c==='o'||c==='v'?c:'';}
 function lienSur(u){return typeof u==='string'&&/^\/(?!\/)[A-Za-z0-9\/._\-#:?=&]*$/.test(u)?u:null;}
 var TEINTES={arrete:'--rouge',refuse:'--bleu',detourne:'--violet',passe:'--orange',hostiles:'--cyan',recues:'--doux'};
@@ -163,14 +167,14 @@ function couleurItem(x){var e=tab(x.etiquettes)[0];return e&&e[1]==='r'?'var(--r
 function rendListe(){
   var L=ETAT.liste?tab(ETAT.liste.items):[],box=$('liste'),foc=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute('data-id'):null,y=box.scrollTop;
   vide(box);
-  if(!L.length)add(box,h('p','vide',ETAT.liste?ETAT.liste.videTexte:REFUS?'Aucune mesure : session requise.':'Chargement…'));
+  if(!L.length)add(box,h('p','vide',ETAT.liste?ETAT.liste.videTexte:REFUS?T("session.info","Aucune mesure : session requise."):T("chargement","Chargement…")));
   L.slice(0,LIM).forEach(function(x){
     var s=mesurees(x.serie).length?x.serie:mesurees(x.serie_jours).length?x.serie_jours:null,b=h('button','item '+genre((tab(x.etiquettes)[0]||[])[1]));
     b.type='button';b.setAttribute('data-id',x.id);b.setAttribute('aria-current',String(x.id===ETAT.choisi));
-    add(b,h('b',null,x.titre),h('small',null,x.sous_titre),s?mini(s,'mini',couleurItem(x)):h('span','sans','—','Pas de série mesurée'));
+    add(b,h('b',null,x.titre),h('small',null,x.sous_titre),s?mini(s,'mini',couleurItem(x)):h('span','sans','—',T("x.pas_serie","Pas de série mesurée")));
     b.addEventListener('click',function(){choisir(x.id,true);});add(box,b);
   });
-  if(L.length>LIM){var p=h('button','plus','Voir '+pl(Math.min(40,L.length-LIM),'dossier','dossiers')+' de plus');p.type='button';p.addEventListener('click',function(){LIM+=40;rendListe();annoncer();});add(box,p);}
+  if(L.length>LIM){var p=h('button','plus',T("x.voir_plus","Voir {n} de plus",{n:pl(Math.min(40,L.length-LIM),T("x.dossier","dossier"),T("x.dossiers_n","dossiers"))}));p.type='button';p.addEventListener('click',function(){LIM+=40;rendListe();annoncer();});add(box,p);}
   if(ETAT.liste&&ETAT.liste.pied)add(box,ETAT.liste.pied());
   box.scrollTop=y;
   if(foc)[].slice.call(box.querySelectorAll('[data-id]')).some(function(b){if(b.getAttribute('data-id')!==foc)return false;b.focus({preventScroll:true});return true;});
@@ -199,27 +203,27 @@ function barres(lignes,unite){
 }
 // Histogramme empilé. Heure non mesurée : rien (et c'est dit) ; zéro mesuré : trait de base. Une échelle, graduations réelles.
 function graphe(x){
-  var jours=!x.couches&&mesurees(x.serie_jours).length>0,C=jours?[{cle:'hostiles',nom:'Tentatives',serie:x.serie_jours}]:tab(x.couches).filter(function(c){return tab(c.serie).length;});
-  var box=h('div'),n=C.length?C[0].serie.length:0,T=[],i;
-  add(box,h('h3',null,jours?'Sept derniers jours, jour par jour':'Les 24 dernières heures'));
-  for(i=0;i<n;i++)T.push(C.some(function(c){return !nombre(c.serie[i]);})?null:C.reduce(function(a,c){return a+c.serie[i];},0));
-  if(!mesurees(T).length){add(box,h('p','vide','— pas mesuré'+(x.serie_note?' : '+x.serie_note:'')));return box;}
-  var W=Math.max(240,Math.floor($('dossier').clientWidth*(($('cadre').clientWidth>=1080)?.56:1)-32)),H=230,G=44,B=24,m=Math.max.apply(null,mesurees(T).concat([4])),p=Math.pow(10,Math.floor(Math.log10(m))),pas=[p/2,p,2*p,5*p].filter(function(q){return q>=1&&m/q<=4;})[0]||p,haut=Math.ceil(m/pas)*pas,larg=(W-G)/n;
+  var jours=!x.couches&&mesurees(x.serie_jours).length>0,C=jours?[{cle:'hostiles',nom:T("x.tentatives","Tentatives"),serie:x.serie_jours}]:tab(x.couches).filter(function(c){return tab(c.serie).length;});
+  var box=h('div'),n=C.length?C[0].serie.length:0,TS=[],i;
+  add(box,h('h3',null,jours?T("x.sept_jours","Sept derniers jours, jour par jour"):T("x.24h","Les 24 dernières heures")));
+  for(i=0;i<n;i++)TS.push(C.some(function(c){return !nombre(c.serie[i]);})?null:C.reduce(function(a,c){return a+c.serie[i];},0));
+  if(!mesurees(TS).length){add(box,h('p','vide',T("x.pas_mesure","— pas mesuré")+(x.serie_note?' : '+x.serie_note:'')));return box;}
+  var W=Math.max(240,Math.floor($('dossier').clientWidth*(($('cadre').clientWidth>=1080)?.56:1)-32)),H=230,G=44,B=24,m=Math.max.apply(null,mesurees(TS).concat([4])),p=Math.pow(10,Math.floor(Math.log10(m))),pas=[p/2,p,2*p,5*p].filter(function(q){return q>=1&&m/q<=4;})[0]||p,haut=Math.ceil(m/pas)*pas,larg=(W-G)/n;
   function Y(v){return H-B-v/haut*(H-B-10);}
   function debut(k){return x.debut?x.debut+k*(x.pas||3600):null;}
   // Jours du RELEVÉ (celui d'avant minuit finit hier) ; midi UTC évite tout glissement de fuseau ou de changement d'heure.
   var finJ=nombre(x.jours_fin)?x.jours_fin:Date.now()/1000,finN=Date.parse(jour(finJ)+'T12:00:00Z'),ceJour=jour(finJ)===jour(Date.now()/1000);
-  function nomCol(k){if(jours){if(k===n-1&&ceJour)return 'aujourd’hui (en cours)';return new Date(finN-(n-1-k)*864e5).toLocaleDateString('fr-FR',{timeZone:'UTC',weekday:'long',day:'numeric'})+(k===n-1?' (relevé partiel)':'');}
-    return debut(k)?hh(debut(k))+(k===n-1?' (en cours)':''):'heure '+(k+1);}
-  function dit(k){return nomCol(k)+' : '+(T[k]===null?'pas mesuré':C.length===1?mes(T[k]):'total '+mes(T[k])+' — '+C.map(function(c){return c.nom.toLowerCase()+' '+mes(c.serie[k]);}).join(', '))+(tab(x.partielles).indexOf(k)>=0&&!jours&&k!==n-1?' (heure mesurée en partie)':'');}
-  var pic=0;T.forEach(function(v,k){if(nombre(v)&&(T[pic]===null||v>T[pic]))pic=k;});
-  var manque=T.filter(function(v){return v===null;}).length,resume='Pic : '+mes(T[pic])+' ('+nomCol(pic)+')'+(manque?' · '+pl(manque,jours?'jour non mesuré':'heure non mesurée',jours?'jours non mesurés':'heures non mesurées'):'');
-  var g=sv('svg',{'class':'graphe',viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img',tabindex:'0','aria-label':(jours?'Par jour. ':'Par heure. ')+resume});
+  function nomCol(k){if(jours){if(k===n-1&&ceJour)return T("x.auj","aujourd’hui (en cours)");return new Date(finN-(n-1-k)*864e5).toLocaleDateString(LOCALE(),{timeZone:'UTC',weekday:'long',day:'numeric'})+(k===n-1?T("x.releve_partiel"," (relevé partiel)"):'');}
+    return debut(k)?hh(debut(k))+(k===n-1?T("x.en_cours"," (en cours)"):''):T("x.heure_n","heure {n}",{n:k+1});}
+  function dit(k){return nomCol(k)+' : '+(TS[k]===null?T("x.pas_mesure2","pas mesuré"):C.length===1?mes(TS[k]):T("x.total","total {n}",{n:mes(TS[k])})+' — '+C.map(function(c){return c.nom.toLowerCase()+' '+mes(c.serie[k]);}).join(', '))+(tab(x.partielles).indexOf(k)>=0&&!jours&&k!==n-1?T("x.heure_partie"," (heure mesurée en partie)"):'');}
+  var pic=0;TS.forEach(function(v,k){if(nombre(v)&&(TS[pic]===null||v>TS[pic]))pic=k;});
+  var manque=TS.filter(function(v){return v===null;}).length,resume=T("x.pic","Pic : {n} ({c})",{n:mes(TS[pic]),c:nomCol(pic)})+(manque?' · '+pl(manque,jours?T("x.jour_nm","jour non mesuré"):T("x.heure_nm","heure non mesurée"),jours?T("x.jours_nm","jours non mesurés"):T("x.heures_nm","heures non mesurées")):'');
+  var g=sv('svg',{'class':'graphe',viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img',tabindex:'0','aria-label':(jours?T("x.par_jour","Par jour. "):T("x.par_heure","Par heure. "))+resume});
   g.style.maxWidth='100%';
   for(var v=0;v<=haut+1e-9;v+=pas){sv('line',{x1:G,x2:W,y1:Y(v),y2:Y(v),stroke:'var(--trait)'},g);sv('text',{x:G-7,y:Y(v)+4,'text-anchor':'end'},g).textContent=court(v);}
   var lec=h('p','lecture',resume);lec.setAttribute('aria-live','polite');
   var cols=[],frais=ETAT.vu!==x.id;
-  T.forEach(function(t,k){
+  TS.forEach(function(t,k){
     var bas=0,bx=G+k*larg+larg*.12,bw=larg*.76;
     if(t!==null){
       if(!t)sv('rect',{x:bx,y:H-B-1.5,width:bw,height:1.5,fill:'var(--doux)','fill-opacity':.6},g);
@@ -246,7 +250,7 @@ function graphe(x){
 function rendDossier(){
   var x=ETAT.dossier,box=$('dossier');
   $('retour').hidden=!ETAT.choisi;
-  if(!x){vide(box);add(box,h('p','vide',ETAT.choisi?'Chargement…':'—'));return;}
+  if(!x){vide(box);add(box,h('p','vide',ETAT.choisi?T("chargement","Chargement…"):'—'));return;}
   if(x.erreur){vide(box);add(box,h('p','vide',x.erreur));return;}
   var cle=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute('data-cle'):null;
   vide(box);
@@ -254,12 +258,12 @@ function rendDossier(){
   add(box,add(h('div'),et,h('h2',null,x.titre),h('p','phrase',x.phrase)));
   var pile=h('div','pile');
   if(tab(x.chaine).length)add(pile,add(h('div'),h('h3',null,x.chaineTitre||TEXTES.chaine),barres(x.chaine)));
-  if(tab(x.categories).length)add(pile,add(h('div'),h('h3',null,'Ce qui a été vu, par motif'),barres(x.categories.map(function(c){return {nom:c.nom,n:c.n,def:c.nom+' : '+mes(c.n)+', dont '+mes(c.arrete)+' non servies'};}))));
+  if(tab(x.categories).length)add(pile,add(h('div'),h('h3',null,T("x.vu_motif","Ce qui a été vu, par motif")),barres(x.categories.map(function(c){return {nom:c.nom,n:c.n,def:T("x.cat.def","{nom} : {n}, dont {a} non servies",{nom:c.nom,n:mes(c.n),a:mes(c.arrete)})};}))));
   var o=x.origine||{},ol=tab(o.lignes).filter(function(l){return l.n>0;}).slice(0,6);
-  add(pile,add(h('div'),h('h3',null,'D’où ça vient'+(o.unite?' ('+(o.unite==='%'?'part des adresses':o.unite)+')':'')),ol.length?barres(ol.map(function(l){return {nom:l.nom,n:l.n};}),o.unite):h('p','note','— pas mesuré')));
-  var f=h('div');add(f,h('h3',null,'Ce qui s’est passé, avec sa preuve'));
+  add(pile,add(h('div'),h('h3',null,T("x.origine","D’où ça vient")+(o.unite?' ('+(o.unite==='%'?T("x.part_adresses","part des adresses"):o.unite)+')':'')),ol.length?barres(ol.map(function(l){return {nom:l.nom,n:l.n};}),o.unite):h('p','note',T("x.pas_mesure","— pas mesuré"))));
+  var f=h('div');add(f,h('h3',null,T("x.faits","Ce qui s’est passé, avec sa preuve")));
   var ul=h('ol','faits');tab(x.faits).forEach(function(k){var t=h('time',null,nombre(k.ts)?quand(k.ts):'—');if(nombre(k.ts))t.dateTime=new Date(k.ts*1000).toISOString();add(ul,add(h('li'),t,h('span',null,k.texte),h('em',null,k.preuve)));});
-  add(f,tab(x.faits).length?ul:h('p','note','Aucun fait daté sur la fenêtre.'));
+  add(f,tab(x.faits).length?ul:h('p','note',T("x.aucun_fait","Aucun fait daté sur la fenêtre.")));
   add(box,add(h('div','duo'),add(h('div','pile'),graphe(x),f),pile));
   var ge=x.geste||{},u=lienSur(ge.href);
   if(u){var a=h('a','bouton '+genre(ge.genre),ge.libelle);a.href=u;a.target='_top';a.id='geste';a.setAttribute('data-cle','geste');add(box,add(h('div','geste'),h('p',null,ge.note),a));}
@@ -273,7 +277,7 @@ function rendChiffres(l){
 function alerte(texte,cls){add($('alertes'),h('div','bandeau '+(cls||'att'),texte));}
 function pose(liste){                                                // {items, chiffres, alertes, videTexte, genere_le, age_s, pied}
   ETAT.liste=liste;vide($('alertes'));tab(liste.alertes).forEach(function(t){alerte(t);});
-  $('maj').textContent=nombre(liste.genere_le)?'relevé de '+quand(liste.genere_le)+(nombre(liste.age_s)?' ('+age(liste.age_s)+')':''):'—';
+  $('maj').textContent=nombre(liste.genere_le)?T("x.releve_de","relevé de {q}",{q:quand(liste.genere_le)})+(nombre(liste.age_s)?' ('+age(liste.age_s)+')':''):'—';
   rendChiffres(liste.chiffres);
   var ids=liste.items.map(function(x){return x.id;}),gardes=tab(liste.autres);
   if(ETAT.choisi===null||(ids.indexOf(ETAT.choisi)<0&&gardes.indexOf(ETAT.choisi)<0)){ETAT.choisi=ids.length?ids[0]:null;ETAT.dossier=null;}
@@ -291,10 +295,10 @@ var OCCUPE=false;
 function tour(){
   if(OCCUPE)return;OCCUPE=true;REFUS=false;
   (DEMO?Promise.resolve({statut:200,corps:DEMO_LISTE()}):lire(TEXTES.url)).then(function(r){
-    if(r.statut!==200||!r.corps||typeof r.corps!=='object')return refuse(REFUS?'Aucune mesure : session requise.':r.statut===404?TEXTES.absente:TEXTES.muette);
+    if(r.statut!==200||!r.corps||typeof r.corps!=='object')return refuse(REFUS?T("session.info","Aucune mesure : session requise."):r.statut===404?TEXTES.absente:TEXTES.muette);
     $('session').hidden=true;
     return pose(LISTE(r.corps));
-  }).catch(function(e){console.error(e);refuse('Relevé illisible.');}).then(function(){OCCUPE=false;});
+  }).catch(function(e){console.error(e);refuse(T("x.illisible","Relevé illisible."));}).then(function(){OCCUPE=false;});
 }
 function annoncer(){
   if(window.parent===window)return;
@@ -315,22 +319,22 @@ var TEXTES={titre:'Les situations',sousTitre:'Vigie SOC · de la plus urgente à
   chiffres:['À décider','Situations en cours','Écarté en 24 h','Vu, laissé passer en 24 h'],absente:'Cette version du SOC ne sert pas encore les situations.',muette:'SOC injoignable : aucune mesure.',
   bas:'Lecture seule. Rien n’est calculé ici : le pare-feu, SADE et la Santé tiennent les mesures ; une source qui ne répond pas est dite, elle ne vaut jamais « rien à signaler ».'};
 var PAR_ID={};
-function CHARGER(id){return Promise.resolve(PAR_ID[id]||{id:id,erreur:'Cette situation est terminée.'});}
+function CHARGER(id){return Promise.resolve(PAR_ID[id]||{id:id,erreur:T("x.terminee","Cette situation est terminée.")});}
 function LISTE(c){
   var k=c.chiffres||{},s=k.series||{},toutes=tab(c.sources),arr=toutes.filter(function(x){return nombre(x.arret);}),src=toutes.filter(function(x){return !nombre(x.arret);}),ko=src.filter(function(x){return x.ok!==true;}),items=tab(c.situations);
   PAR_ID={};items.forEach(function(x){PAR_ID[x.id]=x;});
-  var al=ko.map(function(x){return 'Source « '+x.nom+' » : '+x.erreur+'.';});
+  var al=ko.map(function(x){return T("x.source_ko","Source « {nom} » : {e}.",{nom:x.nom,e:x.erreur});});
   var au=c.autres||{};
-  if(au.populations>0)al.push('Populations actives : '+pl(au.populations,'autre à lire','autres à lire')+' dans le WAF, au-delà de celles listées.');
-  if(au.sites>0)al.push('Sites sous attaque : '+pl(au.sites,'autre à lire','autres à lire')+' dans le WAF, au-delà de ceux listés.');
-  if(au.vitaux>0)al.push('Contrôles vitaux en échec : '+pl(au.vitaux,'autre à lire','autres à lire')+' dans la Santé, au-delà de ceux listés.');
-  $('bas').textContent=TEXTES.bas+arr.map(function(x){return ' '+x.nom+' : non mesuré depuis le '+new Date(x.arret*1000).toLocaleDateString('fr-FR',{timeZone:TZ,day:'numeric',month:'long'})+', la sonde ne tourne plus.';}).join('');
+  if(au.populations>0)al.push(T("x.autres.pop","Populations actives : {n} dans le WAF, au-delà de celles listées.",{n:pl(au.populations,T("x.autre_lire","autre à lire"),T("x.autres_lire","autres à lire"))}));
+  if(au.sites>0)al.push(T("x.autres.sites","Sites sous attaque : {n} dans le WAF, au-delà de ceux listés.",{n:pl(au.sites,T("x.autre_lire","autre à lire"),T("x.autres_lire","autres à lire"))}));
+  if(au.vitaux>0)al.push(T("x.autres.vitaux","Contrôles vitaux en échec : {n} dans la Santé, au-delà de ceux listés.",{n:pl(au.vitaux,T("x.autre_lire","autre à lire"),T("x.autres_lire","autres à lire"))}));
+  $('bas').textContent=TEXTES.bas+arr.map(function(x){return ' '+T("x.arret","{nom} : non mesuré depuis le {d}, la sonde ne tourne plus.",{nom:x.nom,d:new Date(x.arret*1000).toLocaleDateString(LOCALE(),{timeZone:TZ,day:'numeric',month:'long'})});}).join('');
   return {items:items,alertes:al,genere_le:c.genere_le,age_s:c.age_s,
-    videTexte:ko.length?'Aucune situation visible, mais '+(ko.length<2?'une source ne répond pas.':pl(ko.length,'source','sources')+' ne répondent pas.'):'Aucune situation en cours.',
-    chiffres:[{nom:TEXTES.chiffres[0],v:mes(k.a_decider),sous:k.a_decider_partiel?(nombre(k.a_decider)?'au moins : ':'')+'une source de décision ne répond pas':null,def:'Situations qui attendent une décision : bans proposés, gestes de SADE.'},
-      {nom:TEXTES.chiffres[1],v:mes(k.en_cours),sous:src.length?(k.en_cours_partiel&&nombre(k.en_cours)?'au moins : ':'')+pl(src.length-ko.length,'source lue','sources lues')+' sur '+src.length:null,def:'Campagnes actives depuis 24 h, sites sous attaque, décisions en attente, services en échec ou lents.'},
-      {nom:TEXTES.chiffres[2],v:mes(k.ecartees_24h),sous:nombre(k.heures_mesurees)&&k.heures_mesurees<24?pl(k.heures_mesurees,'heure mesurée','heures mesurées'):null,serie:s.ecartees,couleur:'var(--vert)',def:'Requêtes hostiles arrêtées, refusées ou détournées sur les sites servis (relevé du WAF).'},
-      {nom:TEXTES.chiffres[3],v:mes(k.passees_24h),serie:s.passees,couleur:'var(--orange)',def:'Requêtes reconnues par une règle en détection seule, puis servies (relevé du WAF).'}]};
+    videTexte:ko.length?(ko.length<2?T("x.vide.une","Aucune situation visible, mais une source ne répond pas."):T("x.vide.n","Aucune situation visible, mais {n} sources ne répondent pas.",{n:nb(ko.length)})):T("x.aucune","Aucune situation en cours."),
+    chiffres:[{nom:TEXTES.chiffres[0],v:mes(k.a_decider),sous:k.a_decider_partiel?(nombre(k.a_decider)?T("x.au_moins","au moins : "):'')+T("x.decision_ko","une source de décision ne répond pas"):null,def:T("x.c.decider.d","Situations qui attendent une décision : bans proposés, gestes de SADE.")},
+      {nom:TEXTES.chiffres[1],v:mes(k.en_cours),sous:src.length?(k.en_cours_partiel&&nombre(k.en_cours)?T("x.au_moins","au moins : "):'')+T("x.sur","{n} sur {t}",{n:pl(src.length-ko.length,T("x.source_lue","source lue"),T("x.sources_lues","sources lues")),t:src.length}):null,def:T("x.c.en_cours.d","Campagnes actives depuis 24 h, sites sous attaque, décisions en attente, services en échec ou lents.")},
+      {nom:TEXTES.chiffres[2],v:mes(k.ecartees_24h),sous:nombre(k.heures_mesurees)&&k.heures_mesurees<24?pl(k.heures_mesurees,T("x.heure_mes","heure mesurée"),T("x.heures_mes","heures mesurées")):null,serie:s.ecartees,couleur:'var(--vert)',def:T("x.c.ecarte.d","Requêtes hostiles arrêtées, refusées ou détournées sur les sites servis (relevé du WAF).")},
+      {nom:TEXTES.chiffres[3],v:mes(k.passees_24h),serie:s.passees,couleur:'var(--orange)',def:T("x.c.passe.d","Requêtes reconnues par une règle en détection seule, puis servies (relevé du WAF).")}]};
 }
 function DEMO_LISTE(){
   var t=Math.floor(Date.now()/1000),deb=(Math.floor(t/3600)-23)*3600,g=11;
@@ -361,13 +365,13 @@ function DEMO_LISTE(){
 var PRIO={d:null,statut:null},PRIO_LIM=12,ETATS={observe:'Observé',suspect:'Suspect',confirme:'Confirmé'},REPONSES={observee:'observée par la box',bannie:'bannie par la box'};
 TEXTES.urlPrio='/api/v1/soc/priorites';
 function niv(n){return n==='P0'||n==='P1'||n==='P2'||n==='P3'?n:'';}
-function pastille(x){var n=niv(x&&x.niveau);return h('i','pb '+(n||'vide'),n||'—','Priorité par le risque : P0 (85-100) à P3 (0-39).');}
-function scoreTexte(x){return nombre(x.total)&&nombre(x.max_connu)&&x.max_connu>0?x.total+'/'+x.max_connu+' ('+x.pourcent+' %)':'— (aucun critère mesuré)';}
+function pastille(x){var n=niv(x&&x.niveau);return h('i','pb '+(n||'vide'),n||'—',T("x.p.pastille","Priorité par le risque : P0 (85-100) à P3 (0-39)."));}
+function scoreTexte(x){return nombre(x.total)&&nombre(x.max_connu)&&x.max_connu>0?x.total+'/'+x.max_connu+' ('+x.pourcent+' %)':T("x.p.aucun_critere","— (aucun critère mesuré)");}
 function prioPar(id){var l=PRIO.d?tab(PRIO.d.items):[];for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null;}
 function criteres(x){
   var box=h('div','crit');
   tab(x.criteres).forEach(function(c){
-    var abs=c.abs===true,l=h('div','lig'+(abs?' abs':''),null,c.nom+' : '+(abs?'absent, non compté':c.points+' sur '+c.max)+(c.source?' — '+c.source:'')),e=h('em'),i=h('i');
+    var abs=c.abs===true,l=h('div','lig'+(abs?' abs':''),null,c.nom+' : '+(abs?T("x.p.absent","absent, non compté"):T("x.p.sur","{p} sur {m}",{p:c.points,m:c.max}))+(c.source?' — '+c.source:'')),e=h('em'),i=h('i');
     i.style.width=(!abs&&nombre(c.points)&&c.max>0?Math.max(c.points>0?2:0,100*c.points/c.max):0)+'%';i.style.background='var(--cyan)';
     add(box,add(l,h('span',null,c.nom),add(e,i),h('b',null,abs?'abs':c.points+'/'+c.max)),h('p','motif',c.source||''));
   });
@@ -376,19 +380,19 @@ function criteres(x){
 function detail(x,avecLien){
   var c=h('div','corps');
   var rep=REPONSES[x.reponse];
-  add(c,h('p','note',(ETATS[x.etat]||'—')+(rep?' · réponse : '+rep:'')+' · '+tab(x.absents).length+' critère(s) absent(s), le score est rapporté au maximum connu.'));
+  add(c,h('p','note',(ETATS[x.etat]||'—')+(rep?T("x.p.reponse"," · réponse : {r}",{r:rep}):'')+' · '+T("x.p.absents","{n} critère(s) absent(s), le score est rapporté au maximum connu.",{n:tab(x.absents).length})));
   var per=tab(x.perimetre);
-  add(c,h('p','note',per.length?'Cible : '+per.map(function(p){return p.cible+' ('+(p.criticite||'—')+')';}).join(', '):'Cible inconnue : le relevé de campagne ne la porte pas.'));
+  add(c,h('p','note',per.length?T("x.p.cible","Cible : ")+per.map(function(p){return p.cible+' ('+(p.criticite||'—')+')';}).join(', '):T("x.p.cible_inconnue","Cible inconnue : le relevé de campagne ne la porte pas.")));
   add(c,criteres(x));
-  if(tab(x.escalade).length){var ul=h('ul','esc');tab(x.escalade).forEach(function(t){add(ul,h('li',null,t));});add(c,add(h('div'),h('h3',null,'Règles d’escalade appliquées'),ul));}
-  if(avecLien&&x.carte&&PAR_ID[x.id]){var b=h('button',null,'Ouvrir la situation');b.type='button';b.addEventListener('click',function(){choisir(x.id,true);});add(c,b);}
-  else if(avecLien&&!PAR_ID[x.id])add(c,h('p','note','Pas de carte de situation pour cet objet : il n’existe que dans les priorités.'));
+  if(tab(x.escalade).length){var ul=h('ul','esc');tab(x.escalade).forEach(function(t){add(ul,h('li',null,t));});add(c,add(h('div'),h('h3',null,T("x.p.escalade","Règles d’escalade appliquées")),ul));}
+  if(avecLien&&x.carte&&PAR_ID[x.id]){var b=h('button',null,T("x.p.ouvrir","Ouvrir la situation"));b.type='button';b.addEventListener('click',function(){choisir(x.id,true);});add(c,b);}
+  else if(avecLien&&!PAR_ID[x.id])add(c,h('p','note',T("x.p.sans_carte_note","Pas de carte de situation pour cet objet : il n’existe que dans les priorités.")));
   return c;
 }
 function ligne(x){
   var d=h('details','pr'),s=h('summary');
   d.setAttribute('data-prio',x.id);
-  add(s,pastille(x),h('b',null,x.titre),h('span','sc',scoreTexte(x)),h('small',null,(ETATS[x.etat]||'—')+' · '+(x.type==='campagne'?'campagne d’attaque':'population')+(PAR_ID[x.id]?'':' · sans carte')));
+  add(s,pastille(x),h('b',null,x.titre),h('span','sc',scoreTexte(x)),h('small',null,(ETATS[x.etat]||'—')+' · '+(x.type==='campagne'?T("x.p.campagne","campagne d’attaque"):T("x.p.population","population"))+(PAR_ID[x.id]?'':T("x.p.sans_carte"," · sans carte"))));
   add(d,s);d.addEventListener('toggle',function(){if(d.open&&!d.querySelector('.corps'))add(d,detail(x,true));annoncer();});
   return d;
 }
@@ -396,17 +400,17 @@ function rendPrio(){
   var box=$('prio');if(!box)return;
   var ouverts=[].slice.call(box.querySelectorAll('details[open][data-prio]')).map(function(e){return e.getAttribute('data-prio');});
   vide(box);
-  var t=add(h('div','tete2'),h('h2',null,'Priorités, par le risque'));
+  var t=add(h('div','tete2'),h('h2',null,T("x.p.titre","Priorités, par le risque")));
   var cpt=h('div','compte'),k=PRIO.d&&PRIO.d.compte;
   ['P0','P1','P2','P3'].forEach(function(n){add(cpt,add(h('span'),h('i','pb '+n,n),document.createTextNode(k&&nombre(k[n])?nb(k[n]):'—')));});
   add(box,add(t,cpt));
-  if(!PRIO.d||PRIO.d.disponible===false){add(box,h('p','note',PRIO.statut===null?'Chargement…':PRIO.d?'Priorités pas encore calculées : premier relevé dans deux minutes.':'Priorités indisponibles : aucune mesure.'));return;}
+  if(!PRIO.d||PRIO.d.disponible===false){add(box,h('p','note',PRIO.statut===null?T("chargement","Chargement…"):PRIO.d?T("x.p.pas_calc","Priorités pas encore calculées : premier relevé dans deux minutes."):T("x.p.indispo","Priorités indisponibles : aucune mesure.")));return;}
   var L=tab(PRIO.d.items);
-  if(!L.length)add(box,h('p','note','Aucune campagne à classer.'));
+  if(!L.length)add(box,h('p','note',T("x.p.aucune","Aucune campagne à classer.")));
   L.slice(0,PRIO_LIM).forEach(function(x){add(box,ligne(x));});
-  if(L.length>PRIO_LIM){var p=add(h('details','plus2'),h('summary',null,pl(L.length-PRIO_LIM,'autre objet classé','autres objets classés')));L.slice(PRIO_LIM).forEach(function(x){add(p,ligne(x));});add(box,p);}
+  if(L.length>PRIO_LIM){var p=add(h('details','plus2'),h('summary',null,pl(L.length-PRIO_LIM,T("x.p.autre","autre objet classé"),T("x.p.autres","autres objets classés"))));L.slice(PRIO_LIM).forEach(function(x){add(p,ligne(x));});add(box,p);}
   var ko=tab(PRIO.d.sources).filter(function(s){return s.ok!==true;}).map(function(s){return s.nom+' : '+s.erreur;});
-  add(box,h('p','note',(nombre(PRIO.d.age_s)?'Relevé '+age(PRIO.d.age_s)+'. ':'')+'Le score classe par le risque pour les services protégés ; il ne bloque rien.'+(ko.length?' Sources incomplètes — '+ko.join(' ; ')+'.':'')+(PRIO.d.autres>0?' '+pl(PRIO.d.autres,'objet','objets')+' de plus non listés.':'')));
+  add(box,h('p','note',(nombre(PRIO.d.age_s)?T("x.p.releve","Relevé {a}. ",{a:age(PRIO.d.age_s)}):'')+T("x.p.note","Le score classe par le risque pour les services protégés ; il ne bloque rien.")+(ko.length?T("x.p.incompletes"," Sources incomplètes — {l}.",{l:ko.join(' ; ')}):'')+(PRIO.d.autres>0?T("x.p.non_listes"," {n} de plus non listés.",{n:pl(PRIO.d.autres,T("x.p.objet","objet"),T("x.p.objets","objets"))}):'')));
   ouverts.forEach(function(id){[].slice.call(box.querySelectorAll('details[data-prio]')).forEach(function(e){if(e.getAttribute('data-prio')===id){e.open=true;}});});
 }
 function chargerPrio(){
@@ -421,12 +425,12 @@ rendDossier=function(){
   rendDossierBase();
   var x=ETAT.dossier&&!ETAT.dossier.erreur?prioPar(ETAT.dossier.id):null,box=$('dossier');if(!x||!box.firstChild)return;
   var d=h('details','dprio'),s=h('summary');
-  add(s,pastille(x),h('b',null,'Priorité '+scoreTexte(x)),h('span',null,ETATS[x.etat]||'—'));add(d,s,detail(x,false));
+  add(s,pastille(x),h('b',null,T("x.p.priorite","Priorité {s}",{s:scoreTexte(x)})),h('span',null,ETATS[x.etat]||'—'));add(d,s,detail(x,false));
   d.addEventListener('toggle',annoncer);
   box.insertBefore(d,box.firstChild.nextSibling);
 };
 LISTE=function(c){var r=LISTE_BASE(c);chargerPrio();return r;};
-(function(){var s=h('section','prio');s.id='prio';s.setAttribute('aria-label','Priorités par le risque');var cols=document.querySelector('.cols');cols.parentNode.insertBefore(s,cols);rendPrio();})();
+(function(){var s=h('section','prio');s.id='prio';s.setAttribute('aria-label',T("x.p.aria","Priorités par le risque"));var cols=document.querySelector('.cols');cols.parentNode.insertBefore(s,cols);rendPrio();})();
 function DEMO_PRIO(){
   function c(cle,nom,mx,p,src){return {cle:cle,nom:nom,max:mx,abs:p===null,points:p,source:src};}
   var git={id:'campagne:demo0001',type:'campagne',titre:'Campagne d’attaque : /.git/config',carte:false,reponse:null,perimetre:[],niveau:'P1',niveau_score:'P0',etat:'suspect',total:40,max_connu:45,pourcent:89,
@@ -441,7 +445,15 @@ function DEMO_PRIO(){
       c('recurrence','Récurrence',10,6,'5 jour(s) actif(s) sur 7'),c('confiance','Confiance',10,5,'famille'),c('vulnerabilite','Vulnérabilité',10,null,'aucun lien cible → paquet → CVE'),c('propagation','Propagation',5,3,'9 réseau(x)')]};
   return {disponible:true,genere_le:Math.floor(Date.now()/1000),age_s:40,items:[git,p1,m1],autres:0,compte:{P0:0,P1:2,P2:1,P3:0},sources:[{nom:'Paquets vulnérables (cve-triage)',ok:false,erreur:'absent'}]};
 }
-demarrer();
+function traduire(){
+  TEXTES.titre=T("x.titre","Les situations");TEXTES.sousTitre=T("x.sous_titre","Vigie SOC · de la plus urgente à la plus calme");TEXTES.chaine=T("x.chaine","De la vue au blocage");
+  TEXTES.chiffres=[T("x.c.decider","À décider"),T("x.c.en_cours","Situations en cours"),T("x.c.ecarte","Écarté en 24 h"),T("x.c.passe","Vu, laissé passer en 24 h")];
+  TEXTES.absente=T("x.absente","Cette version du SOC ne sert pas encore les situations.");TEXTES.muette=T("x.muette","SOC injoignable : aucune mesure.");
+  TEXTES.bas=T("x.bas","Lecture seule. Rien n’est calculé ici : le pare-feu, SADE et la Santé tiennent les mesures ; une source qui ne répond pas est dite, elle ne vaut jamais « rien à signaler ».");
+  ETATS={observe:T("x.etat.observe","Observé"),suspect:T("x.etat.suspect","Suspect"),confirme:T("x.etat.confirme","Confirmé")};
+  REPONSES={observee:T("x.rep.observee","observée par la box"),bannie:T("x.rep.bannie","bannie par la box")};
+}
+PRET.then(function(){traduire();demarrer();});
 </script>
 </body>
 </html>

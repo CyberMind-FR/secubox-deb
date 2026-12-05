@@ -90,8 +90,8 @@ def test_page_compteur_et_marque_auto():
 
 def test_marque_auto_selon_l_etat():
     """« appliqué automatiquement » seulement pour un état `applique` ; sinon « traité automatiquement »."""
-    m = re.search(r"p\.auto === true \? \(p\.etat === 'applique' \? chip\('appliqué automatiquement', 'ok'\) : "
-                  r"chip\('traité automatiquement'\)\) : ''", PAGE)
+    m = re.search(r"""p\.auto === true \? \(p\.etat === 'applique' \? chip\(T\("d\.applique_auto", "appliqué automatiquement"\), 'ok'\) : """
+                  r"""chip\(T\("d\.traite_auto", "traité automatiquement"\)\)\) : ''""", PAGE)
     assert m is not None
 
 

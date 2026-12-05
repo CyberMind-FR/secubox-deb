@@ -16,7 +16,7 @@ CHARGE = 'j.src = "/shared/pouls.js?v=1.13.0"; j.onload = vivre'
 @pytest.mark.parametrize("page", ['www/soc/index.html'])
 def test_composant_facultatif_et_donnees_reelles(page):
     src = (ICI / page).read_text(encoding="utf-8")
-    assert src.count(CHARGE) == 1 and not re.search(r"<script[^>]+src=", src)
+    assert src.count(CHARGE) == 1 and not re.search(r"<script[^>]+src=", src.replace('<script src="/shared/i18n.js"></script>', ''))
     assert re.search(r"if ?\(!P ?\|\| ?!VIE\) ?\{? ?return;", src)                  # absent : la page reste fixe
     assert re.search(r"(?:d\.demo|DEMO) ?\? ?\[r\] ?: ?P\.memoire\(", src)           # démonstration jamais gardée
     for cle in ['soc-alertes']:

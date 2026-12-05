@@ -1,3 +1,10 @@
+secubox-soc (1.26.1-1~trixie1) trixie; urgency=medium
+
+  * i18n : pages traduites en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
+    nombres dans la langue active (ref #4345).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 13:19:06 +0100
+
 secubox-soc (1.26.0-1~trixie1) trixie; urgency=medium
 
   * Priorité des campagnes par le RISQUE (#4279) : score /100 (Exposition 15, Dangerosité 20, Impact 20,

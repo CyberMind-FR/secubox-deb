@@ -1,0 +1,16 @@
+{
+  "depot.licence": "Declared licence: {l}",
+  "j.analyser": "Analyse",
+  "h.chaque_conseil_est_verifie": "Each piece of advice is checked by the module: target present in the reading, action from the closed catalogue.",
+  "h.resumer_maintenant": "Summarise now",
+  "h.analyser_nouveau": "Analyse again",
+  "h.jamais_appliquees_seules_relire": "Never applied on their own: review before enriching the catalogue.",
+  "h.analyse_sur_box_sur": "analysed on the box or on the trusted remote engine",
+  "h.resumer": "Summarise",
+  "h.licence": "Licence",
+  "h.catalogue": "Catalogue",
+  "h.licence_vient_depot_reste": "The licence comes from the repository and remains to be read: a published model is not necessarily free. The SHA-256 fingerprint and the GGUF header are checked before installation, and 5 GiB of disk always remain free.",
+  "h.comportement": "Behaviour",
+  "h.images_videos_faire_analyser": "images and videos to analyse · 50 MB max per file",
+  "h.types_acceptes_apres_tete": "Types accepted based on the file header: JPEG, PNG, WebP, GIF, MP4, WebM. “Analyse” attaches the image to the Try tab for the active model, if it is multimodal: JPEG, PNG or WebP up to 4 MB. Video is only stored. 2 GB quota."
+}

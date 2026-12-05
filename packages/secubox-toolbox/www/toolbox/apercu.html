@@ -13,9 +13,10 @@
   `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toolbox — la cabine numérique de SecuBox</title>
+<title data-i18n="apercu.titre">Toolbox — la cabine numérique de SecuBox</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -74,33 +75,35 @@
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2" fill="rgba(41,182,246,.14)"/><path d="M8 21h8M12 17v4"/><path d="M7 11h2l1.5-3 2 6 1.5-3H17"/></svg><span><b>Toolbox — cabine numérique</b><small>Passerelle MITM · clients WireGuard · filtres · Tor</small></span></span>
-    <span class="actif inc" id="actif" title="Niveau d'interception en service : R2 (TLS-break sur consentement), R3 (interception complète par pair)">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2" fill="rgba(41,182,246,.14)"/><path d="M8 21h8M12 17v4"/><path d="M7 11h2l1.5-3 2 6 1.5-3H17"/></svg><span><b data-i18n="apercu.entete">Toolbox — cabine numérique</b><small data-i18n="apercu.sous_titre">Passerelle MITM · clients WireGuard · filtres · Tor</small></span></span>
+    <span class="actif inc" id="actif" title="Niveau d'interception en service : R2 (TLS-break sur consentement), R3 (interception complète par pair)" data-i18n-attr="title:apercu.actif.t">…</span>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="apercu.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Vue d’ensemble</h2><div class="sous">État de la cabine numérique : clients, flux interceptés, filtrage et services.</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="apercu.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="apercu.se_connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="apercu.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="apercu.h2">Vue d’ensemble</h2><div class="sous" data-i18n="apercu.intro">État de la cabine numérique : clients, flux interceptés, filtrage et services.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Débit réseau <i>total des interfaces · 24 h</i></h3><div id="debit"></div><div class="legende" id="legDebit"></div></div>
-    <div class="pan"><h3>Clients par niveau <i>R0 à R3</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="niveaux"></div></div></div>
+    <div class="pan"><h3><span data-i18n="apercu.pan.debit">Débit réseau</span> <i data-i18n="apercu.pan.debit.i">total des interfaces · 24 h</i></h3><div id="debit"></div><div class="legende" id="legDebit"></div></div>
+    <div class="pan"><h3><span data-i18n="apercu.pan.niveaux">Clients par niveau</span> <i data-i18n="apercu.pan.niveaux.i">R0 à R3</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="niveaux"></div></div></div>
   </div>
   <div class="grille g3">
-    <div class="pan"><h3>Événements par source <i id="evFen">24 h</i></h3><div id="sources"></div></div>
-    <div class="pan"><h3>Pubs et pisteurs bloqués <i id="adFen">24 h</i></h3><div id="adhotes"></div></div>
-    <div class="pan"><h3>Pertes réseau <i>paquets rejetés par catégorie</i></h3><div id="drops"></div></div>
+    <div class="pan"><h3><span data-i18n="apercu.pan.sources">Événements par source</span> <i id="evFen">24 h</i></h3><div id="sources"></div></div>
+    <div class="pan"><h3><span data-i18n="apercu.pan.pubs">Pubs et pisteurs bloqués</span> <i id="adFen">24 h</i></h3><div id="adhotes"></div></div>
+    <div class="pan"><h3><span data-i18n="apercu.pan.pertes">Pertes réseau</span> <i data-i18n="apercu.pan.pertes.i">paquets rejetés par catégorie</i></h3><div id="drops"></div></div>
   </div>
   <div class="grille g2">
-    <div class="pan"><h3>État des services</h3><div id="services"></div></div>
-    <div class="pan"><h3>Dernières détections <i id="evNote">Sentinelle</i></h3><div class="scroll"><table><thead><tr><th>Heure</th><th class="opt">Classe</th><th>Cible</th><th>Gravité</th><th class="opt">Action</th></tr></thead><tbody id="events"></tbody></table></div></div>
+    <div class="pan"><h3 data-i18n="apercu.pan.services">État des services</h3><div id="services"></div></div>
+    <div class="pan"><h3><span data-i18n="apercu.pan.detections">Dernières détections</span> <i id="evNote">Sentinelle</i></h3><div class="scroll"><table><thead><tr><th data-i18n="apercu.col.heure">Heure</th><th class="opt" data-i18n="apercu.col.classe">Classe</th><th data-i18n="apercu.col.cible">Cible</th><th data-i18n="apercu.col.gravite">Gravité</th><th class="opt" data-i18n="apercu.col.action">Action</th></tr></thead><tbody id="events"></tbody></table></div></div>
   </div>
-  <div class="pan"><h3>Derniers clients vus <i id="cliNote"></i></h3><div class="scroll"><table><thead><tr><th>Appareil</th><th class="opt">Empreinte</th><th class="opt">Niveau</th><th>État</th><th class="opt">Score</th><th>Activité</th></tr></thead><tbody id="clients"></tbody></table></div></div>
-  <div class="note">Lecture seule · identifiants de clients pseudonymisés (empreinte, jamais l’adresse MAC) · chaque décision de sécurité est écrite dans le journal d’audit.</div>
+  <div class="pan"><h3><span data-i18n="apercu.pan.clients">Derniers clients vus</span> <i id="cliNote"></i></h3><div class="scroll"><table><thead><tr><th data-i18n="apercu.col.appareil">Appareil</th><th class="opt" data-i18n="apercu.col.empreinte">Empreinte</th><th class="opt" data-i18n="apercu.col.niveau">Niveau</th><th data-i18n="apercu.col.etat">État</th><th class="opt" data-i18n="apercu.col.score">Score</th><th data-i18n="apercu.col.activite">Activité</th></tr></thead><tbody id="clients"></tbody></table></div></div>
+  <div class="note" data-i18n="apercu.note">Lecture seule · identifiants de clients pseudonymisés (empreinte, jamais l’adresse MAC) · chaque décision de sécurité est écrite dans le journal d’audit.</div>
 </div></div>
 <script>
 (function(){
   "use strict";
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):fr;};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -132,29 +135,33 @@
     return rows.map(function(r,i){return '<div class="ligne"><span class="n" style="text-align:left" title="'+esc(r[0])+'">'+esc(r[0])+'</span><span>'+fmt(r[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*r[1]/m)+'%;background:'+(coul||PAL[i%7])+'"></i></div></div>';}).join('');
   }
   function heureDe(ts){ts=num(ts);if(!ts) return '—';var d=new Date(ts*1000),p=function(x){return (x<10?'0':'')+x;};return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
-  function ilya(ts){ts=num(ts);if(!ts) return '—';var s=Math.max(0,Math.round(Date.now()/1000-ts));return s<90?s+' s':s<5400?Math.round(s/60)+' min':s<172800?Math.round(s/3600)+' h':Math.round(s/86400)+' j';}
+  function ilya(ts){ts=num(ts);if(!ts) return '—';var s=Math.max(0,Math.round(Date.now()/1000-ts));return s<90?s+' s':s<5400?Math.round(s/60)+' min':s<172800?Math.round(s/3600)+' h':Math.round(s/86400)+' '+T("apercu.unite.jour", "j");}
 
   /* Courbe : somme des interfaces par instant, entrant et sortant */
   function somme(par){var m={};Object.keys(par||{}).forEach(function(k){(par[k]||[]).forEach(function(p){m[p[0]]=(m[p[0]]||0)+num(p[1]);});});
     return Object.keys(m).map(Number).sort(function(a,b){return a-b;}).map(function(t){return [t,m[t]];});}
   function courbe(ent,sor){
-    var n=Math.max(ent.length,sor.length);if(n<2) return '<div class="vide">Pas encore assez de mesures de débit.</div>';
-    var W=520,H=170,L=52,R=8,T=8,B=20,max=Math.max.apply(null,ent.concat(sor).map(function(p){return p[1];}).concat([1]));
+    var n=Math.max(ent.length,sor.length);if(n<2) return '<div class="vide">'+T("apercu.vide.debit_court", "Pas encore assez de mesures de débit.")+'</div>';
+    var W=520,H=170,L=52,R=8,TP=8,B=20,max=Math.max.apply(null,ent.concat(sor).map(function(p){return p[1];}).concat([1]));
     var t0=Math.min((ent[0]||sor[0])[0],(sor[0]||ent[0])[0]),t1=Math.max((ent[ent.length-1]||sor[sor.length-1])[0],(sor[sor.length-1]||ent[ent.length-1])[0]);if(t1<=t0)t1=t0+1;
-    var x=function(t){return L+(t-t0)*(W-L-R)/(t1-t0);},y=function(v){return T+(H-T-B)*(1-num(v)/max);};
+    var x=function(t){return L+(t-t0)*(W-L-R)/(t1-t0);},y=function(v){return TP+(H-TP-B)*(1-num(v)/max);};
     function ch(a){var d='';a.forEach(function(p,i){d+=(i?' L':'M')+x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1);});return d;}
     var g='';for(var k=0;k<=3;k++){var v=max*k/3,Y=y(v);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+bps(v)+'</text>';}
     var xs='';for(var j=0;j<=4;j++){var tt=t0+(t1-t0)*j/4;xs+='<text x="'+x(tt).toFixed(1)+'" y="'+(H-5)+'" text-anchor="'+(j===4?'end':j===0?'start':'middle')+'">'+heureDe(tt).slice(0,5)+'</text>';}
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Débit réseau entrant et sortant">'+g+xs+(ent.length?'<path d="'+ch(ent)+'" fill="none" stroke="#29b6f6" stroke-width="1.6" stroke-linejoin="round"/>':'')+(sor.length?'<path d="'+ch(sor)+'" fill="none" stroke="#ff9f1c" stroke-width="1.6" stroke-linejoin="round"/>':'')+'</svg>';
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("apercu.aria.debit", "Débit réseau entrant et sortant"))+'">'+g+xs+(ent.length?'<path d="'+ch(ent)+'" fill="none" stroke="#29b6f6" stroke-width="1.6" stroke-linejoin="round"/>':'')+(sor.length?'<path d="'+ch(sor)+'" fill="none" stroke="#ff9f1c" stroke-width="1.6" stroke-linejoin="round"/>':'')+'</svg>';
   }
   function donut(parts,total){
-    var r=44,c=2*Math.PI*r,acc=0,s='<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Clients par niveau"><circle cx="60" cy="60" r="'+r+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/>';
+    var r=44,c=2*Math.PI*r,acc=0,s='<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="'+esc(T("apercu.aria.niveaux", "Clients par niveau"))+'"><circle cx="60" cy="60" r="'+r+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/>';
     if(total>0) parts.forEach(function(p){if(p[1]<=0)return;var l=c*p[1]/total;s+='<circle cx="60" cy="60" r="'+r+'" fill="none" stroke="'+p[2]+'" stroke-width="16" stroke-dasharray="'+l.toFixed(2)+' '+(c-l).toFixed(2)+'" stroke-dashoffset="'+(-acc).toFixed(2)+'" transform="rotate(-90 60 60)"/>';acc+=l;});
-    return s+'<text x="60" y="58" text-anchor="middle" fill="#eaf1ff" font-size="20" font-weight="700">'+(total>0?fmt(total):'—')+'</text><text x="60" y="74" text-anchor="middle" fill="#9fb3d6" font-size="10">clients</text></svg>';
+    return s+'<text x="60" y="58" text-anchor="middle" fill="#eaf1ff" font-size="20" font-weight="700">'+(total>0?fmt(total):'—')+'</text><text x="60" y="74" text-anchor="middle" fill="#9fb3d6" font-size="10">'+esc(T("apercu.donut.clients", "clients"))+'</text></svg>';
   }
-  var NIV={r0:['R0 · direct','#6f84a8'],r1:['R1 · filtré','#2ecc71'],r2:['R2 · TLS-break','#ff9f1c'],r3:['R3 · interception','#a78bfa']};
-  var ETAT={validated:['Validé','#2ecc71'],throttle:['Ralenti','#ff9f1c'],quarantine:['Quarantaine','#ff4d5e']};
-  var GRAV=function(s){s=num(s);return s>=8?['Critique','#ff4d5e']:s>=5?['Haute','#ff9f1c']:s>=3?['Moyenne','#ffd23f']:['Faible','#6f84a8'];};
+  var NIV={},ETAT={};
+  function libelles(){
+    NIV={r0:['R0 · '+T("apercu.niv.r0", "direct"),'#6f84a8'],r1:['R1 · '+T("apercu.niv.r1", "filtré"),'#2ecc71'],r2:['R2 · TLS-break','#ff9f1c'],r3:['R3 · '+T("apercu.niv.r3", "interception"),'#a78bfa']};
+    ETAT={validated:[T("apercu.etat.validated", "Validé"),'#2ecc71'],throttle:[T("apercu.etat.throttle", "Ralenti"),'#ff9f1c'],quarantine:[T("apercu.etat.quarantine", "Quarantaine"),'#ff4d5e']};
+  }
+  libelles();
+  var GRAV=function(s){s=num(s);return s>=8?[T("apercu.grav.critique", "Critique"),'#ff4d5e']:s>=5?[T("apercu.grav.haute", "Haute"),'#ff9f1c']:s>=3?[T("apercu.grav.moyenne", "Moyenne"),'#ffd23f']:[T("apercu.grav.faible", "Faible"),'#6f84a8'];};
 
   function rend(d){
     el('demo').hidden=!d.demo;
@@ -165,10 +172,10 @@
     var niv={r0:0,r1:0,r2:0,r3:0};if(liste)liste.forEach(function(c){var l=String(c.level||'r1').toLowerCase();if(niv[l]!=null)niv[l]++;});
     var a=el('actif'),r2=cfg&&cfg.r2?!!cfg.r2.enabled:null;
     a.classList.remove('hors','inc');
-    if(liste&&niv.r3>0){a.textContent='NIVEAU R3 ACTIF';}
-    else if(r2===true){a.textContent='NIVEAU R2 ACTIF';}
-    else if(r2===false){a.textContent='R2 DÉSACTIVÉ · R1';a.classList.add('inc');}
-    else{a.textContent=h?'EN LIGNE':'HORS LIGNE';a.classList.add(h?'inc':'hors');}
+    if(liste&&niv.r3>0){a.textContent=T("apercu.actif.r3", "NIVEAU R3 ACTIF");}
+    else if(r2===true){a.textContent=T("apercu.actif.r2", "NIVEAU R2 ACTIF");}
+    else if(r2===false){a.textContent=T("apercu.actif.r1", "R2 DÉSACTIVÉ · R1");a.classList.add('inc');}
+    else{a.textContent=h?T("apercu.actif.en_ligne", "EN LIGNE"):T("apercu.actif.hors_ligne", "HORS LIGNE");a.classList.add(h?'inc':'hors');}
     /* tuiles */
     var ev=(m&&m.events_by_source)||{},evl=Object.keys(ev).map(function(k){return [k,num(ev[k])];}).filter(function(x){return x[1]>0;}).sort(function(x,y){return y[1]-x[1];});
     var ser_in=ser?somme(ser.in_bps):null,ser_out=ser?somme(ser.out_bps):null;
@@ -177,54 +184,54 @@
     var sv=services(d);
     var okN=sv.filter(function(x){return x.etat===1;}).length,inc=sv.filter(function(x){return x.etat==null;}).length,mesures=sv.length-inc;
     el('tuiles').innerHTML=
-      tuile(IC.cli,N(m&&m.clients_active),'Clients connectés',liste?fmt(liste.length)+' enregistrés':'','Clients vus sur les dernières 24 h (source : base de la Toolbox).','')
-     +tuile(IC.flux,N(m&&m.mitm&&m.mitm.connections),'Flux interceptés',m&&m.mitm?fmt(m.mitm.unique_hosts)+' hôtes distincts':'','Connexions TLS inspectées par le moteur d’interception (une empreinte JA4 = un flux).','')
-     +tuile(IC.pub,N(ad&&ad.total_blocked),'Pubs bloquées',ad&&ad.dns_sinkhole&&isnum(ad.dns_sinkhole.domains)&&ad.dns_sinkhole.enabled?fmt(ad.dns_sinkhole.domains)+' domaines au DNS':(ad?'fenêtre '+ad.window_hours+' h':''),'Requêtes publicitaires refusées par le moteur sur la fenêtre. Le blocage au DNS (sinkhole) s’ajoute en amont.','')
-     +tuile(IC.pis,N(m&&m.events_by_source?m.events_by_source.cookies:null),'Pisteurs repérés','cookies et traceurs','Événements de pistage (cookies tiers, traceurs) observés sur la fenêtre.','')
-     +tuile(IC.tun,tor?(tor.running?N(tor.circuits):'0'):'—','Tunnels Tor',tor?(tor.running?'amorçage '+fmt(tor.bootstrap)+' %':'démon arrêté'):'','Circuits Tor ouverts par le démon de la Toolbox.','')
-     +tuile(IC.san,mesures?okN+' / '+mesures:'—','Santé des services',inc?inc+' non mesuré(s)':'','Services dont l’état a pu être mesuré et qui répondent correctement.','');
+      tuile(IC.cli,N(m&&m.clients_active),T("apercu.tuile.clients", "Clients connectés"),liste?T("apercu.tuile.clients.s", "{n} enregistrés", {n:fmt(liste.length)}):'',T("apercu.tuile.clients.t", "Clients vus sur les dernières 24 h (source : base de la Toolbox)."),'')
+     +tuile(IC.flux,N(m&&m.mitm&&m.mitm.connections),T("apercu.tuile.flux", "Flux interceptés"),m&&m.mitm?T("apercu.tuile.flux.s", "{n} hôtes distincts", {n:fmt(m.mitm.unique_hosts)}):'',T("apercu.tuile.flux.t", "Connexions TLS inspectées par le moteur d’interception (une empreinte JA4 = un flux)."),'')
+     +tuile(IC.pub,N(ad&&ad.total_blocked),T("apercu.tuile.pubs", "Pubs bloquées"),ad&&ad.dns_sinkhole&&isnum(ad.dns_sinkhole.domains)&&ad.dns_sinkhole.enabled?T("apercu.tuile.pubs.s_dns", "{n} domaines au DNS", {n:fmt(ad.dns_sinkhole.domains)}):(ad?T("apercu.tuile.pubs.s_fenetre", "fenêtre {h} h", {h:ad.window_hours}):''),T("apercu.tuile.pubs.t", "Requêtes publicitaires refusées par le moteur sur la fenêtre. Le blocage au DNS (sinkhole) s’ajoute en amont."),'')
+     +tuile(IC.pis,N(m&&m.events_by_source?m.events_by_source.cookies:null),T("apercu.tuile.pisteurs", "Pisteurs repérés"),T("apercu.tuile.pisteurs.s", "cookies et traceurs"),T("apercu.tuile.pisteurs.t", "Événements de pistage (cookies tiers, traceurs) observés sur la fenêtre."),'')
+     +tuile(IC.tun,tor?(tor.running?N(tor.circuits):'0'):'—',T("apercu.tuile.tor", "Tunnels Tor"),tor?(tor.running?T("apercu.tuile.tor.s", "amorçage {n} %", {n:fmt(tor.bootstrap)}):T("apercu.tuile.tor.arrete", "démon arrêté")):'',T("apercu.tuile.tor.t", "Circuits Tor ouverts par le démon de la Toolbox."),'')
+     +tuile(IC.san,mesures?okN+' / '+mesures:'—',T("apercu.tuile.sante", "Santé des services"),inc?T("apercu.tuile.sante.s", "{n} non mesuré(s)", {n:inc}):'',T("apercu.tuile.sante.t", "Services dont l’état a pu être mesuré et qui répondent correctement."),'');
     /* débit */
     var dEl=el('debit');
     if(ser_in&&(ser_in.length>1||ser_out.length>1)){dEl.innerHTML=courbe(ser_in,ser_out);
       var li=ser_in[ser_in.length-1],lo=ser_out[ser_out.length-1];
-      el('legDebit').innerHTML='<span><i style="background:#29b6f6"></i>Entrant '+(li?bps(li[1]):'—')+'</span><span><i style="background:#ff9f1c"></i>Sortant '+(lo?bps(lo[1]):'—')+'</span>';
-    }else{dEl.innerHTML='<div class="vide">Débit indisponible (session requise ou collecteur arrêté).</div>';el('legDebit').innerHTML='';}
+      el('legDebit').innerHTML='<span><i style="background:#29b6f6"></i>'+esc(T("apercu.debit.entrant", "Entrant"))+' '+(li?bps(li[1]):'—')+'</span><span><i style="background:#ff9f1c"></i>'+esc(T("apercu.debit.sortant", "Sortant"))+' '+(lo?bps(lo[1]):'—')+'</span>';
+    }else{dEl.innerHTML='<div class="vide">'+T("apercu.vide.debit", "Débit indisponible (session requise ou collecteur arrêté).")+'</div>';el('legDebit').innerHTML='';}
     /* niveaux */
     var parts=Object.keys(NIV).map(function(k){return [NIV[k][0],niv[k],NIV[k][1]];});
     el('donut').innerHTML=donut(parts,liste?liste.length:0);
     el('niveaux').innerHTML=liste?parts.map(function(p){return '<div><i style="background:'+p[2]+'"></i><span title="'+esc(p[0])+'">'+esc(p[0])+'</span><b>'+fmt(p[1])+'</b></div>';}).join(''):'<div class="vide">Session requise.</div>';
     /* sources d'événements */
     el('evFen').textContent=m&&m.events_window?m.events_window:'24 h';
-    el('sources').innerHTML=m?(evl.length?lignes(evl):'<div class="vide">Aucun événement sur la fenêtre.</div>'):'<div class="vide">Session requise.</div>';
+    el('sources').innerHTML=m?(evl.length?lignes(evl):'<div class="vide">'+T("apercu.vide.evenements", "Aucun événement sur la fenêtre.")+'</div>'):'<div class="vide">Session requise.</div>';
     /* pubs */
     el('adFen').textContent=ad?ad.window_hours+' h':'24 h';
     var th=(ad&&ad.top_hosts||[]).slice(0,7).map(function(x){return [x.host,num(x.hits)];});
-    el('adhotes').innerHTML=ad?(th.length?lignes(th,'#ff4d5e'):'<div class="vide">Aucune pub bloquée par le moteur sur la fenêtre.</div>'):'<div class="vide">Session requise.</div>';
+    el('adhotes').innerHTML=ad?(th.length?lignes(th,'#ff4d5e'):'<div class="vide">'+T("apercu.vide.pubs", "Aucune pub bloquée par le moteur sur la fenêtre.")+'</div>'):'<div class="vide">Session requise.</div>';
     /* pertes réseau */
     var cats=(hub&&hub.categories)||{},cr=Object.keys(cats).map(function(k){return [k,num(cats[k].packets)];}).filter(function(x){return x[1]>0;}).sort(function(x,y){return y[1]-x[1];}).slice(0,7);
-    el('drops').innerHTML=hub?((cr.length?lignes(cr,'#a78bfa'):'<div class="vide">Aucun paquet rejeté.</div>')+(hub.network_drops!=null?'<div class="note">Total : '+fmt(hub.network_drops)+(hub.stale?' · collecteur en retard (valeurs anciennes)':'')+'</div>':'')):'<div class="vide">Session requise.</div>';
+    el('drops').innerHTML=hub?((cr.length?lignes(cr,'#a78bfa'):'<div class="vide">'+T("apercu.vide.pertes", "Aucun paquet rejeté.")+'</div>')+(hub.network_drops!=null?'<div class="note">'+T("apercu.pertes.total", "Total : {n}", {n:fmt(hub.network_drops)})+(hub.stale?' · '+T("apercu.pertes.retard", "collecteur en retard (valeurs anciennes)"):'')+'</div>':'')):'<div class="vide">Session requise.</div>';
     /* services */
     el('services').innerHTML=sv.map(function(s){var c=s.etat===1?'#2ecc71':s.etat===0?'#ff4d5e':'#6f84a8';
       return '<div class="prot"><span class="pt" style="background:'+c+'"></span><span class="nom">'+esc(s.nom)+(s.det?'<small>'+esc(s.det)+'</small>':'')+'</span><span class="'+(s.etat===1?'on':s.etat===0?'off':'inc')+'">'+(s.etat===1?'OK':s.etat===0?'KO':'?')+'</span></div>';}).join('');
     /* détections */
     var dets=sen&&sen.verdicts?sen.verdicts.detections:null;
-    el('evNote').textContent=sen&&sen.verdicts?(sen.verdicts.assess?'bilan : '+({clean:'sain',suspicious:'suspect',compromised:'compromis'}[sen.verdicts.assess.tier]||'—'):'Sentinelle'):'Sentinelle';
+    el('evNote').textContent=sen&&sen.verdicts?(sen.verdicts.assess?T("apercu.bilan", "bilan :")+' '+({clean:T("apercu.bilan.clean", "sain"),suspicious:T("apercu.bilan.suspicious", "suspect"),compromised:T("apercu.bilan.compromised", "compromis")}[sen.verdicts.assess.tier]||'—'):'Sentinelle'):'Sentinelle';
     el('events').innerHTML=dets&&dets.length?dets.slice(0,8).map(function(x){var g=GRAV(x.severity);
-      return '<tr><td>'+esc(heureDe(x.ts))+'</td><td class="opt">'+esc(x['class']||'—')+'</td><td title="'+esc(x.host||x.domain||x.sni||'')+'">'+esc(x.host||x.domain||x.sni||'—')+'</td><td><span class="risque" style="background:'+g[1]+'33;color:'+g[1]+'">'+g[0]+'</span></td><td class="opt">'+esc(x.action==='block'?'Bloquée':'Observée')+'</td></tr>';}).join(''):'<tr><td colspan="5" class="vide">'+(sen&&sen.verdicts?'Aucune détection récente.':'Sentinelle indisponible ou session requise.')+'</td></tr>';
+      return '<tr><td>'+esc(heureDe(x.ts))+'</td><td class="opt">'+esc(x['class']||'—')+'</td><td title="'+esc(x.host||x.domain||x.sni||'')+'">'+esc(x.host||x.domain||x.sni||'—')+'</td><td><span class="risque" style="background:'+g[1]+'33;color:'+g[1]+'">'+g[0]+'</span></td><td class="opt">'+esc(x.action==='block'?T("apercu.action.bloquee", "Bloquée"):T("apercu.action.observee", "Observée"))+'</td></tr>';}).join(''):'<tr><td colspan="5" class="vide">'+esc(sen&&sen.verdicts?T("apercu.vide.detections", "Aucune détection récente."):T("apercu.vide.sentinelle", "Sentinelle indisponible ou session requise."))+'</td></tr>';
     /* clients */
-    el('cliNote').textContent=liste?fmt(liste.length)+' au total':'';
+    el('cliNote').textContent=liste?T("apercu.clients.total", "{n} au total", {n:fmt(liste.length)}):'';
     el('clients').innerHTML=liste&&liste.length?liste.slice(0,8).map(function(c){var e=ETAT[c.state]||[c.state||'—','#6f84a8'],nv=NIV[String(c.level||'').toLowerCase()];
-      return '<tr><td>'+esc((c.device_emoji||'')+' '+(c.device||'—'))+' '+esc(c.flag||'')+'</td><td class="opt"><code>'+esc(String(c.mac_hash||'').slice(0,10))+'</code></td><td class="opt">'+esc(nv?nv[0]:(c.level||'—'))+'</td><td><span class="risque" style="background:'+e[1]+'33;color:'+e[1]+'">'+esc(e[0])+'</span></td><td class="opt">'+N(c.score)+'</td><td>'+esc(ilya(c.last_seen))+'</td></tr>';}).join(''):'<tr><td colspan="6" class="vide">'+(liste?'Aucun client.':'Session requise.')+'</td></tr>';
+      return '<tr><td>'+esc((c.device_emoji||'')+' '+(c.device||'—'))+' '+esc(c.flag||'')+'</td><td class="opt"><code>'+esc(String(c.mac_hash||'').slice(0,10))+'</code></td><td class="opt">'+esc(nv?nv[0]:(c.level||'—'))+'</td><td><span class="risque" style="background:'+e[1]+'33;color:'+e[1]+'">'+esc(e[0])+'</span></td><td class="opt">'+N(c.score)+'</td><td>'+esc(ilya(c.last_seen))+'</td></tr>';}).join(''):'<tr><td colspan="6" class="vide">'+esc(liste?T("apercu.vide.clients", "Aucun client."):T("apercu.vide.session", "Session requise."))+'</td></tr>';
     haut();
   }
   function services(d){
     var cfg=d.cfg,tor=d.tor,sen=d.sentinel,hub=d.hub,ad=d.ads,S=[];
-    S.push({nom:'Portail Toolbox',det:d.health&&d.health.version?'version '+d.health.version:'',etat:d.health?(d.health.status==='ok'?1:0):null});
-    S.push({nom:'Interception R2 (TLS-break)',det:cfg&&cfg.r2?cfg.r2.mitm_listen:'',etat:cfg&&cfg.r2?(cfg.r2.enabled?1:0):null});
-    S.push({nom:'Tor',det:tor?(tor.running?'circuits : '+fmt(tor.circuits):'arrêté'):'',etat:tor?(tor.running?1:0):null});
-    S.push({nom:'Sentinelle',det:sen?(sen.stats&&sen.stats.active?fmt(sen.stats.detections)+' détections':'démon inactif'):'',etat:sen&&sen.stats?(sen.stats.active?1:0):null});
-    S.push({nom:'Blocage DNS (sinkhole)',det:ad&&ad.dns_sinkhole&&ad.dns_sinkhole.enabled?fmt(ad.dns_sinkhole.domains)+' domaines':'',etat:ad&&ad.dns_sinkhole&&ad.dns_sinkhole.enabled!=null?(ad.dns_sinkhole.enabled?1:0):null});
-    S.push({nom:'Collecteur réseau (Hub)',det:hub&&hub.stale?'mesures anciennes':'',etat:hub?(hub.stale?0:1):null});
+    S.push({nom:T("apercu.svc.portail", "Portail Toolbox"),det:d.health&&d.health.version?T("apercu.svc.version", "version {v}", {v:d.health.version}):'',etat:d.health?(d.health.status==='ok'?1:0):null});
+    S.push({nom:T("apercu.svc.r2", "Interception R2 (TLS-break)"),det:cfg&&cfg.r2?cfg.r2.mitm_listen:'',etat:cfg&&cfg.r2?(cfg.r2.enabled?1:0):null});
+    S.push({nom:'Tor',det:tor?(tor.running?T("apercu.svc.tor.circuits", "circuits : {n}", {n:fmt(tor.circuits)}):T("apercu.svc.tor.arrete", "arrêté")):'',etat:tor?(tor.running?1:0):null});
+    S.push({nom:'Sentinelle',det:sen?(sen.stats&&sen.stats.active?T("apercu.svc.sentinelle.detections", "{n} détections", {n:fmt(sen.stats.detections)}):T("apercu.svc.sentinelle.inactif", "démon inactif")):'',etat:sen&&sen.stats?(sen.stats.active?1:0):null});
+    S.push({nom:T("apercu.svc.dns", "Blocage DNS (sinkhole)"),det:ad&&ad.dns_sinkhole&&ad.dns_sinkhole.enabled?T("apercu.svc.dns.domaines", "{n} domaines", {n:fmt(ad.dns_sinkhole.domains)}):'',etat:ad&&ad.dns_sinkhole&&ad.dns_sinkhole.enabled!=null?(ad.dns_sinkhole.enabled?1:0):null});
+    S.push({nom:T("apercu.svc.collecteur", "Collecteur réseau (Hub)"),det:hub&&hub.stale?T("apercu.svc.collecteur.ancien", "mesures anciennes"):'',etat:hub?(hub.stale?0:1):null});
     return S;
   }
   var DEMO=(function(){
@@ -248,9 +255,13 @@
       hub:{network_drops:4180,stale:false,categories:{scan:{packets:2410},bruteforce:{packets:980},blacklist:{packets:560},invalid:{packets:230}}},
       series:{in_bps:{wan:inb},out_bps:{wan:outb},drops:{scan:dr}}};
   })();
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  function heureMaj(){el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  heureMaj();
   function haut(){if(window.parent!==window){try{window.parent.postMessage({sbxToolboxVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom+window.scrollY),onglet:'apercu'},location.origin);}catch(e){}}}
   window.addEventListener('load',haut);window.addEventListener('resize',haut);if(window.ResizeObserver)new ResizeObserver(haut).observe(document.body);
+  async function demarrer(){
+  try{if(window.sbxI18n)await window.sbxI18n.charger("toolbox");}catch(e){/* repli français */}
+  libelles();heureMaj();
   if(q.get('demo')){rend(DEMO);el('rafraichir').addEventListener('click',function(){rend(DEMO);});return;}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function jget(u){var hd={'Accept':'application/json'},t=jeton();if(t)hd.Authorization='Bearer '+t;
@@ -258,16 +269,18 @@
   var enCours=false;
   function charge(){
     if(enCours) return;enCours=true;
-    var T='/api/v1/toolbox/',H='/api/v1/hub/';
-    Promise.all([jget(T+'health'),jget(T+'admin/config'),jget(T+'admin/metrics'),jget(T+'admin/clients/rich'),jget(T+'admin/ad-stats'),jget(T+'admin/tor/state'),
-      jget(T+'admin/sentinel/stats'),jget(T+'admin/sentinel/verdicts?limit=8'),jget(H+'netstats/summary'),jget(H+'netstats/series?window=86400&step=900')]).then(function(r){
+    var TB='/api/v1/toolbox/',H='/api/v1/hub/';
+    Promise.all([jget(TB+'health'),jget(TB+'admin/config'),jget(TB+'admin/metrics'),jget(TB+'admin/clients/rich'),jget(TB+'admin/ad-stats'),jget(TB+'admin/tor/state'),
+      jget(TB+'admin/sentinel/stats'),jget(TB+'admin/sentinel/verdicts?limit=8'),jget(H+'netstats/summary'),jget(H+'netstats/series?window=86400&step=900')]).then(function(r){
       rend({health:r[0],cfg:r[1],metrics:r[2],clients:r[3],ads:r[4],tor:r[5],sentinel:(r[6]||r[7])?{stats:r[6],verdicts:r[7]}:null,hub:r[8],series:r[9]});
-      el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
       enCours=false;
     });
   }
   el('rafraichir').addEventListener('click',charge);
   charge();
   setInterval(function(){if(document.visibilityState==='visible')charge();},15000);
+  }
+  demarrer();
 })();
 </script>

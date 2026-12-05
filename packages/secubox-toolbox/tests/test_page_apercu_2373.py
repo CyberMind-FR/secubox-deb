@@ -15,7 +15,7 @@ def test_spdx_et_marqueurs():
 
 
 def test_aucune_ressource_externe():
-    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC, re.I)
+    assert not re.search(r"<script(?![^>]*(?:dernier-releve|i18n)\.js)[^>]+src=", SRC, re.I)
     assert not re.search(r"<link[^>]+href=\"https?:", SRC, re.I)
     assert "min-height:100vh" not in SRC
 

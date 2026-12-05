@@ -1,0 +1,5 @@
+{
+  "analyseur": "Analyser",
+  "moteur_decouvre_pendant_detection": "What the engine discovers during detection: candidates, ad servers spotted during a break, suspicious fallbacks. Nothing is forced: each choice goes into a queue the engine applies on its next pass (every minute); it can be cancelled while pending.",
+  "di.annule": "Choice cancelled for {d}."
+}

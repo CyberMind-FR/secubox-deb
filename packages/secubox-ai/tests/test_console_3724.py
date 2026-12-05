@@ -429,7 +429,7 @@ def _bloc(html):
 
 def test_onglets_dossier_et_reponses_apres_la_chaine(html):
     declares = re.search(r"var ONGLETS\s*=\s*\[(.*?)\];", html, re.S).group(1)
-    noms = re.findall(r"\['([a-z]+)',\s*'([^']+)'\]", declares)
+    noms = re.findall(r"\['([a-z]+)',\s*T\(\"[a-z.]+\", \"([^\"]+)\"\)\]", declares)   # i18n #4345
     i = noms.index(("radar", "Radar"))                                  # 2.2.0 : Salle puis Essai devant
     assert noms[i:i + 4] == [("radar", "Radar"), ("chaine", "Chaîne"), ("dossier", "Dossier"), ("reponses", "Réponses")]
     sections = re.findall(r'<section data-o="([a-z]+)"', html)
@@ -480,6 +480,8 @@ def test_demonstration_annoncee_adresses_de_documentation(html):
 
 
 HARNAIS = r"""
+function T(k, fr, v) { return v ? fr.replace(/\{(\w+)\}/g, function (m, n) { return n in v ? v[n] : m; }) : fr; }
+function LOCALE() { return 'fr-FR'; }
 var noeuds = {};
 function Noeud(t) { this.tagName = t; this.children = []; this.textContent = ''; this.className = ''; this.style = {};
   this.dataset = {}; this.attrs = {}; this.hidden = false; this.disabled = false; this.value = ''; }

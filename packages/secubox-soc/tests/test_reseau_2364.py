@@ -13,7 +13,7 @@ def test_la_page_lit_les_deux_routes_du_hub():
 
 
 def test_lecture_seule_et_sans_ressource_externe():
-    assert "<script src=" not in PAGE.replace('<script src="/shared/dernier-releve.js"></script>', '') and "POST" not in PAGE
+    assert "<script src=" not in PAGE.replace('<script src="/shared/dernier-releve.js"></script>', '').replace('<script src="/shared/i18n.js"></script>', '') and "POST" not in PAGE
     assert "lorem" not in PAGE.lower() and "SPDX-License-Identifier" in PAGE
 
 

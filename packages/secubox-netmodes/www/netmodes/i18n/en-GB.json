@@ -1,0 +1,14 @@
+{
+  "carte.voisins_wan": "WAN neighbours",
+  "carte.n_voisins": "{n} neighbours",
+  "carte.n_voisin": "{n} neighbour",
+  "carte.aucun_voisin": "no neighbour seen",
+  "carte.voisins_panne": "neighbours: source down",
+  "cli.t.nb.voisins": "neighbours only: leases unreadable",
+  "cli.t.nb.s": "bridge leases and neighbours",
+  "cli.note": "Names: DHCP leases (a neighbour without a lease has no name). Port: MAC address learned by the bridge. Zone: network access control (NAC), joined by MAC address. “To classify”: device not in the NAC or still “unknown”; this page classifies nothing.",
+  "rt.etat_non_reconnu": "The controller returns an unrecognised state ({e}).",
+  "rt.confirme": "Router mode confirmed: the automatic rollback is cancelled.",
+  "sw.texte.couper": "Shutting down {p} stops the port: devices plugged into it lose the network until it is re-enabled. The port behind which your computer is seen is refused; access through a tunnel or through a router without NAT plugged into a LAN port is not recognised: check that yours does not go through {p}.",
+  "sw.note": "“Isolate” takes a port out of the bridge: its own network (192.168.248.0/24 for lan0 … 192.168.251.0/24 for lan3), DHCP and DNS from the box, Internet only; in active router mode only, never on your computer's port. “Return to LAN” reattaches it in any mode. “Shut down” stops a bridge port (lan0 to lan3, in active router mode only); “Re-enable” restarts it in any mode: in the br-lan bridge if router mode is active and the port configured, otherwise outside the bridge. Each action is confirmed by typing the port name and recorded in the audit log. The port behind which your computer is seen (its MAC learned on that port) cannot be shut down; this guard recognises neither access through a tunnel or through a router without NAT plugged into a LAN port, nor a MAC that has left the bridge table. eth1 (switch conduit) is never bridged and eth2 (WAN) is never restarted remotely. Several MAC addresses behind the same port indicate a switch, a hub or an access point."
+}

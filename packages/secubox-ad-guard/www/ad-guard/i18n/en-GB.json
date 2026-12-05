@@ -1,0 +1,17 @@
+{
+  "puits_dns_unbound_repond": "DNS sinkhole: Unbound answers “non-existent domain” to names on the blocklists. Active = filtering applies to the whole network. Source: status of the last synchronisation (sinkhole-status.json).",
+  "listes_blocage_compilees_nombre": "Compiled blocklists: number of refused domains and date of the last successful update. Orange after 9 days (synchronisation is weekly).",
+  "capteur_dns_actor_intelligence": "Actor Intelligence DNS sensor: spots malicious or abnormal domains (DGA, tunnelling, hijacking) and reports them. Source: systemd timer and the sensor’s status file.",
+  "nombre_domaines_puits_dns": "Number of domains the DNS sinkhole refuses, according to the last list synchronisation.",
+  "derniere_synchronisation": "last synchronisation",
+  "appareil_reconnu_son_comportement": "A device is recognised by its DNS behaviour (ad insertion + content services), grouped by MAC address. A device in observe or block leaves the production sinkhole; in auto it keeps it (“full sinkhole” box per device). DNS cannot tell a TV from a phone watching the same replay: “Remove and do not add again” is enough.",
+  "det.retirer_aut_q": "Remove the authorisation of “{d}” for “{nom}”? DNS is reloaded (a few seconds); this only affects this device.",
+  "det.autorisations_place": "Authorisations in place",
+  "det.autorisations": "Authorisations",
+  "tuile.synchro_inconnue": "last synchronisation unknown",
+  "bande.synchro_echec": "Synchronisation failed",
+  "bande.synchro_refusee": "last synchronisation refused",
+  "fa.ajout_auto.aide": "A TV is recognised by its ads (FreeWheel) or its system (Android TV, Freebox Player, webOS, Tizen…), then added in auto mode.",
+  "fa.declencheurs_pub.aide": "An ad known to the lists, even already blocked, serves as a marker to find neighbouring ad servers.",
+  "fa.aucune_tv": "No TV yet: they appear here as soon as they are recognised."
+}

@@ -493,7 +493,7 @@ def test_approve_geste_inconnu_refuse(client):
 def test_page_sans_tag_v2_4_7():
     assert "V2 4-7" not in PAGE
     f = re.search(r"function rendPhases.*?\n  }\n", PAGE, re.S).group(0)
-    assert "'Neutralisation locale'" in f and re.search(r"'Neutralisation locale'[^\]]*'active', mesure3\]", f)
+    assert '"Neutralisation locale")' in f and re.search(r'"Neutralisation locale"\)[^\]]*\'active\', mesure3\]', f)   # #4345 : libellés par T()
     assert "phases.p4.active" in f or "p4.active" in f
     assert "relevé indisponible" in f
     assert "requêtes servies par le leurre en 24 h" in PAGE and "indicateurs partagés" in PAGE

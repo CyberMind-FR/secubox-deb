@@ -10,9 +10,10 @@
   L'API ne fournit pas de compteur de requêtes par filtre : aucun n'est inventé. `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau, aucune écriture.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toolbox — Filtres MITM</title>
+<title data-i18n="filtres.titre">Toolbox — Filtres MITM</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -75,31 +76,31 @@
 </style>
 <div class="cadre" id="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z" fill="rgba(59,130,246,.16)"/></svg><span><b>Filtres MITM</b><small>Exclusions de l’interception R2 / R3</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z" fill="rgba(59,130,246,.16)"/></svg><span><b data-i18n="filtres.entete">Filtres MITM</b><small data-i18n="filtres.sous_titre">Exclusions de l’interception R2 / R3</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="filtres.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
-  <div><h2>Ce qui échappe au déchiffrement</h2><div class="sous">Hôtes en passthrough TLS (apps épinglées), motifs bypass du moteur historique, propositions auto-apprises. Effet immédiat sur le moteur Go ; miroir Python.</div></div>
+  <div class="demo info" id="session" hidden><span data-i18n="filtres.session.info">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="filtres.se_connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="filtres.demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
+  <div><h2 data-i18n="filtres.h2">Ce qui échappe au déchiffrement</h2><div class="sous" data-i18n="filtres.h2.sous">Hôtes en passthrough TLS (apps épinglées), motifs bypass du moteur historique, propositions auto-apprises. Effet immédiat sur le moteur Go ; miroir Python.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Filtres et règles <i id="nbFiltres"></i></h3>
-      <div class="outils"><input type="search" class="gr" id="q" placeholder="Rechercher un motif…" aria-label="Rechercher"><select id="fsrc" aria-label="Source"><option value="">Toutes sources</option></select><select id="fetat" aria-label="État"><option value="">Tous états</option><option value="on">Appliqués</option><option value="off">Désactivés</option></select></div>
+    <div class="pan"><h3><span data-i18n="filtres.pan.filtres">Filtres et règles</span> <i id="nbFiltres"></i></h3>
+      <div class="outils"><input type="search" class="gr" id="q" placeholder="Rechercher un motif…" aria-label="Rechercher" data-i18n-attr="placeholder:filtres.recherche.ph;aria-label:filtres.recherche"><select id="fsrc" aria-label="Source" data-i18n-attr="aria-label:filtres.source"><option value="" data-i18n="filtres.toutes_sources">Toutes sources</option></select><select id="fetat" aria-label="État" data-i18n-attr="aria-label:filtres.etat"><option value="" data-i18n="filtres.tous_etats">Tous états</option><option value="on" data-i18n="filtres.appliques">Appliqués</option><option value="off" data-i18n="filtres.desactives">Désactivés</option></select></div>
       <div class="liste" id="filtres"></div>
       <div class="msg" id="msgF" role="status"></div>
-      <div class="note">Décocher = présent mais non appliqué. Un seed du paquet ne se supprime pas : il est désactivé. Les entrées « mesh » viennent de la fédération (à éditer sur le nœud d’origine). Les hôtes listés sont aussi refusés à l’exposition Tor.</div>
+      <div class="note" data-i18n="filtres.note">Décocher = présent mais non appliqué. Un seed du paquet ne se supprime pas : il est désactivé. Les entrées « mesh » viennent de la fédération (à éditer sur le nœud d’origine). Les hôtes listés sont aussi refusés à l’exposition Tor.</div>
     </div>
     <div style="display:grid;gap:10px;align-content:start">
-      <div class="pan"><h3>Répartition par source <i>pattern par origine</i></h3><div class="repart"><svg class="donut" id="donut" viewBox="0 0 120 120" role="img" aria-label="Répartition des filtres par source"></svg><div class="leg" id="leg"></div></div></div>
-      <div class="pan"><h3>Exceptions : splice whitelist <i id="nbSplice"></i></h3>
-        <div class="sous" style="margin-bottom:6px">Hôtes force-spliced : TLS passthrough, jamais déchiffrés ni injectés (apps cert-pinned). Analyse passive SNI/DPI et Tor conservés.</div>
-        <div class="outils"><input type="text" class="gr" id="hote" placeholder="ex : openai.com" autocomplete="off" aria-label="Hôte à whitelister"><button type="button" id="ajout" class="ok">➕ Whitelist</button></div>
+      <div class="pan"><h3><span data-i18n="filtres.pan.repart">Répartition par source</span> <i data-i18n="filtres.pan.repart.i">pattern par origine</i></h3><div class="repart"><svg class="donut" id="donut" viewBox="0 0 120 120" role="img" aria-label="Répartition des filtres par source" data-i18n-attr="aria-label:filtres.donut.aria"></svg><div class="leg" id="leg"></div></div></div>
+      <div class="pan"><h3><span data-i18n="filtres.pan.splice">Exceptions : splice whitelist</span> <i id="nbSplice"></i></h3>
+        <div class="sous" style="margin-bottom:6px" data-i18n="filtres.splice.sous">Hôtes force-spliced : TLS passthrough, jamais déchiffrés ni injectés (apps cert-pinned). Analyse passive SNI/DPI et Tor conservés.</div>
+        <div class="outils"><input type="text" class="gr" id="hote" placeholder="ex : openai.com" autocomplete="off" aria-label="Hôte à whitelister" data-i18n-attr="placeholder:filtres.hote.ph;aria-label:filtres.hote"><button type="button" id="ajout" class="ok" data-i18n="filtres.ajout">➕ Whitelist</button></div>
         <div class="liste" id="splice" style="max-height:240px"></div>
         <div class="msg" id="msgS" role="status"></div>
       </div>
-      <div class="pan"><h3>Propositions auto-apprises <i id="nbCand"></i></h3>
-        <div class="sous" style="margin-bottom:6px">SNIs dont le client a rejeté notre certificat (signal de pinning). Promouvoir = ajouter à la splice whitelist ; ignorer = ne plus proposer.</div>
+      <div class="pan"><h3><span data-i18n="filtres.pan.cands">Propositions auto-apprises</span> <i id="nbCand"></i></h3>
+        <div class="sous" style="margin-bottom:6px" data-i18n="filtres.cands.sous">SNIs dont le client a rejeté notre certificat (signal de pinning). Promouvoir = ajouter à la splice whitelist ; ignorer = ne plus proposer.</div>
         <div class="liste" id="cands" style="max-height:240px"></div>
         <div class="msg" id="msgC" role="status"></div>
       </div>
@@ -109,6 +110,8 @@
 <script>
 (function(){
   "use strict";
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
   var API='/api/v1/toolbox';
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
@@ -131,53 +134,53 @@
   function rend(){
     var f=D.filtres,sp=D.splice,ca=D.cands,N=function(v){return v==null?'—':fmt(v);};
     el('demo').hidden=!D.demo;el('session').hidden=!!(D.demo||f||sp||ca);
-    var a=el('actif');a.textContent=(f||sp)?'FILTRES EN SERVICE':(D.demo?'DÉMO':'SESSION REQUISE');a.classList.toggle('hors',!(f||sp||D.demo));
+    var a=el('actif');a.textContent=(f||sp)?T("filtres.actif.service", "FILTRES EN SERVICE"):(D.demo?T("filtres.actif.demo", "DÉMO"):T("filtres.actif.session", "SESSION REQUISE"));a.classList.toggle('hors',!(f||sp||D.demo));
     var n=f?f.length:null,on=f?f.filter(function(x){return x.enabled!==false;}).length:null,mesh=f?f.filter(function(x){return /^mesh/.test(x.source);}).length:null;
     el('tuiles').innerHTML=
-      tuile(IC.tot,N(n),'Filtres listés','bypass + splice + mesh','Motifs et hôtes exclus de l’interception, toutes sources confondues (/admin/filter-control/list).')
-     +tuile(IC.act,N(on),'Filtres actifs','appliqués','Entrées appliquées par le moteur (case cochée).')
-     +tuile(IC.off,f?N(n-on):'—','Désactivés','présents, non appliqués','Entrées désactivées par l’opérateur : présentes mais non appliquées.')
-     +tuile(IC.spl,N(sp?sp.length:null),'Domaines en splice','whitelist opérateur','Hôtes force-spliced : passthrough TLS, jamais déchiffrés (/admin/splice-whitelist/list).')
-     +tuile(IC.cand,N(ca?ca.length:null),'Exceptions proposées','cert-pinning détecté','SNIs dont le client a rejeté notre certificat : propositions à promouvoir ou ignorer.')
-     +tuile(IC.mesh,N(mesh),'Issus du mesh','fédération','Entrées fédérées depuis les autres nœuds du mesh.');
-    el('nbSplice').textContent=sp?sp.length+' hôtes':'';el('nbCand').textContent=ca?ca.length+' propositions':'';
+      tuile(IC.tot,N(n),T("filtres.tuile.listes", "Filtres listés"),'bypass + splice + mesh',T("filtres.tuile.listes.t", "Motifs et hôtes exclus de l’interception, toutes sources confondues (/admin/filter-control/list)."))
+     +tuile(IC.act,N(on),T("filtres.tuile.actifs", "Filtres actifs"),T("filtres.tuile.actifs.s", "appliqués"),T("filtres.tuile.actifs.t", "Entrées appliquées par le moteur (case cochée)."))
+     +tuile(IC.off,f?N(n-on):'—',T("filtres.desactives", "Désactivés"),T("filtres.tuile.desactives.s", "présents, non appliqués"),T("filtres.tuile.desactives.t", "Entrées désactivées par l’opérateur : présentes mais non appliquées."))
+     +tuile(IC.spl,N(sp?sp.length:null),T("filtres.tuile.splice", "Domaines en splice"),T("filtres.tuile.splice.s", "whitelist opérateur"),T("filtres.tuile.splice.t", "Hôtes force-spliced : passthrough TLS, jamais déchiffrés (/admin/splice-whitelist/list)."))
+     +tuile(IC.cand,N(ca?ca.length:null),T("filtres.tuile.cands", "Exceptions proposées"),T("filtres.tuile.cands.s", "cert-pinning détecté"),T("filtres.tuile.cands.t", "SNIs dont le client a rejeté notre certificat : propositions à promouvoir ou ignorer."))
+     +tuile(IC.mesh,N(mesh),T("filtres.tuile.mesh", "Issus du mesh"),T("filtres.tuile.mesh.s", "fédération"),T("filtres.tuile.mesh.t", "Entrées fédérées depuis les autres nœuds du mesh."));
+    el('nbSplice').textContent=sp?T("filtres.nb_hotes", "{n} hôtes", {n:sp.length}):'';el('nbCand').textContent=ca?T("filtres.nb_propositions", "{n} propositions", {n:ca.length}):'';
     donut();listeFiltres();listeSplice();listeCands();hauteur();
   }
   function donut(){
     var f=D.filtres,c={};if(f)f.forEach(function(x){var k=(BADGE[x.source]||[x.source||'autre'])[0];c[k]=c[k]||{n:0,c:(BADGE[x.source]||[0,'#6f84a8'])[1]};c[k].n++;});
     var ks=Object.keys(c).sort(function(x,y){return c[y].n-c[x].n;}),tot=ks.reduce(function(t,k){return t+c[k].n;},0),s='',R=44,L=2*Math.PI*R,acc=0;
-    if(!tot){el('donut').innerHTML='<circle cx="60" cy="60" r="44" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/><text x="60" y="66" font-size="16">—</text>';el('leg').innerHTML='<div class="vide">'+(f?'Aucun filtre.':'Session requise.')+'</div>';return;}
+    if(!tot){el('donut').innerHTML='<circle cx="60" cy="60" r="44" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/><text x="60" y="66" font-size="16">—</text>';el('leg').innerHTML='<div class="vide">'+(f?T("filtres.aucun_filtre", "Aucun filtre."):T("filtres.session_requise", "Session requise."))+'</div>';return;}
     ks.forEach(function(k){var l=L*c[k].n/tot;s+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+c[k].c+'" stroke-width="16" stroke-dasharray="'+l.toFixed(2)+' '+(L-l).toFixed(2)+'" stroke-dashoffset="'+(-acc).toFixed(2)+'" transform="rotate(-90 60 60)"><title>'+esc(k)+' : '+c[k].n+'</title></circle>';acc+=l;});
-    el('donut').innerHTML=s+'<text x="60" y="58" font-size="18" font-weight="700">'+fmt(tot)+'</text><text x="60" y="73" font-size="9" style="fill:#9fb3d6">filtres</text>';
+    el('donut').innerHTML=s+'<text x="60" y="58" font-size="18" font-weight="700">'+fmt(tot)+'</text><text x="60" y="73" font-size="9" style="fill:#9fb3d6">'+esc(T("filtres.donut.unite", "filtres"))+'</text>';
     el('leg').innerHTML=ks.map(function(k){return '<div><i style="background:'+c[k].c+'"></i><span>'+esc(k)+'</span><b>'+c[k].n+'</b></div>';}).join('');
   }
   function majSources(){var f=D.filtres||[],s=el('fsrc'),cur=s.value,seen={};f.forEach(function(x){seen[x.source]=1;});
-    s.innerHTML='<option value="">Toutes sources</option>'+Object.keys(seen).sort().map(function(k){return '<option value="'+esc(k)+'">'+esc((BADGE[k]||[k])[0])+'</option>';}).join('');s.value=cur;}
+    s.innerHTML='<option value="">'+esc(T("filtres.toutes_sources", "Toutes sources"))+'</option>'+Object.keys(seen).sort().map(function(k){return '<option value="'+esc(k)+'">'+esc((BADGE[k]||[k])[0])+'</option>';}).join('');s.value=cur;}
   function listeFiltres(){
-    var f=D.filtres;if(!f){el('filtres').innerHTML='<div class="vide">Session requise : aucune donnée.</div>';el('nbFiltres').textContent='';return;}
+    var f=D.filtres;if(!f){el('filtres').innerHTML='<div class="vide">'+esc(T("filtres.session_aucune", "Session requise : aucune donnée."))+'</div>';el('nbFiltres').textContent='';return;}
     majSources();
     var t=el('q').value.trim().toLowerCase(),sr=el('fsrc').value,et=el('fetat').value;
     var r=f.filter(function(x){return (!t||String(x.pattern).toLowerCase().indexOf(t)>=0)&&(!sr||x.source===sr)&&(!et||(et==='on')===(x.enabled!==false));});
     el('nbFiltres').textContent=r.length+' / '+f.length;
-    if(!r.length){el('filtres').innerHTML='<div class="vide">'+(f.length?'Aucun filtre ne correspond.':'Aucun host bypassé.')+'</div>';return;}
+    if(!r.length){el('filtres').innerHTML='<div class="vide">'+(f.length?T("filtres.aucun_correspond", "Aucun filtre ne correspond."):T("filtres.aucun_bypass", "Aucun host bypassé."))+'</div>';return;}
     el('filtres').innerHTML=r.map(function(x){
       var en=x.enabled!==false,b=BADGE[x.source]||[x.source||'—','#6f84a8'],p=esc(x.pattern);
-      var h='<div class="lg'+(en?'':' inactif')+'"><input type="checkbox" '+(en?'checked ':'')+'data-a="toggle" data-p="'+p+'" title="appliqué ? (décocher = présent mais non appliqué)" aria-label="Appliquer '+p+'"><div style="min-width:0"><code title="'+p+'">'+p+'</code><div class="meta"><span class="pastille src">'+esc(b[0])+'</span><span class="pastille '+(en?'on':'off')+'">'+(en?'APPLIQUÉ':'DÉSACTIVÉ')+'</span><span class="pastille tor" title="refusé à l’exposition Tor">🧅 Tor-exclu</span></div></div>'
-        +'<div class="act"><button type="button" class="dang" data-a="del" data-p="'+p+'" title="'+(x.editable?'supprimer':'seed paquet : sera désactivé (non supprimable)')+'">🗑</button></div>';
-      if(confirmation&&confirmation.k==='del'&&confirmation.p===x.pattern)h+='<div class="conf">Supprimer / désactiver « '+p+' » ? <button type="button" class="dang" data-a="del-ok" data-p="'+p+'">Confirmer</button><button type="button" data-a="annule">Annuler</button></div>';
+      var h='<div class="lg'+(en?'':' inactif')+'"><input type="checkbox" '+(en?'checked ':'')+'data-a="toggle" data-p="'+p+'" title="'+esc(T("filtres.case.t", "appliqué ? (décocher = présent mais non appliqué)"))+'" aria-label="'+esc(T("filtres.case.aria", "Appliquer {p}", {p:x.pattern}))+'"><div style="min-width:0"><code title="'+p+'">'+p+'</code><div class="meta"><span class="pastille src">'+esc(b[0])+'</span><span class="pastille '+(en?'on':'off')+'">'+(en?esc(T("filtres.pastille.applique", "APPLIQUÉ")):esc(T("filtres.pastille.desactive", "DÉSACTIVÉ")))+'</span><span class="pastille tor" title="'+esc(T("filtres.tor.t", "refusé à l’exposition Tor"))+'">'+esc(T("filtres.tor", "🧅 Tor-exclu"))+'</span></div></div>'
+        +'<div class="act"><button type="button" class="dang" data-a="del" data-p="'+p+'" title="'+esc(x.editable?T("filtres.supprimer", "supprimer"):T("filtres.seed_t", "seed paquet : sera désactivé (non supprimable)"))+'">🗑</button></div>';
+      if(confirmation&&confirmation.k==='del'&&confirmation.p===x.pattern)h+='<div class="conf">'+esc(T("filtres.conf.supprimer", "Supprimer / désactiver « {p} » ?", {p:x.pattern}))+' <button type="button" class="dang" data-a="del-ok" data-p="'+p+'">'+esc(T("filtres.confirmer", "Confirmer"))+'</button><button type="button" data-a="annule">'+esc(T("filtres.annuler", "Annuler"))+'</button></div>';
       return h+'</div>';}).join('');
   }
   function listeSplice(){
-    var s=D.splice;if(!s){el('splice').innerHTML='<div class="vide">Session requise : aucune donnée.</div>';return;}
-    if(!s.length){el('splice').innerHTML='<div class="vide">Aucun hôte whitelisté.</div>';return;}
-    el('splice').innerHTML=s.map(function(h){var p=esc(h),h2='<div class="lg" style="grid-template-columns:minmax(0,1fr) auto"><code title="'+p+'">'+p+'</code><div class="act"><button type="button" data-a="srm" data-p="'+p+'" title="Re-soumettre à l’analyse MITM">✕ de-whitelist</button></div>';
-      if(confirmation&&confirmation.k==='srm'&&confirmation.p===h)h2+='<div class="conf">Re-soumettre « '+p+' » à l’analyse MITM ? <button type="button" class="dang" data-a="srm-ok" data-p="'+p+'">Confirmer</button><button type="button" data-a="annule">Annuler</button></div>';
+    var s=D.splice;if(!s){el('splice').innerHTML='<div class="vide">'+esc(T("filtres.session_aucune", "Session requise : aucune donnée."))+'</div>';return;}
+    if(!s.length){el('splice').innerHTML='<div class="vide">'+esc(T("filtres.aucun_hote", "Aucun hôte whitelisté."))+'</div>';return;}
+    el('splice').innerHTML=s.map(function(h){var p=esc(h),h2='<div class="lg" style="grid-template-columns:minmax(0,1fr) auto"><code title="'+p+'">'+p+'</code><div class="act"><button type="button" data-a="srm" data-p="'+p+'" title="'+esc(T("filtres.srm.t", "Re-soumettre à l’analyse MITM"))+'">'+esc(T("filtres.srm", "✕ de-whitelist"))+'</button></div>';
+      if(confirmation&&confirmation.k==='srm'&&confirmation.p===h)h2+='<div class="conf">'+esc(T("filtres.conf.srm", "Re-soumettre « {p} » à l’analyse MITM ?", {p:h}))+' <button type="button" class="dang" data-a="srm-ok" data-p="'+p+'">'+esc(T("filtres.confirmer", "Confirmer"))+'</button><button type="button" data-a="annule">'+esc(T("filtres.annuler", "Annuler"))+'</button></div>';
       return h2+'</div>';}).join('');
   }
   function listeCands(){
-    var c=D.cands;if(!c){el('cands').innerHTML='<div class="vide">Session requise : aucune donnée.</div>';return;}
-    if(!c.length){el('cands').innerHTML='<div class="vide">Aucune proposition.</div>';return;}
-    el('cands').innerHTML=c.map(function(x){var p=esc(x.host);return '<div class="lg" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><code title="'+p+'">'+p+'</code><div class="meta"><span>'+(x.hits==null?'—':fmt(x.hits))+'× rejet cert</span></div></div><div class="act"><button type="button" class="ok" data-a="promote" data-p="'+p+'">✅ whitelist</button><button type="button" data-a="ignore" data-p="'+p+'">🚫 ignorer</button></div></div>';}).join('');
+    var c=D.cands;if(!c){el('cands').innerHTML='<div class="vide">'+esc(T("filtres.session_aucune", "Session requise : aucune donnée."))+'</div>';return;}
+    if(!c.length){el('cands').innerHTML='<div class="vide">'+esc(T("filtres.aucune_proposition", "Aucune proposition."))+'</div>';return;}
+    el('cands').innerHTML=c.map(function(x){var p=esc(x.host);return '<div class="lg" style="grid-template-columns:minmax(0,1fr) auto"><div style="min-width:0"><code title="'+p+'">'+p+'</code><div class="meta"><span>'+esc(T("filtres.rejets", "{n}× rejet cert", {n:x.hits==null?'—':fmt(x.hits)}))+'</span></div></div><div class="act"><button type="button" class="ok" data-a="promote" data-p="'+p+'">'+esc(T("filtres.promouvoir", "✅ whitelist"))+'</button><button type="button" data-a="ignore" data-p="'+p+'">'+esc(T("filtres.ignorer", "🚫 ignorer"))+'</button></div></div>';}).join('');
   }
 
   // ── données ──
@@ -191,30 +194,30 @@
   function hdr(ct){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;if(ct)h['Content-Type']='application/json';return h;}
   function jget(u){return fetch(API+u,{headers:hdr(),credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
   function charge(){
-    if(DEMOMODE){D={demo:true,filtres:DEMO.filtres.slice(),splice:DEMO.splice.slice(),cands:DEMO.cands.slice()};el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});rend();return;}
+    if(DEMOMODE){D={demo:true,filtres:DEMO.filtres.slice(),splice:DEMO.splice.slice(),cands:DEMO.cands.slice()};el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});rend();return;}
     Promise.all([jget('/admin/filter-control/list'),jget('/admin/splice-whitelist/list'),jget('/admin/splice-whitelist/candidates')]).then(function(r){
       var f=r[0]&&(r[0].hosts||(Array.isArray(r[0])?r[0]:null));
       D={demo:false,filtres:f?f.map(function(h){return typeof h==='string'?{pattern:h,source:'',enabled:true,editable:false}:{pattern:h.pattern||h.host||'',source:h.source||'',enabled:h.enabled!==false,editable:!!h.editable};}):null,
          splice:r[1]&&r[1].hosts||null,cands:r[2]&&r[2].candidates||null};
-      el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+      el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
       rend();});
   }
   function msg(id,t,ok){var m=el(id);m.textContent=t;m.className='msg '+(ok?'v':'e');}
   // Écritures : mêmes routes, mêmes corps (JSON), mêmes en-têtes que l'ancien onglet.
   function post(u,body){return fetch(API+u,{method:'POST',credentials:'same-origin',headers:hdr(true),body:JSON.stringify(body)});}
-  function interdit(id){if(DEMOMODE){msg(id,'Démonstration : aucune écriture.',false);return true;}return false;}
+  function interdit(id){if(DEMOMODE){msg(id,T("filtres.demo_ecriture", "Démonstration : aucune écriture."),false);return true;}return false;}
   function toggle(cb){
     if(interdit('msgF')){cb.checked=!cb.checked;return;}
     var pattern=cb.getAttribute('data-p');
-    post('/admin/filter-control/toggle',{pattern:pattern}).then(function(r){if(!r.ok){cb.checked=!cb.checked;msg('msgF','Échec (HTTP '+r.status+').',false);return;}msg('msgF','Filtre mis à jour.',true);charge();}).catch(function(){cb.checked=!cb.checked;msg('msgF','Échec : réseau.',false);});
+    post('/admin/filter-control/toggle',{pattern:pattern}).then(function(r){if(!r.ok){cb.checked=!cb.checked;msg('msgF',T("filtres.echec_http", "Échec (HTTP {n}).", {n:r.status}),false);return;}msg('msgF',T("filtres.maj", "Filtre mis à jour."),true);charge();}).catch(function(){cb.checked=!cb.checked;msg('msgF',T("filtres.echec_reseau", "Échec : réseau."),false);});
   }
   function supprimer(pattern){
     if(interdit('msgF'))return;
-    post('/admin/filter-control/delete',{pattern:pattern}).then(function(r){if(!r.ok){msg('msgF','Échec (HTTP '+r.status+').',false);return;}msg('msgF','Supprimé / désactivé.',true);charge();}).catch(function(){msg('msgF','Échec : réseau.',false);});
+    post('/admin/filter-control/delete',{pattern:pattern}).then(function(r){if(!r.ok){msg('msgF',T("filtres.echec_http", "Échec (HTTP {n}).", {n:r.status}),false);return;}msg('msgF',T("filtres.supprime", "Supprimé / désactivé."),true);charge();}).catch(function(){msg('msgF',T("filtres.echec_reseau", "Échec : réseau."),false);});
   }
   function sp(u,host,id,okt){
     if(interdit(id))return;
-    post(u,{host:host}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d||d.ok===false){msg(id,'Refusé : hôte invalide (DNS nu requis, ex : openai.com) ou accès interdit.',false);return;}msg(id,okt,true);charge();}).catch(function(){msg(id,'Échec : réseau.',false);});
+    post(u,{host:host}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d||d.ok===false){msg(id,T("filtres.refuse", "Refusé : hôte invalide (DNS nu requis, ex : openai.com) ou accès interdit."),false);return;}msg(id,okt,true);charge();}).catch(function(){msg(id,T("filtres.echec_reseau", "Échec : réseau."),false);});
   }
   function agir(e){
     var t=e.target.closest('[data-a]');if(!t)return;var a=t.getAttribute('data-a'),p=t.getAttribute('data-p');
@@ -223,20 +226,20 @@
     else if(a==='srm'){confirmation={k:'srm',p:p};listeSplice();hauteur();}
     else if(a==='annule'){confirmation=null;listeFiltres();listeSplice();hauteur();}
     else if(a==='del-ok'){confirmation=null;supprimer(p);}
-    else if(a==='srm-ok'){confirmation=null;sp('/admin/splice-whitelist/json-remove',p,'msgS','Hôte re-soumis à l’analyse.');}
-    else if(a==='promote')sp('/admin/splice-whitelist/promote',p,'msgC','Hôte whitelisté.');
-    else if(a==='ignore')sp('/admin/splice-whitelist/ignore',p,'msgC','Proposition ignorée.');
+    else if(a==='srm-ok'){confirmation=null;sp('/admin/splice-whitelist/json-remove',p,'msgS',T("filtres.resoumis", "Hôte re-soumis à l’analyse."));}
+    else if(a==='promote')sp('/admin/splice-whitelist/promote',p,'msgC',T("filtres.whiteliste", "Hôte whitelisté."));
+    else if(a==='ignore')sp('/admin/splice-whitelist/ignore',p,'msgC',T("filtres.ignoree", "Proposition ignorée."));
   }
   el('cadre').addEventListener('click',agir);
   el('cadre').addEventListener('change',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-a')==='toggle')toggle(e.target);});
-  el('ajout').addEventListener('click',function(){var h=el('hote').value.trim().toLowerCase();if(!h){msg('msgS','Saisis un hôte.',false);return;}
+  el('ajout').addEventListener('click',function(){var h=el('hote').value.trim().toLowerCase();if(!h){msg('msgS',T("filtres.saisis", "Saisis un hôte."),false);return;}
     if(interdit('msgS'))return;
-    post('/admin/splice-whitelist/json-add',{host:h}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d||!d.ok){msg('msgS','Hôte invalide (DNS nu requis, ex : openai.com).',false);return;}el('hote').value='';msg('msgS','Hôte whitelisté.',true);charge();}).catch(function(){msg('msgS','Échec : réseau.',false);});});
+    post('/admin/splice-whitelist/json-add',{host:h}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d||!d.ok){msg('msgS',T("filtres.invalide", "Hôte invalide (DNS nu requis, ex : openai.com)."),false);return;}el('hote').value='';msg('msgS',T("filtres.whiteliste", "Hôte whitelisté."),true);charge();}).catch(function(){msg('msgS',T("filtres.echec_reseau", "Échec : réseau."),false);});});
   ['q','fsrc','fetat'].forEach(function(i){el(i).addEventListener('input',function(){listeFiltres();hauteur();});});
   el('rafraichir').addEventListener('click',charge);
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxToolboxVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'filtres'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(el('cadre'));
-  charge();
+  (window.sbxI18n?window.sbxI18n.charger("toolbox").catch(function(){}):Promise.resolve()).then(charge);
   if(!DEMOMODE)setInterval(function(){
     var ae=document.activeElement,saisie=ae&&(ae.tagName==='INPUT'&&ae.type!=='checkbox'||ae.tagName==='SELECT');
     if(document.hidden||confirmation||saisie)return;charge();},20000);

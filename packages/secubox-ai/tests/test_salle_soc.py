@@ -36,7 +36,7 @@ def _fonction(source, nom):
 
 def test_salle_premier_onglet_et_par_defaut(html):
     declares = re.search(r"var ONGLETS\s*=\s*\[(.*?)\];", html, re.S).group(1)
-    onglets = re.findall(r"\['([a-z]+)',\s*'[^']+'\]", declares)
+    onglets = re.findall(r"\['([a-z]+)',\s*T\(\"[a-z.]+\", \"[^\"]+\"\)\]", declares)   # i18n #4345
     assert onglets[0] == "salle" and "essai" in onglets
     assert re.findall(r'<section data-o="([a-z]+)"', html)[0] == "salle"
     assert "? q.get('onglet') : 'salle');" in html
@@ -74,7 +74,7 @@ def test_mouvement_reduit_sans_animation(html):
 
 def test_donnee_absente_dite(html):
     s = _script(html)
-    assert "S_ND = 'relevé indisponible'" in s
+    assert 'S_ND = T("releve.indisponible", "relevé indisponible")' in s   # i18n #4345
     # le mode SADE vient de /veille/etat ; absent = relevé indisponible, jamais un texte en dur
     assert "v.sade_mode" in _fonction(s, "sKpis")
     assert "aucune route ne le relève" not in s

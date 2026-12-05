@@ -386,7 +386,7 @@ NOW = int(time.time())
 
 
 def test_page_statique():
-    assert len(re.findall(r"<script(?! src=\"/shared/dernier-releve\.js\")", PAGE)) == 1 and "<link" not in PAGE and "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in PAGE
+    assert len(re.findall(r"<script(?! src=\"/shared/(?:dernier-releve|i18n)\.js\")", PAGE)) == 1 and "<link" not in PAGE and "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in PAGE
     for interdit in ("innerHTML", "insertAdjacentHTML", "document.write", "eval(", "confirm(", "alert(", "prompt(", "POST", "scrollHeight", "100vh", "lorem"):
         assert interdit not in PAGE, interdit
     assert "'/api/v1/soc/situations'" in PAGE and "onglet:'situations'" in PAGE

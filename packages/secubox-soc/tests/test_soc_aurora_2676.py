@@ -19,7 +19,7 @@ ROUTES_LUES = ["/waf/stats", "/waf/alerts?aggregate=true&limit=400", "/waf/campa
 
 def test_page_autonome_sans_dialogue_natif_ni_innerhtml():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert "<script src=" not in SRC and not re.search(r"(src|href)=[\"']https?://|@import|fonts\.googleapis", SRC)
+    assert "<script src=" not in SRC.replace('<script src="/shared/i18n.js"></script>', '') and not re.search(r"(src|href)=[\"']https?://|@import|fonts\.googleapis", SRC)
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "hybrid-"):
         assert interdit not in SRC
     assert "lorem" not in SRC.lower() and "sbxVue" in SRC and 'onglet: "soc"' in SRC
