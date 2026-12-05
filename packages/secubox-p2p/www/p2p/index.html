@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Hub P2P</title>
+    <title data-i18n="titre">SecuBox — Hub P2P</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -88,75 +89,75 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.4"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="4.5" cy="18" r="1.8"/><circle cx="19.5" cy="18" r="1.8"/><path d="M10 10.7 5.9 7.2M14 10.7l4.1-3.5M10 13.3l-4.1 3.5M14 13.3l4.1 3.5"/></svg>
-                <div><h1>Hub P2P</h1><small>Maillage, pairs et services fédérés</small></div>
+                <div><h1 data-i18n="entete">Hub P2P</h1><small data-i18n="sous_titre">Maillage, pairs et services fédérés</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
         <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Pairs configurés sur le maillage WireGuard (ce nœud exclu)."><span class="l">Pairs</span><span class="v" id="tPairs">—</span><span class="s" id="sPairs">configurés</span></div>
-            <div class="tuile ok" id="cVivants" title="Pairs dont la dernière poignée de main WireGuard est récente. Configuré ne veut pas dire vivant : si la mesure manque, la tuile reste à « — »."><span class="l">Pairs vivants</span><span class="v" id="tVivants">—</span><span class="s" id="sVivants">poignée de main récente</span></div>
-            <div class="tuile cy" title="Services du catalogue de l’annuaire fusionnés avec les services locaux."><span class="l">Services</span><span class="v" id="tServices">—</span><span class="s">dans le catalogue</span></div>
-            <div class="tuile hors" id="cMenaces" title="Adresses signalées et partagées par le maillage."><span class="l">Menaces partagées</span><span class="v" id="tMenaces">—</span><span class="s">adresses signalées</span></div>
-            <div class="tuile cy" title="Rôle de ce nœud dans le lien maître (master-link)."><span class="l">Rôle</span><span class="v" id="tRole">—</span><span class="s" id="sRole">lien maître</span></div>
+            <div class="tuile cy" title="Pairs configurés sur le maillage WireGuard (ce nœud exclu)." data-i18n-attr="title:t.pairs.t"><span class="l" data-i18n="pairs">Pairs</span><span class="v" id="tPairs">—</span><span class="s" id="sPairs" data-i18n="t.pairs.s">configurés</span></div>
+            <div class="tuile ok" id="cVivants" title="Pairs dont la dernière poignée de main WireGuard est récente. Configuré ne veut pas dire vivant : si la mesure manque, la tuile reste à « — »." data-i18n-attr="title:t.vivants.t"><span class="l" data-i18n="t.vivants">Pairs vivants</span><span class="v" id="tVivants">—</span><span class="s" id="sVivants" data-i18n="t.vivants.s">poignée de main récente</span></div>
+            <div class="tuile cy" title="Services du catalogue de l’annuaire fusionnés avec les services locaux." data-i18n-attr="title:t.services.t"><span class="l" data-i18n="services">Services</span><span class="v" id="tServices">—</span><span class="s" data-i18n="t.services.s">dans le catalogue</span></div>
+            <div class="tuile hors" id="cMenaces" title="Adresses signalées et partagées par le maillage." data-i18n-attr="title:t.menaces.t"><span class="l" data-i18n="t.menaces">Menaces partagées</span><span class="v" id="tMenaces">—</span><span class="s" data-i18n="t.menaces.s">adresses signalées</span></div>
+            <div class="tuile cy" title="Rôle de ce nœud dans le lien maître (master-link)." data-i18n-attr="title:t.role.t"><span class="l" data-i18n="role">Rôle</span><span class="v" id="tRole">—</span><span class="s" id="sRole" data-i18n="t.role.s">lien maître</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections du hub P2P">
-            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu">Aperçu</button>
-            <button type="button" role="tab" id="o-pairs" data-t="pairs" aria-selected="false" aria-controls="t-pairs">Pairs</button>
-            <button type="button" role="tab" id="o-services" data-t="services" aria-selected="false" aria-controls="t-services">Services</button>
-            <button type="button" role="tab" id="o-maillage" data-t="maillage" aria-selected="false" aria-controls="t-maillage">Maillage</button>
-            <button type="button" role="tab" id="o-menaces" data-t="menaces" aria-selected="false" aria-controls="t-menaces">Menaces</button>
+        <div class="onglets" role="tablist" aria-label="Sections du hub P2P" data-i18n-attr="aria-label:onglets">
+            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu" data-i18n="o.apercu">Aperçu</button>
+            <button type="button" role="tab" id="o-pairs" data-t="pairs" aria-selected="false" aria-controls="t-pairs" data-i18n="pairs">Pairs</button>
+            <button type="button" role="tab" id="o-services" data-t="services" aria-selected="false" aria-controls="t-services" data-i18n="services">Services</button>
+            <button type="button" role="tab" id="o-maillage" data-t="maillage" aria-selected="false" aria-controls="t-maillage" data-i18n="o.maillage">Maillage</button>
+            <button type="button" role="tab" id="o-menaces" data-t="menaces" aria-selected="false" aria-controls="t-menaces" data-i18n="o.menaces">Menaces</button>
         </div>
 
         <section id="t-apercu" role="tabpanel" aria-labelledby="o-apercu" class="grille">
-            <div class="pan"><h3>Ce nœud</h3>
-                <dl class="kv"><dt>Nom</dt><dd id="kNom">—</dd><dt>Identifiant</dt><dd class="mono" id="kId">—</dd><dt>Adresse LAN</dt><dd id="kLan">—</dd><dt>Adresse WAN</dt><dd id="kWan">—</dd><dt>Version</dt><dd id="kVer">—</dd></dl></div>
-            <div class="pan"><h3>Lien maître <i>master-link</i></h3>
-                <dl class="kv"><dt>Rôle</dt><dd id="kRole">—</dd><dt>Profondeur</dt><dd id="kProf">—</dd><dt>Amont</dt><dd id="kAmont">—</dd><dt>Terme</dt><dd id="kTerme">—</dd><dt>Maître élu</dt><dd class="mono" id="kMaitre">—</dd><dt>Pairs DHT</dt><dd id="kDht">—</dd></dl>
-                <p class="note">Terme et maître élu viennent de l’élection du lien maître ; « — » si elle est désactivée.</p></div>
-            <div class="pan" style="grid-column:1/-1"><h3>Ce que cette page ne montre pas</h3>
-                <p class="note" style="margin:0">L’API P2P ne fournit ni historique d’activité ni latence mesurée : ces colonnes restent à « — » plutôt qu’inventées. Le statut d’un pair vient de la dernière poignée de main WireGuard.</p></div>
+            <div class="pan"><h3 data-i18n="ce_noeud">Ce nœud</h3>
+                <dl class="kv"><dt data-i18n="k.nom">Nom</dt><dd id="kNom">—</dd><dt data-i18n="k.id">Identifiant</dt><dd class="mono" id="kId">—</dd><dt data-i18n="k.lan">Adresse LAN</dt><dd id="kLan">—</dd><dt data-i18n="k.wan">Adresse WAN</dt><dd id="kWan">—</dd><dt data-i18n="k.version">Version</dt><dd id="kVer">—</dd></dl></div>
+            <div class="pan"><h3><span data-i18n="t.role.s2">Lien maître</span> <i>master-link</i></h3>
+                <dl class="kv"><dt data-i18n="role">Rôle</dt><dd id="kRole">—</dd><dt data-i18n="k.prof">Profondeur</dt><dd id="kProf">—</dd><dt data-i18n="k.amont">Amont</dt><dd id="kAmont">—</dd><dt data-i18n="k.terme">Terme</dt><dd id="kTerme">—</dd><dt data-i18n="k.maitre">Maître élu</dt><dd class="mono" id="kMaitre">—</dd><dt data-i18n="k.dht">Pairs DHT</dt><dd id="kDht">—</dd></dl>
+                <p class="note" data-i18n="note.terme">Terme et maître élu viennent de l’élection du lien maître ; « — » si elle est désactivée.</p></div>
+            <div class="pan" style="grid-column:1/-1"><h3 data-i18n="pas_montre">Ce que cette page ne montre pas</h3>
+                <p class="note" style="margin:0" data-i18n="note.pas_montre">L’API P2P ne fournit ni historique d’activité ni latence mesurée : ces colonnes restent à « — » plutôt qu’inventées. Le statut d’un pair vient de la dernière poignée de main WireGuard.</p></div>
         </section>
 
         <section id="t-pairs" role="tabpanel" aria-labelledby="o-pairs" hidden>
-            <div class="pan"><h3>Pairs <i id="nPairs"></i><button class="btn prim sm" id="addPair" type="button">+ Ajouter un pair</button></h3>
+            <div class="pan"><h3><span data-i18n="pairs">Pairs</span> <i id="nPairs"></i><button class="btn prim sm" id="addPair" type="button" data-i18n="ajouter_pair">+ Ajouter un pair</button></h3>
                 <div id="rPairs" class="retour" hidden></div>
                 <form class="saisie" id="fPair" hidden>
-                    <label>Adresse du pair<input name="address" placeholder="192.0.2.10:8080" required></label>
-                    <label>Identifiant (facultatif)<input name="peer_id" placeholder="généré si vide"></label>
-                    <label>Description<input name="description" placeholder="Serveur maison"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Ajouter</button><button class="btn" type="button" data-ferme="fPair">Annuler</button></div>
+                    <label><span data-i18n="f.adresse">Adresse du pair</span><input name="address" placeholder="192.0.2.10:8080" required></label>
+                    <label><span data-i18n="f.id">Identifiant (facultatif)</span><input name="peer_id" placeholder="généré si vide" data-i18n-attr="placeholder:f.id.p"></label>
+                    <label><span data-i18n="f.desc">Description</span><input name="description" placeholder="Serveur maison" data-i18n-attr="placeholder:f.desc.p"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="ajouter">Ajouter</button><button class="btn" type="button" data-ferme="fPair" data-i18n="annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Pair</th><th>Adresse</th><th>État</th><th>Latence</th><th>Dernière poignée de main</th><th>Actions</th></tr></thead><tbody id="bPairs"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.pair">Pair</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.etat">État</th><th data-i18n="col.latence">Latence</th><th data-i18n="col.poignee">Dernière poignée de main</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bPairs"></tbody></table></div></div>
         </section>
 
         <section id="t-services" role="tabpanel" aria-labelledby="o-services" hidden>
-            <div class="pan"><h3>Registre de services <i id="nServ"></i><button class="btn sm" id="autoReg" type="button">Tout enregistrer</button><button class="btn prim sm" id="addServ" type="button" style="margin-left:0">+ Enregistrer un service</button></h3>
+            <div class="pan"><h3><span data-i18n="registre">Registre de services</span> <i id="nServ"></i><button class="btn sm" id="autoReg" type="button" data-i18n="tout_enregistrer">Tout enregistrer</button><button class="btn prim sm" id="addServ" type="button" style="margin-left:0" data-i18n="ajouter_service">+ Enregistrer un service</button></h3>
                 <div id="rServ" class="retour" hidden></div>
                 <form class="saisie" id="fServ" hidden>
-                    <label>Nom du service<input name="name" placeholder="mon-service" required></label>
-                    <label>Type<select name="type"><option value="http">HTTP</option><option value="tcp">TCP</option><option value="udp">UDP</option><option value="grpc">gRPC</option></select></label>
+                    <label><span data-i18n="f.nom_service">Nom du service</span><input name="name" placeholder="mon-service" required></label>
+                    <label><span data-i18n="col.type">Type</span><select name="type"><option value="http">HTTP</option><option value="tcp">TCP</option><option value="udp">UDP</option><option value="grpc">gRPC</option></select></label>
                     <label>Port<input name="port" type="number" min="1" max="65535" placeholder="8080" required></label>
-                    <label>Description<input name="description" placeholder="Description"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Enregistrer</button><button class="btn" type="button" data-ferme="fServ">Annuler</button></div>
+                    <label><span data-i18n="f.desc">Description</span><input name="description" placeholder="Description" data-i18n-attr="placeholder:f.desc"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="enregistrer">Enregistrer</button><button class="btn" type="button" data-ferme="fServ" data-i18n="annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Service</th><th>Type</th><th>Fournisseur</th><th>Port</th><th>État</th><th>Actions</th></tr></thead><tbody id="bServ"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.type">Type</th><th data-i18n="col.fournisseur">Fournisseur</th><th>Port</th><th data-i18n="col.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bServ"></tbody></table></div></div>
         </section>
 
         <section id="t-maillage" role="tabpanel" aria-labelledby="o-maillage" hidden>
-            <div class="pan"><h3>Carte du maillage <i id="nMaillage"></i></h3>
-                <svg class="carte" id="carte" viewBox="0 0 640 400" role="img" aria-label="Carte du maillage : ce nœud au centre, ses pairs autour"></svg>
-                <p class="note">Étoile centrée sur ce nœud : les liens sont ceux de ce nœud vers chaque pair (topologie en étoile). Vert = poignée de main récente, rouge = pair sans poignée de main, gris = vivacité inconnue.</p></div>
+            <div class="pan"><h3><span data-i18n="carte">Carte du maillage</span> <i id="nMaillage"></i></h3>
+                <svg class="carte" id="carte" viewBox="0 0 640 400" role="img" aria-label="Carte du maillage : ce nœud au centre, ses pairs autour" data-i18n-attr="aria-label:carte.a"></svg>
+                <p class="note" data-i18n="note.carte">Étoile centrée sur ce nœud : les liens sont ceux de ce nœud vers chaque pair (topologie en étoile). Vert = poignée de main récente, rouge = pair sans poignée de main, gris = vivacité inconnue.</p></div>
         </section>
 
         <section id="t-menaces" role="tabpanel" aria-labelledby="o-menaces" hidden>
-            <div class="pan"><h3>Renseignement sur les menaces <i id="nMen"></i></h3>
-                <div class="tab"><table><thead><tr><th>Adresse</th><th>Gravité</th><th>Motif</th><th>Signalé par</th><th>Date</th></tr></thead><tbody id="bMen"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="renseignement">Renseignement sur les menaces</span> <i id="nMen"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.gravite">Gravité</th><th data-i18n="col.motif">Motif</th><th data-i18n="col.signale">Signalé par</th><th data-i18n="col.date">Date</th></tr></thead><tbody id="bMen"></tbody></table></div></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -167,6 +168,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/p2p';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -193,22 +196,22 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo_inerte", "Démonstration : action inerte.") : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable")); }
 
         function quand(ts) {
             if (ts === null || ts === undefined || ts === '') return '—';
             const d = typeof ts === 'number' ? new Date(ts < 1e12 ? ts * 1000 : ts) : new Date(ts);
             if (isNaN(d)) return '—';
             const s = Math.round((Date.now() - d.getTime()) / 1000);
-            if (s >= 0 && s < 90) return 'il y a ' + s + ' s';
-            if (s >= 0 && s < 5400) return 'il y a ' + Math.round(s / 60) + ' min';
-            return d.toLocaleString('fr-FR');
+            if (s >= 0 && s < 90) return T("il_y_a_s", "il y a {n} s", { n: s });
+            if (s >= 0 && s < 5400) return T("il_y_a_min", "il y a {n} min", { n: Math.round(s / 60) });
+            return d.toLocaleString(LOCALE());
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function etatPair(p) {
-            if (p.status === 'online') return ['ok', 'EN LIGNE'];
-            if (p.status === 'offline') return ['hors', 'HORS LIGNE'];
-            return ['', 'INCONNU'];
+            if (p.status === 'online') return ['ok', T("e.en_ligne", "EN LIGNE")];
+            if (p.status === 'offline') return ['hors', T("e.hors_ligne", "HORS LIGNE")];
+            return ['', T("e.inconnu", "INCONNU")];
         }
 
         function demoData() {
@@ -242,7 +245,7 @@
             MESH = val(3); const m = val(4); MEN = (m && typeof m.threats === 'object' && m.threats) ? m.threats : {};
             TOPO = val(5); DHT = val(6);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le hub P2P (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("lecture_ko", "Impossible de lire le hub P2P (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -251,20 +254,20 @@
             $('session').hidden = SESSION_OK;
             const s = STATUT;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif' + (s.online ? '' : ' hors'); etat.textContent = s.online ? 'EN LIGNE' : 'HORS LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("e.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("e.hors_ligne", "HORS LIGNE"); }
+            else { etat.className = 'actif' + (s.online ? '' : ' hors'); etat.textContent = s.online ? T("e.en_ligne", "EN LIGNE") : T("e.hors_ligne", "HORS LIGNE"); }
             const nb = x => (x === null || x === undefined) ? '—' : x;
             $('tPairs').textContent = s ? nb(s.total_peers) : '—';
             const mesure = s && s.liveness !== 'unavailable';
             $('tVivants').textContent = s && mesure ? nb(s.active_peers) : '—';
-            $('sVivants').textContent = s && !mesure ? 'mesure indisponible' : 'poignée de main récente';
+            $('sVivants').textContent = s && !mesure ? T("mesure_indispo", "mesure indisponible") : T("t.vivants.s", "poignée de main récente");
             $('cVivants').className = 'tuile ' + (s && mesure && s.total_peers && s.active_peers < s.total_peers ? 'att' : 'ok');
             $('tServices').textContent = s ? nb(s.service_count) : '—';
             $('tMenaces').textContent = s ? nb(s.threat_count) : '—';
             const role = TOPO && TOPO.enabled ? TOPO.self_role : (s && s.master_link ? s.master_link.role : null);
-            $('tRole').textContent = role ? (role === 'master' ? (!(TOPO && TOPO.enabled) && !(PAIRS && PAIRS.length) ? 'Autonome' : 'Maître') : role === 'satellite' ? 'Satellite' : role) : '—';
-            $('sRole').textContent = TOPO && TOPO.enabled ? 'élu (master-link)' : 'configuré';
+            $('tRole').textContent = role ? (role === 'master' ? (!(TOPO && TOPO.enabled) && !(PAIRS && PAIRS.length) ? T("r.autonome", "Autonome") : T("r.maitre", "Maître")) : role === 'satellite' ? T("r.satellite", "Satellite") : role) : '—';
+            $('sRole').textContent = TOPO && TOPO.enabled ? T("r.elu", "élu (master-link)") : T("r.configure", "configuré");
             // Aperçu
             $('kNom').textContent = tiret(s && s.hostname); $('kId').textContent = tiret(s && s.node_id); $('kLan').textContent = tiret(s && s.lan_ip);
             $('kWan').textContent = tiret(s && s.wan_ip); $('kVer').textContent = tiret(s && s.version);
@@ -274,16 +277,16 @@
             $('kTerme').textContent = tiret(t && t.term); $('kMaitre').textContent = t && t.master ? String(t.master).slice(0, 16) : '—';
             $('kDht').textContent = DHT && DHT.enabled ? (DHT.peers || []).length : '—';
             rendrePairs(); rendreServices(); rendreCarte(); rendreMenaces();
-            const d = new Date(); $('maj').textContent = 'Relevé ' + d.toLocaleTimeString('fr-FR');
+            const d = new Date(); $('maj').textContent = T("releve", "Relevé {h}", { h: d.toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
         function confirmation(cell, genre, cle, libelle, fn) {
             if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === cle) {
-                cell.appendChild(el('span', 'note', libelle + ' ?'));
-                cell.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
-                cell.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                cell.appendChild(el('span', 'note', T("question", "{l} ?", { l: libelle })));
+                cell.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
+                cell.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             } else {
                 cell.appendChild(btn(libelle, 'danger', () => { CONFIRM = { genre, cle }; rendre(); }));
             }
@@ -291,42 +294,42 @@
 
         function rendrePairs() {
             const tb = $('bPairs'); tb.replaceChildren();
-            $('nPairs').textContent = PAIRS.length ? PAIRS.length + ' pair' + (PAIRS.length > 1 ? 's' : '') : '';
-            if (!PAIRS.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? 'Aucun pair configuré' : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nPairs').textContent = PAIRS.length ? (PAIRS.length > 1 ? T("n_pairs", "{n} pairs", { n: PAIRS.length }) : T("n_pairs.1", "{n} pair", { n: PAIRS.length })) : '';
+            if (!PAIRS.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? T("aucun_pair", "Aucun pair configuré") : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
             PAIRS.forEach(p => {
                 const tr = el('tr'); const [c, l] = etatPair(p);
                 tr.appendChild(el('td', '', tiret(p.id || p.name)));
                 const a = el('td', 'mono', tiret(p.address)); tr.appendChild(a);
-                const e = el('td'); e.appendChild(pastille(c, l, p.status ? '' : 'Vivacité non mesurée')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(pastille(c, l, p.status ? '' : T("vivacite_non", "Vivacité non mesurée"))); tr.appendChild(e);
                 tr.appendChild(el('td', '', p.latency ? p.latency + ' ms' : '—'));
                 tr.appendChild(el('td', '', quand(p.last_seen)));
                 const act = el('td', 'act');
-                act.appendChild(btn('Sonder', '', () => sonder(p.id)));
-                confirmation(act, 'pair', p.id, 'Retirer', () => retirerPair(p.id));
+                act.appendChild(btn(T("sonder", "Sonder"), '', () => sonder(p.id)));
+                confirmation(act, 'pair', p.id, T("retirer", "Retirer"), () => retirerPair(p.id));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
 
         function rendreServices() {
             const tb = $('bServ'); tb.replaceChildren();
-            $('nServ').textContent = SERVICES.length ? SERVICES.length + ' service' + (SERVICES.length > 1 ? 's' : '') : '';
-            if (CATALOGUE_KO) { const tr = el('tr'); const td = el('td', 'vide', '⚠ Catalogue de l’annuaire indisponible — services locaux uniquement'); td.colSpan = 6; td.style.color = 'var(--orange)'; tr.appendChild(td); tb.appendChild(tr); }
-            if (!SERVICES.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? 'Aucun service dans le catalogue' : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nServ').textContent = SERVICES.length ? (SERVICES.length > 1 ? T("n_services", "{n} services", { n: SERVICES.length }) : T("n_services.1", "{n} service", { n: SERVICES.length })) : '';
+            if (CATALOGUE_KO) { const tr = el('tr'); const td = el('td', 'vide', T("catalogue_ko", "⚠ Catalogue de l’annuaire indisponible — services locaux uniquement")); td.colSpan = 6; td.style.color = 'var(--orange)'; tr.appendChild(td); tb.appendChild(tr); }
+            if (!SERVICES.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? T("aucun_service", "Aucun service dans le catalogue") : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
             SERVICES.forEach(svc => {
                 const tr = el('tr'); const st = svc.subscription_state || 'n/a';
-                const nom = el('td', '', tiret(svc.name)); if (svc.automatable) nom.appendChild(pastille('cy', 'AUTOMATISABLE', 'Activation automatique possible')); tr.appendChild(nom);
+                const nom = el('td', '', tiret(svc.name)); if (svc.automatable) nom.appendChild(pastille('cy', T("automatisable", "AUTOMATISABLE"), T("automatisable.t", "Activation automatique possible"))); tr.appendChild(nom);
                 tr.appendChild(el('td', '', tiret(svc.type)));
                 tr.appendChild(el('td', 'mono', tiret(svc.provider_label || 'local')));
                 tr.appendChild(el('td', '', svc.port != null ? svc.port : '—'));
                 const e = el('td');
-                if (svc.active) e.appendChild(pastille('ok', 'ACTIF')); else if (st === 'pending') e.appendChild(pastille('att', 'EN ATTENTE')); else e.appendChild(pastille('', st === 'n/a' || st === 'not-subscribed' ? 'INACTIF' : String(st).toUpperCase()));
+                if (svc.active) e.appendChild(pastille('ok', T("s.actif", "ACTIF"))); else if (st === 'pending') e.appendChild(pastille('att', T("s.attente", "EN ATTENTE"))); else e.appendChild(pastille('', st === 'n/a' || st === 'not-subscribed' ? T("s.inactif", "INACTIF") : String(st).toUpperCase()));
                 tr.appendChild(e);
                 const act = el('td', 'act'); const sid = svc.service_id;
-                if (svc.source === 'p2p-local') confirmation(act, 'service', svc.name, 'Retirer', () => retirerService(svc.name));
-                else if (svc.provider_label !== 'local' && st === 'not-subscribed') act.appendChild(btn('Demander l’accès', '', () => actionService(sid, 'request', 'Demande envoyée')));
-                else if (st === 'pending') act.appendChild(el('span', 'note', 'en attente d’approbation'));
-                else if (!svc.active) act.appendChild(btn('Activer', '', () => actionService(sid, 'activate', 'Service activé')));
-                else if (svc.automatable && svc.endpoint) { act.appendChild(el('span', 'mono', 'SOCKS ' + svc.endpoint)); confirmation(act, 'acces', sid, 'Révoquer l’accès', () => actionService(sid, 'revoke-access', 'Accès révoqué')); }
+                if (svc.source === 'p2p-local') confirmation(act, 'service', svc.name, T("retirer", "Retirer"), () => retirerService(svc.name));
+                else if (svc.provider_label !== 'local' && st === 'not-subscribed') act.appendChild(btn(T("demander", "Demander l’accès"), '', () => actionService(sid, 'request', T("demande_envoyee", "Demande envoyée"))));
+                else if (st === 'pending') act.appendChild(el('span', 'note', T("attente_approbation", "en attente d’approbation")));
+                else if (!svc.active) act.appendChild(btn(T("activer", "Activer"), '', () => actionService(sid, 'activate', T("service_active", "Service activé"))));
+                else if (svc.automatable && svc.endpoint) { act.appendChild(el('span', 'mono', 'SOCKS ' + svc.endpoint)); confirmation(act, 'acces', sid, T("revoquer", "Révoquer l’accès"), () => actionService(sid, 'revoke-access', T("acces_revoque", "Accès révoqué"))); }
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
@@ -338,31 +341,31 @@
             const n = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
             const noeuds = MESH && Array.isArray(MESH.nodes) ? MESH.nodes : [];
             const local = noeuds.find(x => x.is_local); const autres = noeuds.filter(x => !x.is_local);
-            $('nMaillage').textContent = noeuds.length ? noeuds.length + ' nœud' + (noeuds.length > 1 ? 's' : '') : '';
-            if (!local) { const t = n('text', { x: 320, y: 200, 'text-anchor': 'middle', class: 'sub' }); t.textContent = SESSION_OK ? 'Aucune donnée de maillage' : '—'; svg.appendChild(t); return; }
+            $('nMaillage').textContent = noeuds.length ? (noeuds.length > 1 ? T("n_noeuds", "{n} nœuds", { n: noeuds.length }) : T("n_noeuds.1", "{n} nœud", { n: noeuds.length })) : '';
+            if (!local) { const t = n('text', { x: 320, y: 200, 'text-anchor': 'middle', class: 'sub' }); t.textContent = SESSION_OK ? T("aucune_donnee", "Aucune donnée de maillage") : '—'; svg.appendChild(t); return; }
             const cx = 320, cy = 200, R = 135;
             const role = TOPO && TOPO.enabled ? TOPO.self_role : null;
             autres.forEach((p, i) => {
                 const ang = (Math.PI * 2 * i) / Math.max(autres.length, 1) - Math.PI / 2, x = cx + R * 1.35 * Math.cos(ang), y = cy + R * Math.sin(ang);
                 svg.appendChild(n('line', { x1: cx, y1: cy, x2: x, y2: y, stroke: couleurEtat(p.status), 'stroke-opacity': .5, 'stroke-width': 1.5, 'stroke-dasharray': p.status === 'online' ? '' : '4 4' }));
                 const g = n('g', {}); g.appendChild(n('circle', { cx: x, cy: y, r: 15, fill: 'rgba(18,40,78,.9)', stroke: couleurEtat(p.status), 'stroke-width': 2 }));
-                const t = n('text', { x, y: y + 31, 'text-anchor': 'middle' }); t.textContent = p.name || p.id || 'pair'; g.appendChild(t);
+                const t = n('text', { x, y: y + 31, 'text-anchor': 'middle' }); t.textContent = p.name || p.id || T("pair", "pair"); g.appendChild(t);
                 if (p.address) { const s = n('text', { x, y: y + 44, 'text-anchor': 'middle', class: 'sub' }); s.textContent = p.address; g.appendChild(s); }
                 svg.appendChild(g);
             });
             svg.appendChild(n('circle', { cx, cy, r: 26, fill: 'rgba(41,182,246,.18)', stroke: role === 'master' ? '#ffd23f' : '#29b6f6', 'stroke-width': 3 }));
-            const nom = n('text', { x: cx, y: cy + 46, 'text-anchor': 'middle', 'font-weight': 700 }); nom.textContent = local.name || 'ce nœud'; svg.appendChild(nom);
-            const sub = n('text', { x: cx, y: cy + 59, 'text-anchor': 'middle', class: 'sub' }); sub.textContent = (role === 'master' ? '★ maître · ' : role ? role + ' · ' : '') + (local.address || ''); svg.appendChild(sub);
-            if (!autres.length) { const t = n('text', { x: cx, y: cy + 90, 'text-anchor': 'middle', class: 'sub' }); t.textContent = 'Aucun pair sur le maillage'; svg.appendChild(t); }
+            const nom = n('text', { x: cx, y: cy + 46, 'text-anchor': 'middle', 'font-weight': 700 }); nom.textContent = local.name || T("ce_noeud_min", "ce nœud"); svg.appendChild(nom);
+            const sub = n('text', { x: cx, y: cy + 59, 'text-anchor': 'middle', class: 'sub' }); sub.textContent = (role === 'master' ? T("maitre_etoile", "★ maître · ") : role ? role + ' · ' : '') + (local.address || ''); svg.appendChild(sub);
+            if (!autres.length) { const t = n('text', { x: cx, y: cy + 90, 'text-anchor': 'middle', class: 'sub' }); t.textContent = T("aucun_pair_maillage", "Aucun pair sur le maillage"); svg.appendChild(t); }
         }
 
         function rendreMenaces() {
             const tb = $('bMen'); tb.replaceChildren();
             const lignes = Object.keys(MEN || {}).map(ip => Object.assign({ ip }, MEN[ip]));
-            $('nMen').textContent = lignes.length ? lignes.length + ' adresse' + (lignes.length > 1 ? 's' : '') : '';
-            if (!lignes.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? 'Aucune menace signalée' : '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nMen').textContent = lignes.length ? (lignes.length > 1 ? T("n_adresses", "{n} adresses", { n: lignes.length }) : T("n_adresses.1", "{n} adresse", { n: lignes.length })) : '';
+            if (!lignes.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? T("aucune_menace", "Aucune menace signalée") : '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             const classe = { critical: 'hors', high: 'hors', medium: 'att', low: 'cy' };
-            const lib = { critical: 'CRITIQUE', high: 'HAUTE', medium: 'MOYENNE', low: 'BASSE' };
+            const lib = { critical: T("g.critical", "CRITIQUE"), high: T("g.high", "HAUTE"), medium: T("g.medium", "MOYENNE"), low: T("g.low", "BASSE") };
             lignes.forEach(m => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', m.ip));
                 const g = el('td'); g.appendChild(pastille(classe[m.severity] || '', lib[m.severity] || tiret(m.severity).toUpperCase())); tr.appendChild(g);
@@ -374,35 +377,35 @@
         // ----- Actions (mêmes appels que l'ancienne page ; la sonde utilise la vraie route /probe) -----
         async function sonder(id) {
             const r = await ecrire('POST', '/peers/' + encodeURIComponent(id) + '/probe', {});
-            if (r.ok) { const p = r.data && r.data.peer; retour('rPairs', true, 'Sonde de ' + id + ' : ' + (p && p.status === 'online' ? 'répond' : 'sans réponse') + '.'); charger(); }
-            else retour('rPairs', false, 'Sonde impossible : ' + detail(r) + (r.statut === 404 ? ' (ce pair vient du maillage WireGuard : sa vivacité se lit à la poignée de main)' : ''));
+            if (r.ok) { const p = r.data && r.data.peer; retour('rPairs', true, (p && p.status === 'online' ? T("sonde_ok", "Sonde de {id} : répond.", { id }) : T("sonde_ko", "Sonde de {id} : sans réponse.", { id }))); charger(); }
+            else retour('rPairs', false, T("sonde_impossible", "Sonde impossible : {d}", { d: detail(r) }) + (r.statut === 404 ? T("sonde_404", " (ce pair vient du maillage WireGuard : sa vivacité se lit à la poignée de main)") : ''));
         }
         async function retirerPair(id) {
             const r = await ecrire('DELETE', '/peers/' + encodeURIComponent(id));
-            if (r.ok) { retour('rPairs', true, 'Pair ' + id + ' retiré.'); charger(); } else { retour('rPairs', false, 'Retrait impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rPairs', true, T("pair_retire", "Pair {id} retiré.", { id })); charger(); } else { retour('rPairs', false, T("retrait_ko", "Retrait impossible : {d}", { d: detail(r) })); rendre(); }
         }
         async function retirerService(nom) {
             const r = await ecrire('DELETE', '/services/' + encodeURIComponent(nom));
-            if (r.ok) { retour('rServ', true, 'Service ' + nom + ' retiré.'); charger(); } else { retour('rServ', false, 'Retrait impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rServ', true, T("service_retire", "Service {n} retiré.", { n: nom })); charger(); } else { retour('rServ', false, T("retrait_ko", "Retrait impossible : {d}", { d: detail(r) })); rendre(); }
         }
         async function actionService(sid, verbe, ok) {
             const r = await ecrire('POST', '/services/' + encodeURIComponent(sid) + '/' + verbe, {});
-            if (r.ok && !(r.data && r.data.error)) { retour('rServ', true, ok + '.'); charger(); } else retour('rServ', false, 'Échec : ' + ((r.data && r.data.error) || detail(r)));
+            if (r.ok && !(r.data && r.data.error)) { retour('rServ', true, ok + '.'); charger(); } else retour('rServ', false, T("echec", "Échec : {d}", { d: (r.data && r.data.error) || detail(r) }));
         }
         $('autoReg').addEventListener('click', async () => {
             const r = await ecrire('POST', '/services/auto-register', {});
-            if (r.ok && r.data) { const d = r.data; retour('rServ', true, 'Enregistrement automatique : ' + (d.activated || 0) + ' activé(s), ' + (d.requested || 0) + ' demandé(s)' + (d.pending ? ', ' + d.pending + ' en attente d’approbation' : '') + (d.errors && d.errors.length ? ', ' + d.errors.length + ' erreur(s)' : '') + '.'); charger(); }
-            else retour('rServ', false, 'Échec : ' + detail(r));
+            if (r.ok && r.data) { const d = r.data; retour('rServ', true, T("auto_reg", "Enregistrement automatique : {a} activé(s), {r} demandé(s)", { a: d.activated || 0, r: d.requested || 0 }) + (d.pending ? T("auto_reg.attente", ", {n} en attente d’approbation", { n: d.pending }) : '') + (d.errors && d.errors.length ? T("auto_reg.erreurs", ", {n} erreur(s)", { n: d.errors.length }) : '') + '.'); charger(); }
+            else retour('rServ', false, T("echec", "Échec : {d}", { d: detail(r) }));
         });
         $('fPair').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('POST', '/peers', { address: f.address.value, peer_id: f.peer_id.value || null, description: f.description.value });
-            if (r.ok) { f.reset(); f.hidden = true; retour('rPairs', true, 'Pair ajouté.'); charger(); } else retour('rPairs', false, 'Ajout impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('rPairs', true, T("pair_ajoute", "Pair ajouté.")); charger(); } else retour('rPairs', false, T("ajout_ko", "Ajout impossible : {d}", { d: detail(r) }));
         });
         $('fServ').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('POST', '/services', { name: f.name.value, type: f.type.value, port: parseInt(f.port.value, 10), description: f.description.value });
-            if (r.ok) { f.reset(); f.hidden = true; retour('rServ', true, 'Service enregistré.'); charger(); } else retour('rServ', false, 'Enregistrement impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('rServ', true, T("service_enregistre", "Service enregistré.")); charger(); } else retour('rServ', false, T("enregistrement_ko", "Enregistrement impossible : {d}", { d: detail(r) }));
         });
         $('addPair').addEventListener('click', () => { $('fPair').hidden = !$('fPair').hidden; annoncer(); });
         $('addServ').addEventListener('click', () => { $('fServ').hidden = !$('fServ').hidden; annoncer(); });
@@ -429,7 +432,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("p2p")).catch(() => {}).then(() => charger());
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || !$('fPair').hidden || !$('fServ').hidden) return;

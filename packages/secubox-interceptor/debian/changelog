@@ -1,3 +1,9 @@
+secubox-interceptor (2.1.5-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 11:31:34 +0100
+
 secubox-interceptor (2.1.4-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-interceptor-snapshot.timer lors

@@ -100,6 +100,7 @@
         .barre-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
         .tuiles3{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:10px}
     </style>
+    <script src="/shared/i18n.js"></script>
 </head>
 <body>
     <nav class="sidebar" id="sidebar"></nav>
@@ -107,179 +108,179 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
-                <div><h1>Messagerie</h1><small>Postfix, Dovecot et webmail dans leurs conteneurs LXC</small></div>
+                <div><h1 data-i18n="titre">Messagerie</h1><small data-i18n="sous">Postfix, Dovecot et webmail dans leurs conteneurs LXC</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <button class="btn ok" id="bDemarrer" type="button" hidden>▶ Démarrer</button>
-                <button class="btn danger" id="bArreter" type="button" hidden>■ Arrêter</button>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+                <button class="btn ok" id="bDemarrer" type="button" hidden data-i18n="b.demarrer">▶ Démarrer</button>
+                <button class="btn danger" id="bArreter" type="button" hidden data-i18n="b.arreter">■ Arrêter</button>
+                <button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Session requise : certaines mesures ne sont pas lisibles. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Session requise : certaines mesures ne sont pas lisibles.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div class="retour" id="retour" role="status" hidden></div>
         <div class="conf" id="conf" role="alertdialog" aria-live="assertive" hidden>
             <span id="confTexte"></span>
-            <button class="btn danger" id="confOui" type="button">Confirmer</button>
-            <button class="btn" id="confNon" type="button">Annuler</button>
+            <button class="btn danger" id="confOui" type="button" data-i18n="confirmer">Confirmer</button>
+            <button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button>
         </div>
 
         <section class="pan" id="installPan" hidden>
-            <h3>Serveur mail non installé</h3>
-            <p class="note" style="margin:0 0 8px">Installe Postfix et Dovecot dans un conteneur LXC, puis, si coché, le webmail Roundcube. L’installation tourne en arrière-plan ; le domaine se règle dans l’onglet Réglages.</p>
+            <h3 data-i18n="inst.titre">Serveur mail non installé</h3>
+            <p class="note" style="margin:0 0 8px" data-i18n="inst.note">Installe Postfix et Dovecot dans un conteneur LXC, puis, si coché, le webmail Roundcube. L’installation tourne en arrière-plan ; le domaine se règle dans l’onglet Réglages.</p>
             <form class="saisie" id="fInstall" style="margin:0">
-                <label style="grid-template-columns:auto 1fr;align-items:center;gap:8px"><input type="checkbox" name="webmail" checked style="width:auto"> Installer aussi le webmail (Roundcube)</label>
-                <div class="bout"><button class="btn prim" type="submit">Installer</button></div>
+                <label style="grid-template-columns:auto 1fr;align-items:center;gap:8px"><input type="checkbox" name="webmail" checked style="width:auto"> <span data-i18n="inst.webmail">Installer aussi le webmail (Roundcube)</span></label>
+                <div class="bout"><button class="btn prim" type="submit" data-i18n="installer">Installer</button></div>
             </form>
         </section>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Boîtes de messagerie : lignes du fichier d’utilisateurs Dovecot."><span class="l">Boîtes</span><span class="v" id="tBoites">—</span><span class="s">comptes</span></div>
-            <div class="tuile cy" title="Espace disque occupé par les boîtes (du -sh du dossier vmail)."><span class="l">Stockage</span><span class="v" id="tStock">—</span><span class="s">dossier vmail</span></div>
-            <div class="tuile cy" title="Domaine déclaré du serveur mail."><span class="l">Domaine</span><span class="v pt" id="tDomaine">—</span><span class="s">déclaré</span></div>
-            <div class="tuile" id="cCert" title="Certificat TLS du serveur mail : jours restants avant expiration."><span class="l">Certificat</span><span class="v" id="tCert">—</span><span class="s" id="sCert">TLS</span></div>
-            <div class="tuile" id="cProt" title="Protections mesurées parmi DKIM (clé publiée), antispam (Rspamd répond) et ClamAV (activé). Le greylisting n’est pas mesurable par l’API."><span class="l">Protections</span><span class="v" id="tProt">—</span><span class="s" id="sProt">mesurées</span></div>
-            <div class="tuile" id="cPorts" title="Ports de messagerie qui répondent à une sonde TCP."><span class="l">Ports</span><span class="v" id="tPorts">—</span><span class="s">en écoute</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles">
+            <div class="tuile cy" title="Boîtes de messagerie : lignes du fichier d’utilisateurs Dovecot." data-i18n-attr="title:t.boites.t"><span class="l" data-i18n="o.boites">Boîtes</span><span class="v" id="tBoites">—</span><span class="s" data-i18n="t.boites.s">comptes</span></div>
+            <div class="tuile cy" title="Espace disque occupé par les boîtes (du -sh du dossier vmail)." data-i18n-attr="title:t.stock.t"><span class="l" data-i18n="stockage">Stockage</span><span class="v" id="tStock">—</span><span class="s" data-i18n="t.stock.s">dossier vmail</span></div>
+            <div class="tuile cy" title="Domaine déclaré du serveur mail." data-i18n-attr="title:t.dom.t"><span class="l" data-i18n="domaine">Domaine</span><span class="v pt" id="tDomaine">—</span><span class="s" data-i18n="t.dom.s">déclaré</span></div>
+            <div class="tuile" id="cCert" title="Certificat TLS du serveur mail : jours restants avant expiration." data-i18n-attr="title:t.cert.t"><span class="l" data-i18n="t.cert">Certificat</span><span class="v" id="tCert">—</span><span class="s" id="sCert">TLS</span></div>
+            <div class="tuile" id="cProt" title="Protections mesurées parmi DKIM (clé publiée), antispam (Rspamd répond) et ClamAV (activé). Le greylisting n’est pas mesurable par l’API." data-i18n-attr="title:t.prot.t"><span class="l" data-i18n="protections">Protections</span><span class="v" id="tProt">—</span><span class="s" id="sProt" data-i18n="t.prot.s">mesurées</span></div>
+            <div class="tuile" id="cPorts" title="Ports de messagerie qui répondent à une sonde TCP." data-i18n-attr="title:t.ports.t"><span class="l" data-i18n="ports">Ports</span><span class="v" id="tPorts">—</span><span class="s" data-i18n="t.ports.s">en écoute</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections de la messagerie">
-            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu">Aperçu</button>
-            <button type="button" role="tab" id="o-boites" data-t="boites" aria-selected="false" aria-controls="t-boites">Boîtes</button>
-            <button type="button" role="tab" id="o-alias" data-t="alias" aria-selected="false" aria-controls="t-alias">Alias</button>
-            <button type="button" role="tab" id="o-externe" data-t="externe" aria-selected="false" aria-controls="t-externe">Externes</button>
-            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux">Journaux</button>
-            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages">Réglages</button>
-            <button type="button" role="tab" id="o-actions" data-t="actions" aria-selected="false" aria-controls="t-actions">Actions</button>
-            <button type="button" role="tab" id="o-socle" data-t="socle" aria-selected="false" aria-controls="t-socle">Socle</button>
+        <div class="onglets" role="tablist" aria-label="Sections de la messagerie" data-i18n-attr="aria-label:onglets">
+            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu" data-i18n="o.apercu">Aperçu</button>
+            <button type="button" role="tab" id="o-boites" data-t="boites" aria-selected="false" aria-controls="t-boites" data-i18n="o.boites">Boîtes</button>
+            <button type="button" role="tab" id="o-alias" data-t="alias" aria-selected="false" aria-controls="t-alias" data-i18n="o.alias">Alias</button>
+            <button type="button" role="tab" id="o-externe" data-t="externe" aria-selected="false" aria-controls="t-externe" data-i18n="o.externe">Externes</button>
+            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux" data-i18n="o.journaux">Journaux</button>
+            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages" data-i18n="o.reglages">Réglages</button>
+            <button type="button" role="tab" id="o-actions" data-t="actions" aria-selected="false" aria-controls="t-actions" data-i18n="o.actions">Actions</button>
+            <button type="button" role="tab" id="o-socle" data-t="socle" aria-selected="false" aria-controls="t-socle" data-i18n="o.socle">Socle</button>
         </div>
 
         <section id="t-apercu" role="tabpanel" aria-labelledby="o-apercu" class="grille">
-            <div class="pan"><h3>Composants</h3><div class="lignes" id="comp"></div></div>
-            <div class="pan"><h3>Ports <i>sonde TCP</i></h3><div class="ports" id="ports"></div></div>
-            <div class="pan large"><h3>Protections</h3><div class="lignes" id="prot"></div>
-                <p class="note">L’état vient des routes d’état de l’API : clé DKIM publiée, Rspamd qui répond, ClamAV activé. Le greylisting n’a pas d’état distinct côté API : il reste à « — ». Les voyants ne sont pas des interrupteurs : chaque bouton envoie l’action correspondante.</p></div>
-            <div class="pan large"><h3>Accès</h3>
+            <div class="pan"><h3 data-i18n="composants">Composants</h3><div class="lignes" id="comp"></div></div>
+            <div class="pan"><h3><span data-i18n="ports">Ports</span> <i data-i18n="sonde">sonde TCP</i></h3><div class="ports" id="ports"></div></div>
+            <div class="pan large"><h3 data-i18n="protections">Protections</h3><div class="lignes" id="prot"></div>
+                <p class="note" data-i18n="prot.note">L’état vient des routes d’état de l’API : clé DKIM publiée, Rspamd qui répond, ClamAV activé. Le greylisting n’a pas d’état distinct côté API : il reste à « — ». Les voyants ne sont pas des interrupteurs : chaque bouton envoie l’action correspondante.</p></div>
+            <div class="pan large"><h3 data-i18n="acces">Accès</h3>
                 <div class="grille" style="gap:0 14px">
                     <div><div class="lbl">Webmail</div><div class="url"><a id="webmailUrl" href="#" target="_blank" rel="noopener noreferrer">—</a></div>
-                        <div class="lbl">Serveur IMAP</div><div class="url mono" id="imapUrl">—</div>
-                        <div class="lbl">Serveur SMTP</div><div class="url mono" id="smtpUrl">—</div></div>
-                    <div><div class="lbl">Autoconfiguration Thunderbird</div><div class="url mono" id="acUrl">—</div>
-                        <div class="lbl">Autodécouverte Outlook</div><div class="url mono" id="adUrl">—</div></div>
+                        <div class="lbl" data-i18n="l.imap">Serveur IMAP</div><div class="url mono" id="imapUrl">—</div>
+                        <div class="lbl" data-i18n="l.smtp">Serveur SMTP</div><div class="url mono" id="smtpUrl">—</div></div>
+                    <div><div class="lbl" data-i18n="l.ac">Autoconfiguration Thunderbird</div><div class="url mono" id="acUrl">—</div>
+                        <div class="lbl" data-i18n="l.ad">Autodécouverte Outlook</div><div class="url mono" id="adUrl">—</div></div>
                 </div></div>
         </section>
 
         <section id="t-boites" role="tabpanel" aria-labelledby="o-boites" hidden>
-            <div class="pan"><h3>Boîtes <i id="nBoites"></i><button class="btn prim sm" id="addUser" type="button">+ Ajouter une boîte</button></h3>
+            <div class="pan"><h3><span data-i18n="o.boites">Boîtes</span> <i id="nBoites"></i><button class="btn prim sm" id="addUser" type="button" data-i18n="add.boite">+ Ajouter une boîte</button></h3>
                 <form class="saisie" id="fUser" hidden>
-                    <label>Adresse<input name="email" type="email" placeholder="alice@exemple.test" required autocomplete="off"></label>
-                    <label>Mot de passe<input name="password" type="password" required autocomplete="new-password"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fUser">Annuler</button></div>
+                    <label><span data-i18n="adresse">Adresse</span><input name="email" type="email" placeholder="alice@exemple.test" required autocomplete="off"></label>
+                    <label><span data-i18n="mdp">Mot de passe</span><input name="password" type="password" required autocomplete="new-password"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="creer">Créer</button><button class="btn" type="button" data-ferme="fUser" data-i18n="annuler">Annuler</button></div>
                 </form>
                 <form class="saisie" id="fPwd" hidden>
-                    <label>Adresse<input name="email" type="email" readonly></label>
-                    <label>Nouveau mot de passe<input name="password" type="password" required autocomplete="new-password"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Changer</button><button class="btn" type="button" data-ferme="fPwd">Annuler</button></div>
+                    <label><span data-i18n="adresse">Adresse</span><input name="email" type="email" readonly></label>
+                    <label><span data-i18n="mdp.nouveau">Nouveau mot de passe</span><input name="password" type="password" required autocomplete="new-password"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="changer">Changer</button><button class="btn" type="button" data-ferme="fPwd" data-i18n="annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Adresse</th><th>Taille</th><th>Actions</th></tr></thead><tbody id="bUsers"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="adresse">Adresse</th><th data-i18n="taille">Taille</th><th data-i18n="o.actions">Actions</th></tr></thead><tbody id="bUsers"></tbody></table></div></div>
         </section>
 
         <section id="t-alias" role="tabpanel" aria-labelledby="o-alias" hidden>
-            <div class="pan"><h3>Alias <i id="nAlias"></i><button class="btn prim sm" id="addAlias" type="button">+ Ajouter un alias</button></h3>
+            <div class="pan"><h3><span data-i18n="o.alias">Alias</span> <i id="nAlias"></i><button class="btn prim sm" id="addAlias" type="button" data-i18n="add.alias">+ Ajouter un alias</button></h3>
                 <form class="saisie" id="fAlias" hidden>
-                    <label>Alias<input name="alias" type="email" placeholder="contact@exemple.test" required autocomplete="off"></label>
-                    <label>Destination<input name="target" type="email" placeholder="alice@exemple.test" required autocomplete="off"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fAlias">Annuler</button></div>
+                    <label><span data-i18n="alias">Alias</span><input name="alias" type="email" placeholder="contact@exemple.test" required autocomplete="off"></label>
+                    <label><span data-i18n="destination">Destination</span><input name="target" type="email" placeholder="alice@exemple.test" required autocomplete="off"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="creer">Créer</button><button class="btn" type="button" data-ferme="fAlias" data-i18n="annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Alias</th><th>Membres</th><th>Actions</th></tr></thead><tbody id="bAlias"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="alias">Alias</th><th data-i18n="membres">Membres</th><th data-i18n="o.actions">Actions</th></tr></thead><tbody id="bAlias"></tbody></table></div></div>
         </section>
 
         <section id="t-externe" role="tabpanel" aria-labelledby="o-externe" hidden>
-            <div class="pan"><h3>Boîtes externes <i>deux branchements, lus sur la box</i></h3>
-                <p style="margin:0 0 8px;font-size:.84rem">Deux façons d'atteindre une boîte distante : la <b>lire depuis le webmail</b> (greffon de comptes externes : chaque personne ajoute son compte dans Webmail → Paramètres → Comptes, identifiants chiffrés par utilisateur dans Roundcube, la box ne les détient pas — <b>seulement si le greffon est actif</b>, voir l'état ci-dessous), ou la <b>rapatrier</b> dans une boîte SecuBox (panneau suivant, identifiants gardés par la box).</p>
-                <div class="barre-actions"><a class="btn prim" id="externeOuvrir" href="#" target="_blank" rel="noopener noreferrer">Ouvrir le webmail</a><a class="btn" href="/smtp-relay/">Relais SMTP</a></div>
-                <div class="kv" id="externeImap" style="margin-top:8px"><span class="k">Récupération IMAP distante (greffon ident_switch)</span><span class="v">—</span></div>
-                <div class="kv" id="externeRelais"><span class="k">Relais SMTP sortant (smtp-relay)</span><span class="v">—</span></div>
-                <p class="note" id="externeNote">Récupération directe : avec le greffon, chaque personne lit sa boîte distante depuis le webmail, la box n'en détient pas les identifiants. Relais : le courrier sortant de la box part par un smarthost quand il est configuré ; réglage sur la page du relais.</p>
+            <div class="pan"><h3><span data-i18n="ext.titre">Boîtes externes</span> <i data-i18n="ext.i">deux branchements, lus sur la box</i></h3>
+                <p style="margin:0 0 8px;font-size:.84rem"><span data-i18n="ext.p1.a">Deux façons d'atteindre une boîte distante : la </span><b data-i18n="ext.p1.b">lire depuis le webmail</b><span data-i18n="ext.p1.c"> (greffon de comptes externes : chaque personne ajoute son compte dans Webmail → Paramètres → Comptes, identifiants chiffrés par utilisateur dans Roundcube, la box ne les détient pas — </span><b data-i18n="ext.p1.d">seulement si le greffon est actif</b><span data-i18n="ext.p1.e">, voir l'état ci-dessous), ou la </span><b data-i18n="ext.p1.f">rapatrier</b><span data-i18n="ext.p1.g"> dans une boîte SecuBox (panneau suivant, identifiants gardés par la box).</span></p>
+                <div class="barre-actions"><a class="btn prim" id="externeOuvrir" href="#" target="_blank" rel="noopener noreferrer" data-i18n="ext.ouvrir">Ouvrir le webmail</a><a class="btn" href="/smtp-relay/" data-i18n="ext.relais">Relais SMTP</a></div>
+                <div class="kv" id="externeImap" style="margin-top:8px"><span class="k" data-i18n="ext.k.imap">Récupération IMAP distante (greffon ident_switch)</span><span class="v">—</span></div>
+                <div class="kv" id="externeRelais"><span class="k" data-i18n="ext.k.relais">Relais SMTP sortant (smtp-relay)</span><span class="v">—</span></div>
+                <p class="note" id="externeNote" data-i18n="ext.note">Récupération directe : avec le greffon, chaque personne lit sa boîte distante depuis le webmail, la box n'en détient pas les identifiants. Relais : le courrier sortant de la box part par un smarthost quand il est configuré ; réglage sur la page du relais.</p>
             </div>
-            <div class="pan"><h3>Rapatriement IMAP <i>doveadm sync imapc, toutes les 15 min · GET, POST, DELETE /imap-sync</i></h3>
-                <p style="margin:0 0 8px;font-size:.84rem">Une boîte distante (OVH, Gmail, tout IMAP) est copiée dans une boîte SecuBox et maintenue à jour. <b>La box garde l'identifiant et le mot de passe distants</b> (root, 0600) : c'est le prix d'une synchronisation sans personne devant l'écran.</p>
-                <div class="tab"><table><thead><tr><th>Boîte SecuBox</th><th>Boîte distante</th><th>Dernier passage</th><th>État</th><th>Actions</th></tr></thead><tbody id="bSync"><tr><td colspan="5" class="vide">—</td></tr></tbody></table></div>
-                <div class="confirme" id="cSync" hidden><b>Retirer le rapatriement de</b> <span class="mono" id="cSyncNom"></span> ? La boîte SecuBox garde ce qui a déjà été copié ; l'identifiant distant est oublié.
-                    <button type="button" class="btn danger" id="cSyncOui">Confirmer</button><button type="button" class="btn" id="cSyncNon">Annuler</button></div>
+            <div class="pan"><h3><span data-i18n="sync.titre">Rapatriement IMAP</span> <i>doveadm sync imapc, toutes les 15 min · GET, POST, DELETE /imap-sync</i></h3>
+                <p style="margin:0 0 8px;font-size:.84rem"><span data-i18n="sync.p.a">Une boîte distante (OVH, Gmail, tout IMAP) est copiée dans une boîte SecuBox et maintenue à jour. </span><b data-i18n="sync.p.b">La box garde l'identifiant et le mot de passe distants</b><span data-i18n="sync.p.c"> (root, 0600) : c'est le prix d'une synchronisation sans personne devant l'écran.</span></p>
+                <div class="tab"><table><thead><tr><th data-i18n="sync.local">Boîte SecuBox</th><th data-i18n="sync.distante">Boîte distante</th><th data-i18n="sync.dernier">Dernier passage</th><th data-i18n="etat">État</th><th data-i18n="o.actions">Actions</th></tr></thead><tbody id="bSync"><tr><td colspan="5" class="vide">—</td></tr></tbody></table></div>
+                <div class="confirme" id="cSync" hidden><b data-i18n="sync.c.a">Retirer le rapatriement de</b> <span class="mono" id="cSyncNom"></span> <span data-i18n="sync.c.b">? La boîte SecuBox garde ce qui a déjà été copié ; l'identifiant distant est oublié.</span>
+                    <button type="button" class="btn danger" id="cSyncOui" data-i18n="confirmer">Confirmer</button><button type="button" class="btn" id="cSyncNon" data-i18n="annuler">Annuler</button></div>
                 <form class="saisie" id="fSync" autocomplete="off" style="margin-top:8px">
-                    <label>Boîte SecuBox<select class="sel" id="sLocal"></select><small>Boîte locale qui reçoit la copie</small></label>
-                    <label>Serveur IMAP distant<input type="text" id="sHote" value="ssl0.ovh.net" placeholder="ssl0.ovh.net"><small>OVH : ssl0.ovh.net · Gmail : imap.gmail.com</small></label>
-                    <label>Port<input type="number" id="sPort" value="993" min="1" max="65535"><small>993 (IMAPS)</small></label>
-                    <label>Identifiant distant<input type="text" id="sUser" placeholder="prenom@domaine.fr"></label>
-                    <label>Mot de passe distant<input type="password" id="sPass" autocomplete="new-password"><small>Transmis une fois, gardé par la box, jamais affiché</small></label>
-                    <div class="bout"><button class="btn prim" type="submit" id="bSyncAjout">Rapatrier cette boîte</button></div>
+                    <label><span data-i18n="sync.local">Boîte SecuBox</span><select class="sel" id="sLocal"></select><small data-i18n="sync.local.s">Boîte locale qui reçoit la copie</small></label>
+                    <label><span data-i18n="sync.hote">Serveur IMAP distant</span><input type="text" id="sHote" value="ssl0.ovh.net" placeholder="ssl0.ovh.net"><small data-i18n="sync.hote.s">OVH : ssl0.ovh.net · Gmail : imap.gmail.com</small></label>
+                    <label><span data-i18n="port">Port</span><input type="number" id="sPort" value="993" min="1" max="65535"><small>993 (IMAPS)</small></label>
+                    <label><span data-i18n="sync.user">Identifiant distant</span><input type="text" id="sUser" placeholder="prenom@domaine.fr" data-i18n-attr="placeholder:sync.user.ph"></label>
+                    <label><span data-i18n="sync.pass">Mot de passe distant</span><input type="password" id="sPass" autocomplete="new-password"><small data-i18n="sync.pass.s">Transmis une fois, gardé par la box, jamais affiché</small></label>
+                    <div class="bout"><button class="btn prim" type="submit" id="bSyncAjout" data-i18n="sync.ajout">Rapatrier cette boîte</button></div>
                 </form>
                 <p id="mSync" class="note"></p></div>
         </section>
 
         <section id="t-journaux" role="tabpanel" aria-labelledby="o-journaux" hidden>
-            <div class="pan"><h3>Journal du serveur mail <i id="nLog"></i></h3>
-                <div class="barre-actions" style="margin-bottom:8px"><button class="btn" id="logRaf" type="button">⟳ Recharger</button>
-                    <select class="sel" id="logLignes" aria-label="Nombre de lignes"><option value="50">50 lignes</option><option value="100" selected>100 lignes</option><option value="200">200 lignes</option></select></div>
+            <div class="pan"><h3><span data-i18n="log.titre">Journal du serveur mail</span> <i id="nLog"></i></h3>
+                <div class="barre-actions" style="margin-bottom:8px"><button class="btn" id="logRaf" type="button" data-i18n="log.recharger">⟳ Recharger</button>
+                    <select class="sel" id="logLignes" aria-label="Nombre de lignes" data-i18n-attr="aria-label:log.nb"><option value="50" data-i18n="log.50">50 lignes</option><option value="100" selected data-i18n="log.100">100 lignes</option><option value="200" data-i18n="log.200">200 lignes</option></select></div>
                 <pre class="journal" id="logTexte">—</pre></div>
         </section>
 
         <section id="t-reglages" role="tabpanel" aria-labelledby="o-reglages" hidden>
-            <div class="pan"><h3>Réglages du serveur</h3>
+            <div class="pan"><h3 data-i18n="reg.titre">Réglages du serveur</h3>
                 <form class="saisie" id="fReglages">
-                    <label>Domaine<input name="domain" placeholder="exemple.test" autocomplete="off"></label>
-                    <label>Nom d’hôte<input name="hostname" placeholder="mail" autocomplete="off"></label>
-                    <label>Adresse du serveur mail<input name="mail_ip" placeholder="192.0.2.10" autocomplete="off"></label>
-                    <label>Port du webmail<input name="webmail_port" type="number" min="1" max="65535" placeholder="80"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Enregistrer</button></div>
+                    <label><span data-i18n="domaine">Domaine</span><input name="domain" placeholder="exemple.test" autocomplete="off"></label>
+                    <label><span data-i18n="reg.hote">Nom d’hôte</span><input name="hostname" placeholder="mail" autocomplete="off"></label>
+                    <label><span data-i18n="reg.ip">Adresse du serveur mail</span><input name="mail_ip" placeholder="192.0.2.10" autocomplete="off"></label>
+                    <label><span data-i18n="reg.port">Port du webmail</span><input name="webmail_port" type="number" min="1" max="65535" placeholder="80"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="enregistrer">Enregistrer</button></div>
                 </form>
-                <p class="note">Les champs sont lus depuis l’API à l’ouverture de l’onglet. Un changement de domaine ou d’adresse s’applique au prochain redémarrage des services.</p></div>
+                <p class="note" data-i18n="reg.note">Les champs sont lus depuis l’API à l’ouverture de l’onglet. Un changement de domaine ou d’adresse s’applique au prochain redémarrage des services.</p></div>
         </section>
 
         <section id="t-actions" role="tabpanel" aria-labelledby="o-actions" hidden>
             <div class="grille">
-                <div class="pan"><h3>Livraison et certificats</h3>
-                    <p class="note" style="margin:0 0 8px">Les enregistrements DNS sont nécessaires à la livraison ; la clé DKIM se génère puis se publie dans le DNS.</p>
+                <div class="pan"><h3 data-i18n="act.livraison">Livraison et certificats</h3>
+                    <p class="note" style="margin:0 0 8px" data-i18n="act.note">Les enregistrements DNS sont nécessaires à la livraison ; la clé DKIM se génère puis se publie dans le DNS.</p>
                     <div class="barre-actions">
-                        <button class="btn prim" id="aDns" type="button">Enregistrements DNS</button>
-                        <button class="btn" id="aSelf" type="button">SSL auto-signé</button>
-                        <button class="btn" id="aDkim" type="button">Générer la clé DKIM</button>
+                        <button class="btn prim" id="aDns" type="button" data-i18n="a.dns">Enregistrements DNS</button>
+                        <button class="btn" id="aSelf" type="button" data-i18n="a.self">SSL auto-signé</button>
+                        <button class="btn" id="aDkim" type="button" data-i18n="a.dkim">Générer la clé DKIM</button>
                     </div>
                     <form class="saisie" id="fAcme" style="margin:10px 0 0">
-                        <label>Courriel Let’s Encrypt (facultatif)<input name="email" type="email" placeholder="admin@exemple.test" autocomplete="off"></label>
-                        <div class="bout"><button class="btn prim" type="submit">Obtenir un certificat</button></div>
+                        <label><span data-i18n="acme.mail">Courriel Let’s Encrypt (facultatif)</span><input name="email" type="email" placeholder="admin@exemple.test" autocomplete="off"></label>
+                        <div class="bout"><button class="btn prim" type="submit" data-i18n="acme.btn">Obtenir un certificat</button></div>
                     </form></div>
-                <div class="pan"><h3>Installer et entretenir</h3>
+                <div class="pan"><h3 data-i18n="act.entretien">Installer et entretenir</h3>
                     <div class="barre-actions">
-                        <button class="btn" id="aSpam" type="button">Installer l’antispam</button>
-                        <button class="btn" id="aGrey" type="button">Installer le greylisting</button>
-                        <button class="btn" id="aAv" type="button">Installer ClamAV</button>
-                        <button class="btn" id="aBackup" type="button">Sauvegarde</button>
-                        <button class="btn att" id="aRestart" type="button">Redémarrer</button>
+                        <button class="btn" id="aSpam" type="button" data-i18n="a.spam">Installer l’antispam</button>
+                        <button class="btn" id="aGrey" type="button" data-i18n="a.grey">Installer le greylisting</button>
+                        <button class="btn" id="aAv" type="button" data-i18n="a.av">Installer ClamAV</button>
+                        <button class="btn" id="aBackup" type="button" data-i18n="a.backup">Sauvegarde</button>
+                        <button class="btn att" id="aRestart" type="button" data-i18n="a.restart">Redémarrer</button>
                     </div></div>
-                <div class="pan large" id="dnsPan" hidden><h3>Enregistrements DNS à publier</h3>
-                    <div class="tab"><table><thead><tr><th>Type</th><th>Nom</th><th>Valeur</th></tr></thead><tbody id="bDns"></tbody></table></div>
-                    <div id="dkimBloc" hidden><div class="lbl" style="margin-top:10px">Enregistrement DKIM</div><pre class="journal" id="dkimTxt"></pre></div>
+                <div class="pan large" id="dnsPan" hidden><h3 data-i18n="dns.titre">Enregistrements DNS à publier</h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="type">Type</th><th data-i18n="nom">Nom</th><th data-i18n="valeur">Valeur</th></tr></thead><tbody id="bDns"></tbody></table></div>
+                    <div id="dkimBloc" hidden><div class="lbl" style="margin-top:10px" data-i18n="dkim.rec">Enregistrement DKIM</div><pre class="journal" id="dkimTxt"></pre></div>
                     <p class="note" id="dnsNote"></p></div>
             </div>
         </section>
 
         <section id="t-socle" role="tabpanel" aria-labelledby="o-socle" hidden>
-            <div class="pan"><h3>Socle de messagerie <i>Maildir, Sieve, ClamAV, renouvellement SSL</i></h3>
+            <div class="pan"><h3><span data-i18n="socle.titre">Socle de messagerie</span> <i>Maildir, Sieve, ClamAV, renouvellement SSL</i></h3>
                 <div class="tuiles3">
-                    <div class="tuile" title="Format de stockage des boîtes (mail_location de Dovecot)."><span class="l">Stockage</span><span class="v pt" id="sMaildir">—</span><span class="s">format des boîtes</span></div>
-                    <div class="tuile" title="ManageSieve sur le port 4190."><span class="l">Sieve</span><span class="v pt" id="sSieve">—</span><span class="s">port 4190</span></div>
-                    <div class="tuile" title="État rapporté par mailctl antivirus status."><span class="l">ClamAV</span><span class="v pt" id="sAv">—</span><span class="s">état rapporté</span></div>
+                    <div class="tuile" title="Format de stockage des boîtes (mail_location de Dovecot)." data-i18n-attr="title:s.t1"><span class="l" data-i18n="stockage">Stockage</span><span class="v pt" id="sMaildir">—</span><span class="s" data-i18n="s.s1">format des boîtes</span></div>
+                    <div class="tuile" title="ManageSieve sur le port 4190." data-i18n-attr="title:s.t2"><span class="l">Sieve</span><span class="v pt" id="sSieve">—</span><span class="s" data-i18n="s.s2">port 4190</span></div>
+                    <div class="tuile" title="État rapporté par mailctl antivirus status." data-i18n-attr="title:s.t3"><span class="l">ClamAV</span><span class="v pt" id="sAv">—</span><span class="s" data-i18n="s.s3">état rapporté</span></div>
                 </div>
                 <div class="barre-actions">
-                    <button class="btn att" id="sReconcile" type="button">Bascule Maildir</button>
-                    <button class="btn prim" id="sSieveOn" type="button">Activer Sieve</button>
-                    <button class="btn" id="sAvOn" type="button">ClamAV activé</button>
-                    <button class="btn" id="sAvOff" type="button">ClamAV désactivé</button>
-                    <button class="btn prim" id="sSsl" type="button">Renouveler le SSL</button>
+                    <button class="btn att" id="sReconcile" type="button" data-i18n="s.reconcile">Bascule Maildir</button>
+                    <button class="btn prim" id="sSieveOn" type="button" data-i18n="s.sieve">Activer Sieve</button>
+                    <button class="btn" id="sAvOn" type="button" data-i18n="s.avon">ClamAV activé</button>
+                    <button class="btn" id="sAvOff" type="button" data-i18n="s.avoff">ClamAV désactivé</button>
+                    <button class="btn prim" id="sSsl" type="button" data-i18n="s.ssl">Renouveler le SSL</button>
                 </div>
-                <p class="note">Gestes délégués à mailctl confiné. La bascule Maildir est destructive : une sauvegarde est prise avant, et la bascule est annulée si elle échoue.</p></div>
+                <p class="note" data-i18n="socle.note">Gestes délégués à mailctl confiné. La bascule Maildir est destructive : une sauvegarde est prise avant, et la bascule est annulée si elle échoue.</p></div>
         </section>
     </div></div></main>
 
@@ -288,10 +289,12 @@
         const Q = new URLSearchParams(location.search), DEMO = Q.get('demo') === '1';
         if (Q.get('embed') === '1') document.body.classList.add('emb');
         const API = '/api/v1/mail';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const PORTS = [[25, 'SMTP'], [587, 'Soumission'], [465, 'SMTPS'], [143, 'IMAP'], [993, 'IMAPS'], [110, 'POP3'], [995, 'POP3S']];
+        const PORTS = [[25, 'SMTP'], [587, () => T("port.soumission", "Soumission")], [465, 'SMTPS'], [143, 'IMAP'], [993, 'IMAPS'], [110, 'POP3'], [995, 'POP3S']];
         const ONGLETS = ['apercu', 'boites', 'alias', 'externe', 'journaux', 'reglages', 'actions', 'socle'];
 
         // Données lues (null = non lisible ; « — » à l'affichage).
@@ -318,19 +321,19 @@
         }
         const reussi = r => r.ok && !(r.data && (r.data.error || r.data.success === false));
         function detail(r) {
-            if (r.demo) return 'Démonstration : action inerte.';
+            if (r.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = r.data;
             if (d && typeof d.detail === 'string') return d.detail;
             if (d && typeof d.error === 'string') return d.error;
-            return r.statut ? 'HTTP ' + r.statut : 'serveur injoignable';
+            return r.statut ? 'HTTP ' + r.statut : T("injoignable", "serveur injoignable");
         }
         function retour(msg, type) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (type || 'ok'); r.textContent = msg; annoncer(); }
         // Envoie une action et affiche le résultat dans la page.
         async function agir(libelle, methode, chemin, corps, apres) {
             const r = await ecrire(methode, chemin, corps);
             if (r.demo) { retour(detail(r), 'att'); return r; }
-            if (reussi(r)) { retour(libelle + ' : fait.', 'ok'); setTimeout(charger, apres || 800); }
-            else retour(libelle + ' : échec — ' + detail(r), 'ko');
+            if (reussi(r)) { retour(T("agir.ok", "{l} : fait.", { l: libelle }), 'ok'); setTimeout(charger, apres || 800); }
+            else retour(T("agir.ko", "{l} : échec — {d}", { l: libelle, d: detail(r) }), 'ko');
             return r;
         }
         // Confirmation intégrée : jamais de dialogue natif.
@@ -373,7 +376,7 @@
             const a = val(4); ALIAS = a ? (a.aliases || []) : null;
             DKIMREC = val(5); SPAM = val(6); AV = val(7);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le serveur mail (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("err.lecture", "Impossible de lire le serveur mail (service arrêté ou injoignable).");
             if (ONGLET === 'socle') await chargerSocle();
             if (ONGLET === 'externe') await chargerExterne();
             rendre();
@@ -392,16 +395,16 @@
             const sel = $('sLocal'); const courant = sel.value; sel.replaceChildren();
             (USERS || []).forEach(u => { const o = document.createElement('option'); o.value = o.textContent = (u.email || u.user || String(u)); sel.appendChild(o); });
             if (courant) sel.value = courant;
-            if (!SYNC) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 5; td.className = 'vide'; td.textContent = SESSION_OK ? '—' : 'session requise'; tr.appendChild(td); tb.appendChild(tr); return; }
-            if (!SYNC.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 5; td.className = 'vide'; td.textContent = 'Aucune boîte distante rapatriée.'; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!SYNC) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 5; td.className = 'vide'; td.textContent = SESSION_OK ? '—' : T("session.min", "session requise"); tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!SYNC.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 5; td.className = 'vide'; td.textContent = T("sync.aucune", "Aucune boîte distante rapatriée."); tr.appendChild(td); tb.appendChild(tr); return; }
             SYNC.forEach(s => {
                 const tr = document.createElement('tr');
                 const c = (txt, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = txt; tr.appendChild(td); return td; };
                 c(s.local_user, 'mono'); c(s.user + ' @ ' + s.host + ':' + s.port, 'mono');
-                c(s.dernier ? new Date(s.dernier).toLocaleString('fr-FR') : 'jamais');
-                const e = c(''); e.appendChild(pastille(s.ok === true ? 'ok' : s.ok === false ? 'hors' : 'neutre', s.ok === true ? 'OK' + (s.duree_s != null ? ' · ' + s.duree_s + ' s' : '') : s.ok === false ? 'ÉCHEC' : 'EN ATTENTE', s.message || ''));
-                const a = c(''); const run = document.createElement('button'); run.type = 'button'; run.className = 'btn'; run.textContent = 'Maintenant'; run.dataset.syncRun = s.local_user;
-                const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Retirer'; del.dataset.syncDel = s.local_user; a.append(run, ' ', del);
+                c(s.dernier ? new Date(s.dernier).toLocaleString(LOCALE()) : T("jamais", "jamais"));
+                const e = c(''); e.appendChild(pastille(s.ok === true ? 'ok' : s.ok === false ? 'hors' : 'neutre', s.ok === true ? 'OK' + (s.duree_s != null ? ' · ' + s.duree_s + ' s' : '') : s.ok === false ? T("sync.echec", "ÉCHEC") : T("sync.attente", "EN ATTENTE"), s.message || ''));
+                const a = c(''); const run = document.createElement('button'); run.type = 'button'; run.className = 'btn'; run.textContent = T("sync.maintenant", "Maintenant"); run.dataset.syncRun = s.local_user;
+                const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = T("retirer", "Retirer"); del.dataset.syncDel = s.local_user; a.append(run, ' ', del);
                 tb.appendChild(tr);
             });
         }
@@ -409,39 +412,39 @@
             const r = ev.target.closest('button[data-sync-run]'), d = ev.target.closest('button[data-sync-del]');
             if (d) { SYNC_A_RETIRER = d.dataset.syncDel; $('cSyncNom').textContent = SYNC_A_RETIRER; $('cSync').hidden = false; return; }
             if (!r) return;
-            if (DEMO) { $('mSync').textContent = 'Démonstration : aucune écriture.'; return; }
+            if (DEMO) { $('mSync').textContent = T("demo.ecriture", "Démonstration : aucune écriture."); return; }
             r.disabled = true; const res = await ecrire('POST', '/imap-sync/' + encodeURIComponent(r.dataset.syncRun) + '/run'); r.disabled = false;
-            $('mSync').textContent = reussi(res) ? 'Rapatriement lancé pour ' + r.dataset.syncRun + ' ; l’état se met à jour au prochain relevé.' : 'Lancement impossible (' + (res.statut || 'réseau') + ').';
+            $('mSync').textContent = reussi(res) ? T("sync.lance", "Rapatriement lancé pour {u} ; l’état se met à jour au prochain relevé.", { u: r.dataset.syncRun }) : T("sync.lance.ko", "Lancement impossible ({s}).", { s: res.statut || T("reseau", "réseau") });
         });
         $('cSyncNon').addEventListener('click', () => { $('cSync').hidden = true; SYNC_A_RETIRER = null; });
         $('cSyncOui').addEventListener('click', async () => {
             const lu = SYNC_A_RETIRER; $('cSync').hidden = true; SYNC_A_RETIRER = null; if (!lu) return;
-            if (DEMO) { $('mSync').textContent = 'Démonstration : aucune écriture.'; return; }
+            if (DEMO) { $('mSync').textContent = T("demo.ecriture", "Démonstration : aucune écriture."); return; }
             const res = await ecrire('DELETE', '/imap-sync/' + encodeURIComponent(lu));
-            $('mSync').textContent = reussi(res) ? 'Rapatriement de ' + lu + ' retiré.' : 'Retrait impossible (' + (res.statut || 'réseau') + ').';
+            $('mSync').textContent = reussi(res) ? T("sync.retire", "Rapatriement de {u} retiré.", { u: lu }) : T("sync.retire.ko", "Retrait impossible ({s}).", { s: res.statut || T("reseau", "réseau") });
             chargerExterne();
         });
         $('fSync').addEventListener('submit', async ev => {
             ev.preventDefault();
             const corps = { local_user: $('sLocal').value, host: $('sHote').value.trim().toLowerCase(), port: parseInt($('sPort').value, 10) || 993, user: $('sUser').value.trim(), password: $('sPass').value };
-            if (!corps.local_user || !corps.host || !corps.user || !corps.password) { $('mSync').textContent = 'Boîte SecuBox, serveur, identifiant et mot de passe sont requis.'; return; }
-            if (DEMO) { $('mSync').textContent = 'Démonstration : aucune écriture.'; return; }
+            if (!corps.local_user || !corps.host || !corps.user || !corps.password) { $('mSync').textContent = T("sync.requis", "Boîte SecuBox, serveur, identifiant et mot de passe sont requis."); return; }
+            if (DEMO) { $('mSync').textContent = T("demo.ecriture", "Démonstration : aucune écriture."); return; }
             const b = $('bSyncAjout'); b.disabled = true;
             const res = await ecrire('POST', '/imap-sync', corps);
             b.disabled = false; $('sPass').value = '';
-            $('mSync').textContent = reussi(res) ? 'Boîte distante enregistrée : premier passage à la prochaine minuterie (ou « Maintenant »).' : 'Enregistrement impossible : ' + ((res.data && res.data.detail) || res.statut || 'réseau');
+            $('mSync').textContent = reussi(res) ? T("sync.ok", "Boîte distante enregistrée : premier passage à la prochaine minuterie (ou « Maintenant »).") : T("enreg.ko", "Enregistrement impossible : {d}", { d: (res.data && res.data.detail) || res.statut || T("reseau", "réseau") });
             chargerExterne();
         });
         function rendreExterne() {
             const kv = (id, texte, cls) => { const v = $(id).querySelector('.v'); v.textContent = texte; v.className = 'v' + (cls ? ' ' + cls : ''); };
-            if (!EXT) kv('externeImap', SESSION_OK ? '—' : 'session requise');
-            else if (!EXT.webmail) kv('externeImap', 'webmail arrêté', 'warn');
-            else if (!EXT.greffon) kv('externeImap', 'greffon inactif — mailctl webmail-greffons', 'warn');
-            else kv('externeImap', (EXT.comptes || 0) + ' compte(s) chez ' + (EXT.utilisateurs || 0) + ' utilisateur(s)' + (EXT.hotes && EXT.hotes.length ? ' · ' + EXT.hotes.join(', ') : ''), 'ok');
+            if (!EXT) kv('externeImap', SESSION_OK ? '—' : T("session.min", "session requise"));
+            else if (!EXT.webmail) kv('externeImap', T("ext.webmail_arrete", "webmail arrêté"), 'warn');
+            else if (!EXT.greffon) kv('externeImap', T("ext.greffon_inactif", "greffon inactif — mailctl webmail-greffons"), 'warn');
+            else kv('externeImap', T("ext.comptes", "{c} compte(s) chez {u} utilisateur(s)", { c: EXT.comptes || 0, u: EXT.utilisateurs || 0 }) + (EXT.hotes && EXT.hotes.length ? ' · ' + EXT.hotes.join(', ') : ''), 'ok');
             if (!RELAIS) kv('externeRelais', '—');
-            else if (!RELAIS.running) kv('externeRelais', 'arrêté', 'warn');
-            else if (!RELAIS.configured) kv('externeRelais', 'actif, aucun smarthost : envoi direct', 'warn');
-            else kv('externeRelais', 'via ' + RELAIS.smarthost + (RELAIS.queue_size ? ' · ' + RELAIS.queue_size + ' en file' : ''), 'ok');
+            else if (!RELAIS.running) kv('externeRelais', T("arrete.min", "arrêté"), 'warn');
+            else if (!RELAIS.configured) kv('externeRelais', T("relais.direct", "actif, aucun smarthost : envoi direct"), 'warn');
+            else kv('externeRelais', T("relais.via", "via {s}", { s: RELAIS.smarthost }) + (RELAIS.queue_size ? T("relais.file", " · {n} en file", { n: RELAIS.queue_size }) : ''), 'ok');
             rendreSync();
         }
         async function chargerSocle() { if (DEMO) { rendreSocle(); return; } try { SOCLE = await lire('/socle/status'); } catch (e) { SOCLE = null; } rendreSocle(); }
@@ -456,7 +459,7 @@
         }
 
         // ------------------------------------------------------------------ rendu
-        function composantsEtat(c) { return !c ? ['', '—'] : !c.installed ? ['att', 'NON INSTALLÉ'] : c.running ? ['ok', 'EN MARCHE'] : ['hors', 'ARRÊTÉ']; }
+        function composantsEtat(c) { return !c ? ['', '—'] : !c.installed ? ['att', T("e.noninst", "NON INSTALLÉ")] : c.running ? ['ok', T("e.marche", "EN MARCHE")] : ['hors', T("e.arrete", "ARRÊTÉ")]; }
 
         function rendre() {
             $('demo').hidden = !DEMO;
@@ -464,12 +467,12 @@
             const cm = S && S.components ? S.components.mail_server : null, cw = S && S.components ? S.components.webmail : null;
             const etat = $('etat');
             const installe = !!(cm && cm.installed);
-            if (!S && !SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!S || !S.components) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (!installe) { etat.className = 'actif att'; etat.textContent = 'NON INSTALLÉ'; }
-            else if (cm.running && cw && cw.running) { etat.className = 'actif'; etat.textContent = 'EN MARCHE'; }
-            else if (cm.running || (cw && cw.running)) { etat.className = 'actif att'; etat.textContent = 'PARTIEL'; }
-            else { etat.className = 'actif hors'; etat.textContent = 'ARRÊTÉ'; }
+            if (!S && !SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("e.session", "SESSION REQUISE"); }
+            else if (!S || !S.components) { etat.className = 'actif hors'; etat.textContent = T("e.hors", "HORS LIGNE"); }
+            else if (!installe) { etat.className = 'actif att'; etat.textContent = T("e.noninst", "NON INSTALLÉ"); }
+            else if (cm.running && cw && cw.running) { etat.className = 'actif'; etat.textContent = T("e.marche", "EN MARCHE"); }
+            else if (cm.running || (cw && cw.running)) { etat.className = 'actif att'; etat.textContent = T("e.partiel", "PARTIEL"); }
+            else { etat.className = 'actif hors'; etat.textContent = T("e.arrete", "ARRÊTÉ"); }
             $('installPan').hidden = !(S && S.components && !installe);
             const enMarche = !!(cm && cm.running), webEnMarche = !!(cw && cw.running);
             $('bDemarrer').hidden = !(installe && !(enMarche && webEnMarche));
@@ -480,11 +483,11 @@
             $('tStock').textContent = S ? tiret(S.storage) : '—';
             $('tDomaine').textContent = S ? tiret(S.domain) : '—';
             const cc = $('cCert'); cc.className = 'tuile';
-            if (SSL && SSL.installed === false) { $('tCert').textContent = 'Absent'; $('sCert').textContent = 'aucun certificat'; cc.classList.add('hors'); }
+            if (SSL && SSL.installed === false) { $('tCert').textContent = T("cert.absent", "Absent"); $('sCert').textContent = T("cert.aucun", "aucun certificat"); cc.classList.add('hors'); }
             else if (SSL && SSL.installed) {
                 const j = SSL.days_remaining;
-                $('tCert').textContent = (j === null || j === undefined) ? '—' : j + ' j';
-                $('sCert').textContent = (SSL.type === 'acme' ? 'Let’s Encrypt' : SSL.type === 'selfsigned' ? 'auto-signé' : 'TLS') + (SSL.status === 'expired' ? ' · expiré' : SSL.status === 'expiring_soon' ? ' · bientôt expiré' : '');
+                $('tCert').textContent = (j === null || j === undefined) ? '—' : T("n.jours", "{n} j", { n: j });
+                $('sCert').textContent = (SSL.type === 'acme' ? 'Let’s Encrypt' : SSL.type === 'selfsigned' ? T("cert.auto", "auto-signé") : 'TLS') + (SSL.status === 'expired' ? T("cert.expire", " · expiré") : SSL.status === 'expiring_soon' ? T("cert.bientot", " · bientôt expiré") : '');
                 cc.classList.add(SSL.status === 'expired' ? 'hors' : SSL.status === 'expiring_soon' ? 'att' : 'ok');
             } else { $('tCert').textContent = '—'; $('sCert').textContent = 'TLS'; }
             const prot = protections();
@@ -497,7 +500,7 @@
 
             rendreComposants(cm, cw); rendrePorts(); rendreProtections(prot); rendreAcces(); rendreBoites(); rendreAlias();
             if (ONGLET === 'socle') rendreSocle();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -509,17 +512,17 @@
 
         function rendreComposants(cm, cw) {
             const z = $('comp'); z.replaceChildren();
-            if (!S || !S.components) { z.appendChild(el('div', 'vide', SESSION_OK ? 'Composants non lisibles' : '—')); return; }
+            if (!S || !S.components) { z.appendChild(el('div', 'vide', SESSION_OK ? T("comp.illisibles", "Composants non lisibles") : '—')); return; }
             const [c1, l1] = composantsEtat(cm), [c2, l2] = composantsEtat(cw);
             const bm = [], bw = [];
-            if (cm && !cm.installed) bm.push(btn('Installer', 'prim', () => agir('Installation du serveur mail', 'POST', '/install', undefined, 1500)));
-            else if (cm && cm.running) bm.push(btn('Arrêter', 'danger', () => demander('Arrêter le serveur mail ? Plus aucun courrier ne sera reçu ni distribué.', () => agir('Arrêt du serveur mail', 'POST', '/stop', undefined, 1200))));
-            else if (cm) bm.push(btn('Démarrer', 'ok', () => agir('Démarrage du serveur mail', 'POST', '/start', undefined, 2000)));
-            if (cw && !cw.installed) bw.push(btn('Installer', 'prim', () => agir('Installation du webmail', 'POST', '/webmail/install', undefined, 1500)));
-            else if (cw && cw.running) bw.push(btn('Arrêter', 'danger', () => demander('Arrêter le webmail ?', () => agir('Arrêt du webmail', 'POST', '/webmail/stop', undefined, 1200))));
-            else if (cw) bw.push(btn('Démarrer', 'ok', () => agir('Démarrage du webmail', 'POST', '/webmail/start', undefined, 2000)));
-            z.appendChild(ligne('Serveur mail', 'Postfix + Dovecot (LXC)' + (cm && cm.ip ? ' · ' + cm.ip : ''), pastille(c1, l1), bm));
-            z.appendChild(ligne('Webmail', 'Roundcube (LXC)' + (cw && cw.port ? ' · port ' + cw.port : ''), pastille(c2, l2), bw));
+            if (cm && !cm.installed) bm.push(btn(T("installer", "Installer"), 'prim', () => agir(T("lib.inst_srv", "Installation du serveur mail"), 'POST', '/install', undefined, 1500)));
+            else if (cm && cm.running) bm.push(btn(T("arreter", "Arrêter"), 'danger', () => demander(T("c.stop_srv", "Arrêter le serveur mail ? Plus aucun courrier ne sera reçu ni distribué."), () => agir(T("lib.stop_srv", "Arrêt du serveur mail"), 'POST', '/stop', undefined, 1200))));
+            else if (cm) bm.push(btn(T("demarrer", "Démarrer"), 'ok', () => agir(T("lib.start_srv", "Démarrage du serveur mail"), 'POST', '/start', undefined, 2000)));
+            if (cw && !cw.installed) bw.push(btn(T("installer", "Installer"), 'prim', () => agir(T("lib.inst_web", "Installation du webmail"), 'POST', '/webmail/install', undefined, 1500)));
+            else if (cw && cw.running) bw.push(btn(T("arreter", "Arrêter"), 'danger', () => demander(T("c.stop_web", "Arrêter le webmail ?"), () => agir(T("lib.stop_web", "Arrêt du webmail"), 'POST', '/webmail/stop', undefined, 1200))));
+            else if (cw) bw.push(btn(T("demarrer", "Démarrer"), 'ok', () => agir(T("lib.start_web", "Démarrage du webmail"), 'POST', '/webmail/start', undefined, 2000)));
+            z.appendChild(ligne(T("srv", "Serveur mail"), 'Postfix + Dovecot (LXC)' + (cm && cm.ip ? ' · ' + cm.ip : ''), pastille(c1, l1), bm));
+            z.appendChild(ligne('Webmail', 'Roundcube (LXC)' + (cw && cw.port ? T("port.n", " · port {p}", { p: cw.port }) : ''), pastille(c2, l2), bw));
         }
 
         function rendrePorts() {
@@ -527,7 +530,7 @@
             PORTS.forEach(([p, nom]) => {
                 const v = S && S.ports ? S.ports[p] : undefined;
                 const d = el('div', 'port ' + (v === true ? 'ok' : v === false ? 'hors' : ''));
-                d.appendChild(el('b', '', String(p))); d.appendChild(el('small', '', nom + (v === true ? ' · ouvert' : v === false ? ' · fermé' : ' · —')));
+                d.appendChild(el('b', '', String(p))); d.appendChild(el('small', '', (typeof nom === 'function' ? nom() : nom) + (v === true ? T("port.ouvert", " · ouvert") : v === false ? T("port.ferme", " · fermé") : ' · —')));
                 z.appendChild(d);
             });
         }
@@ -535,29 +538,29 @@
         // Mesures réelles : DKIM = clé publiée ; antispam = Rspamd répond ; ClamAV = activé ; greylisting = non mesurable.
         function protections() {
             return [
-                { cle: 'dkim', nom: 'DKIM', sous: 'Signature des courriers sortants', on: DKIMREC ? !!DKIMREC.record : null, lab: ['CLÉ PUBLIÉE', 'PAS DE CLÉ'] },
-                { cle: 'spam', nom: 'Antispam (Rspamd)', sous: 'Filtrage de l’entrant et signature DKIM du sortant', on: SPAM && SPAM.enabled !== null && SPAM.enabled !== undefined ? !!SPAM.enabled : null, lab: ['ACTIF', 'INACTIF'] },
-                { cle: 'grey', nom: 'Greylisting', sous: 'Retarde les expéditeurs inconnus', on: null, lab: ['ACTIF', 'INACTIF'] },
-                { cle: 'av', nom: 'ClamAV', sous: 'Analyse antivirus' + (AV && AV.running ? ' · démon en marche' : ''), on: AV ? !!AV.enabled : null, lab: ['ACTIF', 'INACTIF'] }
+                { cle: 'dkim', nom: 'DKIM', sous: T("p.dkim", "Signature des courriers sortants"), on: DKIMREC ? !!DKIMREC.record : null, lab: [T("p.cle", "CLÉ PUBLIÉE"), T("p.pascle", "PAS DE CLÉ")] },
+                { cle: 'spam', nom: 'Antispam (Rspamd)', sous: T("p.spam", "Filtrage de l’entrant et signature DKIM du sortant"), on: SPAM && SPAM.enabled !== null && SPAM.enabled !== undefined ? !!SPAM.enabled : null, lab: [T("p.actif", "ACTIF"), T("p.inactif", "INACTIF")] },
+                { cle: 'grey', nom: 'Greylisting', sous: T("p.grey", "Retarde les expéditeurs inconnus"), on: null, lab: [T("p.actif", "ACTIF"), T("p.inactif", "INACTIF")] },
+                { cle: 'av', nom: 'ClamAV', sous: T("p.av", "Analyse antivirus") + (AV && AV.running ? T("p.demon", " · démon en marche") : ''), on: AV ? !!AV.enabled : null, lab: [T("p.actif", "ACTIF"), T("p.inactif", "INACTIF")] }
             ];
         }
         function rendreProtections(prot) {
             const z = $('prot'); z.replaceChildren();
             prot.forEach(p => {
-                const pill = p.on === null ? pastille('', '—', 'Non mesurable par l’API') : pastille(p.on ? 'ok' : 'att', p.on ? p.lab[0] : p.lab[1]);
+                const pill = p.on === null ? pastille('', '—', T("p.nonmes", "Non mesurable par l’API")) : pastille(p.on ? 'ok' : 'att', p.on ? p.lab[0] : p.lab[1]);
                 const bs = [];
-                if (p.cle === 'dkim') bs.push(btn('Générer la clé', '', () => agir('Génération de la clé DKIM', 'POST', '/dkim/setup', undefined, 2000)));
+                if (p.cle === 'dkim') bs.push(btn(T("p.generer", "Générer la clé"), '', () => agir(T("lib.dkim", "Génération de la clé DKIM"), 'POST', '/dkim/setup', undefined, 2000)));
                 if (p.cle === 'spam') {
-                    bs.push(btn('Activer', 'ok', () => agir('Activation de l’antispam', 'POST', '/spam/enable', undefined, 1000)));
-                    bs.push(btn('Désactiver', 'danger', () => demander('Désactiver l’antispam (Rspamd) ? Le courrier entrant ne sera plus filtré, et le courrier sortant ne sera plus signé en DKIM : il risque d’arriver en indésirables chez vos correspondants.', () => agir('Désactivation de l’antispam', 'POST', '/spam/disable', undefined, 1000))));
+                    bs.push(btn(T("activer", "Activer"), 'ok', () => agir(T("lib.spam_on", "Activation de l’antispam"), 'POST', '/spam/enable', undefined, 1000)));
+                    bs.push(btn(T("desactiver", "Désactiver"), 'danger', () => demander(T("c.spam_off", "Désactiver l’antispam (Rspamd) ? Le courrier entrant ne sera plus filtré, et le courrier sortant ne sera plus signé en DKIM : il risque d’arriver en indésirables chez vos correspondants."), () => agir(T("lib.spam_off", "Désactivation de l’antispam"), 'POST', '/spam/disable', undefined, 1000))));
                 }
                 if (p.cle === 'grey') {
-                    bs.push(btn('Activer', 'ok', () => agir('Activation du greylisting', 'POST', '/grey/enable', undefined, 1000)));
-                    bs.push(btn('Désactiver', 'danger', () => demander('Désactiver le greylisting ?', () => agir('Désactivation du greylisting', 'POST', '/grey/disable', undefined, 1000))));
+                    bs.push(btn(T("activer", "Activer"), 'ok', () => agir(T("lib.grey_on", "Activation du greylisting"), 'POST', '/grey/enable', undefined, 1000)));
+                    bs.push(btn(T("desactiver", "Désactiver"), 'danger', () => demander(T("c.grey_off", "Désactiver le greylisting ?"), () => agir(T("lib.grey_off", "Désactivation du greylisting"), 'POST', '/grey/disable', undefined, 1000))));
                 }
                 if (p.cle === 'av') {
-                    bs.push(btn('Activer', 'ok', () => agir('Activation de ClamAV', 'POST', '/av/enable', undefined, 1000)));
-                    bs.push(btn('Désactiver', 'danger', () => demander('Désactiver l’analyse antivirus ?', () => agir('Désactivation de ClamAV', 'POST', '/av/disable', undefined, 1000))));
+                    bs.push(btn(T("activer", "Activer"), 'ok', () => agir(T("lib.av_on", "Activation de ClamAV"), 'POST', '/av/enable', undefined, 1000)));
+                    bs.push(btn(T("desactiver", "Désactiver"), 'danger', () => demander(T("c.av_off", "Désactiver l’analyse antivirus ?"), () => agir(T("lib.av_off", "Désactivation de ClamAV"), 'POST', '/av/disable', undefined, 1000))));
                 }
                 z.appendChild(ligne(p.nom, p.sous, pill, bs));
             });
@@ -579,15 +582,15 @@
         function vide(tb, n, msg) { const tr = el('tr'); const td = el('td', 'vide', msg); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
         function rendreBoites() {
             const tb = $('bUsers'); tb.replaceChildren();
-            $('nBoites').textContent = USERS && USERS.length ? USERS.length + ' boîte' + (USERS.length > 1 ? 's' : '') : '';
+            $('nBoites').textContent = USERS && USERS.length ? T("n.boites", "{n} boîte(s)", { n: USERS.length }) : '';
             if (USERS === null) { vide(tb, 3, '—'); return; }
-            if (!USERS.length) { vide(tb, 3, 'Aucune boîte'); return; }
+            if (!USERS.length) { vide(tb, 3, T("boites.aucune", "Aucune boîte")); return; }
             USERS.forEach(u => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(u.email))); tr.appendChild(el('td', '', tiret(u.size)));
                 const td = el('td', 'act'); const g = el('div', 'grp');
-                g.appendChild(btn('Mot de passe', '', () => ouvrirMotDePasse(u.email)));
-                g.appendChild(btn('Réparer', '', () => agir('Réparation de ' + u.email, 'POST', '/user/repair/' + encodeURIComponent(u.email))));
-                g.appendChild(btn('Supprimer', 'danger', () => demander('Supprimer la boîte ' + u.email + ' ? Les courriers qu’elle contient seront perdus.', () => agir('Suppression de ' + u.email, 'DELETE', '/user/' + encodeURIComponent(u.email)))));
+                g.appendChild(btn(T("mdp", "Mot de passe"), '', () => ouvrirMotDePasse(u.email)));
+                g.appendChild(btn(T("reparer", "Réparer"), '', () => agir(T("lib.reparer", "Réparation de {e}", { e: u.email }), 'POST', '/user/repair/' + encodeURIComponent(u.email))));
+                g.appendChild(btn(T("supprimer", "Supprimer"), 'danger', () => demander(T("c.suppr_boite", "Supprimer la boîte {e} ? Les courriers qu’elle contient seront perdus.", { e: u.email }), () => agir(T("lib.suppr", "Suppression de {e}", { e: u.email }), 'DELETE', '/user/' + encodeURIComponent(u.email)))));
                 td.appendChild(g); tr.appendChild(td); tb.appendChild(tr);
             });
         }
@@ -595,7 +598,7 @@
             const tb = $('bAlias'); tb.replaceChildren();
             $('nAlias').textContent = ALIAS && ALIAS.length ? ALIAS.length + ' alias' : '';
             if (ALIAS === null) { vide(tb, 3, '—'); return; }
-            if (!ALIAS.length) { vide(tb, 3, 'Aucun alias'); return; }
+            if (!ALIAS.length) { vide(tb, 3, T("alias.aucun", "Aucun alias")); return; }
             ALIAS.forEach(a => {
                 // #3347 : chaque membre avec « Retirer » (jamais le dernier), et « Ajouter un membre » en ligne
                 const membres = Array.isArray(a.membres) && a.membres.length ? a.membres : (a.target ? String(a.target).split(/\s*,\s*/) : []);
@@ -603,19 +606,19 @@
                 const tdm = el('td', 'mono'); const liste = el('div', 'grp');
                 membres.forEach(m => {
                     const ligne = el('div', 'grp'); ligne.appendChild(el('span', 'mono', m));
-                    if (membres.length > 1) ligne.appendChild(btn('Retirer', 'danger', () => demander('Retirer ' + m + ' de l’alias ' + a.alias + ' ?',
-                        () => agir('Retrait de ' + m + ' de ' + a.alias, 'DELETE', '/alias/' + encodeURIComponent(a.alias) + '/membres/' + encodeURIComponent(m)))));
+                    if (membres.length > 1) ligne.appendChild(btn(T("retirer", "Retirer"), 'danger', () => demander(T("c.retirer_membre", "Retirer {m} de l’alias {a} ?", { m, a: a.alias }),
+                        () => agir(T("lib.retrait", "Retrait de {m} de {a}", { m, a: a.alias }), 'DELETE', '/alias/' + encodeURIComponent(a.alias) + '/membres/' + encodeURIComponent(m)))));
                     liste.appendChild(ligne);
                 });
                 const ajout = el('form', 'grp'); const champ = el('input'); champ.type = 'email'; champ.required = true;
-                champ.placeholder = 'nouveau@exemple.test'; champ.setAttribute('aria-label', 'Adresse à ajouter à ' + a.alias);
-                const ok = el('button', 'btn sm prim', 'Ajouter un membre'); ok.type = 'submit';
+                champ.placeholder = 'nouveau@exemple.test'; champ.setAttribute('aria-label', T("membre.aria", "Adresse à ajouter à {a}", { a: a.alias }));
+                const ok = el('button', 'btn sm prim', T("membre.ajouter", "Ajouter un membre")); ok.type = 'submit';
                 ajout.appendChild(champ); ajout.appendChild(ok);
                 ajout.addEventListener('submit', ev => { ev.preventDefault(); const v = champ.value.trim(); if (!v) return;
-                    agir('Ajout de ' + v + ' à ' + a.alias, 'POST', '/alias/' + encodeURIComponent(a.alias) + '/membres', { cible: v }); });
+                    agir(T("lib.ajout", "Ajout de {v} à {a}", { v, a: a.alias }), 'POST', '/alias/' + encodeURIComponent(a.alias) + '/membres', { cible: v }); });
                 tdm.appendChild(liste); tdm.appendChild(ajout); tr.appendChild(tdm);
                 const td = el('td', 'act'); const g = el('div', 'grp');
-                g.appendChild(btn('Supprimer', 'danger', () => demander('Supprimer l’alias ' + a.alias + ' ?', () => agir('Suppression de l’alias ' + a.alias, 'DELETE', '/alias/' + encodeURIComponent(a.alias)))));
+                g.appendChild(btn(T("supprimer", "Supprimer"), 'danger', () => demander(T("c.suppr_alias", "Supprimer l’alias {a} ?", { a: a.alias }), () => agir(T("lib.suppr_alias", "Suppression de l’alias {a}", { a: a.alias }), 'DELETE', '/alias/' + encodeURIComponent(a.alias)))));
                 td.appendChild(g); tr.appendChild(td); tb.appendChild(tr);
             });
         }
@@ -623,7 +626,7 @@
         function rendreSocle() {
             const s = SOCLE;
             $('sMaildir').textContent = !s ? '—' : s.maildir ? 'Maildir' : tiret(s.mail_location);
-            $('sSieve').textContent = !s ? '—' : s.sieve ? 'actif' : 'inactif';
+            $('sSieve').textContent = !s ? '—' : s.sieve ? T("actif.min", "actif") : T("inactif.min", "inactif");
             $('sAv').textContent = !s ? '—' : tiret(s.antivirus);
         }
         function rendreReglages() {
@@ -632,8 +635,8 @@
             f.mail_ip.value = s ? (s.mail_ip || '') : ''; f.webmail_port.value = s ? (s.webmail_port || 80) : '';
         }
         function rendreJournal() {
-            $('logTexte').textContent = LOGS === null ? '—' : (LOGS.join('\n').trim() || 'Aucune ligne de journal');
-            $('nLog').textContent = LOGS && LOGS.length ? LOGS.length + ' lignes' : '';
+            $('logTexte').textContent = LOGS === null ? '—' : (LOGS.join('\n').trim() || T("log.aucune", "Aucune ligne de journal"));
+            $('nLog').textContent = LOGS && LOGS.length ? T("n.lignes", "{n} lignes", { n: LOGS.length }) : '';
             annoncer();
         }
 
@@ -647,66 +650,66 @@
             const r = await ecrire('POST', '/user', { email: f.email.value.trim(), password: f.password.value });
             f.password.value = '';
             if (r.demo) { retour(detail(r), 'att'); return; }
-            if (reussi(r)) { f.reset(); f.hidden = true; retour('Boîte créée.', 'ok'); charger(); } else retour('Création impossible : ' + detail(r), 'ko');
+            if (reussi(r)) { f.reset(); f.hidden = true; retour(T("ok.boite", "Boîte créée."), 'ok'); charger(); } else retour(T("ko.creation", "Création impossible : {d}", { d: detail(r) }), 'ko');
         });
         $('fPwd').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('POST', '/user/password', { email: f.email.value, password: f.password.value });
             f.password.value = '';
             if (r.demo) { retour(detail(r), 'att'); return; }
-            if (reussi(r)) { f.reset(); f.hidden = true; retour('Mot de passe changé.', 'ok'); } else retour('Changement impossible : ' + detail(r), 'ko');
+            if (reussi(r)) { f.reset(); f.hidden = true; retour(T("ok.mdp", "Mot de passe changé."), 'ok'); } else retour(T("ko.changement", "Changement impossible : {d}", { d: detail(r) }), 'ko');
         });
         $('fAlias').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('POST', '/alias', { alias: f.alias.value.trim(), target: f.target.value.trim() });
             if (r.demo) { retour(detail(r), 'att'); return; }
-            if (reussi(r)) { f.reset(); f.hidden = true; retour('Alias créé.', 'ok'); charger(); } else retour('Création impossible : ' + detail(r), 'ko');
+            if (reussi(r)) { f.reset(); f.hidden = true; retour(T("ok.alias", "Alias créé."), 'ok'); charger(); } else retour(T("ko.creation", "Création impossible : {d}", { d: detail(r) }), 'ko');
         });
         $('fReglages').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('POST', '/settings', { domain: f.domain.value, hostname: f.hostname.value, mail_ip: f.mail_ip.value, webmail_port: parseInt(f.webmail_port.value, 10) || 80 });
             if (r.demo) { retour(detail(r), 'att'); return; }
-            if (reussi(r)) retour('Réglages enregistrés.', 'ok'); else retour('Enregistrement impossible : ' + detail(r), 'ko');
+            if (reussi(r)) retour(T("ok.reglages", "Réglages enregistrés."), 'ok'); else retour(T("enreg.ko", "Enregistrement impossible : {d}", { d: detail(r) }), 'ko');
         });
         $('fAcme').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
-            await agir('Demande de certificat Let’s Encrypt', 'POST', '/acme/issue', { email: f.email.value.trim() || null }, 3000);
+            await agir(T("lib.acme", "Demande de certificat Let’s Encrypt"), 'POST', '/acme/issue', { email: f.email.value.trim() || null }, 3000);
         });
         $('fInstall').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('POST', '/install');
             if (r.demo) { retour(detail(r), 'att'); return; }
-            if (!reussi(r)) { retour('Installation impossible : ' + detail(r), 'ko'); return; }
+            if (!reussi(r)) { retour(T("ko.install", "Installation impossible : {d}", { d: detail(r) }), 'ko'); return; }
             if (f.webmail.checked) {
                 const w = await ecrire('POST', '/webmail/install');
-                if (!reussi(w)) { retour('Serveur mail lancé, mais le webmail a échoué : ' + detail(w), 'ko'); return; }
+                if (!reussi(w)) { retour(T("ko.install_web", "Serveur mail lancé, mais le webmail a échoué : {d}", { d: detail(w) }), 'ko'); return; }
             }
-            retour('Installation lancée en arrière-plan.', 'ok'); setTimeout(charger, 2000);
+            retour(T("ok.install", "Installation lancée en arrière-plan."), 'ok'); setTimeout(charger, 2000);
         });
 
-        $('bDemarrer').addEventListener('click', () => agir('Démarrage', 'POST', '/start', undefined, 2000));
-        $('bArreter').addEventListener('click', () => demander('Arrêter les services de messagerie ? Plus aucun courrier ne sera reçu ni distribué.', () => agir('Arrêt', 'POST', '/stop', undefined, 1200)));
-        $('aRestart').addEventListener('click', () => demander('Redémarrer les services de messagerie ? Le courrier est interrompu quelques instants.', () => agir('Redémarrage', 'POST', '/restart', undefined, 3000)));
-        $('aSelf').addEventListener('click', () => agir('SSL auto-signé', 'POST', '/ssl/setup'));
-        $('aDkim').addEventListener('click', () => agir('Génération de la clé DKIM', 'POST', '/dkim/setup', undefined, 2000));
-        $('aSpam').addEventListener('click', () => agir('Installation de l’antispam', 'POST', '/spam/setup', undefined, 3000));
-        $('aGrey').addEventListener('click', () => agir('Installation du greylisting', 'POST', '/grey/setup', undefined, 2000));
-        $('aAv').addEventListener('click', () => agir('Installation de ClamAV (peut durer plusieurs minutes)', 'POST', '/av/setup', undefined, 5000));
-        $('aBackup').addEventListener('click', () => agir('Sauvegarde', 'POST', '/backup'));
-        $('sReconcile').addEventListener('click', () => demander('Bascule mbox vers Maildir : opération destructive. Une sauvegarde est prise automatiquement avant, et la bascule est annulée si elle échoue.', async () => { await agir('Bascule Maildir', 'POST', '/maildir/reconcile', undefined, 5000); chargerSocle(); }));
-        $('sSieveOn').addEventListener('click', async () => { await agir('Activation de Sieve', 'POST', '/sieve/enable', undefined, 6000); });
-        $('sAvOn').addEventListener('click', () => agir('ClamAV activé', 'POST', '/antivirus/on', undefined, 6000));
-        $('sAvOff').addEventListener('click', () => demander('Désactiver ClamAV ?', () => agir('ClamAV désactivé', 'POST', '/antivirus/off', undefined, 6000)));
-        $('sSsl').addEventListener('click', () => agir('Renouvellement du SSL', 'POST', '/ssl/renew'));
+        $('bDemarrer').addEventListener('click', () => agir(T("lib.start", "Démarrage"), 'POST', '/start', undefined, 2000));
+        $('bArreter').addEventListener('click', () => demander(T("c.stop", "Arrêter les services de messagerie ? Plus aucun courrier ne sera reçu ni distribué."), () => agir(T("lib.stop", "Arrêt"), 'POST', '/stop', undefined, 1200)));
+        $('aRestart').addEventListener('click', () => demander(T("c.restart", "Redémarrer les services de messagerie ? Le courrier est interrompu quelques instants."), () => agir(T("lib.restart", "Redémarrage"), 'POST', '/restart', undefined, 3000)));
+        $('aSelf').addEventListener('click', () => agir(T("a.self", "SSL auto-signé"), 'POST', '/ssl/setup'));
+        $('aDkim').addEventListener('click', () => agir(T("lib.dkim", "Génération de la clé DKIM"), 'POST', '/dkim/setup', undefined, 2000));
+        $('aSpam').addEventListener('click', () => agir(T("lib.spam_inst", "Installation de l’antispam"), 'POST', '/spam/setup', undefined, 3000));
+        $('aGrey').addEventListener('click', () => agir(T("lib.grey_inst", "Installation du greylisting"), 'POST', '/grey/setup', undefined, 2000));
+        $('aAv').addEventListener('click', () => agir(T("lib.av_inst", "Installation de ClamAV (peut durer plusieurs minutes)"), 'POST', '/av/setup', undefined, 5000));
+        $('aBackup').addEventListener('click', () => agir(T("a.backup", "Sauvegarde"), 'POST', '/backup'));
+        $('sReconcile').addEventListener('click', () => demander(T("c.maildir", "Bascule mbox vers Maildir : opération destructive. Une sauvegarde est prise automatiquement avant, et la bascule est annulée si elle échoue."), async () => { await agir(T("s.reconcile", "Bascule Maildir"), 'POST', '/maildir/reconcile', undefined, 5000); chargerSocle(); }));
+        $('sSieveOn').addEventListener('click', async () => { await agir(T("lib.sieve", "Activation de Sieve"), 'POST', '/sieve/enable', undefined, 6000); });
+        $('sAvOn').addEventListener('click', () => agir(T("s.avon", "ClamAV activé"), 'POST', '/antivirus/on', undefined, 6000));
+        $('sAvOff').addEventListener('click', () => demander(T("c.clamav_off", "Désactiver ClamAV ?"), () => agir(T("s.avoff", "ClamAV désactivé"), 'POST', '/antivirus/off', undefined, 6000)));
+        $('sSsl').addEventListener('click', () => agir(T("lib.ssl", "Renouvellement du SSL"), 'POST', '/ssl/renew'));
         $('aDns').addEventListener('click', async () => {
             if (DEMO) { DNS = { records: [{ type: 'MX', name: 'exemple.test', value: '10 mail.exemple.test.' }, { type: 'A', name: 'mail.exemple.test', value: '192.0.2.10' }, { type: 'TXT', name: 'exemple.test', value: 'v=spf1 mx a:mail.exemple.test -all' }], note: '' }; }
-            else { try { DNS = await lire('/dns-setup'); } catch (e) { DNS = null; retour('Enregistrements DNS illisibles : ' + (e.statut ? 'HTTP ' + e.statut : 'serveur injoignable'), 'ko'); return; } }
+            else { try { DNS = await lire('/dns-setup'); } catch (e) { DNS = null; retour(T("ko.dns", "Enregistrements DNS illisibles : {d}", { d: e.statut ? 'HTTP ' + e.statut : T("injoignable", "serveur injoignable") }), 'ko'); return; } }
             const tb = $('bDns'); tb.replaceChildren();
             (DNS.records || []).forEach(r => { const tr = el('tr'); tr.appendChild(el('td', '', tiret(r.type))); tr.appendChild(el('td', 'mono', tiret(r.name))); tr.appendChild(el('td', 'mono', tiret(r.value))); tb.appendChild(tr); });
-            if (!(DNS.records || []).length) vide(tb, 3, 'Aucun enregistrement');
+            if (!(DNS.records || []).length) vide(tb, 3, T("dns.aucun", "Aucun enregistrement"));
             const rec = DKIMREC && DKIMREC.record;
             $('dkimBloc').hidden = !rec; $('dkimTxt').textContent = rec || '';
-            $('dnsNote').textContent = 'Remplacer les valeurs entre chevrons par l’adresse publique du serveur.';
+            $('dnsNote').textContent = T("dns.note", "Remplacer les valeurs entre chevrons par l’adresse publique du serveur.");
             $('dnsPan').hidden = false; annoncer();
         });
 
@@ -738,7 +741,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("mail")).catch(() => {}).then(charger);
         // Pas d'actualisation onglet masqué, ni pendant une saisie, un formulaire ouvert ou une confirmation.
         setInterval(() => {
             const a = document.activeElement, saisie = a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);

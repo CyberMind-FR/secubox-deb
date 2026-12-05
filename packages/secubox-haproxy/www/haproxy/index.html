@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — HAProxy</title>
+    <title data-i18n="titre">SecuBox — HAProxy</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -98,112 +99,112 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h5"/><path d="M8 12l6-6h7"/><path d="M8 12h13"/><path d="M8 12l6 6h7"/></svg>
-                <div><h1>HAProxy + WAF</h1><small>Frontal TLS, vhosts, backends et certificats</small></div>
+                <div><h1>HAProxy + WAF</h1><small data-i18n="sous_titre">Frontal TLS, vhosts, backends et certificats</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cService" title="Processus haproxy en cours d’exécution (pgrep côté API, valeur mise en cache)."><span class="l">HAProxy</span><span class="v" id="tService">—</span><span class="s" id="sService">service</span></div>
-            <div class="tuile" id="cWaf" title="Intégration du WAF sbxwaf : actif = activé dans la configuration et socket du WAF présent."><span class="l">WAF</span><span class="v" id="tWaf">—</span><span class="s" id="sWaf">sbxwaf</span></div>
-            <div class="tuile cy" title="Nombre de vhosts déclarés dans la configuration HAProxy."><span class="l">VHosts</span><span class="v" id="tVhosts">—</span><span class="s">domaines routés</span></div>
-            <div class="tuile cy" title="Nombre de backends déclarés dans la configuration HAProxy."><span class="l">Backends</span><span class="v" id="tBackends">—</span><span class="s">groupes de serveurs</span></div>
-            <div class="tuile cy" title="Somme des requêtes totales (stot) des seuls frontends, depuis le démarrage de HAProxy. Les backends et serveurs ne sont pas additionnés : ils compteraient chaque requête plusieurs fois."><span class="l">Requêtes totales</span><span class="v" id="tReq">—</span><span class="s">frontends, depuis le démarrage</span></div>
-            <div class="tuile" id="cCerts" title="Certificats du dossier de HAProxy. Les échéances viennent de openssl côté API."><span class="l">Certificats</span><span class="v" id="tCerts">—</span><span class="s" id="sCerts">dans le magasin</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile" id="cService" title="Processus haproxy en cours d’exécution (pgrep côté API, valeur mise en cache)." data-i18n-attr="title:tuile.service.aide"><span class="l">HAProxy</span><span class="v" id="tService">—</span><span class="s" id="sService">service</span></div>
+            <div class="tuile" id="cWaf" title="Intégration du WAF sbxwaf : actif = activé dans la configuration et socket du WAF présent." data-i18n-attr="title:tuile.waf.aide"><span class="l">WAF</span><span class="v" id="tWaf">—</span><span class="s" id="sWaf">sbxwaf</span></div>
+            <div class="tuile cy" title="Nombre de vhosts déclarés dans la configuration HAProxy." data-i18n-attr="title:tuile.vhosts.aide"><span class="l">VHosts</span><span class="v" id="tVhosts">—</span><span class="s" data-i18n="tuile.vhosts.s">domaines routés</span></div>
+            <div class="tuile cy" title="Nombre de backends déclarés dans la configuration HAProxy." data-i18n-attr="title:tuile.backends.aide"><span class="l">Backends</span><span class="v" id="tBackends">—</span><span class="s" data-i18n="tuile.backends.s">groupes de serveurs</span></div>
+            <div class="tuile cy" title="Somme des requêtes totales (stot) des seuls frontends, depuis le démarrage de HAProxy. Les backends et serveurs ne sont pas additionnés : ils compteraient chaque requête plusieurs fois." data-i18n-attr="title:tuile.req.aide"><span class="l" data-i18n="tuile.req">Requêtes totales</span><span class="v" id="tReq">—</span><span class="s" data-i18n="tuile.req.s">frontends, depuis le démarrage</span></div>
+            <div class="tuile" id="cCerts" title="Certificats du dossier de HAProxy. Les échéances viennent de openssl côté API." data-i18n-attr="title:tuile.certs.aide"><span class="l" data-i18n="onglet.certs">Certificats</span><span class="v" id="tCerts">—</span><span class="s" id="sCerts" data-i18n="certs.magasin">dans le magasin</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections HAProxy">
-            <button type="button" role="tab" id="o-composants" data-t="composants" aria-selected="true" aria-controls="t-composants">Composants</button>
-            <button type="button" role="tab" id="o-acces" data-t="acces" aria-selected="false" aria-controls="t-acces">Accès</button>
+        <div class="onglets" role="tablist" aria-label="Sections HAProxy" data-i18n-attr="aria-label:onglets.aria">
+            <button type="button" role="tab" id="o-composants" data-t="composants" aria-selected="true" aria-controls="t-composants" data-i18n="onglet.composants">Composants</button>
+            <button type="button" role="tab" id="o-acces" data-t="acces" aria-selected="false" aria-controls="t-acces" data-i18n="onglet.acces">Accès</button>
             <button type="button" role="tab" id="o-vhosts" data-t="vhosts" aria-selected="false" aria-controls="t-vhosts">VHosts</button>
             <button type="button" role="tab" id="o-backends" data-t="backends" aria-selected="false" aria-controls="t-backends">Backends</button>
-            <button type="button" role="tab" id="o-stats" data-t="stats" aria-selected="false" aria-controls="t-stats">Stats en direct</button>
-            <button type="button" role="tab" id="o-certs" data-t="certs" aria-selected="false" aria-controls="t-certs">Certificats</button>
-            <button type="button" role="tab" id="o-actions" data-t="actions" aria-selected="false" aria-controls="t-actions">Actions</button>
+            <button type="button" role="tab" id="o-stats" data-t="stats" aria-selected="false" aria-controls="t-stats" data-i18n="onglet.stats">Stats en direct</button>
+            <button type="button" role="tab" id="o-certs" data-t="certs" aria-selected="false" aria-controls="t-certs" data-i18n="onglet.certs">Certificats</button>
+            <button type="button" role="tab" id="o-actions" data-t="actions" aria-selected="false" aria-controls="t-actions" data-i18n="onglet.actions">Actions</button>
         </div>
 
         <div id="resultat" class="retour" role="status" hidden></div>
         <div id="conf" class="conf" role="alertdialog" aria-labelledby="confMsg" hidden>
             <p id="confMsg"></p>
-            <button class="btn danger" id="confOui" type="button">Confirmer</button>
-            <button class="btn" id="confNon" type="button">Annuler</button>
+            <button class="btn danger" id="confOui" type="button" data-i18n="bouton.confirmer">Confirmer</button>
+            <button class="btn" id="confNon" type="button" data-i18n="bouton.annuler">Annuler</button>
         </div>
 
         <section id="t-composants" role="tabpanel" aria-labelledby="o-composants">
-            <div class="pan"><h3>Composants <i>lus sur le système</i></h3>
-                <div class="tab"><table><thead><tr><th>Composant</th><th>Description</th><th>État</th><th>Détail</th></tr></thead><tbody id="bComp"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="onglet.composants">Composants</span> <i data-i18n="comp.i">lus sur le système</i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.composant">Composant</th><th data-i18n="col.description">Description</th><th data-i18n="col.etat">État</th><th data-i18n="col.detail">Détail</th></tr></thead><tbody id="bComp"></tbody></table></div></div>
         </section>
 
         <section id="t-acces" role="tabpanel" aria-labelledby="o-acces" hidden>
-            <div class="pan"><h3>Points d’accès <i>frontaux, administration et vhosts actifs</i></h3>
+            <div class="pan"><h3><span data-i18n="acces.titre">Points d’accès</span> <i data-i18n="acces.i">frontaux, administration et vhosts actifs</i></h3>
                 <div class="liste" id="bAcces"></div>
-                <p class="note">Le nom d’hôte de la box est celui de cette page. Un vhost « contourne le WAF » seulement s’il le déclare dans la configuration.</p></div>
+                <p class="note" data-i18n="acces.note">Le nom d’hôte de la box est celui de cette page. Un vhost « contourne le WAF » seulement s’il le déclare dans la configuration.</p></div>
         </section>
 
         <section id="t-vhosts" role="tabpanel" aria-labelledby="o-vhosts" hidden>
-            <div class="pan"><h3>Hôtes virtuels <i id="nVhosts"></i><button class="btn prim sm" id="addVhost" type="button">+ Ajouter un vhost</button></h3>
+            <div class="pan"><h3><span data-i18n="vhosts.titre">Hôtes virtuels</span> <i id="nVhosts"></i><button class="btn prim sm" id="addVhost" type="button" data-i18n="vhosts.ajouter">+ Ajouter un vhost</button></h3>
                 <form class="saisie" id="fVhost" hidden>
-                    <label>Domaine<input name="domain" placeholder="exemple.org" required autocomplete="off"></label>
+                    <label><span data-i18n="champ.domaine">Domaine</span><input name="domain" placeholder="exemple.org" required autocomplete="off"></label>
                     <label>Backend<select name="backend"></select></label>
-                    <label class="case"><input type="checkbox" name="ssl" checked> Activer TLS</label>
-                    <label class="case"><input type="checkbox" name="ssl_redirect" checked> Forcer HTTPS</label>
-                    <label class="case"><input type="checkbox" name="acme" checked> Renouvellement ACME</label>
-                    <label class="case"><input type="checkbox" name="waf_bypass"> Contourner le WAF</label>
-                    <label class="case"><input type="checkbox" name="enabled" checked> Actif</label>
-                    <div class="bout large"><button class="btn prim" type="submit" id="vhostOk">Ajouter</button><button class="btn" type="button" data-ferme="fVhost">Annuler</button></div>
+                    <label class="case"><input type="checkbox" name="ssl" checked> <span data-i18n="champ.ssl">Activer TLS</span></label>
+                    <label class="case"><input type="checkbox" name="ssl_redirect" checked> <span data-i18n="champ.ssl_redirect">Forcer HTTPS</span></label>
+                    <label class="case"><input type="checkbox" name="acme" checked> <span data-i18n="champ.acme">Renouvellement ACME</span></label>
+                    <label class="case"><input type="checkbox" name="waf_bypass"> <span data-i18n="champ.waf_bypass">Contourner le WAF</span></label>
+                    <label class="case"><input type="checkbox" name="enabled" checked> <span data-i18n="champ.actif">Actif</span></label>
+                    <div class="bout large"><button class="btn prim" type="submit" id="vhostOk" data-i18n="bouton.ajouter">Ajouter</button><button class="btn" type="button" data-ferme="fVhost" data-i18n="bouton.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Domaine</th><th>Backend</th><th>TLS</th><th>WAF</th><th>Actions</th></tr></thead><tbody id="bVhosts"></tbody></table></div>
-                <p class="note">L’API enregistre la demande et resynchronise les routes du WAF ; la définition des vhosts reste celle de la configuration HAProxy (haproxy.toml). Régénérez puis rechargez ensuite depuis l’onglet Actions.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="champ.domaine">Domaine</th><th>Backend</th><th>TLS</th><th>WAF</th><th data-i18n="onglet.actions">Actions</th></tr></thead><tbody id="bVhosts"></tbody></table></div>
+                <p class="note" data-i18n="vhosts.note">L’API enregistre la demande et resynchronise les routes du WAF ; la définition des vhosts reste celle de la configuration HAProxy (haproxy.toml). Régénérez puis rechargez ensuite depuis l’onglet Actions.</p></div>
         </section>
 
         <section id="t-backends" role="tabpanel" aria-labelledby="o-backends" hidden>
-            <div class="pan"><h3>Backends <i id="nBackends"></i><button class="btn prim sm" id="addBackend" type="button">+ Ajouter un backend</button></h3>
+            <div class="pan"><h3>Backends <i id="nBackends"></i><button class="btn prim sm" id="addBackend" type="button" data-i18n="backends.ajouter">+ Ajouter un backend</button></h3>
                 <form class="saisie" id="fBackend" hidden>
-                    <label>Nom<input name="name" placeholder="mon-backend" required autocomplete="off"></label>
+                    <label><span data-i18n="col.nom">Nom</span><input name="name" placeholder="mon-backend" data-i18n-attr="placeholder:champ.nom.aide" required autocomplete="off"></label>
                     <label>Mode<select name="mode"><option value="http">HTTP</option><option value="tcp">TCP</option></select></label>
-                    <label>Équilibrage<select name="balance"><option value="roundrobin">Tourniquet</option><option value="leastconn">Moins de connexions</option><option value="source">Adresse source</option></select></label>
-                    <label>Chemin de contrôle<input name="health_uri" value="/health"></label>
-                    <label class="case"><input type="checkbox" name="health_check" checked> Contrôles de santé</label>
-                    <label class="large">Serveurs (un par ligne ou séparés par une virgule, hôte:port)<textarea name="servers" rows="2" placeholder="192.0.2.10:8080"></textarea></label>
-                    <div class="bout large"><button class="btn prim" type="submit">Ajouter</button><button class="btn" type="button" data-ferme="fBackend">Annuler</button></div>
+                    <label><span data-i18n="col.equilibrage">Équilibrage</span><select name="balance"><option value="roundrobin" data-i18n="equil.roundrobin">Tourniquet</option><option value="leastconn" data-i18n="equil.leastconn">Moins de connexions</option><option value="source" data-i18n="equil.source">Adresse source</option></select></label>
+                    <label><span data-i18n="champ.health_uri">Chemin de contrôle</span><input name="health_uri" value="/health"></label>
+                    <label class="case"><input type="checkbox" name="health_check" checked> <span data-i18n="champ.health_check">Contrôles de santé</span></label>
+                    <label class="large"><span data-i18n="champ.serveurs">Serveurs (un par ligne ou séparés par une virgule, hôte:port)</span><textarea name="servers" rows="2" placeholder="192.0.2.10:8080"></textarea></label>
+                    <div class="bout large"><button class="btn prim" type="submit" data-i18n="bouton.ajouter">Ajouter</button><button class="btn" type="button" data-ferme="fBackend" data-i18n="bouton.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Mode</th><th>Équilibrage</th><th>Serveurs</th><th>Actions</th></tr></thead><tbody id="bBack"></tbody></table></div>
-                <p class="note">Même remarque que pour les vhosts : l’API journalise la demande sans modifier haproxy.toml. La modification d’un backend existant et la gestion serveur par serveur n’ont pas de route côté API.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th>Mode</th><th data-i18n="col.equilibrage">Équilibrage</th><th data-i18n="col.serveurs">Serveurs</th><th data-i18n="onglet.actions">Actions</th></tr></thead><tbody id="bBack"></tbody></table></div>
+                <p class="note" data-i18n="backends.note">Même remarque que pour les vhosts : l’API journalise la demande sans modifier haproxy.toml. La modification d’un backend existant et la gestion serveur par serveur n’ont pas de route côté API.</p></div>
         </section>
 
         <section id="t-stats" role="tabpanel" aria-labelledby="o-stats" hidden>
-            <div class="pan"><h3>Statistiques HAProxy <i id="nStats"></i></h3>
-                <input class="filtre" id="fStats" type="search" placeholder="Filtrer (nom, état)…" aria-label="Filtrer les statistiques">
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Type</th><th>État</th><th class="num">Sessions</th><th class="num">Requêtes</th><th class="num">Reçu</th><th class="num">Émis</th></tr></thead><tbody id="bStats"></tbody></table></div>
-                <p class="note" id="nStatsNote">Lu sur le socket d’administration de HAProxy (show stat). Sessions = sessions en cours.</p></div>
+            <div class="pan"><h3><span data-i18n="stats.titre">Statistiques HAProxy</span> <i id="nStats"></i></h3>
+                <input class="filtre" id="fStats" type="search" placeholder="Filtrer (nom, état)…" aria-label="Filtrer les statistiques" data-i18n-attr="placeholder:stats.filtre;aria-label:stats.filtre.aria">
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th>Type</th><th data-i18n="col.etat">État</th><th class="num">Sessions</th><th class="num" data-i18n="col.requetes">Requêtes</th><th class="num" data-i18n="col.recu">Reçu</th><th class="num" data-i18n="col.emis">Émis</th></tr></thead><tbody id="bStats"></tbody></table></div>
+                <p class="note" id="nStatsNote" data-i18n="stats.note">Lu sur le socket d’administration de HAProxy (show stat). Sessions = sessions en cours.</p></div>
         </section>
 
         <section id="t-certs" role="tabpanel" aria-labelledby="o-certs" hidden>
-            <div class="pan"><h3>Certificats TLS <i id="nCerts"></i><button class="btn prim sm" id="addCert" type="button">+ Demander un certificat</button></h3>
+            <div class="pan"><h3><span data-i18n="certs.titre">Certificats TLS</span> <i id="nCerts"></i><button class="btn prim sm" id="addCert" type="button" data-i18n="certs.ajouter">+ Demander un certificat</button></h3>
                 <form class="saisie" id="fCert" hidden>
-                    <label>Domaine<input name="domain" placeholder="exemple.org" required autocomplete="off"></label>
-                    <label class="case"><input type="checkbox" name="staging"> Serveur de test Let’s Encrypt</label>
-                    <div class="bout"><button class="btn prim" type="submit" id="certOk">Demander</button><button class="btn" type="button" data-ferme="fCert">Annuler</button></div>
+                    <label><span data-i18n="champ.domaine">Domaine</span><input name="domain" placeholder="exemple.org" required autocomplete="off"></label>
+                    <label class="case"><input type="checkbox" name="staging"> <span data-i18n="champ.staging">Serveur de test Let’s Encrypt</span></label>
+                    <div class="bout"><button class="btn prim" type="submit" id="certOk" data-i18n="bouton.demander">Demander</button><button class="btn" type="button" data-ferme="fCert" data-i18n="bouton.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Certificat</th><th>Domaines</th><th>Échéance</th><th>État</th><th>Chemin</th><th>Actions</th></tr></thead><tbody id="bCerts"></tbody></table></div>
-                <p class="note">La demande passe par certbot (jusqu’à deux minutes). Un certificat supprimé est sauvegardé dans le sous-dossier backup du magasin.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.certificat">Certificat</th><th data-i18n="col.domaines">Domaines</th><th data-i18n="col.echeance">Échéance</th><th data-i18n="col.etat">État</th><th data-i18n="col.chemin">Chemin</th><th data-i18n="onglet.actions">Actions</th></tr></thead><tbody id="bCerts"></tbody></table></div>
+                <p class="note" data-i18n="certs.note">La demande passe par certbot (jusqu’à deux minutes). Un certificat supprimé est sauvegardé dans le sous-dossier backup du magasin.</p></div>
         </section>
 
         <section id="t-actions" role="tabpanel" aria-labelledby="o-actions" hidden>
             <div class="grille">
-                <div class="pan"><h3>Service HAProxy</h3>
-                    <div class="actions"><button class="btn prim" id="aReload" type="button">Recharger la configuration</button><button class="btn danger" id="aRestart" type="button">Redémarrer</button></div>
-                    <p class="note">Recharger relit le fichier de configuration sans couper les connexions ; redémarrer les interrompt brièvement.</p></div>
+                <div class="pan"><h3 data-i18n="act.service">Service HAProxy</h3>
+                    <div class="actions"><button class="btn prim" id="aReload" type="button" data-i18n="act.reload">Recharger la configuration</button><button class="btn danger" id="aRestart" type="button" data-i18n="act.restart">Redémarrer</button></div>
+                    <p class="note" data-i18n="act.reload.note">Recharger relit le fichier de configuration sans couper les connexions ; redémarrer les interrompt brièvement.</p></div>
                 <div class="pan"><h3>Configuration</h3>
-                    <div class="actions"><button class="btn prim" id="aGen" type="button">Générer la configuration</button></div>
-                    <p class="note">Écrit la configuration HAProxy à partir de haproxy.toml puis la valide (haproxy -c). Ne recharge pas le service.</p></div>
-                <div class="pan" style="grid-column:1/-1"><h3>Intégration WAF <i id="nWaf"></i></h3>
-                    <div class="actions"><button class="btn prim" id="aToggle" type="button">Activer le WAF</button><button class="btn" id="aSync" type="button">Synchroniser les routes du WAF</button><a class="btn" href="/waf/" id="aWaf">Ouvrir le tableau WAF</a></div>
-                    <p class="note">Avec le WAF actif, le trafic HTTP traverse sbxwaf avant d’atteindre les backends : client, HAProxy, WAF, backend. L’API ne persiste pas l’état du WAF dans haproxy.toml : l’état affiché reste celui de la configuration.</p></div>
+                    <div class="actions"><button class="btn prim" id="aGen" type="button" data-i18n="act.gen">Générer la configuration</button></div>
+                    <p class="note" data-i18n="act.gen.note">Écrit la configuration HAProxy à partir de haproxy.toml puis la valide (haproxy -c). Ne recharge pas le service.</p></div>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="act.waf">Intégration WAF</span> <i id="nWaf"></i></h3>
+                    <div class="actions"><button class="btn prim" id="aToggle" type="button">Activer le WAF</button><button class="btn" id="aSync" type="button" data-i18n="act.sync">Synchroniser les routes du WAF</button><a class="btn" href="/waf/" id="aWaf" data-i18n="act.ouvrir_waf">Ouvrir le tableau WAF</a></div>
+                    <p class="note" data-i18n="act.waf.note">Avec le WAF actif, le trafic HTTP traverse sbxwaf avant d’atteindre les backends : client, HAProxy, WAF, backend. L’API ne persiste pas l’état du WAF dans haproxy.toml : l’état affiché reste celui de la configuration.</p></div>
             </div>
         </section>
     </div></div></main>
@@ -217,7 +218,9 @@
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const NOMBRE = new Intl.NumberFormat('fr-FR');
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+        let NOMBRE = new Intl.NumberFormat(LOCALE());
 
         let STATUT = null, COMPOSANTS = null, ACCES = null, VHOSTS = null, BACKENDS = null, STATS = null, STATS_ERR = false, CERTS = null, SESSION_OK = true;
         let CONFIRM = null;     // action en attente de confirmation : jamais de dialogue natif
@@ -244,11 +247,11 @@
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data || {};
             const m = d.detail || d.error || d.validation;
             if (m) return typeof m === 'string' ? m : JSON.stringify(m);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable");
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(ok, msg) { const r = $('resultat'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
@@ -284,7 +287,7 @@
         async function agir(methode, chemin, corps, succes, echec, apres) {
             const r = await ecrire(methode, chemin, corps);
             if (r.ok) { retour(true, typeof succes === 'function' ? succes(r.data || {}) : succes); if (apres) await apres(); }
-            else retour(false, echec + ' : ' + detail(r));
+            else retour(false, T("echec.detail", "{echec} : {detail}", { echec, detail: detail(r) }));
             return r;
         }
 
@@ -335,7 +338,7 @@
             STATUT = val(0); COMPOSANTS = val(1); ACCES = val(2); VHOSTS = val(3); BACKENDS = val(4); STATS = val(5); CERTS = val(6);
             STATS_ERR = !!(STATS && STATS.error);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire HAProxy (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire HAProxy (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -344,22 +347,22 @@
         function rendre() {
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
-            $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = new Date().toLocaleTimeString(LOCALE());
             const s = STATUT;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif' + (s.running ? '' : ' hors'); etat.textContent = s.running ? 'EN MARCHE' : 'ARRÊTÉ'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else { etat.className = 'actif' + (s.running ? '' : ' hors'); etat.textContent = s.running ? T("pill.running.oui", "EN MARCHE") : T("pill.running.non", "ARRÊTÉ"); }
 
             // Tuiles
-            if (s && typeof s.running === 'boolean') tuile('Service', s.running ? 'En marche' : 'Arrêté', s.running ? 'ok' : 'hors'); else tuile('Service', '—', 'cy');
+            if (s && typeof s.running === 'boolean') tuile('Service', s.running ? T("service.marche", "En marche") : T("service.arrete", "Arrêté"), s.running ? 'ok' : 'hors'); else tuile('Service', '—', 'cy');
             $('sService').textContent = s ? ['http_port', 'https_port'].map(k => s[k]).filter(Boolean).join(' · ') + (s.stats_port ? ' · stats ' + s.stats_port : '') : 'service';
             if (s && s.waf_enabled !== undefined) {
-                if (s.waf_enabled && s.waf_available) tuile('Waf', 'Actif', 'ok');
-                else if (s.waf_enabled) tuile('Waf', 'Indisponible', 'att');
-                else tuile('Waf', 'Désactivé', 'cy');
+                if (s.waf_enabled && s.waf_available) tuile('Waf', T("waf.actif", "Actif"), 'ok');
+                else if (s.waf_enabled) tuile('Waf', T("waf.indispo", "Indisponible"), 'att');
+                else tuile('Waf', T("waf.desactive", "Désactivé"), 'cy');
             } else tuile('Waf', '—', 'cy');
-            $('sWaf').textContent = s && s.waf_enabled && !s.waf_available ? 'activé, socket du WAF absent' : 'sbxwaf';
+            $('sWaf').textContent = s && s.waf_enabled && !s.waf_available ? T("waf.socket_absent", "activé, socket du WAF absent") : 'sbxwaf';
             const nv = s && s.vhost_count !== undefined ? s.vhost_count : (VHOSTS ? (VHOSTS.vhosts || []).length : null);
             const nb = s && s.backend_count !== undefined ? s.backend_count : (BACKENDS ? (BACKENDS.backends || []).filter(b => b.type !== 'waf').length : null);
             $('tVhosts').textContent = nv === null ? '—' : nv; $('tBackends').textContent = nb === null ? '—' : nb;
@@ -370,8 +373,8 @@
             if (CERTS && Array.isArray(CERTS.certificates)) {
                 const nExp = CERTS.expired || 0, nBient = CERTS.expiring_soon || 0;
                 tuile('Certs', CERTS.certificates.length, nExp ? 'hors' : nBient ? 'att' : 'ok');
-                $('sCerts').textContent = nExp ? nExp + ' expiré' + (nExp > 1 ? 's' : '') : nBient ? nBient + ' expire' + (nBient > 1 ? 'nt' : '') + ' sous 30 j' : 'tous valides';
-            } else { tuile('Certs', '—', 'cy'); $('sCerts').textContent = 'dans le magasin'; }
+                $('sCerts').textContent = nExp ? T("certs.expires", "{n} expiré(s)", { n: nExp }) : nBient ? T("certs.bientot", "{n} expire(nt) sous 30 j", { n: nBient }) : T("certs.valides", "tous valides");
+            } else { tuile('Certs', '—', 'cy'); $('sCerts').textContent = T("certs.magasin", "dans le magasin"); }
 
             rendreComposants(); rendreAcces(); rendreVhosts(); rendreBackends(); rendreStats(); rendreCerts(); rendreActions();
             annoncer();
@@ -385,7 +388,7 @@
             liste.forEach(c => {
                 const etats = el('td');
                 const poser = (cle, oui, non) => { if (typeof c[cle] === 'boolean') etats.appendChild(pastille(c[cle] ? 'ok' : 'hors', c[cle] ? oui : non)); };
-                poser('running', 'EN MARCHE', 'ARRÊTÉ'); poser('enabled', 'ACTIVÉ', 'DÉSACTIVÉ'); poser('available', 'DISPONIBLE', 'INDISPONIBLE'); poser('installed', 'INSTALLÉ', 'ABSENT'); poser('exists', 'PRÉSENT', 'ABSENT');
+                poser('running', T("pill.running.oui", "EN MARCHE"), T("pill.running.non", "ARRÊTÉ")); poser('enabled', T("pill.active", "ACTIVÉ"), T("pill.desactive", "DÉSACTIVÉ")); poser('available', T("pill.dispo", "DISPONIBLE"), T("pill.indispo", "INDISPONIBLE")); poser('installed', T("pill.installe", "INSTALLÉ"), T("pill.absent", "ABSENT")); poser('exists', T("pill.present", "PRÉSENT"), T("pill.absent", "ABSENT"));
                 if (!etats.firstChild) etats.textContent = '—';
                 const det = [c.config_path, c.path, c.port ? 'port ' + c.port : null].filter(Boolean).join(' · ');
                 ligne(b, [cellule(c.name || '—'), cellule(c.description || '—'), etats, cellule(tiret(det), 'mono')]);
@@ -396,13 +399,13 @@
             const b = $('bAcces'); b.textContent = '';
             const liste = ACCES && ACCES.access;
             if (!liste) { b.appendChild(el('div', 'vide', '—')); return; }
-            if (!liste.length) { b.appendChild(el('div', 'vide', 'Aucun point d’accès.')); return; }
-            const types = { frontend: 'frontal', admin: 'administration', vhost: 'vhost' };
+            if (!liste.length) { b.appendChild(el('div', 'vide', T("acces.aucun", "Aucun point d’accès."))); return; }
+            const types = { frontend: T("type.frontend", "frontal"), admin: T("type.admin", "administration"), vhost: 'vhost' };
             liste.forEach(a => {
                 const l = el('div', 'ligne'), g = el('div');
                 g.appendChild(el('strong', null, a.name || '—'));
                 g.appendChild(el('small', null, types[a.type] || tiret(a.type)));
-                if (typeof a.waf_protected === 'boolean') g.appendChild(pastille(a.waf_protected ? 'ok' : 'att', a.waf_protected ? 'PROTÉGÉ PAR LE WAF' : 'CONTOURNE LE WAF'));
+                if (typeof a.waf_protected === 'boolean') g.appendChild(pastille(a.waf_protected ? 'ok' : 'att', a.waf_protected ? T("pill.waf_protege", "PROTÉGÉ PAR LE WAF") : T("pill.waf_contourne", "CONTOURNE LE WAF")));
                 l.appendChild(g);
                 const url = urlSure(String(a.url || '').replace('{{hostname}}', location.hostname || 'localhost'));
                 if (url) { const lien = el('a', 'mono', url); lien.href = url; lien.target = '_blank'; lien.rel = 'noopener'; l.appendChild(lien); } else l.appendChild(el('span', 'mono', '—'));
@@ -412,31 +415,31 @@
 
         function rendreVhosts() {
             const b = $('bVhosts'); const liste = VHOSTS && VHOSTS.vhosts;
-            $('nVhosts').textContent = liste ? liste.length + ' vhost' + (liste.length > 1 ? 's' : '') : '';
+            $('nVhosts').textContent = liste ? T("vhosts.nb", "{n} vhost(s)", { n: liste.length }) : '';
             if (!liste) return ligneVide(b, 5, '—');
             if (!liste.length) return ligneVide(b, 5, 'Aucun vhost configuré.');
             b.textContent = '';
             liste.forEach(v => {
                 const nom = v.name || v.domain;
                 const tls = el('td');
-                tls.appendChild(pastille(v.ssl ? 'ok' : 'att', v.ssl ? 'TLS' : 'SANS TLS'));
-                if (v.ssl_redirect) tls.appendChild(pastille('cy', 'REDIRECTION HTTPS'));
+                tls.appendChild(pastille(v.ssl ? 'ok' : 'att', v.ssl ? 'TLS' : T("pill.sans_tls", "SANS TLS")));
+                if (v.ssl_redirect) tls.appendChild(pastille('cy', T("pill.redir", "REDIRECTION HTTPS")));
                 if (v.acme) tls.appendChild(pastille('cy', 'ACME'));
                 if (v.enabled === false) tls.appendChild(pastille('', 'INACTIF'));
                 const act = el('td', 'act');
-                const bm = el('button', 'btn sm', 'Modifier'); bm.type = 'button'; bm.addEventListener('click', () => ouvrirVhost(v));
-                const bs = el('button', 'btn sm danger', 'Supprimer'); bs.type = 'button';
-                bs.addEventListener('click', () => demander('Supprimer le vhost « ' + nom + ' » ? Le routage de ce domaine sera retiré.',
-                    () => agir('DELETE', '/vhost/' + encodeURIComponent(nom), undefined, 'Vhost « ' + nom + ' » supprimé.', 'Suppression impossible', charger)));
+                const bm = el('button', 'btn sm', T("bouton.modifier", "Modifier")); bm.type = 'button'; bm.addEventListener('click', () => ouvrirVhost(v));
+                const bs = el('button', 'btn sm danger', T("bouton.supprimer", "Supprimer")); bs.type = 'button';
+                bs.addEventListener('click', () => demander(T("vhost.supprimer.q", "Supprimer le vhost « {nom} » ? Le routage de ce domaine sera retiré.", { nom }),
+                    () => agir('DELETE', '/vhost/' + encodeURIComponent(nom), undefined, T("vhost.supprime", "Vhost « {nom} » supprimé.", { nom }), T("echec.suppression", "Suppression impossible"), charger)));
                 act.appendChild(bm); act.appendChild(bs);
                 ligne(b, [cellule(v.domain || nom, 'mono'), cellule(tiret(v.backend)), tls,
-                          cellule(pastille(v.waf_bypass ? 'att' : 'ok', v.waf_bypass ? 'CONTOURNÉ' : 'PROTÉGÉ')), act]);
+                          cellule(pastille(v.waf_bypass ? 'att' : 'ok', v.waf_bypass ? T("pill.contourne", "CONTOURNÉ") : T("pill.protege", "PROTÉGÉ"))), act]);
             });
         }
 
         function optionsBackend(courant) {
             const sel = $('fVhost').backend; sel.textContent = '';
-            const vide = el('option', null, '— choisir un backend —'); vide.value = ''; sel.appendChild(vide);
+            const vide = el('option', null, T("vhost.choisir", "— choisir un backend —")); vide.value = ''; sel.appendChild(vide);
             ((BACKENDS && BACKENDS.backends) || []).filter(x => x.type !== 'waf').forEach(x => { const o = el('option', null, x.name); o.value = x.name; sel.appendChild(o); });
             sel.value = courant || '';
         }
@@ -444,7 +447,7 @@
             const f = $('fVhost'); EDIT_VHOST = v ? (v.name || v.domain) : null;
             f.reset(); optionsBackend(v ? v.backend : '');
             if (v) { f.domain.value = v.domain || ''; f.ssl.checked = !!v.ssl; f.ssl_redirect.checked = !!v.ssl_redirect; f.acme.checked = !!v.acme; f.waf_bypass.checked = !!v.waf_bypass; f.enabled.checked = v.enabled !== false; }
-            $('vhostOk').textContent = v ? 'Enregistrer' : 'Ajouter';
+            $('vhostOk').textContent = v ? T("bouton.enregistrer", "Enregistrer") : T("bouton.ajouter", "Ajouter");
             f.hidden = false; f.domain.focus(); annoncer();
         }
         $('addVhost').addEventListener('click', () => { if ($('fVhost').hidden) ouvrirVhost(null); else $('fVhost').hidden = true; annoncer(); });
@@ -457,27 +460,27 @@
             const corps = { name: EDIT_VHOST || domaine, domain: domaine, backend: f.backend.value, ssl: f.ssl.checked, ssl_redirect: f.ssl_redirect.checked, acme: f.acme.checked, waf_bypass: f.waf_bypass.checked, enabled: f.enabled.checked };
             const edition = EDIT_VHOST;
             agir(edition ? 'PUT' : 'POST', edition ? '/vhost/' + encodeURIComponent(edition) : '/vhost', corps,
-                edition ? 'Vhost mis à jour.' : 'Vhost ajouté.', 'Enregistrement impossible', async () => { f.hidden = true; await charger(); });
+                edition ? T("vhost.maj", "Vhost mis à jour.") : T("vhost.ajoute", "Vhost ajouté."), T("echec.enregistrement", "Enregistrement impossible"), async () => { f.hidden = true; await charger(); });
         });
 
         function rendreBackends() {
             const b = $('bBack'); const liste = BACKENDS && BACKENDS.backends;
-            $('nBackends').textContent = liste ? liste.filter(x => x.type !== 'waf').length + ' backend(s)' : '';
+            $('nBackends').textContent = liste ? T("backends.nb", "{n} backend(s)", { n: liste.filter(x => x.type !== 'waf').length }) : '';
             if (!liste) return ligneVide(b, 5, '—');
             if (!liste.length) return ligneVide(b, 5, 'Aucun backend.');
             b.textContent = '';
-            const equil = { roundrobin: 'Tourniquet', leastconn: 'Moins de connexions', source: 'Adresse source' };
+            const equil = { roundrobin: T("equil.roundrobin", "Tourniquet"), leastconn: T("equil.leastconn", "Moins de connexions"), source: T("equil.source", "Adresse source") };
             liste.forEach(x => {
                 const waf = x.type === 'waf' || x.name === 'waf_inspector';
                 const sv = Array.isArray(x.servers) ? x.servers : [];
                 const cs = el('td');
-                if (waf) { cs.appendChild(pastille('cy', 'INSPECTEUR WAF')); cs.appendChild(el('span', 'mono', x.port ? ' port ' + x.port : '')); }
-                else { cs.appendChild(el('span', null, sv.length + ' serveur' + (sv.length > 1 ? 's' : ''))); if (sv.length) { const d = el('div', 'mono', sv.map(srv).join(' · ')); d.style.color = 'var(--faible)'; cs.appendChild(d); } }
+                if (waf) { cs.appendChild(pastille('cy', T("pill.inspecteur", "INSPECTEUR WAF"))); cs.appendChild(el('span', 'mono', x.port ? ' port ' + x.port : '')); }
+                else { cs.appendChild(el('span', null, T("backend.serveurs", "{n} serveur(s)", { n: sv.length }))); if (sv.length) { const d = el('div', 'mono', sv.map(srv).join(' · ')); d.style.color = 'var(--faible)'; cs.appendChild(d); } }
                 const act = el('td', 'act');
                 if (!waf) {
-                    const bs = el('button', 'btn sm danger', 'Supprimer'); bs.type = 'button';
-                    bs.addEventListener('click', () => demander(sv.length ? 'Supprimer le backend « ' + x.name + ' » et ses ' + sv.length + ' serveur(s) ?' : 'Supprimer le backend « ' + x.name + ' » ?',
-                        () => agir('DELETE', '/backend/' + encodeURIComponent(x.name), undefined, 'Backend « ' + x.name + ' » supprimé.', 'Suppression impossible', charger)));
+                    const bs = el('button', 'btn sm danger', T("bouton.supprimer", "Supprimer")); bs.type = 'button';
+                    bs.addEventListener('click', () => demander(sv.length ? T("backend.supprimer.q_srv", "Supprimer le backend « {nom} » et ses {n} serveur(s) ?", { nom: x.name, n: sv.length }) : T("backend.supprimer.q", "Supprimer le backend « {nom} » ?", { nom: x.name }),
+                        () => agir('DELETE', '/backend/' + encodeURIComponent(x.name), undefined, T("backend.supprime", "Backend « {nom} » supprimé.", { nom: x.name }), T("echec.suppression", "Suppression impossible"), charger)));
                     act.appendChild(bs);
                 }
                 ligne(b, [cellule(x.name || '—', 'mono'), cellule(tiret(x.mode)), cellule(equil[x.balance] || tiret(x.balance)), cs, act]);
@@ -491,15 +494,15 @@
             // « servers » est obligatoire côté API (BackendCreate, liste de chaînes) : l'ancienne page l'omettait (422).
             const servers = f.servers.value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
             const corps = { name: nom, servers, mode: f.mode.value, balance: f.balance.value, health_check: f.health_check.checked, health_uri: f.health_uri.value.trim() || '/health' };
-            agir('POST', '/backend', corps, 'Backend ajouté.', 'Ajout impossible', async () => { f.hidden = true; await charger(); });
+            agir('POST', '/backend', corps, T("backend.ajoute", "Backend ajouté."), T("echec.ajout", "Ajout impossible"), async () => { f.hidden = true; await charger(); });
         });
 
-        const TYPES = { '0': 'Frontend', '1': 'Backend', '2': 'Serveur', '3': 'Écoute' };
+        const TYPES = { '0': 'Frontend', '1': 'Backend', '2': T("stype.serveur", "Serveur"), '3': T("stype.ecoute", "Écoute") };
         function rendreStats() {
             const b = $('bStats');
             const toutes = ((STATS && STATS.stats) || []).filter(x => x.svname);
-            $('nStats').textContent = toutes.length ? toutes.length + ' ligne(s)' : '';
-            $('nStatsNote').textContent = STATS_ERR ? 'Le socket d’administration de HAProxy est indisponible : aucune statistique.' : 'Lu sur le socket d’administration de HAProxy (show stat). Sessions = sessions en cours.';
+            $('nStats').textContent = toutes.length ? T("stats.nb", "{n} ligne(s)", { n: toutes.length }) : '';
+            $('nStatsNote').textContent = STATS_ERR ? T("stats.indispo", "Le socket d’administration de HAProxy est indisponible : aucune statistique.") : T("stats.note", "Lu sur le socket d’administration de HAProxy (show stat). Sessions = sessions en cours.");
             if (!STATS) return ligneVide(b, 7, '—');
             const q = $('fStats').value.trim().toLowerCase();
             const liste = toutes.filter(x => !q || (x.pxname + '/' + x.svname + ' ' + (x.status || '')).toLowerCase().includes(q)).slice(0, 300);
@@ -516,23 +519,23 @@
 
         function rendreCerts() {
             const b = $('bCerts'); const liste = CERTS && CERTS.certificates;
-            $('nCerts').textContent = liste ? liste.length + ' certificat(s)' : '';
+            $('nCerts').textContent = liste ? T("certs.nb", "{n} certificat(s)", { n: liste.length }) : '';
             if (!liste) return ligneVide(b, 6, '—');
             if (!liste.length) return ligneVide(b, 6, 'Aucun certificat.');
             b.textContent = '';
             liste.forEach(c => {
                 const j = c.days_until_expiry;
                 let etat;
-                if (c.expired) etat = pastille('hors', 'EXPIRÉ');
-                else if (typeof j === 'number') etat = pastille(j <= 30 ? 'att' : 'ok', j <= 30 ? 'EXPIRE SOUS ' + j + ' J' : 'VALIDE');
+                if (c.expired) etat = pastille('hors', T("pill.expire", "EXPIRÉ"));
+                else if (typeof j === 'number') etat = pastille(j <= 30 ? 'att' : 'ok', j <= 30 ? T("pill.expire_sous", "EXPIRE SOUS {j} J", { j }) : T("pill.valide", "VALIDE"));
                 else etat = '—';
                 const quand = c.expires_at ? new Date(c.expires_at) : null;
-                const ech = quand && !isNaN(quand) ? quand.toLocaleDateString('fr-FR') + (typeof j === 'number' ? ' (' + (j < 0 ? 'il y a ' + (-j) : 'dans ' + j) + ' j)' : '') : '—';
+                const ech = quand && !isNaN(quand) ? quand.toLocaleDateString(LOCALE()) + (typeof j === 'number' ? ' (' + (j < 0 ? T("cert.il_y_a", "il y a {n} j", { n: -j }) : T("cert.dans", "dans {n} j", { n: j })) + ')' : '') : '—';
                 const act = el('td', 'act');
-                const bs = el('button', 'btn sm danger', 'Supprimer'); bs.type = 'button';
+                const bs = el('button', 'btn sm danger', T("bouton.supprimer", "Supprimer")); bs.type = 'button';
                 // L'ancienne page visait une route au singulier qui n'existe pas (404) ; la vraie route est /certificates/{nom}.
-                bs.addEventListener('click', () => demander('Supprimer le certificat « ' + c.name + ' » ? Il sera déplacé dans le sous-dossier backup du magasin.',
-                    () => agir('DELETE', '/certificates/' + encodeURIComponent(c.name), undefined, 'Certificat « ' + c.name + ' » supprimé.', 'Suppression impossible', charger)));
+                bs.addEventListener('click', () => demander(T("cert.supprimer.q", "Supprimer le certificat « {nom} » ? Il sera déplacé dans le sous-dossier backup du magasin.", { nom: c.name }),
+                    () => agir('DELETE', '/certificates/' + encodeURIComponent(c.name), undefined, T("cert.supprime", "Certificat « {nom} » supprimé.", { nom: c.name }), T("echec.suppression", "Suppression impossible"), charger)));
                 act.appendChild(bs);
                 ligne(b, [cellule(c.name || '—', 'mono'), cellule((c.domains && c.domains.length) ? c.domains.join(', ') : '—'), cellule(ech), cellule(etat), cellule(tiret(c.path), 'mono'), act]);
             });
@@ -542,31 +545,31 @@
             ev.preventDefault(); const f = ev.target;
             const domaine = f.domain.value.trim();
             if (!/^[a-zA-Z0-9][-a-zA-Z0-9.]*\.[a-zA-Z]{2,}$/.test(domaine)) return retour(false, 'Domaine invalide.');
-            $('certOk').disabled = true; retour(true, 'Demande en cours auprès de certbot (jusqu’à deux minutes)…');
+            $('certOk').disabled = true; retour(true, T("cert.en_cours", "Demande en cours auprès de certbot (jusqu’à deux minutes)…"));
             // L'ancienne page visait une route inexistante (404) ; la vraie route est /certificates/acme.
-            await agir('POST', '/certificates/acme', { domain: domaine, staging: f.staging.checked }, 'Certificat demandé pour ' + domaine + '.', 'Demande impossible', async () => { f.hidden = true; await charger(); });
+            await agir('POST', '/certificates/acme', { domain: domaine, staging: f.staging.checked }, T("cert.demande", "Certificat demandé pour {domaine}.", { domaine }), T("echec.demande", "Demande impossible"), async () => { f.hidden = true; await charger(); });
             $('certOk').disabled = false;
         });
 
         // ----- Actions -----
         function rendreActions() {
             const actif = !!(STATUT && STATUT.waf_enabled);
-            $('aToggle').textContent = actif ? 'Désactiver le WAF' : 'Activer le WAF';
+            $('aToggle').textContent = actif ? T("act.waf.off", "Désactiver le WAF") : T("act.waf.on", "Activer le WAF");
             $('aToggle').className = 'btn ' + (actif ? 'danger' : 'prim');
-            $('nWaf').textContent = STATUT && STATUT.waf_enabled !== undefined ? (actif ? 'activé dans la configuration' : 'désactivé dans la configuration') : '';
+            $('nWaf').textContent = STATUT && STATUT.waf_enabled !== undefined ? (actif ? T("waf.conf.on", "activé dans la configuration") : T("waf.conf.off", "désactivé dans la configuration")) : '';
         }
         $('aToggle').addEventListener('click', () => {
             const cible = !(STATUT && STATUT.waf_enabled);
             demander(cible ? 'Activer l’intégration du WAF ? Le trafic HTTP passera par sbxwaf avant les backends.' : 'Désactiver l’intégration du WAF ? Le trafic ne sera plus inspecté.',
-                () => agir('POST', '/waf/toggle', { enabled: cible }, 'Demande « WAF ' + (cible ? 'activé' : 'désactivé') + ' » envoyée.', 'Bascule impossible', charger));
+                () => agir('POST', '/waf/toggle', { enabled: cible }, (cible ? T("waf.demande.on", "Demande « WAF activé » envoyée.") : T("waf.demande.off", "Demande « WAF désactivé » envoyée.")), T("echec.bascule", "Bascule impossible"), charger));
         });
-        $('aSync').addEventListener('click', () => agir('POST', '/waf/sync-routes', undefined, d => (d.routes !== undefined ? d.routes : '—') + ' route(s) synchronisée(s) vers le WAF.', 'Synchronisation impossible', charger));
-        $('aGen').addEventListener('click', () => demander('Générer la configuration HAProxy ? Le fichier de configuration sera réécrit puis validé. Le service n’est pas rechargé.',
-            () => agir('POST', '/generate', undefined, d => 'Configuration générée : ' + tiret(d.vhosts) + ' vhost(s), ' + tiret(d.backends) + ' backend(s), WAF ' + (d.waf_enabled ? 'activé' : 'désactivé') + '.', 'Validation de la configuration en échec', charger)));
-        $('aReload').addEventListener('click', () => demander('Recharger la configuration de HAProxy ?',
-            () => agir('POST', '/reload', undefined, 'HAProxy rechargé.', 'Rechargement en échec', charger)));
-        $('aRestart').addEventListener('click', () => demander('Redémarrer HAProxy ? Les connexions en cours seront interrompues.',
-            () => agir('POST', '/restart', undefined, 'HAProxy redémarré.', 'Redémarrage en échec', () => new Promise(r => setTimeout(() => charger().then(r), 2000)))));
+        $('aSync').addEventListener('click', () => agir('POST', '/waf/sync-routes', undefined, d => T("waf.sync", "{n} route(s) synchronisée(s) vers le WAF.", { n: d.routes !== undefined ? d.routes : '—' }), T("echec.sync", "Synchronisation impossible"), charger));
+        $('aGen').addEventListener('click', () => demander(T("gen.q", "Générer la configuration HAProxy ? Le fichier de configuration sera réécrit puis validé. Le service n’est pas rechargé."),
+            () => agir('POST', '/generate', undefined, d => (d.waf_enabled ? T("gen.ok.on", "Configuration générée : {v} vhost(s), {b} backend(s), WAF activé.", { v: tiret(d.vhosts), b: tiret(d.backends) }) : T("gen.ok.off", "Configuration générée : {v} vhost(s), {b} backend(s), WAF désactivé.", { v: tiret(d.vhosts), b: tiret(d.backends) })), T("echec.gen", "Validation de la configuration en échec"), charger)));
+        $('aReload').addEventListener('click', () => demander(T("reload.q", "Recharger la configuration de HAProxy ?"),
+            () => agir('POST', '/reload', undefined, T("reload.ok", "HAProxy rechargé."), T("echec.reload", "Rechargement en échec"), charger)));
+        $('aRestart').addEventListener('click', () => demander(T("restart.q", "Redémarrer HAProxy ? Les connexions en cours seront interrompues."),
+            () => agir('POST', '/restart', undefined, T("restart.ok", "HAProxy redémarré."), T("echec.restart", "Redémarrage en échec"), () => new Promise(r => setTimeout(() => charger().then(r), 2000)))));
 
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { $(b.dataset.ferme).hidden = true; annoncer(); }));
 
@@ -592,7 +595,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("haproxy").catch(() => {}) : Promise.resolve()).then(() => { NOMBRE = new Intl.NumberFormat(LOCALE()); charger(); });
         // Pas d'actualisation onglet masqué, ni pendant une saisie, un formulaire ou une confirmation ouverts.
         setInterval(() => {
             const saisie = ['fVhost', 'fBackend', 'fCert'].some(f => !$(f).hidden) || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');

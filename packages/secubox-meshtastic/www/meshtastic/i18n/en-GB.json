@@ -1,0 +1,3 @@
+{
+  "carte.note": "Offline map, no tile background: positions normalised to the extent of the nodes, to scale (longitude corrected for latitude). The ticks are the real coordinates of the edges."
+}

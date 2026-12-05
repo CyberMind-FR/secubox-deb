@@ -15,7 +15,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Courbes</title>
+<script src="/shared/i18n.js"></script>
+<title data-i18n="titre">SecuBox — Courbes</title>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -77,26 +78,28 @@
 <div class="cadre"><div class="app">
   <div class="tete">
     <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
-      <span><b>Courbes</b><small id="sousTitre">CPU, mémoire, réseau, connexions, disque, entrées/sorties.</small></span></span>
-    <span class="pill" id="etat" role="status" aria-live="polite"><i></i><b>CHARGEMENT…</b></span>
+      <span><b data-i18n="entete">Courbes</b><small id="sousTitre" data-i18n="sous_titre">CPU, mémoire, réseau, connexions, disque, entrées/sorties.</small></span></span>
+    <span class="pill" id="etat" role="status" aria-live="polite"><i></i><b data-i18n="etat.chargement">CHARGEMENT…</b></span>
     <div class="droite">
-      <span class="plages" id="plages" role="group" aria-label="Plage de temps">
-        <button type="button" data-d="900" aria-pressed="false">15 min</button><button type="button" data-d="3600" aria-pressed="true">1 h</button><button type="button" data-d="21600" aria-pressed="false">6 h</button><button type="button" data-d="86400" aria-pressed="false">24 h</button><button type="button" data-d="604800" aria-pressed="false">7 j</button>
+      <span class="plages" id="plages" role="group" aria-label="Plage de temps" data-i18n-attr="aria-label:plages.aide">
+        <button type="button" data-d="900" aria-pressed="false">15 min</button><button type="button" data-d="3600" aria-pressed="true">1 h</button><button type="button" data-d="21600" aria-pressed="false">6 h</button><button type="button" data-d="86400" aria-pressed="false">24 h</button><button type="button" data-d="604800" aria-pressed="false" data-i18n="plage.7j">7 j</button>
       </span>
-      <button type="button" id="tout" hidden>↺ Tout</button>
+      <button type="button" id="tout" hidden data-i18n="bouton.tout">↺ Tout</button>
     </div>
   </div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — courbes fictives, aucune mesure réelle</div>
-  <div class="lecture" id="lecture" aria-live="off"><span>Survolez une courbe pour lire toutes les valeurs à cet instant · glissez pour zoomer.</span></div>
-  <div id="vide" hidden>Pas encore d’historique : le relevé a lieu chaque minute, les courbes apparaîtront dès les premières mesures.</div>
+  <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="session.connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — courbes fictives, aucune mesure réelle</div>
+  <div class="lecture" id="lecture" aria-live="off"><span data-i18n="lecture.aide">Survolez une courbe pour lire toutes les valeurs à cet instant · glissez pour zoomer.</span></div>
+  <div id="vide" hidden data-i18n="vide">Pas encore d’historique : le relevé a lieu chaque minute, les courbes apparaîtront dès les premières mesures.</div>
   <div class="grille" id="grille"></div>
-  <div class="note" id="note">Lecture seule · un relevé par minute, gardé 7 jours · une valeur absente est un trou, jamais un zéro.</div>
+  <div class="note" id="note" data-i18n="note">Lecture seule · un relevé par minute, gardé 7 jours · une valeur absente est un trou, jamais un zéro.</div>
 </div></div>
 </main>
 <script>
 (function(){
   'use strict';
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):fr.replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
   var q=new URLSearchParams(location.search),EMB=!!q.get('embed'),DEMO=!!q.get('demo');
   if(EMB)document.body.classList.add('emb');
   else{try{var s0=document.createElement('script');s0.src='/shared/sidebar.js';document.head.appendChild(s0);}catch(e){}}
@@ -107,28 +110,30 @@
   var REDUIT=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var CAD=Math.max(300,+q.get('cadence')||15000),POINTS=300;
   // Les six courbes : série(s), couleur, unité, borne haute fixe (pourcentages) ou automatique.
-  var C=[
-    {id:'cpu',titre:'Processeur',k:['cpu'],col:['#29b6f6'],max:100,f:function(v){return fr(v)+' %';}},
-    {id:'mem',titre:'Mémoire',k:['mem'],col:['#a78bfa'],max:100,f:function(v){return fr(v)+' %';}},
-    {id:'charge',titre:'Charge',k:['charge'],col:['#ff9f1c'],max:null,f:function(v){return fr(v,2);}},
-    {id:'reseau',titre:'Réseau',k:['rx','tx'],col:['#29b6f6','#ff9f1c'],max:null,f:function(v){return oct(v)+'/s';}},
-    {id:'conn',titre:'Connexions TCP',k:['conn'],col:['#2ecc71'],max:null,f:function(v){return String(Math.round(v));}},
-    {id:'disque',titre:'Disque /',k:['disque'],col:['#ff4d5e'],max:100,f:function(v){return fr(v)+' %';}},
+  var C=null;
+  function defC(){return [
+    {id:'cpu',titre:T("c.cpu","Processeur"),k:['cpu'],col:['#29b6f6'],max:100,f:function(v){return fr(v)+' %';}},
+    {id:'mem',titre:T("c.mem","Mémoire"),k:['mem'],col:['#a78bfa'],max:100,f:function(v){return fr(v)+' %';}},
+    {id:'charge',titre:T("c.charge","Charge"),k:['charge'],col:['#ff9f1c'],max:null,f:function(v){return fr(v,2);}},
+    {id:'reseau',titre:T("c.reseau","Réseau"),k:['rx','tx'],col:['#29b6f6','#ff9f1c'],max:null,f:function(v){return oct(v)+'/s';}},
+    {id:'conn',titre:T("c.conn","Connexions TCP"),k:['conn'],col:['#2ecc71'],max:null,f:function(v){return String(Math.round(v));}},
+    {id:'disque',titre:T("c.disque","Disque /"),k:['disque'],col:['#ff4d5e'],max:100,f:function(v){return fr(v)+' %';}},
     // #4263 : entrées/sorties. `pre` = séries par disque, résolues à la première réponse.
-    {id:'occ',titre:'Occupation des disques',pre:['occ.'],max:100,f:function(v){return fr(v)+' %';}},
-    {id:'debit',titre:'Débit disque (lecture ↓ / écriture ↑)',pre:['lec.','ecr.'],max:null,f:function(v){return oct(v)+'/s';}},
-    {id:'iops',titre:'IOPS disque (lecture / écriture)',pre:['rio.','wio.'],max:null,f:function(v){return fr(v)+'/s';}},
-    {id:'psi_io',titre:'Pression E/S (PSI)',k:['io_some','io_full'],col:['#ff9f1c','#ff4d5e'],max:100,f:function(v){return fr(v)+' %';}},
-    {id:'psi_cm',titre:'Pression CPU / mémoire (PSI)',k:['cpu_some','mem_some','mem_full'],col:['#29b6f6','#a78bfa','#ff4d5e'],max:100,f:function(v){return fr(v)+' %';}},
-    {id:'bloques',titre:'Processus bloqués (état D)',k:['bloques'],col:['#ffd23f'],max:null,f:function(v){return fr(v,1);}}
-  ];
+    {id:'occ',titre:T("c.occ","Occupation des disques"),pre:['occ.'],max:100,f:function(v){return fr(v)+' %';}},
+    {id:'debit',titre:T("c.debit","Débit disque (lecture ↓ / écriture ↑)"),pre:['lec.','ecr.'],max:null,f:function(v){return oct(v)+'/s';}},
+    {id:'iops',titre:T("c.iops","IOPS disque (lecture / écriture)"),pre:['rio.','wio.'],max:null,f:function(v){return fr(v)+'/s';}},
+    {id:'psi_io',titre:T("c.psi_io","Pression E/S (PSI)"),k:['io_some','io_full'],col:['#ff9f1c','#ff4d5e'],max:100,f:function(v){return fr(v)+' %';}},
+    {id:'psi_cm',titre:T("c.psi_cm","Pression CPU / mémoire (PSI)"),k:['cpu_some','mem_some','mem_full'],col:['#29b6f6','#a78bfa','#ff4d5e'],max:100,f:function(v){return fr(v)+' %';}},
+    {id:'bloques',titre:T("c.bloques","Processus bloqués (état D)"),k:['bloques'],col:['#ffd23f'],max:null,f:function(v){return fr(v,1);}}
+  ];}
   var PAL=['#29b6f6','#ff9f1c','#2ecc71','#a78bfa','#ff4d5e','#ffd23f','#3b82f6'];
-  var LIB={rx:'↓',tx:'↑',io_some:'some',io_full:'full',cpu_some:'CPU',mem_some:'mém. some',mem_full:'mém. full',lec:'↓',ecr:'↑',rio:'lect.',wio:'écr.'};
+  var LIB=null;
+  function defLib(){return {rx:'↓',tx:'↑',io_some:'some',io_full:'full',cpu_some:'CPU',mem_some:T("lib.mem_some","mém. some"),mem_full:T("lib.mem_full","mém. full"),lec:'↓',ecr:'↑',rio:T("lib.rio","lect."),wio:T("lib.wio","écr.")};}
   function lib(k,c){var p=k.split('.');if(p.length>1)return (LIB[p[0]]&&c.pre.length>1?LIB[p[0]]+' ':'')+p.slice(1).join('.');return c.k.length>1?(LIB[k]||k):'';}
   var D=null,duree=3600,zoom=null,tim=null,echecs=0;
 
-  function heure(t,long){var d=new Date(t*1000);return long?d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
-  function etat(m){var e=$('etat');e.className='pill'+(m==='ok'?'':m==='zoom'?' zoom':' off');e.lastChild.textContent=m==='ok'?'EN DIRECT':m==='zoom'?'ZOOM':'RECONNEXION…';}
+  function heure(t,long){var d=new Date(t*1000);return long?d.toLocaleString(LOCALE(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
+  function etat(m){var e=$('etat');e.className='pill'+(m==='ok'?'':m==='zoom'?' zoom':' off');e.lastChild.textContent=m==='ok'?T("etat.direct","EN DIRECT"):m==='zoom'?T("etat.zoom","ZOOM"):T("etat.reconnexion","RECONNEXION…");}
 
   // ----- construction de la grille (une fois) -----
   var g=$('grille'),construit=false;
@@ -142,7 +147,7 @@
   C.forEach(function(c){
     var d=document.createElement('div');d.className='courbe';d.dataset.id=c.id;
     d.innerHTML='<h3><b></b><span class="cur"></span></h3><div class="zone" tabindex="0" aria-label=""><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><span class="ymax"></span><span class="ymin">0</span><div class="repere"></div><div class="sel"></div></div><div class="axe"><span></span><span></span><span></span></div><div class="stats"></div>';
-    d.querySelector('h3 b').textContent=c.titre;d.querySelector('.zone').setAttribute('aria-label','Courbe '+c.titre);
+    d.querySelector('h3 b').textContent=c.titre;d.querySelector('.zone').setAttribute('aria-label',T("courbe.aria","Courbe {titre}",{titre:c.titre}));
     g.appendChild(d);
   });
   ecoute();
@@ -188,13 +193,13 @@
       var st=box.querySelector('.stats');st.innerHTML='';
       c.k.forEach(function(k,j){var v=(d.series[k]||[]).filter(function(x){return x!=null;}).map(num);if(!v.length)return;
         var mn=Math.min.apply(null,v),mx=Math.max.apply(null,v),mo=v.reduce(function(s,x){return s+x;},0)/v.length;
-        var sp=document.createElement('span');sp.style.color=c.col[j];sp.append((lib(k,c)?lib(k,c)+' ':'')+'min ');var b1=document.createElement('b');b1.textContent=c.f(mn);sp.append(b1,' · moy ');var b2=document.createElement('b');b2.textContent=c.f(mo);sp.append(b2,' · max ');var b3=document.createElement('b');b3.textContent=c.f(mx);sp.appendChild(b3);st.appendChild(sp);});
+        var sp=document.createElement('span');sp.style.color=c.col[j];sp.append((lib(k,c)?lib(k,c)+' ':'')+'min ');var b1=document.createElement('b');b1.textContent=c.f(mn);sp.append(b1,T("stats.moy"," · moy "));var b2=document.createElement('b');b2.textContent=c.f(mo);sp.append(b2,' · max ');var b3=document.createElement('b');b3.textContent=c.f(mx);sp.appendChild(b3);st.appendChild(sp);});
       var last0=c.k.map(function(k){var l=null;(d.series[k]||[]).forEach(function(v){if(v!=null)l=v;});return l;});
-      box.querySelector('.cur').textContent=last0.some(function(x){return x!=null;})?'maintenant : '+c.k.map(function(k,j){return (lib(k,c)?lib(k,c)+' ':'')+(last0[j]==null?'—':c.f(last0[j]));}).join(' · '):'';
+      box.querySelector('.cur').textContent=last0.some(function(x){return x!=null;})?T("maintenant","maintenant : ")+c.k.map(function(k,j){return (lib(k,c)?lib(k,c)+' ':'')+(last0[j]==null?'—':c.f(last0[j]));}).join(' · '):'';
     });
-    $('sousTitre').textContent=(zoom?'Zoom du '+heure(zoom.depuis,true)+' au '+heure(zoom.jusqua,true):'Les '+libPlage(d.duree_s)+' écoulées')+' · un point toutes les '+Math.max(1,Math.round(d.pas_s/60*10)/10).toString().replace('.',',')+' min.';
+    $('sousTitre').textContent=(zoom?T("zoom","Zoom du {de} au {a}",{de:heure(zoom.depuis,true),a:heure(zoom.jusqua,true)}):T("ecoulees","Les {plage} écoulées",{plage:libPlage(d.duree_s)}))+T("pas"," · un point toutes les {n} min.",{n:Math.max(1,Math.round(d.pas_s/60*10)/10).toString().replace('.',',')});
   }
-  function libPlage(s){return s>=604800?'7 jours':s>=86400?Math.round(s/86400)+' jour'+(s>=172800?'s':''):s>=3600?Math.round(s/3600)+' heure'+(s>=7200?'s':''):Math.round(s/60)+' minutes';}
+  function libPlage(s){return s>=604800?T("plage.jours7","7 jours"):s>=86400?(s>=172800?T("plage.jours","{n} jours",{n:Math.round(s/86400)}):T("plage.jour","{n} jour",{n:Math.round(s/86400)})):s>=3600?(s>=7200?T("plage.heures","{n} heures",{n:Math.round(s/3600)}):T("plage.heure","{n} heure",{n:Math.round(s/3600)})):T("plage.minutes","{n} minutes",{n:Math.round(s/60)});}
 
   // ----- survol synchronisé + glisser pour zoomer -----
   var drag=null;
@@ -258,8 +263,8 @@
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&!zoom)charge(false);});
   function hauteur(){if(window.parent!==window){try{var c=document.querySelector('.cadre');window.parent.postMessage({sbxVue:Math.ceil(c.getBoundingClientRect().height),onglet:'grafana'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.querySelector('.cadre'));
-  if(DEMO)$('demo').hidden=false;
-  charge(true);
+  function go(){C=defC();LIB=defLib();if(DEMO)$('demo').hidden=false;charge(true);}
+  if(window.sbxI18n)window.sbxI18n.charger("grafana").then(go,go);else go();
 })();
 </script>
 </body>

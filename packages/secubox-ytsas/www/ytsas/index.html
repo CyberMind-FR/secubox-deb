@@ -20,6 +20,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SecuBox — YouTube SAS</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -105,99 +106,99 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9.2 5 2.8-5 2.8z"/></svg>
-      <div><h1>YouTube SAS</h1><small id="sous">Passerelle média web (yt-dlp)</small></div>
+      <div><h1>YouTube SAS</h1><small id="sous" data-i18n="sous_titre">Passerelle média web (yt-dlp)</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+  <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="session.connecter">Se connecter</a></div>
 
-  <section class="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" title="Téléchargements en cours dans le SAS (champ active, à défaut downloading)."><span class="l">En cours</span><span class="v" id="tActive">—</span><span class="s">téléchargements</span></div>
-    <div class="tuile ok" title="Espace libre du disque où le SAS range ses vidéos."><span class="l">Disque libre</span><span class="v" id="tDisk">—</span><span class="s">stockage du SAS</span></div>
-    <div class="tuile cy" title="Vidéos gardées (sans purge programmée)."><span class="l">Conservés</span><span class="v" id="tKept">—</span><span class="s">sans purge</span></div>
-    <div class="tuile vi" title="Vidéos confiées à PeerTube (champ peertube, à défaut conserved)."><span class="l">→ PeerTube</span><span class="v" id="tPeertube">—</span><span class="s">conservées</span></div>
+  <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+    <div class="tuile cy" title="Téléchargements en cours dans le SAS (champ active, à défaut downloading)." data-i18n-attr="title:tuile.encours.t"><span class="l" data-i18n="tuile.encours">En cours</span><span class="v" id="tActive">—</span><span class="s" data-i18n="tuile.encours.s">téléchargements</span></div>
+    <div class="tuile ok" title="Espace libre du disque où le SAS range ses vidéos." data-i18n-attr="title:tuile.disque.t"><span class="l" data-i18n="tuile.disque">Disque libre</span><span class="v" id="tDisk">—</span><span class="s" data-i18n="tuile.disque.s">stockage du SAS</span></div>
+    <div class="tuile cy" title="Vidéos gardées (sans purge programmée)." data-i18n-attr="title:tuile.gardes.t"><span class="l" data-i18n="tuile.gardes">Conservés</span><span class="v" id="tKept">—</span><span class="s" data-i18n="tuile.gardes.s">sans purge</span></div>
+    <div class="tuile vi" title="Vidéos confiées à PeerTube (champ peertube, à défaut conserved)." data-i18n-attr="title:tuile.peertube.t"><span class="l">→ PeerTube</span><span class="v" id="tPeertube">—</span><span class="s" data-i18n="tuile.peertube.s">conservées</span></div>
   </section>
 
-  <div class="onglets" role="tablist" aria-label="Sections de YouTube SAS">
-    <button class="onglet" id="oBiblio" type="button" role="tab" aria-selected="true" aria-controls="pBiblio">Médiathèque</button>
-    <button class="onglet" id="oFlux" type="button" role="tab" aria-selected="false" aria-controls="pFlux" tabindex="-1">Flux</button>
-    <button class="onglet" id="oAdmin" type="button" role="tab" aria-selected="false" aria-controls="pAdmin" tabindex="-1">Administration du flux</button>
+  <div class="onglets" role="tablist" aria-label="Sections de YouTube SAS" data-i18n-attr="aria-label:onglets.aria">
+    <button class="onglet" id="oBiblio" type="button" role="tab" aria-selected="true" aria-controls="pBiblio" data-i18n="onglet.biblio">Médiathèque</button>
+    <button class="onglet" id="oFlux" type="button" role="tab" aria-selected="false" aria-controls="pFlux" tabindex="-1" data-i18n="onglet.flux">Flux</button>
+    <button class="onglet" id="oAdmin" type="button" role="tab" aria-selected="false" aria-controls="pAdmin" tabindex="-1" data-i18n="onglet.admin">Administration du flux</button>
   </div>
 
   <div class="panneaux" id="pBiblio" role="tabpanel" aria-labelledby="oBiblio">
     <div class="grille">
-      <div class="pan"><h3>➕ Coller un lien <i>POST /add</i></h3>
+      <div class="pan"><h3><span data-i18n="pan.coller">➕ Coller un lien</span> <i>POST /add</i></h3>
         <div class="ligne-saisie">
-          <input type="text" id="urlInput" placeholder="https://www.youtube.com/watch?v=… (tout site supporté par yt-dlp)" aria-label="Adresse de la vidéo ou de la playlist" autocomplete="off">
-          <button class="btn prim" id="btnAdd" type="button">➕ Récupérer</button>
+          <input type="text" id="urlInput" placeholder="https://www.youtube.com/watch?v=… (tout site supporté par yt-dlp)" aria-label="Adresse de la vidéo ou de la playlist" data-i18n-attr="placeholder:url.aide;aria-label:url.aria" autocomplete="off">
+          <button class="btn prim" id="btnAdd" type="button" data-i18n="bouton.recuperer">➕ Récupérer</button>
         </div>
-        <label class="note"><input type="checkbox" id="viaTor"> 🧅 via Tor — anonyme, sans les cookies du compte (plus lent ; YouTube refuse parfois les sorties Tor)</label>
-        <p class="note">Une playlist ajoute toutes ses vidéos. Le téléchargement apparaît dans la médiathèque.</p>
+        <label class="note"><input type="checkbox" id="viaTor"> <span data-i18n="tor.note">🧅 via Tor — anonyme, sans les cookies du compte (plus lent ; YouTube refuse parfois les sorties Tor)</span></label>
+        <p class="note" data-i18n="playlist.note">Une playlist ajoute toutes ses vidéos. Le téléchargement apparaît dans la médiathèque.</p>
       </div>
-      <div class="pan"><h3>🔒 Authentification (cookies) <i>POST /cookies</i></h3>
-        <p class="note" style="margin-top:0">Les vidéos avec restriction d’âge, privées ou réservées aux membres exigent les cookies de ton navigateur. Exporte un <code>cookies.txt</code> au format Netscape (extension « Get cookies.txt ») pendant que tu es connecté, puis dépose-le ici. Les cookies restent sur la box (0600), ne sont jamais journalisés ni relus.</p>
+      <div class="pan"><h3><span data-i18n="pan.auth">🔒 Authentification (cookies)</span> <i>POST /cookies</i></h3>
+        <p class="note" style="margin-top:0"><span data-i18n="auth.note1">Les vidéos avec restriction d’âge, privées ou réservées aux membres exigent les cookies de ton navigateur. Exporte un</span> <code>cookies.txt</code> <span data-i18n="auth.note2">au format Netscape (extension « Get cookies.txt ») pendant que tu es connecté, puis dépose-le ici. Les cookies restent sur la box (0600), ne sont jamais journalisés ni relus.</span></p>
         <div class="ligne-saisie"><span class="pill neutre" id="cookieState">…</span><span class="muted" id="cookieMeta"></span></div>
         <div class="ligne-saisie">
-          <input type="file" id="cookieFile" accept=".txt,text/plain" aria-label="Fichier cookies.txt">
-          <button class="btn prim" id="btnCookie" type="button">⬆ Déposer les cookies</button>
+          <input type="file" id="cookieFile" accept=".txt,text/plain" aria-label="Fichier cookies.txt" data-i18n-attr="aria-label:cookies.fichier">
+          <button class="btn prim" id="btnCookie" type="button" data-i18n="bouton.deposer">⬆ Déposer les cookies</button>
         </div>
       </div>
     </div>
-    <div class="pan"><h3>📚 Médiathèque <i id="nList"></i></h3>
-      <div id="list"><p class="vide">Chargement…</p></div>
+    <div class="pan"><h3><span data-i18n="pan.biblio">📚 Médiathèque</span> <i id="nList"></i></h3>
+      <div id="list"><p class="vide" data-i18n="chargement">Chargement…</p></div>
     </div>
   </div>
 
   <div class="panneaux" id="pFlux" role="tabpanel" aria-labelledby="oFlux" hidden>
-    <div class="pan"><h3>🎞️ Flux de ton compte YouTube <i>carte du Hall</i></h3>
-      <p class="note" style="margin-top:0">Les listes du compte (à regarder plus tard, proposées, abonnements, historique), lues par YouTube SAS avec les cookies déposés. C’est la carte du Hall, encadrée ici : une seule source, jamais une copie. Elle demande une session SecuBox ouverte sur le Hall. <a id="lienHall" href="#" target="_blank" rel="noopener noreferrer" hidden>Ouvrir dans le Hall</a></p>
-      <div class="flux-indispo" id="fluxIndispo" role="status" hidden>Flux indisponible depuis cet hôte — ouvrir dans le Hall</div>
+    <div class="pan"><h3><span data-i18n="pan.flux">🎞️ Flux de ton compte YouTube</span> <i data-i18n="pan.flux.i">carte du Hall</i></h3>
+      <p class="note" style="margin-top:0"><span data-i18n="flux.note">Les listes du compte (à regarder plus tard, proposées, abonnements, historique), lues par YouTube SAS avec les cookies déposés. C’est la carte du Hall, encadrée ici : une seule source, jamais une copie. Elle demande une session SecuBox ouverte sur le Hall.</span> <a id="lienHall" href="#" target="_blank" rel="noopener noreferrer" hidden data-i18n="flux.ouvrir_hall">Ouvrir dans le Hall</a></p>
+      <div class="flux-indispo" id="fluxIndispo" role="status" hidden data-i18n="flux.indispo">Flux indisponible depuis cet hôte — ouvrir dans le Hall</div>
       <div id="zoneFlux"></div>
     </div>
   </div>
 
   <div class="panneaux" id="pAdmin" role="tabpanel" aria-labelledby="oAdmin" hidden>
     <div class="info" id="adminAcces" role="status" hidden></div>
-    <section class="tuiles" aria-label="Indicateurs du flux">
-      <div class="tuile" id="kCookies" title="Verdict sur les cookies déposés : acceptés (une lecture récente a réussi), refusés (YouTube ne reconnaît pas le compte), anciens (fichier déposé depuis plus de 30 jours), absents, ou inconnu (aucune lecture depuis le dépôt)."><span class="l">Cookies</span><span class="v" id="aCookies">—</span><span class="s" id="aCookiesS">verdict</span></div>
-      <div class="tuile cy" id="kListes" title="Listes dont le cache est présent et encore frais (moins de 15 minutes), sur les six listes lues."><span class="l">Listes à jour</span><span class="v" id="aListes">—</span><span class="s">sur 6 listes</span></div>
-      <div class="tuile vi" title="Version de yt-dlp, le moteur qui lit le compte (mémorisée 10 minutes)."><span class="l">yt-dlp</span><span class="v" id="aYtdlp">—</span><span class="s">version</span></div>
-      <div class="tuile" id="kJs" title="Moteur JavaScript que yt-dlp utilise pour résoudre les défis de YouTube. Deno est celui qu'il active par défaut ; node ou bun demandent un réglage."><span class="l">Moteur JavaScript</span><span class="v" id="aJs">—</span><span class="s" id="aJsS">pour yt-dlp</span></div>
+    <section class="tuiles" aria-label="Indicateurs du flux" data-i18n-attr="aria-label:admin.tuiles.aria">
+      <div class="tuile" id="kCookies" title="Verdict sur les cookies déposés : acceptés (une lecture récente a réussi), refusés (YouTube ne reconnaît pas le compte), anciens (fichier déposé depuis plus de 30 jours), absents, ou inconnu (aucune lecture depuis le dépôt)." data-i18n-attr="title:admin.cookies.t"><span class="l">Cookies</span><span class="v" id="aCookies">—</span><span class="s" id="aCookiesS" data-i18n="admin.verdict">verdict</span></div>
+      <div class="tuile cy" id="kListes" title="Listes dont le cache est présent et encore frais (moins de 15 minutes), sur les six listes lues." data-i18n-attr="title:admin.listes.t"><span class="l" data-i18n="admin.listes">Listes à jour</span><span class="v" id="aListes">—</span><span class="s" data-i18n="admin.listes.s">sur 6 listes</span></div>
+      <div class="tuile vi" title="Version de yt-dlp, le moteur qui lit le compte (mémorisée 10 minutes)." data-i18n-attr="title:admin.ytdlp.t"><span class="l">yt-dlp</span><span class="v" id="aYtdlp">—</span><span class="s" data-i18n="admin.version">version</span></div>
+      <div class="tuile" id="kJs" title="Moteur JavaScript que yt-dlp utilise pour résoudre les défis de YouTube. Deno est celui qu'il active par défaut ; node ou bun demandent un réglage." data-i18n-attr="title:admin.js.t"><span class="l" data-i18n="admin.js">Moteur JavaScript</span><span class="v" id="aJs">—</span><span class="s" id="aJsS" data-i18n="admin.js.s">pour yt-dlp</span></div>
     </section>
 
     <div class="grille">
-      <div class="pan"><h3>🔒 Cookies du compte <i>GET /flux/etat</i></h3>
+      <div class="pan"><h3><span data-i18n="pan.ck">🔒 Cookies du compte</span> <i>GET /flux/etat</i></h3>
         <div class="ligne-saisie" style="margin-top:0"><span class="pill" id="aCkPill">…</span><span class="muted" id="aCkMeta"></span></div>
-        <p class="note">Seuls la présence, la date du fichier et le verdict de YouTube sont montrés : jamais le contenu, jamais le nom ni la valeur d’un cookie.</p>
-        <details class="mode" id="aMode"><summary>Comment obtenir des cookies qui tiennent</summary>
-          <p class="note">Google fait tourner les cookies d’une session de navigateur : un export tiré d’une session qui reste ouverte devient inutilisable peu après. Pour qu’il tienne :</p>
+        <p class="note" data-i18n="ck.note">Seuls la présence, la date du fichier et le verdict de YouTube sont montrés : jamais le contenu, jamais le nom ni la valeur d’un cookie.</p>
+        <details class="mode" id="aMode"><summary data-i18n="mode.titre">Comment obtenir des cookies qui tiennent</summary>
+          <p class="note" data-i18n="mode.intro">Google fait tourner les cookies d’une session de navigateur : un export tiré d’une session qui reste ouverte devient inutilisable peu après. Pour qu’il tienne :</p>
           <ol>
-            <li>Utilise un profil de navigateur dédié à cet usage, et à rien d’autre.</li>
-            <li>Ouvre une fenêtre de navigation privée dans ce profil, puis connecte-toi à YouTube avec le compte voulu.</li>
-            <li>Dans le même onglet privé, ouvre <code>youtube.com/robots.txt</code> (page neutre, qui ne fait pas tourner les cookies).</li>
-            <li>Exporte au format Netscape, avec l’extension « Get cookies.txt LOCALLY », les cookies de <code>youtube.com</code> et <code>google.com</code> seulement.</li>
-            <li>Ferme la fenêtre privée <strong>sans te déconnecter</strong> de YouTube, et ne rouvre pas ce compte dans ce profil.</li>
-            <li>Dépose le fichier dans le panneau Authentification.</li>
+            <li data-i18n="mode.e1">Utilise un profil de navigateur dédié à cet usage, et à rien d’autre.</li>
+            <li data-i18n="mode.e2">Ouvre une fenêtre de navigation privée dans ce profil, puis connecte-toi à YouTube avec le compte voulu.</li>
+            <li><span data-i18n="mode.e3a">Dans le même onglet privé, ouvre</span> <code>youtube.com/robots.txt</code> <span data-i18n="mode.e3b">(page neutre, qui ne fait pas tourner les cookies).</span></li>
+            <li><span data-i18n="mode.e4a">Exporte au format Netscape, avec l’extension « Get cookies.txt LOCALLY », les cookies de</span> <code>youtube.com</code> <span data-i18n="mode.e4b">et</span> <code>google.com</code> <span data-i18n="mode.e4c">seulement.</span></li>
+            <li><span data-i18n="mode.e5a">Ferme la fenêtre privée</span> <strong data-i18n="mode.e5b">sans te déconnecter</strong> <span data-i18n="mode.e5c">de YouTube, et ne rouvre pas ce compte dans ce profil.</span></li>
+            <li data-i18n="mode.e6">Dépose le fichier dans le panneau Authentification.</li>
           </ol>
         </details>
-        <div class="ligne-saisie"><button class="btn prim" id="aVersDepot" type="button">⬆ Aller au dépôt des cookies</button></div>
+        <div class="ligne-saisie"><button class="btn prim" id="aVersDepot" type="button" data-i18n="bouton.vers_depot">⬆ Aller au dépôt des cookies</button></div>
       </div>
-      <div class="pan"><h3>🩺 Diagnostic <i>yt-dlp · cache · échecs</i></h3>
+      <div class="pan"><h3><span data-i18n="pan.diag">🩺 Diagnostic</span> <i data-i18n="pan.diag.i">yt-dlp · cache · échecs</i></h3>
         <dl class="diag">
           <div><dt>yt-dlp</dt><dd id="dYtdlp">—</dd></div>
-          <div><dt>Moteur JavaScript</dt><dd id="dJs">—</dd></div>
-          <div><dt>Cache du flux</dt><dd id="dCache">—</dd></div>
-          <div><dt>Péremption</dt><dd id="dTtl">—</dd></div>
+          <div><dt data-i18n="admin.js">Moteur JavaScript</dt><dd id="dJs">—</dd></div>
+          <div><dt data-i18n="diag.cache">Cache du flux</dt><dd id="dCache">—</dd></div>
+          <div><dt data-i18n="diag.ttl">Péremption</dt><dd id="dTtl">—</dd></div>
         </dl>
         <div id="dEchecs"></div>
       </div>
     </div>
 
-    <div class="pan liste-etat"><h3>🎞️ État de chaque liste <i>POST /flux/actualiser · /flux/vider</i></h3>
-      <p class="note" style="margin-top:0">Lecture seule du compte : rien n’est écrit chez YouTube. Actualiser relit une liste maintenant (une à la fois, une fois par 30 s et par liste) ; vider supprime son cache sur la box.</p>
-      <div id="aListesEtat"><p class="vide">Chargement…</p></div>
+    <div class="pan liste-etat"><h3><span data-i18n="pan.listes">🎞️ État de chaque liste</span> <i>POST /flux/actualiser · /flux/vider</i></h3>
+      <p class="note" style="margin-top:0" data-i18n="listes.note">Lecture seule du compte : rien n’est écrit chez YouTube. Actualiser relit une liste maintenant (une à la fois, une fois par 30 s et par liste) ; vider supprime son cache sur la box.</p>
+      <div id="aListesEtat"><p class="vide" data-i18n="chargement">Chargement…</p></div>
     </div>
   </div>
 </div></div></main>
@@ -210,6 +211,8 @@
   var Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo'), EMB = !!Q.get('embed');
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var LOCALE = function () { return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR'; };
   function tiret(v) { return (v === null || v === undefined || v === '') ? '—' : String(v); }
 
   if (EMB) document.body.classList.add('emb');
@@ -232,12 +235,12 @@
   // ----- Mises en forme -----
   function fmtWhen(ts) {
     var d = ts * 1000 - Date.now();
-    if (d <= 0) return 'imminente';
+    if (d <= 0) return T("quand.imminente", "imminente");
     var m = Math.round(d / 60000);
-    if (m < 60) return 'dans ' + m + ' min';
+    if (m < 60) return T("quand.min", "dans {n} min", { n: m });
     var h = Math.round(d / 3600000);
-    if (h < 24) return 'dans ' + h + ' h';
-    return 'dans ' + Math.round(h / 24) + ' j';
+    if (h < 24) return T("quand.h", "dans {n} h", { n: h });
+    return T("quand.j", "dans {n} j", { n: Math.round(h / 24) });
   }
   function fmtBytes(n) {
     if (n == null || !isFinite(n)) return '—';
@@ -262,7 +265,7 @@
   }
   function erreur(msg) {
     var t = $('toast'); clearTimeout(toastTimer);
-    var x = el('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
+    var x = el('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', T("fermer", "Fermer"));
     x.addEventListener('click', function () { t.className = 'toast'; });
     t.replaceChildren(document.createTextNode('⚠ ' + msg), x); t.className = 'toast show ko';
   }
@@ -289,9 +292,9 @@
   }
   // Écriture : inerte en démonstration (aucun appel), sinon succès/erreur dits dans la page.
   function agir(path, opts, ok, ko, apres) {
-    if (DEMO) { toast('Démonstration : action inerte, rien n’est envoyé.'); return Promise.resolve(false); }
+    if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte, rien n’est envoyé.")); return Promise.resolve(false); }
     return api(path, opts).then(function (r) { toast(typeof ok === 'function' ? ok(r) : ok); if (apres) apres(); return true; })
-      .catch(function (e) { erreur(ko + (e.message === 'unauthorized' ? 'session requise' : e.message)); rendre(); return false; });
+      .catch(function (e) { erreur(ko + (e.message === 'unauthorized' ? T("session.requise_court", "session requise") : e.message)); rendre(); return false; });
   }
 
   // ----- Lecture -----
@@ -322,17 +325,17 @@
     $('session').hidden = SESSION_OK;
     var s = STATUS, etat = $('etat');
     var active = s ? (s.active != null ? s.active : (s.downloading != null ? s.downloading : null)) : null;
-    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-    else if (!CHARGE) { etat.className = 'actif neutre'; etat.textContent = 'Chargement…'; }
-    else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-    else if (active) { etat.className = 'actif cy'; etat.textContent = active + ' EN COURS'; }
-    else { etat.className = 'actif'; etat.textContent = 'PRÊT'; }
+    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+    else if (!CHARGE) { etat.className = 'actif neutre'; etat.textContent = T("chargement", "Chargement…"); }
+    else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+    else if (active) { etat.className = 'actif cy'; etat.textContent = T("etat.encours", "{n} EN COURS", { n: active }); }
+    else { etat.className = 'actif'; etat.textContent = T("etat.pret", "PRÊT"); }
     $('tActive').textContent = s ? tiret(active) : '—';
     $('tDisk').textContent = s ? fmtBytes(s.disk_free) : '—';
     $('tKept').textContent = s ? tiret(s.kept) : '—';
     $('tPeertube').textContent = s ? tiret(s.peertube != null ? s.peertube : s.conserved) : '—';
     rendreCookies(); rendreListe();
-    $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
     annoncer();
   }
   function rendreCookies() {
@@ -340,13 +343,13 @@
     if (!c) { e.className = 'pill'; e.textContent = '—'; meta.textContent = ''; return; }
     // statut : 'present' | 'expired' | 'absent' (quelques synonymes acceptés)
     var st = String(c.status || (c.present ? (c.expired ? 'expired' : 'present') : 'absent')).toLowerCase();
-    if (st === 'present' || st === 'ok') { e.className = 'pill ok'; e.textContent = '✅ présent'; }
-    else if (st === 'expired' || st === 'stale') { e.className = 'pill att'; e.textContent = '⚠ périmé'; }
-    else { e.className = 'pill hors'; e.textContent = '⛔ absent'; }
+    if (st === 'present' || st === 'ok') { e.className = 'pill ok'; e.textContent = T("ck.present", "✅ présent"); }
+    else if (st === 'expired' || st === 'stale') { e.className = 'pill att'; e.textContent = T("ck.perime", "⚠ périmé"); }
+    else { e.className = 'pill hors'; e.textContent = T("ck.absent", "⛔ absent"); }
     var bits = [];
-    if (c.updated_at) bits.push('déposé ' + String(c.updated_at));
-    if (c.count != null) bits.push(c.count + ' cookies');
-    if (c.domains != null) bits.push(c.domains + ' domaines');
+    if (c.updated_at) bits.push(T("ck.depose", "déposé {d}", { d: String(c.updated_at) }));
+    if (c.count != null) bits.push(T("ck.nb", "{n} cookies", { n: c.count }));
+    if (c.domains != null) bits.push(T("ck.domaines", "{n} domaines", { n: c.domains }));
     meta.textContent = bits.join(' · ');
   }
   function btn(txt, cls, fn, titre) { var b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; if (titre) b.title = titre; b.addEventListener('click', fn); return b; }
@@ -354,9 +357,9 @@
   function rendreListe() {
     var box = $('list'); box.replaceChildren();
     var rows = LISTE;
-    $('nList').textContent = rows && rows.length ? rows.length + ' élément' + (rows.length > 1 ? 's' : '') : '';
-    if (!rows) { box.appendChild(el('p', 'vide', !CHARGE ? 'Chargement…' : !SESSION_OK ? '—' : 'Médiathèque illisible (service arrêté ou injoignable).')); return; }
-    if (!rows.length) { box.appendChild(el('p', 'vide', 'Rien pour l’instant — colle un lien ci-dessus.')); return; }
+    $('nList').textContent = rows && rows.length ? (rows.length > 1 ? T("liste.elements", "{n} éléments", { n: rows.length }) : T("liste.element", "{n} élément", { n: rows.length })) : '';
+    if (!rows) { box.appendChild(el('p', 'vide', !CHARGE ? T("chargement", "Chargement…") : !SESSION_OK ? '—' : T("liste.illisible", "Médiathèque illisible (service arrêté ou injoignable)."))); return; }
+    if (!rows.length) { box.appendChild(el('p', 'vide', T("liste.vide", "Rien pour l’instant — colle un lien ci-dessus."))); return; }
     rows.forEach(function (r) { box.appendChild(ligne(r)); });
   }
 
@@ -374,63 +377,63 @@
     var top = el('div', 'item-top');
     var titre = el('div', 'titre', r.title || r.url || ('#' + id)); titre.title = r.title || r.url || id; top.appendChild(titre);
     var act = el('div', 'row-actions');
-    if (complete && !errored) act.appendChild(eph ? el('span', 'pill att', '⏳ purge ' + fmtWhen(eph)) : el('span', 'pill ok', '📌 gardé'));
-    if (errored) act.appendChild(btn('↻ Réessayer', '', function (ev) {
+    if (complete && !errored) act.appendChild(eph ? el('span', 'pill att', T("item.purge", "⏳ purge {quand}", { quand: fmtWhen(eph) })) : el('span', 'pill ok', T("item.garde", "📌 gardé")));
+    if (errored) act.appendChild(btn(T("item.reessayer", "↻ Réessayer"), '', function (ev) {
       var b = ev.currentTarget; if (!DEMO) b.disabled = true;
-      agir(API + '/retry/' + encodeURIComponent(id), { method: 'POST' }, '↻ Nouvelle tentative en cours…', 'Réessai : ', charger).then(function (ok) { if (!ok) b.disabled = false; });
-    }, 'Réessayer le téléchargement'));
-    if (complete && !errored) act.appendChild(btn(playerOpen ? '⏹ Fermer' : '▶ Lire', '', function () { openPlayers[id] = !openPlayers[id]; rendreListe(); }, 'Lire dans le navigateur'));
+      agir(API + '/retry/' + encodeURIComponent(id), { method: 'POST' }, T("item.reessai_ok", "↻ Nouvelle tentative en cours…"), T("item.reessai_ko", "Réessai : "), charger).then(function (ok) { if (!ok) b.disabled = false; });
+    }, T("item.reessayer.t", "Réessayer le téléchargement")));
+    if (complete && !errored) act.appendChild(btn(playerOpen ? T("item.fermer", "⏹ Fermer") : T("item.lire", "▶ Lire"), '', function () { openPlayers[id] = !openPlayers[id]; rendreListe(); }, T("item.lire.t", "Lire dans le navigateur")));
     if (complete) {
       // La destination réelle (PeerTube pour la vidéo, Lyrion pour l'audio) est décidée côté hôte selon le type de fichier :
       // la page ne la connaît pas d'avance, « en file » reste générique et les états fini/échec se lisent dans les colonnes écrites.
       var href = lienSur(r.peertube_url);
       if (pt === 'done' && href) { var a = el('a', 'btn sm good', '📼 PeerTube ✓'); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; act.appendChild(a); }
       else if (ly === 'done' && r.lyrion_path) { var l = el('span', 'pill ok', '🎵 Lyrion ✓'); l.title = String(r.lyrion_path); act.appendChild(l); }
-      else if (pt === 'queued' || pt === 'uploading') act.appendChild(el('span', 'pill', '⏳ conservation…'));
+      else if (pt === 'queued' || pt === 'uploading') act.appendChild(el('span', 'pill', T("item.conservation", "⏳ conservation…")));
       else {
-        act.appendChild(btn('💾 Garder', '', function () {
-          agir(API + '/conserve/' + encodeURIComponent(id), { method: 'POST' }, '📼 Envoi vers PeerTube en file d’attente…', 'Garder → PeerTube : ', charger);
-        }, 'Conserver (vidéo → PeerTube, audio → Lyrion)'));
-        if (pt === 'error' || ly === 'error') act.appendChild(el('span', 'pill hors', '⚠ échec de conservation'));
+        act.appendChild(btn(T("item.garder", "💾 Garder"), '', function () {
+          agir(API + '/conserve/' + encodeURIComponent(id), { method: 'POST' }, T("item.garder_ok", "📼 Envoi vers PeerTube en file d’attente…"), T("item.garder_ko", "Garder → PeerTube : "), charger);
+        }, T("item.garder.t", "Conserver (vidéo → PeerTube, audio → Lyrion)")));
+        if (pt === 'error' || ly === 'error') act.appendChild(el('span', 'pill hors', T("item.conservation_ko", "⚠ échec de conservation")));
       }
-      if (eph) act.appendChild(btn('📌 Reprendre garde', 'good', function () {
-        agir(API + '/keep/' + encodeURIComponent(id), { method: 'POST' }, '📌 Garde reprise', 'Reprendre garde : ', charger);
-      }, 'Annuler la purge'));
+      if (eph) act.appendChild(btn(T("item.reprendre", "📌 Reprendre garde"), 'good', function () {
+        agir(API + '/keep/' + encodeURIComponent(id), { method: 'POST' }, T("item.reprendre_ok", "📌 Garde reprise"), T("item.reprendre_ko", "Reprendre garde : "), charger);
+      }, T("item.annuler_purge", "Annuler la purge")));
       else {
-        var sel = el('select'); sel.title = 'Programmer une purge'; sel.setAttribute('aria-label', 'Programmer une purge');
-        [['', '⏳ Purger dans…'], ['3600', '1 h'], ['21600', '6 h'], ['86400', '24 h'], ['604800', '7 j']].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; sel.appendChild(op); });
+        var sel = el('select'); sel.title = T("item.programmer", "Programmer une purge"); sel.setAttribute('aria-label', T("item.programmer", "Programmer une purge"));
+        [['', T("item.purger_dans", "⏳ Purger dans…")], ['3600', '1 h'], ['21600', '6 h'], ['86400', '24 h'], ['604800', T("item.7j", "7 j")]].forEach(function (o) { var op = el('option', '', o[1]); op.value = o[0]; sel.appendChild(op); });
         sel.addEventListener('change', function () {
           var secs = Number(sel.value); if (!secs) return;
           agir(API + '/ephemeral/' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ seconds: secs }) },
-            '⏳ Purge programmée ' + fmtWhen(Math.floor(Date.now() / 1000) + secs), 'Purge : ', charger);
+            T("item.purge_ok", "⏳ Purge programmée {quand}", { quand: fmtWhen(Math.floor(Date.now() / 1000) + secs) }), T("item.purge_ko", "Purge : "), charger);
         });
         act.appendChild(sel);
       }
     }
     if (CONFIRM === id) {
-      act.appendChild(el('span', 'note', 'Supprimer cette vidéo et ses données, sans retour possible ?'));
-      act.appendChild(btn('Confirmer', 'danger', function () {
+      act.appendChild(el('span', 'note', T("item.suppr_q", "Supprimer cette vidéo et ses données, sans retour possible ?")));
+      act.appendChild(btn(T("confirmer", "Confirmer"), 'danger', function () {
         CONFIRM = null;
-        agir(API + '/remove/' + encodeURIComponent(id), { method: 'POST' }, '🗑 Supprimé', 'Suppression : ', function () { delete openPlayers[id]; charger(); });
+        agir(API + '/remove/' + encodeURIComponent(id), { method: 'POST' }, T("item.suppr_ok", "🗑 Supprimé"), T("item.suppr_ko", "Suppression : "), function () { delete openPlayers[id]; charger(); });
       }));
-      act.appendChild(btn('Annuler', '', function () { CONFIRM = null; rendreListe(); }));
+      act.appendChild(btn(T("annuler", "Annuler"), '', function () { CONFIRM = null; rendreListe(); }));
     } else {
-      var del = btn('🗑', 'danger', function () { CONFIRM = id; rendreListe(); }, 'Supprimer'); del.setAttribute('aria-label', 'Supprimer');
+      var del = btn('🗑', 'danger', function () { CONFIRM = id; rendreListe(); }, T("supprimer", "Supprimer")); del.setAttribute('aria-label', T("supprimer", "Supprimer"));
       act.appendChild(del);
     }
     top.appendChild(act); it.appendChild(top);
 
     if (errored) {
-      it.appendChild(el('div', 'meta ko', '⚠ échec : ' + (r.error || 'erreur yt-dlp') + (r.needs_cookies ? ' — dépose tes cookies ci-dessus' : '')));
+      it.appendChild(el('div', 'meta ko', T("item.echec", "⚠ échec : {e}", { e: r.error || T("item.erreur_ytdlp", "erreur yt-dlp") }) + (r.needs_cookies ? T("item.besoin_cookies", " — dépose tes cookies ci-dessus") : '')));
     } else if (!complete) {
       var barre = el('div', 'barre'); var fill = el('i'); fill.style.width = (pct == null ? 0 : pct) + '%'; barre.appendChild(fill); it.appendChild(barre);
-      it.appendChild(el('div', 'meta', '⏳ téléchargement ' + (pct == null ? '…' : pct + '%') + (r.eta ? ' · ETA ' + r.eta : '') + (r.speed ? ' · ' + fmtBytes(r.speed) + '/s' : '')));
+      it.appendChild(el('div', 'meta', T("item.telechargement", "⏳ téléchargement {p}", { p: pct == null ? '…' : pct + '%' }) + (r.eta ? ' · ETA ' + r.eta : '') + (r.speed ? ' · ' + fmtBytes(r.speed) + '/s' : '')));
     } else {
-      it.appendChild(el('div', 'meta', '✅ prêt' + (r.size != null ? ' · ' + fmtBytes(r.size) : '') + (r.duration ? ' · ' + r.duration : '')));
+      it.appendChild(el('div', 'meta', T("item.pret", "✅ prêt") + (r.size != null ? ' · ' + fmtBytes(r.size) : '') + (r.duration ? ' · ' + r.duration : '')));
     }
     if (playerOpen) {
       var pl = el('div', 'player');
-      if (DEMO) pl.appendChild(el('p', 'note', 'Lecture indisponible en démonstration.'));
+      if (DEMO) pl.appendChild(el('p', 'note', T("item.lecture_demo", "Lecture indisponible en démonstration.")));
       else { var v = document.createElement('video'); v.controls = true; v.autoplay = true; v.preload = 'metadata'; v.src = API + '/stream/' + encodeURIComponent(id); pl.appendChild(v); }
       it.appendChild(pl);
     }
@@ -440,30 +443,30 @@
   // ----- Actions de la page -----
   function addVideo() {
     var input = $('urlInput'), b = $('btnAdd'), val = input.value.trim();
-    if (!val) { erreur('Lien requis'); return; }
-    if (DEMO) { toast('Démonstration : action inerte, rien n’est envoyé.'); return; }
+    if (!val) { erreur(T("ajout.lien_requis", "Lien requis")); return; }
+    if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte, rien n’est envoyé.")); return; }
     b.disabled = true; OCCUPE = true;
     var tor = !!($('viaTor') && $('viaTor').checked);
     api(API + '/add', { method: 'POST', body: JSON.stringify({ url: val, tor: tor }) })
       .then(function (meta) {
         input.value = '';
-        toast((tor ? '🧅 ' : '') + (meta && meta.playlist ? '🎞️ Playlist : ' + (meta.count || 0) + ' vidéo(s) ajoutée(s)' : '➕ Ajouté : ' + ((meta && (meta.title || meta.id)) || 'ok')));
+        toast((tor ? '🧅 ' : '') + (meta && meta.playlist ? T("ajout.playlist", "🎞️ Playlist : {n} vidéo(s) ajoutée(s)", { n: meta.count || 0 }) : T("ajout.ok", "➕ Ajouté : {t}", { t: (meta && (meta.title || meta.id)) || 'ok' })));
         charger();
       })
-      .catch(function (e) { erreur('Échec de l’ajout : ' + (e.message === 'unauthorized' ? 'session requise' : e.message)); })
+      .catch(function (e) { erreur(T("ajout.echec", "Échec de l’ajout : ") + (e.message === 'unauthorized' ? T("session.requise_court", "session requise") : e.message)); })
       .then(function () { b.disabled = false; OCCUPE = false; });
   }
   function uploadCookies() {
     var f = $('cookieFile').files[0], b = $('btnCookie');
-    if (!f) { erreur('Fichier cookies.txt requis'); return; }
-    if (DEMO) { toast('Démonstration : action inerte, rien n’est envoyé.'); return; }
+    if (!f) { erreur(T("ck.fichier_requis", "Fichier cookies.txt requis")); return; }
+    if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte, rien n’est envoyé.")); return; }
     b.disabled = true; OCCUPE = true;
     // cookies.txt envoyé en TEXTE BRUT : le service l'écrit tel quel dans le coffre (texte brut ou enveloppe JSON, pas de multipart).
     f.text().then(function (txt) {
       return api(API + '/cookies', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: txt });
     }).then(function () {
-      $('cookieFile').value = ''; toast('🔒 Cookies enregistrés'); charger();
-    }).catch(function (e) { erreur('Dépôt cookies : ' + (e.message === 'unauthorized' ? 'session requise' : e.message)); })
+      $('cookieFile').value = ''; toast(T("ck.enregistres", "🔒 Cookies enregistrés")); charger();
+    }).catch(function (e) { erreur(T("ck.depot_ko", "Dépôt cookies : ") + (e.message === 'unauthorized' ? T("session.requise_court", "session requise") : e.message)); })
       .then(function () { b.disabled = false; OCCUPE = false; });
   }
   $('btnAdd').addEventListener('click', addVideo);
@@ -472,10 +475,13 @@
   $('rafraichir').addEventListener('click', charger);
 
 
-  var NOMS = { envie: 'À regarder plus tard', propositions: 'Propositions', abonnements: 'Abonnements', historique: 'Historique', chaines: 'Chaînes', playlists: 'Playlists' };
+  // Libellés lus à l'usage (après le chargement du catalogue).
+  function NOMS_() { return { envie: T("nom.envie", "À regarder plus tard"), propositions: T("nom.propositions", "Propositions"), abonnements: T("nom.abonnements", "Abonnements"), historique: T("nom.historique", "Historique"), chaines: T("nom.chaines", "Chaînes"), playlists: T("nom.playlists", "Playlists") }; }
   var ORDRE = ['envie', 'propositions', 'abonnements', 'historique', 'chaines', 'playlists'];
-  var CAUSES = { cookies: 'YouTube ne reconnaît pas le compte (cookies périmés)', youtube: 'YouTube n’a pas répondu', absent: 'pas de cookies déposés' };
-  var VERDICTS = { acceptes: ['ok', '✅ acceptés'], inconnu: ['', '❔ inconnu'], refuses: ['hors', '⛔ refusés'], anciens: ['att', '⚠ anciens'], absents: ['hors', '⛔ absents'] };
+  // Libellés lus à l'usage (après le chargement du catalogue).
+  function CAUSES_() { return { cookies: T("cause.cookies", "YouTube ne reconnaît pas le compte (cookies périmés)"), youtube: T("cause.youtube", "YouTube n’a pas répondu"), absent: T("cause.absent", "pas de cookies déposés") }; }
+  // Libellés lus à l'usage (après le chargement du catalogue).
+  function VERDICTS_() { return { acceptes: ['ok', T("verdict.acceptes", "✅ acceptés")], inconnu: ['', T("verdict.inconnu", "❔ inconnu")], refuses: ['hors', T("verdict.refuses", "⛔ refusés")], anciens: ['att', T("verdict.anciens", "⚠ anciens")], absents: ['hors', T("verdict.absents", "⛔ absents")] }; }
 
   function demoEtat() {
     var t = Math.floor(Date.now() / 1000);
@@ -509,46 +515,46 @@
         ETAT_ERR = e.message === 'unauthorized' ? 'session' : (e.statut === 403 ? 'admin' : 'indispo');
       }).then(rendreAdmin);
   }
-  function fmtDate(ts) { return ts == null ? '—' : new Date(ts * 1000).toLocaleString('fr-FR'); }
-  function fmtDuree(s) { return s == null || !isFinite(s) ? '—' : s.toFixed(1).replace('.', ',') + ' s'; }
+  function fmtDate(ts) { return ts == null ? '—' : new Date(ts * 1000).toLocaleString(LOCALE()); }
+  function fmtDuree(s) { return s == null || !isFinite(s) ? '—' : new Intl.NumberFormat(LOCALE(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(s) + ' s'; }
   function fmtAge(s) {
     if (s == null || !isFinite(s)) return '—';
-    if (s < 90) return 'il y a ' + Math.round(s) + ' s';
-    if (s < 5400) return 'il y a ' + Math.round(s / 60) + ' min';
-    if (s < 172800) return 'il y a ' + Math.round(s / 3600) + ' h';
-    return 'il y a ' + Math.round(s / 86400) + ' j';
+    if (s < 90) return T("age.s", "il y a {n} s", { n: Math.round(s) });
+    if (s < 5400) return T("age.min", "il y a {n} min", { n: Math.round(s / 60) });
+    if (s < 172800) return T("age.h", "il y a {n} h", { n: Math.round(s / 3600) });
+    return T("age.j", "il y a {n} j", { n: Math.round(s / 86400) });
   }
   function rendreAdmin() {
     var acces = $('adminAcces'), e = ETAT;
     acces.hidden = !ETAT_ERR;
-    if (ETAT_ERR) acces.textContent = ETAT_ERR === 'session' ? 'Aucune mesure : session requise. Connecte-toi.' :
-      ETAT_ERR === 'admin' ? 'Aucune mesure : l’administration du flux est réservée à l’administrateur de la box.' : 'Aucune mesure : l’état du flux est indisponible (service arrêté, injoignable ou pas encore mis à jour).';
-    var ck = e && e.cookies, v = ck ? (VERDICTS[ck.verdict] || ['', '—']) : null;
+    if (ETAT_ERR) acces.textContent = ETAT_ERR === 'session' ? T("acces.session", "Aucune mesure : session requise. Connecte-toi.") :
+      ETAT_ERR === 'admin' ? T("acces.admin", "Aucune mesure : l’administration du flux est réservée à l’administrateur de la box.") : T("acces.indispo", "Aucune mesure : l’état du flux est indisponible (service arrêté, injoignable ou pas encore mis à jour).");
+    var ck = e && e.cookies, v = ck ? (VERDICTS_()[ck.verdict] || ['', '—']) : null;
     $('aCookies').textContent = v ? v[1].replace(/^\S+ /, '') : '—';
     $('kCookies').className = 'tuile' + (v && v[0] ? ' ' + v[0] : '');
-    $('aCookiesS').textContent = ck && ck.mtime ? 'déposés ' + fmtDate(ck.mtime) : 'verdict';
+    $('aCookiesS').textContent = ck && ck.mtime ? T("admin.deposes", "déposés {d}", { d: fmtDate(ck.mtime) }) : T("admin.verdict", "verdict");
     var pill = $('aCkPill');
     pill.className = 'pill' + (v && v[0] ? ' ' + v[0] : ''); pill.textContent = v ? v[1] : '—';
-    $('aCkMeta').textContent = ck ? (ck.present ? 'fichier déposé le ' + fmtDate(ck.mtime) : 'aucun fichier déposé') : '';
+    $('aCkMeta').textContent = ck ? (ck.present ? T("admin.fichier_le", "fichier déposé le {d}", { d: fmtDate(ck.mtime) }) : T("admin.aucun_fichier", "aucun fichier déposé")) : '';
     var probleme = !!ck && (ck.verdict === 'refuses' || ck.verdict === 'anciens' || ck.verdict === 'absents');
     $('aMode').open = probleme; $('aMode').className = 'mode' + (probleme ? ' alerte' : '');
     var n = e ? e.listes.filter(function (l) { return l.videos != null && l.perime === false; }).length : null;
     $('aListes').textContent = e ? String(n) : '—';
     var d = e && e.diagnostic;
     $('aYtdlp').textContent = d ? tiret(d.ytdlp) : '—';
-    $('aJs').textContent = d ? (d.js.present ? d.js.moteurs.join(', ') : 'aucun') : '—';
+    $('aJs').textContent = d ? (d.js.present ? d.js.moteurs.join(', ') : T("js.aucun", "aucun")) : '—';
     $('kJs').className = 'tuile' + (d ? (d.js.present && d.js.par_defaut ? ' ok' : ' att') : '');
-    $('aJsS').textContent = d ? (d.js.present ? (d.js.par_defaut ? 'actif par défaut' : 'à activer dans yt-dlp') : 'yt-dlp peut échouer sur certaines pages') : 'pour yt-dlp';
+    $('aJsS').textContent = d ? (d.js.present ? (d.js.par_defaut ? T("js.actif", "actif par défaut") : T("js.a_activer", "à activer dans yt-dlp")) : T("js.risque", "yt-dlp peut échouer sur certaines pages")) : T("admin.js.s", "pour yt-dlp");
     $('dYtdlp').textContent = d ? tiret(d.ytdlp) : '—';
-    $('dJs').textContent = d ? (d.js.present ? d.js.moteurs.join(', ') + (d.js.par_defaut ? ' (deno : actif par défaut)' : ' (deno absent : à activer dans yt-dlp)')
-      : 'aucun moteur trouvé — installer deno dans le conteneur pour que yt-dlp résolve les défis JavaScript') : '—';
-    $('dCache').textContent = d ? d.cache.fichiers + ' fichier' + (d.cache.fichiers > 1 ? 's' : '') + ' · ' + fmtBytes(d.cache.octets) : '—';
-    $('dTtl').textContent = e ? 'cache frais pendant ' + Math.round(e.ttl_s / 60) + ' min' : '—';
+    $('dJs').textContent = d ? (d.js.present ? d.js.moteurs.join(', ') + (d.js.par_defaut ? T("js.deno_actif", " (deno : actif par défaut)") : T("js.deno_absent", " (deno absent : à activer dans yt-dlp)"))
+      : T("js.aucun_moteur", "aucun moteur trouvé — installer deno dans le conteneur pour que yt-dlp résolve les défis JavaScript")) : '—';
+    $('dCache').textContent = d ? (d.cache.fichiers > 1 ? T("diag.fichiers", "{n} fichiers", { n: d.cache.fichiers }) : T("diag.fichier", "{n} fichier", { n: d.cache.fichiers })) + ' · ' + fmtBytes(d.cache.octets) : '—';
+    $('dTtl').textContent = e ? T("diag.ttl_v", "cache frais pendant {n} min", { n: Math.round(e.ttl_s / 60) }) : '—';
     var box = $('dEchecs'); box.replaceChildren();
     if (d) {
-      if (!d.echecs.length) box.appendChild(el('p', 'note', 'Aucun échec récent.'));
+      if (!d.echecs.length) box.appendChild(el('p', 'note', T("diag.aucun_echec", "Aucun échec récent.")));
       d.echecs.forEach(function (f) {
-        box.appendChild(el('div', 'echec', fmtDate(f.date) + ' · ' + (NOMS[f.liste] || f.liste) + ' · ' + (CAUSES[f.cause] || f.cause) + (f.texte ? ' — ' + f.texte : '')));
+        box.appendChild(el('div', 'echec', fmtDate(f.date) + ' · ' + (NOMS_()[f.liste] || f.liste) + ' · ' + (CAUSES_()[f.cause] || f.cause) + (f.texte ? ' — ' + f.texte : '')));
       });
     }
     rendreListesAdmin();
@@ -556,35 +562,35 @@
   }
   function rendreListesAdmin() {
     var box = $('aListesEtat'); box.replaceChildren();
-    if (!ETAT) { box.appendChild(el('p', 'vide', ETAT_ERR ? '—' : 'Chargement…')); return; }
+    if (!ETAT) { box.appendChild(el('p', 'vide', ETAT_ERR ? '—' : T("chargement", "Chargement…"))); return; }
     ORDRE.forEach(function (t) {
       var l = ETAT.listes.filter(function (x) { return x.type === t; })[0];
       if (!l) return;
       var vide = l.videos == null;
       var it = el('div', 'item ' + (vide ? 'sans' : (l.perime ? 'perime' : 'ok'))); it.setAttribute('data-liste', t);
       var top = el('div', 'item-top');
-      top.appendChild(el('div', 'titre', NOMS[t] || t));
+      top.appendChild(el('div', 'titre', NOMS_()[t] || t));
       var act = el('div', 'row-actions');
-      act.appendChild(el('span', 'pill ' + (vide ? '' : (l.perime ? 'att' : 'ok')), vide ? 'pas de cache' : (l.perime ? '⚠ périmé' : '✅ à jour')));
+      act.appendChild(el('span', 'pill ' + (vide ? '' : (l.perime ? 'att' : 'ok')), vide ? T("liste.sans_cache", "pas de cache") : (l.perime ? T("ck.perime", "⚠ périmé") : T("liste.a_jour", "✅ à jour"))));
       var occupe = ATTENTE === t;
-      var b = btn(occupe ? '⏳ Lecture en cours…' : '↻ Actualiser', 'prim', function () { actualiser(t); }, 'Relire cette liste maintenant (lecture seule du compte)');
+      var b = btn(occupe ? T("liste.lecture", "⏳ Lecture en cours…") : T("liste.actualiser", "↻ Actualiser"), 'prim', function () { actualiser(t); }, T("liste.actualiser.t", "Relire cette liste maintenant (lecture seule du compte)"));
       b.setAttribute('data-act', 'actualiser'); b.disabled = !!ATTENTE; act.appendChild(b);
       if (VIDER === t) {
-        act.appendChild(el('span', 'note', 'Vider le cache de cette liste ?'));
-        var c = btn('Confirmer', 'danger', function () { VIDER = null; vider(t); }); c.setAttribute('data-act', 'confirmer'); act.appendChild(c);
-        act.appendChild(btn('Annuler', '', function () { VIDER = null; rendreListesAdmin(); }));
+        act.appendChild(el('span', 'note', T("liste.vider_q", "Vider le cache de cette liste ?")));
+        var c = btn(T("confirmer", "Confirmer"), 'danger', function () { VIDER = null; vider(t); }); c.setAttribute('data-act', 'confirmer'); act.appendChild(c);
+        act.appendChild(btn(T("annuler", "Annuler"), '', function () { VIDER = null; rendreListesAdmin(); }));
       } else {
-        var vb = btn('🗑 Vider', 'danger', function () { VIDER = t; rendreListesAdmin(); }, 'Supprimer le cache de cette liste'); vb.setAttribute('data-act', 'vider');
+        var vb = btn(T("liste.vider", "🗑 Vider"), 'danger', function () { VIDER = t; rendreListesAdmin(); }, T("liste.vider.t", "Supprimer le cache de cette liste")); vb.setAttribute('data-act', 'vider');
         vb.disabled = vide || !!ATTENTE; act.appendChild(vb);
       }
       top.appendChild(act); it.appendChild(top);
       var meta = [];
-      meta.push('lue ' + (l.date == null ? '—' : fmtDate(l.date) + ' (' + fmtAge(l.age_s) + ')'));
-      meta.push('vidéos en cache : ' + tiret(l.videos));
-      meta.push('durée de lecture : ' + fmtDuree(l.duree_s));
+      meta.push(T("liste.lue", "lue {d}", { d: l.date == null ? '—' : fmtDate(l.date) + ' (' + fmtAge(l.age_s) + ')' }));
+      meta.push(T("liste.videos", "vidéos en cache : {n}", { n: tiret(l.videos) }));
+      meta.push(T("liste.duree", "durée de lecture : {d}", { d: fmtDuree(l.duree_s) }));
       it.appendChild(el('div', 'meta', meta.join(' · ')));
-      if (l.cause) it.appendChild(el('div', 'meta ko', 'Cause : ' + (CAUSES[l.cause] || l.cause)));
-      if (l.relance_dans_s) it.appendChild(el('div', 'meta', 'Prochaine relance possible dans ' + l.relance_dans_s + ' s'));
+      if (l.cause) it.appendChild(el('div', 'meta ko', T("liste.cause", "Cause : {c}", { c: CAUSES_()[l.cause] || l.cause })));
+      if (l.relance_dans_s) it.appendChild(el('div', 'meta', T("liste.relance", "Prochaine relance possible dans {n} s", { n: l.relance_dans_s })));
       var r = RETOUR[t];
       if (r) { var rr = el('div', 'retour ' + (r.ok ? 'ok' : 'ko'), r.texte); rr.setAttribute('role', 'status'); it.appendChild(rr); }
       box.appendChild(it);
@@ -592,23 +598,23 @@
   }
   function actualiser(t) {
     if (ATTENTE) return;
-    if (DEMO) { toast('Démonstration : action inerte, rien n’est envoyé.'); return; }
+    if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte, rien n’est envoyé.")); return; }
     ATTENTE = t; delete RETOUR[t]; rendreListesAdmin();
     api(API + '/flux/actualiser/' + encodeURIComponent(t), { method: 'POST' }).then(function (r) {
-      RETOUR[t] = r.ok ? { ok: true, texte: 'Lue : ' + tiret(r.videos) + ' vidéos en ' + fmtDuree(r.duree_s) + '.' }
-        : { ok: false, texte: 'YouTube n’a pas rendu de lecture neuve (' + (CAUSES[r.cause] || 'cause inconnue') + ') : ancienne lecture conservée, ' + tiret(r.videos) + ' vidéos.' };
+      RETOUR[t] = r.ok ? { ok: true, texte: T("act.lue", "Lue : {n} vidéos en {d}.", { n: tiret(r.videos), d: fmtDuree(r.duree_s) }) }
+        : { ok: false, texte: T("act.ancienne", "YouTube n’a pas rendu de lecture neuve ({c}) : ancienne lecture conservée, {n} vidéos.", { c: CAUSES_()[r.cause] || T("cause.inconnue", "cause inconnue"), n: tiret(r.videos) }) };
     }).catch(function (e) {
       var c = e.corps || {};
-      RETOUR[t] = { ok: false, texte: e.message === 'unauthorized' ? 'Session requise.' :
-        c.cause === 'rafale' ? 'Trop rapproché : réessaie dans ' + tiret(c.reessayer_dans) + ' s.' :
-        c.cause ? (CAUSES[c.cause] || c.cause) + (c.detail ? ' — ' + c.detail : '') + '.' : 'Échec : ' + e.message };
+      RETOUR[t] = { ok: false, texte: e.message === 'unauthorized' ? T("act.session", "Session requise.") :
+        c.cause === 'rafale' ? T("act.rafale", "Trop rapproché : réessaie dans {n} s.", { n: tiret(c.reessayer_dans) }) :
+        c.cause ? (CAUSES_()[c.cause] || c.cause) + (c.detail ? ' — ' + c.detail : '') + '.' : T("act.echec", "Échec : {e}", { e: e.message }) };
     }).then(function () { ATTENTE = null; return chargerEtat(); });
   }
   function vider(t) {
-    if (DEMO) { toast('Démonstration : action inerte, rien n’est envoyé.'); rendreListesAdmin(); return; }
+    if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte, rien n’est envoyé.")); rendreListesAdmin(); return; }
     api(API + '/flux/vider/' + encodeURIComponent(t), { method: 'POST' }).then(function (r) {
-      RETOUR[t] = { ok: true, texte: r.vide ? 'Cache vidé.' : 'Rien à vider : le cache était déjà vide.' };
-    }).catch(function (e) { RETOUR[t] = { ok: false, texte: e.message === 'unauthorized' ? 'Session requise.' : 'Échec : ' + e.message }; })
+      RETOUR[t] = { ok: true, texte: r.vide ? T("act.vide", "Cache vidé.") : T("act.rien", "Rien à vider : le cache était déjà vide.") };
+    }).catch(function (e) { RETOUR[t] = { ok: false, texte: e.message === 'unauthorized' ? T("act.session", "Session requise.") : T("act.echec", "Échec : {e}", { e: e.message }) }; })
       .then(chargerEtat);
   }
   $('aVersDepot').addEventListener('click', function () {
@@ -651,7 +657,7 @@
     var lien = $('lienHall'); lien.href = base + '/'; lien.hidden = false;
     if ($('cFlux')) return;
     var f = document.createElement('iframe');
-    f.id = 'cFlux'; f.title = 'Flux YouTube (carte du Hall)';
+    f.id = 'cFlux'; f.title = T("flux.iframe", "Flux YouTube (carte du Hall)");
     f.setAttribute('allow', 'clipboard-write');
     f.src = base + '/cardlets/ytflux.html?embed=1' + (DEMO ? '&demo=1' : '');
     $('zoneFlux').appendChild(f);
@@ -673,7 +679,8 @@
   if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
   addEventListener('resize', annoncer);
 
-  charger();
+  // Catalogue de la langue active chargé AVANT le premier rendu (repli français si /shared/i18n.js manque).
+  Promise.resolve(window.sbxI18n ? window.sbxI18n.charger("ytsas") : null).catch(function () { /* repli français */ }).then(charger);
   // Actualisation 15 s, jamais onglet masqué, ni pendant une saisie, un envoi ou une confirmation ouverte.
   setInterval(function () {
     if (document.hidden || DEMO || CONFIRM || OCCUPE || $('urlInput').value || $('cookieFile').value) return;

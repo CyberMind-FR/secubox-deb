@@ -13,7 +13,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SecuBox — Assistance</title>
+<title data-i18n="titre">SecuBox — Assistance</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -85,147 +86,147 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/></svg>
-      <div><h1>Assistance</h1><small>Entraide entre box, sessions consenties et tracées</small></div>
+      <div><h1 data-i18n="entete">Assistance</h1><small data-i18n="sous_titre">Entraide entre box, sessions consenties et tracées</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
     <div class="droite"><span id="maj">—</span>
       <!-- #2540 : les demandes et offres voyagent par le journal du maillage (voie rapide, ~20 s) ; ce bouton force un passage tout de suite. -->
-      <button class="btn" id="sync-now" type="button" title="Force un passage de la voie rapide de l'annuaire, puis relit tout.">↻ Synchroniser avec le maillage</button>
+      <button class="btn" id="sync-now" type="button" title="Force un passage de la voie rapide de l'annuaire, puis relit tout." data-i18n-attr="title:sync.t" data-i18n="sync.bouton">↻ Synchroniser avec le maillage</button>
       <span id="sync-etat" role="status"></span>
-      <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+      <button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
+  <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
 
-  <div class="info" id="avis-pilotage">L'assistance à distance (sessions de support et actions) passe désormais par le pilotage : ouvrez la session depuis la <a href="/fleet/" style="color:var(--cyan)">Flotte</a>, sur la page de la box. Les sessions d'assistance de cette page sont retirées ; le marché d'offres et de demandes reste disponible.</div>
+  <div class="info" id="avis-pilotage"><span data-i18n="avis.1">L'assistance à distance (sessions de support et actions) passe désormais par le pilotage : ouvrez la session depuis la</span> <a href="/fleet/" style="color:var(--cyan)" data-i18n="avis.flotte">Flotte</a><span data-i18n="avis.2">, sur la page de la box. Les sessions d'assistance de cette page sont retirées ; le marché d'offres et de demandes reste disponible.</span></div>
 
-  <section class="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" title="Demandes d'aide ouvertes, publiées dans le journal du maillage par ce nœud ou par d'autres (GET /requests/open)."><span class="l">Demandes ouvertes</span><span class="v" id="tReq">—</span><span class="s">dans le maillage</span></div>
-    <div class="tuile cy" title="Offres d'aide ouvertes, de ce nœud ou des autres (GET /offers)."><span class="l">Offres ouvertes</span><span class="v" id="tOff">—</span><span class="s">dans le maillage</span></div>
-    <div class="tuile att" id="cMat" title="Paires offre et demande compatibles (au moins un tag commun) qui concernent ce nœud (GET /matches). Une paire où un geste vous attend est à accepter ; quand les deux côtés ont accepté, la session peut s'ouvrir."><span class="l">Paires</span><span class="v" id="tMat">—</span><span class="s">offre ↔ demande</span></div>
-    <div class="tuile neutre" id="cSes" title="Session d'assistance ouverte PAR ce nœud, sans fermeture ni expiration (GET /sessions). Une seule à la fois."><span class="l">Session active</span><span class="v" id="tSes">—</span><span class="s">ouverte par ce nœud</span></div>
-    <div class="tuile cy" title="Box qui vous ont ouvert une session et autorisé l'administration à distance : vous en êtes le centre (GET /delegations)."><span class="l">Administrables</span><span class="v" id="tDel">—</span><span class="s">box déléguées</span></div>
+  <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+    <div class="tuile cy" title="Demandes d'aide ouvertes, publiées dans le journal du maillage par ce nœud ou par d'autres (GET /requests/open)." data-i18n-attr="title:tuile.req.t"><span class="l" data-i18n="tuile.req">Demandes ouvertes</span><span class="v" id="tReq">—</span><span class="s" data-i18n="tuile.req.s">dans le maillage</span></div>
+    <div class="tuile cy" title="Offres d'aide ouvertes, de ce nœud ou des autres (GET /offers)." data-i18n-attr="title:tuile.off.t"><span class="l" data-i18n="tuile.off">Offres ouvertes</span><span class="v" id="tOff">—</span><span class="s" data-i18n="tuile.req.s">dans le maillage</span></div>
+    <div class="tuile att" id="cMat" title="Paires offre et demande compatibles (au moins un tag commun) qui concernent ce nœud (GET /matches). Une paire où un geste vous attend est à accepter ; quand les deux côtés ont accepté, la session peut s'ouvrir." data-i18n-attr="title:tuile.mat.t"><span class="l" data-i18n="tuile.mat">Paires</span><span class="v" id="tMat">—</span><span class="s" data-i18n="tuile.mat.s">offre ↔ demande</span></div>
+    <div class="tuile neutre" id="cSes" title="Session d'assistance ouverte PAR ce nœud, sans fermeture ni expiration (GET /sessions). Une seule à la fois." data-i18n-attr="title:tuile.ses.t"><span class="l" data-i18n="tuile.ses">Session active</span><span class="v" id="tSes">—</span><span class="s" data-i18n="tuile.ses.s">ouverte par ce nœud</span></div>
+    <div class="tuile cy" title="Box qui vous ont ouvert une session et autorisé l'administration à distance : vous en êtes le centre (GET /delegations)." data-i18n-attr="title:tuile.del.t"><span class="l" data-i18n="tuile.del">Administrables</span><span class="v" id="tDel">—</span><span class="s" data-i18n="tuile.del.s">box déléguées</span></div>
   </section>
 
-  <div class="pan" id="encours"><h3>En cours <i id="enc-maj"></i></h3>
+  <div class="pan" id="encours"><h3><span data-i18n="enc.titre">En cours</span> <i id="enc-maj"></i></h3>
     <div id="enc-err" role="alert" hidden></div>
     <div class="enc">
-      <div><h4>🆘 Demandes <span id="enc-nreq"></span></h4><div id="enc-req"><p class="note">Chargement…</p></div></div>
-      <div><h4>🙋 Offres <span id="enc-noff"></span></h4><div id="enc-off"><p class="note">Chargement…</p></div></div>
-      <div><h4>🔗 À accepter <span id="enc-nmat"></span></h4><div id="enc-mat"><p class="note">Chargement…</p></div></div>
+      <div><h4>🆘 <span data-i18n="enc.demandes">Demandes</span> <span id="enc-nreq"></span></h4><div id="enc-req"><p class="note" data-i18n="chargement">Chargement…</p></div></div>
+      <div><h4>🙋 <span data-i18n="enc.offres">Offres</span> <span id="enc-noff"></span></h4><div id="enc-off"><p class="note" data-i18n="chargement">Chargement…</p></div></div>
+      <div><h4>🔗 <span data-i18n="enc.accepter">À accepter</span> <span id="enc-nmat"></span></h4><div id="enc-mat"><p class="note" data-i18n="chargement">Chargement…</p></div></div>
     </div>
-    <details class="aide"><summary>Comment accepter une demande ?</summary><ol>
-      <li>Une box publie une demande (« Demander de l'aide »). Elle apparaît ici chez tous les nœuds, avec le nœud d'origine.</li>
-      <li>Un autre nœud clique <b>Répondre</b> : il publie une offre aux mêmes tags et accepte sa part.</li>
-      <li>Le demandeur voit alors l'aide proposée sous <b>À accepter</b> et clique <b>Accepter l'aide</b> : la session d'assistance s'ouvre.</li>
-    </ol><p class="note">Une demande ou une offre expire à son échéance (« expire dans … ») ; vous ne pouvez retirer que vos propres offres.</p></details>
+    <details class="aide"><summary data-i18n="aide.titre">Comment accepter une demande ?</summary><ol>
+      <li data-i18n="aide.1">Une box publie une demande (« Demander de l'aide »). Elle apparaît ici chez tous les nœuds, avec le nœud d'origine.</li>
+      <li><span data-i18n="aide.2a">Un autre nœud clique</span> <b data-i18n="bouton.repondre">Répondre</b> <span data-i18n="aide.2b">: il publie une offre aux mêmes tags et accepte sa part.</span></li>
+      <li><span data-i18n="aide.3a">Le demandeur voit alors l'aide proposée sous</span> <b data-i18n="enc.accepter">À accepter</b> <span data-i18n="aide.3b">et clique</span> <b data-i18n="aide.3c">Accepter l'aide</b> <span data-i18n="aide.3d">: la session d'assistance s'ouvre.</span></li>
+    </ol><p class="note" data-i18n="aide.note">Une demande ou une offre expire à son échéance (« expire dans … ») ; vous ne pouvez retirer que vos propres offres.</p></details>
   </div>
 
   <div class="grille">
-    <div class="pan" id="active-card"><h3>Session active <i>GET /sessions</i></h3>
+    <div class="pan" id="active-card"><h3><span data-i18n="tuile.ses">Session active</span> <i>GET /sessions</i></h3>
       <div id="active">—</div>
       <div class="row">
-        <button class="btn danger" data-act="close" type="button">Kill session</button>
+        <button class="btn danger" data-act="close" type="button" data-i18n="bouton.kill">Kill session</button>
         <!-- #1720 : le second consentement. Tant qu'il vaut, le centre de la session
              administre l'interface de cette box au nom de son compte d'aide ;
              chaque appel est tracé ici (/var/log/secubox/delegation.log). -->
-        <select id="deleg-duree" title="durée de l'autorisation" aria-label="Durée de l'autorisation">
+        <select id="deleg-duree" title="durée de l'autorisation" aria-label="Durée de l'autorisation" data-i18n-attr="title:deleg.duree.t;aria-label:deleg.duree">
           <option value="1800">30 min</option><option value="3600" selected>1 h</option>
           <option value="14400">4 h</option></select>
-        <button class="btn warn" data-act="console-grant" type="button">Autoriser l'administration à distance</button>
-        <button class="btn" data-act="console-revoke" type="button">Retirer l'autorisation</button>
+        <button class="btn warn" data-act="console-grant" type="button" data-i18n="bouton.autoriser">Autoriser l'administration à distance</button>
+        <button class="btn" data-act="console-revoke" type="button" data-i18n="bouton.retirer_auth">Retirer l'autorisation</button>
       </div>
-      <div class="conf" id="conf-close" hidden role="alertdialog" aria-label="Confirmer la fermeture">
-        Fermer la session d'assistance en cours ? Le centre perd aussitôt son accès, sans retour possible.
-        <div class="row"><button class="btn danger" data-act="close-ok" type="button">Confirmer</button><button class="btn" data-act="close-annuler" type="button">Annuler</button></div>
+      <div class="conf" id="conf-close" hidden role="alertdialog" aria-label="Confirmer la fermeture" data-i18n-attr="aria-label:conf.aria">
+        <span data-i18n="conf.texte">Fermer la session d'assistance en cours ? Le centre perd aussitôt son accès, sans retour possible.</span>
+        <div class="row"><button class="btn danger" data-act="close-ok" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" data-act="close-annuler" type="button" data-i18n="annuler">Annuler</button></div>
       </div>
     </div>
 
-    <div class="pan"><h3>🛠️ Administrer à distance <i>GET /delegations</i></h3>
-      <p class="note" style="margin:0 0 8px">Les box qui vous ont ouvert une session d'assistance et autorisé l'administration.</p>
+    <div class="pan"><h3>🛠️ <span data-i18n="deleg.titre">Administrer à distance</span> <i>GET /delegations</i></h3>
+      <p class="note" style="margin:0 0 8px" data-i18n="deleg.note">Les box qui vous ont ouvert une session d'assistance et autorisé l'administration.</p>
       <div id="delegations-list">—</div>
     </div>
   </div>
 
-  <div class="pan"><h3>Demander de l'assistance (ciblée) <i>POST /request</i></h3>
+  <div class="pan"><h3><span data-i18n="cible.titre">Demander de l'assistance (ciblée)</span> <i>POST /request</i></h3>
     <div class="champs">
-      <label>Centre (DID)<input id="center" placeholder="did:plc:…" autocomplete="off"></label>
-      <label>Mode<select id="mode"><option>per-incident</option><option>standing</option></select></label>
-      <label>Scope<input id="scope" placeholder="scope (ex. dns)" autocomplete="off"></label>
-      <label>Durée (s)<input id="dur" type="number" value="1800"></label>
-      <label>Motif (obligatoire)<input id="reason" placeholder="motif (obligatoire)" autocomplete="off"></label>
+      <label><span data-i18n="champ.centre">Centre (DID)</span><input id="center" placeholder="did:plc:…" autocomplete="off"></label>
+      <label><span data-i18n="champ.mode">Mode</span><select id="mode"><option>per-incident</option><option>standing</option></select></label>
+      <label><span data-i18n="champ.scope">Scope</span><input id="scope" placeholder="scope (ex. dns)" data-i18n-attr="placeholder:champ.scope.ex" autocomplete="off"></label>
+      <label><span data-i18n="champ.duree">Durée (s)</span><input id="dur" type="number" value="1800"></label>
+      <label><span data-i18n="champ.motif">Motif (obligatoire)</span><input id="reason" placeholder="motif (obligatoire)" data-i18n-attr="placeholder:champ.motif.ph" autocomplete="off"></label>
     </div>
-    <div class="row"><button class="btn primary" data-act="request" type="button">Demander</button></div>
-    <p class="note">Requête ciblée : tu choisis le centre qui aide (par DID).</p>
+    <div class="row"><button class="btn primary" data-act="request" type="button" data-i18n="bouton.demander">Demander</button></div>
+    <p class="note" data-i18n="cible.note">Requête ciblée : tu choisis le centre qui aide (par DID).</p>
   </div>
 
   <div class="pan">
-    <p class="note" style="margin:0 0 8px">Marketplace d'entraide (mesh) — clique un onglet : <b>Proposer</b> de l'aide, <b>Demander</b> de l'aide au mesh, voir les <b>Matches</b>, ou <b>Partager</b> un lien d'invitation.</p>
+    <p class="note" style="margin:0 0 8px"><span data-i18n="marche.1">Marketplace d'entraide (mesh) — clique un onglet :</span> <b data-i18n="marche.proposer">Proposer</b> <span data-i18n="marche.2">de l'aide,</span> <b data-i18n="marche.demander">Demander</b> <span data-i18n="marche.3">de l'aide au mesh, voir les</span> <b data-i18n="marche.matches">Matches</b><span data-i18n="marche.4">, ou</span> <b data-i18n="marche.partager">Partager</b> <span data-i18n="marche.5">un lien d'invitation.</span></p>
     <div class="tabs" id="mtabs" role="tablist">
-      <button class="tab active" data-tab="offer" role="tab" aria-selected="true" type="button">🙋 Proposer de l'aide</button>
-      <button class="tab" data-tab="reqopen" role="tab" aria-selected="false" type="button">🆘 Demander de l'aide</button>
-      <button class="tab" data-tab="matches" role="tab" aria-selected="false" type="button">🔗 Matches</button>
-      <button class="tab" data-tab="invite" role="tab" aria-selected="false" type="button">📤 Partager un lien</button>
-      <button class="tab" data-tab="join" role="tab" aria-selected="false" type="button">📥 Rejoindre</button>
+      <button class="tab active" data-tab="offer" role="tab" aria-selected="true" type="button" data-i18n="onglet.offer">🙋 Proposer de l'aide</button>
+      <button class="tab" data-tab="reqopen" role="tab" aria-selected="false" type="button" data-i18n="onglet.reqopen">🆘 Demander de l'aide</button>
+      <button class="tab" data-tab="matches" role="tab" aria-selected="false" type="button" data-i18n="onglet.matches">🔗 Matches</button>
+      <button class="tab" data-tab="invite" role="tab" aria-selected="false" type="button" data-i18n="onglet.invite">📤 Partager un lien</button>
+      <button class="tab" data-tab="join" role="tab" aria-selected="false" type="button" data-i18n="onglet.join">📥 Rejoindre</button>
     </div>
 
     <div class="pane active" id="pane-offer">
-      <h3>🙋 Proposer de l'aide <i style="font-style:normal;color:var(--faible);font-size:.7rem;font-weight:500">POST /offer</i></h3>
-      <p class="note">Annonce ta disponibilité : les box du mesh qui cherchent de l'aide sur ces tags te verront (onglet Matches).</p>
+      <h3>🙋 <span data-i18n="offer.titre">Proposer de l'aide</span> <i style="font-style:normal;color:var(--faible);font-size:.7rem;font-weight:500">POST /offer</i></h3>
+      <p class="note" data-i18n="offer.note">Annonce ta disponibilité : les box du mesh qui cherchent de l'aide sur ces tags te verront (onglet Matches).</p>
       <div class="champs">
-        <label>Tags<input id="offer-tags" placeholder="tags — ce sur quoi tu peux aider (ex. dns,waf)" autocomplete="off"></label>
-        <label>Scope<input id="offer-scope" placeholder="scope (optionnel)" autocomplete="off"></label>
-        <label>Validité (s)<input id="offer-ttl" type="number" value="3600" title="durée de validité (s)"></label>
+        <label><span data-i18n="champ.tags">Tags</span><input id="offer-tags" placeholder="tags — ce sur quoi tu peux aider (ex. dns,waf)" data-i18n-attr="placeholder:offer.tags.ph" autocomplete="off"></label>
+        <label><span data-i18n="champ.scope">Scope</span><input id="offer-scope" placeholder="scope (optionnel)" data-i18n-attr="placeholder:champ.scope.opt" autocomplete="off"></label>
+        <label><span data-i18n="champ.validite">Validité (s)</span><input id="offer-ttl" type="number" value="3600" title="durée de validité (s)" data-i18n-attr="title:champ.validite.t"></label>
       </div>
-      <div class="row"><button class="btn primary" data-act="offer" type="button">🙋 Proposer</button></div>
+      <div class="row"><button class="btn primary" data-act="offer" type="button" data-i18n="bouton.proposer">🙋 Proposer</button></div>
       <div id="offer-list"></div>
     </div>
 
     <div class="pane" id="pane-reqopen">
-      <h3>🆘 Demander de l'aide (ouverte) <i style="font-style:normal;color:var(--faible);font-size:.7rem;font-weight:500">POST /request/open</i></h3>
-      <p class="note">Requête <b>ouverte</b> : publiée au mesh sans cibler personne — un offreur compatible se propose (voir Matches). Pour cibler un centre précis par DID, utilise le formulaire « Demander de l'assistance (ciblée) » en haut.</p>
+      <h3>🆘 <span data-i18n="reqopen.titre">Demander de l'aide (ouverte)</span> <i style="font-style:normal;color:var(--faible);font-size:.7rem;font-weight:500">POST /request/open</i></h3>
+      <p class="note"><span data-i18n="reqopen.note1">Requête</span> <b data-i18n="reqopen.ouverte">ouverte</b> <span data-i18n="reqopen.note">: publiée au mesh sans cibler personne — un offreur compatible se propose (voir Matches). Pour cibler un centre précis par DID, utilise le formulaire « Demander de l'assistance (ciblée) » en haut.</span></p>
       <div class="champs">
-        <label>Tags<input id="reqopen-tags" placeholder="tags — ce sur quoi tu as besoin d'aide (ex. dns,waf)" autocomplete="off"></label>
-        <label>Scope<input id="reqopen-scope" placeholder="scope (optionnel)" autocomplete="off"></label>
-        <label>Validité (s)<input id="reqopen-ttl" type="number" value="3600" title="durée de validité (s)"></label>
-        <label>Motif (obligatoire)<input id="reqopen-reason" placeholder="motif (obligatoire)" autocomplete="off"></label>
+        <label><span data-i18n="champ.tags">Tags</span><input id="reqopen-tags" placeholder="tags — ce sur quoi tu as besoin d'aide (ex. dns,waf)" data-i18n-attr="placeholder:reqopen.tags.ph" autocomplete="off"></label>
+        <label><span data-i18n="champ.scope">Scope</span><input id="reqopen-scope" placeholder="scope (optionnel)" data-i18n-attr="placeholder:champ.scope.opt" autocomplete="off"></label>
+        <label><span data-i18n="champ.validite">Validité (s)</span><input id="reqopen-ttl" type="number" value="3600" title="durée de validité (s)" data-i18n-attr="title:champ.validite.t"></label>
+        <label><span data-i18n="champ.motif">Motif (obligatoire)</span><input id="reqopen-reason" placeholder="motif (obligatoire)" data-i18n-attr="placeholder:champ.motif.ph" autocomplete="off"></label>
       </div>
-      <div class="row"><button class="btn primary" data-act="request-open" type="button">🆘 Demander</button></div>
+      <div class="row"><button class="btn primary" data-act="request-open" type="button" data-i18n="bouton.demander_sos">🆘 Demander</button></div>
       <div id="reqopen-list"></div>
     </div>
 
     <div class="pane" id="pane-matches">
-      <h3>🔗 Matches</h3>
-      <p class="note">Paires offre↔demande compatibles (au moins un tag en commun) qui vous concernent. Acceptez votre côté ; quand les deux côtés ont accepté, la session s'ouvre.</p>
+      <h3 data-i18n="onglet.matches">🔗 Matches</h3>
+      <p class="note" data-i18n="matches.note">Paires offre↔demande compatibles (au moins un tag en commun) qui vous concernent. Acceptez votre côté ; quand les deux côtés ont accepté, la session s'ouvre.</p>
       <div id="matches-list"></div>
     </div>
 
     <div class="pane" id="pane-invite">
-      <h3>📤 Partager un lien d'invitation <i style="font-style:normal;color:var(--faible);font-size:.7rem;font-weight:500">POST /joinlink</i></h3>
-      <p class="note">Génère un lien à usage unique à partager hors-bande (mail, chat) pour inviter quelqu'un — même hors mesh — à une session d'assistance.</p>
+      <h3>📤 <span data-i18n="invite.titre">Partager un lien d'invitation</span> <i style="font-style:normal;color:var(--faible);font-size:.7rem;font-weight:500">POST /joinlink</i></h3>
+      <p class="note" data-i18n="invite.note">Génère un lien à usage unique à partager hors-bande (mail, chat) pour inviter quelqu'un — même hors mesh — à une session d'assistance.</p>
       <div class="champs">
-        <label>Référence<input id="invite-ref" placeholder="ref (offer_id / req_id, optionnel)" autocomplete="off"></label>
-        <label>Validité (s)<input id="invite-ttl" type="number" value="900" title="durée de validité (s)"></label>
+        <label><span data-i18n="champ.ref">Référence</span><input id="invite-ref" placeholder="ref (offer_id / req_id, optionnel)" data-i18n-attr="placeholder:champ.ref.ph" autocomplete="off"></label>
+        <label><span data-i18n="champ.validite">Validité (s)</span><input id="invite-ttl" type="number" value="900" title="durée de validité (s)" data-i18n-attr="title:champ.validite.t"></label>
       </div>
-      <div class="row"><button class="btn primary" data-act="joinlink" type="button">📤 Générer un lien de partage</button></div>
+      <div class="row"><button class="btn primary" data-act="joinlink" type="button" data-i18n="bouton.generer">📤 Générer un lien de partage</button></div>
       <div class="row">
-        <input id="invite-url" class="long" readonly placeholder="le lien apparaîtra ici" aria-label="Lien d'invitation">
-        <button class="btn" data-act="invite-copy" type="button">Copier</button>
+        <input id="invite-url" class="long" readonly placeholder="le lien apparaîtra ici" aria-label="Lien d'invitation" data-i18n-attr="placeholder:invite.url.ph;aria-label:invite.url">
+        <button class="btn" data-act="invite-copy" type="button" data-i18n="bouton.copier">Copier</button>
       </div>
     </div>
 
     <div class="pane" id="pane-join">
-      <h3>📥 Rejoindre via un lien</h3>
-      <p class="note">Colle un lien d'invitation reçu pour rejoindre une session. L'escalade automatique (tunnel WireGuard éphémère) arrive dans une prochaine version.</p>
+      <h3 data-i18n="join.titre">📥 Rejoindre via un lien</h3>
+      <p class="note" data-i18n="join.note">Colle un lien d'invitation reçu pour rejoindre une session. L'escalade automatique (tunnel WireGuard éphémère) arrive dans une prochaine version.</p>
       <div class="row">
-        <input id="join-url" class="long" placeholder="coller le lien reçu" aria-label="Lien reçu" autocomplete="off">
-        <button class="btn" data-act="join" disabled title="escalade — à venir" type="button">📥 Rejoindre (à venir)</button>
+        <input id="join-url" class="long" placeholder="coller le lien reçu" aria-label="Lien reçu" data-i18n-attr="placeholder:join.url.ph;aria-label:join.url" autocomplete="off">
+        <button class="btn" data-act="join" disabled title="escalade — à venir" data-i18n-attr="title:join.bouton.t" type="button" data-i18n="join.bouton">📥 Rejoindre (à venir)</button>
       </div>
-      <p class="note">L'escalade depuis un lien reçu est un suivi documenté — non câblée dans cette version.</p>
+      <p class="note" data-i18n="join.note2">L'escalade depuis un lien reçu est un suivi documenté — non câblée dans cette version.</p>
     </div>
   </div>
 
-  <div class="pan"><h3>Demandes en attente</h3><div id="log"></div></div>
+  <div class="pan"><h3 data-i18n="attente.titre">Demandes en attente</h3><div id="log"></div></div>
 </div></div></main>
 <div class="toast" id="toast" role="status"></div>
 
@@ -234,6 +235,8 @@
 const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
 if (Q.get('embed')) document.body.classList.add('emb');
 const $ = id => document.getElementById(id);
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
 const API = '/api/v1/assist';
 
 function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
@@ -271,17 +274,17 @@ async function lire(chemin) {
 
 // Écriture d'une action du marché : le détail d'erreur de l'API est montré, jamais avalé. Inerte en démonstration.
 async function postAction(url, body, okMsg) {
-  if (DEMO) { notify('Démonstration : action inerte.', false); return null; }
+  if (DEMO) { notify(T("demo.inerte", "Démonstration : action inerte."), false); return null; }
   try {
     const r = await fetch(url, {method:'POST', headers:H(), body: JSON.stringify(body)});
     if (r.ok) { notify(okMsg, false); return await r.json().catch(() => ({})); }
     let detail = 'HTTP ' + r.status;
     try { const e = await r.json(); detail = (e && e.detail) ? (typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail)) : detail; } catch (_) {}
-    if (r.status === 401 || r.status === 403) detail = 'Non authentifié (jeton sbx_token manquant/expiré) — reconnecte-toi.';
-    notify('Échec : ' + detail, true);
+    if (r.status === 401 || r.status === 403) detail = T("erreur.auth", "Non authentifié (jeton sbx_token manquant/expiré) — reconnecte-toi.");
+    notify(T("echec", "Échec : {detail}", { detail: detail }), true);
     return null;
   } catch (e) {
-    notify('Échec réseau : ' + e, true);
+    notify(T("echec.reseau", "Échec réseau : {e}", { e: String(e) }), true);
     return null;
   }
 }
@@ -326,60 +329,60 @@ function renderPending(el, pending, recues) {
   el.textContent = '';
   const mes = pending || [], autres = recues || [];
   if (!mes.length && !autres.length) {
-    el.appendChild(vide('Aucune demande en attente.'));
+    el.appendChild(vide(T("attente.aucune", "Aucune demande en attente.")));
     return;
   }
   mes.forEach(q => el.appendChild(itemEl(
-    [['req', q.req_id], ['DID', q.center_did], ['mode', q.mode], ['scope', q.scope || '—'], ['motif', q.reason || '—']],
+    [['req', q.req_id], ['DID', q.center_did], [T("f.mode", "mode"), q.mode], ['scope', q.scope || '—'], [T("f.motif", "motif"), q.reason || '—']],
     [])));
   autres.forEach(q => el.appendChild(itemEl(
-    [['reçue de', q.noeud || '—'], ['motif', q.reason || '—'], ['tags', fmtTags(q.tags)], ['scope', q.scope || '—'], ['req', q.req_id]],
-    [{label: 'Répondre', act: 'request-answer', data: {reqId: q.req_id}}])));
+    [[T("f.recue_de", "reçue de"), q.noeud || '—'], [T("f.motif", "motif"), q.reason || '—'], ['tags', fmtTags(q.tags)], ['scope', q.scope || '—'], ['req', q.req_id]],
+    [{label: T("bouton.repondre", "Répondre"), act: 'request-answer', data: {reqId: q.req_id}}])));
 }
 
 async function refreshOffers() {
   const r = await lire('/offers');
   const list = $('offer-list');
-  if (!r.ok) { list.textContent = 'auth requise'; return; }
+  if (!r.ok) { list.textContent = T("auth.requise", "auth requise"); return; }
   const offers = await r.json();
   renderList(list, offers.map(o => itemEl(
     [['offer', o.offer_id], ['tags', fmtTags(o.tags)], ['scope', o.scope || '—']],
-    [{label:'Révoquer', act:'offer-revoke', data:{offerId: o.offer_id}}])));
+    [{label: T("bouton.revoquer", "Révoquer"), act:'offer-revoke', data:{offerId: o.offer_id}}])));
 }
 
 async function refreshOpenRequests() {
   const r = await lire('/requests/open');
   const list = $('reqopen-list');
-  if (!r.ok) { list.textContent = 'auth requise'; return; }
+  if (!r.ok) { list.textContent = T("auth.requise", "auth requise"); return; }
   const reqs = await r.json();
   // #1711 : d'où vient la demande, et un geste pour y répondre (sauf les siennes).
   renderList(list, reqs.map(q => itemEl(
-    [['de', q.noeud || '—'], ['motif', q.reason || '—'], ['tags', fmtTags(q.tags)], ['scope', q.scope || '—'], ['req', q.req_id]],
-    q.de_moi ? [] : [{label:'Répondre', act:'request-answer', data:{reqId: q.req_id}}])));
+    [[T("f.de", "de"), q.noeud || '—'], [T("f.motif", "motif"), q.reason || '—'], ['tags', fmtTags(q.tags)], ['scope', q.scope || '—'], ['req', q.req_id]],
+    q.de_moi ? [] : [{label: T("bouton.repondre", "Répondre"), act:'request-answer', data:{reqId: q.req_id}}])));
 }
 
 async function refreshMatches() {
   const r = await lire('/matches');
   const list = $('matches-list');
-  if (!r.ok) { list.textContent = 'auth requise'; return; }
+  if (!r.ok) { list.textContent = T("auth.requise", "auth requise"); return; }
   const matches = await r.json();
-  renderList(list, matches.length ? matches.map(matchEl) : [vide('Aucune paire pour l\'instant.')]);
+  renderList(list, matches.length ? matches.map(matchEl) : [vide(T("paires.aucune", "Aucune paire pour l'instant."))]);
 }
 
 // Une paire offre ↔ demande compatible (#2546) : le geste qui manque de NOTRE côté, ou l'attente de l'autre. Même rendu dans « À accepter » et dans l'onglet Matches.
 function matchEl(m) {
   const demandeur = m.mon_cote === 'request', autre = demandeur ? m.noeud_offre : m.noeud_demande;
-  const champs = [[demandeur ? 'aide proposée par' : 'demande de', autre || '—'], ['tags', fmtTags(m.tags)]];
+  const champs = [[demandeur ? T("f.aide_par", "aide proposée par") : T("f.demande_de", "demande de"), autre || '—'], ['tags', fmtTags(m.tags)]];
   let actions = [], note = '';
-  if (m.prete) note = 'Les deux côtés ont accepté : la session peut s\'ouvrir.';
+  if (m.prete) note = T("match.prete", "Les deux côtés ont accepté : la session peut s'ouvrir.");
   else if (demandeur) {
-    if (!m.demande_acceptee) actions = [{label: 'Accepter l\'aide de ' + (autre || 'ce nœud'), act: 'match-accept', data: {offerId: m.offer_id, reqId: m.req_id, side: 'request'}}];
-    else note = 'Vous avez accepté — en attente de ' + (autre || 'l\'autre nœud') + '.';
-    if (m.offre_acceptee) champs.push(['', autre + ' a accepté de vous aider']);
+    if (!m.demande_acceptee) actions = [{label: T("match.accepter_aide", "Accepter l'aide de {nom}", { nom: autre || T("ce_noeud", "ce nœud") }), act: 'match-accept', data: {offerId: m.offer_id, reqId: m.req_id, side: 'request'}}];
+    else note = T("match.attente", "Vous avez accepté — en attente de {nom}.", { nom: autre || T("autre_noeud", "l'autre nœud") });
+    if (m.offre_acceptee) champs.push(['', T("match.accepte_aider", "{nom} a accepté de vous aider", { nom: autre })]);
   } else {
-    if (!m.offre_acceptee) actions = [{label: 'Accepter d\'aider ' + (autre || 'ce nœud'), act: 'match-accept', data: {offerId: m.offer_id, reqId: m.req_id, side: 'offer'}}];
-    else note = 'Vous avez accepté — en attente de ' + (autre || 'l\'autre nœud') + '.';
-    if (m.demande_acceptee) champs.push(['', autre + ' a accepté votre aide']);
+    if (!m.offre_acceptee) actions = [{label: T("match.accepter_aider", "Accepter d'aider {nom}", { nom: autre || T("ce_noeud", "ce nœud") }), act: 'match-accept', data: {offerId: m.offer_id, reqId: m.req_id, side: 'offer'}}];
+    else note = T("match.attente", "Vous avez accepté — en attente de {nom}.", { nom: autre || T("autre_noeud", "l'autre nœud") });
+    if (m.demande_acceptee) champs.push(['', T("match.accepte_aide", "{nom} a accepté votre aide", { nom: autre })]);
   }
   const it = itemEl(champs, actions);
   if (note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = note; it.appendChild(n); }
@@ -389,18 +392,18 @@ function matchEl(m) {
 // ── Panneau « En cours » (#2542) : demandes, offres et correspondances, toujours visibles, lues ensemble ─────────────────────────────────────
 function reste(s) {
   if (s == null) return '';
-  if (s <= 0) return 'expirée';
+  if (s <= 0) return T("reste.expiree", "expirée");
   const m = Math.round(s / 60);
-  return 'expire dans ' + (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : Math.max(m, 1) + ' min');
+  return T("reste.expire", "expire dans {duree}", { duree: m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : Math.max(m, 1) + ' min' });
 }
 async function lireEnCours(chemin) {
   const r = await lire(chemin);
-  if (r.status === 401 || r.status === 403) { const e = new Error('session requise'); e.auth = true; throw e; }
+  if (r.status === 401 || r.status === 403) { const e = new Error(T("session.requise", "session requise")); e.auth = true; throw e; }
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
 function etiquette(el, nom, moi) {
-  const b = document.createElement('span'); b.className = 'badge' + (moi ? ' moi' : ''); b.textContent = moi ? 'ma demande' : nom;
+  const b = document.createElement('span'); b.className = 'badge' + (moi ? ' moi' : ''); b.textContent = moi ? T("badge.ma_demande", "ma demande") : nom;
   el.appendChild(b);
 }
 function tuile(id, valeur, classe) {
@@ -422,27 +425,27 @@ async function refreshEnCours() {
     tuile('tMat', mats.length);
     $('cMat').className = 'tuile ' + (mats.length && agir ? 'att' : 'cy');
     renderList($('enc-req'), reqs.length ? reqs.map(q => {
-      const it = itemEl([['de', q.noeud || '—'], ['motif', q.reason || '—'], ['tags', fmtTags(q.tags)], ['', reste(q.reste_s)]],
-        q.de_moi ? [] : [{label: 'Répondre (proposer mon aide)', act: 'request-answer', data: {reqId: q.req_id}}]);
+      const it = itemEl([[T("f.de", "de"), q.noeud || '—'], [T("f.motif", "motif"), q.reason || '—'], ['tags', fmtTags(q.tags)], ['', reste(q.reste_s)]],
+        q.de_moi ? [] : [{label: T("bouton.repondre_aide", "Répondre (proposer mon aide)"), act: 'request-answer', data: {reqId: q.req_id}}]);
       if (q.de_moi) { it.firstChild.appendChild(document.createTextNode(' ')); etiquette(it.firstChild, '', true);
         const n = document.createElement('div'); n.className = 'note';
-        n.textContent = aider.has(q.req_id) ? 'Une aide vous est proposée : acceptez-la dans « À accepter ».' : 'En attente qu\'un autre nœud réponde.'; it.appendChild(n); }
+        n.textContent = aider.has(q.req_id) ? T("enc.aide_proposee", "Une aide vous est proposée : acceptez-la dans « À accepter ».") : T("enc.attente", "En attente qu'un autre nœud réponde."); it.appendChild(n); }
       return it;
-    }) : [vide('Aucune demande en cours.')]);
+    }) : [vide(T("enc.aucune_demande", "Aucune demande en cours."))]);
     renderList($('enc-off'), offs.length ? offs.map(o => {
-      const it = itemEl([['de', o.noeud || '—'], ['tags', fmtTags(o.tags)], ['scope', o.scope || '—'], ['', reste(o.reste_s)]],
-        o.de_moi ? [{label: 'Retirer mon offre', act: 'offer-revoke', data: {offerId: o.offer_id}}] : []);
-      if (o.de_moi) { it.firstChild.appendChild(document.createTextNode(' ')); const b = document.createElement('span'); b.className = 'badge moi'; b.textContent = 'mon offre'; it.firstChild.appendChild(b); }
+      const it = itemEl([[T("f.de", "de"), o.noeud || '—'], ['tags', fmtTags(o.tags)], ['scope', o.scope || '—'], ['', reste(o.reste_s)]],
+        o.de_moi ? [{label: T("bouton.retirer_offre", "Retirer mon offre"), act: 'offer-revoke', data: {offerId: o.offer_id}}] : []);
+      if (o.de_moi) { it.firstChild.appendChild(document.createTextNode(' ')); const b = document.createElement('span'); b.className = 'badge moi'; b.textContent = T("badge.mon_offre", "mon offre"); it.firstChild.appendChild(b); }
       return it;
-    }) : [vide('Aucune offre en cours.')]);
+    }) : [vide(T("enc.aucune_offre", "Aucune offre en cours."))]);
     renderList($('enc-mat'), mats.length ? mats.map(matchEl)
-      : [vide('Aucune paire pour l\'instant. Une offre et une demande qui partagent un tag apparaissent ici, avec le geste à faire.')]);
-    $('enc-maj').textContent = 'mis à jour à ' + new Date().toLocaleTimeString('fr-FR');
+      : [vide(T("enc.aucune_paire", "Aucune paire pour l'instant. Une offre et une demande qui partagent un tag apparaissent ici, avec le geste à faire."))]);
+    $('enc-maj').textContent = T("enc.maj", "mis à jour à {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
   } catch (e) {
     err.hidden = false;
     AUTH_ENC = !e.auth;
     ['tReq', 'tOff', 'tMat'].forEach(i => { $(i).textContent = '—'; });
-    err.textContent = e.auth ? 'Session requise : reconnectez-vous pour voir les demandes et les offres du maillage.' : 'Lecture impossible (' + e.message + ').';
+    err.textContent = e.auth ? T("enc.session", "Session requise : reconnectez-vous pour voir les demandes et les offres du maillage.") : T("enc.lecture_ko", "Lecture impossible ({msg}).", { msg: e.message });
   }
   rendreEtat();
 }
@@ -458,24 +461,25 @@ function refreshActiveMarketTab() {
 async function refreshDelegations() {
   const list = $('delegations-list');
   const r = await lire('/delegations');
-  if (!r.ok) { list.textContent = 'auth requise'; tuile('tDel', '—'); return; }
+  if (!r.ok) { list.textContent = T("auth.requise", "auth requise"); tuile('tDel', '—'); return; }
   const ds = await r.json();
   tuile('tDel', ds.length);
-  if (!ds.length) { list.textContent = 'aucune'; return; }
+  if (!ds.length) { list.textContent = T("aucune", "aucune"); return; }
   renderList(list, ds.map(d => itemEl(
-    [['box', d.noeud], ['jusqu\'à', new Date(d.fin).toLocaleTimeString('fr-FR')], ['session', d.session_id]],
-    [{label: 'Administrer ' + d.noeud, act: 'administrer', data: {sessionId: d.session_id, noeud: d.noeud}}])));
+    [['box', d.noeud], [T("f.jusqua", "jusqu'à"), new Date(d.fin).toLocaleTimeString(LOCALE())], ['session', d.session_id]],
+    [{label: T("bouton.administrer", "Administrer {nom}", { nom: d.noeud }), act: 'administrer', data: {sessionId: d.session_id, noeud: d.noeud}}])));
 }
 
 // Session active : champs lisibles (jamais le JSON brut). Seuls les champs présents sont montrés.
-const LIBELLES = {session_id: 'Session', center_did: 'Centre', scope: 'Scope', mode: 'Mode', expires_ts: 'Expire', req_id: 'Demande'};
+const LIBELLES = {get session_id() { return T("lib.session", "Session"); }, get center_did() { return T("lib.centre", "Centre"); }, get scope() { return T("champ.scope", "Scope"); },
+                  get mode() { return T("champ.mode", "Mode"); }, get expires_ts() { return T("lib.expire", "Expire"); }, get req_id() { return T("lib.demande", "Demande"); }};
 function rendreSession(s) {
   const el = $('active'); el.textContent = '';
-  if (!s) { el.textContent = 'aucune'; return; }
+  if (!s) { el.textContent = T("aucune", "aucune"); return; }
   const dl = document.createElement('dl'); dl.className = 'kv';
   Object.keys(s).filter(k => LIBELLES[k] && s[k] != null && typeof s[k] !== 'object').forEach(k => {
     const dt = document.createElement('dt'); dt.textContent = LIBELLES[k];
-    const dd = document.createElement('dd'); dd.textContent = k === 'expires_ts' && !isNaN(new Date(s[k])) ? new Date(s[k]).toLocaleString('fr-FR') : String(s[k]);
+    const dd = document.createElement('dd'); dd.textContent = k === 'expires_ts' && !isNaN(new Date(s[k])) ? new Date(s[k]).toLocaleString(LOCALE()) : String(s[k]);
     dl.appendChild(dt); dl.appendChild(dd);
   });
   el.appendChild(dl);
@@ -486,9 +490,9 @@ function rendreEtat() {
   $('demo').hidden = !DEMO;
   $('session').hidden = SESSION_OK;
   const e = $('etat');
-  if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = 'SESSION REQUISE'; }
-  else { e.className = 'actif'; e.textContent = DEMO ? 'DÉMONSTRATION' : 'PRÊT'; }
-  $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+  if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = T("etat.session", "SESSION REQUISE"); }
+  else { e.className = 'actif'; e.textContent = DEMO ? T("etat.demo", "DÉMONSTRATION") : T("etat.pret", "PRÊT"); }
+  $('maj').textContent = T("releve", "Relevé {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
   annoncer();
 }
 
@@ -497,19 +501,19 @@ async function refresh() {
   const r = await lire('/sessions');
   AUTH_SES = !(r.status === 401 || r.status === 403);
   if (r.status === 410) {   // sessions retirées (#3126) : le support passe par le pilotage, ce n'est pas un défaut d'authentification
-    $('active').textContent = 'Retirée : le support passe par le pilotage (Flotte).';
+    $('active').textContent = T("ses.retiree", "Retirée : le support passe par le pilotage (Flotte).");
     tuile('tSes', '—', 'tuile neutre');
-    document.querySelectorAll('#active-card [data-act]').forEach(b => { b.disabled = true; b.title = "Sessions retirées : utiliser le support du pilotage."; });
+    document.querySelectorAll('#active-card [data-act]').forEach(b => { b.disabled = true; b.title = T("ses.retiree_t", "Sessions retirées : utiliser le support du pilotage."); });
     rendreEtat(); return;
   }
-  if (!r.ok) { $('active').textContent = 'auth requise'; tuile('tSes', '—', 'tuile neutre'); rendreEtat(); return; }
+  if (!r.ok) { $('active').textContent = T("auth.requise", "auth requise"); tuile('tSes', '—', 'tuile neutre'); rendreEtat(); return; }
   const d = await r.json();
   rendreSession(d.active_session);
-  tuile('tSes', d.active_session ? 'Oui' : 'Non'); $('cSes').className = 'tuile ' + (d.active_session ? 'ok' : 'neutre');
+  tuile('tSes', d.active_session ? T("oui", "Oui") : T("non", "Non")); $('cSes').className = 'tuile ' + (d.active_session ? 'ok' : 'neutre');
   // Sans session active, ces boutons n'ont rien à viser : on le dit, on ne les laisse pas muets.
   document.querySelectorAll('#active-card [data-act]').forEach(b => {
     b.disabled = !d.active_session;
-    b.title = d.active_session ? '' : "Aucune session d'assistance active : rien à fermer ni à autoriser.";
+    b.title = d.active_session ? '' : T("ses.aucune", "Aucune session d'assistance active : rien à fermer ni à autoriser.");
   });
   let recues = [];
   try {
@@ -525,17 +529,17 @@ async function refresh() {
 // Synchronisation immédiate (#2540) : un passage de la voie rapide de l'annuaire, puis on relit tout.
 $('sync-now').addEventListener('click', async () => {
   const bt = $('sync-now'), et = $('sync-etat');
-  if (DEMO) { et.textContent = 'Démonstration : action inerte.'; return; }
-  bt.disabled = true; et.textContent = 'Synchronisation…';
+  if (DEMO) { et.textContent = T("demo.inerte", "Démonstration : action inerte."); return; }
+  bt.disabled = true; et.textContent = T("sync.en_cours", "Synchronisation…");
   try {
     const r = await fetch('/api/v1/annuaire/sync/now', {method: 'POST', headers: H()});
-    if (r.status === 401 || r.status === 403) throw new Error('session requise');
+    if (r.status === 401 || r.status === 403) throw new Error(T("session.requise", "session requise"));
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json(), res = d.resultat || {};
-    et.textContent = !d.ok ? 'Aucun pair du maillage à interroger.'
-      : (res.ingested ? res.ingested + ' entrée(s) reçue(s)' : 'Déjà à jour') + (res.errors ? ' · ' + res.errors + ' pair(s) injoignable(s)' : '') + ' — ' + new Date().toLocaleTimeString('fr-FR');
+    et.textContent = !d.ok ? T("sync.aucun_pair", "Aucun pair du maillage à interroger.")
+      : (res.ingested ? T("sync.recues", "{n} entrée(s) reçue(s)", { n: res.ingested }) : T("sync.a_jour", "Déjà à jour")) + (res.errors ? ' · ' + T("sync.injoignables", "{n} pair(s) injoignable(s)", { n: res.errors }) : '') + ' — ' + new Date().toLocaleTimeString(LOCALE());
     await refresh();
-  } catch (e) { et.textContent = 'Échec : ' + e.message; }
+  } catch (e) { et.textContent = T("echec", "Échec : {detail}", { detail: e.message }); }
   finally { bt.disabled = false; }
 });
 $('rafraichir').addEventListener('click', refresh);
@@ -558,65 +562,65 @@ document.addEventListener('click', async (ev) => {
   if (act === 'close') { $('conf-close').hidden = false; annoncer(); return; }
   if (act === 'close-annuler') { $('conf-close').hidden = true; annoncer(); return; }
   if (act === 'close-ok') { $('conf-close').hidden = true; act = 'close'; }
-  if (DEMO && act !== 'invite-copy' && act !== 'join') { notify('Démonstration : action inerte.', false); return; }
+  if (DEMO && act !== 'invite-copy' && act !== 'join') { notify(T("demo.inerte", "Démonstration : action inerte."), false); return; }
   if (act === 'request') {
     const center = $('center').value.trim();
     const reason = $('reason').value.trim();
-    if (!center) { notify('Renseigne le DID du centre (did:plc:…).', true); return; }
-    if (!reason) { notify('Renseigne un motif.', true); return; }
+    if (!center) { notify(T("req.did", "Renseigne le DID du centre (did:plc:…)."), true); return; }
+    if (!reason) { notify(T("req.motif", "Renseigne un motif."), true); return; }
     await postAction('/api/v1/assist/request', {
       center_did: center,
       mode: $('mode').value,
       scope: $('scope').value,
       duration_s: parseInt($('dur').value, 10),
-      reason }, 'Demande ciblée envoyée.');
+      reason }, T("ok.ciblee", "Demande ciblée envoyée."));
     refresh();
   } else if (act === 'offer') {
     const tags = $('offer-tags').value.split(',').map(s => s.trim()).filter(Boolean);
-    if (!tags.length) { notify('Ajoute au moins un tag.', true); return; }
+    if (!tags.length) { notify(T("req.tag", "Ajoute au moins un tag."), true); return; }
     const d = await postAction('/api/v1/assist/offer', {
       tags, scope: $('offer-scope').value || null,
       ttl_s: parseInt($('offer-ttl').value, 10) },
-      'Disponibilité publiée.');
+      T("ok.offre", "Disponibilité publiée."));
     if (d) refreshOffers();
   } else if (act === 'offer-revoke') {
     const d = await postAction('/api/v1/assist/offer/revoke', {
-      offer_id: b.dataset.offerId }, 'Disponibilité révoquée.');
+      offer_id: b.dataset.offerId }, T("ok.revoquee", "Disponibilité révoquée."));
     if (d) refreshOffers();
   } else if (act === 'request-open') {
     const tags = $('reqopen-tags').value.split(',').map(s => s.trim()).filter(Boolean);
     const reason = $('reqopen-reason').value.trim();
-    if (!tags.length) { notify('Ajoute au moins un tag.', true); return; }
-    if (!reason) { notify('Renseigne un motif (ce dont tu as besoin).', true); return; }
+    if (!tags.length) { notify(T("req.tag", "Ajoute au moins un tag."), true); return; }
+    if (!reason) { notify(T("req.motif_besoin", "Renseigne un motif (ce dont tu as besoin)."), true); return; }
     const d = await postAction('/api/v1/assist/request/open', {
       tags, scope: $('reqopen-scope').value || null,
       ttl_s: parseInt($('reqopen-ttl').value, 10),
-      reason }, 'Demande ouverte publiée.');
+      reason }, T("ok.ouverte", "Demande ouverte publiée."));
     if (d) refreshOpenRequests();
   } else if (act === 'request-answer') {
     const d = await postAction('/api/v1/assist/request/answer', { req_id: b.dataset.reqId },
-      'Réponse envoyée — en attente de l\'acceptation du demandeur.');
+      T("ok.reponse", "Réponse envoyée — en attente de l'acceptation du demandeur."));
     if (d) { refreshOpenRequests(); refreshMatches(); }
   } else if (act === 'match-accept') {
     const d = await postAction('/api/v1/assist/match/accept', {
       offer_id: b.dataset.offerId, req_id: b.dataset.reqId, side: b.dataset.side },
-      'Match accepté (' + b.dataset.side + ').');
+      T("ok.match", "Match accepté ({cote}).", { cote: b.dataset.side }));
     if (d) refreshMatches();
   } else if (act === 'joinlink') {
     const d = await postAction('/api/v1/assist/joinlink', {
       ref: $('invite-ref').value,
       ttl_s: parseInt($('invite-ttl').value, 10) },
-      'Lien de partage généré.');
+      T("ok.lien", "Lien de partage généré."));
     if (d) $('invite-url').value = d.url || '';
     return;
   } else if (act === 'invite-copy') {
     const f = $('invite-url');
     f.select();
-    try { await navigator.clipboard.writeText(f.value); notify('Lien copié.', false); } catch (e) { /* presse-papiers facultatif */ }
+    try { await navigator.clipboard.writeText(f.value); notify(T("ok.copie", "Lien copié."), false); } catch (e) { /* presse-papiers facultatif */ }
     return;
   } else if (act === 'administrer') {
     const d = await postAction('/api/v1/assist/delegation/assertion', { session_id: b.dataset.sessionId },
-      'Ouverture de l\'administration de ' + (b.dataset.noeud || 'la box') + '…');
+      T("ok.administrer", "Ouverture de l'administration de {nom}…", { nom: b.dataset.noeud || T("la_box", "la box") }));
     if (d && d.url) window.open(d.url, '_blank', 'noopener');
     return;
   } else if (act === 'join') {
@@ -624,11 +628,11 @@ document.addEventListener('click', async (ev) => {
   } else {
     const r0 = await lire('/sessions');
     const sid = r0.ok ? (await r0.json()).active_session?.session_id : null;
-    if (!sid) { notify("Aucune session d'assistance active : rien à fermer ni à autoriser.", true); return; }
+    if (!sid) { notify(T("ses.aucune", "Aucune session d'assistance active : rien à fermer ni à autoriser."), true); return; }
     const ep = {'close':'/api/v1/assist/close','console-grant':'/api/v1/assist/console/grant',
                 'console-revoke':'/api/v1/assist/console/revoke'}[act];
-    const ok = {'close':'Session fermée.','console-grant':"Administration à distance autorisée.",
-                'console-revoke':"Autorisation retirée."}[act];
+    const ok = {'close': T("ok.fermee", "Session fermée."), 'console-grant': T("ok.autorisee", "Administration à distance autorisée."),
+                'console-revoke': T("ok.retiree", "Autorisation retirée.")}[act];
     const corps = {session_id: sid};
     if (act === 'console-grant') corps.duration_s = parseInt($('deleg-duree').value, 10);
     await postAction(ep, corps, ok);       // succès ET échec visibles
@@ -643,7 +647,7 @@ function annoncer() {
 if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
 addEventListener('resize', annoncer);
 
-refresh();
+(async () => { if (window.sbxI18n) await window.sbxI18n.charger("assist"); refresh(); })();
 // Pas d'actualisation onglet masqué, en démonstration, ni pendant une saisie ou une confirmation ouverte.
 setInterval(() => {
   const a = document.activeElement;

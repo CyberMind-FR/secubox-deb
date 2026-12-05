@@ -15,7 +15,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Partages SMB</title>
+    <title data-i18n="smb.titre">SecuBox — Partages SMB</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -83,64 +84,64 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 14h8M8 11h4"/></svg>
-                <div><h1>Partages SMB</h1><small>Servis par le noyau (ksmbd) · réseau local seulement, SMB3, comptes nommés</small></div>
+                <div><h1 data-i18n="smb.entete">Partages SMB</h1><small data-i18n="smb.sous_titre">Servis par le noyau (ksmbd) · réseau local seulement, SMB3, comptes nommés</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a class="btn" href="/media/" title="Supports externes, navigation et transferts">💽 Médias externes</a><button class="btn" id="refresh" type="button" title="Relire l’état">⟳ Relire</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="smb.chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a class="btn" href="/media/" title="Supports externes, navigation et transferts" data-i18n="smb.lien_media" data-i18n-attr="title:smb.lien_media.t">💽 Médias externes</a><button class="btn" id="refresh" type="button" title="Relire l’état" data-i18n="smb.relire" data-i18n-attr="title:smb.relire.t">⟳ Relire</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session d’administrateur requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="smb.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="smb.session">Aucune mesure : session d’administrateur requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="smb.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
         <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cUsable" title="Utilisable = module noyau ksmbd chargé, service actif, écoute sur le port 445 et au moins un compte. Sans compte, aucun client ne peut ouvrir un partage."><span class="l">Service</span><span class="v long" id="tUsable">—</span><span class="s" id="sUsable">module · service · écoute</span></div>
-            <div class="tuile cy" title="Nombre de partages déclarés dans ksmbd.conf : manuels et générés (un par support monté)."><span class="l">Partages</span><span class="v" id="tShares">—</span><span class="s" id="sShares">déclarés</span></div>
-            <div class="tuile cy" title="Comptes SMB déclarés dans la base ksmbd (ksmbdpwd.db). Les mots de passe ne sont jamais affichés ni relus."><span class="l">Comptes</span><span class="v" id="tUsers">—</span><span class="s">SMB déclarés</span></div>
-            <div class="tuile cy" title="Nom NetBIOS du serveur et interface d’écoute (ksmbd.conf, section global). Le port 445 n’est ouvert que depuis le réseau local (drop-in nftables)."><span class="l">Adresse</span><span class="v long mono" id="tNetbios">—</span><span class="s" id="sNetbios">interface</span></div>
+            <div class="tuile" id="cUsable" title="Utilisable = module noyau ksmbd chargé, service actif, écoute sur le port 445 et au moins un compte. Sans compte, aucun client ne peut ouvrir un partage."><span class="l" data-i18n="smb.t.service">Service</span><span class="v long" id="tUsable">—</span><span class="s" id="sUsable" data-i18n="smb.t.service.s">module · service · écoute</span></div>
+            <div class="tuile cy" title="Nombre de partages déclarés dans ksmbd.conf : manuels et générés (un par support monté)."><span class="l" data-i18n="smb.t.partages">Partages</span><span class="v" id="tShares">—</span><span class="s" id="sShares" data-i18n="smb.declares">déclarés</span></div>
+            <div class="tuile cy" title="Comptes SMB déclarés dans la base ksmbd (ksmbdpwd.db). Les mots de passe ne sont jamais affichés ni relus."><span class="l" data-i18n="smb.t.comptes">Comptes</span><span class="v" id="tUsers">—</span><span class="s" data-i18n="smb.t.comptes.s">SMB déclarés</span></div>
+            <div class="tuile cy" title="Nom NetBIOS du serveur et interface d’écoute (ksmbd.conf, section global). Le port 445 n’est ouvert que depuis le réseau local (drop-in nftables)."><span class="l" data-i18n="smb.t.adresse">Adresse</span><span class="v long mono" id="tNetbios">—</span><span class="s" id="sNetbios" data-i18n="smb.interface">interface</span></div>
         </section>
 
         <div class="grille">
           <div>
-            <div class="pan"><h3>Partages <i>GET /smb/status · POST /smb/shares, /smb/shares/delete, /smb/sync-shares</i></h3>
-                <div class="tab"><table aria-label="Partages"><thead><tr><th>Nom</th><th>Chemin</th><th>Mode</th><th>Comptes</th><th></th></tr></thead><tbody id="shares"></tbody></table></div>
-                <div id="videShares" class="vide" hidden>Aucun partage déclaré.</div>
+            <div class="pan"><h3><span data-i18n="smb.t.partages">Partages</span> <i>GET /smb/status · POST /smb/shares, /smb/shares/delete, /smb/sync-shares</i></h3>
+                <div class="tab"><table aria-label="Partages"><thead><tr><th data-i18n="smb.col.nom">Nom</th><th data-i18n="smb.col.chemin">Chemin</th><th data-i18n="smb.col.mode">Mode</th><th data-i18n="smb.t.comptes">Comptes</th><th></th></tr></thead><tbody id="shares"></tbody></table></div>
+                <div id="videShares" class="vide" hidden data-i18n="smb.aucun_partage">Aucun partage déclaré.</div>
                 <div id="confShare" class="conf" hidden></div>
-                <div class="actions" style="margin-top:8px"><button class="btn" id="sync" type="button" title="Un partage par support réellement monté (ksmbd ne traverse pas les points de montage) ; les partages générés sont réécrits, les manuels sont conservés.">⟳ Synchroniser les supports montés</button><button class="btn" id="reload" type="button" title="Recharge la configuration de ksmbd (systemctl reload)">↻ Recharger ksmbd</button></div>
+                <div class="actions" style="margin-top:8px"><button class="btn" id="sync" type="button" title="Un partage par support réellement monté (ksmbd ne traverse pas les points de montage) ; les partages générés sont réécrits, les manuels sont conservés." data-i18n="smb.sync" data-i18n-attr="title:smb.sync.t">⟳ Synchroniser les supports montés</button><button class="btn" id="reload" type="button" title="Recharge la configuration de ksmbd (systemctl reload)" data-i18n="smb.recharger" data-i18n-attr="title:smb.recharger.t">↻ Recharger ksmbd</button></div>
                 <p class="note">Un partage <b>généré</b> suit un support USB monté : il disparaît quand le support est démonté puis synchronisé. Les partages se montent depuis un client avec <code id="exUnc">\\SECUBOX\nom</code> et un compte SMB ci-contre.</p>
                 <div id="rShare" class="retour" hidden></div>
             </div>
-            <div class="pan" style="margin-top:10px"><h3>Nouveau partage <i>POST /smb/shares</i></h3>
+            <div class="pan" style="margin-top:10px"><h3><span data-i18n="smb.nouveau">Nouveau partage</span> <i>POST /smb/shares</i></h3>
                 <form id="fShare" autocomplete="off">
                     <div class="deux">
-                        <div class="champ"><label for="shName">Nom (lettres, chiffres, . _ -)</label><input id="shName" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,39}" required placeholder="Photos"></div>
-                        <div class="champ"><label for="shPath">Répertoire (sous une racine partageable)</label><input id="shPath" maxlength="512" required placeholder="/data/photos" list="racines"><datalist id="racines"></datalist></div>
+                        <div class="champ"><label for="shName" data-i18n="smb.f.nom">Nom (lettres, chiffres, . _ -)</label><input id="shName" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,39}" required placeholder="Photos"></div>
+                        <div class="champ"><label for="shPath" data-i18n="smb.f.chemin">Répertoire (sous une racine partageable)</label><input id="shPath" maxlength="512" required placeholder="/data/photos" list="racines"><datalist id="racines"></datalist></div>
                     </div>
                     <div class="deux">
-                        <div class="champ"><label for="shComment">Description (facultative)</label><input id="shComment" maxlength="80" placeholder="Albums de famille"></div>
-                        <div class="champ"><label for="shUsers">Comptes autorisés (vide = tous les comptes SMB)</label><input id="shUsers" maxlength="200" placeholder="gk2, admin"></div>
+                        <div class="champ"><label for="shComment" data-i18n="smb.f.desc">Description (facultative)</label><input id="shComment" maxlength="80" placeholder="Albums de famille" data-i18n-attr="placeholder:smb.f.desc.p"></div>
+                        <div class="champ"><label for="shUsers" data-i18n="smb.f.comptes">Comptes autorisés (vide = tous les comptes SMB)</label><input id="shUsers" maxlength="200" placeholder="gk2, admin"></div>
                     </div>
-                    <div class="ligne"><label><input type="radio" name="mode" value="ro" checked> Lecture seule</label><label><input type="radio" name="mode" value="rw"> Lecture et écriture</label><span id="sRacines" class="note" style="margin:0"></span></div>
-                    <div class="actions"><button class="btn prim" type="submit">＋ Créer le partage</button></div>
+                    <div class="ligne"><label><input type="radio" name="mode" value="ro" checked> <span data-i18n="smb.f.ro">Lecture seule</span></label><label><input type="radio" name="mode" value="rw"> <span data-i18n="smb.f.rw">Lecture et écriture</span></label><span id="sRacines" class="note" style="margin:0"></span></div>
+                    <div class="actions"><button class="btn prim" type="submit" data-i18n="smb.f.creer">＋ Créer le partage</button></div>
                 </form>
                 <div id="rNew" class="retour" hidden></div>
             </div>
           </div>
           <div>
-            <div class="pan"><h3>Comptes SMB <i>GET /smb/users · POST /smb/users, /smb/users/delete</i></h3>
+            <div class="pan"><h3><span data-i18n="smb.comptes_smb">Comptes SMB</span> <i>GET /smb/users · POST /smb/users, /smb/users/delete</i></h3>
                 <div class="comptes" id="users"></div>
-                <div id="videUsers" class="vide" hidden>Aucun compte : les partages ne sont joignables par personne.</div>
+                <div id="videUsers" class="vide" hidden data-i18n="smb.aucun_compte">Aucun compte : les partages ne sont joignables par personne.</div>
                 <div id="confUser" class="conf" hidden></div>
                 <form id="fUser" autocomplete="off" style="margin-top:10px">
-                    <div class="champ"><label for="usName">Compte (créé, ou mot de passe remplacé s’il existe)</label><input id="usName" maxlength="47" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,46}" required placeholder="gk2" autocomplete="username"></div>
-                    <div class="champ"><label for="usPw">Mot de passe (saisi ici, jamais réaffiché)</label><input id="usPw" type="password" maxlength="128" required autocomplete="new-password"></div>
-                    <div class="actions"><button class="btn prim" type="submit">＋ Enregistrer le compte</button></div>
+                    <div class="champ"><label for="usName" data-i18n="smb.f.compte">Compte (créé, ou mot de passe remplacé s’il existe)</label><input id="usName" maxlength="47" pattern="[A-Za-z0-9][A-Za-z0-9._-]{0,46}" required placeholder="gk2" autocomplete="username"></div>
+                    <div class="champ"><label for="usPw" data-i18n="smb.f.mdp">Mot de passe (saisi ici, jamais réaffiché)</label><input id="usPw" type="password" maxlength="128" required autocomplete="new-password"></div>
+                    <div class="actions"><button class="btn prim" type="submit" data-i18n="smb.f.enregistrer">＋ Enregistrer le compte</button></div>
                 </form>
-                <p class="note">Un compte SMB est indépendant des comptes de la box. Le mot de passe part vers le service sur un canal interne et n’apparaît ni dans une adresse, ni dans un journal.</p>
+                <p class="note" data-i18n="smb.note_compte">Un compte SMB est indépendant des comptes de la box. Le mot de passe part vers le service sur un canal interne et n’apparaît ni dans une adresse, ni dans un journal.</p>
                 <div id="rUser" class="retour" hidden></div>
             </div>
           </div>
         </div>
-        <p class="note">SecuBox Media · partages servis par ksmbd, cantonnés au LAN par nftables (port 445), SMB3 signé, sans accès invité.</p>
+        <p class="note" data-i18n="smb.pied">SecuBox Media · partages servis par ksmbd, cantonnés au LAN par nftables (port 445), SMB3 signé, sans accès invité.</p>
     </div></div></main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="/shared/sidebar.js"></script>
@@ -149,6 +150,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/media';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const st = { status: null, users: [] };
         let SESSION_OK = true, CHARGE = false, SAISIE = false;
@@ -191,28 +194,28 @@
             try { const u = await api('/smb/users'); st.users = (u && u.users) || []; } catch (e) { echec = echec || e; st.users = []; }
             CHARGE = true; SESSION_OK = !refus(echec);
             $('erreur').hidden = !(echec && !refus(echec));
-            if (echec && !refus(echec)) $('erreur').textContent = 'État indisponible : ' + echec.message;
+            if (echec && !refus(echec)) $('erreur').textContent = T("smb.etat_indispo", "État indisponible : {m}", { m: echec.message });
             rendre();
         }
 
         function rendre() {
             $('demo').hidden = !DEMO; $('session').hidden = SESSION_OK;
             const s = st.status, etat = $('etat');
-            $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'INDISPONIBLE'; }
-            else if (s.usable) { etat.className = 'actif'; etat.textContent = 'EN SERVICE'; }
-            else { etat.className = 'actif att'; etat.textContent = 'NON JOIGNABLE'; }
+            $('maj').textContent = new Date().toLocaleTimeString(LOCALE());
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("smb.e.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("smb.e.indispo", "INDISPONIBLE"); }
+            else if (s.usable) { etat.className = 'actif'; etat.textContent = T("smb.e.service", "EN SERVICE"); }
+            else { etat.className = 'actif att'; etat.textContent = T("smb.e.injoignable", "NON JOIGNABLE"); }
             const cu = $('cUsable');
             cu.className = 'tuile ' + (!s ? '' : s.usable ? 'ok' : 'att');
-            $('tUsable').textContent = !s ? '—' : s.usable ? 'Utilisable' : (!s.module_loaded ? 'Module absent' : s.service !== 'active' ? 'Service ' + s.service : !s.listening ? 'Sans écoute' : 'Aucun compte');
-            $('sUsable').textContent = !s ? 'module · service · écoute' : ['module ' + (s.module_loaded ? 'chargé' : 'absent'), 'service ' + s.service, (s.listening ? 'écoute 445' : 'pas d’écoute'), (s.min_protocol || '')].filter(Boolean).join(' · ');
+            $('tUsable').textContent = !s ? '—' : s.usable ? T("smb.u.ok", "Utilisable") : (!s.module_loaded ? T("smb.u.module", "Module absent") : s.service !== 'active' ? T("smb.u.service", "Service {s}", { s: s.service }) : !s.listening ? T("smb.u.ecoute", "Sans écoute") : T("smb.u.compte", "Aucun compte"));
+            $('sUsable').textContent = !s ? T("smb.t.service.s", "module · service · écoute") : [s.module_loaded ? T("smb.s.module_ok", "module chargé") : T("smb.s.module_ko", "module absent"), T("smb.s.service", "service {s}", { s: s.service }), (s.listening ? T("smb.s.ecoute", "écoute 445") : T("smb.s.sans_ecoute", "pas d’écoute")), (s.min_protocol || '')].filter(Boolean).join(' · ');
             const shares = s ? (s.shares || []) : [];
             $('tShares').textContent = s ? shares.length : '—';
-            $('sShares').textContent = s ? (shares.filter(x => !x.auto).length + ' manuel(s) · ' + shares.filter(x => x.auto).length + ' généré(s)') : 'déclarés';
+            $('sShares').textContent = s ? T("smb.s.partages", "{m} manuel(s) · {g} généré(s)", { m: shares.filter(x => !x.auto).length, g: shares.filter(x => x.auto).length }) : T("smb.declares", "déclarés");
             $('tUsers').textContent = s ? st.users.length : '—';
             $('tNetbios').textContent = s ? '\\\\' + (s.netbios || 'SECUBOX') : '—';
-            $('sNetbios').textContent = s && s.interfaces ? 'interface ' + s.interfaces + ' · LAN seul' : 'interface';
+            $('sNetbios').textContent = s && s.interfaces ? T("smb.s.interface", "interface {i} · LAN seul", { i: s.interfaces }) : T("smb.interface", "interface");
             $('exUnc').textContent = '\\\\' + ((s && s.netbios) || 'SECUBOX') + '\\nom';
             // Partages
             const tb = $('shares'); tb.replaceChildren();
@@ -220,21 +223,21 @@
             shares.forEach(p => {
                 const tr = el('tr'); tr.dataset.name = p.name;
                 const n = el('td'); n.appendChild(el('span', 'nm', p.name)); if (p.comment) { n.appendChild(el('br')); n.appendChild(el('span', 'ch', p.comment)); } tr.appendChild(n);
-                const c = el('td'); c.appendChild(el('span', 'ch', p.path || '—')); if (p.path && p.exists === false) { c.appendChild(document.createTextNode(' ')); c.appendChild(el('span', 'pill hors', 'ABSENT')); } tr.appendChild(c);
-                const m = el('td'); m.appendChild(el('span', 'pill ' + (p.readonly ? 'cy' : 'att'), p.readonly === null ? '—' : p.readonly ? 'LECTURE' : 'ÉCRITURE')); m.appendChild(document.createTextNode(' ')); m.appendChild(el('span', 'pill ' + (p.auto ? 'vi' : ''), p.auto ? 'GÉNÉRÉ' : 'MANUEL')); tr.appendChild(m);
-                tr.appendChild(el('td', 'ch', (p.users && p.users.length) ? p.users.join(', ') : 'tous'));
+                const c = el('td'); c.appendChild(el('span', 'ch', p.path || '—')); if (p.path && p.exists === false) { c.appendChild(document.createTextNode(' ')); c.appendChild(el('span', 'pill hors', T("smb.absent", "ABSENT"))); } tr.appendChild(c);
+                const m = el('td'); m.appendChild(el('span', 'pill ' + (p.readonly ? 'cy' : 'att'), p.readonly === null ? '—' : p.readonly ? T("smb.p.lecture", "LECTURE") : T("smb.p.ecriture", "ÉCRITURE"))); m.appendChild(document.createTextNode(' ')); m.appendChild(el('span', 'pill ' + (p.auto ? 'vi' : ''), p.auto ? T("smb.p.genere", "GÉNÉRÉ") : T("smb.p.manuel", "MANUEL"))); tr.appendChild(m);
+                tr.appendChild(el('td', 'ch', (p.users && p.users.length) ? p.users.join(', ') : T("smb.tous", "tous")));
                 const a = el('td');
-                if (!p.auto) { const b = el('button', 'btn sm danger', 'Retirer'); b.type = 'button'; b.title = 'Retirer le partage « ' + p.name + ' » (le répertoire n’est pas touché)'; b.addEventListener('click', () => confirmer('confShare', 'Retirer le partage « ' + p.name + ' » ? Les fichiers restent sur le disque.', async () => { await post('/smb/shares/delete', { name: p.name }); retour('rShare', true, 'Partage « ' + p.name + ' » retiré. Recharger ksmbd pour l’appliquer.'); })); a.appendChild(b); }
+                if (!p.auto) { const b = el('button', 'btn sm danger', T("smb.retirer", "Retirer")); b.type = 'button'; b.title = T("smb.retirer_partage.t", "Retirer le partage « {n} » (le répertoire n’est pas touché)", { n: p.name }); b.addEventListener('click', () => confirmer('confShare', T("smb.retirer_partage.q", "Retirer le partage « {n} » ? Les fichiers restent sur le disque.", { n: p.name }), async () => { await post('/smb/shares/delete', { name: p.name }); retour('rShare', true, T("smb.partage_retire", "Partage « {n} » retiré. Recharger ksmbd pour l’appliquer.", { n: p.name })); })); a.appendChild(b); }
                 tr.appendChild(a); tb.appendChild(tr);
             });
             // Comptes
             const cu2 = $('users'); cu2.replaceChildren();
             $('videUsers').hidden = !(s && !st.users.length);
-            st.users.forEach(u => { const c = el('span', 'compte', u); const b = el('button', '', '✕'); b.type = 'button'; b.title = 'Retirer le compte ' + u; b.setAttribute('aria-label', 'Retirer le compte ' + u); b.addEventListener('click', () => confirmer('confUser', 'Retirer le compte SMB « ' + u + ' » ? Ses sessions ouvertes seront refusées à la prochaine connexion.', async () => { await post('/smb/users/delete', { user: u }); retour('rUser', true, 'Compte « ' + u + ' » retiré.'); })); c.appendChild(b); cu2.appendChild(c); });
+            st.users.forEach(u => { const c = el('span', 'compte', u); const b = el('button', '', '✕'); b.type = 'button'; b.title = T("smb.retirer_compte", "Retirer le compte {u}", { u }); b.setAttribute('aria-label', b.title); b.addEventListener('click', () => confirmer('confUser', T("smb.retirer_compte.q", "Retirer le compte SMB « {u} » ? Ses sessions ouvertes seront refusées à la prochaine connexion.", { u }), async () => { await post('/smb/users/delete', { user: u }); retour('rUser', true, T("smb.compte_retire", "Compte « {u} » retiré.", { u })); })); c.appendChild(b); cu2.appendChild(c); });
             // Racines partageables
             const dl = $('racines'); dl.replaceChildren();
             (s && s.roots || []).forEach(r => { const o = el('option'); o.value = r + '/'; dl.appendChild(o); });
-            $('sRacines').textContent = s && s.roots ? 'Racines : ' + s.roots.join(', ') : '';
+            $('sRacines').textContent = s && s.roots ? T("smb.racines", "Racines : {r}", { r: s.roots.join(', ') }) : '';
             annoncer();
         }
 
@@ -242,11 +245,11 @@
         function confirmer(id, texte, action) {
             const c = $(id); c.replaceChildren(); c.hidden = false; SAISIE = true;
             c.appendChild(el('span', '', texte));
-            const ok = el('button', 'btn sm danger', 'Confirmer'); ok.type = 'button';
-            const non = el('button', 'btn sm', 'Annuler'); non.type = 'button';
+            const ok = el('button', 'btn sm danger', T("smb.confirmer", "Confirmer")); ok.type = 'button';
+            const non = el('button', 'btn sm', T("smb.annuler", "Annuler")); non.type = 'button';
             const fin = () => { c.hidden = true; c.replaceChildren(); SAISIE = false; };
             non.addEventListener('click', fin);
-            ok.addEventListener('click', async () => { ok.disabled = true; try { if (DEMO) { retour(id === 'confShare' ? 'rShare' : 'rUser', false, 'Démonstration : rien n’est modifié.'); } else { await action(); } } catch (e) { retour(id === 'confShare' ? 'rShare' : 'rUser', false, 'Refusé : ' + e.message); } fin(); refresh(); });
+            ok.addEventListener('click', async () => { ok.disabled = true; try { if (DEMO) { retour(id === 'confShare' ? 'rShare' : 'rUser', false, T("smb.demo.modifie", "Démonstration : rien n’est modifié.")); } else { await action(); } } catch (e) { retour(id === 'confShare' ? 'rShare' : 'rUser', false, T("smb.refuse", "Refusé : {m}", { m: e.message })); } fin(); refresh(); });
             c.appendChild(ok); c.appendChild(non); annoncer();
         }
 
@@ -254,20 +257,20 @@
             ev.preventDefault();
             const users = $('shUsers').value.split(',').map(x => x.trim()).filter(Boolean);
             const body = { name: $('shName').value.trim(), path: $('shPath').value.trim(), readonly: document.querySelector('input[name=mode]:checked').value === 'ro', users, comment: $('shComment').value.trim() };
-            if (DEMO) { retour('rNew', false, 'Démonstration : rien n’est créé.'); return; }
-            try { const d = await post('/smb/shares', body); retour('rNew', true, 'Partage « ' + d.share + ' » ' + (d.created ? 'créé' : 'mis à jour') + ' sur ' + d.path + '. Recharger ksmbd pour l’appliquer.'); $('fShare').reset(); refresh(); }
-            catch (e) { retour('rNew', false, 'Refusé : ' + e.message); }
+            if (DEMO) { retour('rNew', false, T("smb.demo.cree", "Démonstration : rien n’est créé.")); return; }
+            try { const d = await post('/smb/shares', body); retour('rNew', true, (d.created ? T("smb.partage_cree", "Partage « {n} » créé sur {p}. Recharger ksmbd pour l’appliquer.", { n: d.share, p: d.path }) : T("smb.partage_maj", "Partage « {n} » mis à jour sur {p}. Recharger ksmbd pour l’appliquer.", { n: d.share, p: d.path }))); $('fShare').reset(); refresh(); }
+            catch (e) { retour('rNew', false, T("smb.refuse", "Refusé : {m}", { m: e.message })); }
         });
         $('fUser').addEventListener('submit', async ev => {
             ev.preventDefault();
             const body = { user: $('usName').value.trim(), password: $('usPw').value };
             $('usPw').value = '';   // le secret ne reste pas dans le formulaire
-            if (DEMO) { retour('rUser', false, 'Démonstration : rien n’est enregistré.'); return; }
-            try { const d = await post('/smb/users', body); retour('rUser', true, 'Compte « ' + d.user + '» ' + (d.created ? 'créé' : 'mot de passe remplacé') + '.'); $('fUser').reset(); refresh(); }
-            catch (e) { retour('rUser', false, 'Refusé : ' + e.message); }
+            if (DEMO) { retour('rUser', false, T("smb.demo.enregistre", "Démonstration : rien n’est enregistré.")); return; }
+            try { const d = await post('/smb/users', body); retour('rUser', true, (d.created ? T("smb.compte_cree", "Compte « {u} » créé.", { u: d.user }) : T("smb.compte_mdp", "Compte « {u} » : mot de passe remplacé.", { u: d.user }))); $('fUser').reset(); refresh(); }
+            catch (e) { retour('rUser', false, T("smb.refuse", "Refusé : {m}", { m: e.message })); }
         });
-        $('sync').addEventListener('click', async () => { if (DEMO) { retour('rShare', false, 'Démonstration : rien n’est modifié.'); return; } try { const d = await post('/smb/sync-shares'); retour('rShare', true, d.shares + ' support(s) monté(s) partagé(s)' + (d.changed ? ' — configuration mise à jour, recharger ksmbd.' : ' — rien à changer.')); refresh(); } catch (e) { retour('rShare', false, 'Refusé : ' + e.message); } });
-        $('reload').addEventListener('click', async () => { if (DEMO) { retour('rShare', false, 'Démonstration : rien n’est modifié.'); return; } try { await post('/smb/reload'); retour('rShare', true, 'ksmbd rechargé.'); toast('ksmbd rechargé'); refresh(); } catch (e) { retour('rShare', false, 'Refusé : ' + e.message); } });
+        $('sync').addEventListener('click', async () => { if (DEMO) { retour('rShare', false, T("smb.demo.modifie", "Démonstration : rien n’est modifié.")); return; } try { const d = await post('/smb/sync-shares'); retour('rShare', true, (d.changed ? T("smb.sync.maj", "{n} support(s) monté(s) partagé(s) — configuration mise à jour, recharger ksmbd.", { n: d.shares }) : T("smb.sync.rien", "{n} support(s) monté(s) partagé(s) — rien à changer.", { n: d.shares }))); refresh(); } catch (e) { retour('rShare', false, T("smb.refuse", "Refusé : {m}", { m: e.message })); } });
+        $('reload').addEventListener('click', async () => { if (DEMO) { retour('rShare', false, T("smb.demo.modifie", "Démonstration : rien n’est modifié.")); return; } try { await post('/smb/reload'); retour('rShare', true, T("smb.recharge_ok", "ksmbd rechargé.")); toast(T("smb.recharge_toast", "ksmbd rechargé")); refresh(); } catch (e) { retour('rShare', false, T("smb.refuse", "Refusé : {m}", { m: e.message })); } });
         $('refresh').addEventListener('click', refresh);
         ['shName', 'shPath', 'shComment', 'shUsers', 'usName', 'usPw'].forEach(id => { $(id).addEventListener('focus', () => { SAISIE = true; }); $(id).addEventListener('blur', () => { SAISIE = false; }); });
 
@@ -276,7 +279,7 @@
         }
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
-        refresh();
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("media")).then(refresh, refresh);
         setInterval(() => { if (!document.hidden && !DEMO) refresh(); }, 30000);
     </script>
 </body>

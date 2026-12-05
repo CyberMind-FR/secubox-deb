@@ -1,3 +1,10 @@
+secubox-peertube (1.7.5-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
+    nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 11:51:17 +0100
+
 secubox-peertube (1.7.4-1~trixie1) trixie; urgency=medium
 
   * peertube-backlog.service (ref #4223) : ExecCondition « peertubectl conteneur-actif » ; conteneur arrêté ou absent (service migré sur un autre nœud) = passage sauté avec une note, plus d'unité en échec. Les autres unités root (ops, cookies) restent déclenchées par une demande explicite et rendent leur erreur au demandeur.

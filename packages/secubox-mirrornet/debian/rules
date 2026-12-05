@@ -30,4 +30,5 @@ override_dh_auto_install:
 	# Interface web (#3651) : page statique servie à /mirrornet/ par la racine de l'hôte d'administration ; entrée de menu.
 	install -d $(P)/usr/share/secubox/www/mirrornet $(P)/usr/share/secubox/menu.d
 	install -m 644 www/mirrornet/index.html $(P)/usr/share/secubox/www/mirrornet/
+	install -D -m 644 -t $(P)/usr/share/secubox/www/mirrornet/i18n www/mirrornet/i18n/*.json
 	install -m 644 menu.d/576-mirrornet.json $(P)/usr/share/secubox/menu.d/

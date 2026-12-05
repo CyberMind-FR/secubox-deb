@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Médias externes</title>
+    <title data-i18n="m.titre">SecuBox — Médias externes</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -106,91 +107,91 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M6 17h.01M10 17h.01"/><path d="M12 3v7m0 0-3-3m3 3 3-3"/></svg>
-                <div><h1>Médias externes</h1><small>Deux volets, transfert et synchronisation entre supports</small></div>
+                <div><h1 data-i18n="m.entete">Médias externes</h1><small data-i18n="m.sous_titre">Deux volets, transfert et synchronisation entre supports</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a class="btn" href="/media/smb.html" title="Partages réseau servis par le noyau (ksmbd) : partages, comptes, rechargement">🗂 Partages SMB</a><button class="btn" id="refresh" type="button" title="Relire les supports">⟳ Relire</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="smb.chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a class="btn" href="/media/smb.html" title="Partages réseau servis par le noyau (ksmbd) : partages, comptes, rechargement" data-i18n="m.lien_smb" data-i18n-attr="title:m.lien_smb.t">🗂 Partages SMB</a><button class="btn" id="refresh" type="button" title="Relire les supports" data-i18n="smb.relire" data-i18n-attr="title:m.relire.t">⟳ Relire</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a id="lienSession" href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="smb.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="m.session">Aucune mesure : session requise.</span> <a id="lienSession" href="/login.html" style="color:var(--cyan)" data-i18n="smb.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div id="alerts"></div>
 
         <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Supports externes détectés (les disques système sont exclus)."><span class="l">Supports détectés</span><span class="v" id="tSupports">—</span><span class="s">clés et disques externes</span></div>
-            <div class="tuile cy" id="cMontes" title="Supports externes actuellement montés : seuls ceux-ci peuvent être parcourus."><span class="l">Montés</span><span class="v" id="tMontes">—</span><span class="s">navigables</span></div>
-            <div class="tuile cy" id="cAlertes" title="Ports USB qui déconnectent en boucle. Un support branché dessus peut disparaître en cours de transfert."><span class="l">Ports instables</span><span class="v" id="tAlertes">—</span><span class="s">déconnexions en boucle</span></div>
-            <div class="tuile cy" id="cJobs" title="Transferts de la file qui ne sont ni terminés ni en échec (parmi les six derniers affichés)."><span class="l">Transferts en cours</span><span class="v" id="tJobs">—</span><span class="s">dans la file</span></div>
+            <div class="tuile cy" title="Supports externes détectés (les disques système sont exclus)." data-i18n-attr="title:m.t.supports.t"><span class="l" data-i18n="m.t.supports">Supports détectés</span><span class="v" id="tSupports">—</span><span class="s" data-i18n="m.t.supports.s">clés et disques externes</span></div>
+            <div class="tuile cy" id="cMontes" title="Supports externes actuellement montés : seuls ceux-ci peuvent être parcourus." data-i18n-attr="title:m.t.montes.t"><span class="l" data-i18n="m.t.montes">Montés</span><span class="v" id="tMontes">—</span><span class="s" data-i18n="m.t.montes.s">navigables</span></div>
+            <div class="tuile cy" id="cAlertes" title="Ports USB qui déconnectent en boucle. Un support branché dessus peut disparaître en cours de transfert." data-i18n-attr="title:m.t.ports.t"><span class="l" data-i18n="m.t.ports">Ports instables</span><span class="v" id="tAlertes">—</span><span class="s" data-i18n="m.t.ports.s">déconnexions en boucle</span></div>
+            <div class="tuile cy" id="cJobs" title="Transferts de la file qui ne sont ni terminés ni en échec (parmi les six derniers affichés)." data-i18n-attr="title:m.t.jobs.t"><span class="l" data-i18n="m.t.jobs">Transferts en cours</span><span class="v" id="tJobs">—</span><span class="s" data-i18n="m.t.jobs.s">dans la file</span></div>
         </section>
 
-        <div class="pan"><h3>Supports détectés <i>GET /detect, /roots</i></h3>
+        <div class="pan"><h3><span data-i18n="m.t.supports">Supports détectés</span> <i>GET /detect, /roots</i></h3>
             <div class="supports" id="devices"></div>
         </div>
 
-        <div class="pan"><h3>Transfert entre volets <i>GET /browse</i></h3>
+        <div class="pan"><h3><span data-i18n="m.p.transfert">Transfert entre volets</span> <i>GET /browse</i></h3>
             <div class="volets">
                 <div class="volet">
-                    <div class="volet-tete"><span class="t">Source</span>
+                    <div class="volet-tete"><span class="t" data-i18n="m.source">Source</span>
                         <select id="src-sel" aria-label="Support source"></select>
-                        <button class="btn sm" id="src-up" type="button" title="Dossier parent" aria-label="Dossier parent">⬆</button>
-                        <button class="btn sm" id="src-home" type="button" title="Revenir à la racine" aria-label="Racine">⌂</button></div>
+                        <button class="btn sm" id="src-up" type="button" title="Dossier parent" aria-label="Dossier parent" data-i18n-attr="title:m.parent;aria-label:m.parent">⬆</button>
+                        <button class="btn sm" id="src-home" type="button" title="Revenir à la racine" aria-label="Racine" data-i18n-attr="title:m.racine.t;aria-label:m.racine">⌂</button></div>
                     <div class="crumb mono" id="src-crumb">—</div>
                     <div class="liste" id="src-list"></div>
                     <div class="pied" id="src-foot">—</div>
                 </div>
                 <div class="actions">
-                    <button class="btn prim" id="act-copy" type="button" disabled title="Copier la sélection vers la destination">Copier →</button>
-                    <button class="btn" id="act-copy-back" type="button" disabled title="Copier depuis la destination vers la source (non disponible)">← Copier</button>
-                    <button class="btn" id="act-sync" type="button" disabled title="Aligner la destination sur la source, sans rien supprimer">Synchroniser ⇄</button>
-                    <button class="btn" id="act-compare" type="button" disabled title="Lister les écarts sans rien écrire">Comparer</button>
-                    <button class="btn" id="act-move" type="button" disabled title="Indisponible depuis un support amovible">Déplacer →</button>
+                    <button class="btn prim" id="act-copy" type="button" disabled title="Copier la sélection vers la destination" data-i18n="m.copier" data-i18n-attr="title:m.copier.t">Copier →</button>
+                    <button class="btn" id="act-copy-back" type="button" disabled title="Copier depuis la destination vers la source (non disponible)" data-i18n="m.copier_retour" data-i18n-attr="title:m.copier_retour.t">← Copier</button>
+                    <button class="btn" id="act-sync" type="button" disabled title="Aligner la destination sur la source, sans rien supprimer" data-i18n="m.sync" data-i18n-attr="title:m.sync.t">Synchroniser ⇄</button>
+                    <button class="btn" id="act-compare" type="button" disabled title="Lister les écarts sans rien écrire" data-i18n="m.comparer" data-i18n-attr="title:m.comparer.t">Comparer</button>
+                    <button class="btn" id="act-move" type="button" disabled title="Indisponible depuis un support amovible" data-i18n="m.deplacer" data-i18n-attr="title:m.deplacer.t">Déplacer →</button>
                 </div>
                 <div class="volet">
-                    <div class="volet-tete"><span class="t">Destination</span>
+                    <div class="volet-tete"><span class="t" data-i18n="m.destination">Destination</span>
                         <select id="dst-sel" aria-label="Support destination"></select>
-                        <button class="btn sm" id="dst-up" type="button" title="Dossier parent" aria-label="Dossier parent">⬆</button>
-                        <button class="btn sm" id="dst-home" type="button" title="Revenir à la racine" aria-label="Racine">⌂</button></div>
+                        <button class="btn sm" id="dst-up" type="button" title="Dossier parent" aria-label="Dossier parent" data-i18n-attr="title:m.parent;aria-label:m.parent">⬆</button>
+                        <button class="btn sm" id="dst-home" type="button" title="Revenir à la racine" aria-label="Racine" data-i18n-attr="title:m.racine.t;aria-label:m.racine">⌂</button></div>
                     <div class="crumb mono" id="dst-crumb">—</div>
                     <div class="liste" id="dst-list"></div>
                     <div class="pied" id="dst-foot">—</div>
                 </div>
             </div>
             <div id="rTransfert" class="retour" hidden></div>
-            <p class="note">Un clic sélectionne dans la source, un double-clic ouvre un dossier. Le montage source reste en <b>lecture seule</b>.</p>
+            <p class="note"><span data-i18n="m.note_clic">Un clic sélectionne dans la source, un double-clic ouvre un dossier. Le montage source reste en</span> <b data-i18n="m.lecture_seule">lecture seule</b>.</p>
         </div>
 
-        <div class="pan" id="pRacines"><h3>Racines et montages <i>GET /roots, /montages · administrateur</i></h3>
+        <div class="pan" id="pRacines"><h3><span data-i18n="m.p.racines">Racines et montages</span> <i>GET /roots, /montages · administrateur</i></h3>
             <div class="grille2">
                 <div>
-                    <div class="volet-tete"><span class="t">Racines déclarées</span></div>
-                    <table class="tbl"><thead><tr><th>Étiquette</th><th>Chemin</th><th>Mode</th><th>Origine</th><th></th></tr></thead><tbody id="racines"></tbody></table>
+                    <div class="volet-tete"><span class="t" data-i18n="m.racines_decl">Racines déclarées</span></div>
+                    <table class="tbl"><thead><tr><th data-i18n="m.col.etiquette">Étiquette</th><th data-i18n="smb.col.chemin">Chemin</th><th data-i18n="smb.col.mode">Mode</th><th data-i18n="m.col.origine">Origine</th><th></th></tr></thead><tbody id="racines"></tbody></table>
                     <p class="note">Une <b>racine</b> est un répertoire que l'explorateur, les copies et les partages SMB ont le droit de toucher. Hors racine : rien. Les racines <b>paquet</b> sont livrées ; les racines <b>perso</b> se déclarent ici.</p>
-                    <div class="volet-tete" style="margin-top:10px"><span class="t">Montages</span></div>
-                    <table class="tbl"><thead><tr><th>Point</th><th>Source</th><th>Nature</th></tr></thead><tbody id="montages"></tbody></table>
+                    <div class="volet-tete" style="margin-top:10px"><span class="t" data-i18n="m.montages">Montages</span></div>
+                    <table class="tbl"><thead><tr><th data-i18n="m.col.point">Point</th><th data-i18n="m.source">Source</th><th data-i18n="m.col.nature">Nature</th></tr></thead><tbody id="montages"></tbody></table>
                     <p class="note"><b>Système</b> : /, /boot, /data — information seulement, jamais démontables d'ici. <b>Module</b> : supports montés par cette page. <b>Au démarrage</b> : supports mémorisés (secubox-media-automount), remontés par UUID.</p>
                 </div>
                 <div>
-                    <div class="volet-tete"><span class="t">Choisir une racine</span>
-                        <button class="btn sm" id="x-up" type="button" title="Dossier parent" aria-label="Dossier parent">⬆</button>
+                    <div class="volet-tete"><span class="t" data-i18n="m.choisir_racine">Choisir une racine</span>
+                        <button class="btn sm" id="x-up" type="button" title="Dossier parent" aria-label="Dossier parent" data-i18n-attr="title:m.parent;aria-label:m.parent">⬆</button>
                         <button class="btn sm" id="x-home" type="button" title="Revenir à /data" aria-label="/data">⌂ /data</button>
-                        <select id="x-supports" aria-label="Support monté"></select></div>
+                        <select id="x-supports" aria-label="Support monté" data-i18n-attr="aria-label:m.support_monte"></select></div>
                     <div class="crumb mono" id="x-crumb">—</div>
                     <div class="liste" id="x-list"></div>
                     <p class="note">Noms de répertoires seulement. Une <b>zone interdite</b> (conteneurs, configuration, sauvegardes, clés, secrets, liste locale <span class="mono">/etc/secubox/media-interdits.conf</span>) n'est ni parcourable ni déclarable.</p>
                     <div class="form">
-                        <span class="mono" id="x-choix">aucun répertoire choisi</span>
-                        <input type="text" id="x-label" maxlength="32" placeholder="Étiquette" aria-label="Étiquette de la racine">
-                        <label class="autos"><input type="checkbox" id="x-rw"> en écriture</label>
-                        <button class="btn prim" id="x-add" type="button" disabled>Déclarer la racine</button>
+                        <span class="mono" id="x-choix" data-i18n="m.aucun_choix">aucun répertoire choisi</span>
+                        <input type="text" id="x-label" maxlength="32" placeholder="Étiquette" aria-label="Étiquette de la racine" data-i18n-attr="placeholder:m.col.etiquette;aria-label:m.etiquette.a">
+                        <label class="autos"><input type="checkbox" id="x-rw"> <span data-i18n="m.en_ecriture">en écriture</span></label>
+                        <button class="btn prim" id="x-add" type="button" disabled data-i18n="m.declarer">Déclarer la racine</button>
                     </div>
                     <div id="rRacines" class="retour" hidden></div>
                 </div>
             </div>
         </div>
 
-        <div class="pan"><h3>File de transfert <i>GET /jobs</i></h3>
+        <div class="pan"><h3><span data-i18n="m.p.file">File de transfert</span> <i>GET /jobs</i></h3>
             <div class="jobs" id="jobs"></div>
-            <p class="note">Copie, jamais déplacement, quand la source est amovible : un débranchement en cours de transfert ne doit pas laisser un fichier nulle part. Une synchronisation ne supprime jamais à destination.</p>
+            <p class="note" data-i18n="m.note_file">Copie, jamais déplacement, quand la source est amovible : un débranchement en cours de transfert ne doit pas laisser un fichier nulle part. Une synchronisation ne supprime jamais à destination.</p>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -201,6 +202,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/media';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
         const st = { devices: [], roots: [], alerts: [], jobs: null, srcPath: null, dstPath: null, srcRoot: null, dstRoot: null, sel: new Set(), detectOk: false };
@@ -269,7 +272,7 @@
             CHARGE = true;
             SESSION_OK = !refus(echec);
             $('erreur').hidden = !(echec && !refus(echec));
-            if (echec && !refus(echec)) $('erreur').textContent = 'Détection impossible : ' + echec.message;
+            if (echec && !refus(echec)) $('erreur').textContent = T("m.detect_ko", "Détection impossible : {m}", { m: echec.message });
             if (detect) { st.detectOk = true; st.alerts = detect.alerts || []; st.devices = (detect.devices || []).filter(d => !d.system); }
             else if (!SESSION_OK) { st.detectOk = false; st.alerts = []; st.devices = []; }
             rendre();
@@ -280,11 +283,11 @@
             $('session').hidden = SESSION_OK;
             try { $('lienSession').href = '/login.html?redirect=' + encodeURIComponent(location.pathname); } catch (e) { /* lien par défaut */ }
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!CHARGE) { etat.className = 'actif neutre'; etat.textContent = 'Chargement…'; }
-            else if (!st.detectOk) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (st.alerts.length) { etat.className = 'actif att'; etat.textContent = 'PORT INSTABLE'; }
-            else { etat.className = 'actif'; etat.textContent = 'PRÊT'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("smb.e.session", "SESSION REQUISE"); }
+            else if (!CHARGE) { etat.className = 'actif neutre'; etat.textContent = T("smb.chargement", "Chargement…"); }
+            else if (!st.detectOk) { etat.className = 'actif hors'; etat.textContent = T("m.e.hors", "HORS LIGNE"); }
+            else if (st.alerts.length) { etat.className = 'actif att'; etat.textContent = T("m.e.port", "PORT INSTABLE"); }
+            else { etat.className = 'actif'; etat.textContent = T("m.e.pret", "PRÊT"); }
             rendreRacines();
             const mesure = SESSION_OK && st.detectOk;
             $('tSupports').textContent = mesure ? st.devices.length : '—';
@@ -293,7 +296,7 @@
             $('cAlertes').className = 'tuile ' + (mesure && st.alerts.length ? 'hors' : 'cy');
             rendreJobsTuile();
             rendreAlertes(); rendreSupports(); rendreSelecteurs();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("m.releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -301,10 +304,10 @@
             const box = $('alerts'); box.replaceChildren();
             (st.alerts || []).forEach(a => {
                 const d = el('div', 'alerte');
-                d.appendChild(el('b', '', 'Le port '));
+                d.appendChild(el('b', '', T("m.al.port", "Le port ")));
                 d.appendChild(el('code', '', String(a.port)));
-                d.appendChild(el('b', '', ' déconnecte en boucle'));
-                d.appendChild(document.createTextNode(' — ' + a.disconnects + ' coupures relevées. Un support branché dessus peut disparaître en cours de transfert. Un hub auto-alimenté, ou un port direct sur la board, lève généralement ce défaut.'));
+                d.appendChild(el('b', '', T("m.al.boucle", " déconnecte en boucle")));
+                d.appendChild(document.createTextNode(T("m.al.detail", " — {n} coupures relevées. Un support branché dessus peut disparaître en cours de transfert. Un hub auto-alimenté, ou un port direct sur la board, lève généralement ce défaut.", { n: a.disconnects })));
                 box.appendChild(d);
             });
         }
@@ -313,22 +316,22 @@
         function devPills(d) {
             const c = el('div', 'pills');
             if (d.system) c.appendChild(pill('système'));
-            if (d.mounted) c.appendChild(pill('monté · ' + d.mountpoint, 'ok')); else c.appendChild(pill('non monté', 'att'));
+            if (d.mounted) c.appendChild(pill(T("m.pl.monte", "monté · {p}", { p: d.mountpoint }), 'ok')); else c.appendChild(pill(T("m.pl.non_monte", "non monté"), 'att'));
             if (d.removable) c.appendChild(pill('amovible', 'cy'));
-            if (d.readonly) c.appendChild(pill('lecture seule'));
-            if (d.mountable === false) c.appendChild(pill('illisible ici', 'hors'));
+            if (d.readonly) c.appendChild(pill(T("m.lecture_seule", "lecture seule")));
+            if (d.mountable === false) c.appendChild(pill(T("m.pl.illisible", "illisible ici"), 'hors'));
             return c;
         }
         // Un bouton qui ne peut pas aboutir invite à un échec : on affiche le motif à sa place (devAction).
         function devAction(d) {
             const box = el('div', 'dev-actions');
             if (d.mounted) {
-                const b = el('button', 'btn sm', 'Démonter'); b.type = 'button'; b.dataset.unmount = d.mountpoint; box.appendChild(b);
+                const b = el('button', 'btn sm', T("m.demonter", "Démonter")); b.type = 'button'; b.dataset.unmount = d.mountpoint; box.appendChild(b);
             } else if (d.mountable === false) {
-                return el('div', 'dev-blocked', d.unsupported_reason || 'système de fichiers non pris en charge');
+                return el('div', 'dev-blocked', d.unsupported_reason || T("m.fs_non_pris", "système de fichiers non pris en charge"));
             } else {
-                const b = el('button', 'btn sm', 'Monter (lecture seule)'); b.type = 'button'; b.dataset.mount = d.device; box.appendChild(b);
-                const w = el('button', 'btn sm', 'Monter en écriture'); w.type = 'button'; w.dataset.mountRw = d.device; w.title = 'Nécessaire pour copier VERS ce support'; box.appendChild(w);
+                const b = el('button', 'btn sm', T("m.monter_ro", "Monter (lecture seule)")); b.type = 'button'; b.dataset.mount = d.device; box.appendChild(b);
+                const w = el('button', 'btn sm', T("m.monter_rw", "Monter en écriture")); w.type = 'button'; w.dataset.mountRw = d.device; w.title = T("m.monter_rw.t", "Nécessaire pour copier VERS ce support"); box.appendChild(w);
             }
             return box;
         }
@@ -337,21 +340,21 @@
             if (!d.uuid || d.mountable === false) return null;
             const box = el('div', 'autos');
             const l = el('label'); const c = el('input'); c.type = 'checkbox'; c.dataset.auto = d.device; c.checked = !!d.automount;
-            l.appendChild(c); l.appendChild(document.createTextNode(' Monter au démarrage')); box.appendChild(l);
+            l.appendChild(c); l.appendChild(document.createTextNode(T("m.auto", " Monter au démarrage"))); box.appendChild(l);
             if (d.automount) {
                 const l2 = el('label'); const c2 = el('input'); c2.type = 'checkbox'; c2.dataset.autoRw = d.device; c2.checked = !!d.automountRw || !!d.automount_rw;
-                l2.appendChild(c2); l2.appendChild(document.createTextNode(' en écriture')); box.appendChild(l2);
+                l2.appendChild(c2); l2.appendChild(document.createTextNode(' ' + T("m.en_ecriture", "en écriture"))); box.appendChild(l2);
             }
             return box;
         }
         function rendreSupports() {
             const box = $('devices'); box.replaceChildren();
             if (!SESSION_OK || !st.detectOk) { box.appendChild(el('div', 'vide', '—')); return; }
-            if (!st.devices.length) { box.appendChild(el('div', 'vide', 'Aucun support externe détecté — branchez une clé ou un disque.')); return; }
+            if (!st.devices.length) { box.appendChild(el('div', 'vide', T("m.aucun_support", "Aucun support externe détecté — branchez une clé ou un disque."))); return; }
             st.devices.forEach(d => {
                 const c = el('div', 'dev'); c.dataset.dev = d.device;
                 const top = el('div', 'dev-top'); top.appendChild(el('span', 'dev-name', d.label || d.device)); top.appendChild(el('span', 'dev-meta', d.size || '—')); c.appendChild(top);
-                c.appendChild(el('div', 'dev-meta', [d.device, d.fstype, d.transport || 'interne'].filter(Boolean).join(' · ')));
+                c.appendChild(el('div', 'dev-meta', [d.device, d.fstype, d.transport || T("m.interne", "interne")].filter(Boolean).join(' · ')));
                 c.appendChild(devPills(d));
                 c.appendChild(devAction(d));
                 const a = devAuto(d); if (a) c.appendChild(a);
@@ -366,15 +369,15 @@
             for (const id of ['src-sel', 'dst-sel']) {
                 const s = $(id), keep = s.value;
                 s.replaceChildren();
-                if (!usb.length && !libs.length) { const o = el('option', '', 'aucun support monté'); o.value = ''; s.appendChild(o); continue; }
+                if (!usb.length && !libs.length) { const o = el('option', '', T("m.aucun_monte", "aucun support monté")); o.value = ''; s.appendChild(o); continue; }
                 if (usb.length) {
-                    const g = el('optgroup'); g.label = 'Supports externes';
+                    const g = el('optgroup'); g.label = T("m.supports_ext", "Supports externes");
                     usb.forEach(d => { const o = el('option', '', '💽 ' + (d.label || d.device) + ' — ' + d.mountpoint); o.value = d.mountpoint; g.appendChild(o); });
                     s.appendChild(g);
                 }
                 if (libs.length) {
-                    const g = el('optgroup'); g.label = 'Médiathèques';
-                    libs.forEach(r => { const o = el('option', '', (r.writable ? '📥 ' : '📚 ') + r.label + (r.writable ? '' : ' (lecture seule)')); o.value = r.path; g.appendChild(o); });
+                    const g = el('optgroup'); g.label = T("m.mediatheques", "Médiathèques");
+                    libs.forEach(r => { const o = el('option', '', (r.writable ? '📥 ' : '📚 ') + r.label + (r.writable ? '' : T("m.ro_paren", " (lecture seule)"))); o.value = r.path; g.appendChild(o); });
                     s.appendChild(g);
                 }
                 if (keep) s.value = keep;
@@ -385,13 +388,13 @@
         async function browse(side, path) {
             const listEl = $(side + '-list'), crumb = $(side + '-crumb'), foot = $(side + '-foot');
             listEl.replaceChildren();
-            if (!path) { listEl.appendChild(el('div', 'vide', 'Choisissez un support.')); crumb.textContent = '—'; foot.textContent = '—'; st[side + 'Path'] = null; updateActions(); syncNav(side); return; }
+            if (!path) { listEl.appendChild(el('div', 'vide', T("m.choisir_support", "Choisissez un support."))); crumb.textContent = '—'; foot.textContent = '—'; st[side + 'Path'] = null; updateActions(); syncNav(side); return; }
             try {
                 const d = await api('/browse?path=' + encodeURIComponent(path));
-                if (!d.ok) throw new Error(d.error || 'lecture impossible');
+                if (!d.ok) throw new Error(d.error || T("m.lecture_ko", "lecture impossible"));
                 st[side + 'Path'] = d.path;
                 crumb.textContent = d.path;
-                if (!d.entries.length) listEl.appendChild(el('div', 'vide', 'Répertoire vide.'));
+                if (!d.entries.length) listEl.appendChild(el('div', 'vide', T("m.rep_vide", "Répertoire vide.")));
                 d.entries.forEach(e => {
                     const r = el('div', 'row' + (e.dir ? ' dir' : '')); r.dataset.side = side; r.dataset.name = e.name; r.dataset.isdir = e.dir ? '1' : '0'; r.tabIndex = 0;
                     r.appendChild(el('span', 'mark'));
@@ -399,10 +402,10 @@
                     r.appendChild(el('span', 'sz', e.dir ? '' : fmt(e.size)));
                     listEl.appendChild(r);
                 });
-                foot.textContent = d.entries.length + ' éléments' + (d.truncated ? ' (tronqué)' : '');
+                foot.textContent = T("m.elements", "{n} éléments", { n: d.entries.length }) + (d.truncated ? T("m.tronque", " (tronqué)") : '');
             } catch (e) {
-                listEl.appendChild(el('div', 'vide', refus(e) ? '—' : 'Lecture impossible.'));
-                if (!refus(e)) retour(false, 'Navigation : ' + e.message);
+                listEl.appendChild(el('div', 'vide', refus(e) ? '—' : T("m.lecture_ko2", "Lecture impossible.")));
+                if (!refus(e)) retour(false, T("m.navigation", "Navigation : {m}", { m: e.message }));
             }
             updateActions(); syncNav(side);
         }
@@ -444,11 +447,11 @@
             for (const n of [...st.sel]) {
                 try {
                     const r = await api('/' + verb, { method: 'POST', headers: hdrs(), body: JSON.stringify({ src: st.srcPath + '/' + n, dst: st.dstPath }) });
-                    if (r && r.demo) { retour(false, 'Démonstration : action inerte.'); return; }
+                    if (r && r.demo) { retour(false, T("m.demo_inerte", "Démonstration : action inerte.")); return; }
                     ok++;
                 } catch (e) { retour(false, n + ' : ' + e.message); }
             }
-            if (ok) retour(true, ok + ' élément(s) mis en file');
+            if (ok) retour(true, T("m.en_file", "{n} élément(s) mis en file", { n: ok }));
             st.sel.clear();
             document.querySelectorAll('.row.on').forEach(r => { r.classList.remove('on'); r.querySelector('.mark').textContent = ''; });
             updateActions(); loadJobs();
@@ -458,9 +461,9 @@
         $('act-compare').addEventListener('click', async () => {
             try {
                 const d = await api('/compare', { method: 'POST', headers: hdrs(), body: JSON.stringify({ src: st.srcPath, dst: st.dstPath }) });
-                if (d && d.demo) { retour(false, 'Démonstration : action inerte.'); return; }
-                retour(true, d.differences + ' écart(s) entre les deux volets');
-            } catch (e) { retour(false, 'Comparaison : ' + e.message); }
+                if (d && d.demo) { retour(false, T("m.demo_inerte", "Démonstration : action inerte.")); return; }
+                retour(true, T("m.ecarts", "{n} écart(s) entre les deux volets", { n: d.differences }));
+            } catch (e) { retour(false, T("m.comparaison", "Comparaison : {m}", { m: e.message })); }
         });
 
         async function loadJobs() {
@@ -474,11 +477,11 @@
         function rendreJobs() {
             const box = $('jobs'); box.replaceChildren();
             if (!st.jobs) { box.appendChild(el('div', 'vide', '—')); annoncer(); return; }
-            if (!st.jobs.length) { box.appendChild(el('div', 'vide', 'Aucun transfert en cours.')); annoncer(); return; }
+            if (!st.jobs.length) { box.appendChild(el('div', 'vide', T("m.aucun_job", "Aucun transfert en cours."))); annoncer(); return; }
             st.jobs.forEach(j => {
                 const r = el('div', 'job');
                 r.appendChild(el('span', 'mono', String(j.src || '').split('/').pop() + ' → ' + String(j.dst || '').split('/').pop()));
-                r.appendChild(pill(String(j.state), j.state === 'failed' ? 'hors' : j.state === 'done' ? 'ok' : 'att'));
+                r.appendChild(pill(T("m.job." + j.state, String(j.state)), j.state === 'failed' ? 'hors' : j.state === 'done' ? 'ok' : 'att'));
                 box.appendChild(r);
             });
             annoncer();
@@ -494,11 +497,11 @@
             const rw = auto ? false : a.checked;
             try {
                 const d = await api('/automount', { method: 'POST', headers: hdrs(), body: JSON.stringify({ path: dev, on, rw }) });
-                if (d && d.demo) { a.checked = !a.checked; toast('Démonstration : action inerte.'); return; }
+                if (d && d.demo) { a.checked = !a.checked; toast(T("m.demo_inerte", "Démonstration : action inerte.")); return; }
                 if (!d.ok) throw new Error(d.error || 'refusé');
-                toast(!d.automount ? 'Ne sera plus monté au démarrage' : (d.rw ? 'Monté au démarrage, en écriture' : 'Monté au démarrage, en lecture seule'));
+                toast(!d.automount ? T("m.auto_off", "Ne sera plus monté au démarrage") : (d.rw ? T("m.auto_rw", "Monté au démarrage, en écriture") : T("m.auto_ro", "Monté au démarrage, en lecture seule")));
                 refresh();
-            } catch (e) { a.checked = !a.checked; toast('Démarrage : ' + e.message); }
+            } catch (e) { a.checked = !a.checked; toast(T("m.demarrage", "Démarrage : {m}", { m: e.message })); }
         });
         function basculer(row) {
             const n = row.dataset.name;
@@ -519,22 +522,22 @@
                 const dev = rw ? mnt.dataset.mountRw : mnt.dataset.mount;
                 try {
                     const d = await api('/mount', { method: 'POST', headers: hdrs(), body: JSON.stringify({ path: dev, rw }) });
-                    if (d && d.demo) { toast('Démonstration : action inerte.'); return; }
-                    if (!d.ok) throw new Error(d.error || 'montage refusé');
-                    toast((rw ? 'Monté en écriture : ' : 'Monté en lecture seule : ') + d.mountpoint);
+                    if (d && d.demo) { toast(T("m.demo_inerte", "Démonstration : action inerte.")); return; }
+                    if (!d.ok) throw new Error(d.error || T("m.montage_refuse", "montage refusé"));
+                    toast((rw ? T("m.monte_rw", "Monté en écriture : {p}", { p: d.mountpoint }) : T("m.monte_ro", "Monté en lecture seule : {p}", { p: d.mountpoint })));
                     refresh();
-                } catch (e) { toast('Montage : ' + e.message); }
+                } catch (e) { toast(T("m.montage", "Montage : {m}", { m: e.message })); }
                 return;
             }
             const um = ev.target.closest('[data-unmount]');
             if (um) {
                 try {
                     const d = await api('/unmount', { method: 'POST', headers: hdrs(), body: JSON.stringify({ path: um.dataset.unmount }) });
-                    if (d && d.demo) { toast('Démonstration : action inerte.'); return; }
-                    if (!d.ok) throw new Error(d.error || 'démontage refusé');
-                    toast('Démonté — le support peut être retiré');
+                    if (d && d.demo) { toast(T("m.demo_inerte", "Démonstration : action inerte.")); return; }
+                    if (!d.ok) throw new Error(d.error || T("m.demontage_refuse", "démontage refusé"));
+                    toast(T("m.demonte", "Démonté — le support peut être retiré"));
                     refresh();
-                } catch (e) { toast('Démontage : ' + e.message); }
+                } catch (e) { toast(T("m.demontage", "Démontage : {m}", { m: e.message })); }
                 return;
             }
             const row = ev.target.closest('.row');
@@ -554,7 +557,7 @@
         // Confirmation en deux clics (aucun dialogue natif) : le premier arme le bouton et dit l'effet.
         function arme(b, msg) {
             if (b.dataset.arme === '1') { b.dataset.arme = ''; b.textContent = b.dataset.txt; return true; }
-            b.dataset.txt = b.textContent; b.dataset.arme = '1'; b.textContent = 'Confirmer ?'; retourR(true, msg);
+            b.dataset.txt = b.textContent; b.dataset.arme = '1'; b.textContent = T("m.confirmer", "Confirmer ?"); retourR(true, msg);
             setTimeout(() => { if (b.dataset.arme === '1') { b.dataset.arme = ''; b.textContent = b.dataset.txt; } }, 6000);
             return false;
         }
@@ -564,11 +567,11 @@
             (st.roots || []).forEach(r => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', r.label));
-                const td = el('td', 'mono', r.path); if (r.interdit) { td.appendChild(el('span', 'rz', ' — ignorée : ' + r.interdit)); } tr.appendChild(td);
-                const tm = el('td'); tm.appendChild(pill(r.mode === 'rw' ? 'écriture' : 'lecture', r.mode === 'rw' ? 'att' : 'cy')); tr.appendChild(tm);
-                const to = el('td'); to.appendChild(pill(r.kind === 'perso' ? 'perso' : 'paquet', r.kind === 'perso' ? 'ok' : '')); if (!r.exists) to.appendChild(pill('absente', 'hors')); tr.appendChild(to);
+                const td = el('td', 'mono', r.path); if (r.interdit) { td.appendChild(el('span', 'rz', T("m.ignoree", " — ignorée : {r}", { r: r.interdit }))); } tr.appendChild(td);
+                const tm = el('td'); tm.appendChild(pill(r.mode === 'rw' ? T("m.ecriture", "écriture") : T("m.lecture", "lecture"), r.mode === 'rw' ? 'att' : 'cy')); tr.appendChild(tm);
+                const to = el('td'); to.appendChild(pill(r.kind === 'perso' ? T("m.perso", "perso") : T("m.paquet", "paquet"), r.kind === 'perso' ? 'ok' : '')); if (!r.exists) to.appendChild(pill(T("m.absente", "absente"), 'hors')); tr.appendChild(to);
                 const ta = el('td');
-                if (r.kind === 'perso') { const b = el('button', 'btn sm', 'Retirer'); b.type = 'button'; b.dataset.retirer = r.label; ta.appendChild(b); }
+                if (r.kind === 'perso') { const b = el('button', 'btn sm', T("smb.retirer", "Retirer")); b.type = 'button'; b.dataset.retirer = r.label; ta.appendChild(b); }
                 tr.appendChild(ta); tb.appendChild(tr);
             });
             if (!(st.roots || []).length) { const tr = el('tr'); const td = el('td', 'vide', '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); }
@@ -576,15 +579,15 @@
         async function chargerMontages() {
             const tb = $('montages'); tb.replaceChildren();
             let m = null;
-            try { m = await api('/montages'); } catch (e) { const tr = el('tr'); const td = el('td', 'vide', refus(e) ? 'session administrateur requise' : e.message); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); return; }
+            try { m = await api('/montages'); } catch (e) { const tr = el('tr'); const td = el('td', 'vide', refus(e) ? T("m.session_admin", "session administrateur requise") : e.message); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); return; }
             m = m || {};
             const ligne = (pt, src, nat, cls) => { const tr = el('tr'); tr.appendChild(el('td', 'mono', pt)); tr.appendChild(el('td', 'mono', src)); const tn = el('td'); tn.appendChild(pill(nat, cls)); tr.appendChild(tn); tb.appendChild(tr); };
-            (m.systeme || []).forEach(x => ligne(x.target, x.source + ' · ' + x.fstype + (x.size ? ' · ' + fmt(x.free) + ' libres / ' + fmt(x.size) : ''), 'système' + (x.ro ? ' · lecture' : ''), ''));
-            (m.module || []).forEach(x => ligne(x.target, x.source + ' · ' + x.fstype, 'module' + (x.ro ? ' · lecture' : ' · écriture'), 'cy'));
-            (m.autres || []).forEach(x => ligne(x.target, x.source + ' · ' + x.fstype, 'hors module', 'att'));
-            (m.automount || []).forEach(x => ligne(x.label || x.uuid, 'UUID ' + x.uuid + (x.present ? '' : ' · absent'), 'au démarrage' + (x.rw ? ' · écriture' : ''), x.present ? 'ok' : 'hors'));
+            (m.systeme || []).forEach(x => ligne(x.target, x.source + ' · ' + x.fstype + (x.size ? T("m.libres", " · {l} libres / {t}", { l: fmt(x.free), t: fmt(x.size) }) : ''), T("m.n.systeme", "système") + (x.ro ? ' · ' + T("m.lecture", "lecture") : ''), ''));
+            (m.module || []).forEach(x => ligne(x.target, x.source + ' · ' + x.fstype, 'module · ' + (x.ro ? T("m.lecture", "lecture") : T("m.ecriture", "écriture")), 'cy'));
+            (m.autres || []).forEach(x => ligne(x.target, x.source + ' · ' + x.fstype, T("m.n.hors_module", "hors module"), 'att'));
+            (m.automount || []).forEach(x => ligne(x.label || x.uuid, 'UUID ' + x.uuid + (x.present ? '' : ' · ' + T("m.n.absent", "absent")), T("m.n.demarrage", "au démarrage") + (x.rw ? ' · ' + T("m.ecriture", "écriture") : ''), x.present ? 'ok' : 'hors'));
             const sup = $('x-supports'), garde = sup.value; sup.replaceChildren();
-            const o0 = el('option', '', 'Supports montés…'); o0.value = ''; sup.appendChild(o0);
+            const o0 = el('option', '', T("m.supports_montes", "Supports montés…")); o0.value = ''; sup.appendChild(o0);
             (m.module || []).concat(m.autres || []).forEach(x => { const o = el('option', '', x.target); o.value = x.target; sup.appendChild(o); });
             sup.value = garde;
         }
@@ -592,20 +595,20 @@
             const box = $('x-list');
             let d;
             try { d = await api('/roots/explore?path=' + encodeURIComponent(path || '')); }
-            catch (e) { box.replaceChildren(el('div', 'vide', refus(e) ? 'Session administrateur requise.' : e.message)); return; }
+            catch (e) { box.replaceChildren(el('div', 'vide', refus(e) ? T("m.session_admin2", "Session administrateur requise.") : e.message)); return; }
             if (!d || !Array.isArray(d.entries)) { box.replaceChildren(el('div', 'vide', '—')); return; }
             rx.path = d.path; rx.parent = d.parent; $('x-crumb').textContent = d.path;
             box.replaceChildren();
-            if (!d.entries.length) box.appendChild(el('div', 'vide', 'Aucun sous-répertoire.'));
+            if (!d.entries.length) box.appendChild(el('div', 'vide', T("m.aucun_sous_rep", "Aucun sous-répertoire.")));
             d.entries.forEach(x => {
                 const r = el('div', 'xrow ' + (x.interdit ? 'ko' : 'ok') + (rx.choix === x.path ? ' on' : ''));
                 const nm = el('span', 'nm', (x.interdit ? '⛔ ' : '📁 ') + x.name);
-                if (x.interdit) nm.appendChild(el('span', 'rz', 'interdit — ' + x.raison));
-                else { nm.dataset.ouvrir = x.path; nm.title = 'Double-clic : ouvrir'; }
+                if (x.interdit) nm.appendChild(el('span', 'rz', T("m.interdit", "interdit — {r}", { r: x.raison })));
+                else { nm.dataset.ouvrir = x.path; nm.title = T("m.dblclic", "Double-clic : ouvrir"); }
                 r.appendChild(nm);
                 const c = el('span');
                 if (x.racine) c.appendChild(pill('racine', 'ok'));
-                else if (!x.interdit) { const b = el('button', 'btn sm', 'Choisir'); b.type = 'button'; b.dataset.choisir = x.path; b.dataset.nom = x.name; c.appendChild(b); }
+                else if (!x.interdit) { const b = el('button', 'btn sm', T("m.choisir", "Choisir")); b.type = 'button'; b.dataset.choisir = x.path; b.dataset.nom = x.name; c.appendChild(b); }
                 r.appendChild(c); box.appendChild(r);
             });
             annoncer();
@@ -621,16 +624,16 @@
         $('x-add').addEventListener('click', async () => {
             if (!rx.choix) return;
             const label = $('x-label').value.trim(), rw = $('x-rw').checked;
-            if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,31}$/.test(label)) { retourR(false, 'Étiquette : lettres, chiffres, espace . _ - (32 au plus).'); return; }
-            if (!arme($('x-add'), 'Déclarer ' + rx.choix + (rw ? ' en ÉCRITURE : copies et partages pourront y écrire.' : ' en lecture seule.') + ' Cliquez « Confirmer ? ».')) return;
-            try { await api('/roots/add', { method: 'POST', headers: hdrs(), body: JSON.stringify({ label, path: rx.choix, rw }) }); retourR(true, 'Racine « ' + label + ' » déclarée.'); rx.choix = null; $('x-add').disabled = true; $('x-choix').textContent = 'aucun répertoire choisi'; $('x-label').value = ''; await refresh(); explorer(rx.path); }
-            catch (e) { retourR(false, refus(e) ? 'Session administrateur requise.' : e.message); }
+            if (!/^[A-Za-z0-9][A-Za-z0-9 _.-]{0,31}$/.test(label)) { retourR(false, T("m.etiquette_regle", "Étiquette : lettres, chiffres, espace . _ - (32 au plus).")); return; }
+            if (!arme($('x-add'), (rw ? T("m.declarer_rw", "Déclarer {p} en ÉCRITURE : copies et partages pourront y écrire. Cliquez « Confirmer ? ».", { p: rx.choix }) : T("m.declarer_ro", "Déclarer {p} en lecture seule. Cliquez « Confirmer ? ».", { p: rx.choix })))) return;
+            try { await api('/roots/add', { method: 'POST', headers: hdrs(), body: JSON.stringify({ label, path: rx.choix, rw }) }); retourR(true, T("m.racine_declaree", "Racine « {l} » déclarée.", { l: label })); rx.choix = null; $('x-add').disabled = true; $('x-choix').textContent = T("m.aucun_choix", "aucun répertoire choisi"); $('x-label').value = ''; await refresh(); explorer(rx.path); }
+            catch (e) { retourR(false, refus(e) ? T("m.session_admin2", "Session administrateur requise.") : e.message); }
         });
         $('racines').addEventListener('click', async ev => {
             const b = ev.target.closest('[data-retirer]'); if (!b) return;
-            if (!arme(b, 'Retirer « ' + b.dataset.retirer + ' » : les fichiers restent, ils cessent seulement d\'être accessibles d\'ici. Cliquez « Confirmer ? ».')) return;
-            try { await api('/roots/delete', { method: 'POST', headers: hdrs(), body: JSON.stringify({ label: b.dataset.retirer }) }); retourR(true, 'Racine retirée.'); await refresh(); explorer(rx.path); }
-            catch (e) { retourR(false, refus(e) ? 'Session administrateur requise.' : e.message); }
+            if (!arme(b, T("m.retirer_racine", "Retirer « {l} » : les fichiers restent, ils cessent seulement d’être accessibles d’ici. Cliquez « Confirmer ? ».", { l: b.dataset.retirer }))) return;
+            try { await api('/roots/delete', { method: 'POST', headers: hdrs(), body: JSON.stringify({ label: b.dataset.retirer }) }); retourR(true, T("m.racine_retiree", "Racine retirée.")); await refresh(); explorer(rx.path); }
+            catch (e) { retourR(false, refus(e) ? T("m.session_admin2", "Session administrateur requise.") : e.message); }
         });
         $('refresh').addEventListener('click', refresh);
 
@@ -641,14 +644,16 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        refresh().then(() => {
-            // setRoot et non browse : sans racine mémorisée, les flèches resteraient inertes au chargement.
-            const s = $('src-sel').value, t = $('dst-sel').value;
-            if (s) setRoot('src', s); else updateActions();
-            if (t) setRoot('dst', t);
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("media")).catch(() => {}).then(() => {
+            refresh().then(() => {
+                // setRoot et non browse : sans racine mémorisée, les flèches resteraient inertes au chargement.
+                const s = $('src-sel').value, t = $('dst-sel').value;
+                if (s) setRoot('src', s); else updateActions();
+                if (t) setRoot('dst', t);
+            });
+            loadJobs();
+            if (!DEMO) { chargerMontages(); explorer(''); }
         });
-        loadJobs();
-        if (!DEMO) { chargerMontages(); explorer(''); }
         // Pas d'actualisation onglet masqué, ni en démonstration.
         setInterval(() => { if (!document.hidden && !DEMO) refresh(); }, 15000);
         // File : 5 s pendant un transfert, 30 s sinon (#4297) ; un geste de copie relance loadJobs.

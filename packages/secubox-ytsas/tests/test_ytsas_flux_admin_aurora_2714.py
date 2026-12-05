@@ -52,7 +52,7 @@ def test_mode_d_emploi_exact():
 def test_tuiles_avec_infobulles_de_definition():
     for k in ("kCookies", "kListes", "kJs"):
         assert re.search(r'id="%s" title="[^"]{30,}"' % k, SRC), k
-    assert re.search(r'<div class="tuile vi" title="[^"]{20,}"><span class="l">yt-dlp', SRC)
+    assert re.search(r'<div class="tuile vi" title="[^"]{20,}"( data-i18n-attr="[^"]+")?><span class="l">yt-dlp', SRC)
 
 
 # ───────────────────────── vrai navigateur ─────────────────────────

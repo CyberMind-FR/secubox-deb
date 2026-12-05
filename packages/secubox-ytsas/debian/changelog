@@ -1,3 +1,9 @@
+secubox-ytsas (0.8.15-1~trixie1) trixie; urgency=medium
+
+  * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 14:20:00 +0100
+
 secubox-ytsas (0.8.14-1~trixie1) trixie; urgency=medium
 
   * Commentaires de ytsas-routes.conf : le vhost companion n'est plus un proxy d'API mais une redirection (ref #3683). Aucun changement de comportement.

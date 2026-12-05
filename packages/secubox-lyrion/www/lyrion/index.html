@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Lyrion</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -94,57 +95,57 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>
-                <div><h1>Lyrion</h1><small>Serveur de musique en LXC — administration</small></div>
+                <div><h1>Lyrion</h1><small data-i18n="sous_titre">Serveur de musique en LXC — administration</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a class="btn prim" id="ouvrir" href="#" target="_blank" rel="noopener" hidden>▶ Ouvrir Lyrion ↗</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a class="btn prim" id="ouvrir" href="#" target="_blank" rel="noopener" hidden data-i18n="ouvrir">▶ Ouvrir Lyrion ↗</a><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cSante" title="Santé globale calculée par lyrionctl : sain si le conteneur, le démon Lyrion et l’API hôte tournent ; dégradé si le conteneur existe et l’un des deux démons tourne ; hors service sinon."><span class="l">Santé</span><span class="v petit" id="tSante">—</span><span class="s">conteneur, démon, API</span></div>
-            <div class="tuile" id="cLxc" title="État du conteneur LXC qui héberge le serveur Lyrion."><span class="l">Conteneur</span><span class="v petit" id="tLxc">—</span><span class="s" id="sLxc">LXC</span></div>
-            <div class="tuile cy" title="Lecteurs (Squeezebox, Squeezelite…) actuellement connectés au serveur."><span class="l">Lecteurs</span><span class="v" id="tJoueurs">—</span><span class="s">connectés</span></div>
-            <div class="tuile cy" title="Titre en cours de lecture sur le premier lecteur allumé en lecture ; « Au repos » si rien ne joue."><span class="l">Lecture</span><span class="v petit" id="tLecture">—</span><span class="s" id="sLecture">en cours</span></div>
-            <div class="tuile cy" title="Médiathèque externe liée en lecture seule dans le conteneur Lyrion."><span class="l">Médiathèque externe</span><span class="v petit" id="tMedia">—</span><span class="s" id="sMedia">lecture seule</span></div>
-            <div class="tuile cy" title="Version du module d’administration (pas celle du serveur Lyrion)."><span class="l">Module</span><span class="v petit" id="tVersion">—</span><span class="s">secubox-lyrion</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile" id="cSante" data-i18n-attr="title:tuile.sante.t" title="Santé globale calculée par lyrionctl : sain si le conteneur, le démon Lyrion et l’API hôte tournent ; dégradé si le conteneur existe et l’un des deux démons tourne ; hors service sinon."><span class="l" data-i18n="tuile.sante">Santé</span><span class="v petit" id="tSante">—</span><span class="s" data-i18n="tuile.sante.s">conteneur, démon, API</span></div>
+            <div class="tuile" id="cLxc" data-i18n-attr="title:tuile.lxc.t" title="État du conteneur LXC qui héberge le serveur Lyrion."><span class="l" data-i18n="tuile.lxc">Conteneur</span><span class="v petit" id="tLxc">—</span><span class="s" id="sLxc">LXC</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.joueurs.t" title="Lecteurs (Squeezebox, Squeezelite…) actuellement connectés au serveur."><span class="l" data-i18n="tuile.joueurs">Lecteurs</span><span class="v" id="tJoueurs">—</span><span class="s" data-i18n="tuile.joueurs.s">connectés</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.lecture.t" title="Titre en cours de lecture sur le premier lecteur allumé en lecture ; « Au repos » si rien ne joue."><span class="l" data-i18n="tuile.lecture">Lecture</span><span class="v petit" id="tLecture">—</span><span class="s" id="sLecture" data-i18n="tuile.lecture.s">en cours</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.media.t" title="Médiathèque externe liée en lecture seule dans le conteneur Lyrion."><span class="l" data-i18n="pan.media">Médiathèque externe</span><span class="v petit" id="tMedia">—</span><span class="s" id="sMedia" data-i18n="media.ro">lecture seule</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.module.t" title="Version du module d’administration (pas celle du serveur Lyrion)."><span class="l" data-i18n="tuile.module">Module</span><span class="v petit" id="tVersion">—</span><span class="s">secubox-lyrion</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Composants</h3>
-                <div class="tab"><table><thead><tr><th>Composant</th><th>État</th><th>Détail</th></tr></thead><tbody id="bComp"></tbody></table></div></div>
-            <div class="pan"><h3>Accès</h3>
-                <div class="tab"><table><thead><tr><th>Portée</th><th>Adresse</th><th>Accès</th></tr></thead><tbody id="bAcces"></tbody></table></div>
-                <p class="note">Le serveur de musique est servi à la racine de son propre vhost : c’est la seule façon de charger les ressources absolues de son habillage Material.</p></div>
+            <div class="pan"><h3 data-i18n="pan.comp">Composants</h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.composant">Composant</th><th data-i18n="col.etat">État</th><th data-i18n="col.detail">Détail</th></tr></thead><tbody id="bComp"></tbody></table></div></div>
+            <div class="pan"><h3 data-i18n="pan.acces">Accès</h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.portee">Portée</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="pan.acces">Accès</th></tr></thead><tbody id="bAcces"></tbody></table></div>
+                <p class="note" data-i18n="note.acces">Le serveur de musique est servi à la racine de son propre vhost : c’est la seule façon de charger les ressources absolues de son habillage Material.</p></div>
 
-            <div class="pan large"><h3>Lecteurs connectés <i id="nJoueurs"></i></h3>
+            <div class="pan large"><h3><span data-i18n="pan.joueurs">Lecteurs connectés</span> <i id="nJoueurs"></i></h3>
                 <div id="rJoueurs" class="retour" hidden></div>
                 <div id="listeJoueurs"></div>
-                <p class="note">Les lecteurs matériels se connectent en TCP/UDP 3483 (DNAT du LAN vers le conteneur). Zéro lecteur signifie le plus souvent un autre segment L2 où la découverte par diffusion ne passe pas : renseigner l’adresse du serveur sur l’appareil, ou passer le point d’accès Wi-Fi en pont. L’API ne fournit pas le volume courant d’un lecteur : le curseur n’affiche une valeur qu’après avoir été déplacé.</p></div>
+                <p class="note" data-i18n="note.joueurs">Les lecteurs matériels se connectent en TCP/UDP 3483 (DNAT du LAN vers le conteneur). Zéro lecteur signifie le plus souvent un autre segment L2 où la découverte par diffusion ne passe pas : renseigner l’adresse du serveur sur l’appareil, ou passer le point d’accès Wi-Fi en pont. L’API ne fournit pas le volume courant d’un lecteur : le curseur n’affiche une valeur qu’après avoir été déplacé.</p></div>
 
-            <div class="pan"><h3>Actions</h3>
+            <div class="pan"><h3 data-i18n="pan.actions">Actions</h3>
                 <div id="rAct" class="retour" hidden></div>
                 <div id="cAct" class="conf" hidden></div>
-                <div class="actions"><button class="btn prim" id="rescan" type="button">Réindexer la médiathèque</button></div>
-                <p class="note">« Réindexer » demande à Lyrion de rafraîchir sa base : utile après l’ajout de fichiers sous <span class="mono">/data/music/</span>. L’analyse tourne en arrière-plan et peut durer plusieurs minutes ; la page n’en suit pas l’avancement.</p></div>
+                <div class="actions"><button class="btn prim" id="rescan" type="button" data-i18n="rescan">Réindexer la médiathèque</button></div>
+                <p class="note"><span data-i18n="note.rescan.1">« Réindexer » demande à Lyrion de rafraîchir sa base : utile après l’ajout de fichiers sous</span> <span class="mono">/data/music/</span><span data-i18n="note.rescan.2">. L’analyse tourne en arrière-plan et peut durer plusieurs minutes ; la page n’en suit pas l’avancement.</span></p></div>
 
-            <div class="pan"><h3>Lecture en cours</h3>
-                <dl class="kv"><dt>Titre</dt><dd id="kTitre">—</dd><dt>Artiste</dt><dd id="kArtiste">—</dd><dt>Album</dt><dd id="kAlbum">—</dd><dt>Lecteur</dt><dd id="kLecteur">—</dd></dl></div>
+            <div class="pan"><h3 data-i18n="pan.now">Lecture en cours</h3>
+                <dl class="kv"><dt data-i18n="kv.titre">Titre</dt><dd id="kTitre">—</dd><dt data-i18n="kv.artiste">Artiste</dt><dd id="kArtiste">—</dd><dt>Album</dt><dd id="kAlbum">—</dd><dt data-i18n="kv.lecteur">Lecteur</dt><dd id="kLecteur">—</dd></dl></div>
 
-            <div class="pan large"><h3>Médiathèque externe <i id="nMedia"></i></h3>
+            <div class="pan large"><h3><span data-i18n="pan.media">Médiathèque externe</span> <i id="nMedia"></i></h3>
                 <div id="rMedia" class="retour" hidden></div>
                 <div id="cMedia" class="conf" hidden></div>
-                <dl class="kv" style="margin-bottom:8px"><dt>Montée</dt><dd id="kMonte">—</dd></dl>
-                <div class="actions" id="aDemonter" hidden style="margin-bottom:8px"><button class="btn danger sm" id="demonter" type="button">Démonter et réindexer</button></div>
-                <div class="tab"><table><thead><tr><th>Dossier</th><th>Chemin</th><th>Fichiers audio</th><th>Action</th></tr></thead><tbody id="bCand"></tbody></table></div>
+                <dl class="kv" style="margin-bottom:8px"><dt data-i18n="kv.montee">Montée</dt><dd id="kMonte">—</dd></dl>
+                <div class="actions" id="aDemonter" hidden style="margin-bottom:8px"><button class="btn danger sm" id="demonter" type="button" data-i18n="demonter">Démonter et réindexer</button></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.dossier">Dossier</th><th data-i18n="col.chemin">Chemin</th><th data-i18n="col.audio">Fichiers audio</th><th data-i18n="col.action">Action</th></tr></thead><tbody id="bCand"></tbody></table></div>
                 <div id="bloqDev" hidden>
-                    <h3 style="margin:12px 0 6px">Périphériques non montés</h3>
-                    <div class="tab"><table><thead><tr><th>Périphérique</th><th>Nom</th><th>Taille</th><th>Système</th><th>Amovible</th></tr></thead><tbody id="bDev"></tbody></table></div>
-                    <p class="note">Ces périphériques demandent d’abord un montage sur l’hôte ; cette page ne le propose pas.</p>
+                    <h3 style="margin:12px 0 6px" data-i18n="pan.dev">Périphériques non montés</h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.periph">Périphérique</th><th data-i18n="col.nom">Nom</th><th data-i18n="col.taille">Taille</th><th data-i18n="col.systeme">Système</th><th data-i18n="col.amovible">Amovible</th></tr></thead><tbody id="bDev"></tbody></table></div>
+                    <p class="note" data-i18n="note.dev">Ces périphériques demandent d’abord un montage sur l’hôte ; cette page ne le propose pas.</p>
                 </div>
-                <p class="note">SecuBox détecte les points de montage externes (sous <span class="mono">/media</span>, <span class="mono">/mnt</span>, <span class="mono">/data/external</span> et supports amovibles) qui contiennent des fichiers audio. Rien n’est monté sans votre confirmation : « Monter » lie le dossier en <b>lecture seule</b> dans le conteneur Lyrion, puis une réindexation est déclenchée.</p></div>
+                <p class="note"><span data-i18n="note.media.1">SecuBox détecte les points de montage externes (sous</span> <span class="mono">/media</span>, <span class="mono">/mnt</span>, <span class="mono">/data/external</span> <span data-i18n="note.media.2">et supports amovibles) qui contiennent des fichiers audio. Rien n’est monté sans votre confirmation : « Monter » lie le dossier en</span> <b data-i18n="media.ro">lecture seule</b> <span data-i18n="note.media.3">dans le conteneur Lyrion, puis une réindexation est déclenchée.</span></p></div>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -155,6 +156,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/lyrion';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -184,9 +187,9 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
-            if (res.statut === 401 || res.statut === 403) return 'session requise (HTTP ' + res.statut + ')';
-            return (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable');
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
+            if (res.statut === 401 || res.statut === 403) return T("session.http", "session requise (HTTP {s})", { s: res.statut });
+            return (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable"));
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function vide(tb, cols, msg) { const tr = el('tr'); const td = el('td', 'vide', msg); td.colSpan = cols; tr.appendChild(td); tb.appendChild(tr); }
@@ -195,7 +198,7 @@
         function demander(zone, message, action) {
             const z = $(zone); z.replaceChildren(); CONFIRM = { zone };
             z.appendChild(el('span', null, message));
-            const ok = el('button', 'btn danger sm', 'Confirmer'), non = el('button', 'btn sm', 'Annuler');
+            const ok = el('button', 'btn danger sm', T("confirmer", "Confirmer")), non = el('button', 'btn sm', T("annuler", "Annuler"));
             ok.type = non.type = 'button';
             const clore = () => { CONFIRM = null; z.hidden = true; z.replaceChildren(); annoncer(); };
             ok.addEventListener('click', () => { clore(); action(); });
@@ -232,16 +235,16 @@
                 catch (e) { if (e.statut === 401 || e.statut === 403) session = false; else ERREURS.push(nom + ' : ' + e.message); return null; }
             };
             [ST, COMP, ACC, NOW, JOUEURS, MEDIA, VER] = await Promise.all([
-                essai('état', '/status'), essai('composants', '/components'), essai('accès', '/access'), essai('lecture en cours', '/now-playing'),
-                essai('lecteurs', '/players'), essai('médiathèque', '/medialib'), essai('version', '/version')]);
+                essai(T("src.etat", "état"), '/status'), essai(T("src.comp", "composants"), '/components'), essai(T("src.acces", "accès"), '/access'), essai(T("src.now", "lecture en cours"), '/now-playing'),
+                essai(T("src.joueurs", "lecteurs"), '/players'), essai(T("src.media", "médiathèque"), '/medialib'), essai('version', '/version')]);
             SESSION_OK = session;
-            $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = new Date().toLocaleTimeString(LOCALE());
             rendre();
         }
 
         function urlSure(u) { return typeof u === 'string' && /^https?:\/\//i.test(u) ? u : ''; }
-        const ETAT = { running: ['ok', 'EN MARCHE'], stopped: ['hors', 'ARRÊTÉ'], absent: ['hors', 'ABSENT'] };
-        function etatComp(s) { const k = String(s || '').toLowerCase(); return ETAT[k] || ['att', k ? k.toUpperCase() : '—']; }
+        const ETAT = () => ({ running: ['ok', T("comp.running", "EN MARCHE")], stopped: ['hors', T("comp.stopped", "ARRÊTÉ")], absent: ['hors', T("comp.absent", "ABSENT")] });
+        function etatComp(s) { const k = String(s || '').toLowerCase(); return ETAT()[k] || ['att', k ? k.toUpperCase() : '—']; }
 
         function tuile(id, valeur, classe) {
             $(id).textContent = valeur;
@@ -250,16 +253,16 @@
 
         function rendre() {
             $('demo').hidden = !DEMO; $('session').hidden = SESSION_OK;
-            const er = $('erreur'); er.hidden = !ERREURS.length; er.textContent = ERREURS.length ? 'Lecture incomplète — ' + ERREURS.join(' ; ') : '';
+            const er = $('erreur'); er.hidden = !ERREURS.length; er.textContent = ERREURS.length ? T("lecture.incomplete", "Lecture incomplète — {liste}", { liste: ERREURS.join(' ; ') }) : '';
 
             // Santé
             const etat = $('etat');
             const gl = ST && ST.overall ? String(ST.overall).toLowerCase() : null;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; tuile('tSante', '—', 'cy'); }
-            else if (gl === 'green') { etat.className = 'actif'; etat.textContent = 'SAIN'; tuile('tSante', 'Sain', 'ok'); }
-            else if (gl === 'yellow') { etat.className = 'actif att'; etat.textContent = 'DÉGRADÉ'; tuile('tSante', 'Dégradé', 'att'); }
-            else if (gl) { etat.className = 'actif hors'; etat.textContent = 'HORS SERVICE'; tuile('tSante', 'Hors service', 'hors'); }
-            else { etat.className = 'actif neutre'; etat.textContent = 'ÉTAT INCONNU'; tuile('tSante', '—', 'cy'); }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); tuile('tSante', '—', 'cy'); }
+            else if (gl === 'green') { etat.className = 'actif'; etat.textContent = T("etat.sain", "SAIN"); tuile('tSante', T("sante.sain", "Sain"), 'ok'); }
+            else if (gl === 'yellow') { etat.className = 'actif att'; etat.textContent = T("etat.degrade", "DÉGRADÉ"); tuile('tSante', T("sante.degrade", "Dégradé"), 'att'); }
+            else if (gl) { etat.className = 'actif hors'; etat.textContent = T("etat.hs", "HORS SERVICE"); tuile('tSante', T("sante.hs", "Hors service"), 'hors'); }
+            else { etat.className = 'actif neutre'; etat.textContent = T("etat.inconnu", "ÉTAT INCONNU"); tuile('tSante', '—', 'cy'); }
             $('tVersion').textContent = tiret((ST && ST.version) || (VER && VER.version));
 
             // Composants
@@ -269,7 +272,7 @@
             if (lxc) { const [cl, tx] = etatComp(lxc.state); tuile('tLxc', tx, cl === 'ok' ? 'ok' : cl); $('sLxc').textContent = tiret(lxc.detail); }
             else { tuile('tLxc', '—', 'cy'); $('sLxc').textContent = 'LXC'; }
             if (!comps) vide(bc, 3, '—');
-            else if (!comps.length) vide(bc, 3, 'Aucun composant déclaré.');
+            else if (!comps.length) vide(bc, 3, T("vide.comp", "Aucun composant déclaré."));
             else comps.forEach(c => {
                 const tr = el('tr'), [cl, tx] = etatComp(c.state);
                 tr.appendChild(el('td', 'mono', tiret(c.name)));
@@ -281,9 +284,9 @@
             // Accès
             const ba = $('bAcces'); ba.replaceChildren();
             const acces = ACC && Array.isArray(ACC.access) ? ACC.access : null;
-            if (!acces) vide(ba, 3, '—'); else if (!acces.length) vide(ba, 3, 'Aucun accès déclaré.');
+            if (!acces) vide(ba, 3, '—'); else if (!acces.length) vide(ba, 3, T("vide.acces", "Aucun accès déclaré."));
             else acces.forEach(a => {
-                const tr = el('tr'); tr.appendChild(el('td', null, a.scope === 'public' ? 'Public' : a.scope === 'lan' ? 'LAN' : tiret(a.scope)));
+                const tr = el('tr'); tr.appendChild(el('td', null, a.scope === 'public' ? T("portee.public", "Public") : a.scope === 'lan' ? 'LAN' : tiret(a.scope)));
                 const td = el('td'), u = urlSure(a.url);
                 if (u) { const l = el('a', 'lien mono', u); l.href = u; l.target = '_blank'; l.rel = 'noopener'; td.appendChild(l); } else td.textContent = tiret(a.url);
                 tr.appendChild(td); tr.appendChild(el('td', null, tiret(a.auth))); ba.appendChild(tr);
@@ -296,22 +299,22 @@
             // Lecture en cours
             const np = NOW && typeof NOW === 'object' ? NOW : null;
             const joue = !!(np && np.title);
-            $('kTitre').textContent = np ? (joue ? np.title : 'Au repos') : '—';
+            $('kTitre').textContent = np ? (joue ? np.title : T("repos", "Au repos")) : '—';
             $('kArtiste').textContent = joue ? tiret(np.artist) : '—'; $('kAlbum').textContent = joue ? tiret(np.album) : '—'; $('kLecteur').textContent = joue ? tiret(np.player) : '—';
-            if (np) { tuile('tLecture', joue ? np.title : 'Au repos', joue ? 'ok' : 'cy'); $('sLecture').textContent = joue ? tiret(np.artist) : 'rien ne joue'; }
-            else { tuile('tLecture', '—', 'cy'); $('sLecture').textContent = 'en cours'; }
+            if (np) { tuile('tLecture', joue ? np.title : T("repos", "Au repos"), joue ? 'ok' : 'cy'); $('sLecture').textContent = joue ? tiret(np.artist) : T("rien_ne_joue", "rien ne joue"); }
+            else { tuile('tLecture', '—', 'cy'); $('sLecture').textContent = T("tuile.lecture.s", "en cours"); }
 
             // Lecteurs
             const liste = Array.isArray(JOUEURS && JOUEURS.players) ? JOUEURS.players : null;
             tuile('tJoueurs', liste ? String(liste.length) : '—', 'cy');
-            $('nJoueurs').textContent = liste ? liste.length + ' connecté(s)' : '';
+            $('nJoueurs').textContent = liste ? T("n.connectes", "{n} connecté(s)", { n: liste.length }) : '';
             rendreJoueurs(liste);
 
             // Médiathèque
             const m = MEDIA && typeof MEDIA === 'object' ? MEDIA : null;
-            if (!m) { tuile('tMedia', '—', 'cy'); $('sMedia').textContent = 'lecture seule'; }
-            else if (m.external) { tuile('tMedia', m.mounted ? 'Montée' : 'Configurée', m.mounted ? 'ok' : 'att'); $('sMedia').textContent = m.mounted ? m.external : 'liée en configuration seulement : ' + m.external; }
-            else { tuile('tMedia', 'Aucune', 'cy'); $('sMedia').textContent = 'rien de monté'; }
+            if (!m) { tuile('tMedia', '—', 'cy'); $('sMedia').textContent = T("media.ro", "lecture seule"); }
+            else if (m.external) { tuile('tMedia', m.mounted ? T("media.montee", "Montée") : T("media.configuree", "Configurée"), m.mounted ? 'ok' : 'att'); $('sMedia').textContent = m.mounted ? m.external : T("media.config_seule", "liée en configuration seulement : {chemin}", { chemin: m.external }); }
+            else { tuile('tMedia', T("media.aucune", "Aucune"), 'cy'); $('sMedia').textContent = T("media.rien", "rien de monté"); }
             rendreMedia(m);
             annoncer();
         }
@@ -319,7 +322,7 @@
         function rendreJoueurs(liste) {
             const zone = $('listeJoueurs'); zone.replaceChildren();
             if (!liste) { zone.appendChild(el('div', 'vide', '—')); return; }
-            if (!liste.length) { zone.appendChild(el('div', 'vide', 'Aucun lecteur connecté — voir la note ci-dessous.')); return; }
+            if (!liste.length) { zone.appendChild(el('div', 'vide', T("vide.joueurs", "Aucun lecteur connecté — voir la note ci-dessous."))); return; }
             liste.forEach(p => {
                 const pid = String(p.id || '');
                 const boite = el('div', 'joueur');
@@ -328,11 +331,11 @@
                 tete.appendChild(el('span', 'meta mono', tiret(p.model) + ' · ' + tiret(p.ip)));
                 const lab = el('label'), ck = el('input'); ck.type = 'checkbox'; ck.checked = !!p.power;
                 ck.addEventListener('change', () => commande(pid, 'power', { on: ck.checked }, true));
-                lab.appendChild(ck); lab.appendChild(document.createTextNode('allumé')); tete.appendChild(lab);
+                lab.appendChild(ck); lab.appendChild(document.createTextNode(T("allume", "allumé"))); tete.appendChild(lab);
                 boite.appendChild(tete);
 
                 const ctl = el('div', 'jctl');
-                [['prev', '⏮', 'Précédent'], ['play', '▶', 'Lecture'], ['pause', '⏸', 'Pause'], ['stop', '⏹', 'Arrêt'], ['next', '⏭', 'Suivant']].forEach(([verbe, sym, titre]) => {
+                [['prev', '⏮', T("pb.prev", "Précédent")], ['play', '▶', T("pb.play", "Lecture")], ['pause', '⏸', T("pb.pause", "Pause")], ['stop', '⏹', T("pb.stop", "Arrêt")], ['next', '⏭', T("pb.next", "Suivant")]].forEach(([verbe, sym, titre]) => {
                     const b = el('button', 'pb', sym); b.type = 'button'; b.title = titre; b.setAttribute('aria-label', titre + ' — ' + tiret(p.name));
                     b.addEventListener('click', () => commande(pid, 'action/' + verbe, undefined, false));
                     ctl.appendChild(b);
@@ -340,18 +343,18 @@
                 // Volume courant inconnu de l'API : « — » tant que l'utilisateur n'a pas bougé le curseur.
                 const vol = el('label', 'vol'), cur = el('input'), sortie = el('output', null, '—');
                 vol.appendChild(document.createTextNode('Volume'));
-                cur.type = 'range'; cur.min = 0; cur.max = 100; cur.value = 50; cur.setAttribute('aria-label', 'Volume — ' + tiret(p.name)); cur.title = 'Volume (valeur courante non fournie par l’API)';
+                cur.type = 'range'; cur.min = 0; cur.max = 100; cur.value = 50; cur.setAttribute('aria-label', 'Volume — ' + tiret(p.name)); cur.title = T("vol.t", "Volume (valeur courante non fournie par l’API)");
                 cur.addEventListener('input', () => { sortie.textContent = cur.value; });
                 cur.addEventListener('change', () => commande(pid, 'volume', { level: Number(cur.value) }, false));
                 vol.appendChild(cur); vol.appendChild(sortie); ctl.appendChild(vol);
                 const autres = liste.filter(o => o.id !== p.id);
                 if (autres.length) {
-                    const sel = el('select'); sel.setAttribute('aria-label', 'Synchroniser avec — ' + tiret(p.name));
-                    const o0 = el('option', null, 'synchroniser avec…'); o0.value = ''; sel.appendChild(o0);
+                    const sel = el('select'); sel.setAttribute('aria-label', T("sync.aria", "Synchroniser avec — {nom}", { nom: tiret(p.name) }));
+                    const o0 = el('option', null, T("sync.option", "synchroniser avec…")); o0.value = ''; sel.appendChild(o0);
                     autres.forEach(o => { const op = el('option', null, tiret(o.name)); op.value = String(o.id || ''); sel.appendChild(op); });
                     sel.addEventListener('change', () => { if (sel.value) { const t = sel.value; sel.value = ''; commande(pid, 'sync', { target: t }, true); } });
                     ctl.appendChild(sel);
-                    const un = el('button', 'pb', '⛓✕'); un.type = 'button'; un.title = 'Désynchroniser'; un.setAttribute('aria-label', 'Désynchroniser — ' + tiret(p.name));
+                    const un = el('button', 'pb', '⛓✕'); un.type = 'button'; un.title = T("desync", "Désynchroniser"); un.setAttribute('aria-label', T("desync.aria", "Désynchroniser — {nom}", { nom: tiret(p.name) }));
                     un.addEventListener('click', () => commande(pid, 'action/unsync', undefined, true));
                     ctl.appendChild(un);
                 }
@@ -364,22 +367,22 @@
         async function commande(pid, chemin, corps, recharge) {
             const r = await ecrire('/player/' + encodeURIComponent(pid) + '/' + chemin, corps === undefined ? {} : corps);
             if (r.ok) { if (recharge) charger(); }
-            else { retour('rJoueurs', false, 'Commande refusée : ' + detail(r)); if (recharge) rendre(); }
+            else { retour('rJoueurs', false, T("ko.commande", "Commande refusée : {d}", { d: detail(r) })); if (recharge) rendre(); }
         }
 
         function rendreMedia(m) {
             const bc = $('bCand'); bc.replaceChildren();
-            $('kMonte').textContent = m ? (m.external ? m.external + (m.mounted ? ' — montée' : ' — configurée seulement (non montée)') : 'aucune médiathèque externe') : '—';
+            $('kMonte').textContent = m ? (m.external ? m.external + (m.mounted ? T("kv.montee_suf", " — montée") : T("kv.config_suf", " — configurée seulement (non montée)")) : T("kv.aucune", "aucune médiathèque externe")) : '—';
             $('aDemonter').hidden = !(m && m.external);
             const cands = m && Array.isArray(m.candidates) ? m.candidates : null;
-            $('nMedia').textContent = cands ? cands.length + ' candidat(s)' : '';
+            $('nMedia').textContent = cands ? T("n.candidats", "{n} candidat(s)", { n: cands.length }) : '';
             if (!cands) vide(bc, 4, '—');
-            else if (!cands.length) vide(bc, 4, 'Aucun candidat détecté (branchez un support ou vérifiez /media, /mnt, /data/external).');
+            else if (!cands.length) vide(bc, 4, T("vide.cand", "Aucun candidat détecté (branchez un support ou vérifiez /media, /mnt, /data/external)."));
             else cands.forEach(c => {
                 const tr = el('tr'); tr.appendChild(el('td', null, tiret(c.label))); tr.appendChild(el('td', 'mono', tiret(c.path))); tr.appendChild(el('td', null, tiret(c.audio_files)));
                 const td = el('td', 'act');
-                if (m.external === c.path) td.appendChild(pastille('ok', 'MONTÉE'));
-                else { const b = el('button', 'btn prim sm', 'Monter'); b.type = 'button'; b.addEventListener('click', () => monter(String(c.path || ''))); td.appendChild(b); }
+                if (m.external === c.path) td.appendChild(pastille('ok', T("pill.montee", "MONTÉE")));
+                else { const b = el('button', 'btn prim sm', T("monter", "Monter")); b.type = 'button'; b.addEventListener('click', () => monter(String(c.path || ''))); td.appendChild(b); }
                 tr.appendChild(td); bc.appendChild(tr);
             });
             const bd = $('bDev'); bd.replaceChildren();
@@ -387,29 +390,29 @@
             $('bloqDev').hidden = !devs.length;
             devs.forEach(d => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(d.device))); tr.appendChild(el('td', null, tiret(d.label))); tr.appendChild(el('td', null, tiret(d.size)));
-                tr.appendChild(el('td', null, tiret(d.fstype))); tr.appendChild(el('td', null, d.removable === true ? 'oui' : d.removable === false ? 'non' : '—')); bd.appendChild(tr);
+                tr.appendChild(el('td', null, tiret(d.fstype))); tr.appendChild(el('td', null, d.removable === true ? T("oui", "oui") : d.removable === false ? T("non", "non") : '—')); bd.appendChild(tr);
             });
         }
 
         function monter(path) {
             if (!path) return;
-            demander('cMedia', 'Monter « ' + path + ' » en lecture seule dans le conteneur Lyrion, puis réindexer la médiathèque ?', async () => {
+            demander('cMedia', T("q.monter", "Monter « {chemin} » en lecture seule dans le conteneur Lyrion, puis réindexer la médiathèque ?", { chemin: path }), async () => {
                 const r = await ecrire('/medialib/mount', { path });
-                if (r.ok && !(r.data && r.data.ok === false)) { retour('rMedia', true, 'Médiathèque montée : ' + path + ' (réindexation demandée).'); charger(); }
-                else retour('rMedia', false, 'Échec du montage : ' + ((r.data && r.data.error) || detail(r)));
+                if (r.ok && !(r.data && r.data.ok === false)) { retour('rMedia', true, T("ok.monte", "Médiathèque montée : {chemin} (réindexation demandée).", { chemin: path })); charger(); }
+                else retour('rMedia', false, T("ko.montage", "Échec du montage : {d}", { d: (r.data && r.data.error) || detail(r) }));
             });
         }
-        $('demonter').addEventListener('click', () => demander('cMedia', 'Démonter la médiathèque externe et réindexer ?', async () => {
+        $('demonter').addEventListener('click', () => demander('cMedia', T("q.demonter", "Démonter la médiathèque externe et réindexer ?"), async () => {
             const r = await ecrire('/medialib/unmount', {});
-            if (r.ok && !(r.data && r.data.ok === false)) { retour('rMedia', true, 'Médiathèque démontée (réindexation demandée).'); charger(); }
-            else retour('rMedia', false, 'Échec du démontage : ' + ((r.data && r.data.error) || detail(r)));
+            if (r.ok && !(r.data && r.data.ok === false)) { retour('rMedia', true, T("ok.demonte", "Médiathèque démontée (réindexation demandée).")); charger(); }
+            else retour('rMedia', false, T("ko.demontage", "Échec du démontage : {d}", { d: (r.data && r.data.error) || detail(r) }));
         }));
-        $('rescan').addEventListener('click', () => demander('cAct', 'Lancer une réindexation de la médiathèque Lyrion ? Elle peut durer plusieurs minutes sur une grosse bibliothèque.', async () => {
+        $('rescan').addEventListener('click', () => demander('cAct', T("q.rescan", "Lancer une réindexation de la médiathèque Lyrion ? Elle peut durer plusieurs minutes sur une grosse bibliothèque."), async () => {
             const b = $('rescan'); b.disabled = true;
             const r = await ecrire('/rescan', {});
             b.disabled = false;
-            if (r.ok) retour('rAct', true, 'Réindexation demandée (accusé de réception de l’API ; le déroulement n’est pas suivi).');
-            else retour('rAct', false, 'Échec : ' + detail(r));
+            if (r.ok) retour('rAct', true, T("ok.rescan", "Réindexation demandée (accusé de réception de l’API ; le déroulement n’est pas suivi)."));
+            else retour('rAct', false, T("ko.echec", "Échec : {d}", { d: detail(r) }));
         }));
         $('rafraichir').addEventListener('click', charger);
 
@@ -420,7 +423,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("lyrion").catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation onglet masqué, en démonstration, pendant une confirmation, ni pendant
         // qu'on manipule un lecteur (curseur, case, liste) : le rendu écraserait le geste.
         setInterval(() => {

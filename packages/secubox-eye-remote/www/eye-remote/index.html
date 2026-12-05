@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Eye Remote</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -85,74 +86,74 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                <div><h1>Eye Remote</h1><small>Écran déporté USB, métriques du Pi Zero et console série</small></div>
+                <div><h1>Eye Remote</h1><small data-i18n="idx.sous_titre">Écran déporté USB, métriques du Pi Zero et console série</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="idx.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="info" id="session" hidden><span data-i18n="idx.session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connexion">Se connecter</a></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cLiaison" title="Liaison USB avec le Pi Zero (Eye Remote) : sonde de santé de l’API Eye Remote, relevée toutes les 10 secondes."><span class="l">Liaison</span><span class="v" id="tLiaison">—</span><span class="s">interface usb0</span></div>
-            <div class="tuile cy" id="cCpu" title="Charge du processeur du Pi Zero W, en pourcentage."><span class="l">CPU du Pi</span><span class="v" id="tCpu">—</span><span class="s">pourcentage</span></div>
-            <div class="tuile cy" id="cMem" title="Mémoire vive utilisée sur le Pi Zero W, en pourcentage."><span class="l">RAM du Pi</span><span class="v" id="tMem">—</span><span class="s">pourcentage</span></div>
-            <div class="tuile cy" id="cTemp" title="Température du processeur du Pi Zero W. Au-delà de 50 °C : attention, au-delà de 70 °C : critique."><span class="l">Température</span><span class="v" id="tTemp">—</span><span class="s">°C, processeur</span></div>
-            <div class="tuile cy" id="cDisque" title="Occupation du disque (carte SD) du Pi Zero W, en pourcentage."><span class="l">Disque du Pi</span><span class="v" id="tDisque">—</span><span class="s">carte SD</span></div>
-            <div class="tuile cy" title="Temps écoulé depuis le dernier démarrage du Pi Zero W."><span class="l">Disponibilité</span><span class="v long" id="tUptime">—</span><span class="s">depuis le démarrage</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" id="cLiaison" title="Liaison USB avec le Pi Zero (Eye Remote) : sonde de santé de l’API Eye Remote, relevée toutes les 10 secondes." data-i18n-attr="title:idx.t.liaison.aide"><span class="l" data-i18n="idx.t.liaison">Liaison</span><span class="v" id="tLiaison">—</span><span class="s" data-i18n="idx.t.liaison.s">interface usb0</span></div>
+            <div class="tuile cy" id="cCpu" title="Charge du processeur du Pi Zero W, en pourcentage." data-i18n-attr="title:idx.t.cpu.aide"><span class="l" data-i18n="idx.t.cpu">CPU du Pi</span><span class="v" id="tCpu">—</span><span class="s" data-i18n="idx.t.pourcentage">pourcentage</span></div>
+            <div class="tuile cy" id="cMem" title="Mémoire vive utilisée sur le Pi Zero W, en pourcentage." data-i18n-attr="title:idx.t.ram.aide"><span class="l" data-i18n="idx.t.ram">RAM du Pi</span><span class="v" id="tMem">—</span><span class="s" data-i18n="idx.t.pourcentage">pourcentage</span></div>
+            <div class="tuile cy" id="cTemp" title="Température du processeur du Pi Zero W. Au-delà de 50 °C : attention, au-delà de 70 °C : critique." data-i18n-attr="title:idx.t.temp.aide"><span class="l" data-i18n="idx.t.temp">Température</span><span class="v" id="tTemp">—</span><span class="s" data-i18n="idx.t.temp.s">°C, processeur</span></div>
+            <div class="tuile cy" id="cDisque" title="Occupation du disque (carte SD) du Pi Zero W, en pourcentage." data-i18n-attr="title:idx.t.disque.aide"><span class="l" data-i18n="idx.t.disque">Disque du Pi</span><span class="v" id="tDisque">—</span><span class="s" data-i18n="idx.t.disque.s">carte SD</span></div>
+            <div class="tuile cy" title="Temps écoulé depuis le dernier démarrage du Pi Zero W." data-i18n-attr="title:idx.t.dispo.aide"><span class="l" data-i18n="idx.t.dispo">Disponibilité</span><span class="v long" id="tUptime">—</span><span class="s" data-i18n="idx.t.dispo.s">depuis le démarrage</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Liaison USB <i>GET /health</i></h3>
+            <div class="pan"><h3><span data-i18n="idx.pan.liaison">Liaison USB</span> <i>GET /health</i></h3>
                 <div class="liaison">
                     <div class="puce on"><b>MOCHAbin</b><span>10.55.0.1</span></div>
                     <span class="trait" id="trait">⟷</span>
                     <div class="puce" id="puceGadget"><b id="piNom">Pi Zero W</b><span id="piIp">10.55.0.2</span></div>
                 </div>
                 <dl class="kv">
-                    <dt>Statut</dt><dd id="statut">—</dd>
-                    <dt>Interface</dt><dd class="mono">usb0</dd>
-                    <dt>Dernier relevé</dt><dd id="dernier">—</dd>
+                    <dt data-i18n="idx.kv.statut">Statut</dt><dd id="statut">—</dd>
+                    <dt data-i18n="idx.kv.interface">Interface</dt><dd class="mono">usb0</dd>
+                    <dt data-i18n="idx.kv.dernier">Dernier relevé</dt><dd id="dernier">—</dd>
                 </dl>
-                <p class="note">Les adresses 10.55.0.1 et 10.55.0.2 sont les adresses fixes de la liaison USB (elles ne sont pas relevées).</p>
+                <p class="note" data-i18n="idx.note.adresses">Les adresses 10.55.0.1 et 10.55.0.2 sont les adresses fixes de la liaison USB (elles ne sont pas relevées).</p>
             </div>
 
-            <div class="pan"><h3>Mesures du Pi Zero <i>GET /metrics</i></h3>
+            <div class="pan"><h3><span data-i18n="idx.pan.mesures">Mesures du Pi Zero</span> <i>GET /metrics</i></h3>
                 <div class="jauges" id="jaugesPi"></div>
                 <dl class="kv">
-                    <dt>Disponibilité</dt><dd id="piUptime">—</dd>
-                    <dt>Disque</dt><dd id="piDisque">—</dd>
-                    <dt>Charge (1 min)</dt><dd id="piCharge">—</dd>
-                    <dt>Nom d’hôte</dt><dd id="piHote">—</dd>
+                    <dt data-i18n="idx.kv.dispo">Disponibilité</dt><dd id="piUptime">—</dd>
+                    <dt data-i18n="idx.kv.disque">Disque</dt><dd id="piDisque">—</dd>
+                    <dt data-i18n="idx.kv.charge">Charge (1 min)</dt><dd id="piCharge">—</dd>
+                    <dt data-i18n="idx.kv.hote">Nom d’hôte</dt><dd id="piHote">—</dd>
                 </dl>
             </div>
 
-            <div class="pan"><h3>Écran rond virtuel — MOCHAbin <i>GET /api/v1/hub/dashboard</i></h3>
+            <div class="pan"><h3><span data-i18n="idx.pan.rond">Écran rond virtuel — MOCHAbin</span> <i>GET /api/v1/hub/dashboard</i></h3>
                 <div class="anneaux">
-                    <svg viewBox="0 0 320 320" role="img" aria-label="Six anneaux de mesure : CPU, RAM, disque, charge, température, signal" id="rond"></svg>
+                    <svg viewBox="0 0 320 320" role="img" aria-label="Six anneaux de mesure : CPU, RAM, disque, charge, température, signal" data-i18n-attr="aria-label:idx.rond.aide" id="rond"></svg>
                     <div class="legende" id="legende"></div>
                 </div>
                 <div class="etatrond" id="etatRond">—</div>
                 <div class="jauges" id="jaugesMb"></div>
                 <dl class="kv">
-                    <dt>Nom d’hôte</dt><dd id="mbHote">—</dd>
-                    <dt>Disponibilité</dt><dd id="mbUptime">—</dd>
-                    <dt>Noyau</dt><dd id="mbKernel" class="mono">—</dd>
+                    <dt data-i18n="idx.kv.hote">Nom d’hôte</dt><dd id="mbHote">—</dd>
+                    <dt data-i18n="idx.kv.dispo">Disponibilité</dt><dd id="mbUptime">—</dd>
+                    <dt data-i18n="idx.kv.noyau">Noyau</dt><dd id="mbKernel" class="mono">—</dd>
                 </dl>
-                <div class="barres" id="sparkCpu" title="Historique du CPU de la box, relevé par cette page depuis son ouverture (20 points au plus)."></div>
-                <div class="barres" id="sparkMem" title="Historique de la mémoire de la box, relevé par cette page depuis son ouverture (20 points au plus)."></div>
-                <p class="note">Anneaux : AUTH = CPU, WALL = RAM, BOOT = disque, MIND = charge (pleine à 4), ROOT = température (35 à 85 °C), MESH = signal radio (−90 à −20 dB). Les barres montrent l’historique de cette session de page, pas celui de la box.</p>
+                <div class="barres" id="sparkCpu" data-i18n-attr="title:idx.spark.cpu" title="Historique du CPU de la box, relevé par cette page depuis son ouverture (20 points au plus)."></div>
+                <div class="barres" id="sparkMem" data-i18n-attr="title:idx.spark.mem" title="Historique de la mémoire de la box, relevé par cette page depuis son ouverture (20 points au plus)."></div>
+                <p class="note" data-i18n="idx.note.anneaux">Anneaux : AUTH = CPU, WALL = RAM, BOOT = disque, MIND = charge (pleine à 4), ROOT = température (35 à 85 °C), MESH = signal radio (−90 à −20 dB). Les barres montrent l’historique de cette session de page, pas celui de la box.</p>
             </div>
 
-            <div class="pan"><h3>Console série</h3>
+            <div class="pan"><h3 data-i18n="idx.pan.console">Console série</h3>
                 <dl class="kv">
-                    <dt>Périphérique</dt><dd class="mono">/dev/ttyACM0</dd>
-                    <dt>Vitesse</dt><dd>115200 bauds</dd>
+                    <dt data-i18n="idx.kv.peripherique">Périphérique</dt><dd class="mono">/dev/ttyACM0</dd>
+                    <dt data-i18n="idx.kv.vitesse">Vitesse</dt><dd>115200 bauds</dd>
                 </dl>
-                <div style="margin-top:10px"><a class="btn prim" id="lienTerm" href="/eye-remote/terminal.html" target="_blank" rel="noopener">Ouvrir le terminal</a></div>
+                <div style="margin-top:10px"><a class="btn prim" id="lienTerm" href="/eye-remote/terminal.html" target="_blank" rel="noopener" data-i18n="idx.ouvrir_terminal">Ouvrir le terminal</a></div>
             </div>
 
-            <div class="pan"><h3>Commandes rapides</h3>
+            <div class="pan"><h3 data-i18n="idx.pan.commandes">Commandes rapides</h3>
                 <div class="cmds">
                     <code>ssh pi@10.55.0.2</code>
                     <code>screen /dev/ttyACM0 115200</code>
@@ -160,7 +161,7 @@
                     <code>systemctl restart pizero-metrics</code>
                     <code>sudo reboot <em># Pi Zero</em></code>
                 </div>
-                <p class="note">Exemples à copier dans un terminal : la page n’exécute rien.</p>
+                <p class="note" data-i18n="idx.note.commandes">Exemples à copier dans un terminal : la page n’exécute rien.</p>
             </div>
         </div>
     </div></div></main>
@@ -170,6 +171,8 @@
         if (EMB) document.body.classList.add('emb');
         if (!EMB && !DEMO) { try { const sj = document.createElement('script'); sj.src = '/shared/sidebar.js'; document.head.appendChild(sj); } catch (e) { /* menu absent : la page reste utilisable */ } }
         const API = '/api/v1/eye-remote';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const SVGNS = 'http://www.w3.org/2000/svg';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -205,12 +208,12 @@
             return d;
         }
         const ANNEAUX = [
-            { nom: 'AUTH', mesure: 'CPU', couleur: '#ff7a45', cle: 'cpu', r: 143 },
-            { nom: 'WALL', mesure: 'RAM', couleur: '#ffb02e', cle: 'mem', r: 126 },
-            { nom: 'BOOT', mesure: 'Disque', couleur: '#ff4d5e', cle: 'disk', r: 109 },
-            { nom: 'MIND', mesure: 'Charge', couleur: '#a78bfa', cle: 'load', r: 92 },
-            { nom: 'ROOT', mesure: 'Température', couleur: '#2ecc71', cle: 'temp', r: 75 },
-            { nom: 'MESH', mesure: 'Signal', couleur: '#29b6f6', cle: 'net', r: 58 }
+            { nom: 'AUTH', mesure: () => 'CPU', couleur: '#ff7a45', cle: 'cpu', r: 143 },
+            { nom: 'WALL', mesure: () => 'RAM', couleur: '#ffb02e', cle: 'mem', r: 126 },
+            { nom: 'BOOT', mesure: () => T("idx.m.disque", "Disque"), couleur: '#ff4d5e', cle: 'disk', r: 109 },
+            { nom: 'MIND', mesure: () => T("idx.m.charge", "Charge"), couleur: '#a78bfa', cle: 'load', r: 92 },
+            { nom: 'ROOT', mesure: () => T("idx.m.temp", "Température"), couleur: '#2ecc71', cle: 'temp', r: 75 },
+            { nom: 'MESH', mesure: () => T("idx.m.signal", "Signal"), couleur: '#29b6f6', cle: 'net', r: 58 }
         ];
         function fraction(cle, v) {
             if (num(v) === null) return 0;
@@ -237,7 +240,7 @@
             const l = $('legende'); l.replaceChildren();
             ANNEAUX.forEach(a => {
                 const d = el('div'); const p = el('i'); p.style.background = a.couleur; d.appendChild(p);
-                d.appendChild(el('b', '', a.nom)); d.appendChild(el('span', '', a.mesure + ' ' + texteMesure(a.cle, m ? m[a.cle] : null)));
+                d.appendChild(el('b', '', a.nom)); d.appendChild(el('span', '', a.mesure() + ' ' + texteMesure(a.cle, m ? m[a.cle] : null)));
                 l.appendChild(d);
             });
         }
@@ -253,18 +256,18 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (EN_LIGNE === null) { etat.className = 'actif neutre'; etat.textContent = 'Vérification…'; }
-            else if (EN_LIGNE) { etat.className = 'actif'; etat.textContent = 'CONNECTÉ'; }
-            else { etat.className = 'actif hors'; etat.textContent = 'DÉCONNECTÉ'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (EN_LIGNE === null) { etat.className = 'actif neutre'; etat.textContent = T("idx.verification", "Vérification…"); }
+            else if (EN_LIGNE) { etat.className = 'actif'; etat.textContent = T("idx.etat.connecte", "CONNECTÉ"); }
+            else { etat.className = 'actif hors'; etat.textContent = T("idx.etat.deconnecte", "DÉCONNECTÉ"); }
 
             const online = EN_LIGNE === true && SESSION_OK;
-            $('tLiaison').textContent = EN_LIGNE === null || !SESSION_OK ? '—' : online ? 'Connectée' : 'Coupée';
+            $('tLiaison').textContent = EN_LIGNE === null || !SESSION_OK ? '—' : online ? T("idx.liaison.connectee", "Connectée") : T("idx.liaison.coupee", "Coupée");
             $('cLiaison').className = 'tuile ' + (EN_LIGNE === null || !SESSION_OK ? 'cy' : online ? 'ok' : 'hors');
             $('tLiaison').classList.add('long');
             $('trait').className = 'trait' + (online ? ' on' : '');
             $('puceGadget').className = 'puce' + (online ? ' on' : '');
-            $('statut').textContent = EN_LIGNE === null || !SESSION_OK ? '—' : online ? 'Connecté' : 'Déconnecté';
+            $('statut').textContent = EN_LIGNE === null || !SESSION_OK ? '—' : online ? T("idx.statut.connecte", "Connecté") : T("idx.statut.deconnecte", "Déconnecté");
 
             const p = PI || {};
             const cpu = num(p.cpu_percent), mem = num(p.mem_percent), temp = num(p.cpu_temp), dsk = num(p.disk_percent), up = num(p.uptime_seconds), ld = num(p.load_1m);
@@ -277,7 +280,7 @@
             const jp = $('jaugesPi'); jp.replaceChildren();
             jp.appendChild(jauge('CPU', pct(cpu), cpu, classeJauge(cpu)));
             jp.appendChild(jauge('RAM', pct(mem), mem, classeJauge(mem)));
-            jp.appendChild(jauge('Température', temp === null ? '—' : Math.round(temp) + '°', temp === null ? null : Math.min(100, temp), classeJauge(temp, true)));
+            jp.appendChild(jauge(T("idx.m.temp", "Température"), temp === null ? '—' : Math.round(temp) + '°', temp === null ? null : Math.min(100, temp), classeJauge(temp, true)));
             $('piUptime').textContent = dureeCourte(up);
             $('piDisque').textContent = pct(dsk);
             $('piCharge').textContent = ld === null ? '—' : ld.toFixed(2);
@@ -294,7 +297,7 @@
             if (!m || m.cpu === null || m.mem === null || m.disk === null) { er.textContent = '—'; er.style.color = ''; }
             else {
                 const mx = Math.max(m.cpu, m.mem, m.disk);
-                er.textContent = mx > 80 ? '▲ CRITIQUE' : mx > 50 ? '● ATTENTION' : '● NOMINAL';
+                er.textContent = mx > 80 ? T("idx.rond.critique", "▲ CRITIQUE") : mx > 50 ? T("idx.rond.attention", "● ATTENTION") : T("idx.rond.nominal", "● NOMINAL");
                 er.style.color = mx > 80 ? 'var(--rouge)' : mx > 50 ? 'var(--orange)' : 'var(--vert)';
             }
             const jm = $('jaugesMb'); jm.replaceChildren();
@@ -302,8 +305,8 @@
             const cj = v => v === null ? '' : (v > 80 ? 'bad' : v > 50 ? 'warn' : 'good');
             jm.appendChild(jauge('CPU', m ? pct(m.cpu) : '—', m ? m.cpu : null, m ? cj(m.cpu) : ''));
             jm.appendChild(jauge('RAM', m ? pct(m.mem) : '—', m ? m.mem : null, m ? cj(m.mem) : ''));
-            jm.appendChild(jauge('Disque', m ? pct(m.disk) : '—', m ? m.disk : null, m ? cj(m.disk) : ''));
-            jm.appendChild(jauge('Charge', m && m.load !== null ? m.load.toFixed(1) : '—', m && m.load !== null ? Math.min(100, m.load / 4 * 100) : null, cl));
+            jm.appendChild(jauge(T("idx.m.disque", "Disque"), m ? pct(m.disk) : '—', m ? m.disk : null, m ? cj(m.disk) : ''));
+            jm.appendChild(jauge(T("idx.m.charge", "Charge"), m && m.load !== null ? m.load.toFixed(1) : '—', m && m.load !== null ? Math.min(100, m.load / 4 * 100) : null, cl));
             $('mbHote').textContent = mb && mb.hostname ? String(mb.hostname) : '—';
             $('mbUptime').textContent = mb && mb.uptime ? String(mb.uptime) : '—';
             $('mbKernel').textContent = mb && mb.kernel ? String(mb.kernel) : '—';
@@ -323,11 +326,11 @@
             MB = { cpu_percent: 18, memory_percent: 46, disk_percent: 61, load_avg: [0.7, 0.6, 0.5], hostname: 'mochabin-demo', uptime: '12 j 4 h', kernel: '6.1.0-demo-arm64', cpu_temp: 49, wifi_rssi: -58 };
             [17, 21, 19, 24, 22, 18].forEach(v => empiler(HIST.cpu, v)); [44, 45, 45, 47, 46, 46].forEach(v => empiler(HIST.mem, v));
         }
-        function majHorloge() { const t = new Date().toLocaleTimeString('fr-FR'); $('dernier').textContent = t; $('maj').textContent = 'Relevé ' + t; }
+        function majHorloge() { const t = new Date().toLocaleTimeString(LOCALE()); $('dernier').textContent = t; $('maj').textContent = T("releve", "Relevé {heure}", { heure: t }); }
 
         async function chargerPi() {
             if (DEMO) { demoPi(); rendre(); return; }
-            const btn = $('rafraichir'); btn.disabled = true; btn.textContent = 'Vérification…';
+            const btn = $('rafraichir'); btn.disabled = true; btn.textContent = T("idx.verification", "Vérification…");
             let refus = false;
             try {
                 const h = await lire(API + '/health');
@@ -338,7 +341,7 @@
                 try { PI = await lire(API + '/metrics'); } catch (e) { if (e.statut === 401 || e.statut === 403) refus = true; }
             }
             SESSION_OK = !refus; CHARGE = true;
-            btn.disabled = false; btn.textContent = '⟳ Actualiser';
+            btn.disabled = false; btn.textContent = T("bouton.actualiser", "⟳ Actualiser");
             majHorloge(); rendre();
         }
         async function chargerBox() {
@@ -360,13 +363,15 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        rendre();
-        if (DEMO) { demoMb(); }
-        tout();
-        if (!DEMO) {
-            setInterval(() => { if (!document.hidden) chargerPi(); }, 10000);
-            setInterval(() => { if (!document.hidden) chargerBox(); }, 5000);
-        }
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("eye-remote")).catch(() => { /* catalogue absent : français */ }).then(() => {
+            rendre();
+            if (DEMO) { demoMb(); }
+            tout();
+            if (!DEMO) {
+                setInterval(() => { if (!document.hidden) chargerPi(); }, 10000);
+                setInterval(() => { if (!document.hidden) chargerBox(); }, 5000);
+            }
+        });
     </script>
 </body>
 </html>

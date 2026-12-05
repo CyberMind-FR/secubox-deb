@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Filtrage de contenus</title>
+    <title data-i18n="titre">SecuBox — Filtrage de contenus</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -89,96 +90,98 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(41,182,246,.14)"/><path d="M9 12l2 2 4-4"/></svg>
-                <div><b>Filtrage de contenus</b><small id="subline">Observation par catégorie, profils par appareil</small></div>
+                <div><b data-i18n="entete">Filtrage de contenus</b><small id="subline" data-i18n="sous_titre">Observation par catégorie, profils par appareil</small></div>
             </div>
-            <span class="actif inc" id="mode-pastille">LECTURE…</span>
+            <span class="actif inc" id="mode-pastille" data-i18n="etat.lecture">LECTURE…</span>
             <div class="droite"><span id="heure"></span>
-                <button class="btn" id="btn-refresh">⟳ Actualiser</button>
-                <button class="btn primary" id="btn-sync">⬇ Synchroniser les listes</button></div>
+                <button class="btn" id="btn-refresh" data-i18n="bouton.actualiser">⟳ Actualiser</button>
+                <button class="btn primary" id="btn-sync" data-i18n="bouton.sync">⬇ Synchroniser les listes</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div id="confirmation" role="alertdialog" aria-label="Confirmation" hidden></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div id="confirmation" role="alertdialog" aria-label="Confirmation" data-i18n-attr="aria-label:confirm.titre" hidden></div>
 
         <div class="bandeau" id="bandeau-observe">
-            <strong>Lecture de l'état du filtrage…</strong>
-            Limites connues : un résolveur DoH, un VPN ou une adresse IP directe contournent un filtre DNS, et les requêtes de la box elle-même
-            ne sont pas comptées.
+            <strong data-i18n="bandeau.lecture">Lecture de l'état du filtrage…</strong>
+            <span data-i18n="bandeau.limites">Limites connues : un résolveur DoH, un VPN ou une adresse IP directe contournent un filtre DNS, et les requêtes de la box elle-même ne sont pas comptées.</span>
         </div>
 
         <div class="tabs" id="onglets">
-            <button class="tab active" data-onglet="observation">Observation</button>
-            <button class="tab" data-onglet="profils">Profils</button>
-            <button class="tab" data-onglet="appareils">Appareils</button>
-            <button class="tab" data-onglet="appliquer">Appliquer</button>
+            <button class="tab active" data-onglet="observation" data-i18n="onglet.observation">Observation</button>
+            <button class="tab" data-onglet="profils" data-i18n="onglet.profils">Profils</button>
+            <button class="tab" data-onglet="appareils" data-i18n="onglet.appareils">Appareils</button>
+            <button class="tab" data-onglet="appliquer" data-i18n="onglet.appliquer">Appliquer</button>
         </div>
 
         <section class="onglet" id="onglet-observation">
             <div class="tuiles" id="cartes"></div>
             <div class="grille g2">
-                <div class="pan"><h3>Répartition <i>requêtes classées, 7 jours</i></h3><div id="graph-anneau"></div></div>
-                <div class="pan"><h3>Bloqué et observé <i>par catégorie</i></h3><div id="graph-barres"></div></div>
+                <div class="pan"><h3><span data-i18n="pan.repartition">Répartition</span> <i data-i18n="pan.repartition.i">requêtes classées, 7 jours</i></h3><div id="graph-anneau"></div></div>
+                <div class="pan"><h3><span data-i18n="pan.bloque">Bloqué et observé</span> <i data-i18n="pan.bloque.i">par catégorie</i></h3><div id="graph-barres"></div></div>
             </div>
             <div class="grille g2">
-                <div class="pan"><h3>Appareils les plus filtrés <i>bloqué / classé, 7 jours</i></h3><div id="top-appareils"><div class="vide">—</div></div></div>
-                <div class="pan"><h3>Domaines les plus vus</h3>
-                    <label class="note" for="cat-select">Catégorie </label><select id="cat-select"></select>
+                <div class="pan"><h3><span data-i18n="pan.top_appareils">Appareils les plus filtrés</span> <i data-i18n="pan.top_appareils.i">bloqué / classé, 7 jours</i></h3><div id="top-appareils"><div class="vide">—</div></div></div>
+                <div class="pan"><h3 data-i18n="pan.domaines">Domaines les plus vus</h3>
+                    <label class="note" for="cat-select" data-i18n="champ.categorie">Catégorie </label><select id="cat-select"></select>
                     <ul class="top" id="top-domaines"></ul></div>
             </div>
             <div class="pan">
-                <h3>Aurait été bloqué, par appareil <i>7 jours</i></h3>
-                <div class="note" id="note-admin" style="display:none">🔒 Connexion administrateur requise pour le détail par appareil et par domaine.</div>
+                <h3><span data-i18n="pan.par_appareil">Aurait été bloqué, par appareil</span> <i data-i18n="pan.7j">7 jours</i></h3>
+                <div class="note" id="note-admin" style="display:none" data-i18n="admin.detail">🔒 Connexion administrateur requise pour le détail par appareil et par domaine.</div>
                 <div class="scroll"><table id="table-appareils" style="display:none">
-                    <thead><tr id="entete-appareils"><th>Appareil</th></tr></thead>
+                    <thead><tr id="entete-appareils"><th data-i18n="col.appareil">Appareil</th></tr></thead>
                     <tbody id="par-appareil"></tbody>
                 </table></div>
             </div>
             <div class="pan">
-                <h3>Listes publiques</h3>
-                <div class="note">Listes téléchargées à l'exécution, jamais livrées avec le paquet ; chaque licence est rappelée ci-dessous.</div>
+                <h3 data-i18n="pan.listes">Listes publiques</h3>
+                <div class="note" data-i18n="listes.note">Listes téléchargées à l'exécution, jamais livrées avec le paquet ; chaque licence est rappelée ci-dessous.</div>
                 <div id="listes"></div>
             </div>
         </section>
 
         <section class="onglet" id="onglet-profils" hidden>
-            <div class="note" id="note-admin-profils" style="display:none">🔒 Connexion administrateur requise pour gérer les profils.</div>
+            <div class="note" id="note-admin-profils" style="display:none" data-i18n="admin.profils">🔒 Connexion administrateur requise pour gérer les profils.</div>
             <div id="profils-liste" class="grille g2"></div>
             <div class="card" id="nouveau-profil">
-                <h3>➕ Nouveau profil</h3>
+                <h3 data-i18n="profil.nouveau">➕ Nouveau profil</h3>
                 <div class="ligne-champ">
-                    <label for="nouveau-nom">Nom</label><input type="text" id="nouveau-nom" maxlength="32" placeholder="ex. enfants">
-                    <label for="nouveau-modele">Modèle</label><select id="nouveau-modele"><option value="">(vide : tout en observe)</option></select>
-                    <button class="btn primary" id="btn-creer-profil">Créer</button>
+                    <label for="nouveau-nom" data-i18n="champ.nom">Nom</label><input type="text" id="nouveau-nom" maxlength="32" placeholder="ex. enfants" data-i18n-attr="placeholder:profil.nom.aide">
+                    <label for="nouveau-modele" data-i18n="champ.modele">Modèle</label><select id="nouveau-modele"><option value="" data-i18n="profil.modele.vide">(vide : tout en observe)</option></select>
+                    <button class="btn primary" id="btn-creer-profil" data-i18n="bouton.creer">Créer</button>
                 </div>
-                <div class="note">Un profil n'agit qu'après « Appliquer » (onglet Appliquer). « defaut » s'applique à tout appareil non assigné.</div>
+                <div class="note" data-i18n="profil.note">Un profil n'agit qu'après « Appliquer » (onglet Appliquer). « defaut » s'applique à tout appareil non assigné.</div>
             </div>
         </section>
 
         <section class="onglet" id="onglet-appareils" hidden>
-            <div class="note" id="note-admin-appareils" style="display:none">🔒 Connexion administrateur requise pour gérer les appareils.</div>
-            <div class="card"><h3>📱 Appareils assignés</h3><div id="appareils-assignes"></div></div>
-            <div class="card"><h3>🔎 Appareils vus récemment, non assignés</h3><div id="appareils-connus"></div>
-                <div class="note">Les appareils gérés par ad-guard (TV, streamers) gardent leur propre filtrage : webfilter ne s'y applique pas.</div></div>
+            <div class="note" id="note-admin-appareils" style="display:none" data-i18n="admin.appareils">🔒 Connexion administrateur requise pour gérer les appareils.</div>
+            <div class="card"><h3 data-i18n="appareils.assignes">📱 Appareils assignés</h3><div id="appareils-assignes"></div></div>
+            <div class="card"><h3 data-i18n="appareils.connus">🔎 Appareils vus récemment, non assignés</h3><div id="appareils-connus"></div>
+                <div class="note" data-i18n="appareils.note">Les appareils gérés par ad-guard (TV, streamers) gardent leur propre filtrage : webfilter ne s'y applique pas.</div></div>
         </section>
 
         <section class="onglet" id="onglet-appliquer" hidden>
-            <div class="note" id="note-admin-appliquer" style="display:none">🔒 Connexion administrateur requise pour appliquer les profils.</div>
+            <div class="note" id="note-admin-appliquer" style="display:none" data-i18n="admin.appliquer">🔒 Connexion administrateur requise pour appliquer les profils.</div>
             <div class="attente" id="appli-etat"></div>
             <div class="card">
-                <h3>⚙️ Application</h3>
+                <h3 data-i18n="appli.titre">⚙️ Application</h3>
                 <div id="appli-estimation" class="note"></div>
                 <div id="appli-dernier" class="note"></div>
-                <div class="ligne-champ"><button class="btn primary" id="btn-appliquer">▶ Appliquer maintenant</button>
-                    <span class="note">Sinon, les changements sont appliqués automatiquement à 4 h. Les changements de listes ne sont jamais appliqués avant.</span></div>
+                <div class="ligne-champ"><button class="btn primary" id="btn-appliquer" data-i18n="bouton.appliquer">▶ Appliquer maintenant</button>
+                    <span class="note" data-i18n="appli.note">Sinon, les changements sont appliqués automatiquement à 4 h. Les changements de listes ne sont jamais appliqués avant.</span></div>
             </div>
         </section>
     </div></div></main>
     <div class="toast" id="toast"></div>
-    <div class="errtoast" id="errtoast"><span class="texte"></span><button class="fermer" aria-label="Fermer">✕</button></div>
+    <div class="errtoast" id="errtoast"><span class="texte"></span><button class="fermer" aria-label="Fermer" data-i18n-attr="aria-label:bouton.fermer">✕</button></div>
     <script>
         const API_BASE = '/api/v1/webfilter';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const TIRET = '—';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+        const libelleCat = c => T('cat.' + c.id, c.libelle || c.id);     // libellé de l'API : clé construite sur l'identifiant, repli sur la valeur
 
         function el(tag, cls, texte) {                       // jamais d'innerHTML : tout ce qui vient de l'API est du TEXTE
             const e = document.createElement(tag);
@@ -186,7 +189,7 @@
             if (texte !== undefined && texte !== null) e.textContent = texte;
             return e;
         }
-        const fmt = n => (n === null || n === undefined) ? TIRET : Number(n).toLocaleString('fr-FR');
+        const fmt = n => (n === null || n === undefined) ? TIRET : Number(n).toLocaleString(LOCALE());
         const jour = ts => (ts === null || ts === undefined) ? TIRET : new Date(ts * 1000).toISOString().slice(0, 10);
 
         let timerToast = null;
@@ -212,7 +215,7 @@
             try {
                 r = await fetch(API_BASE + endpoint, { method: methode, headers: h, body: corps !== null ? JSON.stringify(corps) : undefined });
             } catch (e) {
-                return { ok: false, status: 0, data: { detail: 'réseau injoignable' } };
+                return { ok: false, status: 0, data: { detail: T("erreur.reseau", "réseau injoignable") } };
             }
             let data = {};
             try { data = await r.json(); } catch (e) { data = {}; }
@@ -223,22 +226,19 @@
             const b = $('bandeau-observe');
             b.replaceChildren();
             const pa = $('mode-pastille');
-            pa.textContent = mode === 'block' ? 'BLOCAGE ACTIF' : mode === 'observe' ? 'MODE OBSERVE' : 'ÉTAT INCONNU'; pa.className = 'actif' + (mode === 'block' ? '' : mode === 'observe' ? ' obs' : ' inc');
+            pa.textContent = mode === 'block' ? T("etat.blocage", "BLOCAGE ACTIF") : mode === 'observe' ? T("etat.observe", "MODE OBSERVE") : T("etat.inconnu", "ÉTAT INCONNU"); pa.className = 'actif' + (mode === 'block' ? '' : mode === 'observe' ? ' obs' : ' inc');
             if (mode === 'indisponible') {                         // /etat n'a pas répondu : on ne sait rien, et on ne sait pas pourquoi
-                b.append(el('strong', '', '❔ État du filtrage indisponible.'),
-                         " Le service n'a pas répondu : impossible de dire ce qui est bloqué en ce moment.");
+                b.append(el('strong', '', T("bandeau.indispo", "❔ État du filtrage indisponible.")),
+                         T("bandeau.indispo.texte", " Le service n'a pas répondu : impossible de dire ce qui est bloqué en ce moment."));
             } else if (mode !== 'block' && mode !== 'observe') {   // #3172 : configuration illisible par l'API — ne jamais affirmer « rien n'est bloqué »
-                b.append(el('strong', '', '❔ État du blocage inconnu.'),
-                         " L'API ne peut pas lire la configuration des profils : des catégories peuvent être bloquées sans que ce panneau le sache. " +
-                         'Les comptes ci-dessous restent ceux mesurés sur le DNS (rouge : bloqué).');
+                b.append(el('strong', '', T("bandeau.inconnu", "❔ État du blocage inconnu.")),
+                         T("bandeau.inconnu.texte", " L'API ne peut pas lire la configuration des profils : des catégories peuvent être bloquées sans que ce panneau le sache. Les comptes ci-dessous restent ceux mesurés sur le DNS (rouge : bloqué)."));
             } else if (mode === 'block') {
-                b.append(el('strong', '', '🛡️ Blocage actif sur certains profils.'),
-                         ' Les appareils assignés à un profil qui bloque une catégorie ne joignent plus ces sites ; les autres restent en observation (« aurait bloqué »). ' +
-                         'Limites connues : un résolveur DoH, un VPN ou une adresse IP directe contournent un filtre DNS, et les requêtes de la box ne sont pas comptées.');
+                b.append(el('strong', '', T("bandeau.blocage", "🛡️ Blocage actif sur certains profils.")),
+                         T("bandeau.blocage.texte", " Les appareils assignés à un profil qui bloque une catégorie ne joignent plus ces sites ; les autres restent en observation (« aurait bloqué »). Limites connues : un résolveur DoH, un VPN ou une adresse IP directe contournent un filtre DNS, et les requêtes de la box ne sont pas comptées."));
             } else {
-                b.append(el('strong', '', "👁️ Mode observe : rien n'est bloqué."),
-                         " Ce panneau montre ce que le filtrage de contenus aurait bloqué. Limites connues : un résolveur DoH, un VPN ou une adresse IP " +
-                         "directe contournent un filtre DNS, et les requêtes de la box elle-même ne sont pas comptées.");
+                b.append(el('strong', '', T("bandeau.observe", "👁️ Mode observe : rien n'est bloqué.")),
+                         T("bandeau.observe.texte", " Ce panneau montre ce que le filtrage de contenus aurait bloqué. Limites connues : un résolveur DoH, un VPN ou une adresse IP directe contournent un filtre DNS, et les requêtes de la box elle-même ne sont pas comptées."));
             }
         }
 
@@ -250,14 +250,14 @@
             for (const c of etat.categories || []) {
                 const carte = el('div', 'tuile'); carte.dataset.cat = c.id;
                 const haut = el('div', 'haut'); haut.append(icone(c.id));
-                const txt = el('div'); txt.append(el('div', 'l label', c.libelle), el('div', 'v value', fmt(c.requetes_7j))); haut.append(txt);
-                carte.append(haut, el('div', 's bloque', 'bloqué : ' + fmt(c.bloque_7j) + ' · mode ' + (c.mode || TIRET)));
+                const txt = el('div'); txt.append(el('div', 'l label', libelleCat(c)), el('div', 'v value', fmt(c.requetes_7j))); haut.append(txt);
+                carte.append(haut, el('div', 's bloque', T("carte.bloque", "bloqué : {n} · mode {mode}", {n: fmt(c.bloque_7j), mode: c.mode || TIRET})));
                 cartes.append(carte);
-                const o = el('option', '', c.libelle); o.value = c.id; sel.append(o);
+                const o = el('option', '', libelleCat(c)); o.value = c.id; sel.append(o);
                 for (const s of c.sources || []) {
                     const r = el('div', 'rangee'); r.dataset.source = s.nom;
-                    r.append(el('span', 'nom', s.nom), el('span', 'meta', fmt(s.n) + ' domaines'), el('span', 'meta', 'mise à jour : ' + jour(s.ts)),
-                             el('span', 'meta', 'licence : ' + (s.licence || TIRET)));
+                    r.append(el('span', 'nom', s.nom), el('span', 'meta', T("source.domaines", "{n} domaines", {n: fmt(s.n)})), el('span', 'meta', T("source.maj", "mise à jour : {date}", {date: jour(s.ts)})),
+                             el('span', 'meta', T("source.licence", "licence : {licence}", {licence: s.licence || TIRET})));
                     listes.append(r);
                 }
             }
@@ -269,7 +269,7 @@
             const noteAdmin = document.getElementById('note-admin'), table = document.getElementById('table-appareils');
             noteAdmin.style.display = 'none'; table.style.display = '';
             const entete = document.getElementById('entete-appareils');
-            entete.replaceChildren(el('th', '', 'Appareil'));
+            entete.replaceChildren(el('th', '', T("col.appareil", "Appareil")));
             for (const id of ids) entete.append(el('th', '', id));
             const corps = document.getElementById('par-appareil'); corps.replaceChildren();
             for (const [client, cats] of Object.entries(stats.par_client || {})) {
@@ -278,7 +278,7 @@
                 for (const id of ids) {
                     const td = el('td', '', fmt((cats || {})[id] || 0));
                     const bl = (((stats.par_client_decision || {})[client] || {})[id] || {}).bloque;
-                    if (bl) td.append(' ', el('span', 'bloque', '(' + fmt(bl) + ' bloqués)'));
+                    if (bl) td.append(' ', el('span', 'bloque', T("cellule.bloques", "({n} bloqués)", {n: fmt(bl)})));
                     tr.append(td);
                 }
                 corps.append(tr);
@@ -292,7 +292,7 @@
             document.getElementById('table-appareils').style.display = 'none';
             document.getElementById('par-appareil').replaceChildren();
             document.getElementById('top-domaines').replaceChildren();
-            $('top-appareils').replaceChildren(el('div', 'vide', 'Session requise.'));
+            $('top-appareils').replaceChildren(el('div', 'vide', T("session.requise", "Session requise.")));
             hauteur();
         }
 
@@ -302,23 +302,23 @@
             const r = await api('/categories/' + encodeURIComponent(cat) + '/domaines?jours=7&n=20');
             const ul = document.getElementById('top-domaines'); ul.replaceChildren();
             if (r.status === 401 || r.status === 403) { masquerAdmin(); return; }
-            if (!r.ok) { errorToast('Domaines indisponibles : ' + (r.data.detail || r.status)); return; }
+            if (!r.ok) { errorToast(T("erreur.domaines", "Domaines indisponibles : {detail}", {detail: r.data.detail || r.status})); return; }
             for (const d of r.data.domaines || []) {
                 const li = el('li'); li.append(el('span', '', d.domaine), el('span', 'meta', fmt(d.n))); ul.append(li);
             }
-            if (!(r.data.domaines || []).length) ul.append(el('li', '', 'Aucune requête classée sur 7 jours'));
+            if (!(r.data.domaines || []).length) ul.append(el('li', '', T("domaines.aucun", "Aucune requête classée sur 7 jours")));
             hauteur();
         }
 
         async function refresh() {
             const e = await api('/etat');
-            if (!e.ok) { rendreBandeau('indisponible'); errorToast('État indisponible : ' + (e.data.detail || e.status)); return; }   // #3172 : jamais « rien n'est bloqué » par défaut
+            if (!e.ok) { rendreBandeau('indisponible'); errorToast(T("erreur.etat", "État indisponible : {detail}", {detail: e.data.detail || e.status})); return; }   // #3172 : jamais « rien n'est bloqué » par défaut
             rendreBandeau(e.data.mode_global);
             const ids = rendreEtat(e.data);
             rendreGraphes(e.data);
             const s = await api('/stats?jours=7');
             if (s.status === 401 || s.status === 403) { masquerAdmin(); return; }
-            if (!s.ok) { errorToast('Statistiques indisponibles : ' + (s.data.detail || s.status)); return; }
+            if (!s.ok) { errorToast(T("erreur.stats", "Statistiques indisponibles : {detail}", {detail: s.data.detail || s.status})); return; }
             rendreAppareils(s.data, ids);
             await chargerDomaines();
         }
@@ -328,9 +328,9 @@
             b.disabled = true;
             try {
                 const r = await api('/sync', 'POST');
-                if (r.status === 401 || r.status === 403) errorToast('🔒 Connexion administrateur requise pour synchroniser les listes.');
-                else if (!r.ok) errorToast('Synchronisation refusée : ' + (r.data.detail || r.status));
-                else { toast('Synchronisation demandée : les listes se mettent à jour en arrière-plan.'); setTimeout(refresh, 15000); }
+                if (r.status === 401 || r.status === 403) errorToast(T("admin.sync", "🔒 Connexion administrateur requise pour synchroniser les listes."));
+                else if (!r.ok) errorToast(T("erreur.sync", "Synchronisation refusée : {detail}", {detail: r.data.detail || r.status}));
+                else { toast(T("sync.demandee", "Synchronisation demandée : les listes se mettent à jour en arrière-plan.")); setTimeout(refresh, 15000); }
             } finally { b.disabled = false; }
         }
 
@@ -353,8 +353,8 @@
 
         function modesEffectifs(prof, nom, exceptions) { return Object.assign({}, ((prof || {})[nom] || {}).categories || {}, exceptions || {}); }
         function nouveauxBlocages(avant, apres) { return Object.keys(apres).filter(c => apres[c] === 'block' && avant[c] !== 'block').sort(); }
-        function enregistrerOk(msg) { toast(msg + ' — à appliquer (onglet Appliquer).'); }
-        function echec(r, defaut) { errorToast(defaut + ' : ' + ((r.data && r.data.detail) || r.status)); }
+        function enregistrerOk(msg) { toast(T("enregistre.a_appliquer", "{msg} — à appliquer (onglet Appliquer).", {msg})); }
+        function echec(r, defaut) { errorToast(T("erreur.generique", "{quoi} : {detail}", {quoi: defaut, detail: (r.data && r.data.detail) || r.status})); }
 
         let modeles = {};
         async function chargerProfils() {
@@ -362,16 +362,16 @@
             const zone = $('profils-liste'); zone.replaceChildren();
             if (ADMIN(r)) { noteAdmin('profils', true); $('nouveau-profil').style.display = 'none'; return; }
             noteAdmin('profils', false); $('nouveau-profil').style.display = '';
-            if (!r.ok) { echec(r, 'Profils indisponibles'); return; }
+            if (!r.ok) { echec(r, T("erreur.profils", "Profils indisponibles")); return; }
             modeles = r.data.modeles || {};
-            const sel = $('nouveau-modele'); sel.replaceChildren(option('', '(vide : tout en observe)'));
+            const sel = $('nouveau-modele'); sel.replaceChildren(option('', T("profil.modele.vide", "(vide : tout en observe)")));
             for (const m of Object.keys(modeles)) sel.append(option(m, m));
             for (const [nom, prof] of Object.entries(r.data.profils || {})) zone.append(carteProfil(nom, prof));
         }
 
         function carteProfil(nom, prof) {
             const carte = el('div', 'card'); carte.dataset.profil = nom;
-            carte.append(el('h3', '', '🗂️ ' + nom + (nom === 'defaut' ? ' (tout appareil non assigné)' : '')));
+            carte.append(el('h3', '', '🗂️ ' + nom + (nom === 'defaut' ? T("profil.defaut", " (tout appareil non assigné)") : '')));
             const initial = Object.assign({}, prof.categories);
             for (const cat of Object.keys(prof.categories).sort()) {
                 const ligne = el('div', 'ligne-champ'); const s = selectMode(prof.categories[cat]);
@@ -379,40 +379,40 @@
                 ligne.append(el('label', '', cat), s); carte.append(ligne);
             }
             let autorise = (prof.autorise || []).slice();
-            const zoneAut = el('div'); const saisie = el('input'); saisie.type = 'text'; saisie.placeholder = 'domaine à autoriser';
+            const zoneAut = el('div'); const saisie = el('input'); saisie.type = 'text'; saisie.placeholder = T("profil.autoriser.aide", "domaine à autoriser");
             const dessiner = () => {
                 zoneAut.replaceChildren();
                 autorise.forEach((d, i) => {
-                    const puce = el('span', 'puce', d); const x = el('button', '', '✕'); x.title = 'Retirer';
+                    const puce = el('span', 'puce', d); const x = el('button', '', '✕'); x.title = T("bouton.retirer", "Retirer");
                     x.addEventListener('click', () => { autorise.splice(i, 1); dessiner(); });
                     puce.append(x); zoneAut.append(puce);
                 });
             };
             dessiner();
-            const ajout = el('button', 'btn', '+ Autoriser'); ajout.addEventListener('click', () => { const v = saisie.value.trim().toLowerCase(); if (v) { autorise.push(v); saisie.value = ''; dessiner(); } });
-            const lAut = el('div', 'ligne-champ'); lAut.append(el('label', '', 'Autorisés'), zoneAut); carte.append(lAut);
+            const ajout = el('button', 'btn', T("bouton.autoriser", "+ Autoriser")); ajout.addEventListener('click', () => { const v = saisie.value.trim().toLowerCase(); if (v) { autorise.push(v); saisie.value = ''; dessiner(); } });
+            const lAut = el('div', 'ligne-champ'); lAut.append(el('label', '', T("profil.autorises", "Autorisés")), zoneAut); carte.append(lAut);
             const bloqueInit = (prof.bloque || []).slice(), bloque = bloqueInit.slice();
-            const lBlo = el('div', 'ligne-champ'); lBlo.append(el('label', '', 'Toujours bloqués'), zoneBloques(bloque, 'domaine à bloquer, même en observe')); carte.append(lBlo);
+            const lBlo = el('div', 'ligne-champ'); lBlo.append(el('label', '', T("profil.toujours", "Toujours bloqués")), zoneBloques(bloque, T("profil.bloquer.aide", "domaine à bloquer, même en observe"))); carte.append(lBlo);
             const lSaisie = el('div', 'ligne-champ'); lSaisie.append(el('label', '', ''), saisie, ajout); carte.append(lSaisie);
             const actions = el('div', 'ligne-champ');
-            const enr = el('button', 'btn primary', 'Enregistrer'); enr.dataset.action = 'enregistrer-profil'; enr.dataset.profil = nom;
+            const enr = el('button', 'btn primary', T("bouton.enregistrer", "Enregistrer")); enr.dataset.action = 'enregistrer-profil'; enr.dataset.profil = nom;
             enr.addEventListener('click', async () => {
                 const categories = {};
                 carte.querySelectorAll('select[data-cat]').forEach(s => { categories[s.dataset.cat] = s.value; });
                 const nouveaux = Object.keys(categories).filter(c => categories[c] === 'block' && initial[c] !== 'block');
-                if (nouveaux.length && !await confirmer('Passer ' + nouveaux.join(', ') + ' en BLOCAGE pour le profil « ' + nom + ' » ? Les appareils de ce profil ne pourront plus joindre ces sites après l\'application.')) return;
+                if (nouveaux.length && !await confirmer(T("confirm.profil.blocage", "Passer {cats} en BLOCAGE pour le profil « {nom} » ? Les appareils de ce profil ne pourront plus joindre ces sites après l'application.", {cats: nouveaux.join(', '), nom}))) return;
                 const forces = ajoutes(bloqueInit, bloque);
-                if (forces.length && !await confirmer('Bloquer TOUJOURS ' + forces.join(', ') + ' pour le profil « ' + nom + ' » ? Ces domaines seront refusés même si leur catégorie est en observe.')) return;
+                if (forces.length && !await confirmer(T("confirm.profil.toujours", "Bloquer TOUJOURS {domaines} pour le profil « {nom} » ? Ces domaines seront refusés même si leur catégorie est en observe.", {domaines: forces.join(', '), nom}))) return;
                 const rr = await api('/profils', 'POST', avecBloque({ nom, categories, autorise }, bloque));
-                if (rr.ok) { enregistrerOk('Profil « ' + nom + ' » enregistré'); chargerProfils(); } else echec(rr, 'Profil refusé');
+                if (rr.ok) { enregistrerOk(T("profil.enregistre", "Profil « {nom} » enregistré", {nom})); chargerProfils(); } else echec(rr, T("erreur.profil", "Profil refusé"));
             });
             actions.append(enr);
             if (nom !== 'defaut') {
-                const sup = el('button', 'btn', 'Supprimer'); sup.dataset.action = 'supprimer-profil'; sup.dataset.profil = nom;
+                const sup = el('button', 'btn', T("bouton.supprimer", "Supprimer")); sup.dataset.action = 'supprimer-profil'; sup.dataset.profil = nom;
                 sup.addEventListener('click', async () => {
-                    if (!await confirmer('Supprimer le profil « ' + nom + ' » ?')) return;
+                    if (!await confirmer(T("confirm.profil.supprimer", "Supprimer le profil « {nom} » ?", {nom}))) return;
                     const rr = await api('/profils/' + encodeURIComponent(nom), 'DELETE');
-                    if (rr.ok) { enregistrerOk('Profil supprimé'); chargerProfils(); } else echec(rr, 'Suppression refusée');
+                    if (rr.ok) { enregistrerOk(T("profil.supprime", "Profil supprimé")); chargerProfils(); } else echec(rr, T("erreur.suppression", "Suppression refusée"));
                 });
                 actions.append(sup);
             }
@@ -422,12 +422,12 @@
 
         async function creerProfil() {
             const nom = $('nouveau-nom').value.trim(), m = $('nouveau-modele').value;
-            if (!nom) { errorToast('Donnez un nom au profil.'); return; }
+            if (!nom) { errorToast(T("erreur.nom", "Donnez un nom au profil.")); return; }
             const base = m && modeles[m] ? modeles[m] : { categories: {}, autorise: [], bloque: [] };
             const bloque = Object.keys(base.categories).filter(c => base.categories[c] === 'block');
-            if (bloque.length && !await confirmer('Ce profil bloquera ' + bloque.join(', ') + ' (BLOCAGE) une fois appliqué. Continuer ?')) return;
+            if (bloque.length && !await confirmer(T("confirm.creer", "Ce profil bloquera {cats} (BLOCAGE) une fois appliqué. Continuer ?", {cats: bloque.join(', ')}))) return;
             const r = await api('/profils', 'POST', avecBloque({ nom, categories: base.categories, autorise: base.autorise }, base.bloque));
-            if (r.ok) { $('nouveau-nom').value = ''; enregistrerOk('Profil « ' + nom + ' » créé'); chargerProfils(); } else echec(r, 'Création refusée');
+            if (r.ok) { $('nouveau-nom').value = ''; enregistrerOk(T("profil.cree", "Profil « {nom} » créé", {nom})); chargerProfils(); } else echec(r, T("erreur.creation", "Création refusée"));
         }
 
         async function chargerAppareils() {
@@ -435,26 +435,26 @@
             const zA = $('appareils-assignes'), zC = $('appareils-connus'); zA.replaceChildren(); zC.replaceChildren();
             if (ADMIN(ra) || ADMIN(rp)) { noteAdmin('appareils', true); return; }
             noteAdmin('appareils', false);
-            if (!ra.ok || !rp.ok) { echec(ra.ok ? rp : ra, 'Appareils indisponibles'); return; }
+            if (!ra.ok || !rp.ok) { echec(ra.ok ? rp : ra, T("erreur.appareils", "Appareils indisponibles")); return; }
             const noms = Object.keys(rp.data.profils || {});
             const cats = Object.keys(((rp.data.profils || {}).defaut || {}).categories || {}).sort();
             const prof = rp.data.profils || {};
             for (const a of ra.data.assignes || []) zA.append(ligneAppareil(a, noms, cats, prof));
             for (const c of ra.data.connus || []) zC.append(ligneConnu(c, noms, prof));
-            if (!(ra.data.assignes || []).length) zA.append(el('div', 'note', 'Aucun appareil assigné : tous suivent le profil « defaut ».'));
+            if (!(ra.data.assignes || []).length) zA.append(el('div', 'note', T("appareils.aucun", "Aucun appareil assigné : tous suivent le profil « defaut ».")));
         }
 
         function ligneAppareil(a, noms, cats, prof) {
             const ligne = el('div', 'rangee'); ligne.dataset.mac = a.mac;
-            ligne.append(el('span', 'nom', a.nom || a.mac), el('span', 'meta', a.mac), el('span', 'meta', (a.adresses || []).join(', ') || 'adresse inconnue'));
+            ligne.append(el('span', 'nom', a.nom || a.mac), el('span', 'meta', a.mac), el('span', 'meta', (a.adresses || []).join(', ') || T("appareil.adresse_inconnue", "adresse inconnue")));
             const geree = a.exclu === 'geree par ad-guard';
-            if (a.exclu) ligne.append(el('span', 'exclu', geree ? '⚠️ gérée par ad-guard : filtrage propre, non assignable ici'
-                                                              : '⚠️ ' + a.exclu + ' : non filtré tant que son adresse n\'est pas connue'));
-            const ret = el('button', 'btn', 'Retirer'); ret.dataset.action = 'retirer-appareil'; ret.dataset.mac = a.mac;
+            if (a.exclu) ligne.append(el('span', 'exclu', geree ? T("appareil.adguard", "⚠️ gérée par ad-guard : filtrage propre, non assignable ici")
+                                                              : T("appareil.exclu", "⚠️ {motif} : non filtré tant que son adresse n'est pas connue", {motif: a.exclu})));
+            const ret = el('button', 'btn', T("bouton.retirer", "Retirer")); ret.dataset.action = 'retirer-appareil'; ret.dataset.mac = a.mac;
             ret.addEventListener('click', async () => {
-                if (!await confirmer('Retirer cet appareil ? Il reprendra le profil « defaut ».')) return;
+                if (!await confirmer(T("confirm.retirer", "Retirer cet appareil ? Il reprendra le profil « defaut »."))) return;
                 const r = await api('/appareils/' + encodeURIComponent(a.mac), 'DELETE');
-                if (r.ok) { enregistrerOk('Appareil retiré'); chargerAppareils(); } else echec(r, 'Retrait refusé');
+                if (r.ok) { enregistrerOk(T("appareil.retire", "Appareil retiré")); chargerAppareils(); } else echec(r, T("erreur.retrait", "Retrait refusé"));
             });
             if (geree) { ligne.append(ret); return ligne; }                       // ad-guard garde l'appareil : aucune assignation, mais « Retirer » reste possible
             const nom = el('input'); nom.type = 'text'; nom.value = a.nom || ''; nom.maxLength = 64;
@@ -464,20 +464,20 @@
             const bloqueInit = (a.bloque || []).slice(), bloque = bloqueInit.slice();
             for (const c of cats) {
                 const s = el('select'); s.dataset.mac = a.mac; s.dataset.exc = c;
-                s.append(option('', c + ' : (profil)'), option('observe', c + ' : observe'), option('block', c + ' : block')); s.value = (a.exceptions || {})[c] || '';
+                s.append(option('', T("appareil.exc.profil", "{cat} : (profil)", {cat: c})), option('observe', c + ' : observe'), option('block', c + ' : block')); s.value = (a.exceptions || {})[c] || '';
                 ligne.append(s);
             }
-            const zB = el('div', 'bloques-appareil'); zB.append(el('span', 'meta', 'Toujours bloqués (même en observe) :'), zoneBloques(bloque, 'domaine à bloquer pour cet appareil')); ligne.append(zB);
-            const enr = el('button', 'btn primary', 'Enregistrer'); enr.dataset.action = 'enregistrer-appareil'; enr.dataset.mac = a.mac;
+            const zB = el('div', 'bloques-appareil'); zB.append(el('span', 'meta', T("appareil.toujours", "Toujours bloqués (même en observe) :")), zoneBloques(bloque, T("appareil.bloquer.aide", "domaine à bloquer pour cet appareil"))); ligne.append(zB);
+            const enr = el('button', 'btn primary', T("bouton.enregistrer", "Enregistrer")); enr.dataset.action = 'enregistrer-appareil'; enr.dataset.mac = a.mac;
             enr.addEventListener('click', async () => {
                 const exceptions = {};
                 ligne.querySelectorAll('select[data-exc]').forEach(s => { if (s.value) exceptions[s.dataset.exc] = s.value; });
                 const nouveaux = nouveauxBlocages(modesEffectifs(prof, a.profil, a.exceptions), modesEffectifs(prof, sp.value, exceptions));
-                if (nouveaux.length && !await confirmer('Passer ' + nouveaux.join(', ') + ' en BLOCAGE pour « ' + (nom.value.trim() || a.mac) + ' » ? Cet appareil ne pourra plus joindre ces sites après l\'application.')) return;
+                if (nouveaux.length && !await confirmer(T("confirm.appareil.blocage", "Passer {cats} en BLOCAGE pour « {nom} » ? Cet appareil ne pourra plus joindre ces sites après l'application.", {cats: nouveaux.join(', '), nom: nom.value.trim() || a.mac}))) return;
                 const forces = ajoutes(bloqueInit, bloque);
-                if (forces.length && !await confirmer('Bloquer TOUJOURS ' + forces.join(', ') + ' pour « ' + (nom.value.trim() || a.mac) + ' » ? Ces domaines seront refusés même si leur catégorie est en observe.')) return;
+                if (forces.length && !await confirmer(T("confirm.appareil.toujours", "Bloquer TOUJOURS {domaines} pour « {nom} » ? Ces domaines seront refusés même si leur catégorie est en observe.", {domaines: forces.join(', '), nom: nom.value.trim() || a.mac}))) return;
                 const r = await api('/appareils/' + encodeURIComponent(a.mac), 'POST', avecBloque({ nom: nom.value.trim(), profil: sp.value, exceptions }, bloque));
-                if (r.ok) { enregistrerOk('Appareil enregistré'); chargerAppareils(); } else echec(r, 'Appareil refusé');
+                if (r.ok) { enregistrerOk(T("appareil.enregistre", "Appareil enregistré")); chargerAppareils(); } else echec(r, T("erreur.appareil", "Appareil refusé"));
             });
             ligne.append(enr, ret);
             return ligne;
@@ -486,15 +486,15 @@
         function ligneConnu(c, noms, prof) {
             const ligne = el('div', 'rangee'); ligne.dataset.connu = c.mac;
             ligne.append(el('span', 'nom', c.mac), el('span', 'meta', (c.adresses || []).join(', ')));
-            if (c.exclu) { ligne.append(el('span', 'exclu', '⚠️ gérée par ad-guard : non assignable ici')); return ligne; }
-            const nom = el('input'); nom.type = 'text'; nom.placeholder = 'nom de l\'appareil'; nom.maxLength = 64;
+            if (c.exclu) { ligne.append(el('span', 'exclu', T("appareil.adguard.court", "⚠️ gérée par ad-guard : non assignable ici"))); return ligne; }
+            const nom = el('input'); nom.type = 'text'; nom.placeholder = T("appareil.nom.aide", "nom de l'appareil"); nom.maxLength = 64;
             const sp = el('select'); for (const n of noms) sp.append(option(n, n));
-            const b = el('button', 'btn primary', 'Assigner'); b.dataset.action = 'assigner'; b.dataset.mac = c.mac;
+            const b = el('button', 'btn primary', T("bouton.assigner", "Assigner")); b.dataset.action = 'assigner'; b.dataset.mac = c.mac;
             b.addEventListener('click', async () => {
                 const nouveaux = nouveauxBlocages({}, modesEffectifs(prof, sp.value, {}));
-                if (nouveaux.length && !await confirmer('Assigner cet appareil au profil « ' + sp.value + ' » le mettra en BLOCAGE pour ' + nouveaux.join(', ') + ' après l\'application. Continuer ?')) return;
+                if (nouveaux.length && !await confirmer(T("confirm.assigner", "Assigner cet appareil au profil « {profil} » le mettra en BLOCAGE pour {cats} après l'application. Continuer ?", {profil: sp.value, cats: nouveaux.join(', ')}))) return;
                 const r = await api('/appareils/' + encodeURIComponent(c.mac), 'POST', { nom: nom.value.trim(), profil: sp.value, exceptions: {} });
-                if (r.ok) { enregistrerOk('Appareil assigné'); chargerAppareils(); } else echec(r, 'Assignation refusée');
+                if (r.ok) { enregistrerOk(T("appareil.assigne", "Appareil assigné")); chargerAppareils(); } else echec(r, T("erreur.assignation", "Assignation refusée"));
             });
             ligne.append(nom, sp, b);
             return ligne;
@@ -506,27 +506,27 @@
             const etat = $('appli-etat');
             if (ADMIN(r)) { noteAdmin('appliquer', true); etat.style.display = 'none'; $('btn-appliquer').disabled = true; return; }
             noteAdmin('appliquer', false); etat.style.display = ''; $('btn-appliquer').disabled = false;
-            if (!r.ok) { echec(r, 'État de l\'application indisponible'); return; }
+            if (!r.ok) { echec(r, T("erreur.appli", "État de l'application indisponible")); return; }
             const d = r.data, e = d.estimation || {};
             rechargementEstime = e.rechargement_s || 10;
-            etat.textContent = d.en_attente ? '⏳ Changements en attente (version ' + d.version + ', appliquée : ' + d.appliquee + ').'
-                                            : '✅ Tout est appliqué (version ' + d.appliquee + ').';
-            $('appli-estimation').textContent = 'Estimation : ' + fmt(e.zones) + ' zones, ≈ ' + fmt(e.memoire_mo) + ' Mo, rechargement d\'Unbound ≈ ' +
-                String(e.rechargement_s === undefined ? TIRET : e.rechargement_s).replace('.', ',') + ' s (coupure du DNS).';
+            etat.textContent = d.en_attente ? T("appli.attente", "⏳ Changements en attente (version {version}, appliquée : {appliquee}).", {version: d.version, appliquee: d.appliquee})
+                                            : T("appli.ok", "✅ Tout est appliqué (version {appliquee}).", {appliquee: d.appliquee});
+            $('appli-estimation').textContent = T("appli.estimation", "Estimation : {zones} zones, ≈ {mo} Mo, rechargement d'Unbound ≈ {s} s (coupure du DNS).", {zones: fmt(e.zones), mo: fmt(e.memoire_mo),
+                s: String(e.rechargement_s === undefined ? TIRET : e.rechargement_s).replace('.', ',')});
             const dn = d.dernier;
-            $('appli-dernier').textContent = dn ? 'Dernier résultat : ' + dn.statut + (dn.message ? ' — ' + dn.message : '') + (dn.duree_s !== undefined ? ' (' + String(dn.duree_s).replace('.', ',') + ' s)' : '') : 'Aucune application encore.';
+            $('appli-dernier').textContent = dn ? T("appli.dernier", "Dernier résultat : {statut}", {statut: dn.statut}) + (dn.message ? ' — ' + dn.message : '') + (dn.duree_s !== undefined ? ' (' + String(dn.duree_s).replace('.', ',') + ' s)' : '') : T("appli.aucune", "Aucune application encore.");
             return d;
         }
 
         async function appliquer() {
-            if (!await confirmer('Appliquer maintenant ? Le DNS sera coupé environ ' + String(rechargementEstime).replace('.', ',') + ' s pendant le rechargement d\'Unbound.')) return;
+            if (!await confirmer(T("confirm.appliquer", "Appliquer maintenant ? Le DNS sera coupé environ {s} s pendant le rechargement d'Unbound.", {s: String(rechargementEstime).replace('.', ',')}))) return;
             const b = $('btn-appliquer'); b.disabled = true;
             try {
                 const r = await api('/appliquer', 'POST');
-                if (ADMIN(r)) errorToast('🔒 Connexion administrateur requise pour appliquer.');
-                else if (!r.ok) echec(r, 'Application refusée');
+                if (ADMIN(r)) errorToast(T("admin.appliquer.toast", "🔒 Connexion administrateur requise pour appliquer."));
+                else if (!r.ok) echec(r, T("erreur.application", "Application refusée"));
                 else {
-                    toast('Application demandée : les listes DNS seront compilées puis Unbound rechargé (quelques minutes).');
+                    toast(T("appli.demandee", "Application demandée : les listes DNS seront compilées puis Unbound rechargé (quelques minutes)."));
                     let essais = 0;
                     clearInterval(minuterie);
                     minuterie = setInterval(async () => { essais++; const d = await chargerAppliquer(); if ((d && !d.en_attente) || essais >= 20) clearInterval(minuterie); }, 3000);
@@ -541,7 +541,7 @@
         document.getElementById('btn-refresh').addEventListener('click', refresh);
         document.getElementById('btn-sync').addEventListener('click', synchroniser);
         document.getElementById('cat-select').addEventListener('change', chargerDomaines);
-        refresh();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("webfilter"); refresh(); })();
         setInterval(refresh, 60000);
 
         // Domaines TOUJOURS bloqués (#2433) : refusés même si leur catégorie est en observe ; l'emportent sur une autorisation.
@@ -550,13 +550,13 @@
             const chips = el('div'), dessiner = () => {
                 chips.replaceChildren();
                 liste.forEach((d, i) => {
-                    const puce = el('span', 'puce bloquee', d), x = el('button', '', '✕'); x.title = 'Retirer'; x.type = 'button';
+                    const puce = el('span', 'puce bloquee', d), x = el('button', '', '✕'); x.title = T("bouton.retirer", "Retirer"); x.type = 'button';
                     x.addEventListener('click', () => { liste.splice(i, 1); dessiner(); });
                     puce.append(x); chips.append(puce);
                 });
-                if (!liste.length) chips.append(el('span', 'note', 'aucun'));
+                if (!liste.length) chips.append(el('span', 'note', T("aucun", "aucun")));
             };
-            const ajout = el('button', 'btn', '+ Bloquer'); ajout.type = 'button';
+            const ajout = el('button', 'btn', T("bouton.bloquer", "+ Bloquer")); ajout.type = 'button';
             const ajouter = () => { const v = saisie.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); if (v && !liste.includes(v)) { liste.push(v); saisie.value = ''; dessiner(); } };
             ajout.addEventListener('click', ajouter);
             saisie.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ajouter(); } });
@@ -574,7 +574,7 @@
             return new Promise(resolve => {
                 const zone = $('confirmation');
                 zone.replaceChildren();
-                const oui = el('button', 'btn dg', 'Confirmer'), non = el('button', 'btn', 'Annuler');
+                const oui = el('button', 'btn dg', T("bouton.confirmer", "Confirmer")), non = el('button', 'btn', T("bouton.annuler", "Annuler"));
                 const fin = v => { zone.hidden = true; zone.replaceChildren(); hauteur(); resolve(v); };
                 oui.addEventListener('click', () => fin(true)); non.addEventListener('click', () => fin(false));
                 zone.append(el('span', '', message), oui, non);
@@ -599,7 +599,7 @@
         }
         function anneau(parts, tot) {
             const R = 46, C = 2 * Math.PI * R; let acc = 0;
-            const s = svg('svg', { viewBox: '0 0 120 120', width: '120', height: '120', role: 'img', 'aria-label': 'Répartition des requêtes classées par catégorie' },
+            const s = svg('svg', { viewBox: '0 0 120 120', width: '120', height: '120', role: 'img', 'aria-label': T("graphe.aria", "Répartition des requêtes classées par catégorie") },
                 [svg('circle', { cx: 60, cy: 60, r: R, fill: 'none', stroke: 'rgba(159,179,214,.16)', 'stroke-width': 16 })]);
             for (const p of parts) {
                 const l = C * p.n / tot;
@@ -607,15 +607,15 @@
                 const t = svg('title'); t.textContent = p.nom + ' : ' + fmt(p.n); c.append(t); s.append(c); acc += l;
             }
             const t1 = svg('text', { x: 60, y: 62, 'text-anchor': 'middle', class: 'dn' }); t1.textContent = fmt(tot);
-            const t2 = svg('text', { x: 60, y: 76, 'text-anchor': 'middle', class: 'dp' }); t2.textContent = 'requêtes';
+            const t2 = svg('text', { x: 60, y: 76, 'text-anchor': 'middle', class: 'dp' }); t2.textContent = T("graphe.requetes", "requêtes");
             s.append(t1, t2); return s;
         }
         function rendreGraphes(etat) {
             const cats = etat.categories || [];
-            const parts = cats.map((c, i) => ({ id: c.id, nom: c.libelle, n: Number(c.requetes_7j) || 0, b: Number(c.bloque_7j) || 0, c: couleur(c.id, i) }));
+            const parts = cats.map((c, i) => ({ id: c.id, nom: libelleCat(c), n: Number(c.requetes_7j) || 0, b: Number(c.bloque_7j) || 0, c: couleur(c.id, i) }));
             const tot = parts.reduce((t, p) => t + p.n, 0);
             const zD = $('graph-anneau'), zB = $('graph-barres'); zD.replaceChildren(); zB.replaceChildren();
-            if (!tot) { zD.append(el('div', 'vide', 'Aucune requête classée sur 7 jours.')); zB.append(el('div', 'vide', '—')); return; }
+            if (!tot) { zD.append(el('div', 'vide', T("graphe.aucune", "Aucune requête classée sur 7 jours."))); zB.append(el('div', 'vide', '—')); return; }
             const rep = el('div', 'repart'); rep.append(anneau(parts.filter(p => p.n), tot));
             const leg = el('div', 'leg');
             for (const p of parts) {
@@ -627,11 +627,11 @@
             for (const p of parts) {
                 const l = el('div', 'hl'); l.append(el('span', 'hn', p.nom));
                 const barre = el('div', 'hb'), cadre = el('div', 'hbi'); cadre.style.width = Math.max(2, 100 * p.n / max).toFixed(1) + '%';
-                const bl = el('i'); bl.style.flex = String(p.b); bl.style.background = '#ff4d5e'; bl.title = 'bloqué : ' + fmt(p.b);
-                const ob = el('i'); ob.style.flex = String(Math.max(p.n - p.b, 0)); ob.style.background = '#29b6f6'; ob.title = 'observé : ' + fmt(Math.max(p.n - p.b, 0));
+                const bl = el('i'); bl.style.flex = String(p.b); bl.style.background = '#ff4d5e'; bl.title = T("graphe.bloque", "bloqué : {n}", {n: fmt(p.b)});
+                const ob = el('i'); ob.style.flex = String(Math.max(p.n - p.b, 0)); ob.style.background = '#29b6f6'; ob.title = T("graphe.observe", "observé : {n}", {n: fmt(Math.max(p.n - p.b, 0))});
                 cadre.append(bl, ob); barre.append(cadre); l.append(barre, el('b', '', fmt(p.b) + ' / ' + fmt(p.n))); zB.append(l);
             }
-            zB.append(el('div', 'note', 'Rouge : requêtes bloquées. Bleu : requêtes classées seulement observées (« aurait bloqué »).'));
+            zB.append(el('div', 'note', T("graphe.legende", "Rouge : requêtes bloquées. Bleu : requêtes classées seulement observées (« aurait bloqué »).")));
         }
         function rendreTopAppareils(stats, ids) {
             const z = $('top-appareils'); z.replaceChildren();
@@ -640,7 +640,7 @@
                 const b = ids.reduce((t, id) => t + (Number((((stats.par_client_decision || {})[client] || {})[id] || {}).bloque) || 0), 0);
                 return { client, n, b };
             }).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 8);
-            if (!lignes.length) { z.append(el('div', 'vide', 'Aucun appareil n\'a de requête classée sur 7 jours.')); return; }
+            if (!lignes.length) { z.append(el('div', 'vide', T("top.aucun", "Aucun appareil n'a de requête classée sur 7 jours."))); return; }
             const max = lignes[0].n;
             for (const x of lignes) {
                 const l = el('div', 'hl'); l.append(el('span', 'hn', x.client)); l.firstChild.title = x.client;
@@ -658,12 +658,12 @@
         }
         window.addEventListener('load', hauteur); window.addEventListener('resize', hauteur);
         if (window.ResizeObserver) new ResizeObserver(hauteur).observe(document.querySelector('.cadre'));
-        $('heure').textContent = new Date().toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        $('heure').textContent = new Date().toLocaleString(LOCALE(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
         // ── Démonstration : lectures fictives (adresses de documentation), écritures inertes ─────────────────────────
         function demoApi(endpoint, methode) {
             const rep = (data, ok = true, status = 200) => Promise.resolve({ ok, status, data });
-            if (methode !== 'GET') return rep({ detail: 'démonstration : action inerte' }, false, 0);
+            if (methode !== 'GET') return rep({ detail: T("demo.inerte", "démonstration : action inerte") }, false, 0);
             const e = endpoint.split('?')[0];
             if (e === '/etat') return rep({ mode_global: 'block', dernier_evenement: '2026-10-12T07:40:00Z', categories: [
                 { id: 'adulte', libelle: 'Contenu adulte', mode: 'block', requetes_7j: 1240, bloque_7j: 980, sources: [{ nom: 'liste-exemple-nsfw', licence: 'GPL-3.0', n: 412000, ts: 1791720000 }] },

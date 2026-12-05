@@ -1,0 +1,18 @@
+{
+  "lib.centre": "Centre",
+  "ses.aucune": "No active assistance session: nothing to close or authorise.",
+  "sync.en_cours": "Synchronising…",
+  "req.did": "Enter the centre’s DID (did:plc:…).",
+  "ok.autorisee": "Remote administration authorised.",
+  "ok.retiree": "Authorisation withdrawn.",
+  "tuile.del.t": "Boxes that opened a session with you and authorised remote administration: you are their centre (GET /delegations).",
+  "deleg.duree.t": "authorisation duration",
+  "deleg.duree": "Authorisation duration",
+  "bouton.autoriser": "Authorise remote administration",
+  "bouton.retirer_auth": "Withdraw the authorisation",
+  "conf.texte": "Close the current assistance session? The centre immediately loses its access, irreversibly.",
+  "deleg.note": "The boxes that opened an assistance session with you and authorised administration.",
+  "champ.centre": "Centre (DID)",
+  "cible.note": "Targeted request: you choose the centre that helps (by DID).",
+  "reqopen.note": ": published to the mesh without targeting anyone — a compatible helper comes forward (see Matches). To target a specific centre by DID, use the “Request assistance (targeted)” form above."
+}

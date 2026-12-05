@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Passerelle d’IA</title>
+    <title data-i18n="gw.titre">SecuBox — Passerelle d’IA</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -76,38 +77,38 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r="1.3"/><circle cx="15" cy="13" r="1.3"/><path d="M9.5 16.5h5"/></svg>
-                <div><h1>Passerelle d’IA</h1><small>Souveraineté des données : classification, assainissement, fournisseurs</small></div>
+                <div><h1 data-i18n="gw.entete">Passerelle d’IA</h1><small data-i18n="gw.sous_titre">Souveraineté des données : classification, assainissement, fournisseurs</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><a class="btn" href="multimodal.html">Images et vidéos →</a><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="gw.chargement">Chargement…</span>
+            <div class="droite"><a class="btn" href="multimodal.html" data-i18n="gw.lien_multimodal">Images et vidéos →</a><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="gw.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="gw.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
+        <div class="info" id="session" hidden><span data-i18n="gw.session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="gw.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cMode" title="Mode hors ligne : quand il est actif, toutes les requêtes sont forcées en traitement local (LOCAL_ONLY) et rien ne part vers un fournisseur externe."><span class="l">Mode hors ligne</span><span class="v" id="tMode">—</span><span class="s">traitement local forcé</span></div>
-            <div class="tuile cy" title="Entrées du journal d’audit de la passerelle sur les dernières 24 heures (chaque décision de routage y est écrite)."><span class="l">Événements d’audit (24 h)</span><span class="v" id="tReq">—</span><span class="s">journal d’audit</span></div>
-            <div class="tuile" id="cErr" title="Entrées d’audit de ces 24 heures dont le détail porte une erreur."><span class="l">Erreurs (24 h)</span><span class="v" id="tErr">—</span><span class="s" id="sErr">dans le journal d’audit</span></div>
-            <div class="tuile ok" id="cProv" title="Fournisseurs activés dans la configuration, sur le total connu de la passerelle."><span class="l">Fournisseurs actifs</span><span class="v" id="tProv">—</span><span class="s" id="sProv">activés</span></div>
-            <div class="tuile cy" title="Réponses mémorisées (mémoire + fichiers) pour les requêtes répétées."><span class="l">Cache</span><span class="v" id="tCache">—</span><span class="s" id="sCache">entrées</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:gw.indicateurs">
+            <div class="tuile cy" id="cMode" data-i18n-attr="title:gw.t.mode.aide" title="Mode hors ligne : quand il est actif, toutes les requêtes sont forcées en traitement local (LOCAL_ONLY) et rien ne part vers un fournisseur externe."><span class="l" data-i18n="gw.t.mode">Mode hors ligne</span><span class="v" id="tMode">—</span><span class="s" data-i18n="gw.t.mode.s">traitement local forcé</span></div>
+            <div class="tuile cy" data-i18n-attr="title:gw.t.audit.aide" title="Entrées du journal d’audit de la passerelle sur les dernières 24 heures (chaque décision de routage y est écrite)."><span class="l" data-i18n="gw.t.audit">Événements d’audit (24 h)</span><span class="v" id="tReq">—</span><span class="s" data-i18n="gw.t.audit.s">journal d’audit</span></div>
+            <div class="tuile" id="cErr" data-i18n-attr="title:gw.t.err.aide" title="Entrées d’audit de ces 24 heures dont le détail porte une erreur."><span class="l" data-i18n="gw.t.err">Erreurs (24 h)</span><span class="v" id="tErr">—</span><span class="s" id="sErr" data-i18n="gw.t.err.s">dans le journal d’audit</span></div>
+            <div class="tuile ok" id="cProv" data-i18n-attr="title:gw.t.prov.aide" title="Fournisseurs activés dans la configuration, sur le total connu de la passerelle."><span class="l" data-i18n="gw.t.prov">Fournisseurs actifs</span><span class="v" id="tProv">—</span><span class="s" id="sProv" data-i18n="gw.t.prov.s">activés</span></div>
+            <div class="tuile cy" data-i18n-attr="title:gw.t.cache.aide" title="Réponses mémorisées (mémoire + fichiers) pour les requêtes répétées."><span class="l">Cache</span><span class="v" id="tCache">—</span><span class="s" id="sCache" data-i18n="gw.t.cache.s">entrées</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan large"><h3>Fournisseurs <i id="nProv"></i></h3>
-                <div class="tab"><table><thead><tr><th>Priorité</th><th>Fournisseur</th><th>Classe</th><th>Modèle</th><th>État</th><th>Clé d’API</th></tr></thead><tbody id="bProv"></tbody></table></div>
-                <p class="note">« Disponible » = le fournisseur répond à la sonde de la passerelle ; « Configuré » = activé mais injoignable ; la clé n’est jamais affichée, seulement sa présence.</p></div>
-            <div class="pan"><h3>Requêtes par classe <i>24 h</i></h3><div id="lClasse"></div>
-                <p class="note">LOCAL_ONLY reste sur la machine ; SANITIZED : données personnelles retirées, fournisseurs européens ; CLOUD_DIRECT : requête générique.</p></div>
-            <div class="pan"><h3>Requêtes par fournisseur <i>24 h</i></h3><div id="lFourn"></div></div>
-            <div class="pan"><h3>Service</h3>
-                <dl class="kv"><dt>Module</dt><dd id="kMod">—</dd><dt>Version API</dt><dd id="kVer">—</dd><dt>État</dt><dd id="kEtat">—</dd><dt>Mode hors ligne</dt><dd id="kOff">—</dd></dl></div>
-            <div class="pan"><h3>Cache et limites de débit</h3>
-                <dl class="kv"><dt>En mémoire</dt><dd id="kMem">—</dd><dt>Sur disque</dt><dd id="kDisque">—</dd><dt>Durée de vie</dt><dd id="kAge">—</dd>
-                <dt>Limite LOCAL_ONLY</dt><dd id="kRl1">—</dd><dt>Limite SANITIZED</dt><dd id="kRl2">—</dd><dt>Limite CLOUD_DIRECT</dt><dd id="kRl3">—</dd></dl>
-                <p class="note">Limites par client et par minute, selon la classe de la requête.</p></div>
-            <div class="pan large"><h3>Ce que cette page ne montre pas</h3>
-                <p class="note" style="margin:0">L’API de la passerelle ne fournit ni jetons consommés, ni coût estimé, ni latence, ni liste de requêtes récentes : ces mesures sont omises plutôt qu’inventées. Cette page est en lecture seule ; les fournisseurs et leurs clés se règlent par l’API authentifiée.</p></div>
+            <div class="pan large"><h3><span data-i18n="gw.p.fourn">Fournisseurs</span> <i id="nProv"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="gw.c.priorite">Priorité</th><th data-i18n="gw.c.fournisseur">Fournisseur</th><th data-i18n="gw.c.classe">Classe</th><th data-i18n="gw.c.modele">Modèle</th><th data-i18n="gw.c.etat">État</th><th data-i18n="gw.c.cle">Clé d’API</th></tr></thead><tbody id="bProv"></tbody></table></div>
+                <p class="note" data-i18n="gw.n.fourn">« Disponible » = le fournisseur répond à la sonde de la passerelle ; « Configuré » = activé mais injoignable ; la clé n’est jamais affichée, seulement sa présence.</p></div>
+            <div class="pan"><h3><span data-i18n="gw.p.classe">Requêtes par classe</span> <i>24 h</i></h3><div id="lClasse"></div>
+                <p class="note" data-i18n="gw.n.classe">LOCAL_ONLY reste sur la machine ; SANITIZED : données personnelles retirées, fournisseurs européens ; CLOUD_DIRECT : requête générique.</p></div>
+            <div class="pan"><h3><span data-i18n="gw.p.fourn24">Requêtes par fournisseur</span> <i>24 h</i></h3><div id="lFourn"></div></div>
+            <div class="pan"><h3 data-i18n="gw.p.service">Service</h3>
+                <dl class="kv"><dt data-i18n="gw.k.module">Module</dt><dd id="kMod">—</dd><dt data-i18n="gw.k.version">Version API</dt><dd id="kVer">—</dd><dt data-i18n="gw.c.etat">État</dt><dd id="kEtat">—</dd><dt data-i18n="gw.t.mode">Mode hors ligne</dt><dd id="kOff">—</dd></dl></div>
+            <div class="pan"><h3 data-i18n="gw.p.cache">Cache et limites de débit</h3>
+                <dl class="kv"><dt data-i18n="gw.k.memoire">En mémoire</dt><dd id="kMem">—</dd><dt data-i18n="gw.k.disque">Sur disque</dt><dd id="kDisque">—</dd><dt data-i18n="gw.k.duree">Durée de vie</dt><dd id="kAge">—</dd>
+                <dt data-i18n="gw.k.rl1">Limite LOCAL_ONLY</dt><dd id="kRl1">—</dd><dt data-i18n="gw.k.rl2">Limite SANITIZED</dt><dd id="kRl2">—</dd><dt data-i18n="gw.k.rl3">Limite CLOUD_DIRECT</dt><dd id="kRl3">—</dd></dl>
+                <p class="note" data-i18n="gw.n.limites">Limites par client et par minute, selon la classe de la requête.</p></div>
+            <div class="pan large"><h3 data-i18n="gw.p.absent">Ce que cette page ne montre pas</h3>
+                <p class="note" style="margin:0" data-i18n="gw.n.absent">L’API de la passerelle ne fournit ni jetons consommés, ni coût estimé, ni latence, ni liste de requêtes récentes : ces mesures sont omises plutôt qu’inventées. Cette page est en lecture seule ; les fournisseurs et leurs clés se règlent par l’API authentifiée.</p></div>
         </div>
     </div></div></main>
 
@@ -119,7 +120,9 @@
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const nb = v => (typeof v === 'number' && isFinite(v)) ? v.toLocaleString('fr-FR') : '—';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+        const nb = v => (typeof v === 'number' && isFinite(v)) ? v.toLocaleString(LOCALE()) : '—';
 
         let STATUT = null, PROVS = null, AUDIT = null, CACHE = null, LIMITES = null, SESSION_OK = true;
 
@@ -153,7 +156,7 @@
             STATUT = val(0); PROVS = val(1); AUDIT = val(2); CACHE = val(3); LIMITES = val(4);
             const tous = e.every(x => x.status === 'rejected');
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire la passerelle d’IA (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("gw.e.lecture", "Impossible de lire la passerelle d’IA (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -176,13 +179,13 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s.status === 'ok') { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
-            else { etat.className = 'actif att'; etat.textContent = String(s.status || 'inconnu').toUpperCase(); }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("gw.e.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("gw.e.hors", "HORS LIGNE"); }
+            else if (s.status === 'ok') { etat.className = 'actif'; etat.textContent = T("gw.e.ligne", "EN LIGNE"); }
+            else { etat.className = 'actif att'; etat.textContent = String(s.status || T("gw.e.inconnu", "inconnu")).toUpperCase(); }
 
             const off = s && typeof s.offline_mode === 'boolean' ? s.offline_mode : null;
-            $('tMode').textContent = off === null ? '—' : (off ? 'ACTIF' : 'inactif');
+            $('tMode').textContent = off === null ? '—' : (off ? T("gw.v.ACTIF", "ACTIF") : T("gw.v.inactif", "inactif"));
             $('cMode').className = 'tuile ' + (off ? 'att' : 'cy');
             const a = AUDIT;
             $('tReq').textContent = a ? nb(a.total_requests) : '—';
@@ -191,15 +194,15 @@
             const ps = PROVS && Array.isArray(PROVS.providers) ? PROVS.providers : null;
             const actifs = ps ? ps.filter(p => p.enabled).length : null;
             $('tProv').textContent = ps ? actifs : '—';
-            $('sProv').textContent = ps ? 'sur ' + ps.length : 'activés';
+            $('sProv').textContent = ps ? T("gw.v.sur", "sur {n}", { n: ps.length }) : T("gw.t.prov.s", "activés");
             $('cProv').className = 'tuile ' + (ps && actifs === 0 ? 'att' : 'ok');
             const c = CACHE;
             $('tCache').textContent = c ? nb((c.memory_entries || 0) + (c.file_entries || 0)) : '—';
-            $('sCache').textContent = c ? nb(c.memory_entries) + ' en mémoire · ' + nb(c.file_entries) + ' fichiers' : 'entrées';
+            $('sCache').textContent = c ? T("gw.v.cache", "{m} en mémoire · {f} fichiers", { m: nb(c.memory_entries), f: nb(c.file_entries) }) : T("gw.t.cache.s", "entrées");
 
             // Service
             $('kMod').textContent = tiret(s && s.module); $('kVer').textContent = tiret(s && s.version);
-            $('kEtat').textContent = tiret(s && s.status); $('kOff').textContent = off === null ? '—' : (off ? 'actif' : 'inactif');
+            $('kEtat').textContent = tiret(s && s.status); $('kOff').textContent = off === null ? '—' : (off ? T("gw.v.actif", "actif") : T("gw.v.inactif", "inactif"));
             // Cache / limites
             $('kMem').textContent = c ? nb(c.memory_entries) : '—'; $('kDisque').textContent = c ? nb(c.file_entries) : '—';
             $('kAge').textContent = c && typeof c.max_age_seconds === 'number' ? Math.round(c.max_age_seconds / 60) + ' min' : '—';
@@ -208,17 +211,17 @@
 
             rendreFournisseurs(ps);
             const bc = a && a.by_classification ? a.by_classification : null;
-            listeBarres('lClasse', bc ? Object.keys(CLASSES).filter(k => k in bc).map(k => [CLASSES[k][0], bc[k], CLASSES[k][2]]) : [], 'cyan', SESSION_OK ? 'Aucune donnée' : '—');
+            listeBarres('lClasse', bc ? Object.keys(CLASSES).filter(k => k in bc).map(k => [CLASSES[k][0], bc[k], CLASSES[k][2]]) : [], 'cyan', SESSION_OK ? T("gw.v.aucune_donnee", "Aucune donnée") : '—');
             const bp = a && a.by_provider ? Object.keys(a.by_provider).map(k => [k, a.by_provider[k]]).sort((x, y) => y[1] - x[1]) : [];
-            listeBarres('lFourn', bp, 'violet', SESSION_OK ? 'Aucune requête sur 24 h' : '—');
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            listeBarres('lFourn', bp, 'violet', SESSION_OK ? T("gw.v.aucune_req", "Aucune requête sur 24 h") : '—');
+            $('maj').textContent = T("gw.v.releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         function rendreFournisseurs(ps) {
             const tb = $('bProv'); tb.replaceChildren();
-            $('nProv').textContent = ps && ps.length ? ps.length + ' fournisseur' + (ps.length > 1 ? 's' : '') : '';
-            if (!ps || !ps.length) { const tr = el('tr'), td = el('td', 'vide', SESSION_OK && ps ? 'Aucun fournisseur' : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nProv').textContent = ps && ps.length ? (ps.length > 1 ? T("gw.v.fourn_n", "{n} fournisseurs", { n: ps.length }) : T("gw.v.fourn_1", "{n} fournisseur", { n: ps.length })) : '';
+            if (!ps || !ps.length) { const tr = el('tr'), td = el('td', 'vide', SESSION_OK && ps ? T("gw.v.aucun_fourn", "Aucun fournisseur") : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
             ps.forEach(p => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', tiret(p.priority)));
@@ -226,15 +229,15 @@
                 const k = el('td'); k.appendChild(classePastille(p.classification)); tr.appendChild(k);
                 tr.appendChild(el('td', 'mono', tiret(p.model)));
                 const e = el('td');
-                if (p.status === 'available') e.appendChild(pastille('ok', 'DISPONIBLE'));
-                else if (p.status === 'configured') e.appendChild(pastille('att', 'CONFIGURÉ', 'Activé mais injoignable à la sonde'));
-                else if (p.status === 'disabled') e.appendChild(pastille('', 'DÉSACTIVÉ'));
+                if (p.status === 'available') e.appendChild(pastille('ok', T("gw.s.dispo", "DISPONIBLE")));
+                else if (p.status === 'configured') e.appendChild(pastille('att', T("gw.s.configure", "CONFIGURÉ"), T("gw.s.configure.aide", "Activé mais injoignable à la sonde")));
+                else if (p.status === 'disabled') e.appendChild(pastille('', T("gw.s.desactive", "DÉSACTIVÉ")));
                 else e.appendChild(pastille('', tiret(p.status).toUpperCase()));
                 tr.appendChild(e);
                 const cle = el('td');
-                if (p.has_api_key === true) cle.appendChild(pastille('ok', 'CONFIGURÉE'));
-                else if (p.has_api_key === false) cle.appendChild(pastille(p.enabled ? 'att' : '', 'ABSENTE'));
-                else cle.appendChild(pastille('', 'SANS OBJET', 'Fournisseur local : pas de clé'));
+                if (p.has_api_key === true) cle.appendChild(pastille('ok', T("gw.s.cle_ok", "CONFIGURÉE")));
+                else if (p.has_api_key === false) cle.appendChild(pastille(p.enabled ? 'att' : '', T("gw.s.cle_absente", "ABSENTE")));
+                else cle.appendChild(pastille('', T("gw.s.sans_objet", "SANS OBJET"), T("gw.s.sans_objet.aide", "Fournisseur local : pas de clé")));
                 tr.appendChild(cle); tb.appendChild(tr);
             });
         }
@@ -248,7 +251,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("ai-gateway") : Promise.resolve()).catch(() => {}).then(charger);
         // Pas d'actualisation onglet masqué ; page en lecture seule : aucune saisie ni confirmation à protéger.
         setInterval(() => { if (document.hidden || DEMO) return; charger(); }, 30000);
     </script>

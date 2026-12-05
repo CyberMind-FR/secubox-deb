@@ -15,6 +15,7 @@ override_dh_auto_install:
 	install -m 644 webfilter/*.py debian/secubox-webfilter/usr/lib/secubox/webfilter/webfilter/
 	install -m 644 api/*.py debian/secubox-webfilter/usr/lib/secubox/webfilter/api/
 	install -m 644 www/webfilter/index.html debian/secubox-webfilter/usr/share/secubox/www/webfilter/
+	install -D -m 644 -t debian/secubox-webfilter/usr/share/secubox/www/webfilter/i18n www/webfilter/i18n/*.json
 	install -m 644 menu.d/*.json debian/secubox-webfilter/usr/share/secubox/menu.d/
 	install -m 644 conf/webfilter.toml debian/secubox-webfilter/etc/secubox/webfilter.toml
 	install -m 644 nginx/webfilter.conf debian/secubox-webfilter/etc/nginx/secubox-routes.d/webfilter.conf

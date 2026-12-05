@@ -25,7 +25,8 @@ def test_hauteur_demo_embed():
 
 
 def test_aucun_script_externe():
-    assert not re.search(r"<script[^>]+src=", HTML)
+    # seul /shared/i18n.js (même origine, traduction #4340) est admis
+    assert not re.search(r"<script[^>]+src=(?![\"']/shared/i18n\.js[\"'])", HTML)
     sans = re.sub(r"<!--.*?-->", "", HTML, flags=re.S).replace("http://www.w3.org", "")
     assert not re.search(r"https?://", sans)
 

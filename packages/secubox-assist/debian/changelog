@@ -1,3 +1,9 @@
+secubox-assist (0.4.1-1~trixie1) trixie; urgency=medium
+
+  * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 12:14:00 +0100
+
 secubox-assist (0.4.0-1~trixie1) trixie; urgency=medium
 
   * Un seul catalogue d'actions (#3126 L2 « Agir », tâche 9, R-L2-4) : le catalogue propre à l'assistance (`assist/catalog.py`) est retiré. Les actions passent par le ctl fermé `secubox-pilotagectl`, le support par le pilotage (sessions de support du maître, acceptées en local sur la box). Table de correspondance (actions -> verbes, unités et non modules, accord du détenteur sur une box cliente) et actions retirées : voir le README.

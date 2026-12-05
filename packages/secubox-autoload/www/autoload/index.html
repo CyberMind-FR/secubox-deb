@@ -14,6 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Auto-Load</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -97,75 +98,75 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
-                <div><h1>Auto-Load</h1><small id="sous">Provisionnement réseau des box clientes</small></div>
+                <div><h1>Auto-Load</h1><small id="sous" data-i18n="sous">Provisionnement réseau des box clientes</small></div>
             </div>
             <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><a class="btn" href="abonnements.html">Abonnements &amp; profils</a><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <div class="droite"><a class="btn" href="abonnements.html" data-i18n="lien.abonnements">Abonnements &amp; profils</a><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile att" title="Jetons émis qu’aucune box n’a encore présentés."><span class="l">En attente</span><span class="v" id="tAttente">—</span><span class="s">jeton non réclamé</span></div>
-            <div class="tuile bl" title="Box qui ont réclamé leur jeton mais n’ont pas encore rapporté d’avancement."><span class="l">Préparation</span><span class="v" id="tPrep">—</span><span class="s">jeton réclamé</span></div>
-            <div class="tuile cy" title="Box dont la mise en service avance (progression remontée)."><span class="l">En cours</span><span class="v" id="tCours">—</span><span class="s">installation</span></div>
-            <div class="tuile ok" title="Box dont la mise en service est terminée."><span class="l">Terminées</span><span class="v" id="tFin">—</span><span class="s">mise en service finie</span></div>
-            <div class="tuile hors" title="Jetons révoqués."><span class="l">Révoquées</span><span class="v" id="tRev">—</span><span class="s">jeton révoqué</span></div>
-            <div class="tuile vi" title="Pré-rapports reçus et non refusés : la liste de ce qu’une box s’apprête à installer."><span class="l">Pré-rapports</span><span class="v" id="tPre">—</span><span class="s">à valider</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles">
+            <div class="tuile att" title="Jetons émis qu’aucune box n’a encore présentés." data-i18n-attr="title:tuile.attente.t"><span class="l" data-i18n="tuile.attente">En attente</span><span class="v" id="tAttente">—</span><span class="s" data-i18n="tuile.attente.s">jeton non réclamé</span></div>
+            <div class="tuile bl" title="Box qui ont réclamé leur jeton mais n’ont pas encore rapporté d’avancement." data-i18n-attr="title:tuile.prep.t"><span class="l" data-i18n="tuile.prep">Préparation</span><span class="v" id="tPrep">—</span><span class="s" data-i18n="tuile.prep.s">jeton réclamé</span></div>
+            <div class="tuile cy" title="Box dont la mise en service avance (progression remontée)." data-i18n-attr="title:tuile.cours.t"><span class="l" data-i18n="tuile.cours">En cours</span><span class="v" id="tCours">—</span><span class="s" data-i18n="tuile.cours.s">installation</span></div>
+            <div class="tuile ok" title="Box dont la mise en service est terminée." data-i18n-attr="title:tuile.fin.t"><span class="l" data-i18n="tuile.fin">Terminées</span><span class="v" id="tFin">—</span><span class="s" data-i18n="tuile.fin.s">mise en service finie</span></div>
+            <div class="tuile hors" title="Jetons révoqués." data-i18n-attr="title:tuile.rev.t"><span class="l" data-i18n="tuile.rev">Révoquées</span><span class="v" id="tRev">—</span><span class="s" data-i18n="tuile.rev.s">jeton révoqué</span></div>
+            <div class="tuile vi" title="Pré-rapports reçus et non refusés : la liste de ce qu’une box s’apprête à installer." data-i18n-attr="title:tuile.pre.t"><span class="l" data-i18n="tuile.pre">Pré-rapports</span><span class="v" id="tPre">—</span><span class="s" data-i18n="tuile.pre.s">à valider</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections de l’atelier">
-            <button type="button" role="tab" id="o-boxes" data-t="boxes" aria-selected="true" aria-controls="t-boxes">Box en provisioning</button>
-            <button type="button" role="tab" id="o-jetons" data-t="jetons" aria-selected="false" aria-controls="t-jetons">Jetons et abonnements</button>
-            <button type="button" role="tab" id="o-prerapports" data-t="prerapports" aria-selected="false" aria-controls="t-prerapports">Pré-rapports <span id="nbpre"></span></button>
-            <button type="button" role="tab" id="o-rapports" data-t="rapports" aria-selected="false" aria-controls="t-rapports">Rapports</button>
+        <div class="onglets" role="tablist" aria-label="Sections de l’atelier" data-i18n-attr="aria-label:onglets">
+            <button type="button" role="tab" id="o-boxes" data-t="boxes" aria-selected="true" aria-controls="t-boxes" data-i18n="onglet.boxes">Box en provisioning</button>
+            <button type="button" role="tab" id="o-jetons" data-t="jetons" aria-selected="false" aria-controls="t-jetons" data-i18n="onglet.jetons">Jetons et abonnements</button>
+            <button type="button" role="tab" id="o-prerapports" data-t="prerapports" aria-selected="false" aria-controls="t-prerapports"><span data-i18n="tuile.pre">Pré-rapports</span> <span id="nbpre"></span></button>
+            <button type="button" role="tab" id="o-rapports" data-t="rapports" aria-selected="false" aria-controls="t-rapports" data-i18n="onglet.rapports">Rapports</button>
         </div>
 
         <div class="conf" id="conf" role="alertdialog" aria-live="assertive" hidden>
             <span id="confTexte"></span>
-            <div class="grp"><button class="btn danger" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
+            <div class="grp"><button class="btn danger" id="confOui" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button></div>
         </div>
         <div class="jeton" id="jetonGenere" hidden>
-            <strong>Jeton généré</strong>
+            <strong data-i18n="jeton.genere">Jeton généré</strong>
             <span class="note" id="mjClient" style="margin:0"></span>
             <div class="val" id="mjValeur"></div>
-            <p>Ce jeton ne sera plus jamais affiché. Notez-le ou copiez-le maintenant.</p>
-            <div class="grp"><button class="btn sm" id="copier" type="button">Copier</button><button class="btn prim sm" id="fermeJeton" type="button">J’ai noté le jeton</button></div>
+            <p data-i18n="jeton.unefois">Ce jeton ne sera plus jamais affiché. Notez-le ou copiez-le maintenant.</p>
+            <div class="grp"><button class="btn sm" id="copier" type="button" data-i18n="copier">Copier</button><button class="btn prim sm" id="fermeJeton" type="button" data-i18n="jeton.note">J’ai noté le jeton</button></div>
         </div>
 
         <section id="t-boxes" role="tabpanel" aria-labelledby="o-boxes">
-            <div class="pan"><h3>Box en provisioning <i id="nBoxes"></i></h3>
-                <div class="tab"><table><thead><tr><th>Client</th><th>Profil</th><th>Statut</th><th>Progression</th><th>Étape</th><th>Mise à jour</th></tr></thead><tbody id="bBoxes"></tbody></table></div>
-                <p class="note">La progression n’est mesurée que lorsque la box la remonte : « — » avant (jeton non réclamé, ou réclamé sans avancement).</p></div>
+            <div class="pan"><h3><span data-i18n="onglet.boxes">Box en provisioning</span> <i id="nBoxes"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.client">Client</th><th data-i18n="col.profil">Profil</th><th data-i18n="col.statut">Statut</th><th data-i18n="col.progression">Progression</th><th data-i18n="col.etape">Étape</th><th data-i18n="col.maj">Mise à jour</th></tr></thead><tbody id="bBoxes"></tbody></table></div>
+                <p class="note" data-i18n="note.progression">La progression n’est mesurée que lorsque la box la remonte : « — » avant (jeton non réclamé, ou réclamé sans avancement).</p></div>
         </section>
 
         <section id="t-jetons" role="tabpanel" aria-labelledby="o-jetons" hidden>
-            <div class="pan"><h3>Gestion des jetons clients et abonnements</h3>
+            <div class="pan"><h3 data-i18n="jetons.titre">Gestion des jetons clients et abonnements</h3>
                 <form class="saisie" id="formJeton" autocomplete="off">
-                    <label>Client<input id="fClient" required maxlength="40" pattern="[a-z0-9]([a-z0-9\-]{0,38}[a-z0-9])?" placeholder="boulangerie-dupont"></label>
-                    <label>Profil<select id="fProfil"><option value="minimal">Minimal — dns-guard, ad-guard, NAC, Freebox, maillage</option><option value="lite">Lite — protection</option><option value="isp">ISP — protection + DPI, NetFlow, cabine numérique</option><option value="full">Full — tout le Hall</option></select></label>
-                    <label>Durée de l’abonnement<select id="fMois"><option value="1">1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>12 mois</option><option value="24">24 mois</option></select></label>
-                    <label>Validité du jeton avant usage<select id="fValidite"><option value="7">7 jours</option><option value="30">30 jours</option><option value="90" selected>90 jours</option><option value="365">365 jours</option></select></label>
-                    <label>Courriel du client (rapport final)<input id="fEmail" type="email" maxlength="254" placeholder="gerant@exemple.fr"></label>
-                    <label>Lot (facultatif)<input id="fLot" maxlength="40" pattern="[a-z0-9]([a-z0-9\-]{0,38}[a-z0-9])?" placeholder="lot-2026-10"></label>
-                    <div><button class="btn prim" type="submit" id="btnGenerer">+ Générer le jeton</button></div>
+                    <label><span data-i18n="col.client">Client</span><input id="fClient" required maxlength="40" pattern="[a-z0-9]([a-z0-9\-]{0,38}[a-z0-9])?" placeholder="boulangerie-dupont"></label>
+                    <label><span data-i18n="col.profil">Profil</span><select id="fProfil"><option value="minimal">Minimal — dns-guard, ad-guard, NAC, Freebox, maillage</option><option value="lite">Lite — protection</option><option value="isp">ISP — protection + DPI, NetFlow, cabine numérique</option><option value="full">Full — tout le Hall</option></select></label>
+                    <label><span data-i18n="f.duree">Durée de l’abonnement</span><select id="fMois"><option value="1" data-i18n="mois.1">1 mois</option><option value="3" data-i18n="mois.3">3 mois</option><option value="6" data-i18n="mois.6">6 mois</option><option value="12" selected data-i18n="mois.12">12 mois</option><option value="24" data-i18n="mois.24">24 mois</option></select></label>
+                    <label><span data-i18n="f.validite">Validité du jeton avant usage</span><select id="fValidite"><option value="7" data-i18n="jours.7">7 jours</option><option value="30" data-i18n="jours.30">30 jours</option><option value="90" selected data-i18n="jours.90">90 jours</option><option value="365" data-i18n="jours.365">365 jours</option></select></label>
+                    <label><span data-i18n="f.email">Courriel du client (rapport final)</span><input id="fEmail" type="email" maxlength="254" placeholder="gerant@exemple.fr"></label>
+                    <label><span data-i18n="f.lot">Lot (facultatif)</span><input id="fLot" maxlength="40" pattern="[a-z0-9]([a-z0-9\-]{0,38}[a-z0-9])?" placeholder="lot-2026-10"></label>
+                    <div><button class="btn prim" type="submit" id="btnGenerer" data-i18n="generer">+ Générer le jeton</button></div>
                 </form>
-                <p class="note" style="margin:0 0 10px">Le jeton est affiché une seule fois. Il est à usage unique : la première box qui le présente en devient l’identité.</p>
+                <p class="note" style="margin:0 0 10px" data-i18n="note.jeton">Le jeton est affiché une seule fois. Il est à usage unique : la première box qui le présente en devient l’identité.</p>
                 <div id="rJetons" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>#</th><th>Client</th><th>Profil</th><th>Lot</th><th>État</th><th>Abonnement</th><th>Échéance</th><th>Actions</th></tr></thead><tbody id="bJetons"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th>#</th><th data-i18n="col.client">Client</th><th data-i18n="col.profil">Profil</th><th data-i18n="col.lot">Lot</th><th data-i18n="col.etat">État</th><th data-i18n="col.abonnement">Abonnement</th><th data-i18n="col.echeance">Échéance</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bJetons"></tbody></table></div></div>
         </section>
 
         <section id="t-prerapports" role="tabpanel" aria-labelledby="o-prerapports" hidden>
-            <div class="pan"><h3>Pré-rapports <i id="nPre"></i></h3>
+            <div class="pan"><h3><span data-i18n="tuile.pre">Pré-rapports</span> <i id="nPre"></i></h3>
                 <div id="rPre" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Reçu</th><th>Box (nom saisi)</th><th>Client (jeton)</th><th>Profil</th><th>Mode</th><th>Paquets</th><th>Décision</th><th>Actions</th></tr></thead><tbody id="bPre"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.recu">Reçu</th><th data-i18n="col.box">Box (nom saisi)</th><th data-i18n="col.client_jeton">Client (jeton)</th><th data-i18n="col.profil">Profil</th><th data-i18n="col.mode">Mode</th><th data-i18n="col.paquets">Paquets</th><th data-i18n="col.decision">Décision</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bPre"></tbody></table></div></div>
         </section>
 
         <section id="t-rapports" role="tabpanel" aria-labelledby="o-rapports" hidden>
-            <div class="pan"><h3>Rapports finaux <i id="nRap"></i></h3>
-                <div class="tab"><table><thead><tr><th>Reçu</th><th>Client</th><th>Profil</th><th>Paquets</th><th>Courrier</th><th>Actions</th></tr></thead><tbody id="bRap"></tbody></table></div>
-                <p class="note">Une box envoie son rapport final quand sa mise en service est terminée ; il part par courrier au client si son courriel est renseigné.</p></div>
+            <div class="pan"><h3><span data-i18n="rapports.titre">Rapports finaux</span> <i id="nRap"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.recu">Reçu</th><th data-i18n="col.client">Client</th><th data-i18n="col.profil">Profil</th><th data-i18n="col.paquets">Paquets</th><th data-i18n="col.courrier">Courrier</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bRap"></tbody></table></div>
+                <p class="note" data-i18n="note.rapport">Une box envoie son rapport final quand sa mise en service est terminée ; il part par courrier au client si son courriel est renseigné.</p></div>
         </section>
 
         <div class="pan detail" id="detail" hidden></div>
@@ -177,12 +178,17 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/autoload';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const PROFILS = { lite: 'Lite', isp: 'ISP', full: 'Full' };
         const profil = p => PROFILS[p] || tiret(p);
         const STATUTS = { 'en attente': 'att', 'préparation': 'bl', 'en cours': 'cy', 'terminé': 'ok', 'révoqué': 'hors' };
+        // libellés affichés des statuts et abonnements de l'API (identifiants inchangés, repli sur la valeur)
+        const libStatut = s => ({ 'en attente': T("statut.attente", "en attente"), 'préparation': T("statut.prep", "préparation"), 'en cours': T("statut.cours", "en cours"), 'terminé': T("statut.fin", "terminé"), 'révoqué': T("statut.rev", "révoqué") })[s] || tiret(s);
+        const libAbo = s => ({ actif: T("abo.actif", "actif"), suspendu: T("abo.suspendu", "suspendu"), echu: T("abo.echu", "échu"), revoque: T("statut.rev", "révoqué") })[s] || tiret(s);
 
         let BOXES = [], JETONS = [], PRE = [], RAP = [], SESSION_OK = true, LUS = false, PANNE = null, MAJ = null;
         let CONFIRM = null;   // { texte, faire } : confirmation en cours, jamais de dialogue natif
@@ -205,11 +211,11 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
-        function detailErr(res, repli) { return res.demo ? 'Démonstration : action inerte.' : (res.data && typeof res.data.detail === 'string') ? res.data.detail : (res.statut ? 'HTTP ' + res.statut : repli || 'Serveur injoignable'); }
+        function detailErr(res, repli) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && typeof res.data.detail === 'string') ? res.data.detail : (res.statut ? 'HTTP ' + res.statut : repli || T("injoignable", "Serveur injoignable")); }
 
         // Les horodatages de l'API sont en SECONDES (epoch) ; absent = « — ».
-        function heure(ts) { if (!ts) return '—'; const d = new Date(Number(ts) * 1000); return isNaN(d) ? '—' : d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
-        function jour(ts) { if (!ts) return '—'; const d = new Date(Number(ts) * 1000); return isNaN(d) ? '—' : d.toLocaleDateString('fr-FR'); }
+        function heure(ts) { if (!ts) return '—'; const d = new Date(Number(ts) * 1000); return isNaN(d) ? '—' : d.toLocaleDateString(LOCALE()) + ' ' + d.toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' }); }
+        function jour(ts) { if (!ts) return '—'; const d = new Date(Number(ts) * 1000); return isNaN(d) ? '—' : d.toLocaleDateString(LOCALE()); }
         function pill(cls, txt) { return el('span', 'pill ' + cls, txt); }
 
         function demoData() {
@@ -239,7 +245,7 @@
             // double cache : une relecture qui échoue garde la dernière réponse
             if (val(0)) BOXES = val(0); if (val(1)) JETONS = val(1); if (val(2)) PRE = val(2); if (val(3)) RAP = val(3);
             LUS = LUS || bons > 0;
-            PANNE = (bons === 0 && SESSION_OK) ? 'Lecture impossible : service indisponible.' : null;
+            PANNE = (bons === 0 && SESSION_OK) ? T("panne", "Lecture impossible : service indisponible.") : null;
             if (bons > 0) MAJ = new Date();
             rendre();
         }
@@ -249,22 +255,22 @@
             $('session').hidden = SESSION_OK;
             $('erreur').hidden = !PANNE; if (PANNE) $('erreur').textContent = PANNE;
             const e = $('etat');
-            if (!SESSION_OK) { e.textContent = 'SESSION REQUISE'; e.className = 'actif att'; }
-            else if (PANNE) { e.textContent = 'INDISPONIBLE'; e.className = 'actif hors'; }
-            else if (!LUS) { e.textContent = 'CHARGEMENT…'; e.className = 'actif neutre'; }
-            else { e.textContent = DEMO ? 'DÉMONSTRATION' : 'EN LIGNE'; e.className = 'actif'; }
-            $('maj').textContent = MAJ ? MAJ.toLocaleTimeString('fr-FR') : '—';
+            if (!SESSION_OK) { e.textContent = T("etat.session", "SESSION REQUISE"); e.className = 'actif att'; }
+            else if (PANNE) { e.textContent = T("etat.indispo", "INDISPONIBLE"); e.className = 'actif hors'; }
+            else if (!LUS) { e.textContent = T("etat.chargement", "CHARGEMENT…"); e.className = 'actif neutre'; }
+            else { e.textContent = DEMO ? T("etat.demo", "DÉMONSTRATION") : T("etat.enligne", "EN LIGNE"); e.className = 'actif'; }
+            $('maj').textContent = MAJ ? MAJ.toLocaleTimeString(LOCALE()) : '—';
             const mesure = SESSION_OK && LUS;
             const c = { 'en attente': 0, 'préparation': 0, 'en cours': 0, 'terminé': 0, 'révoqué': 0 };
             BOXES.forEach(b => { if (b.statut in c) c[b.statut]++; });
             const aValider = PRE.filter(p => !p.refuse).length;
             const t = (id, v) => { $(id).textContent = mesure ? String(v) : '—'; };
             t('tAttente', c['en attente']); t('tPrep', c['préparation']); t('tCours', c['en cours']); t('tFin', c['terminé']); t('tRev', c['révoqué']); t('tPre', aValider);
-            $('sous').textContent = mesure ? BOXES.length + ' box · ' + JETONS.length + ' jeton' + (JETONS.length > 1 ? 's' : '') : 'Provisionnement réseau des box clientes';
+            $('sous').textContent = mesure ? (JETONS.length > 1 ? T("sous.n", "{b} box · {j} jetons", { b: BOXES.length, j: JETONS.length }) : T("sous.1", "{b} box · {j} jeton", { b: BOXES.length, j: JETONS.length })) : T("sous", "Provisionnement réseau des box clientes");
             $('nbpre').textContent = mesure && aValider ? '(' + aValider + ')' : '';
-            $('nBoxes').textContent = mesure ? BOXES.length + ' box' : '';
-            $('nPre').textContent = mesure ? PRE.length + ' reçu' + (PRE.length > 1 ? 's' : '') : '';
-            $('nRap').textContent = mesure ? RAP.length + ' reçu' + (RAP.length > 1 ? 's' : '') : '';
+            $('nBoxes').textContent = mesure ? T("n.box", "{n} box", { n: BOXES.length }) : '';
+            $('nPre').textContent = mesure ? (PRE.length > 1 ? T("n.recus", "{n} reçus", { n: PRE.length }) : T("n.recu", "{n} reçu", { n: PRE.length })) : '';
+            $('nRap').textContent = mesure ? (RAP.length > 1 ? T("n.recus", "{n} reçus", { n: RAP.length }) : T("n.recu", "{n} reçu", { n: RAP.length })) : '';
             rendBoxes(mesure); rendJetons(mesure); rendPre(mesure); rendRap(mesure);
             annoncer();
         }
@@ -274,14 +280,14 @@
         function rendBoxes(mesure) {
             const tb = $('bBoxes'); tb.replaceChildren();
             if (!mesure) return vide(tb, 6, '—');
-            if (!BOXES.length) return vide(tb, 6, 'Aucune box pour l’instant. Générez un jeton dans « Jetons et abonnements » et remettez-le au client.');
+            if (!BOXES.length) return vide(tb, 6, T("boxes.aucune", "Aucune box pour l’instant. Générez un jeton dans « Jetons et abonnements » et remettez-le au client."));
             BOXES.forEach(b => {
                 const tr = el('tr');
                 const c1 = el('div'); c1.appendChild(el('span', 'nom', tiret(b.client)));
                 const sous = [b.serie, b.lot].filter(Boolean).join(' · '); if (sous) c1.appendChild(el('small', null, sous));
                 cellule(tr, c1);
                 cellule(tr, profil(b.profil));
-                cellule(tr, pill(STATUTS[b.statut] || 'neutre', tiret(b.statut)));
+                cellule(tr, pill(STATUTS[b.statut] || 'neutre', libStatut(b.statut)));
                 // progression mesurée seulement quand la box en remonte une (statuts « en cours » et « terminé »)
                 const mes = b.statut === 'en cours' || b.statut === 'terminé';
                 const pc = Math.max(0, Math.min(100, Number(b.progression) || 0));
@@ -297,48 +303,48 @@
         function rendJetons(mesure) {
             const tb = $('bJetons'); tb.replaceChildren();
             if (!mesure) return vide(tb, 8, '—');
-            if (!JETONS.length) return vide(tb, 8, 'Aucun jeton émis.');
+            if (!JETONS.length) return vide(tb, 8, T("jetons.aucun", "Aucun jeton émis."));
             JETONS.forEach(j => {
                 const tr = el('tr');
                 cellule(tr, String(Number(j.id)));
                 cellule(tr, el('span', 'nom', tiret(j.client)));
                 cellule(tr, profil(j.profil)); cellule(tr, tiret(j.lot));
-                cellule(tr, j.etat === 'emis' ? pill('att', 'émis') : j.etat === 'reclame' ? pill('ok', 'réclamé') : pill('hors', 'révoqué'));
-                const ab = el('div'); ab.appendChild(pill(j.abonnement === 'actif' ? 'ok' : j.abonnement === 'revoque' ? 'hors' : 'att', tiret(j.abonnement)));
+                cellule(tr, j.etat === 'emis' ? pill('att', T("etat.emis", "émis")) : j.etat === 'reclame' ? pill('ok', T("etat.reclame", "réclamé")) : pill('hors', T("statut.rev", "révoqué")));
+                const ab = el('div'); ab.appendChild(pill(j.abonnement === 'actif' ? 'ok' : j.abonnement === 'revoque' ? 'hors' : 'att', libAbo(j.abonnement)));
                 if (j.formule) ab.appendChild(el('small', null, j.formule));
                 cellule(tr, ab); cellule(tr, jour(j.abonnement_expire_le));
                 const td = el('td', 'act'), g = el('div', 'grp');
-                if (j.etat !== 'revoque') g.appendChild(bouton('Révoquer', 'danger', () => demander('Révoquer le jeton n° ' + Number(j.id) + ' du client « ' + tiret(j.client) + ' » ? Si la box l’a déjà utilisé, son tunnel est retiré et elle ne reçoit plus de nouvelle livraison.', () => revoquer(j))));
-                if (j.abonnement === 'actif') g.appendChild(bouton('Suspendre', '', () => demander('Suspendre l’abonnement du client « ' + tiret(j.client) + ' » ? Plus de nouvelle livraison ni d’admission ; la box garde ses fonctions locales.', () => abonnement(j.client, 'suspendre'))));
-                else g.appendChild(bouton('Réactiver', 'bon', () => abonnement(j.client, 'reactiver')));
+                if (j.etat !== 'revoque') g.appendChild(bouton(T("revoquer", "Révoquer"), 'danger', () => demander(T("conf.revoquer", "Révoquer le jeton n° {id} du client « {client} » ? Si la box l’a déjà utilisé, son tunnel est retiré et elle ne reçoit plus de nouvelle livraison.", { id: Number(j.id), client: tiret(j.client) }), () => revoquer(j))));
+                if (j.abonnement === 'actif') g.appendChild(bouton(T("suspendre", "Suspendre"), '', () => demander(T("conf.suspendre", "Suspendre l’abonnement du client « {client} » ? Plus de nouvelle livraison ni d’admission ; la box garde ses fonctions locales.", { client: tiret(j.client) }), () => abonnement(j.client, 'suspendre'))));
+                else g.appendChild(bouton(T("reactiver", "Réactiver"), 'bon', () => abonnement(j.client, 'reactiver')));
                 td.appendChild(g); tr.appendChild(td); tb.appendChild(tr);
             });
         }
         function rendPre(mesure) {
             const tb = $('bPre'); tb.replaceChildren();
             if (!mesure) return vide(tb, 8, '—');
-            if (!PRE.length) return vide(tb, 8, 'Aucun pré-rapport reçu.');
+            if (!PRE.length) return vide(tb, 8, T("pre.aucun", "Aucun pré-rapport reçu."));
             PRE.forEach(p => {
                 const tr = el('tr');
                 cellule(tr, heure(p.recu_le)); cellule(tr, el('span', 'nom', tiret(p.box))); cellule(tr, tiret(p.client)); cellule(tr, profil(p.profil));
                 cellule(tr, tiret(p.mode)); cellule(tr, p.paquets == null ? '—' : String(Number(p.paquets)));
-                cellule(tr, p.refuse ? pill('hors', 'refusé') : pill('ok', 'en attente'));
+                cellule(tr, p.refuse ? pill('hors', T("pre.refuse", "refusé")) : pill('ok', T("statut.attente", "en attente")));
                 const td = el('td', 'act'), g = el('div', 'grp');
-                g.appendChild(bouton('Voir', '', () => voirPre(p.empreinte)));
-                if (!p.refuse) g.appendChild(bouton('Refuser', 'danger', () => demander('Refuser le pré-rapport de la box « ' + tiret(p.box) + ' » (client « ' + tiret(p.client) + ' ») ? La box n’installera rien tant qu’un nouveau pré-rapport n’aura pas été accepté.', () => refuserPre(p))));
+                g.appendChild(bouton(T("voir", "Voir"), '', () => voirPre(p.empreinte)));
+                if (!p.refuse) g.appendChild(bouton(T("refuser", "Refuser"), 'danger', () => demander(T("conf.refuser", "Refuser le pré-rapport de la box « {box} » (client « {client} ») ? La box n’installera rien tant qu’un nouveau pré-rapport n’aura pas été accepté.", { box: tiret(p.box), client: tiret(p.client) }), () => refuserPre(p))));
                 td.appendChild(g); tr.appendChild(td); tb.appendChild(tr);
             });
         }
         function rendRap(mesure) {
             const tb = $('bRap'); tb.replaceChildren();
             if (!mesure) return vide(tb, 6, '—');
-            if (!RAP.length) return vide(tb, 6, 'Aucun rapport final reçu.');
+            if (!RAP.length) return vide(tb, 6, T("rap.aucun", "Aucun rapport final reçu."));
             RAP.forEach(r => {
                 const tr = el('tr');
                 cellule(tr, heure(r.recu_le)); cellule(tr, el('span', 'nom', tiret(r.client))); cellule(tr, profil(r.profil));
                 cellule(tr, r.paquets == null ? '—' : String(Number(r.paquets)));
-                cellule(tr, r.envoye ? pill('ok', 'envoyé') : '—');
-                const td = el('td', 'act'); td.appendChild(bouton('Voir', '', () => voirRap(r.id))); tr.appendChild(td); tb.appendChild(tr);
+                cellule(tr, r.envoye ? pill('ok', T("rap.envoye", "envoyé")) : '—');
+                const td = el('td', 'act'); td.appendChild(bouton(T("voir", "Voir"), '', () => voirRap(r.id))); tr.appendChild(td); tb.appendChild(tr);
             });
         }
 
@@ -352,19 +358,19 @@
 
         async function revoquer(j) {
             const r = await ecrire('/jetons/' + Number(j.id) + '/revoquer', { motif: 'révoqué depuis le panneau' });
-            if (r.ok) { retour('rJetons', true, r.data && r.data.tunnel_applique === false ? 'Jeton révoqué, tunnel à resynchroniser.' : 'Jeton révoqué.'); charger(); }
-            else if (!refusSession(r)) retour('rJetons', false, 'Révocation refusée : ' + detailErr(r));
+            if (r.ok) { retour('rJetons', true, r.data && r.data.tunnel_applique === false ? T("ok.revoque_tunnel", "Jeton révoqué, tunnel à resynchroniser.") : T("ok.revoque", "Jeton révoqué.")); charger(); }
+            else if (!refusSession(r)) retour('rJetons', false, T("ko.revocation", "Révocation refusée : {detail}", { detail: detailErr(r) }));
         }
         async function abonnement(client, genre) {
             const corps = genre === 'reactiver' ? { statut: 'actif', mois: 12 } : { statut: 'suspendu' };
             const r = await ecrire('/clients/' + encodeURIComponent(client) + '/abonnement', corps);
-            if (r.ok) { retour('rJetons', true, genre === 'suspendre' ? 'Abonnement suspendu.' : 'Abonnement réactivé (12 mois).'); charger(); }
-            else if (!refusSession(r)) retour('rJetons', false, 'Abonnement non modifié : ' + detailErr(r));
+            if (r.ok) { retour('rJetons', true, genre === 'suspendre' ? T("ok.suspendu", "Abonnement suspendu.") : T("ok.reactive", "Abonnement réactivé (12 mois).")); charger(); }
+            else if (!refusSession(r)) retour('rJetons', false, T("ko.abonnement", "Abonnement non modifié : {detail}", { detail: detailErr(r) }));
         }
         async function refuserPre(p) {
             const r = await ecrire('/prerapports/' + encodeURIComponent(p.empreinte) + '/refuser', { motif: 'refusé depuis le panneau' });
-            if (r.ok) { retour('rPre', true, 'Pré-rapport refusé.'); charger(); }
-            else if (!refusSession(r)) retour('rPre', false, 'Refus impossible : ' + detailErr(r));
+            if (r.ok) { retour('rPre', true, T("ok.pre_refuse", "Pré-rapport refusé.")); charger(); }
+            else if (!refusSession(r)) retour('rPre', false, T("ko.refus", "Refus impossible : {detail}", { detail: detailErr(r) }));
         }
 
         // ── détail d'un pré-rapport / d'un rapport (lecture seule) ────────────────────────────────────────
@@ -373,27 +379,27 @@
             const d = $('detail'); d.replaceChildren(); d.hidden = false;
             d.appendChild(el('h3', null, titre));
             lignes.forEach(l => d.appendChild(el('p', null, l)));
-            d.appendChild(el('h3', null, (Array.isArray(paquets) ? paquets.length : 0) + ' paquets')); d.appendChild(listeDe(paquets));
-            const f = bouton('Fermer', '', () => { d.hidden = true; annoncer(); }); f.style.marginTop = '8px'; d.appendChild(f);
+            d.appendChild(el('h3', null, T("n.paquets", "{n} paquets", { n: Array.isArray(paquets) ? paquets.length : 0 }))); d.appendChild(listeDe(paquets));
+            const f = bouton(T("fermer", "Fermer"), '', () => { d.hidden = true; annoncer(); }); f.style.marginTop = '8px'; d.appendChild(f);
             annoncer(); d.scrollIntoView({ block: 'nearest' });
         }
         async function voirPre(empreinte) {
             if (DEMO) return montreDetail('Pré-rapport — essai-demo', ['Profil Lite · mode auto · réseau routeur demo.example.org', 'Comptes créés : admin · secrets : jeton (jamais leur valeur)'], ['secubox-core', 'secubox-hub', 'secubox-waf-ng']);
             try {
                 const p = await lire('/prerapports/' + encodeURIComponent(empreinte)), rs = p.reseau || {};
-                montreDetail('Pré-rapport — ' + tiret(p.box), [
-                    'Profil ' + profil(p.profil) + ' · mode ' + tiret(p.mode) + ' · réseau ' + tiret(rs.mode) + ' ' + tiret(rs.domaine),
-                    'Comptes créés : ' + ((p.comptes || []).join(', ') || '—') + ' · secrets : ' + ((p.secrets || []).join(', ') || 'aucun') + ' (jamais leur valeur)',
-                    'Empreinte ' + String(empreinte).slice(0, 16) + '…'], p.paquets);
-            } catch (e) { if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } else retour('rPre', false, 'Pré-rapport illisible : ' + (e.statut ? 'HTTP ' + e.statut : 'serveur injoignable')); }
+                montreDetail(T("det.pre", "Pré-rapport — {box}", { box: tiret(p.box) }), [
+                    T("det.pre.profil", "Profil {profil} · mode {mode} · réseau {reseau} {domaine}", { profil: profil(p.profil), mode: tiret(p.mode), reseau: tiret(rs.mode), domaine: tiret(rs.domaine) }),
+                    T("det.pre.comptes", "Comptes créés : {comptes} · secrets : {secrets} (jamais leur valeur)", { comptes: (p.comptes || []).join(', ') || '—', secrets: (p.secrets || []).join(', ') || T("aucun", "aucun") }),
+                    T("det.empreinte", "Empreinte {e}…", { e: String(empreinte).slice(0, 16) })], p.paquets);
+            } catch (e) { if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } else retour('rPre', false, T("ko.pre_illisible", "Pré-rapport illisible : {detail}", { detail: e.statut ? 'HTTP ' + e.statut : T("injoignable.min", "serveur injoignable") })); }
         }
         async function voirRap(id) {
             if (DEMO) return montreDetail('Rapport final — atelier-demo', ['Profil ISP · demo.example.org · 14 min · comptes : admin'], ['secubox-core', 'secubox-hub']);
             try {
                 const p = await lire('/rapports/' + Number(id));
                 const mn = (p.debut && p.fin) ? Math.max(1, Math.round((Number(p.fin) - Number(p.debut)) / 60)) + ' min' : '—';
-                montreDetail('Rapport final — ' + tiret(p.client), ['Profil ' + profil(p.profil) + ' · ' + tiret(p.domaine) + ' · ' + mn + ' · comptes : ' + ((p.comptes || []).join(', ') || '—')], p.paquets);
-            } catch (e) { if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } else toast('Rapport illisible : ' + (e.statut ? 'HTTP ' + e.statut : 'serveur injoignable')); }
+                montreDetail(T("det.rap", "Rapport final — {client}", { client: tiret(p.client) }), [T("det.rap.ligne", "Profil {profil} · {domaine} · {duree} · comptes : {comptes}", { profil: profil(p.profil), domaine: tiret(p.domaine), duree: mn, comptes: (p.comptes || []).join(', ') || '—' })], p.paquets);
+            } catch (e) { if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } else toast(T("ko.rap_illisible", "Rapport illisible : {detail}", { detail: e.statut ? 'HTTP ' + e.statut : T("injoignable.min", "serveur injoignable") })); }
         }
 
         // ── génération d'un jeton : mêmes trois appels, mêmes corps que l'ancienne page ───────────────────
@@ -403,18 +409,18 @@
             const b = $('btnGenerer'); b.disabled = true;
             const corps = { client, profil: prof, duree_jours: Number($('fValidite').value) }; if (lot) corps.lot = lot;
             const r = await ecrire('/jetons', corps);
-            if (!r.ok) { b.disabled = false; if (!refusSession(r)) retour('rJetons', false, 'Jeton non généré : ' + detailErr(r, 'refusé')); return; }
+            if (!r.ok) { b.disabled = false; if (!refusSession(r)) retour('rJetons', false, T("ko.jeton", "Jeton non généré : {detail}", { detail: detailErr(r, T("refuse", "refusé")) })); return; }
             const valeur = r.data && r.data.valeur;
             const msgs = [];
             const a = await ecrire('/clients/' + encodeURIComponent(client) + '/abonnement', { statut: 'actif', mois, formule: prof + '_' + mois + 'm' });
-            if (!a.ok) msgs.push('Jeton généré, mais l’abonnement n’a pas été posé : ' + detailErr(a, 'refusé') + ' — réglez-le dans la liste.');
+            if (!a.ok) msgs.push(T("ko.jeton_abo", "Jeton généré, mais l’abonnement n’a pas été posé : {detail} — réglez-le dans la liste.", { detail: detailErr(a, T("refuse", "refusé")) }));
             if (email) {
                 const c = await ecrire('/clients/' + encodeURIComponent(client) + '/contact', { email });
-                if (!c.ok) msgs.push('Jeton généré, mais le courriel n’a pas été enregistré : ' + detailErr(c, 'refusé'));
+                if (!c.ok) msgs.push(T("ko.jeton_mail", "Jeton généré, mais le courriel n’a pas été enregistré : {detail}", { detail: detailErr(c, T("refuse", "refusé")) }));
             }
             b.disabled = false;
-            if (msgs.length) retour('rJetons', false, msgs.join(' ')); else retour('rJetons', true, 'Jeton généré pour « ' + client + ' ».');
-            $('mjClient').textContent = client + ' · ' + profil(prof) + ' · ' + mois + ' mois';
+            if (msgs.length) retour('rJetons', false, msgs.join(' ')); else retour('rJetons', true, T("ok.jeton", "Jeton généré pour « {client} ».", { client }));
+            $('mjClient').textContent = client + ' · ' + profil(prof) + ' · ' + T("n.mois", "{n} mois", { n: mois });
             $('mjValeur').textContent = tiret(valeur);
             $('jetonGenere').hidden = false;
             $('formJeton').reset();
@@ -424,8 +430,8 @@
         function fermeJeton() { $('mjValeur').textContent = ''; $('mjClient').textContent = ''; $('jetonGenere').hidden = true; annoncer(); }
         function copier() {
             const v = $('mjValeur').textContent;
-            const repli = () => { const rg = document.createRange(); rg.selectNodeContents($('mjValeur')); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); toast('Sélectionné : copiez avec Ctrl+C'); };
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(() => toast('Copié'), repli); else repli();
+            const repli = () => { const rg = document.createRange(); rg.selectNodeContents($('mjValeur')); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); toast(T("copie.selection", "Sélectionné : copiez avec Ctrl+C")); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(() => toast(T("copie.ok", "Copié")), repli); else repli();
         }
         $('formJeton').addEventListener('submit', generer);
         $('copier').addEventListener('click', copier);
@@ -438,7 +444,7 @@
             annoncer();
         }
         document.querySelectorAll('.onglets button').forEach(b => b.addEventListener('click', () => onglet(b.dataset.t)));
-        $('rafraichir').addEventListener('click', () => { charger(); toast('Actualisé'); });
+        $('rafraichir').addEventListener('click', () => { charger(); toast(T("actualise", "Actualisé")); });
 
         function annoncer() {
             try { parent.postMessage({ sbxVue: Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom + scrollY), onglet: 'autoload' }, location.origin); } catch (e) { /* hors iframe */ }
@@ -449,7 +455,7 @@
         function saisieEnCours() {
             return ['fClient', 'fEmail', 'fLot'].some(i => $(i).value !== '') || (document.activeElement && /^(INPUT|SELECT)$/.test(document.activeElement.tagName));
         }
-        charger().then(annoncer);
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("autoload")).catch(() => {}).then(charger).then(annoncer);
         setInterval(() => { if (document.hidden || DEMO || CONFIRM || saisieEnCours()) return; charger(); }, 20000);
     </script>
 </body>

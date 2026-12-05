@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Bande passante (QoS)</title>
+    <title data-i18n="titre">SecuBox — Bande passante (QoS)</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -91,64 +92,64 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.3"/><path d="M5.5 18h1M17.5 18h1M12 9.5v1"/></svg>
-                <div><h1>Bande passante</h1><small>QoS : classes, règles, politiques VLAN et marquage 802.1p</small></div>
+                <div><h1 data-i18n="entete">Bande passante</h1><small data-i18n="sous_titre">QoS : classes, règles, politiques VLAN et marquage 802.1p</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cEtat" title="Le QoS est-il activé dans la configuration, et une file HTB est-elle réellement posée sur l’interface principale ?"><span class="l">QoS</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">interface principale</span></div>
-            <div class="tuile cy" title="Débit descendant CONFIGURÉ pour l’interface principale (plafond du réglage, pas une mesure du trafic en cours)."><span class="l">Descendant configuré</span><span class="v" id="tDown">—</span><span class="s">Mbit/s, plafond réglé</span></div>
-            <div class="tuile cy" title="Débit montant CONFIGURÉ pour l’interface principale (plafond du réglage, pas une mesure du trafic en cours)."><span class="l">Montant configuré</span><span class="v" id="tUp">—</span><span class="s">Mbit/s, plafond réglé</span></div>
-            <div class="tuile ok" title="Règles activées, comptées par cette page parmi la liste renvoyée par l’API (l’API ne fournit pas ce total)."><span class="l">Règles actives</span><span class="v" id="tRegles">—</span><span class="s" id="sRegles">sur —</span></div>
-            <div class="tuile cy" title="Interfaces VLAN détectées sur la machine."><span class="l">VLAN détectés</span><span class="v" id="tVlan">—</span><span class="s" id="sVlan">interfaces</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" id="cEtat" data-i18n-attr="title:tuile.etat.t" title="Le QoS est-il activé dans la configuration, et une file HTB est-elle réellement posée sur l’interface principale ?"><span class="l">QoS</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat" data-i18n="iface.principale">interface principale</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.down.t" title="Débit descendant CONFIGURÉ pour l’interface principale (plafond du réglage, pas une mesure du trafic en cours)."><span class="l" data-i18n="tuile.down">Descendant configuré</span><span class="v" id="tDown">—</span><span class="s" data-i18n="tuile.plafond">Mbit/s, plafond réglé</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.up.t" title="Débit montant CONFIGURÉ pour l’interface principale (plafond du réglage, pas une mesure du trafic en cours)."><span class="l" data-i18n="tuile.up">Montant configuré</span><span class="v" id="tUp">—</span><span class="s" data-i18n="tuile.plafond">Mbit/s, plafond réglé</span></div>
+            <div class="tuile ok" data-i18n-attr="title:tuile.regles.t" title="Règles activées, comptées par cette page parmi la liste renvoyée par l’API (l’API ne fournit pas ce total)."><span class="l" data-i18n="tuile.regles">Règles actives</span><span class="v" id="tRegles">—</span><span class="s" id="sRegles">sur —</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.vlan.t" title="Interfaces VLAN détectées sur la machine."><span class="l" data-i18n="tuile.vlan">VLAN détectés</span><span class="v" id="tVlan">—</span><span class="s" id="sVlan" data-i18n="tuile.vlan.s">interfaces</span></div>
         </section>
 
         <div id="rGlobal" class="retour" hidden></div>
 
         <div class="grille">
-            <div class="pan"><h3>Classes de trafic <i id="nClasses"></i></h3>
-                <div class="tab"><table><thead><tr><th>Classe</th><th>Nom</th><th>Priorité</th><th>Débit garanti</th><th>Plafond</th></tr></thead><tbody id="bClasses"></tbody></table></div>
-                <p class="note">Débits tels que configurés. L’API ne fournit pas le taux d’utilisation par classe : aucune jauge n’est tracée.</p></div>
-            <div class="pan"><h3>Règles de classement <i id="nRegles"></i></h3>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Critère</th><th>Classe</th><th>Priorité</th><th>État</th></tr></thead><tbody id="bRegles"></tbody></table></div>
-                <p class="note">Lecture seule : l’ajout et l’activation de règles ne sont pas offerts par cette page.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.classes">Classes de trafic</span> <i id="nClasses"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.classe">Classe</th><th data-i18n="col.nom">Nom</th><th data-i18n="col.priorite">Priorité</th><th data-i18n="col.garanti">Débit garanti</th><th data-i18n="col.plafond">Plafond</th></tr></thead><tbody id="bClasses"></tbody></table></div>
+                <p class="note" data-i18n="note.classes">Débits tels que configurés. L’API ne fournit pas le taux d’utilisation par classe : aucune jauge n’est tracée.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.regles">Règles de classement</span> <i id="nRegles"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.critere">Critère</th><th data-i18n="col.classe">Classe</th><th data-i18n="col.priorite">Priorité</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bRegles"></tbody></table></div>
+                <p class="note" data-i18n="note.regles">Lecture seule : l’ajout et l’activation de règles ne sont pas offerts par cette page.</p></div>
         </div>
 
-        <div class="pan"><h3>Politiques VLAN <i id="nVlan"></i></h3>
+        <div class="pan"><h3><span data-i18n="pan.vlan">Politiques VLAN</span> <i id="nVlan"></i></h3>
             <div class="bar" id="barreVlan"></div>
             <div id="rVlan" class="retour" hidden></div>
             <form class="saisie" id="fVlan" hidden>
-                <label>Interface parente<input name="parent" value="eth0" list="lstIf" required></label>
-                <label>Identifiant VLAN (1–4094)<input name="vlan_id" type="number" min="1" max="4094" required></label>
-                <label>Montant (Mbit/s)<input name="upload_mbps" type="number" min="1" value="100"></label>
-                <label>Descendant (Mbit/s)<input name="download_mbps" type="number" min="1" value="200"></label>
-                <label>Priorité 802.1p (0–7)<input name="priority" type="number" min="0" max="7" value="0"></label>
-                <label>Description<input name="description" placeholder="Réseau de gestion"></label>
-                <div class="bout"><button class="btn prim" type="submit">Créer le VLAN</button><button class="btn" type="button" data-ferme="fVlan">Annuler</button></div>
+                <label><span data-i18n="f.parent">Interface parente</span><input name="parent" value="eth0" list="lstIf" required></label>
+                <label><span data-i18n="f.vlan_id">Identifiant VLAN (1–4094)</span><input name="vlan_id" type="number" min="1" max="4094" required></label>
+                <label><span data-i18n="f.up">Montant (Mbit/s)</span><input name="upload_mbps" type="number" min="1" value="100"></label>
+                <label><span data-i18n="f.down">Descendant (Mbit/s)</span><input name="download_mbps" type="number" min="1" value="200"></label>
+                <label><span data-i18n="f.prio">Priorité 802.1p (0–7)</span><input name="priority" type="number" min="0" max="7" value="0"></label>
+                <label><span data-i18n="f.desc">Description</span><input name="description" data-i18n-attr="placeholder:f.desc.aide" placeholder="Réseau de gestion"></label>
+                <div class="bout"><button class="btn prim" type="submit" data-i18n="f.creer">Créer le VLAN</button><button class="btn" type="button" data-ferme="fVlan" data-i18n="annuler">Annuler</button></div>
             </form>
             <datalist id="lstIf"></datalist>
             <form class="saisie" id="fEdit" hidden>
-                <label>Interface<input name="interface" readonly></label>
-                <label>Montant (Mbit/s)<input name="upload_mbps" type="number" min="1" required></label>
-                <label>Descendant (Mbit/s)<input name="download_mbps" type="number" min="1" required></label>
-                <label>Priorité 802.1p (0–7)<input name="priority" type="number" min="0" max="7" required></label>
-                <div class="bout"><button class="btn prim" type="submit">Enregistrer la politique</button><button class="btn" type="button" data-ferme="fEdit">Annuler</button></div>
+                <label><span data-i18n="col.interface">Interface</span><input name="interface" readonly></label>
+                <label><span data-i18n="f.up">Montant (Mbit/s)</span><input name="upload_mbps" type="number" min="1" required></label>
+                <label><span data-i18n="f.down">Descendant (Mbit/s)</span><input name="download_mbps" type="number" min="1" required></label>
+                <label><span data-i18n="f.prio">Priorité 802.1p (0–7)</span><input name="priority" type="number" min="0" max="7" required></label>
+                <div class="bout"><button class="btn prim" type="submit" data-i18n="f.enregistrer">Enregistrer la politique</button><button class="btn" type="button" data-ferme="fEdit" data-i18n="annuler">Annuler</button></div>
             </form>
-            <div class="tab"><table><thead><tr><th>Interface</th><th>VLAN</th><th>Montant</th><th>Descendant</th><th>PCP</th><th>État</th><th>Actions</th></tr></thead><tbody id="bVlan"></tbody></table></div></div>
+            <div class="tab"><table><thead><tr><th data-i18n="col.interface">Interface</th><th>VLAN</th><th data-i18n="col.montant">Montant</th><th data-i18n="col.descendant">Descendant</th><th>PCP</th><th data-i18n="col.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bVlan"></tbody></table></div></div>
 
-        <div class="pan"><h3>Interfaces gérées <i id="nIf"></i></h3>
-            <div class="tab"><table><thead><tr><th>Interface</th><th>Type</th><th>Reçu</th><th>Émis</th><th>File HTB</th></tr></thead><tbody id="bIf"></tbody></table></div>
-            <p class="note">Octets cumulés depuis le démarrage de l’interface (compteurs du noyau), pas un débit instantané.</p></div>
+        <div class="pan"><h3><span data-i18n="pan.if">Interfaces gérées</span> <i id="nIf"></i></h3>
+            <div class="tab"><table><thead><tr><th data-i18n="col.interface">Interface</th><th data-i18n="col.type">Type</th><th data-i18n="col.recu">Reçu</th><th data-i18n="col.emis">Émis</th><th data-i18n="col.htb">File HTB</th></tr></thead><tbody id="bIf"></tbody></table></div>
+            <p class="note" data-i18n="note.if">Octets cumulés depuis le démarrage de l’interface (compteurs du noyau), pas un débit instantané.</p></div>
 
-        <div class="pan"><h3>Marquage 802.1p (PCP)</h3>
-            <label class="case"><input type="checkbox" id="pcpOn"> Activer le marquage 802.1p PCP</label>
+        <div class="pan"><h3 data-i18n="pan.pcp">Marquage 802.1p (PCP)</h3>
+            <label class="case"><input type="checkbox" id="pcpOn"> <span data-i18n="pcp.activer">Activer le marquage 802.1p PCP</span></label>
             <div id="rPcp" class="retour" hidden></div>
-            <div class="tab"><table><thead><tr><th>Classe de trafic</th><th>Valeur PCP</th><th>Usage</th></tr></thead><tbody id="bPcp"></tbody></table></div>
+            <div class="tab"><table><thead><tr><th data-i18n="col.classe_trafic">Classe de trafic</th><th data-i18n="col.pcp_val">Valeur PCP</th><th data-i18n="col.usage">Usage</th></tr></thead><tbody id="bPcp"></tbody></table></div>
             <p class="note" id="nPcp"></p></div>
     </div></div></main>
 
@@ -158,6 +159,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/qos';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -183,19 +186,19 @@
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && (res.data.detail || res.data.error)) ? String(res.data.detail || res.data.error) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && (res.data.detail || res.data.error)) ? String(res.data.detail || res.data.error) : (res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable")); }
         const liste = (v, cle) => Array.isArray(v) ? v : (v && Array.isArray(v[cle]) ? v[cle] : []);
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function nombre(v) { return (typeof v === 'number' && isFinite(v)) ? v : null; }
         function octets(n) {
             n = nombre(n); if (n === null) return '—'; if (n === 0) return '0 o';
             const u = ['o', 'Kio', 'Mio', 'Gio', 'Tio']; const i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), u.length - 1);
-            return (n / Math.pow(1024, i)).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' ' + u[i];
+            return (n / Math.pow(1024, i)).toLocaleString(LOCALE(), { maximumFractionDigits: 2 }) + ' ' + u[i];
         }
         // rate_kbps / ceil_kbps sont en kbit/s ; 0 pour un plafond = non défini.
         function debit(k, zeroVide) {
             k = nombre(k); if (k === null || (zeroVide && k === 0)) return '—';
-            return k >= 1000 ? (k / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' Mbit/s' : k + ' kbit/s';
+            return k >= 1000 ? (k / 1000).toLocaleString(LOCALE(), { maximumFractionDigits: 2 }) + ' Mbit/s' : k + ' kbit/s';
         }
         const mbps = v => { v = nombre(v); return v === null ? '—' : v + ' Mbit/s'; };
 
@@ -229,7 +232,7 @@
             SESSION_OK = !refus;
             STATUT = val(0); CLASSES = val(1); REGLES = val(2); VLANS = val(3); IFACES = val(4); PCP = val(5);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le gestionnaire QoS (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le gestionnaire QoS (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -238,40 +241,40 @@
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
             const actif = s && s.enabled && s.qos_active;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (actif) { etat.className = 'actif'; etat.textContent = 'QOS ACTIF'; }
-            else if (s.enabled) { etat.className = 'actif att'; etat.textContent = 'ACTIVÉ, AUCUNE FILE HTB'; }
-            else { etat.className = 'actif neutre'; etat.textContent = 'QOS DÉSACTIVÉ'; }
-            $('tEtat').textContent = !s ? '—' : actif ? 'Actif' : s.enabled ? 'Sans file' : 'Désactivé';
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (actif) { etat.className = 'actif'; etat.textContent = T("etat.actif", "QOS ACTIF"); }
+            else if (s.enabled) { etat.className = 'actif att'; etat.textContent = T("etat.sans_file", "ACTIVÉ, AUCUNE FILE HTB"); }
+            else { etat.className = 'actif neutre'; etat.textContent = T("etat.desactive", "QOS DÉSACTIVÉ"); }
+            $('tEtat').textContent = !s ? '—' : actif ? T("tuile.actif", "Actif") : s.enabled ? T("tuile.sans_file", "Sans file") : T("tuile.desactive", "Désactivé");
             $('cEtat').className = 'tuile ' + (!s ? 'cy' : actif ? 'ok' : s.enabled ? 'att' : 'cy');
-            $('sEtat').textContent = s && s.interface ? s.interface : 'interface principale';
+            $('sEtat').textContent = s && s.interface ? s.interface : T("iface.principale", "interface principale");
             $('tDown').textContent = s ? tiret(nombre(s.download_mbps)) : '—';
             $('tUp').textContent = s ? tiret(nombre(s.upload_mbps)) : '—';
             const regles = REGLES ? liste(REGLES, 'rules') : null;
             $('tRegles').textContent = regles ? regles.filter(r => r.enabled).length : '—';
-            $('sRegles').textContent = regles ? 'sur ' + regles.length : 'sur —';
+            $('sRegles').textContent = regles ? T("regles.sur", "sur {n}", { n: regles.length }) : T("regles.sur", "sur {n}", { n: '—' });
             const vl = VLANS ? liste(VLANS, 'vlans') : null;
             $('tVlan').textContent = vl ? vl.length : '—';
-            $('sVlan').textContent = vl ? vl.filter(v => v.policy).length + ' avec politique' : 'interfaces';
+            $('sVlan').textContent = vl ? T("vlan.avec_pol", "{n} avec politique", { n: vl.filter(v => v.policy).length }) : T("tuile.vlan.s", "interfaces");
             rendreClasses(); rendreRegles(); rendreVlans(); rendreInterfaces(); rendrePcp();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         function ligneVide(tb, n, texte) { const tr = el('tr'); const td = el('td', 'vide', texte); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
-        function vide(donnee, quoi) { return SESSION_OK ? (donnee === null ? 'Lecture impossible' : quoi) : '—'; }
+        function vide(donnee, quoi) { return SESSION_OK ? (donnee === null ? T("lecture.impossible", "Lecture impossible") : quoi) : '—'; }
 
         function rendreClasses() {
             const tb = $('bClasses'); tb.replaceChildren();
             const l = CLASSES ? liste(CLASSES, 'classes') : [];
-            $('nClasses').textContent = l.length ? l.length + ' classe' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { ligneVide(tb, 5, vide(CLASSES, 'Aucune classe de trafic configurée')); return; }
+            $('nClasses').textContent = l.length ? T("n.classes", "{n} classe(s)", { n: l.length }) : '';
+            if (!l.length) { ligneVide(tb, 5, vide(CLASSES, T("vide.classes", "Aucune classe de trafic configurée"))); return; }
             l.forEach(c => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(c.classid))); tr.appendChild(el('td', '', tiret(c.name)));
                 tr.appendChild(el('td', '', tiret(c.priority))); tr.appendChild(el('td', '', debit(c.rate_kbps)));
-                const p = el('td', '', debit(c.ceil_kbps, true)); if (nombre(c.ceil_kbps) === 0) p.title = 'Aucun plafond défini'; tr.appendChild(p);
+                const p = el('td', '', debit(c.ceil_kbps, true)); if (nombre(c.ceil_kbps) === 0) p.title = T("plafond.aucun", "Aucun plafond défini"); tr.appendChild(p);
                 tb.appendChild(tr);
             });
         }
@@ -279,13 +282,13 @@
         function rendreRegles() {
             const tb = $('bRegles'); tb.replaceChildren();
             const l = REGLES ? liste(REGLES, 'rules') : [];
-            $('nRegles').textContent = l.length ? l.length + ' règle' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { ligneVide(tb, 5, vide(REGLES, 'Aucune règle QoS configurée')); return; }
+            $('nRegles').textContent = l.length ? T("n.regles", "{n} règle(s)", { n: l.length }) : '';
+            if (!l.length) { ligneVide(tb, 5, vide(REGLES, T("vide.regles", "Aucune règle QoS configurée"))); return; }
             l.forEach(r => {
                 const tr = el('tr'); tr.appendChild(el('td', '', tiret(r.name)));
                 tr.appendChild(el('td', 'mono', tiret(r.match_type) + (r.match_value ? ' = ' + r.match_value : '')));
                 tr.appendChild(el('td', 'mono', tiret(r.class_id))); tr.appendChild(el('td', '', tiret(r.priority)));
-                const e = el('td'); e.appendChild(r.enabled ? pastille('ok', 'ACTIVE') : pastille('', 'INACTIVE')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(r.enabled ? pastille('ok', T("pill.active", "ACTIVE")) : pastille('', T("pill.inactive", "INACTIVE"))); tr.appendChild(e);
                 tb.appendChild(tr);
             });
         }
@@ -293,9 +296,9 @@
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
         function confirmation(cell, genre, cle, libelle, fn) {
             if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === cle) {
-                cell.appendChild(el('span', 'note', libelle + ' ?'));
-                cell.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
-                cell.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                cell.appendChild(el('span', 'note', T("confirmer.q", "{action} ?", { action: libelle })));
+                cell.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
+                cell.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             } else {
                 cell.appendChild(btn(libelle, 'danger', () => { CONFIRM = { genre, cle }; rendre(); }));
             }
@@ -303,14 +306,14 @@
 
         function rendreVlans() {
             const barre = $('barreVlan'); barre.replaceChildren();
-            const ajout = btn('+ Ajouter une politique VLAN', 'prim', () => { $('fEdit').hidden = true; $('fVlan').hidden = !$('fVlan').hidden; annoncer(); });
+            const ajout = btn(T("vlan.ajouter", "+ Ajouter une politique VLAN"), 'prim', () => { $('fEdit').hidden = true; $('fVlan').hidden = !$('fVlan').hidden; annoncer(); });
             ajout.id = 'addVlan'; barre.appendChild(ajout);
             const tout = el('span', 'bar'); tout.style.margin = '0';
             if (CONFIRM && CONFIRM.genre === 'tout') {
-                tout.appendChild(el('span', 'note', 'Appliquer le QoS à toutes les interfaces ?'));
-                tout.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; appliquerTout(); }));
-                tout.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
-            } else tout.appendChild(btn('Tout appliquer', '', () => { CONFIRM = { genre: 'tout', cle: '' }; rendre(); }));
+                tout.appendChild(el('span', 'note', T("tout.q", "Appliquer le QoS à toutes les interfaces ?")));
+                tout.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; appliquerTout(); }));
+                tout.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+            } else tout.appendChild(btn(T("tout.appliquer", "Tout appliquer"), '', () => { CONFIRM = { genre: 'tout', cle: '' }; rendre(); }));
             tout.firstChild.id = 'toutAppliquer'; barre.appendChild(tout);
 
             const tb = $('bVlan'); tb.replaceChildren();
@@ -321,16 +324,16 @@
             l.forEach(v => { if (v.parent) connues.add(v.parent); });
             liste(IFACES, 'interfaces').forEach(i => { if (i.interface && !i.is_vlan) connues.add(i.interface); });
             connues.forEach(n => { const o = el('option'); o.value = n; dl.appendChild(o); });
-            if (!l.length) { ligneVide(tb, 7, vide(VLANS, 'Aucune interface VLAN détectée. Créez-en une pour activer la QoS par VLAN.')); return; }
+            if (!l.length) { ligneVide(tb, 7, vide(VLANS, T("vide.vlan", "Aucune interface VLAN détectée. Créez-en une pour activer la QoS par VLAN."))); return; }
             l.forEach(v => {
                 const p = v.policy; const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(v.interface))); tr.appendChild(el('td', '', tiret(v.vlan_id)));
                 tr.appendChild(el('td', '', p ? mbps(p.upload_mbps) : '—')); tr.appendChild(el('td', '', p ? mbps(p.download_mbps) : '—'));
                 const pc = el('td'); if (p && nombre(p.priority) !== null) pc.appendChild(pastille('cy', 'PCP ' + p.priority)); else pc.textContent = '—'; tr.appendChild(pc);
-                const e = el('td'); e.appendChild(v.qos_enabled ? pastille('ok', 'ACTIVE') : pastille('att', 'INACTIVE', p ? 'Politique présente mais non appliquée' : 'Aucune politique')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(v.qos_enabled ? pastille('ok', T("pill.active", "ACTIVE")) : pastille('att', T("pill.inactive", "INACTIVE"), p ? T("pol.non_appliquee", "Politique présente mais non appliquée") : T("pol.aucune", "Aucune politique"))); tr.appendChild(e);
                 const act = el('td', 'act');
-                act.appendChild(btn('Modifier', '', () => modifier(v)));
-                confirmation(act, 'vlan', v.interface, 'Supprimer', () => supprimerVlan(v.interface));
+                act.appendChild(btn(T("modifier", "Modifier"), '', () => modifier(v)));
+                confirmation(act, 'vlan', v.interface, T("supprimer", "Supprimer"), () => supprimerVlan(v.interface));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
@@ -338,74 +341,75 @@
         function rendreInterfaces() {
             const tb = $('bIf'); tb.replaceChildren();
             const l = IFACES ? liste(IFACES, 'interfaces') : [];
-            $('nIf').textContent = l.length ? l.length + ' interface' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { ligneVide(tb, 5, vide(IFACES, 'Aucune interface gérée')); return; }
+            $('nIf').textContent = l.length ? T("n.if", "{n} interface(s)", { n: l.length }) : '';
+            if (!l.length) { ligneVide(tb, 5, vide(IFACES, T("vide.if", "Aucune interface gérée"))); return; }
             l.forEach(i => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(i.interface)));
-                const t = el('td'); t.appendChild(i.is_vlan ? pastille('cy', 'VLAN') : pastille('', 'PHYSIQUE')); tr.appendChild(t);
+                const t = el('td'); t.appendChild(i.is_vlan ? pastille('cy', 'VLAN') : pastille('', T("pill.physique", "PHYSIQUE"))); tr.appendChild(t);
                 tr.appendChild(el('td', '', octets(i.stats && i.stats.rx_bytes))); tr.appendChild(el('td', '', octets(i.stats && i.stats.tx_bytes)));
-                const q = el('td'); q.appendChild(i.qos_active ? pastille('ok', 'HTB ACTIF') : pastille('att', 'SANS QOS')); tr.appendChild(q);
+                const q = el('td'); q.appendChild(i.qos_active ? pastille('ok', T("pill.htb", "HTB ACTIF")) : pastille('att', T("pill.sans_qos", "SANS QOS"))); tr.appendChild(q);
                 tb.appendChild(tr);
             });
         }
 
-        const LIBELLES_PCP = { realtime: 'Contrôle réseau, protocoles de routage', voice: 'Voix (VoIP), temps réel', video: 'Vidéo en flux', controlled: 'Charge contrôlée, trafic métier important',
-            excellent: 'Applications critiques', bulk: 'Transferts de masse', background: 'Trafic de fond', best_effort: 'Au mieux, trafic par défaut (sans priorité)' };
+        const LIBELLES_PCP = () => ({ realtime: T("pcp.realtime", "Contrôle réseau, protocoles de routage"), voice: T("pcp.voice", "Voix (VoIP), temps réel"), video: T("pcp.video", "Vidéo en flux"), controlled: T("pcp.controlled", "Charge contrôlée, trafic métier important"),
+            excellent: T("pcp.excellent", "Applications critiques"), bulk: T("pcp.bulk", "Transferts de masse"), background: T("pcp.background", "Trafic de fond"), best_effort: T("pcp.best_effort", "Au mieux, trafic par défaut (sans priorité)") });
         function rendrePcp() {
             const tb = $('bPcp'); tb.replaceChildren();
             const m = PCP && PCP.default_mappings && typeof PCP.default_mappings === 'object' ? PCP.default_mappings : null;
             $('pcpOn').checked = !!(PCP && PCP.pcp_enabled);
             $('pcpOn').disabled = !PCP;
             const lignes = m ? Object.keys(m).map(k => [k, m[k]]).sort((a, b) => b[1] - a[1]) : [];
-            if (!lignes.length) ligneVide(tb, 3, vide(PCP, 'Aucune correspondance PCP'));
-            lignes.forEach(([k, v]) => { const tr = el('tr'); tr.appendChild(el('td', 'mono', k)); tr.appendChild(el('td', '', tiret(v))); tr.appendChild(el('td', '', LIBELLES_PCP[k] || '—')); tb.appendChild(tr); });
+            if (!lignes.length) ligneVide(tb, 3, vide(PCP, T("vide.pcp", "Aucune correspondance PCP")));
+            const LP = LIBELLES_PCP();
+            lignes.forEach(([k, v]) => { const tr = el('tr'); tr.appendChild(el('td', 'mono', k)); tr.appendChild(el('td', '', tiret(v))); tr.appendChild(el('td', '', LP[k] || '—')); tb.appendChild(tr); });
             const cu = PCP && PCP.custom_mappings && typeof PCP.custom_mappings === 'object' ? Object.keys(PCP.custom_mappings) : [];
-            $('nPcp').textContent = cu.length ? 'Correspondances personnalisées : ' + cu.map(k => k + ' → ' + PCP.custom_mappings[k]).join(', ') + '.' : 'Correspondances par défaut du module ; aucune personnalisation.';
+            $('nPcp').textContent = cu.length ? T("pcp.perso", "Correspondances personnalisées : {liste}.", { liste: cu.map(k => k + ' → ' + PCP.custom_mappings[k]).join(', ') }) : T("pcp.defaut", "Correspondances par défaut du module ; aucune personnalisation.");
         }
 
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function supprimerVlan(iface) {
             const r = await ecrire('DELETE', '/vlan/' + encodeURIComponent(iface));
-            if (r.ok && !(r.data && r.data.success === false)) { retour('rVlan', true, 'VLAN ' + iface + ' supprimé.'); charger(); } else { retour('rVlan', false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok && !(r.data && r.data.success === false)) { retour('rVlan', true, T("ok.vlan_suppr", "VLAN {i} supprimé.", { i: iface })); charger(); } else { retour('rVlan', false, T("ko.suppr", "Suppression impossible : {d}", { d: detail(r) })); rendre(); }
         }
         async function appliquerTout() {
             const r = await ecrire('POST', '/vlan/apply_all');
-            if (r.ok && r.data && r.data.success) { retour('rVlan', true, 'QoS appliqué à ' + (r.data.count != null ? r.data.count : '—') + ' interface(s).'); charger(); }
-            else { retour('rVlan', false, 'Application impossible : ' + detail(r)); rendre(); }
+            if (r.ok && r.data && r.data.success) { retour('rVlan', true, T("ok.tout", "QoS appliqué à {n} interface(s).", { n: r.data.count != null ? r.data.count : '—' })); charger(); }
+            else { retour('rVlan', false, T("ko.tout", "Application impossible : {d}", { d: detail(r) })); rendre(); }
         }
         function modifier(v) {
             const p = v.policy;
-            if (!p) { retour('rVlan', false, 'Aucune politique à modifier pour ' + v.interface + '.'); return; }
+            if (!p) { retour('rVlan', false, T("ko.aucune_pol", "Aucune politique à modifier pour {i}.", { i: v.interface })); return; }
             const f = $('fEdit'); $('fVlan').hidden = true; f.hidden = false;
             f.interface.value = v.interface; f.upload_mbps.value = p.upload_mbps; f.download_mbps.value = p.download_mbps; f.priority.value = p.priority;
             f.dataset.desc = p.description || ''; annoncer();
         }
         function entier(champ, min, max, nom) {
             const n = parseInt(champ.value, 10);
-            if (!isFinite(n) || n < min || n > max) throw new Error(nom + ' : un entier entre ' + min + ' et ' + max + ' est attendu.');
+            if (!isFinite(n) || n < min || n > max) throw new Error(T("ko.entier", "{nom} : un entier entre {min} et {max} est attendu.", { nom, min, max }));
             return n;
         }
         $('fEdit').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             let corps;
-            try { corps = { upload_mbps: entier(f.upload_mbps, 1, 1e6, 'Montant'), download_mbps: entier(f.download_mbps, 1, 1e6, 'Descendant'), priority: entier(f.priority, 0, 7, 'Priorité'), enabled: true, description: f.dataset.desc || '' }; }
+            try { corps = { upload_mbps: entier(f.upload_mbps, 1, 1e6, T("col.montant", "Montant")), download_mbps: entier(f.download_mbps, 1, 1e6, T("col.descendant", "Descendant")), priority: entier(f.priority, 0, 7, T("col.priorite", "Priorité")), enabled: true, description: f.dataset.desc || '' }; }
             catch (e) { retour('rVlan', false, e.message); return; }
             const r = await ecrire('POST', '/vlan/' + encodeURIComponent(f.interface.value) + '/policy', corps);
-            if (r.ok) { f.hidden = true; retour('rVlan', true, 'Politique de ' + f.interface.value + ' enregistrée.'); charger(); } else retour('rVlan', false, 'Enregistrement impossible : ' + detail(r));
+            if (r.ok) { f.hidden = true; retour('rVlan', true, T("ok.pol", "Politique de {i} enregistrée.", { i: f.interface.value })); charger(); } else retour('rVlan', false, T("ko.enr", "Enregistrement impossible : {d}", { d: detail(r) }));
         });
         $('fVlan').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             let corps;
-            try { corps = { parent: f.parent.value, vlan_id: entier(f.vlan_id, 1, 4094, 'Identifiant VLAN'), upload_mbps: entier(f.upload_mbps, 1, 1e6, 'Montant'), download_mbps: entier(f.download_mbps, 1, 1e6, 'Descendant'), priority: entier(f.priority, 0, 7, 'Priorité'), description: f.description.value }; }
+            try { corps = { parent: f.parent.value, vlan_id: entier(f.vlan_id, 1, 4094, T("vlan.id", "Identifiant VLAN")), upload_mbps: entier(f.upload_mbps, 1, 1e6, T("col.montant", "Montant")), download_mbps: entier(f.download_mbps, 1, 1e6, T("col.descendant", "Descendant")), priority: entier(f.priority, 0, 7, T("col.priorite", "Priorité")), description: f.description.value }; }
             catch (e) { retour('rVlan', false, e.message); return; }
             const r = await ecrire('POST', '/vlan/create', corps);
-            if (r.ok && r.data && r.data.success) { f.reset(); f.hidden = true; retour('rVlan', true, 'VLAN ' + corps.vlan_id + ' créé.'); charger(); } else retour('rVlan', false, 'Création impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { f.reset(); f.hidden = true; retour('rVlan', true, T("ok.vlan_cree", "VLAN {id} créé.", { id: corps.vlan_id })); charger(); } else retour('rVlan', false, T("ko.creation", "Création impossible : {d}", { d: detail(r) }));
         });
         $('pcpOn').addEventListener('change', async ev => {
             const voulu = ev.target.checked;
             const r = await ecrire('POST', '/pcp/enable?enabled=' + voulu);
-            if (r.ok) { retour('rPcp', true, 'Marquage 802.1p ' + (voulu ? 'activé' : 'désactivé') + '.'); if (PCP) PCP.pcp_enabled = voulu; }
-            else { ev.target.checked = !voulu; retour('rPcp', false, 'Changement impossible : ' + detail(r)); }
+            if (r.ok) { retour('rPcp', true, (voulu ? T("ok.pcp_on", "Marquage 802.1p activé.") : T("ok.pcp_off", "Marquage 802.1p désactivé."))); if (PCP) PCP.pcp_enabled = voulu; }
+            else { ev.target.checked = !voulu; retour('rPcp', false, T("ko.changement", "Changement impossible : {d}", { d: detail(r) })); }
         });
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { $(b.dataset.ferme).hidden = true; annoncer(); }));
         $('rafraichir').addEventListener('click', charger);
@@ -417,7 +421,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("qos").catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || !$('fVlan').hidden || !$('fEdit').hidden) return;

@@ -16,6 +16,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — ZIA Hall</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -90,27 +91,27 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 14 8l4.5 1.5L14 11l-2 4.5L10 11 5.5 9.5 10 8z"/><path d="M18 15l.8 1.9L21 17.7l-2.2.9L18 20.5l-.8-1.9-2.2-.9 2.2-.8z"/></svg>
-                <div><h1>ZIA Hall</h1><small>L’IA locale, interface du bus d’objets</small></div>
+                <div><h1>ZIA Hall</h1><small data-i18n="idx.sous_titre">L’IA locale, interface du bus d’objets</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a id="secu" href="securite.html" title="Blocages du WAF expliqués (administrateur)" hidden>🛡️ Blocages</a> <a id="adm" href="admin.html" title="Réglages ZIA" hidden>⚙ Réglages</a></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a id="secu" href="securite.html" title="Blocages du WAF expliqués (administrateur)" data-i18n-attr="title:idx.secu.t" data-i18n="idx.secu" hidden>🛡️ Blocages</a> <a id="adm" href="admin.html" title="Réglages ZIA" data-i18n-attr="title:idx.adm.t" data-i18n="idx.adm" hidden>⚙ Réglages</a></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, réponses fictives, aucun appel au service</div>
+        <div class="demo" id="demo" hidden data-i18n="idx.demo">DONNÉES DE DÉMONSTRATION — maquette, réponses fictives, aucun appel au service</div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cEngine" title="Moteur de réponse : « local » (règles et bus d’objets, sans modèle) ou « modèle » (un LLM local rédige la réponse). Le bus reste la source de vérité, le LLM n’est jamais une autorité."><span class="l">Moteur</span><span class="v" id="eng">—</span><span class="s">annoncé par le service</span></div>
-            <div class="tuile cy" title="Nom du modèle de langage local annoncé par /health. « local » quand aucun modèle n’est nommé."><span class="l">Modèle</span><span class="v long" id="mdl">—</span><span class="s">LLM local</span></div>
-            <div class="tuile ok" title="Nombre de messages que vous avez envoyés à ZIA depuis l’ouverture de cette page. Le service ne fournit pas d’historique : rien n’est conservé."><span class="l">Échanges</span><span class="v" id="tEchanges">0</span><span class="s">dans cette session</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" id="cEngine" data-i18n-attr="title:idx.moteur.t" title="Moteur de réponse : « local » (règles et bus d’objets, sans modèle) ou « modèle » (un LLM local rédige la réponse). Le bus reste la source de vérité, le LLM n’est jamais une autorité."><span class="l" data-i18n="moteur">Moteur</span><span class="v" id="eng">—</span><span class="s" data-i18n="idx.moteur.s">annoncé par le service</span></div>
+            <div class="tuile cy" data-i18n-attr="title:idx.modele.t" title="Nom du modèle de langage local annoncé par /health. « local » quand aucun modèle n’est nommé."><span class="l" data-i18n="modele">Modèle</span><span class="v long" id="mdl">—</span><span class="s" data-i18n="idx.modele.s">LLM local</span></div>
+            <div class="tuile ok" data-i18n-attr="title:idx.echanges.t" title="Nombre de messages que vous avez envoyés à ZIA depuis l’ouverture de cette page. Le service ne fournit pas d’historique : rien n’est conservé."><span class="l" data-i18n="echanges">Échanges</span><span class="v" id="tEchanges">0</span><span class="s" data-i18n="idx.echanges.s">dans cette session</span></div>
         </section>
 
-        <div class="pan"><h3>Discussion <i>POST /v1/chat</i></h3>
+        <div class="pan"><h3><span data-i18n="idx.discussion">Discussion</span> <i>POST /v1/chat</i></h3>
             <div class="flux" id="stream" role="log" aria-live="polite"></div>
             <div class="sugg" id="sugg" style="margin-top:8px"></div>
             <form class="saisie" id="form" autocomplete="off">
-                <input id="q" placeholder="demande à ZIA…  ex. « trouve la dernière vidéo sur le WAF »" aria-label="Message à ZIA">
-                <button class="btn prim" type="submit" title="Envoyer" aria-label="Envoyer">➤ Envoyer</button>
+                <input id="q" data-i18n-attr="placeholder:idx.q.ph;aria-label:idx.q.aria" placeholder="demande à ZIA…  ex. « trouve la dernière vidéo sur le WAF »" aria-label="Message à ZIA">
+                <button class="btn prim" type="submit" title="Envoyer" aria-label="Envoyer" data-i18n-attr="title:idx.envoyer.t;aria-label:idx.envoyer.t" data-i18n="idx.envoyer">➤ Envoyer</button>
             </form>
-            <p class="note">100 % local : le bus reste la source de vérité, le LLM n’est jamais une autorité.</p>
+            <p class="note" data-i18n="idx.note">100 % local : le bus reste la source de vérité, le LLM n’est jamais une autorité.</p>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -125,6 +126,8 @@
             // Carte du Hall (cadre) ou ?embed=1 : sans menu.
             if (Q.get('embed') || DANS_HALL) document.body.classList.add('emb');
             const API = '/api/v1/zia';
+            const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+            const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
             const $ = id => document.getElementById(id);
             const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
             const stream = $('stream');
@@ -149,7 +152,7 @@
                 return parent;
             }
             function ajouteMoi(t) {
-                const m = el('div', 'msg me'); m.appendChild(el('div', 'av', 'Moi')); m.appendChild(el('div', 'bub', t));
+                const m = el('div', 'msg me'); m.appendChild(el('div', 'av', T("idx.moi", "Moi"))); m.appendChild(el('div', 'bub', t));
                 stream.appendChild(m); defile();
             }
             function ajouteZia(texte) {
@@ -160,14 +163,14 @@
             function ajouteTrace(tr) {
                 (tr || []).forEach(t => {
                     const d = el('div', 'trace');
-                    d.appendChild(document.createTextNode('outil '));
+                    d.appendChild(document.createTextNode(T("idx.outil", "outil ")));
                     d.appendChild(el('b', null, t.tool));
                     d.appendChild(document.createTextNode('( ' + Object.values(t.args || {}).filter(Boolean).join(', ') + ' )'));
                     stream.appendChild(d);
                 });
                 defile();
             }
-            const LIBELLES = { open: 'Ouvrir', play: 'Lire', discuss: 'Discuter' };
+            const LIBELLES = () => ({ open: T("idx.act.open", "Ouvrir"), play: T("idx.act.play", "Lire"), discuss: T("idx.act.discuss", "Discuter") });
             function objet(o) {
                 const box = el('div', 'obj'), b = el('div', 'obj-b');
                 b.appendChild(el('span', 'svc', o.service));
@@ -177,7 +180,7 @@
                 box.appendChild(b);
                 const a = el('div', 'obj-a');
                 (o.actions || []).forEach((act, i) => {
-                    const bt = el('button', 'btn sm' + (i === 0 ? ' prim' : ''), LIBELLES[act] || act); bt.type = 'button';
+                    const bt = el('button', 'btn sm' + (i === 0 ? ' prim' : ''), LIBELLES()[act] || act); bt.type = 'button';
                     bt.dataset.act = act; bt.dataset.svc = o.service || ''; bt.dataset.type = o.type || ''; bt.dataset.url = o.url || ''; bt.dataset.title = o.title || '';
                     a.appendChild(bt);
                 });
@@ -185,7 +188,7 @@
                 return box;
             }
             function ouvreObjet(svc, type, url, titre) {
-                if (DEMO) { toast('Démonstration : action inerte.'); return; }
+                if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte.")); return; }
                 if (parent === window) { if (url) location.href = url; else location.href = '/' + svc + '/'; return; }
                 // Page d'un module : son hôte admin, dans un onglet. Le Hall n'accepte « ouvre » que du cadre du service visé,
                 // et « ouvre-hote » passerait par le Surf (#3520).
@@ -224,17 +227,17 @@
                     if (!DEMO && parent !== window) { try { parent.postMessage({ sbx: 'action', req: a }, '*'); } catch (e) { /* hôte parti */ } }
                     d.querySelector('.bub').appendChild(el('div', 'os', '⚡ ' + a.service + ' · ' + a.action
                         + (a.params && a.params.value != null ? ' = ' + a.params.value : '')
-                        + (parent === window ? ' (ouvrez ZIA depuis le Hall pour agir)' : '')));
+                        + (parent === window ? T("idx.depuis_hall", " (ouvrez ZIA depuis le Hall pour agir)") : '')));
                 });
                 if (r.delegate && r.delegate.to) {
-                    const dl = el('div', 'deleg'); dl.appendChild(document.createTextNode('délègue à '));
+                    const dl = el('div', 'deleg'); dl.appendChild(document.createTextNode(T("idx.delegue", "délègue à ")));
                     dl.appendChild(el('b', null, 'ZIA · ' + r.delegate.to)); dl.appendChild(document.createTextNode(' →'));
                     stream.appendChild(dl);
                 }
                 if (r.engine) majMoteur(r.engine);
                 defile();
             }
-            function majMoteur(e) { $('eng').textContent = e === 'llm' ? 'modèle' : 'local'; }
+            function majMoteur(e) { $('eng').textContent = e === 'llm' ? T("idx.eng.llm", "modèle") : T("idx.eng.local", "local"); }
 
             function reponseDemo(m) {
                 return { text: 'Réponse de **démonstration** à « ' + m + ' » ❤', engine: 'local',
@@ -246,16 +249,16 @@
                 ajouteMoi(m); echanges += 1; $('tEchanges').textContent = echanges;
                 if (DEMO) { const r = reponseDemo(m); ajouteTrace(r.trace); rend(r); return; }
                 const p = ajouteZia('…'), t0 = Date.now();
-                const attente = setInterval(() => { const b = p.querySelector('.bub'); b.textContent = 'ZIA cherche… ' + Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000);
+                const attente = setInterval(() => { const b = p.querySelector('.bub'); b.textContent = T("idx.cherche", "ZIA cherche… {s} s", { s: Math.round((Date.now() - t0) / 1000) }); }, 1000);
                 fetch(API + '/v1/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: m }) })
                     .then(r => r.ok ? r.json() : null)
                     .then(res => {
                         clearInterval(attente); p.remove();
-                        if (!res) { ajouteZia('Service ZIA injoignable.'); return; }
+                        if (!res) { ajouteZia(T("idx.injoignable", "Service ZIA injoignable.")); return; }
                         ajouteTrace(res.trace); rend(res);
                         if (window.ZIAVoix) ZIAVoix.dit(res.text);
                     })
-                    .catch(() => { clearInterval(attente); p.remove(); ajouteZia('Oups, réseau.'); });
+                    .catch(() => { clearInterval(attente); p.remove(); ajouteZia(T("idx.reseau", "Oups, réseau.")); });
             }
             stream.addEventListener('click', e => {
                 const b = e.target.closest('[data-act]'); if (!b) return;
@@ -279,16 +282,16 @@
             function etat(cls, txt) { const e = $('etat'); e.className = 'actif ' + cls; e.textContent = txt; }
             function accueil() {
                 $('demo').hidden = !DEMO;
-                if (DEMO) { etat('att', 'DÉMONSTRATION'); $('eng').textContent = 'local'; $('mdl').textContent = 'démo'; $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR'); ajouteZia('Salut ! Je connais ton Hall — tes médias, docs, contacts, sujets. Demande-moi de trouver quelque chose. ❤'); return; }
+                if (DEMO) { etat('att', T("idx.etat.demo", "DÉMONSTRATION")); $('eng').textContent = T("idx.eng.local", "local"); $('mdl').textContent = T("idx.mdl.demo", "démo"); $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) }); ajouteZia(T("idx.salut", "Salut ! Je connais ton Hall — tes médias, docs, contacts, sujets. Demande-moi de trouver quelque chose. ❤")); return; }
                 fetch(API + '/health', { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' })
                     .then(r => r.ok ? r.json() : null)
                     .then(h => {
                         if (h) {
-                            $('mdl').textContent = h.model || 'local'; majMoteur(h.engine); etat('', 'EN LIGNE');
-                            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
-                            ajouteZia('Salut ! Je connais ton Hall — tes médias, docs, contacts, sujets. Demande-moi de trouver quelque chose. ❤');
-                        } else { etat('hors', 'HORS LIGNE'); ajouteZia('Salut !'); }
-                    }).catch(() => { etat('hors', 'HORS LIGNE'); ajouteZia('Salut !'); });
+                            $('mdl').textContent = h.model || 'local'; majMoteur(h.engine); etat('', T("etat.en_ligne", "EN LIGNE"));
+                            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
+                            ajouteZia(T("idx.salut", "Salut ! Je connais ton Hall — tes médias, docs, contacts, sujets. Demande-moi de trouver quelque chose. ❤"));
+                        } else { etat('hors', T("etat.hors_ligne", "HORS LIGNE")); ajouteZia(T("idx.salut_court", "Salut !")); }
+                    }).catch(() => { etat('hors', T("etat.hors_ligne", "HORS LIGNE")); ajouteZia(T("idx.salut_court", "Salut !")); });
             }
 
             // ----- Hauteur annoncée à l'hôte (iframes) -----
@@ -298,7 +301,7 @@
             if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
             addEventListener('resize', annoncer);
 
-            accueil();
+            Promise.resolve(window.sbxI18n && window.sbxI18n.charger("zia")).catch(() => {}).then(accueil);
         })();
     </script>
 </body>

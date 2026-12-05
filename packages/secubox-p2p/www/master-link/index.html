@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Rejoindre le maillage</title>
+    <title data-i18n="j.titre">SecuBox — Rejoindre le maillage</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -93,43 +94,43 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-                <div><h1>Rejoindre le maillage</h1><small>Intégration sécurisée d’un nœud</small></div>
+                <div><h1 data-i18n="j.entete">Rejoindre le maillage</h1><small data-i18n="j.sous_titre">Intégration sécurisée d’un nœud</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
         <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Rôle du nœud maître dans le lien maître (master-link)."><span class="l">Rôle du maître</span><span class="v" id="tRole">—</span><span class="s">lien maître</span></div>
-            <div class="tuile cy" title="Profondeur du maître dans la hiérarchie ; un nœud qui rejoint se place à la profondeur suivante."><span class="l">Profondeur</span><span class="v" id="tProf">—</span><span class="s" id="sProf">sur —</span></div>
-            <div class="tuile ok" title="Demandes de jonction déjà approuvées par ce maître."><span class="l">Nœuds approuvés</span><span class="v" id="tAppr">—</span><span class="s">demandes approuvées</span></div>
-            <div class="tuile att" title="Demandes de jonction en attente de validation par l’administrateur."><span class="l">En attente</span><span class="v" id="tAtt">—</span><span class="s">demandes à valider</span></div>
-            <div class="tuile cy" title="Jetons d’invitation encore valides. Leur valeur n’est jamais affichée."><span class="l">Invitations actives</span><span class="v" id="tTok">—</span><span class="s">jetons valides</span></div>
+            <div class="tuile cy" title="Rôle du nœud maître dans le lien maître (master-link)." data-i18n-attr="title:j.t.role.t"><span class="l" data-i18n="j.t.role">Rôle du maître</span><span class="v" id="tRole">—</span><span class="s" data-i18n="lien_maitre">lien maître</span></div>
+            <div class="tuile cy" title="Profondeur du maître dans la hiérarchie ; un nœud qui rejoint se place à la profondeur suivante." data-i18n-attr="title:j.t.prof.t"><span class="l" data-i18n="profondeur">Profondeur</span><span class="v" id="tProf">—</span><span class="s" id="sProf" data-i18n="j.sur_tiret">sur —</span></div>
+            <div class="tuile ok" title="Demandes de jonction déjà approuvées par ce maître." data-i18n-attr="title:j.t.appr.t"><span class="l" data-i18n="j.t.appr">Nœuds approuvés</span><span class="v" id="tAppr">—</span><span class="s" data-i18n="j.t.appr.s">demandes approuvées</span></div>
+            <div class="tuile att" title="Demandes de jonction en attente de validation par l’administrateur." data-i18n-attr="title:j.t.att.t"><span class="l" data-i18n="en_attente">En attente</span><span class="v" id="tAtt">—</span><span class="s" data-i18n="j.t.att.s">demandes à valider</span></div>
+            <div class="tuile cy" title="Jetons d’invitation encore valides. Leur valeur n’est jamais affichée." data-i18n-attr="title:j.t.tok.t"><span class="l" data-i18n="j.t.tok">Invitations actives</span><span class="v" id="tTok">—</span><span class="s" data-i18n="j.t.tok.s">jetons valides</span></div>
         </section>
 
         <section class="grille">
-            <div class="pan"><h3>Identité du maître <i>à vérifier avant de rejoindre</i></h3>
-                <dl class="kv"><dt>Nom d’hôte</dt><dd id="kNom">—</dd><dt>Empreinte</dt><dd class="mono empreinte" id="kFp">—</dd><dt>Rôle</dt><dd id="kRole">—</dd><dt>Profondeur</dt><dd id="kProf">—</dd><dt>Amont</dt><dd id="kAmont">—</dd><dt>Approbation</dt><dd id="kAuto">—</dd></dl>
-                <p class="note">Comparez l’empreinte avec celle que votre administrateur vous a communiquée avant d’envoyer la demande.</p></div>
-            <div class="pan"><h3>Étapes</h3>
+            <div class="pan"><h3><span data-i18n="j.identite">Identité du maître</span> <i data-i18n="j.identite.i">à vérifier avant de rejoindre</i></h3>
+                <dl class="kv"><dt data-i18n="nom_hote">Nom d’hôte</dt><dd id="kNom">—</dd><dt data-i18n="empreinte">Empreinte</dt><dd class="mono empreinte" id="kFp">—</dd><dt data-i18n="role">Rôle</dt><dd id="kRole">—</dd><dt data-i18n="profondeur">Profondeur</dt><dd id="kProf">—</dd><dt data-i18n="amont">Amont</dt><dd id="kAmont">—</dd><dt data-i18n="approbation">Approbation</dt><dd id="kAuto">—</dd></dl>
+                <p class="note" data-i18n="j.note_fp">Comparez l’empreinte avec celle que votre administrateur vous a communiquée avant d’envoyer la demande.</p></div>
+            <div class="pan"><h3 data-i18n="j.etapes">Étapes</h3>
                 <ol class="etapes" id="etapes">
-                    <li class="cours" id="e1"><span class="n">1</span><div><b>Vérifier l’identité du maître</b><span>L’empreinte doit correspondre à celle attendue.</span></div></li>
-                    <li id="e2"><span class="n">2</span><div><b>Indiquer votre nœud</b><span>Renseigner le nom d’hôte de votre SecuBox.</span></div></li>
-                    <li id="e3"><span class="n">3</span><div><b>Envoyer la demande</b><span>La demande est transmise, puis approuvée (automatiquement ou par l’administrateur).</span></div></li>
+                    <li class="cours" id="e1"><span class="n">1</span><div><b data-i18n="j.e1">Vérifier l’identité du maître</b><span data-i18n="j.e1.s">L’empreinte doit correspondre à celle attendue.</span></div></li>
+                    <li id="e2"><span class="n">2</span><div><b data-i18n="j.e2">Indiquer votre nœud</b><span data-i18n="j.e2.s">Renseigner le nom d’hôte de votre SecuBox.</span></div></li>
+                    <li id="e3"><span class="n">3</span><div><b data-i18n="j.e3">Envoyer la demande</b><span data-i18n="j.e3.s">La demande est transmise, puis approuvée (automatiquement ou par l’administrateur).</span></div></li>
                 </ol></div>
-            <div class="pan" id="pJoin" style="grid-column:1/-1" hidden><h3>Rejoindre le maillage</h3>
+            <div class="pan" id="pJoin" style="grid-column:1/-1" hidden><h3 data-i18n="j.entete">Rejoindre le maillage</h3>
                 <div id="rJoin" class="retour" hidden></div>
                 <form class="saisie" id="fJoin">
-                    <label>Votre nom d’hôte<input name="hostname" id="hote" placeholder="mon-secubox" autocomplete="off"></label>
-                    <div class="bout"><button class="btn prim" type="submit" id="btnJoin">Envoyer la demande de jonction</button></div>
+                    <label><span data-i18n="j.votre_hote">Votre nom d’hôte</span><input name="hostname" id="hote" placeholder="mon-secubox" autocomplete="off"></label>
+                    <div class="bout"><button class="btn prim" type="submit" id="btnJoin" data-i18n="j.envoyer">Envoyer la demande de jonction</button></div>
                 </form>
-                <p class="note">Une empreinte propre à ce navigateur est générée pour la demande ; elle n’est pas conservée.</p></div>
-            <div class="pan" id="pFait" style="grid-column:1/-1" hidden><h3 id="hFait">Demande envoyée</h3>
+                <p class="note" data-i18n="j.note_empreinte">Une empreinte propre à ce navigateur est générée pour la demande ; elle n’est pas conservée.</p></div>
+            <div class="pan" id="pFait" style="grid-column:1/-1" hidden><h3 id="hFait" data-i18n="j.envoyee">Demande envoyée</h3>
                 <div id="rFait" class="retour ok"></div>
-                <span class="pill att" id="pEtat">EN ATTENTE D’APPROBATION</span></div>
+                <span class="pill att" id="pEtat" data-i18n="j.attente_appr">EN ATTENTE D’APPROBATION</span></div>
         </section>
     </div></div></main>
 
@@ -140,6 +141,8 @@
         const API = '/api/v1/p2p/master-link';
         const JETON_INVITATION = Q.get('token') || '';   // jamais affiché, jamais stocké
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         let ST = null, DEJA_ENVOYE = false, EMPREINTE = '', ENVOI = false;
 
@@ -154,9 +157,9 @@
         function rendre() {
             const s = ST || {}, p = s.peers || {};
             const ok = !!ST;
-            $('tRole').textContent = ok ? (s.role === 'master' ? 'Maître' : s.role === 'sub-master' ? 'Sous-maître' : tiret(s.role)) : '—';
+            $('tRole').textContent = ok ? (s.role === 'master' ? T("r.master", "Maître") : s.role === 'sub-master' ? T("r.sub-master", "Sous-maître") : tiret(s.role)) : '—';
             $('tProf').textContent = ok ? tiret(s.depth) : '—';
-            $('sProf').textContent = 'sur ' + (ok ? tiret(s.max_depth) : '—');
+            $('sProf').textContent = T("j.sur", "sur {n}", { n: ok ? tiret(s.max_depth) : '—' });
             $('tAppr').textContent = ok ? tiret(p.approved) : '—';
             $('tAtt').textContent = ok ? tiret(p.pending) : '—';
             $('tTok').textContent = ok ? tiret(s.active_tokens) : '—';
@@ -165,32 +168,32 @@
             $('kRole').textContent = ok ? tiret(s.role) : '—';
             $('kProf').textContent = ok ? tiret(s.depth) : '—';
             $('kAmont').textContent = ok ? tiret(s.upstream) : '—';
-            $('kAuto').textContent = ok ? (s.auto_approve ? 'automatique' : 'par l’administrateur') : '—';
+            $('kAuto').textContent = ok ? (s.auto_approve ? T("j.auto", "automatique") : T("j.par_admin", "par l’administrateur")) : '—';
             const e = $('etat');
             if (!ok) return;
-            e.className = 'actif' + (s.enabled === false ? ' hors' : ''); e.textContent = s.enabled === false ? 'MAÎTRE DÉSACTIVÉ' : 'MAÎTRE PRÊT';
+            e.className = 'actif' + (s.enabled === false ? ' hors' : ''); e.textContent = s.enabled === false ? T("j.e.desactive", "MAÎTRE DÉSACTIVÉ") : T("j.e.pret", "MAÎTRE PRÊT");
             annoncer();
         }
 
         async function charger() {
-            $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = new Date().toLocaleTimeString(LOCALE());
             $('erreur').hidden = true;
             if (DEMO) { ST = DEMO_ST; $('demo').hidden = false; $('pJoin').hidden = DEJA_ENVOYE; if (!$('hote').value) $('hote').value = 'mon-secubox'; etapes(DEJA_ENVOYE ? 3 : 1); rendre(); return; }
             if (!JETON_INVITATION) {
-                ST = null; rendre(); $('etat').className = 'actif att'; $('etat').textContent = 'JETON ABSENT';
-                const r = $('erreur'); r.hidden = false; r.textContent = 'Aucun jeton d’invitation fourni. Utilisez le lien transmis par l’administrateur du maillage.';
+                ST = null; rendre(); $('etat').className = 'actif att'; $('etat').textContent = T("j.e.jeton", "JETON ABSENT");
+                const r = $('erreur'); r.hidden = false; r.textContent = T("j.jeton_absent", "Aucun jeton d’invitation fourni. Utilisez le lien transmis par l’administrateur du maillage.");
                 return;
             }
             try {
                 const r = await fetch(API + '/status', { credentials: 'same-origin', cache: 'no-store', headers: entetes() });
                 if (r.status === 401 || r.status === 403) {
-                    ST = null; $('session').hidden = false; rendre(); $('etat').className = 'actif att'; $('etat').textContent = 'SESSION REQUISE'; return;
+                    ST = null; $('session').hidden = false; rendre(); $('etat').className = 'actif att'; $('etat').textContent = T("e.session", "SESSION REQUISE"); return;
                 }
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 ST = await r.json(); $('session').hidden = true;
             } catch (e) {
-                ST = null; rendre(); $('etat').className = 'actif hors'; $('etat').textContent = 'MAÎTRE INJOIGNABLE';
-                const r2 = $('erreur'); r2.hidden = false; r2.textContent = 'Impossible de joindre le nœud maître (' + e.message + ').'; return;
+                ST = null; rendre(); $('etat').className = 'actif hors'; $('etat').textContent = T("j.e.injoignable", "MAÎTRE INJOIGNABLE");
+                const r2 = $('erreur'); r2.hidden = false; r2.textContent = T("j.injoignable", "Impossible de joindre le nœud maître ({m}).", { m: e.message }); return;
             }
             rendre();
             if (!DEJA_ENVOYE) { $('pJoin').hidden = false; etapes(1); }
@@ -213,8 +216,8 @@
         $('fJoin').addEventListener('submit', async ev => {
             ev.preventDefault();
             if (ENVOI) return;
-            if (DEMO) { retour('rJoin', false, 'Démonstration : action inerte.'); return; }
-            ENVOI = true; const btn = $('btnJoin'); btn.disabled = true; btn.textContent = 'Envoi en cours…';
+            if (DEMO) { retour('rJoin', false, T("demo_inerte", "Démonstration : action inerte.")); return; }
+            ENVOI = true; const btn = $('btnJoin'); btn.disabled = true; btn.textContent = T("j.envoi", "Envoi en cours…");
             try {
                 const corps = { token: JETON_INVITATION, fingerprint: await empreinte(), hostname: $('hote').value || 'unknown' };
                 const r = await fetch(API + '/join', { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }), body: JSON.stringify(corps) });
@@ -223,15 +226,15 @@
                 DEJA_ENVOYE = true; etapes(3);
                 $('pJoin').hidden = true; $('pFait').hidden = false;
                 if (d.status === 'approved') {
-                    $('hFait').textContent = 'Nœud approuvé'; $('pEtat').className = 'pill ok'; $('pEtat').textContent = 'APPROUVÉ';
-                    $('rFait').textContent = 'Votre nœud a été approuvé' + (d.depth != null ? ' à la profondeur ' + d.depth : '') + '. Bienvenue dans le maillage.';
+                    $('hFait').textContent = T("j.approuve", "Nœud approuvé"); $('pEtat').className = 'pill ok'; $('pEtat').textContent = T("j.approuve_pill", "APPROUVÉ");
+                    $('rFait').textContent = (d.depth != null ? T("j.approuve_prof", "Votre nœud a été approuvé à la profondeur {n}. Bienvenue dans le maillage.", { n: d.depth }) : T("j.approuve_msg", "Votre nœud a été approuvé. Bienvenue dans le maillage."));
                 } else {
-                    $('rFait').textContent = 'Votre demande a été transmise. L’administrateur du nœud maître doit l’approuver.';
+                    $('rFait').textContent = T("j.transmise", "Votre demande a été transmise. L’administrateur du nœud maître doit l’approuver.");
                 }
                 annoncer();
             } catch (e) {
-                btn.disabled = false; btn.textContent = 'Envoyer la demande de jonction';
-                retour('rJoin', false, 'Échec : ' + e.message);
+                btn.disabled = false; btn.textContent = T("j.envoyer", "Envoyer la demande de jonction");
+                retour('rJoin', false, T("echec", "Échec : {m}", { m: e.message }));
             }
             ENVOI = false;
         });
@@ -243,7 +246,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("master-link")).catch(() => {}).then(() => charger());
         // Pas d'actualisation onglet masqué, en démonstration, pendant une saisie ou un envoi, ni une fois la demande envoyée.
         setInterval(() => { if (document.hidden || DEMO || DEJA_ENVOYE || ENVOI || document.activeElement === $('hote')) return; charger(); }, 30000);
     </script>

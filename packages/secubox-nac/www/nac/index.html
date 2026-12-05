@@ -18,6 +18,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SecuBox — NAC, contrôle d'accès réseau</title>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -142,47 +143,49 @@
 <main class="principal">
 <div class="cadre" id="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><circle cx="12" cy="10" r="2.2"/><path d="M8 16c.8-2 2.4-3 4-3s3.2 1 4 3"/></svg><span><b>NAC</b><small>Contrôle d’accès réseau</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><circle cx="12" cy="10" r="2.2"/><path d="M8 16c.8-2 2.4-3 4-3s3.2 1 4 3"/></svg><span><b>NAC</b><small data-i18n="sous">Contrôle d’accès réseau</small></span></span>
     <span class="actif neutre" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-  <div><h2>Appareils du réseau</h2><div class="sous">Qui est connecté, depuis quand, sur quel système d’exploitation, et ce que le NAC en a décidé.</div></div>
+  <div class="demo info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="session.connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+  <div><h2 data-i18n="titre">Appareils du réseau</h2><div class="sous" data-i18n="titre.sous">Qui est connecté, depuis quand, sur quel système d’exploitation, et ce que le NAC en a décidé.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Appareils <i id="nbAff"></i></h3>
+    <div class="pan"><h3><span data-i18n="pan.appareils">Appareils</span> <i id="nbAff"></i></h3>
       <div class="msg" id="msg" role="status" hidden></div>
       <div class="filtres">
-        <input type="search" id="fq" placeholder="Nom, IP, fabricant, OS…" aria-label="Rechercher un appareil" autocomplete="off">
-        <select id="fe" aria-label="Filtrer par état"><option value="">Tous états</option><option value="autorise">Autorisés</option><option value="inconnu">Inconnus</option><option value="quarantaine">En quarantaine</option><option value="bloque">Bloqués</option></select>
-        <select id="fo" aria-label="Filtrer par système d’exploitation"><option value="">Tous OS</option></select>
-        <select id="fc" aria-label="Filtrer par connexion"><option value="">Connectés ou non</option><option value="on">Connectés</option><option value="off">Hors ligne</option></select>
-        <select id="ft" aria-label="Trier"><option value="recent">Tri : dernière vue</option><option value="nom">Tri : nom</option><option value="ip">Tri : adresse IP</option><option value="etat">Tri : état</option></select>
+        <input type="search" id="fq" placeholder="Nom, IP, fabricant, OS…" aria-label="Rechercher un appareil" data-i18n-attr="placeholder:f.q;aria-label:f.q.a" autocomplete="off">
+        <select id="fe" aria-label="Filtrer par état" data-i18n-attr="aria-label:f.e.a"><option value="" data-i18n="f.e.tous">Tous états</option><option value="autorise" data-i18n="f.e.autorise">Autorisés</option><option value="inconnu" data-i18n="f.e.inconnu">Inconnus</option><option value="quarantaine" data-i18n="f.e.quarantaine">En quarantaine</option><option value="bloque" data-i18n="f.e.bloque">Bloqués</option></select>
+        <select id="fo" aria-label="Filtrer par système d’exploitation" data-i18n-attr="aria-label:f.o.a"><option value="" data-i18n="f.o.tous">Tous OS</option></select>
+        <select id="fc" aria-label="Filtrer par connexion" data-i18n-attr="aria-label:f.c.a"><option value="" data-i18n="f.c.tous">Connectés ou non</option><option value="on" data-i18n="connectes">Connectés</option><option value="off" data-i18n="hors_ligne">Hors ligne</option></select>
+        <select id="ft" aria-label="Trier" data-i18n-attr="aria-label:f.t.a"><option value="recent" data-i18n="f.t.recent">Tri : dernière vue</option><option value="nom" data-i18n="f.t.nom">Tri : nom</option><option value="ip" data-i18n="f.t.ip">Tri : adresse IP</option><option value="etat" data-i18n="f.t.etat">Tri : état</option></select>
       </div>
       <div class="rang" id="rang"></div><button type="button" class="plus" id="plus" hidden></button></div>
     <div class="cote">
-      <div class="pan"><h3>Conteneurs LXC <i id="lxcNote">pont br-lxc · isolés des appareils</i></h3><div id="lxc"></div></div>
-      <div class="pan"><h3>Répartition par système <i>déduit côté NAC</i></h3><div class="repart"><div id="donutO"></div><div class="leg" id="legO"></div></div><div class="note">Famille lue dans l’OS déduit (« Android 14 » compte avec Android). L’OS vient d’une preuve (DHCP, User-Agent, DNS) ; sans preuve, « non identifié ».</div></div>
-      <div class="pan"><h3>Répartition par état <i>appareils</i></h3><div id="parEtat"></div></div>
-      <div class="pan"><h3>Zones <i>VLAN / zone NAC</i></h3><div id="parZone"></div><div class="note">L’API fournit la zone NAC, pas de numéro de VLAN.</div></div>
-      <div class="pan"><h3>Nouveaux appareils <i>premiers vus sur 24 h</i></h3><div id="nouveaux"></div></div>
-      <div class="pan"><h3>Politique d’admission <i>lecture seule</i></h3><div id="politique"></div></div>
-      <div class="pan"><h3>Historique récent <i>événements NAC</i></h3><div id="histo"></div></div>
+      <div class="pan"><h3><span data-i18n="lxc.titre">Conteneurs LXC</span> <i id="lxcNote" data-i18n="lxc.note">pont br-lxc · isolés des appareils</i></h3><div id="lxc"></div></div>
+      <div class="pan"><h3><span data-i18n="os.titre">Répartition par système</span> <i data-i18n="os.i">déduit côté NAC</i></h3><div class="repart"><div id="donutO"></div><div class="leg" id="legO"></div></div><div class="note" data-i18n="os.note">Famille lue dans l’OS déduit (« Android 14 » compte avec Android). L’OS vient d’une preuve (DHCP, User-Agent, DNS) ; sans preuve, « non identifié ».</div></div>
+      <div class="pan"><h3><span data-i18n="etat.titre">Répartition par état</span> <i data-i18n="appareils.min">appareils</i></h3><div id="parEtat"></div></div>
+      <div class="pan"><h3><span data-i18n="zones.titre">Zones</span> <i data-i18n="zones.i">VLAN / zone NAC</i></h3><div id="parZone"></div><div class="note" data-i18n="zones.note">L’API fournit la zone NAC, pas de numéro de VLAN.</div></div>
+      <div class="pan"><h3><span data-i18n="nv.titre">Nouveaux appareils</span> <i data-i18n="nv.i">premiers vus sur 24 h</i></h3><div id="nouveaux"></div></div>
+      <div class="pan"><h3><span data-i18n="pol.titre">Politique d’admission</span> <i data-i18n="lecture_seule">lecture seule</i></h3><div id="politique"></div></div>
+      <div class="pan"><h3><span data-i18n="histo.titre">Historique récent</span> <i data-i18n="histo.i">événements NAC</i></h3><div id="histo"></div></div>
     </div>
   </div>
-  <div class="pan" style="margin-top:10px"><h3>Clients réels <i id="reelsNote">appareil, identités et activité réunis</i></h3>
-    <div class="rg"><div><h4>Usages <i>octets, tous clients</i></h4><div id="reelDonut"></div></div><div><h4>Clients les plus actifs <i>octets par type d’usage</i></h4><div id="reelHisto"></div></div></div>
+  <div class="pan" style="margin-top:10px"><h3><span data-i18n="reels.titre">Clients réels</span> <i id="reelsNote" data-i18n="reels.note">appareil, identités et activité réunis</i></h3>
+    <div class="rg"><div><h4><span data-i18n="reels.usages">Usages</span> <i data-i18n="reels.usages.i">octets, tous clients</i></h4><div id="reelDonut"></div></div><div><h4><span data-i18n="reels.actifs">Clients les plus actifs</span> <i data-i18n="reels.actifs.i">octets par type d’usage</i></h4><div id="reelHisto"></div></div></div>
     <div class="rc" id="reelCartes"></div><div class="note" id="reelFoot"></div></div>
-  <div class="pan" style="margin-top:10px"><h3>Distribuer au maillage <i>un service d’un appareil, ouvert au seul pair désigné</i></h3>
+  <div class="pan" style="margin-top:10px"><h3><span data-i18n="part.titre">Distribuer au maillage</span> <i data-i18n="part.i">un service d’un appareil, ouvert au seul pair désigné</i></h3>
     <div id="partagesListe"></div><div id="partagesForm"></div>
-    <div class="note">Seul le service choisi passe (IPP : 631/tcp) ; jamais l’interface web, 9100 ni SNMP de l’appareil, jamais depuis Internet. Chez le pair : <code>secubox-nac-partages file-poser &lt;nom&gt; &lt;IP maillée d’ici&gt; &lt;port relais&gt;</code>. Chaque ouverture et fermeture est écrite dans le journal d’audit.</div></div>
-  <div class="pan" style="margin-top:10px"><h3>Comportement des zones <i>règles nftables réellement appliquées</i></h3><div id="comport"></div></div>
-  <div class="note">Les actions sont réversibles · chaque décision de sécurité est écrite dans le journal d’audit · les conteneurs LXC (pont br-lxc) sont isolés dans leur propre panneau, hors de la liste des appareils.</div>
+    <div class="note"><span data-i18n="part.note1">Seul le service choisi passe (IPP : 631/tcp) ; jamais l’interface web, 9100 ni SNMP de l’appareil, jamais depuis Internet. Chez le pair :</span> <code>secubox-nac-partages file-poser &lt;nom&gt; &lt;IP maillée d’ici&gt; &lt;port relais&gt;</code>. <span data-i18n="part.note2">Chaque ouverture et fermeture est écrite dans le journal d’audit.</span></div></div>
+  <div class="pan" style="margin-top:10px"><h3><span data-i18n="comp.titre">Comportement des zones</span> <i data-i18n="comp.i">règles nftables réellement appliquées</i></h3><div id="comport"></div></div>
+  <div class="note" data-i18n="pied">Les actions sont réversibles · chaque décision de sécurité est écrite dans le journal d’audit · les conteneurs LXC (pont br-lxc) sont isolés dans leur propre panneau, hors de la liste des appareils.</div>
 </div></div>
 </main>
 <script>
-(function(){
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+function nacDemarrer(){
   "use strict";
   var API='/api/v1/nac';
   var el=function(i){return document.getElementById(i);};
@@ -196,11 +199,11 @@
   if(DEMOMODE) document.body.classList.add('dem');
   if(!EMB&&!DEMOMODE){try{var sc=document.createElement('script');sc.src='/shared/sidebar.js';document.head.appendChild(sc);}catch(e){}}
 
-  var ETATS={autorise:['Autorisé','#2ecc71'],inconnu:['Inconnu','#ff9f1c'],quarantaine:['Quarantaine','#ff4d5e'],bloque:['Bloqué','#ff4d5e']};
+  var ETATS={autorise:[T("etat.autorise","Autorisé"),'#2ecc71'],inconnu:[T("etat.inconnu","Inconnu"),'#ff9f1c'],quarantaine:[T("etat.quarantaine","Quarantaine"),'#ff4d5e'],bloque:[T("etat.bloque","Bloqué"),'#ff4d5e']};
   var ORDRE_ETAT={quarantaine:0,bloque:1,inconnu:2,autorise:3};
-  var ZONES={lan:['LAN','#2ecc71'],lxc:['Conteneurs LXC','#29b6f6'],iot:['IoT isolé','#ff9f1c'],guest:['Invités','#3b82f6'],quarantine:['Quarantaine','#ff4d5e'],blocked:['Bloqué','#ff4d5e']};
+  var ZONES={lan:['LAN','#2ecc71'],lxc:[T("lxc.titre","Conteneurs LXC"),'#29b6f6'],iot:[T("zone.iot","IoT isolé"),'#ff9f1c'],guest:[T("zone.guest","Invités"),'#3b82f6'],quarantine:[T("etat.quarantaine","Quarantaine"),'#ff4d5e'],blocked:[T("etat.bloque","Bloqué"),'#ff4d5e']};
   var TYPE_ICON={router:'📡',phone:'📱',mobile:'📱',computer:'💻',laptop:'💻',tablet:'📱',camera:'📷',smart_tv:'📺',tv:'📺',media:'📺',smart_speaker:'🔊',speaker:'🔊',smart_home:'🏡',game_console:'🎮',printer:'🖨️',nas:'🗄️',iot:'🔌',wearable:'⌚',unknown:'❔'};
-  var EVT={client_joined:'Appareil apparu',client_banned:'Appareil banni',client_unbanned:'Appareil débanni',client_denied:'Appareil refusé',client_allowed:'Appareil autorisé',client_moved:'Zone changée',client_updated:'Appareil modifié',policy_changed:'Politique modifiée'};
+  var EVT={client_joined:T("evt.joined","Appareil apparu"),client_banned:T("evt.banned","Appareil banni"),client_unbanned:T("evt.unbanned","Appareil débanni"),client_denied:T("evt.denied","Appareil refusé"),client_allowed:T("evt.allowed","Appareil autorisé"),client_moved:T("evt.moved","Zone changée"),client_updated:T("evt.updated","Appareil modifié"),policy_changed:T("evt.policy","Politique modifiée")};
   var PAL=['#3b82f6','#2ecc71','#a78bfa','#ffd23f','#29b6f6','#ff9f1c','#ff4d5e'];
   var IC={
     nb:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="11" rx="2" fill="rgba(59,130,246,.16)"/><path d="M8 20h8M12 16v4"/></svg>',
@@ -212,7 +215,7 @@
   };
   function tuile(ic,v,l,s,def,f){
     var corps='<div class="haut">'+ic+'<div><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'');
-    return f?'<button type="button" class="tuile clic" data-f="'+f+'" aria-pressed="false" title="'+esc(def)+' — cliquer pour filtrer la liste">'+corps+'</button>':'<div class="tuile" title="'+esc(def)+'">'+corps+'</div>';
+    return f?'<button type="button" class="tuile clic" data-f="'+f+'" aria-pressed="false" title="'+esc(def)+''+T("tuile.clic"," — cliquer pour filtrer la liste")+'">'+corps+'</button>':'<div class="tuile" title="'+esc(def)+'">'+corps+'</div>';
   }
 
   function ts(v){ // epoch en secondes (ou ms) ou ISO ; null si absent
@@ -223,10 +226,10 @@
   }
   function rel(t){
     if(t==null) return '—';var s=Math.round((Date.now()-t)/1000);if(s<0)s=0;
-    if(s<60) return 'à l’instant';if(s<3600) return 'il y a '+Math.floor(s/60)+' min';
-    if(s<86400) return 'il y a '+Math.floor(s/3600)+' h';return 'il y a '+Math.floor(s/86400)+' j';
+    if(s<60) return T("rel.instant","à l’instant");if(s<3600) return T("rel.min","il y a {n} min",{n:Math.floor(s/60)});
+    if(s<86400) return T("rel.h","il y a {n} h",{n:Math.floor(s/3600)});return T("rel.j","il y a {n} j",{n:Math.floor(s/86400)});
   }
-  function plein(t){return t==null?'':new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+  function plein(t){return t==null?'':new Date(t).toLocaleString(LOCALE(),{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
   function macCourt(m){m=String(m||'');var p=m.split(':');return p.length===6?p[0]+':'+p[1]+':'+p[2]+':…:'+p[5]:(m?m.slice(0,8)+'…':'—');}
   function famille(os){return os?String(os).split(/[\s/]+/)[0]:'';}
   function couleurOs(f){
@@ -254,9 +257,9 @@
   }
 
   function donut(parts,total){
-    var R=40,C=2*Math.PI*R,acc=0,s='<svg class="donut" viewBox="0 0 110 110" role="img" aria-label="Répartition par système d’exploitation"><circle cx="55" cy="55" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="13"/>';
+    var R=40,C=2*Math.PI*R,acc=0,s='<svg class="donut" viewBox="0 0 110 110" role="img" aria-label="'+esc(T("os.aria","Répartition par système d’exploitation"))+'"><circle cx="55" cy="55" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="13"/>';
     if(total>0) parts.forEach(function(p){var l=C*p[1]/total;s+='<circle cx="55" cy="55" r="'+R+'" fill="none" stroke="'+p[2]+'" stroke-width="13" stroke-dasharray="'+l.toFixed(2)+' '+(C-l).toFixed(2)+'" stroke-dashoffset="'+(-acc).toFixed(2)+'" transform="rotate(-90 55 55)"><title>'+esc(p[0])+' : '+fmt(p[1])+'</title></circle>';acc+=l;});
-    return s+'<text class="ct" x="55" y="57">'+(total>0?fmt(total):'—')+'</text><text class="cl" x="55" y="70">appareils</text></svg>';
+    return s+'<text class="ct" x="55" y="57">'+(total>0?fmt(total):'—')+'</text><text class="cl" x="55" y="70">'+esc(T("appareils.min","appareils"))+'</text></svg>';
   }
   function lignesBarres(items,total,vide){
     if(!items.length) return '<div class="vide">'+vide+'</div>';
@@ -280,34 +283,34 @@
   }
   function carte(r){
     var et=ETATS[r.etat],z=ZONES[r.zone]||[r.zone||'—','#9fb3d6'],oc=r.os?couleurOs(famille(r.os)):'#6f84a8';
-    var nom=r.nom||(r.lxc?'Conteneur LXC':'Appareil sans nom');
+    var nom=r.nom||(r.lxc?T("lxc.un","Conteneur LXC"):T("sans_nom","Appareil sans nom"));
     var cn=ETAT.conf&&ETAT.conf.i===r.i;
-    var act=r.etat==='quarantaine'?{lib:'🔓 Libérer',cls:'ok',v:'unq'}:{lib:'🔒 Quarantaine',cls:'dg',v:'qua'};
-    return '<div class="app-c'+(r.etat==='quarantaine'?' q':'')+'"><div class="id"><span class="ty" title="Type : '+esc(r.type)+'">'+(TYPE_ICON[r.type]||'🔌')+'</span><div><b title="'+esc(nom)+'">'+esc(nom)+'</b><span class="fab">'+esc(r.fab||'Fabricant inconnu')+(r.alea?' · MAC aléatoire':'')+'</span></div></div>'
-      +'<div class="meta"><span>IP <code>'+esc(r.ip||'—')+'</code></span><span title="Adresse MAC tronquée">MAC <code>'+esc(macCourt(r.mac))+'</code></span><span>Zone : '+esc(z[0])+'</span><span title="'+esc(plein(r.b))+'">Vu : '+esc(rel(r.b))+'</span></div>'
+    var act=r.etat==='quarantaine'?{lib:'🔓 '+esc(T("act.liberer","Libérer")),cls:'ok',v:'unq'}:{lib:'🔒 '+esc(T("etat.quarantaine","Quarantaine")),cls:'dg',v:'qua'};
+    return '<div class="app-c'+(r.etat==='quarantaine'?' q':'')+'"><div class="id"><span class="ty" title="'+esc(T("type","Type : {t}",{t:r.type}))+'">'+(TYPE_ICON[r.type]||'🔌')+'</span><div><b title="'+esc(nom)+'">'+esc(nom)+'</b><span class="fab">'+esc(r.fab||T("fab_inconnu","Fabricant inconnu"))+(r.alea?esc(T("mac_alea"," · MAC aléatoire")):'')+'</span></div></div>'
+      +'<div class="meta"><span>IP <code>'+esc(r.ip||'—')+'</code></span><span title="'+esc(T("mac_tronquee","Adresse MAC tronquée"))+'">MAC <code>'+esc(macCourt(r.mac))+'</code></span><span>'+esc(T("zone.lib","Zone : {z}",{z:z[0]}))+'</span><span title="'+esc(plein(r.b))+'">'+esc(T("vu","Vu : {r}",{r:rel(r.b)}))+'</span></div>'
       +ligneWf(r)
       +'<div class="tags"><span class="pil" style="color:'+et[1]+';border-color:'+et[1]+';background:'+et[1]+'1f">'+esc(et[0])+'</span>'
-      +'<span class="pil" style="color:'+(r.on?'#2ecc71':'#9fb3d6')+';border-color:'+(r.on?'#2ecc71':'#6f84a8')+';background:'+(r.on?'rgba(46,204,113,.12)':'rgba(159,179,214,.1)')+'">'+(r.on?'Connecté':'Hors ligne')+'</span>'
-      +'<span class="pil" style="color:'+oc+';border-color:'+oc+';background:'+oc+'1f" title="'+esc(r.os?('OS déduit'+(r.src?' — preuve : '+r.src:'')):'Aucune preuve d’OS : non identifié')+'">'+esc(r.os||'OS non identifié')+(r.sub?' · '+esc(r.sub):'')+'</span>'+r.svc.map(function(x){return '<span class="pil svc" style="color:#9fb3d6;border-color:rgba(159,179,214,.4)" title="Service annoncé par Bonjour">'+esc(x)+'</span>';}).join('')+'</div>'
-      +(cn?'<div class="conf" role="alertdialog" aria-label="Confirmation"><span>'+esc(texteConf(ETAT.conf.v,nom))+'</span><button type="button" class="btn '+(/^(qua|deny)$/.test(ETAT.conf.v)?'dg':'ok')+'" data-ok="'+r.i+'">Confirmer</button><button type="button" class="btn" data-ko="1">Annuler</button></div>'
-        :'<div class="act"><span class="sep">Affecter à :</span>'+['lan','iot','guest'].map(function(z){var cur=r.zone===z;return '<button type="button" class="btn zb'+(cur?' on':'')+'" data-act="zone:'+z+'" data-i="'+r.i+'"'+(cur?' disabled aria-pressed="true"':'')+' title="'+(cur?'Zone actuelle':'Affecter à la zone '+esc(ZONES[z][0]))+'">'+esc(ZONES[z][0])+'</button>';}).join('')
-        +'<button type="button" class="btn '+act.cls+'" data-act="'+act.v+'" data-i="'+r.i+'" title="'+(DEMOMODE?'Inerte en démonstration':'')+'">'+act.lib+'</button>'
-        +(r.etat==='autorise'?'':'<button type="button" class="btn ok" data-act="allow" data-i="'+r.i+'" title="Décision explicite : autorisé">✅ Autoriser</button>')
-        +(r.etat==='bloque'?'':'<button type="button" class="btn dg" data-act="deny" data-i="'+r.i+'" title="Coupe tout accès à l’appareil">⛔ Bloquer</button>')+'</div>')
+      +'<span class="pil" style="color:'+(r.on?'#2ecc71':'#9fb3d6')+';border-color:'+(r.on?'#2ecc71':'#6f84a8')+';background:'+(r.on?'rgba(46,204,113,.12)':'rgba(159,179,214,.1)')+'">'+esc(r.on?T("connecte","Connecté"):T("hors_ligne","Hors ligne"))+'</span>'
+      +'<span class="pil" style="color:'+oc+';border-color:'+oc+';background:'+oc+'1f" title="'+esc(r.os?(T("os.deduit","OS déduit")+(r.src?T("os.preuve"," — preuve : {s}",{s:r.src}):'')):T("os.sans_preuve","Aucune preuve d’OS : non identifié"))+'">'+esc(r.os||T("os.non_identifie","OS non identifié"))+(r.sub?' · '+esc(r.sub):'')+'</span>'+r.svc.map(function(x){return '<span class="pil svc" style="color:#9fb3d6;border-color:rgba(159,179,214,.4)" title="'+esc(T("bonjour","Service annoncé par Bonjour"))+'">'+esc(x)+'</span>';}).join('')+'</div>'
+      +(cn?'<div class="conf" role="alertdialog" aria-label="'+esc(T("confirmation","Confirmation"))+'"><span>'+esc(texteConf(ETAT.conf.v,nom))+'</span><button type="button" class="btn '+(/^(qua|deny)$/.test(ETAT.conf.v)?'dg':'ok')+'" data-ok="'+r.i+'">'+esc(T("confirmer","Confirmer"))+'</button><button type="button" class="btn" data-ko="1">'+esc(T("annuler","Annuler"))+'</button></div>'
+        :'<div class="act"><span class="sep">'+esc(T("affecter","Affecter à :"))+'</span>'+['lan','iot','guest'].map(function(z){var cur=r.zone===z;return '<button type="button" class="btn zb'+(cur?' on':'')+'" data-act="zone:'+z+'" data-i="'+r.i+'"'+(cur?' disabled aria-pressed="true"':'')+' title="'+esc(cur?T("zone.actuelle","Zone actuelle"):T("zone.affecter","Affecter à la zone {z}",{z:ZONES[z][0]}))+'">'+esc(ZONES[z][0])+'</button>';}).join('')
+        +'<button type="button" class="btn '+act.cls+'" data-act="'+act.v+'" data-i="'+r.i+'" title="'+(DEMOMODE?esc(T("inerte_demo","Inerte en démonstration")):'')+'">'+act.lib+'</button>'
+        +(r.etat==='autorise'?'':'<button type="button" class="btn ok" data-act="allow" data-i="'+r.i+'" title="'+esc(T("act.autoriser.t","Décision explicite : autorisé"))+'">✅ '+esc(T("act.autoriser","Autoriser"))+'</button>')
+        +(r.etat==='bloque'?'':'<button type="button" class="btn dg" data-act="deny" data-i="'+r.i+'" title="'+esc(T("act.bloquer.t","Coupe tout accès à l’appareil"))+'">⛔ '+esc(T("act.bloquer","Bloquer"))+'</button>')+'</div>')
       +'</div>';
   }
   function liste(){
     try{majTuiles();}catch(e){}
-    if(!DONNEES){el('rang').innerHTML='<div class="vide">Session requise pour voir les appareils.</div>';el('nbAff').textContent='';el('plus').hidden=true;return;}
+    if(!DONNEES){el('rang').innerHTML='<div class="vide">'+esc(T("session.appareils","Session requise pour voir les appareils."))+'</div>';el('nbAff').textContent='';el('plus').hidden=true;return;}
     var R=filtrer(LISTE);
-    el('nbAff').textContent=LISTE.length?(R.length===LISTE.length?fmt(LISTE.length)+' appareils':fmt(R.length)+' sur '+fmt(LISTE.length)):'';
-    el('rang').innerHTML=!LISTE.length?'<div class="vide">Aucun appareil connu pour le moment.</div>':!R.length?'<div class="vide">Aucun appareil ne correspond aux filtres.</div>':R.slice(0,ETAT.n).map(carte).join('');
-    var reste=R.length-ETAT.n;el('plus').hidden=reste<=0;if(reste>0)el('plus').textContent='Afficher '+fmt(Math.min(reste,30))+' de plus ('+fmt(reste)+' restants)';
+    el('nbAff').textContent=LISTE.length?(R.length===LISTE.length?T("n.appareils","{n} appareils",{n:fmt(LISTE.length)}):T("n.sur","{n} sur {t}",{n:fmt(R.length),t:fmt(LISTE.length)})):'';
+    el('rang').innerHTML=!LISTE.length?'<div class="vide">'+esc(T("aucun.connu","Aucun appareil connu pour le moment."))+'</div>':!R.length?'<div class="vide">'+esc(T("aucun.filtre","Aucun appareil ne correspond aux filtres."))+'</div>':R.slice(0,ETAT.n).map(carte).join('');
+    var reste=R.length-ETAT.n;el('plus').hidden=reste<=0;if(reste>0)el('plus').textContent=T("plus","Afficher {n} de plus ({r} restants)",{n:fmt(Math.min(reste,30)),r:fmt(reste)});
   }
   function majFiltreOs(L){
     var s=el('fo'),cur=s.value,fam={},aucun=0;
     L.forEach(function(r){if(r.os) fam[famille(r.os)]=1;else aucun++;});
-    var h='<option value="">Tous OS</option>'+(Object.keys(fam).length?'<option value="_oui">OS identifié</option>':'')+Object.keys(fam).sort().map(function(f){return '<option value="'+esc(f)+'">'+esc(f)+'</option>';}).join('')+(aucun?'<option value="_aucun">Non identifié</option>':'');
+    var h='<option value="">'+esc(T("f.o.tous","Tous OS"))+'</option>'+(Object.keys(fam).length?'<option value="_oui">'+esc(T("os.identifie","OS identifié"))+'</option>':'')+Object.keys(fam).sort().map(function(f){return '<option value="'+esc(f)+'">'+esc(f)+'</option>';}).join('')+(aucun?'<option value="_aucun">'+esc(T("non_identifie","Non identifié"))+'</option>':'');
     if(s.getAttribute('data-h')!==h){s.innerHTML=h;s.setAttribute('data-h',h);s.value=cur;}
   }
   /* tuiles-filtres : la tuile active reflète les listes déroulantes (#2421) */
@@ -345,14 +348,14 @@
   function ligneWf(r){
     if(!WF.ok||r.lxc) return '';
     var mac=String(r.mac||'').toLowerCase(),ex=WF.exclu[mac];
-    if(ex) return '<div class="rm" title="Cet appareil garde le filtrage propre d’ad-guard">🛡 Filtre web : géré par ad-guard</div>';
+    if(ex) return '<div class="rm" title="'+esc(T("wf.exclu.t","Cet appareil garde le filtrage propre d’ad-guard"))+'">🛡 '+esc(T("wf.exclu","Filtre web : géré par ad-guard"))+'</div>';
     var pr=WF.profil[mac],st=WF.ip[r.ip];
     if(!pr&&!st) return '';
-    return '<div class="rm" title="Profil de filtrage de contenus et requêtes classées sur 7 jours (lecture seule ici : le réglage est dans Filtrage de contenus)">🛡 Filtre web : profil <b>'+esc(pr||'défaut')+'</b>'
-      +(st?' · '+fmt(st.b)+' bloquée'+(st.b>1?'s':'')+' / '+fmt(st.n)+' classée'+(st.n>1?'s':'')+' (7 j)':'')+' · <a href="/webfilter/" target="_top" style="color:var(--cyan)">régler</a></div>';
+    return '<div class="rm" title="'+esc(T("wf.t","Profil de filtrage de contenus et requêtes classées sur 7 jours (lecture seule ici : le réglage est dans Filtrage de contenus)"))+'">🛡 '+esc(T("wf.profil","Filtre web : profil"))+' <b>'+esc(pr||T("wf.defaut","défaut"))+'</b>'
+      +(st?' · '+fmt(st.b)+' '+esc(st.b>1?T("wf.bloquees","bloquées"):T("wf.bloquee","bloquée"))+' / '+fmt(st.n)+' '+esc(st.n>1?T("wf.classees","classées"):T("wf.classee","classée"))+esc(T("wf.7j"," (7 j)")):'')+' · <a href="/webfilter/" target="_top" style="color:var(--cyan)">'+esc(T("wf.regler","régler"))+'</a></div>';
   }
-  var USAGE={cloud:['Cloud','#a78bfa'],streaming:['Streaming','#ff9f1c'],social:['Réseaux sociaux','#29b6f6'],web:['Web','#2ecc71'],messaging:['Messagerie','#ffd23f'],ai:['IA','#ff4d5e'],other:['Autre','#6f84a8']};
-  function usageMeta(k,i){return USAGE[k]||[k||'Autre',['#6f84a8','#3b82f6','#2ecc71','#ffd23f'][i%4]];}
+  var USAGE={cloud:['Cloud','#a78bfa'],streaming:['Streaming','#ff9f1c'],social:[T("u.social","Réseaux sociaux"),'#29b6f6'],web:['Web','#2ecc71'],messaging:[T("u.messaging","Messagerie"),'#ffd23f'],ai:[T("u.ai","IA"),'#ff4d5e'],other:[T("u.autre","Autre"),'#6f84a8']};
+  function usageMeta(k,i){return USAGE[k]||[k||T("u.autre","Autre"),['#6f84a8','#3b82f6','#2ecc71','#ffd23f'][i%4]];}
   function oct(n){n=num(n);var u=['o','Ko','Mo','Go','To'],i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return (i?n.toFixed(n<10?1:0):String(Math.round(n))).replace('.',',')+' '+u[i];}
   function suffixe(nom){var m=/·\s*(\.\d+)\s*$/.exec(String(nom||''));return m?m[1]:'';}
   function agreger(nac,tb,dpi){
@@ -374,8 +377,8 @@
       (x.c.countries||[]).forEach(function(p){if(!g.pays[p.cc]) g.pays[p.cc]={cc:p.cc,flag:p.flag,bytes:0};g.pays[p.cc].bytes+=num(p.bytes);});
     });
     var clients=ordre.map(function(k){var g=G[k],d=g.cle?parCle[g.cle]:null;
-      var noms=g.ids.map(function(x){return String(x.c.name||'').replace(/\s*·\s*\.\d+\s*$/,'')||'Identité';});
-      g.nom=d?(d.nom||[d.fab,d.os].filter(Boolean).join(' ')||'Appareil du réseau'):(g.preuve==='adresse'?'Appareil · '+g.suf:(noms[0]+(g.suf?' · '+g.suf:'')));
+      var noms=g.ids.map(function(x){return String(x.c.name||'').replace(/\s*·\s*\.\d+\s*$/,'')||T("identite","Identité");});
+      g.nom=d?(d.nom||[d.fab,d.os].filter(Boolean).join(' ')||T("appareil_reseau","Appareil du réseau")):(g.preuve==='adresse'?T("appareil","Appareil")+' · '+g.suf:(noms[0]+(g.suf?' · '+g.suf:'')));
       g.materiel=d?[d.fab,d.os,d.type&&d.type!=='unknown'?d.type:''].filter(Boolean).join(' · '):'';
       g.noms=noms.filter(function(n,i){return noms.indexOf(n)===i;});
       g.usageL=Object.keys(g.usages).map(function(u,i){var m=usageMeta(u,i);return {k:u,nom:m[0],c:m[1],b:g.usages[u]};}).sort(function(a,b){return b.b-a.b;});
@@ -387,7 +390,7 @@
     return {clients:clients,glob:glob,rattaches:rattaches,identites:ids.length};
   }
   function anneau(parts,tot,taille){
-    var R=46,C=2*Math.PI*R,acc=0,s='<svg viewBox="0 0 120 120" width="'+taille+'" height="'+taille+'" role="img" aria-label="Répartition des usages"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/>';
+    var R=46,C=2*Math.PI*R,acc=0,s='<svg viewBox="0 0 120 120" width="'+taille+'" height="'+taille+'" role="img" aria-label="'+esc(T("u.aria","Répartition des usages"))+'"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/>';
     parts.forEach(function(p){var l=C*p.b/tot;s+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+p.c+'" stroke-width="16" stroke-dasharray="'+l.toFixed(2)+' '+(C-l).toFixed(2)+'" stroke-dashoffset="'+(-acc).toFixed(2)+'" transform="rotate(-90 60 60)"><title>'+esc(p.nom)+' : '+esc(oct(p.b))+'</title></circle>';acc+=l;});
     return s+'</svg>';
   }
@@ -395,13 +398,13 @@
     var w=max>0?100*g.bytes/max:0;
     return '<div class="hb" title="'+esc(oct(g.bytes))+'"><div class="hbi" style="width:'+Math.max(2,w).toFixed(1)+'%">'+g.usageL.map(function(u){return '<i style="flex:'+u.b+';background:'+u.c+'" title="'+esc(u.nom+' : '+oct(u.b))+'"></i>';}).join('')+'</div></div>';
   }
-  var PREUVE={nac:['Appareil du NAC','#2ecc71','Rattaché à un appareil connu du NAC par sa clé (condensat de la MAC).'],adresse:['Même adresse de tunnel','#ff9f1c','DÉDUIT : plusieurs identités ont porté la même adresse de tunnel, donc probablement le même appareil. Ce n’est pas une preuve par la MAC.'],aucune:['Identité seule','#6f84a8','Aucune preuve ne la relie à un appareil du NAC.']};
+  var PREUVE={nac:[T("p.nac","Appareil du NAC"),'#2ecc71',T("p.nac.t","Rattaché à un appareil connu du NAC par sa clé (condensat de la MAC).")],adresse:[T("p.adresse","Même adresse de tunnel"),'#ff9f1c',T("p.adresse.t","DÉDUIT : plusieurs identités ont porté la même adresse de tunnel, donc probablement le même appareil. Ce n’est pas une preuve par la MAC.")],aucune:[T("p.aucune","Identité seule"),'#6f84a8',T("p.aucune.t","Aucune preuve ne la relie à un appareil du NAC.")]};
   function rendReels(r,L){
     var note=el('reelsNote'),hist=el('reelHisto'),don=el('reelDonut'),car=el('reelCartes'),pied=el('reelFoot');
-    if(!r||!r.dpi||!r.tb){note.textContent=DONNEES?'indisponible':'session requise';don.innerHTML=hist.innerHTML=car.innerHTML='<div class="vide">'+(DONNEES?'Données DPI ou Toolbox indisponibles.':'Session requise.')+'</div>';pied.textContent='';return;}
+    if(!r||!r.dpi||!r.tb){note.textContent=DONNEES?T("indispo","indisponible"):T("session.min","session requise");don.innerHTML=hist.innerHTML=car.innerHTML='<div class="vide">'+esc(DONNEES?T("reels.indispo","Données DPI ou Toolbox indisponibles."):T("session","Session requise."))+'</div>';pied.textContent='';return;}
     var A=agreger(L,r.tb,r.dpi);
-    note.textContent=fmt(A.clients.length)+' client'+(A.clients.length>1?'s':'')+' réel'+(A.clients.length>1?'s':'')+' · '+fmt(A.identites)+' identité'+(A.identites>1?'s':'')+' mesurée'+(A.identites>1?'s':'');
-    if(!A.clients.length){don.innerHTML=hist.innerHTML=car.innerHTML='<div class="vide">Aucune activité mesurée par le DPI.</div>';pied.textContent='';return;}
+    note.textContent=T("reels.compte","{c} client(s) réel(s) · {i} identité(s) mesurée(s)",{c:fmt(A.clients.length),i:fmt(A.identites)});
+    if(!A.clients.length){don.innerHTML=hist.innerHTML=car.innerHTML='<div class="vide">'+esc(T("reels.aucune","Aucune activité mesurée par le DPI."))+'</div>';pied.textContent='';return;}
     var gl=Object.keys(A.glob).map(function(u,i){var m=usageMeta(u,i);return {nom:m[0],c:m[1],b:A.glob[u]};}).sort(function(a,b){return b.b-a.b;}),gt=gl.reduce(function(t,x){return t+x.b;},0);
     don.innerHTML='<div class="repart">'+(gt>0?anneau(gl,gt,120):'')+'<div class="leg">'+gl.map(function(u){return '<div><i style="background:'+u.c+'"></i><span>'+esc(u.nom)+'</span><b>'+esc(oct(u.b))+'</b><em>'+Math.round(100*u.b/gt)+' %</em></div>';}).join('')+'</div></div>';
     var top=A.clients.slice(0,8),max=top[0].bytes;
@@ -410,29 +413,29 @@
       return '<div class="rcl"><div class="rt"><b title="'+esc(g.nom)+'">'+esc(g.nom)+'</b><span class="pil" title="'+esc(P[2])+'" style="color:'+P[1]+';border-color:'+P[1]+';background:'+P[1]+'1f">'+esc(P[0])+'</span></div>'
         +(g.materiel?'<div class="rm">🖥 '+esc(g.materiel)+'</div>':'')
         +'<div class="rb">'+(tot>0?anneau(g.usageL,tot,72):'')+'<div class="leg">'+g.usageL.slice(0,4).map(function(u){return '<div><i style="background:'+u.c+'"></i><span>'+esc(u.nom)+'</span><em>'+Math.round(100*u.b/(tot||1))+' %</em></div>';}).join('')+'</div></div>'
-        +'<div class="rs"><span>↑ '+esc(oct(g.up))+'</span><span>↓ '+esc(oct(g.down))+'</span><span>'+fmt(g.flows)+' flux</span><span>'+g.ids.length+' identité'+(g.ids.length>1?'s':'')+'</span></div>'
-        +(g.noms.length>1||g.ids.length>1?'<div class="rm">Identités : '+esc(g.noms.join(', '))+'</div>':'')
+        +'<div class="rs"><span>↑ '+esc(oct(g.up))+'</span><span>↓ '+esc(oct(g.down))+'</span><span>'+esc(T("n.flux","{n} flux",{n:fmt(g.flows)}))+'</span><span>'+esc(T("n.identites","{n} identité(s)",{n:g.ids.length}))+'</span></div>'
+        +(g.noms.length>1||g.ids.length>1?'<div class="rm">'+esc(T("identites","Identités : {l}",{l:g.noms.join(', ')}))+'</div>':'')
         +(g.destL.length?'<div class="rd">'+g.destL.map(function(d){return '<div><span title="'+esc(d.host+(d.service?' · '+d.service:''))+'">'+esc(d.host)+'</span><b>'+esc(oct(d.bytes))+'</b></div>';}).join('')+'</div>':'')
         +(g.paysL.length?'<div class="rm">'+g.paysL.map(function(p){return esc((p.flag||'')+' '+p.cc);}).join(' · ')+'</div>':'')+'</div>';}).join('');
-    pied.textContent='Jonction : appareil du NAC par clé (condensat de la MAC), sinon même adresse de tunnel (déduit), sinon identité seule. '+fmt(A.rattaches)+' client'+(A.rattaches>1?'s':'')+' sur '+fmt(A.clients.length)+' relié'+(A.rattaches>1?'s':'')+' à plus d’une identité ou à un appareil. L’activité vient du DPI (octets mesurés), pas du DNS.';
+    pied.textContent=T("reels.pied","Jonction : appareil du NAC par clé (condensat de la MAC), sinon même adresse de tunnel (déduit), sinon identité seule. {r} client(s) sur {n} relié(s) à plus d’une identité ou à un appareil. L’activité vient du DPI (octets mesurés), pas du DNS.",{r:fmt(A.rattaches),n:fmt(A.clients.length)});
     hauteur();
   }
   window.sbxReels={agreger:agreger};
-  var OUI={'oui':['#2ecc71','Oui'],'non':['#ff4d5e','Non'],'partiel':['#ff9f1c','Partiel']};
+  var OUI={'oui':['#2ecc71',T("oui","Oui")],'non':['#ff4d5e',T("non","Non")],'partiel':['#ff9f1c',T("partiel","Partiel")]};
   function pil(v){var o=OUI[v]||['#9fb3d6',v||'—'];return '<span class="pil" style="color:'+o[0]+';border-color:'+o[0]+';background:'+o[0]+'1f">'+esc(o[1])+'</span>';}
   function rendComport(zi,L){
     var b=el('comport');
-    if(!zi||!zi.zones){b.innerHTML='<div class="vide">'+(DONNEES?'Comportement des zones indisponible.':'Session requise.')+'</div>';return;}
+    if(!zi||!zi.zones){b.innerHTML='<div class="vide">'+esc(DONNEES?T("comp.indispo","Comportement des zones indisponible."):T("session","Session requise."))+'</div>';return;}
     var nz={};(L||[]).forEach(function(r){var k=r.etat==='bloque'?'blocked':r.zone;nz[k]=(nz[k]||0)+1;});
     var ordre=['lan','iot','guest','quarantine','blocked','lxc'];
     var h='<div class="zg">'+ordre.filter(function(k){return zi.zones[k];}).map(function(k){var z=zi.zones[k];
-      return '<div class="zc"><div class="zt"><b>'+esc(z.nom)+'</b><span>'+fmt(nz[k]||0)+' appareil'+((nz[k]||0)>1?'s':'')+'</span></div>'
-        +'<div class="zp"><span>Internet '+pil(z.internet)+'</span><span>LAN privé '+pil(z.lan)+'</span><span>DNS/DHCP de la box '+pil(z.box_dns_dhcp)+'</span></div>'
-        +'<div class="zi">Isolement : <b>'+esc(z.isolement)+'</b></div>'
+      return '<div class="zc"><div class="zt"><b>'+esc(z.nom)+'</b><span>'+esc(T("n.appareils_z","{n} appareil(s)",{n:fmt(nz[k]||0)}))+'</span></div>'
+        +'<div class="zp"><span>Internet '+pil(z.internet)+'</span><span>'+esc(T("comp.lan","LAN privé"))+' '+pil(z.lan)+'</span><span>'+esc(T("comp.dns","DNS/DHCP de la box"))+' '+pil(z.box_dns_dhcp)+'</span></div>'
+        +'<div class="zi">'+esc(T("comp.isolement","Isolement :"))+' <b>'+esc(z.isolement)+'</b></div>'
         +'<ul>'+(z.regles||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';}).join('')+'</div>';
-    h+='<div class="zs"><h4>Analyse, quelle que soit la zone</h4>'+(zi.analyse||[]).map(function(a){return '<div><b>'+esc(a.nom)+'</b> <span class="pil" style="color:#29b6f6;border-color:#29b6f6;background:#29b6f61f">'+esc(a.etat)+'</span><small>'+esc(a.portee)+'</small></div>';}).join('')+'</div>';
-    h+='<div class="zs"><h4>VPN et Tor</h4>'+(zi.hors_zone||[]).map(function(a){return '<div><b>'+esc(a.nom)+'</b><small>'+esc(a.ou)+'</small></div>';}).join('')+'</div>';
-    h+='<div class="zs nd"><h4>Non disponible dans cette version</h4>'+(zi.indisponible||[]).map(function(a){return '<div><b>'+esc(a.nom)+'</b><small>'+esc(a.detail)+'</small></div>';}).join('')+'</div>';
+    h+='<div class="zs"><h4>'+esc(T("comp.analyse","Analyse, quelle que soit la zone"))+'</h4>'+(zi.analyse||[]).map(function(a){return '<div><b>'+esc(a.nom)+'</b> <span class="pil" style="color:#29b6f6;border-color:#29b6f6;background:#29b6f61f">'+esc(a.etat)+'</span><small>'+esc(a.portee)+'</small></div>';}).join('')+'</div>';
+    h+='<div class="zs"><h4>'+esc(T("comp.vpn","VPN et Tor"))+'</h4>'+(zi.hors_zone||[]).map(function(a){return '<div><b>'+esc(a.nom)+'</b><small>'+esc(a.ou)+'</small></div>';}).join('')+'</div>';
+    h+='<div class="zs nd"><h4>'+esc(T("comp.nd","Non disponible dans cette version"))+'</h4>'+(zi.indisponible||[]).map(function(a){return '<div><b>'+esc(a.nom)+'</b><small>'+esc(a.detail)+'</small></div>';}).join('')+'</div>';
     b.innerHTML=h;
   }
   function rend(d){
@@ -440,50 +443,50 @@
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||ok);
     TOUS=ok?normalise(d.data):[];LISTE=TOUS.filter(function(r){return !r.lxc;});LXC=TOUS.filter(function(r){return r.lxc;});var L=LISTE,n=L.length,st=(ok&&d.data.status)||null;
     var a=el('actif');
-    if(!ok){a.textContent='SESSION REQUISE';a.className='actif neutre';}
-    else if(st&&st.nftables_ok===false){a.textContent='PARE-FEU NAC NON APPLIQUÉ';a.className='actif hors';}
-    else if(st&&st.nftables_ok===true){a.textContent='NAC ACTIF';a.className='actif';}
-    else {a.textContent='ÉTAT NAC INCONNU';a.className='actif neutre';}
+    if(!ok){a.textContent=T("a.session","SESSION REQUISE");a.className='actif neutre';}
+    else if(st&&st.nftables_ok===false){a.textContent=T("a.nonapplique","PARE-FEU NAC NON APPLIQUÉ");a.className='actif hors';}
+    else if(st&&st.nftables_ok===true){a.textContent=T("a.actif","NAC ACTIF");a.className='actif';}
+    else {a.textContent=T("a.inconnu","ÉTAT NAC INCONNU");a.className='actif neutre';}
     var N=function(v){return ok?fmt(v):'—';},cnt=function(f){return L.filter(f).length;};
     var nos=cnt(function(r){return !!r.os;});
     el('tuiles').innerHTML=
-      tuile(IC.nb,N(n),'Appareils',ok&&LXC.length?'hors '+fmt(LXC.length)+' conteneurs LXC':'connus du NAC','Appareils enregistrés par le NAC (base locale alimentée par le collecteur : DHCP, ARP, mDNS, scans). Les conteneurs LXC du pont br-lxc sont comptés à part, dans leur propre panneau.','reset')
-     +tuile(IC.on,N(cnt(function(r){return r.on;})),'Connectés','maintenant','Appareils présents dans le dernier cycle du collecteur (vus sur le réseau à l’instant).','fc:on')
-     +tuile(IC.inc,N(cnt(function(r){return r.etat==='inconnu';})),'Inconnus','sans décision','Appareils ni autorisés explicitement, ni en quarantaine, ni bloqués : le NAC n’a encore pris aucune décision à leur sujet.','fe:inconnu')
-     +tuile(IC.qua,N(cnt(function(r){return r.etat==='quarantaine';})),'En quarantaine','isolés','Appareils placés dans la zone de quarantaine : accès réseau restreint en attendant une décision.','fe:quarantaine')
-     +tuile(IC.ok,N(cnt(function(r){return r.etat==='autorise';})),'Autorisés','décision explicite','Appareils explicitement autorisés (état « allow »). Un appareil du LAN sans décision est compté parmi les inconnus.','fe:autorise')
-     +tuile(IC.os,N(nos),'OS identifiés',ok&&n?Math.round(100*nos/n)+' % · '+fmt(n-nos)+' sans OS':'','Appareils dont l’OS a été déduit d’une preuve (classe DHCP, User-Agent, DNS, nom, mDNS). Le fabricant seul ne donne jamais d’OS.','fo:_oui');
+      tuile(IC.nb,N(n),T("pan.appareils","Appareils"),ok&&LXC.length?T("t.hors_lxc","hors {n} conteneurs LXC",{n:fmt(LXC.length)}):T("t.connus","connus du NAC"),T("t.appareils.d","Appareils enregistrés par le NAC (base locale alimentée par le collecteur : DHCP, ARP, mDNS, scans). Les conteneurs LXC du pont br-lxc sont comptés à part, dans leur propre panneau."),'reset')
+     +tuile(IC.on,N(cnt(function(r){return r.on;})),T("connectes","Connectés"),T("t.maintenant","maintenant"),T("t.on.d","Appareils présents dans le dernier cycle du collecteur (vus sur le réseau à l’instant)."),'fc:on')
+     +tuile(IC.inc,N(cnt(function(r){return r.etat==='inconnu';})),T("f.e.inconnu","Inconnus"),T("t.sans_decision","sans décision"),T("t.inc.d","Appareils ni autorisés explicitement, ni en quarantaine, ni bloqués : le NAC n’a encore pris aucune décision à leur sujet."),'fe:inconnu')
+     +tuile(IC.qua,N(cnt(function(r){return r.etat==='quarantaine';})),T("f.e.quarantaine","En quarantaine"),T("t.isoles","isolés"),T("t.qua.d","Appareils placés dans la zone de quarantaine : accès réseau restreint en attendant une décision."),'fe:quarantaine')
+     +tuile(IC.ok,N(cnt(function(r){return r.etat==='autorise';})),T("f.e.autorise","Autorisés"),T("t.decision","décision explicite"),T("t.ok.d","Appareils explicitement autorisés (état « allow »). Un appareil du LAN sans décision est compté parmi les inconnus."),'fe:autorise')
+     +tuile(IC.os,N(nos),T("t.os","OS identifiés"),ok&&n?T("t.os.s","{p} % · {n} sans OS",{p:Math.round(100*nos/n),n:fmt(n-nos)}):'',T("t.os.d","Appareils dont l’OS a été déduit d’une preuve (classe DHCP, User-Agent, DNS, nom, mDNS). Le fabricant seul ne donne jamais d’OS."),'fo:_oui');
     majFiltreOs(L);
     rendComport(d.zi,LISTE);
     indexerWf(d.wf);
     rendReels(d.reels,LISTE);
     // conteneurs LXC : isolés, lecture seule (pas d’action de quarantaine sur l’infrastructure)
     var enL=LXC.filter(function(r){return r.on;}).length,LX=LXC.slice().sort(function(x,y){return (y.on-x.on)||(x.nom||x.ip).toLowerCase().localeCompare((y.nom||y.ip).toLowerCase());});
-    el('lxcNote').textContent=ok?(LXC.length?fmt(enL)+' en ligne sur '+fmt(LXC.length)+' · pont br-lxc':'pont br-lxc'):'pont br-lxc · isolés des appareils';
-    el('lxc').innerHTML=!ok?'<div class="vide">Session requise.</div>':!LXC.length?'<div class="vide">Aucun conteneur vu sur le pont br-lxc.</div>'
-      :LX.slice(0,12).map(function(r){return '<div class="evt"><span title="'+esc(r.nom||'Conteneur sans nom')+'">'+esc(r.nom||'Conteneur sans nom')+'</span><span><code>'+esc(r.ip||'—')+'</code> <b style="color:'+(r.on?'#2ecc71':'#6f84a8')+'">'+(r.on?'en ligne':'hors ligne')+'</b></span></div>';}).join('')
-        +(LX.length>12?'<div class="note">+ '+fmt(LX.length-12)+' autres conteneurs</div>':'');
+    el('lxcNote').textContent=ok?(LXC.length?T("lxc.enligne","{n} en ligne sur {t} · pont br-lxc",{n:fmt(enL),t:fmt(LXC.length)}):T("lxc.pont","pont br-lxc")):T("lxc.note","pont br-lxc · isolés des appareils");
+    el('lxc').innerHTML=!ok?'<div class="vide">'+esc(T("session","Session requise."))+'</div>':!LXC.length?'<div class="vide">'+esc(T("lxc.aucun","Aucun conteneur vu sur le pont br-lxc."))+'</div>'
+      :LX.slice(0,12).map(function(r){return '<div class="evt"><span title="'+esc(r.nom||T("lxc.sans_nom","Conteneur sans nom"))+'">'+esc(r.nom||T("lxc.sans_nom","Conteneur sans nom"))+'</span><span><code>'+esc(r.ip||'—')+'</code> <b style="color:'+(r.on?'#2ecc71':'#6f84a8')+'">'+esc(r.on?T("en_ligne","en ligne"):T("hors_ligne.min","hors ligne"))+'</b></span></div>';}).join('')
+        +(LX.length>12?'<div class="note">'+esc(T("lxc.autres","+ {n} autres conteneurs",{n:fmt(LX.length-12)}))+'</div>':'');
     // OS
     var fam={};L.forEach(function(r){var f=r.os?famille(r.os):'';fam[f]=(fam[f]||0)+1;});
     var fl=Object.keys(fam).filter(function(k){return k;}).sort(function(x,y){return fam[y]-fam[x];}),parts=fl.slice(0,6).map(function(k,i){return [k,fam[k],couleurOs(k),k];});
-    var autres=fl.slice(6).reduce(function(t,k){return t+fam[k];},0);if(autres) parts.push(['Autres',autres,'#6f84a8','']);
-    if(fam['']) parts.push(['Non identifié',fam[''],'#3b4a68','_aucun']);
+    var autres=fl.slice(6).reduce(function(t,k){return t+fam[k];},0);if(autres) parts.push([T("autres","Autres"),autres,'#6f84a8','']);
+    if(fam['']) parts.push([T("non_identifie","Non identifié"),fam[''],'#3b4a68','_aucun']);
     el('donutO').innerHTML=donut(parts,n);
-    el('legO').innerHTML=parts.length?parts.map(function(p){return '<div'+(p[3]?' class="clic" data-os="'+esc(p[3])+'" title="Filtrer sur ce système"':'')+'><i style="background:'+p[2]+'"></i><span>'+esc(p[0])+'</span><b>'+fmt(p[1])+' · '+Math.round(100*p[1]/n)+'%</b></div>';}).join(''):'<div class="vide">'+(ok?'Aucun appareil.':'Session requise.')+'</div>';
+    el('legO').innerHTML=parts.length?parts.map(function(p){return '<div'+(p[3]?' class="clic" data-os="'+esc(p[3])+'" title="'+esc(T("os.filtrer","Filtrer sur ce système"))+'"':'')+'><i style="background:'+p[2]+'"></i><span>'+esc(p[0])+'</span><b>'+fmt(p[1])+' · '+Math.round(100*p[1]/n)+'%</b></div>';}).join(''):'<div class="vide">'+esc(ok?T("aucun","Aucun appareil."):T("session","Session requise."))+'</div>';
     // état / zone
     var ce={};L.forEach(function(r){ce[r.etat]=(ce[r.etat]||0)+1;});
-    el('parEtat').innerHTML=ok?lignesBarres(['autorise','inconnu','quarantaine','bloque'].filter(function(k){return ce[k];}).map(function(k){return [ETATS[k][0],ce[k],ETATS[k][1]];}),n,'Aucun appareil.'):'<div class="vide">Session requise.</div>';
+    el('parEtat').innerHTML=ok?lignesBarres(['autorise','inconnu','quarantaine','bloque'].filter(function(k){return ce[k];}).map(function(k){return [ETATS[k][0],ce[k],ETATS[k][1]];}),n,esc(T("aucun","Aucun appareil."))):'<div class="vide">'+esc(T("session","Session requise."))+'</div>';
     var cz={};L.forEach(function(r){var k=r.zone||'—';cz[k]=(cz[k]||0)+1;});
-    el('parZone').innerHTML=ok?lignesBarres(Object.keys(cz).sort(function(x,y){return cz[y]-cz[x];}).map(function(k){return [(ZONES[k]||[k])[0],cz[k],(ZONES[k]||[0,'#9fb3d6'])[1]];}),n,'Aucun appareil.'):'<div class="vide">Session requise.</div>';
+    el('parZone').innerHTML=ok?lignesBarres(Object.keys(cz).sort(function(x,y){return cz[y]-cz[x];}).map(function(k){return [(ZONES[k]||[k])[0],cz[k],(ZONES[k]||[0,'#9fb3d6'])[1]];}),n,esc(T("aucun","Aucun appareil."))):'<div class="vide">'+esc(T("session","Session requise."))+'</div>';
     // nouveaux
     var nv=L.filter(function(r){return r.a!=null&&Date.now()-r.a<86400e3;}).sort(function(x,y){return y.a-x.a;}).slice(0,6);
-    el('nouveaux').innerHTML=!ok?'<div class="vide">Session requise.</div>':nv.length?nv.map(function(r){return '<div class="evt"><span title="'+esc(r.nom||r.ip)+'">'+(TYPE_ICON[r.type]||'🔌')+' '+esc(r.nom||'Sans nom')+' <code>'+esc(r.ip)+'</code></span><small title="'+esc(plein(r.a))+'">'+esc(rel(r.a))+'</small></div>';}).join(''):'<div class="vide">Aucun nouvel appareil sur les dernières 24 h.</div>';
+    el('nouveaux').innerHTML=!ok?'<div class="vide">'+esc(T("session","Session requise."))+'</div>':nv.length?nv.map(function(r){return '<div class="evt"><span title="'+esc(r.nom||r.ip)+'">'+(TYPE_ICON[r.type]||'🔌')+' '+esc(r.nom||T("sans_nom.court","Sans nom"))+' <code>'+esc(r.ip)+'</code></span><small title="'+esc(plein(r.a))+'">'+esc(rel(r.a))+'</small></div>';}).join(''):'<div class="vide">'+esc(T("nv.aucun","Aucun nouvel appareil sur les dernières 24 h."))+'</div>';
     // politique
     var p=ok?d.data.policy:null;
-    el('politique').innerHTML=p?'<div class="pol"><div>Zone par défaut d’un appareil neuf</div><div><b>'+esc((ZONES[p.default_zone]||[p.default_zone||'—'])[0])+'</b></div><div>Approbation automatique</div><div><b>'+(p.auto_approve===true?'Oui':p.auto_approve===false?'Non':'—')+'</b></div><div>Délai de quarantaine</div><div><b>'+(has(p.quarantine_timeout)&&num(p.quarantine_timeout)>0?fmt(p.quarantine_timeout)+' s':'aucun')+'</b></div></div><div class="note">La politique est affichée en lecture seule.</div>':'<div class="vide">'+(ok?'Politique indisponible.':'Session requise.')+'</div>';
+    el('politique').innerHTML=p?'<div class="pol"><div>'+esc(T("pol.zone","Zone par défaut d’un appareil neuf"))+'</div><div><b>'+esc((ZONES[p.default_zone]||[p.default_zone||'—'])[0])+'</b></div><div>'+esc(T("pol.auto","Approbation automatique"))+'</div><div><b>'+esc(p.auto_approve===true?T("oui","Oui"):p.auto_approve===false?T("non","Non"):'—')+'</b></div><div>'+esc(T("pol.delai","Délai de quarantaine"))+'</div><div><b>'+(has(p.quarantine_timeout)&&num(p.quarantine_timeout)>0?fmt(p.quarantine_timeout)+' s':esc(T("pol.aucun","aucun")))+'</b></div></div><div class="note">'+esc(T("pol.note","La politique est affichée en lecture seule."))+'</div>':'<div class="vide">'+esc(ok?T("pol.indispo","Politique indisponible."):T("session","Session requise."))+'</div>';
     // historique
     var ev=ok&&d.data.history&&Array.isArray(d.data.history.events)?d.data.history.events.slice(-8).reverse():null;
-    el('histo').innerHTML=!ok?'<div class="vide">Session requise.</div>':!ev?'<div class="vide">Historique indisponible.</div>':!ev.length?'<div class="vide">Aucun événement récent.</div>':ev.map(function(e){var t=ts(e.timestamp),m=e.details&&e.details.mac?macCourt(e.details.mac):'';return '<div class="evt"><span title="'+esc(e.event)+'">'+esc(EVT[e.event]||e.event||'—')+(m?' <code>'+esc(m)+'</code>':'')+'</span><small title="'+esc(plein(t))+'">'+esc(rel(t))+'</small></div>';}).join('');
+    el('histo').innerHTML=!ok?'<div class="vide">'+esc(T("session","Session requise."))+'</div>':!ev?'<div class="vide">'+esc(T("histo.indispo","Historique indisponible."))+'</div>':!ev.length?'<div class="vide">'+esc(T("histo.aucun","Aucun événement récent."))+'</div>':ev.map(function(e){var t=ts(e.timestamp),m=e.details&&e.details.mac?macCourt(e.details.mac):'';return '<div class="evt"><span title="'+esc(e.event)+'">'+esc(EVT[e.event]||e.event||'—')+(m?' <code>'+esc(m)+'</code>':'')+'</span><small title="'+esc(plein(t))+'">'+esc(rel(t))+'</small></div>';}).join('');
     liste();
   }
 
@@ -528,7 +531,7 @@
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom+window.scrollY),onglet:'nac'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
 
-  function heure(){el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  function heure(){el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
   function msg(t,err){var m=el('msg');m.textContent=t||'';m.className='msg'+(err?' err':'');m.hidden=!t;}
 
   // ---- accès aux données et actions (mêmes appels que l'ancienne page)
@@ -550,16 +553,16 @@
     });
   }
   function texteConf(v,nom){
-    var n='« '+nom+' »';
-    if(v==='qua') return 'Mettre '+n+' en quarantaine ? Il perd l’accès au LAN et à Internet (DNS et DHCP restent permis).';
-    if(v==='unq') return 'Libérer '+n+' de la quarantaine ? Il retourne sur le LAN.';
-    if(v==='allow') return 'Autoriser '+n+' ? Décision explicite, enregistrée dans le journal d’audit.';
-    if(v==='deny') return 'Bloquer '+n+' ? Tout accès est coupé, dans les deux sens.';
-    if(/^zone:/.test(v)){var z=ZONES[v.slice(5)]||[v.slice(5)];return 'Affecter '+n+' à la zone « '+z[0]+' » ?'+(/^(iot|guest)$/.test(v.slice(5))?' Il n’atteindra plus le LAN privé.':'');}
-    return 'Confirmer cette action sur '+n+' ?';
+    var n=nom;
+    if(v==='qua') return T("c.qua","Mettre « {n} » en quarantaine ? Il perd l’accès au LAN et à Internet (DNS et DHCP restent permis).",{n:n});
+    if(v==='unq') return T("c.unq","Libérer « {n} » de la quarantaine ? Il retourne sur le LAN.",{n:n});
+    if(v==='allow') return T("c.allow","Autoriser « {n} » ? Décision explicite, enregistrée dans le journal d’audit.",{n:n});
+    if(v==='deny') return T("c.deny","Bloquer « {n} » ? Tout accès est coupé, dans les deux sens.",{n:n});
+    if(/^zone:/.test(v)){var z=ZONES[v.slice(5)]||[v.slice(5)];return T("c.zone","Affecter « {n} » à la zone « {z} » ?",{n:n,z:z[0]})+(/^(iot|guest)$/.test(v.slice(5))?T("c.zone.lan"," Il n’atteindra plus le LAN privé."):'');}
+    return T("c.autre","Confirmer cette action sur « {n} » ?",{n:n});
   }
   function agir(v,r){
-    if(DEMOMODE){msg('Démonstration : action inerte.',false);return;}
+    if(DEMOMODE){msg(T("demo.inerte","Démonstration : action inerte."),false);return;}
     var corps=JSON.stringify({mac:r.mac}),h={'Content-Type':'application/json'},zone=/^zone:/.test(v)?v.slice(5):'';
     var p=zone?api('/add_to_zone',{method:'POST',headers:h,body:JSON.stringify({mac:r.mac,zone:zone})})
       :v==='allow'?api('/allow/'+encodeURIComponent(r.mac),{method:'POST'})
@@ -570,10 +573,10 @@
           return (x.status===404||x.status===405)?api('/quarantine_client?mac='+encodeURIComponent(r.mac),{method:'POST'}):x;})
       :api('/unquarantine',{method:'POST',headers:h,body:corps});
     p.then(function(x){
-      if(x.ok){msg(zone?'Appareil affecté à la zone « '+((ZONES[zone]||[zone])[0])+' ».':v==='allow'?'Appareil autorisé.':v==='deny'?'Appareil bloqué.':v==='qua'?'Appareil mis en quarantaine.':'Appareil libéré de la quarantaine.',false);}
-      else{msg('Action refusée (HTTP '+x.status+')'+(x.status===401?' : session requise.':x.status===403?' : droits administrateur requis.':'.'),true);}
+      if(x.ok){msg(zone?T("ok.zone","Appareil affecté à la zone « {z} ».",{z:(ZONES[zone]||[zone])[0]}):v==='allow'?T("ok.allow","Appareil autorisé."):v==='deny'?T("ok.deny","Appareil bloqué."):v==='qua'?T("ok.qua","Appareil mis en quarantaine."):T("ok.unq","Appareil libéré de la quarantaine."),false);}
+      else{msg(T("ko.action","Action refusée (HTTP {s})",{s:x.status})+(x.status===401?T("ko.401"," : session requise."):x.status===403?T("ko.403"," : droits administrateur requis."):'.'),true);}
       charge();
-    }).catch(function(){msg('Action impossible : le service ne répond pas.',true);});
+    }).catch(function(){msg(T("ko.service","Action impossible : le service ne répond pas."),true);});
   }
 
   // ---- événements
@@ -601,30 +604,30 @@
   function mk(tag,txt,cls){var n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;}
   function partagePoser(p){
     return api('/partages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)}).then(function(x){
-      if(x.ok){msg('Partage « '+p.nom+' » '+(p.actif?'ouvert au pair '+p.pair:'enregistré, fermé')+'.',false);}
-      else{x.json().then(function(j){msg('Partage refusé : '+((j&&j.detail)||('HTTP '+x.status)),true);}).catch(function(){msg('Partage refusé (HTTP '+x.status+').',true);});}
+      if(x.ok){msg(p.actif?T("ok.part.ouvert","Partage « {n} » ouvert au pair {p}.",{n:p.nom,p:p.pair}):T("ok.part.ferme","Partage « {n} » enregistré, fermé.",{n:p.nom}),false);}
+      else{x.json().then(function(j){msg(T("ko.part","Partage refusé : {d}",{d:(j&&j.detail)||('HTTP '+x.status)}),true);}).catch(function(){msg(T("ko.part.http","Partage refusé (HTTP {s}).",{s:x.status}),true);});}
       partagesCharger();
-    }).catch(function(){msg('Action impossible : le service ne répond pas.',true);});
+    }).catch(function(){msg(T("ko.service","Action impossible : le service ne répond pas."),true);});
   }
   function partagesCharger(){
     if(DEMOMODE){return;}
     jget('/partages').then(function(d){
       var box=el('partagesListe');box.textContent='';
       var liste=(d&&Array.isArray(d.partages))?d.partages:[];
-      if(!liste.length){box.appendChild(mk('div','Aucun partage déclaré.','note'));}
+      if(!liste.length){box.appendChild(mk('div',T("part.aucun","Aucun partage déclaré."),'note'));}
       liste.forEach(function(p){
         var l=mk('div',null,'filtres');
         l.appendChild(mk('b',p.nom));
-        l.appendChild(mk('span',p.appareil+' · '+p.service.toUpperCase()+' → pair '+p.pair+' · port relais '+p.port_relais));
-        l.appendChild(mk('span',p.ouvert?'ouvert':(p.actif?'en cours…':'fermé'),'actif '+(p.ouvert?'':'neutre')));
+        l.appendChild(mk('span',T("part.ligne","{a} · {s} → pair {p} · port relais {r}",{a:p.appareil,s:p.service.toUpperCase(),p:p.pair,r:p.port_relais})));
+        l.appendChild(mk('span',p.ouvert?T("part.ouvert","ouvert"):(p.actif?T("part.encours","en cours…"):T("part.ferme","fermé")),'actif '+(p.ouvert?'':'neutre')));
         var lab=mk('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=!!p.actif;
-        cb.setAttribute('aria-label','Ouvrir le partage '+p.nom);
+        cb.setAttribute('aria-label',T("part.ouvrir","Ouvrir le partage {n}",{n:p.nom}));
         cb.addEventListener('change',function(){partagePoser({nom:p.nom,appareil:p.appareil,service:p.service,pair:p.pair,port_relais:p.port_relais,actif:cb.checked});});
-        lab.appendChild(cb);lab.appendChild(document.createTextNode(' actif'));l.appendChild(lab);
-        var bx=mk('button','Retirer');bx.type='button';
+        lab.appendChild(cb);lab.appendChild(document.createTextNode(T("part.actif"," actif")));l.appendChild(lab);
+        var bx=mk('button',T("part.retirer","Retirer"));bx.type='button';
         bx.addEventListener('click',function(){
           api('/partages/retirer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nom:p.nom})})
-            .then(function(x){msg(x.ok?'Partage « '+p.nom+' » retiré.':'Retrait refusé (HTTP '+x.status+').',!x.ok);partagesCharger();})
+            .then(function(x){msg(x.ok?T("ok.part.retire","Partage « {n} » retiré.",{n:p.nom}):T("ko.retrait","Retrait refusé (HTTP {s}).",{s:x.status}),!x.ok);partagesCharger();})
             .catch(function(){msg('Action impossible : le service ne répond pas.',true);});
         });
         l.appendChild(bx);box.appendChild(l);
@@ -634,13 +637,13 @@
   }
   (function partagesForm(){
     var f=el('partagesForm'),l=mk('div',null,'filtres'),champs={};
-    [['nom','Nom (ex. brother)'],['appareil','IP de l’appareil (LAN)'],['pair','IP maillée du pair (10.10.0.x)']].forEach(function(c){
+    [['nom',T("pf.nom","Nom (ex. brother)")],['appareil',T("pf.appareil","IP de l’appareil (LAN)")],['pair',T("pf.pair","IP maillée du pair (10.10.0.x)")]].forEach(function(c){
       var i=document.createElement('input');i.type='text';i.placeholder=c[1];i.setAttribute('aria-label',c[1]);i.autocomplete='off';champs[c[0]]=i;l.appendChild(i);});
-    var s=document.createElement('select');s.setAttribute('aria-label','Service');[['ipp','IPP (impression, 631/tcp)'],['https','HTTPS (interface web, 443/tcp)'],['http','HTTP (interface web, 80/tcp)']].forEach(function(v){var o=mk('option',v[1]);o.value=v[0];s.appendChild(o);});l.appendChild(s);
-    var lab=mk('label'),cb=document.createElement('input');cb.type='checkbox';lab.appendChild(cb);lab.appendChild(document.createTextNode(' ouvrir maintenant'));l.appendChild(lab);
-    var b=mk('button','Distribuer');b.type='button';
+    var s=document.createElement('select');s.setAttribute('aria-label',T("pf.service","Service"));[['ipp',T("pf.ipp","IPP (impression, 631/tcp)")],['https',T("pf.https","HTTPS (interface web, 443/tcp)")],['http',T("pf.http","HTTP (interface web, 80/tcp)")]].forEach(function(v){var o=mk('option',v[1]);o.value=v[0];s.appendChild(o);});l.appendChild(s);
+    var lab=mk('label'),cb=document.createElement('input');cb.type='checkbox';lab.appendChild(cb);lab.appendChild(document.createTextNode(T("pf.maintenant"," ouvrir maintenant")));l.appendChild(lab);
+    var b=mk('button',T("pf.distribuer","Distribuer"));b.type='button';
     b.addEventListener('click',function(){
-      if(DEMOMODE){msg('Démonstration : action inerte.',false);return;}
+      if(DEMOMODE){msg(T("demo.inerte","Démonstration : action inerte."),false);return;}
       partagePoser({nom:champs.nom.value.trim().toLowerCase(),appareil:champs.appareil.value.trim(),service:s.value,pair:champs.pair.value.trim(),actif:cb.checked});
     });
     l.appendChild(b);f.appendChild(l);
@@ -654,7 +657,8 @@
   function saisie(){var a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'||a.tagName==='TEXTAREA'));}
   setInterval(function(){if(document.visibilityState==='visible'&&!ETAT.conf&&!saisie()) charge();},15000);
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!ETAT.conf&&!saisie()) charge();});
-})();
+}
+Promise.resolve(window.sbxI18n&&window.sbxI18n.charger("nac")).catch(function(){}).then(nacDemarrer);
 </script>
 </body>
 </html>

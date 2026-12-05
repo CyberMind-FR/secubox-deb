@@ -17,7 +17,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Comparatif des profils</title>
+    <title data-i18n="c.titre">SecuBox — Comparatif des profils</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -96,48 +97,48 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2.2"/></svg>
-                <div><b>Comparatif des profils</b><small>Ce que déclarent les profils, et l'état réel de chaque box</small></div>
+                <div><b data-i18n="c.entete">Comparatif des profils</b><small data-i18n="c.sous_titre">Ce que déclarent les profils, et l'état réel de chaque box</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a class="btn" href="/profiles/">← Profils de modules</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a class="btn" href="/profiles/" data-i18n="c.lien_profils">← Profils de modules</a><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:#001">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="c.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:#001" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <nav class="onglets" role="tablist" aria-label="Vues">
-            <button class="onglet" role="tab" type="button" id="ongletProfils" aria-selected="true" aria-controls="vueProfils">Profils déclarés<i>métadonnées des méta-paquets</i></button>
-            <button class="onglet" role="tab" type="button" id="ongletParc" aria-selected="false" aria-controls="vueParc">Validation du parc<i>état réel de chaque box</i></button>
+        <nav class="onglets" role="tablist" aria-label="Vues" data-i18n-attr="aria-label:c.vues">
+            <button class="onglet" role="tab" type="button" id="ongletProfils" aria-selected="true" aria-controls="vueProfils"><span data-i18n="c.o.profils">Profils déclarés</span><i data-i18n="c.o.profils.i">métadonnées des méta-paquets</i></button>
+            <button class="onglet" role="tab" type="button" id="ongletParc" aria-selected="false" aria-controls="vueParc"><span data-i18n="c.o.parc">Validation du parc</span><i data-i18n="c.o.parc.i">état réel de chaque box</i></button>
         </nav>
 
         <div class="vue" id="vueProfils" role="tabpanel" aria-labelledby="ongletProfils">
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" title="Le profil dont le méta-paquet secubox-&lt;profil&gt; est installé sur cette box (dpkg). Le plus large l'emporte quand plusieurs sont présents."><span class="l">Profil actif</span><span class="v" id="tActif">—</span><span class="s" id="tActifS">méta-paquet installé</span></div>
-            <div class="tuile" title="Modules du profil actif dont le paquet est installé, sur le total que le méta-paquet demande."><span class="l">Modules installés</span><span class="v" id="tInst">—</span><span class="s">du profil actif</span></div>
-            <div class="tuile" title="Mémoire résidente MESURÉE par secubox-profiles pour les modules du profil actif. Jamais une estimation : les modules sans mesure ne comptent pas."><span class="l">Mémoire mesurée</span><span class="v" id="tMem">—</span><span class="s" id="tMemS">—</span></div>
-            <div class="tuile" title="Modules que Minimal n'embarque pas et que les autres profils apportent."><span class="l">Absents de Minimal</span><span class="v" id="tAbs">—</span><span class="s">dans lite, isp ou full</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile" title="Le profil dont le méta-paquet secubox-&lt;profil&gt; est installé sur cette box (dpkg). Le plus large l'emporte quand plusieurs sont présents." data-i18n-attr="title:c.t.actif.aide"><span class="l" data-i18n="c.t.actif">Profil actif</span><span class="v" id="tActif">—</span><span class="s" id="tActifS" data-i18n="c.meta_installe">méta-paquet installé</span></div>
+            <div class="tuile" title="Modules du profil actif dont le paquet est installé, sur le total que le méta-paquet demande." data-i18n-attr="title:c.t.inst.aide"><span class="l" data-i18n="c.t.inst">Modules installés</span><span class="v" id="tInst">—</span><span class="s" data-i18n="c.t.inst.s">du profil actif</span></div>
+            <div class="tuile" title="Mémoire résidente MESURÉE par secubox-profiles pour les modules du profil actif. Jamais une estimation : les modules sans mesure ne comptent pas." data-i18n-attr="title:c.t.mem.aide"><span class="l" data-i18n="c.t.mem">Mémoire mesurée</span><span class="v" id="tMem">—</span><span class="s" id="tMemS">—</span></div>
+            <div class="tuile" title="Modules que Minimal n'embarque pas et que les autres profils apportent." data-i18n-attr="title:c.t.abs.aide"><span class="l" data-i18n="c.t.abs">Absents de Minimal</span><span class="v" id="tAbs">—</span><span class="s" data-i18n="c.t.abs.s">dans lite, isp ou full</span></div>
         </section>
 
-        <div class="droite" style="margin-left:0"><button class="btn" id="cumul" type="button" aria-pressed="false" title="Par défaut chaque carte montre ce que le profil AJOUTE à celui qu'il inclut">Afficher le contenu cumulé</button></div>
-        <section class="profils" id="profils" aria-label="Profils"></section>
+        <div class="droite" style="margin-left:0"><button class="btn" id="cumul" type="button" aria-pressed="false" title="Par défaut chaque carte montre ce que le profil AJOUTE à celui qu'il inclut" data-i18n-attr="title:c.cumul.aide" data-i18n="c.cumul">Afficher le contenu cumulé</button></div>
+        <section class="profils" id="profils" aria-label="Profils" data-i18n-attr="aria-label:c.profils"></section>
 
-        <div class="pan absent" id="pAbsent"><h3>Ce que Minimal n’embarque pas <i id="aStat"></i></h3><div id="absents"></div>
-            <p class="note">Liste calculée : les modules des trois autres profils qui ne sont pas dans Minimal. Un module ajouté à un méta-paquet apparaît ici à la construction suivante.</p></div>
+        <div class="pan absent" id="pAbsent"><h3><span data-i18n="c.abs.titre">Ce que Minimal n’embarque pas</span> <i id="aStat"></i></h3><div id="absents"></div>
+            <p class="note" data-i18n="c.abs.note">Liste calculée : les modules des trois autres profils qui ne sont pas dans Minimal. Un module ajouté à un méta-paquet apparaît ici à la construction suivante.</p></div>
         </div>
 
         <div class="vue" id="vueParc" role="tabpanel" aria-labelledby="ongletParc" hidden>
             <div id="parcAlerte" role="status" hidden></div>
             <div class="filtres">
-                <span>Afficher :</span>
-                <button class="btn" type="button" id="fEcarts" aria-pressed="true" title="Versions différentes, ou une box en erreur, arrêtée, manquante ou d'état inconnu">Écarts</button>
-                <button class="btn" type="button" id="fErreurs" aria-pressed="false" title="Une box en erreur, ou un paquet attendu et manquant">Erreurs</button>
-                <button class="btn" type="button" id="fTous" aria-pressed="false">Tous les paquets</button>
+                <span data-i18n="c.afficher">Afficher :</span>
+                <button class="btn" type="button" id="fEcarts" aria-pressed="true" title="Versions différentes, ou une box en erreur, arrêtée, manquante ou d'état inconnu" data-i18n-attr="title:c.f.ecarts.aide" data-i18n="c.f.ecarts">Écarts</button>
+                <button class="btn" type="button" id="fErreurs" aria-pressed="false" title="Une box en erreur, ou un paquet attendu et manquant" data-i18n-attr="title:c.f.erreurs.aide" data-i18n="c.f.erreurs">Erreurs</button>
+                <button class="btn" type="button" id="fTous" aria-pressed="false" data-i18n="c.f.tous">Tous les paquets</button>
                 <span id="parcCompte"></span>
             </div>
-            <div class="legende" aria-label="Légende" id="legende"></div>
+            <div class="legende" aria-label="Légende" id="legende" data-i18n-attr="aria-label:c.legende"></div>
             <div class="defile"><table id="parc"><thead></thead><tbody></tbody></table></div>
-            <div class="pan"><h3>Erreurs et relevés incomplets <i id="parcErrStat"></i></h3><ul id="parcErreurs"></ul>
-                <p class="note">Chaque box relève elle-même son état toutes les 5 minutes (secubox-profiles) et le signe (annuaire) ; cette page lit ces relevés par le maillage et n'en déduit rien. « Absent » : ni installé ni demandé par le profil de la box. « Manquant » : demandé par son profil, pas installé. « En veille » : module à la demande endormi. Un service lancé par un minuteur, dont la condition de démarrage n'est pas remplie ou servi par l'agrégateur n'est pas « arrêté ».</p></div>
+            <div class="pan"><h3><span data-i18n="c.err.titre">Erreurs et relevés incomplets</span> <i id="parcErrStat"></i></h3><ul id="parcErreurs"></ul>
+                <p class="note" data-i18n="c.err.note">Chaque box relève elle-même son état toutes les 5 minutes (secubox-profiles) et le signe (annuaire) ; cette page lit ces relevés par le maillage et n'en déduit rien. « Absent » : ni installé ni demandé par le profil de la box. « Manquant » : demandé par son profil, pas installé. « En veille » : module à la demande endormi. Un service lancé par un minuteur, dont la condition de démarrage n'est pas remplie ou servi par l'agrégateur n'est pas « arrêté ».</p></div>
         </div>
     </div></div></main>
 
@@ -147,6 +148,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/profiles';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const nom = p => String(p).replace(/^secubox-/, '');
         // `body.hybrid-skin main * { background-color: transparent !important }` rend invisible tout fond posé en CSS : on le pose en ligne, avec !important.
@@ -209,14 +212,14 @@
         function rendre() {
             $('demo').hidden = !DEMO; $('session').hidden = SESSION_OK;
             if (VUE !== 'profils') return;
-            const e = $('erreur'); e.hidden = !PANNE; e.textContent = PANNE ? 'Contenu des profils indisponible : ' + PANNE : '';
+            const e = $('erreur'); e.hidden = !PANNE; e.textContent = PANNE ? T("c.panne", "Contenu des profils indisponible : {err}", { err: PANNE }) : '';
             const etat = $('etat');
             const profils = DATA && Array.isArray(DATA.profils) ? DATA.profils : null;
             const actif = DATA ? DATA.actif : null;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!profils) { etat.className = 'actif att'; etat.textContent = 'CONTENU INDISPONIBLE'; }
-            else if (actif) { etat.className = 'actif'; etat.textContent = 'PROFIL ACTIF : ' + actif.toUpperCase(); }
-            else { etat.className = 'actif att'; etat.textContent = 'AUCUN PROFIL INSTALLÉ'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!profils) { etat.className = 'actif att'; etat.textContent = T("c.etat.indispo", "CONTENU INDISPONIBLE"); }
+            else if (actif) { etat.className = 'actif'; etat.textContent = T("etat.profil_actif", "PROFIL ACTIF : {nom}", { nom: actif.toUpperCase() }); }
+            else { etat.className = 'actif att'; etat.textContent = T("c.etat.aucun", "AUCUN PROFIL INSTALLÉ"); }
 
             const sec = $('profils'); sec.replaceChildren();
             const installes = new Set((DATA && DATA.installes) || []);
@@ -225,32 +228,32 @@
                 const c = peint(el('article', 'profil'), TEINTE[p.id] || TEINTE.lite); c.dataset.profil = p.id;
                 const h = el('h3'); h.appendChild(el('b', null, p.label || p.id));
                 if (p.id === 'minimal') h.appendChild(el('span', 'badge cible', 'ESPRESSOBIN'));
-                if (actif === p.id) h.appendChild(el('span', 'badge', 'ACTIF SUR CETTE BOX'));
+                if (actif === p.id) h.appendChild(el('span', 'badge', T("c.badge.actif", "ACTIF SUR CETTE BOX")));
                 c.appendChild(h);
                 c.appendChild(el('div', 'meta', 'secubox-' + p.id + (p.version ? ' ' + p.version : '')));
                 const ajoutes = p.ajoutes || [];
-                c.appendChild(el('div', 'inclut', p.inclut ? 'Inclut ' + (profils.find(x => x.id === p.inclut) || { label: p.inclut }).label + ' · + ' + ajoutes.length + ' module' + (ajoutes.length > 1 ? 's' : '') : 'Socle autonome'));
+                c.appendChild(el('div', 'inclut', p.inclut ? (ajoutes.length > 1 ? T("c.inclut_n", "Inclut {profil} · + {n} modules", { profil: (profils.find(x => x.id === p.inclut) || { label: p.inclut }).label, n: ajoutes.length }) : T("c.inclut_1", "Inclut {profil} · + {n} module", { profil: (profils.find(x => x.id === p.inclut) || { label: p.inclut }).label, n: ajoutes.length })) : T("c.socle", "Socle autonome")));
                 chipsParEspace(c, CUMUL ? (p.modules || []) : ajoutes, installes);
                 const pied = el('div', 'pied');
-                pied.appendChild(el('div', 'total', (p.total || 0) + ' modules' + (DATA && DATA.dpkg === 'ok' ? ' · ' + (p.modules || []).filter(m => installes.has(m.paquet)).length + ' installés ici' : '')));
+                pied.appendChild(el('div', 'total', T("c.total", "{n} modules", { n: p.total || 0 }) + (DATA && DATA.dpkg === 'ok' ? T("c.installes_ici", " · {n} installés ici", { n: (p.modules || []).filter(m => installes.has(m.paquet)).length }) : '')));
                 const j = el('div', 'jauge'); const i = el('i'); i.style.width = Math.round(100 * (p.total || 0) / maxTotal) + '%'; peint(i, COULEUR_POIDS[p.id] || '#29b6f6'); j.appendChild(i); pied.appendChild(j);
                 c.appendChild(pied); sec.appendChild(c);
             });
-            if (!profils) sec.appendChild(el('div', 'vide', SESSION_OK ? 'Aucun profil à afficher.' : '—'));
+            if (!profils) sec.appendChild(el('div', 'vide', SESSION_OK ? T("c.aucun_profil", "Aucun profil à afficher.") : '—'));
 
             const ap = profils && actif ? profils.find(x => x.id === actif) : null;
-            $('tActif').textContent = ap ? ap.label : '—'; $('tActifS').textContent = ap ? 'secubox-' + ap.id + (ap.version ? ' ' + ap.version : '') : (profils ? 'aucun méta-paquet installé' : 'méta-paquet installé');
+            $('tActif').textContent = ap ? ap.label : '—'; $('tActifS').textContent = ap ? 'secubox-' + ap.id + (ap.version ? ' ' + ap.version : '') : (profils ? T("c.aucun_meta", "aucun méta-paquet installé") : T("c.meta_installe", "méta-paquet installé"));
             $('tInst').textContent = ap ? (ap.modules || []).filter(m => installes.has(m.paquet)).length + ' / ' + (ap.total || 0) : '—';
-            if (ap) { const m = mesures(ap); $('tMem').textContent = m.n ? Math.round(m.kb / 1024) + ' Mo' : '—'; $('tMemS').textContent = m.n + ' module(s) mesuré(s) sur ' + (ap.total || 0); }
-            else { $('tMem').textContent = '—'; $('tMemS').textContent = 'mesure du profil actif'; }
+            if (ap) { const m = mesures(ap); $('tMem').textContent = m.n ? Math.round(m.kb / 1024) + ' Mo' : '—'; $('tMemS').textContent = T("c.mesures", "{n} module(s) mesuré(s) sur {total}", { n: m.n, total: ap.total || 0 }); }
+            else { $('tMem').textContent = '—'; $('tMemS').textContent = T("c.mesure_actif", "mesure du profil actif"); }
             const abs = profils ? (DATA.absents_de_minimal || []) : null;
-            $('tAbs').textContent = abs ? String(abs.length) : '—'; $('aStat').textContent = abs ? abs.length + ' module(s)' : '';
-            const za = $('absents'); za.replaceChildren(); if (abs && abs.length) chipsParEspace(za, abs, null); else za.appendChild(el('div', 'vide', abs ? 'Minimal contient tout ce que les autres profils apportent.' : '—'));
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('tAbs').textContent = abs ? String(abs.length) : '—'; $('aStat').textContent = abs ? T("c.n_modules", "{n} module(s)", { n: abs.length }) : '';
+            const za = $('absents'); za.replaceChildren(); if (abs && abs.length) chipsParEspace(za, abs, null); else za.appendChild(el('div', 'vide', abs ? T("c.minimal_tout", "Minimal contient tout ce que les autres profils apportent.") : '—'));
+            $('maj').textContent = T("releve", "Relevé {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
-        $('cumul').addEventListener('click', () => { CUMUL = !CUMUL; $('cumul').setAttribute('aria-pressed', String(CUMUL)); $('cumul').textContent = CUMUL ? 'Afficher seulement ce que chaque profil ajoute' : 'Afficher le contenu cumulé'; rendre(); });
+        $('cumul').addEventListener('click', () => { CUMUL = !CUMUL; $('cumul').setAttribute('aria-pressed', String(CUMUL)); $('cumul').textContent = CUMUL ? T("c.cumul_off", "Afficher seulement ce que chaque profil ajoute") : T("c.cumul", "Afficher le contenu cumulé"); rendre(); });
         $('rafraichir').addEventListener('click', () => (VUE === 'parc' ? chargerParc() : charger()));
 
         // ── Validation du parc (#3212) : l'état SIGNÉ par chaque box, jamais déduit ici ───────────────────────────────
@@ -279,14 +282,14 @@
                 if (PARC && PARC.erreur) { const e = new Error('lecture des relevés en échec'); e.statut = 500; throw e; }
             } catch (e) {
                 if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; PARC = null; rendreParc(); return; }
-                PARC_ALERTE = 'Comparaison du parc indisponible (' + e.message + ') : seul le relevé de cette box est affiché.';
+                PARC_ALERTE = T("c.parc_indispo", "Comparaison du parc indisponible ({err}) : seul le relevé de cette box est affiché.", { err: e.message });
                 try { PARC = { noeuds: [await lire('/validation')], indisponibles: [] }; }
-                catch (e2) { PARC = { noeuds: [], indisponibles: [] }; PARC_ALERTE = 'Comparaison du parc et relevé de cette box indisponibles (' + e2.message + ').'; }
+                catch (e2) { PARC = { noeuds: [], indisponibles: [] }; PARC_ALERTE = T("c.parc_tout_indispo", "Comparaison du parc et relevé de cette box indisponibles ({err}).", { err: e2.message }); }
             }
             rendreParc();
         }
 
-        const ilYa = ts => { const m = Math.round((Date.now() - Date.parse(ts)) / 60000); return isNaN(m) ? '' : m < 1 ? 'à l’instant' : m < 120 ? 'il y a ' + m + ' min' : 'il y a ' + Math.round(m / 60) + ' h'; };
+        const ilYa = ts => { const m = Math.round((Date.now() - Date.parse(ts)) / 60000); return isNaN(m) ? '' : m < 1 ? T("c.instant", "à l’instant") : m < 120 ? T("c.il_y_a_min", "il y a {n} min", { n: m }) : T("c.il_y_a_h", "il y a {n} h", { n: Math.round(m / 60) }); };
         const mo = o => Math.round(o / 1048576) + ' Mo';
 
         // Colonnes indexées par DID, jamais par le nom qu'une box déclare (revue #3212) : deux box au même nom ne s'écrasent
@@ -316,20 +319,20 @@
             al.hidden = !PARC_ALERTE; al.textContent = PARC_ALERTE || '';
             const thead = $('parc').tHead, tbody = $('parc').tBodies[0]; thead.replaceChildren(); tbody.replaceChildren();
             const errs = $('parcErreurs'); errs.replaceChildren();
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; return annoncer(); }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); return annoncer(); }
             const cols = colonnesParc(), lignes = lignesParc(cols);
-            const tr = el('tr'); tr.appendChild(peint(el('th', 'paquet', 'Paquet'), 'rgba(10,22,46,.97)'));
+            const tr = el('tr'); tr.appendChild(peint(el('th', 'paquet', T("c.paquet", "Paquet")), 'rgba(10,22,46,.97)'));
             cols.forEach(c => {
                 const th = peint(el('th'), 'rgba(10,22,46,.97)'); th.dataset.box = c.nom; if (c.n) th.dataset.did = String(c.n.node_did || '');
                 th.appendChild(el('div', null, c.nom));
-                if (c.n && c.n.nom_conteste) { const b = el('span', 'badge att', 'nom contesté'); b.title = 'Une autre box du maillage déclare le même nom : ' + String(c.n.node_did || ''); th.appendChild(b); }
+                if (c.n && c.n.nom_conteste) { const b = el('span', 'badge att', T("c.conteste", "nom contesté")); b.title = T("c.conteste_aide", "Une autre box du maillage déclare le même nom : {did}", { did: String(c.n.node_did || '') }); th.appendChild(b); }
                 if (c.n) {
-                    const s = el('span', 'sous', (c.n.profil_actif ? 'profil ' + c.n.profil_actif : 'aucun profil') + (c.n.releve_ts ? ' · ' + ilYa(c.n.releve_ts) : ''));
-                    if (c.n.stale) s.appendChild(el('span', 'badge att', 'périmé'));
-                    if ((c.n.partiel || []).length) { const b = el('span', 'badge att', 'partiel'); b.title = 'Relevé partiel : ' + c.n.partiel.join(', '); s.appendChild(b); }
+                    const s = el('span', 'sous', (c.n.profil_actif ? T("c.profil_x", "profil {nom}", { nom: c.n.profil_actif }) : T("c.aucun_profil_box", "aucun profil")) + (c.n.releve_ts ? ' · ' + ilYa(c.n.releve_ts) : ''));
+                    if (c.n.stale) s.appendChild(el('span', 'badge att', T("c.perime", "périmé")));
+                    if ((c.n.partiel || []).length) { const b = el('span', 'badge att', T("c.partiel", "partiel")); b.title = T("c.releve_partiel", "Relevé partiel : {liste}", { liste: c.n.partiel.join(', ') }); s.appendChild(b); }
                     const tot = (c.n.paquets || []).reduce((a, q) => a + (q.memoire_o || 0), 0);
-                    th.appendChild(s); th.appendChild(el('span', 'sous', (c.n.paquets || []).filter(q => q.installe).length + ' paquets' + (tot ? ' · ' + mo(tot) : '')));
-                } else { th.appendChild(el('span', 'sous', 'relevé indisponible : ' + c.raison)); }
+                    th.appendChild(s); th.appendChild(el('span', 'sous', T("c.n_paquets", "{n} paquets", { n: (c.n.paquets || []).filter(q => q.installe).length }) + (tot ? ' · ' + mo(tot) : '')));
+                } else { th.appendChild(el('span', 'sous', T("c.releve_indispo", "relevé indisponible : {raison}", { raison: c.raison }))); }
                 tr.appendChild(th);
             });
             thead.appendChild(tr);
@@ -341,27 +344,27 @@
                     const e = ETATS[x.etat] || ETATS.inconnu, td = peint(el('td'), e.f);
                     td.dataset.box = x.c.nom; td.dataset.etat = x.etat;
                     const t = el('span', 'e', e.l); t.style.color = e.c; td.appendChild(t);
-                    if (x.q && x.q.hors_profil) td.appendChild(el('span', 'badge att', 'hors profil'));
+                    if (x.q && x.q.hors_profil) td.appendChild(el('span', 'badge att', T("c.hors_profil", "hors profil")));
                     if (x.q && x.q.version) td.appendChild(el('span', 'v', x.q.version + (x.q.memoire_o ? ' · ' + mo(x.q.memoire_o) : '') + (x.q.cpu_pct ? ' · ' + x.q.cpu_pct + ' % CPU' : '')));
-                    if (x.q) td.title = [].concat((x.q.unites || []).map(u => u.unite + ' : ' + u.etat), (x.q.agregateur || []).map(a => 'agrégateur ' + a.module + ' : ' + a.etat), x.q.erreurs || []).join('\n');
+                    if (x.q) td.title = [].concat((x.q.unites || []).map(u => u.unite + ' : ' + u.etat), (x.q.agregateur || []).map(a => T("c.agregateur", "agrégateur {module} : {etat}", { module: a.module, etat: a.etat })), x.q.erreurs || []).join('\n');
                     r.appendChild(td);
                 });
                 tbody.appendChild(r);
             });
-            if (!visibles.length) { const r = el('tr'), td = el('td', 'vide', lignes.length ? 'Aucun paquet pour ce filtre.' : 'Aucun relevé à comparer.'); td.colSpan = cols.length + 1; r.appendChild(td); tbody.appendChild(r); }
+            if (!visibles.length) { const r = el('tr'), td = el('td', 'vide', lignes.length ? T("c.aucun_paquet", "Aucun paquet pour ce filtre.") : T("c.aucun_releve", "Aucun relevé à comparer.")); td.colSpan = cols.length + 1; r.appendChild(td); tbody.appendChild(r); }
             let nErr = 0;
             cols.forEach(c => {
-                if (!c.n) { const li = el('li'); li.appendChild(el('b', null, c.nom)); li.append(' — relevé indisponible : ' + c.raison); errs.appendChild(li); nErr += 1; return; }
-                if ((c.n.partiel || []).length) { const li = el('li'); li.appendChild(el('b', null, c.nom)); li.append(' — relevé partiel : ' + c.n.partiel.join(', ')); errs.appendChild(li); nErr += 1; }
+                if (!c.n) { const li = el('li'); li.appendChild(el('b', null, c.nom)); li.append(' — ' + T("c.releve_indispo", "relevé indisponible : {raison}", { raison: c.raison })); errs.appendChild(li); nErr += 1; return; }
+                if ((c.n.partiel || []).length) { const li = el('li'); li.appendChild(el('b', null, c.nom)); li.append(' — ' + T("c.releve_partiel_min", "relevé partiel : {liste}", { liste: c.n.partiel.join(', ') })); errs.appendChild(li); nErr += 1; }
                 (c.n.paquets || []).forEach(q => (q.erreurs || []).forEach(m => { const li = el('li'); li.appendChild(el('b', null, c.nom + ' · ' + q.paquet)); li.append(' — ' + m); errs.appendChild(li); nErr += 1; }));
             });
-            if (!nErr) errs.appendChild(el('li', null, 'Aucune.'));
-            $('parcErrStat').textContent = nErr ? nErr + ' ligne(s)' : '';
+            if (!nErr) errs.appendChild(el('li', null, T("c.aucune", "Aucune.")));
+            $('parcErrStat').textContent = nErr ? T("c.n_lignes", "{n} ligne(s)", { n: nErr }) : '';
             const nEcarts = lignes.filter(l => l.ecart).length;
-            $('parcCompte').textContent = visibles.length + ' / ' + lignes.length + ' paquets';
+            $('parcCompte').textContent = T("c.compte", "{n} / {total} paquets", { n: visibles.length, total: lignes.length });
             etat.className = 'actif' + (lignes.some(l => l.erreurs) ? ' att' : '');
-            etat.textContent = cols.length + ' BOX · ' + nEcarts + ' ÉCART' + (nEcarts > 1 ? 'S' : '');
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            etat.textContent = (nEcarts > 1 ? T("c.etat_ecarts", "{box} BOX · {n} ÉCARTS", { box: cols.length, n: nEcarts }) : T("c.etat_ecart", "{box} BOX · {n} ÉCART", { box: cols.length, n: nEcarts }));
+            $('maj').textContent = T("releve", "Relevé {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -379,10 +382,10 @@
         $('fEcarts').addEventListener('click', () => filtrer('ecarts'));
         $('fErreurs').addEventListener('click', () => filtrer('erreurs'));
         $('fTous').addEventListener('click', () => filtrer('tous'));
-        Object.keys(ETATS).filter(k => k !== 'indisponible').forEach(k => { const s = el('span', null, ETATS[k].l); s.style.setProperty('--c', ETATS[k].c); $('legende').appendChild(s); });
+        const ETIQUETTES = () => Object.keys(ETATS).filter(k => k !== 'indisponible').forEach(k => { ETATS[k].l = T('c.etat.' + k, ETATS[k].l); const s = el('span', null, ETATS[k].l); s.style.setProperty('--c', ETATS[k].c); $('legende').appendChild(s); });
         function annoncer() { try { parent.postMessage({ sbxVue: Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom + scrollY), onglet: 'profiles' }, location.origin); } catch (e) { /* hors iframe */ } }
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
-        afficher(location.hash === '#parc' ? 'parc' : 'profils');
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("profiles"); ETIQUETTES(); afficher(location.hash === '#parc' ? 'parc' : 'profils'); })();
     </script>
 </body>
 </html>

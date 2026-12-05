@@ -1,0 +1,11 @@
+{
+  "tuile.offres.s": "federated catalogue",
+  "tuile.synchro": "Synchronisation",
+  "onglet.catalogue": "Catalogue",
+  "pan.catalogue": "Federated catalogue",
+  "champ.d-licence": "Licence (SPDX)",
+  "pan.publier.i": "signed by the directory (node.key), visible to peers at the next synchronisation",
+  "champ.p-licences": "Accepted licences (SPDX, commas, empty = all)",
+  "col.formats": "Formats · licences",
+  "pastille.aide": "Synchronisation state between this box's directory and MirrorNet"
+}

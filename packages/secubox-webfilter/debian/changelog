@@ -1,3 +1,9 @@
+secubox-webfilter (0.5.11-1~trixie1) trixie; urgency=medium
+
+  * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 12:30:00 +0100
+
 secubox-webfilter (0.5.10-1~trixie1) trixie; urgency=medium
 
   * Synchronisation sans aucune source joignable : passe dégradée (code 75, SuccessExitStatus), listes précédentes gardées, plus de relances en rafale ni d'unité .path en échec (ref #4223).

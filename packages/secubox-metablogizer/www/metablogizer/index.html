@@ -15,6 +15,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — MetaBlogizer</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -108,78 +109,78 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 13h6M7 16h10"/></svg>
-                <div><h1>MetaBlogizer</h1><small>Publication de sites statiques</small></div>
+                <div><h1>MetaBlogizer</h1><small data-i18n="i.sous_titre">Publication de sites statiques</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <button class="btn" id="btnRepublier" type="button" title="Republie tous les sites : régénère les blocs nginx et les routes (POST /republish-all)">⟲ Republier tout</button>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button>
-                <button class="btn prim" id="btnNouveau" type="button">+ Nouveau site</button>
+                <button class="btn" id="btnRepublier" type="button" title="Republie tous les sites : régénère les blocs nginx et les routes (POST /republish-all)" data-i18n="i.republier" data-i18n-attr="title:i.republier.t">⟲ Republier tout</button>
+                <button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button>
+                <button class="btn prim" id="btnNouveau" type="button" data-i18n="i.nouveau">+ Nouveau site</button>
             </div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
         <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre de sites connus du service (compteur de GET /status, issu du cache du balayage hors-ligne)."><span class="l">Sites</span><span class="v" id="tTotal">—</span><span class="s">gérés par ce nœud</span></div>
-            <div class="tuile ok" title="Sites dont le drapeau « publié » est levé : nginx les sert et la route du WAF existe."><span class="l">Publiés</span><span class="v" id="tPublies">—</span><span class="s">servis en ce moment</span></div>
-            <div class="tuile cy" id="cDomaine" title="Sites portant un domaine. Chaque site devrait en avoir un (attribué d’office s’il n’est pas fixé) : en dessous du total, un site.json est mal formé et la tuile passe en orange."><span class="l">Avec domaine</span><span class="v" id="tDomaine">—</span><span class="s">domaines résolus / sites</span></div>
-            <div class="tuile bl" title="Déploiements (git pull manuel ou webhook) des 24 dernières heures, comptés côté page à partir de GET /deploys."><span class="l">Déploiements / 24 h</span><span class="v" id="tDeploys">—</span><span class="s">manuels + webhooks</span></div>
+            <div class="tuile cy" title="Nombre de sites connus du service (compteur de GET /status, issu du cache du balayage hors-ligne)." data-i18n-attr="title:i.t.sites.t"><span class="l" data-i18n="i.sites">Sites</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="i.t.sites.s">gérés par ce nœud</span></div>
+            <div class="tuile ok" title="Sites dont le drapeau « publié » est levé : nginx les sert et la route du WAF existe." data-i18n-attr="title:i.t.publies.t"><span class="l" data-i18n="i.t.publies">Publiés</span><span class="v" id="tPublies">—</span><span class="s" data-i18n="i.t.publies.s">servis en ce moment</span></div>
+            <div class="tuile cy" id="cDomaine" title="Sites portant un domaine. Chaque site devrait en avoir un (attribué d’office s’il n’est pas fixé) : en dessous du total, un site.json est mal formé et la tuile passe en orange." data-i18n-attr="title:i.t.domaine.t"><span class="l" data-i18n="i.t.domaine">Avec domaine</span><span class="v" id="tDomaine">—</span><span class="s" data-i18n="i.t.domaine.s">domaines résolus / sites</span></div>
+            <div class="tuile bl" title="Déploiements (git pull manuel ou webhook) des 24 dernières heures, comptés côté page à partir de GET /deploys." data-i18n-attr="title:i.t.deploys.t"><span class="l" data-i18n="i.t.deploys">Déploiements / 24 h</span><span class="v" id="tDeploys">—</span><span class="s" data-i18n="i.t.deploys.s">manuels + webhooks</span></div>
         </section>
 
-        <div class="pan" id="creer" hidden><h3>Créer un site <i>POST /site</i></h3>
+        <div class="pan" id="creer" hidden><h3><span data-i18n="i.creer_site">Créer un site</span> <i>POST /site</i></h3>
             <form class="saisie" id="fCreer">
-                <label>Nom du site<input id="nNom" placeholder="mon-blog" required autocomplete="off"></label>
-                <label>Domaine (facultatif)<input id="nDomaine" placeholder="blog.example.org" autocomplete="off"></label>
-                <div class="bout" style="margin:0"><button class="btn prim" id="btnCreer" type="submit">Créer</button><button class="btn" id="btnAnnulerCreer" type="button">Annuler</button></div>
+                <label><span data-i18n="i.nom_site">Nom du site</span><input id="nNom" placeholder="mon-blog" required autocomplete="off"></label>
+                <label><span data-i18n="i.domaine_fac">Domaine (facultatif)</span><input id="nDomaine" placeholder="blog.example.org" autocomplete="off"></label>
+                <div class="bout" style="margin:0"><button class="btn prim" id="btnCreer" type="submit" data-i18n="i.creer">Créer</button><button class="btn" id="btnAnnulerCreer" type="button" data-i18n="annuler">Annuler</button></div>
             </form>
             <div id="rCreer" class="retour" hidden></div>
         </div>
 
-        <div class="onglets" role="tablist" aria-label="Sections">
-            <button type="button" role="tab" id="tab-mosaique" data-tab="mosaique" aria-selected="true">Mosaïque</button>
-            <button type="button" role="tab" id="tab-sites" data-tab="sites" aria-selected="false">Sites</button>
-            <button type="button" role="tab" id="tab-deploys" data-tab="deploys" aria-selected="false">Déploiements</button>
+        <div class="onglets" role="tablist" aria-label="Sections" data-i18n-attr="aria-label:i.sections">
+            <button type="button" role="tab" id="tab-mosaique" data-tab="mosaique" aria-selected="true" data-i18n="i.o.mosaique">Mosaïque</button>
+            <button type="button" role="tab" id="tab-sites" data-tab="sites" aria-selected="false" data-i18n="i.sites">Sites</button>
+            <button type="button" role="tab" id="tab-deploys" data-tab="deploys" aria-selected="false" data-i18n="i.o.deploys">Déploiements</button>
         </div>
 
         <section class="volet pan" id="v-mosaique" role="tabpanel" aria-labelledby="tab-mosaique">
             <div class="barre">
-                <input type="search" id="fMosaique" placeholder="Filtrer par nom ou domaine…" aria-label="Filtrer la mosaïque">
-                <span class="compte" id="cMosaique"></span><span class="compte" id="cCache" title="Âge du cache du balayage hors-ligne (metablog-audit.timer). Au-delà de 15 minutes, le minuteur est probablement arrêté."></span>
-                <button class="btn sm" id="btnRebalayer" type="button" title="Lance le balayage hors-ligne sans l’attendre (POST /sites/refresh) ; la liste est relue 20 s plus tard.">Rafraîchir le cache</button>
+                <input type="search" id="fMosaique" placeholder="Filtrer par nom ou domaine…" aria-label="Filtrer la mosaïque" data-i18n-attr="placeholder:i.filtrer;aria-label:i.filtrer_mosaique">
+                <span class="compte" id="cMosaique"></span><span class="compte" id="cCache" title="Âge du cache du balayage hors-ligne (metablog-audit.timer). Au-delà de 15 minutes, le minuteur est probablement arrêté." data-i18n-attr="title:i.cache.t"></span>
+                <button class="btn sm" id="btnRebalayer" type="button" title="Lance le balayage hors-ligne sans l’attendre (POST /sites/refresh) ; la liste est relue 20 s plus tard." data-i18n="i.rebalayer" data-i18n-attr="title:i.rebalayer.t">Rafraîchir le cache</button>
             </div>
             <div class="mosaique" id="mosaique"></div>
         </section>
 
         <section class="volet" id="v-sites" role="tabpanel" aria-labelledby="tab-sites" hidden style="display:grid;gap:10px">
-            <div class="pan"><h3>Sites <i id="nSites"></i></h3>
-                <div class="barre"><input type="search" id="fSites" placeholder="Filtrer par nom ou domaine…" aria-label="Filtrer les sites"><span class="compte" id="cSites"></span></div>
+            <div class="pan"><h3><span data-i18n="i.sites">Sites</span> <i id="nSites"></i></h3>
+                <div class="barre"><input type="search" id="fSites" placeholder="Filtrer par nom ou domaine…" aria-label="Filtrer les sites" data-i18n-attr="placeholder:i.filtrer;aria-label:i.filtrer_sites"><span class="compte" id="cSites"></span></div>
                 <div id="rSites" class="retour" hidden></div>
                 <div class="tab"><table><thead><tr>
-                    <th><button type="button" data-tri="name">Nom <span class="ind"></span></button></th>
-                    <th><button type="button" data-tri="domain">Domaine <span class="ind"></span></button></th>
-                    <th><button type="button" data-tri="version">Version <span class="ind"></span></button></th>
-                    <th><button type="button" data-tri="last_updated">Mis à jour <span class="ind"></span></button></th>
-                    <th>Statut</th><th>Taille</th><th>Actions</th></tr></thead><tbody id="bSites"></tbody></table></div>
+                    <th><button type="button" data-tri="name"><span data-i18n="i.col.nom">Nom</span> <span class="ind"></span></button></th>
+                    <th><button type="button" data-tri="domain"><span data-i18n="i.col.domaine">Domaine</span> <span class="ind"></span></button></th>
+                    <th><button type="button" data-tri="version"><span data-i18n="i.col.version">Version</span> <span class="ind"></span></button></th>
+                    <th><button type="button" data-tri="last_updated"><span data-i18n="i.col.maj">Mis à jour</span> <span class="ind"></span></button></th>
+                    <th data-i18n="i.col.statut">Statut</th><th data-i18n="i.col.taille">Taille</th><th data-i18n="i.col.actions">Actions</th></tr></thead><tbody id="bSites"></tbody></table></div>
             </div>
-            <div class="pan" id="assistant"><h3>Publier un site <i>POST /publish/wizard</i></h3>
+            <div class="pan" id="assistant"><h3><span data-i18n="i.publier_site">Publier un site</span> <i>POST /publish/wizard</i></h3>
                 <div class="etapes" id="wizEtapes"></div>
                 <div class="note" id="wizEncours" hidden></div>
                 <form class="saisie" id="fWiz">
-                    <label>Nom du site<input id="wizNom" placeholder="zem" autocomplete="off"></label>
-                    <label>Domaine<input id="wizDomaine" placeholder="zem.example.org" autocomplete="off"></label>
-                    <label>Contenu (.zip ou .html)<input id="wizFichier" type="file" accept=".zip,.html"></label>
+                    <label><span data-i18n="i.nom_site">Nom du site</span><input id="wizNom" placeholder="zem" autocomplete="off"></label>
+                    <label><span data-i18n="i.col.domaine">Domaine</span><input id="wizDomaine" placeholder="zem.example.org" autocomplete="off"></label>
+                    <label><span data-i18n="i.contenu">Contenu (.zip ou .html)</span><input id="wizFichier" type="file" accept=".zip,.html"></label>
                 </form>
-                <div class="bout"><button class="btn prim" id="wizGo" type="button">Publier</button><button class="btn" id="wizSauvegarde" type="button" disabled>⬇ Télécharger la sauvegarde</button></div>
+                <div class="bout"><button class="btn prim" id="wizGo" type="button" data-i18n="i.publier">Publier</button><button class="btn" id="wizSauvegarde" type="button" disabled data-i18n="i.sauvegarde">⬇ Télécharger la sauvegarde</button></div>
                 <pre id="wizResultat" class="sortie" hidden></pre>
-                <p class="note">Les étapes sont annoncées par le serveur au fil de la publication (git, nginx, certificat) ; le site n’est marqué publié que si toutes réussissent.</p>
+                <p class="note" data-i18n="i.note_wiz">Les étapes sont annoncées par le serveur au fil de la publication (git, nginx, certificat) ; le site n’est marqué publié que si toutes réussissent.</p>
             </div>
         </section>
 
         <section class="volet pan" id="v-deploys" role="tabpanel" aria-labelledby="tab-deploys" hidden>
-            <h3>Déploiements récents <i id="nDeploys"></i></h3>
-            <div class="tab"><table><thead><tr><th>Source</th><th>Site</th><th>Commit</th><th>Durée</th><th>Domaine</th><th>Il y a</th></tr></thead><tbody id="bDeploys"></tbody></table></div>
+            <h3><span data-i18n="i.deploys_recents">Déploiements récents</span> <i id="nDeploys"></i></h3>
+            <div class="tab"><table><thead><tr><th data-i18n="i.col.source">Source</th><th>Site</th><th>Commit</th><th data-i18n="i.col.duree">Durée</th><th data-i18n="i.col.domaine">Domaine</th><th data-i18n="i.col.il_y_a">Il y a</th></tr></thead><tbody id="bDeploys"></tbody></table></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -191,6 +192,8 @@
         if (VUE) document.body.classList.add('vue-mosaique');
         const API = '/api/v1/metablogizer';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -218,7 +221,7 @@
         async function lire(chemin) {
             const r = await envoyer('GET', chemin);
             if (!r.ok) { const e = new Error('HTTP ' + r.status); e.statut = r.status; throw e; }
-            if (!(r.headers.get('content-type') || '').includes('application/json')) { const e = new Error('réponse non JSON'); e.statut = 0; throw e; }
+            if (!(r.headers.get('content-type') || '').includes('application/json')) { const e = new Error(T("i.non_json", "réponse non JSON")); e.statut = 0; throw e; }
             return r.json();
         }
         // Écriture : mêmes routes, méthodes et corps que l'ancienne page. Inerte en démonstration.
@@ -231,11 +234,11 @@
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo_inerte", "Démonstration : action inerte.");
             const d = res.data && (res.data.detail || res.data.erreur || res.data.error || res.data.message);
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + res.statut);
             if (d) return String(d);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable");
         }
         function reussi(res) { return !!res.ok && !(res.data && (res.data.success === false || res.data.ok === false)); }
 
@@ -244,7 +247,7 @@
             t.className = 'toast show' + (erreur ? ' ko' : '');
             clearTimeout(toast.h);
             if (erreur) {   // une erreur reste jusqu'à ce qu'on la ferme : jamais un éclair qu'on rate
-                const b = el('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', 'Fermer'); b.addEventListener('click', () => t.classList.remove('show')); t.appendChild(b);
+                const b = el('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', T("fermer", "Fermer")); b.addEventListener('click', () => t.classList.remove('show')); t.appendChild(b);
             } else toast.h = setTimeout(() => t.classList.remove('show'), 3200);
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
@@ -256,7 +259,7 @@
             if (diff < 60) return Math.max(0, Math.floor(diff)) + ' s';
             if (diff < 3600) return Math.floor(diff / 60) + ' min';
             if (diff < 86400) return Math.floor(diff / 3600) + ' h';
-            return Math.floor(diff / 86400) + ' j';
+            return T("jours", "{n} j", { n: Math.floor(diff / 86400) });
         }
         function relatifEpoch(s) { return s == null ? '—' : relatif(s * 1000); }
         function matchesFilter(s, q) { if (!q) return true; return String(s.name || '').toLowerCase().includes(q) || String(s.domain || '').toLowerCase().includes(q); }
@@ -298,19 +301,19 @@
             INJOIGNABLE = tous && !refus;
             CHARGE = true;
             $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire le service MetaBlogizer (arrêté ou injoignable).';
+            if (INJOIGNABLE) $('erreur').textContent = T("i.lecture_ko", "Impossible de lire le service MetaBlogizer (arrêté ou injoignable).");
             rendre();
         }
 
         function rendreEtat() {
             const etat = $('etat'), s = $('session');
             s.hidden = SESSION_OK;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (INJOIGNABLE) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (!CHARGE) { etat.className = 'actif neutre'; etat.textContent = 'Chargement…'; }
-            else if (CACHE.available === false) { etat.className = 'actif att'; etat.textContent = 'CACHE ABSENT'; }
-            else if (typeof CACHE.cache_age_seconds === 'number' && CACHE.cache_age_seconds > 900) { etat.className = 'actif att'; etat.textContent = 'DONNÉES PÉRIMÉES — MINUTEUR ARRÊTÉ ?'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN SERVICE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("e.session", "SESSION REQUISE"); }
+            else if (INJOIGNABLE) { etat.className = 'actif hors'; etat.textContent = T("e.hors", "HORS LIGNE"); }
+            else if (!CHARGE) { etat.className = 'actif neutre'; etat.textContent = T("chargement", "Chargement…"); }
+            else if (CACHE.available === false) { etat.className = 'actif att'; etat.textContent = T("i.e.cache", "CACHE ABSENT"); }
+            else if (typeof CACHE.cache_age_seconds === 'number' && CACHE.cache_age_seconds > 900) { etat.className = 'actif att'; etat.textContent = T("i.e.perime", "DONNÉES PÉRIMÉES — MINUTEUR ARRÊTÉ ?"); }
+            else { etat.className = 'actif'; etat.textContent = T("i.e.service", "EN SERVICE"); }
         }
 
         function rendreTuiles() {
@@ -331,7 +334,7 @@
             $('demo').hidden = !DEMO;
             rendreEtat(); rendreTuiles();
             if (ONGLET === 'mosaique') rendreMosaique(); else if (ONGLET === 'sites') rendreSites(); else rendreDeploys();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -346,7 +349,7 @@
 
         function btn(txt, cls, fn, titre) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; if (titre) b.title = titre; b.addEventListener('click', fn); return b; }
         function lien(txt, cls, href, titre) { const a = el('a', 'btn sm ' + (cls || ''), txt); a.href = href; a.target = '_blank'; a.rel = 'noopener'; if (titre) a.title = titre; return a; }
-        function pastille(publie) { return el('span', 'pill ' + (publie ? 'ok' : ''), publie ? 'publié' : 'non publié'); }
+        function pastille(publie) { return el('span', 'pill ' + (publie ? 'ok' : ''), publie ? T("publie", "publié") : T("i.non_publie", "non publié")); }
 
         function emoji(s) {
             const cat = String(s.category || '').toLowerCase(), dom = String(s.domain || '').toLowerCase();
@@ -360,8 +363,8 @@
 
         function rendreCache() {
             const c = $('cCache');
-            if (CACHE.available === false) { c.textContent = '⚠ ' + (CACHE.reason === 'cache not written yet' ? 'cache pas encore généré' : 'cache illisible'); c.className = 'compte att'; }
-            else if (typeof CACHE.cache_age_seconds === 'number') { const a = CACHE.cache_age_seconds; c.textContent = 'maj il y a ' + (a < 60 ? a + ' s' : Math.floor(a / 60) + ' min'); c.className = 'compte' + (a > 900 ? ' att' : ''); }
+            if (CACHE.available === false) { c.textContent = '⚠ ' + (CACHE.reason === 'cache not written yet' ? T("i.cache_pas", "cache pas encore généré") : T("i.cache_illisible", "cache illisible")); c.className = 'compte att'; }
+            else if (typeof CACHE.cache_age_seconds === 'number') { const a = CACHE.cache_age_seconds; c.textContent = T("i.maj_il_y_a", "maj il y a {d}", { d: a < 60 ? a + ' s' : Math.floor(a / 60) + ' min' }); c.className = 'compte' + (a > 900 ? ' att' : ''); }
             else { c.textContent = ''; c.className = 'compte'; }
         }
 
@@ -370,13 +373,13 @@
             const g = $('mosaique'); g.replaceChildren(); rendreCache();
             const vide = txt => { g.appendChild(el('div', 'vide', txt)); $('cMosaique').textContent = ''; };
             if (!SESSION_OK) return vide('—');
-            if (!SITES) return vide(CHARGE ? 'Liste des sites indisponible' : 'Chargement des sites…');
+            if (!SITES) return vide(CHARGE ? T("i.liste_indispo", "Liste des sites indisponible") : T("i.chargement_sites", "Chargement des sites…"));
             // Un cache jamais écrit ne se lit PAS comme une flotte vide (#974).
-            if (CACHE.available === false) return vide('Liste des sites indisponible (' + (CACHE.reason === 'cache not written yet' ? 'cache pas encore généré — patientez ou rafraîchissez le cache' : 'cache illisible — rafraîchissez le cache') + ')');
+            if (CACHE.available === false) return vide(CACHE.reason === 'cache not written yet' ? T("i.liste_indispo_pas2", "Liste des sites indisponible (cache pas encore généré — patientez ou rafraîchissez le cache)") : T("i.liste_indispo_ill2", "Liste des sites indisponible (cache illisible — rafraîchissez le cache)"));
             const q = $('fMosaique').value.toLowerCase().trim();
             const liste = SITES.filter(s => matchesFilter(s, q)).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
             $('cMosaique').textContent = liste.length + ' / ' + SITES.length;
-            if (!liste.length) return vide(SITES.length ? 'Aucun site ne correspond au filtre' : 'Aucun site publié pour l’instant');
+            if (!liste.length) return vide(SITES.length ? T("i.aucun_filtre", "Aucun site ne correspond au filtre") : T("i.aucun_publie", "Aucun site publié pour l’instant"));
             liste.forEach(s => g.appendChild(vignette(s)));
         }
 
@@ -398,17 +401,17 @@
             c.appendChild(pastille(publie)); v.appendChild(c);
             const pied = el('div', 'pied');
             if (CONF && CONF.nom === nom && CONF.action === 'retirer') {
-                pied.appendChild(el('span', 'note', 'Retirer « ' + nom + ' » du web ? Le contenu reste intact, on peut republier.'));
-                pied.appendChild(btn('Confirmer', 'danger', () => { CONF = null; bascule(nom, false); }));
-                pied.appendChild(btn('Annuler', '', () => { CONF = null; rendre(); }));
+                pied.appendChild(el('span', 'note', T("i.retirer_q", "Retirer « {n} » du web ? Le contenu reste intact, on peut republier.", { n: nom })));
+                pied.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONF = null; bascule(nom, false); }));
+                pied.appendChild(btn(T("annuler", "Annuler"), '', () => { CONF = null; rendre(); }));
             } else {
                 const occ = OCCUPE[nom];
-                const b1 = btn('⚙ détails', '', () => { location.href = 'site.html?name=' + encodeURIComponent(nom) + (DEMO ? '&demo=1' : ''); }, 'Ouvrir la vue détaillée'); pied.appendChild(b1);
+                const b1 = btn(T("i.details", "⚙ détails"), '', () => { location.href = 'site.html?name=' + encodeURIComponent(nom) + (DEMO ? '&demo=1' : ''); }, T("i.details.t", "Ouvrir la vue détaillée")); pied.appendChild(b1);
                 // Dépublier se confirme, publier non : publier ne casse rien et se défait d'un clic.
-                const b2 = btn(occ ? '⏳ ' + occ : (publie ? '⏻ en ligne' : '⭘ hors ligne'), publie ? 'ok' : '', () => { if (publie) { CONF = { nom, action: 'retirer' }; rendre(); } else bascule(nom, true); },
-                    publie ? 'Dépublier ce site' : 'Publier ce site');
+                const b2 = btn(occ ? '⏳ ' + occ : (publie ? T("i.en_ligne", "⏻ en ligne") : T("i.hors_ligne", "⭘ hors ligne")), publie ? 'ok' : '', () => { if (publie) { CONF = { nom, action: 'retirer' }; rendre(); } else bascule(nom, true); },
+                    publie ? T("i.depublier_ce", "Dépublier ce site") : T("i.publier_ce", "Publier ce site"));
                 b2.disabled = !!occ; pied.appendChild(b2);
-                if (s.domain) pied.appendChild(lien('↗', '', 'https://' + s.domain + '/', 'Ouvrir le site'));
+                if (s.domain) pied.appendChild(lien('↗', '', 'https://' + s.domain + '/', T("i.ouvrir_site", "Ouvrir le site")));
             }
             v.appendChild(pied);
             return v;
@@ -422,7 +425,7 @@
             const r = await ecrire('POST', '/site/' + encodeURIComponent(nom) + (versPublie ? '/publish' : '/unpublish'));
             delete OCCUPE[nom];
             if (reussi(r)) {
-                toast((versPublie ? '✅ ' : '⭘ ') + nom + (versPublie ? ' publié' : ' retiré du web'));
+                toast(versPublie ? T("i.toast_publie", "✅ {n} publié", { n: nom }) : T("i.toast_retire", "⭘ {n} retiré du web", { n: nom }));
                 // On relit la liste : l'état affiché vient de ce que la board CONSTATE, pas de ce qu'on espérait.
                 try { await chargerSites(true); } catch (e) { /* conserve la liste précédente */ }
                 rendre();
@@ -433,9 +436,9 @@
             const b = $('btnRebalayer'); b.disabled = true;
             const r = await ecrire('POST', '/sites/refresh');
             if (r.ok && r.data && r.data.triggered) {
-                toast('🔄 Rafraîchissement du cache lancé…');
+                toast(T("i.rebalayage", "🔄 Rafraîchissement du cache lancé…"));
                 setTimeout(async () => { try { await chargerSites(true); } catch (e) { /* idem */ } rendre(); b.disabled = false; }, 20000);
-            } else { toast('Rafraîchissement indisponible : ' + ((r.data && r.data.error) || detail(r)), true); b.disabled = false; }
+            } else { toast(T("i.rebalayage_ko", "Rafraîchissement indisponible : {d}", { d: (r.data && r.data.error) || detail(r) }), true); b.disabled = false; }
         });
 
         // ----- Onglet Sites : tableau triable et filtrable -----
@@ -443,12 +446,12 @@
             const tb = $('bSites'); tb.replaceChildren(); rendreCache();
             const vide = txt => { const tr = el('tr'), td = el('td', 'vide', txt); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); $('cSites').textContent = ''; $('nSites').textContent = ''; };
             if (!SESSION_OK) return vide('—');
-            if (!SITES) return vide(CHARGE ? 'Liste des sites indisponible' : 'Chargement…');
-            if (CACHE.available === false) return vide('Liste des sites indisponible (' + (CACHE.reason === 'cache not written yet' ? 'cache pas encore généré' : 'cache illisible') + ')');
+            if (!SITES) return vide(CHARGE ? T("i.liste_indispo", "Liste des sites indisponible") : T("chargement", "Chargement…"));
+            if (CACHE.available === false) return vide(CACHE.reason === 'cache not written yet' ? T("i.liste_indispo_pas", "Liste des sites indisponible (cache pas encore généré)") : T("i.liste_indispo_ill", "Liste des sites indisponible (cache illisible)"));
             const q = $('fSites').value.toLowerCase().trim();
             let liste = SITES.filter(s => matchesFilter(s, q));
             $('cSites').textContent = liste.length + ' / ' + SITES.length;
-            $('nSites').textContent = SITES.length + ' site' + (SITES.length > 1 ? 's' : '');
+            $('nSites').textContent = (SITES.length > 1 ? T("i.n_sites", "{n} sites", { n: SITES.length }) : T("i.n_sites.1", "{n} site", { n: SITES.length }));
             if (TRI.champ) liste = liste.slice().sort((a, b) => {
                 const av = String(a[TRI.champ] ?? ''), bv = String(b[TRI.champ] ?? '');
                 if (av === '' && bv !== '') return 1;
@@ -456,7 +459,7 @@
                 return av.localeCompare(bv, undefined, { numeric: true }) * TRI.sens;
             });
             document.querySelectorAll('th button[data-tri]').forEach(b => { b.querySelector('.ind').textContent = b.dataset.tri === TRI.champ ? (TRI.sens === 1 ? ' ▲' : ' ▼') : ''; });
-            if (!liste.length) return vide('Aucun site');
+            if (!liste.length) return vide(T("i.aucun_site", "Aucun site"));
             liste.forEach(s => tb.appendChild(ligneSite(s)));
         }
         document.querySelectorAll('th button[data-tri]').forEach(b => b.addEventListener('click', () => {
@@ -466,14 +469,14 @@
         $('fSites').addEventListener('input', rendreSites);
 
         function infobulleSite(s) {
-            const l = ['Nom : ' + (s.name || ''), 'Domaine : ' + (s.domain || ''), 'Statut : ' + (s.published ? 'publié' : 'brouillon')];
-            if (s.version) l.push('Version : ' + s.version);
-            if (s.title) l.push('Titre : ' + s.title);
+            const l = [T("i.b.nom", "Nom : {v}", { v: s.name || '' }), T("i.b.domaine", "Domaine : {v}", { v: s.domain || '' }), T("i.b.statut", "Statut : {v}", { v: s.published ? T("publie", "publié") : T("i.brouillon", "brouillon") })];
+            if (s.version) l.push(T("i.b.version", "Version : {v}", { v: s.version }));
+            if (s.title) l.push(T("i.b.titre", "Titre : {v}", { v: s.title }));
             if (s.description) l.push(s.description);
-            if (s.category) l.push('Catégorie : ' + s.category);
-            if (Array.isArray(s.tags) && s.tags.length) l.push('Étiquettes : ' + s.tags.join(', '));
-            if (s.size) l.push('Taille : ' + s.size);
-            if (s.last_updated) l.push('Mis à jour : ' + s.last_updated);
+            if (s.category) l.push(T("i.b.categorie", "Catégorie : {v}", { v: s.category }));
+            if (Array.isArray(s.tags) && s.tags.length) l.push(T("i.b.etiquettes", "Étiquettes : {v}", { v: s.tags.join(', ') }));
+            if (s.size) l.push(T("i.b.taille", "Taille : {v}", { v: s.size }));
+            if (s.last_updated) l.push(T("i.b.maj", "Mis à jour : {v}", { v: s.last_updated }));
             return l.join('\n');
         }
 
@@ -490,17 +493,17 @@
             tr.appendChild(el('td', '', tiret(s.size)));
             const act = el('td', 'act'), occ = OCCUPE[nom];
             if (CONF && CONF.nom === nom) {
-                act.appendChild(el('span', 'note', CONF.action === 'retirer' ? 'Retirer « ' + nom + ' » du web ?' : 'Supprimer « ' + nom + ' » et son contenu, sans retour possible ?'));
+                act.appendChild(el('span', 'note', CONF.action === 'retirer' ? T("i.retirer_q2", "Retirer « {n} » du web ?", { n: nom }) : T("i.supprimer_q", "Supprimer « {n} » et son contenu, sans retour possible ?", { n: nom })));
                 const action = CONF.action;
-                act.appendChild(btn('Confirmer', 'danger', () => { CONF = null; if (action === 'retirer') bascule(nom, false); else supprimer(nom); }));
-                act.appendChild(btn('Annuler', '', () => { CONF = null; rendre(); }));
+                act.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONF = null; if (action === 'retirer') bascule(nom, false); else supprimer(nom); }));
+                act.appendChild(btn(T("annuler", "Annuler"), '', () => { CONF = null; rendre(); }));
             } else {
-                if (s.published && s.domain) act.appendChild(lien('Ouvrir', '', 'https://' + s.domain));
-                const bp = btn(occ ? '⏳ ' + occ : (s.published ? 'Dépublier' : 'Publier'), s.published ? '' : 'ok', () => { if (s.published) { CONF = { nom, action: 'retirer' }; rendre(); } else bascule(nom, true); });
+                if (s.published && s.domain) act.appendChild(lien(T("i.ouvrir", "Ouvrir"), '', 'https://' + s.domain));
+                const bp = btn(occ ? '⏳ ' + occ : (s.published ? T("i.depublier", "Dépublier") : T("i.publier", "Publier")), s.published ? '' : 'ok', () => { if (s.published) { CONF = { nom, action: 'retirer' }; rendre(); } else bascule(nom, true); });
                 bp.disabled = !!occ; act.appendChild(bp);
-                act.appendChild(btn('🔄', '', () => deployer(nom), 'Mettre à jour — git pull'));
-                act.appendChild(btn('⬆', '', () => televerser(nom), 'Charger un contenu'));
-                act.appendChild(btn('🗑️', 'danger', () => { CONF = { nom, action: 'supprimer' }; rendre(); }, 'Supprimer le site'));
+                act.appendChild(btn('🔄', '', () => deployer(nom), T("i.deployer.t", "Mettre à jour — git pull")));
+                act.appendChild(btn('⬆', '', () => televerser(nom), T("i.televerser.t", "Charger un contenu")));
+                act.appendChild(btn('🗑️', 'danger', () => { CONF = { nom, action: 'supprimer' }; rendre(); }, T("i.supprimer.t", "Supprimer le site")));
             }
             tr.appendChild(act);
             return tr;
@@ -509,27 +512,27 @@
         async function deployer(nom) {
             const r = await ecrire('POST', '/site/' + encodeURIComponent(nom) + '/deploy');
             if (r.ok && r.data && r.data.success) {
-                toast(r.data.updated ? '✓ ' + nom + ' mis à jour : ' + String(r.data.from).slice(0, 8) + ' → ' + String(r.data.to).slice(0, 8) : '• ' + nom + ' déjà à jour');
+                toast(r.data.updated ? T("i.deploy_ok", "✓ {n} mis à jour : {a} → {b}", { n: nom, a: String(r.data.from).slice(0, 8), b: String(r.data.to).slice(0, 8) }) : T("i.deploy_deja", "• {n} déjà à jour", { n: nom }));
                 try { await chargerSites(true); } catch (e) { /* idem */ } rendre();
-            } else toast('Échec de mise à jour pour ' + nom + ' : ' + detail(r), true);
+            } else toast(T("i.deploy_ko", "Échec de mise à jour pour {n} : {d}", { n: nom, d: detail(r) }), true);
         }
 
         async function supprimer(nom) {
             const r = await ecrire('DELETE', '/site/' + encodeURIComponent(nom));
-            if (r.ok && r.data && r.data.success) { toast('🗑️ ' + nom + ' supprimé'); try { await chargerSites(true); } catch (e) { /* idem */ } rendre(); }
-            else { toast('Échec de suppression pour ' + nom + ' : ' + detail(r), true); rendre(); }
+            if (r.ok && r.data && r.data.success) { toast(T("i.supprime", "🗑️ {n} supprimé", { n: nom })); try { await chargerSites(true); } catch (e) { /* idem */ } rendre(); }
+            else { toast(T("i.supprime_ko", "Échec de suppression pour {n} : {d}", { n: nom, d: detail(r) }), true); rendre(); }
         }
 
         // Entrée de fichier transitoire ; le corps multipart reste un FormData brut (pas de Content-Type JSON).
         function televerser(nom) {
-            if (DEMO) { toast('Démonstration : action inerte.'); return; }
+            if (DEMO) { toast(T("demo_inerte", "Démonstration : action inerte.")); return; }
             const input = document.createElement('input'); input.type = 'file'; input.accept = '.zip,.tar.gz,.tgz,.html,.htm';
             input.addEventListener('change', async () => {
                 const f = input.files && input.files[0]; if (!f) return;
                 const fd = new FormData(); fd.append('file', f);
                 const r = await ecrire('POST', '/site/' + encodeURIComponent(nom) + '/upload', fd);
-                if (r.ok && r.data && r.data.success) { toast('✓ ' + nom + ' — contenu mis à jour (' + (r.data.kind || 'ok') + ')'); try { await chargerSites(true); } catch (e) { /* idem */ } rendre(); }
-                else toast('Échec du chargement pour ' + nom + ' : ' + detail(r), true);
+                if (r.ok && r.data && r.data.success) { toast(T("i.upload_ok", "✓ {n} — contenu mis à jour ({k})", { n: nom, k: r.data.kind || 'ok' })); try { await chargerSites(true); } catch (e) { /* idem */ } rendre(); }
+                else toast(T("i.upload_ko", "Échec du chargement pour {n} : {d}", { n: nom, d: detail(r) }), true);
             });
             input.click();
         }
@@ -545,15 +548,15 @@
             b.disabled = false;
             if (r.ok && r.data && r.data.success) {
                 $('creer').hidden = true; $('rCreer').hidden = true; $('nNom').value = ''; $('nDomaine').value = '';
-                toast('✅ Site créé'); await charger();
-            } else retour('rCreer', false, 'Création impossible : ' + detail(r));
+                toast(T("i.cree", "✅ Site créé")); await charger();
+            } else retour('rCreer', false, T("i.creation_ko", "Création impossible : {d}", { d: detail(r) }));
         });
         $('btnRepublier').addEventListener('click', async () => {
-            const b = $('btnRepublier'), avant = b.textContent; b.textContent = '⟲ Publication…'; b.disabled = true;
+            const b = $('btnRepublier'), avant = b.textContent; b.textContent = T("i.publication", "⟲ Publication…"); b.disabled = true;
             try {
                 const r = await ecrire('POST', '/republish-all');
-                if (r.ok && r.data && r.data.success) { toast('✓ ' + r.data.sites_published + ' sites publiés'); await charger(); }
-                else toast('Republication impossible : ' + ((r.data && r.data.message) || detail(r)), true);
+                if (r.ok && r.data && r.data.success) { toast(T("i.republie_ok", "✓ {n} sites publiés", { n: r.data.sites_published })); await charger(); }
+                else toast(T("i.republie_ko", "Republication impossible : {d}", { d: (r.data && r.data.message) || detail(r) }), true);
             } finally { b.textContent = avant; b.disabled = false; }
         });
 
@@ -562,16 +565,16 @@
             const tb = $('bDeploys'); tb.replaceChildren();
             const vide = txt => { const tr = el('tr'), td = el('td', 'vide', txt); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); $('nDeploys').textContent = ''; };
             if (!SESSION_OK) return vide('—');
-            if (!DEPLOYS) return vide(CHARGE ? 'Déploiements indisponibles' : 'Chargement…');
-            if (!DEPLOYS.length) return vide('Aucun déploiement enregistré');
+            if (!DEPLOYS) return vide(CHARGE ? T("i.deploys_indispo", "Déploiements indisponibles") : T("chargement", "Chargement…"));
+            if (!DEPLOYS.length) return vide(T("i.aucun_deploy", "Aucun déploiement enregistré"));
             $('nDeploys').textContent = DEPLOYS.length;
             DEPLOYS.forEach(d => {
                 const web = d.source === 'webhook', tr = el('tr');
-                const s = el('td'); s.appendChild(el('span', 'pill ' + (web ? 'vi' : ''), web ? 'webhook' : 'manuel')); tr.appendChild(s);
+                const s = el('td'); s.appendChild(el('span', 'pill ' + (web ? 'vi' : ''), web ? 'webhook' : T("i.manuel", "manuel"))); tr.appendChild(s);
                 tr.appendChild(el('td', 'mono', tiret(d.site)));
                 tr.appendChild(el('td', 'mono', String(d.from || '').slice(0, 8) + ' → ' + String(d.to || '').slice(0, 8)));
                 tr.appendChild(el('td', '', d.duration_ms != null ? d.duration_ms + ' ms' : '—'));
-                const f = el('td'); if (d.domain_changed) f.appendChild(el('span', 'pill att', 'domaine modifié')); else f.textContent = '—'; tr.appendChild(f);
+                const f = el('td'); if (d.domain_changed) f.appendChild(el('span', 'pill att', T("i.domaine_modifie", "domaine modifié"))); else f.textContent = '—'; tr.appendChild(f);
                 tr.appendChild(el('td', '', relatifEpoch(d.timestamp)));
                 tb.appendChild(tr);
             });
@@ -582,7 +585,7 @@
         function ecrireWiz(txt) { sortieWiz.hidden = !txt; sortieWiz.textContent = txt; annoncer(); }
         function poseEtapes(etapes) {
             barre.replaceChildren();
-            (etapes || []).forEach((e, i) => { const sp = el('span', '', (i + 1) + ' · ' + e.libelle); sp.dataset.step = e.cle; barre.appendChild(sp); });
+            (etapes || []).forEach((e, i) => { const sp = el('span', '', (i + 1) + ' · ' + T("wiz." + e.cle, e.libelle)); sp.dataset.step = e.cle; barre.appendChild(sp); });
         }
         function etatEtape(cle, classe, pourquoi) {
             const sp = [].slice.call(barre.children).find(x => x.dataset.step === cle); if (!sp) return;
@@ -601,16 +604,16 @@
         }
         $('wizGo').addEventListener('click', async () => {
             const nom = $('wizNom').value.trim(), domaine = $('wizDomaine').value.trim(), f = $('wizFichier').files[0];
-            if (DEMO) { ecrireWiz('Démonstration : action inerte.'); return; }
-            if (!nom || !f) { ecrireWiz('nom et fichier requis'); return; }
+            if (DEMO) { ecrireWiz(T("demo_inerte", "Démonstration : action inerte.")); return; }
+            if (!nom || !f) { ecrireWiz(T("i.wiz_requis", "nom et fichier requis")); return; }
             barre.replaceChildren(); encours.hidden = true; ecrireWiz('');
             const b = $('wizGo'); b.disabled = true; WIZ_EN_COURS = true;   // on rend la main quoi qu'il arrive (finally)
             const fd = new FormData(); fd.append('name', nom); if (domaine) fd.append('domain', domaine); fd.append('file', f);
             const faites = {};
             try {
                 const res = await envoyer('POST', '/publish/wizard?flux=1', fd);
-                if (res.status === 401) { SESSION_OK = false; rendreEtat(); ecrireWiz('Session requise : connectez-vous puis relancez.'); return; }
-                if (!res.ok || !res.body) { const err = await res.json().catch(() => ({})); ecrireWiz(err.detail || ('erreur HTTP ' + res.status)); return; }
+                if (res.status === 401) { SESSION_OK = false; rendreEtat(); ecrireWiz(T("i.wiz_session", "Session requise : connectez-vous puis relancez.")); return; }
+                if (!res.ok || !res.body) { const err = await res.json().catch(() => ({})); ecrireWiz(err.detail || (T("i.erreur_http", "erreur HTTP {s}", { s: res.status }))); return; }
                 const lecteur = res.body.getReader(), dec = new TextDecoder(); let reste = '';
                 for (;;) {
                     const bout = await lecteur.read(); if (bout.done) break;
@@ -629,18 +632,18 @@
                             encours.hidden = true;
                             if (m.ok) {
                                 DERNIER_NOM = nom; $('wizSauvegarde').disabled = false;
-                                ecrireWiz('✅ ' + nom + ' publié sur ' + (m.domain || domaine)); toast('✅ ' + nom + ' publié');
+                                ecrireWiz(T("i.wiz_ok", "✅ {n} publié sur {d}", { n: nom, d: m.domain || domaine })); toast(T("i.toast_publie", "✅ {n} publié", { n: nom }));
                                 charger();
                             } else {
                                 // Dire ce qui a manqué, pas « échec ».
                                 const rates = [].slice.call(barre.querySelectorAll('.fail')).map(e => e.firstChild.textContent.replace(/^\d+ · /, ''));
-                                ecrireWiz(m.detail ? m.detail : rates.length ? 'Publication incomplète — ' + rates.join(', ') + '. Le site n’est pas marqué publié ; corrigez et relancez.' : 'Publication incomplète.');
+                                ecrireWiz(m.detail ? m.detail : rates.length ? T("i.wiz_incomplet", "Publication incomplète — {r}. Le site n’est pas marqué publié ; corrigez et relancez.", { r: rates.join(', ') }) : T("i.wiz_incomplet2", "Publication incomplète."));
                             }
                         }
                     });
                 }
             } catch (e) {
-                ecrireWiz('erreur : ' + e);
+                ecrireWiz(T("i.erreur", "erreur : {e}", { e: String(e) }));
                 barre.querySelectorAll('.actif').forEach(x => x.classList.remove('actif')); encours.hidden = true;
             } finally { b.disabled = false; WIZ_EN_COURS = false; }
         });
@@ -655,7 +658,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("metablogizer")).catch(() => {}).then(() => charger());
         // Pas d'actualisation onglet masqué, ni pendant une saisie, une confirmation ou une publication.
         setInterval(() => {
             if (document.hidden || DEMO || CONF || WIZ_EN_COURS || Object.keys(OCCUPE).length) return;

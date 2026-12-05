@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Profils de modules</title>
+    <title data-i18n="p.titre">SecuBox — Profils de modules</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -89,61 +90,61 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><path d="M13.5 17.25h7.5M17.25 13.5V21"/></svg>
-                <div><h1>Profils de modules</h1><small>Inventaire, état voulu et bascule</small></div>
+                <div><h1 data-i18n="p.entete">Profils de modules</h1><small data-i18n="p.sous_titre">Inventaire, état voulu et bascule</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a class="btn" href="/profiles/comparatif.html">Comparatif des profils →</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a class="btn" href="/profiles/comparatif.html" data-i18n="p.lien_comparatif">Comparatif des profils →</a><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="p.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Modules recensés par les manifestes (un manifeste = un module)."><span class="l">Modules</span><span class="v" id="tTotal">—</span><span class="s">dans l’inventaire</span></div>
-            <div class="tuile ok" title="Modules observés démarrés."><span class="l">Actifs</span><span class="v" id="tOn">—</span><span class="s">observés en marche</span></div>
-            <div class="tuile" title="Modules observés arrêtés."><span class="l">Arrêtés</span><span class="v" id="tOff">—</span><span class="s">observés à l’arrêt</span></div>
-            <div class="tuile att" title="Modules dont l’état n’a pas pu être observé (sonde en échec). Ils ne sont ni comptés actifs ni arrêtés."><span class="l">Inconnus</span><span class="v" id="tUnknown">—</span><span class="s">sonde sans réponse</span></div>
-            <div class="tuile bl" title="Somme de la mémoire résidente des seuls modules dont elle a pu être mesurée. Un module non mesuré n’est pas compté : le total est partiel. « — » si aucune mesure."><span class="l">RAM connue</span><span class="v" id="tRam">—</span><span class="s">somme des mesures</span></div>
-            <div class="tuile hors" title="Modules dont l’exposition déclarée au manifeste est « public »."><span class="l">Exposés publics</span><span class="v" id="tExp">—</span><span class="s">exposition déclarée</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Modules recensés par les manifestes (un manifeste = un module)." data-i18n-attr="title:p.t.total.aide"><span class="l" data-i18n="p.t.total">Modules</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="p.t.total.s">dans l’inventaire</span></div>
+            <div class="tuile ok" title="Modules observés démarrés." data-i18n-attr="title:p.t.on.aide"><span class="l" data-i18n="p.actifs">Actifs</span><span class="v" id="tOn">—</span><span class="s" data-i18n="p.t.on.s">observés en marche</span></div>
+            <div class="tuile" title="Modules observés arrêtés." data-i18n-attr="title:p.t.off.aide"><span class="l" data-i18n="p.arretes">Arrêtés</span><span class="v" id="tOff">—</span><span class="s" data-i18n="p.t.off.s">observés à l’arrêt</span></div>
+            <div class="tuile att" title="Modules dont l’état n’a pas pu être observé (sonde en échec). Ils ne sont ni comptés actifs ni arrêtés." data-i18n-attr="title:p.t.inc.aide"><span class="l" data-i18n="p.inconnus">Inconnus</span><span class="v" id="tUnknown">—</span><span class="s" data-i18n="p.sonde">sonde sans réponse</span></div>
+            <div class="tuile bl" title="Somme de la mémoire résidente des seuls modules dont elle a pu être mesurée. Un module non mesuré n’est pas compté : le total est partiel. « — » si aucune mesure." data-i18n-attr="title:p.t.ram.aide"><span class="l" data-i18n="p.t.ram">RAM connue</span><span class="v" id="tRam">—</span><span class="s" data-i18n="p.t.ram.s">somme des mesures</span></div>
+            <div class="tuile hors" title="Modules dont l’exposition déclarée au manifeste est « public »." data-i18n-attr="title:p.t.exp.aide"><span class="l" data-i18n="p.t.exp">Exposés publics</span><span class="v" id="tExp">—</span><span class="s" data-i18n="p.t.exp.s">exposition déclarée</span></div>
         </section>
 
-        <div class="pan"><h3>Coût et état par taxonomie <i>RAM = modules mesurés seulement</i></h3>
-            <div class="onglets" role="tablist" aria-label="Taxonomie">
-                <button type="button" role="tab" data-agg="by_category" aria-selected="true">Catégorie</button>
-                <button type="button" role="tab" data-agg="by_runtime" aria-selected="false">Exécution</button>
-                <button type="button" role="tab" data-agg="by_exposure" aria-selected="false">Exposition</button>
+        <div class="pan"><h3><span data-i18n="p.agg.titre">Coût et état par taxonomie</span> <i data-i18n="p.agg.i">RAM = modules mesurés seulement</i></h3>
+            <div class="onglets" role="tablist" aria-label="Taxonomie" data-i18n-attr="aria-label:p.taxonomie">
+                <button type="button" role="tab" data-agg="by_category" aria-selected="true" data-i18n="p.categorie">Catégorie</button>
+                <button type="button" role="tab" data-agg="by_runtime" aria-selected="false" data-i18n="p.execution">Exécution</button>
+                <button type="button" role="tab" data-agg="by_exposure" aria-selected="false" data-i18n="p.exposition">Exposition</button>
             </div>
-            <div class="tab"><table><thead><tr><th>Clé</th><th class="n">Total</th><th class="n">Actifs</th><th class="n">Arrêtés</th><th class="n">Inconnus</th><th class="n">RAM</th></tr></thead><tbody id="bAgg"></tbody></table></div>
+            <div class="tab"><table><thead><tr><th data-i18n="p.col.cle">Clé</th><th class="n" data-i18n="p.col.total">Total</th><th class="n" data-i18n="p.actifs">Actifs</th><th class="n" data-i18n="p.arretes">Arrêtés</th><th class="n" data-i18n="p.inconnus">Inconnus</th><th class="n">RAM</th></tr></thead><tbody id="bAgg"></tbody></table></div>
         </div>
 
-        <div class="pan"><h3>Profil <i>le diff et la case « dans le profil » portent sur le profil choisi</i></h3>
-            <div class="barre-outils"><select id="profil" aria-label="Profil"></select><span class="note" id="profilNote" style="margin:0"></span></div>
+        <div class="pan"><h3><span data-i18n="p.profil">Profil</span> <i data-i18n="p.profil.i">le diff et la case « dans le profil » portent sur le profil choisi</i></h3>
+            <div class="barre-outils"><select id="profil" aria-label="Profil" data-i18n-attr="aria-label:p.profil"></select><span class="note" id="profilNote" style="margin:0"></span></div>
         </div>
 
-        <div class="pan"><h3>Bascule <i>aperçu, puis application ou retour arrière sur la box</i></h3>
-            <p class="simu"><b>Aperçu = simulation</b> : « Prévisualiser » ne démarre ni n’arrête rien (il retient seulement ce profil comme profil actif). <b>Appliquer</b> et <b>Rollback</b> agissent réellement sur la box, après confirmation.</p>
+        <div class="pan"><h3><span data-i18n="p.bascule">Bascule</span> <i data-i18n="p.bascule.i">aperçu, puis application ou retour arrière sur la box</i></h3>
+            <p class="simu"><b data-i18n="p.simu.b1">Aperçu = simulation</b> <span data-i18n="p.simu.t1">: « Prévisualiser » ne démarre ni n’arrête rien (il retient seulement ce profil comme profil actif).</span> <b data-i18n="p.simu.b2">Appliquer</b> <span data-i18n="p.simu.t2">et</span> <b>Rollback</b> <span data-i18n="p.simu.t3">agissent réellement sur la box, après confirmation.</span></p>
             <div class="barre-outils">
-                <button class="btn prim" id="bApercu" type="button">👁 Prévisualiser (simulation)</button>
-                <button class="btn bon" id="bAppliquer" type="button" hidden>✔ Appliquer</button>
+                <button class="btn prim" id="bApercu" type="button" data-i18n="p.b.apercu">👁 Prévisualiser (simulation)</button>
+                <button class="btn bon" id="bAppliquer" type="button" hidden data-i18n="p.b.appliquer">✔ Appliquer</button>
                 <button class="btn danger" id="bRollback" type="button">⏪ Rollback</button>
             </div>
             <div class="conf" id="conf" role="alertdialog" aria-live="assertive" hidden></div>
             <div class="statut" id="statut" aria-live="polite"></div>
-            <div class="tab"><table id="tApercu" hidden><thead><tr><th>Action</th><th>Module</th><th>Raison</th><th class="n">Prio</th></tr></thead><tbody id="bApercuL"></tbody></table></div>
+            <div class="tab"><table id="tApercu" hidden><thead><tr><th data-i18n="p.col.action">Action</th><th data-i18n="p.col.module">Module</th><th data-i18n="p.col.raison">Raison</th><th class="n" data-i18n="p.col.prio">Prio</th></tr></thead><tbody id="bApercuL"></tbody></table></div>
             <div id="rapport" class="retour" hidden></div>
         </div>
 
-        <div class="pan"><h3>Modules <i id="nMod"></i></h3>
+        <div class="pan"><h3><span data-i18n="p.t.total">Modules</span> <i id="nMod"></i></h3>
             <div class="barre-outils">
-                <input type="search" id="recherche" placeholder="Filtrer (module, catégorie)…" aria-label="Filtrer les modules">
-                <select id="filtreEtat" aria-label="Filtrer par état"><option value="">Tous les états</option><option value="on">Actifs</option><option value="off">Arrêtés</option><option value="unknown">Inconnus</option></select>
+                <input type="search" id="recherche" placeholder="Filtrer (module, catégorie)…" aria-label="Filtrer les modules" data-i18n-attr="placeholder:p.recherche;aria-label:p.recherche.aria">
+                <select id="filtreEtat" aria-label="Filtrer par état" data-i18n-attr="aria-label:p.filtre.aria"><option value="" data-i18n="p.filtre.tous">Tous les états</option><option value="on" data-i18n="p.actifs">Actifs</option><option value="off" data-i18n="p.arretes">Arrêtés</option><option value="unknown" data-i18n="p.inconnus">Inconnus</option></select>
             </div>
             <div id="rMod" class="retour" hidden></div>
-            <div class="tab"><table><thead><tr><th>Module</th><th>Catégorie · exécution</th><th>Exposition</th><th class="n">Prio</th><th class="n">RAM</th><th>Dans le profil</th><th>Épingle</th><th>Éveil</th></tr></thead><tbody id="bMod"></tbody></table></div>
+            <div class="tab"><table><thead><tr><th data-i18n="p.col.module">Module</th><th data-i18n="p.col.cat_exec">Catégorie · exécution</th><th data-i18n="p.exposition">Exposition</th><th class="n" data-i18n="p.col.prio">Prio</th><th class="n">RAM</th><th data-i18n="p.col.dans_profil">Dans le profil</th><th data-i18n="p.col.epingle">Épingle</th><th data-i18n="p.col.eveil">Éveil</th></tr></thead><tbody id="bMod"></tbody></table></div>
         </div>
 
-        <div class="pan"><h3>Diff — <span id="diffNom">—</span> <i>lecture seule, rien n’est démarré ni arrêté ici</i></h3>
-            <div class="tab"><table><thead><tr><th>Action</th><th>Module</th><th>Raison</th><th class="n">Prio</th></tr></thead><tbody id="bDiff"></tbody></table></div>
+        <div class="pan"><h3>Diff — <span id="diffNom">—</span> <i data-i18n="p.diff.i">lecture seule, rien n’est démarré ni arrêté ici</i></h3>
+            <div class="tab"><table><thead><tr><th data-i18n="p.col.action">Action</th><th data-i18n="p.col.module">Module</th><th data-i18n="p.col.raison">Raison</th><th class="n" data-i18n="p.col.prio">Prio</th></tr></thead><tbody id="bDiff"></tbody></table></div>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -154,6 +155,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/profiles';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -186,7 +189,7 @@
                 return { ok: r.ok, statut: r.status, data };
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? (typeof res.data.detail === 'string' ? res.data.detail : JSON.stringify(res.data.detail)) : (res.statut === 401 || res.statut === 403) ? 'session requise' : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && res.data.detail) ? (typeof res.data.detail === 'string' ? res.data.detail : JSON.stringify(res.data.detail)) : (res.statut === 401 || res.statut === 403) ? T("session.requise", "session requise") : (res.statut ? 'HTTP ' + res.statut : T("p.injoignable", "Serveur injoignable")); }
         function toast(msg, ko) { const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (ko ? ' ko' : ''); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ko ? 6000 : 2800); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function statut(msg) { $('statut').textContent = msg || ''; }
@@ -239,7 +242,7 @@
             STATUT = val(0); PROFILS = val(1); PINS = (val(2) && val(2).pins) || {};
             if (PROFILS && !SEL) SEL = PROFILS.active || (PROFILS.profiles && PROFILS.profiles[0] && PROFILS.profiles[0].name) || null;
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire les profils (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("p.erreur.lecture", "Impossible de lire les profils (service arrêté ou injoignable).");
             DIFF = null;
             if (SEL && PROFILS) { try { DIFF = await lire('/diff?profile=' + encodeURIComponent(SEL)); } catch (e) { DIFF = { erreur: e.message }; } }
             rendre();
@@ -250,15 +253,15 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!STATUT && !PROFILS) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { const a = PROFILS && PROFILS.active; etat.className = 'actif ' + (a ? 'cy' : 'neutre'); etat.textContent = a ? 'PROFIL ACTIF : ' + a : 'AUCUN PROFIL ACTIF'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!STATUT && !PROFILS) { etat.className = 'actif hors'; etat.textContent = T("p.etat.hors", "HORS LIGNE"); }
+            else { const a = PROFILS && PROFILS.active; etat.className = 'actif ' + (a ? 'cy' : 'neutre'); etat.textContent = a ? T("etat.profil_actif", "PROFIL ACTIF : {nom}", { nom: a }) : T("p.etat.aucun", "AUCUN PROFIL ACTIF"); }
             const t = (STATUT && STATUT.totals) || null;
             const n = k => (t && t[k] !== null && t[k] !== undefined) ? t[k] : '—';
             $('tTotal').textContent = n('count'); $('tOn').textContent = n('on'); $('tOff').textContent = n('off'); $('tUnknown').textContent = n('unknown');
             $('tRam').textContent = t ? mem(t.rss_kb) : '—'; $('tExp').textContent = n('exposed_public');
             rendreAgg(); rendreProfil(); rendreModules(); rendreDiff();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -267,7 +270,7 @@
             document.querySelectorAll('[data-agg]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.agg === AGG)));
             const bucket = STATUT && STATUT[AGG];
             const cles = Object.keys(bucket || {}).sort();
-            if (!cles.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? 'Aucune donnée' : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!cles.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? T("p.aucune_donnee", "Aucune donnée") : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
             cles.forEach(k => {
                 const b = bucket[k], tr = el('tr');
                 tr.appendChild(el('td', '', k));
@@ -280,35 +283,35 @@
         function rendreProfil() {
             const sel = $('profil'); sel.replaceChildren();
             const liste = (PROFILS && PROFILS.profiles) || [];
-            liste.forEach(p => { const o = el('option', '', (p.label || p.name) + (p.name === PROFILS.active ? ' (actif)' : '')); o.value = p.name; if (p.name === SEL) o.selected = true; sel.appendChild(o); });
-            if (!liste.length) { const o = el('option', '', 'Aucun profil'); o.value = ''; sel.appendChild(o); }
+            liste.forEach(p => { const o = el('option', '', (p.label || p.name) + (p.name === PROFILS.active ? T("p.opt.actif", " (actif)") : '')); o.value = p.name; if (p.name === SEL) o.selected = true; sel.appendChild(o); });
+            if (!liste.length) { const o = el('option', '', T("p.aucun_profil", "Aucun profil")); o.value = ''; sel.appendChild(o); }
             const cur = liste.find(p => p.name === SEL);
-            $('profilNote').textContent = cur ? cur.on.length + ' module(s) listé(s)' : '';
+            $('profilNote').textContent = cur ? T("p.listes", "{n} module(s) listé(s)", { n: cur.on.length }) : '';
             $('diffNom').textContent = SEL || '—';
         }
 
         function etatEveil(m) {
             const cell = el('td', 'act');
             const st = m.sleep_state;
-            if (st === 'n/a') cell.appendChild(pastille('', tiret(m.lifecycle), 'niveau d’éveil : ' + tiret(m.lifecycle)));
+            if (st === 'n/a') cell.appendChild(pastille('', tiret(m.lifecycle), T("p.niveau", "niveau d’éveil : {v}", { v: tiret(m.lifecycle) })));
             else {
-                cell.appendChild(st === 'up' ? pastille('ok', 'EN MARCHE', 'niveau d’éveil : ' + tiret(m.lifecycle)) : pastille('jn', 'ENDORMI', 'niveau d’éveil : ' + tiret(m.lifecycle)));
+                cell.appendChild(st === 'up' ? pastille('ok', T("p.en_marche", "EN MARCHE"), T("p.niveau", "niveau d’éveil : {v}", { v: tiret(m.lifecycle) })) : pastille('jn', T("p.endormi", "ENDORMI"), T("p.niveau", "niveau d’éveil : {v}", { v: tiret(m.lifecycle) })));
                 const bud = m.wake_budget_s != null ? Math.round(m.wake_budget_s) + ' s' : '?';
                 if (st === 'up') {
                     if (CONFIRM && CONFIRM.genre === 'sommeil' && CONFIRM.cle === m.id) {
-                        cell.appendChild(el('span', 'note', 'Endormir ' + m.id + ' ?'));
-                        cell.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; reveilOuSommeil(m.id, 'sleep'); }));
-                        cell.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
-                    } else cell.appendChild(btn('💤 Endormir', '', () => { CONFIRM = { genre: 'sommeil', cle: m.id }; rendre(); }, 'endormir ' + m.id + ' maintenant'));
-                } else cell.appendChild(btn('⚡ Réveiller', '', () => reveilOuSommeil(m.id, 'wake'), 'réveiller ' + m.id + ' (~' + bud + ')'));
+                        cell.appendChild(el('span', 'note', T("p.endormir_q", "Endormir {id} ?", { id: m.id })));
+                        cell.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; reveilOuSommeil(m.id, 'sleep'); }));
+                        cell.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+                    } else cell.appendChild(btn(T("p.b.endormir", "💤 Endormir"), '', () => { CONFIRM = { genre: 'sommeil', cle: m.id }; rendre(); }, T("p.endormir_aide", "endormir {id} maintenant", { id: m.id })));
+                } else cell.appendChild(btn(T("p.b.reveiller", "⚡ Réveiller"), '', () => reveilOuSommeil(m.id, 'wake'), T("p.reveiller_aide", "réveiller {id} (~{duree})", { id: m.id, duree: bud })));
             }
-            if (m.protected) { cell.appendChild(el('span', '', '🔒')).title = 'protégé — toujours actif, niveau d’éveil non modifiable'; }
+            if (m.protected) { cell.appendChild(el('span', '', '🔒')).title = T("p.protege_eveil", "protégé — toujours actif, niveau d’éveil non modifiable"); }
             else {
-                const mk = (valeurs, courante, kind, titre) => { const s = el('select'); s.title = titre; s.setAttribute('aria-label', titre + ' de ' + m.id);
+                const mk = (valeurs, courante, kind, titre) => { const s = el('select'); s.title = titre; s.setAttribute('aria-label', T("p.select_aria", "{titre} de {id}", { titre: titre, id: m.id }));
                     valeurs.forEach(v => { const o = el('option', '', v); o.value = v; if (courante === v) o.selected = true; s.appendChild(o); });
                     s.dataset.kind = kind; return s; };
-                const s1 = mk(['always-on', 'eager', 'on-demand', 'manual'], m.lifecycle, 'lifecycle', 'niveau d’éveil');
-                const s2 = mk(['normal', 'urgent'], m.wake_class, 'wake_class', 'classe de réveil (urgent = grâce d’inactivité plus longue)');
+                const s1 = mk(['always-on', 'eager', 'on-demand', 'manual'], m.lifecycle, 'lifecycle', T("p.niveau_eveil", "niveau d’éveil"));
+                const s2 = mk(['normal', 'urgent'], m.wake_class, 'wake_class', T("p.classe_reveil", "classe de réveil (urgent = grâce d’inactivité plus longue)"));
                 const envoyer = () => definirEveil(m.id, s1.value, s2.value);
                 s1.addEventListener('change', envoyer); s2.addEventListener('change', envoyer);
                 cell.appendChild(s1); cell.appendChild(s2);
@@ -324,21 +327,21 @@
             if (RECH) { const s = RECH.toLowerCase(); mods = mods.filter(m => String(m.id).toLowerCase().includes(s) || String(m.category || '').toLowerCase().includes(s)); }
             if (FILTRE) mods = mods.filter(m => m.on === FILTRE);
             mods.sort((a, b) => ((b.priority || 0) - (a.priority || 0)) || String(a.id).localeCompare(String(b.id)));
-            $('nMod').textContent = STATUT ? '(' + mods.length + ' affiché' + (mods.length > 1 ? 's' : '') + ')' : '';
-            if (!mods.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : STATUT ? 'Aucun module ne correspond au filtre' : '—'); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nMod').textContent = STATUT ? (mods.length > 1 ? T("p.affiches", "({n} affichés)", { n: mods.length }) : T("p.affiche", "({n} affiché)", { n: mods.length })) : '';
+            if (!mods.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : STATUT ? T("p.aucun_filtre", "Aucun module ne correspond au filtre") : '—'); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return; }
             mods.forEach(m => {
                 const tr = el('tr');
-                const nom = el('td', 'mono', m.id); if (m.protected) { const l = el('span', '', ' 🔒'); l.title = 'protégé — toujours actif'; nom.appendChild(l); } tr.appendChild(nom);
-                const etat = m.on === 'on' ? pastille('ok', 'ACTIF') : m.on === 'off' ? pastille('', 'ARRÊTÉ') : pastille('att', 'INCONNU', 'sonde sans réponse');
+                const nom = el('td', 'mono', m.id); if (m.protected) { const l = el('span', '', ' 🔒'); l.title = T("p.protege", "protégé — toujours actif"); nom.appendChild(l); } tr.appendChild(nom);
+                const etat = m.on === 'on' ? pastille('ok', T("p.etat.actif", "ACTIF")) : m.on === 'off' ? pastille('', T("p.etat.arrete", "ARRÊTÉ")) : pastille('att', T("p.etat.inconnu", "INCONNU"), T("p.sonde", "sonde sans réponse"));
                 const c1 = el('td'); c1.appendChild(etat); c1.appendChild(el('span', 'note', ' ' + tiret(m.category) + ' · ' + tiret(m.runtime))); tr.appendChild(c1);
                 const ex = el('td'); ex.appendChild(pastille(m.exposure === 'public' ? 'hors' : m.exposure === 'lan' ? 'cy' : '', tiret(m.exposure))); tr.appendChild(ex);
                 tr.appendChild(el('td', 'n', tiret(m.priority))); tr.appendChild(el('td', 'n', mem(m.rss_kb)));
-                const cm = el('td'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = membres.has(m.id); cb.disabled = !SEL; cb.setAttribute('aria-label', m.id + ' dans le profil ' + (SEL || ''));
+                const cm = el('td'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = membres.has(m.id); cb.disabled = !SEL; cb.setAttribute('aria-label', T("p.membre_aria", "{id} dans le profil {profil}", { id: m.id, profil: SEL || '' }));
                 cb.addEventListener('change', () => basculerMembre(m.id, cb.checked)); cm.appendChild(cb); tr.appendChild(cm);
                 const cp = el('td', 'act'); const pin = PINS[m.id];
-                cp.appendChild(btn('⟳', pin ? '' : 'sel', () => poserEpingle(m.id, null), 'suit le profil'));
-                cp.appendChild(btn('📌 ON', pin === 'on' ? 'sel' : '', () => poserEpingle(m.id, 'on'), 'épingler actif'));
-                const off = btn('📌 OFF', pin === 'off' ? 'sel' : '', () => poserEpingle(m.id, 'off'), m.protected ? 'protégé — ne peut pas être épinglé arrêté' : 'épingler arrêté'); off.disabled = !!m.protected; cp.appendChild(off);
+                cp.appendChild(btn('⟳', pin ? '' : 'sel', () => poserEpingle(m.id, null), T("p.suit", "suit le profil")));
+                cp.appendChild(btn('📌 ON', pin === 'on' ? 'sel' : '', () => poserEpingle(m.id, 'on'), T("p.epingler_on", "épingler actif")));
+                const off = btn('📌 OFF', pin === 'off' ? 'sel' : '', () => poserEpingle(m.id, 'off'), m.protected ? T("p.protege_pin", "protégé — ne peut pas être épinglé arrêté") : T("p.epingler_off", "épingler arrêté")); off.disabled = !!m.protected; cp.appendChild(off);
                 tr.appendChild(cp);
                 tr.appendChild(etatEveil(m));
                 tb.appendChild(tr);
@@ -349,12 +352,12 @@
             tb.replaceChildren();
             if (!changes.length) { const tr = el('tr'); const td = el('td', 'vide', vide); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
             changes.forEach(c => {
-                const tr = el('tr'); const a = el('td'); a.appendChild(c.action === 'start' ? pastille('ok', '▶ DÉMARRER') : pastille('hors', '⛔ ARRÊTER')); tr.appendChild(a);
+                const tr = el('tr'); const a = el('td'); a.appendChild(c.action === 'start' ? pastille('ok', T("p.demarrer", "▶ DÉMARRER")) : pastille('hors', T("p.arreter", "⛔ ARRÊTER"))); tr.appendChild(a);
                 tr.appendChild(el('td', 'mono', tiret(c.id))); tr.appendChild(el('td', '', tiret(c.reason))); tr.appendChild(el('td', 'n', tiret(c.priority))); tb.appendChild(tr);
             });
         }
         function rendreDiff() {
-            const vide = !SESSION_OK ? '—' : !SEL ? 'Aucun profil sélectionné' : (DIFF && DIFF.erreur) ? 'Diff indisponible : ' + DIFF.erreur : !DIFF ? '—' : '✔ Rien à changer : la réalité correspond déjà à ce profil';
+            const vide = !SESSION_OK ? '—' : !SEL ? T("p.aucun_sel", "Aucun profil sélectionné") : (DIFF && DIFF.erreur) ? T("p.diff_indispo", "Diff indisponible : {err}", { err: DIFF.erreur }) : !DIFF ? '—' : T("p.rien", "✔ Rien à changer : la réalité correspond déjà à ce profil");
             lignesDiff($('bDiff'), (DIFF && DIFF.changes) || [], vide);
         }
 
@@ -366,47 +369,47 @@
             const c = $('conf'); c.replaceChildren(); c.hidden = false;
             c.appendChild(el('span', '', texte));
             const ok = el('button', 'btn danger', libelle); ok.type = 'button'; ok.addEventListener('click', () => { fermerConf(); fn(); }); c.appendChild(ok);
-            const no = el('button', 'btn', 'Annuler'); no.type = 'button'; no.addEventListener('click', () => { fermerConf(); statut(''); $('bAppliquer').disabled = false; $('bRollback').disabled = false; }); c.appendChild(no);
+            const no = el('button', 'btn', T("annuler", "Annuler")); no.type = 'button'; no.addEventListener('click', () => { fermerConf(); statut(''); $('bAppliquer').disabled = false; $('bRollback').disabled = false; }); c.appendChild(no);
             annoncer();
         }
         function fermerConf() { CONFIRM = null; $('conf').hidden = true; $('conf').replaceChildren(); }
 
         async function previsualiser() {
-            if (!SEL) { ko('Choisissez d’abord un profil'); return; }
-            const b = $('bApercu'); b.disabled = true; OCCUPE = true; remiseAZeroApercu(); statut('⏳ Prévisualisation…');
+            if (!SEL) { ko(T("p.choisir", "Choisissez d’abord un profil")); return; }
+            const b = $('bApercu'); b.disabled = true; OCCUPE = true; remiseAZeroApercu(); statut(T("p.apercu_en_cours", "⏳ Prévisualisation…"));
             try {
-                if (DEMO) { PREVU_CHG = demoDiff(SEL); statut('Démonstration : aucune écriture, plan fictif.'); }
+                if (DEMO) { PREVU_CHG = demoDiff(SEL); statut(T("p.demo_plan", "Démonstration : aucune écriture, plan fictif.")); }
                 else {
                     const r = await ecrire('POST', '/active', { name: SEL });
-                    if (!r.ok) { statut(''); ko('Prévisualisation échouée : ' + detail(r)); return; }
+                    if (!r.ok) { statut(''); ko(T("p.apercu_echec", "Prévisualisation échouée : {err}", { err: detail(r) })); return; }
                     const d = await lire('/diff?profile=' + encodeURIComponent(SEL));
                     PREVU_CHG = d.changes || [];
-                    statut(PREVU_CHG.length + ' changement(s) prévu(s) pour « ' + SEL + ' ». Simulation : rien n’est encore appliqué.');
+                    statut(T("p.prevus", "{n} changement(s) prévu(s) pour « {profil} ». Simulation : rien n’est encore appliqué.", { n: PREVU_CHG.length, profil: SEL }));
                     if (PROFILS) PROFILS.active = SEL;
                 }
-                lignesDiff($('bApercuL'), PREVU_CHG, '✔ Rien à changer : la réalité correspond déjà à ce profil'); $('tApercu').hidden = false;
+                lignesDiff($('bApercuL'), PREVU_CHG, T("p.rien", "✔ Rien à changer : la réalité correspond déjà à ce profil")); $('tApercu').hidden = false;
                 PREVU = SEL; $('bAppliquer').hidden = false; rendreProfil();
             } catch (e) {
-                statut(''); if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } else ko('Prévisualisation échouée : ' + e.message);
+                statut(''); if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } else ko(T("p.apercu_echec", "Prévisualisation échouée : {err}", { err: e.message }));
             } finally { b.disabled = false; OCCUPE = false; annoncer(); }
         }
 
         // Appliquer : le plan est relu pour ce profil précis avant la confirmation, pour que N reflète la réalité du moment.
         async function demanderApplication() {
-            if (!SEL || PREVU !== SEL) { ko('Prévisualisez le plan avant d’appliquer'); return; }
-            const b = $('bAppliquer'); b.disabled = true; $('bRollback').disabled = true; statut('⏳ Vérification du plan…');
+            if (!SEL || PREVU !== SEL) { ko(T("p.previsualisez", "Prévisualisez le plan avant d’appliquer")); return; }
+            const b = $('bAppliquer'); b.disabled = true; $('bRollback').disabled = true; statut(T("p.verif", "⏳ Vérification du plan…"));
             let n;
             try {
                 if (DEMO) PREVU_CHG = demoDiff(SEL); else PREVU_CHG = (await lire('/diff?profile=' + encodeURIComponent(SEL))).changes || [];
-                lignesDiff($('bApercuL'), PREVU_CHG, '✔ Rien à changer : la réalité correspond déjà à ce profil'); n = PREVU_CHG.length;
+                lignesDiff($('bApercuL'), PREVU_CHG, T("p.rien", "✔ Rien à changer : la réalité correspond déjà à ce profil")); n = PREVU_CHG.length;
             } catch (e) {
                 statut(''); b.disabled = false; $('bRollback').disabled = false;
-                if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } else ko('Impossible de rafraîchir le plan avant application : ' + e.message);
+                if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } else ko(T("p.plan_echec", "Impossible de rafraîchir le plan avant application : {err}", { err: e.message }));
                 return;
             }
             statut('');
             CONFIRM = { genre: 'apply', cle: SEL };
-            ouvrirConf('Ceci va démarrer/arrêter ' + n + ' module(s) sur la box (profil « ' + SEL + ' »). Continuer ?', 'Confirmer l’application', appliquer);
+            ouvrirConf(T("p.conf_apply", "Ceci va démarrer/arrêter {n} module(s) sur la box (profil « {profil} »). Continuer ?", { n: n, profil: SEL }), T("p.conf_apply_b", "Confirmer l’application"), appliquer);
         }
         function echecRapport(rep, genre) {
             if ((rep.failed || []).length) return true;
@@ -418,44 +421,44 @@
             const liste = ids => ids && ids.length ? ids.join(', ') : '—';
             const l = (nom, v) => { r.appendChild(el('div', '', nom + ' : ' + v)); };
             const t = el('div'); t.appendChild(el('b', '', libelle + ' : ')); t.appendChild(document.createTextNode(tiret(rep.status))); r.appendChild(t);
-            l('modifiés', liste(rep.changed)); l('en échec', liste(rep.failed)); l('annulés (rollback)', liste(rep.rolled_back));
+            l(T("p.r.modifies", "modifiés"), liste(rep.changed)); l(T("p.r.echec", "en échec"), liste(rep.failed)); l(T("p.r.annules", "annulés (rollback)"), liste(rep.rolled_back));
         }
         async function actionBascule(genre, libelle, chemin, corps, enCours) {
             OCCUPE = true; statut('⏳ ' + enCours); $('bAppliquer').disabled = true; $('bRollback').disabled = true;
             try {
                 const r = await ecrire('POST', chemin, corps);
-                if (!r.ok) { statut(''); ko(libelle + ' échoué : ' + detail(r)); return; }
+                if (!r.ok) { statut(''); ko(T("p.action_echec", "{action} échoué : {err}", { action: libelle, err: detail(r) })); return; }
                 const rep = r.data || {};
                 afficherRapport(libelle, rep); statut('');
                 if (echecRapport(rep, genre)) ko(libelle + ' : ' + tiret(rep.status)); else toast(libelle + ' : ' + tiret(rep.status));
                 remiseAZeroApercu(); OCCUPE = false; await charger();
             } finally { OCCUPE = false; $('bAppliquer').disabled = false; $('bRollback').disabled = false; annoncer(); }
         }
-        function appliquer() { return actionBascule('apply', 'Apply', '/apply', { profile: SEL }, 'Application en cours sur la box… (peut prendre plusieurs minutes)'); }
+        function appliquer() { return actionBascule('apply', 'Apply', '/apply', { profile: SEL }, T("p.apply_en_cours", "Application en cours sur la box… (peut prendre plusieurs minutes)")); }
         function demanderRollback() {
-            if (DEMO) { toast('Démonstration : action inerte.'); return; }
+            if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte.")); return; }
             CONFIRM = { genre: 'rollback' };
-            ouvrirConf('Ceci va restaurer le dernier instantané (rollback) sur la box. Continuer ?', 'Confirmer le rollback', () => actionBascule('rollback', 'Rollback', '/rollback', undefined, 'Rollback en cours sur la box…'));
+            ouvrirConf(T("p.conf_rollback", "Ceci va restaurer le dernier instantané (rollback) sur la box. Continuer ?"), T("p.conf_rollback_b", "Confirmer le rollback"), () => actionBascule('rollback', 'Rollback', '/rollback', undefined, T("p.rollback_en_cours", "Rollback en cours sur la box…")));
         }
 
         // ---------- Actions par module (mêmes appels que l'ancienne page) ----------
         async function basculerMembre(id, on) {
             if (!SEL) return;
             const r = await ecrire('POST', '/profiles/' + encodeURIComponent(SEL) + '/members', { id: id, on: on });
-            if (r.ok) { toast((on ? 'Ajouté : ' : 'Retiré : ') + id + (on ? ' à ' : ' de ') + SEL); await charger(); }
+            if (r.ok) { toast(on ? T("p.ajoute", "Ajouté : {id} à {profil}", { id: id, profil: SEL }) : T("p.retire", "Retiré : {id} de {profil}", { id: id, profil: SEL })); await charger(); }
             else { ko(detail(r)); rendreModules(); }
         }
         async function poserEpingle(id, pin) {
             const r = await ecrire('POST', '/pins', { id: id, pin: pin });
-            if (r.ok) { toast(pin === null ? id + ' suit de nouveau le profil' : id + ' épinglé ' + pin); await charger(); } else ko(detail(r));
+            if (r.ok) { toast(pin === null ? T("p.suit_de_nouveau", "{id} suit de nouveau le profil", { id: id }) : T("p.epingle", "{id} épinglé {pin}", { id: id, pin: pin })); await charger(); } else ko(detail(r));
         }
         async function reveilOuSommeil(id, action) {
             OCCUPE = true;
             try {
                 const r = await ecrire('POST', '/' + action, { module: id });
-                if (!r.ok) { ko(id + ' ' + action + ' échoué : ' + detail(r)); return; }
+                if (!r.ok) { ko(T("p.action_echec", "{action} échoué : {err}", { action: id + ' ' + action, err: detail(r) })); return; }
                 const rep = r.data || {};
-                if (rep.status === 'refused') ko(id + ' : refusé (' + (rep.reason || '?') + ')');
+                if (rep.status === 'refused') ko(T("p.refuse", "{id} : refusé ({raison})", { id: id, raison: rep.reason || '?' }));
                 else if (rep.failed && rep.failed.length) ko(id + ' : ' + tiret(rep.status));
                 else toast((action === 'wake' ? '⚡ ' : '💤 ') + id + ' : ' + tiret(rep.status));
                 OCCUPE = false; await charger();
@@ -466,7 +469,7 @@
             if (!r.ok) { ko(id + ' : ' + detail(r)); rendreModules(); return; }
             const rep = r.data || {};
             if (rep.status === 'set') toast(id + ' : ' + rep.lifecycle + '/' + rep.wake_class);
-            else if (rep.status === 'refused') ko(id + ' : refusé (' + (rep.reason || '?') + ')');
+            else if (rep.status === 'refused') ko(T("p.refuse", "{id} : refusé ({raison})", { id: id, raison: rep.reason || '?' }));
             await charger();
         }
 
@@ -487,7 +490,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("profiles"); charger(); })();
         // Pas d'actualisation onglet masqué, action en cours, confirmation ouverte ni saisie/menu actif.
         setInterval(() => {
             const a = document.activeElement;

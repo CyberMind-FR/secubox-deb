@@ -1,0 +1,5 @@
+{
+  "note.alertes": "The list is reloaded every 15 s while the page is visible (the original real-time feed is not carried over). No subscriber identifier is shown: only the recognised trusted target is.",
+  "note.sta": "PI (programme identification) is a station’s natural key; PS is its 8-character display name; RadioText (64 max) carries titles or news banners.",
+  "ok.fm_annule": "Sweep cancelled."
+}

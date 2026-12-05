@@ -15,7 +15,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ZIA — Administration</title>
+    <title data-i18n="adm.titre">ZIA — Administration</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -82,74 +83,74 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 6 9l4 3 2-7 2 7 4-3 2 11z"/><circle cx="9.5" cy="15" r=".6"/><circle cx="14.5" cy="15" r=".6"/></svg>
-                <div><h1>ZIA · Administration</h1><small id="sous">Moteur, accès et niveau 3 (remote)</small></div>
+                <div><h1>ZIA · Administration</h1><small id="sous" data-i18n="adm.sous">Moteur, accès et niveau 3 (remote)</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><a class="btn" href="index.html">← ZIA</a></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button><a class="btn" href="index.html">← ZIA</a></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise (administrateur de la box). <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="adm.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="adm.session">Aucune mesure : session requise (administrateur de la box).</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="adm.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cMoteur" title="Moteur qui formulerait la réponse maintenant, d'après une sonde réelle : un moteur du maillage, le repli local, ou le répondeur heuristique si aucun ne répond."><span class="l">Moteur</span><span class="v" id="tMoteur">—</span><span class="s" id="sMoteur">formulation des réponses</span></div>
-            <div class="tuile cy" title="Modèle du moteur actif, lu sur le moteur. À défaut, le nom réglé dans « Nom du modèle »."><span class="l">Modèle</span><span class="v" id="tModele" style="font-size:1.05rem;line-height:1.2">—</span><span class="s" id="sModele">nom affiché</span></div>
-            <div class="tuile cy" title="Objets que le bus renvoie au rôle de la session (MetaNews, Billets, PeerTube, registre). Le modèle n’en invente aucun."><span class="l">Objets au bus</span><span class="v" id="tObjets">—</span><span class="s">visibles à ce rôle</span></div>
-            <div class="tuile cy" title="Échanges de chat traités depuis le démarrage du service (compteur en mémoire, remis à zéro au redémarrage)."><span class="l">Échanges</span><span class="v" id="tEchanges">—</span><span class="s">depuis le démarrage</span></div>
-            <div class="tuile cy" title="Durée moyenne d’un échange, depuis le démarrage du service. « — » tant qu’aucun échange n’a eu lieu."><span class="l">Latence moyenne</span><span class="v" id="tLatence">—</span><span class="s" id="sLatence">par échange</span></div>
-            <div class="tuile" id="cRemote" title="Niveau 3 : escalade vers un endpoint distant. Désactivé par défaut."><span class="l">Remote (niveau 3)</span><span class="v" id="tRemote">—</span><span class="s" id="sRemote">escalade distante</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" id="cMoteur" data-i18n-attr="title:adm.moteur.t" title="Moteur qui formulerait la réponse maintenant, d'après une sonde réelle : un moteur du maillage, le repli local, ou le répondeur heuristique si aucun ne répond."><span class="l" data-i18n="moteur">Moteur</span><span class="v" id="tMoteur">—</span><span class="s" id="sMoteur" data-i18n="adm.formulation">formulation des réponses</span></div>
+            <div class="tuile cy" data-i18n-attr="title:adm.modele.t" title="Modèle du moteur actif, lu sur le moteur. À défaut, le nom réglé dans « Nom du modèle »."><span class="l" data-i18n="modele">Modèle</span><span class="v" id="tModele" style="font-size:1.05rem;line-height:1.2">—</span><span class="s" id="sModele" data-i18n="adm.nom_affiche">nom affiché</span></div>
+            <div class="tuile cy" data-i18n-attr="title:adm.objets.t" title="Objets que le bus renvoie au rôle de la session (MetaNews, Billets, PeerTube, registre). Le modèle n’en invente aucun."><span class="l" data-i18n="adm.objets">Objets au bus</span><span class="v" id="tObjets">—</span><span class="s" data-i18n="adm.objets.s">visibles à ce rôle</span></div>
+            <div class="tuile cy" data-i18n-attr="title:adm.echanges.t" title="Échanges de chat traités depuis le démarrage du service (compteur en mémoire, remis à zéro au redémarrage)."><span class="l" data-i18n="echanges">Échanges</span><span class="v" id="tEchanges">—</span><span class="s" data-i18n="adm.echanges.s">depuis le démarrage</span></div>
+            <div class="tuile cy" data-i18n-attr="title:adm.latence.t" title="Durée moyenne d’un échange, depuis le démarrage du service. « — » tant qu’aucun échange n’a eu lieu."><span class="l" data-i18n="adm.latence">Latence moyenne</span><span class="v" id="tLatence">—</span><span class="s" id="sLatence" data-i18n="adm.par_echange">par échange</span></div>
+            <div class="tuile" id="cRemote" data-i18n-attr="title:adm.remote.t" title="Niveau 3 : escalade vers un endpoint distant. Désactivé par défaut."><span class="l" data-i18n="adm.remote">Remote (niveau 3)</span><span class="v" id="tRemote">—</span><span class="s" id="sRemote" data-i18n="adm.remote.s">escalade distante</span></div>
         </section>
 
         <section class="grille">
             <div class="pan">
-                <h3>Moteur <i>llm_url, modèle, génération</i></h3>
+                <h3><span data-i18n="moteur">Moteur</span> <i>llm_url, modèle, génération</i></h3>
                 <p class="note">Vide = répondeur <b>heuristique</b> (honnête, sans génération). Renseigner l’URL d’un <b>llama-server</b> local (ex. <span class="mono">http://127.0.0.1:8091</span>) pour la formulation. Les objets viennent <b>toujours</b> du bus : le modèle n’invente rien.</p>
                 <div class="champs">
-                    <label class="plein" for="llm_url">URL llama-server <small>llm_url</small><input id="llm_url" placeholder="http://127.0.0.1:8091 — vide = heuristique" autocomplete="off"></label>
-                    <label for="model_name">Nom du modèle <small>affiché</small><input id="model_name" autocomplete="off"></label>
-                    <label for="n_predict">Tokens générés <small>n_predict (entier)</small><input id="n_predict" inputmode="numeric" autocomplete="off"></label>
-                    <label for="llm_timeout_s">Délai d’attente <small>llm_timeout_s (secondes)</small><input id="llm_timeout_s" inputmode="decimal" autocomplete="off"></label>
+                    <label class="plein" for="llm_url">URL llama-server <small>llm_url</small><input id="llm_url" placeholder="http://127.0.0.1:8091 — vide = heuristique" data-i18n-attr="placeholder:adm.llm_url.ph" autocomplete="off"></label>
+                    <label for="model_name"><span data-i18n="adm.nom_modele">Nom du modèle</span> <small data-i18n="adm.affiche">affiché</small><input id="model_name" autocomplete="off"></label>
+                    <label for="n_predict"><span data-i18n="adm.tokens">Tokens générés</span> <small>n_predict (<span data-i18n="adm.entier">entier</span>)</small><input id="n_predict" inputmode="numeric" autocomplete="off"></label>
+                    <label for="llm_timeout_s"><span data-i18n="adm.delai">Délai d’attente</span> <small>llm_timeout_s (<span data-i18n="adm.secondes">secondes</span>)</small><input id="llm_timeout_s" inputmode="decimal" autocomplete="off"></label>
                 </div>
-                <div id="moteurs" class="note"></div><div class="actions"><button class="btn prim" type="button" data-save="moteur">Enregistrer le moteur</button><button class="btn" type="button" id="test">Tester le modèle</button></div>
+                <div id="moteurs" class="note"></div><div class="actions"><button class="btn prim" type="button" data-save="moteur" data-i18n="adm.enr_moteur">Enregistrer le moteur</button><button class="btn" type="button" id="test" data-i18n="adm.tester">Tester le modèle</button></div>
                 <div class="retour" id="moteur-msg" role="status" hidden></div>
             </div>
 
             <div class="pan">
-                <h3>Accès et bus <i>rôle, cache, adapters</i></h3>
+                <h3><span data-i18n="adm.acces">Accès et bus</span> <i>rôle, cache, adapters</i></h3>
                 <p class="note">Le <b>rôle par défaut</b> borne ce qui est visible tant que l’authentification du Hall n’est pas branchée. Le <b>cache du bus</b> lisse les appels aux adapters (MetaNews, Billets, PeerTube, registre).</p>
                 <div class="champs">
-                    <label for="default_role">Rôle par défaut <small>default_role</small>
-                        <select id="default_role"><option value="guest">guest — public</option><option value="registered">registered — inscrit</option><option value="member">member — membre</option><option value="admin">admin — tout</option></select></label>
-                    <label for="bus_cache_s">Cache du bus <small>bus_cache_s (secondes)</small><input id="bus_cache_s" inputmode="decimal" autocomplete="off"></label>
-                    <label class="plein" for="peertube_url">PeerTube <small>peertube_url — adapter vidéo</small><input id="peertube_url" placeholder="https://peertube.example" autocomplete="off"></label>
+                    <label for="default_role"><span data-i18n="adm.role_defaut">Rôle par défaut</span> <small>default_role</small>
+                        <select id="default_role"><option value="guest" data-i18n="adm.opt.guest">guest — public</option><option value="registered" data-i18n="adm.opt.registered">registered — inscrit</option><option value="member" data-i18n="adm.opt.member">member — membre</option><option value="admin" data-i18n="adm.opt.admin">admin — tout</option></select></label>
+                    <label for="bus_cache_s"><span data-i18n="adm.cache_bus">Cache du bus</span> <small>bus_cache_s (<span data-i18n="adm.secondes">secondes</span>)</small><input id="bus_cache_s" inputmode="decimal" autocomplete="off"></label>
+                    <label class="plein" for="peertube_url">PeerTube <small>peertube_url — <span data-i18n="adm.adapter_video">adapter vidéo</span></small><input id="peertube_url" placeholder="https://peertube.example" autocomplete="off"></label>
                 </div>
-                <details class="avance"><summary>Sockets du bus (avancé)</summary>
+                <details class="avance"><summary data-i18n="adm.sockets">Sockets du bus (avancé)</summary>
                     <div class="champs">
                         <label for="metanews_sock">MetaNews <small>metanews_sock</small><input id="metanews_sock" autocomplete="off"></label>
                         <label for="webos_sock">WebOS <small>webos_sock</small><input id="webos_sock" autocomplete="off"></label>
                         <label class="plein" for="billets_sock">Billets <small>billets_sock</small><input id="billets_sock" autocomplete="off"></label>
                     </div></details>
-                <div class="actions"><button class="btn prim" type="button" data-save="bus">Enregistrer l’accès</button></div>
+                <div class="actions"><button class="btn prim" type="button" data-save="bus" data-i18n="adm.enr_acces">Enregistrer l’accès</button></div>
                 <div class="retour" id="bus-msg" role="status" hidden></div>
             </div>
 
             <div class="pan large">
                 <h3>Niveau 3 · Remote <i>remote_*</i></h3>
                 <p class="alerte">Dernier recours, <b>désactivé par défaut</b>. Tenté seulement si le rôle l’autorise ET qu’un endpoint est réglé : contexte minimal, secrets rédigés, budget horaire, délai d’attente et coupe-circuit, repli local systématique. Ce n’est jamais une dépendance.</p>
-                <label class="interrupteur" for="remote_enabled"><input type="checkbox" id="remote_enabled"><span>Autoriser l’escalade remote</span></label>
+                <label class="interrupteur" for="remote_enabled"><input type="checkbox" id="remote_enabled"><span data-i18n="adm.autoriser">Autoriser l’escalade remote</span></label>
                 <div class="champs">
-                    <label class="plein" for="remote_url">Endpoint <small>remote_url</small><input id="remote_url" placeholder="https://zia-remote.example — vide = jamais" autocomplete="off"></label>
-                    <label for="remote_role_min">Rôle minimum <small>remote_role_min</small>
+                    <label class="plein" for="remote_url">Endpoint <small>remote_url</small><input id="remote_url" placeholder="https://zia-remote.example — vide = jamais" data-i18n-attr="placeholder:adm.remote_url.ph" autocomplete="off"></label>
+                    <label for="remote_role_min"><span data-i18n="adm.role_min">Rôle minimum</span> <small>remote_role_min</small>
                         <select id="remote_role_min"><option value="registered">registered</option><option value="member">member</option><option value="admin">admin</option></select></label>
-                    <label for="remote_timeout_s">Délai d’attente <small>remote_timeout_s (secondes)</small><input id="remote_timeout_s" inputmode="decimal" autocomplete="off"></label>
-                    <label for="remote_budget">Budget <small>remote_budget (escalades par heure, entier)</small><input id="remote_budget" inputmode="numeric" autocomplete="off"></label>
+                    <label for="remote_timeout_s"><span data-i18n="adm.delai">Délai d’attente</span> <small>remote_timeout_s (<span data-i18n="adm.secondes">secondes</span>)</small><input id="remote_timeout_s" inputmode="decimal" autocomplete="off"></label>
+                    <label for="remote_budget"><span data-i18n="adm.budget">Budget</span> <small>remote_budget (<span data-i18n="adm.budget.s">escalades par heure, entier</span>)</small><input id="remote_budget" inputmode="numeric" autocomplete="off"></label>
                 </div>
-                <div class="actions"><button class="btn prim" type="button" data-save="remote">Enregistrer le remote</button></div>
-                <div id="confirme" class="confirme" hidden><span>Armer l’escalade remote ? Des requêtes pourront quitter la box vers l’endpoint réglé (contexte minimal, secrets rédigés).</span><button class="btn danger" type="button" id="oui">Confirmer</button><button class="btn" type="button" id="non">Annuler</button></div>
+                <div class="actions"><button class="btn prim" type="button" data-save="remote" data-i18n="adm.enr_remote">Enregistrer le remote</button></div>
+                <div id="confirme" class="confirme" hidden><span data-i18n="adm.confirme">Armer l’escalade remote ? Des requêtes pourront quitter la box vers l’endpoint réglé (contexte minimal, secrets rédigés).</span><button class="btn danger" type="button" id="oui" data-i18n="adm.confirmer">Confirmer</button><button class="btn" type="button" id="non" data-i18n="adm.annuler">Annuler</button></div>
                 <div class="retour" id="remote-msg" role="status" hidden></div>
             </div>
 
-            <div class="pan large"><h3>Ce que cette page ne montre pas</h3>
+            <div class="pan large"><h3 data-i18n="adm.absent">Ce que cette page ne montre pas</h3>
                 <p class="note" style="margin:0">L’API n’expose pas de journal des échanges ni de compteur d’escalades remote : seuls les compteurs en mémoire du service sont affichés, et « — » tient lieu de mesure absente. Aucun secret n’est géré ici (ZIA n’en stocke pas). La connexion se fait par la page de connexion de la box ; le jeton de la session est lu sous <span class="mono">sbx_token</span>.</p></div>
         </section>
     </div></div></main>
@@ -159,6 +160,8 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/zia';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -184,12 +187,12 @@
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
-            if (res.statut === 401) return 'session requise ou expirée (reconnectez-vous)';
-            if (res.statut === 403) return 'réservé aux administrateurs de la box';
-            if (res.statut === 422) return 'valeur refusée par le service';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
+            if (res.statut === 401) return T("adm.err.401", "session requise ou expirée (reconnectez-vous)");
+            if (res.statut === 403) return T("adm.err.403", "réservé aux administrateurs de la box");
+            if (res.statut === 422) return T("adm.err.422", "valeur refusée par le service");
             if (res.data && typeof res.data.detail === 'string') return res.data.detail;
-            return res.statut ? 'HTTP ' + res.statut : 'service injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("adm.err.injoignable", "service injoignable");
         }
 
         const TEXTES = ['llm_url', 'model_name', 'peertube_url', 'default_role', 'metanews_sock', 'webos_sock', 'billets_sock', 'remote_url', 'remote_role_min'];
@@ -243,35 +246,35 @@
             if (!ETAT || !ETAT.moteurs) return false;
             ETAT.moteurs.forEach(m => {
                 const l = document.createElement('div');
-                l.textContent = (m.disponible ? '🟢 ' : '⚪ ') + m.role + ' · ' + hote(m.url) + ' · ' + (m.disponible ? (m.modele || 'disponible') : 'indisponible') + (m.url === ETAT.actif ? ' · choisi' : '') + (ETAT.dernier && m.url === ETAT.dernier.url ? ' · a répondu en dernier' : '');
+                l.textContent = (m.disponible ? '🟢 ' : '⚪ ') + m.role + ' · ' + hote(m.url) + ' · ' + (m.disponible ? (m.modele || T("adm.dispo", "disponible")) : T("adm.indispo", "indisponible")) + (m.url === ETAT.actif ? T("adm.choisi", " · choisi") : '') + (ETAT.dernier && m.url === ETAT.dernier.url ? T("adm.dernier", " · a répondu en dernier") : '');
                 z.appendChild(l);
             });
             const a = ETAT.moteurs.find(m => m.url === ETAT.actif);
-            $('tMoteur').textContent = a ? 'LLM' : 'Heuristique';
-            $('sMoteur').textContent = a ? a.role + ' · ' + hote(a.url) : 'aucun moteur ne répond';
+            $('tMoteur').textContent = a ? 'LLM' : T("adm.heuristique", "Heuristique");
+            $('sMoteur').textContent = a ? a.role + ' · ' + hote(a.url) : T("adm.aucun_moteur", "aucun moteur ne répond");
             $('cMoteur').className = 'tuile ' + (a ? 'cy' : 'att');
-            if (a && a.modele) { $('tModele').textContent = a.modele; $('sModele').textContent = 'lu sur le moteur'; }
-            else $('sModele').textContent = 'nom affiché';
+            if (a && a.modele) { $('tModele').textContent = a.modele; $('sModele').textContent = T("adm.lu_moteur", "lu sur le moteur"); }
+            else $('sModele').textContent = T("adm.nom_affiche", "nom affiché");
             return true;
         }
         function rendre() {
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             $('erreur').hidden = !SERVEUR_KO;
-            if (SERVEUR_KO) $('erreur').textContent = 'Impossible de lire la configuration de ZIA (service arrêté ou injoignable).';
+            if (SERVEUR_KO) $('erreur').textContent = T("adm.err.config", "Impossible de lire la configuration de ZIA (service arrêté ou injoignable).");
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (SERVEUR_KO) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (!CFG && !MET) { etat.className = 'actif neutre'; etat.textContent = 'CHARGEMENT…'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (SERVEUR_KO) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (!CFG && !MET) { etat.className = 'actif neutre'; etat.textContent = T("etat.chargement", "CHARGEMENT…"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.en_ligne", "EN LIGNE"); }
             // Champs et boutons d'écriture : désactivés sans session (la route exige l'administrateur réel).
             const verrou = !SESSION_OK || (!DEMO && !CFG);
             document.querySelectorAll('.champs input,.champs select,#remote_enabled,[data-save],#test').forEach(e => { e.disabled = verrou; });
 
             // Tuiles : les métriques d'abord, la config (vraie donnée aussi) en repli pour le moteur et le modèle.
             const m = MET, moteur = m && m.engine ? m.engine : (CFG ? (CFG.llm_url ? 'llm' : 'heuristique') : null);
-            $('tMoteur').textContent = moteur === 'llm' ? 'LLM' : moteur === 'heuristique' ? 'Heuristique' : '—';
-            $('sMoteur').textContent = moteur === 'llm' ? 'llama-server' : moteur === 'heuristique' ? 'sans génération' : 'formulation des réponses';
+            $('tMoteur').textContent = moteur === 'llm' ? 'LLM' : moteur === 'heuristique' ? T("adm.heuristique", "Heuristique") : '—';
+            $('sMoteur').textContent = moteur === 'llm' ? 'llama-server' : moteur === 'heuristique' ? T("adm.sans_generation", "sans génération") : T("adm.formulation", "formulation des réponses");
             $('cMoteur').className = 'tuile ' + (moteur === 'heuristique' ? 'att' : 'cy');
             $('tModele').textContent = tiret((m && m.model) || (CFG && CFG.model_name));
             rendreMoteurs();
@@ -280,13 +283,13 @@
             // latence_ms_moy vaut 0 tant qu'aucun échange n'a eu lieu : ce n'est pas une mesure.
             const lat = m && m.chats > 0 && m.latence_ms_moy != null ? m.latence_ms_moy : null;
             $('tLatence').textContent = lat != null ? Math.round(lat) + ' ms' : '—';
-            $('sLatence').textContent = m && m.chats === 0 ? 'aucun échange encore' : 'par échange';
+            $('sLatence').textContent = m && m.chats === 0 ? T("adm.aucun_echange", "aucun échange encore") : T("adm.par_echange", "par échange");
             const rem = m ? !!m.remote_enabled : (CFG ? !!CFG.remote_enabled : null);
-            $('tRemote').textContent = rem === null ? '—' : rem ? 'Armé' : 'Désarmé';
+            $('tRemote').textContent = rem === null ? '—' : rem ? T("adm.arme", "Armé") : T("adm.desarme", "Désarmé");
             $('cRemote').className = 'tuile ' + (rem === null ? '' : rem ? 'att' : 'ok');
-            $('sRemote').textContent = rem ? 'escalade distante permise' : 'repli local seulement';
-            $('sous').textContent = CFG ? (CFG.llm_url ? 'llama-server ' + CFG.llm_url : 'Moteur heuristique — pas de génération') : 'Moteur, accès et niveau 3 (remote)';
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('sRemote').textContent = rem ? T("adm.remote.permise", "escalade distante permise") : T("adm.remote.local", "repli local seulement");
+            $('sous').textContent = CFG ? (CFG.llm_url ? 'llama-server ' + CFG.llm_url : T("adm.sous.heur", "Moteur heuristique — pas de génération")) : T("adm.sous", "Moteur, accès et niveau 3 (remote)");
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -297,7 +300,7 @@
             for (const k of (g.n || [])) {
                 const brut = $(k).value.trim().replace(',', '.');
                 if (brut === '') continue;
-                if (ENTIERS.indexOf(k) >= 0 ? !/^-?\d+$/.test(brut) : !/^-?\d+(\.\d+)?$/.test(brut)) return { erreur: 'Valeur numérique invalide pour « ' + k + ' »' + (ENTIERS.indexOf(k) >= 0 ? ' (entier attendu)' : '') + '.' };
+                if (ENTIERS.indexOf(k) >= 0 ? !/^-?\d+$/.test(brut) : !/^-?\d+(\.\d+)?$/.test(brut)) return { erreur: T("adm.err.nombre", "Valeur numérique invalide pour « {k} »", { k: k }) + (ENTIERS.indexOf(k) >= 0 ? T("adm.err.entier", " (entier attendu)") : '') + '.' };
                 b[k] = ENTIERS.indexOf(k) >= 0 ? parseInt(brut, 10) : parseFloat(brut);
             }
             (g.b || []).forEach(k => { b[k] = $(k).checked; });
@@ -312,8 +315,8 @@
             ENVOI = false;
             if (r.ok && r.data && r.data.config) {
                 CFG = r.data.config; remplir(CFG, groupe);
-                retour(msg, true, 'Enregistré — appliqué à chaud.'); chargerMetriques();
-            } else retour(msg, false, 'Échec : ' + detail(r));
+                retour(msg, true, T("adm.enregistre", "Enregistré — appliqué à chaud.")); chargerMetriques();
+            } else retour(msg, false, T("adm.echec", "Échec : {d}", { d: detail(r) }));
         }
         document.querySelectorAll('[data-save]').forEach(b => b.addEventListener('click', () => {
             const g = b.dataset.save;
@@ -325,13 +328,13 @@
         $('non').addEventListener('click', () => { $('confirme').hidden = true; annoncer(); });
 
         $('test').addEventListener('click', async () => {
-            retour('moteur-msg', true, 'Test en cours…');
+            retour('moteur-msg', true, T("adm.test.encours", "Test en cours…"));
             const r = await ecrire('/llm/test');
-            if (!r.ok) { retour('moteur-msg', false, 'Échec du test : ' + detail(r)); return; }
+            if (!r.ok) { retour('moteur-msg', false, T("adm.test.echec", "Échec du test : {d}", { d: detail(r) })); return; }
             const j = r.data || {};
-            if (j.moteurs) { ETAT = j; rendre(); const n = j.moteurs.filter(x => x.disponible).length; retour('moteur-msg', n > 0, n + ' moteur(s) sur ' + j.moteurs.length + ' répond(ent).'); return; }
-            if (j.ok) retour('moteur-msg', true, 'Modèle joignable' + (j.model ? ' · ' + String(j.model).split('/').pop() : '') + '.');
-            else retour('moteur-msg', false, 'Injoignable : ' + (j.reason || 'pas de réponse') + '.');
+            if (j.moteurs) { ETAT = j; rendre(); const n = j.moteurs.filter(x => x.disponible).length; retour('moteur-msg', n > 0, T("adm.test.n", "{n} moteur(s) sur {t} répond(ent).", { n: n, t: j.moteurs.length })); return; }
+            if (j.ok) retour('moteur-msg', true, T("adm.test.ok", "Modèle joignable") + (j.model ? ' · ' + String(j.model).split('/').pop() : '') + '.');
+            else retour('moteur-msg', false, T("adm.test.ko", "Injoignable : {r}.", { r: j.reason || T("adm.test.sans", "pas de réponse") }));
         });
         $('rafraichir').addEventListener('click', charger);
 
@@ -342,7 +345,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("zia")).catch(() => {}).then(charger);
         // Actualisation des seules mesures : jamais onglet masqué, démonstration, saisie ou confirmation ouverte.
         setInterval(() => {
             const a = document.activeElement;

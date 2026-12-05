@@ -11,6 +11,7 @@ override_dh_auto_install:
 	# Install web frontend
 	install -d $(CURDIR)/debian/secubox-cookies/usr/share/secubox/www/cookies
 	install -m 644 www/cookies/*.html $(CURDIR)/debian/secubox-cookies/usr/share/secubox/www/cookies/
+	install -D -m 644 -t $(CURDIR)/debian/secubox-cookies/usr/share/secubox/www/cookies/i18n www/cookies/i18n/*.json
 
 	# Install systemd service
 	install -d $(CURDIR)/debian/secubox-cookies/usr/lib/systemd/system
