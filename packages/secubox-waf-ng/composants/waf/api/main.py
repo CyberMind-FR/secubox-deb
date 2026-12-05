@@ -69,6 +69,10 @@ try:
 except ImportError:  # standalone
     import debit as _debit
 try:
+    from api import archive_jours as _archive_jours
+except ImportError:  # standalone
+    import archive_jours as _archive_jours
+try:
     from api import tampon as _tampon
 except ImportError:  # standalone
     import tampon as _tampon
@@ -152,6 +156,14 @@ def _rafraichir_historique(maintenant: Optional[float] = None) -> bool:
     data["genere_le"] = int(t)
     data["complet"] = bool(chemins) and all(os.access(c, os.R_OK) for c in chemins)
     return _tampon.ecrire(HISTORY_CACHE, data, DOUBLE_TAMPON_S, _historique_valide, prefixe=".waf-history-")
+
+
+ARCHIVE_JOURS_PERIODE = 1800        # s : test bon marché, l'écriture n'a lieu qu'une fois par jour clos (#4355)
+
+
+def _archiver_jours() -> list:
+    """Tâche de fond (#4355) : jours clos de l'agrégat de l'historique + débit, ajoutés à l'archive longue durée."""
+    return _archive_jours.archiver(_tampon.lire(HISTORY_CACHE, _historique_valide), _debit.JOURNAL)
 
 
 def _historique_du() -> bool:
@@ -1195,7 +1207,7 @@ async def _warm_loop():
     dernier_sites_php = dernier_php = dernier_leurres = derniere_purge = dernier_stats7j = dernier_filtres_ia = dernier_populations = dernier_dossiers = 0.0
     _leurres_panne = _dossiers_panne = _activite_panne = ""
     dernier_activite = dernier_rapports = dernier_deception = dernier_debit = 0.0
-    dernier_bans_hist = 0.0
+    dernier_bans_hist = dernier_archive = 0.0
     while True:
         if time.time() - dernier_debit >= _debit.PERIODE_S:   # #4179 : relevé du compteur de requêtes de sbxwaf
             try:
@@ -1219,6 +1231,14 @@ async def _warm_loop():
                 await asyncio.to_thread(_rafraichir_historique)
             except Exception as e:  # noqa: BLE001 — le relevé précédent reste servi avec son âge
                 log.warning("historique : calcul en échec : %s", e)
+        if time.time() - dernier_archive >= ARCHIVE_JOURS_PERIODE:   # #4355 : un jour clos archivé sur le SSD, une fois
+            try:
+                ecrits = await asyncio.to_thread(_archiver_jours)
+                if ecrits:
+                    log.info("archive journalière : %d jour(s) écrit(s) : %s", len(ecrits), ", ".join(ecrits))
+            except Exception as e:  # noqa: BLE001 — le jour reste à écrire, repris au passage suivant
+                log.warning("archive journalière : écriture en échec : %s", e)
+            dernier_archive = time.time()
         if time.time() - dernier_dossiers >= _dossiers.PERIODE_S:   # #3963 : agrégat par site, seuls les octets neufs sont lus
             try:
                 await asyncio.to_thread(_dossiers.rafraichir)
@@ -1336,6 +1356,13 @@ def _history_avec_debit() -> dict:
         deb = _debit.fenetres(float(fen[-1]["fin"]), len(fen), float(data.get("fenetre_s") or 86400))
         data["fenetres"] = [dict(f, debit=d) for f, d in zip(fen, deb)]
     return data
+
+
+@app.get("/history/archive", dependencies=[Depends(require_lecture)])
+async def waf_history_archive(jours: int = Query(365, ge=7, le=3660)):
+    """#4355 : archive journalière longue durée (un fichier par mois, écrit par la tâche de fond) : série continue des
+    jours clos, un jour sans fiche vaut `total: null` (jamais une valeur inventée). Lecture seule de petits fichiers."""
+    return await asyncio.to_thread(_archive_jours.serie, _archive_jours.repertoire(), jours)
 
 
 CAMPAIGNS_FILE = "/var/cache/secubox/waf/campaigns.json"

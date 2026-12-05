@@ -191,6 +191,15 @@ PROTEGEES
           || echo "secubox-waf-ng: ACL de /var/lib/secubox/waf pour secubox-mirrornet non posée" >&2
       fi
     fi
+    # Archive journalière longue durée des événements (#4355) : sur le SSD /data s'il est là (la racine eMMC est
+    # comptée), dossier de l'API (compte secubox) 0750. Sans /data, l'API se replie
+    # sur /var/lib/secubox/waf/historique. Pas de tmpfiles : /data/secubox appartient à secubox (transition refusée).
+    if [ -d /data/secubox ] && [ ! -L /data ] && [ ! -L /data/secubox ] && [ ! -L /data/secubox/waf ] \
+       && [ ! -L /data/secubox/waf/historique ]; then
+      # Créé PAR le compte secubox (arbre qui lui appartient) : aucun chmod/chown root qui suivrait un lien posé entre-temps.
+      runuser -u secubox -- install -d -m 0750 /data/secubox/waf /data/secubox/waf/historique \
+        || echo "secubox-waf-ng: archive des événements sur /data non préparée : repli /var/lib/secubox/waf/historique" >&2
+    fi
     if [ ! -d /var/lib/secubox-waf-leurres ] || [ -L /var/lib/secubox-waf-leurres ]; then
       echo "secubox-waf-ng: ATTENTION — /var/lib/secubox-waf-leurres absent : la mémoire des leurres restera vide (systemd-tmpfiles --create secubox-waf-ng.conf)" >&2
     fi
