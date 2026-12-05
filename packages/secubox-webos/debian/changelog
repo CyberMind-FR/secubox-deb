@@ -1,3 +1,9 @@
+secubox-webos (1.21.11-1~trixie1) trixie; urgency=medium
+
+  * Hall : le flou du dernier relevé reste dans la cardlet concernée, jamais sur toute la page ; une cardlet endormie ne masque plus les cartes à jour (ref #4328).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 07:40:49 +0100
+
 secubox-webos (1.21.10-1~trixie1) trixie; urgency=medium
 
   * La sonde des hôtes ne touche plus un vhost à la demande : elle le réveillait toutes les 600 s et le tenait éveillé (gitea sur gk2) ; il est compté local sans requête (ref #4258).
