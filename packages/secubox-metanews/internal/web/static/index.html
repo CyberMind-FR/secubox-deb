@@ -354,7 +354,7 @@ async function loadSources(){
     row.appendChild(bt);row.appendChild(bd);L.appendChild(row);
   });
   gid("adcount").textContent=(d.sources||[]).length+" flux";
-  gid("adtok").textContent=tok()?"":"— connectez-vous pour gérer";
+  gid("adtok").textContent="";
 }
 async function patchSource(id,body){
   await fetch(`${API}/sources/${id}`,{method:"PATCH",headers:{...authH(),"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -366,7 +366,7 @@ gid("addform").addEventListener("submit",async e=>{
   const body={name:gid("afname").value.trim(),url:gid("afurl").value.trim(),category:gid("afcat").value,enabled:true};
   const r=await fetch(`${API}/sources`,{method:"POST",headers:{...authH(),"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.json()).catch(()=>({ok:false}));
   if(r.ok){gid("afname").value="";gid("afurl").value="";loadSources();}
-  else alert("échec — jeton requis (connectez-vous).");
+  else alert(r.erreur==="jwt"?"échec — session requise : connectez-vous à l administration de la box.":"échec — "+(r.erreur||"refusé"));
 });
 
 // ── Carrousel des 10 dernières news (vignette + auto-rotation) ───────────────
