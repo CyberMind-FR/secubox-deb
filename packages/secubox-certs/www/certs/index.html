@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Certificats</title>
+    <title data-i18n="titre">SecuBox — Certificats</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -95,79 +96,79 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2.5"/></svg>
-                <div><h1>Certificats</h1><small>ACME / TLS — lot HAProxy et renouvellements</small></div>
+                <div><h1 data-i18n="entete">Certificats</h1><small data-i18n="sous_titre">ACME / TLS — lot HAProxy et renouvellements</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button>
-                <button class="btn prim" id="nouveau" type="button">+ Nouveau certificat</button>
-                <button class="btn" id="renouvelleTout" type="button">Renouveler ceux qui expirent</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button>
+                <button class="btn prim" id="nouveau" type="button" data-i18n="bouton.nouveau">+ Nouveau certificat</button>
+                <button class="btn" id="renouvelleTout" type="button" data-i18n="bouton.renouveler_tout">Renouveler ceux qui expirent</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
-        <div id="erreur" role="alert" hidden><b id="erreurQuoi"></b><span id="erreurDetail"></span><button class="btn sm" id="reessayer" type="button">Réessayer</button></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
+        <div id="erreur" role="alert" hidden><b id="erreurQuoi"></b><span id="erreurDetail"></span><button class="btn sm" id="reessayer" type="button" data-i18n="bouton.reessayer">Réessayer</button></div>
         <div id="retour" class="retour" role="status" hidden></div>
-        <div id="conf" class="conf" role="alertdialog" aria-live="assertive" hidden><span id="confTexte"></span><button class="btn prim" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
+        <div id="conf" class="conf" role="alertdialog" aria-live="assertive" hidden><span id="confTexte"></span><button class="btn prim" id="confOui" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile hors" title="Certificats dont la date de fin est dépassée."><span class="l">Expirés</span><span class="v" id="tExpires">—</span><span class="s">échéance dépassée</span></div>
-            <div class="tuile hors" title="Certificats qui expirent dans 7 jours ou moins (aujourd’hui compris)."><span class="l">Critiques</span><span class="v" id="tCritiques">—</span><span class="s">7 jours ou moins</span></div>
-            <div class="tuile att" title="Certificats qui expirent dans 8 à 30 jours."><span class="l">À surveiller</span><span class="v" id="tSurveiller">—</span><span class="s">8 à 30 jours</span></div>
-            <div class="tuile ok" title="Certificats valides plus de 30 jours."><span class="l">Sains</span><span class="v" id="tSains">—</span><span class="s">plus de 30 jours</span></div>
-            <div class="tuile gr" id="cInconnus" title="Fichiers du lot que l’API n’a pas pu lire (droits, openssl en échec). Illisible ne veut pas dire expiré."><span class="l">Illisibles</span><span class="v" id="tInconnus">—</span><span class="s">échéance inconnue</span></div>
-            <div class="tuile cy" title="Nombre de fichiers .pem dans le lot HAProxy."><span class="l">Total</span><span class="v" id="tTotal">—</span><span class="s">certificats</span></div>
-            <div class="tuile hors" title="Entrées du journal des menaces du WAF datées d’aujourd’hui (jour local de la box), tous domaines confondus."><span class="l">Attaques du jour</span><span class="v" id="tAttaques">—</span><span class="s">journal WAF</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile hors" title="Certificats dont la date de fin est dépassée." data-i18n-attr="title:tuile.expires.t"><span class="l" data-i18n="tuile.expires">Expirés</span><span class="v" id="tExpires">—</span><span class="s" data-i18n="tuile.expires.s">échéance dépassée</span></div>
+            <div class="tuile hors" title="Certificats qui expirent dans 7 jours ou moins (aujourd’hui compris)." data-i18n-attr="title:tuile.critiques.t"><span class="l" data-i18n="tuile.critiques">Critiques</span><span class="v" id="tCritiques">—</span><span class="s" data-i18n="tuile.critiques.s">7 jours ou moins</span></div>
+            <div class="tuile att" title="Certificats qui expirent dans 8 à 30 jours." data-i18n-attr="title:tuile.surveiller.t"><span class="l" data-i18n="tuile.surveiller">À surveiller</span><span class="v" id="tSurveiller">—</span><span class="s" data-i18n="tuile.surveiller.s">8 à 30 jours</span></div>
+            <div class="tuile ok" title="Certificats valides plus de 30 jours." data-i18n-attr="title:tuile.sains.t"><span class="l" data-i18n="tuile.sains">Sains</span><span class="v" id="tSains">—</span><span class="s" data-i18n="tuile.sains.s">plus de 30 jours</span></div>
+            <div class="tuile gr" id="cInconnus" title="Fichiers du lot que l’API n’a pas pu lire (droits, openssl en échec). Illisible ne veut pas dire expiré." data-i18n-attr="title:tuile.illisibles.t"><span class="l" data-i18n="tuile.illisibles">Illisibles</span><span class="v" id="tInconnus">—</span><span class="s" data-i18n="tuile.illisibles.s">échéance inconnue</span></div>
+            <div class="tuile cy" title="Nombre de fichiers .pem dans le lot HAProxy." data-i18n-attr="title:tuile.total.t"><span class="l" data-i18n="tuile.total">Total</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="tuile.total.s">certificats</span></div>
+            <div class="tuile hors" title="Entrées du journal des menaces du WAF datées d’aujourd’hui (jour local de la box), tous domaines confondus." data-i18n-attr="title:tuile.attaques.t"><span class="l" data-i18n="tuile.attaques">Attaques du jour</span><span class="v" id="tAttaques">—</span><span class="s" data-i18n="tuile.attaques.s">journal WAF</span></div>
         </section>
 
         <section class="pan" id="assistant" hidden>
-            <h3>Nouveau certificat <i>assistant en trois étapes</i></h3>
+            <h3><span data-i18n="assist.titre">Nouveau certificat</span> <i data-i18n="assist.i">assistant en trois étapes</i></h3>
             <div id="etape1">
                 <form class="saisie" id="fAssist">
-                    <label>Nom de domaine<input id="wDomaine" placeholder="exemple.gk2.secubox.in" required></label>
-                    <label>Type de service<select id="wService">
+                    <label><span data-i18n="assist.domaine">Nom de domaine</span><input id="wDomaine" placeholder="exemple.gk2.secubox.in" required></label>
+                    <label><span data-i18n="assist.service">Type de service</span><select id="wService">
                         <option value="metablog" data-port="8080">Metablog</option><option value="streamlit" data-port="8501">Streamlit</option>
                         <option value="nextcloud" data-port="80">Nextcloud</option><option value="gitea" data-port="3000">Gitea</option>
                         <option value="matrix" data-port="8008">Matrix</option><option value="jellyfin" data-port="8096">Jellyfin</option>
-                        <option value="vaultwarden" data-port="8080">Vaultwarden</option><option value="custom" data-port="8080">Autre</option></select></label>
-                    <label>Port du service<input id="wPort" type="number" min="1" max="65535" value="8080"></label>
-                    <label>Fournisseur DNS (défi ACME)<select id="wDns">
-                        <option value="cloudflare">Cloudflare (API)</option><option value="ovh">OVH (API)</option><option value="gandi">Gandi (API)</option><option value="http">HTTP-01 (sans API DNS)</option></select></label>
-                    <div class="bout"><button class="btn prim" type="submit" id="wVerifier">Lancer les vérifications</button><button class="btn" type="button" id="wAnnuler">Annuler</button></div>
+                        <option value="vaultwarden" data-port="8080">Vaultwarden</option><option value="custom" data-port="8080" data-i18n="assist.autre">Autre</option></select></label>
+                    <label><span data-i18n="assist.port">Port du service</span><input id="wPort" type="number" min="1" max="65535" value="8080"></label>
+                    <label><span data-i18n="assist.dns">Fournisseur DNS (défi ACME)</span><select id="wDns">
+                        <option value="cloudflare">Cloudflare (API)</option><option value="ovh">OVH (API)</option><option value="gandi">Gandi (API)</option><option value="http" data-i18n="assist.http01">HTTP-01 (sans API DNS)</option></select></label>
+                    <div class="bout"><button class="btn prim" type="submit" id="wVerifier" data-i18n="assist.verifier">Lancer les vérifications</button><button class="btn" type="button" id="wAnnuler" data-i18n="annuler">Annuler</button></div>
                 </form>
             </div>
             <div id="etape2" hidden>
                 <div id="wVerifs" aria-live="polite"></div>
-                <div class="bout" style="margin-top:8px"><button class="btn prim" id="wEmettre" type="button" disabled>Émettre le certificat</button><button class="btn" id="wRetour" type="button">← Retour</button></div>
+                <div class="bout" style="margin-top:8px"><button class="btn prim" id="wEmettre" type="button" disabled data-i18n="assist.emettre">Émettre le certificat</button><button class="btn" id="wRetour" type="button" data-i18n="assist.retour">← Retour</button></div>
             </div>
             <div id="etape3" hidden>
                 <div id="wResultat"></div>
-                <div class="bout" style="margin-top:8px"><button class="btn prim" id="wFini" type="button">Terminer</button></div>
+                <div class="bout" style="margin-top:8px"><button class="btn prim" id="wFini" type="button" data-i18n="assist.terminer">Terminer</button></div>
             </div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections des certificats">
-            <button type="button" role="tab" id="o-tous" data-t="tous" aria-selected="true" aria-controls="t-certs">Tous</button>
-            <button type="button" role="tab" id="o-expires" data-t="expires" aria-selected="false" aria-controls="t-certs">Expirés</button>
-            <button type="button" role="tab" id="o-bientot" data-t="bientot" aria-selected="false" aria-controls="t-certs">À renouveler</button>
-            <button type="button" role="tab" id="o-sains" data-t="sains" aria-selected="false" aria-controls="t-certs">Sains</button>
-            <button type="button" role="tab" id="o-inconnus" data-t="inconnus" aria-selected="false" aria-controls="t-certs">Illisibles</button>
+        <div class="onglets" role="tablist" aria-label="Sections des certificats" data-i18n-attr="aria-label:aria.sections">
+            <button type="button" role="tab" id="o-tous" data-t="tous" aria-selected="true" aria-controls="t-certs" data-i18n="onglet.tous">Tous</button>
+            <button type="button" role="tab" id="o-expires" data-t="expires" aria-selected="false" aria-controls="t-certs" data-i18n="tuile.expires">Expirés</button>
+            <button type="button" role="tab" id="o-bientot" data-t="bientot" aria-selected="false" aria-controls="t-certs" data-i18n="onglet.bientot">À renouveler</button>
+            <button type="button" role="tab" id="o-sains" data-t="sains" aria-selected="false" aria-controls="t-certs" data-i18n="tuile.sains">Sains</button>
+            <button type="button" role="tab" id="o-inconnus" data-t="inconnus" aria-selected="false" aria-controls="t-certs" data-i18n="tuile.illisibles">Illisibles</button>
         </div>
 
         <section id="t-certs" role="tabpanel" class="pan">
-            <h3><span id="titreListe">Certificats</span> <i id="nListe"></i></h3>
+            <h3><span id="titreListe" data-i18n="liste.certificats">Certificats</span> <i id="nListe"></i></h3>
             <div class="filtres">
-                <input id="recherche" type="search" placeholder="Rechercher un domaine…" aria-label="Rechercher un domaine">
-                <select id="filtreOrigine" aria-label="Filtrer par origine"><option value="">Toutes les origines</option></select>
-                <select id="tri" aria-label="Trier par"><option value="days">Tri : échéance</option><option value="domain">Tri : domaine</option><option value="attacks">Tri : attaques</option></select>
+                <input id="recherche" type="search" placeholder="Rechercher un domaine…" aria-label="Rechercher un domaine" data-i18n-attr="placeholder:filtre.recherche.ph;aria-label:filtre.recherche">
+                <select id="filtreOrigine" aria-label="Filtrer par origine" data-i18n-attr="aria-label:filtre.origine"><option value="" data-i18n="filtre.toutes">Toutes les origines</option></select>
+                <select id="tri" aria-label="Trier par" data-i18n-attr="aria-label:tri.aria"><option value="days" data-i18n="tri.echeance">Tri : échéance</option><option value="domain" data-i18n="tri.domaine">Tri : domaine</option><option value="attacks" data-i18n="tri.attaques">Tri : attaques</option></select>
             </div>
-            <div class="tab"><table><thead><tr><th>État</th><th>Domaine</th><th>Origine</th><th>Fin de validité</th><th>Jours</th><th>Émetteur</th><th>Attaques</th><th>Actions</th></tr></thead><tbody id="bCerts"></tbody></table></div>
-            <p class="note">Les attaques viennent du journal des menaces du WAF, regroupées par nom d’hôte : un certificat joker ou un hôte différent du nom du fichier peut apparaître à « — ».</p>
+            <div class="tab"><table><thead><tr><th data-i18n="col.etat">État</th><th data-i18n="col.domaine">Domaine</th><th data-i18n="col.origine">Origine</th><th data-i18n="col.fin">Fin de validité</th><th data-i18n="col.jours">Jours</th><th data-i18n="col.emetteur">Émetteur</th><th data-i18n="col.attaques">Attaques</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bCerts"></tbody></table></div>
+            <p class="note" data-i18n="liste.note">Les attaques viennent du journal des menaces du WAF, regroupées par nom d’hôte : un certificat joker ou un hôte différent du nom du fichier peut apparaître à « — ».</p>
         </section>
 
         <section id="detail" class="pan" hidden>
-            <h3>Détail du certificat <i id="dNom"></i><button class="btn sm" id="dFerme" type="button">Fermer</button></h3>
-            <dl class="kv"><dt>Domaine</dt><dd class="mono" id="dDomaine">—</dd><dt>Origine</dt><dd id="dOrigine">—</dd><dt>État</dt><dd id="dEtat">—</dd><dt>Fin de validité</dt><dd id="dFin">—</dd><dt>Jours restants</dt><dd id="dJours">—</dd>
-                <dt>Émetteur</dt><dd id="dEmetteur">—</dd><dt>Fichier</dt><dd class="mono" id="dFichier">—</dd><dt>Taille</dt><dd id="dTaille">—</dd><dt>Modifié</dt><dd id="dModifie">—</dd><dt>Attaques</dt><dd id="dAttaques">—</dd></dl>
-            <div class="bout" style="margin-top:10px"><button class="btn prim" id="dRenouvelle" type="button">Renouveler</button><button class="btn danger" id="dRevoque" type="button">Révoquer</button></div>
+            <h3><span data-i18n="detail.titre">Détail du certificat</span> <i id="dNom"></i><button class="btn sm" id="dFerme" type="button" data-i18n="fermer">Fermer</button></h3>
+            <dl class="kv"><dt data-i18n="col.domaine">Domaine</dt><dd class="mono" id="dDomaine">—</dd><dt data-i18n="col.origine">Origine</dt><dd id="dOrigine">—</dd><dt data-i18n="col.etat">État</dt><dd id="dEtat">—</dd><dt data-i18n="col.fin">Fin de validité</dt><dd id="dFin">—</dd><dt data-i18n="detail.jours">Jours restants</dt><dd id="dJours">—</dd>
+                <dt data-i18n="col.emetteur">Émetteur</dt><dd id="dEmetteur">—</dd><dt data-i18n="detail.fichier">Fichier</dt><dd class="mono" id="dFichier">—</dd><dt data-i18n="detail.taille">Taille</dt><dd id="dTaille">—</dd><dt data-i18n="detail.modifie">Modifié</dt><dd id="dModifie">—</dd><dt data-i18n="col.attaques">Attaques</dt><dd id="dAttaques">—</dd></dl>
+            <div class="bout" style="margin-top:10px"><button class="btn prim" id="dRenouvelle" type="button" data-i18n="bouton.renouveler">Renouveler</button><button class="btn danger" id="dRevoque" type="button" data-i18n="bouton.revoquer">Révoquer</button></div>
         </section>
     </div></div></main>
 
@@ -177,9 +178,11 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/certs';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const nombre = v => (typeof v === 'number' && isFinite(v)) ? v.toLocaleString('fr-FR') : '—';
+        const nombre = v => (typeof v === 'number' && isFinite(v)) ? v.toLocaleString(LOCALE()) : '—';
 
         let CERTS = null, METR = null, SESSION_OK = true, TAB = 'tous', DETAIL = null, CONF = null, OCCUPE = false;
 
@@ -203,12 +206,12 @@
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
         function motif(r) {
-            if (r.demo) return 'Démonstration : action inerte.';
+            if (r.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = r.data || {};
             if (d.error) return String(d.error);
             if (d.detail) return typeof d.detail === 'string' ? d.detail : JSON.stringify(d.detail);
-            if (r.statut === 401 || r.statut === 403) return 'session requise ou droits administrateur manquants (HTTP ' + r.statut + ')';
-            return r.statut ? 'HTTP ' + r.statut : 'serveur injoignable';
+            if (r.statut === 401 || r.statut === 403) return T("motif.session", "session requise ou droits administrateur manquants (HTTP {n})", { n: r.statut });
+            return r.statut ? 'HTTP ' + r.statut : T("motif.injoignable", "serveur injoignable");
         }
         function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
 
@@ -228,17 +231,18 @@
 
         // ----- Calculs : mêmes seuils que l'API (resume) -----
         const classe = c => c.days === null || c.days === undefined ? 'unknown' : c.days < 0 ? 'expired' : c.days <= 7 ? 'critical' : c.days <= 30 ? 'warning' : 'healthy';
-        const LIB = { expired: ['EXPIRÉ', 'hors'], critical: ['CRITIQUE', 'hors'], warning: ['À SURVEILLER', 'att'], healthy: ['SAIN', 'ok'], unknown: ['ILLISIBLE', ''] };
+        const LIB = { get expired() { return [T("lib.expired", "EXPIRÉ"), 'hors']; }, get critical() { return [T("lib.critical", "CRITIQUE"), 'hors']; }, get warning() { return [T("lib.warning", "À SURVEILLER"), 'att']; },
+                      get healthy() { return [T("lib.healthy", "SAIN"), 'ok']; }, get unknown() { return [T("lib.unknown", "ILLISIBLE"), '']; } };
         function pastille(cl, txt) { return el('span', 'pill ' + cl, txt); }
         const date10 = s => (typeof s === 'string' && s.length >= 10) ? s.slice(0, 10) : '—';
-        function tailleKo(o) { return (typeof o === 'number') ? (o / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Ko' : '—'; }
+        function tailleKo(o) { return (typeof o === 'number') ? (o / 1024).toLocaleString(LOCALE(), { maximumFractionDigits: 1 }) + ' ' + T("unite.ko", "Ko") : '—'; }
         function attaquesDe(domaine) {
             if (!METR || !Array.isArray(METR.domains)) return null;
             const d = METR.domains.find(x => x.domain === domaine);
             return d ? d : null;
         }
         const emetteur = c => (!c.issuer || c.issuer === 'Unknown') ? '—' : c.issuer;
-        function joursTexte(c) { return (c.days === null || c.days === undefined) ? 'illisible' : c.days < 0 ? 'il y a ' + Math.abs(c.days) + ' j' : c.days + ' j'; }
+        function joursTexte(c) { return (c.days === null || c.days === undefined) ? T("jours.illisible", "illisible") : c.days < 0 ? T("jours.passe", "il y a {n} j", { n: Math.abs(c.days) }) : T("jours.n", "{n} j", { n: c.days }); }
 
         // ----- Rendu -----
         function setEtat(txt, cl) { const e = $('etat'); e.textContent = txt; e.className = 'actif ' + cl; }
@@ -257,21 +261,22 @@
             tous: () => true, expires: c => classe(c) === 'expired', bientot: c => ['critical', 'warning'].includes(classe(c)),
             sains: c => classe(c) === 'healthy', inconnus: c => classe(c) === 'unknown'
         };
-        const TITRES = { tous: 'Tous les certificats', expires: 'Certificats expirés', bientot: 'À renouveler (30 jours ou moins)', sains: 'Certificats sains', inconnus: 'Certificats illisibles' };
+        const TITRES = { get tous() { return T("liste.tous", "Tous les certificats"); }, get expires() { return T("liste.expires", "Certificats expirés"); }, get bientot() { return T("liste.bientot", "À renouveler (30 jours ou moins)"); },
+                         get sains() { return T("liste.sains", "Certificats sains"); }, get inconnus() { return T("liste.inconnus", "Certificats illisibles"); } };
         function majOrigines() {
             const sel = $('filtreOrigine'), cur = sel.value;
             const noms = [...new Set((CERTS || []).map(c => c.origin_name).filter(Boolean))].sort();
             const actuel = [...sel.options].slice(1).map(o => o.value).join('|');
             if (actuel === noms.join('|')) return;
-            sel.replaceChildren(new Option('Toutes les origines', ''));
+            sel.replaceChildren(new Option(T("filtre.toutes", "Toutes les origines"), ''));
             noms.forEach(n => sel.appendChild(new Option(n, n)));
             sel.value = noms.includes(cur) ? cur : '';
         }
         function rendreListe() {
             const tb = $('bCerts'); tb.replaceChildren();
-            $('titreListe').textContent = TITRES[TAB] || 'Certificats';
+            $('titreListe').textContent = TITRES[TAB] || T("liste.certificats", "Certificats");
             const vide = txt => { const tr = el('tr'), td = el('td', 'vide', txt); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); $('nListe').textContent = ''; };
-            if (!CERTS) { vide(SESSION_OK ? 'Aucune donnée : l’API des certificats ne répond pas' : '—'); return; }
+            if (!CERTS) { vide(SESSION_OK ? T("liste.aucune_donnee", "Aucune donnée : l’API des certificats ne répond pas") : '—'); return; }
             const rech = $('recherche').value.trim().toLowerCase(), orig = $('filtreOrigine').value, tri = $('tri').value;
             let L = CERTS.filter(FILTRES[TAB] || FILTRES.tous).filter(c => (!rech || String(c.domain).toLowerCase().includes(rech)) && (!orig || c.origin_name === orig));
             const att = c => { const a = attaquesDe(c.domain); return a ? (a.attacks_total || 0) : -1; };
@@ -279,7 +284,7 @@
             else if (tri === 'attacks') L.sort((a, b) => att(b) - att(a));
             else L.sort((a, b) => (a.days === null ? Infinity : a.days) - (b.days === null ? Infinity : b.days));
             $('nListe').textContent = L.length + ' / ' + CERTS.length;
-            if (!L.length) { vide('Aucun certificat ne correspond'); return; }
+            if (!L.length) { vide(T("liste.aucun", "Aucun certificat ne correspond")); return; }
             L.forEach(c => {
                 const tr = el('tr'), cl = classe(c), a = attaquesDe(c.domain);
                 const e = el('td'); e.appendChild(pastille(LIB[cl][1], LIB[cl][0])); tr.appendChild(e);
@@ -290,8 +295,8 @@
                 tr.appendChild(el('td', '', emetteur(c)));
                 tr.appendChild(el('td', '', a ? nombre(a.attacks_total) : '—'));
                 const ac = el('td', 'act');
-                const bd = el('button', 'btn sm', 'Détails'); bd.type = 'button'; bd.addEventListener('click', () => ouvrirDetail(c.domain)); ac.appendChild(bd);
-                const br = el('button', 'btn sm prim', 'Renouveler'); br.type = 'button'; br.addEventListener('click', () => demandeRenouveler(c.domain)); ac.appendChild(br);
+                const bd = el('button', 'btn sm', T("bouton.details", "Détails")); bd.type = 'button'; bd.addEventListener('click', () => ouvrirDetail(c.domain)); ac.appendChild(bd);
+                const br = el('button', 'btn sm prim', T("bouton.renouveler", "Renouveler")); br.type = 'button'; br.addEventListener('click', () => demandeRenouveler(c.domain)); ac.appendChild(br);
                 tr.appendChild(ac); tb.appendChild(tr);
             });
         }
@@ -303,9 +308,9 @@
             $('dNom').textContent = c.domain;
             $('dDomaine').textContent = tiret(c.domain); $('dOrigine').textContent = (c.origin_emoji ? c.origin_emoji + ' ' : '') + tiret(c.origin_name);
             $('dEtat').textContent = LIB[cl][0]; $('dFin').textContent = date10(c.expiry);
-            $('dJours').textContent = (c.days === null || c.days === undefined) ? '— (illisible)' : String(c.days);
+            $('dJours').textContent = (c.days === null || c.days === undefined) ? T("detail.illisible", "— (illisible)") : String(c.days);
             $('dEmetteur').textContent = emetteur(c); $('dFichier').textContent = tiret(c.file); $('dTaille').textContent = tailleKo(c.size); $('dModifie').textContent = date10(c.modified);
-            $('dAttaques').textContent = a ? nombre(a.attacks_total) + ' au total, ' + nombre(a.attacks_today) + ' aujourd’hui' : '—';
+            $('dAttaques').textContent = a ? T("detail.attaques", "{total} au total, {jour} aujourd’hui", { total: nombre(a.attacks_total), jour: nombre(a.attacks_today) }) : '—';
         }
         function rendre() { rendreTuiles(); majOrigines(); rendreListe(); rendreDetail(); annoncer(); }
 
@@ -313,7 +318,7 @@
         async function charger() {
             if (DEMO) {
                 CERTS = DEMO_CERTS; METR = DEMO_METR; SESSION_OK = true; $('demo').hidden = false; $('session').hidden = true; $('erreur').hidden = true;
-                setEtat('DÉMONSTRATION', 'att'); $('maj').textContent = 'maquette'; rendre(); return;
+                setEtat(T("etat.demo", "DÉMONSTRATION"), 'att'); $('maj').textContent = T("maquette", "maquette"); rendre(); return;
             }
             const [l, m] = await Promise.allSettled([lire('/list'), lire('/metrics')]);
             const refus = [l, m].some(x => x.status === 'rejected' && (x.reason.statut === 401 || x.reason.statut === 403));
@@ -322,12 +327,12 @@
             METR = m.status === 'fulfilled' ? m.value : null;
             $('session').hidden = SESSION_OK;
             const pannes = [];
-            if (SESSION_OK && !CERTS) pannes.push('API des certificats injoignable — aucun certificat n’est affiché : la page ne montre que ce que l’API rend.');
-            if (SESSION_OK && CERTS && !METR) pannes.push('API des métriques injoignable — les compteurs d’attaques sont affichés « — », ce ne sont pas des zéros.');
+            if (SESSION_OK && !CERTS) pannes.push(T("panne.certs", "API des certificats injoignable — aucun certificat n’est affiché : la page ne montre que ce que l’API rend."));
+            if (SESSION_OK && CERTS && !METR) pannes.push(T("panne.metr", "API des métriques injoignable — les compteurs d’attaques sont affichés « — », ce ne sont pas des zéros."));
             $('erreur').hidden = !pannes.length;
-            if (pannes.length) { $('erreurQuoi').textContent = 'Panne : '; $('erreurDetail').textContent = pannes.join(' '); }
-            if (!SESSION_OK) setEtat('SESSION REQUISE', 'att'); else if (!CERTS) setEtat('HORS LIGNE', 'hors'); else setEtat('EN LIGNE', '');
-            $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
+            if (pannes.length) { $('erreurQuoi').textContent = T("panne", "Panne : "); $('erreurDetail').textContent = pannes.join(' '); }
+            if (!SESSION_OK) setEtat(T("etat.session", "SESSION REQUISE"), 'att'); else if (!CERTS) setEtat(T("etat.hors", "HORS LIGNE"), 'hors'); else setEtat(T("etat.en_ligne", "EN LIGNE"), '');
+            $('maj').textContent = new Date().toLocaleTimeString(LOCALE());
             rendre();
         }
 
@@ -343,30 +348,30 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function occupe(fn) { OCCUPE = true; document.querySelectorAll('button').forEach(b => { if (!b.dataset.garde) b.disabled = true; }); try { await fn(); } finally { OCCUPE = false; document.querySelectorAll('button').forEach(b => { if (!b.dataset.garde) b.disabled = false; }); majEmettre(); } }
         function demandeRenouveler(domaine) {
-            confirmer('Renouveler le certificat de ' + domaine + ' ? (certbot --force-renewal, peut durer jusqu’à deux minutes)', false, () => occupe(async () => {
-                retour(true, 'Renouvellement de ' + domaine + ' en cours…');
+            confirmer(T("confirm.renouveler", "Renouveler le certificat de {domaine} ? (certbot --force-renewal, peut durer jusqu’à deux minutes)", { domaine: domaine }), false, () => occupe(async () => {
+                retour(true, T("retour.renouvellement", "Renouvellement de {domaine} en cours…", { domaine: domaine }));
                 const r = await ecrire('POST', '/renew/' + encodeURIComponent(domaine));
-                if (r.ok && r.data && r.data.success) { retour(true, 'Renouvelé : ' + domaine + '.'); await charger(); } else retour(false, 'Renouvellement impossible pour ' + domaine + ' : ' + motif(r));
+                if (r.ok && r.data && r.data.success) { retour(true, T("retour.renouvele", "Renouvelé : {domaine}.", { domaine: domaine })); await charger(); } else retour(false, T("retour.renouvellement_ko", "Renouvellement impossible pour {domaine} : {motif}", { domaine: domaine, motif: motif(r) }));
             }));
         }
         function demandeRevoquer(domaine) {
-            confirmer('RÉVOQUER le certificat de ' + domaine + ' ? Le fichier du lot HAProxy est supprimé : action irréversible.', true, () => occupe(async () => {
+            confirmer(T("confirm.revoquer", "RÉVOQUER le certificat de {domaine} ? Le fichier du lot HAProxy est supprimé : action irréversible.", { domaine: domaine }), true, () => occupe(async () => {
                 const r = await ecrire('DELETE', '/revoke/' + encodeURIComponent(domaine));
-                if (r.ok && r.data && r.data.success) { retour(true, 'Révoqué : ' + domaine + '.'); DETAIL = null; await charger(); } else retour(false, 'Révocation impossible pour ' + domaine + ' : ' + motif(r));
+                if (r.ok && r.data && r.data.success) { retour(true, T("retour.revoque", "Révoqué : {domaine}.", { domaine: domaine })); DETAIL = null; await charger(); } else retour(false, T("retour.revoque_ko", "Révocation impossible pour {domaine} : {motif}", { domaine: domaine, motif: motif(r) }));
             }));
         }
         $('renouvelleTout').addEventListener('click', () => {
-            if (!CERTS) { retour(false, 'Aucune donnée : impossible de savoir quels certificats expirent.'); return; }
+            if (!CERTS) { retour(false, T("retour.aucune_donnee", "Aucune donnée : impossible de savoir quels certificats expirent.")); return; }
             const n = CERTS.filter(c => c.days !== null && c.days !== undefined && c.days <= 30).length;
-            if (!n) { retour(true, 'Aucun certificat à renouveler (les illisibles sont ignorés).'); return; }
-            confirmer('Renouveler ' + n + ' certificat' + (n > 1 ? 's' : '') + ' qui expire' + (n > 1 ? 'nt' : '') + ' dans 30 jours ou moins ?', false, () => occupe(async () => {
-                retour(true, 'Renouvellement groupé en cours…');
+            if (!n) { retour(true, T("retour.aucun", "Aucun certificat à renouveler (les illisibles sont ignorés).")); return; }
+            confirmer(n > 1 ? T("confirm.groupe", "Renouveler {n} certificats qui expirent dans 30 jours ou moins ?", { n: n }) : T("confirm.groupe1", "Renouveler {n} certificat qui expire dans 30 jours ou moins ?", { n: n }), false, () => occupe(async () => {
+                retour(true, T("retour.groupe", "Renouvellement groupé en cours…"));
                 const r = await ecrire('POST', '/renew-all');
                 if (r.ok && r.data) {
                     const res = Array.isArray(r.data.results) ? r.data.results : [], ko = res.filter(x => !x.success).length;
-                    retour(ko === 0, (r.data.processed != null ? r.data.processed : res.length) + ' certificat(s) traité(s)' + (ko ? ', dont ' + ko + ' en échec : ' + res.filter(x => !x.success).map(x => x.domain + ' (' + (x.error || 'échec').toString().slice(0, 80) + ')').join(' ; ') : '') + '.');
+                    retour(ko === 0, T("retour.traites", "{n} certificat(s) traité(s)", { n: r.data.processed != null ? r.data.processed : res.length }) + (ko ? T("retour.dont_ko", ", dont {ko} en échec : {liste}", { ko: ko, liste: res.filter(x => !x.success).map(x => x.domain + ' (' + (x.error || T("echec", "échec")).toString().slice(0, 80) + ')').join(' ; ') }) : '') + '.');
                     await charger();
-                } else retour(false, 'Renouvellement groupé impossible : ' + motif(r));
+                } else retour(false, T("retour.groupe_ko", "Renouvellement groupé impossible : {motif}", { motif: motif(r) }));
             }));
         });
         function ouvrirDetail(d) { DETAIL = d; rendreDetail(); annoncer(); $('detail').scrollIntoView({ block: 'nearest' }); }
@@ -375,7 +380,8 @@
         $('dRevoque').addEventListener('click', () => DETAIL && demandeRevoquer(DETAIL));
 
         // ----- Assistant : vérifications puis émission -----
-        const NOMS_VERIF = { 'DNS Resolution': 'Résolution DNS', 'HTTP Reachability': 'Joignabilité HTTP (port 80)', 'HTTPS Port': 'Port HTTPS (443)', 'DNS API': 'Accès à l’API DNS', 'ACME Account': 'Compte ACME' };
+        const NOMS_VERIF = { get 'DNS Resolution'() { return T("verif.dns", "Résolution DNS"); }, get 'HTTP Reachability'() { return T("verif.http", "Joignabilité HTTP (port 80)"); }, get 'HTTPS Port'() { return T("verif.https", "Port HTTPS (443)"); },
+                             get 'DNS API'() { return T("verif.dnsapi", "Accès à l’API DNS"); }, get 'ACME Account'() { return T("verif.acme", "Compte ACME"); } };
         function corpsAssistant() {
             const port = parseInt($('wPort').value, 10);
             return { domain: $('wDomaine').value.trim(), dns_provider: $('wDns').value, backend_type: $('wService').value, backend_port: port };
@@ -393,14 +399,14 @@
             const corps = corpsAssistant(); if (!corps.domain) return;
             if (!(corps.backend_port > 0)) corps.backend_port = 8080;
             etape(2); VERIFS_OK = false; majEmettre();
-            const z = $('wVerifs'); z.replaceChildren(el('div', 'note', 'Vérifications en cours…'));
+            const z = $('wVerifs'); z.replaceChildren(el('div', 'note', T("assist.en_cours", "Vérifications en cours…")));
             const r = await ecrire('POST', '/check', corps);
             z.replaceChildren();
-            if (r.demo) { z.appendChild(el('div', 'retour', 'Démonstration : action inerte, aucune vérification lancée.')); return; }
+            if (r.demo) { z.appendChild(el('div', 'retour', T("assist.demo", "Démonstration : action inerte, aucune vérification lancée."))); return; }
             const verifs = r.ok && r.data && Array.isArray(r.data.checks) ? r.data.checks : null;
-            if (!verifs || !verifs.length) { z.appendChild(el('div', 'retour ko', 'Vérifications impossibles : ' + motif(r))); return; }
+            if (!verifs || !verifs.length) { z.appendChild(el('div', 'retour ko', T("assist.verif_ko", "Vérifications impossibles : {motif}", { motif: motif(r) }))); return; }
             verifs.forEach(c => {
-                const d = el('div', 'verif'); d.appendChild(pastille(c.pass ? 'ok' : 'hors', c.pass ? 'OK' : 'ÉCHEC'));
+                const d = el('div', 'verif'); d.appendChild(pastille(c.pass ? 'ok' : 'hors', c.pass ? 'OK' : T("verif.echec", "ÉCHEC")));
                 d.appendChild(el('span', '', NOMS_VERIF[c.name] || tiret(c.name)));
                 if (c.msg) d.appendChild(el('span', 'm', c.msg));
                 z.appendChild(d);
@@ -409,15 +415,15 @@
         });
         $('wEmettre').addEventListener('click', () => occupe(async () => {
             const corps = corpsAssistant(); if (!(corps.backend_port > 0)) corps.backend_port = 8080;
-            $('wEmettre').textContent = 'Émission en cours…';
+            $('wEmettre').textContent = T("assist.emission", "Émission en cours…");
             const r = await ecrire('POST', '/issue', corps);
-            $('wEmettre').textContent = 'Émettre le certificat';
+            $('wEmettre').textContent = T("assist.emettre", "Émettre le certificat");
             const z = $('wResultat'); z.replaceChildren(); etape(3);
             if (r.ok && r.data && r.data.success) {
-                z.appendChild(el('div', 'retour ok', 'Certificat émis pour ' + corps.domain + '.'));
-                z.appendChild(el('p', 'note', 'Fichier : ' + tiret(r.data.cert_file) + (r.data.message ? ' — ' + r.data.message : '')));
+                z.appendChild(el('div', 'retour ok', T("assist.emis", "Certificat émis pour {domaine}.", { domaine: corps.domain })));
+                z.appendChild(el('p', 'note', T("assist.fichier", "Fichier : {f}", { f: tiret(r.data.cert_file) }) + (r.data.message ? ' — ' + r.data.message : '')));
             } else {
-                z.appendChild(el('div', 'retour ko', 'Échec de l’émission : ' + motif(r)));
+                z.appendChild(el('div', 'retour ko', T("assist.emission_ko", "Échec de l’émission : {motif}", { motif: motif(r) })));
                 if (r.data && r.data.stdout) z.appendChild(el('pre', 'sortie', String(r.data.stdout).slice(0, 1500)));
             }
         }));
@@ -446,7 +452,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("certs"); charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une saisie, une confirmation ou une action en cours.
         setInterval(() => {
             if (document.hidden || DEMO || CONF || OCCUPE || !$('assistant').hidden) return;

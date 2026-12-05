@@ -13,8 +13,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Sentinelle GSM</title>
+    <title data-i18n="titre">SecuBox — Sentinelle GSM</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -100,96 +101,98 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v9M8 21h8"/><circle cx="12" cy="9" r="2"/><path d="M7.8 4.8a6 6 0 0 0 0 8.4M16.2 4.8a6 6 0 0 1 0 8.4M5 2.5a9.8 9.8 0 0 0 0 13M19 2.5a9.8 9.8 0 0 1 0 13"/></svg>
-                <div><h1>Sentinelle GSM</h1><small>Capteur passif de fausses stations de base — réception seule, hors chemin</small></div>
+                <div><h1 data-i18n="entete">Sentinelle GSM</h1><small data-i18n="sous_titre">Capteur passif de fausses stations de base — réception seule, hors chemin</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="son" type="button" aria-pressed="false" title="Bip sonore à l’arrivée d’une nouvelle alerte (le navigateur peut exiger un clic préalable).">Bip : activé</button><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="son" type="button" aria-pressed="false" title="Bip sonore à l’arrivée d’une nouvelle alerte (le navigateur peut exiger un clic préalable)." data-i18n-attr="title:bip.aide">Bip : activé</button><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.texte">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.lien">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile hors" id="cAlertes" title="Alertes de l’historique du capteur (les 100 plus récentes au plus). Une alerte est émise quand le score cumulé des heuristiques franchit le seuil du moteur de score."><span class="l">Alertes</span><span class="v" id="tAlertes">—</span><span class="s">dans l’historique (100 max)</span></div>
-            <div class="tuile cy" id="cScore" title="Score le plus élevé parmi les alertes affichées (0 à 100)."><span class="l">Score maximal</span><span class="v" id="tScore">—</span><span class="s">parmi ces alertes</span></div>
-            <div class="tuile cy" title="Date de l’alerte la plus récente de l’historique."><span class="l">Dernière alerte</span><span class="v" id="tDerniere" style="font-size:1.05rem">—</span><span class="s" id="sDerniere">&nbsp;</span></div>
-            <div class="tuile cy" title="Téléphones de confiance enregistrés. Leur IMSI est haché (HMAC) à l’enregistrement ; le clair n’est jamais conservé."><span class="l">Téléphones de confiance</span><span class="v" id="tTel">—</span><span class="s">IMSI haché</span></div>
-            <div class="tuile" id="cGsm" title="État du balayage GSM (récepteur RTL-SDR via gr-gsm)."><span class="l">Balayage GSM</span><span class="v" id="tGsm" style="font-size:1.05rem">—</span><span class="s" id="sGsm">&nbsp;</span></div>
-            <div class="tuile" id="cRds" title="État de la réception FM / RDS. Elle partage le récepteur RTL-SDR avec le balayage GSM."><span class="l">Radio FM / RDS</span><span class="v" id="tRds" style="font-size:1.05rem">—</span><span class="s" id="sRds">&nbsp;</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile hors" id="cAlertes" title="Alertes de l’historique du capteur (les 100 plus récentes au plus). Une alerte est émise quand le score cumulé des heuristiques franchit le seuil du moteur de score." data-i18n-attr="title:tuile.alertes.aide"><span class="l" data-i18n="tuile.alertes">Alertes</span><span class="v" id="tAlertes">—</span><span class="s" data-i18n="tuile.alertes.s">dans l’historique (100 max)</span></div>
+            <div class="tuile cy" id="cScore" title="Score le plus élevé parmi les alertes affichées (0 à 100)." data-i18n-attr="title:tuile.score.aide"><span class="l" data-i18n="tuile.score">Score maximal</span><span class="v" id="tScore">—</span><span class="s" data-i18n="tuile.score.s">parmi ces alertes</span></div>
+            <div class="tuile cy" title="Date de l’alerte la plus récente de l’historique." data-i18n-attr="title:tuile.derniere.aide"><span class="l" data-i18n="tuile.derniere">Dernière alerte</span><span class="v" id="tDerniere" style="font-size:1.05rem">—</span><span class="s" id="sDerniere">&nbsp;</span></div>
+            <div class="tuile cy" title="Téléphones de confiance enregistrés. Leur IMSI est haché (HMAC) à l’enregistrement ; le clair n’est jamais conservé." data-i18n-attr="title:tuile.tel.aide"><span class="l" data-i18n="tuile.tel">Téléphones de confiance</span><span class="v" id="tTel">—</span><span class="s" data-i18n="tuile.tel.s">IMSI haché</span></div>
+            <div class="tuile" id="cGsm" title="État du balayage GSM (récepteur RTL-SDR via gr-gsm)." data-i18n-attr="title:tuile.gsm.aide"><span class="l" data-i18n="tuile.gsm">Balayage GSM</span><span class="v" id="tGsm" style="font-size:1.05rem">—</span><span class="s" id="sGsm">&nbsp;</span></div>
+            <div class="tuile" id="cRds" title="État de la réception FM / RDS. Elle partage le récepteur RTL-SDR avec le balayage GSM." data-i18n-attr="title:tuile.rds.aide"><span class="l" data-i18n="tuile.rds">Radio FM / RDS</span><span class="v" id="tRds" style="font-size:1.05rem">—</span><span class="s" id="sRds">&nbsp;</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections de la sentinelle">
-            <button type="button" role="tab" id="o-alertes" data-t="alertes" aria-selected="true" aria-controls="t-alertes">Alertes</button>
-            <button type="button" role="tab" id="o-tel" data-t="tel" aria-selected="false" aria-controls="t-tel">Téléphones de confiance</button>
-            <button type="button" role="tab" id="o-gsm" data-t="gsm" aria-selected="false" aria-controls="t-gsm">Balayage GSM</button>
-            <button type="button" role="tab" id="o-fm" data-t="fm" aria-selected="false" aria-controls="t-fm">Radio FM / RDS</button>
-            <button type="button" role="tab" id="o-ref" data-t="ref" aria-selected="false" aria-controls="t-ref">Référence et score</button>
+        <div class="onglets" role="tablist" aria-label="Sections de la sentinelle" data-i18n-attr="aria-label:aria.sections">
+            <button type="button" role="tab" id="o-alertes" data-t="alertes" aria-selected="true" aria-controls="t-alertes" data-i18n="onglet.alertes">Alertes</button>
+            <button type="button" role="tab" id="o-tel" data-t="tel" aria-selected="false" aria-controls="t-tel" data-i18n="onglet.tel">Téléphones de confiance</button>
+            <button type="button" role="tab" id="o-gsm" data-t="gsm" aria-selected="false" aria-controls="t-gsm" data-i18n="onglet.gsm">Balayage GSM</button>
+            <button type="button" role="tab" id="o-fm" data-t="fm" aria-selected="false" aria-controls="t-fm" data-i18n="onglet.fm">Radio FM / RDS</button>
+            <button type="button" role="tab" id="o-ref" data-t="ref" aria-selected="false" aria-controls="t-ref" data-i18n="onglet.ref">Référence et score</button>
         </div>
 
         <section id="t-alertes" role="tabpanel" aria-labelledby="o-alertes">
-            <div class="pan"><h3>Alertes <i id="nAlertes"></i><button class="btn sm" id="testAlerte" type="button" title="Écrit une alerte synthétique de bout en bout (puits, historique, interface).">Alerte de test</button></h3>
+            <div class="pan"><h3><span data-i18n="pan.alertes">Alertes</span> <i id="nAlertes"></i><button class="btn sm" id="testAlerte" type="button" title="Écrit une alerte synthétique de bout en bout (puits, historique, interface)." data-i18n-attr="title:test.aide" data-i18n="test">Alerte de test</button></h3>
                 <div id="rAlertes" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Reçue</th><th>Cellule</th><th>ARFCN</th><th>Score</th><th>Motif</th><th>Cible</th></tr></thead><tbody id="bAlertes"></tbody></table></div>
-                <p class="note">La liste se relit toutes les 15 s tant que la page est visible (le flux temps réel d’origine n’est pas repris). Aucun identifiant d’abonné n’est affiché : seule la cible de confiance reconnue l’est.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.recue">Reçue</th><th data-i18n="col.cellule">Cellule</th><th>ARFCN</th><th data-i18n="col.score">Score</th><th data-i18n="col.motif">Motif</th><th data-i18n="col.cible">Cible</th></tr></thead><tbody id="bAlertes"></tbody></table></div>
+                <p class="note" data-i18n="note.alertes">La liste se relit toutes les 15 s tant que la page est visible (le flux temps réel d’origine n’est pas repris). Aucun identifiant d’abonné n’est affiché : seule la cible de confiance reconnue l’est.</p></div>
         </section>
 
         <section id="t-tel" role="tabpanel" aria-labelledby="o-tel" hidden>
-            <div class="pan"><h3>Téléphones de confiance <i id="nTel"></i><button class="btn prim sm" id="addTel" type="button">+ Ajouter un téléphone</button></h3>
+            <div class="pan"><h3><span data-i18n="pan.tel">Téléphones de confiance</span> <i id="nTel"></i><button class="btn prim sm" id="addTel" type="button" data-i18n="tel.ajouter">+ Ajouter un téléphone</button></h3>
                 <div id="rTel" class="retour" hidden></div><div id="cTel" class="conf" hidden></div>
                 <form class="saisie" id="fTel" hidden autocomplete="off">
-                    <label>IMSI<input name="imsi" required inputmode="numeric" pattern="\d{14,15}" placeholder="001010123456789" autocomplete="off"><small>14 à 15 chiffres, sans espace ni tiret. Haché (HMAC-SHA256) avant stockage.</small></label>
-                    <label>Libellé<input name="label" required maxlength="64" placeholder="Téléphone du propriétaire"><small>Affiché à côté des alertes quand cet IMSI est observé.</small></label>
-                    <div class="bout"><button class="btn prim" type="submit">Ajouter</button><button class="btn" type="button" data-ferme="fTel">Annuler</button></div>
+                    <label>IMSI<input name="imsi" required inputmode="numeric" pattern="\d{14,15}" placeholder="001010123456789" autocomplete="off"><small data-i18n="f.imsi.aide">14 à 15 chiffres, sans espace ni tiret. Haché (HMAC-SHA256) avant stockage.</small></label>
+                    <label><span data-i18n="f.libelle">Libellé</span><input name="label" required maxlength="64" placeholder="Téléphone du propriétaire" data-i18n-attr="placeholder:f.libelle.ph"><small data-i18n="f.libelle.aide">Affiché à côté des alertes quand cet IMSI est observé.</small></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.ajouter">Ajouter</button><button class="btn" type="button" data-ferme="fTel" data-i18n="bouton.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Identifiant</th><th>Libellé</th><th>Ajouté</th><th>Actions</th></tr></thead><tbody id="bTel"></tbody></table></div>
-                <p class="note">Les IMSI sont hachés à l’enregistrement ; le clair n’est jamais stocké ni relu. L’identifiant affiché est tronqué à 8 caractères.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.identifiant">Identifiant</th><th data-i18n="col.libelle">Libellé</th><th data-i18n="col.ajoute">Ajouté</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bTel"></tbody></table></div>
+                <p class="note" data-i18n="note.tel">Les IMSI sont hachés à l’enregistrement ; le clair n’est jamais stocké ni relu. L’identifiant affiché est tronqué à 8 caractères.</p></div>
         </section>
 
         <section id="t-gsm" role="tabpanel" aria-labelledby="o-gsm" hidden>
-            <div class="pan"><h3>Contrôle du balayage <i id="nGsm"></i></h3>
+            <div class="pan"><h3><span data-i18n="pan.gsm">Contrôle du balayage</span> <i id="nGsm"></i></h3>
                 <div id="rGsm" class="retour" hidden></div><div id="cGsmC" class="conf" hidden></div>
-                <dl class="kv"><dt>État</dt><dd id="kGEtat">—</dd><dt>Fréquence</dt><dd id="kGFreq">—</dd><dt>PID</dt><dd id="kGPid">—</dd><dt>Démarré</dt><dd id="kGDebut">—</dd></dl>
+                <dl class="kv"><dt data-i18n="kv.etat">État</dt><dd id="kGEtat">—</dd><dt data-i18n="col.frequence">Fréquence</dt><dd id="kGFreq">—</dd><dt>PID</dt><dd id="kGPid">—</dd><dt data-i18n="kv.demarre">Démarré</dt><dd id="kGDebut">—</dd></dl>
                 <form class="saisie" id="fGsm" autocomplete="off">
-                    <label>Fréquence<input name="freq" value="925.4M" placeholder="925.4M" autocomplete="off"><small>Voie descendante GSM-900 : ARFCN 0 = 935 MHz, ARFCN 124 = 959,8 MHz, pas de 0,2 MHz ; 925,4 MHz = ARFCN 976 (E-GSM).</small></label>
-                    <div class="bout"><button class="btn prim" type="submit" id="gsmStart">Démarrer</button><button class="btn danger" type="button" id="gsmStop">Arrêter</button></div>
+                    <label><span data-i18n="col.frequence">Fréquence</span><input name="freq" value="925.4M" placeholder="925.4M" autocomplete="off"><small data-i18n="f.freq.aide">Voie descendante GSM-900 : ARFCN 0 = 935 MHz, ARFCN 124 = 959,8 MHz, pas de 0,2 MHz ; 925,4 MHz = ARFCN 976 (E-GSM).</small></label>
+                    <div class="bout"><button class="btn prim" type="submit" id="gsmStart" data-i18n="bouton.demarrer">Démarrer</button><button class="btn danger" type="button" id="gsmStop" data-i18n="bouton.arreter">Arrêter</button></div>
                 </form>
-                <details><summary>stderr (2 Ko max)</summary><pre class="sortie" id="gsmErr">(aucune sortie)</pre></details></div>
-            <div class="pan"><h3>Cellules observées <i id="nObs"></i><button class="btn sm" id="majObs" type="button">Actualiser</button></h3>
-                <div class="tab"><table><thead><tr><th>Cellule</th><th>ARFCN</th><th>MCC</th><th>MNC</th><th>LAC</th><th>CI</th><th>Première vue</th><th>Dernière vue</th><th>Vues</th></tr></thead><tbody id="bObs"></tbody></table></div></div>
+                <details><summary>stderr (2 Ko max)</summary><pre class="sortie" id="gsmErr" data-i18n="sortie.aucune">(aucune sortie)</pre></details></div>
+            <div class="pan"><h3><span data-i18n="pan.obs">Cellules observées</span> <i id="nObs"></i><button class="btn sm" id="majObs" type="button" data-i18n="bouton.maj">Actualiser</button></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.cellule">Cellule</th><th>ARFCN</th><th>MCC</th><th>MNC</th><th>LAC</th><th>CI</th><th data-i18n="col.premiere">Première vue</th><th data-i18n="col.derniere">Dernière vue</th><th data-i18n="col.vues">Vues</th></tr></thead><tbody id="bObs"></tbody></table></div></div>
         </section>
 
         <section id="t-fm" role="tabpanel" aria-labelledby="o-fm" hidden>
-            <div class="pan"><h3>Réception FM / RDS <i id="nFm"></i></h3>
+            <div class="pan"><h3><span data-i18n="pan.fm">Réception FM / RDS</span> <i id="nFm"></i></h3>
                 <div id="rFm" class="retour" hidden></div><div id="cFm" class="conf" hidden></div>
-                <dl class="kv"><dt>État</dt><dd id="kFEtat">—</dd><dt>Fréquence</dt><dd id="kFFreq">—</dd><dt>Trames</dt><dd id="kFTrames">—</dd><dt>Dernier PI</dt><dd class="mono" id="kFPi">—</dd><dt>Dernier PS</dt><dd id="kFPs">—</dd></dl>
+                <dl class="kv"><dt data-i18n="kv.etat">État</dt><dd id="kFEtat">—</dd><dt data-i18n="col.frequence">Fréquence</dt><dd id="kFFreq">—</dd><dt data-i18n="col.trames">Trames</dt><dd id="kFTrames">—</dd><dt data-i18n="kv.pi">Dernier PI</dt><dd class="mono" id="kFPi">—</dd><dt data-i18n="kv.ps">Dernier PS</dt><dd id="kFPs">—</dd></dl>
                 <form class="saisie" id="fFm" autocomplete="off">
-                    <label>Fréquence FM<input name="freq" value="100.6M" placeholder="100.6M" autocomplete="off"><small>87,5 à 108,0 MHz ; « 100.6M » ou « 100600000 ».</small></label>
-                    <label>Correction PPM<input name="ppm" type="number" step="1" min="-200" max="200" placeholder="0"><small>Les R820T dérivent de ±50 à 80 ppm sans TCXO. Vide = 0.</small></label>
-                    <label>Gain du tuner (dB)<input name="gain" type="number" step="0.1" min="0" max="50" placeholder="auto"><small>Vide = gain automatique ; maximum de l’ordre de 49 dB.</small></label>
-                    <div class="bout"><button class="btn prim" type="submit" id="fmStart">Démarrer (fréquence unique)</button><button class="btn danger" type="button" id="fmStop">Arrêter</button><button class="btn prim" type="button" id="fmSweep">Balayer 87,5–108 MHz</button><button class="btn" type="button" id="fmAnnule">Annuler le balayage</button></div>
+                    <label><span data-i18n="f.fm">Fréquence FM</span><input name="freq" value="100.6M" placeholder="100.6M" autocomplete="off"><small data-i18n="f.fm.aide">87,5 à 108,0 MHz ; « 100.6M » ou « 100600000 ».</small></label>
+                    <label><span data-i18n="f.ppm">Correction PPM</span><input name="ppm" type="number" step="1" min="-200" max="200" placeholder="0"><small data-i18n="f.ppm.aide">Les R820T dérivent de ±50 à 80 ppm sans TCXO. Vide = 0.</small></label>
+                    <label><span data-i18n="f.gain">Gain du tuner (dB)</span><input name="gain" type="number" step="0.1" min="0" max="50" placeholder="auto"><small data-i18n="f.gain.aide">Vide = gain automatique ; maximum de l’ordre de 49 dB.</small></label>
+                    <div class="bout"><button class="btn prim" type="submit" id="fmStart" data-i18n="fm.demarrer">Démarrer (fréquence unique)</button><button class="btn danger" type="button" id="fmStop" data-i18n="bouton.arreter">Arrêter</button><button class="btn prim" type="button" id="fmSweep" data-i18n="fm.balayer">Balayer 87,5–108 MHz</button><button class="btn" type="button" id="fmAnnule" data-i18n="fm.annuler">Annuler le balayage</button></div>
                 </form>
-                <dl class="kv" id="sweepInfo" hidden><dt>Balayage</dt><dd id="kSEtat">—</dd><dt>Étape</dt><dd id="kSEtape">—</dd><dt>Fréquence courante</dt><dd id="kSFreq">—</dd><dt>Stations trouvées</dt><dd id="kSTrouvees">—</dd></dl>
-                <p class="note">Le balayage parcourt la bande par pas de 200 kHz avec 10 s d’attente par fréquence (environ 17 min). La FM partage le RTL-SDR avec le GSM : démarrer l’une pendant que l’autre tourne renvoie 409 avec le nom du détenteur.</p></div>
-            <div class="pan"><h3>Stations reçues <i id="nSta"></i><button class="btn sm" id="majSta" type="button">Actualiser</button></h3>
-                <div class="tab"><table><thead><tr><th>PI</th><th>PS</th><th>RadioText</th><th>PTY</th><th>TP / TA</th><th>Fréquence</th><th>Trames</th><th>Dernière vue</th></tr></thead><tbody id="bSta"></tbody></table></div>
-                <p class="note">PI (identification du programme) est la clé naturelle d’une station ; PS est son nom d’affichage sur 8 caractères ; RadioText (64 max) porte titres ou bandeaux d’actualités.</p></div>
+                <dl class="kv" id="sweepInfo" hidden><dt data-i18n="kv.balayage">Balayage</dt><dd id="kSEtat">—</dd><dt data-i18n="kv.etape">Étape</dt><dd id="kSEtape">—</dd><dt data-i18n="kv.freq_courante">Fréquence courante</dt><dd id="kSFreq">—</dd><dt data-i18n="kv.trouvees">Stations trouvées</dt><dd id="kSTrouvees">—</dd></dl>
+                <p class="note" data-i18n="note.fm">Le balayage parcourt la bande par pas de 200 kHz avec 10 s d’attente par fréquence (environ 17 min). La FM partage le RTL-SDR avec le GSM : démarrer l’une pendant que l’autre tourne renvoie 409 avec le nom du détenteur.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.sta">Stations reçues</span> <i id="nSta"></i><button class="btn sm" id="majSta" type="button" data-i18n="bouton.maj">Actualiser</button></h3>
+                <div class="tab"><table><thead><tr><th>PI</th><th>PS</th><th>RadioText</th><th>PTY</th><th>TP / TA</th><th data-i18n="col.frequence">Fréquence</th><th data-i18n="col.trames">Trames</th><th data-i18n="col.derniere">Dernière vue</th></tr></thead><tbody id="bSta"></tbody></table></div>
+                <p class="note" data-i18n="note.sta">PI (identification du programme) est la clé naturelle d’une station ; PS est son nom d’affichage sur 8 caractères ; RadioText (64 max) porte titres ou bandeaux d’actualités.</p></div>
         </section>
 
         <section id="t-ref" role="tabpanel" aria-labelledby="o-ref" hidden>
-            <div class="pan"><h3>Référence opérateur <i id="nRef"></i><button class="btn sm" id="majRef" type="button">Actualiser</button><button class="btn prim sm" id="apprend" type="button">Apprendre (5 min)</button></h3>
+            <div class="pan"><h3><span data-i18n="pan.ref">Référence opérateur</span> <i id="nRef"></i><button class="btn sm" id="majRef" type="button" data-i18n="bouton.maj">Actualiser</button><button class="btn prim sm" id="apprend" type="button" data-i18n="ref.apprendre">Apprendre (5 min)</button></h3>
                 <div id="rRef" class="retour" hidden></div><div id="cRef" class="conf" hidden></div>
-                <div class="tab"><table><thead><tr><th>Cellule</th><th>MCC</th><th>MNC</th><th>LAC</th><th>ARFCN</th><th>Chiffrement A5</th><th>Apprentissages</th><th>Dernier apprentissage</th></tr></thead><tbody id="bRef"></tbody></table></div>
-                <p class="note">Une cellule entre dans la référence après 3 observations en balayage normal. « Apprendre » accepte immédiatement toute cellule observée pendant les 5 minutes suivantes : à n’utiliser que dans un environnement radio sain.</p></div>
-            <div class="pan"><h3>Heuristiques de score <i id="nSeuils"></i><button class="btn sm" id="majSeuils" type="button">Actualiser</button><button class="btn prim sm" id="appliquer" type="button">Appliquer les changements</button></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.cellule">Cellule</th><th>MCC</th><th>MNC</th><th>LAC</th><th>ARFCN</th><th data-i18n="col.a5">Chiffrement A5</th><th data-i18n="col.apprentissages">Apprentissages</th><th data-i18n="col.dernier_app">Dernier apprentissage</th></tr></thead><tbody id="bRef"></tbody></table></div>
+                <p class="note" data-i18n="note.ref">Une cellule entre dans la référence après 3 observations en balayage normal. « Apprendre » accepte immédiatement toute cellule observée pendant les 5 minutes suivantes : à n’utiliser que dans un environnement radio sain.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.seuils">Heuristiques de score</span> <i id="nSeuils"></i><button class="btn sm" id="majSeuils" type="button" data-i18n="bouton.maj">Actualiser</button><button class="btn prim sm" id="appliquer" type="button" data-i18n="seuils.appliquer">Appliquer les changements</button></h3>
                 <div id="rSeuils" class="retour" hidden></div><div id="cSeuils" class="conf" hidden></div>
                 <div class="seuils" id="seuils"></div>
-                <p class="note">Chaque heuristique peut être activée ou non et son score ajusté (0 à 100). Les autres paramètres de l’heuristique sont conservés tels quels à l’envoi. Les changements sont tracés dans le journal du service.</p></div>
+                <p class="note" data-i18n="note.seuils">Chaque heuristique peut être activée ou non et son score ajusté (0 à 100). Les autres paramètres de l’heuristique sont conservés tels quels à l’envoi. Les changements sont tracés dans le journal du service.</p></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/sensor/gsm';
@@ -223,21 +226,21 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.action", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (typeof d === 'string' && d) return d;
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable");
         }
         function quand(ts) {
             if (ts === null || ts === undefined || ts === '' || ts === 0) return '—';
             const d = new Date(ts < 1e12 ? ts * 1000 : ts);
             if (isNaN(d)) return '—';
             const s = Math.round((Date.now() - d.getTime()) / 1000);
-            if (s >= 0 && s < 90) return 'il y a ' + s + ' s';
-            if (s >= 0 && s < 5400) return 'il y a ' + Math.round(s / 60) + ' min';
-            return d.toLocaleString('fr-FR');
+            if (s >= 0 && s < 90) return T("age.s", "il y a {n} s", {n: s});
+            if (s >= 0 && s < 5400) return T("age.min", "il y a {n} min", {n: Math.round(s / 60)});
+            return d.toLocaleString(LOCALE());
         }
-        function heure(ts) { if (!ts) return '—'; const d = new Date(ts < 1e12 ? ts * 1000 : ts); return isNaN(d) ? '—' : d.toLocaleTimeString('fr-FR'); }
+        function heure(ts) { if (!ts) return '—'; const d = new Date(ts < 1e12 ? ts * 1000 : ts); return isNaN(d) ? '—' : d.toLocaleTimeString(LOCALE()); }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function ligneVide(tb, n, msg) { const tr = el('tr'); const td = el('td', 'vide', msg); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
         function cellule(tr, txt, cls) { const td = el('td', cls || '', txt); tr.appendChild(td); return td; }
@@ -253,8 +256,8 @@
             if (!CONFIRM) { annoncer(); return; }
             const z = $(CONFIRM.zone); z.hidden = false;
             z.appendChild(el('span', '', CONFIRM.libelle + ' ?'));
-            z.appendChild(btn('Confirmer', 'danger', () => { const f = CONFIRM.fn; CONFIRM = null; rendreConfirmation(); f(); }));
-            z.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendreConfirmation(); }));
+            z.appendChild(btn(T("bouton.confirmer", "Confirmer"), 'danger', () => { const f = CONFIRM.fn; CONFIRM = null; rendreConfirmation(); f(); }));
+            z.appendChild(btn(T("bouton.annuler", "Annuler"), '', () => { CONFIRM = null; rendreConfirmation(); }));
             annoncer();
         }
 
@@ -301,7 +304,7 @@
             SWEEP = job && !['stopped', 'cancelled', 'failed'].includes(job.state) ? job : null;
             const ko = tous.every(r => r.e) && SESSION_OK;
             $('erreur').hidden = !ko;
-            if (ko) $('erreur').textContent = 'Impossible de lire la sentinelle (service arrêté ou injoignable).';
+            if (ko) $('erreur').textContent = T("erreur.lecture", "Impossible de lire la sentinelle (service arrêté ou injoignable).");
             rendre();
         }
         async function chargerSeuils() {
@@ -316,9 +319,9 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!GSM && !RDS && !ALERTES) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { const recent = ALERTES && ALERTES.length && ALERTES[0].score >= 70; etat.className = 'actif' + (recent ? ' hors' : ''); etat.textContent = recent ? 'ALERTE ÉLEVÉE RÉCENTE' : 'CAPTEUR EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!GSM && !RDS && !ALERTES) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else { const recent = ALERTES && ALERTES.length && ALERTES[0].score >= 70; etat.className = 'actif' + (recent ? ' hors' : ''); etat.textContent = recent ? T("etat.alerte", "ALERTE ÉLEVÉE RÉCENTE") : T("etat.en_ligne", "CAPTEUR EN LIGNE"); }
             // Tuiles
             $('tAlertes').textContent = ALERTES ? ALERTES.length : '—';
             const smax = ALERTES && ALERTES.length ? Math.max.apply(null, ALERTES.map(a => Number(a.score) || 0)) : null;
@@ -328,24 +331,24 @@
             $('sDerniere').textContent = ALERTES && ALERTES.length ? heure(ALERTES[0].ts) : ' ';
             $('tTel').textContent = TEL ? TEL.length : '—';
             const g = GSM;
-            $('tGsm').textContent = g ? (g.running ? 'EN COURS' : 'ARRÊTÉ') : '—';
+            $('tGsm').textContent = g ? (g.running ? T("tuile.en_cours", "EN COURS") : T("tuile.arrete", "ARRÊTÉ")) : '—';
             $('cGsm').className = 'tuile ' + (g ? (g.running ? 'ok' : 'cy') : 'cy');
             $('sGsm').textContent = g && g.running ? tiret(g.freq) : ' ';
             const r = RDS;
-            $('tRds').textContent = r ? (r.running ? 'EN COURS' : 'ARRÊTÉ') : '—';
+            $('tRds').textContent = r ? (r.running ? T("tuile.en_cours", "EN COURS") : T("tuile.arrete", "ARRÊTÉ")) : '—';
             $('cRds').className = 'tuile ' + (r && r.running ? 'ok' : 'cy');
             $('sRds').textContent = r && r.running ? tiret(r.freq) : ' ';
             rendreAlertes(); rendreTel(); rendreGsm(); rendreFm(); rendreRef(); rendreSeuils();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
             annoncer();
         }
 
         function rendreAlertes() {
             const tb = $('bAlertes'); tb.replaceChildren();
-            $('nAlertes').textContent = ALERTES && ALERTES.length ? ALERTES.length + ' alerte' + (ALERTES.length > 1 ? 's' : '') : '';
-            if (!ALERTES || !ALERTES.length) { ligneVide(tb, 6, ALERTES ? 'Aucune alerte dans l’historique' : '—'); return; }
+            $('nAlertes').textContent = ALERTES && ALERTES.length ? (ALERTES.length > 1 ? T("n.alertes.p", "{n} alertes", {n: ALERTES.length}) : T("n.alertes.s", "{n} alerte", {n: ALERTES.length})) : '';
+            if (!ALERTES || !ALERTES.length) { ligneVide(tb, 6, ALERTES ? T("vide.alertes", "Aucune alerte dans l’historique") : '—'); return; }
             ALERTES.forEach(a => {
-                const tr = el('tr'); const hd = cellule(tr, quand(a.ts)); hd.title = a.ts ? new Date(a.ts < 1e12 ? a.ts * 1000 : a.ts).toLocaleString('fr-FR') : ''; cellule(tr, tiret(a.cell_id), 'mono'); cellule(tr, tiret(a.arfcn));
+                const tr = el('tr'); const hd = cellule(tr, quand(a.ts)); hd.title = a.ts ? new Date(a.ts < 1e12 ? a.ts * 1000 : a.ts).toLocaleString(LOCALE()) : ''; cellule(tr, tiret(a.cell_id), 'mono'); cellule(tr, tiret(a.arfcn));
                 const s = el('td'); s.appendChild(pastille(classeScore(Number(a.score) || 0), tiret(a.score))); tr.appendChild(s);
                 cellule(tr, tiret(a.reason));
                 const c = el('td'); if (a.trusted_label) c.appendChild(pastille('ok', a.trusted_label)); else c.textContent = '—'; tr.appendChild(c);
@@ -354,26 +357,26 @@
         }
         function rendreTel() {
             const tb = $('bTel'); tb.replaceChildren();
-            $('nTel').textContent = TEL && TEL.length ? TEL.length + ' téléphone' + (TEL.length > 1 ? 's' : '') : '';
-            if (!TEL || !TEL.length) { ligneVide(tb, 4, TEL ? 'Aucun téléphone de confiance — « + Ajouter un téléphone » pour en enregistrer un' : '—'); return; }
+            $('nTel').textContent = TEL && TEL.length ? (TEL.length > 1 ? T("n.tel.p", "{n} téléphones", {n: TEL.length}) : T("n.tel.s", "{n} téléphone", {n: TEL.length})) : '';
+            if (!TEL || !TEL.length) { ligneVide(tb, 4, TEL ? T("vide.tel", "Aucun téléphone de confiance — « + Ajouter un téléphone » pour en enregistrer un") : '—'); return; }
             TEL.forEach(p => {
                 const tr = el('tr'); const id = el('td', 'mono', String(p.id || '').slice(0, 8)); id.title = String(p.id || ''); tr.appendChild(id);
                 cellule(tr, tiret(p.label)); cellule(tr, quand(p.added_at));
-                const act = el('td', 'act'); act.appendChild(btn('Supprimer', 'danger', () => demander('cTel', 'Supprimer le téléphone ' + String(p.id || '').slice(0, 8), () => supprimerTel(p.id)))); tr.appendChild(act);
+                const act = el('td', 'act'); act.appendChild(btn(T("bouton.supprimer", "Supprimer"), 'danger', () => demander('cTel', T("conf.tel", "Supprimer le téléphone {id}", {id: String(p.id || '').slice(0, 8)}), () => supprimerTel(p.id)))); tr.appendChild(act);
                 tb.appendChild(tr);
             });
         }
         function rendreGsm() {
             const g = GSM;
-            $('kGEtat').textContent = g ? (g.running ? 'En cours' : 'Arrêté') : '—';
+            $('kGEtat').textContent = g ? (g.running ? T("kv.en_cours", "En cours") : T("kv.arrete", "Arrêté")) : '—';
             $('kGFreq').textContent = g ? tiret(g.freq) : '—'; $('kGPid').textContent = g ? tiret(g.pid) : '—';
             $('kGDebut').textContent = g && g.started_at ? heure(g.started_at) : '—';
-            $('gsmErr').textContent = g && g.stderr_tail ? String(g.stderr_tail) : '(aucune sortie)';
+            $('gsmErr').textContent = g && g.stderr_tail ? String(g.stderr_tail) : T("sortie.aucune", "(aucune sortie)");
             $('gsmStart').disabled = !!(g && g.running); $('gsmStop').disabled = !(g && g.running);
-            $('nObs').textContent = OBS && OBS.length ? OBS.length + ' cellule' + (OBS.length > 1 ? 's' : '') : '';
+            $('nObs').textContent = OBS && OBS.length ? (OBS.length > 1 ? T("n.cellules.p", "{n} cellules", {n: OBS.length}) : T("n.cellules.s", "{n} cellule", {n: OBS.length})) : '';
             $('nGsm').textContent = '';
             const tb = $('bObs'); tb.replaceChildren();
-            if (!OBS || !OBS.length) { ligneVide(tb, 9, OBS ? 'Aucune observation — démarrer un balayage' : '—'); return; }
+            if (!OBS || !OBS.length) { ligneVide(tb, 9, OBS ? T("vide.obs", "Aucune observation — démarrer un balayage") : '—'); return; }
             OBS.forEach(s => {
                 const tr = el('tr'); cellule(tr, tiret(s.cell_id), 'mono'); cellule(tr, tiret(s.arfcn)); cellule(tr, tiret(s.mcc)); cellule(tr, tiret(s.mnc)); cellule(tr, tiret(s.lac)); cellule(tr, tiret(s.ci));
                 cellule(tr, quand(s.first_seen)); cellule(tr, quand(s.last_seen)); cellule(tr, tiret(s.sighting_count)); tb.appendChild(tr);
@@ -381,7 +384,7 @@
         }
         function rendreFm() {
             const r = RDS;
-            $('kFEtat').textContent = r ? (r.running ? 'En cours' : 'Arrêté') : '—'; $('kFFreq').textContent = r ? tiret(r.freq) : '—';
+            $('kFEtat').textContent = r ? (r.running ? T("kv.en_cours", "En cours") : T("kv.arrete", "Arrêté")) : '—'; $('kFFreq').textContent = r ? tiret(r.freq) : '—';
             $('kFTrames').textContent = r && typeof r.frames === 'number' ? r.frames : '—'; $('kFPi').textContent = r ? tiret(r.last_pi) : '—'; $('kFPs').textContent = r ? tiret(r.last_ps) : '—';
             $('fmStart').disabled = !!(r && r.running); $('fmStop').disabled = !(r && r.running);
             const sw = SWEEP;
@@ -394,18 +397,18 @@
             }
             $('fmSweep').disabled = !!sw; $('fmAnnule').disabled = !sw;
             $('nFm').textContent = '';
-            $('nSta').textContent = STATIONS && STATIONS.length ? STATIONS.length + ' station' + (STATIONS.length > 1 ? 's' : '') : '';
+            $('nSta').textContent = STATIONS && STATIONS.length ? (STATIONS.length > 1 ? T("n.stations.p", "{n} stations", {n: STATIONS.length}) : T("n.stations.s", "{n} station", {n: STATIONS.length})) : '';
             const tb = $('bSta'); tb.replaceChildren();
-            if (!STATIONS || !STATIONS.length) { ligneVide(tb, 8, STATIONS ? 'Aucune station — lancer un balayage ou une réception' : '—'); return; }
+            if (!STATIONS || !STATIONS.length) { ligneVide(tb, 8, STATIONS ? T("vide.sta", "Aucune station — lancer un balayage ou une réception") : '—'); return; }
             STATIONS.forEach(s => {
                 const tr = el('tr'); cellule(tr, tiret(s.pi), 'mono'); cellule(tr, tiret(s.ps)); cellule(tr, tiret(s.rt)); cellule(tr, tiret(s.pty));
                 cellule(tr, [s.tp ? 'TP' : '', s.ta ? 'TA' : ''].filter(Boolean).join(' / ') || '—'); cellule(tr, tiret(s.freq)); cellule(tr, tiret(s.count)); cellule(tr, quand(s.last_seen)); tb.appendChild(tr);
             });
         }
         function rendreRef() {
-            $('nRef').textContent = REF && REF.length ? REF.length + ' cellule' + (REF.length > 1 ? 's' : '') : '';
+            $('nRef').textContent = REF && REF.length ? (REF.length > 1 ? T("n.cellules.p", "{n} cellules", {n: REF.length}) : T("n.cellules.s", "{n} cellule", {n: REF.length})) : '';
             const tb = $('bRef'); tb.replaceChildren();
-            if (!REF || !REF.length) { ligneVide(tb, 8, REF ? 'Aucune référence — lancer un balayage puis « Apprendre »' : '—'); return; }
+            if (!REF || !REF.length) { ligneVide(tb, 8, REF ? T("vide.ref", "Aucune référence — lancer un balayage puis « Apprendre »") : '—'); return; }
             REF.forEach(c => {
                 const tr = el('tr'); cellule(tr, tiret(c.cell_id), 'mono'); cellule(tr, tiret(c.mcc)); cellule(tr, tiret(c.mnc)); cellule(tr, tiret(c.lac)); cellule(tr, tiret(c.arfcn));
                 cellule(tr, tiret(c.cipher_a5)); cellule(tr, tiret(c.learn_count)); cellule(tr, quand(c.last_learned)); tb.appendChild(tr);
@@ -417,17 +420,17 @@
             if (grille.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // pas de rendu pendant la saisie
             grille.replaceChildren();
             const noms = SEUILS ? Object.keys(SEUILS).sort() : [];
-            $('nSeuils').textContent = noms.length ? noms.length + ' heuristique' + (noms.length > 1 ? 's' : '') : '';
-            if (!noms.length) { grille.appendChild(el('div', 'vide', SEUILS ? 'Aucune heuristique définie' : '—')); return; }
+            $('nSeuils').textContent = noms.length ? (noms.length > 1 ? T("n.heuristiques.p", "{n} heuristiques", {n: noms.length}) : T("n.heuristiques.s", "{n} heuristique", {n: noms.length})) : '';
+            if (!noms.length) { grille.appendChild(el('div', 'vide', SEUILS ? T("vide.seuils", "Aucune heuristique définie") : '—')); return; }
             noms.forEach(nom => {
                 const t = ETAT_SEUILS[nom] || {};
                 const ligne = el('div', 'seuil'); ligne.appendChild(el('b', 'mono', nom));
                 const l1 = el('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!t.enabled;
-                c.addEventListener('change', () => { ETAT_SEUILS[nom].enabled = c.checked; }); l1.appendChild(c); l1.appendChild(document.createTextNode('activée')); ligne.appendChild(l1);
-                const l2 = el('label', '', 'score '); const n = document.createElement('input'); n.type = 'number'; n.min = '0'; n.max = '100'; n.step = '1'; n.value = String(bornerScore(t.score));
+                c.addEventListener('change', () => { ETAT_SEUILS[nom].enabled = c.checked; }); l1.appendChild(c); l1.appendChild(document.createTextNode(T("seuil.active", "activée"))); ligne.appendChild(l1);
+                const l2 = el('label', '', T("seuil.score", "score ")); const n = document.createElement('input'); n.type = 'number'; n.min = '0'; n.max = '100'; n.step = '1'; n.value = String(bornerScore(t.score));
                 n.addEventListener('change', () => { const v = bornerScore(n.value); n.value = String(v); ETAT_SEUILS[nom].score = v; }); l2.appendChild(n); ligne.appendChild(l2);
                 const autres = Object.keys(t).filter(k => k !== 'enabled' && k !== 'score');
-                if (autres.length) ligne.appendChild(el('small', '', 'Conservés : ' + autres.map(k => k + ' = ' + t[k]).join(', ')));
+                if (autres.length) ligne.appendChild(el('small', '', T("seuil.conserves", "Conservés : {liste}", {liste: autres.map(k => k + ' = ' + t[k]).join(', ')})));
                 grille.appendChild(ligne);
             });
         }
@@ -435,27 +438,27 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function supprimerTel(id) {
             const r = await ecrire('DELETE', '/trusted/' + encodeURIComponent(id));
-            if (r.ok) { retour('rTel', true, 'Téléphone retiré.'); charger(); } else retour('rTel', false, 'Suppression impossible : ' + detail(r));
+            if (r.ok) { retour('rTel', true, T("ok.tel_retire", "Téléphone retiré.")); charger(); } else retour('rTel', false, T("ko.suppr", "Suppression impossible : {d}", {d: detail(r)}));
         }
         $('fTel').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target; const imsi = f.imsi.value.trim(), label = f.label.value.trim();
             if (!imsi || !label) return;
             const r = await ecrire('POST', '/trusted', { imsi: imsi, label: label });
-            if (r.ok) { f.reset(); f.hidden = true; retour('rTel', true, 'Téléphone de confiance ajouté.'); charger(); } else retour('rTel', false, 'Ajout impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('rTel', true, T("ok.tel_ajoute", "Téléphone de confiance ajouté.")); charger(); } else retour('rTel', false, T("ko.ajout", "Ajout impossible : {d}", {d: detail(r)}));
         });
         $('testAlerte').addEventListener('click', async () => {
             const r = await ecrire('POST', '/alerts/test', {});
-            if (r.ok) { retour('rAlertes', true, 'Alerte de test émise (id ' + tiret(r.data && r.data.id) + ').'); charger(); } else retour('rAlertes', false, 'Test impossible : ' + detail(r));
+            if (r.ok) { retour('rAlertes', true, T("ok.test", "Alerte de test émise (id {id}).", {id: tiret(r.data && r.data.id)})); charger(); } else retour('rAlertes', false, T("ko.test", "Test impossible : {d}", {d: detail(r)}));
         });
         $('fGsm').addEventListener('submit', async ev => {
             ev.preventDefault(); const freq = ev.target.freq.value.trim();
             if (!freq) { retour('rGsm', false, 'Saisir une fréquence (ex. 925.4M).'); return; }
             const r = await ecrire('POST', '/scan/start', { freq: freq });
-            if (r.ok) { retour('rGsm', true, 'Balayage démarré sur ' + freq + '.'); charger(); } else { retour('rGsm', false, 'Démarrage impossible : ' + detail(r)); charger(); }
+            if (r.ok) { retour('rGsm', true, T("ok.gsm_demarre", "Balayage démarré sur {f}.", {f: freq})); charger(); } else { retour('rGsm', false, T("ko.demarrage", "Démarrage impossible : {d}", {d: detail(r)})); charger(); }
         });
         $('gsmStop').addEventListener('click', () => demander('cGsmC', 'Arrêter le balayage GSM (la détection est suspendue)', async () => {
             const r = await ecrire('POST', '/scan/stop', {});
-            if (r.ok) { retour('rGsm', true, 'Balayage arrêté.'); charger(); } else { retour('rGsm', false, 'Arrêt impossible : ' + detail(r)); charger(); }
+            if (r.ok) { retour('rGsm', true, T("ok.gsm_arrete", "Balayage arrêté.")); charger(); } else { retour('rGsm', false, T("ko.arret", "Arrêt impossible : {d}", {d: detail(r)})); charger(); }
         }));
         $('fFm').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target; const freq = f.freq.value.trim();
@@ -465,32 +468,32 @@
             if (gain) corps.gain = Number(gain);
             if ((ppm && !Number.isFinite(corps.ppm)) || (gain && !Number.isFinite(corps.gain))) { retour('rFm', false, 'PPM et gain doivent être numériques.'); return; }
             const r = await ecrire('POST', '/rds/start', corps);
-            if (r.ok) { retour('rFm', true, 'Réception RDS démarrée sur ' + freq + '.'); charger(); } else { retour('rFm', false, 'Démarrage impossible : ' + detail(r)); charger(); }
+            if (r.ok) { retour('rFm', true, T("ok.rds_demarre", "Réception RDS démarrée sur {f}.", {f: freq})); charger(); } else { retour('rFm', false, T("ko.demarrage", "Démarrage impossible : {d}", {d: detail(r)})); charger(); }
         });
         $('fmStop').addEventListener('click', async () => {
             const r = await ecrire('POST', '/rds/stop', {});
-            if (r.ok) { retour('rFm', true, 'Réception RDS arrêtée.'); charger(); } else { retour('rFm', false, 'Arrêt impossible : ' + detail(r)); charger(); }
+            if (r.ok) { retour('rFm', true, T("ok.rds_arrete", "Réception RDS arrêtée.")); charger(); } else { retour('rFm', false, T("ko.arret", "Arrêt impossible : {d}", {d: detail(r)})); charger(); }
         });
         $('fmSweep').addEventListener('click', async () => {
             const r = await ecrire('POST', '/rds/sweep', {});
-            if (r.ok) { retour('rFm', true, 'Balayage FM lancé.'); charger(); } else retour('rFm', false, 'Lancement impossible : ' + detail(r));
+            if (r.ok) { retour('rFm', true, T("ok.fm_lance", "Balayage FM lancé.")); charger(); } else retour('rFm', false, T("ko.lancement", "Lancement impossible : {d}", {d: detail(r)}));
         });
         $('fmAnnule').addEventListener('click', async () => {
             if (!SWEEP || !SWEEP.id) return;
             const r = await ecrire('POST', '/rds/sweep/jobs/' + encodeURIComponent(SWEEP.id) + '/cancel', {});
-            if (r.ok) { retour('rFm', true, 'Balayage annulé.'); charger(); } else retour('rFm', false, 'Annulation impossible : ' + detail(r));
+            if (r.ok) { retour('rFm', true, T("ok.fm_annule", "Balayage annulé.")); charger(); } else retour('rFm', false, T("ko.annulation", "Annulation impossible : {d}", {d: detail(r)}));
         });
         $('apprend').addEventListener('click', () => demander('cRef', 'Accepter comme normale toute cellule observée pendant 5 minutes', async () => {
             const r = await ecrire('POST', '/baseline/learn', { sweep_seconds: 300 });
-            if (r.ok) { retour('rRef', true, 'Mode apprentissage armé pour 5 minutes : la table se met à jour toutes les 15 s.'); charger(); } else retour('rRef', false, 'Apprentissage impossible : ' + detail(r));
+            if (r.ok) { retour('rRef', true, T("ok.apprendre", "Mode apprentissage armé pour 5 minutes : la table se met à jour toutes les 15 s.")); charger(); } else retour('rRef', false, T("ko.apprendre", "Apprentissage impossible : {d}", {d: detail(r)}));
         }));
-        $('appliquer').addEventListener('click', () => demander('cSeuils', 'Appliquer les nouveaux réglages de score (cela change la sensibilité de la détection)', async () => {
+        $('appliquer').addEventListener('click', () => demander('cSeuils', T("conf.seuils", "Appliquer les nouveaux réglages de score (cela change la sensibilité de la détection)"), async () => {
             Object.keys(ETAT_SEUILS).forEach(n => { if ('score' in ETAT_SEUILS[n]) ETAT_SEUILS[n].score = bornerScore(ETAT_SEUILS[n].score); });
             const r = await ecrire('POST', '/scoring/thresholds', ETAT_SEUILS);
             if (r.ok && r.data) {
                 const th = r.data.thresholds || r.data; SEUILS = th; ETAT_SEUILS = {}; Object.keys(th).forEach(n => { ETAT_SEUILS[n] = Object.assign({}, th[n] || {}); });
-                retour('rSeuils', true, 'Réglages de score appliqués.'); rendre();
-            } else retour('rSeuils', false, 'Enregistrement impossible : ' + detail(r));
+                retour('rSeuils', true, T("ok.seuils", "Réglages de score appliqués.")); rendre();
+            } else retour('rSeuils', false, T("ko.enreg", "Enregistrement impossible : {d}", {d: detail(r)}));
         }));
 
         $('addTel').addEventListener('click', () => { $('fTel').hidden = !$('fTel').hidden; annoncer(); });
@@ -500,7 +503,7 @@
 
         // ----- Bip sonore (synthèse Web Audio, aucun fichier) -----
         let AUDIO = null;
-        function majBip() { $('son').setAttribute('aria-pressed', String(!MUET)); $('son').textContent = MUET ? 'Bip : coupé' : 'Bip : activé'; }
+        function majBip() { $('son').setAttribute('aria-pressed', String(!MUET)); $('son').textContent = MUET ? T("bip.coupe", "Bip : coupé") : T("bip.active", "Bip : activé"); }
         function bip() {
             if (MUET || DEMO) return;
             try {
@@ -539,7 +542,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("sentinelle").catch(() => {}) : Promise.resolve()).then(() => { majBip(); charger(); });
         // Pas d'actualisation onglet masqué, pendant une saisie ou une confirmation ouverte.
         setInterval(() => {
             const saisie = !$('fTel').hidden || (document.activeElement && document.activeElement.tagName === 'INPUT');

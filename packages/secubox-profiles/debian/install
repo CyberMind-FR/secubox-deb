@@ -8,6 +8,7 @@ sbin/secubox-profilectl usr/sbin/
 sbin/secubox-wakectl   usr/sbin/
 www/profiles/index.html usr/share/secubox/www/profiles/
 www/profiles/comparatif.html usr/share/secubox/www/profiles/
+www/profiles/i18n/*.json usr/share/secubox/www/profiles/i18n/
 menu.d/11-profiles.json usr/share/secubox/menu.d/
 nginx/profiles.conf    etc/nginx/secubox-routes.d/
 templates/waking.html  usr/share/secubox/www/waking/

@@ -267,7 +267,7 @@ def test_la_hauteur_est_annoncee_a_l_hote(navigateur):
 # ── statiques ────────────────────────────────────────────────────────────────────────────────────────────
 def test_page_autonome_aurora_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in HTML
-    assert re.findall(r'<script src="([^"]+)"', HTML) == ["/shared/sidebar.js"]
+    assert re.findall(r'<script src="([^"]+)"', HTML) == ["/shared/i18n.js", "/shared/sidebar.js"]
     assert re.findall(r'<link[^>]+href="([^"]+)"', HTML) == ["/shared/sidebar-light.css"]
     assert "hybrid-dark" not in HTML and "hybrid-skin" not in HTML and "fonts.googleapis" not in HTML and "Courier" not in HTML
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "Math.random"):

@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Freebox</title>
+    <title data-i18n="titre">SecuBox — Freebox</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -93,121 +94,121 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="9" width="14" height="9" rx="2"/><path d="M8.5 6.5a5 5 0 0 1 7 0M10.3 8.2a2.4 2.4 0 0 1 3.4 0"/><path d="M9 14h.01M12 14h.01M15 14h.01"/></svg>
-                <div><h1>Freebox</h1><small id="sous">Connecteur de l’API Freebox OS</small></div>
+                <div><h1>Freebox</h1><small id="sous" data-i18n="sous_titre">Connecteur de l’API Freebox OS</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cLigne" title="État de la connexion Internet de la Freebox (lecture de /connexion)."><span class="l">Connexion Internet</span><span class="v" id="tLigne">—</span><span class="s" id="sLigne">média</span></div>
-            <div class="tuile cy" title="Appareils actifs parmi ceux que la Freebox connaît (lecture de /appareils)."><span class="l">Appareils actifs</span><span class="v" id="tAppareils">—</span><span class="s" id="sAppareils">sur — connus</span></div>
-            <div class="tuile cy" title="Débit descendant maximal annoncé par la Freebox pour la ligne. Ce n’est pas un débit mesuré."><span class="l">Débit max descendant</span><span class="v" id="tDown">—</span><span class="s">Mb/s, valeur de la ligne</span></div>
-            <div class="tuile cy" title="Débit montant maximal annoncé par la Freebox pour la ligne. Ce n’est pas un débit mesuré."><span class="l">Débit max montant</span><span class="v" id="tUp">—</span><span class="s">Mb/s, valeur de la ligne</span></div>
-            <div class="tuile" id="cPf" title="Pare-feu IPv6 de la Freebox : bloque les connexions entrantes IPv6 vers les appareils du réseau."><span class="l">Pare-feu IPv6</span><span class="v" id="tPf">—</span><span class="s">connexions entrantes</span></div>
-            <div class="tuile" id="cRedir" title="Redirections de ports IPv4 configurées sur la Freebox. Sensible = ouverture d’un service d’accès à distance, de partage ou de base de données."><span class="l">Redirections</span><span class="v" id="tRedir">—</span><span class="s" id="sRedir">ports ouverts</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile cy" id="cLigne" title="État de la connexion Internet de la Freebox (lecture de /connexion)." data-i18n-attr="title:tuile.ligne.aide"><span class="l" data-i18n="tuile.ligne">Connexion Internet</span><span class="v" id="tLigne">—</span><span class="s" id="sLigne" data-i18n="tuile.ligne.s">média</span></div>
+            <div class="tuile cy" title="Appareils actifs parmi ceux que la Freebox connaît (lecture de /appareils)." data-i18n-attr="title:tuile.appareils.aide"><span class="l" data-i18n="tuile.appareils">Appareils actifs</span><span class="v" id="tAppareils">—</span><span class="s" id="sAppareils" data-i18n="tuile.appareils.s">sur — connus</span></div>
+            <div class="tuile cy" title="Débit descendant maximal annoncé par la Freebox pour la ligne. Ce n’est pas un débit mesuré." data-i18n-attr="title:tuile.down.aide"><span class="l" data-i18n="tuile.down">Débit max descendant</span><span class="v" id="tDown">—</span><span class="s" data-i18n="tuile.debit.s">Mb/s, valeur de la ligne</span></div>
+            <div class="tuile cy" title="Débit montant maximal annoncé par la Freebox pour la ligne. Ce n’est pas un débit mesuré." data-i18n-attr="title:tuile.up.aide"><span class="l" data-i18n="tuile.up">Débit max montant</span><span class="v" id="tUp">—</span><span class="s" data-i18n="tuile.debit.s">Mb/s, valeur de la ligne</span></div>
+            <div class="tuile" id="cPf" title="Pare-feu IPv6 de la Freebox : bloque les connexions entrantes IPv6 vers les appareils du réseau." data-i18n-attr="title:tuile.pf.aide"><span class="l" data-i18n="tuile.pf">Pare-feu IPv6</span><span class="v" id="tPf">—</span><span class="s" data-i18n="tuile.pf.s">connexions entrantes</span></div>
+            <div class="tuile" id="cRedir" title="Redirections de ports IPv4 configurées sur la Freebox. Sensible = ouverture d’un service d’accès à distance, de partage ou de base de données." data-i18n-attr="title:tuile.redir.aide"><span class="l" data-i18n="tuile.redir">Redirections</span><span class="v" id="tRedir">—</span><span class="s" id="sRedir" data-i18n="tuile.redir.s">ports ouverts</span></div>
         </section>
 
         <section class="confirme" id="confirme" role="alertdialog" aria-labelledby="confTitre" hidden>
-            <h3 id="confTitre">Confirmer</h3>
+            <h3 id="confTitre" data-i18n="conf.titre">Confirmer</h3>
             <div id="confCorps"></div>
-            <div class="actions"><button class="btn danger" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
+            <div class="actions"><button class="btn danger" id="confOui" type="button" data-i18n="conf.oui">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="conf.non">Annuler</button></div>
         </section>
 
         <div id="retour" class="retour" hidden role="status"></div>
 
-        <div class="onglets" role="tablist" aria-label="Sections de la Freebox">
-            <button type="button" role="tab" id="o-appareils" data-tab="appareils" aria-selected="true" aria-controls="t-appareils">Appareils</button>
-            <button type="button" role="tab" id="o-connexion" data-tab="connexion" aria-selected="false" aria-controls="t-connexion">Connexion</button>
-            <button type="button" role="tab" id="o-pare-feu" data-tab="pare-feu" aria-selected="false" aria-controls="t-pare-feu">Pare-feu IPv6</button>
-            <button type="button" role="tab" id="o-redirections" data-tab="redirections" aria-selected="false" aria-controls="t-redirections">Redirections</button>
-            <button type="button" role="tab" id="o-autoconfig" data-tab="autoconfig" aria-selected="false" aria-controls="t-autoconfig">Auto-config</button>
-            <button type="button" role="tab" id="o-dns" data-tab="dns" aria-selected="false" aria-controls="t-dns">DNS du réseau</button>
+        <div class="onglets" role="tablist" aria-label="Sections de la Freebox" data-i18n-attr="aria-label:onglets.aria">
+            <button type="button" role="tab" id="o-appareils" data-tab="appareils" aria-selected="true" aria-controls="t-appareils" data-i18n="onglet.appareils">Appareils</button>
+            <button type="button" role="tab" id="o-connexion" data-tab="connexion" aria-selected="false" aria-controls="t-connexion" data-i18n="onglet.connexion">Connexion</button>
+            <button type="button" role="tab" id="o-pare-feu" data-tab="pare-feu" aria-selected="false" aria-controls="t-pare-feu" data-i18n="onglet.pare-feu">Pare-feu IPv6</button>
+            <button type="button" role="tab" id="o-redirections" data-tab="redirections" aria-selected="false" aria-controls="t-redirections" data-i18n="onglet.redirections">Redirections</button>
+            <button type="button" role="tab" id="o-autoconfig" data-tab="autoconfig" aria-selected="false" aria-controls="t-autoconfig" data-i18n="onglet.autoconfig">Auto-config</button>
+            <button type="button" role="tab" id="o-dns" data-tab="dns" aria-selected="false" aria-controls="t-dns" data-i18n="onglet.dns">DNS du réseau</button>
         </div>
 
         <section id="t-appareils" role="tabpanel" aria-labelledby="o-appareils" class="grille">
-            <div class="pan"><h3>Appareils <i id="nApp"></i></h3>
-                <input class="recherche" id="rechApp" type="search" placeholder="Filtrer (nom, fabricant, adresse)" aria-label="Filtrer les appareils">
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Type</th><th>Fabricant</th><th>IPv4</th><th>IPv6 public</th><th>MAC (fin)</th><th>État</th></tr></thead><tbody id="bApp"></tbody></table></div>
-                <p class="note">Adresse MAC tronquée à ses trois derniers octets. L’état est l’activité signalée par la Freebox.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.appareils">Appareils</span> <i id="nApp"></i></h3>
+                <input class="recherche" id="rechApp" type="search" placeholder="Filtrer (nom, fabricant, adresse)" aria-label="Filtrer les appareils" data-i18n-attr="placeholder:filtre.aide;aria-label:filtre.aria">
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.type">Type</th><th data-i18n="col.fabricant">Fabricant</th><th>IPv4</th><th data-i18n="col.ipv6_public">IPv6 public</th><th data-i18n="col.mac">MAC (fin)</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bApp"></tbody></table></div>
+                <p class="note" data-i18n="note.mac">Adresse MAC tronquée à ses trois derniers octets. L’état est l’activité signalée par la Freebox.</p></div>
         </section>
 
         <section id="t-connexion" role="tabpanel" aria-labelledby="o-connexion" class="grille deux" hidden>
-            <div class="pan"><h3>Ligne Internet</h3>
-                <dl class="kv"><dt>État</dt><dd id="cEtat">—</dd><dt>Média</dt><dd id="cMedia">—</dd><dt>IPv4 publique</dt><dd class="mono" id="cV4">—</dd><dt>IPv6</dt><dd class="mono" id="cV6">—</dd>
-                <dt>Débit max ↓</dt><dd id="cDown">—</dd><dt>Débit max ↑</dt><dd id="cUp">—</dd></dl></div>
+            <div class="pan"><h3 data-i18n="pan.ligne">Ligne Internet</h3>
+                <dl class="kv"><dt data-i18n="kv.etat">État</dt><dd id="cEtat">—</dd><dt data-i18n="kv.media">Média</dt><dd id="cMedia">—</dd><dt data-i18n="kv.v4">IPv4 publique</dt><dd class="mono" id="cV4">—</dd><dt>IPv6</dt><dd class="mono" id="cV6">—</dd>
+                <dt data-i18n="kv.down">Débit max ↓</dt><dd id="cDown">—</dd><dt data-i18n="kv.up">Débit max ↑</dt><dd id="cUp">—</dd></dl></div>
             <div class="pan"><h3>IPv6</h3>
-                <dl class="kv"><dt>IPv6</dt><dd id="cV6Actif">—</dd><dt>Pare-feu IPv6</dt><dd id="cPfActif">—</dd><dt>Préfixes délégués</dt><dd class="mono" id="cPrefixes">—</dd></dl>
-                <p class="note">Les débits sont les valeurs maximales annoncées par la Freebox, pas des mesures de trafic.</p></div>
+                <dl class="kv"><dt>IPv6</dt><dd id="cV6Actif">—</dd><dt data-i18n="kv.pf">Pare-feu IPv6</dt><dd id="cPfActif">—</dd><dt data-i18n="kv.prefixes">Préfixes délégués</dt><dd class="mono" id="cPrefixes">—</dd></dl>
+                <p class="note" data-i18n="note.debits">Les débits sont les valeurs maximales annoncées par la Freebox, pas des mesures de trafic.</p></div>
         </section>
 
         <section id="t-pare-feu" role="tabpanel" aria-labelledby="o-pare-feu" class="grille" hidden>
-            <div class="pan"><h3>Pare-feu IPv6 <i id="nExc"></i></h3>
+            <div class="pan"><h3><span data-i18n="pan.pf">Pare-feu IPv6</span> <i id="nExc"></i></h3>
                 <div id="pfEtat" style="font-size:.9rem">—</div>
                 <div class="actions" id="pfAct"></div>
                 <p class="note" id="pfNote"></p>
-                <div class="tab"><table><thead><tr><th>Appareil</th><th>Protocole</th><th>Ports</th><th>Commentaire</th><th>État</th></tr></thead><tbody id="bExc"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.appareil">Appareil</th><th data-i18n="col.protocole">Protocole</th><th data-i18n="col.ports">Ports</th><th data-i18n="col.commentaire">Commentaire</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bExc"></tbody></table></div></div>
         </section>
 
         <section id="t-redirections" role="tabpanel" aria-labelledby="o-redirections" class="grille" hidden>
-            <div class="pan"><h3>Redirections de ports IPv4 <i id="nRed"></i></h3>
-                <p class="note" style="margin:0 0 8px">Configurées sur la Freebox. « Sensible » signale l’ouverture vers Internet d’un service d’accès à distance, de partage de fichiers ou de base de données.</p>
-                <div class="tab"><table><thead><tr><th>Redirection</th><th>Protocole</th><th>Port externe</th><th>Destination</th><th>Source</th><th>État</th><th></th></tr></thead><tbody id="bRed"></tbody></table></div>
-                <h3 style="margin-top:14px">Ajouter une redirection</h3>
-                <p class="note" style="margin:0 0 8px">⚠ Le port externe choisi n’ira plus à la DMZ : il sera envoyé à l’appareil indiqué. Les ports 80 et 443 restent à la DMZ (refusés). Seules les redirections posées ici (commentaire « SecuBox : ») peuvent être retirées depuis SecuBox.</p>
+            <div class="pan"><h3><span data-i18n="pan.redir">Redirections de ports IPv4</span> <i id="nRed"></i></h3>
+                <p class="note" style="margin:0 0 8px" data-i18n="note.redir">Configurées sur la Freebox. « Sensible » signale l’ouverture vers Internet d’un service d’accès à distance, de partage de fichiers ou de base de données.</p>
+                <div class="tab"><table><thead><tr><th data-i18n="col.redirection">Redirection</th><th data-i18n="col.protocole">Protocole</th><th data-i18n="col.port_externe">Port externe</th><th data-i18n="col.destination">Destination</th><th data-i18n="col.source">Source</th><th data-i18n="col.etat">État</th><th></th></tr></thead><tbody id="bRed"></tbody></table></div>
+                <h3 style="margin-top:14px" data-i18n="pan.ajout">Ajouter une redirection</h3>
+                <p class="note" style="margin:0 0 8px" data-i18n="note.ajout">⚠ Le port externe choisi n’ira plus à la DMZ : il sera envoyé à l’appareil indiqué. Les ports 80 et 443 restent à la DMZ (refusés). Seules les redirections posées ici (commentaire « SecuBox : ») peuvent être retirées depuis SecuBox.</p>
                 <form id="fRed" class="actions" autocomplete="off">
-                    <label>Protocole <select id="rProto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></label>
-                    <label>Port externe <input id="rExt" type="number" min="1" max="65535" required style="width:7em"></label>
-                    <label>Adresse du LAN <input id="rIp" type="text" maxlength="15" placeholder="192.168.1.9" required style="width:10em"></label>
-                    <label>Port local <input id="rLoc" type="number" min="1" max="65535" required style="width:7em"></label>
-                    <label>Commentaire <input id="rCom" type="text" maxlength="60" style="width:12em"></label>
-                    <button type="submit" class="btn prim">Ajouter</button>
+                    <label><span data-i18n="form.protocole">Protocole</span> <select id="rProto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></label>
+                    <label><span data-i18n="form.port_externe">Port externe</span> <input id="rExt" type="number" min="1" max="65535" required style="width:7em"></label>
+                    <label><span data-i18n="form.ip">Adresse du LAN</span> <input id="rIp" type="text" maxlength="15" placeholder="192.168.1.9" required style="width:10em"></label>
+                    <label><span data-i18n="form.port_local">Port local</span> <input id="rLoc" type="number" min="1" max="65535" required style="width:7em"></label>
+                    <label><span data-i18n="form.commentaire">Commentaire</span> <input id="rCom" type="text" maxlength="60" style="width:12em"></label>
+                    <button type="submit" class="btn prim" data-i18n="form.ajouter">Ajouter</button>
                 </form></div>
             <div class="pan"><h3>UPnP <i id="nUpnp"></i></h3>
-                <p class="note" style="margin:0 0 8px">L’UPnP laisse les appareils du réseau ouvrir eux-mêmes des ports vers Internet, sans que vous le sachiez.</p>
+                <p class="note" style="margin:0 0 8px" data-i18n="note.upnp">L’UPnP laisse les appareils du réseau ouvrir eux-mêmes des ports vers Internet, sans que vous le sachiez.</p>
                 <div id="upEtat" style="font-size:.9rem">—</div>
                 <div class="actions" id="upAct"></div>
-                <div class="tab" style="margin-top:8px"><table><thead><tr><th>Description</th><th>Protocole</th><th>Port externe</th><th>Destination</th></tr></thead><tbody id="bUpnp"></tbody></table></div></div>
+                <div class="tab" style="margin-top:8px"><table><thead><tr><th data-i18n="col.description">Description</th><th data-i18n="col.protocole">Protocole</th><th data-i18n="col.port_externe">Port externe</th><th data-i18n="col.destination">Destination</th></tr></thead><tbody id="bUpnp"></tbody></table></div></div>
         </section>
 
         <section id="t-autoconfig" role="tabpanel" aria-labelledby="o-autoconfig" class="grille" hidden>
-            <div class="pan"><h3>Configuration recommandée <i id="nAuto"></i></h3>
-                <p class="note" style="margin:0 0 8px">Ce que SecuBox recommande pour la Freebox, comparé à l’état réel. Chaque réglage s’applique séparément, après confirmation ; l’état est relu avant et après, et l’action est journalisée.</p>
-                <div class="tab"><table><thead><tr><th>Réglage</th><th>État</th><th>Actuel</th><th>Cible</th><th>Pourquoi</th><th></th></tr></thead><tbody id="bAuto"></tbody></table></div>
+            <div class="pan"><h3><span data-i18n="pan.auto">Configuration recommandée</span> <i id="nAuto"></i></h3>
+                <p class="note" style="margin:0 0 8px" data-i18n="note.auto">Ce que SecuBox recommande pour la Freebox, comparé à l’état réel. Chaque réglage s’applique séparément, après confirmation ; l’état est relu avant et après, et l’action est journalisée.</p>
+                <div class="tab"><table><thead><tr><th data-i18n="col.reglage">Réglage</th><th data-i18n="col.etat">État</th><th data-i18n="col.actuel">Actuel</th><th data-i18n="col.cible">Cible</th><th data-i18n="col.pourquoi">Pourquoi</th><th></th></tr></thead><tbody id="bAuto"></tbody></table></div>
                 <div class="actions" id="autoAct"></div></div>
         </section>
 
         <section id="t-dns" role="tabpanel" aria-labelledby="o-dns" class="grille" hidden>
-            <div class="pan"><h3>DNS annoncés par la Freebox <i id="nDns"></i></h3>
-                <dl class="kv"><dt>DNS IPv4</dt><dd class="mono" id="dV4">—</dd><dt>DNS IPv6</dt><dd class="mono" id="dV6">—</dd><dt>Contrôle</dt><dd id="dCtl">—</dd></dl>
+            <div class="pan"><h3><span data-i18n="pan.dns">DNS annoncés par la Freebox</span> <i id="nDns"></i></h3>
+                <dl class="kv"><dt>DNS IPv4</dt><dd class="mono" id="dV4">—</dd><dt>DNS IPv6</dt><dd class="mono" id="dV6">—</dd><dt data-i18n="kv.controle">Contrôle</dt><dd id="dCtl">—</dd></dl>
                 <div id="dAlertes"></div>
-                <p class="note">TV Privacy, le blocage publicitaire et les noms internes ne marchent que si les appareils interrogent la box. Pas de DNS secondaire : un appareil l’utiliserait pour contourner le filtrage.</p></div>
-            <div class="pan"><h3>Réglage du contrôle (#3769)</h3>
+                <p class="note" data-i18n="note.dns">TV Privacy, le blocage publicitaire et les noms internes ne marchent que si les appareils interrogent la box. Pas de DNS secondaire : un appareil l’utiliserait pour contourner le filtrage.</p></div>
+            <div class="pan"><h3 data-i18n="pan.reglage">Réglage du contrôle (#3769)</h3>
                 <dl class="kv">
-                    <dt><label for="dActif">Contrôle</label></dt><dd><select id="dActif"><option value="1">Activé (toutes les 15 min)</option><option value="0">Désactivé</option></select></dd>
-                    <dt><label for="dMode">En cas d’écart</label></dt><dd><select id="dMode"><option value="corriger">Corriger automatiquement</option><option value="alerter">Alerter seulement</option></select></dd>
-                    <dt><label for="dAtt4">DNS IPv4 attendu</label></dt><dd><input id="dAtt4" class="recherche" placeholder="auto"> <span class="note" id="dAuto4"></span></dd>
-                    <dt><label for="dAtt6">DNS IPv6 attendu</label></dt><dd><input id="dAtt6" class="recherche" placeholder="auto"> <span class="note" id="dAuto6"></span></dd>
+                    <dt><label for="dActif" data-i18n="kv.controle">Contrôle</label></dt><dd><select id="dActif"><option value="1" data-i18n="dns.opt.actif">Activé (toutes les 15 min)</option><option value="0" data-i18n="dns.opt.inactif">Désactivé</option></select></dd>
+                    <dt><label for="dMode" data-i18n="dns.ecart">En cas d’écart</label></dt><dd><select id="dMode"><option value="corriger" data-i18n="dns.opt.corriger">Corriger automatiquement</option><option value="alerter" data-i18n="dns.opt.alerter">Alerter seulement</option></select></dd>
+                    <dt><label for="dAtt4" data-i18n="dns.att4">DNS IPv4 attendu</label></dt><dd><input id="dAtt4" class="recherche" placeholder="auto"> <span class="note" id="dAuto4"></span></dd>
+                    <dt><label for="dAtt6" data-i18n="dns.att6">DNS IPv6 attendu</label></dt><dd><input id="dAtt6" class="recherche" placeholder="auto"> <span class="note" id="dAuto6"></span></dd>
                 </dl>
-                <p class="note">« auto » suit l’adresse de la box et son IPv6 stable (dns-lan.toml) : un changement de préfixe Free est suivi. La correction n’a jamais lieu vers un serveur qui ne répond pas.</p>
-                <div class="actions"><button class="btn prim" type="button" id="dEnr">Enregistrer</button><button class="btn" type="button" id="dApp">Appliquer maintenant</button><button class="btn danger" type="button" id="dRaz">Remettre les DNS d’origine…</button></div></div>
+                <p class="note" data-i18n="note.auto_dns">« auto » suit l’adresse de la box et son IPv6 stable (dns-lan.toml) : un changement de préfixe Free est suivi. La correction n’a jamais lieu vers un serveur qui ne répond pas.</p>
+                <div class="actions"><button class="btn prim" type="button" id="dEnr" data-i18n="dns.enregistrer">Enregistrer</button><button class="btn" type="button" id="dApp" data-i18n="dns.appliquer">Appliquer maintenant</button><button class="btn danger" type="button" id="dRaz" data-i18n="dns.raz">Remettre les DNS d’origine…</button></div></div>
         </section>
 
         <section class="grille deux" id="connexionFb">
-            <div class="pan"><h3>Connexion à la Freebox</h3>
-                <dl class="kv"><dt>État</dt><dd id="fbEtat">—</dd><dt>Message</dt><dd id="fbMsg">—</dd></dl>
+            <div class="pan"><h3 data-i18n="pan.fb">Connexion à la Freebox</h3>
+                <dl class="kv"><dt data-i18n="kv.etat">État</dt><dd id="fbEtat">—</dd><dt data-i18n="kv.message">Message</dt><dd id="fbMsg">—</dd></dl>
                 <ol class="etapes" id="etapes" hidden>
-                    <li>Appuyez sur ✓ sur l’afficheur de la Freebox pour accepter SecuBox.</li>
-                    <li>Sur la Freebox : Paramètres → Gestion des accès → Applications, ouvrez « SecuBox » et réglez ses droits.</li>
-                    <li>Revenez ici : l’état se met à jour tout seul.</li>
+                    <li data-i18n="etape.1">Appuyez sur ✓ sur l’afficheur de la Freebox pour accepter SecuBox.</li>
+                    <li data-i18n="etape.2">Sur la Freebox : Paramètres → Gestion des accès → Applications, ouvrez « SecuBox » et réglez ses droits.</li>
+                    <li data-i18n="etape.3">Revenez ici : l’état se met à jour tout seul.</li>
                 </ol>
                 <div class="actions" id="fbAct"></div>
-                <p class="note">Le jeton d’application reste sur la box : il n’est jamais affiché ni transmis à cette page.</p></div>
-            <div class="pan"><h3>Droits de l’application <i id="nDroits"></i></h3>
-                <div class="tab"><table><thead><tr><th>Droit</th><th>État</th><th>Utilité</th></tr></thead><tbody id="bDroits"></tbody></table></div></div>
+                <p class="note" data-i18n="note.jeton">Le jeton d’application reste sur la box : il n’est jamais affiché ni transmis à cette page.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.droits">Droits de l’application</span> <i id="nDroits"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.droit">Droit</th><th data-i18n="col.etat">État</th><th data-i18n="col.utilite">Utilité</th></tr></thead><tbody id="bDroits"></tbody></table></div></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -219,6 +220,8 @@
         const API = '/api/v1/freebox';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
         let DNS = null, STATUT = null, APP = null, CNX = null, PF = null, RED = null, UP = null, AUTO = null;
@@ -247,10 +250,10 @@
         }
         const reussi = r => !r.demo && r.st >= 200 && r.st < 300;
         function motif(r) {
-            if (r.demo) return 'Démonstration : action inerte.';
-            if (refus(r)) return 'Connexion administrateur requise.';
+            if (r.demo) return T("motif.demo", "Démonstration : action inerte.");
+            if (refus(r)) return T("motif.admin", "Connexion administrateur requise.");
             if (r.d && r.d.erreur) return String(r.d.erreur);
-            return r.st ? 'Erreur HTTP ' + r.st : 'Serveur injoignable';
+            return r.st ? T("motif.http", "Erreur HTTP {st}", { st: r.st }) : T("motif.injoignable", "Serveur injoignable");
         }
         function retour(ok, msg) { RETOUR = { ok, msg }; const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
@@ -259,7 +262,7 @@
         function ligneVide(tb, n, texte) { const tr = el('tr'); const td = el('td', 'vide', texte); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
         function cellule(tr, contenu, cls) { const td = el('td', cls || ''); if (contenu instanceof Node) td.appendChild(contenu); else td.textContent = contenu; tr.appendChild(td); return td; }
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
-        const vide = () => SESSION_OK ? (STATUT && STATUT.etat === 'autorise' ? 'Aucune donnée' : 'Connectez la Freebox pour lire ces données') : '—';
+        const vide = () => SESSION_OK ? (STATUT && STATUT.etat === 'autorise' ? T("vide.aucune", "Aucune donnée") : T("vide.connecter", "Connectez la Freebox pour lire ces données")) : '—';
 
         // ----- Démonstration : adresses RFC 5737, noms fictifs -----
         function demoData() {
@@ -288,13 +291,13 @@
             const s = await lire('/status');
             SESSION_OK = !refus(s); ERREURS = {};
             STATUT = s.st === 200 ? s.d : null;
-            if (s.st && s.st !== 200 && SESSION_OK) ERREURS.statut = 'Freebox : erreur ' + s.st;
-            if (!s.st) ERREURS.statut = 'Impossible de lire le connecteur Freebox (service arrêté ou injoignable).';
+            if (s.st && s.st !== 200 && SESSION_OK) ERREURS.statut = T("err.statut", "Freebox : erreur {st}", { st: s.st });
+            if (!s.st) ERREURS.statut = T("err.connecteur", "Impossible de lire le connecteur Freebox (service arrêté ou injoignable).");
             APP = CNX = PF = RED = UP = null;
             const dn = await lire('/dns'); DNS = dn.st === 200 ? dn.d : null;
             if (STATUT && STATUT.etat === 'autorise') {
                 const [a, c, p, r, u] = await Promise.all([lire('/appareils'), lire('/connexion'), lire('/pare-feu'), lire('/redirections'), lire('/upnp')]);
-                const prendre = (nom, x) => { if (refus(x)) { SESSION_OK = false; return null; } if (x.st === 200) return x.d; ERREURS[nom] = (x.d && x.d.erreur) || (x.st ? 'Erreur ' + x.st : 'Injoignable'); return null; };
+                const prendre = (nom, x) => { if (refus(x)) { SESSION_OK = false; return null; } if (x.st === 200) return x.d; ERREURS[nom] = (x.d && x.d.erreur) || (x.st ? T("err.code", "Erreur {st}", { st: x.st }) : T("err.injoignable", "Injoignable")); return null; };
                 APP = prendre('appareils', a); CNX = prendre('connexion', c); PF = prendre('pare-feu', p); RED = prendre('redirections', r); UP = prendre('upnp', u);
                 if (ONGLET === 'autoconfig') await chargerAuto();
             }
@@ -303,48 +306,49 @@
         async function chargerAuto() {
             const x = await lire('/autoconfig');
             if (refus(x)) { SESSION_OK = false; AUTO = null; return; }
-            if (x.st === 200) { AUTO = x.d; delete ERREURS.autoconfig; } else { AUTO = null; ERREURS.autoconfig = (x.d && x.d.erreur) || (x.st ? 'Erreur ' + x.st : 'Injoignable'); }
+            if (x.st === 200) { AUTO = x.d; delete ERREURS.autoconfig; } else { AUTO = null; ERREURS.autoconfig = (x.d && x.d.erreur) || (x.st ? T("err.code", "Erreur {st}", { st: x.st }) : T("err.injoignable", "Injoignable")); }
         }
 
         // ----- Rendu -----
-        const ETATS = { autorise: ['ok', 'CONNECTÉE'], attente_validation: ['att', 'EN ATTENTE DE VALIDATION'], non_configure: ['neutre', 'NON CONNECTÉE'], refusee: ['hors', 'DEMANDE REFUSÉE'],
-                        expiree: ['att', 'DEMANDE EXPIRÉE'], retiree: ['hors', 'AUTORISATION RETIRÉE'], injoignable: ['hors', 'INJOIGNABLE'], erreur: ['hors', 'ERREUR'] };
-        const TITRES = { autorise: 'Connectée', attente_validation: 'En attente de validation sur la Freebox', non_configure: 'Pas encore connectée', refusee: 'Demande refusée',
-                         expiree: 'Demande expirée', retiree: 'Autorisation retirée', injoignable: 'Freebox injoignable', erreur: 'Erreur' };
+        const ETATS = { autorise: 'ok', attente_validation: 'att', non_configure: 'neutre', refusee: 'hors', expiree: 'att', retiree: 'hors', injoignable: 'hors', erreur: 'hors' };
+        const ETIQ = () => ({ autorise: T("etat.autorise", "CONNECTÉE"), attente_validation: T("etat.attente_validation", "EN ATTENTE DE VALIDATION"), non_configure: T("etat.non_configure", "NON CONNECTÉE"),
+                              refusee: T("etat.refusee", "DEMANDE REFUSÉE"), expiree: T("etat.expiree", "DEMANDE EXPIRÉE"), retiree: T("etat.retiree", "AUTORISATION RETIRÉE"), injoignable: T("etat.injoignable", "INJOIGNABLE"), erreur: T("etat.erreur", "ERREUR") });
+        const TITRES = () => ({ autorise: T("titre.autorise", "Connectée"), attente_validation: T("titre.attente_validation", "En attente de validation sur la Freebox"), non_configure: T("titre.non_configure", "Pas encore connectée"),
+                                refusee: T("titre.refusee", "Demande refusée"), expiree: T("titre.expiree", "Demande expirée"), retiree: T("titre.retiree", "Autorisation retirée"), injoignable: T("titre.injoignable", "Freebox injoignable"), erreur: T("titre.erreur", "Erreur") });
 
         function rendreDns() {
             const d = DNS, c = d && d.controle, r = d && d.reglage;
-            const liste = v => (v && v.length) ? v.join(', ') : 'la Freebox elle-même';
+            const liste = v => (v && v.length) ? v.join(', ') : T("dns.freebox_meme", "la Freebox elle-même");
             $('dV4').textContent = c && c.annonce ? liste(c.annonce.ipv4) : '—';
-            $('dV6').textContent = c && c.annonce ? (c.annonce.ipv6_personnalise ? liste(c.annonce.ipv6) : 'résolveur de la Freebox') : '—';
+            $('dV6').textContent = c && c.annonce ? (c.annonce.ipv6_personnalise ? liste(c.annonce.ipv6) : T("dns.resolveur_fb", "résolveur de la Freebox")) : '—';
             const n = $('nDns'); n.replaceChildren();
-            if (c && c.mobile) n.appendChild(pastille('cy', 'CLÉ MOBILE', 'Le DNS de la Freebox est géré par la page Mobile : ce contrôle surveille sans corriger.'));
-            if (c && c.delegue && c.delegue.length) n.appendChild(pastille('cy', 'DÉLÉGUÉ', 'Un autre résolveur du réseau (autre SecuBox ?) est annoncé : cette box ne le remplace pas.'));
-            if (c && c.conforme === true) n.appendChild(pastille('ok', 'LA BOX ✓')); else if (c && c.conforme === false) n.appendChild(pastille('hors', 'ÉCART'));
-            else if (c && c.erreur) n.appendChild(pastille('att', 'ILLISIBLE'));
-            const quand = c && c.verifie_le ? new Date(c.verifie_le * 1000).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : null;
-            $('dCtl').textContent = !r ? '—' : (r.actif ? 'actif, ' + (r.mode === 'corriger' ? 'corrige' : 'alerte seulement') : 'désactivé') + (quand ? ' · dernier passage ' + quand : '');
+            if (c && c.mobile) n.appendChild(pastille('cy', T("dns.mobile", "CLÉ MOBILE"), T("dns.mobile.aide", "Le DNS de la Freebox est géré par la page Mobile : ce contrôle surveille sans corriger.")));
+            if (c && c.delegue && c.delegue.length) n.appendChild(pastille('cy', T("dns.delegue", "DÉLÉGUÉ"), T("dns.delegue.aide", "Un autre résolveur du réseau (autre SecuBox ?) est annoncé : cette box ne le remplace pas.")));
+            if (c && c.conforme === true) n.appendChild(pastille('ok', T("dns.labox", "LA BOX ✓"))); else if (c && c.conforme === false) n.appendChild(pastille('hors', T("etat.ecart", "ÉCART")));
+            else if (c && c.erreur) n.appendChild(pastille('att', T("etat.illisible", "ILLISIBLE")));
+            const quand = c && c.verifie_le ? new Date(c.verifie_le * 1000).toLocaleString(LOCALE(), { dateStyle: 'short', timeStyle: 'short' }) : null;
+            $('dCtl').textContent = !r ? '—' : (r.actif ? T("dns.ctl.actif", "actif, {mode}", { mode: r.mode === 'corriger' ? T("dns.ctl.corrige", "corrige") : T("dns.ctl.alerte", "alerte seulement") }) : T("dns.ctl.inactif", "désactivé")) + (quand ? T("dns.ctl.passage", " · dernier passage {quand}", { quand }) : '');
             const a = $('dAlertes'); a.replaceChildren();
-            ((c && c.alertes) || []).concat(c && c.erreur ? ['Lecture impossible : ' + c.erreur] : []).forEach(t => a.appendChild(el('p', 'retour ' + (/autre résolveur|Clé mobile/.test(t) ? 'ok' : 'ko'), t)));
-            if (c && c.corrections && c.corrections.length) a.appendChild(el('p', 'retour ok', 'Corrigé : DNS ' + c.corrections.map(x => x.toUpperCase()).join(' et ') + ' remis sur la box.'));
+            ((c && c.alertes) || []).concat(c && c.erreur ? [T("dns.lecture_impossible", "Lecture impossible : {erreur}", { erreur: c.erreur })] : []).forEach(t => a.appendChild(el('p', 'retour ' + (/autre résolveur|Clé mobile/.test(t) ? 'ok' : 'ko'), t)));
+            if (c && c.corrections && c.corrections.length) a.appendChild(el('p', 'retour ok', T("dns.corrige", "Corrigé : DNS {liste} remis sur la box.", { liste: c.corrections.map(x => x.toUpperCase()).join(T("et", " et ")) })));
             if (r && document.activeElement !== $('dAtt4') && document.activeElement !== $('dAtt6')) {
                 $('dActif').value = r.actif ? '1' : '0'; $('dMode').value = r.mode;
                 $('dAtt4').value = r.ipv4 === 'auto' ? '' : r.ipv4; $('dAtt6').value = r.ipv6 === 'auto' ? '' : r.ipv6;
             }
-            $('dAuto4').textContent = d && d.attendu ? 'auto : ' + (d.attendu.ipv4 || 'inconnue') : '';
-            $('dAuto6').textContent = d && d.attendu ? 'auto : ' + (d.attendu.ipv6 || 'introuvable, IPv6 non contrôlée') : '';
+            $('dAuto4').textContent = d && d.attendu ? T("dns.auto", "auto : {v}", { v: d.attendu.ipv4 || T("dns.inconnue", "inconnue") }) : '';
+            $('dAuto6').textContent = d && d.attendu ? T("dns.auto", "auto : {v}", { v: d.attendu.ipv6 || T("dns.introuvable6", "introuvable, IPv6 non contrôlée") }) : '';
         }
         function reglageDns() {
             return { actif: $('dActif').value === '1', mode: $('dMode').value, ipv4: $('dAtt4').value.trim() || 'auto', ipv6: $('dAtt6').value.trim() || 'auto' };
         }
-        $('dEnr').addEventListener('click', () => envoyerReglage('/dns/reglage', { reglage: reglageDns() }, 'Réglage du contrôle DNS enregistré.'));
-        $('dApp').addEventListener('click', () => demanderConfirmation('Poser maintenant les DNS de la box sur la Freebox ?',
-            ['La Freebox annoncera la box comme seul DNS, en IPv4 et en IPv6. Un serveur qui ne répond pas n’est jamais posé. L’état est relu et l’action journalisée.'],
-            null, false, 'Appliquer', () => envoyerReglage('/dns/appliquer', { confirme: true, corriger: true },
-                r => r.d && r.d.conforme ? 'DNS conformes : la Freebox annonce la box.' : 'Écart restant : ' + ((r.d && r.d.alertes) || []).join(' '))));
-        $('dRaz').addEventListener('click', () => demanderConfirmation('Rendre à la Freebox ses DNS d’origine ?',
-            ['TV Privacy, le blocage publicitaire et les noms internes cesseront pour TOUT le réseau : les appareils interrogeront la Freebox. Le contrôle sera désactivé.'],
-            null, true, 'Remettre les DNS d’origine', () => envoyerReglage('/dns/reinitialiser', { confirme: true }, 'DNS d’origine rendus à la Freebox ; contrôle désactivé.')));
+        $('dEnr').addEventListener('click', () => envoyerReglage('/dns/reglage', { reglage: reglageDns() }, T("dns.enregistre", "Réglage du contrôle DNS enregistré.")));
+        $('dApp').addEventListener('click', () => demanderConfirmation(T("dns.app.titre", "Poser maintenant les DNS de la box sur la Freebox ?"),
+            [T("dns.app.texte", "La Freebox annoncera la box comme seul DNS, en IPv4 et en IPv6. Un serveur qui ne répond pas n’est jamais posé. L’état est relu et l’action journalisée.")],
+            null, false, T("bouton.appliquer", "Appliquer"), () => envoyerReglage('/dns/appliquer', { confirme: true, corriger: true },
+                r => r.d && r.d.conforme ? T("dns.conformes", "DNS conformes : la Freebox annonce la box.") : T("dns.ecart_restant", "Écart restant : {alertes}", { alertes: ((r.d && r.d.alertes) || []).join(' ') }))));
+        $('dRaz').addEventListener('click', () => demanderConfirmation(T("dns.raz.titre", "Rendre à la Freebox ses DNS d’origine ?"),
+            [T("dns.raz.texte", "TV Privacy, le blocage publicitaire et les noms internes cesseront pour TOUT le réseau : les appareils interrogeront la Freebox. Le contrôle sera désactivé.")],
+            null, true, T("dns.raz.bouton", "Remettre les DNS d’origine"), () => envoyerReglage('/dns/reinitialiser', { confirme: true }, T("dns.raz.ok", "DNS d’origine rendus à la Freebox ; contrôle désactivé."))));
 
         function rendre() {
             rendreDns();
@@ -353,55 +357,55 @@
             const er = $('erreur'); er.hidden = !(ERREURS.statut && SESSION_OK); er.textContent = ERREURS.statut || '';
             const s = SESSION_OK ? STATUT : null;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { const e = ETATS[s.etat] || ['neutre', String(s.etat).toUpperCase()]; etat.className = 'actif ' + (e[0] === 'ok' ? '' : e[0]); etat.textContent = e[1]; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else { const e = ETATS[s.etat] ? [ETATS[s.etat], ETIQ()[s.etat]] : ['neutre', String(s.etat).toUpperCase()]; etat.className = 'actif ' + (e[0] === 'ok' ? '' : e[0]); etat.textContent = e[1]; }
             const f = s && s.freebox;
-            $('sous').textContent = f && f.modele ? f.modele + ' · API ' + tiret(f.version) : 'Connecteur de l’API Freebox OS';
+            $('sous').textContent = f && f.modele ? f.modele + ' · API ' + tiret(f.version) : T("sous_titre", "Connecteur de l’API Freebox OS");
             const ok = SESSION_OK;
             const app = ok ? APP : null, cnx = ok ? CNX : null, pf = ok ? PF : null, red = ok ? RED : null, up = ok ? UP : null;
             // Tuiles
-            const ligne = cnx ? (cnx.en_ligne ? 'En ligne' : 'Hors ligne') : '—';
+            const ligne = cnx ? (cnx.en_ligne ? T("en_ligne", "En ligne") : T("hors_ligne", "Hors ligne")) : '—';
             $('tLigne').textContent = ligne; $('cLigne').className = 'tuile ' + (cnx ? (cnx.en_ligne ? 'ok' : 'hors') : 'cy');
-            $('sLigne').textContent = cnx && cnx.media ? 'média : ' + cnx.media : 'média';
+            $('sLigne').textContent = cnx && cnx.media ? T("tuile.ligne.media", "média : {media}", { media: cnx.media }) : T("tuile.ligne.s", "média");
             const liste = app && Array.isArray(app.appareils) ? app.appareils : null;
             $('tAppareils').textContent = liste ? liste.filter(i => i.actif).length : '—';
-            $('sAppareils').textContent = 'sur ' + (liste ? liste.length : '—') + ' connus';
+            $('sAppareils').textContent = T("tuile.appareils.sur", "sur {n} connus", { n: liste ? liste.length : '—' });
             const mb = v => (v === null || v === undefined) ? '—' : v;
             $('tDown').textContent = cnx ? mb(cnx.debit_max_descendant_mbit) : '—';
             $('tUp').textContent = cnx ? mb(cnx.debit_max_montant_mbit) : '—';
             const pfa = pf ? pf.pare_feu_actif : (cnx ? cnx.pare_feu_ipv6 : null);
             const pfv = (pfa === null || pfa === undefined) ? null : pfa;
-            $('tPf').textContent = pfv === null ? '—' : (pfv ? 'Actif' : 'Désactivé'); $('cPf').className = 'tuile ' + (pfv === null ? 'cy' : (pfv ? 'ok' : 'hors'));
+            $('tPf').textContent = pfv === null ? '—' : (pfv ? T("actif", "Actif") : T("desactive", "Désactivé")); $('cPf').className = 'tuile ' + (pfv === null ? 'cy' : (pfv ? 'ok' : 'hors'));
             const lr = red && Array.isArray(red.redirections) ? red.redirections : null;
             const sens = lr ? lr.filter(r => r.sensible).length : 0;
             $('tRedir').textContent = lr ? lr.length : '—';
-            $('sRedir').textContent = lr ? (sens ? sens + ' sensible' + (sens > 1 ? 's' : '') : 'aucune sensible') : 'ports ouverts';
+            $('sRedir').textContent = lr ? (sens ? (sens > 1 ? T("tuile.redir.sensibles", "{n} sensibles", { n: sens }) : T("tuile.redir.sensible", "{n} sensible", { n: sens })) : T("tuile.redir.aucune", "aucune sensible")) : T("tuile.redir.s", "ports ouverts");
             $('cRedir').className = 'tuile ' + (lr ? (sens ? 'att' : 'cy') : 'cy');
             rendreFb(s); rendreAppareils(liste); rendreConnexion(cnx); rendrePf(pf); rendreRedirections(lr, up); rendreAuto();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         function rendreFb(s) {
             const e = s ? s.etat : null;
-            $('fbEtat').textContent = s ? (TITRES[e] || tiret(e)) : '—';
+            $('fbEtat').textContent = s ? (TITRES()[e] || tiret(e)) : '—';
             $('fbMsg').textContent = s ? tiret(s.message) : '—';
             $('etapes').hidden = e !== 'attente_validation';
             const z = $('fbAct'); z.replaceChildren();
             if (s) {
-                if (['non_configure', 'refusee', 'expiree', 'retiree'].includes(e)) { const b = el('button', 'btn prim', 'Connecter la Freebox'); b.type = 'button'; b.addEventListener('click', autoriser); z.appendChild(b); }
-                if (e === 'attente_validation') { const b = el('button', 'btn', 'Vérifier maintenant'); b.type = 'button'; b.addEventListener('click', charger); z.appendChild(b); }
-                if (e === 'autorise' || e === 'attente_validation') { const b = el('button', 'btn danger', 'Oublier l’autorisation'); b.type = 'button'; b.addEventListener('click', revoquer); z.appendChild(b); }
+                if (['non_configure', 'refusee', 'expiree', 'retiree'].includes(e)) { const b = el('button', 'btn prim', T("fb.connecter", "Connecter la Freebox")); b.type = 'button'; b.addEventListener('click', autoriser); z.appendChild(b); }
+                if (e === 'attente_validation') { const b = el('button', 'btn', T("fb.verifier", "Vérifier maintenant")); b.type = 'button'; b.addEventListener('click', charger); z.appendChild(b); }
+                if (e === 'autorise' || e === 'attente_validation') { const b = el('button', 'btn danger', T("fb.oublier", "Oublier l’autorisation")); b.type = 'button'; b.addEventListener('click', revoquer); z.appendChild(b); }
             }
             const tb = $('bDroits'); tb.replaceChildren();
             const aide = (s && s.aide_droits) || {};
             const cles = Object.keys(aide);
-            if (!s || e !== 'autorise' || !cles.length) { ligneVide(tb, 3, s && e === 'autorise' ? 'Aucun droit à signaler' : '—'); $('nDroits').textContent = ''; return; }
-            $('nDroits').textContent = cles.length + ' droit' + (cles.length > 1 ? 's' : '');
+            if (!s || e !== 'autorise' || !cles.length) { ligneVide(tb, 3, s && e === 'autorise' ? T("droits.aucun", "Aucun droit à signaler") : '—'); $('nDroits').textContent = ''; return; }
+            $('nDroits').textContent = (cles.length > 1 ? T("droits.n", "{n} droits", { n: cles.length }) : T("droits.un", "{n} droit", { n: cles.length }));
             cles.forEach(k => {
                 const tr = el('tr'); const accorde = !!(s.droits || {})[k];
-                cellule(tr, k, 'mono'); cellule(tr, pastille(accorde ? 'ok' : 'hors', accorde ? 'ACCORDÉ' : 'MANQUANT')); cellule(tr, tiret(aide[k]));
+                cellule(tr, k, 'mono'); cellule(tr, pastille(accorde ? 'ok' : 'hors', accorde ? T("droit.accorde", "ACCORDÉ") : T("droit.manquant", "MANQUANT"))); cellule(tr, tiret(aide[k] && T("droit.aide." + k, aide[k])));
                 tb.appendChild(tr);
             });
         }
@@ -410,17 +414,17 @@
         function rendreAppareils(liste) {
             const tb = $('bApp'); tb.replaceChildren();
             if (!liste) { $('nApp').textContent = ''; ligneVide(tb, 7, ERREURS.appareils || vide()); return; }
-            $('nApp').textContent = liste.length + ' appareil' + (liste.length > 1 ? 's' : '');
+            $('nApp').textContent = (liste.length > 1 ? T("app.n", "{n} appareils", { n: liste.length }) : T("app.un", "{n} appareil", { n: liste.length }));
             const q = FILTRE.trim().toLowerCase();
             const vus = liste.filter(i => !q || [i.nom, i.fabricant, i.type, (i.ipv4 || []).join(' '), i.mac_fin].join(' ').toLowerCase().includes(q));
-            if (!vus.length) { ligneVide(tb, 7, liste.length ? 'Aucun appareil ne correspond au filtre' : 'Aucun appareil connu de la Freebox'); return; }
+            if (!vus.length) { ligneVide(tb, 7, liste.length ? T("app.filtre_vide", "Aucun appareil ne correspond au filtre") : T("app.aucun", "Aucun appareil connu de la Freebox")); return; }
             vus.forEach(i => {
                 const tr = el('tr');
                 cellule(tr, tiret(i.nom)); cellule(tr, tiret(i.type)); cellule(tr, tiret(i.fabricant));
                 cellule(tr, (i.ipv4 || []).length ? i.ipv4.join(', ') : '—', 'mono');
-                cellule(tr, (i.ipv6_publiques || []).length ? pastille('att', 'IPv6 PUBLIC', 'Adresse IPv6 joignable depuis Internet : ' + i.ipv6_publiques.join(', ')) : '—');
+                cellule(tr, (i.ipv6_publiques || []).length ? pastille('att', T("app.ipv6_public", "IPv6 PUBLIC"), T("app.ipv6_public.aide", "Adresse IPv6 joignable depuis Internet : {liste}", { liste: i.ipv6_publiques.join(', ') })) : '—');
                 cellule(tr, tiret(i.mac_fin), 'mono');
-                cellule(tr, pastille(i.actif ? 'ok' : '', i.actif ? 'ACTIF' : 'INACTIF'));
+                cellule(tr, pastille(i.actif ? 'ok' : '', i.actif ? T("etat.actif", "ACTIF") : T("etat.inactif", "INACTIF")));
                 tb.appendChild(tr);
             });
         }
@@ -430,9 +434,9 @@
             const mb = v => (v === null || v === undefined) ? '—' : v + ' Mb/s';
             const oui = (v, a, b) => (v === null || v === undefined) ? '—' : (v ? a : b);
             if (!c) { ['cEtat', 'cMedia', 'cV4', 'cV6', 'cDown', 'cUp', 'cV6Actif', 'cPfActif', 'cPrefixes'].forEach(i => { $(i).textContent = '—'; }); return; }
-            t('cEtat', c.en_ligne ? 'En ligne' : 'Hors ligne'); t('cMedia', c.media); t('cV4', c.ipv4_publique); t('cV6', c.ipv6);
+            t('cEtat', c.en_ligne ? T("en_ligne", "En ligne") : T("hors_ligne", "Hors ligne")); t('cMedia', c.media); t('cV4', c.ipv4_publique); t('cV6', c.ipv6);
             $('cDown').textContent = mb(c.debit_max_descendant_mbit); $('cUp').textContent = mb(c.debit_max_montant_mbit);
-            $('cV6Actif').textContent = oui(c.ipv6_actif, 'Actif', 'Inactif'); $('cPfActif').textContent = oui(c.pare_feu_ipv6, 'Actif', 'Désactivé');
+            $('cV6Actif').textContent = oui(c.ipv6_actif, T("actif", "Actif"), T("inactif", "Inactif")); $('cPfActif').textContent = oui(c.pare_feu_ipv6, T("actif", "Actif"), T("desactive", "Désactivé"));
             $('cPrefixes').textContent = (c.prefixes_ipv6 || []).length ? c.prefixes_ipv6.join(', ') : '—';
         }
 
@@ -440,21 +444,21 @@
             const tb = $('bExc'); tb.replaceChildren(); const az = $('pfAct'); az.replaceChildren();
             if (!p) { $('pfEtat').textContent = '—'; $('pfNote').textContent = ERREURS['pare-feu'] || ''; $('nExc').textContent = ''; ligneVide(tb, 5, ERREURS['pare-feu'] || vide()); return; }
             const a = p.pare_feu_actif;
-            $('pfEtat').textContent = (a === null || a === undefined) ? 'Pare-feu IPv6 : état inconnu' : 'Pare-feu IPv6 : ' + (a ? 'actif' : 'désactivé');
+            $('pfEtat').textContent = (a === null || a === undefined) ? T("pf.inconnu", "Pare-feu IPv6 : état inconnu") : (a ? T("pf.actif", "Pare-feu IPv6 : actif") : T("pf.desactive", "Pare-feu IPv6 : désactivé"));
             if (a !== null && a !== undefined) {
-                const b = el('button', 'btn ' + (a ? 'danger' : 'prim'), a ? 'Désactiver le pare-feu IPv6' : 'Activer le pare-feu IPv6'); b.type = 'button';
+                const b = el('button', 'btn ' + (a ? 'danger' : 'prim'), a ? T("pf.desactiver", "Désactiver le pare-feu IPv6") : T("pf.activer", "Activer le pare-feu IPv6")); b.type = 'button';
                 b.addEventListener('click', () => reglePareFeu(!a)); az.appendChild(b);
             }
             const ex = p.exceptions || [];
-            $('nExc').textContent = p.exceptions_lues ? ex.length + ' exception' + (ex.length > 1 ? 's' : '') : '';
-            $('pfNote').textContent = p.exceptions_lues ? '' : 'Les exceptions IPv6 ne sont pas lisibles avec cette version de la Freebox ou ces droits.';
-            if (!ex.length) { ligneVide(tb, 5, p.exceptions_lues ? 'Aucune exception autorisée' : '—'); return; }
+            $('nExc').textContent = p.exceptions_lues ? (ex.length > 1 ? T("pf.exceptions", "{n} exceptions", { n: ex.length }) : T("pf.exception", "{n} exception", { n: ex.length })) : '';
+            $('pfNote').textContent = p.exceptions_lues ? '' : T("pf.illisibles", "Les exceptions IPv6 ne sont pas lisibles avec cette version de la Freebox ou ces droits.");
+            if (!ex.length) { ligneVide(tb, 5, p.exceptions_lues ? T("pf.aucune", "Aucune exception autorisée") : '—'); return; }
             ex.forEach(e => {
                 const tr = el('tr');
                 cellule(tr, tiret(e.appareil), 'mono'); cellule(tr, tiret(e.protocole));
                 cellule(tr, tiret(e.port_debut) + (e.port_fin !== e.port_debut && e.port_fin != null ? '–' + e.port_fin : '') + (e.sensible ? ' ⚠' : ''), 'mono');
                 cellule(tr, tiret(e.commentaire));
-                cellule(tr, e.sensible ? pastille('att', 'SENSIBLE', 'Port d’un service sensible (accès à distance, partage, base de données)') : pastille(e.actif ? 'ok' : '', e.actif ? 'ACTIVE' : 'INACTIVE'));
+                cellule(tr, e.sensible ? pastille('att', T("sensible", "SENSIBLE"), T("pf.sensible.aide", "Port d’un service sensible (accès à distance, partage, base de données)")) : pastille(e.actif ? 'ok' : '', e.actif ? T("etat.active", "ACTIVE") : T("etat.inactive", "INACTIVE")));
                 tb.appendChild(tr);
             });
         }
@@ -463,26 +467,26 @@
             const tb = $('bRed'); tb.replaceChildren();
             if (!lr) { $('nRed').textContent = ''; ligneVide(tb, 7, ERREURS.redirections || vide()); }
             else {
-                $('nRed').textContent = lr.length + ' redirection' + (lr.length > 1 ? 's' : '');
-                if (!lr.length) ligneVide(tb, 7, 'Aucune redirection de port');
+                $('nRed').textContent = (lr.length > 1 ? T("red.n", "{n} redirections", { n: lr.length }) : T("red.un", "{n} redirection", { n: lr.length }));
+                if (!lr.length) ligneVide(tb, 7, T("red.aucune", "Aucune redirection de port"));
                 lr.forEach(i => {
                     const tr = el('tr');
                     cellule(tr, tiret(i.commentaire || i.nom_appareil || i.appareil_ip)); cellule(tr, tiret(i.protocole));
                     cellule(tr, tiret(i.port_externe_debut) + (i.port_externe_fin !== i.port_externe_debut && i.port_externe_fin != null ? '–' + i.port_externe_fin : ''), 'mono');
                     cellule(tr, tiret(i.appareil_ip) + ':' + tiret(i.port_local), 'mono'); cellule(tr, tiret(i.source));
-                    const e = el('td'); if (i.sensible) e.appendChild(pastille('att', 'SENSIBLE', 'Ouvre un service d’accès à distance, de partage ou de base de données')); e.appendChild(pastille(i.actif ? 'ok' : '', i.actif ? 'ACTIVE' : 'DÉSACTIVÉE')); tr.appendChild(e);
-                    const ac = el('td'); if (String(i.commentaire || '').startsWith('SecuBox : ') && i.id != null) ac.appendChild(btn('Retirer', 'danger', () => retirerRedir(i))); tr.appendChild(ac);
+                    const e = el('td'); if (i.sensible) e.appendChild(pastille('att', T("sensible", "SENSIBLE"), T("red.sensible.aide", "Ouvre un service d’accès à distance, de partage ou de base de données"))); e.appendChild(pastille(i.actif ? 'ok' : '', i.actif ? T("etat.active", "ACTIVE") : T("etat.desactivee", "DÉSACTIVÉE"))); tr.appendChild(e);
+                    const ac = el('td'); if (String(i.commentaire || '').startsWith('SecuBox : ') && i.id != null) ac.appendChild(btn(T("bouton.retirer", "Retirer"), 'danger', () => retirerRedir(i))); tr.appendChild(ac);
                     tb.appendChild(tr);
                 });
             }
             const tu = $('bUpnp'); tu.replaceChildren(); const az = $('upAct'); az.replaceChildren();
             if (!up) { $('upEtat').textContent = '—'; $('nUpnp').textContent = ''; ligneVide(tu, 4, ERREURS.upnp || vide()); return; }
-            $('upEtat').textContent = up.actif ? 'UPnP actif' : 'UPnP désactivé';
-            const b = el('button', 'btn ' + (up.actif ? 'danger' : 'prim'), up.actif ? 'Désactiver l’UPnP' : 'Activer l’UPnP'); b.type = 'button';
+            $('upEtat').textContent = up.actif ? T("upnp.actif", "UPnP actif") : T("upnp.desactive", "UPnP désactivé");
+            const b = el('button', 'btn ' + (up.actif ? 'danger' : 'prim'), up.actif ? T("upnp.desactiver", "Désactiver l’UPnP") : T("upnp.activer", "Activer l’UPnP")); b.type = 'button';
             b.addEventListener('click', () => reglageUpnp(!up.actif)); az.appendChild(b);
             const rr = up.redirections || [];
-            $('nUpnp').textContent = rr.length + ' port' + (rr.length > 1 ? 's' : '') + ' ouvert' + (rr.length > 1 ? 's' : '');
-            if (!rr.length) { ligneVide(tu, 4, 'Aucun port ouvert par UPnP en ce moment'); return; }
+            $('nUpnp').textContent = (rr.length > 1 ? T("upnp.ports", "{n} ports ouverts", { n: rr.length }) : T("upnp.port", "{n} port ouvert", { n: rr.length }));
+            if (!rr.length) { ligneVide(tu, 4, T("upnp.aucun", "Aucun port ouvert par UPnP en ce moment")); return; }
             rr.forEach(i => {
                 const tr = el('tr'); cellule(tr, tiret(i.description || i.appareil_ip)); cellule(tr, tiret(i.protocole)); cellule(tr, tiret(i.port_externe), 'mono');
                 cellule(tr, tiret(i.appareil_ip) + ':' + tiret(i.port_local), 'mono'); tu.appendChild(tr);
@@ -490,31 +494,31 @@
         }
 
         function texteValeur(v) {
-            if (v === true) return 'activé'; if (v === false) return 'désactivé'; if (v === null || v === undefined) return '—';
-            if (Array.isArray(v)) return v.length ? v.join(', ') : 'aucun';
-            if (typeof v === 'object' && v.mac !== undefined) return (v.mac ? '…' + String(v.mac).slice(-8) : 'MAC inconnue') + (v.ip ? ' → ' + v.ip : ' (pas de bail)');
-            if (typeof v === 'object') return (v.enabled ? 'activée' : 'désactivée') + (v.ip ? ' → ' + v.ip : '');
+            if (v === true) return T("val.active", "activé"); if (v === false) return T("val.desactive", "désactivé"); if (v === null || v === undefined) return '—';
+            if (Array.isArray(v)) return v.length ? v.join(', ') : T("val.aucun", "aucun");
+            if (typeof v === 'object' && v.mac !== undefined) return (v.mac ? '…' + String(v.mac).slice(-8) : T("val.mac_inconnue", "MAC inconnue")) + (v.ip ? ' → ' + v.ip : T("val.pas_de_bail", " (pas de bail)"));
+            if (typeof v === 'object') return (v.enabled ? T("val.activee", "activée") : T("val.desactivee", "désactivée")) + (v.ip ? ' → ' + v.ip : '');
             return String(v);
         }
         function rendreAuto() {
             const tb = $('bAuto'); tb.replaceChildren(); const az = $('autoAct'); az.replaceChildren();
             const d = SESSION_OK ? AUTO : null;
-            if (!d) { $('nAuto').textContent = ''; ligneVide(tb, 6, ERREURS.autoconfig || (SESSION_OK && STATUT && STATUT.etat === 'autorise' ? 'Lecture en cours…' : vide())); return; }
+            if (!d) { $('nAuto').textContent = ''; ligneVide(tb, 6, ERREURS.autoconfig || (SESSION_OK && STATUT && STATUT.etat === 'autorise' ? T("lecture", "Lecture en cours…") : vide())); return; }
             const items = d.items || [];
-            $('nAuto').textContent = d.ecarts ? d.ecarts + ' écart' + (d.ecarts > 1 ? 's' : '') : 'tout est conforme';
+            $('nAuto').textContent = d.ecarts ? (d.ecarts > 1 ? T("auto.ecarts", "{n} écarts", { n: d.ecarts }) : T("auto.ecart", "{n} écart", { n: d.ecarts })) : T("auto.conforme", "tout est conforme");
             items.forEach(i => {
                 const tr = el('tr');
-                const neutre = { laissee: 'LAISSÉE TELLE QUELLE', non_applicable: 'NON APPLICABLE' }[i.etat];   // #4211
-                cellule(tr, tiret(i.titre)); cellule(tr, neutre ? pastille('cy', neutre) : pastille(i.conforme ? 'ok' : (i.sensible ? 'att' : 'cy'), i.conforme ? 'CONFORME' : 'ÉCART'));
-                cellule(tr, texteValeur(i.actuel)); cellule(tr, neutre ? '—' : texteValeur(i.cible)); cellule(tr, tiret(i.note || i.pourquoi));
+                const neutre = { laissee: T("auto.laissee", "LAISSÉE TELLE QUELLE"), non_applicable: T("auto.non_applicable", "NON APPLICABLE") }[i.etat];   // #4211
+                cellule(tr, tiret(i.titre && T("auto.item." + i.id, i.titre))); cellule(tr, neutre ? pastille('cy', neutre) : pastille(i.conforme ? 'ok' : (i.sensible ? 'att' : 'cy'), i.conforme ? T("etat.conforme", "CONFORME") : T("etat.ecart", "ÉCART")));
+                cellule(tr, texteValeur(i.actuel)); cellule(tr, neutre ? '—' : texteValeur(i.cible)); cellule(tr, tiret(i.note || (i.pourquoi && T("auto.pourquoi." + i.id, i.pourquoi))));
                 const a = el('td', 'act');
-                if (!i.conforme) a.appendChild(btn(i.sensible ? 'Appliquer (sensible)' : 'Appliquer', i.sensible ? 'danger' : 'prim', () => appliqueAuto(i)));
+                if (!i.conforme) a.appendChild(btn(i.sensible ? T("auto.appliquer_sensible", "Appliquer (sensible)") : T("bouton.appliquer", "Appliquer"), i.sensible ? 'danger' : 'prim', () => appliqueAuto(i)));
                 tr.appendChild(a); tb.appendChild(tr);
             });
-            if (!items.length) ligneVide(tb, 6, 'Aucun réglage recommandé');
+            if (!items.length) ligneVide(tb, 6, T("auto.aucun", "Aucun réglage recommandé"));
             const libres = items.filter(i => !i.conforme && !i.sensible);
-            if (libres.length > 1) { const b = el('button', 'btn prim', 'Appliquer les écarts non sensibles (' + libres.length + ')'); b.type = 'button'; b.addEventListener('click', () => appliqueAuto(libres)); az.appendChild(b); }
-            if (!d.ecarts) az.appendChild(el('span', 'note', 'Tout est conforme à la configuration recommandée.'));
+            if (libres.length > 1) { const b = el('button', 'btn prim', T("auto.appliquer_libres", "Appliquer les écarts non sensibles ({n})", { n: libres.length })); b.type = 'button'; b.addEventListener('click', () => appliqueAuto(libres)); az.appendChild(b); }
+            if (!d.ecarts) az.appendChild(el('span', 'note', T("auto.tout_conforme", "Tout est conforme à la configuration recommandée.")));
         }
 
         // ----- Confirmation intégrée : jamais de dialogue natif -----
@@ -537,20 +541,20 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function autoriser() {
             const r = await ecrire('/autoriser', {});
-            if (reussi(r)) { toast('Demande envoyée : validez-la sur la Freebox'); retour(true, 'Demande envoyée : validez-la sur la Freebox.'); charger(); }
-            else retour(false, 'Connexion impossible : ' + motif(r));
+            if (reussi(r)) { toast(T("fb.demande", "Demande envoyée : validez-la sur la Freebox")); retour(true, T("fb.demande_ok", "Demande envoyée : validez-la sur la Freebox.")); charger(); }
+            else retour(false, T("fb.impossible", "Connexion impossible : {motif}", { motif: motif(r) }));
         }
         function revoquer() {
-            demanderConfirmation('Oublier l’autorisation de SecuBox ?', ['Il faudra revalider sur la Freebox pour se reconnecter.'], null, true, 'Oublier l’autorisation', async () => {
+            demanderConfirmation(T("fb.oublier.titre", "Oublier l’autorisation de SecuBox ?"), [T("fb.oublier.texte", "Il faudra revalider sur la Freebox pour se reconnecter.")], null, true, T("fb.oublier", "Oublier l’autorisation"), async () => {
                 const r = await ecrire('/revoquer');
-                if (reussi(r)) { retour(true, (r.d && r.d.message) || 'Autorisation oubliée.'); charger(); } else retour(false, 'Échec : ' + motif(r));
+                if (reussi(r)) { retour(true, (r.d && r.d.message) || T("fb.oubliee", "Autorisation oubliée.")); charger(); } else retour(false, T("echec", "Échec : {motif}", { motif: motif(r) }));
             });
         }
         async function envoyerReglage(chemin, corps, ok, suite) {
             const r = await ecrire(chemin, corps);
             if (reussi(r)) { retour(true, typeof ok === 'function' ? ok(r) : ok); charger(); }
             else if (r.st === 403 && r.d && r.d.droit_manquant) retour(false, String(r.d.erreur));
-            else retour(false, 'Échec : ' + motif(r));
+            else retour(false, T("echec", "Échec : {motif}", { motif: motif(r) }));
         }
         async function supprimer(chemin) {
             if (DEMO) return { demo: true, st: 0, d: null };
@@ -561,46 +565,46 @@
             } catch (e) { return { st: 0, d: null }; }
         }
         function retirerRedir(i) {
-            demanderConfirmation('Retirer cette redirection ?', ['Le port ' + tiret(i.protocole) + ' ' + tiret(i.port_externe_debut) + ' ne sera plus envoyé à ' + tiret(i.appareil_ip) + ':' + tiret(i.port_local) + '.'],
-                [tiret(i.commentaire)], true, 'Retirer', async () => {
+            demanderConfirmation(T("red.retirer.titre", "Retirer cette redirection ?"), [T("red.retirer.texte", "Le port {proto} {port} ne sera plus envoyé à {dest}.", { proto: tiret(i.protocole), port: tiret(i.port_externe_debut), dest: tiret(i.appareil_ip) + ':' + tiret(i.port_local) })],
+                [tiret(i.commentaire)], true, T("bouton.retirer", "Retirer"), async () => {
                     const r = await supprimer('/redirections/' + encodeURIComponent(i.id));
-                    if (reussi(r)) { retour(true, 'Redirection retirée.'); charger(); }
+                    if (reussi(r)) { retour(true, T("red.retiree", "Redirection retirée.")); charger(); }
                     else if (r.st === 403 && r.d && r.d.droit_manquant) retour(false, String(r.d.erreur));
-                    else retour(false, 'Échec : ' + motif(r));
+                    else retour(false, T("echec", "Échec : {motif}", { motif: motif(r) }));
                 });
         }
         $('fRed').addEventListener('submit', ev => {
             ev.preventDefault();
             const corps = { proto: $('rProto').value, port_externe: parseInt($('rExt').value, 10), ip_lan: $('rIp').value.trim(),
                             port_local: parseInt($('rLoc').value, 10), commentaire: $('rCom').value.trim(), confirme: true };
-            if (!(corps.port_externe >= 1 && corps.port_externe <= 65535 && corps.port_local >= 1 && corps.port_local <= 65535) || !corps.ip_lan) { retour(false, 'Ports (1 à 65535) et adresse du LAN requis.'); return; }
-            demanderConfirmation('Ajouter cette redirection ?',
-                ['⚠ Le port ' + corps.proto.toUpperCase() + ' ' + corps.port_externe + ' n’ira plus à la DMZ : il sera envoyé à ' + corps.ip_lan + ':' + corps.port_local + ' depuis tout Internet.',
-                 'L’état est relu avant et après, et l’action est journalisée.'],
-                null, true, 'Ajouter la redirection',
-                () => envoyerReglage('/redirections', corps, r => (r.d && r.d.change === false) ? 'Cette redirection existe déjà : rien à changer.' : 'Redirection ajoutée.'));
+            if (!(corps.port_externe >= 1 && corps.port_externe <= 65535 && corps.port_local >= 1 && corps.port_local <= 65535) || !corps.ip_lan) { retour(false, T("red.invalide", "Ports (1 à 65535) et adresse du LAN requis.")); return; }
+            demanderConfirmation(T("red.ajout.titre", "Ajouter cette redirection ?"),
+                [T("red.ajout.texte", "⚠ Le port {proto} {port} n’ira plus à la DMZ : il sera envoyé à {dest} depuis tout Internet.", { proto: corps.proto.toUpperCase(), port: corps.port_externe, dest: corps.ip_lan + ':' + corps.port_local }),
+                 T("journalise", "L’état est relu avant et après, et l’action est journalisée.")],
+                null, true, T("red.ajout.bouton", "Ajouter la redirection"),
+                () => envoyerReglage('/redirections', corps, r => (r.d && r.d.change === false) ? T("red.existe", "Cette redirection existe déjà : rien à changer.") : T("red.ajoutee", "Redirection ajoutée.")));
         });
         function reglageUpnp(actif) {
-            demanderConfirmation(actif ? 'Activer l’UPnP ?' : 'Désactiver l’UPnP ?',
-                [actif ? 'Les appareils du réseau pourront ouvrir des ports vers Internet sans demander.' : 'Les appareils (consoles, visio, partage) ne pourront plus ouvrir de ports tout seuls ; ceux qui en dépendent pourront perdre des fonctions.'],
-                null, actif, actif ? 'Activer l’UPnP' : 'Désactiver l’UPnP',
-                () => envoyerReglage('/upnp', { actif, confirme: true }, 'Réglage appliqué : UPnP ' + (actif ? 'activé' : 'désactivé') + '.'));
+            demanderConfirmation(actif ? T("upnp.activer.titre", "Activer l’UPnP ?") : T("upnp.desactiver.titre", "Désactiver l’UPnP ?"),
+                [actif ? T("upnp.activer.texte", "Les appareils du réseau pourront ouvrir des ports vers Internet sans demander.") : T("upnp.desactiver.texte", "Les appareils (consoles, visio, partage) ne pourront plus ouvrir de ports tout seuls ; ceux qui en dépendent pourront perdre des fonctions.")],
+                null, actif, actif ? T("upnp.activer", "Activer l’UPnP") : T("upnp.desactiver", "Désactiver l’UPnP"),
+                () => envoyerReglage('/upnp', { actif, confirme: true }, actif ? T("upnp.ok_actif", "Réglage appliqué : UPnP activé.") : T("upnp.ok_inactif", "Réglage appliqué : UPnP désactivé.")));
         }
         function reglePareFeu(actif) {
-            demanderConfirmation(actif ? 'Activer le pare-feu IPv6 de la Freebox ?' : 'Désactiver le pare-feu IPv6 de la Freebox ?',
-                [actif ? 'Les connexions qui arrivent d’Internet vers vos appareils en IPv6 seront bloquées. Un service que vous exposez volontairement en IPv6 (serveur, jeu, visio) devra être autorisé à part.'
-                       : 'Tous vos appareils ayant une adresse IPv6 publique redeviennent joignables depuis Internet.'],
-                null, !actif, actif ? 'Activer le pare-feu' : 'Désactiver le pare-feu',
-                () => envoyerReglage('/pare-feu/ipv6', { actif, confirme: true }, actif ? 'Pare-feu IPv6 activé.' : 'Pare-feu IPv6 désactivé.'));
+            demanderConfirmation(actif ? T("pf.activer.titre", "Activer le pare-feu IPv6 de la Freebox ?") : T("pf.desactiver.titre", "Désactiver le pare-feu IPv6 de la Freebox ?"),
+                [actif ? T("pf.activer.texte", "Les connexions qui arrivent d’Internet vers vos appareils en IPv6 seront bloquées. Un service que vous exposez volontairement en IPv6 (serveur, jeu, visio) devra être autorisé à part.")
+                       : T("pf.desactiver.texte", "Tous vos appareils ayant une adresse IPv6 publique redeviennent joignables depuis Internet.")],
+                null, !actif, actif ? T("pf.activer.bouton", "Activer le pare-feu") : T("pf.desactiver.bouton", "Désactiver le pare-feu"),
+                () => envoyerReglage('/pare-feu/ipv6', { actif, confirme: true }, actif ? T("pf.ok_actif", "Pare-feu IPv6 activé.") : T("pf.ok_inactif", "Pare-feu IPv6 désactivé.")));
         }
         function appliqueAuto(cible) {
             const liste = Array.isArray(cible) ? cible : [cible], sensible = liste.some(i => i.sensible);
-            const para = ['L’état est relu avant et après, et l’action est journalisée.'];
-            if (sensible) para.push('⚠ La DMZ envoie à la box TOUT le trafic entrant sans redirection : toute la machine est exposée à Internet. Confirmer encore ?');
-            demanderConfirmation('Appliquer à la Freebox', para, liste.map(i => i.titre), sensible, sensible ? 'Appliquer, DMZ comprise' : 'Appliquer', () => {
+            const para = [T("journalise", "L’état est relu avant et après, et l’action est journalisée.")];
+            if (sensible) para.push(T("auto.dmz", "⚠ La DMZ envoie à la box TOUT le trafic entrant sans redirection : toute la machine est exposée à Internet. Confirmer encore ?"));
+            demanderConfirmation(T("auto.titre", "Appliquer à la Freebox"), para, liste.map(i => T("auto.item." + i.id, i.titre)), sensible, sensible ? T("auto.appliquer_dmz", "Appliquer, DMZ comprise") : T("bouton.appliquer", "Appliquer"), () => {
                 const corps = { ids: liste.map(i => i.id), confirme: true };
                 if (sensible) corps.confirme_dmz = true;
-                return envoyerReglage('/autoconfig', corps, r => ((r.d && r.d.appliques) || []).length ? 'Appliqué : ' + r.d.appliques.join(', ') + '.' : 'Rien à changer.');
+                return envoyerReglage('/autoconfig', corps, r => ((r.d && r.d.appliques) || []).length ? T("auto.applique", "Appliqué : {liste}.", { liste: r.d.appliques.join(', ') }) : T("auto.rien", "Rien à changer."));
             });
         }
 
@@ -627,7 +631,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger('freebox') : Promise.resolve()).catch(() => {}).then(charger);
         // Pas d'actualisation onglet masqué, pendant une confirmation ou une saisie ; 15 s en attente de validation, sinon 30 s.
         (function boucle() {
             const delai = STATUT && STATUT.etat === 'attente_validation' ? 15000 : 30000;

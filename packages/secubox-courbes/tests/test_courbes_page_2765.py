@@ -276,7 +276,7 @@ def test_demonstration_sans_api(navigateur):
 def test_hygiene_de_la_page():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
     assert re.findall(r'<link[^>]+href="([^"]+)"', SRC) == ["/shared/sidebar-light.css"]
-    assert not re.search(r"<script[^>]+src=", SRC) and "fonts.googleapis" not in SRC
+    assert re.findall(r'<script[^>]+src="([^"]+)"', SRC) == ["/shared/i18n.js"] and "fonts.googleapis" not in SRC  # #4340 : seul le mécanisme de traduction partagé
     assert "lorem" not in SRC.lower() and "'POST'" not in SRC
     assert "sbx_token" in SRC and "/api/v1/courbes/series" in SRC
     for interdit in ("confirm(", "alert(", "prompt("):

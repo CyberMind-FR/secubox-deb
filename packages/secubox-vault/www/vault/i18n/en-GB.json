@@ -1,0 +1,5 @@
+{
+  "etat.non_init": "NOT INITIALISED",
+  "note.appareils": "A FIDO key, Touch ID or a phone opens the Vault without a passphrase. It stays bound to this site's name: enrol and open from the same name, never from an IP address.",
+  "tuile.etat.t": "Vault state: sealed (master key forgotten), open (key in memory, automatic resealing), or not initialised."
+}

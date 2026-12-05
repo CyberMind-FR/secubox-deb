@@ -1,3 +1,10 @@
+secubox-courbes (0.2.1-1~trixie1) trixie; urgency=medium
+
+  * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
+    nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 12:20:00 +0100
+
 secubox-courbes (0.2.0-1~trixie1) trixie; urgency=medium
 
   * Entrées/sorties (ref #4263) : le relevé par minute lit /proc/diskstats (disques entiers), /proc/pressure/{io,cpu,memory}

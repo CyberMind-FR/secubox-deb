@@ -15,6 +15,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — VoiceStudio</title>
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -88,126 +89,126 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M8.5 21.5h7"/></svg>
-                <div><h1>VoiceStudio</h1><small id="subline">Moteur vocal studio du parc — LXC natif</small></div>
+                <div><h1>VoiceStudio</h1><small id="subline" data-i18n="adm.sous_titre">Moteur vocal studio du parc — LXC natif</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a class="btn" href="usager.html" title="La facette usager">Page usager</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="adm.chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a class="btn" href="usager.html" title="La facette usager" data-i18n="adm.page_usager" data-i18n-attr="title:adm.page_usager.t">Page usager</a><button class="btn" id="rafraichir" type="button" data-i18n="adm.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="adm.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="adm.session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="adm.se_connecter">Se connecter</a></div>
         <div id="panne" class="panne" role="alert" hidden><b id="panneQuoi"></b> <span id="panneDetail"></span></div>
         <div id="progres" class="progres" role="status" hidden><b id="progresTitre"></b><div class="barre"><i></i></div></div>
-        <div id="confirm" class="confirm" role="alertdialog" hidden><p id="confirmTexte"></p><div class="bout" style="margin:0"><button class="btn danger" id="confirmOui" type="button">Confirmer</button><button class="btn" id="confirmNon" type="button">Annuler</button></div></div>
+        <div id="confirm" class="confirm" role="alertdialog" hidden><p id="confirmTexte"></p><div class="bout" style="margin:0"><button class="btn danger" id="confirmOui" type="button" data-i18n="adm.confirmer">Confirmer</button><button class="btn" id="confirmNon" type="button" data-i18n="adm.annuler">Annuler</button></div></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cLxc" title="État du conteneur LXC qui porte le moteur : actif (RUNNING), endormi (STOPPED, mode à la demande) ou autre."><span class="l">LXC</span><span class="v" id="vLxc">—</span><span class="s">conteneur du moteur</span></div>
-            <div class="tuile cy" id="cMoteur" title="Réponse du moteur à sa sonde /health : répond, démarre (HTTP 503) ou muet."><span class="l">Moteur</span><span class="v" id="vMoteur">—</span><span class="s">sonde /health</span></div>
-            <div class="tuile bl" title="Permanent : le moteur répond sans délai. À la demande : il dort et se réveille au premier appel (30 à 60 s)."><span class="l">Mode</span><span class="v long" id="vMode">—</span><span class="s">cycle de vie</span></div>
-            <div class="tuile cy" title="Plafond de mémoire du conteneur (cgroup), appliqué à chaud."><span class="l">Mémoire max</span><span class="v" id="vMemoire">—</span><span class="s">plafond du LXC</span></div>
-            <div class="tuile vi" title="Taille des données du moteur (voix clonées, historique, base), modèles compris."><span class="l">Données</span><span class="v" id="vDonnees">—</span><span class="s">sur disque</span></div>
-            <div class="tuile cy" title="Version du moteur amont installée dans le LXC."><span class="l">Version</span><span class="v long" id="vVersion">—</span><span class="s">moteur amont</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:adm.indicateurs">
+            <div class="tuile cy" id="cLxc" title="État du conteneur LXC qui porte le moteur : actif (RUNNING), endormi (STOPPED, mode à la demande) ou autre." data-i18n-attr="title:adm.t.lxc.t"><span class="l">LXC</span><span class="v" id="vLxc">—</span><span class="s" data-i18n="adm.t.lxc.s">conteneur du moteur</span></div>
+            <div class="tuile cy" id="cMoteur" title="Réponse du moteur à sa sonde /health : répond, démarre (HTTP 503) ou muet." data-i18n-attr="title:adm.t.moteur.t"><span class="l" data-i18n="adm.t.moteur">Moteur</span><span class="v" id="vMoteur">—</span><span class="s" data-i18n="adm.t.moteur.s">sonde /health</span></div>
+            <div class="tuile bl" title="Permanent : le moteur répond sans délai. À la demande : il dort et se réveille au premier appel (30 à 60 s)." data-i18n-attr="title:adm.t.mode.t"><span class="l" data-i18n="adm.mode">Mode</span><span class="v long" id="vMode">—</span><span class="s" data-i18n="adm.t.mode.s">cycle de vie</span></div>
+            <div class="tuile cy" title="Plafond de mémoire du conteneur (cgroup), appliqué à chaud." data-i18n-attr="title:adm.t.mem.t"><span class="l" data-i18n="adm.t.mem">Mémoire max</span><span class="v" id="vMemoire">—</span><span class="s" data-i18n="adm.t.mem.s">plafond du LXC</span></div>
+            <div class="tuile vi" title="Taille des données du moteur (voix clonées, historique, base), modèles compris." data-i18n-attr="title:adm.t.donnees.t"><span class="l" data-i18n="adm.t.donnees">Données</span><span class="v" id="vDonnees">—</span><span class="s" data-i18n="adm.t.donnees.s">sur disque</span></div>
+            <div class="tuile cy" title="Version du moteur amont installée dans le LXC." data-i18n-attr="title:adm.t.version.t"><span class="l" data-i18n="adm.t.version">Version</span><span class="v long" id="vVersion">—</span><span class="s" data-i18n="adm.t.version.s">moteur amont</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections">
-            <button role="tab" data-tab="etat" aria-selected="true" type="button">État</button>
-            <button role="tab" data-tab="reglages" aria-selected="false" type="button">Réglages</button>
-            <button role="tab" data-tab="cle" aria-selected="false" type="button">Clé d’API</button>
-            <button role="tab" data-tab="essai" aria-selected="false" type="button">Essai</button>
-            <button role="tab" data-tab="journal" aria-selected="false" type="button">Journal</button>
-            <button role="tab" data-tab="sauvegarde" aria-selected="false" type="button">Sauvegarde</button>
+        <div class="onglets" role="tablist" aria-label="Sections" data-i18n-attr="aria-label:adm.sections">
+            <button role="tab" data-tab="etat" aria-selected="true" type="button" data-i18n="adm.o.etat">État</button>
+            <button role="tab" data-tab="reglages" aria-selected="false" type="button" data-i18n="adm.o.reglages">Réglages</button>
+            <button role="tab" data-tab="cle" aria-selected="false" type="button" data-i18n="adm.o.cle">Clé d’API</button>
+            <button role="tab" data-tab="essai" aria-selected="false" type="button" data-i18n="adm.o.essai">Essai</button>
+            <button role="tab" data-tab="journal" aria-selected="false" type="button" data-i18n="adm.o.journal">Journal</button>
+            <button role="tab" data-tab="sauvegarde" aria-selected="false" type="button" data-i18n="adm.o.sauvegarde">Sauvegarde</button>
         </div>
 
         <section class="pan" id="tab-etat" role="tabpanel">
-            <h3>État du moteur <i>GET /detail</i></h3>
+            <h3><span data-i18n="adm.h.etat">État du moteur</span> <i>GET /detail</i></h3>
             <div class="bout" style="margin:0 0 10px">
-                <button class="btn good" data-action="start" id="bStart" type="button">▶ Démarrer</button>
-                <button class="btn" data-action="restart" id="bRestart" type="button">Redémarrer le moteur</button>
-                <button class="btn danger" data-action="stop" id="bStop" type="button">⏹ Arrêter</button>
-                <button class="btn prim" data-action="installer" id="bInstaller" type="button" hidden>Installer le moteur</button>
+                <button class="btn good" data-action="start" id="bStart" type="button" data-i18n="adm.b.demarrer">▶ Démarrer</button>
+                <button class="btn" data-action="restart" id="bRestart" type="button" data-i18n="adm.b.redemarrer">Redémarrer le moteur</button>
+                <button class="btn danger" data-action="stop" id="bStop" type="button" data-i18n="adm.b.arreter">⏹ Arrêter</button>
+                <button class="btn prim" data-action="installer" id="bInstaller" type="button" hidden data-i18n="adm.b.installer">Installer le moteur</button>
             </div>
             <dl class="kv" id="detailEtat"></dl>
         </section>
 
         <section class="pan" id="tab-reglages" role="tabpanel" hidden>
-            <h3>Réglages du moteur <i>POST /config</i></h3>
+            <h3><span data-i18n="adm.h.reglages">Réglages du moteur</span> <i>POST /config</i></h3>
             <div class="saisie">
-                <div class="champ"><label for="fMode">Mode</label>
+                <div class="champ"><label for="fMode" data-i18n="adm.mode">Mode</label>
                     <select id="fMode">
-                        <option value="permanent">Permanent — répond sans délai</option>
-                        <option value="demande">À la demande — dort, se réveille au 1er appel</option>
+                        <option value="permanent" data-i18n="adm.f.permanent">Permanent — répond sans délai</option>
+                        <option value="demande" data-i18n="adm.f.demande">À la demande — dort, se réveille au 1er appel</option>
                     </select>
-                    <span class="note">À la demande rend la mémoire quand personne ne parle ; le premier appel attend le démarrage à froid (30 à 60 s).</span></div>
-                <div class="champ"><label for="fInact">Inactivité avant sommeil (s)</label><input type="number" id="fInact" min="60" max="86400" step="60">
-                    <span class="note">Mode « à la demande » seulement.</span></div>
-                <div class="champ"><label for="fMem">Mémoire maximale du LXC</label><input type="text" id="fMem" placeholder="4G" pattern="[1-9][0-9]{0,4}[GM]">
-                    <span class="note">Ex. 4G. Appliquée à chaud.</span></div>
-                <div class="champ"><label for="fCpu">Poids CPU (1–10000)</label><input type="number" id="fCpu" min="1" max="10000">
-                    <span class="note">100 = poids par défaut ; plus bas, le moteur cède le pas aux autres services.</span></div>
-                <div class="champ"><label for="fAsr">Modèle de reconnaissance (faster-whisper)</label>
+                    <span class="note" data-i18n="adm.f.mode.n">À la demande rend la mémoire quand personne ne parle ; le premier appel attend le démarrage à froid (30 à 60 s).</span></div>
+                <div class="champ"><label for="fInact" data-i18n="adm.f.inact">Inactivité avant sommeil (s)</label><input type="number" id="fInact" min="60" max="86400" step="60">
+                    <span class="note" data-i18n="adm.f.inact.n">Mode « à la demande » seulement.</span></div>
+                <div class="champ"><label for="fMem" data-i18n="adm.f.mem">Mémoire maximale du LXC</label><input type="text" id="fMem" placeholder="4G" pattern="[1-9][0-9]{0,4}[GM]">
+                    <span class="note" data-i18n="adm.f.mem.n">Ex. 4G. Appliquée à chaud.</span></div>
+                <div class="champ"><label for="fCpu" data-i18n="adm.f.cpu">Poids CPU (1–10000)</label><input type="number" id="fCpu" min="1" max="10000">
+                    <span class="note" data-i18n="adm.f.cpu.n">100 = poids par défaut ; plus bas, le moteur cède le pas aux autres services.</span></div>
+                <div class="champ"><label for="fAsr" data-i18n="adm.f.asr">Modèle de reconnaissance (faster-whisper)</label>
                     <select id="fAsr">
                         <option>Systran/faster-whisper-tiny</option><option>Systran/faster-whisper-tiny.en</option>
                         <option>Systran/faster-whisper-base</option><option>Systran/faster-whisper-base.en</option>
                         <option>Systran/faster-whisper-small</option><option>Systran/faster-whisper-small.en</option>
                         <option>Systran/faster-whisper-medium</option><option>Systran/faster-whisper-large-v3</option>
                     </select>
-                    <span class="note">Un modèle plus grand comprend mieux mais pèse plus (RAM, latence). Le moteur redémarre.</span></div>
+                    <span class="note" data-i18n="adm.f.asr.n">Un modèle plus grand comprend mieux mais pèse plus (RAM, latence). Le moteur redémarre.</span></div>
             </div>
-            <button class="btn prim" data-action="appliquer-reglages" type="button">✓ Appliquer</button>
+            <button class="btn prim" data-action="appliquer-reglages" type="button" data-i18n="adm.b.appliquer">✓ Appliquer</button>
 
-            <h3 style="margin-top:16px">Adresses publiées <i>POST /publier</i></h3>
-            <div class="champ"><label for="fPub">Adresses de la box où écoute le port 3900 (une par ligne)</label>
+            <h3 style="margin-top:16px"><span data-i18n="adm.h.publiees">Adresses publiées</span> <i>POST /publier</i></h3>
+            <div class="champ"><label for="fPub" data-i18n="adm.f.pub">Adresses de la box où écoute le port 3900 (une par ligne)</label>
                 <textarea id="fPub" rows="3" placeholder="192.168.1.9&#10;10.10.0.5"></textarea>
-                <span class="note">LAN et maillage seulement, jamais le WAN. Vide : le loopback (127.0.0.1) seulement. Chaque adresse doit être une IPv4 de cette box.</span></div>
-            <div class="bout"><button class="btn prim" data-action="publier" type="button">Publier</button></div>
+                <span class="note" data-i18n="adm.f.pub.n">LAN et maillage seulement, jamais le WAN. Vide : le loopback (127.0.0.1) seulement. Chaque adresse doit être une IPv4 de cette box.</span></div>
+            <div class="bout"><button class="btn prim" data-action="publier" type="button" data-i18n="adm.b.publier">Publier</button></div>
         </section>
 
         <section class="pan" id="tab-cle" role="tabpanel" hidden>
-            <h3>Clé d’API du moteur <i>GET /cle</i></h3>
+            <h3><span data-i18n="adm.h.cle">Clé d’API du moteur</span> <i>GET /cle</i></h3>
             <dl class="kv" id="detailCle"></dl>
-            <p class="note">La clé n’est jamais affichée en entier. Les autres box qui utilisent ce moteur (<span class="mono">voice.toml</span>, <span class="mono">[distant] cle</span>) en ont une copie.</p>
-            <div class="bout"><button class="btn danger" data-action="renouveler" type="button">Renouveler la clé</button></div>
+            <p class="note"><span data-i18n="adm.cle.n1">La clé n’est jamais affichée en entier. Les autres box qui utilisent ce moteur</span> (<span class="mono">voice.toml</span>, <span class="mono">[distant] cle</span>) <span data-i18n="adm.cle.n2">en ont une copie.</span></p>
+            <div class="bout"><button class="btn danger" data-action="renouveler" type="button" data-i18n="adm.b.renouveler">Renouveler la clé</button></div>
             <div id="nouvelleCle" hidden>
-                <h3 style="margin-top:14px">Nouvelle clé d’API</h3>
-                <p class="note" style="margin:0">Elle n’est affichée <b>qu’une fois</b>. L’ancienne clé ne fonctionne plus.</p>
+                <h3 style="margin-top:14px" data-i18n="adm.h.nouvelle">Nouvelle clé d’API</h3>
+                <p class="note" style="margin:0"><span data-i18n="adm.cle.une1">Elle n’est affichée</span> <b data-i18n="adm.cle.une2">qu’une fois</b>. <span data-i18n="adm.cle.une3">L’ancienne clé ne fonctionne plus.</span></p>
                 <div class="cle" id="cleValeur"></div>
-                <p class="note" style="margin:0">À reporter dans <span class="mono">/etc/secubox/voice.toml</span>, section <span class="mono">[distant] cle</span> de chaque box qui utilise ce moteur (gk2…).</p>
-                <div class="bout"><button class="btn prim" data-action="copier-cle" type="button">Copier</button><button class="btn" data-action="fermer-cle" type="button">J’ai noté la clé</button></div>
+                <p class="note" style="margin:0"><span data-i18n="adm.cle.rep1">À reporter dans</span> <span class="mono">/etc/secubox/voice.toml</span>, <span data-i18n="adm.cle.rep2">section</span> <span class="mono">[distant] cle</span> <span data-i18n="adm.cle.rep3">de chaque box qui utilise ce moteur (gk2…).</span></p>
+                <div class="bout"><button class="btn prim" data-action="copier-cle" type="button" data-i18n="adm.b.copier">Copier</button><button class="btn" data-action="fermer-cle" type="button" data-i18n="adm.b.note">J’ai noté la clé</button></div>
             </div>
         </section>
 
         <section class="pan" id="tab-essai" role="tabpanel" hidden>
-            <h3>Dire un texte <i>POST /essai/dire</i></h3>
+            <h3><span data-i18n="adm.h.dire">Dire un texte</span> <i>POST /essai/dire</i></h3>
             <div class="saisie">
-                <div class="champ" style="grid-column:1/-1"><label for="eTexte">Texte</label><textarea id="eTexte" rows="3" maxlength="2000">Bonjour, ici la voix de votre SecuBox.</textarea></div>
-                <div class="champ"><label for="eVoix">Voix</label><select id="eVoix"><option value="">(défaut du moteur)</option></select></div>
-                <div class="champ"><label for="eFmt">Format</label><select id="eFmt"><option>mp3</option><option>wav</option><option>opus</option></select></div>
+                <div class="champ" style="grid-column:1/-1"><label for="eTexte" data-i18n="adm.e.texte">Texte</label><textarea id="eTexte" rows="3" maxlength="2000">Bonjour, ici la voix de votre SecuBox.</textarea></div>
+                <div class="champ"><label for="eVoix" data-i18n="adm.e.voix">Voix</label><select id="eVoix"><option value="" data-i18n="adm.e.defaut">(défaut du moteur)</option></select></div>
+                <div class="champ"><label for="eFmt" data-i18n="adm.e.format">Format</label><select id="eFmt"><option>mp3</option><option>wav</option><option>opus</option></select></div>
             </div>
-            <div class="bout"><button class="btn prim" data-action="dire" type="button">▶ Dire</button><button class="btn" data-action="voix" type="button">⟳ Voix</button></div>
+            <div class="bout"><button class="btn prim" data-action="dire" type="button" data-i18n="adm.b.dire">▶ Dire</button><button class="btn" data-action="voix" type="button" data-i18n="adm.b.voix">⟳ Voix</button></div>
             <audio id="eAudio" controls hidden></audio>
 
-            <h3 style="margin-top:16px">Transcrire un enregistrement <i>POST /essai/transcrire</i></h3>
+            <h3 style="margin-top:16px"><span data-i18n="adm.h.transcrire">Transcrire un enregistrement</span> <i>POST /essai/transcrire</i></h3>
             <div class="saisie">
-                <div class="champ"><label for="eFichier">Fichier audio</label><input type="file" id="eFichier" accept="audio/*"></div>
-                <div class="champ"><label for="eLangue">Langue</label><input type="text" id="eLangue" placeholder="fr (vide : détection)" maxlength="8"></div>
+                <div class="champ"><label for="eFichier" data-i18n="adm.e.fichier">Fichier audio</label><input type="file" id="eFichier" accept="audio/*"></div>
+                <div class="champ"><label for="eLangue" data-i18n="adm.e.langue">Langue</label><input type="text" id="eLangue" placeholder="fr (vide : détection)" data-i18n-attr="placeholder:adm.e.langue.p" maxlength="8"></div>
             </div>
-            <div class="bout"><button class="btn prim" data-action="transcrire" type="button">▶ Transcrire</button></div>
+            <div class="bout"><button class="btn prim" data-action="transcrire" type="button" data-i18n="adm.b.transcrire">▶ Transcrire</button></div>
             <pre class="sortie" id="eResultat" hidden></pre>
         </section>
 
         <section class="pan" id="tab-journal" role="tabpanel" hidden>
-            <h3>Journal du moteur <i>GET /journal</i></h3>
+            <h3><span data-i18n="adm.h.journal">Journal du moteur</span> <i>GET /journal</i></h3>
             <div class="bout" style="margin:0 0 8px">
-                <button class="btn" data-action="journal" type="button">⟳ Charger</button>
-                <select id="jN" aria-label="Nombre de lignes" style="width:auto"><option>100</option><option>250</option><option>500</option></select>
+                <button class="btn" data-action="journal" type="button" data-i18n="adm.b.charger">⟳ Charger</button>
+                <select id="jN" aria-label="Nombre de lignes" data-i18n-attr="aria-label:adm.j.lignes" style="width:auto"><option>100</option><option>250</option><option>500</option></select>
             </div>
-            <pre class="sortie" id="jTexte">(non chargé)</pre>
+            <pre class="sortie" id="jTexte" data-i18n="adm.j.non_charge">(non chargé)</pre>
         </section>
 
         <section class="pan" id="tab-sauvegarde" role="tabpanel" hidden>
-            <h3>Sauvegarde <i>POST /sauvegarde</i></h3>
-            <p class="note" style="margin:0 0 10px">Archive des données du moteur (voix clonées, historique, base) <b>sans</b> les modèles, qui se retéléchargent. Conservation : les 3 dernières, en 0600 dans <span class="mono">/var/backups/secubox/voicestudio/</span>.</p>
+            <h3><span data-i18n="adm.o.sauvegarde">Sauvegarde</span> <i>POST /sauvegarde</i></h3>
+            <p class="note" style="margin:0 0 10px"><span data-i18n="adm.sauv.n1">Archive des données du moteur (voix clonées, historique, base)</span> <b data-i18n="adm.sauv.n2">sans</b> <span data-i18n="adm.sauv.n3">les modèles, qui se retéléchargent. Conservation : les 3 dernières, en 0600 dans</span> <span class="mono">/var/backups/secubox/voicestudio/</span>.</p>
             <dl class="kv" id="detailSauv"></dl>
-            <div class="bout"><button class="btn prim" data-action="sauvegarde" type="button">Sauvegarder maintenant</button></div>
+            <div class="bout"><button class="btn prim" data-action="sauvegarde" type="button" data-i18n="adm.b.sauvegarder">Sauvegarder maintenant</button></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -225,6 +226,8 @@
         'use strict';
         var API = '/api/v1/voicestudio';
         var etat = null, timer = null, derniereOperation = null, confirmation = null, sessionOk = true;
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
 
         function $(id) { return document.getElementById(id); }
         function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -240,7 +243,7 @@
         function errorToast(m) {
             var t = $('toast'); clearTimeout(tToast); t.className = 'toast error show'; t.textContent = '';
             var s = el('span', '', '⚠ ' + m);
-            var b = el('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', 'Fermer');
+            var b = el('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', T("adm.fermer", "Fermer"));
             b.addEventListener('click', function () { t.className = 'toast'; });
             t.appendChild(s); t.appendChild(b);
         }
@@ -259,7 +262,7 @@
         }
         async function erreurDe(r) { try { var d = await r.json(); return d.detail || ('HTTP ' + r.status); } catch (e) { return 'HTTP ' + r.status; } }
         function refus(e) { return e && (e.message === '401' || e.message === '403'); }
-        function signaler(e) { if (e && e.message === '401') errorToast('Connexion requise'); else if (e && e.message === '403') errorToast('Réservé aux administrateurs'); }
+        function signaler(e) { if (e && e.message === '401') errorToast(T("adm.connexion_requise", "Connexion requise")); else if (e && e.message === '403') errorToast(T("adm.reserve", "Réservé aux administrateurs")); }
 
         /* Double cache : la dernière réponse est réaffichée aussitôt, pendant que la suivante charge. */
         function cacheLire() { try { return JSON.parse(localStorage.getItem('vs_statut') || 'null'); } catch (e) { return null; } }
@@ -284,47 +287,47 @@
             etat = s;
             var lxc = s.lxc || '?', moteur = !!s.moteur;
             tuile('cLxc', lxc === 'RUNNING' ? 'ok' : (lxc === 'STOPPED' ? 'att' : 'hors'),
-                  lxc === 'RUNNING' ? 'actif' : (lxc === 'STOPPED' ? 'endormi' : lxc.toLowerCase()), 'vLxc');
+                  lxc === 'RUNNING' ? T("adm.v.actif", "actif") : (lxc === 'STOPPED' ? T("adm.v.endormi", "endormi") : lxc.toLowerCase()), 'vLxc');
             tuile('cMoteur', moteur ? 'ok' : (s.demarrage || lxc === 'STOPPED' ? 'att' : 'hors'),
-                  moteur ? 'répond' : (s.demarrage ? 'démarre' : 'muet'), 'vMoteur');
-            $('vMode').textContent = s.mode === 'demande' ? 'à la demande' : (s.mode ? 'permanent' : '—');
+                  moteur ? T("adm.v.repond", "répond") : (s.demarrage ? T("adm.v.demarre", "démarre") : T("adm.v.muet", "muet")), 'vMoteur');
+            $('vMode').textContent = s.mode === 'demande' ? T("adm.v.demande", "à la demande") : (s.mode ? T("adm.v.permanent", "permanent") : '—');
             $('vMemoire').textContent = tiret(s.memoire);
-            $('vDonnees').textContent = (s.donnees_mo != null ? Math.round(s.donnees_mo) + ' Mo' : '—');
+            $('vDonnees').textContent = (s.donnees_mo != null ? T("adm.mo", "{n} Mo", { n: Math.round(s.donnees_mo) }) : '—');
             $('vVersion').textContent = tiret(s.version);
-            $('subline').textContent = 'Moteur vocal studio du parc — LXC natif' + (s.commit ? ' · ' + s.commit : '') + (s.source === 'cache' ? ' · état en cache' : '');
-            if (moteur) pastille('', 'MOTEUR EN LIGNE'); else if (s.demarrage || lxc === 'STOPPED') pastille('att', s.demarrage ? 'DÉMARRAGE' : 'ENDORMI'); else pastille('hors', 'MOTEUR MUET');
+            $('subline').textContent = T("adm.sous_titre", "Moteur vocal studio du parc — LXC natif") + (s.commit ? ' · ' + s.commit : '') + (s.source === 'cache' ? T("adm.en_cache", " · état en cache") : '');
+            if (moteur) pastille('', T("adm.p.en_ligne", "MOTEUR EN LIGNE")); else if (s.demarrage || lxc === 'STOPPED') pastille('att', s.demarrage ? T("adm.p.demarrage", "DÉMARRAGE") : T("adm.p.endormi", "ENDORMI")); else pastille('hors', T("adm.p.muet", "MOTEUR MUET"));
 
             var op = s.operation || {}, prov = s.provisionnement === 'activating' || s.provisionnement === 'active';
             var enCours = op.etat === 'en-cours' || prov;
             if (prov && op.etat !== 'en-cours') op = { action: 'installer', etat: 'en-cours' };
             $('progres').hidden = !enCours;
-            if (enCours) $('progresTitre').textContent = ({start: 'Démarrage', stop: 'Arrêt', restart: 'Redémarrage', installer: 'Installation du moteur (10 à 25 min)'}[op.action] || op.action) + '…';
+            if (enCours) $('progresTitre').textContent = ({start: T("adm.op.start", "Démarrage"), stop: T("adm.op.stop", "Arrêt"), restart: T("adm.op.restart", "Redémarrage"), installer: T("adm.op.installer", "Installation du moteur (10 à 25 min)")}[op.action] || op.action) + '…';
             if (op.etat === 'termine' && op.debut !== derniereOperation) {
                 derniereOperation = op.debut;
-                if (op.ok) toast('✓ Opération « ' + op.action + ' » terminée');
-                else errorToast('Opération « ' + op.action + ' » en échec : ' + (op.detail || 'voir le journal'));
+                if (op.ok) toast(T("adm.op.ok", "✓ Opération « {a} » terminée", { a: op.action }));
+                else errorToast(T("adm.op.echec", "Opération « {a} » en échec : {d}", { a: op.action, d: op.detail || T("adm.op.voir", "voir le journal") }));
             }
             ['bStart', 'bRestart', 'bStop', 'bInstaller'].forEach(function (b) { $(b).disabled = enCours; });
             $('bInstaller').hidden = !!s.installed;
             $('bStart').hidden = !s.installed; $('bRestart').hidden = !s.installed; $('bStop').hidden = !s.installed;
 
             var d = $('detailEtat'); d.replaceChildren();
-            ligne(d, 'Installé', s.installed ? 'oui' : (prov ? 'installation en cours…' : 'non — « Installer le moteur »'), s.installed ? 'ok' : 'warn');
-            ligne(d, 'Conteneur', lxc + ' (' + (s.ip || '?') + ':' + (s.port || 3900) + ')', lxc === 'RUNNING' ? 'ok' : 'warn');
-            ligne(d, 'Moteur (/health)', moteur ? 'répond' : (s.demarrage ? 'démarre (HTTP 503)' : 'ne répond pas'), moteur ? 'ok' : (s.demarrage ? 'warn' : 'bad'));
-            ligne(d, 'Mandataire du port 3900', s.mandataire || '?', s.mandataire === 'active' ? 'ok' : 'warn');
-            ligne(d, 'Publié sur', (s.publier && s.publier.length ? s.publier.join(', ') + ', ' : '') + '127.0.0.1');
-            ligne(d, 'Mode', s.mode === 'demande' ? 'à la demande (sommeil après ' + (s.inactivite_s || '?') + ' s)' : 'permanent');
-            var mh = s.memoire_hote || {}, go = function (mo) { return (mo / 1024).toFixed(1).replace('.', ',') + ' Go'; };
+            ligne(d, T("adm.d.installe", "Installé"), s.installed ? T("adm.d.oui", "oui") : (prov ? T("adm.d.install_cours", "installation en cours…") : T("adm.d.non_installer", "non — « Installer le moteur »")), s.installed ? 'ok' : 'warn');
+            ligne(d, T("adm.d.conteneur", "Conteneur"), lxc + ' (' + (s.ip || '?') + ':' + (s.port || 3900) + ')', lxc === 'RUNNING' ? 'ok' : 'warn');
+            ligne(d, T("adm.d.moteur", "Moteur (/health)"), moteur ? T("adm.v.repond", "répond") : (s.demarrage ? T("adm.d.demarre503", "démarre (HTTP 503)") : T("adm.d.ne_repond", "ne répond pas")), moteur ? 'ok' : (s.demarrage ? 'warn' : 'bad'));
+            ligne(d, T("adm.d.mandataire", "Mandataire du port 3900"), s.mandataire || '?', s.mandataire === 'active' ? 'ok' : 'warn');
+            ligne(d, T("adm.d.publie", "Publié sur"), (s.publier && s.publier.length ? s.publier.join(', ') + ', ' : '') + '127.0.0.1');
+            ligne(d, T("adm.mode", "Mode"), s.mode === 'demande' ? T("adm.d.demande_s", "à la demande (sommeil après {s} s)", { s: s.inactivite_s || '?' }) : T("adm.v.permanent", "permanent"));
+            var mh = s.memoire_hote || {}, go = function (mo) { return T("adm.go", "{n} Go", { n: (mo / 1024).toLocaleString(LOCALE(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }); };
             if (mh.disponible_mo != null) {
                 var assez = (mh.effective_mo != null ? mh.effective_mo : mh.disponible_mo) >= 3800 || (mh.moteur_mo || 0) >= 2500;
-                ligne(d, 'Mémoire de la box', go(mh.disponible_mo) + ' disponibles · swap disque libre ' + go(mh.swap_disque_mo || 0) + ' · moteur ' + go(mh.moteur_mo || 0),
+                ligne(d, T("adm.d.mem_box", "Mémoire de la box"), T("adm.d.mem_val", "{dispo} disponibles · swap disque libre {swap} · moteur {mot}", { dispo: go(mh.disponible_mo), swap: go(mh.swap_disque_mo || 0), mot: go(mh.moteur_mo || 0) }),
                       assez ? 'ok' : 'warn');
-                ligne(d, 'Synthèse vocale', assez ? 'mémoire suffisante' : 'il faut ≈ 3,7 Go libres : les autres conteneurs endormables seront mis en sommeil à la demande',
+                ligne(d, T("adm.d.synthese", "Synthèse vocale"), assez ? T("adm.d.mem_ok", "mémoire suffisante") : T("adm.d.mem_ko", "il faut ≈ 3,7 Go libres : les autres conteneurs endormables seront mis en sommeil à la demande"),
                       assez ? 'ok' : 'warn');
             }
-            ligne(d, 'Reconnaissance', tiret(s.asr)); ligne(d, 'Poids CPU', tiret(s.cpu_poids));
-            ligne(d, 'Version amont', (s.version || '?') + ' · commit ' + (s.commit || '?'));
+            ligne(d, T("adm.d.reco", "Reconnaissance"), tiret(s.asr)); ligne(d, T("adm.d.cpu", "Poids CPU"), tiret(s.cpu_poids));
+            ligne(d, T("adm.d.version", "Version amont"), (s.version || '?') + ' · commit ' + (s.commit || '?'));
 
             /* Les champs ne sont réécrits que s'ils n'ont pas le focus : on ne vole pas une saisie en cours. */
             var champs = {fMode: s.mode, fInact: s.inactivite_s, fMem: s.memoire, fCpu: s.cpu_poids, fAsr: s.asr, fPub: (s.publier || []).join('\n')};
@@ -332,8 +335,8 @@
                 var e = $(id); if (document.activeElement !== e && champs[id] != null && e.dataset.sale !== '1') e.value = champs[id];
             });
             var sv = $('detailSauv'); sv.replaceChildren();
-            ligne(sv, 'Dernière archive', s.sauvegarde || 'aucune', s.sauvegarde ? 'ok' : 'warn');
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            ligne(sv, T("adm.d.archive", "Dernière archive"), s.sauvegarde || T("adm.d.aucune", "aucune"), s.sauvegarde ? 'ok' : 'warn');
+            $('maj').textContent = T("adm.releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -359,27 +362,27 @@
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 var s = await r.json();
                 sessionOk = true; $('session').hidden = true;
-                if (s.error) { annoncePanne('Module indisponible', ' — ' + s.error + '. Rien n\'est affiché de faux.'); pastille('hors', 'INDISPONIBLE'); planifier(15000); return; }
+                if (s.error) { annoncePanne(T("adm.pa.indispo", "Module indisponible"), T("adm.pa.indispo.d", " — {e}. Rien n'est affiché de faux.", { e: s.error })); pastille('hors', T("adm.p.indispo", "INDISPONIBLE")); planifier(15000); return; }
                 effacePanne(); cacheEcrire(s); rendre(s);
                 planifier((s.operation && s.operation.etat === 'en-cours') ? 4000 : 15000);
             } catch (e) {
                 /* 401/403 : l'API répond, c'est la SESSION qui manque — ne pas dire « injoignable ». */
-                if (e.message === '401') { sessionOk = false; vider(); $('session').hidden = false; pastille('neutre', 'SESSION REQUISE'); annoncePanne('Connexion requise', ' — ouvrez une session administrateur pour piloter VoiceStudio.'); }
-                else if (e.message === '403') { vider(); pastille('neutre', 'RÉSERVÉ'); annoncePanne('Réservé aux administrateurs', ' — cette page pilote le moteur et sa clé.'); }
-                else { pastille('hors', 'HORS LIGNE'); annoncePanne('API VoiceStudio injoignable', ' — les valeurs affichées sont les dernières connues, pas des mesures.'); }
+                if (e.message === '401') { sessionOk = false; vider(); $('session').hidden = false; pastille('neutre', T("adm.p.session", "SESSION REQUISE")); annoncePanne(T("adm.connexion_requise", "Connexion requise"), T("adm.pa.session.d", " — ouvrez une session administrateur pour piloter VoiceStudio.")); }
+                else if (e.message === '403') { vider(); pastille('neutre', T("adm.p.reserve", "RÉSERVÉ")); annoncePanne(T("adm.reserve", "Réservé aux administrateurs"), T("adm.pa.reserve.d", " — cette page pilote le moteur et sa clé.")); }
+                else { pastille('hors', T("adm.p.hors", "HORS LIGNE")); annoncePanne(T("adm.pa.injoignable", "API VoiceStudio injoignable"), T("adm.pa.injoignable.d", " — les valeurs affichées sont les dernières connues, pas des mesures.")); }
                 planifier(refus(e) ? 60000 : 30000);
             }
         }
 
         /* Écriture : inerte en démonstration. */
         async function action(chemin, titre, corps) {
-            if (DEMO) { toast('Démonstration : action inerte'); return null; }
+            if (DEMO) { toast(T("adm.demo_inerte", "Démonstration : action inerte")); return null; }
             try {
                 var r = await api(chemin, { method: 'POST', json: corps });
                 if (r.status === 202) { toast('⏳ ' + titre + '…'); rafraichir(); return null; }
-                if (!r.ok) { errorToast(titre + ' : ' + await erreurDe(r)); return null; }
+                if (!r.ok) { errorToast(T("adm.err", "{t} : {e}", { t: titre, e: await erreurDe(r) })); return null; }
                 return await r.json();
-            } catch (e) { if (refus(e)) signaler(e); else errorToast(titre + ' : ' + e.message); return null; }
+            } catch (e) { if (refus(e)) signaler(e); else errorToast(T("adm.err", "{t} : {e}", { t: titre, e: e.message })); return null; }
         }
 
         /* Confirmation intégrée à la page (jamais de dialogue natif). */
@@ -397,42 +400,42 @@
             if ($('fMem').value && $('fMem').value !== etat.memoire) v.memoire = $('fMem').value.trim();
             if (n($('fCpu').value) !== etat.cpu_poids && $('fCpu').value) v.cpu_poids = n($('fCpu').value);
             if ($('fAsr').value !== etat.asr) v.asr = $('fAsr').value;
-            if (!Object.keys(v).length) { toast('Rien à changer'); return; }
+            if (!Object.keys(v).length) { toast(T("adm.rien", "Rien à changer")); return; }
             var avert = [];
-            if (v.asr) avert.push('Changer le modèle de reconnaissance redémarre le moteur (quelques secondes sans service).');
-            if (v.mode) avert.push('Changer de mode relance le mandataire du port 3900 (les connexions en cours sont coupées).');
+            if (v.asr) avert.push(T("adm.av.asr", "Changer le modèle de reconnaissance redémarre le moteur (quelques secondes sans service)."));
+            if (v.mode) avert.push(T("adm.av.mode", "Changer de mode relance le mandataire du port 3900 (les connexions en cours sont coupées)."));
             var aller = async function () {
-                toast('⏳ Application…');
-                var r = await action('/config', 'Réglages', v);
-                if (r && r.ok) { ['fMode', 'fInact', 'fMem', 'fCpu', 'fAsr'].forEach(function (id) { $(id).dataset.sale = ''; }); toast('✓ Réglages appliqués'); rafraichir(); }
+                toast(T("adm.application", "⏳ Application…"));
+                var r = await action('/config', T("adm.o.reglages", "Réglages"), v);
+                if (r && r.ok) { ['fMode', 'fInact', 'fMem', 'fCpu', 'fAsr'].forEach(function (id) { $(id).dataset.sale = ''; }); toast(T("adm.reglages_ok", "✓ Réglages appliqués")); rafraichir(); }
             };
-            if (avert.length) demander(avert.join(' ') + ' Continuer ?', aller); else aller();
+            if (avert.length) demander(avert.join(' ') + T("adm.continuer", " Continuer ?"), aller); else aller();
         }
 
         function publier() {
             var liste = $('fPub').value.split(/\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
-            for (var i = 0; i < liste.length; i++) if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(liste[i])) { errorToast('Adresse invalide : ' + liste[i]); return; }
+            for (var i = 0; i < liste.length; i++) if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(liste[i])) { errorToast(T("adm.adresse_invalide", "Adresse invalide : {a}", { a: liste[i] })); return; }
             var coupe = etat && etat.publier && etat.publier.some(function (a) { return liste.indexOf(a) < 0; });
             var aller = async function () {
-                var r = await action('/publier', 'Publication', { adresses: liste });
-                if (r && r.ok) { $('fPub').dataset.sale = ''; toast('✓ Publié sur : ' + (liste.join(', ') || '127.0.0.1')); rafraichir(); }
+                var r = await action('/publier', T("adm.publication", "Publication"), { adresses: liste });
+                if (r && r.ok) { $('fPub').dataset.sale = ''; toast(T("adm.publie_ok", "✓ Publié sur : {l}", { l: liste.join(', ') || '127.0.0.1' })); rafraichir(); }
             };
-            if (coupe) demander('Une adresse actuellement publiée sera retirée : les box qui joignent le moteur par elle (gk2 → maillage) perdront le moteur. Continuer ?', aller); else aller();
+            if (coupe) demander(T("adm.av.retrait", "Une adresse actuellement publiée sera retirée : les box qui joignent le moteur par elle (gk2 → maillage) perdront le moteur. Continuer ?"), aller); else aller();
         }
 
         async function chargerCle() {
             var dl = $('detailCle');
-            if (DEMO) { dl.replaceChildren(); ligne(dl, 'Clé du moteur', 'sk-dém…f3a9', 'ok'); return; }
+            if (DEMO) { dl.replaceChildren(); ligne(dl, T("adm.d.cle", "Clé du moteur"), 'sk-dém…f3a9', 'ok'); return; }
             try {
                 var r = await api('/cle'); if (!r.ok) return;
                 var d = await r.json();
-                dl.replaceChildren(); ligne(dl, 'Clé du moteur', d.presente ? tiret(d.apercu) : 'absente', d.presente ? 'ok' : 'warn');
+                dl.replaceChildren(); ligne(dl, T("adm.d.cle", "Clé du moteur"), d.presente ? tiret(d.apercu) : T("adm.d.absente", "absente"), d.presente ? 'ok' : 'warn');
             } catch (e) { /* 401/403 déjà annoncés */ }
         }
 
         function renouveler() {
-            demander('Renouveler la clé ? L\'ancienne cesse de fonctionner immédiatement : les box qui utilisent ce moteur devront recevoir la nouvelle.', async function () {
-                var r = await action('/cle/renouveler', 'Renouvellement de la clé');
+            demander(T("adm.av.renouveler", "Renouveler la clé ? L'ancienne cesse de fonctionner immédiatement : les box qui utilisent ce moteur devront recevoir la nouvelle."), async function () {
+                var r = await action('/cle/renouveler', T("adm.renouvellement", "Renouvellement de la clé"));
                 if (r && r.cle) { $('cleValeur').textContent = r.cle; $('nouvelleCle').hidden = false; chargerCle(); annoncer(); }
             });
         }
@@ -441,56 +444,56 @@
             if (DEMO) { remplirVoix([{ id: 'rapide', nom: 'Rapide — français (démo)', langue: 'fr' }, { id: 'v2', nom: 'Voix fictive', langue: 'fr' }]); return; }
             try {
                 var r = await api('/voix');
-                if (!r.ok) { errorToast('Voix : ' + await erreurDe(r)); return; }
+                if (!r.ok) { errorToast(T("adm.err", "{t} : {e}", { t: T("adm.e.voix", "Voix"), e: await erreurDe(r) })); return; }
                 var d = await r.json(); remplirVoix(d.voix || []);
-            } catch (e) { if (refus(e)) signaler(e); else errorToast('Voix : ' + e.message); }
+            } catch (e) { if (refus(e)) signaler(e); else errorToast(T("adm.err", "{t} : {e}", { t: T("adm.e.voix", "Voix"), e: e.message })); }
         }
         function remplirVoix(liste) {
             var s = $('eVoix'), cur = s.value; s.replaceChildren();
-            var o0 = el('option', '', '(défaut du moteur)'); o0.value = ''; s.appendChild(o0);
+            var o0 = el('option', '', T("adm.e.defaut", "(défaut du moteur)")); o0.value = ''; s.appendChild(o0);
             liste.forEach(function (x) { var o = el('option', '', x.nom + (x.langue ? ' (' + x.langue + ')' : '')); o.value = x.id; s.appendChild(o); });
-            s.value = cur; toast('✓ ' + liste.length + ' voix');
+            s.value = cur; toast(T("adm.n_voix", "✓ {n} voix", { n: liste.length }));
         }
 
         async function dire() {
-            var texte = $('eTexte').value.trim(); if (!texte) { errorToast('Texte vide'); return; }
-            if (DEMO) { toast('Démonstration : action inerte'); return; }
-            toast('⏳ Synthèse…');
+            var texte = $('eTexte').value.trim(); if (!texte) { errorToast(T("adm.texte_vide", "Texte vide")); return; }
+            if (DEMO) { toast(T("adm.demo_inerte", "Démonstration : action inerte")); return; }
+            toast(T("adm.synthese_cours", "⏳ Synthèse…"));
             try {
                 var r = await api('/essai/dire', { method: 'POST', json: { texte: texte, voix: $('eVoix').value, format: $('eFmt').value } });
-                if (!r.ok) { errorToast('Synthèse : ' + await erreurDe(r)); return; }
+                if (!r.ok) { errorToast(T("adm.err", "{t} : {e}", { t: T("adm.synthese", "Synthèse"), e: await erreurDe(r) })); return; }
                 var blob = await r.blob(), a = $('eAudio');
                 if (a.dataset.url) URL.revokeObjectURL(a.dataset.url);
                 a.dataset.url = URL.createObjectURL(blob); a.src = a.dataset.url; a.hidden = false; a.play().catch(function () {}); annoncer();
-            } catch (e) { if (refus(e)) signaler(e); else errorToast('Synthèse : ' + e.message); }
+            } catch (e) { if (refus(e)) signaler(e); else errorToast(T("adm.err", "{t} : {e}", { t: T("adm.synthese", "Synthèse"), e: e.message })); }
         }
 
         async function transcrire() {
-            var f = $('eFichier').files[0]; if (!f) { errorToast('Choisissez un fichier audio'); return; }
-            if (DEMO) { toast('Démonstration : action inerte'); return; }
+            var f = $('eFichier').files[0]; if (!f) { errorToast(T("adm.choisir_fichier", "Choisissez un fichier audio")); return; }
+            if (DEMO) { toast(T("adm.demo_inerte", "Démonstration : action inerte")); return; }
             var fd = new FormData(); fd.append('fichier', f); fd.append('langue', $('eLangue').value.trim());
-            toast('⏳ Transcription…');
+            toast(T("adm.transcription_cours", "⏳ Transcription…"));
             try {
                 var r = await api('/essai/transcrire', { method: 'POST', body: fd });
-                if (!r.ok) { errorToast('Transcription : ' + await erreurDe(r)); return; }
-                var d = await r.json(), z = $('eResultat'); z.hidden = false; z.textContent = d.vide ? '(aucune parole détectée)' : d.texte; annoncer();
-            } catch (e) { if (refus(e)) signaler(e); else errorToast('Transcription : ' + e.message); }
+                if (!r.ok) { errorToast(T("adm.err", "{t} : {e}", { t: T("adm.transcription", "Transcription"), e: await erreurDe(r) })); return; }
+                var d = await r.json(), z = $('eResultat'); z.hidden = false; z.textContent = d.vide ? T("adm.aucune_parole", "(aucune parole détectée)") : d.texte; annoncer();
+            } catch (e) { if (refus(e)) signaler(e); else errorToast(T("adm.err", "{t} : {e}", { t: T("adm.transcription", "Transcription"), e: e.message })); }
         }
 
         async function journal() {
-            if (DEMO) { $('jTexte').textContent = '2026-10-14 08:00:01 moteur prêt\n2026-10-14 08:02:17 synthèse 1,2 s (données de démonstration)'; annoncer(); return; }
+            if (DEMO) { $('jTexte').textContent = T("adm.j.demo", "2026-10-14 08:00:01 moteur prêt\n2026-10-14 08:02:17 synthèse 1,2 s (données de démonstration)"); annoncer(); return; }
             try {
                 var r = await api('/journal?n=' + encodeURIComponent($('jN').value));
-                if (!r.ok) { errorToast('Journal : ' + await erreurDe(r)); return; }
-                var d = await r.json(); $('jTexte').textContent = (d.lignes && d.lignes.length) ? d.lignes.join('\n') : '(journal vide — le LXC est-il arrêté ?)';
+                if (!r.ok) { errorToast(T("adm.err", "{t} : {e}", { t: T("adm.o.journal", "Journal"), e: await erreurDe(r) })); return; }
+                var d = await r.json(); $('jTexte').textContent = (d.lignes && d.lignes.length) ? d.lignes.join('\n') : T("adm.j.vide", "(journal vide — le LXC est-il arrêté ?)");
                 $('jTexte').scrollTop = $('jTexte').scrollHeight; annoncer();
-            } catch (e) { if (refus(e)) signaler(e); else errorToast('Journal : ' + e.message); }
+            } catch (e) { if (refus(e)) signaler(e); else errorToast(T("adm.err", "{t} : {e}", { t: T("adm.o.journal", "Journal"), e: e.message })); }
         }
 
         async function sauvegarde() {
-            if (DEMO) { toast('Démonstration : action inerte'); return; }
-            toast('⏳ Archive en cours…');
-            var r = await action('/sauvegarde', 'Sauvegarde');
+            if (DEMO) { toast(T("adm.demo_inerte", "Démonstration : action inerte")); return; }
+            toast(T("adm.archive_cours", "⏳ Archive en cours…"));
+            var r = await action('/sauvegarde', T("adm.o.sauvegarde", "Sauvegarde"));
             if (r && r.ok) { toast('✓ ' + r.fichier); rafraichir(); }
         }
 
@@ -504,17 +507,17 @@
 
         var ACTIONS = {
             'rafraichir': rafraichir,
-            'start': function () { action('/start', 'Démarrage'); },
-            'stop': function () { demander('Arrêter le moteur ? Lexie et les box qui l\'utilisent perdent la voix « studio » (repli local pour les box en mode mixte).', function () { action('/stop', 'Arrêt'); }); },
-            'restart': function () { demander('Redémarrer le moteur (quelques secondes sans service) ?', function () { action('/restart', 'Redémarrage'); }); },
-            'installer': function () { demander('Installer le moteur dans le LXC ? 10 à 25 minutes, réseau nécessaire. Si un ancien moteur podman tourne, il continue de servir jusqu\'à la bascule.', function () { action('/installer', 'Installation'); }); },
+            'start': function () { action('/start', T("adm.op.start", "Démarrage")); },
+            'stop': function () { demander(T("adm.av.stop", "Arrêter le moteur ? Lexie et les box qui l'utilisent perdent la voix « studio » (repli local pour les box en mode mixte)."), function () { action('/stop', T("adm.op.stop", "Arrêt")); }); },
+            'restart': function () { demander(T("adm.av.restart", "Redémarrer le moteur (quelques secondes sans service) ?"), function () { action('/restart', T("adm.op.restart", "Redémarrage")); }); },
+            'installer': function () { demander(T("adm.av.installer", "Installer le moteur dans le LXC ? 10 à 25 minutes, réseau nécessaire. Si un ancien moteur podman tourne, il continue de servir jusqu'à la bascule."), function () { action('/installer', T("adm.installation", "Installation")); }); },
             'appliquer-reglages': appliquerReglages, 'publier': publier, 'renouveler': renouveler,
             'dire': dire, 'voix': voix, 'transcrire': transcrire, 'journal': journal, 'sauvegarde': sauvegarde,
             'fermer-cle': function () { $('nouvelleCle').hidden = true; $('cleValeur').textContent = ''; annoncer(); },
             'copier-cle': function () {
                 var v = $('cleValeur').textContent;
-                (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast('✓ Copiée'); },
-                    function () { var r = document.createRange(); r.selectNodeContents($('cleValeur')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Sélectionnée : Ctrl+C'); });
+                (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast(T("adm.copiee", "✓ Copiée")); },
+                    function () { var r = document.createRange(); r.selectNodeContents($('cleValeur')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); toast(T("adm.selectionnee", "Sélectionnée : Ctrl+C")); });
             }
         };
         document.addEventListener('click', function (ev) {
@@ -534,10 +537,13 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        $('demo').hidden = !DEMO;
-        if (DEMO) { $('subline').textContent = 'Moteur vocal studio du parc — démonstration'; }
-        else { var c = cacheLire(); if (c) rendre(c); }
-        rafraichir();
+        function demarrer() {
+            $('demo').hidden = !DEMO;
+            if (DEMO) { $('subline').textContent = T("adm.sous_titre_demo", "Moteur vocal studio du parc — démonstration"); }
+            else { var c = cacheLire(); if (c) rendre(c); }
+            rafraichir();
+        }
+        (window.sbxI18n ? window.sbxI18n.charger("voicestudio") : Promise.resolve()).then(demarrer, demarrer);
     })();
     </script>
 </body>

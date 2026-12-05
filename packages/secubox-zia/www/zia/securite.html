@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — ZIA · blocages expliqués</title>
+    <title data-i18n="sec.titre">SecuBox — ZIA · blocages expliqués</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -45,18 +46,20 @@
     <nav class="sidebar" id="sidebar"></nav>
     <main class="principal"><div class="cadre"><div class="app">
         <header class="tete">
-            <div><h1>🛡️ Blocages expliqués</h1><small>Le WAF mesure, ZIA explique et propose — vous décidez</small></div>
-            <button class="btn" id="actualiser" type="button" style="margin-left:auto">⟳ Actualiser</button>
+            <div><h1 data-i18n="sec.entete">🛡️ Blocages expliqués</h1><small data-i18n="sec.sous_titre">Le WAF mesure, ZIA explique et propose — vous décidez</small></div>
+            <button class="btn" id="actualiser" type="button" style="margin-left:auto" data-i18n="bouton.actualiser">⟳ Actualiser</button>
             <a class="btn" href="./" style="text-decoration:none">← ZIA</a>
         </header>
-        <p class="info">Les faits viennent du pare-feu applicatif. L'explication est rédigée par un modèle de langue : vérifiez-la contre les faits. Rien n'est appliqué depuis cette page.</p>
+        <p class="info" data-i18n="sec.info">Les faits viennent du pare-feu applicatif. L'explication est rédigée par un modèle de langue : vérifiez-la contre les faits. Rien n'est appliqué depuis cette page.</p>
         <div id="erreur" role="alert" hidden></div>
-        <section id="liste" aria-live="polite"><p class="vide">Chargement…</p></section>
+        <section id="liste" aria-live="polite"><p class="vide" data-i18n="chargement">Chargement…</p></section>
     </div></div></main>
     <script src="/shared/sidebar.js"></script>
     <script>
         const Q = new URLSearchParams(location.search);
         if (Q.get('embed')) document.body.classList.add('emb');
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const API = '/api/v1/zia', $ = id => document.getElementById(id);
         const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
@@ -65,30 +68,30 @@
             const r = await fetch(API + chemin, { method: corps ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
                 headers: entetes(!!corps), body: corps ? JSON.stringify(corps) : undefined });
             const d = await r.json().catch(() => ({}));
-            if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'session administrateur requise' : (d.detail || 'HTTP ' + r.status));
+            if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? T("sec.session", "session administrateur requise") : (d.detail || 'HTTP ' + r.status));
             return d;
         }
-        const quand = v => { if (!v) return '—'; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }); };
+        const quand = v => { if (!v) return '—'; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString(LOCALE(), { dateStyle: 'short', timeStyle: 'short' }); };
         function carte(f) {
             const b = el('div', 'bloc'), l = el('div', 'ligne');
             l.appendChild(el('span', 'ip', f.adresse));
-            l.appendChild(el('span', 'pill ' + (f.gravite_max || ''), f.gravite_max || 'gravité ?'));
-            if (f.deja_bannie) l.appendChild(el('span', 'pill ok', 'déjà bannie'));
-            l.appendChild(el('span', 'note', f.alertes + ' alerte(s) · ' + f.pays + ' · ' + (f.categories.join(', ') || 'catégorie ?') + ' · ' + quand(f.premiere) + ' → ' + quand(f.derniere_vue)));
-            const bt = el('button', 'btn', '💬 Expliquer'); bt.type = 'button'; bt.style.marginLeft = 'auto'; l.appendChild(bt); b.appendChild(l);
+            l.appendChild(el('span', 'pill ' + (f.gravite_max || ''), f.gravite_max || T("sec.gravite_inconnue", "gravité ?")));
+            if (f.deja_bannie) l.appendChild(el('span', 'pill ok', T("sec.deja_bannie", "déjà bannie")));
+            l.appendChild(el('span', 'note', T("sec.alertes", "{n} alerte(s)", { n: f.alertes }) + ' · ' + f.pays + ' · ' + (f.categories.join(', ') || T("sec.categorie_inconnue", "catégorie ?")) + ' · ' + quand(f.premiere) + ' → ' + quand(f.derniere_vue)));
+            const bt = el('button', 'btn', T("sec.expliquer", "💬 Expliquer")); bt.type = 'button'; bt.style.marginLeft = 'auto'; l.appendChild(bt); b.appendChild(l);
             const r = f.derniere_requete || {};
-            b.appendChild(el('div', 'req', [r.method, r.host, r.path].filter(Boolean).join(' ') + (r.user_agent ? ' · ' + r.user_agent : '') + (r.rule_id ? ' · règle ' + r.rule_id : '')));
+            b.appendChild(el('div', 'req', [r.method, r.host, r.path].filter(Boolean).join(' ') + (r.user_agent ? ' · ' + r.user_agent : '') + (r.rule_id ? T("sec.regle", " · règle {id}", { id: r.rule_id }) : '')));
             const z = el('div'); b.appendChild(z);
             bt.addEventListener('click', async () => {
                 bt.disabled = true; const t0 = Date.now(); z.textContent = '';
-                const att = el('p', 'note', 'ZIA rédige… 0 s'); z.appendChild(att);
-                const m = setInterval(() => { att.textContent = 'ZIA rédige… ' + Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000);
+                const att = el('p', 'note', T("sec.redige", "ZIA rédige… {s} s", { s: 0 })); z.appendChild(att);
+                const m = setInterval(() => { att.textContent = T("sec.redige", "ZIA rédige… {s} s", { s: Math.round((Date.now() - t0) / 1000) }); }, 1000);
                 try {
                     const d = await appel('/securite/expliquer', { adresse: f.adresse });
                     z.textContent = '';
-                    z.appendChild(el('div', 'expl', d.explication || 'Aucun modèle disponible pour rédiger : seuls les faits ci-dessus sont sûrs.'));
+                    z.appendChild(el('div', 'expl', d.explication || T("sec.aucun_modele", "Aucun modèle disponible pour rédiger : seuls les faits ci-dessus sont sûrs.")));
                     z.appendChild(el('p', 'note', d.avertissement));
-                } catch (e) { z.textContent = ''; z.appendChild(el('p', 'note', 'Explication impossible : ' + e.message)); }
+                } catch (e) { z.textContent = ''; z.appendChild(el('p', 'note', T("sec.explication_ko", "Explication impossible : {e}", { e: e.message }))); }
                 finally { clearInterval(m); bt.disabled = false; }
             });
             return b;
@@ -98,12 +101,12 @@
             try {
                 const d = await appel('/securite/blocages');
                 L.textContent = '';
-                if (!d.blocages.length) { L.appendChild(el('p', 'vide', 'Aucun blocage récent.')); return; }
+                if (!d.blocages.length) { L.appendChild(el('p', 'vide', T("sec.aucun", "Aucun blocage récent."))); return; }
                 d.blocages.forEach(f => L.appendChild(carte(f)));
-            } catch (e) { L.textContent = ''; $('erreur').textContent = 'Blocages illisibles : ' + e.message; $('erreur').hidden = false; }
+            } catch (e) { L.textContent = ''; $('erreur').textContent = T("sec.illisibles", "Blocages illisibles : {e}", { e: e.message }); $('erreur').hidden = false; }
         }
         $('actualiser').addEventListener('click', charge);
-        charge();
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("zia")).catch(() => {}).then(charge);
     </script>
 </body>
 </html>

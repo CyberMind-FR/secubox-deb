@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Modem 4G/5G</title>
+    <title data-i18n="titre">SecuBox — Modem 4G/5G</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -105,95 +106,95 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19V15M10 19V11M15 19V7M20 19V3"/></svg>
-                <div><h1>Modem 4G/5G</h1><small>Réseau cellulaire, signal, SMS et console AT</small></div>
+                <div><h1>Modem 4G/5G</h1><small data-i18n="sous_titre">Réseau cellulaire, signal, SMS et console AT</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Détection…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><button class="btn prim" id="bascule" type="button" disabled>Connecter</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="etat.detection">Détection…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button><button class="btn prim" id="bascule" type="button" disabled>Connecter</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.texte">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.lien">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
-        <div id="conf" role="alertdialog" aria-live="assertive" hidden><span id="confTxt"></span><button class="btn sm danger" id="confOk" type="button">Confirmer</button><button class="btn sm" id="confNon" type="button">Annuler</button></div>
+        <div id="conf" role="alertdialog" aria-live="assertive" hidden><span id="confTxt"></span><button class="btn sm danger" id="confOk" type="button" data-i18n="bouton.confirmer">Confirmer</button><button class="btn sm" id="confNon" type="button" data-i18n="bouton.annuler">Annuler</button></div>
         <div class="retour" id="rGlobal" role="status" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Opérateur sur lequel le modem est enregistré."><span class="l">Opérateur</span><span class="v" id="tOp">—</span><span class="s">réseau enregistré</span></div>
-            <div class="tuile ok" title="Technologie d’accès radio utilisée (LTE, 5G…)."><span class="l">Technologie</span><span class="v" id="tTech">—</span><span class="s">accès radio</span></div>
-            <div class="tuile ok" id="cSig" title="Qualité du signal rapportée par le modem, en pourcentage. 0 % est la valeur par défaut de l’API : elle s’affiche « — » car on ne peut pas la distinguer d’une mesure absente."><span class="l">Signal</span><span class="v" id="tSig">—</span><span class="s">qualité rapportée</span></div>
-            <div class="tuile cy" title="Adresse IP attribuée à la connexion de données."><span class="l">Adresse IP</span><span class="v mono" id="tIp" style="font-size:1.05rem">—</span><span class="s">connexion de données</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile cy" title="Opérateur sur lequel le modem est enregistré." data-i18n-attr="title:tuile.op.t"><span class="l" data-i18n="tuile.op">Opérateur</span><span class="v" id="tOp">—</span><span class="s" data-i18n="tuile.op.s">réseau enregistré</span></div>
+            <div class="tuile ok" title="Technologie d’accès radio utilisée (LTE, 5G…)." data-i18n-attr="title:tuile.tech.t"><span class="l" data-i18n="tuile.tech">Technologie</span><span class="v" id="tTech">—</span><span class="s" data-i18n="tuile.tech.s">accès radio</span></div>
+            <div class="tuile ok" id="cSig" title="Qualité du signal rapportée par le modem, en pourcentage. 0 % est la valeur par défaut de l’API : elle s’affiche « — » car on ne peut pas la distinguer d’une mesure absente." data-i18n-attr="title:tuile.sig.t"><span class="l" data-i18n="tuile.sig">Signal</span><span class="v" id="tSig">—</span><span class="s" data-i18n="tuile.sig.s">qualité rapportée</span></div>
+            <div class="tuile cy" title="Adresse IP attribuée à la connexion de données." data-i18n-attr="title:tuile.ip.t"><span class="l" data-i18n="tuile.ip">Adresse IP</span><span class="v mono" id="tIp" style="font-size:1.05rem">—</span><span class="s" data-i18n="tuile.ip.s">connexion de données</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections du modem">
-            <button type="button" role="tab" id="o-statut" data-t="statut" aria-selected="true" aria-controls="t-statut">Statut</button>
-            <button type="button" role="tab" id="o-signal" data-t="signal" aria-selected="false" aria-controls="t-signal">Signal</button>
+        <div class="onglets" role="tablist" aria-label="Sections du modem" data-i18n-attr="aria-label:onglets.aria">
+            <button type="button" role="tab" id="o-statut" data-t="statut" aria-selected="true" aria-controls="t-statut" data-i18n="onglet.statut">Statut</button>
+            <button type="button" role="tab" id="o-signal" data-t="signal" aria-selected="false" aria-controls="t-signal" data-i18n="onglet.signal">Signal</button>
             <button type="button" role="tab" id="o-sms" data-t="sms" aria-selected="false" aria-controls="t-sms">SMS</button>
-            <button type="button" role="tab" id="o-terminal" data-t="terminal" aria-selected="false" aria-controls="t-terminal">Terminal</button>
-            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages">Réglages</button>
+            <button type="button" role="tab" id="o-terminal" data-t="terminal" aria-selected="false" aria-controls="t-terminal" data-i18n="onglet.terminal">Terminal</button>
+            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages" data-i18n="onglet.reglages">Réglages</button>
         </div>
 
         <section id="t-statut" role="tabpanel" aria-labelledby="o-statut" class="grille">
             <div class="pan"><h3>Modem</h3>
-                <dl class="kv"><dt>Modèle</dt><dd id="iMod">—</dd><dt>Fabricant</dt><dd id="iFab">—</dd><dt>IMEI</dt><dd class="mono" id="iImei">—</dd><dt>Micrologiciel</dt><dd id="iFw">—</dd><dt>État</dt><dd id="iEtat">—</dd></dl></div>
-            <div class="pan"><h3>Force du signal</h3>
+                <dl class="kv"><dt data-i18n="kv.modele">Modèle</dt><dd id="iMod">—</dd><dt data-i18n="kv.fabricant">Fabricant</dt><dd id="iFab">—</dd><dt>IMEI</dt><dd class="mono" id="iImei">—</dd><dt data-i18n="kv.micrologiciel">Micrologiciel</dt><dd id="iFw">—</dd><dt data-i18n="kv.etat">État</dt><dd id="iEtat">—</dd></dl></div>
+            <div class="pan"><h3 data-i18n="pan.force">Force du signal</h3>
                 <div class="signal"><div class="barres" id="barres" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><b id="sPct">—</b></div>
                 <dl class="kv"><dt>RSSI</dt><dd id="sRssi">—</dd><dt>RSRP</dt><dd id="sRsrp">—</dd><dt>RSRQ</dt><dd id="sRsrq">—</dd><dt>SINR</dt><dd id="sSinr">—</dd></dl>
-                <p class="note">Pourcentage déduit du RSRP côté serveur (−140 dBm = 0 %, −44 dBm = 100 %).</p></div>
+                <p class="note" data-i18n="note.pourcentage">Pourcentage déduit du RSRP côté serveur (−140 dBm = 0 %, −44 dBm = 100 %).</p></div>
         </section>
 
         <section id="t-signal" role="tabpanel" aria-labelledby="o-signal" hidden>
             <div class="grille">
-                <div class="pan" style="grid-column:1/-1"><h3>Historique du signal <i id="nbHisto">dernière heure</i>
-                    <select id="metrique" aria-label="Mesure affichée"><option value="rsrp">RSRP (dBm)</option><option value="rssi">RSSI (dBm)</option><option value="sinr">SINR (dB)</option><option value="quality_percent">Qualité (%)</option></select></h3>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="pan.histo">Historique du signal</span> <i id="nbHisto" data-i18n="histo.derniere_heure">dernière heure</i>
+                    <select id="metrique" aria-label="Mesure affichée" data-i18n-attr="aria-label:metrique.aria"><option value="rsrp">RSRP (dBm)</option><option value="rssi">RSSI (dBm)</option><option value="sinr">SINR (dB)</option><option value="quality_percent" data-i18n="metrique.qualite">Qualité (%)</option></select></h3>
                     <div id="courbe"></div></div>
-                <div class="pan"><h3>Statistiques <i>1 h</i></h3>
-                    <dl class="kv"><dt>Échantillons</dt><dd id="stN">—</dd><dt>RSRP moyen</dt><dd id="stRsrp">—</dd><dt>RSRP min / max</dt><dd id="stRange">—</dd><dt>SINR moyen</dt><dd id="stSinr">—</dd></dl></div>
+                <div class="pan"><h3><span data-i18n="pan.stats">Statistiques</span> <i>1 h</i></h3>
+                    <dl class="kv"><dt data-i18n="kv.echantillons">Échantillons</dt><dd id="stN">—</dd><dt data-i18n="kv.rsrp_moyen">RSRP moyen</dt><dd id="stRsrp">—</dd><dt>RSRP min / max</dt><dd id="stRange">—</dd><dt data-i18n="kv.sinr_moyen">SINR moyen</dt><dd id="stSinr">—</dd></dl></div>
             </div>
         </section>
 
         <section id="t-sms" role="tabpanel" aria-labelledby="o-sms" hidden>
             <div class="retour" id="rSms" role="status" hidden></div>
             <div class="grille">
-                <div class="pan"><h3>Messages <i id="nbSms"></i><button class="btn sm" id="smsActu" type="button">⟳</button><button class="btn sm prim" id="smsNouveau" type="button" style="margin-left:0">Écrire</button></h3>
-                    <div class="liste" id="listeSms"><div class="vide">Aucun relevé.</div></div></div>
+                <div class="pan"><h3><span data-i18n="pan.messages">Messages</span> <i id="nbSms"></i><button class="btn sm" id="smsActu" type="button">⟳</button><button class="btn sm prim" id="smsNouveau" type="button" style="margin-left:0" data-i18n="bouton.ecrire">Écrire</button></h3>
+                    <div class="liste" id="listeSms"><div class="vide" data-i18n="aucun_releve">Aucun relevé.</div></div></div>
                 <div>
                     <form class="saisie" id="fSms" hidden autocomplete="off">
-                        <label class="plein">À (numéro)<input name="number" id="smsA" type="text" inputmode="tel" placeholder="+33612345678" maxlength="20" required></label>
-                        <label class="plein">Message <span id="smsN">0/160</span><textarea name="text" id="smsT" rows="4" maxlength="160" required></textarea></label>
-                        <div class="bout plein"><button class="btn prim" type="submit">Envoyer</button><button class="btn" type="button" id="smsFerme">Fermer</button></div>
+                        <label class="plein"><span data-i18n="sms.a">À (numéro)</span><input name="number" id="smsA" type="text" inputmode="tel" placeholder="+33612345678" maxlength="20" required></label>
+                        <label class="plein"><span data-i18n="sms.message">Message</span> <span id="smsN">0/160</span><textarea name="text" id="smsT" rows="4" maxlength="160" required></textarea></label>
+                        <div class="bout plein"><button class="btn prim" type="submit" data-i18n="bouton.envoyer">Envoyer</button><button class="btn" type="button" id="smsFerme" data-i18n="bouton.fermer">Fermer</button></div>
                     </form>
-                    <div class="pan" id="smsDet" hidden><h3>Message</h3>
-                        <dl class="kv"><dt>De</dt><dd id="dDe">—</dd><dt>Heure</dt><dd id="dHeure">—</dd></dl>
+                    <div class="pan" id="smsDet" hidden><h3 data-i18n="sms.message">Message</h3>
+                        <dl class="kv"><dt data-i18n="kv.de">De</dt><dd id="dDe">—</dd><dt data-i18n="kv.heure">Heure</dt><dd id="dHeure">—</dd></dl>
                         <div class="corps" id="dTexte"></div>
-                        <div class="actions"><button class="btn prim sm" id="dRepondre" type="button">Répondre</button><button class="btn danger sm" id="dSuppr" type="button">Supprimer</button><button class="btn sm" id="dFerme" type="button">Fermer</button></div></div>
+                        <div class="actions"><button class="btn prim sm" id="dRepondre" type="button" data-i18n="bouton.repondre">Répondre</button><button class="btn danger sm" id="dSuppr" type="button" data-i18n="bouton.supprimer">Supprimer</button><button class="btn sm" id="dFerme" type="button" data-i18n="bouton.fermer">Fermer</button></div></div>
                 </div>
             </div>
         </section>
 
         <section id="t-terminal" role="tabpanel" aria-labelledby="o-terminal" hidden>
-            <div class="pan"><h3>Console de commandes AT <i id="wsEtat">non connectée</i><button class="btn sm" id="tReco" type="button">Reconnecter</button><button class="btn sm" id="tVider" type="button" style="margin-left:0">Effacer</button></h3>
+            <div class="pan"><h3><span data-i18n="pan.console">Console de commandes AT</span> <i id="wsEtat" data-i18n="ws.non_connectee">non connectée</i><button class="btn sm" id="tReco" type="button" data-i18n="bouton.reconnecter">Reconnecter</button><button class="btn sm" id="tVider" type="button" style="margin-left:0" data-i18n="bouton.effacer">Effacer</button></h3>
                 <div class="console mono" id="console" role="log" aria-live="polite"></div>
-                <form class="cmd" id="fAt" autocomplete="off"><input id="atCmd" type="text" placeholder="Commande AT…" aria-label="Commande AT"><button class="btn prim" type="submit">Envoyer</button></form>
-                <p class="note">Usuelles : AT, ATI, AT+CSQ, AT+COPS?, AT+CREG?, AT+QCSQ. Les commandes qui coupent ou réinitialisent le modem sont refusées par le serveur.</p></div>
+                <form class="cmd" id="fAt" autocomplete="off"><input id="atCmd" type="text" placeholder="Commande AT…" aria-label="Commande AT" data-i18n-attr="placeholder:at.placeholder;aria-label:at.aria"><button class="btn prim" type="submit" data-i18n="bouton.envoyer">Envoyer</button></form>
+                <p class="note" data-i18n="note.at">Usuelles : AT, ATI, AT+CSQ, AT+COPS?, AT+CREG?, AT+QCSQ. Les commandes qui coupent ou réinitialisent le modem sont refusées par le serveur.</p></div>
         </section>
 
         <section id="t-reglages" role="tabpanel" aria-labelledby="o-reglages" hidden>
             <div class="retour" id="rReg" role="status" hidden></div>
             <div class="grille">
-                <div class="pan"><h3>Connexion</h3>
+                <div class="pan"><h3 data-i18n="pan.connexion">Connexion</h3>
                     <form class="saisie" id="fCfg" autocomplete="off">
                         <label class="plein">APN<input name="apn" id="cApn" type="text" placeholder="internet, orange.m2m.spec…"></label>
-                        <label>Identifiant (facultatif)<input name="user" id="cUser" type="text"></label>
-                        <label>Mot de passe (facultatif)<input name="password" id="cPass" type="password" autocomplete="new-password"></label>
-                        <label>Type d’IP<select name="ip_type" id="cIp"><option value="ipv4">IPv4</option><option value="ipv6">IPv6</option><option value="ipv4v6">Double pile</option></select></label>
-                        <label class="coche plein"><input type="checkbox" id="cAuto"> Connexion automatique au démarrage</label>
-                        <div class="bout plein"><button class="btn prim" type="submit">Enregistrer la configuration</button></div>
+                        <label><span data-i18n="cfg.user">Identifiant (facultatif)</span><input name="user" id="cUser" type="text"></label>
+                        <label><span data-i18n="cfg.pass">Mot de passe (facultatif)</span><input name="password" id="cPass" type="password" autocomplete="new-password"></label>
+                        <label><span data-i18n="cfg.ip">Type d’IP</span><select name="ip_type" id="cIp"><option value="ipv4">IPv4</option><option value="ipv6">IPv6</option><option value="ipv4v6" data-i18n="cfg.double">Double pile</option></select></label>
+                        <label class="coche plein"><input type="checkbox" id="cAuto"> <span data-i18n="cfg.auto">Connexion automatique au démarrage</span></label>
+                        <div class="bout plein"><button class="btn prim" type="submit" data-i18n="bouton.enregistrer">Enregistrer la configuration</button></div>
                     </form>
-                    <p class="note">Le mot de passe n’est jamais enregistré : il n’est utilisé que lors de la connexion.</p></div>
-                <div class="pan"><h3>APN connus <i>cliquer pour remplir</i></h3><div class="liste" id="listeApn"><div class="vide">Aucun relevé.</div></div></div>
+                    <p class="note" data-i18n="note.mdp">Le mot de passe n’est jamais enregistré : il n’est utilisé que lors de la connexion.</p></div>
+                <div class="pan"><h3><span data-i18n="pan.apn">APN connus</span> <i data-i18n="apn.aide">cliquer pour remplir</i></h3><div class="liste" id="listeApn"><div class="vide" data-i18n="aucun_releve">Aucun relevé.</div></div></div>
             </div>
-            <div class="pan" style="margin-top:10px"><h3>Contrôle du modem</h3>
-                <div class="actions"><button class="btn danger" id="bReset" type="button">Réinitialiser le modem</button><button class="btn danger" id="bOff" type="button">Éteindre le modem</button><button class="btn" id="bOn" type="button">Allumer le modem</button></div>
-                <p class="note">Réinitialiser ou éteindre coupe la connexion de données (confirmation demandée).</p></div>
+            <div class="pan" style="margin-top:10px"><h3 data-i18n="pan.controle">Contrôle du modem</h3>
+                <div class="actions"><button class="btn danger" id="bReset" type="button" data-i18n="bouton.reset">Réinitialiser le modem</button><button class="btn danger" id="bOff" type="button" data-i18n="bouton.off">Éteindre le modem</button><button class="btn" id="bOn" type="button" data-i18n="bouton.on">Allumer le modem</button></div>
+                <p class="note" data-i18n="note.controle">Réinitialiser ou éteindre coupe la connexion de données (confirmation demandée).</p></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -203,6 +204,8 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/modem';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
@@ -234,17 +237,17 @@
         // Réussite réelle : HTTP 2xx et, quand l'API le dit, success non faux.
         const reussi = r => r.ok && !(r.data && r.data.success === false);
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             if (res.data && res.data.error) return String(res.data.error);
-            if (res.data && res.data.detail) return typeof res.data.detail === 'string' ? res.data.detail : 'requête invalide';
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            if (res.data && res.data.detail) return typeof res.data.detail === 'string' ? res.data.detail : T("err.requete", "requête invalide");
+            return res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "Serveur injoignable");
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function quand(ts) {
             if (ts === null || ts === undefined || ts === '') return '—';
             const d = new Date(ts);
-            return isNaN(d) ? '—' : d.toLocaleString('fr-FR');
+            return isNaN(d) ? '—' : d.toLocaleString(LOCALE());
         }
 
         // ---- Confirmation intégrée -------------------------------------------------
@@ -286,7 +289,7 @@
             SESSION_OK = !refus;
             ST = val(0); INFO = val(1); SIG = val(2);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le modem (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("err.lecture", "Impossible de lire le modem (service arrêté ou injoignable).");
             rendre();
             if (!CFG_CHARGEE && SESSION_OK) chargerConfig();
             if (ONGLET === 'signal') chargerHisto();
@@ -297,11 +300,11 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = ST, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'Session requise'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'Aucun modem'; }
-            else if (s.connected) { etat.className = 'actif'; etat.textContent = s.state || 'connecté'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "Session requise"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.aucun", "Aucun modem"); }
+            else if (s.connected) { etat.className = 'actif'; etat.textContent = s.state || T("etat.connecte", "connecté"); }
             else if (s.state === 'searching' || s.state === 'registering') { etat.className = 'actif att'; etat.textContent = s.state; }
-            else { etat.className = 'actif hors'; etat.textContent = s.state || 'Aucun modem'; }
+            else { etat.className = 'actif hors'; etat.textContent = s.state || T("etat.aucun", "Aucun modem"); }
             $('tOp').textContent = tiret(s && s.operator_name);
             $('tTech').textContent = tiret(s && s.access_technology);
             const q = s && s.signal_quality > 0 ? s.signal_quality : null;
@@ -310,7 +313,7 @@
             $('tIp').textContent = tiret(s && s.ip_address);
             const b = $('bascule');
             b.disabled = !s || !SESSION_OK;
-            b.textContent = s && s.connected ? 'Déconnecter' : 'Connecter';
+            b.textContent = s && s.connected ? T("bouton.deconnecter", "Déconnecter") : T("bouton.connecter", "Connecter");
             b.className = 'btn ' + (s && s.connected ? 'danger' : 'prim');
             // Modem
             $('iMod').textContent = tiret((INFO && INFO.model) || (s && s.model));
@@ -325,7 +328,7 @@
             document.querySelectorAll('#barres i').forEach((i, k) => { i.className = k < niveau ? (pct >= 60 ? 'on' : pct >= 30 ? 'moy' : 'bas') : ''; });
             $('sRssi').textContent = nombre(SIG && SIG.rssi, 'dBm'); $('sRsrp').textContent = nombre(SIG && SIG.rsrp, 'dBm');
             $('sRsrq').textContent = nombre(SIG && SIG.rsrq, 'dB'); $('sSinr').textContent = nombre(SIG && SIG.sinr, 'dB');
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -352,19 +355,19 @@
             const m = $('metrique').value;
             const pts = recs.map(r => ({ t: new Date(r.timestamp).getTime(), v: r[m] })).filter(p => !isNaN(p.t));
             const mesures = pts.filter(p => typeof p.v === 'number');
-            $('nbHisto').textContent = st.count ? st.count + ' échantillons' : 'dernière heure';
+            $('nbHisto').textContent = st.count ? T("histo.echantillons", "{n} échantillons", { n: st.count }) : T("histo.derniere_heure", "dernière heure");
             $('stN').textContent = tiret(st.count);
             $('stRsrp').textContent = nombre(st.rsrp_avg, 'dBm', 1);
             $('stRange').textContent = (typeof st.rsrp_min === 'number' && typeof st.rsrp_max === 'number') ? st.rsrp_min.toFixed(0) + ' / ' + st.rsrp_max.toFixed(0) + ' dBm' : '—';
             $('stSinr').textContent = nombre(st.sinr_avg, 'dB', 1);
-            if (mesures.length < 2) { zone.appendChild(el('div', 'vide', HISTO ? 'Pas assez de mesures sur la dernière heure.' : 'Aucune mesure : historique indisponible.')); annoncer(); return; }
-            const W = 640, H = 230, L = 48, R = 12, T = 12, B = 26;
+            if (mesures.length < 2) { zone.appendChild(el('div', 'vide', HISTO ? T("histo.pas_assez", "Pas assez de mesures sur la dernière heure.") : T("histo.indispo", "Aucune mesure : historique indisponible."))); annoncer(); return; }
+            const W = 640, H = 230, L = 48, R = 12, HT = 12, B = 26;
             let lo = Math.min(...mesures.map(p => p.v)), hi = Math.max(...mesures.map(p => p.v));
             const gr = m === 'quality_percent' ? [0, 25, 50, 75, 100] : graduations(lo, hi);
             lo = gr[0]; hi = gr[gr.length - 1];
             const t0 = pts[0].t, t1 = pts[pts.length - 1].t, dt = (t1 - t0) || 1;
-            const X = t => L + (t - t0) / dt * (W - L - R), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-            const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'courbe', role: 'img', 'aria-label': 'Historique ' + $('metrique').selectedOptions[0].textContent });
+            const X = t => L + (t - t0) / dt * (W - L - R), Y = v => HT + (1 - (v - lo) / (hi - lo)) * (H - HT - B);
+            const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'courbe', role: 'img', 'aria-label': T("histo.aria", "Historique {mesure}", { mesure: $('metrique').selectedOptions[0].textContent }) });
             gr.forEach(v => { svg.appendChild(sv('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: 'grad' })); svg.appendChild(sv('text', { x: L - 6, y: Y(v) + 3, 'text-anchor': 'end' }, String(v))); });
             for (let k = 0; k < 5; k++) {
                 const t = t0 + dt * k / 4, d = new Date(t);
@@ -381,9 +384,9 @@
                 seg = [];
             };
             pts.forEach(p => { if (typeof p.v === 'number') seg.push(p); else tracer(); }); tracer();
-            mesures.forEach(p => { const c = sv('circle', { cx: X(p.t), cy: Y(p.v), r: 2, fill: '#29b6f6' }); c.appendChild(sv('title', {}, new Date(p.t).toLocaleTimeString('fr-FR') + ' — ' + p.v)); svg.appendChild(c); });
+            mesures.forEach(p => { const c = sv('circle', { cx: X(p.t), cy: Y(p.v), r: 2, fill: '#29b6f6' }); c.appendChild(sv('title', {}, new Date(p.t).toLocaleTimeString(LOCALE()) + ' — ' + p.v)); svg.appendChild(c); });
             zone.appendChild(svg);
-            zone.appendChild(el('p', 'note', 'Unité : ' + $('metrique').selectedOptions[0].textContent.replace(/^.*\(/, '').replace(')', '') + ' · une seule échelle, aucune valeur interpolée.'));
+            zone.appendChild(el('p', 'note', T("histo.unite", "Unité : {unite} · une seule échelle, aucune valeur interpolée.", { unite: $('metrique').selectedOptions[0].textContent.replace(/^.*\(/, '').replace(')', '') })));
             annoncer();
         }
         $('metrique').addEventListener('change', rendreHisto);
@@ -398,12 +401,12 @@
         function rendreSms() {
             const liste = $('listeSms'); liste.textContent = '';
             const ms = (SMS && SMS.messages) || [];
-            $('nbSms').textContent = SMS ? (SMS.total != null ? SMS.total : ms.length) + ' au total' : '';
-            if (!ms.length) { liste.appendChild(el('div', 'vide', SMS ? 'Aucun message.' : 'Aucune mesure : messages indisponibles.')); annoncer(); return; }
+            $('nbSms').textContent = SMS ? T("sms.total", "{n} au total", { n: SMS.total != null ? SMS.total : ms.length }) : '';
+            if (!ms.length) { liste.appendChild(el('div', 'vide', SMS ? T("sms.aucun", "Aucun message.") : T("sms.indispo", "Aucune mesure : messages indisponibles."))); annoncer(); return; }
             ms.forEach(m => {
                 const b = el('button'); b.type = 'button';
                 const de = el('span', 'de', tiret(m.number));
-                de.appendChild(el('span', 'pill ' + (m.direction === 'outgoing' ? 'cy' : 'ok'), m.direction === 'outgoing' ? 'ENVOYÉ' : 'REÇU'));
+                de.appendChild(el('span', 'pill ' + (m.direction === 'outgoing' ? 'cy' : 'ok'), m.direction === 'outgoing' ? T("sms.envoye", "ENVOYÉ") : T("sms.recu", "REÇU")));
                 b.appendChild(de);
                 const txt = String(m.text == null ? '' : m.text);
                 b.appendChild(el('span', 'ap', txt.length > 50 ? txt.slice(0, 50) + '…' : txt));
@@ -423,10 +426,10 @@
         $('dRepondre').addEventListener('click', () => { const n = SMS_COURANT ? SMS_COURANT.number : ''; fermerDetail(); ouvrirRedaction(n); });
         $('dSuppr').addEventListener('click', () => {
             const m = SMS_COURANT; if (!m) return;
-            demander('Supprimer ce message de ' + tiret(m.number) + ' ? Cette action est définitive.', async () => {
+            demander(T("sms.conf_suppr", "Supprimer ce message de {numero} ? Cette action est définitive.", { numero: tiret(m.number) }), async () => {
                 const r = await ecrire('DELETE', '/sms/' + encodeURIComponent(m.id));
-                if (reussi(r)) { fermerDetail(); retour('rSms', true, 'Message supprimé.'); chargerSms(); }
-                else retour('rSms', false, 'Suppression impossible : ' + detail(r));
+                if (reussi(r)) { fermerDetail(); retour('rSms', true, T("sms.supprime", "Message supprimé.")); chargerSms(); }
+                else retour('rSms', false, T("sms.suppr_ko", "Suppression impossible : {detail}", { detail: detail(r) }));
             });
         });
         function ouvrirRedaction(numero) {
@@ -441,36 +444,36 @@
         $('fSms').addEventListener('submit', async ev => {
             ev.preventDefault();
             const number = $('smsA').value.trim(), text = $('smsT').value.trim();
-            if (!number || !text) { retour('rSms', false, 'Indiquez un numéro et un message.'); return; }
+            if (!number || !text) { retour('rSms', false, T("sms.incomplet", "Indiquez un numéro et un message.")); return; }
             const r = await ecrire('POST', '/sms/send', { number, text });
-            if (reussi(r)) { $('fSms').reset(); majCompteur(); $('fSms').hidden = true; retour('rSms', true, 'Message envoyé.'); chargerSms(); }
-            else retour('rSms', false, 'Envoi impossible : ' + detail(r));
+            if (reussi(r)) { $('fSms').reset(); majCompteur(); $('fSms').hidden = true; retour('rSms', true, T("sms.envoi_ok", "Message envoyé.")); chargerSms(); }
+            else retour('rSms', false, T("sms.envoi_ko", "Envoi impossible : {detail}", { detail: detail(r) }));
         });
 
         // ---- Terminal AT -----------------------------------------------------------
         function ligne(cls, txt) { const d = el('div', cls, txt); const c = $('console'); c.appendChild(d); c.scrollTop = c.scrollHeight; annoncer(); }
         function connecterWs() {
-            if (DEMO) { ligne('er', 'Démonstration : console inerte, aucune commande envoyée.'); $('wsEtat').textContent = 'démonstration'; return; }
+            if (DEMO) { ligne('er', T("ws.demo", "Démonstration : console inerte, aucune commande envoyée.")); $('wsEtat').textContent = T("ws.demonstration", "démonstration"); return; }
             try {
                 const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
                 WS = new WebSocket(proto + '//' + location.host + API + '/at/console');
-            } catch (e) { WS = null; ligne('er', '[WebSocket indisponible : repli sur l’API REST]'); return; }
-            WS.onopen = () => { $('wsEtat').textContent = 'connectée'; ligne('ok', '[Connecté]'); };
+            } catch (e) { WS = null; ligne('er', T("ws.indispo", "[WebSocket indisponible : repli sur l’API REST]")); return; }
+            WS.onopen = () => { $('wsEtat').textContent = T("ws.connectee", "connectée"); ligne('ok', T("ws.connecte", "[Connecté]")); };
             WS.onmessage = ev => {
                 try {
                     const d = JSON.parse(ev.data);
                     if (d.type === 'rx') ligne('rx', String(d.data));
                     else if (d.type === 'tx') ligne('tx', '> ' + d.data);
-                    else if (d.type === 'error') ligne('er', 'ERREUR : ' + d.message);
-                    else if (d.type === 'status') ligne('ok', '[Port : ' + tiret(d.port) + ']');
+                    else if (d.type === 'error') ligne('er', T("ws.erreur_msg", "ERREUR : {message}", { message: d.message }));
+                    else if (d.type === 'status') ligne('ok', T("ws.port", "[Port : {port}]", { port: tiret(d.port) }));
                 } catch (e) { ligne('rx', String(ev.data)); }
             };
-            WS.onclose = () => { $('wsEtat').textContent = 'non connectée'; ligne('er', '[Déconnecté]'); };
-            WS.onerror = () => { $('wsEtat').textContent = 'erreur'; };
+            WS.onclose = () => { $('wsEtat').textContent = T("ws.non_connectee", "non connectée"); ligne('er', T("ws.deconnecte", "[Déconnecté]")); };
+            WS.onerror = () => { $('wsEtat').textContent = T("ws.erreur", "erreur"); };
         }
         function initTerminal() {
             if (TERM_INIT) return; TERM_INIT = true;
-            ligne('ok', 'Console AT SecuBox — saisissez une commande puis Entrée.');
+            ligne('ok', T("ws.accueil", "Console AT SecuBox — saisissez une commande puis Entrée."));
             connecterWs();
         }
         $('tReco').addEventListener('click', () => { if (WS) try { WS.close(); } catch (e) { /* déjà fermé */ } setTimeout(connecterWs, 500); });
@@ -480,13 +483,13 @@
             const champ = $('atCmd'), command = champ.value.trim();
             if (!command) return;
             champ.value = '';
-            if (DEMO) { ligne('tx', '> ' + command); ligne('er', 'Démonstration : action inerte.'); return; }
+            if (DEMO) { ligne('tx', '> ' + command); ligne('er', T("demo.inerte", "Démonstration : action inerte.")); return; }
             if (WS && WS.readyState === WebSocket.OPEN) { WS.send(JSON.stringify({ type: 'command', command })); return; }
             // Repli REST, comme l'ancienne page
             ligne('tx', '> ' + command);
             const r = await ecrire('POST', '/at/command', { command });
             if (r.ok && r.data) (r.data.response || []).forEach(l => ligne('rx', String(l)));
-            else ligne('er', 'Erreur : ' + detail(r));
+            else ligne('er', T("at.erreur", "Erreur : {detail}", { detail: detail(r) }));
         });
 
         // ---- Réglages --------------------------------------------------------------
@@ -502,7 +505,7 @@
         function rendreApn() {
             const l = $('listeApn'); l.textContent = '';
             const bases = (APNS && APNS.apns) || null;
-            if (!bases) { l.appendChild(el('div', 'vide', 'Aucun relevé.')); annoncer(); return; }
+            if (!bases) { l.appendChild(el('div', 'vide', T("aucun_releve", "Aucun relevé."))); annoncer(); return; }
             const groupes = Array.isArray(bases) ? { '': bases } : bases;
             Object.keys(groupes).forEach(pays => {
                 if (pays) l.appendChild(el('h4', null, pays));
@@ -521,27 +524,27 @@
             const corps = { apn: $('cApn').value, user: $('cUser').value, password: $('cPass').value, ip_type: $('cIp').value, auto_connect: $('cAuto').checked };
             const r = await ecrire('POST', '/config', corps);
             $('cPass').value = '';
-            if (reussi(r)) retour('rReg', true, 'Configuration enregistrée.'); else retour('rReg', false, 'Enregistrement impossible : ' + detail(r));
+            if (reussi(r)) retour('rReg', true, T("cfg.ok", "Configuration enregistrée.")); else retour('rReg', false, T("cfg.ko", "Enregistrement impossible : {detail}", { detail: detail(r) }));
         });
 
         // ---- Connexion et contrôle du modem ---------------------------------------
         async function agir(chemin, corps, ok, ko, apres) {
             const r = await ecrire('POST', chemin, corps);
             if (reussi(r)) { retour('rGlobal', true, ok); if (apres) apres(); }
-            else retour('rGlobal', false, ko + ' : ' + detail(r));
+            else retour('rGlobal', false, T("action.ko", "{action} : {detail}", { action: ko, detail: detail(r) }));
         }
         $('bascule').addEventListener('click', () => {
             if (ST && ST.connected) {
-                demander('Déconnecter le modem du réseau cellulaire ? La connexion de données sera coupée.', () => agir('/disconnect', undefined, 'Déconnecté.', 'Déconnexion impossible', charger));
+                demander(T("conf.deco", "Déconnecter le modem du réseau cellulaire ? La connexion de données sera coupée."), () => agir('/disconnect', undefined, T("deco.ok", "Déconnecté."), T("deco.ko", "Déconnexion impossible"), charger));
             } else {
                 const apn = $('cApn').value.trim();
-                if (!apn) { retour('rGlobal', false, 'Renseignez d’abord l’APN dans l’onglet Réglages.'); return; }
-                agir('/connect', { apn, user: $('cUser').value, password: $('cPass').value, ip_type: $('cIp').value }, 'Connexion demandée.', 'Connexion impossible', charger);
+                if (!apn) { retour('rGlobal', false, T("co.apn", "Renseignez d’abord l’APN dans l’onglet Réglages.")); return; }
+                agir('/connect', { apn, user: $('cUser').value, password: $('cPass').value, ip_type: $('cIp').value }, T("co.ok", "Connexion demandée."), T("co.ko", "Connexion impossible"), charger);
             }
         });
-        $('bReset').addEventListener('click', () => demander('Réinitialiser le modem ? La connexion sera perdue temporairement.', () => agir('/reset', undefined, 'Réinitialisation lancée.', 'Réinitialisation impossible', () => setTimeout(charger, 5000))));
-        $('bOff').addEventListener('click', () => demander('Éteindre le modem ? La connexion de données sera coupée jusqu’au rallumage.', () => agir('/power/off', undefined, 'Modem éteint.', 'Extinction impossible', charger)));
-        $('bOn').addEventListener('click', () => agir('/power/on', undefined, 'Allumage en cours.', 'Allumage impossible', () => setTimeout(charger, 3000)));
+        $('bReset').addEventListener('click', () => demander(T("conf.reset", "Réinitialiser le modem ? La connexion sera perdue temporairement."), () => agir('/reset', undefined, T("reset.ok", "Réinitialisation lancée."), T("reset.ko", "Réinitialisation impossible"), () => setTimeout(charger, 5000))));
+        $('bOff').addEventListener('click', () => demander(T("conf.off", "Éteindre le modem ? La connexion de données sera coupée jusqu’au rallumage."), () => agir('/power/off', undefined, T("off.ok", "Modem éteint."), T("off.ko", "Extinction impossible"), charger)));
+        $('bOn').addEventListener('click', () => agir('/power/on', undefined, T("on.ok", "Allumage en cours."), T("on.ko", "Allumage impossible"), () => setTimeout(charger, 3000)));
 
         // ---- Onglets, hauteur annoncée, actualisation ------------------------------
         const NOMS = ['statut', 'signal', 'sms', 'terminal', 'reglages'];
@@ -574,8 +577,11 @@
             charger();
         }, 30000);
 
-        charger();
-        annoncer();
+        (async () => {
+            try { await window.sbxI18n?.charger("modem"); } catch (e) { /* repli français */ }
+            charger();
+            annoncer();
+        })();
     </script>
 </body>
 </html>

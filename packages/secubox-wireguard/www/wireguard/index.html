@@ -15,7 +15,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — WireGuard VPN</title>
+    <title data-i18n="titre">SecuBox — WireGuard VPN</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -91,27 +92,27 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="rgba(41,182,246,.14)"/><path d="M8 10V7a4 4 0 018 0v3M12 14v2.5"/></svg>
-                <div><b>WireGuard VPN</b><small id="subline">Tunnels du noyau, état en direct</small></div>
+                <div><b>WireGuard VPN</b><small id="subline" data-i18n="sous_titre">Tunnels du noyau, état en direct</small></div>
             </div>
-            <span class="actif neutre" id="pastille">LECTURE…</span>
-            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="pastille" data-i18n="etat.lecture">LECTURE…</span>
+            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div id="dialogue" role="alertdialog" aria-label="Confirmation" hidden></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div id="dialogue" role="alertdialog" aria-label="Confirmation" data-i18n-attr="aria-label:dialogue.aria" hidden></div>
 
         <div class="tuiles" id="statGrid">
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="rgba(41,182,246,.18)"/><path d="M5 12H2M22 12h-3M12 5V2M12 22v-3"/></svg><div><div class="l">Interfaces</div><div class="v" id="sIfaces">—</div></div></div><div class="s">tunnels configurés</div></div>
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#2ecc71" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(46,204,113,.14)"/><path d="M8 12l3 3 5-6"/></svg><div><div class="l">Pairs actifs</div><div class="v" id="sActive">—</div></div></div><div class="s">poignée de main récente</div></div>
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="rgba(59,130,246,.18)"/><circle cx="17" cy="10" r="2.4"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.6 6 4"/></svg><div><div class="l">Pairs au total</div><div class="v" id="sPeers">—</div></div></div><div class="s">enregistrés sur la box</div></div>
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14M6 12l6 6 6-6"/></svg><div><div class="l">Reçu</div><div class="v" id="sRx">—</div></div></div><div class="s">depuis le démarrage</div></div>
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V6M6 12l6-6 6 6"/></svg><div><div class="l">Émis</div><div class="v" id="sTx">—</div></div></div><div class="s">depuis le démarrage</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="rgba(41,182,246,.18)"/><path d="M5 12H2M22 12h-3M12 5V2M12 22v-3"/></svg><div><div class="l" data-i18n="tuile.interfaces">Interfaces</div><div class="v" id="sIfaces">—</div></div></div><div class="s" data-i18n="tuile.interfaces.s">tunnels configurés</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#2ecc71" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(46,204,113,.14)"/><path d="M8 12l3 3 5-6"/></svg><div><div class="l" data-i18n="tuile.actifs">Pairs actifs</div><div class="v" id="sActive">—</div></div></div><div class="s" data-i18n="tuile.actifs.s">poignée de main récente</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="rgba(59,130,246,.18)"/><circle cx="17" cy="10" r="2.4"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.6 6 4"/></svg><div><div class="l" data-i18n="tuile.total">Pairs au total</div><div class="v" id="sPeers">—</div></div></div><div class="s" data-i18n="tuile.total.s">enregistrés sur la box</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14M6 12l6 6 6-6"/></svg><div><div class="l" data-i18n="tuile.recu">Reçu</div><div class="v" id="sRx">—</div></div></div><div class="s" data-i18n="depuis_demarrage">depuis le démarrage</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V6M6 12l6-6 6 6"/></svg><div><div class="l" data-i18n="tuile.emis">Émis</div><div class="v" id="sTx">—</div></div></div><div class="s" data-i18n="depuis_demarrage">depuis le démarrage</div></div>
         </div>
 
         <div class="grille g2">
-            <div class="pan"><h3>Tunnels <i>cliquer pour déplier les pairs</i></h3><div id="ifaceList"><div class="vide">Chargement…</div></div></div>
+            <div class="pan"><h3><span data-i18n="pan.tunnels">Tunnels</span> <i data-i18n="pan.tunnels.i">cliquer pour déplier les pairs</i></h3><div id="ifaceList"><div class="vide" data-i18n="chargement">Chargement…</div></div></div>
             <div style="display:grid;gap:10px;align-content:start">
-                <div class="pan"><h3>Trafic par tunnel <i>depuis le démarrage</i></h3><div id="graph-trafic"><div class="vide">—</div></div></div>
-                <div class="pan" id="connectCard" style="display:none"><h3>Se connecter</h3><div class="kv" id="connectKv"></div><pre id="cliBlock"></pre></div>
+                <div class="pan"><h3><span data-i18n="pan.trafic">Trafic par tunnel</span> <i data-i18n="depuis_demarrage">depuis le démarrage</i></h3><div id="graph-trafic"><div class="vide">—</div></div></div>
+                <div class="pan" id="connectCard" style="display:none"><h3 data-i18n="pan.connecter">Se connecter</h3><div class="kv" id="connectKv"></div><pre id="cliBlock"></pre></div>
             </div>
         </div>
     </div></div></main>
@@ -130,6 +131,8 @@
         const openIfaces = new Set();     // interfaces dépliées
         const forcedPeers = new Set();    // grosses interfaces dont on a demandé toute la liste
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
 
         function token() {
             try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; }
@@ -148,10 +151,10 @@
 
         function ifaceMeta(name) {
             const n = (name || '').toLowerCase();
-            if (n.includes('toolbox')) return { emoji: '🧰', role: 'Toolbox — clients du proxy transparent (inspection)' };
-            if (n.includes('mesh'))    return { emoji: '🕸️', role: 'Maillage Gondwana — pair à pair entre nœuds' };
-            if (n.includes('admin'))   return { emoji: '🛡️', role: 'VPN d’administration — accès de gestion sécurisé' };
-            return { emoji: '🔐', role: 'Tunnel WireGuard' };
+            if (n.includes('toolbox')) return { emoji: '🧰', role: T("role.toolbox", "Toolbox — clients du proxy transparent (inspection)") };
+            if (n.includes('mesh'))    return { emoji: '🕸️', role: T("role.mesh", "Maillage Gondwana — pair à pair entre nœuds") };
+            if (n.includes('admin'))   return { emoji: '🛡️', role: T("role.admin", "VPN d’administration — accès de gestion sécurisé") };
+            return { emoji: '🔐', role: T("role.defaut", "Tunnel WireGuard") };
         }
 
         function fmtBytes(b) {
@@ -165,11 +168,11 @@
         }
         function fmtAgo(sec) {
             sec = Number(sec) || 0;
-            if (sec <= 0) return 'jamais';
-            if (sec < 60) return 'il y a ' + sec + ' s';
-            if (sec < 3600) return 'il y a ' + Math.floor(sec / 60) + ' min';
-            if (sec < 86400) return 'il y a ' + Math.floor(sec / 3600) + ' h';
-            return 'il y a ' + Math.floor(sec / 86400) + ' j';
+            if (sec <= 0) return T("age.jamais", "jamais");
+            if (sec < 60) return T("age.s", "il y a {n} s", { n: sec });
+            if (sec < 3600) return T("age.min", "il y a {n} min", { n: Math.floor(sec / 60) });
+            if (sec < 86400) return T("age.h", "il y a {n} h", { n: Math.floor(sec / 3600) });
+            return T("age.j", "il y a {n} j", { n: Math.floor(sec / 86400) });
         }
         function esc(s) {
             return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -179,18 +182,18 @@
             try {
                 const res = await http('/status');
                 if (res.status === 401) {   // #3762 : session absente (kiosque limité à la console, #3488) — pas une panne
-                    $('pastille').textContent = 'CONNEXION REQUISE'; $('pastille').className = 'actif hors';
+                    $('pastille').textContent = T("etat.connexion", "CONNEXION REQUISE"); $('pastille').className = 'actif hors';
                     const retour = encodeURIComponent(location.pathname + location.search);
-                    $('ifaceList').innerHTML = '<div class="peer-note">🔒 Connexion requise pour lire l’état de WireGuard. <a href="/login.html?redirect=' + retour + '">Se connecter</a></div>';
+                    $('ifaceList').innerHTML = '<div class="peer-note">🔒 ' + esc(T("connexion.lire", "Connexion requise pour lire l’état de WireGuard.")) + ' <a href="/login.html?redirect=' + retour + '">' + esc(T("pan.connecter", "Se connecter")) + '</a></div>';
                     hauteur();
                     return;
                 }
-                if (!res.ok) throw new Error('état ' + res.status);
+                if (!res.ok) throw new Error(T("erreur.etat", "état {n}", { n: res.status }));
                 statusData = await res.json();
                 renderStatus();
             } catch (e) {
-                $('pastille').textContent = 'ÉTAT ILLISIBLE'; $('pastille').className = 'actif hors';
-                $('ifaceList').innerHTML = '<div class="peer-note">⚠️ Impossible de lire l’état de WireGuard — ' + esc(e.message) + '</div>';
+                $('pastille').textContent = T("etat.illisible", "ÉTAT ILLISIBLE"); $('pastille').className = 'actif hors';
+                $('ifaceList').innerHTML = '<div class="peer-note">⚠️ ' + esc(T("erreur.lire", "Impossible de lire l’état de WireGuard — {msg}", { msg: e.message })) + '</div>';
                 hauteur();
             }
         }
@@ -205,9 +208,9 @@
             $('sTx').textContent = fmtBytes(d.total_tx_bytes);
 
             const up = ifaces.filter(i => i.state === 'up').length;
-            $('subline').textContent = ifaces.length + ' tunnel' + (ifaces.length === 1 ? '' : 's') + ' · ' + up + ' monté' + (up === 1 ? '' : 's') + ' · noyau';
+            $('subline').textContent = (ifaces.length === 1 ? T("sous.tunnel1", "{n} tunnel", { n: 1 }) : T("sous.tunnels", "{n} tunnels", { n: ifaces.length })) + ' · ' + (up === 1 ? T("sous.monte1", "{n} monté", { n: 1 }) : T("sous.montes", "{n} montés", { n: up })) + ' · ' + T("sous.noyau", "noyau");
             const pa = $('pastille');
-            pa.textContent = !ifaces.length ? 'AUCUN TUNNEL' : (up === ifaces.length ? 'TOUS LES TUNNELS MONTÉS' : up + ' / ' + ifaces.length + ' MONTÉS');
+            pa.textContent = !ifaces.length ? T("etat.aucun", "AUCUN TUNNEL") : (up === ifaces.length ? T("etat.tous", "TOUS LES TUNNELS MONTÉS") : T("etat.partiel", "{up} / {n} MONTÉS", { up: up, n: ifaces.length }));
             pa.className = 'actif' + (!ifaces.length ? ' neutre' : (up === ifaces.length ? '' : ' hors'));
 
             const el = $('ifaceList');
@@ -223,24 +226,24 @@
                     '<div class="iface-emoji">' + meta.emoji + '</div>' +
                     '<div class="iface-id"><div class="name">' + esc(i.name) + '</div><div class="role">' + esc(meta.role) + '</div></div>' +
                     '<div class="iface-meta">' +
-                      '<div class="m peers"><div class="mv">' + (i.peers != null ? i.peers : '?') + '</div><div class="ml">pairs</div></div>' +
-                      '<div class="m rx"><div class="mv">' + fmtBytes(i.rx_bytes) + '</div><div class="ml">reçu</div></div>' +
-                      '<div class="m tx"><div class="mv">' + fmtBytes(i.tx_bytes) + '</div><div class="ml">émis</div></div>' +
-                      '<span class="pill ' + (isUp ? 'up' : 'down') + '">' + (isUp ? '● MONTÉ' : '○ DESCENDU') + '</span>' +
+                      '<div class="m peers"><div class="mv">' + (i.peers != null ? i.peers : '?') + '</div><div class="ml">' + T("ml.pairs", "pairs") + '</div></div>' +
+                      '<div class="m rx"><div class="mv">' + fmtBytes(i.rx_bytes) + '</div><div class="ml">' + T("ml.recu", "reçu") + '</div></div>' +
+                      '<div class="m tx"><div class="mv">' + fmtBytes(i.tx_bytes) + '</div><div class="ml">' + T("ml.emis", "émis") + '</div></div>' +
+                      '<span class="pill ' + (isUp ? 'up' : 'down') + '">' + (isUp ? T("pill.monte", "● MONTÉ") : T("pill.descendu", "○ DESCENDU")) + '</span>' +
                       '<span class="chev">▶</span>' +
                     '</div>' +
                   '</div>' +
                   '<div class="iface-body">' +
                     '<div class="iface-sub">' +
                       '<span>📍 <code>' + esc(i.ip || '—') + '</code></span>' +
-                      '<span>🎧 port <code>' + esc(i.listen_port || '—') + '</code></span>' +
-                      '<span>👥 <code>' + (i.peers != null ? i.peers : '?') + '</code> pairs</span>' +
+                      '<span>🎧 ' + T("sub.port", "port") + ' <code>' + esc(i.listen_port || '—') + '</code></span>' +
+                      '<span>👥 <code>' + (i.peers != null ? i.peers : '?') + '</code> ' + T("ml.pairs", "pairs") + '</span>' +
                     '</div>' +
                     '<div class="iface-actions">' +
                       (isUp
-                        ? '<button class="btn danger sm" data-act="down" data-iface="' + esc(i.name) + '">⏹ Descendre le tunnel</button>'
-                        : '<button class="btn good sm" data-act="up" data-iface="' + esc(i.name) + '">▶ Monter le tunnel</button>') +
-                      '<button class="btn primary sm" data-act="addpeer" data-iface="' + esc(i.name) + '">+ Ajouter un pair</button>' +
+                        ? '<button class="btn danger sm" data-act="down" data-iface="' + esc(i.name) + '">' + T("bouton.descendre", "⏹ Descendre le tunnel") + '</button>'
+                        : '<button class="btn good sm" data-act="up" data-iface="' + esc(i.name) + '">' + T("bouton.monter", "▶ Monter le tunnel") + '</button>') +
+                      '<button class="btn primary sm" data-act="addpeer" data-iface="' + esc(i.name) + '">' + T("bouton.ajouter", "+ Ajouter un pair") + '</button>' +
                     '</div>' +
                     '<div class="peer-host" id="peers-' + esc(i.name) + '"></div>' +
                   '</div>' +
@@ -270,13 +273,13 @@
                 const n = document.createElement('span'); n.className = 'hn'; n.textContent = i.name; n.title = i.name;
                 const barre = document.createElement('div'); barre.className = 'hb';
                 const cadre = document.createElement('div'); cadre.className = 'hbi'; cadre.style.width = Math.max(2, 100 * (rx + tx) / max).toFixed(1) + '%';
-                const a = document.createElement('i'); a.style.flex = String(rx); a.style.background = '#29b6f6'; a.title = 'reçu : ' + fmtBytes(rx);
-                const b = document.createElement('i'); b.style.flex = String(tx); b.style.background = '#ffd23f'; b.title = 'émis : ' + fmtBytes(tx);
+                const a = document.createElement('i'); a.style.flex = String(rx); a.style.background = '#29b6f6'; a.title = T("trafic.recu", "reçu : {taille}", { taille: fmtBytes(rx) });
+                const b = document.createElement('i'); b.style.flex = String(tx); b.style.background = '#ffd23f'; b.title = T("trafic.emis", "émis : {taille}", { taille: fmtBytes(tx) });
                 cadre.append(a, b); barre.append(cadre);
                 const t = document.createElement('b'); t.textContent = fmtBytes(rx + tx);
                 l.append(n, barre, t); z.append(l);
             }
-            const note = document.createElement('div'); note.className = 'peer-note'; note.textContent = 'Cyan : reçu. Jaune : émis.'; z.append(note);
+            const note = document.createElement('div'); note.className = 'peer-note'; note.textContent = T("trafic.legende", "Cyan : reçu. Jaune : émis."); z.append(note);
         }
 
         function toggleIface(name) {
@@ -302,15 +305,15 @@
             const onlineOnly = peerCount > PEER_AUTOLOAD_MAX && !forcedPeers.has(name);
             // La note de chargement n'apparaît que sur un tiroir froid : à l'actualisation de 15 s on ne vide pas le contenu (pas de clignotement).
             if (!host.hasChildNodes()) {
-                host.innerHTML = '<div class="peer-note">Chargement des pairs…</div>';
+                host.innerHTML = '<div class="peer-note">' + T("pairs.chargement", "Chargement des pairs…") + '</div>';
             }
             try {
                 const res = await http('/peers?interface=' + encodeURIComponent(name));
                 const data = await res.json();
-                if (data.success === false) throw new Error(data.error || 'commande échouée');
+                if (data.success === false) throw new Error(data.error || T("erreur.commande", "commande échouée"));
                 renderPeers(host, data.peers || [], onlineOnly, name, peerCount);
             } catch (e) {
-                host.innerHTML = '<div class="peer-note">⚠️ Impossible de charger les pairs — ' + esc(e.message) + '</div>';
+                host.innerHTML = '<div class="peer-note">⚠️ ' + esc(T("erreur.pairs", "Impossible de charger les pairs — {msg}", { msg: e.message })) + '</div>';
             }
             hauteur();
         }
@@ -326,13 +329,13 @@
             if (onlineOnly) {
                 // « connecté » = actif (poignée de main < 3 min) ou récent (< 10 min).
                 list = peers.filter(p => p.status === 'active' || p.status === 'recent');
-                note = '<div class="peer-note">🧰 <b>' + list.length + ' connecté' + (list.length > 1 ? 's' : '') + '</b> sur ' +
-                    (totalCount != null ? totalCount : peers.length) + ' pairs — les clients inactifs du proxy transparent sont masqués. ' +
+                note = '<div class="peer-note">🧰 <b>' + (list.length > 1 ? T("pairs.connectes", "{n} connectés", { n: list.length }) : T("pairs.connecte", "{n} connecté", { n: list.length })) + '</b> ' +
+                    esc(T("pairs.masques", "sur {total} pairs — les clients inactifs du proxy transparent sont masqués.", { total: totalCount != null ? totalCount : peers.length })) + ' ' +
                     '<button class="btn sm" data-act="force" data-iface="' + esc(name) + '" data-count="' +
-                    (totalCount != null ? totalCount : peers.length) + '">Tout afficher</button></div>';
+                    (totalCount != null ? totalCount : peers.length) + '">' + T("bouton.tout", "Tout afficher") + '</button></div>';
             }
             if (!list.length) {
-                host.innerHTML = note + '<div class="peer-note">Aucun pair ' + (onlineOnly ? 'connecté ' : '') + 'sur ce tunnel.</div>';
+                host.innerHTML = note + '<div class="peer-note">' + (onlineOnly ? T("pairs.aucun_connecte", "Aucun pair connecté sur ce tunnel.") : T("pairs.aucun", "Aucun pair sur ce tunnel.")) + '</div>';
                 return;
             }
             // actifs d'abord, puis par dernière poignée de main
@@ -356,17 +359,17 @@
             // remonter depuis un panneau qu'on ne peut plus charger. Avertissement appuyé sur les tunnels d'administration et de maillage.
             const critical = /admin|mesh/i.test(name);
             if (dir === 'down' && critical) {
-                if (!await confirmer('⚠️ Descendre ' + name + ' ?\n\nSi vous êtes connecté par ce tunnel, cela COUPE votre accès à SecuBox et vous ne pourrez pas le remonter depuis ici. Ne continuez que depuis une autre connexion (console, LAN).', true)) return;
-            } else if (!await confirmer((dir === 'up' ? 'Monter' : 'Descendre') + ' le tunnel ' + name + ' ?')) {
+                if (!await confirmer(T("confirm.critique", "⚠️ Descendre {nom} ?\n\nSi vous êtes connecté par ce tunnel, cela COUPE votre accès à SecuBox et vous ne pourrez pas le remonter depuis ici. Ne continuez que depuis une autre connexion (console, LAN).", { nom: name }), true)) return;
+            } else if (!await confirmer(dir === 'up' ? T("confirm.monter", "Monter le tunnel {nom} ?", { nom: name }) : T("confirm.descendre", "Descendre le tunnel {nom} ?", { nom: name }))) {
                 return;
             }
-            toast((dir === 'up' ? 'Montée de ' : 'Descente de ') + name + '…');
+            toast(dir === 'up' ? T("toast.montee", "Montée de {nom}…", { nom: name }) : T("toast.descente", "Descente de {nom}…", { nom: name }));
             try {
                 const res = await http('/interface/' + encodeURIComponent(name) + '/' + dir, { method: 'POST', headers: authHeaders() });
-                if (res.status === 401) { toast('🔒 Connexion requise pour cette action', true); return; }
+                if (res.status === 401) { toast(T("toast.connexion_action", "🔒 Connexion requise pour cette action"), true); return; }
                 const data = await res.json();
-                if (data.success === false) { toast('❌ ' + (data.error || 'échec'), true); return; }
-                toast('✅ ' + name + (dir === 'up' ? ' monté' : ' descendu'));
+                if (data.success === false) { toast('❌ ' + (data.error || T("echec", "échec")), true); return; }
+                toast('✅ ' + (dir === 'up' ? T("toast.monte", "{nom} monté", { nom: name }) : T("toast.descendu", "{nom} descendu", { nom: name })));
                 setTimeout(refresh, 800);
             } catch (e) { toast('❌ ' + e.message, true); }
         }
@@ -374,12 +377,12 @@
         function showAddPeer(iface) {
             const mc = $('modalContent');
             mc.innerHTML =
-                '<h3>➕ Ajouter un pair à ' + esc(iface) + '</h3>' +
-                '<div class="form-group"><label for="peerName">Nom du pair</label>' +
+                '<h3>➕ ' + esc(T("modal.titre", "Ajouter un pair à {iface}", { iface: iface })) + '</h3>' +
+                '<div class="form-group"><label for="peerName">' + T("modal.nom", "Nom du pair") + '</label>' +
                 '<input id="peerName" placeholder="alice-telephone" autocomplete="off" maxlength="64"></div>' +
                 '<div class="btn-group" style="margin-top:1rem">' +
-                '<button class="btn primary" id="peerGenBtn">Générer la configuration</button>' +
-                '<button class="btn" id="peerCancelBtn">Annuler</button></div>';
+                '<button class="btn primary" id="peerGenBtn">' + T("modal.generer", "Générer la configuration") + '</button>' +
+                '<button class="btn" id="peerCancelBtn">' + T("annuler", "Annuler") + '</button></div>';
             // Liaison par fermeture : le nom d'interface n'entre jamais dans une chaîne de gestionnaire en ligne (aucune évasion possible).
             mc.querySelector('#peerGenBtn').addEventListener('click', () => createPeer(iface));
             mc.querySelector('#peerCancelBtn').addEventListener('click', hideModal);
@@ -390,17 +393,17 @@
 
         async function createPeer(iface) {
             const name = ($('peerName').value || '').trim();
-            if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) { toast('Nom : lettres, chiffres, . _ - seulement', true); return; }
-            toast('Génération de ' + name + '…');
+            if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) { toast(T("toast.nom", "Nom : lettres, chiffres, . _ - seulement"), true); return; }
+            toast(T("toast.generation", "Génération de {nom}…", { nom: name }));
             try {
                 const res = await http('/peer', {
                     method: 'POST',
                     headers: authHeaders({ 'Content-Type': 'application/json' }),
                     body: JSON.stringify({ name: name, interface: iface })
                 });
-                if (res.status === 401) { toast('🔒 Connexion requise', true); return; }
+                if (res.status === 401) { toast(T("toast.connexion", "🔒 Connexion requise"), true); return; }
                 const data = await res.json();
-                if (data.success === false) { toast('❌ ' + (data.error || 'échec'), true); return; }
+                if (data.success === false) { toast('❌ ' + (data.error || T("echec", "échec")), true); return; }
                 await showPeerConfig(name, iface);
                 setTimeout(refresh, 800);
             } catch (e) { toast('❌ ' + e.message, true); }
@@ -408,24 +411,24 @@
 
         async function showPeerConfig(name, iface) {
             const mc = $('modalContent');
-            mc.innerHTML = '<h3>✅ ' + esc(name) + '</h3><div class="peer-note">Chargement de la configuration…</div>';
+            mc.innerHTML = '<h3>✅ ' + esc(name) + '</h3><div class="peer-note">' + T("config.chargement", "Chargement de la configuration…") + '</div>';
             let cfg = '', qr = '';
             try {
                 const c = await http('/peer/' + encodeURIComponent(name) + '/config', { headers: authHeaders() });
                 const cj = await c.json();
                 cfg = cj.config || cj.output || (cj.error ? '(' + cj.error + ')' : '');
-            } catch (e) { cfg = '(configuration indisponible)'; }
+            } catch (e) { cfg = T("config.indisponible", "(configuration indisponible)"); }
             try {
                 const q = await http('/peer/' + encodeURIComponent(name) + '/qr', { headers: authHeaders() });
                 const qj = await q.json();
                 if (qj.qr_base64) qr = 'data:image/png;base64,' + qj.qr_base64;
             } catch (e) {}
             mc.innerHTML =
-                '<h3>✅ ' + esc(name) + ' sur ' + esc(iface) + '</h3>' +
-                (qr ? '<img src="' + qr + '" alt="QR code de la configuration">' : '') +
-                (cfg ? '<pre>' + esc(cfg) + '</pre>' : '<div class="peer-note">Aucune configuration renvoyée.</div>') +
-                '<div class="peer-note">Cette configuration contient la clé privée du pair : ne la partagez qu’avec son propriétaire.</div>' +
-                '<div class="btn-group" style="margin-top:1rem"><button class="btn" id="peerCloseBtn">Fermer</button></div>';
+                '<h3>✅ ' + esc(T("config.titre", "{nom} sur {iface}", { nom: name, iface: iface })) + '</h3>' +
+                (qr ? '<img src="' + qr + '" alt="' + esc(T("config.qr", "QR code de la configuration")) + '">' : '') +
+                (cfg ? '<pre>' + esc(cfg) + '</pre>' : '<div class="peer-note">' + T("config.aucune", "Aucune configuration renvoyée.") + '</div>') +
+                '<div class="peer-note">' + T("config.cle", "Cette configuration contient la clé privée du pair : ne la partagez qu’avec son propriétaire.") + '</div>' +
+                '<div class="btn-group" style="margin-top:1rem"><button class="btn" id="peerCloseBtn">' + T("fermer", "Fermer") + '</button></div>';
             mc.querySelector('#peerCloseBtn').addEventListener('click', hideModal);
         }
 
@@ -454,10 +457,10 @@
             const ep = (accessData.endpoints || []).find(e => e.host);
             const kv = [];
             if (ep) {
-                kv.push(['Point d’accès', '<code>' + esc(ep.host) + ':' + esc(ep.port) + '/' + esc(ep.protocol || 'udp') + '</code>']);
+                kv.push([esc(T("acces.point", "Point d’accès")), '<code>' + esc(ep.host) + ':' + esc(ep.port) + '/' + esc(ep.protocol || 'udp') + '</code>']);
             }
             const dash = (accessData.endpoints || []).find(e => e.url);
-            if (dash) kv.push(['Tableau de bord', '<code>' + esc(dash.url) + '</code>']);
+            if (dash) kv.push([esc(T("acces.tableau", "Tableau de bord")), '<code>' + esc(dash.url) + '</code>']);
             $('connectKv').innerHTML = kv.map(r =>
                 '<div class="k">' + r[0] + '</div><div class="v">' + r[1] + '</div>').join('');
             const ex = (accessData.cli && accessData.cli.examples) || [];
@@ -480,7 +483,7 @@
                 const z = $('dialogue'); z.replaceChildren(); z.className = grave ? 'grave' : '';
                 const m = document.createElement('span'); m.textContent = message; m.style.whiteSpace = 'pre-line';
                 const oui = document.createElement('button'), non = document.createElement('button');
-                oui.type = non.type = 'button'; oui.className = 'btn danger'; non.className = 'btn'; oui.textContent = 'Confirmer'; non.textContent = 'Annuler';
+                oui.type = non.type = 'button'; oui.className = 'btn danger'; non.className = 'btn'; oui.textContent = T("confirmer", "Confirmer"); non.textContent = T("annuler", "Annuler");
                 const fin = v => { z.hidden = true; z.replaceChildren(); hauteur(); resolve(v); };
                 oui.addEventListener('click', () => fin(true)); non.addEventListener('click', () => fin(false));
                 z.append(m, oui, non); z.hidden = false; hauteur(); z.scrollIntoView({ block: 'nearest' }); non.focus();
@@ -494,7 +497,8 @@
         }
         window.addEventListener('load', hauteur); window.addEventListener('resize', hauteur);
         if (window.ResizeObserver) new ResizeObserver(hauteur).observe(document.querySelector('.cadre'));
-        $('heure').textContent = new Date().toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const majHeure = () => { $('heure').textContent = new Date().toLocaleString(LOCALE(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+        majHeure();
         $('btn-refresh').addEventListener('click', refresh);
 
         // ── Démonstration : lectures fictives (adresses de documentation), écritures inertes ─────────────────────────
@@ -520,7 +524,7 @@
         }
         if (DEMO) $('demo').hidden = false;
 
-        refresh();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("wireguard"); majHeure(); refresh(); })();
         setInterval(refresh, 15000);
     </script>
 </body>

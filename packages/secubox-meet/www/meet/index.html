@@ -14,7 +14,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Visioconférence Meet</title>
+    <title data-i18n="titre">SecuBox — Visioconférence Meet</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -120,130 +121,130 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z"/></svg>
-                <div><h1>Visioconférence Meet</h1><small>La Suite Meet en conteneur LXC : PostgreSQL, Redis, LiveKit, Meet, nginx</small></div>
+                <div><h1 data-i18n="entete">Visioconférence Meet</h1><small data-i18n="sous_titre">La Suite Meet en conteneur LXC : PostgreSQL, Redis, LiveKit, Meet, nginx</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a id="ouvrir" class="btn" href="#" target="_blank" rel="noopener" hidden>Ouvrir Meet</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><button class="btn prim" id="bascule" type="button" disabled>—</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a id="ouvrir" class="btn" href="#" target="_blank" rel="noopener" hidden data-i18n="btn.ouvrir">Ouvrir Meet</a><button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button><button class="btn prim" id="bascule" type="button" disabled>—</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
-        <div class="installe" id="nonInstalle" hidden><b>Meet n’est pas installé.</b> Le provisionnement se fait sur la box, pas depuis cette page : <span class="mono">systemctl start secubox-meet-provision</span>.</div>
+        <div class="installe" id="nonInstalle" hidden><b data-i18n="ni.titre">Meet n’est pas installé.</b> <span data-i18n="ni.texte">Le provisionnement se fait sur la box, pas depuis cette page :</span> <span class="mono">systemctl start secubox-meet-provision</span>.</div>
         <div class="conf" id="conf" role="alertdialog" aria-live="assertive" hidden>
             <span class="q" id="confTexte"></span>
-            <button class="btn danger" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button>
+            <button class="btn danger" id="confOui" type="button" data-i18n="conf.oui">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="conf.non">Annuler</button>
         </div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cEtat" title="État du conteneur LXC qui porte La Suite Meet."><span class="l">Conteneur</span><span class="v petit" id="tEtat">—</span><span class="s">LXC meet</span></div>
-            <div class="tuile" id="cServ" title="Services actifs dans le conteneur : postgresql, redis, livekit, meet-backend, nginx."><span class="l">Services</span><span class="v" id="tServ">—</span><span class="s">actifs sur 5</span></div>
-            <div class="tuile" id="cMedia" title="Les ports média (7881/TCP, 7882/UDP) sont-ils redirigés vers le conteneur depuis l’extérieur ?"><span class="l">Ports média</span><span class="v petit" id="tMedia">—</span><span class="s">exposés à l’extérieur</span></div>
-            <div class="tuile" id="cOidc" title="Meet est-il enregistré comme client OIDC auprès du Hall ?"><span class="l">Identité (OIDC)</span><span class="v petit" id="tOidc">—</span><span class="s" id="sOidc">client du Hall</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile" id="cEtat" title="État du conteneur LXC qui porte La Suite Meet." data-i18n-attr="title:tuile.conteneur.t"><span class="l" data-i18n="tuile.conteneur">Conteneur</span><span class="v petit" id="tEtat">—</span><span class="s">LXC meet</span></div>
+            <div class="tuile" id="cServ" title="Services actifs dans le conteneur : postgresql, redis, livekit, meet-backend, nginx." data-i18n-attr="title:tuile.services.t"><span class="l" data-i18n="tuile.services">Services</span><span class="v" id="tServ">—</span><span class="s" data-i18n="tuile.services.s">actifs sur 5</span></div>
+            <div class="tuile" id="cMedia" title="Les ports média (7881/TCP, 7882/UDP) sont-ils redirigés vers le conteneur depuis l’extérieur ?" data-i18n-attr="title:tuile.media.t"><span class="l" data-i18n="tuile.media">Ports média</span><span class="v petit" id="tMedia">—</span><span class="s" data-i18n="tuile.media.s">exposés à l’extérieur</span></div>
+            <div class="tuile" id="cOidc" title="Meet est-il enregistré comme client OIDC auprès du Hall ?" data-i18n-attr="title:tuile.oidc.t"><span class="l" data-i18n="tuile.oidc">Identité (OIDC)</span><span class="v petit" id="tOidc">—</span><span class="s" id="sOidc" data-i18n="tuile.oidc.s">client du Hall</span></div>
         </section>
 
         <div class="onglets" role="tablist" aria-label="Sections Meet">
-            <button type="button" role="tab" id="o-tableau" data-t="tableau" aria-selected="true" aria-controls="t-tableau">Tableau de bord</button>
-            <button type="button" role="tab" id="o-reunions" data-t="reunions" aria-selected="false" aria-controls="t-reunions">Réunions</button>
-            <button type="button" role="tab" id="o-connexions" data-t="connexions" aria-selected="false" aria-controls="t-connexions">Connexions</button>
-            <button type="button" role="tab" id="o-stats" data-t="stats" aria-selected="false" aria-controls="t-stats">Statistiques</button>
-            <button type="button" role="tab" id="o-media" data-t="media" aria-selected="false" aria-controls="t-media">Ports média</button>
-            <button type="button" role="tab" id="o-identite" data-t="identite" aria-selected="false" aria-controls="t-identite">Identité</button>
-            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux">Journaux</button>
+            <button type="button" role="tab" id="o-tableau" data-t="tableau" aria-selected="true" aria-controls="t-tableau" data-i18n="onglet.tableau">Tableau de bord</button>
+            <button type="button" role="tab" id="o-reunions" data-t="reunions" aria-selected="false" aria-controls="t-reunions" data-i18n="onglet.reunions">Réunions</button>
+            <button type="button" role="tab" id="o-connexions" data-t="connexions" aria-selected="false" aria-controls="t-connexions" data-i18n="onglet.connexions">Connexions</button>
+            <button type="button" role="tab" id="o-stats" data-t="stats" aria-selected="false" aria-controls="t-stats" data-i18n="onglet.stats">Statistiques</button>
+            <button type="button" role="tab" id="o-media" data-t="media" aria-selected="false" aria-controls="t-media" data-i18n="onglet.media">Ports média</button>
+            <button type="button" role="tab" id="o-identite" data-t="identite" aria-selected="false" aria-controls="t-identite" data-i18n="onglet.identite">Identité</button>
+            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux" data-i18n="onglet.journaux">Journaux</button>
         </div>
 
         <section id="t-tableau" role="tabpanel" aria-labelledby="o-tableau" class="grille">
-            <div class="pan"><h3>Services <i>un par daemon, jamais agrégés</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.services">Services</span> <i data-i18n="pan.services.i">un par daemon, jamais agrégés</i></h3>
                 <div id="rServ" class="retour" hidden></div>
                 <div id="lServ"></div>
-                <p class="note">PostgreSQL ou Redis morts : Meet ne répond plus. LiveKit mort : salles sans son ni image. Meet mort : plus de connexion.</p>
-                <div class="outils" style="margin-top:8px"><button class="btn sm danger" id="redemarrer" type="button">Redémarrer le conteneur</button></div></div>
-            <div class="pan"><h3>Serveur</h3>
-                <dl class="kv"><dt>Domaine</dt><dd id="iDom">—</dd><dt>Adresse</dt><dd id="iUrl">—</dd><dt>Signalisation</dt><dd id="iLk">—</dd><dt>IP du conteneur</dt><dd class="mono" id="iIp">—</dd><dt>Web joignable</dt><dd id="iWeb">—</dd><dt>Version ctl</dt><dd id="iVer">—</dd></dl></div>
+                <p class="note" data-i18n="note.services">PostgreSQL ou Redis morts : Meet ne répond plus. LiveKit mort : salles sans son ni image. Meet mort : plus de connexion.</p>
+                <div class="outils" style="margin-top:8px"><button class="btn sm danger" id="redemarrer" type="button" data-i18n="btn.redemarrer">Redémarrer le conteneur</button></div></div>
+            <div class="pan"><h3 data-i18n="pan.serveur">Serveur</h3>
+                <dl class="kv"><dt data-i18n="kv.domaine">Domaine</dt><dd id="iDom">—</dd><dt data-i18n="kv.adresse">Adresse</dt><dd id="iUrl">—</dd><dt data-i18n="kv.signal">Signalisation</dt><dd id="iLk">—</dd><dt data-i18n="kv.ip">IP du conteneur</dt><dd class="mono" id="iIp">—</dd><dt data-i18n="kv.web">Web joignable</dt><dd id="iWeb">—</dd><dt data-i18n="kv.version">Version ctl</dt><dd id="iVer">—</dd></dl></div>
         </section>
 
         <section id="t-reunions" role="tabpanel" aria-labelledby="o-reunions" hidden>
             <section class="tuiles" aria-label="Réunions" style="margin-bottom:10px">
-                <div class="tuile cy" title="Salles créées dans Meet sur cette box."><span class="l">Salles</span><span class="v" id="tSalles">—</span><span class="s">créées sur la box</span></div>
-                <div class="tuile ok" title="Réunions ouvertes en ce moment (LiveKit)."><span class="l">En cours</span><span class="v" id="tEnCours">—</span><span class="s">réunions ouvertes</span></div>
-                <div class="tuile" title="Participants connectés en ce moment."><span class="l">Participants</span><span class="v" id="tPresents">—</span><span class="s">connectés maintenant</span></div>
+                <div class="tuile cy" title="Salles créées dans Meet sur cette box." data-i18n-attr="title:tuile.salles.t"><span class="l" data-i18n="tuile.salles">Salles</span><span class="v" id="tSalles">—</span><span class="s" data-i18n="tuile.salles.s">créées sur la box</span></div>
+                <div class="tuile ok" title="Réunions ouvertes en ce moment (LiveKit)." data-i18n-attr="title:tuile.encours.t"><span class="l" data-i18n="tuile.encours">En cours</span><span class="v" id="tEnCours">—</span><span class="s" data-i18n="tuile.encours.s">réunions ouvertes</span></div>
+                <div class="tuile" title="Participants connectés en ce moment." data-i18n-attr="title:tuile.presents.t"><span class="l" data-i18n="tuile.presents">Participants</span><span class="v" id="tPresents">—</span><span class="s" data-i18n="tuile.presents.s">connectés maintenant</span></div>
             </section>
-            <div class="pan"><h3>Créer une salle <i>code au format de Meet (xxx-yyyy-zzz), généré si vide · propriétaire : un compte déjà connecté</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.creer">Créer une salle</span> <i data-i18n="pan.creer.i">code au format de Meet (xxx-yyyy-zzz), généré si vide · propriétaire : un compte déjà connecté</i></h3>
                 <form id="formSalle" class="outils" autocomplete="off">
-                    <label>Code (facultatif)<input id="sNom" type="text" maxlength="12" pattern="[a-z]{3}-[a-z]{4}-[a-z]{3}" placeholder="généré : xxx-yyyy-zzz"></label>
-                    <label>Accès<select id="sAcces"><option value="public">public (le lien suffit)</option><option value="trusted" selected>confiance (comptes de la box)</option><option value="restricted">restreint (membres invités)</option></select></label>
-                    <label>Propriétaire<select id="sProprio" required><option value="">chargement…</option></select></label>
-                    <button type="submit" class="btn" id="bCreer">Créer la salle</button>
+                    <label><span data-i18n="form.code">Code (facultatif)</span><input id="sNom" type="text" maxlength="12" pattern="[a-z]{3}-[a-z]{4}-[a-z]{3}" placeholder="généré : xxx-yyyy-zzz" data-i18n-attr="placeholder:form.code.aide"></label>
+                    <label><span data-i18n="form.acces">Accès</span><select id="sAcces"><option value="public" data-i18n="opt.public">public (le lien suffit)</option><option value="trusted" selected data-i18n="opt.trusted">confiance (comptes de la box)</option><option value="restricted" data-i18n="opt.restricted">restreint (membres invités)</option></select></label>
+                    <label><span data-i18n="form.proprio">Propriétaire</span><select id="sProprio" required><option value="" data-i18n="form.chargement">chargement…</option></select></label>
+                    <button type="submit" class="btn" id="bCreer" data-i18n="btn.creer">Créer la salle</button>
                 </form>
                 <div id="rSalle" class="retour" hidden></div></div>
-            <div class="pan"><h3>Salles <i>base de Meet · état en direct par LiveKit</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.salles">Salles</span> <i data-i18n="pan.salles.i">base de Meet · état en direct par LiveKit</i></h3>
                 <div id="rReunions" class="retour" hidden></div>
-                <div id="lReunions" class="tab"><div class="vide">Chargement…</div></div>
-                <p class="note">Accès : <b>public</b> = le lien suffit (invités sans compte), <b>confiance</b> = comptes de la box, <b>restreint</b> = membres invités dans la salle. « Clore… » met fin à une réunion en cours après confirmation et l’inscrit au journal d’audit.</p></div>
+                <div id="lReunions" class="tab"><div class="vide" data-i18n="chargement">Chargement…</div></div>
+                <p class="note"><span data-i18n="note.acces.a">Accès :</span> <b data-i18n="note.acces.public">public</b> <span data-i18n="note.acces.b">= le lien suffit (invités sans compte),</span> <b data-i18n="note.acces.confiance">confiance</b> <span data-i18n="note.acces.c">= comptes de la box,</span> <b data-i18n="note.acces.restreint">restreint</b> <span data-i18n="note.acces.d">= membres invités dans la salle. « Clore… » met fin à une réunion en cours après confirmation et l’inscrit au journal d’audit.</span></p></div>
         </section>
 
         <section id="t-connexions" role="tabpanel" aria-labelledby="o-connexions" hidden>
-            <div class="pan" style="margin-bottom:10px"><h3>En ce moment <i>LiveKit</i></h3>
-                <div id="lDirect" class="tab"><div class="vide">Chargement…</div></div></div>
-            <div class="pan"><h3>Historique <i>une ligne par session</i></h3>
+            <div class="pan" style="margin-bottom:10px"><h3><span data-i18n="pan.direct">En ce moment</span> <i data-i18n="pan.direct.i">LiveKit</i></h3>
+                <div id="lDirect" class="tab"><div class="vide" data-i18n="chargement">Chargement…</div></div></div>
+            <div class="pan"><h3><span data-i18n="pan.histo">Historique</span> <i data-i18n="pan.histo.i">une ligne par session</i></h3>
                 <div class="outils">
-                    <label>Période<select id="fJours"><option value="7">7 jours</option><option value="30" selected>30 jours</option></select></label>
-                    <label>Salle<select id="fSalle"><option value="">toutes</option></select></label>
-                    <label>Issue<select id="fIssue"><option value="">toutes</option><option value="aboutie">abouties</option><option value="echec">échecs de connexion</option><option value="abandon">abandons</option><option value="en_cours">en cours</option><option value="perdue">fin non relevée</option></select></label>
-                    <button class="btn" id="exportCsv" type="button">Exporter (CSV)</button>
+                    <label><span data-i18n="f.periode">Période</span><select id="fJours"><option value="7" data-i18n="p.7">7 jours</option><option value="30" selected data-i18n="p.30">30 jours</option></select></label>
+                    <label><span data-i18n="f.salle">Salle</span><select id="fSalle"><option value="" data-i18n="f.toutes">toutes</option></select></label>
+                    <label><span data-i18n="f.issue">Issue</span><select id="fIssue"><option value="" data-i18n="f.toutes">toutes</option><option value="aboutie" data-i18n="f.aboutie">abouties</option><option value="echec" data-i18n="f.echec">échecs de connexion</option><option value="abandon" data-i18n="f.abandon">abandons</option><option value="en_cours" data-i18n="f.en_cours">en cours</option><option value="perdue" data-i18n="f.perdue">fin non relevée</option></select></label>
+                    <button class="btn" id="exportCsv" type="button" data-i18n="btn.csv">Exporter (CSV)</button>
                 </div>
-                <div id="lHisto" class="tab"><div class="vide">Chargement…</div></div>
-                <p class="note">Aucune adresse IP n’est conservée : seulement le pays, l’appareil, le transport et la durée. Un compte de la box apparaît sous son pseudo, toute autre personne « invité ». Sessions effacées après 30 jours ; totaux par jour gardés 12 mois.</p></div>
+                <div id="lHisto" class="tab"><div class="vide" data-i18n="chargement">Chargement…</div></div>
+                <p class="note" data-i18n="note.histo">Aucune adresse IP n’est conservée : seulement le pays, l’appareil, le transport et la durée. Un compte de la box apparaît sous son pseudo, toute autre personne « invité ». Sessions effacées après 30 jours ; totaux par jour gardés 12 mois.</p></div>
         </section>
 
         <section id="t-stats" role="tabpanel" aria-labelledby="o-stats" hidden>
-            <div class="periode" role="group" aria-label="Période" style="margin-bottom:10px">
-                <button class="btn" type="button" data-periode="7" aria-pressed="true">7 jours</button>
-                <button class="btn" type="button" data-periode="30" aria-pressed="false">30 jours</button>
-                <button class="btn" type="button" data-periode="365" aria-pressed="false">12 mois</button>
+            <div class="periode" role="group" aria-label="Période" data-i18n-attr="aria-label:f.periode" style="margin-bottom:10px">
+                <button class="btn" type="button" data-periode="7" aria-pressed="true" data-i18n="p.7">7 jours</button>
+                <button class="btn" type="button" data-periode="30" aria-pressed="false" data-i18n="p.30">30 jours</button>
+                <button class="btn" type="button" data-periode="365" aria-pressed="false" data-i18n="p.365">12 mois</button>
             </div>
             <section class="tuiles" aria-label="Statistiques" style="margin-bottom:10px">
-                <div class="tuile cy" title="Salles ouvertes au moins une fois sur la période."><span class="l">Réunions</span><span class="v" id="sReunions">—</span><span class="s">salles utilisées</span></div>
-                <div class="tuile" title="Somme des durées de connexion des participants."><span class="l">Temps de visio</span><span class="v" id="sTemps">—</span><span class="s">participants × durée</span></div>
-                <div class="tuile" title="Personnes distinctes : comptes de la box, invités."><span class="l">Participants</span><span class="v" id="sParticipants">—</span><span class="s">compte · invité</span></div>
-                <div class="tuile" title="Nombre maximal de participants connectés en même temps."><span class="l">Pic simultané</span><span class="v" id="sPic">—</span><span class="s" id="sPicQuand">—</span></div>
-                <div class="tuile" title="Durée médiane des sessions abouties."><span class="l">Durée médiane</span><span class="v" id="sMediane">—</span><span class="s">sessions abouties</span></div>
-                <div class="tuile att" title="Sessions qui n’ont jamais établi de chemin média, sur toutes les sessions."><span class="l">Échecs de connexion</span><span class="v" id="sEchecs">—</span><span class="s">sur toutes les sessions</span></div>
+                <div class="tuile cy" title="Salles ouvertes au moins une fois sur la période." data-i18n-attr="title:st.reunions.t"><span class="l" data-i18n="st.reunions">Réunions</span><span class="v" id="sReunions">—</span><span class="s" data-i18n="st.reunions.s">salles utilisées</span></div>
+                <div class="tuile" title="Somme des durées de connexion des participants." data-i18n-attr="title:st.temps.t"><span class="l" data-i18n="st.temps">Temps de visio</span><span class="v" id="sTemps">—</span><span class="s" data-i18n="st.temps.s">participants × durée</span></div>
+                <div class="tuile" title="Personnes distinctes : comptes de la box, invités." data-i18n-attr="title:st.participants.t"><span class="l" data-i18n="st.participants">Participants</span><span class="v" id="sParticipants">—</span><span class="s" data-i18n="st.participants.s">compte · invité</span></div>
+                <div class="tuile" title="Nombre maximal de participants connectés en même temps." data-i18n-attr="title:st.pic.t"><span class="l" data-i18n="st.pic">Pic simultané</span><span class="v" id="sPic">—</span><span class="s" id="sPicQuand">—</span></div>
+                <div class="tuile" title="Durée médiane des sessions abouties." data-i18n-attr="title:st.mediane.t"><span class="l" data-i18n="st.mediane">Durée médiane</span><span class="v" id="sMediane">—</span><span class="s" data-i18n="st.mediane.s">sessions abouties</span></div>
+                <div class="tuile att" title="Sessions qui n’ont jamais établi de chemin média, sur toutes les sessions." data-i18n-attr="title:st.echecs.t"><span class="l" data-i18n="st.echecs">Échecs de connexion</span><span class="v" id="sEchecs">—</span><span class="s" data-i18n="st.echecs.s">sur toutes les sessions</span></div>
             </section>
             <div class="duo">
-                <div class="pan"><h3>Sessions par jour <span class="leg"><i style="background:var(--vert)"></i>abouties</span><span class="leg"><i style="background:var(--orange)"></i>échecs</span></h3>
-                    <div id="sJours"><div class="vide">Chargement…</div></div></div>
-                <div class="pan"><h3>Transport des médias</h3><div id="sTransport" class="barres"></div>
-                    <p class="note">Une part de TCP ou de relais qui grandit signale des participants derrière un pare-feu strict.</p>
-                    <h3 style="margin-top:10px">Fin des sessions</h3><div id="sMotifs" class="barres"></div></div>
-                <div class="pan"><h3>Appareils</h3><div id="sAppareils" class="barres"></div></div>
-                <div class="pan"><h3>Salles les plus utilisées</h3><div id="sSalles" class="barres"></div></div>
+                <div class="pan"><h3><span data-i18n="pan.jours">Sessions par jour</span> <span class="leg"><i style="background:var(--vert)"></i><span data-i18n="leg.abouties">abouties</span></span><span class="leg"><i style="background:var(--orange)"></i><span data-i18n="leg.echecs">échecs</span></span></h3>
+                    <div id="sJours"><div class="vide" data-i18n="chargement">Chargement…</div></div></div>
+                <div class="pan"><h3 data-i18n="pan.transport">Transport des médias</h3><div id="sTransport" class="barres"></div>
+                    <p class="note" data-i18n="note.transport">Une part de TCP ou de relais qui grandit signale des participants derrière un pare-feu strict.</p>
+                    <h3 style="margin-top:10px" data-i18n="pan.motifs">Fin des sessions</h3><div id="sMotifs" class="barres"></div></div>
+                <div class="pan"><h3 data-i18n="pan.appareils">Appareils</h3><div id="sAppareils" class="barres"></div></div>
+                <div class="pan"><h3 data-i18n="pan.top">Salles les plus utilisées</h3><div id="sSalles" class="barres"></div></div>
             </div>
         </section>
 
         <section id="t-media" role="tabpanel" aria-labelledby="o-media" hidden>
-            <div class="pan"><h3>Ouvrir les ports média</h3>
-                <p class="note" style="margin:0 0 8px">Les participants échangent le son et l’image par <span class="mono" id="pTcp">7881/TCP</span> et <span class="mono" id="pUdp">7882/UDP</span>. Les ouvrir redirige ces ports de la box vers le conteneur : c’est une exposition de plus sur Internet, jamais faite sans votre accord.</p>
+            <div class="pan"><h3 data-i18n="pan.media">Ouvrir les ports média</h3>
+                <p class="note" style="margin:0 0 8px"><span data-i18n="media.a">Les participants échangent le son et l’image par</span> <span class="mono" id="pTcp">7881/TCP</span> <span data-i18n="media.et">et</span> <span class="mono" id="pUdp">7882/UDP</span>. <span data-i18n="media.b">Les ouvrir redirige ces ports de la box vers le conteneur : c’est une exposition de plus sur Internet, jamais faite sans votre accord.</span></p>
                 <div id="rMedia" class="retour" hidden></div>
-                <dl class="kv"><dt>État</dt><dd id="mEtat">—</dd></dl>
+                <dl class="kv"><dt data-i18n="kv.etat">État</dt><dd id="mEtat">—</dd></dl>
                 <div class="outils" style="margin-top:8px"><button class="btn prim" id="mediaAction" type="button" disabled>—</button></div></div>
         </section>
 
         <section id="t-identite" role="tabpanel" aria-labelledby="o-identite" hidden>
-            <div class="pan"><h3>Identité (OIDC) <i>connexion par le Hall</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.oidc">Identité (OIDC)</span> <i data-i18n="pan.oidc.i">connexion par le Hall</i></h3>
                 <div id="rOidc" class="retour" hidden></div>
-                <div class="outils"><button class="btn" id="oidcVerif" type="button">Vérifier l’identité</button><button class="btn" id="oidcEnreg" type="button">Enregistrer le client</button></div>
-                <dl class="kv" id="oidcRes"><dt>Émetteur</dt><dd>—</dd></dl>
-                <p class="note">« Vérifier » lit l’émetteur, ses clés et l’adresse de rappel sans rien modifier. « Enregistrer » inscrit Meet auprès du Hall.</p></div>
+                <div class="outils"><button class="btn" id="oidcVerif" type="button" data-i18n="btn.verifier">Vérifier l’identité</button><button class="btn" id="oidcEnreg" type="button" data-i18n="btn.enregistrer">Enregistrer le client</button></div>
+                <dl class="kv" id="oidcRes"><dt data-i18n="oidc.emetteur">Émetteur</dt><dd>—</dd></dl>
+                <p class="note" data-i18n="note.oidc">« Vérifier » lit l’émetteur, ses clés et l’adresse de rappel sans rien modifier. « Enregistrer » inscrit Meet auprès du Hall.</p></div>
         </section>
 
         <section id="t-journaux" role="tabpanel" aria-labelledby="o-journaux" hidden>
-            <div class="pan"><h3>Journaux des services <i>lecture seule</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.journaux">Journaux des services</span> <i data-i18n="pan.journaux.i">lecture seule</i></h3>
                 <div class="outils">
-                    <label>Service<select id="logService"><option value="meet-backend">Meet</option><option value="livekit">LiveKit</option><option value="postgresql">PostgreSQL</option><option value="redis-server">Redis</option><option value="nginx">Web (nginx)</option></select></label>
-                    <label>Lignes<select id="logLines"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select></label>
-                    <button class="btn" id="logRaf" type="button">Actualiser</button>
+                    <label><span data-i18n="log.service">Service</span><select id="logService"><option value="meet-backend">Meet</option><option value="livekit">LiveKit</option><option value="postgresql">PostgreSQL</option><option value="redis-server">Redis</option><option value="nginx">Web (nginx)</option></select></label>
+                    <label><span data-i18n="log.lignes">Lignes</span><select id="logLines"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select></label>
+                    <button class="btn" id="logRaf" type="button" data-i18n="btn.actualiser2">Actualiser</button>
                 </div>
-                <pre class="journal" id="journal">Choisir un service puis actualiser.</pre></div>
+                <pre class="journal" id="journal" data-i18n="log.choisir">Choisir un service puis actualiser.</pre></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -253,6 +254,8 @@
         const Q = new URLSearchParams(location.search), DEMO = Q.get('demo') === '1';
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/meet';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const NOMS = { postgresql: 'PostgreSQL', redis: 'Redis', livekit: 'LiveKit', 'meet-backend': 'Meet (backend)', nginx: 'Web (nginx)' };
         const ROLES = { postgresql: 'base de données', redis: 'cache et files', livekit: 'média et signalisation', 'meet-backend': 'application Meet', nginx: 'interface web' };
         // Corps d'écriture : la confirmation « meet » est exigée par l'API pour toute action sur les ports média.
@@ -281,7 +284,7 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok === null ? '' : ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable")); }
         function domaineValide(d) { return typeof d === 'string' && /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(d); }
 
         function demoData() {
@@ -301,9 +304,9 @@
 
         function etatConteneur(e) {
             if (!e) return ['neutre', '—'];
-            if (!e.installed) return ['att', 'NON INSTALLÉ'];
-            if (e.container === 'running') return ['ok', 'EN MARCHE'];
-            if (e.container === 'stopped') return ['hors', 'ARRÊTÉ'];
+            if (!e.installed) return ['att', T("etat.non_installe", "NON INSTALLÉ")];
+            if (e.container === 'running') return ['ok', T("etat.marche", "EN MARCHE")];
+            if (e.container === 'stopped') return ['hors', T("etat.arrete", "ARRÊTÉ")];
             return ['att', tiret(e.container).toUpperCase()];
         }
 
@@ -311,13 +314,13 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire l’état de Meet (API arrêtée ou injoignable).';
+            if (INJOIGNABLE) $('erreur').textContent = T("erreur.etat", "Impossible de lire l’état de Meet (API arrêtée ou injoignable).");
             const e = ETAT, enMarche = !!(e && e.container === 'running');
             $('nonInstalle').hidden = !(e && !e.installed);
             const [c, l] = etatConteneur(e);
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!e) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!e) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
             else { etat.className = 'actif' + (c === 'ok' ? '' : ' ' + (c === 'hors' ? 'hors' : 'att')); etat.textContent = l; }
             $('tEtat').textContent = l; $('cEtat').className = 'tuile ' + (e ? c : '');
             const s = e && e.services && Object.keys(e.services).length ? e.services : null;
@@ -327,10 +330,10 @@
             } else { $('tServ').textContent = '—'; $('cServ').className = 'tuile'; }
             const m = (e && e.media) || {};
             const connu = e && typeof m.exposed === 'boolean';
-            $('tMedia').textContent = connu ? (m.exposed ? 'OUI' : 'NON') : '—';
+            $('tMedia').textContent = connu ? (m.exposed ? T("oui.maj", "OUI") : T("non.maj", "NON")) : '—';
             $('cMedia').className = 'tuile ' + (connu ? (m.exposed ? 'ok' : 'att') : '');
             const o = e && e.oidc && typeof e.oidc.client_registered === 'boolean' ? e.oidc.client_registered : null;
-            $('tOidc').textContent = o === null ? '—' : (o ? 'ENREGISTRÉ' : 'NON ENREGISTRÉ');
+            $('tOidc').textContent = o === null ? '—' : (o ? T("oidc.enregistre", "ENREGISTRÉ") : T("oidc.non_enregistre", "NON ENREGISTRÉ"));
             $('cOidc').className = 'tuile ' + (o === null ? '' : (o ? 'ok' : 'att'));
             // Serveur : l'adresse est un lien relatif au protocole, jamais construit autrement qu'à partir d'un nom validé.
             const dom = e && domaineValide(e.domain) ? e.domain : null, url = dom ? '//' + dom + '/' : null;
@@ -339,34 +342,34 @@
             if (url) { const a = el('a', '', dom); a.href = url; a.target = '_blank'; a.rel = 'noopener'; ui.appendChild(a); } else ui.textContent = '—';
             $('iLk').textContent = tiret(e && e.livekit_domain);
             $('iIp').textContent = tiret(e && e.lxc_ip);
-            $('iWeb').textContent = e ? (e.web_reachable ? 'oui' : 'non') : '—';
+            $('iWeb').textContent = e ? (e.web_reachable ? T("oui", "oui") : T("non", "non")) : '—';
             $('iVer').textContent = tiret(e && e.version);
             const ou = $('ouvrir'); ou.hidden = !(enMarche && url); if (url) ou.href = url;
             // Interrupteur
             const b = $('bascule');
             b.disabled = !(e && e.installed);
-            b.textContent = !e ? '—' : !e.installed ? 'Non installé' : (enMarche ? 'Arrêter' : 'Démarrer');
+            b.textContent = !e ? '—' : !e.installed ? T("btn.non_installe", "Non installé") : (enMarche ? T("btn.arreter", "Arrêter") : T("btn.demarrer", "Démarrer"));
             b.className = 'btn ' + (!e || !e.installed ? '' : (enMarche ? 'danger' : 'vert'));
             $('redemarrer').disabled = !(e && e.installed);
             // Ports média
             $('pTcp').textContent = tiret(m.tcp_port) + '/TCP'; $('pUdp').textContent = tiret(m.udp_port) + '/UDP';
-            $('mEtat').textContent = connu ? (m.exposed ? 'Ports ouverts vers l’extérieur' : 'Ports fermés') : '—';
+            $('mEtat').textContent = connu ? (m.exposed ? T("media.ouverts", "Ports ouverts vers l’extérieur") : T("media.fermes", "Ports fermés")) : '—';
             const ma = $('mediaAction');
             ma.disabled = !(connu && e.installed);
-            ma.textContent = !connu ? '—' : (m.exposed ? 'Fermer les ports média' : 'Ouvrir les ports média');
+            ma.textContent = !connu ? '—' : (m.exposed ? T("btn.fermer_media", "Fermer les ports média") : T("btn.ouvrir_media", "Ouvrir les ports média"));
             ma.className = 'btn ' + (!connu ? '' : (m.exposed ? 'danger' : 'prim'));
             rendreServices();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
             annoncer();
         }
 
         function rendreServices() {
             const l = $('lServ'); l.replaceChildren();
             const s = ETAT && ETAT.services;
-            if (!s || !Object.keys(s).length) { l.appendChild(el('div', 'vide', SESSION_OK ? 'Aucun état de service' : '—')); return; }
+            if (!s || !Object.keys(s).length) { l.appendChild(el('div', 'vide', SESSION_OK ? T("services.aucun", "Aucun état de service") : '—')); return; }
             for (const nom of Object.keys(s)) {
                 const ligne = el('div', 'svc');
-                const n = el('div', 'n', NOMS[nom] || nom); n.appendChild(el('small', '', ROLES[nom] || '')); ligne.appendChild(n);
+                const n = el('div', 'n', NOMS[nom] || nom); n.appendChild(el('small', '', ROLES[nom] ? T('role.' + nom, ROLES[nom]) : '')); ligne.appendChild(n);
                 ligne.appendChild(el('span', 'pill ' + (s[nom] === 'active' ? 'ok' : 'hors'), tiret(s[nom]).toUpperCase()));
                 l.appendChild(ligne);
             }
@@ -381,10 +384,10 @@
 
         // ----- Actions -----
         function issue(r, okMsg) {
-            if (r.ok && r.data && r.data.pending) return [true, 'En cours : l’opération continue côté box, actualiser dans un instant.'];
+            if (r.ok && r.data && r.data.pending) return [true, T("issue.en_cours", "En cours : l’opération continue côté box, actualiser dans un instant.")];
             if (r.ok) return [true, okMsg];
             if (r.demo) return [null, detail(r)];
-            return [false, 'Échec : ' + detail(r)];
+            return [false, T("issue.echec", "Échec : {d}", {d: detail(r)})];
         }
         // Un bouton d'action reste inactif pendant l'appel (pas de double envoi).
         async function occupe(ids, fn) {
@@ -399,39 +402,39 @@
         }
         $('bascule').addEventListener('click', () => {
             if (!ETAT || !ETAT.installed) return;
-            if (ETAT.container === 'running') demander('Arrêter Meet ? Les réunions en cours seront coupées.', () => controler('stop', 'Conteneur arrêté.', 'Arrêt…'));
-            else controler('start', 'Conteneur démarré.', 'Démarrage…');
+            if (ETAT.container === 'running') demander(T("conf.arreter", "Arrêter Meet ? Les réunions en cours seront coupées."), () => controler('stop', T("ok.arrete", "Conteneur arrêté."), T("attente.arret", "Arrêt…")));
+            else controler('start', T("ok.demarre", "Conteneur démarré."), T("attente.demarrage", "Démarrage…"));
         });
-        $('redemarrer').addEventListener('click', () => demander('Redémarrer le conteneur Meet ? Les réunions en cours seront coupées.', () => controler('restart', 'Conteneur redémarré.', 'Redémarrage…')));
+        $('redemarrer').addEventListener('click', () => demander(T("conf.redemarrer", "Redémarrer le conteneur Meet ? Les réunions en cours seront coupées."), () => controler('restart', T("ok.redemarre", "Conteneur redémarré."), T("attente.redemarrage", "Redémarrage…"))));
         $('mediaAction').addEventListener('click', () => {
             const ouvert = !!(ETAT && ETAT.media && ETAT.media.exposed);
             const tcp = tiret(ETAT && ETAT.media && ETAT.media.tcp_port), udp = tiret(ETAT && ETAT.media && ETAT.media.udp_port);
-            const txt = ouvert ? 'Fermer les ports ' + tcp + '/TCP et ' + udp + '/UDP ? Les réunions en cours perdront le son et l’image.'
-                               : 'Ouvrir les ports ' + tcp + '/TCP et ' + udp + '/UDP vers le conteneur ? Ils deviennent joignables depuis Internet.';
+            const txt = ouvert ? T("conf.fermer_media", "Fermer les ports {tcp}/TCP et {udp}/UDP ? Les réunions en cours perdront le son et l’image.", {tcp, udp})
+                               : T("conf.ouvrir_media", "Ouvrir les ports {tcp}/TCP et {udp}/UDP vers le conteneur ? Ils deviennent joignables depuis Internet.", {tcp, udp});
             demander(txt, async () => {
                 const r = await occupe(['mediaAction'], () => ecrire('POST', '/media-expose', ouvert ? CORPS_MEDIA.revoke : CORPS_MEDIA.apply));
-                const [ok, msg] = issue(r, ouvert ? 'Ports média fermés.' : 'Ports média ouverts.');
+                const [ok, msg] = issue(r, ouvert ? T("ok.media_fermes", "Ports média fermés.") : T("ok.media_ouverts", "Ports média ouverts."));
                 retour('rMedia', ok, msg); charger();
             });
         });
-        $('oidcEnreg').addEventListener('click', () => demander('Enregistrer Meet comme client OIDC du Hall ? L’adresse de rappel et le secret du client sont posés côté box.', async () => {
+        $('oidcEnreg').addEventListener('click', () => demander(T("conf.oidc", "Enregistrer Meet comme client OIDC du Hall ? L’adresse de rappel et le secret du client sont posés côté box."), async () => {
             const r = await occupe(['oidcEnreg'], () => ecrire('POST', '/oidc/enregistrer', {}));
-            const [ok, msg] = issue(r, 'Client OIDC enregistré.');
+            const [ok, msg] = issue(r, T("ok.oidc", "Client OIDC enregistré."));
             // Enregistré mais pas encore parvenu au conteneur (arrêté, rendu en échec) : meetctl dit quoi faire.
-            if (ok && r.data && r.data.applique === false) retour('rOidc', null, 'Client OIDC enregistré, secret pas encore appliqué : ' + String(r.data.hint || ''));
+            if (ok && r.data && r.data.applique === false) retour('rOidc', null, T("oidc.non_applique", "Client OIDC enregistré, secret pas encore appliqué : {h}", {h: String(r.data.hint || '')}));
             else retour('rOidc', ok, msg);
             charger();
         }));
         $('oidcVerif').addEventListener('click', async () => {
             const dl = $('oidcRes'); dl.replaceChildren();
             const ligne = (k, v) => { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', 'mono', v)); };
-            const oui = v => v === true ? 'oui' : v === false ? 'non' : '—';
-            if (DEMO) { ligne('Émetteur', 'hall.example.org/oidc (démonstration)'); ligne('Découverte', 'oui'); ligne('Clés', '1'); ligne('Rappel enregistré', 'oui'); annoncer(); return; }
+            const oui = v => v === true ? T("oui", "oui") : v === false ? T("non", "non") : '—';
+            if (DEMO) { ligne(T("oidc.emetteur", "Émetteur"), 'hall.example.org/oidc (démonstration)'); ligne(T("oidc.decouverte", "Découverte"), oui(true)); ligne(T("oidc.cles", "Clés publiques"), '1'); ligne(T("oidc.rappel", "Adresse de rappel"), oui(true)); annoncer(); return; }
             try {
                 const d = await lire('/oidc');
-                ligne('Émetteur', tiret(d.issuer)); ligne('Découverte', oui(d.discovery)); ligne('Clés publiques', tiret(d.keys)); ligne('Adresse de rappel', oui(d.redirect_registered));
-                if (d.hint) ligne('Indication', String(d.hint));
-            } catch (e) { ligne('Émetteur', (e.statut === 401 || e.statut === 403) ? '— (session requise)' : 'Lecture impossible : ' + e.message); }
+                ligne(T("oidc.emetteur", "Émetteur"), tiret(d.issuer)); ligne(T("oidc.decouverte", "Découverte"), oui(d.discovery)); ligne(T("oidc.cles", "Clés publiques"), tiret(d.keys)); ligne(T("oidc.rappel", "Adresse de rappel"), oui(d.redirect_registered));
+                if (d.hint) ligne(T("oidc.indication", "Indication"), String(d.hint));
+            } catch (e) { ligne(T("oidc.emetteur", "Émetteur"), (e.statut === 401 || e.statut === 403) ? T("session.tiret", "— (session requise)") : T("lecture.impossible", "Lecture impossible : {m}", {m: e.message})); }
             annoncer();
         });
 
@@ -441,8 +444,8 @@
             if (DEMO) { box.textContent = '2026-10-25 09:12:03 meet: salle créée (démonstration)'; annoncer(); return; }
             try {
                 const d = await lire('/logs?unit=' + encodeURIComponent(unit) + '&lines=' + encodeURIComponent(lines));
-                box.textContent = (d.lines || []).join('\n') || 'Aucun journal disponible.';
-            } catch (e) { box.textContent = (e.statut === 401 || e.statut === 403) ? '—  (session requise)' : 'Lecture impossible : ' + e.message; }
+                box.textContent = (d.lines || []).join('\n') || T("log.aucun", "Aucun journal disponible.");
+            } catch (e) { box.textContent = (e.statut === 401 || e.statut === 403) ? T("session.tiret", "— (session requise)") : T("lecture.impossible", "Lecture impossible : {m}", {m: e.message}); }
             annoncer();
         }
         $('logRaf').addEventListener('click', journaux);
@@ -452,13 +455,13 @@
         const ISSUES = { aboutie: 'ok', echec: 'hors', abandon: '', en_cours: 'cy', perdue: 'att' };
         const TRANSPORT_PILL = { UDP: 'ok', TCP: 'att', Relais: 'vi' };
         let SALLES = {}, SALLES_TS = 0, HISTO = [], PERIODE = '7';
-        const fmtDuree = s => { if (s === null || s === undefined) return '—'; s = Math.max(0, Math.round(s)); if (s < 60) return s + ' s';
-            const m = Math.floor(s / 60); if (m < 60) return m + ' min'; return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
-        const fmtDate = ts => ts ? new Date(ts * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') : '—';
+        const fmtDuree = s => { if (s === null || s === undefined) return '—'; s = Math.max(0, Math.round(s)); if (s < 60) return s.toLocaleString(LOCALE()) + ' s';
+            const m = Math.floor(s / 60); if (m < 60) return m.toLocaleString(LOCALE()) + ' min'; return Math.floor(m / 60).toLocaleString(LOCALE()) + ' h ' + String(m % 60).padStart(2, '0'); };
+        const fmtDate = ts => ts ? new Date(ts * 1000).toLocaleString(LOCALE(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', '') : '—';
         const nomSalle = id => (SALLES[id] && SALLES[id].slug) || (id ? String(id).slice(0, 8) : '—');
         const pill = (txt, cls) => el('span', 'pill' + (cls ? ' ' + cls : ''), txt);
         function refus(box, e) {
-            box.replaceChildren(el('div', 'vide', (e && (e.statut === 401 || e.statut === 403)) ? 'Session requise : connexion administrateur.' : 'Lecture impossible : ' + (e ? e.message : '')));
+            box.replaceChildren(el('div', 'vide', (e && (e.statut === 401 || e.statut === 403)) ? T("session.admin", "Session requise : connexion administrateur.") : T("lecture.impossible", "Lecture impossible : {m}", {m: e ? e.message : ''})));
         }
         function tableau(entetes, lignes) {
             const t = el('table'), th = el('thead'), tr = el('tr');
@@ -473,7 +476,7 @@
         function barres(box, valeurs, fmt, couleur) {
             box.replaceChildren();
             const items = Object.entries(valeurs || {}).sort((a, b) => b[1] - a[1]);
-            if (!items.length) { box.appendChild(el('div', 'vide', 'Aucune mesure sur la période')); return; }
+            if (!items.length) { box.appendChild(el('div', 'vide', T("periode.aucune", "Aucune mesure sur la période"))); return; }
             const max = Math.max(...items.map(i => i[1]), 1);
             items.forEach(([k, v]) => {
                 const b = el('div', 'b'), j = el('div', 'jauge'), i = el('i');
@@ -507,7 +510,7 @@
             if (!force && Date.now() - SALLES_TS < 30000) return null;
             const d = await lireActivite('/reunions', 'reunions');
             SALLES = {}; (d.reunions || []).forEach(r => { SALLES[r.salle] = r; }); SALLES_TS = Date.now();
-            const f = $('fSalle'), choix = f.value; f.replaceChildren(el('option', '', 'toutes')); f.firstChild.value = '';
+            const f = $('fSalle'), choix = f.value; f.replaceChildren(el('option', '', T("f.toutes", "toutes"))); f.firstChild.value = '';
             Object.values(SALLES).forEach(r => { const o = el('option', '', r.slug || r.salle); o.value = r.salle; f.appendChild(o); });
             f.value = choix;
             return d;
@@ -520,25 +523,25 @@
             const sel = $('sProprio');
             let d;
             try { d = DEMO ? { comptes: [{ sub: 'demo', pseudo: 'Gandalf' }] } : await lire('/comptes'); }
-            catch (e) { sel.replaceChildren(el('option', '', 'comptes illisibles')); sel.firstChild.value = ''; return; }
+            catch (e) { sel.replaceChildren(el('option', '', T("comptes.illisibles", "comptes illisibles"))); sel.firstChild.value = ''; return; }
             const cs = d.comptes || [];
-            if (!cs.length) { sel.replaceChildren(el('option', '', 'aucun compte : connectez-vous une fois à la visio')); sel.firstChild.value = ''; return; }
-            sel.replaceChildren(...cs.map(c => { const o = el('option', '', c.pseudo || 'compte'); o.value = c.sub; return o; }));
+            if (!cs.length) { sel.replaceChildren(el('option', '', T("comptes.aucun", "aucun compte : connectez-vous une fois à la visio"))); sel.firstChild.value = ''; return; }
+            sel.replaceChildren(...cs.map(c => { const o = el('option', '', c.pseudo || T("compte", "compte")); o.value = c.sub; return o; }));
             COMPTES_LUS = true;
         }
         $('formSalle').addEventListener('submit', async (ev) => {
             ev.preventDefault();
             const nom = $('sNom').value.trim(), proprietaire = $('sProprio').value, acces = $('sAcces').value;
-            if (!proprietaire) { retour('rSalle', false, 'Propriétaire requis.'); return; }
-            if (nom && !/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(nom)) { retour('rSalle', false, 'Code : format xxx-yyyy-zzz (lettres minuscules), ou laisser vide.'); return; }
+            if (!proprietaire) { retour('rSalle', false, T("salle.proprio_requis", "Propriétaire requis.")); return; }
+            if (nom && !/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(nom)) { retour('rSalle', false, T("salle.code_format", "Code : format xxx-yyyy-zzz (lettres minuscules), ou laisser vide.")); return; }
             const res = await occupe(['bCreer'], () => ecrire('POST', '/salles', { nom, acces, proprietaire }));
             if (res.ok && res.data && res.data.slug) {
                 const dom = ETAT && domaineValide(ETAT.domain) ? ETAT.domain : null;
-                retour('rSalle', true, 'Salle créée' + (dom ? ' : ' + location.protocol + '//' + dom + '/' + res.data.slug : ' (' + res.data.slug + ')'));
+                retour('rSalle', true, T("salle.creee", "Salle créée") + (dom ? ' : ' + location.protocol + '//' + dom + '/' + res.data.slug : ' (' + res.data.slug + ')'));
                 $('sNom').value = '';
                 reunions();
             } else {
-                retour('rSalle', false, res.demo ? detail(res) : 'Création refusée : ' + detail(res));
+                retour('rSalle', false, res.demo ? detail(res) : T("salle.refusee", "Création refusée : {d}", {d: detail(res)}));
             }
         });
 
@@ -551,30 +554,31 @@
             $('tSalles').textContent = String(rs.length);
             $('tEnCours').textContent = String(rs.filter(r => r.en_cours).length);
             $('tPresents').textContent = String(rs.reduce((n, r) => n + (r.presents || 0), 0));
-            if (!rs.length) { box.replaceChildren(el('div', 'vide', 'Aucune salle créée pour l’instant')); annoncer(); return; }
+            if (!rs.length) { box.replaceChildren(el('div', 'vide', T("salles.aucune", "Aucune salle créée pour l’instant"))); annoncer(); return; }
             const dom = ETAT && domaineValide(ETAT.domain) ? ETAT.domain : null;
-            box.replaceChildren(tableau(['Salle', 'Accès', 'Propriétaire', 'Créée', 'Dernière réunion', 'État', 'Actions'], rs.map(r => {
+            box.replaceChildren(tableau([T("col.salle", "Salle"), T("col.acces", "Accès"), T("col.proprio", "Propriétaire"), T("col.creee", "Créée"), T("col.derniere", "Dernière réunion"), T("col.etat", "État"), T("col.actions", "Actions")], rs.map(r => {
                 const nom = el('div'); nom.appendChild(el('b', '', tiret(r.nom)));
                 const slugOk = typeof r.slug === 'string' && /^[A-Za-z0-9-]{3,64}$/.test(r.slug);
                 if (dom && slugOk) { const a = el('a', 'mono sous', dom + '/' + r.slug); a.href = '//' + dom + '/' + r.slug; a.target = '_blank'; a.rel = 'noopener'; nom.appendChild(a); }
-                const [libAcces, clsAcces] = ACCES[r.acces] || [tiret(r.acces), ''];
-                const der = r.derniere ? fmtDate(r.derniere.debut) + ' · ' + r.derniere.participants + ' participant' + (r.derniere.participants > 1 ? 's' : '') + ' · ' + fmtDuree(r.derniere.secondes) : '—';
+                const [libAcces0, clsAcces] = ACCES[r.acces] || [tiret(r.acces), ''];
+                const libAcces = ACCES[r.acces] ? T('acces.' + r.acces, libAcces0) : libAcces0;
+                const der = r.derniere ? fmtDate(r.derniere.debut) + ' · ' + (r.derniere.participants > 1 ? T("participants.n", "{n} participants", {n: r.derniere.participants}) : T("participant.n", "{n} participant", {n: r.derniere.participants})) + ' · ' + fmtDuree(r.derniere.secondes) : '—';
                 const actions = el('div', 'outils'); actions.style.margin = '0';
                 if (dom && slugOk) {
-                    const c = el('button', 'btn sm', 'Copier le lien'); c.type = 'button';
-                    c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.protocol + '//' + dom + '/' + r.slug); toast('Lien copié.'); } catch (e) { toast('Copie impossible : ' + dom + '/' + r.slug); } });
+                    const c = el('button', 'btn sm', T("btn.copier", "Copier le lien")); c.type = 'button';
+                    c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.protocol + '//' + dom + '/' + r.slug); toast(T("lien.copie", "Lien copié.")); } catch (e) { toast(T("copie.impossible", "Copie impossible : {l}", {l: dom + '/' + r.slug})); } });
                     actions.appendChild(c);
                 }
                 if (r.en_cours) {
-                    const b = el('button', 'btn sm danger', 'Clore…'); b.type = 'button';
-                    b.addEventListener('click', () => demander('Clore la réunion « ' + (r.slug || r.nom) + ' » ? Les ' + (r.presents || 0) + ' participant(s) seront déconnectés.', async () => {
+                    const b = el('button', 'btn sm danger', T("btn.clore", "Clore…")); b.type = 'button';
+                    b.addEventListener('click', () => demander(T("conf.clore", "Clore la réunion « {s} » ? Les {n} participant(s) seront déconnectés.", {s: r.slug || r.nom, n: r.presents || 0}), async () => {
                         const res = await occupe([], () => ecrire('POST', '/clore', { salle: r.salle, confirmer: 'meet' }));
-                        const [ok, msg] = issue(res, 'Réunion close.'); retour('rReunions', ok, msg); if (!DEMO) reunions();
+                        const [ok, msg] = issue(res, T("ok.close", "Réunion close.")); retour('rReunions', ok, msg); if (!DEMO) reunions();
                     }));
                     actions.appendChild(b);
                 }
                 return ligne([nom, pill(libAcces, clsAcces), r.proprietaire || '—', fmtDate(r.creee), der,
-                              r.en_cours ? pill('EN COURS · ' + (r.presents || 0), 'ok') : pill('inactive'), actions]);
+                              r.en_cours ? pill(T("pill.en_cours", "EN COURS · {n}", {n: r.presents || 0}), 'ok') : pill(T("pill.inactive", "inactive")), actions]);
             })));
             annoncer();
         }
@@ -586,22 +590,22 @@
             let d;
             try { d = await lireActivite('/connexions?' + q.toString(), 'connexions'); } catch (e) { refus(bd, e); refus(bh, e); HISTO = []; annoncer(); return; }
             const now = Math.floor(Date.now() / 1000);
-            if (!d.en_direct) bd.replaceChildren(el('div', 'vide', 'Direct indisponible' + (d.erreur_direct ? ' : ' + d.erreur_direct : '')));
+            if (!d.en_direct) bd.replaceChildren(el('div', 'vide', T("direct.indispo", "Direct indisponible") + (d.erreur_direct ? ' : ' + d.erreur_direct : '')));
             else {
                 const ps = []; (d.en_direct.salles || []).forEach(s => (s.participants || []).forEach(p => ps.push([s, p])));
-                if (!ps.length) bd.replaceChildren(el('div', 'vide', 'Aucune réunion en cours'));
-                else bd.replaceChildren(tableau(['Participant', 'Salle', 'Depuis', 'Appareil', 'Transport', 'Médias'], ps.map(([s, p]) => {
-                    const qui = el('span', '', p.participant + ' '); qui.appendChild(pill(p.compte ? 'compte' : 'invité', p.compte ? 'vi' : ''));
-                    const m = p.medias || {}, med = [m.son && 'son', m.image && 'image', m.ecran && 'écran'].filter(Boolean).join(' · ') || '—';
+                if (!ps.length) bd.replaceChildren(el('div', 'vide', T("direct.aucune", "Aucune réunion en cours")));
+                else bd.replaceChildren(tableau([T("col.participant", "Participant"), T("col.salle", "Salle"), T("col.depuis", "Depuis"), T("col.appareil", "Appareil"), T("col.transport", "Transport"), T("col.medias", "Médias")], ps.map(([s, p]) => {
+                    const qui = el('span', '', p.participant + ' '); qui.appendChild(pill(p.compte ? T("compte", "compte") : T("invite", "invité"), p.compte ? 'vi' : ''));
+                    const m = p.medias || {}, med = [m.son && T("media.son", "son"), m.image && T("media.image", "image"), m.ecran && T("media.ecran", "écran")].filter(Boolean).join(' · ') || '—';
                     return ligne([qui, nomSalle(s.salle), p.depuis ? fmtDuree(now - p.depuis) : '—', p.appareil, p.transport ? pill(p.transport, TRANSPORT_PILL[p.transport]) : '—', med]);
                 })));
             }
             HISTO = d.historique || [];
-            if (!HISTO.length) bh.replaceChildren(el('div', 'vide', 'Aucune session sur la période'));
-            else bh.replaceChildren(tableau(['Début', 'Durée', 'Participant', 'Salle', 'Appareil', 'Transport', 'Issue'], HISTO.map(h => ligne([
-                fmtDate(h.debut), h.issue === 'en_cours' ? 'en cours' : fmtDuree(h.duree), h.participant, nomSalle(h.salle), h.appareil,
+            if (!HISTO.length) bh.replaceChildren(el('div', 'vide', T("histo.aucune", "Aucune session sur la période")));
+            else bh.replaceChildren(tableau([T("col.debut", "Début"), T("col.duree", "Durée"), T("col.participant", "Participant"), T("col.salle", "Salle"), T("col.appareil", "Appareil"), T("col.transport", "Transport"), T("col.issue", "Issue")], HISTO.map(h => ligne([
+                fmtDate(h.debut), h.issue === 'en_cours' ? T("f.en_cours", "en cours") : fmtDuree(h.duree), h.participant, nomSalle(h.salle), h.appareil,
                 h.transport ? pill(h.transport, TRANSPORT_PILL[h.transport]) : '—',
-                pill(h.issue === 'en_cours' ? 'en cours' : tiret(h.motif || h.issue), ISSUES[h.issue])]))));
+                pill(h.issue === 'en_cours' ? T("f.en_cours", "en cours") : tiret(h.motif || h.issue), ISSUES[h.issue])]))));
             annoncer();
         }
         ['fJours', 'fSalle', 'fIssue'].forEach(i => $(i).addEventListener('change', connexions));
@@ -642,8 +646,8 @@
             }
             const max = Math.max(1, ...barresJ.map(b => b.a + b.e)), ch = el('div', 'jours');
             ch.setAttribute('role', 'img');
-            const resume = barresJ.filter(b => b.a || b.e).map(b => b.l + ' ' + b.a + ' abouties, ' + b.e + ' échecs').join(' ; ');
-            ch.setAttribute('aria-label', 'Sessions par ' + (PERIODE === '365' ? 'mois' : 'jour') + ' : ' + (resume || 'aucune session'));
+            const resume = barresJ.filter(b => b.a || b.e).map(b => T("resume.jour", "{l} {a} abouties, {e} échecs", {l: b.l, a: b.a, e: b.e})).join(' ; ');
+            ch.setAttribute('aria-label', (PERIODE === '365' ? T("aria.mois", "Sessions par mois : {r}", {r: resume || T("aucune.session", "aucune session")}) : T("aria.jour", "Sessions par jour : {r}", {r: resume || T("aucune.session", "aucune session")})));
             barresJ.forEach(b => {
                 const j = el('div', 'jour'), pile = el('div', 'pile'), ia = el('i'), ie = el('i');
                 ia.style.height = (100 * b.a / max) + '%'; ia.style.background = 'var(--vert)';
@@ -686,7 +690,8 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        // Catalogue de la langue active chargé avant le premier rendu ; sans i18n.js, la page reste en français.
+        Promise.resolve(window.sbxI18n ? window.sbxI18n.charger("meet") : null).catch(() => null).then(charger);
         // Pas d'actualisation onglet masqué, ni pendant une confirmation ou une saisie.
         setInterval(() => {
             const a = document.activeElement;

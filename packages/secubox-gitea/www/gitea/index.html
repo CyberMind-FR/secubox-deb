@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Forge Gitea</title>
+    <title data-i18n="titre">SecuBox — Forge Gitea</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -96,80 +97,80 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-12 6"/></svg>
-                <div><h1>Forge Gitea</h1><small>Serveur Git dans un conteneur LXC</small></div>
+                <div><h1 data-i18n="entete">Forge Gitea</h1><small data-i18n="sous_titre">Serveur Git dans un conteneur LXC</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cEtat" title="État du conteneur LXC gitea : en marche, arrêté ou non installé."><span class="l">Conteneur</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">LXC gitea</span></div>
-            <div class="tuile cy" title="Dépôts Git (dossiers *.git) trouvés dans le stockage de la forge."><span class="l">Dépôts</span><span class="v" id="tDepots">—</span><span class="s">dossiers .git</span></div>
-            <div class="tuile cy" title="Comptes présents dans la base de Gitea."><span class="l">Utilisateurs</span><span class="v" id="tUsers">—</span><span class="s">comptes Gitea</span></div>
-            <div class="tuile cy" title="Espace disque occupé par le stockage de la forge (du -sh), valeur telle que rendue par l’API."><span class="l">Stockage</span><span class="v" id="tStock">—</span><span class="s">occupé</span></div>
-            <div class="tuile cy" title="Version de Gitea configurée pour ce module."><span class="l">Version Gitea</span><span class="v" id="tVer">—</span><span class="s">configurée</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" id="cEtat" title="État du conteneur LXC gitea : en marche, arrêté ou non installé." data-i18n-attr="title:tuile.etat.aide"><span class="l" data-i18n="tuile.conteneur">Conteneur</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">LXC gitea</span></div>
+            <div class="tuile cy" title="Dépôts Git (dossiers *.git) trouvés dans le stockage de la forge." data-i18n-attr="title:tuile.depots.aide"><span class="l" data-i18n="tuile.depots">Dépôts</span><span class="v" id="tDepots">—</span><span class="s" data-i18n="tuile.depots.s">dossiers .git</span></div>
+            <div class="tuile cy" title="Comptes présents dans la base de Gitea." data-i18n-attr="title:tuile.users.aide"><span class="l" data-i18n="tuile.users">Utilisateurs</span><span class="v" id="tUsers">—</span><span class="s" data-i18n="tuile.users.s">comptes Gitea</span></div>
+            <div class="tuile cy" title="Espace disque occupé par le stockage de la forge (du -sh), valeur telle que rendue par l’API." data-i18n-attr="title:tuile.stock.aide"><span class="l" data-i18n="tuile.stock">Stockage</span><span class="v" id="tStock">—</span><span class="s" data-i18n="tuile.stock.s">occupé</span></div>
+            <div class="tuile cy" title="Version de Gitea configurée pour ce module." data-i18n-attr="title:tuile.ver.aide"><span class="l" data-i18n="tuile.ver">Version Gitea</span><span class="v" id="tVer">—</span><span class="s" data-i18n="tuile.ver.s">configurée</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections de la forge">
-            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu">Aperçu</button>
-            <button type="button" role="tab" id="o-acces" data-t="acces" aria-selected="false" aria-controls="t-acces">Accès</button>
-            <button type="button" role="tab" id="o-depots" data-t="depots" aria-selected="false" aria-controls="t-depots">Dépôts</button>
-            <button type="button" role="tab" id="o-users" data-t="users" aria-selected="false" aria-controls="t-users">Utilisateurs</button>
-            <button type="button" role="tab" id="o-actions" data-t="actions" aria-selected="false" aria-controls="t-actions">Actions</button>
+        <div class="onglets" role="tablist" aria-label="Sections de la forge" data-i18n-attr="aria-label:onglets">
+            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu" data-i18n="onglet.apercu">Aperçu</button>
+            <button type="button" role="tab" id="o-acces" data-t="acces" aria-selected="false" aria-controls="t-acces" data-i18n="onglet.acces">Accès</button>
+            <button type="button" role="tab" id="o-depots" data-t="depots" aria-selected="false" aria-controls="t-depots" data-i18n="tuile.depots">Dépôts</button>
+            <button type="button" role="tab" id="o-users" data-t="users" aria-selected="false" aria-controls="t-users" data-i18n="tuile.users">Utilisateurs</button>
+            <button type="button" role="tab" id="o-actions" data-t="actions" aria-selected="false" aria-controls="t-actions" data-i18n="onglet.actions">Actions</button>
         </div>
 
         <section id="t-apercu" role="tabpanel" aria-labelledby="o-apercu" class="grille">
-            <div class="pan"><h3>Conteneur <i>LXC</i></h3>
-                <dl class="kv"><dt>Nom</dt><dd class="mono" id="kNom">—</dd><dt>Installé</dt><dd id="kInst">—</dd><dt>En marche</dt><dd id="kMarche">—</dd><dt>Adresse</dt><dd class="mono" id="kIp">—</dd><dt>Domaine</dt><dd id="kDom">—</dd><dt>Port HTTP</dt><dd id="kHttp">—</dd><dt>Port SSH</dt><dd id="kSsh">—</dd></dl></div>
-            <div class="pan"><h3>Santé du service</h3>
-                <dl class="kv"><dt>Gitea</dt><dd id="kSante">—</dd><dt>Détail</dt><dd id="kDetail">—</dd><dt>Module activé</dt><dd id="kActif">—</dd></dl>
-                <p class="note">L’API ne fournit pas les chemins de données ni de statistiques d’activité : ils ne sont pas affichés plutôt qu’inventés.</p></div>
+            <div class="pan"><h3><span data-i18n="tuile.conteneur">Conteneur</span> <i>LXC</i></h3>
+                <dl class="kv"><dt data-i18n="kv.nom">Nom</dt><dd class="mono" id="kNom">—</dd><dt data-i18n="kv.installe">Installé</dt><dd id="kInst">—</dd><dt data-i18n="kv.marche">En marche</dt><dd id="kMarche">—</dd><dt data-i18n="kv.adresse">Adresse</dt><dd class="mono" id="kIp">—</dd><dt data-i18n="kv.domaine">Domaine</dt><dd id="kDom">—</dd><dt data-i18n="kv.http">Port HTTP</dt><dd id="kHttp">—</dd><dt data-i18n="kv.ssh">Port SSH</dt><dd id="kSsh">—</dd></dl></div>
+            <div class="pan"><h3 data-i18n="pan.sante">Santé du service</h3>
+                <dl class="kv"><dt>Gitea</dt><dd id="kSante">—</dd><dt data-i18n="kv.detail">Détail</dt><dd id="kDetail">—</dd><dt data-i18n="kv.actif">Module activé</dt><dd id="kActif">—</dd></dl>
+                <p class="note" data-i18n="note.sante">L’API ne fournit pas les chemins de données ni de statistiques d’activité : ils ne sont pas affichés plutôt qu’inventés.</p></div>
         </section>
 
         <section id="t-acces" role="tabpanel" aria-labelledby="o-acces" hidden>
-            <div class="pan"><h3>Adresses d’accès <i>copier-coller</i></h3>
-                <p class="etiq">Interface web</p><div class="url"><a id="uWeb" rel="noopener" target="_blank">—</a><button class="btn sm" type="button" data-copie="uWeb">Copier</button></div>
-                <p class="etiq">Clone HTTP</p><div class="url"><span id="uHttp" class="mono">—</span><button class="btn sm" type="button" data-copie="uHttp">Copier</button></div>
-                <p class="etiq">Clone SSH</p><div class="url"><span id="uSsh" class="mono">—</span><button class="btn sm" type="button" data-copie="uSsh">Copier</button></div>
+            <div class="pan"><h3><span data-i18n="pan.acces">Adresses d’accès</span> <i data-i18n="pan.acces.i">copier-coller</i></h3>
+                <p class="etiq" data-i18n="acces.web">Interface web</p><div class="url"><a id="uWeb" rel="noopener" target="_blank">—</a><button class="btn sm" type="button" data-copie="uWeb">Copier</button></div>
+                <p class="etiq" data-i18n="acces.http">Clone HTTP</p><div class="url"><span id="uHttp" class="mono">—</span><button class="btn sm" type="button" data-copie="uHttp">Copier</button></div>
+                <p class="etiq" data-i18n="acces.ssh">Clone SSH</p><div class="url"><span id="uSsh" class="mono">—</span><button class="btn sm" type="button" data-copie="uSsh">Copier</button></div>
                 <p class="etiq">API Gitea</p><div class="url"><span id="uApi" class="mono">—</span><button class="btn sm" type="button" data-copie="uApi">Copier</button></div>
-                <p class="note">Remplacer OWNER et REPO par le propriétaire et le nom du dépôt. La documentation de l’API Gitea est servie sur /api/swagger de la forge. Le clone SSH est écrit au format ssh://, seul valable avec un port non standard.</p></div>
+                <p class="note" data-i18n="note.acces">Remplacer OWNER et REPO par le propriétaire et le nom du dépôt. La documentation de l’API Gitea est servie sur /api/swagger de la forge. Le clone SSH est écrit au format ssh://, seul valable avec un port non standard.</p></div>
         </section>
 
         <section id="t-depots" role="tabpanel" aria-labelledby="o-depots" hidden>
-            <div class="pan"><h3>Dépôts <i id="nDepots"></i></h3>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Propriétaire</th><th>Taille</th><th>Actions</th></tr></thead><tbody id="bDepots"></tbody></table></div>
-                <p class="note">Tailles mesurées sur le disque de la forge, telles que rendues par l’API.</p></div>
+            <div class="pan"><h3><span data-i18n="tuile.depots">Dépôts</span> <i id="nDepots"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="kv.nom">Nom</th><th data-i18n="col.proprio">Propriétaire</th><th data-i18n="col.taille">Taille</th><th data-i18n="onglet.actions">Actions</th></tr></thead><tbody id="bDepots"></tbody></table></div>
+                <p class="note" data-i18n="note.depots">Tailles mesurées sur le disque de la forge, telles que rendues par l’API.</p></div>
         </section>
 
         <section id="t-users" role="tabpanel" aria-labelledby="o-users" hidden>
-            <div class="pan"><h3>Utilisateurs <i id="nUsers"></i><button class="btn prim sm" id="addUser" type="button">+ Ajouter un utilisateur</button></h3>
+            <div class="pan"><h3><span data-i18n="tuile.users">Utilisateurs</span> <i id="nUsers"></i><button class="btn prim sm" id="addUser" type="button" data-i18n="user.ajouter">+ Ajouter un utilisateur</button></h3>
                 <div id="rUsers" class="retour" hidden></div>
                 <form class="saisie" id="fUser" hidden autocomplete="off">
-                    <label>Nom d’utilisateur<input name="username" required></label>
-                    <label>Courriel<input name="email" type="email" required></label>
-                    <label>Mot de passe<input name="password" type="password" autocomplete="new-password" required></label>
-                    <label><span>Administrateur</span><input name="admin" type="checkbox" style="width:auto"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fUser">Annuler</button></div>
+                    <label><span data-i18n="user.nom">Nom d’utilisateur</span><input name="username" required></label>
+                    <label><span data-i18n="user.courriel">Courriel</span><input name="email" type="email" required></label>
+                    <label><span data-i18n="user.mdp">Mot de passe</span><input name="password" type="password" autocomplete="new-password" required></label>
+                    <label><span data-i18n="user.admin">Administrateur</span><input name="admin" type="checkbox" style="width:auto"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.creer">Créer</button><button class="btn" type="button" data-ferme="fUser" data-i18n="bouton.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Utilisateur</th><th>Courriel</th><th>Admin</th><th>Actions</th></tr></thead><tbody id="bUsers"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.utilisateur">Utilisateur</th><th data-i18n="user.courriel">Courriel</th><th>Admin</th><th data-i18n="onglet.actions">Actions</th></tr></thead><tbody id="bUsers"></tbody></table></div></div>
         </section>
 
         <section id="t-actions" role="tabpanel" aria-labelledby="o-actions" class="grille" hidden>
-            <div class="pan"><h3>Contrôle du service</h3>
+            <div class="pan"><h3 data-i18n="pan.controle">Contrôle du service</h3>
                 <div id="rSvc" class="retour" hidden></div>
                 <div class="groupe" id="gSvc"></div>
-                <div id="blocInstall" hidden><div class="barre"><i id="barInstall"></i></div><p class="note" id="msgInstall">Initialisation…</p></div></div>
-            <div class="pan"><h3>Sauvegardes</h3>
+                <div id="blocInstall" hidden><div class="barre"><i id="barInstall"></i></div><p class="note" id="msgInstall" data-i18n="install.init">Initialisation…</p></div></div>
+            <div class="pan"><h3 data-i18n="pan.sauvegardes">Sauvegardes</h3>
                 <div id="rBak" class="retour" hidden></div>
-                <div class="groupe"><button class="btn" id="btnBak" type="button">Créer une sauvegarde</button><button class="btn" id="btnListeBak" type="button">Voir les sauvegardes</button></div>
-                <div class="tab" id="blocBak" hidden><table><thead><tr><th>Fichier</th><th>Taille</th><th>Date</th></tr></thead><tbody id="bBak"></tbody></table></div></div>
-            <div class="pan" style="grid-column:1/-1"><h3>Diagnostic</h3>
-                <div class="groupe"><button class="btn" id="btnLogs" type="button">Afficher les journaux</button></div>
+                <div class="groupe"><button class="btn" id="btnBak" type="button" data-i18n="bak.creer">Créer une sauvegarde</button><button class="btn" id="btnListeBak" type="button" data-i18n="bak.voir">Voir les sauvegardes</button></div>
+                <div class="tab" id="blocBak" hidden><table><thead><tr><th data-i18n="col.fichier">Fichier</th><th data-i18n="col.taille">Taille</th><th data-i18n="col.date">Date</th></tr></thead><tbody id="bBak"></tbody></table></div></div>
+            <div class="pan" style="grid-column:1/-1"><h3 data-i18n="pan.diag">Diagnostic</h3>
+                <div class="groupe"><button class="btn" id="btnLogs" type="button" data-i18n="logs.afficher">Afficher les journaux</button></div>
                 <pre class="journal" id="journal" hidden></pre>
-                <p class="note">Accès au conteneur : se connecter à l’hôte en SSH, puis lxc-attach -n gitea.</p></div>
+                <p class="note" data-i18n="note.diag">Accès au conteneur : se connecter à l’hôte en SSH, puis lxc-attach -n gitea.</p></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -181,6 +182,8 @@
         const API = '/api/v1/gitea';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
         let STATUT = null, ACCES = null, DEPOTS = [], USERS = [], BAK = null, SESSION_OK = true, ONGLET = 'apercu', INSTALL_EN_COURS = false;
@@ -206,19 +209,19 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable")); }
         function quand(ts) {
             if (ts === null || ts === undefined || ts === '') return '—';
             const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts);
-            return isNaN(d) ? '—' : d.toLocaleString('fr-FR');
+            return isNaN(d) ? '—' : d.toLocaleString(LOCALE());
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
         function confirmation(cell, genre, cle, libelle, fn, classe) {
             if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === cle) {
                 cell.appendChild(el('span', 'note', libelle + ' ?'));
-                cell.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
-                cell.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                cell.appendChild(btn(T("bouton.confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
+                cell.appendChild(btn(T("bouton.annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             } else {
                 cell.appendChild(btn(libelle, classe == null ? 'danger' : classe, () => { CONFIRM = { genre, cle }; rendre(); }));
             }
@@ -237,6 +240,7 @@
 
         const refus = e => e && e.reason && (e.reason.statut === 401 || e.reason.statut === 403);
         async function charger() {
+            await window.sbxI18n?.charger("gitea");
             if (DEMO) { demoData(); SESSION_OK = true; rendre(); return; }
             const taches = [lire('/status'), lire('/access')];
             if (ONGLET === 'depots') taches.push(lire('/repos'));
@@ -249,7 +253,7 @@
             if (ONGLET === 'users') { const d = val(2); if (d) USERS = d.users || []; }
             const tous = es.every(e => e.status === 'rejected');
             $('erreur').hidden = !(tous && SESSION_OK);
-            if (tous && SESSION_OK) $('erreur').textContent = 'Impossible de lire la forge (service arrêté ou injoignable).';
+            if (tous && SESSION_OK) $('erreur').textContent = T("erreur.lecture", "Impossible de lire la forge (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -258,24 +262,24 @@
             $('session').hidden = SESSION_OK;
             const s = STATUT, comp = (s && s.components && s.components.gitea) || {};
             const etat = $('etat');
-            const lib = !s ? null : s.running ? 'EN MARCHE' : s.installed ? 'ARRÊTÉ' : 'NON INSTALLÉ';
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
+            const lib = !s ? null : s.running ? T("etat.marche", "EN MARCHE") : s.installed ? T("etat.arrete", "ARRÊTÉ") : T("etat.non_installe", "NON INSTALLÉ");
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
             else { etat.className = 'actif' + (s.running ? '' : s.installed ? ' att' : ' hors'); etat.textContent = lib; }
-            $('tEtat').textContent = lib ? (s.running ? 'En marche' : s.installed ? 'Arrêté' : 'Non installé') : '—';
+            $('tEtat').textContent = lib ? (s.running ? T("tuile.marche", "En marche") : s.installed ? T("tuile.arrete", "Arrêté") : T("tuile.non_installe", "Non installé")) : '—';
             $('cEtat').className = 'tuile ' + (!s ? 'cy' : s.running ? 'ok' : s.installed ? 'att' : 'hors');
             $('tDepots').textContent = s ? tiret(s.repo_count) : '—';
             $('tUsers').textContent = s ? tiret(s.user_count) : '—';
             $('tStock').textContent = s ? tiret(s.storage) : '—';
             $('tVer').textContent = s ? tiret(s.version) : '—';
-            $('kNom').textContent = tiret(comp.name); $('kInst').textContent = s ? (s.installed ? 'oui' : 'non') : '—'; $('kMarche').textContent = s ? (s.running ? 'oui' : 'non') : '—';
+            $('kNom').textContent = tiret(comp.name); $('kInst').textContent = s ? (s.installed ? T("oui", "oui") : T("non", "non")) : '—'; $('kMarche').textContent = s ? (s.running ? T("oui", "oui") : T("non", "non")) : '—';
             $('kIp').textContent = tiret(comp.ip); $('kDom').textContent = tiret(s && s.domain); $('kHttp').textContent = tiret(s && s.http_port); $('kSsh').textContent = tiret(s && s.ssh_port);
             const sante = $('kSante'); sante.replaceChildren();
-            if (s) sante.appendChild(s.running ? pastille('ok', 'OK') : pastille('hors', 'ARRÊTÉ')); else sante.textContent = '—';
-            $('kDetail').textContent = !s ? '—' : s.running ? 'Conteneur en marche à ' + tiret(comp.ip) : 'Conteneur arrêté';
-            $('kActif').textContent = s && s.enabled !== undefined ? (s.enabled ? 'oui' : 'non') : '—';
+            if (s) sante.appendChild(s.running ? pastille('ok', 'OK') : pastille('hors', T("etat.arrete", "ARRÊTÉ"))); else sante.textContent = '—';
+            $('kDetail').textContent = !s ? '—' : s.running ? T("detail.marche", "Conteneur en marche à {ip}", { ip: tiret(comp.ip) }) : T("detail.arrete", "Conteneur arrêté");
+            $('kActif').textContent = s && s.enabled !== undefined ? (s.enabled ? T("oui", "oui") : T("non", "non")) : '—';
             rendreAcces(); rendreDepots(); rendreUsers(); rendreActions(); rendreSauvegardes();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -295,24 +299,24 @@
         function ligneVide(tb, n, texte) { const tr = el('tr'); const td = el('td', 'vide', texte); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
         function rendreDepots() {
             const tb = $('bDepots'); tb.replaceChildren();
-            $('nDepots').textContent = DEPOTS.length ? DEPOTS.length + ' dépôt' + (DEPOTS.length > 1 ? 's' : '') : '';
-            if (!DEPOTS.length) { ligneVide(tb, 4, SESSION_OK ? 'Aucun dépôt' : '—'); return; }
+            $('nDepots').textContent = DEPOTS.length ? T("n.depots", "{n} dépôt(s)", { n: DEPOTS.length }) : '';
+            if (!DEPOTS.length) { ligneVide(tb, 4, SESSION_OK ? T("depots.aucun", "Aucun dépôt") : '—'); return; }
             DEPOTS.forEach(r => {
                 const tr = el('tr'); tr.appendChild(el('td', '', tiret(r.name))); tr.appendChild(el('td', '', tiret(r.owner))); tr.appendChild(el('td', '', tiret(r.size)));
                 const act = el('td', 'act');
                 const u = typeof r.clone_http === 'string' ? r.clone_http.replace(/\.git$/, '') : '';
-                if (urlSure(u)) { const a = el('a', 'btn sm', 'Ouvrir'); a.setAttribute('href', u); a.target = '_blank'; a.rel = 'noopener'; act.appendChild(a); }
+                if (urlSure(u)) { const a = el('a', 'btn sm', T("bouton.ouvrir", "Ouvrir")); a.setAttribute('href', u); a.target = '_blank'; a.rel = 'noopener'; act.appendChild(a); }
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
         function rendreUsers() {
             const tb = $('bUsers'); tb.replaceChildren();
-            $('nUsers').textContent = USERS.length ? USERS.length + ' compte' + (USERS.length > 1 ? 's' : '') : '';
-            if (!USERS.length) { ligneVide(tb, 4, SESSION_OK ? 'Aucun utilisateur' : '—'); return; }
+            $('nUsers').textContent = USERS.length ? T("n.comptes", "{n} compte(s)", { n: USERS.length }) : '';
+            if (!USERS.length) { ligneVide(tb, 4, SESSION_OK ? T("users.aucun", "Aucun utilisateur") : '—'); return; }
             USERS.forEach(u => {
                 const tr = el('tr'); tr.appendChild(el('td', '', tiret(u.name))); tr.appendChild(el('td', '', tiret(u.email)));
                 const a = el('td'); if (u.is_admin) a.appendChild(pastille('cy', 'ADMIN')); tr.appendChild(a);
-                const act = el('td', 'act'); confirmation(act, 'user', u.name, 'Supprimer', () => supprimerUser(u.name)); tr.appendChild(act);
+                const act = el('td', 'act'); confirmation(act, 'user', u.name, T("bouton.supprimer", "Supprimer"), () => supprimerUser(u.name)); tr.appendChild(act);
                 tb.appendChild(tr);
             });
         }
@@ -320,28 +324,28 @@
             const g = $('gSvc'); g.replaceChildren();
             const s = STATUT;
             if (!s) { g.appendChild(el('span', 'note', '—')); return; }
-            if (!s.installed) { g.appendChild(btn('Installer Gitea', 'prim', installer)); return; }
-            if (!s.running) g.appendChild(btn('Démarrer', 'prim', () => action('/start', 'Service démarré', 2000)));
-            if (s.running) confirmation(g, 'svc', 'stop', 'Arrêter', () => action('/stop', 'Service arrêté', 1000));
-            confirmation(g, 'svc', 'restart', 'Redémarrer', () => action('/restart', 'Service redémarré', 3000), '');
+            if (!s.installed) { g.appendChild(btn(T("bouton.installer", "Installer Gitea"), 'prim', installer)); return; }
+            if (!s.running) g.appendChild(btn(T("bouton.demarrer", "Démarrer"), 'prim', () => action('/start', T("svc.demarre", "Service démarré"), 2000)));
+            if (s.running) confirmation(g, 'svc', 'stop', T("bouton.arreter", "Arrêter"), () => action('/stop', T("svc.arrete", "Service arrêté"), 1000));
+            confirmation(g, 'svc', 'restart', T("bouton.redemarrer", "Redémarrer"), () => action('/restart', T("svc.redemarre", "Service redémarré"), 3000), '');
         }
         function rendreSauvegardes() {
             const tb = $('bBak'); tb.replaceChildren();
             $('blocBak').hidden = BAK === null;
             if (BAK === null) return;
-            if (!BAK.length) { ligneVide(tb, 3, 'Aucune sauvegarde'); return; }
+            if (!BAK.length) { ligneVide(tb, 3, T("bak.aucune", "Aucune sauvegarde")); return; }
             BAK.forEach(b => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(b.name))); tr.appendChild(el('td', '', tiret(b.size))); tr.appendChild(el('td', '', quand(b.timestamp))); tb.appendChild(tr); });
         }
 
         // ----- Actions (mêmes routes, méthodes et corps que l'ancienne page) -----
         async function action(chemin, ok, delai) {
             const r = await ecrire('POST', chemin);
-            if (r.ok) { retour('rSvc', true, ok + '.'); setTimeout(charger, delai); } else { retour('rSvc', false, 'Échec : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rSvc', true, ok + '.'); setTimeout(charger, delai); } else { retour('rSvc', false, T("echec", "Échec : {d}", { d: detail(r) })); rendre(); }
         }
         async function installer() {
             const r = await ecrire('POST', '/install');
-            if (!r.ok) { retour('rSvc', false, 'Installation impossible : ' + detail(r)); return; }
-            retour('rSvc', true, 'Installation lancée en arrière-plan.');
+            if (!r.ok) { retour('rSvc', false, T("install.impossible", "Installation impossible : {d}", { d: detail(r) })); return; }
+            retour('rSvc', true, T("install.lancee", "Installation lancée en arrière-plan."));
             $('blocInstall').hidden = false; INSTALL_EN_COURS = true; suivreInstall();
         }
         async function suivreInstall() {
@@ -352,44 +356,44 @@
                 if (d.status === 'running') { setTimeout(suivreInstall, 2000); return; }
                 INSTALL_EN_COURS = false;
                 if (d.status === 'completed') { $('blocInstall').hidden = true; charger(); }
-            } catch (e) { INSTALL_EN_COURS = false; $('msgInstall').textContent = 'Suivi impossible.'; }
+            } catch (e) { INSTALL_EN_COURS = false; $('msgInstall').textContent = T("install.suivi", "Suivi impossible."); }
         }
         async function supprimerUser(nom) {
             const r = await ecrire('DELETE', '/user/' + encodeURIComponent(nom));
-            if (r.ok && r.data && r.data.success) { retour('rUsers', true, 'Utilisateur ' + nom + ' supprimé.'); charger(); }
-            else { retour('rUsers', false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok && r.data && r.data.success) { retour('rUsers', true, T("user.supprime", "Utilisateur {nom} supprimé.", { nom })); charger(); }
+            else { retour('rUsers', false, T("suppr.impossible", "Suppression impossible : {d}", { d: detail(r) })); rendre(); }
         }
         $('fUser').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('POST', '/user', { username: f.username.value, email: f.email.value, password: f.password.value, admin: f.admin.checked });
             f.password.value = '';
-            if (r.ok && r.data && r.data.success) { f.reset(); f.hidden = true; retour('rUsers', true, 'Utilisateur créé.'); charger(); }
-            else retour('rUsers', false, 'Création impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { f.reset(); f.hidden = true; retour('rUsers', true, T("user.cree", "Utilisateur créé.")); charger(); }
+            else retour('rUsers', false, T("creation.impossible", "Création impossible : {d}", { d: detail(r) }));
         });
         $('addUser').addEventListener('click', () => { $('fUser').hidden = !$('fUser').hidden; annoncer(); });
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { const f = $(b.dataset.ferme); if (f.reset) f.reset(); f.hidden = true; annoncer(); }));
         $('btnBak').addEventListener('click', async () => {
             const r = await ecrire('POST', '/backup');
-            if (r.ok && r.data && r.data.success) { retour('rBak', true, 'Sauvegarde créée' + (r.data.file ? ' : ' + String(r.data.file).trim().slice(0, 200) : '') + '.'); if (BAK !== null) listerSauvegardes(); }
-            else retour('rBak', false, 'Sauvegarde impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { retour('rBak', true, (r.data.file ? T("bak.creee_f", "Sauvegarde créée : {f}.", { f: String(r.data.file).trim().slice(0, 200) }) : T("bak.creee", "Sauvegarde créée."))); if (BAK !== null) listerSauvegardes(); }
+            else retour('rBak', false, T("bak.impossible", "Sauvegarde impossible : {d}", { d: detail(r) }));
         });
         async function listerSauvegardes() {
             if (DEMO) { BAK = BAK || []; rendre(); return; }
-            try { const d = await lire('/backups'); BAK = d.backups || []; } catch (e) { retour('rBak', false, 'Lecture impossible : ' + (e.statut ? 'HTTP ' + e.statut : 'serveur injoignable')); if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; } return rendre(); }
+            try { const d = await lire('/backups'); BAK = d.backups || []; } catch (e) { retour('rBak', false, T("lecture.impossible", "Lecture impossible : {d}", { d: e.statut ? 'HTTP ' + e.statut : T("serveur.injoignable_m", "serveur injoignable") })); if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; } return rendre(); }
             rendre();
         }
         $('btnListeBak').addEventListener('click', listerSauvegardes);
         $('btnLogs').addEventListener('click', async () => {
             const j = $('journal'); j.hidden = false;
-            if (DEMO) { j.textContent = '2026/10/13 08:00:01 [I] Démonstration : aucun journal réel.'; annoncer(); return; }
-            try { const d = await lire('/logs?lines=100'); j.textContent = (d.logs || []).join('\n') || 'Aucun journal'; }
-            catch (e) { j.textContent = 'Lecture impossible : ' + (e.statut ? 'HTTP ' + e.statut : 'serveur injoignable'); if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } }
+            if (DEMO) { j.textContent = '2026/10/13 08:00:01 [I] ' + T("logs.demo", "Démonstration : aucun journal réel."); annoncer(); return; }
+            try { const d = await lire('/logs?lines=100'); j.textContent = (d.logs || []).join('\n') || T("logs.aucun", "Aucun journal"); }
+            catch (e) { j.textContent = T("lecture.impossible", "Lecture impossible : {d}", { d: e.statut ? 'HTTP ' + e.statut : T("serveur.injoignable_m", "serveur injoignable") }); if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } }
             annoncer();
         });
         document.querySelectorAll('[data-copie]').forEach(b => b.addEventListener('click', async () => {
             const t = $(b.dataset.copie).textContent;
             if (!t || t === '—') return;
-            try { await navigator.clipboard.writeText(t); toast('Copié'); } catch (e) { toast('Copie impossible : sélectionner le texte à la main'); }
+            try { await navigator.clipboard.writeText(t); toast(T("copie", "Copié")); } catch (e) { toast(T("copie.impossible", "Copie impossible : sélectionner le texte à la main")); }
         }));
 
         // ----- Onglets -----

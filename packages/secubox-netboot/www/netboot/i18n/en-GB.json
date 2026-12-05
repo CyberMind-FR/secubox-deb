@@ -1,0 +1,3 @@
+{
+  "note.mochabin": "Network: the copper WAN port is only initialised if U-Boot touched it (setenv ethact mvpp2-2 then dhcp; mvpp2-0 is the SFP+ cage). In netboot, that is block 1; after installation, the bootcmd set does it at every boot, otherwise the system booted from the eMMC has no network."
+}

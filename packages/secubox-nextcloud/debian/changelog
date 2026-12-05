@@ -1,3 +1,9 @@
+secubox-nextcloud (1.9.4-1~trixie1) trixie; urgency=medium
+
+  * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 12:15:00 +0100
+
 secubox-nextcloud (1.9.3-1~trixie1) trixie; urgency=medium
 
   * Conteneur : échange borné à la moitié du plafond ; l'ancien budget (512M, échange interdit) est migré au configure

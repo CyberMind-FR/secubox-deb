@@ -8,6 +8,7 @@ override_dh_auto_install:
 	touch $(CURDIR)/debian/secubox-matrix/usr/lib/secubox/matrix/api/__init__.py
 	install -d $(CURDIR)/debian/secubox-matrix/usr/share/secubox/www/matrix
 	install -m 644 www/matrix/index.html $(CURDIR)/debian/secubox-matrix/usr/share/secubox/www/matrix/
+	install -D -m 644 -t $(CURDIR)/debian/secubox-matrix/usr/share/secubox/www/matrix/i18n www/matrix/i18n/*.json
 	install -d $(CURDIR)/debian/secubox-matrix/etc/nginx/secubox.d
 	install -m 644 nginx/matrix.conf $(CURDIR)/debian/secubox-matrix/etc/nginx/secubox.d/
 	install -d $(CURDIR)/debian/secubox-matrix/usr/share/secubox/menu.d

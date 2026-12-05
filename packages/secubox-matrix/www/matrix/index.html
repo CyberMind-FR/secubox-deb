@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Matrix</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -95,138 +96,138 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M4 4h2M4 20h2M20 4v16M20 4h-2M20 20h-2"/><path d="M8.5 16V9l3.5 4 3.5-4v7"/></svg>
-                <div><h1>Matrix</h1><small>Serveur de messagerie fédéré (Synapse)</small></div>
+                <div><h1>Matrix</h1><small data-i18n="sous_titre">Serveur de messagerie fédéré (Synapse)</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile ok" id="cEtat" title="État du conteneur LXC secubox-matrix qui héberge Synapse."><span class="l">Service</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">conteneur LXC</span></div>
-            <div class="tuile cy" title="Version de Synapse lue sur l’API d’administration du serveur (uniquement quand il tourne)."><span class="l">Version Synapse</span><span class="v" id="tVer">—</span><span class="s">API d’administration</span></div>
-            <div class="tuile cy" title="Taille du dossier de données du serveur (du -sh), conteneur arrêté ou non."><span class="l">Disque</span><span class="v" id="tDisque">—</span><span class="s">données Synapse</span></div>
-            <div class="tuile cy" title="Comptes listés dans la base Synapse (les 100 plus récents au plus). Les comptes désactivés ne sont pas distingués."><span class="l">Utilisateurs</span><span class="v" id="tUsers">—</span><span class="s" id="sUsers">comptes listés</span></div>
-            <div class="tuile cy" title="Salons listés dans la base Synapse (100 au plus)."><span class="l">Salons</span><span class="v" id="tRooms">—</span><span class="s" id="sRooms">salons listés</span></div>
-            <div class="tuile cy" id="cFed" title="Serveurs distants connus de la fédération : pairs ayant déjà reçu un flux avec succès sur le total de destinations."><span class="l">Pairs fédérés</span><span class="v" id="tFed">—</span><span class="s">actifs / destinations</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile ok" id="cEtat" title="État du conteneur LXC secubox-matrix qui héberge Synapse." data-i18n-attr="title:tuile.etat.t"><span class="l" data-i18n="tuile.service">Service</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat" data-i18n="tuile.service.s">conteneur LXC</span></div>
+            <div class="tuile cy" title="Version de Synapse lue sur l’API d’administration du serveur (uniquement quand il tourne)." data-i18n-attr="title:tuile.ver.t"><span class="l" data-i18n="tuile.ver">Version Synapse</span><span class="v" id="tVer">—</span><span class="s" data-i18n="tuile.ver.s">API d’administration</span></div>
+            <div class="tuile cy" title="Taille du dossier de données du serveur (du -sh), conteneur arrêté ou non." data-i18n-attr="title:tuile.disque.t"><span class="l" data-i18n="tuile.disque">Disque</span><span class="v" id="tDisque">—</span><span class="s" data-i18n="tuile.disque.s">données Synapse</span></div>
+            <div class="tuile cy" title="Comptes listés dans la base Synapse (les 100 plus récents au plus). Les comptes désactivés ne sont pas distingués." data-i18n-attr="title:tuile.users.t"><span class="l" data-i18n="onglet.users">Utilisateurs</span><span class="v" id="tUsers">—</span><span class="s" id="sUsers" data-i18n="tuile.users.s">comptes listés</span></div>
+            <div class="tuile cy" title="Salons listés dans la base Synapse (100 au plus)." data-i18n-attr="title:tuile.rooms.t"><span class="l" data-i18n="onglet.rooms">Salons</span><span class="v" id="tRooms">—</span><span class="s" id="sRooms" data-i18n="tuile.rooms.s">salons listés</span></div>
+            <div class="tuile cy" id="cFed" title="Serveurs distants connus de la fédération : pairs ayant déjà reçu un flux avec succès sur le total de destinations." data-i18n-attr="title:tuile.fed.t"><span class="l" data-i18n="tuile.fed">Pairs fédérés</span><span class="v" id="tFed">—</span><span class="s" data-i18n="tuile.fed.s">actifs / destinations</span></div>
         </section>
 
         <section id="zone-install" class="pan" hidden>
-            <h3>Installer Matrix <i>aucun serveur n’est installé</i></h3>
+            <h3><span data-i18n="install.titre">Installer Matrix</span> <i data-i18n="install.aucun">aucun serveur n’est installé</i></h3>
             <div class="retour" id="r-install" hidden></div><div class="conf" id="c-install" hidden></div>
             <form class="saisie" id="fInstall">
-                <label class="large">Nom du serveur (domaine)<input name="server_name" id="iNom" placeholder="matrix.example.com" required maxlength="253" pattern="[A-Za-z0-9.\-]+(:[0-9]+)?" autocomplete="off"></label>
-                <div class="bout"><button class="btn prim" type="submit" id="bInstall">Installer Matrix</button></div>
+                <label class="large"><span data-i18n="install.nom">Nom du serveur (domaine)</span><input name="server_name" id="iNom" placeholder="matrix.example.com" required maxlength="253" pattern="[A-Za-z0-9.\-]+(:[0-9]+)?" autocomplete="off"></label>
+                <div class="bout"><button class="btn prim" type="submit" id="bInstall" data-i18n="install.titre">Installer Matrix</button></div>
             </form>
-            <p class="note">Le nom du serveur ne pourra plus être changé ensuite. L’installation crée un conteneur LXC Debian et peut durer plusieurs minutes.</p>
+            <p class="note" data-i18n="install.note">Le nom du serveur ne pourra plus être changé ensuite. L’installation crée un conteneur LXC Debian et peut durer plusieurs minutes.</p>
         </section>
 
         <section id="zone-service" class="pan">
-            <h3>Service <i>conteneur et client</i></h3>
+            <h3><span data-i18n="tuile.service">Service</span> <i data-i18n="service.i">conteneur et client</i></h3>
             <div class="retour" id="r-service" hidden></div><div class="conf" id="c-service" hidden></div>
             <div class="actions">
-                <button class="btn prim" id="bStart" type="button">Démarrer</button>
-                <button class="btn" id="bStop" type="button">Arrêter</button>
-                <button class="btn" id="bRestart" type="button">Redémarrer</button>
-                <button class="btn" id="bElement" type="button">Installer Element Web</button>
-                <button class="btn" id="bBackup" type="button">Sauvegarder</button>
-                <a class="btn" id="bOuvrir" href="#" target="_blank" rel="noopener noreferrer" hidden>Ouvrir Element</a>
+                <button class="btn prim" id="bStart" type="button" data-i18n="bouton.demarrer">Démarrer</button>
+                <button class="btn" id="bStop" type="button" data-i18n="bouton.arreter">Arrêter</button>
+                <button class="btn" id="bRestart" type="button" data-i18n="bouton.redemarrer">Redémarrer</button>
+                <button class="btn" id="bElement" type="button" data-i18n="bouton.element">Installer Element Web</button>
+                <button class="btn" id="bBackup" type="button" data-i18n="bouton.sauvegarder">Sauvegarder</button>
+                <a class="btn" id="bOuvrir" href="#" target="_blank" rel="noopener noreferrer" hidden data-i18n="bouton.ouvrir">Ouvrir Element</a>
             </div>
-            <p class="note">Arrêter ou sauvegarder interrompt Synapse : les clients Matrix sont déconnectés le temps de l’opération.</p>
+            <p class="note" data-i18n="service.note">Arrêter ou sauvegarder interrompt Synapse : les clients Matrix sont déconnectés le temps de l’opération.</p>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections Matrix" id="onglets">
-            <button type="button" role="tab" id="o-serveur" data-t="serveur" aria-selected="true" aria-controls="t-serveur">Serveur</button>
-            <button type="button" role="tab" id="o-users" data-t="users" aria-selected="false" aria-controls="t-users">Utilisateurs</button>
-            <button type="button" role="tab" id="o-rooms" data-t="rooms" aria-selected="false" aria-controls="t-rooms">Salons</button>
-            <button type="button" role="tab" id="o-fed" data-t="fed" aria-selected="false" aria-controls="t-fed">Fédération</button>
-            <button type="button" role="tab" id="o-media" data-t="media" aria-selected="false" aria-controls="t-media">Médias</button>
-            <button type="button" role="tab" id="o-reg" data-t="reg" aria-selected="false" aria-controls="t-reg">Inscription</button>
-            <button type="button" role="tab" id="o-logs" data-t="logs" aria-selected="false" aria-controls="t-logs">Journaux</button>
+        <div class="onglets" role="tablist" aria-label="Sections Matrix" data-i18n-attr="aria-label:onglets.aria" id="onglets">
+            <button type="button" role="tab" id="o-serveur" data-t="serveur" aria-selected="true" aria-controls="t-serveur" data-i18n="onglet.serveur">Serveur</button>
+            <button type="button" role="tab" id="o-users" data-t="users" aria-selected="false" aria-controls="t-users" data-i18n="onglet.users">Utilisateurs</button>
+            <button type="button" role="tab" id="o-rooms" data-t="rooms" aria-selected="false" aria-controls="t-rooms" data-i18n="onglet.rooms">Salons</button>
+            <button type="button" role="tab" id="o-fed" data-t="fed" aria-selected="false" aria-controls="t-fed" data-i18n="onglet.fed">Fédération</button>
+            <button type="button" role="tab" id="o-media" data-t="media" aria-selected="false" aria-controls="t-media" data-i18n="onglet.media">Médias</button>
+            <button type="button" role="tab" id="o-reg" data-t="reg" aria-selected="false" aria-controls="t-reg" data-i18n="onglet.reg">Inscription</button>
+            <button type="button" role="tab" id="o-logs" data-t="logs" aria-selected="false" aria-controls="t-logs" data-i18n="onglet.logs">Journaux</button>
         </div>
 
         <section id="t-serveur" role="tabpanel" aria-labelledby="o-serveur" class="grille">
-            <div class="pan"><h3>Ce serveur</h3>
-                <dl class="kv"><dt>Nom</dt><dd id="kNom">—</dd><dt>Adresse du conteneur</dt><dd class="mono" id="kIp">—</dd><dt>Port Synapse</dt><dd id="kPort">—</dd><dt>Port fédération</dt><dd id="kFedPort">—</dd></dl>
-                <p class="note">Le nom du serveur est lu dans le fichier de configuration de Synapse ; il n’est connu que lorsque le conteneur tourne.</p></div>
-            <div class="pan"><h3>Réglages <i>homeserver.yaml</i></h3>
+            <div class="pan"><h3 data-i18n="serveur.titre">Ce serveur</h3>
+                <dl class="kv"><dt data-i18n="serveur.nom">Nom</dt><dd id="kNom">—</dd><dt data-i18n="serveur.ip">Adresse du conteneur</dt><dd class="mono" id="kIp">—</dd><dt data-i18n="serveur.port">Port Synapse</dt><dd id="kPort">—</dd><dt data-i18n="serveur.fedport">Port fédération</dt><dd id="kFedPort">—</dd></dl>
+                <p class="note" data-i18n="serveur.note">Le nom du serveur est lu dans le fichier de configuration de Synapse ; il n’est connu que lorsque le conteneur tourne.</p></div>
+            <div class="pan"><h3><span data-i18n="reglages.titre">Réglages</span> <i>homeserver.yaml</i></h3>
                 <div class="retour" id="r-serveur" hidden></div>
                 <form class="saisie" id="fConf" style="grid-template-columns:1fr">
-                    <label class="case"><input type="checkbox" id="cReg"> Inscription publique ouverte</label>
-                    <label class="case"><input type="checkbox" id="cGuest"> Accès invité autorisé</label>
-                    <label>Taille maximale d’un envoi<select id="cUp"><option value="10M">10 Mo</option><option value="50M">50 Mo</option><option value="100M">100 Mo</option><option value="500M">500 Mo</option></select></label>
-                    <div class="bout"><button class="btn prim" type="submit" id="bConf">Enregistrer</button></div>
+                    <label class="case"><input type="checkbox" id="cReg"> <span data-i18n="reglages.inscription">Inscription publique ouverte</span></label>
+                    <label class="case"><input type="checkbox" id="cGuest"> <span data-i18n="reglages.invite">Accès invité autorisé</span></label>
+                    <label><span data-i18n="reglages.taille">Taille maximale d’un envoi</span><select id="cUp"><option value="10M">10 Mo</option><option value="50M">50 Mo</option><option value="100M">100 Mo</option><option value="500M">500 Mo</option></select></label>
+                    <div class="bout"><button class="btn prim" type="submit" id="bConf" data-i18n="bouton.enregistrer">Enregistrer</button></div>
                 </form>
-                <p class="note">Enregistrer réécrit la configuration et redémarre Synapse. L’API ne lit ni n’applique « inscription sur jeton » ni « aperçu d’URL » : ces deux réglages ne sont pas repris.</p></div>
+                <p class="note" data-i18n="reglages.note">Enregistrer réécrit la configuration et redémarre Synapse. L’API ne lit ni n’applique « inscription sur jeton » ni « aperçu d’URL » : ces deux réglages ne sont pas repris.</p></div>
         </section>
 
         <section id="t-users" role="tabpanel" aria-labelledby="o-users" hidden>
-            <div class="pan"><h3>Utilisateurs <i id="nUsers"></i><button class="btn prim sm" id="addUser" type="button">+ Créer un utilisateur</button></h3>
+            <div class="pan"><h3><span data-i18n="onglet.users">Utilisateurs</span> <i id="nUsers"></i><button class="btn prim sm" id="addUser" type="button" data-i18n="users.ajouter">+ Créer un utilisateur</button></h3>
                 <div class="retour" id="r-users" hidden></div><div class="conf" id="c-users" hidden></div>
                 <form class="saisie" id="fUser" hidden>
-                    <label>Nom d’utilisateur<input name="username" required maxlength="64" autocomplete="off" pattern="[a-z0-9._=\-/]+" placeholder="alice"></label>
-                    <label>Mot de passe (8 caractères min.)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
-                    <label class="case"><input type="checkbox" name="admin"> Administrateur</label>
-                    <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fUser">Annuler</button></div>
+                    <label><span data-i18n="users.nom">Nom d’utilisateur</span><input name="username" required maxlength="64" autocomplete="off" pattern="[a-z0-9._=\-/]+" placeholder="alice"></label>
+                    <label><span data-i18n="users.mdp">Mot de passe (8 caractères min.)</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+                    <label class="case"><input type="checkbox" name="admin"> <span data-i18n="users.admin">Administrateur</span></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.creer">Créer</button><button class="btn" type="button" data-ferme="fUser" data-i18n="bouton.annuler">Annuler</button></div>
                 </form>
                 <form class="saisie" id="fMdp" hidden>
-                    <label>Compte<input name="cible" readonly class="mono"></label>
-                    <label>Nouveau mot de passe (8 caractères min.)<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Réinitialiser</button><button class="btn" type="button" data-ferme="fMdp">Annuler</button></div>
+                    <label><span data-i18n="col.compte">Compte</span><input name="cible" readonly class="mono"></label>
+                    <label><span data-i18n="users.nouveau_mdp">Nouveau mot de passe (8 caractères min.)</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.reinitialiser">Réinitialiser</button><button class="btn" type="button" data-ferme="fMdp" data-i18n="bouton.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Compte</th><th>Rôle</th><th>Créé le</th><th>Actions</th></tr></thead><tbody id="bUsers"></tbody></table></div>
-                <p class="note">Liste des 100 comptes les plus récents. Les mots de passe ne sont jamais affichés. La page ne désactive ni ne supprime de compte (l’ancienne page non plus).</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.compte">Compte</th><th data-i18n="col.role">Rôle</th><th data-i18n="col.cree">Créé le</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bUsers"></tbody></table></div>
+                <p class="note" data-i18n="users.note">Liste des 100 comptes les plus récents. Les mots de passe ne sont jamais affichés. La page ne désactive ni ne supprime de compte (l’ancienne page non plus).</p></div>
         </section>
 
         <section id="t-rooms" role="tabpanel" aria-labelledby="o-rooms" hidden>
-            <div class="pan"><h3>Salons <i id="nRooms"></i></h3>
-                <div class="tab"><table><thead><tr><th>Identifiant du salon</th><th>Créateur</th><th>Visibilité</th></tr></thead><tbody id="bRooms"></tbody></table></div>
-                <p class="note">Liste des 100 premiers salons (ordre alphabétique de l’identifiant). Nom, membres et suppression de salon ne sont pas proposés ici.</p></div>
+            <div class="pan"><h3><span data-i18n="onglet.rooms">Salons</span> <i id="nRooms"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.salon">Identifiant du salon</th><th data-i18n="col.createur">Créateur</th><th data-i18n="col.visibilite">Visibilité</th></tr></thead><tbody id="bRooms"></tbody></table></div>
+                <p class="note" data-i18n="rooms.note">Liste des 100 premiers salons (ordre alphabétique de l’identifiant). Nom, membres et suppression de salon ne sont pas proposés ici.</p></div>
         </section>
 
         <section id="t-fed" role="tabpanel" aria-labelledby="o-fed" hidden>
-            <div class="pan"><h3>Serveurs fédérés <i id="nFed"></i><button class="btn sm" id="addBloc" type="button">Bloquer un serveur</button></h3>
+            <div class="pan"><h3><span data-i18n="fed.titre">Serveurs fédérés</span> <i id="nFed"></i><button class="btn sm" id="addBloc" type="button" data-i18n="fed.ajouter">Bloquer un serveur</button></h3>
                 <div class="retour" id="r-fed" hidden></div><div class="conf" id="c-fed" hidden></div>
                 <form class="saisie" id="fBloc" hidden>
-                    <label>Serveur à bloquer<input name="serveur" required maxlength="253" pattern="[A-Za-z0-9.\-]+(:[0-9]+)?" placeholder="serveur.example.net" autocomplete="off"></label>
-                    <div class="bout"><button class="btn danger" type="submit">Bloquer</button><button class="btn" type="button" data-ferme="fBloc">Annuler</button></div>
+                    <label><span data-i18n="fed.serveur">Serveur à bloquer</span><input name="serveur" required maxlength="253" pattern="[A-Za-z0-9.\-]+(:[0-9]+)?" placeholder="serveur.example.net" autocomplete="off"></label>
+                    <div class="bout"><button class="btn danger" type="submit" data-i18n="bouton.bloquer">Bloquer</button><button class="btn" type="button" data-ferme="fBloc" data-i18n="bouton.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Destination</th><th>État</th><th>Dernier échec</th><th>Reprise</th></tr></thead><tbody id="bFed"></tbody></table></div>
-                <p class="note">« Actif » = un flux a déjà été reçu avec succès de cette destination (champ last_successful). Le blocage s’applique après redémarrage de Synapse.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.destination">Destination</th><th data-i18n="col.etat">État</th><th data-i18n="col.echec">Dernier échec</th><th data-i18n="col.reprise">Reprise</th></tr></thead><tbody id="bFed"></tbody></table></div>
+                <p class="note" data-i18n="fed.note">« Actif » = un flux a déjà été reçu avec succès de cette destination (champ last_successful). Le blocage s’applique après redémarrage de Synapse.</p></div>
         </section>
 
         <section id="t-media" role="tabpanel" aria-labelledby="o-media" hidden>
-            <div class="pan"><h3>Stockage des médias <i>/data/media_store</i></h3>
+            <div class="pan"><h3><span data-i18n="media.titre">Stockage des médias</span> <i>/data/media_store</i></h3>
                 <div class="retour" id="r-media" hidden></div><div class="conf" id="c-media" hidden></div>
                 <div class="tuiles" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:10px">
-                    <div class="tuile cy" title="Médias envoyés par les utilisateurs de ce serveur."><span class="l">Médias locaux</span><span class="v" id="mLocal">—</span></div>
-                    <div class="tuile cy" title="Cache des médias de serveurs distants, purgeable."><span class="l">Cache distant</span><span class="v" id="mRemote">—</span></div>
-                    <div class="tuile cy" title="Somme du local et du cache distant."><span class="l">Total</span><span class="v" id="mTotal">—</span></div>
+                    <div class="tuile cy" title="Médias envoyés par les utilisateurs de ce serveur." data-i18n-attr="title:media.local.t"><span class="l" data-i18n="media.local">Médias locaux</span><span class="v" id="mLocal">—</span></div>
+                    <div class="tuile cy" title="Cache des médias de serveurs distants, purgeable." data-i18n-attr="title:media.distant.t"><span class="l" data-i18n="media.distant">Cache distant</span><span class="v" id="mRemote">—</span></div>
+                    <div class="tuile cy" title="Somme du local et du cache distant." data-i18n-attr="title:media.total.t"><span class="l" data-i18n="media.total">Total</span><span class="v" id="mTotal">—</span></div>
                 </div>
                 <form class="saisie" id="fPurge">
-                    <label>Purger le cache distant plus ancien que (jours)<input name="jours" type="number" min="1" max="365" value="30" required></label>
-                    <div class="bout"><button class="btn danger" type="submit">Purger le cache distant</button></div>
+                    <label><span data-i18n="media.jours">Purger le cache distant plus ancien que (jours)</span><input name="jours" type="number" min="1" max="365" value="30" required></label>
+                    <div class="bout"><button class="btn danger" type="submit" data-i18n="media.purger">Purger le cache distant</button></div>
                 </form>
-                <p class="note">Seul le cache distant est purgé ; les médias locaux ne sont jamais touchés.</p></div>
+                <p class="note" data-i18n="media.note">Seul le cache distant est purgé ; les médias locaux ne sont jamais touchés.</p></div>
         </section>
 
         <section id="t-reg" role="tabpanel" aria-labelledby="o-reg" hidden>
-            <div class="pan"><h3>Jetons d’inscription <i id="nReg"></i></h3>
+            <div class="pan"><h3><span data-i18n="reg.titre">Jetons d’inscription</span> <i id="nReg"></i></h3>
                 <div class="retour" id="r-reg" hidden></div><div class="conf" id="c-reg" hidden></div>
                 <form class="saisie" id="fTok">
-                    <label>Nombre d’utilisations (vide = 1, valeur par défaut de l’API)<input name="uses" type="number" min="1" max="100000" placeholder="1"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Générer un jeton</button></div>
+                    <label><span data-i18n="reg.uses">Nombre d’utilisations (vide = 1, valeur par défaut de l’API)</span><input name="uses" type="number" min="1" max="100000" placeholder="1"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="reg.generer">Générer un jeton</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Jeton (masqué)</th><th>Utilisations</th><th>En cours</th><th>Expire</th><th>Actions</th></tr></thead><tbody id="bReg"></tbody></table></div>
-                <p class="note">Les jetons ne sont jamais affichés en entier : « Copier » les place dans le presse-papiers.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.jeton">Jeton (masqué)</th><th data-i18n="col.utilisations">Utilisations</th><th data-i18n="col.encours">En cours</th><th data-i18n="col.expire">Expire</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bReg"></tbody></table></div>
+                <p class="note" data-i18n="reg.note">Les jetons ne sont jamais affichés en entier : « Copier » les place dans le presse-papiers.</p></div>
         </section>
 
         <section id="t-logs" role="tabpanel" aria-labelledby="o-logs" hidden>
-            <div class="pan"><h3>Journal de Synapse <i>200 dernières lignes</i><button class="btn sm" id="bLogs" type="button">Actualiser</button></h3>
+            <div class="pan"><h3><span data-i18n="logs.titre">Journal de Synapse</span> <i data-i18n="logs.i">200 dernières lignes</i><button class="btn sm" id="bLogs" type="button" data-i18n="bouton.actualiser2">Actualiser</button></h3>
                 <pre class="journal" id="journal" tabindex="0">—</pre>
-                <p class="note">Les jetons d’accès éventuels sont masqués dans l’affichage.</p></div>
+                <p class="note" data-i18n="logs.note">Les jetons d’accès éventuels sont masqués dans l’affichage.</p></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -238,6 +239,8 @@
         const API = '/api/v1/matrix';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
         let ST = null, USERS = null, ROOMS = null, CONF = null, FEDST = null, FEDP = null, MEDIA = null, REG = null, LOGS = null;
@@ -266,10 +269,10 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(zone, ok, msg) { const r = $('r-' + zone); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (d) return String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 200);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable");
         }
 
         function quand(ts) {
@@ -277,7 +280,7 @@
             const n = typeof ts === 'string' && /^\d+$/.test(ts) ? Number(ts) : ts;
             const d = typeof n === 'number' ? new Date(n < 1e12 ? n * 1000 : n) : new Date(n);
             if (isNaN(d)) return '—';
-            return d.toLocaleString('fr-FR');
+            return d.toLocaleString(LOCALE());
         }
         function octets(o) {
             if (o === null || o === undefined || isNaN(o)) return '—';
@@ -339,23 +342,23 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire l’état de Matrix (API arrêtée ou injoignable).';
+            if (INJOIGNABLE) $('erreur').textContent = T("erreur.lecture", "Impossible de lire l’état de Matrix (API arrêtée ou injoignable).");
             const s = SESSION_OK ? ST : null;
             const installe = !!(s && s.container_exists), absent = !!(s && s.container_exists === false);
             const marche = installe && s.running;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (absent) { etat.className = 'actif neutre'; etat.textContent = 'NON INSTALLÉ'; }
-            else if (marche) { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
-            else { etat.className = 'actif att'; etat.textContent = 'ARRÊTÉ'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (absent) { etat.className = 'actif neutre'; etat.textContent = T("etat.absent", "NON INSTALLÉ"); }
+            else if (marche) { etat.className = 'actif'; etat.textContent = T("etat.ligne", "EN LIGNE"); }
+            else { etat.className = 'actif att'; etat.textContent = T("etat.arrete", "ARRÊTÉ"); }
             $('zone-install').hidden = !absent;
             $('zone-service').hidden = absent;
             $('onglets').hidden = absent;
             ONGLETS.forEach(t => { $('t-' + t).hidden = absent || t !== ONGLET; });
 
             // Tuiles
-            $('tEtat').textContent = !s ? '—' : absent ? 'Absent' : marche ? 'Actif' : 'Arrêté';
+            $('tEtat').textContent = !s ? '—' : absent ? T("tuile.absent", "Absent") : marche ? T("tuile.actif", "Actif") : T("tuile.arrete", "Arrêté");
             $('cEtat').className = 'tuile ' + (!s ? 'cy' : absent ? 'cy' : marche ? 'ok' : 'att');
             $('tVer').textContent = tiret(marche ? s.version : null);
             $('tDisque').textContent = tiret(s && s.disk_usage);
@@ -378,7 +381,7 @@
             $('kPort').textContent = tiret(s && s.synapse_port); $('kFedPort').textContent = tiret(s && s.federation_port);
             rendreConfig();
             rendreUsers(); rendreRooms(); rendreFed(); rendreMedia(); rendreReg(); rendreLogs();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
             annoncer();
         }
 
@@ -400,37 +403,37 @@
         function rendreUsers() {
             const tb = $('bUsers'); tb.replaceChildren();
             const l = USERS && Array.isArray(USERS.users) ? USERS.users : null;
-            $('nUsers').textContent = l && l.length ? l.length + ' compte' + (l.length > 1 ? 's' : '') : '';
+            $('nUsers').textContent = l && l.length ? (l.length > 1 ? T("users.n", "{n} comptes", {n: l.length}) : T("users.n1", "{n} compte", {n: l.length})) : '';
             if (!l) { ligneVide(tb, 4, '—'); return; }
-            if (!l.length) { ligneVide(tb, 4, 'Aucun utilisateur'); return; }
+            if (!l.length) { ligneVide(tb, 4, T("users.aucun", "Aucun utilisateur")); return; }
             l.forEach(u => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(u.username)));
-                const r = el('td'); r.appendChild(u.admin ? pastille('cy', 'ADMIN') : pastille('', 'UTILISATEUR')); tr.appendChild(r);
+                const r = el('td'); r.appendChild(u.admin ? pastille('cy', 'ADMIN') : pastille('', T("role.utilisateur", "UTILISATEUR"))); tr.appendChild(r);
                 tr.appendChild(el('td', '', quand(u.created)));
-                const a = el('td', 'act'); a.appendChild(btn('Réinitialiser le mot de passe', '', () => ouvrirMdp(u.username))); tr.appendChild(a);
+                const a = el('td', 'act'); a.appendChild(btn(T("users.reset", "Réinitialiser le mot de passe"), '', () => ouvrirMdp(u.username))); tr.appendChild(a);
                 tb.appendChild(tr);
             });
         }
         function rendreRooms() {
             const tb = $('bRooms'); tb.replaceChildren();
             const l = ROOMS && Array.isArray(ROOMS.rooms) ? ROOMS.rooms : null;
-            $('nRooms').textContent = l && l.length ? l.length + ' salon' + (l.length > 1 ? 's' : '') : '';
+            $('nRooms').textContent = l && l.length ? (l.length > 1 ? T("rooms.n", "{n} salons", {n: l.length}) : T("rooms.n1", "{n} salon", {n: l.length})) : '';
             if (!l) { ligneVide(tb, 3, '—'); return; }
-            if (!l.length) { ligneVide(tb, 3, 'Aucun salon'); return; }
+            if (!l.length) { ligneVide(tb, 3, T("rooms.aucun", "Aucun salon")); return; }
             l.forEach(r => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(r.room_id))); tr.appendChild(el('td', 'mono', tiret(r.creator)));
-                const v = el('td'); v.appendChild(r.public ? pastille('cy', 'PUBLIC') : pastille('', 'PRIVÉ')); tr.appendChild(v); tb.appendChild(tr);
+                const v = el('td'); v.appendChild(r.public ? pastille('cy', T("rooms.public", "PUBLIC")) : pastille('', T("rooms.prive", "PRIVÉ"))); tr.appendChild(v); tb.appendChild(tr);
             });
         }
         function rendreFed() {
             const tb = $('bFed'); tb.replaceChildren();
             const l = FEDP && Array.isArray(FEDP.peers) ? FEDP.peers : null;
-            $('nFed').textContent = l ? l.length + ' sur ' + tiret(FEDP.total) : '';
+            $('nFed').textContent = l ? T("fed.n", "{n} sur {total}", {n: l.length, total: tiret(FEDP.total)}) : '';
             if (!l) { ligneVide(tb, 4, '—'); return; }
-            if (!l.length) { ligneVide(tb, 4, 'Aucun serveur fédéré pour l’instant'); return; }
+            if (!l.length) { ligneVide(tb, 4, T("fed.aucun", "Aucun serveur fédéré pour l’instant")); return; }
             l.forEach(p => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(p.destination)));
-                const e = el('td'); e.appendChild(p.last_successful ? pastille('ok', 'ACTIF') : pastille('hors', 'ÉCHEC')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(p.last_successful ? pastille('ok', T("fed.actif", "ACTIF")) : pastille('hors', T("fed.echec", "ÉCHEC"))); tr.appendChild(e);
                 tr.appendChild(el('td', '', quand(p.failure_ts)));
                 tr.appendChild(el('td', '', p.retry_interval ? Math.round(p.retry_interval / 1000) + ' s' : '—'));
                 tb.appendChild(tr);
@@ -446,26 +449,26 @@
         function rendreReg() {
             const tb = $('bReg'); tb.replaceChildren();
             const l = REG && Array.isArray(REG.tokens) ? REG.tokens : null;
-            $('nReg').textContent = l && l.length ? l.length + ' jeton' + (l.length > 1 ? 's' : '') : '';
+            $('nReg').textContent = l && l.length ? (l.length > 1 ? T("reg.n", "{n} jetons", {n: l.length}) : T("reg.n1", "{n} jeton", {n: l.length})) : '';
             if (!l) { ligneVide(tb, 5, '—'); return; }
-            if (!l.length) { ligneVide(tb, 5, 'Aucun jeton d’inscription'); return; }
+            if (!l.length) { ligneVide(tb, 5, T("reg.aucun", "Aucun jeton d’inscription")); return; }
             l.forEach(t => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', masque(t.token)));
                 tr.appendChild(el('td', '', (t.completed != null ? t.completed : '—') + ' / ' + (t.uses_allowed ? t.uses_allowed : '∞')));
                 tr.appendChild(el('td', '', tiret(t.pending)));
-                tr.appendChild(el('td', '', t.expiry_time ? quand(t.expiry_time) : 'jamais'));
+                tr.appendChild(el('td', '', t.expiry_time ? quand(t.expiry_time) : T("reg.jamais", "jamais")));
                 const a = el('td', 'act');
-                a.appendChild(btn('Copier', '', () => copier(t.token)));
-                a.appendChild(btn('Supprimer', 'danger', () => demande('reg', 'Supprimer le jeton ' + masque(t.token) + ' ? Il ne permettra plus de s’inscrire.', 'Supprimer', async () => {
+                a.appendChild(btn(T("bouton.copier", "Copier"), '', () => copier(t.token)));
+                a.appendChild(btn(T("bouton.supprimer", "Supprimer"), 'danger', () => demande('reg', T("reg.suppr.q", "Supprimer le jeton {j} ? Il ne permettra plus de s’inscrire.", {j: masque(t.token)}), T("bouton.supprimer", "Supprimer"), async () => {
                     const r = await ecrire('DELETE', '/registrations/token/' + encodeURIComponent(t.token));
-                    if (r.ok) { retour('reg', true, 'Jeton supprimé.'); await chargerOnglet('reg', true); rendre(); } else retour('reg', false, 'Suppression impossible : ' + detail(r));
+                    if (r.ok) { retour('reg', true, T("reg.supprime", "Jeton supprimé.")); await chargerOnglet('reg', true); rendre(); } else retour('reg', false, T("reg.suppr.ko", "Suppression impossible : {d}", {d: detail(r)}));
                 })));
                 tr.appendChild(a); tb.appendChild(tr);
             });
         }
         function rendreLogs() {
             const l = LOGS && Array.isArray(LOGS.logs) ? LOGS.logs : null;
-            $('journal').textContent = l ? (l.length ? l.map(masquerJournal).join('\n') : 'Aucune ligne de journal') : '—';
+            $('journal').textContent = l ? (l.length ? l.map(masquerJournal).join('\n') : T("logs.aucun", "Aucune ligne de journal")) : '—';
         }
 
         // ----- Confirmation intégrée (jamais de dialogue natif) -----
@@ -474,13 +477,13 @@
             document.querySelectorAll('.conf').forEach(c => { c.hidden = true; c.replaceChildren(); });
         }
         function demande(zone, message, libelle, fn) {
-            if (DEMO) { retour(zone, false, 'Démonstration : action inerte.'); return; }
+            if (DEMO) { retour(zone, false, T("demo.inerte", "Démonstration : action inerte.")); return; }
             annulerConfirm(); CONFIRM = true;
             const c = $('c-' + zone); c.hidden = false;
             c.appendChild(el('span', '', message));
-            const ok = btn('Confirmer', 'danger', () => { annulerConfirm(); fn(); });
+            const ok = btn(T("bouton.confirmer", "Confirmer"), 'danger', () => { annulerConfirm(); fn(); });
             c.appendChild(ok);
-            c.appendChild(btn('Annuler', '', annulerConfirm));
+            c.appendChild(btn(T("bouton.annuler", "Annuler"), '', annulerConfirm));
             try { c.scrollIntoView({ block: 'nearest' }); ok.focus(); } catch (e) { /* sans focus */ }
             annoncer();
         }
@@ -488,42 +491,42 @@
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { const f = $(b.dataset.ferme); f.reset(); f.hidden = true; annoncer(); }));
 
         async function copier(valeur) {
-            try { await navigator.clipboard.writeText(valeur); toast('Jeton copié dans le presse-papiers'); } catch (e) { toast('Copie impossible dans ce navigateur'); }
+            try { await navigator.clipboard.writeText(valeur); toast(T("copie.ok", "Jeton copié dans le presse-papiers")); } catch (e) { toast(T("copie.ko", "Copie impossible dans ce navigateur")); }
         }
 
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function actionService(chemin, ok, ko) {
             const r = await ecrire('POST', chemin);
-            if (r.ok) { retour('service', true, ok(r.data)); await charger(); } else { retour('service', false, ko + ' : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('service', true, ok(r.data)); await charger(); } else { retour('service', false, T("action.ko", "{ko} : {d}", {ko: ko, d: detail(r)})); rendre(); }
         }
-        $('bStart').addEventListener('click', () => { if (DEMO) { retour('service', false, 'Démonstration : action inerte.'); return; } actionService('/start', () => 'Service démarré.', 'Démarrage impossible'); });
-        $('bStop').addEventListener('click', () => demande('service', 'Arrêter Matrix ? Synapse et le conteneur s’arrêtent, tous les clients sont déconnectés.', 'Arrêter', () => actionService('/stop', () => 'Service arrêté.', 'Arrêt impossible')));
-        $('bRestart').addEventListener('click', () => demande('service', 'Redémarrer Synapse ? Les clients sont déconnectés quelques secondes.', 'Redémarrer', () => actionService('/restart', () => 'Synapse redémarré.', 'Redémarrage impossible')));
-        $('bElement').addEventListener('click', () => demande('service', 'Installer le client Element Web dans le conteneur (téléchargement depuis GitHub) ?', 'Installer', async () => {
+        $('bStart').addEventListener('click', () => { if (DEMO) { retour('service', false, T("demo.inerte", "Démonstration : action inerte.")); return; } actionService('/start', () => T("start.ok", "Service démarré."), T("start.ko", "Démarrage impossible")); });
+        $('bStop').addEventListener('click', () => demande('service', T("stop.q", "Arrêter Matrix ? Synapse et le conteneur s’arrêtent, tous les clients sont déconnectés."), T("bouton.arreter", "Arrêter"), () => actionService('/stop', () => T("stop.ok", "Service arrêté."), T("stop.ko", "Arrêt impossible"))));
+        $('bRestart').addEventListener('click', () => demande('service', T("restart.q", "Redémarrer Synapse ? Les clients sont déconnectés quelques secondes."), T("bouton.redemarrer", "Redémarrer"), () => actionService('/restart', () => T("restart.ok", "Synapse redémarré."), T("restart.ko", "Redémarrage impossible"))));
+        $('bElement').addEventListener('click', () => demande('service', T("element.q", "Installer le client Element Web dans le conteneur (téléchargement depuis GitHub) ?"), T("bouton.installer", "Installer"), async () => {
             const r = await ecrire('POST', '/element/install');
-            if (r.ok) retour('service', true, (r.data && r.data.message) || 'Element Web installé.'); else retour('service', false, 'Installation d’Element impossible : ' + detail(r));
+            if (r.ok) retour('service', true, (r.data && r.data.message) || T("element.ok", "Element Web installé.")); else retour('service', false, T("element.ko", "Installation d’Element impossible : {d}", {d: detail(r)}));
         }));
-        $('bBackup').addEventListener('click', () => demande('service', 'Créer une sauvegarde ? Synapse est arrêté pendant l’opération puis relancé.', 'Sauvegarder', async () => {
+        $('bBackup').addEventListener('click', () => demande('service', T("backup.q", "Créer une sauvegarde ? Synapse est arrêté pendant l’opération puis relancé."), T("bouton.sauvegarder", "Sauvegarder"), async () => {
             const r = await ecrire('POST', '/backup');
-            if (r.ok && r.data) retour('service', true, 'Sauvegarde créée : ' + tiret(r.data.file) + ' (' + tiret(r.data.size) + ').'); else retour('service', false, 'Sauvegarde impossible : ' + detail(r));
+            if (r.ok && r.data) retour('service', true, T("backup.ok", "Sauvegarde créée : {f} ({t}).", {f: tiret(r.data.file), t: tiret(r.data.size)})); else retour('service', false, T("backup.ko", "Sauvegarde impossible : {d}", {d: detail(r)}));
         }));
 
         $('fInstall').addEventListener('submit', ev => {
             ev.preventDefault(); const nom = ev.target.server_name.value.trim(); if (!nom) return;
-            demande('install', 'Installer Matrix pour « ' + nom + ' » ? Ce nom ne pourra plus être changé.', 'Installer', async () => {
-                $('bInstall').disabled = true; $('bInstall').textContent = 'Installation…';
+            demande('install', T("install.q", "Installer Matrix pour « {nom} » ? Ce nom ne pourra plus être changé.", {nom: nom}), T("bouton.installer", "Installer"), async () => {
+                $('bInstall').disabled = true; $('bInstall').textContent = T("install.encours", "Installation…");
                 const r = await ecrire('POST', '/install?server_name=' + encodeURIComponent(nom));
-                $('bInstall').disabled = false; $('bInstall').textContent = 'Installer Matrix';
-                if (r.ok) { retour('install', true, 'Matrix installé.'); await charger(); } else retour('install', false, 'Installation impossible : ' + detail(r));
+                $('bInstall').disabled = false; $('bInstall').textContent = T("install.titre", "Installer Matrix");
+                if (r.ok) { retour('install', true, T("install.ok", "Matrix installé.")); await charger(); } else retour('install', false, T("install.ko", "Installation impossible : {d}", {d: detail(r)}));
             });
         });
 
         $('fConf').addEventListener('input', () => { CONF_SALE = true; });
         $('fConf').addEventListener('submit', async ev => {
             ev.preventDefault();
-            if (DEMO) { retour('serveur', false, 'Démonstration : action inerte.'); return; }
+            if (DEMO) { retour('serveur', false, T("demo.inerte", "Démonstration : action inerte.")); return; }
             const r = await ecrire('POST', '/config', { enable_registration: $('cReg').checked, allow_guest_access: $('cGuest').checked, max_upload_size: $('cUp').value });
-            if (r.ok) { CONF_SALE = false; retour('serveur', true, 'Réglages enregistrés ; Synapse a été redémarré par l’API.'); charger(); } else retour('serveur', false, 'Enregistrement impossible : ' + detail(r));
+            if (r.ok) { CONF_SALE = false; retour('serveur', true, T("conf.ok", "Réglages enregistrés ; Synapse a été redémarré par l’API.")); charger(); } else retour('serveur', false, T("conf.ko", "Enregistrement impossible : {d}", {d: detail(r)}));
         });
 
         $('addUser').addEventListener('click', () => ouvreForm('fUser'));
@@ -531,30 +534,30 @@
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('POST', '/users', { username: f.username.value, password: f.password.value, admin: f.admin.checked });
             f.password.value = '';
-            if (r.ok) { f.reset(); f.hidden = true; retour('users', true, 'Utilisateur créé.'); charger(); } else retour('users', false, 'Création impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('users', true, T("users.ok", "Utilisateur créé.")); charger(); } else retour('users', false, T("creation.ko", "Création impossible : {d}", {d: detail(r)}));
         });
         function ouvrirMdp(compte) { const f = $('fMdp'); f.cible.value = compte; f.password.value = ''; f.hidden = false; annoncer(); f.password.focus(); }
         $('fMdp').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target; const cible = f.cible.value, mdp = f.password.value;
             f.password.value = '';
             const r = await ecrire('POST', '/users/' + encodeURIComponent(cible) + '/reset-password?password=' + encodeURIComponent(mdp));
-            if (r.ok) { f.reset(); f.hidden = true; retour('users', true, 'Mot de passe de ' + cible + ' réinitialisé.'); } else retour('users', false, 'Réinitialisation impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('users', true, T("mdp.ok", "Mot de passe de {c} réinitialisé.", {c: cible})); } else retour('users', false, T("mdp.ko", "Réinitialisation impossible : {d}", {d: detail(r)}));
         });
 
         $('addBloc').addEventListener('click', () => ouvreForm('fBloc'));
         $('fBloc').addEventListener('submit', ev => {
             ev.preventDefault(); const f = ev.target; const srv = f.serveur.value.trim(); if (!srv) return;
-            demande('fed', 'Bloquer la fédération avec « ' + srv + ' » ? Le blocage s’applique après redémarrage de Synapse.', 'Bloquer', async () => {
+            demande('fed', T("bloc.q", "Bloquer la fédération avec « {s} » ? Le blocage s’applique après redémarrage de Synapse.", {s: srv}), T("bouton.bloquer", "Bloquer"), async () => {
                 const r = await ecrire('POST', '/federation/block', { server_name: srv });
-                if (r.ok) { f.reset(); f.hidden = true; retour('fed', true, 'Serveur ' + srv + ' bloqué. Redémarrage requis pour appliquer.'); } else retour('fed', false, 'Blocage impossible : ' + detail(r));
+                if (r.ok) { f.reset(); f.hidden = true; retour('fed', true, T("bloc.ok", "Serveur {s} bloqué. Redémarrage requis pour appliquer.", {s: srv})); } else retour('fed', false, T("bloc.ko", "Blocage impossible : {d}", {d: detail(r)}));
             });
         });
 
         $('fPurge').addEventListener('submit', ev => {
             ev.preventDefault(); const j = parseInt(ev.target.jours.value, 10); if (!(j >= 1 && j <= 365)) return;
-            demande('media', 'Purger le cache des médias distants de plus de ' + j + ' jours ? Les fichiers supprimés seront retéléchargés à la demande.', 'Purger', async () => {
+            demande('media', T("purge.q", "Purger le cache des médias distants de plus de {j} jours ? Les fichiers supprimés seront retéléchargés à la demande.", {j: j}), T("bouton.purger", "Purger"), async () => {
                 const r = await ecrire('POST', '/media/purge?before_days=' + j);
-                if (r.ok) { retour('media', true, 'Purge terminée : ' + ((r.data && r.data.deleted) || 0) + ' fichier(s) supprimé(s).'); await chargerOnglet('media'); } else retour('media', false, 'Purge impossible : ' + detail(r));
+                if (r.ok) { retour('media', true, T("purge.ok", "Purge terminée : {n} fichier(s) supprimé(s).", {n: (r.data && r.data.deleted) || 0})); await chargerOnglet('media'); } else retour('media', false, T("purge.ko", "Purge impossible : {d}", {d: detail(r)}));
             });
         });
 
@@ -564,9 +567,9 @@
             const r = await ecrire('POST', '/registrations/token', corps);
             if (r.ok && r.data && r.data.token) {
                 let copie = true; try { await navigator.clipboard.writeText(r.data.token); } catch (e) { copie = false; }
-                retour('reg', true, 'Jeton créé' + (copie ? ' et copié dans le presse-papiers' : ' ; utilisez « Copier » dans la liste') + ' (non affiché).');
+                retour('reg', true, (copie ? T("tok.ok.copie", "Jeton créé et copié dans le presse-papiers (non affiché).") : T("tok.ok", "Jeton créé ; utilisez « Copier » dans la liste (non affiché).")));
                 await chargerOnglet('reg', true); rendre();
-            } else retour('reg', false, 'Création impossible : ' + detail(r));
+            } else retour('reg', false, T("creation.ko", "Création impossible : {d}", {d: detail(r)}));
         });
 
         // ----- Onglets -----
@@ -592,7 +595,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("matrix").catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation onglet masqué, ni pendant une saisie ou une confirmation ouverte.
         setInterval(() => {
             const a = document.activeElement, saisie = a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);

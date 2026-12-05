@@ -26,7 +26,7 @@ def test_page_conforme_aurora():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in PAGE
     assert "sbxVue" in PAGE and "onglet: 'mirrornet'" in PAGE
     assert "?demo=1" in PAGE and "DEMO" in PAGE and "?embed=1" in PAGE
-    assert re.findall(r'<script[^>]*src="([^"]+)"', PAGE) == []          # menu chargé par le script, hors embed/démo
+    assert re.findall(r'<script[^>]*src="([^"]+)"', PAGE) == ['/shared/i18n.js']        # menu chargé par le script, hors embed/démo
     assert "m.src = '/shared/sidebar.js'" in PAGE and "!Q.get('embed') && !DEMO" in PAGE
     for interdit in ("confirm(", "alert(", "prompt(", "lorem", "innerHTML", "document.write", "min-height:100vh"):
         assert interdit not in PAGE, interdit

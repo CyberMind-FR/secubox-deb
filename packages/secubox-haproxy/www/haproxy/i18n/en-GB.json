@@ -1,0 +1,6 @@
+{
+  "waf.sync": "{n} route(s) synchronised to the WAF.",
+  "echec.sync": "Synchronisation failed",
+  "act.sync": "Synchronise WAF routes",
+  "vhosts.note": "The API records the request and resynchronises the WAF routes; the vhost definitions remain those of the HAProxy configuration (haproxy.toml). Then generate and reload from the Actions tab."
+}

@@ -1,0 +1,7 @@
+{
+  "gw.sous_titre": "Data sovereignty: classification, sanitisation, providers",
+  "mm.sous_titre": "Images and videos analysed on the box, never sent online",
+  "mm.rien_envoye": "Nothing is sent before “Analyse”.",
+  "mm.analyser": "Analyse on the box",
+  "mm.n.duree": "On a processor without a graphics card, allow about 30 s for an image and 1 to 2 min for a video of a few seconds (one frame per second is analysed)."
+}

@@ -24,7 +24,7 @@ ROUTES = (PKG / "nginx" / "ytsas-routes.conf").read_text(encoding="utf-8")
 
 def test_page_autonome_sans_dialogue_natif_ni_ancienne_peau():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert re.findall(r'<script src="([^"]+)"', SRC) == []                 # le menu commun est injecté, hors démo et hors cadre
+    assert [s for s in re.findall(r'<script src="([^"]+)"', SRC) if s != "/shared/i18n.js"] == []                 # le menu commun est injecté, hors démo et hors cadre
     assert "'/shared/sidebar.js'" in SRC
     assert "hybrid-skin" not in SRC and "hybrid-dark" not in SRC and "Courier" not in SRC
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "onclick="):

@@ -1,0 +1,8 @@
+{
+  "source.licence": "licence: {licence}",
+  "admin.sync": "🔒 Administrator sign-in required to synchronise the lists.",
+  "erreur.sync": "Synchronisation refused: {detail}",
+  "sync.demandee": "Synchronisation requested: the lists are updating in the background.",
+  "bouton.sync": "⬇ Synchronise lists",
+  "listes.note": "Lists downloaded at run time, never shipped with the package; each licence is shown below."
+}

@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Blocage d’adresses</title>
+    <title data-i18n="titre">SecuBox — Blocage d’adresses</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -101,111 +102,111 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
-                <div><h1>Blocage d’adresses</h1><small>Listes de blocage, adresses bloquées à la main et liste blanche</small></div>
+                <div><h1 data-i18n="entete">Blocage d’adresses</h1><small data-i18n="sous_titre">Listes de blocage, adresses bloquées à la main et liste blanche</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><button class="btn prim" id="appliquer" type="button" title="Régénère la configuration nftables puis recharge les ensembles d’adresses.">Appliquer les règles</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button><button class="btn prim" id="appliquer" type="button" data-i18n="bouton.appliquer" data-i18n-attr="title:bouton.appliquer.aide" title="Régénère la configuration nftables puis recharge les ensembles d’adresses.">Appliquer les règles</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div id="rGlobal" class="retour" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile hors" title="Total des adresses bloquées : adresses des listes actives (une adresse présente dans deux listes compte deux fois) plus les blocages manuels."><span class="l">Adresses bloquées</span><span class="v" id="tTotal">—</span><span class="s">listes + manuel</span></div>
-            <div class="tuile cy" title="Sources de blocage activées."><span class="l">Sources actives</span><span class="v" id="tSources">—</span><span class="s" id="sSources">listes activées</span></div>
-            <div class="tuile cy" title="Adresses issues des listes de blocage activées (fichiers téléchargés)."><span class="l">Adresses des listes</span><span class="v" id="tListes">—</span><span class="s">téléchargées</span></div>
-            <div class="tuile att" title="Adresses bloquées à la main (onglet Adresses bloquées)."><span class="l">Blocages manuels</span><span class="v" id="tManuel">—</span><span class="s">posés à la main</span></div>
-            <div class="tuile ok" title="Adresses de la liste blanche : jamais bloquées, elles sont retirées de l’export."><span class="l">Liste blanche</span><span class="v" id="tBlanche">—</span><span class="s">adresses autorisées</span></div>
-            <div class="tuile hors" title="Paquets écartés d’après les compteurs nftables de la table ipblock, depuis le dernier chargement des règles."><span class="l">Paquets écartés</span><span class="v" id="tPaquets">—</span><span class="s">compteurs nftables</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile hors" title="Total des adresses bloquées : adresses des listes actives (une adresse présente dans deux listes compte deux fois) plus les blocages manuels." data-i18n-attr="title:tuile.total.aide"><span class="l" data-i18n="tuile.total">Adresses bloquées</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="tuile.total.s">listes + manuel</span></div>
+            <div class="tuile cy" title="Sources de blocage activées." data-i18n-attr="title:tuile.sources.aide"><span class="l" data-i18n="tuile.sources">Sources actives</span><span class="v" id="tSources">—</span><span class="s" id="sSources" data-i18n="tuile.sources.s">listes activées</span></div>
+            <div class="tuile cy" title="Adresses issues des listes de blocage activées (fichiers téléchargés)." data-i18n-attr="title:tuile.listes.aide"><span class="l" data-i18n="tuile.listes">Adresses des listes</span><span class="v" id="tListes">—</span><span class="s" data-i18n="tuile.listes.s">téléchargées</span></div>
+            <div class="tuile att" title="Adresses bloquées à la main (onglet Adresses bloquées)." data-i18n-attr="title:tuile.manuel.aide"><span class="l" data-i18n="tuile.manuel">Blocages manuels</span><span class="v" id="tManuel">—</span><span class="s" data-i18n="tuile.manuel.s">posés à la main</span></div>
+            <div class="tuile ok" title="Adresses de la liste blanche : jamais bloquées, elles sont retirées de l’export." data-i18n-attr="title:tuile.blanche.aide"><span class="l" data-i18n="tuile.blanche">Liste blanche</span><span class="v" id="tBlanche">—</span><span class="s" data-i18n="tuile.blanche.s">adresses autorisées</span></div>
+            <div class="tuile hors" title="Paquets écartés d’après les compteurs nftables de la table ipblock, depuis le dernier chargement des règles." data-i18n-attr="title:tuile.paquets.aide"><span class="l" data-i18n="tuile.paquets">Paquets écartés</span><span class="v" id="tPaquets">—</span><span class="s" data-i18n="tuile.paquets.s">compteurs nftables</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections du blocage d’adresses">
-            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu">Aperçu</button>
-            <button type="button" role="tab" id="o-listes" data-t="listes" aria-selected="false" aria-controls="t-listes">Listes</button>
-            <button type="button" role="tab" id="o-bloquees" data-t="bloquees" aria-selected="false" aria-controls="t-bloquees">Adresses bloquées</button>
-            <button type="button" role="tab" id="o-blanche" data-t="blanche" aria-selected="false" aria-controls="t-blanche">Liste blanche</button>
-            <button type="button" role="tab" id="o-historique" data-t="historique" aria-selected="false" aria-controls="t-historique">Historique</button>
-            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages">Réglages</button>
+        <div class="onglets" role="tablist" aria-label="Sections du blocage d’adresses" data-i18n-attr="aria-label:onglets">
+            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu" data-i18n="onglet.apercu">Aperçu</button>
+            <button type="button" role="tab" id="o-listes" data-t="listes" aria-selected="false" aria-controls="t-listes" data-i18n="onglet.listes">Listes</button>
+            <button type="button" role="tab" id="o-bloquees" data-t="bloquees" aria-selected="false" aria-controls="t-bloquees" data-i18n="onglet.bloquees">Adresses bloquées</button>
+            <button type="button" role="tab" id="o-blanche" data-t="blanche" aria-selected="false" aria-controls="t-blanche" data-i18n="onglet.blanche">Liste blanche</button>
+            <button type="button" role="tab" id="o-historique" data-t="historique" aria-selected="false" aria-controls="t-historique" data-i18n="onglet.historique">Historique</button>
+            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages" data-i18n="onglet.reglages">Réglages</button>
         </div>
 
         <section id="t-apercu" role="tabpanel" aria-labelledby="o-apercu" class="grille">
-            <div class="pan"><h3>Sources de blocage <i id="nApSrc"></i></h3>
-                <div class="tab"><table><thead><tr><th>Source</th><th>Catégorie</th><th>Adresses</th><th>État</th></tr></thead><tbody id="bApSrc"></tbody></table></div></div>
-            <div class="pan"><h3>Activité récente <i>10 dernières entrées</i></h3>
-                <div class="tab"><table><thead><tr><th>Quand</th><th>Action</th><th>Adresse</th><th>Source</th></tr></thead><tbody id="bApAct"></tbody></table></div></div>
-            <div class="pan" style="grid-column:1/-1"><h3>État du pare-feu</h3>
-                <dl class="kv"><dt>nftables</dt><dd id="kNft">—</dd><dt>Blocage actif</dt><dd id="kActif">—</dd><dt>Dernière mise à jour des listes</dt><dd id="kMaj">—</dd></dl>
-                <p class="note">L’API ne fournit ni débit de paquets écartés ni répartition par liste : seuls les compteurs cumulés nftables sont affichés, « — » sinon.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.ap_src">Sources de blocage</span> <i id="nApSrc"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.source">Source</th><th data-i18n="col.categorie">Catégorie</th><th data-i18n="col.adresses">Adresses</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bApSrc"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="pan.act">Activité récente</span> <i data-i18n="pan.act.i">10 dernières entrées</i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.quand">Quand</th><th data-i18n="col.action">Action</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.source">Source</th></tr></thead><tbody id="bApAct"></tbody></table></div></div>
+            <div class="pan" style="grid-column:1/-1"><h3 data-i18n="pan.pf">État du pare-feu</h3>
+                <dl class="kv"><dt>nftables</dt><dd id="kNft">—</dd><dt data-i18n="kv.actif">Blocage actif</dt><dd id="kActif">—</dd><dt data-i18n="kv.maj">Dernière mise à jour des listes</dt><dd id="kMaj">—</dd></dl>
+                <p class="note" data-i18n="note.pf">L’API ne fournit ni débit de paquets écartés ni répartition par liste : seuls les compteurs cumulés nftables sont affichés, « — » sinon.</p></div>
         </section>
 
         <section id="t-listes" role="tabpanel" aria-labelledby="o-listes" hidden>
-            <div class="pan"><h3>Listes configurées <i id="nSrc"></i><button class="btn sm" id="majTout" type="button" title="Retélécharge les listes activées avec mise à jour automatique.">Tout mettre à jour</button><button class="btn prim sm" id="addSrc" type="button">+ Ajouter une source</button></h3>
+            <div class="pan"><h3><span data-i18n="pan.src">Listes configurées</span> <i id="nSrc"></i><button class="btn sm" id="majTout" type="button" data-i18n="bouton.maj_tout" data-i18n-attr="title:bouton.maj_tout.aide" title="Retélécharge les listes activées avec mise à jour automatique.">Tout mettre à jour</button><button class="btn prim sm" id="addSrc" type="button" data-i18n="bouton.add_src">+ Ajouter une source</button></h3>
                 <div id="rSrc" class="retour" hidden></div>
                 <div id="cSrc"></div>
                 <form class="saisie" novalidate id="fSrc" hidden>
-                    <label>Nom<input name="name" placeholder="ma-liste" required></label>
-                    <label>Adresse de téléchargement (URL)<input name="url" placeholder="https://listes.example.net/liste.txt" required></label>
-                    <label>Format<select name="format"><option value="plain">Simple (une adresse par ligne)</option><option value="cidr">Notation CIDR</option><option value="csv">CSV (adresse en première colonne)</option></select></label>
-                    <label>Catégorie<select name="category"><option value="general">Général</option><option value="spam">Spam</option><option value="threats">Menaces</option><option value="botnet">Botnet</option><option value="malware">Logiciels malveillants</option><option value="attacks">Attaques</option></select></label>
-                    <div class="bout"><button class="btn prim" type="submit">Ajouter</button><button class="btn" type="button" data-ferme="fSrc">Annuler</button></div>
+                    <label><span data-i18n="form.nom">Nom</span><input name="name" placeholder="ma-liste" required></label>
+                    <label><span data-i18n="form.url">Adresse de téléchargement (URL)</span><input name="url" placeholder="https://listes.example.net/liste.txt" required></label>
+                    <label><span data-i18n="form.format">Format</span><select name="format"><option value="plain" data-i18n="fmt.plain">Simple (une adresse par ligne)</option><option value="cidr" data-i18n="fmt.cidr">Notation CIDR</option><option value="csv" data-i18n="fmt.csv">CSV (adresse en première colonne)</option></select></label>
+                    <label><span data-i18n="form.categorie">Catégorie</span><select name="category"><option value="general" data-i18n="catf.general">Général</option><option value="spam">Spam</option><option value="threats" data-i18n="catf.threats">Menaces</option><option value="botnet">Botnet</option><option value="malware" data-i18n="catf.malware">Logiciels malveillants</option><option value="attacks" data-i18n="catf.attacks">Attaques</option></select></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.ajouter">Ajouter</button><button class="btn" type="button" data-i18n="bouton.annuler" data-ferme="fSrc">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Catégorie</th><th>Adresses</th><th>Dernière mise à jour</th><th>Mise à jour auto</th><th>État</th><th>Actions</th></tr></thead><tbody id="bSrc"></tbody></table></div></div>
-            <div class="pan" style="margin-top:10px"><h3>Sources proposées <i id="nDispo"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.categorie">Catégorie</th><th data-i18n="col.adresses">Adresses</th><th data-i18n="col.maj">Dernière mise à jour</th><th data-i18n="col.auto">Mise à jour auto</th><th data-i18n="col.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bSrc"></tbody></table></div></div>
+            <div class="pan" style="margin-top:10px"><h3><span data-i18n="pan.dispo">Sources proposées</span> <i id="nDispo"></i></h3>
                 <div class="liste-dispo" id="lDispo"></div>
-                <p class="note">Ajouter une source télécharge la liste immédiatement et l’active.</p></div>
+                <p class="note" data-i18n="note.dispo">Ajouter une source télécharge la liste immédiatement et l’active.</p></div>
         </section>
 
         <section id="t-bloquees" role="tabpanel" aria-labelledby="o-bloquees" hidden>
-            <div class="pan"><h3>Adresses bloquées à la main <i id="nBlq"></i><button class="btn prim sm" id="addBlq" type="button">+ Bloquer une adresse</button></h3>
+            <div class="pan"><h3><span data-i18n="pan.blq">Adresses bloquées à la main</span> <i id="nBlq"></i><button class="btn prim sm" id="addBlq" type="button" data-i18n="bouton.add_blq">+ Bloquer une adresse</button></h3>
                 <div id="rBlq" class="retour" hidden></div>
                 <div id="cBlq"></div>
                 <form class="saisie" novalidate id="fBlq" hidden>
-                    <label>Adresse IP ou réseau CIDR<input name="ip" placeholder="203.0.113.50 ou 198.51.100.0/24" required></label>
-                    <label>Motif (facultatif)<input name="reason" placeholder="Attaquant connu"></label>
-                    <label>Durée en heures (vide = permanent)<input name="duration" type="number" min="1" step="1" placeholder="permanent"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Bloquer</button><button class="btn" type="button" data-ferme="fBlq">Annuler</button></div>
+                    <label><span data-i18n="form.ip">Adresse IP ou réseau CIDR</span><input name="ip" placeholder="203.0.113.50 ou 198.51.100.0/24" data-i18n-attr="placeholder:ph.ip_blq" required></label>
+                    <label><span data-i18n="form.motif">Motif (facultatif)</span><input name="reason" placeholder="Attaquant connu" data-i18n-attr="placeholder:ph.attaquant"></label>
+                    <label><span data-i18n="form.duree">Durée en heures (vide = permanent)</span><input name="duration" type="number" min="1" step="1" placeholder="permanent" data-i18n-attr="placeholder:ph.permanent"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.bloquer">Bloquer</button><button class="btn" type="button" data-i18n="bouton.annuler" data-ferme="fBlq">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Adresse</th><th>Motif</th><th>Ajoutée</th><th>Échéance</th><th>Actions</th></tr></thead><tbody id="bBlq"></tbody></table></div>
-                <p class="note">Seuls les blocages manuels sont listés ici ; les adresses issues des listes se consultent par l’export (onglet Historique).</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.motif">Motif</th><th data-i18n="col.ajoutee">Ajoutée</th><th data-i18n="col.echeance">Échéance</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bBlq"></tbody></table></div>
+                <p class="note" data-i18n="note.blq">Seuls les blocages manuels sont listés ici ; les adresses issues des listes se consultent par l’export (onglet Historique).</p></div>
         </section>
 
         <section id="t-blanche" role="tabpanel" aria-labelledby="o-blanche" hidden>
-            <div class="pan"><h3>Liste blanche <i id="nBl"></i><button class="btn prim sm" id="addBl" type="button">+ Autoriser une adresse</button></h3>
+            <div class="pan"><h3><span data-i18n="onglet.blanche">Liste blanche</span> <i id="nBl"></i><button class="btn prim sm" id="addBl" type="button" data-i18n="bouton.add_bl">+ Autoriser une adresse</button></h3>
                 <div id="rBl" class="retour" hidden></div>
                 <div id="cBl"></div>
                 <form class="saisie" novalidate id="fBl" hidden>
-                    <label>Adresse IP ou réseau CIDR<input name="ip" placeholder="192.0.2.10 ou 198.51.100.0/24" required></label>
-                    <label>Motif (facultatif)<input name="reason" placeholder="Serveur de confiance"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Ajouter</button><button class="btn" type="button" data-ferme="fBl">Annuler</button></div>
+                    <label><span data-i18n="form.ip">Adresse IP ou réseau CIDR</span><input name="ip" placeholder="192.0.2.10 ou 198.51.100.0/24" data-i18n-attr="placeholder:ph.ip_bl" required></label>
+                    <label><span data-i18n="form.motif">Motif (facultatif)</span><input name="reason" placeholder="Serveur de confiance" data-i18n-attr="placeholder:ph.confiance"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.ajouter">Ajouter</button><button class="btn" type="button" data-i18n="bouton.annuler" data-ferme="fBl">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Adresse</th><th>Motif</th><th>Ajoutée</th><th>Actions</th></tr></thead><tbody id="bBl"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.motif">Motif</th><th data-i18n="col.ajoutee">Ajoutée</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bBl"></tbody></table></div></div>
         </section>
 
         <section id="t-historique" role="tabpanel" aria-labelledby="o-historique" hidden>
-            <div class="pan"><h3>Historique des blocages <i id="nHis"></i><button class="btn sm" id="addImp" type="button">Importer</button><button class="btn sm" id="exporter" type="button">Exporter</button></h3>
+            <div class="pan"><h3><span data-i18n="pan.his">Historique des blocages</span> <i id="nHis"></i><button class="btn sm" id="addImp" type="button" data-i18n="bouton.importer">Importer</button><button class="btn sm" id="exporter" type="button" data-i18n="bouton.exporter">Exporter</button></h3>
                 <div id="rHis" class="retour" hidden></div>
                 <form class="saisie" novalidate id="fImp" hidden>
-                    <label>Nom de la liste<input name="name" placeholder="ma-liste-importee" required></label>
-                    <label>Format<select name="format"><option value="plain">Simple (une adresse par ligne)</option><option value="csv">CSV (adresse en première colonne)</option></select></label>
-                    <label class="large">Adresses (une par ligne)<textarea name="content" placeholder="192.0.2.1&#10;198.51.100.0/24" required></textarea></label>
-                    <div class="bout"><button class="btn prim" type="submit">Importer</button><button class="btn" type="button" data-ferme="fImp">Annuler</button></div>
+                    <label><span data-i18n="form.nom_liste">Nom de la liste</span><input name="name" placeholder="ma-liste-importee" required></label>
+                    <label><span data-i18n="form.format">Format</span><select name="format"><option value="plain" data-i18n="fmt.plain">Simple (une adresse par ligne)</option><option value="csv" data-i18n="fmt.csv">CSV (adresse en première colonne)</option></select></label>
+                    <label class="large"><span data-i18n="form.contenu">Adresses (une par ligne)</span><textarea name="content" placeholder="192.0.2.1&#10;198.51.100.0/24" required></textarea></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.importer">Importer</button><button class="btn" type="button" data-i18n="bouton.annuler" data-ferme="fImp">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Quand</th><th>Action</th><th>Adresse</th><th>Source</th><th>Motif</th></tr></thead><tbody id="bHis"></tbody></table></div>
-                <div style="text-align:center;margin-top:8px"><button class="btn sm" id="plus" type="button" hidden>Charger la suite</button></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.quand">Quand</th><th data-i18n="col.action">Action</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.source">Source</th><th data-i18n="col.motif">Motif</th></tr></thead><tbody id="bHis"></tbody></table></div>
+                <div style="text-align:center;margin-top:8px"><button class="btn sm" id="plus" type="button" hidden data-i18n="bouton.plus">Charger la suite</button></div></div>
         </section>
 
         <section id="t-reglages" role="tabpanel" aria-labelledby="o-reglages" hidden>
-            <div class="pan"><h3>Configuration</h3>
+            <div class="pan"><h3 data-i18n="pan.cfg">Configuration</h3>
                 <div id="rCfg" class="retour" hidden></div>
                 <form class="saisie" novalidate id="fCfg">
-                    <label class="case"><input type="checkbox" name="auto" id="cfgAuto"> Mise à jour automatique des listes</label>
-                    <label>Intervalle de mise à jour (heures, 1 à 168)<input name="interval" id="cfgInterval" type="number" min="1" max="168" step="1"></label>
-                    <label class="case"><input type="checkbox" name="log" id="cfgLog"> Journaliser les paquets bloqués</label>
-                    <label>Action de blocage<select name="action" id="cfgAction"><option value="drop">Écarter (silencieux)</option><option value="reject">Rejeter (avec ICMP)</option></select></label>
-                    <div class="bout"><button class="btn prim" type="submit">Enregistrer</button></div>
+                    <label class="case"><input type="checkbox" name="auto" id="cfgAuto"> <span data-i18n="form.auto">Mise à jour automatique des listes</span></label>
+                    <label><span data-i18n="form.intervalle">Intervalle de mise à jour (heures, 1 à 168)</span><input name="interval" id="cfgInterval" type="number" min="1" max="168" step="1"></label>
+                    <label class="case"><input type="checkbox" name="log" id="cfgLog"> <span data-i18n="form.log">Journaliser les paquets bloqués</span></label>
+                    <label>Action de blocage<select name="action" id="cfgAction"><option value="drop" data-i18n="act.drop">Écarter (silencieux)</option><option value="reject" data-i18n="act.reject">Rejeter (avec ICMP)</option></select></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.enregistrer">Enregistrer</button></div>
                 </form>
-                <p class="note" id="nCfg">Les valeurs par défaut sont affichées tant qu’aucune configuration n’est enregistrée.</p></div>
+                <p class="note" id="nCfg" data-i18n="note.cfg">Les valeurs par défaut sont affichées tant qu’aucune configuration n’est enregistrée.</p></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -218,7 +219,9 @@
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const nombre = v => (typeof v === 'number' && isFinite(v)) ? v.toLocaleString('fr-FR') : '—';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+        const nombre = v => (typeof v === 'number' && isFinite(v)) ? v.toLocaleString(LOCALE()) : '—';
 
         let STATS = null, SOURCES = [], DISPO = [], BLOQUEES = [], BLANCHE = [], HIST = [], HIST_TOTAL = null, CFG = null;
         let SESSION_OK = true, CONFIRM = null, SALE = false;   // CONFIRM : { genre, cle } ; SALE : réglages modifiés non enregistrés
@@ -245,10 +248,10 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (d) return typeof d === 'string' ? d : JSON.stringify(d);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable");
         }
 
         function quand(ts) {
@@ -256,15 +259,15 @@
             const d = typeof ts === 'number' ? new Date(ts < 1e12 ? ts * 1000 : ts) : new Date(ts);
             if (isNaN(d)) return '—';
             const s = Math.round((Date.now() - d.getTime()) / 1000);
-            if (s >= 0 && s < 90) return 'il y a ' + s + ' s';
-            if (s >= 0 && s < 5400) return 'il y a ' + Math.round(s / 60) + ' min';
-            return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+            if (s >= 0 && s < 90) return T("age.s", "il y a {n} s", { n: s });
+            if (s >= 0 && s < 5400) return T("age.min", "il y a {n} min", { n: Math.round(s / 60) });
+            return d.toLocaleString(LOCALE(), { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
-        const CATEGORIES = { spam: ['hors', 'SPAM'], threats: ['att', 'MENACES'], botnet: ['vi', 'BOTNET'], malware: ['hors', 'MALWARE'], anonymizer: ['vi', 'ANONYMISEUR'], aggregated: ['cy', 'AGRÉGÉE'], attacks: ['att', 'ATTAQUES'], imported: ['cy', 'IMPORTÉE'], general: ['', 'GÉNÉRALE'] };
-        function pastilleCategorie(c) { const k = CATEGORIES[c || 'general']; return k ? pastille(k[0], k[1]) : pastille('', tiret(c).toUpperCase()); }
-        const ACTIONS = { blocked: ['hors', 'BLOQUÉE'], unblocked: ['ok', 'DÉBLOQUÉE'], whitelisted: ['ok', 'AUTORISÉE'], whitelist_removed: ['att', 'AUTORISATION RETIRÉE'], list_added: ['cy', 'LISTE AJOUTÉE'], list_removed: ['att', 'LISTE RETIRÉE'], imported: ['cy', 'IMPORTÉE'] };
-        function pastilleAction(a) { const k = ACTIONS[a]; return k ? pastille(k[0], k[1]) : pastille('', tiret(a).toUpperCase()); }
+        const CATEGORIES = () => ({ spam: ['hors', T("cat.spam", "SPAM")], threats: ['att', T("cat.threats", "MENACES")], botnet: ['vi', T("cat.botnet", "BOTNET")], malware: ['hors', T("cat.malware", "MALWARE")], anonymizer: ['vi', T("cat.anonymizer", "ANONYMISEUR")], aggregated: ['cy', T("cat.aggregated", "AGRÉGÉE")], attacks: ['att', T("cat.attacks", "ATTAQUES")], imported: ['cy', T("cat.imported", "IMPORTÉE")], general: ['', T("cat.general", "GÉNÉRALE")] });
+        function pastilleCategorie(c) { const k = CATEGORIES()[c || 'general']; return k ? pastille(k[0], k[1]) : pastille('', tiret(c).toUpperCase()); }
+        const ACTIONS = () => ({ blocked: ['hors', T("hact.blocked", "BLOQUÉE")], unblocked: ['ok', T("hact.unblocked", "DÉBLOQUÉE")], whitelisted: ['ok', T("hact.whitelisted", "AUTORISÉE")], whitelist_removed: ['att', T("hact.whitelist_removed", "AUTORISATION RETIRÉE")], list_added: ['cy', T("hact.list_added", "LISTE AJOUTÉE")], list_removed: ['att', T("hact.list_removed", "LISTE RETIRÉE")], imported: ['cy', T("cat.imported", "IMPORTÉE")] });
+        function pastilleAction(a) { const k = ACTIONS()[a]; return k ? pastille(k[0], k[1]) : pastille('', tiret(a).toUpperCase()); }
         function ligneVide(tb, n, txt) { const tr = el('tr'); const td = el('td', 'vide', txt); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
 
         const ILOT = Date.now();
@@ -310,7 +313,7 @@
             const h = val(5); HIST = h && Array.isArray(h.history) ? h.history : []; HIST_TOTAL = h && typeof h.total === 'number' ? h.total : null;
             CFG = val(6);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le blocage d’adresses (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le blocage d’adresses (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -318,20 +321,20 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = STATS, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s.nftables_available === false) { etat.className = 'actif hors'; etat.textContent = 'NFTABLES INDISPONIBLE'; }
-            else if (s.enabled === false) { etat.className = 'actif att'; etat.textContent = 'BLOCAGE DÉSACTIVÉ'; }
-            else { etat.className = 'actif'; etat.textContent = 'BLOCAGE ACTIF'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (s.nftables_available === false) { etat.className = 'actif hors'; etat.textContent = T("etat.nft", "NFTABLES INDISPONIBLE"); }
+            else if (s.enabled === false) { etat.className = 'actif att'; etat.textContent = T("etat.desactive", "BLOCAGE DÉSACTIVÉ"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.actif", "BLOCAGE ACTIF"); }
             // Une mesure absente reste « — » : 0 est une mesure.
             const m = k => s ? nombre(s[k]) : '—';
             $('tTotal').textContent = m('total_blocked_ips'); $('tSources').textContent = m('active_sources'); $('tListes').textContent = m('list_ips');
             $('tManuel').textContent = m('manual_blocks'); $('tBlanche').textContent = m('whitelisted'); $('tPaquets').textContent = m('packets_dropped');
-            $('kNft').textContent = s && typeof s.nftables_available === 'boolean' ? (s.nftables_available ? 'disponible' : 'indisponible') : '—';
-            $('kActif').textContent = s && typeof s.enabled === 'boolean' ? (s.enabled ? 'oui' : 'non') : '—';
+            $('kNft').textContent = s && typeof s.nftables_available === 'boolean' ? (s.nftables_available ? T("nft.dispo", "disponible") : T("nft.indispo", "indisponible")) : '—';
+            $('kActif').textContent = s && typeof s.enabled === 'boolean' ? (s.enabled ? T("oui", "oui") : T("non", "non")) : '—';
             $('kMaj').textContent = s ? quand(s.last_update) : '—';
             rendreSources(); rendreDispo(); rendreBloquees(); rendreBlanche(); rendreHistorique(); rendreApercu(); rendreConfig();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -343,8 +346,8 @@
             const c = el('div', 'conf'); c.setAttribute('role', 'alertdialog');
             c.appendChild(el('span', 'txt', texte(CONFIRM.cle)));
             const l = el('span', 'ligne');
-            l.appendChild(btn('Confirmer', 'danger', () => { const cle = CONFIRM.cle; CONFIRM = null; fn(cle); }));
-            l.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+            l.appendChild(btn(T("bouton.confirmer", "Confirmer"), 'danger', () => { const cle = CONFIRM.cle; CONFIRM = null; fn(cle); }));
+            l.appendChild(btn(T("bouton.annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             c.appendChild(l); z.appendChild(c);
         }
         function demande(act, genre, cle, libelle) {
@@ -353,81 +356,81 @@
 
         function rendreSources() {
             const tb = $('bSrc'); tb.replaceChildren();
-            $('nSrc').textContent = SOURCES.length ? SOURCES.length + ' source' + (SOURCES.length > 1 ? 's' : '') : '';
+            $('nSrc').textContent = SOURCES.length ? (SOURCES.length > 1 ? T("n.sources", "{n} sources", { n: SOURCES.length }) : T("n.source", "{n} source", { n: SOURCES.length })) : '';
             rendreConfirm('cSrc', 'source', cle => {
                 const s = SOURCES.find(x => x.id === cle);
-                return 'Retirer la liste « ' + (s ? s.name : cle) + ' » ? Ses ' + (s && typeof s.ip_count === 'number' ? nombre(s.ip_count) : '—') + ' adresses seront débloquées en une fois et le fichier de la liste supprimé.';
+                return T("conf.source", "Retirer la liste « {nom} » ? Ses {n} adresses seront débloquées en une fois et le fichier de la liste supprimé.", { nom: s ? s.name : cle, n: s && typeof s.ip_count === 'number' ? nombre(s.ip_count) : '—' });
             }, retirerSource);
-            if (!SOURCES.length) { ligneVide(tb, 7, SESSION_OK ? 'Aucune liste configurée' : '—'); return; }
+            if (!SOURCES.length) { ligneVide(tb, 7, SESSION_OK ? T("vide.src", "Aucune liste configurée") : '—'); return; }
             SOURCES.forEach(s => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'cassable', tiret(s.name)));
                 const c = el('td'); c.appendChild(pastilleCategorie(s.category)); tr.appendChild(c);
                 tr.appendChild(el('td', '', nombre(s.ip_count)));
                 tr.appendChild(el('td', '', quand(s.last_updated)));
-                tr.appendChild(el('td', '', s.auto_update === undefined ? '—' : (s.auto_update ? 'oui' : 'non')));
-                const e = el('td'); e.appendChild(s.enabled === false ? pastille('', 'DÉSACTIVÉE') : pastille('ok', 'ACTIVE')); tr.appendChild(e);
+                tr.appendChild(el('td', '', s.auto_update === undefined ? '—' : (s.auto_update ? T("oui", "oui") : T("non", "non"))));
+                const e = el('td'); e.appendChild(s.enabled === false ? pastille('', T("src.desactivee", "DÉSACTIVÉE")) : pastille('ok', T("src.active", "ACTIVE"))); tr.appendChild(e);
                 const act = el('td', 'act'); const li = el('div', 'ligne'); act.appendChild(li);
-                li.appendChild(btn('Mettre à jour', '', () => majListe(s.id)));
-                demande(li, 'source', s.id, 'Retirer');
+                li.appendChild(btn(T("bouton.maj", "Mettre à jour"), '', () => majListe(s.id)));
+                demande(li, 'source', s.id, T("bouton.retirer", "Retirer"));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
         function rendreDispo() {
             const z = $('lDispo'); z.replaceChildren();
-            $('nDispo').textContent = DISPO.length ? DISPO.length + ' proposée' + (DISPO.length > 1 ? 's' : '') : '';
-            if (!DISPO.length) { z.appendChild(el('div', 'vide', SESSION_OK ? 'Aucune source proposée' : '—')); return; }
+            $('nDispo').textContent = DISPO.length ? (DISPO.length > 1 ? T("n.proposees", "{n} proposées", { n: DISPO.length }) : T("n.proposee", "{n} proposée", { n: DISPO.length })) : '';
+            if (!DISPO.length) { z.appendChild(el('div', 'vide', SESSION_OK ? T("vide.dispo", "Aucune source proposée") : '—')); return; }
             const connues = new Set(SOURCES.map(x => x.name));
             DISPO.forEach(d => {
                 const r = el('div', 'dispo'); const n = el('div', 'nom');
                 n.appendChild(el('b', '', tiret(d.name))); n.appendChild(el('span', 'mono', tiret(d.url))); r.appendChild(n);
                 r.appendChild(pastilleCategorie(d.category));
-                if (connues.has(d.name)) r.appendChild(pastille('ok', 'DÉJÀ AJOUTÉE'));
-                else r.appendChild(btn('Ajouter', 'prim', () => ajouterSource({ name: d.name, url: d.url, format: d.format, category: d.category })));
+                if (connues.has(d.name)) r.appendChild(pastille('ok', T("dispo.deja", "DÉJÀ AJOUTÉE")));
+                else r.appendChild(btn(T("bouton.ajouter", "Ajouter"), 'prim', () => ajouterSource({ name: d.name, url: d.url, format: d.format, category: d.category })));
                 z.appendChild(r);
             });
         }
         function rendreBloquees() {
             const tb = $('bBlq'); tb.replaceChildren();
-            $('nBlq').textContent = BLOQUEES.length ? BLOQUEES.length + ' adresse' + (BLOQUEES.length > 1 ? 's' : '') : '';
-            rendreConfirm('cBlq', 'debloque', cle => 'Débloquer ' + cle + ' ? Le trafic de cette adresse ne sera plus écarté.', debloquer);
-            if (!BLOQUEES.length) { ligneVide(tb, 5, SESSION_OK ? 'Aucune adresse bloquée à la main' : '—'); return; }
+            $('nBlq').textContent = BLOQUEES.length ? (BLOQUEES.length > 1 ? T("n.adresses", "{n} adresses", { n: BLOQUEES.length }) : T("n.adresse", "{n} adresse", { n: BLOQUEES.length })) : '';
+            rendreConfirm('cBlq', 'debloque', cle => T("conf.debloque", "Débloquer {ip} ? Le trafic de cette adresse ne sera plus écarté.", { ip: cle }), debloquer);
+            if (!BLOQUEES.length) { ligneVide(tb, 5, SESSION_OK ? T("vide.blq", "Aucune adresse bloquée à la main") : '—'); return; }
             BLOQUEES.forEach(b => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono cassable', tiret(b.ip)));
                 tr.appendChild(el('td', 'cassable', tiret(b.reason)));
                 tr.appendChild(el('td', '', quand(b.added)));
                 const e = el('td');
-                if (!b.expires) e.appendChild(document.createTextNode('Jamais'));
+                if (!b.expires) e.appendChild(document.createTextNode(T("jamais", "Jamais")));
                 else {
                     e.appendChild(document.createTextNode(quand(b.expires)));
-                    if (new Date(b.expires).getTime() < Date.now()) { e.appendChild(document.createTextNode(' ')); e.appendChild(pastille('att', 'ÉCHUE', 'Échéance dépassée (déduit côté page) : l’API ne purge pas d’elle-même la ligne à l’échéance.')); }
+                    if (new Date(b.expires).getTime() < Date.now()) { e.appendChild(document.createTextNode(' ')); e.appendChild(pastille('att', T("echue", "ÉCHUE"), T("echue.aide", "Échéance dépassée (déduit côté page) : l’API ne purge pas d’elle-même la ligne à l’échéance."))); }
                 }
                 tr.appendChild(e);
                 const act = el('td', 'act'); const li = el('div', 'ligne'); act.appendChild(li);
-                demande(li, 'debloque', b.ip, 'Débloquer');
+                demande(li, 'debloque', b.ip, T("bouton.debloquer", "Débloquer"));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
         function rendreBlanche() {
             const tb = $('bBl'); tb.replaceChildren();
-            $('nBl').textContent = BLANCHE.length ? BLANCHE.length + ' adresse' + (BLANCHE.length > 1 ? 's' : '') : '';
-            rendreConfirm('cBl', 'blanche', cle => 'Retirer ' + cle + ' de la liste blanche ? Elle redeviendra bloquable.', retirerBlanche);
-            if (!BLANCHE.length) { ligneVide(tb, 4, SESSION_OK ? 'Aucune adresse autorisée' : '—'); return; }
+            $('nBl').textContent = BLANCHE.length ? (BLANCHE.length > 1 ? T("n.adresses", "{n} adresses", { n: BLANCHE.length }) : T("n.adresse", "{n} adresse", { n: BLANCHE.length })) : '';
+            rendreConfirm('cBl', 'blanche', cle => T("conf.blanche", "Retirer {ip} de la liste blanche ? Elle redeviendra bloquable.", { ip: cle }), retirerBlanche);
+            if (!BLANCHE.length) { ligneVide(tb, 4, SESSION_OK ? T("vide.bl", "Aucune adresse autorisée") : '—'); return; }
             BLANCHE.forEach(w => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono cassable', tiret(w.ip)));
                 tr.appendChild(el('td', 'cassable', tiret(w.reason)));
                 tr.appendChild(el('td', '', quand(w.added)));
                 const act = el('td', 'act'); const li = el('div', 'ligne'); act.appendChild(li);
-                demande(li, 'blanche', w.ip, 'Retirer');
+                demande(li, 'blanche', w.ip, T("bouton.retirer", "Retirer"));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
         function rendreHistorique() {
             const tb = $('bHis'); tb.replaceChildren();
-            $('nHis').textContent = HIST_TOTAL != null ? HIST.length + ' sur ' + HIST_TOTAL : (HIST.length ? String(HIST.length) : '');
-            if (!HIST.length) ligneVide(tb, 5, SESSION_OK ? 'Aucun historique' : '—');
+            $('nHis').textContent = HIST_TOTAL != null ? T("his.n_sur", "{n} sur {total}", { n: HIST.length, total: HIST_TOTAL }) : (HIST.length ? String(HIST.length) : '');
+            if (!HIST.length) ligneVide(tb, 5, SESSION_OK ? T("vide.his", "Aucun historique") : '—');
             HIST.forEach(h => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', quand(h.timestamp)));
@@ -441,17 +444,17 @@
         }
         function rendreApercu() {
             const t1 = $('bApSrc'); t1.replaceChildren();
-            $('nApSrc').textContent = SOURCES.length > 5 ? '5 premières sur ' + SOURCES.length : '';
-            if (!SOURCES.length) ligneVide(t1, 4, SESSION_OK ? 'Aucune liste configurée' : '—');
+            $('nApSrc').textContent = SOURCES.length > 5 ? T("ap.premieres", "5 premières sur {n}", { n: SOURCES.length }) : '';
+            if (!SOURCES.length) ligneVide(t1, 4, SESSION_OK ? T("vide.src", "Aucune liste configurée") : '—');
             SOURCES.slice(0, 5).forEach(s => {
                 const tr = el('tr'); tr.appendChild(el('td', 'cassable', tiret(s.name)));
                 const c = el('td'); c.appendChild(pastilleCategorie(s.category)); tr.appendChild(c);
                 tr.appendChild(el('td', '', nombre(s.ip_count)));
-                const e = el('td'); e.appendChild(s.enabled === false ? pastille('', 'DÉSACTIVÉE') : pastille('ok', 'ACTIVE')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(s.enabled === false ? pastille('', T("src.desactivee", "DÉSACTIVÉE")) : pastille('ok', T("src.active", "ACTIVE"))); tr.appendChild(e);
                 t1.appendChild(tr);
             });
             const t2 = $('bApAct'); t2.replaceChildren();
-            if (!HIST.length) ligneVide(t2, 4, SESSION_OK ? 'Aucune activité récente' : '—');
+            if (!HIST.length) ligneVide(t2, 4, SESSION_OK ? T("vide.act", "Aucune activité récente") : '—');
             HIST.slice(0, 10).forEach(h => {
                 const tr = el('tr'); tr.appendChild(el('td', '', quand(h.timestamp)));
                 const a = el('td'); a.appendChild(pastilleAction(h.action)); tr.appendChild(a);
@@ -472,70 +475,70 @@
         // ----- Actions : mêmes routes et mêmes corps que l'ancienne page -----
         async function ajouterSource(corps) {
             const r = await ecrire('POST', '/list/add', Object.assign({ enabled: true, auto_update: true }, corps));
-            if (r.ok) { $('fSrc').reset(); $('fSrc').hidden = true; retour('rSrc', true, 'Source « ' + corps.name + ' » ajoutée' + (r.data && typeof r.data.ip_count === 'number' ? ' (' + nombre(r.data.ip_count) + ' adresses).' : '.')); charger(); }
-            else retour('rSrc', false, 'Ajout impossible : ' + detail(r));
+            if (r.ok) { $('fSrc').reset(); $('fSrc').hidden = true; retour('rSrc', true, r.data && typeof r.data.ip_count === 'number' ? T("ok.src_n", "Source « {nom} » ajoutée ({n} adresses).", { nom: corps.name, n: nombre(r.data.ip_count) }) : T("ok.src", "Source « {nom} » ajoutée.", { nom: corps.name })); charger(); }
+            else retour('rSrc', false, T("ko.ajout", "Ajout impossible : {d}", { d: detail(r) }));
         }
         async function majListe(id) {
             const r = await ecrire('POST', '/list/' + encodeURIComponent(id) + '/update');
-            if (r.ok) { retour('rSrc', true, 'Liste mise à jour' + (r.data && typeof r.data.ip_count === 'number' ? ' : ' + nombre(r.data.ip_count) + ' adresses.' : '.')); charger(); }
-            else retour('rSrc', false, 'Mise à jour impossible : ' + detail(r));
+            if (r.ok) { retour('rSrc', true, r.data && typeof r.data.ip_count === 'number' ? T("ok.maj_n", "Liste mise à jour : {n} adresses.", { n: nombre(r.data.ip_count) }) : T("ok.maj", "Liste mise à jour.")); charger(); }
+            else retour('rSrc', false, T("ko.maj", "Mise à jour impossible : {d}", { d: detail(r) }));
         }
         async function retirerSource(id) {
             const r = await ecrire('DELETE', '/list/' + encodeURIComponent(id));
-            if (r.ok) { retour('rSrc', true, 'Liste retirée.'); charger(); } else { retour('rSrc', false, 'Retrait impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rSrc', true, T("ok.retrait", "Liste retirée.")); charger(); } else { retour('rSrc', false, T("ko.retrait", "Retrait impossible : {d}", { d: detail(r) })); rendre(); }
         }
         async function debloquer(ip) {
             const r = await ecrire('DELETE', '/block/' + encodeURIComponent(ip));
-            if (r.ok) { retour('rBlq', true, ip + ' débloquée.'); charger(); } else { retour('rBlq', false, 'Déblocage impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rBlq', true, T("ok.debloque", "{ip} débloquée.", { ip })); charger(); } else { retour('rBlq', false, T("ko.debloque", "Déblocage impossible : {d}", { d: detail(r) })); rendre(); }
         }
         async function retirerBlanche(ip) {
             const r = await ecrire('DELETE', '/whitelist/' + encodeURIComponent(ip));
-            if (r.ok) { retour('rBl', true, ip + ' retirée de la liste blanche.'); charger(); } else { retour('rBl', false, 'Retrait impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rBl', true, T("ok.bl_retrait", "{ip} retirée de la liste blanche.", { ip })); charger(); } else { retour('rBl', false, T("ko.retrait", "Retrait impossible : {d}", { d: detail(r) })); rendre(); }
         }
         $('majTout').addEventListener('click', async () => {
             const r = await ecrire('POST', '/lists/update-all');
-            if (r.ok && r.data && Array.isArray(r.data.results)) { const ok = r.data.results.filter(x => x.success).length; retour('rSrc', ok === r.data.results.length, ok + ' liste(s) mise(s) à jour sur ' + r.data.results.length + '.'); charger(); }
-            else retour('rSrc', false, 'Mise à jour impossible : ' + detail(r));
+            if (r.ok && r.data && Array.isArray(r.data.results)) { const ok = r.data.results.filter(x => x.success).length; retour('rSrc', ok === r.data.results.length, T("ok.maj_tout", "{ok} liste(s) mise(s) à jour sur {n}.", { ok, n: r.data.results.length })); charger(); }
+            else retour('rSrc', false, T("ko.maj", "Mise à jour impossible : {d}", { d: detail(r) }));
         });
         $('appliquer').addEventListener('click', async () => {
             const r = await ecrire('POST', '/apply');
-            if (r.ok && r.data) { retour('rGlobal', true, 'Règles appliquées : ' + nombre(r.data.blocked_v4) + ' adresses IPv4, ' + nombre(r.data.blocked_v6) + ' adresses IPv6.'); charger(); }
-            else retour('rGlobal', false, 'Application impossible : ' + detail(r));
+            if (r.ok && r.data) { retour('rGlobal', true, T("ok.apply", "Règles appliquées : {v4} adresses IPv4, {v6} adresses IPv6.", { v4: nombre(r.data.blocked_v4), v6: nombre(r.data.blocked_v6) })); charger(); }
+            else retour('rGlobal', false, T("ko.apply", "Application impossible : {d}", { d: detail(r) }));
         });
         $('fSrc').addEventListener('submit', ev => {
             ev.preventDefault(); const f = ev.target;
             const name = f.name.value.trim(), url = f.url.value.trim();
-            if (!name || !url) { retour('rSrc', false, 'Nom et adresse de téléchargement requis.'); return; }
+            if (!name || !url) { retour('rSrc', false, T("ko.src_requis", "Nom et adresse de téléchargement requis.")); return; }
             ajouterSource({ name, url, format: f.format.value, category: f.category.value });
         });
         $('fBlq').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
-            const ip = f.ip.value.trim(); if (!ip) { retour('rBlq', false, 'Adresse requise.'); return; }
+            const ip = f.ip.value.trim(); if (!ip) { retour('rBlq', false, T("ko.ip_requise", "Adresse requise.")); return; }
             const h = f.duration.value.trim();
-            if (h && !/^[1-9][0-9]*$/.test(h)) { retour('rBlq', false, 'La durée est un nombre entier d’heures, ou vide pour un blocage permanent.'); return; }
+            if (h && !/^[1-9][0-9]*$/.test(h)) { retour('rBlq', false, T("ko.duree", "La durée est un nombre entier d’heures, ou vide pour un blocage permanent.")); return; }
             const r = await ecrire('POST', '/block', { ip, reason: f.reason.value.trim() || null, duration: h ? parseInt(h, 10) * 3600 : null });
-            if (r.ok) { f.reset(); f.hidden = true; retour('rBlq', true, ip + ' bloquée.'); charger(); } else retour('rBlq', false, 'Blocage impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('rBlq', true, T("ok.bloquee", "{ip} bloquée.", { ip })); charger(); } else retour('rBlq', false, T("ko.blocage", "Blocage impossible : {d}", { d: detail(r) }));
         });
         $('fBl').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
-            const ip = f.ip.value.trim(); if (!ip) { retour('rBl', false, 'Adresse requise.'); return; }
+            const ip = f.ip.value.trim(); if (!ip) { retour('rBl', false, T("ko.ip_requise", "Adresse requise.")); return; }
             const r = await ecrire('POST', '/whitelist', { ip, reason: f.reason.value.trim() || null });
-            if (r.ok) { f.reset(); f.hidden = true; retour('rBl', true, ip + ' ajoutée à la liste blanche.'); charger(); } else retour('rBl', false, 'Ajout impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('rBl', true, T("ok.bl_ajout", "{ip} ajoutée à la liste blanche.", { ip })); charger(); } else retour('rBl', false, T("ko.ajout", "Ajout impossible : {d}", { d: detail(r) }));
         });
         $('fImp').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const name = f.name.value.trim(), content = f.content.value.trim();
-            if (!name || !content) { retour('rHis', false, 'Nom et contenu requis.'); return; }
+            if (!name || !content) { retour('rHis', false, T("ko.imp_requis", "Nom et contenu requis.")); return; }
             const r = await ecrire('POST', '/import', { name, format: f.format.value, content });
-            if (r.ok) { f.reset(); f.hidden = true; retour('rHis', true, (r.data && typeof r.data.imported === 'number' ? nombre(r.data.imported) : '—') + ' adresses importées.'); charger(); }
-            else retour('rHis', false, 'Import impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('rHis', true, T("ok.import", "{n} adresses importées.", { n: r.data && typeof r.data.imported === 'number' ? nombre(r.data.imported) : '—' })); charger(); }
+            else retour('rHis', false, T("ko.import", "Import impossible : {d}", { d: detail(r) }));
         });
         $('fCfg').addEventListener('submit', async ev => {
             ev.preventDefault();
             const h = $('cfgInterval').value.trim();
-            if (!/^[0-9]+$/.test(h) || +h < 1 || +h > 168) { retour('rCfg', false, 'L’intervalle est un nombre entier d’heures entre 1 et 168.'); return; }
+            if (!/^[0-9]+$/.test(h) || +h < 1 || +h > 168) { retour('rCfg', false, T("ko.intervalle", "L’intervalle est un nombre entier d’heures entre 1 et 168.")); return; }
             const r = await ecrire('POST', '/config', { auto_update_enabled: $('cfgAuto').checked, update_interval: parseInt(h, 10) * 3600, log_blocked: $('cfgLog').checked, block_action: $('cfgAction').value });
-            if (r.ok) { SALE = false; retour('rCfg', true, 'Configuration enregistrée et règles rechargées.'); charger(); } else retour('rCfg', false, 'Enregistrement impossible : ' + detail(r));
+            if (r.ok) { SALE = false; retour('rCfg', true, T("ok.cfg", "Configuration enregistrée et règles rechargées.")); charger(); } else retour('rCfg', false, T("ko.cfg", "Enregistrement impossible : {d}", { d: detail(r) }));
         });
         $('fCfg').addEventListener('input', () => { SALE = true; });
         $('exporter').addEventListener('click', async () => {
@@ -543,19 +546,19 @@
             if (DEMO) contenu = BLOQUEES.map(b => b.ip).sort().join('\n');
             else {
                 try { contenu = (await lire('/export?include_manual=true&include_lists=true')).content; }
-                catch (e) { retour('rHis', false, 'Export impossible : ' + (e.statut ? 'HTTP ' + e.statut : 'serveur injoignable')); return; }
+                catch (e) { retour('rHis', false, T("ko.export", "Export impossible : {d}", { d: e.statut ? 'HTTP ' + e.statut : T("serveur.injoignable_min", "serveur injoignable") })); return; }
             }
-            if (typeof contenu !== 'string') { retour('rHis', false, 'Export vide.'); return; }
+            if (typeof contenu !== 'string') { retour('rHis', false, T("ko.export_vide", "Export vide.")); return; }
             const url = URL.createObjectURL(new Blob([contenu], { type: 'text/plain' }));
             const a = document.createElement('a'); a.href = url; a.download = 'ipblock-export-' + new Date().toISOString().slice(0, 10) + '.txt'; a.click(); URL.revokeObjectURL(url);
-            retour('rHis', true, 'Export généré (' + (contenu ? contenu.split('\n').length : 0) + ' adresses).');
+            retour('rHis', true, T("ok.export", "Export généré ({n} adresses).", { n: contenu ? contenu.split('\n').length : 0 }));
         });
         $('plus').addEventListener('click', async () => {
             try {
                 const d = await lire('/history?limit=50&offset=' + HIST.length);
                 HIST = HIST.concat(Array.isArray(d.history) ? d.history : []); if (typeof d.total === 'number') HIST_TOTAL = d.total;
                 rendreHistorique(); rendreApercu(); annoncer();
-            } catch (e) { retour('rHis', false, 'Chargement impossible : ' + (e.statut ? 'HTTP ' + e.statut : 'serveur injoignable')); }
+            } catch (e) { retour('rHis', false, T("ko.chargement", "Chargement impossible : {d}", { d: e.statut ? 'HTTP ' + e.statut : T("serveur.injoignable_min", "serveur injoignable") })); }
         });
         [['addSrc', 'fSrc'], ['addBlq', 'fBlq'], ['addBl', 'fBl'], ['addImp', 'fImp']].forEach(([b, f]) => $(b).addEventListener('click', () => { $(f).hidden = !$(f).hidden; annoncer(); }));
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { $(b.dataset.ferme).hidden = true; annoncer(); }));
@@ -582,7 +585,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("ipblock") : Promise.resolve()).catch(() => {}).then(charger);
         // Pas d'actualisation onglet masqué, ni pendant une saisie, un réglage modifié ou une confirmation ouverte.
         function saisieOuverte() { return ['fSrc', 'fBlq', 'fBl', 'fImp'].some(f => !$(f).hidden); }
         setInterval(() => {

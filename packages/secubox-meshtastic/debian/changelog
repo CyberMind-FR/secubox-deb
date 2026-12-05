@@ -1,3 +1,10 @@
+secubox-meshtastic (0.6.1-1~trixie1) trixie; urgency=medium
+
+  * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
+    nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 11:31:25 +0100
+
 secubox-meshtastic (0.6.0-1~bookworm1) bookworm; urgency=medium
 
   * Page /meshtastic/ refaite au profil Aurora (#2612) : un seul fichier autonome, onglets Nœuds, Messages, Canaux, Écoute et Radio, carte SVG hors ligne à l'échelle avec graduations réelles, ?demo=1 (données fictives, actions inertes), ?embed=1, bandeau « session requise » sur 401 et 403, hauteur annoncée à l'hôte. Les trois écritures gardent exactement les mêmes routes, méthodes et corps : POST /send, POST /grid, POST /mode.

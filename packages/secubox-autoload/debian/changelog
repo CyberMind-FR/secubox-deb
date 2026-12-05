@@ -1,3 +1,10 @@
+secubox-autoload (0.9.4-1~trixie1) trixie; urgency=medium
+
+  * i18n : pages traduites en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
+    nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 11:51:17 +0100
+
 secubox-autoload (0.9.3-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-autoload.service lors d'une mise à

@@ -1,0 +1,8 @@
+{
+  "note.carte": "Star centred on this node: links go from this node to each peer (star topology). Green = recent handshake, red = peer without handshake, grey = liveness unknown.",
+  "carte.a": "Mesh map: this node in the centre, its peers around",
+  "t.services.t": "Directory catalogue services merged with local services.",
+  "t.services.s": "in the catalogue",
+  "catalogue_ko": "⚠ Directory catalogue unavailable — local services only",
+  "aucun_service": "No service in the catalogue"
+}

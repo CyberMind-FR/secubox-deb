@@ -1,0 +1,5 @@
+{
+  "f.sync": "Synchronisation",
+  "sync.en_cours": "Synchronisation in progress…",
+  "sync.ko": "Synchronisation failed: {m}"
+}

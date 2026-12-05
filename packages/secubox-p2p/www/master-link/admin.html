@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Administration du lien maître</title>
+    <title data-i18n="a.titre">SecuBox — Administration du lien maître</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -103,57 +104,57 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-                <div><h1>Lien maître</h1><small>Invitations, pairs et arborescence du maillage</small></div>
+                <div><h1 data-i18n="a.entete">Lien maître</h1><small data-i18n="a.sous_titre">Invitations, pairs et arborescence du maillage</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
         <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Rôle de ce nœud dans le lien maître (maître ou sous-maître)."><span class="l">Rôle</span><span class="v" id="tRole">—</span><span class="s">lien maître</span></div>
-            <div class="tuile cy" title="Profondeur de ce nœud dans la hiérarchie du maillage."><span class="l">Profondeur</span><span class="v" id="tProf">—</span><span class="s" id="sProf">sur —</span></div>
-            <div class="tuile ok" title="Demandes de jonction déjà approuvées."><span class="l">Pairs approuvés</span><span class="v" id="tAppr">—</span><span class="s">demandes approuvées</span></div>
-            <div class="tuile att" title="Demandes de jonction en attente d’approbation par l’administrateur."><span class="l">En attente</span><span class="v" id="tAtt">—</span><span class="s">demandes à valider</span></div>
-            <div class="tuile cy" title="Jetons d’invitation encore valides (non expirés, non utilisés)."><span class="l">Invitations actives</span><span class="v" id="tTok">—</span><span class="s">jetons valides</span></div>
+            <div class="tuile cy" title="Rôle de ce nœud dans le lien maître (maître ou sous-maître)." data-i18n-attr="title:a.t.role.t"><span class="l" data-i18n="role">Rôle</span><span class="v" id="tRole">—</span><span class="s" data-i18n="lien_maitre">lien maître</span></div>
+            <div class="tuile cy" title="Profondeur de ce nœud dans la hiérarchie du maillage." data-i18n-attr="title:a.t.prof.t"><span class="l" data-i18n="profondeur">Profondeur</span><span class="v" id="tProf">—</span><span class="s" id="sProf" data-i18n="j.sur_tiret">sur —</span></div>
+            <div class="tuile ok" title="Demandes de jonction déjà approuvées." data-i18n-attr="title:a.t.appr.t"><span class="l" data-i18n="a.t.appr">Pairs approuvés</span><span class="v" id="tAppr">—</span><span class="s" data-i18n="j.t.appr.s">demandes approuvées</span></div>
+            <div class="tuile att" title="Demandes de jonction en attente d’approbation par l’administrateur." data-i18n-attr="title:a.t.att.t"><span class="l" data-i18n="en_attente">En attente</span><span class="v" id="tAtt">—</span><span class="s" data-i18n="j.t.att.s">demandes à valider</span></div>
+            <div class="tuile cy" title="Jetons d’invitation encore valides (non expirés, non utilisés)." data-i18n-attr="title:a.t.tok.t"><span class="l" data-i18n="j.t.tok">Invitations actives</span><span class="v" id="tTok">—</span><span class="s" data-i18n="j.t.tok.s">jetons valides</span></div>
         </section>
 
-        <nav class="onglets" role="tablist" aria-label="Sections">
-            <button type="button" role="tab" data-onglet="vue" aria-selected="true">Vue d’ensemble</button>
-            <button type="button" role="tab" data-onglet="pairs" aria-selected="false">Pairs</button>
-            <button type="button" role="tab" data-onglet="arbre" aria-selected="false">Arborescence</button>
-            <button type="button" role="tab" data-onglet="inviter" aria-selected="false">Inviter</button>
+        <nav class="onglets" role="tablist" aria-label="Sections" data-i18n-attr="aria-label:a.sections">
+            <button type="button" role="tab" data-onglet="vue" aria-selected="true" data-i18n="a.o.vue">Vue d’ensemble</button>
+            <button type="button" role="tab" data-onglet="pairs" aria-selected="false" data-i18n="a.o.pairs">Pairs</button>
+            <button type="button" role="tab" data-onglet="arbre" aria-selected="false" data-i18n="a.o.arbre">Arborescence</button>
+            <button type="button" role="tab" data-onglet="inviter" aria-selected="false" data-i18n="a.o.inviter">Inviter</button>
         </nav>
 
-        <section class="pan tabs-c on" id="o-vue"><h3>Identité de ce nœud <i>lien maître</i></h3>
-            <dl class="kv"><dt>Empreinte</dt><dd class="mono empreinte" id="kFp">—</dd><dt>Nom d’hôte</dt><dd id="kNom">—</dd><dt>Rôle</dt><dd id="kRole">—</dd><dt>Profondeur</dt><dd id="kProf">—</dd><dt>Amont</dt><dd id="kAmont">—</dd><dt>Approbation</dt><dd id="kAuto">—</dd></dl>
+        <section class="pan tabs-c on" id="o-vue"><h3><span data-i18n="a.identite">Identité de ce nœud</span> <i data-i18n="lien_maitre">lien maître</i></h3>
+            <dl class="kv"><dt data-i18n="empreinte">Empreinte</dt><dd class="mono empreinte" id="kFp">—</dd><dt data-i18n="nom_hote">Nom d’hôte</dt><dd id="kNom">—</dd><dt data-i18n="role">Rôle</dt><dd id="kRole">—</dd><dt data-i18n="profondeur">Profondeur</dt><dd id="kProf">—</dd><dt data-i18n="amont">Amont</dt><dd id="kAmont">—</dd><dt data-i18n="approbation">Approbation</dt><dd id="kAuto">—</dd></dl>
         </section>
 
-        <section class="pan tabs-c" id="o-pairs"><h3>Demandes de jonction <i id="nPairs">—</i></h3>
+        <section class="pan tabs-c" id="o-pairs"><h3><span data-i18n="a.demandes">Demandes de jonction</span> <i id="nPairs">—</i></h3>
             <div id="rPairs" class="retour" hidden></div>
             <div id="confirm" class="conf" hidden>
                 <div id="confTexte"></div>
-                <div class="bout"><button class="btn prim" type="button" id="confOui">Confirmer</button><button class="btn" type="button" id="confNon">Annuler</button></div>
+                <div class="bout"><button class="btn prim" type="button" id="confOui" data-i18n="confirmer">Confirmer</button><button class="btn" type="button" id="confNon" data-i18n="annuler">Annuler</button></div>
             </div>
-            <div class="tab"><table><thead><tr><th>Empreinte</th><th>Nom d’hôte</th><th>Adresse</th><th>État</th><th>Date</th><th>Action</th></tr></thead><tbody id="bPairs"></tbody></table></div>
+            <div class="tab"><table><thead><tr><th data-i18n="empreinte">Empreinte</th><th data-i18n="nom_hote">Nom d’hôte</th><th data-i18n="adresse">Adresse</th><th data-i18n="etat">État</th><th data-i18n="date">Date</th><th data-i18n="action">Action</th></tr></thead><tbody id="bPairs"></tbody></table></div>
         </section>
 
-        <section class="pan tabs-c" id="o-arbre"><h3>Arborescence du maillage <i>ce nœud et ses pairs approuvés</i></h3>
+        <section class="pan tabs-c" id="o-arbre"><h3><span data-i18n="a.arbre">Arborescence du maillage</span> <i data-i18n="a.arbre.i">ce nœud et ses pairs approuvés</i></h3>
             <div class="arbre" id="arbre"><div class="vide">—</div></div>
-            <p class="note">L’API ne fournit pas l’état en ligne des nœuds ni les enfants des sous-maîtres : ils ne sont pas affichés.</p>
+            <p class="note" data-i18n="a.note_arbre">L’API ne fournit pas l’état en ligne des nœuds ni les enfants des sous-maîtres : ils ne sont pas affichés.</p>
         </section>
 
-        <section class="pan tabs-c" id="o-inviter"><h3>Générer une invitation <i>pour qu’un nouveau nœud rejoigne le maillage</i></h3>
+        <section class="pan tabs-c" id="o-inviter"><h3><span data-i18n="a.generer">Générer une invitation</span> <i data-i18n="a.generer.i">pour qu’un nouveau nœud rejoigne le maillage</i></h3>
             <div id="rInv" class="retour" hidden></div>
             <form class="saisie" id="fInv">
-                <label class="coche"><input type="checkbox" id="auto" checked> Approuver automatiquement</label>
-                <label>Durée de validité (secondes)<input type="number" id="ttl" value="3600" min="1" step="1"></label>
-                <div class="bout"><button class="btn prim" type="submit" id="btnInv">Générer le jeton d’invitation</button></div>
+                <label class="coche"><input type="checkbox" id="auto" checked> <span data-i18n="a.auto">Approuver automatiquement</span></label>
+                <label><span data-i18n="a.duree">Durée de validité (secondes)</span><input type="number" id="ttl" value="3600" min="1" step="1"></label>
+                <div class="bout"><button class="btn prim" type="submit" id="btnInv" data-i18n="a.generer_jeton">Générer le jeton d’invitation</button></div>
             </form>
             <div id="jeton" class="jeton" hidden></div>
-            <p class="note">Le jeton n’est affiché qu’ici, une fois, et n’est jamais conservé par la page. Quiconque le détient peut demander à rejoindre le maillage.</p>
+            <p class="note" data-i18n="a.note_jeton">Le jeton n’est affiché qu’ici, une fois, et n’est jamais conservé par la page. Quiconque le détient peut demander à rejoindre le maillage.</p>
         </section>
     </div></div></main>
 
@@ -163,6 +164,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/p2p/master-link';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         let ST = null, PAIRS = null, ARBRE = null, CONF = null, OCCUPE = false, ONGLET = 'vue';
 
@@ -182,10 +185,10 @@
         function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined && txt !== null) e.textContent = txt; return e; }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function pastille(statut) {
-            const s = statut === 'approved' ? ['ok', 'APPROUVÉ'] : statut === 'pending' ? ['att', 'EN ATTENTE'] : statut === 'rejected' ? ['hors', 'REFUSÉ'] : ['', statut ? String(statut).toUpperCase() : '—'];
+            const s = statut === 'approved' ? ['ok', T("j.approuve_pill", "APPROUVÉ")] : statut === 'pending' ? ['att', T("a.p.attente", "EN ATTENTE")] : statut === 'rejected' ? ['hors', T("a.p.refuse", "REFUSÉ")] : ['', statut ? String(statut).toUpperCase() : '—'];
             return el('span', 'pill ' + s[0], s[1]);
         }
-        function dateLisible(v) { if (!v) return '—'; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString('fr-FR'); }
+        function dateLisible(v) { if (!v) return '—'; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString(LOCALE()); }
 
         const DEMO_ST = { enabled: true, role: 'master', depth: 0, max_depth: 3, upstream: null, fingerprint: '4f9a1c7be2d08a35', hostname: 'maitre-demo',
                           auto_approve: false, peers: { pending: 1, approved: 2, rejected: 0, total: 3 }, active_tokens: 2 };
@@ -199,9 +202,9 @@
 
         function rendre() {
             const ok = !!ST, s = ST || {}, p = s.peers || {};
-            $('tRole').textContent = ok ? (s.role === 'master' ? 'Maître' : s.role === 'sub-master' ? 'Sous-maître' : tiret(s.role)) : '—';
+            $('tRole').textContent = ok ? (s.role === 'master' ? T("r.master", "Maître") : s.role === 'sub-master' ? T("r.sub-master", "Sous-maître") : tiret(s.role)) : '—';
             $('tProf').textContent = ok ? tiret(s.depth) : '—';
-            $('sProf').textContent = 'sur ' + (ok ? tiret(s.max_depth) : '—');
+            $('sProf').textContent = T("j.sur", "sur {n}", { n: ok ? tiret(s.max_depth) : '—' });
             $('tAppr').textContent = ok ? tiret(p.approved) : '—';
             $('tAtt').textContent = ok ? tiret(p.pending) : '—';
             $('tTok').textContent = ok ? tiret(s.active_tokens) : '—';
@@ -209,16 +212,16 @@
             $('kNom').textContent = ok ? tiret(s.hostname) : '—';
             $('kRole').textContent = ok ? tiret(s.role) : '—';
             $('kProf').textContent = ok ? tiret(s.depth) : '—';
-            $('kAmont').textContent = !ok ? '—' : (s.upstream ? String(s.upstream) : (s.role === 'master' ? 'aucun (maître racine)' : '—'));
-            $('kAuto').textContent = ok ? (s.auto_approve ? 'automatique' : 'par l’administrateur') : '—';
-            if (ok) { const e = $('etat'); e.className = 'actif' + (s.enabled === false ? ' hors' : ''); e.textContent = s.enabled === false ? 'MAÎTRE DÉSACTIVÉ' : 'MAÎTRE ACTIF'; }
+            $('kAmont').textContent = !ok ? '—' : (s.upstream ? String(s.upstream) : (s.role === 'master' ? T("a.aucun_racine", "aucun (maître racine)") : '—'));
+            $('kAuto').textContent = ok ? (s.auto_approve ? T("j.auto", "automatique") : T("j.par_admin", "par l’administrateur")) : '—';
+            if (ok) { const e = $('etat'); e.className = 'actif' + (s.enabled === false ? ' hors' : ''); e.textContent = s.enabled === false ? T("j.e.desactive", "MAÎTRE DÉSACTIVÉ") : T("a.e.actif", "MAÎTRE ACTIF"); }
             rendrePairs(); rendreArbre(); annoncer();
         }
 
         function rendrePairs() {
             const b = $('bPairs'); b.replaceChildren();
-            $('nPairs').textContent = PAIRS ? PAIRS.length + ' demande(s)' : '—';
-            if (!PAIRS || !PAIRS.length) { const tr = el('tr'), td = el('td', 'vide', PAIRS ? 'Aucune demande de jonction.' : '—'); td.colSpan = 6; tr.appendChild(td); b.appendChild(tr); return; }
+            $('nPairs').textContent = PAIRS ? T("a.n_demandes", "{n} demande(s)", { n: PAIRS.length }) : '—';
+            if (!PAIRS || !PAIRS.length) { const tr = el('tr'), td = el('td', 'vide', PAIRS ? T("a.aucune_demande", "Aucune demande de jonction.") : '—'); td.colSpan = 6; tr.appendChild(td); b.appendChild(tr); return; }
             PAIRS.forEach(p => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(p.fingerprint)));
@@ -228,7 +231,7 @@
                 tr.appendChild(el('td', '', dateLisible(p.approved_at || p.joined_at)));
                 const ta = el('td');
                 if (p.status === 'pending') {
-                    const bt = el('button', 'btn sm', 'Approuver'); bt.type = 'button';
+                    const bt = el('button', 'btn sm', T("a.approuver", "Approuver")); bt.type = 'button';
                     bt.addEventListener('click', () => demanderConfirmation(p));
                     ta.appendChild(bt);
                 } else ta.textContent = '—';
@@ -253,7 +256,7 @@
         }
 
         async function charger() {
-            $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = new Date().toLocaleTimeString(LOCALE());
             $('erreur').hidden = true;
             if (DEMO) { ST = DEMO_ST; PAIRS = DEMO_PAIRS; ARBRE = DEMO_ARBRE; $('demo').hidden = false; rendre(); return; }
             let session = false, echec = null;
@@ -262,29 +265,29 @@
             ST = s; PAIRS = p ? (p.peers || []) : null; ARBRE = t ? (t.tree || null) : null;
             $('session').hidden = !session;
             rendre();
-            if (session) { const e = $('etat'); e.className = 'actif att'; e.textContent = 'SESSION REQUISE'; }
-            else if (echec && !ST) { const e = $('etat'); e.className = 'actif hors'; e.textContent = 'NŒUD INJOIGNABLE'; const r = $('erreur'); r.hidden = false; r.textContent = 'Lecture impossible (' + echec.message + ').'; }
+            if (session) { const e = $('etat'); e.className = 'actif att'; e.textContent = T("e.session", "SESSION REQUISE"); }
+            else if (echec && !ST) { const e = $('etat'); e.className = 'actif hors'; e.textContent = T("a.e.injoignable", "NŒUD INJOIGNABLE"); const r = $('erreur'); r.hidden = false; r.textContent = T("a.lecture_ko", "Lecture impossible ({m}).", { m: echec.message }); }
         }
 
         // Approbation : confirmation intégrée (jamais de dialogue natif).
         function demanderConfirmation(p) {
             CONF = p;
-            $('confTexte').textContent = 'Approuver le nœud « ' + tiret(p.hostname) + ' » (empreinte ' + tiret(p.fingerprint) + ') ? Il recevra une identité WireGuard du maillage.';
+            $('confTexte').textContent = T("a.conf", "Approuver le nœud « {h} » (empreinte {f}) ? Il recevra une identité WireGuard du maillage.", { h: tiret(p.hostname), f: tiret(p.fingerprint) });
             $('confirm').hidden = false; $('confOui').focus(); annoncer();
         }
         function fermerConfirmation() { CONF = null; $('confirm').hidden = true; annoncer(); }
         $('confNon').addEventListener('click', fermerConfirmation);
         $('confOui').addEventListener('click', async () => {
             const p = CONF; if (!p) return;
-            if (DEMO) { fermerConfirmation(); retour('rPairs', false, 'Démonstration : action inerte.'); return; }
+            if (DEMO) { fermerConfirmation(); retour('rPairs', false, T("demo_inerte", "Démonstration : action inerte.")); return; }
             OCCUPE = true; $('confOui').disabled = true;
             try {
                 const d = await appel('/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fingerprint: p.fingerprint, action: 'approve' }) });
-                fermerConfirmation(); retour('rPairs', true, d.status === 'already_approved' ? 'Ce nœud était déjà approuvé.' : 'Nœud approuvé.');
+                fermerConfirmation(); retour('rPairs', true, d.status === 'already_approved' ? T("a.deja", "Ce nœud était déjà approuvé.") : T("a.approuve", "Nœud approuvé."));
                 await charger();
             } catch (e) {
                 fermerConfirmation();
-                if (e.session) { $('session').hidden = false; retour('rPairs', false, 'Session requise pour approuver.'); } else retour('rPairs', false, 'Échec : ' + e.message);
+                if (e.session) { $('session').hidden = false; retour('rPairs', false, T("a.session_appr", "Session requise pour approuver.")); } else retour('rPairs', false, T("echec", "Échec : {m}", { m: e.message }));
             }
             $('confOui').disabled = false; OCCUPE = false;
         });
@@ -293,28 +296,28 @@
         function ligne(titre, valeur) {
             const l = el('div', 'lig'); l.appendChild(el('b', '', titre));
             const v = el('div', 'val'); v.appendChild(el('code', 'mono', valeur));
-            const c = el('button', 'btn sm', 'Copier'); c.type = 'button';
-            c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(valeur); c.textContent = 'Copié'; } catch (e) { c.textContent = 'Copie impossible'; } });
+            const c = el('button', 'btn sm', T("a.copier", "Copier")); c.type = 'button';
+            c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(valeur); c.textContent = T("a.copie", "Copié"); } catch (e) { c.textContent = T("a.copie_ko", "Copie impossible"); } });
             v.appendChild(c); l.appendChild(v); return l;
         }
         $('fInv').addEventListener('submit', async ev => {
             ev.preventDefault();
             if (OCCUPE) return;
-            if (DEMO) { retour('rInv', false, 'Démonstration : action inerte.'); return; }
+            if (DEMO) { retour('rInv', false, T("demo_inerte", "Démonstration : action inerte.")); return; }
             const auto = $('auto').checked, ttl = parseInt($('ttl').value, 10) || 3600;
             OCCUPE = true; const btn = $('btnInv'); btn.disabled = true; $('jeton').hidden = true; $('jeton').replaceChildren();
             try {
                 const d = await appel('/invite-local?auto_approve=' + auto + '&ttl=' + ttl, { method: 'POST' });
-                if (!d.token) throw new Error('réponse sans jeton');
+                if (!d.token) throw new Error(T("a.sans_jeton", "réponse sans jeton"));
                 const j = $('jeton');
-                j.appendChild(ligne('Jeton', String(d.token)));
-                j.appendChild(ligne('Adresse de jonction', String(d.url || 'https://' + location.hostname + '/master-link/?token=' + d.token)));
-                j.appendChild(ligne('Commande', String(d.cli || 'sbx-mesh-join ' + location.hostname + ' ' + d.token)));
-                j.appendChild(el('div', 'note', 'Expire : ' + (d.expires_ts ? new Date(d.expires_ts * 1000).toLocaleString('fr-FR') : tiret(d.expires))));
-                j.hidden = false; retour('rInv', true, 'Jeton généré.');
+                j.appendChild(ligne(T("a.jeton", "Jeton"), String(d.token)));
+                j.appendChild(ligne(T("a.adresse_jonction", "Adresse de jonction"), String(d.url || 'https://' + location.hostname + '/master-link/?token=' + d.token)));
+                j.appendChild(ligne(T("a.commande", "Commande"), String(d.cli || 'sbx-mesh-join ' + location.hostname + ' ' + d.token)));
+                j.appendChild(el('div', 'note', T("a.expire", "Expire : {d}", { d: d.expires_ts ? new Date(d.expires_ts * 1000).toLocaleString(LOCALE()) : tiret(d.expires) })));
+                j.hidden = false; retour('rInv', true, T("a.jeton_genere", "Jeton généré."));
                 charger();
             } catch (e) {
-                if (e.session) { $('session').hidden = false; retour('rInv', false, 'Session requise pour générer une invitation.'); } else retour('rInv', false, 'Échec : ' + e.message);
+                if (e.session) { $('session').hidden = false; retour('rInv', false, T("a.session_inv", "Session requise pour générer une invitation.")); } else retour('rInv', false, T("echec", "Échec : {m}", { m: e.message }));
             }
             btn.disabled = false; OCCUPE = false; annoncer();
         });
@@ -334,7 +337,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("master-link")).catch(() => {}).then(() => charger());
         // Pas d'actualisation onglet masqué, en démonstration, pendant une saisie, une confirmation ou un envoi.
         setInterval(() => { if (document.hidden || DEMO || OCCUPE || CONF || (document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))) return; charger(); }, 30000);
     </script>

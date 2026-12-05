@@ -17,7 +17,7 @@ TERM = PAGES["eye-remote/terminal.html"].read_text(encoding="utf-8")
 @pytest.mark.parametrize("src", [IDX, TERM], ids=["index", "terminal"])
 def test_page_autonome_sans_dialogue_natif(src):
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in src
-    assert "<script src=" not in src                       # menu injecté dynamiquement, aucune dépendance
+    assert src.count("<script src=") == 1 and '<script src="/shared/i18n.js"></script>' in src   # menu injecté dynamiquement ; seule dépendance : i18n (#4340)
     assert "cdn.jsdelivr" not in src and "fonts.googleapis" not in src and "hybrid-dark" not in src and "crt-" not in src
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick="):
         assert interdit not in src

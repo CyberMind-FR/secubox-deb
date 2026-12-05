@@ -149,7 +149,7 @@ def test_donnees_d_api_jamais_interpretees_en_html(navigateur):
 
 def test_page_autonome_sans_dialogue_natif_ni_innerhtml():
     src = PAGE.read_text(encoding="utf-8")
-    assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in src and re.findall(r'<script src="([^"]+)"', src) == ["/shared/sidebar.js"]
+    assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in src and re.findall(r'<script src="([^"]+)"', src) == ["/shared/i18n.js", "/shared/sidebar.js"]
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "insertAdjacentHTML", "onclick="):
         assert interdit not in src, interdit
     assert "sbx_token" in src and "sbxVue" in src and "demo" in src

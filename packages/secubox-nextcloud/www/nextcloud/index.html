@@ -13,6 +13,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Nextcloud</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -95,107 +96,107 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5 4.25 4.25 0 0 1 17.5 18z"/></svg>
-                <div><h1>Nextcloud</h1><small id="sousTitre">Synchronisation de fichiers, agendas et contacts (LXC)</small></div>
+                <div><h1>Nextcloud</h1><small id="sousTitre" data-i18n="sous_titre">Synchronisation de fichiers, agendas et contacts (LXC)</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cEtat" title="État du conteneur LXC Nextcloud. Joignable : l’API juge la marche du conteneur par la réponse de son port."><span class="l">Conteneur</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">LXC</span></div>
-            <div class="tuile cy" title="Nombre de comptes Nextcloud, relevé par occ et gardé en cache par l’API (rafraîchi chaque minute). « — » si le conteneur est arrêté ou si le cache est encore froid."><span class="l">Comptes</span><span class="v" id="tComptes">—</span><span class="s">usagers Nextcloud</span></div>
-            <div class="tuile cy" title="Taille du volume de données, mesurée dans le conteneur par l’API toutes les 10 minutes (jamais à la demande). « — » tant qu’aucune mesure n’a abouti."><span class="l">Données</span><span class="v" id="tDonnees">—</span><span class="s" id="sDonnees">volume de données</span></div>
-            <div class="tuile cy" id="cStock" title="Part du disque occupée, même mesure que la tuile Données. « — » tant qu’aucune mesure n’a abouti."><span class="l">Stockage utilisé</span><span class="v" id="tStock">—</span><span class="s" id="sStock">du disque</span></div>
-            <div class="tuile cy" title="Version de Nextcloud relevée par occ (cache de l’API)."><span class="l">Version</span><span class="v" id="tVersion">—</span><span class="s" id="sUrl">&nbsp;</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" id="cEtat" title="État du conteneur LXC Nextcloud. Joignable : l’API juge la marche du conteneur par la réponse de son port." data-i18n-attr="title:tuile.etat.t"><span class="l" data-i18n="tuile.etat">Conteneur</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">LXC</span></div>
+            <div class="tuile cy" title="Nombre de comptes Nextcloud, relevé par occ et gardé en cache par l’API (rafraîchi chaque minute). « — » si le conteneur est arrêté ou si le cache est encore froid." data-i18n-attr="title:tuile.comptes.t"><span class="l" data-i18n="tuile.comptes">Comptes</span><span class="v" id="tComptes">—</span><span class="s" data-i18n="tuile.comptes.s">usagers Nextcloud</span></div>
+            <div class="tuile cy" title="Taille du volume de données, mesurée dans le conteneur par l’API toutes les 10 minutes (jamais à la demande). « — » tant qu’aucune mesure n’a abouti." data-i18n-attr="title:tuile.donnees.t"><span class="l" data-i18n="tuile.donnees">Données</span><span class="v" id="tDonnees">—</span><span class="s" id="sDonnees" data-i18n="tuile.donnees.s">volume de données</span></div>
+            <div class="tuile cy" id="cStock" title="Part du disque occupée, même mesure que la tuile Données. « — » tant qu’aucune mesure n’a abouti." data-i18n-attr="title:tuile.stock.t"><span class="l" data-i18n="tuile.stock">Stockage utilisé</span><span class="v" id="tStock">—</span><span class="s" id="sStock" data-i18n="tuile.stock.s">du disque</span></div>
+            <div class="tuile cy" title="Version de Nextcloud relevée par occ (cache de l’API)." data-i18n-attr="title:tuile.version.t"><span class="l" data-i18n="tuile.version">Version</span><span class="v" id="tVersion">—</span><span class="s" id="sUrl">&nbsp;</span></div>
         </section>
 
         <section class="grille">
-            <div class="pan"><h3>Conteneur</h3>
+            <div class="pan"><h3 data-i18n="tuile.etat">Conteneur</h3>
                 <div id="r-conteneur" class="retour" hidden></div>
                 <div id="z-conteneur"></div>
                 <div class="ligne">
-                    <button class="btn vert" id="bDemarrer" type="button" hidden>Démarrer</button>
-                    <button class="btn danger" id="bArreter" type="button" hidden>Arrêter</button>
-                    <button class="btn" id="bRedemarrer" type="button">Redémarrer le conteneur</button>
-                    <button class="btn prim" id="bInstaller" type="button" hidden>Installer Nextcloud</button>
+                    <button class="btn vert" id="bDemarrer" type="button" hidden data-i18n="bouton.demarrer">Démarrer</button>
+                    <button class="btn danger" id="bArreter" type="button" hidden data-i18n="bouton.arreter">Arrêter</button>
+                    <button class="btn" id="bRedemarrer" type="button" data-i18n="bouton.redemarrer">Redémarrer le conteneur</button>
+                    <button class="btn prim" id="bInstaller" type="button" hidden data-i18n="bouton.installer">Installer Nextcloud</button>
                 </div>
-                <p class="note">Arrêter ou redémarrer le conteneur coupe Nextcloud pour tous les usagers le temps de l’opération.</p>
+                <p class="note" data-i18n="conteneur.note">Arrêter ou redémarrer le conteneur coupe Nextcloud pour tous les usagers le temps de l’opération.</p>
             </div>
 
-            <div class="pan"><h3>Stockage <i id="nStock"></i></h3>
-                <div class="barre" title="Part du disque occupée"><i id="bStock" style="width:0%"></i></div>
-                <dl class="kv"><dt>Occupé</dt><dd id="kUsed">—</dd><dt>Total</dt><dd id="kTotal">—</dd><dt>Données</dt><dd id="kData">—</dd><dt>Mesuré</dt><dd id="kTs">—</dd></dl>
-                <p class="note">Mesure faite par l’API toutes les 10 minutes dans le conteneur ; cette page ne la déclenche jamais.</p>
+            <div class="pan"><h3><span data-i18n="stockage.titre">Stockage</span> <i id="nStock"></i></h3>
+                <div class="barre" title="Part du disque occupée" data-i18n-attr="title:stockage.barre"><i id="bStock" style="width:0%"></i></div>
+                <dl class="kv"><dt data-i18n="stockage.occupe">Occupé</dt><dd id="kUsed">—</dd><dt data-i18n="stockage.total">Total</dt><dd id="kTotal">—</dd><dt data-i18n="tuile.donnees">Données</dt><dd id="kData">—</dd><dt data-i18n="stockage.mesure">Mesuré</dt><dd id="kTs">—</dd></dl>
+                <p class="note" data-i18n="stockage.note">Mesure faite par l’API toutes les 10 minutes dans le conteneur ; cette page ne la déclenche jamais.</p>
             </div>
 
-            <div class="pan"><h3>Adresses de connexion</h3>
+            <div class="pan"><h3 data-i18n="conn.titre">Adresses de connexion</h3>
                 <div id="bConn" class="vide">—</div>
-                <div class="liens"><a id="lIos" class="btn sm" href="#" target="_blank" rel="noopener" hidden>Application iOS</a><a id="lAndroid" class="btn sm" href="#" target="_blank" rel="noopener" hidden>Application Android</a></div>
+                <div class="liens"><a id="lIos" class="btn sm" href="#" target="_blank" rel="noopener" hidden data-i18n="conn.ios">Application iOS</a><a id="lAndroid" class="btn sm" href="#" target="_blank" rel="noopener" hidden data-i18n="conn.android">Application Android</a></div>
             </div>
 
-            <div class="pan"><h3>Configuration</h3>
+            <div class="pan"><h3 data-i18n="config.titre">Configuration</h3>
                 <div id="r-config" class="retour" hidden></div>
                 <form class="saisie nu" id="fConfig" hidden>
-                    <label>Port HTTP<input name="http_port" type="number" min="1" max="65535"></label>
-                    <label>Domaine<input name="domain"></label>
-                    <label>Limite mémoire<input name="memory_limit"></label>
-                    <label>Envoi maximal<input name="upload_max"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Enregistrer</button></div>
+                    <label><span data-i18n="config.port">Port HTTP</span><input name="http_port" type="number" min="1" max="65535"></label>
+                    <label><span data-i18n="config.domaine">Domaine</span><input name="domain"></label>
+                    <label><span data-i18n="config.memoire">Limite mémoire</span><input name="memory_limit"></label>
+                    <label><span data-i18n="config.envoi">Envoi maximal</span><input name="upload_max"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.enregistrer">Enregistrer</button></div>
                 </form>
-                <dl class="kv" id="kConfig"><dt>Compte admin</dt><dd>—</dd></dl>
+                <dl class="kv" id="kConfig"><dt data-i18n="config.admin">Compte admin</dt><dd>—</dd></dl>
                 <p class="note" id="nConfig">—</p>
             </div>
 
-            <div class="pan large"><h3>Comptes <i id="nComptes"></i><button class="btn prim sm" id="addUser" type="button">+ Ajouter un compte</button></h3>
+            <div class="pan large"><h3><span data-i18n="tuile.comptes">Comptes</span> <i id="nComptes"></i><button class="btn prim sm" id="addUser" type="button" data-i18n="bouton.ajouter_compte">+ Ajouter un compte</button></h3>
                 <div id="r-comptes" class="retour" hidden></div>
                 <div id="z-comptes"></div>
                 <form class="saisie" id="fUser" hidden>
-                    <label>Identifiant<input name="uid" autocomplete="off" required></label>
-                    <label>Nom affiché (facultatif)<input name="display_name" autocomplete="off"></label>
-                    <label>Mot de passe<input name="password" type="password" autocomplete="new-password" required></label>
-                    <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fUser">Annuler</button></div>
+                    <label><span data-i18n="compte.uid">Identifiant</span><input name="uid" autocomplete="off" required></label>
+                    <label><span data-i18n="compte.nom">Nom affiché (facultatif)</span><input name="display_name" autocomplete="off"></label>
+                    <label><span data-i18n="compte.mdp">Mot de passe</span><input name="password" type="password" autocomplete="new-password" required></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.creer">Créer</button><button class="btn" type="button" data-ferme="fUser" data-i18n="annuler">Annuler</button></div>
                 </form>
                 <form class="saisie" id="fQuota" hidden>
-                    <label id="lQuota">Quota<input name="quota" autocomplete="off" placeholder="5GB, none ou default" required></label>
-                    <div class="bout"><button class="btn prim" type="submit">Appliquer</button><button class="btn" type="button" data-ferme="fQuota">Annuler</button></div>
+                    <label id="lQuota"><span data-i18n="col.quota">Quota</span><input name="quota" autocomplete="off" placeholder="5GB, none ou default" data-i18n-attr="placeholder:quota.ph" required></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.appliquer">Appliquer</button><button class="btn" type="button" data-ferme="fQuota" data-i18n="annuler">Annuler</button></div>
                 </form>
                 <form class="saisie" id="fMdp" hidden>
-                    <label id="lMdp">Nouveau mot de passe<input name="password" type="password" autocomplete="new-password" required></label>
-                    <div class="bout"><button class="btn prim" type="submit">Réinitialiser</button><button class="btn" type="button" data-ferme="fMdp">Annuler</button></div>
+                    <label id="lMdp"><span data-i18n="mdp.nouveau">Nouveau mot de passe</span><input name="password" type="password" autocomplete="new-password" required></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.reinitialiser">Réinitialiser</button><button class="btn" type="button" data-ferme="fMdp" data-i18n="annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Compte</th><th>Nom</th><th>État</th><th>Quota</th><th>Actions</th></tr></thead><tbody id="bComptes"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.compte">Compte</th><th data-i18n="col.nom">Nom</th><th data-i18n="col.etat">État</th><th data-i18n="col.quota">Quota</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bComptes"></tbody></table></div></div>
 
-            <div class="pan large"><h3>Sauvegardes <i id="nSauv"></i><button class="btn prim sm" id="bSauvegarder" type="button">Créer une sauvegarde</button></h3>
+            <div class="pan large"><h3><span data-i18n="sauv.titre">Sauvegardes</span> <i id="nSauv"></i><button class="btn prim sm" id="bSauvegarder" type="button" data-i18n="bouton.sauvegarder">Créer une sauvegarde</button></h3>
                 <div id="r-sauv" class="retour" hidden></div>
                 <div id="z-sauv"></div>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Taille</th><th>Date</th><th>Actions</th></tr></thead><tbody id="bSauv"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.taille">Taille</th><th data-i18n="col.date">Date</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bSauv"></tbody></table></div></div>
 
-            <div class="pan"><h3>Journal d’installation</h3>
-                <div class="ligne"><label class="lib" for="nbLignes">Lignes</label>
+            <div class="pan"><h3 data-i18n="journal.titre">Journal d’installation</h3>
+                <div class="ligne"><label class="lib" for="nbLignes" data-i18n="journal.lignes">Lignes</label>
                     <select id="nbLignes" class="champ" style="width:auto;flex:0 0 auto"><option value="50">50</option><option value="100" selected>100</option><option value="300">300</option><option value="1000">1000</option></select>
-                    <button class="btn sm" id="bJournal" type="button">Actualiser</button></div>
+                    <button class="btn sm" id="bJournal" type="button" data-i18n="bouton.actualiser_court">Actualiser</button></div>
                 <pre class="sortie" id="sJournal">—</pre>
-                <p class="note">L’API ne fournit que le journal d’installation du conteneur, pas les journaux d’exécution de Nextcloud.</p>
+                <p class="note" data-i18n="journal.note">L’API ne fournit que le journal d’installation du conteneur, pas les journaux d’exécution de Nextcloud.</p>
             </div>
 
-            <div class="pan"><h3>Console occ</h3>
+            <div class="pan"><h3 data-i18n="occ.titre">Console occ</h3>
                 <div id="r-occ" class="retour" hidden></div>
                 <div id="z-occ"></div>
                 <form class="ligne" id="fOcc">
-                    <input class="champ" id="cmdOcc" autocomplete="off" placeholder="status, config:list, files:scan --all" aria-label="Commande occ">
-                    <button class="btn prim" type="submit">Exécuter</button>
+                    <input class="champ" id="cmdOcc" autocomplete="off" placeholder="status, config:list, files:scan --all" aria-label="Commande occ" data-i18n-attr="aria-label:occ.aria">
+                    <button class="btn prim" type="submit" data-i18n="bouton.executer">Exécuter</button>
                 </form>
                 <pre class="sortie" id="sOcc">—</pre>
-                <p class="note">Chaque exécution demande une confirmation. Les commandes qui coupent ou effacent (mode maintenance, suppression…) demandent de saisir « occ ».</p>
+                <p class="note" data-i18n="occ.note">Chaque exécution demande une confirmation. Les commandes qui coupent ou effacent (mode maintenance, suppression…) demandent de saisir « occ ».</p>
             </div>
 
-            <div class="pan large dang"><h3>Zone dangereuse</h3>
+            <div class="pan large dang"><h3 data-i18n="danger.titre">Zone dangereuse</h3>
                 <div id="r-danger" class="retour" hidden></div>
                 <div id="z-danger"></div>
-                <div class="ligne"><button class="btn danger" id="bDesinstaller" type="button">Désinstaller</button></div>
-                <p class="note">Désinstaller supprime le conteneur ; les données sur le disque sont conservées. Il faut saisir « nextcloud » pour confirmer.</p>
+                <div class="ligne"><button class="btn danger" id="bDesinstaller" type="button" data-i18n="bouton.desinstaller">Désinstaller</button></div>
+                <p class="note" data-i18n="danger.note">Désinstaller supprime le conteneur ; les données sur le disque sont conservées. Il faut saisir « nextcloud » pour confirmer.</p>
             </div>
         </section>
     </div></div></main>
@@ -206,6 +207,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/nextcloud';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -226,16 +229,16 @@
         }
         // Accès unique à l'API : ne lève jamais. En démonstration, toute écriture est inerte.
         async function api(path, opts = {}) {
-            if (DEMO && (opts.method || 'GET') !== 'GET') return { __error: 'Démonstration : action inerte.', __demo: true };
+            if (DEMO && (opts.method || 'GET') !== 'GET') return { __error: T("demo.inerte", "Démonstration : action inerte."), __demo: true };
             try {
                 const res = await fetch(API + path, { ...opts, credentials: 'same-origin', cache: 'no-store', headers: entetes(opts.body !== undefined) });
-                if (res.status === 401 || res.status === 403) { SESSION_KO = true; return { __error: 'Session requise.', __statut: res.status }; }
+                if (res.status === 401 || res.status === 403) { SESSION_KO = true; return { __error: T("session.requise", "Session requise."), __statut: res.status }; }
                 const type = res.headers.get('content-type') || '';
                 const corps = type.includes('json') ? await res.json() : await res.text();
                 if (!res.ok) return { __error: texteErreur(corps, res.status), __statut: res.status };
                 return corps;
             } catch (e) {
-                return { __error: 'Serveur injoignable.' };
+                return { __error: T("serveur.injoignable", "Serveur injoignable.") };
             }
         }
         const echec = r => !r || r.__error;
@@ -243,7 +246,7 @@
         function retour(zone, ok, msg) { const r = $('r-' + zone); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function bilan(zone, r, msgOk, msgKo) {
             if (!echec(r)) { retour(zone, true, msgOk); return true; }
-            retour(zone, false, (r && r.__demo) ? r.__error : msgKo + ' : ' + ((r && r.__error) || 'échec') + '.');
+            retour(zone, false, (r && r.__demo) ? r.__error : T("bilan.ko", "{quoi} : {erreur}.", { quoi: msgKo, erreur: (r && r.__error) || T("echec", "échec") }));
             return false;
         }
         function quand(ts) {
@@ -252,9 +255,9 @@
             const d = new Date(n < 1e12 ? n * 1000 : n);
             if (isNaN(d)) return '—';
             const s = Math.round((Date.now() - d.getTime()) / 1000);
-            if (s >= 0 && s < 90) return 'il y a ' + s + ' s';
-            if (s >= 0 && s < 5400) return 'il y a ' + Math.round(s / 60) + ' min';
-            return d.toLocaleString('fr-FR');
+            if (s >= 0 && s < 90) return T("age.s", "il y a {n} s", { n: s });
+            if (s >= 0 && s < 5400) return T("age.min", "il y a {n} min", { n: Math.round(s / 60) });
+            return d.toLocaleString(LOCALE());
         }
 
         // ----- Confirmation intégrée : jamais de dialogue natif -----
@@ -266,13 +269,13 @@
             b.appendChild(el('p', null, o.texte));
             let champ = null;
             if (o.mot) {
-                const l = el('label', null, 'Saisir « ' + o.mot + ' » pour confirmer');
-                champ = el('input', 'champ'); champ.autocomplete = 'off'; champ.setAttribute('aria-label', 'Confirmation : saisir ' + o.mot);
+                const l = el('label', null, T("conf.saisir", "Saisir « {mot} » pour confirmer", { mot: o.mot }));
+                champ = el('input', 'champ'); champ.autocomplete = 'off'; champ.setAttribute('aria-label', T("conf.aria", "Confirmation : saisir {mot}", { mot: o.mot }));
                 l.appendChild(champ); b.appendChild(l);
             }
             const bout = el('div', 'bout');
-            const ok = el('button', 'btn ' + (o.danger ? 'danger' : 'prim'), 'Confirmer'); ok.type = 'button';
-            const non = el('button', 'btn', 'Annuler'); non.type = 'button';
+            const ok = el('button', 'btn ' + (o.danger ? 'danger' : 'prim'), T("confirmer", "Confirmer")); ok.type = 'button';
+            const non = el('button', 'btn', T("annuler", "Annuler")); non.type = 'button';
             if (champ) { ok.disabled = true; champ.addEventListener('input', () => { ok.disabled = champ.value !== o.mot; }); }
             ok.addEventListener('click', async () => { if (champ && champ.value !== o.mot) return; annule(); await o.action(); });
             non.addEventListener('click', annule);
@@ -290,27 +293,27 @@
             const pose = (cls, txt) => { pastille.className = 'actif ' + cls; pastille.textContent = txt; };
             const tuile = $('cEtat');
             if (!s) {
-                pose(SESSION_KO ? 'neutre' : 'hors', SESSION_KO ? 'SESSION REQUISE' : 'INDISPONIBLE');
+                pose(SESSION_KO ? 'neutre' : 'hors', SESSION_KO ? T("etat.session", "SESSION REQUISE") : T("etat.indisponible", "INDISPONIBLE"));
                 tuile.className = 'tuile cy'; $('tEtat').textContent = '—'; $('sEtat').textContent = 'LXC';
                 $('tComptes').textContent = '—'; $('tVersion').textContent = '—'; $('sUrl').textContent = ' ';
-                $('sousTitre').textContent = 'Synchronisation de fichiers, agendas et contacts (LXC)';
+                $('sousTitre').textContent = T("sous_titre", "Synchronisation de fichiers, agendas et contacts (LXC)");
                 for (const id of ['bDemarrer', 'bArreter', 'bInstaller']) $(id).hidden = true;
                 return;
             }
-            let lib = 'NON INSTALLÉ', cls = 'neutre', tc = 'cy';
-            if (s.installed && s.running && s.reachable) { lib = 'EN MARCHE'; cls = ''; tc = 'ok'; }
-            else if (s.installed && s.running) { lib = 'EN MARCHE (INJOIGNABLE)'; cls = 'att'; tc = 'att'; }
-            else if (s.installed) { lib = 'ARRÊTÉ'; cls = 'hors'; tc = 'hors'; }
+            let lib = T("etat.non_installe", "NON INSTALLÉ"), cls = 'neutre', tc = 'cy';
+            if (s.installed && s.running && s.reachable) { lib = T("etat.marche", "EN MARCHE"); cls = ''; tc = 'ok'; }
+            else if (s.installed && s.running) { lib = T("etat.injoignable", "EN MARCHE (INJOIGNABLE)"); cls = 'att'; tc = 'att'; }
+            else if (s.installed) { lib = T("etat.arrete", "ARRÊTÉ"); cls = 'hors'; tc = 'hors'; }
             pose(cls, lib);
-            tuile.className = 'tuile ' + tc; $('tEtat').textContent = s.installed ? (s.running ? (s.reachable ? 'En marche' : 'Injoignable') : 'Arrêté') : 'Absent';
-            $('sEtat').textContent = s.installed ? 'LXC installé' : 'LXC non installé';
+            tuile.className = 'tuile ' + tc; $('tEtat').textContent = s.installed ? (s.running ? (s.reachable ? T("tuile.marche", "En marche") : T("tuile.injoignable", "Injoignable")) : T("tuile.arrete", "Arrêté")) : T("tuile.absent", "Absent");
+            $('sEtat').textContent = s.installed ? T("lxc.installe", "LXC installé") : T("lxc.non_installe", "LXC non installé");
             // Le cache de l'API vaut 0 et « » quand il est froid ou que le conteneur est arrêté : ce n'est pas une mesure.
             const mesure = !!(s.running && s.version);
             $('tComptes').textContent = mesure && s.user_count != null ? String(s.user_count) : '—';
             $('tVersion').textContent = tiret(s.version);
             const url = /^https?:\/\//i.test(s.web_url || '') ? s.web_url : '';
             $('sUrl').textContent = url || ' ';
-            $('sousTitre').textContent = url ? url : 'Synchronisation de fichiers, agendas et contacts (LXC)';
+            $('sousTitre').textContent = url ? url : T("sous_titre", "Synchronisation de fichiers, agendas et contacts (LXC)");
             $('bInstaller').hidden = !!s.installed;
             $('bDemarrer').hidden = !(s.installed && !s.running);
             $('bArreter').hidden = !s.running;
@@ -326,7 +329,7 @@
             const mesure = !!(d && Number(d.ts) > 0);
             const pct = mesure ? Math.max(0, Math.min(100, parseInt(d.used_pct, 10) || 0)) : null;
             $('tDonnees').textContent = mesure ? tiret(d.data) : '—';
-            $('sDonnees').textContent = mesure ? 'volume de données' : (d ? 'pas encore mesuré' : 'volume de données');
+            $('sDonnees').textContent = mesure ? T("tuile.donnees.s", "volume de données") : (d ? T("non_mesure", "pas encore mesuré") : T("tuile.donnees.s", "volume de données"));
             $('tStock').textContent = pct === null ? '—' : pct + ' %';
             $('cStock').className = 'tuile ' + (pct === null ? 'cy' : pct >= 90 ? 'hors' : pct >= 75 ? 'att' : 'ok');
             const b = $('bStock'); b.style.width = (pct || 0) + '%'; b.className = pct === null ? '' : pct >= 90 ? 'hors' : pct >= 75 ? 'att' : '';
@@ -334,7 +337,7 @@
             $('kTotal').textContent = mesure ? tiret(d.total) : '—';
             $('kData').textContent = mesure ? tiret(d.data) : '—';
             $('kTs').textContent = mesure ? quand(d.ts) : '—';
-            $('nStock').textContent = pct === null ? '' : pct + ' % occupé';
+            $('nStock').textContent = pct === null ? '' : T("stockage.pct", "{n} % occupé", { n: pct });
         }
         async function loadStorage() {
             const d = DEMO ? DEMO_STORAGE : await api('/storage');
@@ -348,19 +351,19 @@
             ios_app: 'https://apps.apple.com/app/nextcloud/id1125420102', android_app: 'https://play.google.com/store/apps/details?id=com.nextcloud.client' };
         function copie(texte) {
             if (!texte) return;
-            const ok = () => retour('conteneur', true, 'Adresse copiée.'), ko = () => retour('conteneur', false, 'Copie impossible dans ce navigateur.');
+            const ok = () => retour('conteneur', true, T("copie.ok", "Adresse copiée.")), ko = () => retour('conteneur', false, T("copie.ko", "Copie impossible dans ce navigateur."));
             try { navigator.clipboard.writeText(texte).then(ok).catch(ko); } catch (e) { ko(); }
         }
         function lienApp(id, url) { const a = $(id); const bon = /^https:\/\//i.test(url || ''); a.hidden = !bon; a.href = bon ? url : '#'; }
         async function loadConnections() {
             const c = DEMO ? DEMO_CONN : await api('/connections');
             const z = $('bConn'); z.textContent = '';
-            if (echec(c)) { z.className = 'vide'; z.textContent = SESSION_KO ? '—' : 'Adresses indisponibles.'; lienApp('lIos', ''); lienApp('lAndroid', ''); return; }
+            if (echec(c)) { z.className = 'vide'; z.textContent = SESSION_KO ? '—' : T("conn.indispo", "Adresses indisponibles."); lienApp('lIos', ''); lienApp('lAndroid', ''); return; }
             z.className = '';
-            [['Web / Bureau', c.base_url || c.desktop_url], ['WebDAV', c.webdav], ['CalDAV', c.caldav], ['CardDAV', c.carddav], ['DAVx5', c.davx5_url]].forEach(([nom, url]) => {
+            [[T("conn.web", "Web / Bureau"), c.base_url || c.desktop_url], ['WebDAV', c.webdav], ['CalDAV', c.caldav], ['CardDAV', c.carddav], ['DAVx5', c.davx5_url]].forEach(([nom, url]) => {
                 z.appendChild(el('div', 'lib', nom));
                 const l = el('div', 'url'); l.appendChild(el('span', 'mono', tiret(url)));
-                const b = el('button', 'btn sm', 'Copier'); b.type = 'button'; b.addEventListener('click', () => copie(url)); l.appendChild(b);
+                const b = el('button', 'btn sm', T("bouton.copier", "Copier")); b.type = 'button'; b.addEventListener('click', () => copie(url)); l.appendChild(b);
                 z.appendChild(l);
             });
             lienApp('lIos', c.ios_app); lienApp('lAndroid', c.android_app);
@@ -376,22 +379,22 @@
         function ouvreForm(id) { for (const f of ['fUser', 'fQuota', 'fMdp']) $(f).hidden = f !== id; annule(); annoncer(); }
         function rendComptes() {
             const tb = $('bComptes'); tb.textContent = '';
-            $('nComptes').textContent = COMPTES === null ? '' : COMPTES.length + ' compte' + (COMPTES.length > 1 ? 's' : '');
-            if (COMPTES === null) { const tr = el('tr'), td = el('td', 'vide', SESSION_KO ? '—' : 'Liste indisponible.'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
-            if (!COMPTES.length) { const tr = el('tr'), td = el('td', 'vide', 'Aucun compte (ou conteneur arrêté).'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nComptes').textContent = COMPTES === null ? '' : (COMPTES.length > 1 ? T("comptes.n", "{n} comptes", { n: COMPTES.length }) : T("comptes.n1", "{n} compte", { n: COMPTES.length }));
+            if (COMPTES === null) { const tr = el('tr'), td = el('td', 'vide', SESSION_KO ? '—' : T("liste.indispo", "Liste indisponible.")); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!COMPTES.length) { const tr = el('tr'), td = el('td', 'vide', T("comptes.aucun", "Aucun compte (ou conteneur arrêté).")); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             COMPTES.forEach(u => {
                 const tr = el('tr');
                 tr.appendChild(el('td', null, u.uid)); tr.children[0].style.fontWeight = '700';
                 tr.appendChild(el('td', null, tiret(u.displayname)));
-                const te = el('td'); te.appendChild(el('span', 'pill ' + (u.enabled === false ? 'hors' : 'ok'), u.enabled === false ? 'DÉSACTIVÉ' : 'ACTIF')); tr.appendChild(te);
-                tr.appendChild(el('td', null, u.quota || 'défaut'));
+                const te = el('td'); te.appendChild(el('span', 'pill ' + (u.enabled === false ? 'hors' : 'ok'), u.enabled === false ? T("pill.desactive", "DÉSACTIVÉ") : T("pill.actif", "ACTIF"))); tr.appendChild(te);
+                tr.appendChild(el('td', null, u.quota || T("quota.defaut", "défaut")));
                 const ta = el('td', 'act'), g = el('div', 'grp');
                 const btn = (txt, cls, f) => { const b = el('button', 'btn sm ' + cls, txt); b.type = 'button'; b.addEventListener('click', f); g.appendChild(b); };
-                if (u.enabled === false) btn('Activer', '', () => userOp(u.uid, 'enable'));
-                else btn('Désactiver', '', () => demande('z-comptes', { texte: 'Désactiver le compte ' + u.uid + ' ? Il ne pourra plus se connecter.', action: () => userOp(u.uid, 'disable') }));
-                btn('Quota', '', () => { ouvreForm('fQuota'); $('fQuota').dataset.uid = u.uid; $('lQuota').firstChild.textContent = 'Quota de ' + u.uid; $('fQuota').quota.value = u.quota || 'default'; $('fQuota').quota.focus(); });
-                btn('Mot de passe', '', () => { ouvreForm('fMdp'); $('fMdp').dataset.uid = u.uid; $('lMdp').firstChild.textContent = 'Nouveau mot de passe de ' + u.uid; $('fMdp').password.focus(); });
-                btn('Supprimer', 'danger', () => demande('z-comptes', { texte: 'Supprimer définitivement le compte ' + u.uid + ' et ses fichiers ?', mot: u.uid, danger: true, action: () => userDelete(u.uid) }));
+                if (u.enabled === false) btn(T("bouton.activer", "Activer"), '', () => userOp(u.uid, 'enable'));
+                else btn(T("bouton.desactiver", "Désactiver"), '', () => demande('z-comptes', { texte: T("conf.desactiver", "Désactiver le compte {uid} ? Il ne pourra plus se connecter.", { uid: u.uid }), action: () => userOp(u.uid, 'disable') }));
+                btn(T("col.quota", "Quota"), '', () => { ouvreForm('fQuota'); $('fQuota').dataset.uid = u.uid; $('lQuota').firstChild.textContent = T("quota.de", "Quota de {uid}", { uid: u.uid }); $('fQuota').quota.value = u.quota || 'default'; $('fQuota').quota.focus(); });
+                btn(T("compte.mdp", "Mot de passe"), '', () => { ouvreForm('fMdp'); $('fMdp').dataset.uid = u.uid; $('lMdp').firstChild.textContent = T("mdp.de", "Nouveau mot de passe de {uid}", { uid: u.uid }); $('fMdp').password.focus(); });
+                btn(T("bouton.supprimer", "Supprimer"), 'danger', () => demande('z-comptes', { texte: T("conf.supprimer_compte", "Supprimer définitivement le compte {uid} et ses fichiers ?", { uid: u.uid }), mot: u.uid, danger: true, action: () => userDelete(u.uid) }));
                 ta.appendChild(g); tr.appendChild(ta); tb.appendChild(tr);
             });
         }
@@ -402,43 +405,43 @@
         }
         async function addUser(f) {
             const uid = f.uid.value.trim(), dn = f.display_name.value.trim(), pw = f.password.value;
-            if (!uid || !pw) { retour('comptes', false, 'Identifiant et mot de passe obligatoires.'); return; }
+            if (!uid || !pw) { retour('comptes', false, T("compte.obligatoires", "Identifiant et mot de passe obligatoires.")); return; }
             const r = await api('/user', { method: 'POST', body: JSON.stringify({ uid, display_name: dn, password: pw }) });
             f.password.value = '';
-            if (bilan('comptes', r, 'Compte créé.', 'Création impossible')) { f.reset(); f.hidden = true; loadUsers(); }
+            if (bilan('comptes', r, T("ok.cree", "Compte créé."), T("ko.creation", "Création impossible"))) { f.reset(); f.hidden = true; loadUsers(); }
         }
         async function userOp(uid, op) {
             const r = await api('/user/' + encodeURIComponent(uid) + '/' + op, { method: 'POST' });
-            if (bilan('comptes', r, op === 'enable' ? 'Compte activé.' : 'Compte désactivé.', 'Opération impossible')) loadUsers();
+            if (bilan('comptes', r, op === 'enable' ? T("ok.active", "Compte activé.") : T("ok.desactive", "Compte désactivé."), T("ko.operation", "Opération impossible"))) loadUsers();
         }
         async function userQuota(uid, quota) {
             const r = await api('/user/' + encodeURIComponent(uid) + '/quota', { method: 'POST', body: JSON.stringify({ quota }) });
-            if (bilan('comptes', r, 'Quota appliqué.', 'Quota refusé')) { $('fQuota').hidden = true; loadUsers(); }
+            if (bilan('comptes', r, T("ok.quota", "Quota appliqué."), T("ko.quota", "Quota refusé"))) { $('fQuota').hidden = true; loadUsers(); }
         }
         async function userReset(uid, pw) {
             const r = await api('/user/password', { method: 'POST', body: JSON.stringify({ uid, password: pw }) });
-            bilan('comptes', r, 'Mot de passe réinitialisé.', 'Réinitialisation impossible');
+            bilan('comptes', r, T("ok.mdp", "Mot de passe réinitialisé."), T("ko.mdp", "Réinitialisation impossible"));
         }
         async function userDelete(uid) {
             const r = await api('/user/' + encodeURIComponent(uid), { method: 'DELETE' });
-            if (bilan('comptes', r, 'Compte supprimé.', 'Suppression impossible')) loadUsers();
+            if (bilan('comptes', r, T("ok.supprime", "Compte supprimé."), T("ko.suppression", "Suppression impossible"))) loadUsers();
         }
 
         // ----- Sauvegardes -----
         const DEMO_BACKUPS = { backups: [{ name: '20261012-0300', size: '1840M', timestamp: Math.floor(Date.now() / 1000) - 90000 }, { name: '20261005-0300', size: '1795M', timestamp: Math.floor(Date.now() / 1000) - 700000 }] };
         function rendSauv(list) {
             const tb = $('bSauv'); tb.textContent = '';
-            $('nSauv').textContent = list === null ? '' : list.length + ' sauvegarde' + (list.length > 1 ? 's' : '');
-            if (list === null || !list.length) { const tr = el('tr'), td = el('td', 'vide', list === null ? (SESSION_KO ? '—' : 'Liste indisponible.') : 'Aucune sauvegarde.'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nSauv').textContent = list === null ? '' : (list.length > 1 ? T("sauv.n", "{n} sauvegardes", { n: list.length }) : T("sauv.n1", "{n} sauvegarde", { n: list.length }));
+            if (list === null || !list.length) { const tr = el('tr'), td = el('td', 'vide', list === null ? (SESSION_KO ? '—' : T("liste.indispo", "Liste indisponible.")) : T("sauv.aucune", "Aucune sauvegarde.")); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
             list.forEach(b => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', b.name)); tr.appendChild(el('td', null, tiret(b.size)));
-                tr.appendChild(el('td', null, b.timestamp ? new Date(b.timestamp * 1000).toLocaleString('fr-FR') : '—'));
+                tr.appendChild(el('td', null, b.timestamp ? new Date(b.timestamp * 1000).toLocaleString(LOCALE()) : '—'));
                 const ta = el('td', 'act'), g = el('div', 'grp');
-                const r = el('button', 'btn sm', 'Restaurer'); r.type = 'button';
-                r.addEventListener('click', () => demande('z-sauv', { texte: 'Restaurer la sauvegarde ' + b.name + ' ? Les données actuelles seront remplacées.', mot: b.name, danger: true, action: () => restoreBackup(b.name) }));
-                const s = el('button', 'btn sm danger', 'Supprimer'); s.type = 'button';
-                s.addEventListener('click', () => demande('z-sauv', { texte: 'Supprimer définitivement la sauvegarde ' + b.name + ' ?', mot: b.name, danger: true, action: () => deleteBackup(b.name) }));
+                const r = el('button', 'btn sm', T("bouton.restaurer", "Restaurer")); r.type = 'button';
+                r.addEventListener('click', () => demande('z-sauv', { texte: T("conf.restaurer", "Restaurer la sauvegarde {nom} ? Les données actuelles seront remplacées.", { nom: b.name }), mot: b.name, danger: true, action: () => restoreBackup(b.name) }));
+                const s = el('button', 'btn sm danger', T("bouton.supprimer", "Supprimer")); s.type = 'button';
+                s.addEventListener('click', () => demande('z-sauv', { texte: T("conf.supprimer_sauv", "Supprimer définitivement la sauvegarde {nom} ?", { nom: b.name }), mot: b.name, danger: true, action: () => deleteBackup(b.name) }));
                 g.append(r, s); ta.appendChild(g); tr.appendChild(ta); tb.appendChild(tr);
             });
         }
@@ -448,34 +451,34 @@
         }
         async function createBackup() {
             const r = await api('/backup', { method: 'POST' });
-            if (bilan('sauv', r, 'Sauvegarde créée.', 'Sauvegarde impossible')) loadBackups();
+            if (bilan('sauv', r, T("ok.sauv", "Sauvegarde créée."), T("ko.sauv", "Sauvegarde impossible"))) loadBackups();
         }
         async function deleteBackup(name) {
             const r = await api('/backup/' + encodeURIComponent(name), { method: 'DELETE' });
-            if (bilan('sauv', r, 'Sauvegarde supprimée.', 'Suppression impossible')) loadBackups();
+            if (bilan('sauv', r, T("ok.sauv_suppr", "Sauvegarde supprimée."), T("ko.suppression", "Suppression impossible"))) loadBackups();
         }
         async function restoreBackup(name) {
             const r = await api('/restore/' + encodeURIComponent(name), { method: 'POST' });
-            bilan('sauv', r, 'Restauration lancée en arrière-plan.', 'Restauration impossible');
+            bilan('sauv', r, T("ok.restauration", "Restauration lancée en arrière-plan."), T("ko.restauration", "Restauration impossible"));
         }
 
         // ----- Journal d'installation, console occ -----
         async function loadLogs() {
             const p = $('sJournal');
             const n = parseInt($('nbLignes').value, 10) || 100;
-            if (DEMO) { p.textContent = '[2026-10-12 03:00:01] Démonstration : journal fictif.\n[2026-10-12 03:00:02] Conteneur nextcloud démarré.'; return; }
+            if (DEMO) { p.textContent = T("journal.demo", "[2026-10-12 03:00:01] Démonstration : journal fictif.\n[2026-10-12 03:00:02] Conteneur nextcloud démarré."); return; }
             const d = await api('/logs?lines=' + n);
-            if (echec(d)) { p.textContent = SESSION_KO ? '—' : 'Journal indisponible.'; return; }
+            if (echec(d)) { p.textContent = SESSION_KO ? '—' : T("journal.indispo", "Journal indisponible."); return; }
             const lignes = Array.isArray(d.logs) ? d.logs.filter(x => x !== '') : [];
-            p.textContent = lignes.length ? lignes.join('\n') : 'Aucune ligne.';
+            p.textContent = lignes.length ? lignes.join('\n') : T("journal.aucune", "Aucune ligne.");
         }
         const OCC_GRAVE = /maintenance|delete|remove|reset|uninstall|encryption|db:|repair|--all|disable/i;
         async function runOcc(cmd) {
-            const sortie = $('sOcc'); sortie.textContent = 'Exécution…';
+            const sortie = $('sOcc'); sortie.textContent = T("occ.execution", "Exécution…");
             const r = await api('/occ', { method: 'POST', body: JSON.stringify({ command: cmd }) });
-            if (echec(r)) { sortie.textContent = '—'; bilan('occ', r, '', 'Commande refusée'); return; }
-            sortie.textContent = r.output || '(aucune sortie)';
-            retour('occ', true, 'Commande exécutée.');
+            if (echec(r)) { sortie.textContent = '—'; bilan('occ', r, '', T("ko.occ", "Commande refusée")); return; }
+            sortie.textContent = r.output || T("occ.aucune_sortie", "(aucune sortie)");
+            retour('occ', true, T("ok.occ", "Commande exécutée."));
         }
 
         // ----- Configuration -----
@@ -483,12 +486,12 @@
         async function loadConfig() {
             const c = DEMO ? DEMO_CONFIG : await api('/config');
             const f = $('fConfig'), kv = $('kConfig'); kv.textContent = '';
-            if (echec(c)) { f.hidden = true; kv.appendChild(el('dt', null, 'Compte admin')); kv.appendChild(el('dd', null, '—')); $('nConfig').textContent = SESSION_KO ? '—' : 'Configuration indisponible.'; return; }
+            if (echec(c)) { f.hidden = true; kv.appendChild(el('dt', null, T("config.admin", "Compte admin"))); kv.appendChild(el('dd', null, '—')); $('nConfig').textContent = SESSION_KO ? '—' : T("config.indispo", "Configuration indisponible."); return; }
             f.http_port.value = c.http_port == null ? '' : c.http_port; f.domain.value = c.domain || ''; f.memory_limit.value = c.memory_limit || ''; f.upload_max.value = c.upload_max || '';
             f.hidden = false;
-            [['Compte admin', tiret(c.admin_user)], ['Redis', c.redis_enabled ? 'activé' : 'désactivé'], ['SSL', c.ssl_enabled ? 'activé (' + tiret(c.ssl_domain) + ')' : 'désactivé'],
-             ['Sauvegardes', c.backup_enabled ? 'activées, ' + tiret(c.backup_keep) + ' conservées' : 'désactivées']].forEach(([k, v]) => { kv.appendChild(el('dt', null, k)); kv.appendChild(el('dd', null, v)); });
-            $('nConfig').textContent = 'Les quatre champs sont enregistrés ensemble ; un champ vidé est laissé inchangé.';
+            [[T("config.admin", "Compte admin"), tiret(c.admin_user)], ['Redis', c.redis_enabled ? T("active", "activé") : T("desactive", "désactivé")], ['SSL', c.ssl_enabled ? T("ssl.active", "activé ({domaine})", { domaine: tiret(c.ssl_domain) }) : T("desactive", "désactivé")],
+             [T("sauv.titre", "Sauvegardes"), c.backup_enabled ? T("sauv.activees", "activées, {n} conservées", { n: tiret(c.backup_keep) }) : T("sauv.desactivees", "désactivées")]].forEach(([k, v]) => { kv.appendChild(el('dt', null, k)); kv.appendChild(el('dd', null, v)); });
+            $('nConfig').textContent = T("config.note", "Les quatre champs sont enregistrés ensemble ; un champ vidé est laissé inchangé.");
         }
         async function saveConfig(f) {
             const body = {
@@ -498,7 +501,7 @@
                 upload_max: f.upload_max.value.trim() || undefined,
             };
             const r = await api('/config', { method: 'POST', body: JSON.stringify(body) });
-            if (bilan('config', r, 'Configuration enregistrée.', 'Enregistrement impossible')) loadConfig();
+            if (bilan('config', r, T("ok.config", "Configuration enregistrée."), T("ko.config", "Enregistrement impossible"))) loadConfig();
         }
 
         // ----- Cycle de vie du conteneur -----
@@ -506,32 +509,32 @@
         const relit = ms => setTimeout(() => { loadStatus(); loadStorage(); }, ms);
         async function startService() {
             const r = await api('/start', { method: 'POST' });
-            bilan('conteneur', r, 'Démarrage demandé.', 'Démarrage impossible'); relit(2000);
+            bilan('conteneur', r, T("ok.demarrage", "Démarrage demandé."), T("ko.demarrage", "Démarrage impossible")); relit(2000);
         }
         async function stopService() {
             const r = await api('/stop', { method: 'POST' });
-            bilan('conteneur', r, 'Arrêt demandé.', 'Arrêt impossible'); relit(1000);
+            bilan('conteneur', r, T("ok.arret", "Arrêt demandé."), T("ko.arret", "Arrêt impossible")); relit(1000);
         }
         async function restartService() {
             const r = await api('/restart', { method: 'POST' });
-            bilan('conteneur', r, 'Redémarrage demandé.', 'Redémarrage impossible'); relit(3000);
+            bilan('conteneur', r, T("ok.redemarrage", "Redémarrage demandé."), T("ko.redemarrage", "Redémarrage impossible")); relit(3000);
         }
         async function installNextcloud() {
             const r = await api('/install', { method: 'POST' });
-            bilan('conteneur', r, 'Installation lancée en arrière-plan.', 'Installation impossible'); relit(10000);
+            bilan('conteneur', r, T("ok.installation", "Installation lancée en arrière-plan."), T("ko.installation", "Installation impossible")); relit(10000);
         }
         async function doUninstall() {
             const r = await api('/uninstall', { method: 'POST' });
-            bilan('danger', r, 'Désinstallé (données conservées).', 'Désinstallation impossible'); relit(1500);
+            bilan('danger', r, T("ok.desinstalle", "Désinstallé (données conservées)."), T("ko.desinstallation", "Désinstallation impossible")); relit(1500);
         }
 
         // ----- Branchements -----
-        $('bDemarrer').addEventListener('click', () => demande('z-conteneur', { texte: 'Démarrer le conteneur Nextcloud ?', action: startService }));
-        $('bArreter').addEventListener('click', () => demande('z-conteneur', { texte: 'Arrêter le conteneur Nextcloud ? Le service sera coupé pour tous les usagers.', danger: true, action: stopService }));
-        $('bRedemarrer').addEventListener('click', () => demande('z-conteneur', { texte: 'Redémarrer le conteneur Nextcloud ? Le service sera interrompu quelques instants.', action: restartService }));
-        $('bInstaller').addEventListener('click', () => demande('z-conteneur', { texte: 'Installer Nextcloud dans un nouveau conteneur ? L’opération est longue et se poursuit en arrière-plan.', action: installNextcloud }));
-        $('bDesinstaller').addEventListener('click', () => demande('z-danger', { texte: 'Désinstaller Nextcloud : le conteneur est supprimé, les données du disque sont conservées.', mot: 'nextcloud', danger: true, action: doUninstall }));
-        $('bSauvegarder').addEventListener('click', () => demande('z-sauv', { texte: 'Créer une sauvegarde maintenant ? L’opération peut être longue.', action: createBackup }));
+        $('bDemarrer').addEventListener('click', () => demande('z-conteneur', { texte: T("conf.demarrer", "Démarrer le conteneur Nextcloud ?"), action: startService }));
+        $('bArreter').addEventListener('click', () => demande('z-conteneur', { texte: T("conf.arreter", "Arrêter le conteneur Nextcloud ? Le service sera coupé pour tous les usagers."), danger: true, action: stopService }));
+        $('bRedemarrer').addEventListener('click', () => demande('z-conteneur', { texte: T("conf.redemarrer", "Redémarrer le conteneur Nextcloud ? Le service sera interrompu quelques instants."), action: restartService }));
+        $('bInstaller').addEventListener('click', () => demande('z-conteneur', { texte: T("conf.installer", "Installer Nextcloud dans un nouveau conteneur ? L’opération est longue et se poursuit en arrière-plan."), action: installNextcloud }));
+        $('bDesinstaller').addEventListener('click', () => demande('z-danger', { texte: T("conf.desinstaller", "Désinstaller Nextcloud : le conteneur est supprimé, les données du disque sont conservées."), mot: 'nextcloud', danger: true, action: doUninstall }));
+        $('bSauvegarder').addEventListener('click', () => demande('z-sauv', { texte: T("conf.sauvegarder", "Créer une sauvegarde maintenant ? L’opération peut être longue."), action: createBackup }));
         $('addUser').addEventListener('click', () => { ouvreForm($('fUser').hidden ? 'fUser' : ''); });
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { $(b.dataset.ferme).hidden = true; annoncer(); }));
         $('fUser').addEventListener('submit', ev => { ev.preventDefault(); addUser(ev.target); });
@@ -541,7 +544,7 @@
             const f = ev.target, uid = f.dataset.uid, pw = f.password.value;
             if (!uid || !pw) return;
             f.password.value = ''; f.hidden = true;
-            demande('z-comptes', { texte: 'Réinitialiser le mot de passe de ' + uid + ' ?', action: () => userReset(uid, pw) });
+            demande('z-comptes', { texte: T("conf.mdp", "Réinitialiser le mot de passe de {uid} ?", { uid: uid }), action: () => userReset(uid, pw) });
         });
         $('fConfig').addEventListener('submit', ev => { ev.preventDefault(); saveConfig(ev.target); });
         $('bJournal').addEventListener('click', loadLogs);
@@ -550,11 +553,11 @@
             const cmd = $('cmdOcc').value.trim();
             if (!cmd) return;
             const grave = OCC_GRAVE.test(cmd);
-            demande('z-occ', { texte: 'Exécuter la commande occ « ' + cmd + ' » ?' + (grave ? ' Elle peut couper le service ou modifier des données.' : ''), mot: grave ? 'occ' : null, danger: grave, action: () => runOcc(cmd) });
+            demande('z-occ', { texte: T("conf.occ", "Exécuter la commande occ « {cmd} » ?", { cmd: cmd }) + (grave ? T("conf.occ_grave", " Elle peut couper le service ou modifier des données.") : ''), mot: grave ? 'occ' : null, danger: grave, action: () => runOcc(cmd) });
         });
 
         // ----- Actualisation -----
-        function majHeure() { $('maj').textContent = new Date().toLocaleTimeString('fr-FR'); }
+        function majHeure() { $('maj').textContent = new Date().toLocaleTimeString(LOCALE()); }
         // Actualisation manuelle : les mêmes sept lectures que l'ancienne page, jamais en parallèle d'elles-mêmes.
         async function charger() {
             if (OCCUPE) return;
@@ -576,7 +579,7 @@
         addEventListener('resize', annoncer);
 
         if (DEMO) $('demo').hidden = false;
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("nextcloud"); charger(); })();
         // Seuls l'état et le stockage (deux lectures en cache) sont relus : jamais occ, jamais la liste des comptes.
         // Rien pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         function saisieEnCours() {

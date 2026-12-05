@@ -16,7 +16,8 @@
     <meta charset="UTF-8">
     <script src="/shared/dernier-releve.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Voix</title>
+    <title data-i18n="usr.titre">SecuBox — Voix</title>
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -72,46 +73,46 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M8.5 21.5h7"/></svg>
-                <div><h1>La voix de la box</h1><small>Dire un texte à voix haute, ou dicter : traité sur votre SecuBox, rien ne part dans le nuage.</small></div>
+                <div><h1 data-i18n="usr.h1">La voix de la box</h1><small data-i18n="usr.sous_titre">Dire un texte à voix haute, ou dicter : traité sur votre SecuBox, rien ne part dans le nuage.</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Vérification du moteur…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="usr.verification">Vérification du moteur…</span>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
+        <div class="demo" id="demo" hidden data-i18n="usr.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
 
         <div class="info connexion" id="connexion" hidden>
-            <p style="margin:0">Cette page est réservée aux personnes connectées. Aucune mesure : session requise.</p>
-            <p style="margin:12px 0 0"><a class="btn prim" href="/login.html">Se connecter</a></p>
+            <p style="margin:0" data-i18n="usr.reservee">Cette page est réservée aux personnes connectées. Aucune mesure : session requise.</p>
+            <p style="margin:12px 0 0"><a class="btn prim" href="/login.html" data-i18n="usr.se_connecter">Se connecter</a></p>
         </div>
 
         <div id="contenu" style="display:grid;gap:12px">
-            <section class="tuiles" aria-label="Indicateurs">
-                <div class="tuile cy" id="cMoteur" title="Réponse du moteur vocal : répond, dort (il se réveille au premier appel, 30 à 60 s), démarre ou indisponible."><span class="l">Moteur</span><span class="v long" id="tMoteur">—</span><span class="s" id="tMoteurS">état annoncé par la box</span></div>
-                <div class="tuile cy" title="Nombre maximal de caractères d’un texte à dire."><span class="l">Texte maximal</span><span class="v" id="tTexte">—</span><span class="s">caractères</span></div>
-                <div class="tuile cy" title="Taille maximale d’un enregistrement ou d’un fichier audio à transcrire."><span class="l">Audio maximal</span><span class="v" id="tAudio">—</span><span class="s">mégaoctets</span></div>
+            <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:usr.indicateurs">
+                <div class="tuile cy" id="cMoteur" title="Réponse du moteur vocal : répond, dort (il se réveille au premier appel, 30 à 60 s), démarre ou indisponible." data-i18n-attr="title:usr.t.moteur.t"><span class="l" data-i18n="usr.t.moteur">Moteur</span><span class="v long" id="tMoteur">—</span><span class="s" id="tMoteurS" data-i18n="usr.t.moteur.s">état annoncé par la box</span></div>
+                <div class="tuile cy" title="Nombre maximal de caractères d’un texte à dire." data-i18n-attr="title:usr.t.texte.t"><span class="l" data-i18n="usr.t.texte">Texte maximal</span><span class="v" id="tTexte">—</span><span class="s" data-i18n="usr.t.texte.s">caractères</span></div>
+                <div class="tuile cy" title="Taille maximale d’un enregistrement ou d’un fichier audio à transcrire." data-i18n-attr="title:usr.t.audio.t"><span class="l" data-i18n="usr.t.audio">Audio maximal</span><span class="v" id="tAudio">—</span><span class="s" data-i18n="usr.t.audio.s">mégaoctets</span></div>
             </section>
 
             <div class="grille">
                 <section class="pan">
-                    <h2>Dire un texte</h2>
-                    <div class="champ"><label for="texte">Texte</label><textarea id="texte" placeholder="Écrivez ce que la box doit dire…"></textarea>
+                    <h2 data-i18n="usr.h.dire">Dire un texte</h2>
+                    <div class="champ"><label for="texte" data-i18n="usr.texte">Texte</label><textarea id="texte" placeholder="Écrivez ce que la box doit dire…" data-i18n-attr="placeholder:usr.texte.p"></textarea>
                         <div class="compteur" id="compteur">0</div></div>
                     <div class="rang">
-                        <div class="champ"><label for="voix">Voix</label><select id="voix"><option value="">(voix par défaut)</option></select></div>
-                        <div class="champ"><label for="fmt">Format</label><select id="fmt"><option value="mp3">mp3</option><option value="wav">wav</option><option value="opus">opus</option></select></div>
+                        <div class="champ"><label for="voix" data-i18n="usr.voix">Voix</label><select id="voix"><option value="" data-i18n="usr.voix_defaut">(voix par défaut)</option></select></div>
+                        <div class="champ"><label for="fmt" data-i18n="usr.format">Format</label><select id="fmt"><option value="mp3">mp3</option><option value="wav">wav</option><option value="opus">opus</option></select></div>
                     </div>
-                    <div class="bout" style="margin-top:0"><button class="btn prim" id="bDire" type="button">▶ Dire</button></div>
+                    <div class="bout" style="margin-top:0"><button class="btn prim" id="bDire" type="button" data-i18n="usr.b.dire">▶ Dire</button></div>
                     <audio id="audio" controls hidden></audio>
                 </section>
 
                 <section class="pan">
-                    <h2>Dicter</h2>
+                    <h2 data-i18n="usr.h.dicter">Dicter</h2>
                     <div class="rang">
-                        <div class="champ"><label for="langue">Langue</label><input type="text" id="langue" value="fr" maxlength="8" placeholder="fr (vide : détection)"></div>
-                        <div class="champ"><label for="fichier">…ou un fichier audio</label><input type="file" id="fichier" accept="audio/*"></div>
+                        <div class="champ"><label for="langue" data-i18n="usr.langue">Langue</label><input type="text" id="langue" value="fr" maxlength="8" placeholder="fr (vide : détection)" data-i18n-attr="placeholder:usr.langue.p"></div>
+                        <div class="champ"><label for="fichier" data-i18n="usr.fichier">…ou un fichier audio</label><input type="file" id="fichier" accept="audio/*"></div>
                     </div>
                     <div class="bout" style="margin-top:0">
-                        <button class="btn" id="bMic" type="button">🎤 Enregistrer</button>
-                        <button class="btn prim" id="bTranscrire" type="button">▶ Transcrire le fichier</button>
+                        <button class="btn" id="bMic" type="button" data-i18n="usr.b.enregistrer">🎤 Enregistrer</button>
+                        <button class="btn prim" id="bTranscrire" type="button" data-i18n="usr.b.transcrire">▶ Transcrire le fichier</button>
                     </div>
                     <div class="resultat" id="resultat" hidden></div>
                 </section>
@@ -128,6 +129,7 @@
         var API = '/api/v1/voicestudio/usager';
         var limites = { texte_max: 2000, audio_max_mo: 10 }, limitesConnues = false;
         var enregistreur = null, morceaux = [], timer = null;
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
 
         function $(id) { return document.getElementById(id); }
         function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -137,10 +139,10 @@
         function errorToast(m) {
             var t = $('toast'); clearTimeout(tToast); t.className = 'toast error show'; t.textContent = '';
             var s = el('span', '', '⚠ ' + m);
-            var b = el('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', 'Fermer'); b.addEventListener('click', function () { t.className = 'toast'; });
+            var b = el('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', T("usr.fermer", "Fermer")); b.addEventListener('click', function () { t.className = 'toast'; });
             t.appendChild(s); t.appendChild(b);
         }
-        function connexionRequise() { $('connexion').hidden = false; $('contenu').hidden = true; pastille('neutre', 'SESSION REQUISE'); annoncer(); }
+        function connexionRequise() { $('connexion').hidden = false; $('contenu').hidden = true; pastille('neutre', T("usr.p.session", "SESSION REQUISE")); annoncer(); }
         function pastille(classe, txt) { var p = $('etat'); p.className = 'actif ' + classe; p.textContent = txt; }
 
         async function api(chemin, opts) {
@@ -164,17 +166,17 @@
         async function sonder() {
             if (DEMO) {
                 limitesConnues = true; majLimites();
-                moteur('att', 'att', 'MOTEUR ENDORMI', 'endormi', 'le premier appel prend 30 à 60 secondes (il se réveille)'); return;
+                moteur('att', 'att', T("usr.p.endormi", "MOTEUR ENDORMI"), T("usr.v.endormi", "endormi"), T("usr.n.reveil", "le premier appel prend 30 à 60 secondes (il se réveille)")); return;
             }
             try {
                 var r = await api('/etat'); if (!r.ok) throw new Error('HTTP ' + r.status);
                 var d = await r.json();
                 if (d.limites) { limites.texte_max = d.limites.texte_max || limites.texte_max; limites.audio_max_mo = d.limites.audio_max_mo || limites.audio_max_mo; limitesConnues = true; majLimites(); }
-                if (d.demarrage) moteur('att', 'att', 'MOTEUR EN DÉMARRAGE', 'démarre', 'quelques secondes');
-                else if (d.reveil_necessaire && d.disponible) moteur('att', 'att', 'MOTEUR ENDORMI', 'endormi', 'le premier appel prend 30 à 60 secondes (il se réveille)');
-                else if (d.disponible) moteur('ok', '', 'MOTEUR EN LIGNE', 'répond', 'prêt');
-                else moteur('hors', 'hors', 'MOTEUR INDISPONIBLE', 'indisponible', 'demandez à l’administrateur de le démarrer');
-            } catch (e) { if (e.message !== 'session') moteur('hors', 'hors', 'HORS LIGNE', '—', 'le service de voix ne répond pas'); }
+                if (d.demarrage) moteur('att', 'att', T("usr.p.demarrage", "MOTEUR EN DÉMARRAGE"), T("usr.v.demarre", "démarre"), T("usr.n.secondes", "quelques secondes"));
+                else if (d.reveil_necessaire && d.disponible) moteur('att', 'att', T("usr.p.endormi", "MOTEUR ENDORMI"), T("usr.v.endormi", "endormi"), T("usr.n.reveil", "le premier appel prend 30 à 60 secondes (il se réveille)"));
+                else if (d.disponible) moteur('ok', '', T("usr.p.en_ligne", "MOTEUR EN LIGNE"), T("usr.v.repond", "répond"), T("usr.n.pret", "prêt"));
+                else moteur('hors', 'hors', T("usr.p.indispo", "MOTEUR INDISPONIBLE"), T("usr.v.indispo", "indisponible"), T("usr.n.admin", "demandez à l’administrateur de le démarrer"));
+            } catch (e) { if (e.message !== 'session') moteur('hors', 'hors', T("usr.p.hors", "HORS LIGNE"), '—', T("usr.n.muet", "le service de voix ne répond pas")); }
             clearTimeout(timer); timer = setTimeout(sondeSiLibre, 30000);
         }
         /* Pas d'actualisation onglet masqué, ni pendant une saisie ou un enregistrement. */
@@ -186,7 +188,7 @@
 
         function remplirVoix(liste) {
             var s = $('voix'), cur = s.value; s.replaceChildren();
-            var o0 = el('option', '', '(voix par défaut)'); o0.value = ''; s.appendChild(o0);
+            var o0 = el('option', '', T("usr.voix_defaut", "(voix par défaut)")); o0.value = ''; s.appendChild(o0);
             liste.forEach(function (v) { var o = el('option', '', v.nom + (v.langue ? ' (' + v.langue + ')' : '')); o.value = v.id; s.appendChild(o); });
             s.value = cur;
         }
@@ -206,8 +208,8 @@
 
         async function dire() {
             var texte = $('texte').value.trim(); if (!texte) return;
-            if (DEMO) { toast('Démonstration : action inerte'); return; }
-            $('bDire').disabled = true; toast('⏳ Synthèse…');
+            if (DEMO) { toast(T("usr.demo_inerte", "Démonstration : action inerte")); return; }
+            $('bDire').disabled = true; toast(T("usr.synthese_cours", "⏳ Synthèse…"));
             try {
                 var r = await api('/dire', { method: 'POST', json: { texte: texte, voix: $('voix').value, format: $('fmt').value } });
                 if (!r.ok) { errorToast(await erreurDe(r)); return; }
@@ -215,27 +217,27 @@
                 if (a.dataset.url) URL.revokeObjectURL(a.dataset.url);
                 a.dataset.url = URL.createObjectURL(blob); a.src = a.dataset.url; a.hidden = false; a.play().catch(function () {});
                 chargerVoix(); annoncer();
-            } catch (e) { if (e.message !== 'session') errorToast('Synthèse impossible : ' + e.message); }
+            } catch (e) { if (e.message !== 'session') errorToast(T("usr.synthese_ko", "Synthèse impossible : {e}", { e: e.message })); }
             finally { majCompteur(); }
         }
 
         async function envoyer(fichier, nom) {
-            if (DEMO) { toast('Démonstration : action inerte'); return; }
-            if (fichier.size > limites.audio_max_mo * 1048576) { errorToast('Audio trop volumineux (maximum ' + limites.audio_max_mo + ' Mo).'); return; }
+            if (DEMO) { toast(T("usr.demo_inerte", "Démonstration : action inerte")); return; }
+            if (fichier.size > limites.audio_max_mo * 1048576) { errorToast(T("usr.trop_gros", "Audio trop volumineux (maximum {n} Mo).", { n: limites.audio_max_mo })); return; }
             var fd = new FormData(); fd.append('fichier', fichier, nom); fd.append('langue', $('langue').value.trim());
-            toast('⏳ Transcription…');
+            toast(T("usr.transcription_cours", "⏳ Transcription…"));
             try {
                 var r = await api('/transcrire', { method: 'POST', body: fd });
                 if (!r.ok) { errorToast(await erreurDe(r)); return; }
-                var d = await r.json(), z = $('resultat'); z.hidden = false; z.textContent = d.vide ? '(aucune parole détectée)' : d.texte; annoncer();
-            } catch (e) { if (e.message !== 'session') errorToast('Transcription impossible : ' + e.message); }
+                var d = await r.json(), z = $('resultat'); z.hidden = false; z.textContent = d.vide ? T("usr.aucune_parole", "(aucune parole détectée)") : d.texte; annoncer();
+            } catch (e) { if (e.message !== 'session') errorToast(T("usr.transcription_ko", "Transcription impossible : {e}", { e: e.message })); }
         }
 
         async function micro() {
             var b = $('bMic');
             if (enregistreur) { enregistreur.stop(); return; }
-            if (DEMO) { toast('Démonstration : action inerte'); return; }
-            if (!navigator.mediaDevices || !window.MediaRecorder) { errorToast('Ce navigateur ne permet pas d\'enregistrer (ou la page n\'est pas en HTTPS). Utilisez un fichier audio.'); return; }
+            if (DEMO) { toast(T("usr.demo_inerte", "Démonstration : action inerte")); return; }
+            if (!navigator.mediaDevices || !window.MediaRecorder) { errorToast(T("usr.pas_micro", "Ce navigateur ne permet pas d'enregistrer (ou la page n'est pas en HTTPS). Utilisez un fichier audio.")); return; }
             try {
                 var flux = await navigator.mediaDevices.getUserMedia({ audio: true });
                 morceaux = []; enregistreur = new MediaRecorder(flux);
@@ -243,18 +245,18 @@
                 enregistreur.onstop = function () {
                     flux.getTracks().forEach(function (t) { t.stop(); });
                     var type = enregistreur.mimeType || 'audio/webm'; enregistreur = null;
-                    b.classList.remove('enreg'); b.textContent = '🎤 Enregistrer';
+                    b.classList.remove('enreg'); b.textContent = T("usr.b.enregistrer", "🎤 Enregistrer");
                     envoyer(new Blob(morceaux, { type: type }), 'dictee.' + (type.indexOf('ogg') >= 0 ? 'ogg' : 'webm'));
                 };
-                enregistreur.start(); b.classList.add('enreg'); b.textContent = '⏹ Arrêter';
-            } catch (e) { errorToast('Micro refusé ou indisponible.'); }
+                enregistreur.start(); b.classList.add('enreg'); b.textContent = T("usr.b.arreter", "⏹ Arrêter");
+            } catch (e) { errorToast(T("usr.micro_refuse", "Micro refusé ou indisponible.")); }
         }
 
         $('texte').addEventListener('input', majCompteur);
         $('bDire').addEventListener('click', dire);
         $('bMic').addEventListener('click', micro);
         $('bTranscrire').addEventListener('click', function () {
-            var f = $('fichier').files[0]; if (!f) { errorToast('Choisissez un fichier audio, ou enregistrez-vous.'); return; }
+            var f = $('fichier').files[0]; if (!f) { errorToast(T("usr.choisir", "Choisissez un fichier audio, ou enregistrez-vous.")); return; }
             envoyer(f, f.name);
         });
 
@@ -265,8 +267,8 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        $('demo').hidden = !DEMO;
-        majLimites(); sonder(); chargerVoix();
+        function demarrer() { $('demo').hidden = !DEMO; majLimites(); sonder(); chargerVoix(); }
+        (window.sbxI18n ? window.sbxI18n.charger("voicestudio") : Promise.resolve()).then(demarrer, demarrer);
     })();
     </script>
 </body>

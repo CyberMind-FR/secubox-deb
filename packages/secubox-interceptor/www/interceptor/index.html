@@ -15,6 +15,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Interceptor</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -100,61 +101,61 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6" fill="rgba(41,182,246,.14)"/><path d="M20 20l-4.2-4.2M8.5 11h5M11 8.5v5"/></svg>
-                <div><b>Interceptor</b><small id="subline">Supervision de l’inspection du trafic</small></div>
+                <div><b>Interceptor</b><small id="subline" data-i18n="sous_titre">Supervision de l’inspection du trafic</small></div>
             </div>
-            <span class="actif neutre" id="pastille">LECTURE…</span>
-            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="pastille" data-i18n="lecture">LECTURE…</span>
+            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-        <div class="info" id="info">Lecture seule : l’inspection est assurée par sbxmitm (déchiffrement du tunnel wg-toolbox) et sbxwaf (WAF). Cette page montre leur état et leur activité réels.</div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="info" id="info" data-i18n="info">Lecture seule : l’inspection est assurée par sbxmitm (déchiffrement du tunnel wg-toolbox) et sbxwaf (WAF). Cette page montre leur état et leur activité réels.</div>
 
         <div class="tuiles">
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#2ecc71" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(46,204,113,.14)"/><path d="M8 12l3 3 5-6"/></svg><div><div class="l">Moteurs actifs</div><div class="v" id="sMot">—</div></div></div><div class="s" id="sMotS">sbxmitm + sbxwaf</div></div>
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><div><div class="l">Connexions vues</div><div class="v" id="sHello">—</div></div></div><div class="s" id="sHelloS">client-hello TLS</div></div>
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(59,130,246,.14)"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><div><div class="l">Hôtes distincts</div><div class="v" id="sHotes">—</div></div></div><div class="s">noms (SNI) vus</div></div>
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M17 4v16M7 9h10M7 15h10"/></svg><div><div class="l">Empreintes JA4</div><div class="v" id="sJa4">—</div></div></div><div class="s">clients TLS distincts</div></div>
-            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="rgba(255,210,63,.14)"/><circle cx="17" cy="10" r="2.4"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/></svg><div><div class="l">Pairs inspectés</div><div class="v" id="sPairs">—</div></div></div><div class="s" id="sPairsS">pairs WireGuard</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#2ecc71" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(46,204,113,.14)"/><path d="M8 12l3 3 5-6"/></svg><div><div class="l" data-i18n="tuile.moteurs">Moteurs actifs</div><div class="v" id="sMot">—</div></div></div><div class="s" id="sMotS">sbxmitm + sbxwaf</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><div><div class="l" data-i18n="tuile.connexions">Connexions vues</div><div class="v" id="sHello">—</div></div></div><div class="s" id="sHelloS">client-hello TLS</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(59,130,246,.14)"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><div><div class="l" data-i18n="tuile.hotes">Hôtes distincts</div><div class="v" id="sHotes">—</div></div></div><div class="s" data-i18n="tuile.hotes.s">noms (SNI) vus</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 4v16M17 4v16M7 9h10M7 15h10"/></svg><div><div class="l" data-i18n="tuile.ja4">Empreintes JA4</div><div class="v" id="sJa4">—</div></div></div><div class="s" data-i18n="tuile.ja4.s">clients TLS distincts</div></div>
+            <div class="tuile"><div class="haut"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3" fill="rgba(255,210,63,.14)"/><circle cx="17" cy="10" r="2.4"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/></svg><div><div class="l" data-i18n="tuile.pairs">Pairs inspectés</div><div class="v" id="sPairs">—</div></div></div><div class="s" id="sPairsS" data-i18n="tuile.pairs.s">pairs WireGuard</div></div>
         </div>
 
-        <div class="pan"><h3>Moteurs d’inspection <i>état systemd et port d’écoute réels</i></h3><div class="moteurs" id="moteurs"><div class="vide">Chargement…</div></div></div>
+        <div class="pan"><h3><span data-i18n="pan.moteurs">Moteurs d’inspection</span> <i data-i18n="pan.moteurs.i">état systemd et port d’écoute réels</i></h3><div class="moteurs" id="moteurs"><div class="vide" data-i18n="chargement">Chargement…</div></div></div>
 
         <div class="grille g2">
             <div class="pan">
-                <h3>Activité d’inspection <i id="fenetre">dernière heure</i></h3>
+                <h3><span data-i18n="pan.activite">Activité d’inspection</span> <i id="fenetre" data-i18n="fen.60">dernière heure</i></h3>
                 <div class="win" id="win" style="margin-bottom:8px"></div>
                 <div id="serie"><div class="vide">—</div></div>
             </div>
-            <div class="pan"><h3>Hôtes les plus vus</h3><div id="hotes"><div class="vide">—</div></div></div>
+            <div class="pan"><h3 data-i18n="pan.hotes">Hôtes les plus vus</h3><div id="hotes"><div class="vide">—</div></div></div>
         </div>
 
         <div class="grille g2">
-            <div class="pan"><h3>Niveau d’inspection par pair <i>off · passive · active · reel</i></h3><div id="niveaux"><div class="vide">—</div></div><div class="peer-note" id="niveauxNote"></div></div>
-            <div class="pan"><h3>Répartition par moteur</h3><div id="parMoteur"><div class="vide">—</div></div></div>
+            <div class="pan"><h3><span data-i18n="pan.niveaux">Niveau d’inspection par pair</span> <i>off · passive · active · reel</i></h3><div id="niveaux"><div class="vide">—</div></div><div class="peer-note" id="niveauxNote"></div></div>
+            <div class="pan"><h3 data-i18n="pan.parmoteur">Répartition par moteur</h3><div id="parMoteur"><div class="vide">—</div></div></div>
         </div>
 
-        <div class="pan"><h3>Classes nDPI <i id="dpiNote">protocoles et applications reconnus par le moteur DPI</i></h3>
+        <div class="pan"><h3><span data-i18n="pan.dpi">Classes nDPI</span> <i id="dpiNote" data-i18n="pan.dpi.i">protocoles et applications reconnus par le moteur DPI</i></h3>
             <div class="tuiles" style="margin-bottom:8px">
-                <div class="tuile"><div class="l">Volume total</div><div class="v" id="dTot">—</div></div>
-                <div class="tuile"><div class="l">Sortant</div><div class="v" id="dOut">—</div></div>
-                <div class="tuile"><div class="l">Entrant</div><div class="v" id="dIn">—</div></div>
-                <div class="tuile"><div class="l">Flux</div><div class="v" id="dFlux">—</div></div>
+                <div class="tuile"><div class="l" data-i18n="dpi.total">Volume total</div><div class="v" id="dTot">—</div></div>
+                <div class="tuile"><div class="l" data-i18n="dpi.out">Sortant</div><div class="v" id="dOut">—</div></div>
+                <div class="tuile"><div class="l" data-i18n="dpi.in">Entrant</div><div class="v" id="dIn">—</div></div>
+                <div class="tuile"><div class="l" data-i18n="dpi.flux">Flux</div><div class="v" id="dFlux">—</div></div>
             </div>
             <div class="g3">
-                <div><div class="ml" style="margin-bottom:4px">Protocoles</div><div id="dProto"><div class="vide">—</div></div></div>
-                <div><div class="ml" style="margin-bottom:4px">Applications</div><div id="dApps"><div class="vide">—</div></div></div>
-                <div><div class="ml" style="margin-bottom:4px">Catégories</div><div id="dCats"><div class="vide">—</div></div></div>
+                <div><div class="ml" style="margin-bottom:4px" data-i18n="dpi.proto">Protocoles</div><div id="dProto"><div class="vide">—</div></div></div>
+                <div><div class="ml" style="margin-bottom:4px" data-i18n="dpi.apps">Applications</div><div id="dApps"><div class="vide">—</div></div></div>
+                <div><div class="ml" style="margin-bottom:4px" data-i18n="dpi.cats">Catégories</div><div id="dCats"><div class="vide">—</div></div></div>
             </div>
         </div>
 
         <div class="grille" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
-            <div class="pan"><h3>Sorties <i>pays des destinations, par volume</i></h3><div class="carte"><svg class="monde" id="mondeOut" viewBox="0 0 120 60" role="img" aria-label="Carte des pays de destination du trafic"></svg></div><div class="pays" id="paysOut"></div><div class="peer-note" id="noteOut"></div></div>
-            <div class="pan"><h3>Entrées <i>pays des visiteurs (7 jours)</i></h3><div class="carte"><svg class="monde" id="mondeIn" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des visiteurs"></svg></div><div class="pays" id="paysIn"></div><div class="peer-note" id="noteIn"></div></div>
+            <div class="pan"><h3><span data-i18n="pan.sorties">Sorties</span> <i data-i18n="pan.sorties.i">pays des destinations, par volume</i></h3><div class="carte"><svg class="monde" id="mondeOut" viewBox="0 0 120 60" role="img" aria-label="Carte des pays de destination du trafic" data-i18n-attr="aria-label:carte.out"></svg></div><div class="pays" id="paysOut"></div><div class="peer-note" id="noteOut"></div></div>
+            <div class="pan"><h3><span data-i18n="pan.entrees">Entrées</span> <i data-i18n="pan.entrees.i">pays des visiteurs (7 jours)</i></h3><div class="carte"><svg class="monde" id="mondeIn" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des visiteurs" data-i18n-attr="aria-label:carte.in"></svg></div><div class="pays" id="paysIn"></div><div class="peer-note" id="noteIn"></div></div>
         </div>
 
-        <div class="pan"><h3>Exclusions <i>ce que l’inspection ne déchiffre pas</i></h3>
+        <div class="pan"><h3><span data-i18n="pan.exclusions">Exclusions</span> <i data-i18n="pan.exclusions.i">ce que l’inspection ne déchiffre pas</i></h3>
             <div class="grille g2" style="gap:12px">
-                <div><div class="ml" style="margin-bottom:4px">Bypass (laissés passer) <b id="nByp"></b></div><div class="liste" id="bypass"></div></div>
-                <div><div class="ml" style="margin-bottom:4px">Splice (relayés sans déchiffrer) <b id="nSpl"></b></div><div class="liste" id="splice"></div></div>
+                <div><div class="ml" style="margin-bottom:4px"><span data-i18n="excl.bypass">Bypass (laissés passer)</span> <b id="nByp"></b></div><div class="liste" id="bypass"></div></div>
+                <div><div class="ml" style="margin-bottom:4px"><span data-i18n="excl.splice">Splice (relayés sans déchiffrer)</span> <b id="nSpl"></b></div><div class="liste" id="splice"></div></div>
             </div>
         </div>
     </div></div></main>
@@ -165,12 +166,14 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         let minutes = 60;
-        const FEN = {15: 'dernières 15 min', 60: 'dernière heure', 240: 'dernières 4 h'};
+        const FEN = () => ({15: T("fen.15", "dernières 15 min"), 60: T("fen.60", "dernière heure"), 240: T("fen.240", "dernières 4 h")});
 
         function token() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         function entetes() { const h = {}, t = token(); if (t) h['Authorization'] = 'Bearer ' + t; return h; }
-        const fmt = n => (n == null ? '—' : Number(n).toLocaleString('fr-FR'));
+        const fmt = n => (n == null ? '—' : Number(n).toLocaleString(LOCALE()));
         function vide(el, msg) { el.replaceChildren(); const d = document.createElement('div'); d.className = 'vide'; d.textContent = msg; el.append(d); }
 
         // Tous les appels passent ici ; en démonstration, données fictives. 401 = session requise, autre erreur = source illisible.
@@ -186,32 +189,32 @@
 
         function rendreMoteurs(d) {
             const z = $('moteurs');
-            if (d && d._session) { vide(z, 'Session requise : connectez-vous pour voir l’état des moteurs.'); return; }
-            if (!d || !d.moteurs) { vide(z, 'État des moteurs illisible.'); return; }
+            if (d && d._session) { vide(z, T("session.moteurs", "Session requise : connectez-vous pour voir l’état des moteurs.")); return; }
+            if (!d || !d.moteurs) { vide(z, T("moteurs.illisible", "État des moteurs illisible.")); return; }
             z.replaceChildren();
             for (const m of d.moteurs) {
                 const c = document.createElement('div'); c.className = 'mot ' + (m.actif ? 'ok' : 'ko');
                 const b = document.createElement('b'); b.textContent = (m.actif ? '● ' : '○ ') + m.nom;
-                const s1 = document.createElement('small'); s1.textContent = m.unite + ' — ' + (m.etat || 'inconnu');
-                const s2 = document.createElement('small'); s2.textContent = 'écoute ' + m.ecoute + (m.port_ouvert === true ? ' · port ouvert' : m.port_ouvert === false ? ' · PORT FERMÉ' : '');
+                const s1 = document.createElement('small'); s1.textContent = m.unite + ' — ' + (m.etat || T("inconnu", "inconnu"));
+                const s2 = document.createElement('small'); s2.textContent = T("ecoute", "écoute {e}", { e: m.ecoute }) + (m.port_ouvert === true ? T("port.ouvert", " · port ouvert") : m.port_ouvert === false ? T("port.ferme", " · PORT FERMÉ") : '');
                 c.append(b, s1, s2); z.append(c);
             }
             $('sMot').textContent = d.actifs + ' / ' + d.total;
             const pa = $('pastille');
-            pa.textContent = d.actifs === d.total ? 'INSPECTION ACTIVE' : (d.actifs ? 'INSPECTION PARTIELLE' : 'INSPECTION ARRÊTÉE');
+            pa.textContent = d.actifs === d.total ? T("insp.active", "INSPECTION ACTIVE") : (d.actifs ? T("insp.partielle", "INSPECTION PARTIELLE") : T("insp.arretee", "INSPECTION ARRÊTÉE"));
             pa.className = 'actif' + (d.actifs === d.total ? '' : ' hors');
         }
 
         // Courbe en barres : une barre par minute, échelle commune ; axe gradué sur des valeurs atteintes (0 et le maximum).
         function rendreSerie(a) {
             const z = $('serie');
-            if (!a || a._session || a.disponible === false) { vide(z, a && a._session ? 'Session requise.' : 'Journal d’inspection illisible.'); return; }
+            if (!a || a._session || a.disponible === false) { vide(z, a && a._session ? T("session.requise", "Session requise.") : T("journal.illisible", "Journal d’inspection illisible.")); return; }
             const s = a.serie || [], max = Math.max(1, ...s), W = 600, H = 120, bw = W / s.length;
             let svg = '<svg class="serie" viewBox="0 0 ' + (W + 34) + ' ' + (H + 22) + '" role="img" aria-label="Connexions inspectées par minute">';
             svg += '<line x1="30" y1="' + H + '" x2="' + (W + 32) + '" y2="' + H + '" stroke="rgba(159,179,214,.3)"/>';
             s.forEach((v, i) => { const h = v ? Math.max(2, H * v / max) : 0; if (h) svg += '<rect x="' + (32 + i * bw + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' + Math.max(1, bw - 1).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="#29b6f6"><title>' + v + ' connexion(s)</title></rect>'; });
             svg += '<text class="ax" x="28" y="' + H + '" text-anchor="end">0</text><text class="ax" x="28" y="10" text-anchor="end">' + max + '</text>';
-            svg += '<text class="ax" x="32" y="' + (H + 14) + '">−' + a.minutes + ' min</text><text class="ax" x="' + (W + 32) + '" y="' + (H + 14) + '" text-anchor="end">maintenant</text></svg>';
+            svg += '<text class="ax" x="32" y="' + (H + 14) + '">−' + a.minutes + ' min</text><text class="ax" x="' + (W + 32) + '" y="' + (H + 14) + '" text-anchor="end">' + T("maintenant", "maintenant") + '</text></svg>';
             z.innerHTML = svg;   // uniquement des nombres calculés ici : aucune donnée de l'API n'entre dans ce balisage
         }
 
@@ -232,31 +235,31 @@
         function rendreActivite(a) {
             const ok = a && !a._session && a.disponible !== false;
             $('sHello').textContent = ok ? fmt(a.total) : '—'; $('sHotes').textContent = ok ? fmt(a.hotes_distincts) : '—'; $('sJa4').textContent = ok ? fmt(a.empreintes_distinctes) : '—';
-            $('sHelloS').textContent = ok ? 'client-hello TLS · ' + (FEN[a.minutes] || a.minutes + ' min') : 'client-hello TLS';
-            $('fenetre').textContent = FEN[minutes] || (minutes + ' min');
+            $('sHelloS').textContent = ok ? T("hello.fen", "client-hello TLS · {f}", { f: FEN()[a.minutes] || a.minutes + ' min' }) : 'client-hello TLS';
+            $('fenetre').textContent = FEN()[minutes] || (minutes + ' min');
             rendreSerie(a);
-            barres($('hotes'), ok ? (a.top_hotes || []).map(x => [x.hote, x.n]) : [], '#3b82f6', ok ? 'Aucune connexion vue sur la période.' : '—');
-            barres($('parMoteur'), ok ? Object.entries(a.par_moteur || {}).map(([k, n]) => ['sbxmitm ' + k, n]) : [], '#a78bfa', ok ? 'Aucune connexion vue.' : '—');
+            barres($('hotes'), ok ? (a.top_hotes || []).map(x => [x.hote, x.n]) : [], '#3b82f6', ok ? T("hotes.aucun", "Aucune connexion vue sur la période.") : '—');
+            barres($('parMoteur'), ok ? Object.entries(a.par_moteur || {}).map(([k, n]) => ['sbxmitm ' + k, n]) : [], '#a78bfa', ok ? T("connexions.aucune", "Aucune connexion vue.") : '—');
         }
 
         function rendreNiveaux(n) {
             const z = $('niveaux'), note = $('niveauxNote');
-            if (!n || n._session) { vide(z, n && n._session ? 'Session requise.' : 'Niveaux illisibles.'); $('sPairs').textContent = '—'; return; }
+            if (!n || n._session) { vide(z, n && n._session ? T("session.requise", "Session requise.") : T("niveaux.illisibles", "Niveaux illisibles.")); $('sPairs').textContent = '—'; return; }
             $('sPairs').textContent = n.pairs == null ? '—' : fmt(n.pairs);
             const couleurs = { reel: '#ff4d5e', active: '#ff9f1c', passive: '#29b6f6', off: '#6f84a8', 'défaut': '#9fb3d6' };
-            barres(z, n.repartition_pairs ? Object.entries(n.repartition_pairs).sort((a, b) => b[1] - a[1]) : [], '#29b6f6', n.pairs == null ? 'Niveaux par pair illisibles.' : 'Aucun pair enregistré.');
+            barres(z, n.repartition_pairs ? Object.entries(n.repartition_pairs).sort((a, b) => b[1] - a[1]) : [], '#29b6f6', n.pairs == null ? T("niveaux.pair_illisibles", "Niveaux par pair illisibles.") : T("pairs.aucun", "Aucun pair enregistré."));
             if (n.repartition_pairs) z.querySelectorAll('.hl').forEach(l => { const k = l.querySelector('.hn').textContent; l.querySelector('i').style.background = couleurs[k] || '#29b6f6'; });
             const parts = [];
-            if (n.defaut) parts.push('Par défaut : ' + (n.defaut.mode || '—') + (n.defaut.floor ? ' (plancher : ' + n.defaut.floor + ')' : ''));
-            if (n.evenements_7j != null) parts.push(fmt(n.evenements_7j) + ' événements en 7 jours');
+            if (n.defaut) parts.push(T("defaut", "Par défaut : {m}", { m: n.defaut.mode || '—' }) + (n.defaut.floor ? T("plancher", " (plancher : {f})", { f: n.defaut.floor }) : ''));
+            if (n.evenements_7j != null) parts.push(T("evenements", "{n} événements en 7 jours", { n: fmt(n.evenements_7j) }));
             note.textContent = parts.join(' · ');
         }
 
         function liste(el, nEl, L) {
             el.replaceChildren();
-            if (L == null) { nEl.textContent = ''; vide(el, 'Liste illisible.'); return; }
+            if (L == null) { nEl.textContent = ''; vide(el, T("liste.illisible", "Liste illisible.")); return; }
             nEl.textContent = '(' + L.length + ')';
-            if (!L.length) { vide(el, 'Aucune.'); return; }
+            if (!L.length) { vide(el, T("aucune", "Aucune.")); return; }
             for (const x of L) { const c = document.createElement('code'); c.textContent = x; el.append(c); }
         }
         function rendreExclusions(e) {
@@ -283,22 +286,22 @@
             L.replaceChildren();
             if (!P.length) { const d = document.createElement('div'); d.className = 'vide'; d.textContent = '— ' + vide; L.append(d); }
             P.slice(0, 8).forEach(p => { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); const cc = String(p.code).toUpperCase(); a.textContent = drapeau(cc) + ' ' + cc; b.textContent = fmtN(p.n); d.append(a, b); L.append(d); });
-            document.getElementById(idNote).textContent = P.length ? 'Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle.' : note;
+            document.getElementById(idNote).textContent = P.length ? T("carte.note", "Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle.") : note;
         }
 
         function rendreDpi(s) {
             const ok = s && !s._session && s.connected !== false;
             const ou = (v, f) => (ok && v != null ? f(v) : '—');
             $('dTot').textContent = ou(s && s.total_bytes, octets); $('dOut').textContent = ou(s && s.out_bytes, octets); $('dIn').textContent = ou(s && s.in_bytes, octets); $('dFlux').textContent = ou(s && s.total_flows, fmt);
-            const liste = (id, L) => barres($(id), ok ? (L || []).slice(0, 10).map(x => [x.name, num(x.bytes != null ? x.bytes : x.flows)]) : [], '#a78bfa', ok ? 'Aucune donnée.' : (s && s._session ? 'Session requise.' : 'Moteur DPI illisible.'), octets);
+            const liste = (id, L) => barres($(id), ok ? (L || []).slice(0, 10).map(x => [x.name, num(x.bytes != null ? x.bytes : x.flows)]) : [], '#a78bfa', ok ? T("donnees.aucune", "Aucune donnée.") : (s && s._session ? T("session.requise", "Session requise.") : T("dpi.illisible", "Moteur DPI illisible.")), octets);
             liste('dProto', s && s.protocols); liste('dApps', s && s.apps); liste('dCats', s && s.categories);
         }
         function rendreCartes(c, v) {
             const sorties = Array.isArray(c) ? c.map(x => ({ code: x.cc, n: num(x.bytes) })) : null;
-            carte('mondeOut', 'paysOut', 'noteOut', sorties, '#ffd23f', 'lueurOut', 'aucune destination géolocalisée', c && c._session ? 'Session requise.' : 'Géolocalisation des destinations indisponible (moteur DPI ou base absente).', octets);
+            carte('mondeOut', 'paysOut', 'noteOut', sorties, '#ffd23f', 'lueurOut', T("dest.aucune", "aucune destination géolocalisée"), c && c._session ? T("session.requise", "Session requise.") : T("dest.indispo", "Géolocalisation des destinations indisponible (moteur DPI ou base absente)."), octets);
             let agg = null;
             if (v && !v._session && Array.isArray(v.vhosts)) { const m = {}; v.vhosts.forEach(h => (h.pays || []).forEach(p => { m[p.code] = (m[p.code] || 0) + num(p.n); })); agg = Object.keys(m).map(k => ({ code: k, n: m[k] })); }
-            carte('mondeIn', 'paysIn', 'noteIn', agg, '#29b6f6', 'lueurIn', 'aucune visite géolocalisée', v && v._session ? 'Session requise.' : 'Aucune visite géolocalisée sur la période (route indisponible ou trafic privé).', x => fmt(x) + ' visites');
+            carte('mondeIn', 'paysIn', 'noteIn', agg, '#29b6f6', 'lueurIn', T("visites.aucune", "aucune visite géolocalisée"), v && v._session ? T("session.requise", "Session requise.") : T("visites.indispo", "Aucune visite géolocalisée sur la période (route indisponible ou trafic privé)."), x => T("visites", "{n} visites", { n: fmt(x) }));
         }
         async function lireAilleurs(url) {
             if (DEMO) return demoAilleurs(url);
@@ -306,10 +309,11 @@
         }
 
         async function rafraichir() {
+            await window.sbxI18n?.charger("interceptor");
             const [m, a, n, e, s, c, v] = await Promise.all([lire('/moteurs'), lire('/activite?minutes=' + minutes), lire('/niveaux'), lire('/exclusions'),
                 lireAilleurs('/api/v1/dpi/pub/stats'), lireAilleurs('/api/v1/dpi/pub/countries'), lireAilleurs('/api/v1/metrics/vhost-stats?periode=semaine')]);
             rendreMoteurs(m); rendreActivite(a); rendreNiveaux(n); rendreExclusions(e); rendreDpi(s); rendreCartes(c, v);
-            $('heure').textContent = new Date().toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            $('heure').textContent = new Date().toLocaleString(LOCALE(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             hauteur();
         }
 

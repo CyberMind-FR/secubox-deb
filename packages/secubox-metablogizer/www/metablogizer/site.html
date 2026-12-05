@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Détail d’un site</title>
+    <title data-i18n="s.titre">SecuBox — Détail d’un site</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -86,84 +87,84 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 13h6M7 16h10"/></svg>
-                <div><h1 id="siteNom">…</h1><small>Détail du site · MetaBlogizer</small></div>
+                <div><h1 id="siteNom">…</h1><small data-i18n="s.sous_titre">Détail du site · MetaBlogizer</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a href="index.html" class="btn" id="retour">← Retour à la liste</a></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a href="index.html" class="btn" id="retour" data-i18n="s.retour">← Retour à la liste</a></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
         <section class="tuiles" aria-label="Chaîne de publication, six maillons">
-            <div class="tuile cy" id="m-contenu" title="Contenu : la racine servie du site contient bien une page d’accueil (index.html). Sans elle, nginx répond 404."><span class="l">Contenu</span><span class="v">—</span><span class="s"></span></div>
-            <div class="tuile cy" id="m-domaine" title="Domaine : le domaine déclaré du site est valide et ne chevauche pas celui d’un autre site."><span class="l">Domaine</span><span class="v">—</span><span class="s"></span></div>
-            <div class="tuile cy" id="m-vhost" title="Vhost : le bloc nginx du site existe et correspond au domaine courant."><span class="l">Vhost</span><span class="v">—</span><span class="s"></span></div>
-            <div class="tuile cy" id="m-route" title="Route : la route du WAF (sbxwaf) qui mène au site est déclarée et alignée sur le domaine."><span class="l">Route</span><span class="v">—</span><span class="s"></span></div>
-            <div class="tuile cy" id="m-dns" title="DNS : le domaine résout vers ce nœud. Relu à la demande par « Vérifier le DNS »."><span class="l">DNS</span><span class="v">—</span><span class="s"></span></div>
-            <div class="tuile cy" id="m-cert" title="Certificat : le certificat TLS couvre le domaine (un sous-domaine *.gk2 est couvert par le wildcard). Passe en orange sous 20 jours avant l’échéance."><span class="l">Certificat</span><span class="v">—</span><span class="s"></span></div>
+            <div class="tuile cy" id="m-contenu" title="Contenu : la racine servie du site contient bien une page d’accueil (index.html). Sans elle, nginx répond 404." data-i18n-attr="title:s.m.contenu.t"><span class="l" data-i18n="s.contenu">Contenu</span><span class="v">—</span><span class="s"></span></div>
+            <div class="tuile cy" id="m-domaine" title="Domaine : le domaine déclaré du site est valide et ne chevauche pas celui d’un autre site." data-i18n-attr="title:s.m.domaine.t"><span class="l" data-i18n="i.col.domaine">Domaine</span><span class="v">—</span><span class="s"></span></div>
+            <div class="tuile cy" id="m-vhost" title="Vhost : le bloc nginx du site existe et correspond au domaine courant." data-i18n-attr="title:s.m.vhost.t"><span class="l">Vhost</span><span class="v">—</span><span class="s"></span></div>
+            <div class="tuile cy" id="m-route" title="Route : la route du WAF (sbxwaf) qui mène au site est déclarée et alignée sur le domaine." data-i18n-attr="title:s.m.route.t"><span class="l">Route</span><span class="v">—</span><span class="s"></span></div>
+            <div class="tuile cy" id="m-dns" title="DNS : le domaine résout vers ce nœud. Relu à la demande par « Vérifier le DNS »." data-i18n-attr="title:s.m.dns.t"><span class="l">DNS</span><span class="v">—</span><span class="s"></span></div>
+            <div class="tuile cy" id="m-cert" title="Certificat : le certificat TLS couvre le domaine (un sous-domaine *.gk2 est couvert par le wildcard). Passe en orange sous 20 jours avant l’échéance." data-i18n-attr="title:s.m.cert.t"><span class="l" data-i18n="wiz.cert">Certificat</span><span class="v">—</span><span class="s"></span></div>
         </section>
 
-        <div class="pan"><h3>Chaîne de publication <i>relue côté serveur à chaque geste</i></h3>
+        <div class="pan"><h3><span data-i18n="s.chaine">Chaîne de publication</span> <i data-i18n="s.chaine.i">relue côté serveur à chaque geste</i></h3>
             <div class="ligne">
                 <span id="etatPublie" class="pill">—</span><span id="etatExposition" class="pill">—</span><span id="etatUrl" class="note" style="margin:0"></span>
-                <button type="button" class="btn sm pousse" id="btnChaine" title="Relire les six maillons">⟳ Vérifier</button>
+                <button type="button" class="btn sm pousse" id="btnChaine" title="Relire les six maillons" data-i18n="s.verifier" data-i18n-attr="title:s.verifier.t">⟳ Vérifier</button>
             </div>
             <div class="bout" style="margin-top:0">
-                <button type="button" class="btn prim" id="btnPublier">🚀 Publier</button>
-                <button type="button" class="btn" id="btnExposition">🌍 Exposer (WAN)</button>
-                <button type="button" class="btn" id="btnCert">🔐 Demander le certificat</button>
-                <button type="button" class="btn" id="btnDns">🔎 Vérifier le DNS</button>
-                <button type="button" class="btn" id="btnVhost" title="Régénérer le bloc nginx et réaligner la route sur le domaine courant">⚙️ Appliquer le vhost</button>
+                <button type="button" class="btn prim" id="btnPublier" data-i18n="s.publier">🚀 Publier</button>
+                <button type="button" class="btn" id="btnExposition" data-i18n="s.exposer">🌍 Exposer (WAN)</button>
+                <button type="button" class="btn" id="btnCert" data-i18n="s.cert_demander">🔐 Demander le certificat</button>
+                <button type="button" class="btn" id="btnDns" data-i18n="s.dns">🔎 Vérifier le DNS</button>
+                <button type="button" class="btn" id="btnVhost" title="Régénérer le bloc nginx et réaligner la route sur le domaine courant" data-i18n="s.vhost" data-i18n-attr="title:s.vhost.t">⚙️ Appliquer le vhost</button>
             </div>
             <div class="confirme" id="confirmeDepub" hidden>
                 <span id="confirmeTexte"></span>
-                <div class="bout"><button type="button" class="btn danger" id="btnConfirmer">Confirmer</button><button type="button" class="btn" id="btnAnnuler">Annuler</button></div>
+                <div class="bout"><button type="button" class="btn danger" id="btnConfirmer" data-i18n="confirmer">Confirmer</button><button type="button" class="btn" id="btnAnnuler" data-i18n="annuler">Annuler</button></div>
             </div>
             <div class="journal" id="journal" aria-live="polite"></div>
         </div>
 
         <div class="grille">
-            <div class="pan"><h3>Contenu <i>POST /site/&lt;nom&gt;/upload</i></h3>
-                <div class="bout" style="margin-top:0"><input type="file" id="f-file" accept=".zip,.tar.gz,.tgz,.html,.htm" aria-label="Archive ou page HTML à téléverser"><button type="button" class="btn prim" id="btnUpload">📤 Téléverser</button></div>
+            <div class="pan"><h3><span data-i18n="s.contenu">Contenu</span> <i>POST /site/&lt;nom&gt;/upload</i></h3>
+                <div class="bout" style="margin-top:0"><input type="file" id="f-file" accept=".zip,.tar.gz,.tgz,.html,.htm" aria-label="Archive ou page HTML à téléverser" data-i18n-attr="aria-label:s.fichier.a"><button type="button" class="btn prim" id="btnUpload" data-i18n="s.televerser">📤 Téléverser</button></div>
                 <p class="note" id="uploadStatut"></p>
-                <p class="note">Archive .zip / .tar.gz (avec un index.html) ou un seul fichier .html, déposé dans la racine servie.</p>
+                <p class="note" data-i18n="s.note_archive">Archive .zip / .tar.gz (avec un index.html) ou un seul fichier .html, déposé dans la racine servie.</p>
             </div>
-            <div class="pan"><h3>Liens rapides</h3>
+            <div class="pan"><h3 data-i18n="s.liens">Liens rapides</h3>
                 <div class="bout" style="margin-top:0">
-                    <a id="lienLive" class="btn prim" target="_blank" rel="noopener" hidden>🌐 Site en ligne</a>
+                    <a id="lienLive" class="btn prim" target="_blank" rel="noopener" hidden data-i18n="s.l.live">🌐 Site en ligne</a>
                     <a id="lienSource" class="btn" target="_blank" rel="noopener" hidden>🐙 Source</a>
-                    <a id="lienGitea" class="btn" target="_blank" rel="noopener" hidden>🦊 Miroir Gitea</a>
-                    <a id="lienStreamlit" class="btn ok" target="_blank" rel="noopener" hidden>🎨 Application Streamlit</a>
+                    <a id="lienGitea" class="btn" target="_blank" rel="noopener" hidden data-i18n="s.l.gitea">🦊 Miroir Gitea</a>
+                    <a id="lienStreamlit" class="btn ok" target="_blank" rel="noopener" hidden data-i18n="s.l.streamlit">🎨 Application Streamlit</a>
                 </div>
                 <p class="note" id="liensVide">—</p>
             </div>
         </div>
 
         <div class="grille">
-            <div class="pan"><h3>Métadonnées <i>GET /site/&lt;nom&gt;</i></h3><dl class="kv" id="meta"></dl></div>
-            <div class="pan"><h3>Vignette <button type="button" class="btn sm" id="btnSnapshot" style="margin-left:auto">📸 Rafraîchir la vignette</button></h3>
+            <div class="pan"><h3><span data-i18n="s.meta">Métadonnées</span> <i>GET /site/&lt;nom&gt;</i></h3><dl class="kv" id="meta"></dl></div>
+            <div class="pan"><h3><span data-i18n="s.vignette">Vignette</span> <button type="button" class="btn sm" id="btnSnapshot" style="margin-left:auto" data-i18n="s.snapshot">📸 Rafraîchir la vignette</button></h3>
                 <p id="snapshotStatut" class="note" style="margin:0 0 6px"></p>
                 <a id="snapshotLien" target="_blank" rel="noopener"><img id="miniature" alt="Aperçu du site"></a>
-                <p id="snapshotVide" class="note" hidden>Pas encore de vignette — capturée hors-ligne par le shotter (metablog-shots).</p>
+                <p id="snapshotVide" class="note" hidden data-i18n="s.snapshot_vide">Pas encore de vignette — capturée hors-ligne par le shotter (metablog-shots).</p>
             </div>
         </div>
 
-        <div class="pan" id="pEdition"><h3>Paramétrer les détails <i>PUT /site/&lt;nom&gt;</i></h3>
+        <div class="pan" id="pEdition"><h3><span data-i18n="s.parametrer">Paramétrer les détails</span> <i>PUT /site/&lt;nom&gt;</i></h3>
             <form id="edit-form" class="saisie">
-                <label class="large">Domaine<input id="f-domain" type="text" autocomplete="off" placeholder="wall.example.org"><span class="note">Enregistrer puis « Appliquer le vhost » pour que nginx et la route suivent.</span></label>
-                <label>Titre<input id="f-title" type="text" autocomplete="off"></label>
-                <label>Catégorie<input id="f-category" type="text" autocomplete="off"></label>
-                <label class="large">Description<textarea id="f-description" rows="2"></textarea></label>
-                <label>Étiquettes<input id="f-tags" type="text" autocomplete="off" placeholder="séparées par des virgules"></label>
+                <label class="large"><span data-i18n="i.col.domaine">Domaine</span><input id="f-domain" type="text" autocomplete="off" placeholder="wall.example.org"><span class="note" data-i18n="s.note_domaine">Enregistrer puis « Appliquer le vhost » pour que nginx et la route suivent.</span></label>
+                <label><span data-i18n="s.k.titre">Titre</span><input id="f-title" type="text" autocomplete="off"></label>
+                <label><span data-i18n="s.k.categorie">Catégorie</span><input id="f-category" type="text" autocomplete="off"></label>
+                <label class="large"><span data-i18n="s.k.description">Description</span><textarea id="f-description" rows="2"></textarea></label>
+                <label><span data-i18n="s.k.etiquettes">Étiquettes</span><input id="f-tags" type="text" autocomplete="off" placeholder="séparées par des virgules" data-i18n-attr="placeholder:s.virgules"></label>
                 <label>Source (GitHub)<input id="f-source" type="url" autocomplete="off" placeholder="https://github.com/user/repo.git"></label>
-                <label>Miroir Gitea<input id="f-gitea" type="url" autocomplete="off" placeholder="https://gitea.example.org/user/repo"></label>
-                <label>Alias<textarea id="f-aliases" rows="3" placeholder="un domaine par ligne"></textarea></label>
-                <div class="bout large" style="margin-top:0"><button type="submit" class="btn prim" id="btnSauver">💾 Enregistrer</button><span id="saveStatut" class="note" style="margin:0"></span></div>
+                <label><span data-i18n="s.miroir_gitea">Miroir Gitea</span><input id="f-gitea" type="url" autocomplete="off" placeholder="https://gitea.example.org/user/repo"></label>
+                <label><span data-i18n="s.k.alias">Alias</span><textarea id="f-aliases" rows="3" placeholder="un domaine par ligne" data-i18n-attr="placeholder:s.un_par_ligne"></textarea></label>
+                <div class="bout large" style="margin-top:0"><button type="submit" class="btn prim" id="btnSauver" data-i18n="s.enregistrer">💾 Enregistrer</button><span id="saveStatut" class="note" style="margin:0"></span></div>
             </form>
         </div>
 
-        <p class="note" style="margin:0">Pour l’historique des étiquettes et des déploiements, voir l’onglet Releases du dépôt Gitea (authentification requise).</p>
+        <p class="note" style="margin:0" data-i18n="s.note_releases">Pour l’historique des étiquettes et des déploiements, voir l’onglet Releases du dépôt Gitea (authentification requise).</p>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
@@ -173,6 +174,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/metablogizer';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const MAILLONS = ['contenu', 'domaine', 'vhost', 'route', 'dns', 'cert'];
@@ -216,13 +219,13 @@
             const diff = (Date.now() - new Date(iso).getTime()) / 1000;
             if (isNaN(diff)) return String(iso);
             if (diff < 60) return 'il y a ' + Math.max(0, Math.floor(diff)) + ' s';
-            if (diff < 3600) return 'il y a ' + Math.floor(diff / 60) + ' min';
-            if (diff < 86400) return 'il y a ' + Math.floor(diff / 3600) + ' h';
-            return 'il y a ' + Math.floor(diff / 86400) + ' j';
+            if (diff < 3600) return T("s.il_y_a_min", "il y a {n} min", { n: Math.floor(diff / 60) });
+            if (diff < 86400) return T("s.il_y_a_h", "il y a {n} h", { n: Math.floor(diff / 3600) });
+            return T("s.il_y_a_j", "il y a {n} j", { n: Math.floor(diff / 86400) });
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); }
         function journal(msg, ok) {
-            const l = el('div', ok === undefined ? '' : (ok ? 'ok' : 'ko'), new Date().toLocaleTimeString('fr-FR') + ' ' + (ok === undefined ? '…' : (ok ? '✓' : '✗')) + ' ' + msg);
+            const l = el('div', ok === undefined ? '' : (ok ? 'ok' : 'ko'), new Date().toLocaleTimeString(LOCALE()) + ' ' + (ok === undefined ? '…' : (ok ? '✓' : '✗')) + ' ' + msg);
             $('journal').prepend(l); annoncer();
         }
         function erreurPage(msg) { const e = $('erreur'); e.hidden = false; e.textContent = msg; }
@@ -242,16 +245,16 @@
             SITE = d; NOM = d.name;
             $('siteNom').textContent = d.name; document.title = 'SecuBox — ' + d.name;
             const dl = $('meta'); dl.replaceChildren();
-            ligneKv(dl, 'Domaine', d.domain);
+            ligneKv(dl, T("i.col.domaine", "Domaine"), d.domain);
             if (Array.isArray(d.aliases) && d.aliases.length) {
                 const ul = el('ul', 'aliases');
                 d.aliases.forEach(a => { const li = el('li'), x = el('a', '', a); x.href = 'https://' + encodeURIComponent(a) + '/'; x.target = '_blank'; x.rel = 'noopener'; li.appendChild(x); ul.appendChild(li); });
-                ligneKv(dl, 'Alias', ul);
-            } else ligneKv(dl, 'Alias', null);
-            if (d.version) { const c = el('code', '', d.version); ligneKv(dl, 'Version', c); } else ligneKv(dl, 'Version', null);
-            if (d.last_updated) { const s = el('span'); s.textContent = d.last_updated + ' (' + relatif(d.last_updated) + ')'; ligneKv(dl, 'Mis à jour', s); } else ligneKv(dl, 'Mis à jour', null);
-            ligneKv(dl, 'Titre', d.title); ligneKv(dl, 'Description', d.description); ligneKv(dl, 'Catégorie', d.category);
-            if (Array.isArray(d.tags) && d.tags.length) { const s = el('span'); d.tags.forEach(t => s.appendChild(el('code', '', t))); ligneKv(dl, 'Étiquettes', s); } else ligneKv(dl, 'Étiquettes', null);
+                ligneKv(dl, T("s.k.alias", "Alias"), ul);
+            } else ligneKv(dl, T("s.k.alias", "Alias"), null);
+            if (d.version) { const c = el('code', '', d.version); ligneKv(dl, T("i.col.version", "Version"), c); } else ligneKv(dl, T("i.col.version", "Version"), null);
+            if (d.last_updated) { const s = el('span'); s.textContent = d.last_updated + ' (' + relatif(d.last_updated) + ')'; ligneKv(dl, T("i.col.maj", "Mis à jour"), s); } else ligneKv(dl, T("i.col.maj", "Mis à jour"), null);
+            ligneKv(dl, T("s.k.titre", "Titre"), d.title); ligneKv(dl, T("s.k.description", "Description"), d.description); ligneKv(dl, T("s.k.categorie", "Catégorie"), d.category);
+            if (Array.isArray(d.tags) && d.tags.length) { const s = el('span'); d.tags.forEach(t => s.appendChild(el('code', '', t))); ligneKv(dl, T("s.k.etiquettes", "Étiquettes"), s); } else ligneKv(dl, T("s.k.etiquettes", "Étiquettes"), null);
 
             // Vignette produite hors-ligne : 404 tant qu'aucune capture, on montre alors l'indice.
             const img = $('miniature'), vide = $('snapshotVide');
@@ -276,10 +279,10 @@
 
         function rendreEtat() {
             const e = $('etat'); $('session').hidden = SESSION_OK; $('demo').hidden = !DEMO;
-            if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = 'SESSION REQUISE'; }
-            else if (!SITE) { e.className = 'actif neutre'; e.textContent = 'Chargement…'; }
-            else { const pub = CHAINE ? CHAINE.published : SITE.published; e.className = 'actif ' + (pub ? '' : 'att'); e.textContent = pub ? 'PUBLIÉ' : 'BROUILLON'; }
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = T("e.session", "SESSION REQUISE"); }
+            else if (!SITE) { e.className = 'actif neutre'; e.textContent = T("chargement", "Chargement…"); }
+            else { const pub = CHAINE ? CHAINE.published : SITE.published; e.className = 'actif ' + (pub ? '' : 'att'); e.textContent = pub ? T("s.e.publie", "PUBLIÉ") : T("s.e.brouillon", "BROUILLON"); }
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -292,19 +295,19 @@
                 const bientot = nom === 'cert' && m.ok && typeof m.jours_restants === 'number' && m.jours_restants < 20;
                 t.className = 'tuile ' + (!m.ok ? 'hors' : bientot ? 'att' : 'ok');
                 t.querySelector('.v').textContent = m.ok ? '✓' : '✗';
-                t.querySelector('.s').textContent = (m.detail || '') + (bientot ? ' · ' + m.jours_restants + ' j restants' : '');
+                t.querySelector('.s').textContent = (m.detail || '') + (bientot ? T("s.jours_restants", " · {n} j restants", { n: m.jours_restants }) : '');
             }
-            const pub = $('etatPublie'); pub.textContent = c.published ? 'Publié' : (c.intention === false ? 'Dépublié' : 'Non servi'); pub.className = 'pill ' + (c.published ? 'ok' : 'att');
-            const exp = $('etatExposition'); exp.textContent = c.exposition === 'wan' ? 'WAN — exposé' : 'LAN seulement'; exp.className = 'pill ' + (c.exposition === 'wan' ? 'ok' : '');
+            const pub = $('etatPublie'); pub.textContent = c.published ? T("s.p.publie", "Publié") : (c.intention === false ? T("s.p.depublie", "Dépublié") : T("s.p.non_servi", "Non servi")); pub.className = 'pill ' + (c.published ? 'ok' : 'att');
+            const exp = $('etatExposition'); exp.textContent = c.exposition === 'wan' ? T("s.p.wan", "WAN — exposé") : T("s.p.lan", "LAN seulement"); exp.className = 'pill ' + (c.exposition === 'wan' ? 'ok' : '');
             const u = $('etatUrl'); u.replaceChildren();
             if (c.domain) { const a = el('a', 'mono', 'https://' + c.domain + '/'); a.href = 'https://' + encodeURIComponent(c.domain) + '/'; a.target = '_blank'; a.rel = 'noopener'; u.appendChild(a); }
-            const bPub = $('btnPublier'); bPub.textContent = c.published ? '⏸ Dépublier' : '🚀 Publier'; bPub.className = 'btn ' + (c.published ? 'warn' : 'prim');
-            const bExp = $('btnExposition'); bExp.textContent = c.exposition === 'wan' ? '🏠 Restreindre au LAN' : '🌍 Exposer (WAN)'; bExp.disabled = !c.published; bExp.title = c.published ? '' : 'Publier d’abord';
+            const bPub = $('btnPublier'); bPub.textContent = c.published ? T("s.depublier", "⏸ Dépublier") : T("s.publier", "🚀 Publier"); bPub.className = 'btn ' + (c.published ? 'warn' : 'prim');
+            const bExp = $('btnExposition'); bExp.textContent = c.exposition === 'wan' ? T("s.restreindre", "🏠 Restreindre au LAN") : T("s.exposer", "🌍 Exposer (WAN)"); bExp.disabled = !c.published; bExp.title = c.published ? '' : T("s.publier_dabord", "Publier d’abord");
             const bCert = $('btnCert'), cert = (c.maillons || {}).cert || {};
             const bientot = cert.ok && typeof cert.jours_restants === 'number' && cert.jours_restants < 20;
-            bCert.textContent = cert.ok ? (bientot ? '🔐 Renouveler le certificat' : '🔐 Certificat OK') : '🔐 Demander le certificat';
+            bCert.textContent = cert.ok ? (bientot ? T("s.cert_renouveler", "🔐 Renouveler le certificat") : T("s.cert_ok", "🔐 Certificat OK")) : T("s.cert_demander", "🔐 Demander le certificat");
             bCert.disabled = !!cert.ok && !bientot;
-            bCert.title = c.wildcard ? 'Sous-domaine *.gk2 : couvert par le wildcard' : (cert.detail || '');
+            bCert.title = c.wildcard ? T("s.wildcard", "Sous-domaine *.gk2 : couvert par le wildcard") : (cert.detail || '');
             rendreEtat();
         }
 
@@ -314,7 +317,7 @@
             MAILLONS.forEach(n => { const t = $('m-' + n); t.className = 'tuile cy'; t.querySelector('.v').textContent = '…'; });
             const c = await lire('/site/' + encodeURIComponent(NOM) + '/chaine');
             if (c && c.maillons) rendreChaine(c);
-            else { MAILLONS.forEach(n => { $('m-' + n).querySelector('.v').textContent = '—'; }); journal('chaîne illisible (API)', false); rendreEtat(); }
+            else { MAILLONS.forEach(n => { $('m-' + n).querySelector('.v').textContent = '—'; }); journal(T("s.chaine_ko", "chaîne illisible (API)"), false); rendreEtat(); }
         }
 
         function occupe(o) {
@@ -324,12 +327,12 @@
         }
 
         async function geste(libelle, chemin, corps) {
-            if (DEMO) { journal(libelle + ' — démonstration : action inerte.', undefined); return; }
+            if (DEMO) { journal(T("s.geste_demo", "{l} — démonstration : action inerte.", { l: libelle }), undefined); return; }
             occupe(true); journal(libelle);
             try {
                 const r = await ecrire('POST', '/site/' + encodeURIComponent(NOM) + chemin, corps);
                 const d = r.data || {};
-                const det = d.detail || (d.etapes ? Object.entries(d.etapes).map(([k, v]) => k + ' : ' + (v && (v.detail || (v.ok === false ? 'échec' : 'ok')))).join(' · ') : (r.erreur || 'HTTP ' + r.status));
+                const det = d.detail || (d.etapes ? Object.entries(d.etapes).map(([k, v]) => k + ' : ' + (v && (v.detail || (v.ok === false ? T("s.echec_min", "échec") : 'ok')))).join(' · ') : (r.erreur || 'HTTP ' + r.status));
                 journal(libelle + ' — ' + det, r.ok && d.ok !== false);
                 if (d.chaine) rendreChaine(d.chaine); else await chargerChaine();
                 // Certificat : certbot tourne en tâche de fond, on relit plus tard pour voir le maillon virer.
@@ -343,20 +346,20 @@
             if (!CHAINE) return;
             if (CHAINE.published) {
                 // Dépublier se confirme dans la page : jamais de dialogue natif.
-                CONFIRM = true; $('confirmeTexte').textContent = 'Dépublier ' + CHAINE.domain + ' ? Le bloc nginx ET la route sbxwaf sont retirés ; le contenu reste intact.';
+                CONFIRM = true; $('confirmeTexte').textContent = T("s.depublier_q", "Dépublier {d} ? Le bloc nginx ET la route sbxwaf sont retirés ; le contenu reste intact.", { d: CHAINE.domain });
                 $('confirmeDepub').hidden = false; annoncer();
             } else geste('Publication', '/publish');
         });
-        $('btnConfirmer').addEventListener('click', () => { CONFIRM = false; $('confirmeDepub').hidden = true; geste('Dépublication', '/unpublish'); });
+        $('btnConfirmer').addEventListener('click', () => { CONFIRM = false; $('confirmeDepub').hidden = true; geste(T("s.g.depublication", "Dépublication"), '/unpublish'); });
         $('btnAnnuler').addEventListener('click', () => { CONFIRM = false; $('confirmeDepub').hidden = true; annoncer(); });
-        $('btnExposition').addEventListener('click', () => { if (!CHAINE) return; const wan = CHAINE.exposition !== 'wan'; geste(wan ? 'Exposition WAN' : 'Restriction au LAN', '/exposure', { wan }); });
-        $('btnCert').addEventListener('click', () => geste('Demande de certificat', '/cert'));
-        $('btnVhost').addEventListener('click', () => geste('Application du vhost', '/vhost'));
+        $('btnExposition').addEventListener('click', () => { if (!CHAINE) return; const wan = CHAINE.exposition !== 'wan'; geste(wan ? T("s.g.wan", "Exposition WAN") : T("s.g.lan", "Restriction au LAN"), '/exposure', { wan }); });
+        $('btnCert').addEventListener('click', () => geste(T("s.g.cert", "Demande de certificat"), '/cert'));
+        $('btnVhost').addEventListener('click', () => geste(T("s.g.vhost", "Application du vhost"), '/vhost'));
         $('btnDns').addEventListener('click', async () => {
-            if (DEMO) { journal('Vérification DNS — démonstration : action inerte.'); return; }
+            if (DEMO) { journal(T("s.dns_demo", "Vérification DNS — démonstration : action inerte.")); return; }
             occupe(true);
             const d = await lire('/site/' + encodeURIComponent(NOM) + '/dns');
-            journal('DNS — ' + (d ? d.detail : 'illisible'), !!(d && d.ok));
+            journal('DNS — ' + (d ? d.detail : T("s.illisible", "illisible")), !!(d && d.ok));
             if (d && CHAINE) { CHAINE.maillons.dns = d; }
             occupe(false);
         });
@@ -364,22 +367,22 @@
         // ----- Contenu : téléversement -----
         $('btnUpload').addEventListener('click', async () => {
             const input = $('f-file'), st = $('uploadStatut');
-            if (!input.files.length) { st.textContent = 'Choisir un fichier'; st.className = 'note ko'; return; }
-            if (DEMO) { st.textContent = 'Démonstration : action inerte.'; st.className = 'note'; return; }
+            if (!input.files.length) { st.textContent = T("s.choisir_fichier", "Choisir un fichier"); st.className = 'note ko'; return; }
+            if (DEMO) { st.textContent = T("demo_inerte", "Démonstration : action inerte."); st.className = 'note'; return; }
             const fd = new FormData(); fd.append('file', input.files[0]);
-            st.textContent = 'Envoi…'; st.className = 'note';
+            st.textContent = T("s.envoi", "Envoi…"); st.className = 'note';
             const r = await ecrire('POST', '/site/' + encodeURIComponent(NOM) + '/upload', fd);
-            if (r.ok) { st.textContent = '✓ Contenu déposé'; st.className = 'note ok'; journal('Téléversement de ' + input.files[0].name, true); input.value = ''; await chargerChaine(); }
-            else { const msg = (r.data && (r.data.detail || r.data.error)) || r.erreur || 'HTTP ' + r.status; st.textContent = '✗ ' + msg; st.className = 'note ko'; journal('Téléversement — ' + msg, false); }
+            if (r.ok) { st.textContent = T("s.depose", "✓ Contenu déposé"); st.className = 'note ok'; journal(T("s.televersement_de", "Téléversement de {f}", { f: input.files[0].name }), true); input.value = ''; await chargerChaine(); }
+            else { const msg = (r.data && (r.data.detail || r.data.error)) || r.erreur || 'HTTP ' + r.status; st.textContent = '✗ ' + msg; st.className = 'note ko'; journal(T("s.televersement_ko", "Téléversement — {m}", { m: msg }), false); }
         });
 
         // ----- Vignette : capture à la demande -----
         $('btnSnapshot').addEventListener('click', async () => {
             const b = $('btnSnapshot'), st = $('snapshotStatut');
-            if (DEMO) { st.textContent = 'Démonstration : action inerte.'; return; }
-            b.disabled = true; st.textContent = 'Capture en cours (chromium)…'; st.className = 'note';
+            if (DEMO) { st.textContent = T("demo_inerte", "Démonstration : action inerte."); return; }
+            b.disabled = true; st.textContent = T("s.capture", "Capture en cours (chromium)…"); st.className = 'note';
             const r = await ecrire('POST', '/site/' + encodeURIComponent(NOM) + '/snapshot'), d = r.data || {};
-            if (r.ok && d.ok) { st.textContent = '✓ Vignette rafraîchie'; st.className = 'note ok'; $('miniature').src = API + '/site/' + encodeURIComponent(NOM) + '/screenshot?t=' + Date.now(); }
+            if (r.ok && d.ok) { st.textContent = T("s.vignette_ok", "✓ Vignette rafraîchie"); st.className = 'note ok'; $('miniature').src = API + '/site/' + encodeURIComponent(NOM) + '/screenshot?t=' + Date.now(); }
             else { st.textContent = '✗ ' + (d.detail || d.error || r.erreur || 'HTTP ' + r.status); st.className = 'note ko'; }
             b.disabled = false;
         });
@@ -390,15 +393,15 @@
             ev.preventDefault();
             if (!NOM) return;
             const st = $('saveStatut');
-            if (DEMO) { st.textContent = 'Démonstration : action inerte.'; st.className = 'note'; return; }
+            if (DEMO) { st.textContent = T("demo_inerte", "Démonstration : action inerte."); st.className = 'note'; return; }
             const val = id => $(id).value.trim(), nul = v => (v === '' ? null : v);   // null EFFACE le champ côté serveur
             const corps = { domain: nul(val('f-domain')), title: nul(val('f-title')), description: nul(val('f-description')), category: nul(val('f-category')),
                 tags: decoupe(val('f-tags'), ','), source_url: nul(val('f-source')), gitea_repo: nul(val('f-gitea')), aliases: decoupe(val('f-aliases'), '\n') };
-            st.textContent = 'Enregistrement…'; st.className = 'note';
+            st.textContent = T("s.enregistrement", "Enregistrement…"); st.className = 'note';
             const r = await ecrire('PUT', '/site/' + encodeURIComponent(NOM), corps);
-            if (r.ok) { st.textContent = '✓ Enregistré'; st.className = 'note ok'; if (r.data && r.data.site) rendreSite(r.data.site); }
-            else if (r.status === 422) { const dd = r.data && r.data.detail; st.textContent = '✗ ' + (dd && dd.errors ? dd.errors.join(' · ') : 'validation refusée'); st.className = 'note ko'; }
-            else { st.textContent = '✗ Échec (' + (r.status || r.erreur || 'injoignable') + ')'; st.className = 'note ko'; }
+            if (r.ok) { st.textContent = T("s.enregistre", "✓ Enregistré"); st.className = 'note ok'; if (r.data && r.data.site) rendreSite(r.data.site); }
+            else if (r.status === 422) { const dd = r.data && r.data.detail; st.textContent = '✗ ' + (dd && dd.errors ? dd.errors.join(' · ') : T("s.validation_ko", "validation refusée")); st.className = 'note ko'; }
+            else { st.textContent = T("s.echec", "✗ Échec ({s})", { s: r.status || r.erreur || T("s.injoignable", "injoignable") }); st.className = 'note ko'; }
         });
 
         // ----- Hauteur annoncée à l'hôte (iframes) -----
@@ -418,14 +421,14 @@
         async function demarrer() {
             if (DEMO) { $('retour').href = 'index.html?demo=1'; demoData(); rendreSite(SITE); rendreChaine(CHAINE); modeEdition(); return; }
             if (Q.get('embed')) $('retour').href = 'index.html?embed=1';
-            if (!NOM) { erreurPage('Paramètre ?name=… manquant.'); rendreEtat(); return; }
+            if (!NOM) { erreurPage(T("s.name_manquant", "Paramètre ?name=… manquant.")); rendreEtat(); return; }
             const d = await lire('/site/' + encodeURIComponent(NOM));
-            if (!d || !d.name) { if (SESSION_OK) erreurPage('Site « ' + NOM + ' » introuvable.'); rendreEtat(); return; }
+            if (!d || !d.name) { if (SESSION_OK) erreurPage(T("s.introuvable", "Site « {n} » introuvable.", { n: NOM })); rendreEtat(); return; }
             rendreSite(d);
             await chargerChaine();
             modeEdition();
         }
-        demarrer();
+        Promise.resolve(window.sbxI18n && window.sbxI18n.charger("metablogizer")).catch(() => {}).then(() => demarrer());
     </script>
 </body>
 </html>

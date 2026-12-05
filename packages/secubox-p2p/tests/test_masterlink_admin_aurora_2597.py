@@ -16,7 +16,7 @@ JETON = "tok-secret-0123456789abcdef"
 
 def test_page_autonome_sans_dialogue_natif_ni_ancienne_peau():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/sidebar.js"]
+    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/i18n.js", "/shared/sidebar.js"]
     assert "crt-light" not in SRC and "hybrid-dark" not in SRC and "innerHTML" not in SRC
     for interdit in ("confirm(", "alert(", "prompt(", "onclick="):
         assert interdit not in SRC

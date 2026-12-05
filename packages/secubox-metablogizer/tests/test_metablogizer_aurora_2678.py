@@ -25,7 +25,7 @@ PAGES = {"index": INDEX, "site": SITE}
 def test_page_autonome_sans_dialogue_natif(nom):
     src = PAGES[nom]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in src
-    assert re.findall(r'<script src="([^"]+)"', src) == ["/shared/sidebar.js"]
+    assert re.findall(r'<script src="([^"]+)"', src) == ["/shared/i18n.js", "/shared/sidebar.js"]
     assert "hybrid-dark" not in src and "crt-light" not in src and "googleapis" not in src and "hybrid-skin" not in src
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "oninput=", "onerror="):
         assert interdit not in src

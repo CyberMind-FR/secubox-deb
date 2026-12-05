@@ -1,0 +1,4 @@
+{
+  "cause.cookies": "YouTube does not recognise the account (stale cookies)",
+  "admin.cookies.t": "Verdict on the uploaded cookies: accepted (a recent read succeeded), rejected (YouTube does not recognise the account), old (file uploaded more than 30 days ago), missing, or unknown (no read since the upload)."
+}

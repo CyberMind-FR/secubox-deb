@@ -1,3 +1,9 @@
+secubox-gitea (1.9.2-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 11:31:34 +0100
+
 secubox-gitea (1.9.1-1~trixie1) trixie; urgency=medium
 
   * giteactl memoire : dernière ligne memory.max « max » ou vide = pas de budget ; lxc-attach sans entrée standard

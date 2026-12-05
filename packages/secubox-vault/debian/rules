@@ -16,6 +16,7 @@ override_dh_auto_install:
 	install -m 644 www/pgp/index.html www/pgp/pgp.js www/pgp/openpgp.min.js www/pgp/LICENSE-openpgpjs.txt $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/pgp/
 	install -d $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/vault
 	install -m 644 www/vault/index.html $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/vault/
+	install -D -m 644 -t $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/vault/i18n www/vault/i18n/*.json
 	install -d $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/coffre
 	install -m 644 www/coffre/index.html $(CURDIR)/debian/secubox-vault/usr/share/secubox/www/coffre/
 	install -d $(CURDIR)/debian/secubox-vault/etc/nginx/secubox.d

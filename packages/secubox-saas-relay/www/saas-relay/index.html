@@ -14,7 +14,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Relais SaaS</title>
+    <title data-i18n="titre">SecuBox — Relais SaaS</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -91,86 +92,86 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.7"/><path d="M20 4v4.7h-4.7"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.3"/><path d="M4 20v-4.7h4.7"/></svg>
-                <div><h1>Relais SaaS</h1><small>Relais d’API externes, clés chiffrées, quotas et journal</small></div>
+                <div><h1 data-i18n="entete">Relais SaaS</h1><small data-i18n="sous_titre">Relais d’API externes, clés chiffrées, quotas et journal</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><button class="btn prim" id="btnAjout" type="button">+ Ajouter un service</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button><button class="btn prim" id="btnAjout" type="button" data-i18n="bouton.ajout">+ Ajouter un service</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre de services SaaS configurés dans le relais (activés ou non)."><span class="l">Services</span><span class="v" id="tServices">—</span><span class="s">configurés</span></div>
-            <div class="tuile cy" title="Services dont l’interrupteur est sur « activé » : seuls ceux-là acceptent du trafic via /proxy."><span class="l">Activés</span><span class="v" id="tActifs">—</span><span class="s">acceptent du trafic</span></div>
-            <div class="tuile ok" id="cSains" title="Services dont le dernier contrôle de santé est « sain ». Le contrôle tourne en tâche de fond, ou à la demande avec « Contrôler »."><span class="l">Sains</span><span class="v" id="tSains">—</span><span class="s">dernier contrôle</span></div>
-            <div class="tuile ja" title="Requêtes relayées aujourd’hui, tous services confondus (compteur du jour tenu par le relais)."><span class="l">Requêtes aujourd’hui</span><span class="v" id="tJour">—</span><span class="s">tous services</span></div>
-            <div class="tuile cy" title="Requêtes relayées depuis la création des compteurs (remis à zéro par « Remettre à zéro » côté API uniquement)."><span class="l">Requêtes totales</span><span class="v" id="tTotal">—</span><span class="s">cumul</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" title="Nombre de services SaaS configurés dans le relais (activés ou non)." data-i18n-attr="title:tuile.services.t"><span class="l" data-i18n="tuile.services">Services</span><span class="v" id="tServices">—</span><span class="s" data-i18n="tuile.services.s">configurés</span></div>
+            <div class="tuile cy" title="Services dont l’interrupteur est sur « activé » : seuls ceux-là acceptent du trafic via /proxy." data-i18n-attr="title:tuile.actifs.t"><span class="l" data-i18n="tuile.actifs">Activés</span><span class="v" id="tActifs">—</span><span class="s" data-i18n="tuile.actifs.s">acceptent du trafic</span></div>
+            <div class="tuile ok" id="cSains" title="Services dont le dernier contrôle de santé est « sain ». Le contrôle tourne en tâche de fond, ou à la demande avec « Contrôler »." data-i18n-attr="title:tuile.sains.t"><span class="l" data-i18n="tuile.sains">Sains</span><span class="v" id="tSains">—</span><span class="s" data-i18n="tuile.sains.s">dernier contrôle</span></div>
+            <div class="tuile ja" title="Requêtes relayées aujourd’hui, tous services confondus (compteur du jour tenu par le relais)." data-i18n-attr="title:tuile.jour.t"><span class="l" data-i18n="tuile.jour">Requêtes aujourd’hui</span><span class="v" id="tJour">—</span><span class="s" data-i18n="tuile.jour.s">tous services</span></div>
+            <div class="tuile cy" title="Requêtes relayées depuis la création des compteurs (remis à zéro par « Remettre à zéro » côté API uniquement)." data-i18n-attr="title:tuile.total.t"><span class="l" data-i18n="tuile.total">Requêtes totales</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="tuile.total.s">cumul</span></div>
         </section>
 
-        <div class="pan" id="pAjout" hidden><h3>Ajouter un service SaaS <i>POST /service/add</i></h3>
+        <div class="pan" id="pAjout" hidden><h3><span data-i18n="ajout.titre">Ajouter un service SaaS</span> <i>POST /service/add</i></h3>
             <form class="saisie" id="fAjout" autocomplete="off">
-                <label>Identifiant du service<input id="sNom" required placeholder="mon-api" pattern="[a-zA-Z0-9_\-]+"></label>
-                <label>Nom affiché<input id="sAffiche" required placeholder="Mon service"></label>
-                <label class="large">URL de base<input id="sUrl" type="url" required placeholder="https://api.example.com"></label>
-                <label class="large">Clé d’API (chiffrée côté serveur, jamais réaffichée)<input id="sCle" type="password" required autocomplete="new-password" placeholder="Clé d’API"></label>
-                <label>Type<select id="sType"><option value="rest">REST</option><option value="graphql">GraphQL</option><option value="webhook">Webhook</option></select></label>
-                <label>Point de santé<input id="sSante" placeholder="/health (facultatif)"></label>
-                <label>En-tête d’authentification<input id="sEntete" value="Authorization"></label>
-                <label>Préfixe<input id="sPrefixe" value="Bearer "></label>
-                <label>Limite (requêtes/min)<input id="sLimite" type="number" value="100" min="1"></label>
-                <label>Quota quotidien<input id="sQuota" type="number" value="10000" min="1"></label>
-                <label class="large">Description<textarea id="sDesc" rows="2" placeholder="Facultatif"></textarea></label>
-                <div class="bout large" style="margin:0"><button class="btn prim" id="btnAjouter" type="submit">Ajouter</button><button class="btn" id="btnAjoutAnnule" type="button">Annuler</button></div>
+                <label><span data-i18n="champ.identifiant">Identifiant du service</span><input id="sNom" required placeholder="mon-api" pattern="[a-zA-Z0-9_\-]+"></label>
+                <label><span data-i18n="champ.affiche">Nom affiché</span><input id="sAffiche" required placeholder="Mon service" data-i18n-attr="placeholder:champ.affiche.ph"></label>
+                <label class="large"><span data-i18n="champ.url">URL de base</span><input id="sUrl" type="url" required placeholder="https://api.example.com"></label>
+                <label class="large"><span data-i18n="champ.cle">Clé d’API (chiffrée côté serveur, jamais réaffichée)</span><input id="sCle" type="password" required autocomplete="new-password" placeholder="Clé d’API" data-i18n-attr="placeholder:col.cle"></label>
+                <label><span data-i18n="col.type">Type</span><select id="sType"><option value="rest">REST</option><option value="graphql">GraphQL</option><option value="webhook">Webhook</option></select></label>
+                <label><span data-i18n="champ.sante">Point de santé</span><input id="sSante" placeholder="/health (facultatif)" data-i18n-attr="placeholder:champ.sante.ph"></label>
+                <label><span data-i18n="champ.entete">En-tête d’authentification</span><input id="sEntete" value="Authorization"></label>
+                <label><span data-i18n="champ.prefixe">Préfixe</span><input id="sPrefixe" value="Bearer "></label>
+                <label><span data-i18n="champ.limite">Limite (requêtes/min)</span><input id="sLimite" type="number" value="100" min="1"></label>
+                <label><span data-i18n="champ.quota">Quota quotidien</span><input id="sQuota" type="number" value="10000" min="1"></label>
+                <label class="large"><span data-i18n="champ.desc">Description</span><textarea id="sDesc" rows="2" placeholder="Facultatif" data-i18n-attr="placeholder:champ.facultatif"></textarea></label>
+                <div class="bout large" style="margin:0"><button class="btn prim" id="btnAjouter" type="submit" data-i18n="bouton.ajouter">Ajouter</button><button class="btn" id="btnAjoutAnnule" type="button" data-i18n="annuler">Annuler</button></div>
             </form>
             <div id="rAjout" class="retour" hidden></div>
         </div>
 
         <div class="pan">
-            <div class="onglets" role="tablist" aria-label="Sections du relais">
-                <button class="onglet" role="tab" id="o-services" data-tab="services" aria-selected="true" type="button">Services</button>
-                <button class="onglet" role="tab" id="o-keys" data-tab="keys" aria-selected="false" type="button">Clés d’API</button>
-                <button class="onglet" role="tab" id="o-stats" data-tab="stats" aria-selected="false" type="button">Statistiques</button>
-                <button class="onglet" role="tab" id="o-logs" data-tab="logs" aria-selected="false" type="button">Journal des requêtes</button>
+            <div class="onglets" role="tablist" aria-label="Sections du relais" data-i18n-attr="aria-label:aria.sections">
+                <button class="onglet" role="tab" id="o-services" data-tab="services" aria-selected="true" type="button" data-i18n="onglet.services">Services</button>
+                <button class="onglet" role="tab" id="o-keys" data-tab="keys" aria-selected="false" type="button" data-i18n="onglet.cles">Clés d’API</button>
+                <button class="onglet" role="tab" id="o-stats" data-tab="stats" aria-selected="false" type="button" data-i18n="onglet.stats">Statistiques</button>
+                <button class="onglet" role="tab" id="o-logs" data-tab="logs" aria-selected="false" type="button" data-i18n="onglet.logs">Journal des requêtes</button>
             </div>
 
             <div id="services" role="tabpanel">
                 <div id="rServices" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Service</th><th>Type</th><th>URL de base</th><th>Santé</th><th>État</th><th>Actions</th></tr></thead><tbody id="bServices"></tbody></table></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.type">Type</th><th data-i18n="champ.url">URL de base</th><th data-i18n="col.sante">Santé</th><th data-i18n="col.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bServices"></tbody></table></div>
                 <div id="detail" hidden style="margin-top:10px">
-                    <h3 style="margin:0 0 8px;font-size:.88rem">Détail du service <i style="font-style:normal;color:var(--faible);font-size:.7rem">GET /service/{nom}</i></h3>
+                    <h3 style="margin:0 0 8px;font-size:.88rem"><span data-i18n="detail.titre">Détail du service</span> <i style="font-style:normal;color:var(--faible);font-size:.7rem">GET /service/{nom}</i></h3>
                     <dl class="kv" id="dlDetail"></dl>
-                    <div class="bout"><button class="btn" id="btnDetailFerme" type="button">Fermer</button></div>
+                    <div class="bout"><button class="btn" id="btnDetailFerme" type="button" data-i18n="fermer">Fermer</button></div>
                 </div>
             </div>
 
             <div id="keys" role="tabpanel" hidden>
                 <div id="rKeys" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Service</th><th>Clé d’API</th><th>Actions</th></tr></thead><tbody id="bKeys"></tbody></table></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.cle">Clé d’API</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bKeys"></tbody></table></div>
                 <div id="pCle" hidden style="margin-top:10px">
-                    <h3 style="margin:0 0 8px;font-size:.88rem">Mettre à jour la clé <i style="font-style:normal;color:var(--faible);font-size:.7rem">PUT /keys/{nom}</i></h3>
+                    <h3 style="margin:0 0 8px;font-size:.88rem"><span data-i18n="cle.titre">Mettre à jour la clé</span> <i style="font-style:normal;color:var(--faible);font-size:.7rem">PUT /keys/{nom}</i></h3>
                     <form class="saisie" id="fCle" autocomplete="off">
-                        <label>Service<input id="kService" disabled></label>
-                        <label>Nouvelle clé d’API<input id="kValeur" type="password" required autocomplete="new-password" placeholder="Nouvelle clé"></label>
-                        <div class="bout" style="margin:0"><button class="btn prim" id="btnCle" type="submit">Mettre à jour</button><button class="btn" id="btnCleAnnule" type="button">Annuler</button></div>
+                        <label><span data-i18n="col.service">Service</span><input id="kService" disabled></label>
+                        <label><span data-i18n="cle.nouvelle">Nouvelle clé d’API</span><input id="kValeur" type="password" required autocomplete="new-password" placeholder="Nouvelle clé" data-i18n-attr="placeholder:cle.nouvelle.ph"></label>
+                        <div class="bout" style="margin:0"><button class="btn prim" id="btnCle" type="submit" data-i18n="bouton.maj">Mettre à jour</button><button class="btn" id="btnCleAnnule" type="button" data-i18n="annuler">Annuler</button></div>
                     </form>
                     <div id="rCle" class="retour" hidden></div>
                 </div>
-                <p class="note">Les clés sont chiffrées côté serveur. Seuls les quatre derniers caractères sont montrés, masqués par des étoiles.</p>
+                <p class="note" data-i18n="cles.note">Les clés sont chiffrées côté serveur. Seuls les quatre derniers caractères sont montrés, masqués par des étoiles.</p>
             </div>
 
             <div id="stats" role="tabpanel" hidden>
-                <div class="tab"><table><thead><tr><th>Service</th><th>Aujourd’hui / quota</th><th>Total</th><th>Réponse moyenne</th><th>Taux d’erreur</th><th>Dernière requête</th></tr></thead><tbody id="bStats"></tbody></table></div>
-                <p class="note">Un service sans aucune requête n’a pas de temps de réponse mesuré : « — » plutôt que 0 ms.</p>
+                <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.jour">Aujourd’hui / quota</th><th data-i18n="col.total">Total</th><th data-i18n="col.reponse">Réponse moyenne</th><th data-i18n="col.erreur">Taux d’erreur</th><th data-i18n="col.derniere">Dernière requête</th></tr></thead><tbody id="bStats"></tbody></table></div>
+                <p class="note" data-i18n="stats.note">Un service sans aucune requête n’a pas de temps de réponse mesuré : « — » plutôt que 0 ms.</p>
             </div>
 
             <div id="logs" role="tabpanel" hidden>
                 <div class="outils">
-                    <select class="filtre" id="filtre" aria-label="Filtrer par service"><option value="">Tous les services</option></select>
-                    <span class="actions" id="zoneVide"><button class="btn danger" id="btnVide" type="button">Vider le journal</button></span>
+                    <select class="filtre" id="filtre" aria-label="Filtrer par service" data-i18n-attr="aria-label:aria.filtre"><option value="" data-i18n="filtre.tous">Tous les services</option></select>
+                    <span class="actions" id="zoneVide"><button class="btn danger" id="btnVide" type="button" data-i18n="logs.vider">Vider le journal</button></span>
                 </div>
                 <div id="rLogs" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Horodatage</th><th>Service</th><th>Méthode</th><th>Chemin</th><th>Statut</th><th>Durée</th></tr></thead><tbody id="bLogs"></tbody></table></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.horodatage">Horodatage</th><th data-i18n="col.service">Service</th><th data-i18n="col.methode">Méthode</th><th data-i18n="col.chemin">Chemin</th><th data-i18n="col.statut">Statut</th><th data-i18n="col.duree">Durée</th></tr></thead><tbody id="bLogs"></tbody></table></div>
                 <p class="note" id="nLogs"></p>
             </div>
         </div>
@@ -185,9 +186,11 @@
         if (!EMB && !DEMO) { const s = document.createElement('script'); s.src = '/shared/sidebar.js'; document.body.appendChild(s); }
         const API = '/api/v1/saas-relay';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const nb = v => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString('fr-FR');
+        const nb = v => (v === null || v === undefined || isNaN(v)) ? '—' : Number(v).toLocaleString(LOCALE());
 
         let STATUT = null, SERVICES = [], CLES = [], STATS = [], LOGS = [], LOGS_TOTAL = null;
         let SESSION_OK = true, CHARGE = false, ONGLET = 'services', FILTRE = '';
@@ -214,15 +217,16 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + res.statut);
             if (d) return String(d);
-            if (res.statut === 401 || res.statut === 403) return 'session requise';
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            if (res.statut === 401 || res.statut === 403) return T("session.requise", "session requise");
+            return res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable");
         }
-        function date(ts) { if (!ts) return '—'; const d = new Date(ts); return isNaN(d) ? '—' : d.toLocaleString('fr-FR'); }
-        const SANTE = { healthy: ['Sain', 'ok'], degraded: ['Dégradé', 'att'], unhealthy: ['Défaillant', 'hors'], unknown: ['Inconnu', ''] };
+        function date(ts) { if (!ts) return '—'; const d = new Date(ts); return isNaN(d) ? '—' : d.toLocaleString(LOCALE()); }
+        const SANTE = { get healthy() { return [T("sante.healthy", "Sain"), 'ok']; }, get degraded() { return [T("sante.degraded", "Dégradé"), 'att']; },
+                         get unhealthy() { return [T("sante.unhealthy", "Défaillant"), 'hors']; }, get unknown() { return [T("sante.unknown", "Inconnu"), '']; } };
         function pastilleSante(st) { const [txt, cls] = SANTE[st] || [tiret(st), '']; return el('span', 'pill ' + cls, txt); }
 
         function demoData() {
@@ -263,7 +267,7 @@
             if (ONGLET === 'logs') { LOGS = x && Array.isArray(x.logs) ? x.logs : []; LOGS_TOTAL = x && x.total != null ? x.total : null; }
             CHARGE = true;
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le relais SaaS (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le relais SaaS (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -271,16 +275,16 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s.enabled_count > 0 && s.healthy_services < s.enabled_count) { etat.className = 'actif att'; etat.textContent = s.healthy_services > 0 ? 'DÉGRADÉ' : 'SERVICES DÉFAILLANTS'; }
-            else { etat.className = 'actif'; etat.textContent = 'ACTIF'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (s.enabled_count > 0 && s.healthy_services < s.enabled_count) { etat.className = 'actif att'; etat.textContent = s.healthy_services > 0 ? T("etat.degrade", "DÉGRADÉ") : T("etat.defaillants", "SERVICES DÉFAILLANTS"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.actif", "ACTIF"); }
             const v = k => s && s[k] != null ? nb(s[k]) : '—';
             $('tServices').textContent = v('services_count'); $('tActifs').textContent = v('enabled_count');
             $('tSains').textContent = v('healthy_services'); $('tJour').textContent = v('requests_today'); $('tTotal').textContent = v('total_requests');
             $('cSains').className = 'tuile ' + (s && s.enabled_count > 0 && s.healthy_services < s.enabled_count ? 'att' : 'ok');
             rendreFiltre(); rendreServices(); rendreCles(); rendreStats(); rendreLogs();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -291,38 +295,38 @@
             const b = el('div', 'actions');
             if (CONFIRM === cle) {
                 b.appendChild(el('span', 'note', question));
-                b.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; faire(); }));
-                b.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                b.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; faire(); }));
+                b.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             } else b.appendChild(btn(libelle, 'danger', () => { CONFIRM = cle; rendre(); }));
             return b;
         }
 
         function rendreFiltre() {
             const f = $('filtre'); f.replaceChildren();
-            const o0 = el('option', '', 'Tous les services'); o0.value = ''; f.appendChild(o0);
+            const o0 = el('option', '', T("filtre.tous", "Tous les services")); o0.value = ''; f.appendChild(o0);
             SERVICES.forEach(s => { const o = el('option', '', tiret(s.display_name || s.name)); o.value = s.name; f.appendChild(o); });
             f.value = FILTRE;
         }
 
         function rendreServices() {
             const tb = $('bServices'); tb.replaceChildren();
-            if (!SERVICES.length) { videLigne(tb, 6, 'Aucun service configuré'); return; }
+            if (!SERVICES.length) { videLigne(tb, 6, T("services.aucun", "Aucun service configuré")); return; }
             SERVICES.forEach(s => {
                 const tr = el('tr');
                 const n = el('td'); n.appendChild(el('strong', '', tiret(s.display_name))); n.appendChild(el('small', 'mono', tiret(s.name))); tr.appendChild(n);
                 const t = el('td'); t.appendChild(el('span', 'pill cy', tiret(s.service_type).toUpperCase())); tr.appendChild(t);
                 const u = el('td'); const us = el('div', 'url mono', tiret(s.base_url)); us.title = tiret(s.base_url); u.appendChild(us); tr.appendChild(u);
                 const h = el('td'); h.appendChild(pastilleSante(s.health_status)); tr.appendChild(h);
-                const e = el('td'); e.appendChild(el('span', 'pill ' + (s.enabled ? 'ok' : ''), s.enabled ? 'Activé' : 'Désactivé')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(el('span', 'pill ' + (s.enabled ? 'ok' : ''), s.enabled ? T("etat.active", "Activé") : T("etat.desactive", "Désactivé"))); tr.appendChild(e);
                 const a = el('td', 'act');
                 if (CONFIRM === 'svc:' + s.name) {
-                    a.appendChild(actionsConfirmables('svc:' + s.name, 'Retirer', 'Retirer « ' + s.name + ' » : toute sa configuration et ses statistiques seront supprimées, sans retour possible ?', () => retirer(s.name)));
+                    a.appendChild(actionsConfirmables('svc:' + s.name, T("bouton.retirer", "Retirer"), T("confirm.retirer", "Retirer « {nom} » : toute sa configuration et ses statistiques seront supprimées, sans retour possible ?", { nom: s.name }), () => retirer(s.name)));
                 } else {
                     const b = el('div', 'actions');
-                    b.appendChild(btn('Voir', '', () => voir(s.name)));
-                    b.appendChild(btn(s.enabled ? 'Désactiver' : 'Activer', '', () => basculer(s.name)));
-                    b.appendChild(btn('Contrôler', '', () => controler(s.name)));
-                    b.appendChild(btn('Retirer', 'danger', () => { CONFIRM = 'svc:' + s.name; rendre(); }));
+                    b.appendChild(btn(T("bouton.voir", "Voir"), '', () => voir(s.name)));
+                    b.appendChild(btn(s.enabled ? T("bouton.desactiver", "Désactiver") : T("bouton.activer", "Activer"), '', () => basculer(s.name)));
+                    b.appendChild(btn(T("bouton.controler", "Contrôler"), '', () => controler(s.name)));
+                    b.appendChild(btn(T("bouton.retirer", "Retirer"), 'danger', () => { CONFIRM = 'svc:' + s.name; rendre(); }));
                     a.appendChild(b);
                 }
                 tr.appendChild(a); tb.appendChild(tr);
@@ -331,20 +335,20 @@
 
         function rendreCles() {
             const tb = $('bKeys'); tb.replaceChildren();
-            if (!CLES.length) { videLigne(tb, 3, 'Aucune clé d’API configurée'); return; }
+            if (!CLES.length) { videLigne(tb, 3, T("cles.aucune", "Aucune clé d’API configurée")); return; }
             CLES.forEach(k => {
                 const tr = el('tr');
                 const n = el('td'); n.appendChild(el('strong', '', tiret(k.display_name))); tr.appendChild(n);
                 const c = el('td');
-                if (k.has_key) c.appendChild(el('span', 'mono', tiret(k.key_preview))); else c.appendChild(el('span', 'pill hors', 'Aucune clé'));
+                if (k.has_key) c.appendChild(el('span', 'mono', tiret(k.key_preview))); else c.appendChild(el('span', 'pill hors', T("cle.aucune", "Aucune clé")));
                 tr.appendChild(c);
                 const a = el('td', 'act');
                 if (CONFIRM === 'cle:' + k.service) {
-                    a.appendChild(actionsConfirmables('cle:' + k.service, 'Supprimer', 'Supprimer la clé d’API de « ' + k.service + ' » ?', () => supprimerCle(k.service)));
+                    a.appendChild(actionsConfirmables('cle:' + k.service, T("bouton.supprimer", "Supprimer"), T("confirm.cle", "Supprimer la clé d’API de « {nom} » ?", { nom: k.service }), () => supprimerCle(k.service)));
                 } else {
                     const b = el('div', 'actions');
-                    b.appendChild(btn('Mettre à jour', '', () => editerCle(k.service, k.display_name)));
-                    if (k.has_key) b.appendChild(btn('Supprimer', 'danger', () => { CONFIRM = 'cle:' + k.service; rendre(); }));
+                    b.appendChild(btn(T("bouton.maj", "Mettre à jour"), '', () => editerCle(k.service, k.display_name)));
+                    if (k.has_key) b.appendChild(btn(T("bouton.supprimer", "Supprimer"), 'danger', () => { CONFIRM = 'cle:' + k.service; rendre(); }));
                     a.appendChild(b);
                 }
                 tr.appendChild(a); tb.appendChild(tr);
@@ -353,7 +357,7 @@
 
         function rendreStats() {
             const tb = $('bStats'); tb.replaceChildren();
-            if (!STATS.length) { videLigne(tb, 6, 'Aucune statistique disponible'); return; }
+            if (!STATS.length) { videLigne(tb, 6, T("stats.aucune", "Aucune statistique disponible")); return; }
             STATS.forEach(s => {
                 const tr = el('tr');
                 const n = el('td'); n.appendChild(el('strong', '', tiret(s.display_name))); tr.appendChild(n);
@@ -363,7 +367,7 @@
                 tr.appendChild(el('td', '', nb(s.requests_total)));
                 const sans = !s.requests_total;
                 tr.appendChild(el('td', '', sans || s.avg_response_time_ms == null ? '—' : Math.round(s.avg_response_time_ms) + ' ms'));
-                const er = el('td', '', sans || s.error_rate == null ? '—' : Number(s.error_rate).toFixed(1).replace('.', ',') + ' %');
+                const er = el('td', '', sans || s.error_rate == null ? '—' : Number(s.error_rate).toLocaleString(LOCALE(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %');
                 if (!sans && s.error_rate > 5) er.style.color = 'var(--rouge)';
                 tr.appendChild(er);
                 tr.appendChild(el('td', '', date(s.last_request)));
@@ -373,14 +377,14 @@
 
         function rendreLogs() {
             const tb = $('bLogs'); tb.replaceChildren();
-            $('nLogs').textContent = LOGS.length && LOGS_TOTAL != null ? LOGS.length + ' ligne(s) affichée(s) sur ' + nb(LOGS_TOTAL) + ' (les plus récentes d’abord, 100 au plus).' : '';
+            $('nLogs').textContent = LOGS.length && LOGS_TOTAL != null ? T("logs.note", "{n} ligne(s) affichée(s) sur {total} (les plus récentes d’abord, 100 au plus).", { n: LOGS.length, total: nb(LOGS_TOTAL) }) : '';
             const z = $('zoneVide'); z.replaceChildren();
             if (CONFIRM === 'logs') {
-                z.appendChild(el('span', 'note', FILTRE ? 'Vider le journal de « ' + FILTRE + ' » ?' : 'Vider tout le journal ?'));
-                z.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; viderJournal(); }));
-                z.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
-            } else { const v = btn('Vider le journal', 'danger', () => { CONFIRM = 'logs'; rendre(); }); v.id = 'btnVide'; z.appendChild(v); }
-            if (!LOGS.length) { videLigne(tb, 6, 'Aucune requête journalisée'); return; }
+                z.appendChild(el('span', 'note', FILTRE ? T("confirm.vider_filtre", "Vider le journal de « {nom} » ?", { nom: FILTRE }) : T("confirm.vider", "Vider tout le journal ?")));
+                z.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; viderJournal(); }));
+                z.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+            } else { const v = btn(T("logs.vider", "Vider le journal"), 'danger', () => { CONFIRM = 'logs'; rendre(); }); v.id = 'btnVide'; z.appendChild(v); }
+            if (!LOGS.length) { videLigne(tb, 6, T("logs.aucun", "Aucune requête journalisée")); return; }
             LOGS.forEach(l => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', date(l.timestamp)));
@@ -418,20 +422,20 @@
             };
             const r = await ecrire('POST', '/service/add', service);
             b.disabled = false; $('sCle').value = '';
-            if (r.ok) { $('fAjout').reset(); $('pAjout').hidden = true; toast('Service « ' + service.name + ' » ajouté.'); charger(); }
-            else retour('rAjout', false, 'Ajout impossible : ' + detail(r));
+            if (r.ok) { $('fAjout').reset(); $('pAjout').hidden = true; toast(T("toast.ajoute", "Service « {nom} » ajouté.", { nom: service.name })); charger(); }
+            else retour('rAjout', false, T("erreur.ajout", "Ajout impossible : {detail}", { detail: detail(r) }));
         });
 
         async function voir(nom) {
-            if (DEMO) { retour('rServices', false, 'Démonstration : action inerte.'); return; }
+            if (DEMO) { retour('rServices', false, T("demo.inerte", "Démonstration : action inerte.")); return; }
             let d = null;
-            try { d = await lire('/service/' + encodeURIComponent(nom)); } catch (e) { retour('rServices', false, 'Service introuvable ou lecture refusée (' + (e.statut ? 'HTTP ' + e.statut : 'injoignable') + ').'); return; }
-            if (!d || !d.name) { retour('rServices', false, 'Service introuvable.'); return; }
+            try { d = await lire('/service/' + encodeURIComponent(nom)); } catch (e) { retour('rServices', false, T("erreur.voir", "Service introuvable ou lecture refusée ({cause}).", { cause: e.statut ? 'HTTP ' + e.statut : T("injoignable", "injoignable") })); return; }
+            if (!d || !d.name) { retour('rServices', false, T("erreur.introuvable", "Service introuvable.")); return; }
             const dl = $('dlDetail'); dl.replaceChildren();
-            const lignes = [['Identifiant', d.name], ['Nom affiché', d.display_name], ['URL de base', d.base_url], ['Type', d.service_type], ['En-tête d’authentification', d.auth_header],
-                ['Point de santé', d.health_endpoint || 'Non configuré'], ['Limite', d.rate_limit != null ? d.rate_limit + ' requêtes/min' : '—'], ['Quota quotidien', nb(d.quota_daily)],
-                ['État', d.enabled ? 'Activé' : 'Désactivé'], ['Clé d’API présente', d.has_api_key ? 'Oui' : 'Non'], ['Santé', (SANTE[d.health_status] || [tiret(d.health_status)])[0]],
-                ['Description', d.description || '—'], ['Créé le', date(d.created_at)]];
+            const lignes = [[T("detail.identifiant", "Identifiant"), d.name], [T("champ.affiche", "Nom affiché"), d.display_name], [T("champ.url", "URL de base"), d.base_url], [T("col.type", "Type"), d.service_type], [T("champ.entete", "En-tête d’authentification"), d.auth_header],
+                [T("champ.sante", "Point de santé"), d.health_endpoint || T("detail.non_configure", "Non configuré")], [T("detail.limite", "Limite"), d.rate_limit != null ? T("detail.limite.v", "{n} requêtes/min", { n: d.rate_limit }) : '—'], [T("champ.quota", "Quota quotidien"), nb(d.quota_daily)],
+                [T("col.etat", "État"), d.enabled ? T("etat.active", "Activé") : T("etat.desactive", "Désactivé")], [T("detail.cle", "Clé d’API présente"), d.has_api_key ? T("oui", "Oui") : T("non", "Non")], [T("col.sante", "Santé"), (SANTE[d.health_status] || [tiret(d.health_status)])[0]],
+                [T("champ.desc", "Description"), d.description || '—'], [T("detail.cree", "Créé le"), date(d.created_at)]];
             lignes.forEach(([k, v]) => { dl.appendChild(el('dt', '', k)); dl.appendChild(el('dd', '', tiret(v))); });
             $('detail').hidden = false; annoncer();
         }
@@ -439,20 +443,20 @@
 
         async function basculer(nom) {
             const r = await ecrire('POST', '/service/' + encodeURIComponent(nom) + '/toggle');
-            if (r.ok) charger(); else retour('rServices', false, 'Bascule impossible : ' + detail(r));
+            if (r.ok) charger(); else retour('rServices', false, T("erreur.bascule", "Bascule impossible : {detail}", { detail: detail(r) }));
         }
         async function controler(nom) {
             const r = await ecrire('POST', '/service/' + encodeURIComponent(nom) + '/check');
             if (r.ok && r.data && r.data.health) {
                 const h = r.data.health;
-                retour('rServices', true, 'Santé de « ' + nom + ' » : ' + (SANTE[h.status] || [tiret(h.status)])[0] + (h.message ? ' — ' + h.message : ''));
+                retour('rServices', true, T("sante.de", "Santé de « {nom} » : {etat}", { nom: nom, etat: (SANTE[h.status] || [tiret(h.status)])[0] }) + (h.message ? ' — ' + h.message : ''));
                 charger();
-            } else retour('rServices', false, 'Contrôle impossible : ' + detail(r));
+            } else retour('rServices', false, T("erreur.controle", "Contrôle impossible : {detail}", { detail: detail(r) }));
         }
         async function retirer(nom) {
             const r = await ecrire('DELETE', '/service/' + encodeURIComponent(nom));
-            if (r.ok) { $('detail').hidden = true; retour('rServices', true, 'Service « ' + nom + ' » retiré.'); charger(); }
-            else { retour('rServices', false, 'Retrait impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { $('detail').hidden = true; retour('rServices', true, T("toast.retire", "Service « {nom} » retiré.", { nom: nom })); charger(); }
+            else { retour('rServices', false, T("erreur.retrait", "Retrait impossible : {detail}", { detail: detail(r) })); rendre(); }
         }
 
         function editerCle(service, affiche) {
@@ -465,18 +469,18 @@
             const service = $('kService').dataset.service, b = $('btnCle'); b.disabled = true;
             const r = await ecrire('PUT', '/keys/' + encodeURIComponent(service), { api_key: $('kValeur').value });
             b.disabled = false; $('kValeur').value = '';
-            if (r.ok) { $('pCle').hidden = true; toast('Clé de « ' + service + ' » mise à jour.'); charger(); }
-            else retour('rCle', false, 'Mise à jour impossible : ' + detail(r));
+            if (r.ok) { $('pCle').hidden = true; toast(T("toast.cle_maj", "Clé de « {nom} » mise à jour.", { nom: service })); charger(); }
+            else retour('rCle', false, T("erreur.maj", "Mise à jour impossible : {detail}", { detail: detail(r) }));
         });
         async function supprimerCle(nom) {
             const r = await ecrire('DELETE', '/keys/' + encodeURIComponent(nom));
-            if (r.ok) { retour('rKeys', true, 'Clé de « ' + nom + ' » supprimée.'); charger(); }
-            else { retour('rKeys', false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rKeys', true, T("toast.cle_suppr", "Clé de « {nom} » supprimée.", { nom: nom })); charger(); }
+            else { retour('rKeys', false, T("erreur.suppr", "Suppression impossible : {detail}", { detail: detail(r) })); rendre(); }
         }
         async function viderJournal() {
             const r = await ecrire('DELETE', '/logs' + (FILTRE ? '?service=' + encodeURIComponent(FILTRE) : ''));
-            if (r.ok) { retour('rLogs', true, 'Journal vidé.'); charger(); }
-            else { retour('rLogs', false, 'Impossible de vider le journal : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rLogs', true, T("logs.vide", "Journal vidé.")); charger(); }
+            else { retour('rLogs', false, T("erreur.vider", "Impossible de vider le journal : {detail}", { detail: detail(r) })); rendre(); }
         }
         $('rafraichir').addEventListener('click', charger);
 
@@ -487,7 +491,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("saas-relay"); charger(); })();
         // Pas d'actualisation onglet masqué, en démonstration, ni pendant une saisie ou une confirmation ouverte.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || !$('pAjout').hidden || !$('pCle').hidden) return;

@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — NetBoot</title>
+    <title data-i18n="titre">SecuBox — NetBoot</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -91,80 +92,80 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="11" rx="2"/><path d="M8 20h8M12 15v5"/><path d="M8 9.5l2.5 2.5L16 7"/></svg>
-                <div><h1>NetBoot</h1><small>Installation et amorçage des machines par le réseau (DHCP / TFTP / HTTP)</small></div>
+                <div><h1>NetBoot</h1><small data-i18n="sous_titre">Installation et amorçage des machines par le réseau (DHCP / TFTP / HTTP)</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.aucune">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div id="conf" role="alertdialog" aria-live="assertive" hidden>
             <div id="confTexte"></div>
-            <div class="bout"><button class="btn danger" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
+            <div class="bout"><button class="btn danger" id="confOui" type="button" data-i18n="conf.oui">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="conf.non">Annuler</button></div>
         </div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Modèle de la carte sur laquelle tourne CE serveur de boot (ce maître), d’après la sonde matérielle — les cartes à démarrer sont dans « Cartes »."><span class="l">Ce serveur</span><span class="v" id="tModele">—</span><span class="s" id="sModele">modèle détecté</span></div>
-            <div class="tuile" id="cEnv" title="Environnement U-Boot calibré : condition pour poser l’overlay. Sans lui, l’application réelle est désactivée."><span class="l">Environnement U-Boot</span><span class="v" id="tEnv">—</span><span class="s">calibré</span></div>
-            <div class="tuile" id="cOverlay" title="L’amorce de la carte passe par l’overlay U-Boot chaîné (bootcmd détourné)."><span class="l">Overlay actif</span><span class="v" id="tOverlay">—</span><span class="s" id="sOverlay">bootcmd détourné</span></div>
-            <div class="tuile" id="cSrv" title="État du démon TFTP (tftpd-hpa) de ce serveur de boot."><span class="l">Serveur TFTP</span><span class="v" id="tSrv">—</span><span class="s" id="sSrv">tftpd-hpa</span></div>
-            <div class="tuile cy" title="Nombre de cartes dont les artefacts de boot sont publiés (un dossier par carte sous la racine HTTP)."><span class="l">Cartes publiées</span><span class="v" id="tPub">—</span><span class="s">artefacts servis</span></div>
-            <div class="tuile cy" title="Profils de cartes enregistrés : MAC, modèle, image, niveau de boot."><span class="l">Profils</span><span class="v" id="tProf">—</span><span class="s">enregistrés</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" data-i18n-attr="title:tuile.modele.t" title="Modèle de la carte sur laquelle tourne CE serveur de boot (ce maître), d’après la sonde matérielle — les cartes à démarrer sont dans « Cartes »."><span class="l" data-i18n="tuile.modele">Ce serveur</span><span class="v" id="tModele">—</span><span class="s" id="sModele">modèle détecté</span></div>
+            <div class="tuile" id="cEnv" data-i18n-attr="title:tuile.env.t" title="Environnement U-Boot calibré : condition pour poser l’overlay. Sans lui, l’application réelle est désactivée."><span class="l" data-i18n="tuile.env">Environnement U-Boot</span><span class="v" id="tEnv">—</span><span class="s" data-i18n="tuile.env.s">calibré</span></div>
+            <div class="tuile" id="cOverlay" data-i18n-attr="title:tuile.overlay.t" title="L’amorce de la carte passe par l’overlay U-Boot chaîné (bootcmd détourné)."><span class="l" data-i18n="tuile.overlay">Overlay actif</span><span class="v" id="tOverlay">—</span><span class="s" id="sOverlay" data-i18n="tuile.overlay.s">bootcmd détourné</span></div>
+            <div class="tuile" id="cSrv" data-i18n-attr="title:tuile.srv.t" title="État du démon TFTP (tftpd-hpa) de ce serveur de boot."><span class="l" data-i18n="tuile.srv">Serveur TFTP</span><span class="v" id="tSrv">—</span><span class="s" id="sSrv">tftpd-hpa</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.pub.t" title="Nombre de cartes dont les artefacts de boot sont publiés (un dossier par carte sous la racine HTTP)."><span class="l" data-i18n="tuile.pub">Cartes publiées</span><span class="v" id="tPub">—</span><span class="s" data-i18n="tuile.pub.s">artefacts servis</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.prof.t" title="Profils de cartes enregistrés : MAC, modèle, image, niveau de boot."><span class="l" data-i18n="tuile.prof">Profils</span><span class="v" id="tProf">—</span><span class="s" data-i18n="tuile.prof.s">enregistrés</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Ce serveur de boot <i>sonde matérielle du maître</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.board">Ce serveur de boot</span> <i data-i18n="pan.board.i">sonde matérielle du maître</i></h3>
                 <dl class="kv" id="kBoard"></dl></div>
-            <div class="pan"><h3>Overlay U-Boot <i>amorce chaînée</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.overlay">Overlay U-Boot</span> <i data-i18n="pan.overlay.i">amorce chaînée</i></h3>
                 <dl class="kv" id="kOverlay"></dl>
                 <div class="actions">
-                    <button class="btn" id="bSonde" type="button" title="Relit la sonde et l’état de l’overlay (lecture seule)">Sonder</button>
-                    <button class="btn" id="bDry" type="button" title="Simulation : n’écrit rien">Appliquer (simulation)</button>
-                    <button class="btn go" id="bApply" type="button" disabled>Appliquer (réel)</button>
-                    <button class="btn" id="bSain" type="button">Confirmer sain</button>
-                    <button class="btn go" id="bPersist" type="button" title="Verrouiller en amorce permanente (après validation)">Rendre permanent</button>
-                    <button class="btn danger" id="bRevert" type="button">Retirer l’overlay</button>
+                    <button class="btn" id="bSonde" type="button" data-i18n="bouton.sonder" data-i18n-attr="title:bouton.sonder.t" title="Relit la sonde et l’état de l’overlay (lecture seule)">Sonder</button>
+                    <button class="btn" id="bDry" type="button" data-i18n="bouton.dry" data-i18n-attr="title:bouton.dry.t" title="Simulation : n’écrit rien">Appliquer (simulation)</button>
+                    <button class="btn go" id="bApply" type="button" disabled data-i18n="bouton.apply">Appliquer (réel)</button>
+                    <button class="btn" id="bSain" type="button" data-i18n="bouton.sain">Confirmer sain</button>
+                    <button class="btn go" id="bPersist" type="button" data-i18n="bouton.persist" data-i18n-attr="title:bouton.persist.t" title="Verrouiller en amorce permanente (après validation)">Rendre permanent</button>
+                    <button class="btn danger" id="bRevert" type="button" data-i18n="bouton.revert">Retirer l’overlay</button>
                 </div>
                 <div id="rOverlay" class="retour" hidden></div>
-                <p class="note">Le flash A/B automatique relève de la phase 3 : il n’est pas proposé ici.</p></div>
-            <div class="pan"><h3>Tampon d’ombre <i>artefacts prêts à poser</i></h3>
+                <p class="note" data-i18n="note.ab">Le flash A/B automatique relève de la phase 3 : il n’est pas proposé ici.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.shadow">Tampon d’ombre</span> <i data-i18n="pan.shadow.i">artefacts prêts à poser</i></h3>
                 <pre id="shadow">—</pre></div>
-            <div class="pan"><h3>Serveur de boot <i>TFTP + HTTP</i> <span class="pill neutre" id="srvEtat">—</span></h3>
+            <div class="pan"><h3><span data-i18n="pan.serveur">Serveur de boot</span> <i>TFTP + HTTP</i> <span class="pill neutre" id="srvEtat">—</span></h3>
                 <dl class="kv" id="kServeur"></dl>
-                <div class="actions"><button class="btn go" id="bUp" type="button">Activer le serveur</button></div>
+                <div class="actions"><button class="btn go" id="bUp" type="button" data-i18n="bouton.up">Activer le serveur</button></div>
                 <div id="rServeur" class="retour" hidden></div>
-                <p class="note">Ce serveur ne fait que servir : aucun overlay ni flash n’est posé sur lui.</p></div>
+                <p class="note" data-i18n="note.serveur">Ce serveur ne fait que servir : aucun overlay ni flash n’est posé sur lui.</p></div>
 
-            <div class="pan large"><h3>Cartes <i>netbooter une box : par le réseau ou par clé USB, puis l’eMMC</i></h3>
-                <div id="cartes" class="onglets" role="tablist" aria-label="Cartes"></div>
+            <div class="pan large"><h3><span data-i18n="pan.cartes">Cartes</span> <i data-i18n="pan.cartes.i">netbooter une box : par le réseau ou par clé USB, puis l’eMMC</i></h3>
+                <div id="cartes" class="onglets" role="tablist" aria-label="Cartes" data-i18n-attr="aria-label:pan.cartes"></div>
                 <div id="lives" role="tabpanel"></div>
-                <p class="note">Par le réseau : le U-Boot d’usine charge le live par TFTP, le live récupère son système par HTTP (port 8099, réseau local seulement), puis <span class="mono">sbx-netflash</span> écrit l’image choisie après en avoir vérifié la signature. Par la clé USB finale : le système lui-même tourne sur la clé pour les tests, et l’autoflash l’écrit sur l’eMMC.</p></div>
+                <p class="note"><span data-i18n="note.cartes1">Par le réseau : le U-Boot d’usine charge le live par TFTP, le live récupère son système par HTTP (port 8099, réseau local seulement), puis</span> <span class="mono">sbx-netflash</span> <span data-i18n="note.cartes2">écrit l’image choisie après en avoir vérifié la signature. Par la clé USB finale : le système lui-même tourne sur la clé pour les tests, et l’autoflash l’écrit sur l’eMMC.</span></p></div>
 
-            <div class="pan large"><h3>Préparer un flash <i>la box rejoint seule ce maître</i></h3>
+            <div class="pan large"><h3><span data-i18n="pan.flash">Préparer un flash</span> <i data-i18n="pan.flash.i">la box rejoint seule ce maître</i></h3>
                 <form class="saisie" id="fFlash" autocomplete="off">
-                    <label>Nom de la box<input name="nom" required pattern="[a-z]([a-z0-9\-]{0,29}[a-z0-9])?" placeholder="gk4" title="minuscules, chiffres et tirets, commence par une lettre"></label>
-                    <label>Mot de passe admin (facultatif)<input name="mot_de_passe" type="password" minlength="12" autocomplete="new-password" placeholder="sinon demandé dans le live"></label>
-                    <div><button class="btn prim" type="submit">Préparer (24 h)</button></div>
+                    <label><span data-i18n="flash.nom">Nom de la box</span><input name="nom" required pattern="[a-z]([a-z0-9\-]{0,29}[a-z0-9])?" placeholder="gk4" data-i18n-attr="title:flash.nom.t" title="minuscules, chiffres et tirets, commence par une lettre"></label>
+                    <label><span data-i18n="flash.mdp">Mot de passe admin (facultatif)</span><input name="mot_de_passe" type="password" minlength="12" autocomplete="new-password" data-i18n-attr="placeholder:flash.mdp.p" placeholder="sinon demandé dans le live"></label>
+                    <div><button class="btn prim" type="submit" data-i18n="bouton.preparer">Préparer (24 h)</button></div>
                 </form>
                 <div id="rFlash" class="retour" hidden></div>
-                <p class="note">Valable 24 h, pour un seul flash. Sans préparation, une box qui porte déjà ce nom n’est pas remplacée. Le mot de passe n’est jamais gardé en clair (empreinte argon2).</p></div>
+                <p class="note" data-i18n="note.flash">Valable 24 h, pour un seul flash. Sans préparation, une box qui porte déjà ce nom n’est pas remplacée. Le mot de passe n’est jamais gardé en clair (empreinte argon2).</p></div>
 
-            <div class="pan large"><h3>Profils de cartes <i id="nProf"></i></h3>
-                <div class="tab"><table><thead><tr><th>Carte (MAC)</th><th>Modèle</th><th>Image</th><th>Niveau</th><th>Serveur</th><th>Actions</th></tr></thead><tbody id="bProf"></tbody></table></div>
+            <div class="pan large"><h3><span data-i18n="pan.profils">Profils de cartes</span> <i id="nProf"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.carte">Carte (MAC)</th><th data-i18n="col.modele">Modèle</th><th data-i18n="col.image">Image</th><th data-i18n="col.niveau">Niveau</th><th data-i18n="col.serveur">Serveur</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bProf"></tbody></table></div>
                 <div id="rProf" class="retour" hidden></div>
                 <form class="saisie" id="fProf" autocomplete="off">
                     <label>MAC<input name="id" placeholder="02:00:5e:00:53:01" required></label>
-                    <label>Modèle<input name="model" id="pModel" list="modeles" placeholder="mochabin"></label>
+                    <label><span data-i18n="col.modele">Modèle</span><input name="model" id="pModel" list="modeles" placeholder="mochabin"></label>
                     <datalist id="modeles"></datalist>
-                    <label>Image<input name="image" placeholder="secubox-2.39.0"></label>
-                    <label>Niveau de boot<select name="boot_level"><option value="B0">B0 local</option><option value="B1">B1 TFTP brut</option><option value="B2" selected>B2 HTTP signé</option><option value="B3">B3 installation signée</option></select></label>
-                    <label>Serveur (IP)<input name="srv" value="192.168.1.200" placeholder="vide : serveur DHCP"></label>
-                    <div><button class="btn prim" type="submit">Enregistrer le profil</button></div>
+                    <label><span data-i18n="col.image">Image</span><input name="image" placeholder="secubox-2.39.0"></label>
+                    <label><span data-i18n="prof.niveau">Niveau de boot</span><select name="boot_level"><option value="B0" data-i18n="opt.b0">B0 local</option><option value="B1" data-i18n="opt.b1">B1 TFTP brut</option><option value="B2" selected data-i18n="opt.b2">B2 HTTP signé</option><option value="B3" data-i18n="opt.b3">B3 installation signée</option></select></label>
+                    <label><span data-i18n="prof.srv">Serveur (IP)</span><input name="srv" value="192.168.1.200" data-i18n-attr="placeholder:prof.srv.p" placeholder="vide : serveur DHCP"></label>
+                    <div><button class="btn prim" type="submit" data-i18n="bouton.enregistrer">Enregistrer le profil</button></div>
                 </form>
-                <p class="note">B0 local (intact) · B1 TFTP brut (test) · B2 HTTP signé FIT (production) · B3 installation signée. « Serveur » vide : l’adresse vient du DHCP.</p></div>
+                <p class="note" data-i18n="note.niveaux">B0 local (intact) · B1 TFTP brut (test) · B2 HTTP signé FIT (production) · B3 installation signée. « Serveur » vide : l’adresse vient du DHCP.</p></div>
 
-            <div class="pan large"><h3>Audit <i>derniers événements</i></h3>
+            <div class="pan large"><h3><span data-i18n="pan.audit">Audit</span> <i data-i18n="pan.audit.i">derniers événements</i></h3>
                 <pre id="audit">—</pre></div>
         </div>
     </div></div></main>
@@ -176,6 +177,8 @@
         const API = '/api/v1/netboot';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
         let INV = null, SHADOW = null, AUDIT = null, SERVEUR = null, PROFILS = null, LIVES = null, SESSION_OK = true;
@@ -203,11 +206,11 @@
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (Array.isArray(d)) return d.map(x => (x && x.msg) ? x.msg : String(x)).join(' ; ');
             if (d) return String(d);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable");
         }
         function resultat(res) {
             const d = res.data || {};
@@ -253,7 +256,7 @@
             SESSION_OK = !refus;
             INV = val(0); SHADOW = val(1); AUDIT = val(2); SERVEUR = val(3); PROFILS = val(4); LIVES = val(5); BOARDS = val(6); VUES = val(7); FLASHS = val(8);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire NetBoot (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire NetBoot (service arrêté ou injoignable).");
             rendre();
         }
         async function chargerModeles() {
@@ -261,7 +264,7 @@
             try {
                 const d = await lire('/boards');
                 $('modeles').replaceChildren(...(d.boards || []).map(b => { const o = el('option'); o.value = b.model; return o; }));
-                $('pModel').title = 'Modèles pris en charge : ' + (d.boards || []).map(b => b.model).join(', ');
+                $('pModel').title = T("modeles.pris", "Modèles pris en charge : {liste}", { liste: (d.boards || []).map(b => b.model).join(', ') });
             } catch (e) { /* liste facultative */ }
         }
 
@@ -286,87 +289,87 @@
 
             // État d'en-tête
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!INV && !SERVEUR) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (srv.tftpd === 'active') { etat.className = 'actif'; etat.textContent = 'SERVEUR ACTIF'; }
-            else { etat.className = 'actif att'; etat.textContent = 'SERVEUR INACTIF'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!INV && !SERVEUR) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (srv.tftpd === 'active') { etat.className = 'actif'; etat.textContent = T("etat.actif", "SERVEUR ACTIF"); }
+            else { etat.className = 'actif att'; etat.textContent = T("etat.inactif", "SERVEUR INACTIF"); }
 
             // Tuiles
             tuile(null, 'tModele', 'cy', tiret(bd.model));
-            $('sModele').textContent = bd.soc ? bd.soc : 'modèle détecté';
-            const oui = v => v === 'yes' ? 'Oui' : v === 'no' ? 'Non' : '—';
+            $('sModele').textContent = bd.soc ? bd.soc : T("tuile.modele.s", "modèle détecté");
+            const oui = v => v === 'yes' ? T("oui", "Oui") : v === 'no' ? T("non", "Non") : '—';
             tuile('cEnv', 'tEnv', ov.env_ok === 'yes' ? 'ok' : ov.env_ok === 'no' ? 'att' : 'cy', oui(ov.env_ok));
             tuile('cOverlay', 'tOverlay', ov.overlay_active === 'yes' ? 'ok' : 'cy', oui(ov.overlay_active));
             const t = srv.tftpd;
-            tuile('cSrv', 'tSrv', t === 'active' ? 'ok' : t ? 'hors' : 'cy', t === 'active' ? 'Actif' : t ? String(t) : '—');
+            tuile('cSrv', 'tSrv', t === 'active' ? 'ok' : t ? 'hors' : 'cy', t === 'active' ? T("actif", "Actif") : t ? String(t) : '—');
             $('tPub').textContent = tiret(srv.published_boards);
             $('tProf').textContent = profs ? profs.length : '—';
 
             // Carte
             const kb = $('kBoard'); kb.replaceChildren();
-            ligne(kb, 'Modèle', tiret(bd.model)); ligne(kb, 'SoC', tiret(bd.soc));
+            ligne(kb, T("col.modele", "Modèle"), tiret(bd.model)); ligne(kb, 'SoC', tiret(bd.soc));
             ligne(kb, 'TF-A', tiret(fw.tfa)); ligne(kb, 'U-Boot', tiret(fw.uboot_version));
-            ligne(kb, 'Mémoire firmware', tiret(md.spi_firmware_mtd)); ligne(kb, 'eMMC', tiret(md.emmc));
-            ligne(kb, 'Slots A/B', drapeau(md.emmc_ab_slots, 'yes'));
+            ligne(kb, T("kv.memoire", "Mémoire firmware"), tiret(md.spi_firmware_mtd)); ligne(kb, 'eMMC', tiret(md.emmc));
+            ligne(kb, T("kv.slots", "Slots A/B"), drapeau(md.emmc_ab_slots, 'yes'));
             ligne(kb, 'wget', drapeau(cap.wget, 'yes')); ligne(kb, 'bootm FIT', drapeau(cap.bootm_fit, 'yes'));
-            ligne(kb, 'Prête pour l’overlay', bo.overlay_ready === undefined ? '—' : pastille(bo.overlay_ready === true ? 'ok' : 'hors', bo.overlay_ready === true ? 'oui' : 'non'));
+            ligne(kb, T("kv.prete", "Prête pour l’overlay"), bo.overlay_ready === undefined ? '—' : pastille(bo.overlay_ready === true ? 'ok' : 'hors', bo.overlay_ready === true ? T("oui.min", "oui") : T("non.min", "non")));
 
             // Overlay
             const ko = $('kOverlay'); ko.replaceChildren();
-            ligne(ko, 'Environnement calibré', drapeau(ov.env_ok, 'yes')); ligne(ko, 'Overlay actif', drapeau(ov.overlay_active, 'yes'));
-            ligne(ko, 'Persisté', drapeau(ov.persisted, 'yes')); ligne(ko, 'FIT déployé', drapeau(ov.fit_deployed, 'yes'));
-            ligne(ko, 'Compteur de boot', tiret(ov.bootcount)); ligne(ko, 'Sauvegarde usine', drapeau(ov.has_factory_backup, 'yes'));
+            ligne(ko, T("kv.env", "Environnement calibré"), drapeau(ov.env_ok, 'yes')); ligne(ko, T("tuile.overlay", "Overlay actif"), drapeau(ov.overlay_active, 'yes'));
+            ligne(ko, T("kv.persiste", "Persisté"), drapeau(ov.persisted, 'yes')); ligne(ko, T("kv.fit", "FIT déployé"), drapeau(ov.fit_deployed, 'yes'));
+            ligne(ko, T("kv.compteur", "Compteur de boot"), tiret(ov.bootcount)); ligne(ko, T("kv.sauvegarde", "Sauvegarde usine"), drapeau(ov.has_factory_backup, 'yes'));
             const ap = $('bApply'); const calibre = ov.env_ok === 'yes';
-            ap.disabled = !calibre; ap.title = calibre ? 'Pose l’overlay et détourne bootcmd (repli usine automatique après 3 échecs)' : 'Environnement non calibré (banc série requis)';
+            ap.disabled = !calibre; ap.title = calibre ? T("apply.t", "Pose l’overlay et détourne bootcmd (repli usine automatique après 3 échecs)") : T("apply.non", "Environnement non calibré (banc série requis)");
 
             // Tampon d'ombre
-            $('shadow').textContent = SHADOW ? ((SHADOW.items && SHADOW.items.length) ? SHADOW.items.map(i => i.name + '  (' + i.size + ' o)').join('\n')
-                : 'Vide — construire l’overlay (build-uboot-overlay.sh) puis le déposer en tampon d’ombre.') : '—';
+            $('shadow').textContent = SHADOW ? ((SHADOW.items && SHADOW.items.length) ? SHADOW.items.map(i => i.name + '  (' + i.size + T("octets", " o") + ')').join('\n')
+                : T("shadow.vide", "Vide — construire l’overlay (build-uboot-overlay.sh) puis le déposer en tampon d’ombre.")) : '—';
 
             // Serveur
             const ks = $('kServeur'); ks.replaceChildren();
-            ligne(ks, 'Racine TFTP', tiret(srv.tftp_root)); ligne(ks, 'Racine HTTP', tiret(srv.http_root));
-            ligne(ks, 'tftpd', srv.tftpd ? drapeau(srv.tftpd, 'active') : '—'); ligne(ks, 'Vhost de boot :8099', drapeau(srv.nginx_sbxboot, 'yes'));
-            ligne(ks, 'Cartes publiées', tiret(srv.published_boards));
-            const se = $('srvEtat'); se.className = 'pill ' + (srv.tftpd === 'active' ? 'ok' : srv.tftpd ? 'hors' : ''); se.textContent = srv.tftpd === 'active' ? 'ACTIF' : srv.tftpd ? String(srv.tftpd).toUpperCase() : '—';
+            ligne(ks, T("kv.racine_tftp", "Racine TFTP"), tiret(srv.tftp_root)); ligne(ks, T("kv.racine_http", "Racine HTTP"), tiret(srv.http_root));
+            ligne(ks, 'tftpd', srv.tftpd ? drapeau(srv.tftpd, 'active') : '—'); ligne(ks, T("kv.vhost", "Vhost de boot :8099"), drapeau(srv.nginx_sbxboot, 'yes'));
+            ligne(ks, T("tuile.pub", "Cartes publiées"), tiret(srv.published_boards));
+            const se = $('srvEtat'); se.className = 'pill ' + (srv.tftpd === 'active' ? 'ok' : srv.tftpd ? 'hors' : ''); se.textContent = srv.tftpd === 'active' ? T("actif.maj", "ACTIF") : srv.tftpd ? String(srv.tftpd).toUpperCase() : '—';
 
             // Audit
-            $('audit').textContent = AUDIT ? ((AUDIT.audit && AUDIT.audit.length) ? AUDIT.audit.join('\n') : 'Aucun événement') : '—';
+            $('audit').textContent = AUDIT ? ((AUDIT.audit && AUDIT.audit.length) ? AUDIT.audit.join('\n') : T("audit.aucun", "Aucun événement")) : '—';
 
             rendreProfils(profs);
             rendreLives(LIVES && Array.isArray(LIVES.lives) ? LIVES.lives : null);
             $('conf').hidden = !CONF; if (CONF) $('confTexte').textContent = CONF.texte;
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
-        const NIVEAUX = { B0: 'B0 local', B1: 'B1 TFTP', B2: 'B2 HTTP signé', B3: 'B3 installation' };
+        const NIVEAUX = () => ({ B0: T("niv.b0", "B0 local"), B1: T("niv.b1", "B1 TFTP"), B2: T("niv.b2", "B2 HTTP signé"), B3: T("niv.b3", "B3 installation") });
         function rendreProfils(profs) {
             const tb = $('bProf'); tb.replaceChildren();
-            $('nProf').textContent = profs && profs.length ? profs.length + ' profil' + (profs.length > 1 ? 's' : '') : '';
-            if (!profs || !profs.length) { const tr = el('tr'); const td = el('td', 'vide', profs && SESSION_OK ? 'Aucun profil — en ajouter ci-dessous' : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nProf').textContent = profs && profs.length ? T("profils.n", "{n} profil(s)", { n: profs.length }) : '';
+            if (!profs || !profs.length) { const tr = el('tr'); const td = el('td', 'vide', profs && SESSION_OK ? T("profils.aucun", "Aucun profil — en ajouter ci-dessous") : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
             profs.forEach(p => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(p.id))); tr.appendChild(el('td', '', tiret(p.model))); tr.appendChild(el('td', '', tiret(p.image)));
-                const n = el('td'); const niv = p.boot_level || 'B0'; n.appendChild(pastille(niv === 'B2' ? 'ok' : niv === 'B0' ? '' : 'att', NIVEAUX[niv] || niv)); tr.appendChild(n);
+                const n = el('td'); const niv = p.boot_level || 'B0'; n.appendChild(pastille(niv === 'B2' ? 'ok' : niv === 'B0' ? '' : 'att', NIVEAUX()[niv] || niv)); tr.appendChild(n);
                 tr.appendChild(el('td', 'mono', p.srv || 'DHCP'));
                 const act = el('td', 'act');
-                const pub = el('button', 'btn sm', 'Publier'); pub.type = 'button';
-                if (niv === 'B0') { pub.disabled = true; pub.title = 'B0 : boot local, rien à publier'; }
-                pub.addEventListener('click', () => demander('Publier les artefacts de boot de la carte ' + p.id + ' ? L’image servie par TFTP/HTTP sera remplacée.', () => publier(p.id)));
-                const sup = el('button', 'btn sm danger', '✕'); sup.type = 'button'; sup.title = 'Supprimer le profil'; sup.setAttribute('aria-label', 'Supprimer le profil ' + p.id);
-                sup.addEventListener('click', () => demander('Supprimer le profil ' + p.id + ' ?', () => supprimer(p.id)));
+                const pub = el('button', 'btn sm', T("bouton.publier", "Publier")); pub.type = 'button';
+                if (niv === 'B0') { pub.disabled = true; pub.title = T("publier.b0", "B0 : boot local, rien à publier"); }
+                pub.addEventListener('click', () => demander(T("conf.publier", "Publier les artefacts de boot de la carte {id} ? L’image servie par TFTP/HTTP sera remplacée.", { id: p.id }), () => publier(p.id)));
+                const sup = el('button', 'btn sm danger', '✕'); sup.type = 'button'; sup.title = T("profil.supprimer", "Supprimer le profil"); sup.setAttribute('aria-label', T("profil.supprimer.id", "Supprimer le profil {id}", { id: p.id }));
+                sup.addEventListener('click', () => demander(T("conf.supprimer", "Supprimer le profil {id} ?", { id: p.id }), () => supprimer(p.id)));
                 act.appendChild(pub); act.appendChild(document.createTextNode(' ')); act.appendChild(sup);
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
 
         // ----- Netbooter une box : tout vient du boot.cmd servi (GET /live) -----
-        const Go = n => n == null ? '—' : (n / 1e9).toFixed(2).replace('.', ',') + ' Go';
+        const Go = n => n == null ? '—' : (n / 1e9).toLocaleString(LOCALE(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + T("go", " Go");
         function blocCopie(texte, titre) {
             const b = el('div'); b.style.cssText = 'display:grid;gap:4px;margin:6px 0';
-            const pre = el('pre', 'mono', texte); const bt = el('button', 'btn sm', 'Copier'); bt.type = 'button'; bt.title = titre || 'Copier dans le presse-papiers';
-            bt.addEventListener('click', async () => { try { await navigator.clipboard.writeText(texte); bt.textContent = 'Copié'; } catch (e) { bt.textContent = 'Copie impossible'; } setTimeout(() => { bt.textContent = 'Copier'; }, 1500); });
+            const pre = el('pre', 'mono', texte); const bt = el('button', 'btn sm', T("copier", "Copier")); bt.type = 'button'; bt.title = titre || T("copier.t", "Copier dans le presse-papiers");
+            bt.addEventListener('click', async () => { try { await navigator.clipboard.writeText(texte); bt.textContent = T("copie", "Copié"); } catch (e) { bt.textContent = T("copie.ko", "Copie impossible"); } setTimeout(() => { bt.textContent = T("copier", "Copier"); }, 1500); });
             b.appendChild(pre); const l = el('div'); l.appendChild(bt); b.appendChild(l); return b;
         }
         // ----- Cartes (#3233) : un onglet par carte de board/<carte>/ ; un live publié sans carte connue a le sien -----
@@ -388,7 +391,7 @@
         function rendreLives(lives) {
             const bar = $('cartes'), z = $('lives'); bar.replaceChildren(); z.replaceChildren();
             const cartes = cartesConnues(lives || []);
-            if (!cartes.length) { z.appendChild(el('p', 'vide', lives === null ? '—' : 'Aucune carte ni live publié — construire un live avec build-live-netboot.sh sur ce maître.')); return; }
+            if (!cartes.length) { z.appendChild(el('p', 'vide', lives === null ? '—' : T("cartes.aucune", "Aucune carte ni live publié — construire un live avec build-live-netboot.sh sur ce maître."))); return; }
             if (!cartes.some(c => c.id === CARTE)) {
                 const garde = lireCarteChoisie();
                 CARTE = cartes.some(c => c.id === garde) ? garde : (cartes.find(c => c.live) || cartes[0]).id;
@@ -400,21 +403,21 @@
                 bar.appendChild(b);
             });
             const c = cartes.find(x => x.id === CARTE);
-            if (lives && !lives.length) z.appendChild(el('p', 'vide', 'Aucun live publié sur ce maître pour l’instant.'));
+            if (lives && !lives.length) z.appendChild(el('p', 'vide', T("lives.aucun", "Aucun live publié sur ce maître pour l’instant.")));
             rendreTransferts(z, c);
             const etat = el('div', 'boxes'), e = el('div', 'box');
-            e.appendChild(pastille(c.live ? 'ok' : 'hors', c.live ? 'live réseau publié' : 'pas de live réseau'));
-            e.appendChild(pastille(c.live && c.live.usb ? 'ok' : '', c.live && c.live.usb ? 'clé USB finale publiée' : 'pas de clé USB finale'));
+            e.appendChild(pastille(c.live ? 'ok' : 'hors', c.live ? T("live.publie", "live réseau publié") : T("live.absent", "pas de live réseau")));
+            e.appendChild(pastille(c.live && c.live.usb ? 'ok' : '', c.live && c.live.usb ? T("usb.publiee", "clé USB finale publiée") : T("usb.absente", "pas de clé USB finale")));
             const n = c.live ? (c.live.images || []).filter(i => i.signee).length : 0;
-            e.appendChild(pastille(n ? 'ok' : '', n + ' image' + (n > 1 ? 's' : '') + ' signée' + (n > 1 ? 's' : '')));
+            e.appendChild(pastille(n ? 'ok' : '', T("images.signees", "{n} image(s) signée(s)", { n: n })));
             etat.appendChild(e); z.appendChild(etat);
             if (c.live) rendreLive(z, c.live);
             else {
-                const dl = el('dl', 'kv'); ligne(dl, 'Carte', c.titre); if (c.console) ligne(dl, 'Console série', el('span', 'mono', c.console)); z.appendChild(dl);
-                z.appendChild(el('p', 'note', 'Pas encore de live pour cette carte — à construire sur ce maître (live léger, puis live réseau et images signées) :'));
+                const dl = el('dl', 'kv'); ligne(dl, T("kv.carte", "Carte"), c.titre); if (c.console) ligne(dl, T("kv.console", "Console série"), el('span', 'mono', c.console)); z.appendChild(dl);
+                z.appendChild(el('p', 'note', T("live.construire", "Pas encore de live pour cette carte — à construire sur ce maître (live léger, puis live réseau et images signées) :")));
                 const d = '/data/sbx-netboot/' + c.live_nom, s = '/usr/share/secubox/netboot/scripts/';
                 z.appendChild(blocCopie('bash ' + s + 'build-live-leger.sh --carte ' + c.model + ' --sortie ' + d + '/live.img.gz --pub /etc/secubox/netboot/keys/secubox-netboot.crt.pub\n'
-                    + 'bash ' + s + 'build-live-netboot.sh --live ' + d + '/live.img.gz --carte ' + c.model + ' --tftp <IP du LAN> --flash IMAGE.img.xz', 'Construire le live'));
+                    + 'bash ' + s + 'build-live-netboot.sh --live ' + d + '/live.img.gz --carte ' + c.model + ' --tftp <IP du LAN> --flash IMAGE.img.xz', T("live.construire.t", "Construire le live")));
             }
             rendreBoxes(z, c);
         }
@@ -424,12 +427,12 @@
             const ts = ((FLASHS && FLASHS.transferts) || []).filter(t => t.live === c.live_nom);
             ts.forEach(t => {
                 const b = el('div', 'info');
-                const h = el('div', '', (t.type === 'live' ? 'Chargement du live' : 'Flash en cours') + ' → ' + t.ip + ' : ');
+                const h = el('div', '', (t.type === 'live' ? T("transfert.live", "Chargement du live") : T("transfert.flash", "Flash en cours")) + ' → ' + t.ip + ' : ');
                 h.appendChild(el('span', 'mono', t.fichier)); b.appendChild(h);
                 const barre = el('div', 'barre'), i = el('i'); i.style.width = Math.max(0, Math.min(100, t.pourcent)) + '%';
                 barre.appendChild(i); b.appendChild(barre);
                 b.appendChild(el('div', 'mono', t.pourcent + ' % · ' + Go(t.octets) + ' / ' + Go(t.taille)
-                    + (t.debit ? ' · ' + (t.debit / 1e6).toFixed(1).replace('.', ',') + ' Mo/s · reste ' + duree(t.reste_s) : '')));
+                    + (t.debit ? ' · ' + T("transfert.debit", "{debit} Mo/s · reste {reste}", { debit: (t.debit / 1e6).toLocaleString(LOCALE(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }), reste: duree(t.reste_s) }) : '')));
                 z.appendChild(b);
             });
         }
@@ -438,25 +441,25 @@
             const profs = ((PROFILS && PROFILS.profiles) || []), vues = ((VUES && VUES.vues) || []);
             const bail = mac => vues.find(v => hexMac(v.mac) === hexMac(mac));
             const siens = c.model ? profs.filter(p => p.model === c.model) : [];
-            z.appendChild(el('p', 'note', 'Boxes ' + c.titre + ' (profils) :'));
+            z.appendChild(el('p', 'note', T("boxes.profils", "Boxes {titre} (profils) :", { titre: c.titre })));
             const l = el('div', 'boxes');
-            if (!siens.length) l.appendChild(el('span', 'vide', 'aucun profil de ce modèle'));
+            if (!siens.length) l.appendChild(el('span', 'vide', T("boxes.aucun", "aucun profil de ce modèle")));
             siens.forEach(p => {
                 const r = el('div', 'box'); r.appendChild(el('span', 'mono', p.id)); const v = bail(p.id);
-                r.appendChild(v ? pastille('ok', 'en ligne · ' + v.ip) : pastille('', 'pas de bail DHCP'));
+                r.appendChild(v ? pastille('ok', T("boxes.en_ligne", "en ligne · {ip}", { ip: v.ip })) : pastille('', T("boxes.sans_bail", "pas de bail DHCP")));
                 l.appendChild(r);
             });
             z.appendChild(l);
             const libres = vues.filter(v => !profs.some(p => hexMac(p.id) === hexMac(v.mac)));
             if (!libres.length) return;
-            z.appendChild(el('p', 'note', 'Boxes Globalscale vues sur le LAN de ce maître, sans profil :'));
+            z.appendChild(el('p', 'note', T("boxes.vues", "Boxes Globalscale vues sur le LAN de ce maître, sans profil :")));
             const w = el('div', 'boxes');
             libres.forEach(v => {
                 const r = el('div', 'box'); r.appendChild(el('span', 'mono', v.mac)); r.appendChild(el('span', '', v.ip + (v.nom ? ' · ' + v.nom : '')));
-                r.appendChild(pastille('att', 'sans profil'));
+                r.appendChild(pastille('att', T("boxes.sans_profil", "sans profil")));
                 if (c.model) {
-                    const b = el('button', 'btn sm', 'Profil ' + c.titre); b.type = 'button';
-                    b.title = 'Préremplit le formulaire « Profils de cartes » avec cette MAC et le modèle ' + c.model;
+                    const b = el('button', 'btn sm', T("boxes.profil", "Profil {titre}", { titre: c.titre })); b.type = 'button';
+                    b.title = T("boxes.profil.t", "Préremplit le formulaire « Profils de cartes » avec cette MAC et le modèle {modele}", { modele: c.model });
                     b.addEventListener('click', () => {
                         const f = $('fProf'); f.querySelector('[name=id]').value = v.mac; f.querySelector('[name=model]').value = c.model;
                         SAISIE = true; f.scrollIntoView({ block: 'center' }); f.querySelector('[name=image]').focus();
@@ -471,66 +474,66 @@
             {
                 const dl = el('dl', 'kv');
                 ligne(dl, 'Live', lv.nom);
-                if (lv.titre) ligne(dl, 'Carte', lv.titre);
-                if (lv.console) ligne(dl, 'Console série', el('span', 'mono', lv.console));
-                ligne(dl, 'Serveur TFTP', tiret(lv.serveur));
-                ligne(dl, 'Système (HTTP)', lv.squashfs ? pastille('ok', 'servi') : pastille('hors', 'absent'));
-                if (lv.http_base) { const a = el('a', 'mono', lv.http_base + '/images.txt'); a.href = lv.http_base + '/images.txt'; a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'var(--cyan)'; ligne(dl, 'Liste des images', a); }
+                if (lv.titre) ligne(dl, T("kv.carte", "Carte"), lv.titre);
+                if (lv.console) ligne(dl, T("kv.console", "Console série"), el('span', 'mono', lv.console));
+                ligne(dl, T("tuile.srv", "Serveur TFTP"), tiret(lv.serveur));
+                ligne(dl, T("kv.systeme", "Système (HTTP)"), lv.squashfs ? pastille('ok', T("servi", "servi")) : pastille('hors', T("absent", "absent")));
+                if (lv.http_base) { const a = el('a', 'mono', lv.http_base + '/images.txt'); a.href = lv.http_base + '/images.txt'; a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'var(--cyan)'; ligne(dl, T("kv.liste_images", "Liste des images"), a); }
                 z.appendChild(dl);
-                z.appendChild(el('p', 'note', '1. Par le réseau — console série de la box, câble sur le port WAN, U-Boot interrompu (adresses sûres et autoload posés avant le dhcp) :'));
-                z.appendChild(blocCopie((lv.commandes || []).join('\n') || '—', 'Commandes U-Boot'));
+                z.appendChild(el('p', 'note', T("etape.1", "1. Par le réseau — console série de la box, câble sur le port WAN, U-Boot interrompu (adresses sûres et autoload posés avant le dhcp) :")));
+                z.appendChild(blocCopie((lv.commandes || []).join('\n') || '—', T("cmd.uboot", "Commandes U-Boot")));
                 const imgs = lv.images || [];
-                z.appendChild(el('p', 'note', '2. Dans le live (NOM = nom préparé ci-dessous : la box rejoindra seule le maillage) :'));
-                z.appendChild(blocCopie('sbx-netflash --list\nsbx-netflash --image ' + (imgs.length ? imgs[0].nom : 'IMAGE') + ' --nom NOM', 'Commandes du live'));
-                z.appendChild(el('p', 'note', 'L’image s’écrit en flux sur toutes les cartes (téléchargement, décompression, écriture), jamais copiée en mémoire : signature et empreinte vérifiées pendant l’écriture, eMMC invalidée en cas d’échec.'));
+                z.appendChild(el('p', 'note', T("etape.2", "2. Dans le live (NOM = nom préparé ci-dessous : la box rejoindra seule le maillage) :")));
+                z.appendChild(blocCopie('sbx-netflash --list\nsbx-netflash --image ' + (imgs.length ? imgs[0].nom : 'IMAGE') + ' --nom NOM', T("cmd.live", "Commandes du live")));
+                z.appendChild(el('p', 'note', T("note.flux", "L’image s’écrit en flux sur toutes les cartes (téléchargement, décompression, écriture), jamais copiée en mémoire : signature et empreinte vérifiées pendant l’écriture, eMMC invalidée en cas d’échec.")));
                 // #3271 : le U-Boot d'usine garde son bootcmd TFTP/NFS et ses adresses ; le script de préparation (généré
                 // par scripts/uboot-env.py, servi à côté du live, livré sur la partition 1 de l'image) les remplace.
                 const prep = lv.commandes_preparation || [];
                 if (prep.length) {
-                    z.appendChild(el('p', 'note', '3. Après l’installation, une fois, à la console U-Boot (compte à rebours interrompu) : secubox-uboot-env.scr pose l’environnement de base (adresses sûres, port WAN ethact, autoload no, bootcmd du support installé, bootcmd_netboot de secours jamais lancé seul) puis saveenv ; l’ancien bootcmd reste dans bootcmd_avant. C’est la seule voie : sous le noyau Debian de ces cartes, la SPI n’est pas exposée à Linux. Le live affiche ces commandes à la fin du flash.'));
-                    const titres = { reseau: 'depuis le netboot', installe: 'depuis la partition installée' };
+                    z.appendChild(el('p', 'note', T("etape.3", "3. Après l’installation, une fois, à la console U-Boot (compte à rebours interrompu) : secubox-uboot-env.scr pose l’environnement de base (adresses sûres, port WAN ethact, autoload no, bootcmd du support installé, bootcmd_netboot de secours jamais lancé seul) puis saveenv ; l’ancien bootcmd reste dans bootcmd_avant. C’est la seule voie : sous le noyau Debian de ces cartes, la SPI n’est pas exposée à Linux. Le live affiche ces commandes à la fin du flash.")));
+                    const titres = { reseau: T("prep.reseau", "depuis le netboot"), installe: T("prep.installe", "depuis la partition installée") };
                     prep.forEach(p => {
                         const t = titres[p.role] || p.role;
                         z.appendChild(el('p', 'note', '· ' + t + ' :'));
-                        z.appendChild(blocCopie(p.commande + '\nreset', 'Préparation U-Boot ' + t));
+                        z.appendChild(blocCopie(p.commande + '\nreset', T("prep.titre", "Préparation U-Boot {t}", { t: t })));
                     });
                 }
                 if (/^mochabin/.test(lv.nom || '')) {
-                    z.appendChild(el('p', 'note', 'Réseau : le port WAN cuivre n’est initialisé que si U-Boot l’a touché (setenv ethact mvpp2-2 puis dhcp ; mvpp2-0 est la cage SFP+). En netboot, c’est le bloc 1 ; après l’installation, le bootcmd posé le fait à chaque démarrage, sinon le système démarré de l’eMMC n’a pas de réseau.'));
+                    z.appendChild(el('p', 'note', T("note.mochabin", "Réseau : le port WAN cuivre n’est initialisé que si U-Boot l’a touché (setenv ethact mvpp2-2 puis dhcp ; mvpp2-0 est la cage SFP+). En netboot, c’est le bloc 1 ; après l’installation, le bootcmd posé le fait à chaque démarrage, sinon le système démarré de l’eMMC n’a pas de réseau.")));
                 }
                 if (lv.usb) {
-                    const p = el('p', 'note', 'Ou par la clé USB finale (le système lui-même, à écrire sur une clé) : ');
+                    const p = el('p', 'note', T("usb.ou", "Ou par la clé USB finale (le système lui-même, à écrire sur une clé) : "));
                     if (lv.http_base) { const a = el('a', 'mono', lv.usb.nom + ' · ' + Go(lv.usb.taille)); a.href = lv.http_base + '/' + lv.usb.nom; a.style.color = 'var(--cyan)'; p.appendChild(a); }
-                    p.appendChild(document.createTextNode(' ')); p.appendChild(pastille(lv.usb.signee ? 'ok' : 'hors', lv.usb.signee ? 'signature publiée' : 'non signée'));
+                    p.appendChild(document.createTextNode(' ')); p.appendChild(pastille(lv.usb.signee ? 'ok' : 'hors', lv.usb.signee ? T("usb.signee", "signature publiée") : T("usb.non_signee", "non signée")));
                     z.appendChild(p);
                     // Le HTTP du port 8099 n'est pas chiffré : vérifier la clé AVANT de l'écrire (empreinte, signature).
                     if (lv.usb.sha256) {
                         const e = el('p', 'note', 'SHA-256 : '); e.appendChild(el('span', 'mono', lv.usb.sha256)); z.appendChild(e);
                     }
                     if (lv.http_base) {
-                        const v = el('p', 'note', 'Vérifier avant d’écrire la clé (');
-                        [['cle-usb.img.gz.sig', 'signature'], ['netboot-image.pub', 'clé publique']].forEach(([f, t], i) => {
+                        const v = el('p', 'note', T("usb.verifier", "Vérifier avant d’écrire la clé ("));
+                        [['cle-usb.img.gz.sig', T("signature", "signature")], ['netboot-image.pub', T("cle_publique", "clé publique")]].forEach(([f, t], i) => {
                             if (i) v.appendChild(document.createTextNode(', '));
                             const a = el('a', 'mono', t); a.href = lv.http_base + '/' + f; a.style.color = 'var(--cyan)'; v.appendChild(a);
                         });
                         v.appendChild(document.createTextNode(') :')); z.appendChild(v);
-                        z.appendChild(blocCopie('sha256sum cle-usb.img.gz\nopenssl dgst -sha256 -verify netboot-image.pub -signature cle-usb.img.gz.sig cle-usb.img.gz', 'Vérifier la clé'));
+                        z.appendChild(blocCopie('sha256sum cle-usb.img.gz\nopenssl dgst -sha256 -verify netboot-image.pub -signature cle-usb.img.gz.sig cle-usb.img.gz', T("usb.verifier.t", "Vérifier la clé")));
                     }
                     (lv.commandes_usb || []).forEach(c => {
                         const n = el('p', 'note', c.role === 'autoflash'
-                            ? 'Écrire sur l’eMMC (autoflash) : la carte annonce la cible et compte 30 s (60 s si un système est déjà installé), une touche annule ; signature vérifiée, puis la carte s’éteint — retirer la clé et rallumer. '
-                            : 'Tester : le système tourne sur la clé, l’eMMC n’est pas touchée :');
-                        if (c.role === 'autoflash') n.appendChild(pastille('hors', 'efface l’eMMC'));
+                            ? T("usb.autoflash", "Écrire sur l’eMMC (autoflash) : la carte annonce la cible et compte 30 s (60 s si un système est déjà installé), une touche annule ; signature vérifiée, puis la carte s’éteint — retirer la clé et rallumer. ")
+                            : T("usb.tester", "Tester : le système tourne sur la clé, l’eMMC n’est pas touchée :"));
+                        if (c.role === 'autoflash') n.appendChild(pastille('hors', T("usb.efface", "efface l’eMMC")));
                         z.appendChild(n);
-                        z.appendChild(blocCopie(c.commande, c.role === 'autoflash' ? 'Commande U-Boot : autoflash' : 'Commande U-Boot : tester sur la clé'));
+                        z.appendChild(blocCopie(c.commande, c.role === 'autoflash' ? T("cmd.autoflash", "Commande U-Boot : autoflash") : T("cmd.tester", "Commande U-Boot : tester sur la clé")));
                     });
                 }
                 if (imgs.length) {
                     const t = el('table'), th = el('thead'), tr = el('tr');
-                    ['Image eMMC', 'Compressée', 'Décompressée', 'Signature', 'SHA-256'].forEach(h => tr.appendChild(el('th', '', h))); th.appendChild(tr); t.appendChild(th);
+                    [T("img.col.image", "Image eMMC"), T("img.col.compressee", "Compressée"), T("img.col.decompressee", "Décompressée"), T("img.col.signature", "Signature"), 'SHA-256'].forEach(h => tr.appendChild(el('th', '', h))); th.appendChild(tr); t.appendChild(th);
                     const tb = el('tbody');
                     imgs.forEach(im => { const r = el('tr'); r.appendChild(el('td', 'mono', im.nom)); r.appendChild(el('td', '', Go(im.taille))); r.appendChild(el('td', '', Go(im.taille_brute)));
-                        const s = el('td'); s.appendChild(pastille(im.signee ? 'ok' : 'hors', im.signee ? 'signée' : 'absente')); r.appendChild(s);
+                        const s = el('td'); s.appendChild(pastille(im.signee ? 'ok' : 'hors', im.signee ? T("img.signee", "signée") : T("img.absente", "absente"))); r.appendChild(s);
                         const h = el('td', 'mono', String(im.sha256 || '').slice(0, 16) + '…'); h.title = im.sha256 || ''; r.appendChild(h); tb.appendChild(r); });
                     t.appendChild(tb); const w = el('div', 'tab'); w.appendChild(t); z.appendChild(w);
                 }
@@ -541,17 +544,17 @@
         async function preparer(nom, mdp) {
             const corps = { nom: nom }; if (mdp) corps.mot_de_passe = mdp;
             const r = await ecrire('POST', '/flash/prepare', corps);
-            if (r.ok) retour('rFlash', true, 'Flash de « ' + nom + ' » préparé pour 24 h.\nDans le live : sbx-netflash --nom ' + nom);
-            else retour('rFlash', false, 'Préparation impossible : ' + detail(r));
+            if (r.ok) retour('rFlash', true, T("flash.ok", "Flash de « {nom} » préparé pour 24 h.\nDans le live : sbx-netflash --nom {nom}", { nom: nom }));
+            else retour('rFlash', false, T("flash.ko", "Préparation impossible : {detail}", { detail: detail(r) }));
         }
         $('fFlash').addEventListener('input', () => { SAISIE = true; });
         $('fFlash').addEventListener('submit', ev => {
             ev.preventDefault(); const f = ev.target;
             const nom = (f.elements.nom.value || '').trim(), mdp = f.elements.mot_de_passe.value || '';
-            if (!/^[a-z]([a-z0-9-]{0,29}[a-z0-9])?$/.test(nom)) { retour('rFlash', false, 'Nom invalide : minuscules, chiffres et tirets, commence par une lettre.'); return; }
-            if (mdp && mdp.length < 12) { retour('rFlash', false, 'Mot de passe trop court (12 caractères au moins).'); return; }
+            if (!/^[a-z]([a-z0-9-]{0,29}[a-z0-9])?$/.test(nom)) { retour('rFlash', false, T("flash.nom_invalide", "Nom invalide : minuscules, chiffres et tirets, commence par une lettre.")); return; }
+            if (mdp && mdp.length < 12) { retour('rFlash', false, T("flash.mdp_court", "Mot de passe trop court (12 caractères au moins).")); return; }
             f.elements.mot_de_passe.value = ''; SAISIE = false;
-            demander('Préparer le flash de « ' + nom + ' » pour 24 h ? Si une box porte déjà ce nom dans le maillage, celle qui sera flashée la remplacera.', () => preparer(nom, mdp));
+            demander(T("conf.flash", "Préparer le flash de « {nom} » pour 24 h ? Si une box porte déjà ce nom dans le maillage, celle qui sera flashée la remplacera.", { nom: nom }), () => preparer(nom, mdp));
         });
 
         // ----- Confirmation intégrée -----
@@ -562,50 +565,50 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function appliquer(commit) {
             const r = await ecrire('POST', '/overlay/apply', { confirm: !!commit });
-            const titre = commit ? 'APPLICATION' : 'SIMULATION';
-            if (r.ok) { retour('rOverlay', true, titre + '\n' + (resultat(r) || 'terminé')); charger(); } else retour('rOverlay', false, titre + ' impossible : ' + detail(r));
+            const titre = commit ? T("res.application", "APPLICATION") : T("res.simulation", "SIMULATION");
+            if (r.ok) { retour('rOverlay', true, titre + '\n' + (resultat(r) || T("termine", "terminé"))); charger(); } else retour('rOverlay', false, T("res.impossible", "{titre} impossible : {detail}", { titre: titre, detail: detail(r) }));
         }
         async function retirer() {
             const r = await ecrire('POST', '/overlay/revert', { confirm: true });
-            if (r.ok) { retour('rOverlay', true, 'RETRAIT\n' + (resultat(r) || 'terminé')); charger(); } else retour('rOverlay', false, 'Retrait impossible : ' + detail(r));
+            if (r.ok) { retour('rOverlay', true, T("res.retrait", "RETRAIT") + '\n' + (resultat(r) || T("termine", "terminé"))); charger(); } else retour('rOverlay', false, T("res.retrait.ko", "Retrait impossible : {detail}", { detail: detail(r) }));
         }
         async function persister() {
             const r = await ecrire('POST', '/overlay/persist', { confirm: true });
-            if (r.ok) { retour('rOverlay', true, 'PERMANENT\n' + (resultat(r) || 'terminé')); charger(); } else retour('rOverlay', false, 'Verrouillage impossible : ' + detail(r));
+            if (r.ok) { retour('rOverlay', true, T("res.permanent", "PERMANENT") + '\n' + (resultat(r) || T("termine", "terminé"))); charger(); } else retour('rOverlay', false, T("res.permanent.ko", "Verrouillage impossible : {detail}", { detail: detail(r) }));
         }
         async function sain() {
             const r = await ecrire('POST', '/overlay/confirm-healthy');
-            if (r.ok && !(r.data && r.data.ok === false)) { retour('rOverlay', true, 'Boot courant marqué sain.'); charger(); }
-            else retour('rOverlay', false, 'Échec : ' + ((r.data && r.data.error) || detail(r)));
+            if (r.ok && !(r.data && r.data.ok === false)) { retour('rOverlay', true, T("res.sain", "Boot courant marqué sain.")); charger(); }
+            else retour('rOverlay', false, T("res.echec", "Échec : {detail}", { detail: (r.data && r.data.error) || detail(r) }));
         }
         async function serveurUp() {
             const r = await ecrire('POST', '/server/up');
-            if (r.ok) { retour('rServeur', true, 'SERVEUR ACTIVÉ\n' + (resultat(r) || 'terminé')); charger(); } else retour('rServeur', false, 'Activation impossible : ' + detail(r));
+            if (r.ok) { retour('rServeur', true, T("res.serveur", "SERVEUR ACTIVÉ") + '\n' + (resultat(r) || T("termine", "terminé"))); charger(); } else retour('rServeur', false, T("res.serveur.ko", "Activation impossible : {detail}", { detail: detail(r) }));
         }
         async function publier(id) {
             const r = await ecrire('POST', '/publish', { board_id: id });
-            if (r.ok) { retour('rProf', true, 'PUBLICATION ' + id + '\n' + (resultat(r) || 'terminée')); charger(); } else retour('rProf', false, 'Publication impossible : ' + detail(r));
+            if (r.ok) { retour('rProf', true, T("res.publication", "PUBLICATION {id}", { id: id }) + '\n' + (resultat(r) || T("terminee", "terminée"))); charger(); } else retour('rProf', false, T("res.publication.ko", "Publication impossible : {detail}", { detail: detail(r) }));
         }
         async function supprimer(id) {
             const r = await ecrire('DELETE', '/profiles/' + encodeURIComponent(id));
-            if (r.ok) { retour('rProf', true, 'Profil ' + id + ' supprimé.'); charger(); } else retour('rProf', false, 'Suppression impossible : ' + detail(r));
+            if (r.ok) { retour('rProf', true, T("res.supprime", "Profil {id} supprimé.", { id: id })); charger(); } else retour('rProf', false, T("res.supprime.ko", "Suppression impossible : {detail}", { detail: detail(r) }));
         }
         $('fProf').addEventListener('input', () => { SAISIE = true; });
         $('fProf').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const v = n => (f.elements[n].value || '').trim();
             const corps = { id: v('id'), model: v('model') || null, image: v('image') || null, boot_level: v('boot_level'), srv: v('srv') || null };
-            if (!corps.id) { retour('rProf', false, 'MAC requise.'); return; }
+            if (!corps.id) { retour('rProf', false, T("res.mac", "MAC requise.")); return; }
             const r = await ecrire('POST', '/profiles', corps);
-            if (r.ok) { SAISIE = false; f.reset(); retour('rProf', true, 'Profil enregistré.'); charger(); } else retour('rProf', false, 'Enregistrement impossible : ' + detail(r));
+            if (r.ok) { SAISIE = false; f.reset(); retour('rProf', true, T("res.enregistre", "Profil enregistré.")); charger(); } else retour('rProf', false, T("res.enregistre.ko", "Enregistrement impossible : {detail}", { detail: detail(r) }));
         });
         $('bSonde').addEventListener('click', charger);
         $('bDry').addEventListener('click', () => appliquer(false));
-        $('bApply').addEventListener('click', () => demander('Poser l’overlay et détourner bootcmd ? Repli automatique vers l’amorce usine après 3 échecs.', () => appliquer(true)));
-        $('bRevert').addEventListener('click', () => demander('Restaurer l’amorce USINE (retirer l’overlay) ?', retirer));
-        $('bPersist').addEventListener('click', () => demander('Verrouiller l’overlay en amorce PERMANENTE ? À ne faire qu’après l’avoir prouvé au banc : le compteur de révocation est retiré, le repli usine à l’exécution reste.', persister));
-        $('bSain').addEventListener('click', () => demander('Marquer le boot courant comme sain (compteur de boot remis à 0) ?', sain));
-        $('bUp').addEventListener('click', () => demander('Activer ce serveur comme source de boot (racines TFTP/HTTP et tftpd-hpa) ?', serveurUp));
+        $('bApply').addEventListener('click', () => demander(T("conf.apply", "Poser l’overlay et détourner bootcmd ? Repli automatique vers l’amorce usine après 3 échecs."), () => appliquer(true)));
+        $('bRevert').addEventListener('click', () => demander(T("conf.revert", "Restaurer l’amorce USINE (retirer l’overlay) ?"), retirer));
+        $('bPersist').addEventListener('click', () => demander(T("conf.persist", "Verrouiller l’overlay en amorce PERMANENTE ? À ne faire qu’après l’avoir prouvé au banc : le compteur de révocation est retiré, le repli usine à l’exécution reste."), persister));
+        $('bSain').addEventListener('click', () => demander(T("conf.sain", "Marquer le boot courant comme sain (compteur de boot remis à 0) ?"), sain));
+        $('bUp').addEventListener('click', () => demander(T("conf.up", "Activer ce serveur comme source de boot (racines TFTP/HTTP et tftpd-hpa) ?"), serveurUp));
         $('rafraichir').addEventListener('click', charger);
 
         // ----- Hauteur annoncée à l'hôte (iframes) -----
@@ -615,8 +618,8 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        chargerModeles();
-        charger();
+        const pret = (window.sbxI18n ? window.sbxI18n.charger("netboot") : Promise.resolve()).catch(() => {});
+        pret.then(() => { chargerModeles(); charger(); });
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         setInterval(() => {
             if (document.hidden || DEMO || CONF || SAISIE) return;

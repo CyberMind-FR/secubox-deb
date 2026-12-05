@@ -18,7 +18,7 @@ SRC = PAGE.read_text(encoding="utf-8")
 
 def test_page_autonome_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/sidebar.js"]
+    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/i18n.js", "/shared/sidebar.js"]
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "https://", "http://"):
         assert interdit not in SRC
     assert "sbxVue" in SRC and "onglet:'meet'" in SRC and "sbx_token" in SRC and "demo" in SRC and "embed" in SRC

@@ -19,8 +19,8 @@ def test_hauteur_et_demo():
 
 
 def test_aucun_script_externe():
-    # seul le menu latéral commun est injecté par le script (hors embed et démo)
-    assert not re.search(r"<script[^>]+src=", HTML)
+    # seul le menu latéral commun est injecté par le script (hors embed et démo) ; seul i18n.js est chargé en statique (#4340)
+    assert re.findall(r'<script[^>]+src="([^"]+)"', HTML) == ["/shared/i18n.js"]
     assert "http://" not in HTML and "https://" not in HTML.replace("https://secubox.in", "")
 
 

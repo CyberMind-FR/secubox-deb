@@ -1,3 +1,10 @@
+secubox-nac (3.10.5-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
+    nombres dans la langue active (ref #4340).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 11:51:17 +0100
+
 secubox-nac (3.10.4-1~trixie1) trixie; urgency=medium
 
   * Correctif 3.10.3 (ref #4262) : les lots appareils et présences (deux connexions, même fichier) étaient ouverts ensemble ; chaque écriture de présence attendait le verrou 5 s et la passe ne finissait plus (gk2 : aucun commit pendant 8 min). Les deux lots sont désormais successifs ; test de régression.

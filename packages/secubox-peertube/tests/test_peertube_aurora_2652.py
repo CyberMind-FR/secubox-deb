@@ -15,7 +15,7 @@ SRC = PAGE.read_text(encoding="utf-8")
 
 def test_page_autonome_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert re.findall(r'<script src="([^"]+)"', SRC) == []          # le menu est injecté hors embed/démo
+    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/i18n.js"]          # le menu est injecté hors embed/démo ; i18n.js statique (#4340)
     assert "/shared/sidebar.js" in SRC
     assert "hybrid-dark" not in SRC and "crt-" not in SRC
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "onsubmit="):
