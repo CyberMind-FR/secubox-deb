@@ -13,6 +13,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Zigbee</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -81,46 +82,46 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M10.2 10.6 6.2 7.2M13.8 10.6l4-3.4M10.2 13.4l-4 3.4M13.8 13.4l4 3.4"/></svg>
-                <div><h1>Zigbee</h1><small>Passerelle zigbee2mqtt, conteneur LXC et sauvegardes</small></div>
+                <div><h1>Zigbee</h1><small data-i18n="sous_titre">Passerelle zigbee2mqtt, conteneur LXC et sauvegardes</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <a class="btn prim" id="ouvrir" href="#" target="_blank" rel="noopener" title="Ouvre le gestionnaire zigbee2mqtt complet (appairage, carte du réseau, mises à jour OTA, groupes), derrière le contrôle d’accès" hidden>Ouvrir le gestionnaire Zigbee →</a>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+                <a class="btn prim" id="ouvrir" href="#" target="_blank" rel="noopener" title="Ouvre le gestionnaire zigbee2mqtt complet (appairage, carte du réseau, mises à jour OTA, groupes), derrière le contrôle d’accès" hidden data-i18n="ouvrir" data-i18n-attr="title:ouvrir.t">Ouvrir le gestionnaire Zigbee →</a>
+                <button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cGlobal" title="État global calculé par l’API : vert si conteneur, démon, radio et pont sont tous en ordre ; jaune si le conteneur tourne mais qu’un élément manque (par exemple pas de clé radio) ; rouge si le conteneur est arrêté."><span class="l">État global</span><span class="v" id="tGlobal">—</span><span class="s">vert, jaune ou rouge</span></div>
-            <div class="tuile cy" id="cLxc" title="État du conteneur LXC qui héberge zigbee2mqtt."><span class="l">Conteneur</span><span class="v" id="tLxc">—</span><span class="s" id="sLxc">LXC zigbee2mqtt</span></div>
-            <div class="tuile cy" id="cRadio" title="Présence de la clé radio Zigbee (coordinateur) sur le port USB de la passerelle. Absente sur une box sans clé : l’état global reste alors jaune."><span class="l">Radio</span><span class="v" id="tRadio">—</span><span class="s">coordinateur USB</span></div>
-            <div class="tuile cy" id="cDemon" title="État du démon zigbee2mqtt dans le conteneur (interface web du gestionnaire)."><span class="l">Démon</span><span class="v" id="tDemon">—</span><span class="s">zigbee2mqtt</span></div>
-            <div class="tuile cy" id="cPont" title="État du pont MQTT zigbee2mqtt/bridge/state publié par zigbee2mqtt : « online » quand le courtier reçoit les messages du réseau Zigbee."><span class="l">Pont MQTT</span><span class="v" id="tPont">—</span><span class="s">bridge/state</span></div>
-            <div class="tuile cy" id="cSauv" title="Nombre de sauvegardes de la base zigbee2mqtt conservées sur l’hôte (horaires et archives avant restauration)."><span class="l">Sauvegardes</span><span class="v" id="tSauv">—</span><span class="s" id="sSauv">sur l’hôte</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" id="cGlobal" title="État global calculé par l’API : vert si conteneur, démon, radio et pont sont tous en ordre ; jaune si le conteneur tourne mais qu’un élément manque (par exemple pas de clé radio) ; rouge si le conteneur est arrêté." data-i18n-attr="title:k.global.t"><span class="l" data-i18n="k.global">État global</span><span class="v" id="tGlobal">—</span><span class="s" data-i18n="k.global.s">vert, jaune ou rouge</span></div>
+            <div class="tuile cy" id="cLxc" title="État du conteneur LXC qui héberge zigbee2mqtt." data-i18n-attr="title:k.lxc.t"><span class="l" data-i18n="k.lxc">Conteneur</span><span class="v" id="tLxc">—</span><span class="s" id="sLxc">LXC zigbee2mqtt</span></div>
+            <div class="tuile cy" id="cRadio" title="Présence de la clé radio Zigbee (coordinateur) sur le port USB de la passerelle. Absente sur une box sans clé : l’état global reste alors jaune." data-i18n-attr="title:k.radio.t"><span class="l" data-i18n="k.radio">Radio</span><span class="v" id="tRadio">—</span><span class="s" data-i18n="k.radio.s">coordinateur USB</span></div>
+            <div class="tuile cy" id="cDemon" title="État du démon zigbee2mqtt dans le conteneur (interface web du gestionnaire)." data-i18n-attr="title:k.demon.t"><span class="l" data-i18n="k.demon">Démon</span><span class="v" id="tDemon">—</span><span class="s">zigbee2mqtt</span></div>
+            <div class="tuile cy" id="cPont" title="État du pont MQTT zigbee2mqtt/bridge/state publié par zigbee2mqtt : « online » quand le courtier reçoit les messages du réseau Zigbee." data-i18n-attr="title:k.pont.t"><span class="l" data-i18n="k.pont">Pont MQTT</span><span class="v" id="tPont">—</span><span class="s">bridge/state</span></div>
+            <div class="tuile cy" id="cSauv" title="Nombre de sauvegardes de la base zigbee2mqtt conservées sur l’hôte (horaires et archives avant restauration)." data-i18n-attr="title:k.sauv.t"><span class="l" data-i18n="sauvegardes">Sauvegardes</span><span class="v" id="tSauv">—</span><span class="s" id="sSauv">sur l’hôte</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Composants <i>GET /components</i></h3>
-                <div class="tab"><table><thead><tr><th>Composant</th><th>État</th><th>Détail</th></tr></thead><tbody id="bComp"></tbody></table></div>
+            <div class="pan"><h3><span data-i18n="composants">Composants</span> <i>GET /components</i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.composant">Composant</th><th data-i18n="col.etat">État</th><th data-i18n="col.detail">Détail</th></tr></thead><tbody id="bComp"></tbody></table></div>
             </div>
-            <div class="pan"><h3>Accès <i>GET /access</i></h3>
+            <div class="pan"><h3><span data-i18n="acces">Accès</span> <i>GET /access</i></h3>
                 <ul class="acces" id="lAcces"></ul>
                 <p class="note" id="nAcces"></p>
             </div>
         </div>
 
-        <div class="pan"><h3>Sauvegardes <i>GET /backups</i>
-            <span class="bout"><button class="btn sm" id="sauvActu" type="button">Actualiser</button><button class="btn sm prim" id="sauvMaintenant" type="button">Sauvegarder maintenant</button></span></h3>
+        <div class="pan"><h3><span data-i18n="sauvegardes">Sauvegardes</span> <i>GET /backups</i>
+            <span class="bout"><button class="btn sm" id="sauvActu" type="button" data-i18n="actualiser.court">Actualiser</button><button class="btn sm prim" id="sauvMaintenant" type="button" data-i18n="sauver">Sauvegarder maintenant</button></span></h3>
             <div id="rSauv" class="retour" hidden></div>
-            <div class="tab"><table><thead><tr><th>Horodatage</th><th>Appareils</th><th>Base</th><th>Actions</th></tr></thead><tbody id="bSauv"></tbody></table></div>
-            <p class="note">Instantanés horaires de <code>database.db</code>, <code>configuration.yaml</code> et <code>coordinator_backup.json</code> dans <code>/data/backup/zigbee/</code>, côté hôte : ils survivent à l’effacement du conteneur. Restaurer arrête zigbee2mqtt environ 3 secondes et archive d’abord l’état courant en « pré-restauration », donc l’opération reste réversible.</p>
+            <div class="tab"><table><thead><tr><th data-i18n="col.horodatage">Horodatage</th><th data-i18n="col.appareils">Appareils</th><th data-i18n="col.base">Base</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bSauv"></tbody></table></div>
+            <p class="note"><span data-i18n="sauv.note1">Instantanés horaires de</span> <code>database.db</code>, <code>configuration.yaml</code> <span data-i18n="sauv.note2">et</span> <code>coordinator_backup.json</code> <span data-i18n="sauv.note3">dans</span> <code>/data/backup/zigbee/</code><span data-i18n="sauv.note4">, côté hôte : ils survivent à l’effacement du conteneur. Restaurer arrête zigbee2mqtt environ 3 secondes et archive d’abord l’état courant en « pré-restauration », donc l’opération reste réversible.</span></p>
         </div>
 
-        <div class="pan"><h3>À propos</h3>
-            <p class="note" style="margin:0 0 4px">SecuBox fait tourner <code>zigbee2mqtt</code> dans un conteneur LXC avec un coordinateur SONOFF Dongle-E. L’appairage, la carte du réseau, les mises à jour OTA et les groupes se gèrent dans le gestionnaire Zigbee dédié (accès filtré) : bouton « Ouvrir le gestionnaire Zigbee ».</p>
-            <p class="note">Cette page montre la santé côté SecuBox (composants, pont MQTT, accès) pour vérifier que la pile tourne avant d’ouvrir le gestionnaire.</p>
+        <div class="pan"><h3 data-i18n="apropos">À propos</h3>
+            <p class="note" style="margin:0 0 4px"><span data-i18n="apropos.1">SecuBox fait tourner</span> <code>zigbee2mqtt</code> <span data-i18n="apropos.2">dans un conteneur LXC avec un coordinateur SONOFF Dongle-E. L’appairage, la carte du réseau, les mises à jour OTA et les groupes se gèrent dans le gestionnaire Zigbee dédié (accès filtré) : bouton « Ouvrir le gestionnaire Zigbee ».</span></p>
+            <p class="note" data-i18n="apropos.3">Cette page montre la santé côté SecuBox (composants, pont MQTT, accès) pour vérifier que la pile tourne avant d’ouvrir le gestionnaire.</p>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -131,6 +132,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/zigbee';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -159,17 +162,18 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function motif(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data;
             if (d && (d.error || d.stderr)) return String(d.error || d.stderr);
             if (d && d.detail) return String(d.detail);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable");
         }
         function taille(o) {
             if (o === null || o === undefined || o === '') return '—';
-            if (o < 1024) return o + ' o';
-            if (o < 1048576) return (o / 1024).toFixed(1).replace('.', ',') + ' Ko';
-            return (o / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+            const dec = x => x.toLocaleString(LOCALE(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+            if (o < 1024) return T("taille.o", "{n} o", { n: o });
+            if (o < 1048576) return T("taille.ko", "{n} Ko", { n: dec(o / 1024) });
+            return T("taille.mo", "{n} Mo", { n: dec(o / 1048576) });
         }
         // 20260523T071302Z → 2026-05-23 07:13:02 UTC
         function horodatage(s) {
@@ -206,7 +210,7 @@
             COMP = val(0); STAT = val(1); ACCES = val(2); SAUV = val(3);
             CHARGE = true;
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le service Zigbee (arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le service Zigbee (arrêté ou injoignable).");
             rendre();
         }
 
@@ -219,44 +223,47 @@
         }
         const LIBELLE = { running: 'En marche', stopped: 'Arrêté', present: 'Présente', absent: 'Absente', online: 'En ligne', offline: 'Hors ligne' };
         const NOMS = { lxc: 'Conteneur LXC', device: 'Radio USB', daemon: 'Démon zigbee2mqtt', bridge: 'Pont MQTT' };
+        // Libellés construits sur l'identifiant renvoyé par l'API (état, composant, portée, couleur globale).
+        const LIB = v => LIBELLE[v] ? T('etat.' + v, LIBELLE[v]) : null;
+        const NOM = n => NOMS[n] ? T('nom.' + n, NOMS[n]) : null;
 
         function rendre() {
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat'), o = STAT ? STAT.overall : null;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!STAT) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (o === 'green') { etat.className = 'actif'; etat.textContent = 'EN ORDRE'; }
-            else if (o === 'yellow') { etat.className = 'actif att'; etat.textContent = 'DÉGRADÉ'; }
-            else if (o === 'red') { etat.className = 'actif hors'; etat.textContent = 'ARRÊTÉ'; }
-            else { etat.className = 'actif neutre'; etat.textContent = 'INCONNU'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!STAT) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (o === 'green') { etat.className = 'actif'; etat.textContent = T("etat.green", "EN ORDRE"); }
+            else if (o === 'yellow') { etat.className = 'actif att'; etat.textContent = T("etat.yellow", "DÉGRADÉ"); }
+            else if (o === 'red') { etat.className = 'actif hors'; etat.textContent = T("etat.red", "ARRÊTÉ"); }
+            else { etat.className = 'actif neutre'; etat.textContent = T("etat.inconnu", "INCONNU"); }
 
             const s = STAT && STAT.states ? STAT.states : {};
-            const tg = $('tGlobal'); tg.textContent = !STAT ? '—' : ({ green: 'Vert', yellow: 'Jaune', red: 'Rouge' }[o] || tiret(o));
+            const tg = $('tGlobal'); tg.textContent = !STAT ? '—' : ((c => c ? T('global.' + o, c) : null)({ green: 'Vert', yellow: 'Jaune', red: 'Rouge' }[o]) || tiret(o));
             $('cGlobal').className = 'tuile ' + (o === 'green' ? 'ok' : o === 'yellow' ? 'att' : o === 'red' ? 'hors' : 'cy');
             [['Lxc', 'lxc'], ['Radio', 'device'], ['Demon', 'daemon'], ['Pont', 'bridge']].forEach(([id, k]) => {
                 const v = s[k];
-                $('t' + id).textContent = v === undefined ? '—' : (LIBELLE[v] || tiret(v));
+                $('t' + id).textContent = v === undefined ? '—' : (LIB(v) || tiret(v));
                 $('c' + id).className = 'tuile ' + classeEtat(k, v === undefined ? null : v);
             });
             const n = SAUV && Array.isArray(SAUV.backups) ? SAUV.backups.length : null;
             $('tSauv').textContent = n === null ? '—' : n;
             const auto = n ? SAUV.backups.filter(b => b.kind !== 'pre-restore').length : null;
-            $('sSauv').textContent = n ? auto + ' horaire' + (auto > 1 ? 's' : '') + ', ' + (n - auto) + ' avant restauration' : 'sur l’hôte';
+            $('sSauv').textContent = n ? (auto > 1 ? T("sauv.compte.n", "{a} horaires, {p} avant restauration", { a: auto, p: n - auto }) : T("sauv.compte.1", "{a} horaire, {p} avant restauration", { a: auto, p: n - auto })) : T("sauv.hote", "sur l’hôte");
 
             rendreComposants(); rendreAcces(); rendreSauvegardes();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         function rendreComposants() {
             const tb = $('bComp'); tb.replaceChildren();
             const liste = COMP && Array.isArray(COMP.components) ? COMP.components : [];
-            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : CHARGE ? 'Composants indisponibles' : '—'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : CHARGE ? T("composants.indispo", "Composants indisponibles") : '—'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); return; }
             liste.forEach(c => {
                 const tr = el('tr');
-                tr.appendChild(el('td', '', NOMS[c.name] || tiret(c.name)));
-                const td = el('td'); td.appendChild(el('span', 'pill ' + classeEtat(c.name, c.state), LIBELLE[c.state] || tiret(c.state))); tr.appendChild(td);
+                tr.appendChild(el('td', '', NOM(c.name) || tiret(c.name)));
+                const td = el('td'); td.appendChild(el('span', 'pill ' + classeEtat(c.name, c.state), LIB(c.state) || tiret(c.state))); tr.appendChild(td);
                 tr.appendChild(el('td', 'mono', tiret(c.detail)));
                 tb.appendChild(tr);
             });
@@ -265,11 +272,11 @@
         function rendreAcces() {
             const ul = $('lAcces'); ul.replaceChildren();
             const liste = ACCES && Array.isArray(ACCES.access) ? ACCES.access : [];
-            if (!liste.length) { const li = el('li', 'vide', !SESSION_OK ? '—' : CHARGE ? 'Aucun point d’accès' : '—'); ul.appendChild(li); }
+            if (!liste.length) { const li = el('li', 'vide', !SESSION_OK ? '—' : CHARGE ? T("acces.aucun", "Aucun point d’accès") : '—'); ul.appendChild(li); }
             const SC = { public: 'Public', lan: 'Réseau local', 'lan-mqtt': 'MQTT local' };
             liste.forEach(a => {
                 const li = el('li');
-                li.appendChild(el('span', 'pill', SC[a.scope] || tiret(a.scope)));
+                li.appendChild(el('span', 'pill', (SC[a.scope] ? T('portee.' + a.scope, SC[a.scope]) : tiret(a.scope))));
                 if (lienSur(a.url)) { const l = el('a', 'mono', a.url); l.href = a.url; l.target = '_blank'; l.rel = 'noopener'; li.appendChild(l); }
                 else li.appendChild(el('span', 'mono', tiret(a.url)));
                 if (a.auth) li.appendChild(el('span', 'note', a.auth));
@@ -280,7 +287,7 @@
             const cible = (pub && pub.url) || (lan && lan.url) || '';
             const b = $('ouvrir');
             if (lienSur(cible)) { b.href = cible; b.hidden = false; } else { b.removeAttribute('href'); b.hidden = true; }
-            $('nAcces').textContent = liste.length ? 'Le gestionnaire complet s’ouvre dans un autre onglet.' : '';
+            $('nAcces').textContent = liste.length ? T("acces.note", "Le gestionnaire complet s’ouvre dans un autre onglet.") : '';
         }
 
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
@@ -288,20 +295,20 @@
         function rendreSauvegardes() {
             const tb = $('bSauv'); tb.replaceChildren();
             const liste = SAUV && Array.isArray(SAUV.backups) ? SAUV.backups : [];
-            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : !SAUV ? (CHARGE ? 'Sauvegardes indisponibles' : '—') : 'Aucune sauvegarde. Utiliser « Sauvegarder maintenant ».'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : !SAUV ? (CHARGE ? T("sauv.indispo", "Sauvegardes indisponibles") : '—') : T("sauv.aucune", "Aucune sauvegarde. Utiliser « Sauvegarder maintenant ».")); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
             liste.forEach(b => {
                 const tr = el('tr');
                 const t = el('td', 'mono', horodatage(b.timestamp));
-                if (b.kind === 'pre-restore') t.appendChild(el('span', 'pill att', 'AVANT RESTAURATION'));
+                if (b.kind === 'pre-restore') t.appendChild(el('span', 'pill att', T("avant_restauration", "AVANT RESTAURATION")));
                 tr.appendChild(t);
                 tr.appendChild(el('td', '', b.devices != null ? b.devices : '—'));
                 tr.appendChild(el('td', '', taille(b.size_db)));
                 const act = el('td', 'act');
                 if (CONFIRM === b.id) {
-                    act.appendChild(el('span', 'note', 'Restaurer cet instantané ? zigbee2mqtt s’arrête ~3 s, l’état courant est archivé avant.'));
-                    act.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; restaurer(b.id); }));
-                    act.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
-                } else act.appendChild(btn('Restaurer', '', () => { CONFIRM = b.id; rendre(); }));
+                    act.appendChild(el('span', 'note', T("restaurer.question", "Restaurer cet instantané ? zigbee2mqtt s’arrête ~3 s, l’état courant est archivé avant.")));
+                    act.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; restaurer(b.id); }));
+                    act.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+                } else act.appendChild(btn(T("restaurer", "Restaurer"), '', () => { CONFIRM = b.id; rendre(); }));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
@@ -309,18 +316,18 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function sauvegarder() {
             if (OCCUPE) return; OCCUPE = true;
-            const b = $('sauvMaintenant'); b.disabled = true; b.textContent = 'Sauvegarde…';
+            const b = $('sauvMaintenant'); b.disabled = true; b.textContent = T("sauv.en_cours", "Sauvegarde…");
             const r = await ecrire('POST', '/backup');
-            OCCUPE = false; b.disabled = false; b.textContent = 'Sauvegarder maintenant';
-            if (r.ok) { retour('rSauv', true, 'Sauvegarde effectuée.'); await recharger(); }
-            else retour('rSauv', false, 'Sauvegarde impossible : ' + motif(r));
+            OCCUPE = false; b.disabled = false; b.textContent = T("sauver", "Sauvegarder maintenant");
+            if (r.ok) { retour('rSauv', true, T("sauv.ok", "Sauvegarde effectuée.")); await recharger(); }
+            else retour('rSauv', false, T("sauv.ko", "Sauvegarde impossible : {m}", { m: motif(r) }));
         }
         async function restaurer(id) {
             if (OCCUPE) return; OCCUPE = true;
             const r = await ecrire('POST', '/restore', { id: id });
             OCCUPE = false;
-            if (r.ok) { retour('rSauv', true, 'Restauration effectuée, zigbee2mqtt redémarré.'); await charger(); }
-            else { retour('rSauv', false, 'Restauration impossible : ' + motif(r)); rendre(); }
+            if (r.ok) { retour('rSauv', true, T("restauration.ok", "Restauration effectuée, zigbee2mqtt redémarré.")); await charger(); }
+            else { retour('rSauv', false, T("restauration.ko", "Restauration impossible : {m}", { m: motif(r) })); rendre(); }
         }
         async function recharger() {
             if (DEMO) return;
@@ -338,7 +345,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("zigbee"); } catch (e) { /* repli français */ } charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une action ou une confirmation ouverte.
         setInterval(() => { if (document.hidden || DEMO || CONFIRM || OCCUPE) return; charger(); }, 30000);
     </script>
