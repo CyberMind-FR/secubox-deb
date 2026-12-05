@@ -1,4 +1,7 @@
 [Unit]
+# Échec répété (dépendance absente, pas de tty) : s'arrêter au lieu de boucler (#4346).
+StartLimitIntervalSec=300
+StartLimitBurst=5
 Description=SecuBox Console TUI
 Documentation=https://cybermind.fr/secubox
 After=multi-user.target
