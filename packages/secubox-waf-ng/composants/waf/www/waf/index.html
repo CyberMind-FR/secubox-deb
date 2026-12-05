@@ -55,8 +55,14 @@
         .live{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;border:1px solid var(--trait);border-radius:12px;padding:8px 12px;background:rgba(10,22,46,.6);font-size:.82rem}
         .live.att{border-color:var(--rouge);background:rgba(255,77,94,.08)}
         .pt{width:10px;height:10px;border-radius:50%;background:var(--vert);box-shadow:0 0 8px var(--vert);flex:none} .live.att .pt{background:var(--rouge);box-shadow:0 0 8px var(--rouge)} .pt.pause{background:var(--orange);box-shadow:0 0 8px var(--orange)}
-        .onglets{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;border-bottom:1px solid var(--trait);scrollbar-width:thin}
-        .waf-tab{font:inherit;font-size:.82rem;font-weight:600;color:var(--doux);background:transparent;border:1px solid transparent;border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap;flex:none}
+        .onglets{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--trait);scrollbar-width:thin}
+        .familles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+        .waf-fam{font:inherit;font-size:clamp(.74rem,3.1vw,.86rem);font-weight:700;color:var(--doux);background:rgba(10,22,46,.6);border:1px solid var(--trait);border-radius:10px;min-height:44px;padding:6px 2px;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .waf-fam:hover{color:var(--texte);border-color:var(--cyan)} .waf-fam.active{color:var(--texte);background:rgba(41,182,246,.18);border-color:var(--cyan);box-shadow:inset 0 -3px 0 var(--cyan)}
+        .waf-fam:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+        .waf-tab{font:inherit;font-size:.82rem;font-weight:600;color:var(--doux);background:transparent;border:1px solid transparent;border-radius:999px;min-height:44px;padding:6px 14px;cursor:pointer;white-space:nowrap;flex:none}
+        .waf-tab[hidden]{display:none}
+        .aide{margin:0;color:var(--doux);font-size:.8rem;line-height:1.4}
         .waf-tab:hover{color:var(--texte);background:rgba(59,130,246,.12)} .waf-tab.active{color:var(--texte);background:rgba(41,182,246,.18);border-color:var(--cyan)}
         iframe{width:100%;border:0;display:block;background:transparent}
         .pan{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:rgba(10,22,46,.6);min-width:0}
@@ -122,23 +128,32 @@
         </section>
         <div class="live" id="live"><span class="pt" id="pt"></span><span id="liveTexte">Aucune attaque récente.</span></div>
 
-        <div class="onglets" id="wafTabs" role="tablist" aria-label="Pages du WAF">
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="sites">Sites</button>
-            <button class="waf-tab active" type="button" role="tab" aria-selected="true" data-tab="vue">Vue d'ensemble</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="overview">Menaces</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="attackers">Attaquants suivis</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="visits">Visites</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="recon">Surfaces</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="history">Historique</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="campaigns">Campagnes</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="decoys">Leurres</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="deception">Deception</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="filtresia">Filtres IA</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="modes">Modes</button>
-            <button class="waf-tab" type="button" role="tab" aria-selected="false" data-tab="config">Configuration</button>
+        <!-- #4362 : quatre familles, puis les onglets de la famille ; data-tab et les fragments hérités (#overview, #sites:<nom>…) inchangés -->
+        <div class="familles" id="wafFamilles" role="tablist" aria-label="Familles de pages du WAF">
+            <button class="waf-fam active" type="button" role="tab" id="fam-synthese" aria-controls="wafTabs" aria-selected="true" tabindex="0" data-famille="synthese">Synthèse</button>
+            <button class="waf-fam" type="button" role="tab" id="fam-menaces" aria-controls="wafTabs" aria-selected="false" tabindex="-1" data-famille="menaces">Menaces</button>
+            <button class="waf-fam" type="button" role="tab" id="fam-trafic" aria-controls="wafTabs" aria-selected="false" tabindex="-1" data-famille="trafic">Trafic</button>
+            <button class="waf-fam" type="button" role="tab" id="fam-defense" aria-controls="wafTabs" aria-selected="false" tabindex="-1" data-famille="defense">Défense</button>
         </div>
+        <div class="onglets" id="wafTabs" role="tablist" aria-labelledby="fam-synthese">
+            <button class="waf-tab active" type="button" role="tab" aria-controls="wafPanneau" aria-selected="true" tabindex="0" data-famille="synthese" data-tab="vue">Vue d'ensemble</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="synthese" data-tab="sites">Sites</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="menaces" data-tab="overview" hidden>Menaces</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="menaces" data-tab="attackers" hidden>Attaquants suivis</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="menaces" data-tab="campaigns" hidden>Campagnes</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="menaces" data-tab="history" hidden>Historique</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="trafic" data-tab="visits" hidden>Visites</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="trafic" data-tab="recon" hidden>Surfaces</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="decoys" hidden>Leurres</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="deception" hidden>Tromperie</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="filtresia" hidden>Filtres IA</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="modes" hidden>Modes</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="config" hidden>Configuration</button>
+        </div>
+        <p class="aide" id="wafAide" aria-live="polite"></p>
 
         <!-- #2293 : la vue d'ensemble, page encadrée de même origine ; #2354 : les six autres pages, encadrées comme elle -->
+        <div id="wafPanneau" role="tabpanel" aria-describedby="wafAide">
         <div id="vueCard"><iframe id="vueFrame" src="vue.html" title="SBXWAF — vue d'ensemble" style="height:1500px"></iframe></div>
         <div id="pageCard" hidden><iframe id="pageFrame" title="SBXWAF" style="height:1200px"></iframe></div>
 
@@ -156,6 +171,7 @@
                     <div class="dets" id="detections"></div>
                 </div>
             </div>
+        </div>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -399,6 +415,23 @@
         // ----- Onglets : pages autonomes encadrées (même origine) -----
         const WAF_PAGES = { sites: 'sites', overview: 'menaces', attackers: 'attaquants', visits: 'visites', recon: 'surfaces', history: 'historique', campaigns: 'campagnes', decoys: 'leurres', deception: 'deception', filtresia: 'filtres-ia', modes: 'modes' };
         const ONGLETS = ['vue', 'config'].concat(Object.keys(WAF_PAGES));
+        const DERNIER = {};   // #4362 : dernier onglet ouvert dans chaque famille
+        // #4362 : une phrase par onglet, ce que montre la vue et d'où viennent les données (vérifié dans le code des pages et de l'API).
+        const AIDES = {
+            vue: "Synthèse du WAF : compteurs du moment, événements par jour lus dans le journal des menaces, puis l'archive journalière conservée sur disque jusqu'à un an.",
+            sites: "Un dossier par site protégé, trié par urgence : ce que le WAF y a vu et bloqué, d'après des agrégats déjà calculés en tâche de fond.",
+            overview: "Temps réel : dernières alertes agrégées par adresse, bannissements actifs, catégories et détections, relus toutes les 30 secondes.",
+            attackers: "Adresses relevées dans le journal des menaces sur les dernières 24 heures, y compris celles dont le bannissement a expiré.",
+            campaigns: "Attaquants regroupés par même suite de sondes, quelles que soient leurs adresses : instantané du corrélateur de sbxwaf et populations sur 7 jours.",
+            history: "Journal des menaces jour par jour, sur la rétention des journaux (fichier du jour et 7 rotations, environ une semaine) ; l'archive jusqu'à un an est dans Vue d'ensemble.",
+            visits: "Trafic des visiteurs non attaquants : requêtes, types de clients, systèmes, sites et réponses, d'après l'instantané périodique du moteur.",
+            recon: "Ce qui est sondé : surfaces visées, comptes essayés, leurres touchés, pays d'origine et noms non servis (sbxwaf voit le HTTP, authwatch le reste).",
+            decoys: "Mémoire des leurres de service : robots attrapés, identifiants essayés (en clair, aucun compte réel derrière un leurre) et rejeux.",
+            deception: "Tromperie adaptative : sources détournées vers des leurres ; détourner, lever ou noter un faux positif, chaque geste étant audité.",
+            filtresia: "Filtres proposés par l'IA : ce qu'ils touchent et leur radar, recalculés toutes les 5 minutes ; un filtre se retire d'ici.",
+            modes: "Mode de chaque catégorie de protection, leurres de service, sites PHP et bibliothèque de motifs figés (OWASP CRS, Nuclei).",
+            config: "Événements de sécurité récents, catégories de protection à activer ou désactiver, et détections comportementales du moteur."
+        };
         let SITE = '';   // #3963 : « #sites:<nom> » ouvre le dossier de ce site
         const suffixe = (embed) => (embed ? '?embed=1' : '') + (DEMO ? (embed ? '&' : '?') + 'demo=1' : '');
         function rechargerCadre() { const f = ONGLET === 'vue' ? $('vueFrame') : WAF_PAGES[ONGLET] ? $('pageFrame') : null; if (f && !DEMO) { try { f.contentWindow.location.reload(); } catch (e) { /* sans objet */ } } }
@@ -411,7 +444,12 @@
             const vueModes = sous ? sous[1] : '';
             if (ONGLETS.indexOf(name) < 0) name = 'vue';
             ONGLET = name;
-            document.querySelectorAll('#wafTabs .waf-tab').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); });
+            const bouton = document.querySelector('#wafTabs [data-tab="' + name + '"]'), famille = bouton ? bouton.dataset.famille : 'synthese';
+            DERNIER[famille] = name;
+            document.querySelectorAll('#wafFamilles .waf-fam').forEach(b => { const on = b.dataset.famille === famille; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+            $('wafTabs').setAttribute('aria-labelledby', 'fam-' + famille);
+            document.querySelectorAll('#wafTabs .waf-tab').forEach(b => { const on = b.dataset.tab === name; b.hidden = b.dataset.famille !== famille; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+            $('wafAide').textContent = AIDES[name] || '';
             const page = WAF_PAGES[name];
             $('vueCard').hidden = name !== 'vue';
             $('pageCard').hidden = !page;
@@ -424,6 +462,23 @@
             annoncer();
         }
         document.querySelectorAll('#wafTabs .waf-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+        // #4362 : une famille ouvre son dernier onglet visité (à défaut le premier) ; flèches, Début et Fin dans chaque barre (motif ARIA tabs).
+        document.querySelectorAll('#wafFamilles .waf-fam').forEach(b => b.addEventListener('click', () => switchTab(DERNIER[b.dataset.famille] || document.querySelector('#wafTabs [data-famille="' + b.dataset.famille + '"]').dataset.tab)));
+        function clavier(barre, selecteur) {
+            barre.addEventListener('keydown', (e) => {
+                const liste = Array.from(barre.querySelectorAll(selecteur)).filter(b => !b.hidden), i = liste.indexOf(document.activeElement);
+                if (i < 0) return;
+                const k = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: liste.length - 1 }[e.key];
+                if (k === undefined) return;
+                e.preventDefault();
+                const cible = liste[(k + liste.length) % liste.length];
+                cible.click();
+                const apres = barre.querySelector(selecteur + '[aria-selected="true"]');
+                (apres || cible).focus();
+            });
+        }
+        clavier($('wafFamilles'), '.waf-fam');
+        clavier($('wafTabs'), '.waf-tab');
 
         // Hauteur des cadres : vue.html poste `sbxwafVue` ; les pages d'onglet postent `sbxWafVue` + `onglet` (#2354) ou `sbxVue` + `onglet`.
         // #3919 : empilées sur un téléphone, les cartes de campagne dépassent 4000 px, et un cadre coupé ajoute un second défilement. Cette page mesure

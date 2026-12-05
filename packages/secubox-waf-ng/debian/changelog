@@ -1,3 +1,17 @@
+secubox-waf-ng (1.76.6-1~trixie1) trixie; urgency=medium
+
+  * Page /waf/ : les 13 onglets rangés en quatre familles avec une sous-barre (ref #4362) : Synthèse (Vue
+    d'ensemble, Sites), Menaces (Menaces, Attaquants suivis, Campagnes, Historique), Trafic (Visites, Surfaces),
+    Défense (Leurres, Tromperie, Filtres IA, Modes, Configuration). data-tab et fragments hérités inchangés
+    (#overview, #sites:<nom>, #modes:<vue>…) : la famille se déduit de l'onglet ; une famille rouvre son dernier
+    onglet. Motif ARIA tablist/tab, flèches, Début et Fin, focus visible, cibles de 44 px, 390 px sans débordement.
+  * Onglet « Deception » renommé « Tromperie » (libellé seul).
+  * Une phrase d'aide sous la barre pour chaque onglet : ce que montre la vue et d'où viennent ses données.
+    Historique = rétention des journaux (fichier du jour et 7 rotations) ; l'archive jusqu'à un an est dans Vue
+    d'ensemble. Aucune route d'API changée.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 16:30:00 +0100
+
 secubox-waf-ng (1.76.5-1~trixie1) trixie; urgency=medium
 
   * Vue WAF : archive journalière longue durée des événements (ref #4355). Une ligne par jour clos (total,
