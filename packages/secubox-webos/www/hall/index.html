@@ -25,6 +25,10 @@
 <head>
 <meta charset="utf-8">
 <script src="/shared/dernier-releve.js"></script>
+<!-- Traduction (#4359, bêta 3) : catalogue "hall" (/hall/i18n/<langue>.json), chargé AVANT les scripts du Hall. La promesse
+     window.sbxHallI18n (jamais rejetée) est attendue par la page et par les scripts du Hall. Sans i18n.js : le français, tel quel. -->
+<script src="/shared/i18n.js"></script>
+<script>window.sbxHallI18n=window.sbxI18n?window.sbxI18n.charger("hall").catch(function(){return "fr-FR";}):Promise.resolve("fr-FR");</script>
 <script>/* Aurora (#2656) : sombre par défaut ; le choix mémorisé (#1240) est reposé plus bas, avant tout rendu. */try{if(!document.documentElement.getAttribute("data-theme"))document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 <script>/* Coque v2 (#2996) : le choix est reposé avant tout rendu, comme le thème. ?hall=v2|v1 fixe le choix de ce navigateur, ?hall= l'efface ; sinon le dernier flag hall.v2 connu de la box (hall-v2.js). */try{var _h=new URLSearchParams(location.search).get("hall");if(_h==="v2"||_h==="v1")localStorage.setItem("sbx.hall.v2",_h==="v2"?"1":"0");else if(_h==="")localStorage.removeItem("sbx.hall.v2");var _c=localStorage.getItem("sbx.hall.v2");if((_c===null?localStorage.getItem("sbx.hall.v2.box"):_c)==="1")document.documentElement.setAttribute("data-hall","v2")}catch(e){}</script>
 <title>SecuBox Hall</title>
@@ -1155,32 +1159,32 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
 <body>
 <header class="mast">
   <div class="mast-main">
-    <div class="logo-wrap"><a class="logo" href="/"><sbx-dice class="logo-de" size="46" speed="4" fov="40" role="img" aria-label="SecuBox, accueil"></sbx-dice><span class="logo-t"><span class="serif logo-h">SbX</span></span></a><button type="button" class="logo-notif hidden" id="logo-notif" title="Diffusions du parc" aria-label="Nouvelles diffusions du parc"></button><div class="logo-diff" id="logo-diff" role="menu" aria-label="Diffusions du parc"><div class="ld-tete">📡 Diffusions du parc <span id="logo-diff-n"></span></div><div class="ld-liste" id="logo-diff-liste"><p class="who-note">Aucune diffusion reçue pour l’instant.</p></div></div></div>
-    <nav class="mnav" aria-label="Menus">
+    <div class="logo-wrap"><a class="logo" href="/"><sbx-dice class="logo-de" size="46" speed="4" fov="40" role="img" aria-label="SecuBox, accueil" data-i18n-attr="aria-label:page.logo"></sbx-dice><span class="logo-t"><span class="serif logo-h">SbX</span></span></a><button type="button" class="logo-notif hidden" id="logo-notif" title="Diffusions du parc" aria-label="Nouvelles diffusions du parc" data-i18n-attr="title:diff.titre;aria-label:diff.nouvelles"></button><div class="logo-diff" id="logo-diff" role="menu" aria-label="Diffusions du parc" data-i18n-attr="aria-label:diff.titre"><div class="ld-tete">📡 <bdi data-i18n="diff.titre">Diffusions du parc</bdi> <span id="logo-diff-n"></span></div><div class="ld-liste" id="logo-diff-liste"><p class="who-note" data-i18n="diff.aucune">Aucune diffusion reçue pour l’instant.</p></div></div></div>
+    <nav class="mnav" aria-label="Menus" data-i18n-attr="aria-label:menu.aria">
       <!-- Bouton « Accueil » retiré (#1266) : le logo mène déjà à l'accueil,
            c'était un doublon. -->
-      <button class="it" type="button" data-menu="services"><span>🗂️</span> Services <span class="ca">▾</span></button>
-      <button class="it" type="button" data-menu="systeme"><span>🗄️</span> Système <span class="ca">▾</span></button>
+      <button class="it" type="button" data-menu="services"><span>🗂️</span> <bdi data-i18n="menu.services">Services</bdi> <span class="ca">▾</span></button>
+      <button class="it" type="button" data-menu="systeme"><span>🗄️</span> <bdi data-i18n="menu.systeme">Système</bdi> <span class="ca">▾</span></button>
     </nav>
-    <div class="drop"><span class="ico" aria-hidden="true">⌕</span><input id="q" type="search" placeholder="chercher un service, ou surfer une adresse…" aria-label="Chercher un service ou surfer une adresse"></div>
+    <div class="drop"><span class="ico" aria-hidden="true">⌕</span><input id="q" type="search" placeholder="chercher un service, ou surfer une adresse…" aria-label="Chercher un service ou surfer une adresse" data-i18n-attr="placeholder:page.recherche;aria-label:page.recherche-aria"></div>
     <!-- Contexte du service embarqué, GREFFÉ dans la barre unique (#1175). -->
     <span id="nav-embed" class="nav-embed hidden">
       <!-- #1187 — le TITRE du service EST le déclencheur de sa navigation :
            un seul objet dans la barre, à gauche de ⟳. Sans menu exposé, il
            reste un simple titre (pas de chevron, pas de clic). -->
       <button class="eb-btn ctx-btn" type="button" id="mnav-ctx" data-menu="contexte"
-              title="Navigation du service">
+              title="Navigation du service" data-i18n-attr="title:page.nav-service">
         <span class="ne-ic" id="eb-ic">▦</span>
         <b class="serif" id="eb-name">Service</b>
         <i class="led" id="eb-led"></i>
         <span class="ca">▾</span>
       </button>
       <span id="eb-host" hidden></span>
-      <button class="eb-btn" id="eb-reload" title="Recharger">⟳</button>
-      <span class="modesw" id="modesw" role="group" aria-label="Mode d'affichage">
-        <button type="button" data-mode="tab"   title="Ouvrir en onglet réel">⧉</button>
-        <button type="button" data-mode="admin" title="WebUI admin du module">⚙️</button>
-        <button type="button" data-mode="embed" title="Service embarqué" class="on">▦</button>
+      <button class="eb-btn" id="eb-reload" title="Recharger" data-i18n-attr="title:page.recharger">⟳</button>
+      <span class="modesw" id="modesw" role="group" aria-label="Mode d'affichage" data-i18n-attr="aria-label:page.mode">
+        <button type="button" data-mode="tab"   title="Ouvrir en onglet réel" data-i18n-attr="title:page.mode-onglet">⧉</button>
+        <button type="button" data-mode="admin" title="WebUI admin du module" data-i18n-attr="title:page.mode-admin">⚙️</button>
+        <button type="button" data-mode="embed" title="Service embarqué" data-i18n-attr="title:page.mode-embarque" class="on">▦</button>
       </span>
     </span>
     <div class="mast-actions">
@@ -1189,9 +1193,9 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
            qu'on regarde. Rondes, discrètes, à côté du thème. -->
       <div class="flux-pastilles" id="pastilles"></div>
       <div class="flux-pastilles" id="pastilles-direct"></div>
-      <button class="ibtn" id="theme" title="Papier / nuit" aria-label="Basculer le thème">◐</button>
+      <button class="ibtn" id="theme" title="Papier / nuit" aria-label="Basculer le thème" data-i18n-attr="title:page.theme;aria-label:page.theme-aria">◐</button>
       <div class="who" id="who" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false"
-           title="Profil et réglages"><span class="av">🧙</span><span class="who-notif hidden" id="who-notif" aria-label="Diffusions non vues"></span><span><b id="who-nom">Invité</b><i id="who-ligne">○ Non connecté</i></span>
+           title="Profil et réglages" data-i18n-attr="title:who.titre"><span class="av">🧙</span><span class="who-notif hidden" id="who-notif" aria-label="Diffusions non vues" data-i18n-attr="aria-label:who.non-vues"></span><span><b id="who-nom">Invité</b><i id="who-ligne">○ Non connecté</i></span>
         <div class="who-menu hidden" id="who-menu" role="menu">
           <!-- SE CONNECTER, SANS DEMANDER LE MOT DE PASSE (#1296). Le Hall
                n'a pas de formulaire : il OUVRE la vraie page de connexion,
@@ -1205,8 +1209,8 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
                eu. L'ordre des deux boutons est donc l'information : on
                s'inscrit, et si l'on a déjà un compte on se connecte.
                Il disparaît une fois la session ouverte — il n'a plus d'objet. -->
-          <button type="button" role="menuitem" id="who-inscription">🎟️ Demander un accès…</button>
-          <p class="who-note" id="who-inscription-note">Pas encore de compte ? Cet appareil
+          <button type="button" role="menuitem" id="who-inscription">🎟️ <bdi data-i18n="who.inscription">Demander un accès…</bdi></button>
+          <p class="who-note" id="who-inscription-note" data-i18n="who.inscription-note">Pas encore de compte ? Cet appareil
             en demande un ; un administrateur compare une empreinte et vous entrez.</p>
           <button type="button" role="menuitem" id="who-session">J'ai déjà un compte — connexion…</button>
           <p class="who-note" id="who-etat">session non vérifiée</p>
@@ -1225,7 +1229,7 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
                  page s'ouvre DANS le Hall, consulter/valider ne fait transiter
                  aucun secret ; seule la saisie d'un identifiant dédié repart en
                  pleine page. -->
-            <p class="who-titre">🔑 Mes accès <span id="ident-n"></span><button type="button" role="menuitem" id="who-acces" class="who-gerer">Gérer les accès…</button></p>
+            <p class="who-titre">🔑 <bdi data-i18n="who.mes-acces">Mes accès</bdi> <span id="ident-n"></span><button type="button" role="menuitem" id="who-acces" class="who-gerer" data-i18n="who.gerer">Gérer les accès…</button></p>
             <!-- LA CONNEXION LIÉE (#1442) : sous quelle identité SBX OS, et à
                  quel compte cet appareil est rattaché — puis la gestion. -->
             <p class="who-note" id="who-sbx">identité SBX OS…</p>
@@ -1233,26 +1237,26 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
                  doublon avec « Gérer les accès » — l'Identity Manager est fondu
                  dans Accès (Moi : appareils, services, Administrer la box). -->
             <div class="who-ident" id="who-ident">
-              <p class="who-note">lecture du registre…</p>
+              <p class="who-note" data-i18n="ident.lecture">lecture du registre…</p>
             </div>
           </div>
           <div class="who-sep"></div>
-          <button type="button" role="menuitem" id="who-defaut">⭐ Ordre actuel = défaut</button>
-          <p class="who-note">Fixe la bande de favoris d'aujourd'hui comme repli de la réinitialisation.</p>
-          <button type="button" role="menuitem" id="who-reset">↺ Réinitialiser l'affichage</button>
-          <p class="who-note">Ordre des cartes et thème, pour ce profil. Les favoris reviennent au défaut fixé.</p>
+          <button type="button" role="menuitem" id="who-defaut">⭐ <bdi data-i18n="who.defaut">Ordre actuel = défaut</bdi></button>
+          <p class="who-note" data-i18n="who.defaut-note">Fixe la bande de favoris d'aujourd'hui comme repli de la réinitialisation.</p>
+          <button type="button" role="menuitem" id="who-reset">↺ <bdi data-i18n="who.reset">Réinitialiser l'affichage</bdi></button>
+          <p class="who-note" data-i18n="who.reset-note">Ordre des cartes et thème, pour ce profil. Les favoris reviennent au défaut fixé.</p>
           <div class="who-sep"></div>
-          <button type="button" role="menuitem" id="who-accueil">👋 Revoir l'accueil</button>
-          <p class="who-note">Le premier abord : ce qu'est le Hall et les gestes des cartes.</p>
-          <button type="button" role="menuitem" id="who-aide">❔ Aide du Hall</button>
-          <p class="who-note">Le guide complet : les cartes, la prise en main, la FAQ.</p>
+          <button type="button" role="menuitem" id="who-accueil">👋 <bdi data-i18n="who.accueil">Revoir l'accueil</bdi></button>
+          <p class="who-note" data-i18n="who.accueil-note">Le premier abord : ce qu'est le Hall et les gestes des cartes.</p>
+          <button type="button" role="menuitem" id="who-aide">❔ <bdi data-i18n="who.aide">Aide du Hall</bdi></button>
+          <p class="who-note" data-i18n="who.aide-note">Le guide complet : les cartes, la prise en main, la FAQ.</p>
           <!-- DIFFUSIONS & PARTAGES (#diffusions-profil) : les broadcasts reçus
                du parc, gardés PAR PROFIL, révélés au survol. Un lien sbx partagé
                ou une diffusion s'y empile ; un clic la rouvre. -->
           <div id="who-diffusions">
             <div class="who-sep"></div>
-            <p class="who-titre">📡 Diffusions <span id="diff-n"></span></p>
-            <div class="who-diff" id="who-diff"><p class="who-note">Survolez pour dérouler les diffusions reçues.</p></div>
+            <p class="who-titre">📡 <bdi data-i18n="diff.court">Diffusions</bdi> <span id="diff-n"></span></p>
+            <div class="who-diff" id="who-diff"><p class="who-note" data-i18n="diff.survol">Survolez pour dérouler les diffusions reçues.</p></div>
           </div>
         </div>
       </div>
@@ -1263,28 +1267,28 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
 <div id="menu-backdrop" class="menu-backdrop hidden"></div>
 <div class="shell">
   <!-- Menu SERVICES (déroulant sous son titre, façon menubar macOS) -->
-  <div id="menu-services" class="megamenu hidden" data-panel="services" aria-label="Menu Services">
-    <h4>Services principaux</h4>
+  <div id="menu-services" class="megamenu hidden" data-panel="services" aria-label="Menu Services" data-i18n-attr="aria-label:menu.services-aria">
+    <h4 data-i18n="menu.principaux">Services principaux</h4>
     <div id="railfeat"></div>
     <div class="bottom">
-      <a data-nav="accueil"><span class="g">🏠</span> Tableau d'accueil</a>
-      <a data-nav="systeme"><span class="g">🗄️</span> Tout le parc…</a>
+      <a data-nav="accueil"><span class="g">🏠</span> <bdi data-i18n="menu.tableau">Tableau d'accueil</bdi></a>
+      <a data-nav="systeme"><span class="g">🗄️</span> <bdi data-i18n="menu.tout-parc">Tout le parc…</bdi></a>
     </div>
   </div>
   <!-- Menu SYSTÈME (modules du parc par catégorie, chacune sa bulle) -->
-  <div id="menu-systeme" class="megamenu mosaic hidden" data-panel="systeme" aria-label="Menu Système">
-    <h4>Système — modules du parc</h4>
+  <div id="menu-systeme" class="megamenu mosaic hidden" data-panel="systeme" aria-label="Menu Système" data-i18n-attr="aria-label:menu.systeme-aria">
+    <h4 data-i18n="menu.systeme-titre">Système — modules du parc</h4>
     <div id="sysmenu" class="gsys"></div>
     <div class="bottom">
-      <a data-nav="systeme"><span class="g">🗄️</span> Vue complète du parc</a>
-      <a data-nav="aide"><span class="g">❔</span> Aide</a>
-      <a href="/api/v1/webos/../../../login.html"><span class="g">⎋</span> Déconnexion</a>
+      <a data-nav="systeme"><span class="g">🗄️</span> <bdi data-i18n="menu.vue-complete">Vue complète du parc</bdi></a>
+      <a data-nav="aide"><span class="g">❔</span> <bdi data-i18n="menu.aide">Aide</bdi></a>
+      <a href="/api/v1/webos/../../../login.html"><span class="g">⎋</span> <bdi data-i18n="menu.deconnexion">Déconnexion</bdi></a>
     </div>
   </div>
 
   <!-- Menu CONTEXTUEL : la nav du service actif, en POP de la mégabar (pas en
        colonne permanente) — même rendu que Services. -->
-  <div id="menu-contexte" class="megamenu hidden" data-panel="contexte" aria-label="Navigation du service">
+  <div id="menu-contexte" class="megamenu hidden" data-panel="contexte" aria-label="Navigation du service" data-i18n-attr="aria-label:page.nav-service">
     <h4 id="ctx-h">Navigation</h4>
     <div id="ctx"></div>
   </div>
@@ -1325,11 +1329,11 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
          maître posé dedans serait effacé dès qu'un flux s'ouvre ou se ferme,
          c'est-à-dire exactement quand on s'en sert. -->
     <div class="dockmaitre" id="dockmaitre" hidden>
-      <span class="dm-et">Volume général</span>
-      <button id="dm-muet" type="button" title="Couper tout le son" aria-label="Couper tout le son">🔊</button>
+      <span class="dm-et" data-i18n="dock.volume">Volume général</span>
+      <button id="dm-muet" type="button" title="Couper tout le son" aria-label="Couper tout le son" data-i18n-attr="title:dock.muet;aria-label:dock.muet">🔊</button>
       <input id="dm-vol" class="dm-vol" type="range" min="0" max="1" step="0.05" value="1"
              title="Volume général — multiplie le réglage de chaque source"
-             aria-label="Volume général">
+             aria-label="Volume général" data-i18n-attr="title:dock.volume-titre;aria-label:dock.volume">
       <span class="dm-pct mono" id="dm-pct">100 %</span>
     </div>
     <div class="mediadock" id="mediadock" aria-live="polite"></div>
@@ -1341,45 +1345,45 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
 
     <!-- SYSTÈME : tous les modules du registre -->
     <section id="view-systeme" class="hidden">
-      <div class="sec"><h2 class="serif">🗄️ Système — tous les modules</h2><span class="rule"></span><span class="n" id="n-sys">—</span></div>
+      <div class="sec"><h2 class="serif">🗄️ <bdi data-i18n="page.systeme-titre">Système — tous les modules</bdi></h2><span class="rule"></span><span class="n" id="n-sys">—</span></div>
       <div id="sysboard" aria-live="polite"></div>
     </section>
 
     <!-- AIDE -->
     <section id="view-aide" class="hidden">
-      <div class="sec"><h2 class="serif">❔ Aide</h2><span class="rule"></span></div>
+      <div class="sec"><h2 class="serif">❔ <bdi data-i18n="menu.aide">Aide</bdi></h2><span class="rule"></span></div>
       <div class="aide-card">
-        <p><b>Le Hall</b> réunit vos services souverains en un seul bureau. Trois espaces :</p>
+        <p data-i18n-html="guide.intro"><b>Le Hall</b> réunit vos services souverains en un seul bureau. Trois espaces :</p>
         <ul>
-          <li><b>Accueil</b> — les services principaux (curation all.gk2.net) en un coup d'œil, santé en direct.</li>
-          <li><b>Services principaux</b> — chaque service ouvre sa propre page, le vhost réel embarqué dans le Hall.</li>
-          <li><b>Système</b> — tout le parc, sous-sectionné par les 6 groupes.</li>
+          <li data-i18n-html="guide.accueil"><b>Accueil</b> — les services principaux (curation all.gk2.net) en un coup d'œil, santé en direct.</li>
+          <li data-i18n-html="guide.services"><b>Services principaux</b> — chaque service ouvre sa propre page, le vhost réel embarqué dans le Hall.</li>
+          <li data-i18n-html="guide.systeme"><b>Système</b> — tout le parc, sous-sectionné par les 6 groupes.</li>
         </ul>
 
-        <h3 class="aide-h">🎴 Les cartes</h3>
-        <p class="aide-sub">Chaque carte est un aperçu <b>vivant</b> d'un service — elle ne peint rien qu'elle n'ait lu, de même origine que le Hall.</p>
+        <h3 class="aide-h">🎴 <bdi data-i18n="guide.h-cartes">Les cartes</bdi></h3>
+        <p class="aide-sub" data-i18n-html="guide.cartes-sub">Chaque carte est un aperçu <b>vivant</b> d'un service — elle ne peint rien qu'elle n'ait lu, de même origine que le Hall.</p>
         <div class="aide-cartes" id="aide-cartes"></div>
 
-        <h3 class="aide-h">✋ Prise en main</h3>
+        <h3 class="aide-h">✋ <bdi data-i18n="guide.h-prise">Prise en main</bdi></h3>
         <ul class="aide-tips">
-          <li><b>Voir un média</b> — collez son lien dans la barre du viewer (en bas) : une vidéo ouvre le <b>lecteur souverain</b> (rapatriée via ytsas, sans pub ni Google) ; une page part dans le navigateur de relais.</li>
-          <li><b>Le viewer survit au rafraîchissement</b> — il rouvre là où vous en étiez, position comprise.</li>
-          <li><b>⭐ Favori</b> — se <b>partage</b> (copie du lien) et se <b>répète</b> (re-vu d'un clic).</li>
-          <li><b>📡 Proposition</b> — diffuser au parc, c'est proposer : ça se <b>cumule</b> (×N) et se rejoue en un clic.</li>
-          <li><b>🧭 Surf</b> — tapez une adresse dans la recherche du haut : la box la relaie, pisteurs coupés, métriques à l'appui.</li>
-          <li><b>Mini</b> — repliez le viewer dans un coin pour regarder tout en naviguant.</li>
+          <li data-i18n-html="guide.tip-media"><b>Voir un média</b> — collez son lien dans la barre du viewer (en bas) : une vidéo ouvre le <b>lecteur souverain</b> (rapatriée via ytsas, sans pub ni Google) ; une page part dans le navigateur de relais.</li>
+          <li data-i18n-html="guide.tip-viewer"><b>Le viewer survit au rafraîchissement</b> — il rouvre là où vous en étiez, position comprise.</li>
+          <li data-i18n-html="guide.tip-favori"><b>⭐ Favori</b> — se <b>partage</b> (copie du lien) et se <b>répète</b> (re-vu d'un clic).</li>
+          <li data-i18n-html="guide.tip-proposition"><b>📡 Proposition</b> — diffuser au parc, c'est proposer : ça se <b>cumule</b> (×N) et se rejoue en un clic.</li>
+          <li data-i18n-html="guide.tip-surf"><b>🧭 Surf</b> — tapez une adresse dans la recherche du haut : la box la relaie, pisteurs coupés, métriques à l'appui.</li>
+          <li data-i18n-html="guide.tip-mini"><b>Mini</b> — repliez le viewer dans un coin pour regarder tout en naviguant.</li>
         </ul>
 
-        <h3 class="aide-h">❔ FAQ</h3>
+        <h3 class="aide-h">❔ <bdi data-i18n="guide.h-faq">FAQ</bdi></h3>
         <div class="aide-faq">
-          <details><summary>Mes données partent-elles chez un tiers ?</summary><p>Non. Aucun cookie tiers, aucun secret dans le navigateur. Tout passe par la box (même origine) ; les flux média sont rapatriés en souverain, et le surf coupe les pisteurs.</p></details>
-          <details><summary>Pourquoi une vidéo YouTube met un instant à démarrer ?</summary><p>La box la rapatrie (ytsas) pour vous la servir sans pub ni Google. Une fois en cache local, la lecture est immédiate — et souveraine.</p></details>
-          <details><summary>Que veut dire « proposer au parc » (📡) ?</summary><p>Diffuser un flux à tout le parc (📡 direct). Re-proposer le même n'ajoute pas de doublon : ça incrémente son compteur, et le journal garde la trace.</p></details>
-          <details><summary>Une carte affiche « hors ligne » ?</summary><p>Le service est arrêté ou injoignable. La santé est sondée en direct (socket-aware) ; réessayez, ou ouvrez le module pour voir son état.</p></details>
-          <details><summary>Comment revenir à l'accueil ?</summary><p>Le logo <b>SbX</b> en haut à gauche. Vos favoris du jour reviennent en tête de la mosaïque.</p></details>
+          <details><summary data-i18n="guide.faq-tiers-q">Mes données partent-elles chez un tiers ?</summary><p data-i18n="guide.faq-tiers-r">Non. Aucun cookie tiers, aucun secret dans le navigateur. Tout passe par la box (même origine) ; les flux média sont rapatriés en souverain, et le surf coupe les pisteurs.</p></details>
+          <details><summary data-i18n="guide.faq-youtube-q">Pourquoi une vidéo YouTube met un instant à démarrer ?</summary><p data-i18n="guide.faq-youtube-r">La box la rapatrie (ytsas) pour vous la servir sans pub ni Google. Une fois en cache local, la lecture est immédiate — et souveraine.</p></details>
+          <details><summary data-i18n="guide.faq-proposer-q">Que veut dire « proposer au parc » (📡) ?</summary><p data-i18n="guide.faq-proposer-r">Diffuser un flux à tout le parc (📡 direct). Re-proposer le même n'ajoute pas de doublon : ça incrémente son compteur, et le journal garde la trace.</p></details>
+          <details><summary data-i18n="guide.faq-hors-ligne-q">Une carte affiche « hors ligne » ?</summary><p data-i18n="guide.faq-hors-ligne-r">Le service est arrêté ou injoignable. La santé est sondée en direct (socket-aware) ; réessayez, ou ouvrez le module pour voir son état.</p></details>
+          <details><summary data-i18n="guide.faq-accueil-q">Comment revenir à l'accueil ?</summary><p data-i18n-html="guide.faq-accueil-r">Le logo <b>SbX</b> en haut à gauche. Vos favoris du jour reviennent en tête de la mosaïque.</p></details>
         </div>
 
-        <p class="mono" style="color:var(--dim);font-size:.8rem;margin-top:18px">Aucun cookie tiers, aucun secret dans le navigateur. Les sessions authentifiées passeront par le coffre d'identité souverain (avatar), jamais par recopie de cookies.</p>
+        <p class="mono" style="color:var(--dim);font-size:.8rem;margin-top:18px" data-i18n-html="guide.pied">Aucun cookie tiers, aucun secret dans le navigateur. Les sessions authentifiées passeront par le coffre d'identité souverain (avatar), jamais par recopie de cookies.</p>
       </div>
     </section>
 
@@ -1394,7 +1398,7 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
   <span class="grow"></span>
   <span id="sb-node" class="mono"></span>
   <span class="sep">·</span>
-  <span id="sb-info" class="mono">chargement du registre…</span>
+  <span id="sb-info" class="mono" data-i18n="page.chargement">chargement du registre…</span>
 </footer>
 
 <script src="/api/v1/webos/public/hotes.js"></script>
@@ -1404,6 +1408,10 @@ body:has(#view-embed:not(.hidden)) #view-embed{flex:1;min-height:0;display:flex;
 (function(){var m=/^\/bbs\/(t|f)\/([A-Za-z0-9_-]{1,64})$/.exec(location.pathname);if(m&&window.SBX_DOMAINE)location.replace("https://"+SBX_DOMAINE.hote("bbs.gk2.secubox.in")+"/"+m[1]+"/"+m[2]);})();
 </script>
 <script>
+// TRADUCTION (#4359) : T(clé, français, {vars}) ; sans i18n.js, le français avec ses variables. LOCALE : dates et nombres.
+// `const T` est GLOBAL (niveau script) : les autres scripts du Hall déclarent le leur DANS leur IIFE.
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
 // Services PRINCIPAUX = curation « all.gk2.net » (apps grand public, cf. design).
 // Tout le reste va sous SYSTÈME. Les ids inexistants sont simplement ignorés.
 // url = domaine public RÉEL (vérifié board), pas la convention <id>.gk2… :
@@ -1624,6 +1632,17 @@ const CATS = [
   {id:"root",name:"Racine",icon:"⚙️"},{id:"boot",name:"Amorce",icon:"⚡"},
 ];
 const STATE_FR={online:"en ligne",degraded:"dégradé",offline:"hors ligne",unknown:"inconnu"};
+// Une fois le catalogue "hall" chargé (#4359) : libellés des cartes, groupes et états, clés construites sur l'identifiant
+// (carte.<id>, cat.<id>, etat.<état>) ; le français d'origine reste le repli. Idempotent (le français est gardé à part).
+function hallTraduitDonnees(){
+  FEATURED.forEach(f=>{ if(f._fr==null) f._fr=f.label; f.label=T("carte."+f.id, f._fr); });
+  CATS.forEach(c=>{ if(c._fr==null) c._fr=c.name; c.name=T("cat."+c.id, c._fr); });
+  Object.keys(STATE_FR).filter(k=>k!=="_fr").forEach(k=>{ STATE_FR._fr=STATE_FR._fr||{}; if(!(k in STATE_FR._fr)) STATE_FR._fr[k]=STATE_FR[k]; STATE_FR[k]=T("etat."+k, STATE_FR._fr[k]); });
+  ETOILE = '<span class="cl-vedette" role="button" tabindex="0"'
+    + ' title="'+esc(T("page.favori", "Favori — remonte en tête de mosaïque"))+'">★</span>';
+  AIDE = '<span class="cl-aide" role="button" tabindex="0"'
+    + ' title="'+esc(T("page.aide-carte", "Aide de cette carte"))+'" aria-label="'+esc(T("page.aide-carte", "Aide de cette carte"))+'">?</span>';
+}
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // Certaines icônes du registre sont encodées en entité HTML (ex. domoticz
 // "&#127968;") : on les décode en vrai emoji avant affichage (via textContent,
@@ -1689,7 +1708,7 @@ function featCardHTML(f,s){
     // LAN-only (#1247) : data-lan -> .non-lan la cache pour les clients WAN.
     const lanOnly = f.lan ? ' data-lan="1"' : '';
     return '<article class="fcard fcard-vive" data-embed="'+esc(f.id)+'" data-host="'+esc(h)+'" data-label="'+esc(f.label)+'"'+auth+lanOnly+'>'
-      + '<span class="cl-grip" draggable="true" title="Déplacer">⠿</span>'
+      + '<span class="cl-grip" draggable="true" title="'+esc(T("page.deplacer", "Déplacer"))+'">⠿</span>'
       + ETOILE + AIDE
       + '<iframe class="fcard-cadre" data-micro="'+esc(f.id)+'" scrolling="no"'+haut
       + ' src="'+u+sep+'theme='+th+'"'
@@ -1712,7 +1731,7 @@ function featCardHTML(f,s){
     const th=root.getAttribute('data-theme')
       || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
     return '<article class="fcard fcard-apercu" data-embed="'+esc(f.id)+'" data-host="'+esc(h)+'" data-label="'+esc(f.label)+'">'
-      + '<span class="cl-grip" draggable="true" title="Déplacer">⠿</span>'
+      + '<span class="cl-grip" draggable="true" title="'+esc(T("page.deplacer", "Déplacer"))+'">⠿</span>'
       + ETOILE + AIDE
       + '<div class="ap-tete">'
       +   '<div class="ic" style="background:'+f.color+'">'+f.icon+'</div>'
@@ -1722,23 +1741,23 @@ function featCardHTML(f,s){
       + '<div class="ap-vue">'
       +   '<iframe data-apercu="'+esc(f.id)+'" scrolling="no" tabindex="-1" aria-hidden="true"'
       +     ' src="https://'+esc(h)+'/?theme='+th+'&sbx=apercu"'
-      +     ' title="Aperçu de '+esc(f.label)+'" loading="lazy"></iframe>'
+      +     ' title="'+esc(T("page.apercu-de", "Aperçu de {nom}", {nom:f.label}))+'" loading="lazy"></iframe>'
       +   '<button class="ap-ouvre" type="button" data-ouvre="'+esc(f.id)+'"'
-      +     ' title="Ouvrir '+esc(f.label)+'" aria-label="Ouvrir '+esc(f.label)+'"></button>'
+      +     ' title="'+esc(T("page.ouvrir-x", "Ouvrir {nom}", {nom:f.label}))+'" aria-label="'+esc(T("page.ouvrir-x", "Ouvrir {nom}", {nom:f.label}))+'"></button>'
       + '</div>'
-      + '<div class="ap-pied"><span>aperçu en direct</span><span class="grow"></span>'
+      + '<div class="ap-pied"><span>'+esc(T("page.apercu-direct", "aperçu en direct"))+'</span><span class="grow"></span>'
       +   '<span>'+esc(s.category||'')+'</span></div>'
       + '</article>';
   }
 
   return '<article class="fcard clic" data-embed="'+esc(f.id)+'" data-host="'+esc(h)+'" data-label="'+esc(f.label)+'">'
-    +'<span class="cl-grip" draggable="true" title="Déplacer">⠿</span>'+ETOILE+AIDE+'<div class="hd">'
+    +'<span class="cl-grip" draggable="true" title="'+esc(T("page.deplacer", "Déplacer"))+'">⠿</span>'+ETOILE+AIDE+'<div class="hd">'
     +'<div class="ic" style="background:'+f.color+'">'+f.icon+'</div>'
     +'<div class="nm"><b>'+esc(f.label)+'</b><div class="host mono">'+esc(h)+'</div></div>'
     +'<span class="state"><i class="led '+st+'"></i>'+STATE_FR[st]+'</span></div>'
-    +'<div class="desc">'+esc(s.description||'Service SecuBox souverain.')+'</div>'
+    +'<div class="desc">'+esc(s.description||T("page.desc-defaut", "Service SecuBox souverain."))+'</div>'
     +'<div class="foot"><span class="state mono" style="font-size:.58rem">'+esc(s.category||'')+'</span>'
-    +'<a class="open" href="https://'+esc(h)+entree(h)+'" target="_blank" rel="noopener">Ouvrir</a></div>'
+    +'<a class="open" href="https://'+esc(h)+entree(h)+'" target="_blank" rel="noopener">'+esc(T("page.ouvrir", "Ouvrir"))+'</a></div>'
     +'</article>';
 }
 // L'ETOILE DE MISE EN VEDETTE. En `var` et posee AVANT featCardHTML : une
@@ -1806,7 +1825,7 @@ function render(data,src){
   FEATURED.forEach(f=>{ const k=f.url||f.id; const cur=_parUrl[k];
     if(!cur || (!_CUMULES.has(cur.id) && _CUMULES.has(f.id))) _parUrl[k]=f; });
   const FEATURED_ALPHA=Object.keys(_parUrl).map(k=>_parUrl[k])
-    .sort((a,b)=>String(a.label||'').localeCompare(String(b.label||''),'fr',{sensitivity:'base'}));
+    .sort((a,b)=>String(a.label||'').localeCompare(String(b.label||''),LOCALE(),{sensitivity:'base'}));
   // #1187 — sélection d'apps PLATE : une ligne = un service, aucun sous-menu.
   // La nav propre au service descend dans le panneau contextuel (.ctx).
   FEATURED_ALPHA.filter(f=>!ABSENTS.has(f.id)).forEach(f=>{ const s2=byId[f.id]; const st=s2?((s2.health&&s2.health.state)||'unknown'):'unknown';
@@ -1826,7 +1845,7 @@ function render(data,src){
   FEATURED_ORDONNE.filter(f=>!ABSENTS.has(f.id)).forEach(f=>{ fh+=featCardHTML(f, byId[f.id]); });   // curation ; sauf module absent de cette box (si_present)
   fg.innerHTML=fh;
   // #1266 : le compteur n-feat n'existe plus (titre retire) — garde defensif.
-  const nfeat=document.getElementById('n-feat'); if(nfeat) nfeat.textContent=FEATURED.length+' services';
+  const nfeat=document.getElementById('n-feat'); if(nfeat) nfeat.textContent=T("page.n-services", "{n} services", {n:FEATURED.length});
   // Les cadres viennent d'être posés : leur largeur est enfin mesurable.
   echelleApercus();
   if(window.rangeCardlets) rangeCardlets();   // #1234 : l'ordre choisi par l'opérateur
@@ -1840,7 +1859,7 @@ function render(data,src){
   var sn=document.getElementById('sb-node');
   // Le nom du nœud vient de la box (hotes.js, #1680) — plus « gk2 » en dur.
   var nomNoeud=String(window.SBX_NOEUD||(window.SBX_DOMAINE&&SBX_DOMAINE.session||location.hostname).split('.')[0]).replace(/[^a-z0-9-]/gi,'');
-  if(sn) sn.innerHTML='nœud <b>'+nomNoeud+'</b> · ◆ <b>'+online+'</b> en ligne · ● <b>'+svc.length+'</b> modules';
+  if(sn) sn.innerHTML=T("page.noeud", "nœud {nom} · ◆ {enligne} en ligne · ● {n} modules", {nom:'<b>'+nomNoeud+'</b>', enligne:'<b>'+online+'</b>', n:'<b>'+svc.length+'</b>'});
   // LA BARRE DE CHIFFRES EST RETIREE (#1319). Quatre grands nombres en tete
   // d'accueil, dont trois disaient la meme chose autrement — « 106 / 119 »,
   // « 119 modules », « 6 categories » — et le quatrieme un etat qu'on ne
@@ -1857,13 +1876,13 @@ function render(data,src){
   // Tri ALPHABETIQUE des services (#1187b) : dans chaque categorie, l'ordre du
   // registre n'apprend rien ; A->Z se parcourt a l'oeil. Meme tri pour la vue
   // systeme et le menu, pour qu'ils s'accordent.
-  const parNom=(a,b)=>String(a.name||a.id||'').localeCompare(String(b.name||b.id||''),'fr',{sensitivity:'base'});
+  const parNom=(a,b)=>String(a.name||a.id||'').localeCompare(String(b.name||b.id||''),LOCALE(),{sensitivity:'base'});
   CATS.forEach(c=>{ const items=svc.filter(s=>s.category===c.id).sort(parNom);
     if(!items.length) return; shown+=items.length;
     sh+='<div class="sec"><h2 class="serif" style="font-size:1.05rem">'+c.icon+' '+c.name+'</h2><span class="rule"></span><span class="n mono">'+items.length+'</span></div><div class="grid">';
     items.forEach(s=>sh+=compactHTML(s)); sh+='</div>';
   });
-  sb.innerHTML=sh; document.getElementById('n-sys').textContent=svc.length+' modules';
+  sb.innerHTML=sh; document.getElementById('n-sys').textContent=T("page.n-modules", "{n} modules", {n:svc.length});
   var sbi=document.getElementById('sb-info'); if(sbi) sbi.innerHTML=src;
   // Menu SYSTÈME : liste PLATE, catégories en simples intertitres (#1187).
   const sm=document.getElementById('sysmenu'); let smh='';
@@ -1885,10 +1904,10 @@ function rowHTML(o){
     ? '<span class="st" style="background:'+({online:'var(--mint)',degraded:'var(--amber)',offline:'var(--coral)'}[o.state]||'var(--nav-dim)')+'"></span>'
     : (o.count!=null ? '<span class="n">'+esc(String(o.count))+'</span>' : '');
   let act='<span class="rowact">';
-  if(o.admin) act+='<button type="button" class="ra" data-ra="admin" data-id="'+esc(o.admin)+'" title="Console admin">⚙️</button>';
+  if(o.admin) act+='<button type="button" class="ra" data-ra="admin" data-id="'+esc(o.admin)+'" title="'+esc(T("page.console-admin", "Console admin"))+'">⚙️</button>';
   // <a> imbriqué dans <a> = HTML invalide : le navigateur ferme la ligne et
   // éjecte le lien. Les deux actions sont donc des <button> (ouverture en JS).
-  if(o.tab)   act+='<button type="button" class="ra" data-ra="tab" data-href="'+esc(o.tab)+'" title="Nouvel onglet">⧉</button>';
+  if(o.tab)   act+='<button type="button" class="ra" data-ra="tab" data-href="'+esc(o.tab)+'" title="'+esc(T("page.nouvel-onglet", "Nouvel onglet"))+'">⧉</button>';
   act+='</span>';
   // L'icône vient aussi des menus de service et de la nav poussée par le cadre
   // embarqué (#1609) : c'est du texte (entité décodée), jamais du balisage.
@@ -1921,7 +1940,7 @@ function showView(v){
   if(bc && v!=='embed'){ bc.classList.add('hidden'); }
   // Barre de statut « où suis-je » (embed gère son propre libellé dans openService).
   if(v!=='embed'){
-    const L={accueil:'Accueil',systeme:'Système',aide:'Aide'};
+    const L={accueil:T("page.loc-accueil", "Accueil"),systeme:T("menu.systeme", "Système"),aide:T("menu.aide", "Aide")};
     var l=document.getElementById('sb-loc'); if(l) l.textContent=L[v]||v;
     var u=document.getElementById('sb-url'); if(u) u.textContent='';
   }
@@ -1996,7 +2015,7 @@ function plainURL(){
 function frameFor(mode){
   if(_frames[mode]) return _frames[mode];
   const f=document.createElement('iframe');
-  f.title='Service embarqué'; f.setAttribute('referrerpolicy','no-referrer');
+  f.title=T("page.mode-embarque", "Service embarqué"); f.setAttribute('referrerpolicy','no-referrer');
   f.setAttribute('allow','autoplay; fullscreen'+((mode==='embed' && _svc && _svc.microEmbed)?'; microphone':'')); f.setAttribute('allowfullscreen','');
   // Le cadre embarqué porte l'IDENTITÉ du service : sans elle, la barre média
   // ne pouvait ni le reconnaître ni le commander, et la carte restée en fond
@@ -2063,7 +2082,7 @@ function openService(id, mode, sub, subLabel){
   }catch(e){}
   document.getElementById('eb-ic').textContent=d.icon;
   document.getElementById('eb-name').textContent=d.label+(subLabel?' · '+subLabel:'');
-  document.getElementById('eb-host').textContent=d.noVhost?(location.host+' · carte vivante'):d.url;
+  document.getElementById('eb-host').textContent=d.noVhost?(location.host+' · '+T("page.carte-vivante", "carte vivante")):d.url;
   document.getElementById('eb-led').className='led '+st;
   document.getElementById('eb-reload').onclick=()=>{ const f=_frames[_mode]; if(f) f.src=modeURL(_mode); };
   var l=document.getElementById('sb-loc'); if(l) l.textContent=d.label+(subLabel?' · '+subLabel:'');
@@ -2084,7 +2103,7 @@ function loadCtx(id, cur){
   fetch('/api/v1/webos/public/menu/'+encodeURIComponent(id),{headers:{'Accept':'application/json'}})
     .then(r=>r.ok?r.json():null).then(m=>{
       const items=(m&&m.items)||[]; if(!items.length || !_svc || _svc.id!==id) return;
-      document.getElementById('ctx-h').textContent=m.title||'Navigation';
+      document.getElementById('ctx-h').textContent=m.title||T("page.navigation", "Navigation");
       ctx.innerHTML=items.slice(0,24).map(c=>{
         const path=c.path||(c.slug?('/c/'+c.slug):null); if(!path) return '';
         return rowHTML({attrs:'data-ctx="'+esc(path)+'" data-ctxt="'+esc(c.title||c.slug)+'"'+(path===cur?' class="on"':''),
@@ -2162,9 +2181,9 @@ function sortDiffusion(r, arret){
     ok:!!(r.ok && j && (arret ? j.actif===false : j.actif===true))}));
 }
 function texteDiffusion(s){
-  if(s.statut===401 || s.statut===403) return 'Réservé aux personnes connectées';
-  return 'Diffusion impossible ('+(s.statut>=300 ? 'HTTP '+s.statut
-    : s.statut ? 'adresse refusée' : 'box injoignable')+')';
+  if(s.statut===401 || s.statut===403) return T("diff.reserve", "Réservé aux personnes connectées");
+  return T("diff.impossible", "Diffusion impossible ({raison})", {raison:(s.statut>=300 ? 'HTTP '+s.statut
+    : s.statut ? T("diff.adresse-refusee", "adresse refusée") : T("diff.box-injoignable", "box injoignable"))});
 }
 // Un bouton dit un instant le refus, puis reprend son libellé.
 function signaleRefus(b, s, court){
@@ -2204,7 +2223,7 @@ function poseContextePousse(id, titre, items){
   // interne, la page peut republier sans items un instant ; on garde alors la
   // nav précédente plutôt que d'effacer le menu contextuel.
   if(!items || !items.length) return;
-  document.getElementById('ctx-h').textContent = titre || 'Sources';
+  document.getElementById('ctx-h').textContent = titre || T("page.sources", "Sources");
   ctx.innerHTML = items.slice(0,40).map(it=>
     rowHTML({attrs:'data-ctxpush="'+esc(it.cle||'')+'"',
              icon: it.icon || (_svc&&_svc.icon) || '📡',
@@ -2444,7 +2463,7 @@ if(q){
 (function(){
   var z=document.getElementById('aide-cartes'); if(!z) return;
   var esc=function(t){ return String(t).replace(/[&<>"]/g,function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
-  var ACC={session:' · 🔒 session', lan:' · 🏠 réseau local'};
+  var ACC={session:' · 🔒 '+T("guide.acces-session", "session"), lan:' · 🏠 '+T("guide.acces-lan", "réseau local")};
   fetch('/api/v1/webos/public/aide/cartes',{headers:{'Accept':'application/json'}})
     .then(function(r){ return r.ok?r.json():Promise.reject(r.status); })
     .then(function(d){
@@ -2453,18 +2472,40 @@ if(q){
           +'<span>'+esc(c.role||'')+(ACC[c.acces]||'')+'</span></span></div>';
       }).join('');
     })
-    .catch(function(){ z.innerHTML='<p class="aide-sub">Le catalogue des cartes n\'a pas pu être lu pour le moment.</p>'; });
+    .catch(function(){ z.innerHTML='<p class="aide-sub">'+esc(T("guide.catalogue-ko", "Le catalogue des cartes n'a pas pu être lu pour le moment."))+'</p>'; });
 })();
 
 // chargement
 sondePresence();
-render(MOCK,'Registre indisponible — <b>aperçu maquette</b>. Le Hall se remplit du registre réel dès activation.');
-fetch('/api/v1/webos/public/services',{headers:{'Accept':'application/json'}})
-  .then(r=>r.ok?r.json():Promise.reject(r.status))
-  .then(d=>{ const n=(d&&d.services||[]).length;
-    if(!n){ render(MOCK,'Registre <b>activé mais vide</b> — aperçu maquette.'); return; }
-    render(d,'<b>'+location.hostname+'</b> — mon bureau numérique souverain : mes services et mes données, hébergés chez moi sur ma SecuBox, sous mon contrôle.');
+const MOCK_INDISPO=()=>T("page.registre-indispo", "Registre indisponible — <b>aperçu maquette</b>. Le Hall se remplit du registre réel dès activation.");
+render(MOCK,MOCK_INDISPO());
+// TRADUCTION (#4359) : la requête part tout de suite ; le rendu réel attend aussi le catalogue (promesse jamais rejetée).
+// Registre injoignable : en français rien ne change ; dans une autre langue, la maquette est redessinée traduite.
+const _hallI18nPret=Promise.resolve(window.sbxHallI18n).catch(()=>null);
+Promise.all([fetch('/api/v1/webos/public/services',{headers:{'Accept':'application/json'}})
+  .then(r=>r.ok?r.json():Promise.reject(r.status)).catch(()=>undefined), _hallI18nPret])
+  .then(([d,lg])=>{
+    if(lg && lg!=="fr-FR") hallTraduitDonnees();
+    if(d===undefined){ if(lg && lg!=="fr-FR") render(MOCK,MOCK_INDISPO()); return; }
+    const n=(d&&d.services||[]).length;
+    if(!n){ render(MOCK,T("page.registre-vide", "Registre <b>activé mais vide</b> — aperçu maquette.")); return; }
+    render(d,T("page.registre-ok", "{hote} — mon bureau numérique souverain : mes services et mes données, hébergés chez moi sur ma SecuBox, sous mon contrôle.", {hote:'<b>'+location.hostname+'</b>'}));
   }).catch(()=>{});
+// TRADUCTION (#4359) — catalogue "hall" chargé ET document lu : attributs data-i18n (i18n.js), textes à balises data-i18n-html
+// (propres au Hall ; le catalogue est un fichier statique livré avec la page, jamais une donnée), puis, hors français,
+// l'évènement « sbx-hall-i18n » pour que chaque bloc redise ce qu'il a déjà écrit. En français : rien ne change.
+(function(){
+  function html(){ document.querySelectorAll('[data-i18n-html]').forEach(function(n){
+    if(!n.hasAttribute('data-i18n-fr-html')) n.setAttribute('data-i18n-fr-html', n.innerHTML);
+    n.innerHTML=T(n.getAttribute('data-i18n-html'), n.getAttribute('data-i18n-fr-html')); }); }
+  var dom=new Promise(function(ok){ if(document.readyState!=='loading') ok(); else document.addEventListener('DOMContentLoaded', ok); });
+  Promise.all([_hallI18nPret, dom]).then(function(r){
+    var lg=r[0];
+    if(!window.sbxI18n || !lg || lg==="fr-FR") return;
+    window.sbxI18n.appliquer(); html();
+    try{ window.dispatchEvent(new CustomEvent('sbx-hall-i18n', {detail:{langue:lg}})); }catch(e){}
+  });
+})();
 
 // RADIO (#1232) — rien à PILOTER depuis le Hall : le lecteur /micro porte ses
 // propres commandes, tailles et détachement compris. Toute commande ajoutée ici
@@ -2791,7 +2832,7 @@ fetch('/api/v1/webos/public/services',{headers:{'Accept':'application/json'}})
       zone.innerHTML=ids.map(id=>
         '<button class="fpast'+(zoomable(id)?' video':'')
         +'" type="button" data-id="'+id+'" title="'
-        +(zoomable(id)?'Agrandir':'Ouvrir le lecteur')+'">'
+        +esc(zoomable(id)?T("media.agrandir", "Agrandir"):T("media.ouvrir-lecteur", "Ouvrir le lecteur"))+'">'
         +visuel(id,'fpico')
         +'<span class="fbulle"><b></b><small></small></span></button>').join('');
     }
@@ -2820,17 +2861,17 @@ fetch('/api/v1/webos/public/services',{headers:{'Accept':'application/json'}})
       dock.innerHTML=ids.map(id=>
         '<div class="mrow" data-id="'+id+'">'
         +visuel(id,'mic')
-        +'<button data-a="prev" title="Précédent">⏮</button>'
-        +'<button class="mplay" data-a="toggle" title="Lecture / pause">❚❚</button>'
-        +'<button data-a="next" title="Suivant">⏭</button>'
+        +'<button data-a="prev" title="'+esc(T("media.precedent", "Précédent"))+'">⏮</button>'
+        +'<button class="mplay" data-a="toggle" title="'+esc(T("media.lecture-pause", "Lecture / pause"))+'">❚❚</button>'
+        +'<button data-a="next" title="'+esc(T("media.suivant", "Suivant"))+'">⏭</button>'
         +'<div class="minfo"><b></b><small></small></div>'
         +'<span class="mprog"><i></i></span><span class="mtime">0:00</span>'
-        +'<button data-a="muet" title="Couper le son">🔊</button>'
+        +'<button data-a="muet" title="'+esc(T("media.muet", "Couper le son"))+'">🔊</button>'
         +'<input class="mvol" type="range" min="0" max="1" step="0.05" value="1"'
-        +' title="Volume" aria-label="Volume">'
-        +(zoomable(id) ? '<button data-a="zoom" title="Agrandir">⤢</button>' : '')
-        +'<button class="mplier" data-a="plier" title="Ranger CE flux — sa pastille reste">⌄</button>'
-        +'<button data-a="stop" title="Fermer le flux">✕</button></div>').join('');
+        +' title="'+esc(T("media.volume", "Volume"))+'" aria-label="'+esc(T("media.volume", "Volume"))+'">'
+        +(zoomable(id) ? '<button data-a="zoom" title="'+esc(T("media.agrandir", "Agrandir"))+'">⤢</button>' : '')
+        +'<button class="mplier" data-a="plier" title="'+esc(T("media.plier", "Ranger CE flux — sa pastille reste"))+'">⌄</button>'
+        +'<button data-a="stop" title="'+esc(T("media.fermer", "Fermer le flux"))+'">✕</button></div>').join('');
       // La composition a change : on reapplique le vol/muet retenu a chaque
       // rangee (le lecteur vient peut-etre de reparaitre apres un refresh).
       ids.forEach(appliqueMedia);
@@ -2929,7 +2970,7 @@ function ouvreSurf(url){
   // remplit des que la page relayee a poste ses chiffres. Vide = page non
   // chargee (ex. portail de consentement injoignable).
   const zs=document.getElementById('surf-ov-stats');
-  if(zs) zs.innerHTML = url ? '<span class="s z">analyse…</span>' : '';
+  if(zs) zs.innerHTML = url ? '<span class="s z">'+T("surf.analyse", "analyse…")+'</span>' : '';
   ov.classList.remove('hidden');
 }
 function fermeSurf(){
@@ -3039,7 +3080,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
       zone.appendChild(p);
     }
     p.setAttribute('data-joue','1');
-    p.title='Diffusion en direct — rejoindre : '+String(titre||'').slice(0,60);
+    p.title=T("tv.rejoindre", "Diffusion en direct — rejoindre : {titre}", {titre:String(titre||'').slice(0,60)});
   }
   function retirePastilleDirect(){
     var zone=E('pastilles-direct'); if(!zone) return;
@@ -3147,10 +3188,9 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
     media.innerHTML='<div style="height:100%;min-height:180px;display:grid;place-items:center;'
       +'text-align:center;gap:.55rem;color:#d0d0d8;padding:2rem;box-sizing:border-box">'
       +'<div style="font-size:2.2rem">🛰️</div>'
-      +'<div style="font-weight:600;font-size:1rem">Rapatriement souverain…</div>'
+      +'<div style="font-weight:600;font-size:1rem">'+T("viewer.rapatriement", "Rapatriement souverain…")+'</div>'
       +'<div style="font-size:.82rem;opacity:.7;max-width:24rem;line-height:1.4">'
-      +'La box récupère la vidéo avec les cookies ytsas, sans pub ni Google. '
-      +'La lecture démarre dès qu\'elle est prête — une capture déjà en cache démarre tout de suite.</div>'
+      +T("viewer.rapatriement-p", "La box récupère la vidéo avec les cookies ytsas, sans pub ni Google. La lecture démarre dès qu'elle est prête — une capture déjà en cache démarre tout de suite.")+'</div>'
       +'</div>';
   }
   function flux(src, mime, depart){
@@ -3272,7 +3312,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
     }
     document.getElementById('viewer-fav').classList.remove('on');
     var cb=document.getElementById('viewer-cast'); cb.classList.remove('on');
-    cb.title='Diffuser au parc (📡 direct)'; diffuse=false;
+    cb.title=T("viewer.diffuser", "Diffuser au parc (📡 direct)"); diffuse=false;
     pose('—','—','—',0);
     var id=ytid(url);
     if(estFluxSouverain(url)){
@@ -3348,7 +3388,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
     if((Date.now()-(e.t||0)) > 6*3600*1000){ oublieVue(); return; }
     ouvre(e.url, e.titre, e.pos||0);
     if(e.mini && ov){ ov.classList.add('mini');
-      var mb=document.getElementById('viewer-mini'); if(mb){ mb.textContent='▢'; mb.title='Plein cadre'; } }
+      var mb=document.getElementById('viewer-mini'); if(mb){ mb.textContent='▢'; mb.title=T("viewer.plein-cadre", "Plein cadre"); } }
   }
   function ferme(){ if(!ov) return; ov.classList.add('hidden'); media.innerHTML=''; courant=null; vid=null;
     if(ivVue){ clearInterval(ivVue); ivVue=null; } oublieVue();
@@ -3379,7 +3419,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
     if(window.dockLocal) window.dockLocal.ferme('viewer');
     media.innerHTML=''; titreEl.textContent=titre||id;
     E('viewer-fav').classList.remove('on');
-    var cb=E('viewer-cast'); if(cb){ cb.classList.remove('on'); cb.title='Diffuser au parc (📡 direct)'; }
+    var cb=E('viewer-cast'); if(cb){ cb.classList.remove('on'); cb.title=T("viewer.diffuser", "Diffuser au parc (📡 direct)"); }
     diffuse=false; pose('lecteur','▶','',0);
     var f=document.createElement('iframe');
     f.src=src; f.setAttribute('allow','autoplay; fullscreen'); f.setAttribute('allowfullscreen','');
@@ -3390,7 +3430,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
     // Radio s'ouvre en MINI (pop-up flottant, Hall navigable derrière), et en
     // mode « lecteur » (fenêtre portrait taillée pour le widget, pas 16/9).
     ov.classList.add('mini'); ov.classList.add('lecteur');
-    var mb=E('viewer-mini'); if(mb){ mb.textContent='▢'; mb.title='Plein cadre'; }
+    var mb=E('viewer-mini'); if(mb){ mb.textContent='▢'; mb.title=T("viewer.plein-cadre", "Plein cadre"); }
     var mast=document.querySelector('.mast');
     if(mast) document.documentElement.style.setProperty('--mast-h', Math.round(mast.getBoundingClientRect().height)+'px');
   }
@@ -3412,7 +3452,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
     if(action==='vol'){ if(vd){ var n=Number(v); if(!isNaN(n)) vd.volume=Math.max(0,Math.min(1,n)); } return; }
     if(action==='zoom'){
       if(ov){ var m=ov.classList.toggle('mini'); var mb=E('viewer-mini');
-        if(mb){ mb.textContent=m?'▢':'▁'; mb.title=m?'Plein cadre':'Réduire'; } }
+        if(mb){ mb.textContent=m?'▢':'▁'; mb.title=m?T("viewer.plein-cadre", "Plein cadre"):T("viewer.reduire", "Réduire"); } }
       return;
     }
     // prev / next / plier : sans objet pour le viewer.
@@ -3443,10 +3483,10 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
     });
     E('viewer-share').addEventListener('click',function(){
       var b=this, lien=lienAPartager();
-      if(!lien){ b.title='Rien à partager pour le moment'; return; }   // plus de « fait » sans lien (#1836)
+      if(!lien){ b.title=T("viewer.rien-a-partager", "Rien à partager pour le moment"); return; }   // plus de « fait » sans lien (#1836)
       copierLien(lien).then(function(ok){
-        if(ok){ b.title='Lien copié'; b.classList.add('on'); setTimeout(function(){ b.classList.remove('on'); },900); }
-        else { b.title='Copie refusée — lien affiché'; try{ prompt('Copiez ce lien :', lien); }catch(e){} }
+        if(ok){ b.title=T("viewer.lien-copie", "Lien copié"); b.classList.add('on'); setTimeout(function(){ b.classList.remove('on'); },900); }
+        else { b.title=T("viewer.copie-refusee", "Copie refusée — lien affiché"); try{ prompt(T("viewer.copiez", "Copiez ce lien :"), lien); }catch(e){} }
       });
     });
     E('viewer-cast').addEventListener('click',function(){
@@ -3465,7 +3505,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
           .then(function(x){
             if(!x.s.ok){ signaleRefus(b, x.s, true); return; }
             journalDiffusion(x.u, x.ti);
-            diffuse=true; b.classList.add('on'); b.title='Arrêter la diffusion';
+            diffuse=true; b.classList.add('on'); b.title=T("viewer.arreter", "Arrêter la diffusion");
             try{ postMessage({sbx:'broadcast-on'}, location.origin); }catch(e){}
           });
         return;
@@ -3480,7 +3520,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
           .catch(function(){ return {ok:false, statut:0}; })
           .then(function(s){
             if(!s.ok){ signaleRefus(b, s, true); return; }
-            diffuse=false; b.classList.remove('on'); b.title='Diffuser au parc (📡 direct)';
+            diffuse=false; b.classList.remove('on'); b.title=T("viewer.diffuser", "Diffuser au parc (📡 direct)");
           });
       } else {
         // DIFFUSION SOUVERAINE (#1237) : si le sas a rapatrie la video (vid),
@@ -3497,7 +3537,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
           .then(function(s){
             if(!s.ok){ signaleRefus(b, s, true); return; }
             journalDiffusion(burl, tb);   // trace dans la slice 📡
-            diffuse=true; b.classList.add('on'); b.title='Arrêter la diffusion';
+            diffuse=true; b.classList.add('on'); b.title=T("viewer.arreter", "Arrêter la diffusion");
             // Reveil immediat de la pastille sur CE Hall (au lieu d'attendre le
             // sonde a 5s) : le recepteur broadcast ecoute 'broadcast-on'. (#1237)
             try{ postMessage({sbx:'broadcast-on'}, location.origin); }catch(e){}
@@ -3513,7 +3553,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
       if(!ov) return;
       var mini=ov.classList.toggle('mini');
       this.textContent = mini ? '▢' : '⧉';
-      this.title = mini ? 'Plein cadre' : 'Mini — regarder en naviguant';
+      this.title = mini ? T("viewer.plein-cadre", "Plein cadre") : T("viewer.mini", "Mini — regarder en naviguant");
       sauveVue();   // l'état mini/plein fait partie de ce qu'on restaure
     });
     // BASE DU VIEWER (#1266b) : voir une URL (média → lecteur + capture ytsas
@@ -3679,7 +3719,7 @@ addEventListener('keydown', e=>{ if(e.key==='Escape') fermeSurf(); });
     z.innerHTML=diffLire().map(function(x){
       var lbl=(sbxTitres.vrai(x.titre,x.u)||sbxTitres.connu(x.u)||sbxTitres.brut(x.u)).slice(0,40);
       var n=Math.max(1, parseInt(x.n,10)||1);   // un compteur, donc un entier
-      return '<button class="vb-h" type="button" data-u="'+esc(x.u)+'" data-titre="'+esc(x.titre||'')+'" data-act="diffuse" title="Re-proposer au parc ('+n+'×) : '+esc(x.titre||x.u)+'">📡 '+esc(lbl)+(n>1?' <span class="vb-n">×'+n+'</span>':'')+'</button>';
+      return '<button class="vb-h" type="button" data-u="'+esc(x.u)+'" data-titre="'+esc(x.titre||'')+'" data-act="diffuse" title="'+esc(T("viewer.re-proposer", "Re-proposer au parc ({n}×) : {titre}", {n:n, titre:x.titre||x.u}))+'">📡 '+esc(lbl)+(n>1?' <span class="vb-n">×'+n+'</span>':'')+'</button>';
     }).join('');
       sbxTitres.nomme(diffLire().map(function(x){ return x.u; }), diffRend);
   }
@@ -3949,10 +3989,10 @@ addEventListener('message', ev=>{
     const pic=(ic,v,l)=>{ const n=N(v), s=document.createElement('span'), b=document.createElement('b');
       s.className='s'+(n?'':' z'); s.title=l; b.textContent=String(n); s.append(ic+' ', b); return s; };
     const cam=document.createElement('span');
-    cam.className='cam'; cam.title='part de pistage'; cam.textContent='🛡️ '+pct+'%';
-    z.replaceChildren(pic('🎯',S.trackers,'traqueurs'), pic('📢',S.pubs,'pubs'),
-      pic('🍪',S.cookies,'cookies réécrits'), pic('🔔',S.notifs,'notifications bloquées'),
-      pic('🚫',S.popups,'popups coupées'), cam);
+    cam.className='cam'; cam.title=T("surf.part-pistage", "part de pistage"); cam.textContent='🛡️ '+pct+'%';
+    z.replaceChildren(pic('🎯',S.trackers,T("surf.traqueurs", "traqueurs")), pic('📢',S.pubs,T("surf.pubs", "pubs")),
+      pic('🍪',S.cookies,T("surf.cookies", "cookies réécrits")), pic('🔔',S.notifs,T("surf.notifs", "notifications bloquées")),
+      pic('🚫',S.popups,T("surf.popups", "popups coupées")), cam);
     return;
   }
   // AUTO-HAUTEUR D'UNE CARTE MICRO (#1238). Une carte doit faire la taille de
@@ -4299,11 +4339,11 @@ addEventListener('message', ev=>{
     const n = document.getElementById('ident-n');
     if(!z) return;
     if(!services || !services.length){
-      z.innerHTML = '<p class="who-note">Aucune identité relevée.</p>';
+      z.innerHTML = '<p class="who-note">'+esc(T("ident.aucune", "Aucune identité relevée."))+'</p>';
       if(n) n.textContent = '';
       return;
     }
-    if(n) n.textContent = services.filter(s=>s.sessions>0).length + ' service(s)';
+    if(n) n.textContent = T("ident.n-services", "{n} service(s)", {n:services.filter(s=>s.sessions>0).length});
     z.innerHTML = services.map(s=>{
       // « froid » : plus de 24 h sans que le service ne repose son témoin. La
       // session y est probablement expirée — on le montre sans l'affirmer.
@@ -4324,7 +4364,7 @@ addEventListener('message', ev=>{
   function rendIndispo(){
     const z = document.getElementById('who-ident');
     const n = document.getElementById('ident-n');
-    if(z) z.innerHTML = '<p class="who-note">Connectez-vous à votre compte SecuBox pour voir vos identités.</p>';
+    if(z) z.innerHTML = '<p class="who-note">'+esc(T("ident.connectez-vous", "Connectez-vous à votre compte SecuBox pour voir vos identités."))+'</p>';
     if(n) n.textContent = '';
   }
   // Identité SBX OS et connexion liée (#1442) — lue sur l'Identity Manager,
@@ -4334,12 +4374,12 @@ addEventListener('message', ev=>{
     if(!p) return;
     try{
       const r = await fetch('/api/v1/sbxid/moi', {credentials:'same-origin', headers:{'Accept':'application/json'}});
-      if(!r.ok){ p.textContent = 'Identité SBX OS : ouvrez une session depuis un appareil admis.'; return; }
+      if(!r.ok){ p.textContent = T("ident.sbx-ouvrez", "Identité SBX OS : ouvrez une session depuis un appareil admis."); return; }
       const d = await r.json(), c = d.connexions || {};
       const ici = (c.rattachements||[]).find(x=>x.courant);
-      const lien = ici && ici.compte ? ' · cet appareil → '+ici.compte : (c.compte_systeme ? ' · compte système '+c.session_compte : '');
-      p.textContent = d.identite ? ('SBX OS : '+d.identite.pseudo+lien) : ('Session '+(c.session_compte||'?')+' — pas d\'identité SBX OS'+lien);
-    }catch(e){ p.textContent = 'Identité SBX OS indisponible.'; }
+      const lien = ici && ici.compte ? T("ident.cet-appareil", " · cet appareil → {compte}", {compte:ici.compte}) : (c.compte_systeme ? T("ident.compte-systeme", " · compte système {compte}", {compte:c.session_compte}) : '');
+      p.textContent = d.identite ? ('SBX OS : '+d.identite.pseudo+lien) : (T("ident.session-sans-sbx", "Session {compte} — pas d'identité SBX OS", {compte:(c.session_compte||'?')})+lien);
+    }catch(e){ p.textContent = T("ident.sbx-indispo", "Identité SBX OS indisponible."); }
   }
   async function chargeIdentites(){
     chargeSbx();
@@ -4422,26 +4462,27 @@ addEventListener('message', ev=>{
     if(an) an.hidden = !!_moi;
     if(!b || !e) return;
     if(!SBX_DOM && !_moi){
-      b.textContent = 'Connexion SecuBox…';
-      e.textContent = 'Ce domaine ne porte pas le témoin de session : on ira '
-        + 'chercher un jeton sur la box.';
+      b.textContent = T("who.connexion", "Connexion SecuBox…");
+      e.textContent = T("who.domaine-sans-temoin", "Ce domaine ne porte pas le témoin de session : on ira chercher un jeton sur la box.");
       return;
     }
     const n=document.getElementById('who-nom'), lg=document.getElementById('who-ligne');
     if(_moi){
-      b.textContent = 'Déconnexion SecuBox';
-      e.textContent = 'Connecté — ' + _moi;
+      b.textContent = T("who.deconnexion", "Déconnexion SecuBox");
+      e.textContent = T("who.connecte-x", "Connecté — {qui}", {qui:_moi});
       if(n) n.textContent=_moi;
-      if(lg) lg.textContent='● Connecté';
+      if(lg) lg.textContent='● '+T("who.connecte", "Connecté");
     } else {
-      b.textContent = 'Connexion SecuBox…';
+      b.textContent = T("who.connexion", "Connexion SecuBox…");
       // On precise « SecuBox » : c'est la session de la BOX qui ouvre les
       // cartes, pas un compte de service.
-      e.textContent = 'Non connecté à la box : les cartes qui lisent vos services sont masquées.';
-      if(n) n.textContent='Invité';
-      if(lg) lg.textContent='○ Non connecté';
+      e.textContent = T("who.non-connecte-note", "Non connecté à la box : les cartes qui lisent vos services sont masquées.");
+      if(n) n.textContent=T("who.invite", "Invité");
+      if(lg) lg.textContent='○ '+T("who.non-connecte", "Non connecté");
     }
   }
+  // TRADUCTION (#4359) : catalogue arrivé après la sonde, dans une autre langue que le français -> en-tête redit.
+  window.addEventListener('sbx-hall-i18n', function(){ sondeSession(); });
   sondeSession();   // AU CHARGEMENT (#1237) : masque les cartes a auth + fixe le header
 
   // ── RÉVEIL DEPUIS LE HALL (#reveil-hall) ────────────────────────────────────
@@ -4471,8 +4512,8 @@ addEventListener('message', ev=>{
     function pose(card, mid){
       if(card.querySelector('.reveil-scrim')) return;
       var sc=document.createElement('div'); sc.className='reveil-scrim';
-      sc.innerHTML='<button type="button" class="reveil-btn" data-mid="'+esc(mid)+'">😴 réveiller</button>'
-        +'<span class="reveil-lbl">module en veille</span>';
+      sc.innerHTML='<button type="button" class="reveil-btn" data-mid="'+esc(mid)+'">😴 '+esc(T("reveil.reveiller", "réveiller"))+'</button>'
+        +'<span class="reveil-lbl">'+esc(T("reveil.veille", "module en veille"))+'</span>';
       card.appendChild(sc);
     }
     function retire(card){ var s=card.querySelector('.reveil-scrim'); if(s) s.remove(); }
@@ -4504,7 +4545,7 @@ addEventListener('message', ev=>{
       // Côté serveur, `require_jwt` accepte DÉJÀ le cookie autant que le Bearer :
       // il suffisait d'essayer. On envoie le cookie, on n'ajoute le Bearer que
       // s'il existe, et tout échec se dit.
-      b.disabled=true; b.textContent='⏳ réveil…';
+      b.disabled=true; b.textContent='⏳ '+T("reveil.en-cours", "réveil…");
       var hdr={'Content-Type':'application/json','Accept':'application/json'};
       if(j) hdr['Authorization']='Bearer '+j;
       fetch('/api/v1/profiles/wake',{method:'POST', headers:hdr,
@@ -4516,9 +4557,9 @@ addEventListener('message', ev=>{
           // Une session expirée n'est pas une panne : on le dit autrement, et on
           // ne propose pas de réessayer ce qui échouera pareil.
           var auth=(err===401||err===403);
-          b.textContent = auth ? '🔒 reconnectez-vous' : '⚠️ réessayer';
-          b.title = auth ? 'Le réveil demande une session ouverte sur la box.'
-                         : 'Le réveil a échoué ('+err+'). Réessayez.';
+          b.textContent = auth ? '🔒 '+T("reveil.reconnectez", "reconnectez-vous") : '⚠️ '+T("reveil.reessayer", "réessayer");
+          b.title = auth ? T("reveil.session", "Le réveil demande une session ouverte sur la box.")
+                         : T("reveil.echec", "Le réveil a échoué ({err}). Réessayez.", {err:err});
         });
     }, true);
     setTimeout(majReveils, 1600);
@@ -4563,8 +4604,8 @@ addEventListener('message', ev=>{
     // « Administrer la box ».
     const box=document.getElementById('eb-frames');
     if(box && typeof showView==='function'){
-      box.innerHTML='<iframe src="/i/acces/" title="Accès"></iframe>';
-      const n=document.getElementById('eb-name'); if(n) n.textContent='Accès';
+      box.innerHTML='<iframe src="/i/acces/" title="'+esc(T("carte.acces", "Accès"))+'"></iframe>';
+      const n=document.getElementById('eb-name'); if(n) n.textContent=T("carte.acces", "Accès");
       const i=document.getElementById('eb-ic'); if(i) i.textContent='🔑';
       showView('embed');
     } else { location.href='/i/acces/'; }
@@ -4605,8 +4646,8 @@ addEventListener('message', ev=>{
       const actuel = localStorage.getItem('sbx.hall.favoris') || '[]';
       localStorage.setItem(cle, actuel);
       const n = (JSON.parse(actuel)||[]).length;
-      bd.textContent = n ? ('✓ '+n+' favori'+(n>1?'s':'')+' en défaut') : '✓ défaut vidé';
-      setTimeout(()=>{ bd.textContent='⭐ Ordre actuel = défaut'; }, 2200);
+      bd.textContent = '✓ '+(n>1 ? T("favoris.n-defaut", "{n} favoris en défaut", {n:n}) : n ? T("favoris.un-defaut", "{n} favori en défaut", {n:n}) : T("favoris.vide", "défaut vidé"));
+      setTimeout(()=>{ bd.textContent='⭐ '+T("who.defaut", "Ordre actuel = défaut"); }, 2200);
     }catch(e){}
   });
 })();
@@ -4994,10 +5035,10 @@ const CARDLET_ICONES = {
       var r=node.getBoundingClientRect(), pad=8;
       hole.style.left=(r.left-pad)+'px'; hole.style.top=(r.top-pad)+'px';
       hole.style.width=(r.width+pad*2)+'px'; hole.style.height=(r.height+pad*2)+'px';
-      document.getElementById('tour-k').textContent=s.k||'Étape';
+      document.getElementById('tour-k').textContent=s.k||T("visite.etape", "Étape");
       document.getElementById('tour-t').textContent=s.t||'';
       document.getElementById('tour-p').textContent=s.p||'';
-      document.getElementById('tour-next').textContent=(i===steps.length-1)?'Terminer':'Suivant';
+      document.getElementById('tour-next').textContent=(i===steps.length-1)?T("visite.terminer", "Terminer"):T("visite.suivant", "Suivant");
       dots();
       var tw=Math.min(300,innerWidth*0.82), th=tip.offsetHeight||160;
       var top=r.bottom+14; if(top+th>innerHeight-12) top=Math.max(12,r.top-th-14);
@@ -5013,12 +5054,13 @@ const CARDLET_ICONES = {
     addEventListener('keydown', function(e){ if(e.key==='Escape' && tour.classList.contains('on')) fin(); });
 
     // Pas par défaut du Hall (cibles réelles ; absentes = sautées).
-    var VISITE_HALL=[
-      {sel:'.mast .drop, #q', k:'Mégabarre', t:'Chercher — ou surfer', p:"Un mot cherche un service. Une adresse s'ouvre à travers la box, pisteurs coupés."},
-      {sel:'.favbande .fcard, #featgrid .fcard', k:'Une carte', t:'Ranger & épingler', p:"Survolez une carte : la poignée ⠿ la déplace, l'étoile ★ la met en favori. L'ordre est gardé."},
-      {sel:'#mediadock', k:'Barre média', t:'Le son vous suit', p:"Ce qui joue reste ici — volume et pli persistants d'une carte à l'autre."},
-      {sel:'#who', k:'Profil', t:'Réglages & aide', p:"Thème, réinitialiser, revoir l'accueil, et l'aide complète du Hall."}
-    ];
+    // Traduite au moment de la visite (#4359) : le catalogue est alors chargé.
+    var VISITE_HALL=function(){ return [
+      {sel:'.mast .drop, #q', k:T("visite.1.k", "Mégabarre"), t:T("visite.1.t", "Chercher — ou surfer"), p:T("visite.1.p", "Un mot cherche un service. Une adresse s'ouvre à travers la box, pisteurs coupés.")},
+      {sel:'.favbande .fcard, #featgrid .fcard', k:T("visite.2.k", "Une carte"), t:T("visite.2.t", "Ranger & épingler"), p:T("visite.2.p", "Survolez une carte : la poignée ⠿ la déplace, l'étoile ★ la met en favori. L'ordre est gardé.")},
+      {sel:'#mediadock', k:T("visite.3.k", "Barre média"), t:T("visite.3.t", "Le son vous suit"), p:T("visite.3.p", "Ce qui joue reste ici — volume et pli persistants d'une carte à l'autre.")},
+      {sel:'#who', k:T("visite.4.k", "Profil"), t:T("visite.4.t", "Réglages & aide"), p:T("visite.4.p", "Thème, réinitialiser, revoir l'accueil, et l'aide complète du Hall.")}
+    ]; };
     var bv=document.getElementById('bienv-visite');
     if(bv) bv.addEventListener('click', function(){
       var sc=document.getElementById('bienvenue');
@@ -5026,7 +5068,7 @@ const CARDLET_ICONES = {
       // Auto-guide « par carte » (bulles). Repli : projecteur mégabarre/profil.
       setTimeout(function(){
         if(typeof window.lanceVisiteCartes==='function' && window.lanceVisiteCartes()) return;
-        window.lanceVisite(VISITE_HALL);
+        window.lanceVisite(VISITE_HALL());
       }, 120);
     });
   });
@@ -5041,7 +5083,7 @@ const CARDLET_ICONES = {
   pret(function(){
     var bulle=document.createElement('div'); bulle.className='carte-bulle'; bulle.id='carte-bulle';
     bulle.innerHTML='<div class="cb-h"><span class="cb-ic"></span><span class="cb-nom"></span></div>'
-      +'<div class="cb-k">Aide de carte</div><p class="cb-type hide"></p><p class="cb-spec"></p><div class="cb-met" aria-live="polite"></div><ul class="cb-gen"></ul>'
+      +'<div class="cb-k">'+T("bulle.titre", "Aide de carte")+'</div><p class="cb-type hide"></p><p class="cb-spec"></p><div class="cb-met" aria-live="polite"></div><ul class="cb-gen"></ul>'
       +'<div class="cb-nav"><span class="cb-dots"></span>'
       +'<button type="button" class="cb-x"></button><button type="button" class="cb-nx"></button></div>';
     document.body.appendChild(bulle);
@@ -5050,29 +5092,30 @@ const CARDLET_ICONES = {
         elGen=bulle.querySelector('.cb-gen'), elNav=bulle.querySelector('.cb-nav'), elMet=bulle.querySelector('.cb-met'),
         elDots=bulle.querySelector('.cb-dots'), btnX=bulle.querySelector('.cb-x'), btnNx=bulle.querySelector('.cb-nx');
 
-    var GEN=[
-      "<b>Aperçu vivant</b> — de même origine que le Hall, rien d'inventé ; se met à jour tout seul.",
-      "<b>⠿ Ranger · ★ Favori</b> — glissez la poignée pour l'ordre, l'étoile pour l'épingler en tête.",
-      "<b>Clic</b> — ouvre le service en grand, embarqué dans le Hall.",
-      "<b>Les puces</b> — chaque ligne est un élément réel, cliquable pour l'ouvrir en place."
-    ];
+    // Textes traduits à la lecture (#4359) : la bulle s'ouvre bien après le chargement du catalogue.
+    var GEN=function(){ return [
+      T("bulle.gen-apercu", "<b>Aperçu vivant</b> — de même origine que le Hall, rien d'inventé ; se met à jour tout seul."),
+      T("bulle.gen-ranger", "<b>⠿ Ranger · ★ Favori</b> — glissez la poignée pour l'ordre, l'étoile pour l'épingler en tête."),
+      T("bulle.gen-clic", "<b>Clic</b> — ouvre le service en grand, embarqué dans le Hall."),
+      T("bulle.gen-puces", "<b>Les puces</b> — chaque ligne est un élément réel, cliquable pour l'ouvrir en place.")
+    ]; };
     // ZONES d'une carte, pour le MODE INSPECT (❓ épinglé → survol du contenu =
     // la partie détaillée dans la bulle). Ordre = du plus spécifique au général.
-    var PARTS=[
-      ['.cl-grip','Poignée',"Glissez pour ranger la carte ; l'ordre est gardé."],
-      ['.cl-vedette','Étoile',"Épingle la carte en favori — elle remonte en tête de mosaïque."],
-      ['.cl-aide','Aide',"Ce que vous lisez. Cliquez pour épingler, puis survolez les zones."],
-      ['.ap-pied','Pied',"État de l'aperçu et catégorie du service."],
-      ['.ap-ouvre,.open,.foot','Ouvrir',"Embarque le service en grand, dans le Hall."],
-      ['.ap-vue,.fcard-cadre,iframe','Aperçu vivant',"Le service réel, mis à l'échelle — cliquez pour l'ouvrir. Son intérieur vit dans le service."],
-      ['.desc','Résumé',"Ce que fait le service, en une phrase."],
-      ['.state,.led','État',"Santé en direct : en ligne, dégradé, ou hors ligne."],
-      ['.ic','Icône',"La marque du service."],
-      ['.nm,.ap-tete,.hd','Identité',"Nom du service et son hôte (l'adresse réelle)."]
-    ];
+    var PARTS=function(){ return [
+      ['.cl-grip',T("bulle.z-poignee", "Poignée"),T("bulle.z-poignee-p", "Glissez pour ranger la carte ; l'ordre est gardé.")],
+      ['.cl-vedette',T("bulle.z-etoile", "Étoile"),T("bulle.z-etoile-p", "Épingle la carte en favori — elle remonte en tête de mosaïque.")],
+      ['.cl-aide',T("bulle.z-aide", "Aide"),T("bulle.z-aide-p", "Ce que vous lisez. Cliquez pour épingler, puis survolez les zones.")],
+      ['.ap-pied',T("bulle.z-pied", "Pied"),T("bulle.z-pied-p", "État de l'aperçu et catégorie du service.")],
+      ['.ap-ouvre,.open,.foot',T("bulle.z-ouvrir", "Ouvrir"),T("bulle.z-ouvrir-p", "Embarque le service en grand, dans le Hall.")],
+      ['.ap-vue,.fcard-cadre,iframe',T("bulle.z-apercu", "Aperçu vivant"),T("bulle.z-apercu-p", "Le service réel, mis à l'échelle — cliquez pour l'ouvrir. Son intérieur vit dans le service.")],
+      ['.desc',T("bulle.z-resume", "Résumé"),T("bulle.z-resume-p", "Ce que fait le service, en une phrase.")],
+      ['.state,.led',T("bulle.z-etat", "État"),T("bulle.z-etat-p", "Santé en direct : en ligne, dégradé, ou hors ligne.")],
+      ['.ic',T("bulle.z-icone", "Icône"),T("bulle.z-icone-p", "La marque du service.")],
+      ['.nm,.ap-tete,.hd',T("bulle.z-identite", "Identité"),T("bulle.z-identite-p", "Nom du service et son hôte (l'adresse réelle).")]
+    ]; };
     function partDe(node, card){
       if(!node||!node.closest) return null;
-      for(var k=0;k<PARTS.length;k++){ var m=node.closest(PARTS[k][0]); if(m && card.contains(m)) return PARTS[k]; }
+      var PS=PARTS(); for(var k=0;k<PS.length;k++){ var m=node.closest(PS[k][0]); if(m && card.contains(m)) return PS[k]; }
       return null;
     }
     var lastPart=null;
@@ -5104,7 +5147,7 @@ const CARDLET_ICONES = {
     function specDe(card){
       var a=aideDe(card); if(a && a.role) return a.role;
       var d=card.querySelector('.desc'); if(d && d.textContent.trim()) return d.textContent.trim();
-      return "L'aide de cette carte n'a pas pu être lue pour le moment.";
+      return T("bulle.ko", "L'aide de cette carte n'a pas pu être lue pour le moment.");
     }
     // Chemin de métrique — MÊME syntaxe que api/aide.py (a.b, liste[k=v], liste[]).
     function pasM(x,j){
@@ -5139,7 +5182,7 @@ const CARDLET_ICONES = {
       if(typeof v!=='number') return String(v);
       if(m.format==='octets'){ var U=['o','Ko','Mo','Go','To'],i=0; while(v>=1024 && i<U.length-1){ v/=1024; i++; }
         return (i?v.toFixed(1):v.toFixed(0)).replace('.',',')+' '+U[i]; }
-      return v.toLocaleString('fr-FR');
+      return v.toLocaleString(LOCALE());
     }
     // CHIFFRES VIVANTS : le serveur rend ceux qu'un visiteur peut lire ; ceux
     // marqués `session` sont lus ICI, avec les droits de la personne (un refus
@@ -5177,17 +5220,17 @@ const CARDLET_ICONES = {
       });
     }
     // Qui peut voir la carte — dit, pas deviné.
-    var ACCES_NOTE={session:"<b>🔒 Session</b> — son contenu n'apparaît qu'aux personnes connectées.",
-                    lan:"<b>🏠 Réseau local</b> — réservée aux appareils de la maison."};
+    var ACCES_NOTE=function(){ return {session:T("bulle.acces-session", "<b>🔒 Session</b> — son contenu n'apparaît qu'aux personnes connectées."),
+                    lan:T("bulle.acces-lan", "<b>🏠 Réseau local</b> — réservée aux appareils de la maison.")}; };
     // Note de TYPE (super / multi-groupe) — sinon ''.
     function typeDe(card){
       var id=norm(card.getAttribute('data-embed'));
-      if(id.indexOf('super')>=0) return "<b>Super-carte</b> — un même service décliné en plusieurs onglets et actions.";
-      if(GROUPES[id]) return "<b>Carte de groupe (multi)</b> — plusieurs services en une. Les puces « double bullet » en bas font tourner les tranches : clic = choisir, sinon ça tourne seul ; la pastille ouvre le service de la tranche.";
+      if(id.indexOf('super')>=0) return T("bulle.super", "<b>Super-carte</b> — un même service décliné en plusieurs onglets et actions.");
+      if(GROUPES[id]) return T("bulle.groupe", "<b>Carte de groupe (multi)</b> — plusieurs services en une. Les puces « double bullet » en bas font tourner les tranches : clic = choisir, sinon ça tourne seul ; la pastille ouvre le service de la tranche.");
       return "";
     }
     function estFavori(card){ return card.classList.contains('favori') || !!(card.closest && card.closest('.favbande')); }
-    function nomDe(card){ return card.getAttribute('data-label') || (card.querySelector('.nm b')||{}).textContent || card.getAttribute('data-embed') || 'Carte'; }
+    function nomDe(card){ return card.getAttribute('data-label') || (card.querySelector('.nm b')||{}).textContent || card.getAttribute('data-embed') || T("bulle.carte", "Carte"); }
     function icDe(card){ var a=aideDe(card); if(a && a.ic) return a.ic;
       var i=card.querySelector('.ic, .ap-tete .ic'); var t=i?(i.textContent||'').trim():''; return t||'🃏'; }
 
@@ -5205,10 +5248,10 @@ const CARDLET_ICONES = {
       var t=typeDe(card); elType.innerHTML=t; elType.classList.toggle('hide', !t);
       elSpec.textContent=specDe(card);
       var a=aideDe(card);
-      var gen=(a && a.usage && a.usage.length) ? a.usage.map(function(u){ return esc0(u); }) : GEN.slice();
-      if(a && ACCES_NOTE[a.acces]) gen.unshift(ACCES_NOTE[a.acces]);
-      if(estFavori(card)) gen=gen.concat(["<b>★ En tête (favori)</b> — rangée prioritaire ; retirez d'un clic sur l'étoile."]);
-      if(mode==='pin') gen=["<b>🖱️ Inspecter</b> — survolez une zone de la carte pour la détailler."].concat(gen);
+      var gen=(a && a.usage && a.usage.length) ? a.usage.map(function(u){ return esc0(u); }) : GEN();
+      var AN=ACCES_NOTE(); if(a && AN[a.acces]) gen.unshift(AN[a.acces]);
+      if(estFavori(card)) gen=gen.concat([T("bulle.favori", "<b>★ En tête (favori)</b> — rangée prioritaire ; retirez d'un clic sur l'étoile.")]);
+      if(mode==='pin') gen=[T("bulle.inspecter", "<b>🖱️ Inspecter</b> — survolez une zone de la carte pour la détailler.")].concat(gen);
       elGen.innerHTML=gen.map(function(g){return '<li>'+g+'</li>';}).join('');
       if(metCarte!==card) remplirMetriques(card);
     }
@@ -5225,13 +5268,13 @@ const CARDLET_ICONES = {
     function affiche(card, m){
       annuleHide(); mode=m; courante=card; lastPart=null; contenu(card);
       elDots.innerHTML='';
-      if(m==='pin'){ elNav.style.display=''; btnX.style.display=''; btnX.textContent='Fermer'; btnNx.style.display='none';
+      if(m==='pin'){ elNav.style.display=''; btnX.style.display=''; btnX.textContent=T("page.fermer", "Fermer"); btnNx.style.display='none';
         card.classList.add('cl-phare'); }   // repère : c'est CETTE carte qu'on inspecte
       else { elNav.style.display='none'; }   // hover = aperçu nu
       bulle.classList.add('on'); place(card);
     }
     // MODE INSPECT : survoler une zone de la carte épinglée détaille cette zone.
-    function montrePart(part){ elType.innerHTML='<b>Zone · '+part[1]+'</b>'; elType.classList.remove('hide'); elSpec.textContent=part[2]; }
+    function montrePart(part){ elType.innerHTML='<b>'+T("bulle.zone", "Zone")+' · '+part[1]+'</b>'; elType.classList.remove('hide'); elSpec.textContent=part[2]; }
     function planifieHide(){ annuleHide(); hideTmr=setTimeout(function(){ if(mode==='hover') close(); }, 220); }
 
     // ── Auto-guide « par carte » ──
@@ -5252,7 +5295,7 @@ const CARDLET_ICONES = {
       elDots.innerHTML = seq.length>10
         ? '<span class="cb-cpt">'+(qi+1)+' / '+seq.length+'</span><span class="cb-barre"><i style="width:'+Math.round((qi+1)*100/seq.length)+'%"></i></span>'
         : seq.map(function(_,k){return '<span class="cb-dot'+(k===qi?' on':'')+'"></span>';}).join('');
-      btnX.textContent='Passer'; btnNx.textContent=(qi===seq.length-1)?'Terminer':'Suivant';
+      btnX.textContent=T("visite.passer", "Passer"); btnNx.textContent=(qi===seq.length-1)?T("visite.terminer", "Terminer"):T("visite.suivant", "Suivant");
       bulle.classList.add('on');
       setTimeout(function(){ place(courante); }, 300);
       auto();
@@ -5300,9 +5343,9 @@ const CARDLET_ICONES = {
       close(); courante=card; mode=m; card.classList.add('cl-phare'); diagIfr=card.querySelector('iframe');
       elIc.textContent=icDe(card); elNom.textContent=nomDe(card);
       elType.innerHTML='<b>Reverse-design</b>'; elType.classList.remove('hide');
-      elSpec.textContent=specDe(card); elGen.innerHTML='<li>lecture des zones…</li>';
+      elSpec.textContent=specDe(card); elGen.innerHTML='<li>'+T("bulle.lecture-zones", "lecture des zones…")+'</li>';
       remplirMetriques(card);
-      elDots.innerHTML=''; btnX.textContent='Fermer'; btnNx.style.display='none';
+      elDots.innerHTML=''; btnX.textContent=T("page.fermer", "Fermer"); btnNx.style.display='none';
       elNav.style.display=(m==='pin')?'':'none'; btnX.style.display=(m==='pin')?'':'none';
       bulle.classList.add('on'); place(card);
       if(diagIfr){ try{ diagIfr.contentWindow.postMessage({sbx:'aide',on:true},'*'); diagIfr.contentWindow.postMessage({sbx:'aide?'},'*'); }catch(e){} }
@@ -5398,7 +5441,7 @@ const CARDLET_ICONES = {
       ecritDiff(l); rendDiff(); majBadge();
     }
     function delaiDiff(ts){ var s=Math.max(0,(Date.now()/1000)-(ts||0));
-      if(s<3600) return Math.round(s/60)+' min'; if(s<86400) return Math.round(s/3600)+' h'; return Math.round(s/86400)+' j'; }
+      if(s<3600) return Math.round(s/60)+' min'; if(s<86400) return Math.round(s/3600)+' h'; return T("diff.jours", "{n} j", {n:Math.round(s/86400)}); }
     // Un item de diffusion (émoji média/lien + titre + ancienneté).
     function itemDiff(x){
       var media=(typeof estMediaUrl==='function' && estMediaUrl(x.url));
@@ -5427,7 +5470,7 @@ const CARDLET_ICONES = {
       var n=document.getElementById('diff-n'); if(n) n.textContent=l.length?('('+l.length+')'):'';
       var ln=document.getElementById('logo-diff-n'); if(ln) ln.textContent=l.length?String(l.length):'';
       var html=l.length ? l.map(itemDiff).join('')
-                        : '<p class="who-note">Aucune diffusion reçue pour l’instant.</p>';
+                        : '<p class="who-note">'+esc(T("diff.aucune", "Aucune diffusion reçue pour l’instant."))+'</p>';
       ['who-diff','logo-diff-liste'].forEach(function(id){
         var z=document.getElementById(id); if(!z) return;
         z.innerHTML=html; if(l.length) wireDiff(z);
@@ -5455,6 +5498,7 @@ const CARDLET_ICONES = {
     function marqueVu(){ var l=litDiff(); if(l.length) ecritVu(l[0].ts||(Date.now()/1000)); majBadge(); }
     majBadge();
     rendDiff();
+    window.addEventListener('sbx-hall-i18n', function(){ rendDiff(); });   // #4359 : liste redite dans la langue chargée
     // À l'ouverture du menu profil : on repeuple (le « il y a N min » bouge) ET
     // on marque les diffusions comme vues — le badge s'éteint.
     var whoBloc=document.getElementById('who');
@@ -5513,29 +5557,29 @@ const CARDLET_ICONES = {
 <!-- SURF EMBARQUE (#1337). Un lien externe — d'une source MetaNews, ou de la
      carte Surf — s'ouvre A TRAVERS le proxy, DANS le Hall, sans quitter la
      mosaique ni couper ce qui joue. Plein cadre, un bouton pour fermer. -->
-<div id="surf-ov" class="surf-ov hidden" role="dialog" aria-label="Navigation surf">
+<div id="surf-ov" class="surf-ov hidden" role="dialog" aria-label="Navigation surf" data-i18n-attr="aria-label:surf.aria">
   <div class="surf-ov-tete">
     <span class="surf-ov-t">🛰️ Surf — <b id="surf-ov-h"></b></span>
-    <span class="surf-ov-stats" id="surf-ov-stats" title="Ce que le relais a coupé ou masqué"></span>
-    <button class="surf-ov-x" id="surf-ov-x" type="button" title="Fermer" aria-label="Fermer">✕</button>
+    <span class="surf-ov-stats" id="surf-ov-stats" title="Ce que le relais a coupé ou masqué" data-i18n-attr="title:surf.stats"></span>
+    <button class="surf-ov-x" id="surf-ov-x" type="button" title="Fermer" aria-label="Fermer" data-i18n-attr="title:page.fermer;aria-label:page.fermer">✕</button>
   </div>
   <iframe id="surf-ov-f" title="Surf" allow="fullscreen"></iframe>
 </div>
 
 <!-- 📡 DIRECT (#1224) : la pastille apparait quand le parc diffuse ; l'overlay
      joue le flux courant pour qui la rejoint. Inverse du BiB : un-vers-plusieurs. -->
-<button id="tv-pill" class="tv-pill hidden" type="button" title="Une diffusion est en cours — rejoindre"><span class="dot"></span> 📡 direct</button>
-<div id="tv-ov" class="tv-ov hidden" role="dialog" aria-label="Diffusion en direct">
+<button id="tv-pill" class="tv-pill hidden" type="button" title="Une diffusion est en cours — rejoindre" data-i18n-attr="title:tv.pill"><span class="dot"></span> 📡 <bdi data-i18n="tv.direct">direct</bdi></button>
+<div id="tv-ov" class="tv-ov hidden" role="dialog" aria-label="Diffusion en direct" data-i18n-attr="aria-label:tv.aria">
   <div class="tv-ov-tete">
-    <span class="tv-ov-t">📡 Direct — <b id="tv-ov-t"></b></span>
-    <button class="tv-ov-x" id="tv-ov-sync" type="button" title="Se resynchroniser sur le direct (même moment)">⟲</button>
-    <button class="tv-ov-x" id="tv-ov-stop" type="button" title="Arrêter la diffusion (pour le parc)">⏹</button>
-    <button class="tv-ov-x" id="tv-ov-x" type="button" title="Quitter le direct" aria-label="Fermer">✕</button>
+    <span class="tv-ov-t">📡 <bdi data-i18n="tv.direct-titre">Direct</bdi> — <b id="tv-ov-t"></b></span>
+    <button class="tv-ov-x" id="tv-ov-sync" type="button" title="Se resynchroniser sur le direct (même moment)" data-i18n-attr="title:tv.sync">⟲</button>
+    <button class="tv-ov-x" id="tv-ov-stop" type="button" title="Arrêter la diffusion (pour le parc)" data-i18n-attr="title:tv.stop">⏹</button>
+    <button class="tv-ov-x" id="tv-ov-x" type="button" title="Quitter le direct" aria-label="Fermer" data-i18n-attr="title:tv.quitter;aria-label:page.fermer">✕</button>
   </div>
   <iframe id="tv-ov-f" title="Direct" allow="autoplay; fullscreen" allowfullscreen></iframe>
 </div>
 
-<div id="viewer-ov" class="viewer-ov hidden" role="dialog" aria-label="Lecteur média">
+<div id="viewer-ov" class="viewer-ov hidden" role="dialog" aria-label="Lecteur média" data-i18n-attr="aria-label:viewer.aria">
   <div class="media" id="viewer-media"></div>
   <div class="viewer-bar">
     <span class="titre" id="viewer-titre">média</span>
@@ -5546,12 +5590,12 @@ const CARDLET_ICONES = {
     </span>
     <span class="prog"><i id="viewer-prog"></i></span>
     <span class="actions">
-      <button id="viewer-fav" type="button" title="Favoriser">♥</button>
-      <button id="viewer-share" type="button" title="Partager (lien sbx)">↗</button>
+      <button id="viewer-fav" type="button" title="Favoriser" data-i18n-attr="title:viewer.fav">♥</button>
+      <button id="viewer-share" type="button" title="Partager (lien sbx)" data-i18n-attr="title:viewer.partager">↗</button>
       <button id="viewer-cast" type="button" title="Diffuser au parc (📡 direct)">📡</button>
       <button id="viewer-mini" type="button" title="Mini / plein cadre — regarder en naviguant">⧉</button>
-      <button id="viewer-full" type="button" title="Plein écran">⛶</button>
-      <button id="viewer-x" type="button" title="Fermer">✕</button>
+      <button id="viewer-full" type="button" title="Plein écran" data-i18n-attr="title:viewer.plein-ecran">⛶</button>
+      <button id="viewer-x" type="button" title="Fermer" data-i18n-attr="title:page.fermer">✕</button>
     </span>
   </div>
   <!-- BASE DU VIEWER (#1266b) : une barre d'adresse pour VOIR une URL (média →
@@ -5562,15 +5606,15 @@ const CARDLET_ICONES = {
       <span class="vb-ic" aria-hidden="true">⌕</span>
       <input id="viewer-url" type="search" autocomplete="off" spellcheck="false"
              placeholder="coller une URL à voir (vidéo → lecteur), ou surfer une adresse…"
-             aria-label="Voir une URL ou surfer une adresse">
-      <button type="submit" id="viewer-go" title="Voir / surfer">▶</button>
+             aria-label="Voir une URL ou surfer une adresse" data-i18n-attr="placeholder:viewer.saisie;aria-label:viewer.saisie-aria">
+      <button type="submit" id="viewer-go" title="Voir / surfer" data-i18n-attr="title:viewer.go">▶</button>
     </form>
     <!-- RECALL EN SLICES (#1266b) : trois bandes horizontales — favoris,
          liens collés/vus, diffusions passées. Chaque slice se masque si vide. -->
     <div class="vb-slices" id="viewer-recall">
-      <div class="vb-slice" id="vb-slice-fav"><span class="vb-lab" title="Favoris">⭐</span><div class="vb-strip" id="vb-fav"></div></div>
-      <div class="vb-slice" id="vb-slice-hist"><span class="vb-lab" title="Liens collés / vus">🔗</span><div class="vb-strip vb-hist" id="viewer-hist"></div></div>
-      <div class="vb-slice" id="vb-slice-diff"><span class="vb-lab" title="Diffusions au parc">📡</span><div class="vb-strip" id="vb-diff"></div></div>
+      <div class="vb-slice" id="vb-slice-fav"><span class="vb-lab" title="Favoris" data-i18n-attr="title:viewer.favoris">⭐</span><div class="vb-strip" id="vb-fav"></div></div>
+      <div class="vb-slice" id="vb-slice-hist"><span class="vb-lab" title="Liens collés / vus" data-i18n-attr="title:viewer.liens">🔗</span><div class="vb-strip vb-hist" id="viewer-hist"></div></div>
+      <div class="vb-slice" id="vb-slice-diff"><span class="vb-lab" title="Diffusions au parc" data-i18n-attr="title:viewer.diffusions">📡</span><div class="vb-strip" id="vb-diff"></div></div>
     </div>
   </div>
 </div>
@@ -5581,64 +5625,64 @@ const CARDLET_ICONES = {
 <div class="bienv-scrim hidden" id="bienvenue">
   <section class="bienv" role="dialog" aria-modal="true" aria-labelledby="bienv-titre">
     <div class="bienv-hd">
-      <div class="bienv-eb">Premier abord · votre bureau souverain</div>
-      <h2 id="bienv-titre">Le Hall vous accueille.</h2>
-      <p class="bienv-lede">Ce n'est pas un portail de liens : chaque service de la box <b>habite</b>
+      <div class="bienv-eb" data-i18n="bienv.eb">Premier abord · votre bureau souverain</div>
+      <h2 id="bienv-titre" data-i18n="bienv.titre">Le Hall vous accueille.</h2>
+      <p class="bienv-lede" data-i18n-html="bienv.lede">Ce n'est pas un portail de liens : chaque service de la box <b>habite</b>
         le Hall en une carte vivante — on y lit, écoute, regarde et surfe sans jamais le quitter.</p>
     </div>
     <div class="bienv-bd">
-      <div class="bienv-sec">Prendre les cartes en main — 4 gestes</div>
+      <div class="bienv-sec" data-i18n="bienv.sec-gestes">Prendre les cartes en main — 4 gestes</div>
       <div class="bienv-steps">
         <div class="bienv-step">
           <div class="gi">🗂️</div>
-          <div><b>Ranger</b><p>Attrapez la poignée <kbd>⠿</kbd> d'une carte et déposez-la où vous voulez. L'ordre est gardé.</p></div>
+          <div><b data-i18n="bienv.ranger">Ranger</b><p data-i18n-html="bienv.ranger-p">Attrapez la poignée <kbd>⠿</kbd> d'une carte et déposez-la où vous voulez. L'ordre est gardé.</p></div>
         </div>
         <div class="bienv-step">
           <div class="gi">⭐</div>
-          <div><b>Épingler</b><p>L'étoile met la carte en tête, dans la bande de favoris. Un favori se partage et se répète.</p></div>
+          <div><b data-i18n="bienv.epingler">Épingler</b><p data-i18n-html="bienv.epingler-p">L'étoile met la carte en tête, dans la bande de favoris. Un favori se partage et se répète.</p></div>
         </div>
         <div class="bienv-step">
           <div class="gi">▶️</div>
-          <div><b>Voir &amp; écouter</b><p>Collez un lien dans la barre du viewer (en bas) : média en lecteur souverain, sans pub ni Google.</p></div>
+          <div><b data-i18n="bienv.voir">Voir &amp; écouter</b><p data-i18n-html="bienv.voir-p">Collez un lien dans la barre du viewer (en bas) : média en lecteur souverain, sans pub ni Google.</p></div>
         </div>
         <div class="bienv-step">
           <div class="gi">🧭</div>
-          <div><b>Surfer</b><p>Tapez une adresse dans la recherche du haut : la box la relaie, pisteurs coupés.</p></div>
+          <div><b data-i18n="bienv.surfer">Surfer</b><p data-i18n-html="bienv.surfer-p">Tapez une adresse dans la recherche du haut : la box la relaie, pisteurs coupés.</p></div>
         </div>
       </div>
-      <div class="bienv-sec" style="margin-top:18px">Explorer le parc</div>
+      <div class="bienv-sec" style="margin-top:18px" data-i18n="bienv.sec-explorer">Explorer le parc</div>
       <div class="bienv-explore">
         <div class="bienv-xrow"><span class="gi">🗂️</span>
-          <p><b>Menu Services.</b> La mégabarre en haut — Accueil · Services · Système. Un service s'ouvre
+          <p data-i18n-html="bienv.x-menu"><b>Menu Services.</b> La mégabarre en haut — Accueil · Services · Système. Un service s'ouvre
              embarqué, à sa vraie adresse, sans jamais quitter le Hall.</p></div>
         <div class="bienv-xrow"><span class="gi">✨</span>
-          <p><b>Survol.</b> Passez sur une carte : elle se soulève et son aperçu vit — chaque carte est
+          <p data-i18n-html="bienv.x-survol"><b>Survol.</b> Passez sur une carte : elle se soulève et son aperçu vit — chaque carte est
              de même origine que le Hall, et se met à jour toute seule.</p></div>
         <div class="bienv-xrow"><span class="gi">•</span>
-          <p><b>Les puces d'une carte.</b> Chaque ligne est un élément réel et vivant — dernier fil, épisode,
+          <p data-i18n-html="bienv.x-puces"><b>Les puces d'une carte.</b> Chaque ligne est un élément réel et vivant — dernier fil, épisode,
              vidéo, tentative WAF… — cliquable pour l'ouvrir en place.</p></div>
         <div class="bienv-xrow"><span class="gi">❓</span>
-          <p><b>Aide de chaque carte.</b> Le <kbd>?</kbd> de la barre d'une carte ouvre son aide contextuelle —
+          <p data-i18n-html="bienv.x-aide"><b>Aide de chaque carte.</b> Le <kbd>?</kbd> de la barre d'une carte ouvre son aide contextuelle —
              ce qu'elle montre, ses gestes propres.</p></div>
       </div>
       <div class="bienv-bib">
         <div class="gi">🌐</div>
         <div>
-          <b>La barre d'adresse est un navigateur souverain.</b>
-          <p>Une adresse tapée s'ouvre <em>à travers la box</em> (le BiB) : pisteurs coupés, pubs et
+          <b data-i18n="bienv.bib">La barre d'adresse est un navigateur souverain.</b>
+          <p data-i18n-html="bienv.bib-p">Une adresse tapée s'ouvre <em>à travers la box</em> (le BiB) : pisteurs coupés, pubs et
             pop-ups masqués, cookies neutralisés — en lecture.</p>
           <div class="bienv-tags">
-            <span>🎯 traqueurs</span><span>📢 pubs</span><span>🍪 cookies</span>
-            <span>🔔 notifs</span><span>🚫 pop-ups</span>
+            <span>🎯 <bdi data-i18n="bienv.tag-traqueurs">traqueurs</bdi></span><span>📢 <bdi data-i18n="bienv.tag-pubs">pubs</bdi></span><span>🍪 <bdi data-i18n="bienv.tag-cookies">cookies</bdi></span>
+            <span>🔔 <bdi data-i18n="bienv.tag-notifs">notifs</bdi></span><span>🚫 <bdi data-i18n="bienv.tag-popups">pop-ups</bdi></span>
           </div>
         </div>
       </div>
     </div>
     <div class="bienv-ft">
-      <button type="button" class="bienv-entrer" id="bienv-entrer">Entrer dans le Hall →</button>
-      <button type="button" class="bienv-aide" id="bienv-visite">Visite guidée</button>
-      <button type="button" class="bienv-aide" id="bienv-aide">Ouvrir l'Aide</button>
-      <span class="bienv-note">Aucun compte requis · <b>rien n'est pisté</b></span>
+      <button type="button" class="bienv-entrer" id="bienv-entrer" data-i18n="bienv.entrer">Entrer dans le Hall →</button>
+      <button type="button" class="bienv-aide" id="bienv-visite" data-i18n="bienv.visite">Visite guidée</button>
+      <button type="button" class="bienv-aide" id="bienv-aide" data-i18n="bienv.ouvrir-aide">Ouvrir l'Aide</button>
+      <span class="bienv-note" data-i18n-html="bienv.note">Aucun compte requis · <b>rien n'est pisté</b></span>
     </div>
   </section>
 </div>
@@ -5652,7 +5696,7 @@ const CARDLET_ICONES = {
     <p id="tour-p"></p>
     <div class="nav">
       <div class="dots" id="tour-dots"></div>
-      <button type="button" class="sk" id="tour-skip">Passer</button>
+      <button type="button" class="sk" id="tour-skip" data-i18n="visite.passer">Passer</button>
       <button type="button" class="nx" id="tour-next">Suivant</button>
     </div>
   </div>
@@ -5661,8 +5705,8 @@ const CARDLET_ICONES = {
 <!-- ── #1360 · NOTIFICATION broadcast — le parc diffuse quelque chose de nouveau. -->
 <div class="notif-bulle" id="notif-bulle" role="status">
   <span class="ic">🔴</span>
-  <div><b>En direct au parc</b><small id="notif-t"></small></div>
-  <button type="button" class="x" id="notif-x" aria-label="Fermer">✕</button>
+  <div><b data-i18n="tv.notif">En direct au parc</b><small id="notif-t"></small></div>
+  <button type="button" class="x" id="notif-x" aria-label="Fermer" data-i18n-attr="aria-label:page.fermer">✕</button>
 </div>
 
 <script>
