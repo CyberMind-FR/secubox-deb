@@ -24,6 +24,7 @@
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VoiceStudio</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -82,18 +83,18 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h2.5l2-6 3 12 3-9 2 3H20"/></svg>
-      <div><h1>VoiceStudio</h1><small>État du moteur de voix, en lecture seule</small></div>
+      <div><h1>VoiceStudio</h1><small data-i18n="voicestudio-admin.sous_titre">État du moteur de voix, en lecture seule</small></div>
     </div>
     <span class="actif neutre" id="etat" aria-live="polite"><i></i><span id="etat-t">…</span></span>
     <div class="droite"><span id="maj">—</span></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
-  <section class="tuiles k3" id="kpis" aria-label="Indicateurs" hidden>
-    <div class="tuile cy" id="kc-install" title="Le moteur de voix est-il installé sur cette box ?"><span class="v" id="k-install">–</span><span class="l">moteur installé</span></div>
-    <div class="tuile cy" id="kc-actif" title="Le moteur répond-il, dort-il (à la demande) ou est-il muet ?"><span class="v" id="k-actif">–</span><span class="l">état du moteur</span></div>
-    <div class="tuile cy" id="kc-op" title="Opération en cours dans la console (démarrage, arrêt, installation…)."><span class="v" id="k-op">–</span><span class="l">opération</span></div>
+  <div class="demo" id="demo" hidden data-i18n="voicestudio-admin.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
+  <section class="tuiles k3" id="kpis" aria-label="Indicateurs" data-i18n-attr="aria-label:voicestudio-admin.indicateurs" hidden>
+    <div class="tuile cy" id="kc-install" title="Le moteur de voix est-il installé sur cette box ?" data-i18n-attr="title:voicestudio-admin.k.install.t"><span class="v" id="k-install">–</span><span class="l" data-i18n="voicestudio-admin.k.install">moteur installé</span></div>
+    <div class="tuile cy" id="kc-actif" title="Le moteur répond-il, dort-il (à la demande) ou est-il muet ?" data-i18n-attr="title:voicestudio-admin.k.actif.t"><span class="v" id="k-actif">–</span><span class="l" data-i18n="voicestudio-admin.k.actif">état du moteur</span></div>
+    <div class="tuile cy" id="kc-op" title="Opération en cours dans la console (démarrage, arrêt, installation…)." data-i18n-attr="title:voicestudio-admin.k.op.t"><span class="v" id="k-op">–</span><span class="l" data-i18n="voicestudio-admin.k.op">opération</span></div>
   </section>
-  <p class="note" id="note" role="status" aria-live="polite" style="margin:0">Lecture de l'état…</p>
+  <p class="note" id="note" role="status" aria-live="polite" style="margin:0" data-i18n="voicestudio-admin.lecture">Lecture de l'état…</p>
 </div></div>
 <script src="../sonde.js"></script>
 <script>
@@ -104,6 +105,8 @@
   if(Q.get('embed')) document.body.classList.add('emb');
   try{ if(window.top !== window) document.body.classList.add('dans'); }catch(e){ document.body.classList.add('dans'); }
   var $ = function(id){ return document.getElementById(id); };
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
   function el(tag, cls, texte){ var e = document.createElement(tag); if(cls) e.className = cls; if(texte != null) e.textContent = texte; return e; }
   /* Texte avec des passages en gras, sans jamais passer par du HTML : parts = ['texte', {b:'gras'}, 'suite']. */
   function gras(cont, parts){
@@ -118,24 +121,24 @@
   if(window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
   addEventListener('resize', annoncer);
   var PASTILLES = {ok: '', dort: 'att', ko: 'hors', '': 'neutre'};
-  function pastille(classe, texte){ $('etat').className = 'actif ' + PASTILLES[classe]; $('etat-t').textContent = texte; $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR'); }
+  function pastille(classe, texte){ $('etat').className = 'actif ' + PASTILLES[classe]; $('etat-t').textContent = texte; $('maj').textContent = T("voicestudio-admin.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())}); }
   function kpi(id, classe, texte){ $('kc-' + id).className = 'tuile ' + classe; $('k-' + id).textContent = texte; }
   var ACTIONS = {start:'démarrage', stop:'arrêt', restart:'redémarrage', installer:'installation'};
 
   function rend(e){
     var op = e.operation || {}, enCours = op.etat === 'en-cours';
     $('kpis').hidden = false;
-    kpi('install', e.installed ? 'ok' : 'dort', e.installed ? 'oui' : 'non');
-    if (e.running)      { pastille('ok', 'répond');   kpi('actif', 'ok', 'répond');   }
-    else if (e.asleep)  { pastille('dort', 'dort');   kpi('actif', 'dort', 'endormi'); }
-    else if (!e.installed){ pastille('', 'à installer'); kpi('actif', 'dort', '—'); }
-    else                { pastille('ko', 'muet');     kpi('actif', 'hors', 'muet');   }
-    kpi('op', enCours ? 'dort' : 'ok', enCours ? (ACTIONS[op.action] || op.action) + '…' : 'aucune');
+    kpi('install', e.installed ? 'ok' : 'dort', e.installed ? T("voicestudio-admin.oui", "oui") : T("voicestudio-admin.non", "non"));
+    if (e.running)      { pastille('ok', T("voicestudio-admin.repond", "répond"));   kpi('actif', 'ok', T("voicestudio-admin.repond", "répond"));   }
+    else if (e.asleep)  { pastille('dort', T("voicestudio-admin.dort", "dort"));   kpi('actif', 'dort', T("voicestudio-admin.endormi", "endormi")); }
+    else if (!e.installed){ pastille('', T("voicestudio-admin.a_installer", "à installer")); kpi('actif', 'dort', '—'); }
+    else                { pastille('ko', T("voicestudio-admin.muet", "muet"));     kpi('actif', 'hors', T("voicestudio-admin.muet", "muet"));   }
+    kpi('op', enCours ? 'dort' : 'ok', enCours ? (ACTIONS[op.action] ? T("voicestudio-admin.action." + op.action, ACTIONS[op.action]) : op.action) + '…' : T("voicestudio-admin.aucune", "aucune"));
     gras($('note'), !e.installed
-      ? ["Le moteur n'est pas encore installé : ", {b:'agrandir'}, " ouvre la console pour le provisionner."]
-      : (e.running ? ["Le moteur répond. ", {b:'Agrandir'}, " ouvre la console : démarrer, mode, mémoire, clé, journal."]
-        : (e.asleep ? ["Le moteur dort (mode « à la demande » ou arrêté) : la console le réveille."]
-          : ["Le moteur ne répond pas : la console montre le journal."])));
+      ? [T("voicestudio-admin.note.absent1", "Le moteur n'est pas encore installé : "), {b:T("voicestudio-admin.agrandir", "agrandir")}, T("voicestudio-admin.note.absent2", " ouvre la console pour le provisionner.")]
+      : (e.running ? [T("voicestudio-admin.note.repond1", "Le moteur répond. "), {b:T("voicestudio-admin.Agrandir", "Agrandir")}, T("voicestudio-admin.note.repond2", " ouvre la console : démarrer, mode, mémoire, clé, journal.")]
+        : (e.asleep ? [T("voicestudio-admin.note.dort", "Le moteur dort (mode « à la demande » ou arrêté) : la console le réveille.")]
+          : [T("voicestudio-admin.note.muet", "Le moteur ne répond pas : la console montre le journal.")])));
     annoncer();
   }
   function sans(classe, texte, note){ pastille(classe, texte); $('kpis').hidden = true; $('note').textContent = note; annoncer(); }
@@ -143,22 +146,25 @@
   function charge(){
     fetch('/api/v1/voicestudio/status', {headers:{'Accept':'application/json'}, credentials:'same-origin', cache:'no-store'})
       .then(function(r){
-        if (r.status === 401 || r.status === 403){ sans('', 'réservé', "Réservé aux administrateurs de la box."); return null; }
-        if (r.status === 502 || r.status === 404){ sans('', 'absent', "VoiceStudio n'est pas installé sur cette box."); return null; }
+        if (r.status === 401 || r.status === 403){ sans('', T("voicestudio-admin.reserve", "réservé"), T("voicestudio-admin.note.reserve", "Réservé aux administrateurs de la box.")); return null; }
+        if (r.status === 502 || r.status === 404){ sans('', T("voicestudio-admin.absent", "absent"), T("voicestudio-admin.note.absent", "VoiceStudio n'est pas installé sur cette box.")); return null; }
         if (!r.ok) throw new Error(String(r.status));
         return r.json();
       })
       .then(function(e){
         if (!e) return;
-        if (e.error){ sans('ko', 'injoignable', "Le module ne répond pas : " + e.error); return; }
+        if (e.error){ sans('ko', T("voicestudio-admin.injoignable", "injoignable"), T("voicestudio-admin.note.erreur", "Le module ne répond pas : {e}", {e: e.error})); return; }
         rend(e);
       })
-      .catch(function(){ sans('ko', 'injoignable', "Le service VoiceStudio ne répond pas."); });
+      .catch(function(){ sans('ko', T("voicestudio-admin.injoignable", "injoignable"), T("voicestudio-admin.note.injoignable", "Le service VoiceStudio ne répond pas.")); });
   }
+  function demarre(){
   if (DEMO){
-    $('demo').hidden = false; $('maj').textContent = 'Démonstration';
+    $('demo').hidden = false; $('maj').textContent = T("voicestudio-admin.demonstration", "Démonstration");
     rend({installed: true, running: false, asleep: true, operation: {etat: 'aucune'}});
   } else { charge(); setInterval(charge, 15000); }
+  }
+  (window.sbxI18n ? window.sbxI18n.charger("hall/cardlets").catch(function(){}) : Promise.resolve()).then(demarre);
   annoncer();
 })();
 </script>

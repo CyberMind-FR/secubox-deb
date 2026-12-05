@@ -101,22 +101,22 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2ecc71" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8v8M9 5v14M13 9v6M17 6v12M21 10v4"/></svg>
-      <div><h1>Lyrion</h1><small>Les lecteurs Squeezebox du parc</small></div>
+      <div><h1>Lyrion</h1><small data-i18n="lyrion.sous_titre">Les lecteurs Squeezebox du parc</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Lecture…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="lyrion.lecture">Lecture…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="lyrion.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucun lecteur réel, commandes inertes</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="lyrion.demo">DONNÉES DE DÉMONSTRATION — maquette, aucun lecteur réel, commandes inertes</div>
+  <div class="info" id="session" hidden><span data-i18n="lyrion.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="lyrion.se_connecter">Se connecter</a></div>
 
-  <section class="tuiles" id="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" title="Nombre de vrais lecteurs (Squeezebox) vus par LMS ; les clients web fantômes sont écartés."><span class="l">Lecteurs</span><span class="v" id="rang">—</span><span class="s">Squeezebox vus par LMS</span></div>
-    <div class="tuile cy" id="cPow" title="Alimentation du lecteur choisi, telle que LMS la rapporte."><span class="l">Lecteur choisi</span><span class="v long" id="tLecteur">—</span><span class="s" id="tPow">alimentation inconnue</span></div>
-    <div class="tuile cy" id="cMode" title="Mode du lecteur selon LMS : lecture, pause ou arrêt."><span class="l">Mode</span><span class="v long" id="tMode">—</span><span class="s">selon LMS</span></div>
-    <div class="tuile cy" id="cCast" title="Le parc diffuse un flux (📡) que ce lecteur peut jouer."><span class="l">Diffusion 📡</span><span class="v long" id="tCast">—</span><span class="s">flux du parc</span></div>
+  <section class="tuiles" id="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:lyrion.aria.indicateurs">
+    <div class="tuile cy" title="Nombre de vrais lecteurs (Squeezebox) vus par LMS ; les clients web fantômes sont écartés." data-i18n-attr="title:lyrion.lecteurs.t"><span class="l" data-i18n="lyrion.lecteurs">Lecteurs</span><span class="v" id="rang">—</span><span class="s" data-i18n="lyrion.lecteurs.s">Squeezebox vus par LMS</span></div>
+    <div class="tuile cy" id="cPow" title="Alimentation du lecteur choisi, telle que LMS la rapporte." data-i18n-attr="title:lyrion.choisi.t"><span class="l" data-i18n="lyrion.choisi">Lecteur choisi</span><span class="v long" id="tLecteur">—</span><span class="s" id="tPow">alimentation inconnue</span></div>
+    <div class="tuile cy" id="cMode" title="Mode du lecteur selon LMS : lecture, pause ou arrêt." data-i18n-attr="title:lyrion.mode.t"><span class="l" data-i18n="lyrion.mode">Mode</span><span class="v long" id="tMode">—</span><span class="s" data-i18n="lyrion.mode.s">selon LMS</span></div>
+    <div class="tuile cy" id="cCast" title="Le parc diffuse un flux (📡) que ce lecteur peut jouer." data-i18n-attr="title:lyrion.diffusion.t"><span class="l" data-i18n="lyrion.diffusion">Diffusion 📡</span><span class="v long" id="tCast">—</span><span class="s" data-i18n="lyrion.diffusion.s">flux du parc</span></div>
   </section>
 
-  <div class="pan"><h3>En lecture <i>GET /api/v1/lyrion/now-playing</i></h3>
+  <div class="pan"><h3><span data-i18n="lyrion.en_lecture">En lecture</span> <i>GET /api/v1/lyrion/now-playing</i></h3>
     <div class="np">
       <div class="art" id="art" aria-hidden="true">🎵</div>
       <div class="infos">
@@ -126,17 +126,17 @@
       </div>
     </div>
     <div class="cmd" id="cmd">
-      <button type="button" data-a="prev" title="Précédent" aria-label="Précédent">⏮</button>
-      <button type="button" class="gros" data-a="toggle" id="pp" title="Lecture / pause" aria-label="Lecture / pause">▶</button>
-      <button type="button" data-a="next" title="Suivant" aria-label="Suivant">⏭</button>
-      <button type="button" class="pw" data-a="power" id="pw" title="Allumer / éteindre" aria-label="Allumer / éteindre">⏻</button>
-      <button type="button" data-a="cast" id="cast" title="Diffuser l’audio du parc (📡) vers ce lecteur" aria-label="Diffuser l’audio du parc vers ce lecteur">📡</button>
+      <button type="button" data-a="prev" title="Précédent" aria-label="Précédent" data-i18n-attr="title:lyrion.precedent;aria-label:lyrion.precedent">⏮</button>
+      <button type="button" class="gros" data-a="toggle" id="pp" title="Lecture / pause" aria-label="Lecture / pause" data-i18n-attr="title:lyrion.lecture_pause;aria-label:lyrion.lecture_pause">▶</button>
+      <button type="button" data-a="next" title="Suivant" aria-label="Suivant" data-i18n-attr="title:lyrion.suivant;aria-label:lyrion.suivant">⏭</button>
+      <button type="button" class="pw" data-a="power" id="pw" title="Allumer / éteindre" aria-label="Allumer / éteindre" data-i18n-attr="title:lyrion.alimentation;aria-label:lyrion.alimentation">⏻</button>
+      <button type="button" data-a="cast" id="cast" title="Diffuser l’audio du parc (📡) vers ce lecteur" aria-label="Diffuser l’audio du parc vers ce lecteur" data-i18n-attr="title:lyrion.cast.t;aria-label:lyrion.cast.a">📡</button>
       <input class="vol" id="vol" type="range" min="0" max="100" step="1" value="50" title="Volume" aria-label="Volume">
     </div>
     <div class="retour" id="toast" role="status" hidden></div>
-    <p style="margin:10px 0 0"><button class="sel" id="sel" type="button" title="Changer de lecteur"></button></p>
+    <p style="margin:10px 0 0"><button class="sel" id="sel" type="button" title="Changer de lecteur" data-i18n-attr="title:lyrion.changer"></button></p>
   </div>
-  <button class="pied" id="pied" type="button">Ouvrir l’interface Lyrion complète →</button>
+  <button class="pied" id="pied" type="button" data-i18n="lyrion.pied">Ouvrir l’interface Lyrion complète →</button>
 </div></div>
 <script src="../sonde.js"></script>
 <script>
@@ -144,6 +144,12 @@
   "use strict";
   var API = '/api/v1/lyrion';
   var el = function (i) { return document.getElementById(i); };
+  // traduction (#4360) : /shared/i18n.js chargé sans balise <script src> (contrat des cartes : liste de scripts fixe),
+  // catalogue « hall/cardlets » lu AVANT le premier rendu ; sans i18n.js (ou sans réponse sous 3 s), la carte reste en français.
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : String(fr).replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var LOCALE = function () { return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
+  var I18N_PRET = new Promise(function (ok) { try { var si = document.createElement('script'); si.src = '/shared/i18n.js'; si.onload = si.onerror = function () { ok(); }; document.head.appendChild(si); setTimeout(ok, 3000); } catch (e) { ok(); } })
+    .then(function () { return window.sbxI18n ? window.sbxI18n.charger("hall/cardlets") : null; }).catch(function () { return null; });
   var Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
   if (Q.get('embed')) document.body.classList.add('emb');
   try { if (window.top !== window) document.body.classList.add('dans'); } catch (e) { document.body.classList.add('dans'); }
@@ -153,7 +159,7 @@
   function getj(p) { return fetch(API + p, { headers: { 'Accept':'application/json' } })
       .then(function (r) { if (r.status === 401 || r.status === 403) refus = true; return r.ok ? r.json() : null; }).catch(function () { return null; }); }
   function post(p, body) {
-    if (DEMO) { toast('Démonstration : commande inerte, rien n’est envoyé.'); return Promise.resolve(null); }
+    if (DEMO) { toast(T("lyrion.demo_inerte", "Démonstration : commande inerte, rien n’est envoyé.")); return Promise.resolve(null); }
     var o = { method:'POST', headers:{ 'Accept':'application/json' } };
     if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
     return fetch(API + p, o).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
@@ -176,9 +182,9 @@
     var p = players[cur % (players.length || 1)];
     el('rang').textContent = players.length ? String(players.length) : '—';
     el('tLecteur').textContent = p ? p.name : '—';
-    el('tPow').textContent = p ? (p.power ? 'allumé' : 'éteint') : 'alimentation inconnue';
+    el('tPow').textContent = p ? (p.power ? T("lyrion.allume", "allumé") : T("lyrion.eteint", "éteint")) : T("lyrion.alim_inconnue", "alimentation inconnue");
     el('cPow').className = 'tuile ' + (p ? (p.power ? 'ok' : 'nul') : 'cy');
-    el('sel').textContent = p ? (p.name + (players.length > 1 ? ' ▾' : '')) : 'aucun lecteur';
+    el('sel').textContent = p ? (p.name + (players.length > 1 ? ' ▾' : '')) : T("lyrion.aucun_lecteur", "aucun lecteur");
     el('sel').disabled = players.length < 2;
     el('pw').classList.toggle('on', !!(p && p.power));
   }
@@ -186,8 +192,8 @@
     players = ((d && d.players) || []).filter(function (p) { return !estWebClient(p); });
     tuilesPlayers();
     el('session').hidden = !refus;
-    if (!d) { pastille(refus ? 'neutre' : 'hors', refus ? 'SESSION REQUISE' : 'HORS LIGNE'); }
-    else if (!players.length) { pastille('neutre', 'AUCUN LECTEUR'); el('tt').textContent = 'Aucun lecteur'; el('ss').textContent = ''; el('badge').textContent = ''; }
+    if (!d) { pastille(refus ? 'neutre' : 'hors', refus ? T("lyrion.etat.session", "SESSION REQUISE") : T("lyrion.etat.hors_ligne", "HORS LIGNE")); }
+    else if (!players.length) { pastille('neutre', T("lyrion.etat.aucun", "AUCUN LECTEUR")); el('tt').textContent = T("lyrion.aucun_lecteur_tt", "Aucun lecteur"); el('ss').textContent = ''; el('badge').textContent = ''; }
     ['prev', 'toggle', 'next', 'power', 'cast'].forEach(function (a) { var b = el('cmd').querySelector('[data-a="' + a + '"]'); if (b) b.disabled = !players.length; });
     annoncer_h();
   }
@@ -201,20 +207,20 @@
     jouePP = joue;
     el('pp').textContent = joue ? '❚❚' : '▶';
     el('art').classList.toggle('on', joue);
-    el('tMode').textContent = d.mode ? (joue ? 'lecture' : d.mode === 'pause' ? 'pause' : d.mode === 'stop' ? 'arrêt' : String(d.mode)) : '—';
+    el('tMode').textContent = d.mode ? (joue ? T("lyrion.mode.play", "lecture") : d.mode === 'pause' ? T("lyrion.mode.pause", "pause") : d.mode === 'stop' ? T("lyrion.mode.stop", "arrêt") : String(d.mode)) : '—';
     el('cMode').className = 'tuile ' + (joue ? 'ok' : 'cy');
     var p = players[cur % (players.length || 1)];
     if (joue && (!d.player || !p || d.player === p.name)) {
       el('tt').textContent = d.title || '—';
       el('ss').textContent = [d.artist, d.album].filter(Boolean).join(' · ');
-      el('badge').textContent = '▶ en lecture' + (d.player ? (' · ' + d.player) : '');
-      pastille('', 'EN LECTURE');
+      el('badge').textContent = '▶ ' + T("lyrion.badge", "en lecture") + (d.player ? (' · ' + d.player) : '');
+      pastille('', T("lyrion.etat.lecture", "EN LECTURE"));
       annonce(d, true);
     } else {
-      el('tt').textContent = p ? (p.power ? 'À l’arrêt' : 'Éteint') : 'Aucun lecteur';
+      el('tt').textContent = p ? (p.power ? T("lyrion.arret", "À l’arrêt") : T("lyrion.eteint_tt", "Éteint")) : T("lyrion.aucun_lecteur_tt", "Aucun lecteur");
       el('ss').textContent = p ? (p.model || '') : '';
       el('badge').textContent = '';
-      if (p) pastille('neutre', p.power ? 'À L’ARRÊT' : 'ÉTEINT');
+      if (p) pastille('neutre', p.power ? T("lyrion.etat.arret", "À L’ARRÊT") : T("lyrion.etat.eteint", "ÉTEINT"));
       annonce(null, false);
     }
     annoncer_h();
@@ -244,29 +250,29 @@
   // LMS. Le lecteur physique joue alors ce que diffuse le Hall.
   function casteURL(id, url, titre) {
     if (!id || !url) return;
-    toast('Diffusion vers le lecteur…');
+    toast(T("lyrion.diffusion_vers", "Diffusion vers le lecteur…"));
     post('/player/' + encodeURIComponent(id) + '/play-url', { url:url }).then(function (r) {
-      if (r && r.ok) { toast('▶ ' + (titre || 'flux') + ' → ' + ((players[cur % (players.length||1)]||{}).name || 'lecteur'));
+      if (r && r.ok) { toast('▶ ' + (titre || T("lyrion.flux", "flux")) + ' → ' + ((players[cur % (players.length||1)]||{}).name || T("lyrion.lecteur", "lecteur")));
         setTimeout(chargeNow, 700); }
-      else if (!DEMO) toast('LMS a refusé ce flux', true);
+      else if (!DEMO) toast(T("lyrion.refuse", "LMS a refusé ce flux"), true);
     });
   }
   function casteBroadcast(id) {
-    if (DEMO) { toast('Démonstration : commande inerte, rien n’est envoyé.'); return; }
+    if (DEMO) { toast(T("lyrion.demo_inerte", "Démonstration : commande inerte, rien n’est envoyé.")); return; }
     fetch('/api/v1/webos/public/broadcast', { headers:{ 'Accept':'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
-        if (!b || !b.actif || !b.url) { toast('Rien à diffuser — lance une diffusion 📡', true); return; }
+        if (!b || !b.actif || !b.url) { toast(T("lyrion.rien_a_diffuser", "Rien à diffuser — lance une diffusion 📡"), true); return; }
         casteURL(id, b.url, b.titre);
-      }).catch(function () { toast('parc injoignable', true); });
+      }).catch(function () { toast(T("lyrion.parc_injoignable", "parc injoignable"), true); });
   }
   // Le bouton 📡 s'allume quand le parc diffuse quelque chose de castable.
   function majCast() {
-    if (DEMO) { el('tCast').textContent = 'aucune'; return; }
+    if (DEMO) { el('tCast').textContent = T("lyrion.cast.aucune", "aucune"); return; }
     fetch('/api/v1/webos/public/broadcast', { headers:{ 'Accept':'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (b) {
         var c = el('cast'); if (c) c.classList.toggle('on', !!(b && b.actif && b.url));
         parcDiffuse = b ? !!(b.actif && b.url) : null;
-        el('tCast').textContent = parcDiffuse === null ? '—' : (parcDiffuse ? 'en cours' : 'aucune');
+        el('tCast').textContent = parcDiffuse === null ? '—' : (parcDiffuse ? T("lyrion.cast.en_cours", "en cours") : T("lyrion.cast.aucune", "aucune"));
         el('cCast').className = 'tuile ' + (parcDiffuse ? 'ok' : 'cy');
       }).catch(function () {});
   }
@@ -291,14 +297,14 @@
   });
   // Le pied ouvre l'interface LMS complète (LAN).
   el('pied').addEventListener('click', function () {
-    if (DEMO) { toast('Démonstration : commande inerte, rien n’est envoyé.'); return; }
+    if (DEMO) { toast(T("lyrion.demo_inerte", "Démonstration : commande inerte, rien n’est envoyé.")); return; }
     if (parent !== window) { try { parent.postMessage({ sbx:'ouvre', id:'lyrion' }, '*'); } catch (e) {} }
   });
   el('rafraichir').onclick = tick;
 
-  function tick() { el('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR'); chargePlayers().then(chargeNow); majCast(); }
+  function tick() { el('maj').textContent = T("lyrion.releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) }); chargePlayers().then(chargeNow); majCast(); }
   if (DEMO) el('demo').hidden = false;
-  tick();
+  I18N_PRET.then(tick);
   if (!DEMO) {
     setInterval(function () { if (!document.hidden) chargeNow(); }, 5000);   // #3891 : jamais onglet caché
     setInterval(function () { if (!document.hidden) { chargePlayers(); majCast(); } }, 20000);

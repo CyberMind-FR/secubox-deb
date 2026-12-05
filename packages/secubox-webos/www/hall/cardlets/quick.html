@@ -27,6 +27,7 @@
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Accès rapide — vue micro</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -125,15 +126,15 @@
       <span class="ic" id="ic" aria-hidden="true">📦</span>
       <div><h1 id="nom">…</h1><small class="mono" id="hote"></small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Lecture…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="quick.lecture">Lecture…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="quick.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucun service réel, actions inertes</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" data-natif="1" target="_top">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="quick.demo">DONNÉES DE DÉMONSTRATION — maquette, aucun service réel, actions inertes</div>
+  <div class="info" id="session" hidden><span data-i18n="quick.session">Aucune mesure : session requise.</span> <a href="/login.html" data-natif="1" target="_top" data-i18n="quick.se_connecter">Se connecter</a></div>
 
-  <section class="tuiles" id="tuiles" aria-label="Indicateurs"></section>
+  <section class="tuiles" id="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:quick.indicateurs"></section>
   <p class="note" id="note" style="margin:0"></p>
-  <div class="pan" id="panneau" hidden><h3>Éléments récents <i id="routeListe"></i></h3>
+  <div class="pan" id="panneau" hidden><h3><span data-i18n="quick.recents">Éléments récents</span> <i id="routeListe"></i></h3>
     <div class="items" id="items"></div>
     <p class="pied" id="piedStock" hidden></p>
     <p class="msg" id="msg" role="status"></p>
@@ -144,7 +145,9 @@
 <script src="../domaine.js"></script>
 <script src="../sonde.js"></script>
 <script>
-(function () {
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
+function quickDemarre() {
   "use strict";
   var el = function (id) { return document.getElementById(id); };
   function nouveau(tag, cls, texte) { var e = document.createElement(tag); if (cls) e.className = cls; if (texte != null) e.textContent = texte; return e; }
@@ -223,6 +226,16 @@
     ytsas:   { champ:'url',    invite:'URL de la vidéo', bouton:'Capturer' }
   };
 
+  // Traduction de l'état composé « a · b · c » rendu par c.etat(d) : fragment par fragment, clés connues (quick.etat.*).
+  var ETATS = {'en marche':'en_marche', 'endormi — se réveille à l’ouverture':'endormi', 'non installé':'non_installe', 'démarre…':'demarre', 'arrêté':'arrete', 'comptage en cours':'comptage', 'serveur et webmail en marche':'srv_web', 'serveur en marche':'srv', 'webmail arrêté':'web_arrete', 'webmail en marche':'web', 'serveur arrêté':'srv_arrete'};
+  function trEtat(s) {
+    return String(s).split(' · ').map(function (f) {
+      if (ETATS[f]) return T("quick.etat." + ETATS[f], f);
+      var m = /^version (.+)$/.exec(f); if (m) return T("quick.etat.version", "version {v}", {v: m[1]});
+      m = /^(\d+) à importer$/.exec(f); if (m) return T("quick.etat.a_importer", "{n} à importer", {n: m[1]});
+      return f;
+    }).join(' · ');
+  }
   var params = new URLSearchParams(location.search);
   var DEMO = !!params.get('demo');
   var id = params.get('svc') || 'depot';
@@ -242,7 +255,7 @@
   el('hote').textContent = c.hote;
   if (enEmbed) { el('hote').style.display = 'none'; }
   c.acces.forEach(function (a) {
-    var l = nouveau('a', 'btn ' + (a[2] || 'p'), a[0]);
+    var l = nouveau('a', 'btn ' + (a[2] || 'p'), T("quick." + id + ".acces", a[0]));
     l.href = 'https://' + c.hote + a[1]; l.target = '_top';
     el('acces').appendChild(l);
   });
@@ -275,8 +288,9 @@
       var absent = (v === undefined || v === null);
       var actif = !absent && (m[0] === 'downloading' || m[0] === 'jobs') && Number(v) > 0;
       var t = nouveau('div', 'tuile ' + (actif ? 'att' : absent ? 'nul' : 'cy'));
-      t.title = m[2];
-      t.appendChild(nouveau('span', 'l', m[1] + ' ' + m[2]));
+      var lib = T("quick." + id + ".c." + m[0], m[2]);
+      t.title = lib;
+      t.appendChild(nouveau('span', 'l', m[1] + ' ' + lib));
       t.appendChild(nouveau('span', 'v' + (!absent && String(v).length > 7 ? ' petit' : ''), absent ? '—' : String(v)));
       z.appendChild(t);
     });
@@ -288,12 +302,12 @@
     el('note').className = 'note';
     el('note').textContent = '';
     if (d.disk_free !== undefined) {
-      el('note').textContent = octets(d.disk_free) + ' libres';
+      el('note').textContent = T("quick.libres", "{v} libres", {v: octets(d.disk_free)});
     }
     // Un service qui dit lui-même s'il tourne (Nextcloud, Photos, Mail) : on l'écrit, c'est l'information la plus utile d'une
     // carte d'accès. Chaque service dit COMMENT (fonction `etat`), car « endormi », « démarre… » ou « webmail arrêté » diffèrent.
-    if (typeof c.etat === 'function') { el('note').textContent = c.etat(d); }
-    pastille(d.active !== undefined && Number(d.active) > 0 ? 'cy' : '', d.active !== undefined && Number(d.active) > 0 ? 'ACTIVITÉ EN COURS' : 'À JOUR');
+    if (typeof c.etat === 'function') { el('note').textContent = trEtat(c.etat(d)); }
+    pastille(d.active !== undefined && Number(d.active) > 0 ? 'cy' : '', d.active !== undefined && Number(d.active) > 0 ? T("quick.etat.activite", "ACTIVITÉ EN COURS") : T("quick.etat.a_jour", "À JOUR"));
   }
 
   // ── AGIR (#1314) ─────────────────────────────────────────────────────────
@@ -302,7 +316,7 @@
   // authentifiee, et l'appeler directement depuis la carte ouvrirait l'action
   // a qui charge la page.
   function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
-  function inerte() { dis('Démonstration : action inerte, rien n’est envoyé.'); }
+  function inerte() { dis(T("quick.inerte", "Démonstration : action inerte, rien n’est envoyé.")); }
   function api(chemin, opts) {
     opts = opts || {};
     // En démonstration, aucun appel d'écriture ne part : la promesse reste en suspens et le message le dit.
@@ -362,15 +376,15 @@
         if (dom) { nom = nouveau('a', 'nm', titre); nom.href = 'https://' + dom + '/'; nom.target = '_top'; nom.title = dom; }
         else { nom = nouveau('span', 'nm', titre); nom.title = titre; }
         ligne.appendChild(nom);
-        ligne.appendChild(nouveau('span', 'et' + (sur ? ' ok' : ''), (x.type === 'streamlit' ? '🧩' : '🌐') + ' ' + (sur ? 'en ligne' : 'arrêté')));
-        ligne.appendChild(bouton('supprimer', 'Retirer du dépôt', '✕'));
+        ligne.appendChild(nouveau('span', 'et' + (sur ? ' ok' : ''), (x.type === 'streamlit' ? '🧩' : '🌐') + ' ' + (sur ? T("quick.depot.en_ligne", "en ligne") : T("quick.etat.arrete", "arrêté"))));
+        ligne.appendChild(bouton('supprimer', T("quick.depot.retirer", "Retirer du dépôt"), '✕'));
         z.appendChild(ligne);
         return;
       }
 
       var etat = (id === 'ytsas')
-        ? (garde ? 'conservé' : 'éphémère')
-        : (fini ? 'complet' : 'en cours');
+        ? (garde ? T("quick.it.conserve", "conservé") : T("quick.it.ephemere", "éphémère"))
+        : (fini ? T("quick.it.complet", "complet") : T("quick.it.en_cours", "en cours"));
       // ── CAPTURE YTSAS EN CACHE LOCAL : CLIQUABLE VERS LE VIEWER TV (#1237) ──
       // Une capture COMPLETE (ou conservee) est deja dans le cache SOUVERAIN de
       // la box : on peut la jouer sans repasser par YouTube ni Google. Son titre
@@ -383,13 +397,13 @@
       if (enCacheY) {
         nmY = nouveau('a', 'nm lire', '▶ ' + titre);
         nmY.dataset.lire = vidY; nmY.dataset.titre = titre; nmY.setAttribute('role', 'button'); nmY.tabIndex = 0;
-        nmY.title = 'Lire dans le viewer (cache souverain) — ' + titre;
+        nmY.title = T("quick.it.lire", "Lire dans le viewer (cache souverain) — {t}", {t: titre});
       } else { nmY = nouveau('span', 'nm', titre); nmY.title = titre; }
       ligne.dataset.id = x.infohash || vidY;
       ligne.appendChild(nmY);
       ligne.appendChild(nouveau('span', 'et' + ((fini || garde) ? ' ok' : ''), etat));
-      if (id === 'ytsas') { if (!garde) ligne.appendChild(bouton('conserver', 'Conserver', '★')); }
-      else { ligne.appendChild(bouton('pause', 'Mettre en pause', '❚❚')); ligne.appendChild(bouton('reprise', 'Reprendre', '▶')); }
+      if (id === 'ytsas') { if (!garde) ligne.appendChild(bouton('conserver', T("quick.it.conserver", "Conserver"), '★')); }
+      else { ligne.appendChild(bouton('pause', T("quick.it.pause", "Mettre en pause"), '❚❚')); ligne.appendChild(bouton('reprise', T("quick.it.reprise", "Reprendre"), '▶')); }
       z.appendChild(ligne);
     });
   }
@@ -434,7 +448,7 @@
       dis('');
       var l = tableau(d.donnees);
       rendItems(l);
-      if (id === 'depot' && !l.length) dis('Dépôt vide.');
+      if (id === 'depot' && !l.length) dis(T("quick.depot.vide", "Dépôt vide."));
       if (id === 'depot') { poseDepot(); chargeStockage(); }
       else poseAjout();
     });
@@ -446,9 +460,9 @@
   function pied(d) {
     var p = el('piedStock');
     p.hidden = false;
-    p.textContent = d.total_human + ' déposés · ' + (d.file_count || 0)
-      + ' fichier' + ((d.file_count || 0) > 1 ? 's' : '')
-      + ' · ' + (d.max_upload_mb || '?') + ' Mo par envoi';
+    p.textContent = T("quick.pied.deposes", "{t} déposés", {t: d.total_human}) + ' · '
+      + ((d.file_count || 0) > 1 ? T("quick.pied.fichiers", "{n} fichiers", {n: d.file_count || 0}) : T("quick.pied.fichier", "{n} fichier", {n: d.file_count || 0}))
+      + ' · ' + T("quick.pied.par_envoi", "{n} Mo par envoi", {n: d.max_upload_mb || "?"});
   }
   function chargeStockage() {
     if (DEMO) { pied({ total_human: '1,2 Go', file_count: 14, max_upload_mb: 512 }); return; }
@@ -479,19 +493,19 @@
       var sp = nouveau('span'); contenu(sp); d.appendChild(sp);
     } else {
       var s = nouveau('span');
-      s.appendChild(document.createTextNode('Glissez vos fichiers, collez-les, ou '));
-      s.appendChild(nouveau('b', null, 'choisissez'));
+      s.appendChild(document.createTextNode(T("quick.depose.glissez", "Glissez vos fichiers, collez-les, ou ")));
+      s.appendChild(nouveau('b', null, T("quick.depose.choisissez", "choisissez")));
       var lim = nouveau('i'); lim.id = 'lim'; s.appendChild(document.createTextNode(' ')); s.appendChild(lim);
       d.appendChild(s);
     }
-    var f = nouveau('input'); f.type = 'file'; f.id = 'fich'; f.multiple = true; f.hidden = true; f.setAttribute('aria-label', 'Choisir des fichiers');
+    var f = nouveau('input'); f.type = 'file'; f.id = 'fich'; f.multiple = true; f.hidden = true; f.setAttribute('aria-label', T("quick.depose.choisir", "Choisir des fichiers"));
     d.appendChild(f);
   }
   function affLimites() {
     var lim = el('lim');
     if (lim && LIMITES) {
       var mo = Math.round((LIMITES.taille_max || 0) / (1024 * 1024));
-      lim.textContent = LIMITES.fichiers_max + ' fichiers · ' + (mo >= 1024 ? Math.round(mo / 1024) + ' Go' : mo + ' Mo');
+      lim.textContent = T("quick.pied.fichiers", "{n} fichiers", {n: LIMITES.fichiers_max}) + ' · ' + (mo >= 1024 ? Math.round(mo / 1024) + ' Go' : mo + ' Mo');
     }
   }
 
@@ -508,9 +522,7 @@
     // les relire depuis cette carte. Le dire apres n'aurait servi a rien.
     var n = nouveau('p', 'note');
     n.id = 'noteDepot';
-    n.textContent = "Ils partent directement sur la box, et une alerte prévient "
-      + "son propriétaire. Rien de ce qui est déposé n'est publié, ni relisible "
-      + "depuis cette page.";
+    n.textContent = T("quick.depose.note", "Ils partent directement sur la box, et une alerte prévient son propriétaire. Rien de ce qui est déposé n'est publié, ni relisible depuis cette page.");
     d.parentNode.insertBefore(n, d.nextSibling);
 
     branche();
@@ -525,7 +537,7 @@
       LIMITES = x;
       if (!x.actif) {
         d.classList.add('ferme');
-        remplisDepose(d, function (sp) { sp.textContent = "L'espace de dépôt est fermé."; });
+        remplisDepose(d, function (sp) { sp.textContent = T("quick.depose.ferme", "L'espace de dépôt est fermé."); });
         return;
       }
       affLimites();
@@ -592,28 +604,28 @@
   function retiens(liste) {
     if (!liste || !liste.length) return;
     if (LIMITES && liste.length > LIMITES.fichiers_max) {
-      dis('au plus ' + LIMITES.fichiers_max + ' fichiers par dépôt', true);
+      dis(T("quick.depose.au_plus", "au plus {n} fichiers par dépôt", {n: LIMITES.fichiers_max}), true);
       return;
     }
     var somme = 0;
     for (var i = 0; i < liste.length; i++) somme += liste[i].size || 0;
     if (LIMITES && LIMITES.taille_max && somme > LIMITES.taille_max) {
-      dis('dépôt trop volumineux', true);
+      dis(T("quick.depose.trop", "dépôt trop volumineux"), true);
       return;
     }
     enAttente = liste;
     var d = el('depose');
     remplisDepose(d, function (sp) {
-      sp.appendChild(document.createTextNode(liste.length + ' fichier' + (liste.length > 1 ? 's' : '') + ' — '));
-      sp.appendChild(nouveau('b', null, 'envoyer ?'));
+      sp.appendChild(document.createTextNode((liste.length > 1 ? T("quick.pied.fichiers", "{n} fichiers", {n: liste.length}) : T("quick.pied.fichier", "{n} fichier", {n: liste.length})) + ' — '));
+      sp.appendChild(nouveau('b', null, T("quick.depose.envoyer", "envoyer ?")));
     });
     branche();
     if (!el('mot')) {
       var m = nouveau('div', 'ajout');
       m.id = 'ajout';
-      var champ = nouveau('input'); champ.id = 'mot'; champ.type = 'text'; champ.placeholder = 'un mot, si vous voulez'; champ.autocomplete = 'off'; champ.maxLength = 2000;
-      champ.setAttribute('aria-label', 'Un mot pour accompagner le dépôt');
-      var go = nouveau('button', null, 'Déposer'); go.id = 'go'; go.type = 'button';
+      var champ = nouveau('input'); champ.id = 'mot'; champ.type = 'text'; champ.placeholder = T("quick.depose.mot", "un mot, si vous voulez"); champ.autocomplete = 'off'; champ.maxLength = 2000;
+      champ.setAttribute('aria-label', T("quick.depose.mot_aria", "Un mot pour accompagner le dépôt"));
+      var go = nouveau('button', null, T("quick.depose.deposer", "Déposer")); go.id = 'go'; go.type = 'button';
       m.appendChild(champ); m.appendChild(go);
       el('noteDepot').parentNode.insertBefore(m, el('noteDepot'));
       go.addEventListener('click', envoie);
@@ -633,7 +645,7 @@
     var j = nouveau('div', 'jauge');
     j.appendChild(nouveau('i'));
     d.parentNode.insertBefore(j, d.nextSibling);
-    dis('envoi…');
+    dis(T("quick.envoi", "envoi…"));
 
     var fd = new FormData();
     for (var i = 0; i < enAttente.length; i++)
@@ -661,10 +673,10 @@
     x.onload = function () {
       var r = {};
       try { r = JSON.parse(x.responseText); } catch (e) {}
-      if (r.ok) fini('déposé — le propriétaire est prévenu');
-      else fini(r.detail || ('refusé (' + x.status + ')'), true);
+      if (r.ok) fini(T("quick.depose.ok", "déposé — le propriétaire est prévenu"));
+      else fini(r.detail || T("quick.refuse_code", "refusé ({c})", {c: x.status}), true);
     };
-    x.onerror = function () { fini('envoi interrompu', true); };
+    x.onerror = function () { fini(T("quick.depose.interrompu", "envoi interrompu"), true); };
     x.send(fd);
   }
 
@@ -674,21 +686,22 @@
     if (!cfg || el('ajout')) return;
     var d = nouveau('div', 'ajout');
     d.id = 'ajout';
-    var champ = nouveau('input'); champ.id = 'mag'; champ.type = 'text'; champ.placeholder = cfg.invite; champ.autocomplete = 'off'; champ.setAttribute('aria-label', cfg.invite);
-    var go = nouveau('button', null, cfg.bouton); go.id = 'go'; go.type = 'button';
+    var champ = nouveau('input'); champ.id = 'mag'; champ.type = 'text'; var invite = T("quick." + id + ".invite", cfg.invite);
+    champ.placeholder = invite; champ.autocomplete = 'off'; champ.setAttribute('aria-label', invite);
+    var go = nouveau('button', null, T("quick." + id + ".bouton", cfg.bouton)); go.id = 'go'; go.type = 'button';
     d.appendChild(champ); d.appendChild(go);
     el('items').parentNode.insertBefore(d, el('msg'));
     function envoie() {
       var v = el('mag').value.trim();
       if (!v) return;
-      dis('envoi…');
+      dis(T("quick.envoi", "envoi…"));
       var corps = {}; corps[cfg.champ] = v;
       api('/actions/' + ACTIONNABLE[id] + '/ajouter',
           { method: 'POST', body: JSON.stringify(corps) })
         .then(function (r) {
           var x = r.corps || {};
-          if (x.ok) { el('mag').value = ''; dis('accepté'); chargeItems(); }
-          else dis(x.detail || 'refusé', true);
+          if (x.ok) { el('mag').value = ''; dis(T("quick.accepte", "accepté")); chargeItems(); }
+          else dis(x.detail || T("quick.refuse", "refusé"), true);
         });
     }
     go.addEventListener('click', envoie);
@@ -726,11 +739,11 @@
     // irreversible, et cette carte est petite : le pointeur y derape. Le
     // premier clic demande une confirmation DANS LA PAGE (Confirmer / Annuler).
     if (b.dataset.a === 'supprimer' && b.dataset.confirme !== '1') {
-      var conf = bouton('supprimer', 'Confirmer le retrait de « ' + it.dataset.id + ' »', 'Confirmer');
+      var conf = bouton('supprimer', T("quick.conf.titre", "Confirmer le retrait de « {n} »", {n: it.dataset.id}), T("quick.conf.confirmer", "Confirmer"));
       conf.dataset.confirme = '1'; conf.className = 'ok';
-      var ann = bouton('annuler', 'Annuler le retrait', 'Annuler');
+      var ann = bouton('annuler', T("quick.conf.annuler_titre", "Annuler le retrait"), T("quick.conf.annuler", "Annuler"));
       it.replaceChild(conf, b); it.appendChild(ann);
-      dis('confirmer le retrait de « ' + it.dataset.id + ' » ?');
+      dis(T("quick.conf.question", "confirmer le retrait de « {n} » ?", {n: it.dataset.id}));
       return;
     }
 
@@ -743,27 +756,27 @@
         { method: 'POST', body: JSON.stringify(cible) })
       .then(function (r) {
         var x = r.corps || {};
-        dis(x.ok ? 'fait' : (x.detail || 'refusé'), !x.ok);
+        dis(x.ok ? T("quick.fait", "fait") : (x.detail || T("quick.refuse", "refusé")), !x.ok);
         if (x.ok) chargeItems();
       });
   });
 
   function charge() {
-    el('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    el('maj').textContent = T("quick.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
     el('session').hidden = true;
     if (DEMO) { el('demo').hidden = false; pose(DEMO_STATUT[id] || DEMO_STATUT.depot); annoncer(); return; }
     fetch('/adm/api/v1/' + c.mod + '/status', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
       .then(function (r) {
         // Lecture réservée à la session (Nextcloud) : on le DIT, on n'affiche ni zéro ni « injoignable ».
-        if (r.status === 401 || r.status === 403) { rendTuiles(null); el('note').className = 'note ko'; el('note').textContent = 'connexion requise pour voir l’état'; el('session').hidden = false; pastille('neutre', 'SESSION REQUISE'); return undefined; }
+        if (r.status === 401 || r.status === 403) { rendTuiles(null); el('note').className = 'note ko'; el('note').textContent = T("quick.note.connexion", "connexion requise pour voir l’état"); el('session').hidden = false; pastille('neutre', T("quick.etat.session", "SESSION REQUISE")); return undefined; }
         return r.ok ? r.json() : null;
       })
       .then(function (d) {
         if (d === undefined) return;
-        if (!d) { rendTuiles(null); el('note').className = 'note ko'; el('note').textContent = 'état indisponible'; pastille('hors', 'HORS LIGNE'); return; }
+        if (!d) { rendTuiles(null); el('note').className = 'note ko'; el('note').textContent = T("quick.note.indisponible", "état indisponible"); pastille('hors', T("quick.etat.hors", "HORS LIGNE")); return; }
         pose(d);
       })
-      .catch(function () { rendTuiles(null); el('note').className = 'note ko'; el('note').textContent = 'injoignable'; pastille('hors', 'HORS LIGNE'); })
+      .catch(function () { rendTuiles(null); el('note').className = 'note ko'; el('note').textContent = T("quick.note.injoignable", "injoignable"); pastille('hors', T("quick.etat.hors", "HORS LIGNE")); })
       .then(annoncer);
   }
   el('rafraichir').onclick = function () { charge(); chargeItems(); };
@@ -790,14 +803,15 @@
   }
   if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
   addEventListener('resize', annoncer);
-})();
+}
+(window.sbxI18n ? window.sbxI18n.charger("hall/cardlets").catch(function(){}) : Promise.resolve()).then(quickDemarre);
 </script>
 
 <script src="../aide.js"></script>
 <script>window.SBXAide&&SBXAide({zones:function(){return [
-  {el:document.getElementById('tete'),label:'En-tête — le service (Torrent / YTSaS / Dépôt)'},
-  {el:document.getElementById('items'),label:'Éléments récents — la liste vivante du service'},
-  {el:document.getElementById('acces'),label:'Accès — les actions du service'}
+  {el:document.getElementById('tete'),label:T("quick.aide.tete", "En-tête — le service (Torrent / YTSaS / Dépôt)")},
+  {el:document.getElementById('items'),label:T("quick.aide.items", "Éléments récents — la liste vivante du service")},
+  {el:document.getElementById('acces'),label:T("quick.aide.acces", "Accès — les actions du service")}
 ].filter(function(z){return z.el;});}});</script>
 </body>
 </html>

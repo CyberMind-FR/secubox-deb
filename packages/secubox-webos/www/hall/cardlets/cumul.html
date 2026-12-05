@@ -141,7 +141,7 @@
 <div class="cadre"><div class="app mw" id="mw">
   <header class="tete">
     <div class="marque"><span class="pic" id="ic" aria-hidden="true">🛡️</span><div><h1 id="grp">Sécurité</h1></div></div>
-    <div class="demo" id="demo" hidden style="margin-left:auto">DÉMONSTRATION</div>
+    <div class="demo" id="demo" hidden style="margin-left:auto" data-i18n="cumul.demo">DÉMONSTRATION</div>
   </header>
   <div class="corps" id="corps"></div>
   <!-- La barre de slices partagée (SBXSliceBar) est ajoutée ici en pied par le
@@ -151,6 +151,7 @@
 <script>
 (function () {
   "use strict";
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
   var API = '/api/v1/webos/public';
   var Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
   var el = function (id) { return document.getElementById(id); };
@@ -192,7 +193,7 @@
     var vv = mk('span', 'v', String(num(v)));
     if (tendance === 'up' || tendance === 'down') {
       var t = mk('span', 'tr ' + tendance, tendance === 'up' ? '▲' : '▼');
-      t.title = tendance === 'up' ? "plus qu'un jour normal à cette heure" : "moins qu'un jour normal à cette heure";
+      t.title = tendance === 'up' ? T("cumul.tendance.plus", "plus qu'un jour normal à cette heure") : T("cumul.tendance.moins", "moins qu'un jour normal à cette heure");
       vv.appendChild(t);
     }
     k.appendChild(mk('span', 'l', l)); k.appendChild(vv);
@@ -207,17 +208,17 @@
   // avec la MÊME grille que « Qui frappe ? » : un seul entête, une seule fonte.
   function couchePosture(corps) {
     return jget(API + '/cardlets/waf').then(function (d) {
-      if (!d) { msgVide(corps, 'Pare-feu injoignable.'); return; }
+      if (!d) { msgVide(corps, T("cumul.pf.injoignable", "Pare-feu injoignable.")); return; }
       var m = {};
       (d.metrics || []).forEach(function (x) { m[x.id] = x.value; });
       var org = (d.content && d.content.title) || '';   // drapeaux des origines
       vide(corps);
       corps.appendChild(kpis(
-        kpi(m.bans, 'bannis', m.bans > 0, 'Adresses actuellement bannies par le pare-feu.'),
-        kpi(m.jour, 'menaces / j', m.jour > 0, 'Menaces repoussées sur les dernières 24 h.', d.trend_jour || 'flat'),
-        kpi(m.surfaces, 'surfaces', false, 'Surfaces exposées surveillées.'),
-        kpi(m.detections, 'détections', false, 'Détections cumulées du pare-feu.')));
-      if (org) corps.appendChild(mk('div', 'sous', 'Origines · ' + org));
+        kpi(m.bans, T("cumul.pf.bannis", "bannis"), m.bans > 0, T("cumul.pf.bannis.t", "Adresses actuellement bannies par le pare-feu.")),
+        kpi(m.jour, T("cumul.pf.menaces", "menaces / j"), m.jour > 0, T("cumul.pf.menaces.t", "Menaces repoussées sur les dernières 24 h."), d.trend_jour || 'flat'),
+        kpi(m.surfaces, T("cumul.pf.surfaces", "surfaces"), false, T("cumul.pf.surfaces.t", "Surfaces exposées surveillées.")),
+        kpi(m.detections, T("cumul.pf.detections", "détections"), false, T("cumul.pf.detections.t", "Détections cumulées du pare-feu."))));
+      if (org) corps.appendChild(mk('div', 'sous', T("cumul.pf.origines", "Origines · {o}", {o: org})));
       var ips = d.recent || [];
       if (ips.length) {
         var lst = mk('div', 'iplist');
@@ -235,10 +236,10 @@
   // ── COUCHE 3 : ANALYSE — empreintes de workflow des campagnes (#1243) ──────
   function coucheAnalyse(corps) {
     return jget(API + '/waf/qui-frappe').then(function (d) {
-      if (!d || !d.ok) { msgVide(corps, 'Aucune analyse.'); return; }
+      if (!d || !d.ok) { msgVide(corps, T("cumul.an.aucune", "Aucune analyse.")); return; }
       var camps = (d.campagnes || []).filter(function (c) { return (c.sequence || []).length; }).slice(0, 3);
-      if (!camps.length) { msgVide(corps, "Pas encore d'empreinte."); return; }
-      vide(corps).appendChild(mk('div', 'titre', 'Empreintes de workflow'));
+      if (!camps.length) { msgVide(corps, T("cumul.an.pas_empreinte", "Pas encore d'empreinte.")); return; }
+      vide(corps).appendChild(mk('div', 'titre', T("cumul.an.titre", "Empreintes de workflow")));
       camps.forEach(function (c) {
         // UNE LIGNE par campagne : la séquence déborde à l'horizontale, sans pavé.
         var l = mk('div', 'anl1');
@@ -258,21 +259,21 @@
   // ── COUCHE 2 : QUI FRAPPE ? (caractérisation) ─────────────────────────────
   function coucheQuiFrappe(corps) {
     return jget(API + '/waf/qui-frappe').then(function (d) {
-      if (!d || !d.ok) { msgVide(corps, 'Aucune corrélation.'); return; }
+      if (!d || !d.ok) { msgVide(corps, T("cumul.qf.aucune", "Aucune corrélation.")); return; }
       var camps = d.campagnes || [];
       var maxS = camps.reduce(function (a, c) { return Math.max(a, c.sondes || 0); }, 1);
       vide(corps);
       corps.appendChild(kpis(
-        kpi(d.attaquants, 'attaquants', false, 'Adresses distinctes qui ont frappé.'),
-        kpi(d.campagnes_total, 'campagnes', false, 'Campagnes corrélées par empreinte de workflow.'),
-        kpi(d.haute_valeur, 'haute valeur', true, 'Cibles sensibles visées (clés, secrets, administration).')));
-      if (!camps.length) { corps.appendChild(mk('div', 'vide', 'Aucune campagne corrélée.')); return; }
-      corps.appendChild(mk('div', 'titre', 'Top campagnes'));
+        kpi(d.attaquants, T("cumul.qf.attaquants", "attaquants"), false, T("cumul.qf.attaquants.t", "Adresses distinctes qui ont frappé.")),
+        kpi(d.campagnes_total, T("cumul.qf.campagnes", "campagnes"), false, T("cumul.qf.campagnes.t", "Campagnes corrélées par empreinte de workflow.")),
+        kpi(d.haute_valeur, T("cumul.qf.haute_valeur", "haute valeur"), true, T("cumul.qf.haute_valeur.t", "Cibles sensibles visées (clés, secrets, administration)."))));
+      if (!camps.length) { corps.appendChild(mk('div', 'vide', T("cumul.qf.aucune_campagne", "Aucune campagne corrélée."))); return; }
+      corps.appendChild(mk('div', 'titre', T("cumul.qf.top", "Top campagnes")));
       var box = mk('div', 'camps');
       camps.slice(0, 3).forEach(function (c) {
         var w = Math.max(4, Math.round((c.sondes || 0) / maxS * 100)), hv = c.haute_valeur || 0;
         var r = mk('div', 'camp');
-        r.title = (c.outil ? c.outil + ' · ' : '') + c.attaquants + ' IP · ' + c.sondes + ' sondes' + (hv ? ' · ' + hv + ' haute valeur' : '');
+        r.title = (c.outil ? c.outil + ' · ' : '') + c.attaquants + ' IP · ' + T("cumul.qf.sondes", "{n} sondes", {n: c.sondes}) + (hv ? ' · ' + T("cumul.qf.hv", "{n} haute valeur", {n: hv}) : '');
         r.appendChild(mk('span', 'sig', c.signature));
         var bar = mk('span', 'bar'), i = mk('i'); i.style.width = w + '%'; bar.appendChild(i); r.appendChild(bar);
         r.appendChild(mk('span', 'nb', (c.attaquants || 0) + ' IP'));
@@ -302,7 +303,7 @@
         var t = mk('div', 'modtete');
         t.appendChild(mk('span', 'modic', icon)); t.appendChild(mk('b', null, label)); t.appendChild(mk('span', 'modn', String(l.length)));
         corps.appendChild(t);
-        if (!l.length) { corps.appendChild(mk('div', 'vide', 'vide')); return; }
+        if (!l.length) { corps.appendChild(mk('div', 'vide', T("cumul.mod.vide", "vide"))); return; }
         var lst = mk('div', 'modlist');
         l.slice(0, 4).forEach(function (x) { var i = mk('div', 'modit', String(nomItem(x))); i.title = String(nomItem(x)); lst.appendChild(i); });
         corps.appendChild(lst);
@@ -337,17 +338,17 @@
     securite: {
       titre: 'Sécurité', icon: '🛡️',
       couches: [
-        { nom: 'Pare-feu', host: SBX_DOMAINE.hote('waf.gk2.secubox.in'), charge: couchePosture },
-        { nom: 'Qui frappe ?', host: SBX_DOMAINE.hote('waf.gk2.secubox.in'), charge: coucheQuiFrappe },
-        { nom: 'Analyse', host: SBX_DOMAINE.hote('waf.gk2.secubox.in'), charge: coucheAnalyse },
-        { nom: 'Renseignement', host: SBX_DOMAINE.hote('waf.gk2.secubox.in'), charge: coucheEmbed('/cardlets/actor.html') }
+        { cle: 'pare_feu', nom: 'Pare-feu', host: SBX_DOMAINE.hote('waf.gk2.secubox.in'), charge: couchePosture },
+        { cle: 'qui_frappe', nom: 'Qui frappe ?', host: SBX_DOMAINE.hote('waf.gk2.secubox.in'), charge: coucheQuiFrappe },
+        { cle: 'analyse', nom: 'Analyse', host: SBX_DOMAINE.hote('waf.gk2.secubox.in'), charge: coucheAnalyse },
+        { cle: 'renseignement', nom: 'Renseignement', host: SBX_DOMAINE.hote('waf.gk2.secubox.in'), charge: coucheEmbed('/cardlets/actor.html') }
       ]
     },
     // GROUPES « embed » : la couche EST la carte réelle du service, avec SON PROPRE en-tête/titre. On ne surajoute donc PAS d'en-tête cumul.
     contenu: {
       titre: 'Contenu', icon: '📦', embed: true,
       couches: [
-        { nom: 'Dépôt', host: SBX_DOMAINE.hote('depot.gk2.secubox.in'), charge: coucheEmbed('/cardlets/quick.html?svc=depot') },
+        { cle: 'depot', nom: 'Dépôt', host: SBX_DOMAINE.hote('depot.gk2.secubox.in'), charge: coucheEmbed('/cardlets/quick.html?svc=depot') },
         { nom: 'YTSaS', host: SBX_DOMAINE.hote('ytsas.gk2.secubox.in'), charge: coucheEmbed('/cardlets/quick.html?svc=ytsas') },
         { nom: 'Torrent', host: SBX_DOMAINE.hote('torrent.gk2.secubox.in'), charge: coucheEmbed('/cardlets/quick.html?svc=torrent') }
       ]
@@ -357,7 +358,7 @@
       titre: 'Cloud', icon: '☁️', embed: true,
       couches: [
         { nom: 'Cloud', host: SBX_DOMAINE.hote('nc.gk2.secubox.in'), charge: coucheEmbed('/cardlets/quick.html?svc=nextcloud') },
-        { nom: 'Photos', host: SBX_DOMAINE.hote('photoprism.gk2.secubox.in'), charge: coucheEmbed('/cardlets/quick.html?svc=photoprism') },
+        { cle: 'photos', nom: 'Photos', host: SBX_DOMAINE.hote('photoprism.gk2.secubox.in'), charge: coucheEmbed('/cardlets/quick.html?svc=photoprism') },
         { nom: 'Mail', host: SBX_DOMAINE.hote('webmail.gk2.secubox.in'), charge: coucheEmbed('/cardlets/quick.html?svc=mail') }
       ]
     },
@@ -365,7 +366,7 @@
       titre: 'Forums', icon: '💬', embed: true,
       couches: [
         { nom: 'BBS', host: SBX_DOMAINE.hote('bbs.gk2.secubox.in'), charge: coucheEmbed(SBX_DOMAINE.hote('https://bbs.gk2.secubox.in/micro')) },
-        { nom: 'Billets', host: SBX_DOMAINE.hote('billets.gk2.secubox.in'), charge: coucheEmbed(SBX_DOMAINE.hote('https://billets.gk2.secubox.in/micro')) }
+        { cle: 'billets', nom: 'Billets', host: SBX_DOMAINE.hote('billets.gk2.secubox.in'), charge: coucheEmbed(SBX_DOMAINE.hote('https://billets.gk2.secubox.in/micro')) }
       ]
     }
   };
@@ -375,6 +376,8 @@
   el('ic').textContent = G.icon;
   el('grp').textContent = G.titre;
   if (DEMO) el('demo').hidden = false;
+  // Libellés traduits (clés construites : cumul.groupe.<groupe>, cumul.couche.<cle>), après chargement du catalogue.
+  function libelleCouche(c) { return c.cle ? T('cumul.couche.' + c.cle, c.nom) : c.nom; }
   // Mode EMBED : on masque le chrome cumul (en-tête/pied), la carte du service porte le sien.
   if (G.embed) { var _mw = document.getElementById('mw'); if (_mw) _mw.classList.add('embed'); }
 
@@ -387,19 +390,25 @@
   }; }
   function afficheCouche(i){ cur = i; if (couches[i]) couches[i].charge(el('corps')); }
 
+  function demarrer() {
+  if (GROUPES[gid]) el('grp').textContent = T('cumul.groupe.' + gid, G.titre);
   // ── SLICER PARTAGÉ (#1352, SBXSliceBar) ────────────────────────────────────
   // Puces double-bullet (bleu=auto / vert=manuel), libellé de couche, pastille d'HÔTE cliquable (ouvre le service). Rotation auto 8 s,
   // figée au clic, persistée PAR GROUPE (key). PREVIEW au survol pour Sécurité ; coupée en embed (elle rechargerait l'iframe).
   if (window.SBXSliceBar) {
     SBXSliceBar(el('mw'), {
       key: 'cumul:' + gid, autoMs: 8000, pauseOnHover: false, preview: !G.embed,
-      slices: couches.map(function (c) { return { label: c.nom, host: c.host, open: ouvreHote(c.host) }; }),
+      slices: couches.map(function (c) { return { label: libelleCouche(c), host: c.host, open: ouvreHote(c.host) }; }),
       onShow: function (i) { afficheCouche(i); }
     });
   } else { afficheCouche(0); }
 
   // Rafraîchit la couche NATIVE (Sécurité) régulièrement — les couches embed se rafraîchissent elles-mêmes, inutile de recharger leur iframe.
   if (!G.embed) setInterval(function () { if (!document.hidden) afficheCouche(cur); }, 60000);
+  }
+  // i18n.js chargé par le script : la liste des <script src> de la carte est fermée (test_cartes_aurora_2658).
+  new Promise(function (ok) { if (window.sbxI18n) return ok(); var s = document.createElement('script'); s.src = '/shared/i18n.js'; s.onload = s.onerror = function () { ok(); }; document.head.appendChild(s); })
+    .then(function () { return window.sbxI18n && window.sbxI18n.charger("hall/cardlets"); }).catch(function () {}).then(demarrer);
 
   // Rester dans le Hall : le pied ouvre le service de la couche, EMBARQUÉ, par son hôte (ouvre-hote, indépendant d'un id de service enregistré) — pas de navigation top.
   document.addEventListener('click', function (ev) {

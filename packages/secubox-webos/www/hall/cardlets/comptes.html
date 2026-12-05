@@ -89,23 +89,23 @@
 <div class="cadre"><div class="app">
   <header class="tete">
     <div class="marque"><span class="pic" aria-hidden="true">🗝️</span>
-      <div><h1>Mes comptes</h1><small>Ouverts avec ta session du Hall</small></div></div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-    <div class="droite"><span id="qui" title="Ton pseudo SBX OS">—</span></div>
+      <div><h1 data-i18n="comptes.titre">Mes comptes</h1><small data-i18n="comptes.sous_titre">Ouverts avec ta session du Hall</small></div></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="comptes.chargement">Chargement…</span>
+    <div class="droite"><span id="qui" title="Ton pseudo SBX OS" data-i18n-attr="title:comptes.pseudo.t">—</span></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle, liens inertes</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="comptes.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle, liens inertes</div>
+  <div class="info" id="session" hidden><span data-i18n="comptes.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="comptes.se_connecter">Se connecter</a></div>
 
-  <section class="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" title="Nombre de comptes affichés : ceux liés à ton identité, plus les services ouverts par OIDC."><span class="l">Comptes</span><span class="v" id="tN">—</span><span class="s">affichés</span></div>
-    <div class="tuile ok" title="Comptes qui s’ouvrent avec ta session du Hall, sans mot de passe."><span class="l">Sans mot de passe</span><span class="v" id="tPassif">—</span><span class="s">ouverts d’office</span></div>
+  <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:comptes.aria.indicateurs">
+    <div class="tuile cy" title="Nombre de comptes affichés : ceux liés à ton identité, plus les services ouverts par OIDC." data-i18n-attr="title:comptes.tuile.comptes.t"><span class="l" data-i18n="comptes.tuile.comptes">Comptes</span><span class="v" id="tN">—</span><span class="s" data-i18n="comptes.tuile.affiches">affichés</span></div>
+    <div class="tuile ok" title="Comptes qui s’ouvrent avec ta session du Hall, sans mot de passe." data-i18n-attr="title:comptes.tuile.passif.t"><span class="l" data-i18n="comptes.tuile.passif">Sans mot de passe</span><span class="v" id="tPassif">—</span><span class="s" data-i18n="comptes.tuile.ouverts">ouverts d’office</span></div>
   </section>
 
-  <div class="pan"><h3>Comptes liés <i>GET /api/v1/sbxid/moi</i></h3>
-    <div class="liste" id="liste"><div class="vide">Lecture…</div></div>
+  <div class="pan"><h3><span data-i18n="comptes.lies">Comptes liés</span> <i>GET /api/v1/sbxid/moi</i></h3>
+    <div class="liste" id="liste"><div class="vide" data-i18n="comptes.lecture">Lecture…</div></div>
     <div class="retour note" id="retour" role="status" hidden></div>
   </div>
-  <div class="pied">Ouverts avec votre session du Hall · <a href="/identite/" target="_top">Mon identité</a></div>
+  <div class="pied"><span data-i18n="comptes.pied">Ouverts avec votre session du Hall</span> · <a href="/identite/" target="_top" data-i18n="comptes.mon_identite">Mon identité</a></div>
 </div></div>
 <script src="../sonde.js"></script>
 <script>
@@ -117,6 +117,7 @@
   if(Q.get('embed')) document.documentElement.classList.add('emb');
   try{ if(window.top !== window) document.documentElement.classList.add('dans'); }catch(e){ document.documentElement.classList.add('dans'); }
   var $ = function(id){ return document.getElementById(id); };
+  var T = function(k, fr, v){ return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function(m, x){ return v && x in v ? v[x] : m; }); };
   function el(tag, cls, texte){ var e = document.createElement(tag); if(cls) e.className = cls; if(texte != null) e.textContent = texte; return e; }
   function vide(n){ while(n.firstChild) n.removeChild(n.firstChild); return n; }
   function nb(x){ x = Number(x); return isFinite(x) ? x : 0; }
@@ -149,10 +150,10 @@
     if (lien){ d.appendChild(document.createTextNode(' ')); var a = el('a', null, lien); a.href = '/identite/'; a.target = '_top'; d.appendChild(a); }
     vide($('liste')).appendChild(d);
   }
-  function inerte(ev){ ev.preventDefault(); $('retour').hidden = false; $('retour').textContent = 'Démonstration : lien inerte, rien n’est ouvert.'; annoncer(); }
+  function inerte(ev){ ev.preventDefault(); $('retour').hidden = false; $('retour').textContent = T("comptes.inerte", "Démonstration : lien inerte, rien n’est ouvert."); annoncer(); }
 
   function rend(m){
-    if (!m.identite){ tuiles(null, null); pastille('neutre', 'SANS IDENTITÉ'); $('qui').textContent = '—'; vides("Pas d'identité SBX OS pour cette session.", 'Ouvrir mon identité'); return; }
+    if (!m.identite){ tuiles(null, null); pastille('neutre', T("comptes.pastille.sans_identite", "SANS IDENTITÉ")); $('qui').textContent = '—'; vides(T("comptes.sans_identite", "Pas d'identité SBX OS pour cette session."), T("comptes.ouvrir_identite", "Ouvrir mon identité")); return; }
     $('qui').textContent = m.identite.pseudo;
     var liens = (m.liens || []).filter(function(l){ return SVC[l.app]; });
     // un seul lien par service : le nom « réel » avant un compte d'appareil sbx-…
@@ -163,7 +164,7 @@
     Object.keys(OIDC).forEach(function(app){
       if (!vu[app]) liens.push({app: app, app_handle: m.identite.pseudo, oidc: true});
     });
-    if (!liens.length){ tuiles(0, 0); pastille('neutre', 'AUCUN COMPTE'); vides("Aucun compte lié pour l'instant. L'administration de la box peut vous en ouvrir (courriel, Nextcloud, PeerTube)."); return; }
+    if (!liens.length){ tuiles(0, 0); pastille('neutre', T("comptes.pastille.aucun", "AUCUN COMPTE")); vides(T("comptes.aucun", "Aucun compte lié pour l'instant. L'administration de la box peut vous en ouvrir (courriel, Nextcloud, PeerTube).")); return; }
     var box = vide($('liste')), passifs = 0;
     liens.forEach(function(l){
       var s = SVC[l.app] || OIDC[l.app], a = el('a', 'cpt');
@@ -171,14 +172,14 @@
       a.target = '_blank'; a.rel = 'noopener';
       if (s.passif) passifs++;
       a.appendChild(el('span', 'ic', s.ic));
-      var t = el('span'); t.appendChild(el('span', 'n', s.nom)); t.appendChild(el('span', 'id', l.app_handle)); a.appendChild(t);
-      a.appendChild(el('span', 'go' + (s.passif ? ' passif' : ''), s.passif ? "ouvert d'office ↗" : 'ouvrir ↗'));
-      a.title = l.oidc ? 'Ouvert avec votre session du Hall, sans mot de passe ; le compte se crée à la première connexion'
-                       : (s.passif ? 'Ouvert avec votre session du Hall, sans mot de passe' : ('Identifiant ' + l.app_handle + ' · ' + s.aide));
+      var t = el('span'); t.appendChild(el('span', 'n', T("comptes.svc." + l.app, s.nom))); t.appendChild(el('span', 'id', l.app_handle)); a.appendChild(t);
+      a.appendChild(el('span', 'go' + (s.passif ? ' passif' : ''), s.passif ? T("comptes.ouvert_office", "ouvert d'office ↗") : T("comptes.ouvrir", "ouvrir ↗")));
+      a.title = l.oidc ? T("comptes.title.oidc", "Ouvert avec votre session du Hall, sans mot de passe ; le compte se crée à la première connexion")
+                       : (s.passif ? T("comptes.title.passif", "Ouvert avec votre session du Hall, sans mot de passe") : T("comptes.title.identifiant", "Identifiant {id} · {aide}", {id: l.app_handle, aide: T("comptes.aide." + l.app, s.aide)}));
       if (DEMO) a.addEventListener('click', inerte);
       box.appendChild(a);
     });
-    tuiles(liens.length, passifs); pastille('', 'À JOUR');
+    tuiles(liens.length, passifs); pastille('', T("comptes.pastille.a_jour", "À JOUR"));
   }
 
   var jeton = 0;
@@ -194,13 +195,16 @@
       .then(function(r){ if (r.status === 401 || r.status === 403) return {refus:true}; return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function(m){
         if (mon !== jeton) return;
-        if (m.refus){ tuiles(null, null); pastille('neutre', 'SESSION REQUISE'); $('session').hidden = false; vides('Aucune mesure : session requise.'); }
+        if (m.refus){ tuiles(null, null); pastille('neutre', T("comptes.pastille.session", "SESSION REQUISE")); $('session').hidden = false; vides(T("comptes.session", "Aucune mesure : session requise.")); }
         else rend(m);
         annoncer();
       })
-      .catch(function(){ if (mon !== jeton) return; tuiles(null, null); pastille('hors', 'HORS LIGNE'); vides('Identité injoignable pour le moment.'); annoncer(); });
+      .catch(function(){ if (mon !== jeton) return; tuiles(null, null); pastille('hors', T("comptes.pastille.hors_ligne", "HORS LIGNE")); vides(T("comptes.injoignable", "Identité injoignable pour le moment.")); annoncer(); });
   }
-  charge();
+  // traduction (#4360) : /shared/i18n.js chargé sans balise <script src> (contrat des cartes : liste de scripts fixe) ;
+  // sans i18n.js (ou sans réponse sous 3 s), la carte reste en français.
+  new Promise(function (ok) { try { var si = document.createElement('script'); si.src = '/shared/i18n.js'; si.onload = si.onerror = function () { ok(); }; document.head.appendChild(si); setTimeout(ok, 3000); } catch (e) { ok(); } })
+    .then(function () { return window.sbxI18n ? window.sbxI18n.charger("hall/cardlets") : null; }).then(charge, charge);
 })();
 </script>
 </body>

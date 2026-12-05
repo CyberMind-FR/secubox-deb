@@ -43,7 +43,7 @@ def sans_commentaires(s):
 def test_carte_aurora_autonome_sans_dialogue_natif_ni_html_construit(nom):
     s = SRC[nom]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in s and "Aurora" in s
-    assert [x for x in re.findall(r'<script src="([^"]+)"', s) if x != "/shared/dernier-releve.js"] == SCRIPTS[nom]
+    assert [x for x in re.findall(r'<script src="([^"]+)"', s) if x not in ("/shared/dernier-releve.js", "/shared/i18n.js")] == SCRIPTS[nom]
     assert "<link" not in s                                          # ni spicy.css ni slicebar.css : la page est autonome
     assert "--fond:#060d1b" in s and "container-type:inline-size" in s and "container-name:a" in s
     assert "data-theme" not in s and "prefers-color-scheme" not in s    # thème unique sombre
@@ -160,7 +160,7 @@ def test_relais_meme_liste_close_meme_fragment_et_aucune_page_construite():
     s = RELAIS
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in s and "--fond:#060d1b" in s
     assert "data-theme" not in s and "prefers-color-scheme" not in s
-    assert [x for x in re.findall(r'<script src="([^"]+)"', s) if x != "/shared/dernier-releve.js"] == ["/api/v1/webos/public/hotes.js", "domaine.js"]
+    assert [x for x in re.findall(r'<script src="([^"]+)"', s) if x not in ("/shared/dernier-releve.js", "/shared/i18n.js")] == ["/api/v1/webos/public/hotes.js", "domaine.js"]
     for interdit in INTERDITS:
         assert interdit not in s, interdit
     assert "var RETOURS = SBX_DOMAINE.retours;" in s and "RETOURS.indexOf(origine) < 0" in s

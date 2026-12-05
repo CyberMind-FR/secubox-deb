@@ -25,6 +25,7 @@
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Renseignement — Actor Intelligence</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="../slicebar.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -223,53 +224,53 @@
 <div class="cadre"><div class="app mw" id="mw">
   <header class="tete h">
     <div class="marque"><span class="pic ic" aria-hidden="true">🧠</span>
-      <div class="tt"><b>Actor Intelligence</b><small>qui agit, comment, contre quoi, dans la durée</small></div></div>
-    <span class="actif neutre mode" id="etat" aria-live="polite">Chargement…</span>
+      <div class="tt"><b>Actor Intelligence</b><small data-i18n="actor.sous_titre">qui agit, comment, contre quoi, dans la durée</small></div></div>
+    <span class="actif neutre mode" id="etat" aria-live="polite" data-i18n="actor.chargement">Chargement…</span>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="actor.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
+  <div class="info" id="session" hidden><span data-i18n="actor.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="actor.se_connecter">Se connecter</a></div>
   <div class="vue">
     <div class="dsec actif" id="d-vue">
-      <div class="sec-t"><span class="nb">1</span>Vue d'ensemble</div>
+      <div class="sec-t"><span class="nb">1</span><span data-i18n="actor.sec.vue">Vue d'ensemble</span></div>
       <div class="slice">
         <div class="tiles">
-          <div class="tile crit" title="Acteurs dont le score de menace est d’au moins 70 (score calculé par la page, comme l’administration)."><span class="ti">🚨</span><div><div class="tv" id="t-crit">—</div><div class="tl">acteurs critiques</div></div></div>
-          <div class="tile susp" title="Acteurs dont le score est de 45 à 69."><span class="ti">⚠️</span><div><div class="tv" id="t-susp">—</div><div class="tl">acteurs suspects</div></div></div>
-          <div class="tile obs" title="Acteurs dont le score est sous 45."><span class="ti">👁️</span><div><div class="tv" id="t-obs">—</div><div class="tl">acteurs observés</div></div></div>
+          <div class="tile crit" title="Acteurs dont le score de menace est d’au moins 70 (score calculé par la page, comme l’administration)." data-i18n-attr="title:actor.t.crit.t"><span class="ti">🚨</span><div><div class="tv" id="t-crit">—</div><div class="tl" data-i18n="actor.t.crit">acteurs critiques</div></div></div>
+          <div class="tile susp" title="Acteurs dont le score est de 45 à 69." data-i18n-attr="title:actor.t.susp.t"><span class="ti">⚠️</span><div><div class="tv" id="t-susp">—</div><div class="tl" data-i18n="actor.t.susp">acteurs suspects</div></div></div>
+          <div class="tile obs" title="Acteurs dont le score est sous 45." data-i18n-attr="title:actor.t.obs.t"><span class="ti">👁️</span><div><div class="tv" id="t-obs">—</div><div class="tl" data-i18n="actor.t.obs">acteurs observés</div></div></div>
         </div>
-        <div class="carte"><svg id="carte" viewBox="0 0 120 60" role="img" aria-label="Pays d'origine des événements"><g id="terre"></g><g id="bulles"></g></svg>
+        <div class="carte"><svg id="carte" viewBox="0 0 120 60" role="img" aria-label="Pays d'origine des événements" data-i18n-attr="aria-label:actor.carte.aria"><g id="terre"></g><g id="bulles"></g></svg>
           <div class="pays" id="pays"></div></div>
         <div class="kpis">
-          <div class="kpi cy" title="Acteurs corrélés par le moteur."><div class="v" id="k-actors">—</div><div class="l">acteurs</div></div>
-          <div class="kpi gr" title="Campagnes (groupes d’acteurs qui agissent ensemble)."><div class="v" id="k-camp">—</div><div class="l">campagnes</div></div>
-          <div class="kpi up" title="Événements des dernières 24 h."><div class="v" id="k-ev">—</div><div class="l">évén. / j</div></div>
-          <div class="kpi hot" title="Événements bloqués sur les dernières 24 h."><div class="v" id="k-block">—</div><div class="l">bloqués / j</div></div>
+          <div class="kpi cy" title="Acteurs corrélés par le moteur." data-i18n-attr="title:actor.k.acteurs.t"><div class="v" id="k-actors">—</div><div class="l" data-i18n="actor.k.acteurs">acteurs</div></div>
+          <div class="kpi gr" title="Campagnes (groupes d’acteurs qui agissent ensemble)." data-i18n-attr="title:actor.k.camp.t"><div class="v" id="k-camp">—</div><div class="l" data-i18n="actor.k.camp">campagnes</div></div>
+          <div class="kpi up" title="Événements des dernières 24 h." data-i18n-attr="title:actor.k.ev.t"><div class="v" id="k-ev">—</div><div class="l" data-i18n="actor.k.ev">évén. / j</div></div>
+          <div class="kpi hot" title="Événements bloqués sur les dernières 24 h." data-i18n-attr="title:actor.k.block.t"><div class="v" id="k-block">—</div><div class="l" data-i18n="actor.k.block">bloqués / j</div></div>
         </div>
-        <div class="sec-t"><span class="nb">2</span>Score comportemental</div>
+        <div class="sec-t"><span class="nb">2</span><span data-i18n="actor.sec.score">Score comportemental</span></div>
         <div class="bandes" id="bandes"></div>
       </div>
     </div>
     <div class="dsec" id="d-even">
-      <div class="sec-t"><span class="nb">3</span>Derniers événements</div>
+      <div class="sec-t"><span class="nb">3</span><span data-i18n="actor.sec.even">Derniers événements</span></div>
       <div class="slice defile" id="even"></div>
     </div>
     <div class="dsec" id="d-acteurs">
-      <div class="sec-t"><span class="nb">4</span>Acteurs corrélés</div>
+      <div class="sec-t"><span class="nb">4</span><span data-i18n="actor.sec.acteurs">Acteurs corrélés</span></div>
       <div class="slice" id="list"></div>
     </div>
     <div class="dsec" id="d-profil">
-      <div class="sec-t"><span class="nb">5</span>Fiche d'un acteur</div>
-      <div class="slice" id="profile"><div class="vide">Sélectionne un acteur (couche Acteurs).</div></div>
+      <div class="sec-t"><span class="nb">5</span><span data-i18n="actor.sec.fiche">Fiche d'un acteur</span></div>
+      <div class="slice" id="profile"><div class="vide" data-i18n="actor.vide.profil">Sélectionne un acteur (couche Acteurs).</div></div>
     </div>
     <div class="dsec" id="d-defense">
-      <div class="sec-t"><span class="nb">6</span>Réponse graduée — réversible</div>
+      <div class="sec-t"><span class="nb">6</span><span data-i18n="actor.sec.defense">Réponse graduée — réversible</span></div>
       <div class="slice">
         <div class="crans" id="crans"></div>
         <div class="twocol">
-          <div class="box" title="Leurres actifs (honeypots) rapportés par le moteur."><div class="l">Leurres actifs</div><div class="big" id="honey" style="color:var(--orange)">—</div></div>
-          <div class="box" title="Posture globale rapportée par le moteur, sur 100."><div class="l">Posture globale</div><div class="big" id="glob" style="color:var(--vert)">—</div></div>
+          <div class="box" title="Leurres actifs (honeypots) rapportés par le moteur." data-i18n-attr="title:actor.leurres.t"><div class="l" data-i18n="actor.leurres">Leurres actifs</div><div class="big" id="honey" style="color:var(--orange)">—</div></div>
+          <div class="box" title="Posture globale rapportée par le moteur, sur 100." data-i18n-attr="title:actor.posture.t"><div class="l" data-i18n="actor.posture">Posture globale</div><div class="big" id="glob" style="color:var(--vert)">—</div></div>
         </div>
-        <div class="note">Le moteur <b>propose</b>, il n'applique rien lui-même (shadow). Toute action porte durée, raison, preuve et retour arrière. Aucun « hack back ». « Continuité de campagne probable », jamais « même personne ».</div>
+        <div class="note"><span data-i18n="actor.note.propose1">Le moteur</span> <b data-i18n="actor.note.propose2">propose</b><span data-i18n="actor.note.propose3">, il n'applique rien lui-même (shadow). Toute action porte durée, raison, preuve et retour arrière. Aucun « hack back ». « Continuité de campagne probable », jamais « même personne ».</span></div>
       </div>
     </div>
   </div>
@@ -279,7 +280,9 @@
 <script src="../sonde.js"></script>
 <script src="../slicebar.js"></script>
 <script>
-(function(){
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
+function actorDemarre(){
   "use strict";
   var ONGLET_NOM = 'actor';
   // Variantes d'affichage : ?embed=1 (encadrée par une autre page) et iframe du Hall.
@@ -306,6 +309,7 @@
   function jget(u){return fetch(u,{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
   function ajoute(p){for(var i=1;i<arguments.length;i++){var c=arguments[i];if(c!=null)p.appendChild(typeof c==='string'?document.createTextNode(c):c);}return p;}
   function vidoir(texte){return mk('div','vide',texte);}
+  function nomPalier(p){return T("actor.palier." + PALIERS.indexOf(p), p.nom);}
 
   // Échelle de score ramenée à la priorité 0..100 d'actord.
   var PALIERS=[
@@ -365,10 +369,10 @@
       var x=(c[1]+180)/3,y=(90-c[0])/3,r=1.2+2.6*Math.sqrt(num(p.n)/max);
       var bu=sv('circle',{'class':'bulle',cx:x.toFixed(1),cy:y.toFixed(1),r:r.toFixed(1)});
       var t=sv('title',{});t.textContent=String(p.code)+' : '+num(p.n);bu.appendChild(t);b.appendChild(bu);});
-    var z=vide(el('pays'));z.appendChild(mk('h4',null,'Top pays'));
+    var z=vide(el('pays'));z.appendChild(mk('h4',null,T("actor.top_pays", "Top pays")));
     if(pays.length)pays.slice(0,5).forEach(function(p){
       var d=mk('div');d.appendChild(mk('span','fl',drapeau(p.code)));d.appendChild(document.createTextNode(String(p.code).toUpperCase()));d.appendChild(mk('b',null,String(num(p.n))));z.appendChild(d);});
-    else{var d=mk('div',null,'pas encore de pays');d.style.color='var(--faible)';z.appendChild(d);}
+    else{var d=mk('div',null,T("actor.vide.pays", "pas encore de pays"));d.style.color='var(--faible)';z.appendChild(d);}
   }
   function rendVue(){
     if(ACTS.sansSession){return;}
@@ -379,7 +383,7 @@
     el('t-crit').textContent=crit;el('t-susp').textContent=susp;el('t-obs').textContent=obs;
     var max=Math.max.apply(null,par.concat([1])),box=vide(el('bandes'));
     PALIERS.forEach(function(p,i){
-      var r=mk('div','bande'),bar=mk('span','bar'),fill=mk('i'),nm=mk('span','nm',p.nom);
+      var r=mk('div','bande'),bar=mk('span','bar'),fill=mk('i'),nm=mk('span','nm',nomPalier(p));
       fill.style.width=Math.round(par[i]*100/max)+'%';fill.style.background=p.c;nm.style.color=p.c;bar.appendChild(fill);
       ajoute(r,mk('span','pl',p.de+'–'+p.a),bar,nm,mk('span','n',String(par[i])));box.appendChild(r);});
   }
@@ -387,9 +391,9 @@
   function heureLocale(e){var ts=num(e.ts);if(!ts)return e.heure||'';try{return new Date(ts*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});}catch(x){return e.heure||'';}}
   function rendEven(){
     var box=vide(el('even')),r=(APERCU&&APERCU.recents)||[];
-    if(!r.length){box.appendChild(vidoir(ACTS.sansSession?'Ouvre une session pour voir les événements.':'Aucun événement récent.'));return;}
+    if(!r.length){box.appendChild(vidoir(ACTS.sansSession?T("actor.vide.even_session", "Ouvre une session pour voir les événements."):T("actor.vide.even", "Aucun événement récent.")));return;}
     var t=mk('table','ev'),h=mk('tr');
-    ['Heure','Acteur','Événement','Module','Score'].forEach(function(x){h.appendChild(mk('th',null,x));});
+    [T("actor.col.heure", "Heure"),T("actor.col.acteur", "Acteur"),T("actor.col.evenement", "Événement"),T("actor.col.module", "Module"),T("actor.col.score", "Score")].forEach(function(x){h.appendChild(mk('th',null,x));});
     t.appendChild(mk('thead')).appendChild(h);
     var tb=mk('tbody');
     r.forEach(function(e){var p=palier(e.score),tr=mk('tr'),sc=mk('td','sc',e.score==null?'—':String(num(e.score)));
@@ -399,7 +403,7 @@
   }
   function rendList(){
     var box=vide(el('list'));
-    if(!ACTS.length){box.appendChild(vidoir('😴 Aucun acteur corrélé — le moteur observe le trafic (shadow).'));return;}
+    if(!ACTS.length){box.appendChild(vidoir(T("actor.vide.acteurs", "😴 Aucun acteur corrélé — le moteur observe le trafic (shadow).")));return;}
     ACTS.slice().sort(function(x,y){return score(y)-score(x);}).slice(0,12).forEach(function(a){
       var p=palier(score(a)),src=a.src||{};
       var d=mk('div','actor'+(a.id===CUR?' on':''));d.setAttribute('role','button');d.tabIndex=0;
@@ -407,9 +411,9 @@
       var nm=mk('div','nm2');nm.appendChild(mk('b',null,String(a.id)));
       var tg=mk('div','tg');
       (a.tags||[]).forEach(function(t){tg.appendChild(mk('span','tag '+String(t[1]||'').replace(/[^a-z0-9_-]/gi,''),String(t[0])));});
-      tg.appendChild(mk('span','cnt',num(src.ips)+' IP · '+num(src.countries)+' pays'+(num(a.bans)?' · '+num(a.bans)+' bans':'')));
+      tg.appendChild(mk('span','cnt',T("actor.cnt", "{ips} IP · {pays} pays", {ips:num(src.ips),pays:num(src.countries)})+(num(a.bans)?' · '+T("actor.cnt_bans", "{n} bans", {n:num(a.bans)}):'')));
       nm.appendChild(tg);
-      var badge=mk('span','badge',p.nom);badge.style.background=p.c;
+      var badge=mk('span','badge',nomPalier(p));badge.style.background=p.c;
       ajoute(d,ring,nm,badge);
       function choisit(){CUR=a.id;rendList();rendProfile();annoncer();}
       d.addEventListener('click',choisit);
@@ -418,51 +422,52 @@
     });
   }
   function courbe(h){
-    h=(h||[]).map(num);if(h.length!==24)return [vidoir('Pas d’activité sur 24 h.')];
+    h=(h||[]).map(num);if(h.length!==24)return [vidoir(T("actor.vide.activite", "Pas d’activité sur 24 h."))];
     var m=Math.max.apply(null,h.concat([1])),pts=h.map(function(v,i){return (i*100/23).toFixed(1)+','+(30-v*28/m).toFixed(1);}).join(' ');
-    var s=sv('svg',{'class':'actv',viewBox:'0 0 100 30',preserveAspectRatio:'none',role:'img','aria-label':'Activité sur 24 heures'});
+    var s=sv('svg',{'class':'actv',viewBox:'0 0 100 30',preserveAspectRatio:'none',role:'img','aria-label':T("actor.activite.aria", "Activité sur 24 heures")});
     s.appendChild(sv('polygon',{'class':'aire',points:'0,30 '+pts+' 100,30'}));
-    var ax=mk('div','actv-axe');ax.appendChild(mk('span',null,'−24 h'));ax.appendChild(mk('span',null,'−12 h'));ax.appendChild(mk('span',null,'maintenant'));
+    var ax=mk('div','actv-axe');ax.appendChild(mk('span',null,'−24 h'));ax.appendChild(mk('span',null,'−12 h'));ax.appendChild(mk('span',null,T("actor.maintenant", "maintenant")));
     return [s,ax];
   }
   function iconeTech(n){n=String(n).toLowerCase();
     if(/sql|inject|xss/.test(n))return '🛡️';if(/scan|probe|recon/.test(n))return '🔎';if(/ssh|auth|brute|login/.test(n))return '🔑';
     if(/lfi|path|travers|file/.test(n))return '📁';if(/honey/.test(n))return '🍯';if(/outil|agent|ua/.test(n))return '🕵️';return '🔹';}
-  function fait(z,k,v){var d=mk('div');d.appendChild(mk('span',null,k));d.appendChild(mk('b',null,v==null||v===''?'—':String(v)));z.appendChild(d);}
+  var FAITS={'Première détection':'premiere','Dernière activité':'derniere','Adresses IP':'ips','Pays':'pays','Cibles visées':'cibles','Sanctions':'sanctions','Mode':'mode','Sanctions déjà posées':'sanctions_posees'};
+  function fait(z,k,v){var d=mk('div');d.appendChild(mk('span',null,FAITS[k]?T("actor.fait." + FAITS[k], k):k));d.appendChild(mk('b',null,v==null||v===''?'—':String(v)));z.appendChild(d);}
   function titreSec(t){var s=mk('div','sec-t',t);s.style.marginTop='4px';return s;}
   function rendProfile(){
     var a=ACTS.filter(function(x){return x.id===CUR;})[0],z=vide(el('profile'));
-    if(!a){z.appendChild(vidoir('Sélectionne un acteur (couche Acteurs).'));return;}
+    if(!a){z.appendChild(vidoir(T("actor.vide.profil", "Sélectionne un acteur (couche Acteurs).")));return;}
     var v=a.vec||{},p=palier(score(a)),src=a.src||{};
     var fh=mk('div','fh');fh.appendChild(mk('b',null,String(a.id)));
-    var bd=mk('span','badge',p.nom);bd.style.background=p.c;fh.appendChild(bd);
-    var sc=mk('span','sc','Score ');var sb=mk('b',null,String(score(a)));sb.style.color=p.c;sc.appendChild(sb);fh.appendChild(sc);
+    var bd=mk('span','badge',nomPalier(p));bd.style.background=p.c;fh.appendChild(bd);
+    var sc=mk('span','sc',T("actor.score", "Score "));var sb=mk('b',null,String(score(a)));sb.style.color=p.c;sc.appendChild(sb);fh.appendChild(sc);
     z.appendChild(fh);
     var on=mk('div','onglets');on.setAttribute('role','group');
     [['vue','Vue'],['tech','Techniques'],['rep','Réponse']].forEach(function(o){
-      var b=mk('button',ONGLET===o[0]?'on':'',o[1]);b.type='button';b.setAttribute('data-o',o[0]);b.setAttribute('aria-pressed',String(ONGLET===o[0]));on.appendChild(b);});
+      var b=mk('button',ONGLET===o[0]?'on':'',T("actor.onglet." + o[0], o[1]));b.type='button';b.setAttribute('data-o',o[0]);b.setAttribute('aria-pressed',String(ONGLET===o[0]));on.appendChild(b);});
     z.appendChild(on);
     if(ONGLET==='vue'){
       var f=mk('div','faits');
       fait(f,'Première détection',a.first);fait(f,'Dernière activité',a.last);fait(f,'Adresses IP',src.ips==null?null:num(src.ips));fait(f,'Pays',src.countries==null?null:num(src.countries));
       fait(f,'Cibles visées',a.nb_cibles==null?null:num(a.nb_cibles));fait(f,'Sanctions',a.bans==null?null:num(a.bans));
-      z.appendChild(f);z.appendChild(titreSec('Activité (24 h)'));
+      z.appendChild(f);z.appendChild(titreSec(T("actor.titre.activite", "Activité (24 h)")));
       courbe(APERCU&&APERCU.activite_acteurs&&APERCU.activite_acteurs[a.id]).forEach(function(n){z.appendChild(n);});
       if(a.hyp&&a.hyp[0]){var hy=mk('div','hyp');hy.appendChild(mk('span','p',(num(a.hyp[0][1])*100).toFixed(0)+'%'));hy.appendChild(document.createTextNode(' '+String(a.hyp[0][0])));z.appendChild(hy);}
       var bars=mk('div');
       VECORD.forEach(function(k){var val=num(v[k]),hot=(k==="automation"||k==="intent"||k==="severity")&&val>=70,L=VECLBL[k];
         var r=mk('div','row'+(hot?' hot':'')),bar=mk('span','bar'),i=mk('i');i.style.width=Math.max(0,Math.min(100,val))+'%';bar.appendChild(i);
-        ajoute(r,mk('span','e',L[0]),mk('span','nm',L[1]),bar,mk('span','n',v[k]==null?'—':String(val)));bars.appendChild(r);});
+        ajoute(r,mk('span','e',L[0]),mk('span','nm',T("actor.vec." + k, L[1])),bar,mk('span','n',v[k]==null?'—':String(val)));bars.appendChild(r);});
       z.appendChild(bars);
     }else if(ONGLET==='tech'){
       var tl=(APERCU&&APERCU.techniques&&APERCU.techniques[a.id])||[];
-      z.appendChild(titreSec('Techniques observées'));
+      z.appendChild(titreSec(T("actor.titre.techniques", "Techniques observées")));
       if(tl.length){var g=mk('div','techs');tl.forEach(function(x){var t=mk('div','tech');ajoute(t,mk('span','ti2',iconeTech(x.nom)),mk('span','nm3',String(x.nom)),mk('b',null,String(num(x.n))));g.appendChild(t);});z.appendChild(g);}
-      else z.appendChild(vidoir('Pas de technique relevée dans les derniers événements.'));
+      else z.appendChild(vidoir(T("actor.vide.techniques", "Pas de technique relevée dans les derniers événements.")));
     }else{
-      z.appendChild(titreSec('Réponse'));
-      var f2=mk('div','faits');fait(f2,'Mode','shadow · propose');fait(f2,'Sanctions déjà posées',a.bans==null?null:num(a.bans));z.appendChild(f2);
-      z.appendChild(mk('div','note','Les blocages viennent du WAF (ban temporaire par adresse). Le ban automatique piloté par ce moteur n’agit que sur des adresses déjà sanctionnées au moins deux fois, avec un plafond horaire.'));
+      z.appendChild(titreSec(T("actor.titre.reponse", "Réponse")));
+      var f2=mk('div','faits');fait(f2,'Mode',T("actor.mode_shadow", "shadow · propose"));fait(f2,'Sanctions déjà posées',a.bans==null?null:num(a.bans));z.appendChild(f2);
+      z.appendChild(mk('div','note',T("actor.note.reponse", "Les blocages viennent du WAF (ban temporaire par adresse). Le ban automatique piloté par ce moteur n’agit que sur des adresses déjà sanctionnées au moins deux fois, avec un plafond horaire.")));
     }
   }
   el('profile').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button[data-o]');if(!b)return;ONGLET=b.getAttribute('data-o');rendProfile();annoncer();});
@@ -474,8 +479,8 @@
     CRANS.forEach(function(c,i){
       var n=i===0?null:(PAR_NIVEAU?num(PAR_NIVEAU[cle[i]]):0),on=i===0||n>0;
       var d=mk('div','cran'+(on?' on':''));d.appendChild(mk('span','ci',c[0]));
-      var t=mk('div');t.appendChild(mk('b',null,c[1]));t.appendChild(mk('small',null,c[2]));d.appendChild(t);
-      if(i===0)d.appendChild(mk('span','etat','● actif'));else if(n>0)d.appendChild(mk('span','etat','● '+n+' acteur'+(n>1?'s':'')));
+      var t=mk('div');t.appendChild(mk('b',null,T("actor.cran." + cle[i], c[1])));t.appendChild(mk('small',null,T("actor.cran." + cle[i] + ".d", c[2])));d.appendChild(t);
+      if(i===0)d.appendChild(mk('span','etat',T("actor.cran.actif", "● actif")));else if(n>0)d.appendChild(mk('span','etat',n>1?T("actor.cran.n_acteurs", "● {n} acteurs", {n:n}):T("actor.cran.un_acteur", "● {n} acteur", {n:n})));
       box.appendChild(d);});
   }
 
@@ -507,10 +512,10 @@
     }
     // Liste des acteurs et aperçu demandent une session ; sans elle, les compteurs seuls. On ne les appelle pas à vide : sonde.js fermerait tout « actor ».
     Promise.all([jget('/api/v1/actor/stats'),sessionOk().then(function(ok){return ok?Promise.all([jget('/api/v1/actor/actors'),aperçu(),jget('/api/v1/actor/mesures')]):null;})]).then(function(r){
-      if(!r[0]){pastille('hors','MOTEUR INJOIGNABLE');vide(el('list')).appendChild(vidoir('Moteur Actor Intelligence en démarrage ou injoignable — il reconstruit son graphe après une mise à jour (jusqu’à quelques minutes) ; nouvel essai automatique.'));annoncer();return;}
+      if(!r[0]){pastille('hors',T("actor.etat.injoignable", "MOTEUR INJOIGNABLE"));vide(el('list')).appendChild(vidoir(T("actor.vide.injoignable", "Moteur Actor Intelligence en démarrage ou injoignable — il reconstruit son graphe après une mise à jour (jusqu’à quelques minutes) ; nouvel essai automatique.")));annoncer();return;}
       rendKPIs(r[0]);
       if(r[1]===null){ACTS=[];ACTS.sansSession=true;APERCU=null;el('session').hidden=false;
-        vide(el('bandes')).appendChild(vidoir('Ouvre une session pour voir le détail des acteurs.'));
+        vide(el('bandes')).appendChild(vidoir(T("actor.vide.session", "Ouvre une session pour voir le détail des acteurs.")));
         ['t-crit','t-susp','t-obs'].forEach(function(i){el(i).textContent='—';});
       }else{el('session').hidden=true;ACTS=r[1][0]||[];APERCU=r[1][1];PAR_NIVEAU=(r[1][2]&&r[1][2].par_niveau)||null;}
       rendCrans();
@@ -531,9 +536,10 @@
   if(embarquee){ montre(0); }
   else if(window.SBXSliceBar){
     SBXSliceBar(el('slbar'),{autoMs:9000,onShow:montre,
-      slices:[{label:'🧭 Vue d’ensemble'},{label:'📜 Événements'},{label:'🎭 Acteurs'},{label:'🕵️ Fiche'},{label:'🛡️ Réponse'}]});
+      slices:[{label:'🧭 Vue d’ensemble'},{label:'📜 Événements'},{label:'🎭 Acteurs'},{label:'🕵️ Fiche'},{label:'🛡️ Réponse'}].map(function(s,i){return {label:T("actor.slice." + i, s.label)};})});
   }else{ montre(0); }
-})();
+}
+(window.sbxI18n ? window.sbxI18n.charger("hall/cardlets").catch(function(){}) : Promise.resolve()).then(actorDemarre);
 </script>
 </body>
 </html>

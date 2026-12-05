@@ -28,6 +28,7 @@
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PeerTube — vue micro</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -115,34 +116,36 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9.2 5 2.8-5 2.8z"/></svg>
-      <div><h1>PeerTube</h1><small>Les vidéos de la plateforme souveraine</small></div>
+      <div><h1>PeerTube</h1><small data-i18n="peertube.sous_titre">Les vidéos de la plateforme souveraine</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Lecture…</span>
-    <span class="actif neutre" id="veille" hidden>💤 EN VEILLE</span>
-    <div class="droite"><span id="n"></span><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="peertube.lecture">Lecture…</span>
+    <span class="actif neutre" id="veille" hidden data-i18n="peertube.veille">💤 EN VEILLE</span>
+    <div class="droite"><span id="n"></span><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="peertube.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune vidéo réelle, lecture inerte</div>
+  <div class="demo" id="demo" hidden data-i18n="peertube.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune vidéo réelle, lecture inerte</div>
 
-  <section class="tuiles" id="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" title="Nombre d'éléments de la vue choisie annoncés par PeerTube (total de l'API), pas seulement ceux affichés."><span class="l">Éléments</span><span class="v" id="tNb">—</span><span class="s" id="tNbS">dans la vue</span></div>
-    <div class="tuile cy" title="Vue choisie : récentes, populaires, catégories, chaînes ou playlists."><span class="l">Vue</span><span class="v long" id="tVue">—</span><span class="s">lecture du catalogue</span></div>
-    <div class="tuile cy" id="cLecture" title="Vidéo actuellement lue dans le lecteur de la carte."><span class="l">En lecture</span><span class="v long" id="tLecture">—</span><span class="s">lecteur PeerTube</span></div>
-    <div class="tuile cy" id="cVeille" title="PeerTube est en démarrage à la demande : endormi, la carte ne le réveille pas d'elle-même."><span class="l">Service</span><span class="v long" id="tService">—</span><span class="s">cycle de vie (profil)</span></div>
+  <section class="tuiles" id="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:peertube.indicateurs">
+    <div class="tuile cy" title="Nombre d'éléments de la vue choisie annoncés par PeerTube (total de l'API), pas seulement ceux affichés." data-i18n-attr="title:peertube.k.nb.t"><span class="l" data-i18n="peertube.k.nb">Éléments</span><span class="v" id="tNb">—</span><span class="s" id="tNbS" data-i18n="peertube.k.nb.s">dans la vue</span></div>
+    <div class="tuile cy" title="Vue choisie : récentes, populaires, catégories, chaînes ou playlists." data-i18n-attr="title:peertube.k.vue.t"><span class="l" data-i18n="peertube.k.vue">Vue</span><span class="v long" id="tVue">—</span><span class="s" data-i18n="peertube.k.vue.s">lecture du catalogue</span></div>
+    <div class="tuile cy" id="cLecture" title="Vidéo actuellement lue dans le lecteur de la carte." data-i18n-attr="title:peertube.k.lecture.t"><span class="l" data-i18n="peertube.k.lecture">En lecture</span><span class="v long" id="tLecture">—</span><span class="s" data-i18n="peertube.k.lecture.s">lecteur PeerTube</span></div>
+    <div class="tuile cy" id="cVeille" title="PeerTube est en démarrage à la demande : endormi, la carte ne le réveille pas d'elle-même." data-i18n-attr="title:peertube.k.service.t"><span class="l" data-i18n="peertube.k.service">Service</span><span class="v long" id="tService">—</span><span class="s" data-i18n="peertube.k.service.s">cycle de vie (profil)</span></div>
   </section>
 
-  <div class="pan"><h3>Catalogue <i>GET /pt/api/v1/videos (relais de même origine)</i></h3>
-    <div class="onglets" role="tablist" aria-label="Vue du catalogue" id="onglets"></div>
+  <div class="pan"><h3><span data-i18n="peertube.catalogue">Catalogue</span> <i>GET /pt/api/v1/videos <span data-i18n="peertube.catalogue.relais">(relais de même origine)</span></i></h3>
+    <div class="onglets" role="tablist" aria-label="Vue du catalogue" data-i18n-attr="aria-label:peertube.onglets" id="onglets"></div>
     <div class="une" id="une" style="margin-top:10px"></div>
     <div class="top" id="top"></div>
     <div class="retour" id="retour" role="status" hidden></div>
-    <button class="pied" id="pied" type="button" title="Ouvrir dans le viewer"><span id="pied-t">vidéos</span><span id="rang"></span></button>
+    <button class="pied" id="pied" type="button" title="Ouvrir dans le viewer" data-i18n-attr="title:peertube.pied.t"><span id="pied-t">vidéos</span><span id="rang"></span></button>
   </div>
 </div></div>
 <script src="/api/v1/webos/public/hotes.js"></script>
 <script src="../domaine.js"></script>
 <script src="../sonde.js"></script>
 <script>
-(function () {
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
+function peertubeDemarre() {
   "use strict";
   var Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
   if (Q.get('embed')) document.body.classList.add('emb');
@@ -164,6 +167,7 @@
     { k:'chaines',    lab:'📺 Chaînes',    url:'/pt/api/v1/video-channels?count=18&sort=-createdAt',       kind:'channel' },
     { k:'playlists',  lab:'🎞️ Playlists',  url:'/pt/api/v1/video-playlists?count=18&sort=-updatedAt',      kind:'playlist' }
   ];
+  function labVue(V) { return T("peertube.vue." + V.k, V.lab); }
   var CLE_VUE = 'sbx.peertube.vue';
   var vue = 0;                  // index de la vue courante
   var cats = null, catIdx = 0;  // {id:nom} des catégories + rotation interne
@@ -188,7 +192,7 @@
   function refletVeille() {
     var dort = onDemande() && sleepState === 'asleep';
     el('veille').hidden = !dort;
-    el('tService').textContent = !profilLu ? '—' : (dort ? 'en veille' : (onDemande() ? 'éveillé' : 'permanent'));
+    el('tService').textContent = !profilLu ? '—' : (dort ? T("peertube.service.veille", "en veille") : (onDemande() ? T("peertube.service.eveille", "éveillé") : T("peertube.service.permanent", "permanent")));
     el('cVeille').className = 'tuile ' + (!profilLu ? 'nul' : dort ? 'att' : 'ok');
   }
   function rafraichitProfil() {
@@ -221,7 +225,7 @@
     var u = el('une'); u.textContent = '';
     var img = nouveau('img'); img.id = 'une-img'; img.alt = '';
     var dur = nouveau('span', 'dur'); dur.id = 'une-dur';
-    var lire = nouveau('button', 'lire'); lire.id = 'lire'; lire.type = 'button'; lire.title = 'Lire ici'; lire.setAttribute('aria-label', 'Lire');
+    var lire = nouveau('button', 'lire'); lire.id = 'lire'; lire.type = 'button'; lire.title = T("peertube.lire_ici", "Lire ici"); lire.setAttribute('aria-label', T("peertube.lire", "Lire"));
     lire.appendChild(nouveau('span', null, '▶'));
     var voile = nouveau('span', 'voile'), t = nouveau('span', 't'); t.id = 'une-t'; voile.appendChild(t);
     u.appendChild(img); u.appendChild(dur); u.appendChild(lire); u.appendChild(voile);
@@ -229,7 +233,7 @@
 
   function tuiles() {
     var V = VUES[vue];
-    el('tVue').textContent = V.lab;
+    el('tVue').textContent = labVue(V);
     var v = joue ? vids[i % (vids.length || 1)] : null;
     el('tLecture').textContent = v ? (v.name || '—') : '—';
     el('cLecture').className = 'tuile ' + (v ? 'ok' : 'cy');
@@ -244,9 +248,9 @@
       img.onerror = function () { this.style.display = 'none'; };
     } else { img.style.display = 'none'; }
     titreUne(v.name || '—');
-    el('une-dur').textContent = v._playlist ? '≡ liste' : v._channel ? '📺 chaîne' : mmss(v.duration);
+    el('une-dur').textContent = v._playlist ? T("peertube.dur.liste", "≡ liste") : v._channel ? T("peertube.dur.chaine", "📺 chaîne") : mmss(v.duration);
     el('rang').textContent = ((i % vids.length) + 1) + '/' + vids.length;
-    el('pied-t').textContent = (v.channel && v.channel.displayName) || 'vidéos';
+    el('pied-t').textContent = (v.channel && v.channel.displayName) || T("peertube.unite.videos", "vidéos");
 
     var suite = [], k;
     for (k = 1; k <= 8 && k < vids.length; k++) suite.push({ v: vids[(i + k) % vids.length], idx: (i + 1 + k - 1) % vids.length });
@@ -275,7 +279,7 @@
       var bt = top.children[k], w = suite[k].v, sr = vign(w), img2 = bt.firstChild;
       bt.dataset.i = suite[k].idx;
       bt.title = w.name || '';
-      bt.setAttribute('aria-label', w.name || 'Vidéo');
+      bt.setAttribute('aria-label', w.name || T("peertube.video", "Vidéo"));
       // On ne REASSIGNE la src que si elle change : sinon on rechargerait la
       // meme image pour rien, et c'est justement le rechargement qui clignote.
       if (sr && img2.getAttribute('src') !== sr) img2.src = sr;
@@ -297,11 +301,11 @@
     // UNE LISTE OU UNE CHAÎNE N'EST PAS UNE VIDÉO : on n'embarque pas un lecteur,
     // on ouvre PeerTube pour parcourir (catalogue complet dans le Hall).
     if (v._browse) {
-      if (DEMO) { retour('Démonstration : ouverture inerte, aucun service réel.'); return; }
+      if (DEMO) { retour(T("peertube.demo.ouverture", "Démonstration : ouverture inerte, aucun service réel.")); return; }
       if (parent !== window) { try { parent.postMessage({ sbx: 'ouvre', id: 'peertube' }, '*'); } catch (e) {} }
       return;
     }
-    if (DEMO) { retour('Démonstration : lecture inerte, aucun flux n’est demandé.'); return; }
+    if (DEMO) { retour(T("peertube.demo.lecture", "Démonstration : lecture inerte, aucun flux n’est demandé.")); return; }
     i = n; joue = true;
     // LE LECTEUR RESTE SUR SON ORIGINE, ET C'EST UNE CORRECTION (#1276).
     // Relaye sous /pt/, il demandait ses propres ressources a la RACINE du
@@ -330,9 +334,9 @@
     var cadre = document.createElement('iframe');
     cadre.id = 'cadre-pt'; cadre.src = u; cadre.setAttribute('allow', 'autoplay; fullscreen'); cadre.setAttribute('allowfullscreen', '');
     cadre.title = v.name || 'PeerTube';
-    var zoom = nouveau('button', 'zoom', '⤢'); zoom.id = 'zoom'; zoom.type = 'button'; zoom.title = 'Agrandir'; zoom.setAttribute('aria-label', 'Agrandir');
+    var zoom = nouveau('button', 'zoom', '⤢'); zoom.id = 'zoom'; zoom.type = 'button'; zoom.title = T("peertube.agrandir", "Agrandir"); zoom.setAttribute('aria-label', T("peertube.agrandir", "Agrandir"));
     z.appendChild(cadre); z.appendChild(zoom);
-    pastille('', 'EN LECTURE'); tuiles();
+    pastille('', T("peertube.etat.lecture", "EN LECTURE")); tuiles();
     annonce(v, true);
     bat(v);
     // ON NE S'ANNONCE PLUS (#1324). C'ETAIT CE QUI TUAIT LE LECTEUR.
@@ -410,7 +414,7 @@
     if (battement) { clearInterval(battement); battement = null; }
     oublie();
     vitrine();
-    if (vids.length) pastille('', 'PRÊT');
+    if (vids.length) pastille('', T("peertube.etat.pret", "PRÊT"));
     tuiles();
   }
 
@@ -437,7 +441,7 @@
   // pour naviguer le catalogue, les chaines, la recherche.
   el('pied').addEventListener('click', function (e) {
     e.preventDefault();
-    if (DEMO) { retour('Démonstration : ouverture inerte, aucun service réel.'); return; }
+    if (DEMO) { retour(T("peertube.demo.ouverture", "Démonstration : ouverture inerte, aucun service réel.")); return; }
     if (parent === window) return;
     try { parent.postMessage({ sbx: 'ouvre', id: 'peertube' }, '*'); } catch (x) {}
   });
@@ -616,10 +620,10 @@
   // carrousel. `_browse` = un clic ouvre PeerTube (pas un lecteur embarqué).
   function mapPlaylist(p) {
     return {
-      name: p.displayName || p.name || 'Liste',
+      name: p.displayName || p.name || T("peertube.liste", "Liste"),
       thumbnailPath: p.thumbnailPath || '',
       duration: 0, uuid: p.uuid, _playlist: true, _browse: true,
-      channel: { displayName: (p.videosLength != null ? (p.videosLength + ' vidéos') : 'Playlist') }
+      channel: { displayName: (p.videosLength != null ? T("peertube.n_videos", "{n} vidéos", {n: p.videosLength}) : 'Playlist') }
     };
   }
   function mapChannel(c) {
@@ -627,10 +631,10 @@
            || (c.avatars && c.avatars[0] && c.avatars[0].path)
            || (c.avatar && c.avatar.path) || '';
     return {
-      name: c.displayName || c.name || 'Chaîne',
+      name: c.displayName || c.name || T("peertube.chaine", "Chaîne"),
       thumbnailPath: img,
       duration: 0, uuid: c.name, _channel: true, _browse: true,
-      channel: { displayName: (c.followersCount != null ? (c.followersCount + ' abonnés') : 'Chaîne') }
+      channel: { displayName: (c.followersCount != null ? T("peertube.n_abonnes", "{n} abonnés", {n: c.followersCount}) : T("peertube.chaine", "Chaîne")) }
     };
   }
 
@@ -657,7 +661,7 @@
   function chargeCategorie() {
     function pick() {
       var ids = Object.keys(cats || {});
-      if (!ids.length) { vids = []; titreUne('Pas de catégorie'); return; }
+      if (!ids.length) { vids = []; titreUne(T("peertube.vide.categorie", "Pas de catégorie")); return; }
       catIdx = ((catIdx % ids.length) + ids.length) % ids.length;
       var id = ids[catIdx], nom = cats[id];
       // Le genre courant s'affiche dans le libellé de la pastille de la vue.
@@ -668,8 +672,8 @@
           vids = (d && d.data) || [];
           surveilleBarre(nom);
           if (!vids.length) { catIdx++; if (catIdx < Object.keys(cats).length) return pick();
-            titreUne('Catégorie vide'); return; }
-          afficheListe(d && d.total, 'vidéos');
+            titreUne(T("peertube.vide.categorie_vide", "Catégorie vide")); return; }
+          afficheListe(d && d.total, T("peertube.unite.videos", "vidéos"));
         })
         .catch(function () { injoignable(); });
     }
@@ -679,11 +683,11 @@
       .catch(function () { injoignable(); });
   }
 
-  function injoignable() { titreUne('PeerTube injoignable'); pastille('hors', 'HORS LIGNE'); }
+  function injoignable() { titreUne(T("peertube.injoignable", "PeerTube injoignable")); pastille('hors', T("peertube.etat.hors", "HORS LIGNE")); }
   function afficheListe(total, unite) {
-    pastille('', 'PRÊT');
+    pastille('', T("peertube.etat.pret", "PRÊT"));
     el('tNb').textContent = total != null ? String(total) : String(vids.length);
-    el('tNbS').textContent = unite + (total != null && total > vids.length ? ' (' + vids.length + ' affichées)' : '');
+    el('tNbS').textContent = unite + (total != null && total > vids.length ? ' ' + T("peertube.affichees", "({n} affichées)", {n: vids.length}) : '');
     i = 0; montre();
     annoncer();
   }
@@ -694,7 +698,7 @@
     // on conserve le dernier cache. Un clic opérateur (actif === true) passe.
     if (actif !== true && onDemande() && (sleepState === 'asleep' || document.hidden)) {
       refletVeille();
-      if (!vids.length) { titreUne('PeerTube en veille — cliquez pour réveiller'); pastille('neutre', 'EN VEILLE'); }
+      if (!vids.length) { titreUne(T("peertube.veille.titre", "PeerTube en veille — cliquez pour réveiller")); pastille('neutre', T("peertube.etat.veille", "EN VEILLE")); }
       return;
     }
     chargeReel();
@@ -713,13 +717,13 @@
         var data = (d && d.data) || [];
         vids = (V.kind === 'playlist') ? data.map(mapPlaylist)
              : (V.kind === 'channel')  ? data.map(mapChannel) : data;
-        var unite = V.kind === 'playlist' ? 'listes' : V.kind === 'channel' ? 'chaînes' : 'vidéos';
+        var unite = V.kind === 'playlist' ? T("peertube.unite.listes", "listes") : V.kind === 'channel' ? T("peertube.unite.chaines", "chaînes") : T("peertube.unite.videos", "vidéos");
         surveilleBarre(d && d.total ? d.total + ' ' + unite : '');
         if (!d) { injoignable(); return; }
         if (!vids.length) {
-          titreUne((V.kind === 'playlist') ? 'Aucune liste'
-            : (V.kind === 'channel') ? 'Aucune chaîne' : 'Aucune vidéo');
-          pastille('neutre', 'AUCUN ÉLÉMENT'); el('tNb').textContent = '0';
+          titreUne((V.kind === 'playlist') ? T("peertube.vide.listes", "Aucune liste")
+            : (V.kind === 'channel') ? T("peertube.vide.chaines", "Aucune chaîne") : T("peertube.vide.videos", "Aucune vidéo"));
+          pastille('neutre', T("peertube.etat.aucun", "AUCUN ÉLÉMENT")); el('tNb').textContent = '0';
           return;
         }
         afficheListe(d.total, unite);
@@ -744,13 +748,13 @@
     charge(actif);
   }
   VUES.forEach(function (v, k) {
-    var b = nouveau('button', 'onglet', v.lab); b.type = 'button'; b.setAttribute('role', 'tab');
+    var b = nouveau('button', 'onglet', labVue(v)); b.type = 'button'; b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', 'false');
     // Clic opérateur = actif (réveil autorisé).
-    b.onclick = function () { b.textContent = v.lab; appliqueVue(k, true); };
+    b.onclick = function () { b.textContent = labVue(v); appliqueVue(k, true); };
     el('onglets').appendChild(b);
   });
-  el('rafraichir').onclick = function () { el('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR'); charge(true); };
+  el('rafraichir').onclick = function () { el('maj').textContent = T("peertube.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())}); charge(true); };
 
   // ── POP-IN HELPER : survol d'une vignette → titre + chaîne + conseil (DOM, jamais de balisage venu des données). ─────
   (function () {
@@ -772,12 +776,12 @@
     function infoDe(idx) {
       var v = vids[idx]; if (!v) return null;
       var ch = (v.channel && v.channel.displayName) || 'PeerTube';
-      var adv = v._playlist ? 'Liste de lecture — un clic ouvre PeerTube pour la parcourir.'
-        : v._channel ? 'Chaîne — un clic ouvre PeerTube sur ses vidéos.'
-        : 'Un clic lit ici (lecteur souverain PeerTube) ; ⤢ agrandit dans le viewer.';
+      var adv = v._playlist ? T("peertube.pop.liste", "Liste de lecture — un clic ouvre PeerTube pour la parcourir.")
+        : v._channel ? T("peertube.pop.chaine", "Chaîne — un clic ouvre PeerTube sur ses vidéos.")
+        : T("peertube.pop.video", "Un clic lit ici (lecteur souverain PeerTube) ; ⤢ agrandit dans le viewer.");
       var meta = v._browse ? ch : (ch + (v.duration ? (' · ' + mmss(v.duration)) : '')
-        + (v.views != null ? (' · ' + v.views + ' vues') : ''));
-      return { titre: v.name || 'Vidéo', meta: meta, adv: adv };
+        + (v.views != null ? (' · ' + T("peertube.n_vues", "{n} vues", {n: v.views})) : ''));
+      return { titre: v.name || T("peertube.video", "Vidéo"), meta: meta, adv: adv };
     }
     document.addEventListener('mouseover', function (e) {
       var b = e.target.closest && e.target.closest('.top button[data-i]');
@@ -803,7 +807,7 @@
   try { memo = parseInt(localStorage.getItem(CLE_VUE), 10); } catch (e) {}
   if (!(memo >= 0 && memo < VUES.length)) memo = 0;
   if (DEMO) el('demo').hidden = false;
-  el('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+  el('maj').textContent = T("peertube.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
   refletVeille();
   appliqueVue(memo, false);
   setInterval(function () { if (!enPause && !joue && vids.length) { i++; montre(); } }, 7000);
@@ -818,15 +822,16 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && !DEMO) { rafraichitProfil(); charge(false); }
   });
-})();
+}
+(window.sbxI18n ? window.sbxI18n.charger("hall/cardlets").catch(function(){}) : Promise.resolve()).then(peertubeDemarre);
 </script>
 
 <script src="../aide.js"></script>
 <script>window.SBXAide&&SBXAide({zones:function(){return [
-  {el:document.querySelector('.tete'),label:'En-tête — PeerTube et le nombre de vidéos'},
-  {el:document.getElementById('une'),label:'À la une — vidéo mise en avant (▶ la lit dans le viewer)'},
-  {el:document.getElementById('top'),label:'Suivantes — les vidéos de la vue choisie'},
-  {el:document.getElementById('pied'),label:'Pied — ouvrir dans le viewer'}
+  {el:document.querySelector('.tete'),label:T("peertube.aide.tete", "En-tête — PeerTube et le nombre de vidéos")},
+  {el:document.getElementById('une'),label:T("peertube.aide.une", "À la une — vidéo mise en avant (▶ la lit dans le viewer)")},
+  {el:document.getElementById('top'),label:T("peertube.aide.top", "Suivantes — les vidéos de la vue choisie")},
+  {el:document.getElementById('pied'),label:T("peertube.aide.pied", "Pied — ouvrir dans le viewer")}
 ].filter(function(z){return z.el;});}});</script>
 </body>
 </html>

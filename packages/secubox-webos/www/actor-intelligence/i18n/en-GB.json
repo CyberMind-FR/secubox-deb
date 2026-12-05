@@ -1,0 +1,7 @@
+{
+ "etape.BASELINE": "Learn normal behaviour per device or service.",
+ "geo.note": "Country inferred from the address (local GeoLite2 database), circle at the country's centre — a VPN, relay or cloud skews the real origin. Raw events over {n} samples.",
+ "pan.chaine": "Adaptive detection and defence chain",
+ "tuile.analyses": "Analysed events",
+ "tuile.robots.t": "Requests from recognised bots (known families) over the sampling period. Context, not a verdict."
+}

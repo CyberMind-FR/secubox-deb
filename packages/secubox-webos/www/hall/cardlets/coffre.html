@@ -22,6 +22,7 @@
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coffre</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f;
@@ -75,22 +76,22 @@
 <div class="cadre"><div class="app">
   <header class="tete">
     <div class="marque"><span class="pic" aria-hidden="true">🔐</span>
-      <div><h1>Coffre</h1><small>L’état du coffre de la box, en lecture seule</small></div></div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+      <div><h1 data-i18n="coffre.titre">Coffre</h1><small data-i18n="coffre.sous_titre">L’état du coffre de la box, en lecture seule</small></div></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="coffre.chargement">Chargement…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="coffre.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="coffre.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
+  <div class="info" id="session" hidden><span data-i18n="coffre.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="coffre.se_connecter">Se connecter</a></div>
 
-  <section class="tuiles" id="kpis" aria-label="Indicateurs">
-    <div class="tuile cy" title="Nombre de secrets rangés, tous compartiments confondus. Jamais leur valeur."><span class="l">Secrets</span><span class="v" id="k-secrets">—</span><span class="s">tous compartiments</span></div>
-    <div class="tuile cy" title="Nombre de serrures : façons d’ouvrir le coffre (mot de passe d’un administrateur, clés d’appareil)."><span class="l">Serrures</span><span class="v" id="k-serrures">—</span><span class="s">façons d’ouvrir</span></div>
-    <div class="tuile cy" title="Parmi les serrures, celles qui sont des clés d’appareil enrôlées."><span class="l">Clés d'appareil</span><span class="v" id="k-appareils">—</span><span class="s">parmi les serrures</span></div>
-    <div class="tuile" id="kpi-journal" title="Journal du coffre chaîné : « ✓ » et le nombre de lignes s’il est intègre, « ⚠ » et la ligne fautive s’il est altéré."><span class="l">Journal</span><span class="v" id="k-journal">—</span><span class="s">intégrité</span></div>
+  <section class="tuiles" id="kpis" aria-label="Indicateurs" data-i18n-attr="aria-label:coffre.indicateurs">
+    <div class="tuile cy" title="Nombre de secrets rangés, tous compartiments confondus. Jamais leur valeur." data-i18n-attr="title:coffre.k.secrets.t"><span class="l" data-i18n="coffre.k.secrets">Secrets</span><span class="v" id="k-secrets">—</span><span class="s" data-i18n="coffre.k.secrets.s">tous compartiments</span></div>
+    <div class="tuile cy" title="Nombre de serrures : façons d’ouvrir le coffre (mot de passe d’un administrateur, clés d’appareil)." data-i18n-attr="title:coffre.k.serrures.t"><span class="l" data-i18n="coffre.k.serrures">Serrures</span><span class="v" id="k-serrures">—</span><span class="s" data-i18n="coffre.k.serrures.s">façons d’ouvrir</span></div>
+    <div class="tuile cy" title="Parmi les serrures, celles qui sont des clés d’appareil enrôlées." data-i18n-attr="title:coffre.k.appareils.t"><span class="l" data-i18n="coffre.k.appareils">Clés d'appareil</span><span class="v" id="k-appareils">—</span><span class="s" data-i18n="coffre.k.appareils.s">parmi les serrures</span></div>
+    <div class="tuile" id="kpi-journal" title="Journal du coffre chaîné : « ✓ » et le nombre de lignes s’il est intègre, « ⚠ » et la ligne fautive s’il est altéré." data-i18n-attr="title:coffre.k.journal.t"><span class="l" data-i18n="coffre.k.journal">Journal</span><span class="v" id="k-journal">—</span><span class="s" data-i18n="coffre.k.journal.s">intégrité</span></div>
   </section>
 
-  <div class="pan"><h3>État <i>GET /api/v1/vault/etat</i></h3>
-    <p class="note" id="note" role="status" style="margin:0">Lecture de l'état…</p>
+  <div class="pan"><h3><span data-i18n="coffre.etat">État</span> <i>GET /api/v1/vault/etat</i></h3>
+    <p class="note" id="note" role="status" style="margin:0" data-i18n="coffre.lecture">Lecture de l'état…</p>
   </div>
 </div></div>
 <script src="../sonde.js"></script>
@@ -103,6 +104,8 @@
   if(Q.get('embed')) document.documentElement.classList.add('emb');
   try{ if(window.top !== window) document.documentElement.classList.add('dans'); }catch(e){ document.documentElement.classList.add('dans'); }
   var $ = function(id){ return document.getElementById(id); };
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
   function el(tag, cls, texte){ var e = document.createElement(tag); if(cls) e.className = cls; if(texte != null) e.textContent = texte; return e; }
   function vide(n){ while(n.firstChild) n.removeChild(n.firstChild); return n; }
   function nb(x){ x = Number(x); return isFinite(x) ? x : 0; }
@@ -126,13 +129,13 @@
   function rend(e){
     var j = e.journal || {};
     if (!e.initialise){
-      pastille('neutre', 'NON INITIALISÉ'); raz();
-      note("Il naîtra à la prochaine connexion d'un administrateur : son mot de passe de connexion en sera la serrure.");
+      pastille('neutre', T("coffre.etat.non_init", "NON INITIALISÉ")); raz();
+      note(T("coffre.note.non_init", "Il naîtra à la prochaine connexion d'un administrateur : son mot de passe de connexion en sera la serrure."));
       return;
     }
-    if (j.integre === false) pastille('hors', 'JOURNAL ALTÉRÉ');
-    else if (e.ouvert) pastille('att', 'OUVERT · ' + mmss(e.reste_s));
-    else pastille('', 'SCELLÉ');
+    if (j.integre === false) pastille('hors', T("coffre.etat.altere", "JOURNAL ALTÉRÉ"));
+    else if (e.ouvert) pastille('att', T("coffre.etat.ouvert", "OUVERT · {t}", {t: mmss(e.reste_s)}));
+    else pastille('', T("coffre.etat.scelle", "SCELLÉ"));
     var serrures = e.serrures, comps = e.compartiments;
     $('k-secrets').textContent = Array.isArray(comps) ? comps.reduce(function(n, c){ return n + nb(c.secrets); }, 0) : '—';
     $('k-serrures').textContent = Array.isArray(serrures) ? serrures.length : '—';
@@ -140,14 +143,14 @@
     if (j.integre === false){ $('k-journal').textContent = '⚠ l.' + j.ligne_fautive; $('kpi-journal').className = 'tuile ko'; }
     else if (j.lignes != null){ $('k-journal').textContent = '✓ ' + nb(j.lignes); $('kpi-journal').className = 'tuile ok'; }
     else { $('k-journal').textContent = '—'; $('kpi-journal').className = 'tuile'; }
-    if (e.ouvert) note('Ouvert : il se scelle seul après ', el('b', null, mmss(e.reste_s)), ' sans usage.');
-    else note("Scellé : aucun secret n'est lisible. Il s'ouvre à la connexion d'un administrateur (second facteur hors du LAN).");
+    if (e.ouvert) note(T("coffre.note.ouvert1", "Ouvert : il se scelle seul après "), el('b', null, mmss(e.reste_s)), T("coffre.note.ouvert2", " sans usage."));
+    else note(T("coffre.note.scelle", "Scellé : aucun secret n'est lisible. Il s'ouvre à la connexion d'un administrateur (second facteur hors du LAN)."));
   }
 
   var jeton = 0;
   function charge(){
     var mon = ++jeton;
-    $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    $('maj').textContent = T("coffre.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
     $('session').hidden = true;
     if (DEMO){
       $('demo').hidden = false;
@@ -159,8 +162,8 @@
       .then(function(r){
         if (mon !== jeton) return null;
         if (r.status === 401 || r.status === 403){
-          pastille('neutre', 'RÉSERVÉ'); raz(); $('session').hidden = false;
-          note("Aucune mesure : réservé aux administrateurs de la box.");
+          pastille('neutre', T("coffre.etat.reserve", "RÉSERVÉ")); raz(); $('session').hidden = false;
+          note(T("coffre.note.reserve", "Aucune mesure : réservé aux administrateurs de la box."));
           return null;
         }
         if (!r.ok) throw new Error(String(r.status));
@@ -169,11 +172,11 @@
       .then(function(e){ if (e && mon === jeton) rend(e); annoncer(); })
       .catch(function(){
         if (mon !== jeton) return;
-        pastille('hors', 'INJOIGNABLE'); raz();
-        note("Le service du Coffre ne répond pas."); annoncer();
+        pastille('hors', T("coffre.etat.injoignable", "INJOIGNABLE")); raz();
+        note(T("coffre.note.injoignable", "Le service du Coffre ne répond pas.")); annoncer();
       });
   }
-  charge();
+  (window.sbxI18n ? window.sbxI18n.charger("hall/cardlets").catch(function(){}) : Promise.resolve()).then(charge);
   $('rafraichir').onclick = charge;
   setInterval(function(){ if (!document.hidden) charge(); }, 30000);
 })();

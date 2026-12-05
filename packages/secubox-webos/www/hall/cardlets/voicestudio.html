@@ -88,27 +88,27 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
-      <div><h1>Voix</h1><small>Dire un texte, dicter — sur ta box</small></div>
+      <div><h1 data-i18n="voicestudio.titre">Voix</h1><small data-i18n="voicestudio.sous_titre">Dire un texte, dicter — sur ta box</small></div>
     </div>
     <span class="actif neutre" id="etat" aria-live="polite"><i></i><span id="etat-t">…</span></span>
     <div class="droite"><span id="maj">—</span></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, rien n'est synthétisé, enregistré ni envoyé</div>
-  <section class="tuiles" id="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" id="cMoteur" title="État du moteur de voix de la box, tel que le module le déclare."><span class="l">Moteur</span><span class="v long" id="tMoteur">—</span><span class="s">état annoncé</span></div>
-    <div class="tuile cy" title="Nombre de caractères acceptés par une synthèse, selon le module."><span class="l">Texte maximal</span><span class="v" id="tTexte">—</span><span class="s">caractères</span></div>
-    <div class="tuile cy" title="Taille maximale d'un enregistrement à transcrire, selon le module."><span class="l">Audio maximal</span><span class="v" id="tAudio">—</span><span class="s">Mo</span></div>
+  <div class="demo" id="demo" hidden data-i18n="voicestudio.demo">DONNÉES DE DÉMONSTRATION — maquette, rien n'est synthétisé, enregistré ni envoyé</div>
+  <section class="tuiles" id="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:voicestudio.aria.indicateurs">
+    <div class="tuile cy" id="cMoteur" title="État du moteur de voix de la box, tel que le module le déclare." data-i18n-attr="title:voicestudio.tuile.moteur.t"><span class="l" data-i18n="voicestudio.tuile.moteur">Moteur</span><span class="v long" id="tMoteur">—</span><span class="s" data-i18n="voicestudio.tuile.etat_annonce">état annoncé</span></div>
+    <div class="tuile cy" title="Nombre de caractères acceptés par une synthèse, selon le module." data-i18n-attr="title:voicestudio.tuile.texte.t"><span class="l" data-i18n="voicestudio.tuile.texte">Texte maximal</span><span class="v" id="tTexte">—</span><span class="s" data-i18n="voicestudio.tuile.caracteres">caractères</span></div>
+    <div class="tuile cy" title="Taille maximale d'un enregistrement à transcrire, selon le module." data-i18n-attr="title:voicestudio.tuile.audio.t"><span class="l" data-i18n="voicestudio.tuile.audio">Audio maximal</span><span class="v" id="tAudio">—</span><span class="s">Mo</span></div>
   </section>
-  <div class="pan"><h3>Dire un texte <i>POST /api/v1/voicestudio/usager/dire</i></h3>
-    <textarea id="texte" placeholder="Ce que la box doit dire…" maxlength="2000" aria-label="Texte à dire"></textarea>
+  <div class="pan"><h3><span data-i18n="voicestudio.dire_texte">Dire un texte</span> <i>POST /api/v1/voicestudio/usager/dire</i></h3>
+    <textarea id="texte" placeholder="Ce que la box doit dire…" maxlength="2000" aria-label="Texte à dire" data-i18n-attr="placeholder:voicestudio.placeholder;aria-label:voicestudio.aria.texte"></textarea>
     <div class="rang">
-      <button class="btn p" id="b-dire" type="button" disabled>▶ Dire</button>
-      <button class="btn" id="b-mic" type="button">🎤 Dicter</button>
+      <button class="btn p" id="b-dire" type="button" disabled data-i18n="voicestudio.dire">▶ Dire</button>
+      <button class="btn" id="b-mic" type="button" data-i18n="voicestudio.dicter">🎤 Dicter</button>
       <span class="cpt" id="cpt">0</span>
     </div>
     <audio id="audio" controls hidden></audio>
     <div class="res" id="res" hidden></div>
-    <p class="note" id="note" role="status" aria-live="polite">Traité sur votre box : rien ne part dans le nuage.</p>
+    <p class="note" id="note" role="status" aria-live="polite" data-i18n="voicestudio.local">Traité sur votre box : rien ne part dans le nuage.</p>
   </div>
 </div></div>
 <script src="../sonde.js"></script>
@@ -121,6 +121,9 @@
   if(Q.get('embed')) document.body.classList.add('emb');
   try{ if(window.top !== window) document.body.classList.add('dans'); }catch(e){ document.body.classList.add('dans'); }
   var $ = function(id){ return document.getElementById(id); };
+  var T = function(k, fr, v){ return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function(m, x){ return v && x in v ? v[x] : m; }); };
+  var LOCALE = function(){ return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
+  var LOCAL = function(){ return T("voicestudio.local", "Traité sur votre box : rien ne part dans le nuage."); };
   function el(tag, cls, texte){ var e = document.createElement(tag); if(cls) e.className = cls; if(texte != null) e.textContent = texte; return e; }
   /* Texte avec des passages en gras, sans jamais passer par du HTML : parts = ['texte', {b:'gras'}, 'suite']. */
   function gras(cont, parts){
@@ -138,21 +141,21 @@
 
   /* Les classes de l'ancienne carte (ok / dort / ko / vide) gardent leur sens ; l'habillage Aurora les traduit. */
   var PASTILLES = {ok: '', dort: 'att', ko: 'hors', '': 'neutre'};
-  function pastille(classe, texte){ $('etat').className = 'actif ' + PASTILLES[classe]; $('etat-t').textContent = texte; $('cMoteur').className = 'tuile ' + (classe === 'ok' ? 'ok' : classe === 'dort' ? 'att' : classe === 'ko' ? 'hors' : 'cy'); $('tMoteur').textContent = texte; $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR'); annoncer(); }
+  function pastille(classe, texte){ $('etat').className = 'actif ' + PASTILLES[classe]; $('etat-t').textContent = texte; $('cMoteur').className = 'tuile ' + (classe === 'ok' ? 'ok' : classe === 'dort' ? 'att' : classe === 'ko' ? 'hors' : 'cy'); $('tMoteur').textContent = texte; $('maj').textContent = T("voicestudio.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())}); annoncer(); }
   function note(t){ $('note').textContent = t; annoncer(); }
-  var INERTE = 'Démonstration : action inerte, rien n’est synthétisé, enregistré ni envoyé.';
+  var INERTE = function(){ return T("voicestudio.inerte", "Démonstration : action inerte, rien n’est synthétisé, enregistré ni envoyé."); };
 
   /* Les trois états distingués (§ 6.4) + le 502 propre au Hall : la socket du module n'existe pas = module
      absent de CETTE box, ce qui n'est ni une panne ni un droit manquant. */
   function dire_erreur(r, detail){
-    if (r.status === 401 || r.status === 403){ pastille('', 'connexion'); return 'Réservé aux personnes connectées.'; }
-    if (r.status === 502 || r.status === 404){ pastille('', 'absent'); return "VoiceStudio n'est pas installé sur cette box."; }
+    if (r.status === 401 || r.status === 403){ pastille('', T("voicestudio.etat.connexion", "connexion")); return T("voicestudio.reserve", "Réservé aux personnes connectées."); }
+    if (r.status === 502 || r.status === 404){ pastille('', T("voicestudio.etat.absent", "absent")); return T("voicestudio.absent", "VoiceStudio n'est pas installé sur cette box."); }
     /* 503 / 429 / 413 : le module dit POURQUOI (« Mémoire insuffisante pour la synthèse : il faut ≈ 3,7 Go libres, il en reste… ») ;
        un message générique cacherait une cause que l'usager peut comprendre. Le texte du module est inséré en textContent. */
-    if (r.status === 503){ pastille('ko', 'indisponible'); return detail || 'Le moteur est indisponible pour le moment.'; }
-    if (r.status === 429){ return detail || 'Trop de demandes, réessayez dans une minute.'; }
-    if (r.status === 413){ return detail || 'Trop long ou trop volumineux.'; }
-    return 'Erreur ' + r.status + '.';
+    if (r.status === 503){ pastille('ko', T("voicestudio.etat.indisponible", "indisponible")); return detail || T("voicestudio.indisponible", "Le moteur est indisponible pour le moment."); }
+    if (r.status === 429){ return detail || T("voicestudio.trop_demandes", "Trop de demandes, réessayez dans une minute."); }
+    if (r.status === 413){ return detail || T("voicestudio.trop_long", "Trop long ou trop volumineux."); }
+    return T("voicestudio.erreur", "Erreur {code}.", {code: r.status});
   }
   /* Le message de l'API (JSON {detail}), sans jamais faire échouer l'affichage d'une erreur. */
   function avec_detail(r){
@@ -180,17 +183,17 @@
         lim.texte_max = d.limites.texte_max || lim.texte_max; lim.audio_max_mo = d.limites.audio_max_mo || lim.audio_max_mo; compteur();
         $('tTexte').textContent = d.limites.texte_max || '—'; $('tAudio').textContent = d.limites.audio_max_mo || '—';
       }
-      if (d.demarrage){ pastille('dort', 'démarre'); note('Le moteur démarre… quelques secondes.'); }
-      else if (d.reveil_necessaire && d.disponible){ pastille('dort', 'dort'); note('Le moteur dort : le premier appel prend 30 à 60 s.'); }
-      else if (d.disponible){ pastille('ok', 'répond'); note('Traité sur votre box : rien ne part dans le nuage.'); }
-      else { pastille('ko', 'indisponible'); note('Le moteur est indisponible pour le moment.'); }
-    }).catch(function(){ pastille('ko', 'injoignable'); note('Le service de voix ne répond pas.'); });
+      if (d.demarrage){ pastille('dort', T("voicestudio.etat.demarre", "démarre")); note(T("voicestudio.demarre", "Le moteur démarre… quelques secondes.")); }
+      else if (d.reveil_necessaire && d.disponible){ pastille('dort', T("voicestudio.etat.dort", "dort")); note(T("voicestudio.dort", "Le moteur dort : le premier appel prend 30 à 60 s.")); }
+      else if (d.disponible){ pastille('ok', T("voicestudio.etat.repond", "répond")); note(LOCAL()); }
+      else { pastille('ko', T("voicestudio.etat.indisponible", "indisponible")); note(T("voicestudio.indisponible", "Le moteur est indisponible pour le moment.")); }
+    }).catch(function(){ pastille('ko', T("voicestudio.etat.injoignable", "injoignable")); note(T("voicestudio.injoignable", "Le service de voix ne répond pas.")); });
   }
 
   function dire(){
-    if (DEMO){ note(INERTE); return; }
+    if (DEMO){ note(INERTE()); return; }
     var t = $('texte').value.trim(); if (!t) return;
-    $('b-dire').disabled = true; note('Synthèse…');
+    $('b-dire').disabled = true; note(T("voicestudio.synthese", "Synthèse…"));
     api('/dire', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({texte:t, format:'mp3'})})
       .then(function(r){
         if (!r.ok){ return avec_detail(r).then(function(m){ note(m); return null; }); }
@@ -199,52 +202,58 @@
         if (!b) return;
         var a = $('audio'); if (a.dataset.url) URL.revokeObjectURL(a.dataset.url);
         a.dataset.url = URL.createObjectURL(b); a.src = a.dataset.url; a.hidden = false;
-        a.play().catch(function(){}); note('Traité sur votre box : rien ne part dans le nuage.');
-      }).catch(function(){ note('Synthèse impossible.'); })
+        a.play().catch(function(){}); note(LOCAL());
+      }).catch(function(){ note(T("voicestudio.synthese_ko", "Synthèse impossible.")); })
       .then(compteur);
   }
 
   function envoie(blob, nom){
-    if (blob.size > lim.audio_max_mo * 1048576){ note('Audio trop volumineux (max ' + lim.audio_max_mo + ' Mo).'); return; }
+    if (blob.size > lim.audio_max_mo * 1048576){ note(T("voicestudio.audio_trop", "Audio trop volumineux (max {n} Mo).", {n: lim.audio_max_mo})); return; }
     var fd = new FormData(); fd.append('fichier', blob, nom); fd.append('langue', 'fr');
-    note('Transcription…');
+    note(T("voicestudio.transcription", "Transcription…"));
     api('/transcrire', {method:'POST', body: fd}).then(function(r){
       if (!r.ok){ note(dire_erreur(r)); return null; }
       return r.json();
     }).then(function(d){
       if (!d) return;
-      var z = $('res'); z.hidden = false; z.textContent = d.vide ? '(aucune parole détectée)' : d.texte;
-      note('Traité sur votre box : rien ne part dans le nuage.');
-    }).catch(function(){ note('Transcription impossible.'); });
+      var z = $('res'); z.hidden = false; z.textContent = d.vide ? T("voicestudio.aucune_parole", "(aucune parole détectée)") : d.texte;
+      note(LOCAL());
+    }).catch(function(){ note(T("voicestudio.transcription_ko", "Transcription impossible.")); });
   }
 
   function micro(){
     var b = $('b-mic');
-    if (DEMO){ note(INERTE); return; }
+    if (DEMO){ note(INERTE()); return; }
     if (rec){ rec.stop(); return; }
-    if (!navigator.mediaDevices || !window.MediaRecorder){ note("Enregistrement indisponible ici (HTTPS requis)."); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder){ note(T("voicestudio.enreg_indispo", "Enregistrement indisponible ici (HTTPS requis).")); return; }
     navigator.mediaDevices.getUserMedia({audio:true}).then(function(flux){
       morceaux = []; rec = new MediaRecorder(flux);
       rec.ondataavailable = function(e){ if (e.data.size) morceaux.push(e.data); };
       rec.onstop = function(){
         flux.getTracks().forEach(function(t){ t.stop(); });
         var type = rec.mimeType || 'audio/webm'; rec = null;
-        b.classList.remove('enreg'); b.textContent = '🎤 Dicter';
+        b.classList.remove('enreg'); b.textContent = T("voicestudio.dicter", "🎤 Dicter");
         envoie(new Blob(morceaux, {type:type}), 'dictee.' + (type.indexOf('ogg') >= 0 ? 'ogg' : 'webm'));
       };
-      rec.start(); b.classList.add('enreg'); b.textContent = '⏹ Arrêter';
-    }).catch(function(){ note('Micro refusé ou indisponible.'); });
+      rec.start(); b.classList.add('enreg'); b.textContent = T("voicestudio.arreter", "⏹ Arrêter");
+    }).catch(function(){ note(T("voicestudio.micro_ko", "Micro refusé ou indisponible.")); });
   }
 
   $('texte').addEventListener('input', compteur);
   $('b-dire').addEventListener('click', dire);
   $('b-mic').addEventListener('click', micro);
+  function demarrer(){
   compteur();
   if (DEMO){
-    $('demo').hidden = false; pastille('ok', 'répond'); $('tTexte').textContent = lim.texte_max; $('tAudio').textContent = lim.audio_max_mo;
-    $('maj').textContent = 'Démonstration';
+    $('demo').hidden = false; pastille('ok', T("voicestudio.etat.repond", "répond")); $('tTexte').textContent = lim.texte_max; $('tAudio').textContent = lim.audio_max_mo;
+    $('maj').textContent = T("voicestudio.demonstration", "Démonstration");
   } else { sonde(); setInterval(sonde, 30000); }
   annoncer();
+  }
+  // traduction (#4360) : /shared/i18n.js chargé sans balise <script src> (contrat des cartes : liste de scripts fixe) ;
+  // sans i18n.js (ou sans réponse sous 3 s), la carte reste en français.
+  new Promise(function (ok) { try { var si = document.createElement('script'); si.src = '/shared/i18n.js'; si.onload = si.onerror = function () { ok(); }; document.head.appendChild(si); setTimeout(ok, 3000); } catch (e) { ok(); } })
+    .then(function () { return window.sbxI18n ? window.sbxI18n.charger("hall/cardlets") : null; }).then(demarrer, demarrer);
 })();
 </script>
 </body>

@@ -22,7 +22,7 @@ ROUTES_YTSAS = (PKG.parent / "secubox-ytsas" / "nginx" / "ytsas-routes.conf").re
 def test_page_aurora_autonome_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
     # seul script externe : la sonde du Hall (même origine, contrat des cartes)
-    assert [x for x in re.findall(r'<script src="([^"]+)"', SRC) if x != "/shared/dernier-releve.js"] == ["../sonde.js"]
+    assert [x for x in re.findall(r'<script src="([^"]+)"', SRC) if x not in ("/shared/dernier-releve.js", "/shared/i18n.js")] == ["../sonde.js"]
     assert "--fond:#060d1b" in SRC and "container-type:inline-size" in SRC and "container-name:a" in SRC
     assert "data-theme" not in SRC and "prefers-color-scheme" not in SRC       # thème unique sombre
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "onclick="):

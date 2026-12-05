@@ -26,7 +26,7 @@
 <meta charset="utf-8">
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Surf &amp; Viewer — rappel</title>
+<title data-i18n="surfviewer.titre">Surf &amp; Viewer — rappel</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -105,32 +105,32 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
-      <div><h1>Surf &amp; Viewer</h1><small>Favoris, propositions et liens collés</small></div>
+      <div><h1>Surf &amp; Viewer</h1><small data-i18n="surfviewer.sous_titre">Favoris, propositions et liens collés</small></div>
     </div>
     <span class="actif neutre" id="tot" aria-live="polite">—</span>
     <div class="droite"><span id="maj">—</span></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — listes fictives, aucun lien n'est ouvert ni diffusé</div>
+  <div class="demo" id="demo" hidden data-i18n="surfviewer.demo.bandeau">DONNÉES DE DÉMONSTRATION — listes fictives, aucun lien n'est ouvert ni diffusé</div>
 
-  <section class="tuiles" id="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" title="Liens gardés en favori dans ce navigateur (sbx_favoris), partagés avec le viewer du Hall."><span class="l">Favoris</span><span class="v" id="tFav">—</span><span class="s">dans ce navigateur</span></div>
-    <div class="tuile cy" title="Liens proposés au parc depuis ce navigateur (sbx.broadcast.hist)."><span class="l">Propositions</span><span class="v" id="tDiff">—</span><span class="s">proposées au parc</span></div>
-    <div class="tuile cy" title="Liens collés ou vus dans le viewer (sbx.viewer.hist)."><span class="l">Liens collés</span><span class="v" id="tHist">—</span><span class="s">historique du viewer</span></div>
-    <div class="tuile cy" title="Diffusions du parc entier, lues sur la box (onglet Global)."><span class="l">Global</span><span class="v" id="tGlobal">—</span><span class="s">diffusions du parc</span></div>
+  <section class="tuiles" id="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:surfviewer.aria.indicateurs">
+    <div class="tuile cy" title="Liens gardés en favori dans ce navigateur (sbx_favoris), partagés avec le viewer du Hall." data-i18n-attr="title:surfviewer.tuile.fav.t"><span class="l" data-i18n="surfviewer.fav">Favoris</span><span class="v" id="tFav">—</span><span class="s" data-i18n="surfviewer.tuile.fav.s">dans ce navigateur</span></div>
+    <div class="tuile cy" title="Liens proposés au parc depuis ce navigateur (sbx.broadcast.hist)." data-i18n-attr="title:surfviewer.tuile.diff.t"><span class="l" data-i18n="surfviewer.diff">Propositions</span><span class="v" id="tDiff">—</span><span class="s" data-i18n="surfviewer.tuile.diff.s">proposées au parc</span></div>
+    <div class="tuile cy" title="Liens collés ou vus dans le viewer (sbx.viewer.hist)." data-i18n-attr="title:surfviewer.tuile.hist.t"><span class="l" data-i18n="surfviewer.hist">Liens collés</span><span class="v" id="tHist">—</span><span class="s" data-i18n="surfviewer.tuile.hist.s">historique du viewer</span></div>
+    <div class="tuile cy" title="Diffusions du parc entier, lues sur la box (onglet Global)." data-i18n-attr="title:surfviewer.tuile.global.t"><span class="l" data-i18n="surfviewer.global">Global</span><span class="v" id="tGlobal">—</span><span class="s" data-i18n="surfviewer.tuile.global.s">diffusions du parc</span></div>
   </section>
 
-  <div class="pan"><h3>Rappel <i>stockage local du Hall</i></h3>
+  <div class="pan"><h3><span data-i18n="surfviewer.rappel">Rappel</span> <i data-i18n="surfviewer.rappel.i">stockage local du Hall</i></h3>
     <form class="paste" id="paste"><span class="pic">⌕</span>
-      <input id="pu" type="search" autocomplete="off" spellcheck="false" placeholder="coller un lien à voir / surfer…" aria-label="Coller un lien">
-      <button class="btn" type="submit" title="Voir / surfer">▶</button></form>
-    <div class="onglets" role="tablist" aria-label="Rappel" id="onglets" style="margin-top:10px"></div>
+      <input id="pu" type="search" autocomplete="off" spellcheck="false" placeholder="coller un lien à voir / surfer…" aria-label="Coller un lien" data-i18n-attr="placeholder:surfviewer.coller.ph;aria-label:surfviewer.coller.aria">
+      <button class="btn" type="submit" title="Voir / surfer" data-i18n-attr="title:surfviewer.coller.go">▶</button></form>
+    <div class="onglets" role="tablist" aria-label="Rappel" data-i18n-attr="aria-label:surfviewer.rappel" id="onglets" style="margin-top:10px"></div>
     <div class="retour" id="retour" role="status" hidden></div>
     <div id="slices" role="tabpanel" style="margin-top:10px">
-      <div class="slice" id="s-fav"><div class="slab">⭐ Favoris · se partage &amp; se répète</div><div class="strip" id="st-fav"></div></div>
-      <div class="slice" id="s-diff"><div class="slab">📡 Propositions · se propose &amp; se cumule</div><div class="strip" id="st-diff"></div></div>
-      <div class="slice" id="s-hist"><div class="slab">🔗 Liens collés</div><div class="strip" id="st-hist"></div></div>
-      <div class="slice" id="s-global"><div class="slab">🌍 Global · diffusé au parc, ♥ en tops</div><div class="strip" id="st-global"></div></div>
-      <div class="vide" id="vide" hidden>Rien encore — collez un lien, mettez en favori (⭐) ou proposez au parc (📡).</div>
+      <div class="slice" id="s-fav"><div class="slab">⭐ <span data-i18n="surfviewer.slab.fav">Favoris · se partage &amp; se répète</span></div><div class="strip" id="st-fav"></div></div>
+      <div class="slice" id="s-diff"><div class="slab">📡 <span data-i18n="surfviewer.slab.diff">Propositions · se propose &amp; se cumule</span></div><div class="strip" id="st-diff"></div></div>
+      <div class="slice" id="s-hist"><div class="slab">🔗 <span data-i18n="surfviewer.hist">Liens collés</span></div><div class="strip" id="st-hist"></div></div>
+      <div class="slice" id="s-global"><div class="slab">🌍 <span data-i18n="surfviewer.slab.global">Global · diffusé au parc, ♥ en tops</span></div><div class="strip" id="st-global"></div></div>
+      <div class="vide" id="vide" hidden data-i18n="surfviewer.vide">Rien encore — collez un lien, mettez en favori (⭐) ou proposez au parc (📡).</div>
     </div>
   </div>
 </div></div>
@@ -142,6 +142,8 @@
 (function(){
   "use strict";
   var ONGLET = 'surfviewer';
+  var T = function(k, fr, v){ return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function(m, x){ return v && x in v ? v[x] : m; }); };
+  var LOCALE = function(){ return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
   var Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo') && Q.get('demo') !== '0';
   if(Q.get('embed')) document.body.classList.add('emb');
   try{ if(window.top !== window) document.body.classList.add('dans'); }catch(e){ document.body.classList.add('dans'); }
@@ -163,7 +165,7 @@
   // Au Hall qui nous pose, à sa propre origine (#1609).
   function post(m){ if(parent!==window){ try{ parent.postMessage(m, location.origin); }catch(e){} } }
   function bref(u){ return String(u).replace(/^https?:\/\//,'').replace(/^www\./,''); }
-  function inerte(){ var r = $('retour'); r.hidden = false; r.textContent = 'Démonstration : action inerte, rien n’est ouvert, copié, diffusé ni envoyé.'; annoncer(); }
+  function inerte(){ var r = $('retour'); r.hidden = false; r.textContent = T("surfviewer.demo.inerte", "Démonstration : action inerte, rien n’est ouvert, copié, diffusé ni envoyé."); annoncer(); }
 
   // Un lien média se lit par son NOM, pas par son URL. À défaut de titre (les
   // favoris et l'historique n'en gardent pas), on compose un libellé humain :
@@ -179,9 +181,9 @@
     if(/soundcloud|bandcamp/.test(h)) return {e:'🎧', s:h.split('.')[0]};
     if(/(^|\.)x\.com$|twitter|nitter/.test(h)) return {e:'🐦', s:'X'};
     if(/mastodon|social\./.test(h)) return {e:'🐘', s:'Mastodon'};
-    if(/\.(jpe?g|png|gif|webp|avif|svg)(\?|$)/i.test(u)) return {e:'🖼️', s:'Image'};
+    if(/\.(jpe?g|png|gif|webp|avif|svg)(\?|$)/i.test(u)) return {e:'🖼️', s:T("surfviewer.src.image", "Image")};
     if(/\.(mp3|ogg|flac|wav|m4a|aac)(\?|$)/i.test(u))    return {e:'🎵', s:'Audio'};
-    if(/\.(mp4|webm|mkv|mov|m3u8)(\?|$)/i.test(u))       return {e:'🎞️', s:'Vidéo'};
+    if(/\.(mp4|webm|mkv|mov|m3u8)(\?|$)/i.test(u))       return {e:'🎞️', s:T("surfviewer.src.video", "Vidéo")};
     if(/\.pdf(\?|$)/i.test(u))      return {e:'📄', s:'PDF'};
     return {e:'🔗', s:h};
   }
@@ -318,13 +320,13 @@
     // ⭐ Favoris : re-vu (répète) + partage (copie).
     var f=$('st-fav'); f.textContent='';
     fav.slice().reverse().slice(0,20).forEach(function(u){
-      var sh=bouton('mini',u,null,'share','Partager (copier le lien)'); sh.textContent='⤴';
+      var sh=bouton('mini',u,null,'share',T("surfviewer.partager", "Partager (copier le lien)")); sh.textContent='⤴';
       f.appendChild(chip(u, null, 'view', sh));
     });
     // 📡 Propositions : re-proposer (cumule) — badge ×N.
     var d=$('st-diff'); d.textContent='';
     diff.forEach(function(x){
-      var n=Math.max(1, parseInt(x.n,10)||1), c=el('span','chip'), b=bouton('act',x.u,x.titre||'','diffuse','Re-proposer au parc ('+n+'×)');
+      var n=Math.max(1, parseInt(x.n,10)||1), c=el('span','chip'), b=bouton('act',x.u,x.titre||'','diffuse',T("surfviewer.reproposer", "Re-proposer au parc ({n}×)", {n: n}));
       joli(x.u,x.titre).forEach(function(nd){ b.appendChild(nd); });
       if(n>1){ b.appendChild(document.createTextNode(' ')); b.appendChild(el('span','cnt','×'+n)); }
       c.appendChild(b); d.appendChild(c);
@@ -338,8 +340,8 @@
     $('c-hist').textContent = hist.length;
     $('tFav').textContent = fav.length; $('tDiff').textContent = diff.length; $('tHist').textContent = hist.length;
     var total=fav.length+diff.length+hist.length;
-    $('tot').className = 'actif ' + (total ? '' : 'neutre'); $('tot').textContent = total ? (total+' items') : 'VIDE';
-    $('maj').textContent = DEMO ? 'Démonstration' : 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    $('tot').className = 'actif ' + (total ? '' : 'neutre'); $('tot').textContent = total ? T("surfviewer.items", "{n} items", {n: total}) : T("surfviewer.etat.vide", "VIDE");
+    $('maj').textContent = DEMO ? T("surfviewer.demo", "Démonstration") : T("surfviewer.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
     $('vide').hidden = total>0;
     montreVerdict();   // le sort d'une proposition survit au redessin (#1609)
     majTitres();   // retrouve les titres manquants (PeerTube) en tâche de fond
@@ -369,9 +371,9 @@
     if(!enAttente || String(d.url)!==enAttente) return;
     enAttente=null;
     verdict={u:String(d.url), fin:Date.now()+2500,
-      txt: d.ok===true ? '✓ proposé au parc'
-         : (d.statut===401 || d.statut===403) ? '🔒 Réservé aux personnes connectées'
-         : '⚠️ Diffusion impossible',
+      txt: d.ok===true ? '✓ ' + T("surfviewer.propose", "proposé au parc")
+         : (d.statut===401 || d.statut===403) ? '🔒 ' + T("surfviewer.reserve", "Réservé aux personnes connectées")
+         : '⚠️ ' + T("surfviewer.diff.ko", "Diffusion impossible"),
       c: d.ok===true ? 'var(--vert)' : 'var(--orange)'};
     montreVerdict(); setTimeout(rend, 2600);
   });
@@ -388,7 +390,7 @@
         .then(function(r){
           if(r.ok) return r.json().then(function(){ rendGlobal(); });
           var bloque=(r.status===401 || r.status===403);
-          lk.title=bloque?'Réservé aux personnes connectées':('Échec (HTTP '+r.status+')');
+          lk.title=bloque?T("surfviewer.reserve", "Réservé aux personnes connectées"):T("surfviewer.echec", "Échec (HTTP {s})", {s: r.status});
           flash(lk, bloque?'🔒':'⚠️', 'var(--orange)', 2500);
         }).catch(function(){});
       return; }
@@ -397,14 +399,14 @@
     if(act==='share'){
       var lien = window.SBX_DOMAINE && SBX_DOMAINE.partageable ? SBX_DOMAINE.partageable(u) : u;   // #1579
       try{ if(navigator.clipboard) navigator.clipboard.writeText(lien); }catch(x){}
-      b.textContent='✓ copié'; setTimeout(function(){ b.textContent='⤴'; }, 900);
+      b.textContent='✓ ' + T("surfviewer.copie", "copié"); setTimeout(function(){ b.textContent='⤴'; }, 900);
     } else if(act==='diffuse'){
       enAttente=u;
       post({sbx:'diffuser', url:u, titre:titre});   // le Hall re-diffuse ET cumule
-      flash(b, '📡 proposition…', null, 4000);        // le verdict suit, venu de la box
+      flash(b, '📡 ' + T("surfviewer.proposition", "proposition…"), null, 4000);        // le verdict suit, venu de la box
     } else {
       post({sbx:'voir', url:u, titre:titre});        // le Hall ouvre le viewer / surf
-      flash(b, '▶ ouverture…');
+      flash(b, '▶ ' + T("surfviewer.ouverture", "ouverture…"));
     }
   });
 
@@ -420,13 +422,15 @@
   // Le viewer écrit dans le MÊME localStorage (autre document, même origine) :
   // l'évènement 'storage' nous prévient. Filet de sécurité : rafraîchi périodique.
   addEventListener('storage', function(ev){
+    if(!pret) return;   // onglets pas encore posés (catalogue en cours de chargement)
     if(!ev.key || ev.key==='sbx_favoris' || ev.key==='sbx.viewer.hist' || ev.key==='sbx.broadcast.hist') rend();
   });
-  setInterval(rend, 4000);
 
   // ONGLETS (#1352) : un seul à la fois — ⭐ Favoris · 📡 Propositions · 🔗 Liens collés · 🌍 Global. Manuel (pas de
   // rotation auto : le contenu ne bouge pas sous les yeux).
   var TABS=[['fav','⭐ Favoris'],['diff','📡 Propositions'],['hist','🔗 Liens collés'],['global','🌍 Global']];
+  // Libellés d'onglet traduits (clés construites surfviewer.<fav|diff|hist|global>) : l'icône reste devant.
+  function libOnglet(t){ var p=t[1].indexOf(' '); return t[1].slice(0,p+1) + T('surfviewer.' + t[0], t[1].slice(p+1)); }
   function montreSlice(i){
     TABS.forEach(function(t,k){
       var on=k===i, b=$('o-'+t[0]);
@@ -436,16 +440,6 @@
     if(i===3) rendGlobal();
     annoncer();
   }
-  TABS.forEach(function(t,i){
-    var b=el('button','onglet',t[1]); b.type='button'; b.id='o-'+t[0]; b.setAttribute('role','tab'); b.setAttribute('aria-label',t[1]);
-    b.appendChild(el('span','c',null)); b.lastChild.id='c-'+t[0];
-    b.addEventListener('click', function(){ montreSlice(i); });
-    b.onkeydown=function(e){
-      var n=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:-1; if(n<0) return;
-      n=(n+TABS.length)%TABS.length; montreSlice(n); $('o-'+TABS[n][0]).focus(); e.preventDefault();
-    };
-    $('onglets').appendChild(b);
-  });
 
   // 🌍 GLOBAL (#1360) : l'historique des broadcasts du PARC (partagé, backend),
   // tops par ♥ puis récents. Chaque item : ▶ voir · ♥ liker.
@@ -460,11 +454,11 @@
       var n=Math.max(0, parseInt(x.likes,10)||0);   // un compte, donc un entier
       var c=el('span','chip'), b=bouton('act',x.url,x.titre||'','view',x.titre||x.url);
       joli(x.url,x.titre).forEach(function(nd){ b.appendChild(nd); });
-      var lk=el('button','mini','♥'); lk.type='button'; lk.setAttribute('data-like',x.url); lk.title='J\'aime';
+      var lk=el('button','mini','♥'); lk.type='button'; lk.setAttribute('data-like',x.url); lk.title=T("surfviewer.jaime", "J'aime");
       if(n){ lk.appendChild(document.createTextNode(' ')); lk.appendChild(el('span','cnt',n)); }
       c.appendChild(b); c.appendChild(lk); z.appendChild(c);
     });
-    if(!items.length) z.appendChild(el('div','vide','Aucune diffusion du parc pour l’instant.'));
+    if(!items.length) z.appendChild(el('div','vide',T("surfviewer.global.vide", "Aucune diffusion du parc pour l’instant.")));
     annoncer();
   }
   function rendGlobal(){
@@ -474,9 +468,27 @@
   }
   setInterval(function(){ if($('s-global').classList.contains('actif')) rendGlobal(); }, 10000);
 
+  var pret=false;
+  function demarrer(){
+  pret=true;
+  TABS.forEach(function(t,i){
+    var b=el('button','onglet',libOnglet(t)); b.type='button'; b.id='o-'+t[0]; b.setAttribute('role','tab'); b.setAttribute('aria-label',libOnglet(t));
+    b.appendChild(el('span','c',null)); b.lastChild.id='c-'+t[0];
+    b.addEventListener('click', function(){ montreSlice(i); });
+    b.onkeydown=function(e){
+      var n=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:-1; if(n<0) return;
+      n=(n+TABS.length)%TABS.length; montreSlice(n); $('o-'+TABS[n][0]).focus(); e.preventDefault();
+    };
+    $('onglets').appendChild(b);
+  });
   if(DEMO) $('demo').hidden=false;
   rend();
   montreSlice(0);
+  setInterval(rend, 4000);
+  }
+  // i18n.js chargé par le script : la liste des <script src> de la carte est fermée (test_cartes_aurora_2660).
+  new Promise(function(ok){ if(window.sbxI18n) return ok(); var s=document.createElement('script'); s.src='/shared/i18n.js'; s.onload=s.onerror=function(){ ok(); }; document.head.appendChild(s); })
+    .then(function(){ return window.sbxI18n && window.sbxI18n.charger("hall/cardlets"); }).catch(function(){}).then(demarrer);
 })();
 </script>
 

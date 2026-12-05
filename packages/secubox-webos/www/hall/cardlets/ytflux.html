@@ -24,6 +24,7 @@
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Flux YouTube</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -116,29 +117,29 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9.2 5 2.8-5 2.8z"/></svg>
-      <div><h1>Flux YouTube</h1><small>Les listes de ton compte, en lecture seule</small></div>
+      <div><h1 data-i18n="ytflux.titre">Flux YouTube</h1><small data-i18n="ytflux.sous_titre">Les listes de ton compte, en lecture seule</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="ytflux.chargement">Chargement…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="ytflux.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle, actions inertes</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="ytflux.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle, actions inertes</div>
+  <div class="info" id="session" hidden><span data-i18n="ytflux.session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="ytflux.se_connecter">Se connecter</a></div>
 
-  <section class="tuiles" id="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" title="Nombre de vidéos de la liste affichée (24 au plus par lecture)."><span class="l" id="lVideos">Vidéos</span><span class="v" id="tVideos">—</span><span class="s">dans la liste affichée</span></div>
-    <div class="tuile cy" title="Heure de la lecture des listes par YouTube SAS (pas celle de cette page)."><span class="l">Dernière lecture</span><span class="v long" id="tLecture">—</span><span class="s">par YouTube SAS</span></div>
-    <div class="tuile cy" title="Oui : la box a répondu avec sa copie gardée plutôt que de réinterroger YouTube."><span class="l">Copie de la box</span><span class="v" id="tCache">—</span><span class="s">cache de lecture</span></div>
-    <div class="tuile cy" id="cDonnees" title="Périmées : YouTube n'a pas répondu, la box montre sa dernière lecture (la cause est dite sous les onglets)."><span class="l">Données</span><span class="v" id="tDonnees">—</span><span class="s">fraîcheur de la liste</span></div>
+  <section class="tuiles" id="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:ytflux.indicateurs">
+    <div class="tuile cy" title="Nombre de vidéos de la liste affichée (24 au plus par lecture)." data-i18n-attr="title:ytflux.k.videos.t"><span class="l" id="lVideos">Vidéos</span><span class="v" id="tVideos">—</span><span class="s" data-i18n="ytflux.k.videos.s">dans la liste affichée</span></div>
+    <div class="tuile cy" title="Heure de la lecture des listes par YouTube SAS (pas celle de cette page)." data-i18n-attr="title:ytflux.k.lecture.t"><span class="l" data-i18n="ytflux.k.lecture">Dernière lecture</span><span class="v long" id="tLecture">—</span><span class="s" data-i18n="ytflux.k.lecture.s">par YouTube SAS</span></div>
+    <div class="tuile cy" title="Oui : la box a répondu avec sa copie gardée plutôt que de réinterroger YouTube." data-i18n-attr="title:ytflux.k.cache.t"><span class="l" data-i18n="ytflux.k.cache">Copie de la box</span><span class="v" id="tCache">—</span><span class="s" data-i18n="ytflux.k.cache.s">cache de lecture</span></div>
+    <div class="tuile cy" id="cDonnees" title="Périmées : YouTube n'a pas répondu, la box montre sa dernière lecture (la cause est dite sous les onglets)." data-i18n-attr="title:ytflux.k.donnees.t"><span class="l" data-i18n="ytflux.k.donnees">Données</span><span class="v" id="tDonnees">—</span><span class="s" data-i18n="ytflux.k.donnees.s">fraîcheur de la liste</span></div>
   </section>
 
-  <div class="pan"><h3>Mes listes <i>GET /api/v1/ytsas/flux</i></h3>
-    <div class="onglets" role="tablist" aria-label="Flux du compte" id="onglets"></div>
-    <nav class="fil" id="fil" aria-label="Fil d’Ariane" hidden>
-      <button class="btn" id="fRetour" type="button">← Retour</button>
+  <div class="pan"><h3><span data-i18n="ytflux.mes_listes">Mes listes</span> <i>GET /api/v1/ytsas/flux</i></h3>
+    <div class="onglets" role="tablist" aria-label="Flux du compte" data-i18n-attr="aria-label:ytflux.onglets" id="onglets"></div>
+    <nav class="fil" id="fil" aria-label="Fil d’Ariane" data-i18n-attr="aria-label:ytflux.fil" hidden>
+      <button class="btn" id="fRetour" type="button" data-i18n="ytflux.retour">← Retour</button>
       <ol><li><button class="miette" id="fListe" type="button"></button></li><li id="fNom" tabindex="-1" aria-current="page"></li></ol>
       <div class="fact" id="fActs"></div>
     </nav>
-    <div class="filtres" id="filtres" role="group" aria-label="Type de favori" hidden></div>
+    <div class="filtres" id="filtres" role="group" aria-label="Type de favori" data-i18n-attr="aria-label:ytflux.type_favori" hidden></div>
     <p class="note" id="lecture" aria-live="polite" hidden></p>
     <div class="retour" id="retour" role="status" hidden></div>
     <div class="msg" id="msg" role="status" hidden></div>
@@ -147,7 +148,9 @@
 </div></div>
 <script src="../sonde.js"></script>
 <script>
-(function(){
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
+function ytfluxDemarre(){
   'use strict';
   var API = '/api/v1/ytsas/';
   var TYPES = [ ['envie','À regarder plus tard'], ['propositions','Proposées'], ['abonnements','Abonnements'], ['historique','Historique'],
@@ -173,30 +176,31 @@
     var p2 = function(n){ return (n<10?'0':'')+n; };
     return h ? h+':'+p2(m)+':'+p2(c) : m+':'+p2(c);
   }
-  function date(t){ try{ return new Date(t*1000).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return '—'; } }
-  function nombre(n){ try{ return Number(n).toLocaleString('fr-FR'); }catch(e){ return String(n); } }
-  function compte(n, genre){ return n + ' ' + UNITES[genre][n > 1 ? 1 : 0]; }
+  function date(t){ try{ return new Date(t*1000).toLocaleString(LOCALE(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return '—'; } }
+  function nombre(n){ try{ return Number(n).toLocaleString(LOCALE()); }catch(e){ return String(n); } }
+  function compte(n, genre){ return T("ytflux.compte." + genre + (n > 1 ? ".n" : ".1"), "{n} " + UNITES[genre][n > 1 ? 1 : 0], {n: n}); }
+  function labType(t){ return T("ytflux.type." + t[0], t[1]); }
   function pastille(cls, texte){ var e = $('etat'); e.className = 'actif ' + cls; e.textContent = texte; }
   function tuiles(n, lecture, cache, donnees, genre){
-    $('lVideos').textContent = genre === 'chaine' ? 'Chaînes' : genre === 'playlist' ? 'Playlists' : genre === 'favoris' ? 'Favoris' : 'Vidéos';
+    $('lVideos').textContent = genre === 'chaine' ? T("ytflux.l.chaines", "Chaînes") : genre === 'playlist' ? T("ytflux.l.playlists", "Playlists") : genre === 'favoris' ? T("ytflux.l.favoris", "Favoris") : T("ytflux.l.videos", "Vidéos");
     $('tVideos').textContent = n == null ? '—' : n;
     $('tLecture').textContent = lecture ? date(lecture) : '—';
-    $('tCache').textContent = cache == null ? '—' : (cache ? 'Oui' : 'Non');
-    $('tDonnees').textContent = donnees || '—';
+    $('tCache').textContent = cache == null ? '—' : (cache ? T("ytflux.oui", "Oui") : T("ytflux.non", "Non"));
+    $('tDonnees').textContent = donnees === 'Fraîches' ? T("ytflux.donnees.fraiches", "Fraîches") : donnees === 'Périmées' ? T("ytflux.donnees.perimees", "Périmées") : (donnees || '—');
     $('cDonnees').className = 'tuile ' + (donnees === 'Fraîches' ? 'ok' : donnees === 'Périmées' ? 'att' : 'cy');
   }
   function retour(texte){ var r = $('retour'); r.hidden = false; r.textContent = texte; annoncer(); }
   function message(texte, erreur, reessai){
     var m = $('msg'); m.hidden = false; m.className = 'msg' + (erreur ? ' err' : '');
     m.textContent = texte;
-    if(reessai){ var b = el('button','btn','Réessayer'); b.type = 'button'; b.onclick = reessai; m.appendChild(b); }
+    if(reessai){ var b = el('button','btn',T("ytflux.reessayer", "Réessayer")); b.type = 'button'; b.onclick = reessai; m.appendChild(b); }
   }
-  function inerte(){ retour('Démonstration : action inerte, rien n’est écrit ni envoyé.'); }
+  function inerte(){ retour(T("ytflux.inerte", "Démonstration : action inerte, rien n’est écrit ni envoyé.")); }
   function ajouter(btn, url){
     if(DEMO){ inerte(); return; }
     btn.disabled = true; btn.textContent = '…';
     fetch(API + 'add', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url:url})})
-      .then(function(r){ btn.textContent = r.ok ? '✓ Au SAS' : '⚠'; if(!r.ok) btn.disabled = false; })
+      .then(function(r){ btn.textContent = r.ok ? T("ytflux.au_sas", "✓ Au SAS") : '⚠'; if(!r.ok) btn.disabled = false; })
       .catch(function(){ btn.textContent = '⚠'; btn.disabled = false; });
   }
 
@@ -250,7 +254,7 @@
     }catch(x){ btn.textContent = '⚠'; }
   }
   function boutonFavori(u, genre, e){
-    var fav = el('button','act', favori(u) ? '★' : '☆'); fav.type = 'button'; fav.title = 'Ajouter aux favoris du Hall'; fav.setAttribute('aria-label','Favori');
+    var fav = el('button','act', favori(u) ? '★' : '☆'); fav.type = 'button'; fav.title = T("ytflux.fav.t", "Ajouter aux favoris du Hall"); fav.setAttribute('aria-label',T("ytflux.fav.aria", "Favori"));
     fav.setAttribute('aria-pressed', favori(u) ? 'true' : 'false');
     fav.onclick = function(){ basculerFavori(fav, u, genre, e); };
     return fav;
@@ -273,24 +277,24 @@
   }
   function diffuser(btn, v, suffixe){
     if(DEMO){ inerte(); return; }
-    if(!v || !v.url){ retour('Rien à diffuser.'); return; }
+    if(!v || !v.url){ retour(T("ytflux.diff.rien", "Rien à diffuser.")); return; }
     if(attente[v.url]) return;
     btn.disabled = true; btn.textContent = '…';
     attente[v.url] = { btn: btn, titre: v.titre || '', suffixe: suffixe || '',
-      minuteur: setTimeout(function(){ finAttente(v.url, 'Le Hall n’a pas répondu : la diffusion n’est pas confirmée.'); }, 10000) };
+      minuteur: setTimeout(function(){ finAttente(v.url, T("ytflux.diff.pas_reponse", "Le Hall n’a pas répondu : la diffusion n’est pas confirmée.")); }, 10000) };
     try{ parent.postMessage({ sbx: 'diffuser', url: v.url, titre: v.titre || '' }, location.origin); }
-    catch(e){ finAttente(v.url, 'Diffusion impossible : le Hall est injoignable.'); }
+    catch(e){ finAttente(v.url, T("ytflux.diff.hall_injoignable", "Diffusion impossible : le Hall est injoignable.")); }
   }
   addEventListener('message', function(ev){
     var d = ev.data;
     if(!d || d.sbx !== 'diffuser-resultat' || ev.source !== parent || ev.origin !== location.origin) return;
     var a = attente[d.url]; if(!a) return;
-    if(d.ok) finAttente(d.url, 'Diffusé dans le Hall' + (a.titre ? ' : ' + a.titre : '') + a.suffixe + '.');
-    else if(d.statut === 401 || d.statut === 403) finAttente(d.url, 'Diffusion réservée aux personnes connectées.');
-    else finAttente(d.url, 'Diffusion impossible (' + (d.statut >= 300 ? 'HTTP ' + d.statut : d.statut ? 'adresse refusée' : 'box injoignable') + ').');
+    if(d.ok) finAttente(d.url, (a.titre ? T("ytflux.diff.ok_titre", "Diffusé dans le Hall : {t}", {t: a.titre}) : T("ytflux.diff.ok", "Diffusé dans le Hall")) + a.suffixe + '.');
+    else if(d.statut === 401 || d.statut === 403) finAttente(d.url, T("ytflux.diff.reservee", "Diffusion réservée aux personnes connectées."));
+    else finAttente(d.url, T("ytflux.diff.impossible", "Diffusion impossible ({c}).", {c: d.statut >= 300 ? 'HTTP ' + d.statut : d.statut ? T("ytflux.diff.adresse_refusee", "adresse refusée") : T("ytflux.diff.box_injoignable", "box injoignable")}));
   });
   function boutonDiffuser(action, titre){
-    var b = el('button','act diff','📡'); b.type = 'button'; b.title = titre || 'Diffuser dans le Hall'; b.setAttribute('aria-label','Diffuser dans le Hall');
+    var b = el('button','act diff','📡'); b.type = 'button'; b.title = titre || T("ytflux.diff.bouton", "Diffuser dans le Hall"); b.setAttribute('aria-label',T("ytflux.diff.bouton", "Diffuser dans le Hall"));
     b.onclick = function(){ action(b); };
     return b;
   }
@@ -299,16 +303,16 @@
     if(DEMO){ inerte(); return; }
     var suite = function(d){
       var v = d && d.items && d.items[0];
-      if(!v){ btn.disabled = false; btn.textContent = '📡'; retour('Rien à diffuser : cette liste est vide.'); return; }
+      if(!v){ btn.disabled = false; btn.textContent = '📡'; retour(T("ytflux.diff.liste_vide", "Rien à diffuser : cette liste est vide.")); return; }
       btn.disabled = false; btn.textContent = '📡';
-      diffuser(btn, v, ' (première vidéo de « ' + nom + ' » : le Hall ne diffuse qu’une adresse à la fois)');
+      diffuser(btn, v, ' ' + T("ytflux.diff.premiere", "(première vidéo de « {nom} » : le Hall ne diffuse qu’une adresse à la fois)", {nom: nom}));
     };
     var m = memoDetail[genre + ':' + id];
     if(m){ suite(m); return; }
     btn.disabled = true; btn.textContent = '…';
     lireJson(urlDetail(genre, id)).then(function(x){
       if(x.st === 200){ memoDetail[genre + ':' + id] = x.d; suite(x.d); }
-      else { btn.disabled = false; btn.textContent = '📡'; retour('Impossible de lire cette liste (' + (x.st || 'injoignable') + ') : rien n’est diffusé.'); }
+      else { btn.disabled = false; btn.textContent = '📡'; retour(T("ytflux.diff.lecture_ko", "Impossible de lire cette liste ({c}) : rien n’est diffusé.", {c: x.st || T("ytflux.injoignable", "injoignable")})); }
     });
   }
 
@@ -328,15 +332,15 @@
     co.appendChild(el('div','titre',v.titre || '—'));
     co.appendChild(el('div','chaine',v.chaine || '—'));
     var ac = el('div','actions');
-    var lien = el('a','act lien','▶ YouTube'); lien.href = v.url; lien.target = '_blank'; lien.rel = 'noopener noreferrer'; lien.title = 'Ouvrir sur YouTube';
-    var sas = el('button','act sas','⬇ SAS'); sas.type = 'button'; sas.title = 'Ajouter à la bibliothèque de la box';
+    var lien = el('a','act lien','▶ YouTube'); lien.href = v.url; lien.target = '_blank'; lien.rel = 'noopener noreferrer'; lien.title = T("ytflux.ouvrir_yt", "Ouvrir sur YouTube");
+    var sas = el('button','act sas','⬇ SAS'); sas.type = 'button'; sas.title = T("ytflux.sas.t", "Ajouter à la bibliothèque de la box");
     sas.onclick = function(){ ajouter(sas, v.url); };
-    var cop = el('button','act','⧉'); cop.type = 'button'; cop.title = 'Copier le lien'; cop.setAttribute('aria-label','Copier le lien');
+    var cop = el('button','act','⧉'); cop.type = 'button'; cop.title = T("ytflux.copier", "Copier le lien"); cop.setAttribute('aria-label',T("ytflux.copier", "Copier le lien"));
     cop.onclick = function(){ copier(cop, v.url); };
     var fav = boutonFavori(v.url, 'video', v);
-    var surf = el('button','act surf','🧭'); surf.type = 'button'; surf.title = 'Voir dans Surf (navigation web)'; surf.setAttribute('aria-label','Voir dans Surf');
+    var surf = el('button','act surf','🧭'); surf.type = 'button'; surf.title = T("ytflux.surf.t", "Voir dans Surf (navigation web)"); surf.setAttribute('aria-label',T("ytflux.surf.aria", "Voir dans Surf"));
     surf.onclick = function(){ if(DEMO){ inerte(); return; } try{ parent.postMessage({ sbx: 'surf', url: v.url }, location.origin); }catch(e){} };
-    var diff = boutonDiffuser(function(b){ diffuser(b, v, ''); }, 'Diffuser cette vidéo dans le Hall');
+    var diff = boutonDiffuser(function(b){ diffuser(b, v, ''); }, T("ytflux.diff.video", "Diffuser cette vidéo dans le Hall"));
     ac.appendChild(lien); ac.appendChild(sas); ac.appendChild(cop); ac.appendChild(fav); ac.appendChild(surf); ac.appendChild(diff); co.appendChild(ac); c.appendChild(co);
     return c;
   }
@@ -364,7 +368,7 @@
     qui.appendChild(el('div','titre', ch.nom || '—'));
     if(ch.handle) qui.appendChild(el('div','chaine', ch.handle));
     var st = [];
-    if(ch.abonnes != null) st.push(nombre(ch.abonnes) + ' abonnés');
+    if(ch.abonnes != null) st.push(T("ytflux.abonnes", "{n} abonnés", {n: nombre(ch.abonnes)}));
     if(ch.videos != null) st.push(compte(ch.videos, 'video'));
     qui.appendChild(el('div','stat', st.length ? st.join(' · ') : '—'));
     haut.appendChild(qui); c.appendChild(haut);
@@ -392,11 +396,11 @@
   function actionsListe(genre, e){
     var nom = e.nom || e.titre || '';
     var ac = el('div','actions');
-    var ouvre = el('button','act ouvre','Ouvrir ›'); ouvre.type = 'button'; ouvre.dataset.cle = ouvreurCle(genre, e.id);
-    ouvre.title = genre === 'chaine' ? 'Voir les dernières vidéos de cette chaîne' : 'Voir les vidéos de cette playlist';
+    var ouvre = el('button','act ouvre',T("ytflux.ouvrir", "Ouvrir ›")); ouvre.type = 'button'; ouvre.dataset.cle = ouvreurCle(genre, e.id);
+    ouvre.title = genre === 'chaine' ? T("ytflux.ouvrir.chaine", "Voir les dernières vidéos de cette chaîne") : T("ytflux.ouvrir.playlist", "Voir les vidéos de cette playlist");
     ouvre.onclick = function(){ ouvrirDepuis(ouvre, genre, e); };
-    var lien = el('a','act','↗'); lien.href = e.url; lien.target = '_blank'; lien.rel = 'noopener noreferrer'; lien.title = 'Ouvrir sur YouTube'; lien.setAttribute('aria-label','Ouvrir sur YouTube');
-    var diff = boutonDiffuser(function(b){ diffuserListe(b, genre, e.id, nom); }, 'Diffuser dans le Hall la première vidéo de cette liste (le Hall ne diffuse qu’une adresse à la fois)');
+    var lien = el('a','act','↗'); lien.href = e.url; lien.target = '_blank'; lien.rel = 'noopener noreferrer'; lien.title = T("ytflux.ouvrir_yt", "Ouvrir sur YouTube"); lien.setAttribute('aria-label',T("ytflux.ouvrir_yt", "Ouvrir sur YouTube"));
+    var diff = boutonDiffuser(function(b){ diffuserListe(b, genre, e.id, nom); }, T("ytflux.diff.liste", "Diffuser dans le Hall la première vidéo de cette liste (le Hall ne diffuse qu’une adresse à la fois)"));
     ac.appendChild(ouvre); ac.appendChild(boutonFavori(e.url, genre, e)); ac.appendChild(diff); ac.appendChild(lien);
     return ac;
   }
@@ -460,18 +464,18 @@
     $('retour').hidden = true;
     var lec = $('lecture');
     if(!items.length){
-      pastille('neutre', 'LISTE VIDE'); tuiles(0, d.date, !!d.en_cache, d.perime ? 'Périmées' : 'Fraîches', genre);
-      message('Rien dans cette liste pour l’instant.', false); return;
+      pastille('neutre', T("ytflux.etat.vide", "LISTE VIDE")); tuiles(0, d.date, !!d.en_cache, d.perime ? 'Périmées' : 'Fraîches', genre);
+      message(T("ytflux.msg.vide", "Rien dans cette liste pour l’instant."), false); return;
     }
     lec.hidden = false; lec.textContent = '';
     lec.appendChild(el('span', null, compte(items.length, genre)));
-    if(d.date) lec.appendChild(el('span', null, ' · lu ' + date(d.date)));
+    if(d.date) lec.appendChild(el('span', null, ' · ' + T("ytflux.lu", "lu {d}", {d: date(d.date)})));
     if(d.perime){
       lec.appendChild(el('b', null, x.d.cause === 'cookies'
-        ? ' · données anciennes — cookies YouTube périmés : redépose ton cookies.txt (panneau Authentification de YouTube SAS)'
-        : ' · données anciennes (YouTube n’a pas répondu)'));
-      pastille('att', x.d.cause === 'cookies' ? 'DONNÉES PÉRIMÉES — COOKIES' : 'DONNÉES PÉRIMÉES');
-    } else pastille('', 'À JOUR');
+        ? ' · ' + T("ytflux.anciennes.cookies", "données anciennes — cookies YouTube périmés : redépose ton cookies.txt (panneau Authentification de YouTube SAS)")
+        : ' · ' + T("ytflux.anciennes", "données anciennes (YouTube n’a pas répondu)")));
+      pastille('att', x.d.cause === 'cookies' ? T("ytflux.etat.perimees_cookies", "DONNÉES PÉRIMÉES — COOKIES") : T("ytflux.etat.perimees", "DONNÉES PÉRIMÉES"));
+    } else pastille('', T("ytflux.etat.a_jour", "À JOUR"));
     tuiles(items.length, d.date, !!d.en_cache, d.perime ? 'Périmées' : 'Fraîches', genre);
     remplir(g, items, genre);
   }
@@ -498,30 +502,30 @@
   function afficherFavoris(){
     var g = $('grille'), lf = listeFavoris(), n = lf.entites.length;
     $('retour').hidden = true;
-    pastille(n ? '' : 'neutre', n ? 'FAVORIS' : 'AUCUN FAVORI');
+    pastille(n ? '' : 'neutre', n ? T("ytflux.etat.favoris", "FAVORIS") : T("ytflux.etat.aucun_favori", "AUCUN FAVORI"));
     tuiles(n, null, null, null, 'favoris');
     var fl = $('filtres'); fl.hidden = false; fl.textContent = '';
     [['tout','Tout'],['video','Vidéos'],['chaine','Chaînes'],['playlist','Playlists']].forEach(function(f){
-      var b = el('button','filtre',f[1]); b.type = 'button'; b.dataset.filtre = f[0]; b.setAttribute('aria-pressed', filtreFav === f[0] ? 'true' : 'false');
+      var b = el('button','filtre',T("ytflux.filtre." + f[0], f[1])); b.type = 'button'; b.dataset.filtre = f[0]; b.setAttribute('aria-pressed', filtreFav === f[0] ? 'true' : 'false');
       b.onclick = function(){ filtreFav = f[0]; afficherFavoris(); var nb = fl.querySelector('[data-filtre="' + f[0] + '"]'); if(nb) nb.focus(); };
       fl.appendChild(b);
     });
     g.textContent = ''; g.className = ''; $('msg').hidden = true;
     var lec = $('lecture'); lec.hidden = false; lec.textContent = '';
-    lec.appendChild(el('span', null, n + (n > 1 ? ' favoris' : ' favori')));
-    lec.appendChild(el('span', null, (DEMO ? ' · favoris fictifs, rien n’est mémorisé' : ' · mémorisés dans ce navigateur (liste du Hall)') + (lf.autres ? ' · ' + lf.autres + ' autre' + (lf.autres > 1 ? 's' : '') + ' adresse' + (lf.autres > 1 ? 's' : '') + ' du Hall non listée' + (lf.autres > 1 ? 's' : '') : '')));
+    lec.appendChild(el('span', null, n > 1 ? T("ytflux.fav.n", "{n} favoris", {n: n}) : T("ytflux.fav.1", "{n} favori", {n: n})));
+    lec.appendChild(el('span', null, ' · ' + (DEMO ? T("ytflux.fav.fictifs", "favoris fictifs, rien n’est mémorisé") : T("ytflux.fav.memorises", "mémorisés dans ce navigateur (liste du Hall)")) + (lf.autres ? ' · ' + (lf.autres > 1 ? T("ytflux.fav.autres.n", "{n} autres adresses du Hall non listées", {n: lf.autres}) : T("ytflux.fav.autres.1", "{n} autre adresse du Hall non listée", {n: lf.autres})) : '')));
     var vus = 0;
     [['video','Vidéos'],['chaine','Chaînes'],['playlist','Playlists']].forEach(function(s){
       if(filtreFav !== 'tout' && filtreFav !== s[0]) return;
       var els = lf.entites.filter(function(x){ return x.genre === s[0]; });
       if(!els.length) return;
       vus += els.length;
-      var h = el('h4','sect', s[1] + ' (' + els.length + ')');
+      var h = el('h4','sect', T("ytflux.filtre." + s[0], s[1]) + ' (' + els.length + ')');
       var sg = el('div','grille' + (s[0] === 'chaine' ? ' fiches' : ''));
       els.forEach(function(x){ sg.appendChild(s[0] === 'chaine' ? ficheChaine(x.e) : s[0] === 'playlist' ? fichePlaylist(x.e) : carte(x.e)); });
       g.appendChild(h); g.appendChild(sg);
     });
-    if(!vus) message(n ? 'Aucun favori de ce type.' : 'Aucun favori pour l’instant : touche ☆ sur une vidéo, une chaîne ou une playlist.', false);
+    if(!vus) message(n ? T("ytflux.msg.aucun_type", "Aucun favori de ce type.") : T("ytflux.msg.aucun_favori", "Aucun favori pour l’instant : touche ☆ sur une vidéo, une chaîne ou une playlist."), false);
   }
 
   // ── Lecture réseau, commune aux listes et aux détails ─────────────────────────────────────────────────────────────────
@@ -534,13 +538,13 @@
   }
   function urlDetail(genre, id){ return 'flux/' + genre + '/' + encodeURIComponent(id) + '?limite=24'; }
   function traiter(x, genre, reessai, ok){
-    if(x.st === 401 && x.d && x.d.cookies_perimes){ pastille('att', 'COOKIES PÉRIMÉS'); message('YouTube ne reconnaît plus ton compte : tes cookies sont périmés (ou exportés d’un navigateur non connecté). Réexporte cookies.txt depuis un navigateur connecté à YouTube, puis dépose-le dans YouTube SAS (panneau Authentification).', false); }
-    else if(x.st === 401 && x.d && /cookies/i.test(x.d.error||'')){ pastille('att', 'COOKIES ABSENTS'); message('Dépose ton cookies.txt dans YouTube SAS (panneau Authentification) pour lire les listes de ton compte.', false); }
-    else if(x.st === 401 || x.st === 403){ pastille('neutre', 'SESSION REQUISE'); $('session').hidden = false; message('Connexion requise : ouvre une session SecuBox pour voir tes listes.', false); }
-    else if(x.st === 502 || x.st === 504){ pastille('hors', 'HORS LIGNE'); message('YouTube n’a pas répondu' + (x.d && x.d.detail ? ' (' + x.d.detail + ')' : '') + '.', true, reessai); }
-    else if(x.st === 0){ pastille('hors', 'HORS LIGNE'); message('Flux injoignable.', true, reessai); }
-    else if(x.st === 400 || x.st === 404){ pastille('hors', 'INTROUVABLE'); message('Cette liste n’existe pas ou n’est pas lisible avec ce compte.', true, reessai); }
-    else if(x.st !== 200){ pastille('hors', 'HORS LIGNE'); message('Flux indisponible (' + x.st + ').', true, reessai); }
+    if(x.st === 401 && x.d && x.d.cookies_perimes){ pastille('att', T("ytflux.etat.cookies_perimes", "COOKIES PÉRIMÉS")); message(T("ytflux.msg.cookies_perimes", "YouTube ne reconnaît plus ton compte : tes cookies sont périmés (ou exportés d’un navigateur non connecté). Réexporte cookies.txt depuis un navigateur connecté à YouTube, puis dépose-le dans YouTube SAS (panneau Authentification)."), false); }
+    else if(x.st === 401 && x.d && /cookies/i.test(x.d.error||'')){ pastille('att', T("ytflux.etat.cookies_absents", "COOKIES ABSENTS")); message(T("ytflux.msg.cookies_absents", "Dépose ton cookies.txt dans YouTube SAS (panneau Authentification) pour lire les listes de ton compte."), false); }
+    else if(x.st === 401 || x.st === 403){ pastille('neutre', T("ytflux.etat.session", "SESSION REQUISE")); $('session').hidden = false; message(T("ytflux.msg.session", "Connexion requise : ouvre une session SecuBox pour voir tes listes."), false); }
+    else if(x.st === 502 || x.st === 504){ pastille('hors', T("ytflux.etat.hors", "HORS LIGNE")); message(T("ytflux.msg.yt_muet", "YouTube n’a pas répondu") + (x.d && x.d.detail ? ' (' + x.d.detail + ')' : '') + '.', true, reessai); }
+    else if(x.st === 0){ pastille('hors', T("ytflux.etat.hors", "HORS LIGNE")); message(T("ytflux.msg.injoignable", "Flux injoignable."), true, reessai); }
+    else if(x.st === 400 || x.st === 404){ pastille('hors', T("ytflux.etat.introuvable", "INTROUVABLE")); message(T("ytflux.msg.introuvable", "Cette liste n’existe pas ou n’est pas lisible avec ce compte."), true, reessai); }
+    else if(x.st !== 200){ pastille('hors', T("ytflux.etat.hors", "HORS LIGNE")); message(T("ytflux.msg.indisponible", "Flux indisponible ({c}).", {c: x.st}), true, reessai); }
     else { ok(); }
     annoncer();
   }
@@ -562,12 +566,12 @@
     marquerOnglet(type);
     var genre = genreDe(type);
     if(type === 'favoris'){
-      $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+      $('maj').textContent = T("ytflux.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
       if(DEMO) $('demo').hidden = false;
       afficherFavoris(); annoncer(); return;
     }
-    pastille('neutre', 'Lecture…'); tuiles(null, null, null, null, genre);
-    $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    pastille('neutre', T("ytflux.lecture", "Lecture…")); tuiles(null, null, null, null, genre);
+    $('maj').textContent = T("ytflux.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
     if(DEMO){ $('demo').hidden = false; var dd = demoListe(type); memo[type] = dd; afficher({d: dd}, genre); annoncer(); return; }
     lireJson('flux?type=' + encodeURIComponent(type) + '&limite=24').then(function(x){
       if(mon !== jeton) return;
@@ -577,15 +581,15 @@
 
   // Une chaîne / playlist s'ouvre DANS la carte : fil d'Ariane, focus sur le titre, Retour rend la liste d'origine telle quelle.
   function montrerFil(){
-    var lib = (TYPES.filter(function(t){ return t[0] === detail.retour; })[0] || ['', 'Liste'])[1];
+    var tp = TYPES.filter(function(t){ return t[0] === detail.retour; })[0], lib = tp ? labType(tp) : T("ytflux.liste", "Liste");
     $('fListe').textContent = lib;
-    $('fListe').setAttribute('aria-label', 'Retour à ' + lib);
+    $('fListe').setAttribute('aria-label', T("ytflux.retour_a", "Retour à {l}", {l: lib}));
     $('fNom').textContent = detail.nom || '—';
     var a = $('fActs'); a.textContent = '';
     var e = { id: detail.id, url: detail.url, nom: detail.nom, titre: detail.nom };
     a.appendChild(boutonFavori(detail.url, detail.genre, e));
-    a.appendChild(boutonDiffuser(function(b){ diffuserListe(b, detail.genre, detail.id, detail.nom); }, 'Diffuser dans le Hall la première vidéo de cette liste (le Hall ne diffuse qu’une adresse à la fois)'));
-    var lien = el('a','act','↗'); lien.href = detail.url; lien.target = '_blank'; lien.rel = 'noopener noreferrer'; lien.title = 'Ouvrir sur YouTube'; lien.setAttribute('aria-label','Ouvrir sur YouTube');
+    a.appendChild(boutonDiffuser(function(b){ diffuserListe(b, detail.genre, detail.id, detail.nom); }, T("ytflux.diff.liste", "Diffuser dans le Hall la première vidéo de cette liste (le Hall ne diffuse qu’une adresse à la fois)")));
+    var lien = el('a','act','↗'); lien.href = detail.url; lien.target = '_blank'; lien.rel = 'noopener noreferrer'; lien.title = T("ytflux.ouvrir_yt", "Ouvrir sur YouTube"); lien.setAttribute('aria-label',T("ytflux.ouvrir_yt", "Ouvrir sur YouTube"));
     a.appendChild(lien);
     $('fil').hidden = false;
   }
@@ -595,8 +599,8 @@
     marquerOnglet(dt.retour);
     montrerFil();
     $('fNom').focus();
-    pastille('neutre', 'Lecture…'); tuiles(null, null, null, null, 'video');
-    $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    pastille('neutre', T("ytflux.lecture", "Lecture…")); tuiles(null, null, null, null, 'video');
+    $('maj').textContent = T("ytflux.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
     if(DEMO){
       $('demo').hidden = false;
       var dd = demoDetail(dt.genre, dt.id); if(!dt.nom){ dt.nom = dd.titre; $('fNom').textContent = dd.titre; }
@@ -636,7 +640,7 @@
   });
 
   TYPES.forEach(function(t){
-    var b = el('button','onglet',t[1]); b.type = 'button'; b.id = 'o-' + t[0]; b.setAttribute('role','tab'); b.dataset.type = t[0];
+    var b = el('button','onglet',labType(t)); b.type = 'button'; b.id = 'o-' + t[0]; b.setAttribute('role','tab'); b.dataset.type = t[0];
     b.onclick = function(){ charger(t[0]); };
     b.onkeydown = function(e){
       var i = TYPES.map(function(x){ return x[0]; }).indexOf(t[0]), n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1;
@@ -663,7 +667,8 @@
   addEventListener('resize', annoncer);
 
   charger(courant);
-})();
+}
+(window.sbxI18n ? window.sbxI18n.charger("hall/cardlets").catch(function(){}) : Promise.resolve()).then(ytfluxDemarre);
 </script>
 </body>
 </html>
