@@ -15,9 +15,10 @@
 -->
 <html lang="fr" class="sbx-aurora">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ydl9mBJ8A2mFY9UhuSAupOPmweAat03T9aZ9pw6xQnw='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-is5KLa+yz7/yhhsvoO8P7pKSocR9bt2xqZyDc3SnETg='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Garde</title>
+<title data-i18n="titre">Garde</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -125,70 +126,71 @@
   html.sbx-aurora body.hybrid-skin .principal .app .demo{background-color:var(--orange)!important;color:#1a1000!important}
 </style>
 <body>
-<nav class="sidebar" id="sidebar" aria-label="Menu de l'administration"></nav>
+<nav class="sidebar" id="sidebar" aria-label="Menu de l'administration" data-i18n-attr="aria-label:menu.aria"></nav>
 <main class="principal"><div class="cadre"><div class="app">
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
-      <div><h1>Garde</h1><small id="sous-titre">Détection et réponse automatiques : intrusion, évasion, infection</small></div>
+      <div><h1 data-i18n="titre.h1">Garde</h1><small id="sous-titre" data-i18n="sous_titre">Détection et réponse automatiques : intrusion, évasion, infection</small></div>
     </div>
-    <span class="actif" id="mode" aria-live="polite">Chargement…</span>
-    <div class="droite"><span id="releve">—</span><button class="btn" type="button" id="rafraichir">⟳ Actualiser</button></div>
+    <span class="actif" id="mode" aria-live="polite" data-i18n="chargement">Chargement…</span>
+    <div class="droite"><span id="releve">—</span><button class="btn" type="button" id="rafraichir" data-i18n="actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — adresses de documentation, aucune écriture</div>
-  <div class="info" id="session" hidden>Détails réservés à l'administrateur : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — adresses de documentation, aucune écriture</div>
+  <div class="info" id="session" hidden><span data-i18n="session.requise">Détails réservés à l'administrateur : session requise.</span> <a href="/login.html" data-i18n="session.connecter">Se connecter</a></div>
   <div class="retour" id="message" hidden role="status"></div>
 
-  <div class="alarme" id="alarme" role="alert" hidden><b id="alarme-titre"></b><span id="alarme-texte"></span><button class="btn sm" type="button" id="alarme-voir">Voir</button></div>
+  <div class="alarme" id="alarme" role="alert" hidden><b id="alarme-titre"></b><span id="alarme-texte"></span><button class="btn sm" type="button" id="alarme-voir" data-i18n="voir">Voir</button></div>
 
-  <section class="tuiles" id="tuiles" aria-label="Indicateurs">
-    <div class="tuile hors" title="Appareils de la maison en quarantaine DNS"><span class="l">Appareils isolés</span><span class="v" id="n-isoles">—</span><span class="s" id="s-isoles">3 au plus en même temps</span></div>
-    <div class="tuile vio" title="Appareils dont le contournement du DNS est fermé"><span class="l">Contournements fermés</span><span class="v" id="n-evasions">—</span><span class="s">résolveurs chiffrés refusés</span></div>
-    <div class="tuile att" title="Adresses d'Internet bannies en ce moment"><span class="l">Adresses bannies</span><span class="v" id="n-bannis">—</span><span class="s" id="s-bannis">—</span></div>
-    <div class="tuile ok" title="Notifications envoyées sur 24 h"><span class="l">Prévenu (24 h)</span><span class="v" id="n-notifs">—</span><span class="s" id="s-notifs">—</span></div>
+  <section class="tuiles" id="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+    <div class="tuile hors" title="Appareils de la maison en quarantaine DNS" data-i18n-attr="title:tuile.isoles.aide"><span class="l" data-i18n="tuile.isoles">Appareils isolés</span><span class="v" id="n-isoles">—</span><span class="s" id="s-isoles" data-i18n="tuile.isoles.max">3 au plus en même temps</span></div>
+    <div class="tuile vio" title="Appareils dont le contournement du DNS est fermé" data-i18n-attr="title:tuile.evasions.aide"><span class="l" data-i18n="tuile.evasions">Contournements fermés</span><span class="v" id="n-evasions">—</span><span class="s" data-i18n="tuile.evasions.sous">résolveurs chiffrés refusés</span></div>
+    <div class="tuile att" title="Adresses d'Internet bannies en ce moment" data-i18n-attr="title:tuile.bannis.aide"><span class="l" data-i18n="tuile.bannis">Adresses bannies</span><span class="v" id="n-bannis">—</span><span class="s" id="s-bannis">—</span></div>
+    <div class="tuile ok" title="Notifications envoyées sur 24 h" data-i18n-attr="title:tuile.notifs.aide"><span class="l" data-i18n="tuile.notifs">Prévenu (24 h)</span><span class="v" id="n-notifs">—</span><span class="s" id="s-notifs">—</span></div>
   </section>
 
-  <div class="onglets" role="tablist" aria-label="Vues de la garde">
-    <button type="button" role="tab" id="t-decisions" aria-controls="v-decisions" aria-selected="true">Décisions</button>
-    <button type="button" role="tab" id="t-historique" aria-controls="v-historique" aria-selected="false" tabindex="-1">Historique</button>
-    <button type="button" role="tab" id="t-reglages" aria-controls="v-reglages" aria-selected="false" tabindex="-1">Réglages</button>
+  <div class="onglets" role="tablist" aria-label="Vues de la garde" data-i18n-attr="aria-label:onglets.aria">
+    <button type="button" role="tab" id="t-decisions" aria-controls="v-decisions" aria-selected="true" data-i18n="onglet.decisions">Décisions</button>
+    <button type="button" role="tab" id="t-historique" aria-controls="v-historique" aria-selected="false" tabindex="-1" data-i18n="onglet.historique">Historique</button>
+    <button type="button" role="tab" id="t-reglages" aria-controls="v-reglages" aria-selected="false" tabindex="-1" data-i18n="onglet.reglages">Réglages</button>
   </div>
 
   <section id="v-decisions" role="tabpanel" aria-labelledby="t-decisions" class="grille">
-    <div class="pan"><h3>En cours <i>chaque décision est écrite au journal d'audit</i></h3>
-      <div class="decisions" id="decisions"><p class="vide">Chargement…</p></div>
+    <div class="pan"><h3><span data-i18n="encours.titre">En cours</span> <i data-i18n="encours.note">chaque décision est écrite au journal d'audit</i></h3>
+      <div class="decisions" id="decisions"><p class="vide" data-i18n="chargement">Chargement…</p></div>
       <div class="liste" id="demandes" hidden></div></div>
   </section>
 
   <section id="v-historique" role="tabpanel" aria-labelledby="t-historique" class="grille" hidden>
-    <div class="pan"><h3>Historique <i>24 dernières heures</i></h3>
+    <div class="pan"><h3><span data-i18n="historique.titre">Historique</span> <i data-i18n="historique.note">24 dernières heures</i></h3>
       <div class="tab"><table>
-        <thead><tr><th>Heure</th><th>Menace</th><th>Qui</th><th>Décision</th></tr></thead>
+        <thead><tr><th data-i18n="col.heure">Heure</th><th data-i18n="col.menace">Menace</th><th data-i18n="col.qui">Qui</th><th data-i18n="col.decision">Décision</th></tr></thead>
         <tbody id="historique"></tbody></table></div>
-      <p class="note">« Signalé » : un signe seul et bruité (DGA, DNS inhabituel, dérive de débit) est compté et montré, jamais suivi d'une action.</p></div>
+      <p class="note" data-i18n="historique.signale">« Signalé » : un signe seul et bruité (DGA, DNS inhabituel, dérive de débit) est compté et montré, jamais suivi d'une action.</p></div>
   </section>
 
   <section id="v-reglages" role="tabpanel" aria-labelledby="t-reglages" class="grille" hidden>
-    <div class="pan"><h3>Réglages <i>actifs d'office</i></h3>
-      <div class="kv"><label id="l-auto">Réponse automatique</label><button type="button" class="inter" role="switch" id="r-auto" aria-checked="true" aria-labelledby="l-auto"></button><small>Désactivé : la box prévient seulement, sans isoler ni bannir.</small></div>
-      <div class="champ"><span>Courriel du propriétaire</span><div><input class="saisie" id="r-courriel" type="email" autocomplete="off" aria-label="Courriel du propriétaire"></div></div>
-      <div class="champ"><span>SMS Free Mobile — identifiant et clé</span><div><input class="saisie" id="r-sms" inputmode="numeric" autocomplete="off" aria-label="Identifiant Free Mobile"><input class="saisie" id="r-cle" type="password" autocomplete="new-password" aria-label="Clé Free Mobile"></div></div>
-      <p class="note" id="cle-etat">À activer dans l'espace abonné Free Mobile (« Notifications par SMS ») ; la clé est gardée dans les secrets de la box et n'est jamais réaffichée.</p>
-      <div class="kv"><label id="l-bans">SMS pour les bans d'Internet</label><button type="button" class="inter" role="switch" id="r-bans" aria-checked="false" aria-labelledby="l-bans"></button><small>Par défaut : résumé horaire par courriel ; SMS seulement sur une rafale (plus de 50 adresses en 10 min).</small></div>
-      <div class="actions"><button class="btn prim" type="button" id="enregistrer">Enregistrer</button><button class="btn" type="button" id="test-sms">Envoyer un SMS d'essai</button><button class="btn" type="button" id="test-courriel">Envoyer un courriel d'essai</button></div>
-      <p class="note" id="reg-attente" hidden>Enregistré : appliqué par le prochain passage (moins d'une minute).</p></div>
+    <div class="pan"><h3><span data-i18n="reglages.titre">Réglages</span> <i data-i18n="reglages.note">actifs d'office</i></h3>
+      <div class="kv"><label id="l-auto" data-i18n="reglages.auto">Réponse automatique</label><button type="button" class="inter" role="switch" id="r-auto" aria-checked="true" aria-labelledby="l-auto"></button><small data-i18n="reglages.auto.aide">Désactivé : la box prévient seulement, sans isoler ni bannir.</small></div>
+      <div class="champ"><span data-i18n="reglages.courriel">Courriel du propriétaire</span><div><input class="saisie" id="r-courriel" type="email" autocomplete="off" aria-label="Courriel du propriétaire" data-i18n-attr="aria-label:reglages.courriel"></div></div>
+      <div class="champ"><span data-i18n="reglages.sms">SMS Free Mobile — identifiant et clé</span><div><input class="saisie" id="r-sms" inputmode="numeric" autocomplete="off" aria-label="Identifiant Free Mobile" data-i18n-attr="aria-label:reglages.sms.id"><input class="saisie" id="r-cle" type="password" autocomplete="new-password" aria-label="Clé Free Mobile" data-i18n-attr="aria-label:reglages.sms.cle"></div></div>
+      <p class="note" id="cle-etat" data-i18n="reglages.sms.aide">À activer dans l'espace abonné Free Mobile (« Notifications par SMS ») ; la clé est gardée dans les secrets de la box et n'est jamais réaffichée.</p>
+      <div class="kv"><label id="l-bans" data-i18n="reglages.bans">SMS pour les bans d'Internet</label><button type="button" class="inter" role="switch" id="r-bans" aria-checked="false" aria-labelledby="l-bans"></button><small data-i18n="reglages.bans.aide">Par défaut : résumé horaire par courriel ; SMS seulement sur une rafale (plus de 50 adresses en 10 min).</small></div>
+      <div class="actions"><button class="btn prim" type="button" id="enregistrer" data-i18n="enregistrer">Enregistrer</button><button class="btn" type="button" id="test-sms" data-i18n="essai.sms">Envoyer un SMS d'essai</button><button class="btn" type="button" id="test-courriel" data-i18n="essai.courriel">Envoyer un courriel d'essai</button></div>
+      <p class="note" id="reg-attente" hidden data-i18n="reglages.attente">Enregistré : appliqué par le prochain passage (moins d'une minute).</p></div>
   </section>
 </div></div></main>
 <script>
 (function(){
   'use strict';
+  var T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
   var BASE='/api/v1/garde';
   var q=new URLSearchParams(location.search),DEMO=!!q.get('demo'),EMB=!!q.get('embed');
   if(EMB||DEMO)document.body.classList.add('emb');
   else{var sb=document.createElement('script');sb.src='/shared/sidebar.js';document.body.appendChild(sb);}
   document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#sidebar .nav-section-title'):null;if(!t)return;
     var s=t.closest('.nav-section');if(!s)return;s.classList.toggle('collapsed');var i=t.querySelector('.toggle-icon');if(i)i.textContent=s.classList.contains('collapsed')?'▶':'▼';});
-  var MENACES={infection:['Infection','hors','⛔'],evasion:['Évasion','vio','↯'],intrusion:['Intrusion','att','⚑'],signale:['Signalé','','·'],libere:['Libéré','ok','✓']};
+  var MENACES;function menaces(){MENACES={infection:[T("menace.infection", "Infection"),'hors','⛔'],evasion:[T("menace.evasion", "Évasion"),'vio','↯'],intrusion:[T("menace.intrusion", "Intrusion"),'att','⚑'],signale:[T("menace.signale", "Signalé"),'','·'],libere:[T("menace.libere", "Libéré"),'ok','✓']};}
   var etat={reglages:null,ouvert:false};
   function el(id){return document.getElementById(id);}
   function h(tag,attrs,texte){var n=document.createElement(tag);if(attrs)for(var k in attrs){if(k==='class')n.className=attrs[k];else n.setAttribute(k,attrs[k]);}
@@ -206,7 +208,7 @@
       if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
   }
   function ecrire(chemin,corps){
-    if(DEMO)return Promise.reject(new Error('démonstration : aucune écriture'));
+    if(DEMO)return Promise.reject(new Error(T("demo.ecriture", "démonstration : aucune écriture")));
     return fetch(BASE+chemin,{method:'POST',headers:entetes(true),credentials:'same-origin',cache:'no-store',body:JSON.stringify(corps)}).then(function(r){
       return r.json().catch(function(){return {};}).then(function(j){if(!r.ok)throw new Error((j&&typeof j.detail==='string')?j.detail:('HTTP '+r.status));return j;});});
   }
@@ -214,11 +216,11 @@
   // Confirmation intégrée (jamais confirm()) : Confirmer / Annuler sous le bouton.
   function confirmer(lieu,texte,action){
     if(lieu.querySelector('.confirm'))return;etat.ouvert=true;
-    var c=h('div',{class:'confirm'}),ok=h('button',{type:'button',class:'btn sm danger'},'Confirmer'),non=h('button',{type:'button',class:'btn sm'},'Annuler');
+    var c=h('div',{class:'confirm'}),ok=h('button',{type:'button',class:'btn sm danger'},T("confirmer", "Confirmer")),non=h('button',{type:'button',class:'btn sm'},T("annuler", "Annuler"));
     function fermer(){if(c.parentNode)c.parentNode.removeChild(c);etat.ouvert=false;hauteur();}
     non.addEventListener('click',fermer);
-    ok.addEventListener('click',function(){ok.disabled=true;action().then(function(){fermer();message('Demande enregistrée : appliquée par le prochain passage (moins d\'une minute).','ok');charger();},
-      function(e){ok.disabled=false;message('Refusé : '+e.message,'erreur');});});
+    ok.addEventListener('click',function(){ok.disabled=true;action().then(function(){fermer();message(T("msg.demande", "Demande enregistrée : appliquée par le prochain passage (moins d'une minute)."),'ok');charger();},
+      function(e){ok.disabled=false;message(T("msg.refuse", "Refusé : {e}", {e: e.message}),'erreur');});});
     c.appendChild(h('span',null,texte));c.appendChild(ok);c.appendChild(non);lieu.appendChild(c);ok.focus();hauteur();
   }
 
@@ -237,55 +239,55 @@
     c.appendChild(h('span',{class:'ico','aria-hidden':'true'},m[2]));
     var corps=h('div'),act=h('div',{class:'act'});
     if(d.menace==='intrusion'){
-      var qui=h('div',{class:'qui'},'Internet · '+d.n+(d.n>1?' adresses':' adresse'));
-      qui.appendChild(h('small',null,'dernière : '+d.derniere.ip+' à '+heure(d.derniere.debut)));corps.appendChild(qui);
+      var qui=h('div',{class:'qui'},d.n>1?T("intrusion.n", "Internet · {n} adresses", {n: d.n}):T("intrusion.un", "Internet · {n} adresse", {n: d.n}));
+      qui.appendChild(h('small',null,T("intrusion.derniere", "dernière : {ip} à {h}", {ip: d.derniere.ip, h: heure(d.derniere.debut)})));corps.appendChild(qui);
       var p=h('div',{class:'pourquoi'});p.appendChild(h('span',{class:'pill '+m[1]},m[0]));
-      p.appendChild(document.createTextNode(' sondages et empreintes malveillantes (capteur DPI, leurres du WAF). Résumé envoyé chaque heure par courriel.'));corps.appendChild(p);
-      corps.appendChild(h('div',{class:'quand'},'4 h la première fois, ×4 à chaque récidive, 30 j au plus'));
-      var voir=h('button',{type:'button',class:'btn sm','aria-expanded':'false'},'Voir la liste'),liste=h('div',{class:'liste',hidden:''});
+      p.appendChild(document.createTextNode(' '+T("intrusion.pourquoi", "sondages et empreintes malveillantes (capteur DPI, leurres du WAF). Résumé envoyé chaque heure par courriel.")));corps.appendChild(p);
+      corps.appendChild(h('div',{class:'quand'},T("intrusion.duree", "4 h la première fois, ×4 à chaque récidive, 30 j au plus")));
+      var voir=h('button',{type:'button',class:'btn sm','aria-expanded':'false'},T("voir.liste", "Voir la liste")),liste=h('div',{class:'liste',hidden:''});
       voir.addEventListener('click',function(){var o=liste.hidden;liste.hidden=!o;voir.setAttribute('aria-expanded',o?'true':'false');hauteur();});
       (d.adresses||[]).forEach(function(a){var l=h('div');l.appendChild(h('span',{class:'mono'},a.ip));
-        l.appendChild(h('span',{class:'quand'},'jusqu\'à '+heure(a.fin)));if(a.recidive)l.appendChild(h('span',{class:'pill att'},'récidive'));
-        if(a.en_cours)l.appendChild(h('span',{class:'pill cy'},'en cours'));
-        else{var b=h('button',{type:'button',class:'btn sm'},'Débannir');b.addEventListener('click',function(){confirmer(l,'Débannir '+a.ip+' ?',function(){return ecrire('/debannir',{ip:a.ip});});});l.appendChild(b);}
+        l.appendChild(h('span',{class:'quand'},T("jusqua", "jusqu'à {h}", {h: heure(a.fin)})));if(a.recidive)l.appendChild(h('span',{class:'pill att'},T("recidive", "récidive")));
+        if(a.en_cours)l.appendChild(h('span',{class:'pill cy'},T("en_cours", "en cours")));
+        else{var b=h('button',{type:'button',class:'btn sm'},T("debannir", "Débannir"));b.addEventListener('click',function(){confirmer(l,T("debannir.q", "Débannir {ip} ?", {ip: a.ip}),function(){return ecrire('/debannir',{ip:a.ip});});});l.appendChild(b);}
         liste.appendChild(l);});
       act.appendChild(voir);c.appendChild(corps);c.appendChild(act);c.appendChild(liste);return c;
     }
     var q=h('div',{class:'qui'},d.nom);q.appendChild(h('small',null,(d.mac&&d.mac!==d.adresses[0]?d.mac+' · ':'')+(d.adresses||[]).join(' · ')));corps.appendChild(q);
     var po=h('div',{class:'pourquoi'});po.appendChild(h('span',{class:'pill '+m[1]},m[0]));po.appendChild(document.createTextNode(' '+(d.motif||'')));
-    if(d.noms&&d.noms.length){po.appendChild(document.createTextNode(' — refusé : '));po.appendChild(h('span',{class:'mono'},d.noms.join(', ')));}
+    if(d.noms&&d.noms.length){po.appendChild(document.createTextNode(' — '+T("refuse.noms", "refusé :")+' '));po.appendChild(h('span',{class:'mono'},d.noms.join(', ')));}
     corps.appendChild(po);
-    corps.appendChild(h('div',{class:'quand'},(d.menace==='infection'?'Isolé depuis ':'Depuis ')+heure(d.debut)+' · réévalué à '+heure(d.fin)));
-    if(d.en_cours)act.appendChild(h('span',{class:'pill cy'},'levée en cours'));
+    corps.appendChild(h('div',{class:'quand'},(d.menace==='infection'?T("isole.depuis", "Isolé depuis {d} · réévalué à {f}", {d: heure(d.debut), f: heure(d.fin)}):T("depuis", "Depuis {d} · réévalué à {f}", {d: heure(d.debut), f: heure(d.fin)}))));
+    if(d.en_cours)act.appendChild(h('span',{class:'pill cy'},T("levee.en_cours", "levée en cours")));
     else{
-      var lib=d.menace==='infection',b=h('button',{type:'button',class:lib?'btn sm danger':'btn sm'},lib?'Libérer':'Rouvrir');
-      b.addEventListener('click',function(){confirmer(act,(lib?'Libérer ':'Rouvrir ')+d.nom+' ? Pas de nouvelle mesure 7 j pour ce signe.',function(){return ecrire(lib?'/liberer':'/rouvrir',{id:d.id});});});
+      var lib=d.menace==='infection',b=h('button',{type:'button',class:lib?'btn sm danger':'btn sm'},lib?T("liberer", "Libérer"):T("rouvrir", "Rouvrir"));
+      b.addEventListener('click',function(){confirmer(act,lib?T("liberer.q", "Libérer {nom} ? Pas de nouvelle mesure 7 j pour ce signe.", {nom: d.nom}):T("rouvrir.q", "Rouvrir {nom} ? Pas de nouvelle mesure 7 j pour ce signe.", {nom: d.nom}),function(){return ecrire(lib?'/liberer':'/rouvrir',{id:d.id});});});
       act.appendChild(b);
     }
     c.appendChild(corps);c.appendChild(act);return c;
   }
   function afficherEtat(e){
     var t=e.tuiles;el('n-isoles').textContent=t.isoles;el('n-evasions').textContent=t.evasions;el('n-bannis').textContent=t.bannis;
-    el('s-isoles').textContent=(e.quarantaines_max||3)+' au plus en même temps';
-    el('s-bannis').textContent='dont '+t.recidivistes+' récidiviste'+(t.recidivistes>1?'s':'');
+    el('s-isoles').textContent=T("tuile.isoles.max.n", "{n} au plus en même temps", {n: e.quarantaines_max||3});
+    el('s-bannis').textContent=t.recidivistes>1?T("tuile.bannis.recid.n", "dont {n} récidivistes", {n: t.recidivistes}):T("tuile.bannis.recid.un", "dont {n} récidiviste", {n: t.recidivistes});
     el('n-notifs').textContent=t.notifs_24h.sms+t.notifs_24h.courriel;
-    el('s-notifs').textContent=t.notifs_24h.sms+' SMS · '+t.notifs_24h.courriel+' courriels · '+t.en_attente+' en attente';
-    var mo=el('mode');mo.textContent=e.automatique?'AUTOMATIQUE':'PRÉVIENT SEULEMENT';mo.className='actif '+(e.automatique?'ok':'att');
-    el('releve').textContent='Relevé '+heure(e.releve);
+    el('s-notifs').textContent=T("tuile.notifs.detail", "{sms} SMS · {courriel} courriels · {attente} en attente", {sms: t.notifs_24h.sms, courriel: t.notifs_24h.courriel, attente: t.en_attente});
+    var mo=el('mode');mo.textContent=e.automatique?T("mode.auto", "AUTOMATIQUE"):T("mode.previent", "PRÉVIENT SEULEMENT");mo.className='actif '+(e.automatique?'ok':'att');
+    el('releve').textContent=T("releve", "Relevé {h}", {h: heure(e.releve)});
     var inf=(e.actives||[]).filter(function(d){return d.menace==='infection';});
     el('alarme').hidden=!inf.length;
-    if(inf.length){el('alarme-titre').textContent=inf.length+(inf.length>1?' appareils isolés':' appareil isolé');
-      el('alarme-texte').textContent=inf.map(function(d){return d.nom+' depuis '+heure(d.debut);}).join(' · ');}
+    if(inf.length){el('alarme-titre').textContent=inf.length>1?T("alarme.n", "{n} appareils isolés", {n: inf.length}):T("alarme.un", "{n} appareil isolé", {n: inf.length});
+      el('alarme-texte').textContent=inf.map(function(d){return T("alarme.depuis", "{nom} depuis {h}", {nom: d.nom, h: heure(d.debut)});}).join(' · ');}
     var box=el('decisions');vider(box);
-    if(!(e.actives||[]).length)box.appendChild(h('p',{class:'vide'},'Aucune mesure en cours.'));
+    if(!(e.actives||[]).length)box.appendChild(h('p',{class:'vide'},T("decisions.vide", "Aucune mesure en cours.")));
     (e.actives||[]).forEach(function(d){box.appendChild(carte(d));});
-    var dm=el('demandes'),ACT={liberer:'Libérer',rouvrir:'Rouvrir',debannir:'Débannir',tester:'Essai'};vider(dm);
-    (e.demandes||[]).forEach(function(x){var l=h('div');l.appendChild(h('span',{class:'pill '+(x.etat==='en_attente'?'cy':x.etat==='faite'?'ok':'att')},x.etat==='en_attente'?'en cours':x.etat));
+    var dm=el('demandes'),ACT={liberer:T("liberer", "Libérer"),rouvrir:T("rouvrir", "Rouvrir"),debannir:T("debannir", "Débannir"),tester:T("essai", "Essai")};vider(dm);
+    (e.demandes||[]).forEach(function(x){var l=h('div');l.appendChild(h('span',{class:'pill '+(x.etat==='en_attente'?'cy':x.etat==='faite'?'ok':'att')},x.etat==='en_attente'?T("en_cours", "en cours"):T("demande." + x.etat, x.etat)));
       l.appendChild(h('span',null,(ACT[x.action]||x.action)+' '+x.cible+(x.resultat?' : '+x.resultat:'')));dm.appendChild(l);});
     dm.hidden=!dm.firstChild;
     hauteur();
   }
-  function erreur(e){if(e&&e.session){el('session').hidden=false;}else message('Lecture impossible : '+(e&&e.message),'erreur');}
+  function erreur(e){if(e&&e.session){el('session').hidden=false;}else message(T("msg.lecture", "Lecture impossible : {e}", {e: e&&e.message}),'erreur');}
   function charger(){
     if(etat.ouvert)return;
     lire('/etat').then(function(e){el('session').hidden=!e.session_requise;afficherEtat(e);},erreur);
@@ -294,14 +296,14 @@
     lire('/historique?heures=24').then(function(r){
       var tb=el('historique');vider(tb);
       if(r.session_requise){el('session').hidden=false;}
-      if(!(r.lignes||[]).length){var tr=h('tr');tr.appendChild(h('td',{colspan:'4',class:'vide'},'Rien sur 24 h.'));tb.appendChild(tr);}
+      if(!(r.lignes||[]).length){var tr=h('tr');tr.appendChild(h('td',{colspan:'4',class:'vide'},T("historique.vide", "Rien sur 24 h.")));tb.appendChild(tr);}
       (r.lignes||[]).forEach(function(l){
         var m=MENACES[l.menace]||MENACES.signale,tr=h('tr');tr.appendChild(h('td',null,heure(l.debut)));
         var tm=h('td');tm.appendChild(h('span',{class:'pill '+m[1]},m[0]));tr.appendChild(tm);
-        var qui=h('td',null,l.menace==='intrusion'?l.n+(l.n>1?' adresses':' adresse'):l.nom);
+        var qui=h('td',null,l.menace==='intrusion'?(l.n>1?T("adresses.n", "{n} adresses", {n: l.n}):T("adresses.un", "{n} adresse", {n: l.n})):l.nom);
         qui.appendChild(h('small',null,l.menace==='intrusion'?(l.adresses||[]).join(', '):(l.motif||l.signe||'')));tr.appendChild(qui);
-        var dec=l.menace==='signale'?'aucune action : un seul signe':l.menace==='libere'?'pas de nouvelle mesure 7 j pour ce signe':
-          l.menace==='intrusion'?'bannies':l.etat==='active'?(l.menace==='infection'?'isolé':'nom refusé'):l.leve_par==='utilisateur'?'levée par l\'administrateur':'levée ('+(l.leve_par||l.etat)+')';
+        var dec=l.menace==='signale'?T("dec.signale", "aucune action : un seul signe"):l.menace==='libere'?T("dec.libere", "pas de nouvelle mesure 7 j pour ce signe"):
+          l.menace==='intrusion'?T("dec.bannies", "bannies"):l.etat==='active'?(l.menace==='infection'?T("dec.isole", "isolé"):T("dec.nom_refuse", "nom refusé")):l.leve_par==='utilisateur'?T("dec.levee_admin", "levée par l'administrateur"):T("dec.levee", "levée ({par})", {par: l.leve_par||l.etat});
         tr.appendChild(h('td',null,dec));tb.appendChild(tr);});
       hauteur();
     },erreur);
@@ -313,32 +315,32 @@
       if(r.session_requise){el('session').hidden=false;return;}
       var v=Object.assign({},r,r.en_attente||{});etat.reglages=r;
       inter('r-auto',v.automatique);inter('r-bans',v.sms_bans);el('r-courriel').value=v.courriel||'';el('r-sms').value=v.sms_utilisateur||'';
-      el('r-cle').value='';el('r-cle').placeholder=r.cle_sms_en_attente?'clé en cours d\'enregistrement':r.cle_sms_enregistree?'clé enregistrée ••••':'clé non enregistrée';
+      el('r-cle').value='';el('r-cle').placeholder=r.cle_sms_en_attente?T("cle.attente", "clé en cours d'enregistrement"):r.cle_sms_enregistree?T("cle.enregistree", "clé enregistrée ••••"):T("cle.absente", "clé non enregistrée");
       el('reg-attente').hidden=!(r.en_attente||r.cle_sms_en_attente);hauteur();
     },erreur);
   }
   el('enregistrer').addEventListener('click',function(){
     var corps={automatique:el('r-auto').getAttribute('aria-checked')==='true',sms_bans:el('r-bans').getAttribute('aria-checked')==='true',
       courriel:el('r-courriel').value.trim(),sms_utilisateur:el('r-sms').value.trim()},cle=el('r-cle').value.trim();
-    ecrire('/reglages',corps).then(function(){return cle?ecrire('/cle-sms',{cle:cle}):null;}).then(function(){el('r-cle').value='';message('Réglages enregistrés : appliqués par le prochain passage (moins d\'une minute).','ok');chargerReglages();},
-      function(e){message('Refusé : '+e.message,'erreur');});
+    ecrire('/reglages',corps).then(function(){return cle?ecrire('/cle-sms',{cle:cle}):null;}).then(function(){el('r-cle').value='';message(T("msg.reglages", "Réglages enregistrés : appliqués par le prochain passage (moins d'une minute)."),'ok');chargerReglages();},
+      function(e){message(T("msg.refuse", "Refusé : {e}", {e: e.message}),'erreur');});
   });
-  ['sms','courriel'].forEach(function(c){el('test-'+c).addEventListener('click',function(){ecrire('/tester',{canal:c}).then(function(){message('Essai demandé : envoyé par le prochain passage.','ok');},function(e){message('Refusé : '+e.message,'erreur');});});});
+  ['sms','courriel'].forEach(function(c){el('test-'+c).addEventListener('click',function(){ecrire('/tester',{canal:c}).then(function(){message(T("msg.essai", "Essai demandé : envoyé par le prochain passage."),'ok');},function(e){message(T("msg.refuse", "Refusé : {e}", {e: e.message}),'erreur');});});});
 
   // ── démonstration (adresses de documentation RFC 5737 / 3849) ──
-  var T=Math.floor(Date.now()/1000);
+  var TS=Math.floor(Date.now()/1000);
   var DONNEES={
-    '/etat':{automatique:true,quarantaines_max:3,releve:T,tuiles:{isoles:1,evasions:1,bannis:2,recidivistes:1,notifs_24h:{sms:2,courriel:3},en_attente:0},actives:[
-      {id:'demo1',menace:'infection',nom:'TV salon',mac:'02:00:5e:00:00:95',adresses:['192.0.2.95','2001:db8::95'],motif:'a contacté un serveur de pirates connu (liste Actor)',noms:[],debut:T-660,fin:T+85740,en_cours:false},
-      {id:'demo2',menace:'evasion',nom:'Téléphone',mac:'02:00:5e:00:00:42',adresses:['192.0.2.42'],motif:'cherchait à joindre un résolveur DNS chiffré',noms:['dns.example'],debut:T-34000,fin:T+52000,en_cours:false},
-      {menace:'intrusion',n:2,derniere:{ip:'203.0.113.159',debut:T-120},adresses:[{ip:'203.0.113.159',fin:T+14000,recidive:true},{ip:'198.51.100.7',fin:T+9000,recidive:false}]}]},
-    '/historique':{heures:24,lignes:[{menace:'infection',debut:T-660,nom:'TV salon',motif:'serveur de pirates connu',etat:'active'},
-      {menace:'intrusion',debut:T-3600,n:12,adresses:['203.0.113.159']},{menace:'signale',debut:T-16000,nom:'Tablette',motif:'noms générés (DGA) seuls'},
-      {menace:'libere',debut:T-30000,nom:'Console de jeu',signe:'actor'}]},
+    '/etat':{automatique:true,quarantaines_max:3,releve:TS,tuiles:{isoles:1,evasions:1,bannis:2,recidivistes:1,notifs_24h:{sms:2,courriel:3},en_attente:0},actives:[
+      {id:'demo1',menace:'infection',nom:'TV salon',mac:'02:00:5e:00:00:95',adresses:['192.0.2.95','2001:db8::95'],motif:'a contacté un serveur de pirates connu (liste Actor)',noms:[],debut:TS-660,fin:TS+85740,en_cours:false},
+      {id:'demo2',menace:'evasion',nom:'Téléphone',mac:'02:00:5e:00:00:42',adresses:['192.0.2.42'],motif:'cherchait à joindre un résolveur DNS chiffré',noms:['dns.example'],debut:TS-34000,fin:TS+52000,en_cours:false},
+      {menace:'intrusion',n:2,derniere:{ip:'203.0.113.159',debut:TS-120},adresses:[{ip:'203.0.113.159',fin:TS+14000,recidive:true},{ip:'198.51.100.7',fin:TS+9000,recidive:false}]}]},
+    '/historique':{heures:24,lignes:[{menace:'infection',debut:TS-660,nom:'TV salon',motif:'serveur de pirates connu',etat:'active'},
+      {menace:'intrusion',debut:TS-3600,n:12,adresses:['203.0.113.159']},{menace:'signale',debut:TS-16000,nom:'Tablette',motif:'noms générés (DGA) seuls'},
+      {menace:'libere',debut:TS-30000,nom:'Console de jeu',signe:'actor'}]},
     '/reglages':{automatique:true,courriel:'proprietaire@example.org',sms_utilisateur:'12345678',sms_bans:false,cle_sms_enregistree:true,cle_sms_en_attente:false,en_attente:null}
   };
   if(DEMO){el('demo').hidden=false;}
-  charger();
+  (window.sbxI18n?window.sbxI18n.charger('garde'):Promise.resolve()).catch(function(){}).then(function(){menaces();charger();});
   setInterval(function(){if(!document.hidden&&!el('v-decisions').hidden)charger();},30000);
 })();
 </script>

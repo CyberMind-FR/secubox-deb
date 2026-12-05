@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Jellyfin</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -88,81 +89,82 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M10 8.5v4.5l4-2.25z"/><path d="M8 21h8M12 17v4"/></svg>
-                <div><h1>Jellyfin</h1><small>Hub média en conteneur LXC · intégration des partenaires</small></div>
+                <div><h1>Jellyfin</h1><small data-i18n="marque.sous">Hub média en conteneur LXC · intégration des partenaires</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a class="btn prim" id="ouvrir" href="#" target="_blank" rel="noopener">Ouvrir Jellyfin ↗</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a class="btn prim" id="ouvrir" href="#" target="_blank" rel="noopener" data-i18n="ouvrir">Ouvrir Jellyfin ↗</a><button class="btn" id="rafraichir" type="button" data-i18n="rafraichir">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div class="conf" id="conf" role="alertdialog" aria-labelledby="confQ" hidden>
             <span class="q" id="confQ"></span>
-            <button class="btn danger" id="confOui" type="button">Confirmer</button>
-            <button class="btn" id="confNon" type="button">Annuler</button>
+            <button class="btn danger" id="confOui" type="button" data-i18n="confirmer">Confirmer</button>
+            <button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button>
         </div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cLxc" title="État du conteneur LXC qui héberge Jellyfin (lxc_state)."><span class="l">Conteneur LXC</span><span class="v" id="tLxc">—</span><span class="s">état</span></div>
-            <div class="tuile" id="cJoi" title="Jellyfin répond-il sur son port local ? Un conteneur démarré peut encore être injoignable."><span class="l">Joignable</span><span class="v" id="tJoi">—</span><span class="s" id="sJoi">service Jellyfin</span></div>
-            <div class="tuile cy" title="Nombre de bibliothèques enregistrées par le module (partenaires branchés)."><span class="l">Bibliothèques</span><span class="v" id="tLib">—</span><span class="s">branchées</span></div>
-            <div class="tuile vi" title="Sessions de lecture ouvertes. « — » si la clé d’API ou Jellyfin est indisponible : ce n’est pas zéro."><span class="l">Sessions</span><span class="v" id="tSes">—</span><span class="s">en cours</span></div>
-            <div class="tuile cy" title="Version de Jellyfin signalée par le serveur."><span class="l">Version</span><span class="v" id="tVer">—</span><span class="s" id="sVer">Jellyfin</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile" id="cLxc" title="État du conteneur LXC qui héberge Jellyfin (lxc_state)." data-i18n-attr="title:tuile.lxc.def"><span class="l" data-i18n="tuile.lxc">Conteneur LXC</span><span class="v" id="tLxc">—</span><span class="s" data-i18n="tuile.lxc.sous">état</span></div>
+            <div class="tuile" id="cJoi" title="Jellyfin répond-il sur son port local ? Un conteneur démarré peut encore être injoignable." data-i18n-attr="title:tuile.joi.def"><span class="l" data-i18n="tuile.joi">Joignable</span><span class="v" id="tJoi">—</span><span class="s" id="sJoi" data-i18n="tuile.joi.sous">service Jellyfin</span></div>
+            <div class="tuile cy" title="Nombre de bibliothèques enregistrées par le module (partenaires branchés)." data-i18n-attr="title:tuile.lib.def"><span class="l" data-i18n="bibliotheques">Bibliothèques</span><span class="v" id="tLib">—</span><span class="s" data-i18n="tuile.lib.sous">branchées</span></div>
+            <div class="tuile vi" title="Sessions de lecture ouvertes. « — » si la clé d’API ou Jellyfin est indisponible : ce n’est pas zéro." data-i18n-attr="title:tuile.ses.def"><span class="l" data-i18n="tuile.ses">Sessions</span><span class="v" id="tSes">—</span><span class="s" data-i18n="tuile.ses.sous">en cours</span></div>
+            <div class="tuile cy" title="Version de Jellyfin signalée par le serveur." data-i18n-attr="title:tuile.ver.def"><span class="l" data-i18n="version">Version</span><span class="v" id="tVer">—</span><span class="s" id="sVer">Jellyfin</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections Jellyfin">
-            <button type="button" role="tab" id="o-statut" data-t="statut" aria-selected="true" aria-controls="t-statut">Statut</button>
-            <button type="button" role="tab" id="o-partenaires" data-t="partenaires" aria-selected="false" aria-controls="t-partenaires">Partenaires</button>
-            <button type="button" role="tab" id="o-bibliotheques" data-t="bibliotheques" aria-selected="false" aria-controls="t-bibliotheques">Bibliothèques</button>
-            <button type="button" role="tab" id="o-externe" data-t="externe" aria-selected="false" aria-controls="t-externe">Médiathèque externe</button>
-            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages">Réglages</button>
+        <div class="onglets" role="tablist" aria-label="Sections Jellyfin" data-i18n-attr="aria-label:onglets.aria">
+            <button type="button" role="tab" id="o-statut" data-t="statut" aria-selected="true" aria-controls="t-statut" data-i18n="onglet.statut">Statut</button>
+            <button type="button" role="tab" id="o-partenaires" data-t="partenaires" aria-selected="false" aria-controls="t-partenaires" data-i18n="partenaires">Partenaires</button>
+            <button type="button" role="tab" id="o-bibliotheques" data-t="bibliotheques" aria-selected="false" aria-controls="t-bibliotheques" data-i18n="bibliotheques">Bibliothèques</button>
+            <button type="button" role="tab" id="o-externe" data-t="externe" aria-selected="false" aria-controls="t-externe" data-i18n="externe">Médiathèque externe</button>
+            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages" data-i18n="onglet.reglages">Réglages</button>
         </div>
 
         <section id="t-statut" role="tabpanel" aria-labelledby="o-statut" class="grille">
-            <div class="pan"><h3>Moteur <i id="nMoteur"></i></h3>
-                <div id="setup" class="att-b" hidden>Configuration initiale requise : Jellyfin est démarré mais son assistant n’est pas terminé (l’API reste en 503, aucun branchement possible). <a id="lienSetup" href="#" target="_blank" rel="noopener">Compléter la configuration ↗</a></div>
-                <dl class="kv"><dt>État LXC</dt><dd id="kLxc">—</dd><dt>Jellyfin</dt><dd id="kJoi">—</dd><dt>Version</dt><dd id="kVer">—</dd><dt>Configuration</dt><dd id="kCfg">—</dd><dt>Bibliothèques</dt><dd id="kLib">—</dd><dt>Sessions actives</dt><dd id="kSes">—</dd><dt>Mise à jour</dt><dd id="kUpg">—</dd></dl>
-                <p class="note">La disponibilité d’une mise à jour vient de <span class="mono">/check-upgrade</span> ; « — » si la vérification échoue.</p></div>
-            <div class="pan"><h3>Contrôle du conteneur</h3>
+            <div class="pan"><h3><span data-i18n="moteur">Moteur</span> <i id="nMoteur"></i></h3>
+                <div id="setup" class="att-b" hidden><span data-i18n="setup.texte">Configuration initiale requise : Jellyfin est démarré mais son assistant n’est pas terminé (l’API reste en 503, aucun branchement possible).</span> <a id="lienSetup" href="#" target="_blank" rel="noopener" data-i18n="setup.lien">Compléter la configuration ↗</a></div>
+                <dl class="kv"><dt data-i18n="k.lxc">État LXC</dt><dd id="kLxc">—</dd><dt>Jellyfin</dt><dd id="kJoi">—</dd><dt data-i18n="version">Version</dt><dd id="kVer">—</dd><dt data-i18n="configuration">Configuration</dt><dd id="kCfg">—</dd><dt data-i18n="bibliotheques">Bibliothèques</dt><dd id="kLib">—</dd><dt data-i18n="k.sessions">Sessions actives</dt><dd id="kSes">—</dd><dt data-i18n="k.maj">Mise à jour</dt><dd id="kUpg">—</dd></dl>
+                <p class="note"><span data-i18n="note.maj1">La disponibilité d’une mise à jour vient de</span> <span class="mono">/check-upgrade</span> <span data-i18n="note.maj2">; « — » si la vérification échoue.</span></p></div>
+            <div class="pan"><h3 data-i18n="controle">Contrôle du conteneur</h3>
                 <div id="rCtl" class="retour" hidden></div>
                 <div class="boutons">
-                    <button class="btn bon" type="button" data-ctl="start">▶ Démarrer</button>
-                    <button class="btn danger" type="button" data-ctl="stop">⏹ Arrêter</button>
-                    <button class="btn" type="button" data-ctl="restart">⟳ Redémarrer</button>
+                    <button class="btn bon" type="button" data-ctl="start" data-i18n="ctl.start">▶ Démarrer</button>
+                    <button class="btn danger" type="button" data-ctl="stop" data-i18n="ctl.stop">⏹ Arrêter</button>
+                    <button class="btn" type="button" data-ctl="restart" data-i18n="ctl.restart">⟳ Redémarrer</button>
                 </div>
-                <p class="note">Actions LXC exécutées côté serveur par <span class="mono">jellyfinctl</span> (sudo scopé, audité). Chacune demande une confirmation.</p></div>
+                <p class="note"><span data-i18n="note.ctl1">Actions LXC exécutées côté serveur par</span> <span class="mono">jellyfinctl</span> <span data-i18n="note.ctl2">(sudo scopé, audité). Chacune demande une confirmation.</span></p></div>
         </section>
 
         <section id="t-partenaires" role="tabpanel" aria-labelledby="o-partenaires" hidden>
-            <div class="pan"><h3>Partenaires <i id="nPart"></i><button class="btn prim sm" id="toutBrancher" type="button">Tout brancher</button></h3>
-                <p class="note" style="margin:0 0 8px">Chaque module détecté peut être branché comme bibliothèque Jellyfin (bind en lecture seule). PeerTube reste un lien.</p>
+            <div class="pan"><h3><span data-i18n="partenaires">Partenaires</span> <i id="nPart"></i><button class="btn prim sm" id="toutBrancher" type="button" data-i18n="tout_brancher">Tout brancher</button></h3>
+                <p class="note" style="margin:0 0 8px" data-i18n="part.note">Chaque module détecté peut être branché comme bibliothèque Jellyfin (bind en lecture seule). PeerTube reste un lien.</p>
                 <div id="rPart" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Partenaire</th><th>Type</th><th>État</th><th>Dossier média</th><th>Actions</th></tr></thead><tbody id="bPart"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.partenaire">Partenaire</th><th data-i18n="col.type">Type</th><th data-i18n="col.etat">État</th><th data-i18n="col.dossier">Dossier média</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bPart"></tbody></table></div></div>
         </section>
 
         <section id="t-bibliotheques" role="tabpanel" aria-labelledby="o-bibliotheques" hidden>
-            <div class="pan"><h3>Bibliothèques actives <i id="nLib"></i><button class="btn prim sm" id="scanner" type="button">Scanner</button></h3>
+            <div class="pan"><h3><span data-i18n="lib.titre">Bibliothèques actives</span> <i id="nLib"></i><button class="btn prim sm" id="scanner" type="button" data-i18n="scanner">Scanner</button></h3>
                 <div id="rLib" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Type</th><th>Chemin</th></tr></thead><tbody id="bLib"></tbody></table></div>
-                <p class="note">Le nombre d’éléments par bibliothèque n’est pas fourni par l’API : il n’est pas affiché.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.type">Type</th><th data-i18n="col.chemin">Chemin</th></tr></thead><tbody id="bLib"></tbody></table></div>
+                <p class="note" data-i18n="lib.note">Le nombre d’éléments par bibliothèque n’est pas fourni par l’API : il n’est pas affiché.</p></div>
         </section>
 
         <section id="t-externe" role="tabpanel" aria-labelledby="o-externe" hidden>
-            <div class="pan"><h3>Médiathèque externe</h3>
-                <p class="note" style="font-size:.82rem;margin:0 0 8px">Les médias externes de Jellyfin sont gérés <b>par partenaire</b> : branchez un module dans l’onglet Partenaires pour exposer son répertoire média (bind en lecture seule) comme bibliothèque Jellyfin.</p>
-                <p class="note" style="font-size:.82rem">Le montage d’un volume externe brut (disque USB, partage réseau) dédié à la musique relève du module <a id="lienLyrion" href="#" target="_blank" rel="noopener">Lyrion</a>, distinct de celui-ci. Rien à configurer ici.</p></div>
+            <div class="pan"><h3 data-i18n="externe">Médiathèque externe</h3>
+                <p class="note" style="font-size:.82rem;margin:0 0 8px"><span data-i18n="ext.note1a">Les médias externes de Jellyfin sont gérés</span> <b data-i18n="ext.note1b">par partenaire</b> <span data-i18n="ext.note1c">: branchez un module dans l’onglet Partenaires pour exposer son répertoire média (bind en lecture seule) comme bibliothèque Jellyfin.</span></p>
+                <p class="note" style="font-size:.82rem"><span data-i18n="ext.note2a">Le montage d’un volume externe brut (disque USB, partage réseau) dédié à la musique relève du module</span> <a id="lienLyrion" href="#" target="_blank" rel="noopener">Lyrion</a><span data-i18n="ext.note2b">, distinct de celui-ci. Rien à configurer ici.</span></p></div>
         </section>
 
         <section id="t-reglages" role="tabpanel" aria-labelledby="o-reglages" hidden>
-            <div class="pan"><h3>Configuration <i>lecture seule</i></h3>
-                <dl class="kv"><dt>Port Jellyfin</dt><dd id="rPort">—</dd><dt>Assistant de configuration</dt><dd id="rWiz">—</dd><dt>Adresse publique</dt><dd id="rDom">—</dd></dl>
-                <p class="note">Valeurs lues dans <span class="mono">/status</span>. L’adresse du conteneur et le domaine ne sont pas fournis par l’API ; l’adresse publique est déduite du domaine de cette console. Édition réservée à l’opérateur (jellyfin.toml).</p></div>
+            <div class="pan"><h3><span data-i18n="configuration">Configuration</span> <i data-i18n="lecture_seule">lecture seule</i></h3>
+                <dl class="kv"><dt data-i18n="r.port">Port Jellyfin</dt><dd id="rPort">—</dd><dt data-i18n="r.wiz">Assistant de configuration</dt><dd id="rWiz">—</dd><dt data-i18n="r.dom">Adresse publique</dt><dd id="rDom">—</dd></dl>
+                <p class="note"><span data-i18n="r.note1">Valeurs lues dans</span> <span class="mono">/status</span><span data-i18n="r.note2">. L’adresse du conteneur et le domaine ne sont pas fournis par l’API ; l’adresse publique est déduite du domaine de cette console. Édition réservée à l’opérateur (jellyfin.toml).</span></p></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/jellyfin';
@@ -170,7 +172,9 @@
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const TABS = ['statut', 'partenaires', 'bibliotheques', 'externe', 'reglages'];
-        const KIND = { photos: 'Photos', files: 'Fichiers', torrents: 'Torrents', music: 'Musique', link: 'Lien' };
+        const KIND = {};
+        const kinds = () => Object.assign(KIND, { photos: T("kind.photos", "Photos"), files: T("kind.files", "Fichiers"), torrents: T("kind.torrents", "Torrents"), music: T("kind.music", "Musique"), link: T("kind.link", "Lien") });
+        kinds();
 
         // Domaine de cette box : le panneau vit sur admin.<domaine> (#1723).
         const DOM = (h => (h.indexOf('.') > 0 && !/^[0-9.]+$/.test(h)) ? h.slice(h.indexOf('.') + 1) : '')(location.hostname);
@@ -197,7 +201,7 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable")); }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
 
         function demoData() {
@@ -224,7 +228,7 @@
             const l = val(2); LIBS = l && Array.isArray(l.libraries) ? l.libraries : [];
             UPG = val(3);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le module Jellyfin (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.module", "Impossible de lire le module Jellyfin (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -233,29 +237,29 @@
             $('session').hidden = SESSION_OK;
             const s = ST, etat = $('etat');
             const lxc = s && s.lxc_state ? String(s.lxc_state).toLowerCase() : null;
-            if (!SESSION_OK && !s) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (lxc !== 'running') { etat.className = 'actif hors'; etat.textContent = 'CONTENEUR ARRÊTÉ'; }
-            else if (!s.jellyfin_reachable) { etat.className = 'actif att'; etat.textContent = 'INJOIGNABLE'; }
-            else if (s.setup_required) { etat.className = 'actif att'; etat.textContent = 'CONFIGURATION REQUISE'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK && !s) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.horsligne", "HORS LIGNE"); }
+            else if (lxc !== 'running') { etat.className = 'actif hors'; etat.textContent = T("etat.arrete", "CONTENEUR ARRÊTÉ"); }
+            else if (!s.jellyfin_reachable) { etat.className = 'actif att'; etat.textContent = T("injoignable", "INJOIGNABLE"); }
+            else if (s.setup_required) { etat.className = 'actif att'; etat.textContent = T("etat.config", "CONFIGURATION REQUISE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.enligne", "EN LIGNE"); }
             const nb = x => (typeof x === 'number') ? x : (Array.isArray(x) ? x.length : null);
             $('tLxc').textContent = s ? tiret(s.lxc_state) : '—';
             $('cLxc').className = 'tuile ' + (!s ? '' : lxc === 'running' ? 'ok' : 'hors');
-            $('tJoi').textContent = s ? (s.jellyfin_reachable ? 'oui' : 'non') : '—';
+            $('tJoi').textContent = s ? (s.jellyfin_reachable ? T("oui", "oui") : T("non", "non")) : '—';
             $('cJoi').className = 'tuile ' + (!s ? '' : s.jellyfin_reachable ? 'ok' : 'hors');
             $('tLib').textContent = s ? tiret(nb(s.libraries)) : '—';
             $('tSes').textContent = s ? tiret(nb(s.sessions)) : '—';
             $('tVer').textContent = s ? tiret(s.version) : '—';
-            $('sVer').textContent = UPG && UPG.available ? 'mise à jour : ' + tiret(UPG.latest) : 'Jellyfin';
+            $('sVer').textContent = UPG && UPG.available ? T("maj.dispo", "mise à jour : {v}", {v: tiret(UPG.latest)}) : 'Jellyfin';
             // Moteur
             $('kLxc').replaceChildren(s ? pastille(lxc === 'running' ? 'ok' : 'hors', tiret(s.lxc_state).toUpperCase()) : '—');
-            $('kJoi').replaceChildren(s ? pastille(s.jellyfin_reachable ? 'ok' : 'hors', s.jellyfin_reachable ? 'JOIGNABLE' : 'INJOIGNABLE') : '—');
+            $('kJoi').replaceChildren(s ? pastille(s.jellyfin_reachable ? 'ok' : 'hors', s.jellyfin_reachable ? T("joignable", "JOIGNABLE") : T("injoignable", "INJOIGNABLE")) : '—');
             $('kVer').textContent = s ? tiret(s.version) : '—';
-            $('kCfg').replaceChildren(s && s.jellyfin_reachable ? (s.setup_required ? pastille('att', 'ASSISTANT À TERMINER') : pastille('ok', 'CONFIGURÉ')) : '—');
+            $('kCfg').replaceChildren(s && s.jellyfin_reachable ? (s.setup_required ? pastille('att', T("cfg.assistant", "ASSISTANT À TERMINER")) : pastille('ok', T("cfg.ok", "CONFIGURÉ"))) : '—');
             $('kLib').textContent = s ? tiret(nb(s.libraries)) : '—';
             $('kSes').textContent = s ? tiret(nb(s.sessions)) : '—';
-            $('kUpg').replaceChildren(!UPG ? '—' : UPG.available ? pastille('att', 'DISPONIBLE ' + tiret(UPG.latest) + (UPG.major_jump ? ' (changement majeur)' : '')) : pastille('ok', 'À JOUR'));
+            $('kUpg').replaceChildren(!UPG ? '—' : UPG.available ? pastille('att', T("upg.dispo", "DISPONIBLE {v}", {v: tiret(UPG.latest)}) + (UPG.major_jump ? ' ' + T("upg.majeur", "(changement majeur)") : '')) : pastille('ok', T("upg.ajour", "À JOUR")));
             const lien = hoteDe('jellyfin');
             $('setup').hidden = !(s && s.setup_required);
             if (lien) { $('lienSetup').href = lien; $('ouvrir').href = lien; }
@@ -263,10 +267,10 @@
             if (hoteDe('lyrion')) $('lienLyrion').href = hoteDe('lyrion'); else $('lienLyrion').removeAttribute('href');
             // Réglages
             $('rPort').textContent = s ? tiret(s.port) : '—';
-            $('rWiz').textContent = s ? (s.startup_wizard_completed ? 'terminé' : 'non terminé') : '—';
+            $('rWiz').textContent = s ? (s.startup_wizard_completed ? T("wiz.fait", "terminé") : T("wiz.nonfait", "non terminé")) : '—';
             $('rDom').textContent = lien ? lien.replace('https://', '') : '—';
             rendrePartenaires(); rendreBiblios();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", {h: new Date().toLocaleTimeString('fr-FR')});
             rendreConf(); annoncer();
         }
 
@@ -284,31 +288,31 @@
         function ligneVide(tb, n, txt) { const tr = el('tr'); const td = el('td', 'vide', txt); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
         function rendrePartenaires() {
             const tb = $('bPart'); tb.replaceChildren();
-            $('nPart').textContent = PART.length ? PART.length + ' module' + (PART.length > 1 ? 's' : '') : '';
-            if (!PART.length) return ligneVide(tb, 5, SESSION_OK ? 'Aucun partenaire détecté' : '—');
+            $('nPart').textContent = PART.length ? (PART.length > 1 ? T("n.modules", "{n} modules", {n: PART.length}) : T("n.module", "{n} module", {n: PART.length})) : '';
+            if (!PART.length) return ligneVide(tb, 5, SESSION_OK ? T("part.vide", "Aucun partenaire détecté") : '—');
             PART.forEach(p => {
                 const nom = tiret(p.name), lienSeul = p.kind === 'link' || p.name === 'peertube';
                 const tr = el('tr'); tr.appendChild(el('td', '', nom));
-                tr.appendChild(el('td', '', (KIND[p.kind] || tiret(p.kind)) + (lienSeul ? ' · lien seul' : '')));
+                tr.appendChild(el('td', '', (KIND[p.kind] || tiret(p.kind)) + (lienSeul ? ' · ' + T("lien_seul", "lien seul") : '')));
                 const e = el('td');
-                if (lienSeul) e.appendChild(pastille(p.present ? 'cy' : '', p.present ? 'LIEN' : 'ABSENT'));
-                else e.appendChild(p.present ? (p.wired ? pastille('ok', 'BRANCHÉ') : pastille('att', 'PRÉSENT')) : pastille('', 'ABSENT'));
+                if (lienSeul) e.appendChild(pastille(p.present ? 'cy' : '', p.present ? T("p.lien", "LIEN") : T("p.absent", "ABSENT")));
+                else e.appendChild(p.present ? (p.wired ? pastille('ok', T("p.branche", "BRANCHÉ")) : pastille('att', T("p.present", "PRÉSENT"))) : pastille('', T("p.absent", "ABSENT")));
                 tr.appendChild(e);
-                tr.appendChild(el('td', 'mono', p.media_path || (lienSeul ? 'plateforme fédérée' : '—')));
+                tr.appendChild(el('td', 'mono', p.media_path || (lienSeul ? T("plateforme", "plateforme fédérée") : '—')));
                 const act = el('td', 'act');
                 if (!lienSeul) {
-                    if (p.wired) act.appendChild(btn('Débrancher', 'danger', () => demander('Débrancher « ' + nom + ' » : retirer sa bibliothèque Jellyfin et son montage en lecture seule ?', () => debrancher(p.name))));
-                    else { const b = btn('Brancher', 'bon', () => demander('Brancher « ' + nom + ' » comme bibliothèque Jellyfin (montage en lecture seule) ?', () => brancher(p.name))); b.disabled = !p.present; act.appendChild(b); }
+                    if (p.wired) act.appendChild(btn(T("debrancher", "Débrancher"), 'danger', () => demander(T("debrancher.q", "Débrancher « {nom} » : retirer sa bibliothèque Jellyfin et son montage en lecture seule ?", {nom: nom}), () => debrancher(p.name))));
+                    else { const b = btn(T("brancher", "Brancher"), 'bon', () => demander(T("brancher.q", "Brancher « {nom} » comme bibliothèque Jellyfin (montage en lecture seule) ?", {nom: nom}), () => brancher(p.name))); b.disabled = !p.present; act.appendChild(b); }
                 }
                 const u = hoteDe(String(p.name || ''));
-                if (u) { const a = el('a', 'btn sm', '↗ ' + (lienSeul ? 'Ouvrir' : 'webui')); a.href = u; a.target = '_blank'; a.rel = 'noopener'; act.appendChild(a); }
+                if (u) { const a = el('a', 'btn sm', '↗ ' + (lienSeul ? T("ouvrir.court", "Ouvrir") : 'webui')); a.href = u; a.target = '_blank'; a.rel = 'noopener'; act.appendChild(a); }
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
         function rendreBiblios() {
             const tb = $('bLib'); tb.replaceChildren();
-            $('nLib').textContent = LIBS.length ? LIBS.length + ' bibliothèque' + (LIBS.length > 1 ? 's' : '') : '';
-            if (!LIBS.length) return ligneVide(tb, 3, SESSION_OK ? 'Aucune bibliothèque' : '—');
+            $('nLib').textContent = LIBS.length ? (LIBS.length > 1 ? T("n.libs", "{n} bibliothèques", {n: LIBS.length}) : T("n.lib", "{n} bibliothèque", {n: LIBS.length})) : '';
+            if (!LIBS.length) return ligneVide(tb, 3, SESSION_OK ? T("lib.vide", "Aucune bibliothèque") : '—');
             LIBS.forEach(l => {
                 const o = typeof l === 'string' ? { name: l } : l;
                 const tr = el('tr'); tr.appendChild(el('td', '', tiret(o.name || o.Name)));
@@ -320,42 +324,42 @@
         // ----- Actions : mêmes appels que l'ancienne page, mais le résultat réel est lu -----
         async function controle(action) {
             const r = await ecrire('/control', { action });
-            if (r.ok && r.data && r.data.pending) { retour('rCtl', true, 'Action « ' + action + ' » en cours (plus de 25 s) : vérifiez l’état.'); setTimeout(charger, 3000); }
-            else if (r.ok && r.data && r.data.ok === false) retour('rCtl', false, 'Action « ' + action + ' » refusée par le conteneur (état : ' + tiret(r.data.state) + ').');
-            else if (r.ok) { retour('rCtl', true, 'Action « ' + action + ' » exécutée (état : ' + tiret(r.data && r.data.state) + ').'); setTimeout(charger, 1500); }
-            else retour('rCtl', false, 'Échec « ' + action + ' » : ' + detail(r));
+            if (r.ok && r.data && r.data.pending) { retour('rCtl', true, T("ctl.encours", "Action « {a} » en cours (plus de 25 s) : vérifiez l’état.", {a: action})); setTimeout(charger, 3000); }
+            else if (r.ok && r.data && r.data.ok === false) retour('rCtl', false, T("ctl.refuse", "Action « {a} » refusée par le conteneur (état : {e}).", {a: action, e: tiret(r.data.state)}));
+            else if (r.ok) { retour('rCtl', true, T("ctl.ok", "Action « {a} » exécutée (état : {e}).", {a: action, e: tiret(r.data && r.data.state)})); setTimeout(charger, 1500); }
+            else retour('rCtl', false, T("ctl.echec", "Échec « {a} » : {d}", {a: action, d: detail(r)}));
         }
         function resumeBranche(d) {
             const w = Array.isArray(d.wired) ? d.wired : [], k = Array.isArray(d.skipped) ? d.skipped : [];
-            return (w.length ? 'branché : ' + w.join(', ') : 'rien de branché') + (k.length ? ' ; ignoré (dossier absent ou inconnu) : ' + k.join(', ') : '');
+            return (w.length ? T("res.branche", "branché : {l}", {l: w.join(', ')}) : T("res.rien", "rien de branché")) + (k.length ? ' ; ' + T("res.ignore", "ignoré (dossier absent ou inconnu) : {l}", {l: k.join(', ')}) : '');
         }
         async function brancher(nom) {
             const r = await ecrire('/partner/wire', { name: nom });
-            if (r.ok && r.data && r.data.pending) { retour('rPart', true, 'Branchement de « ' + nom + ' » en cours (plus de 25 s).'); setTimeout(charger, 3000); }
-            else if (r.ok && r.data) { const bon = Array.isArray(r.data.wired) && r.data.wired.length; retour('rPart', !!bon, 'Branchement : ' + resumeBranche(r.data) + '.'); charger(); }
-            else retour('rPart', false, 'Échec du branchement de « ' + nom + ' » : ' + detail(r));
+            if (r.ok && r.data && r.data.pending) { retour('rPart', true, T("br.encours", "Branchement de « {nom} » en cours (plus de 25 s).", {nom: nom})); setTimeout(charger, 3000); }
+            else if (r.ok && r.data) { const bon = Array.isArray(r.data.wired) && r.data.wired.length; retour('rPart', !!bon, T("br.res", "Branchement : {r}.", {r: resumeBranche(r.data)})); charger(); }
+            else retour('rPart', false, T("br.echec", "Échec du branchement de « {nom} » : {d}", {nom: nom, d: detail(r)}));
         }
         async function debrancher(nom) {
             const r = await ecrire('/partner/unwire', { name: nom });
-            if (r.ok && r.data && r.data.pending) { retour('rPart', true, 'Débranchement de « ' + nom + ' » en cours (plus de 25 s).'); setTimeout(charger, 3000); }
-            else if (r.ok) { retour('rPart', true, '« ' + nom + ' » débranché.'); charger(); }
-            else retour('rPart', false, 'Échec du débranchement de « ' + nom + ' » : ' + detail(r));
+            if (r.ok && r.data && r.data.pending) { retour('rPart', true, T("debr.encours", "Débranchement de « {nom} » en cours (plus de 25 s).", {nom: nom})); setTimeout(charger, 3000); }
+            else if (r.ok) { retour('rPart', true, T("debr.ok", "« {nom} » débranché.", {nom: nom})); charger(); }
+            else retour('rPart', false, T("debr.echec", "Échec du débranchement de « {nom} » : {d}", {nom: nom, d: detail(r)}));
         }
         document.querySelectorAll('[data-ctl]').forEach(b => b.addEventListener('click', () => {
-            const a = b.dataset.ctl, lib = { start: 'Démarrer', stop: 'Arrêter', restart: 'Redémarrer' }[a];
-            demander(lib + ' le conteneur Jellyfin ? ' + (a === 'start' ? '' : 'Les lectures en cours seront interrompues.'), () => controle(a));
+            const a = b.dataset.ctl, q = { start: T("ctl.start.q", "Démarrer le conteneur Jellyfin ?"), stop: T("ctl.stop.q", "Arrêter le conteneur Jellyfin ?"), restart: T("ctl.restart.q", "Redémarrer le conteneur Jellyfin ?") }[a];
+            demander(q + ' ' + (a === 'start' ? '' : T("ctl.interrompu", "Les lectures en cours seront interrompues.")), () => controle(a));
         }));
-        $('toutBrancher').addEventListener('click', () => demander('Brancher tous les partenaires présents comme bibliothèques Jellyfin (montages en lecture seule) ?', async () => {
+        $('toutBrancher').addEventListener('click', () => demander(T("tout.q", "Brancher tous les partenaires présents comme bibliothèques Jellyfin (montages en lecture seule) ?"), async () => {
             const r = await ecrire('/partner/wire', { all: true });
-            if (r.ok && r.data && r.data.pending) { retour('rPart', true, 'Branchement en cours (plus de 25 s).'); setTimeout(charger, 3000); }
-            else if (r.ok && r.data) { retour('rPart', Array.isArray(r.data.wired) && r.data.wired.length > 0, 'Tout brancher : ' + resumeBranche(r.data) + '.'); charger(); }
-            else retour('rPart', false, 'Échec de « Tout brancher » : ' + detail(r));
+            if (r.ok && r.data && r.data.pending) { retour('rPart', true, T("tout.encours", "Branchement en cours (plus de 25 s).")); setTimeout(charger, 3000); }
+            else if (r.ok && r.data) { retour('rPart', Array.isArray(r.data.wired) && r.data.wired.length > 0, T("tout.res", "Tout brancher : {r}.", {r: resumeBranche(r.data)})); charger(); }
+            else retour('rPart', false, T("tout.echec", "Échec de « Tout brancher » : {d}", {d: detail(r)}));
         }));
-        $('scanner').addEventListener('click', () => demander('Lancer un scan des bibliothèques Jellyfin ?', async () => {
+        $('scanner').addEventListener('click', () => demander(T("scan.q", "Lancer un scan des bibliothèques Jellyfin ?"), async () => {
             const r = await ecrire('/library/scan', {});
-            if (r.ok && r.data && r.data.ok === false) retour('rLib', false, 'Scan non lancé (Jellyfin arrêté ou clé d’API absente).');
-            else if (r.ok) { retour('rLib', true, 'Scan démarré.'); setTimeout(charger, 2000); }
-            else retour('rLib', false, 'Échec du scan : ' + detail(r));
+            if (r.ok && r.data && r.data.ok === false) retour('rLib', false, T("scan.non", "Scan non lancé (Jellyfin arrêté ou clé d’API absente)."));
+            else if (r.ok) { retour('rLib', true, T("scan.ok", "Scan démarré.")); setTimeout(charger, 2000); }
+            else retour('rLib', false, T("scan.echec", "Échec du scan : {d}", {d: detail(r)}));
         }));
 
         // ----- Onglets (le hash de l'ancienne page reste honoré) -----
@@ -383,7 +387,7 @@
         addEventListener('resize', annoncer);
 
         onglet(location.hash.replace(/^#/, ''), false);
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("jellyfin"); kinds(); charger(); })();
         // Pas d'actualisation onglet masqué, en démonstration, ni pendant une confirmation.
         setInterval(() => { if (document.hidden || DEMO || CONFIRM) return; charger(); }, 30000);
     </script>

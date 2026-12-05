@@ -1,3 +1,9 @@
+secubox-kiosque (0.3.1-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 10:45:21 +0100
+
 secubox-kiosque (0.3.0-1~trixie1) trixie; urgency=medium
 
   * Écran Sécurité : carte « Ça ne marche plus ? Je débloque » (SBX TV

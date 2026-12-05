@@ -1,0 +1,20 @@
+{
+  "titre": "SecuBox — Companion",
+  "sous_titre": "Die Android-App, die die Administration dieser Box öffnet, verknüpft mit ihrer Adresse.",
+  "telecharger.titre": "1. App herunterladen",
+  "telecharger.bouton": "App herunterladen",
+  "telecharger.note": "Installation: Erlauben Sie einmalig unbekannte Quellen für Ihren Browser. Mit dem SHA-256-Fingerabdruck lässt sich die empfangene Datei prüfen.",
+  "associer.titre": "2. Diese Box verknüpfen",
+  "dans_appli": "Sie befinden sich in der App. Um sie zu aktualisieren, öffnen Sie diese Seite im Browser des Telefons.",
+  "associer.texte": "Sobald die App installiert ist, öffnen Sie sie auf dieser Box. Die App fragt nach einer Bestätigung zum Hinzufügen von",
+  "associer.ouvrir": "In der App öffnen",
+  "associer.qr": "Von einem anderen Telefon, auf dem die App bereits installiert ist: Scannen Sie diesen QR-Code.",
+  "adresse_requise": "Öffnen Sie diese Seite über die https-Adresse der Box (zum Beispiel https://admin.box-name), nicht über ihre IP-Adresse, einen lokalen Namen (localhost, .local) oder per http: Der Verknüpfungslink wird nur für eine https-Adresse mit Domainnamen angeboten.",
+  "unite.mo": "MB",
+  "version.indisponible": "Versionsinformationen nicht verfügbar.",
+  "version.empreinte": "SHA-256-Fingerabdruck",
+  "version.version": "Version",
+  "version.taille": "Größe",
+  "qr.libelle": "QR-Code des Verknüpfungslinks",
+  "qr.indisponible": "QR-Code nicht verfügbar."
+}

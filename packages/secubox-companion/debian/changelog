@@ -1,3 +1,9 @@
+secubox-companion (2.0.1-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 10:46:05 +0100
+
 secubox-companion (2.0.0-1~trixie1) trixie; urgency=medium
 
   * Nouveau paquet : sert l'APK de Companion 2.0, /companion/version.json (version, empreinte, taille, calculées à la construction) et la page /companion/ (téléchargement, lien et QR d'association) sur le vhost d'administration (ref #3683).

@@ -17,7 +17,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Threats, renseignement sur les menaces</title>
+<title data-i18n="titre">SecuBox — Threats, renseignement sur les menaces</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -90,36 +91,38 @@
 <main class="principal">
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><circle cx="12" cy="11" r="3"/><path d="M12 6.5v1.5M12 14v1.5M7.5 11H9M15 11h1.5"/></svg><span><b>THREATS</b><small>Renseignement sur les menaces</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><circle cx="12" cy="11" r="3"/><path d="M12 6.5v1.5M12 14v1.5M7.5 11H9M15 11h1.5"/></svg><span><b>THREATS</b><small data-i18n="marque.sous">Renseignement sur les menaces</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle ; les bannissements sont inertes</div>
-  <div id="dialogue" role="alertdialog" aria-label="Confirmation" hidden></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="session.connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle ; les bannissements sont inertes</div>
+  <div id="dialogue" role="alertdialog" aria-label="Confirmation" data-i18n-attr="aria-label:dialogue.aria" hidden></div>
   <div id="retour" role="status"></div>
-  <div><h1>Menaces</h1><div class="sous">Alertes agrégées, indicateurs de compromission, incidents et flux de renseignement, au même endroit.</div></div>
+  <div><h1 data-i18n="h1">Menaces</h1><div class="sous" data-i18n="sous">Alertes agrégées, indicateurs de compromission, incidents et flux de renseignement, au même endroit.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Chronologie des 24 dernières heures <i id="chroNote"></i></h3><div id="chrono"></div><div class="legende" id="legChrono"></div></div>
-    <div class="pan"><h3>Score de risque <i>sur 100</i></h3><div id="score"></div></div>
+    <div class="pan"><h3><span data-i18n="chrono.titre">Chronologie des 24 dernières heures</span> <i id="chroNote"></i></h3><div id="chrono"></div><div class="legende" id="legChrono"></div></div>
+    <div class="pan"><h3><span data-i18n="score.titre">Score de risque</span> <i data-i18n="score.sur100">sur 100</i></h3><div id="score"></div></div>
   </div>
-  <div class="pan"><h3>Alertes récentes <i id="alNote"></i></h3><div class="scroll"><table><thead><tr><th>Heure</th><th>Source</th><th>Gravité</th><th>Message</th><th>Valeur</th><th></th></tr></thead><tbody id="alertes"></tbody></table></div></div>
+  <div class="pan"><h3><span data-i18n="alertes.titre">Alertes récentes</span> <i id="alNote"></i></h3><div class="scroll"><table><thead><tr><th data-i18n="col.heure">Heure</th><th data-i18n="col.source">Source</th><th data-i18n="col.gravite">Gravité</th><th data-i18n="col.message">Message</th><th data-i18n="col.valeur">Valeur</th><th></th></tr></thead><tbody id="alertes"></tbody></table></div></div>
   <div class="grille g2">
-    <div class="pan"><h3>Indicateurs de compromission <i id="iocNote"></i></h3><div class="scroll"><table><thead><tr><th>Type</th><th>Valeur</th><th>Source</th><th>Confiance</th><th>Vu</th><th></th></tr></thead><tbody id="iocs"></tbody></table></div></div>
-    <div class="pan"><h3>Incidents <i id="incNote"></i></h3><div class="scroll"><table><thead><tr><th>Titre</th><th>Gravité</th><th>Statut</th><th>Ouvert</th></tr></thead><tbody id="incidents"></tbody></table></div></div>
+    <div class="pan"><h3><span data-i18n="iocs.titre">Indicateurs de compromission</span> <i id="iocNote"></i></h3><div class="scroll"><table><thead><tr><th data-i18n="col.type">Type</th><th data-i18n="col.valeur">Valeur</th><th data-i18n="col.source">Source</th><th data-i18n="col.confiance">Confiance</th><th data-i18n="col.vu">Vu</th><th></th></tr></thead><tbody id="iocs"></tbody></table></div></div>
+    <div class="pan"><h3><span data-i18n="incidents.titre">Incidents</span> <i id="incNote"></i></h3><div class="scroll"><table><thead><tr><th data-i18n="col.titre">Titre</th><th data-i18n="col.gravite">Gravité</th><th data-i18n="col.statut">Statut</th><th data-i18n="col.ouvert">Ouvert</th></tr></thead><tbody id="incidents"></tbody></table></div></div>
   </div>
   <div class="grille g3">
-    <div class="pan"><h3>Sources d’alertes <i>répartition</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="srcLeg"></div></div><div id="srcEtat" style="margin-top:6px"></div></div>
-    <div class="pan"><h3>Flux de renseignement <i id="feedNote"></i></h3><div class="scroll"><table><thead><tr><th>Nom</th><th>Type</th><th>État</th><th>Dernière mise à jour</th></tr></thead><tbody id="feeds"></tbody></table></div></div>
-    <div class="pan"><h3>Rapports <i id="repNote"></i></h3><div class="scroll"><table><thead><tr><th>Type</th><th>Période</th><th>Généré</th><th>Alertes</th></tr></thead><tbody id="reports"></tbody></table></div></div>
+    <div class="pan"><h3><span data-i18n="sources.titre">Sources d’alertes</span> <i data-i18n="sources.repartition">répartition</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="srcLeg"></div></div><div id="srcEtat" style="margin-top:6px"></div></div>
+    <div class="pan"><h3><span data-i18n="flux.titre">Flux de renseignement</span> <i id="feedNote"></i></h3><div class="scroll"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.type">Type</th><th data-i18n="col.etat">État</th><th data-i18n="col.maj">Dernière mise à jour</th></tr></thead><tbody id="feeds"></tbody></table></div></div>
+    <div class="pan"><h3><span data-i18n="rapports.titre">Rapports</span> <i id="repNote"></i></h3><div class="scroll"><table><thead><tr><th data-i18n="col.type">Type</th><th data-i18n="col.periode">Période</th><th data-i18n="col.genere">Généré</th><th data-i18n="col.alertes">Alertes</th></tr></thead><tbody id="reports"></tbody></table></div></div>
   </div>
-  <div class="note">Une seule action : bannir une adresse publique 30 jours, après confirmation · les adresses privées et locales ne sont jamais bannissables · chaque décision de sécurité est écrite dans le journal d’audit.</div>
+  <div class="note" data-i18n="note">Une seule action : bannir une adresse publique 30 jours, après confirmation · les adresses privées et locales ne sont jamais bannissables · chaque décision de sécurité est écrite dans le journal d’audit.</div>
 </div></div>
 </main>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  if (window.sbxI18n) await window.sbxI18n.charger("threats");
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -130,10 +133,10 @@
   if(EMB) document.body.classList.add('emb');
   else{try{var s=document.createElement('script');s.src='/shared/sidebar.js';document.head.appendChild(s);}catch(e){}}
   var PAL=['#3b82f6','#a78bfa','#29b6f6','#ff9f1c','#2ecc71','#ffd23f','#ff4d5e'];
-  var GRAV={critical:['Critique','#ff4d5e'],severe:['Critique','#ff4d5e'],high:['Haute','#ff4d5e'],medium:['Moyenne','#ff9f1c'],warning:['Moyenne','#ff9f1c'],low:['Faible','#ffd23f'],info:['Info','#6f84a8'],audit:['Info','#6f84a8']};
-  var STAT={open:['Ouvert','#ff4d5e'],investigating:['Analyse','#ff9f1c'],contained:['Contenu','#ffd23f'],resolved:['Résolu','#2ecc71'],closed:['Clos','#6f84a8']};
-  var FSTAT={pending:['En attente','#ffd23f'],ok:['À jour','#2ecc71'],active:['Actif','#2ecc71'],error:['Erreur','#ff4d5e'],failed:['Erreur','#ff4d5e'],disabled:['Désactivé','#6f84a8']};
-  var TIOC={ip:'IP',domain:'Domaine',hash:'Empreinte',url:'URL',email:'Courriel'};
+  var GRAV={critical:[T("grav.critique", "Critique"),'#ff4d5e'],severe:[T("grav.critique", "Critique"),'#ff4d5e'],high:[T("grav.haute", "Haute"),'#ff4d5e'],medium:[T("grav.moyenne", "Moyenne"),'#ff9f1c'],warning:[T("grav.moyenne", "Moyenne"),'#ff9f1c'],low:[T("grav.faible", "Faible"),'#ffd23f'],info:[T("grav.info", "Info"),'#6f84a8'],audit:[T("grav.info", "Info"),'#6f84a8']};
+  var STAT={open:[T("stat.open", "Ouvert"),'#ff4d5e'],investigating:[T("stat.investigating", "Analyse"),'#ff9f1c'],contained:[T("stat.contained", "Contenu"),'#ffd23f'],resolved:[T("stat.resolved", "Résolu"),'#2ecc71'],closed:[T("stat.closed", "Clos"),'#6f84a8']};
+  var FSTAT={pending:[T("fstat.pending", "En attente"),'#ffd23f'],ok:[T("fstat.ok", "À jour"),'#2ecc71'],active:[T("fstat.active", "Actif"),'#2ecc71'],error:[T("fstat.error", "Erreur"),'#ff4d5e'],failed:[T("fstat.error", "Erreur"),'#ff4d5e'],disabled:[T("fstat.disabled", "Désactivé"),'#6f84a8']};
+  var TIOC={ip:'IP',domain:T("tioc.domain", "Domaine"),hash:T("tioc.hash", "Empreinte"),url:'URL',email:T("tioc.email", "Courriel")};
   function pastille(map,k){k=String(k==null?'':k).toLowerCase();var g=map[k]||[k||'—','#6f84a8'];return '<span class="pastille" style="background:'+g[1]+'33;color:'+g[1]+'">'+esc(g[0])+'</span>';}
   var IC={
     al:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff9f1c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19z" fill="rgba(255,159,28,.14)"/><path d="M12 10v4.5M12 17.5h.01"/></svg>',
@@ -153,24 +156,24 @@
     ev.forEach(function(e){var t=new Date(e.timestamp).getTime();if(isNaN(t))return;var k=Math.floor((now-t)/3600000);if(k>=0&&k<24)B[23-k][classe(e.severity)]++;});
     var tot=B.map(function(b){return b.h+b.m+b.l;}),max=Math.max.apply(null,tot.concat([1]));
     var pas=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000,10000].filter(function(u){return u*3>=max;})[0]||Math.ceil(max/3),haut=pas*3;
-    var W=520,H=170,L=34,R=8,T=8,Bt=20,pw=(W-L-R)/24;
-    var y=function(v){return T+(H-T-Bt)*(1-v/haut);},g='';
+    var W=520,H=170,L=34,R=8,Tm=8,Bt=20,pw=(W-L-R)/24;
+    var y=function(v){return Tm+(H-Tm-Bt)*(1-v/haut);},g='';
     for(var k=0;k<=3;k++){var Y=y(pas*k);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(pas*k)+'</text>';}
     var r='';B.forEach(function(b,j){var x=L+j*pw+pw*.14,w=pw*.72,base=0;
-      [['l','#ffd23f'],['m','#ff9f1c'],['h','#ff4d5e']].forEach(function(c){var v=b[c[0]];if(!v)return;var y1=y(base+v),hh=y(base)-y1;r+='<rect x="'+x.toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'" fill="'+c[1]+'" rx="1.5"><title>'+(c[0]==='h'?'Haute / critique':c[0]==='m'?'Moyenne':'Faible / info')+' : '+v+'</title></rect>';base+=v;});});
-    var xs='';[[0,'−24 h'],[6,'−18 h'],[12,'−12 h'],[18,'−6 h'],[23,'maintenant']].forEach(function(p){xs+='<text x="'+(L+p[0]*pw+pw/2)+'" y="'+(H-5)+'" text-anchor="'+(p[0]===0?'start':p[0]===23?'end':'middle')+'">'+p[1]+'</text>';});
-    return {svg:'<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Événements par heure sur 24 heures">'+g+xs+r+'</svg>',total:tot.reduce(function(a,b){return a+b;},0)};
+      [['l','#ffd23f'],['m','#ff9f1c'],['h','#ff4d5e']].forEach(function(c){var v=b[c[0]];if(!v)return;var y1=y(base+v),hh=y(base)-y1;r+='<rect x="'+x.toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'" fill="'+c[1]+'" rx="1.5"><title>'+(c[0]==='h'?T("chrono.haute", "Haute / critique"):c[0]==='m'?T("grav.moyenne", "Moyenne"):T("chrono.faible", "Faible / info"))+' : '+v+'</title></rect>';base+=v;});});
+    var xs='';[[0,'−24 h'],[6,'−18 h'],[12,'−12 h'],[18,'−6 h'],[23,T("chrono.maintenant", "maintenant")]].forEach(function(p){xs+='<text x="'+(L+p[0]*pw+pw/2)+'" y="'+(H-5)+'" text-anchor="'+(p[0]===0?'start':p[0]===23?'end':'middle')+'">'+p[1]+'</text>';});
+    return {svg:'<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("chrono.aria", "Événements par heure sur 24 heures"))+'">'+g+xs+r+'</svg>',total:tot.reduce(function(a,b){return a+b;},0)};
   }
   function jauge(v){
     var c=v>=80?'#ff4d5e':v>=60?'#ff4d5e':v>=30?'#ff9f1c':'#2ecc71',R=38,C=2*Math.PI*R,p=Math.max(0,Math.min(100,v))/100;
     return '<svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="9"/><circle cx="46" cy="46" r="'+R+'" fill="none" stroke="'+c+'" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(C*p).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 46 46)"/></svg>';
   }
-  var NIV={critical:'Critique',high:'Élevé',medium:'Moyen',low:'Faible'};
+  var NIV={critical:T("niv.critical", "Critique"),high:T("niv.high", "Élevé"),medium:T("niv.medium", "Moyen"),low:T("niv.low", "Faible")};
   function rendScores(sc){
-    if(!sc||!has(sc.overall_score)){el('score').innerHTML='<div class="vide">'+(sc?'Score indisponible.':'Session requise.')+'</div>';return;}
-    var v=num(sc.overall_score),co=sc.components||{},ks=[['threats','Menaces actives'],['alerts','Alertes non acquittées'],['incidents','Incidents ouverts']].filter(function(k){return has(co[k[0]]);}).map(function(k){return [k[1],num(co[k[0]])];}).sort(function(a,b){return b[1]-a[1];}),m=ks.length?Math.max(ks[0][1],1):1;
-    el('score').innerHTML='<div class="score">'+jauge(v)+'<div><div class="gros">'+esc(v)+'</div><small>Niveau '+esc(NIV[sc.risk_level]||sc.risk_level||'—')+'</small></div></div>'
-      +'<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">Contribution au score</span><span>Points</span><span></span></div>'
+    if(!sc||!has(sc.overall_score)){el('score').innerHTML='<div class="vide">'+(sc?T("score.indispo", "Score indisponible."):T("session.courte", "Session requise."))+'</div>';return;}
+    var v=num(sc.overall_score),co=sc.components||{},ks=[['threats',T("comp.threats", "Menaces actives")],['alerts',T("comp.alerts", "Alertes non acquittées")],['incidents',T("comp.incidents", "Incidents ouverts")]].filter(function(k){return has(co[k[0]]);}).map(function(k){return [k[1],num(co[k[0]])];}).sort(function(a,b){return b[1]-a[1];}),m=ks.length?Math.max(ks[0][1],1):1;
+    el('score').innerHTML='<div class="score">'+jauge(v)+'<div><div class="gros">'+esc(v)+'</div><small>'+esc(T("score.niveau", "Niveau {n}", {n: NIV[sc.risk_level]||sc.risk_level||'—'}))+'</small></div></div>'
+      +'<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">'+T("score.contribution", "Contribution au score")+'</span><span>'+T("score.points", "Points")+'</span><span></span></div>'
       +ks.map(function(k,i){return '<div class="ligne"><span class="n">'+esc(k[0])+'</span><span>'+esc(k[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*k[1]/m)+'%;background:'+PAL[i%7]+'"></i></div></div>';}).join('');
   }
   // ── Bannir 30 jours (seule action de la page) ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -187,14 +190,14 @@
   }
   function btnBan(valeur,source){
     if(!ipPublique(valeur))return '';
-    return '<button type="button" class="ban" data-ban="'+esc(valeur)+'" data-src="'+esc(source||'')+'" title="Bannir '+esc(valeur)+' pendant 30 jours">Bannir 30 j</button>';
+    return '<button type="button" class="ban" data-ban="'+esc(valeur)+'" data-src="'+esc(source||'')+'" title="'+esc(T("ban.title", "Bannir {ip} pendant 30 jours", {ip: valeur}))+'">'+T("ban.bouton", "Bannir 30 j")+'</button>';
   }
   function confirmer(message){
     return new Promise(function(resolve){
       var z=el('dialogue');z.textContent='';
       var m=document.createElement('span');m.textContent=message;m.style.whiteSpace='pre-line';
       var oui=document.createElement('button'),non=document.createElement('button');
-      oui.type=non.type='button';oui.textContent='Confirmer le bannissement';non.textContent='Annuler';non.className='non';
+      oui.type=non.type='button';oui.textContent=T("ban.confirmer", "Confirmer le bannissement");non.textContent=T("annuler", "Annuler");non.className='non';
       function fin(v){z.hidden=true;z.textContent='';hauteur();resolve(v);}
       oui.addEventListener('click',function(){fin(true);});non.addEventListener('click',function(){fin(false);});
       z.appendChild(m);z.appendChild(oui);z.appendChild(non);z.hidden=false;hauteur();non.focus();
@@ -202,18 +205,18 @@
   }
   function retour(t){el('retour').textContent=t;hauteur();}
   function bannir(ip,src,btn){
-    confirmer('Bannir '+ip+' pendant 30 jours ?\n\nLe trafic de cette adresse est refusé par le pare-feu de la box. La décision est écrite dans le journal d’audit.').then(function(ok){
+    confirmer(T("ban.question", "Bannir {ip} pendant 30 jours ?\n\nLe trafic de cette adresse est refusé par le pare-feu de la box. La décision est écrite dans le journal d’audit.", {ip: ip})).then(function(ok){
       if(!ok)return;
-      if(q.get('demo')){retour('Démonstration : aucun bannissement réel.');return;}
-      btn.disabled=true;retour('Bannissement de '+ip+'…');
+      if(q.get('demo')){retour(T("ban.demo", "Démonstration : aucun bannissement réel."));return;}
+      btn.disabled=true;retour(T("ban.encours", "Bannissement de {ip}…", {ip: ip}));
       var h={'Content-Type':'application/json','Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
       fetch('/api/v1/waf/ban',{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({ip:ip,duration:'30d',reason:'Menaces : '+(src||'alerte')+' (30 jours)'})})
         .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,status:r.status,j:j};});})
         .then(function(r){
-          if(r.status===401){retour('Session requise pour bannir.');btn.disabled=false;return;}
-          if(r.ok&&r.j&&r.j.success!==false){retour('✅ '+ip+' est banni 30 jours.');btn.textContent='Banni';}
-          else{retour('❌ Bannissement refusé : '+String(r.j&&(r.j.detail||r.j.message)||('erreur '+r.status)).slice(0,200));btn.disabled=false;}
-        }).catch(function(e){retour('❌ Bannissement impossible : '+e.message);btn.disabled=false;});
+          if(r.status===401){retour(T("ban.session", "Session requise pour bannir."));btn.disabled=false;return;}
+          if(r.ok&&r.j&&r.j.success!==false){retour('✅ '+T("ban.ok", "{ip} est banni 30 jours.", {ip: ip}));btn.textContent=T("ban.banni", "Banni");}
+          else{retour('❌ '+T("ban.refuse", "Bannissement refusé : {raison}", {raison: String(r.j&&(r.j.detail||r.j.message)||T("erreur.http", "erreur {code}", {code: r.status})).slice(0,200)}));btn.disabled=false;}
+        }).catch(function(e){retour('❌ '+T("ban.impossible", "Bannissement impossible : {raison}", {raison: e.message}));btn.disabled=false;});
     });
   }
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ban]');if(b)bannir(b.getAttribute('data-ban'),b.getAttribute('data-src'),b);});
@@ -225,7 +228,7 @@
     var rien=!(d.status||d.timeline||d.scores||d.alerts||d.iocs||d.incidents||d.sources||d.feeds||d.reports);
     el('session').hidden=!!d.demo||!rien;
     var st=d.status,a=el('actif');
-    a.textContent=st?(st.status==='ok'?'MOTEUR ACTIF'+(st.version?' · v'+st.version:''):'MOTEUR DÉGRADÉ'):(rien?'HORS LIGNE':'MOTEUR NON LU');
+    a.textContent=st?(st.status==='ok'?T("moteur.actif", "MOTEUR ACTIF")+(st.version?' · v'+st.version:''):T("moteur.degrade", "MOTEUR DÉGRADÉ")):(rien?T("moteur.horsligne", "HORS LIGNE"):T("moteur.nonlu", "MOTEUR NON LU"));
     a.classList.toggle('hors',!(st&&st.status==='ok'));
     var ev=d.timeline&&d.timeline.events||null,al=d.alerts&&d.alerts.alerts||null,ic=d.iocs&&d.iocs.iocs||null,inc=d.incidents&&d.incidents.incidents||null,
         src=d.sources&&d.sources.sources||null,fd=d.feeds&&d.feeds.feeds||null,rp=d.reports&&d.reports.reports||null,sc=d.scores;
@@ -233,33 +236,33 @@
     var actifs=src?src.filter(function(s){return s.active;}).length:null;
     var N=function(v){return has(v)?fmt(v):'—';};
     el('tuiles').innerHTML=
-      tuile(IC.al,N(nAl24),'Alertes','24 h'+(st&&has(st.unacknowledged_alerts)?' · '+fmt(st.unacknowledged_alerts)+' non acquittées':''),'Alertes des 24 dernières heures (route /timeline, événements de type alerte). Les alertes non acquittées viennent de /status.')
-     +tuile(IC.ioc,N(st&&st.total_iocs),'IOC actifs','indicateurs suivis','Indicateurs de compromission enregistrés (IP, domaines, empreintes, URL, courriels).')
-     +tuile(IC.inc,N(st&&st.open_incidents),'Incidents ouverts',st&&has(st.active_threats)?fmt(st.active_threats)+' menaces actives'+(num(st.critical_threats)?' · '+fmt(st.critical_threats)+' critiques':''):'','Incidents ni résolus ni clos. Menaces actives : menaces non résolues.')
-     +tuile(IC.flux,src||fd?N(actifs)+' / '+N(fd&&fd.length):'—','Sources · flux','sources actives / flux abonnés','Sources d’alertes actives sur le nombre de flux de renseignement abonnés.')
-     +tuile(IC.risk,sc&&has(sc.overall_score)?esc(sc.overall_score):'—','Score de risque',sc&&sc.risk_level?'niveau '+(NIV[sc.risk_level]||sc.risk_level):'','Score agrégé sur 100 : menaces actives, alertes non acquittées et incidents ouverts, pondérés par gravité.');
-    el('chrono').innerHTML=ch?(ch.total?ch.svg:'<div class="vide">Aucun événement sur les 24 dernières heures.</div>'):'<div class="vide">Chronologie indisponible (session requise).</div>';
-    el('chroNote').textContent=ch?fmt(ch.total)+' événements (menaces, alertes, incidents)':'';
-    el('legChrono').innerHTML=ch&&ch.total?'<span><i style="background:#ff4d5e"></i>Haute et critique</span><span><i style="background:#ff9f1c"></i>Moyenne</span><span><i style="background:#ffd23f"></i>Faible et info</span>':'';
+      tuile(IC.al,N(nAl24),T("tuile.alertes", "Alertes"),'24 h'+(st&&has(st.unacknowledged_alerts)?' · '+T("tuile.alertes.nonacq", "{n} non acquittées", {n: fmt(st.unacknowledged_alerts)}):''),T("tuile.alertes.def", "Alertes des 24 dernières heures (route /timeline, événements de type alerte). Les alertes non acquittées viennent de /status."))
+     +tuile(IC.ioc,N(st&&st.total_iocs),T("tuile.ioc", "IOC actifs"),T("tuile.ioc.sous", "indicateurs suivis"),T("tuile.ioc.def", "Indicateurs de compromission enregistrés (IP, domaines, empreintes, URL, courriels)."))
+     +tuile(IC.inc,N(st&&st.open_incidents),T("comp.incidents", "Incidents ouverts"),st&&has(st.active_threats)?T("tuile.inc.actives", "{n} menaces actives", {n: fmt(st.active_threats)})+(num(st.critical_threats)?' · '+T("tuile.inc.critiques", "{n} critiques", {n: fmt(st.critical_threats)}):''):'',T("tuile.inc.def", "Incidents ni résolus ni clos. Menaces actives : menaces non résolues."))
+     +tuile(IC.flux,src||fd?N(actifs)+' / '+N(fd&&fd.length):'—',T("tuile.flux", "Sources · flux"),T("tuile.flux.sous", "sources actives / flux abonnés"),T("tuile.flux.def", "Sources d’alertes actives sur le nombre de flux de renseignement abonnés."))
+     +tuile(IC.risk,sc&&has(sc.overall_score)?esc(sc.overall_score):'—',T("score.titre", "Score de risque"),sc&&sc.risk_level?T("tuile.score.niveau", "niveau {n}", {n: NIV[sc.risk_level]||sc.risk_level}):'',T("tuile.score.def", "Score agrégé sur 100 : menaces actives, alertes non acquittées et incidents ouverts, pondérés par gravité."));
+    el('chrono').innerHTML=ch?(ch.total?ch.svg:'<div class="vide">'+T("chrono.vide", "Aucun événement sur les 24 dernières heures.")+'</div>'):'<div class="vide">'+T("chrono.indispo", "Chronologie indisponible (session requise).")+'</div>';
+    el('chroNote').textContent=ch?T("chrono.note", "{n} événements (menaces, alertes, incidents)", {n: fmt(ch.total)}):'';
+    el('legChrono').innerHTML=ch&&ch.total?'<span><i style="background:#ff4d5e"></i>'+T("leg.haute", "Haute et critique")+'</span><span><i style="background:#ff9f1c"></i>'+T("grav.moyenne", "Moyenne")+'</span><span><i style="background:#ffd23f"></i>'+T("leg.faible", "Faible et info")+'</span>':'';
     rendScores(sc);
-    el('alNote').textContent=d.alerts?fmt(d.alerts.total)+' au total':'session requise';
-    lignes('alertes',6,al&&al.slice(0,12),al?'Aucune alerte récente.':'Ouvre une session pour voir les alertes.',function(x){return '<tr><td>'+esc(heureC(x.timestamp))+'</td><td>'+esc(x.source)+'</td><td>'+pastille(GRAV,x.severity)+'</td><td title="'+esc(x.message)+'">'+esc(x.message)+'</td><td>'+esc(x.value)+'</td><td>'+btnBan(x.value,x.source)+'</td></tr>';});
-    el('iocNote').textContent=d.iocs?fmt(d.iocs.total)+' au total':'session requise';
-    lignes('iocs',6,ic&&ic.slice(0,10),ic?'Aucun indicateur.':'Session requise.',function(x){return '<tr><td>'+esc(TIOC[x.type]||x.type)+'</td><td title="'+esc(x.value)+'">'+esc(x.value)+'</td><td>'+esc(x.source)+'</td><td>'+(has(x.confidence)?esc(x.confidence)+' %':'—')+'</td><td>'+esc(x.added_at?heureC(x.added_at):'—')+(num(x.hits)?' · '+fmt(x.hits)+' hits':'')+'</td><td>'+(x.type==='ip'?btnBan(x.value,x.source):'')+'</td></tr>';});
-    el('incNote').textContent=d.incidents?fmt(d.incidents.total)+' au total':'session requise';
-    lignes('incidents',4,inc&&inc.slice(0,10),inc?'Aucun incident.':'Session requise.',function(x){return '<tr><td title="'+esc(x.title)+'">'+esc(x.title)+'</td><td>'+pastille(GRAV,x.severity)+'</td><td>'+pastille(STAT,x.status)+'</td><td>'+esc(x.created_at?heureC(x.created_at):'—')+'</td></tr>';});
+    el('alNote').textContent=d.alerts?T("note.total", "{n} au total", {n: fmt(d.alerts.total)}):T("note.session", "session requise");
+    lignes('alertes',6,al&&al.slice(0,12),al?T("alertes.vide", "Aucune alerte récente."):T("alertes.session", "Ouvre une session pour voir les alertes."),function(x){return '<tr><td>'+esc(heureC(x.timestamp))+'</td><td>'+esc(x.source)+'</td><td>'+pastille(GRAV,x.severity)+'</td><td title="'+esc(x.message)+'">'+esc(x.message)+'</td><td>'+esc(x.value)+'</td><td>'+btnBan(x.value,x.source)+'</td></tr>';});
+    el('iocNote').textContent=d.iocs?T("note.total", "{n} au total", {n: fmt(d.iocs.total)}):T("note.session", "session requise");
+    lignes('iocs',6,ic&&ic.slice(0,10),ic?T("iocs.vide", "Aucun indicateur."):T("session.courte", "Session requise."),function(x){return '<tr><td>'+esc(TIOC[x.type]||x.type)+'</td><td title="'+esc(x.value)+'">'+esc(x.value)+'</td><td>'+esc(x.source)+'</td><td>'+(has(x.confidence)?esc(x.confidence)+' %':'—')+'</td><td>'+esc(x.added_at?heureC(x.added_at):'—')+(num(x.hits)?' · '+T("iocs.hits", "{n} hits", {n: fmt(x.hits)}):'')+'</td><td>'+(x.type==='ip'?btnBan(x.value,x.source):'')+'</td></tr>';});
+    el('incNote').textContent=d.incidents?T("note.total", "{n} au total", {n: fmt(d.incidents.total)}):T("note.session", "session requise");
+    lignes('incidents',4,inc&&inc.slice(0,10),inc?T("incidents.vide", "Aucun incident."):T("session.courte", "Session requise."),function(x){return '<tr><td title="'+esc(x.title)+'">'+esc(x.title)+'</td><td>'+pastille(GRAV,x.severity)+'</td><td>'+pastille(STAT,x.status)+'</td><td>'+esc(x.created_at?heureC(x.created_at):'—')+'</td></tr>';});
     // Sources d'alertes : répartition des alertes lues par source, état actif depuis /alerts/sources.
-    var cnt={};(al||[]).forEach(function(x){var k=x.source||'inconnue';cnt[k]=(cnt[k]||0)+1;});
+    var cnt={};(al||[]).forEach(function(x){var k=x.source||T("source.inconnue", "inconnue");cnt[k]=(cnt[k]||0)+1;});
     var cl=Object.keys(cnt).map(function(k){return [k,cnt[k]];}).sort(function(x,y){return y[1]-x[1];}),tot=cl.reduce(function(t,c){return t+c[1];},0);
     if(al&&tot>0){var acc=0,seg=cl.slice(0,7).map(function(c,i){var p=100*c[1]/tot,b=acc;acc+=p;return PAL[i%7]+' '+b+'% '+acc+'%';});
-      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+fmt(tot)+'</b>alertes</div>';
+      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+fmt(tot)+'</b>'+T("donut.alertes", "alertes")+'</div>';
       el('srcLeg').innerHTML=cl.slice(0,7).map(function(c,i){return '<div><i style="background:'+PAL[i%7]+'"></i><span title="'+esc(c[0])+'">'+esc(c[0])+'</span><b>'+Math.round(100*c[1]/tot)+'%</b></div>';}).join('');}
-    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';el('srcLeg').innerHTML='<div class="vide">'+(al?'Aucune alerte à répartir.':'Session requise.')+'</div>';}
-    el('srcEtat').innerHTML=src&&src.length?src.map(function(s){return '<div class="src"><i class="'+(s.active?'on':'')+'"></i><span class="n" title="'+esc(s.description||'')+'">'+esc(s.name||s.id)+'</span><b>'+(s.active?'ACTIVE':'INACTIVE')+'</b></div>';}).join(''):'';
-    el('feedNote').textContent=fd?fmt(fd.length)+' abonnés':'session requise';
-    lignes('feeds',4,fd&&fd.slice(0,10),fd?'Aucun flux abonné.':'Session requise.',function(x){var etat=x.enabled===false?'disabled':x.status;return '<tr><td title="'+esc(x.name)+'">'+esc(x.name)+'</td><td>'+esc(String(x.type||'—').toUpperCase())+'</td><td>'+pastille(FSTAT,etat)+'</td><td>'+esc(x.last_refresh?heureC(x.last_refresh):'jamais')+(num(x.ioc_count)?' · '+fmt(x.ioc_count)+' IOC':'')+'</td></tr>';});
-    el('repNote').textContent=rp?fmt(d.reports.total)+' au total':'session requise';
-    lignes('reports',4,rp&&rp.slice(0,8),rp?'Aucun rapport généré.':'Session requise.',function(x){var sm=x.data&&x.data.summary;return '<tr><td>'+esc(x.type)+'</td><td>'+esc(x.period)+'</td><td>'+esc(x.generated_at?heureC(x.generated_at):'—')+'</td><td>'+(sm&&has(sm.total_alerts)?fmt(sm.total_alerts):'—')+'</td></tr>';});
+    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';el('srcLeg').innerHTML='<div class="vide">'+(al?T("sources.vide", "Aucune alerte à répartir."):T("session.courte", "Session requise."))+'</div>';}
+    el('srcEtat').innerHTML=src&&src.length?src.map(function(s){return '<div class="src"><i class="'+(s.active?'on':'')+'"></i><span class="n" title="'+esc(s.description||'')+'">'+esc(s.name||s.id)+'</span><b>'+(s.active?T("source.active", "ACTIVE"):T("source.inactive", "INACTIVE"))+'</b></div>';}).join(''):'';
+    el('feedNote').textContent=fd?T("flux.abonnes", "{n} abonnés", {n: fmt(fd.length)}):T("note.session", "session requise");
+    lignes('feeds',4,fd&&fd.slice(0,10),fd?T("flux.vide", "Aucun flux abonné."):T("session.courte", "Session requise."),function(x){var etat=x.enabled===false?'disabled':x.status;return '<tr><td title="'+esc(x.name)+'">'+esc(x.name)+'</td><td>'+esc(String(x.type||'—').toUpperCase())+'</td><td>'+pastille(FSTAT,etat)+'</td><td>'+esc(x.last_refresh?heureC(x.last_refresh):T("flux.jamais", "jamais"))+(num(x.ioc_count)?' · '+fmt(x.ioc_count)+' IOC':'')+'</td></tr>';});
+    el('repNote').textContent=rp?T("note.total", "{n} au total", {n: fmt(d.reports.total)}):T("note.session", "session requise");
+    lignes('reports',4,rp&&rp.slice(0,8),rp?T("rapports.vide", "Aucun rapport généré."):T("session.courte", "Session requise."),function(x){var sm=x.data&&x.data.summary;return '<tr><td>'+esc(x.type)+'</td><td>'+esc(x.period)+'</td><td>'+esc(x.generated_at?heureC(x.generated_at):'—')+'</td><td>'+(sm&&has(sm.total_alerts)?fmt(sm.total_alerts):'—')+'</td></tr>';});
     hauteur();
   }
 

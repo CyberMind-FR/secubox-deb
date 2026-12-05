@@ -31,7 +31,7 @@ def _csp(src):
 
 
 def test_en_tete_titre_coque():
-    assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC[:400] and "<title>Garde</title>" in SRC
+    assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC[:400] and '<title data-i18n="titre">Garde</title>' in SRC
     assert '<nav class="sidebar" id="sidebar"' in SRC and "sb.src='/shared/sidebar.js'" in CODE
     assert "if(EMB||DEMO)document.body.classList.add('emb');" in CODE and '<html lang="fr" class="sbx-aurora">' in SRC
     assert "localStorage.getItem('sbx_token')" in CODE and "credentials:'same-origin'" in CODE
@@ -46,7 +46,7 @@ def test_csp_stricte_par_hash_a_jour():
     assert csp["style-src"] == ["'self'", "'unsafe-inline'"] and csp["script-src-attr"] == ["'unsafe-inline'"]  # sidebar.js commun : gestionnaires en attribut
     assert not re.search(r"<[^>]+\son[a-z]+=", SRC)                         # aucun gestionnaire en attribut
     assert "unsafe-eval" not in brut and "http" not in brut
-    assert ' style="' not in SRC and "<script " not in SRC
+    assert ' style="' not in SRC and SRC.replace('<script src="/shared/i18n.js"></script>', "", 1).count("<script ") == 0  # seul i18n.js commun (#4336)
 
 
 def test_aucun_innerhtml_ni_confirm_natif():

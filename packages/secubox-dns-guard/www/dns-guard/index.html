@@ -17,7 +17,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — DNS Guard, la garde DNS</title>
+<title data-i18n="titre">SecuBox — DNS Guard, la garde DNS</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -98,41 +99,41 @@
 <main class="principal">
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="rgba(41,182,246,.14)"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>DNS Guard</b><small>Garde DNS · anomalies et résolveur</small></span></span>
-    <span class="pastille inc" id="pGarde" title="État du module dns-guard, d'après /status.">GARDE …</span>
-    <span class="pastille inc" id="pRes" title="État du puits anti-pub du résolveur Unbound, d'après /sinkhole/status (session requise).">RÉSOLVEUR …</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="rgba(41,182,246,.14)"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>DNS Guard</b><small data-i18n="sous_titre">Garde DNS · anomalies et résolveur</small></span></span>
+    <span class="pastille inc" id="pGarde" title="État du module dns-guard, d'après /status." data-i18n-attr="title:pastille.garde.aide">GARDE …</span>
+    <span class="pastille inc" id="pRes" title="État du puits anti-pub du résolveur Unbound, d'après /sinkhole/status (session requise)." data-i18n-attr="title:pastille.res.aide">RÉSOLVEUR …</span>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="bouton.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="bandeau info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="bandeau demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-  <div class="conf" id="conf" hidden role="alertdialog" aria-live="assertive"><span id="confTxt"></span><button type="button" class="ok" id="confOui">Confirmer</button><button type="button" id="confNon">Annuler</button></div>
+  <div class="bandeau info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="session.connexion">Se connecter</a></div>
+  <div class="bandeau demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+  <div class="conf" id="conf" hidden role="alertdialog" aria-live="assertive"><span id="confTxt"></span><button type="button" class="ok" id="confOui" data-i18n="commun.confirmer">Confirmer</button><button type="button" id="confNon" data-i18n="commun.annuler">Annuler</button></div>
   <div class="bandeau msg" id="msg" hidden role="status"></div>
-  <div><h2>Garde DNS</h2><div class="sous">Détection d'anomalies DNS (DGA, tunneling, exfiltration), domaines suspects et bloqués, puits du résolveur Unbound.</div></div>
+  <div><h2 data-i18n="entete">Garde DNS</h2><div class="sous" data-i18n="intro">Détection d'anomalies DNS (DGA, tunneling, exfiltration), domaines suspects et bloqués, puits du résolveur Unbound.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Domaines suspects <i id="susNote">24 h</i></h3><div class="scroll"><table><thead><tr><th>Domaine</th><th>Type</th><th>Gravité</th><th>Nombre</th><th class="opt">Première vue</th><th>Dernière vue</th><th></th></tr></thead><tbody id="suspects"></tbody></table></div><div class="note" id="susPied"></div></div>
-    <div class="pan"><h3>Répartition par type d'anomalie <i>24 h</i></h3><div class="repart"><svg class="donut" id="donut" viewBox="0 0 100 100" role="img" aria-label="Répartition des anomalies par type"></svg><div class="leg" id="types"></div></div></div>
+    <div class="pan"><h3><span data-i18n="pan.suspects">Domaines suspects</span> <i id="susNote">24 h</i></h3><div class="scroll"><table><thead><tr><th data-i18n="col.domaine">Domaine</th><th data-i18n="col.type">Type</th><th data-i18n="col.gravite">Gravité</th><th data-i18n="col.nombre">Nombre</th><th class="opt" data-i18n="col.premiere">Première vue</th><th data-i18n="col.derniere">Dernière vue</th><th></th></tr></thead><tbody id="suspects"></tbody></table></div><div class="note" id="susPied"></div></div>
+    <div class="pan"><h3><span data-i18n="pan.repartition">Répartition par type d'anomalie</span> <i>24 h</i></h3><div class="repart"><svg class="donut" id="donut" viewBox="0 0 100 100" role="img" aria-label="Répartition des anomalies par type" data-i18n-attr="aria-label:donut.aria"></svg><div class="leg" id="types"></div></div></div>
   </div>
   <div class="grille g3">
-    <div class="pan"><h3>Domaines les plus bloqués <i id="topNote"></i></h3><div id="top"></div></div>
-    <div class="pan"><h3>Clients concernés <i>par anomalies, 24 h</i></h3><div id="clients"></div><div class="note">Adresse du client portée par l'alerte, quand le résolveur la connaît.</div></div>
-    <div class="pan"><h3>Vérifier un domaine</h3><div class="rech"><input type="text" id="dom" placeholder="exemple.test" autocomplete="off" spellcheck="false" aria-label="Domaine à vérifier"><button type="button" data-act="check">Vérifier</button></div><div id="chk"></div><div class="note">Lecture seule : le domaine est-il dans la liste de blocage du module, ou en liste blanche ?</div></div>
+    <div class="pan"><h3><span data-i18n="pan.top">Domaines les plus bloqués</span> <i id="topNote"></i></h3><div id="top"></div></div>
+    <div class="pan"><h3><span data-i18n="pan.clients">Clients concernés</span> <i data-i18n="pan.clients.i">par anomalies, 24 h</i></h3><div id="clients"></div><div class="note" data-i18n="note.clients">Adresse du client portée par l'alerte, quand le résolveur la connaît.</div></div>
+    <div class="pan"><h3 data-i18n="pan.verifier">Vérifier un domaine</h3><div class="rech"><input type="text" id="dom" placeholder="exemple.test" autocomplete="off" spellcheck="false" aria-label="Domaine à vérifier" data-i18n-attr="aria-label:verifier.aria"><button type="button" data-act="check" data-i18n="bouton.verifier">Vérifier</button></div><div id="chk"></div><div class="note" data-i18n="note.verifier">Lecture seule : le domaine est-il dans la liste de blocage du module, ou en liste blanche ?</div></div>
   </div>
-  <div class="pan"><h3>Puits anti-pub du résolveur <i id="sinkNote"></i></h3>
+  <div class="pan"><h3><span data-i18n="pan.puits">Puits anti-pub du résolveur</span> <i id="sinkNote"></i></h3>
     <div id="sinkEtat" class="vide">—</div>
-    <div class="rech" style="margin-top:6px"><button type="button" data-act="sync">↻ Synchroniser</button><button type="button" id="bTog" data-act="toggle" disabled>…</button></div>
+    <div class="rech" style="margin-top:6px"><button type="button" data-act="sync" data-i18n="bouton.sync">↻ Synchroniser</button><button type="button" id="bTog" data-act="toggle" disabled>…</button></div>
     <div class="grille g2" style="margin-top:6px">
-      <div><h3 style="font-size:.8rem">Sources de filtres</h3><div id="sources"></div></div>
+      <div><h3 style="font-size:.8rem" data-i18n="pan.sources">Sources de filtres</h3><div id="sources"></div></div>
       <div>
-        <h3 style="font-size:.8rem">Domaines en liste blanche <i>jamais bloqués</i></h3>
-        <div class="rech"><input type="text" id="wlIn" placeholder="exemple.test" autocomplete="off" spellcheck="false" aria-label="Domaine à mettre en liste blanche"><button type="button" data-act="wladd">+ Liste blanche</button></div><div id="wl"></div>
-        <h3 style="font-size:.8rem;margin-top:8px">Clients exemptés <i>contournent le puits</i></h3>
-        <div class="rech"><input type="text" id="ipIn" placeholder="192.0.2.10" autocomplete="off" spellcheck="false" aria-label="Adresse du client à exempter"><button type="button" data-act="ipadd">+ Exempter</button></div><div id="ips"></div>
+        <h3 style="font-size:.8rem"><span data-i18n="pan.wl">Domaines en liste blanche</span> <i data-i18n="pan.wl.i">jamais bloqués</i></h3>
+        <div class="rech"><input type="text" id="wlIn" placeholder="exemple.test" autocomplete="off" spellcheck="false" aria-label="Domaine à mettre en liste blanche" data-i18n-attr="aria-label:wl.aria"><button type="button" data-act="wladd" data-i18n="bouton.wladd">+ Liste blanche</button></div><div id="wl"></div>
+        <h3 style="font-size:.8rem;margin-top:8px"><span data-i18n="pan.ips">Clients exemptés</span> <i data-i18n="pan.ips.i">contournent le puits</i></h3>
+        <div class="rech"><input type="text" id="ipIn" placeholder="192.0.2.10" autocomplete="off" spellcheck="false" aria-label="Adresse du client à exempter" data-i18n-attr="aria-label:ips.aria"><button type="button" data-act="ipadd" data-i18n="bouton.ipadd">+ Exempter</button></div><div id="ips"></div>
       </div>
     </div>
-    <div class="note">Les changements de sources, de liste blanche et d'exemption s'appliquent à la prochaine synchronisation.</div>
+    <div class="note" data-i18n="note.sync">Les changements de sources, de liste blanche et d'exemption s'appliquent à la prochaine synchronisation.</div>
   </div>
-  <div class="note" id="pied">Mesures lues sur la box. Pas de courbe sur 24 h : l'API ne fournit aucune série temporelle, rien n'est inventé. La gravité remplace le score, que l'API ne calcule pas. Les compteurs de requêtes viennent d'ad-guard (journée UTC).</div>
+  <div class="note" id="pied" data-i18n="note.pied">Mesures lues sur la box. Pas de courbe sur 24 h : l'API ne fournit aucune série temporelle, rien n'est inventé. La gravité remplace le score, que l'API ne calcule pas. Les compteurs de requêtes viennent d'ad-guard (journée UTC).</div>
 </div></div>
 </main>
 <script>
@@ -140,6 +141,7 @@
   "use strict";
   var API='/api/v1/dns-guard';
   var el=function(i){return document.getElementById(i);};
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function has(x){return x!==null&&x!==undefined&&x!==''&&isFinite(Number(x));}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -152,7 +154,7 @@
 
   var TYPES={dga:['DGA','#a78bfa'],tunneling:['Tunneling','#ff4d5e'],exfiltration:['Exfiltration','#ff9f1c'],high_rate:['Débit anormal','#ffd23f'],malicious:['Malveillant','#ff4d5e'],unusual_tld:['TLD inhabituel','#29b6f6']};
   var GRAV={critical:['Critique','#ff4d5e',4],high:['Haute','#ff9f1c',3],medium:['Moyenne','#ffd23f',2],low:['Faible','#3b82f6',1]};
-  function tlabel(t){return (TYPES[t]||[String(t||'inconnu')])[0];}
+  function tlabel(t){return TYPES[t]?T("type."+t,TYPES[t][0]):String(t||T("type.inconnu","inconnu"));}
   function tcol(t){return (TYPES[t]||[0,'#6f84a8'])[1];}
   function icone(c,d){return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';}
   var IC={
@@ -165,7 +167,7 @@
   };
   function tuile(ic,v,l,s,def){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+ic+'<div><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';}
   function rel(ts){var t=Date.parse(ts);if(!isFinite(t))return '—';var s=Math.max(0,Math.round((Date.now()-t)/1000));
-    if(s<60)return 'il y a '+s+' s';var m=Math.round(s/60);if(m<60)return 'il y a '+m+' min';var h=Math.round(m/60);if(h<48)return 'il y a '+h+' h';return 'il y a '+Math.round(h/24)+' j';}
+    if(s<60)return T("rel.s","il y a {n} s",{n:s});var m=Math.round(s/60);if(m<60)return T("rel.min","il y a {n} min",{n:m});var h=Math.round(m/60);if(h<48)return T("rel.h","il y a {n} h",{n:h});return T("rel.j","il y a {n} j",{n:Math.round(h/24)});}
   function heure(){el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
 
   var D={status:null,alerts:null,top:null,stats:null,sink:null,sources:null,wl:null,ips:null,chk:null};
@@ -227,12 +229,12 @@
     var s=D.status,al=D.alerts,st=D.stats,sk=D.sink;
     el('demo').hidden=!DEMO;el('session').hidden=!!(DEMO||s&&al);
     var pg=el('pGarde');
-    if(s){pg.textContent='GARDE ACTIVE';pg.className='pastille ';}
-    else if(SANS_SESSION){pg.textContent='SESSION REQUISE';pg.className='pastille inc';}
-    else{pg.textContent='HORS LIGNE';pg.className='pastille hors';}
+    if(s){pg.textContent=T("pastille.garde.active","GARDE ACTIVE");pg.className='pastille ';}
+    else if(SANS_SESSION){pg.textContent=T("pastille.session","SESSION REQUISE");pg.className='pastille inc';}
+    else{pg.textContent=T("pastille.hors","HORS LIGNE");pg.className='pastille hors';}
     var pr=el('pRes');
-    if(sk&&typeof sk.enabled==='boolean'){pr.textContent=sk.enabled?'RÉSOLVEUR · PUITS ACTIF':'RÉSOLVEUR · PUITS INACTIF';pr.className='pastille '+(sk.enabled?'':'att');}
-    else{pr.textContent='RÉSOLVEUR · —';pr.className='pastille inc';}
+    if(sk&&typeof sk.enabled==='boolean'){pr.textContent=sk.enabled?T("pastille.res.actif","RÉSOLVEUR · PUITS ACTIF"):T("pastille.res.inactif","RÉSOLVEUR · PUITS INACTIF");pr.className='pastille '+(sk.enabled?'':'att');}
+    else{pr.textContent=T("pastille.res.inconnu","RÉSOLVEUR · —");pr.className='pastille inc';}
     var G=al?agrege(al):null,cnt={};
     if(al)al.forEach(function(a){cnt[a.type]=(cnt[a.type]||0)+1;});
     if(!al&&st&&st.by_type)cnt=st.by_type;
@@ -241,62 +243,62 @@
     var pc=s&&has(s.queries_24h)&&has(s.blocked_24h)&&num(s.queries_24h)>0?Math.round(1000*num(s.blocked_24h)/num(s.queries_24h))/10:null;
     var dgaT=al?num(cnt.dga)+num(cnt.tunneling):null;
     el('tuiles').innerHTML=
-       tuile(IC.req,N(s&&s.queries_24h),'Requêtes DNS',s?(s.fenetre||''):'','Requêtes DNS vues par le résolveur aujourd\'hui (journée UTC), d\'après les compteurs d\'ad-guard. « — » si la source est indisponible.')
-      +tuile(IC.bloc,N(s&&s.blocked_24h),'Requêtes bloquées',pc!==null?String(pc).replace('.',',')+' % des requêtes':'','Requêtes refusées par le résolveur aujourd\'hui (puits anti-pub et listes de blocage), d\'après ad-guard.')
-      +tuile(IC.ano,N(nAno),'Anomalies','24 h','Alertes d\'anomalie DNS enregistrées par le module sur 24 h (DGA, tunneling, exfiltration, débit, TLD, malveillant).')
-      +tuile(IC.dom,G?fmt(G.length):'—','Domaines suspects','distincts, 24 h','Nombre de domaines distincts ayant déclenché au moins une alerte sur 24 h (déduit de la liste des alertes).')
-      +tuile(IC.dga,dgaT===null?'—':fmt(dgaT),'DGA / tunneling',al?fmt(num(cnt.dga))+' DGA · '+fmt(num(cnt.tunneling))+' tunneling'+(cnt.exfiltration?' · '+fmt(cnt.exfiltration)+' exfiltration':''):'','Alertes de domaines générés algorithmiquement (DGA) et de tunneling DNS sur 24 h.')
-      +tuile(IC.cli,al?fmt(Object.keys(cl).length):'—','Clients concernés','24 h','Adresses de clients distinctes portées par les alertes (une alerte sans adresse n\'est pas comptée).');
+       tuile(IC.req,N(s&&s.queries_24h),T("tuile.req","Requêtes DNS"),s?(s.fenetre||''):'',T("tuile.req.aide","Requêtes DNS vues par le résolveur aujourd'hui (journée UTC), d'après les compteurs d'ad-guard. « — » si la source est indisponible."))
+      +tuile(IC.bloc,N(s&&s.blocked_24h),T("tuile.bloc","Requêtes bloquées"),pc!==null?T("tuile.bloc.s","{pc} % des requêtes",{pc:String(pc).replace('.',',')}):'',T("tuile.bloc.aide","Requêtes refusées par le résolveur aujourd'hui (puits anti-pub et listes de blocage), d'après ad-guard."))
+      +tuile(IC.ano,N(nAno),T("tuile.ano","Anomalies"),'24 h',T("tuile.ano.aide","Alertes d'anomalie DNS enregistrées par le module sur 24 h (DGA, tunneling, exfiltration, débit, TLD, malveillant)."))
+      +tuile(IC.dom,G?fmt(G.length):'—',T("pan.suspects","Domaines suspects"),T("tuile.dom.s","distincts, 24 h"),T("tuile.dom.aide","Nombre de domaines distincts ayant déclenché au moins une alerte sur 24 h (déduit de la liste des alertes)."))
+      +tuile(IC.dga,dgaT===null?'—':fmt(dgaT),'DGA / tunneling',al?fmt(num(cnt.dga))+' DGA · '+fmt(num(cnt.tunneling))+' tunneling'+(cnt.exfiltration?' · '+fmt(cnt.exfiltration)+' exfiltration':''):'',T("tuile.dga.aide","Alertes de domaines générés algorithmiquement (DGA) et de tunneling DNS sur 24 h."))
+      +tuile(IC.cli,al?fmt(Object.keys(cl).length):'—',T("pan.clients","Clients concernés"),'24 h',T("tuile.cli.aide","Adresses de clients distinctes portées par les alertes (une alerte sans adresse n'est pas comptée)."));
     // domaines suspects
     var tb=el('suspects');
-    if(!G){tb.innerHTML='<tr><td colspan="7" class="vide">Session requise.</td></tr>';el('susPied').textContent='';}
-    else if(!G.length){tb.innerHTML='<tr><td colspan="7" class="vide">Aucune anomalie sur 24 h.</td></tr>';el('susPied').textContent='';}
+    if(!G){tb.innerHTML='<tr><td colspan="7" class="vide">'+esc(T("vide.session","Session requise."))+'</td></tr>';el('susPied').textContent='';}
+    else if(!G.length){tb.innerHTML='<tr><td colspan="7" class="vide">'+esc(T("vide.ano","Aucune anomalie sur 24 h."))+'</td></tr>';el('susPied').textContent='';}
     else{
-      tb.innerHTML=G.slice(0,15).map(function(g){var t=tpDom(g),sv=GRAV[sevNom(g.sev)]||['—','#6f84a8'];
-        return '<tr><td class="m" title="'+esc(g.domaine)+'">'+esc(g.domaine)+'</td><td><span class="tag" style="color:'+tcol(t)+'">'+esc(tlabel(t))+'</span></td><td><span class="tag" style="color:'+sv[1]+'">'+esc(sv[0])+'</span></td><td>'+fmt(g.n)+'</td><td class="opt" title="'+esc(isFinite(g.prem)?new Date(g.prem).toLocaleString('fr-FR'):'')+'">'+(isFinite(g.prem)?rel(new Date(g.prem).toISOString()):'—')+'</td><td title="'+esc(isFinite(g.der)?new Date(g.der).toLocaleString('fr-FR'):'')+'">'+(isFinite(g.der)?rel(new Date(g.der).toISOString()):'—')+'</td><td><button type="button" class="pt" data-act="allow" data-v="'+esc(g.domaine)+'" title="Mettre ce domaine en liste blanche du module">Autoriser</button></td></tr>';}).join('');
-      el('susPied').textContent=G.length>15?('Les 15 premiers sur '+fmt(G.length)+', classés par gravité puis par nombre d\'alertes.'):'Classés par gravité puis par nombre d\'alertes.';
+      tb.innerHTML=G.slice(0,15).map(function(g){var t=tpDom(g),sn=sevNom(g.sev),sv=GRAV[sn]?[T("grav."+sn,GRAV[sn][0]),GRAV[sn][1]]:['—','#6f84a8'];
+        return '<tr><td class="m" title="'+esc(g.domaine)+'">'+esc(g.domaine)+'</td><td><span class="tag" style="color:'+tcol(t)+'">'+esc(tlabel(t))+'</span></td><td><span class="tag" style="color:'+sv[1]+'">'+esc(sv[0])+'</span></td><td>'+fmt(g.n)+'</td><td class="opt" title="'+esc(isFinite(g.prem)?new Date(g.prem).toLocaleString('fr-FR'):'')+'">'+(isFinite(g.prem)?rel(new Date(g.prem).toISOString()):'—')+'</td><td title="'+esc(isFinite(g.der)?new Date(g.der).toLocaleString('fr-FR'):'')+'">'+(isFinite(g.der)?rel(new Date(g.der).toISOString()):'—')+'</td><td><button type="button" class="pt" data-act="allow" data-v="'+esc(g.domaine)+'" title="'+esc(T("bouton.autoriser.aide","Mettre ce domaine en liste blanche du module"))+'">'+esc(T("bouton.autoriser","Autoriser"))+'</button></td></tr>';}).join('');
+      el('susPied').textContent=G.length>15?T("sus.pied15","Les 15 premiers sur {n}, classés par gravité puis par nombre d'alertes.",{n:fmt(G.length)}):T("sus.pied","Classés par gravité puis par nombre d'alertes.");
     }
     // répartition (donut SVG)
     var tl=Object.keys(cnt).map(function(k){return [k,num(cnt[k])];}).filter(function(x){return x[1]>0;}).sort(function(x,y){return y[1]-x[1];}),tot=tl.reduce(function(a,c){return a+c[1];},0);
     if(tot>0){var C=2*Math.PI*38,off=0,svg='<circle cx="50" cy="50" r="38" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="14"/>';
       tl.forEach(function(c){var L=C*c[1]/tot;svg+='<circle cx="50" cy="50" r="38" fill="none" stroke="'+tcol(c[0])+'" stroke-width="14" stroke-dasharray="'+L.toFixed(2)+' '+(C-L).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 50 50)"><title>'+esc(tlabel(c[0]))+' : '+fmt(c[1])+'</title></circle>';off+=L;});
-      svg+='<text x="50" y="52" font-size="16" font-weight="700">'+fmt(tot)+'</text><text x="50" y="64" font-size="7" style="fill:#9fb3d6">anomalies</text>';
+      svg+='<text x="50" y="52" font-size="16" font-weight="700">'+fmt(tot)+'</text><text x="50" y="64" font-size="7" style="fill:#9fb3d6">'+esc(T("donut.anomalies","anomalies"))+'</text>';
       el('donut').innerHTML=svg;
       el('types').innerHTML=tl.map(function(c){return '<div><i style="background:'+tcol(c[0])+'"></i><span>'+esc(tlabel(c[0]))+'</span><b>'+fmt(c[1])+' · '+Math.round(100*c[1]/tot)+'%</b></div>';}).join('');}
     else{el('donut').innerHTML='<circle cx="50" cy="50" r="38" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="14"/><text x="50" y="55" font-size="14" style="fill:#9fb3d6">—</text>';
-      el('types').innerHTML='<div class="vide" style="display:block">'+(al?'Aucune anomalie sur 24 h.':'Session requise.')+'</div>';}
+      el('types').innerHTML='<div class="vide" style="display:block">'+(al?T("vide.ano","Aucune anomalie sur 24 h."):T("vide.session","Session requise."))+'</div>';}
     // top bloqués
     var tp=D.top&&D.top.domains;
     el('topNote').textContent=D.top&&D.top.fenetre||'';
-    if(!tp){el('top').innerHTML='<div class="vide">Aucune mesure.</div>';}
-    else if(!tp.length){el('top').innerHTML='<div class="vide">Aucun domaine bloqué aujourd\'hui.</div>';}
+    if(!tp){el('top').innerHTML='<div class="vide">'+esc(T("vide.mesure","Aucune mesure."))+'</div>';}
+    else if(!tp.length){el('top').innerHTML='<div class="vide">'+esc(T("vide.top","Aucun domaine bloqué aujourd'hui."))+'</div>';}
     else{var mx=Math.max.apply(null,tp.map(function(d){return num(d.hits);}).concat([1]));
       el('top').innerHTML=tp.map(function(d){return '<div class="ligne" title="'+esc(d.category)+'"><span class="n" style="text-align:left">'+esc(d.domain)+'</span><span>'+fmt(d.hits)+'</span><div class="barre"><i style="width:'+Math.max(4,100*num(d.hits)/mx)+'%;background:#ff4d5e"></i></div></div>';}).join('');}
     // clients
     var cll=Object.keys(cl).map(function(k){return [k,cl[k]];}).sort(function(x,y){return y[1]-x[1];}).slice(0,8),cm=cll.length?cll[0][1]:1;
-    el('clients').innerHTML=!al?'<div class="vide">Session requise.</div>':cll.length?cll.map(function(c){return '<div class="ligne"><span class="n" style="text-align:left">'+esc(c[0])+'</span><span>'+fmt(c[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*c[1]/cm)+'%;background:#2ecc71"></i></div></div>';}).join(''):'<div class="vide">Aucun client identifié.</div>';
+    el('clients').innerHTML=!al?'<div class="vide">'+esc(T("vide.session","Session requise."))+'</div>':cll.length?cll.map(function(c){return '<div class="ligne"><span class="n" style="text-align:left">'+esc(c[0])+'</span><span>'+fmt(c[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*c[1]/cm)+'%;background:#2ecc71"></i></div></div>';}).join(''):'<div class="vide">'+esc(T("vide.clients","Aucun client identifié."))+'</div>';
     rendSink();rendChk();
     hauteur();
   }
 
   function rendSink(){
     var sk=D.sink,b=el('bTog');
-    if(!sk){el('sinkEtat').innerHTML='<div class="vide">Aucune mesure : session requise.</div>';b.disabled=true;b.textContent='…';}
+    if(!sk){el('sinkEtat').innerHTML='<div class="vide">'+esc(T("session.requise","Aucune mesure : session requise."))+'</div>';b.disabled=true;b.textContent='…';}
     else{var on=!!sk.enabled;
-      el('sinkEtat').innerHTML='<span class="tag" style="color:'+(on?'#2ecc71':'#ff4d5e')+'">'+(on?'ACTIF':'INACTIF')+'</span> <b>'+N(sk.blocked)+'</b> domaines pub et pisteurs refusés (NXDOMAIN) pour tout le LAN'+(has(sk.ip_allowlist)&&num(sk.ip_allowlist)>0?' · '+fmt(sk.ip_allowlist)+' client exempté':'')+(sk.ts?'<div class="note">Dernière synchronisation : '+esc(rel(new Date(num(sk.ts)*1000).toISOString()))+'</div>':'');
-      b.disabled=false;b.textContent=on?'⏸ Désactiver':'▶ Activer';b.className=on?'dang':'ok';}
-    el('sinkNote').textContent=sk?'':'session requise';
+      el('sinkEtat').innerHTML='<span class="tag" style="color:'+(on?'#2ecc71':'#ff4d5e')+'">'+(on?esc(T("puits.actif","ACTIF")):esc(T("puits.inactif","INACTIF")))+'</span> <b>'+N(sk.blocked)+'</b> '+esc(T("puits.refuses","domaines pub et pisteurs refusés (NXDOMAIN) pour tout le LAN"))+(has(sk.ip_allowlist)&&num(sk.ip_allowlist)>0?' · '+esc(T("puits.exemptes","{n} client exempté",{n:fmt(sk.ip_allowlist)})):'')+(sk.ts?'<div class="note">'+esc(T("puits.derniere_sync","Dernière synchronisation : {quand}",{quand:rel(new Date(num(sk.ts)*1000).toISOString())}))+'</div>':'');
+      b.disabled=false;b.textContent=on?T("bouton.desactiver","⏸ Désactiver"):T("bouton.activer","▶ Activer");b.className=on?'dang':'ok';}
+    el('sinkNote').textContent=sk?'':T("note.session","session requise");
     var src=D.sources&&D.sources.sources;
-    el('sources').innerHTML=!D.sources?'<div class="vide">—</div>':src&&src.length?src.map(function(s){return '<label class="src"><input type="checkbox" data-act="src" data-v="'+esc(s.name)+'"'+(s.enabled?' checked':'')+'><div><code>'+esc(s.name)+'</code><small>'+esc(s.desc||'')+((s.kinds||[]).length?' ['+esc(s.kinds.join(', '))+']':'')+'</small></div></label>';}).join(''):'<div class="vide">Aucune source.</div>';
-    function puces(a,act,vide){return !a?'<div class="vide">—</div>':a.length?a.map(function(v){return '<span class="puce">'+esc(v)+'<button type="button" class="pt" data-act="'+act+'" data-v="'+esc(v)+'" aria-label="Retirer '+esc(v)+'">✕</button></span>';}).join(''):'<div class="vide">'+vide+'</div>';}
-    el('wl').innerHTML=puces(D.wl&&D.wl.domains,'wldel','Aucun domaine en liste blanche.');
-    el('ips').innerHTML=puces(D.ips&&D.ips.ips,'ipdel','Aucun client exempté.');
+    el('sources').innerHTML=!D.sources?'<div class="vide">—</div>':src&&src.length?src.map(function(s){return '<label class="src"><input type="checkbox" data-act="src" data-v="'+esc(s.name)+'"'+(s.enabled?' checked':'')+'><div><code>'+esc(s.name)+'</code><small>'+esc(s.desc||'')+((s.kinds||[]).length?' ['+esc(s.kinds.join(', '))+']':'')+'</small></div></label>';}).join(''):'<div class="vide">'+esc(T("vide.sources","Aucune source."))+'</div>';
+    function puces(a,act,vide){return !a?'<div class="vide">—</div>':a.length?a.map(function(v){return '<span class="puce">'+esc(v)+'<button type="button" class="pt" data-act="'+act+'" data-v="'+esc(v)+'" aria-label="'+esc(T("puce.retirer","Retirer {v}",{v:v}))+'">✕</button></span>';}).join(''):'<div class="vide">'+esc(vide)+'</div>';}
+    el('wl').innerHTML=puces(D.wl&&D.wl.domains,'wldel',T("vide.wl","Aucun domaine en liste blanche."));
+    el('ips').innerHTML=puces(D.ips&&D.ips.ips,'ipdel',T("vide.ips","Aucun client exempté."));
   }
   function rendChk(){
     var c=D.chk,b=el('chk');
     if(!c){b.innerHTML='';return;}
     if(c.erreur){b.innerHTML='<div class="res b">'+esc(c.erreur)+'</div>';return;}
-    b.innerHTML='<div class="res '+(c.blocked?'b':'')+'"><b>'+(c.blocked?'BLOQUÉ':'NON BLOQUÉ')+'</b> · '+esc(c.domain)+(c.whitelisted?' · en liste blanche':'')+'</div>';
+    b.innerHTML='<div class="res '+(c.blocked?'b':'')+'"><b>'+esc(c.blocked?T("chk.bloque","BLOQUÉ"):T("chk.non_bloque","NON BLOQUÉ"))+'</b> · '+esc(c.domain)+(c.whitelisted?esc(T("chk.wl"," · en liste blanche")):'')+'</div>';
   }
 
   // ── Messages et confirmation intégrée ──
@@ -305,29 +307,29 @@
   function demande(texte,fn,annule){pending={fn:fn,annule:annule};el('confTxt').textContent=texte;el('conf').hidden=false;hauteur();try{el('conf').scrollIntoView({block:'nearest'});el('confOui').focus();}catch(e){}}
   function ferme(){pending=null;el('conf').hidden=true;hauteur();}
   el('confOui').addEventListener('click',function(){var p=pending;ferme();if(!p)return;
-    if(DEMO){dit('Démonstration : aucune action exécutée.');return;}
+    if(DEMO){dit(T("msg.demo","Démonstration : aucune action exécutée."));return;}
     p.fn();});
   el('confNon').addEventListener('click',function(){var p=pending;ferme();if(p&&p.annule)p.annule();});
   function ecrit(path,method,ok,apres){
     return api(path,method).then(function(r){
-      if(r.status===401||r.status===403){dit('Action refusée : session administrateur requise.',true);return;}
-      if(!r.ok){dit('Échec ('+r.status+') : '+((r.data&&(r.data.detail||r.data.error))||'erreur'),true);return;}
+      if(r.status===401||r.status===403){dit(T("msg.refus_session","Action refusée : session administrateur requise."),true);return;}
+      if(!r.ok){dit(T("msg.echec","Échec ({code}) : {detail}",{code:r.status,detail:(r.data&&(r.data.detail||r.data.error))||T("msg.erreur","erreur")}),true);return;}
       dit(ok);setTimeout(charge,apres||300);});
   }
 
   // ── Actions : routes, méthodes et paramètres identiques à l'ancienne page ──
   function agir(act,v){
     var e=encodeURIComponent;
-    if(act==='allow')demande('Mettre « '+v+' » en liste blanche du module ?',function(){ecrit('/whitelist?domain='+e(v),'POST','Domaine autorisé : '+v);});
-    else if(act==='sync')demande('Recompiler les listes et recharger Unbound (environ 60 s) ?',function(){dit('Synchronisation lancée…');ecrit('/sinkhole/sync','POST','Synchronisation lancée.',8000);});
+    if(act==='allow')demande(T("q.allow","Mettre « {v} » en liste blanche du module ?",{v:v}),function(){ecrit('/whitelist?domain='+e(v),'POST',T("ok.allow","Domaine autorisé : {v}",{v:v}));});
+    else if(act==='sync')demande(T("q.sync","Recompiler les listes et recharger Unbound (environ 60 s) ?"),function(){dit(T("ok.sync_encours","Synchronisation lancée…"));ecrit('/sinkhole/sync','POST',T("ok.sync","Synchronisation lancée."),8000);});
     else if(act==='toggle'){var on=!!(D.sink&&D.sink.enabled);
-      demande(on?'Désactiver le puits anti-pub du résolveur ?':'Activer le puits anti-pub du résolveur (synchronisation) ?',function(){ecrit(on?'/sinkhole/disable':'/sinkhole/enable','POST',on?'Désactivation en cours…':'Activation en cours…',6000);});}
+      demande(on?T("q.desactiver","Désactiver le puits anti-pub du résolveur ?"):T("q.activer","Activer le puits anti-pub du résolveur (synchronisation) ?"),function(){ecrit(on?'/sinkhole/disable':'/sinkhole/enable','POST',on?T("ok.desactiver","Désactivation en cours…"):T("ok.activer","Activation en cours…"),6000);});}
     else if(act==='wladd'){var d=el('wlIn').value.trim();if(!d)return;
-      demande('Ajouter « '+d+' » à la liste blanche du puits (jamais bloqué) ?',function(){el('wlIn').value='';ecrit('/sinkhole/whitelist?domain='+e(d),'POST','Domaine ajouté à la liste blanche.');});}
-    else if(act==='wldel')demande('Retirer « '+v+' » de la liste blanche du puits ?',function(){ecrit('/sinkhole/whitelist/'+e(v),'DELETE','Domaine retiré de la liste blanche.');});
+      demande(T("q.wladd","Ajouter « {v} » à la liste blanche du puits (jamais bloqué) ?",{v:d}),function(){el('wlIn').value='';ecrit('/sinkhole/whitelist?domain='+e(d),'POST',T("ok.wladd","Domaine ajouté à la liste blanche."));});}
+    else if(act==='wldel')demande(T("q.wldel","Retirer « {v} » de la liste blanche du puits ?",{v:v}),function(){ecrit('/sinkhole/whitelist/'+e(v),'DELETE',T("ok.wldel","Domaine retiré de la liste blanche."));});
     else if(act==='ipadd'){var i=el('ipIn').value.trim();if(!i)return;
-      demande('Exempter le client « '+i+' » (il contourne le puits) ?',function(){el('ipIn').value='';ecrit('/sinkhole/ip-allowlist?ip='+e(i),'POST','Client exempté.');});}
-    else if(act==='ipdel')demande('Retirer l\'exemption du client « '+v+' » ?',function(){ecrit('/sinkhole/ip-allowlist/'+e(v),'DELETE','Exemption retirée.');});
+      demande(T("q.ipadd","Exempter le client « {v} » (il contourne le puits) ?",{v:i}),function(){el('ipIn').value='';ecrit('/sinkhole/ip-allowlist?ip='+e(i),'POST',T("ok.ipadd","Client exempté."));});}
+    else if(act==='ipdel')demande(T("q.ipdel","Retirer l'exemption du client « {v} » ?",{v:v}),function(){ecrit('/sinkhole/ip-allowlist/'+e(v),'DELETE',T("ok.ipdel","Exemption retirée."));});
   }
   document.addEventListener('click',function(ev){
     var b=ev.target.closest&&ev.target.closest('button[data-act]');if(!b)return;
@@ -338,13 +340,13 @@
   document.addEventListener('change',function(ev){
     var c=ev.target;if(!c||c.getAttribute('data-act')!=='src')return;
     var nom=c.getAttribute('data-v'),en=c.checked,e=encodeURIComponent;
-    demande((en?'Activer':'Désactiver')+' la source de filtres « '+nom+' » ?',function(){ecrit('/sinkhole/sources/'+e(nom)+'?enabled='+en,'POST','Source '+(en?'activée':'désactivée')+' (à appliquer par une synchronisation).');},function(){c.checked=!en;});
+    demande(en?T("q.src_on","Activer la source de filtres « {v} » ?",{v:nom}):T("q.src_off","Désactiver la source de filtres « {v} » ?",{v:nom}),function(){ecrit('/sinkhole/sources/'+e(nom)+'?enabled='+en,'POST',en?T("ok.src_on","Source activée (à appliquer par une synchronisation)."):T("ok.src_off","Source désactivée (à appliquer par une synchronisation)."));},function(){c.checked=!en;});
   });
   el('dom').addEventListener('keydown',function(ev){if(ev.key==='Enter')verifie();});
   function verifie(){
     var d=el('dom').value.trim();if(!d)return;
     if(DEMO){D.chk={domain:d,blocked:/xk|dga|c2|tun/.test(d),whitelisted:false};rendChk();hauteur();return;}
-    api('/check/'+encodeURIComponent(d)).then(function(r){D.chk=r.ok&&r.data?r.data:{erreur:'Vérification impossible'+(r.status===401?' : session requise.':'.')};rendChk();hauteur();});
+    api('/check/'+encodeURIComponent(d)).then(function(r){D.chk=r.ok&&r.data?r.data:{erreur:r.status===401?T("chk.ko_session","Vérification impossible : session requise."):T("chk.ko","Vérification impossible.")};rendChk();hauteur();});
   }
 
   // ── Hauteur annoncée à l'hôte : celle du cadre, jamais du document ──
@@ -356,7 +358,8 @@
     return !!(el('dom').value||el('wlIn').value||el('ipIn').value);
   }
   el('rafraichir').addEventListener('click',function(){heure();charge();});
-  heure();charge();
+  var demarre=function(){heure();charge();};
+  if(window.sbxI18n)window.sbxI18n.charger("dns-guard").then(demarre,demarre);else demarre();
   setInterval(function(){if(document.hidden||pending||saisie())return;heure();charge();},20000);
 })();
 </script>

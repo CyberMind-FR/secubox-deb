@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Sauvegardes</title>
+    <title data-i18n="titre">SecuBox — Sauvegardes</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -87,58 +88,59 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
-                <div><h1>Sauvegardes</h1><small>Configuration, conteneurs LXC et données de services</small></div>
+                <div><h1 data-i18n="tete.titre">Sauvegardes</h1><small data-i18n="tete.sous">Configuration, conteneurs LXC et données de services</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Archives présentes dans /srv/backups (configuration, conteneurs, services)."><span class="l">Sauvegardes</span><span class="v" id="tSauv">—</span><span class="s">archives</span></div>
-            <div class="tuile ok" id="cClair" title="Archives non chiffrées (secrets de /etc/secubox compris). Idéalement zéro."><span class="l">En clair</span><span class="v" id="tClair">—</span><span class="s">archives non chiffrées</span></div>
-            <div class="tuile cy" title="Conteneurs LXC trouvés dans /srv/lxc."><span class="l">Conteneurs</span><span class="v" id="tConteneurs">—</span><span class="s">LXC</span></div>
-            <div class="tuile ok" title="Conteneurs LXC à l’état RUNNING."><span class="l">En marche</span><span class="v" id="tMarche">—</span><span class="s">conteneurs</span></div>
-            <div class="tuile vi" title="Taille du dossier de sauvegardes (du -sh)."><span class="l">Stockage</span><span class="v" id="tStock">—</span><span class="s" id="sStock">utilisé</span></div>
-            <div class="tuile cy" title="Date de l’archive la plus récente, tous types confondus."><span class="l">Dernière</span><span class="v" id="tDerniere" style="font-size:1.05rem">—</span><span class="s">sauvegarde</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile cy" title="Archives présentes dans /srv/backups (configuration, conteneurs, services)." data-i18n-attr="title:tuile.sauv.aide"><span class="l" data-i18n="tuile.sauv">Sauvegardes</span><span class="v" id="tSauv">—</span><span class="s" data-i18n="tuile.sauv.s">archives</span></div>
+            <div class="tuile ok" id="cClair" title="Archives non chiffrées (secrets de /etc/secubox compris). Idéalement zéro." data-i18n-attr="title:tuile.clair.aide"><span class="l" data-i18n="tuile.clair">En clair</span><span class="v" id="tClair">—</span><span class="s" data-i18n="tuile.clair.s">archives non chiffrées</span></div>
+            <div class="tuile cy" title="Conteneurs LXC trouvés dans /srv/lxc." data-i18n-attr="title:tuile.cont.aide"><span class="l" data-i18n="tuile.cont">Conteneurs</span><span class="v" id="tConteneurs">—</span><span class="s">LXC</span></div>
+            <div class="tuile ok" title="Conteneurs LXC à l’état RUNNING." data-i18n-attr="title:tuile.marche.aide"><span class="l" data-i18n="tuile.marche">En marche</span><span class="v" id="tMarche">—</span><span class="s" data-i18n="tuile.marche.s">conteneurs</span></div>
+            <div class="tuile vi" title="Taille du dossier de sauvegardes (du -sh)." data-i18n-attr="title:tuile.stock.aide"><span class="l" data-i18n="tuile.stock">Stockage</span><span class="v" id="tStock">—</span><span class="s" id="sStock" data-i18n="tuile.stock.s">utilisé</span></div>
+            <div class="tuile cy" title="Date de l’archive la plus récente, tous types confondus." data-i18n-attr="title:tuile.derniere.aide"><span class="l" data-i18n="tuile.derniere">Dernière</span><span class="v" id="tDerniere" style="font-size:1.05rem">—</span><span class="s" data-i18n="tuile.derniere.s">sauvegarde</span></div>
         </section>
 
-        <section class="pan"><h3>Lancer une sauvegarde <i>chiffrée par défaut</i></h3>
+        <section class="pan"><h3><span data-i18n="lancer.titre">Lancer une sauvegarde</span> <i data-i18n="lancer.defaut">chiffrée par défaut</i></h3>
             <div class="actions">
-                <button class="btn prim" type="button" id="bFull">Complète</button>
-                <button class="btn" type="button" id="bConfig">Configuration seule</button>
-                <button class="btn" type="button" id="bConteneurs">Conteneurs seuls</button>
-                <button class="btn danger" type="button" id="bNettoyer">Nettoyer les anciennes</button>
-                <label title="Chiffrée avec la clé publique de la box (recommandé). Décochée : archive en clair, y compris les secrets de /etc/secubox."><input type="checkbox" id="chiffrer" checked> Chiffrer</label>
+                <button class="btn prim" type="button" id="bFull" data-i18n="lancer.full">Complète</button>
+                <button class="btn" type="button" id="bConfig" data-i18n="lancer.config">Configuration seule</button>
+                <button class="btn" type="button" id="bConteneurs" data-i18n="lancer.conteneurs">Conteneurs seuls</button>
+                <button class="btn danger" type="button" id="bNettoyer" data-i18n="lancer.nettoyer">Nettoyer les anciennes</button>
+                <label title="Chiffrée avec la clé publique de la box (recommandé). Décochée : archive en clair, y compris les secrets de /etc/secubox." data-i18n-attr="title:chiffrer.aide"><input type="checkbox" id="chiffrer" checked> <span data-i18n="chiffrer">Chiffrer</span></label>
             </div>
             <div class="confirm" id="confirm" role="alertdialog" aria-live="assertive" hidden>
                 <p id="confirmTexte"></p>
-                <button class="btn danger" type="button" id="confirmOui">Confirmer</button>
-                <button class="btn" type="button" id="confirmNon">Annuler</button>
+                <button class="btn danger" type="button" id="confirmOui" data-i18n="confirmer">Confirmer</button>
+                <button class="btn" type="button" id="confirmNon" data-i18n="annuler">Annuler</button>
             </div>
             <div class="retour" id="retour" hidden></div>
             <div class="etat" id="chiffrement"></div>
-            <p class="note">« Nettoyer » supprime, sans retour arrière, toutes les archives sauf les 5 plus récentes de chaque type. Sauvegarder un conteneur en marche l’arrête le temps de l’archive, puis le relance.</p>
+            <p class="note" data-i18n="note.nettoyer">« Nettoyer » supprime, sans retour arrière, toutes les archives sauf les 5 plus récentes de chaque type. Sauvegarder un conteneur en marche l’arrête le temps de l’archive, puis le relance.</p>
         </section>
 
         <div class="grille">
-            <section class="pan"><h3>Conteneurs LXC <i id="nCont"></i></h3>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>État</th><th>Taille</th><th>Sauvegardes</th><th>Action</th></tr></thead><tbody id="bCont"></tbody></table></div></section>
-            <section class="pan"><h3>Archives <i id="nHist"></i></h3>
-                <div class="outils"><input id="recherche" type="search" placeholder="Rechercher un fichier" aria-label="Rechercher un fichier">
-                    <select id="filtreType" aria-label="Filtrer par type"><option value="">Tous les types</option><option value="config">Configuration</option><option value="containers">Conteneurs</option><option value="services">Services</option></select></div>
-                <div class="tab"><table><thead><tr><th>Fichier</th><th>Type</th><th>Taille</th><th>Date</th><th>Restauration</th></tr></thead><tbody id="bHist"></tbody></table></div>
+            <section class="pan"><h3><span data-i18n="cont.titre">Conteneurs LXC</span> <i id="nCont"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.etat">État</th><th data-i18n="col.taille">Taille</th><th data-i18n="col.sauvegardes">Sauvegardes</th><th data-i18n="col.action">Action</th></tr></thead><tbody id="bCont"></tbody></table></div></section>
+            <section class="pan"><h3><span data-i18n="arch.titre">Archives</span> <i id="nHist"></i></h3>
+                <div class="outils"><input id="recherche" type="search" placeholder="Rechercher un fichier" aria-label="Rechercher un fichier" data-i18n-attr="placeholder:arch.recherche;aria-label:arch.recherche">
+                    <select id="filtreType" aria-label="Filtrer par type" data-i18n-attr="aria-label:arch.filtre"><option value="" data-i18n="type.tous">Tous les types</option><option value="config" data-i18n="type.config">Configuration</option><option value="containers" data-i18n="type.containers">Conteneurs</option><option value="services" data-i18n="type.services">Services</option></select></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.fichier">Fichier</th><th data-i18n="col.type">Type</th><th data-i18n="col.taille">Taille</th><th data-i18n="col.date">Date</th><th data-i18n="col.restauration">Restauration</th></tr></thead><tbody id="bHist"></tbody></table></div>
                 <p><button class="btn sm" type="button" id="tout" hidden></button></p>
                 <div class="retour" id="restaure" hidden></div>
-                <p class="note">La restauration se fait en root, en ligne de commande, avec la clé privée de sauvegarde (jamais lisible par ce panneau) : la page ne fait que fournir la commande.</p></section>
+                <p class="note" data-i18n="note.restauration">La restauration se fait en root, en ligne de commande, avec la clé privée de sauvegarde (jamais lisible par ce panneau) : la page ne fait que fournir la commande.</p></section>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/backup';
@@ -172,7 +174,7 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && (res.data.detail || res.data.output)) ? String(res.data.detail || res.data.output) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("msg.demo", "Démonstration : action inerte.") : (res.data && (res.data.detail || res.data.output)) ? String(res.data.detail || res.data.output) : (res.statut ? 'HTTP ' + res.statut : T("msg.injoignable", "Serveur injoignable")); }
         function quand(ts) {
             if (!ts) return '—';            // 0 = jamais, pas 1970
             const d = new Date(ts * 1000);
@@ -205,7 +207,7 @@
             SESSION_OK = !refus;
             STATUT = val(0); SAUVEGARDES = val(1); CONTENEURS = val(2); CHIFFREMENT = val(3);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire les sauvegardes (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire les sauvegardes (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -216,11 +218,11 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat'), L = liste(), C = conteneurs(), E = CHIFFREMENT;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!STATUT && !L && !C) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (E && !E.recipient_configured) { etat.className = 'actif att'; etat.textContent = 'AUCUNE CLÉ DE CHIFFREMENT'; }
-            else if (E && E.clear_archives > 0) { etat.className = 'actif att'; etat.textContent = 'ARCHIVES EN CLAIR'; }
-            else { etat.className = 'actif'; etat.textContent = 'OPÉRATIONNEL'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!STATUT && !L && !C) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (E && !E.recipient_configured) { etat.className = 'actif att'; etat.textContent = T("etat.sans_cle", "AUCUNE CLÉ DE CHIFFREMENT"); }
+            else if (E && E.clear_archives > 0) { etat.className = 'actif att'; etat.textContent = T("etat.clair", "ARCHIVES EN CLAIR"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.ok", "OPÉRATIONNEL"); }
             $('tSauv').textContent = L ? L.length : '—';
             $('tClair').textContent = E ? E.clear_archives : '—';
             $('cClair').className = 'tuile ' + (E && E.clear_archives > 0 ? 'att' : 'ok');
@@ -228,9 +230,9 @@
             $('tMarche').textContent = C ? C.filter(c => c.state === 'running').length : '—';
             $('tStock').textContent = STATUT ? taille(STATUT.storage_used) : '—';
             const dates = STATUT && STATUT.last_backup ? Object.values(STATUT.last_backup).filter(x => x > 0) : [];
-            $('tDerniere').textContent = STATUT ? (dates.length ? quand(Math.max.apply(null, dates)) : 'aucune') : '—';
+            $('tDerniere').textContent = STATUT ? (dates.length ? quand(Math.max.apply(null, dates)) : T("derniere.aucune", "aucune")) : '—';
             rendreChiffrement(); rendreConteneurs(); rendreArchives();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {heure}", {heure: new Date().toLocaleTimeString('fr-FR')});
             annoncer();
         }
 
@@ -238,22 +240,22 @@
             const z = $('chiffrement'); z.replaceChildren();
             const E = CHIFFREMENT; if (!E) return;
             const ligne = (cls, ...morceaux) => { const d = el('div', cls); morceaux.forEach(m => d.appendChild(typeof m === 'string' ? document.createTextNode(m) : m)); z.appendChild(d); };
-            if (E.recipient_configured) ligne('ok', 'Chiffrement actif — destinataire ', el('span', 'mono', tiret(E.recipient)));
-            else ligne('att', 'Aucun destinataire de chiffrement : les sauvegardes échoueront. En root : ', el('span', 'mono', 'backupctl init-key'));
-            if (E.clear_archives > 0) ligne('att', E.clear_archives + ' archive(s) encore en clair (secrets compris). En root : ', el('span', 'mono', 'backupctl chiffrer-existantes --supprimer-clair'));
+            if (E.recipient_configured) ligne('ok', T("chif.actif", "Chiffrement actif — destinataire") + ' ', el('span', 'mono', tiret(E.recipient)));
+            else ligne('att', T("chif.aucun", "Aucun destinataire de chiffrement : les sauvegardes échoueront. En root :") + ' ', el('span', 'mono', 'backupctl init-key'));
+            if (E.clear_archives > 0) ligne('att', T("chif.clair", "{n} archive(s) encore en clair (secrets compris). En root :", {n: E.clear_archives}) + ' ', el('span', 'mono', 'backupctl chiffrer-existantes --supprimer-clair'));
             if (E.key_note) ligne('', String(E.key_note));
         }
 
         function rendreConteneurs() {
             const tb = $('bCont'); tb.replaceChildren();
             const C = conteneurs();
-            $('nCont').textContent = C && C.length ? C.length + ' conteneur' + (C.length > 1 ? 's' : '') : '';
-            if (!C || !C.length) { const tr = el('tr'), td = el('td', 'vide', !SESSION_OK || !C ? '—' : 'Aucun conteneur LXC'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nCont').textContent = C && C.length ? (C.length > 1 ? T("cont.n", "{n} conteneurs", {n: C.length}) : T("cont.un", "{n} conteneur", {n: C.length})) : '';
+            if (!C || !C.length) { const tr = el('tr'), td = el('td', 'vide', !SESSION_OK || !C ? '—' : T("cont.aucun", "Aucun conteneur LXC")); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             C.forEach(c => {
                 const tr = el('tr'); tr.appendChild(el('td', '', tiret(c.name)));
-                const e = el('td'); e.appendChild(c.state === 'running' ? pastille('ok', 'EN MARCHE') : pastille('', 'ARRÊTÉ')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(c.state === 'running' ? pastille('ok', T("pill.marche", "EN MARCHE")) : pastille('', T("pill.arrete", "ARRÊTÉ"))); tr.appendChild(e);
                 tr.appendChild(el('td', '', taille(c.size))); tr.appendChild(el('td', '', c.backups != null ? c.backups : '—'));
-                const a = el('td', 'act'); const b = el('button', 'btn sm prim', 'Sauvegarder'); b.type = 'button'; b.disabled = OCCUPE;
+                const a = el('td', 'act'); const b = el('button', 'btn sm prim', T("btn.sauvegarder", "Sauvegarder")); b.type = 'button'; b.disabled = OCCUPE;
                 b.addEventListener('click', () => sauverConteneur(c));
                 a.appendChild(b); tr.appendChild(a); tb.appendChild(tr);
             });
@@ -264,19 +266,19 @@
             const tb = $('bHist'); tb.replaceChildren();
             const L = liste(); const q = $('recherche').value.trim().toLowerCase(), ft = $('filtreType').value;
             const vues = (L || []).filter(b => (!ft || b.type === ft) && (!q || String(b.file).toLowerCase().includes(q)));
-            $('nHist').textContent = L ? vues.length + ' / ' + L.length + ' fichier' + (L.length > 1 ? 's' : '') : '';
+            $('nHist').textContent = L ? (L.length > 1 ? T("arch.n", "{vues} / {total} fichiers", {vues: vues.length, total: L.length}) : T("arch.un", "{vues} / {total} fichier", {vues: vues.length, total: L.length})) : '';
             const tout = $('tout'); tout.hidden = vues.length <= LIMITE;
-            tout.textContent = TOUT ? 'Réduire à ' + LIMITE : 'Afficher les ' + vues.length;
-            if (!vues.length) { const tr = el('tr'), td = el('td', 'vide', !L ? '—' : (L.length ? 'Aucune archive ne correspond' : 'Aucune sauvegarde')); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            tout.textContent = TOUT ? T("arch.reduire", "Réduire à {n}", {n: LIMITE}) : T("arch.afficher", "Afficher les {n}", {n: vues.length});
+            if (!vues.length) { const tr = el('tr'), td = el('td', 'vide', !L ? '—' : (L.length ? T("arch.aucune_corresp", "Aucune archive ne correspond") : T("arch.aucune", "Aucune sauvegarde"))); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             const couleur = { config: 'cy', containers: 'vi', services: 'att' };
-            const nom = { config: 'config', containers: 'conteneurs', services: 'services' };
+            const nom = { config: T("pill.config", "config"), containers: T("pill.containers", "conteneurs"), services: T("pill.services", "services") };
             (TOUT ? vues : vues.slice(0, LIMITE)).forEach(b => {
                 const tr = el('tr');
-                const f = el('td', 'mono'); f.appendChild(pastille(b.encrypted ? 'ok' : 'att', b.encrypted ? 'CHIFFRÉE' : 'EN CLAIR', b.encrypted ? 'Chiffrée avec la clé publique de la box' : 'Archive non chiffrée : secrets lisibles')); f.appendChild(document.createTextNode(' ' + tiret(b.file))); tr.appendChild(f);
+                const f = el('td', 'mono'); f.appendChild(pastille(b.encrypted ? 'ok' : 'att', b.encrypted ? T("pill.chiffree", "CHIFFRÉE") : T("pill.clair", "EN CLAIR"), b.encrypted ? T("pill.chiffree.aide", "Chiffrée avec la clé publique de la box") : T("pill.clair.aide", "Archive non chiffrée : secrets lisibles"))); f.appendChild(document.createTextNode(' ' + tiret(b.file))); tr.appendChild(f);
                 const t = el('td'); t.appendChild(pastille(couleur[b.type] || '', nom[b.type] || tiret(b.type))); tr.appendChild(t);
                 tr.appendChild(el('td', '', taille(b.size))); tr.appendChild(el('td', '', quand(b.timestamp)));
                 const a = el('td', 'act');
-                { const r = el('button', 'btn sm', 'Commande'); r.type = 'button'; r.addEventListener('click', () => montrerRestauration(b.file)); a.appendChild(r); }
+                { const r = el('button', 'btn sm', T("btn.commande", "Commande")); r.type = 'button'; r.addEventListener('click', () => montrerRestauration(b.file)); a.appendChild(r); }
                 tr.appendChild(a); tb.appendChild(tr);
             });
         }
@@ -284,14 +286,14 @@
         // Aucune restauration depuis la page (comme avant) : on fournit la commande à lancer en root.
         function montrerRestauration(fichier) {
             const z = $('restaure'); z.replaceChildren(); z.hidden = false; z.className = 'retour';
-            z.appendChild(document.createTextNode('Contenu, sans rien extraire : '));
+            z.appendChild(document.createTextNode(T("rest.contenu", "Contenu, sans rien extraire :") + ' '));
             z.appendChild(el('span', 'mono', commande(fichier).replace('restaurer', 'restaurer --liste')));
             z.appendChild(document.createElement('br'));
-            z.appendChild(document.createTextNode('Restauration : ')); z.appendChild(el('span', 'mono', commande(fichier))); z.appendChild(document.createTextNode(' '));
-            const c = el('button', 'btn sm', 'Copier'); c.type = 'button';
+            z.appendChild(document.createTextNode(T("rest.restauration", "Restauration :") + ' ')); z.appendChild(el('span', 'mono', commande(fichier))); z.appendChild(document.createTextNode(' '));
+            const c = el('button', 'btn sm', T("btn.copier", "Copier")); c.type = 'button';
             c.addEventListener('click', () => {
                 const p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(commande(fichier)) : Promise.reject();
-                p.then(() => toast('Commande copiée'), () => toast('Copie impossible : sélectionnez la commande'));
+                p.then(() => toast(T("toast.copiee", "Commande copiée")), () => toast(T("toast.copie_ko", "Copie impossible : sélectionnez la commande")));
             });
             z.appendChild(c); annoncer();
         }
@@ -308,52 +310,52 @@
             document.querySelectorAll('#bCont button').forEach(b => { b.disabled = oui; });
             if (oui) { const r = $('retour'); r.hidden = false; r.className = 'retour'; r.replaceChildren(el('span', 'tourne'), document.createTextNode(msg)); annoncer(); }
         }
-        const CLAIR = 'Sauvegarde EN CLAIR : elle contiendra /etc/secubox (secrets compris). Continuer ?';
+        const CLAIR = () => T("confirm.clair", "Sauvegarde EN CLAIR : elle contiendra /etc/secubox (secrets compris). Continuer ?");
         function veutChiffrer() { return $('chiffrer').checked; }
 
         function lancer(type) {
             const encrypt = veutChiffrer();
             const go = () => creer(type, encrypt);
-            if (!encrypt) demander(CLAIR, go); else go();
+            if (!encrypt) demander(CLAIR(), go); else go();
         }
         async function creer(type, encrypt) {
-            if (DEMO) { retour(false, 'Démonstration : action inerte.'); return; }
-            occupe(true, 'Sauvegarde ' + type + ' en cours…');
+            if (DEMO) { retour(false, T("msg.demo", "Démonstration : action inerte.")); return; }
+            occupe(true, T("cours.sauvegarde", "Sauvegarde {type} en cours…", {type}));
             const res = await ecrire('/create', { type, encrypt });
             occupe(false);
-            if (res.ok && res.data && res.data.code === 0) { retour(true, res.data.output || 'Sauvegarde créée.'); charger(); }
-            else retour(false, 'Échec : ' + detail(res));
+            if (res.ok && res.data && res.data.code === 0) { retour(true, res.data.output || T("ok.sauvegarde", "Sauvegarde créée.")); charger(); }
+            else retour(false, T("echec", "Échec : {detail}", {detail: detail(res)}));
             rendreConteneurs();
         }
         function sauverConteneur(c) {
             const encrypt = veutChiffrer();
             const go = () => sauverConteneurOk(c.name, encrypt);
-            if (!encrypt) demander(CLAIR, go);
-            else if (c.state === 'running') demander('Le conteneur « ' + c.name + ' » est en marche : il sera arrêté le temps de l’archive, puis relancé. Continuer ?', go);
+            if (!encrypt) demander(CLAIR(), go);
+            else if (c.state === 'running') demander(T("confirm.marche", "Le conteneur « {nom} » est en marche : il sera arrêté le temps de l’archive, puis relancé. Continuer ?", {nom: c.name}), go);
             else go();
         }
         async function sauverConteneurOk(name, encrypt) {
-            if (DEMO) { retour(false, 'Démonstration : action inerte.'); return; }
-            occupe(true, 'Sauvegarde du conteneur ' + name + ' en cours…');
+            if (DEMO) { retour(false, T("msg.demo", "Démonstration : action inerte.")); return; }
+            occupe(true, T("cours.conteneur", "Sauvegarde du conteneur {nom} en cours…", {nom: name}));
             const res = await ecrire('/container/backup', { name, encrypt });
             occupe(false);
-            if (res.ok && res.data && res.data.code === 0) { retour(true, res.data.output || 'Sauvegarde du conteneur créée.'); charger(); }
-            else retour(false, 'Échec : ' + detail(res));
+            if (res.ok && res.data && res.data.code === 0) { retour(true, res.data.output || T("ok.conteneur", "Sauvegarde du conteneur créée.")); charger(); }
+            else retour(false, T("echec", "Échec : {detail}", {detail: detail(res)}));
             rendreConteneurs();
         }
         async function nettoyer() {
-            if (DEMO) { retour(false, 'Démonstration : action inerte.'); return; }
-            occupe(true, 'Nettoyage en cours…');
+            if (DEMO) { retour(false, T("msg.demo", "Démonstration : action inerte.")); return; }
+            occupe(true, T("cours.nettoyage", "Nettoyage en cours…"));
             const res = await ecrire('/cleanup');
             occupe(false);
-            if (res.ok && res.data && res.data.code === 0) { const n = (res.data.removed || []).length; retour(true, n + ' ancienne(s) sauvegarde(s) supprimée(s).'); charger(); }
-            else retour(false, 'Nettoyage impossible : ' + detail(res));
+            if (res.ok && res.data && res.data.code === 0) { const n = (res.data.removed || []).length; retour(true, T("ok.nettoyage", "{n} ancienne(s) sauvegarde(s) supprimée(s).", {n})); charger(); }
+            else retour(false, T("echec.nettoyage", "Nettoyage impossible : {detail}", {detail: detail(res)}));
             rendreConteneurs();
         }
         $('bFull').addEventListener('click', () => lancer('full'));
         $('bConfig').addEventListener('click', () => lancer('config'));
         $('bConteneurs').addEventListener('click', () => lancer('containers'));
-        $('bNettoyer').addEventListener('click', () => demander('Supprimer, sans retour arrière, toutes les archives sauf les 5 plus récentes de chaque type (configuration, conteneurs, services) ?', nettoyer));
+        $('bNettoyer').addEventListener('click', () => demander(T("confirm.nettoyer", "Supprimer, sans retour arrière, toutes les archives sauf les 5 plus récentes de chaque type (configuration, conteneurs, services) ?"), nettoyer));
         $('recherche').addEventListener('input', rendreArchives);
         $('filtreType').addEventListener('change', rendreArchives);
         $('tout').addEventListener('click', () => { TOUT = !TOUT; rendreArchives(); annoncer(); });
@@ -366,7 +368,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger('backup').catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation onglet masqué, pendant une écriture, une confirmation ou une saisie.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || OCCUPE || document.activeElement === $('recherche')) return;

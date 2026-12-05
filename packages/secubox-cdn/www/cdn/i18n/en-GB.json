@@ -1,0 +1,4 @@
+{
+  "apt.distants_aucun": "Remote mirrors: none configured (no synchronisation engine is connected).",
+  "apt.distants": "Recorded remote mirrors: {liste} — not synchronised by any engine."
+}

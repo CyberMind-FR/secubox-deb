@@ -20,7 +20,7 @@ def test_hauteur_demo_embed():
 def test_aucune_dependance_externe():
     for m in re.findall(r"<script[^>]*\ssrc=[\"']([^\"']+)", SRC):
         assert not re.match(r"(https?:)?//", m)
-    assert "<script src=" not in SRC                                                   # le menu latéral est injecté, jamais une balise externe
+    assert re.findall(r"<script src=\"([^\"]+)\"", SRC) == ["/shared/i18n.js"]   # le menu latéral est injecté ; seul i18n.js (même origine, #4336) est une balise
     assert not re.search(r"https?://(?!www\.w3\.org)", re.sub(r"<!--.*?-->", "", SRC, flags=re.S))
 
 

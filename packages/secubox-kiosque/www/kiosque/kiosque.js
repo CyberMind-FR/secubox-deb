@@ -12,6 +12,9 @@ const VEILLE_MS = 60000;
 const MAITRE = '';                         // pastille du maître : ses API hub/WAF/radio en direct
 const etat = { boxes: [], choisie: MAITRE };
 
+// Traduction (#4336) : le français reste la source ; sans /shared/i18n.js (ou sous node), T rend le français.
+const T = (k, fr, v) => (typeof window !== 'undefined' && window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (typeof document !== 'undefined' && document.documentElement.lang) || 'fr';
 const $ = (id) => document.getElementById(id);
 const texte = (id, v) => { const n = $(id); if (n) n.textContent = (v === undefined || v === null || v === '') ? '—' : String(v); };
 const jeton = () => { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } };
@@ -45,7 +48,7 @@ function nombre(o, cles) {
 function duree(s) {
   if (typeof s !== 'number' || !Number.isFinite(s)) return null;
   const j = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-  return j > 0 ? j + ' j ' + h + ' h' : h + ' h ' + m + ' min';
+  return j > 0 ? T("duree.jours", "{j} j {h} h", { j, h }) : T("duree.heures", "{h} h {m} min", { h, m });
 }
 
 // ---- données d'une box du maillage, lues dans l'inventaire du pilotage du maître (0.2.0) ----
@@ -64,14 +67,14 @@ function donneesBox(d) {
   const iface = inv['Device.X_SECUBOX_Pilotage.Interface'];
   const liees = inv['Device.X_SECUBOX_Pilotage.MainsLiees'];
   return {
-    etat: d && d.en_ligne ? 'en ligne' : 'hors ligne',
-    etatDetail: echecs === null ? null : (echecs === 0 ? 'aucun service en échec' : echecs + ' service(s) en échec'),
+    etat: d && d.en_ligne ? T("box.en_ligne", "en ligne") : T("box.hors_ligne", "hors ligne"),
+    etatDetail: echecs === null ? null : (echecs === 0 ? T("box.aucun_echec", "aucun service en échec") : T("box.echecs", "{n} service(s) en échec", { n: echecs })),
     memoire: total && libre !== null ? Math.round(100 * (total - libre) / total) + ' %' : null,
-    memoireDetail: libre === null ? null : Math.round(libre / 1024) + ' Mo disponibles',
+    memoireDetail: libre === null ? null : T("memoire.dispo", "{n} Mo disponibles", { n: Math.round(libre / 1024) }),
     charge: cpu === null ? null : Math.round(cpu) + ' %',
     uptime: duree(nombreInv(inv, 'Device.DeviceInfo.UpTime')),
     interface: iface === 'distante' || iface === 'locale' ? iface : null,
-    mainsLiees: typeof liees === 'boolean' ? (liees ? 'oui' : 'non') : null,
+    mainsLiees: typeof liees === 'boolean' ? (liees ? T("oui", "oui") : T("non", "non")) : null,
     agent: d && typeof d.agent_version === 'string' && d.agent_version ? d.agent_version : null,
   };
 }
@@ -94,7 +97,7 @@ function pastille(libelle, enLigne, cle) {
 function dessinerBoxes() {
   const p = $('boxes'), l = $('liste-boxes');
   p.replaceChildren(); l.replaceChildren();
-  p.append(pastille('le maître', true, MAITRE));
+  p.append(pastille(T("pastille.maitre", "le maître"), true, MAITRE));
   for (const b of etat.boxes) {
     p.append(pastille(b.nom, b.en_ligne, b.nom));
 
@@ -104,12 +107,12 @@ function dessinerBoxes() {
     nom.textContent = b.nom;
     const info = document.createElement('span');
     info.className = 'detail';
-    info.textContent = (b.en_ligne ? 'en ligne' : 'hors ligne') + ' · ' + (b.interface === 'distante' ? 'interface distante' : 'interface locale');
+    info.textContent = (b.en_ligne ? T("box.en_ligne", "en ligne") : T("box.hors_ligne", "hors ligne")) + ' · ' + (b.interface === 'distante' ? T("interface.distante", "interface distante") : T("interface.locale", "interface locale"));
     const a = document.createElement('a');
     a.className = 'bouton';
     a.rel = 'noopener noreferrer';
     a.target = '_blank';
-    a.textContent = 'Ouvrir l’administration';
+    a.textContent = T("box.ouvrir", "Ouvrir l’administration");
     // même chemin que la Flotte : box distante = connexion du maître (code à usage unique) ; box locale = son admin relayé
     a.href = b.interface === 'distante'
       ? '/api/v1/pilotage/boxes/' + encodeURIComponent(b.nom) + '/connexion-vhost'
@@ -136,36 +139,36 @@ async function chargerMaitre() {
   if (etat.choisie !== MAITRE) return;       // une box a été choisie entre-temps : ses données priment
   if (sante) {
     texte('a-etat', sante.overall);
-    texte('a-etat-detail', Array.isArray(sante.issues) && sante.issues.length ? sante.issues.length + ' service(s) à l’arrêt' : 'aucun service à l’arrêt');
-    $('v-etat').textContent = 'État : ' + (sante.overall ?? '—');
+    texte('a-etat-detail', Array.isArray(sante.issues) && sante.issues.length ? T("sante.arrets", "{n} service(s) à l’arrêt", { n: sante.issues.length }) : T("sante.aucun_arret", "aucun service à l’arrêt"));
+    $('v-etat').textContent = T("veille.etat", "État : {etat}", { etat: sante.overall ?? '—' });
   }
   if (memoire) {
     const pc = nombre(memoire, ['percent']);
     texte('a-memoire', pc === null ? null : Math.round(pc) + ' %');
     const dispo = nombre(memoire, ['available_mb']);
-    texte('a-memoire-detail', dispo === null ? '' : dispo + ' Mo disponibles');
+    texte('a-memoire-detail', dispo === null ? '' : T("memoire.dispo", "{n} Mo disponibles", { n: dispo }));
   }
   if (uptime) texte('a-uptime', duree(nombre(uptime, ['seconds'])));
   if (reseau) {
-    texte('r-wan', reseau.wan_status === 'connected' ? 'connectée' : (reseau.wan_status ? 'coupée' : null));
+    texte('r-wan', reseau.wan_status === 'connected' ? T("wan.connectee", "connectée") : (reseau.wan_status ? T("wan.coupee", "coupée") : null));
     texte('r-lan', reseau.lan_ip && reseau.lan_ip !== 'N/A' ? reseau.lan_ip : null);
     texte('r-mode', reseau.mode || reseau.network_mode || null);
   }
   const bloques = nombre(waf, ['total_blocked', 'blocked', 'bloques', 'blocks', 'total']);
   texte('s-bloques', bloques);
-  texte('s-detail', waf ? 'pare-feu applicatif du maître' : 'statistiques du pare-feu indisponibles');
+  texte('s-detail', waf ? T("waf.maitre", "pare-feu applicatif du maître") : T("waf.indisponible", "statistiques du pare-feu indisponibles"));
   if (radio && radio.piste && !radio.silence) {
     texte('m-titre', radio.piste.titre || radio.piste.title || radio.piste.nom);
     texte('m-detail', radio.piste.artiste || radio.piste.artist || '');
   } else {
-    texte('m-titre', radio ? 'silence' : null);
-    texte('m-detail', radio ? '' : 'radio indisponible');
+    texte('m-titre', radio ? T("radio.silence", "silence") : null);
+    texte('m-detail', radio ? '' : T("radio.indisponible", "radio indisponible"));
   }
   texte('a-charge', null);
-  texte('a-charge-detail', 'bientôt');
-  texte('a-pilotage', 'maître du maillage');
-  texte('a-pilotage-detail', etat.boxes.length + ' box pilotée(s)');
-  $('liaison').textContent = 'via le maître · ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  texte('a-charge-detail', T("charge.bientot", "bientôt"));
+  texte('a-pilotage', T("pilotage.maitre", "maître du maillage"));
+  texte('a-pilotage-detail', T("pilotage.boxes", "{n} box pilotée(s)", { n: etat.boxes.length }));
+  $('liaison').textContent = T("liaison.maitre", "via le maître · {heure}", { heure: new Date().toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' }) });
 }
 
 // ---- une box du maillage : son inventaire ; sécurité, réseau et médias en direct restent ceux du maître ----
@@ -178,15 +181,15 @@ async function chargerBox(nom) {
   texte('a-memoire', v.memoire);
   texte('a-memoire-detail', v.memoireDetail);
   texte('a-charge', v.charge);
-  texte('a-charge-detail', v.charge === null ? 'non relevée par cette box' : 'processeur');
+  texte('a-charge-detail', v.charge === null ? T("charge.non_relevee", "non relevée par cette box") : T("charge.processeur", "processeur"));
   texte('a-uptime', v.uptime);
-  texte('a-pilotage', v.interface === null ? null : 'interface ' + v.interface);
-  texte('a-pilotage-detail', 'mains liées : ' + (v.mainsLiees ?? '—') + ' · agent ' + (v.agent ?? '—'));
+  texte('a-pilotage', v.interface === null ? null : T("interface." + v.interface, 'interface ' + v.interface));
+  texte('a-pilotage-detail', T("pilotage.detail", "mains liées : {liees} · agent {agent}", { liees: v.mainsLiees ?? '—', agent: v.agent ?? '—' }));
   for (const id of ['s-bloques', 'r-wan', 'r-lan', 'r-mode', 'm-titre']) texte(id, null);
-  texte('s-detail', 'statistiques en direct : maître seulement');
-  texte('m-detail', 'médias : maître seulement');
+  texte('s-detail', T("box.stats_maitre", "statistiques en direct : maître seulement"));
+  texte('m-detail', T("box.medias_maitre", "médias : maître seulement"));
   $('v-etat').textContent = nom + ' : ' + (d ? v.etat : '—');
-  $('liaison').textContent = nom + ' via le maître · ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  $('liaison').textContent = T("liaison.box", "{nom} via le maître · {heure}", { nom, heure: new Date().toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' }) });
 }
 
 // ---- « Ça ne marche plus ? Je débloque » (#3374) : route d'usager BORNÉE (pause de 24 h au plus, jamais de durcissement) ----
@@ -210,7 +213,7 @@ async function chargerTv() {
     if (!t || typeof t.id !== 'string' || typeof t.nom !== 'string') continue;
     const o = document.createElement('option');
     o.value = t.id;
-    o.textContent = t.nom + (t.pause_jusqu_a ? ' (en pause)' : '');
+    o.textContent = t.nom + (t.pause_jusqu_a ? T("tv.en_pause", " (en pause)") : '');
     s.append(o);
   }
   s.value = [...s.options].some((o) => o.value === v) ? v : 'toutes';
@@ -219,7 +222,7 @@ async function chargerTv() {
 async function debloquer(geste, minutes) {
   const corps = corpsDeblocage($('k-tv').value, geste, minutes);
   const retour = $('k-retour');
-  if (!corps) { retour.textContent = 'geste refusé'; return; }
+  if (!corps) { retour.textContent = T("debloque.refuse", "geste refusé"); return; }
   const t = jeton();
   if (!t) { versConnexion(); return; }
   const boutons = document.querySelectorAll('#debloque button');
@@ -229,11 +232,11 @@ async function debloquer(geste, minutes) {
       credentials: 'same-origin', cache: 'no-store', body: JSON.stringify(corps) });
     if (r.status === 401) { versConnexion(); return; }
     const j = await r.json().catch(() => ({}));
-    $('k-retour').textContent = r.ok ? (j.message || 'fait') : (r.status === 429 ? 'trop de demandes, réessayer dans quelques minutes'
-      : 'refusé : ' + (typeof j.detail === 'string' ? j.detail : 'HTTP ' + r.status));
+    $('k-retour').textContent = r.ok ? (j.message || T("debloque.fait", "fait")) : (r.status === 429 ? T("debloque.trop", "trop de demandes, réessayer dans quelques minutes")
+      : T("debloque.refus", "refusé : {detail}", { detail: typeof j.detail === 'string' ? j.detail : 'HTTP ' + r.status }));
     if (r.ok) chargerTv();
   } catch (e) {
-    $('k-retour').textContent = 'box injoignable';
+    $('k-retour').textContent = T("debloque.injoignable", "box injoignable");
   } finally {
     for (const b of boutons) b.disabled = false;
   }
@@ -253,8 +256,8 @@ function reveil() {
 }
 function horloge() {
   const d = new Date();
-  $('v-heure').textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  $('v-date').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('v-heure').textContent = d.toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' });
+  $('v-date').textContent = d.toLocaleDateString(LOCALE(), { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 async function rafraichir() {
@@ -263,7 +266,8 @@ async function rafraichir() {
   await Promise.all([chargerBoxes(), choisie === MAITRE ? chargerMaitre() : chargerBox(choisie)]);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  try { if (window.sbxI18n) await window.sbxI18n.charger('kiosque'); } catch (e) { /* catalogue absent : la page reste en français */ }
   for (const o of document.querySelectorAll('.onglet')) o.addEventListener('click', () => montrer(o.dataset.ecran));
   $('veille').addEventListener('click', reveil);
   for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, reveil, { passive: true });

@@ -59,27 +59,27 @@
   <span class="marque">
     <!-- Le dé SecuBox, en trois faces : la même marque que la topbar du Hall, sans script (PWA hors ligne). -->
     <svg class="cube" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 21,7.5 12,12.5 3,7.5" fill="#60A5FA"/><polygon points="3,7.5 12,12.5 12,22 3,17" fill="#2563EB"/><polygon points="12,12.5 21,7.5 21,17 12,22" fill="#1D4ED8"/><polyline points="3,7.5 12,12.5 21,7.5" fill="none" stroke="#070C1C" stroke-width=".6" stroke-opacity=".5"/></svg>
-    <span class="marque-txt"><b>SBX&nbsp;OS</b><small>Le Hall qui tient dans la poche</small></span>
+    <span class="marque-txt"><b>SBX&nbsp;OS</b><small data-i18n="marque.devise">Le Hall qui tient dans la poche</small></span>
   </span>
   <span class="bonjour" id="bonjour"></span>
   <time class="heure" id="heure"></time>
   <span class="profil" id="profil" hidden></span>
 </header>
 
-<div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — bureau fictif, rien n'est lu ni enregistré</div>
+<div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — bureau fictif, rien n'est lu ni enregistré</div>
 
 <main id="scene" class="cadre"><div class="app">
   <!-- HALL : le damier -->
   <section class="ecran" id="ecran-hall">
-    <h2 class="titre-ecran" id="titre-hall">Votre Hall</h2>
-    <section class="tuiles" aria-label="Indicateurs du Hall">
+    <h2 class="titre-ecran" id="titre-hall" data-i18n="hall.titre">Votre Hall</h2>
+    <section class="tuiles" aria-label="Indicateurs du Hall" data-i18n-attr="aria-label:tuiles">
       <div class="tuile" title="Identité sous laquelle ce bureau est composé : invité, usager ou administrateur. Elle décide des modules que la box autorise."><span class="l">Profil</span><span class="v" id="tProfil">—</span><span class="s">décidé par la box</span></div>
       <div class="tuile" title="Modules que la box autorise pour ce profil (la Mine). Masquer un module le retire du Hall sans retirer le droit."><span class="l">Modules autorisés</span><span class="v" id="tAutorises">—</span><span class="s">selon le profil</span></div>
       <div class="tuile" title="Modules effectivement montrés dans le damier, une fois retirés ceux que vous avez masqués sur cet appareil."><span class="l">Affichés</span><span class="v" id="tAffiches">—</span><span class="s">dans le Hall</span></div>
       <div class="tuile" title="Modules mis en favori sur cet appareil (appui long sur une vignette). Ce choix ne quitte jamais l'appareil."><span class="l">Favoris</span><span class="v" id="tFavoris">—</span><span class="s">sur cet appareil</span></div>
     </section>
     <sbx-damier id="damier" rangeable>
-      <span slot="vide">Votre bureau se compose… Si rien n'apparaît, c'est que
+      <span slot="vide" data-i18n="hall.vide">Votre bureau se compose… Si rien n'apparaît, c'est que
       la box n'est pas joignable et qu'aucun manifeste n'a encore été mémorisé.</span>
     </sbx-damier>
     <p class="note" id="note"></p>
@@ -87,69 +87,69 @@
 
   <!-- FAVORIS -->
   <section class="ecran" id="ecran-favoris" hidden>
-    <h2 class="titre-ecran">Favoris</h2>
+    <h2 class="titre-ecran" data-i18n="favoris.titre">Favoris</h2>
     <sbx-damier id="damier-favoris">
-      <span slot="vide">Appui long sur une vignette pour la mettre en favori.</span>
+      <span slot="vide" data-i18n="favoris.vide">Appui long sur une vignette pour la mettre en favori.</span>
     </sbx-damier>
   </section>
 
   <!-- RÉGLAGES -->
   <section class="ecran" id="ecran-reglages" hidden>
-    <h2 class="titre-ecran">Réglages</h2>
+    <h2 class="titre-ecran" data-i18n="reglages.titre">Réglages</h2>
     <div class="reglage">
-      <label for="ecran-ouverture">Écran d'ouverture</label>
+      <label for="ecran-ouverture" data-i18n="reglages.ouverture">Écran d'ouverture</label>
       <select id="ecran-ouverture"></select>
     </div>
     <div class="reglage">
-      <label for="choix-theme">Thème</label>
+      <label for="choix-theme" data-i18n="reglages.theme">Thème</label>
       <select id="choix-theme">
-        <option value="auto">Automatique</option>
-        <option value="clair">Clair</option>
-        <option value="sombre">Sombre</option>
+        <option value="auto" data-i18n="theme.auto">Automatique</option>
+        <option value="clair" data-i18n="theme.clair">Clair</option>
+        <option value="sombre" data-i18n="theme.sombre">Sombre</option>
       </select>
     </div>
 
-    <h3 class="sous-titre">Le damier</h3>
-    <p class="note">Les changements se voient ici même, sur les vignettes du bas.</p>
+    <h3 class="sous-titre" data-i18n="damier.titre">Le damier</h3>
+    <p class="note" data-i18n="damier.note">Les changements se voient ici même, sur les vignettes du bas.</p>
     <div class="reglage">
-      <label for="choix-densite">Taille des vignettes</label>
+      <label for="choix-densite" data-i18n="damier.densite">Taille des vignettes</label>
       <select id="choix-densite">
-        <option value="serree">Serrée — en voir beaucoup</option>
-        <option value="normale">Normale</option>
-        <option value="large">Large — viser facilement</option>
+        <option value="serree" data-i18n="densite.serree">Serrée — en voir beaucoup</option>
+        <option value="normale" data-i18n="densite.normale">Normale</option>
+        <option value="large" data-i18n="densite.large">Large — viser facilement</option>
       </select>
     </div>
     <div class="reglage">
-      <label for="choix-etiquettes">Noms sous les icônes</label>
+      <label for="choix-etiquettes" data-i18n="damier.etiquettes">Noms sous les icônes</label>
       <select id="choix-etiquettes">
-        <option value="toujours">Affichés</option>
-        <option value="jamais">Masqués</option>
+        <option value="toujours" data-i18n="etiquettes.toujours">Affichés</option>
+        <option value="jamais" data-i18n="etiquettes.jamais">Masqués</option>
       </select>
     </div>
     <div class="reglage">
-      <label for="choix-colonnes">Colonnes au maximum</label>
+      <label for="choix-colonnes" data-i18n="damier.colonnes">Colonnes au maximum</label>
       <select id="choix-colonnes">
-        <option value="auto">Autant que l'écran permet</option>
+        <option value="auto" data-i18n="colonnes.auto">Autant que l'écran permet</option>
         <option value="3">3</option>
         <option value="4">4</option>
         <option value="6">6</option>
         <option value="8">8</option>
       </select>
     </div>
-    <h3 class="sous-titre">Modules</h3>
-    <p class="note">Ce que la box autorise. Masquer retire du Hall — sans retirer le droit.</p>
+    <h3 class="sous-titre" data-i18n="modules.titre">Modules</h3>
+    <p class="note" data-i18n="modules.note">Ce que la box autorise. Masquer retire du Hall — sans retirer le droit.</p>
     <sbx-damier id="damier-modules"></sbx-damier>
     <div class="reglage">
-      <button class="fb" id="oublier">Oublier mes réglages</button>
+      <button class="fb" id="oublier" data-i18n="reglages.oublier">Oublier mes réglages</button>
     </div>
   </section>
 
   <!-- THÉÂTRE : le lieu, plein écran -->
   <section class="theatre" id="theatre" hidden>
     <div class="theatre-barre">
-      <button class="fb" id="theatre-retour" aria-label="Revenir au Hall">‹ Hall</button>
+      <button class="fb" id="theatre-retour" aria-label="Revenir au Hall" data-i18n="theatre.retour" data-i18n-attr="aria-label:theatre.retour.libelle">‹ Hall</button>
       <span id="theatre-titre"></span>
-      <button class="fb" id="theatre-fav" title="Mettre en favori" aria-label="Mettre en favori">☆</button>
+      <button class="fb" id="theatre-fav" title="Mettre en favori" aria-label="Mettre en favori" data-i18n-attr="title:theatre.favori;aria-label:theatre.favori">☆</button>
     </div>
     <iframe id="theatre-cadre" title="" referrerpolicy="no-referrer"
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"></iframe>
@@ -157,10 +157,10 @@
   </section>
 </div></main>
 
-<nav class="barre" id="barre" aria-label="Écrans">
-  <button data-ecran="hall" class="on"><svg class="sbx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>Hall</span></button>
-  <button data-ecran="favoris"><svg class="sbx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/></svg><span>Favoris</span></button>
-  <button data-ecran="reglages"><svg class="sbx-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></button>
+<nav class="barre" id="barre" aria-label="Écrans" data-i18n-attr="aria-label:barre">
+  <button data-ecran="hall" class="on"><svg class="sbx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span data-i18n="barre.hall">Hall</span></button>
+  <button data-ecran="favoris"><svg class="sbx-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/></svg><span data-i18n="barre.favoris">Favoris</span></button>
+  <button data-ecran="reglages"><svg class="sbx-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="barre.reglages">Réglages</span></button>
 </nav>
 
 <script type="module">
@@ -169,6 +169,15 @@ import { cloneDuHall } from './mine/clone.js';
 import { suitLesApercus } from './mine/apercu.js';
 import { Hall, appliqueTheme, ECRANS } from './hall/hall.js';
 import './ui/sbx-damier.js';
+
+// Traduction (#4336). /shared/i18n.js est importé dynamiquement, comme /acces/appareil.js : la coquille hors ligne
+// ne dépend d'aucun script externe ; s'il manque, la page reste en français.
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+try {
+  if (!window.sbxI18n) await import('/shared/i18n.js');
+  if (window.sbxI18n) await window.sbxI18n.charger("sbxos");
+} catch (e) { /* hors ligne ou module absent : français */ }
+const LOCALE = () => document.documentElement.lang || 'fr';
 
 const $ = (id) => document.getElementById(id);
 
@@ -209,7 +218,7 @@ appliqueTheme(hall.theme);
 // L'heure de la topbar : locale, sans réseau, à la minute.
 function tic() {
   const d = new Date();
-  $('heure').textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  $('heure').textContent = d.toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' });
   $('heure').setAttribute('datetime', d.toISOString());
 }
 tic(); setInterval(tic, 30000);
@@ -252,7 +261,7 @@ function compose() {
   $('profil').textContent = p;
   $('profil').dataset.p = p;
   const h = new Date().getHours();
-  $('bonjour').textContent = (h < 5 || h >= 18 ? 'Bonsoir' : 'Bonjour') + (p === 'guest' ? ', bienvenue' : ' — votre Hall est prêt');
+  $('bonjour').textContent = (h < 5 || h >= 18 ? T("bonjour.soir", "Bonsoir") : T("bonjour.jour", "Bonjour")) + (p === 'guest' ? T("bonjour.invite", ", bienvenue") : T("bonjour.pret", " — votre Hall est prêt"));
 
   // Tuiles : mesure absente = « — » (pas de manifeste, ni mémorisé ni reçu).
   const connu = !!mine.manifeste;
@@ -265,7 +274,7 @@ function compose() {
   if (!sessionRequise) {
     $('note').className = 'note';
     $('note').textContent = autorisees.length === 0 && connu
-      ? "Aucun module autorisé pour ce profil."
+      ? T("note.aucun_module", "Aucun module autorisé pour ce profil.")
       : '';
   }
   annoncer();
@@ -350,13 +359,13 @@ function entre(c) {
   // Un LIEN PERMANENT résout les deux : il sert quand le cadre a échoué, et il
   // sert aussi à qui veut simplement une vraie fenêtre. Il n'affirme rien
   // qu'on ne sache.
-  $('theatre-note').textContent = DEMO ? 'Démonstration : ce lieu est fictif et n\'est pas chargé.' : '';
+  $('theatre-note').textContent = DEMO ? T("theatre.demo", "Démonstration : ce lieu est fictif et n'est pas chargé.") : '';
   if (DEMO) return;
   const onglet = document.createElement('a');
   onglet.href = c.url;
   onglet.target = '_blank';
   onglet.rel = 'noopener';
-  onglet.textContent = 'Ouvrir dans un onglet ↗';
+  onglet.textContent = T("theatre.onglet", "Ouvrir dans un onglet ↗");
   $('theatre-note').appendChild(onglet);
 }
 
@@ -403,7 +412,7 @@ hall.addEventListener('change', compose);
 
 for (const e of ECRANS) {
   const o = document.createElement('option');
-  o.value = e; o.textContent = e;
+  o.value = e; o.textContent = T("ecran." + e, e);
   $('ecran-ouverture').appendChild(o);
 }
 $('ecran-ouverture').value = hall.ecran;
@@ -478,7 +487,7 @@ if (DEMO) {
   compose();
 } else entreSansMotDePasse().then((r) => {
   if (r === 'ouverte' || r === 'deja') {
-    if (r === 'ouverte') $('note').textContent = 'Session ouverte sur cet appareil.';
+    if (r === 'ouverte') $('note').textContent = T("note.session_ouverte", "Session ouverte sur cet appareil.");
     return composeLeBureau('user');
   }
   if (r === 'aucun') {
@@ -488,10 +497,10 @@ if (DEMO) {
     $('note').textContent = '';
     $('note').className = 'info';
     const p = document.createElement('span');
-    p.textContent = "Aucune mesure : session requise. Cet appareil n'a pas encore d'accès. ";
+    p.textContent = T("note.session_requise", "Aucune mesure : session requise. Cet appareil n'a pas encore d'accès. ");
     const a = document.createElement('a');
     a.href = '/acces/';
-    a.textContent = 'En demander un';
+    a.textContent = T("note.demander", "En demander un");
     $('note').append(p, a);
   }
 }).catch(() => { /* l'ouverture est un confort : son échec n'arrête rien */ });
@@ -500,8 +509,8 @@ if (!DEMO) composeLeBureau(mine.profil || 'guest').then(() => {
   if (mine.manifeste?.invitation === 'en_attente') mine.sondeInvitation();
 }).catch(() => {
   $('note').textContent = mine.manifeste
-    ? 'Hors ligne — bureau mémorisé.'
-    : 'Box injoignable, et aucun bureau mémorisé.';
+    ? T("note.hors_ligne", "Hors ligne — bureau mémorisé.")
+    : T("note.injoignable", "Box injoignable, et aucun bureau mémorisé.");
 });
 
 // L'écran d'ouverture, sauf si l'URL en demande un autre (raccourcis PWA).

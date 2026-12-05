@@ -1,3 +1,9 @@
+secubox-sbxos (0.6.0~aurora17-4~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 10:49:51 +0100
+
 secubox-sbxos (0.6.0~aurora17-3~trixie1) trixie; urgency=medium
 
   * La coquille PWA /sbxos/ régénérée au profil de la vue maître du Hall (ref #2996) : jetons

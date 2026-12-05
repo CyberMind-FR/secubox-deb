@@ -14,9 +14,10 @@
 -->
 <html lang="fr" class="sbx-aurora">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WdHMmVFqJdpKCKkpotwH2Tzjqsz1gbNVVSo9eQGJjT8='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VAAnjVElS7zU1nSYoateo/gWQf0QpbDvzY+S3b1EBjA='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pseudo-routeur</title>
+<title data-i18n="titre">Pseudo-routeur</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -134,73 +135,74 @@
   .etapes{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:.78rem}.etapes li{overflow-wrap:anywhere}
 </style>
 <body>
-<nav class="sidebar" id="sidebar" aria-label="Menu de l'administration"></nav>
+<nav class="sidebar" id="sidebar" aria-label="Menu de l'administration" data-i18n-attr="aria-label:menu.aria"></nav>
 <main class="principal"><div class="cadre"><div class="app">
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
-      <div><h1>Pseudo-routeur</h1><small>gk2 passerelle du LAN de la Freebox · retour automatique</small></div>
+      <div><h1 data-i18n="tete.titre">Pseudo-routeur</h1><small data-i18n="tete.sous">gk2 passerelle du LAN de la Freebox · retour automatique</small></div>
     </div>
-    <span class="actif" id="mode" aria-live="polite">Chargement…</span>
-    <div class="droite"><span id="releve">—</span><button class="btn" type="button" id="rafraichir">⟳ Actualiser</button></div>
+    <span class="actif" id="mode" aria-live="polite" data-i18n="chargement">Chargement…</span>
+    <div class="droite"><span id="releve">—</span><button class="btn" type="button" id="rafraichir" data-i18n="actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — adresses de documentation, aucune écriture</div>
-  <div class="info" id="session" hidden>Appareils, actions et journal réservés à l'administrateur : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — adresses de documentation, aucune écriture</div>
+  <div class="info" id="session" hidden><span data-i18n="session.requise">Appareils, actions et journal réservés à l'administrateur : session requise.</span> <a href="/login.html" data-i18n="session.connecter">Se connecter</a></div>
   <div class="retour" id="message" hidden role="status"></div>
 
   <div class="etat" id="bandeau"><b id="b-titre">—</b><span id="b-detail"></span>
-    <div class="actions" id="b-actions"><button class="btn danger" type="button" id="btn-retour" hidden>Revenir à la Freebox</button></div></div>
+    <div class="actions" id="b-actions"><button class="btn danger" type="button" id="btn-retour" hidden data-i18n="btn.retour">Revenir à la Freebox</button></div></div>
 
   <div class="tuiles">
-    <div class="tuile"><span class="l">Passerelle distribuée (DHCP Freebox)</span><span class="v mono" id="t-passerelle">—</span><span class="s" id="t-passerelle-s"></span></div>
-    <div class="tuile"><span class="l">Appareils passés par gk2</span><span class="v" id="t-passes">—</span><span class="s" id="t-passes-s"></span></div>
-    <div class="tuile"><span class="l">Contrôle de secours</span><span class="v sonde" id="t-sonde"></span><span class="s" id="t-sonde-s"></span></div>
-    <div class="tuile"><span class="l">Trafic retransmis</span><span class="v" id="t-trafic">—</span><span class="s" id="t-trafic-s"></span></div>
+    <div class="tuile"><span class="l" data-i18n="tuile.passerelle">Passerelle distribuée (DHCP Freebox)</span><span class="v mono" id="t-passerelle">—</span><span class="s" id="t-passerelle-s"></span></div>
+    <div class="tuile"><span class="l" data-i18n="tuile.passes">Appareils passés par gk2</span><span class="v" id="t-passes">—</span><span class="s" id="t-passes-s"></span></div>
+    <div class="tuile"><span class="l" data-i18n="tuile.sonde">Contrôle de secours</span><span class="v sonde" id="t-sonde"></span><span class="s" id="t-sonde-s"></span></div>
+    <div class="tuile"><span class="l" data-i18n="tuile.trafic">Trafic retransmis</span><span class="v" id="t-trafic">—</span><span class="s" id="t-trafic-s"></span></div>
   </div>
 
   <div class="grille deux">
     <section class="pan">
-      <h3>Appareils de la maison <i>regroupés par appareil</i></h3>
+      <h3><span data-i18n="app.titre">Appareils de la maison</span> <i data-i18n="app.sous">regroupés par appareil</i></h3>
       <div class="tab"><table>
-        <thead><tr><th>Appareil</th><th>Passe par gk2</th><th>Zone NAC</th><th>IPv6</th></tr></thead>
+        <thead><tr><th data-i18n="col.appareil">Appareil</th><th data-i18n="col.passe">Passe par gk2</th><th data-i18n="col.zone">Zone NAC</th><th>IPv6</th></tr></thead>
         <tbody id="appareils"></tbody></table></div>
-      <p class="vide" id="appareils-vide" hidden>Aucun appareil vu sur le LAN.</p>
-      <p class="note">« Non classé » garde Internet : le LAN est une zone de confiance. Seuls les appareils bloqués ou en quarantaine par le NAC sont coupés. Les conteneurs de gk2 ne passent jamais par cette chaîne.</p>
+      <p class="vide" id="appareils-vide" hidden data-i18n="app.vide">Aucun appareil vu sur le LAN.</p>
+      <p class="note" data-i18n="app.note">« Non classé » garde Internet : le LAN est une zone de confiance. Seuls les appareils bloqués ou en quarantaine par le NAC sont coupés. Les conteneurs de gk2 ne passent jamais par cette chaîne.</p>
     </section>
     <section class="pan">
-      <h3>Avant d'activer <i>aperçu</i></h3>
-      <p class="note" id="apercu-note">Liste des appareils non classés qui passeront par gk2 (ils gardent Internet). « Activer » demande une confirmation, arme le contrôle de secours, et ne bascule que si son premier contrôle réussit.</p>
-      <div class="actions" id="zone-activer"><button class="btn prim" type="button" id="btn-activer">Activer</button><button class="btn" type="button" id="btn-tester">Tester le retour (sans activer)</button><button class="btn" type="button" id="btn-apercu">Voir l'aperçu</button></div>
+      <h3><span data-i18n="act.titre">Avant d'activer</span> <i data-i18n="act.sous">aperçu</i></h3>
+      <p class="note" id="apercu-note" data-i18n="act.note">Liste des appareils non classés qui passeront par gk2 (ils gardent Internet). « Activer » demande une confirmation, arme le contrôle de secours, et ne bascule que si son premier contrôle réussit.</p>
+      <div class="actions" id="zone-activer"><button class="btn prim" type="button" id="btn-activer" data-i18n="btn.activer">Activer</button><button class="btn" type="button" id="btn-tester" data-i18n="btn.tester">Tester le retour (sans activer)</button><button class="btn" type="button" id="btn-apercu" data-i18n="btn.apercu">Voir l'aperçu</button></div>
       <ul class="etapes" id="etapes" hidden></ul>
       <h3>IPv6</h3>
-      <p class="note">L'IPv6 est annoncé par la Freebox et ne passe pas par gk2 : la part de trafic IPv6 n'est pas mesurable ici. Un appareil marqué « IPv6 actif » a une partie de son trafic qui échappe au pseudo-routeur.</p>
+      <p class="note" data-i18n="ipv6.note">L'IPv6 est annoncé par la Freebox et ne passe pas par gk2 : la part de trafic IPv6 n'est pas mesurable ici. Un appareil marqué « IPv6 actif » a une partie de son trafic qui échappe au pseudo-routeur.</p>
     </section>
   </div>
 
   <section class="pan" id="relais6">
-    <h3>Relais IPv6 <i>next hop Freebox</i></h3>
+    <h3><span data-i18n="r6.titre">Relais IPv6</span> <i data-i18n="r6.sous">next hop Freebox</i></h3>
     <p class="note" id="r6-etat">—</p>
     <ul class="etapes" id="r6-detail"></ul>
-    <div class="actions" id="r6-actions"><button class="btn prim" type="button" id="btn-r6-basculer" hidden>Router l'IPv6 par le relais</button><button class="btn danger" type="button" id="btn-r6-revenir" hidden>Rendre l'IPv6 à la Freebox</button></div>
-    <p class="note">La Freebox route alors son préfixe IPv6 vers le relais et cesse de l'annoncer. Contrôle chaque minute : après 3 échecs, le préfixe revient seul à la Freebox.</p>
+    <div class="actions" id="r6-actions"><button class="btn prim" type="button" id="btn-r6-basculer" hidden data-i18n="r6.basculer">Router l'IPv6 par le relais</button><button class="btn danger" type="button" id="btn-r6-revenir" hidden data-i18n="r6.revenir">Rendre l'IPv6 à la Freebox</button></div>
+    <p class="note" data-i18n="r6.note">La Freebox route alors son préfixe IPv6 vers le relais et cesse de l'annoncer. Contrôle chaque minute : après 3 échecs, le préfixe revient seul à la Freebox.</p>
   </section>
 
   <section class="pan">
-    <h3>Journal <i>audit</i></h3>
+    <h3><span data-i18n="journal.titre">Journal</span> <i data-i18n="journal.sous">audit</i></h3>
     <div class="journal" id="journal"></div>
-    <p class="vide" id="journal-vide" hidden>Aucune bascule enregistrée.</p>
+    <p class="vide" id="journal-vide" hidden data-i18n="journal.vide">Aucune bascule enregistrée.</p>
   </section>
 </div></div></main>
 <script>
 (function(){
   'use strict';
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
   var BASE='/api/v1/pseudo-routeur';
   var q=new URLSearchParams(location.search),DEMO=!!q.get('demo'),EMB=!!q.get('embed');
   if(EMB||DEMO)document.body.classList.add('emb');
   else{var sb=document.createElement('script');sb.src='/shared/sidebar.js';document.body.appendChild(sb);}
   document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('#sidebar .nav-section-title'):null;if(!t)return;
     var s=t.closest('.nav-section');if(!s)return;s.classList.toggle('collapsed');var i=t.querySelector('.toggle-icon');if(i)i.textContent=s.classList.contains('collapsed')?'▶':'▼';});
-  var ZONES={lan_allowed:['LAN autorisé','ok'],lxc_zone:['conteneur','cy'],guest_zone:['invités','cy'],iot_zone:['objets connectés','cy'],quarantine_zone:['quarantaine','hors'],blocked:['bloqué','hors']};
+  function ZONES(){return {lan_allowed:[T("zone.lan_allowed","LAN autorisé"),'ok'],lxc_zone:[T("zone.lxc_zone","conteneur"),'cy'],guest_zone:[T("zone.guest_zone","invités"),'cy'],iot_zone:[T("zone.iot_zone","objets connectés"),'cy'],quarantine_zone:[T("zone.quarantine_zone","quarantaine"),'hors'],blocked:[T("zone.blocked","bloqué"),'hors']};}
   var etat={actif:false,sonde:false};
   function el(id){return document.getElementById(id);}
   function h(tag,attrs,texte){var n=document.createElement(tag);if(attrs)for(var k in attrs){if(k==='class')n.className=attrs[k];else n.setAttribute(k,attrs[k]);}
@@ -219,7 +221,7 @@
       return r.json().catch(function(){return {};}).then(function(j){if(!r.ok)throw new Error((j&&j.erreur)||('HTTP '+r.status));return j;});});
   }
   function ecrire(chemin){
-    if(DEMO)return Promise.reject(new Error('démonstration : aucune écriture'));
+    if(DEMO)return Promise.reject(new Error(T("msg.demo","démonstration : aucune écriture")));
     return fetch(BASE+chemin,{method:'POST',headers:entetes(true),credentials:'same-origin',cache:'no-store',body:'{}'}).then(function(r){
       return r.json().catch(function(){return {};}).then(function(j){if(!r.ok)throw new Error((j&&(j.erreur||(typeof j.detail==='string'&&j.detail)))||('HTTP '+r.status));return j;});});
   }
@@ -227,59 +229,59 @@
   // Confirmation intégrée (jamais confirm()).
   function confirmer(lieu,texte,action){
     if(lieu.querySelector('.confirm'))return;
-    var c=h('div',{class:'confirm'}),ok=h('button',{type:'button',class:'btn sm danger'},'Confirmer'),non=h('button',{type:'button',class:'btn sm'},'Annuler');
+    var c=h('div',{class:'confirm'}),ok=h('button',{type:'button',class:'btn sm danger'},T("confirmer","Confirmer")),non=h('button',{type:'button',class:'btn sm'},T("annuler","Annuler"));
     function fermer(){if(c.parentNode)c.parentNode.removeChild(c);hauteur();}
     non.addEventListener('click',fermer);
-    ok.addEventListener('click',function(){ok.disabled=true;action().then(function(){fermer();message('Fait : écrit au journal d\'audit.','ok');charger();},
-      function(e){ok.disabled=false;message('Refusé : '+e.message,'erreur');});});
+    ok.addEventListener('click',function(){ok.disabled=true;action().then(function(){fermer();message(T("msg.fait","Fait : écrit au journal d'audit."),'ok');charger();},
+      function(e){ok.disabled=false;message(T("msg.refuse","Refusé : {erreur}",{erreur:e.message}),'erreur');});});
     c.appendChild(h('span',null,texte));c.appendChild(ok);c.appendChild(non);lieu.appendChild(c);ok.focus();hauteur();
   }
 
   function rendreEtat(d){
     etat.actif=!!d.actif;etat.sonde=!!(d.sonde&&d.sonde.active);
-    var mode=el('mode');mode.textContent=d.actif?'ACTIF':'INACTIF';mode.className='actif '+(d.actif?'ok':'');
-    el('releve').textContent='relevé '+heure(Math.floor(Date.now()/1000));
+    var mode=el('mode');mode.textContent=d.actif?T("mode.actif","ACTIF"):T("mode.inactif","INACTIF");mode.className='actif '+(d.actif?'ok':'');
+    el('releve').textContent=T("releve","relevé {heure}",{heure:heure(Math.floor(Date.now()/1000))});
     var b=el('bandeau');b.className='etat '+(d.actif?'ok':'att');
-    el('b-titre').textContent=d.actif?'gk2 est la passerelle IPv4 de la maison':'La Freebox est la passerelle de la maison';
-    el('b-detail').textContent=d.actif?('depuis '+heure(d.depuis)+' · la Freebox reste la passerelle vers Internet · retour automatique si 3 contrôles échouent')
-      :(d.table_presente?'chaîne de filtrage chargée mais DHCP non basculé':'gk2 ne retransmet pas le LAN');
+    el('b-titre').textContent=d.actif?T("bandeau.actif","gk2 est la passerelle IPv4 de la maison"):T("bandeau.inactif","La Freebox est la passerelle de la maison");
+    el('b-detail').textContent=d.actif?T("bandeau.depuis","depuis {heure} · la Freebox reste la passerelle vers Internet · retour automatique si 3 contrôles échouent",{heure:heure(d.depuis)})
+      :(d.table_presente?T("bandeau.table","chaîne de filtrage chargée mais DHCP non basculé"):T("bandeau.aucun","gk2 ne retransmet pas le LAN"));
     el('btn-retour').hidden=!d.actif&&!d.table_presente;
-    el('t-passerelle').textContent=d.passerelle_distribuee||'inconnue';
-    el('t-passerelle-s').textContent='Freebox : '+(d.ip_freebox||'—')+(d.passerelle_lue_a?' · lue à '+heure(d.passerelle_lue_a):' · connecteur Freebox injoignable');
+    el('t-passerelle').textContent=d.passerelle_distribuee||T("passerelle.inconnue","inconnue");
+    el('t-passerelle-s').textContent='Freebox : '+(d.ip_freebox||'—')+(d.passerelle_lue_a?T("passerelle.lue"," · lue à {heure}",{heure:heure(d.passerelle_lue_a)}):T("passerelle.injoignable"," · connecteur Freebox injoignable"));
     var so=el('t-sonde');vider(so);var hist=(d.sonde&&d.sonde.historique)||[];
     hist.slice(-10).forEach(function(x){so.appendChild(h('i',{class:x.ok?'':'ko',title:heure(x.ts)+(x.ok?' ✓':' ✗')}));});
     if(!hist.length)so.textContent='—';
     var der=hist.length?hist[hist.length-1]:null;
-    el('t-sonde-s').textContent=(etat.sonde?'armé · chaque minute':'non armé')+(der?' · dernier '+heure(der.ts)+(der.ok?' ✓':' ✗'):'');
+    el('t-sonde-s').textContent=(etat.sonde?T("sonde.arme","armé · chaque minute"):T("sonde.non_arme","non armé"))+(der?T("sonde.dernier"," · dernier {heure}",{heure:heure(der.ts)})+(der.ok?' ✓':' ✗'):'');
     var c=d.compteurs||{};
     el('t-trafic').textContent=c.lan?octets(c.lan.octets):'—';
-    el('t-trafic-s').textContent=c.lan?(Number(c.lan.paquets).toLocaleString('fr-FR')+' paquets · '+(c.rejete?Number(c.rejete.paquets).toLocaleString('fr-FR'):'0')+' rejeté(s) (NAC : bloqués, quarantaine)'):'aucune chaîne chargée';
+    el('t-trafic-s').textContent=c.lan?T("trafic.detail","{paquets} paquets · {rejetes} rejeté(s) (NAC : bloqués, quarantaine)",{paquets:Number(c.lan.paquets).toLocaleString('fr-FR'),rejetes:(c.rejete?Number(c.rejete.paquets).toLocaleString('fr-FR'):'0')}):T("trafic.aucune","aucune chaîne chargée");
     if(etat.anonyme){var n=d.appareils_compte;
       el('t-passes').textContent=n&&n.passes!=null?(n.passes+' / '+n.total):'—';
-      el('t-passes-s').textContent=n?(n.passes!=null?'détail réservé à l\'administrateur':'chaîne non chargée : pas de mesure'):'—';}
-    el('btn-activer').disabled=d.actif;el('btn-activer').textContent=d.actif?'Activer (déjà actif)':'Activer';
+      el('t-passes-s').textContent=n?(n.passes!=null?T("passes.reserve","détail réservé à l'administrateur"):T("passes.non_chargee","chaîne non chargée : pas de mesure")):'—';}
+    el('btn-activer').disabled=d.actif;el('btn-activer').textContent=d.actif?T("btn.activer_deja","Activer (déjà actif)"):T("btn.activer","Activer");
   }
   function rendreAppareils(d){
     var tb=el('appareils');vider(tb);var liste=(d&&d.appareils)||[];
     el('appareils-vide').hidden=liste.length>0;
     var passes=0,connu=d&&d.chaine_chargee;
     liste.forEach(function(a){
-      var tr=h('tr'),t1=h('td',null,a.nom||'Appareil inconnu');
+      var tr=h('tr'),t1=h('td',null,a.nom||T("app.inconnu","Appareil inconnu"));
       t1.appendChild(h('small',{class:'mono'},[a.mac].concat(a.ipv4||[]).join(' · ')+(a.ipv6_globales&&a.ipv6_globales.length?' · '+a.ipv6_globales.length+' IPv6':'')));
       tr.appendChild(t1);
       var t2=h('td');
-      if(a.passe_par_gk2===true){passes++;t2.appendChild(h('span',{class:'pill ok'},'oui'));}
-      else if(a.passe_par_gk2===false)t2.appendChild(h('span',{class:'pill att'},'pas encore'));
+      if(a.passe_par_gk2===true){passes++;t2.appendChild(h('span',{class:'pill ok'},T("oui","oui")));}
+      else if(a.passe_par_gk2===false)t2.appendChild(h('span',{class:'pill att'},T("pas_encore","pas encore")));
       else t2.appendChild(h('span',{class:'pill'},'—'));
       tr.appendChild(t2);
-      var z=ZONES[a.zone]||['non classé',''],t3=h('td');t3.appendChild(h('span',{class:'pill '+z[1]},z[0]));tr.appendChild(t3);
+      var z=ZONES()[a.zone]||[T("zone.aucune","non classé"),''],t3=h('td');t3.appendChild(h('span',{class:'pill '+z[1]},z[0]));tr.appendChild(t3);
       var t4=h('td');
-      if(a.ipv6_actif){t4.appendChild(h('span',{class:'pill att'},'IPv6 actif'));t4.appendChild(h('small',null,'part non visible par gk2'));}
-      else t4.appendChild(h('small',null,'pas d\'IPv6 globale'));
+      if(a.ipv6_actif){t4.appendChild(h('span',{class:'pill att'},T("ipv6.actif","IPv6 actif")));t4.appendChild(h('small',null,T("ipv6.part","part non visible par gk2")));}
+      else t4.appendChild(h('small',null,T("ipv6.aucune","pas d'IPv6 globale")));
       tr.appendChild(t4);tb.appendChild(tr);
     });
     el('t-passes').textContent=connu?(passes+' / '+liste.length):'—';
-    el('t-passes-s').textContent=connu?(liste.length-passes)+' sans trafic retransmis (15 dernières minutes)':'chaîne non chargée : pas de mesure';
+    el('t-passes-s').textContent=connu?T("passes.sans","{n} sans trafic retransmis (15 dernières minutes)",{n:liste.length-passes}):T("passes.non_chargee","chaîne non chargée : pas de mesure");
   }
   function rendreJournal(d){
     var j=el('journal');vider(j);var l=((d&&d.entrees)||[]).slice().reverse();
@@ -289,63 +291,63 @@
       r.appendChild(h('span',null,[e.action,e.passerelle||e.valeur||e.cible||'',e.resultat||e.utilisateur||''].filter(Boolean).join(' · ')));j.appendChild(r);});
   }
   function etapes(d){var u=el('etapes');vider(u);u.hidden=false;
-    u.appendChild(h('li',null,d.pret?'Le retour fonctionnerait (rien n\'a été modifié) :':'Le retour échouerait (rien n\'a été modifié) :'));
+    u.appendChild(h('li',null,d.pret?T("test.ok","Le retour fonctionnerait (rien n'a été modifié) :"):T("test.ko","Le retour échouerait (rien n'a été modifié) :")));
     (d.etapes||[]).forEach(function(x){u.appendChild(h('li',null,(x.possible?'✓ ':'✗ ')+x.etape+' — '+x.detail));});hauteur();}
   function rendreRelais6(d){
     var u=el('r6-detail');vider(u);var b=el('btn-r6-basculer'),r=el('btn-r6-revenir');b.hidden=true;r.hidden=true;
-    if(!d||!d.role){el('r6-etat').textContent=d?'Non configuré sur cette box ([relais_ipv6] du fichier pseudo-routeur.toml).':'—';hauteur();return;}
+    if(!d||!d.role){el('r6-etat').textContent=d?T("r6.non_configure","Non configuré sur cette box ([relais_ipv6] du fichier pseudo-routeur.toml)."):'—';hauteur();return;}
     if(d.role==='routeur'){
-      el('r6-etat').textContent='Cette box est le routeur du relais'+(d.pret?' : prête.':' : incomplète.');
-      [['annonces_ra','annonces de routeur (RA)'],['table_nft','redirections ICMPv6 coupées'],['dropin_networkd','configuration réseau posée'],
-       ['adresse_fixe_posee','adresse fixe présente'],['route_freebox','route par défaut via la Freebox']].forEach(function(x){
+      el('r6-etat').textContent=(d.pret?T("r6.routeur_pret","Cette box est le routeur du relais : prête."):T("r6.routeur_incomplet","Cette box est le routeur du relais : incomplète."));
+      [['annonces_ra',T("r6.annonces_ra","annonces de routeur (RA)")],['table_nft',T("r6.table_nft","redirections ICMPv6 coupées")],['dropin_networkd',T("r6.dropin_networkd","configuration réseau posée")],
+       ['adresse_fixe_posee',T("r6.adresse_fixe_posee","adresse fixe présente")],['route_freebox',T("r6.route_freebox","route par défaut via la Freebox")]].forEach(function(x){
         u.appendChild(h('li',null,(d[x[0]]?'✓ ':'✗ ')+x[1]));});
       hauteur();return;}
     var nh=d.next_hop_lu,s=d.sonde||{};
-    el('r6-etat').textContent=nh?(d.actif?'Le préfixe '+(nh.prefix||'—')+' passe par le relais '+(d.routeur_ll||''):'Le préfixe '+(nh.prefix||'—')+' est annoncé par la Freebox'):'Next hop illisible : connecteur Freebox injoignable.';
-    u.appendChild(h('li',{class:'mono'},'next hop lu : '+(nh?(nh.next_hop||'aucun (Freebox)'):'—')));
+    el('r6-etat').textContent=nh?(d.actif?T("r6.passe","Le préfixe {prefixe} passe par le relais {routeur}",{prefixe:nh.prefix||'—',routeur:d.routeur_ll||''}):T("r6.freebox","Le préfixe {prefixe} est annoncé par la Freebox",{prefixe:nh.prefix||'—'})):T("r6.illisible","Next hop illisible : connecteur Freebox injoignable.");
+    u.appendChild(h('li',{class:'mono'},T("r6.lu","next hop lu : {valeur}",{valeur:(nh?(nh.next_hop||T("r6.aucun","aucun (Freebox)")):'—')})));
     var hist=s.historique||[],der=hist.length?hist[hist.length-1]:null;
-    u.appendChild(h('li',null,'contrôle : '+(s.armee?'armé · chaque minute':'non armé')+' · '+(s.echecs_consecutifs||0)+' échec(s) consécutif(s)'+(der?' · dernier '+heure(der.ts)+(der.ok?' ✓':' ✗'):'')));
+    u.appendChild(h('li',null,T("r6.controle","contrôle : {etat} · {n} échec(s) consécutif(s)",{etat:(s.armee?T("sonde.arme","armé · chaque minute"):T("sonde.non_arme","non armé")),n:(s.echecs_consecutifs||0)})+(der?T("sonde.dernier"," · dernier {heure}",{heure:heure(der.ts)})+(der.ok?' ✓':' ✗'):'')));
     b.hidden=!!d.actif;r.hidden=false;hauteur();
   }
   function charger(){
     var session=false;
-    function trou(e){if(e&&e.session){session=true;return null;}message('Lecture impossible : '+e.message,'erreur');return null;}
+    function trou(e){if(e&&e.session){session=true;return null;}message(T("msg.lecture","Lecture impossible : {erreur}",{erreur:e.message}),'erreur');return null;}
     Promise.all([lire('/etat').catch(trou),lire('/appareils').catch(trou),lire('/journal').catch(trou),lire('/relais6').catch(trou)]).then(function(r){
       rendreRelais6(r[3]);
       el('session').hidden=!session;etat.anonyme=!r[1];
       if(r[0])rendreEtat(r[0]);if(r[1])rendreAppareils(r[1]);
-      else{vider(el('appareils'));var v=el('appareils-vide');v.hidden=false;v.textContent=session?'Liste des appareils réservée à l\'administrateur : session requise.':'Liste indisponible.';}if(r[2])rendreJournal(r[2]);hauteur();});
+      else{vider(el('appareils'));var v=el('appareils-vide');v.hidden=false;v.textContent=session?T("app.reserve","Liste des appareils réservée à l'administrateur : session requise."):T("app.indisponible","Liste indisponible.");}if(r[2])rendreJournal(r[2]);hauteur();});
   }
   el('rafraichir').addEventListener('click',function(){message('');charger();});
-  el('btn-retour').addEventListener('click',function(){confirmer(el('b-actions'),'Rendre la passerelle à la Freebox ?',function(){return ecrire('/retour');});});
+  el('btn-retour').addEventListener('click',function(){confirmer(el('b-actions'),T("confirm.retour","Rendre la passerelle à la Freebox ?"),function(){return ecrire('/retour');});});
   el('btn-activer').addEventListener('click',function(){
-    confirmer(el('zone-activer'),'gk2 devient la passerelle DHCP du LAN. Confirmer ?',function(){return ecrire('/activer');});});
+    confirmer(el('zone-activer'),T("confirm.activer","gk2 devient la passerelle DHCP du LAN. Confirmer ?"),function(){return ecrire('/activer');});});
   el('btn-r6-basculer').addEventListener('click',function(){
-    confirmer(el('r6-actions'),'La Freebox routera son préfixe IPv6 vers le relais. Confirmer ?',function(){return ecrire('/relais6/basculer');});});
+    confirmer(el('r6-actions'),T("confirm.r6_basculer","La Freebox routera son préfixe IPv6 vers le relais. Confirmer ?"),function(){return ecrire('/relais6/basculer');});});
   el('btn-r6-revenir').addEventListener('click',function(){
-    confirmer(el('r6-actions'),'Rendre le préfixe IPv6 à la Freebox ?',function(){return ecrire('/relais6/revenir');});});
-  el('btn-tester').addEventListener('click',function(){ecrire('/tester-retour').then(etapes,function(e){message('Refusé : '+e.message,'erreur');});});
+    confirmer(el('r6-actions'),T("confirm.r6_revenir","Rendre le préfixe IPv6 à la Freebox ?"),function(){return ecrire('/relais6/revenir');});});
+  el('btn-tester').addEventListener('click',function(){ecrire('/tester-retour').then(etapes,function(e){message(T("msg.refuse","Refusé : {erreur}",{erreur:e.message}),'erreur');});});
   el('btn-apercu').addEventListener('click',function(){lire('/apercu').then(function(d){var u=el('etapes');vider(u);u.hidden=false;var n=(d&&d.non_classes)||[];
-    u.appendChild(h('li',null,n.length+' appareil(s) non classé(s) sur '+(d.lan_if||'le LAN')+' : ils garderont Internet.'));
-    n.forEach(function(x){u.appendChild(h('li',{class:'mono'},x.ip+' · '+x.mac));});hauteur();},function(e){message(e.session?'Session administrateur requise.':'Aperçu impossible : '+e.message,'erreur');});});
+    u.appendChild(h('li',null,T("apercu.liste","{n} appareil(s) non classé(s) sur {lan} : ils garderont Internet.",{n:n.length,lan:(d.lan_if||T("apercu.le_lan","le LAN"))})));
+    n.forEach(function(x){u.appendChild(h('li',{class:'mono'},x.ip+' · '+x.mac));});hauteur();},function(e){message(e.session?T("msg.session","Session administrateur requise."):T("msg.apercu","Aperçu impossible : {erreur}",{erreur:e.message}),'erreur');});});
 
   // ── démonstration (adresses de documentation RFC 5737 / 3849) ──
-  var T=Math.floor(Date.now()/1000);
+  var MAINTENANT=Math.floor(Date.now()/1000);
   var DONNEES={
-    '/etat':{appareils_compte:{total:3,passes:2},actif:true,depuis:T-1080,table_presente:true,ip_forward:true,lan_if:'eth2',ip_gk2:'192.0.2.200',ip_freebox:'192.0.2.254',
-      passerelle_distribuee:'192.0.2.200',passerelle_lue_a:T,sonde:{active:true,echecs_consecutifs:0,historique:[1,2,3,4,5,6].map(function(i){return {ts:T-60*(6-i),ok:true};})},
+    '/etat':{appareils_compte:{total:3,passes:2},actif:true,depuis:MAINTENANT-1080,table_presente:true,ip_forward:true,lan_if:'eth2',ip_gk2:'192.0.2.200',ip_freebox:'192.0.2.254',
+      passerelle_distribuee:'192.0.2.200',passerelle_lue_a:MAINTENANT,sonde:{active:true,echecs_consecutifs:0,historique:[1,2,3,4,5,6].map(function(i){return {ts:MAINTENANT-60*(6-i),ok:true};})},
       compteurs:{lan:{paquets:182340,octets:241000000},rejete:{paquets:0,octets:0}}},
-    '/appareils':{lan_if:'eth2',releve:T,chaine_chargee:true,appareils:[
+    '/appareils':{lan_if:'eth2',releve:MAINTENANT,chaine_chargee:true,appareils:[
       {mac:'02:00:5e:00:00:95',nom:'TV salon',ipv4:['192.0.2.95'],ipv6_globales:['2001:db8::95'],ipv6_actif:true,zone:'iot_zone',passe_par_gk2:true},
       {mac:'02:00:5e:00:00:12',nom:'Téléphone',ipv4:['192.0.2.112'],ipv6_globales:[],ipv6_actif:false,zone:null,passe_par_gk2:true},
       {mac:'02:00:5e:00:00:49',nom:null,ipv4:['192.0.2.49'],ipv6_globales:[],ipv6_actif:false,zone:null,passe_par_gk2:false}]},
     '/journal':{entrees:[{ts:'2026-11-18T14:02:00',action:'passerelle_dhcp',passerelle:'192.0.2.200',resultat:'ok'}]},
     '/apercu':{lan_if:'eth2',non_classes:[{ip:'192.0.2.49',mac:'02:00:5e:00:00:49'}]},
     '/relais6':{role:'repli',lan_if:'eth2',prefixe:'2001:db8:0:1::/64',routeur_ll:'fe80::94',next_hop_lu:{prefix:'2001:db8:0:1::/64',next_hop:'fe80::94'},actif:true,
-      sonde:{armee:true,echecs_consecutifs:0,historique:[{ts:T-60,ok:true}]}}
+      sonde:{armee:true,echecs_consecutifs:0,historique:[{ts:MAINTENANT-60,ok:true}]}}
   };
   if(DEMO){el('demo').hidden=false;}
-  charger();
+  (window.sbxI18n?window.sbxI18n.charger('pseudo-routeur').catch(function(){}):Promise.resolve()).then(charger);
   setInterval(function(){if(!document.hidden)charger();},30000);
 })();
 </script>

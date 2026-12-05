@@ -1,0 +1,3 @@
+{
+  "tuile.score.aide": "Share of compliant kernel sysctl checks (address randomisation, pointer and dmesg restriction, SYN cookies, reverse path filter, ICMP redirects, source routing)."
+}

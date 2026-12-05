@@ -13,7 +13,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SecuBox — Companion</title>
+<title data-i18n="titre">SecuBox — Companion</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
 :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f83a8;--cyan:#29b6f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c}
@@ -35,20 +36,20 @@ body.mobile-mode:not(.emb) .principal{margin-left:0}
 <body>
 <nav class="sidebar" id="sidebar"></nav>
 <main class="principal"><div class="cadre">
-  <h1>📱 Companion</h1><small>L'appli Android qui ouvre l'administration de cette box, associée à son adresse.</small>
-  <section class="pan" aria-live="polite"><h2>1. Télécharger l'appli</h2>
+  <h1>📱 Companion</h1><small data-i18n="sous_titre">L'appli Android qui ouvre l'administration de cette box, associée à son adresse.</small>
+  <section class="pan" aria-live="polite"><h2 data-i18n="telecharger.titre">1. Télécharger l'appli</h2>
     <div id="infos"></div>
-    <div class="actions" id="actionsTelecharger"><a class="btn prim" id="telecharger" href="secubox-companion.apk" download>Télécharger l'appli</a></div>
-    <p id="noteInstall"><small>Installation : autorisez une fois les sources inconnues pour votre navigateur. L'empreinte SHA-256 permet de vérifier le fichier reçu.</small></p>
+    <div class="actions" id="actionsTelecharger"><a class="btn prim" id="telecharger" href="secubox-companion.apk" download data-i18n="telecharger.bouton">Télécharger l'appli</a></div>
+    <p id="noteInstall"><small data-i18n="telecharger.note">Installation : autorisez une fois les sources inconnues pour votre navigateur. L'empreinte SHA-256 permet de vérifier le fichier reçu.</small></p>
     <div id="etatVersion" role="status"></div></section>
-  <section class="pan"><h2>2. Associer cette box</h2>
-    <p id="dansAppli" class="att" hidden>Vous êtes dans l'appli. Pour la mettre à jour, ouvrez cette page dans le navigateur du téléphone.</p>
+  <section class="pan"><h2 data-i18n="associer.titre">2. Associer cette box</h2>
+    <p id="dansAppli" class="att" hidden data-i18n="dans_appli">Vous êtes dans l'appli. Pour la mettre à jour, ouvrez cette page dans le navigateur du téléphone.</p>
     <div id="associer" hidden>
-      <p>Une fois l'appli installée, ouvrez-la sur cette box. L'appli demandera de confirmer l'ajout de <b id="nomBox"></b>.</p>
-      <div class="actions"><a class="btn prim" id="ouvrir" href="#">Ouvrir dans l'appli</a></div>
-      <p><small>Depuis un autre téléphone où l'appli est déjà installée : lisez ce QR code.</small></p>
+      <p><span data-i18n="associer.texte">Une fois l'appli installée, ouvrez-la sur cette box. L'appli demandera de confirmer l'ajout de</span> <b id="nomBox"></b>.</p>
+      <div class="actions"><a class="btn prim" id="ouvrir" href="#" data-i18n="associer.ouvrir">Ouvrir dans l'appli</a></div>
+      <p><small data-i18n="associer.qr">Depuis un autre téléphone où l'appli est déjà installée : lisez ce QR code.</small></p>
       <div id="qr"></div></div>
-    <p id="adresseRequise" class="att" hidden>Ouvrez cette page à l'adresse https de la box (par exemple https://admin.nom-de-la-box), pas par son adresse IP, un nom local (localhost, .local) ni en http : le lien d'association n'est proposé que pour une adresse https avec un nom de domaine.</p>
+    <p id="adresseRequise" class="att" hidden data-i18n="adresse_requise">Ouvrez cette page à l'adresse https de la box (par exemple https://admin.nom-de-la-box), pas par son adresse IP, un nom local (localhost, .local) ni en http : le lien d'association n'est proposé que pour une adresse https avec un nom de domaine.</p>
   </section>
 </div></main>
 <script src="/shared/sidebar.js"></script>
@@ -56,23 +57,26 @@ body.mobile-mode:not(.emb) .principal{margin-left:0}
 "use strict";
 import {matriceQR} from './qrcode.js';
 if(new URLSearchParams(location.search).has('embed'))document.body.classList.add('emb');
+const T=(k,fr,v)=>(window.sbxI18n?window.sbxI18n.T(k,fr,v):fr.replace(/\{(\w+)\}/g,(m,x)=>v&&x in v?v[x]:m));
+try{if(window.sbxI18n)await window.sbxI18n.charger("companion")}catch(e){/* catalogue absent : la page reste en français */}
+const LOCALE=document.documentElement.lang||'fr';
 const $=i=>document.getElementById(i);
 function ligne(a,b){const d=document.createElement('div');d.className='lig';const x=document.createElement('span');x.textContent=a;const y=document.createElement('span');y.textContent=b;d.append(x,y);return d}
-function tailleLisible(o){return typeof o==='number'&&o>=0?(o/1048576).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' Mo':'—'}
+function tailleLisible(o){return typeof o==='number'&&o>=0?(o/1048576).toLocaleString(LOCALE,{minimumFractionDigits:1,maximumFractionDigits:1})+' '+T("unite.mo", "Mo"):'—'}
 async function version(){
   let v=null;
   try{const r=await fetch('version.json',{headers:{Accept:'application/json'},credentials:'same-origin',cache:'no-store'});
     if(!r.ok)throw 0;v=await r.json()}
-  catch(e){$('etatVersion').textContent='Informations de version indisponibles.';$('etatVersion').className='att'}
+  catch(e){$('etatVersion').textContent=T("version.indisponible", "Informations de version indisponibles.");$('etatVersion').className='att'}
   const sha=v&&typeof v.sha256==='string'&&/^[0-9a-f]{64}$/.test(v.sha256)?v.sha256:'—';
-  const info=$('infos'),mono=ligne('Empreinte SHA-256',sha);mono.lastChild.classList.add('mono');
-  info.replaceChildren(ligne('Version',v&&v.version?String(v.version):'—'),ligne('Taille',tailleLisible(v&&v.taille)),mono);
+  const info=$('infos'),mono=ligne(T("version.empreinte", "Empreinte SHA-256"),sha);mono.lastChild.classList.add('mono');
+  info.replaceChildren(ligne(T("version.version", "Version"),v&&v.version?String(v.version):'—'),ligne(T("version.taille", "Taille"),tailleLisible(v&&v.taille)),mono);
 }
 function nomDeDomaine(h){h=h.toLowerCase();return h.includes('.')&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(h)&&!h.includes(':')&&!h.startsWith('[')&&h!=='localhost'&&!h.endsWith('.localhost')&&!h.endsWith('.local')}
 function dessinerQR(texte){
   const {matrix,size}=matriceQR(texte),marge=4,total=size+marge*2,NS='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 '+total+' '+total);svg.setAttribute('role','img');
-  svg.setAttribute('aria-label','QR code du lien d’association');svg.setAttribute('shape-rendering','crispEdges');
+  svg.setAttribute('aria-label',T("qr.libelle", "QR code du lien d’association"));svg.setAttribute('shape-rendering','crispEdges');
   const fond=document.createElementNS(NS,'rect');fond.setAttribute('width',total);fond.setAttribute('height',total);fond.setAttribute('fill','#fff');svg.appendChild(fond);
   for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(matrix[r][c]===1){
     const m=document.createElementNS(NS,'rect');m.setAttribute('x',c+marge);m.setAttribute('y',r+marge);m.setAttribute('width',1);m.setAttribute('height',1);m.setAttribute('fill','#000');svg.appendChild(m)}
@@ -85,7 +89,7 @@ function association(){
   if(location.protocol==='https:'&&nomDeDomaine(location.hostname)){
     const lien='secubox://associer?box='+encodeURIComponent(location.origin);
     $('ouvrir').setAttribute('href',lien);$('nomBox').textContent=location.hostname;$('associer').hidden=false;
-    try{dessinerQR(lien)}catch(e){$('qr').textContent='QR code indisponible.'}
+    try{dessinerQR(lien)}catch(e){$('qr').textContent=T("qr.indisponible", "QR code indisponible.")}
   }else $('adresseRequise').hidden=false;
 }
 association();version();

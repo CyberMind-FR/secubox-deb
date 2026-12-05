@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Visioconférence Jitsi</title>
+    <title data-i18n="titre">SecuBox — Visioconférence Jitsi</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -100,81 +101,82 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="12.5" height="12" rx="2.5"/><path d="M15 10.5l6-3.5v10l-6-3.5z"/></svg>
-                <div><h1>Visioconférence Jitsi</h1><small>Jitsi Meet en conteneur LXC : prosody, jicofo, videobridge, web</small></div>
+                <div><h1 data-i18n="tete.titre">Visioconférence Jitsi</h1><small data-i18n="tete.sous">Jitsi Meet en conteneur LXC : prosody, jicofo, videobridge, web</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a id="ouvrir" class="btn" href="#" target="_blank" rel="noopener" hidden>Ouvrir Jitsi</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><button class="btn prim" id="bascule" type="button" disabled>—</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a id="ouvrir" class="btn" href="#" target="_blank" rel="noopener" hidden data-i18n="ouvrir">Ouvrir Jitsi</a><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button><button class="btn prim" id="bascule" type="button" disabled>—</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
-        <div class="installe" id="nonInstalle" hidden><b>Jitsi Meet n’est pas installé.</b> L’installation se fait sur la box, pas depuis cette page : <span class="mono">systemctl start secubox-jitsi-provision</span> (ou <span class="mono">jitsictl install</span>).</div>
+        <div class="installe" id="nonInstalle" hidden><b data-i18n="install.titre">Jitsi Meet n’est pas installé.</b> <span data-i18n="install.texte">L’installation se fait sur la box, pas depuis cette page :</span> <span class="mono">systemctl start secubox-jitsi-provision</span> (<span data-i18n="install.ou">ou</span> <span class="mono">jitsictl install</span>).</div>
         <div class="conf" id="conf" role="alertdialog" aria-live="assertive" hidden>
             <span class="q" id="confTexte"></span>
-            <button class="btn danger" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button>
+            <button class="btn danger" id="confOui" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button>
         </div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cEtat" title="État du conteneur LXC qui porte Jitsi Meet (running = en marche)."><span class="l">Conteneur</span><span class="v petit" id="tEtat">—</span><span class="s">LXC jitsi</span></div>
-            <div class="tuile cy" title="Conférences en cours selon les compteurs colibri du videobridge. « — » si le videobridge ne répond pas : 0 est une mesure, l’absence n’en est pas une."><span class="l">Réunions</span><span class="v" id="tConf">—</span><span class="s">en cours</span></div>
-            <div class="tuile cy" title="Participants connectés, selon les compteurs colibri du videobridge."><span class="l">Participants</span><span class="v" id="tPart">—</span><span class="s">connectés</span></div>
-            <div class="tuile cy" title="Taille de la plus grosse conférence en cours (compteur colibri largest_conference), si le videobridge la fournit."><span class="l">Plus grande réunion</span><span class="v" id="tGrande">—</span><span class="s">participants</span></div>
-            <div class="tuile" id="cMedia" title="Adresse IPv4 que le videobridge annonce aux participants. Derrière un NAT, une valeur absente ou fausse donne des réunions qui se forment mais restent muettes."><span class="l">Adresse média</span><span class="v petit mono" id="tMedia">—</span><span class="s" id="sMedia">annoncée aux participants</span></div>
-            <div class="tuile" id="cWeb" title="Le serveur web du conteneur répond-il depuis la box ?"><span class="l">Accès web</span><span class="v petit" id="tWeb">—</span><span class="s">depuis la box</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile" id="cEtat" title="État du conteneur LXC qui porte Jitsi Meet (running = en marche)." data-i18n-attr="title:tuile.etat.aide"><span class="l" data-i18n="tuile.etat">Conteneur</span><span class="v petit" id="tEtat">—</span><span class="s">LXC jitsi</span></div>
+            <div class="tuile cy" title="Conférences en cours selon les compteurs colibri du videobridge. « — » si le videobridge ne répond pas : 0 est une mesure, l’absence n’en est pas une." data-i18n-attr="title:tuile.conf.aide"><span class="l" data-i18n="tuile.conf">Réunions</span><span class="v" id="tConf">—</span><span class="s" data-i18n="tuile.conf.s">en cours</span></div>
+            <div class="tuile cy" title="Participants connectés, selon les compteurs colibri du videobridge." data-i18n-attr="title:tuile.part.aide"><span class="l" data-i18n="tuile.part">Participants</span><span class="v" id="tPart">—</span><span class="s" data-i18n="tuile.part.s">connectés</span></div>
+            <div class="tuile cy" title="Taille de la plus grosse conférence en cours (compteur colibri largest_conference), si le videobridge la fournit." data-i18n-attr="title:tuile.grande.aide"><span class="l" data-i18n="tuile.grande">Plus grande réunion</span><span class="v" id="tGrande">—</span><span class="s" data-i18n="tuile.grande.s">participants</span></div>
+            <div class="tuile" id="cMedia" title="Adresse IPv4 que le videobridge annonce aux participants. Derrière un NAT, une valeur absente ou fausse donne des réunions qui se forment mais restent muettes." data-i18n-attr="title:tuile.media.aide"><span class="l" data-i18n="tuile.media">Adresse média</span><span class="v petit mono" id="tMedia">—</span><span class="s" id="sMedia" data-i18n="media.annoncee">annoncée aux participants</span></div>
+            <div class="tuile" id="cWeb" title="Le serveur web du conteneur répond-il depuis la box ?" data-i18n-attr="title:tuile.web.aide"><span class="l" data-i18n="tuile.web">Accès web</span><span class="v petit" id="tWeb">—</span><span class="s" data-i18n="tuile.web.s">depuis la box</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections Jitsi">
-            <button type="button" role="tab" id="o-tableau" data-t="tableau" aria-selected="true" aria-controls="t-tableau">Tableau de bord</button>
-            <button type="button" role="tab" id="o-media" data-t="media" aria-selected="false" aria-controls="t-media">Média</button>
-            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux">Journaux</button>
+        <div class="onglets" role="tablist" aria-label="Sections Jitsi" data-i18n-attr="aria-label:onglets.aria">
+            <button type="button" role="tab" id="o-tableau" data-t="tableau" aria-selected="true" aria-controls="t-tableau" data-i18n="onglet.tableau">Tableau de bord</button>
+            <button type="button" role="tab" id="o-media" data-t="media" aria-selected="false" aria-controls="t-media" data-i18n="onglet.media">Média</button>
+            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux" data-i18n="onglet.journaux">Journaux</button>
         </div>
 
         <section id="t-tableau" role="tabpanel" aria-labelledby="o-tableau" class="grille">
-            <div class="pan"><h3>Services <i>un par daemon, jamais agrégés</i></h3>
+            <div class="pan"><h3><span data-i18n="serv.titre">Services</span> <i data-i18n="serv.sous">un par daemon, jamais agrégés</i></h3>
                 <div id="rServ" class="retour" hidden></div>
                 <div id="lServ"></div>
-                <p class="note">Prosody mort : personne ne se connecte. Jicofo mort : connexion sans conférence. Videobridge mort : conférence muette. Redémarrer un service ne redémarre pas le conteneur.</p></div>
-            <div class="pan"><h3>Serveur</h3>
-                <dl class="kv"><dt>Domaine</dt><dd id="iDom">—</dd><dt>Adresse</dt><dd id="iUrl">—</dd><dt>IP du conteneur</dt><dd class="mono" id="iIp">—</dd><dt>Web joignable</dt><dd id="iWeb">—</dd><dt>Port média UDP</dt><dd id="iUdp">—</dd><dt>Compteurs colibri</dt><dd id="iStats">—</dd><dt>Version ctl</dt><dd id="iVer">—</dd></dl></div>
-            <div class="pan" style="grid-column:1/-1"><h3>Rejoindre une réunion <i>ouvre Jitsi dans un nouvel onglet</i></h3>
+                <p class="note" data-i18n="serv.note">Prosody mort : personne ne se connecte. Jicofo mort : connexion sans conférence. Videobridge mort : conférence muette. Redémarrer un service ne redémarre pas le conteneur.</p></div>
+            <div class="pan"><h3 data-i18n="srv.titre">Serveur</h3>
+                <dl class="kv"><dt data-i18n="srv.domaine">Domaine</dt><dd id="iDom">—</dd><dt data-i18n="srv.adresse">Adresse</dt><dd id="iUrl">—</dd><dt data-i18n="srv.ip">IP du conteneur</dt><dd class="mono" id="iIp">—</dd><dt data-i18n="srv.web">Web joignable</dt><dd id="iWeb">—</dd><dt data-i18n="srv.udp">Port média UDP</dt><dd id="iUdp">—</dd><dt data-i18n="srv.stats">Compteurs colibri</dt><dd id="iStats">—</dd><dt data-i18n="srv.version">Version ctl</dt><dd id="iVer">—</dd></dl></div>
+            <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="rej.titre">Rejoindre une réunion</span> <i data-i18n="rej.sous">ouvre Jitsi dans un nouvel onglet</i></h3>
                 <form class="saisie" id="fRejoindre" onsubmit="return false">
-                    <label>Nom de la salle<input id="salle" autocomplete="off" placeholder="reunion-equipe"></label>
-                    <a class="btn prim" id="rejoindre" target="_blank" rel="noopener" href="#" aria-disabled="true" style="pointer-events:none;opacity:.5">Rejoindre</a>
+                    <label><span data-i18n="rej.salle">Nom de la salle</span><input id="salle" autocomplete="off" placeholder="reunion-equipe" data-i18n-attr="placeholder:rej.salle.exemple"></label>
+                    <a class="btn prim" id="rejoindre" target="_blank" rel="noopener" href="#" aria-disabled="true" style="pointer-events:none;opacity:.5" data-i18n="rej.btn">Rejoindre</a>
                 </form>
-                <p class="note">L’API ne fournit pas la liste des salles (Jitsi ne l’expose pas) : on ouvre une salle par son nom.</p></div>
+                <p class="note" data-i18n="rej.note">L’API ne fournit pas la liste des salles (Jitsi ne l’expose pas) : on ouvre une salle par son nom.</p></div>
         </section>
 
         <section id="t-media" role="tabpanel" aria-labelledby="o-media" hidden>
-            <div class="pan"><h3>Adresse média publique</h3>
-                <p class="note" style="margin:0 0 8px">Adresse IPv4 annoncée par le videobridge aux participants. Derrière un NAT il ne peut pas la découvrir seul : une valeur fausse donne des réunions qui se forment sans son ni image. L’enregistrer redémarre le videobridge.</p>
+            <div class="pan"><h3 data-i18n="media.titre">Adresse média publique</h3>
+                <p class="note" style="margin:0 0 8px" data-i18n="media.note">Adresse IPv4 annoncée par le videobridge aux participants. Derrière un NAT il ne peut pas la découvrir seul : une valeur fausse donne des réunions qui se forment sans son ni image. L’enregistrer redémarre le videobridge.</p>
                 <div id="rIp" class="retour" hidden></div>
                 <form class="saisie" id="fIp">
-                    <label>Adresse publique<input id="cfgIp" autocomplete="off" placeholder="203.0.113.10" inputmode="decimal"></label>
-                    <button class="btn prim" type="submit">Enregistrer</button>
+                    <label><span data-i18n="media.champ">Adresse publique</span><input id="cfgIp" autocomplete="off" placeholder="203.0.113.10" inputmode="decimal"></label>
+                    <button class="btn prim" type="submit" data-i18n="enregistrer">Enregistrer</button>
                 </form></div>
         </section>
 
         <section id="t-journaux" role="tabpanel" aria-labelledby="o-journaux" hidden>
-            <div class="pan"><h3>Journaux des services <i>lecture seule</i></h3>
+            <div class="pan"><h3><span data-i18n="log.titre">Journaux des services</span> <i data-i18n="log.sous">lecture seule</i></h3>
                 <div class="outils">
-                    <label>Service<select id="logService"><option value="jitsi-videobridge2">Videobridge</option><option value="jicofo">Jicofo</option><option value="prosody">Prosody</option><option value="nginx">Web (nginx)</option></select></label>
-                    <label>Lignes<select id="logLines"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select></label>
-                    <button class="btn" id="logRaf" type="button">Actualiser</button>
+                    <label><span data-i18n="log.service">Service</span><select id="logService"><option value="jitsi-videobridge2">Videobridge</option><option value="jicofo">Jicofo</option><option value="prosody">Prosody</option><option value="nginx">Web (nginx)</option></select></label>
+                    <label><span data-i18n="log.lignes">Lignes</span><select id="logLines"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select></label>
+                    <button class="btn" id="logRaf" type="button" data-i18n="log.actualiser">Actualiser</button>
                 </div>
-                <pre class="journal" id="journal">Choisir un service puis actualiser.</pre></div>
+                <pre class="journal" id="journal" data-i18n="log.choisir">Choisir un service puis actualiser.</pre></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/jitsi';
         // Nom du service dans /status → unité que /service/restart accepte.
         const UNITES = { prosody: 'prosody', jicofo: 'jicofo', videobridge: 'jitsi-videobridge2', web: 'nginx' };
         const NOMS = { prosody: 'Prosody', jicofo: 'Jicofo', videobridge: 'Videobridge', web: 'Web (nginx)' };
-        const ROLES = { prosody: 'serveur XMPP : les connexions', jicofo: 'orchestrateur : les conférences', videobridge: 'pont média : son et image', web: 'interface web' };
+        const ROLES = () => ({ prosody: T("role.prosody", "serveur XMPP : les connexions"), jicofo: T("role.jicofo", "orchestrateur : les conférences"), videobridge: T("role.videobridge", "pont média : son et image"), web: T("role.web", "interface web") });
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
@@ -199,7 +201,7 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("msg.demo", "Démonstration : action inerte.") : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("msg.injoignable", "Serveur injoignable")); }
         function domaineValide(d) { return typeof d === 'string' && /^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(d); }
 
         function demoData() {
@@ -222,9 +224,9 @@
 
         function etatConteneur(e) {
             if (!e) return ['neutre', '—'];
-            if (!e.installed) return ['att', 'NON INSTALLÉ'];
-            if (e.container === 'running') return ['ok', 'EN MARCHE'];
-            if (e.container === 'stopped') return ['hors', 'ARRÊTÉ'];
+            if (!e.installed) return ['att', T("etat.non_installe", "NON INSTALLÉ")];
+            if (e.container === 'running') return ['ok', T("etat.marche", "EN MARCHE")];
+            if (e.container === 'stopped') return ['hors', T("etat.arrete", "ARRÊTÉ")];
             return ['att', tiret(e.container).toUpperCase()];
         }
         function nombre(v) { return typeof v === 'number' && isFinite(v) ? String(v) : '—'; }
@@ -233,13 +235,13 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire l’état de Jitsi (API arrêtée ou injoignable).';
+            if (INJOIGNABLE) $('erreur').textContent = T("erreur.lecture", "Impossible de lire l’état de Jitsi (API arrêtée ou injoignable).");
             const e = ETAT, enMarche = !!(e && e.container === 'running');
             $('nonInstalle').hidden = !(e && !e.installed);
             const [c, l] = etatConteneur(e);
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!e) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!e) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
             else { etat.className = 'actif' + (c === 'ok' ? '' : ' ' + (c === 'hors' ? 'hors' : 'att')); etat.textContent = l; }
             $('tEtat').textContent = l; $('cEtat').className = 'tuile ' + (e ? c : '');
             const stOk = e && enMarche && STATS && STATS.available !== false;
@@ -247,10 +249,10 @@
             $('tPart').textContent = stOk ? nombre(STATS.participants) : '—';
             $('tGrande').textContent = stOk ? nombre(STATS.largest_conference) : '—';
             const m = (e && e.media) || {};
-            $('tMedia').textContent = e ? (m.public_address_set ? tiret(m.public_address) : 'non définie') : '—';
+            $('tMedia').textContent = e ? (m.public_address_set ? tiret(m.public_address) : T("media.non_definie", "non définie")) : '—';
             $('cMedia').className = 'tuile ' + (e ? (m.public_address_set ? 'ok' : 'att') : '');
-            $('sMedia').textContent = e && !m.public_address_set ? 'à renseigner derrière un NAT' : 'annoncée aux participants';
-            $('tWeb').textContent = e ? (e.web_reachable ? 'JOIGNABLE' : 'INJOIGNABLE') : '—';
+            $('sMedia').textContent = e && !m.public_address_set ? T("media.a_renseigner", "à renseigner derrière un NAT") : T("media.annoncee", "annoncée aux participants");
+            $('tWeb').textContent = e ? (e.web_reachable ? T("web.joignable", "JOIGNABLE") : T("web.injoignable", "INJOIGNABLE")) : '—';
             $('cWeb').className = 'tuile ' + (e ? (e.web_reachable ? 'ok' : (enMarche ? 'hors' : '')) : '');
             // Serveur
             const dom = e && domaineValide(e.domain) ? e.domain : null, url = dom ? 'https://' + dom + '/' : null;
@@ -258,33 +260,33 @@
             const ui = $('iUrl'); ui.replaceChildren();
             if (url) { const a = el('a', '', url); a.href = url; a.target = '_blank'; a.rel = 'noopener'; ui.appendChild(a); } else ui.textContent = '—';
             $('iIp').textContent = tiret(e && e.lxc_ip);
-            $('iWeb').textContent = e ? (e.web_reachable ? 'oui' : 'non') : '—';
+            $('iWeb').textContent = e ? (e.web_reachable ? T("oui", "oui") : T("non", "non")) : '—';
             $('iUdp').textContent = tiret(m.udp_port);
-            $('iStats').textContent = !e ? '—' : !enMarche ? 'conteneur arrêté' : !STATS ? '—' : STATS.available === false ? 'videobridge muet' : 'en direct';
+            $('iStats').textContent = !e ? '—' : !enMarche ? T("stats.arrete", "conteneur arrêté") : !STATS ? '—' : STATS.available === false ? T("stats.muet", "videobridge muet") : T("stats.direct", "en direct");
             $('iVer').textContent = tiret(e && e.version);
             const ou = $('ouvrir'); ou.hidden = !(enMarche && url); if (url) ou.href = url;
             lienSalle();
             // Interrupteur
             const b = $('bascule');
             b.disabled = !(e && e.installed);
-            b.textContent = !e ? '—' : !e.installed ? 'Non installé' : (enMarche ? 'Arrêter' : 'Démarrer');
+            b.textContent = !e ? '—' : !e.installed ? T("btn.non_installe", "Non installé") : (enMarche ? T("btn.arreter", "Arrêter") : T("btn.demarrer", "Démarrer"));
             b.className = 'btn ' + (!e || !e.installed ? '' : (enMarche ? 'danger' : 'vert'));
             if (e && !IP_SALIE) $('cfgIp').value = m.public_address || '';
             rendreServices();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {heure}", {heure: new Date().toLocaleTimeString('fr-FR')});
             annoncer();
         }
 
         function rendreServices() {
             const l = $('lServ'); l.replaceChildren();
             const s = ETAT && ETAT.services;
-            if (!s || !Object.keys(s).length) { l.appendChild(el('div', 'vide', SESSION_OK ? 'Aucun état de service' : '—')); return; }
+            if (!s || !Object.keys(s).length) { l.appendChild(el('div', 'vide', SESSION_OK ? T("serv.aucun", "Aucun état de service") : '—')); return; }
             for (const nom of Object.keys(s)) {
                 const ligne = el('div', 'svc');
-                const n = el('div', 'n', NOMS[nom] || nom); n.appendChild(el('small', '', ROLES[nom] || '')); ligne.appendChild(n);
+                const n = el('div', 'n', NOMS[nom] || nom); n.appendChild(el('small', '', ROLES()[nom] || '')); ligne.appendChild(n);
                 const actif = s[nom] === 'active';
                 const p = el('span', 'pill ' + (actif ? 'ok' : 'hors'), tiret(s[nom]).toUpperCase()); ligne.appendChild(p);
-                if (UNITES[nom]) ligne.appendChild(bouton('Redémarrer', 'danger', () => demander('Redémarrer ' + UNITES[nom] + ' ? Les réunions qui en dépendent seront interrompues.', () => redemarrer(UNITES[nom]))));
+                if (UNITES[nom]) ligne.appendChild(bouton(T("btn.redemarrer", "Redémarrer"), 'danger', () => demander(T("confirm.redemarrer", "Redémarrer {unite} ? Les réunions qui en dépendent seront interrompues.", {unite: UNITES[nom]}), () => redemarrer(UNITES[nom]))));
                 l.appendChild(ligne);
             }
         }
@@ -299,34 +301,34 @@
 
         // ----- Actions (mêmes appels que l'ancienne page) -----
         function issue(r, okMsg) {
-            if (r.ok && r.data && r.data.pending) return [true, 'En cours : l’opération continue côté box, actualiser dans un instant.'];
+            if (r.ok && r.data && r.data.pending) return [true, T("msg.en_cours", "En cours : l’opération continue côté box, actualiser dans un instant.")];
             if (r.ok) return [true, okMsg];
-            return [false, 'Échec : ' + detail(r)];
+            return [false, T("echec", "Échec : {detail}", {detail: detail(r)})];
         }
         async function basculer() {
             if (!ETAT || !ETAT.installed) return;
             const action = ETAT.container === 'running' ? 'stop' : 'start';
             const go = async () => {
-                toast(action === 'stop' ? 'Arrêt…' : 'Démarrage…');
+                toast(action === 'stop' ? T("toast.arret", "Arrêt…") : T("toast.demarrage", "Démarrage…"));
                 const r = await ecrire('POST', '/control', { action });
-                const [ok, msg] = issue(r, action === 'stop' ? 'Conteneur arrêté.' : 'Conteneur démarré.');
+                const [ok, msg] = issue(r, action === 'stop' ? T("ok.arrete", "Conteneur arrêté.") : T("ok.demarre", "Conteneur démarré."));
                 retour('rServ', ok, msg); charger();
             };
-            if (action === 'stop') demander('Arrêter Jitsi ? Les réunions en cours seront coupées.', go); else go();
+            if (action === 'stop') demander(T("confirm.arreter", "Arrêter Jitsi ? Les réunions en cours seront coupées."), go); else go();
         }
         async function redemarrer(unit) {
             const r = await ecrire('POST', '/service/restart', { unit });
-            const [ok, msg] = issue(r, unit + ' redémarré.');
+            const [ok, msg] = issue(r, T("ok.redemarre", "{unite} redémarré.", {unite: unit}));
             retour('rServ', ok, msg); charger();
         }
         $('bascule').addEventListener('click', basculer);
         $('fIp').addEventListener('submit', ev => {
             ev.preventDefault();
             const address = $('cfgIp').value.trim();
-            if (!address) { retour('rIp', false, 'Adresse requise.'); return; }
-            demander('Enregistrer ' + address + ' comme adresse média ? Le videobridge redémarre : les réunions en cours seront coupées.', async () => {
+            if (!address) { retour('rIp', false, T("media.requise", "Adresse requise.")); return; }
+            demander(T("confirm.ip", "Enregistrer {adresse} comme adresse média ? Le videobridge redémarre : les réunions en cours seront coupées.", {adresse: address}), async () => {
                 const r = await ecrire('POST', '/public-ip', { address });
-                const [ok, msg] = issue(r, 'Adresse média enregistrée.');
+                const [ok, msg] = issue(r, T("ok.ip", "Adresse média enregistrée."));
                 if (ok) IP_SALIE = false;
                 retour('rIp', ok, msg); charger();
             });
@@ -345,11 +347,11 @@
         // ----- Journaux (lecture) -----
         async function journaux() {
             const unit = $('logService').value, lines = $('logLines').value, box = $('journal');
-            if (DEMO) { box.textContent = '2026-10-14 09:12:03 jvb: Conférence créée (démonstration)\n2026-10-14 09:12:41 jvb: 3 participants (démonstration)'; annoncer(); return; }
+            if (DEMO) { box.textContent = T("log.demo", "2026-10-14 09:12:03 jvb: Conférence créée (démonstration)\n2026-10-14 09:12:41 jvb: 3 participants (démonstration)"); annoncer(); return; }
             try {
                 const d = await lire('/logs?unit=' + encodeURIComponent(unit) + '&lines=' + encodeURIComponent(lines));
-                box.textContent = (d.lines || []).join('\n') || 'Aucun journal disponible.';
-            } catch (e) { box.textContent = (e.statut === 401 || e.statut === 403) ? '—  (session requise)' : 'Lecture impossible : ' + e.message; }
+                box.textContent = (d.lines || []).join('\n') || T("log.aucun", "Aucun journal disponible.");
+            } catch (e) { box.textContent = (e.statut === 401 || e.statut === 403) ? T("log.session", "—  (session requise)") : T("log.impossible", "Lecture impossible : {erreur}", {erreur: e.message}); }
             annoncer();
         }
         $('logRaf').addEventListener('click', journaux);
@@ -377,7 +379,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger('jitsi').catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation onglet masqué, ni pendant une confirmation ou une saisie.
         setInterval(() => {
             const a = document.activeElement;

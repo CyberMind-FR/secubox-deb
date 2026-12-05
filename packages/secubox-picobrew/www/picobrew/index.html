@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — PicoBrew</title>
+    <title data-i18n="titre">SecuBox — PicoBrew</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -70,47 +71,47 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff9f1c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h10v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M16 10h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/><path d="M8 4c0 1 1 1 1 2M12 4c0 1 1 1 1 2"/></svg>
-                <div><h1>PicoBrew</h1><small>Brassage — application en conteneur LXC</small></div>
+                <div><h1>PicoBrew</h1><small data-i18n="tete.sous">Brassage — application en conteneur LXC</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="etat.chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cEtat" title="État du conteneur LXC picobrew, tel que rapporté par picobrewctl."><span class="l">Conteneur</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">&nbsp;</span></div>
-            <div class="tuile cy" title="Version épinglée de l’application (empreinte du commit installé, 10 premiers caractères)."><span class="l">Version</span><span class="v mono" id="tSha" style="font-size:1.05rem">—</span><span class="s">commit épinglé</span></div>
-            <div class="tuile" id="cSession" title="Une session de brassage est en cours : un arrêt ou une mise à jour l’interromprait."><span class="l">Session de brassage</span><span class="v" id="tSession">—</span><span class="s">en cours</span></div>
-            <div class="tuile cy" title="Mémoire utilisée par le conteneur, en Mo. Absente tant que le conteneur est arrêté."><span class="l">Mémoire</span><span class="v" id="tMem">—</span><span class="s">conteneur</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile" id="cEtat" data-i18n-attr="title:tuile.etat.aide" title="État du conteneur LXC picobrew, tel que rapporté par picobrewctl."><span class="l" data-i18n="tuile.etat">Conteneur</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">&nbsp;</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.version.aide" title="Version épinglée de l’application (empreinte du commit installé, 10 premiers caractères)."><span class="l" data-i18n="tuile.version">Version</span><span class="v mono" id="tSha" style="font-size:1.05rem">—</span><span class="s" data-i18n="tuile.version.s">commit épinglé</span></div>
+            <div class="tuile" id="cSession" data-i18n-attr="title:tuile.session.aide" title="Une session de brassage est en cours : un arrêt ou une mise à jour l’interromprait."><span class="l" data-i18n="tuile.session">Session de brassage</span><span class="v" id="tSession">—</span><span class="s" data-i18n="tuile.session.s">en cours</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.mem.aide" title="Mémoire utilisée par le conteneur, en Mo. Absente tant que le conteneur est arrêté."><span class="l" data-i18n="tuile.mem">Mémoire</span><span class="v" id="tMem">—</span><span class="s" data-i18n="tuile.mem.s">conteneur</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Pilotage <i>conteneur</i></h3>
+            <div class="pan"><h3><span data-i18n="pilotage.titre">Pilotage</span> <i data-i18n="pilotage.sous">conteneur</i></h3>
                 <div class="actions">
-                    <button class="btn prim" type="button" id="bStart" data-verbe="start" data-lib="Démarrage">▶ Démarrer</button>
-                    <button class="btn danger" type="button" id="bStop" data-verbe="stop" data-lib="Arrêt">⏹ Arrêter</button>
-                    <button class="btn" type="button" id="bRestart" data-verbe="restart" data-lib="Redémarrage">🔄 Redémarrer</button>
+                    <button class="btn prim" type="button" id="bStart" data-verbe="start" data-lib="Démarrage" data-i18n="demarrer">▶ Démarrer</button>
+                    <button class="btn danger" type="button" id="bStop" data-verbe="stop" data-lib="Arrêt" data-i18n="arreter">⏹ Arrêter</button>
+                    <button class="btn" type="button" id="bRestart" data-verbe="restart" data-lib="Redémarrage" data-i18n="redemarrer">🔄 Redémarrer</button>
                 </div>
                 <div class="confirm" id="confirm" hidden role="alertdialog" aria-labelledby="confirmTexte">
                     <span id="confirmTexte"></span>
-                    <div class="bout"><button class="btn danger" type="button" id="ouiConfirm">Confirmer</button><button class="btn" type="button" id="nonConfirm">Annuler</button></div>
+                    <div class="bout"><button class="btn danger" type="button" id="ouiConfirm" data-i18n="confirmer">Confirmer</button><button class="btn" type="button" id="nonConfirm" data-i18n="annuler">Annuler</button></div>
                 </div>
                 <div class="retour" id="retour" hidden></div>
             </div>
-            <div class="pan"><h3>Accès <i>interface complète</i></h3>
+            <div class="pan"><h3><span data-i18n="acces.titre">Accès</span> <i data-i18n="acces.sous">interface complète</i></h3>
                 <dl class="kv">
-                    <dt>Interface</dt><dd><a class="btn prim" id="aOuvrir" href="#" target="_blank" rel="noopener" aria-disabled="true">Ouvrir ↗</a></dd>
-                    <dt>Adresse directe</dt><dd class="mono" id="kLan">—</dd>
-                    <dt>Mode zoom</dt><dd>dans l’interface complète</dd>
-                    <dt>Appareil PicoBrew</dt><dd>redirigé localement (DNS) vers ce nœud</dd>
+                    <dt data-i18n="acces.interface">Interface</dt><dd><a class="btn prim" id="aOuvrir" href="#" target="_blank" rel="noopener" aria-disabled="true" data-i18n="acces.ouvrir">Ouvrir ↗</a></dd>
+                    <dt data-i18n="acces.adresse">Adresse directe</dt><dd class="mono" id="kLan">—</dd>
+                    <dt data-i18n="acces.zoom">Mode zoom</dt><dd data-i18n="acces.zoom.v">dans l’interface complète</dd>
+                    <dt data-i18n="acces.appareil">Appareil PicoBrew</dt><dd data-i18n="acces.appareil.v">redirigé localement (DNS) vers ce nœud</dd>
                 </dl>
-                <p class="note" id="nLien">Le lien est déduit du nom d’hôte de cette page (premier libellé remplacé par « picobrew »).</p>
+                <p class="note" id="nLien" data-i18n="acces.note">Le lien est déduit du nom d’hôte de cette page (premier libellé remplacé par « picobrew »).</p>
             </div>
         </div>
 
-        <div class="pan"><h3>Journal <i>picobrew (dans le conteneur, 200 dernières lignes)</i><button class="btn" id="rafJournal" type="button">⟳</button></h3>
+        <div class="pan"><h3><span data-i18n="journal.titre">Journal</span> <i data-i18n="journal.sous">picobrew (dans le conteneur, 200 dernières lignes)</i><button class="btn" id="rafJournal" type="button" title="Actualiser le journal" aria-label="Actualiser le journal" data-i18n-attr="title:journal.actualiser;aria-label:journal.actualiser">⟳</button></h3>
             <pre id="journal">—</pre>
         </div>
     </div></div></main>
@@ -119,6 +120,7 @@
     <script>
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const API = '/api/v1/picobrew';
         const $ = (id) => document.getElementById(id);
         let SESSION_OK = true, ATT = null, ST = null, TIMER = null;
@@ -159,7 +161,7 @@
             $('session').hidden = SESSION_OK; $('demo').hidden = !DEMO;
             const d = SESSION_OK ? ST : null;
             if (!d) {
-                etat(SESSION_OK ? 'INDISPONIBLE' : 'SESSION REQUISE', SESSION_OK ? 'hors' : 'neutre');
+                etat(SESSION_OK ? T("etat.indispo", "INDISPONIBLE") : T("etat.session", "SESSION REQUISE"), SESSION_OK ? 'hors' : 'neutre');
                 ['Etat', 'Session'].forEach((n) => tuile(n, '—', '', null));
                 $('sEtat').textContent = ' '; $('tSha').textContent = '—'; $('tMem').textContent = '—'; $('kLan').textContent = '—';
                 ['bStart', 'bStop', 'bRestart'].forEach((i) => { $(i).disabled = true; });
@@ -167,9 +169,9 @@
                 return;
             }
             const run = !!d.running, inst = d.installed !== false;
-            etat(!inst ? 'NON INSTALLÉ' : run ? 'EN MARCHE' : 'ARRÊTÉ', !inst ? 'att' : run ? '' : 'hors');
-            tuile('Etat', !inst ? 'non installé' : run ? 'en marche' : 'arrêté', !inst ? 'att' : run ? 'ok' : 'hors', d.error ? String(d.error) : (d.ip ? String(d.ip) : ' '));
-            tuile('Session', d.session_active ? 'oui' : 'non', d.session_active ? 'att' : '');
+            etat(!inst ? T("etat.non_installe", "NON INSTALLÉ") : run ? T("etat.marche", "EN MARCHE") : T("etat.arrete", "ARRÊTÉ"), !inst ? 'att' : run ? '' : 'hors');
+            tuile('Etat', !inst ? T("tuile.etat.non_installe", "non installé") : run ? T("tuile.etat.marche", "en marche") : T("tuile.etat.arrete", "arrêté"), !inst ? 'att' : run ? 'ok' : 'hors', d.error ? String(d.error) : (d.ip ? String(d.ip) : ' '));
+            tuile('Session', d.session_active ? T("oui", "oui") : T("non", "non"), d.session_active ? 'att' : '');
             const sha = (d.pinned_sha && d.pinned_sha !== 'none') ? String(d.pinned_sha) : '';
             $('tSha').textContent = sha ? sha.slice(0, 10) : '—';
             $('tMem').textContent = (run && d.mem_mb != null) ? d.mem_mb + ' Mo' : '—';
@@ -187,8 +189,8 @@
                 else if (!res.ok || !res.data) { SESSION_OK = true; ST = null; ok = false; }
                 else { SESSION_OK = true; ST = res.data; }
                 $('erreur').hidden = ok || !SESSION_OK;
-                if (!ok && SESSION_OK) $('erreur').textContent = 'Statut indisponible' + (res.statut ? ' (HTTP ' + res.statut + ')' : ' : serveur injoignable') + '.';
-                if (ST && ST.running) await chargeJournal(); else if (ST) $('journal').textContent = ST.error || 'aucun journal (conteneur à l’arrêt)';
+                if (!ok && SESSION_OK) $('erreur').textContent = (res.statut ? T("err.statut_http", "Statut indisponible (HTTP {code}).", { code: res.statut }) : T("err.statut_injoignable", "Statut indisponible : serveur injoignable."));
+                if (ST && ST.running) await chargeJournal(); else if (ST) $('journal').textContent = ST.error || T("journal.arret", "aucun journal (conteneur à l’arrêt)");
                 else $('journal').textContent = '—';
             }
             $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
@@ -198,16 +200,16 @@
             if (DEMO) return;
             const res = await appel('/logs');
             const j = $('journal');
-            if (res.ok && res.data) { j.textContent = (res.data.lines && res.data.lines.length) ? res.data.lines.join('\n') : (res.data.error || 'aucun journal'); j.scrollTop = j.scrollHeight; }
-            else j.textContent = refus(res) ? '—' : 'journal indisponible' + (res.statut ? ' (HTTP ' + res.statut + ')' : '');
+            if (res.ok && res.data) { j.textContent = (res.data.lines && res.data.lines.length) ? res.data.lines.join('\n') : (res.data.error || T("journal.vide", "aucun journal")); j.scrollTop = j.scrollHeight; }
+            else j.textContent = refus(res) ? '—' : (res.statut ? T("journal.indispo_http", "journal indisponible (HTTP {code})", { code: res.statut }) : T("journal.indispo", "journal indisponible"));
         }
 
         function retour(txt, ok) { const r = $('retour'); r.hidden = !txt; r.textContent = txt || ''; r.className = 'retour ' + (ok ? 'ok' : 'ko'); }
         function demande(btn) {
-            if (DEMO) { retour('Démonstration : action inerte.', false); return; }
-            ATT = { verbe: btn.dataset.verbe, lib: btn.dataset.lib };
-            let t = ATT.lib + ' du conteneur PicoBrew : confirmer ?';
-            if (ST && ST.session_active && ATT.verbe !== 'start') t += ' Une session de brassage est en cours : elle serait interrompue.';
+            if (DEMO) { retour(T("demo.inerte", "Démonstration : action inerte."), false); return; }
+            ATT = { verbe: btn.dataset.verbe, lib: T('lib.' + btn.dataset.verbe, btn.dataset.lib) };
+            let t = T("confirm.texte", "{lib} du conteneur PicoBrew : confirmer ?", { lib: ATT.lib });
+            if (ST && ST.session_active && ATT.verbe !== 'start') t += ' ' + T("confirm.session", "Une session de brassage est en cours : elle serait interrompue.");
             $('confirmTexte').textContent = t; $('confirm').hidden = false; retour('');
         }
         function annule() { ATT = null; $('confirm').hidden = true; }
@@ -215,10 +217,10 @@
             if (!ATT) return;
             const a = ATT; annule();
             const res = await appel('/' + a.verbe, 'POST');
-            if (refus(res)) { SESSION_OK = false; rendre(); retour(a.lib + ' refusé : session requise.', false); return; }
-            if (!res.ok) retour(a.lib + ' impossible' + (res.statut ? ' (HTTP ' + res.statut + ')' : ' : serveur injoignable') + '.', false);
-            else if (res.data && res.data.ok === false) retour(a.lib + ' a échoué.', false);
-            else retour(a.lib + ' demandé.', true);
+            if (refus(res)) { SESSION_OK = false; rendre(); retour(T("action.refuse", "{lib} refusé : session requise.", { lib: a.lib }), false); return; }
+            if (!res.ok) retour(res.statut ? T("action.ko_http", "{lib} impossible (HTTP {code}).", { lib: a.lib, code: res.statut }) : T("action.ko_injoignable", "{lib} impossible : serveur injoignable.", { lib: a.lib }), false);
+            else if (res.data && res.data.ok === false) retour(T("action.echec", "{lib} a échoué.", { lib: a.lib }), false);
+            else retour(T("action.ok", "{lib} demandé.", { lib: a.lib }), true);
             setTimeout(charge, a.verbe === 'restart' ? 3000 : 1500);
         }
         ['bStart', 'bStop', 'bRestart'].forEach((i) => $(i).addEventListener('click', (e) => demande(e.currentTarget)));
@@ -233,7 +235,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charge().then(annoncer);
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("picobrew"); await charge(); annoncer(); })();
         if (!DEMO) TIMER = setInterval(() => { if (!document.hidden && $('confirm').hidden) charge(); }, 30000);
     </script>
 </body>

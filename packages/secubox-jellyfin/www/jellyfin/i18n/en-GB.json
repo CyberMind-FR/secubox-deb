@@ -1,0 +1,6 @@
+{
+  "setup.texte": "Initial set-up required: Jellyfin is running but its wizard is not finished (the API stays at 503, no wiring possible).",
+  "setup.lien": "Complete the set-up ↗",
+  "r.wiz": "Set-up wizard",
+  "etat.config": "SET-UP REQUIRED"
+}

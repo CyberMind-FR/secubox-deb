@@ -19,6 +19,7 @@ override_dh_auto_install:
 	@test -f "$(APK)" || { echo "secubox-companion : APK introuvable ($(APK)) — le construire d'abord (secubox-companion/README.md)" >&2; exit 1; }
 	install -d $(WWW) $(P)/usr/share/secubox/menu.d
 	install -m 644 www/companion/index.html www/companion/qrcode.js $(WWW)/
+	install -D -m 644 -t $(WWW)/i18n www/companion/i18n/*.json
 	install -m 644 "$(APK)" $(WWW)/secubox-companion.apk
 	sh build/version-json.sh $(WWW)/secubox-companion.apk $(VERSION) $(VERSION_CODE) > $(WWW)/version.json
 	chmod 644 $(WWW)/version.json

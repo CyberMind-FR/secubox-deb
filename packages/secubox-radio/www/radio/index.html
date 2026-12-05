@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Radio</title>
+    <title data-i18n="titre">SecuBox — Radio</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -92,50 +93,50 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8 17 3.5"/><circle cx="16" cy="14" r="2.6"/><path d="M6.5 12h4M6.5 15h4"/></svg>
-                <div><h1>Radio</h1><small>Radio collaborative, programmation partagée</small></div>
+                <div><h1>Radio</h1><small data-i18n="sous_titre">Radio collaborative, programmation partagée</small></div>
             </div>
             <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="suivante" type="button" title="Passe au titre suivant pour tous les auditeurs">⏭ Titre suivant</button><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="suivante" type="button" title="Passe au titre suivant pour tous les auditeurs" data-i18n-attr="title:bouton.suivante.aide" data-i18n="bouton.suivante">⏭ Titre suivant</button><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connexion">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div class="barreconf" id="confSuivante" hidden>
-            <span>Passer au titre suivant ? Tous les auditeurs l'entendront immédiatement.</span>
-            <button class="btn danger sm" id="suivOui" type="button">Confirmer</button><button class="btn sm" id="suivNon" type="button">Annuler</button>
+            <span data-i18n="conf.suivante">Passer au titre suivant ? Tous les auditeurs l'entendront immédiatement.</span>
+            <button class="btn danger sm" id="suivOui" type="button" data-i18n="commun.confirmer">Confirmer</button><button class="btn sm" id="suivNon" type="button" data-i18n="commun.annuler">Annuler</button>
         </div>
         <div id="retour" class="retour" hidden role="status"></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Pistes du répertoire validées, en cache ou non, écartées comprises."><span class="l">À l'antenne</span><span class="v" id="tAntenne">—</span><span class="s">pistes au répertoire</span></div>
-            <div class="tuile vi" title="Propositions de la communauté en attente de décision du sysop."><span class="l">À valider</span><span class="v" id="tValider">—</span><span class="s">propositions en file</span></div>
-            <div class="tuile ok" title="Pistes dont le média est présent en cache local : seules celles-ci peuvent passer à l'antenne."><span class="l">En cache</span><span class="v" id="tCache">—</span><span class="s">prêtes à diffuser</span></div>
-            <div class="tuile att" title="Pistes écartées du tirage (indisponibles). Écartées, jamais supprimées."><span class="l">Écartés</span><span class="v" id="tEcartes">—</span><span class="s">hors tirage</span></div>
-            <div class="tuile cy" title="Auditeurs vus dans les 45 dernières secondes (route /stats). « — » si la radio ne répond pas à cette route."><span class="l">Auditeurs</span><span class="v" id="tAuditeurs">—</span><span class="s">à l'écoute</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile cy" title="Pistes du répertoire validées, en cache ou non, écartées comprises." data-i18n-attr="title:tuile.antenne.aide"><span class="l" data-i18n="tuile.antenne">À l'antenne</span><span class="v" id="tAntenne">—</span><span class="s" data-i18n="tuile.antenne.s">pistes au répertoire</span></div>
+            <div class="tuile vi" title="Propositions de la communauté en attente de décision du sysop." data-i18n-attr="title:tuile.valider.aide"><span class="l" data-i18n="tuile.valider">À valider</span><span class="v" id="tValider">—</span><span class="s" data-i18n="tuile.valider.s">propositions en file</span></div>
+            <div class="tuile ok" title="Pistes dont le média est présent en cache local : seules celles-ci peuvent passer à l'antenne." data-i18n-attr="title:tuile.cache.aide"><span class="l" data-i18n="tuile.cache">En cache</span><span class="v" id="tCache">—</span><span class="s" data-i18n="tuile.cache.s">prêtes à diffuser</span></div>
+            <div class="tuile att" title="Pistes écartées du tirage (indisponibles). Écartées, jamais supprimées." data-i18n-attr="title:tuile.ecartes.aide"><span class="l" data-i18n="tuile.ecartes">Écartés</span><span class="v" id="tEcartes">—</span><span class="s" data-i18n="tuile.ecartes.s">hors tirage</span></div>
+            <div class="tuile cy" title="Auditeurs vus dans les 45 dernières secondes (route /stats). « — » si la radio ne répond pas à cette route." data-i18n-attr="title:tuile.auditeurs.aide"><span class="l" data-i18n="tuile.auditeurs">Auditeurs</span><span class="v" id="tAuditeurs">—</span><span class="s" data-i18n="tuile.auditeurs.s">à l'écoute</span></div>
         </section>
 
         <section class="grille">
-            <div class="pan"><h3>En lecture</h3>
+            <div class="pan"><h3 data-i18n="pan.lecture">En lecture</h3>
                 <div class="lecture" id="lecture"><div class="vide">—</div></div></div>
-            <div class="pan"><h3>Prochains titres <i>file figée du programmateur</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.avenir">Prochains titres</span> <i data-i18n="pan.avenir.i">file figée du programmateur</i></h3>
                 <ul class="liste" id="avenir"><li class="vide">—</li></ul></div>
-            <div class="pan"><h3>Déjà diffusés <i>journal d'antenne</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.passe">Déjà diffusés</span> <i data-i18n="pan.passe.i">journal d'antenne</i></h3>
                 <ul class="liste" id="passe"><li class="vide">—</li></ul></div>
-            <div class="pan"><h3>Probabilité au prochain tirage</h3>
+            <div class="pan"><h3 data-i18n="pan.probas">Probabilité au prochain tirage</h3>
                 <div id="probas"><div class="vide">—</div></div>
-                <p class="note">Une piste qui vient de passer est à zéro : elle est au repos. Les probabilités sont montrées avant tout réglage — un curseur dont on ne voit pas l'effet se règle à l'aveugle. Barres relatives à la piste la plus probable ; le pourcentage est la part réelle de tirage.</p></div>
+                <p class="note" data-i18n="note.probas">Une piste qui vient de passer est à zéro : elle est au repos. Les probabilités sont montrées avant tout réglage — un curseur dont on ne voit pas l'effet se règle à l'aveugle. Barres relatives à la piste la plus probable ; le pourcentage est la part réelle de tirage.</p></div>
 
-            <div class="pan large"><h3>File de validation <i id="nProps"></i></h3>
-                <div class="tab"><table><thead><tr><th>Piste</th><th>Soutien</th><th>Actions</th></tr></thead><tbody id="bProps"></tbody></table></div>
-                <p class="note">Triée par soutien, pas par date : ce que la communauté demande remonte.</p></div>
+            <div class="pan large"><h3><span data-i18n="pan.props">File de validation</span> <i id="nProps"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.piste">Piste</th><th data-i18n="col.soutien">Soutien</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bProps"></tbody></table></div>
+                <p class="note" data-i18n="note.props">Triée par soutien, pas par date : ce que la communauté demande remonte.</p></div>
 
-            <div class="pan large"><h3>À l'antenne <i id="nPistes"></i><input class="filtre" id="filtre" type="search" placeholder="Filtrer par titre…" aria-label="Filtrer les pistes"></h3>
-                <div class="tab"><table><thead><tr><th>Piste</th><th>État</th><th>Durée</th><th>Tirage</th><th>Soutien</th><th>Actions</th></tr></thead><tbody id="bPistes"></tbody></table></div>
-                <p class="note"><b>Dévalider</b> = « pas maintenant » : retour en file, elle garde ses ♥. <b>Supprimer</b> = « efface » : elle quitte le répertoire et pourra être reproposée. Pour qu'elle ne revienne pas, refusez-la depuis la file.</p></div>
+            <div class="pan large"><h3><span data-i18n="pan.pistes">À l'antenne</span> <i id="nPistes"></i><input class="filtre" id="filtre" type="search" placeholder="Filtrer par titre…" aria-label="Filtrer les pistes" data-i18n-attr="placeholder:filtre.placeholder;aria-label:filtre.aria"></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.piste">Piste</th><th data-i18n="col.etat">État</th><th data-i18n="col.duree">Durée</th><th data-i18n="col.tirage">Tirage</th><th data-i18n="col.soutien">Soutien</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bPistes"></tbody></table></div>
+                <p class="note"><b data-i18n="note.devalider.b">Dévalider</b><span data-i18n="note.devalider"> = « pas maintenant » : retour en file, elle garde ses ♥. </span><b data-i18n="note.supprimer.b">Supprimer</b><span data-i18n="note.supprimer"> = « efface » : elle quitte le répertoire et pourra être reproposée. Pour qu'elle ne revienne pas, refusez-la depuis la file.</span></p></div>
 
-            <div class="pan large"><h3>Titres écartés <i id="nEcartes"></i></h3>
-                <div class="tab"><table><thead><tr><th>Piste</th><th>Raison</th></tr></thead><tbody id="bEcartes"></tbody></table></div>
-                <p class="note">Écartés, jamais supprimés : un titre qui disparaît en silence fait chercher la panne ailleurs.</p></div>
+            <div class="pan large"><h3><span data-i18n="pan.ecartes">Titres écartés</span> <i id="nEcartes"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.piste">Piste</th><th data-i18n="col.raison">Raison</th></tr></thead><tbody id="bEcartes"></tbody></table></div>
+                <p class="note" data-i18n="note.ecartes">Écartés, jamais supprimés : un titre qui disparaît en silence fait chercher la panne ailleurs.</p></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -146,6 +147,7 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/radio';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -174,7 +176,7 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); }
         function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
-        function refus(r) { return r.code === -1 ? 'Démonstration : action inerte.' : (r.corps && r.corps.error) || (r.code ? 'Refusé (HTTP ' + r.code + ')' : 'Radio injoignable'); }
+        function refus(r) { return r.code === -1 ? T("refus.demo", "Démonstration : action inerte.") : (r.corps && r.corps.error) || (r.code ? T("refus.http", "Refusé (HTTP {code})", { code: r.code }) : T("refus.injoignable", "Radio injoignable")); }
 
         function duree(ms) {
             const n = Number(ms);
@@ -229,7 +231,7 @@
             STATS = ok(st) ? st.corps : null;
             const toutKo = trois.every(r => !ok(r));
             $('erreur').hidden = !(toutKo && SESSION_OK);
-            if (toutKo && SESSION_OK) $('erreur').textContent = 'Impossible de lire la radio (service arrêté ou injoignable).';
+            if (toutKo && SESSION_OK) $('erreur').textContent = T("erreur.lecture", "Impossible de lire la radio (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -237,11 +239,11 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!LU) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (CUR && CUR.silence) { etat.className = 'actif att'; etat.textContent = 'SILENCE'; }
-            else if (CUR) { etat.className = 'actif'; etat.textContent = 'À L’ANTENNE'; }
-            else { etat.className = 'actif neutre'; etat.textContent = 'ANTENNE INCONNUE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!LU) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (CUR && CUR.silence) { etat.className = 'actif att'; etat.textContent = T("etat.silence", "SILENCE"); }
+            else if (CUR) { etat.className = 'actif'; etat.textContent = T("etat.antenne", "À L’ANTENNE"); }
+            else { etat.className = 'actif neutre'; etat.textContent = T("etat.inconnue", "ANTENNE INCONNUE"); }
             const m = LU;
             $('tAntenne').textContent = m ? PISTES.length : '—';
             $('tValider').textContent = m ? PROPS.length : '—';
@@ -250,7 +252,7 @@
             $('tAuditeurs').textContent = STATS && STATS.auditeurs != null ? STATS.auditeurs : '—';
             rendLecture(); rendFile('avenir', AVENIR, true); rendFile('passe', PASSE, false);
             rendProbas(); rendPropositions(); rendPlaylist(); rendEcartes();
-            $('maj').textContent = 'Relevé ' + heure(new Date());
+            $('maj').textContent = T("maj", "Relevé {heure}", { heure: heure(new Date()) });
             $('confSuivante').hidden = !(CONFIRM && CONFIRM.genre === 'suivante');
             annoncer();
         }
@@ -258,18 +260,18 @@
         function rendLecture() {
             const z = $('lecture'); z.replaceChildren();
             if (!CUR) { z.appendChild(el('div', 'vide', '—')); return; }
-            if (CUR.silence || !CUR.piste) { z.appendChild(el('div', 'vide', 'Silence — aucune piste prête')); return; }
+            if (CUR.silence || !CUR.piste) { z.appendChild(el('div', 'vide', T("lecture.silence", "Silence — aucune piste prête"))); return; }
             const p = CUR.piste;
             z.appendChild(el('div', 'titre', nomPiste(p)));
             if (p.auteur) z.appendChild(el('div', 'note', p.auteur));
             const total = Number(p.duree_ms), pos = Number(CUR.offset_ms);
-            z.appendChild(el('div', 'note', 'Position ' + duree(pos) + ' / ' + duree(total) + (total > 0 ? '' : ' (durée non connue)')));
+            z.appendChild(el('div', 'note', T("lecture.position", "Position {pos} / {total}", { pos: duree(pos), total: duree(total) }) + (total > 0 ? '' : T("lecture.duree_inconnue", " (durée non connue)"))));
             if (total > 0 && isFinite(pos)) { const b = el('div', 'progres'); const i = el('i'); i.style.width = Math.max(0, Math.min(100, pos / total * 100)) + '%'; b.appendChild(i); z.appendChild(b); }
         }
         function rendFile(id, l, numerote) {
             const z = $(id); z.replaceChildren();
             if (!LU) { z.appendChild(el('li', 'vide', '—')); return; }
-            if (!l.length) { z.appendChild(el('li', 'vide', numerote ? 'File vide' : 'Rien au journal')); return; }
+            if (!l.length) { z.appendChild(el('li', 'vide', numerote ? T("file.vide", "File vide") : T("journal.vide", "Rien au journal"))); return; }
             l.forEach((p, i) => { const li = el('li', '', (numerote ? (i + 1) + '. ' : '') + nomPiste(p)); if (p.auteur) li.appendChild(el('small', '', ' — ' + p.auteur)); z.appendChild(li); });
         }
         function rendProbas() {
@@ -277,7 +279,7 @@
             if (!LU) { z.appendChild(el('div', 'vide', '—')); return; }
             const l = PISTES.filter(p => p.en_cache && !p.ecarte);
             const max = Math.max(0, ...l.map(p => Number(p.proba) || 0));
-            if (!l.length || max <= 0) { z.appendChild(el('div', 'vide', 'Aucune piste jouable : pas de tirage')); return; }
+            if (!l.length || max <= 0) { z.appendChild(el('div', 'vide', T("probas.aucune", "Aucune piste jouable : pas de tirage"))); return; }
             l.slice().sort((a, b) => (Number(b.proba) || 0) - (Number(a.proba) || 0)).forEach(p => {
                 const r = el('div', 'ligne'); r.appendChild(el('span', 'nm', nomPiste(p) + (p.bas ? ' ↓' : ''))); r.appendChild(el('span', 'pc', pourcent(p.proba)));
                 const b = el('div', 'barre'); const i = el('i'); i.style.width = ((Number(p.proba) || 0) / max * 100) + '%'; b.appendChild(i); r.appendChild(b); z.appendChild(r);
@@ -290,11 +292,11 @@
             if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === cle) {
                 const c = el('span', 'conf');
                 if (avecMotif) {
-                    const i = el('input'); i.type = 'text'; i.value = MOTIF; i.placeholder = 'Motif du refus (conservé)'; i.setAttribute('aria-label', 'Motif du refus');
+                    const i = el('input'); i.type = 'text'; i.value = MOTIF; i.placeholder = T("refus.motif.aide", "Motif du refus (conservé)"); i.setAttribute('aria-label', T("refus.motif", "Motif du refus"));
                     i.addEventListener('input', () => { MOTIF = i.value; }); c.appendChild(i);
                 } else c.appendChild(el('span', 'note', libelle + ' ?'));
-                c.appendChild(btn('Confirmer', 'danger', () => { const m = MOTIF; CONFIRM = null; MOTIF = ''; fn(m); }));
-                c.appendChild(btn('Annuler', '', () => { CONFIRM = null; MOTIF = ''; rendre(); }));
+                c.appendChild(btn(T("commun.confirmer", "Confirmer"), 'danger', () => { const m = MOTIF; CONFIRM = null; MOTIF = ''; fn(m); }));
+                c.appendChild(btn(T("commun.annuler", "Annuler"), '', () => { CONFIRM = null; MOTIF = ''; rendre(); }));
                 cell.appendChild(c);
             } else {
                 cell.appendChild(btn(libelle, 'danger', () => { CONFIRM = { genre, cle }; MOTIF = ''; rendre(); }));
@@ -313,26 +315,26 @@
             const tr = el('tr'); tr.appendChild(celluleNom(p));
             tr.appendChild(el('td', '', '♥ ' + (p.coeurs != null ? p.coeurs : '—')));
             const act = el('td', 'act');
-            act.appendChild(btn('✓ Valider', 'bon', () => agir('/propositions/' + p.id + '/valider', undefined, 'Validée — elle entre à l’antenne.')));
-            confirmation(act, 'refus', p.id, '✕ Refuser', m => agir('/propositions/' + p.id + '/refuser', { motif: m }, 'Refusée — la reproposer ne la fera pas revenir.'), true);
-            confirmation(act, 'supprimer', 'p' + p.id, '🗑 Supprimer', () => supprimer(p));
+            act.appendChild(btn(T("bouton.valider", "✓ Valider"), 'bon', () => agir('/propositions/' + p.id + '/valider', undefined, T("msg.validee", "Validée — elle entre à l’antenne."))));
+            confirmation(act, 'refus', p.id, T("bouton.refuser", "✕ Refuser"), m => agir('/propositions/' + p.id + '/refuser', { motif: m }, T("msg.refusee", "Refusée — la reproposer ne la fera pas revenir.")), true);
+            confirmation(act, 'supprimer', 'p' + p.id, T("bouton.supprimer", "🗑 Supprimer"), () => supprimer(p));
             tr.appendChild(act); return tr;
         }
         function rendPropositions() {
             const tb = $('bProps'); tb.replaceChildren();
-            $('nProps').textContent = LU && PROPS.length ? PROPS.length + ' à trancher' : '';
+            $('nProps').textContent = LU && PROPS.length ? T("props.a_trancher", "{n} à trancher", { n: PROPS.length }) : '';
             if (!LU) { messageVide(tb, 3, '—'); return; }
-            if (!PROPS.length) { messageVide(tb, 3, 'Rien à valider'); return; }
+            if (!PROPS.length) { messageVide(tb, 3, T("props.rien", "Rien à valider")); return; }
             const lots = {}, seules = [];
             PROPS.forEach(p => {
                 if (p.lot) {
                     // Le titre de la liste peut manquer : on montre alors son identifiant plutôt qu'une clé technique nue.
-                    if (!lots[p.lot]) lots[p.lot] = { titre: p.lot_titre && p.lot_titre !== p.lot ? p.lot_titre : 'Playlist ' + p.lot.replace(/^ytpl:/, ''), items: [] };
+                    if (!lots[p.lot]) lots[p.lot] = { titre: p.lot_titre && p.lot_titre !== p.lot ? p.lot_titre : T("lot.playlist", "Playlist {id}", { id: p.lot.replace(/^ytpl:/, '') }), items: [] };
                     lots[p.lot].items.push(p);
                 } else seules.push(p);
             });
             Object.keys(lots).forEach(k => {
-                const tr = el('tr', 'lot'); const td = el('td', '', '📃 ' + lots[k].titre + ' — ' + lots[k].items.length + ' à trancher'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr);
+                const tr = el('tr', 'lot'); const td = el('td', '', T("lot.ligne", "📃 {titre} — {n} à trancher", { titre: lots[k].titre, n: lots[k].items.length })); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr);
                 lots[k].items.forEach(p => tb.appendChild(ligneProposition(p)));
             });
             seules.forEach(p => tb.appendChild(ligneProposition(p)));
@@ -342,17 +344,17 @@
             const tb = $('bPistes'); tb.replaceChildren();
             const f = $('filtre').value.trim().toLowerCase();
             const l = PISTES.filter(p => !f || (nomPiste(p) + ' ' + (p.auteur || '')).toLowerCase().includes(f));
-            $('nPistes').textContent = LU ? (f ? l.length + ' / ' : '') + PISTES.length + ' piste' + (PISTES.length > 1 ? 's' : '') : '';
+            $('nPistes').textContent = LU ? (f ? l.length + ' / ' : '') + (PISTES.length > 1 ? T("pistes.n_pl", "{n} pistes", { n: PISTES.length }) : T("pistes.n", "{n} piste", { n: PISTES.length })) : '';
             if (!LU) { messageVide(tb, 6, '—'); return; }
-            if (!l.length) { messageVide(tb, 6, f ? 'Aucune piste ne correspond' : 'Rien à l’antenne'); return; }
+            if (!l.length) { messageVide(tb, 6, f ? T("pistes.aucune", "Aucune piste ne correspond") : T("pistes.rien", "Rien à l’antenne")); return; }
             const aucuneProba = !PISTES.some(p => Number(p.proba) > 0);
             l.forEach(p => {
                 const tr = el('tr'); tr.appendChild(celluleNom(p));
                 const e = el('td');
-                if (p.ecarte) e.appendChild(pastille('hors', (p.raison || 'écarté').toUpperCase()));
-                else if (p.en_cache) e.appendChild(p.id === ENCOURS ? pastille('cy', 'EN LECTURE') : pastille('ok', 'PRÊTE'));
-                else e.appendChild(pastille('att', 'RÉCUPÉRATION…'));
-                if (p.bas) { e.appendChild(document.createTextNode(' ')); e.appendChild(pastille('att', '↓ MOINS SOUVENT')); }
+                if (p.ecarte) e.appendChild(pastille('hors', (p.raison || T("pill.ecarte", "écarté")).toUpperCase()));
+                else if (p.en_cache) e.appendChild(p.id === ENCOURS ? pastille('cy', T("pill.lecture", "EN LECTURE")) : pastille('ok', T("pill.prete", "PRÊTE")));
+                else e.appendChild(pastille('att', T("pill.recup", "RÉCUPÉRATION…")));
+                if (p.bas) { e.appendChild(document.createTextNode(' ')); e.appendChild(pastille('att', T("pill.bas", "↓ MOINS SOUVENT"))); }
                 tr.appendChild(e);
                 tr.appendChild(el('td', '', duree(p.duree_ms)));
                 tr.appendChild(el('td', '', p.en_cache && !p.ecarte && !aucuneProba ? pourcent(p.proba) : '—'));
@@ -360,10 +362,10 @@
                 const act = el('td', 'act');
                 const bas = !!p.bas;
                 // « Moins souvent » : le titre reste à l'antenne mais le tirage le favorise beaucoup moins ; un second clic le remet à son rang.
-                act.appendChild(btn(bas ? '↑ Rang normal' : '↓ Moins souvent', bas ? 'bon' : '', () => agir('/pistes/' + p.id + '/bas', { bas: !bas },
-                    bas ? 'Remise à son rang normal.' : 'Poussée vers le bas : elle passera nettement moins souvent.')));
-                act.appendChild(btn('↩ Dévalider', '', () => agir('/pistes/' + p.id + '/devalider', undefined, 'Renvoyée en file — elle garde ses ♥.')));
-                confirmation(act, 'supprimer', 'a' + p.id, '🗑 Supprimer', () => supprimer(p));
+                act.appendChild(btn(bas ? T("bouton.rang_normal", "↑ Rang normal") : T("bouton.moins_souvent", "↓ Moins souvent"), bas ? 'bon' : '', () => agir('/pistes/' + p.id + '/bas', { bas: !bas },
+                    bas ? T("msg.rang_normal", "Remise à son rang normal.") : T("msg.moins_souvent", "Poussée vers le bas : elle passera nettement moins souvent."))));
+                act.appendChild(btn(T("bouton.devalider", "↩ Dévalider"), '', () => agir('/pistes/' + p.id + '/devalider', undefined, T("msg.devalidee", "Renvoyée en file — elle garde ses ♥."))));
+                confirmation(act, 'supprimer', 'a' + p.id, T("bouton.supprimer", "🗑 Supprimer"), () => supprimer(p));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
@@ -372,8 +374,8 @@
             const l = PISTES.filter(p => p.ecarte);
             $('nEcartes').textContent = LU && l.length ? String(l.length) : '';
             if (!LU) { messageVide(tb, 2, '—'); return; }
-            if (!l.length) { messageVide(tb, 2, 'Aucun'); return; }
-            l.forEach(p => { const tr = el('tr'); tr.appendChild(celluleNom(p)); const r = el('td'); r.appendChild(pastille('hors', (p.raison || 'écarté').toUpperCase())); tr.appendChild(r); tb.appendChild(tr); });
+            if (!l.length) { messageVide(tb, 2, T("ecartes.aucun", "Aucun")); return; }
+            l.forEach(p => { const tr = el('tr'); tr.appendChild(celluleNom(p)); const r = el('td'); r.appendChild(pastille('hors', (p.raison || T("pill.ecarte", "écarté")).toUpperCase())); tr.appendChild(r); tb.appendChild(tr); });
         }
 
         // ----- Actions (mêmes routes, méthodes et corps que l'ancienne page) -----
@@ -386,12 +388,12 @@
             const r = await ecrire('/pistes/' + p.id + '/supprimer');
             if (r.code === -1) { retour(false, refus(r)); rendre(); return; }
             // L'ancienne page annonçait « Supprimée. » sauf 409 ; on n'affirme le succès que sur un 2xx.
-            if (r.code >= 200 && r.code < 300) retour(true, 'Supprimée.'); else retour(false, r.code === 409 ? (r.corps.error || 'Impossible pour l’instant.') : refus(r));
+            if (r.code >= 200 && r.code < 300) retour(true, T("msg.supprimee", "Supprimée.")); else retour(false, r.code === 409 ? (r.corps.error || T("msg.impossible", "Impossible pour l’instant.")) : refus(r));
             charger();
         }
         async function suivante() {
             const r = await ecrire('/suivante');
-            if (r.code === 200) retour(true, 'Titre suivant.'); else retour(false, refus(r));
+            if (r.code === 200) retour(true, T("msg.suivant", "Titre suivant.")); else retour(false, refus(r));
             if (r.code !== -1) charger(); else rendre();
         }
         $('suivante').addEventListener('click', () => { CONFIRM = { genre: 'suivante', cle: 0 }; rendre(); });
@@ -407,7 +409,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("radio"); charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une saisie ou une confirmation ouverte.
         setInterval(() => {
             const a = document.activeElement;
