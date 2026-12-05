@@ -53,7 +53,7 @@ def test_installation_des_quatre_fichiers(tmp_path):
     subprocess.run(["make", "-f", "debian/rules", "override_dh_auto_install", "P=" + str(p), "APK=" + str(apk)],
                    cwd=PAQUET, capture_output=True, text=True, check=True)
     www = p / "usr/share/secubox/www/companion"
-    assert sorted(f.name for f in www.iterdir()) == ["index.html", "qrcode.js", "secubox-companion.apk", "version.json"]
+    assert sorted(f.name for f in www.iterdir()) == ["i18n", "index.html", "qrcode.js", "secubox-companion.apk", "version.json"]
     d = json.loads((www / "version.json").read_text())
     assert d["sha256"] == hashlib.sha256((www / "secubox-companion.apk").read_bytes()).hexdigest()
     assert (p / "usr/share/secubox/menu.d/companion.json").is_file()

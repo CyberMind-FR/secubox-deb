@@ -1,3 +1,9 @@
+secubox-repo (1.5.1-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 10:52:51 +0100
+
 secubox-repo (1.5.0-1~bookworm1) bookworm; urgency=medium
 
   * Le nœud qui héberge apt.secubox.in le consomme maintenant lui-même (ref #2948) : gk2 avait

@@ -1,0 +1,5 @@
+{
+  "maint.init.action": "Initialise the repository",
+  "maint.init": "⚙ Initialise the repository",
+  "evenement.repo_init": "repository initialised"
+}

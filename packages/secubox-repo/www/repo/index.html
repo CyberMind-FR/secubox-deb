@@ -14,7 +14,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Dépôt APT</title>
+    <title data-i18n="titre">SecuBox — Dépôt APT</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -104,36 +105,37 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z" fill="rgba(41,182,246,.14)"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>
-                <div><b>Dépôt APT</b><small id="subline">Ce que la box publie</small></div>
+                <div><b data-i18n="titre.court">Dépôt APT</b><small id="subline" data-i18n="sous_titre">Ce que la box publie</small></div>
             </div>
-            <span class="actif neutre" id="pastille">LECTURE…</span>
-            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="pastille" data-i18n="lecture">LECTURE…</span>
+            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle ; les actions sont inertes</div>
-        <div id="dialogue" role="alertdialog" aria-label="Confirmation" hidden></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle ; les actions sont inertes</div>
+        <div id="dialogue" role="alertdialog" aria-label="Confirmation" data-i18n-attr="aria-label:confirmation.aria" hidden></div>
         <div class="peer-note" id="retour" role="status"></div>
 
         <div class="tuiles">
-            <div class="tuile"><div class="l">Suites publiées</div><div class="v" id="tSuites">—</div><div class="s">avec leur fichier Release</div></div>
-            <div class="tuile"><div class="l">Paquets distincts</div><div class="v" id="tPaq">—</div><div class="s">toutes suites confondues</div></div>
-            <div class="tuile"><div class="l">Fichiers .deb</div><div class="v" id="tDeb">—</div><div class="s" id="tDebS">dans le pool</div></div>
-            <div class="tuile"><div class="l">Taille du pool</div><div class="v" id="tPool">—</div><div class="s">octets publiés</div></div>
-            <div class="tuile"><div class="l">Dernière publication</div><div class="v" id="tPub" style="font-size:1rem">—</div><div class="s" id="tPubS"></div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.suites">Suites publiées</div><div class="v" id="tSuites">—</div><div class="s" data-i18n="tuile.suites.sous">avec leur fichier Release</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.paquets">Paquets distincts</div><div class="v" id="tPaq">—</div><div class="s" data-i18n="tuile.paquets.sous">toutes suites confondues</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.deb">Fichiers .deb</div><div class="v" id="tDeb">—</div><div class="s" id="tDebS" data-i18n="tuile.deb.sous">dans le pool</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.pool">Taille du pool</div><div class="v" id="tPool">—</div><div class="s" data-i18n="tuile.pool.sous">octets publiés</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.publication">Dernière publication</div><div class="v" id="tPub" style="font-size:1rem">—</div><div class="s" id="tPubS"></div></div>
         </div>
 
-        <div class="pan"><h3>Suites <i id="racine"></i></h3><div class="tw" id="suites"><div class="vide">Chargement…</div></div></div>
+        <div class="pan"><h3><span data-i18n="suites.titre">Suites</span> <i id="racine"></i></h3><div class="tw" id="suites"><div class="vide" data-i18n="chargement">Chargement…</div></div></div>
         <div class="grille g2">
-            <div class="pan"><h3>Paquets ajoutés récemment</h3><div id="recents"><div class="vide">—</div></div></div>
-            <div class="pan"><h3>Journal du dépôt <i id="histNote"></i></h3><div id="histo"><div class="vide">—</div></div></div>
+            <div class="pan"><h3 data-i18n="recents.titre">Paquets ajoutés récemment</h3><div id="recents"><div class="vide">—</div></div></div>
+            <div class="pan"><h3><span data-i18n="journal.titre">Journal du dépôt</span> <i id="histNote"></i></h3><div id="histo"><div class="vide">—</div></div></div>
         </div>
-        <div class="pan"><h3>Maintenance <i>réservée à l’administrateur · chaque action demande confirmation</i></h3>
-            <div class="maint"><button class="btn danger sm" id="btnInit">⚙ Initialiser le dépôt</button><button class="btn danger sm" id="btnGpg">🔑 Générer la clé de signature GPG</button></div>
-            <div class="peer-note">Ces actions n’ont de sens que sur un dépôt neuf : sur un dépôt en service, elles peuvent remplacer sa configuration ou sa clé de signature.</div>
+        <div class="pan"><h3><span data-i18n="maint.titre">Maintenance</span> <i data-i18n="maint.note">réservée à l’administrateur · chaque action demande confirmation</i></h3>
+            <div class="maint"><button class="btn danger sm" id="btnInit" data-i18n="maint.init">⚙ Initialiser le dépôt</button><button class="btn danger sm" id="btnGpg" data-i18n="maint.gpg">🔑 Générer la clé de signature GPG</button></div>
+            <div class="peer-note" data-i18n="maint.avertissement">Ces actions n’ont de sens que sur un dépôt neuf : sur un dépôt en service, elles peuvent remplacer sa configuration ou sa clé de signature.</div>
         </div>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const API = '/api/v1/repo';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
@@ -141,7 +143,7 @@
         function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
         const fmt = n => (n == null ? '—' : Number(n).toLocaleString('fr-FR'));
         function octets(b) { if (b == null) return '—'; b = Number(b) || 0; const u = ['o', 'Ko', 'Mo', 'Go', 'To']; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return (i ? (b < 10 ? b.toFixed(1) : b.toFixed(0)) : b).toString().replace('.', ',') + ' ' + u[i]; }
-        function age(t) { if (t == null) return '—'; const s = Math.max(0, Date.now() / 1000 - t); if (s < 90) return 'à l’instant'; if (s < 3600) return Math.floor(s / 60) + ' min'; if (s < 86400) return Math.floor(s / 3600) + ' h'; return Math.floor(s / 86400) + ' j'; }
+        function age(t) { if (t == null) return '—'; const s = Math.max(0, Date.now() / 1000 - t); if (s < 90) return T("age.instant", "à l’instant"); if (s < 3600) return T("age.min", "{n} min", {n: Math.floor(s / 60)}); if (s < 86400) return T("age.h", "{n} h", {n: Math.floor(s / 3600)}); return T("age.j", "{n} j", {n: Math.floor(s / 86400)}); }
         function vide(e, msg) { e.replaceChildren(); e.append(el('div', 'vide', msg)); }
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         let sessionRequise = false;
@@ -153,7 +155,7 @@
                 const r = await fetch(API + chemin, { method: methode || 'GET', headers: h, credentials: 'same-origin', cache: 'no-store' });
                 if (r.status === 401) { sessionRequise = true; return { _session: true }; }
                 let j = null; try { j = await r.json(); } catch (e) { /* pas de JSON */ }
-                if (!r.ok) return { _erreur: (j && (j.detail || j.error)) || ('erreur ' + r.status) };
+                if (!r.ok) return { _erreur: (j && (j.detail || j.error)) || (T("erreur.http", "erreur {n}", {n: r.status})) };
                 return j;
             } catch (e) { return { _erreur: e.message }; }
         }
@@ -162,22 +164,22 @@
             const ok = d && !d._session && !d._erreur && d.disponible !== false;
             const pa = $('pastille');
             if (!ok) {
-                pa.textContent = d && d._session ? 'SESSION REQUISE' : 'DÉPÔT ILLISIBLE'; pa.className = 'actif hors';
+                pa.textContent = d && d._session ? T("etat.session", "SESSION REQUISE") : T("etat.illisible", "DÉPÔT ILLISIBLE"); pa.className = 'actif hors';
                 ['tSuites', 'tPaq', 'tDeb', 'tPool', 'tPub'].forEach(i => $(i).textContent = '—');
-                vide($('suites'), d && d._session ? 'Session requise : connectez-vous.' : 'L’arborescence publiée est illisible ou absente sur cette box.'); hauteur(); return;
+                vide($('suites'), d && d._session ? T("session.connectez", "Session requise : connectez-vous.") : T("suites.illisible", "L’arborescence publiée est illisible ou absente sur cette box.")); hauteur(); return;
             }
             const S = d.suites || [];
-            pa.textContent = S.length + ' SUITE' + (S.length > 1 ? 'S' : '') + ' PUBLIÉE' + (S.length > 1 ? 'S' : ''); pa.className = 'actif';
+            pa.textContent = S.length > 1 ? T("etat.suites.n", "{n} SUITES PUBLIÉES", {n: S.length}) : T("etat.suites.un", "{n} SUITE PUBLIÉE", {n: S.length}); pa.className = 'actif';
             $('tSuites').textContent = fmt(S.length); $('tPaq').textContent = fmt(d.paquets_uniques);
-            $('tDeb').textContent = d.pool ? fmt(d.pool.paquets_deb) : '—'; $('tDebS').textContent = d.pool && d.pool.partiel ? 'mesure partielle' : 'dans le pool';
+            $('tDeb').textContent = d.pool ? fmt(d.pool.paquets_deb) : '—'; $('tDebS').textContent = d.pool && d.pool.partiel ? T("tuile.deb.partiel", "mesure partielle") : T("tuile.deb.sous", "dans le pool");
             $('tPool').textContent = d.pool ? octets(d.pool.octets) : '—';
             $('tPub').textContent = d.derniere_publication ? String(d.derniere_publication).replace(/^\w+, /, '').replace(/ UTC$/, '') : '—'; $('tPubS').textContent = d.derniere_publication ? 'UTC' : '';
             $('racine').textContent = d.racine || '';
             const z = $('suites'); z.replaceChildren();
-            if (!S.length) { vide(z, 'Aucune suite publiée.'); }
+            if (!S.length) { vide(z, T("suites.vide", "Aucune suite publiée.")); }
             else {
                 const t = el('table', 't'), th = el('tr');
-                ['Suite', 'Version', 'Architectures · entrées', 'Paquets distincts', 'Composants', 'Publiée'].forEach(x => th.append(el('th', null, x))); t.append(th);
+                [T("col.suite", "Suite"), T("col.version", "Version"), T("col.archis", "Architectures · entrées"), T("tuile.paquets", "Paquets distincts"), T("col.composants", "Composants"), T("col.publiee", "Publiée")].forEach(x => th.append(el('th', null, x))); t.append(th);
                 for (const s of S) {
                     const r = el('tr');
                     r.append(el('td', null, s.nom), el('td', null, s.version || '—'), el('td', null, (s.architectures || []).map(a => a + ' : ' + (s.paquets && s.paquets[a] != null ? fmt(s.paquets[a]) : '—')).join(' · ') || '—'),
@@ -186,47 +188,47 @@
                 }
                 z.append(t);
             }
-            $('subline').textContent = ((S.find(s => s.nom === 'trixie') || S[0] || {}).nom || 'dépôt') + ' · ' + fmt(d.paquets_uniques) + ' paquets distincts';
+            $('subline').textContent = T("sous_titre.suite", "{suite} · {n} paquets distincts", {suite: (S.find(s => s.nom === 'trixie') || S[0] || {}).nom || T("depot", "dépôt"), n: fmt(d.paquets_uniques)});
             hauteur();
         }
         function rendreRecents(d) {
             const z = $('recents'); z.replaceChildren();
             const L = d && Array.isArray(d.packages) ? d.packages : null;
-            if (!L) { vide(z, d && d._session ? 'Session requise.' : 'Liste illisible.'); return; }
-            if (!L.length) { vide(z, 'Aucun paquet.'); return; }
+            if (!L) { vide(z, d && d._session ? T("session.requise", "Session requise.") : T("recents.illisible", "Liste illisible.")); return; }
+            if (!L.length) { vide(z, T("recents.vide", "Aucun paquet.")); return; }
             for (const p of L.slice(0, 10)) { const r = el('div', 'rec'); const n = el('span', null, p.name); n.title = p.name; r.append(n, el('b', null, p.size_human || octets(p.size)), el('b', null, p.modified ? age(Date.parse(p.modified) / 1000) : '—')); z.append(r); }
         }
         function rendreHisto(d) {
             const z = $('histo'); z.replaceChildren();
             const L = d && Array.isArray(d.events) ? d.events : null;
-            $('histNote').textContent = L ? fmt(d.total) + ' au total' : '';
-            if (!L) { vide(z, d && d._session ? 'Session requise.' : 'Journal illisible.'); return; }
-            if (!L.length) { vide(z, 'Aucun événement enregistré.'); return; }
-            for (const e of L.slice(-10).reverse()) { const r = el('div', 'rec'); r.append(el('span', null, String(e.event || '').replace(/_/g, ' ') + (e.details && e.details.user ? ' · ' + e.details.user : '')), el('b', null, e.timestamp ? age(Date.parse(e.timestamp) / 1000) : '—'), el('b', null, '')); z.append(r); }
+            $('histNote').textContent = L ? T("journal.total", "{n} au total", {n: fmt(d.total)}) : '';
+            if (!L) { vide(z, d && d._session ? T("session.requise", "Session requise.") : T("journal.illisible", "Journal illisible.")); return; }
+            if (!L.length) { vide(z, T("journal.vide", "Aucun événement enregistré.")); return; }
+            for (const e of L.slice(-10).reverse()) { const r = el('div', 'rec'); r.append(el('span', null, (e.event ? T("evenement." + e.event, String(e.event).replace(/_/g, ' ')) : '') + (e.details && e.details.user ? ' · ' + e.details.user : '')), el('b', null, e.timestamp ? age(Date.parse(e.timestamp) / 1000) : '—'), el('b', null, '')); z.append(r); }
         }
 
         function confirmer(message) {
             return new Promise(resolve => {
                 const z = $('dialogue'); z.replaceChildren(); z.className = 'grave';
                 const m = el('span', null, message); m.style.whiteSpace = 'pre-line';
-                const oui = el('button', 'btn danger', 'Confirmer'), non = el('button', 'btn', 'Annuler'); oui.type = non.type = 'button';
+                const oui = el('button', 'btn danger', T("confirmer", "Confirmer")), non = el('button', 'btn', T("annuler", "Annuler")); oui.type = non.type = 'button';
                 const fin = v => { z.hidden = true; z.replaceChildren(); hauteur(); resolve(v); };
                 oui.addEventListener('click', () => fin(true)); non.addEventListener('click', () => fin(false));
                 z.append(m, oui, non); z.hidden = false; hauteur(); non.focus();
             });
         }
         async function maintenance(chemin, libelle, avertissement) {
-            if (!await confirmer(libelle + ' ?\n\n' + avertissement)) return;
+            if (!await confirmer(T("maint.question", "{action} ?", {action: libelle}) + '\n\n' + avertissement)) return;
             $('retour').textContent = libelle + '…';
             const r = await appeler(chemin, 'POST');
-            if (r && r._session) $('retour').textContent = 'Session d’administrateur requise.';
+            if (r && r._session) $('retour').textContent = T("session.admin", "Session d’administrateur requise.");
             else if (r && r._erreur) $('retour').textContent = '❌ ' + r._erreur;
-            else if (r && r.success === false) $('retour').textContent = '❌ ' + (r.error || r.message || 'échec');
-            else { $('retour').textContent = '✅ ' + libelle + ' : terminé.'; charger(); }
+            else if (r && r.success === false) $('retour').textContent = '❌ ' + (r.error || r.message || T("echec", "échec"));
+            else { $('retour').textContent = '✅ ' + T("maint.termine", "{action} : terminé.", {action: libelle}); charger(); }
             hauteur();
         }
-        $('btnInit').addEventListener('click', () => maintenance('/init', 'Initialiser le dépôt', 'La configuration du dépôt est (ré)écrite. Sur un dépôt en service, cela peut remplacer ses réglages de distributions.'));
-        $('btnGpg').addEventListener('click', () => maintenance('/gpg/setup', 'Générer la clé de signature GPG', 'Une nouvelle clé de signature est créée. Sur un dépôt en service, les clients qui font confiance à l’ancienne clé ne vérifieront plus ses paquets.'));
+        $('btnInit').addEventListener('click', () => maintenance('/init', T("maint.init.action", "Initialiser le dépôt"), T("maint.init.avert", "La configuration du dépôt est (ré)écrite. Sur un dépôt en service, cela peut remplacer ses réglages de distributions.")));
+        $('btnGpg').addEventListener('click', () => maintenance('/gpg/setup', T("maint.gpg.action", "Générer la clé de signature GPG"), T("maint.gpg.avert", "Une nouvelle clé de signature est créée. Sur un dépôt en service, les clients qui font confiance à l’ancienne clé ne vérifieront plus ses paquets.")));
 
         async function charger() {
             sessionRequise = false;
@@ -244,7 +246,7 @@
 
         function demo(c, methode) {
             const r = d => Promise.resolve(d), e = c.split('?')[0];
-            if (methode === 'POST') return r({ _erreur: 'démonstration : action inerte' });
+            if (methode === 'POST') return r({ _erreur: T("demo.inerte", "démonstration : action inerte") });
             if (e === '/publie') return r({ disponible: true, racine: '/srv/depot-exemple', paquets_uniques: 188, derniere_publication: 'Mon, 12 Oct 2026 08:34:59 UTC', pool: { octets: 7.8e8, paquets_deb: 465, partiel: false }, suites: [
                 { nom: 'trixie', version: '13', date: 'Mon, 12 Oct 2026 08:34:59 UTC', architectures: ['arm64', 'amd64'], composants: ['main', 'contrib'], paquets: { arm64: 173, amd64: 173 }, uniques: 173 },
                 { nom: 'bookworm', version: '12', date: 'Sat, 03 Oct 2026 09:00:00 UTC', architectures: ['arm64', 'amd64'], composants: ['main'], paquets: { arm64: 218, amd64: null }, uniques: 218 },
@@ -254,8 +256,7 @@
             return r(null);
         }
         if (DEMO) $('demo').hidden = false;
-        charger();
-        setInterval(charger, 60000);
+        (async () => { if (window.sbxI18n) { try { await window.sbxI18n.charger("repo"); } catch (e) { /* page en français */ } } charger(); setInterval(charger, 60000); })();
     </script>
 </body>
 </html>

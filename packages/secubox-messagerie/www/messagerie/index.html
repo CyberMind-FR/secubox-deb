@@ -19,7 +19,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Messagerie</title>
+    <title data-i18n="titre">SecuBox — Messagerie</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -98,43 +99,43 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10H9.5L5 19.5v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>
-                <div><h1>Messagerie</h1><small>Mur public, messages privés, chat de la radio et commentaires des Billets</small></div>
+                <div><h1 data-i18n="tete.titre">Messagerie</h1><small data-i18n="tete.sous">Mur public, messages privés, chat de la radio et commentaires des Billets</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="etat.chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre de messages actuellement visibles sur le mur public : messages de la box, chat de la radio, commentaires des Billets et activité de la communauté."><span class="l">Mur public</span><span class="v" id="tMur">—</span><span class="s">messages visibles</span></div>
-            <div class="tuile vi" title="Messages privés que vous avez reçus ou envoyés, y compris les messages privés repris du BBS. Il faut une identité (SBX OS ou visiteur) pour en avoir."><span class="l">Privés</span><span class="v" id="tPrives">—</span><span class="s">reçus et envoyés</span></div>
-            <div class="tuile ok" id="cQui" title="Qui écrit : une personne SBX OS (la session signe le message), l’exploitant système (signé « modération »), un visiteur (cookie, pseudo libre, publié d’emblée puis modéré) ou personne encore (anonyme)."><span class="l">Vous écrivez comme</span><span class="v long" id="tQui">—</span><span class="s" id="sQui">identité</span></div>
-            <div class="tuile cy" title="Heure du message le plus récent affiché sur le mur public."><span class="l">Dernier message</span><span class="v long" id="tDernier">—</span><span class="s">sur le mur</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile cy" data-i18n-attr="title:tuile.mur.aide" title="Nombre de messages actuellement visibles sur le mur public : messages de la box, chat de la radio, commentaires des Billets et activité de la communauté."><span class="l" data-i18n="tuile.mur">Mur public</span><span class="v" id="tMur">—</span><span class="s" data-i18n="tuile.mur.s">messages visibles</span></div>
+            <div class="tuile vi" data-i18n-attr="title:tuile.prives.aide" title="Messages privés que vous avez reçus ou envoyés, y compris les messages privés repris du BBS. Il faut une identité (SBX OS ou visiteur) pour en avoir."><span class="l" data-i18n="tuile.prives">Privés</span><span class="v" id="tPrives">—</span><span class="s" data-i18n="tuile.prives.s">reçus et envoyés</span></div>
+            <div class="tuile ok" id="cQui" data-i18n-attr="title:tuile.qui.aide" title="Qui écrit : une personne SBX OS (la session signe le message), l’exploitant système (signé « modération »), un visiteur (cookie, pseudo libre, publié d’emblée puis modéré) ou personne encore (anonyme)."><span class="l" data-i18n="tuile.qui">Vous écrivez comme</span><span class="v long" id="tQui">—</span><span class="s" id="sQui">identité</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.dernier.aide" title="Heure du message le plus récent affiché sur le mur public."><span class="l" data-i18n="tuile.dernier">Dernier message</span><span class="v long" id="tDernier">—</span><span class="s" data-i18n="tuile.dernier.s">sur le mur</span></div>
         </section>
 
-        <div class="pan"><h3>Fil de discussion <i id="nFil"></i></h3>
-            <div class="onglets" role="tablist" aria-label="Fil">
-                <button role="tab" id="o-mur" type="button" aria-selected="true">Mur public<span class="c" id="c-mur"></span></button>
-                <button role="tab" id="o-prives" type="button" aria-selected="false">Privés<span class="c" id="c-prives"></span></button>
+        <div class="pan"><h3><span data-i18n="fil.titre">Fil de discussion</span> <i id="nFil"></i></h3>
+            <div class="onglets" role="tablist" aria-label="Fil" data-i18n-attr="aria-label:fil.aria">
+                <button role="tab" id="o-mur" type="button" aria-selected="true"><span data-i18n="onglet.mur">Mur public</span><span class="c" id="c-mur"></span></button>
+                <button role="tab" id="o-prives" type="button" aria-selected="false"><span data-i18n="onglet.prives">Privés</span><span class="c" id="c-prives"></span></button>
             </div>
             <div class="fil" id="fil" role="log" aria-live="polite"></div>
             <form id="f" autocomplete="off">
                 <div class="rep" id="rep" hidden><span id="rep-t"></span>
-                    <select id="rep-v" aria-label="Visibilité de la réponse"><option value="public">publiquement</option><option value="prive">en privé</option></select>
-                    <button class="btn sm" type="button" id="rep-x" aria-label="Annuler la réponse">✕ Annuler</button></div>
+                    <select id="rep-v" aria-label="Visibilité de la réponse" data-i18n-attr="aria-label:rep.visibilite"><option value="public" data-i18n="rep.public">publiquement</option><option value="prive" data-i18n="rep.prive">en privé</option></select>
+                    <button class="btn sm" type="button" id="rep-x" aria-label="Annuler la réponse" data-i18n-attr="aria-label:rep.annuler.aria" data-i18n="rep.annuler">✕ Annuler</button></div>
                 <div class="ligne" id="l-haut">
-                    <input id="pseudo" maxlength="32" placeholder="Votre pseudo" aria-label="Votre pseudo">
-                    <select id="dest" aria-label="Destinataire"><option value="">À tous (mur public)</option></select>
+                    <input id="pseudo" maxlength="32" placeholder="Votre pseudo" aria-label="Votre pseudo" data-i18n-attr="placeholder:pseudo;aria-label:pseudo">
+                    <select id="dest" aria-label="Destinataire" data-i18n-attr="aria-label:dest"><option value="" data-i18n="dest.tous">À tous (mur public)</option></select>
                 </div>
                 <div class="ligne">
-                    <textarea id="corps" maxlength="2000" placeholder="Écrire un message…" aria-label="Message"></textarea>
-                    <button class="btn prim" id="envoi" type="submit">Envoyer</button>
+                    <textarea id="corps" maxlength="2000" placeholder="Écrire un message…" aria-label="Message" data-i18n-attr="placeholder:corps;aria-label:corps.aria"></textarea>
+                    <button class="btn prim" id="envoi" type="submit" data-i18n="envoyer">Envoyer</button>
                 </div>
                 <div class="retour" id="retour" role="status"></div>
             </form>
-            <p class="note">Répondre à la radio ou à un billet publie À LA SOURCE (chat de la radio, commentaire du billet). Entrée envoie, Maj+Entrée saute une ligne.</p>
+            <p class="note" data-i18n="note">Répondre à la radio ou à un billet publie À LA SOURCE (chat de la radio, commentaire du billet). Entrée envoie, Maj+Entrée saute une ligne.</p>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -146,6 +147,7 @@
         // Carte du Hall (cadre) ou ?embed=1 : sans menu. Page ouverte seule : agrandie, avec menu.
         if (Q.get('embed') || DANS_HALL) document.body.classList.add('emb');
         if (Q.get('mega') === '1' || !DANS_HALL) document.body.classList.add('mega');
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const API = '/api/v1/messagerie';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -189,8 +191,8 @@
             $('tMur').textContent = ok ? FIL.length : '—';
             $('tPrives').textContent = ok ? PRIVES.length : '—';
             const q = $('tQui');
-            q.textContent = !ok ? '—' : moi.type === 'sbx' ? (moi.pseudo || 'SBX OS') : moi.type === 'systeme' ? 'Modération (système)' : moi.type === 'visiteur' ? 'Visiteur' : 'Visiteur (anonyme)';
-            $('sQui').textContent = !ok ? 'identité' : moi.type === 'sbx' || moi.type === 'systeme' ? (moi.moderateur ? 'SBX OS · modération' : 'SBX OS') : 'publié aussitôt, modéré ensuite';
+            q.textContent = !ok ? '—' : moi.type === 'sbx' ? (moi.pseudo || 'SBX OS') : moi.type === 'systeme' ? T("qui.systeme", "Modération (système)") : moi.type === 'visiteur' ? T("qui.visiteur", "Visiteur") : T("qui.anonyme", "Visiteur (anonyme)");
+            $('sQui').textContent = !ok ? T("qui.identite", "identité") : moi.type === 'sbx' || moi.type === 'systeme' ? (moi.moderateur ? T("qui.moderation", "SBX OS · modération") : 'SBX OS') : T("qui.publie", "publié aussitôt, modéré ensuite");
             const dern = ok && FIL.length ? Math.max.apply(null, FIL.map(m => m.cree_le || 0)) : 0;
             $('tDernier').textContent = dern ? quand(dern) : '—';
         }
@@ -199,10 +201,10 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const e = $('etat');
-            if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = 'SESSION REQUISE'; }
-            else if (HORS) { e.className = 'actif hors'; e.textContent = 'HORS LIGNE'; }
-            else if (!CHARGE) { e.className = 'actif neutre'; e.textContent = 'Chargement…'; }
-            else { e.className = 'actif'; e.textContent = DEMO ? 'DÉMONSTRATION' : 'EN LIGNE'; }
+            if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (HORS) { e.className = 'actif hors'; e.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (!CHARGE) { e.className = 'actif neutre'; e.textContent = T("etat.chargement", "Chargement…"); }
+            else { e.className = 'actif'; e.textContent = DEMO ? T("etat.demo", "DÉMONSTRATION") : T("etat.en_ligne", "EN LIGNE"); }
             const sbx = moi.type === 'sbx' || moi.type === 'systeme';
             $('pseudo').hidden = sbx;
         }
@@ -210,20 +212,20 @@
         function actionsMsg(m) {
             const a = el('div', 'a');
             if (CONFIRM === m.id) {
-                a.append(el('span', 'note', m.de_moi ? 'Retirer votre message ?' : 'Retirer ce message (modération) ?'));
-                const oui = el('button', 'btn sm danger', 'Confirmer'); oui.type = 'button'; oui.addEventListener('click', () => { CONFIRM = null; retire(m); });
-                const non = el('button', 'btn sm', 'Annuler'); non.type = 'button'; non.addEventListener('click', () => { CONFIRM = null; dernier = ''; peint(listeCourante()); });
+                a.append(el('span', 'note', m.de_moi ? T("confirm.mien", "Retirer votre message ?") : T("confirm.moderer", "Retirer ce message (modération) ?")));
+                const oui = el('button', 'btn sm danger', T("confirmer", "Confirmer")); oui.type = 'button'; oui.addEventListener('click', () => { CONFIRM = null; retire(m); });
+                const non = el('button', 'btn sm', T("annuler", "Annuler")); non.type = 'button'; non.addEventListener('click', () => { CONFIRM = null; dernier = ''; peint(listeCourante()); });
                 a.append(oui, non);
                 return a;
             }
             if (!m.de_moi) {
-                const r = el('button', 'btn sm', 'Répondre'); r.type = 'button'; r.addEventListener('click', () => repondre(m, m.prive ? 'prive' : 'public')); a.append(r);
+                const r = el('button', 'btn sm', T("repondre", "Répondre")); r.type = 'button'; r.addEventListener('click', () => repondre(m, m.prive ? 'prive' : 'public')); a.append(r);
                 if (!m.prive && m.source === 'local') {
-                    const rp = el('button', 'btn sm', 'En privé'); rp.type = 'button'; rp.addEventListener('click', () => repondre(m, 'prive')); a.append(rp);
+                    const rp = el('button', 'btn sm', T("en_prive", "En privé")); rp.type = 'button'; rp.addEventListener('click', () => repondre(m, 'prive')); a.append(rp);
                 }
             }
             if (m.source === 'local' && (m.de_moi || moi.moderateur)) {
-                const x = el('button', 'btn sm danger', m.de_moi ? 'Retirer' : 'Modérer'); x.type = 'button';
+                const x = el('button', 'btn sm danger', m.de_moi ? T("retirer", "Retirer") : T("moderer", "Modérer")); x.type = 'button';
                 x.addEventListener('click', () => { CONFIRM = m.id; dernier = ''; peint(listeCourante()); }); a.append(x);
             }
             return a;
@@ -235,10 +237,10 @@
             const fil = $('fil'), bas = fil.scrollHeight - fil.scrollTop - fil.clientHeight < 40;
             const index = {}; liste.forEach(m => { index[m.id] = m; });
             fil.replaceChildren();
-            $('nFil').textContent = liste.length ? liste.length + ' message' + (liste.length > 1 ? 's' : '') : '';
+            $('nFil').textContent = liste.length ? (liste.length > 1 ? T("fil.n", "{n} messages", { n: liste.length }) : T("fil.n1", "{n} message", { n: liste.length })) : '';
             if (!liste.length) {
-                const msg = !SESSION_OK || HORS || !CHARGE ? '—' : vue === 'mur' ? 'Le mur est vide : écrivez le premier message.'
-                    : (moi.type === 'anonyme' ? 'Vos messages privés apparaîtront ici après votre premier message.' : 'Aucun message privé.');
+                const msg = !SESSION_OK || HORS || !CHARGE ? '—' : vue === 'mur' ? T("vide.mur", "Le mur est vide : écrivez le premier message.")
+                    : (moi.type === 'anonyme' ? T("vide.prives.anonyme", "Vos messages privés apparaîtront ici après votre premier message.") : T("vide.prives", "Aucun message privé."));
                 fil.append(el('div', 'vide', msg));
                 annoncer();
                 return;
@@ -250,22 +252,22 @@
                 if (m.source === 'radio') t.append(el('span', 'v', 'radio'));
                 else if (m.source === 'billets') {
                     t.append(el('span', 'v', 'billets'));
-                    const a = el('a', null, 'sur « ' + m.sujet + ' »');
+                    const a = el('a', null, T("sur_billet", "sur « {sujet} »", { sujet: m.sujet }));
                     a.href = 'https://' + location.hostname.replace(/^hall\./, 'billets.') + '/b/' + encodeURIComponent(m.billet) + '#comments';
                     a.target = '_blank'; a.rel = 'noopener'; t.append(a);
                 }
                 else if (m.source === 'bbs') t.append(el('span', 'v', 'BBS'));
                 // ACTIVITÉ SBX OS (#1560, P4) : un geste, pas un message — pas de réponse.
-                else if (m.source === 'activite') t.append(el('span', 'v', m.communaute ? '✦ ' + m.communaute : '✦ activité'));
-                else if (m.auteur_type === 'visiteur') t.append(el('span', 'v', 'visiteur'));
-                if (m.prive) t.append(el('span', null, '→ ' + (m.de_moi ? (m.dest_pseudo || '?') : 'vous')));
+                else if (m.source === 'activite') t.append(el('span', 'v', m.communaute ? '✦ ' + m.communaute : '✦ ' + T("activite", "activité")));
+                else if (m.auteur_type === 'visiteur') t.append(el('span', 'v', T("visiteur", "visiteur")));
+                if (m.prive) t.append(el('span', null, '→ ' + (m.de_moi ? (m.dest_pseudo || '?') : T("vous", "vous"))));
                 t.append(el('span', 'd', quand(m.cree_le)));
                 b.append(t);
                 if (m.parent && index[m.parent]) b.append(el('div', 'cit', '↳ ' + index[m.parent].pseudo + ' : ' + index[m.parent].corps));
-                b.append(el('div', 'corps' + (m.supprime ? ' sup' : ''), m.supprime ? 'message retiré' : m.corps));
+                b.append(el('div', 'corps' + (m.supprime ? ' sup' : ''), m.supprime ? T("msg.retire", "message retiré") : m.corps));
                 // Lien de l'activité : chemin INTERNE seulement (« / » puis pas « // »).
                 if (m.source === 'activite' && /^\/(?!\/)/.test(m.lien || '')) {
-                    const a = el('a', 'v', 'ouvrir ↗'); a.href = m.lien; a.target = '_top'; b.append(a);
+                    const a = el('a', 'v', T("ouvrir", "ouvrir ↗")); a.href = m.lien; a.target = '_top'; b.append(a);
                 }
                 if (!m.supprime) { const a = actionsMsg(m); if (a.childNodes.length) b.append(a); }
                 fil.append(b);
@@ -280,7 +282,7 @@
             $('c-prives').textContent = CHARGE && !HORS && SESSION_OK && PRIVES.length ? PRIVES.length : '';
             const sig = vue + JSON.stringify(listeCourante().map(m => [m.id, m.supprime])) + moi.type + (CONFIRM || '') + CHARGE + HORS + SESSION_OK;
             if (sig !== dernier) { dernier = sig; peint(listeCourante()); }
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", { h: new Date().toLocaleTimeString('fr-FR') });
             annoncer();
         }
 
@@ -295,16 +297,16 @@
             } catch (e) {
                 CHARGE = true;
                 if (e && (e.statut === 401 || e.statut === 403)) { SESSION_OK = false; HORS = false; $('erreur').hidden = true; }
-                else { HORS = true; $('erreur').hidden = false; $('erreur').textContent = 'Messagerie injoignable pour le moment.'; retour('Messagerie injoignable pour le moment.', true); }
+                else { HORS = true; $('erreur').hidden = false; $('erreur').textContent = T("injoignable", "Messagerie injoignable pour le moment."); retour(T("injoignable", "Messagerie injoignable pour le moment."), true); }
             }
             rendre();
         }
 
         async function annuaire() {
-            if (DEMO) { for (const p of [{ pseudo: 'Alex Exemple', ref: 'demo-alex' }, { pseudo: 'Sam Test', ref: 'demo-sam' }]) { const o = el('option', null, 'À ' + p.pseudo + ' (privé)'); o.value = p.ref; $('dest').append(o); } return; }
+            if (DEMO) { for (const p of [{ pseudo: 'Alex Exemple', ref: 'demo-alex' }, { pseudo: 'Sam Test', ref: 'demo-sam' }]) { const o = el('option', null, T("dest.prive", "À {pseudo} (privé)", { pseudo: p.pseudo })); o.value = p.ref; $('dest').append(o); } return; }
             try {
                 const d = await jget('/annuaire');
-                for (const p of d.personnes) { const o = el('option', null, 'À ' + p.pseudo + ' (privé)'); o.value = p.ref; $('dest').append(o); }
+                for (const p of d.personnes) { const o = el('option', null, T("dest.prive", "À {pseudo} (privé)", { pseudo: p.pseudo })); o.value = p.ref; $('dest').append(o); }
             } catch (e) { /* annuaire facultatif */ }
         }
 
@@ -316,7 +318,7 @@
 
         function repondre(m, vis) {
             reponse = m;
-            $('rep-t').textContent = 'Réponse à ' + m.pseudo + ' : « ' + m.corps.slice(0, 60) + ' »';
+            $('rep-t').textContent = T("rep.a", "Réponse à {pseudo} : « {extrait} »", { pseudo: m.pseudo, extrait: m.corps.slice(0, 60) });
             $('rep-v').value = vis;
             // radio et Billets sont publics : on y répond publiquement, À LA SOURCE
             $('rep-v').hidden = m.source === 'radio' || m.source === 'billets' || m.source === 'activite';
@@ -328,7 +330,7 @@
         async function envoie(ev) {
             ev.preventDefault();
             const corps = $('corps').value.trim(); if (!corps) return;
-            if (DEMO) { retour('Démonstration : action inerte, rien n’est publié.', false); return; }
+            if (DEMO) { retour(T("demo.inerte_envoi", "Démonstration : action inerte, rien n’est publié."), false); return; }
             const b = { corps };
             if (!$('pseudo').hidden) { b.pseudo = $('pseudo').value.trim(); memo.set('sbx.messagerie.pseudo', b.pseudo); }
             if (reponse) { b.parent = reponse.id; if ($('rep-v').hidden === false) b.public = $('rep-v').value === 'public'; }
@@ -338,23 +340,23 @@
                 const r = await fetch(API + '/messages', { method: 'POST', credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json', 'X-Sbx-Messagerie': '1' }, body: JSON.stringify(b) });
                 const d = await r.json().catch(() => ({}));
-                if (!r.ok) { retour(typeof d.detail === 'string' ? d.detail : 'Message non envoyé (' + r.status + ')', true); return; }
+                if (!r.ok) { retour(typeof d.detail === 'string' ? d.detail : T("envoi.refuse", "Message non envoyé ({code})", { code: r.status }), true); return; }
                 $('corps').value = ''; finReponse();
-                retour(d.source === 'radio' ? 'Publié dans le chat de la radio.' : d.source === 'billets' ? 'Publié en commentaire du billet.'
-                    : d.prive ? 'Message privé envoyé.' : 'Publié sur le mur.', false);
+                retour(d.source === 'radio' ? T("publie.radio", "Publié dans le chat de la radio.") : d.source === 'billets' ? T("publie.billet", "Publié en commentaire du billet.")
+                    : d.prive ? T("publie.prive", "Message privé envoyé.") : T("publie.mur", "Publié sur le mur."), false);
                 if (d.prive !== (vue === 'prives')) onglet(d.prive ? 'prives' : 'mur'); else { dernier = ''; await charge(); }
                 $('fil').scrollTop = $('fil').scrollHeight;
-            } catch (e) { retour('Message non envoyé : serveur injoignable.', true); }
+            } catch (e) { retour(T("envoi.injoignable", "Message non envoyé : serveur injoignable."), true); }
             finally { $('envoi').disabled = false; }
         }
 
         async function retire(m) {
-            if (DEMO) { retour('Démonstration : action inerte.', false); dernier = ''; rendre(); return; }
+            if (DEMO) { retour(T("demo.inerte", "Démonstration : action inerte."), false); dernier = ''; rendre(); return; }
             try {
                 const r = await fetch(API + '/messages/' + encodeURIComponent(m.id), { method: 'DELETE', credentials: 'same-origin',
                     headers: { 'X-Sbx-Messagerie': '1' } });
-                retour(r.ok ? 'Message retiré.' : 'Retrait refusé.', !r.ok);
-            } catch (e) { retour('Retrait impossible : serveur injoignable.', true); }
+                retour(r.ok ? T("retrait.ok", "Message retiré.") : T("retrait.refuse", "Retrait refusé."), !r.ok);
+            } catch (e) { retour(T("retrait.injoignable", "Retrait impossible : serveur injoignable."), true); }
             dernier = ''; charge();
         }
 
@@ -372,7 +374,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charge(); annuaire();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("messagerie"); charge(); annuaire(); })();
         // Pas d'actualisation onglet masqué, hors ligne, ni pendant une confirmation ouverte.
         setInterval(() => { if (!document.hidden && navigator.onLine && !DEMO && !CONFIRM) charge(); }, 8000);
     </script>

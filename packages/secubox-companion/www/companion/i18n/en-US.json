@@ -1,0 +1,20 @@
+{
+  "titre": "SecuBox — Companion",
+  "sous_titre": "The Android app that opens this box's administration, paired with its address.",
+  "telecharger.titre": "1. Download the app",
+  "telecharger.bouton": "Download the app",
+  "telecharger.note": "Installation: allow unknown sources once for your browser. The SHA-256 fingerprint lets you check the downloaded file.",
+  "associer.titre": "2. Pair this box",
+  "dans_appli": "You are in the app. To update it, open this page in the phone's browser.",
+  "associer.texte": "Once the app is installed, open it on this box. The app will ask you to confirm adding",
+  "associer.ouvrir": "Open in the app",
+  "associer.qr": "From another phone where the app is already installed: scan this QR code.",
+  "adresse_requise": "Open this page at the box's https address (for example https://admin.box-name), not by its IP address, a local name (localhost, .local) or over http: the pairing link is only offered for an https address with a domain name.",
+  "unite.mo": "MB",
+  "version.indisponible": "Version information unavailable.",
+  "version.empreinte": "SHA-256 fingerprint",
+  "version.version": "Version",
+  "version.taille": "Size",
+  "qr.libelle": "QR code of the pairing link",
+  "qr.indisponible": "QR code unavailable."
+}

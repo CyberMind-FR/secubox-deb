@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Routes</title>
+    <title data-i18n="titre">SecuBox — Routes</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -88,81 +89,82 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 12h4l5-6.2M11 12l5 6.2"/></svg>
-                <div><h1>Routes</h1><small>Table de routage, règles de politique et voisins</small></div>
+                <div><h1>Routes</h1><small data-i18n="marque.sous">Table de routage, règles de politique et voisins</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="rafraichir">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile ok" title="Routes IPv4 de la table principale (ip -4 route show)."><span class="l">Routes IPv4</span><span class="v" id="tV4">—</span><span class="s">table principale</span></div>
-            <div class="tuile cy" title="Routes IPv6 de la table principale (ip -6 route show)."><span class="l">Routes IPv6</span><span class="v" id="tV6">—</span><span class="s">table principale</span></div>
-            <div class="tuile att" title="Règles de routage par politique, IPv4 (ip rule show)."><span class="l">Règles de politique</span><span class="v" id="tRegles">—</span><span class="s">IPv4</span></div>
-            <div class="tuile cy" title="Entrées ARP et NDP vues par le noyau (ip neigh show)."><span class="l">Voisins</span><span class="v" id="tVoisins">—</span><span class="s">ARP + NDP</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile ok" title="Routes IPv4 de la table principale (ip -4 route show)." data-i18n-attr="title:tuile.v4.def"><span class="l" data-i18n="tuile.v4">Routes IPv4</span><span class="v" id="tV4">—</span><span class="s" data-i18n="tuile.principale">table principale</span></div>
+            <div class="tuile cy" title="Routes IPv6 de la table principale (ip -6 route show)." data-i18n-attr="title:tuile.v6.def"><span class="l" data-i18n="tuile.v6">Routes IPv6</span><span class="v" id="tV6">—</span><span class="s" data-i18n="tuile.principale">table principale</span></div>
+            <div class="tuile att" title="Règles de routage par politique, IPv4 (ip rule show)." data-i18n-attr="title:tuile.regles.def"><span class="l" data-i18n="regles">Règles de politique</span><span class="v" id="tRegles">—</span><span class="s">IPv4</span></div>
+            <div class="tuile cy" title="Entrées ARP et NDP vues par le noyau (ip neigh show)." data-i18n-attr="title:tuile.voisins.def"><span class="l" data-i18n="voisins">Voisins</span><span class="v" id="tVoisins">—</span><span class="s">ARP + NDP</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections de la table de routage">
-            <button type="button" role="tab" id="o-routes" data-t="routes" aria-selected="true" aria-controls="t-routes">Routes</button>
-            <button type="button" role="tab" id="o-regles" data-t="regles" aria-selected="false" aria-controls="t-regles">Règles de politique</button>
-            <button type="button" role="tab" id="o-voisins" data-t="voisins" aria-selected="false" aria-controls="t-voisins">Voisins</button>
+        <div class="onglets" role="tablist" aria-label="Sections de la table de routage" data-i18n-attr="aria-label:onglets.aria">
+            <button type="button" role="tab" id="o-routes" data-t="routes" aria-selected="true" aria-controls="t-routes" data-i18n="onglet.routes">Routes</button>
+            <button type="button" role="tab" id="o-regles" data-t="regles" aria-selected="false" aria-controls="t-regles" data-i18n="regles">Règles de politique</button>
+            <button type="button" role="tab" id="o-voisins" data-t="voisins" aria-selected="false" aria-controls="t-voisins" data-i18n="voisins">Voisins</button>
         </div>
 
         <section id="t-routes" role="tabpanel" aria-labelledby="o-routes">
-            <div class="pan"><h3>Table de routage <i id="nRoutes"></i><span id="zVidage" class="confirme" style="margin-left:auto"></span><button class="btn prim sm" id="addRoute" type="button" style="margin-left:0">+ Ajouter une route</button></h3>
+            <div class="pan"><h3><span data-i18n="routes.titre">Table de routage</span> <i id="nRoutes"></i><span id="zVidage" class="confirme" style="margin-left:auto"></span><button class="btn prim sm" id="addRoute" type="button" style="margin-left:0" data-i18n="routes.ajouter">+ Ajouter une route</button></h3>
                 <div id="rRoutes" class="retour" hidden></div>
                 <form class="saisie" id="fRoute" hidden>
-                    <label>Destination (CIDR)<input name="destination" placeholder="198.51.100.0/24 ou default" required></label>
-                    <label>Passerelle (facultatif)<input name="gateway" placeholder="192.0.2.1"></label>
-                    <label>Interface (facultatif)<input name="interface" placeholder="eth0"></label>
-                    <label>Métrique (facultatif)<input name="metric" type="number" placeholder="100"></label>
-                    <label>Table (facultatif)<input name="table" placeholder="main"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Ajouter la route</button><button class="btn" type="button" data-ferme="fRoute">Annuler</button></div>
+                    <label><span data-i18n="f.destination">Destination (CIDR)</span><input name="destination" placeholder="198.51.100.0/24 ou default" data-i18n-attr="placeholder:f.destination.aide" required></label>
+                    <label><span data-i18n="f.passerelle">Passerelle (facultatif)</span><input name="gateway" placeholder="192.0.2.1"></label>
+                    <label><span data-i18n="f.interface">Interface (facultatif)</span><input name="interface" placeholder="eth0"></label>
+                    <label><span data-i18n="f.metrique">Métrique (facultatif)</span><input name="metric" type="number" placeholder="100"></label>
+                    <label><span data-i18n="f.table">Table (facultatif)</span><input name="table" placeholder="main"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="routes.ajouter.ok">Ajouter la route</button><button class="btn" type="button" data-ferme="fRoute" data-i18n="annuler">Annuler</button></div>
                 </form>
                 <div class="filtres">
-                    <select id="famRoutes" aria-label="Famille d’adresses"><option value="all">IPv4 + IPv6</option><option value="ipv4">IPv4 seul</option><option value="ipv6">IPv6 seul</option></select>
-                    <input id="filtreRoutes" type="search" placeholder="Filtrer par destination, passerelle, interface…" aria-label="Filtrer les routes">
+                    <select id="famRoutes" aria-label="Famille d’adresses" data-i18n-attr="aria-label:famille.aria"><option value="all">IPv4 + IPv6</option><option value="ipv4" data-i18n="famille.v4">IPv4 seul</option><option value="ipv6" data-i18n="famille.v6">IPv6 seul</option></select>
+                    <input id="filtreRoutes" type="search" placeholder="Filtrer par destination, passerelle, interface…" aria-label="Filtrer les routes" data-i18n-attr="placeholder:filtre.aide;aria-label:filtre.aria">
                 </div>
-                <div class="tab"><table><thead><tr><th>Destination</th><th>Famille</th><th>Passerelle</th><th>Interface</th><th>Métrique</th><th>Protocole</th><th>Actions</th></tr></thead><tbody id="bRoutes"></tbody></table></div>
-                <p class="note">Seule la table principale est listée. « Vider le cache » (<span class="mono">ip route flush cache</span>) est sans retour arrière.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.destination">Destination</th><th data-i18n="col.famille">Famille</th><th data-i18n="col.passerelle">Passerelle</th><th data-i18n="col.interface">Interface</th><th data-i18n="col.metrique">Métrique</th><th data-i18n="col.protocole">Protocole</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bRoutes"></tbody></table></div>
+                <p class="note"><span data-i18n="routes.note1">Seule la table principale est listée. « Vider le cache »</span> (<span class="mono">ip route flush cache</span>) <span data-i18n="routes.note2">est sans retour arrière.</span></p></div>
         </section>
 
         <section id="t-regles" role="tabpanel" aria-labelledby="o-regles" hidden>
             <div class="grille" style="grid-template-columns:1fr">
-                <div class="pan"><h3>Règles de routage par politique <i id="nRegles"></i><button class="btn prim sm" id="addRegle" type="button">+ Ajouter une règle</button></h3>
+                <div class="pan"><h3><span data-i18n="regles.titre">Règles de routage par politique</span> <i id="nRegles"></i><button class="btn prim sm" id="addRegle" type="button" data-i18n="regles.ajouter">+ Ajouter une règle</button></h3>
                     <div id="rRegles" class="retour" hidden></div>
                     <form class="saisie" id="fRegle" hidden>
-                        <label>Priorité (0-32767)<input name="priority" type="number" min="0" max="32767" placeholder="100" required></label>
-                        <label>Source (from)<input name="from" placeholder="192.0.2.0/24"></label>
-                        <label>Destination (to)<input name="to" placeholder="198.51.100.0/24"></label>
-                        <label>Table<input name="table" placeholder="nom ou numéro"></label>
-                        <label>Marque pare-feu<input name="fwmark" placeholder="0x1"></label>
-                        <label>Interface d’entrée<input name="iif" placeholder="eth0"></label>
-                        <label>Interface de sortie<input name="oif" placeholder="eth1"></label>
-                        <div class="bout"><button class="btn prim" type="submit">Ajouter la règle</button><button class="btn" type="button" data-ferme="fRegle">Annuler</button></div>
+                        <label><span data-i18n="f.priorite">Priorité (0-32767)</span><input name="priority" type="number" min="0" max="32767" placeholder="100" required></label>
+                        <label><span data-i18n="f.source">Source (from)</span><input name="from" placeholder="192.0.2.0/24"></label>
+                        <label><span data-i18n="f.dest_to">Destination (to)</span><input name="to" placeholder="198.51.100.0/24"></label>
+                        <label><span data-i18n="f.table_r">Table</span><input name="table" placeholder="nom ou numéro" data-i18n-attr="placeholder:f.table_r.aide"></label>
+                        <label><span data-i18n="f.fwmark">Marque pare-feu</span><input name="fwmark" placeholder="0x1"></label>
+                        <label><span data-i18n="f.iif">Interface d’entrée</span><input name="iif" placeholder="eth0"></label>
+                        <label><span data-i18n="f.oif">Interface de sortie</span><input name="oif" placeholder="eth1"></label>
+                        <div class="bout"><button class="btn prim" type="submit" data-i18n="regles.ajouter.ok">Ajouter la règle</button><button class="btn" type="button" data-ferme="fRegle" data-i18n="annuler">Annuler</button></div>
                     </form>
-                    <div class="filtres"><select id="famRegles" aria-label="Famille d’adresses"><option value="all">IPv4 + IPv6</option><option value="ipv4">IPv4 seul</option><option value="ipv6">IPv6 seul</option></select></div>
-                    <div class="tab"><table><thead><tr><th>Priorité</th><th>Famille</th><th>Sélecteur</th><th>Action</th><th>Table</th><th>Actions</th></tr></thead><tbody id="bRegles"></tbody></table></div>
-                    <p class="note">L’API n’ajoute et ne supprime que des règles IPv4 : les règles IPv6 sont affichées en lecture seule. Les priorités 0 et 32766-32767 sont les règles du système.</p></div>
-                <div class="pan"><h3>Tables de routage <i id="nTables"></i></h3>
-                    <div class="tab"><table><thead><tr><th>Numéro</th><th>Nom</th></tr></thead><tbody id="bTables"></tbody></table></div></div>
+                    <div class="filtres"><select id="famRegles" aria-label="Famille d’adresses" data-i18n-attr="aria-label:famille.aria"><option value="all">IPv4 + IPv6</option><option value="ipv4" data-i18n="famille.v4">IPv4 seul</option><option value="ipv6" data-i18n="famille.v6">IPv6 seul</option></select></div>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.priorite">Priorité</th><th data-i18n="col.famille">Famille</th><th data-i18n="col.selecteur">Sélecteur</th><th data-i18n="col.action">Action</th><th data-i18n="col.table">Table</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bRegles"></tbody></table></div>
+                    <p class="note" data-i18n="regles.note">L’API n’ajoute et ne supprime que des règles IPv4 : les règles IPv6 sont affichées en lecture seule. Les priorités 0 et 32766-32767 sont les règles du système.</p></div>
+                <div class="pan"><h3><span data-i18n="tables.titre">Tables de routage</span> <i id="nTables"></i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.numero">Numéro</th><th data-i18n="col.nom">Nom</th></tr></thead><tbody id="bTables"></tbody></table></div></div>
             </div>
         </section>
 
         <section id="t-voisins" role="tabpanel" aria-labelledby="o-voisins" hidden>
             <div class="grille">
-                <div class="pan"><h3>Table ARP <i id="nArp">IPv4</i></h3>
-                    <div class="tab"><table><thead><tr><th>Adresse IP</th><th>Adresse MAC</th><th>Interface</th><th>État</th></tr></thead><tbody id="bArp"></tbody></table></div></div>
-                <div class="pan"><h3>Table NDP <i id="nNdp">IPv6</i></h3>
-                    <div class="tab"><table><thead><tr><th>Adresse IP</th><th>Adresse MAC</th><th>Interface</th><th>État</th></tr></thead><tbody id="bNdp"></tbody></table></div></div>
+                <div class="pan"><h3><span data-i18n="arp.titre">Table ARP</span> <i id="nArp">IPv4</i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.ip">Adresse IP</th><th data-i18n="col.mac">Adresse MAC</th><th data-i18n="col.interface">Interface</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bArp"></tbody></table></div></div>
+                <div class="pan"><h3><span data-i18n="ndp.titre">Table NDP</span> <i id="nNdp">IPv6</i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.ip">Adresse IP</th><th data-i18n="col.mac">Adresse MAC</th><th data-i18n="col.interface">Interface</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bNdp"></tbody></table></div></div>
             </div>
         </section>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/routes';
@@ -195,10 +197,10 @@
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             if (res.data && res.data.error) return String(res.data.error);
             if (res.data && res.data.detail) return String(res.data.detail);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable");
         }
 
         const DEMO_DATA = {
@@ -245,8 +247,8 @@
         function avecAveu(cont, genre, cle, libelle, fn, question) {
             if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === cle) {
                 if (question) cont.appendChild(el('span', '', question));
-                cont.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
-                cont.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                cont.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
+                cont.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             } else {
                 cont.appendChild(btn(libelle, 'danger', () => { CONFIRM = { genre, cle }; rendre(); }));
             }
@@ -259,10 +261,10 @@
             const vo = num(STATUT && STATUT.neighbors) ?? (VOISINS ? (longueur(VOISINS.arp) || 0) + (longueur(VOISINS.ndp) || 0) : null);
             $('tV4').textContent = tiret(v4); $('tV6').textContent = tiret(v6); $('tRegles').textContent = tiret(rg); $('tVoisins').textContent = tiret(vo);
             const e = $('etat');
-            if (!SESSION_OK) { e.textContent = 'SESSION REQUISE'; e.className = 'actif att'; }
-            else if (STATUT && STATUT.status === 'running') { e.textContent = 'EN SERVICE'; e.className = 'actif'; }
-            else if (STATUT) { e.textContent = 'ERREUR'; e.className = 'actif hors'; }
-            else if (CHARGE) { e.textContent = 'INDISPONIBLE'; e.className = 'actif hors'; }
+            if (!SESSION_OK) { e.textContent = T("etat.session", "SESSION REQUISE"); e.className = 'actif att'; }
+            else if (STATUT && STATUT.status === 'running') { e.textContent = T("etat.service", "EN SERVICE"); e.className = 'actif'; }
+            else if (STATUT) { e.textContent = T("etat.erreur", "ERREUR"); e.className = 'actif hors'; }
+            else if (CHARGE) { e.textContent = T("etat.indispo", "INDISPONIBLE"); e.className = 'actif hors'; }
         }
 
         function listeRoutes() {
@@ -278,15 +280,15 @@
         function rendreRoutes() {
             const tb = $('bRoutes'); tb.replaceChildren();
             const l = listeRoutes();
-            $('nRoutes').textContent = ROUTES ? l.length + ' route' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { vide(tb, 7, ROUTES ? 'Aucune route.' : '—'); return; }
+            $('nRoutes').textContent = ROUTES ? (l.length > 1 ? T("n.routes", "{n} routes", {n: l.length}) : T("n.route", "{n} route", {n: l.length})) : '';
+            if (!l.length) { vide(tb, 7, ROUTES ? T("routes.vide", "Aucune route.") : '—'); return; }
             l.forEach(r => {
                 const tr = el('tr');
                 cell(tr, r.destination || 'default', 'mono'); cell(tr, r.famille);
                 cell(tr, tiret(r.gateway), 'mono'); cell(tr, tiret(r.interface)); cell(tr, tiret(r.metric)); cell(tr, tiret(r.protocol));
                 const td = el('td', 'act'); tr.appendChild(td);
                 const cle = r.famille + '|' + (r.destination || '') + '|' + (r.gateway || '') + '|' + (r.interface || '');
-                avecAveu(td, 'route', cle, 'Supprimer', () => supprimerRoute(r), 'Supprimer la route vers ' + (r.destination || 'default') + ' ?');
+                avecAveu(td, 'route', cle, T("supprimer", "Supprimer"), () => supprimerRoute(r), T("routes.supprimer.q", "Supprimer la route vers {dest} ?", {dest: r.destination || 'default'}));
                 tb.appendChild(tr);
             });
         }
@@ -303,26 +305,26 @@
         function rendreRegles() {
             const tb = $('bRegles'); tb.replaceChildren();
             const l = listeRegles();
-            $('nRegles').textContent = REGLES ? l.length + ' règle' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) vide(tb, 6, REGLES ? 'Aucune règle.' : '—');
+            $('nRegles').textContent = REGLES ? (l.length > 1 ? T("n.regles", "{n} règles", {n: l.length}) : T("n.regle", "{n} règle", {n: l.length})) : '';
+            if (!l.length) vide(tb, 6, REGLES ? T("regles.vide", "Aucune règle.") : '—');
             l.forEach(r => {
                 const tr = el('tr');
                 cell(tr, tiret(r.priority), 'mono'); cell(tr, r.famille); cell(tr, tiret(r.selector || 'all')); cell(tr, tiret(r.action || 'lookup')); cell(tr, tiret(r.table));
                 const td = el('td', 'act'); tr.appendChild(td);
                 if (r.famille === 'IPv4' && r.priority > 0 && r.priority < 32766) {
-                    avecAveu(td, 'regle', String(r.priority), 'Supprimer', () => supprimerRegle(r.priority), 'Supprimer la règle de priorité ' + r.priority + ' ?');
-                } else td.appendChild(pastille(r.famille === 'IPv4' ? 'Système' : 'Lecture seule'));
+                    avecAveu(td, 'regle', String(r.priority), T("supprimer", "Supprimer"), () => supprimerRegle(r.priority), T("regles.supprimer.q", "Supprimer la règle de priorité {p} ?", {p: r.priority}));
+                } else td.appendChild(pastille(r.famille === 'IPv4' ? T("regle.systeme", "Système") : T("regle.lecture", "Lecture seule")));
                 tb.appendChild(tr);
             });
             const tt = $('bTables'); tt.replaceChildren();
             const t = TABLES && Array.isArray(TABLES.tables) ? TABLES.tables : null;
-            $('nTables').textContent = t ? t.length + ' table' + (t.length > 1 ? 's' : '') : '';
-            if (!t || !t.length) vide(tt, 2, t ? 'Aucune table.' : '—');
+            $('nTables').textContent = t ? (t.length > 1 ? T("n.tables", "{n} tables", {n: t.length}) : T("n.table", "{n} table", {n: t.length})) : '';
+            if (!t || !t.length) vide(tt, 2, t ? T("tables.vide", "Aucune table.") : '—');
             else t.forEach(x => { const tr = el('tr'); cell(tr, tiret(x.id), 'mono'); cell(tr, tiret(x.name)); tt.appendChild(tr); });
         }
 
         function rendreVoisins() {
-            [['bArp', VOISINS && VOISINS.arp, 'Aucune entrée ARP.'], ['bNdp', VOISINS && VOISINS.ndp, 'Aucune entrée NDP.']].forEach(([id, l, msg]) => {
+            [['bArp', VOISINS && VOISINS.arp, T("arp.vide", "Aucune entrée ARP.")], ['bNdp', VOISINS && VOISINS.ndp, T("ndp.vide", "Aucune entrée NDP.")]].forEach(([id, l, msg]) => {
                 const tb = $(id); tb.replaceChildren();
                 if (!Array.isArray(l)) { vide(tb, 4, '—'); return; }
                 if (!l.length) { vide(tb, 4, msg); return; }
@@ -339,7 +341,7 @@
 
         function rendreVidage() {
             const z = $('zVidage'); z.replaceChildren();
-            avecAveu(z, 'vidage', 'cache', 'Vider le cache', viderCache, 'Vider le cache de routage ?');
+            avecAveu(z, 'vidage', 'cache', T("vidage", "Vider le cache"), viderCache, T("vidage.q", "Vider le cache de routage ?"));
         }
 
         function rendre() {
@@ -351,7 +353,7 @@
         async function charger() {
             if (DEMO) {
                 STATUT = DEMO_DATA.status; ROUTES = DEMO_DATA.routes; REGLES = DEMO_DATA.rules; TABLES = DEMO_DATA.tables; VOISINS = DEMO_DATA.neighbors;
-                CHARGE = true; $('maj').textContent = 'Démonstration'; rendre(); return;
+                CHARGE = true; $('maj').textContent = T("demo", "Démonstration"); rendre(); return;
             }
             const appels = ['/status', '/routes', '/rules', '/tables', '/neighbors'].map(c => lire(c));
             const res = await Promise.allSettled(appels);
@@ -362,7 +364,7 @@
             SESSION_OK = !refus; CHARGE = true;
             const e = $('erreur');
             e.hidden = !(tous && !refus);
-            if (!e.hidden) e.textContent = 'Service routes injoignable : aucune mesure.';
+            if (!e.hidden) e.textContent = T("erreur.service", "Service routes injoignable : aucune mesure.");
             $('maj').textContent = tous ? '—' : new Date().toLocaleTimeString('fr-FR');
             rendre();
         }
@@ -375,29 +377,29 @@
             const corps = { destination: r.destination };
             if (r.gateway) corps.gateway = r.gateway;
             if (r.interface) corps.interface = r.interface;
-            apres(await ecrire('DELETE', '/routes', corps), 'Route supprimée.', 'Suppression impossible', 'rRoutes');
+            apres(await ecrire('DELETE', '/routes', corps), T("ok.route.suppr", "Route supprimée."), T("ko.suppr", "Suppression impossible"), 'rRoutes');
         }
-        async function supprimerRegle(p) { apres(await ecrire('DELETE', '/rules/' + encodeURIComponent(p)), 'Règle supprimée.', 'Suppression impossible', 'rRegles'); }
-        async function viderCache() { apres(await ecrire('POST', '/flush'), 'Cache de routage vidé.', 'Vidage impossible', 'rRoutes'); }
+        async function supprimerRegle(p) { apres(await ecrire('DELETE', '/rules/' + encodeURIComponent(p)), T("ok.regle.suppr", "Règle supprimée."), T("ko.suppr", "Suppression impossible"), 'rRegles'); }
+        async function viderCache() { apres(await ecrire('POST', '/flush'), T("ok.vidage", "Cache de routage vidé."), T("ko.vidage", "Vidage impossible"), 'rRoutes'); }
 
         $('fRoute').addEventListener('submit', async ev => {
             ev.preventDefault();
             const f = ev.target, v = n => f.elements[n].value.trim();
-            if (!v('destination')) { retour('rRoutes', false, 'La destination est obligatoire.'); return; }
+            if (!v('destination')) { retour('rRoutes', false, T("ko.destination", "La destination est obligatoire.")); return; }
             const corps = { destination: v('destination') };
             if (v('gateway')) corps.gateway = v('gateway');
             if (v('interface')) corps.interface = v('interface');
             if (v('metric')) corps.metric = parseInt(v('metric'), 10);
             if (v('table')) corps.table = v('table');
-            apres(await ecrire('POST', '/routes', corps), 'Route ajoutée.', 'Ajout impossible', 'rRoutes', f);
+            apres(await ecrire('POST', '/routes', corps), T("ok.route.ajout", "Route ajoutée."), T("ko.ajout", "Ajout impossible"), 'rRoutes', f);
         });
         $('fRegle').addEventListener('submit', async ev => {
             ev.preventDefault();
             const f = ev.target, v = n => f.elements[n].value.trim();
-            if (!v('priority')) { retour('rRegles', false, 'La priorité est obligatoire.'); return; }
+            if (!v('priority')) { retour('rRegles', false, T("ko.priorite", "La priorité est obligatoire.")); return; }
             const corps = { priority: parseInt(v('priority'), 10) };
             ['from', 'to', 'table', 'fwmark', 'iif', 'oif'].forEach(n => { if (v(n)) corps[n] = v(n); });
-            apres(await ecrire('POST', '/rules', corps), 'Règle ajoutée.', 'Ajout impossible', 'rRegles', f);
+            apres(await ecrire('POST', '/rules', corps), T("ok.regle.ajout", "Règle ajoutée."), T("ko.ajout", "Ajout impossible"), 'rRegles', f);
         });
         $('addRoute').addEventListener('click', () => { $('fRoute').hidden = !$('fRoute').hidden; annoncer(); });
         $('addRegle').addEventListener('click', () => { $('fRegle').hidden = !$('fRegle').hidden; annoncer(); });
@@ -419,7 +421,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("routes"); charger(); })();
         setInterval(() => {
             const saisie = document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName);
             if (document.hidden || DEMO || CONFIRM || saisie || !$('fRoute').hidden || !$('fRegle').hidden) return;

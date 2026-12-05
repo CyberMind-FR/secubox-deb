@@ -1,3 +1,9 @@
+secubox-garde (0.3.15-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 10:52:51 +0100
+
 secubox-garde (0.3.14-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-garde-passage.timer, secubox-

@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Auth Guardian</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -76,41 +77,42 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12.5 20 4M16 8l3 3M14 10l2 2"/></svg>
-                <div><h1>Auth Guardian</h1><small>Sessions, bons d’accès et fournisseurs OAuth</small></div>
+                <div><h1>Auth Guardian</h1><small data-i18n="marque.sous">Sessions, bons d’accès et fournisseurs OAuth</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="rafraichir">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile ok" title="Sessions non échues enregistrées par le module (connexions administrateur et bons d’accès utilisés)."><span class="l">Sessions actives</span><span class="v" id="tActives">—</span><span class="s" id="sActives">non échues</span></div>
-            <div class="tuile cy" title="Toutes les sessions encore présentes dans le registre, échues non encore purgées comprises (purge toutes les 5 minutes)."><span class="l">Sessions enregistrées</span><span class="v" id="tTotal">—</span><span class="s">dans le registre</span></div>
-            <div class="tuile vi" title="Bons d’accès invités générés et encore jamais utilisés."><span class="l">Bons non utilisés</span><span class="v" id="tBons">—</span><span class="s" id="sBons">sur — générés</span></div>
-            <div class="tuile cy" title="Fournisseurs OAuth déclarés dans la configuration du module."><span class="l">Fournisseurs OAuth</span><span class="v" id="tFourn">—</span><span class="s" id="sFourn">déclarés</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile ok" title="Sessions non échues enregistrées par le module (connexions administrateur et bons d’accès utilisés)." data-i18n-attr="title:tuile.actives.def"><span class="l" data-i18n="sessions.actives">Sessions actives</span><span class="v" id="tActives">—</span><span class="s" id="sActives" data-i18n="tuile.actives.sous">non échues</span></div>
+            <div class="tuile cy" title="Toutes les sessions encore présentes dans le registre, échues non encore purgées comprises (purge toutes les 5 minutes)." data-i18n-attr="title:tuile.total.def"><span class="l" data-i18n="tuile.total">Sessions enregistrées</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="tuile.total.sous">dans le registre</span></div>
+            <div class="tuile vi" title="Bons d’accès invités générés et encore jamais utilisés." data-i18n-attr="title:tuile.bons.def"><span class="l" data-i18n="tuile.bons">Bons non utilisés</span><span class="v" id="tBons">—</span><span class="s" id="sBons">sur — générés</span></div>
+            <div class="tuile cy" title="Fournisseurs OAuth déclarés dans la configuration du module." data-i18n-attr="title:tuile.fourn.def"><span class="l" data-i18n="fournisseurs">Fournisseurs OAuth</span><span class="v" id="tFourn">—</span><span class="s" id="sFourn" data-i18n="tuile.fourn.sous">déclarés</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan large"><h3>Sessions actives <i id="nSess"></i></h3>
+            <div class="pan large"><h3><span data-i18n="sessions.actives">Sessions actives</span> <i id="nSess"></i></h3>
                 <div id="rSess" class="retour" hidden></div>
                 <div id="confSess" class="confirme" role="alertdialog" aria-live="assertive" hidden>
                     <div id="confTexte"></div>
-                    <div class="bout"><button class="btn sm danger" id="confOui" type="button">Confirmer la révocation</button><button class="btn sm" id="confNon" type="button">Annuler</button></div>
+                    <div class="bout"><button class="btn sm danger" id="confOui" type="button" data-i18n="conf.oui">Confirmer la révocation</button><button class="btn sm" id="confNon" type="button" data-i18n="annuler">Annuler</button></div>
                 </div>
-                <div class="tab"><table><thead><tr><th>Compte / origine</th><th>Type</th><th>Adresse</th><th>Client</th><th>Ouverte</th><th>Expire</th><th>Identifiant</th><th>Actions</th></tr></thead><tbody id="bSess"></tbody></table></div>
-                <p class="note">Révoquer coupe la session immédiatement ; l’utilisateur devra se reconnecter. Les jetons et les codes de bons ne sont jamais affichés : l’identifiant de session et le code de bon sont tronqués.</p></div>
-            <div class="pan"><h3>Fournisseurs OAuth <i id="nFourn"></i></h3>
-                <div class="tab"><table><thead><tr><th>Fournisseur</th><th>Configuré</th><th>État</th></tr></thead><tbody id="bFourn"></tbody></table></div>
-                <p class="note">« Configuré » veut dire qu’un identifiant client est présent ; le secret n’est jamais lu par la page.</p></div>
-            <div class="pan"><h3>Ce que cette page ne montre pas</h3>
-                <p class="note" style="margin:0">L’API ne fournit ni connexions du jour, ni nombre d’utilisateurs par fournisseur, ni ajout de fournisseur depuis cette page : ces éléments de l’ancienne page n’existaient pas côté serveur et ne sont pas inventés.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.compte">Compte / origine</th><th data-i18n="col.type">Type</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.client">Client</th><th data-i18n="col.ouverte">Ouverte</th><th data-i18n="col.expire">Expire</th><th data-i18n="col.id">Identifiant</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bSess"></tbody></table></div>
+                <p class="note" data-i18n="sess.note">Révoquer coupe la session immédiatement ; l’utilisateur devra se reconnecter. Les jetons et les codes de bons ne sont jamais affichés : l’identifiant de session et le code de bon sont tronqués.</p></div>
+            <div class="pan"><h3><span data-i18n="fournisseurs">Fournisseurs OAuth</span> <i id="nFourn"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.fournisseur">Fournisseur</th><th data-i18n="col.configure">Configuré</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bFourn"></tbody></table></div>
+                <p class="note" data-i18n="fourn.note">« Configuré » veut dire qu’un identifiant client est présent ; le secret n’est jamais lu par la page.</p></div>
+            <div class="pan"><h3 data-i18n="absent.titre">Ce que cette page ne montre pas</h3>
+                <p class="note" style="margin:0" data-i18n="absent.note">L’API ne fournit ni connexions du jour, ni nombre d’utilisateurs par fournisseur, ni ajout de fournisseur depuis cette page : ces éléments de l’ancienne page n’existaient pas côté serveur et ne sont pas inventés.</p></div>
         </div>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/auth';
@@ -138,23 +140,23 @@
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
         function retour(ok, msg) { const r = $('rSess'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && (res.data.detail || res.data.error)) ? String(res.data.detail || res.data.error) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && (res.data.detail || res.data.error)) ? String(res.data.detail || res.data.error) : (res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable")); }
 
         function quand(ts) {
             if (ts === null || ts === undefined || ts === '') return '—';
             const d = typeof ts === 'number' ? new Date(ts < 1e12 ? ts * 1000 : ts) : new Date(/(Z|[+-]\d\d:?\d\d)$/.test(ts) ? ts : ts + 'Z');
             if (isNaN(d)) return '—';
             const s = Math.round((Date.now() - d.getTime()) / 1000);
-            if (s >= 0 && s < 90) return 'il y a ' + s + ' s';
-            if (s >= 0 && s < 5400) return 'il y a ' + Math.round(s / 60) + ' min';
+            if (s >= 0 && s < 90) return T("ilya.s", "il y a {n} s", {n: s});
+            if (s >= 0 && s < 5400) return T("ilya.min", "il y a {n} min", {n: Math.round(s / 60)});
             return d.toLocaleString('fr-FR');
         }
         function duree(sec) {
             if (typeof sec !== 'number' || !isFinite(sec)) return '—';
-            if (sec < 90) return 'dans ' + Math.max(0, Math.round(sec)) + ' s';
-            if (sec < 5400) return 'dans ' + Math.round(sec / 60) + ' min';
+            if (sec < 90) return T("dans.s", "dans {n} s", {n: Math.max(0, Math.round(sec))});
+            if (sec < 5400) return T("dans.min", "dans {n} min", {n: Math.round(sec / 60)});
             const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
-            return 'dans ' + h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '');
+            return T("dans.h", "dans {h} h{m}", {h: h, m: m ? ' ' + String(m).padStart(2, '0') : ''});
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         const court = (v, n) => { const t = tiret(v); return t === '—' ? t : (t.length > n ? t.slice(0, n) + '…' : t); };
@@ -178,7 +180,7 @@
             SESSION_OK = !refus;
             STATUT = val(0); SESSIONS = val(1); FOURN = val(2);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le module d’authentification (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.module", "Impossible de lire le module d’authentification (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -186,9 +188,9 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s && !SESSIONS && !FOURN) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN SERVICE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s && !SESSIONS && !FOURN) { etat.className = 'actif hors'; etat.textContent = T("etat.horsligne", "HORS LIGNE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.service", "EN SERVICE"); }
             const nb = x => (typeof x === 'number') ? x : '—';
             const ses = s && s.sessions && typeof s.sessions === 'object' ? s.sessions : null;
             const bons = s && s.vouchers && typeof s.vouchers === 'object' ? s.vouchers : null;
@@ -196,23 +198,23 @@
             $('tActives').textContent = ses ? nb(ses.active) : '—';
             $('tTotal').textContent = ses ? nb(ses.total) : '—';
             $('tBons').textContent = bons ? nb(bons.unused) : '—';
-            $('sBons').textContent = 'sur ' + (bons ? nb(bons.total) : '—') + ' générés';
+            $('sBons').textContent = T("tuile.bons.sous", "sur {n} générés", {n: bons ? nb(bons.total) : '—'});
             $('tFourn').textContent = fl ? fl.length : '—';
             rendreSessions(); rendreFournisseurs();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", {h: new Date().toLocaleTimeString('fr-FR')});
             annoncer();
         }
 
         function rendreSessions() {
             const tb = $('bSess'); tb.replaceChildren();
             const liste = SESSIONS && Array.isArray(SESSIONS.sessions) ? SESSIONS.sessions : [];
-            $('nSess').textContent = liste.length ? liste.length + ' session' + (liste.length > 1 ? 's' : '') : '';
-            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK && SESSIONS ? 'Aucune session active' : '—'); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nSess').textContent = liste.length ? (liste.length > 1 ? T("n.sessions", "{n} sessions", {n: liste.length}) : T("n.session", "{n} session", {n: liste.length})) : '';
+            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK && SESSIONS ? T("sess.vide", "Aucune session active") : '—'); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return; }
             liste.forEach(x => {
                 const tr = el('tr'); const bon = x.type === 'voucher';
                 const code = x.voucher_code ? String(x.voucher_code).split('-')[0] + '-••••' : null;
-                tr.appendChild(el('td', '', bon ? 'bon ' + tiret(code) : tiret(x.username)));
-                const t = el('td'); t.appendChild(pastille(bon ? 'att' : 'cy', bon ? 'BON' : (x.type ? String(x.type).toUpperCase() : '—'))); tr.appendChild(t);
+                tr.appendChild(el('td', '', bon ? T("bon.code", "bon {code}", {code: tiret(code)}) : tiret(x.username)));
+                const t = el('td'); t.appendChild(pastille(bon ? 'att' : 'cy', bon ? T("bon.pastille", "BON") : (x.type ? String(x.type).toUpperCase() : '—'))); tr.appendChild(t);
                 tr.appendChild(el('td', 'mono', tiret(x.ip || x.client_ip)));
                 const ua = el('td', 'ua', tiret(x.user_agent)); if (x.user_agent) ua.title = x.user_agent; tr.appendChild(ua);
                 tr.appendChild(el('td', '', quand(x.created)));
@@ -220,8 +222,8 @@
                 tr.appendChild(el('td', 'mono', court(x.id, 8)));
                 const act = el('td', 'act'); const g = el('div', 'grp');
                 if (x.id) {
-                    const b = el('button', 'btn sm danger', 'Révoquer'); b.type = 'button';
-                    b.addEventListener('click', () => { CONFIRM = { id: x.id, nom: bon ? 'le bon ' + tiret(code) : tiret(x.username) }; rendreConfirm(); });
+                    const b = el('button', 'btn sm danger', T("revoquer", "Révoquer")); b.type = 'button';
+                    b.addEventListener('click', () => { CONFIRM = { id: x.id, nom: bon ? T("bon.le", "le bon {code}", {code: tiret(code)}) : tiret(x.username) }; rendreConfirm(); });
                     g.appendChild(b);
                 }
                 act.appendChild(g); tr.appendChild(act); tb.appendChild(tr);
@@ -230,7 +232,7 @@
 
         function rendreConfirm() {
             $('confSess').hidden = !CONFIRM;
-            if (CONFIRM) $('confTexte').textContent = 'Révoquer la session de ' + CONFIRM.nom + ' (' + court(CONFIRM.id, 8) + ') ? Elle sera coupée immédiatement ; si c’est votre propre session, vous devrez vous reconnecter.';
+            if (CONFIRM) $('confTexte').textContent = T("conf.q", "Révoquer la session de {nom} ({id}) ? Elle sera coupée immédiatement ; si c’est votre propre session, vous devrez vous reconnecter.", {nom: CONFIRM.nom, id: court(CONFIRM.id, 8)});
             annoncer();
         }
         $('confNon').addEventListener('click', () => { CONFIRM = null; rendreConfirm(); });
@@ -238,8 +240,8 @@
             if (!CONFIRM) return;
             const id = CONFIRM.id; CONFIRM = null; rendreConfirm();
             const r = await ecrire('POST', '/revoke_session?session_id=' + encodeURIComponent(id));
-            if (r.ok && !(r.data && r.data.success === false)) { retour(true, 'Session ' + court(id, 8) + ' révoquée.'); charger(); }
-            else retour(false, 'Révocation impossible : ' + detail(r));
+            if (r.ok && !(r.data && r.data.success === false)) { retour(true, T("revoque.ok", "Session {id} révoquée.", {id: court(id, 8)})); charger(); }
+            else retour(false, T("revoque.ko", "Révocation impossible : {d}", {d: detail(r)}));
         });
 
         function rendreFournisseurs() {
@@ -247,12 +249,12 @@
             let liste = FOURN && Array.isArray(FOURN.providers) ? FOURN.providers : null;
             if (!liste && STATUT && Array.isArray(STATUT.oauth_providers)) liste = STATUT.oauth_providers.map(id => ({ id }));
             liste = liste || [];
-            $('nFourn').textContent = liste.length ? liste.length + ' fournisseur' + (liste.length > 1 ? 's' : '') : '';
-            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK && (FOURN || STATUT) ? 'Aucun fournisseur configuré' : '—'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nFourn').textContent = liste.length ? (liste.length > 1 ? T("n.fournisseurs", "{n} fournisseurs", {n: liste.length}) : T("n.fournisseur", "{n} fournisseur", {n: liste.length})) : '';
+            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK && (FOURN || STATUT) ? T("fourn.vide", "Aucun fournisseur configuré") : '—'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); return; }
             liste.forEach(p => {
                 const tr = el('tr'); tr.appendChild(el('td', '', tiret(p.id || p.name)));
-                const c = el('td'); c.appendChild(p.configured === undefined ? el('span', '', '—') : pastille(p.configured ? 'ok' : 'att', p.configured ? 'OUI' : 'NON')); tr.appendChild(c);
-                const e = el('td'); e.appendChild(p.enabled === undefined ? el('span', '', '—') : pastille(p.enabled ? 'ok' : '', p.enabled ? 'ACTIF' : 'DÉSACTIVÉ')); tr.appendChild(e);
+                const c = el('td'); c.appendChild(p.configured === undefined ? el('span', '', '—') : pastille(p.configured ? 'ok' : 'att', p.configured ? T("oui", "OUI") : T("non", "NON"))); tr.appendChild(c);
+                const e = el('td'); e.appendChild(p.enabled === undefined ? el('span', '', '—') : pastille(p.enabled ? 'ok' : '', p.enabled ? T("actif", "ACTIF") : T("desactive", "DÉSACTIVÉ"))); tr.appendChild(e);
                 tb.appendChild(tr);
             });
         }
@@ -266,7 +268,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("auth"); charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant qu'une confirmation est ouverte.
         setInterval(() => { if (document.hidden || DEMO || CONFIRM) return; charger(); }, 30000);
     </script>

@@ -14,7 +14,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Billets</title>
+    <title data-i18n="titre">SecuBox — Billets</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -105,41 +106,42 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="rgba(41,182,246,.14)"/><path d="M3 8l9 6 9-6"/></svg>
-                <div><b>Billets</b><small id="subline">Micro-blog inter-médias de la box</small></div>
+                <div><b data-i18n="tete.titre">Billets</b><small id="subline" data-i18n="tete.sous">Micro-blog inter-médias de la box</small></div>
             </div>
-            <span class="actif neutre" id="pastille">LECTURE…</span>
-            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh">⟳ Actualiser</button><a class="btn primary" id="a-open" target="_blank" rel="noopener">🚀 Voir le blog</a></div>
+            <span class="actif neutre" id="pastille" data-i18n="lecture">LECTURE…</span>
+            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh" data-i18n="actualiser">⟳ Actualiser</button><a class="btn primary" id="a-open" target="_blank" rel="noopener" data-i18n="lien.voir">🚀 Voir le blog</a></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
 
         <div class="tuiles">
-            <div class="tuile"><div class="l">Publiés</div><div class="v" data-k="billets_published">—</div><div class="s">billets en ligne</div></div>
-            <div class="tuile"><div class="l">Brouillons</div><div class="v" data-k="billets_drafts">—</div><div class="s">non publiés</div></div>
-            <div class="tuile"><div class="l">Commentaires</div><div class="v" data-k="comments_approved">—</div><div class="s">approuvés</div></div>
-            <div class="tuile"><div class="l">Réactions</div><div class="v" data-k="reactions_total">—</div><div class="s">au total</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.publies">Publiés</div><div class="v" data-k="billets_published">—</div><div class="s" data-i18n="tuile.publies.s">billets en ligne</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.brouillons">Brouillons</div><div class="v" data-k="billets_drafts">—</div><div class="s" data-i18n="tuile.brouillons.s">non publiés</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.commentaires">Commentaires</div><div class="v" data-k="comments_approved">—</div><div class="s" data-i18n="tuile.commentaires.s">approuvés</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.reactions">Réactions</div><div class="v" data-k="reactions_total">—</div><div class="s" data-i18n="tuile.reactions.s">au total</div></div>
         </div>
 
-        <div class="pan"><h3>Administration <i>ouvre le blog : la connexion est celle du blog</i></h3>
+        <div class="pan"><h3><span data-i18n="admin.titre">Administration</span> <i data-i18n="admin.sous">ouvre le blog : la connexion est celle du blog</i></h3>
             <div class="liens">
-                <a class="btn primary" id="a-admin" target="_blank" rel="noopener">🔐 Connexion / Tableau de bord</a>
-                <a class="btn" id="a-new" target="_blank" rel="noopener">✍️ Nouveau billet</a>
-                <a class="btn" id="a-comments" target="_blank" rel="noopener">💬 Modération des commentaires</a>
-                <a class="btn" id="a-pw" target="_blank" rel="noopener">🔑 Changer le mot de passe</a>
-                <a class="btn" id="a-backup" target="_blank" rel="noopener">💾 Sauvegarde .sbxsite</a>
-                <a class="btn" id="a-feed" target="_blank" rel="noopener">📡 Flux Atom</a>
-                <a class="btn danger" id="a-override" target="_blank" rel="noopener">🔑 Réinitialiser le mot de passe (opérateur)</a>
+                <a class="btn primary" id="a-admin" target="_blank" rel="noopener" data-i18n="lien.admin">🔐 Connexion / Tableau de bord</a>
+                <a class="btn" id="a-new" target="_blank" rel="noopener" data-i18n="lien.nouveau">✍️ Nouveau billet</a>
+                <a class="btn" id="a-comments" target="_blank" rel="noopener" data-i18n="lien.commentaires">💬 Modération des commentaires</a>
+                <a class="btn" id="a-pw" target="_blank" rel="noopener" data-i18n="lien.mdp">🔑 Changer le mot de passe</a>
+                <a class="btn" id="a-backup" target="_blank" rel="noopener" data-i18n="lien.sauvegarde">💾 Sauvegarde .sbxsite</a>
+                <a class="btn" id="a-feed" target="_blank" rel="noopener" data-i18n="lien.flux">📡 Flux Atom</a>
+                <a class="btn danger" id="a-override" target="_blank" rel="noopener" data-i18n="lien.override">🔑 Réinitialiser le mot de passe (opérateur)</a>
             </div>
-            <p class="peer-note">Mot de passe oublié ? « Réinitialiser (opérateur) » en génère un nouveau ; le secret est dans <code>/etc/secubox/secrets/billets</code> (root seulement).</p>
+            <p class="peer-note"><span data-i18n="note.oubli">Mot de passe oublié ? « Réinitialiser (opérateur) » en génère un nouveau ; le secret est dans</span> <code>/etc/secubox/secrets/billets</code> <span data-i18n="note.root">(root seulement).</span></p>
         </div>
 
         <div class="grille g2">
-            <div class="pan"><h3>Derniers billets</h3><div id="latest"><div class="vide">Chargement…</div></div></div>
-            <div class="pan"><h3>Réactions</h3><div class="reacts" id="reacts"><span class="vide">—</span></div></div>
+            <div class="pan"><h3 data-i18n="derniers.titre">Derniers billets</h3><div id="latest"><div class="vide" data-i18n="chargement">Chargement…</div></div></div>
+            <div class="pan"><h3 data-i18n="reactions.titre">Réactions</h3><div class="reacts" id="reacts"><span class="vide">—</span></div></div>
         </div>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         // Le blog de CETTE box (#1723) : le panneau vit sur admin.<domaine>, le blog sur billets.<domaine>.
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
@@ -161,15 +163,15 @@
         function rendre(s) {
             const pa = $('pastille');
             if (!s) {
-                pa.textContent = 'BLOG INJOIGNABLE'; pa.className = 'actif hors';
+                pa.textContent = T("etat.injoignable", "BLOG INJOIGNABLE"); pa.className = 'actif hors';
                 document.querySelectorAll('.tuile .v[data-k]').forEach(e => e.textContent = '—');
-                vide($('latest'), 'Le blog est injoignable pour l’instant (' + SITE.replace('https://', '') + ').');
+                vide($('latest'), T("latest.injoignable", "Le blog est injoignable pour l’instant ({site}).", {site: SITE.replace('https://', '')}));
                 $('reacts').replaceChildren(...EMOJIS.map(e => { const c = document.createElement('span'); c.className = 'chip'; c.textContent = e; return c; }));
                 hauteur(); return;
             }
             const site = String(s.site_url || SITE + '/').replace(/\/$/, ''); liens(site);
             document.querySelectorAll('.tuile .v[data-k]').forEach(e => { const v = s[e.getAttribute('data-k')]; e.textContent = typeof v === 'number' ? fmt(v) : '—'; });
-            pa.textContent = 'BLOG EN LIGNE · ' + fmt(s.billets_published) + ' PUBLIÉS'; pa.className = 'actif';
+            pa.textContent = T("etat.en_ligne", "BLOG EN LIGNE · {n} PUBLIÉS", {n: fmt(s.billets_published)}); pa.className = 'actif';
             $('subline').textContent = site.replace(/^https?:\/\//, '');
             const rb = s.reactions_by || {};
             $('reacts').replaceChildren(...EMOJIS.map(e => { const c = document.createElement('span'); c.className = 'chip'; c.append(document.createTextNode(e)); const b = document.createElement('b'); b.textContent = fmt(rb[e] || 0); c.append(b); return c; }));
@@ -177,11 +179,11 @@
             if (Array.isArray(s.latest) && s.latest.length) {
                 for (const b of s.latest) {
                     const a = document.createElement('a'); a.className = 'item'; a.target = '_blank'; a.rel = 'noopener'; lien(a, site, String(b.url || '/'));
-                    const t = document.createElement('span'); t.className = 't'; t.textContent = b.title || 'billet'; t.title = b.title || '';
+                    const t = document.createElement('span'); t.className = 't'; t.textContent = b.title || T("billet", "billet"); t.title = b.title || '';
                     const d = document.createElement('span'); d.className = 'd'; d.textContent = b.date || '';
                     a.append(t, d); lt.append(a);
                 }
-            } else vide(lt, 'Aucun billet publié — « Nouveau billet » pour commencer.');
+            } else vide(lt, T("latest.aucun", "Aucun billet publié — « Nouveau billet » pour commencer."));
             hauteur();
         }
         async function charger() {
@@ -201,7 +203,7 @@
                 latest: [{ title: 'Ouverture de la saison', url: '/b/1', date: '2026-10-11' }, { title: '<img src=x onerror=alert(1)>', url: 'javascript:alert(1)', date: '2026-10-09' }, { title: 'Notes de version', url: '/b/3', date: '2026-10-05' }] };
         }
         if (DEMO) $('demo').hidden = false;
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger('billets').catch(() => {}) : Promise.resolve()).then(charger);
         setInterval(charger, 60000);
     </script>
 </body>

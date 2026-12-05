@@ -10,3 +10,4 @@ override_dh_auto_install:
 	install -m 644 api/*.py debian/secubox-messagerie/usr/lib/secubox/messagerie/api/
 	install -d debian/secubox-messagerie/usr/share/secubox/www/messagerie
 	install -m 644 www/messagerie/index.html debian/secubox-messagerie/usr/share/secubox/www/messagerie/
+	install -D -m 644 -t debian/secubox-messagerie/usr/share/secubox/www/messagerie/i18n www/messagerie/i18n/*.json

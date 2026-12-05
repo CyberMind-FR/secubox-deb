@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Machines et conteneurs</title>
+    <title data-i18n="titre">SecuBox — Machines et conteneurs</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -88,69 +89,69 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 8h4M7 11h7"/></svg>
-                <div><h1>Machines et conteneurs</h1><small>Conteneurs LXC et machines KVM</small></div>
+                <div><h1 data-i18n="entete">Machines et conteneurs</h1><small data-i18n="sous_titre">Conteneurs LXC et machines KVM</small></div>
             </div>
             <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connexion">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Conteneurs LXC connus de lxc-ls. « — » si LXC n’est pas disponible sur la machine."><span class="l">Conteneurs LXC</span><span class="v" id="tLxc">—</span><span class="s">au total</span></div>
-            <div class="tuile ok" title="Conteneurs LXC dont l’état est « running » (les conteneurs en veille ne sont pas comptés)."><span class="l">LXC en marche</span><span class="v" id="tLxcOn">—</span><span class="s">démarrés</span></div>
-            <div class="tuile cy" title="Machines virtuelles KVM déclarées dans libvirt. « — » si libvirtd est arrêté."><span class="l">Machines KVM</span><span class="v" id="tKvm">—</span><span class="s">au total</span></div>
-            <div class="tuile ok" title="Machines KVM dont l’état contient « running »."><span class="l">KVM en marche</span><span class="v" id="tKvmOn">—</span><span class="s">démarrées</span></div>
-            <div class="tuile" id="cLibvirt" title="Service libvirtd actif ; l’accélération KVM dépend de la présence de /dev/kvm."><span class="l">Libvirt</span><span class="v" id="tLibvirt">—</span><span class="s" id="sLibvirt">accélération KVM</span></div>
-            <div class="tuile" id="cLxcDispo" title="Commande lxc-ls présente sur la machine."><span class="l">LXC</span><span class="v" id="tLxcDispo">—</span><span class="s">moteur de conteneurs</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile cy" title="Conteneurs LXC connus de lxc-ls. « — » si LXC n’est pas disponible sur la machine." data-i18n-attr="title:tuile.lxc.aide"><span class="l" data-i18n="tuile.lxc">Conteneurs LXC</span><span class="v" id="tLxc">—</span><span class="s" data-i18n="tuile.total">au total</span></div>
+            <div class="tuile ok" title="Conteneurs LXC dont l’état est « running » (les conteneurs en veille ne sont pas comptés)." data-i18n-attr="title:tuile.lxc_on.aide"><span class="l" data-i18n="tuile.lxc_on">LXC en marche</span><span class="v" id="tLxcOn">—</span><span class="s" data-i18n="tuile.demarres">démarrés</span></div>
+            <div class="tuile cy" title="Machines virtuelles KVM déclarées dans libvirt. « — » si libvirtd est arrêté." data-i18n-attr="title:tuile.kvm.aide"><span class="l" data-i18n="tuile.kvm">Machines KVM</span><span class="v" id="tKvm">—</span><span class="s" data-i18n="tuile.total">au total</span></div>
+            <div class="tuile ok" title="Machines KVM dont l’état contient « running »." data-i18n-attr="title:tuile.kvm_on.aide"><span class="l" data-i18n="tuile.kvm_on">KVM en marche</span><span class="v" id="tKvmOn">—</span><span class="s" data-i18n="tuile.demarrees">démarrées</span></div>
+            <div class="tuile" id="cLibvirt" title="Service libvirtd actif ; l’accélération KVM dépend de la présence de /dev/kvm." data-i18n-attr="title:tuile.libvirt.aide"><span class="l">Libvirt</span><span class="v" id="tLibvirt">—</span><span class="s" id="sLibvirt">accélération KVM</span></div>
+            <div class="tuile" id="cLxcDispo" title="Commande lxc-ls présente sur la machine." data-i18n-attr="title:tuile.lxc_dispo.aide"><span class="l">LXC</span><span class="v" id="tLxcDispo">—</span><span class="s" data-i18n="tuile.moteur">moteur de conteneurs</span></div>
         </section>
 
         <div class="barre-outils">
-            <button class="btn prim" id="addLxc" type="button">+ Nouveau conteneur LXC</button>
-            <button class="btn prim" id="addKvm" type="button">+ Nouvelle machine KVM</button>
-            <input type="search" id="filtre" placeholder="Filtrer par nom" aria-label="Filtrer par nom">
+            <button class="btn prim" id="addLxc" type="button" data-i18n="bouton.add_lxc">+ Nouveau conteneur LXC</button>
+            <button class="btn prim" id="addKvm" type="button" data-i18n="bouton.add_kvm">+ Nouvelle machine KVM</button>
+            <input type="search" id="filtre" placeholder="Filtrer par nom" aria-label="Filtrer par nom" data-i18n-attr="placeholder:filtre;aria-label:filtre">
         </div>
         <div id="retour" class="retour" role="status" hidden></div>
 
         <form class="saisie" id="fLxc" hidden>
-            <h4>Créer un conteneur LXC</h4>
-            <label>Nom<input name="name" placeholder="mon-conteneur" required></label>
-            <label>Modèle<select name="template" id="lxcTemplate"></select></label>
-            <label>Version<select name="release" id="lxcRelease"></select></label>
-            <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fLxc">Annuler</button></div>
+            <h4 data-i18n="form.lxc.titre">Créer un conteneur LXC</h4>
+            <label><span data-i18n="form.nom">Nom</span><input name="name" placeholder="mon-conteneur" required></label>
+            <label><span data-i18n="form.modele">Modèle</span><select name="template" id="lxcTemplate"></select></label>
+            <label><span data-i18n="form.version">Version</span><select name="release" id="lxcRelease"></select></label>
+            <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.creer">Créer</button><button class="btn" type="button" data-ferme="fLxc" data-i18n="commun.annuler">Annuler</button></div>
         </form>
         <form class="saisie" id="fKvm" hidden>
-            <h4>Créer une machine virtuelle KVM</h4>
-            <label>Nom<input name="name" placeholder="ma-vm" required></label>
-            <label>Mémoire (Mo)<input name="memory" type="number" min="512" value="2048" required></label>
-            <label>vCPU<input name="vcpus" type="number" min="1" value="2" required></label>
-            <label>Disque (Go)<input name="disk_size" type="number" min="5" value="20" required></label>
-            <label>Image ISO (facultative)<select name="iso" id="kvmIso"><option value="">Aucune (importer un disque existant)</option></select></label>
-            <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fKvm">Annuler</button></div>
+            <h4 data-i18n="form.kvm.titre">Créer une machine virtuelle KVM</h4>
+            <label><span data-i18n="form.nom">Nom</span><input name="name" placeholder="ma-vm" required></label>
+            <label><span data-i18n="form.memoire">Mémoire (Mo)</span><input name="memory" type="number" min="512" value="2048" required></label>
+            <label><span data-i18n="form.vcpu">vCPU</span><input name="vcpus" type="number" min="1" value="2" required></label>
+            <label><span data-i18n="form.disque">Disque (Go)</span><input name="disk_size" type="number" min="5" value="20" required></label>
+            <label><span data-i18n="form.iso">Image ISO (facultative)</span><select name="iso" id="kvmIso"><option value="" data-i18n="form.iso.aucune">Aucune (importer un disque existant)</option></select></label>
+            <div class="bout"><button class="btn prim" type="submit" data-i18n="bouton.creer">Créer</button><button class="btn" type="button" data-ferme="fKvm" data-i18n="commun.annuler">Annuler</button></div>
         </form>
 
-        <div class="onglets" role="tablist" aria-label="Types de machines">
-            <button type="button" role="tab" id="o-toutes" data-t="toutes" aria-selected="true" aria-controls="t-toutes">Toutes</button>
-            <button type="button" role="tab" id="o-kvm" data-t="kvm" aria-selected="false" aria-controls="t-kvm">Machines KVM</button>
-            <button type="button" role="tab" id="o-lxc" data-t="lxc" aria-selected="false" aria-controls="t-lxc">Conteneurs LXC</button>
+        <div class="onglets" role="tablist" aria-label="Types de machines" data-i18n-attr="aria-label:onglets.aria">
+            <button type="button" role="tab" id="o-toutes" data-t="toutes" aria-selected="true" aria-controls="t-toutes" data-i18n="onglet.toutes">Toutes</button>
+            <button type="button" role="tab" id="o-kvm" data-t="kvm" aria-selected="false" aria-controls="t-kvm" data-i18n="tuile.kvm">Machines KVM</button>
+            <button type="button" role="tab" id="o-lxc" data-t="lxc" aria-selected="false" aria-controls="t-lxc" data-i18n="tuile.lxc">Conteneurs LXC</button>
         </div>
 
         <section id="t-toutes" role="tabpanel" aria-labelledby="o-toutes">
-            <div class="pan"><h3>Toutes les machines <i id="n-toutes"></i></h3>
-                <div class="tab"><table><thead><tr><th>État</th><th>Nom</th><th>Type</th><th>Adresse IPv4</th><th>Mémoire</th><th>Démarrage auto</th><th>Actions</th></tr></thead><tbody id="b-toutes"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="pan.toutes">Toutes les machines</span> <i id="n-toutes"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.etat">État</th><th data-i18n="col.nom">Nom</th><th data-i18n="col.type">Type</th><th data-i18n="col.ipv4">Adresse IPv4</th><th data-i18n="col.memoire">Mémoire</th><th data-i18n="col.auto">Démarrage auto</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="b-toutes"></tbody></table></div></div>
         </section>
         <section id="t-kvm" role="tabpanel" aria-labelledby="o-kvm" hidden>
-            <div class="pan"><h3>Machines KVM <i id="n-kvm"></i></h3>
-                <div class="tab"><table><thead><tr><th>État</th><th>Nom</th><th>Type</th><th>Adresse IPv4</th><th>Mémoire</th><th>Démarrage auto</th><th>Actions</th></tr></thead><tbody id="b-kvm"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="tuile.kvm">Machines KVM</span> <i id="n-kvm"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.etat">État</th><th data-i18n="col.nom">Nom</th><th data-i18n="col.type">Type</th><th data-i18n="col.ipv4">Adresse IPv4</th><th data-i18n="col.memoire">Mémoire</th><th data-i18n="col.auto">Démarrage auto</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="b-kvm"></tbody></table></div></div>
         </section>
         <section id="t-lxc" role="tabpanel" aria-labelledby="o-lxc" hidden>
-            <div class="pan"><h3>Conteneurs LXC <i id="n-lxc"></i></h3>
-                <div class="tab"><table><thead><tr><th>État</th><th>Nom</th><th>Type</th><th>Adresse IPv4</th><th>Mémoire</th><th>Démarrage auto</th><th>Actions</th></tr></thead><tbody id="b-lxc"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="tuile.lxc">Conteneurs LXC</span> <i id="n-lxc"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.etat">État</th><th data-i18n="col.nom">Nom</th><th data-i18n="col.type">Type</th><th data-i18n="col.ipv4">Adresse IPv4</th><th data-i18n="col.memoire">Mémoire</th><th data-i18n="col.auto">Démarrage auto</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="b-lxc"></tbody></table></div></div>
         </section>
 
-        <div class="pan"><h3>Ce que cette page ne montre pas</h3>
-            <p class="note" style="margin:0">L’API ne fournit ni charge CPU, ni disque, ni instantanés, ni console graphique : ces mesures ne sont pas affichées plutôt qu’inventées. La mémoire est celle que rapporte lxc-ls (conteneurs LXC) ; les machines KVM n’ont ni adresse ni mémoire dans la liste. Un conteneur LXC se crée, se démarre, se met en veille, s’arrête et se règle en démarrage auto ici ; sa suppression n’est pas proposée.</p></div>
+        <div class="pan"><h3 data-i18n="pan.limites">Ce que cette page ne montre pas</h3>
+            <p class="note" style="margin:0" data-i18n="note.limites">L’API ne fournit ni charge CPU, ni disque, ni instantanés, ni console graphique : ces mesures ne sont pas affichées plutôt qu’inventées. La mémoire est celle que rapporte lxc-ls (conteneurs LXC) ; les machines KVM n’ont ni adresse ni mémoire dans la liste. Un conteneur LXC se crée, se démarre, se met en veille, s’arrête et se règle en démarrage auto ici ; sa suppression n’est pas proposée.</p></div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
@@ -160,6 +161,7 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/vm';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -191,7 +193,7 @@
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
         function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("refus.demo", "Démonstration : action inerte.") : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("refus.injoignable", "Serveur injoignable")); }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
 
         function demoData() {
@@ -215,7 +217,7 @@
             const v = val(1); MACHINES = v ? (Array.isArray(v) ? v : (v.vms || [])) : [];
             const tous = essais.every(e => e.status === 'rejected');
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire l’état des machines (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire l’état des machines (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -225,10 +227,10 @@
             const s = STATUT, etat = $('etat');
             const dispoLxc = s && s.lxc ? !!s.lxc.available : null;
             const dispoKvm = s && s.libvirt ? !!s.libvirt.available : null;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (!dispoLxc && !dispoKvm) { etat.className = 'actif att'; etat.textContent = 'AUCUN MOTEUR'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (!dispoLxc && !dispoKvm) { etat.className = 'actif att'; etat.textContent = T("etat.aucun_moteur", "AUCUN MOTEUR"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.en_ligne", "EN LIGNE"); }
             // Un total n’est une mesure que si le moteur est disponible : sinon « — », jamais 0.
             const n = (dispo, bloc, cle) => (s && dispo && s[bloc] && s[bloc][cle] != null) ? s[bloc][cle] : '—';
             $('tLxc').textContent = n(dispoLxc, 'containers', 'total');
@@ -236,13 +238,13 @@
             $('tKvm').textContent = n(dispoKvm, 'vms', 'total');
             $('tKvmOn').textContent = n(dispoKvm, 'vms', 'running');
             const kvmOk = s && s.libvirt && s.libvirt.available ? !!s.libvirt.kvm_enabled : null;
-            $('tLibvirt').textContent = !s ? '—' : (dispoKvm ? 'Actif' : 'Arrêté');
-            $('sLibvirt').textContent = !s ? 'accélération KVM' : (dispoKvm ? (kvmOk ? 'accélération KVM active' : 'sans accélération KVM') : 'libvirtd inactif');
+            $('tLibvirt').textContent = !s ? '—' : (dispoKvm ? T("libvirt.actif", "Actif") : T("libvirt.arrete", "Arrêté"));
+            $('sLibvirt').textContent = !s ? T("libvirt.accel", "accélération KVM") : (dispoKvm ? (kvmOk ? T("libvirt.accel_on", "accélération KVM active") : T("libvirt.accel_off", "sans accélération KVM")) : T("libvirt.inactif", "libvirtd inactif"));
             $('cLibvirt').className = 'tuile ' + (!s ? '' : dispoKvm ? (kvmOk ? 'ok' : 'att') : 'hors');
-            $('tLxcDispo').textContent = !s ? '—' : (dispoLxc ? 'Disponible' : 'Absent');
+            $('tLxcDispo').textContent = !s ? '—' : (dispoLxc ? T("lxc.dispo", "Disponible") : T("lxc.absent", "Absent"));
             $('cLxcDispo').className = 'tuile ' + (!s ? '' : dispoLxc ? 'ok' : 'hors');
             for (const t of ['toutes', 'kvm', 'lxc']) rendreTable(t);
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {heure}", { heure: new Date().toLocaleTimeString('fr-FR') });
             annoncer();
         }
 
@@ -252,8 +254,8 @@
             const cle = verbe + ':' + vm.name;
             if (CONFIRM && CONFIRM.cle === cle) {
                 cell.appendChild(el('span', 'note', question));
-                cell.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
-                cell.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                cell.appendChild(btn(T("commun.confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
+                cell.appendChild(btn(T("commun.annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             } else {
                 cell.appendChild(btn(libelle, cls || '', () => { CONFIRM = { cle }; rendre(); }));
             }
@@ -261,20 +263,20 @@
         function etatMachine(vm) {
             const st = String(vm.state || '').toLowerCase();
             if (vm.type === 'lxc') {
-                if (vm.frozen || st === 'frozen') return { c: 'att', l: 'EN VEILLE', cat: 'veille' };
-                if (st === 'running') return { c: 'ok', l: 'EN MARCHE', cat: 'marche' };
-                if (st === 'stopped') return { c: '', l: 'ARRÊTÉ', cat: 'arret' };
-                return { c: '', l: st ? st.toUpperCase() : 'INCONNU', cat: 'arret' };
+                if (vm.frozen || st === 'frozen') return { c: 'att', l: T("vm.veille", "EN VEILLE"), cat: 'veille' };
+                if (st === 'running') return { c: 'ok', l: T("vm.marche", "EN MARCHE"), cat: 'marche' };
+                if (st === 'stopped') return { c: '', l: T("vm.arrete", "ARRÊTÉ"), cat: 'arret' };
+                return { c: '', l: st ? st.toUpperCase() : T("vm.inconnu", "INCONNU"), cat: 'arret' };
             }
-            if (st.includes('running')) return { c: 'ok', l: 'EN MARCHE', cat: 'marche' };
-            if (st.includes('paused')) return { c: 'att', l: 'EN PAUSE', cat: 'veille' };
-            if (st.includes('shut off')) return { c: '', l: 'ÉTEINTE', cat: 'arret' };
-            return { c: '', l: st ? st.toUpperCase() : 'INCONNU', cat: 'arret' };
+            if (st.includes('running')) return { c: 'ok', l: T("vm.marche", "EN MARCHE"), cat: 'marche' };
+            if (st.includes('paused')) return { c: 'att', l: T("vm.pause", "EN PAUSE"), cat: 'veille' };
+            if (st.includes('shut off')) return { c: '', l: T("vm.eteinte", "ÉTEINTE"), cat: 'arret' };
+            return { c: '', l: st ? st.toUpperCase() : T("vm.inconnu", "INCONNU"), cat: 'arret' };
         }
 
         function ligne(vm) {
             const tr = el('tr'); const e = etatMachine(vm); const lxc = vm.type === 'lxc'; const nom = vm.name;
-            const t0 = el('td'); t0.appendChild(pastille(e.c, e.l, vm.state ? 'État rapporté : ' + vm.state : '')); tr.appendChild(t0);
+            const t0 = el('td'); t0.appendChild(pastille(e.c, e.l, vm.state ? T("vm.etat_rapporte", "État rapporté : {etat}", { etat: vm.state }) : '')); tr.appendChild(t0);
             tr.appendChild(el('td', 'mono', tiret(nom)));
             const tt = el('td'); tt.appendChild(pastille('cy', lxc ? 'LXC' : 'KVM')); tr.appendChild(tt);
             tr.appendChild(el('td', 'mono', lxc ? tiret(vm.ip) : '—'));
@@ -282,24 +284,24 @@
             const ta = el('td');
             if (lxc) {
                 const on = !!vm.autostart;
-                ta.appendChild(btn(on ? 'Auto : activé' : 'Auto : désactivé', on ? 'on' : '', () => autostart(nom, !on),
-                    on ? 'Démarre au boot — cliquer pour désactiver' : 'Ne démarre pas au boot — cliquer pour activer'));
+                ta.appendChild(btn(on ? T("auto.on", "Auto : activé") : T("auto.off", "Auto : désactivé"), on ? 'on' : '', () => autostart(nom, !on),
+                    on ? T("auto.on.aide", "Démarre au boot — cliquer pour désactiver") : T("auto.off.aide", "Ne démarre pas au boot — cliquer pour activer")));
             } else ta.textContent = '—';
             tr.appendChild(ta);
             const act = el('td', 'act'); const c = el('div', 'cellule'); act.appendChild(c);
             if (e.cat === 'arret') {
-                action(c, vm, 'start', 'Démarrer', 'Démarrer ' + nom + ' ?', () => faire(nom, 'start', 'Démarrage de ' + nom + ' lancé', 'Démarrage impossible'));
+                action(c, vm, 'start', T("act.demarrer", "Démarrer"), T("act.demarrer.q", "Démarrer {nom} ?", { nom }), () => faire(nom, 'start', T("act.demarrer.ok", "Démarrage de {nom} lancé", { nom }), T("act.demarrer.ko", "Démarrage impossible")));
             } else if (e.cat === 'veille' && lxc) {
-                c.appendChild(btn('Réveiller', '', () => faire(nom, 'unfreeze', nom + ' réveillé', 'Réveil impossible'), 'Reprend les processus gelés, instantané'));
-                action(c, vm, 'stop', 'Arrêter', 'Arrêter ' + nom + ' ?', () => faire(nom, 'stop', nom + ' arrêté', 'Arrêt impossible'), 'danger');
+                c.appendChild(btn(T("act.reveiller", "Réveiller"), '', () => faire(nom, 'unfreeze', T("act.reveiller.ok", "{nom} réveillé", { nom }), T("act.reveiller.ko", "Réveil impossible")), T("act.reveiller.aide", "Reprend les processus gelés, instantané")));
+                action(c, vm, 'stop', T("act.arreter", "Arrêter"), T("act.arreter.q", "Arrêter {nom} ?", { nom }), () => faire(nom, 'stop', T("act.arreter.ok", "{nom} arrêté", { nom }), T("act.arreter.ko", "Arrêt impossible")), 'danger');
             } else {
-                if (lxc) c.appendChild(btn('Veille', '', () => faire(nom, 'freeze', nom + ' mis en veille', 'Mise en veille impossible'), 'Gèle les processus, la mémoire est conservée'));
-                action(c, vm, 'restart', 'Redémarrer', 'Redémarrer ' + nom + ' ?', () => faire(nom, 'restart', nom + ' redémarré', 'Redémarrage impossible'));
-                action(c, vm, 'stop', 'Arrêter', 'Arrêter ' + nom + ' ?', () => faire(nom, 'stop', nom + ' arrêté', 'Arrêt impossible'), 'danger');
-                if (lxc) action(c, vm, 'cut', 'Couper', 'Couper ' + nom + ' pour de bon (arrêt et démarrage auto retiré) ?',
-                    () => faire(nom, 'stop?hold=true', nom + ' coupé et retiré du démarrage auto', 'Coupure impossible'), 'danger');
+                if (lxc) c.appendChild(btn(T("act.veille", "Veille"), '', () => faire(nom, 'freeze', T("act.veille.ok", "{nom} mis en veille", { nom }), T("act.veille.ko", "Mise en veille impossible")), T("act.veille.aide", "Gèle les processus, la mémoire est conservée")));
+                action(c, vm, 'restart', T("act.redemarrer", "Redémarrer"), T("act.redemarrer.q", "Redémarrer {nom} ?", { nom }), () => faire(nom, 'restart', T("act.redemarrer.ok", "{nom} redémarré", { nom }), T("act.redemarrer.ko", "Redémarrage impossible")));
+                action(c, vm, 'stop', T("act.arreter", "Arrêter"), T("act.arreter.q", "Arrêter {nom} ?", { nom }), () => faire(nom, 'stop', T("act.arreter.ok", "{nom} arrêté", { nom }), T("act.arreter.ko", "Arrêt impossible")), 'danger');
+                if (lxc) action(c, vm, 'cut', T("act.couper", "Couper"), T("act.couper.q", "Couper {nom} pour de bon (arrêt et démarrage auto retiré) ?", { nom }),
+                    () => faire(nom, 'stop?hold=true', T("act.couper.ok", "{nom} coupé et retiré du démarrage auto", { nom }), T("act.couper.ko", "Coupure impossible")), 'danger');
             }
-            if (!lxc) action(c, vm, 'delete', 'Supprimer', 'Supprimer ' + nom + ' définitivement ?', () => supprimer(nom), 'danger');
+            if (!lxc) action(c, vm, 'delete', T("act.supprimer", "Supprimer"), T("act.supprimer.q", "Supprimer {nom} définitivement ?", { nom }), () => supprimer(nom), 'danger');
             tr.appendChild(act);
             return tr;
         }
@@ -309,9 +311,9 @@
             const f = ($('filtre').value || '').trim().toLowerCase();
             const liste = MACHINES.filter(v => (t === 'toutes' || v.type === t) && (!f || String(v.name).toLowerCase().includes(f)));
             const total = MACHINES.filter(v => t === 'toutes' || v.type === t).length;
-            $('n-' + t).textContent = total ? (liste.length === total ? total : liste.length + ' / ' + total) + ' machine' + (total > 1 ? 's' : '') : '';
+            $('n-' + t).textContent = total ? (liste.length === total ? total : liste.length + ' / ' + total) + ' ' + (total > 1 ? T("compte.machines", "machines") : T("compte.machine", "machine")) : '';
             if (!liste.length) {
-                const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : total ? 'Aucun résultat pour ce filtre' : t === 'kvm' ? 'Aucune machine KVM' : t === 'lxc' ? 'Aucun conteneur LXC' : 'Aucune machine');
+                const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : total ? T("vide.filtre", "Aucun résultat pour ce filtre") : t === 'kvm' ? T("vide.kvm", "Aucune machine KVM") : t === 'lxc' ? T("vide.lxc", "Aucun conteneur LXC") : T("vide.toutes", "Aucune machine"));
                 td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); return;
             }
             liste.forEach(v => tb.appendChild(ligne(v)));
@@ -320,15 +322,15 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function faire(nom, verbe, ok, echec) {
             const r = await ecrire('POST', '/vms/' + encodeURIComponent(nom) + '/' + verbe);
-            if (r.ok) { retour(true, ok + '.'); charger(); } else { retour(false, echec + ' : ' + detail(r)); rendre(); }
+            if (r.ok) { retour(true, ok + '.'); charger(); } else { retour(false, T("msg.echec", "{echec} : {detail}", { echec, detail: detail(r) })); rendre(); }
         }
         async function supprimer(nom) {
             const r = await ecrire('DELETE', '/vms/' + encodeURIComponent(nom));
-            if (r.ok) { retour(true, nom + ' supprimé.'); charger(); } else { retour(false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour(true, T("msg.supprime", "{nom} supprimé.", { nom })); charger(); } else { retour(false, T("msg.suppression_ko", "Suppression impossible : {detail}", { detail: detail(r) })); rendre(); }
         }
         async function autostart(nom, on) {
             const r = await ecrire('POST', '/vms/' + encodeURIComponent(nom) + '/autostart?on=' + (on ? 'true' : 'false'));
-            if (r.ok) { retour(true, 'Démarrage auto de ' + nom + (on ? ' activé.' : ' désactivé.')); charger(); } else retour(false, 'Réglage du démarrage auto impossible : ' + detail(r));
+            if (r.ok) { retour(true, (on ? T("msg.auto_on", "Démarrage auto de {nom} activé.", { nom }) : T("msg.auto_off", "Démarrage auto de {nom} désactivé.", { nom }))); charger(); } else retour(false, T("msg.auto_ko", "Réglage du démarrage auto impossible : {detail}", { detail: detail(r) }));
         }
 
         function remplirVersions() {
@@ -345,7 +347,7 @@
         }
         async function chargerIso() {
             const sel = $('kvmIso'); sel.replaceChildren();
-            const o0 = el('option', '', 'Aucune (importer un disque existant)'); o0.value = ''; sel.appendChild(o0);
+            const o0 = el('option', '', T("form.iso.aucune", "Aucune (importer un disque existant)")); o0.value = ''; sel.appendChild(o0);
             if (DEMO) { const o = el('option', '', 'debian-exemple.iso (650.0 Mo)'); o.value = 'debian-exemple.iso'; sel.appendChild(o); return; }
             try { const d = await lire('/iso'); (d.images || []).forEach(i => { const o = el('option', '', i.name + (i.size_human ? ' (' + i.size_human + ')' : '')); o.value = i.name; sel.appendChild(o); }); } catch (e) { /* liste vide */ }
         }
@@ -360,19 +362,19 @@
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { $(b.dataset.ferme).hidden = true; annoncer(); }));
         $('fLxc').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target; const nom = f.name.value.trim();
-            if (!nom) { retour(false, 'Le nom est obligatoire.'); return; }
-            OCCUPE = true; const b = f.querySelector('[type=submit]'); b.disabled = true; retour(true, 'Création de ' + nom + ' en cours (peut durer plusieurs minutes)…');
+            if (!nom) { retour(false, T("msg.nom_requis", "Le nom est obligatoire.")); return; }
+            OCCUPE = true; const b = f.querySelector('[type=submit]'); b.disabled = true; retour(true, T("msg.creation_lxc", "Création de {nom} en cours (peut durer plusieurs minutes)…", { nom }));
             const r = await ecrire('POST', '/vms/lxc', { name: nom, template: f.template.value, release: f.release.value });
             OCCUPE = false; b.disabled = false;
-            if (r.ok) { f.reset(); f.hidden = true; retour(true, 'Conteneur ' + nom + ' créé.'); charger(); } else retour(false, 'Création impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour(true, T("msg.lxc_cree", "Conteneur {nom} créé.", { nom })); charger(); } else retour(false, T("msg.creation_ko", "Création impossible : {detail}", { detail: detail(r) }));
         });
         $('fKvm').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target; const nom = f.name.value.trim();
-            if (!nom) { retour(false, 'Le nom est obligatoire.'); return; }
-            OCCUPE = true; const b = f.querySelector('[type=submit]'); b.disabled = true; retour(true, 'Création de ' + nom + ' en cours…');
+            if (!nom) { retour(false, T("msg.nom_requis", "Le nom est obligatoire.")); return; }
+            OCCUPE = true; const b = f.querySelector('[type=submit]'); b.disabled = true; retour(true, T("msg.creation_kvm", "Création de {nom} en cours…", { nom }));
             const r = await ecrire('POST', '/vms/kvm', { name: nom, memory: parseInt(f.memory.value, 10), vcpus: parseInt(f.vcpus.value, 10), disk_size: parseInt(f.disk_size.value, 10), iso: f.iso.value || null });
             OCCUPE = false; b.disabled = false;
-            if (r.ok) { f.reset(); f.hidden = true; retour(true, 'Machine ' + nom + ' créée.'); charger(); } else retour(false, 'Création impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour(true, T("msg.kvm_cree", "Machine {nom} créée.", { nom })); charger(); } else retour(false, T("msg.creation_ko", "Création impossible : {detail}", { detail: detail(r) }));
         });
         $('filtre').addEventListener('input', () => { for (const t of ['toutes', 'kvm', 'lxc']) rendreTable(t); annoncer(); });
         addEventListener('keydown', ev => {
@@ -403,7 +405,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("vm"); charger(); })();
         // Pas d'actualisation pendant une saisie, une confirmation ouverte ou une création, ni onglet masqué.
         setInterval(() => {
             const a = document.activeElement;

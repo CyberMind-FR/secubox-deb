@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Durcissement</title>
+    <title data-i18n="titre">SecuBox — Durcissement</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -98,45 +99,46 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6z"/><path d="m8.8 12 2.3 2.3 4.2-4.6"/></svg>
-                <div><h1>Durcissement</h1><small>Noyau, réseau et garde des ports de backend</small></div>
+                <div><h1 data-i18n="titre.h1">Durcissement</h1><small data-i18n="sous_titre">Noyau, réseau et garde des ports de backend</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cScore" title="Part des contrôles sysctl du noyau conformes (aléa d’adressage, restriction des pointeurs et de dmesg, SYN cookies, filtre de chemin inverse, redirections ICMP, routage source)."><span class="l">Score de durcissement</span><span class="v" id="tScore">—</span><span class="s" id="sScore">contrôles conformes</span></div>
-            <div class="tuile cy" title="Nombre de contrôles réussis sur le nombre de contrôles réalisés."><span class="l">Contrôles réussis</span><span class="v" id="tPasses">—</span><span class="s">sur le total</span></div>
-            <div class="tuile" id="cSysctl" title="Le fichier de paramètres noyau du paquet est-il en place dans /etc/sysctl.d ?"><span class="l">Paramètres noyau</span><span class="v" id="tSysctl">—</span><span class="s">sysctl</span></div>
-            <div class="tuile" id="cModprobe" title="La liste noire de modules noyau est-elle en place ? Elle ne joue qu’au prochain démarrage."><span class="l">Modules bloqués</span><span class="v" id="tModprobe">—</span><span class="s">liste noire modprobe</span></div>
-            <div class="tuile" id="cGarde" title="Ports d’écoute joignables depuis le LAN, hors frontaux 22, 80, 443 et 9443, que la règle de garde ne coupe pas."><span class="l">Ports non gardés</span><span class="v" id="tGarde">—</span><span class="s" id="sGarde">garde des ports de backend</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile cy" id="cScore" data-i18n-attr="title:tuile.score.aide" title="Part des contrôles sysctl du noyau conformes (aléa d’adressage, restriction des pointeurs et de dmesg, SYN cookies, filtre de chemin inverse, redirections ICMP, routage source)."><span class="l" data-i18n="tuile.score">Score de durcissement</span><span class="v" id="tScore">—</span><span class="s" id="sScore" data-i18n="tuile.score.sous">contrôles conformes</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.passes.aide" title="Nombre de contrôles réussis sur le nombre de contrôles réalisés."><span class="l" data-i18n="tuile.passes">Contrôles réussis</span><span class="v" id="tPasses">—</span><span class="s" data-i18n="tuile.passes.sous">sur le total</span></div>
+            <div class="tuile" id="cSysctl" data-i18n-attr="title:tuile.sysctl.aide" title="Le fichier de paramètres noyau du paquet est-il en place dans /etc/sysctl.d ?"><span class="l" data-i18n="tuile.sysctl">Paramètres noyau</span><span class="v" id="tSysctl">—</span><span class="s">sysctl</span></div>
+            <div class="tuile" id="cModprobe" data-i18n-attr="title:tuile.modprobe.aide" title="La liste noire de modules noyau est-elle en place ? Elle ne joue qu’au prochain démarrage."><span class="l" data-i18n="tuile.modprobe">Modules bloqués</span><span class="v" id="tModprobe">—</span><span class="s" data-i18n="tuile.modprobe.sous">liste noire modprobe</span></div>
+            <div class="tuile" id="cGarde" data-i18n-attr="title:tuile.garde.aide" title="Ports d’écoute joignables depuis le LAN, hors frontaux 22, 80, 443 et 9443, que la règle de garde ne coupe pas."><span class="l" data-i18n="tuile.garde">Ports non gardés</span><span class="v" id="tGarde">—</span><span class="s" id="sGarde" data-i18n="garde.titre.court">garde des ports de backend</span></div>
         </section>
 
-        <section class="pan"><h3>Contrôles du noyau <i id="nChk"></i></h3>
+        <section class="pan"><h3><span data-i18n="controles.titre">Contrôles du noyau</span> <i id="nChk"></i></h3>
             <div class="grille checks" id="checks"></div>
             <p class="note" id="vChk">Version de l’outil : —</p></section>
 
         <div class="grille">
-            <section class="pan"><h3>Garde des ports de backend <i id="iGarde"></i></h3>
-                <dl class="kv"><dt>Règle livrée</dt><dd id="kLivree">—</dd><dt>Interface</dt><dd id="kIface">—</dd><dt>Ports coupés</dt><dd class="mono" id="kGardes">—</dd><dt>Coupés et en écoute</dt><dd class="mono" id="kEcoute">—</dd><dt>Non gardés</dt><dd class="mono" id="kNon">—</dd></dl>
-                <p class="note">Lecture de la règle livrée et des écoutes TCP. Elle ne prouve pas que la table soit chargée dans le noyau (réservé à root : hardeningctl wan-guard).</p></section>
-            <section class="pan"><h3>Composants <i id="nComp"></i></h3>
-                <div class="tab"><table><thead><tr><th>Composant</th><th>Rôle</th><th>État</th><th>Fichier</th></tr></thead><tbody id="bComp"></tbody></table></div></section>
+            <section class="pan"><h3><span data-i18n="garde.titre">Garde des ports de backend</span> <i id="iGarde"></i></h3>
+                <dl class="kv"><dt data-i18n="garde.livree">Règle livrée</dt><dd id="kLivree">—</dd><dt data-i18n="garde.interface">Interface</dt><dd id="kIface">—</dd><dt data-i18n="garde.coupes">Ports coupés</dt><dd class="mono" id="kGardes">—</dd><dt data-i18n="garde.coupes_ecoute">Coupés et en écoute</dt><dd class="mono" id="kEcoute">—</dd><dt data-i18n="garde.non_gardes">Non gardés</dt><dd class="mono" id="kNon">—</dd></dl>
+                <p class="note" data-i18n="garde.note">Lecture de la règle livrée et des écoutes TCP. Elle ne prouve pas que la table soit chargée dans le noyau (réservé à root : hardeningctl wan-guard).</p></section>
+            <section class="pan"><h3><span data-i18n="composants.titre">Composants</span> <i id="nComp"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.composant">Composant</th><th data-i18n="col.role">Rôle</th><th data-i18n="col.etat">État</th><th data-i18n="col.fichier">Fichier</th></tr></thead><tbody id="bComp"></tbody></table></div></section>
         </div>
 
-        <section class="pan"><h3>Actions</h3>
+        <section class="pan"><h3 data-i18n="actions.titre">Actions</h3>
             <div class="actions" id="actions"></div>
             <div id="rAct" class="retour" hidden style="margin-top:8px"></div>
             <pre class="sortie" id="sortie" hidden></pre>
-            <p class="note">« Appliquer » recharge les paramètres sysctl du paquet sur la box en marche. « Lancer le test » relit six valeurs du noyau et rend un score ; il ne modifie rien.</p></section>
+            <p class="note" data-i18n="actions.note">« Appliquer » recharge les paramètres sysctl du paquet sur la box en marche. « Lancer le test » relit six valeurs du noyau et rend un score ; il ne modifie rien.</p></section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/hardening';
@@ -166,7 +168,7 @@
         function retour(ok, msg) { const r = $('rAct'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         // Les sorties de hardeningctl portent des codes ANSI de couleur : on les retire.
         const sansAnsi = s => String(s || '').replace(/\u001b\[[0-9;]*[A-Za-z]/g, '').trim();
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("serveur.injoignable", "Serveur injoignable")); }
 
         function demoData() {
             ST = { version: '2.0.0', sysctl_applied: true, modprobe_applied: true, passed: 6, total: 7, score: 85, checks: [
@@ -188,9 +190,9 @@
             SESSION_OK = !refus;
             ST = val(0); COMP = val(1); GARDE = val(2);
             // L'API rend 200 {success:false, error} quand hardeningctl échoue : ce n'est pas un relevé.
-            if (ST && !Array.isArray(ST.checks)) { $('erreur').textContent = 'hardeningctl n’a pas rendu d’état' + (ST.error ? ' : ' + ST.error : '') + '.'; $('erreur').hidden = false; ST = null; }
+            if (ST && !Array.isArray(ST.checks)) { $('erreur').textContent = ST.error ? T("erreur.ctl.detail", "hardeningctl n’a pas rendu d’état : {e}.", {e: ST.error}) : T("erreur.ctl", "hardeningctl n’a pas rendu d’état."); $('erreur').hidden = false; ST = null; }
             else $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le durcissement (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le durcissement (service arrêté ou injoignable).");
             if (COMP && !Array.isArray(COMP.components)) COMP = null;
             rendre();
         }
@@ -200,61 +202,61 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!ST) { etat.className = 'actif hors'; etat.textContent = 'ÉTAT INCONNU'; }
-            else if (ST.score >= 80) { etat.className = 'actif'; etat.textContent = 'DURCI'; }
-            else { etat.className = 'actif att'; etat.textContent = ST.score >= 50 ? 'PARTIEL' : 'FAIBLE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!ST) { etat.className = 'actif hors'; etat.textContent = T("etat.inconnu", "ÉTAT INCONNU"); }
+            else if (ST.score >= 80) { etat.className = 'actif'; etat.textContent = T("etat.durci", "DURCI"); }
+            else { etat.className = 'actif att'; etat.textContent = ST.score >= 50 ? T("etat.partiel", "PARTIEL") : T("etat.faible", "FAIBLE"); }
             const s = ST;
             $('tScore').textContent = s && s.score != null ? s.score + ' %' : '—';
             classeTuile('cScore', !s ? 'cy' : s.score >= 80 ? 'ok' : s.score >= 50 ? 'att' : 'hors');
             $('tPasses').textContent = s && s.passed != null ? s.passed + ' / ' + s.total : '—';
             const oui = (id, c, v, ok, non) => { $(id).textContent = v == null ? '—' : (v ? ok : non); classeTuile(c, v == null ? '' : v ? 'ok' : 'att'); };
-            oui('tSysctl', 'cSysctl', s ? s.sysctl_applied : null, 'Appliqué', 'Absent');
-            oui('tModprobe', 'cModprobe', s ? s.modprobe_applied : null, 'En place', 'Absente');
+            oui('tSysctl', 'cSysctl', s ? s.sysctl_applied : null, T("sysctl.applique", "Appliqué"), T("sysctl.absent", "Absent"));
+            oui('tModprobe', 'cModprobe', s ? s.modprobe_applied : null, T("modprobe.en_place", "En place"), T("modprobe.absente", "Absente"));
             const g = GARDE;
             const nonG = g && Array.isArray(g.ports_non_gardes) ? g.ports_non_gardes : null;
             $('tGarde').textContent = nonG ? nonG.length : '—';
             classeTuile('cGarde', !nonG ? '' : nonG.length ? 'att' : 'ok');
-            $('sGarde').textContent = g && !g.livree ? 'règle non livrée' : 'garde des ports de backend';
+            $('sGarde').textContent = g && !g.livree ? T("garde.non_livree", "règle non livrée") : T("garde.titre.court", "garde des ports de backend");
             rendreControles(); rendreGarde(); rendreComposants(); rendreActions();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", {h: new Date().toLocaleTimeString('fr-FR')});
             annoncer();
         }
 
         function rendreControles() {
             const z = $('checks'); z.replaceChildren();
             const cs = ST ? ST.checks : [];
-            $('nChk').textContent = cs.length ? cs.length + ' contrôle' + (cs.length > 1 ? 's' : '') : '';
-            $('vChk').textContent = 'Version de l’outil : ' + tiret(ST && ST.version);
-            if (!cs.length) { z.appendChild(el('div', 'vide', SESSION_OK ? 'Aucun contrôle disponible' : '—')); return; }
+            $('nChk').textContent = cs.length ? (cs.length > 1 ? T("controles.n", "{n} contrôles", {n: cs.length}) : T("controles.un", "{n} contrôle", {n: cs.length})) : '';
+            $('vChk').textContent = T("version.outil", "Version de l’outil : {v}", {v: tiret(ST && ST.version)});
+            if (!cs.length) { z.appendChild(el('div', 'vide', SESSION_OK ? T("controles.vide", "Aucun contrôle disponible") : '—')); return; }
             cs.forEach(c => {
                 const ok = c.status === 'pass';
                 const d = el('div', 'chk' + (ok ? '' : ' ko')); d.appendChild(el('div', 'ic', ok ? '✓' : '✗'));
-                const t = el('div'); t.style.minWidth = 0; t.appendChild(el('b', '', tiret(c.name)));
-                t.appendChild(el('span', '', ok ? 'Conforme' : 'Valeur actuelle : ' + tiret(c.current)));
+                const t = el('div'); t.style.minWidth = 0; t.appendChild(el('b', '', c.id ? T("controle." + c.id, tiret(c.name)) : tiret(c.name)));
+                t.appendChild(el('span', '', ok ? T("conforme", "Conforme") : T("valeur.actuelle", "Valeur actuelle : {v}", {v: tiret(c.current)})));
                 d.appendChild(t); z.appendChild(d);
             });
         }
 
         function rendreGarde() {
             const g = GARDE;
-            const liste = a => Array.isArray(a) && a.length ? a.join(', ') : (Array.isArray(a) ? 'aucun' : '—');
-            $('kLivree').textContent = g ? (g.livree ? 'Oui' : 'Non') : '—';
+            const liste = a => Array.isArray(a) && a.length ? a.join(', ') : (Array.isArray(a) ? T("aucun", "aucun") : '—');
+            $('kLivree').textContent = g ? (g.livree ? T("oui", "Oui") : T("non", "Non")) : '—';
             $('kIface').textContent = g ? tiret(g.interface) : '—';
             $('kGardes').textContent = g ? liste(g.ports_gardes) : '—';
             $('kEcoute').textContent = g ? liste(g.ports_gardes_en_ecoute) : '—';
-            $('kNon').textContent = g && Array.isArray(g.ports_non_gardes) ? (g.ports_non_gardes.length ? g.ports_non_gardes.map(x => x.port + ' (' + x.adresse + ')').join(', ') : 'aucun') : '—';
-            $('iGarde').textContent = g && g.livree ? 'règle en place' : '';
+            $('kNon').textContent = g && Array.isArray(g.ports_non_gardes) ? (g.ports_non_gardes.length ? g.ports_non_gardes.map(x => x.port + ' (' + x.adresse + ')').join(', ') : T("aucun", "aucun")) : '—';
+            $('iGarde').textContent = g && g.livree ? T("garde.en_place", "règle en place") : '';
         }
 
         function rendreComposants() {
             const tb = $('bComp'); tb.replaceChildren();
             const cs = COMP ? COMP.components : [];
             $('nComp').textContent = cs.length ? String(cs.length) : '';
-            if (!cs.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? 'Aucun composant' : '—'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!cs.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? T("composants.vide", "Aucun composant") : '—'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
             cs.forEach(c => {
-                const tr = el('tr'); tr.appendChild(el('td', '', tiret(c.name))); tr.appendChild(el('td', '', tiret(c.description)));
-                const e = el('td'); e.appendChild(el('span', 'pill ' + (c.installed ? 'ok' : 'att'), c.installed ? 'INSTALLÉ' : 'ABSENT')); tr.appendChild(e);
+                const tr = el('tr'); tr.appendChild(el('td', '', tiret(c.name))); tr.appendChild(el('td', '', c.name ? T("composant." + c.name, tiret(c.description)) : tiret(c.description)));
+                const e = el('td'); e.appendChild(el('span', 'pill ' + (c.installed ? 'ok' : 'att'), c.installed ? T("composant.installe", "INSTALLÉ") : T("composant.absent", "ABSENT"))); tr.appendChild(e);
                 tr.appendChild(el('td', 'mono', tiret(c.path))); tb.appendChild(tr);
             });
         }
@@ -263,31 +265,31 @@
         function rendreActions() {
             const z = $('actions'); z.replaceChildren();
             if (CONFIRM) {
-                z.appendChild(el('span', 'note', 'Appliquer les paramètres de durcissement sur cette box ?'));
-                z.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = false; appliquer(); }));
-                z.appendChild(btn('Annuler', '', () => { CONFIRM = false; rendreActions(); annoncer(); }));
+                z.appendChild(el('span', 'note', T("q.appliquer", "Appliquer les paramètres de durcissement sur cette box ?")));
+                z.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = false; appliquer(); }));
+                z.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = false; rendreActions(); annoncer(); }));
             } else {
-                z.appendChild(btn('Appliquer le durcissement', 'prim', () => { CONFIRM = true; rendreActions(); annoncer(); }));
-                z.appendChild(btn('Lancer le test', '', lancerTest));
+                z.appendChild(btn(T("appliquer", "Appliquer le durcissement"), 'prim', () => { CONFIRM = true; rendreActions(); annoncer(); }));
+                z.appendChild(btn(T("tester", "Lancer le test"), '', lancerTest));
             }
         }
 
         function montre(res, ok, succes) {
             const d = res.data || {};
             // 200 avec success:false = hardeningctl a échoué : ce n'est pas un succès.
-            if (res.ok && d.success !== false) { retour(true, succes); } else retour(false, 'Échec : ' + (d.error ? sansAnsi(d.error) : detail(res)));
+            if (res.ok && d.success !== false) { retour(true, succes); } else retour(false, T("echec", "Échec : {e}", {e: d.error ? sansAnsi(d.error) : detail(res)}));
             const sortie = sansAnsi(d.output);
             $('sortie').hidden = !sortie; $('sortie').textContent = sortie;
         }
         async function appliquer() {
             OCCUPE = true; rendreActions();
             const r = await ecrire('/apply');
-            OCCUPE = false; montre(r, r.ok, 'Durcissement appliqué.'); charger();
+            OCCUPE = false; montre(r, r.ok, T("ok.applique", "Durcissement appliqué.")); charger();
         }
         async function lancerTest() {
             OCCUPE = true; rendreActions();
             const r = await ecrire('/benchmark');
-            OCCUPE = false; montre(r, r.ok, 'Test terminé.'); charger();
+            OCCUPE = false; montre(r, r.ok, T("ok.test", "Test terminé.")); charger();
         }
         $('rafraichir').addEventListener('click', charger);
 
@@ -298,7 +300,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) { try { await window.sbxI18n.charger("hardening"); } catch (e) { /* page en français */ } } charger(); })();
         // Pas d'actualisation pendant une confirmation ouverte ou une action en cours, ni onglet masqué.
         setInterval(() => { if (document.hidden || DEMO || CONFIRM || OCCUPE) return; charger(); }, 30000);
     </script>

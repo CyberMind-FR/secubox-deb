@@ -1,0 +1,20 @@
+{
+  "titre": "SecuBox — Companion",
+  "sous_titre": "La aplicación Android que abre la administración de esta box, asociada a su dirección.",
+  "telecharger.titre": "1. Descargar la aplicación",
+  "telecharger.bouton": "Descargar la aplicación",
+  "telecharger.note": "Instalación: autorice una vez los orígenes desconocidos para su navegador. La huella SHA-256 permite verificar el archivo recibido.",
+  "associer.titre": "2. Asociar esta box",
+  "dans_appli": "Está en la aplicación. Para actualizarla, abra esta página en el navegador del teléfono.",
+  "associer.texte": "Una vez instalada la aplicación, ábrala en esta box. La aplicación le pedirá que confirme que desea añadir",
+  "associer.ouvrir": "Abrir en la aplicación",
+  "associer.qr": "Desde otro teléfono donde la aplicación ya esté instalada: escanee este código QR.",
+  "adresse_requise": "Abra esta página en la dirección https de la box (por ejemplo https://admin.nombre-de-la-box), no mediante su dirección IP, un nombre local (localhost, .local) ni por http: el enlace de asociación solo se ofrece para una dirección https con nombre de dominio.",
+  "unite.mo": "MB",
+  "version.indisponible": "Información de versión no disponible.",
+  "version.empreinte": "Huella SHA-256",
+  "version.version": "Versión",
+  "version.taille": "Tamaño",
+  "qr.libelle": "Código QR del enlace de asociación",
+  "qr.indisponible": "Código QR no disponible."
+}

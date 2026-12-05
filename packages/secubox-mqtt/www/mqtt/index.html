@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Courtier MQTT</title>
+    <title data-i18n="titre">SecuBox — Courtier MQTT</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -72,39 +73,40 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>
-                <div><h1>Courtier MQTT</h1><small>Mosquitto en conteneur LXC — zigbee2mqtt et domotique</small></div>
+                <div><h1 data-i18n="tete.titre">Courtier MQTT</h1><small data-i18n="tete.sous">Mosquitto en conteneur LXC — zigbee2mqtt et domotique</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cGlobal" title="Synthèse : sain si le conteneur, le courtier et la sonde authentifiée répondent ; dégradé si le conteneur tourne mais pas tout le reste ; arrêté sinon."><span class="l">État global</span><span class="v" id="tGlobal">—</span><span class="s">conteneur + courtier + sonde</span></div>
-            <div class="tuile" id="cLxc" title="Conteneur LXC du courtier, déduit d’une connexion TCP (le service n’a pas les droits de lxc-info)."><span class="l">Conteneur</span><span class="v" id="tLxc">—</span><span class="s" id="sLxc">LXC</span></div>
-            <div class="tuile" id="cBroker" title="Le port du courtier accepte une connexion TCP."><span class="l">Courtier</span><span class="v" id="tBroker">—</span><span class="s" id="sBroker">port MQTT</span></div>
-            <div class="tuile" id="cHealth" title="Publication d’un message de contrôle avec le compte technique du service : prouve que le courtier accepte l’authentification."><span class="l">Sonde authentifiée</span><span class="v" id="tHealth">—</span><span class="s">aller-retour de publication</span></div>
-            <div class="tuile cy" title="Nombre de règles « topic » du cache ACL de l’hôte. Les comptes eux-mêmes ne sont jamais affichés."><span class="l">Règles d’accès</span><span class="v" id="tRegles">—</span><span class="s" id="sRegles">motifs de topics</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile" id="cGlobal" title="Synthèse : sain si le conteneur, le courtier et la sonde authentifiée répondent ; dégradé si le conteneur tourne mais pas tout le reste ; arrêté sinon." data-i18n-attr="title:tuile.global.aide"><span class="l" data-i18n="tuile.global">État global</span><span class="v" id="tGlobal">—</span><span class="s" data-i18n="tuile.global.s">conteneur + courtier + sonde</span></div>
+            <div class="tuile" id="cLxc" title="Conteneur LXC du courtier, déduit d’une connexion TCP (le service n’a pas les droits de lxc-info)." data-i18n-attr="title:tuile.lxc.aide"><span class="l" data-i18n="tuile.lxc">Conteneur</span><span class="v" id="tLxc">—</span><span class="s" id="sLxc">LXC</span></div>
+            <div class="tuile" id="cBroker" title="Le port du courtier accepte une connexion TCP." data-i18n-attr="title:tuile.broker.aide"><span class="l" data-i18n="tuile.broker">Courtier</span><span class="v" id="tBroker">—</span><span class="s" id="sBroker" data-i18n="tuile.broker.s">port MQTT</span></div>
+            <div class="tuile" id="cHealth" title="Publication d’un message de contrôle avec le compte technique du service : prouve que le courtier accepte l’authentification." data-i18n-attr="title:tuile.health.aide"><span class="l" data-i18n="tuile.health">Sonde authentifiée</span><span class="v" id="tHealth">—</span><span class="s" data-i18n="tuile.health.s">aller-retour de publication</span></div>
+            <div class="tuile cy" title="Nombre de règles « topic » du cache ACL de l’hôte. Les comptes eux-mêmes ne sont jamais affichés." data-i18n-attr="title:tuile.regles.aide"><span class="l" data-i18n="tuile.regles">Règles d’accès</span><span class="v" id="tRegles">—</span><span class="s" id="sRegles" data-i18n="regles.motifs">motifs de topics</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Composants <i id="nComp"></i></h3>
-                <div class="tab"><table><thead><tr><th>Composant</th><th>État</th><th>Détail</th></tr></thead><tbody id="bComp"></tbody></table></div></div>
-            <div class="pan"><h3>Module</h3>
-                <dl class="kv"><dt>Version</dt><dd id="kVer">—</dd><dt>Synthèse</dt><dd id="kSyn">—</dd></dl>
-                <p class="note">Lecture seule : la page ne démarre, n’arrête ni ne reconfigure le courtier.</p></div>
-            <div class="pan" style="grid-column:1/-1"><h3>Règles d’accès (ACL) <i id="nAcl"></i></h3>
-                <div class="tab"><table><thead><tr><th>Droit</th><th>Motif de topic</th><th>Portée</th></tr></thead><tbody id="bAcl"></tbody></table></div>
-                <p class="note" id="noteAcl">Lues dans le cache ACL de l’hôte. Les noms de comptes et les mots de passe du courtier ne sont volontairement pas affichés.</p></div>
-            <div class="pan" style="grid-column:1/-1"><h3>Ce que cette page ne montre pas</h3>
-                <p class="note" style="margin:0">L’API ne fournit ni clients connectés, ni débit de messages, ni liste de topics actifs : ces mesures sont omises plutôt qu’inventées.</p></div>
+            <div class="pan"><h3><span data-i18n="comp.titre">Composants</span> <i id="nComp"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.composant">Composant</th><th data-i18n="col.etat">État</th><th data-i18n="col.detail">Détail</th></tr></thead><tbody id="bComp"></tbody></table></div></div>
+            <div class="pan"><h3 data-i18n="module.titre">Module</h3>
+                <dl class="kv"><dt data-i18n="module.version">Version</dt><dd id="kVer">—</dd><dt data-i18n="module.synthese">Synthèse</dt><dd id="kSyn">—</dd></dl>
+                <p class="note" data-i18n="module.note">Lecture seule : la page ne démarre, n’arrête ni ne reconfigure le courtier.</p></div>
+            <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="acl.titre">Règles d’accès (ACL)</span> <i id="nAcl"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.droit">Droit</th><th data-i18n="col.motif">Motif de topic</th><th data-i18n="col.portee">Portée</th></tr></thead><tbody id="bAcl"></tbody></table></div>
+                <p class="note" id="noteAcl" data-i18n="acl.note">Lues dans le cache ACL de l’hôte. Les noms de comptes et les mots de passe du courtier ne sont volontairement pas affichés.</p></div>
+            <div class="pan" style="grid-column:1/-1"><h3 data-i18n="absent.titre">Ce que cette page ne montre pas</h3>
+                <p class="note" style="margin:0" data-i18n="absent.note">L’API ne fournit ni clients connectés, ni débit de messages, ni liste de topics actifs : ces mesures sont omises plutôt qu’inventées.</p></div>
         </div>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/mqtt';
@@ -123,12 +125,12 @@
         }
         function pastille(classe, texte) { return el('span', 'pill ' + classe, texte); }
 
-        const ETATS = {
-            running: ['ok', 'EN MARCHE'], stopped: ['hors', 'ARRÊTÉ'], absent: ['hors', 'ABSENT'], ok: ['ok', 'OK'], degraded: ['att', 'DÉGRADÉ']
-        };
-        const NOMS = { lxc: 'Conteneur LXC', broker: 'Courtier Mosquitto', health: 'Sonde authentifiée' };
-        const GLOBAL = { green: ['ok', 'Sain', 'SAIN'], yellow: ['att', 'Dégradé', 'DÉGRADÉ'], red: ['hors', 'Arrêté', 'ARRÊTÉ'] };
-        const DROITS = { read: 'Lecture', write: 'Écriture', readwrite: 'Lecture et écriture' };
+        const ETATS = () => ({
+            running: ['ok', T("etat.running", "EN MARCHE")], stopped: ['hors', T("etat.stopped", "ARRÊTÉ")], absent: ['hors', T("etat.absent", "ABSENT")], ok: ['ok', T("etat.ok", "OK")], degraded: ['att', T("etat.degraded", "DÉGRADÉ")]
+        });
+        const NOMS = () => ({ lxc: T("nom.lxc", "Conteneur LXC"), broker: T("nom.broker", "Courtier Mosquitto"), health: T("nom.health", "Sonde authentifiée") });
+        const GLOBAL = () => ({ green: ['ok', T("global.green", "Sain"), T("global.green.maj", "SAIN")], yellow: ['att', T("global.yellow", "Dégradé"), T("global.yellow.maj", "DÉGRADÉ")], red: ['hors', T("global.red", "Arrêté"), T("global.red.maj", "ARRÊTÉ")] });
+        const DROITS = () => ({ read: T("droit.read", "Lecture"), write: T("droit.write", "Écriture"), readwrite: T("droit.readwrite", "Lecture et écriture") });
 
         function demoData() {
             COMP = { module: 'mqtt', version: '2.6.0', components: [
@@ -153,12 +155,12 @@
             ACL_KO = essais[2].status === 'rejected' && !refus ? essais[2].reason.statut || 0 : null;
             const tous = essais.every(e => e.status === 'rejected');
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire l’API MQTT (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire l’API MQTT (service arrêté ou injoignable).");
             rendre();
         }
 
         function tuileEtat(id, sid, etat, sous) {
-            const e = etat ? ETATS[etat] : null;
+            const e = etat ? ETATS()[etat] : null;
             $('t' + id).textContent = e ? e[1] : (etat ? String(etat).toUpperCase() : '—');
             $('c' + id).className = 'tuile ' + (e ? e[0] : '');
             if (sous) $('s' + id).textContent = sous;
@@ -168,9 +170,9 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            const g = STAT && GLOBAL[STAT.overall];
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!g) { etat.className = 'actif neutre'; etat.textContent = 'INCONNU'; }
+            const g = STAT && GLOBAL()[STAT.overall];
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!g) { etat.className = 'actif neutre'; etat.textContent = T("etat.inconnu", "INCONNU"); }
             else { etat.className = 'actif' + (g[0] === 'ok' ? '' : g[0] === 'att' ? ' att' : ' hors'); etat.textContent = g[2]; }
 
             const comps = COMP && Array.isArray(COMP.components) ? COMP.components : [];
@@ -178,23 +180,23 @@
             const etatDe = n => (parNom[n] && parNom[n].state) || (STAT && STAT.states && STAT.states[n]) || null;
             $('tGlobal').textContent = g ? g[1] : '—'; $('cGlobal').className = 'tuile ' + (g ? g[0] : '');
             tuileEtat('Lxc', 'sLxc', etatDe('lxc'));
-            tuileEtat('Broker', 'sBroker', etatDe('broker'), parNom.broker && parNom.broker.detail ? parNom.broker.detail : 'port MQTT');
+            tuileEtat('Broker', 'sBroker', etatDe('broker'), parNom.broker && parNom.broker.detail ? parNom.broker.detail : T("tuile.broker.s", "port MQTT"));
             tuileEtat('Health', 'sHealth', etatDe('health'));
             $('sLxc').textContent = parNom.lxc && parNom.lxc.detail ? parNom.lxc.detail : 'LXC';
 
             const regles = ACL && Array.isArray(ACL.access) ? ACL.access : null;
             $('tRegles').textContent = regles ? regles.length : '—';
-            $('sRegles').textContent = ACL_KO ? 'cache ACL indisponible' : 'motifs de topics';
+            $('sRegles').textContent = ACL_KO ? T("regles.indisponible", "cache ACL indisponible") : T("regles.motifs", "motifs de topics");
             $('kVer').textContent = tiret((STAT && STAT.version) || (COMP && COMP.version));
             $('kSyn').textContent = g ? g[1] : '—';
 
             // Composants
             const tb = $('bComp'); tb.replaceChildren();
-            $('nComp').textContent = comps.length ? comps.length + ' composant' + (comps.length > 1 ? 's' : '') : '';
-            if (!comps.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? 'Aucun composant lu' : '—'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); }
+            $('nComp').textContent = comps.length ? (comps.length > 1 ? T("comp.n", "{n} composants", {n: comps.length}) : T("comp.un", "{n} composant", {n: comps.length})) : '';
+            if (!comps.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? T("comp.aucun", "Aucun composant lu") : '—'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); }
             comps.forEach(c => {
-                const tr = el('tr'); const e = ETATS[c.state];
-                tr.appendChild(el('td', '', NOMS[c.name] || tiret(c.name)));
+                const tr = el('tr'); const e = ETATS()[c.state];
+                tr.appendChild(el('td', '', NOMS()[c.name] || tiret(c.name)));
                 const t = el('td'); t.appendChild(pastille(e ? e[0] : '', e ? e[1] : tiret(c.state).toUpperCase())); tr.appendChild(t);
                 tr.appendChild(el('td', 'mono', tiret(c.detail)));
                 tb.appendChild(tr);
@@ -202,16 +204,16 @@
 
             // ACL : sans le nom de compte
             const ta = $('bAcl'); ta.replaceChildren();
-            $('nAcl').textContent = regles && regles.length ? regles.length + ' règle' + (regles.length > 1 ? 's' : '') : '';
+            $('nAcl').textContent = regles && regles.length ? (regles.length > 1 ? T("acl.n", "{n} règles", {n: regles.length}) : T("acl.un", "{n} règle", {n: regles.length})) : '';
             if (!regles || !regles.length) {
-                const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : ACL_KO ? 'Cache ACL indisponible (le cache est écrit à l’installation : « mqttctl install »)' : 'Aucune règle');
+                const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : ACL_KO ? T("acl.indisponible", "Cache ACL indisponible (le cache est écrit à l’installation : « mqttctl install »)") : T("acl.aucune", "Aucune règle"));
                 td.colSpan = 3; tr.appendChild(td); ta.appendChild(tr);
             } else regles.forEach(a => {
-                const tr = el('tr'); const t = el('td'); t.appendChild(pastille(a.mode === 'write' ? 'att' : a.mode === 'readwrite' ? 'cy' : 'ok', DROITS[a.mode] || tiret(a.mode))); tr.appendChild(t);
-                tr.appendChild(el('td', 'mono', tiret(a.topic))); tr.appendChild(el('td', '', a.scope === 'lan' ? 'Réseau local' : tiret(a.scope)));
+                const tr = el('tr'); const t = el('td'); t.appendChild(pastille(a.mode === 'write' ? 'att' : a.mode === 'readwrite' ? 'cy' : 'ok', DROITS()[a.mode] || tiret(a.mode))); tr.appendChild(t);
+                tr.appendChild(el('td', 'mono', tiret(a.topic))); tr.appendChild(el('td', '', a.scope === 'lan' ? T("portee.lan", "Réseau local") : tiret(a.scope)));
                 ta.appendChild(tr);
             });
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {heure}", {heure: new Date().toLocaleTimeString('fr-FR')});
             annoncer();
         }
 
@@ -224,7 +226,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger('mqtt').catch(() => {}) : Promise.resolve()).then(charger);
         setInterval(() => { if (document.hidden || DEMO) return; charger(); }, 30000);
     </script>
 </body>

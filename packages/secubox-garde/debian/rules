@@ -35,6 +35,7 @@ override_dh_auto_install:
 	install -m 755 lib/secubox-garde-acl-audit lib/secubox-garde-depots $(P)/usr/lib/secubox/garde/
 	install -d $(P)/usr/share/secubox/www/garde
 	install -m 644 www/garde/index.html www/garde/isole.html $(P)/usr/share/secubox/www/garde/
+	install -D -m 644 -t $(P)/usr/share/secubox/www/garde/i18n www/garde/i18n/*.json
 	# Route nginx : les deux dossiers, comme l'exige .claude/MODULE-COMPLIANCE.md (secubox-routes.d = vhost
 	# d'administration, secubox.d = vhosts historiques) ; aucun vhost n'inclut les deux.
 	install -d $(P)/etc/nginx/secubox.d $(P)/etc/nginx/secubox-routes.d

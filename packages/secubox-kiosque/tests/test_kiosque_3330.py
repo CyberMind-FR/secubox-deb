@@ -58,14 +58,14 @@ def test_paquet_debian():
     c = lire("debian/control")
     assert "Package: secubox-kiosque" in c and "Architecture: all" in c and "Standards-Version: 4.6.2" in c
     assert lire("debian/compat").strip() == "13"
-    assert lire("debian/changelog").startswith("secubox-kiosque (0.3.0-1~trixie1) trixie;")
+    assert lire("debian/changelog").startswith("secubox-kiosque (0.3.1-1~trixie1) trixie;")
     r = lire("debian/rules")
     assert "/usr/share/secubox/www/kiosque" in r and "/etc/nginx/secubox-routes.d/kiosque.conf" in r
 
 
 def test_spdx_partout():
     for p in [*WWW.iterdir(), RACINE / "nginx/kiosque.conf", RACINE / "debian/rules", RACINE / "debian/postinst"]:
-        if p.suffix in (".json", ".webmanifest", ".svg"):
+        if p.is_dir() or p.suffix in (".json", ".webmanifest", ".svg"):
             continue
         assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in p.read_text(encoding="utf-8"), p
 

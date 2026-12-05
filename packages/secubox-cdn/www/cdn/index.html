@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Caches et miroirs</title>
+    <title data-i18n="titre">SecuBox — Caches et miroirs</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -100,26 +101,26 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3" fill="rgba(41,182,246,.14)"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
-                <div><b>Caches et miroirs</b><small id="subline">Ce qui est mis de côté sur le disque, et le dépôt APT de la box</small></div>
+                <div><b data-i18n="entete">Caches et miroirs</b><small id="subline" data-i18n="sous_titre">Ce qui est mis de côté sur le disque, et le dépôt APT de la box</small></div>
             </div>
             <span class="actif neutre" id="pastille">LECTURE…</span>
-            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh">⟳ Actualiser</button></div>
+            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-        <div class="info" id="info">Lecture seule : la taille, le nombre de fichiers et la dernière activité de chaque cache de /var/cache/secubox. Un cache dont le dossier est fermé au service s’affiche en « — ».</div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="info" id="info" data-i18n="info">Lecture seule : la taille, le nombre de fichiers et la dernière activité de chaque cache de /var/cache/secubox. Un cache dont le dossier est fermé au service s’affiche en « — ».</div>
 
         <div class="tuiles">
-            <div class="tuile"><div class="l">Caches</div><div class="v" id="sNb">—</div><div class="s">dossiers et fichiers</div></div>
-            <div class="tuile"><div class="l">Taille lisible</div><div class="v" id="sTot">—</div><div class="s">hors caches fermés</div></div>
-            <div class="tuile"><div class="l">Le plus gros</div><div class="v" id="sGros" style="font-size:1.1rem">—</div><div class="s" id="sGrosS"></div></div>
-            <div class="tuile"><div class="l">Fermés au service</div><div class="v" id="sFerm">—</div><div class="s">taille inconnue</div></div>
-            <div class="tuile"><div class="l">Dépôt APT</div><div class="v" id="sApt">—</div><div class="s" id="sAptS">entrées de paquets</div></div>
-            <div class="tuile"><div class="l">Politiques CDN</div><div class="v" id="sPol">—</div><div class="s" id="sPolS">enregistrées</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.caches">Caches</div><div class="v" id="sNb">—</div><div class="s" data-i18n="tuile.caches.s">dossiers et fichiers</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.taille">Taille lisible</div><div class="v" id="sTot">—</div><div class="s" data-i18n="tuile.taille.s">hors caches fermés</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.gros">Le plus gros</div><div class="v" id="sGros" style="font-size:1.1rem">—</div><div class="s" id="sGrosS"></div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.fermes">Fermés au service</div><div class="v" id="sFerm">—</div><div class="s" data-i18n="tuile.fermes.s">taille inconnue</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.apt">Dépôt APT</div><div class="v" id="sApt">—</div><div class="s" id="sAptS" data-i18n="tuile.apt.s">entrées de paquets</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.pol">Politiques CDN</div><div class="v" id="sPol">—</div><div class="s" id="sPolS" data-i18n="pol.enregistrees">enregistrées</div></div>
         </div>
 
-        <div class="pan"><h3>Caches <i>du plus gros au plus petit</i></h3><div id="liste"><div class="vide">Chargement…</div></div></div>
-        <div class="pan"><h3>Miroir APT local <i id="aptNote">dépôt hébergé par cette box</i></h3><div class="tw" id="apt"><div class="vide">—</div></div><div class="peer-note" id="aptPool"></div><div class="peer-note" id="aptDist"></div></div>
-        <div class="pan" id="polPan" hidden><h3>Politiques CDN enregistrées</h3><div class="peer-note" id="polNote"></div></div>
+        <div class="pan"><h3><span data-i18n="tuile.caches">Caches</span> <i data-i18n="pan.caches.i">du plus gros au plus petit</i></h3><div id="liste"><div class="vide" data-i18n="chargement">Chargement…</div></div></div>
+        <div class="pan"><h3><span data-i18n="pan.apt">Miroir APT local</span> <i id="aptNote" data-i18n="pan.apt.i">dépôt hébergé par cette box</i></h3><div class="tw" id="apt"><div class="vide">—</div></div><div class="peer-note" id="aptPool"></div><div class="peer-note" id="aptDist"></div></div>
+        <div class="pan" id="polPan" hidden><h3 data-i18n="pan.pol">Politiques CDN enregistrées</h3><div class="peer-note" id="polNote"></div></div>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
@@ -128,10 +129,11 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         function token() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         const fmt = n => (n == null ? '—' : Number(n).toLocaleString('fr-FR'));
         function octets(b) { if (b == null) return '—'; b = Number(b) || 0; const u = ['o', 'Ko', 'Mo', 'Go', 'To']; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return (i ? (b < 10 ? b.toFixed(1) : b.toFixed(0)) : b).toString().replace('.', ',') + ' ' + u[i]; }
-        function age(t) { if (t == null) return '—'; const s = Math.max(0, Date.now() / 1000 - t); if (s < 90) return 'à l’instant'; if (s < 3600) return Math.floor(s / 60) + ' min'; if (s < 86400) return Math.floor(s / 3600) + ' h'; return Math.floor(s / 86400) + ' j'; }
+        function age(t) { if (t == null) return '—'; const s = Math.max(0, Date.now() / 1000 - t); if (s < 90) return T("age.instant", "à l’instant"); if (s < 3600) return Math.floor(s / 60) + ' min'; if (s < 86400) return Math.floor(s / 3600) + ' h'; return Math.floor(s / 86400) + ' j'; }
         function vide(el, msg) { el.replaceChildren(); const d = document.createElement('div'); d.className = 'vide'; d.textContent = msg; el.append(d); }
 
         async function lire(chemin) {
@@ -147,33 +149,33 @@
         function rendre(d) {
             const pa = $('pastille');
             if (!d || d._session || d.disponible === false) {
-                pa.textContent = d && d._session ? 'SESSION REQUISE' : 'ILLISIBLE'; pa.className = 'actif hors';
-                vide($('liste'), d && d._session ? 'Session requise : connectez-vous.' : 'Les caches sont illisibles (route ou dossier indisponible).');
+                pa.textContent = d && d._session ? T("etat.session", "SESSION REQUISE") : T("etat.illisible", "ILLISIBLE"); pa.className = 'actif hors';
+                vide($('liste'), d && d._session ? T("session.requise", "Session requise : connectez-vous.") : T("caches.illisibles", "Les caches sont illisibles (route ou dossier indisponible)."));
                 ['sNb', 'sTot', 'sGros', 'sFerm', 'sPol'].forEach(i => $(i).textContent = '—'); $('polPan').hidden = true; hauteur(); return;
             }
             const C = d.caches || [];
-            pa.textContent = 'LECTURE · ' + C.length + ' CACHES'; pa.className = 'actif';
+            pa.textContent = T("etat.lecture", "LECTURE · {n} CACHES", { n: C.length }); pa.className = 'actif';
             $('sNb').textContent = fmt(C.length); $('sTot').textContent = octets(d.octets_total); $('sFerm').textContent = fmt(d.illisibles);
             const gros = C.find(c => c.octets != null);
             $('sGros').textContent = gros ? gros.nom : '—'; $('sGrosS').textContent = gros ? octets(gros.octets) : '';
             const z = $('liste'); z.replaceChildren();
             const max = Math.max(1, ...C.map(c => c.octets || 0));
-            if (!C.length) vide(z, 'Aucun cache.');
+            if (!C.length) vide(z, T("caches.aucun", "Aucun cache."));
             for (const c of C) {
                 const l = document.createElement('div'); l.className = 'hl'; l.style.gridTemplateColumns = 'minmax(90px,1fr) minmax(0,2fr) 5.5rem 4.5rem 4rem';
-                const n = document.createElement('span'); n.className = 'hn'; n.textContent = c.nom + (c.type === 'fichier' ? ' (fichier)' : ''); n.title = c.nom;
+                const n = document.createElement('span'); n.className = 'hn'; n.textContent = c.nom + (c.type === 'fichier' ? T("cache.fichier", " (fichier)") : ''); n.title = c.nom;
                 const b = document.createElement('div'); b.className = 'hb'; const i = document.createElement('div'); i.className = 'hbi';
                 i.style.width = c.octets == null ? '0%' : Math.max(2, 100 * c.octets / max) + '%'; const seg = document.createElement('i'); seg.style.flex = '1'; seg.style.background = c.partiel ? '#ff9f1c' : '#29b6f6'; i.append(seg); b.append(i);
-                const t = document.createElement('b'); t.textContent = octets(c.octets) + (c.partiel && c.octets != null ? ' +' : ''); t.title = c.lisible ? (c.partiel ? 'mesure partielle (une partie est illisible ou le parcours a été borné)' : '') : 'dossier fermé au service';
-                const f = document.createElement('b'); f.textContent = c.fichiers == null ? '—' : fmt(c.fichiers) + ' f.';
+                const t = document.createElement('b'); t.textContent = octets(c.octets) + (c.partiel && c.octets != null ? ' +' : ''); t.title = c.lisible ? (c.partiel ? T("cache.partiel", "mesure partielle (une partie est illisible ou le parcours a été borné)") : '') : T("cache.ferme", "dossier fermé au service");
+                const f = document.createElement('b'); f.textContent = c.fichiers == null ? '—' : T("cache.fichiers", "{n} f.", { n: fmt(c.fichiers) });
                 const a = document.createElement('b'); a.textContent = age(c.recent);
                 l.append(n, b, t, f, a); z.append(l);
             }
             const p = d.politiques || {};
-            $('sPol').textContent = fmt(p.nombre); $('sPolS').textContent = p.appliquees === false ? 'enregistrées, non appliquées' : 'enregistrées';
+            $('sPol').textContent = fmt(p.nombre); $('sPolS').textContent = p.appliquees === false ? T("pol.non_appliquees", "enregistrées, non appliquées") : T("pol.enregistrees", "enregistrées");
             $('polPan').hidden = !(p.nombre || p.regles);
-            $('polNote').textContent = (p.nombre || 0) + ' politique(s) et ' + (p.regles || 0) + ' règle(s) · ' + (p.note || '');
-            $('subline').textContent = 'Total lisible : ' + octets(d.octets_total);
+            $('polNote').textContent = T("pol.note", "{n} politique(s) et {r} règle(s) · ", { n: p.nombre || 0, r: p.regles || 0 }) + (p.note || '');
+            $('subline').textContent = T("total", "Total lisible : {taille}", { taille: octets(d.octets_total) });
             hauteur();
         }
         function rendreApt(d) {
@@ -181,12 +183,12 @@
             const ok = d && !d._session && d.disponible !== false;
             $('sApt').textContent = ok ? fmt(d.paquets_total) : '—';
             $('aptPool').textContent = ''; $('aptDist').textContent = '';
-            if (!ok) { vide(z, d && d._session ? 'Session requise : connectez-vous.' : 'Le dépôt APT est illisible ou absent sur cette box.'); hauteur(); return; }
+            if (!ok) { vide(z, d && d._session ? T("session.requise", "Session requise : connectez-vous.") : T("apt.illisible", "Le dépôt APT est illisible ou absent sur cette box.")); hauteur(); return; }
             $('aptNote').textContent = d.racine;
-            if (!(d.suites || []).length) vide(z, 'Aucune suite publiée.');
+            if (!(d.suites || []).length) vide(z, T("apt.aucune_suite", "Aucune suite publiée."));
             else {
                 const t = document.createElement('table'); t.className = 't';
-                const th = document.createElement('tr'); ['Suite', 'Version', 'Architectures · paquets', 'Composants', 'Publiée'].forEach(x => { const c = document.createElement('th'); c.textContent = x; th.append(c); }); t.append(th);
+                const th = document.createElement('tr'); [T("col.suite", "Suite"), T("col.version", "Version"), T("col.archs", "Architectures · paquets"), T("col.composants", "Composants"), T("col.publiee", "Publiée")].forEach(x => { const c = document.createElement('th'); c.textContent = x; th.append(c); }); t.append(th);
                 for (const s of d.suites) {
                     const r = document.createElement('tr'); const c = [document.createElement('td'), document.createElement('td'), document.createElement('td'), document.createElement('td'), document.createElement('td')];
                     c[0].textContent = s.nom; c[1].textContent = s.version || '—';
@@ -196,9 +198,9 @@
                 }
                 z.append(t);
             }
-            $('aptPool').textContent = d.pool ? 'Pool : ' + octets(d.pool.octets) + ' · ' + fmt(d.pool.fichiers) + ' fichiers' + (d.pool.partiel ? ' (mesure partielle)' : '') : 'Pool : illisible.';
-            $('aptDist').textContent = d.distants == null ? 'Miroirs distants : aucun configuré (aucun moteur de synchronisation n’est branché).' : 'Miroirs distants enregistrés : ' + (d.distants.join(', ') || 'aucun') + ' — non synchronisés par un moteur.';
-            const p = $('sAptS'); p.textContent = 'entrées (suites × architectures) · ' + (d.suites || []).length + ' suite(s)';
+            $('aptPool').textContent = d.pool ? T("apt.pool", "Pool : {taille} · {n} fichiers", { taille: octets(d.pool.octets), n: fmt(d.pool.fichiers) }) + (d.pool.partiel ? T("apt.pool_partiel", " (mesure partielle)") : '') : T("apt.pool_illisible", "Pool : illisible.");
+            $('aptDist').textContent = d.distants == null ? T("apt.distants_aucun", "Miroirs distants : aucun configuré (aucun moteur de synchronisation n’est branché).") : T("apt.distants", "Miroirs distants enregistrés : {liste} — non synchronisés par un moteur.", { liste: d.distants.join(', ') || T("aucun", "aucun") });
+            const p = $('sAptS'); p.textContent = T("apt.entrees", "entrées (suites × architectures) · {n} suite(s)", { n: (d.suites || []).length });
             hauteur();
         }
         async function charger() {
@@ -231,7 +233,7 @@
                 politiques: { nombre: 2, regles: 1, actif: false, appliquees: false, note: 'Enregistrées dans /etc/secubox/cdn.json mais lues par aucun moteur de cache : elles ne changent rien au trafic.' } };
         }
         if (DEMO) $('demo').hidden = false;
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("cdn"); charger(); })();
         setInterval(charger, 30000);
     </script>
 </body>

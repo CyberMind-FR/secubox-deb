@@ -1,0 +1,4 @@
+{
+  "tuile.pairs.s": "neighbours seen",
+  "tuile.pairs.aide": "Mesh neighbours seen by the radio interface (station dump, HWMP)."
+}

@@ -14,7 +14,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Status Live</title>
+    <title data-i18n="titre">SecuBox — Status Live</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#7f93b6;
@@ -65,27 +66,27 @@
     <nav class="sidebar" id="sidebar"></nav>
     <main class="principal"><div class="cadre"><div class="app">
         <header class="tete">
-            <div><h1>Status Live</h1><small>Supervision de la flotte · lecture seule</small></div>
-            <div class="droite"><span class="demo" id="demo" hidden>Démonstration : données fictives</span><span id="maj">—</span></div>
+            <div><h1>Status Live</h1><small data-i18n="sous_titre">Supervision de la flotte · lecture seule</small></div>
+            <div class="droite"><span class="demo" id="demo" hidden data-i18n="demo">Démonstration : données fictives</span><span id="maj">—</span></div>
         </header>
         <div class="erreur" id="erreur" hidden role="alert"></div>
         <section class="bandeau" aria-live="polite">
             <span class="pt" id="fPt"></span>
-            <div class="t"><b id="fEtat">Chargement…</b><span id="fDetail"></span></div>
+            <div class="t"><b id="fEtat" data-i18n="chargement">Chargement…</b><span id="fDetail"></span></div>
             <div class="chiffres">
-                <div><span class="l">Appliances</span><span class="v" id="fTotal">—</span></div>
-                <div><span class="l">Opérationnelles</span><span class="v" id="fOk">—</span></div>
-                <div><span class="l">Dégradées</span><span class="v" id="fDeg">—</span></div>
-                <div><span class="l">Inconnues</span><span class="v" id="fInc">—</span></div>
+                <div><span class="l" data-i18n="chiffre.total">Appliances</span><span class="v" id="fTotal">—</span></div>
+                <div><span class="l" data-i18n="chiffre.ok">Opérationnelles</span><span class="v" id="fOk">—</span></div>
+                <div><span class="l" data-i18n="chiffre.deg">Dégradées</span><span class="v" id="fDeg">—</span></div>
+                <div><span class="l" data-i18n="chiffre.inc">Inconnues</span><span class="v" id="fInc">—</span></div>
             </div>
         </section>
-        <section class="noeuds" id="noeuds" aria-label="Appliances"></section>
-        <div class="leg" aria-label="Légende">
-            <span style="color:var(--vert)"><i style="background:var(--vert)"></i>opérationnel</span><span style="color:var(--orange)"><i style="background:var(--orange)"></i>dégradé</span>
-            <span style="color:var(--rouge)"><i style="background:var(--rouge)"></i>indisponible</span><span style="color:var(--bleu)"><i style="background:var(--bleu)"></i>maintenance</span>
-            <span><i style="background:var(--gris);opacity:.45"></i>inconnu (mesure absente ou périmée)</span>
+        <section class="noeuds" id="noeuds" aria-label="Appliances" data-i18n-attr="aria-label:noeuds"></section>
+        <div class="leg" aria-label="Légende" data-i18n-attr="aria-label:legende">
+            <span style="color:var(--vert)"><i style="background:var(--vert)"></i><span data-i18n="leg.operational">opérationnel</span></span><span style="color:var(--orange)"><i style="background:var(--orange)"></i><span data-i18n="leg.degraded">dégradé</span></span>
+            <span style="color:var(--rouge)"><i style="background:var(--rouge)"></i><span data-i18n="leg.outage">indisponible</span></span><span style="color:var(--bleu)"><i style="background:var(--bleu)"></i><span data-i18n="leg.maintenance">maintenance</span></span>
+            <span><i style="background:var(--gris);opacity:.45"></i><span data-i18n="leg.unknown">inconnu (mesure absente ou périmée)</span></span>
         </div>
-        <p class="note">« Inconnu » n'est jamais compté comme opérationnel. Signature vérifiée : provenance prouvée par l'identité
+        <p class="note" data-i18n="note">« Inconnu » n'est jamais compté comme opérationnel. Signature vérifiée : provenance prouvée par l'identité
             du nœud (jalon 2), pas exactitude de la mesure. Sonde externe : vu depuis un point distinct de la machine (jalon 3).
             Les autres appliances du maillage apparaîtront ici quand elles publieront leur relevé signé.</p>
     </div></div></main>
@@ -96,11 +97,15 @@
         const API = '/api/v1/status';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-        const ETATS = {
-            operational: ['Opérationnel', 'var(--vert)'], degraded: ['Dégradé', 'var(--orange)'], outage: ['Indisponible', 'var(--rouge)'],
-            maintenance: ['Maintenance', 'var(--bleu)'], unknown: ['Inconnu', 'var(--gris)']
-        };
-        const COMPOSANTS = { services: 'Services', web: 'Sites web', system: 'Système', validation: 'Profil' };
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => document.documentElement.lang || 'fr';
+        // Libellés traduits à chaque rendu (la langue est chargée avant le premier) ; les identifiants d'état restent ceux de l'API.
+        const ETATS_ = () => ({
+            operational: [T("etat.operational", "Opérationnel"), 'var(--vert)'], degraded: [T("etat.degraded", "Dégradé"), 'var(--orange)'], outage: [T("etat.outage", "Indisponible"), 'var(--rouge)'],
+            maintenance: [T("etat.maintenance", "Maintenance"), 'var(--bleu)'], unknown: [T("etat.unknown", "Inconnu"), 'var(--gris)']
+        });
+        const COMPOSANTS_ = () => ({ services: T("comp.services", "Services"), web: T("comp.web", "Sites web"), system: T("comp.system", "Système"), validation: T("comp.validation", "Profil") });
+        let ETATS = ETATS_(), COMPOSANTS = COMPOSANTS_();
         const etat = s => ETATS[s] || ETATS.unknown;
 
         function jeton() { try { return localStorage.getItem('sbx_token') || localStorage.getItem('jwt_token') || localStorage.getItem('token') || ''; } catch (e) { return ''; } }
@@ -113,10 +118,10 @@
         function age(iso) {
             const t = Date.parse(iso); if (!isFinite(t)) return '—';
             const s = Math.max(0, Math.round((Date.now() - t) / 1000));
-            return s < 90 ? 'il y a ' + s + ' s' : s < 5400 ? 'il y a ' + Math.round(s / 60) + ' min' : 'il y a ' + Math.round(s / 3600) + ' h';
+            return s < 90 ? T("age.s", "il y a {n} s", { n: s }) : s < 5400 ? T("age.min", "il y a {n} min", { n: Math.round(s / 60) }) : T("age.h", "il y a {n} h", { n: Math.round(s / 3600) });
         }
         function nombre(v, suffixe) { return (typeof v === 'number' && isFinite(v)) ? String(v) + (suffixe || '') : '—'; }
-        function oui(v, siVrai, siFaux) { return v === true ? siVrai : v === false ? siFaux : 'pas encore (jalon à venir)'; }
+        function oui(v, siVrai, siFaux) { return v === true ? siVrai : v === false ? siFaux : T("pas_encore", "pas encore (jalon à venir)"); }
 
         function carte(n) {
             const c = el('article', 'carte');
@@ -130,36 +135,36 @@
             c.appendChild(comp);
             const dl = el('dl');
             const ligne = (k, v) => { const d = el('div'); d.append(el('dt', '', k), el('dd', '', v)); dl.appendChild(d); };
-            if (n.raison) ligne('Relevé indisponible', String(n.raison));
-            ligne('Dernier relevé', n.last_seen ? age(n.last_seen) : '—');
+            if (n.raison) ligne(T("carte.raison", "Relevé indisponible"), String(n.raison));
+            ligne(T("carte.dernier", "Dernier relevé"), n.last_seen ? age(n.last_seen) : '—');
             const cn = n.counts || {};
-            ligne('Modules', cn.modules_total == null ? '—' : nombre(cn.modules_ok) + ' / ' + nombre(cn.modules_total) + ' en service' + (cn.modules_down ? ' · ' + cn.modules_down + ' muet(s)' : ''));
-            ligne('Disponibilité 30 j', nombre(n.availability_30d, ' %'));
-            ligne('Mesures', n.measurement_complete === true ? 'complètes et fraîches' : 'partielles (source absente ou périmée)');
-            ligne('Signature', oui(n.signature_verified, 'vérifiée', 'refusée'));
-            ligne('Sonde externe', oui(n.externally_confirmed, 'confirmé', 'non confirmé'));
+            ligne(T("carte.modules", "Modules"), cn.modules_total == null ? '—' : T("carte.modules.valeur", "{ok} / {total} en service", { ok: nombre(cn.modules_ok), total: nombre(cn.modules_total) }) + (cn.modules_down ? T("carte.modules.muets", " · {n} muet(s)", { n: cn.modules_down }) : ''));
+            ligne(T("carte.dispo", "Disponibilité 30 j"), nombre(n.availability_30d, ' %'));
+            ligne(T("carte.mesures", "Mesures"), n.measurement_complete === true ? T("carte.mesures.completes", "complètes et fraîches") : T("carte.mesures.partielles", "partielles (source absente ou périmée)"));
+            ligne(T("carte.signature", "Signature"), oui(n.signature_verified, T("carte.signature.ok", "vérifiée"), T("carte.signature.ko", "refusée")));
+            ligne(T("carte.sonde", "Sonde externe"), oui(n.externally_confirmed, T("carte.sonde.ok", "confirmé"), T("carte.sonde.ko", "non confirmé")));
             c.appendChild(dl);
             const fr = el('div', 'frise'); fr.setAttribute('role', 'img');
             const hs = Array.isArray(n.hours) ? n.hours.slice(-24) : [];
-            fr.setAttribute('aria-label', '24 dernières heures, une case par heure');
+            fr.setAttribute('aria-label', T("frise.libelle", "24 dernières heures, une case par heure"));
             hs.forEach(x => {
                 const i = el('i'); const [lib, coul] = etat(x.status); i.style.background = coul;
                 if (x.status === 'unknown') i.style.opacity = '.45';
-                const d = new Date(Date.parse(x.hour)); i.title = (isNaN(d) ? '' : d.getHours() + ' h : ') + lib; fr.appendChild(i);
+                const d = new Date(Date.parse(x.hour)); i.title = (isNaN(d) ? '' : T("frise.heure", "{h} h : ", { h: d.getHours() })) + lib; fr.appendChild(i);
             });
-            const bloc = el('div'); bloc.append(el('dt', '', '24 dernières heures'), fr); c.appendChild(bloc);
+            const bloc = el('div'); bloc.append(el('dt', '', T("frise.titre", "24 dernières heures")), fr); c.appendChild(bloc);
             return c;
         }
 
         function rendre(d) {
             const f = d.fleet || {}; const [lib, coul] = etat(f.status);
-            $('fPt').style.background = coul; $('fEtat').textContent = 'Flotte : ' + lib.toLowerCase();
-            $('fDetail').textContent = 'Relevé généré ' + age(d.generated_at);
+            $('fPt').style.background = coul; $('fEtat').textContent = T("flotte.etat", "Flotte : {etat}", { etat: lib.toLowerCase() });
+            $('fDetail').textContent = T("flotte.genere", "Relevé généré {age}", { age: age(d.generated_at) });
             $('fTotal').textContent = nombre(f.nodes_total); $('fOk').textContent = nombre(f.nodes_operational);
             $('fDeg').textContent = nombre(f.nodes_degraded); $('fInc').textContent = nombre(f.nodes_unknown);
             const ns = Array.isArray(d.nodes) ? d.nodes : [];
-            $('noeuds').replaceChildren(...(ns.length ? ns.map(carte) : [el('div', 'vide', 'Aucune appliance relevée pour l’instant')]));
-            $('maj').textContent = 'Mis à jour ' + new Date().toLocaleTimeString('fr-FR') + ' · toutes les 30 s';
+            $('noeuds').replaceChildren(...(ns.length ? ns.map(carte) : [el('div', 'vide', T("vide", "Aucune appliance relevée pour l’instant"))]));
+            $('maj').textContent = T("maj", "Mis à jour {heure} · toutes les 30 s", { heure: new Date().toLocaleTimeString(LOCALE()) });
         }
 
         function demo() {
@@ -182,15 +187,19 @@
             try {
                 const r = await fetch(API + '/status', { credentials: 'same-origin', cache: 'no-store', headers: entetes() });
                 if (r.status === 401 || r.status === 403) { location.href = '/login.html?redirect=' + encodeURIComponent(location.pathname); return; }
-                if (r.status === 503) { $('erreur').hidden = false; $('erreur').textContent = 'Aucun relevé encore : la collecte n’a pas tourné.'; return; }
+                if (r.status === 503) { $('erreur').hidden = false; $('erreur').textContent = T("erreur.aucun", "Aucun relevé encore : la collecte n’a pas tourné."); return; }
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 $('erreur').hidden = true; rendre(await r.json());
             } catch (e) {
-                $('erreur').hidden = false; $('erreur').textContent = 'Status Live injoignable (' + e.message + ') : la page réessaie toutes les 30 s.';
+                $('erreur').hidden = false; $('erreur').textContent = T("erreur.injoignable", "Status Live injoignable ({erreur}) : la page réessaie toutes les 30 s.", { erreur: e.message });
             }
         }
-        charger();
-        setInterval(() => { if (!document.hidden) charger(); }, 30000);
+        (async () => {
+            try { if (window.sbxI18n) await window.sbxI18n.charger("status"); } catch (e) { /* catalogue absent : la page reste en français */ }
+            ETATS = ETATS_(); COMPOSANTS = COMPOSANTS_();
+            charger();
+            setInterval(() => { if (!document.hidden) charger(); }, 30000);
+        })();
     </script>
 </body>
 </html>

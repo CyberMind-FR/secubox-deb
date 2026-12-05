@@ -12,95 +12,96 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070d1c">
 <meta name="robots" content="noindex">
-<title>SecuBox Kiosque</title>
+<title data-i18n="titre">SecuBox Kiosque</title>
 <link rel="manifest" href="/kiosque/manifest.webmanifest">
 <link rel="icon" href="/kiosque/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/kiosque/icone.svg">
 <link rel="stylesheet" href="/kiosque/kiosque.css">
+<script src="/shared/i18n.js" defer></script>
 <script src="/kiosque/kiosque.js" defer></script>
 </head>
 <body>
 <header class="entete">
   <div class="marque"><span class="logo" aria-hidden="true"></span><span>SecuBox</span></div>
-  <div id="boxes" class="pastilles" role="tablist" aria-label="Box"></div>
-  <div id="liaison" class="liaison">connexion…</div>
+  <div id="boxes" class="pastilles" role="tablist" aria-label="Box" data-i18n-attr="aria-label:entete.boxes"></div>
+  <div id="liaison" class="liaison" data-i18n="entete.connexion">connexion…</div>
 </header>
 
 <main id="ecrans">
   <section id="ecran-accueil" class="ecran actif" aria-labelledby="t-accueil">
-    <h1 id="t-accueil" class="titre">Accueil</h1>
+    <h1 id="t-accueil" class="titre" data-i18n="ecran.accueil">Accueil</h1>
     <div class="grille">
-      <div class="carte"><span class="libelle">État</span><strong id="a-etat" class="valeur">—</strong><span id="a-etat-detail" class="detail"></span></div>
-      <div class="carte"><span class="libelle">Mémoire</span><strong id="a-memoire" class="valeur">—</strong><span id="a-memoire-detail" class="detail"></span></div>
-      <div class="carte"><span class="libelle">Charge</span><strong id="a-charge" class="valeur">—</strong><span id="a-charge-detail" class="detail"></span></div>
-      <div class="carte"><span class="libelle">En marche depuis</span><strong id="a-uptime" class="valeur">—</strong></div>
-      <div class="carte"><span class="libelle">Pilotage</span><strong id="a-pilotage" class="valeur petite">—</strong><span id="a-pilotage-detail" class="detail"></span></div>
+      <div class="carte"><span class="libelle" data-i18n="accueil.etat">État</span><strong id="a-etat" class="valeur">—</strong><span id="a-etat-detail" class="detail"></span></div>
+      <div class="carte"><span class="libelle" data-i18n="accueil.memoire">Mémoire</span><strong id="a-memoire" class="valeur">—</strong><span id="a-memoire-detail" class="detail"></span></div>
+      <div class="carte"><span class="libelle" data-i18n="accueil.charge">Charge</span><strong id="a-charge" class="valeur">—</strong><span id="a-charge-detail" class="detail"></span></div>
+      <div class="carte"><span class="libelle" data-i18n="accueil.uptime">En marche depuis</span><strong id="a-uptime" class="valeur">—</strong></div>
+      <div class="carte"><span class="libelle" data-i18n="accueil.pilotage">Pilotage</span><strong id="a-pilotage" class="valeur petite">—</strong><span id="a-pilotage-detail" class="detail"></span></div>
     </div>
   </section>
 
   <section id="ecran-securite" class="ecran" aria-labelledby="t-securite">
-    <h1 id="t-securite" class="titre">Sécurité</h1>
+    <h1 id="t-securite" class="titre" data-i18n="ecran.securite">Sécurité</h1>
     <div class="grille">
-      <div class="carte"><span class="libelle">Requêtes bloquées</span><strong id="s-bloques" class="valeur">—</strong><span id="s-detail" class="detail"></span></div>
-      <div class="carte bientot"><span class="libelle">Bans récents</span><span class="detail">Bientôt : liste des bans et alertes.</span></div>
-      <div class="carte bientot"><span class="libelle">Protection renforcée</span><span class="detail">Bientôt : action depuis le kiosque.</span></div>
+      <div class="carte"><span class="libelle" data-i18n="securite.bloques">Requêtes bloquées</span><strong id="s-bloques" class="valeur">—</strong><span id="s-detail" class="detail"></span></div>
+      <div class="carte bientot"><span class="libelle" data-i18n="securite.bans">Bans récents</span><span class="detail" data-i18n="securite.bans.bientot">Bientôt : liste des bans et alertes.</span></div>
+      <div class="carte bientot"><span class="libelle" data-i18n="securite.renforcee">Protection renforcée</span><span class="detail" data-i18n="securite.renforcee.bientot">Bientôt : action depuis le kiosque.</span></div>
     </div>
     <div class="carte large debloque" id="debloque">
-      <span class="libelle">Ça ne marche plus ? Je débloque</span>
-      <label class="detail" for="k-tv">TV concernée</label>
-      <select id="k-tv" class="choix"><option value="toutes">Toutes les TV</option></select>
+      <span class="libelle" data-i18n="debloque.titre">Ça ne marche plus ? Je débloque</span>
+      <label class="detail" for="k-tv" data-i18n="debloque.tv">TV concernée</label>
+      <select id="k-tv" class="choix"><option value="toutes" data-i18n="debloque.toutes">Toutes les TV</option></select>
       <div class="gestes">
-        <button type="button" class="bouton" data-minutes="15">Pause 15 min</button>
-        <button type="button" class="bouton" data-minutes="60">Pause 1 h</button>
-        <button type="button" class="bouton" data-minutes="240">Pause 4 h</button>
-        <button type="button" class="bouton" data-minutes="1440">Pause 24 h</button>
+        <button type="button" class="bouton" data-minutes="15" data-i18n="debloque.pause15">Pause 15 min</button>
+        <button type="button" class="bouton" data-minutes="60" data-i18n="debloque.pause60">Pause 1 h</button>
+        <button type="button" class="bouton" data-minutes="240" data-i18n="debloque.pause240">Pause 4 h</button>
+        <button type="button" class="bouton" data-minutes="1440" data-i18n="debloque.pause1440">Pause 24 h</button>
       </div>
       <strong id="k-retour" class="valeur petite" role="status" aria-live="polite"></strong>
-      <span class="detail">SBX TV Privacy bloque les pubs que la TV va chercher, pas celles qu'un service insère dans sa propre vidéo. La pause reprend toute seule, 24 h au plus.</span>
+      <span class="detail" data-i18n="debloque.note">SBX TV Privacy bloque les pubs que la TV va chercher, pas celles qu'un service insère dans sa propre vidéo. La pause reprend toute seule, 24 h au plus.</span>
     </div>
   </section>
 
   <section id="ecran-reseau" class="ecran" aria-labelledby="t-reseau">
-    <h1 id="t-reseau" class="titre">Réseau</h1>
+    <h1 id="t-reseau" class="titre" data-i18n="ecran.reseau">Réseau</h1>
     <div class="grille">
-      <div class="carte"><span class="libelle">Sortie Internet</span><strong id="r-wan" class="valeur">—</strong></div>
-      <div class="carte"><span class="libelle">Adresse LAN</span><strong id="r-lan" class="valeur">—</strong></div>
-      <div class="carte"><span class="libelle">Mode réseau</span><strong id="r-mode" class="valeur">—</strong></div>
-      <div class="carte bientot"><span class="libelle">Appareils et débit</span><span class="detail">Bientôt : appareils connectés et débit en direct.</span></div>
+      <div class="carte"><span class="libelle" data-i18n="reseau.wan">Sortie Internet</span><strong id="r-wan" class="valeur">—</strong></div>
+      <div class="carte"><span class="libelle" data-i18n="reseau.lan">Adresse LAN</span><strong id="r-lan" class="valeur">—</strong></div>
+      <div class="carte"><span class="libelle" data-i18n="reseau.mode">Mode réseau</span><strong id="r-mode" class="valeur">—</strong></div>
+      <div class="carte bientot"><span class="libelle" data-i18n="reseau.appareils">Appareils et débit</span><span class="detail" data-i18n="reseau.appareils.bientot">Bientôt : appareils connectés et débit en direct.</span></div>
     </div>
   </section>
 
   <section id="ecran-medias" class="ecran" aria-labelledby="t-medias">
-    <h1 id="t-medias" class="titre">Médias</h1>
+    <h1 id="t-medias" class="titre" data-i18n="ecran.medias">Médias</h1>
     <div class="carte large">
-      <span class="libelle">Radio — en cours</span>
+      <span class="libelle" data-i18n="medias.radio">Radio — en cours</span>
       <strong id="m-titre" class="valeur petite">—</strong>
       <span id="m-detail" class="detail"></span>
     </div>
-    <div class="carte bientot large"><span class="libelle">Lecteur Lyrion</span><span class="detail">Bientôt : lecture, pause, volume.</span></div>
+    <div class="carte bientot large"><span class="libelle" data-i18n="medias.lyrion">Lecteur Lyrion</span><span class="detail" data-i18n="medias.lyrion.bientot">Bientôt : lecture, pause, volume.</span></div>
   </section>
 
   <section id="ecran-box" class="ecran" aria-labelledby="t-box">
-    <h1 id="t-box" class="titre">Box du maillage</h1>
+    <h1 id="t-box" class="titre" data-i18n="ecran.box">Box du maillage</h1>
     <ul id="liste-boxes" class="liste"></ul>
   </section>
 
   <p id="message" class="message" role="status"></p>
 </main>
 
-<nav class="onglets" aria-label="Écrans">
-  <button type="button" data-ecran="accueil" class="onglet actif">Accueil</button>
-  <button type="button" data-ecran="securite" class="onglet">Sécurité</button>
-  <button type="button" data-ecran="reseau" class="onglet">Réseau</button>
-  <button type="button" data-ecran="medias" class="onglet">Médias</button>
-  <button type="button" data-ecran="box" class="onglet">Box</button>
+<nav class="onglets" aria-label="Écrans" data-i18n-attr="aria-label:onglets">
+  <button type="button" data-ecran="accueil" class="onglet actif" data-i18n="onglet.accueil">Accueil</button>
+  <button type="button" data-ecran="securite" class="onglet" data-i18n="onglet.securite">Sécurité</button>
+  <button type="button" data-ecran="reseau" class="onglet" data-i18n="onglet.reseau">Réseau</button>
+  <button type="button" data-ecran="medias" class="onglet" data-i18n="onglet.medias">Médias</button>
+  <button type="button" data-ecran="box" class="onglet" data-i18n="onglet.box">Box</button>
 </nav>
 
 <div id="veille" class="veille" hidden>
   <div id="v-heure" class="heure">--:--</div>
   <div id="v-date" class="vdate"></div>
   <div id="v-etat" class="vetat"></div>
-  <span class="detail">Toucher pour reprendre</span>
+  <span class="detail" data-i18n="veille.reprendre">Toucher pour reprendre</span>
 </div>
 </body>
 </html>

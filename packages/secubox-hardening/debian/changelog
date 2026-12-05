@@ -1,3 +1,9 @@
+secubox-hardening (1.9.5-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 10:52:51 +0100
+
 secubox-hardening (1.9.4-1~trixie1) trixie; urgency=medium
 
   * Détecteur TCP résident (ref #4282) : secubox-tcp-etats tourne en processus résident (--boucle 60, Type=simple, Restart=always, recyclé chaque jour) au lieu d'une minuterie de 60 s ; minuterie arrêtée et désactivée par le postinst.

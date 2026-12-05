@@ -10,9 +10,10 @@
 -->
 <html lang="fr">
 <head>
+    <script src="/shared/i18n.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — DNS Master</title>
+    <title data-i18n="titre">SecuBox — DNS Master</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -103,49 +104,49 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
-                <div><h1>DNS Master</h1><small>Zones et enregistrements BIND</small></div>
+                <div><h1>DNS Master</h1><small data-i18n="tete.sous">Zones et enregistrements BIND</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="etat.chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <span id="cRecharge"></span><button class="btn" id="recharge" type="button" title="Recharge la configuration de BIND (POST /reload).">Recharger BIND</button>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+                <span id="cRecharge"></span><button class="btn" id="recharge" type="button" title="Recharge la configuration de BIND (POST /reload)." data-i18n-attr="title:recharger.aide" data-i18n="recharger">Recharger BIND</button>
+                <button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div class="retour" id="rGlobal" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile ok" id="cBind" title="État du service BIND selon dnsmaster (status-json). Si la commande est absente ou en échec, l’API renvoie « arrêté » : la page ne peut pas distinguer arrêt et indisponibilité."><span class="l" id="lBind">BIND</span><span class="v" id="tBind">—</span><span class="s">service</span></div>
-            <div class="tuile cy" title="Zones déclarées sur ce serveur."><span class="l">Zones</span><span class="v" id="tZones">—</span><span class="s">gérées</span></div>
-            <div class="tuile cy" title="Nombre total d’enregistrements, tel que compté par dnsmaster."><span class="l">Enregistrements</span><span class="v" id="tRecs">—</span><span class="s">toutes zones</span></div>
-            <div class="tuile cy" title="TTL par défaut annoncé par dnsmaster. « — » s’il n’est pas fourni : la page n’en suppose plus un."><span class="l">TTL par défaut</span><span class="v" id="tTtl">—</span><span class="s">secondes</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile ok" id="cBind" data-i18n-attr="title:tuile.bind.aide" title="État du service BIND selon dnsmaster (status-json). Si la commande est absente ou en échec, l’API renvoie « arrêté » : la page ne peut pas distinguer arrêt et indisponibilité."><span class="l" id="lBind">BIND</span><span class="v" id="tBind">—</span><span class="s" data-i18n="tuile.bind.s">service</span></div>
+            <div class="tuile cy" title="Zones déclarées sur ce serveur." data-i18n-attr="title:tuile.zones.aide"><span class="l" data-i18n="tuile.zones">Zones</span><span class="v" id="tZones">—</span><span class="s" data-i18n="tuile.zones.s">gérées</span></div>
+            <div class="tuile cy" title="Nombre total d’enregistrements, tel que compté par dnsmaster." data-i18n-attr="title:tuile.recs.aide"><span class="l" data-i18n="tuile.recs">Enregistrements</span><span class="v" id="tRecs">—</span><span class="s" data-i18n="tuile.recs.s">toutes zones</span></div>
+            <div class="tuile cy" title="TTL par défaut annoncé par dnsmaster. « — » s’il n’est pas fourni : la page n’en suppose plus un." data-i18n-attr="title:tuile.ttl.aide"><span class="l" data-i18n="tuile.ttl">TTL par défaut</span><span class="v" id="tTtl">—</span><span class="s" data-i18n="tuile.ttl.s">secondes</span></div>
         </section>
 
         <div class="grille dns">
-            <div class="pan"><h3>Zones <i id="nZones"></i><button class="btn sm prim" id="addZone" type="button">+ Zone</button></h3>
+            <div class="pan"><h3><span data-i18n="zones.titre">Zones</span> <i id="nZones"></i><button class="btn sm prim" id="addZone" type="button" data-i18n="zones.ajouter">+ Zone</button></h3>
                 <div class="retour" id="rZones" hidden></div>
                 <form class="saisie" id="fZone" hidden>
-                    <label>Nom de la zone<input name="name" required placeholder="exemple.org" autocomplete="off"></label>
-                    <div class="bout"><button class="btn prim sm" type="submit">Créer</button><button class="btn sm" type="button" data-ferme="fZone">Annuler</button></div>
+                    <label><span data-i18n="zone.nom">Nom de la zone</span><input name="name" required placeholder="exemple.org" autocomplete="off"></label>
+                    <div class="bout"><button class="btn prim sm" type="submit" data-i18n="creer">Créer</button><button class="btn sm" type="button" data-ferme="fZone" data-i18n="annuler">Annuler</button></div>
                 </form>
                 <ul class="zones" id="listeZones"></ul>
             </div>
-            <div class="pan"><h3>Enregistrements <i id="zoneCourante"></i><button class="btn sm prim" id="addRec" type="button" hidden>+ Enregistrement</button></h3>
+            <div class="pan"><h3><span data-i18n="recs.titre">Enregistrements</span> <i id="zoneCourante"></i><button class="btn sm prim" id="addRec" type="button" hidden data-i18n="recs.ajouter">+ Enregistrement</button></h3>
                 <div class="retour" id="rRecs" hidden></div>
                 <form class="saisie" id="fRec" hidden>
-                    <label>Type<select name="type">
-                        <option value="A">A — adresse IPv4</option><option value="AAAA">AAAA — adresse IPv6</option><option value="CNAME">CNAME — nom canonique</option>
-                        <option value="MX">MX — serveur de courrier</option><option value="TXT">TXT — texte</option><option value="NS">NS — serveur de noms</option>
-                        <option value="SRV">SRV — service</option><option value="CAA">CAA — autorité de certification</option></select></label>
-                    <label>Nom<input name="name" placeholder="@ ou www" autocomplete="off"></label>
-                    <label>Valeur<input name="value" required placeholder="192.0.2.10" autocomplete="off"></label>
+                    <label><span data-i18n="rec.type">Type</span><select name="type">
+                        <option value="A" data-i18n="type.a">A — adresse IPv4</option><option value="AAAA" data-i18n="type.aaaa">AAAA — adresse IPv6</option><option value="CNAME" data-i18n="type.cname">CNAME — nom canonique</option>
+                        <option value="MX" data-i18n="type.mx">MX — serveur de courrier</option><option value="TXT" data-i18n="type.txt">TXT — texte</option><option value="NS" data-i18n="type.ns">NS — serveur de noms</option>
+                        <option value="SRV" data-i18n="type.srv">SRV — service</option><option value="CAA" data-i18n="type.caa">CAA — autorité de certification</option></select></label>
+                    <label><span data-i18n="rec.nom">Nom</span><input name="name" placeholder="@ ou www" data-i18n-attr="placeholder:rec.nom.aide" autocomplete="off"></label>
+                    <label><span data-i18n="rec.valeur">Valeur</span><input name="value" required placeholder="192.0.2.10" autocomplete="off"></label>
                     <label>TTL (s)<input name="ttl" type="number" value="300" min="60" max="86400"></label>
-                    <div class="bout"><button class="btn prim sm" type="submit">Enregistrer</button><button class="btn sm" type="button" data-ferme="fRec">Annuler</button></div>
+                    <div class="bout"><button class="btn prim sm" type="submit" data-i18n="enregistrer">Enregistrer</button><button class="btn sm" type="button" data-ferme="fRec" data-i18n="annuler">Annuler</button></div>
                 </form>
                 <div class="filtres" id="filtres" hidden></div>
-                <div class="tab"><table><thead><tr><th>Type</th><th>Nom</th><th>Valeur</th><th>TTL</th><th></th></tr></thead><tbody id="bRecs"></tbody></table></div>
-                <p class="note">Filtre et recherche côté page, sur les enregistrements déjà lus. Un TTL absent est affiché « — ».</p>
+                <div class="tab"><table><thead><tr><th data-i18n="rec.type">Type</th><th data-i18n="rec.nom">Nom</th><th data-i18n="rec.valeur">Valeur</th><th>TTL</th><th></th></tr></thead><tbody id="bRecs"></tbody></table></div>
+                <p class="note" data-i18n="note">Filtre et recherche côté page, sur les enregistrements déjà lus. Un TTL absent est affiché « — ».</p>
             </div>
         </div>
     </div></div></main>
@@ -155,6 +156,7 @@
     <script>
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const API = '/api/v1/dns';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -184,11 +186,11 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (Array.isArray(d)) return d.map(x => x && x.msg ? x.msg : String(x)).join(' ; ');
             if (d) return String(d);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable");
         }
         // L'API répond 200 avec { success:false, output } quand dnsmaster échoue.
         const reussi = r => r.ok && r.data && r.data.success === true;
@@ -224,7 +226,7 @@
             if (ZONE && !ZONES.some(x => nomZone(x) === ZONE)) { ZONE = null; RECS = []; }
             await chargerZone();
             $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire le service DNS (arrêté ou injoignable).';
+            if (INJOIGNABLE) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le service DNS (arrêté ou injoignable).");
             rendre();
         }
 
@@ -232,23 +234,23 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
             else if (s.moteur === 'unbound' || s.moteur === 'aucun') {
                 // #2859 : ce module gère des zones BIND ; sans BIND, c'est le moteur RÉEL qui est dit (Unbound), pas « BIND arrêté ».
-                etat.className = 'actif' + (s.moteur_actif ? '' : ' hors'); etat.textContent = s.moteur === 'unbound' ? 'UNBOUND ACTIF' : 'AUCUN SERVEUR DNS';
+                etat.className = 'actif' + (s.moteur_actif ? '' : ' hors'); etat.textContent = s.moteur === 'unbound' ? T("etat.unbound", "UNBOUND ACTIF") : T("etat.aucun", "AUCUN SERVEUR DNS");
             }
-            else { etat.className = 'actif' + (s.running ? '' : ' hors'); etat.textContent = s.running ? 'BIND ACTIF' : 'BIND ARRÊTÉ'; }
+            else { etat.className = 'actif' + (s.running ? '' : ' hors'); etat.textContent = s.running ? T("etat.bind_actif", "BIND ACTIF") : T("etat.bind_arrete", "BIND ARRÊTÉ"); }
             const nb = x => (x === null || x === undefined) ? '—' : x;
             const moteurReel = s && (s.moteur === 'unbound' || s.moteur === 'aucun');
             $('lBind').textContent = moteurReel ? (s.moteur === 'unbound' ? 'UNBOUND' : 'DNS') : 'BIND';
-            $('tBind').textContent = s ? (moteurReel ? (s.moteur_actif ? 'Actif' : 'Arrêté') : (s.running ? 'Actif' : 'Arrêté')) : '—';
+            $('tBind').textContent = s ? ((moteurReel ? s.moteur_actif : s.running) ? T("actif", "Actif") : T("arrete", "Arrêté")) : '—';
             $('cBind').className = 'tuile ' + (s && (moteurReel ? s.moteur_actif : s.running) ? 'ok' : s ? 'hors' : 'cy');
             $('tZones').textContent = s ? nb(s.zones) : '—';
             $('tRecs').textContent = s ? nb(s.records) : '—';
             $('tTtl').textContent = s && s.default_ttl != null ? s.default_ttl + ' s' : '—';
             rendreZones(); rendreRecs();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", { h: new Date().toLocaleTimeString('fr-FR') });
             annoncer();
         }
 
@@ -256,10 +258,10 @@
 
         function rendreZones() {
             const ul = $('listeZones'); ul.replaceChildren();
-            $('nZones').textContent = ZONES.length ? ZONES.length + ' zone' + (ZONES.length > 1 ? 's' : '') : '';
+            $('nZones').textContent = ZONES.length ? (ZONES.length > 1 ? T("zones.n", "{n} zones", { n: ZONES.length }) : T("zones.n1", "{n} zone", { n: ZONES.length })) : '';
             if (!ZONES.length) {
                 const unbound = STATUT && STATUT.moteur === 'unbound';
-                ul.appendChild(el('li', 'vide', !SESSION_OK ? '—' : unbound ? 'Aucune zone BIND : ce nœud résout avec Unbound (BIND n’est pas installé).' : 'Aucune zone configurée'));
+                ul.appendChild(el('li', 'vide', !SESSION_OK ? '—' : unbound ? T("zones.unbound", "Aucune zone BIND : ce nœud résout avec Unbound (BIND n’est pas installé).") : T("zones.vide", "Aucune zone configurée")));
                 return;
             }
             ZONES.forEach(z => {
@@ -267,8 +269,8 @@
                 const b = el('button', 'zone'); b.type = 'button'; b.setAttribute('aria-pressed', String(nom === ZONE));
                 b.appendChild(el('span', 'nom', tiret(nom)));
                 if (z && typeof z === 'object') {
-                    if (z.records != null) b.appendChild(el('span', 'nb', z.records + ' enr.'));
-                    if (z.valid !== undefined) b.appendChild(el('span', 'pill ' + (z.valid ? 'ok' : 'hors'), z.valid ? 'VALIDE' : 'INVALIDE'));
+                    if (z.records != null) b.appendChild(el('span', 'nb', T("zone.nb", "{n} enr.", { n: z.records })));
+                    if (z.valid !== undefined) b.appendChild(el('span', 'pill ' + (z.valid ? 'ok' : 'hors'), z.valid ? T("zone.valide", "VALIDE") : T("zone.invalide", "INVALIDE")));
                 }
                 b.addEventListener('click', () => choisir(nom));
                 li.appendChild(b); ul.appendChild(li);
@@ -285,10 +287,10 @@
             $('zoneCourante').textContent = ZONE || '';
             $('addRec').hidden = !ZONE;
             const barre = $('filtres'); barre.hidden = !ZONE; barre.replaceChildren();
-            if (!ZONE) { const tr = el('tr'), td = el('td', 'vide', SESSION_OK ? 'Choisir une zone pour voir ses enregistrements' : '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!ZONE) { const tr = el('tr'), td = el('td', 'vide', SESSION_OK ? T("recs.choisir", "Choisir une zone pour voir ses enregistrements") : '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             const types = ['TOUS'].concat([...new Set(RECS.map(r => r.type).filter(Boolean))].sort());
-            types.forEach(t => { const b = el('button', '', t === 'TOUS' ? 'Tous' : t); b.type = 'button'; b.setAttribute('aria-pressed', String(t === FILTRE)); b.addEventListener('click', () => { FILTRE = t; rendreRecs(); annoncer(); }); barre.appendChild(b); });
-            const rech = el('input'); rech.type = 'search'; rech.placeholder = 'Rechercher nom ou valeur'; rech.value = RECHERCHE; rech.setAttribute('aria-label', 'Rechercher');
+            types.forEach(t => { const b = el('button', '', t === 'TOUS' ? T("filtre.tous", "Tous") : t); b.type = 'button'; b.setAttribute('aria-pressed', String(t === FILTRE)); b.addEventListener('click', () => { FILTRE = t; rendreRecs(); annoncer(); }); barre.appendChild(b); });
+            const rech = el('input'); rech.type = 'search'; rech.placeholder = T("recherche.aide", "Rechercher nom ou valeur"); rech.value = RECHERCHE; rech.setAttribute('aria-label', T("recherche", "Rechercher"));
             rech.addEventListener('input', () => { RECHERCHE = rech.value; rendreLignes(); });
             barre.appendChild(rech);
             rendreLignes();
@@ -298,16 +300,16 @@
             const tb = $('bRecs'); tb.replaceChildren();
             const q = RECHERCHE.trim().toLowerCase();
             const liste = RECS.filter(r => (FILTRE === 'TOUS' || r.type === FILTRE) && (!q || String(r.name).toLowerCase().includes(q) || String(r.value).toLowerCase().includes(q)));
-            if (!liste.length) { const tr = el('tr'), td = el('td', 'vide', RECS.length ? 'Aucun enregistrement ne correspond' : 'Aucun enregistrement'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (!liste.length) { const tr = el('tr'), td = el('td', 'vide', RECS.length ? T("recs.aucun_filtre", "Aucun enregistrement ne correspond") : T("recs.vide", "Aucun enregistrement")); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             liste.forEach(r => {
                 const tr = el('tr'); const t = el('td'); t.appendChild(el('span', 'pill t-' + String(r.type).replace(/[^A-Z]/g, ''), tiret(r.type))); tr.appendChild(t);
                 tr.appendChild(el('td', 'mono', tiret(r.name))); tr.appendChild(el('td', 'mono val', tiret(r.value))); tr.appendChild(el('td', '', r.ttl != null ? r.ttl : '—'));
                 const act = el('td', 'act'), cle = [r.type, r.name, r.value].join('\u0001');
                 if (CONFIRM && CONFIRM.genre === 'rec' && CONFIRM.cle === cle) {
-                    act.appendChild(el('span', 'note', 'Supprimer ?'));
-                    act.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; supprimer(r); }));
-                    act.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendreLignes(); }));
-                } else act.appendChild(btn('Supprimer', 'danger', () => { CONFIRM = { genre: 'rec', cle }; rendreLignes(); }));
+                    act.appendChild(el('span', 'note', T("confirm.supprimer", "Supprimer ?")));
+                    act.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; supprimer(r); }));
+                    act.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendreLignes(); }));
+                } else act.appendChild(btn(T("supprimer", "Supprimer"), 'danger', () => { CONFIRM = { genre: 'rec', cle }; rendreLignes(); }));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
@@ -315,30 +317,30 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function supprimer(r) {
             const res = await ecrire('DELETE', '/record', { zone: ZONE, type: r.type, name: r.name, value: r.value });
-            if (reussi(res)) { retour('rRecs', true, 'Enregistrement ' + r.type + ' « ' + r.name + ' » supprimé.'); await chargerZone(); charger(); }
-            else { retour('rRecs', false, 'Suppression impossible : ' + motif(res)); rendreLignes(); }
+            if (reussi(res)) { retour('rRecs', true, T("rec.supprime", "Enregistrement {type} « {nom} » supprimé.", { type: r.type, nom: r.name })); await chargerZone(); charger(); }
+            else { retour('rRecs', false, T("rec.suppr_ko", "Suppression impossible : {motif}", { motif: motif(res) })); rendreLignes(); }
         }
         $('fRec').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const corps = { zone: ZONE, type: f.type.value, name: f.name.value.trim() || '@', value: f.value.value.trim(), ttl: parseInt(f.ttl.value, 10) || 300 };
             const res = await ecrire('POST', '/record', corps);
-            if (reussi(res)) { f.reset(); f.hidden = true; retour('rRecs', true, 'Enregistrement ajouté.'); charger(); } else retour('rRecs', false, 'Ajout impossible : ' + motif(res));
+            if (reussi(res)) { f.reset(); f.hidden = true; retour('rRecs', true, T("rec.ajoute", "Enregistrement ajouté.")); charger(); } else retour('rRecs', false, T("rec.ajout_ko", "Ajout impossible : {motif}", { motif: motif(res) }));
         });
         $('fZone').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const res = await ecrire('POST', '/zone', { name: f.name.value.trim() });
-            if (reussi(res)) { f.reset(); f.hidden = true; retour('rZones', true, 'Zone créée.'); charger(); } else retour('rZones', false, 'Création impossible : ' + motif(res));
+            if (reussi(res)) { f.reset(); f.hidden = true; retour('rZones', true, T("zone.creee", "Zone créée.")); charger(); } else retour('rZones', false, T("zone.creation_ko", "Création impossible : {motif}", { motif: motif(res) }));
         });
         $('recharge').addEventListener('click', () => {
             if (CONFIRM && CONFIRM.genre === 'reload') return;
             CONFIRM = { genre: 'reload' }; const c = $('cRecharge'); c.replaceChildren();
-            c.appendChild(el('span', 'note', 'Recharger BIND ?'));
-            c.appendChild(btn('Confirmer', 'danger', async () => {
+            c.appendChild(el('span', 'note', T("confirm.recharger", "Recharger BIND ?")));
+            c.appendChild(btn(T("confirmer", "Confirmer"), 'danger', async () => {
                 CONFIRM = null; c.replaceChildren();
                 const res = await ecrire('POST', '/reload');
-                if (reussi(res)) retour('rGlobal', true, 'BIND rechargé.'); else retour('rGlobal', false, 'Rechargement impossible : ' + motif(res));
+                if (reussi(res)) retour('rGlobal', true, T("recharge.ok", "BIND rechargé.")); else retour('rGlobal', false, T("recharge.ko", "Rechargement impossible : {motif}", { motif: motif(res) }));
             }));
-            c.appendChild(btn('Annuler', '', () => { CONFIRM = null; c.replaceChildren(); annoncer(); }));
+            c.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; c.replaceChildren(); annoncer(); }));
             annoncer();
         });
         $('addZone').addEventListener('click', () => { $('fZone').hidden = !$('fZone').hidden; annoncer(); });
@@ -353,7 +355,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("dns"); charger(); })();
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || !$('fZone').hidden || !$('fRec').hidden || (document.activeElement && document.activeElement.tagName === 'INPUT')) return;

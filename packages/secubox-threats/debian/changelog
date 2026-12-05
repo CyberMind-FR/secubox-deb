@@ -1,3 +1,9 @@
+secubox-threats (1.6.2-1~trixie1) trixie; urgency=medium
+
+  * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 10:52:00 +0100
+
 secubox-threats (1.6.1-1~trixie1) trixie; urgency=medium
 
   * Retrait du composant ai-insights (ref #3017) : deux « modèles » codés en dur, menaces jamais

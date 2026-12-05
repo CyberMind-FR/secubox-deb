@@ -8,6 +8,7 @@ override_dh_auto_install:
 	touch $(CURDIR)/debian/secubox-vm/usr/lib/secubox/vm/api/__init__.py
 	install -d $(CURDIR)/debian/secubox-vm/usr/share/secubox/www/vm
 	install -m 644 www/vm/index.html $(CURDIR)/debian/secubox-vm/usr/share/secubox/www/vm/
+	install -D -m 644 -t $(CURDIR)/debian/secubox-vm/usr/share/secubox/www/vm/i18n www/vm/i18n/*.json
 	install -d $(CURDIR)/debian/secubox-vm/etc/nginx/secubox.d
 	install -m 644 nginx/vm.conf $(CURDIR)/debian/secubox-vm/etc/nginx/secubox.d/
 	# Route AUSSI installee dans secubox-routes.d/ : c est le seul repertoire

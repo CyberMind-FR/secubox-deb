@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — PhotoPrism</title>
+    <title data-i18n="titre">SecuBox — PhotoPrism</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -90,99 +91,100 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="12" cy="12" r="3.4"/><path d="M7 5l1.2-2h7.6L17 5"/></svg>
-                <div><h1>PhotoPrism</h1><small>Photothèque dans son conteneur LXC</small></div>
+                <div><h1>PhotoPrism</h1><small data-i18n="sous_titre">Photothèque dans son conteneur LXC</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a class="btn" id="ouvrir" href="#" target="_blank" rel="noopener" hidden>Ouvrir PhotoPrism</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><button class="btn prim" id="bascule" type="button" hidden>Démarrer</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a class="btn" id="ouvrir" href="#" target="_blank" rel="noopener" hidden data-i18n="ouvrir">Ouvrir PhotoPrism</a><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button><button class="btn prim" id="bascule" type="button" hidden data-i18n="demarrer">Démarrer</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div class="retour ko" id="erreur" role="alert" hidden></div>
         <div class="retour" id="retour" role="status" hidden></div>
         <div class="conf" id="conf" role="alertdialog" aria-labelledby="confTxt" hidden>
             <span id="confTxt"></span>
-            <div class="actions"><button class="btn danger" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
+            <div class="actions"><button class="btn danger" id="confOui" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button></div>
         </div>
-        <div class="info" id="installer" hidden>PhotoPrism n’est pas installé sur ce nœud. L’installation télécharge la version native officielle dans son conteneur LXC.
-            <div class="actions"><button class="btn prim" id="btnInstaller" type="button">Installer PhotoPrism</button></div></div>
+        <div class="info" id="installer" hidden><span data-i18n="installer.texte">PhotoPrism n’est pas installé sur ce nœud. L’installation télécharge la version native officielle dans son conteneur LXC.</span>
+            <div class="actions"><button class="btn prim" id="btnInstaller" type="button" data-i18n="installer">Installer PhotoPrism</button></div></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cEtat" title="État du conteneur PhotoPrism : en marche si l’application répond en HTTP, arrêté si le conteneur LXC est arrêté ou gelé, non installé sinon."><span class="l">État</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">conteneur LXC</span></div>
-            <div class="tuile cy" title="Nombre de fichiers image dans le dossier des originaux. Mesuré en arrière-plan toutes les dix minutes au plus ; « — » tant que la première mesure n’est pas faite."><span class="l">Photos</span><span class="v" id="tPhotos">—</span><span class="s">fichiers originaux</span></div>
-            <div class="tuile cy" title="Nombre de fichiers vidéo dans le dossier des originaux (même mesure que les photos)."><span class="l">Vidéos</span><span class="v" id="tVideos">—</span><span class="s">fichiers originaux</span></div>
-            <div class="tuile cy" title="Albums enregistrés dans le fichier albums.json de la photothèque."><span class="l">Albums</span><span class="v" id="tAlbums">—</span><span class="s">créés ici</span></div>
-            <div class="tuile cy" title="Taille disque du dossier des originaux (du -sh)."><span class="l">Originaux</span><span class="v" id="tStock">—</span><span class="s">occupation disque</span></div>
-            <div class="tuile" id="cImport" title="Fichiers déposés dans le dossier d’import, en attente d’être importés."><span class="l">À importer</span><span class="v" id="tImport">—</span><span class="s">fichiers en attente</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile" id="cEtat" data-i18n-attr="title:tuile.etat.aide" title="État du conteneur PhotoPrism : en marche si l’application répond en HTTP, arrêté si le conteneur LXC est arrêté ou gelé, non installé sinon."><span class="l" data-i18n="tuile.etat">État</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat" data-i18n="tuile.etat.sous">conteneur LXC</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.photos.aide" title="Nombre de fichiers image dans le dossier des originaux. Mesuré en arrière-plan toutes les dix minutes au plus ; « — » tant que la première mesure n’est pas faite."><span class="l" data-i18n="tuile.photos">Photos</span><span class="v" id="tPhotos">—</span><span class="s" data-i18n="tuile.originaux">fichiers originaux</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.videos.aide" title="Nombre de fichiers vidéo dans le dossier des originaux (même mesure que les photos)."><span class="l" data-i18n="tuile.videos">Vidéos</span><span class="v" id="tVideos">—</span><span class="s" data-i18n="tuile.originaux">fichiers originaux</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.albums.aide" title="Albums enregistrés dans le fichier albums.json de la photothèque."><span class="l" data-i18n="tuile.albums">Albums</span><span class="v" id="tAlbums">—</span><span class="s" data-i18n="tuile.albums.sous">créés ici</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.stock.aide" title="Taille disque du dossier des originaux (du -sh)."><span class="l" data-i18n="tuile.stock">Originaux</span><span class="v" id="tStock">—</span><span class="s" data-i18n="tuile.stock.sous">occupation disque</span></div>
+            <div class="tuile" id="cImport" data-i18n-attr="title:tuile.import.aide" title="Fichiers déposés dans le dossier d’import, en attente d’être importés."><span class="l" data-i18n="tuile.import">À importer</span><span class="v" id="tImport">—</span><span class="s" data-i18n="tuile.import.sous">fichiers en attente</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections PhotoPrism">
-            <button type="button" role="tab" id="o-biblio" data-t="biblio" aria-selected="true" aria-controls="t-biblio">Bibliothèque</button>
-            <button type="button" role="tab" id="o-albums" data-t="albums" aria-selected="false" aria-controls="t-albums">Albums</button>
-            <button type="button" role="tab" id="o-stockage" data-t="stockage" aria-selected="false" aria-controls="t-stockage">Stockage</button>
-            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages">Réglages</button>
-            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux">Journaux</button>
+        <div class="onglets" role="tablist" aria-label="Sections PhotoPrism" data-i18n-attr="aria-label:onglets.aria">
+            <button type="button" role="tab" id="o-biblio" data-t="biblio" aria-selected="true" aria-controls="t-biblio" data-i18n="onglet.biblio">Bibliothèque</button>
+            <button type="button" role="tab" id="o-albums" data-t="albums" aria-selected="false" aria-controls="t-albums" data-i18n="onglet.albums">Albums</button>
+            <button type="button" role="tab" id="o-stockage" data-t="stockage" aria-selected="false" aria-controls="t-stockage" data-i18n="onglet.stockage">Stockage</button>
+            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages" data-i18n="onglet.reglages">Réglages</button>
+            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux" data-i18n="onglet.journaux">Journaux</button>
         </div>
 
         <section id="t-biblio" role="tabpanel" aria-labelledby="o-biblio">
-            <div class="pan"><h3>Gestion de la bibliothèque</h3>
-                <div class="actions" style="margin:0 0 8px"><button class="btn prim" id="btnIndex" type="button">Indexer la bibliothèque</button><button class="btn" id="btnImport" type="button">Importer les photos</button></div>
-                <p class="note">Indexer relit tous les originaux (long sur une grande photothèque, lancé en arrière-plan). Importer ajoute les fichiers du dossier d’import. Les deux demandent que PhotoPrism soit en marche.</p>
-                <p class="note" id="nMesure" hidden>Première mesure de la photothèque en cours : les comptes restent à « — » jusqu’à son terme.</p></div>
+            <div class="pan"><h3 data-i18n="biblio.titre">Gestion de la bibliothèque</h3>
+                <div class="actions" style="margin:0 0 8px"><button class="btn prim" id="btnIndex" type="button" data-i18n="biblio.indexer">Indexer la bibliothèque</button><button class="btn" id="btnImport" type="button" data-i18n="biblio.importer">Importer les photos</button></div>
+                <p class="note" data-i18n="biblio.note">Indexer relit tous les originaux (long sur une grande photothèque, lancé en arrière-plan). Importer ajoute les fichiers du dossier d’import. Les deux demandent que PhotoPrism soit en marche.</p>
+                <p class="note" id="nMesure" hidden data-i18n="biblio.mesure">Première mesure de la photothèque en cours : les comptes restent à « — » jusqu’à son terme.</p></div>
         </section>
 
         <section id="t-albums" role="tabpanel" aria-labelledby="o-albums" hidden>
-            <div class="pan"><h3>Albums <i id="nAlb"></i></h3>
+            <div class="pan"><h3><span data-i18n="albums.titre">Albums</span> <i id="nAlb"></i></h3>
                 <form class="saisie" id="fAlbum">
-                    <label>Titre de l’album<input name="title" placeholder="Vacances 2026" required autocomplete="off"></label>
-                    <label>Description (facultatif)<input name="description" autocomplete="off"></label>
-                    <div><button class="btn prim" type="submit">Créer l’album</button></div>
+                    <label><span data-i18n="albums.champ.titre">Titre de l’album</span><input name="title" placeholder="Vacances 2026" data-i18n-attr="placeholder:albums.champ.titre.exemple" required autocomplete="off"></label>
+                    <label><span data-i18n="albums.champ.description">Description (facultatif)</span><input name="description" autocomplete="off"></label>
+                    <div><button class="btn prim" type="submit" data-i18n="albums.creer">Créer l’album</button></div>
                 </form>
                 <div class="albums" id="gAlb"></div></div>
         </section>
 
         <section id="t-stockage" role="tabpanel" aria-labelledby="o-stockage" hidden>
             <div class="grille">
-                <div class="pan"><h3>Disque des données <i>df sur le dossier de données</i></h3>
+                <div class="pan"><h3><span data-i18n="stockage.disque">Disque des données</span> <i data-i18n="stockage.disque.note">df sur le dossier de données</i></h3>
                     <div class="barre"><i id="bDisque" style="width:0%"></i></div>
-                    <div class="barre-l"><span>Utilisé : <b id="sUtil">—</b></span><span>Libre : <b id="sLibre">—</b></span><span>Total : <b id="sTotal">—</b></span></div>
-                    <p class="note">« — » si le disque n’a pas pu être mesuré. Mesure mise en cache par l’API.</p></div>
-                <div class="pan"><h3>Dossiers</h3>
-                    <div class="tab"><table><thead><tr><th>Dossier</th><th>Chemin</th><th>Taille</th></tr></thead><tbody id="bDoss"></tbody></table></div></div>
+                    <div class="barre-l"><span><span data-i18n="stockage.utilise">Utilisé :</span> <b id="sUtil">—</b></span><span><span data-i18n="stockage.libre">Libre :</span> <b id="sLibre">—</b></span><span><span data-i18n="stockage.total">Total :</span> <b id="sTotal">—</b></span></div>
+                    <p class="note" data-i18n="stockage.note">« — » si le disque n’a pas pu être mesuré. Mesure mise en cache par l’API.</p></div>
+                <div class="pan"><h3 data-i18n="stockage.dossiers">Dossiers</h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.dossier">Dossier</th><th data-i18n="col.chemin">Chemin</th><th data-i18n="col.taille">Taille</th></tr></thead><tbody id="bDoss"></tbody></table></div></div>
             </div>
         </section>
 
         <section id="t-reglages" role="tabpanel" aria-labelledby="o-reglages" hidden>
             <div class="grille">
-                <div class="pan"><h3>Configuration <i>lecture seule</i></h3>
+                <div class="pan"><h3><span data-i18n="conf.titre">Configuration</span> <i data-i18n="conf.lecture_seule">lecture seule</i></h3>
                     <dl class="kv">
-                        <dt>Construction</dt><dd id="kBuild">—</dd><dt>Conteneur</dt><dd id="kLxc">—</dd><dt>Adresse LXC</dt><dd class="mono" id="kIp">—</dd>
-                        <dt>Port</dt><dd id="kPort">—</dd><dt>Domaine</dt><dd class="mono" id="kDom">—</dd><dt>Fuseau horaire</dt><dd id="kTz">—</dd>
-                        <dt>HAProxy</dt><dd id="kHap">—</dd><dt>Reconnaissance faciale</dt><dd id="kFaces">—</dd>
-                        <dt>Fonctions expérimentales</dt><dd id="kExp">—</dd><dt>Lecture seule</dt><dd id="kRo">—</dd><dt>Mode public</dt><dd id="kPub">—</dd>
+                        <dt data-i18n="conf.build">Construction</dt><dd id="kBuild">—</dd><dt data-i18n="conf.lxc">Conteneur</dt><dd id="kLxc">—</dd><dt data-i18n="conf.ip">Adresse LXC</dt><dd class="mono" id="kIp">—</dd>
+                        <dt data-i18n="conf.port">Port</dt><dd id="kPort">—</dd><dt data-i18n="conf.domaine">Domaine</dt><dd class="mono" id="kDom">—</dd><dt data-i18n="conf.tz">Fuseau horaire</dt><dd id="kTz">—</dd>
+                        <dt>HAProxy</dt><dd id="kHap">—</dd><dt data-i18n="conf.visages">Reconnaissance faciale</dt><dd id="kFaces">—</dd>
+                        <dt data-i18n="conf.exp">Fonctions expérimentales</dt><dd id="kExp">—</dd><dt data-i18n="conf.ro">Lecture seule</dt><dd id="kRo">—</dd><dt data-i18n="conf.public">Mode public</dt><dd id="kPub">—</dd>
                     </dl>
-                    <p class="note">Les réglages sont tenus par /etc/secubox/photoprism.toml et appliqués par photoprismctl : l’API refuse de les réécrire, cette page ne les modifie donc pas.</p></div>
-                <div class="pan"><h3>Maintenance</h3>
-                    <div class="actions" style="margin:0"><button class="btn" id="btnMaj" type="button">Mettre à jour</button><button class="btn" id="btnSauve" type="button">Créer une sauvegarde</button><button class="btn danger" id="btnArret" type="button">Désinstaller (arrêt du conteneur)</button></div>
-                    <p class="note">Mettre à jour retélécharge la version native officielle (plusieurs minutes, en arrière-plan). La sauvegarde archive le dossier storage/ dans /var/backups/secubox/photoprism/. « Désinstaller » arrête le conteneur ; les données sont conservées.</p></div>
+                    <p class="note" data-i18n="conf.note">Les réglages sont tenus par /etc/secubox/photoprism.toml et appliqués par photoprismctl : l’API refuse de les réécrire, cette page ne les modifie donc pas.</p></div>
+                <div class="pan"><h3 data-i18n="maint.titre">Maintenance</h3>
+                    <div class="actions" style="margin:0"><button class="btn" id="btnMaj" type="button" data-i18n="maint.maj">Mettre à jour</button><button class="btn" id="btnSauve" type="button" data-i18n="maint.sauve">Créer une sauvegarde</button><button class="btn danger" id="btnArret" type="button" data-i18n="maint.desinstaller">Désinstaller (arrêt du conteneur)</button></div>
+                    <p class="note" data-i18n="maint.note">Mettre à jour retélécharge la version native officielle (plusieurs minutes, en arrière-plan). La sauvegarde archive le dossier storage/ dans /var/backups/secubox/photoprism/. « Désinstaller » arrête le conteneur ; les données sont conservées.</p></div>
             </div>
         </section>
 
         <section id="t-journaux" role="tabpanel" aria-labelledby="o-journaux" hidden>
-            <div class="pan"><h3>Journaux du conteneur <i>l’API en rend 50 au plus</i></h3>
-                <div class="lignes"><label for="nLignes">Lignes</label><select id="nLignes"><option value="20">20</option><option value="50" selected>50</option></select><button class="btn" id="btnLogs" type="button">Recharger</button></div>
+            <div class="pan"><h3><span data-i18n="journaux.titre">Journaux du conteneur</span> <i data-i18n="journaux.note">l’API en rend 50 au plus</i></h3>
+                <div class="lignes"><label for="nLignes" data-i18n="journaux.lignes">Lignes</label><select id="nLignes"><option value="20">20</option><option value="50" selected>50</option></select><button class="btn" id="btnLogs" type="button" data-i18n="journaux.recharger">Recharger</button></div>
                 <pre class="journal" id="journal">—</pre></div>
         </section>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/photoprism';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const oui = v => v === true ? 'Activé' : v === false ? 'Désactivé' : '—';
+        const oui = v => v === true ? T("active", "Activé") : v === false ? T("desactive", "Désactivé") : '—';
 
         let ST = null, ALB = null, STO = null, FACES = null, LOGS = null, SESSION_OK = true, ONGLET = 'biblio';
         let CONF = null;   // action en attente de confirmation : { texte, fn } ; jamais de dialogue natif
@@ -208,12 +210,12 @@
         }
         function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function motif(r) {
-            if (r.demo) return 'Démonstration : action inerte.';
+            if (r.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = r.data || {};
             if (d.error) return String(d.error);
             if (d.success === false && d.output) return String(d.output).slice(0, 300);
-            if (d.detail) return typeof d.detail === 'string' ? d.detail : 'requête refusée';
-            return r.statut ? 'HTTP ' + r.statut : 'Serveur injoignable';
+            if (d.detail) return typeof d.detail === 'string' ? d.detail : T("requete.refusee", "requête refusée");
+            return r.statut ? 'HTTP ' + r.statut : T("serveur.injoignable", "Serveur injoignable");
         }
         // Une action de l'API répond 200 avec { success: false, error } : ce n'est pas une réussite.
         const reussi = r => r.ok && r.data && r.data.success === true;
@@ -247,7 +249,7 @@
             SESSION_OK = !refus;
             const tousKo = essais.every(e => e.status === 'rejected');
             $('erreur').hidden = !(tousKo && !refus);
-            if (tousKo && !refus) $('erreur').textContent = 'Impossible de lire PhotoPrism (service arrêté ou injoignable).';
+            if (tousKo && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire PhotoPrism (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -257,15 +259,15 @@
             const s = ST, etat = $('etat');
             const cs = s ? s.container_status : null;
             const lib = (s && s.library_stats) || null;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (cs === 'running') { etat.className = 'actif'; etat.textContent = 'EN MARCHE'; }
-            else if (cs === 'stopped') { etat.className = 'actif att'; etat.textContent = 'ARRÊTÉ'; }
-            else { etat.className = 'actif neutre'; etat.textContent = 'NON INSTALLÉ'; }
-            const libelle = { running: 'En marche', stopped: 'Arrêté', not_installed: 'Non installé' };
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (cs === 'running') { etat.className = 'actif'; etat.textContent = T("etat.en_marche", "EN MARCHE"); }
+            else if (cs === 'stopped') { etat.className = 'actif att'; etat.textContent = T("etat.arrete", "ARRÊTÉ"); }
+            else { etat.className = 'actif neutre'; etat.textContent = T("etat.non_installe", "NON INSTALLÉ"); }
+            const libelle = { running: T("statut.running", "En marche"), stopped: T("statut.stopped", "Arrêté"), not_installed: T("statut.not_installed", "Non installé") };
             $('tEtat').textContent = s ? (libelle[cs] || tiret(cs)) : '—';
             $('cEtat').className = 'tuile ' + (cs === 'running' ? 'ok' : cs === 'stopped' ? 'att' : cs ? '' : '');
-            $('sEtat').textContent = s ? (s.http_reachable ? 'répond en HTTP' : 'ne répond pas · LXC ' + tiret(s.lxc_state)) : 'conteneur LXC';
+            $('sEtat').textContent = s ? (s.http_reachable ? T("http.ok", "répond en HTTP") : T("http.ko", "ne répond pas · LXC {etat}", {etat: tiret(s.lxc_state)})) : T("tuile.etat.sous", "conteneur LXC");
             // Comptes : « — » tant que l'API n'a pas fini sa première mesure (elle rend alors des zéros marqués mesure_en_cours).
             const mesure = !!(lib && !lib.mesure_en_cours);
             const nb = v => (mesure && v !== null && v !== undefined) ? v : '—';
@@ -280,7 +282,7 @@
             const b = $('bascule');
             $('installer').hidden = !(SESSION_OK && cs === 'not_installed');
             b.hidden = !(SESSION_OK && s && cs && cs !== 'not_installed');
-            if (cs === 'running') { b.textContent = 'Arrêter'; b.className = 'btn danger'; } else { b.textContent = 'Démarrer'; b.className = 'btn prim'; }
+            if (cs === 'running') { b.textContent = T("arreter", "Arrêter"); b.className = 'btn danger'; } else { b.textContent = T("demarrer", "Démarrer"); b.className = 'btn prim'; }
             $('btnIndex').disabled = !(s && cs === 'running'); $('btnImport').disabled = !(s && cs === 'running');
             // Lien d'ouverture : l'adresse publique donnée par l'API (l'ancienne page visait http://<hôte>:<port>, jamais exposé)
             const o = $('ouvrir'), u = s && s.public_url ? String(s.public_url) : '';
@@ -292,18 +294,18 @@
             $('kFaces').textContent = FACES ? oui(FACES.enabled) + (FACES.status ? ' (' + FACES.status + ')' : '') : (s ? oui(s.face_recognition) : '—');
             $('kExp').textContent = s ? oui(s.experimental) : '—'; $('kRo').textContent = s ? oui(s.readonly) : '—'; $('kPub').textContent = s ? oui(s.public) : '—';
             rendreAlbums(); rendreStockage(); rendreJournal();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", {h: new Date().toLocaleTimeString('fr-FR')});
             annoncer();
         }
 
         function rendreAlbums() {
             const g = $('gAlb'); g.replaceChildren();
             const liste = ALB && Array.isArray(ALB.albums) ? ALB.albums : [];
-            $('nAlb').textContent = liste.length ? liste.length + ' album' + (liste.length > 1 ? 's' : '') : '';
-            if (!liste.length) { g.appendChild(el('div', 'vide', ALB ? 'Aucun album pour l’instant. Créez-en un ci-dessus.' : '—')); return; }
+            $('nAlb').textContent = liste.length ? (liste.length > 1 ? T("albums.n", "{n} albums", {n: liste.length}) : T("albums.un", "{n} album", {n: liste.length})) : '';
+            if (!liste.length) { g.appendChild(el('div', 'vide', ALB ? T("albums.vide", "Aucun album pour l’instant. Créez-en un ci-dessus.") : '—')); return; }
             liste.forEach(a => {
                 const c = el('div', 'album'); c.appendChild(el('b', '', tiret(a.title)));
-                c.appendChild(el('span', '', (a.photo_count != null ? a.photo_count : '—') + ' photo' + (a.photo_count > 1 ? 's' : '')));
+                c.appendChild(el('span', '', (a.photo_count > 1 ? T("photos.n", "{n} photos", {n: a.photo_count}) : T("photos.un", "{n} photo", {n: a.photo_count != null ? a.photo_count : '—'}))));
                 if (a.description) c.appendChild(el('span', '', a.description));
                 g.appendChild(c);
             });
@@ -318,11 +320,11 @@
             $('sUtil').textContent = pct === null ? '—' : pct + ' %'; $('sLibre').textContent = dispo ? tiret(s.disk_free) : '—'; $('sTotal').textContent = dispo ? tiret(s.disk_total) : '—';
             const tb = $('bDoss'); tb.replaceChildren();
             if (!s) { const tr = el('tr'), td = el('td', 'vide', '—'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); return; }
-            [['Données', s.data_path, s.data_size], ['Originaux', s.originals_path, s.originals_size], ['Import', s.import_path, s.import_size]].forEach(l => {
+            [[T("dossier.donnees", "Données"), s.data_path, s.data_size], [T("dossier.originaux", "Originaux"), s.originals_path, s.originals_size], [T("dossier.import", "Import"), s.import_path, s.import_size]].forEach(l => {
                 const tr = el('tr'); tr.appendChild(el('td', '', l[0])); tr.appendChild(el('td', 'mono', tiret(l[1]))); tr.appendChild(el('td', '', tiret(l[2]))); tb.appendChild(tr);
             });
         }
-        function rendreJournal() { $('journal').textContent = LOGS ? (LOGS.logs || 'Aucun journal disponible') : '—'; }
+        function rendreJournal() { $('journal').textContent = LOGS ? (LOGS.logs || T("journaux.vide", "Aucun journal disponible")) : '—'; }
 
         // ----- Confirmation intégrée -----
         function demander(texte, fn) { CONF = { texte, fn }; $('confTxt').textContent = texte; $('conf').hidden = false; annoncer(); }
@@ -338,22 +340,22 @@
         }
         $('bascule').addEventListener('click', () => {
             const marche = ST && ST.container_status === 'running';
-            if (marche) demander('Arrêter le conteneur PhotoPrism ? L’application sera indisponible jusqu’au prochain démarrage.', () => action('/container/stop', 'PhotoPrism arrêté.', 'Arrêt impossible'));
-            else action('/container/start', 'PhotoPrism démarré.', 'Démarrage impossible');
+            if (marche) demander(T("q.arreter", "Arrêter le conteneur PhotoPrism ? L’application sera indisponible jusqu’au prochain démarrage."), () => action('/container/stop', T("ok.arrete", "PhotoPrism arrêté."), T("ko.arret", "Arrêt impossible")));
+            else action('/container/start', T("ok.demarre", "PhotoPrism démarré."), T("ko.demarrage", "Démarrage impossible"));
         });
-        $('btnInstaller').addEventListener('click', () => demander('Installer PhotoPrism ? La version native officielle est téléchargée dans son conteneur LXC (plusieurs minutes, en arrière-plan).', () => action('/container/install', 'Installation lancée.', 'Installation impossible')));
-        $('btnIndex').addEventListener('click', () => demander('Lancer l’indexation complète de la bibliothèque ? Tous les originaux sont relus (long, en arrière-plan).', () => action('/library/index', 'Indexation lancée.', 'Indexation impossible')));
-        $('btnImport').addEventListener('click', () => action('/library/import', 'Import lancé.', 'Import impossible'));
-        $('btnMaj').addEventListener('click', () => demander('Mettre PhotoPrism à jour ? La version native officielle est retéléchargée puis le service redémarre.', () => action('/container/update', 'Mise à jour lancée.', 'Mise à jour impossible')));
-        $('btnSauve').addEventListener('click', () => action('/backup', 'Sauvegarde lancée.', 'Sauvegarde impossible'));
-        $('btnArret').addEventListener('click', () => demander('Arrêter le conteneur PhotoPrism ? Il n’est pas détruit, les données sont conservées.', () => action('/container/uninstall', 'Conteneur arrêté, données conservées.', 'Arrêt impossible')));
+        $('btnInstaller').addEventListener('click', () => demander(T("q.installer", "Installer PhotoPrism ? La version native officielle est téléchargée dans son conteneur LXC (plusieurs minutes, en arrière-plan)."), () => action('/container/install', T("ok.installation", "Installation lancée."), T("ko.installation", "Installation impossible"))));
+        $('btnIndex').addEventListener('click', () => demander(T("q.indexer", "Lancer l’indexation complète de la bibliothèque ? Tous les originaux sont relus (long, en arrière-plan)."), () => action('/library/index', T("ok.indexation", "Indexation lancée."), T("ko.indexation", "Indexation impossible"))));
+        $('btnImport').addEventListener('click', () => action('/library/import', T("ok.import", "Import lancé."), T("ko.import", "Import impossible")));
+        $('btnMaj').addEventListener('click', () => demander(T("q.maj", "Mettre PhotoPrism à jour ? La version native officielle est retéléchargée puis le service redémarre."), () => action('/container/update', T("ok.maj", "Mise à jour lancée."), T("ko.maj", "Mise à jour impossible"))));
+        $('btnSauve').addEventListener('click', () => action('/backup', T("ok.sauve", "Sauvegarde lancée."), T("ko.sauve", "Sauvegarde impossible")));
+        $('btnArret').addEventListener('click', () => demander(T("q.desinstaller", "Arrêter le conteneur PhotoPrism ? Il n’est pas détruit, les données sont conservées."), () => action('/container/uninstall', T("ok.desinstalle", "Conteneur arrêté, données conservées."), T("ko.arret", "Arrêt impossible"))));
         $('fAlbum').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const title = f.elements.title.value.trim(), description = f.elements.description.value.trim();
-            if (!title) { retour(false, 'Titre de l’album requis.'); return; }
+            if (!title) { retour(false, T("albums.titre_requis", "Titre de l’album requis.")); return; }
             const r = await ecrire('POST', '/album/create', { title, description });
-            if (reussi(r)) { f.reset(); retour(true, 'Album créé.'); charger(true); }
-            else retour(false, 'Création impossible : ' + motif(r));
+            if (reussi(r)) { f.reset(); retour(true, T("albums.cree", "Album créé.")); charger(true); }
+            else retour(false, T("albums.ko", "Création impossible : {e}", {e: motif(r)}));
         });
         $('btnLogs').addEventListener('click', () => charger(false));
         $('nLignes').addEventListener('change', () => charger(false));
@@ -382,7 +384,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger(true);
+        (async () => { if (window.sbxI18n) { try { await window.sbxI18n.charger("photoprism"); } catch (e) { /* page en français */ } } charger(true); })();
         // Ni onglet masqué, ni confirmation ouverte, ni saisie d'album en cours.
         setInterval(() => {
             const f = $('fAlbum');

@@ -57,10 +57,16 @@ def verifier(racine: Path, langue: str | None) -> list[str]:
             except ValueError as e:
                 erreurs.append(f"{cat}: JSON invalide ({e})")
                 continue
+            if not isinstance(d, dict) or not all(isinstance(v, str) for v in d.values()):
+                erreurs.append(f"{cat}: catalogue non plat (texte attendu partout)")
+                continue
+            partiel = cat.stem == "en-GB"   # surcharge partielle de en-US : seules les clés présentes sont vérifiées
             for k, fr in sorted(cles.items()):
                 if k not in d and cat.stem in PARTIELLES:
                     continue
                 if k not in d:
+                    if partiel:
+                        continue
                     erreurs.append(f"{cat}: clé absente « {k} »")
                 elif fr is not None and set(VAR_RE.findall(fr)) != set(VAR_RE.findall(d[k])):
                     erreurs.append(f"{cat}: variables différentes pour « {k} »")

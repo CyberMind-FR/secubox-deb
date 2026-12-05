@@ -1,0 +1,10 @@
+{
+  "puits.derniere_sync": "Last synchronisation: {quand}",
+  "ok.sync_encours": "Synchronisation started…",
+  "ok.sync": "Synchronisation started.",
+  "q.activer": "Enable the resolver's ad sinkhole (synchronisation)?",
+  "ok.src_on": "Source enabled (applied at the next synchronisation).",
+  "ok.src_off": "Source disabled (applied at the next synchronisation).",
+  "bouton.sync": "↻ Synchronise",
+  "note.sync": "Changes to sources, allowlist and exemptions apply at the next synchronisation."
+}

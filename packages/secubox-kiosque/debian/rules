@@ -10,5 +10,6 @@ P = debian/secubox-kiosque
 
 override_dh_auto_install:
 	install -d $(P)/usr/share/secubox/www/kiosque
-	install -m 644 www/kiosque/* $(P)/usr/share/secubox/www/kiosque/
+	install -m 644 $(filter-out www/kiosque/i18n,$(wildcard www/kiosque/*)) $(P)/usr/share/secubox/www/kiosque/
+	install -D -m 644 -t $(P)/usr/share/secubox/www/kiosque/i18n www/kiosque/i18n/*.json
 	install -D -m 644 nginx/kiosque.conf $(P)/etc/nginx/secubox-routes.d/kiosque.conf

@@ -38,7 +38,9 @@ def test_csp_par_hash_a_jour():
     assert len(scripts) == 1
     assert csp["script-src"] == ["'self'", _hash(scripts[0])]
     assert csp["script-src-attr"] == ["'unsafe-inline'"] and csp["default-src"] == ["'self'"]
-    assert not re.search(r"<[^>]+\son[a-z]+=", SRC) and ' style="' not in SRC and "<script " not in SRC
+    assert not re.search(r"<[^>]+\son[a-z]+=", SRC) and ' style="' not in SRC
+    # Seul script externe admis : le mécanisme de traduction partagé (#4336), servi par 'self'.
+    assert re.findall(r"<script [^>]*>", SRC) == ['<script src="/shared/i18n.js">']
 
 
 def test_textcontent_seulement():

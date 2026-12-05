@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Conseiller de configuration</title>
+    <title data-i18n="titre">SecuBox — Conseiller de configuration</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -86,44 +87,45 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.4 3.1 8 7.5 9.5 4.4-1.5 7.5-5.1 7.5-9.5V6z"/><path d="m8.8 12 2.3 2.3 4.2-4.6"/></svg>
-                <div><h1>Conseiller de configuration</h1><small>Audit de durcissement ANSSI / CIS et correctifs guidés</small></div>
+                <div><h1 data-i18n="tete.titre">Conseiller de configuration</h1><small data-i18n="tete.sous">Audit de durcissement ANSSI / CIS et correctifs guidés</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn prim" id="audit" type="button">▶ Lancer un audit</button><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="etat.chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn prim" id="audit" type="button" data-i18n="audit.lancer">▶ Lancer un audit</button><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cScore" title="Score de l’audit : contrôles réussis ÷ (réussis + avertissements + échecs) × 100. Les contrôles ignorés ne comptent pas."><span class="l">Score de sécurité</span><span class="v" id="tScore">—</span><span class="s">sur 100</span></div>
-            <div class="tuile ok" title="Contrôles dont le résultat est « réussi »."><span class="l">Contrôles réussis</span><span class="v" id="tPass">—</span><span class="s">conformes</span></div>
-            <div class="tuile att" title="Contrôles en avertissement : écart mineur à corriger."><span class="l">Avertissements</span><span class="v" id="tWarn">—</span><span class="s">écarts mineurs</span></div>
-            <div class="tuile hors" title="Contrôles en échec (tous niveaux de gravité)."><span class="l">Échecs</span><span class="v" id="tFail">—</span><span class="s">non conformes</span></div>
-            <div class="tuile hors" title="Échecs de gravité critique. Calculé par la page à partir du rapport (état « échec » et gravité « critique »)."><span class="l">Échecs critiques</span><span class="v" id="tCrit">—</span><span class="s">à traiter en priorité</span></div>
-            <div class="tuile cy" title="Nombre de contrôles exécutés par l’audit, y compris ceux ignorés (configuration absente ou erreur)."><span class="l">Contrôles exécutés</span><span class="v" id="tTotal">—</span><span class="s" id="sTotal">dont — ignorés</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile cy" id="cScore" data-i18n-attr="title:tuile.score.aide" title="Score de l’audit : contrôles réussis ÷ (réussis + avertissements + échecs) × 100. Les contrôles ignorés ne comptent pas."><span class="l" data-i18n="tuile.score">Score de sécurité</span><span class="v" id="tScore">—</span><span class="s" data-i18n="tuile.score.s">sur 100</span></div>
+            <div class="tuile ok" data-i18n-attr="title:tuile.pass.aide" title="Contrôles dont le résultat est « réussi »."><span class="l" data-i18n="tuile.pass">Contrôles réussis</span><span class="v" id="tPass">—</span><span class="s" data-i18n="tuile.pass.s">conformes</span></div>
+            <div class="tuile att" data-i18n-attr="title:tuile.warn.aide" title="Contrôles en avertissement : écart mineur à corriger."><span class="l" data-i18n="tuile.warn">Avertissements</span><span class="v" id="tWarn">—</span><span class="s" data-i18n="tuile.warn.s">écarts mineurs</span></div>
+            <div class="tuile hors" data-i18n-attr="title:tuile.fail.aide" title="Contrôles en échec (tous niveaux de gravité)."><span class="l" data-i18n="tuile.fail">Échecs</span><span class="v" id="tFail">—</span><span class="s" data-i18n="tuile.fail.s">non conformes</span></div>
+            <div class="tuile hors" data-i18n-attr="title:tuile.crit.aide" title="Échecs de gravité critique. Calculé par la page à partir du rapport (état « échec » et gravité « critique »)."><span class="l" data-i18n="tuile.crit">Échecs critiques</span><span class="v" id="tCrit">—</span><span class="s" data-i18n="tuile.crit.s">à traiter en priorité</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.total.aide" title="Nombre de contrôles exécutés par l’audit, y compris ceux ignorés (configuration absente ou erreur)."><span class="l" data-i18n="tuile.total">Contrôles exécutés</span><span class="v" id="tTotal">—</span><span class="s" id="sTotal">dont — ignorés</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan large"><h3>Recommandations <i id="nReco"></i></h3>
+            <div class="pan large"><h3><span data-i18n="reco.titre">Recommandations</span> <i id="nReco"></i></h3>
                 <div id="rReco" class="retour" hidden></div>
                 <div id="reco"></div>
-                <p class="note">Les correctifs sont proposés pour les contrôles que le module sait corriger seul ; chacun demande une confirmation et dit ce qu’il modifie. Les autres se corrigent à la main avec la remédiation indiquée.</p></div>
-            <div class="pan"><h3>Répartition par catégorie <i>contrôles par résultat</i></h3><div id="cats"></div></div>
-            <div class="pan"><h3>Score des derniers audits <i id="nHist"></i></h3>
-                <svg class="courbe" id="courbe" viewBox="0 0 400 170" role="img" aria-label="Score des derniers audits" hidden></svg>
+                <p class="note" data-i18n="reco.note">Les correctifs sont proposés pour les contrôles que le module sait corriger seul ; chacun demande une confirmation et dit ce qu’il modifie. Les autres se corrigent à la main avec la remédiation indiquée.</p></div>
+            <div class="pan"><h3><span data-i18n="cats.titre">Répartition par catégorie</span> <i data-i18n="cats.sous">contrôles par résultat</i></h3><div id="cats"></div></div>
+            <div class="pan"><h3><span data-i18n="hist.titre">Score des derniers audits</span> <i id="nHist"></i></h3>
+                <svg class="courbe" id="courbe" viewBox="0 0 400 170" role="img" aria-label="Score des derniers audits" data-i18n-attr="aria-label:hist.titre" hidden></svg>
                 <div id="videHist" class="vide">—</div>
-                <p class="note">Une seule échelle, de 0 à 100 ; un point par audit enregistré par le module.</p></div>
-            <div class="pan large"><h3>Tous les contrôles <i id="nTous"></i></h3>
-                <div class="tab"><table><thead><tr><th>Contrôle</th><th>Catégorie</th><th>Gravité</th><th>Résultat</th><th>Référence</th></tr></thead><tbody id="bTous"></tbody></table></div></div>
+                <p class="note" data-i18n="hist.note">Une seule échelle, de 0 à 100 ; un point par audit enregistré par le module.</p></div>
+            <div class="pan large"><h3><span data-i18n="tous.titre">Tous les contrôles</span> <i id="nTous"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.controle">Contrôle</th><th data-i18n="col.categorie">Catégorie</th><th data-i18n="col.gravite">Gravité</th><th data-i18n="col.resultat">Résultat</th><th data-i18n="col.reference">Référence</th></tr></thead><tbody id="bTous"></tbody></table></div></div>
         </div>
-        <p class="note" style="margin:0">Ce que cette page ne montre pas : l’API ne fournit ni détail par service ni correctif pour les contrôles hors liste ; ils restent en « remédiation à la main ».</p>
+        <p class="note" style="margin:0" data-i18n="pied.note">Ce que cette page ne montre pas : l’API ne fournit ni détail par service ni correctif pour les contrôles hors liste ; ils restent en « remédiation à la main ».</p>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
         const API = '/api/v1/config-advisor';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -144,6 +146,8 @@
         const STAT = { pass: ['RÉUSSI', 'ok'], fail: ['ÉCHEC', 'hors'], warning: ['AVERTISSEMENT', 'att'], skip: ['IGNORÉ', ''], error: ['ERREUR', ''] };
         const CATS = { authentication: 'Authentification', network: 'Réseau', services: 'Services', filesystem: 'Système de fichiers', kernel: 'Noyau', encryption: 'Chiffrement', logging: 'Journalisation', access_control: 'Contrôle d’accès' };
 
+        const gravL = k => T('grav.' + k, GRAV[k][0]), statL = k => T('stat.' + k, STAT[k][0]);
+        const catL = k => CATS[k] ? T('cat.' + k, CATS[k]) : null;
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
         async function lire(chemin) {
@@ -161,13 +165,13 @@
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
         function retour(ok, msg) { const r = $('rReco'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut === 401 || res.statut === 403) ? 'session requise' : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && res.data.detail) ? String(res.data.detail) : (res.statut === 401 || res.statut === 403) ? T("err.session", "session requise") : (res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "Serveur injoignable")); }
         function pastille(cls, txt) { return el('span', 'pill ' + (cls || ''), txt); }
         function quand(ts) {
             if (!ts) return '—';
             const d = new Date(ts); if (isNaN(d)) return '—';
             const s = Math.round((Date.now() - d.getTime()) / 1000);
-            const rel = s < 0 ? '' : s < 90 ? 'à l’instant' : s < 5400 ? 'il y a ' + Math.round(s / 60) + ' min' : s < 172800 ? 'il y a ' + Math.round(s / 3600) + ' h' : 'il y a ' + Math.round(s / 86400) + ' j';
+            const rel = s < 0 ? '' : s < 90 ? T("rel.instant", "à l’instant") : s < 5400 ? T("rel.min", "il y a {n} min", { n: Math.round(s / 60) }) : s < 172800 ? T("rel.h", "il y a {n} h", { n: Math.round(s / 3600) }) : T("rel.j", "il y a {n} j", { n: Math.round(s / 86400) });
             return d.toLocaleString('fr-FR') + (rel ? ' (' + rel + ')' : '');
         }
 
@@ -197,7 +201,7 @@
             else {
                 if (r.status === 'fulfilled') RAPPORT = r.value;
                 else if (r.reason.statut === 404) { RAPPORT = null; AUCUN_AUDIT = true; }
-                else { RAPPORT = null; $('erreur').hidden = false; $('erreur').textContent = 'Lecture du rapport impossible (' + r.reason.message + ').'; }
+                else { RAPPORT = null; $('erreur').hidden = false; $('erreur').textContent = T("err.rapport", "Lecture du rapport impossible ({motif}).", { motif: r.reason.message }); }
                 HIST = h.status === 'fulfilled' && Array.isArray(h.value.history) ? h.value.history.slice().reverse() : [];
             }
             rendre();
@@ -213,15 +217,15 @@
             $('tFail').textContent = R ? tiret(R.failed) : '—';
             $('tCrit').textContent = R ? res.filter(x => x.status === 'fail' && x.severity === 'critical').length : '—';
             $('tTotal').textContent = R ? tiret(R.total_checks) : '—';
-            $('sTotal').textContent = 'dont ' + (R ? tiret(R.skipped) : '—') + ' ignorés';
+            $('sTotal').textContent = T("tuile.total.s", "dont {n} ignorés", { n: R ? tiret(R.skipped) : '—' });
             const sc = R && R.score != null ? R.score : null;
             $('cScore').className = 'tuile ' + (sc === null ? 'cy' : sc >= 80 ? 'ok' : sc >= 50 ? 'att' : 'hors');
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (AUCUN_AUDIT) { etat.className = 'actif att'; etat.textContent = 'AUCUN AUDIT'; }
-            else if (!R) { etat.className = 'actif hors'; etat.textContent = 'INDISPONIBLE'; }
-            else { const bon = sc >= 80; etat.className = 'actif ' + (bon ? '' : sc >= 50 ? 'att' : 'hors'); etat.textContent = bon ? 'CONFIGURATION SAINE' : sc >= 50 ? 'À RENFORCER' : 'À RISQUE'; }
-            $('maj').textContent = R ? 'Audit : ' + quand(R.timestamp) : '—';
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (AUCUN_AUDIT) { etat.className = 'actif att'; etat.textContent = T("etat.aucun", "AUCUN AUDIT"); }
+            else if (!R) { etat.className = 'actif hors'; etat.textContent = T("etat.indispo", "INDISPONIBLE"); }
+            else { const bon = sc >= 80; etat.className = 'actif ' + (bon ? '' : sc >= 50 ? 'att' : 'hors'); etat.textContent = bon ? T("etat.saine", "CONFIGURATION SAINE") : sc >= 50 ? T("etat.renforcer", "À RENFORCER") : T("etat.risque", "À RISQUE"); }
+            $('maj').textContent = R ? T("maj", "Audit : {quand}", { quand: quand(R.timestamp) }) : '—';
             rendreReco(res); rendreCats(res); rendreCourbe(); rendreTous(res);
         }
 
@@ -229,29 +233,29 @@
             const box = $('reco'); box.replaceChildren();
             const liste = res.filter(x => x.status === 'fail' || x.status === 'warning')
                 .sort((a, b) => ((GRAV[a.severity] || [0, 0, 9])[2]) - ((GRAV[b.severity] || [0, 0, 9])[2]));
-            $('nReco').textContent = liste.length ? liste.length + ' à traiter' : '';
-            if (!liste.length) { box.appendChild(el('div', 'vide', !SESSION_OK ? '—' : AUCUN_AUDIT ? 'Aucun audit enregistré : lancez un audit pour obtenir des recommandations.' : RAPPORT ? 'Aucune recommandation : la configuration auditée est conforme.' : '—')); return; }
+            $('nReco').textContent = liste.length ? T("reco.n", "{n} à traiter", { n: liste.length }) : '';
+            if (!liste.length) { box.appendChild(el('div', 'vide', !SESSION_OK ? '—' : AUCUN_AUDIT ? T("reco.aucun_audit", "Aucun audit enregistré : lancez un audit pour obtenir des recommandations.") : RAPPORT ? T("reco.vide", "Aucune recommandation : la configuration auditée est conforme.") : '—')); return; }
             liste.forEach(x => {
-                const g = GRAV[x.severity] || [tiret(x.severity).toUpperCase(), '', 9];
+                const g = GRAV[x.severity] ? [gravL(x.severity), GRAV[x.severity][1]] : [tiret(x.severity).toUpperCase(), '', 9];
                 const d = el('div', 'reco ' + (x.severity || ''));
-                const t = el('div', 't'); t.appendChild(pastille(g[1], g[0])); t.appendChild(pastille(STAT[x.status][1], STAT[x.status][0]));
+                const t = el('div', 't'); t.appendChild(pastille(g[1], g[0])); t.appendChild(pastille(STAT[x.status][1], statL(x.status)));
                 t.appendChild(el('span', '', tiret(x.name))); t.appendChild(el('span', 'mono', tiret(x.check_id))); d.appendChild(t);
                 d.appendChild(el('div', 'd', tiret(x.description)));
-                if (x.finding) d.appendChild(el('div', 'f', 'Constat : ' + x.finding));
-                if (x.remediation) d.appendChild(el('div', 'f', 'Remédiation : ' + x.remediation));
-                if (x.reference) d.appendChild(el('div', 'ref', 'Référence : ' + x.reference + ' · catégorie : ' + (CATS[x.category] || tiret(x.category))));
+                if (x.finding) d.appendChild(el('div', 'f', T("reco.constat", "Constat : {texte}", { texte: x.finding })));
+                if (x.remediation) d.appendChild(el('div', 'f', T("reco.remediation", "Remédiation : {texte}", { texte: x.remediation })));
+                if (x.reference) d.appendChild(el('div', 'ref', T("reco.reference", "Référence : {ref} · catégorie : {cat}", { ref: x.reference, cat: catL(x.category) || tiret(x.category) })));
                 if (CORRECTIFS[x.check_id]) {
                     if (CONFIRM === x.check_id) {
-                        const c = el('div', 'conf'); c.appendChild(el('div', '', 'Appliquer le correctif « ' + x.name + ' » modifiera cette machine :'));
-                        const ul = el('ul'); CORRECTIFS[x.check_id].forEach(l => ul.appendChild(el('li', '', l))); c.appendChild(ul);
-                        const b = el('div', 'bout'); const ok = el('button', 'btn danger sm', 'Confirmer'); ok.type = 'button'; ok.addEventListener('click', () => appliquer(x.check_id));
-                        const ko = el('button', 'btn sm', 'Annuler'); ko.type = 'button'; ko.addEventListener('click', () => { CONFIRM = null; rendre(); });
+                        const c = el('div', 'conf'); c.appendChild(el('div', '', T("fix.conf", "Appliquer le correctif « {nom} » modifiera cette machine :", { nom: x.name })));
+                        const ul = el('ul'); CORRECTIFS[x.check_id].forEach((l, i) => ul.appendChild(el('li', '', T('fix.' + x.check_id + '.' + i, l)))); c.appendChild(ul);
+                        const b = el('div', 'bout'); const ok = el('button', 'btn danger sm', T("confirmer", "Confirmer")); ok.type = 'button'; ok.addEventListener('click', () => appliquer(x.check_id));
+                        const ko = el('button', 'btn sm', T("annuler", "Annuler")); ko.type = 'button'; ko.addEventListener('click', () => { CONFIRM = null; rendre(); });
                         b.appendChild(ok); b.appendChild(ko); c.appendChild(b); d.appendChild(c);
                     } else {
-                        const b = el('div'); const bt = el('button', 'btn prim sm', 'Appliquer le correctif'); bt.type = 'button';
+                        const b = el('div'); const bt = el('button', 'btn prim sm', T("fix.appliquer", "Appliquer le correctif")); bt.type = 'button';
                         bt.addEventListener('click', () => { CONFIRM = x.check_id; rendre(); }); b.appendChild(bt); d.appendChild(b);
                     }
-                } else d.appendChild(el('div', 'ref', 'Pas de correctif automatique : à corriger à la main.'));
+                } else d.appendChild(el('div', 'ref', T("fix.aucun", "Pas de correctif automatique : à corriger à la main.")));
                 box.appendChild(d);
             });
         }
@@ -259,15 +263,15 @@
         async function appliquer(id) {
             const r = await ecrire('/fix/' + encodeURIComponent(id));
             CONFIRM = null;
-            if (r.ok) { retour(true, 'Correctif appliqué : ' + tiret(r.data && r.data.action) + '. Relancez un audit pour vérifier.'); await charger(); }
-            else { retour(false, 'Correctif impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour(true, T("fix.ok", "Correctif appliqué : {action}. Relancez un audit pour vérifier.", { action: tiret(r.data && r.data.action) })); await charger(); }
+            else { retour(false, T("fix.ko", "Correctif impossible : {motif}", { motif: detail(r) })); rendre(); }
         }
 
         $('audit').addEventListener('click', async () => {
-            if (EN_COURS) return; EN_COURS = true; const b = $('audit'); b.disabled = true; b.textContent = 'Audit en cours…';
+            if (EN_COURS) return; EN_COURS = true; const b = $('audit'); b.disabled = true; b.textContent = T("audit.en_cours", "Audit en cours…");
             const r = await ecrire('/audit');
-            EN_COURS = false; b.disabled = false; b.textContent = '▶ Lancer un audit';
-            if (r.ok) { retour(true, 'Audit terminé.'); await charger(); } else retour(false, 'Audit impossible : ' + detail(r));
+            EN_COURS = false; b.disabled = false; b.textContent = T("audit.lancer", "▶ Lancer un audit");
+            if (r.ok) { retour(true, T("audit.ok", "Audit terminé.")); await charger(); } else retour(false, T("audit.ko", "Audit impossible : {motif}", { motif: detail(r) }));
         });
 
         function rendreCats(res) {
@@ -275,18 +279,18 @@
             if (!res.length) { box.appendChild(el('div', 'vide', '—')); return; }
             const m = {}; res.forEach(x => { const k = x.category || '?'; (m[k] = m[k] || { pass: 0, n: 0 }).n++; if (x.status === 'pass') m[k].pass++; });
             Object.keys(m).forEach(k => {
-                const l = el('div', 'cat'); l.appendChild(el('span', 'nom', CATS[k] || k));
+                const l = el('div', 'cat'); l.appendChild(el('span', 'nom', catL(k) || k));
                 const bar = el('div', 'barre'); const i = el('b'); i.style.width = Math.round(m[k].pass / m[k].n * 100) + '%'; bar.appendChild(i); l.appendChild(bar);
-                l.appendChild(el('span', 'val', m[k].pass + ' / ' + m[k].n + ' réussis')); box.appendChild(l);
+                l.appendChild(el('span', 'val', T("cats.reussis", "{ok} / {n} réussis", { ok: m[k].pass, n: m[k].n }))); box.appendChild(l);
             });
         }
 
         function rendreCourbe() {
             const svg = $('courbe'), NS = 'http://www.w3.org/2000/svg';
             const pts = HIST.filter(h => typeof h.score === 'number');
-            $('nHist').textContent = pts.length ? pts.length + ' audit' + (pts.length > 1 ? 's' : '') : '';
+            $('nHist').textContent = pts.length ? (pts.length > 1 ? T("hist.n", "{n} audits", { n: pts.length }) : T("hist.n1", "{n} audit", { n: pts.length })) : '';
             svg.replaceChildren();
-            if (!pts.length) { svg.toggleAttribute('hidden', true); $('videHist').hidden = false; $('videHist').textContent = SESSION_OK ? 'Aucun audit dans l’historique' : '—'; return; }
+            if (!pts.length) { svg.toggleAttribute('hidden', true); $('videHist').hidden = false; $('videHist').textContent = SESSION_OK ? T("hist.vide", "Aucun audit dans l’historique") : '—'; return; }
             svg.toggleAttribute('hidden', false); $('videHist').hidden = true;
             const X0 = 30, X1 = 390, Y0 = 10, Y1 = 140, px = i => pts.length === 1 ? (X0 + X1) / 2 : X0 + i * (X1 - X0) / (pts.length - 1), py = v => Y1 - v / 100 * (Y1 - Y0);
             const mk = (n, a, t) => { const e = document.createElementNS(NS, n); Object.keys(a).forEach(k => e.setAttribute(k, a[k])); if (t != null) e.textContent = t; svg.appendChild(e); return e; };
@@ -302,13 +306,13 @@
         }
 
         function rendreTous(res) {
-            const tb = $('bTous'); tb.replaceChildren(); $('nTous').textContent = res.length ? res.length + ' contrôles' : '';
+            const tb = $('bTous'); tb.replaceChildren(); $('nTous').textContent = res.length ? T("tous.n", "{n} contrôles", { n: res.length }) : '';
             if (!res.length) { const tr = el('tr'); const td = el('td', 'vide', '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             res.forEach(x => {
                 const tr = el('tr'); const n = el('td'); n.appendChild(el('div', '', tiret(x.name))); n.appendChild(el('div', 'mono', tiret(x.check_id))); tr.appendChild(n);
-                tr.appendChild(el('td', '', CATS[x.category] || tiret(x.category)));
-                const g = GRAV[x.severity] || [tiret(x.severity).toUpperCase(), '']; const tg = el('td'); tg.appendChild(pastille(g[1], g[0])); tr.appendChild(tg);
-                const s = STAT[x.status] || [tiret(x.status).toUpperCase(), '']; const ts = el('td'); ts.appendChild(pastille(s[1], s[0])); tr.appendChild(ts);
+                tr.appendChild(el('td', '', catL(x.category) || tiret(x.category)));
+                const g = GRAV[x.severity] ? [gravL(x.severity), GRAV[x.severity][1]] : [tiret(x.severity).toUpperCase(), '']; const tg = el('td'); tg.appendChild(pastille(g[1], g[0])); tr.appendChild(tg);
+                const s = STAT[x.status] ? [statL(x.status), STAT[x.status][1]] : [tiret(x.status).toUpperCase(), '']; const ts = el('td'); ts.appendChild(pastille(s[1], s[0])); tr.appendChild(ts);
                 tr.appendChild(el('td', '', tiret(x.reference))); tb.appendChild(tr);
             });
         }
@@ -322,7 +326,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("config-advisor"); charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une confirmation ouverte ou un audit.
         setInterval(() => { if (document.hidden || DEMO || CONFIRM || EN_COURS) return; charger(); }, 60000);
     </script>
