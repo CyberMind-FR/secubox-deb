@@ -1,3 +1,9 @@
+secubox-hub (1.13.17-1~trixie1) trixie; urgency=medium
+
+  * Hall : le flou du dernier relevé reste dans la cardlet concernée, jamais sur toute la page ; une cardlet endormie ne masque plus les cartes à jour (ref #4328).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 07:40:49 +0100
+
 secubox-hub (1.13.16-1~trixie1) trixie; urgency=medium
 
   * Relevé de santé : un seul systemctl show (au repos, absents, sautées) sur les seules unités non actives, toutes les 180 s au lieu de deux show sur toutes les unités par minute ; PID 1 sérialisait un GetAll par unité (ref #4292).

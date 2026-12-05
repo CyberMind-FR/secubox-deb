@@ -133,6 +133,8 @@
     function ancienne(k, v, motif) {
         if (!anciennes[k]) { anciennes[k] = true; nbAnciennes++; }
         if (motif !== 'panne') return;   // lent (#4257) : le dernier relevé s'affiche tel quel, ni flou ni note
+        // Page « par carte » (Hall, #4328) : chaque cardlet (iframe) floute la sienne ; jamais toute la page.
+        if (document.documentElement.getAttribute('data-sbx-dr-portee') === 'carte') return;
         document.documentElement.classList.add('sbx-ancien');
         note('API injoignable : dernier relevé connu (' + heure(v.t) + ')', true);
     }
