@@ -68,30 +68,33 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
-                <div><h1 id="titre" style="margin:0;font-size:1.35rem;font-weight:800">Espace</h1><small id="subline">Les services d’un espace et leur état</small></div>
+                <div><h1 id="titre" style="margin:0;font-size:1.35rem;font-weight:800" data-i18n="titre">Espace</h1><small id="subline" data-i18n="sous.titre">Les services d’un espace et leur état</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><a class="btn" href="/apercu/">← Vue d’ensemble</a></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button><a class="btn" href="/apercu/" data-i18n="lien.apercu">← Vue d’ensemble</a></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
         <div id="erreur" role="alert" hidden></div>
 
-        <div class="onglets" id="onglets" role="tablist" aria-label="Espaces"></div>
+        <div class="onglets" id="onglets" role="tablist" aria-label="Espaces" data-i18n-attr="aria-label:onglets.aria"></div>
 
         <div class="outils">
-            <input id="filtre" type="search" placeholder="Filtrer les services de cet espace…" aria-label="Filtrer les services" autocomplete="off">
-            <button class="btn" type="button" data-etat="tous" aria-pressed="true">Tous</button>
-            <button class="btn" type="button" data-etat="ok" aria-pressed="false">En marche</button>
-            <button class="btn" type="button" data-etat="att" aria-pressed="false">Dégradés</button>
-            <button class="btn" type="button" data-etat="hors" aria-pressed="false">À l’arrêt</button>
+            <input id="filtre" type="search" placeholder="Filtrer les services de cet espace…" aria-label="Filtrer les services" data-i18n-attr="placeholder:filtre.placeholder;aria-label:filtre.aria" autocomplete="off">
+            <button class="btn" type="button" data-i18n="filtre.tous" data-etat="tous" aria-pressed="true">Tous</button>
+            <button class="btn" type="button" data-i18n="filtre.ok" data-etat="ok" aria-pressed="false">En marche</button>
+            <button class="btn" type="button" data-i18n="filtre.att" data-etat="att" aria-pressed="false">Dégradés</button>
+            <button class="btn" type="button" data-i18n="filtre.hors" data-etat="hors" aria-pressed="false">À l’arrêt</button>
             <span class="nbr" id="nb">—</span>
         </div>
 
-        <div id="services" class="grille" role="tabpanel" aria-live="polite"><div class="vide">Chargement…</div></div>
+        <div id="services" class="grille" role="tabpanel" aria-live="polite"><div class="vide" data-i18n="chargement">Chargement…</div></div>
     </div></div></main>
 
+    <script src="/shared/i18n.js"></script>
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const $ = id => document.getElementById(id);
@@ -100,6 +103,10 @@
         // Un état UNIQUE par service, dit par la sonde de santé ; le champ `active` du menu (unité ou socket) n'est qu'un repli.
         //   ok = en marche · att = dégradé · hors = à l'arrêt ou en panne · veille = endormi (attendu) · inconnu = ni sonde ni indice
         const LIBELLE = { ok: 'actif', att: 'dégradé', hors: 'à l’arrêt', veille: 'en veille', inconnu: 'état inconnu' };
+        // Libellé traduit d'un état (clé construite : etat.ok, etat.att, etat.hors, etat.veille, etat.inconnu).
+        const libelle = e => T("etat." + e, LIBELLE[e]);
+        // Nom d'un espace : clé construite sur son identifiant (espace.apercu, espace.protection…), repli sur le nom fourni par l'API.
+        const nomEspace = e => T("espace." + e.id, e.nom);
         function etatDe(it, sante) {
             const s = sante[it.id];
             if (s && s.status) {
@@ -146,7 +153,7 @@
                 b.setAttribute('aria-selected', e.id === COURANT ? 'true' : 'false'); b.tabIndex = e.id === COURANT ? 0 : -1;
                 b.setAttribute('aria-controls', 'services');
                 b.appendChild(el('span', 'pt ' + (CLASSE_PT[pire(e.items || [], SANTE)] || '')));
-                b.appendChild(el('span', null, (e.icone ? e.icone + ' ' : '') + e.nom));
+                b.appendChild(el('span', null, (e.icone ? e.icone + ' ' : '') + nomEspace(e)));
                 b.appendChild(el('span', 'nb', String((e.items || []).length)));
                 b.addEventListener('click', () => ouvre(e.id));
                 z.appendChild(b);
@@ -164,13 +171,13 @@
             dessineOnglets();
             const g = $('services'); g.textContent = '';
             if (!espace) {
-                $('titre').textContent = 'Espace';
+                $('titre').textContent = T("titre", "Espace");
                 $('nb').textContent = '—';
-                g.appendChild(el('div', 'vide', 'Choisissez un espace dans les onglets ci-dessus.'));
+                g.appendChild(el('div', 'vide', T("vide.choisir", "Choisissez un espace dans les onglets ci-dessus.")));
                 return;
             }
-            document.title = 'SecuBox — ' + espace.nom;
-            $('titre').textContent = (espace.icone ? espace.icone + ' ' : '') + espace.nom;
+            document.title = 'SecuBox — ' + nomEspace(espace);
+            $('titre').textContent = (espace.icone ? espace.icone + ' ' : '') + nomEspace(espace);
             const q = FILTRE.trim().toLowerCase();
             let n = 0;
             (espace.items || []).forEach(it => {
@@ -182,20 +189,20 @@
                 if (q && hay.indexOf(q) < 0) return;
                 const a = el('a', 'carte ' + (e === 'ok' ? '' : e)); a.href = it.path;
                 a.appendChild(el('b', null, (it.icon || '') + ' ' + it.name));
-                a.appendChild(el('span', 'n', LIBELLE[e]));
+                a.appendChild(el('span', 'n', libelle(e)));
                 if (pieces.length) a.appendChild(el('small', null, pieces.join(' · ')));
                 if (it.description) a.appendChild(el('small', null, it.description));
                 g.appendChild(a); n++;
             });
-            if (!n) g.appendChild(el('div', 'vide', 'Aucun service ne correspond à ce filtre.'));
-            $('nb').textContent = n + ' / ' + (espace.items || []).length + ' services';
+            if (!n) g.appendChild(el('div', 'vide', T("vide.filtre", "Aucun service ne correspond à ce filtre.")));
+            $('nb').textContent = T("nb.services", "{n} / {t} services", { n, t: (espace.items || []).length });
         }
 
         function etatGlobal() {
             const tous = ESPACES.reduce((a, e) => a.concat(e.items || []), []);
             const p = pire(tous, SANTE), z = $('etat');
             z.className = 'actif ' + (p === 'hors' ? 'hors' : p === 'att' ? 'att' : p === 'inconnu' ? 'neutre' : '');
-            z.textContent = p === 'hors' ? 'DES SERVICES À L’ARRÊT' : p === 'att' ? 'DÉGRADÉ' : p === 'inconnu' ? 'ÉTAT PARTIEL' : 'TOUT FONCTIONNE';
+            z.textContent = p === 'hors' ? T("global.hors", "DES SERVICES À L’ARRÊT") : p === 'att' ? T("global.att", "DÉGRADÉ") : p === 'inconnu' ? T("global.inconnu", "ÉTAT PARTIEL") : T("global.ok", "TOUT FONCTIONNE");
         }
 
         async function chargeSante() {
@@ -214,14 +221,14 @@
                 const id = decodeURIComponent((location.hash || '').slice(1));
                 if (id && !ESPACES.some(e => e.id === id)) {
                     COURANT = '';
-                    $('erreur').hidden = false; $('erreur').textContent = 'Impossible d’afficher cet espace (espace inconnu : ' + id + ').';
+                    $('erreur').hidden = false; $('erreur').textContent = T("err.inconnu", "Impossible d’afficher cet espace (espace inconnu : {id}).", { id });
                 } else if (id) COURANT = id;
                 else if (!COURANT && ESPACES.length) COURANT = ESPACES.some(e => e.id === 'protection') ? 'protection' : ESPACES[0].id;
                 rend(); etatGlobal();
-                $('maj').textContent = new Date().toLocaleTimeString('fr-FR');
+                $('maj').textContent = new Date().toLocaleTimeString(LOCALE());
             } catch (e) {
-                $('erreur').hidden = false; $('erreur').textContent = 'Impossible d’afficher les espaces (' + e.message + ').';
-                $('etat').className = 'actif hors'; $('etat').textContent = 'HORS LIGNE';
+                $('erreur').hidden = false; $('erreur').textContent = T("err.lecture", "Impossible d’afficher les espaces ({m}).", { m: e.message });
+                $('etat').className = 'actif hors'; $('etat').textContent = T("global.horsligne", "HORS LIGNE");
             } finally { $('rafraichir').disabled = false; }
         }
 
@@ -242,7 +249,10 @@
             ev.preventDefault(); ouvre(ids[j]); const b = $('onglet-' + ids[j]); if (b) b.focus();
         });
         window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (ESPACES.some(e => e.id === id)) { COURANT = id; $('erreur').hidden = true; rend(); } else charge(false); });
-        charge(true);
+        (async () => {
+            try { await window.sbxI18n?.charger("espace"); } catch (e) { /* repli français */ }
+            charge(true);
+        })();
         if (!DEMO) { setInterval(() => { if (!document.hidden) charge(false).catch(() => {}); }, 15000); setInterval(() => { if (!document.hidden) charge(true).catch(() => {}); }, 120000); }
     </script>
 </body>

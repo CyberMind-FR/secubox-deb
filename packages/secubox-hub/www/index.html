@@ -107,45 +107,48 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" fill="rgba(41,182,246,.14)"/></svg>
-                <div><b>Dashboard</b><small id="subline">Centre de contrôle de la box</small></div>
+                <div><b data-i18n="titre">Dashboard</b><small id="subline" data-i18n="sous.titre">Centre de contrôle de la box</small></div>
             </div>
-            <span class="actif neutre" id="pastille">LECTURE…</span>
-            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh">⟳ Actualiser</button><button class="btn" id="btn-quitter">⏻ Déconnexion</button></div>
+            <span class="actif neutre" id="pastille" data-i18n="etat.lecture">LECTURE…</span>
+            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh" data-i18n="btn.actualiser">⟳ Actualiser</button><button class="btn" id="btn-quitter" data-i18n="btn.quitter">⏻ Déconnexion</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-        <div class="info" id="session" hidden>Session requise : aucune mesure ne peut être lue. <a href="/login.html" target="_top" style="color:#04202a">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="info" id="session" hidden><span data-i18n="session.requise">Session requise : aucune mesure ne peut être lue.</span> <a href="/login.html" target="_top" style="color:#04202a" data-i18n="session.connecter">Se connecter</a></div>
 
         <div class="tuiles">
-            <div class="tuile"><div class="l">Modules actifs</div><div class="v" id="tMod">—</div><div class="s" id="tModS">actifs / installés</div></div>
-            <div class="tuile"><div class="l">Santé globale</div><div class="v" id="tSante">—</div><div class="s">modules et ressources</div></div>
-            <div class="tuile"><div class="l">Alertes</div><div class="v" id="tAl">—</div><div class="s">services à l’arrêt</div></div>
-            <div class="tuile"><div class="l">Interfaces</div><div class="v" id="tIf">—</div><div class="s">montées / total</div></div>
-            <div class="tuile"><div class="l">En marche depuis</div><div class="v" id="tUp" style="font-size:1.15rem">—</div><div class="s" id="tUpS"></div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.modules">Modules actifs</div><div class="v" id="tMod">—</div><div class="s" id="tModS" data-i18n="tuile.modules.s">actifs / installés</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.sante">Santé globale</div><div class="v" id="tSante">—</div><div class="s" data-i18n="tuile.sante.s">modules et ressources</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.alertes">Alertes</div><div class="v" id="tAl">—</div><div class="s" data-i18n="tuile.alertes.s">services à l’arrêt</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.interfaces">Interfaces</div><div class="v" id="tIf">—</div><div class="s" data-i18n="tuile.interfaces.s">montées / total</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.uptime">En marche depuis</div><div class="v" id="tUp" style="font-size:1.15rem">—</div><div class="s" id="tUpS"></div></div>
         </div>
 
         <div class="grille g2">
-            <div class="pan"><h3>Ressources <i>instantané de la box</i></h3><div class="barres" id="res"><div class="vide">—</div></div></div>
-            <div class="pan"><h3>Réseau</h3><div class="kv" id="reseau"></div><div class="peer-note" id="modeNote"></div><a class="btn sm" href="/netmodes/" id="lienMode" hidden>Modes réseau →</a></div>
+            <div class="pan"><h3><span data-i18n="pan.ressources">Ressources</span> <i data-i18n="pan.ressources.i">instantané de la box</i></h3><div class="barres" id="res"><div class="vide">—</div></div></div>
+            <div class="pan"><h3 data-i18n="pan.reseau">Réseau</h3><div class="kv" id="reseau"></div><div class="peer-note" id="modeNote"></div><a class="btn sm" href="/netmodes/" id="lienMode" hidden data-i18n="lien.modes">Modes réseau →</a></div>
         </div>
 
         <div class="grille g2">
-            <div class="pan"><h3>Santé des modules</h3><div id="sMod"><div class="vide">—</div></div></div>
-            <div class="pan"><h3>Santé des sites</h3><div id="sSites"><div class="vide">—</div></div></div>
+            <div class="pan"><h3 data-i18n="pan.modules">Santé des modules</h3><div id="sMod"><div class="vide">—</div></div></div>
+            <div class="pan"><h3 data-i18n="pan.sites">Santé des sites</h3><div id="sSites"><div class="vide">—</div></div></div>
         </div>
 
-        <div class="pan"><h3>Alertes <i id="alNote"></i></h3><div id="alertes"><div class="vide">—</div></div></div>
+        <div class="pan"><h3><span data-i18n="pan.alertes">Alertes</span> <i id="alNote"></i></h3><div id="alertes"><div class="vide">—</div></div></div>
 
-        <div class="pied"><span>Version <b id="pVer">—</b></span><span>Carte <b id="pCarte">—</b></span><span>Construction <b id="pBuild">—</b></span><span>Démarrage <b id="pBoot">—</b></span><span>Authentification <b id="pAuth">—</b></span></div>
+        <div class="pied"><span><span data-i18n="pied.version">Version</span> <b id="pVer">—</b></span><span><span data-i18n="pied.carte">Carte</span> <b id="pCarte">—</b></span><span><span data-i18n="pied.build">Construction</span> <b id="pBuild">—</b></span><span><span data-i18n="pied.boot">Démarrage</span> <b id="pBoot">—</b></span><span><span data-i18n="pied.auth">Authentification</span> <b id="pAuth">—</b></span></div>
     </div></div></main>
 
+    <script src="/shared/i18n.js"></script>
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
         const API = '/api/v1/hub';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const $ = id => document.getElementById(id);
         const num = v => (v == null || v === '' || !isFinite(+v) ? null : +v);
-        const fmt = n => (n == null ? '—' : Number(n).toLocaleString('fr-FR'));
+        const fmt = n => (n == null ? '—' : Number(n).toLocaleString(LOCALE()));
         const pct = v => (num(v) == null ? '—' : Math.round(+v) + ' %');
         function jeton() { try { return localStorage.getItem('sbx_token') || localStorage.getItem('secubox_token') || ''; } catch (e) { return ''; } }
         function vide(el, msg) { el.replaceChildren(); const d = document.createElement('div'); d.className = 'vide'; d.textContent = msg; el.append(d); }
@@ -195,7 +198,7 @@
             $('session').hidden = !(sessionRequise && aucune);
             const pa = $('pastille');
             const s = sante && num(sante.overall);
-            pa.textContent = aucune ? (sessionRequise ? 'SESSION REQUISE' : 'HORS LIGNE') : (s == null ? 'MESURES PARTIELLES' : s >= 85 ? 'SANTÉ ' + Math.round(s) + ' % · TOUT VA BIEN' : s >= 60 ? 'SANTÉ ' + Math.round(s) + ' % · DÉGRADÉE' : 'SANTÉ ' + Math.round(s) + ' % · CRITIQUE');
+            pa.textContent = aucune ? (sessionRequise ? T("etat.session", "SESSION REQUISE") : T("etat.hors", "HORS LIGNE")) : (s == null ? T("etat.partiel", "MESURES PARTIELLES") : s >= 85 ? T("etat.bien", "SANTÉ {n} % · TOUT VA BIEN", { n: Math.round(s) }) : s >= 60 ? T("etat.degrade", "SANTÉ {n} % · DÉGRADÉE", { n: Math.round(s) }) : T("etat.critique", "SANTÉ {n} % · CRITIQUE", { n: Math.round(s) }));
             pa.className = 'actif' + (aucune || (s != null && s < 85) ? ' hors' : '');
 
             $('tMod').textContent = menu && num(menu.total_active) != null ? fmt(menu.total_active) + ' / ' + fmt(menu.total_installed) : '—';
@@ -208,43 +211,43 @@
 
             // ressources
             const R = $('res'); R.replaceChildren();
-            if (!dash && !mem && !disque) vide(R, 'Ressources illisibles.');
+            if (!dash && !mem && !disque) vide(R, T("vide.ressources", "Ressources illisibles."));
             else {
                 const load = dash && Array.isArray(dash.load_avg) ? dash.load_avg : null;
-                R.append(barre('Processeur', dash && dash.cpu_percent, load && num(load[0]) != null ? 'charge ' + (+load[0]).toFixed(2) : ''));
-                R.append(barre('Mémoire', dash && dash.memory_percent, mem && num(mem.total_mb) ? (Math.round(num(mem.used_mb) / 102.4) / 10) + ' / ' + (Math.round(num(mem.total_mb) / 102.4) / 10) + ' Go' : ''));
-                R.append(barre('Disque', dash && dash.disk_percent, disque && num(disque.total_gb) ? disque.used_gb + ' / ' + disque.total_gb + ' Go' : ''));
+                R.append(barre(T("res.cpu", "Processeur"), dash && dash.cpu_percent, load && num(load[0]) != null ? T("res.charge", "charge {v}", { v: (+load[0]).toFixed(2) }) : ''));
+                R.append(barre(T("res.memoire", "Mémoire"), dash && dash.memory_percent, mem && num(mem.total_mb) ? T("res.go", "{u} / {t} Go", { u: Math.round(num(mem.used_mb) / 102.4) / 10, t: Math.round(num(mem.total_mb) / 102.4) / 10 }) : ''));
+                R.append(barre(T("res.disque", "Disque"), dash && dash.disk_percent, disque && num(disque.total_gb) ? T("res.go", "{u} / {t} Go", { u: disque.used_gb, t: disque.total_gb }) : ''));
             }
 
             // réseau
             const N = $('reseau'); N.replaceChildren();
-            ligne(N, 'Sortie Internet', reseau ? reseau.wan_status : null); ligne(N, 'Adresse LAN', reseau ? reseau.lan_ip : null); ligne(N, 'Adresse WAN', reseau ? reseau.wan_ip : null);
-            ligne(N, 'Mode réseau', mode && (mode.mode_name || mode.current_mode) ? (mode.mode_name || mode.current_mode) : null);
-            $('modeNote').textContent = mode && mode.pending_mode ? 'Changement en attente : ' + mode.pending_mode : '';
+            ligne(N, T("net.wan", "Sortie Internet"), reseau ? reseau.wan_status : null); ligne(N, T("net.lan_ip", "Adresse LAN"), reseau ? reseau.lan_ip : null); ligne(N, T("net.wan_ip", "Adresse WAN"), reseau ? reseau.wan_ip : null);
+            ligne(N, T("net.mode", "Mode réseau"), mode && (mode.mode_name || mode.current_mode) ? (mode.mode_name || mode.current_mode) : null);
+            $('modeNote').textContent = mode && mode.pending_mode ? T("net.attente", "Changement en attente : {m}", { m: mode.pending_mode }) : '';
             $('lienMode').hidden = !mode;
 
             // santé des modules / sites
-            if (mods && num(mods.total) != null) empile($('sMod'), [['en service', mods.healthy, '#2ecc71'], ['dégradés', mods.degraded, '#ff9f1c'], ['à l’arrêt', mods.down, '#ff4d5e']], mods.total); else vide($('sMod'), 'Santé des modules illisible.');
-            if (sites && num(sites.total) != null) empile($('sSites'), [['répondent', sites.ok, '#2ecc71'], ['lents', sites.slow, '#ff9f1c'], ['en panne', sites.down, '#ff4d5e'], ['sans contenu', sites.placeholder, '#6f84a8']], sites.total); else vide($('sSites'), 'Santé des sites illisible.');
+            if (mods && num(mods.total) != null) empile($('sMod'), [[T("mod.ok", "en service"), mods.healthy, '#2ecc71'], [T("mod.degrade", "dégradés"), mods.degraded, '#ff9f1c'], [T("mod.arret", "à l’arrêt"), mods.down, '#ff4d5e']], mods.total); else vide($('sMod'), T("vide.modules", "Santé des modules illisible."));
+            if (sites && num(sites.total) != null) empile($('sSites'), [[T("site.ok", "répondent"), sites.ok, '#2ecc71'], [T("site.lent", "lents"), sites.slow, '#ff9f1c'], [T("site.panne", "en panne"), sites.down, '#ff4d5e'], [T("site.vide", "sans contenu"), sites.placeholder, '#6f84a8']], sites.total); else vide($('sSites'), T("vide.sites", "Santé des sites illisible."));
 
             // alertes
             const A = $('alertes'); A.replaceChildren();
-            $('alNote').textContent = al ? fmt(al.length) + ' au total' : '';
-            if (!al) vide(A, sessionRequise ? 'Session requise.' : 'Alertes illisibles.');
-            else if (!al.length) vide(A, 'Aucune alerte : tous les services attendus répondent.');
+            $('alNote').textContent = al ? T("al.total", "{n} au total", { n: fmt(al.length) }) : '';
+            if (!al) vide(A, sessionRequise ? T("al.session", "Session requise.") : T("al.illisible", "Alertes illisibles."));
+            else if (!al.length) vide(A, T("al.aucune", "Aucune alerte : tous les services attendus répondent."));
             else for (const a of al.slice(0, 10)) {
                 const l = document.createElement('div'); l.className = 'alerte';
-                const p = document.createElement('span'); p.className = 'pill ' + (a.severity === 'critical' ? 'down' : 'neutre'); p.textContent = a.severity === 'critical' ? 'critique' : 'attention';
-                const n = document.createElement('span'); n.className = 'n'; n.textContent = String(a.type || 'alerte').replace(/_/g, ' ') + ' — ' + (a.module || '—'); n.title = n.textContent;
+                const p = document.createElement('span'); p.className = 'pill ' + (a.severity === 'critical' ? 'down' : 'neutre'); p.textContent = a.severity === 'critical' ? T("al.critique", "critique") : T("al.attention", "attention");
+                const n = document.createElement('span'); n.className = 'n'; n.textContent = String(a.type || T("al.alerte", "alerte")).replace(/_/g, ' ') + ' — ' + (a.module || '—'); n.title = n.textContent;
                 l.append(p, n); A.append(l);
             }
 
             // pied
             const bi = (dash && dash.build_info) || {};
             $('pVer').textContent = bi.version ? 'v' + bi.version : '—'; const carte = nomCarte(dash && dash.board) || nomCarte(bi.board); $('pCarte').textContent = carte || '—';
-            $('pBuild').textContent = bi.build_timestamp ? new Date(bi.build_timestamp).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+            $('pBuild').textContent = bi.build_timestamp ? new Date(bi.build_timestamp).toLocaleString(LOCALE(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
             $('pBoot').textContent = boot && boot.mode ? boot.mode : '—'; $('pAuth').textContent = auth && auth.mode ? auth.mode : '—';
-            $('subline').textContent = carte ? 'Centre de contrôle · ' + carte : 'Centre de contrôle de la box';
+            $('subline').textContent = carte ? T("sous.carte", "Centre de contrôle · {c}", { c: carte }) : T("sous.titre", "Centre de contrôle de la box");
             hauteur();
         }
 
@@ -261,7 +264,7 @@
                 return;
             }
             rendre(d);
-            $('heure').textContent = new Date().toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            $('heure').textContent = new Date().toLocaleString(LOCALE(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         }
 
         async function quitter() {
@@ -301,8 +304,11 @@
             }
         }
         if (DEMO) $('demo').hidden = false;
-        charger();
-        setInterval(charger, 30000);
+        (async () => {
+            try { await window.sbxI18n?.charger("accueil"); } catch (e) { /* repli français */ }
+            charger();
+            setInterval(charger, 30000);
+        })();
     </script>
 </body>
 </html>

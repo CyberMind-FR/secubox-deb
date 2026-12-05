@@ -1,3 +1,9 @@
+secubox-hub (1.13.21-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot D3 : accueil, espace, aperçu, santé, SOC et appareil traduits (en-US, de-DE, es-ES, it-IT complets, en-GB en surcharge) ; composants partagés etat-module.js et health-banner.js par le catalogue /shared/i18n/ ; dates et nombres dans la langue active (ref #4361).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 15:22:00 +0100
+
 secubox-hub (1.13.20-1~trixie1) trixie; urgency=medium
 
   * i18n.js et barre latérale : la langue du profil côté box l'emporte sur le cache sbx_lang et le met à jour ; choisir() et le sélecteur l'envoient au profil, échec silencieux hors connexion (ref #4337).

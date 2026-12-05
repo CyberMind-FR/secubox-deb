@@ -242,8 +242,8 @@
 
         const config = statusConfig[ssl.status] || statusConfig.unknown;
         const days = ssl.days_remaining;
-        const daysText = ssl.status === 'expired' ? 'EXPIRÉ' :
-                         days !== null ? `${days}j` : '--';
+        const daysText = ssl.status === 'expired' ? T("bandeau.ssl.expire", "EXPIRÉ") :
+                         days !== null ? T("bandeau.ssl.jours", "{n}j", { n: days }) : '--';
 
         return `
             <div class="hb-ssl ssl-${ssl.status}" title="${config.label} — ${ssl.domain || 'unknown'}">
@@ -905,6 +905,22 @@
     const DEFAULT_PASSWORD_API = window.SECUBOX_DEFAULT_PASSWORD_API || '/api/v1/auth/mot-de-passe-defaut';
     const DEFAULT_PASSWORD_INTERVAL = 60000;
 
+    // Traduction (bêta 3, #4361) : seuls les textes français du bandeau (mot de passe, jours du certificat) passent par
+    // le catalogue commun /shared/i18n/<langue>.json, lu une fois par sbxI18n.catalogue('shared') quand la page charge
+    // i18n.js ; sinon (vhosts publics injectés par le WAF), français comme avant. Vaut au rendu suivant.
+    let CAT_BANDEAU = null, CAT_BANDEAU_P = null;
+    function T(k, fr, v) {
+        const t = CAT_BANDEAU && Object.prototype.hasOwnProperty.call(CAT_BANDEAU, k) ? CAT_BANDEAU[k] : fr;
+        return String(t).replace(/\{(\w+)\}/g, (m, x) => (v && Object.prototype.hasOwnProperty.call(v, x) ? String(v[x]) : m));
+    }
+    function chargerCatalogue() {
+        if (CAT_BANDEAU_P) return CAT_BANDEAU_P;
+        const i = window.sbxI18n;
+        if (!i || typeof i.catalogue !== 'function') return Promise.resolve();
+        CAT_BANDEAU_P = Promise.resolve(i.catalogue('shared')).then(r => { CAT_BANDEAU = (r && r.cat) || {}; }, () => { CAT_BANDEAU = {}; });
+        return CAT_BANDEAU_P;
+    }
+
     function defaultPasswordStrip(etat) {
         let el = document.getElementById('sbx-mot-de-passe-defaut');
         if (!etat || (etat.actif !== true && etat.inconnu !== true)) {
@@ -920,12 +936,12 @@
             const msg = document.createElement('span');
             const lien = document.createElement('a');
             lien.style.cssText = 'color:#fff;text-decoration:underline;margin-left:12px';
-            lien.textContent = 'Changer le mot de passe';
+            lien.textContent = T("bandeau.mdp.changer", "Changer le mot de passe");
             el.append(msg, lien);
         }
         // Rouge : défaut actif. Ambre : état inconnu (accès encadré par prudence, à vérifier).
         el.style.background = etat.inconnu ? '#b45309' : '#b00020';
-        el.firstChild.textContent = String(etat.message || (etat.inconnu ? 'État du mot de passe admin inconnu.' : 'Mot de passe par défaut actif.'));
+        el.firstChild.textContent = String(etat.message || (etat.inconnu ? T("bandeau.mdp.inconnu", "État du mot de passe admin inconnu.") : T("bandeau.mdp.defaut", "Mot de passe par défaut actif.")));
         const lien = String(etat.lien || '/users/');
         el.lastChild.href = lien.startsWith('/') ? lien : '/users/';
         if (!el.isConnected && document.body) document.body.prepend(el);
@@ -937,7 +953,9 @@
             try { const t = localStorage.getItem('sbx_token'); if (t) h.Authorization = 'Bearer ' + t; } catch (_) { /* stockage bloqué */ }
             const r = await fetch(DEFAULT_PASSWORD_API, { credentials: 'same-origin', cache: 'no-store', headers: h });
             if (!r.ok) return;
-            defaultPasswordStrip(await r.json());
+            const etat = await r.json();
+            await chargerCatalogue();
+            defaultPasswordStrip(etat);
         } catch (_) { /* hors ligne : on garde l'état affiché */ }
     }
 
