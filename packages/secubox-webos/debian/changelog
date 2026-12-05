@@ -1,3 +1,9 @@
+secubox-webos (1.21.15-1~trixie1) trixie; urgency=medium
+
+  * Vhost du Hall : la location des catalogues /hall/(cardlets/)?i18n/ a son motif entre guillemets — sans eux, nginx lisait le `{` de `{2}` comme ouverture de bloc et `nginx -t` échouait (constaté sur gk2 après 1.21.14) ; test qui l'impose pour toute regex à accolades (ref #4359).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 15:45:00 +0100
+
 secubox-webos (1.21.14-1~trixie1) trixie; urgency=medium
 
   * i18n bêta 3, lot D2 : 20 cardlets du Hall (hors Éphéméride, en refonte #4356) traduites par un catalogue partagé « hall/cardlets », et la page Actor Intelligence (module actor-intelligence), en en-US, de-DE, es-ES, it-IT, en-GB (surcharge) ; dates dans la langue active (ref #4360).

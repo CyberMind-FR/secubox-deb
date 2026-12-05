@@ -114,7 +114,7 @@ def test_catalogues_installes():
 
 def test_location_nginx_du_vhost_hall():
     conf = (PAQUET / "nginx" / "hall.vhost.conf").read_text(encoding="utf-8")
-    m = re.search(r"location ~ \^/hall/\(\(cardlets/\)\?i18n/\[a-z\]\{2\}-\[A-Z\]\{2\}\\\.json\)\$ \{(.*?)\n    \}", conf, re.S)
+    m = re.search(r'location ~ "\^/hall/\(\(cardlets/\)\?i18n/\[a-z\]\{2\}-\[A-Z\]\{2\}\\\.json\)\$" \{(.*?)\n    \}', conf, re.S)
     assert m, "location /hall/i18n/ absente"
     bloc = m.group(1)
     assert "limit_except GET HEAD { deny all; }" in bloc
@@ -138,3 +138,13 @@ def test_pas_de_locale_fr_en_dur():
         for ligne in (HALL / p).read_text(encoding="utf-8").splitlines():
             if re.search(r"toLocale\w*\(\s*['\"]fr-FR|Intl\.\w+\(\s*['\"]fr-FR", ligne):
                 pytest.fail(f"{p}: {ligne.strip()[:120]}")
+
+
+def test_regex_nginx_avec_accolades_entre_guillemets():
+    """Sans guillemets, nginx lit `{` d'un quantificateur `{2}` comme l'ouverture du bloc : `nginx -t` échoue
+    (constaté sur gk2 le 05/12 avec webos 1.21.14, #4359)."""
+    for conf in (PAQUET / "nginx").glob("*.conf"):
+        for ligne in conf.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"\s*location\s+~\*?\s+(\S.*?)\s*\{\s*$", ligne)
+            if m and re.search(r"\{\d", m.group(1)):
+                assert m.group(1).startswith('"'), f"{conf.name}: {ligne.strip()}"
