@@ -1,3 +1,9 @@
+secubox-webos (1.21.13-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot D1 : coque du Hall (index.html) et ses scripts (hall-v2, composants, lexie, aide, slicebar) traduits en en-US, de-DE, es-ES, it-IT, en-GB (surcharge) ; catalogue « hall » servi sur le vhost du Hall par une location statique GET/HEAD /hall/(cardlets/)?i18n/<langue>.json ; dates dans la langue active (ref #4359).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 15:25:00 +0100
+
 secubox-webos (1.21.12-1~trixie1) trixie; urgency=medium
 
   * Hall : refonte visuelle de la cardlet Éphéméride selon la maquette du propriétaire (05/12) — panneaux de nuit à bords lumineux, horloge, arc du soleil, Lune selon sa phase, saint du jour, tuiles saison/météo/air (barre AQI), pied « dernière mise à jour » avec actualiser ; décor SVG/CSS inline, aucune image ; météo ou air désactivés : « Non configurée » (ref #4356).
