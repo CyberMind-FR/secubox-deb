@@ -68,6 +68,11 @@
             '@media (prefers-reduced-motion:reduce){html.sbx-ancien body>*{transition:none}}';
         (document.head || document.documentElement).appendChild(s);
     }
+    // Traduction (#4335) : par la barre si elle est prête, sinon le français ; jamais d'erreur sans /shared/i18n.js.
+    function T(k, fr, v) {
+        var t = typeof W.__sbxBarreT === 'function' ? W.__sbxBarreT(k, fr, v) : fr;
+        return v ? String(t).replace(/\{(\w+)\}/g, function (m, x) { return Object.prototype.hasOwnProperty.call(v, x) ? String(v[x]) : m; }) : t;
+    }
     function note(texte, bouton) {
         var go = function () {
             styler();
@@ -75,7 +80,7 @@
             if (!n) { n = document.createElement('div'); n.id = 'sbx-dr-note'; n.setAttribute('role', 'status'); (document.body || document.documentElement).appendChild(n); }
             while (n.firstChild) n.removeChild(n.firstChild);
             n.appendChild(document.createTextNode(texte));
-            if (bouton) { var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Actualiser'; b.addEventListener('click', function () { location.reload(); }); n.appendChild(b); }
+            if (bouton) { var b = document.createElement('button'); b.type = 'button'; b.textContent = T("releve.actualiser", "Actualiser"); b.addEventListener('click', function () { location.reload(); }); n.appendChild(b); }
         };
         if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
     }
@@ -106,7 +111,7 @@
         var b = boutonActualiser();
         if (typeof W.sbxRafraichir === 'function') { retirerNote(); W.sbxRafraichir(); }
         else if (b) { retirerNote(); b.click(); }
-        else note('Données fraîches disponibles', true);
+        else note(T("releve.frais", "Données fraîches disponibles"), true);
     }
     function ancienne(k, v, motif) {
         if (!anciennes[k]) { anciennes[k] = true; nbAnciennes++; }
@@ -114,7 +119,7 @@
         // Page « par carte » (Hall, #4328) : chaque cardlet (iframe) floute la sienne ; jamais toute la page.
         if (document.documentElement.getAttribute('data-sbx-dr-portee') === 'carte') return;
         document.documentElement.classList.add('sbx-ancien');
-        note('API injoignable : dernier relevé connu (' + heure(v.t) + ')', true);
+        note(T("releve.panne", "API injoignable : dernier relevé connu ({heure})", { heure: heure(v.t) }), true);
     }
 
     // Filet (#4237) : passé la fenêtre de démarrage, « actualisation en cours » ne peut plus rester affiché.

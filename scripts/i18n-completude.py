@@ -7,7 +7,9 @@
 
 Pour chaque dossier `www/<module>/` qui porte `i18n/` : toutes les clés STATIQUES de ses pages
 (`T("clé", "français")`, `data-i18n="clé"`, `data-i18n-attr="attr:clé"`) doivent exister dans chaque catalogue
-présent, avec les mêmes variables `{nom}` que le texte français. Les clés dynamiques (préfixe + identifiant
+présent (toutes les langues : en-US, de-DE, es-ES, it-IT complets ; en-GB, surcharge partielle de en-US, n'est
+contrôlé que sur les clés qu'il porte), avec les mêmes variables `{nom}` que le texte français. Pour `www/shared/`,
+seule la barre latérale (`sidebar.js`, #4335) est lue. Les clés dynamiques (préfixe + identifiant
 de l'API) sont vérifiées par les tests du module.
 
 Usage : scripts/i18n-completude.py [--langue en-US] [racine]   (code 1 si une clé manque)
@@ -22,6 +24,8 @@ T_RE = re.compile(r"""\bT\(\s*"([A-Za-z0-9_.\-]+)"\s*,\s*"((?:[^"\\]|\\.)*)\""""
 ATTR_RE = re.compile(r'data-i18n="([A-Za-z0-9_.\-]+)"')
 ATTRS_RE = re.compile(r'data-i18n-attr="([^"]+)"')
 VAR_RE = re.compile(r"\{(\w+)\}")
+PARTIELLES = {"en-GB"}                          # surcharges partielles : clés présentes contrôlées, absentes = repli
+PAGES_LIMITEES = {"shared": ("sidebar.js",)}    # dossiers communs : seules ces pages portent les clés
 
 
 def cles_page(texte: str) -> dict:
@@ -40,13 +44,13 @@ def verifier(racine: Path, langue: str | None) -> list[str]:
     erreurs = []
     for dossier in sorted(racine.glob("packages/*/www/**/i18n")):
         pages = [p for p in dossier.parent.glob("*") if p.suffix in (".html", ".js")]
+        if dossier.parent.name in PAGES_LIMITEES:
+            pages = [p for p in pages if p.name in PAGES_LIMITEES[dossier.parent.name]]
         cles = {}
         for p in pages:
             cles.update(cles_page(p.read_text(encoding="utf-8")))
         for cat in sorted(dossier.glob("*.json")):
             if langue and cat.stem != langue:
-                continue
-            if cat.stem == "en-GB":   # surcharge partielle de en-US
                 continue
             try:
                 d = json.loads(cat.read_text(encoding="utf-8"))
@@ -54,6 +58,8 @@ def verifier(racine: Path, langue: str | None) -> list[str]:
                 erreurs.append(f"{cat}: JSON invalide ({e})")
                 continue
             for k, fr in sorted(cles.items()):
+                if k not in d and cat.stem in PARTIELLES:
+                    continue
                 if k not in d:
                     erreurs.append(f"{cat}: clé absente « {k} »")
                 elif fr is not None and set(VAR_RE.findall(fr)) != set(VAR_RE.findall(d[k])):

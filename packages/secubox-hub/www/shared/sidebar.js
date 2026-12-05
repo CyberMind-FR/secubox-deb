@@ -90,6 +90,11 @@
             '@media (prefers-reduced-motion:reduce){html.sbx-ancien body>*{transition:none}}';
         (document.head || document.documentElement).appendChild(s);
     }
+    // Traduction (#4335) : par la barre si elle est prête, sinon le français ; jamais d'erreur sans /shared/i18n.js.
+    function T(k, fr, v) {
+        var t = typeof W.__sbxBarreT === 'function' ? W.__sbxBarreT(k, fr, v) : fr;
+        return v ? String(t).replace(/\{(\w+)\}/g, function (m, x) { return Object.prototype.hasOwnProperty.call(v, x) ? String(v[x]) : m; }) : t;
+    }
     function note(texte, bouton) {
         var go = function () {
             styler();
@@ -97,7 +102,7 @@
             if (!n) { n = document.createElement('div'); n.id = 'sbx-dr-note'; n.setAttribute('role', 'status'); (document.body || document.documentElement).appendChild(n); }
             while (n.firstChild) n.removeChild(n.firstChild);
             n.appendChild(document.createTextNode(texte));
-            if (bouton) { var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Actualiser'; b.addEventListener('click', function () { location.reload(); }); n.appendChild(b); }
+            if (bouton) { var b = document.createElement('button'); b.type = 'button'; b.textContent = T("releve.actualiser", "Actualiser"); b.addEventListener('click', function () { location.reload(); }); n.appendChild(b); }
         };
         if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
     }
@@ -128,7 +133,7 @@
         var b = boutonActualiser();
         if (typeof W.sbxRafraichir === 'function') { retirerNote(); W.sbxRafraichir(); }
         else if (b) { retirerNote(); b.click(); }
-        else note('Données fraîches disponibles', true);
+        else note(T("releve.frais", "Données fraîches disponibles"), true);
     }
     function ancienne(k, v, motif) {
         if (!anciennes[k]) { anciennes[k] = true; nbAnciennes++; }
@@ -136,7 +141,7 @@
         // Page « par carte » (Hall, #4328) : chaque cardlet (iframe) floute la sienne ; jamais toute la page.
         if (document.documentElement.getAttribute('data-sbx-dr-portee') === 'carte') return;
         document.documentElement.classList.add('sbx-ancien');
-        note('API injoignable : dernier relevé connu (' + heure(v.t) + ')', true);
+        note(T("releve.panne", "API injoignable : dernier relevé connu ({heure})", { heure: heure(v.t) }), true);
     }
 
     // Filet (#4237) : passé la fenêtre de démarrage, « actualisation en cours » ne peut plus rester affiché.
@@ -213,6 +218,64 @@
     })();
     function versAdmin(chemin) {
         return ORIGINE_ADMIN && typeof chemin === 'string' && chemin.charAt(0) === '/' && chemin.charAt(1) !== '/' ? ORIGINE_ADMIN + chemin : chemin;
+    }
+
+    // ═══ TRADUCTION DE LA BARRE (#4335, bêta 3) ═══════════════════════════
+    // Le français reste écrit ici ; le catalogue est /shared/i18n/<langue>.json, lu par /shared/i18n.js
+    // (sbxI18n.catalogue, sans toucher celui de la page). Langue française : rien n'est chargé. Sans i18n.js
+    // (fichier absent, réseau lent) : la barre reste en français, sans erreur. Jamais traduits : routes, clés, chemins.
+    const LANGUES_BARRE = ['fr-FR', 'en-US', 'en-GB', 'de-DE', 'es-ES', 'it-IT'];
+    // Chaque langue nommée dans sa propre langue ; toutes sélectionnables, même sans catalogue (repli sans erreur).
+    const LANGUES_CHOIX = [['fr-FR', 'Français'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)'],
+                           ['de-DE', 'Deutsch'], ['es-ES', 'Español'], ['it-IT', 'Italiano']];
+    let CAT_BARRE = {};
+    function normLangue(l) {
+        l = String(l || '').replace('_', '-').toLowerCase();
+        if (!l) return null;
+        for (var i = 0; i < LANGUES_BARRE.length; i++) if (LANGUES_BARRE[i].toLowerCase() === l) return LANGUES_BARRE[i];
+        var b = l.slice(0, 2);
+        if (b === 'en') return 'en-US';
+        for (var j = 0; j < LANGUES_BARRE.length; j++) if (LANGUES_BARRE[j].slice(0, 2) === b) return LANGUES_BARRE[j];
+        return null;
+    }
+    function langueVoulue() {
+        try { var g = normLangue(localStorage.getItem('sbx_lang')); if (g) return g; } catch (e) { /* stockage indisponible */ }
+        var nav = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) || [];
+        for (var i = 0; i < nav.length; i++) { var n = normLangue(nav[i]); if (n) return n; }
+        return 'fr-FR';
+    }
+    const LANGUE_BARRE = langueVoulue();
+    function T(cle, fr, vars) {
+        var t = Object.prototype.hasOwnProperty.call(CAT_BARRE, cle) ? CAT_BARRE[cle] : fr;
+        if (t == null) t = cle;
+        return vars ? String(t).replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m; }) : t;
+    }
+    function esc(t) {
+        return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+    }
+    window.__sbxBarreT = T;   // pour le dernier relevé, plus haut
+    const PRET_LANGUE = (function () {
+        if (LANGUE_BARRE === 'fr-FR') return Promise.resolve();
+        var pret = window.sbxI18n ? Promise.resolve() : new Promise(function (ok) {
+            var ex = document.querySelector('script[src="/shared/i18n.js"]');
+            var sc = ex || document.createElement('script');
+            sc.addEventListener('load', function () { ok(); });
+            sc.addEventListener('error', function () { ok(); });
+            if (!ex) { sc.src = '/shared/i18n.js'; (document.head || document.documentElement).appendChild(sc); }
+        });
+        return pret.then(function () {
+            if (!window.sbxI18n || typeof window.sbxI18n.catalogue !== 'function') return;
+            return window.sbxI18n.catalogue('shared', LANGUE_BARRE).then(function (r) { CAT_BARRE = (r && r.cat) || {}; });
+        }).catch(function () { /* la barre reste en français */ });
+    })();
+    function selecteurLangue() {
+        return '<label class="sbx-langue" style="display:flex;align-items:center;gap:.35rem;margin:.35rem .5rem;font-size:.72rem;opacity:.85">' +
+            '<span aria-hidden="true">🌐</span>' +
+            '<select id="sbx-langue" aria-label="' + esc(T("langue.choisir", "Langue")) + '" onchange="SecuBoxSidebar.choisirLangue(this.value)" ' +
+            'style="flex:1;padding:.2rem .3rem;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;font-size:.72rem">' +
+            LANGUES_CHOIX.map(function (l) {
+                return '<option value="' + l[0] + '"' + (l[0] === LANGUE_BARRE ? ' selected' : '') + ' style="color:#0f172a">' + l[1] + '</option>';
+            }).join('') + '</select></label>';
     }
 
     const MENU_API = '/api/v1/hub/public/menu';
@@ -333,11 +396,11 @@
     });
     function groupesMenu(data) {
         if (NAV_ESPACES && Array.isArray(data.espaces) && data.espaces.length) {
-            return data.espaces.map(function (e) { return { icon: e.icone, name: e.nom, items: e.items || [] }; });
+            return data.espaces.map(function (e) { return { icon: e.icone, name: e.id ? T('espace.' + e.id, e.nom) : e.nom, items: e.items || [] }; });
         }
         return data.categories;
     }
-    const SIDEBAR_HTML_CACHE_KEY = 'sbx_sidebar_html_v1' + (NAV_ESPACES ? '_esp' : '');
+    const SIDEBAR_HTML_CACHE_KEY = 'sbx_sidebar_html_v1' + (NAV_ESPACES ? '_esp' : '') + (LANGUE_BARRE === 'fr-FR' ? '' : '_' + LANGUE_BARRE);
     function saveCachedSidebarHTML(html) {
         try {
             localStorage.setItem(SIDEBAR_HTML_CACHE_KEY, JSON.stringify({
@@ -1797,14 +1860,14 @@
     var minuterieSecours = null;
 
     function causeHorsLigne(statut) {
-        if (statut === 401) return { titre: 'Session expirée', texte: 'Reconnectez-vous pour retrouver le menu.',
-                                     lien: '/login.html', lib: 'Se reconnecter', ton: 'var(--sbx-orange,#f59e0b)' };
-        if (statut === 403 || statut === 409) return { titre: "Réservé à l'administration locale",
-                                     texte: "Cette partie ne s'administre que sur la box elle-même.", ton: 'var(--sbx-cyan,#22d3ee)' };
-        if (statut === 404 || statut === 502 || statut === 503) return { titre: 'Module arrêté',
-                                     texte: "Le service du menu ne répond pas : il est peut-être arrêté (profil léger).",
+        if (statut === 401) return { titre: T("secours.session.titre", "Session expirée"), texte: T("secours.session.texte", "Reconnectez-vous pour retrouver le menu."),
+                                     lien: '/login.html', lib: T("secours.session.lien", "Se reconnecter"), ton: 'var(--sbx-orange,#f59e0b)' };
+        if (statut === 403 || statut === 409) return { titre: T("secours.local.titre", "Réservé à l'administration locale"),
+                                     texte: T("secours.local.texte", "Cette partie ne s'administre que sur la box elle-même."), ton: 'var(--sbx-cyan,#22d3ee)' };
+        if (statut === 404 || statut === 502 || statut === 503) return { titre: T("secours.arret.titre", "Module arrêté"),
+                                     texte: T("secours.arret.texte", "Le service du menu ne répond pas : il est peut-être arrêté (profil léger)."),
                                      modules: true, ton: 'var(--sbx-orange,#f59e0b)' };
-        return { titre: 'Box injoignable', texte: 'La box ne répond pas pour le moment.', ton: 'var(--sbx-rouge,#f87171)' };
+        return { titre: T("secours.injoignable.titre", "Box injoignable"), texte: T("secours.injoignable.texte", "La box ne répond pas pour le moment."), ton: 'var(--sbx-rouge,#f87171)' };
     }
 
     function showFallbackSidebar() {
@@ -1813,26 +1876,26 @@
         var c = causeHorsLigne(dernierStatutMenu);
         var delai = essaisSecours === 0 ? 30000 : 60000;
         var lien = c.lien ? '<a href="' + c.lien + '" class="nav-item" style="margin-top:.5rem;justify-content:center;' +
-            'border:1px solid ' + c.ton + ';border-radius:10px">' + c.lib + '</a>' : '';
+            'border:1px solid ' + c.ton + ';border-radius:10px">' + esc(c.lib) + '</a>' : '';
         var modules = c.modules ? '<a href="/pilotage-connexion/modules.html" class="nav-item sbx-lien-modules" hidden ' +
             'style="margin-top:.5rem;justify-content:center;border:1px solid rgba(255,255,255,.18);border-radius:10px">' +
-            'Voir et démarrer les modules</a>' : '';
+            esc(T("secours.modules", "Voir et démarrer les modules")) + '</a>' : '';
 
         sidebar.innerHTML = '<div class="sidebar-header">' +
-            '<a href="/" class="logo-de" title="SecuBox ' + VERSION + '" aria-label="SecuBox, accueil">' + LOGO_DE + '</a></div>' +
+            '<a href="/" class="logo-de" title="SecuBox ' + VERSION + '" aria-label="' + esc(T("barre.accueil.aria", "SecuBox, accueil")) + '">' + LOGO_DE + '</a></div>' +
             '<div class="sidebar-nav">' +
             '<div class="nav-section"><div class="nav-items">' +
-            '<a href="/" class="nav-item"><span class="icon">🏠</span><span>Accueil</span></a>' +
-            '<a href="' + versAdmin('/system/') + '" class="nav-item"><span class="icon">⚙️</span><span>Système</span></a>' +
+            '<a href="/" class="nav-item"><span class="icon">🏠</span><span>' + esc(T("secours.accueil", "Accueil")) + '</span></a>' +
+            '<a href="' + versAdmin('/system/') + '" class="nav-item"><span class="icon">⚙️</span><span>' + esc(T("secours.systeme", "Système")) + '</span></a>' +
             '<a href="' + versAdmin('/soc/') + '" class="nav-item"><span class="icon">🛡️</span><span>SOC</span></a>' +
             '</div></div></div>' +
             '<div class="sidebar-footer"><div style="margin:.5rem;padding:.75rem;border-radius:12px;' +
             'background:rgba(15,23,42,.55);backdrop-filter:blur(8px);border:1px solid ' + c.ton + '">' +
-            '<div style="font-weight:600;color:' + c.ton + ';font-size:.85rem">' + c.titre + '</div>' +
-            '<div style="color:rgba(226,232,240,.8);font-size:.75rem;margin-top:.25rem">' + c.texte + '</div>' +
+            '<div style="font-weight:600;color:' + c.ton + ';font-size:.85rem">' + esc(c.titre) + '</div>' +
+            '<div style="color:rgba(226,232,240,.8);font-size:.75rem;margin-top:.25rem">' + esc(c.texte) + '</div>' +
             lien + modules +
-            '<div style="color:rgba(148,163,184,.8);font-size:.7rem;margin-top:.5rem">Nouvel essai automatique dans ' +
-            (delai / 1000) + ' s</div></div></div>';
+            '<div style="color:rgba(148,163,184,.8);font-size:.7rem;margin-top:.5rem">' +
+            esc(T("secours.essai", "Nouvel essai automatique dans {s} s", { s: delai / 1000 })) + '</div></div>' + selecteurLangue() + '</div>';
 
         if (c.modules) {
             // lien seulement sur une box légère pilotée (admin.<box> servi par le maître) : la page y existe
@@ -2756,7 +2819,7 @@
             sidebar.innerHTML = cachedHTML;
             console.log('[Sidebar] Instant render from HTML cache');
         } else {
-            sidebar.innerHTML = '<div class="sidebar-header"><a href="/" class="logo-de" title="SecuBox ' + VERSION + '" aria-label="SecuBox, accueil">' + LOGO_DE + '</a>' +
+            sidebar.innerHTML = '<div class="sidebar-header"><a href="/" class="logo-de" title="SecuBox ' + VERSION + '" aria-label="' + esc(T("barre.accueil.aria", "SecuBox, accueil")) + '">' + LOGO_DE + '</a>' +
                 '<div class="header-leds-metrics" id="header-leds-metrics">' +
                 '<div class="led-metric-row sync-status" id="sync-status-row"><div class="sync-led" id="sync-led">⏳</div><span class="led-metric-val sync-val" id="lm-sync" title="Data sync status">--</span></div>' +
                 '<div class="led-metric-row" onmouseenter="SecuBoxSidebar.showHwLedTooltip(this,3)" onmouseleave="SecuBoxSidebar.hideHwLedTooltip()"><div class="hw-led-v" id="hw-led-3"></div><span class="led-metric-val" id="lm-sec">--</span></div>' +
@@ -2765,6 +2828,9 @@
                 '</div></div>' +
                 '<div class="sidebar-nav"><div class="nav-section"><div class="nav-section-title"><span>Loading...</span></div></div></div>';
         }
+
+        // Catalogue de la barre (#4335) : attendu 1,5 s au plus, sinon la barre se construit en français.
+        await Promise.race([PRET_LANGUE, new Promise(function (ok) { setTimeout(ok, 1500); })]);
 
         try {
             var token = localStorage.getItem('sbx_token');
@@ -2881,11 +2947,11 @@
             });
 
             menuHTML = '<div class="nav-mode" style="padding:.35rem .9rem"><a class="nav-mode-link" style="font-size:.68rem;opacity:.75;text-decoration:none;color:inherit" href="?nav=' +
-                (enEspaces ? 'categories' : 'espaces') + '">' + (enEspaces ? '☰ Vue par catégories' : '🧭 Vue par espaces') + '</a>' +
-                (enEspaces ? '<input id="sbx-recherche" type="search" placeholder="Rechercher un module…" aria-label="Rechercher un module" autocomplete="off" style="width:100%;margin-top:.35rem;padding:.3rem .5rem;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;font-size:.78rem"><div id="sbx-recherche-vide" hidden style="font-size:.72rem;opacity:.7;padding:.3rem 0">Aucun résultat.</div>' : '') +
+                (enEspaces ? 'categories' : 'espaces') + '">' + (enEspaces ? '☰ ' + esc(T("nav.vue.categories", "Vue par catégories")) : '🧭 ' + esc(T("nav.vue.espaces", "Vue par espaces"))) + '</a>' +
+                (enEspaces ? '<input id="sbx-recherche" type="search" placeholder="' + esc(T("nav.recherche.aide", "Rechercher un module…")) + '" aria-label="' + esc(T("nav.recherche", "Rechercher un module")) + '" autocomplete="off" style="width:100%;margin-top:.35rem;padding:.3rem .5rem;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;font-size:.78rem"><div id="sbx-recherche-vide" hidden style="font-size:.72rem;opacity:.7;padding:.3rem 0">' + esc(T("nav.recherche.vide", "Aucun résultat.")) + '</div>' : '') +
                 '</div>' + menuHTML;
 
-            sidebar.innerHTML = '<div class="sidebar-header"><a href="/" class="logo-de" title="SecuBox ' + VERSION + '" aria-label="SecuBox, accueil">' + LOGO_DE + '</a>' +
+            sidebar.innerHTML = '<div class="sidebar-header"><a href="/" class="logo-de" title="SecuBox ' + VERSION + '" aria-label="' + esc(T("barre.accueil.aria", "SecuBox, accueil")) + '">' + LOGO_DE + '</a>' +
                 '<div class="header-leds-metrics" id="header-leds-metrics">' +
                 '<div class="led-metric-row sync-status" id="sync-status-row"><div class="sync-led" id="sync-led">⏳</div><span class="led-metric-val sync-val" id="lm-sync" title="Data sync status">--</span></div>' +
                 '<div class="led-metric-row" onmouseenter="SecuBoxSidebar.showHwLedTooltip(this,3)" onmouseleave="SecuBoxSidebar.hideHwLedTooltip()"><div class="hw-led-v" id="hw-led-3"></div><span class="led-metric-val" id="lm-sec">--</span></div>' +
@@ -2896,6 +2962,7 @@
                 '<div class="sidebar-footer">' +
                 '<div class="sidebar-clock" id="sidebar-clock">00:00:00</div>' +
                 '<div class="sidebar-user"><span class="sidebar-user-avatar">👤</span><div class="sidebar-user-info"><div class="sidebar-user-name">' + user + '</div><div class="sidebar-user-role">OPERATOR</div></div><button class="sidebar-logout" onclick="window.SecuBoxSidebar.logout();">EXIT</button></div>' +
+                selecteurLangue() +
                 '</div>';
 
             // v2.39.0: persist this fully-rendered HTML so the next
@@ -2945,6 +3012,17 @@
 
     window.SecuBoxSidebar = {
         build: buildSidebar,
+        // Sélecteur de langue (#4335) : écrit sbx_lang (par sbxI18n.choisir si présent) puis recharge la page entière.
+        choisirLangue: function (l) {
+            var n = normLangue(l) || 'fr-FR';
+            var fait = function () { window.location.reload(); };
+            try { localStorage.setItem('sbx_lang', n); } catch (e) { /* réglage non gardé */ }
+            if (window.sbxI18n && typeof window.sbxI18n.choisir === 'function') {
+                try { Promise.resolve(window.sbxI18n.choisir(n)).then(fait, fait); return; } catch (e) { /* repli */ }
+            }
+            fait();
+        },
+        langue: function () { return LANGUE_BARRE; },
         toggleTheme: function() { /* Dark theme only */ },
         logout: function() {
             // Termine la session CÔTÉ SERVEUR avant d'effacer le navigateur (#1803).

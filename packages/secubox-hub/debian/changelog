@@ -1,3 +1,14 @@
+secubox-hub (1.13.19-1~trixie1) trixie; urgency=medium
+
+  * Barre latérale traduite (bêta 3, ref #4335, épopée #4332) : catalogues
+    /shared/i18n/{en-US,en-GB,de-DE,es-ES,it-IT}.json (en-GB en surcharge),
+    sélecteur des six langues nommées dans leur langue (écrit sbx_lang),
+    noms d'espaces par espace.<id>, repli sans erreur vers le français.
+  * i18n.js : sbxI18n.catalogue() et detecter() ; repli de-DE/es-ES/it-IT
+    directement vers le français.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 12:00:00 +0100
+
 secubox-hub (1.13.18-1~trixie1) trixie; urgency=medium
 
   * Bêta 3 : mécanisme de traduction partagé /shared/i18n.js (français source, catalogues par module, repli en-GB → en-US → français) (ref #4333).
