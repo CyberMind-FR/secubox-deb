@@ -45,6 +45,8 @@ override_dh_auto_install:
 	# Panneau sysop servi par l'agregateur (admin.gk2/bbs/).
 	install -d debian/secubox-bbs/usr/share/secubox/www/bbs
 	install -m 0644 www/bbs/index.html debian/secubox-bbs/usr/share/secubox/www/bbs/
+	install -d debian/secubox-bbs/usr/share/secubox/www/bbs/i18n
+	install -m 0644 www/bbs/i18n/*.json debian/secubox-bbs/usr/share/secubox/www/bbs/i18n/
 	# Entree de menu : la barre laterale partagee se dessine a partir de ce
 	# fichier. Aucun <ul> de liens n'est ecrit a la main.
 	install -d debian/secubox-bbs/usr/share/secubox/menu.d

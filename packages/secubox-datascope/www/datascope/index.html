@@ -22,7 +22,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — DataScope, Network Cockpit</title>
+<title data-i18n="titre">SecuBox — DataScope, Network Cockpit</title>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -218,38 +218,38 @@
 <div class="principal"><div class="cadre"><div class="app">
   <div class="tete">
     <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="5" rx="1.2" fill="rgba(41,182,246,.16)"/><rect x="2.5" y="16.5" width="6" height="5" rx="1.2"/><rect x="15.5" y="16.5" width="6" height="5" rx="1.2"/><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5"/></svg><span><b>DataScope</b><small>Network Cockpit</small></span></span>
-    <span class="actif hors" id="actif" title="État des sources du dernier relevé du collecteur DataScope">—</span>
+    <span class="actif hors" id="actif" data-i18n-attr="title:actif.t" title="État des sources du dernier relevé du collecteur DataScope">—</span>
     <div class="droite">
       <span id="heure">—</span>
-      <button type="button" class="bt btT" id="btSources" aria-controls="panSources" aria-expanded="false">Sources</button>
-      <button type="button" class="bt btT" id="btInsp" aria-controls="panInsp" aria-expanded="false">Inspecteur</button>
-      <button type="button" class="bt" id="rafraichir">⟳ Rafraîchir</button>
+      <button type="button" class="bt btT" id="btSources" aria-controls="panSources" aria-expanded="false" data-i18n="bouton.sources">Sources</button>
+      <button type="button" class="bt btT" id="btInsp" aria-controls="panInsp" aria-expanded="false" data-i18n="bouton.inspecteur">Inspecteur</button>
+      <button type="button" class="bt" id="rafraichir" data-i18n="bouton.rafraichir">⟳ Rafraîchir</button>
     </div>
   </div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="se_connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
   <div class="tuiles" id="tuiles"></div>
   <div class="corps">
-    <div class="pan tiroir" id="panSources"><h3>Sources <i>relevé du collecteur</i><button type="button" class="bt fermer" data-ferme="panSources">✕ Fermer</button></h3><div id="sources"></div><div class="note">Décocher une source masque ses entités dans la topologie (affichage seulement).</div></div>
-    <div class="pan topoPan"><h3>Topologie <span class="vues" role="group" aria-label="Vue de la topologie"><button type="button" class="bt" id="vueBulles" aria-pressed="true">Bulles</button><button type="button" class="bt" id="vueArbre" aria-pressed="false">Arbre</button><button type="button" class="bt" id="vuePaysage" aria-pressed="false">Paysage</button><button type="button" class="bt" id="vueCarte" aria-pressed="false">Carte</button></span><span class="pEtat" id="pEtat" role="status" hidden></span><i id="topoNote">relations relevées, preuve au clic</i></h3><div class="topoCorps"><div class="eBandeau" id="eBandeau" hidden></div><div class="topo" id="topo"></div><div class="liste" id="liste" hidden aria-label="Liste des appareils"></div></div><div class="legende" id="legende" hidden></div><div class="pLegende" id="pLegende" hidden></div><details class="pAide" id="pAide" hidden><summary id="pAideT"></summary><div id="pAideC"></div></details><div class="note" id="topoBas"></div></div>
-    <div class="pan tiroir insp" id="panInsp"><h3>Inspecteur <i id="inspType"></i><button type="button" class="bt fermer" data-ferme="panInsp">✕ Fermer</button></h3><div id="insp"><div class="vide">Choisir un élément de la topologie.</div></div></div>
-    <div class="pEnreg" id="pEnreg" role="group" aria-label="Enregistreur du paysage" hidden>
+    <div class="pan tiroir" id="panSources"><h3><span data-i18n="pan.sources">Sources</span> <i data-i18n="pan.sources.i">relevé du collecteur</i><button type="button" class="bt fermer" data-ferme="panSources" data-i18n="bouton.fermer">✕ Fermer</button></h3><div id="sources"></div><div class="note" data-i18n="sources.note">Décocher une source masque ses entités dans la topologie (affichage seulement).</div></div>
+    <div class="pan topoPan"><h3><span data-i18n="pan.topologie">Topologie</span> <span class="vues" role="group" aria-label="Vue de la topologie" data-i18n-attr="aria-label:vues.aria"><button type="button" class="bt" id="vueBulles" aria-pressed="true" data-i18n="vue.bulles">Bulles</button><button type="button" class="bt" id="vueArbre" aria-pressed="false" data-i18n="vue.arbre">Arbre</button><button type="button" class="bt" id="vuePaysage" aria-pressed="false" data-i18n="vue.paysage">Paysage</button><button type="button" class="bt" id="vueCarte" aria-pressed="false" data-i18n="vue.carte">Carte</button></span><span class="pEtat" id="pEtat" role="status" hidden></span><i id="topoNote" data-i18n="topo.note">relations relevées, preuve au clic</i></h3><div class="topoCorps"><div class="eBandeau" id="eBandeau" hidden></div><div class="topo" id="topo"></div><div class="liste" id="liste" hidden aria-label="Liste des appareils" data-i18n-attr="aria-label:liste.aria"></div></div><div class="legende" id="legende" hidden></div><div class="pLegende" id="pLegende" hidden></div><details class="pAide" id="pAide" hidden><summary id="pAideT"></summary><div id="pAideC"></div></details><div class="note" id="topoBas"></div></div>
+    <div class="pan tiroir insp" id="panInsp"><h3><span data-i18n="pan.inspecteur">Inspecteur</span> <i id="inspType"></i><button type="button" class="bt fermer" data-ferme="panInsp" data-i18n="bouton.fermer">✕ Fermer</button></h3><div id="insp"><div class="vide" data-i18n="insp.vide">Choisir un élément de la topologie.</div></div></div>
+    <div class="pEnreg" id="pEnreg" role="group" aria-label="Enregistreur du paysage" data-i18n-attr="aria-label:enreg.aria" hidden>
       <div class="eLigne">
-        <span class="eGroupe" role="group" aria-label="Lecture"><button type="button" class="bt" id="eDebut" aria-label="Rembobiner au début de la fenêtre" title="Rembobiner au début de la fenêtre">⏮︎</button><button type="button" class="bt" id="ePrec" aria-label="Relevé précédent" title="Relevé précédent">◀◀</button><button type="button" class="bt" id="eLire" aria-label="Lire l’enregistrement" title="Lire l’enregistrement">▶</button><button type="button" class="bt" id="eSuiv" aria-label="Relevé suivant" title="Relevé suivant">▶▶</button><button type="button" class="bt" id="eDirect" aria-label="Revenir au direct" title="Revenir au direct">⏭︎</button><button type="button" class="bt" id="eBoucle" aria-pressed="false" aria-label="Lire en boucle" title="Lire en boucle : à la fin, la lecture reprend aux derniers relevés gardés en mémoire (60 au plus)">↻</button></span>
-        <span class="ePiste" title="Chaque barre est un relevé enregistré, à son heure : hauteur = adresses (cumul par population)."><svg id="eBande" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg><input type="range" id="eCurseur" aria-label="Instant affiché" min="0" max="1" value="1" step="1"></span>
-        <span class="eHeure" id="eHeure">direct</span>
+        <span class="eGroupe" role="group" aria-label="Lecture" data-i18n-attr="aria-label:enreg.groupe_lecture"><button type="button" class="bt" id="eDebut" data-i18n-attr="aria-label:enreg.debut;title:enreg.debut" aria-label="Rembobiner au début de la fenêtre" title="Rembobiner au début de la fenêtre">⏮︎</button><button type="button" class="bt" id="ePrec" data-i18n-attr="aria-label:enreg.prec;title:enreg.prec" aria-label="Relevé précédent" title="Relevé précédent">◀◀</button><button type="button" class="bt" id="eLire" data-i18n-attr="aria-label:enreg.lire;title:enreg.lire" aria-label="Lire l’enregistrement" title="Lire l’enregistrement">▶</button><button type="button" class="bt" id="eSuiv" data-i18n-attr="aria-label:enreg.suiv;title:enreg.suiv" aria-label="Relevé suivant" title="Relevé suivant">▶▶</button><button type="button" class="bt" id="eDirect" data-i18n-attr="aria-label:enreg.direct;title:enreg.direct" aria-label="Revenir au direct" title="Revenir au direct">⏭︎</button><button type="button" class="bt" id="eBoucle" aria-pressed="false" data-i18n-attr="aria-label:enreg.boucle;title:enreg.boucle.t" aria-label="Lire en boucle" title="Lire en boucle : à la fin, la lecture reprend aux derniers relevés gardés en mémoire (60 au plus)">↻</button></span>
+        <span class="ePiste" data-i18n-attr="title:enreg.piste" title="Chaque barre est un relevé enregistré, à son heure : hauteur = adresses (cumul par population)."><svg id="eBande" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg><input type="range" id="eCurseur" data-i18n-attr="aria-label:enreg.curseur" aria-label="Instant affiché" min="0" max="1" value="1" step="1"></span>
+        <span class="eHeure" id="eHeure" data-i18n="enreg.heure_direct">direct</span>
       </div>
       <div class="eLigne">
-        <span class="eGroupe" role="group" aria-label="Vitesse de lecture"><button type="button" class="bt" id="eV1" aria-pressed="true">×1</button><button type="button" class="bt" id="eV4" aria-pressed="false">×4</button><button type="button" class="bt" id="eV16" aria-pressed="false">×16</button></span>
-        <span class="eGroupe" role="group" aria-label="Fenêtre de l’enregistreur"><button type="button" class="bt" id="eF48" aria-pressed="true">48 h (pas fin)</button><button type="button" class="bt" id="eF30" aria-pressed="false">30 j (1 h)</button></span>
-        <span class="eGroupe" role="group" aria-label="Évolution : comparer à"><button type="button" class="bt" id="eEvo" aria-pressed="true" title="Afficher les badges d’évolution sur le graphe">badges ✚ ✖ ▲ ▼</button><button type="button" class="bt" id="eCpas" aria-pressed="true" hidden>relevé précédent</button><button type="button" class="bt" id="eC24h" aria-pressed="true">24 h</button><button type="button" class="bt" id="eC7j" aria-pressed="false">7 j</button><button type="button" class="bt" id="eCdate" aria-pressed="false">date</button><input type="datetime-local" id="eDate" aria-label="Comparer au relevé le plus proche de cette date" hidden></span>
+        <span class="eGroupe" role="group" aria-label="Vitesse de lecture" data-i18n-attr="aria-label:enreg.vitesse"><button type="button" class="bt" id="eV1" aria-pressed="true">×1</button><button type="button" class="bt" id="eV4" aria-pressed="false">×4</button><button type="button" class="bt" id="eV16" aria-pressed="false">×16</button></span>
+        <span class="eGroupe" role="group" aria-label="Fenêtre de l’enregistreur" data-i18n-attr="aria-label:enreg.fenetre"><button type="button" class="bt" id="eF48" aria-pressed="true" data-i18n="enreg.f48">48 h (pas fin)</button><button type="button" class="bt" id="eF30" aria-pressed="false" data-i18n="enreg.f30">30 j (1 h)</button></span>
+        <span class="eGroupe" role="group" aria-label="Évolution : comparer à" data-i18n-attr="aria-label:evo.aria"><button type="button" class="bt" id="eEvo" aria-pressed="true" data-i18n-attr="title:evo.badges.t" title="Afficher les badges d’évolution sur le graphe">badges ✚ ✖ ▲ ▼</button><button type="button" class="bt" id="eCpas" aria-pressed="true" hidden data-i18n="evo.precedent">relevé précédent</button><button type="button" class="bt" id="eC24h" aria-pressed="true" data-i18n="evo.24h">24 h</button><button type="button" class="bt" id="eC7j" aria-pressed="false" data-i18n="evo.7j">7 j</button><button type="button" class="bt" id="eCdate" aria-pressed="false" data-i18n="evo.date">date</button><input type="datetime-local" id="eDate" data-i18n-attr="aria-label:evo.date.aria" aria-label="Comparer au relevé le plus proche de cette date" hidden></span>
         <span class="pComp" id="pComp"></span>
       </div>
       <span id="eAnnonce" class="horsVue" aria-live="polite"></span>
     </div>
-    <div class="pBarre" id="pBarre" role="group" aria-label="Compteurs du paysage" hidden></div>
+    <div class="pBarre" id="pBarre" role="group" aria-label="Compteurs du paysage" data-i18n-attr="aria-label:compteurs.aria" hidden></div>
   </div>
-  <div class="note">Lecture seule · chaque relation porte sa preuve (observée ou rapportée), sa source et sa date · aucune relation déduite.</div>
+  <div class="note" data-i18n="pied">Lecture seule · chaque relation porte sa preuve (observée ou rapportée), sa source et sa date · aucune relation déduite.</div>
 </div></div></div>
 <script>
 (function(){
@@ -259,6 +259,12 @@
   var q=new URLSearchParams(location.search), DEMO=!!q.get('demo'), EMB=!!q.get('embed');
   if(EMB) document.body.classList.add('emb');
   if(DEMO) document.body.classList.add('demoOn');
+  // traduction (#4344) : /shared/i18n.js chargé comme le menu commun (sans balise <script src>), catalogue lu AVANT le premier rendu ;
+  // sans i18n.js (ou sans réponse sous 3 s), la page reste en français.
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):(v?String(fr).replace(/\{(\w+)\}/g,function(m,x){return Object.prototype.hasOwnProperty.call(v,x)?String(v[x]):m;}):fr);};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
+  var I18N_PRET=new Promise(function(ok){try{var si=document.createElement('script');si.src='/shared/i18n.js';si.onload=si.onerror=function(){ok();};document.head.appendChild(si);setTimeout(ok,3000);}catch(e){ok();}})
+    .then(function(){return window.sbxI18n?window.sbxI18n.charger("datascope"):null;}).catch(function(){return null;});
   // menu latéral commun : hors ?embed=1 et hors démonstration (règle Aurora), chargé sans balise <script src>
   if(!EMB&&!DEMO){try{var sc=document.createElement('script');sc.src='/shared/sidebar.js';document.head.appendChild(sc);}catch(e){}}
   // repères partagés avec la page Actor (fichier du paquet, même origine), chargés de la même façon
@@ -279,12 +285,12 @@
   function s(tag,at,parent){var n=document.createElementNS(NS,tag);for(var k in at)n.setAttribute(k,at[k]);if(parent)parent.appendChild(n);return n;}
   function vider(n){while(n.firstChild)n.removeChild(n.firstChild);}
   function fmtDate(v){if(typeof v!=='string'||!v)return '—';var d=new Date(v);if(isNaN(d.getTime()))return '—';
-    return d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+    return d.toLocaleString(LOCALE(),{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
   function nombre(v){return typeof v==='number'&&isFinite(v)?String(v).replace(/\B(?=(\d{3})+(?!\d))/g,' '):'—';}
   function court(t,n){t=String(t==null?'':t);return t.length>n?t.slice(0,n-1)+'…':t;}
-  function etatFr(e){return ETAT_FR[e]||'inconnu';}
+  function etatFr(e){return ETAT_FR[e]||ETAT_FR.unknown;}
   function pasEtat(e){return h('span',{'class':'pas '+(e==='ok'?'ok':e==='inaccessible'?'ko':'inc'),text:etatFr(e)});}
-  function pasPreuve(t){return h('span',{'class':'pas '+(t==='observed'?'obs':t==='reported'?'rap':'inc'),text:t==='observed'?'observée':t==='reported'?'rapportée':'preuve inconnue'});}
+  function pasPreuve(t){return h('span',{'class':'pas '+(t==='observed'?'obs':t==='reported'?'rap':'inc'),text:t==='observed'?T("preuve.observed","observée"):t==='reported'?T("preuve.reported","rapportée"):T("preuve.inconnue","preuve inconnue")});}
   function sourceDe(sm){return SOURCE_DU_MODULE[sm]||sm||'';}
   function cleArete(a){return a.src+'|'+a.type+'|'+a.dst;}
   function idValide(id){if(typeof id!=='string')return false;if(RE_ID.test(id)||RE_PID.test(id))return true;var p=id.split('|');return p.length===3&&RE_ID.test(p[0])&&/^[A-Z_]{1,32}$/.test(p[1])&&RE_ID.test(p[2]);}
@@ -348,27 +354,27 @@
     el('demo').hidden=!DEMO;el('session').hidden=DEMO||!etat.refus;
     var ov=etat.overview&&etat.overview.disponible!==false?etat.overview:null,a=el('actif');
     a.className='actif';
-    if(!ov){a.textContent=etat.refus?'—':'AUCUN RELEVÉ';a.classList.add(etat.refus?'hors':'att');a.title=etat.overview&&etat.overview.motif?String(etat.overview.motif):'État des sources du dernier relevé';}
-    else if(ov.perime){a.textContent='DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?';a.classList.add('att');a.title='Dernier relevé vérifié le '+fmtDate(ov.verifie_le||ov.genere_le);}
-    else if(!ov.complet){a.textContent='RELEVÉ PARTIEL';a.classList.add('att');a.title='Une source au moins n’est pas à jour : ses entités sont affichées « inconnu ».';}
-    else{a.textContent='SOURCES À JOUR';a.title='Toutes les sources du dernier relevé sont à jour.';}
-    el('heure').textContent=ov?'relevé du '+fmtDate(ov.genere_le):'relevé —';
-    var en=ov&&ov.entites||{},T=[['device','Appareils'],['interface','Interfaces'],['network','Zones'],['ip','Adresses IP'],['service','Services']],tu=el('tuiles');vider(tu);
-    T.forEach(function(t){tu.appendChild(h('div',{'class':'tuile',title:'Entités de type « '+TYPE_FR[t[0]]+' » dans la base DataScope (dernier relevé).'},[h('div',{'class':'v',text:ov?nombre(en[t[0]]||0):'—'}),h('div',{'class':'l',text:t[1]})]));});
-    tu.appendChild(h('div',{'class':'tuile',title:'Relations stockées, chacune avec sa preuve et sa source.'},[h('div',{'class':'v',text:ov?nombre(ov.relations):'—'}),h('div',{'class':'l',text:'Relations'})]));
+    if(!ov){a.textContent=etat.refus?'—':T("actif.aucun","AUCUN RELEVÉ");a.classList.add(etat.refus?'hors':'att');a.title=etat.overview&&etat.overview.motif?String(etat.overview.motif):T("actif.t2","État des sources du dernier relevé");}
+    else if(ov.perime){a.textContent=T("actif.perime","DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?");a.classList.add('att');a.title=T("actif.perime.t","Dernier relevé vérifié le {date}",{date:fmtDate(ov.verifie_le||ov.genere_le)});}
+    else if(!ov.complet){a.textContent=T("actif.partiel","RELEVÉ PARTIEL");a.classList.add('att');a.title=T("actif.partiel.t","Une source au moins n’est pas à jour : ses entités sont affichées « inconnu ».");}
+    else{a.textContent=T("actif.ok","SOURCES À JOUR");a.title=T("actif.ok.t","Toutes les sources du dernier relevé sont à jour.");}
+    el('heure').textContent=ov?T("heure.releve","relevé du {date}",{date:fmtDate(ov.genere_le)}):T("heure.aucun","relevé —");
+    var en=ov&&ov.entites||{},TU=[['device',T("tuile.device","Appareils")],['interface',T("tuile.interface","Interfaces")],['network',T("tuile.network","Zones")],['ip',T("tuile.ip","Adresses IP")],['service',T("tuile.service","Services")]],tu=el('tuiles');vider(tu);
+    TU.forEach(function(t){tu.appendChild(h('div',{'class':'tuile',title:T("tuile.entites.t","Entités de type « {type} » dans la base DataScope (dernier relevé).",{type:TYPE_FR[t[0]]})},[h('div',{'class':'v',text:ov?nombre(en[t[0]]||0):'—'}),h('div',{'class':'l',text:t[1]})]));});
+    tu.appendChild(h('div',{'class':'tuile',title:T("tuile.relations.t","Relations stockées, chacune avec sa preuve et sa source.")},[h('div',{'class':'v',text:ov?nombre(ov.relations):'—'}),h('div',{'class':'l',text:T("tuile.relations","Relations")})]));
     rendreSources();rendreTopo();
   }
   function rendreSources(){
     var box=el('sources');vider(box);var l=etat.sources;
-    if(!l){box.appendChild(h('div',{'class':'vide',text:etat.refus?'— (session requise)':'—'}));return;}
-    if(!l.length){box.appendChild(h('div',{'class':'vide',text:'Aucune source relevée.'}));return;}
+    if(!l){box.appendChild(h('div',{'class':'vide',text:etat.refus?T("sources.session","— (session requise)"):'—'}));return;}
+    if(!l.length){box.appendChild(h('div',{'class':'vide',text:T("sources.aucune","Aucune source relevée.")}));return;}
     l.forEach(function(x){var id='src-'+String(x.source).replace(/[^a-z0-9_-]/gi,'');
       if(x.source==='paysage'){   // relevé des populations : aucune entité de topologie à masquer, donc pas de case
-        box.appendChild(h('div',{'class':'src'},[h('span',{'class':'mono',text:x.source}),h('span',{text:''}),pasEtat(x.etat),h('div',{'class':'m',text:(x.motif?x.motif+' · ':'')+'vu le '+fmtDate(x.vu_le)})]));return;}
+        box.appendChild(h('div',{'class':'src'},[h('span',{'class':'mono',text:x.source}),h('span',{text:''}),pasEtat(x.etat),h('div',{'class':'m',text:(x.motif?x.motif+' · ':'')+T("sources.vu","vu le {date}",{date:fmtDate(x.vu_le)})})]));return;}
       var cb=h('input',{type:'checkbox',id:id});cb.checked=masquees.indexOf(x.source)<0;
       cb.addEventListener('change',function(){var i=masquees.indexOf(x.source);if(cb.checked&&i>=0)masquees.splice(i,1);else if(!cb.checked&&i<0)masquees.push(x.source);ecrireStock(CLE_MASQ,masquees);rendreTopo();marquerSelection();});
       box.appendChild(h('div',{'class':'src'},[h('label',{'for':id},[cb,h('span',{'class':'mono',text:x.source})]),h('span',{text:''}),pasEtat(x.etat),
-        h('div',{'class':'m',text:(x.motif?x.motif+' · ':'')+'vu le '+fmtDate(x.vu_le)})]));});
+        h('div',{'class':'m',text:(x.motif?x.motif+' · ':'')+T("sources.vu","vu le {date}",{date:fmtDate(x.vu_le)})})]));});
   }
 
   // <disposition-bulles> — fonctions pures, sans DOM ni hasard : mêmes entrées (dans n'importe quel ordre) ⇒ mêmes positions.
@@ -381,7 +387,7 @@
   // IP affichée d'un appareil (texte brut, écrit en textContent) : attribut ip, sinon nœuds ip reliés, sinon renvoi
   function ipAffichee(d,A,N,horsVue){var v=d&&d.attributes&&d.attributes.ip;if(typeof v==='string'&&v)return v;
     var ips=A.filter(function(a){return a.type==='BELONGS_TO'&&a.dst===d.id&&N[a.src]&&N[a.src].type==='ip';}).map(function(a){return N[a.src].label||a.src;});
-    if(ips.length)return ips.join(', ');return horsVue>0?'IP dans l\u2019inspecteur':'IP \u2014';}
+    if(ips.length)return ips.join(', ');return horsVue>0?T("ip.inspecteur","IP dans l\u2019inspecteur"):'IP \u2014';}
   function parLabel(a,b){var x=String(a.label||a.id),y=String(b.label||b.id);return x<y?-1:x>y?1:parId(a,b);}
   function cleTri(a){return a.src+'|'+a.type+'|'+a.dst;}
   // rayon d'une bulle selon son type et son degré (nombre de relations) : [base, pente, plafond]
@@ -461,34 +467,34 @@
     var N=etat.noeuds,liste=Object.keys(N).map(function(k){return N[k];}).filter(visible);
     var L=disposerBulles(liste,Object.keys(etat.aretes).map(function(k){return etat.aretes[k];}));
     if(!L)return null;
-    var sv=s('svg',{'class':'graphe bulles',viewBox:L.vb.join(' '),role:'group','aria-label':'Graphe des entités : box au centre, interfaces en anneau, appareils en grappes autour de leur interface, zones à l’extérieur'},box);
-    L.enveloppes.forEach(function(e){s('circle',{'class':'env',cx:e.x,cy:e.y,r:e.r},sv);var t=s('text',{'class':'envt',x:e.x,y:e.y-e.r-6,'text-anchor':'middle'},sv);t.textContent='Appareils sans interface connue';});
+    var sv=s('svg',{'class':'graphe bulles',viewBox:L.vb.join(' '),role:'group','aria-label':T("bulles.aria","Graphe des entités : box au centre, interfaces en anneau, appareils en grappes autour de leur interface, zones à l’extérieur")},box);
+    L.enveloppes.forEach(function(e){s('circle',{'class':'env',cx:e.x,cy:e.y,r:e.r},sv);var t=s('text',{'class':'envt',x:e.x,y:e.y-e.r-6,'text-anchor':'middle'},sv);t.textContent=T("sans_interface","Appareils sans interface connue");});
     var gl=s('g',{'class':'liens'},sv);
     L.liens.forEach(function(a){
       var p=L.pos[a.src],q=L.pos[a.dst],k=cleArete(a),src=N[a.src],dst=N[a.dst],inc=sourceEtat(a.source_module)!=='ok';
       // hors tabulation : au clavier, une relation s'atteint par la liste des relations de l'inspecteur
-      var gr=s('g',{'class':'ar'+(inc?' inc':''),tabindex:'-1','data-cle':k,'data-src':a.src,'data-dst':a.dst,'aria-label':'Relation '+(REL_FR[a.type]||a.type)+' : '+(src.label||src.id)+' → '+(dst.label||dst.id)},gl);
-      var ti=s('title',{},gr);ti.textContent=(REL_FR[a.type]||a.type)+' · preuve '+(a.evidence_type||'?')+' · '+(a.source_module||'?')+' · '+fmtDate(a.last_seen);
+      var gr=s('g',{'class':'ar'+(inc?' inc':''),tabindex:'-1','data-cle':k,'data-src':a.src,'data-dst':a.dst,'aria-label':T("relation.aria","Relation {rel} : {de} → {vers}",{rel:REL_FR[a.type]||a.type,de:src.label||src.id,vers:dst.label||dst.id})},gl);
+      var ti=s('title',{},gr);ti.textContent=T("relation.titre","{rel} · preuve {preuve} · {module} · {date}",{rel:REL_FR[a.type]||a.type,preuve:a.evidence_type||'?',module:a.source_module||'?',date:fmtDate(a.last_seen)});
       s('line',{'class':'v',x1:p.x,y1:p.y,x2:q.x,y2:q.y},gr);s('line',{'class':'z',x1:p.x,y1:p.y,x2:q.x,y2:q.y},gr);
       activer(gr,k);
     });
     L.plus.forEach(function(p){var g=s('g',{'class':'plus','data-n':p.n},sv);var ti=s('title',{},g);
-      ti.textContent=p.n+' appareil'+(p.n>1?'s':'')+' de plus sur cette interface, non dessiné'+(p.n>1?'s':'')+' (les '+MAX_PAR_IF+' vus le plus récemment le sont).';
+      ti.textContent=p.n>1?T("bulles.plus.n","{n} appareils de plus sur cette interface, non dessinés (les {max} vus le plus récemment le sont).",{n:p.n,max:MAX_PAR_IF}):T("bulles.plus.1","{n} appareil de plus sur cette interface, non dessiné (les {max} vus le plus récemment le sont).",{n:p.n,max:MAX_PAR_IF});
       s('circle',{cx:p.x,cy:p.y,r:p.r},g);var t=s('text',{x:p.x,y:p.y,'text-anchor':'middle','dominant-baseline':'central'},g);t.textContent='+'+p.n;});
     // grandes bulles d'abord, petites par-dessus : chaque appareil reste cliquable
     Object.keys(L.pos).sort(function(a,b){return L.pos[b].r-L.pos[a].r||(a<b?-1:1);}).forEach(function(id){bulle(sv,N[id],L.pos[id]);});
     var lg=el('legende');vider(lg);lg.hidden=false;
     ['node','interface','network','device','service'].forEach(function(t){lg.appendChild(h('span',{},[h('i',{style:'background:'+COUL[t]}),TYPE_FR[t]]));});
-    lg.appendChild(h('span',{},[h('i',{'class':'gris'}),'source non à jour : état inconnu']));
-    var notes=['Taille d’une bulle = nombre de ses relations. Appareils en grappe autour de leur interface (ordre des identifiants), '+MAX_PAR_IF+' au plus par interface : les plus récemment vus. Adresses IP dans l’inspecteur.'];
-    if(!L.nIf&&L.nDev)notes.push('Aucune interface relevée : appareils affichés sans rattachement.');
+    lg.appendChild(h('span',{},[h('i',{'class':'gris'}),T("legende.inconnu","source non à jour : état inconnu")]));
+    var notes=[T("bulles.note","Taille d’une bulle = nombre de ses relations. Appareils en grappe autour de leur interface (ordre des identifiants), {max} au plus par interface : les plus récemment vus. Adresses IP dans l’inspecteur.",{max:MAX_PAR_IF})];
+    if(!L.nIf&&L.nDev)notes.push(T("note.sans_interface","Aucune interface relevée : appareils affichés sans rattachement."));
     return notes;
   }
   function bulle(sv,n,p){
     var inc=n.etat_source!=='ok',petit=(n.type==='device'||n.type==='ip')&&p.r<SEUIL_LIBELLE;
     var g=s('g',{'class':'nd b-'+n.type+(inc?' inc':'')+(petit?' petit':'')+(p.gene?' gene':''),tabindex:'0',role:'button','data-id':n.id,
-      'aria-label':TYPE_FR[n.type]+' '+(n.label||n.id)+(inc?' · inconnu (source non à jour)':'')},sv);
-    var ti=s('title',{},g);ti.textContent=TYPE_FR[n.type]+' · '+(n.label||n.id)+' · '+n.id+(inc?' · source '+etatFr(n.etat_source)+' : état inconnu':'');
+      'aria-label':TYPE_FR[n.type]+' '+(n.label||n.id)+(inc?T("noeud.inconnu.aria"," · inconnu (source non à jour)"):'')},sv);
+    var ti=s('title',{},g);ti.textContent=TYPE_FR[n.type]+' · '+(n.label||n.id)+' · '+n.id+(inc?T("noeud.inconnu.titre"," · source {etat} : état inconnu",{etat:etatFr(n.etat_source)}):'');
     s('circle',{'class':'anneau',cx:p.x,cy:p.y,r:p.r+5},g);
     s('circle',{'class':'b',cx:p.x,cy:p.y,r:p.r,fill:inc?'#6f84a8':COUL[n.type]||COUL.ip},g);
     s('circle',{'class':'prise',cx:p.x,cy:p.y,r:Math.max(p.r,10),'data-r':p.r,'data-libre':p.libre},g);
@@ -531,7 +537,7 @@
     ordre.forEach(function(k){
       var g=groupes[k];if(k===''&&!g.length)return;
       var garde=g.slice(0,MAX_PAR_IF),reste=g.length-garde.length,debut=y;
-      if(k==='')plus.push({x:X.ifc,y:y+4,t:'Appareils sans interface connue',cls:'col'});
+      if(k==='')plus.push({x:X.ifc,y:y+4,t:T("sans_interface","Appareils sans interface connue"),cls:'col'});
       if(k==='')y+=ROW;
       // interface et zone alignées sur leur premier appareil : lisibles sans défiler une longue liste
       // sous-groupes : rattachés directement à l'interface d'abord (aucune zone fantôme), puis par zone (ordre alphabétique)
@@ -542,7 +548,7 @@
         var zid=zn.id+'@'+(k||'-'),z0=y;avec[zn.id].forEach(function(e){pos[e.d.id]={x:X.dev,y:y};aretes.push({a:e.z,zone:zid});y+=ROW;});
         zones.push({id:zn.id,cle:zid,x:X.zone,y:z0});
         if(k)groupements.push({de:k,vers:zid});});
-      if(reste>0){plus.push({x:X.dev,y:y,t:'+ '+reste+' appareil'+(reste>1?'s':'')+' non affiché'+(reste>1?'s':'')+' (les '+MAX_PAR_IF+' vus le plus récemment sont montrés)',cls:'plus'});y+=ROW;}
+      if(reste>0){plus.push({x:X.dev,y:y,t:reste>1?T("arbre.plus.n","+ {n} appareils non affichés (les {max} vus le plus récemment sont montrés)",{n:reste,max:MAX_PAR_IF}):T("arbre.plus.1","+ {n} appareil non affiché (les {max} vus le plus récemment sont montrés)",{n:reste,max:MAX_PAR_IF}),cls:'plus'});y+=ROW;}
       if(k){if(y===debut)y+=ROW;pos[k]={x:X.ifc,y:debut};var r=A.filter(function(a){return a.src===k&&a.dst===box.id;})[0];if(r)aretes.push({a:r});}
       y+=10;
     });
@@ -556,8 +562,8 @@
   function bord(n,cote,p){if(n.type==='device')return {x:p.x+(cote==='g'?0:12),y:p.y};return {x:p.x+(cote==='g'?0:LARG[n.type]),y:p.y};}
   function noeudSvg(sv,n,p,cle){
     var inc=n.etat_source!=='ok',g=s('g',{'class':'nd t-'+n.type+(inc?' inc':''),tabindex:'0',role:'button','data-id':n.id,'data-cle':cle||n.id,
-      'aria-label':TYPE_FR[n.type]+' '+(n.label||n.id)+(inc?' (état inconnu : source non à jour)':'')},sv);
-    var ti=s('title',{},g);ti.textContent=TYPE_FR[n.type]+' · '+n.id+(inc?' · source '+etatFr(n.etat_source)+' : état inconnu':'');
+      'aria-label':TYPE_FR[n.type]+' '+(n.label||n.id)+(inc?T("arbre.inconnu.aria"," (état inconnu : source non à jour)"):'')},sv);
+    var ti=s('title',{},g);ti.textContent=TYPE_FR[n.type]+' · '+n.id+(inc?T("noeud.inconnu.titre"," · source {etat} : état inconnu",{etat:etatFr(n.etat_source)}):'');
     var t;
     if(n.type==='device'){s('circle',{cx:p.x+6,cy:p.y,r:6},g);t=s('text',{x:p.x+18,y:p.y+4},g);t.textContent=court(n.label||n.id,inc?24:34)+(inc?' · inconnu':'');}
     else{s('rect',{x:p.x,y:p.y-10,width:LARG[n.type],height:20,rx:6},g);t=s('text',{x:p.x+8,y:p.y+4},g);t.textContent=court(n.label||n.id,inc?9:(n.type==='node'?18:19))+(inc?' · inconnu':'');}
@@ -568,17 +574,17 @@
   function rendreArbre(box){
     var L=dispositionArbre();
     if(!L)return null;
-    var W=900,sv=s('svg',{'class':'graphe arbre',viewBox:'0 0 '+W+' '+L.H,width:W,height:L.H,role:'group','aria-label':'Topologie en arbre : box, interfaces, zones et appareils'});
-    [['BOX',L.X.box],['INTERFACES',L.X.ifc],['ZONES',L.X.zone],['APPAREILS',L.X.dev]].forEach(function(c){var t=s('text',{x:c[1],y:18,'class':'col'},sv);t.textContent=c[0];});
+    var W=900,sv=s('svg',{'class':'graphe arbre',viewBox:'0 0 '+W+' '+L.H,width:W,height:L.H,role:'group','aria-label':T("arbre.aria","Topologie en arbre : box, interfaces, zones et appareils")});
+    [[T("arbre.col.box","BOX"),L.X.box],[T("arbre.col.interfaces","INTERFACES"),L.X.ifc],[T("arbre.col.zones","ZONES"),L.X.zone],[T("arbre.col.appareils","APPAREILS"),L.X.dev]].forEach(function(c){var t=s('text',{x:c[1],y:18,'class':'col'},sv);t.textContent=c[0];});
     var N=etat.noeuds,zpos={};L.zones.forEach(function(z){zpos[z.cle]=z;});
     // regroupement d'affichage interface → zone : pas une relation du modèle (aucune arête cliquable)
-    L.groupements.forEach(function(r){var a=bord(N[r.de],'d',L.pos[r.de]),z=zpos[r.vers];var p=s('path',{'class':'grp',d:courbe(a,{x:z.x,y:z.y})},sv);var ti=s('title',{},p);ti.textContent='Regroupement d’affichage : appareils de cette zone vus sur cette interface (pas une relation stockée).';});
+    L.groupements.forEach(function(r){var a=bord(N[r.de],'d',L.pos[r.de]),z=zpos[r.vers];var p=s('path',{'class':'grp',d:courbe(a,{x:z.x,y:z.y})},sv);var ti=s('title',{},p);ti.textContent=T("arbre.groupement","Regroupement d’affichage : appareils de cette zone vus sur cette interface (pas une relation stockée).");});
     L.aretes.forEach(function(t){
       var a=t.a,src=N[a.src],dst=N[a.dst],ps=L.pos[a.src],pd=t.zone?zpos[t.zone]:L.pos[a.dst];if(!ps||!pd)return;
       var droiteA=bord(dst,'d',pd),gaucheS=bord(src,'g',ps),d;
       if(src.type==='service')d='M'+(ps.x+20)+','+(ps.y-10)+' L'+(pd.x+20)+','+(pd.y+10);else d=courbe(droiteA,gaucheS);
-      var k=cleArete(a),inc=sourceEtat(a.source_module)!=='ok',gr=s('g',{'class':'ar'+(inc?' inc':''),tabindex:'0',role:'button','data-cle':k,'data-src':a.src,'data-dst':a.dst,'aria-label':'Relation '+(REL_FR[a.type]||a.type)+' : '+(src.label||src.id)+' → '+(dst.label||dst.id)},sv);
-      var ti=s('title',{},gr);ti.textContent=(REL_FR[a.type]||a.type)+' · preuve '+(a.evidence_type||'?')+' · '+(a.source_module||'?')+' · '+fmtDate(a.last_seen);
+      var k=cleArete(a),inc=sourceEtat(a.source_module)!=='ok',gr=s('g',{'class':'ar'+(inc?' inc':''),tabindex:'0',role:'button','data-cle':k,'data-src':a.src,'data-dst':a.dst,'aria-label':T("relation.aria","Relation {rel} : {de} → {vers}",{rel:REL_FR[a.type]||a.type,de:src.label||src.id,vers:dst.label||dst.id})},sv);
+      var ti=s('title',{},gr);ti.textContent=T("relation.titre","{rel} · preuve {preuve} · {module} · {date}",{rel:REL_FR[a.type]||a.type,preuve:a.evidence_type||'?',module:a.source_module||'?',date:fmtDate(a.last_seen)});
       s('path',{'class':'v',d:d},gr);s('path',{'class':'z',d:d},gr);
       function choisir(){selectionner(k,{ouvrir:true});}
       gr.addEventListener('click',choisir);gr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choisir();}});
@@ -588,8 +594,8 @@
     L.plus.forEach(function(p){var t=s('text',{x:p.x,y:p.y+4,'class':p.cls},sv);t.textContent=p.t;});
     box.appendChild(sv);el('legende').hidden=true;
     var notes=[];
-    if(!L.ifs.length&&L.nDev)notes.push('Aucune interface relevée : appareils affichés sans rattachement.');
-    notes.push('Appareils groupés par interface, du plus récemment vu au plus ancien ; '+MAX_PAR_IF+' au plus par interface. Adresses IP dans l\u2019inspecteur.');
+    if(!L.ifs.length&&L.nDev)notes.push(T("note.sans_interface","Aucune interface relevée : appareils affichés sans rattachement."));
+    notes.push(T("arbre.note","Appareils groupés par interface, du plus récemment vu au plus ancien ; {max} au plus par interface. Adresses IP dans l\u2019inspecteur.",{max:MAX_PAR_IF}));
     return notes;
   }
   function sourceEtat(sm){var src=sourceDe(sm),l=etat.sources||[];for(var i=0;i<l.length;i++)if(l[i].source===src)return l[i].etat;return 'unknown';}
@@ -599,17 +605,17 @@
     document.querySelector('.corps').classList.toggle('vuePaysage',pg);document.querySelector('.topoPan').classList.toggle('vuePaysage',pg);document.querySelector('.topoPan').classList.toggle('vueCarte',vue==='carte');el('btSources').hidden=pg;el('tuiles').hidden=pg;
     // état des sources de topologie : sans rapport avec le relevé des populations, daté dans la ligne de titre
     el('actif').hidden=pg;el('heure').hidden=pg;
-    el('topoNote').textContent=vue==='carte'?'origine estimée, fiche au clic':pg?'populations relevées par le WAF, fiche au clic':'relations relevées, preuve au clic';
+    el('topoNote').textContent=vue==='carte'?T("topo.note.carte","origine estimée, fiche au clic"):pg?T("topo.note.paysage","populations relevées par le WAF, fiche au clic"):T("topo.note","relations relevées, preuve au clic");
     el('legende').hidden=true;
     if(pg){rendreVuePaysage(box);marquerSelection();rendreListe();return;}
     horsPaysage();quitterCarte();vider(box);bas.textContent='';
     if(!selection.id&&el('insp').getAttribute('data-cle'))inspecter();   // la synthèse du paysage ne reste pas sous une autre vue
     var g=etat.graphe;
-    if(!g){box.appendChild(h('div',{'class':'vide',text:etat.refus?'— (session requise : la topologie demande une session d\u2019administration)':'— (API DataScope injoignable)'}));return;}
-    if(g.disponible===false){box.appendChild(h('div',{'class':'vide',text:'Aucun graphe : '+(g.motif||'relevé indisponible')+'.'}));return;}
+    if(!g){box.appendChild(h('div',{'class':'vide',text:etat.refus?T("topo.session","— (session requise : la topologie demande une session d\u2019administration)"):T("topo.injoignable","— (API DataScope injoignable)")}));return;}
+    if(g.disponible===false){box.appendChild(h('div',{'class':'vide',text:T("topo.aucun","Aucun graphe : {motif}.",{motif:g.motif||T("topo.indisponible","relevé indisponible")})}));return;}
     var notes=vue==='arbre'?rendreArbre(box):rendreBulles(box);
-    if(!notes){box.appendChild(h('div',{'class':'vide',text:'Aucune box dans le relevé (source réseau masquée ou absente).'}));return;}
-    if(g.tronque)notes.unshift('Graphe tronqué par l\u2019API (500 nœuds, 1 500 arêtes au plus : box, interfaces, zones et services d\u2019abord, puis '+MAX_PAR_IF+' appareils par interface, les plus récemment vus par le NAC, au jour près).');
+    if(!notes){box.appendChild(h('div',{'class':'vide',text:T("topo.sans_box","Aucune box dans le relevé (source réseau masquée ou absente).")}));return;}
+    if(g.tronque)notes.unshift(T("topo.tronque","Graphe tronqué par l\u2019API (500 nœuds, 1 500 arêtes au plus : box, interfaces, zones et services d\u2019abord, puis {max} appareils par interface, les plus récemment vus par le NAC, au jour près).",{max:MAX_PAR_IF}));
     bas.textContent=notes.join(' ');
     echelle();marquerSelection();rendreListe();
   }
@@ -648,19 +654,19 @@
     var ctx=contexteListe(A),sel=null;
     if(!ctx){
       var ifs=Object.keys(N).map(function(k){return N[k];}).filter(function(n){return n.type==='interface'&&visible(n);}).sort(parLabel);
-      box.appendChild(h('h4',{text:'Interfaces ('+ifs.length+') : toucher pour lister leurs appareils'}));
+      box.appendChild(h('h4',{text:T("liste.interfaces","Interfaces ({n}) : toucher pour lister leurs appareils",{n:ifs.length})}));
       ifs.forEach(function(i){var nb=A.filter(function(a){return a.type==='CONNECTS_TO'&&a.dst===i.id&&N[a.src].type==='device'&&visible(N[a.src]);}).length;
-        ligne(i.id,i.label||i.id,nb+' appareil'+(nb>1?'s':'')+' · '+(i.etat_source==='ok'?'à jour':'inconnu'));});
+        ligne(i.id,i.label||i.id,(nb>1?T("liste.appareils.n","{n} appareils",{n:nb}):T("liste.appareils.1","{n} appareil",{n:nb}))+' · '+(i.etat_source==='ok'?ETAT_FR.ok:ETAT_FR.unknown));});
       return;
     }
     var vus={},devs=A.filter(function(a){return ctx.type==='interface'?a.type==='CONNECTS_TO'&&a.dst===ctx.id:a.type==='BELONGS_TO'&&a.dst===ctx.id;})
       .map(function(a){return N[a.src];}).filter(function(d){if(!d||d.type!=='device'||!visible(d)||vus[d.id])return false;vus[d.id]=1;return true;}).sort(parLastSeen);
-    var tous=h('button',{type:'button','class':'bt',text:'Toutes les interfaces'});tous.addEventListener('click',function(){selectionner(null);});
-    box.appendChild(h('h4',{},['Appareils de '+(TYPE_FR[ctx.type]||ctx.type)+' '+(ctx.label||ctx.id)+' ('+devs.length+')',tous]));
-    if(!devs.length)box.appendChild(h('div',{'class':'vide',text:'Aucun appareil.'}));
+    var tous=h('button',{type:'button','class':'bt',text:T("liste.toutes","Toutes les interfaces")});tous.addEventListener('click',function(){selectionner(null);});
+    box.appendChild(h('h4',{},[T("liste.appareils_de","Appareils de {type} {nom} ({n})",{type:TYPE_FR[ctx.type]||ctx.type,nom:ctx.label||ctx.id,n:devs.length}),tous]));
+    if(!devs.length)box.appendChild(h('div',{'class':'vide',text:T("liste.aucun","Aucun appareil.")}));
     devs.forEach(function(d){
       var hv=etat.graphe&&typeof etat.graphe.ip_hors_vue==='number'?etat.graphe.ip_hors_vue:0;
-      var b=ligne(d.id,d.label||d.id,ipAffichee(d,A,N,hv)+' · '+(d.etat_source==='ok'?'à jour':'inconnu')+' · vu le '+(vuNac(d)||fmtDate(d.last_seen)));
+      var b=ligne(d.id,d.label||d.id,ipAffichee(d,A,N,hv)+' · '+(d.etat_source==='ok'?ETAT_FR.ok:ETAT_FR.unknown)+' · '+T("sources.vu","vu le {date}",{date:vuNac(d)||fmtDate(d.last_seen)}));
       if(d.id===selection.id)sel=b;});
     if(focus&&sel)sel.focus();
   }
@@ -682,45 +688,45 @@
     // même nœud (ou même synthèse), nouveau relevé ou repères arrivés : parties dépliées et focus retrouvés après la réécriture
     var garde=(pid||syn)&&vieille.split('|')[0]===(id||'synthese')?etatFiche(box):null,sy=el('panInsp').scrollTop;
     box.setAttribute('data-cle',cle);vider(box);
-    ty.textContent=syn?'synthèse':selection.type?TYPE_FR[selection.type]||selection.type:'';
+    ty.textContent=syn?T("insp.synthese","synthèse"):selection.type?TYPE_FR[selection.type]||selection.type:'';
     if(syn){rendreSynthese(syn.instantane,syn.difference);if(garde){retrouverFiche(box,garde);el('panInsp').scrollTop=sy;}return;}
-    if(!id){box.appendChild(h('div',{'class':'vide',text:'Choisir un élément de la topologie.'}));return;}
+    if(!id){box.appendChild(h('div',{'class':'vide',text:T("insp.vide","Choisir un élément de la topologie.")}));return;}
     if(pid){inspecterPaysage(box,id);if(garde){retrouverFiche(box,garde);el('panInsp').scrollTop=sy;}return;}
     if(selection.type==='arete'){inspecterArete(box,id,mon);return;}
     var n=etat.noeuds[id];
     box.appendChild(h('div',{'class':'mono',text:id}));
-    if(!n)box.appendChild(h('div',{'class':'note',text:'Absent du dernier relevé affiché (disparu, masqué ou hors de la coupe du graphe).'}));
-    var attente=h('div',{'class':'vide',text:'Chargement du contexte…'});box.appendChild(attente);
+    if(!n)box.appendChild(h('div',{'class':'note',text:T("insp.absent","Absent du dernier relevé affiché (disparu, masqué ou hors de la coupe du graphe).")}));
+    var attente=h('div',{'class':'vide',text:T("insp.chargement","Chargement du contexte…")});box.appendChild(attente);
     contexte(id).then(function(r){
       if(mon!==jetonInsp)return;box.removeChild(attente);
-      if(r.refus||!r.ok){box.appendChild(props(n?[['Type',TYPE_FR[n.type]||n.type],['Libellé',n.label||'—'],['État',n.etat_source==='ok'?'à jour':'inconnu']]:[]));
-        box.appendChild(h('div',{'class':'vide',text:r.refus?'— Contexte : session requise.':'— Contexte indisponible.'}));return;}
-      var c=r.j||{},e=c.entity||{},at=e.attributes||{},ok=e.etat_source==='ok',l=[['Type',TYPE_FR[e.type]||e.type||'—'],['Libellé',e.label||'—'],['Source',(e.source_module||'—')+' · '+etatFr(e.etat_source)],['État',ok?'à jour':'inconnu (source non à jour)'],['Vu la 1re fois',fmtDate(e.first_seen)],['Vu la dernière fois',fmtDate(e.last_seen)]];
-      Object.keys(at).sort().forEach(function(k){var v=at[k];if(k==='overall'&&!ok)v='inconnu';if(typeof v==='boolean')v=v?'oui':'non';if(v!==null&&typeof v==='object')v=JSON.stringify(v);l.push([k,v==null||v===''?'—':v,true]);});
+      if(r.refus||!r.ok){box.appendChild(props(n?[[T("prop.type","Type"),TYPE_FR[n.type]||n.type],[T("prop.libelle","Libellé"),n.label||'—'],[T("prop.etat","État"),n.etat_source==='ok'?ETAT_FR.ok:ETAT_FR.unknown]]:[]));
+        box.appendChild(h('div',{'class':'vide',text:r.refus?T("insp.ctx_session","— Contexte : session requise."):T("insp.ctx_indispo","— Contexte indisponible.")}));return;}
+      var c=r.j||{},e=c.entity||{},at=e.attributes||{},ok=e.etat_source==='ok',l=[[T("prop.type","Type"),TYPE_FR[e.type]||e.type||'—'],[T("prop.libelle","Libellé"),e.label||'—'],[T("prop.source","Source"),(e.source_module||'—')+' · '+etatFr(e.etat_source)],[T("prop.etat","État"),ok?ETAT_FR.ok:T("prop.etat_inconnu","inconnu (source non à jour)")],[T("prop.vu_1re","Vu la 1re fois"),fmtDate(e.first_seen)],[T("prop.vu_derniere","Vu la dernière fois"),fmtDate(e.last_seen)]];
+      Object.keys(at).sort().forEach(function(k){var v=at[k];if(k==='overall'&&!ok)v=ETAT_FR.unknown;if(typeof v==='boolean')v=v?T("oui","oui"):T("non","non");if(v!==null&&typeof v==='object')v=JSON.stringify(v);l.push([k,v==null||v===''?'—':v,true]);});
       box.appendChild(props(l));
       var rels=Array.isArray(c.relationships)?c.relationships:[];
-      box.appendChild(h('h4',{text:'Relations ('+rels.length+(c.summary&&c.summary.tronque?', liste tronquée':'')+')'}));
-      if(!rels.length)box.appendChild(h('div',{'class':'vide',text:'Aucune relation.'}));
+      box.appendChild(h('h4',{text:(c.summary&&c.summary.tronque?T("insp.relations_tronque","Relations ({n}, liste tronquée)",{n:rels.length}):T("insp.relations","Relations ({n})",{n:rels.length}))}));
+      if(!rels.length)box.appendChild(h('div',{'class':'vide',text:T("insp.aucune_relation","Aucune relation.")}));
       rels.forEach(function(a){var autre=a.src===id?a.dst:a.src,sens=a.src===id?'→':'←';
         box.appendChild(h('div',{'class':'rel'},[h('div',{'class':'h'},[h('b',{text:(REL_FR[a.type]||a.type)+' '+sens}),lienEntite(autre),pasPreuve(a.evidence_type)]),
-          h('div',{'class':'j',text:a.justification||'— (justification absente)'}),
-          h('div',{'class':'d',text:'source '+(a.source_module||'—')+' · '+etatFr(sourceEtat(a.source_module))+' · vu le '+fmtDate(a.last_seen)+' · confiance '+(typeof a.confidence==='number'?a.confidence:'—')})]));});
+          h('div',{'class':'j',text:a.justification||T("insp.justif_absente","— (justification absente)")}),
+          h('div',{'class':'d',text:T("insp.rel_detail","source {module} · {etat} · vu le {date} · confiance {confiance}",{module:a.source_module||'—',etat:etatFr(sourceEtat(a.source_module)),date:fmtDate(a.last_seen),confiance:typeof a.confidence==='number'?a.confidence:'—'})})]));});
       var pv=Array.isArray(c.source_provenance)?c.source_provenance:[];
-      if(pv.length){box.appendChild(h('h4',{text:'Provenance'}));pv.forEach(function(p){box.appendChild(h('div',{'class':'rel'},[h('div',{'class':'h'},[h('span',{'class':'mono',text:p.source_module+' → '+p.source}),pasEtat(p.etat_source)])]));});}
+      if(pv.length){box.appendChild(h('h4',{text:T("insp.provenance","Provenance")}));pv.forEach(function(p){box.appendChild(h('div',{'class':'rel'},[h('div',{'class':'h'},[h('span',{'class':'mono',text:p.source_module+' → '+p.source}),pasEtat(p.etat_source)])]));});}
       var acts=(Array.isArray(c.available_actions)?c.available_actions:[]).filter(function(x){return x&&typeof x.href==='string'&&/^\/[A-Za-z0-9._~\/-]*$/.test(x.href)&&x.href.indexOf('//')<0;});
-      if(acts.length){box.appendChild(h('h4',{text:'Actions'}));box.appendChild(h('div',{'class':'actions'},acts.map(function(x){return h('a',{href:x.href,target:'_top',text:x.libelle||x.href});})));}
-      if(c.motifs)box.appendChild(h('div',{'class':'note',text:'Événements récents et historique : '+(c.motifs.recent_events||'—')+'.'}));
+      if(acts.length){box.appendChild(h('h4',{text:T("insp.actions","Actions")}));box.appendChild(h('div',{'class':'actions'},acts.map(function(x){return h('a',{href:x.href,target:'_top',text:x.libelle||x.href});})));}
+      if(c.motifs)box.appendChild(h('div',{'class':'note',text:T("insp.evenements","Événements récents et historique : {motif}.",{motif:c.motifs.recent_events||'—'})}));
     });
   }
   function inspecterArete(box,k,mon){
     var a=etat.aretes[k],p=k.split('|');
     box.appendChild(h('div',{'class':'h'},[lienEntite(p[0]),' '+(REL_FR[p[1]]||p[1])+' ',lienEntite(p[2])]));
-    if(!a){box.appendChild(h('div',{'class':'note',text:'Relation absente du dernier relevé affiché.'}));return;}
-    box.appendChild(props([['Relation',a.type],['Preuve',a.evidence_type==='observed'?'observée':a.evidence_type==='reported'?'rapportée':'inconnue'],['Source',(a.source_module||'—')+' · '+etatFr(sourceEtat(a.source_module))],['Confiance',typeof a.confidence==='number'?a.confidence:'—'],['Vue la dernière fois',fmtDate(a.last_seen)]]));
-    var j=h('div',{'class':'rel'},[h('div',{'class':'j',text:'Chargement de la justification…'})]);box.appendChild(h('h4',{text:'Justification'}));box.appendChild(j);
-    contexte(p[0]).then(function(r){if(mon!==jetonInsp)return;var txt='— (justification non disponible : '+(r.refus?'session requise':'contexte indisponible')+')';
-      if(r.ok){var rels=r.j&&Array.isArray(r.j.relationships)?r.j.relationships:[],m=rels.filter(function(x){return x.src===p[0]&&x.type===p[1]&&x.dst===p[2];})[0];txt=m&&m.justification?m.justification:'— (justification absente du contexte)';
-        if(m&&m.first_seen)j.appendChild(h('div',{'class':'d',text:'vue la 1re fois le '+fmtDate(m.first_seen)}));}
+    if(!a){box.appendChild(h('div',{'class':'note',text:T("arete.absente","Relation absente du dernier relevé affiché.")}));return;}
+    box.appendChild(props([[T("prop.relation","Relation"),a.type],[T("prop.preuve","Preuve"),a.evidence_type==='observed'?T("preuve.observed","observée"):a.evidence_type==='reported'?T("preuve.reported","rapportée"):T("preuve.inconnue2","inconnue")],[T("prop.source","Source"),(a.source_module||'—')+' · '+etatFr(sourceEtat(a.source_module))],[T("prop.confiance","Confiance"),typeof a.confidence==='number'?a.confidence:'—'],[T("prop.vue_derniere","Vue la dernière fois"),fmtDate(a.last_seen)]]));
+    var j=h('div',{'class':'rel'},[h('div',{'class':'j',text:T("arete.chargement","Chargement de la justification…")})]);box.appendChild(h('h4',{text:T("arete.justification","Justification")}));box.appendChild(j);
+    contexte(p[0]).then(function(r){if(mon!==jetonInsp)return;var txt=r.refus?T("arete.justif_session","— (justification non disponible : session requise)"):T("arete.justif_indispo","— (justification non disponible : contexte indisponible)");
+      if(r.ok){var rels=r.j&&Array.isArray(r.j.relationships)?r.j.relationships:[],m=rels.filter(function(x){return x.src===p[0]&&x.type===p[1]&&x.dst===p[2];})[0];txt=m&&m.justification?m.justification:T("arete.justif_absente","— (justification absente du contexte)");
+        if(m&&m.first_seen)j.appendChild(h('div',{'class':'d',text:T("arete.vue_1re","vue la 1re fois le {date}",{date:fmtDate(m.first_seen)})}));}
       j.firstChild.textContent=txt;});
   }
 
@@ -828,8 +834,8 @@
   function nomPaysage(n){
     var l=texteSur(n.libelle)||n.id;
     if(n.type==='population')return window.SbxReperes?SbxReperes.nomCarte(n.famille,[l]):l;
-    if(n.type==='campagne')return 'campagne '+l;
-    if(n.type==='classe_reseau')return 'autres réseaux : '+repereClasse(n.classe)[1];
+    if(n.type==='campagne')return T("pnom.campagne","campagne {nom}",{nom:l});
+    if(n.type==='classe_reseau')return T("pnom.classe","autres réseaux : {classe}",{classe:repereClasse(n.classe)[1]});
     return l;
   }
   // libellé sous la forme (nom court), puis une seconde ligne : le texte de l'emoji que porte le nœud
@@ -838,22 +844,22 @@
   function sousPaysage(n){
     if(n.type==='population')return (metr(n).rotation===true?texteRepere(repereRotation())+' · ':'')+repereFamille(n.famille)[1];
     if(n.type==='reseau_source')return repereClasse(n.classe)[1];
-    if(n.type==='classe_reseau')return 'repliés';
-    if(n.type==='campagne')return 'campagne';
-    if(n.type==='infra')return 'repliée';
+    if(n.type==='classe_reseau')return T("psous.classe","repliés");
+    if(n.type==='campagne')return T("psous.campagne","campagne");
+    if(n.type==='infra')return T("psous.infra","repliée");
     return '';
   }
   // description complète : infobulle (survol, focus) et aria-label
   function descPaysage(n){
     var m=metr(n),l=[TYPE_FR[n.type]+' · '+nomPaysage(n)];
-    if(n.type==='population'){l.push('famille '+texteRepere(repereFamille(n.famille)));
-      if(m.rotation===true)l.push(texteRepere(repereRotation())+' : adresses pressées, vues une à trois fois');
-      l.push(nombre(m.adresses)+' adresses · '+nombre(m.reseaux)+' réseaux · '+nombre(m.bans)+' bannies'+(partBannie(n)!==null?' (part bannie '+pct(partBannie(n))+')':''));}
+    if(n.type==='population'){l.push(T("pdesc.famille","famille {famille}",{famille:texteRepere(repereFamille(n.famille))}));
+      if(m.rotation===true)l.push(T("pdesc.rotation","{rotation} : adresses pressées, vues une à trois fois",{rotation:texteRepere(repereRotation())}));
+      l.push(T("pdesc.metriques","{adresses} adresses · {reseaux} réseaux · {bans} bannies",{adresses:nombre(m.adresses),reseaux:nombre(m.reseaux),bans:nombre(m.bans)})+(partBannie(n)!==null?T("pdesc.part"," (part bannie {pct})",{pct:pct(partBannie(n))}):''));}
     else if(n.type==='reseau_source')l.push(n.id.slice(4)?'AS'+n.id.slice(4)+' · '+texteRepere(repereClasse(n.classe)):texteRepere(repereClasse(n.classe)));
-    else if(n.type==='pays')l.push((window.SbxReperes?SbxReperes.drapeau(n.libelle)+' ':'')+'pays d’origine (code '+texteSur(n.libelle)+')');
-    else if(n.type==='autres'||n.type==='classe_reseau')l.push(n.type==='autres'?'éléments repliés au-delà des plafonds d’affichage':'réseaux d’une population au-delà des huit plus gros');
-    else if(n.type==='cible'&&n.id.indexOf('cible:compte:')===0)l.push('compte visé, masqué par le WAF');
-    else if(n.type==='infra')l.push('infrastructure repliée : ses services sont dans la vue Bulles');
+    else if(n.type==='pays')l.push((window.SbxReperes?SbxReperes.drapeau(n.libelle)+' ':'')+T("pdesc.pays","pays d’origine (code {code})",{code:texteSur(n.libelle)}));
+    else if(n.type==='autres'||n.type==='classe_reseau')l.push(n.type==='autres'?T("pdesc.autres","éléments repliés au-delà des plafonds d’affichage"):T("pdesc.classe","réseaux d’une population au-delà des huit plus gros"));
+    else if(n.type==='cible'&&n.id.indexOf('cible:compte:')===0)l.push(T("pdesc.compte","compte visé, masqué par le WAF"));
+    else if(n.type==='infra')l.push(T("pdesc.infra","infrastructure repliée : ses services sont dans la vue Bulles"));
     return l;
   }
 
@@ -968,7 +974,7 @@
     if(typeof cible!=='number'||!isFinite(cible)||!r.length)return null;
     return r[indexProche(r,cible)];
   }
-  function dureeTexte(s){var m=Math.round(s/60);return m<120?Math.max(1,m)+' min':m<720&&m%60?Math.floor(m/60)+' h '+(m%60<10?'0':'')+m%60:s<72*3600?Math.round(s/3600)+' h':Math.round(s/86400)+' j';}
+  function dureeTexte(s){var m=Math.round(s/60);return m<120?Math.max(1,m)+' min':m<720&&m%60?Math.floor(m/60)+' h '+(m%60<10?'0':'')+m%60:s<72*3600?Math.round(s/3600)+' h':T("duree.j","{n} j",{n:Math.round(s/86400)});}
   // </enregistreur-purs>
 
   // <difference-paysage> — même règle que secubox_datascope/difference.py (parité testée). Sert au pas de lecture : la différence
@@ -1003,8 +1009,12 @@
     var cle=ref.ts+'|'+i.ts;
     return {ref:ref,cle:cle,raison:evo.echecs[cle]?'echec':Enregistreur.enCours()?'arret':'lecture'};
   }
-  var RAISONS={date:'choisir une date',histo:'historique en lecture…',histo_echec:'historique indisponible',sans_24h:'aucun relevé d’au moins 12 h plus ancien',sans_7j:'aucun relevé d’au moins 3,5 jours plus ancien',
-    sans_date:'aucun relevé enregistré avant celui-ci',echec:'comparaison non lue (relevé retiré, illisible ou API injoignable)',arret:'calculée à l’arrêt de la lecture',lecture:'comparaison en lecture…'};
+  var RAISONS={};
+  function traduireRaisons(){RAISONS.date=T("raison.date","choisir une date");RAISONS.histo=T("raison.histo","historique en lecture…");RAISONS.histo_echec=T("raison.histo_echec","historique indisponible");
+    RAISONS.sans_24h=T("raison.sans_24h","aucun relevé d’au moins 12 h plus ancien");RAISONS.sans_7j=T("raison.sans_7j","aucun relevé d’au moins 3,5 jours plus ancien");
+    RAISONS.sans_date=T("raison.sans_date","aucun relevé enregistré avant celui-ci");RAISONS.echec=T("raison.echec","comparaison non lue (relevé retiré, illisible ou API injoignable)");
+    RAISONS.arret=T("raison.arret","calculée à l’arrêt de la lecture");RAISONS.lecture=T("raison.lecture","comparaison en lecture…");}
+  traduireRaisons();
   function decorerDiff(d,ref,i){
     var x={};Object.keys(d).forEach(function(k){x[k]=d[k];});
     x.reference_ts=ref?ref.ts:'enregistree';x.reference_epoch=ref?ref.epoch:null;x.reference_partiel=!!ref&&ref.partiel===true;x.ecart_s=ref?pNombre(i.epoch)-ref.epoch:null;return x;
@@ -1048,16 +1058,16 @@
   function texteRaison(a){
     var d=a&&a.difference;
     if(a&&a.raison)return RAISONS[a.raison];
-    if(d&&d.sans_precedent)return d.sans_precedent==='premier'?'premier relevé enregistré : rien à comparer':'relevé précédent illisible';
-    return a&&!a.direct?'différence enregistrée illisible':'elle demande un relevé lisible d’au moins 12 h plus ancien';
+    if(d&&d.sans_precedent)return d.sans_precedent==='premier'?T("raison.premier","premier relevé enregistré : rien à comparer"):T("raison.precedent_illisible","relevé précédent illisible");
+    return a&&!a.direct?T("raison.diff_illisible","différence enregistrée illisible"):T("raison.demande_12h","elle demande un relevé lisible d’au moins 12 h plus ancien");
   }
   function rendreComparaison(){
     var a=affichePaysage(),mode=modeComparaison(),d=a&&a.difference,t;
     [['eCpas','pas'],['eC24h','24h'],['eC7j','7j'],['eCdate','date']].forEach(function(x){el(x[0]).setAttribute('aria-pressed',mode===x[1]?'true':'false');});
     el('eCpas').hidden=!paysage.rejoue;el('eDate').hidden=mode!=='date';el('eEvo').setAttribute('aria-pressed',evo.badges?'true':'false');
     if(mode==='date'&&evo.date!==null&&document.activeElement!==el('eDate')){var j=new Date(evo.date*1000);el('eDate').value=new Date(j.getTime()-j.getTimezoneOffset()*60000).toISOString().slice(0,16);}
-    if(d&&!d.sans_precedent)t='comparé au relevé '+(typeof d.reference_epoch==='number'?'de '+heureReleve(d.reference_epoch)+(typeof d.ecart_s==='number'?', '+dureeTexte(d.ecart_s)+' plus tôt':''):'enregistré juste avant')+(d.reference_partiel?' (partiel : la comparaison peut se tromper)':'');
-    else t='pas de comparaison : '+(a?texteRaison(a):'—');
+    if(d&&!d.sans_precedent)t=(typeof d.reference_epoch==='number'?(typeof d.ecart_s==='number'?T("comp.de_ecart","comparé au relevé de {heure}, {duree} plus tôt",{heure:heureReleve(d.reference_epoch),duree:dureeTexte(d.ecart_s)}):T("comp.de","comparé au relevé de {heure}",{heure:heureReleve(d.reference_epoch)})):T("comp.juste_avant","comparé au relevé enregistré juste avant"))+(d.reference_partiel?T("comp.partiel"," (partiel : la comparaison peut se tromper)"):'');
+    else t=T("comp.aucune","pas de comparaison : {raison}",{raison:a?texteRaison(a):'—'});
     if(el('pComp').textContent!==t)el('pComp').textContent=t;
   }
 
@@ -1083,17 +1093,17 @@
   // --- rendu ---
   function ageReleve(){var r=paysage.rep;if(!r||typeof r.age_s!=='number')return null;return DEMO?r.age_s:r.age_s+(Date.now()-paysage.lu)/1000;}
   function heureReleve(epoch){if(typeof epoch!=='number'||!isFinite(epoch))return '—';var d=new Date(epoch*1000);if(isNaN(d.getTime()))return '—';
-    return heureCourte(epoch)+(d.toDateString()===new Date().toDateString()?'':' le '+dateCourte(epoch));}
+    return d.toDateString()===new Date().toDateString()?heureCourte(epoch):T("heure.le","{heure} le {date}",{heure:heureCourte(epoch),date:dateCourte(epoch)});}
   // état publié par le collecteur pour le relevé des populations : motif de panne, ou '' (à jour, ou état inconnu)
-  function pannePaysage(){var l=etat.sources||[];for(var i=0;i<l.length;i++)if(l[i]&&l[i].source==='paysage')return l[i].etat==='ok'?'':texteSur(l[i].motif)||'motif inconnu';return '';}
+  function pannePaysage(){var l=etat.sources||[];for(var i=0;i<l.length;i++)if(l[i]&&l[i].source==='paysage')return l[i].etat==='ok'?'':texteSur(l[i].motif)||T("motif.inconnu","motif inconnu");return '';}
   function rendreEtatPaysage(instantane,age){
     var box=el('pEtat'),c=instantane.compteurs&&typeof instantane.compteurs==='object'?instantane.compteurs:{};
-    var pastilles=[h('b',{text:'relevé de '+heureReleve(instantane.epoch)})];
-    if(instantane.partiel)pastilles.push(h('span',{'class':'pas att',title:'La source a signalé un relevé incomplet : des chiffres peuvent manquer.',text:'partiel'}));
-    if(age!==null&&age>P_PERIME_S)pastilles.push(h('span',{'class':'pas att',title:'La source est refaite toutes les 30 minutes : ce relevé est trop ancien.',text:'périmé · plus de 2 h'}));
-    if(paysage.echec)pastilles.push(h('span',{'class':'pas ko',text:'dernière lecture échouée'}));
-    var panne=pannePaysage();if(panne)pastilles.push(h('span',{'class':'pas ko',title:'Le collecteur DataScope ne peut pas enregistrer le relevé actuel des populations : le dernier instantané reste affiché.',text:'relevé inaccessible : '+panne}));
-    pastilles.push(h('span',{text:nombre(c.populations)+' populations, dont '+nombre(c.rotation)+' en rotation · '+nombre(c.cibles)+' cibles · '+nombre(c.cves)+' CVE'}));
+    var pastilles=[h('b',{text:T("petat.releve","relevé de {heure}",{heure:heureReleve(instantane.epoch)})})];
+    if(instantane.partiel)pastilles.push(h('span',{'class':'pas att',title:T("petat.partiel.t","La source a signalé un relevé incomplet : des chiffres peuvent manquer."),text:T("petat.partiel","partiel")}));
+    if(age!==null&&age>P_PERIME_S)pastilles.push(h('span',{'class':'pas att',title:T("petat.perime.t","La source est refaite toutes les 30 minutes : ce relevé est trop ancien."),text:T("petat.perime","périmé · plus de 2 h")}));
+    if(paysage.echec)pastilles.push(h('span',{'class':'pas ko',text:T("petat.echec","dernière lecture échouée")}));
+    var panne=pannePaysage();if(panne)pastilles.push(h('span',{'class':'pas ko',title:T("petat.panne.t","Le collecteur DataScope ne peut pas enregistrer le relevé actuel des populations : le dernier instantané reste affiché."),text:T("petat.panne","relevé inaccessible : {motif}",{motif:panne})}));
+    pastilles.push(h('span',{text:T("petat.compteurs","{populations} populations, dont {rotation} en rotation · {cibles} cibles · {cves} CVE",{populations:nombre(c.populations),rotation:nombre(c.rotation),cibles:nombre(c.cibles),cves:nombre(c.cves)})}));
     var cle=pastilles.map(function(n){return n.textContent;}).join('|');
     if(box.getAttribute('data-cle')!==cle){vider(box);pastilles.forEach(function(n){box.appendChild(n);});box.setAttribute('data-cle',cle);}
     // pendant une relecture, seul l'enregistreur annonce (au plus toutes les 2,5 s)
@@ -1104,11 +1114,11 @@
     var a=affichePaysage();
     if(!a){
       quitterCarte();vider(box);paysage.cle='';horsPaysage();el('topoBas').textContent='';if(!selection.id&&el('insp').getAttribute('data-cle'))inspecter();
-      box.appendChild(h('div',{'class':'vide',text:paysage.refus?'— (session requise : le paysage demande une session d’administration)'
-        :!paysage.rep&&!paysage.echec?'Lecture du relevé des populations…'
-        :paysage.echec?'relevé des populations indisponible (API DataScope injoignable ou instantané illisible)'
-        :pannePaysage()?'relevé des populations inaccessible : '+pannePaysage()
-        :'relevé des populations indisponible : aucun instantané enregistré pour le moment'}));
+      box.appendChild(h('div',{'class':'vide',text:paysage.refus?T("paysage.session","— (session requise : le paysage demande une session d’administration)")
+        :!paysage.rep&&!paysage.echec?T("paysage.lecture","Lecture du relevé des populations…")
+        :paysage.echec?T("paysage.echec","relevé des populations indisponible (API DataScope injoignable ou instantané illisible)")
+        :pannePaysage()?T("paysage.panne","relevé des populations inaccessible : {motif}",{motif:pannePaysage()})
+        :T("paysage.vide","relevé des populations indisponible : aucun instantané enregistré pour le moment")}));
       return;
     }
     rendreEtatPaysage(a.instantane,a.direct?ageReleve():null);
@@ -1136,15 +1146,15 @@
     var L=disposerPaysage(liste.concat(F.noeuds),paysage.aretes.concat(F.aretes),pMasques,larg);paysage.pos=L.pos;
     rendreLegendePaysage(liste);
     if(tenu&&!Object.keys(L.pos).length){box.setAttribute('tabindex','-1');box.focus({preventScroll:true});}   // rien à dessiner : le cadre tient le focus
-    if(!liste.length){box.appendChild(h('div',{'class':'vide',text:'Aucune population dans ce relevé.'}));return [];}
-    if(!Object.keys(L.pos).length){box.appendChild(h('div',{'class':'vide',text:'Tous les types sont masqués : cocher un type dans la légende.'}));return [];}
-    var sv=s('svg',{'class':'graphe paysage',viewBox:'0 0 '+L.W+' '+L.H,role:'group','aria-label':'Paysage des menaces : réseaux sources à gauche, populations et campagnes au centre, cibles et CVE à droite'+(L.colonnes[3].t?', infrastructure à l’extrême droite':'')},box);
+    if(!liste.length){box.appendChild(h('div',{'class':'vide',text:T("paysage.aucune","Aucune population dans ce relevé.")}));return [];}
+    if(!Object.keys(L.pos).length){box.appendChild(h('div',{'class':'vide',text:T("paysage.tous_masques","Tous les types sont masqués : cocher un type dans la légende.")}));return [];}
+    var sv=s('svg',{'class':'graphe paysage',viewBox:'0 0 '+L.W+' '+L.H,role:'group','aria-label':T("paysage.aria","Paysage des menaces : réseaux sources à gauche, populations et campagnes au centre, cibles et CVE à droite")+(L.colonnes[3].t?T("paysage.aria_infra",", infrastructure à l’extrême droite"):'')},box);
     sv.style.width=L.W+'px';
     L.colonnes.forEach(function(c){if(!c.t)return;var t=s('text',{'class':'col',x:c.x,y:18,'text-anchor':'middle'},sv);t.textContent=c.t;});
     var gl=s('g',{'class':'liens'},sv);
     L.liens.forEach(function(a){
       var g=s('g',{'class':'ar l-'+a.type+(fant[a.de]||fant[a.vers]?' fant':''),'data-src':a.de,'data-dst':a.vers},gl),ti=s('title',{},g);
-      ti.textContent=nomPaysage(N[a.de])+' — '+P_REL_FR[a.type][0]+' — '+nomPaysage(N[a.vers])+(a.type==='SOURCE_DE'?' · '+nombre(a.poids)+' adresses':a.type==='ORIGINE'?' · '+nombre(a.poids)+' %':'');
+      ti.textContent=nomPaysage(N[a.de])+' — '+P_REL_FR[a.type][0]+' — '+nomPaysage(N[a.vers])+(a.type==='SOURCE_DE'?T("parete.adresses"," · {n} adresses",{n:nombre(a.poids)}):a.type==='ORIGINE'?' · '+nombre(a.poids)+' %':'');
       s('path',{'class':'v',d:traitPaysage(L.pos[a.de],L.pos[a.vers]),'stroke-width':a.e},g);
     });
     Object.keys(L.pos).sort(function(a,b){var p=L.pos[a],q=L.pos[b];return p.c-q.c||p.y-q.y||p.x-q.x;}).forEach(function(id){noeudPaysage(sv,N[id],L.pos[id],L,B[id]||[],!!fant[id]);});
@@ -1157,11 +1167,11 @@
       if(!nf){sv.setAttribute('tabindex','-1');nf=sv;}
       try{nf.focus({preventScroll:true});}catch(e){}}
     animerPaysage(sv,L,avant,ms);
-    var notes=['Épaisseur d’un trait = volume (adresses pour un réseau). Survol ou focus : nom complet ; clic : fiche ; second clic, Entrée ou Échap : désélectionner. Le graphe défile dans son cadre.'];
-    notes.push('Anneau vert d’une population = part bannie de ses adresses ; pas d’anneau : part non mesurée.');
-    if(Object.keys(B).length)notes.push('Badges d’évolution : ✚ apparu, ✖ disparu (fantôme grisé), ▲ en hausse, ▼ en baisse (écart de plus de 20 % et de plus de 10).');
-    if(F.reste)notes.push(F.reste+' nœuds disparus de plus, non dessinés.');
-    if(pMasques.indexOf('pays')>=0)notes.push('Pays repliés : à cocher dans la légende.');
+    var notes=[T("paysage.note.trait","Épaisseur d’un trait = volume (adresses pour un réseau). Survol ou focus : nom complet ; clic : fiche ; second clic, Entrée ou Échap : désélectionner. Le graphe défile dans son cadre.")];
+    notes.push(T("paysage.note.anneau","Anneau vert d’une population = part bannie de ses adresses ; pas d’anneau : part non mesurée."));
+    if(Object.keys(B).length)notes.push(T("paysage.note.badges","Badges d’évolution : ✚ apparu, ✖ disparu (fantôme grisé), ▲ en hausse, ▼ en baisse (écart de plus de 20 % et de plus de 10)."));
+    if(F.reste)notes.push(T("paysage.note.reste","{n} nœuds disparus de plus, non dessinés.",{n:F.reste}));
+    if(pMasques.indexOf('pays')>=0)notes.push(T("paysage.note.pays","Pays repliés : à cocher dans la légende."));
     marquerSelection();
     return notes;
   }
@@ -1190,7 +1200,7 @@
   }
   function noeudPaysage(sv,n,p,L,badges,fantome){
     if(fantome)badges=[{t:'✖ disparu',c:'b-disp'}];
-    var desc=(fantome?['✖ disparu · '+TYPE_FR[n.type]+' · '+nomPaysage(n),'absent du relevé affiché'+(n.derive?'':', présent dans le relevé de comparaison')]:descPaysage(n).concat(badges.map(function(b){return b.t+(b.d?' : '+b.d:'');}))),
+    var desc=(fantome?[T("badge.disparu","✖ disparu")+' · '+TYPE_FR[n.type]+' · '+nomPaysage(n),n.derive?T("fantome.absent","absent du relevé affiché"):T("fantome.absent_present","absent du relevé affiché, présent dans le relevé de comparaison")]:descPaysage(n).concat(badges.map(function(b){return b.t+(b.d?' : '+b.d:'');}))),
       g=s('g',{'class':'nd p-'+n.type+(fantome?' fantome':''),tabindex:'0',role:'button','data-id':n.id,'aria-label':desc.join(' · ')},sv);
     s('circle',{'class':'prise',cx:p.x,cy:p.y+4,r:22},g);
     var dy=formePaysage(g,fantome?{id:n.id,type:n.type,libelle:n.libelle,famille:n.famille,classe:n.classe}:n,p.x,p.y),sous=n.derive?'':sousPaysage(n);
@@ -1207,8 +1217,8 @@
   function badgesPaysage(d){
     var b=Object.create(null);if(!d||d.sans_precedent)return b;
     function P(id,t,c,det){if(typeof id!=='string'||!RE_PID.test(id))return;var l=b[id]=b[id]||[],x=l.filter(function(y){return y.t===t;})[0];if(x){if(det)x.d+=', '+det;}else l.push({t:t,c:c,d:det||''});}
-    listeDiff(d,'apparus').forEach(function(i){P(i,'✚ apparu','b-app');});listeDiff(d,'disparus').forEach(function(i){P(i,'✖ disparu','b-disp');});
-    [['hausses','▲ en hausse','b-haus'],['baisses','▼ en baisse','b-bais']].forEach(function(k){listeDiff(d,k[0]).forEach(function(x){if(x)P(x.id,k[1],k[2],x.metrique+' '+x.de+' → '+x.a);});});
+    listeDiff(d,'apparus').forEach(function(i){P(i,T("badge.apparu","✚ apparu"),'b-app');});listeDiff(d,'disparus').forEach(function(i){P(i,T("badge.disparu","✖ disparu"),'b-disp');});
+    [['hausses',T("badge.hausse","▲ en hausse"),'b-haus'],['baisses',T("badge.baisse","▼ en baisse"),'b-bais']].forEach(function(k){listeDiff(d,k[0]).forEach(function(x){if(x)P(x.id,k[1],k[2],x.metrique+' '+x.de+' → '+x.a);});});
     return b;
   }
   // nœuds disparus, en fantômes grisés : repris du relevé de comparaison s'il est en mémoire, sinon déduits du seul identifiant
@@ -1288,7 +1298,7 @@
   function rendreLegendePaysage(liste){
     var box=el('pLegende'),foc=document.activeElement&&box.contains(document.activeElement)?document.activeElement.id:null;vider(box);box.hidden=false;
     var compte={};liste.forEach(function(n){compte[n.type]=(compte[n.type]||0)+1;});
-    var fs=h('fieldset',{},[h('legend',{text:'Types affichés'})]);
+    var fs=h('fieldset',{},[h('legend',{text:T("legende.types","Types affichés")})]);
     P_TYPES.forEach(function(t){if(!compte[t])return;var cb=h('input',{type:'checkbox',id:'pt-'+t});cb.checked=pMasques.indexOf(t)<0;
       cb.addEventListener('change',function(){var i=pMasques.indexOf(t);if(cb.checked&&i>=0)pMasques.splice(i,1);else if(!cb.checked&&i<0)pMasques.push(t);pMasques.sort();ecrireStock(CLE_PTYPES,pMasques);rendreTopo();});
       fs.appendChild(h('label',{'for':'pt-'+t,'class':cb.checked?'':'off',title:P_NOM_LONG[t]},[cb,iconePaysage(t),h('span',{text:P_NOM[t]+' '+(compte[t]||0)})]));});
@@ -1307,7 +1317,7 @@
       c.appendChild(pc);
     }
     notes.forEach(function(t){c.appendChild(h('div',{text:t}));});
-    el('pAideT').textContent='Repères et lecture du graphe'+(nb?' · '+nb+' repères':'')+(pMasques.length?' · '+pMasques.length+' type'+(pMasques.length>1?'s':'')+' replié'+(pMasques.length>1?'s':''):'');
+    el('pAideT').textContent=T("aide.titre","Repères et lecture du graphe")+(nb?T("aide.reperes"," · {n} repères",{n:nb}):'')+(pMasques.length?(pMasques.length>1?T("aide.replies.n"," · {n} types repliés",{n:pMasques.length}):T("aide.replies.1"," · {n} type replié",{n:pMasques.length})):'');
   }
 
   // --- fiche (inspecteur) : formes compactes, le secondaire replié ---
@@ -1339,17 +1349,17 @@
     var m=max||aretes.reduce(function(t,a){return Math.max(t,pNombre(a.poids));},1);
     var l=aretes.map(function(a){return partPaysage(lienPaysage(paysage.noeuds[a[autre]]),nombre(a.poids)+unite,pNombre(a.poids)*100/m);});
     l.slice(0,vus||6).forEach(function(n){box.appendChild(n);});
-    if(l.length>(vus||6))box.appendChild(replie(titre,'+ '+(l.length-(vus||6))+' autres',l.slice(vus||6)));
+    if(l.length>(vus||6))box.appendChild(replie(titre,T("fiche.autres","+ {n} autres",{n:l.length-(vus||6)}),l.slice(vus||6)));
   }
   function jetons(box,titre,aretes,autre){
     if(!aretes.length)return;box.appendChild(h('h4',{text:titre+' ('+aretes.length+')'}));
     var l=aretes.map(function(a){return lienPaysage(paysage.noeuds[a[autre]]);});
     box.appendChild(h('div',{'class':'fJetons'},l.slice(0,8)));
-    if(l.length>8)box.appendChild(replie(titre,'+ '+(l.length-8)+' autres',[h('div',{'class':'fJetons'},l.slice(8))]));
+    if(l.length>8)box.appendChild(replie(titre,T("fiche.autres","+ {n} autres",{n:l.length-8}),[h('div',{'class':'fJetons'},l.slice(8))]));
   }
   function classesEmpilees(box,classes){
     var l=Object.keys(classes).map(function(c){return [c,borne100(classes[c])];}).filter(function(x){return x[1]>0;}).sort(function(a,b){return b[1]-a[1]||(a[0]<b[0]?-1:1);});
-    box.appendChild(h('h4',{text:'Classes de réseau'}));
+    box.appendChild(h('h4',{text:T("fiche.classes","Classes de réseau")}));
     if(!l.length){box.appendChild(h('div',{'class':'vide',text:'—'}));return;}
     var barre=h('div',{'class':'empile',role:'img','aria-label':l.map(function(x){return repereClasse(x[0])[1]+' '+pct(x[1]);}).join(', ')}),parts=h('div',{'class':'fParts'});
     l.forEach(function(x){var coul=propre(P_COUL_CLASSE,x[0],P_COUL_CLASSE.inconnu),i=h('i',{title:repereClasse(x[0])[1]+' '+pct(x[1])}),k=h('i');i.style.flex=x[1]+' 1 0';i.style.background=coul;k.style.background=coul;barre.appendChild(i);
@@ -1361,7 +1371,7 @@
   var P_PERIODES={'24h':{s:86400,tol:7200,avant:'24 h plus tôt',tolT:'± 2 h'},'7j':{s:7*86400,tol:21600,avant:'7 j plus tôt',tolT:'± 6 h'}};
   // formateurs gardés : en créer un par barre (toLocaleString) coûtait plus que tout le reste d'un pas de lecture
   var P_FORMATS={};
-  function formatDate(cle,o,e){var d=new Date(e*1000);if(isNaN(d.getTime()))return '—';return (P_FORMATS[cle]=P_FORMATS[cle]||new Intl.DateTimeFormat('fr-FR',o)).format(d);}
+  function formatDate(cle,o,e){var d=new Date(e*1000);if(isNaN(d.getTime()))return '—';return (P_FORMATS[cle]=P_FORMATS[cle]||new Intl.DateTimeFormat(LOCALE(),o)).format(d);}
   function dateCourte(e,jour){return jour?formatDate('j',{weekday:'short',day:'2-digit',month:'2-digit'},e):formatDate('d',{day:'2-digit',month:'2-digit'},e);}
   function heureCourte(e){return formatDate('h',{hour:'2-digit',minute:'2-digit'},e);}
   // 24 heures d'horloge ou 7 jours locaux (changement d'heure compris) ; la dernière case est en cours
@@ -1389,9 +1399,9 @@
   }
   function texteCase(c,periode,unite){
     var t=periode==='7j'?dateCourte(c.de,true):dateCourte(c.de)+' '+heureCourte(c.de)+'–'+heureCourte(c.a);
-    if(c.etat==='ok')t+=' : '+nombre(c.v)+' '+unite+' (relevé de '+heureCourte(c.epoch)+')'+(c.partiel?' · relevé partiel':'');
-    else t+={attente:' : pas encore de relevé',non_mesure:' : non mesuré (aucun relevé)',vide:' : mesure absente du relevé',absent:' : absent du relevé (ou relevé illisible)',non_charge:' : historique non chargé'}[c.etat];
-    return t+(c.courant?' · en cours':'');
+    if(c.etat==='ok')t+=T("case.ok"," : {v} {unite} (relevé de {heure})",{v:nombre(c.v),unite:unite,heure:heureCourte(c.epoch)})+(c.partiel?T("case.partiel"," · relevé partiel"):'');
+    else t+=c.etat==='attente'?T("case.attente"," : pas encore de relevé"):c.etat==='non_mesure'?T("case.non_mesure"," : non mesuré (aucun relevé)"):c.etat==='vide'?T("case.vide"," : mesure absente du relevé"):c.etat==='absent'?T("case.absent"," : absent du relevé (ou relevé illisible)"):c.etat==='non_charge'?T("case.non_charge"," : historique non chargé"):undefined;
+    return t+(c.courant?T("case.en_cours"," · en cours"):'');
   }
   // écart entre le dernier point chiffré et le point le plus proche de la même heure, une période plus tôt
   function ecartPaysage(points,cle,periode,m){
@@ -1406,10 +1416,10 @@
   }
   function texteEcart(x){
     var P=P_PERIODES[x.periode];
-    if(x.manque==='a')return {t:'—',c:'',titre:'Pas d’écart : mesure absente du dernier relevé.'};
-    if(x.manque)return {t:'—',c:'',titre:'Pas d’écart : aucun relevé chiffré à '+P.tolT+' du '+dateCourte(x.cible)+' à '+heureCourte(x.cible)+' ('+P.avant+').'};
+    if(x.manque==='a')return {t:'—',c:'',titre:T("ecart.absent","Pas d’écart : mesure absente du dernier relevé.")};
+    if(x.manque)return {t:'—',c:'',titre:T("ecart.manque","Pas d’écart : aucun relevé chiffré à {tol} du {date} à {heure} ({avant}).",{tol:P.tolT,date:dateCourte(x.cible),heure:heureCourte(x.cible),avant:P.avant})};
     var d=x.a-x.de,t=(x.partiel?'≈ ':'')+(d>0?'+':'−')+nombre(Math.abs(d));
-    return {t:d?(d>0?'▲ ':'▼ ')+t:(x.partiel?'≈ ':'')+'= 0',c:d>0?'mont':d<0?'desc':'',titre:'Par rapport au relevé de '+heureCourte(x.epoch)+' le '+dateCourte(x.epoch)+', le plus proche de la même heure '+P.avant+' : '+nombre(x.de)+' → '+nombre(x.a)+(x.partiel?' ; un des deux relevés est partiel : l’écart peut se tromper':'')+'.'};
+    return {t:d?(d>0?'▲ ':'▼ ')+t:(x.partiel?'≈ ':'')+'= 0',c:d>0?'mont':d<0?'desc':'',titre:T("ecart.titre","Par rapport au relevé de {heure} le {date}, le plus proche de la même heure {avant} : {de} → {a}",{heure:heureCourte(x.epoch),date:dateCourte(x.epoch),avant:P.avant,de:nombre(x.de),a:nombre(x.a)})+(x.partiel?T("ecart.partiel"," ; un des deux relevés est partiel : l’écart peut se tromper"):'')+'.'};
   }
   // </series-paysage>
 
@@ -1420,10 +1430,10 @@
     serie.forEach(function(c,i){if(c.etat==='ok'){dern=i;if(c.v>max){max=c.v;pic=i;}if(c.partiel)part++;}else if(c.etat!=='attente')trous++;});
     if(pic>=0&&serie.every(function(c){return c.etat!=='ok'||c.v===max;}))pic=-1;   // série plate : pas de pic
     var sv=s('svg',{'class':'histo',viewBox:'0 0 '+n*10+' '+H,preserveAspectRatio:'none',role:'img',tabindex:'0','data-k':'h-'+cle,
-      'aria-label':nom+', '+(periode==='7j'?'7 jours':'24 heures')+' : '+serie.filter(function(c){return c.etat==='ok';}).length+' cases mesurées sur '+n+(trous?', '+trous+' non mesurées ou absentes':'')+(part?', '+part+' partielles':'')+(pic>=0?' ; pic '+texteCase(serie[pic],periode,nom):'')+'. Flèches gauche et droite : valeur d’une case.'});
+      'aria-label':nom+', '+(periode==='7j'?T("periode.7j","7 jours"):T("periode.24h","24 heures"))+T("histo.cases"," : {n} cases mesurées sur {total}",{n:serie.filter(function(c){return c.etat==='ok';}).length,total:n})+(trous?T("histo.trous",", {n} non mesurées ou absentes",{n:trous}):'')+(part?T("histo.partielles",", {n} partielles",{n:part}):'')+(pic>=0?T("histo.pic"," ; pic {texte}",{texte:texteCase(serie[pic],periode,nom)}):'')+T("histo.fleches",". Flèches gauche et droite : valeur d’une case.")});
     serie.forEach(function(c,i){
       var g=s('g',{'class':(c.courant?'cour ':'')+(i===dern?'dern ':'')+(i===pic?'pic ':'')+(c.etat==='ok'&&c.partiel?'part ':'')+'e-'+c.etat},sv),ti=s('title',{},g);
-      ti.textContent=texteCase(c,periode,nom)+(i===dern&&!c.courant?' · dernière mesure':'')+(i===pic?' · pic':'');
+      ti.textContent=texteCase(c,periode,nom)+(i===dern&&!c.courant?T("histo.derniere"," · dernière mesure"):'')+(i===pic?T("histo.pic_court"," · pic"):'');
       s('rect',{'class':'zone',x:i*10,y:0,width:10,height:H},g);
       if(c.etat==='ok'){var ht=Math.max(1.6,max?c.v*(H-2)/max:0);s('rect',{'class':'b',x:i*10+1,y:H-ht,width:8,height:ht},g);}
       else if(c.etat!=='attente'){s('rect',{'class':'trou',x:i*10+.8,y:c.etat==='absent'?H-4:1,width:8.4,height:c.etat==='absent'?4:H-1},g);
@@ -1461,21 +1471,21 @@
     if(box.getAttribute('data-cle')===cle)return;
     var foc=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute('data-k'):null;
     vider(box);box.setAttribute('data-cle',cle);
-    var pts=pointsCompteurs(chronologie,i),cases=casesPaysage(pPeriode,m),borne=chronologie?chronologie.de:Infinity,repos='survol, toucher ou ← → : valeur d’une barre',out=h('span',{'class':'pLecture','aria-live':Enregistreur.enCours()?'off':'polite','data-repos':repos,text:repos}),
+    var pts=pointsCompteurs(chronologie,i),cases=casesPaysage(pPeriode,m),borne=chronologie?chronologie.de:Infinity,repos=T("barre.repos","survol, toucher ou ← → : valeur d’une barre"),out=h('span',{'class':'pLecture','aria-live':Enregistreur.enCours()?'off':'polite','data-repos':repos,text:repos}),
       gen=seriePaysage(pts.map(function(p){return {epoch:p.epoch,partiel:p.partiel,v:{n:1}};}),'n',cases,borne,m),nm=gen.filter(function(x){return x.etat==='non_mesure';}).length,np=gen.filter(function(x){return x.partiel;}).length,
-      unite=pPeriode==='7j'?' j':' h',groupe=h('span',{'class':'vues',role:'group','aria-label':'Période des histogrammes'});
-    [['24h','24 h'],['7j','7 j']].forEach(function(x){var b=h('button',{type:'button','class':'bt','data-k':'per-'+x[0],'aria-pressed':pPeriode===x[0]?'true':'false',text:x[1]});b.addEventListener('click',function(){choisirPeriode(x[0]);});groupe.appendChild(b);});
-    var tete=h('div',{'class':'pbTete'},[groupe,h('span',{title:'Réseaux, adresses et bannies : somme des chiffres de chaque population ; une adresse vue dans deux populations est comptée deux fois.',text:'Σ : cumul par population'}),
-      h('span',{title:'Chaque barre est le dernier relevé de son heure (ou de son jour) ; hauteur de 0 au pic de sa propre série ; cadre clair : en cours, barre claire : dernière mesure, barre vive : pic.',text:'échelle par série'})]);
+      unite=pPeriode==='7j'?T("unite.j"," j"):' h',groupe=h('span',{'class':'vues',role:'group','aria-label':T("barre.periode","Période des histogrammes")});
+    [['24h',T("evo.24h","24 h")],['7j',T("evo.7j","7 j")]].forEach(function(x){var b=h('button',{type:'button','class':'bt','data-k':'per-'+x[0],'aria-pressed':pPeriode===x[0]?'true':'false',text:x[1]});b.addEventListener('click',function(){choisirPeriode(x[0]);});groupe.appendChild(b);});
+    var tete=h('div',{'class':'pbTete'},[groupe,h('span',{title:T("barre.cumul.t","Réseaux, adresses et bannies : somme des chiffres de chaque population ; une adresse vue dans deux populations est comptée deux fois."),text:T("barre.cumul","Σ : cumul par population")}),
+      h('span',{title:T("barre.echelle.t","Chaque barre est le dernier relevé de son heure (ou de son jour) ; hauteur de 0 au pic de sa propre série ; cadre clair : en cours, barre claire : dernière mesure, barre vive : pic."),text:T("barre.echelle","échelle par série")})]);
     if(chronologie){
       var prem=pts.reduce(function(t,p){return Math.min(t,p.epoch);},Infinity);
-      if(isFinite(prem)&&prem>borne+7200)tete.appendChild(h('span',{title:'Premier relevé enregistré dans la fenêtre de 8 jours.',text:'historique depuis '+dateCourte(prem)+' '+heureCourte(prem)}));
-      if(nm)tete.appendChild(h('span',{'class':'pCle',title:'Aucun relevé dans ces cases : elles restent vides, jamais comptées 0.'},[h('i'),'non mesuré : '+nm+unite]));
-      if(P_COMPTEURS.some(function(x){return seriePaysage(pts,x[0],cases,borne,m).some(function(k){return k.etat==='vide';});}))tete.appendChild(h('span',{'class':'pCle cvide',title:'Relevé présent, mais sans cette mesure.'},[h('i'),'mesure absente']));
-      if(np)tete.appendChild(h('span',{'class':'pCle cpart',title:'La source a signalé un relevé incomplet : des chiffres peuvent manquer.'},[h('i'),'partiel : '+np+unite]));
-    }else tete.appendChild(h('span',{text:c.echec?'historique indisponible':'historique en lecture…'}));
-    if(chronologie&&c.echec)tete.appendChild(h('span',{'class':'pas ko',text:'historique non relu'}));
-    tete.appendChild(h('span',{'class':'pCle ccours',title:'Heure ou jour en cours.'},[h('i'),'en cours']));
+      if(isFinite(prem)&&prem>borne+7200)tete.appendChild(h('span',{title:T("barre.depuis.t","Premier relevé enregistré dans la fenêtre de 8 jours."),text:T("barre.depuis","historique depuis {date} {heure}",{date:dateCourte(prem),heure:heureCourte(prem)})}));
+      if(nm)tete.appendChild(h('span',{'class':'pCle',title:T("barre.non_mesure.t","Aucun relevé dans ces cases : elles restent vides, jamais comptées 0.")},[h('i'),T("barre.non_mesure","non mesuré : {n}",{n:nm+unite})]));
+      if(P_COMPTEURS.some(function(x){return seriePaysage(pts,x[0],cases,borne,m).some(function(k){return k.etat==='vide';});}))tete.appendChild(h('span',{'class':'pCle cvide',title:T("barre.vide.t","Relevé présent, mais sans cette mesure.")},[h('i'),T("barre.vide","mesure absente")]));
+      if(np)tete.appendChild(h('span',{'class':'pCle cpart',title:T("petat.partiel.t","La source a signalé un relevé incomplet : des chiffres peuvent manquer.")},[h('i'),T("barre.partiel","partiel : {n}",{n:np+unite})]));
+    }else tete.appendChild(h('span',{text:c.echec?T("raison.histo_echec","historique indisponible"):T("raison.histo","historique en lecture…")}));
+    if(chronologie&&c.echec)tete.appendChild(h('span',{'class':'pas ko',text:T("barre.non_relu","historique non relu")}));
+    tete.appendChild(h('span',{'class':'pCle ccours',title:T("barre.cours.t","Heure ou jour en cours.")},[h('i'),T("barre.cours","en cours")]));
     tete.appendChild(out);box.appendChild(tete);
     box.appendChild(h('div',{'class':'pbCases'},P_COMPTEURS.map(function(x){
       var ec=texteEcart(ecartPaysage(pts,x[0],pPeriode,m)),v=valeurPoint({v:i.compteurs},x[0]);
@@ -1498,9 +1508,9 @@
     var part=Object.create(null);((rep&&rep.instantanes)||[]).forEach(function(i){if(i.partiel===true)part[i.ts]=true;});
     var pts=(points||[]).filter(function(p){return p.ts!==inst.ts;}).map(function(p){return {epoch:p.epoch,partiel:part[p.ts]===true,v:p};});
     if(typeof inst.epoch==='number')pts.push({epoch:inst.epoch,partiel:inst.partiel===true,v:m});   // le chiffre affiché est le dernier point
-    var cases=casesPaysage(pPeriode,now),rel=((rep&&rep.instantanes)||[]).map(function(i){return i.epoch;}),repos=points?(pPeriode==='7j'?'7 jours':'24 heures')+' · échelle par série'+(pts[0]&&pts[0].epoch>pNombre(t.de)+7200?' · première mesure '+dateCourte(pts[0].epoch)+' '+heureCourte(pts[0].epoch):'')+(t.illisibles?' · '+t.illisibles+' relevés illisibles':''):t.echec?'tendance indisponible':'tendance en lecture…',
+    var cases=casesPaysage(pPeriode,now),rel=((rep&&rep.instantanes)||[]).map(function(i){return i.epoch;}),repos=points?(pPeriode==='7j'?T("periode.7j","7 jours"):T("periode.24h","24 heures"))+' · '+T("barre.echelle","échelle par série")+(pts[0]&&pts[0].epoch>pNombre(t.de)+7200?T("tend.premiere"," · première mesure {date} {heure}",{date:dateCourte(pts[0].epoch),heure:heureCourte(pts[0].epoch)}):'')+(t.illisibles?T("tend.illisibles"," · {n} relevés illisibles",{n:t.illisibles}):''):t.echec?T("tend.indispo","tendance indisponible"):T("tend.lecture","tendance en lecture…"),
       out=h('div',{'class':'tNote','aria-live':Enregistreur.enCours()?'off':'polite','data-repos':repos,text:repos});
-    box.appendChild(h('div',{'class':'fChiffres'},[['adresses','adresses',nombre(m.actives_24h)+' sur 24 h'],['reseaux','réseaux',''],['bans','bannies',nombre(m.bannies_24h)+' sur 24 h']].map(function(x){
+    box.appendChild(h('div',{'class':'fChiffres'},[['adresses',T("cpt.adresses","adresses"),T("fiche.sur24h","{n} sur 24 h",{n:nombre(m.actives_24h)})],['reseaux',T("cpt.reseaux","réseaux"),''],['bans',T("cpt.bannies","bannies"),T("fiche.sur24h","{n} sur 24 h",{n:nombre(m.bannies_24h)})]].map(function(x){
       var d=chiffre(nombre(m[x[0]]),x[1],x[2]);if(!points)return d;
       var ec=texteEcart(ecartPaysage(pts,x[0],pPeriode,now));
       d.appendChild(h('span',{'class':'ecart '+ec.c,title:ec.titre,text:ec.t}));
@@ -1512,42 +1522,42 @@
   // --- panneau de droite sans sélection : synthèse déterministe (gabarits, nombres et identifiants seulement) et fil des changements ---
   function listeDiff(d,k){return d&&Array.isArray(d[k])?d[k]:[];}
   function nomId(id){var n=paysage.noeuds[id];return n?nomPaysage(n):texteSur(String(id).slice(String(id).indexOf(':')+1));}
-  function lienId(id){var n=paysage.noeuds[id];return n?lienPaysage(n):h('span',{title:'absent du relevé affiché',text:nomId(id)});}
+  function lienId(id){var n=paysage.noeuds[id];return n?lienPaysage(n):h('span',{title:T("fantome.absent","absent du relevé affiché"),text:nomId(id)});}
   function typeId(id){return propre(TYPE_PREFIXE,String(id).split(':')[0],'');}
   function idsDe(l,type){return l.filter(function(i){return typeof i==='string'&&RE_PID.test(i)&&typeId(i)===type;});}
   function variations(l){return l.filter(function(x){return x&&typeof x.id==='string'&&RE_PID.test(x.id);});}
-  function texteVariation(x){var u={adresses:'adresses',bans:'bannies',reseaux:'réseaux'};return propre(u,x.metrique,'')+' '+nombre(x.de)+' → '+nombre(x.a);}
-  function depuisTexte(d){return typeof d.ecart_s==='number'&&isFinite(d.ecart_s)?'depuis '+dureeTexte(d.ecart_s):'depuis le relevé précédent';}
-  function pastillePartiel(t){return h('span',{'class':'pas att',title:'La source a signalé un relevé incomplet : une hausse, une baisse ou une disparition peut n’être qu’un manque.',text:t});}
+  function texteVariation(x){var u={adresses:T("cpt.adresses","adresses"),bans:T("cpt.bannies","bannies"),reseaux:T("cpt.reseaux","réseaux")};return propre(u,x.metrique,'')+' '+nombre(x.de)+' → '+nombre(x.a);}
+  function depuisTexte(d){return typeof d.ecart_s==='number'&&isFinite(d.ecart_s)?T("depuis.duree","depuis {duree}",{duree:dureeTexte(d.ecart_s)}):T("depuis.precedent","depuis le relevé précédent");}
+  function pastillePartiel(t){return h('span',{'class':'pas att',title:T("pastille.partiel.t","La source a signalé un relevé incomplet : une hausse, une baisse ou une disparition peut n’être qu’un manque."),text:t});}
   function ligneSynthese(cle,titre,kids){   // clé fixe : le titre change quand les repères arrivent
     var c=h('div',{'class':'c'},kids.slice(0,6));
-    return h('div',{'class':'sLigne'},[h('span',{'class':'t',text:titre}),kids.length>6?h('div',{},[c,replie('syn-'+cle,'+ '+(kids.length-6)+' autres',[h('div',{'class':'c'},kids.slice(6))])]):c]);
+    return h('div',{'class':'sLigne'},[h('span',{'class':'t',text:titre}),kids.length>6?h('div',{},[c,replie('syn-'+cle,T("fiche.autres","+ {n} autres",{n:kids.length-6}),[h('div',{'class':'c'},kids.slice(6))])]):c]);
   }
   function rendreSynthese(instantane,difference){
     var box=el('insp'),c=instantane.compteurs&&typeof instantane.compteurs==='object'?instantane.compteurs:{},d=difference,lignes=[];
-    box.appendChild(h('div',{'class':'sPhrase fTitre',tabindex:'-1',text:nombre(c.populations)+' populations, dont '+nombre(c.rotation)+' en rotation'}));
-    if(instantane.partiel===true)box.appendChild(h('div',{'class':'fPuces'},[pastillePartiel('relevé affiché partiel')]));
-    if(!d||d.sans_precedent)box.appendChild(h('div',{'class':'fPuces',text:'— comparaison indisponible : '+texteRaison(affichePaysage())+'.'}));
+    box.appendChild(h('div',{'class':'sPhrase fTitre',tabindex:'-1',text:T("synth.phrase","{populations} populations, dont {rotation} en rotation",{populations:nombre(c.populations),rotation:nombre(c.rotation)})}));
+    if(instantane.partiel===true)box.appendChild(h('div',{'class':'fPuces'},[pastillePartiel(T("synth.partiel","relevé affiché partiel"))]));
+    if(!d||d.sans_precedent)box.appendChild(h('div',{'class':'fPuces',text:T("synth.indispo","— comparaison indisponible : {raison}.",{raison:texteRaison(affichePaysage())})}));
     else{
       var dep=depuisTexte(d),app=listeDiff(d,'apparus'),dis=listeDiff(d,'disparus');
-      [['apparus','✚ apparues',app],['disparus','✖ disparues',dis],['rotation_levee',repereRotation()[0]+' rotation apparue',listeDiff(d,'rotation_levee')],['rotation_tombee',repereRotation()[0]+' rotation terminée',listeDiff(d,'rotation_tombee')]].forEach(function(x){
+      [['apparus',T("synth.apparues","✚ apparues"),app],['disparus',T("synth.disparues","✖ disparues"),dis],['rotation_levee',repereRotation()[0]+' '+T("synth.rotation_apparue","rotation apparue"),listeDiff(d,'rotation_levee')],['rotation_tombee',repereRotation()[0]+' '+T("synth.rotation_terminee","rotation terminée"),listeDiff(d,'rotation_tombee')]].forEach(function(x){
         var l=idsDe(x[2],'population');if(l.length)lignes.push(ligneSynthese(x[0],x[1].trim(),l.map(lienId)));});
-      [['hausses','▲ en hausse'],['baisses','▼ en baisse']].forEach(function(x){var l=variations(listeDiff(d,x[0]));
+      [['hausses',T("badge.hausse","▲ en hausse")],['baisses',T("badge.baisse","▼ en baisse")]].forEach(function(x){var l=variations(listeDiff(d,x[0]));
         if(l.length)lignes.push(ligneSynthese(x[0],x[1],l.map(function(v){return h('span',{},[lienId(v.id),' ',h('span',{'class':'nb',text:texteVariation(v)})]);})));});
-      [['✚ cibles visées','cible',app,'+'],['✖ cibles délaissées','cible',dis,'-'],['✚ CVE sondées','cve',app,'+'],['✖ CVE plus sondées','cve',dis,'-'],['✚ campagnes','campagne',app,'+'],['✖ campagnes','campagne',dis,'-']].forEach(function(x){var l=idsDe(x[2],x[1]);if(l.length)lignes.push(ligneSynthese(x[1]+x[3],x[0],l.map(lienId)));});
-      var rs=idsDe(app,'reseau_source').length,rd=idsDe(dis,'reseau_source').length;if(rs||rd)lignes.push(ligneSynthese('reseaux','réseaux montrés',[h('span',{text:'✚ '+rs+' · ✖ '+rd})]));
-      box.appendChild(h('div',{'class':'fPuces',text:(lignes.length?'changements ':'rien de notable ')+dep+(typeof d.reference_epoch==='number'?' (relevé de '+heureReleve(d.reference_epoch)+(d.reference_partiel?', partiel : la comparaison peut se tromper':'')+')':'')+(d.tronque?' · listes tronquées':'')}));
+      [[T("synth.cibles_visees","✚ cibles visées"),'cible',app,'+'],[T("synth.cibles_delaissees","✖ cibles délaissées"),'cible',dis,'-'],[T("synth.cve_sondees","✚ CVE sondées"),'cve',app,'+'],[T("synth.cve_plus","✖ CVE plus sondées"),'cve',dis,'-'],[T("synth.campagnes_app","✚ campagnes"),'campagne',app,'+'],[T("synth.campagnes_dis","✖ campagnes"),'campagne',dis,'-']].forEach(function(x){var l=idsDe(x[2],x[1]);if(l.length)lignes.push(ligneSynthese(x[1]+x[3],x[0],l.map(lienId)));});
+      var rs=idsDe(app,'reseau_source').length,rd=idsDe(dis,'reseau_source').length;if(rs||rd)lignes.push(ligneSynthese('reseaux',T("synth.reseaux","réseaux montrés"),[h('span',{text:'✚ '+rs+' · ✖ '+rd})]));
+      box.appendChild(h('div',{'class':'fPuces',text:(lignes.length?T("synth.changements","changements {depuis}",{depuis:dep}):T("synth.rien","rien de notable {depuis}",{depuis:dep}))+(typeof d.reference_epoch==='number'?(d.reference_partiel?T("synth.ref_partiel"," (relevé de {heure}, partiel : la comparaison peut se tromper)",{heure:heureReleve(d.reference_epoch)}):T("synth.ref"," (relevé de {heure})",{heure:heureReleve(d.reference_epoch)})):'')+(d.tronque?T("synth.tronquees"," · listes tronquées"):'')}));
       lignes.forEach(function(n){box.appendChild(n);});
     }
     rendreFil(box,instantane);
-    box.appendChild(h('div',{'class':'note',text:'Choisir un élément du graphe pour sa fiche.'}));
+    box.appendChild(h('div',{'class':'note',text:T("synth.choisir","Choisir un élément du graphe pour sa fiche.")}));
   }
   // changements d'un relevé, du plus important au moins important ; réseaux, classes et pays seulement comptés
   function evenementsFil(d){
     var l=[],ro=repereRotation()[0],app=listeDiff(d,'apparus'),dis=listeDiff(d,'disparus');
     function signe(t){return h('span',{'class':'nb',text:t});}
     function E(t,ids){ids.forEach(function(i){l.push(h('span',{'class':'e'},[signe(t),lienId(i)]));});}
-    E((ro+' en rotation :').trim(),idsDe(listeDiff(d,'rotation_levee'),'population'));E((ro+' fin de rotation :').trim(),idsDe(listeDiff(d,'rotation_tombee'),'population'));
+    E((ro+' '+T("fil.en_rotation","en rotation :")).trim(),idsDe(listeDiff(d,'rotation_levee'),'population'));E((ro+' '+T("fil.fin_rotation","fin de rotation :")).trim(),idsDe(listeDiff(d,'rotation_tombee'),'population'));
     E('✚',idsDe(app,'population'));E('✖',idsDe(dis,'population'));
     [['▲','hausses'],['▼','baisses']].forEach(function(x){variations(listeDiff(d,x[1])).forEach(function(v){l.push(h('span',{'class':'e'},[signe(x[0]),lienId(v.id),signe(texteVariation(v))]));});});
     ['campagne','cve','cible'].forEach(function(t){E('✚ '+TYPE_FR[t],idsDe(app,t));E('✖ '+TYPE_FR[t],idsDe(dis,t));});
@@ -1556,8 +1566,8 @@
   }
   function rendreFil(box,instantane){
     var c=paysage.chrono,rep=c.rep,fin=pNombre(instantane.epoch);
-    box.appendChild(h('h4',{title:'Différences enregistrées à l’arrivée de chaque relevé, du plus récent au plus ancien.',text:'Fil des changements · 12 derniers relevés'}));
-    if(!rep){box.appendChild(h('div',{'class':'vide',text:c.echec?'— fil indisponible':'fil en lecture…'}));return;}
+    box.appendChild(h('h4',{title:T("fil.titre.t","Différences enregistrées à l’arrivée de chaque relevé, du plus récent au plus ancien."),text:T("fil.titre","Fil des changements · 12 derniers relevés")}));
+    if(!rep){box.appendChild(h('div',{'class':'vide',text:c.echec?T("fil.indispo","— fil indisponible"):T("fil.lecture","fil en lecture…")}));return;}
     // relecture : les 12 relevés qui précèdent l'instant affiché, pour ceux dont la différence est en mémoire ; les autres sont comptés
     var l=rep.differences,calmes=[],manque=0;
     if(paysage.rejoue){l=[];rep.instantanes.filter(function(x){return x.epoch<=fin;}).sort(function(x,y){return y.epoch-x.epoch;}).slice(0,12).forEach(function(x){
@@ -1566,80 +1576,80 @@
     // le relevé d'avant, pris dans toute la chronologie : celui de la plus ancienne ligne n'est pas dans le fil
     function apresPartiel(x){var av=null;rep.instantanes.forEach(function(i){if(i.epoch<x.epoch&&(!av||i.epoch>av.epoch))av=i;});return !!av&&av.partiel===true;}
     function vidange(){if(!calmes.length)return;var n=calmes.length;
-      box.appendChild(h('div',{'class':'filL calme',text:(n>1?heureReleve(calmes[n-1])+' à ':'')+heureReleve(calmes[0])+' : '+(n>1?n+' relevés sans changement':'sans changement')}));calmes=[];}
-    if(!l.length&&!manque)box.appendChild(h('div',{'class':'vide',text:'— aucun des 12 derniers relevés n’est antérieur à l’instant affiché.'}));
+      box.appendChild(h('div',{'class':'filL calme',text:n>1?T("fil.calmes","{de} à {a} : {n} relevés sans changement",{de:heureReleve(calmes[n-1]),a:heureReleve(calmes[0]),n:n}):T("fil.calme","{a} : sans changement",{a:heureReleve(calmes[0])})}));calmes=[];}
+    if(!l.length&&!manque)box.appendChild(h('div',{'class':'vide',text:T("fil.aucun","— aucun des 12 derniers relevés n’est antérieur à l’instant affiché.")}));
     l.forEach(function(x){
       var d=x.difference,ev=d&&!d.sans_precedent?evenementsFil(d):[],pp=!!d&&!d.sans_precedent&&apresPartiel(x);
       if(d&&!d.sans_precedent&&!ev.length&&x.partiel!==true&&!pp){calmes.push(x.epoch);return;}
       vidange();
       var tete=[h('b',{text:heureReleve(x.epoch)})];
-      if(x.partiel===true)tete.push(pastillePartiel('partiel'));
-      if(pp)tete.push(pastillePartiel('comparé à un relevé partiel'));
-      if(!d)tete.push(h('span',{text:'— comparaison illisible'}));
-      else if(d.sans_precedent)tete.push(h('span',{text:d.sans_precedent==='premier'?'premier relevé enregistré : rien à comparer':'relevé précédent illisible : pas de comparaison'}));
-      else if(!ev.length)tete.push(h('span',{text:'sans changement'}));
-      if(d&&d.tronque===true)tete.push(h('span',{text:'liste tronquée'}));
+      if(x.partiel===true)tete.push(pastillePartiel(T("petat.partiel","partiel")));
+      if(pp)tete.push(pastillePartiel(T("fil.compare_partiel","comparé à un relevé partiel")));
+      if(!d)tete.push(h('span',{text:T("fil.illisible","— comparaison illisible")}));
+      else if(d.sans_precedent)tete.push(h('span',{text:d.sans_precedent==='premier'?T("raison.premier","premier relevé enregistré : rien à comparer"):T("fil.precedent_illisible","relevé précédent illisible : pas de comparaison")}));
+      else if(!ev.length)tete.push(h('span',{text:T("fil.sans_changement","sans changement")}));
+      if(d&&d.tronque===true)tete.push(h('span',{text:T("fil.tronquee","liste tronquée")}));
       var r=h('div',{'class':'filL'},[h('div',{'class':'h'},tete.concat(ev.slice(0,4)))]);
-      if(ev.length>4)r.appendChild(replie('fil-'+x.epoch,'+ '+(ev.length-4)+' autres',[h('div',{'class':'h'},ev.slice(4))]));
+      if(ev.length>4)r.appendChild(replie('fil-'+x.epoch,T("fiche.autres","+ {n} autres",{n:ev.length-4}),[h('div',{'class':'h'},ev.slice(4))]));
       box.appendChild(r);
     });
     vidange();
-    if(manque)box.appendChild(h('div',{'class':'filL calme',text:manque+(manque>1?' relevés antérieurs non chargés':' relevé antérieur non chargé')}));
+    if(manque)box.appendChild(h('div',{'class':'filL calme',text:manque>1?T("fil.manque.n","{n} relevés antérieurs non chargés",{n:manque}):T("fil.manque.1","{n} relevé antérieur non chargé",{n:manque})}));
   }
   function chiffre(v,t,sous){return h('div',{},[h('b',{text:v}),h('span',{text:t}),sous?h('span',{text:sous}):null]);}
   function inspecterPaysage(box,id){
     var n=paysage.noeuds[id];
     if(!n){box.appendChild(h('div',{'class':'fTitre',tabindex:'-1',text:id}));
-      box.appendChild(h('div',{'class':'note',text:paysage.rejoue?'Absent à cette date (relevé de '+heureReleve(paysage.rejoue.instantane.epoch)+' : pas encore vu, disparu, ou hors des plafonds d’affichage). La sélection est gardée.'
-        :affichePaysage()?'Absent du relevé affiché (disparu, ou hors des plafonds d’affichage).':'Relevé des populations non chargé.'}));return;}
-    var m=metr(n),puces=[],secondaire=[['Identifiant',n.id]],resume='Identifiant',b;
+      box.appendChild(h('div',{'class':'note',text:paysage.rejoue?T("fiche.absent_date","Absent à cette date (relevé de {heure} : pas encore vu, disparu, ou hors des plafonds d’affichage). La sélection est gardée.",{heure:heureReleve(paysage.rejoue.instantane.epoch)})
+        :affichePaysage()?T("fiche.absent","Absent du relevé affiché (disparu, ou hors des plafonds d’affichage)."):T("fiche.non_charge","Relevé des populations non chargé.")}));return;}
+    var m=metr(n),puces=[],secondaire=[[T("fiche.identifiant","Identifiant"),n.id]],resume=T("fiche.identifiant","Identifiant"),b;
     box.appendChild(h('div',{'class':'fTitre',tabindex:'-1',text:nomPaysage(n)}));
     if(n.type==='population'){
-      puces.push(texteRepere(repereFamille(n.famille)));if(m.rotation===true)puces.push(texteRepere(repereRotation()));var et=repereEtat(m.etat);puces.push(et?texteRepere(et):'état —');
+      puces.push(texteRepere(repereFamille(n.famille)));if(m.rotation===true)puces.push(texteRepere(repereRotation()));var et=repereEtat(m.etat);puces.push(et?texteRepere(et):T("fiche.etat_vide","état —"));
     }else if(n.type==='reseau_source')puces.push('AS'+n.id.slice(4),texteRepere(repereClasse(n.classe)));
-    else if(n.type==='classe_reseau')puces.push(texteRepere(repereClasse(n.classe)),'au-delà des huit plus gros réseaux');
-    else if(n.type==='pays'){puces.push((window.SbxReperes?SbxReperes.drapeau(n.libelle)+' ':'')+(nomPays(n.libelle)!==n.libelle?nomPays(n.libelle)+' · ':'')+'code '+texteSur(n.libelle));var le=estimerAffiche().pays.filter(function(x){return x.id===n.id;})[0];
-      if(le)puces.push(texteEstim(le)+(le.n===null||le.n<.5?'':' adresses (estimation)'));}
+    else if(n.type==='classe_reseau')puces.push(texteRepere(repereClasse(n.classe)),T("fiche.au_dela","au-delà des huit plus gros réseaux"));
+    else if(n.type==='pays'){puces.push((window.SbxReperes?SbxReperes.drapeau(n.libelle)+' ':'')+(nomPays(n.libelle)!==n.libelle?nomPays(n.libelle)+' · ':'')+T("fiche.code","code {code}",{code:texteSur(n.libelle)}));var le=estimerAffiche().pays.filter(function(x){return x.id===n.id;})[0];
+      if(le)puces.push(texteEstim(le)+(le.n===null||le.n<.5?'':T("fiche.estimation"," adresses (estimation)")));}
     else if(n.type==='campagne')puces.push(texteRepere(repereFamille(n.famille)));
-    else if(n.type==='cve')puces.push('filtre lié déclenché : ne dit rien d’une faille ici');
-    else if(n.type==='autres')puces.push(nombre(m.repliees)+' repliés');
+    else if(n.type==='cve')puces.push(T("fiche.cve","filtre lié déclenché : ne dit rien d’une faille ici"));
+    else if(n.type==='autres')puces.push(T("fiche.replies","{n} repliés",{n:nombre(m.repliees)}));
     box.appendChild(h('div',{'class':'fPuces'},puces.map(function(t){return h('span',{text:t});})));
     if(n.type==='population'){
       box.appendChild(h('div',{'class':'tendance',id:'pTendance'}));tendanceFiche();   // chiffres et leur histogramme dans la même case
-      if(partBannie(n)!==null)box.appendChild(partPaysage('part bannie',pct(partBannie(n)),partBannie(n)));
-      box.appendChild(partPaysage('adresses vues 1 à 3 fois',pct(m.le3),m.le3));
-      box.appendChild(partPaysage('dont une seule fois',pct(m.une),m.une));
+      if(partBannie(n)!==null)box.appendChild(partPaysage(T("fiche.part_bannie","part bannie"),pct(partBannie(n)),partBannie(n)));
+      box.appendChild(partPaysage(T("fiche.le3","adresses vues 1 à 3 fois"),pct(m.le3),m.le3));
+      box.appendChild(partPaysage(T("fiche.une","dont une seule fois"),pct(m.une),m.une));
       classesEmpilees(box,m.classes&&typeof m.classes==='object'?m.classes:{});
-      listeParts(box,'Réseaux sources',lies(id,'SOURCE_DE',false),'de',' adresses');
-      listeParts(box,'Pays',lies(id,'ORIGINE',true),'vers',' %',100);
-      jetons(box,'Cibles',lies(id,'VISE',true),'vers');jetons(box,'CVE sondées',lies(id,'EXPLOITE',true),'vers');jetons(box,'Campagne',lies(id,'MEMBRE_DE',false),'de');
-      resume='Dernière vue '+dateEpoch(m.dernier);secondaire.unshift(['Première vue',dateEpoch(m.premier)],['Dernière vue',dateEpoch(m.dernier)]);
+      listeParts(box,T("fiche.reseaux_sources","Réseaux sources"),lies(id,'SOURCE_DE',false),'de',T("fiche.u_adresses"," adresses"));
+      listeParts(box,T("fiche.pays","Pays"),lies(id,'ORIGINE',true),'vers',' %',100);
+      jetons(box,T("fiche.cibles","Cibles"),lies(id,'VISE',true),'vers');jetons(box,T("fiche.cve_sondees","CVE sondées"),lies(id,'EXPLOITE',true),'vers');jetons(box,T("fiche.campagne","Campagne"),lies(id,'MEMBRE_DE',false),'de');
+      resume=T("fiche.derniere_vue_le","Dernière vue {date}",{date:dateEpoch(m.dernier)});secondaire.unshift([T("fiche.premiere_vue","Première vue"),dateEpoch(m.premier)],[T("fiche.derniere_vue","Dernière vue"),dateEpoch(m.dernier)]);
     }else{
-      listeParts(box,'Populations alimentées',lies(id,'SOURCE_DE',true),'vers',' adresses');
-      listeParts(box,n.type==='pays'?'Populations : part de leurs adresses':'Populations originaires',lies(id,'ORIGINE',false),'de',' %',100);
+      listeParts(box,T("fiche.pop_alimentees","Populations alimentées"),lies(id,'SOURCE_DE',true),'vers',T("fiche.u_adresses"," adresses"));
+      listeParts(box,n.type==='pays'?T("fiche.pop_part","Populations : part de leurs adresses"):T("fiche.pop_originaires","Populations originaires"),lies(id,'ORIGINE',false),'de',' %',100);
       if(n.type==='pays')reseauxPays(box,id);
-      jetons(box,'Visée par',lies(id,'VISE',false),'de');jetons(box,'Sondée par',lies(id,'EXPLOITE',false),'de');jetons(box,'Populations regroupées',lies(id,'MEMBRE_DE',true),'vers');
-      jetons(box,'Hébergée sur',lies(id,'HEBERGE',true),'vers');jetons(box,'Cibles hébergées',lies(id,'HEBERGE',false),'de');
+      jetons(box,T("fiche.visee_par","Visée par"),lies(id,'VISE',false),'de');jetons(box,T("fiche.sondee_par","Sondée par"),lies(id,'EXPLOITE',false),'de');jetons(box,T("fiche.pop_regroupees","Populations regroupées"),lies(id,'MEMBRE_DE',true),'vers');
+      jetons(box,T("fiche.hebergee_sur","Hébergée sur"),lies(id,'HEBERGE',true),'vers');jetons(box,T("fiche.cibles_hebergees","Cibles hébergées"),lies(id,'HEBERGE',false),'de');
     }
     evolutionPaysage(box,n);
     if(n.type==='infra'){var nd='node:'+n.id.slice(6);if(etat.noeuds[nd]){
-      b=h('button',{type:'button','class':'bt',text:'Voir cette box dans la vue Bulles'});b.addEventListener('click',function(){choisirVue('bulles');selectionner(nd);el('vueBulles').focus();});box.appendChild(b);}}
-    box.appendChild(h('div',{'class':'actions',title:'Cette vue est en lecture seule : les actions se font dans ces pages.'},[h('span',{text:'Agir dans'})].concat((P_LIENS_TYPE[n.type]||[]).map(function(u){return h('a',{href:u,target:'_top',title:P_LIENS[u][1],text:P_LIENS[u][0]});}))));
+      b=h('button',{type:'button','class':'bt',text:T("fiche.voir_box","Voir cette box dans la vue Bulles")});b.addEventListener('click',function(){choisirVue('bulles');selectionner(nd);el('vueBulles').focus();});box.appendChild(b);}}
+    box.appendChild(h('div',{'class':'actions',title:T("fiche.actions.t","Cette vue est en lecture seule : les actions se font dans ces pages.")},[h('span',{text:T("fiche.agir","Agir dans")})].concat((P_LIENS_TYPE[n.type]||[]).map(function(u){return h('a',{href:u,target:'_top',title:P_LIENS[u][1],text:P_LIENS[u][0]});}))));
     box.appendChild(replie('secondaire',resume,[fichePaysage(secondaire)]));
   }
   function evolutionPaysage(box,n){
     var d=paysage.diff,a=affichePaysage()||{};
-    box.appendChild(h('h4',{text:'Évolution'+(d&&!d.sans_precedent?' '+depuisTexte(d):'')}));
-    if(a.instantane&&a.instantane.partiel===true)box.appendChild(h('div',{'class':'fPuces'},[pastillePartiel('relevé affiché partiel')]));
-    if(!d||d.sans_precedent){box.appendChild(h('div',{'class':'note',text:'— '+(a.motif?texteSur(a.motif):'comparaison indisponible : '+texteRaison(a))}));return;}
+    box.appendChild(h('h4',{text:T("evol.titre","Évolution")+(d&&!d.sans_precedent?' '+depuisTexte(d):'')}));
+    if(a.instantane&&a.instantane.partiel===true)box.appendChild(h('div',{'class':'fPuces'},[pastillePartiel(T("synth.partiel","relevé affiché partiel"))]));
+    if(!d||d.sans_precedent){box.appendChild(h('div',{'class':'note',text:'— '+(a.motif?texteSur(a.motif):T("evol.indispo","comparaison indisponible : {raison}",{raison:texteRaison(a)}))}));return;}
     var dans=function(k){return Array.isArray(d[k])&&d[k].indexOf(n.id)>=0;},l=[];
-    if(dans('apparus'))l.push('✚ apparu depuis la référence');
-    if(dans('rotation_levee'))l.push(texteRepere(repereRotation())+' : apparue depuis la référence');
-    if(dans('rotation_tombee'))l.push(texteRepere(repereRotation())+' : terminée depuis la référence');
-    [['hausses','▲ en hausse'],['baisses','▼ en baisse']].forEach(function(k){(Array.isArray(d[k[0]])?d[k[0]]:[]).forEach(function(x){if(x&&x.id===n.id)l.push(k[1]+' : '+texteSur(x.metrique)+' de '+nombre(x.de)+' à '+nombre(x.a));});});
-    if(!l.length)l.push('pas de changement notable');
+    if(dans('apparus'))l.push(T("evol.apparu","✚ apparu depuis la référence"));
+    if(dans('rotation_levee'))l.push(T("evol.rotation_apparue","{rotation} : apparue depuis la référence",{rotation:texteRepere(repereRotation())}));
+    if(dans('rotation_tombee'))l.push(T("evol.rotation_terminee","{rotation} : terminée depuis la référence",{rotation:texteRepere(repereRotation())}));
+    [['hausses',T("badge.hausse","▲ en hausse")],['baisses',T("badge.baisse","▼ en baisse")]].forEach(function(k){(Array.isArray(d[k[0]])?d[k[0]]:[]).forEach(function(x){if(x&&x.id===n.id)l.push(T("evol.variation","{sens} : {metrique} de {de} à {a}",{sens:k[1],metrique:texteSur(x.metrique),de:nombre(x.de),a:nombre(x.a)}));});});
+    if(!l.length)l.push(T("evol.rien","pas de changement notable"));
     box.appendChild(h('div',{'class':'fPuces'},l.map(function(t){return h('span',{text:t});})));
-    box.appendChild(h('div',{'class':'fPuces',text:'référence : relevé '+(typeof d.reference_epoch==='number'?'de '+heureReleve(d.reference_epoch):'enregistré juste avant')+(d.reference_partiel?' (partiel : la comparaison peut se tromper)':'')+(d.tronque?' · liste tronquée':'')}));
+    box.appendChild(h('div',{'class':'fPuces',text:(typeof d.reference_epoch==='number'?T("evol.ref_de","référence : relevé de {heure}",{heure:heureReleve(d.reference_epoch)}):T("evol.ref_avant","référence : relevé enregistré juste avant"))+(d.reference_partiel?T("comp.partiel"," (partiel : la comparaison peut se tromper)"):'')+(d.tronque?T("evol.tronquee"," · liste tronquée"):'')}));
   }
 
   // --- vue Carte : d'où viennent les populations, d'après les arêtes ORIGINE (part en % des adresses de chaque population).
@@ -1681,7 +1691,7 @@
   }
   // place d'un pays dans la grille de 3° (120 × 60) ; null : sans position connue
   function placePays(centres,c){var z=centres&&Object.prototype.hasOwnProperty.call(centres,c)?centres[c]:null;return z?[(z[1]+180)/3,(90-z[0])/3]:null;}
-  function texteEstim(p){return p.n===null?'non mesuré':p.traces&&p.n<.5?'moins de 1 %':p.n<.5?'moins d’une':'≈ '+nombre(Math.round(p.n));}
+  function texteEstim(p){return p.n===null?T("carte.non_mesure","non mesuré"):p.traces&&p.n<.5?T("carte.moins1pct","moins de 1 %"):p.n<.5?T("carte.moins_une","moins d’une"):'≈ '+nombre(Math.round(p.n));}
   // </carte-pure>
   // relevés réels gardés pour le pouls et les mini-séries (pays seulement, jamais les graphes) ; pouls : présent en direct et au repos seulement
   var carte={pays:Object.create(null),mauvais:Object.create(null),version:0,ctl:null,echec:0,pouls:null,poulsCle:'',scripts:0,dessin:0,L:null};
@@ -1691,7 +1701,7 @@
       sc.onload=sc.onerror=function(e){carte.scripts++;if(e.type==='error')carte.manque=true;if(vue==='carte')rendreTopo();};document.head.appendChild(sc);}catch(e){}});
   }
   var P_PAYS_NOMS=null;
-  function nomPays(c){c=texteSur(c);try{P_PAYS_NOMS=P_PAYS_NOMS||new Intl.DisplayNames(['fr'],{type:'region'});return P_PAYS_NOMS.of(c)||c;}catch(e){return c;}}
+  function nomPays(c){c=texteSur(c);try{P_PAYS_NOMS=P_PAYS_NOMS||new Intl.DisplayNames([LOCALE()],{type:'region'});return P_PAYS_NOMS.of(c)||c;}catch(e){return c;}}
   function drapeauPays(c){return window.SbxReperes?SbxReperes.drapeau(c)+' ':'';}
   function estimerInstantane(i){
     var g=i&&i.graphe||{},ok=function(n){return n&&typeof n.id==='string'&&RE_PID.test(n.id);};
@@ -1747,16 +1757,16 @@
     }
     var cle=carte.dessin+'|'+carte.version+'|'+a.instantane.ts;if(carte.poulsCle===cle)return;carte.poulsCle=cle;
     try{
-      carte.pouls=P.carte(sv,{cle:'datascope',sujet:'origine',coul:'#ff4d5e',centres:window.CENTRE,coeur:false,fond:sv.querySelector('.pts'),liste:carte.L,format:function(v){return v<.5?'moins d’une':'≈ '+nombre(Math.round(v));},
-        instantanes:h.concat([{t:a.instantane.epoch,pays:p}]),quand:document.querySelector('#topo .cQuand'),zone:document.querySelector('#topo .cCarte'),maintenant:'relevé de '+heureReleve(a.instantane.epoch)});
+      carte.pouls=P.carte(sv,{cle:'datascope',sujet:'origine',coul:'#ff4d5e',centres:window.CENTRE,coeur:false,fond:sv.querySelector('.pts'),liste:carte.L,format:function(v){return v<.5?T("carte.moins_une","moins d’une"):'≈ '+nombre(Math.round(v));},
+        instantanes:h.concat([{t:a.instantane.epoch,pays:p}]),quand:document.querySelector('#topo .cQuand'),zone:document.querySelector('#topo .cCarte'),maintenant:T("petat.releve","relevé de {heure}",{heure:heureReleve(a.instantane.epoch)})});
       P.bouton(document.querySelector('#topo .cVie'),'bt');
     }catch(e){carte.pouls=null;}
   }
   function cleCarte(instantane,difference){
     return ['carte',instantane.ts,difference?difference.reference_ts:'',evo.badges?1:0,window.SbxReperes?1:0,carte.scripts,carte.version,directCarte()?1:0,echelleCarte()].join('|');}
   function descPays(p,E){
-    return drapeauPays(p.code)+nomPays(p.code)+' : '+texteEstim(p)+(p.n===null||p.n<.5?'':' adresses (estimation'+(E.base?', '+partTexte(100*p.n/E.base)+' du cumul':'')+')')+' · '+p.pops.length+(p.pops.length>1?' populations':' population');}
-  function partTexte(x){return x>0&&x<1?'moins de 1 %':nombre(Math.round(x))+' %';}
+    return drapeauPays(p.code)+nomPays(p.code)+' : '+texteEstim(p)+(p.n===null||p.n<.5?'':(E.base?T("carte.estim_cumul"," adresses (estimation, {part} du cumul)",{part:partTexte(100*p.n/E.base)}):T("fiche.estimation"," adresses (estimation)")))+' · '+(p.pops.length>1?T("carte.pops.n","{n} populations",{n:p.pops.length}):T("carte.pops.1","{n} population",{n:p.pops.length}));}
+  function partTexte(x){return x>0&&x<1?T("carte.moins1pct","moins de 1 %"):nombre(Math.round(x))+' %';}
   function idsPays(d,k){return !d||d.sans_precedent?[]:listeDiff(d,k).filter(function(i){return typeof i==='string'&&/^pays:[A-Z]{2}$/.test(i);});}
   // Dessine l'origine des populations d'un instantané ; les points existants sont gardés (focus, défilement), rend les notes de lecture.
   function rendreCarte(box,instantane,difference){
@@ -1765,9 +1775,9 @@
     if(corps&&!corps.querySelector('.terre')&&window.TERRE)corps=null;   // le fond de carte vient d'arriver
     if(!corps){
       accorderPouls(true);vider(box);   // les lectures en cours continuent : seul le dessin est refait
-      corps=h('div',{'class':'cCorps'},[h('div',{'class':'cCarte'},[h('div',{'class':'cTete'},[h('span',{'class':'cTitre'}),h('span',{'class':'cQuand'})]),h('div',{'class':'cFond'}),h('div',{'class':'cPied'},[h('div',{'class':'cLit','aria-live':'polite'}),h('span',{'class':'cVie'})])]),h('div',{'class':'cListe',role:'group','aria-label':'Pays d’origine, du plus grand au plus petit'})]);
+      corps=h('div',{'class':'cCorps'},[h('div',{'class':'cCarte'},[h('div',{'class':'cTete'},[h('span',{'class':'cTitre'}),h('span',{'class':'cQuand'})]),h('div',{'class':'cFond'}),h('div',{'class':'cPied'},[h('div',{'class':'cLit','aria-live':'polite'}),h('span',{'class':'cVie'})])]),h('div',{'class':'cListe',role:'group','aria-label':T("carte.liste.aria","Pays d’origine, du plus grand au plus petit")})]);
       box.appendChild(corps);
-      sv=s('svg',{'class':'cMonde',viewBox:'0 1 120 50',role:'group','aria-label':'Carte du monde : origine estimée des populations ; flèches pour passer d’un pays à l’autre, Entrée pour sa fiche'},corps.querySelector('.cFond'));
+      sv=s('svg',{'class':'cMonde',viewBox:'0 1 120 50',role:'group','aria-label':T("carte.aria","Carte du monde : origine estimée des populations ; flèches pour passer d’un pays à l’autre, Entrée pour sa fiche")},corps.querySelector('.cFond'));
       if(window.TERRE)s('path',{'class':'terre',d:terreCarte(),'aria-hidden':'true'},sv);
       s('g',{'class':'pts'},sv);
       corps.querySelector('.cFond').addEventListener('click',function(e){var id=plusProche(e);if(id)choisirPays(id);else if(selection.id&&RE_PID.test(selection.id))deselectionnerPaysage();});
@@ -1778,21 +1788,21 @@
     sv=corps.querySelector('svg.cMonde');
     // quand le pouls était en recul, sa valeur passée ne doit pas rester dans un élément réutilisé
     carte.dessin++;carte.desc=Object.create(null);
-    var dits=E.pays.map(function(p){carte.desc[p.id]=descPays(p,E)+(entres.indexOf(p.id)>=0?' · ✚ entré dans les trois premiers d’une population':'');return p;}),places=[],hors=[];
+    var dits=E.pays.map(function(p){carte.desc[p.id]=descPays(p,E)+(entres.indexOf(p.id)>=0?T("carte.entre"," · ✚ entré dans les trois premiers d’une population"):'');return p;}),places=[],hors=[];
     dits.forEach(function(p){var z=placePays(window.CENTRE,p.code);if(z)places.push({id:p.id,code:p.code,x:z[0],y:z[1],r:rayonPays(p.n,K),c:(entres.indexOf(p.id)>=0?' entre':'')});else hors.push(p);});
-    sortis.forEach(function(i){var c=i.slice(5),z=placePays(window.CENTRE,c);carte.desc[i]=drapeauPays(c)+nomPays(c)+' : ✖ n’est plus rendu par le relevé (non mesuré, pas forcément zéro)';if(z)places.push({id:i,code:c,x:z[0],y:z[1],r:1.4,c:' sorti'});});
+    sortis.forEach(function(i){var c=i.slice(5),z=placePays(window.CENTRE,c);carte.desc[i]=drapeauPays(c)+nomPays(c)+T("carte.sorti"," : ✖ n’est plus rendu par le relevé (non mesuré, pas forcément zéro)");if(z)places.push({id:i,code:c,x:z[0],y:z[1],r:1.4,c:' sorti'});});
     accorderPoints(sv,places);
     var ti=corps.querySelector('.cTitre');vider(ti);
-    [h('b',{text:E.pays.length+' pays'}),' · estimation incomplète : trois pays au plus par population'].forEach(function(x){ti.appendChild(typeof x==='string'?document.createTextNode(x):x);});
-    if(!window.CENTRE){ti.appendChild(document.createTextNode(carte.manque?' · fond de carte non chargé':' · fond de carte en chargement…'));}
+    [h('b',{text:T("carte.n_pays","{n} pays",{n:E.pays.length})}),T("carte.incomplete"," · estimation incomplète : trois pays au plus par population")].forEach(function(x){ti.appendChild(typeof x==='string'?document.createTextNode(x):x);});
+    if(!window.CENTRE){ti.appendChild(document.createTextNode(carte.manque?T("carte.fond_manque"," · fond de carte non chargé"):T("carte.fond_chargement"," · fond de carte en chargement…")));}
     var lit=corps.querySelector('.cLit');lit.setAttribute('aria-live',Enregistreur.enCours()?'off':'polite');
     rendreListePays(corps.querySelector('.cListe'),E,entres,sortis,hors,direct);
     lireCarte(document.activeElement&&sv.contains(document.activeElement)?document.activeElement.getAttribute('data-id'):null);
     marquerCarte();
-    var notes=['Taille d’un cercle = adresses estimées (Σ sur les populations : adresses × part), même échelle sur tous les relevés de la fenêtre. Une adresse vue dans deux populations compte deux fois.',
-      'Le relevé ne donne que les trois premiers pays de chaque population, en parts arrondies : un pays absent est non mesuré, jamais zéro, et il peut entrer ou sortir sans avoir changé.',
-      'En direct et au repos, la carte recule sur les relevés complets des 24 dernières heures (un par tranche de deux heures) puis revient (valeurs intermédiaires interpolées par l’animation) ; en relecture, seul l’enregistreur la pilote.'];
-    if(entres.length||sortis.length)notes.push('✚ jaune : pays entré dans le relevé ; ✖ tireté : pays sorti, par rapport au relevé de comparaison.');
+    var notes=[T("carte.note.cercle","Taille d’un cercle = adresses estimées (Σ sur les populations : adresses × part), même échelle sur tous les relevés de la fenêtre. Une adresse vue dans deux populations compte deux fois."),
+      T("carte.note.trois","Le relevé ne donne que les trois premiers pays de chaque population, en parts arrondies : un pays absent est non mesuré, jamais zéro, et il peut entrer ou sortir sans avoir changé."),
+      T("carte.note.direct","En direct et au repos, la carte recule sur les relevés complets des 24 dernières heures (un par tranche de deux heures) puis revient (valeurs intermédiaires interpolées par l’animation) ; en relecture, seul l’enregistreur la pilote.")];
+    if(entres.length||sortis.length)notes.push(T("carte.note.badges","✚ jaune : pays entré dans le relevé ; ✖ tireté : pays sorti, par rapport au relevé de comparaison."));
     return notes;
   }
   function terreCarte(){
@@ -1838,7 +1848,7 @@
   function lireCarte(id){
     var o=document.querySelector('#topo .cLit');if(!o)return;
     var f=document.activeElement,t=id||(f&&f.classList.contains('pt')?f.getAttribute('data-id'):'');
-    t=t&&carte.desc&&carte.desc[t]||'survol, toucher ou flèches : un pays ; clic ou Entrée : ses populations et leurs réseaux';
+    t=t&&carte.desc&&carte.desc[t]||T("carte.repos","survol, toucher ou flèches : un pays ; clic ou Entrée : ses populations et leurs réseaux");
     if(o.textContent!==t)o.textContent=t;
   }
   // pays choisi, ou pays de la population choisie ; le reste est atténué après un geste seulement
@@ -1853,8 +1863,8 @@
   function miniPays(code,histo,n){
     var l=histo.map(function(x){var p=x&&x.pays?x.pays.filter(function(y){return y.code===code;})[0]:null;return p?p.n:null;}).concat([n]),max=l.reduce(function(a,b){return Math.max(a,pNombre(b));},0),m=l.filter(function(v){return v!==null;}).length;
     if(m<2)return null;
-    var sv=s('svg',{viewBox:'0 0 78 16',preserveAspectRatio:'none',role:'img','aria-label':'24 dernières heures, une barre par tranche de deux heures : '+m+' mesurées sur '+l.length+', pic '+nombre(Math.round(max))});
-    s('title',{},sv).textContent=sv.getAttribute('aria-label')+' ; cadre tireté : pays non rendu ou relevé absent (non mesuré)';
+    var sv=s('svg',{viewBox:'0 0 78 16',preserveAspectRatio:'none',role:'img','aria-label':T("carte.histo.aria","24 dernières heures, une barre par tranche de deux heures : {m} mesurées sur {n}, pic {pic}",{m:m,n:l.length,pic:nombre(Math.round(max))})});
+    s('title',{},sv).textContent=sv.getAttribute('aria-label')+T("carte.histo.tirete"," ; cadre tireté : pays non rendu ou relevé absent (non mesuré)");
     l.forEach(function(v,k){if(v===null)s('rect',{'class':'t',x:k*6+.7,y:11,width:4.2,height:4.4},sv);else{var ht=Math.max(1.2,max?v*15/max:0);s('rect',{'class':'b'+(k===l.length-1?' d':''),x:k*6+.5,y:16-ht,width:4.8,height:ht},sv);}});
     return sv;
   }
@@ -1864,7 +1874,7 @@
     vider(box);
     function ligne(p){
       var v=h('span',{'class':'v',text:texteEstim(p)}),b=h('button',{type:'button','class':'cP','data-id':p.id,'data-k':p.id,title:carte.desc[p.id]},[
-        h('span',{'class':'n',text:(entres.indexOf(p.id)>=0?'✚ ':'')+drapeauPays(p.code)+nomPays(p.code)+(H.indexOf(p.id)>=0&&window.CENTRE?' · hors carte':'')}),v,
+        h('span',{'class':'n',text:(entres.indexOf(p.id)>=0?'✚ ':'')+drapeauPays(p.code)+nomPays(p.code)+(H.indexOf(p.id)>=0&&window.CENTRE?T("carte.hors_carte"," · hors carte"):'')}),v,
         h('span',{'class':'g'},[jauge(max?100*pNombre(p.n)/max:0),un?miniPays(p.code,histo,traceSeule(p)?null:p.n):null])]);
       if(p.n!==null&&p.n>=.5)carte.L[p.code]=v;
       b.addEventListener('click',function(){choisirPays(p.id);});
@@ -1872,30 +1882,30 @@
       return b;
     }
     var l=E.pays.map(ligne),VUS=10;
-    if(!l.length)box.appendChild(h('div',{'class':'cNote',text:'Aucune origine dans ce relevé : non mesurée, jamais zéro.'}));
+    if(!l.length)box.appendChild(h('div',{'class':'cNote',text:T("carte.aucune","Aucune origine dans ce relevé : non mesurée, jamais zéro.")}));
     l.slice(0,VUS).forEach(function(n){box.appendChild(n);});
-    if(l.length>VUS){var d=h('details',{},[h('summary',{'data-k':'suite',text:'+ '+(l.length-VUS)+' autres pays'})].concat(l.slice(VUS)));d.open=ouvert;box.appendChild(d);}
-    sortis.forEach(function(i){box.appendChild(h('div',{'class':'cP sorti',title:carte.desc[i]},[h('span',{'class':'n',text:'✖ '+drapeauPays(i.slice(5))+nomPays(i.slice(5))}),h('span',{'class':'v',text:'non mesuré'})]));});
+    if(l.length>VUS){var d=h('details',{},[h('summary',{'data-k':'suite',text:T("carte.autres_pays","+ {n} autres pays",{n:l.length-VUS})})].concat(l.slice(VUS)));d.open=ouvert;box.appendChild(d);}
+    sortis.forEach(function(i){box.appendChild(h('div',{'class':'cP sorti',title:carte.desc[i]},[h('span',{'class':'n',text:'✖ '+drapeauPays(i.slice(5))+nomPays(i.slice(5))}),h('span',{'class':'v',text:T("carte.non_mesure","non mesuré")})]));});
     function note(t,ti){box.appendChild(h('div',{'class':'cNote',title:ti||'',text:t}));}
-    if(E.reste>=.5)note('+ autres pays, en nombre inconnu, ou adresses non localisées : ≈ '+nombre(Math.round(E.reste))+(E.base?' ('+partTexte(100*E.reste/E.base)+' du cumul)':''),'Adresses des populations au-delà des pays rendus : '+E.tronquees+' population(s) donnent déjà trois pays, d’autres peuvent suivre.');
-    if(E.sans)note('origine non mesurée : '+E.sans+(E.sans>1?' populations':' population')+(E.sansAdresses?', '+nombre(E.sansAdresses)+' adresses':''));
-    if(E.repliees)note('+ '+E.repliees+(E.repliees>1?' populations repliées':' population repliée')+(E.repliAdresses?', '+nombre(E.repliAdresses)+' adresses':'')+' : origine non relevée');
-    if(E.coupe)note('relevé coupé au plafond de nœuds : des pays peuvent manquer');
+    if(E.reste>=.5)note(T("carte.reste","+ autres pays, en nombre inconnu, ou adresses non localisées : ≈ {n}",{n:nombre(Math.round(E.reste))})+(E.base?T("carte.du_cumul"," ({part} du cumul)",{part:partTexte(100*E.reste/E.base)}):''),T("carte.reste.t","Adresses des populations au-delà des pays rendus : {n} population(s) donnent déjà trois pays, d’autres peuvent suivre.",{n:E.tronquees}));
+    if(E.sans)note(T("carte.sans","origine non mesurée : {pops}",{pops:E.sans>1?T("carte.pops.n","{n} populations",{n:E.sans}):T("carte.pops.1","{n} population",{n:E.sans})})+(E.sansAdresses?T("carte.adresses",", {n} adresses",{n:nombre(E.sansAdresses)}):''));
+    if(E.repliees)note((E.repliees>1?T("carte.repliees.n","+ {n} populations repliées",{n:E.repliees}):T("carte.repliees.1","+ {n} population repliée",{n:E.repliees}))+(E.repliAdresses?T("carte.adresses",", {n} adresses",{n:nombre(E.repliAdresses)}):'')+T("carte.non_relevee"," : origine non relevée"));
+    if(E.coupe)note(T("carte.coupe","relevé coupé au plafond de nœuds : des pays peuvent manquer"));
     box.scrollTop=sy;
     if(foc){var n=Array.prototype.filter.call(box.querySelectorAll('[data-k]'),function(x){return x.getAttribute('data-k')===foc;})[0];
       if(!n){n=document.querySelector('#topo svg.cMonde');n.setAttribute('tabindex','-1');}try{n.focus({preventScroll:true});}catch(e){}}
   }
   function rendreAideCarte(notes){
     var c=el('pAideC');vider(c);el('pAide').hidden=false;el('pLegende').hidden=true;
-    notes.forEach(function(t){c.appendChild(h('div',{text:t}));});el('pAideT').textContent='Lecture de la carte · '+notes.length+' notes';
+    notes.forEach(function(t){c.appendChild(h('div',{text:t}));});el('pAideT').textContent=T("carte.aide","Lecture de la carte · {n} notes",{n:notes.length});
   }
   // réseaux d'un pays : le relevé ne relie pas un réseau à un pays ; ce sont ceux des populations qui en viennent, et c'est dit
   function reseauxPays(box,id){
     var pops=Object.create(null),R=Object.create(null);lies(id,'ORIGINE',false).forEach(function(a){pops[a.de]=1;});
     paysage.aretes.forEach(function(a){if(a.type==='SOURCE_DE'&&pops[a.vers]){var x=R[a.de]=R[a.de]||{de:a.de,vers:id,poids:0};x.poids+=pNombre(a.poids);}});
-    var l=Object.keys(R).map(function(k){return R[k];}).sort(function(a,b){return b.poids-a.poids||(a.de<b.de?-1:1);});if(!l.length){box.appendChild(h('h4',{text:'Réseaux de ces populations'}));box.appendChild(h('div',{'class':'note',text:'aucun réseau rendu (non mesuré)'}));return;}
-    listeParts(box,'Réseaux de ces populations',l,'de',' adresses');
-    box.appendChild(h('div',{'class':'note',text:'Tous pays confondus : le relevé ne dit pas de quel pays vient chaque réseau. Liste plafonnée : cinq réseaux au plus par population ; une adresse vue dans deux populations compte plusieurs fois, un réseau commun additionne leurs adresses.'}));
+    var l=Object.keys(R).map(function(k){return R[k];}).sort(function(a,b){return b.poids-a.poids||(a.de<b.de?-1:1);});if(!l.length){box.appendChild(h('h4',{text:T("carte.reseaux","Réseaux de ces populations")}));box.appendChild(h('div',{'class':'note',text:T("carte.aucun_reseau","aucun réseau rendu (non mesuré)")}));return;}
+    listeParts(box,T("carte.reseaux","Réseaux de ces populations"),l,'de',T("fiche.u_adresses"," adresses"));
+    box.appendChild(h('div',{'class':'note',text:T("carte.reseaux.note","Tous pays confondus : le relevé ne dit pas de quel pays vient chaque réseau. Liste plafonnée : cinq réseaux au plus par population ; une adresse vue dans deux populations compte plusieurs fois, un réseau commun additionne leurs adresses.")}));
   }
 
   // --- enregistreur : rejoue les instantanés enregistrés, un pas = un instantané, par rejouerPaysage seulement. La liste est figée à
@@ -1920,7 +1930,7 @@
     function historique(){
       // 30 jours demandés, non lus : la fenêtre affichée reste celle qui existe
       var c=paysage.chrono,echoue=fen==='30j'&&c.echec&&!c.enVol&&c.large<P_FENETRE_MAX_S&&!DEMO;
-      if(echoue){fen='48h';attendFenetre=false;if(actif)changerListe();else relever();note='historique de 30 jours indisponible : fenêtre de 48 h gardée';maj();annoncer(texte()==='direct'?note:texte());}
+      if(echoue){fen='48h';attendFenetre=false;if(actif)changerListe();else relever();note=T("enreg.30j_indispo","historique de 30 jours indisponible : fenêtre de 48 h gardée");maj();annoncer(texte()===T("enreg.heure_direct","direct")?note:texte());}
       if(!actif){relever();maj();}else if(paysage.chrono.version!==version){version=paysage.chrono.version;if(attendFenetre){attendFenetre=false;changerListe();}}}
     var version=-1,attendFenetre=false;
     function changerListe(){var ici=i>=0?liste[i].ts:'';relever();if(i>=0&&ts(i)!==ici)aller(ts(i));else{precharger();maj();}}
@@ -1950,8 +1960,8 @@
         // arrêt, sauf si d'autres relevés ont été lus depuis le premier échec de celui-ci (c'est lui qui est en cause)
         var coupe=!bon&&(!r.status&&!r.ok||r.status===429||r.status===502||r.status===504),seul=coupe&&pannes[t]<reussites;
         if(bon){echecs=0;reussites++;ranger(t,j);}
-        else if(coupe&&!seul){if(pannes[t]===undefined)pannes[t]=reussites;bloque='API DataScope injoignable';}
-        else{mauvais[t]=coupe?'injoignable':r.status===404?'retiré':r.status>=500&&r.status!==503?'en erreur':'illisible';if(++echecs>=E_ECHECS_MAX)bloque=E_ECHECS_MAX+' relevés de suite illisibles ou retirés';}
+        else if(coupe&&!seul){if(pannes[t]===undefined)pannes[t]=reussites;bloque=T("enreg.injoignable","API DataScope injoignable");}
+        else{mauvais[t]=coupe?T("enreg.m.injoignable","injoignable"):r.status===404?T("enreg.m.retire","retiré"):r.status>=500&&r.status!==503?T("enreg.m.erreur","en erreur"):T("enreg.m.illisible","illisible");if(++echecs>=E_ECHECS_MAX)bloque=T("enreg.echecs","{n} relevés de suite illisibles ou retirés",{n:E_ECHECS_MAX});}
         if(bloque)file=[];
         pomper();
         if(attend())tenter();
@@ -1975,9 +1985,9 @@
       while(mauvais[ts(cible)]){
         sautes.push(liste[cible]);var n=cible+sens;
         if(n<0||n>=liste.length){
-          if(vu())return buter('aucun relevé lisible plus loin');
+          if(vu())return buter(T("enreg.rien_loin","aucun relevé lisible plus loin"));
           n=-1;liste.forEach(function(x,k){if(!mauvais[x.ts]&&(n<0||Math.abs(k-cible)<Math.abs(n-cible)))n=k;});
-          if(n<0)return buter('aucun relevé lisible dans la fenêtre');
+          if(n<0)return buter(T("enreg.rien_fenetre","aucun relevé lisible dans la fenêtre"));
         }
         cible=n;
       }
@@ -1985,14 +1995,14 @@
       if(bloque)return buter(bloque);
       precharger();maj();
     }
-    function buter(t){lit=false;note=t;if(!vu()){sortir();note=t;maj();annoncer(t+' : direct');return;}cible=i;
-      note=(sautes.length?sautes.length+(sautes.length>1?' relevés sautés':' relevé sauté')+' · ':'')+t;indexerAffiche();maj();annoncer(texte());chargeComparaison();}
+    function buter(t){lit=false;note=t;if(!vu()){sortir();note=t;maj();annoncer(T("enreg.bute_direct","{motif} : direct",{motif:t}));return;}cible=i;
+      note=(sautes.length?(sautes.length>1?T("enreg.sautes.n","{n} relevés sautés",{n:sautes.length}):T("enreg.sautes.1","{n} relevé sauté",{n:sautes.length}))+' · ':'')+t;indexerAffiche();maj();annoncer(texte());chargeComparaison();}
     function montrer(){
       var k=cible,x=connu(ts(k)),av=k?connu(ts(k-1)):null,t0=performance.now(),vient=i,bas=Math.min(k,vient),d;
       d=av?decorerDiff(differencePaysage(av.graphe,x.graphe),av,x):x.difference?decorerDiff(x.difference,null,x):null;
-      note=sautes.length?(sautes.length>1?sautes.length+' relevés illisibles ou retirés sautés':'relevé du '+date(sautes[0])+' '+mauvais[sautes[0].ts]+' : sauté'):'';
+      note=sautes.length?(sautes.length>1?T("enreg.illisibles_sautes","{n} relevés illisibles ou retirés sautés",{n:sautes.length}):T("enreg.saute","relevé du {date} {motif} : sauté",{date:date(sautes[0]),motif:mauvais[sautes[0].ts]})):'';
       var t=vient>=0&&Math.abs(k-vient)<=1+sautes.length?trous.slice(bas+1,Math.max(k,vient)+1).reduce(function(a,b){return Math.max(a,b);},0):0;
-      if(t)note+=(note?' · ':'')+'trou de '+dureeTexte(t)+' sauté';
+      if(t)note+=(note?' · ':'')+T("enreg.trou","trou de {duree} sauté",{duree:dureeTexte(t)});
       i=k;affiche=ts(k);paysage.anime=lit?Math.min(E_ANIM_MS,E_PAS_MS/v*.6):E_ANIM_MS;
       rejouerPaysage(x,d);paysage.anime=0;
       if(!actif)return;   // session refusée entre-temps
@@ -2004,7 +2014,7 @@
       // boucle : reprise aux relevés encore en cache (le premier a besoin du précédent), donc aucune lecture de plus sur la box
       if(i>=liste.length-1&&boucle&&liste.length>1){
         minuterie=setTimeout(function(){if(lit&&actif){sautes=[];note='';cible=Math.max(0,liste.length-E_CACHE_MAX+1);sens=1;tenter();}},Math.max(E_BOUCLE_MS,E_PAS_MS/v));return;}
-      if(i>=liste.length-1){lit=false;note='fin de la fenêtre : dernier relevé';maj();annoncer(texte());chargeComparaison();return;}
+      if(i>=liste.length-1){lit=false;note=T("enreg.fin","fin de la fenêtre : dernier relevé");maj();annoncer(texte());chargeComparaison();return;}
       minuterie=setTimeout(function(){if(lit&&actif){sautes=[];cible=i+1;sens=1;tenter();}},Math.max(10,E_PAS_MS/v-(performance.now()-t0)));
     }
     // --- commandes
@@ -2014,29 +2024,29 @@
     function aller(t){var k=-1;liste.forEach(function(x,n){if(x.ts===t)k=n;});if(k<0)return;pause();demander(k,i<0||k>=i?1:-1);}
     function demande(){return vise>=0?vise:actif&&cible>=0?cible:-1;}
     function lecture(){
-      if(liste.length<2)return annoncer('un seul relevé : rien à lire');
+      if(liste.length<2)return annoncer(T("enreg.un_seul_lire","un seul relevé : rien à lire"));
       // un point visé ou demandé, pas encore affiché : la lecture part de lui
       var d=demande();clearTimeout(viseur);vise=-1;lit=true;
       if(d>=0&&d<liste.length-1&&(d!==i||!vu())){demander(d,1);return;}
       if(!actif||i<0||i>=liste.length-1){demander(0,1);return;}
-      bloque='';echecs=0;sens=1;precharger();maj();annoncer('lecture');enchainer(performance.now());
+      bloque='';echecs=0;sens=1;precharger();maj();annoncer(T("enreg.lecture","lecture"));enchainer(performance.now());
     }
-    function pause(){clearTimeout(minuterie);clearTimeout(viseur);vise=-1;var lisait=lit;lit=false;if(vu())cible=i;if(lisait){maj();annoncer('en pause · '+texte());chargeComparaison();}}
+    function pause(){clearTimeout(minuterie);clearTimeout(viseur);vise=-1;var lisait=lit;lit=false;if(vu())cible=i;if(lisait){maj();annoncer(T("enreg.en_pause","en pause · {texte}",{texte:texte()}));chargeComparaison();}}
     function pas(n){
       var d=demande(),ici=d>=0?d:liste.length-1,k=ici+(n<0?-1:1);
-      if(k<0||k>=liste.length||(d<0&&n>0))return annoncer(n<0?'début de la fenêtre':actif?'dernier relevé de la fenêtre':'déjà en direct');
+      if(k<0||k>=liste.length||(d<0&&n>0))return annoncer(n<0?T("enreg.debut_fenetre","début de la fenêtre"):actif?T("enreg.dernier_fenetre","dernier relevé de la fenêtre"):T("enreg.deja_direct","déjà en direct"));
       pause();demander(k,n<0?-1:1);
     }
-    function rembobiner(){if(liste.length<2)return annoncer('un seul relevé : rien à rembobiner');pause();demander(0,1);}
-    function direct(){if(!actif)return annoncer('déjà en direct');sortir();maj();annoncer('retour au direct');}
+    function rembobiner(){if(liste.length<2)return annoncer(T("enreg.un_seul_rembobiner","un seul relevé : rien à rembobiner"));pause();demander(0,1);}
+    function direct(){if(!actif)return annoncer(T("enreg.deja_direct","déjà en direct"));sortir();maj();annoncer(T("enreg.retour_direct","retour au direct"));}
     function quitter(){if(actif)sortir();annulerComparaison();}
-    function vitesse(n){v=n===16?16:n===4?4:1;if(lit&&!attend()&&i>=0)enchainer(performance.now());maj();annoncer('vitesse ×'+v);}
-    function basculerBoucle(){boucle=!boucle;ecrireStock(CLE_PBOUCLE,boucle);maj();annoncer('lecture en boucle '+(boucle?'activée':'arrêtée'));}
+    function vitesse(n){v=n===16?16:n===4?4:1;if(lit&&!attend()&&i>=0)enchainer(performance.now());maj();annoncer(T("enreg.vitesse_x","vitesse ×{v}",{v:v}));}
+    function basculerBoucle(){boucle=!boucle;ecrireStock(CLE_PBOUCLE,boucle);maj();annoncer(boucle?T("enreg.boucle_on","lecture en boucle activée"):T("enreg.boucle_off","lecture en boucle arrêtée"));}
     function choisirFenetre(f){
       if(f===fen)return;fen=f;
       if(paysage.chrono.large<largeurChrono()&&!DEMO){attendFenetre=actif;if(paysage.chrono.echec)paysage.chrono.lu=0;chargeChronologie();}
       if(actif)changerListe();else relever();
-      maj();annoncer('fenêtre de '+(f==='30j'?'30 jours':'48 heures')+', '+liste.length+' relevés');
+      maj();annoncer(T("enreg.fenetre_annonce","fenêtre de {duree}, {n} relevés",{duree:f==='30j'?T("enreg.30_jours","30 jours"):T("enreg.48_heures","48 heures"),n:liste.length}));
     }
     // curseur : la date visée s'affiche tout de suite, l'instantané suit quand le curseur se pose
     function viser(epoch){
@@ -2047,8 +2057,8 @@
     }
     // --- état affiché
     function texte(){
-      if(!vu())return actif&&cible>=0?'lecture : chargement du relevé du '+date(liste[cible]):'direct';
-      return 'lecture du '+date(liste[i])+(liste[i].partiel?' · relevé partiel':'')+(selectionAbsente()?' · sélection absente à cette date':'')+(note?' · '+note:'');
+      if(!vu())return actif&&cible>=0?T("enreg.chargement_du","lecture : chargement du relevé du {date}",{date:date(liste[cible])}):T("enreg.heure_direct","direct");
+      return T("enreg.lecture_du","lecture du {date}",{date:date(liste[i])})+(liste[i].partiel?T("case.partiel"," · relevé partiel"):'')+(selectionAbsente()?T("enreg.sel_absente"," · sélection absente à cette date"):'')+(note?' · '+note:'');
     }
     function selectionAbsente(){return !!paysage.rejoue&&!!selection.id&&RE_PID.test(selection.id)&&!paysage.noeuds[selection.id];}
     function annoncer(t){
@@ -2062,16 +2072,16 @@
       var n=liste.length,a=affichePaysage(),voir=menace()&&!!a,b=el('eBandeau'),k=vise>=0?vise:actif&&cible>=0?cible:n-1,t;
       el('pEnreg').hidden=!voir;b.hidden=!voir||!actif;if(!voir){document.querySelector('.topoPan').classList.remove('rejeu');return;}
       el('pEnreg').classList.toggle('rejeu',actif);document.querySelector('.topoPan').classList.toggle('rejeu',actif);
-      if(actif){t=texte()+(vu()?' · relevé '+(i+1)+' sur '+n+(lit?' · ×'+v:' · en pause')+(attend()?' · chargement…':''):'');if(b.textContent!==t)b.textContent=t;}
+      if(actif){t=texte()+(vu()?T("enreg.pos"," · relevé {i} sur {n}",{i:i+1,n:n})+(lit?' · ×'+v:T("enreg.pause_court"," · en pause"))+(attend()?T("enreg.chargement"," · chargement…"):''):'');if(b.textContent!==t)b.textContent=t;}
       inactif('eDebut',n<2||i===0);inactif('ePrec',n<2||i===0);inactif('eLire',n<2);inactif('eSuiv',!actif||i===n-1);inactif('eDirect',!actif);
-      t=lit?['⏸︎','Mettre en pause']:['▶','Lire l’enregistrement'];if(el('eLire').textContent!==t[0])el('eLire').textContent=t[0];pose('eLire','aria-label',t[1]);pose('eLire','title',t[1]);
+      t=lit?['⏸︎',T("enreg.pause","Mettre en pause")]:['▶',T("enreg.lire","Lire l’enregistrement")];if(el('eLire').textContent!==t[0])el('eLire').textContent=t[0];pose('eLire','aria-label',t[1]);pose('eLire','title',t[1]);
       [1,4,16].forEach(function(x){pose('eV'+x,'aria-pressed',v===x?'true':'false');});pose('eBoucle','aria-pressed',boucle?'true':'false');pose('eF48','aria-pressed',fen==='48h'?'true':'false');pose('eF30','aria-pressed',fen==='30j'?'true':'false');
-      t=vise>=0?date(liste[vise]):i>=0?date(liste[i]):note?note:n>1?'direct · '+n+' relevés':n?'direct · un seul relevé':paysage.chrono.echec?'historique indisponible':'historique en lecture…';
+      t=vise>=0?date(liste[vise]):i>=0?date(liste[i]):note?note:n>1?T("enreg.direct_n","direct · {n} relevés",{n:n}):n?T("enreg.direct_1","direct · un seul relevé"):paysage.chrono.echec?T("raison.histo_echec","historique indisponible"):T("raison.histo","historique en lecture…");
       if(el('eHeure').textContent!==t)el('eHeure').textContent=t;
       var c=el('eCurseur'),de=n?liste[0].epoch:0,fin=n>1?liste[n-1].epoch:de+1;
       pose('eCurseur','min',String(Math.floor(de)));pose('eCurseur','max',String(Math.ceil(fin)));
       t=k>=0?String(Math.round(liste[k].epoch)):String(Math.ceil(fin));if(c.value!==t&&vise<0)c.value=t;
-      pose('eCurseur','aria-valuetext',k<0?'aucun relevé':(actif||vise>=0?'':'direct, ')+date(liste[k])+(liste[k].partiel?', partiel':'')+', relevé '+(k+1)+' sur '+n);
+      pose('eCurseur','aria-valuetext',k<0?T("enreg.aucun","aucun relevé"):(actif||vise>=0?'':T("enreg.direct_virgule","direct, "))+date(liste[k])+(liste[k].partiel?T("enreg.partiel_virgule",", partiel"):'')+T("enreg.pos_virgule",", relevé {i} sur {n}",{i:k+1,n:n}));
       // lignes de lecture des histogrammes : muettes seulement pendant la lecture continue
       Array.prototype.forEach.call(document.querySelectorAll('#pBarre .pLecture,#pTendance .tNote'),function(x){x.setAttribute('aria-live',lit?'off':'polite');});
       rendreBande(de,fin);rendreComparaison();
@@ -2228,15 +2238,41 @@
   el('vueArbre').addEventListener('click',function(){choisirVue('arbre');});
   el('vuePaysage').addEventListener('click',function(){choisirVue('paysage');});
   el('vueCarte').addEventListener('click',function(){choisirVue('carte');});
-  boutonsVue();if(vue==='carte')chargerCarteScripts();
-  if(window.ResizeObserver)new ResizeObserver(function(){if(!menace())echelle();else if(paysage.rep&&vue!=='carte')rendreTopo();}).observe(el('topo'));
-  // sélection conservée d'une visite à l'autre de l'onglet (sessionStorage, protégé)
-  var memo=lireStock(CLE_SEL);
-  if(memo&&idValide(memo))selectionner(memo);
-  charge();
-  // actualisation toutes les 30 s, seulement si l'onglet est visible
-  setInterval(function(){if(!document.hidden)charge();},30000);
-  document.addEventListener('visibilitychange',function(){if(document.hidden)Enregistreur.pause();else charge();});
+  // libellés des tables, relus dans la langue active une fois le catalogue chargé (le français ci-dessus reste le repli)
+  function traduireTables(){
+    TYPE_FR.node=T("type.node","box");TYPE_FR.network=T("type.network","zone");TYPE_FR.interface=T("type.interface","interface");TYPE_FR.device=T("type.device","appareil");
+    TYPE_FR.ip=T("type.ip","adresse IP");TYPE_FR.service=T("type.service","service");TYPE_FR.arete=T("type.arete","relation");TYPE_FR.population=T("type.population","population");
+    TYPE_FR.campagne=T("type.campagne","campagne");TYPE_FR.reseau_source=T("type.reseau_source","réseau source");TYPE_FR.classe_reseau=T("type.classe_reseau","réseaux repliés");
+    TYPE_FR.cible=T("type.cible","cible");TYPE_FR.cve=T("type.cve","CVE");TYPE_FR.pays=T("type.pays","pays");TYPE_FR.infra=T("type.infra","infrastructure");TYPE_FR.autres=T("type.autres","éléments repliés");
+    REL_FR.BELONGS_TO=T("rel.BELONGS_TO","appartient à");REL_FR.CONNECTS_TO=T("rel.CONNECTS_TO","connecté à");REL_FR.HOSTED_ON=T("rel.HOSTED_ON","hébergé sur");REL_FR.OBSERVED_BY=T("rel.OBSERVED_BY","observé par");
+    ETAT_FR.ok=T("etat.ok","à jour");ETAT_FR.inaccessible=T("etat.inaccessible","inaccessible");ETAT_FR.unknown=T("etat.unknown","inconnu");
+    P_NOM.population=T("pnom.court.population","populations");P_NOM.campagne=T("pnom.court.campagne","campagnes");P_NOM.reseau_source=T("pnom.court.reseau_source","réseaux");
+    P_NOM.classe_reseau=T("pnom.court.classe_reseau","classes");P_NOM.cible=T("pnom.court.cible","cibles");P_NOM.cve=T("pnom.court.cve","CVE");P_NOM.pays=T("pnom.court.pays","pays");
+    P_NOM.infra=T("pnom.court.infra","infra");P_NOM.autres=T("pnom.court.autres","repliés");
+    P_NOM_LONG.population=T("pnom.long.population","Populations d’attaquants");P_NOM_LONG.campagne=T("pnom.long.campagne","Campagnes");P_NOM_LONG.reseau_source=T("pnom.long.reseau_source","Réseaux sources");
+    P_NOM_LONG.classe_reseau=T("pnom.long.classe_reseau","Réseaux repliés par classe");P_NOM_LONG.cible=T("pnom.long.cible","Cibles chez soi");P_NOM_LONG.cve=T("pnom.long.cve","CVE sondées");
+    P_NOM_LONG.pays=T("pnom.long.pays","Pays d’origine (repliés par défaut)");P_NOM_LONG.infra=T("pnom.long.infra","Infrastructure");P_NOM_LONG.autres=T("pnom.long.autres","Éléments au-delà des plafonds (« + N autres »)");
+    P_REL_FR.SOURCE_DE=[T("prel.SOURCE_DE","vient de"),T("prel.SOURCE_DE.inv","source de")];P_REL_FR.VISE=[T("prel.VISE","vise"),T("prel.VISE.inv","visée par")];
+    P_REL_FR.MEMBRE_DE=[T("prel.MEMBRE_DE","membre de"),T("prel.MEMBRE_DE.inv","regroupe")];P_REL_FR.EXPLOITE=[T("prel.EXPLOITE","sonde"),T("prel.EXPLOITE.inv","sondée par")];
+    P_REL_FR.HEBERGE=[T("prel.HEBERGE","hébergée sur"),T("prel.HEBERGE.inv","héberge")];P_REL_FR.ORIGINE=[T("prel.ORIGINE","origine"),T("prel.ORIGINE.inv","origine de")];
+    P_LIENS['/actor/'][1]=T("plien.actor","campagnes et acteurs");P_LIENS['/waf/'][1]=T("plien.waf","pare-feu applicatif");P_LIENS['/garde/'][1]=T("plien.garde","décisions de blocage");P_LIENS['/nac/'][1]=T("plien.nac","appareils du réseau");
+    P_COMPTEURS.forEach(function(x){x[1]=x[0]==='populations'?T("cpt.populations","populations"):x[0]==='rotation'?T("cpt.rotation","en rotation"):x[0]==='reseaux'?T("cpt.reseaux","réseaux"):x[0]==='adresses'?T("cpt.adresses","adresses"):x[0]==='cibles'?T("cpt.cibles","cibles"):x[0]==='bans'?T("cpt.bannies","bannies"):x[0]==='cves'?T("cpt.cves","CVE"):x[1];});
+    P_COLONNES[0].t=T("pcol.reseaux","RÉSEAUX SOURCES");P_COLONNES[1].t=T("pcol.populations","POPULATIONS ET CAMPAGNES");P_COLONNES[2].t=T("pcol.cibles","CIBLES ET CVE");P_COLONNES[3].t=T("pcol.infra","INFRASTRUCTURE");
+    P_PERIODES['24h'].avant=T("pperiode.24h","24 h plus tôt");P_PERIODES['7j'].avant=T("pperiode.7j","7 j plus tôt");
+    traduireRaisons();
+  }
+  I18N_PRET.then(function(){
+    traduireTables();
+    boutonsVue();if(vue==='carte')chargerCarteScripts();
+    if(window.ResizeObserver)new ResizeObserver(function(){if(!menace())echelle();else if(paysage.rep&&vue!=='carte')rendreTopo();}).observe(el('topo'));
+    // sélection conservée d'une visite à l'autre de l'onglet (sessionStorage, protégé)
+    var memo=lireStock(CLE_SEL);
+    if(memo&&idValide(memo))selectionner(memo);
+    charge();
+    // actualisation toutes les 30 s, seulement si l'onglet est visible
+    setInterval(function(){if(!document.hidden)charge();},30000);
+    document.addEventListener('visibilitychange',function(){if(document.hidden)Enregistreur.pause();else charge();});
+  });
 })();
 </script>
 </body>

@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Reporter</title>
+    <title data-i18n="titre">SecuBox — Reporter</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -100,64 +101,64 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5h8l4 4V21.5H6z"/><path d="M14 2.5v4h4"/><path d="M9 12h6M9 15.5h6M9 18.5h3"/></svg>
-                <div><h1>Reporter</h1><small>Rapports système en PDF ou HTML</small></div>
+                <div><h1>Reporter</h1><small data-i18n="sous_titre">Rapports système en PDF ou HTML</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Rapports connus du module (terminés, en attente et en échec)."><span class="l">Rapports</span><span class="v" id="tTotal">—</span><span class="s">au total</span></div>
-            <div class="tuile ok" title="Rapports dont la génération est terminée et le fichier téléchargeable."><span class="l">Terminés</span><span class="v" id="tOk">—</span><span class="s">téléchargeables</span></div>
-            <div class="tuile att" title="Rapports en file d’attente. Le compteur de l’API ne compte pas ceux dont la génération est en cours."><span class="l">En attente</span><span class="v" id="tAtt">—</span><span class="s">hors génération en cours</span></div>
-            <div class="tuile hors" title="Rapports dont la génération a échoué."><span class="l">En échec</span><span class="v" id="tKo">—</span><span class="s">à régénérer</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" title="Rapports connus du module (terminés, en attente et en échec)." data-i18n-attr="title:tuile.total.t"><span class="l" data-i18n="tuile.total">Rapports</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="tuile.total.s">au total</span></div>
+            <div class="tuile ok" title="Rapports dont la génération est terminée et le fichier téléchargeable." data-i18n-attr="title:tuile.ok.t"><span class="l" data-i18n="tuile.ok">Terminés</span><span class="v" id="tOk">—</span><span class="s" data-i18n="tuile.ok.s">téléchargeables</span></div>
+            <div class="tuile att" title="Rapports en file d’attente. Le compteur de l’API ne compte pas ceux dont la génération est en cours." data-i18n-attr="title:tuile.att.t"><span class="l" data-i18n="tuile.att">En attente</span><span class="v" id="tAtt">—</span><span class="s" data-i18n="tuile.att.s">hors génération en cours</span></div>
+            <div class="tuile hors" title="Rapports dont la génération a échoué." data-i18n-attr="title:tuile.ko.t"><span class="l" data-i18n="tuile.ko">En échec</span><span class="v" id="tKo">—</span><span class="s" data-i18n="tuile.ko.s">à régénérer</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections du Reporter">
-            <button type="button" role="tab" id="o-rapports" data-t="rapports" aria-selected="true" aria-controls="t-rapports">Rapports</button>
-            <button type="button" role="tab" id="o-generer" data-t="generer" aria-selected="false" aria-controls="t-generer">Générer</button>
-            <button type="button" role="tab" id="o-planification" data-t="planification" aria-selected="false" aria-controls="t-planification">Planification</button>
+        <div class="onglets" role="tablist" aria-label="Sections du Reporter" data-i18n-attr="aria-label:aria.sections">
+            <button type="button" role="tab" id="o-rapports" data-t="rapports" aria-selected="true" aria-controls="t-rapports" data-i18n="tuile.total">Rapports</button>
+            <button type="button" role="tab" id="o-generer" data-t="generer" aria-selected="false" aria-controls="t-generer" data-i18n="onglet.generer">Générer</button>
+            <button type="button" role="tab" id="o-planification" data-t="planification" aria-selected="false" aria-controls="t-planification" data-i18n="onglet.planif">Planification</button>
         </div>
 
         <section id="t-rapports" role="tabpanel" aria-labelledby="o-rapports">
-            <div class="pan"><h3>Rapports générés <i id="nRap"></i>
-                <select id="filtre" aria-label="Filtrer par type"><option value="">Tous les types</option><option value="daily">Quotidien</option><option value="weekly">Hebdomadaire</option><option value="security">Sécurité</option><option value="network">Réseau</option></select></h3>
+            <div class="pan"><h3><span data-i18n="rap.titre">Rapports générés</span> <i id="nRap"></i>
+                <select id="filtre" aria-label="Filtrer par type" data-i18n-attr="aria-label:filtre.aria"><option value="" data-i18n="filtre.tous">Tous les types</option><option value="daily" data-i18n="type.daily">Quotidien</option><option value="weekly" data-i18n="type.weekly">Hebdomadaire</option><option value="security" data-i18n="type.security">Sécurité</option><option value="network" data-i18n="type.network">Réseau</option></select></h3>
                 <div id="rRap" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Titre</th><th>Type</th><th>Format</th><th>État</th><th>Créé</th><th>Taille</th><th>Actions</th></tr></thead><tbody id="bRap"></tbody></table></div>
-                <p class="note">Les 50 derniers rapports, du plus récent au plus ancien.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.titre">Titre</th><th data-i18n="col.type">Type</th><th data-i18n="col.format">Format</th><th data-i18n="col.etat">État</th><th data-i18n="col.cree">Créé</th><th data-i18n="col.taille">Taille</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bRap"></tbody></table></div>
+                <p class="note" data-i18n="rap.note">Les 50 derniers rapports, du plus récent au plus ancien.</p></div>
         </section>
 
         <section id="t-generer" role="tabpanel" aria-labelledby="o-generer" hidden>
-            <div class="pan"><h3>Générer un rapport</h3>
+            <div class="pan"><h3 data-i18n="gen.titre">Générer un rapport</h3>
                 <div id="rGen" class="retour" hidden></div>
                 <form class="saisie" id="fGen">
-                    <label>Type de rapport<select id="gType" required><option value="daily">Quotidien</option><option value="weekly">Hebdomadaire</option><option value="security">Sécurité</option><option value="network">Réseau</option></select></label>
-                    <label>Format<select id="gFormat"><option value="pdf">PDF</option><option value="html">HTML</option></select></label>
-                    <label class="large">Titre (facultatif)<input id="gTitre" type="text" maxlength="120" placeholder="Généré automatiquement si vide"></label>
-                    <label>Début<input id="gDebut" type="date"></label>
-                    <label>Fin<input id="gFin" type="date"></label>
-                    <div class="champ large">Sections demandées<div class="sections" id="gSections"></div></div>
-                    <div class="bout large"><button class="btn prim" type="submit">Générer le rapport</button></div>
+                    <label><span data-i18n="champ.type">Type de rapport</span><select id="gType" required><option value="daily" data-i18n="type.daily">Quotidien</option><option value="weekly" data-i18n="type.weekly">Hebdomadaire</option><option value="security" data-i18n="type.security">Sécurité</option><option value="network" data-i18n="type.network">Réseau</option></select></label>
+                    <label><span data-i18n="col.format">Format</span><select id="gFormat"><option value="pdf">PDF</option><option value="html">HTML</option></select></label>
+                    <label class="large"><span data-i18n="champ.titre">Titre (facultatif)</span><input id="gTitre" type="text" maxlength="120" placeholder="Généré automatiquement si vide" data-i18n-attr="placeholder:champ.titre.ph"></label>
+                    <label><span data-i18n="champ.debut">Début</span><input id="gDebut" type="date"></label>
+                    <label><span data-i18n="champ.fin">Fin</span><input id="gFin" type="date"></label>
+                    <div class="champ large"><span data-i18n="champ.sections">Sections demandées</span><div class="sections" id="gSections"></div></div>
+                    <div class="bout large"><button class="btn prim" type="submit" data-i18n="gen.bouton">Générer le rapport</button></div>
                 </form>
-                <p class="note">Constat sur le code actuel de l’API : la période et les sections sont transmises, mais le générateur ne les lit pas encore ; il produit l’état courant du système (santé, services). Le rapport peut donc être identique quelles que soient les sections cochées.</p></div>
+                <p class="note" data-i18n="gen.note">Constat sur le code actuel de l’API : la période et les sections sont transmises, mais le générateur ne les lit pas encore ; il produit l’état courant du système (santé, services). Le rapport peut donc être identique quelles que soient les sections cochées.</p></div>
         </section>
 
         <section id="t-planification" role="tabpanel" aria-labelledby="o-planification" class="grille deux" hidden>
-            <div class="pan"><h3>Rapports planifiés <i id="nPlan"></i></h3>
+            <div class="pan"><h3><span data-i18n="plan.titre">Rapports planifiés</span> <i id="nPlan"></i></h3>
                 <div id="rPlan" class="retour" hidden></div>
                 <div id="lPlan"></div>
-                <p class="note">L’API enregistre la planification (type, format, cron, activée). La page ne peut pas confirmer qu’un exécuteur la lance : aucune dernière exécution n’est fournie.</p></div>
-            <div class="pan"><h3>Ajouter ou modifier</h3>
+                <p class="note" data-i18n="plan.note">L’API enregistre la planification (type, format, cron, activée). La page ne peut pas confirmer qu’un exécuteur la lance : aucune dernière exécution n’est fournie.</p></div>
+            <div class="pan"><h3 data-i18n="plan.ajout">Ajouter ou modifier</h3>
                 <form class="saisie" id="fPlan">
-                    <label>Type de rapport<select id="pType" required><option value="daily">Quotidien</option><option value="weekly">Hebdomadaire</option><option value="security">Sécurité</option><option value="network">Réseau</option></select></label>
-                    <label>Format<select id="pFormat"><option value="pdf">PDF</option><option value="html">HTML</option></select></label>
-                    <label class="large">Expression cron<input id="pCron" type="text" placeholder="0 6 * * *" required class="mono" maxlength="60"></label>
+                    <label><span data-i18n="champ.type">Type de rapport</span><select id="pType" required><option value="daily" data-i18n="type.daily">Quotidien</option><option value="weekly" data-i18n="type.weekly">Hebdomadaire</option><option value="security" data-i18n="type.security">Sécurité</option><option value="network" data-i18n="type.network">Réseau</option></select></label>
+                    <label><span data-i18n="col.format">Format</span><select id="pFormat"><option value="pdf">PDF</option><option value="html">HTML</option></select></label>
+                    <label class="large"><span data-i18n="plan.cron">Expression cron</span><input id="pCron" type="text" placeholder="0 6 * * *" required class="mono" maxlength="60"></label>
                     <div class="presets large" id="presets"></div>
-                    <label class="large" style="display:flex;flex-direction:row;align-items:center;gap:8px"><span class="inter"><input id="pActive" type="checkbox" checked><span></span></span> Activer cette planification</label>
-                    <div class="bout large"><button class="btn prim" type="submit">Enregistrer</button></div>
+                    <label class="large" style="display:flex;flex-direction:row;align-items:center;gap:8px"><span class="inter"><input id="pActive" type="checkbox" checked><span></span></span> <span data-i18n="plan.activer">Activer cette planification</span></label>
+                    <div class="bout large"><button class="btn prim" type="submit" data-i18n="plan.enregistrer">Enregistrer</button></div>
                 </form></div>
         </section>
     </div></div></main>
@@ -165,21 +166,24 @@
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr);
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/reporter';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const TYPES = { daily: 'Quotidien', weekly: 'Hebdomadaire', security: 'Sécurité', network: 'Réseau' };
+        // Libellés évalués après charger() : fonctions, jamais des tables figées au chargement du script.
+        const TYPES = () => ({ daily: T("type.daily", "Quotidien"), weekly: T("type.weekly", "Hebdomadaire"), security: T("type.security", "Sécurité"), network: T("type.network", "Réseau") });
         // Sections proposées par type : mêmes identifiants que _get_default_sections de l'API.
-        const SECTIONS = {
-            daily: [['system_health', 'Santé du système', 1], ['services_status', 'État des services', 1], ['alerts_summary', 'Résumé des alertes', 1], ['network_stats', 'Statistiques réseau', 1]],
-            weekly: [['system_health', 'Santé du système', 1], ['services_status', 'État des services', 1], ['alerts_summary', 'Résumé des alertes', 1], ['network_stats', 'Statistiques réseau', 1], ['security_events', 'Événements de sécurité', 1], ['bandwidth_usage', 'Bande passante', 1], ['top_clients', 'Principaux clients', 1]],
-            security: [['security_events', 'Événements de sécurité', 1], ['blocked_ips', 'Adresses bloquées', 1], ['auth_failures', 'Échecs d’authentification', 1], ['waf_alerts', 'Alertes WAF', 1], ['vulnerability_scan', 'Analyse de vulnérabilités', 0]],
-            network: [['interface_stats', 'Interfaces', 1], ['bandwidth_usage', 'Bande passante', 1], ['top_protocols', 'Principaux protocoles', 1], ['top_clients', 'Principaux clients', 1], ['dns_queries', 'Requêtes DNS', 1], ['connection_summary', 'Résumé des connexions', 1]]
-        };
-        const PRESETS = [['0 6 * * *', 'Tous les jours à 6 h'], ['0 7 * * 1', 'Le lundi à 7 h'], ['0 0 1 * *', 'Le 1er du mois'], ['0 */6 * * *', 'Toutes les 6 h'], ['0 8 * * 1-5', 'Jours ouvrés à 8 h']];
+        const SECTIONS = () => ({
+            daily: [['system_health', T("section.system_health", "Santé du système"), 1], ['services_status', T("section.services_status", "État des services"), 1], ['alerts_summary', T("section.alerts_summary", "Résumé des alertes"), 1], ['network_stats', T("section.network_stats", "Statistiques réseau"), 1]],
+            weekly: [['system_health', T("section.system_health", "Santé du système"), 1], ['services_status', T("section.services_status", "État des services"), 1], ['alerts_summary', T("section.alerts_summary", "Résumé des alertes"), 1], ['network_stats', T("section.network_stats", "Statistiques réseau"), 1], ['security_events', T("section.security_events", "Événements de sécurité"), 1], ['bandwidth_usage', T("section.bandwidth_usage", "Bande passante"), 1], ['top_clients', T("section.top_clients", "Principaux clients"), 1]],
+            security: [['security_events', T("section.security_events", "Événements de sécurité"), 1], ['blocked_ips', T("section.blocked_ips", "Adresses bloquées"), 1], ['auth_failures', T("section.auth_failures", "Échecs d’authentification"), 1], ['waf_alerts', T("section.waf_alerts", "Alertes WAF"), 1], ['vulnerability_scan', T("section.vulnerability_scan", "Analyse de vulnérabilités"), 0]],
+            network: [['interface_stats', T("section.interface_stats", "Interfaces"), 1], ['bandwidth_usage', T("section.bandwidth_usage", "Bande passante"), 1], ['top_protocols', T("section.top_protocols", "Principaux protocoles"), 1], ['top_clients', T("section.top_clients", "Principaux clients"), 1], ['dns_queries', T("section.dns_queries", "Requêtes DNS"), 1], ['connection_summary', T("section.connection_summary", "Résumé des connexions"), 1]]
+        });
+        const PRESETS = () => [['0 6 * * *', T("preset.jour", "Tous les jours à 6 h")], ['0 7 * * 1', T("preset.lundi", "Le lundi à 7 h")], ['0 0 1 * *', T("preset.mois", "Le 1er du mois")], ['0 */6 * * *', T("preset.6h", "Toutes les 6 h")], ['0 8 * * 1-5', T("preset.ouvres", "Jours ouvrés à 8 h")]];
 
         let STATS = null, RAPPORTS = null, PLANS = null, SESSION_OK = true, INJOIGNABLE = false;
         let CONFIRM = null;   // id du rapport dont la suppression attend confirmation, jamais de dialogue natif
@@ -206,9 +210,9 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && (res.data.detail || res.data.error);
-            return d ? String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 200) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable');
+            return d ? String(typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 200) : (res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable"));
         }
         function octets(n) {
             if (n === null || n === undefined || n === '' || isNaN(n)) return '—';
@@ -219,11 +223,11 @@
         function quand(ts) {
             if (!ts) return '—';
             const d = new Date(ts); if (isNaN(d)) return '—';
-            return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            return d.toLocaleString(LOCALE(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function etatRapport(s) {
-            return s === 'completed' ? ['ok', 'TERMINÉ'] : s === 'failed' ? ['hors', 'ÉCHEC'] : s === 'generating' ? ['cy', 'EN COURS'] : s === 'pending' ? ['att', 'EN ATTENTE'] : ['', tiret(s).toUpperCase()];
+            return s === 'completed' ? ['ok', T("statut.completed", "TERMINÉ")] : s === 'failed' ? ['hors', T("statut.failed", "ÉCHEC")] : s === 'generating' ? ['cy', T("statut.generating", "EN COURS")] : s === 'pending' ? ['att', T("statut.pending", "EN ATTENTE")] : ['', tiret(s).toUpperCase()];
         }
 
         function demoData() {
@@ -241,6 +245,7 @@
         }
 
         async function charger() {
+            if (!charger.i18n) { charger.i18n = true; try { await window.sbxI18n?.charger("reporter"); } catch (e) { /* page en français */ } sections(); presets(); }
             if (DEMO) { demoData(); SESSION_OK = true; rendre(); return; }
             const filtre = $('filtre').value;
             const essais = await Promise.allSettled([lire('/stats'), lire('/reports?limit=50' + (filtre ? '&report_type=' + encodeURIComponent(filtre) : '')), lire('/schedule')]);
@@ -258,16 +263,16 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire le Reporter (service arrêté ou injoignable).';
+            if (INJOIGNABLE) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le Reporter (service arrêté ou injoignable).");
             const etat = $('etat'), s = STATS && STATS.reports_summary;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (INJOIGNABLE) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s && s.completed != null) { etat.className = 'actif'; etat.textContent = s.completed + (s.completed > 1 ? ' RAPPORTS PRÊTS' : ' RAPPORT PRÊT'); }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (INJOIGNABLE) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (s && s.completed != null) { etat.className = 'actif'; etat.textContent = s.completed > 1 ? T("etat.prets", "{n} RAPPORTS PRÊTS", { n: s.completed }) : T("etat.pret", "{n} RAPPORT PRÊT", { n: s.completed }); }
             else { etat.className = 'actif neutre'; etat.textContent = '—'; }
             const nb = k => (s && s[k] !== null && s[k] !== undefined) ? s[k] : '—';
             $('tTotal').textContent = nb('total'); $('tOk').textContent = nb('completed'); $('tAtt').textContent = nb('pending'); $('tKo').textContent = nb('failed');
             rendreRapports(); rendrePlans();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -277,23 +282,23 @@
         function rendreRapports() {
             const tb = $('bRap'); tb.replaceChildren();
             const L = RAPPORTS || [];
-            $('nRap').textContent = L.length ? L.length + (L.length > 1 ? ' rapports' : ' rapport') : '';
-            if (!L.length) { ligneVide(tb, 7, !SESSION_OK || !RAPPORTS ? '—' : 'Aucun rapport'); return; }
+            $('nRap').textContent = L.length ? (L.length > 1 ? T("n.rapports", "{n} rapports", { n: L.length }) : T("n.rapport", "{n} rapport", { n: L.length })) : '';
+            if (!L.length) { ligneVide(tb, 7, !SESSION_OK || !RAPPORTS ? '—' : T("aucun.rapport", "Aucun rapport")); return; }
             L.forEach(r => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', tiret(r.title)));
-                tr.appendChild(el('td', '', TYPES[r.report_type] || tiret(r.report_type)));
+                tr.appendChild(el('td', '', TYPES()[r.report_type] || tiret(r.report_type)));
                 tr.appendChild(el('td', '', r.format ? String(r.format).toUpperCase() : '—'));
                 const [c, l] = etatRapport(r.status); const e = el('td'); e.appendChild(pastille(c, l, r.status === 'failed' && r.error ? String(r.error).slice(0, 200) : '')); tr.appendChild(e);
                 tr.appendChild(el('td', '', quand(r.created_at)));
                 tr.appendChild(el('td', '', octets(r.file_size)));
                 const act = el('td', 'act'); const id = r.id;
-                if (r.status === 'completed') act.appendChild(btn('Télécharger', '', () => telecharger(id)));
+                if (r.status === 'completed') act.appendChild(btn(T("bouton.telecharger", "Télécharger"), '', () => telecharger(id)));
                 if (CONFIRM === id) {
-                    act.appendChild(el('span', 'note', 'Supprimer ce rapport ?'));
-                    act.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; supprimer(id); }));
-                    act.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
-                } else act.appendChild(btn('Supprimer', 'danger', () => { CONFIRM = id; rendre(); }));
+                    act.appendChild(el('span', 'note', T("confirm.supprimer", "Supprimer ce rapport ?")));
+                    act.appendChild(btn(T("bouton.confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; supprimer(id); }));
+                    act.appendChild(btn(T("bouton.annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+                } else act.appendChild(btn(T("bouton.supprimer", "Supprimer"), 'danger', () => { CONFIRM = id; rendre(); }));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
@@ -301,16 +306,16 @@
         function rendrePlans() {
             const box = $('lPlan'); box.replaceChildren();
             const L = PLANS && Array.isArray(PLANS.schedules) ? PLANS.schedules : null;
-            $('nPlan').textContent = L && L.length ? L.length + (L.length > 1 ? ' planifications' : ' planification') : '';
-            if (!L || !L.length) { box.appendChild(el('div', 'vide', !SESSION_OK || !L ? '—' : 'Aucune planification')); return; }
+            $('nPlan').textContent = L && L.length ? (L.length > 1 ? T("n.plans", "{n} planifications", { n: L.length }) : T("n.plan", "{n} planification", { n: L.length })) : '';
+            if (!L || !L.length) { box.appendChild(el('div', 'vide', !SESSION_OK || !L ? '—' : T("aucun.plan", "Aucune planification"))); return; }
             L.forEach(s => {
                 const ligne = el('div', 'plan'); const g = el('div', 'gauche');
-                g.appendChild(el('div', 'nom', (TYPES[s.report_type] || tiret(s.report_type)) + ' (' + (s.format ? String(s.format).toUpperCase() : '—') + ')'));
+                g.appendChild(el('div', 'nom', (TYPES()[s.report_type] || tiret(s.report_type)) + ' (' + (s.format ? String(s.format).toUpperCase() : '—') + ')'));
                 g.appendChild(el('div', 'cron mono', tiret(s.cron) + (s.description ? ' — ' + s.description : '')));
                 ligne.appendChild(g);
-                ligne.appendChild(pastille(s.enabled ? 'ok' : '', s.enabled ? 'ACTIVE' : 'INACTIVE'));
-                const lab = el('label', 'inter'); lab.title = s.enabled ? 'Désactiver' : 'Activer';
-                const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!s.enabled; cb.setAttribute('aria-label', 'Planification ' + (TYPES[s.report_type] || s.report_type));
+                ligne.appendChild(pastille(s.enabled ? 'ok' : '', s.enabled ? T("plan.active", "ACTIVE") : T("plan.inactive", "INACTIVE")));
+                const lab = el('label', 'inter'); lab.title = s.enabled ? T("plan.desactiver", "Désactiver") : T("plan.activer1", "Activer");
+                const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!s.enabled; cb.setAttribute('aria-label', T("plan.aria", "Planification {t}", { t: TYPES()[s.report_type] || s.report_type }));
                 cb.addEventListener('change', () => basculer(s.report_type, cb.checked));
                 lab.appendChild(cb); lab.appendChild(el('span')); ligne.appendChild(lab);
                 box.appendChild(ligne);
@@ -320,7 +325,7 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function supprimer(id) {
             const r = await ecrire('DELETE', '/reports/' + encodeURIComponent(id));
-            if (r.ok) { retour('rRap', true, 'Rapport ' + id + ' supprimé.'); charger(); } else { retour('rRap', false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rRap', true, T("retour.supprime", "Rapport {id} supprimé.", { id: id })); charger(); } else { retour('rRap', false, T("retour.supprime_ko", "Suppression impossible : {m}", { m: detail(r) })); rendre(); }
         }
         async function generer(ev) {
             ev.preventDefault();
@@ -331,23 +336,23 @@
             };
             const r = await ecrire('POST', '/reports/generate', corps);
             if (r.ok) {
-                retour('rGen', true, 'Génération lancée (identifiant ' + tiret(r.data && r.data.report_id) + ').');
+                retour('rGen', true, T("retour.lancee", "Génération lancée (identifiant {id}).", { id: tiret(r.data && r.data.report_id) }));
                 SUIVI = 10; onglet('rapports'); charger();
-            } else retour('rGen', false, 'Échec de la génération : ' + detail(r));
+            } else retour('rGen', false, T("retour.gen_ko", "Échec de la génération : {m}", { m: detail(r) }));
         }
         async function enregistrerPlan(ev) {
             ev.preventDefault();
             const corps = { report_type: $('pType').value, format: $('pFormat').value, cron: $('pCron').value, enabled: $('pActive').checked };
             const r = await ecrire('POST', '/schedule', corps);
-            if (r.ok) { retour('rPlan', true, 'Planification enregistrée.'); charger(); } else retour('rPlan', false, 'Enregistrement impossible : ' + detail(r));
+            if (r.ok) { retour('rPlan', true, T("retour.plan_ok", "Planification enregistrée.")); charger(); } else retour('rPlan', false, T("retour.plan_ko", "Enregistrement impossible : {m}", { m: detail(r) }));
         }
         async function basculer(type, actif) {
-            if (DEMO) { retour('rPlan', false, 'Démonstration : action inerte.'); rendre(); return; }
+            if (DEMO) { retour('rPlan', false, T("demo.inerte", "Démonstration : action inerte.")); rendre(); return; }
             let courant = null;
             try { const d = await lire('/schedule'); courant = (d.schedules || []).find(s => s.report_type === type); } catch (e) { /* traité plus bas */ }
-            if (!courant) { retour('rPlan', false, 'Planification introuvable : relevé impossible.'); charger(); return; }
+            if (!courant) { retour('rPlan', false, T("retour.introuvable", "Planification introuvable : relevé impossible.")); charger(); return; }
             const r = await ecrire('POST', '/schedule', { report_type: type, format: courant.format, cron: courant.cron, enabled: actif });
-            if (r.ok) { retour('rPlan', true, 'Planification ' + (actif ? 'activée' : 'désactivée') + '.'); } else retour('rPlan', false, 'Changement impossible : ' + detail(r));
+            if (r.ok) { retour('rPlan', true, (actif ? T("retour.activee", "Planification activée.") : T("retour.desactivee", "Planification désactivée."))); } else retour('rPlan', false, T("retour.chg_ko", "Changement impossible : {m}", { m: detail(r) }));
             charger();
         }
 
@@ -365,7 +370,7 @@
         }
 
         async function telecharger(id) {
-            if (DEMO) { retour('rRap', false, 'Démonstration : téléchargement inerte.'); return; }
+            if (DEMO) { retour('rRap', false, T("demo.telechargement", "Démonstration : téléchargement inerte.")); return; }
             const token = jeton();
             const url = `${API}/reports/${encodeURIComponent(id)}/download`;
             try {
@@ -394,20 +399,20 @@
                 const a = lanceTelechargement(href, filename);
                 setTimeout(() => { URL.revokeObjectURL(href); a.remove(); }, 60000);
             } catch (e) {
-                retour('rRap', false, 'Téléchargement impossible.');
+                retour('rRap', false, T("retour.dl_ko", "Téléchargement impossible."));
             }
         }
 
         // ----- Formulaires -----
         function sections() {
             const g = $('gSections'); g.replaceChildren();
-            (SECTIONS[$('gType').value] || []).forEach(([id, nom, defaut]) => {
+            (SECTIONS()[$('gType').value] || []).forEach(([id, nom, defaut]) => {
                 const l = el('label'); const c = el('input'); c.type = 'checkbox'; c.value = id; c.checked = !!defaut;
                 l.appendChild(c); l.appendChild(el('span', '', nom)); g.appendChild(l);
             });
             annoncer();
         }
-        PRESETS.forEach(([cron, nom]) => { const b = el('button', 'btn sm', nom); b.type = 'button'; b.title = cron; b.addEventListener('click', () => { $('pCron').value = cron; }); $('presets').appendChild(b); });
+        function presets() { $('presets').replaceChildren(); PRESETS().forEach(([cron, nom]) => { const b = el('button', 'btn sm', nom); b.type = 'button'; b.title = cron; b.addEventListener('click', () => { $('pCron').value = cron; }); $('presets').appendChild(b); }); }
         $('gType').addEventListener('change', sections);
         $('fGen').addEventListener('submit', generer);
         $('fPlan').addEventListener('submit', enregistrerPlan);
@@ -435,8 +440,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        sections();
-        charger();
+        charger();   // charge le catalogue, puis sections() et presets(), avant le premier rendu
         // Pas d'actualisation onglet masqué, ni pendant une saisie ou une confirmation ouverte.
         setInterval(() => {
             const a = document.activeElement;

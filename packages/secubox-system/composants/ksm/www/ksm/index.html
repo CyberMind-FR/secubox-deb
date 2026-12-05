@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Fusion de pages mémoire (KSM)</title>
+    <title data-i18n="titre">SecuBox — Fusion de pages mémoire (KSM)</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -78,50 +79,50 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 11v1.5h5M17.5 11v1.5h-5M12 12.5V14"/></svg>
-                <div><h1>Fusion de pages mémoire</h1><small>KSM — Kernel Same-page Merging</small></div>
+                <div><h1 data-i18n="entete">Fusion de pages mémoire</h1><small>KSM — Kernel Same-page Merging</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile vi" title="Mémoire récupérée par la fusion : (pages partageantes − pages partagées) × taille de page. Calculée par l’API avec des pages de 4 Kio."><span class="l">Mémoire économisée</span><span class="v" id="tEco">—</span><span class="s">pages fusionnées</span></div>
-            <div class="tuile cy" title="pages_sharing : nombre d’emplacements mémoire qui pointent vers une page fusionnée."><span class="l">Pages partageantes</span><span class="v" id="tSharing">—</span><span class="s">emplacements fusionnés</span></div>
-            <div class="tuile ok" title="pages_shared : nombre de pages uniques, en lecture seule, qui servent de support à la fusion."><span class="l">Pages partagées</span><span class="v" id="tShared">—</span><span class="s">pages support</span></div>
-            <div class="tuile cy" title="pages_unshared : pages analysées mais sans doublon pour l’instant."><span class="l">Pages non partagées</span><span class="v" id="tUnshared">—</span><span class="s">sans doublon trouvé</span></div>
-            <div class="tuile cy" title="full_scans : nombre de passes complètes de KSM sur toute la mémoire déclarée fusionnable."><span class="l">Analyses complètes</span><span class="v" id="tScans">—</span><span class="s">passes terminées</span></div>
-            <div class="tuile" id="cEtat" title="Valeur de /sys/kernel/mm/ksm/run : 0 arrêté, 1 en marche, 2 arrêté avec défusion des pages."><span class="l">Noyau (run)</span><span class="v" id="tRun">—</span><span class="s" id="sRun">état du démon</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile vi" title="Mémoire récupérée par la fusion : (pages partageantes − pages partagées) × taille de page. Calculée par l’API avec des pages de 4 Kio." data-i18n-attr="title:tuile.eco.t"><span class="l" data-i18n="tuile.eco">Mémoire économisée</span><span class="v" id="tEco">—</span><span class="s" data-i18n="tuile.eco.s">pages fusionnées</span></div>
+            <div class="tuile cy" title="pages_sharing : nombre d’emplacements mémoire qui pointent vers une page fusionnée." data-i18n-attr="title:tuile.sharing.t"><span class="l" data-i18n="tuile.sharing">Pages partageantes</span><span class="v" id="tSharing">—</span><span class="s" data-i18n="tuile.sharing.s">emplacements fusionnés</span></div>
+            <div class="tuile ok" title="pages_shared : nombre de pages uniques, en lecture seule, qui servent de support à la fusion." data-i18n-attr="title:tuile.shared.t"><span class="l" data-i18n="tuile.shared">Pages partagées</span><span class="v" id="tShared">—</span><span class="s" data-i18n="tuile.shared.s">pages support</span></div>
+            <div class="tuile cy" title="pages_unshared : pages analysées mais sans doublon pour l’instant." data-i18n-attr="title:tuile.unshared.t"><span class="l" data-i18n="tuile.unshared">Pages non partagées</span><span class="v" id="tUnshared">—</span><span class="s" data-i18n="tuile.unshared.s">sans doublon trouvé</span></div>
+            <div class="tuile cy" title="full_scans : nombre de passes complètes de KSM sur toute la mémoire déclarée fusionnable." data-i18n-attr="title:tuile.scans.t"><span class="l" data-i18n="tuile.scans">Analyses complètes</span><span class="v" id="tScans">—</span><span class="s" data-i18n="tuile.scans.s">passes terminées</span></div>
+            <div class="tuile" id="cEtat" title="Valeur de /sys/kernel/mm/ksm/run : 0 arrêté, 1 en marche, 2 arrêté avec défusion des pages." data-i18n-attr="title:tuile.run.t"><span class="l" data-i18n="tuile.run">Noyau (run)</span><span class="v" id="tRun">—</span><span class="s" id="sRun" data-i18n="run.demon">état du démon</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Contrôle</h3>
+            <div class="pan"><h3 data-i18n="ctl.titre">Contrôle</h3>
                 <div id="rCtl" class="retour" hidden></div>
                 <div class="ligne"><span>KSM :</span><span class="pill" id="pEtat">—</span>
                     <button class="btn prim" id="bascule" type="button" disabled>—</button></div>
-                <div class="conf" id="confCtl" hidden><span id="txtCtl"></span><button class="btn danger" id="okCtl" type="button">Confirmer</button><button class="btn" id="noCtl" type="button">Annuler</button></div>
-                <dl class="kv" style="margin-top:10px"><dt>Chaînes de nœuds</dt><dd id="kChaines">—</dd><dt>Doublons de nœuds</dt><dd id="kDups">—</dd><dt>Rapport de fusion</dt><dd id="kRatio">—</dd></dl>
-                <p class="note">Rapport de fusion : pages partageantes ÷ pages partagées, calculé par la page à partir des deux compteurs. « — » tant qu’aucune page n’est partagée. Chaînes et doublons de nœuds : « — » si le noyau ne les expose pas.</p></div>
+                <div class="conf" id="confCtl" hidden><span id="txtCtl"></span><button class="btn danger" id="okCtl" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" id="noCtl" type="button" data-i18n="annuler">Annuler</button></div>
+                <dl class="kv" style="margin-top:10px"><dt data-i18n="ctl.chaines">Chaînes de nœuds</dt><dd id="kChaines">—</dd><dt data-i18n="ctl.dups">Doublons de nœuds</dt><dd id="kDups">—</dd><dt data-i18n="ctl.ratio">Rapport de fusion</dt><dd id="kRatio">—</dd></dl>
+                <p class="note" data-i18n="ctl.note">Rapport de fusion : pages partageantes ÷ pages partagées, calculé par la page à partir des deux compteurs. « — » tant qu’aucune page n’est partagée. Chaînes et doublons de nœuds : « — » si le noyau ne les expose pas.</p></div>
 
-            <div class="pan"><h3>Réglage du balayage <i id="nCfg"></i></h3>
+            <div class="pan"><h3><span data-i18n="cfg.titre">Réglage du balayage</span> <i id="nCfg"></i></h3>
                 <div id="rCfg" class="retour" hidden></div>
                 <form class="saisie" id="fCfg" novalidate>
-                    <label>Pages par cycle<input id="iPages" name="pages_to_scan" type="number" min="1" max="10000" step="1" inputmode="numeric" disabled><small>1 à 10 000 — plus haut = fusion plus rapide, plus de processeur.</small></label>
-                    <label>Pause entre cycles (ms)<input id="iSommeil" name="sleep_millisecs" type="number" min="10" max="1000" step="1" inputmode="numeric" disabled><small>10 à 1 000 — plus bas = balayage plus agressif.</small></label>
-                    <div class="bout"><button class="btn prim" id="enreg" type="submit" disabled>Enregistrer le réglage</button></div>
+                    <label><span data-i18n="cfg.pages">Pages par cycle</span><input id="iPages" name="pages_to_scan" type="number" min="1" max="10000" step="1" inputmode="numeric" disabled><small data-i18n="cfg.pages.aide">1 à 10 000 — plus haut = fusion plus rapide, plus de processeur.</small></label>
+                    <label><span data-i18n="cfg.pause">Pause entre cycles (ms)</span><input id="iSommeil" name="sleep_millisecs" type="number" min="10" max="1000" step="1" inputmode="numeric" disabled><small data-i18n="cfg.pause.aide">10 à 1 000 — plus bas = balayage plus agressif.</small></label>
+                    <div class="bout"><button class="btn prim" id="enreg" type="submit" disabled data-i18n="cfg.enreg">Enregistrer le réglage</button></div>
                 </form>
-                <div class="conf" id="confCfg" hidden><span id="txtCfg"></span><button class="btn danger" id="okCfg" type="button">Confirmer</button><button class="btn" id="noCfg" type="button">Annuler</button></div>
-                <p class="note" id="nCfgNote">Le réglage est écrit dans le noyau puis dans /etc/secubox/ksm.toml. Lecture et écriture du réglage exigent une session administrateur.</p></div>
+                <div class="conf" id="confCfg" hidden><span id="txtCfg"></span><button class="btn danger" id="okCfg" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" id="noCfg" type="button" data-i18n="annuler">Annuler</button></div>
+                <p class="note" id="nCfgNote" data-i18n="cfg.note">Le réglage est écrit dans le noyau puis dans /etc/secubox/ksm.toml. Lecture et écriture du réglage exigent une session administrateur.</p></div>
 
-            <div class="pan texte" style="grid-column:1/-1"><h3>À propos de KSM</h3>
-                <p>KSM recherche en mémoire les pages au contenu identique et les fusionne en une seule, avec copie à l’écriture. Il économise de la mémoire quand plusieurs machines virtuelles ou conteneurs partagent un même socle.</p>
-                <h4>Utile pour</h4>
-                <ul><li>des machines virtuelles qui font tourner des systèmes proches ;</li><li>des conteneurs bâtis sur des images de base communes ;</li><li>des systèmes avec de nombreux processus semblables.</li></ul>
-                <h4>Conseils de réglage</h4>
-                <ul><li><b>Pages par cycle</b> : plus la valeur est haute, plus la fusion est rapide et plus le processeur travaille.</li><li><b>Pause</b> : plus elle est courte, plus le balayage est agressif.</li><li>Les valeurs par défaut du noyau (100 pages, 20 ms) sont un bon compromis.</li></ul>
-                <p class="note" style="margin:0">Cette page ne fournit pas d’historique : l’API ne donne que les compteurs instantanés du noyau, aucune courbe n’est donc tracée.</p></div>
+            <div class="pan texte" style="grid-column:1/-1"><h3 data-i18n="ap.titre">À propos de KSM</h3>
+                <p data-i18n="ap.intro">KSM recherche en mémoire les pages au contenu identique et les fusionne en une seule, avec copie à l’écriture. Il économise de la mémoire quand plusieurs machines virtuelles ou conteneurs partagent un même socle.</p>
+                <h4 data-i18n="ap.utile">Utile pour</h4>
+                <ul><li data-i18n="ap.u1">des machines virtuelles qui font tourner des systèmes proches ;</li><li data-i18n="ap.u2">des conteneurs bâtis sur des images de base communes ;</li><li data-i18n="ap.u3">des systèmes avec de nombreux processus semblables.</li></ul>
+                <h4 data-i18n="ap.conseils">Conseils de réglage</h4>
+                <ul><li><b data-i18n="cfg.pages">Pages par cycle</b> <span data-i18n="ap.c1">: plus la valeur est haute, plus la fusion est rapide et plus le processeur travaille.</span></li><li><b data-i18n="ap.pause">Pause</b> <span data-i18n="ap.c2">: plus elle est courte, plus le balayage est agressif.</span></li><li data-i18n="ap.c3">Les valeurs par défaut du noyau (100 pages, 20 ms) sont un bon compromis.</li></ul>
+                <p class="note" style="margin:0" data-i18n="ap.note">Cette page ne fournit pas d’historique : l’API ne donne que les compteurs instantanés du noyau, aucune courbe n’est donc tracée.</p></div>
         </div>
     </div></div></main>
     <div id="toast" class="toast" role="status"></div>
@@ -131,6 +132,8 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/ksm';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -160,19 +163,19 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (d) return typeof d === 'string' ? d : JSON.stringify(d);
-            if (res.statut === 401 || res.statut === 403) return 'Session administrateur requise (HTTP ' + res.statut + ')';
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            if (res.statut === 401 || res.statut === 403) return T("err.session", "Session administrateur requise (HTTP {s})", {s: res.statut});
+            return res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "Serveur injoignable");
         }
 
-        const nb = n => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('fr-FR') : '—';
+        const nb = n => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString(LOCALE()) : '—';
         function octets(n) {
             if (typeof n !== 'number' || !isFinite(n)) return '—';
             const u = ['o', 'Ko', 'Mo', 'Go', 'To']; let i = 0, v = n;
             while (Math.abs(v) >= 1024 && i < u.length - 1) { v /= 1024; i++; }
-            return (i === 0 ? String(v) : v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })) + ' ' + u[i];
+            return (i === 0 ? String(v) : v.toLocaleString(LOCALE(), { maximumFractionDigits: 1 })) + ' ' + u[i];
         }
 
         function demoData() {
@@ -192,7 +195,7 @@
             STATUT = val(0); STATS = val(1); CFG = val(2);
             INJOIGNABLE = essais.every(e => e.status === 'rejected') && SESSION_OK && !CFG_REFUSE;
             $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire KSM (service arrêté ou injoignable).';
+            if (INJOIGNABLE) $('erreur').textContent = T("err.lecture", "Impossible de lire KSM (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -203,11 +206,11 @@
             const dispo = !!(s && s.available);
             const st = SESSION_OK && dispo && STATS && !STATS.error ? STATS : null;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (!dispo) { etat.className = 'actif hors'; etat.textContent = 'NON DISPONIBLE'; }
-            else if (s.enabled) { etat.className = 'actif'; etat.textContent = 'KSM ACTIF'; }
-            else { etat.className = 'actif att'; etat.textContent = 'KSM ARRÊTÉ'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (!dispo) { etat.className = 'actif hors'; etat.textContent = T("etat.non_dispo", "NON DISPONIBLE"); }
+            else if (s.enabled) { etat.className = 'actif'; etat.textContent = T("etat.ksm_actif", "KSM ACTIF"); }
+            else { etat.className = 'actif att'; etat.textContent = T("etat.ksm_arrete", "KSM ARRÊTÉ"); }
 
             $('tEco').textContent = st ? octets(st.memory_saved_bytes) : '—';
             $('tSharing').textContent = st ? nb(st.pages_sharing) : '—';
@@ -216,21 +219,21 @@
             $('tScans').textContent = st ? nb(st.full_scans) : '—';
             const run = dispo ? s.run_value : null;
             $('tRun').textContent = (run === null || run === undefined) ? '—' : String(run);
-            $('sRun').textContent = run === 0 ? 'arrêté' : run === 1 ? 'en marche' : run === 2 ? 'arrêté, pages défusionnées' : 'état du démon';
+            $('sRun').textContent = run === 0 ? T("run.0", "arrêté") : run === 1 ? T("run.1", "en marche") : run === 2 ? T("run.2", "arrêté, pages défusionnées") : T("run.demon", "état du démon");
             $('cEtat').className = 'tuile ' + (run === 1 ? 'ok' : (run === 0 || run === 2) ? 'att' : '');
 
             const p = $('pEtat');
             if (!SESSION_OK || !s) { p.className = 'pill'; p.textContent = '—'; }
-            else if (!dispo) { p.className = 'pill hors'; p.textContent = 'ABSENT DU NOYAU'; }
-            else if (s.enabled) { p.className = 'pill ok'; p.textContent = 'ACTIF'; }
-            else { p.className = 'pill att'; p.textContent = 'ARRÊTÉ'; }
+            else if (!dispo) { p.className = 'pill hors'; p.textContent = T("etat.absent", "ABSENT DU NOYAU"); }
+            else if (s.enabled) { p.className = 'pill ok'; p.textContent = T("etat.actif", "ACTIF"); }
+            else { p.className = 'pill att'; p.textContent = T("etat.arrete", "ARRÊTÉ"); }
             const b = $('bascule');
-            b.disabled = !dispo; b.textContent = dispo ? (s.enabled ? 'Désactiver KSM' : 'Activer KSM') : '—';
+            b.disabled = !dispo; b.textContent = dispo ? (s.enabled ? T("ctl.desactiver", "Désactiver KSM") : T("ctl.activer", "Activer KSM")) : '—';
             $('kChaines').textContent = st ? tiret(st.stable_node_chains) : '—';
             $('kDups').textContent = st ? tiret(st.stable_node_dups) : '—';
             $('kRatio').textContent = (st && typeof st.pages_shared === 'number' && st.pages_shared > 0 && typeof st.pages_sharing === 'number')
-                ? (st.pages_sharing / st.pages_shared).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ×' : '—';
-            if (s && !dispo && !$('rCtl').textContent) retour('rCtl', false, 'KSM n’est pas disponible sur ce système : le noyau doit être compilé avec CONFIG_KSM.');
+                ? (st.pages_sharing / st.pages_shared).toLocaleString(LOCALE(), { maximumFractionDigits: 1 }) + ' ×' : '—';
+            if (s && !dispo && !$('rCtl').textContent) retour('rCtl', false, T("ctl.absent", "KSM n’est pas disponible sur ce système : le noyau doit être compilé avec CONFIG_KSM."));
 
             // Réglage : les champs ne sont réécrits que si l'utilisateur n'est pas en train de les modifier.
             const cfgOk = !!(dispo && CFG && !CFG.error && typeof CFG.pages_to_scan === 'number');
@@ -240,13 +243,13 @@
             }
             $('iPages').disabled = $('iSommeil').disabled = !cfgOk;
             $('enreg').disabled = !cfgOk;
-            $('nCfg').textContent = cfgOk ? 'valeurs du noyau' : '';
+            $('nCfg').textContent = cfgOk ? T("cfg.valeurs", "valeurs du noyau") : '';
             $('nCfgNote').textContent = CFG_REFUSE
-                ? 'Réglage non lu : la lecture du réglage exige une session administrateur.'
-                : 'Le réglage est écrit dans le noyau puis dans /etc/secubox/ksm.toml. Lecture et écriture du réglage exigent une session administrateur.';
+                ? T("cfg.non_lu", "Réglage non lu : la lecture du réglage exige une session administrateur.")
+                : T("cfg.note", "Le réglage est écrit dans le noyau puis dans /etc/secubox/ksm.toml. Lecture et écriture du réglage exigent une session administrateur.");
             $('confCtl').hidden = CONFIRM !== 'ctl';
             $('confCfg').hidden = CONFIRM !== 'cfg';
-            $('maj').textContent = (SESSION_OK && s) ? 'Mis à jour ' + new Date().toLocaleTimeString('fr-FR') : '—';
+            $('maj').textContent = (SESSION_OK && s) ? T("maj", "Mis à jour {h}", {h: new Date().toLocaleTimeString(LOCALE())}) : '—';
         }
 
         // --- Interrupteur : confirmation intégrée, puis POST /enable ou /disable (comme avant) ---
@@ -254,8 +257,8 @@
             if (!STATUT || !STATUT.available) return;
             $('rCtl').hidden = true;
             $('txtCtl').textContent = STATUT.enabled
-                ? 'Désactiver KSM ? Le noyau cesse de fusionner de nouvelles pages (les pages déjà fusionnées restent partagées).'
-                : 'Activer KSM ? Le noyau se met à balayer la mémoire pour fusionner les pages identiques, ce qui consomme du processeur.';
+                ? T("ctl.desactiver.q", "Désactiver KSM ? Le noyau cesse de fusionner de nouvelles pages (les pages déjà fusionnées restent partagées).")
+                : T("ctl.activer.q", "Activer KSM ? Le noyau se met à balayer la mémoire pour fusionner les pages identiques, ce qui consomme du processeur.");
             CONFIRM = 'ctl'; rendre();
         });
         $('noCtl').addEventListener('click', () => { CONFIRM = null; rendre(); });
@@ -265,8 +268,8 @@
             CONFIRM = null; OCCUPE = true; rendre();
             const res = await ecrire(activer ? '/enable' : '/disable');
             OCCUPE = false;
-            if (res.ok && res.data && res.data.success) { retour('rCtl', true, activer ? 'KSM activé.' : 'KSM désactivé.'); toast(activer ? 'KSM activé' : 'KSM désactivé'); await charger(); }
-            else { retour('rCtl', false, 'Échec : ' + detail(res)); rendre(); }
+            if (res.ok && res.data && res.data.success) { retour('rCtl', true, activer ? T("ctl.on.ok", "KSM activé.") : T("ctl.off.ok", "KSM désactivé.")); toast(activer ? T("ctl.on.toast", "KSM activé") : T("ctl.off.toast", "KSM désactivé")); await charger(); }
+            else { retour('rCtl', false, T("echec", "Échec : {d}", {d: detail(res)})); rendre(); }
         });
 
         // --- Réglage : validation selon les bornes de l'API, confirmation, puis POST /config { pages_to_scan, sleep_millisecs } ---
@@ -281,9 +284,9 @@
             ev.preventDefault();
             $('rCfg').hidden = true;
             const c = lireChamps();
-            if (!champsValides(c)) { retour('rCfg', false, 'Valeurs refusées : pages par cycle de 1 à 10 000, pause de 10 à 1 000 ms.'); return; }
-            const avant = CFG && typeof CFG.pages_to_scan === 'number' ? ' (actuellement ' + CFG.pages_to_scan + ' pages, ' + CFG.sleep_millisecs + ' ms)' : '';
-            $('txtCfg').textContent = 'Écrire dans le noyau : ' + c.pages_to_scan + ' pages par cycle, pause de ' + c.sleep_millisecs + ' ms' + avant + ' ?';
+            if (!champsValides(c)) { retour('rCfg', false, T("cfg.refuse", "Valeurs refusées : pages par cycle de 1 à 10 000, pause de 10 à 1 000 ms.")); return; }
+            const avant = CFG && typeof CFG.pages_to_scan === 'number' ? T("cfg.avant", " (actuellement {p} pages, {m} ms)", {p: CFG.pages_to_scan, m: CFG.sleep_millisecs}) : '';
+            $('txtCfg').textContent = T("cfg.q", "Écrire dans le noyau : {p} pages par cycle, pause de {m} ms", {p: c.pages_to_scan, m: c.sleep_millisecs}) + avant + ' ?';
             CONFIRM = 'cfg'; rendre();
         });
         $('noCfg').addEventListener('click', () => { CONFIRM = null; rendre(); });
@@ -291,12 +294,12 @@
             if (OCCUPE) return;
             const c = lireChamps();
             CONFIRM = null;
-            if (!champsValides(c)) { retour('rCfg', false, 'Valeurs refusées : pages par cycle de 1 à 10 000, pause de 10 à 1 000 ms.'); rendre(); return; }
+            if (!champsValides(c)) { retour('rCfg', false, T("cfg.refuse", "Valeurs refusées : pages par cycle de 1 à 10 000, pause de 10 à 1 000 ms.")); rendre(); return; }
             OCCUPE = true; rendre();
             const res = await ecrire('/config', { pages_to_scan: c.pages_to_scan, sleep_millisecs: c.sleep_millisecs });
             OCCUPE = false;
-            if (res.ok && res.data && res.data.success) { SAISIE = false; retour('rCfg', true, 'Réglage enregistré.'); toast('Réglage enregistré'); await charger(); }
-            else { retour('rCfg', false, 'Échec : ' + detail(res)); rendre(); }
+            if (res.ok && res.data && res.data.success) { SAISIE = false; retour('rCfg', true, T("cfg.ok", "Réglage enregistré.")); toast(T("cfg.ok.toast", "Réglage enregistré")); await charger(); }
+            else { retour('rCfg', false, T("echec", "Échec : {d}", {d: detail(res)})); rendre(); }
         });
 
         $('rafraichir').addEventListener('click', charger);
@@ -307,7 +310,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         window.addEventListener('resize', annoncer);
 
-        charger().then(annoncer);
+        (async () => { try { await window.sbxI18n?.charger("ksm"); } catch (e) { /* repli français */ } await charger(); annoncer(); })();
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || SAISIE || OCCUPE) return;

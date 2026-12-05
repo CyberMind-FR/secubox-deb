@@ -1,0 +1,7 @@
+{
+  "groupe.autres.sous": "catalogue actions",
+  "msg.action_inconnue": "Action not in the catalogue: {cle}",
+  "ed.aucune_etape.aide": "No step: click or drag a catalogue action or a master check.",
+  "ed.cat_agent": "Agent catalogue",
+  "actions.aria": "Catalogue actions"
+}

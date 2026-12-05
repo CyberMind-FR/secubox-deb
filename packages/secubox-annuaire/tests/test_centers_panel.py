@@ -39,7 +39,7 @@ def test_sidebar_and_shared_assets_present():
     assert '<nav class="sidebar" id="sidebar">' in html
     assert '/shared/sidebar.js' in html
     # #2681 : profil Aurora, page autonome (le skin hybrid-dark n'est plus chargé)
-    assert 'hybrid-dark' not in html and '<script src=' not in html
+    assert 'hybrid-dark' not in html and re.findall(r'<script src="([^"]+)"', html) == ['/shared/i18n.js']
 
 
 # ── auth token convention ────────────────────────────────────────────────

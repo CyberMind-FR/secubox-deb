@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Administration système</title>
+    <title data-i18n="titre">SecuBox — Administration système</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -98,86 +99,86 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>
-                <div><h1>Administration système</h1><small>Services, journaux, stockage, processus et mises à jour</small></div>
+                <div><h1 data-i18n="entete">Administration système</h1><small data-i18n="sous_titre">Services, journaux, stockage, processus et mises à jour</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <span class="actif att" id="hote" hidden></span>
             <div class="droite"><span id="uptime">—</span><span id="maj">—</span>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button>
-                <button class="btn danger" id="bReboot" type="button">Redémarrer</button>
-                <button class="btn danger" id="bShutdown" type="button">Éteindre</button></div>
+                <button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button>
+                <button class="btn danger" id="bReboot" type="button" data-i18n="redemarrer">Redémarrer</button>
+                <button class="btn danger" id="bShutdown" type="button" data-i18n="eteindre">Éteindre</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
         <div class="pan conf" id="conf" role="alertdialog" aria-labelledby="confTitre" hidden>
             <strong id="confTitre"></strong>
             <p id="confTexte"></p>
-            <label id="confMotifL" hidden>Motif (facultatif)<input id="confMotif" maxlength="200" autocomplete="off"></label>
-            <div class="bout"><button class="btn danger" id="confOk" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
+            <label id="confMotifL" hidden><span data-i18n="conf.motif">Motif (facultatif)</span><input id="confMotif" maxlength="200" autocomplete="off"></label>
+            <div class="bout"><button class="btn danger" id="confOk" type="button">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button></div>
         </div>
         <div id="retour" class="retour" role="status" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cCpu" title="Utilisation du processeur sur un court relevé (0,5 s) pris par l’API au moment de la requête."><span class="l">Processeur</span><span class="v" id="tCpu">—</span><span class="s">utilisation</span></div>
-            <div class="tuile vi" id="cMem" title="Mémoire vive utilisée, en pourcentage du total."><span class="l">Mémoire</span><span class="v" id="tMem">—</span><span class="s" id="sMem">utilisée</span></div>
-            <div class="tuile ok" id="cDisque" title="Occupation du système de fichiers racine « / »."><span class="l">Disque /</span><span class="v" id="tDisque">—</span><span class="s" id="sDisque">occupé</span></div>
-            <div class="tuile cy" title="Services en cours d’exécution, sur les services attendus (activés). Les tâches à la demande, terminées ou désactivées ne comptent pas ; les services absents de la box n’apparaissent pas (App Store)."><span class="l">Services actifs</span><span class="v" id="tServ">—</span><span class="s" id="sServ">en exécution</span></div>
-            <div class="tuile cy" title="Charge moyenne du système sur 1 minute (les valeurs sur 5 et 15 minutes sont dans l’aperçu)."><span class="l">Charge</span><span class="v" id="tCharge">—</span><span class="s">moyenne sur 1 min</span></div>
-            <div class="tuile ok" id="cMaj" title="Paquets mis à jour disponibles. Connu seulement après une vérification (onglet Mises à jour), car elle lance un apt-get update."><span class="l">Mises à jour</span><span class="v" id="tMaj">—</span><span class="s" id="sMaj">non vérifié</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" id="cCpu" title="Utilisation du processeur sur un court relevé (0,5 s) pris par l’API au moment de la requête." data-i18n-attr="title:tuile.cpu.t"><span class="l" data-i18n="processeur">Processeur</span><span class="v" id="tCpu">—</span><span class="s" data-i18n="tuile.cpu.s">utilisation</span></div>
+            <div class="tuile vi" id="cMem" title="Mémoire vive utilisée, en pourcentage du total." data-i18n-attr="title:tuile.mem.t"><span class="l" data-i18n="memoire">Mémoire</span><span class="v" id="tMem">—</span><span class="s" id="sMem" data-i18n="tuile.mem.s">utilisée</span></div>
+            <div class="tuile ok" id="cDisque" title="Occupation du système de fichiers racine « / »." data-i18n-attr="title:tuile.disk.t"><span class="l" data-i18n="tuile.disk">Disque /</span><span class="v" id="tDisque">—</span><span class="s" id="sDisque" data-i18n="tuile.disk.s">occupé</span></div>
+            <div class="tuile cy" title="Services en cours d’exécution, sur les services attendus (activés). Les tâches à la demande, terminées ou désactivées ne comptent pas ; les services absents de la box n’apparaissent pas (App Store)." data-i18n-attr="title:tuile.serv.t"><span class="l" data-i18n="tuile.serv">Services actifs</span><span class="v" id="tServ">—</span><span class="s" id="sServ" data-i18n="tuile.serv.s">en exécution</span></div>
+            <div class="tuile cy" title="Charge moyenne du système sur 1 minute (les valeurs sur 5 et 15 minutes sont dans l’aperçu)." data-i18n-attr="title:tuile.charge.t"><span class="l" data-i18n="tuile.charge">Charge</span><span class="v" id="tCharge">—</span><span class="s" data-i18n="tuile.charge.s">moyenne sur 1 min</span></div>
+            <div class="tuile ok" id="cMaj" title="Paquets mis à jour disponibles. Connu seulement après une vérification (onglet Mises à jour), car elle lance un apt-get update." data-i18n-attr="title:tuile.maj.t"><span class="l" data-i18n="onglet.maj">Mises à jour</span><span class="v" id="tMaj">—</span><span class="s" id="sMaj" data-i18n="tuile.maj.s">non vérifié</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections de l’administration">
-            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu">Aperçu</button>
-            <button type="button" role="tab" id="o-services" data-t="services" aria-selected="false" aria-controls="t-services">Services</button>
-            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux">Journaux</button>
-            <button type="button" role="tab" id="o-stockage" data-t="stockage" aria-selected="false" aria-controls="t-stockage">Stockage</button>
-            <button type="button" role="tab" id="o-processus" data-t="processus" aria-selected="false" aria-controls="t-processus">Processus</button>
-            <button type="button" role="tab" id="o-maj" data-t="maj" aria-selected="false" aria-controls="t-maj">Mises à jour</button>
+        <div class="onglets" role="tablist" aria-label="Sections de l’administration" data-i18n-attr="aria-label:aria.sections">
+            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu" data-i18n="onglet.apercu">Aperçu</button>
+            <button type="button" role="tab" id="o-services" data-t="services" aria-selected="false" aria-controls="t-services" data-i18n="onglet.services">Services</button>
+            <button type="button" role="tab" id="o-journaux" data-t="journaux" aria-selected="false" aria-controls="t-journaux" data-i18n="onglet.journaux">Journaux</button>
+            <button type="button" role="tab" id="o-stockage" data-t="stockage" aria-selected="false" aria-controls="t-stockage" data-i18n="onglet.stockage">Stockage</button>
+            <button type="button" role="tab" id="o-processus" data-t="processus" aria-selected="false" aria-controls="t-processus" data-i18n="onglet.processus">Processus</button>
+            <button type="button" role="tab" id="o-maj" data-t="maj" aria-selected="false" aria-controls="t-maj" data-i18n="onglet.maj">Mises à jour</button>
         </div>
 
         <section id="t-apercu" role="tabpanel" aria-labelledby="o-apercu" class="grille">
-            <div class="pan"><h3>Système</h3>
-                <dl class="kv"><dt>Nom d’hôte</dt><dd id="kHote">—</dd><dt>Noyau</dt><dd class="mono" id="kNoyau">—</dd><dt>Debian</dt><dd id="kDebian">—</dd><dt>Disponibilité</dt><dd id="kUptime">—</dd><dt>Démarré le</dt><dd id="kBoot">—</dd><dt>Charge 1 / 5 / 15 min</dt><dd id="kCharge">—</dd></dl>
-                <p class="note">L’heure de démarrage est celle du serveur, sans fuseau indiqué par l’API.</p></div>
-            <div class="pan"><h3>Services SecuBox <i id="nSbx"></i></h3>
+            <div class="pan"><h3 data-i18n="ap.systeme">Système</h3>
+                <dl class="kv"><dt data-i18n="ap.hote">Nom d’hôte</dt><dd id="kHote">—</dd><dt data-i18n="ap.noyau">Noyau</dt><dd class="mono" id="kNoyau">—</dd><dt>Debian</dt><dd id="kDebian">—</dd><dt data-i18n="ap.dispo">Disponibilité</dt><dd id="kUptime">—</dd><dt data-i18n="ap.demarre">Démarré le</dt><dd id="kBoot">—</dd><dt data-i18n="ap.charge">Charge 1 / 5 / 15 min</dt><dd id="kCharge">—</dd></dl>
+                <p class="note" data-i18n="ap.note">L’heure de démarrage est celle du serveur, sans fuseau indiqué par l’API.</p></div>
+            <div class="pan"><h3><span data-i18n="ap.sbx">Services SecuBox</span> <i id="nSbx"></i></h3>
                 <div class="liste" id="lSbx"></div></div>
-            <div class="pan" style="grid-column:1/-1"><h3>Occupation des disques <i>jusqu’à 4 partitions</i></h3><div id="dApercu"></div></div>
+            <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="ap.disques">Occupation des disques</span> <i data-i18n="ap.disques.i">jusqu’à 4 partitions</i></h3><div id="dApercu"></div></div>
         </section>
 
         <section id="t-services" role="tabpanel" aria-labelledby="o-services" hidden>
-            <div class="pan"><h3>Tous les services <i id="nServ"></i></h3>
-                <div class="filtres"><input type="search" id="fRech" placeholder="Rechercher un service…" aria-label="Rechercher un service"><label><input type="checkbox" id="fSbx"> SecuBox seulement</label></div>
-                <div class="tab"><table><thead><tr><th>Service</th><th>Description</th><th>État</th><th>Actions</th></tr></thead><tbody id="bServ"></tbody></table></div>
+            <div class="pan"><h3><span data-i18n="sv.tous">Tous les services</span> <i id="nServ"></i></h3>
+                <div class="filtres"><input type="search" id="fRech" placeholder="Rechercher un service…" aria-label="Rechercher un service" data-i18n-attr="placeholder:sv.rech.ph;aria-label:sv.rech"><label><input type="checkbox" id="fSbx"> <span data-i18n="sv.sbx">SecuBox seulement</span></label></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.description">Description</th><th data-i18n="col.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bServ"></tbody></table></div>
                 <p class="note" id="nServNote"></p></div>
         </section>
 
         <section id="t-journaux" role="tabpanel" aria-labelledby="o-journaux" hidden>
-            <div class="pan"><h3>Journal système <i id="nLog"></i><button class="btn sm" id="bLog" type="button">⟳ Actualiser</button></h3>
+            <div class="pan"><h3><span data-i18n="jo.titre">Journal système</span> <i id="nLog"></i><button class="btn sm" id="bLog" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></h3>
                 <div class="filtres">
-                    <select id="lUnite" aria-label="Unité"><option value="">Toutes les unités</option></select>
-                    <select id="lPrio" aria-label="Priorité"><option value="">Toutes les priorités</option><option value="emerg">Urgence</option><option value="alert">Alerte</option><option value="crit">Critique</option><option value="err">Erreur</option><option value="warning">Avertissement</option><option value="notice">Notice</option><option value="info">Information</option><option value="debug">Débogage</option></select>
-                    <select id="lLignes" aria-label="Nombre de lignes"><option value="50">50 lignes</option><option value="100" selected>100 lignes</option><option value="200">200 lignes</option><option value="500">500 lignes</option></select>
+                    <select id="lUnite" aria-label="Unité" data-i18n-attr="aria-label:jo.unite"><option value="" data-i18n="jo.toutes_unites">Toutes les unités</option></select>
+                    <select id="lPrio" aria-label="Priorité" data-i18n-attr="aria-label:jo.prio"><option value="" data-i18n="jo.toutes_prios">Toutes les priorités</option><option value="emerg" data-i18n="prio.emerg">Urgence</option><option value="alert" data-i18n="prio.alert">Alerte</option><option value="crit" data-i18n="prio.crit">Critique</option><option value="err" data-i18n="prio.err">Erreur</option><option value="warning" data-i18n="prio.warning">Avertissement</option><option value="notice" data-i18n="prio.notice">Notice</option><option value="info" data-i18n="prio.info">Information</option><option value="debug" data-i18n="prio.debug">Débogage</option></select>
+                    <select id="lLignes" aria-label="Nombre de lignes" data-i18n-attr="aria-label:jo.nb"><option value="50" data-i18n="jo.l50">50 lignes</option><option value="100" selected data-i18n="jo.l100">100 lignes</option><option value="200" data-i18n="jo.l200">200 lignes</option><option value="500" data-i18n="jo.l500">500 lignes</option></select>
                 </div>
                 <pre class="journal" id="journal" tabindex="0">—</pre></div>
         </section>
 
         <section id="t-stockage" role="tabpanel" aria-labelledby="o-stockage" hidden>
-            <div class="pan"><h3>Partitions <i id="nStock"></i></h3><div id="dStock"></div></div>
+            <div class="pan"><h3><span data-i18n="st.titre">Partitions</span> <i id="nStock"></i></h3><div id="dStock"></div></div>
         </section>
 
         <section id="t-processus" role="tabpanel" aria-labelledby="o-processus" hidden>
-            <div class="pan"><h3>Processus principaux <i id="nProc"></i></h3>
-                <div class="filtres"><select id="pTri" aria-label="Tri"><option value="cpu">Tri par processeur</option><option value="memory">Tri par mémoire</option></select></div>
-                <div class="tab"><table><thead><tr><th>Processus</th><th class="n">CPU %</th><th class="n">Mém. %</th><th class="n">PID</th><th>Utilisateur</th><th class="n">Threads</th><th>État</th></tr></thead><tbody id="bProc"></tbody></table></div>
-                <p class="note">Le pourcentage de processeur est calculé entre deux relevés : le tout premier relevé après le démarrage du service peut afficher 0 pour tous les processus.</p></div>
+            <div class="pan"><h3><span data-i18n="pr.titre">Processus principaux</span> <i id="nProc"></i></h3>
+                <div class="filtres"><select id="pTri" aria-label="Tri" data-i18n-attr="aria-label:pr.tri"><option value="cpu" data-i18n="pr.tri_cpu">Tri par processeur</option><option value="memory" data-i18n="pr.tri_mem">Tri par mémoire</option></select></div>
+                <div class="tab"><table><thead><tr><th data-i18n="pr.processus">Processus</th><th class="n">CPU %</th><th class="n" data-i18n="pr.mem">Mém. %</th><th class="n">PID</th><th data-i18n="pr.utilisateur">Utilisateur</th><th class="n">Threads</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bProc"></tbody></table></div>
+                <p class="note" data-i18n="pr.note">Le pourcentage de processeur est calculé entre deux relevés : le tout premier relevé après le démarrage du service peut afficher 0 pour tous les processus.</p></div>
         </section>
 
         <section id="t-maj" role="tabpanel" aria-labelledby="o-maj" hidden>
-            <div class="pan"><h3>Mises à jour disponibles <i id="nMaj"></i><button class="btn sm" id="bVerif" type="button">Vérifier</button><button class="btn prim sm" id="bMajTout" type="button" style="margin-left:0" disabled>Tout mettre à jour</button></h3>
-                <div class="tab"><table><thead><tr><th>Paquet</th><th>Installée</th><th>Disponible</th></tr></thead><tbody id="bMaj"></tbody></table></div>
-                <p class="note">La vérification lance un <span class="mono">apt-get update</span> côté serveur (jusqu’à une minute) ; elle n’est donc jamais automatique.</p></div>
+            <div class="pan"><h3><span data-i18n="mj.titre">Mises à jour disponibles</span> <i id="nMaj"></i><button class="btn sm" id="bVerif" type="button" data-i18n="mj.verifier">Vérifier</button><button class="btn prim sm" id="bMajTout" type="button" style="margin-left:0" disabled data-i18n="mj.tout">Tout mettre à jour</button></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="mj.paquet">Paquet</th><th data-i18n="mj.installee">Installée</th><th data-i18n="mj.disponible">Disponible</th></tr></thead><tbody id="bMaj"></tbody></table></div>
+                <p class="note"><span data-i18n="mj.note1">La vérification lance un</span> <span class="mono">apt-get update</span> <span data-i18n="mj.note2">côté serveur (jusqu’à une minute) ; elle n’est donc jamais automatique.</span></p></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -187,11 +188,14 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/admin';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const num = v => typeof v === 'number' && isFinite(v);
-        const pct = v => num(v) ? String(v).replace('.', ',') + ' %' : '—';
+        const dec = v => v.toLocaleString(LOCALE(), { maximumFractionDigits: 2 });
+        const pct = v => num(v) ? dec(v) + ' %' : '—';
 
         let STATUT = null, SERVICES = [], STOCK = null, LOGS = null, PROCS = null, MAJ = null;
         let SESSION_OK = true, ONGLET = 'apercu', CONFIRM = null, UNITES = '';
@@ -220,19 +224,19 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; toast(msg); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             // 403 qui dit pourquoi (« unité protégée : arrêt refusé », #3258) : on l'affiche ; sinon c'est la session.
             if (res.statut === 403 && res.data && typeof res.data.detail === 'string' && res.data.detail.startsWith('unité protégée')) return res.data.detail;
-            if (res.statut === 401 || res.statut === 403) return 'session requise (HTTP ' + res.statut + ')';
+            if (res.statut === 401 || res.statut === 403) return T("err.session", "session requise (HTTP {s})", {s: res.statut});
             const d = res.data || {};
             const t = d.stderr || d.error || (typeof d.detail === 'string' ? d.detail : '');
-            return t ? String(t).slice(0, 300) : (res.statut ? 'HTTP ' + res.statut : 'serveur injoignable');
+            return t ? String(t).slice(0, 300) : (res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "serveur injoignable"));
         }
 
         function duree(s) {
             if (!num(s)) return '—';
             const j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-            return (j ? j + ' j ' : '') + (j || h ? h + ' h ' : '') + String(m).padStart(2, '0') + ' min';
+            return (j ? j + T("duree.j", " j ") : '') + (j || h ? h + ' h ' : '') + String(m).padStart(2, '0') + ' min';
         }
         function dateSrv(iso) { return iso ? String(iso).replace('T', ' ').slice(0, 19) : '—'; }
         function seuil(p) { return !num(p) ? '' : p > 90 ? 'hors' : p > 70 ? 'att' : 'ok'; }
@@ -265,7 +269,7 @@
             KO = {}; let refus = false;
             res.forEach((r, i) => {
                 const k = cles[i];
-                if (r.status === 'rejected') { KO[k] = r.reason && r.reason.message || 'erreur'; if (r.reason && (r.reason.statut === 401 || r.reason.statut === 403)) refus = true; return; }
+                if (r.status === 'rejected') { KO[k] = r.reason && r.reason.message || T("erreur", "erreur"); if (r.reason && (r.reason.statut === 401 || r.reason.statut === 403)) refus = true; return; }
                 if (k === 'statut') STATUT = r.value;
                 if (k === 'services') SERVICES = r.value.services || [];
                 if (k === 'stock') STOCK = r.value;
@@ -290,7 +294,7 @@
         }
         async function verifierMaj() {
             if (DEMO) { demoData(); rendre(); return; }
-            $('bVerif').disabled = true; $('nMaj').textContent = 'vérification en cours…';
+            $('bVerif').disabled = true; $('nMaj').textContent = T("mj.en_cours", "vérification en cours…");
             try { MAJ = await lire('/updates'); delete KO.maj; } catch (e) { MAJ = null; KO.maj = e.message; if (e.statut === 401 || e.statut === 403) SESSION_OK = false; }
             $('bVerif').disabled = false;
             rendre();
@@ -300,61 +304,62 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.en_ligne", "EN LIGNE"); }
             const erreurs = SESSION_OK ? Object.keys(KO).filter(k => ['statut', 'services', 'stock'].includes(k)) : [];
             $('erreur').hidden = !erreurs.length;
-            if (erreurs.length) $('erreur').textContent = 'Lecture impossible : ' + erreurs.map(k => ({ statut: 'état du système', services: 'services', stock: 'stockage' }[k] + ' (' + KO[k] + ')')).join(' ; ') + '.';
+            if (erreurs.length) $('erreur').textContent = T("err.lecture", "Lecture impossible : {l}.", {l: erreurs.map(k => ({ statut: T("err.statut", "état du système"), services: T("err.services", "services"), stock: T("err.stock", "stockage") }[k] + ' (' + KO[k] + ')')).join(' ; ')});
             $('hote').hidden = !(s && s.hostname); $('hote').textContent = s && s.hostname ? s.hostname : '';
-            $('uptime').textContent = s && num(s.uptime_seconds) ? 'Disponibilité ' + duree(s.uptime_seconds) : '—';
+            $('uptime').textContent = s && num(s.uptime_seconds) ? T("dispo", "Disponibilité {d}", {d: duree(s.uptime_seconds)}) : '—';
 
             // Tuiles
             const cpu = s && s.cpu_percent, mem = s && s.memory_percent, dsk = s && s.disk_percent;
             $('tCpu').textContent = pct(cpu); $('cCpu').className = 'tuile ' + (seuil(cpu) || 'cy');
-            $('tMem').textContent = pct(mem); $('sMem').textContent = s && s.memory_used ? s.memory_used + ' / ' + s.memory_total : 'utilisée';
-            $('tDisque').textContent = pct(dsk); $('cDisque').className = 'tuile ' + (seuil(dsk) || 'ok'); $('sDisque').textContent = s && s.disk_used ? s.disk_used + ' / ' + s.disk_total : 'occupé';
+            $('tMem').textContent = pct(mem); $('sMem').textContent = s && s.memory_used ? s.memory_used + ' / ' + s.memory_total : T("tuile.mem.s", "utilisée");
+            $('tDisque').textContent = pct(dsk); $('cDisque').className = 'tuile ' + (seuil(dsk) || 'ok'); $('sDisque').textContent = s && s.disk_used ? s.disk_used + ' / ' + s.disk_total : T("tuile.disk.s", "occupé");
             const connus = !KO.services && SESSION_OK && (SERVICES.length > 0 || DEMO);
             const actifs = SERVICES.filter(x => x.is_running).length, sbx = SERVICES.filter(x => x.is_secubox), att = SERVICES.filter(attendu), sbxAtt = sbx.filter(attendu);
-            $('tServ').textContent = connus ? actifs + ' / ' + att.length : '—'; $('sServ').textContent = connus ? 'dont ' + sbx.filter(x => x.is_running).length + ' / ' + sbxAtt.length + ' SecuBox attendus' : 'en exécution';
+            $('tServ').textContent = connus ? actifs + ' / ' + att.length : '—'; $('sServ').textContent = connus ? T("tuile.serv.dont", "dont {a} / {n} SecuBox attendus", {a: sbx.filter(x => x.is_running).length, n: sbxAtt.length}) : T("tuile.serv.s", "en exécution");
             const la = s && Array.isArray(s.load_avg) ? s.load_avg : null;
-            $('tCharge').textContent = la && num(la[0]) ? String(la[0]).replace('.', ',') : '—';
-            if (MAJ && num(MAJ.available)) { $('tMaj').textContent = MAJ.available; $('sMaj').textContent = 'paquets à mettre à jour'; $('cMaj').className = 'tuile ' + (MAJ.available ? 'att' : 'ok'); }
-            else { $('tMaj').textContent = '—'; $('sMaj').textContent = 'non vérifié'; $('cMaj').className = 'tuile cy'; }
+            $('tCharge').textContent = la && num(la[0]) ? dec(la[0]) : '—';
+            if (MAJ && num(MAJ.available)) { $('tMaj').textContent = MAJ.available; $('sMaj').textContent = T("tuile.maj.a", "paquets à mettre à jour"); $('cMaj').className = 'tuile ' + (MAJ.available ? 'att' : 'ok'); }
+            else { $('tMaj').textContent = '—'; $('sMaj').textContent = T("tuile.maj.s", "non vérifié"); $('cMaj').className = 'tuile cy'; }
 
             // Aperçu
             $('kHote').textContent = tiret(s && s.hostname); $('kNoyau').textContent = tiret(s && s.kernel); $('kDebian').textContent = tiret(s && s.debian_version);
             $('kUptime').textContent = s ? duree(s.uptime_seconds) : '—'; $('kBoot').textContent = s ? dateSrv(s.boot_time) : '—';
-            $('kCharge').textContent = la && la.length ? la.map(x => String(x).replace('.', ',')).join(' / ') : '—';
+            $('kCharge').textContent = la && la.length ? la.map(x => num(x) ? dec(x) : String(x)).join(' / ') : '—';
             rendreSbx(sbx); rendreServices(); rendreDisques(); rendreLogs(); rendreProcs(); rendreMaj();
-            const d = new Date(); $('maj').textContent = 'Relevé ' + d.toLocaleTimeString('fr-FR');
+            const d = new Date(); $('maj').textContent = T("maj", "Relevé {h}", {h: d.toLocaleTimeString(LOCALE())});
             annoncer();
         }
 
         // #3527 : l'API classe chaque service ; une tâche à la demande ou un service désactivé n'est jamais montré « arrêté ».
-        const ETATS = { actif: ['ok', 'ACTIF'], echec: ['hors', 'ÉCHEC'], arrete: ['att', 'ARRÊTÉ'], a_la_demande: ['', 'À LA DEMANDE'],
-            desactive: ['', 'DÉSACTIVÉ'], termine: ['cy', 'TERMINÉ'], transition: ['cy', 'EN COURS'] };
+        const ETATS = () => ({ actif: ['ok', T("etat.actif", "ACTIF")], echec: ['hors', T("etat.echec", "ÉCHEC")], arrete: ['att', T("etat.arrete", "ARRÊTÉ")], a_la_demande: ['', T("etat.a_la_demande", "À LA DEMANDE")],
+            desactive: ['', T("etat.desactive", "DÉSACTIVÉ")], termine: ['cy', T("etat.termine", "TERMINÉ")], transition: ['cy', T("etat.transition", "EN COURS")] });
         const attendu = x => !x.etat || !['a_la_demande', 'desactive', 'termine'].includes(x.etat);
         function etatService(x) {
-            if (x.etat && ETATS[x.etat]) return ETATS[x.etat];
-            if (x.is_running) return ['ok', 'ACTIF'];
-            if (x.active === 'failed' || x.sub === 'failed') return ['hors', 'ÉCHEC'];
-            if (x.active === 'active') return ['cy', String(x.sub || 'ACTIF').toUpperCase()];
-            return ['', 'ARRÊTÉ'];
+            const E = ETATS();
+            if (x.etat && E[x.etat]) return E[x.etat];
+            if (x.is_running) return E.actif;
+            if (x.active === 'failed' || x.sub === 'failed') return E.echec;
+            if (x.active === 'active') return x.sub ? ['cy', String(x.sub).toUpperCase()] : ['cy', E.actif[1]];
+            return ['', E.arrete[1]];
         }
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
         function actionsService(x, complet) {
             const w = el('div', 'b');
             if (x.is_running) {
-                if (complet) w.appendChild(btn('Arrêter', 'danger', () => demander({ titre: 'Arrêter ' + x.name + ' ?', texte: 'Le service ' + x.unit + ' sera arrêté.', libelle: 'Arrêter', fn: () => actionService(x.name, 'stop') })));
-                w.appendChild(btn('Redémarrer', 'danger', () => demander({ titre: 'Redémarrer ' + x.name + ' ?', texte: 'Le service ' + x.unit + ' sera redémarré ; les connexions en cours peuvent être coupées.', libelle: 'Redémarrer', fn: () => actionService(x.name, 'restart') })));
-            } else if (x.etat !== 'desactive') w.appendChild(btn(x.etat === 'a_la_demande' || x.etat === 'termine' ? 'Lancer' : 'Démarrer', 'prim', () => actionService(x.name, 'start')));
+                if (complet) w.appendChild(btn(T("sv.arreter", "Arrêter"), 'danger', () => demander({ titre: T("sv.arreter.q", "Arrêter {s} ?", {s: x.name}), texte: T("sv.arreter.t", "Le service {u} sera arrêté.", {u: x.unit}), libelle: T("sv.arreter", "Arrêter"), fn: () => actionService(x.name, 'stop') })));
+                w.appendChild(btn(T("redemarrer", "Redémarrer"), 'danger', () => demander({ titre: T("sv.redemarrer.q", "Redémarrer {s} ?", {s: x.name}), texte: T("sv.redemarrer.t", "Le service {u} sera redémarré ; les connexions en cours peuvent être coupées.", {u: x.unit}), libelle: T("redemarrer", "Redémarrer"), fn: () => actionService(x.name, 'restart') })));
+            } else if (x.etat !== 'desactive') w.appendChild(btn(x.etat === 'a_la_demande' || x.etat === 'termine' ? T("sv.lancer", "Lancer") : T("sv.demarrer", "Démarrer"), 'prim', () => actionService(x.name, 'start')));
             return w;
         }
         function rendreSbx(sbx) {
             const c = $('lSbx'); c.replaceChildren();
-            $('nSbx').textContent = sbx.length ? sbx.filter(x => x.is_running).length + ' / ' + sbx.filter(attendu).length + ' attendus actifs' : '';
-            if (!sbx.length) { c.appendChild(el('div', 'vide', SESSION_OK && !KO.services ? 'Aucun service SecuBox' : '—')); return; }
+            $('nSbx').textContent = sbx.length ? T("ap.sbx.n", "{a} / {n} attendus actifs", {a: sbx.filter(x => x.is_running).length, n: sbx.filter(attendu).length}) : '';
+            if (!sbx.length) { c.appendChild(el('div', 'vide', SESSION_OK && !KO.services ? T("vide.sbx", "Aucun service SecuBox") : '—')); return; }
             sbx.forEach(x => {
                 const l = el('div', 'ligne'); const [cl, tx] = etatService(x);
                 l.appendChild(el('span', 'nm', x.name)); l.appendChild(el('span', 'pill ' + cl, tx));
@@ -367,50 +372,50 @@
             let l = SERVICES;
             if (sbx) l = l.filter(x => x.is_secubox);
             if (rech) l = l.filter(x => String(x.name).toLowerCase().includes(rech) || String(x.description || '').toLowerCase().includes(rech));
-            $('nServ').textContent = SERVICES.length ? l.length + ' sur ' + SERVICES.length : '';
-            if (!l.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK && !KO.services ? 'Aucun service' : '—'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); $('nServNote').textContent = ''; return; }
+            $('nServ').textContent = SERVICES.length ? T("sv.n", "{n} sur {t}", {n: l.length, t: SERVICES.length}) : '';
+            if (!l.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK && !KO.services ? T("vide.service", "Aucun service") : '—'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); $('nServNote').textContent = ''; return; }
             l.slice(0, 300).forEach(x => {
                 const tr = el('tr'); const [cl, tx] = etatService(x);
                 tr.appendChild(el('td', 'nom', x.name)); tr.appendChild(el('td', 'desc', tiret(x.description)));
                 const e = el('td'); e.appendChild(el('span', 'pill ' + cl, tx)); e.title = 'active=' + x.active + ' / sub=' + x.sub; tr.appendChild(e);
                 const a = el('td', 'act'); a.appendChild(actionsService(x, true)); tr.appendChild(a); tb.appendChild(tr);
             });
-            $('nServNote').textContent = l.length > 300 ? 'Les 300 premiers sur ' + l.length + ' : affinez la recherche.' : '';
+            $('nServNote').textContent = l.length > 300 ? T("sv.300", "Les 300 premiers sur {n} : affinez la recherche.", {n: l.length}) : '';
             majUnites();
         }
         function majUnites() {
             const u = [...new Set(SERVICES.map(x => x.unit).filter(Boolean))].sort(), cle = u.join('|');
             if (cle === UNITES) return;   // ne pas reconstruire la liste : la sélection en cours serait perdue
             UNITES = cle; const sel = $('lUnite'), cur = sel.value; sel.replaceChildren();
-            const o0 = el('option', '', 'Toutes les unités'); o0.value = ''; sel.appendChild(o0);
+            const o0 = el('option', '', T("jo.toutes_unites", "Toutes les unités")); o0.value = ''; sel.appendChild(o0);
             u.forEach(n => { const o = el('option', '', n); o.value = n; sel.appendChild(o); });
             sel.value = cur;
         }
         function disque(p, detaille) {
             const d = el('div', 'disque'), t = el('div', 'tt');
-            t.appendChild(el('span', '', detaille ? p.device + ' monté sur ' + p.mountpoint : p.mountpoint));
+            t.appendChild(el('span', '', detaille ? T("st.monte", "{d} monté sur {m}", {d: p.device, m: p.mountpoint}) : p.mountpoint));
             t.appendChild(el('span', '', (detaille ? p.fstype + ' · ' : '') + p.used_human + ' / ' + p.total_human + ' (' + pct(p.percent) + ')'));
             d.appendChild(t); const b = el('div', 'barre'); const i = el('b', seuil(p.percent)); i.style.width = Math.max(0, Math.min(100, num(p.percent) ? p.percent : 0)) + '%'; b.appendChild(i); d.appendChild(b); return d;
         }
         function rendreDisques() {
             const parts = STOCK && Array.isArray(STOCK.partitions) ? STOCK.partitions : [];
             const a = $('dApercu'), s = $('dStock'); a.replaceChildren(); s.replaceChildren();
-            $('nStock').textContent = parts.length ? parts.length + ' partition' + (parts.length > 1 ? 's' : '') : '';
-            if (!parts.length) { const m = SESSION_OK && !KO.stock ? 'Aucune partition' : '—'; a.appendChild(el('div', 'vide', m)); s.appendChild(el('div', 'vide', m)); return; }
+            $('nStock').textContent = parts.length ? (parts.length > 1 ? T("st.n", "{n} partitions", {n: parts.length}) : T("st.un", "1 partition")) : '';
+            if (!parts.length) { const m = SESSION_OK && !KO.stock ? T("vide.partition", "Aucune partition") : '—'; a.appendChild(el('div', 'vide', m)); s.appendChild(el('div', 'vide', m)); return; }
             parts.slice(0, 4).forEach(p => a.appendChild(disque(p, false)));
             parts.forEach(p => s.appendChild(disque(p, true)));
         }
         function rendreLogs() {
             const j = $('journal');
-            if (KO.logs || !LOGS) { j.textContent = SESSION_OK ? (KO.logs ? 'Lecture impossible : ' + KO.logs : '—') : '—'; $('nLog').textContent = ''; return; }
-            const l = LOGS.logs || []; j.textContent = l.join('\n') || 'Aucune ligne de journal';
-            $('nLog').textContent = l.length + ' ligne' + (l.length > 1 ? 's' : '');
+            if (KO.logs || !LOGS) { j.textContent = SESSION_OK ? (KO.logs ? T("lecture_ko", "Lecture impossible : {e}", {e: KO.logs}) : '—') : '—'; $('nLog').textContent = ''; return; }
+            const l = LOGS.logs || []; j.textContent = l.join('\n') || T("vide.journal", "Aucune ligne de journal");
+            $('nLog').textContent = (l.length > 1 ? T("jo.n", "{n} lignes", {n: l.length}) : T("jo.un", "{n} ligne", {n: l.length}));
         }
         function rendreProcs() {
             const tb = $('bProc'); tb.replaceChildren();
-            if (KO.procs || !PROCS) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? (KO.procs ? 'Lecture impossible : ' + KO.procs : '—') : '—'); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); $('nProc').textContent = ''; return; }
-            const l = PROCS.processes || []; $('nProc').textContent = l.length + ' sur ' + tiret(PROCS.total) + ' processus';
-            if (!l.length) { const tr = el('tr'); const td = el('td', 'vide', 'Aucun processus'); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); return; }
+            if (KO.procs || !PROCS) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? (KO.procs ? T("lecture_ko", "Lecture impossible : {e}", {e: KO.procs}) : '—') : '—'); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); $('nProc').textContent = ''; return; }
+            const l = PROCS.processes || []; $('nProc').textContent = T("pr.n", "{n} sur {t} processus", {n: l.length, t: tiret(PROCS.total)});
+            if (!l.length) { const tr = el('tr'); const td = el('td', 'vide', T("vide.processus", "Aucun processus")); td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); return; }
             l.forEach(p => {
                 const tr = el('tr'); const n = el('td', 'nom', tiret(p.name)); n.title = p.cmd || ''; tr.appendChild(n);
                 tr.appendChild(el('td', 'n', pct(p.cpu_percent))); tr.appendChild(el('td', 'n', pct(p.memory_percent)));
@@ -422,11 +427,11 @@
             const tb = $('bMaj'); tb.replaceChildren();
             const tout = $('bMajTout');
             const ligne = (txt) => { const tr = el('tr'); const td = el('td', 'vide', txt); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); };
-            if (KO.maj) { ligne('Vérification impossible : ' + KO.maj); $('nMaj').textContent = ''; tout.disabled = true; return; }
-            if (!MAJ) { ligne(SESSION_OK ? 'Pas encore vérifié : utilisez « Vérifier ».' : '—'); if ($('nMaj').textContent.indexOf('cours') < 0) $('nMaj').textContent = ''; tout.disabled = true; return; }
+            if (KO.maj) { ligne(T("mj.ko", "Vérification impossible : {e}", {e: KO.maj})); $('nMaj').textContent = ''; tout.disabled = true; return; }
+            if (!MAJ) { ligne(SESSION_OK ? T("mj.pas_encore", "Pas encore vérifié : utilisez « Vérifier ».") : '—'); if (!$('bVerif').disabled) $('nMaj').textContent = ''; tout.disabled = true; return; }
             const l = MAJ.packages || [];
-            $('nMaj').textContent = l.length ? l.length + ' disponible' + (l.length > 1 ? 's' : '') : 'à jour';
-            if (!l.length) ligne('Le système est à jour.');
+            $('nMaj').textContent = l.length ? (l.length > 1 ? T("mj.n", "{n} disponibles", {n: l.length}) : T("mj.un", "1 disponible")) : T("mj.a_jour", "à jour");
+            if (!l.length) ligne(T("mj.systeme_a_jour", "Le système est à jour."));
             l.forEach(p => { const tr = el('tr'); tr.appendChild(el('td', 'nom', tiret(p.name))); tr.appendChild(el('td', 'mono', tiret(p.old_version))); tr.appendChild(el('td', 'mono', tiret(p.new_version))); tb.appendChild(tr); });
             tout.disabled = !l.length;
         }
@@ -434,7 +439,7 @@
         // Confirmation intégrée à la page (jamais de dialogue natif).
         function demander(o) {
             CONFIRM = o; $('confTitre').textContent = o.titre; $('confTexte').textContent = o.texte;
-            $('confMotifL').hidden = !o.motif; $('confMotif').value = ''; $('confOk').textContent = o.libelle || 'Confirmer'; $('conf').hidden = false;
+            $('confMotifL').hidden = !o.motif; $('confMotif').value = ''; $('confOk').textContent = o.libelle || T("confirmer", "Confirmer"); $('conf').hidden = false;
             $('confOk').focus(); annoncer();
         }
         function fermer() { CONFIRM = null; $('conf').hidden = true; annoncer(); }
@@ -443,28 +448,28 @@
 
         async function actionService(nom, action) {
             const res = await ecrire('POST', '/service/' + encodeURIComponent(nom) + '/' + action);
-            if (res.ok && res.data && res.data.success) { retour(true, 'Service ' + nom + ' : ' + action + ' réussi.'); setTimeout(() => charger(), 1000); }
-            else retour(false, 'Échec (' + nom + ', ' + action + ') : ' + detail(res));
+            if (res.ok && res.data && res.data.success) { retour(true, T("sv.ok", "Service {s} : {a} réussi.", {s: nom, a: action})); setTimeout(() => charger(), 1000); }
+            else retour(false, T("sv.echec", "Échec ({s}, {a}) : {d}", {s: nom, a: action, d: detail(res)}));
         }
-        $('bReboot').addEventListener('click', () => demander({ titre: 'Redémarrer le système ?', texte: 'Tous les utilisateurs seront déconnectés.', motif: true, libelle: 'Redémarrer maintenant', fn: async reason => {
+        $('bReboot').addEventListener('click', () => demander({ titre: T("reboot.q", "Redémarrer le système ?"), texte: T("reboot.t", "Tous les utilisateurs seront déconnectés."), motif: true, libelle: T("reboot.l", "Redémarrer maintenant"), fn: async reason => {
             const res = await ecrire('POST', '/reboot', { confirm: true, reason });
-            if (res.ok && res.data && res.data.success) retour(true, 'Redémarrage du système lancé.'); else retour(false, 'Échec du redémarrage : ' + detail(res)); } }));
-        $('bShutdown').addEventListener('click', () => demander({ titre: 'Éteindre le système ?', texte: 'Un accès physique sera nécessaire pour le rallumer.', motif: true, libelle: 'Éteindre maintenant', fn: async reason => {
+            if (res.ok && res.data && res.data.success) retour(true, T("reboot.ok", "Redémarrage du système lancé.")); else retour(false, T("reboot.ko", "Échec du redémarrage : {d}", {d: detail(res)})); } }));
+        $('bShutdown').addEventListener('click', () => demander({ titre: T("shutdown.q", "Éteindre le système ?"), texte: T("shutdown.t", "Un accès physique sera nécessaire pour le rallumer."), motif: true, libelle: T("shutdown.l", "Éteindre maintenant"), fn: async reason => {
             const res = await ecrire('POST', '/shutdown', { confirm: true, reason });
-            if (res.ok && res.data && res.data.success) retour(true, 'Extinction du système lancée.'); else retour(false, 'Échec de l’extinction : ' + detail(res)); } }));
-        $('bMajTout').addEventListener('click', () => demander({ titre: 'Mettre à jour tous les paquets ?', texte: 'Tous les paquets disponibles seront mis à jour ; certains services peuvent redémarrer.', libelle: 'Lancer la mise à jour', fn: async () => {
-            retour(true, 'Mise à jour en cours…');
+            if (res.ok && res.data && res.data.success) retour(true, T("shutdown.ok", "Extinction du système lancée.")); else retour(false, T("shutdown.ko", "Échec de l’extinction : {d}", {d: detail(res)})); } }));
+        $('bMajTout').addEventListener('click', () => demander({ titre: T("mj.q", "Mettre à jour tous les paquets ?"), texte: T("mj.t", "Tous les paquets disponibles seront mis à jour ; certains services peuvent redémarrer."), libelle: T("mj.l", "Lancer la mise à jour"), fn: async () => {
+            retour(true, T("mj.cours", "Mise à jour en cours…"));
             const res = await ecrire('POST', '/update', { confirm: true, packages: [] });
-            if (res.ok && res.data && res.data.success) { retour(true, 'Mise à jour lancée en arrière-plan…'); suitMaj(); } else retour(false, 'Échec de la mise à jour : ' + detail(res)); } }));
+            if (res.ok && res.data && res.data.success) { retour(true, T("mj.lancee", "Mise à jour lancée en arrière-plan…")); suitMaj(); } else retour(false, T("mj.echec", "Échec de la mise à jour : {d}", {d: detail(res)})); } }));
         // La mise à niveau tourne dans l'unité root (#3002) : on suit GET /update/status jusqu'à la fin.
         async function suitMaj() {
             for (let i = 0; i < 720; i++) {
                 await new Promise(r => setTimeout(r, i ? 5000 : 1500));
-                let e; try { e = await lire('/update/status'); } catch (err) { retour(false, 'Suivi de la mise à jour impossible : ' + err.message); return; }
-                if (e.en_cours) { retour(true, 'Mise à jour en cours… (' + (e.count || '?') + ' paquet(s))'); continue; }
+                let e; try { e = await lire('/update/status'); } catch (err) { retour(false, T("mj.suivi_ko", "Suivi de la mise à jour impossible : {e}", {e: err.message})); return; }
+                if (e.en_cours) { retour(true, T("mj.cours_n", "Mise à jour en cours… ({n} paquet(s))", {n: (e.count || '?')})); continue; }
                 if (e.derniere === 'appliquer') {
-                    if (e.ok) retour(true, 'Mise à jour terminée : ' + (e.appliques || 0) + ' paquet(s) mis à jour.' + (e.count ? ' Restent : ' + e.count : ''));
-                    else retour(false, 'Échec de la mise à jour : ' + (e.erreur || 'raison inconnue'));
+                    if (e.ok) retour(true, T("mj.fini", "Mise à jour terminée : {n} paquet(s) mis à jour.", {n: (e.appliques || 0)}) + (e.count ? T("mj.restent", " Restent : {n}", {n: e.count}) : ''));
+                    else retour(false, T("mj.echec", "Échec de la mise à jour : {d}", {d: (e.erreur || T("raison_inconnue", "raison inconnue"))}));
                 }
                 verifierMaj(); return;
             }
@@ -491,7 +496,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("admin"); } catch (e) { /* repli français */ } charger(); })();
         // Pas d'actualisation onglet masqué, pendant une confirmation ou une saisie. Le journal et les mises à jour ne sont jamais rechargés seuls.
         setInterval(() => {
             const a = document.activeElement;

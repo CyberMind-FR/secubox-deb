@@ -1,0 +1,5 @@
+{
+  "bulles.aria": "Entity graph: box in the centre, interfaces in a ring, devices clustered around their interface, zones outside",
+  "paysage.aria": "Threat landscape: source networks on the left, populations and campaigns in the centre, targets and CVEs on the right",
+  "paysage.note.badges": "Evolution badges: ✚ appeared, ✖ disappeared (greyed ghost), ▲ rising, ▼ falling (change of more than 20 % and more than 10)."
+}
