@@ -9,6 +9,18 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-05 — WAF vue : archive journalière longue durée sur le SSD et second graphique (ref #4355, PR #4357)
+
+- Retour du propriétaire : « grapher sur plus longue durée, en plus petit, en dessous, en second » et garder l'historique
+  de façon optimisée. Source réelle vérifiée : `waf-threats.log*` (sbxwaf, présent, 8 jours) → `waf-history.json` (tâche
+  de fond horaire) ; débit `debit.jsonl` (depuis le 02/12 seulement).
+- secubox-waf-ng 1.76.5-1~trixie1 : `api/archive_jours.py`, une ligne par jour clos dans
+  `/data/secubox/waf/historique/AAAA-MM.jsonl` (SECUBOX_WAF_HISTORIQUE_DIR, repli /var/lib/secubox/waf/historique) ;
+  `GET /history/archive` (require_lecture) ; second graphique sous « Évolution des événements » (hachures non mesuré).
+- Publié et installé sur gk2 (14:48, installation lancée sous charge ≈ 22, avant la consigne charge < 15). Services
+  actifs, admin.gk2 / `/waf/` 200, route 401 sans jeton. Archive amorcée à 14:52 : 7 jours (28/11 partiel → 04/12),
+  3 530 octets. VALIDATION visuelle sur gk2 : NON TESTÉE.
+
 ## 2026-12-04 — Déploiement parc : profils 0.29.13 et Premier Pas 0.9.22 sur gk2, gk3, gk6 (#4315, #4316)
 
 - gk2 : secubox-profiles 0.29.13 et secubox-premier-pas 0.9.22 par apt (systemd-run) ; 0 manifeste vide, Hub 200,
