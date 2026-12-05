@@ -1,3 +1,9 @@
+secubox-hub (1.13.18-1~trixie1) trixie; urgency=medium
+
+  * Bêta 3 : mécanisme de traduction partagé /shared/i18n.js (français source, catalogues par module, repli en-GB → en-US → français) (ref #4333).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 08:10:04 +0100
+
 secubox-hub (1.13.17-1~trixie1) trixie; urgency=medium
 
   * Hall : le flou du dernier relevé reste dans la cardlet concernée, jamais sur toute la page ; une cardlet endormie ne masque plus les cartes à jour (ref #4328).

@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""Complétude des catalogues de traduction (bêta 3, #4332).
+
+Pour chaque dossier `www/<module>/` qui porte `i18n/` : toutes les clés STATIQUES de ses pages
+(`T("clé", "français")`, `data-i18n="clé"`, `data-i18n-attr="attr:clé"`) doivent exister dans chaque catalogue
+présent, avec les mêmes variables `{nom}` que le texte français. Les clés dynamiques (préfixe + identifiant
+de l'API) sont vérifiées par les tests du module.
+
+Usage : scripts/i18n-completude.py [--langue en-US] [racine]   (code 1 si une clé manque)
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+T_RE = re.compile(r"""\bT\(\s*"([A-Za-z0-9_.\-]+)"\s*,\s*"((?:[^"\\]|\\.)*)\"""")
+ATTR_RE = re.compile(r'data-i18n="([A-Za-z0-9_.\-]+)"')
+ATTRS_RE = re.compile(r'data-i18n-attr="([^"]+)"')
+VAR_RE = re.compile(r"\{(\w+)\}")
+
+
+def cles_page(texte: str) -> dict:
+    """{clé: texte français ou None} des clés statiques d'une page."""
+    out = {k: fr for k, fr in T_RE.findall(texte)}
+    out.update({k: out.get(k) for k in ATTR_RE.findall(texte)})
+    for spec in ATTRS_RE.findall(texte):
+        for part in spec.split(";"):
+            if ":" in part:
+                k = part.split(":", 1)[1].strip()
+                out.setdefault(k, None)
+    return out
+
+
+def verifier(racine: Path, langue: str | None) -> list[str]:
+    erreurs = []
+    for dossier in sorted(racine.glob("packages/*/www/**/i18n")):
+        pages = [p for p in dossier.parent.glob("*") if p.suffix in (".html", ".js")]
+        cles = {}
+        for p in pages:
+            cles.update(cles_page(p.read_text(encoding="utf-8")))
+        for cat in sorted(dossier.glob("*.json")):
+            if langue and cat.stem != langue:
+                continue
+            if cat.stem == "en-GB":   # surcharge partielle de en-US
+                continue
+            try:
+                d = json.loads(cat.read_text(encoding="utf-8"))
+            except ValueError as e:
+                erreurs.append(f"{cat}: JSON invalide ({e})")
+                continue
+            for k, fr in sorted(cles.items()):
+                if k not in d:
+                    erreurs.append(f"{cat}: clé absente « {k} »")
+                elif fr is not None and set(VAR_RE.findall(fr)) != set(VAR_RE.findall(d[k])):
+                    erreurs.append(f"{cat}: variables différentes pour « {k} »")
+    return erreurs
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--langue")
+    ap.add_argument("racine", nargs="?", default=str(Path(__file__).resolve().parent.parent))
+    a = ap.parse_args()
+    erreurs = verifier(Path(a.racine), a.langue)
+    for e in erreurs:
+        print(e)
+    print(f"i18n : {len(erreurs)} manque(s)")
+    return 1 if erreurs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
