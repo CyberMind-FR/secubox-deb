@@ -14,10 +14,11 @@ PAGE = (WWW / "security-posture" / "index.html").read_text(encoding="utf-8")
 TABLEAU = (WWW / "index.html").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("src,onglet", [(PAGE, "security-posture"), (TABLEAU, "security-posture-tableau")])
-def test_pages_autonomes_sans_dialogue_natif(src, onglet):
+@pytest.mark.parametrize("src,onglet,scripts", [(PAGE, "security-posture", ["/shared/i18n.js", "/shared/sidebar.js"]),
+                                                (TABLEAU, "security-posture-tableau", ["/shared/sidebar.js"])])
+def test_pages_autonomes_sans_dialogue_natif(src, onglet, scripts):
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in src
-    assert re.findall(r'<script src="([^"]+)"', src) == ["/shared/sidebar.js"]
+    assert re.findall(r'<script src="([^"]+)"', src) == scripts          # i18n.js (#4343) sur la page installée
     assert "hybrid-dark" not in src and "googleapis" not in src and "gstatic" not in src
     assert "<link" in src and not re.search(r'<link[^>]+href="(?!/shared/sidebar-light\.css)', src)
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "insertAdjacentHTML"):

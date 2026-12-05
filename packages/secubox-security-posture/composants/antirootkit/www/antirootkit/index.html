@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Anti-rootkit</title>
+    <title data-i18n="titre">SecuBox — Anti-rootkit</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -88,49 +89,49 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><circle cx="12" cy="11" r="2.2"/><path d="M12 13.2V16"/></svg>
-                <div><h1>Anti-rootkit</h1><small>IDS hôte : journal d’exécution et alertes (alerte seulement)</small></div>
+                <div><h1>Anti-rootkit</h1><small data-i18n="sous_titre">IDS hôte : journal d’exécution et alertes (alerte seulement)</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, action inerte</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, action inerte</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div class="info" id="pouls" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre total de lignes du journal d’exécution (execve) tenu par le démon, vraie taille de la table."><span class="l">Événements journalisés</span><span class="v" id="tEvt">—</span><span class="s">journal d’exécution</span></div>
-            <div class="tuile hors" id="cAlertes" title="Alertes de la file : un processus non rattaché à un paquet a été mis en cage. L’API en renvoie au plus 100 ; au-delà, le chiffre est un plancher."><span class="l">Alertes</span><span class="v" id="tAlertes">—</span><span class="s" id="sAlertes">dans la file</span></div>
-            <div class="tuile att" id="cCage" title="Lignes du journal marquées « jail » parmi les 100 dernières lues : un échantillon récent, pas le total du journal."><span class="l">Mises en cage</span><span class="v" id="tCage">—</span><span class="s">sur les 100 dernières</span></div>
-            <div class="tuile att" id="cOrph" title="Exécutions sans paquet dpkg propriétaire parmi les 100 dernières lues : un échantillon récent, pas le total du journal."><span class="l">Sans paquet</span><span class="v" id="tOrph">—</span><span class="s">sur les 100 dernières</span></div>
-            <div class="tuile cy" title="Horodatage de la ligne la plus récente du journal. Un journal ancien peut signaler un démon arrêté ; la page ne peut pas le savoir seule."><span class="l">Dernier événement</span><span class="v" id="tDernier">—</span><span class="s">journal d’exécution</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" data-i18n-attr="title:tuile.evt.t" title="Nombre total de lignes du journal d’exécution (execve) tenu par le démon, vraie taille de la table."><span class="l" data-i18n="tuile.evt">Événements journalisés</span><span class="v" id="tEvt">—</span><span class="s" data-i18n="tuile.journal">journal d’exécution</span></div>
+            <div class="tuile hors" id="cAlertes" data-i18n-attr="title:tuile.alertes.t" title="Alertes de la file : un processus non rattaché à un paquet a été mis en cage. L’API en renvoie au plus 100 ; au-delà, le chiffre est un plancher."><span class="l" data-i18n="tuile.alertes">Alertes</span><span class="v" id="tAlertes">—</span><span class="s" id="sAlertes" data-i18n="tuile.alertes.s">dans la file</span></div>
+            <div class="tuile att" id="cCage" data-i18n-attr="title:tuile.cage.t" title="Lignes du journal marquées « jail » parmi les 100 dernières lues : un échantillon récent, pas le total du journal."><span class="l" data-i18n="tuile.cage">Mises en cage</span><span class="v" id="tCage">—</span><span class="s" data-i18n="tuile.cent">sur les 100 dernières</span></div>
+            <div class="tuile att" id="cOrph" data-i18n-attr="title:tuile.orph.t" title="Exécutions sans paquet dpkg propriétaire parmi les 100 dernières lues : un échantillon récent, pas le total du journal."><span class="l" data-i18n="tuile.orph">Sans paquet</span><span class="v" id="tOrph">—</span><span class="s" data-i18n="tuile.cent">sur les 100 dernières</span></div>
+            <div class="tuile cy" data-i18n-attr="title:tuile.dernier.t" title="Horodatage de la ligne la plus récente du journal. Un journal ancien peut signaler un démon arrêté ; la page ne peut pas le savoir seule."><span class="l" data-i18n="tuile.dernier">Dernier événement</span><span class="v" id="tDernier">—</span><span class="s" data-i18n="tuile.journal">journal d’exécution</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Préparer un plan de mise en quarantaine <i>aucune exécution</i></h3>
+            <div class="pan"><h3><span data-i18n="plan.titre">Préparer un plan de mise en quarantaine</span> <i data-i18n="plan.i">aucune exécution</i></h3>
                 <form class="saisie" id="fQp" autocomplete="off">
-                    <label>Chemin du binaire<input type="text" name="path" id="qpPath" placeholder="/usr/local/bin/exemple" required></label>
-                    <label>IP C2 (facultatif)<input type="text" name="c2_ip" id="qpC2" placeholder="203.0.113.10"></label>
-                    <label>Unité systemd (facultatif)<input type="text" name="unit" id="qpUnit" placeholder="exemple.service"></label>
-                    <div class="bout"><button class="btn prim" type="submit" id="qpBtn">Préparer le plan</button></div>
+                    <label><span data-i18n="plan.chemin">Chemin du binaire</span><input type="text" name="path" id="qpPath" placeholder="/usr/local/bin/exemple" required></label>
+                    <label><span data-i18n="plan.c2">IP C2 (facultatif)</span><input type="text" name="c2_ip" id="qpC2" placeholder="203.0.113.10"></label>
+                    <label><span data-i18n="plan.unite">Unité systemd (facultatif)</span><input type="text" name="unit" id="qpUnit" placeholder="exemple.service"></label>
+                    <div class="bout"><button class="btn prim" type="submit" id="qpBtn" data-i18n="plan.bouton">Préparer le plan</button></div>
                 </form>
-                <p class="note">Ceci calcule seulement un PLAN : rien n’est exécuté, aucun état de la détection ne change. Relisez et lancez les commandes à la main.</p>
+                <p class="note" data-i18n="plan.note">Ceci calcule seulement un PLAN : rien n’est exécuté, aucun état de la détection ne change. Relisez et lancez les commandes à la main.</p>
                 <div id="rPlan" class="retour" hidden></div>
                 <dl class="plan" id="plan" hidden></dl>
             </div>
 
-            <div class="pan"><h3>File d’alertes <i id="nAlertes">—</i></h3>
-                <div class="tab"><table><thead><tr><th>Action</th><th>Exécutable</th><th>PID</th><th>Score</th><th>Raisons</th><th>Destination</th></tr></thead><tbody id="bAlertes"></tbody></table></div>
-                <p class="note">Le bouton « Plan » préremplit le formulaire avec l’exécutable et la destination de l’alerte, puis calcule le plan (aucune exécution).</p>
+            <div class="pan"><h3><span data-i18n="alertes.titre">File d’alertes</span> <i id="nAlertes">—</i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.action">Action</th><th data-i18n="col.exe">Exécutable</th><th>PID</th><th data-i18n="col.score">Score</th><th data-i18n="col.raisons">Raisons</th><th data-i18n="col.destination">Destination</th></tr></thead><tbody id="bAlertes"></tbody></table></div>
+                <p class="note" data-i18n="alertes.note">Le bouton « Plan » préremplit le formulaire avec l’exécutable et la destination de l’alerte, puis calcule le plan (aucune exécution).</p>
             </div>
 
-            <div class="pan"><h3>Chronologie d’exécution <i id="nExec">—</i></h3>
+            <div class="pan"><h3><span data-i18n="exec.titre">Chronologie d’exécution</span> <i id="nExec">—</i></h3>
                 <div class="filtres">
-                    <input type="search" id="fRech" placeholder="Filtrer (exécutable, paquet)" aria-label="Filtrer la chronologie">
-                    <label><input type="checkbox" id="fOrph"> Sans paquet seulement</label>
+                    <input type="search" id="fRech" data-i18n-attr="placeholder:exec.filtre.ph;aria-label:exec.filtre" placeholder="Filtrer (exécutable, paquet)" aria-label="Filtrer la chronologie">
+                    <label><input type="checkbox" id="fOrph"> <span data-i18n="exec.orph">Sans paquet seulement</span></label>
                 </div>
-                <div class="tab"><table><thead><tr><th>Heure</th><th>Exécutable</th><th>PID</th><th>PPID</th><th>UID</th><th>Paquet</th><th>Verdict</th><th>Exec</th></tr></thead><tbody id="bExec"></tbody></table></div>
-                <p class="note">Les 100 lignes les plus récentes. Le paquet vient de la vérification dpkg du démon ; « — » = aucun paquet propriétaire.</p>
+                <div class="tab"><table><thead><tr><th data-i18n="col.heure">Heure</th><th data-i18n="col.exe">Exécutable</th><th>PID</th><th>PPID</th><th>UID</th><th data-i18n="col.paquet">Paquet</th><th data-i18n="col.verdict">Verdict</th><th>Exec</th></tr></thead><tbody id="bExec"></tbody></table></div>
+                <p class="note" data-i18n="exec.note">Les 100 lignes les plus récentes. Le paquet vient de la vérification dpkg du démon ; « — » = aucun paquet propriétaire.</p>
             </div>
         </div>
     </div></div></main>
@@ -142,6 +143,8 @@
         const API = '/api/v1/antirootkit';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
         let STATUT = null, EXEC = null, ALERTES = null, SESSION_OK = true, REQUETE_PLAN = false;
@@ -161,9 +164,9 @@
             const d = typeof ts === 'number' ? new Date(ts < 1e12 ? ts * 1000 : ts) : new Date(ts);
             if (isNaN(d)) return '—';
             const s = Math.round((Date.now() - d.getTime()) / 1000);
-            if (s >= 0 && s < 90) return 'il y a ' + s + ' s';
-            if (s >= 0 && s < 5400) return 'il y a ' + Math.round(s / 60) + ' min';
-            return d.toLocaleString('fr-FR');
+            if (s >= 0 && s < 90) return T("il_y_a_s", "il y a {n} s", {n: s});
+            if (s >= 0 && s < 5400) return T("il_y_a_min", "il y a {n} min", {n: Math.round(s / 60)});
+            return d.toLocaleString(LOCALE());
         }
         const pastille = (classe, texte, titre) => { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; };
         const vide = (tbody, n, msg) => { const tr = el('tr'), td = el('td', 'vide', msg); td.colSpan = n; tr.appendChild(td); tbody.appendChild(tr); };
@@ -192,7 +195,7 @@
             STATUT = val(0); EXEC = Array.isArray(val(1)) ? val(1) : null; ALERTES = Array.isArray(val(2)) ? val(2) : null;
             const e = $('erreur');
             e.hidden = !(tous && !refus);
-            if (!e.hidden) e.textContent = 'API injoignable : aucune lecture n’a abouti.';
+            if (!e.hidden) e.textContent = T("erreur.injoignable", "API injoignable : aucune lecture n’a abouti.");
             rendre();
         }
 
@@ -201,26 +204,26 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const aucune = !STATUT && !EXEC && !ALERTES;
-            if (DEMO) { etat.className = 'actif att'; etat.textContent = 'DÉMONSTRATION'; }
-            else if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (aucune) { etat.className = 'actif hors'; etat.textContent = 'INJOIGNABLE'; }
-            else { etat.className = 'actif'; etat.textContent = 'API EN LIGNE'; }
-            $('maj').textContent = (aucune && !DEMO) ? '—' : 'Mis à jour ' + new Date().toLocaleTimeString('fr-FR');
+            if (DEMO) { etat.className = 'actif att'; etat.textContent = T("etat.demo", "DÉMONSTRATION"); }
+            else if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (aucune) { etat.className = 'actif hors'; etat.textContent = T("etat.injoignable", "INJOIGNABLE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.en_ligne", "API EN LIGNE"); }
+            $('maj').textContent = (aucune && !DEMO) ? '—' : T("maj", "Mis à jour {h}", {h: new Date().toLocaleTimeString(LOCALE())});
             // Pouls du démon d'exécution (#3058) : un démon aveugle doit se voir, et les exécutions de conteneurs sont comptées, pas listées.
             const po = $('pouls'), pl = STATUT && STATUT.pouls;
             po.hidden = DEMO || !SESSION_OK || !STATUT;
             if (!po.hidden) {
-                if (!pl) { po.className = 'info'; po.textContent = 'Démon d’exécution : aucun signe de vie enregistré.'; }
-                else if (pl.aveugle) { po.className = 'info'; po.textContent = 'Démon d’exécution muet depuis ' + Math.round(pl.age_s / 60) + ' min : plus rien n’est surveillé.'; }
-                else po.textContent = 'Démon d’exécution actif · ' + pl.evenements + ' exécutions vues · ' + pl.conteneurs_ignores + ' venant de conteneurs LXC (comptées, non listées) · ' + pl.signales + ' signalées'
-                    + (pl.reamorcages ? ' · ' + pl.reamorcages + ' reprise(s) du point de contrôle' : '') + '.';
+                if (!pl) { po.className = 'info'; po.textContent = T("pouls.aucun", "Démon d’exécution : aucun signe de vie enregistré."); }
+                else if (pl.aveugle) { po.className = 'info'; po.textContent = T("pouls.muet", "Démon d’exécution muet depuis {n} min : plus rien n’est surveillé.", {n: Math.round(pl.age_s / 60)}); }
+                else po.textContent = T("pouls.actif", "Démon d’exécution actif · {ev} exécutions vues · {lxc} venant de conteneurs LXC (comptées, non listées) · {sig} signalées", {ev: pl.evenements, lxc: pl.conteneurs_ignores, sig: pl.signales})
+                    + (pl.reamorcages ? ' · ' + T("pouls.reprises", "{n} reprise(s) du point de contrôle", {n: pl.reamorcages}) : '') + '.';
             }
 
             $('tEvt').textContent = STATUT && STATUT.execlog_rows != null ? String(STATUT.execlog_rows) : '—';
             const nA = ALERTES ? ALERTES.length : null;
             $('tAlertes').textContent = nA === null ? '—' : (nA >= 100 ? '100+' : String(nA));
             $('cAlertes').className = 'tuile ' + (nA ? 'hors' : 'ok');
-            $('sAlertes').textContent = nA === null ? 'dans la file' : (ALERTES.filter(a => a.ioc).length + ' avec IOC');
+            $('sAlertes').textContent = nA === null ? T("tuile.alertes.s", "dans la file") : T("tuile.alertes.ioc", "{n} avec IOC", {n: ALERTES.filter(a => a.ioc).length});
             const cage = EXEC ? EXEC.filter(r => r.verdict === 'jail').length : null;
             const orph = EXEC ? EXEC.filter(r => !r.pkg).length : null;
             $('tCage').textContent = cage === null ? '—' : String(cage);
@@ -233,20 +236,20 @@
 
         function rendreAlertes() {
             const b = $('bAlertes'); b.textContent = '';
-            if (!ALERTES) { $('nAlertes').textContent = '—'; vide(b, 6, '—  (lecture indisponible)'); return; }
-            $('nAlertes').textContent = ALERTES.length + (ALERTES.length >= 100 ? ' (plafond de l’API)' : '') + ' alerte(s)';
-            if (!ALERTES.length) { vide(b, 6, 'Aucune alerte active.'); return; }
+            if (!ALERTES) { $('nAlertes').textContent = '—'; vide(b, 6, '—  ' + T("indisponible", "(lecture indisponible)")); return; }
+            $('nAlertes').textContent = T("alertes.n", "{n} alerte(s)", {n: ALERTES.length + (ALERTES.length >= 100 ? ' ' + T("alertes.plafond", "(plafond de l’API)") : '')});
+            if (!ALERTES.length) { vide(b, 6, T("alertes.aucune", "Aucune alerte active.")); return; }
             ALERTES.forEach(a => {
                 const tr = el('tr');
                 const act = el('td', 'act'); tr.appendChild(act);
                 tr.appendChild(el('td', 'exe mono', tiret(a.exe)));
                 tr.appendChild(el('td', '', tiret(a.pid)));
-                const ts = el('td'); ts.appendChild(pastille('att', a.score != null ? String(a.score) : '—', 'Score de suspicion calculé par le démon')); tr.appendChild(ts);
+                const ts = el('td'); ts.appendChild(pastille('att', a.score != null ? String(a.score) : '—', T("score.t", "Score de suspicion calculé par le démon"))); tr.appendChild(ts);
                 tr.appendChild(el('td', '', Array.isArray(a.reasons) && a.reasons.length ? a.reasons.join(', ') : '—'));
                 const d = el('td', 'mono'); d.textContent = tiret(a.dest);
-                if (a.dest && a.ioc) { d.appendChild(document.createTextNode(' ')); d.appendChild(pastille('hors', 'IOC', 'Destination présente dans la liste d’IOC configurée')); }
+                if (a.dest && a.ioc) { d.appendChild(document.createTextNode(' ')); d.appendChild(pastille('hors', 'IOC', T("ioc.t", "Destination présente dans la liste d’IOC configurée"))); }
                 tr.appendChild(d);
-                const bt = el('button', 'btn sm danger', 'Plan'); bt.type = 'button'; bt.title = 'Préremplir le formulaire et calculer le plan de mise en quarantaine (rien n’est exécuté)';
+                const bt = el('button', 'btn sm danger', T("bouton.plan", "Plan")); bt.type = 'button'; bt.title = T("bouton.plan.t", "Préremplir le formulaire et calculer le plan de mise en quarantaine (rien n’est exécuté)");
                 bt.addEventListener('click', () => { $('qpPath').value = a.exe || ''; $('qpC2').value = a.dest || ''; $('qpUnit').value = ''; demanderPlan(a.exe, a.dest, ''); });
                 act.appendChild(bt);
                 b.appendChild(tr);
@@ -255,20 +258,20 @@
 
         function rendreExec() {
             const b = $('bExec'); b.textContent = '';
-            if (!EXEC) { $('nExec').textContent = '—'; vide(b, 8, '—  (lecture indisponible)'); return; }
+            if (!EXEC) { $('nExec').textContent = '—'; vide(b, 8, '—  ' + T("indisponible", "(lecture indisponible)")); return; }
             const rech = $('fRech').value.trim().toLowerCase(), seul = $('fOrph').checked;
             const lignes = EXEC.filter(r => (!seul || !r.pkg) && (!rech || ((r.exe || '') + ' ' + (r.pkg || '')).toLowerCase().includes(rech)));
-            $('nExec').textContent = lignes.length + ' / ' + EXEC.length + ' ligne(s)';
-            if (!EXEC.length) { vide(b, 8, 'Aucun événement d’exécution enregistré.'); return; }
-            if (!lignes.length) { vide(b, 8, 'Aucune ligne ne correspond au filtre.'); return; }
+            $('nExec').textContent = T("exec.n", "{n} / {total} ligne(s)", {n: lignes.length, total: EXEC.length});
+            if (!EXEC.length) { vide(b, 8, T("exec.aucun", "Aucun événement d’exécution enregistré.")); return; }
+            if (!lignes.length) { vide(b, 8, T("exec.aucun_filtre", "Aucune ligne ne correspond au filtre.")); return; }
             lignes.forEach(r => {
                 const tr = el('tr');
-                const h = el('td', '', quand(r.ts)); h.style.whiteSpace = 'nowrap'; if (r.ts) h.title = new Date(r.ts * 1000).toLocaleString('fr-FR'); tr.appendChild(h);
+                const h = el('td', '', quand(r.ts)); h.style.whiteSpace = 'nowrap'; if (r.ts) h.title = new Date(r.ts * 1000).toLocaleString(LOCALE()); tr.appendChild(h);
                 tr.appendChild(el('td', 'exe mono', tiret(r.exe)));
                 tr.appendChild(el('td', '', tiret(r.pid))); tr.appendChild(el('td', '', tiret(r.ppid))); tr.appendChild(el('td', '', tiret(r.uid)));
                 tr.appendChild(el('td', '', tiret(r.pkg)));
-                const v = el('td'); v.appendChild(r.verdict === 'jail' ? pastille('hors', 'MIS EN CAGE', 'Processus non rattaché à un paquet, jugé par le démon') : r.verdict === 'allow' ? pastille('ok', 'AUTORISÉ') : pastille('', tiret(r.verdict).toUpperCase())); tr.appendChild(v);
-                const s = el('td'); s.appendChild(r.success === 0 ? pastille('att', 'ÉCHEC', 'L’appel execve a échoué') : r.success === 1 ? pastille('', 'OK') : pastille('', '—')); tr.appendChild(s);
+                const v = el('td'); v.appendChild(r.verdict === 'jail' ? pastille('hors', T("verdict.jail", "MIS EN CAGE"), T("verdict.jail.t", "Processus non rattaché à un paquet, jugé par le démon")) : r.verdict === 'allow' ? pastille('ok', T("verdict.allow", "AUTORISÉ")) : pastille('', tiret(r.verdict).toUpperCase())); tr.appendChild(v);
+                const s = el('td'); s.appendChild(r.success === 0 ? pastille('att', T("exec.echec", "ÉCHEC"), T("exec.echec.t", "L’appel execve a échoué")) : r.success === 1 ? pastille('', 'OK') : pastille('', '—')); tr.appendChild(s);
                 b.appendChild(tr);
             });
         }
@@ -278,8 +281,8 @@
             if (REQUETE_PLAN) return;
             const path = (chemin || '').trim();
             $('plan').hidden = true;
-            if (!path) { retour('rPlan', false, 'Le chemin du binaire est obligatoire.'); return; }
-            if (DEMO) { retour('rPlan', false, 'Démonstration : action inerte, aucun appel envoyé.'); return; }
+            if (!path) { retour('rPlan', false, T("plan.chemin_requis", "Le chemin du binaire est obligatoire.")); return; }
+            if (DEMO) { retour('rPlan', false, T("demo.inerte", "Démonstration : action inerte, aucun appel envoyé.")); return; }
             REQUETE_PLAN = true;
             try {
                 const r = await fetch(API + '/quarantine-prep', {
@@ -288,21 +291,21 @@
                     body: JSON.stringify({ path: path, c2_ip: c2 || null, unit: unite || null })
                 });
                 if (!r.ok) {
-                    let det = ''; try { const d = await r.json(); if (d && d.detail) det = ' — ' + (typeof d.detail === 'string' ? d.detail : 'requête invalide'); } catch (e) { /* corps vide */ }
-                    retour('rPlan', false, (r.status === 401 || r.status === 403 ? 'Session requise (administrateur) : ' : 'Échec : ') + 'HTTP ' + r.status + det);
+                    let det = ''; try { const d = await r.json(); if (d && d.detail) det = ' — ' + (typeof d.detail === 'string' ? d.detail : T("requete_invalide", "requête invalide")); } catch (e) { /* corps vide */ }
+                    retour('rPlan', false, (r.status === 401 || r.status === 403 ? T("plan.session", "Session requise (administrateur) :") + ' ' : T("plan.echec", "Échec :") + ' ') + 'HTTP ' + r.status + det);
                     return;
                 }
                 const plan = await r.json();
                 afficherPlan(plan);
-                retour('rPlan', true, 'Plan prêt — relisez avant de lancer quoi que ce soit.');
-            } catch (e) { retour('rPlan', false, 'Serveur injoignable.'); }
+                retour('rPlan', true, T("plan.pret", "Plan prêt — relisez avant de lancer quoi que ce soit."));
+            } catch (e) { retour('rPlan', false, T("injoignable", "Serveur injoignable.")); }
             finally { REQUETE_PLAN = false; annoncer(); }
         }
-        const LIBELLES = { chmod: 'Retirer les droits', copy: 'Copie de preuve', sha256: 'Empreinte SHA-256', nft_block: 'Blocage réseau (nft)', disable_unit: 'Désactiver l’unité' };
+        const LIBELLES = () => ({ chmod: T("plan.chmod", "Retirer les droits"), copy: T("plan.copy", "Copie de preuve"), sha256: T("plan.sha256", "Empreinte SHA-256"), nft_block: T("plan.nft_block", "Blocage réseau (nft)"), disable_unit: T("plan.disable_unit", "Désactiver l’unité") });
         function afficherPlan(plan) {
             const dl = $('plan'); dl.textContent = '';
             Object.keys(plan || {}).forEach(k => {
-                const dt = el('dt', '', LIBELLES[k] || k); dt.title = k; dl.appendChild(dt);
+                const dt = el('dt', '', LIBELLES()[k] || k); dt.title = k; dl.appendChild(dt);
                 const dd = el('dd', 'mono', plan[k] == null ? '—' : String(plan[k])); dl.appendChild(dd);
             });
             dl.hidden = false;
@@ -318,7 +321,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { await window.sbxI18n?.charger("antirootkit"); charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une saisie ou une requête de plan en cours.
         setInterval(() => {
             const saisie = ['qpPath', 'qpC2', 'qpUnit', 'fRech'].some(i => $(i).value) || document.activeElement && document.activeElement.tagName === 'INPUT';

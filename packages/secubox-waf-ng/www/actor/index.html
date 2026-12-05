@@ -16,6 +16,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SecuBox — Actor Intelligence</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -206,38 +207,38 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(41,182,246,.12)"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="#29b6f6"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
-      <div><h1>Actor Intelligence</h1><small>TPI inverse · profils d’acteurs · défense adaptative</small></div>
+      <div><h1>Actor Intelligence</h1><small data-i18n="sous_titre">TPI inverse · profils d’acteurs · défense adaptative</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite" title="Phase 0/1 : le moteur corrèle et propose une réponse graduée, sans jamais l’appliquer. La protection active, c’est le WAF.">Chargement…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Rafraîchir</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement" data-i18n-attr="title:etat.aide" title="Phase 0/1 : le moteur corrèle et propose une réponse graduée, sans jamais l’appliquer. La protection active, c’est le WAF.">Chargement…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="att" id="moteur" hidden>Moteur Actor Intelligence en démarrage ou injoignable — il reconstruit son graphe après une mise à jour (jusqu’à quelques minutes) ; nouvel essai automatique.</div>
+  <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
+  <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="connecter">Se connecter</a></div>
+  <div class="att" id="moteur" hidden data-i18n="moteur">Moteur Actor Intelligence en démarrage ou injoignable — il reconstruit son graphe après une mise à jour (jusqu’à quelques minutes) ; nouvel essai automatique.</div>
 
   <div class="tuiles" id="kpis"></div>
   <div class="tuiles t4" id="tuiles"></div>
 
   <div class="grille g1">
-    <section class="pan"><h2>D’où viennent les événements <i>derniers 5 000</i></h2>
-      <div class="carte"><svg class="monde" id="carteMonde" viewBox="0 0 120 60" role="img" aria-label="Pays d’origine des événements"></svg><div class="pays" id="paysTop"></div></div>
+    <section class="pan"><h2><span data-i18n="p.origine">D’où viennent les événements</span> <i data-i18n="p.origine.i">derniers 5 000</i></h2>
+      <div class="carte"><svg class="monde" id="carteMonde" viewBox="0 0 120 60" role="img" aria-label="Pays d’origine des événements" data-i18n-attr="aria-label:carte.aide"></svg><div class="pays" id="paysTop"></div></div>
       <div class="note" id="geoNote"></div></section>
-    <section class="pan"><h2>Derniers événements <i>rattachés aux acteurs</i></h2><div class="scroll" id="even"><div class="vide">Chargement…</div></div></section>
+    <section class="pan"><h2><span data-i18n="p.even">Derniers événements</span> <i data-i18n="p.even.i">rattachés aux acteurs</i></h2><div class="scroll" id="even"><div class="vide" data-i18n="chargement">Chargement…</div></div></section>
   </div>
 
   <div class="grille cols" id="cols">
-    <div id="colListe"><div class="grille"><section class="pan acts"><h2>Acteurs identifiés <i>TPI inverse</i></h2>
+    <div id="colListe"><div class="grille"><section class="pan acts"><h2><span data-i18n="p.acteurs">Acteurs identifiés</span> <i data-i18n="p.acteurs.i">TPI inverse</i></h2>
       <div class="barre" id="barre"></div><div id="list"></div></section>
-      <section class="pan"><h2>Flux de défense <i>graduée · réversible</i></h2><div class="flow" id="flow"></div>
-        <div class="note">Phase 0/1 : le moteur propose, n’applique pas. Toute action porte TTL, raison, preuve, rollback. Aucun « hack back ».</div></section>
+      <section class="pan"><h2><span data-i18n="p.flux">Flux de défense</span> <i data-i18n="p.flux.i">graduée · réversible</i></h2><div class="flow" id="flow"></div>
+        <div class="note" data-i18n="p.flux.note">Phase 0/1 : le moteur propose, n’applique pas. Toute action porte TTL, raison, preuve, rollback. Aucun « hack back ».</div></section>
     </div></div>
     <div id="colProfil" class="grille">
-      <button class="btn" id="retour" type="button">← Acteurs</button>
-      <section class="pan"><h2>Profil acteur <i id="pver"></i></h2><div id="profile"><div class="vide">Sélectionne un acteur.</div></div></section>
+      <button class="btn" id="retour" type="button" data-i18n="retour">← Acteurs</button>
+      <section class="pan"><h2><span data-i18n="p.profil">Profil acteur</span> <i id="pver"></i></h2><div id="profile"><div class="vide" data-i18n="profil.vide">Sélectionne un acteur.</div></div></section>
     </div>
   </div>
-  <section class="pan"><h2>Rapport <i>historique 90 jours · lecture IA relue par la box · aucune adresse</i></h2><div id="rapport"><div class="vide">Lecture des rapports…</div></div></section>
-  <div class="note">Observe. Correlate. Explain. Defend. — « continuité de campagne probable », jamais « même personne ».</div>
+  <section class="pan"><h2><span data-i18n="p.rapport">Rapport</span> <i data-i18n="p.rapport.i">historique 90 jours · lecture IA relue par la box · aucune adresse</i></h2><div id="rapport"><div class="vide" data-i18n="p.rapport.lecture">Lecture des rapports…</div></div></section>
+  <div class="note" data-i18n="devise">Observe. Correlate. Explain. Defend. — « continuité de campagne probable », jamais « même personne ».</div>
 </div></div></main>
 
 <script src="reperes.js"></script>
@@ -257,13 +258,16 @@ if(EMB)document.body.classList.add('emb');
 })();
 
 var $=function(i){return document.getElementById(i);};
+// Traduction (bêta 3, #4343) : le français reste la source ; sans /shared/i18n.js la page reste en français.
+function T(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});}
+function LOCALE(){return (window.sbxI18n&&window.sbxI18n.langue())||(document.documentElement&&document.documentElement.lang)||'fr-FR';}
 var NS='http://www.w3.org/2000/svg';
 function h(tag,cls,txt,title){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(title)e.title=title;return e;}
 function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
 function vide(e){e.textContent='';return e;}
 function sv(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
 function num(x){x=Number(x);return isFinite(x)?x:0;}
-function nb(x){return Math.round(num(x)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+function nb(x){var n=Math.round(num(x)),l=LOCALE();if(/^fr/i.test(l))return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');try{return n.toLocaleString(l);}catch(e){return String(n);}}
 function mes(x){return (x===null||x===undefined||x==='')?'—':nb(x);}   // mesure absente = « — », 0 est une mesure
 function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
 var SESSION_REFUSEE=false;
@@ -274,8 +278,8 @@ function jget(u,discret){
 }
 
 // Les sept axes du vecteur, en mots : repère, nom, ce que l'axe regarde.
-var AXES=[['severity','⚠️','Gravité','le plus grave de ses gestes'],['continuity','\u{1F517}','Continuité','mêmes gestes d’une adresse à l’autre'],['automation','\u{1F916}','Automatisation','rythme et outillage de machine'],
-  ['persistence','⏳','Persistance','revient de jour en jour'],['intent','\u{1F3AF}','Intention','vise quelque chose de précis'],['knowledge','\u{1F9E0}','Connaissance','sait des choses non publiques'],['confidence','\u{1F4CF}','Confiance','signaux indépendants qui concordent']];
+function axes(){return [['severity','⚠️',T("axe.severity","Gravité"),T("axe.severity.d","le plus grave de ses gestes")],['continuity','\u{1F517}',T("axe.continuity","Continuité"),T("axe.continuity.d","mêmes gestes d’une adresse à l’autre")],['automation','\u{1F916}',T("axe.automation","Automatisation"),T("axe.automation.d","rythme et outillage de machine")],
+  ['persistence','⏳',T("axe.persistence","Persistance"),T("axe.persistence.d","revient de jour en jour")],['intent','\u{1F3AF}',T("axe.intent","Intention"),T("axe.intent.d","vise quelque chose de précis")],['knowledge','\u{1F9E0}',T("axe.knowledge","Connaissance"),T("axe.knowledge.d","sait des choses non publiques")],['confidence','\u{1F4CF}',T("axe.confidence","Confiance"),T("axe.confidence.d","signaux indépendants qui concordent")]];}
 var FLOW=['OBSERVE','DELAY','CHALLENGE','TARPIT','DENY','QUARANTINE'];
 var ACTS=[],CAMPS=[],CUR=null,CAMP=null,STATS=null,POPS=[],POPS_LE=0;
 // #3936 : séries par acteur (lot de 60 lignes), détail de l'acteur ouvert, sections ouvertes, dernières valeurs montrées.
@@ -301,22 +305,22 @@ function score(a){
   return Math.round(Math.min(100,n));
 }
 function palierScore(n){
-  return n>=70?['var(--rouge)','critique']
-       : n>=45?['var(--orange)','élevé']
-       : n>=25?['var(--cyan)','notable']
-       :       ['var(--faible)','faible'];
+  return n>=70?['var(--rouge)',T("palier.critique","critique")]
+       : n>=45?['var(--orange)',T("palier.eleve","élevé")]
+       : n>=25?['var(--cyan)',T("palier.notable","notable")]
+       :       ['var(--faible)',T("palier.faible","faible")];
 }
 function multi(a){return (a.src&&a.src.ips||0)>1;}
 function cont(a){return (a.vec&&a.vec.continuity)||0;}
 // Nature lue dans ce qui a été OBSERVÉ, par certitude décroissante ; à défaut, du bruit de fond (on n'invente pas d'intention).
 function nature(a){
   var v=a.vec||{},hyp=((a.hyp||[])[0]||[''])[0];
-  if((a.bans||0)>=3)                return ['\u{1F501}','revient après sanction'];
-  if(/cibl/.test(hyp)&&num(((a.hyp||[])[0]||[])[1])>0) return ['\u{1F3AF}','campagne ciblée'];
-  if((v.automation||0)>=70)         return ['\u{1F916}','outillage automatisé'];
-  if((a.src&&a.src.countries||0)>1) return ['\u{1F30D}','plusieurs pays'];
-  if((a.src&&a.src.ips||0)>1)       return ['\u{1F500}','change d’adresse'];
-  return ['\u{1F464}','bruit de fond'];
+  if((a.bans||0)>=3)                return ['\u{1F501}',T("nature.revient","revient après sanction")];
+  if(/cibl/.test(hyp)&&num(((a.hyp||[])[0]||[])[1])>0) return ['\u{1F3AF}',T("nature.ciblee","campagne ciblée")];
+  if((v.automation||0)>=70)         return ['\u{1F916}',T("nature.outillage","outillage automatisé")];
+  if((a.src&&a.src.countries||0)>1) return ['\u{1F30D}',T("nature.pays","plusieurs pays")];
+  if((a.src&&a.src.ips||0)>1)       return ['\u{1F500}',T("nature.adresse","change d’adresse")];
+  return ['\u{1F464}',T("nature.bruit","bruit de fond")];
 }
 function niveau(a){
   if((a.bans||0)>=5)return 'n4';
@@ -328,7 +332,9 @@ function niveau(a){
 function defcon(bans){
   bans=bans||0;if(!bans)return null;
   var l=bans>=10?1:bans>=5?2:bans>=3?3:4;
-  return h('span','tag def d'+l,'DEFCON '+l+' · '+bans+' ban'+(bans>1?'s':''),bans+' sanction'+(bans>1?'s':'')+' déjà prise'+(bans>1?'s':'')+' contre ce profil');
+  var v={l:l,n:bans};
+  return h('span','tag def d'+l,bans>1?T("defcon.bans","DEFCON {l} · {n} bans",v):T("defcon.ban","DEFCON {l} · {n} ban",v),
+    bans>1?T("defcon.sanctions","{n} sanctions déjà prises contre ce profil",v):T("defcon.sanction","{n} sanction déjà prise contre ce profil",v));
 }
 
 // ── Tuiles ───────────────────────────────────────────────────────────────────────────────────────────
@@ -347,13 +353,13 @@ function rendKPIs(s){
   var ev=LOT&&LOT.evenements,bl=LOT&&LOT.bloques,mini=function(v,nom){return v?miniBarres({debut:LOT.debut,pas:LOT.pas,valeurs:v,partielles:LOT.partielles},nom):null;};
   var te=ev&&bl?ev.map(function(x,i){return x==null||bl[i]==null?null:Math.max(0,x-bl[i]);}):null;
   SERIES={ev:ev,bl:bl,te:te};
-  tuile(k,icone('#2ecc71','M12 7l5 2v3c0 3-2 5-5 6-3-1-5-3-5-6V9z'),'Posture',s.posture||'—','annoncée par le moteur','Posture globale annoncée par le moteur de renseignement (valeur fournie par le serveur, pas une mesure de la page).');
-  tuile(k,icone('#ff4d5e','M8 8l8 8M16 8l-8 8'),'Événements bloqués',mes(s.blocked_24h),'24 h','Événements vus par Actor dont l’action est BLOCK ou QUARANTINE, 24 h glissantes (source : sbx-actord, actor/stats). Ce n’est pas le nombre d’adresses bannies.',mini(bl,'Événements bloqués'));
-  tuile(k,icone('#ff9f1c','M12 7v6M12 16v1'),'Événements non bloqués (24 h)',mes(s.attempts_24h),'24 h','Événements hostiles vus par Actor et non bloqués (observés ou atténués), 24 h glissantes (source : sbx-actord, actor/stats).',mini(te,'Événements non bloqués'));
-  tuile(k,icone('#a78bfa','M9 10a3 3 0 106 0 3 3 0 00-6 0M6 18c1-3 3-4 6-4s5 1 6 4'),'Acteurs suivis (15 j)',mes(s.actors),'profils corrélés','Profils d’acteurs du graphe d’actord, rétention 15 jours, reconstruits par corrélation d’événements (une adresse change, le profil reste).');
-  tuile(k,icone('#3b82f6','M7 8h10M7 12h10M7 16h6'),'Acteurs multi-adresses',mes(s.campaigns),'≥ 2 adresses ou pays','Acteurs du graphe d’actord (rétention 15 jours) vus depuis au moins 2 adresses ou 2 pays (actor/stats, champ campaigns). Un regroupement n’est jamais une identité.');
-  tuile(k,icone('#29b6f6','M5 17l4-5 3 3 5-7'),'Événements',mes(s.events_24h),'24 h','Événements de sécurité rattachés ou non à un acteur sur 24 h.',mini(ev,'Événements'));
-  var e=$('etat');e.className='actif';e.textContent='renseignement · '+(s.mode||'observe')+' — le WAF protège';
+  tuile(k,icone('#2ecc71','M12 7l5 2v3c0 3-2 5-5 6-3-1-5-3-5-6V9z'),T("k.posture","Posture"),s.posture||'—',T("k.posture.s","annoncée par le moteur"),T("k.posture.aide","Posture globale annoncée par le moteur de renseignement (valeur fournie par le serveur, pas une mesure de la page)."));
+  tuile(k,icone('#ff4d5e','M8 8l8 8M16 8l-8 8'),T("k.bloques","Événements bloqués"),mes(s.blocked_24h),'24 h',T("k.bloques.aide","Événements vus par Actor dont l’action est BLOCK ou QUARANTINE, 24 h glissantes (source : sbx-actord, actor/stats). Ce n’est pas le nombre d’adresses bannies."),mini(bl,T("k.bloques","Événements bloqués")));
+  tuile(k,icone('#ff9f1c','M12 7v6M12 16v1'),T("k.non_bloques","Événements non bloqués (24 h)"),mes(s.attempts_24h),'24 h',T("k.non_bloques.aide","Événements hostiles vus par Actor et non bloqués (observés ou atténués), 24 h glissantes (source : sbx-actord, actor/stats)."),mini(te,T("k.non_bloques.serie","Événements non bloqués")));
+  tuile(k,icone('#a78bfa','M9 10a3 3 0 106 0 3 3 0 00-6 0M6 18c1-3 3-4 6-4s5 1 6 4'),T("k.suivis","Acteurs suivis (15 j)"),mes(s.actors),T("k.suivis.s","profils corrélés"),T("k.suivis.aide","Profils d’acteurs du graphe d’actord, rétention 15 jours, reconstruits par corrélation d’événements (une adresse change, le profil reste)."));
+  tuile(k,icone('#3b82f6','M7 8h10M7 12h10M7 16h6'),T("k.multi","Acteurs multi-adresses"),mes(s.campaigns),T("k.multi.s","≥ 2 adresses ou pays"),T("k.multi.aide","Acteurs du graphe d’actord (rétention 15 jours) vus depuis au moins 2 adresses ou 2 pays (actor/stats, champ campaigns). Un regroupement n’est jamais une identité."));
+  tuile(k,icone('#29b6f6','M5 17l4-5 3 3 5-7'),T("k.evenements","Événements"),mes(s.events_24h),'24 h',T("k.evenements.aide","Événements de sécurité rattachés ou non à un acteur sur 24 h."),mini(ev,T("k.evenements","Événements")));
+  var e=$('etat');e.className='actif';e.textContent=T("etat.renseignement","renseignement · {m} — le WAF protège",{m:s.mode||'observe'});
 }
 // Le compteur est le total de 24 h, la série compte par heure : au recul, seule la date porte la valeur de l'heure.
 function vivreKPIs(P){
@@ -361,7 +367,7 @@ function vivreKPIs(P){
   [[1,'bloques','#ff2d6f',SERIES.bl],[2,'tentatives','#ffb000',SERIES.te],[5,'evenements','#19f0ff',SERIES.ev]].forEach(function(x){
     var t=k[x[0]],v=x[3],g=t&&t.querySelector('svg.mini');if(!v||!g)return;
     var bs=g.querySelectorAll('.b'),i=0,b=v.map(function(y){return y==null?null:bs[i++];});
-    P.compteur(t.querySelector('.v'),{cle:x[1],total:true,valeurs:v,libelles:v.map(function(_,n){return heureDe(num(LOT.debut)+n*num(LOT.pas));}),format:nb,coul:x[2],barres:b,quand:t,zone:t,maintenant:'heure en cours'});
+    P.compteur(t.querySelector('.v'),{cle:x[1],total:true,valeurs:v,libelles:v.map(function(_,n){return heureDe(num(LOT.debut)+n*num(LOT.pas));}),format:nb,coul:x[2],barres:b,quand:t,zone:t,maintenant:T("heure_en_cours","heure en cours")});
   });
 }
 function rendFlow(){var f=vide($('flow'));FLOW.forEach(function(x,i){var d=h('div','step'+(i===0?' on':''));add(d,h('b',null,String(i+1)),document.createTextNode(x));add(f,d);});}
@@ -371,9 +377,9 @@ function rendTuiles(){
   var c=0,s=0,o=0;
   ACTS.forEach(function(a){var n=score(a);if(n>=70)c++;else if(n>=45)s++;else o++;});
   var t=vide($('tuiles')),m=function(x){return STATS?String(x):'—';};
-  tuile(t,icone('#ff4d5e','M12 7v6M12 16v1'),'Acteurs critiques',m(c),'score 70 et plus','Acteurs dont le score de menace est de 70 ou plus : à lire en premier. Le score ordonne la lecture, il n’autorise aucune sanction.');
-  tuile(t,icone('#ff9f1c','M12 8l5 9H7z'),'Acteurs suspects',m(s),'score de 45 à 69','Acteurs dont le score de menace est compris entre 45 et 69.');
-  tuile(t,icone('#3b82f6','M4 12s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5zM12 10a2 2 0 100 4 2 2 0 000-4'),'Acteurs observés',m(o),'score sous 45','Acteurs dont le score de menace est inférieur à 45 : bruit de fond ou premiers signes.');
+  tuile(t,icone('#ff4d5e','M12 7v6M12 16v1'),T("t.critiques","Acteurs critiques"),m(c),T("t.critiques.s","score 70 et plus"),T("t.critiques.aide","Acteurs dont le score de menace est de 70 ou plus : à lire en premier. Le score ordonne la lecture, il n’autorise aucune sanction."));
+  tuile(t,icone('#ff9f1c','M12 8l5 9H7z'),T("t.suspects","Acteurs suspects"),m(s),T("t.suspects.s","score de 45 à 69"),T("t.suspects.aide","Acteurs dont le score de menace est compris entre 45 et 69."));
+  tuile(t,icone('#3b82f6','M4 12s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5zM12 10a2 2 0 100 4 2 2 0 000-4'),T("t.observes","Acteurs observés"),m(o),T("t.observes.s","score sous 45"),T("t.observes.aide","Acteurs dont le score de menace est inférieur à 45 : bruit de fond ou premiers signes."));
   rendRobots();
 }
 // Robots connus (#2201) : classés à part, jamais dans les acteurs ni dans leurs scores. Des compteurs par famille, aucune adresse.
@@ -381,9 +387,9 @@ function rendRobots(){
   var r=(APERCU&&APERCU.robots)||[],tot=null;
   if(APERCU){tot=0;r.forEach(function(x){tot+=num(x.hits);});}
   var t=$('tuiles');
-  tuile(t,icone('#6f84a8','M7 9h10v8H7zM12 9V5M10 13h.1M14 13h.1'),'Robots connus',mes(tot),'accès · '+r.length+' familles','Accès de robots connus (moteurs de recherche, outils déclarés), classés à part : jamais comptés parmi les acteurs ni dans leurs scores. Contexte, pas verdict.');
-  var det=r.slice(0,8).map(function(x){return x.famille+' '+num(x.hits)+' ('+num(x.ips)+' adr.)';}).join(' · ');
-  if(det)add(t,h('div','robdet','Robots connus, classés à part : '+det));
+  tuile(t,icone('#6f84a8','M7 9h10v8H7zM12 9V5M10 13h.1M14 13h.1'),T("robots","Robots connus"),mes(tot),T("robots.s","accès · {n} familles",{n:r.length}),T("robots.aide","Accès de robots connus (moteurs de recherche, outils déclarés), classés à part : jamais comptés parmi les acteurs ni dans leurs scores. Contexte, pas verdict."));
+  var det=r.slice(0,8).map(function(x){return x.famille+' '+num(x.hits)+' ('+T("robots.adr","{n} adr.",{n:num(x.ips)})+')';}).join(' · ');
+  if(det)add(t,h('div','robdet',T("robots.det","Robots connus, classés à part : {d}",{d:det})));
 }
 
 // ── Carte du monde : grille de points de 3° (60 × 120), cercles posés au centre du PAYS déduit de l'adresse ──
@@ -409,7 +415,7 @@ function carteMonde(){
     var k=sv('circle',{cx:((c[1]+180)/3).toFixed(1),cy:((90-c[0])/3).toFixed(1),r:(1.2+2.6*Math.sqrt(num(p.n)/max)).toFixed(1),fill:'rgba(255,77,94,.62)',stroke:'#ff4d5e','stroke-width':'.3'},b);
     sv('title',{},k).textContent=String(p.code)+' : '+nb(p.n);});
   if(pays.length){pays.slice(0,6).forEach(function(p){add(liste,add(h('div'),h('span',null,drapeau(p.code)+' '+String(p.code).toUpperCase()),h('b',null,nb(p.n))));});}
-  else add(liste,h('span','vide',APERCU?'pas encore de pays':'—'));
+  else add(liste,h('span','vide',APERCU?T("carte.vide","pas encore de pays"):'—'));
   // Passé : l'anneau du moteur (un relevé toutes les 10 min) ; moteur plus ancien : les relevés de cet onglet.
   var r={t:num(APERCU&&APERCU.genere_le)||Date.now()/1000,pays:pays},serveur=(APERCU&&APERCU.top_pays_passe)||[];
   VIE=function(P){
@@ -420,17 +426,17 @@ function carteMonde(){
     vivreKPIs(P);
   };
   vivre();
-  $('geoNote').textContent=pays.length?'Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle.':'';
+  $('geoNote').textContent=pays.length?T("carte.note","Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle."):'';
 }
 
 // ── Derniers événements ──────────────────────────────────────────────────────────────────────────────
 // L'heure vient de l'horodatage (UTC) et s'affiche dans le fuseau du navigateur.
-function heureLocale(e){var ts=num(e.ts);if(!ts)return e.heure||'—';try{return new Date(ts*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});}catch(x){return e.heure||'—';}}
+function heureLocale(e){var ts=num(e.ts);if(!ts)return e.heure||'—';try{return new Date(ts*1000).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit',hour12:false});}catch(x){return e.heure||'—';}}
 function rendEven(){
   var c=vide($('even')),r=(APERCU&&APERCU.recents)||[];
-  if(!r.length){add(c,h('div','vide',APERCU?'Aucun événement récent.':'—'));return;}
+  if(!r.length){add(c,h('div','vide',APERCU?T("even.vide","Aucun événement récent."):'—'));return;}
   var t=h('table'),hd=h('tr'),tb=h('tbody');
-  ['Heure','Acteur','Événement','Module','Score'].forEach(function(x){add(hd,h('th',null,x));});
+  [T("even.heure","Heure"),T("even.acteur","Acteur"),T("even.evenement","Événement"),T("even.module","Module"),T("even.score","Score")].forEach(function(x){add(hd,h('th',null,x));});
   add(t,add(h('thead'),hd),tb);
   r.forEach(function(e){var p=palierScore(num(e.score)),tr=h('tr'),sc=h('td','sc',String(num(e.score)));sc.style.color=p[0];
     add(tr,h('td',null,heureLocale(e)),h('td','ac',e.acteur||'—',e.acteur||''),h('td',null,e.type==null?'—':String(e.type),String(e.type||'')),h('td',null,e.module==null?'—':String(e.module)),sc);add(tb,tr);});
@@ -440,12 +446,12 @@ function rendEven(){
 // ── Liste : barre filtre/tri, campagnes, acteurs ─────────────────────────────────────────────────────
 function rendBarre(){
   var b=vide($('barre')),rec=ACTS.filter(multi).length;
-  var f=[['campagnes','Campagnes',CAMPS.length,'Groupes d’acteurs au même mode opératoire : l’unité de lecture.'],['recurrents','Récurrents',rec,'Acteurs revus depuis plusieurs adresses.'],['tous','Tous',ACTS.length,'Tous les acteurs corrélés.']];
-  var t=[['score','score'],['ips','adresses'],['continuite','continuité'],['priorite','priorité'],['recent','vu récemment']];
-  var g1=h('span','grp');g1.setAttribute('role','tablist');g1.setAttribute('aria-label','Filtre');
+  var f=[['campagnes',T("f.campagnes","Campagnes"),CAMPS.length,T("f.campagnes.aide","Groupes d’acteurs au même mode opératoire : l’unité de lecture.")],['recurrents',T("f.recurrents","Récurrents"),rec,T("f.recurrents.aide","Acteurs revus depuis plusieurs adresses.")],['tous',T("f.tous","Tous"),ACTS.length,T("f.tous.aide","Tous les acteurs corrélés.")]];
+  var t=[['score',T("tri.score","score")],['ips',T("tri.ips","adresses")],['continuite',T("tri.continuite","continuité")],['priorite',T("tri.priorite","priorité")],['recent',T("tri.recent","vu récemment")]];
+  var g1=h('span','grp');g1.setAttribute('role','tablist');g1.setAttribute('aria-label',T("f.aria","Filtre"));
   f.forEach(function(x){var bt=h('button','fb',x[1],x[3]);bt.type='button';bt.setAttribute('role','tab');bt.setAttribute('aria-selected',FILTRE===x[0]?'true':'false');add(bt,h('i',null,'·'+x[2]));
     bt.addEventListener('click',function(){FILTRE=x[0];LIM=60;$('list').scrollTop=0;rendBarre();rendList();activiteVisible();});add(g1,bt);});
-  var g2=h('span','grp tri');add(g2,document.createTextNode('trier :'));
+  var g2=h('span','grp tri');add(g2,document.createTextNode(T("tri.libelle","trier :")));
   t.forEach(function(x){var bt=h('button','tb',x[1]);bt.type='button';bt.setAttribute('aria-pressed',TRI===x[0]?'true':'false');
     bt.addEventListener('click',function(){TRI=x[0];LIM=60;$('list').scrollTop=0;rendBarre();rendList();activiteVisible();});add(g2,bt);});
   add(b,g1,g2);
@@ -481,7 +487,7 @@ function cClasses(R,classes){   // [[classe connue, %]] par part décroissante ;
 }
 function cInactive(c){return cNombre(c.dernier)&&c.dernier>0&&c.dernier<Date.now()/1000-86400;}
 function cRepliee(c){return num(c.sources)<=1||cInactive(c);}   // une seule source, ou rien depuis 24 h
-function cDate(ts){return cNombre(ts)&&ts>0?new Date(ts*1000).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';}
+function cDate(ts){return cNombre(ts)&&ts>0?new Date(ts*1000).toLocaleString(LOCALE(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';}
 function cPopulation(sig){   // population du Radar rapprochée de cette campagne par le relevé de gk2 (campagne_actord)
   if(typeof sig!=='string'||!sig)return null;
   for(var i=0;i<POPS.length;i++){var p=POPS[i];if(p&&typeof p==='object'&&p.campagne_actord===sig)return p;}
@@ -490,7 +496,7 @@ function cPopulation(sig){   // population du Radar rapprochée de cette campagn
 // Activité sur 24 h de la campagne (somme de ses acteurs, 60 premières) ; pas de série : rien.
 function cMini(c){
   if(typeof miniBarres!=='function'||typeof LOTC==='undefined'||!LOTC||!LOTC.campagnes||!Object.prototype.hasOwnProperty.call(LOTC.campagnes,c.signature))return null;
-  return miniBarres({debut:LOTC.debut,pas:LOTC.pas,valeurs:LOTC.campagnes[c.signature],partielles:propres(LOTC.partielles_campagnes,c.signature,LOTC.partielles)},'Activité de la campagne');
+  return miniBarres({debut:LOTC.debut,pas:LOTC.pas,valeurs:LOTC.campagnes[c.signature],partielles:propres(LOTC.partielles_campagnes,c.signature,LOTC.partielles)},T("c.activite","Activité de la campagne"));
 }
 function anneauCampagne(c){
   var n=num(c.nb_acteurs),r=h('div','ring',String(n));r.style.setProperty('--v',String(Math.min(100,n*2)));r.style.setProperty('--c',num(c.cibles_inexistantes)>0?'var(--orange)':'var(--cyan)');return r;
@@ -500,44 +506,44 @@ function ligneCampagne(c){
   var dico=num(c.cibles_inexistantes)>0,d=ligne(c.signature===CAMP),sig=String(c.signature==null?'—':c.signature);d.setAttribute('data-cle','carte:'+sig);
   var nm=h('div','nm'),tg=h('div','tg'),nc=(Array.isArray(c.cibles)?c.cibles:[]).length;
   add(nm,h('b',null,sig,sig));
-  add(tg,h('span','tag ips',num(c.sources)+' sources'),h('span','tag',nc+' cible'+(nc>1?'s':'')));
-  if(dico)add(tg,h('span','tag dico',num(c.cibles_inexistantes)+' inexistantes','Noms d’hôtes qui n’existent pas : énumération de sous-domaines'));
-  if(num(c.pays)>1)add(tg,h('span','tag cont',num(c.pays)+' pays'));
+  add(tg,h('span','tag ips',T("c.sources","{n} sources",{n:num(c.sources)})),h('span','tag',nc>1?T("c.cibles","{n} cibles",{n:nc}):T("c.cible1","{n} cible",{n:nc})));
+  if(dico)add(tg,h('span','tag dico',T("c.inexistantes","{n} inexistantes",{n:num(c.cibles_inexistantes)}),T("c.dico.aide","Noms d’hôtes qui n’existent pas : énumération de sous-domaines")));
+  if(num(c.pays)>1)add(tg,h('span','tag cont',T("c.pays","{n} pays",{n:num(c.pays)})));
   add(nm,tg);
-  var lv=h('div','lvl');add(lv,h('b',null,String(num(c.nb_acteurs))),document.createTextNode('acteurs'));
+  var lv=h('div','lvl');add(lv,h('b',null,String(num(c.nb_acteurs))),document.createTextNode(T("c.acteurs","acteurs")));
   add(d,anneauCampagne(c),nm,lv);return d;
 }
 function carteCampagne(R,c){
   var fam=cCle(R.FAMILLES,c.famille,'autre'),noms=(Array.isArray(c.cibles_noms)?c.cibles_noms:Array.isArray(c.cibles)?c.cibles:[]).slice(0,3).map(String);
   var d=ligne(c.signature===CAMP),cc=h('div','cc'),tete=h('header'),et=h('div','cpl');d.classList.add('camp');d.setAttribute('data-cle','carte:'+String(c.signature));
   add(tete,h('h3',null,R.FAMILLES[fam][0]+' '+R.nomCarte(fam,noms)));
-  if(c.rotation===true)add(et,cPuce(R,R.ETATS.rotation,'','etat rot','50 adresses ou plus, dont 80 % ou plus à trois tentatives ou moins'));
-  if(cInactive(c))add(et,cPuce(R,R.ETATS.inactive,'','etat ina','aucune activité depuis plus de 24 h'));
+  if(c.rotation===true)add(et,cPuce(R,R.ETATS.rotation,'','etat rot',T("c.rotation.aide","50 adresses ou plus, dont 80 % ou plus à trois tentatives ou moins")));
+  if(cInactive(c))add(et,cPuce(R,R.ETATS.inactive,'','etat ina',T("c.inactive.aide","aucune activité depuis plus de 24 h")));
   add(cc,add(tete,et));
   var ch=h('p','cchif');
-  add(ch,h('b',null,nb(c.nb_acteurs)),h('span',null,num(c.nb_acteurs)>1?' acteurs · ':' acteur · '),h('b',null,nb(c.sources)),h('span',null,num(c.sources)>1?' adresses':' adresse'));
-  if(cNombre(c.une)||cNombre(c.le3))add(ch,h('span',null,' · '),h('b',null,cPct(c.une)),h('span',null,' n’essaient qu’une fois · '+cPct(c.le3)+' trois fois ou moins'));
-  if(num(c.cibles_inexistantes)>0)add(ch,h('span',null,' · '),h('b',null,nb(c.cibles_inexistantes)),h('span',null,' noms inexistants','Noms d’hôtes qui n’existent pas : énumération de sous-domaines'));
+  add(ch,h('b',null,nb(c.nb_acteurs)),h('span',null,num(c.nb_acteurs)>1?T("c.ch.acteurs"," acteurs · "):T("c.ch.acteur"," acteur · ")),h('b',null,nb(c.sources)),h('span',null,num(c.sources)>1?T("c.ch.adresses"," adresses"):T("c.ch.adresse"," adresse")));
+  if(cNombre(c.une)||cNombre(c.le3))add(ch,h('span',null,' · '),h('b',null,cPct(c.une)),h('span',null,T("c.ch.une"," n’essaient qu’une fois · {p} trois fois ou moins",{p:cPct(c.le3)})));
+  if(num(c.cibles_inexistantes)>0)add(ch,h('span',null,' · '),h('b',null,nb(c.cibles_inexistantes)),h('span',null,T("c.ch.inexistants"," noms inexistants"),T("c.dico.aide","Noms d’hôtes qui n’existent pas : énumération de sous-domaines")));
   add(cc,ch);
   var cl=cClasses(R,c.classes),b=h('div','cbarre'),lc=h('div','cpl');b.setAttribute('aria-hidden','true');
   cl.forEach(function(x){var g=h('span'),rep=R.CLASSES[x[0]];g.style.width=Math.min(100,x[1])+'%';g.style.background=cCouleur(x[0]);g.title=rep[1]+' '+cPct(x[1]);add(b,g);add(lc,cPuce(R,rep,cPct(x[1])));});
   if(cl.length)add(cc,b,lc);
   var pays=(Array.isArray(c.pays_top)?c.pays_top:[]).filter(function(x){return x&&typeof x==='object';}).slice(0,3);
-  if(pays.length){var lp=h('div','cpl');pays.forEach(function(x){var k=typeof x.code==='string'&&/^[A-Za-z]{2}$/.test(x.code)?x.code.toUpperCase():'??';add(lp,cPuce(R,[R.drapeau(k),k],cPct(x.part),'','part des adresses'));});add(cc,lp);}
+  if(pays.length){var lp=h('div','cpl');pays.forEach(function(x){var k=typeof x.code==='string'&&/^[A-Za-z]{2}$/.test(x.code)?x.code.toUpperCase():'??';add(lp,cPuce(R,[R.drapeau(k),k],cPct(x.part),'',T("c.part","part des adresses")));});add(cc,lp);}
   var txt;
-  if(!noms.length)txt='Cible : non relevée';
-  else if(fam==='messagerie'&&noms.every(function(x){return x.slice(-1)==='…';}))txt='Comptes visés : '+noms.join(', ')+' (masqués)';
-  else txt='Cible : '+noms.map(function(x){return x.replace(/\.secubox\.in$/,'');}).join(', ');
-  add(cc,h('p','ccible',txt),h('p','cper','Active du '+cDate(c.premier)+' au '+cDate(c.dernier)),cMini(c));
+  if(!noms.length)txt=T("c.cible_non","Cible : non relevée");
+  else if(fam==='messagerie'&&noms.every(function(x){return x.slice(-1)==='…';}))txt=T("c.comptes","Comptes visés : {l} (masqués)",{l:noms.join(', ')});
+  else txt=T("c.cible","Cible : {l}",{l:noms.map(function(x){return x.replace(/\.secubox\.in$/,'');}).join(', ')});
+  add(cc,h('p','ccible',txt),h('p','cper',T("c.periode","Active du {a} au {b}",{a:cDate(c.premier),b:cDate(c.dernier)})),cMini(c));
   var pop=cPopulation(c.signature);
-  if(pop)add(cc,h('p','clien','↔ même population que « '+R.nomCarte(pop.famille,(Array.isArray(pop.cibles)?pop.cibles:[]).slice(0,3).map(String))+' » dans le Radar'));
+  if(pop)add(cc,h('p','clien',T("c.meme_pop","↔ même population que « {n} » dans le Radar",{n:R.nomCarte(pop.famille,(Array.isArray(pop.cibles)?pop.cibles:[]).slice(0,3).map(String))})));
   // Détail : la signature (plus le titre), les acteurs, les compteurs bruts. Ouvrir le détail n'ouvre pas le profil.
   var det=h('details','cdet');det.setAttribute('data-cle','camp:'+String(c.signature));
   var ac=(Array.isArray(c.acteurs)?c.acteurs:[]).map(String);
-  var som=h('summary',null,'Détail');som.setAttribute('data-cle','s:camp:'+String(c.signature));
-  add(det,som,h('p','csig','Signature : '+String(c.signature==null?'—':c.signature)),
-    h('p',null,'Acteurs : '+(ac.length?ac.slice(0,6).join(', ')+(ac.length>6?' …':''):'—')),
-    h('p',null,'Pays : '+mes(c.pays)+' · priorité '+mes(c.priorite)+' · continuité '+mes(c.continuite)));
+  var som=h('summary',null,T("c.detail","Détail"));som.setAttribute('data-cle','s:camp:'+String(c.signature));
+  add(det,som,h('p','csig',T("c.signature","Signature : {s}",{s:String(c.signature==null?'—':c.signature)})),
+    h('p',null,T("c.det.acteurs","Acteurs : {l}",{l:ac.length?ac.slice(0,6).join(', ')+(ac.length>6?' …':''):'—'})),
+    h('p',null,T("c.det.pays","Pays : {p} · priorité {r} · continuité {c}",{p:mes(c.pays),r:mes(c.priorite),c:mes(c.continuite)})));
   det.addEventListener('click',function(e){e.stopPropagation();});det.addEventListener('keydown',function(e){e.stopPropagation();});
   add(cc,det);
   add(d,anneauCampagne(c),cc);return d;
@@ -545,7 +551,7 @@ function carteCampagne(R,c){
 // Une campagne, une carte : regrouper sans fusionner (42 sources qui chassent du Gitea ne sont pas la même personne).
 function rendCampagnes(){
   var box=vide($('list')),R=window.SbxReperes;
-  if(!CAMPS.length){videAvecBouton(box,'Aucune campagne : il faut plusieurs acteurs partageant le même mode opératoire, ou un acteur qui s’est déplacé.','voir les acteurs',function(){FILTRE='tous';rendBarre();rendList();});return;}
+  if(!CAMPS.length){videAvecBouton(box,T("c.aucune","Aucune campagne : il faut plusieurs acteurs partageant le même mode opératoire, ou un acteur qui s’est déplacé."),T("c.voir_acteurs","voir les acteurs"),function(){FILTRE='tous';rendBarre();rendList();});return;}
   var vues=[],repliees=[];
   CAMPS.forEach(function(c){if(c&&typeof c==='object')(cRepliee(c)?repliees:vues).push(c);});
   function carte(c){
@@ -554,9 +560,9 @@ function rendCampagnes(){
     return d;
   }
   vues.forEach(function(c){add(box,carte(c));});
-  if(!vues.length)add(box,h('div','vide','Aucune campagne active dans les dernières 24 h avec plusieurs adresses.'));
+  if(!vues.length)add(box,h('div','vide',T("c.aucune_active","Aucune campagne active dans les dernières 24 h avec plusieurs adresses.")));
   if(repliees.length){
-    var dt=h('details','campautres');dt.setAttribute('data-cle','campautres');var sd=h('summary',null,'Autres campagnes ('+repliees.length+') : une seule adresse, ou rien depuis 24 h');sd.setAttribute('data-cle','s:campautres');add(dt,sd);
+    var dt=h('details','campautres');dt.setAttribute('data-cle','campautres');var sd=h('summary',null,T("c.autres","Autres campagnes ({n}) : une seule adresse, ou rien depuis 24 h",{n:repliees.length}));sd.setAttribute('data-cle','s:campautres');add(dt,sd);
     repliees.forEach(function(c){add(dt,carte(c));});add(box,dt);
   }
 }
@@ -571,32 +577,32 @@ function nbCibles(a){return Array.isArray(a.targets)?a.targets.length:('targets'
 function listeBrute(){
   if(FILTRE==='campagnes'){rendCampagnes();return;}
   var box=vide($('list'));
-  if(!ACTS.length){add(box,h('div','vide','Aucun acteur corrélé — le moteur de renseignement observe. La protection WAF, elle, est active.'));vide($('profile'));add($('profile'),h('div','vide','—'));return;}
+  if(!ACTS.length){add(box,h('div','vide',T("l.aucun","Aucun acteur corrélé — le moteur de renseignement observe. La protection WAF, elle, est active.")));vide($('profile'));add($('profile'),h('div','vide','—'));return;}
   var vus=trie(FILTRE==='recurrents'?ACTS.filter(multi):ACTS);
-  if(!vus.length){videAvecBouton(box,'Aucun profil revu depuis plusieurs adresses pour l’instant — c’est ce que le moteur cherche.','voir tout',function(){FILTRE='tous';rendBarre();rendList();});return;}
+  if(!vus.length){videAvecBouton(box,T("l.aucun_recurrent","Aucun profil revu depuis plusieurs adresses pour l’instant — c’est ce que le moteur cherche."),T("l.voir_tout","voir tout"),function(){FILTRE='tous';rendBarre();rendList();});return;}
   vus.slice(0,LIM).forEach(function(a){
     var d=ligne(a.id===CUR),n=a.src&&a.src.ips||0,sc=score(a),pl=palierScore(sc),nat=nature(a);
     // Le nombre d'adresses est le critère : un profil revu depuis sept adresses est une personnalité qui revient malgré le changement d'IP.
-    if(n>1){var m=h('div','multi n'+(n>=7?'4':n>=4?'3':'2'),null,'Le même profil, vu depuis '+n+' adresses différentes');add(m,h('b',null,'×'+n),h('i',null,'adresses'));add(d,m);}
+    if(n>1){var m=h('div','multi n'+(n>=7?'4':n>=4?'3':'2'),null,T("l.multi.aide","Le même profil, vu depuis {n} adresses différentes",{n:n}));add(m,h('b',null,'×'+n),h('i',null,T("l.adresses","adresses")));add(d,m);}
     else{var col=a.priority>=80?'var(--rouge)':a.priority>=50?'var(--orange)':'var(--cyan)',r=h('div','ring',String(a.priority));r.style.setProperty('--v',String(a.priority));r.style.setProperty('--c',col);add(d,r);}
     // Le score est affiché, pas seulement utilisé pour trier : un ordre qu'on ne peut pas vérifier ne se lit pas.
-    var s=h('span','score',String(sc),'Score de menace '+sc+'/100 ('+pl[1]+') — adresses, pays, retours après sanction, continuité');s.style.setProperty('--sc',pl[0]);
+    var s=h('span','score',String(sc),T("l.score.aide","Score de menace {s}/100 ({p}) — adresses, pays, retours après sanction, continuité",{s:sc,p:pl[1]}));s.style.setProperty('--sc',pl[0]);
     var nm=h('div','nm'),b=h('b'),tg=h('div','tg');
     add(b,h('span','nat',nat[0],nat[1]),document.createTextNode(' '+a.id));add(nm,b);
-    if(n>1)add(tg,h('span','tag ips',n+' IP','Le même profil, vu depuis '+n+' adresses'));
-    if(cont(a))add(tg,h('span','tag cont','↗ '+cont(a),'Continuité : '+cont(a)+'/100'));
+    if(n>1)add(tg,h('span','tag ips',n+' IP',T("l.ip.aide","Le même profil, vu depuis {n} adresses",{n:n})));
+    if(cont(a))add(tg,h('span','tag cont','↗ '+cont(a),T("l.cont.aide","Continuité : {c}/100",{c:cont(a)})));
     d.setAttribute('data-cle','act:'+a.id);
-    var nc=nbCibles(a);if(nc>1)add(tg,h('span','tag',nb(nc)+' cibles'));
+    var nc=nbCibles(a);if(nc>1)add(tg,h('span','tag',T("c.cibles","{n} cibles",{n:nb(nc)})));
     add(tg,defcon(a.bans));
     (a.tags||[]).forEach(function(t){add(tg,h('span','tag '+(t[1]||''),t[0]));});
-    add(nm,tg,miniBarres(ACTIV[a.id],'Activité'));
+    add(nm,tg,miniBarres(ACTIV[a.id],T("activite","Activité")));
     var lv=h('div','lvl');add(lv,h('b',null,String(a.priority)),document.createTextNode(a.level||''));
     add(d,s,nm,lv);
     d.addEventListener('click',function(){CUR=a.id;rendList();rendProfile();montreProfil();chargeDetail();});
     add(box,d);
   });
-  if(vus.length>LIM_MAX&&LIM>=LIM_MAX)add(box,h('div','vide fin','300 premiers sur '+nb(vus.length)+' : affine avec un filtre ou un autre tri.'));
-  else if(vus.length>LIM){var pl=h('button','fb plus','Afficher 60 acteurs de plus ('+nb(vus.length-LIM)+' restants)');pl.type='button';pl.setAttribute('data-cle','plus');
+  if(vus.length>LIM_MAX&&LIM>=LIM_MAX)add(box,h('div','vide fin',T("l.fin","300 premiers sur {n} : affine avec un filtre ou un autre tri.",{n:nb(vus.length)})));
+  else if(vus.length>LIM){var pl=h('button','fb plus',T("l.plus","Afficher 60 acteurs de plus ({n} restants)",{n:nb(vus.length-LIM)}));pl.type='button';pl.setAttribute('data-cle','plus');
     pl.addEventListener('click',function(){LIM=Math.min(LIM_MAX,LIM+60);rendList();activiteVisible();});add(box,pl);}
 }
 // Maître-détail en petit cadre : la CSS (container query) décide ; ces fonctions ne font que poser la classe.
@@ -606,17 +612,17 @@ function montreListe(){var c=$('cols');if(c)c.classList.remove('voit-profil');}
 // ── Profil ───────────────────────────────────────────────────────────────────────────────────────────
 // Séries d'actord : {debut, pas, valeurs (null = pas mesuré), partielles}. Jamais de valeur comblée.
 var CALME=false;try{CALME=window.matchMedia('(prefers-reduced-motion:reduce)').matches;}catch(e){}
-function jourHeure(ts){return new Date(ts*1000).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}
-function heureDe(ts){return new Date(ts*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
-function court(n){n=num(n);return n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' M':n>=1e4?Math.round(n/1e3)+' k':nb(n);}
+function jourHeure(ts){return new Date(ts*1000).toLocaleString(LOCALE(),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}
+function heureDe(ts){return new Date(ts*1000).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
+function court(n){n=num(n);return n>=1e6?(/^fr/i.test(LOCALE())?(n/1e6).toFixed(1).replace('.',','):(n/1e6).toFixed(1))+' M':n>=1e4?Math.round(n/1e3)+' k':nb(n);}
 function bilanSerie(s){   // {n, total, pic, rang} des tranches mesurées, null si aucune
   var r=null;if(!s||!Array.isArray(s.valeurs))return null;
   s.valeurs.forEach(function(v,i){if(v==null)return;v=num(v);if(!r)r={n:0,total:0,pic:-1,rang:0};r.n++;r.total+=v;if(v>r.pic){r.pic=v;r.rang=i;}});
   return r;
 }
 function ditSerie(s,nom,r){
-  var t=nom+' sur 24 h : total '+nb(r.total)+(r.pic>0?', pic de '+nb(r.pic)+' à '+heureDe(num(s.debut)+r.rang*num(s.pas)):', rien');
-  if(r.n<s.valeurs.length)t+=' — '+(s.valeurs.length-r.n)+' h non mesurées';
+  var t=r.pic>0?T("serie.pic","{nom} sur 24 h : total {t}, pic de {p} à {h}",{nom:nom,t:nb(r.total),p:nb(r.pic),h:heureDe(num(s.debut)+r.rang*num(s.pas))}):T("serie.rien","{nom} sur 24 h : total {t}, rien",{nom:nom,t:nb(r.total)});
+  if(r.n<s.valeurs.length)t+=T("serie.non_mesurees"," — {n} h non mesurées",{n:s.valeurs.length-r.n});
   return t;
 }
 // Une barre par tranche ; tranche non mesurée : rien ; zéro mesuré : trait de base ; tranche en partie mesurée : plus pâle.
@@ -630,7 +636,7 @@ function barresSVG(s,cls,haut,parBarre){
 }
 function miniBarres(s,nom){
   var r=bilanSerie(s);
-  if(!r)return h('span','mini0','—',nom+' sur 24 h : pas mesurée');
+  if(!r)return h('span','mini0','—',T("serie.absente","{nom} sur 24 h : pas mesurée",{nom:nom}));
   var g=barresSVG(s,'mini',18,null),t=ditSerie(s,nom,r);
   g.setAttribute('aria-label',t);sv('title',{},g).textContent=t;
   return g;
@@ -645,19 +651,19 @@ function pousse(g,cle,s){
 }
 function miniBarres15(s){var g=barresSVG(s,'mini',18,null);g.setAttribute('aria-hidden','true');return g;}
 function graphe24(cle,s,tend){
-  var c=h('section','blo');add(c,h('h3',null,'\u{1F552} Activité sur 24 h'));
+  var c=h('section','blo');add(c,h('h3',null,'\u{1F552} '+T("g24.titre","Activité sur 24 h")));
   var r=bilanSerie(s);
-  if(!r){add(c,h('div','absent','— pas mesurée'));return c;}
-  var g=barresSVG(s,'actv',60,function(i,x,p){var t=num(s.debut)+i*num(s.pas);return heureDe(t)+' : '+nb(x)+(p?' (heure mesurée en partie)':'');});
-  g.setAttribute('aria-label',ditSerie(s,'Activité',r));
-  var ax=h('div','axe');add(ax,h('span',null,heureDe(num(s.debut))),h('span',null,heureDe(num(s.debut)+12*3600)),h('span',null,'maintenant'));
-  add(c,g,ax,h('p',null,r.total?'Total '+nb(r.total)+' · pic de '+nb(r.pic)+' à '+heureDe(num(s.debut)+r.rang*num(s.pas)):'Rien sur les heures mesurées.'));
-  if(tend)add(c,h('p',null,fleche(tend)+' '+nb(tend.dernieres_24h)+' sur 24 h pleines, '+nb(tend.precedentes_24h)+' les 24 h d’avant ('+ecart(tend)+')'));
+  if(!r){add(c,h('div','absent',T("pas_mesuree","— pas mesurée")));return c;}
+  var g=barresSVG(s,'actv',60,function(i,x,p){var t=num(s.debut)+i*num(s.pas);return heureDe(t)+' : '+nb(x)+(p?T("heure_partielle"," (heure mesurée en partie)"):'');});
+  g.setAttribute('aria-label',ditSerie(s,T("activite","Activité"),r));
+  var ax=h('div','axe');add(ax,h('span',null,heureDe(num(s.debut))),h('span',null,heureDe(num(s.debut)+12*3600)),h('span',null,T("maintenant","maintenant")));
+  add(c,g,ax,h('p',null,r.total?T("g24.total","Total {t} · pic de {p} à {h}",{t:nb(r.total),p:nb(r.pic),h:heureDe(num(s.debut)+r.rang*num(s.pas))}):T("g24.rien","Rien sur les heures mesurées.")));
+  if(tend)add(c,h('p',null,T("g24.tendance","{f} {a} sur 24 h pleines, {b} les 24 h d’avant ({e})",{f:fleche(tend),a:nb(tend.dernieres_24h),b:nb(tend.precedentes_24h),e:ecart(tend)})));
   pousse(g,cle,s);return c;
 }
 function fleche(t){return num(t.dernieres_24h)>num(t.precedentes_24h)?'▲':num(t.dernieres_24h)<num(t.precedentes_24h)?'▼':'=';}
 // Les quinze jours sont comptés en UTC : le nom du jour se lit à midi pour ne pas glisser avec le fuseau.
-function jourCourt(ts){return new Date((ts+43200)*1000).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',timeZone:'UTC'});}
+function jourCourt(ts){return new Date((ts+43200)*1000).toLocaleDateString(LOCALE(),{weekday:'short',day:'numeric',timeZone:'UTC'});}
 // Sept jours : une barre par jour, et dessous ses 24 heures (carte de chaleur, la teinte dit la quantité). Jours et heures
 // du navigateur, tirés des 168 heures comptées ; sans elles, les barres des jours UTC. Heure non mesurée : case vide.
 function joursLocaux(sem,now){
@@ -669,35 +675,35 @@ function joursLocaux(sem,now){
   return out;
 }
 function graphe7(cle,sem,now){
-  var c=h('section','blo');add(c,h('h3',null,'\u{1F4C5} 7 jours, heure par heure'));
+  var c=h('section','blo');add(c,h('h3',null,'\u{1F4C5} '+T("g7.titre","7 jours, heure par heure")));
   var r=bilanSerie(sem);
-  if(!r){add(c,h('div','absent','— pas mesurée'));return c;}
+  if(!r){add(c,h('div','absent',T("pas_mesuree","— pas mesurée")));return c;}
   var js=joursLocaux(sem,now),m=1,mh=Math.max(1,r.pic),g=h('div','j7'),tot=0,best=null,part=false;
   js.forEach(function(o){if(o.v!==null){m=Math.max(m,o.v);tot+=o.v;if(!best||o.v>best.v)best=o;}if(o.p)part=true;});
-  var dit=function(t){return new Date((t+43200)*1000).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'});};
+  var dit=function(t){return new Date((t+43200)*1000).toLocaleDateString(LOCALE(),{weekday:'short',day:'numeric'});};
   add(g,h('span'));
-  js.forEach(function(o,q){var ht=o.v===null?0:o.v>0?Math.max(2,o.v*40/m):1,col=h('div',null,null,dit(o.t)+' : '+(o.v===null?'pas mesuré':nb(o.v)+(o.p?' (jour mesuré en partie)':'')));
+  js.forEach(function(o,q){var ht=o.v===null?0:o.v>0?Math.max(2,o.v*40/m):1,col=h('div',null,null,dit(o.t)+' : '+(o.v===null?T("pas_mesure","pas mesuré"):nb(o.v)+(o.p?T("jour_partiel"," (jour mesuré en partie)"):'')));
     var g1=sv('svg',{viewBox:'0 0 10 44',preserveAspectRatio:'none','aria-hidden':'true'});
     if(o.v!==null)sv('rect',{'class':'b'+(o.v>0?'':' z')+(o.v>0&&o.v===m?' m':'')+(o.p&&q<6?' p':'')+(q===6?' c':''),x:.5,y:(44-ht).toFixed(2),width:9,height:ht.toFixed(2)},g1);
     add(g,add(col,h('b',null,o.v===null?'—':court(o.v)+(o.p&&q<6?'*':'')),g1));});
   var hs=h('div','hs');['0 h','6 h','12 h','18 h','24 h'].forEach(function(x){add(hs,h('span',null,x));});add(g,hs);
   js.forEach(function(o){var g2=sv('svg',{'class':'ch',viewBox:'0 0 10 96',preserveAspectRatio:'none','aria-hidden':'true'});
     o.h.forEach(function(x){var rc=sv('rect',{'class':x[1]>0?'':'z',x:.5,y:x[0]*4+.3,width:9,height:3.4,opacity:x[1]>0?(.18+.82*Math.sqrt(x[1]/mh)).toFixed(2):1},g2);
-      sv('title',{},rc).textContent=jourHeure(x[2])+' : '+nb(x[1])+(x[3]?' (heure mesurée en partie)':'');});add(g,g2);});
+      sv('title',{},rc).textContent=jourHeure(x[2])+' : '+nb(x[1])+(x[3]?T("heure_partielle"," (heure mesurée en partie)"):'');});add(g,g2);});
   add(g,h('span'));
-  js.forEach(function(o,q){add(g,h('span','jr',q===6?'auj.':dit(o.t).split(' ')[0]));});
-  g.setAttribute('role','img');g.setAttribute('aria-label','Activité sur 7 jours : total '+nb(tot)+(best?', pic de '+nb(best.v)+' '+dit(best.t):''));
-  add(c,g,h('p',null,'Total '+nb(tot)+(best&&best.v?' · pic '+dit(best.t):'')+(part?' · * jour mesuré en partie':'')));
+  js.forEach(function(o,q){add(g,h('span','jr',q===6?T("auj","auj."):dit(o.t).split(' ')[0]));});
+  g.setAttribute('role','img');g.setAttribute('aria-label',T("g7.aria","Activité sur 7 jours : total {t}",{t:nb(tot)})+(best?T("g7.aria_pic",", pic de {p} {j}",{p:nb(best.v),j:dit(best.t)}):''));
+  add(c,g,h('p',null,T("g7.total","Total {t}",{t:nb(tot)})+(best&&best.v?T("g7.pic"," · pic {j}",{j:dit(best.t)}):'')+(part?T("g7.partiel"," · * jour mesuré en partie"):'')));
   return c;
 }
 function iconeTech(n){n=String(n).toLowerCase();
   if(/sql|inject|xss/.test(n))return '\u{1F6E1}️';if(/scan|probe|recon/.test(n))return '\u{1F50E}';if(/ssh|auth|brute|login/.test(n))return '\u{1F511}';
   if(/lfi|path|travers|file/.test(n))return '\u{1F4C1}';if(/honey/.test(n))return '\u{1F36F}';if(/outil|agent|ua/.test(n))return '\u{1F575}️';return '\u{1F539}';}
 // ── Résumé en clair : déduit des mesures, phrase par phrase ; une mesure absente retire son morceau ──
-var GESTES={messagerie:'Essaie des mots de passe sur la messagerie',acces_distant:'Balaie les leurres de service',balayage_web:'Balaie les sites web'};
-var CRANS={DELAY:'ralenti',CHALLENGE:'mis au défi',TARPIT:'retenu (tarpit)',DENY:'bloqué',QUARANTINE:'isolé'};
+function GESTES(){return {messagerie:T("geste.messagerie","Essaie des mots de passe sur la messagerie"),acces_distant:T("geste.acces_distant","Balaie les leurres de service"),balayage_web:T("geste.balayage_web","Balaie les sites web")};}
+function CRANS(){return {DELAY:T("cran.DELAY","ralenti"),CHALLENGE:T("cran.CHALLENGE","mis au défi"),TARPIT:T("cran.TARPIT","retenu (tarpit)"),DENY:T("cran.DENY","bloqué"),QUARANTINE:T("cran.QUARANTINE","isolé")};}
 function pl(n,sg,ps){return nb(n)+' '+(num(n)>1?ps:sg);}
-function duree(s){s=num(s);return s<90*60?Math.max(1,Math.round(s/60))+' min':s<48*3600?Math.round(s/3600)+' h':Math.round(s/86400)+' jours';}
+function duree(s){s=num(s);return s<90*60?T("d.min","{n} min",{n:Math.max(1,Math.round(s/60))}):s<48*3600?T("d.h","{n} h",{n:Math.round(s/3600)}):T("d.jours","{n} jours",{n:Math.round(s/86400)});}
 function cibleSeule(a,camp){
   var l=Array.isArray(a.targets)&&a.targets.length?a.targets:(camp&&Array.isArray(camp.cibles_noms)?camp.cibles_noms:[]);
   return l.length===1?String(l[0]).replace(/\.secubox\.in$/,''):'';
@@ -705,35 +711,36 @@ function cibleSeule(a,camp){
 function phrase(a,d,camps,now){
   var cs=d&&Array.isArray(d.campagnes)?d.campagnes:[],fam=cs.length?cs[0].famille:'',camp=null,src=a.src||{},t='',vieux=a.dernier?Math.max(0,now-num(a.dernier)):null;
   if(cs.length)(camps||[]).forEach(function(c){if(c&&c.signature===cs[0].signature)camp=c;});
-  if(fam==='collecte'){var ci=cibleSeule(a,camp);t=ci?'Aspire '+ci:'Aspire des pages';}
-  else t=Object.prototype.hasOwnProperty.call(GESTES,fam)?GESTES[fam]:'Vu';
+  var VU=T("ph.vu","Vu"),G=GESTES(),PAYS1=T("u.pays","pays"),PAYSN=T("u.pays_pl","pays");
+  if(fam==='collecte'){var ci=cibleSeule(a,camp);t=ci?T("ph.aspire","Aspire {c}",{c:ci}):T("ph.aspire_pages","Aspire des pages");}
+  else t=Object.prototype.hasOwnProperty.call(G,fam)?G[fam]:VU;
   if(a.premier&&vieux!==null){
-    var borne=d&&d.premier_borne?'au moins ':'',dur=vieux<86400?now-num(a.premier):num(a.dernier)-num(a.premier);
-    if(dur>=60)t+=(vieux<86400?' depuis ':' pendant ')+borne+duree(dur);
+    var borne=d&&d.premier_borne?T("ph.au_moins","au moins "):'',dur=vieux<86400?now-num(a.premier):num(a.dernier)-num(a.premier);
+    if(dur>=60)t+=(vieux<86400?T("ph.depuis"," depuis "):T("ph.pendant"," pendant "))+borne+duree(dur);
   }
-  if(src.ips)t+=(t==='Vu'?'':',')+' depuis '+pl(src.ips,'adresse','adresses')+(src.countries?(num(src.ips)>1?' de ':' · ')+pl(src.countries,'pays','pays'):'');
-  else if(src.countries)t+=', '+pl(src.countries,'pays','pays');
-  if(vieux!==null)t+=vieux<600?' ; actif maintenant (il y a '+duree(vieux)+')':vieux<86400?' ; actif il y a '+duree(vieux):' ; plus rien depuis '+duree(vieux);
+  if(src.ips)t+=(t===VU?'':',')+T("ph.depuis"," depuis ")+pl(src.ips,T("u.adresse","adresse"),T("u.adresses","adresses"))+(src.countries?(num(src.ips)>1?T("ph.de"," de "):' · ')+pl(src.countries,PAYS1,PAYSN):'');
+  else if(src.countries)t+=', '+pl(src.countries,PAYS1,PAYSN);
+  if(vieux!==null)t+=vieux<600?T("ph.actif_maintenant"," ; actif maintenant (il y a {d})",{d:duree(vieux)}):vieux<86400?T("ph.actif_il_y_a"," ; actif il y a {d}",{d:duree(vieux)}):T("ph.plus_rien"," ; plus rien depuis {d}",{d:duree(vieux)});
   // Les totaux viennent du graphe, qui ne connaît que son rejeu et la suite : zéro ban n'est jamais « jamais ».
   var dep=d&&d.totaux_depuis?num(d.totaux_depuis):0;
-  if(num(a.bans)){t+='\u202F; '+pl(a.bans,'ban','bans');if(d&&d.dernier_ban)t+=', le dernier il y a '+duree(now-num(d.dernier_ban));}
-  else if(d&&d.dernier_ban)t+='\u202F; dernier ban il y a '+duree(now-num(d.dernier_ban));
-  else if(a.bans!=null&&dep)t+='\u202F; aucun ban depuis le '+jourHeure(dep);
-  if(d&&d.mesure&&d.mesure.niveau)t+=' ; en ce moment '+(CRANS[d.mesure.niveau]||String(d.mesure.niveau).toLowerCase());
+  if(num(a.bans)){t+='\u202F; '+pl(a.bans,T("u.ban","ban"),T("u.bans","bans"));if(d&&d.dernier_ban)t+=T("ph.le_dernier",", le dernier il y a {d}",{d:duree(now-num(d.dernier_ban))});}
+  else if(d&&d.dernier_ban)t+='\u202F; '+T("ph.dernier_ban","dernier ban il y a {d}",{d:duree(now-num(d.dernier_ban))});
+  else if(a.bans!=null&&dep)t+='\u202F; '+T("ph.aucun_ban","aucun ban depuis le {j}",{j:jourHeure(dep)});
+  if(d&&d.mesure&&d.mesure.niveau){var C=CRANS();t+=T("ph.en_ce_moment"," ; en ce moment {c}",{c:Object.prototype.hasOwnProperty.call(C,d.mesure.niveau)?C[d.mesure.niveau]:String(d.mesure.niveau).toLowerCase()});}
   t+='.';
-  if(dep&&a.premier&&num(a.premier)<dep-60)t+=' Adresses, pays, cibles et bans comptés depuis le '+jourHeure(dep)+'.';
+  if(dep&&a.premier&&num(a.premier)<dep-60)t+=T("ph.comptes_depuis"," Adresses, pays, cibles et bans comptés depuis le {j}.",{j:jourHeure(dep)});
   return t;
 }
-function force(v){return v===null?['','—']:v<=0?['fa','aucun signe']:v<34?['fa','faible']:v<67?['mo','moyen']:['fo','fort'];}
+function force(v){return v===null?['','—']:v<=0?['fa',T("force.aucun","aucun signe")]:v<34?['fa',T("force.faible","faible")]:v<67?['mo',T("force.moyen","moyen")]:['fo',T("force.fort","fort")];}
 function change(e,cle,v){var k='v:'+cle;if(VUS[k]!==undefined&&VUS[k]!==v&&!CALME)e.classList.add('chg');VUS[k]=v;return e;}
 // Grand chiffre ; tendance seulement si les deux périodes sont mesurées, sinon rien (la ligne garde sa place).
 function grand(cle,rep,lib,v,t,nouv,def,serie,nom){
   var b=h('div','gr',null,def),txt='';
-  if(t)txt=fleche(t)+' '+nb(t.dernieres_24h)+(nouv?' '+(num(t.dernieres_24h)>1?nouv[1]:nouv[0]):'')+' en 24 h ('+ecart(t)+')';
-  var g=serie?miniBarres(serie,nom):null;if(t)b.title=def+' 24 h pleines : '+nb(t.dernieres_24h)+' ; les 24 h d’avant : '+nb(t.precedentes_24h)+'.';
+  if(t)txt=fleche(t)+' '+nb(t.dernieres_24h)+(nouv?' '+(num(t.dernieres_24h)>1?nouv[1]:nouv[0]):'')+T("gr.en_24h"," en 24 h ({e})",{e:ecart(t)});
+  var g=serie?miniBarres(serie,nom):null;if(t)b.title=def+T("gr.titre"," 24 h pleines : {a} ; les 24 h d’avant : {b}.",{a:nb(t.dernieres_24h),b:nb(t.precedentes_24h)});
   return add(b,h('div','l',rep+' '+lib),change(h('div','v',mes(v)),cle,v),h('div','t',txt),g);
 }
-function ecart(t){var e=num(t.dernieres_24h)-num(t.precedentes_24h);return e>0?'+'+nb(e):e<0?'−'+nb(-e):'autant';}
+function ecart(t){var e=num(t.dernieres_24h)-num(t.precedentes_24h);return e>0?'+'+nb(e):e<0?'−'+nb(-e):T("autant","autant");}
 // parts : [[libellé, part en %, couleur, opacité]] — barre empilée, dans le résumé.
 function barreParts(parts){var b=h('div','cbarre');b.setAttribute('aria-hidden','true');parts.forEach(function(x){if(!(num(x[1])>0))return;var g=h('span');g.style.width=Math.min(100,num(x[1]))+'%';g.style.background=x[2];if(x[3])g.style.opacity=x[3];g.title=x[0]+' '+cPct(x[1]);add(b,g);});return b;}
 function degrade(l){var t=l.reduce(function(a,x){return a+num(x.n);},0)||1;return barreParts(l.map(function(x,i){return [String(x.nom),100*num(x.n)/t,'var(--cyan)',String(Math.max(.25,1-.18*i))];}));}
@@ -745,129 +752,131 @@ function pli(cle,titre,court1,corps,barre){
 }
 function ligneP(lib,n,tot,txt,titre){var pi=h('span','piste'),i=h('i');i.style.width=Math.max(0,Math.min(100,tot?100*num(n)/tot:0))+'%';add(pi,i);return add(h('div','lig',null,titre),h('span',null,lib),pi,h('b',null,txt));}
 function listeN(l,ico){var m=Math.max.apply(null,l.map(function(x){return num(x.n);}).concat([1]));return l.map(function(x){return ligneP((ico?ico(x.nom)+' ':'')+String(x.nom),x.n,m,nb(x.n));});}
-var NOMS_PAYS=null;try{NOMS_PAYS=new Intl.DisplayNames(['fr'],{type:'region'});}catch(e){}
-function nomPays(c){c=String(c).toUpperCase();try{return /^[A-Z]{2}$/.test(c)&&NOMS_PAYS?NOMS_PAYS.of(c):c;}catch(e){return c;}}
-var MODULES={waf:['\u{1F6E1}️','pare-feu applicatif (WAF)'],authwatch:['\u{1F511}','connexions et leurres'],dpi:['\u{1F50D}','analyse des flux (DPI)'],firewall:['\u{1F9F1}','pare-feu'],dns:['\u{1F4D6}','DNS'],sentinel:['\u{1F4E1}','Sentinel'],replay:['⏪','rejeu']};
-function iconeModule(m){return Object.prototype.hasOwnProperty.call(MODULES,m)?MODULES[m][0]:'\u{1F539}';}
+var NOMS_PAYS=null,NOMS_PAYS_L='';
+function nomPays(c){c=String(c).toUpperCase();var l=LOCALE();if(NOMS_PAYS_L!==l){NOMS_PAYS_L=l;NOMS_PAYS=null;try{NOMS_PAYS=new Intl.DisplayNames([l],{type:'region'});}catch(e){}}
+  try{return /^[A-Z]{2}$/.test(c)&&NOMS_PAYS?NOMS_PAYS.of(c):c;}catch(e){return c;}}
+function MODULES(){return {waf:['\u{1F6E1}️',T("mod.waf","pare-feu applicatif (WAF)")],authwatch:['\u{1F511}',T("mod.authwatch","connexions et leurres")],dpi:['\u{1F50D}',T("mod.dpi","analyse des flux (DPI)")],firewall:['\u{1F9F1}',T("mod.firewall","pare-feu")],dns:['\u{1F4D6}','DNS'],sentinel:['\u{1F4E1}','Sentinel'],replay:['⏪',T("mod.replay","rejeu")]};}
+function iconeModule(m){var M=MODULES();return Object.prototype.hasOwnProperty.call(M,m)?M[m][0]:'\u{1F539}';}
 function versCampagne(sig){
   FILTRE='campagnes';CAMP=sig;if(CAMPS.some(function(c){return c&&c.signature===sig&&cRepliee(c);}))OUVERTS.campautres=true;
   rendBarre();rendList();montreListe();
   var e=$('list').querySelector('.acteur.on');if(e)e.scrollIntoView({block:'center'});
 }
 function blocCampagnes(d){
-  var R=window.SbxReperes,l=d.campagnes,c=h('section','blo');add(c,h('h3',null,'\u{1F578}️ Campagnes'));
+  var R=window.SbxReperes,l=d.campagnes,c=h('section','blo');add(c,h('h3',null,'\u{1F578}️ '+T("f.campagnes","Campagnes")));
   if(!Array.isArray(l)){add(c,h('p',null,'—'));return c;}
-  if(!l.length){add(c,h('p',null,'Dans aucune campagne : personne d’autre n’a le même mode opératoire.'));return c;}
+  if(!l.length){add(c,h('p',null,T("bc.aucune","Dans aucune campagne : personne d’autre n’a le même mode opératoire.")));return c;}
   l.forEach(function(x){
     var camp=CAMPS.filter(function(y){return y&&y.signature===x.signature;})[0],fam=R?cCle(R.FAMILLES,x.famille,'autre'):'';
     var noms=camp&&Array.isArray(camp.cibles_noms)?camp.cibles_noms.slice(0,3).map(String):[];
-    var b=h('button','campl',R?R.FAMILLES[fam][0]+' '+R.nomCarte(fam,noms):String(x.famille||x.signature),'Ouvrir dans l’onglet Campagnes');b.type='button';b.setAttribute('data-cle','campl:'+x.signature);
-    add(b,h('span',null,pl(x.nb_acteurs,'acteur','acteurs')+' · '+pl(x.sources,'adresse','adresses')+(x.rotation===true?' · \u{1F300} rotation':'')),cMini(x));
+    var b=h('button','campl',R?R.FAMILLES[fam][0]+' '+R.nomCarte(fam,noms):String(x.famille||x.signature),T("bc.ouvrir","Ouvrir dans l’onglet Campagnes"));b.type='button';b.setAttribute('data-cle','campl:'+x.signature);
+    add(b,h('span',null,pl(x.nb_acteurs,T("u.acteur","acteur"),T("u.acteurs","acteurs"))+' · '+pl(x.sources,T("u.adresse","adresse"),T("u.adresses","adresses"))+(x.rotation===true?' · \u{1F300} '+T("bc.rotation","rotation"):'')),cMini(x));
     b.addEventListener('click',function(){versCampagne(x.signature);});add(c,b);
     var pop=R&&cPopulation(x.signature);
-    if(pop)add(c,h('p',null,'↔ même population que « '+R.nomCarte(pop.famille,(Array.isArray(pop.cibles)?pop.cibles:[]).slice(0,3).map(String))+' » dans le Radar'));
+    if(pop)add(c,h('p',null,T("c.meme_pop","↔ même population que « {n} » dans le Radar",{n:R.nomCarte(pop.famille,(Array.isArray(pop.cibles)?pop.cibles:[]).slice(0,3).map(String))})));
   });
   return c;
 }
 function blocReseaux(d){
   var R=window.SbxReperes,r=d.reseaux,corps=[],res='—';
-  if(!r)corps.push(h('p','note','— aucun réseau connu pour ces adresses.'));
+  if(!r)corps.push(h('p','note',T("res.aucun","— aucun réseau connu pour ces adresses.")));
   else{
     var cl=R?cClasses(R,r.classes):Object.keys(r.classes||{}).map(function(k){return [k,num(r.classes[k])];});
     var nomC=function(k){return R?R.CLASSES[k][0]+' '+R.CLASSES[k][1]:k;};
     cl.forEach(function(x){corps.push(ligneP(nomC(x[0]),x[1],100,cPct(x[1])));});
     var ops=Array.isArray(r.operateurs)?r.operateurs:[];
-    if(ops.length){corps.push(h('p','sous','Opérateurs'));ops.forEach(function(o){corps.push(ligneP((R?R.CLASSES[cCle(R.CLASSES,o.classe,'inconnu')][0]+' ':'')+String(o.nom),o.part,100,cPct(o.part)));});}
-    corps.push(h('p','note','Part de '+pl(r.adresses_examinees,'adresse examinée','adresses examinées')+', d’après la base locale des réseaux. Affichage seulement : le réseau ne sert pas à reconnaître un acteur.'));
+    if(ops.length){corps.push(h('p','sous',T("res.operateurs","Opérateurs")));ops.forEach(function(o){corps.push(ligneP((R?R.CLASSES[cCle(R.CLASSES,o.classe,'inconnu')][0]+' ':'')+String(o.nom),o.part,100,cPct(o.part)));});}
+    corps.push(h('p','note',T("res.note","Part de {a}, d’après la base locale des réseaux. Affichage seulement : le réseau ne sert pas à reconnaître un acteur.",{a:pl(r.adresses_examinees,T("u.adresse_examinee","adresse examinée"),T("u.adresses_examinees","adresses examinées"))})));
     res=cl.slice(0,2).map(function(x){return nomC(x[0])+' '+cPct(x[1]);}).join(', ');
   }
-  return pli('p:reseaux','\u{1F3E2} Réseaux',res,corps,r&&cl?barreParts(cl.map(function(x){return [nomC(x[0]),x[1],cCouleur(x[0])];})):null);
+  return pli('p:reseaux','\u{1F3E2} '+T("res.titre","Réseaux"),res,corps,r&&cl?barreParts(cl.map(function(x){return [nomC(x[0]),x[1],cCouleur(x[0])];})):null);
 }
 function blocPays(a,d){
-  var p=d.pays,n=(a.src||{}).countries,corps=[],res=n==null?'—':pl(n,'pays','pays');
+  var p=d.pays,n=(a.src||{}).countries,corps=[],res=n==null?'—':pl(n,T("u.pays","pays"),T("u.pays_pl","pays"));
   if(p&&Array.isArray(p.top)&&p.top.length){
     p.top.forEach(function(x){corps.push(ligneP(drapeau(x.code)+' '+nomPays(x.code),x.part,100,cPct(x.part)));});
-    corps.push(h('p','note','Part des '+pl(p.adresses,'adresse vue','adresses vues')+' depuis moins de 48 h. Pays déduit de l’adresse : un relais fausse l’origine.'));
-    res=(n==null?'':pl(n,'pays','pays')+' : ')+p.top.slice(0,3).map(function(x){return drapeau(x.code)+' '+cPct(x.part);}).join(', ');
-  }else corps.push(h('p','note','— aucune adresse de cet acteur vue depuis moins de 48 h : parts non mesurées.'));
-  return pli('p:pays','\u{1F30D} Pays',res,corps,p&&Array.isArray(p.top)?barreParts(p.top.map(function(x,i){return [nomPays(x.code),x.part,'var(--cyan)',String(Math.max(.25,1-.15*i))];})):null);
+    corps.push(h('p','note',T("pays.note","Part des {a} depuis moins de 48 h. Pays déduit de l’adresse : un relais fausse l’origine.",{a:pl(p.adresses,T("u.adresse_vue","adresse vue"),T("u.adresses_vues","adresses vues"))})));
+    res=(n==null?'':pl(n,T("u.pays","pays"),T("u.pays_pl","pays"))+' : ')+p.top.slice(0,3).map(function(x){return drapeau(x.code)+' '+cPct(x.part);}).join(', ');
+  }else corps.push(h('p','note',T("pays.aucune","— aucune adresse de cet acteur vue depuis moins de 48 h : parts non mesurées.")));
+  return pli('p:pays','\u{1F30D} '+T("pays.titre","Pays"),res,corps,p&&Array.isArray(p.top)?barreParts(p.top.map(function(x,i){return [nomPays(x.code),x.part,'var(--cyan)',String(Math.max(.25,1-.15*i))];})):null);
 }
 function detailDe(id){var e=DET[id];return e?e.d:null;}
 function rendProfile(){
   var box=$('profile'),f=focusCle(box),a=ACTS.filter(function(x){return x.id===CUR;})[0];
   vide(box);
-  if(!a){add(box,h('div','vide','Sélectionne un acteur.'));return;}
+  if(!a){add(box,h('div','vide',T("profil.vide","Sélectionne un acteur.")));return;}
   var fiche=DET[a.id]&&DET[a.id].fiche;if(fiche)a=Object.assign({},a,fiche);   // la fiche relue avec le détail est plus fraîche que la liste
   var d=detailDe(a.id),now=DEMO?num(a.genere_le)||Date.now()/1000:Date.now()/1000,p=h('div','prof'),v=a.vec||{},src=a.src||{},nat=nature(a),te=(d&&d.tendance)||{},se=(d&&d.series)||{},k=a.id+':';
   // Identité et DEFCON
   var id=h('div','qui'),bd=h('div','pbd');
   add(id,h('div','pid',a.id));
-  if(a.dernier&&now-num(a.dernier)<600){var vif=h('span','badge vif',null,'Dernier événement il y a moins de 10 minutes');add(vif,h('i'),document.createTextNode('actif maintenant'));add(bd,vif);}
-  add(bd,defcon(a.bans),h('span','badge',nat[0]+' '+nat[1]),h('span','badge hi','priorité '+a.priority+' · '+(a.level||'—')),
-    h('span','badge sh','\u{1F441}️ propose, n’applique pas','Le moteur de renseignement observe et propose ; il n’applique rien. Le WAF, lui, bannit avec ses propres règles.'));
+  if(a.dernier&&now-num(a.dernier)<600){var vif=h('span','badge vif',null,T("pr.vif.aide","Dernier événement il y a moins de 10 minutes"));add(vif,h('i'),document.createTextNode(T("pr.vif","actif maintenant")));add(bd,vif);}
+  add(bd,defcon(a.bans),h('span','badge',nat[0]+' '+nat[1]),h('span','badge hi',T("pr.priorite","priorité {p} · {l}",{p:a.priority,l:a.level||'—'})),
+    h('span','badge sh','\u{1F441}️ '+T("pr.propose","propose, n’applique pas"),T("pr.propose.aide","Le moteur de renseignement observe et propose ; il n’applique rien. Le WAF, lui, bannit avec ses propres règles.")));
   add(id,bd);
-  var gs=h('div','gscore');add(gs,change(h('b',null,String(a.priority)),k+'prio',a.priority),h('span',null,'priorité /100'));
+  var gs=h('div','gscore');add(gs,change(h('b',null,String(a.priority)),k+'prio',a.priority),h('span',null,T("pr.sur100","priorité /100")));
   add(p,add(h('div','phead'),h('div','avatar '+niveau(a),nat[0],nat[1]),id,gs));
   // Résumé, dates
   add(p,h('p','resume',phrase(a,d,CAMPS,now)));
-  if(a.premier&&a.dernier)add(p,h('p','quand','\u{1F4C6} Du '+jourHeure(num(a.premier))+' au '+jourHeure(num(a.dernier))+(num(a.dernier)-num(a.premier)>=60?' · '+duree(num(a.dernier)-num(a.premier)):'')+(d&&d.premier_borne?' (peut-être plus ancien : le relevé commence là)':'')));
+  if(a.premier&&a.dernier)add(p,h('p','quand','\u{1F4C6} '+T("pr.du_au","Du {a} au {b}",{a:jourHeure(num(a.premier)),b:jourHeure(num(a.dernier))})+(num(a.dernier)-num(a.premier)>=60?' · '+duree(num(a.dernier)-num(a.premier)):'')+(d&&d.premier_borne?T("pr.borne"," (peut-être plus ancien : le relevé commence là)"):'')));
   // Quatre grands chiffres
   var gr=h('div','gros');
-  add(gr,grand(k+'ips','\u{1F500}','Adresses',src.ips,te.adresses,['nouvelle','nouvelles'],'Adresses différentes depuis lesquelles ce profil a été vu.',se.adresses,'Adresses nouvelles'),
-    grand(k+'pays','\u{1F30D}','Pays',src.countries,te.pays,['nouveau','nouveaux'],'Pays différents, déduits des adresses.',se.pays,'Pays nouveaux'),
-    grand(k+'cibles','\u{1F3AF}','Cibles',nbCibles(a),te.nb_cibles,['nouvelle','nouvelles'],'Services différents visés.',se.nb_cibles,'Cibles nouvelles'),
-    grand(k+'bans','\u{1F6D1}','Bans',a.bans,te.bans,null,'Nombre de fois où un capteur a sanctionné ce profil.',se.bans,'Bans'));
+  add(gr,grand(k+'ips','\u{1F500}',T("gr.adresses","Adresses"),src.ips,te.adresses,[T("gr.nouvelle","nouvelle"),T("gr.nouvelles","nouvelles")],T("gr.adresses.aide","Adresses différentes depuis lesquelles ce profil a été vu."),se.adresses,T("gr.adresses.serie","Adresses nouvelles")),
+    grand(k+'pays','\u{1F30D}',T("pays.titre","Pays"),src.countries,te.pays,[T("gr.nouveau","nouveau"),T("gr.nouveaux","nouveaux")],T("gr.pays.aide","Pays différents, déduits des adresses."),se.pays,T("gr.pays.serie","Pays nouveaux")),
+    grand(k+'cibles','\u{1F3AF}',T("gr.cibles","Cibles"),nbCibles(a),te.nb_cibles,[T("gr.nouvelle","nouvelle"),T("gr.nouvelles","nouvelles")],T("gr.cibles.aide","Services différents visés."),se.nb_cibles,T("gr.cibles.serie","Cibles nouvelles")),
+    grand(k+'bans','\u{1F6D1}',T("gr.bans","Bans"),a.bans,te.bans,null,T("gr.bans.aide","Nombre de fois où un capteur a sanctionné ce profil."),se.bans,T("gr.bans","Bans")));
   add(p,gr,blocBan(a));
-  if(d&&d.totaux_depuis){var dep=' Comptés depuis le '+jourHeure(num(d.totaux_depuis))+'.';
-    add(p,h('p','note totaux','Totaux comptés depuis le '+jourHeure(num(d.totaux_depuis))+' (relevé de départ du moteur).'));
-    for(var q=0;q<gr.children.length;q++)gr.children[q].title=gr.children[q].title+dep.replace('Comptés','Totaux comptés');}
-  if(!d){add(p,h('div','absent',DET[a.id]?'— détail indisponible pour le moment, nouvel essai automatique.':'Lecture du détail…'));}
+  if(d&&d.totaux_depuis){var dep=' '+T("pr.totaux_titre","Totaux comptés depuis le {j}.",{j:jourHeure(num(d.totaux_depuis))});
+    add(p,h('p','note totaux',T("pr.totaux","Totaux comptés depuis le {j} (relevé de départ du moteur).",{j:jourHeure(num(d.totaux_depuis))})));
+    for(var q=0;q<gr.children.length;q++)gr.children[q].title=gr.children[q].title+dep;}
+  if(!d){add(p,h('div','absent',DET[a.id]?T("pr.detail_ko","— détail indisponible pour le moment, nouvel essai automatique."):T("pr.detail_lecture","Lecture du détail…")));}
   else{
     var duo=h('div','duo');
     add(duo,graphe24(k+'h',d.heures,te.evenements),graphe7(k+'j',d.semaine,now));add(p,duo);
-    if(d.couverture_depuis)add(p,h('p','note','Compté depuis le '+jourHeure(num(d.couverture_depuis))+' ; avant, pas mesuré (« — »). Barre pâle : tranche mesurée en partie.'));
+    if(d.couverture_depuis)add(p,h('p','note',T("pr.couverture","Compté depuis le {j} ; avant, pas mesuré (« — »). Barre pâle : tranche mesurée en partie.",{j:jourHeure(num(d.couverture_depuis))})));
     add(p,blocCampagnes(d));
   }
   // Le vecteur, en mots
-  var ve=h('section','blo');add(ve,h('h3',null,'\u{1F9ED} Ce qu’on en sait'));var vec=h('div','vec');
-  AXES.forEach(function(x){var val=v[x[0]]==null?null:num(v[x[0]]),fo=force(val),b=h('div','bar '+fo[0]),pi=h('span','piste'),i=h('i'),n=h('span','n'),lib=h('span',null,x[1]+' '+x[2]);
+  var ve=h('section','blo');add(ve,h('h3',null,'\u{1F9ED} '+T("pr.sait","Ce qu’on en sait")));var vec=h('div','vec');
+  axes().forEach(function(x){var val=v[x[0]]==null?null:num(v[x[0]]),fo=force(val),b=h('div','bar '+fo[0]),pi=h('span','piste'),i=h('i'),n=h('span','n'),lib=h('span',null,x[1]+' '+x[2]);
     i.style.width=Math.max(0,Math.min(100,val||0))+'%';add(pi,i);add(lib,h('small',null,' — '+x[3]));add(n,h('b',null,fo[1]));if(val!==null)add(n,h('span',null,' · '+val));add(vec,add(b,lib,n,pi));});
   add(p,add(ve,vec));
   // Le reste, replié ; le titre dit déjà l'essentiel
   var pls=h('div','plis');add(p,pls);
   if(d){
     var tl=Array.isArray(d.techniques)?d.techniques:[],ml=Array.isArray(d.modules)?d.modules:[];
-    add(pls,pli('p:tech','\u{1F6E0}️ Techniques',tl.length?tl.slice(0,3).map(function(x){return String(x.nom);}).join(', '):'—',
-      tl.length?listeN(tl,iconeTech):[h('p','note','— aucune technique comptée pour cet acteur.')],tl.length?degrade(tl):null));
-    add(pls,pli('p:mod','\u{1F4E1} Vu par',ml.length?ml.map(function(x){return (Object.prototype.hasOwnProperty.call(MODULES,x.nom)?MODULES[x.nom][1]:String(x.nom));}).join(', '):'—',
-      ml.length?listeN(ml.map(function(x){return {nom:Object.prototype.hasOwnProperty.call(MODULES,x.nom)?MODULES[x.nom][1]:x.nom,n:x.n,brut:x.nom};}).map(function(x){x.nom=iconeModule(x.brut)+' '+x.nom;return x;}),null):[h('p','note','— aucun capteur compté pour cet acteur.')],ml.length?degrade(ml):null));
+    add(pls,pli('p:tech','\u{1F6E0}️ '+T("pr.techniques","Techniques"),tl.length?tl.slice(0,3).map(function(x){return String(x.nom);}).join(', '):'—',
+      tl.length?listeN(tl,iconeTech):[h('p','note',T("pr.tech_aucune","— aucune technique comptée pour cet acteur."))],tl.length?degrade(tl):null));
+    var MO=MODULES();
+    add(pls,pli('p:mod','\u{1F4E1} '+T("pr.vu_par","Vu par"),ml.length?ml.map(function(x){return (Object.prototype.hasOwnProperty.call(MO,x.nom)?MO[x.nom][1]:String(x.nom));}).join(', '):'—',
+      ml.length?listeN(ml.map(function(x){return {nom:Object.prototype.hasOwnProperty.call(MO,x.nom)?MO[x.nom][1]:x.nom,n:x.n,brut:x.nom};}).map(function(x){x.nom=iconeModule(x.brut)+' '+x.nom;return x;}),null):[h('p','note',T("pr.mod_aucun","— aucun capteur compté pour cet acteur."))],ml.length?degrade(ml):null));
     add(pls,blocPays(a,d),blocReseaux(d));
     var b15=bilanSerie(d.jours);
-    if(b15){var g15=barresSVG(d.jours,'actv',60,function(i,x,q){return jourCourt(num(d.jours.debut)+i*86400)+' : '+nb(x)+(q?' (en partie)':'');});g15.setAttribute('aria-label','Activité sur 15 jours : total '+nb(b15.total));
-      var ax=h('div','axe');add(ax,h('span',null,jourCourt(num(d.jours.debut))),h('span',null,'aujourd’hui'));
-      add(pls,pli('p:15j','\u{1F4C8} 15 jours',b15.n+' jour'+(b15.n>1?'s':'')+' mesuré'+(b15.n>1?'s':'')+', total '+nb(b15.total),[g15,ax],miniBarres15(d.jours)));}
+    if(b15){var g15=barresSVG(d.jours,'actv',60,function(i,x,q){return jourCourt(num(d.jours.debut)+i*86400)+' : '+nb(x)+(q?T("en_partie"," (en partie)"):'');});g15.setAttribute('aria-label',T("pr.15j.aria","Activité sur 15 jours : total {t}",{t:nb(b15.total)}));
+      var ax=h('div','axe');add(ax,h('span',null,jourCourt(num(d.jours.debut))),h('span',null,T("aujourdhui","aujourd’hui")));
+      add(pls,pli('p:15j','\u{1F4C8} '+T("pr.15j","15 jours"),b15.n>1?T("pr.15j.jours","{n} jours mesurés, total {t}",{n:b15.n,t:nb(b15.total)}):T("pr.15j.jour","{n} jour mesuré, total {t}",{n:b15.n,t:nb(b15.total)}),[g15,ax],miniBarres15(d.jours)));}
   }
-  if(Array.isArray(a.targets)&&a.targets.length){var vv=h('div');a.targets.forEach(function(t){add(vv,h('span','chip',String(t)));});add(pls,pli('p:cibles','\u{1F3AF} Services visés',pl(a.targets.length,'service','services'),[vv]));}
+  if(Array.isArray(a.targets)&&a.targets.length){var vv=h('div');a.targets.forEach(function(t){add(vv,h('span','chip',String(t)));});add(pls,pli('p:cibles','\u{1F3AF} '+T("pr.services","Services visés"),pl(a.targets.length,T("u.service","service"),T("u.services","services")),[vv]));}
   var hy=(Array.isArray(a.hyp)?a.hyp:[]).filter(function(x){return num(x&&x[1])>0;});
-  add(pls,pli('p:hyp','\u{1F4AD} Hypothèses',hy.length?String(hy[0][0])+' '+Math.round(num(hy[0][1])*100)+' %':'pas encore d’hypothèse',
-    hy.length?hy.map(function(x){return ligneP(String(x[0]),num(x[1])*100,100,Math.round(num(x[1])*100)+' %');}):[h('p','note','Pas encore d’hypothèse : rien à départager.')]));
+  add(pls,pli('p:hyp','\u{1F4AD} '+T("pr.hyp","Hypothèses"),hy.length?String(hy[0][0])+' '+Math.round(num(hy[0][1])*100)+' %':T("pr.hyp_pas","pas encore d’hypothèse"),
+    hy.length?hy.map(function(x){return ligneP(String(x[0]),num(x[1])*100,100,Math.round(num(x[1])*100)+' %');}):[h('p','note',T("pr.hyp_aucune","Pas encore d’hypothèse : rien à départager."))]));
   add(box,p);volets(box);rendFocus(box,f);
-  $('pver').textContent='algo v1 · poids v1';
+  $('pver').textContent=T("pr.version","algo v1 · poids v1");
 }
 // ── Bannir cet acteur (#3960) : aperçu d'abord, puis le geste de l'administrateur sur la liste montrée, levée en un geste ──
 var BAN={};   // id → {etat, le, apercu, occupe, msg, err}
-var BAN_MOTIFS={privee:'plage non publique',forme:'adresse illisible',liste_blanche:'liste blanche',sade:'liste blanche SADE',pair:'pair du maillage',session:'session ouverte',
-  robot:'robot vérifié',robot_inconnu:'robot non vérifiable (DNS)',protegee:'plage protégée',box:'adresse de la box',lan:'réseau local',invalide:'adresse refusée'};
-var BAN_ERREURS={apercu_perime:'L’aperçu a expiré : revois la liste.',plafond:'Dix gestes par heure au plus.',vide:'Plus aucune adresse à bannir.',protegee_inconnue:'Une protection ne peut pas être vérifiée : rien n’est banni.',
-  etat:'Le pare-feu ne répond pas : rien n’est banni.',wafctl:'Le pare-feu a refusé le lot : rien n’est gardé.',audit:'Le journal ne répond pas : rien n’est gardé.',journal:'Le journal est illisible.',actord:'Le moteur ne répond pas.',
-  inconnu:'Geste déjà levé, échu ou inconnu.',processus:'Service non désigné pour ce geste.',incoherent:'Résultat incertain : vérifie les bans du WAF.'};
+function BAN_MOTIFS(){return {privee:T("motif.privee","plage non publique"),forme:T("motif.forme","adresse illisible"),liste_blanche:T("motif.liste_blanche","liste blanche"),sade:T("motif.sade","liste blanche SADE"),pair:T("motif.pair","pair du maillage"),session:T("motif.session","session ouverte"),
+  robot:T("motif.robot","robot vérifié"),robot_inconnu:T("motif.robot_inconnu","robot non vérifiable (DNS)"),protegee:T("motif.protegee","plage protégée"),box:T("motif.box","adresse de la box"),lan:T("motif.lan","réseau local"),invalide:T("motif.invalide","adresse refusée")};}
+function BAN_ERREURS(){return {apercu_perime:T("err.apercu_perime","L’aperçu a expiré : revois la liste."),plafond:T("err.plafond","Dix gestes par heure au plus."),vide:T("err.vide","Plus aucune adresse à bannir."),protegee_inconnue:T("err.protegee_inconnue","Une protection ne peut pas être vérifiée : rien n’est banni."),
+  etat:T("err.etat","Le pare-feu ne répond pas : rien n’est banni."),wafctl:T("err.wafctl","Le pare-feu a refusé le lot : rien n’est gardé."),audit:T("err.audit","Le journal ne répond pas : rien n’est gardé."),journal:T("err.journal","Le journal est illisible."),actord:T("err.actord","Le moteur ne répond pas."),
+  inconnu:T("err.inconnu","Geste déjà levé, échu ou inconnu."),processus:T("err.processus","Service non désigné pour ce geste."),incoherent:T("err.incoherent","Résultat incertain : vérifie les bans du WAF.")};}
 function banAppel(u,corps){
   var hd={'Accept':'application/json'},t=jeton(),o={headers:hd,credentials:'same-origin',cache:'no-store'};if(t)hd.Authorization='Bearer '+t;
   if(corps!==undefined){o.method='POST';hd['Content-Type']='application/json';o.body=JSON.stringify(corps);}
   return fetch('/api/v1/waf/acteurs/'+u,o).then(function(r){return r.json().catch(function(){return null;}).then(function(j){
     if(r.ok&&j)return j;
-    var m=j&&j.detail&&j.detail.motif;
-    throw new Error(r.status===401||r.status===403?'Session d’administrateur requise.':Object.prototype.hasOwnProperty.call(BAN_ERREURS,m)?BAN_ERREURS[m]:'Réponse inattendue ('+r.status+').');});});
+    var m=j&&j.detail&&j.detail.motif,E=BAN_ERREURS();
+    throw new Error(r.status===401||r.status===403?T("err.session","Session d’administrateur requise."):Object.prototype.hasOwnProperty.call(E,m)?E[m]:T("err.inattendue","Réponse inattendue ({s}).",{s:r.status}));});});
 }
 function banEtat(id,force){
   var b=BAN[id]=BAN[id]||{};if(DEMO||b.lit||!force&&Date.now()-(b.le||0)<55000)return;
@@ -882,30 +891,30 @@ function bannissable(id){var b=BAN[id],x=b&&b.apercu;return !!x&&x.expire*1000>D
 function blocBan(a){
   var id=a.id,b=BAN[id]=BAN[id]||{},e=b.etat,s=h('section','blo ban'),u=encodeURIComponent(id),x=bannissable(id)?b.apercu:null;
   function bouton(cle,cls,txt,fn){var t=h('button','btn '+cls,txt);t.type='button';t.disabled=!!b.occupe;t.setAttribute('data-cle','ban:'+cle);t.addEventListener('click',fn);return t;}
-  add(s,h('h3',null,'⛔ Blocage'));
-  if(DEMO){add(s,h('p',null,'Démonstration : aucun geste possible.'));return s;}
-  add(s,h('p',null,e?(e.vues_48h?'Bloqué maintenant : '+nb(e.bannies)+' sur '+pl(e.vues_48h,'adresse vue','adresses vues')+' en 48 h'+(e.partiel?' (mille derniers événements)':'')+'.':'Aucune adresse vue depuis 48 h.'):
-    b.lit||!b.le?'Lecture…':'— blocage non lu.'));
-  if(e&&e.vues_48h){var pi=h('span','piste'),i=h('i');i.style.width=100*e.bannies/e.vues_48h+'%';add(pi,i);pi.title='Part bloquée maintenant';add(s,pi);}
+  add(s,h('h3',null,'⛔ '+T("ban.titre","Blocage")));
+  if(DEMO){add(s,h('p',null,T("ban.demo","Démonstration : aucun geste possible.")));return s;}
+  add(s,h('p',null,e?(e.vues_48h?T("ban.bloque","Bloqué maintenant : {b} sur {v} en 48 h",{b:nb(e.bannies),v:pl(e.vues_48h,T("u.adresse_vue","adresse vue"),T("u.adresses_vues","adresses vues"))})+(e.partiel?T("ban.partiel"," (mille derniers événements)"):'')+'.':T("ban.aucune_vue","Aucune adresse vue depuis 48 h.")):
+    b.lit||!b.le?T("ban.lecture","Lecture…"):T("ban.non_lu","— blocage non lu.")));
+  if(e&&e.vues_48h){var pi=h('span','piste'),i=h('i');i.style.width=100*e.bannies/e.vues_48h+'%';add(pi,i);pi.title=T("ban.part","Part bloquée maintenant");add(s,pi);}
   if(x){
-    var par={};x.epargnees.forEach(function(z){par[z.motif]=(par[z.motif]||0)+1;});
+    var par={},BM=BAN_MOTIFS(),A1=T("u.adresse","adresse"),AN=T("u.adresses","adresses");x.epargnees.forEach(function(z){par[z.motif]=(par[z.motif]||0)+1;});
     var l=h('div','banl');
-    add(l,h('p',null,x.a_bannir.length?'À bannir 24 h : '+pl(x.a_bannir.length,'adresse','adresses')+(x.reste?', puis '+nb(x.reste)+' au geste suivant':'')+'.':'Rien à bannir.'),
-      h('p',null,'Déjà bannies : '+nb(x.deja_bannies)+'. Épargnées : '+(x.epargnees.length?Object.keys(par).map(function(m){return nb(par[m])+' '+(Object.prototype.hasOwnProperty.call(BAN_MOTIFS,m)?BAN_MOTIFS[m]:m);}).join(', '):'aucune')+'.'));
-    if(x.a_bannir.length)add(l,pli('ban:liste','Adresses',pl(x.a_bannir.length,'adresse','adresses'),x.a_bannir.map(function(z){return h('span','chip',z.ip,'vue le '+jourHeure(z.vu));})));
+    add(l,h('p',null,x.a_bannir.length?T("ban.a_bannir","À bannir 24 h : {a}",{a:pl(x.a_bannir.length,A1,AN)})+(x.reste?T("ban.reste",", puis {n} au geste suivant",{n:nb(x.reste)}):'')+'.':T("ban.rien","Rien à bannir.")),
+      h('p',null,T("ban.deja","Déjà bannies : {d}. Épargnées : {e}.",{d:nb(x.deja_bannies),e:x.epargnees.length?Object.keys(par).map(function(m){return nb(par[m])+' '+(Object.prototype.hasOwnProperty.call(BM,m)?BM[m]:m);}).join(', '):T("ban.aucune","aucune")})));
+    if(x.a_bannir.length)add(l,pli('ban:liste',T("gr.adresses","Adresses"),pl(x.a_bannir.length,A1,AN),x.a_bannir.map(function(z){return h('span','chip',z.ip,T("ban.vue_le","vue le {j}",{j:jourHeure(z.vu)}));})));
     add(s,l);var g=h('div','bang');
-    if(x.a_bannir.length)add(g,bouton('oui','rouge',b.occupe?'…':'Bannir '+(x.a_bannir.length>1?'ces '+nb(x.a_bannir.length)+' adresses':'cette adresse')+' 24 h',function(){
-      if(!bannissable(id)){b.apercu=null;b.err=BAN_ERREURS.apercu_perime;rendProfile();return;}
-      banGeste(id,u+'/bannir',{apercu:x.apercu},function(b,r){b.apercu=null;b.msg=pl(r.posees,'adresse bannie','adresses bannies')+' jusqu’au '+jourHeure(r.fin)+(r.refusees.length?' ; '+nb(r.refusees.length)+' refusées par la garde':'')+'.';banEtat(id,true);});}));
-    add(s,add(g,bouton('non','','Annuler',function(){b.apercu=null;rendProfile();})));
-  }else add(s,add(h('div','bang'),bouton('voir','',b.occupe?'Vérification…':'Voir ce qui serait banni',function(){
+    if(x.a_bannir.length)add(g,bouton('oui','rouge',b.occupe?'…':x.a_bannir.length>1?T("ban.bannir_n","Bannir ces {n} adresses 24 h",{n:nb(x.a_bannir.length)}):T("ban.bannir_1","Bannir cette adresse 24 h"),function(){
+      if(!bannissable(id)){b.apercu=null;b.err=BAN_ERREURS().apercu_perime;rendProfile();return;}
+      banGeste(id,u+'/bannir',{apercu:x.apercu},function(b,r){b.apercu=null;b.msg=pl(r.posees,T("u.adresse_bannie","adresse bannie"),T("u.adresses_bannies","adresses bannies"))+T("ban.jusqu"," jusqu’au {j}",{j:jourHeure(r.fin)})+(r.refusees.length?T("ban.refusees"," ; {n} refusées par la garde",{n:nb(r.refusees.length)}):'')+'.';banEtat(id,true);});}));
+    add(s,add(g,bouton('non','',T("ban.annuler","Annuler"),function(){b.apercu=null;rendProfile();})));
+  }else add(s,add(h('div','bang'),bouton('voir','',b.occupe?T("ban.verification","Vérification…"):T("ban.voir","Voir ce qui serait banni"),function(){
     banGeste(id,u+'/apercu',undefined,function(b,r){b.apercu=r;setTimeout(function(){if(CUR===id)rendProfile();},Math.max(0,r.expire*1000-Date.now())+500);});})));
-  function geste(z){var c=h('div','bang');return add(c,h('span',null,pl(z.nombre,'adresse bannie','adresses bannies')+(z.par?' par '+z.par:'')+' jusqu’au '+jourHeure(z.fin)+(z.incertain?' (pose interrompue, à lever)':'')),
-      bouton('lever:'+z.id,'','Lever ce ban',function(){banGeste(id,'gestes/'+z.id+'/lever',{},function(b,r){b.msg=pl(r.levees,'adresse levée','adresses levées')+(r.gardees?' ; '+nb(r.gardees)+' gardées (ban d’un autre, ou fin différente)':'')+'.';banEtat(id,true);});}));}
+  function geste(z){var c=h('div','bang');return add(c,h('span',null,pl(z.nombre,T("u.adresse_bannie","adresse bannie"),T("u.adresses_bannies","adresses bannies"))+(z.par?T("ban.par"," par {p}",{p:z.par}):'')+T("ban.jusqu"," jusqu’au {j}",{j:jourHeure(z.fin)})+(z.incertain?T("ban.incertain"," (pose interrompue, à lever)"):'')),
+      bouton('lever:'+z.id,'',T("ban.lever","Lever ce ban"),function(){banGeste(id,'gestes/'+z.id+'/lever',{},function(b,r){b.msg=pl(r.levees,T("u.adresse_levee","adresse levée"),T("u.adresses_levees","adresses levées"))+(r.gardees?T("ban.gardees"," ; {n} gardées (ban d’un autre, ou fin différente)",{n:nb(r.gardees)}):'')+'.';banEtat(id,true);});}));}
   // Le moteur renumérote ses acteurs à chaque relance : un geste est rattaché à la fiche par ses adresses, les autres restent levables à part.
   var gs=e&&e.gestes||[],autres=gs.filter(function(z){return !z.ici;});
   gs.forEach(function(z){if(z.ici)add(s,geste(z));});
-  if(autres.length)add(s,pli('ban:autres','Autres gestes en cours',pl(autres.length,'geste','gestes'),autres.map(geste)));
+  if(autres.length)add(s,pli('ban:autres',T("ban.autres","Autres gestes en cours"),pl(autres.length,T("u.geste","geste"),T("u.gestes","gestes")),autres.map(geste)));
   var m=h('p',b.err?'err':'ok',b.err||b.msg||'');m.setAttribute('role','status');add(s,m);
   banEtat(id);
   return s;
@@ -1020,8 +1029,9 @@ function demoPopulations(){
 }
 // Une liste gardée parce que sa relecture a échoué est datée, jamais présentée comme fraîche.
 var VIEUX={};   // nom → {echec, le} : dernier succès de chaque liste
-function maj(){var m=$('maj'),t='—',hh=function(x){return new Date(x).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});};
-  try{t='relevé à '+hh(Date.now());Object.keys(VIEUX).forEach(function(k){if(VIEUX[k].echec&&VIEUX[k].le)t+=' · '+k+' de '+hh(VIEUX[k].le);});}catch(e){t='—';}
+function maj(){var m=$('maj'),t='—',hh=function(x){return new Date(x).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});};
+  var nomListe=function(k){return k==='campagnes'?T("maj.campagnes","campagnes"):k==='liste des acteurs'?T("maj.acteurs","liste des acteurs"):k;};
+  try{t=T("maj.releve","relevé à {h}",{h:hh(Date.now())});Object.keys(VIEUX).forEach(function(k){if(VIEUX[k].echec&&VIEUX[k].le)t+=T("maj.vieux"," · {k} de {h}",{k:nomListe(k),h:hh(VIEUX[k].le)});});}catch(e){t='—';}
   m.textContent=t;m.style.color=Object.keys(VIEUX).some(function(k){return VIEUX[k].echec;})?'var(--orange)':'';}
 function rend(s,acts,camps){
   STATS=s;CAMPS=camps||[];ACTS=acts||[];
@@ -1053,8 +1063,8 @@ function tick(){
     $('moteur').hidden=ok||SESSION_REFUSEE;
     if(!ok){
       ACTS=[];CAMPS=[];STATS=null;LOT=LOTC=null;ACTIV={};DET={};ACTS_LE=CAMPS_LE=ACTIV_LE=LOTC_LE=0;VIEUX={};vide($('kpis'));rendTuiles();carteMonde();rendEven();rendBarre();
-      var e=$('etat');e.className=SESSION_REFUSEE?'actif neutre':'actif hors';e.textContent=SESSION_REFUSEE?'SESSION REQUISE':'MOTEUR INJOIGNABLE';
-      vide($('list'));add($('list'),h('div','vide',SESSION_REFUSEE?'Aucune mesure : session requise.':'Moteur Actor Intelligence en démarrage ou injoignable — il reconstruit son graphe après une mise à jour (jusqu’à quelques minutes) ; nouvel essai automatique.'));
+      var e=$('etat');e.className=SESSION_REFUSEE?'actif neutre':'actif hors';e.textContent=SESSION_REFUSEE?T("etat.session","SESSION REQUISE"):T("etat.injoignable","MOTEUR INJOIGNABLE");
+      vide($('list'));add($('list'),h('div','vide',SESSION_REFUSEE?T("session","Aucune mesure : session requise."):T("moteur","Moteur Actor Intelligence en démarrage ou injoignable — il reconstruit son graphe après une mise à jour (jusqu’à quelques minutes) ; nouvel essai automatique.")));
       vide($('profile'));add($('profile'),h('div','vide','—'));maj();annoncer();return;
     }
     rend(r[0],r[1],r[2]);
@@ -1072,10 +1082,14 @@ if(window.ResizeObserver)new ResizeObserver(annoncer).observe(document.body);
 $('rafraichir').addEventListener('click',function(){ACTS_LE=CAMPS_LE=APERCU_LE=ACTIV_LE=LOTC_LE=0;tick();});
 $('retour').addEventListener('click',montreListe);
 if(DEMO){$('demo').hidden=false;$('geoNote').textContent='';}
-rendFlow();tick();
-if(!DEMO&&!EMB&&window.SbxRapport)window.SbxRapport.monter(document,$('rapport'),{genre:'acteur',jget:function(u){return jget(u,true);},jeton:jeton});   // #4006
-else if($('rapport'))$('rapport').textContent=DEMO?'Rapports : données réelles seulement.':'';
-setInterval(function(){if(!document.hidden&&!DEMO)tick();},15000);
+// Catalogue de la langue active chargé avant le premier rendu (#4343) ; sans i18n.js, ou en échec, la page démarre en français.
+function demarrer(){
+  rendFlow();tick();
+  if(!DEMO&&!EMB&&window.SbxRapport)window.SbxRapport.monter(document,$('rapport'),{genre:'acteur',jget:function(u){return jget(u,true);},jeton:jeton});   // #4006
+  else if($('rapport'))$('rapport').textContent=DEMO?T("rapport.demo","Rapports : données réelles seulement."):'';
+  setInterval(function(){if(!document.hidden&&!DEMO)tick();},15000);
+}
+if(window.sbxI18n&&window.sbxI18n.charger)window.sbxI18n.charger("actor").then(demarrer,demarrer);else demarrer();
 </script>
 </body>
 </html>

@@ -1,0 +1,11 @@
+{
+  "tuile.total.s": "in the catalogue",
+  "grp.raz": "✕ whole catalogue",
+  "grp.note": "A feature groups several modules. The “installed / total” count is recomputed here from the actual state of the catalogue.",
+  "mesh.titre": "Mesh catalogue",
+  "tuile.total.t": "Modules in this box’s catalogue (installed or not).",
+  "tuile.inst.t": "Catalogue modules whose package is installed (dpkg).",
+  "fed.chercher.ph": "Search an object (name, description, licence)…",
+  "cat.indispo": "Catalogue unavailable.",
+  "mod.n": "{n} in the catalogue"
+}

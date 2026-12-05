@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Forge Streamlit</title>
+    <title data-i18n="titre">SecuBox — Forge Streamlit</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -73,34 +74,34 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 20v-4h10v4M9 16v-3a3 3 0 0 1 6 0v3"/><path d="M12 4v6M9 7h6"/></svg>
-                <div><h1>Forge Streamlit</h1><small>Créer et piloter des applications Streamlit</small></div>
+                <div><h1 data-i18n="entete">Forge Streamlit</h1><small data-i18n="sous_titre">Créer et piloter des applications Streamlit</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre d’applications présentes dans le dossier des applis de la forge (/status)."><span class="l">Applis</span><span class="v" id="tApps">—</span><span class="s">dans la forge</span></div>
-            <div class="tuile ok" title="Applis dont le port répond maintenant. Zéro est possible : une appli créée n’est pas démarrée d’office."><span class="l">En marche</span><span class="v" id="tMarche">—</span><span class="s">port à l’écoute</span></div>
-            <div class="tuile vi" title="Modèles disponibles pour créer une appli (/templates). Le modèle « basic » reste proposé même si la liste est vide."><span class="l">Modèles</span><span class="v" id="tModeles">—</span><span class="s">dossiers de modèles</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" title="Nombre d’applications présentes dans le dossier des applis de la forge (/status)." data-i18n-attr="title:tuile.apps.t"><span class="l" data-i18n="tuile.apps">Applis</span><span class="v" id="tApps">—</span><span class="s" data-i18n="tuile.apps.s">dans la forge</span></div>
+            <div class="tuile ok" title="Applis dont le port répond maintenant. Zéro est possible : une appli créée n’est pas démarrée d’office." data-i18n-attr="title:tuile.marche.t"><span class="l" data-i18n="en_marche">En marche</span><span class="v" id="tMarche">—</span><span class="s" data-i18n="tuile.marche.s">port à l’écoute</span></div>
+            <div class="tuile vi" title="Modèles disponibles pour créer une appli (/templates). Le modèle « basic » reste proposé même si la liste est vide." data-i18n-attr="title:tuile.modeles.t"><span class="l" data-i18n="tuile.modeles">Modèles</span><span class="v" id="tModeles">—</span><span class="s" data-i18n="tuile.modeles.s">dossiers de modèles</span></div>
         </section>
 
-        <div class="pan"><h3>Créer une appli <i>POST /app</i></h3>
+        <div class="pan"><h3><span data-i18n="creer.titre">Créer une appli</span> <i>POST /app</i></h3>
             <form class="saisie" id="fCree">
-                <label>Nom de l’appli<input id="nom" placeholder="mon-appli" autocomplete="off" required></label>
-                <label>Modèle<select id="modele"><option value="basic">Basic</option></select></label>
-                <div><button class="btn prim" id="btnCree" type="submit">Créer l’appli</button></div>
+                <label><span data-i18n="nom_appli">Nom de l’appli</span><input id="nom" placeholder="mon-appli" autocomplete="off" required></label>
+                <label><span data-i18n="modele">Modèle</span><select id="modele"><option value="basic">Basic</option></select></label>
+                <div><button class="btn prim" id="btnCree" type="submit" data-i18n="creer.bouton">Créer l’appli</button></div>
             </form>
             <div id="rCree" class="retour" hidden></div>
         </div>
 
-        <div class="pan"><h3>Applications <i id="nCount"></i></h3>
+        <div class="pan"><h3><span data-i18n="applis.titre">Applications</span> <i id="nCount"></i></h3>
             <div id="rParc" class="retour" hidden></div>
-            <div class="parc" id="parc"><div class="vide">Chargement…</div></div>
-            <p class="note">« Ouvrir » ouvre le port de l’appli sur cet hôte, comme l’ancienne page.</p>
+            <div class="parc" id="parc"><div class="vide" data-i18n="chargement">Chargement…</div></div>
+            <p class="note" data-i18n="applis.note">« Ouvrir » ouvre le port de l’appli sur cet hôte, comme l’ancienne page.</p>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -113,6 +114,8 @@
         if (!EMBED && !DEMO) { const s = document.createElement('script'); s.src = '/shared/sidebar.js'; document.body.appendChild(s); }
 
         const API = '/api/v1/streamforge';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
@@ -134,7 +137,7 @@
 
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        const inerte = () => toast('Démonstration : action inerte.');
+        const inerte = () => toast(T("demo.inerte", "Démonstration : action inerte."));
 
         // Mêmes en-têtes que l'ancienne page : Content-Type JSON + Bearer sbx_token.
         async function api(path, opts = {}) {
@@ -149,7 +152,7 @@
             } catch (e) { ECHECS++; return { erreur: 0 }; }
         }
         const ko = d => !d || d.erreur !== undefined;
-        const motif = r => r.detail || (r.erreur ? 'HTTP ' + r.erreur : 'serveur injoignable');
+        const motif = r => r.detail || (r.erreur ? 'HTTP ' + r.erreur : T("injoignable", "serveur injoignable"));
 
         async function chargerStatut() { const d = await api('/status'); STATUT = ko(d) ? null : d; }
         async function chargerModeles() {
@@ -166,39 +169,39 @@
         function rendre() {
             $('demo').hidden = !DEMO; $('session').hidden = SESSION_OK;
             const tous = !DEMO && APPELS > 0 && ECHECS >= APPELS && REFUS === 0;
-            $('erreur').hidden = !tous; if (tous) $('erreur').textContent = 'Impossible de lire le service StreamForge (arrêté ou injoignable).';
+            $('erreur').hidden = !tous; if (tous) $('erreur').textContent = T("erreur.service", "Impossible de lire le service StreamForge (arrêté ou injoignable).");
             // Mesure absente = « — » (l'ancienne page affichait 0).
             $('tApps').textContent = STATUT ? nb(STATUT.app_count) : '—';
             $('tMarche').textContent = STATUT ? nb(STATUT.running_count) : '—';
             $('tModeles').textContent = MODELES ? MODELES.length : '—';
             const e = $('etat');
-            if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = 'SESSION REQUISE'; }
-            else if (!STATUT && !APPS) { e.className = CHARGE ? 'actif hors' : 'actif neutre'; e.textContent = CHARGE ? 'HORS LIGNE' : 'Chargement…'; }
-            else if (STATUT && Number(STATUT.running_count) === 0) { e.className = 'actif veille'; e.textContent = 'AUCUNE APPLI EN MARCHE'; }
-            else { e.className = 'actif'; e.textContent = 'EN SERVICE'; }
+            if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!STATUT && !APPS) { e.className = CHARGE ? 'actif hors' : 'actif neutre'; e.textContent = CHARGE ? T("etat.hors", "HORS LIGNE") : T("chargement", "Chargement…"); }
+            else if (STATUT && Number(STATUT.running_count) === 0) { e.className = 'actif veille'; e.textContent = T("etat.aucune", "AUCUNE APPLI EN MARCHE"); }
+            else { e.className = 'actif'; e.textContent = T("etat.service", "EN SERVICE"); }
             rendreParc();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         const bouton = (txt, cls, fn) => { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; };
         function rendreParc() {
             const z = $('parc'); z.replaceChildren();
-            $('nCount').textContent = APPS && APPS.length ? APPS.length + ' appli' + (APPS.length > 1 ? 's' : '') : '';
+            $('nCount').textContent = APPS && APPS.length ? (APPS.length > 1 ? T("n.applis", "{n} applis", { n: APPS.length }) : T("n.appli", "{n} appli", { n: APPS.length })) : '';
             if (!APPS) { z.appendChild(el('div', 'vide', '—')); return; }
-            if (!APPS.length) { z.appendChild(el('div', 'vide', 'Aucune appli pour l’instant. Créez-en une ci-dessus.')); return; }
+            if (!APPS.length) { z.appendChild(el('div', 'vide', T("applis.aucune", "Aucune appli pour l’instant. Créez-en une ci-dessus."))); return; }
             APPS.forEach(a => {
                 const c = el('div', 'carte'), h = el('h4', '', tiret(a.name) + ' ');
-                h.appendChild(el('span', 'pill ' + (a.status === 'running' ? 'ok' : ''), a.status === 'running' ? 'En marche' : a.status === 'stopped' ? 'Arrêtée' : tiret(a.status)));
+                h.appendChild(el('span', 'pill ' + (a.status === 'running' ? 'ok' : ''), a.status === 'running' ? T("en_marche", "En marche") : a.status === 'stopped' ? T("arretee.pill", "Arrêtée") : tiret(a.status)));
                 c.appendChild(h);
-                c.appendChild(el('div', 'meta', 'Port : ' + (a.port ? a.port : '—') + ' | ' + tiret(a.entrypoint)));
+                c.appendChild(el('div', 'meta', T("meta.port", "Port : {p}", { p: a.port ? a.port : '—' }) + ' | ' + tiret(a.entrypoint)));
                 const act = el('div', 'actions');
                 if (SUPPR === a.name) {
-                    act.append(el('span', 'note', 'Supprimer « ' + a.name + ' » et ses fichiers ?'), bouton('Confirmer', 'danger', () => supprimer(a.name)), bouton('Annuler', '', () => { SUPPR = null; rendreParc(); }));
+                    act.append(el('span', 'note', T("confirm.supprimer", "Supprimer « {nom} » et ses fichiers ?", { nom: a.name })), bouton(T("confirmer", "Confirmer"), 'danger', () => supprimer(a.name)), bouton(T("annuler", "Annuler"), '', () => { SUPPR = null; rendreParc(); }));
                 } else {
-                    act.appendChild(a.status === 'running' ? bouton('Arrêter', 'danger', () => arreter(a.name)) : bouton('Démarrer', 'ok', () => demarrer(a.name)));
-                    act.appendChild(bouton('Ouvrir', '', () => ouvrir(a.port)));
-                    act.appendChild(bouton('Supprimer', 'danger', () => { SUPPR = a.name; rendreParc(); }));
+                    act.appendChild(a.status === 'running' ? bouton(T("arreter", "Arrêter"), 'danger', () => arreter(a.name)) : bouton(T("demarrer", "Démarrer"), 'ok', () => demarrer(a.name)));
+                    act.appendChild(bouton(T("ouvrir", "Ouvrir"), '', () => ouvrir(a.port)));
+                    act.appendChild(bouton(T("supprimer", "Supprimer"), 'danger', () => { SUPPR = a.name; rendreParc(); }));
                 }
                 c.appendChild(act); z.appendChild(c);
             });
@@ -208,36 +211,36 @@
         $('fCree').addEventListener('submit', async ev => {
             ev.preventDefault();
             const name = $('nom').value.trim(), template = $('modele').value;
-            if (!name) { retour('rCree', false, 'Le nom est requis.'); return; }
-            if (DEMO) { retour('rCree', true, 'Démonstration : action inerte.'); return; }
+            if (!name) { retour('rCree', false, T("nom.requis", "Le nom est requis.")); return; }
+            if (DEMO) { retour('rCree', true, T("demo.inerte", "Démonstration : action inerte.")); return; }
             const b = $('btnCree'); b.disabled = true;
             const r = await api('/app', { method: 'POST', body: JSON.stringify({ name, template }) });
             b.disabled = false;
-            if (r.success) { retour('rCree', true, 'Appli « ' + name + ' » créée.'); $('nom').value = ''; rafraichir(); }
-            else retour('rCree', false, 'Création impossible : ' + (ko(r) ? motif(r) : JSON.stringify(r)));
+            if (r.success) { retour('rCree', true, T("creee", "Appli « {nom} » créée.", { nom: name })); $('nom').value = ''; rafraichir(); }
+            else retour('rCree', false, T("creation.impossible", "Création impossible : {motif}", { motif: ko(r) ? motif(r) : JSON.stringify(r) }));
         });
         async function demarrer(name) {
             if (DEMO) { inerte(); return; }
             const r = await api('/app/' + encodeURIComponent(name) + '/start', { method: 'POST' });
-            if (ko(r)) retour('rParc', false, 'Démarrage impossible : ' + motif(r)); else retour('rParc', true, 'Démarrage de « ' + name + ' » demandé.');
+            if (ko(r)) retour('rParc', false, T("demarrage.impossible", "Démarrage impossible : {motif}", { motif: motif(r) })); else retour('rParc', true, T("demarrage.demande", "Démarrage de « {nom} » demandé.", { nom: name }));
             setTimeout(rafraichir, 1000);
         }
         async function arreter(name) {
             if (DEMO) { inerte(); return; }
             const r = await api('/app/' + encodeURIComponent(name) + '/stop', { method: 'POST' });
-            if (ko(r)) retour('rParc', false, 'Arrêt impossible : ' + motif(r)); else retour('rParc', true, '« ' + name + ' » arrêtée.');
+            if (ko(r)) retour('rParc', false, T("arret.impossible", "Arrêt impossible : {motif}", { motif: motif(r) })); else retour('rParc', true, T("arretee", "« {nom} » arrêtée.", { nom: name }));
             rafraichir();
         }
         async function supprimer(name) {
             SUPPR = null;
             if (DEMO) { rendreParc(); inerte(); return; }
             const r = await api('/app/' + encodeURIComponent(name), { method: 'DELETE' });
-            if (ko(r)) retour('rParc', false, 'Suppression impossible : ' + motif(r)); else retour('rParc', true, '« ' + name + ' » supprimée.');
+            if (ko(r)) retour('rParc', false, T("suppression.impossible", "Suppression impossible : {motif}", { motif: motif(r) })); else retour('rParc', true, T("supprimee", "« {nom} » supprimée.", { nom: name }));
             rafraichir();
         }
         function ouvrir(port) {
             if (DEMO) { inerte(); return; }
-            if (port) window.open('http://' + location.hostname + ':' + port, '_blank', 'noopener'); else toast('Appli non démarrée : aucun port à ouvrir.');
+            if (port) window.open('http://' + location.hostname + ':' + port, '_blank', 'noopener'); else toast(T("ouvrir.sans_port", "Appli non démarrée : aucun port à ouvrir."));
         }
 
         function rafraichir() {
@@ -252,7 +255,8 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        rafraichir();
+        // Catalogue de la langue active chargé avant le premier rendu (repli français sans i18n.js).
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("streamforge"); rafraichir(); })();
         // Pas d'actualisation onglet masqué, ni pendant une saisie ou une confirmation ouverte, ni en démonstration.
         setInterval(() => { if (document.hidden || DEMO || SUPPR || $('nom').value) return; rafraichir(); }, 30000);
     </script>

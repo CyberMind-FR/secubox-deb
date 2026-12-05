@@ -14,7 +14,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Streamlit</title>
+    <title data-i18n="titre">SecuBox — Streamlit</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -136,92 +137,92 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/><path d="m8 12 2.5-3 2 2 3-4"/></svg>
-                <div><h1>Plateforme Streamlit</h1><small>Applications data-science, en veille par conception</small></div>
+                <div><h1 data-i18n="entete">Plateforme Streamlit</h1><small data-i18n="sous_titre">Applications data-science, en veille par conception</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Parc d’applications">
-            <div class="tuile cy" title="Nombre d’applications de tout le parc, lu dans l’inventaire croisé disque, déclarations et processus (/apps/audit), mis à jour toutes les 30 minutes en tâche de fond."><span class="l">Applis</span><span class="v" id="fTotal">—</span><span class="s">dans l’inventaire</span></div>
-            <div class="tuile ok" id="cEnLigne" title="Applis dont le processus tourne maintenant. Zéro est normal : les applis s’endorment après un temps d’inactivité (#982) et se réveillent à la demande."><span class="l">En ligne</span><span class="v" id="fEnLigne">—</span><span class="s">éveillées maintenant</span></div>
-            <div class="tuile bl" title="Applis arrêtées par la mise en veille automatique. Elles redémarrent au premier accès, ou via « réveiller »."><span class="l">Endormies</span><span class="v" id="fDort">—</span><span class="s">réveil à la demande</span></div>
-            <div class="tuile vi" title="Applis archivées : un choix délibéré, jamais démarrées seules."><span class="l">Archivées</span><span class="v" id="fArch">—</span><span class="s">jamais démarrées seules</span></div>
-            <div class="tuile ok" id="cAnom" title="Applis dont l’inventaire relève un écart : non déclarée, sans point d’entrée, port périmé, chemin en double, etc. Vert tant qu’il n’y en a aucune."><span class="l">Avec anomalie</span><span class="v" id="fAnom">—</span><span class="s">écarts relevés</span></div>
+        <section class="tuiles" aria-label="Parc d’applications" data-i18n-attr="aria-label:aria.parc">
+            <div class="tuile cy" title="Nombre d’applications de tout le parc, lu dans l’inventaire croisé disque, déclarations et processus (/apps/audit), mis à jour toutes les 30 minutes en tâche de fond." data-i18n-attr="title:tuile.total.t"><span class="l" data-i18n="applis">Applis</span><span class="v" id="fTotal">—</span><span class="s" data-i18n="tuile.total.s">dans l’inventaire</span></div>
+            <div class="tuile ok" id="cEnLigne" title="Applis dont le processus tourne maintenant. Zéro est normal : les applis s’endorment après un temps d’inactivité (#982) et se réveillent à la demande." data-i18n-attr="title:tuile.en_ligne.t"><span class="l" data-i18n="pill.en_ligne">En ligne</span><span class="v" id="fEnLigne">—</span><span class="s" data-i18n="tuile.en_ligne.s">éveillées maintenant</span></div>
+            <div class="tuile bl" title="Applis arrêtées par la mise en veille automatique. Elles redémarrent au premier accès, ou via « réveiller »." data-i18n-attr="title:tuile.endormies.t"><span class="l" data-i18n="tuile.endormies">Endormies</span><span class="v" id="fDort">—</span><span class="s" data-i18n="tuile.endormies.s">réveil à la demande</span></div>
+            <div class="tuile vi" title="Applis archivées : un choix délibéré, jamais démarrées seules." data-i18n-attr="title:tuile.archivees.t"><span class="l" data-i18n="tuile.archivees">Archivées</span><span class="v" id="fArch">—</span><span class="s" data-i18n="tuile.archivees.s">jamais démarrées seules</span></div>
+            <div class="tuile ok" id="cAnom" title="Applis dont l’inventaire relève un écart : non déclarée, sans point d’entrée, port périmé, chemin en double, etc. Vert tant qu’il n’y en a aucune." data-i18n-attr="title:tuile.anomalie.t"><span class="l" data-i18n="tuile.anomalie">Avec anomalie</span><span class="v" id="fAnom">—</span><span class="s" data-i18n="tuile.anomalie.s">écarts relevés</span></div>
         </section>
         <p class="note" id="fnote" style="margin:-4px 0 0"></p>
-        <div class="info" id="veilleNote" hidden>Aucune appli en ligne : ce n’est pas une panne. Par conception, les applis s’endorment quand on ne s’en sert pas et se réveillent à la demande (« réveiller et ouvrir » dans la Mosaïque).</div>
+        <div class="info" id="veilleNote" hidden data-i18n="veille.note">Aucune appli en ligne : ce n’est pas une panne. Par conception, les applis s’endorment quand on ne s’en sert pas et se réveillent à la demande (« réveiller et ouvrir » dans la Mosaïque).</div>
 
-        <div class="onglets" role="tablist" aria-label="Sections">
-            <button class="onglet" role="tab" id="t-charge" aria-controls="v-charge" aria-selected="false" tabindex="-1" data-onglet="charge" type="button">📊 Charge</button>
-            <button class="onglet" role="tab" id="t-mosaic" aria-controls="v-mosaic" aria-selected="false" tabindex="-1" data-onglet="mosaic" type="button">🧩 Mosaïque</button>
-            <button class="onglet" role="tab" id="t-etat" aria-controls="v-etat" aria-selected="true" tabindex="0" data-onglet="etat" type="button">État</button>
-            <button class="onglet" role="tab" id="t-acces" aria-controls="v-acces" aria-selected="false" tabindex="-1" data-onglet="acces" type="button">Accès</button>
-            <button class="onglet" role="tab" id="t-applis" aria-controls="v-applis" aria-selected="false" tabindex="-1" data-onglet="applis" type="button">Applis</button>
-            <button class="onglet" role="tab" id="t-instances" aria-controls="v-instances" aria-selected="false" tabindex="-1" data-onglet="instances" type="button">Instances</button>
+        <div class="onglets" role="tablist" aria-label="Sections" data-i18n-attr="aria-label:aria.sections">
+            <button class="onglet" role="tab" id="t-charge" aria-controls="v-charge" aria-selected="false" tabindex="-1" data-onglet="charge" type="button" data-i18n="onglet.charge">📊 Charge</button>
+            <button class="onglet" role="tab" id="t-mosaic" aria-controls="v-mosaic" aria-selected="false" tabindex="-1" data-onglet="mosaic" type="button" data-i18n="onglet.mosaic">🧩 Mosaïque</button>
+            <button class="onglet" role="tab" id="t-etat" aria-controls="v-etat" aria-selected="true" tabindex="0" data-onglet="etat" type="button" data-i18n="onglet.etat">État</button>
+            <button class="onglet" role="tab" id="t-acces" aria-controls="v-acces" aria-selected="false" tabindex="-1" data-onglet="acces" type="button" data-i18n="onglet.acces">Accès</button>
+            <button class="onglet" role="tab" id="t-applis" aria-controls="v-applis" aria-selected="false" tabindex="-1" data-onglet="applis" type="button" data-i18n="applis">Applis</button>
+            <button class="onglet" role="tab" id="t-instances" aria-controls="v-instances" aria-selected="false" tabindex="-1" data-onglet="instances" type="button" data-i18n="onglet.instances">Instances</button>
         </div>
 
         <!-- FICHE D'UNE APPLI (#4053) : ouverte depuis la Mosaïque, les Applis, les Instances -->
         <section class="pan fiche" id="fiche" hidden aria-labelledby="fTitre" tabindex="-1">
-            <div class="ftete"><h2 id="fTitre">—</h2><span id="fEtat"></span><div class="fin"><button class="btn sm" id="fActu" type="button">⟳</button><button class="btn sm" id="fFermer" type="button">✕ Fermer</button></div></div>
+            <div class="ftete"><h2 id="fTitre">—</h2><span id="fEtat"></span><div class="fin"><button class="btn sm" id="fActu" type="button">⟳</button><button class="btn sm" id="fFermer" type="button" data-i18n="fiche.fermer">✕ Fermer</button></div></div>
             <div id="fRetour" class="retour" hidden></div>
-            <div id="fCorps"><div class="vide">Chargement…</div></div>
+            <div id="fCorps"><div class="vide" data-i18n="chargement">Chargement…</div></div>
         </section>
 
         <!-- CHARGE (#4050) -->
         <section class="volet" id="v-charge" role="tabpanel" aria-labelledby="t-charge" hidden>
-            <section class="tuiles q4" aria-label="Ressources consommées par Streamlit">
-                <div class="tuile ok" title="Applis dont l’unité systemd tourne maintenant (cgroup présent)."><span class="l">Éveillées</span><span class="v" id="kEv">—</span><span class="s" id="kEvS">sur — applis</span></div>
-                <div class="tuile cy" title="Somme du CPU des applis éveillées, en % de la box entière (100 % = tous les cœurs). Mini-série : CPU du conteneur, un relevé toutes les 10 s."><span class="l">CPU Streamlit</span><span class="v" id="kCpu">—</span><div class="histo" id="kHisto" aria-hidden="true"></div><span class="s" id="kCpuS">—</span></div>
-                <div class="tuile vi" title="Somme de memory.current des unités éveillées."><span class="l">Mémoire des applis</span><span class="v" id="kMem">—</span><span class="s" id="kMemS">—</span></div>
-                <div class="tuile bl" title="Âge du dernier relevé de cgroup."><span class="l">Relevé</span><span class="v long" id="kAge">—</span><span class="s" id="kAgeS">toutes les 10 s, tant que le panneau est ouvert</span></div>
+            <section class="tuiles q4" aria-label="Ressources consommées par Streamlit" data-i18n-attr="aria-label:aria.charge">
+                <div class="tuile ok" title="Applis dont l’unité systemd tourne maintenant (cgroup présent)." data-i18n-attr="title:tuile.eveillees.t"><span class="l" data-i18n="tuile.eveillees">Éveillées</span><span class="v" id="kEv">—</span><span class="s" id="kEvS">sur — applis</span></div>
+                <div class="tuile cy" title="Somme du CPU des applis éveillées, en % de la box entière (100 % = tous les cœurs). Mini-série : CPU du conteneur, un relevé toutes les 10 s." data-i18n-attr="title:tuile.cpu.t"><span class="l" data-i18n="tuile.cpu">CPU Streamlit</span><span class="v" id="kCpu">—</span><div class="histo" id="kHisto" aria-hidden="true"></div><span class="s" id="kCpuS">—</span></div>
+                <div class="tuile vi" title="Somme de memory.current des unités éveillées." data-i18n-attr="title:tuile.mem.t"><span class="l" data-i18n="tuile.mem">Mémoire des applis</span><span class="v" id="kMem">—</span><span class="s" id="kMemS">—</span></div>
+                <div class="tuile bl" title="Âge du dernier relevé de cgroup." data-i18n-attr="title:tuile.releve.t"><span class="l" data-i18n="tuile.releve">Relevé</span><span class="v long" id="kAge">—</span><span class="s" id="kAgeS" data-i18n="tuile.releve.s">toutes les 10 s, tant que le panneau est ouvert</span></div>
             </section>
-            <div class="pan"><h3>Applis par charge <i>GET /apps/ressources</i></h3>
-                <div class="chg" id="charge"><div class="vide">Chargement…</div></div>
-                <p class="note">Mesures du cgroup de chaque unité <span class="mono">streamlit-app@&lt;nom&gt;</span> : CPU différencié entre deux relevés, mémoire courante. Une appli endormie ne consomme rien : sa ligne est estompée, en bas.</p>
+            <div class="pan"><h3><span data-i18n="charge.titre">Applis par charge</span> <i>GET /apps/ressources</i></h3>
+                <div class="chg" id="charge"><div class="vide" data-i18n="chargement">Chargement…</div></div>
+                <p class="note"><span data-i18n="charge.note1">Mesures du cgroup de chaque unité</span> <span class="mono">streamlit-app@&lt;nom&gt;</span> <span data-i18n="charge.note2">: CPU différencié entre deux relevés, mémoire courante. Une appli endormie ne consomme rien : sa ligne est estompée, en bas.</span></p>
             </div>
         </section>
 
         <!-- MOSAÏQUE -->
         <section class="volet" id="v-mosaic" role="tabpanel" aria-labelledby="t-mosaic" hidden>
             <div class="pan">
-                <div class="barre-mur"><div class="resume" id="resume">Chargement…</div><button class="btn" id="rMur" type="button">⟳ Rafraîchir</button></div>
-                <div class="mur" id="mur"><div class="vide" style="grid-column:1/-1">Chargement du parc d’applis…</div></div>
-                <p class="note">Les tuiles n’ouvrent jamais l’appli en place (elle resterait éveillée) : le lien « ouvrir » mène au domaine publié, jamais à un port brut. Compte à rebours calculé ici, sans appel réseau.</p>
+                <div class="barre-mur"><div class="resume" id="resume" data-i18n="chargement">Chargement…</div><button class="btn" id="rMur" type="button" data-i18n="bouton.rafraichir">⟳ Rafraîchir</button></div>
+                <div class="mur" id="mur"><div class="vide" style="grid-column:1/-1" data-i18n="mur.chargement">Chargement du parc d’applis…</div></div>
+                <p class="note" data-i18n="mur.note">Les tuiles n’ouvrent jamais l’appli en place (elle resterait éveillée) : le lien « ouvrir » mène au domaine publié, jamais à un port brut. Compte à rebours calculé ici, sans appel réseau.</p>
             </div>
         </section>
 
         <!-- ÉTAT -->
         <section class="volet" id="v-etat" role="tabpanel" aria-labelledby="t-etat">
-            <section class="tuiles q4" aria-label="État de la plateforme">
-                <div class="tuile cy" title="Nombre d’applications déployées vu par le service (/status). Peut différer de l’inventaire du parc, qui couvre aussi les applis seulement déclarées."><span class="l">Applis</span><span class="v" id="sApps">—</span><span class="s">déployées</span></div>
-                <div class="tuile ok" title="Applis dont le processus tourne maintenant. Zéro est normal : mise en veille automatique (#982)."><span class="l">Applis en ligne</span><span class="v" id="sEnLigne">—</span><span class="s">éveillées maintenant</span></div>
-                <div class="tuile cy" title="Instances multiples : la même appli lancée sur plusieurs ports."><span class="l">Instances</span><span class="v" id="sInst">—</span><span class="s">configurées</span></div>
-                <div class="tuile cy" id="cConteneur" title="État du conteneur LXC qui héberge Streamlit. Les applis tournent dedans, pas sur l’hôte."><span class="l">Conteneur</span><span class="v long" id="sCont">—</span><span class="s">LXC Streamlit</span></div>
+            <section class="tuiles q4" aria-label="État de la plateforme" data-i18n-attr="aria-label:aria.etat">
+                <div class="tuile cy" title="Nombre d’applications déployées vu par le service (/status). Peut différer de l’inventaire du parc, qui couvre aussi les applis seulement déclarées." data-i18n-attr="title:etat.apps.t"><span class="l" data-i18n="applis">Applis</span><span class="v" id="sApps">—</span><span class="s" data-i18n="etat.apps.s">déployées</span></div>
+                <div class="tuile ok" title="Applis dont le processus tourne maintenant. Zéro est normal : mise en veille automatique (#982)." data-i18n-attr="title:etat.en_ligne.t"><span class="l" data-i18n="etat.en_ligne.l">Applis en ligne</span><span class="v" id="sEnLigne">—</span><span class="s" data-i18n="tuile.en_ligne.s">éveillées maintenant</span></div>
+                <div class="tuile cy" title="Instances multiples : la même appli lancée sur plusieurs ports." data-i18n-attr="title:etat.inst.t"><span class="l" data-i18n="onglet.instances">Instances</span><span class="v" id="sInst">—</span><span class="s" data-i18n="etat.inst.s">configurées</span></div>
+                <div class="tuile cy" id="cConteneur" title="État du conteneur LXC qui héberge Streamlit. Les applis tournent dedans, pas sur l’hôte." data-i18n-attr="title:etat.cont.t"><span class="l" data-i18n="conteneur">Conteneur</span><span class="v long" id="sCont">—</span><span class="s" data-i18n="etat.cont.s">LXC Streamlit</span></div>
             </section>
             <div class="grille">
-                <div class="pan"><h3>Contrôles de santé <i>GET /health</i></h3><div id="sante"><div class="vide">—</div></div></div>
-                <div class="pan"><h3>Composants <i>GET /components</i></h3><div id="composants"><div class="vide">—</div></div></div>
+                <div class="pan"><h3><span data-i18n="sante.titre">Contrôles de santé</span> <i>GET /health</i></h3><div id="sante"><div class="vide">—</div></div></div>
+                <div class="pan"><h3><span data-i18n="composants.titre">Composants</span> <i>GET /components</i></h3><div id="composants"><div class="vide">—</div></div></div>
             </div>
-            <div class="pan"><h3>Conteneur <i>POST /container/…</i></h3>
+            <div class="pan"><h3><span data-i18n="conteneur">Conteneur</span> <i>POST /container/…</i></h3>
                 <div class="bout" style="margin-top:0">
-                    <button class="btn ok" id="cStart" type="button">Démarrer</button>
-                    <button class="btn danger" id="cStop" type="button">Arrêter</button>
-                    <button class="btn" id="cInstall" type="button">Installer</button>
-                    <span id="cConf" hidden><span class="note" style="margin:0 6px 0 0">Installer le conteneur Streamlit ? Plusieurs minutes.</span><button class="btn sm danger" id="cOui" type="button">Confirmer</button> <button class="btn sm" id="cNon" type="button">Annuler</button></span>
+                    <button class="btn ok" id="cStart" type="button" data-i18n="demarrer">Démarrer</button>
+                    <button class="btn danger" id="cStop" type="button" data-i18n="arreter">Arrêter</button>
+                    <button class="btn" id="cInstall" type="button" data-i18n="installer">Installer</button>
+                    <span id="cConf" hidden><span class="note" style="margin:0 6px 0 0" data-i18n="cont.confirm">Installer le conteneur Streamlit ? Plusieurs minutes.</span><button class="btn sm danger" id="cOui" type="button" data-i18n="confirmer">Confirmer</button> <button class="btn sm" id="cNon" type="button" data-i18n="annuler">Annuler</button></span>
                 </div>
                 <div id="rConteneur" class="retour" hidden></div>
-                <p class="note">Réservé à l’administrateur. Arrêter le conteneur arrête toutes les applis.</p>
+                <p class="note" data-i18n="cont.note">Réservé à l’administrateur. Arrêter le conteneur arrête toutes les applis.</p>
             </div>
         </section>
 
         <!-- ACCÈS -->
         <section class="volet" id="v-acces" role="tabpanel" aria-labelledby="t-acces" hidden>
-            <div class="pan"><h3>Applications en ligne <i>GET /access</i></h3>
-                <p class="note" style="margin:0 0 6px">Seul un domaine publié est un lien valable : les applis écoutent dans le conteneur, derrière un pare-feu en refus par défaut.</p>
+            <div class="pan"><h3><span data-i18n="acces.titre">Applications en ligne</span> <i>GET /access</i></h3>
+                <p class="note" style="margin:0 0 6px" data-i18n="acces.note">Seul un domaine publié est un lien valable : les applis écoutent dans le conteneur, derrière un pare-feu en refus par défaut.</p>
                 <div id="acces"><div class="vide">—</div></div>
             </div>
         </section>
@@ -229,47 +230,47 @@
         <!-- APPLIS -->
         <section class="volet" id="v-applis" role="tabpanel" aria-labelledby="t-applis" hidden>
             <div class="grille">
-                <div class="pan"><h3>Déployer une appli <i>POST /deploy</i></h3>
+                <div class="pan"><h3><span data-i18n="deploy.titre">Déployer une appli</span> <i>POST /deploy</i></h3>
                     <form class="saisie" id="fDeploy" onsubmit="return false">
-                        <label>Nom de l’appli<input id="dNom" placeholder="mon-appli" autocomplete="off"></label>
-                        <label>Port<input id="dPort" type="number" min="1024" max="65535" placeholder="auto"></label>
-                        <label>Nom public<input id="dPublic" placeholder="facultatif" autocomplete="off" spellcheck="false"></label>
+                        <label><span data-i18n="nom_appli">Nom de l’appli</span><input id="dNom" placeholder="mon-appli" autocomplete="off"></label>
+                        <label><span data-i18n="fiche.port">Port</span><input id="dPort" type="number" min="1024" max="65535" placeholder="auto"></label>
+                        <label><span data-i18n="nom_public">Nom public</span><input id="dPublic" placeholder="facultatif" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:facultatif"></label>
                     </form>
-                    <p class="note">Port vide : un port libre est choisi. Nom public (minuscules, chiffres, tirets) : l’appli est publiée sous <span class="mono" id="dDomaine">nom.domaine</span> — HAProxy, WAF, nginx — et reste démarrée. Vide : publication à la demande (« Publier »).</p>
-                    <div class="depot" id="depot"><button class="btn prim" id="dChoisir" type="button">Choisir un fichier ZIP</button><div class="note">ou déposez-le ici — il doit contenir app.py ou main.py</div></div>
-                    <input type="file" id="dFichier" accept=".zip" aria-label="Fichier ZIP de l’appli">
+                    <p class="note"><span data-i18n="deploy.note1">Port vide : un port libre est choisi. Nom public (minuscules, chiffres, tirets) : l’appli est publiée sous</span> <span class="mono" id="dDomaine">nom.domaine</span> <span data-i18n="deploy.note2">— HAProxy, WAF, nginx — et reste démarrée. Vide : publication à la demande (« Publier »).</span></p>
+                    <div class="depot" id="depot"><button class="btn prim" id="dChoisir" type="button" data-i18n="deploy.choisir">Choisir un fichier ZIP</button><div class="note" data-i18n="deploy.depot">ou déposez-le ici — il doit contenir app.py ou main.py</div></div>
+                    <input type="file" id="dFichier" accept=".zip" aria-label="Fichier ZIP de l’appli" data-i18n-attr="aria-label:deploy.fichier.aria">
                     <div id="rDeploy" class="retour" hidden></div>
                 </div>
-                <div class="pan"><h3>Cloner depuis Gitea <i>POST /gitea/clone/…</i></h3>
+                <div class="pan"><h3><span data-i18n="gitea.titre">Cloner depuis Gitea</span> <i>POST /gitea/clone/…</i></h3>
                     <form class="saisie" id="fGitea">
-                        <label>Nom de l’appli<input id="gNom" placeholder="mon-appli" autocomplete="off"></label>
-                        <label>Dépôt<input id="gDepot" placeholder="http://gitea.local/utilisateur/depot.git" autocomplete="off"></label>
-                        <div class="bout" style="margin:0"><button class="btn prim" type="submit">Cloner</button></div>
+                        <label><span data-i18n="nom_appli">Nom de l’appli</span><input id="gNom" placeholder="mon-appli" autocomplete="off"></label>
+                        <label><span data-i18n="gitea.depot">Dépôt</span><input id="gDepot" placeholder="http://gitea.local/utilisateur/depot.git" autocomplete="off"></label>
+                        <div class="bout" style="margin:0"><button class="btn prim" type="submit" data-i18n="gitea.cloner">Cloner</button></div>
                     </form>
                     <div id="rGitea" class="retour" hidden></div>
                 </div>
             </div>
-            <div class="pan"><h3>Applications <i id="nApps"></i></h3>
+            <div class="pan"><h3><span data-i18n="applis.titre">Applications</span> <i id="nApps"></i></h3>
                 <div id="rApps" class="retour" hidden></div>
-                <div class="defile"><table><thead><tr><th>Nom</th><th>Point d’entrée</th><th>Port</th><th>Nom public</th><th>État</th><th>Actions</th></tr></thead><tbody id="bApps"></tbody></table></div>
-                <p class="note">Une appli publiée passe par HAProxy, le WAF puis nginx ; elle reste démarrée tant qu’elle est publiée. Renommer pose le nouveau nom et retire l’ancien ; chaque changement est journalisé.</p>
+                <div class="defile"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="fiche.entree">Point d’entrée</th><th data-i18n="fiche.port">Port</th><th data-i18n="nom_public">Nom public</th><th data-i18n="onglet.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bApps"></tbody></table></div>
+                <p class="note" data-i18n="applis.note">Une appli publiée passe par HAProxy, le WAF puis nginx ; elle reste démarrée tant qu’elle est publiée. Renommer pose le nouveau nom et retire l’ancien ; chaque changement est journalisé.</p>
             </div>
         </section>
 
         <!-- INSTANCES -->
         <section class="volet" id="v-instances" role="tabpanel" aria-labelledby="t-instances" hidden>
-            <div class="pan"><h3>Nouvelle instance <i>POST /app/…/publish</i></h3>
+            <div class="pan"><h3><span data-i18n="inst.nouvelle">Nouvelle instance</span> <i>POST /app/…/publish</i></h3>
                 <form class="saisie" id="fInst">
-                    <label>Appli<select id="iApp" aria-label="Appli à publier"><option value="">—</option></select></label>
-                    <label>Nom public<input id="iNom" placeholder="mon-appli" autocomplete="off" spellcheck="false" maxlength="63"></label>
-                    <div class="bout" style="margin:0"><button class="btn prim" type="submit">Créer l’instance</button></div>
+                    <label><span data-i18n="charge.col.appli">Appli</span><select id="iApp" aria-label="Appli à publier" data-i18n-attr="aria-label:inst.app.aria"><option value="">—</option></select></label>
+                    <label><span data-i18n="nom_public">Nom public</span><input id="iNom" placeholder="mon-appli" autocomplete="off" spellcheck="false" maxlength="63"></label>
+                    <div class="bout" style="margin:0"><button class="btn prim" type="submit" data-i18n="inst.creer">Créer l’instance</button></div>
                 </form>
-                <p class="note">Une instance est une publication : <span class="mono" id="iDomaine">nom.domaine</span> → HAProxy → WAF → nginx → l’appli dans le conteneur. Nom vide : dérivé du nom de l’appli.</p>
+                <p class="note"><span data-i18n="inst.note1">Une instance est une publication :</span> <span class="mono" id="iDomaine">nom.domaine</span> <span data-i18n="inst.note2">→ HAProxy → WAF → nginx → l’appli dans le conteneur. Nom vide : dérivé du nom de l’appli.</span></p>
             </div>
-            <div class="pan"><h3>Instances <i>GET /instances</i></h3>
-                <p class="note" style="margin:0 0 6px">Une ligne par nom public déclaré ; « En ligne » = un processus de l’appli tourne dans le conteneur (dernier inventaire).</p>
+            <div class="pan"><h3><span data-i18n="onglet.instances">Instances</span> <i>GET /instances</i></h3>
+                <p class="note" style="margin:0 0 6px" data-i18n="inst.note">Une ligne par nom public déclaré ; « En ligne » = un processus de l’appli tourne dans le conteneur (dernier inventaire).</p>
                 <div id="rInst" class="retour" hidden></div>
-                <div class="defile"><table><thead><tr><th>Nom public</th><th>Appli</th><th>Port</th><th>Domaine</th><th>État</th><th>Actions</th></tr></thead><tbody id="bInst"></tbody></table></div>
+                <div class="defile"><table><thead><tr><th data-i18n="nom_public">Nom public</th><th data-i18n="charge.col.appli">Appli</th><th data-i18n="fiche.port">Port</th><th data-i18n="fiche.domaine">Domaine</th><th data-i18n="onglet.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bInst"></tbody></table></div>
             </div>
         </section>
     </div></div></main>
@@ -283,6 +284,8 @@
         if (!EMBED && !DEMO) { const s = document.createElement('script'); s.src = '/shared/sidebar.js'; document.body.appendChild(s); }
 
         const API = '/api/v1/streamlit';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
@@ -298,14 +301,14 @@
             const t = $('toast'); t.replaceChildren(document.createTextNode(msg));
             clearTimeout(toast.h);
             if (ko) {   // les erreurs restent jusqu'à fermeture : jamais un éclair qu'on peut rater
-                const b = el('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', 'Fermer');
+                const b = el('button', '', '✕'); b.type = 'button'; b.setAttribute('aria-label', T("fermer", "Fermer"));
                 b.addEventListener('click', () => t.classList.remove('show')); t.appendChild(b);
                 t.className = 'toast show ko';
             } else { t.className = 'toast show'; toast.h = setTimeout(() => t.classList.remove('show'), 3000); }
         }
         const errorToast = m => toast(m, true);
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        function inerte() { toast('Démonstration : action inerte.'); }
+        function inerte() { toast(T("demo.inerte", "Démonstration : action inerte.")); }
 
         // Données fictives (adresses et noms de documentation) — aucune écriture en démonstration.
         const NOW0 = Math.floor(Date.now() / 1000);
@@ -431,7 +434,8 @@
             const d = loadWakeDurations(); d[name] = Math.round(seconds);
             try { localStorage.setItem(WAKE_DURATIONS_KEY, JSON.stringify(d)); } catch (e) { /* confort seulement */ }
         }
-        const ISSUE_LABELS = { 'not-declared': 'non déclarée', 'no-entrypoint': "sans point d'entrée", 'stale-port': 'port périmé', 'running-unlisted': 'en ligne, non listée', 'declared-missing': 'déclarée, absente', 'duplicate-path': 'chemin en double' };
+        // Libellés des anomalies (identifiants de l'API) : évalués à l'affichage, après charger().
+        const issueLabel = i => ({ 'not-declared': T("anomalie.not-declared", "non déclarée"), 'no-entrypoint': T("anomalie.no-entrypoint", "sans point d'entrée"), 'stale-port': T("anomalie.stale-port", "port périmé"), 'running-unlisted': T("anomalie.running-unlisted", "en ligne, non listée"), 'declared-missing': T("anomalie.declared-missing", "déclarée, absente"), 'duplicate-path': T("anomalie.duplicate-path", "chemin en double") })[i] || i;
 
         async function ensureAudit(force) {
             if (force) auditData = null;
@@ -440,7 +444,7 @@
             auditLoading = api('/apps/audit').then(d => { auditData = d; auditLoading = null; rendreParc(); return auditData; });
             return auditLoading;
         }
-        function formatCacheAge(s) { if (s == null) return ''; if (s < 90) return 'mesuré il y a ' + s + ' s'; return 'mesuré il y a ' + Math.round(s / 60) + ' min'; }
+        function formatCacheAge(s) { if (s == null) return ''; if (s < 90) return T("cache.s", "mesuré il y a {n} s", { n: s }); return T("cache.min", "mesuré il y a {n} min", { n: Math.round(s / 60) }); }
         function appState(a) { return a.state || (a.running ? 'running' : (a.archived ? 'archived' : 'sleeping')); }
         function compte() {
             const apps = (auditData && auditData.apps) || [];
@@ -456,13 +460,13 @@
         function tempoLabel(a) {
             if (appState(a) === 'archived') return null;
             if (!(typeof a.last_active === 'number' && typeof a.sleep_after_seconds === 'number')) return null;
-            if (appState(a) === 'running' && (a.veille === false || a.sleep_after_seconds === 0)) return 'veille désactivée';
-            if (!a.last_active) return 'jamais vue';
+            if (appState(a) === 'running' && (a.veille === false || a.sleep_after_seconds === 0)) return T("tempo.desactivee", "veille désactivée");
+            if (!a.last_active) return T("tempo.jamais", "jamais vue");
             const idle = Date.now() / 1000 - a.last_active;
-            if (appState(a) === 'running') { const left = a.sleep_after_seconds - idle; return left > 0 ? 'veille dans ' + formatDuration(left) : 'veille imminente'; }
-            return 'endormie depuis ' + formatDuration(idle);
+            if (appState(a) === 'running') { const left = a.sleep_after_seconds - idle; return left > 0 ? T("tempo.dans", "veille dans {d}", { d: formatDuration(left) }) : T("tempo.imminente", "veille imminente"); }
+            return T("tempo.endormie", "endormie depuis {d}", { d: formatDuration(idle) });
         }
-        const tempoClass = (a, label) => appState(a) === 'running' ? (label === 'veille imminente' ? ' warn' : ' run') : '';
+        const tempoClass = (a, label) => appState(a) === 'running' ? (label === T("tempo.imminente", "veille imminente") ? ' warn' : ' run') : '';
 
         function rendreParc() {
             const dispo = !!(auditData && !ko(auditData) && auditData.available);
@@ -473,7 +477,7 @@
             $('cAnom').className = 'tuile ' + (c && c.issues > 0 ? 'att' : 'ok');
             let note = '';
             if (auditData && !ko(auditData)) {
-                if (!auditData.available) note = 'Inventaire pas encore calculé' + (auditData.reason ? ' (' + auditData.reason + ')' : '') + ' — le relevé s’exécute toutes les 30 minutes en tâche de fond, réessayez dans un instant.';
+                if (!auditData.available) note = T("inventaire.attente", "Inventaire pas encore calculé{raison} — le relevé s’exécute toutes les 30 minutes en tâche de fond, réessayez dans un instant.", { raison: auditData.reason ? ' (' + auditData.reason + ')' : '' });
                 else note = formatCacheAge(auditData.cache_age_seconds);
             }
             $('fnote').textContent = note;
@@ -484,9 +488,9 @@
             const r = $('resume'); r.replaceChildren();
             if (!c) return;
             const st = (txt, cls) => { const s = el('strong', '', txt); if (cls) s.className = cls; return s; };
-            r.append(st(String(c.total)), ' applis · ', st(String(c.running)), ' en ligne · ' + c.sleeping + ' endormie' + (c.sleeping > 1 ? 's' : ''));
-            if (c.archived) r.append(' · ', el('span', 'pill vi', c.archived + ' archivée' + (c.archived > 1 ? 's' : '')));
-            if (c.issues) r.append(' · ', el('span', 'pill att', c.issues + ' avec anomalie' + (c.issues > 1 ? 's' : '')));
+            r.append(st(String(c.total)), T("resume.applis", " applis · "), st(String(c.running)), c.sleeping > 1 ? T("resume.endormies", " en ligne · {n} endormies", { n: c.sleeping }) : T("resume.endormie", " en ligne · {n} endormie", { n: c.sleeping }));
+            if (c.archived) r.append(' · ', el('span', 'pill vi', c.archived > 1 ? T("resume.archivees", "{n} archivées", { n: c.archived }) : T("resume.archivee", "{n} archivée", { n: c.archived })));
+            if (c.issues) r.append(' · ', el('span', 'pill att', c.issues > 1 ? T("resume.anomalies", "{n} avec anomalies", { n: c.issues }) : T("resume.anomalie", "{n} avec anomalie", { n: c.issues })));
             const age = formatCacheAge(auditData.cache_age_seconds); if (age) r.append(' · ' + age);
         }
 
@@ -498,10 +502,10 @@
         function histo(serie) {
             const h = el('div', 'histo'); const max = Math.max(1, ...serie);
             serie.forEach(v => { const b = el('b'); b.style.height = Math.max(4, v / max * 100) + '%'; b.title = v.toFixed(1) + ' %'; h.appendChild(b); });
-            if (serie.length) h.title = 'pic ' + Math.max(...serie).toFixed(1) + ' % sur ' + serie.length + ' relevés';
+            if (serie.length) h.title = T("histo.pic", "pic {v} % sur {n} relevés", { v: Math.max(...serie).toFixed(1), n: serie.length });
             return h;
         }
-        function ilya(ts) { if (!ts) return 'jamais vue'; return 'accès il y a ' + formatDuration(Date.now() / 1000 - ts); }
+        function ilya(ts) { if (!ts) return T("tempo.jamais", "jamais vue"); return T("acces.ilya", "accès il y a {d}", { d: formatDuration(Date.now() / 1000 - ts) }); }
         async function chargerCharge() {
             const d = await api('/apps/ressources');
             rendreCharge(d);
@@ -510,29 +514,29 @@
         }
         function rendreCharge(d) {
             const z = $('charge'); z.replaceChildren();
-            if (ko(d)) { z.appendChild(el('div', 'vide', !SESSION_OK ? '—' : 'Mesures illisibles : service arrêté ou injoignable.')); return; }
+            if (ko(d)) { z.appendChild(el('div', 'vide', !SESSION_OK ? '—' : T("charge.illisible", "Mesures illisibles : service arrêté ou injoignable."))); return; }
             const t = d.total || {}, applis = d.applis || [];
-            $('kEv').textContent = nb(t.eveillees); $('kEvS').textContent = 'sur ' + nb(t.applis) + ' applis';
-            $('kCpu').textContent = pct(t.cpu_pct); $('kCpuS').textContent = 'conteneur ' + pct(t.conteneur_cpu_pct) + ' · ' + nb(d.coeurs) + ' cœurs';
+            $('kEv').textContent = nb(t.eveillees); $('kEvS').textContent = T("charge.sur", "sur {n} applis", { n: nb(t.applis) });
+            $('kCpu').textContent = pct(t.cpu_pct); $('kCpuS').textContent = T("charge.conteneur_cpu", "conteneur {cpu} · {n} cœurs", { cpu: pct(t.conteneur_cpu_pct), n: nb(d.coeurs) });
             $('kHisto').replaceChildren(...histo(t.histo_cpu || []).childNodes);
-            $('kMem').textContent = octets(t.memoire); $('kMemS').textContent = 'conteneur ' + octets(t.conteneur_memoire);
-            $('kAge').textContent = d.age_s == null ? '—' : 'il y a ' + d.age_s + ' s';
-            if (!d.disponible) { z.appendChild(el('div', 'vide', 'Cgroup du conteneur introuvable : conteneur arrêté ou non installé.')); return; }
-            if (!applis.length) { z.appendChild(el('div', 'vide', 'Aucune application détectée.')); return; }
-            const tete = el('div', 'cl tete-cl'); ['Appli', 'CPU (box)', 'Mémoire', 'Récent', 'Éveil / accès'].forEach(x => tete.appendChild(el('span', '', x))); z.appendChild(tete);
+            $('kMem').textContent = octets(t.memoire); $('kMemS').textContent = T("charge.conteneur_mem", "conteneur {m}", { m: octets(t.conteneur_memoire) });
+            $('kAge').textContent = d.age_s == null ? '—' : T("charge.age", "il y a {n} s", { n: d.age_s });
+            if (!d.disponible) { z.appendChild(el('div', 'vide', T("charge.cgroup", "Cgroup du conteneur introuvable : conteneur arrêté ou non installé."))); return; }
+            if (!applis.length) { z.appendChild(el('div', 'vide', T("charge.aucune", "Aucune application détectée."))); return; }
+            const tete = el('div', 'cl tete-cl'); [T("charge.col.appli", "Appli"), T("charge.col.cpu", "CPU (box)"), T("charge.col.mem", "Mémoire"), T("charge.col.recent", "Récent"), T("charge.col.eveil", "Éveil / accès")].forEach(x => tete.appendChild(el('span', '', x))); z.appendChild(tete);
             const memMax = Math.max(1, ...applis.map(a => a.memoire || 0));
             applis.forEach(a => {
                 const r = el('div', 'cl' + (a.eveillee ? '' : ' dort'));
                 const n = el('div', 'n', a.name); n.title = a.name;
-                n.appendChild(el('span', 'sub', a.eveillee ? '🟢 éveillée' + (a.port ? ' · :' + a.port : '') : a.etat === 'archivee' ? '📦 archivée' : '😴 endormie'));
+                n.appendChild(el('span', 'sub', a.eveillee ? '🟢 ' + T("etat.eveillee", "éveillée") + (a.port ? ' · :' + a.port : '') : a.etat === 'archivee' ? '📦 ' + T("etat.archivee", "archivée") : '😴 ' + T("etat.endormie", "endormie")));
                 r.appendChild(n);
                 const c = el('div'); const cv = a.eveillee ? a.cpu_pct : 0;
-                c.appendChild(el('span', 'val', a.eveillee ? (cv == null ? 'mesure…' : pct(cv)) : '0 %'));
+                c.appendChild(el('span', 'val', a.eveillee ? (cv == null ? T("charge.mesure", "mesure…") : pct(cv)) : '0 %'));
                 c.appendChild(jauge((cv || 0) / 100, cv >= 40 ? 'hors' : cv >= 20 ? 'att' : '')); r.appendChild(c);
                 const m = el('div'); m.appendChild(el('span', 'val', a.eveillee ? octets(a.memoire) : '0'));
                 m.appendChild(jauge((a.memoire || 0) / memMax, 'mem')); r.appendChild(m);
                 r.appendChild(a.eveillee ? histo(a.histo_cpu || []) : el('span', 'sub', '—'));
-                const e = el('div', 'sub'); e.textContent = (a.eveillee && a.age_s != null ? 'éveillée depuis ' + formatDuration(a.age_s) + ' · ' : '') + ilya(a.dernier_acces);
+                const e = el('div', 'sub'); e.textContent = (a.eveillee && a.age_s != null ? T("charge.eveillee_depuis", "éveillée depuis {d}", { d: formatDuration(a.age_s) }) + ' · ' : '') + ilya(a.dernier_acces);
                 r.appendChild(e);
                 z.appendChild(r);
             });
@@ -540,18 +544,18 @@
 
         // ───── Mosaïque ─────
         async function chargerMur(force) {
-            if (!auditData) { const m = $('mur'); m.replaceChildren(el('div', 'vide', 'Chargement du parc d’applis…')); m.firstChild.style.gridColumn = '1/-1'; }
+            if (!auditData) { const m = $('mur'); m.replaceChildren(el('div', 'vide', T("mur.chargement", "Chargement du parc d’applis…"))); m.firstChild.style.gridColumn = '1/-1'; }
             await ensureAudit(force);
             rendreMur();
         }
         function videMur(txt) { const d = el('div', 'vide', txt); d.style.gridColumn = '1/-1'; return d; }
         function rendreMur() {
             const m = $('mur'); m.replaceChildren(); tempoCibles = [];
-            if (!auditData) { m.appendChild(videMur('Chargement du parc d’applis…')); return; }
-            if (ko(auditData)) { stopTick(); m.appendChild(videMur(!SESSION_OK ? '—' : 'Inventaire illisible : service arrêté ou injoignable.')); return; }
-            if (!auditData.available) { stopTick(); m.appendChild(videMur('Inventaire pas encore calculé' + (auditData.reason ? ' (' + auditData.reason + ')' : '') + ' — le relevé s’exécute toutes les 30 minutes en tâche de fond, réessayez dans un instant.')); return; }
+            if (!auditData) { m.appendChild(videMur(T("mur.chargement", "Chargement du parc d’applis…"))); return; }
+            if (ko(auditData)) { stopTick(); m.appendChild(videMur(!SESSION_OK ? '—' : T("mur.illisible", "Inventaire illisible : service arrêté ou injoignable."))); return; }
+            if (!auditData.available) { stopTick(); m.appendChild(videMur(T("inventaire.attente", "Inventaire pas encore calculé{raison} — le relevé s’exécute toutes les 30 minutes en tâche de fond, réessayez dans un instant.", { raison: auditData.reason ? ' (' + auditData.reason + ')' : '' }))); return; }
             const apps = auditData.apps || [];
-            if (!apps.length) { stopTick(); m.appendChild(videMur('Aucune application détectée : rien n’est déployé. Déployez une appli depuis l’onglet Applis.')); return; }
+            if (!apps.length) { stopTick(); m.appendChild(videMur(T("mur.aucune", "Aucune application détectée : rien n’est déployé. Déployez une appli depuis l’onglet Applis."))); return; }
             const rank = s => s === 'running' ? 0 : s === 'sleeping' ? 1 : 2;
             const tri = apps.slice().sort((a, b) => rank(appState(a)) - rank(appState(b)) || String(a.name || '').localeCompare(String(b.name || '')));
             tri.forEach(a => { const t = tuileMur(a); m.appendChild(t.node); if (t.tempo) tempoCibles.push({ app: a, el: t.tempo }); });
@@ -576,34 +580,34 @@
             const corps = el('div', 'mcorps');
             const nom = el('div', 'mnom', rawName); nom.title = rawName; corps.appendChild(nom);
             const meta = el('div', 'mmeta');
-            meta.appendChild(state === 'archived' ? el('span', 'pill vi', '📦 archivée') : state === 'running' ? el('span', 'pill ok', '🟢 en ligne') : el('span', 'pill', '😴 endormie'));
+            meta.appendChild(state === 'archived' ? el('span', 'pill vi', '📦 ' + T("etat.archivee", "archivée")) : state === 'running' ? el('span', 'pill ok', '🟢 ' + T("etat.en_ligne", "en ligne")) : el('span', 'pill', '😴 ' + T("etat.endormie", "endormie")));
             meta.appendChild(el('span', '', tiret(a.shape) + (state === 'running' && hasPort ? ' · :' + port : '')));
             corps.appendChild(meta);
             const tl = tempoLabel(a); let tempo = null;
             if (tl != null) { tempo = el('div', 'tempo' + tempoClass(a, tl), tl); corps.appendChild(tempo); }
             const flags = el('div', 'drap');
-            if (a.screenshot_available && a.screenshot_stale) { const f = el('span', 'pill att', '⏳ périmée'); f.title = 'la source a changé depuis cette capture'; flags.appendChild(f); }
-            if (a.screenshot_ok === false) { const f = el('span', 'pill hors', '⚠ échec capture'); f.title = 'dernière tentative de capture en échec — image précédente conservée'; flags.appendChild(f); }
-            (a.issues || []).forEach(i => flags.appendChild(el('span', 'pill att', ISSUE_LABELS[i] || i)));
+            if (a.screenshot_available && a.screenshot_stale) { const f = el('span', 'pill att', '⏳ ' + T("mur.perimee", "périmée")); f.title = T("mur.perimee.t", "la source a changé depuis cette capture"); flags.appendChild(f); }
+            if (a.screenshot_ok === false) { const f = el('span', 'pill hors', '⚠ ' + T("mur.echec_capture", "échec capture")); f.title = T("mur.echec_capture.t", "dernière tentative de capture en échec — image précédente conservée"); flags.appendChild(f); }
+            (a.issues || []).forEach(i => flags.appendChild(el('span', 'pill att', issueLabel(i))));
             if (flags.childNodes.length) corps.appendChild(flags);
             node.appendChild(corps);
             const pied = el('div', 'pied');
             const waking = wakingApps.get(rawName);
             if (waking) {
                 const r = el('div', 'reveil'); const sp = el('span', 'tourne'); sp.setAttribute('aria-hidden', 'true');
-                r.append(sp, waking.estimate ? 'réveil en cours (environ ' + waking.estimate + ' s)…' : 'réveil en cours…'); pied.appendChild(r);
+                r.append(sp, waking.estimate ? T("mur.reveil_estime", "réveil en cours (environ {n} s)…", { n: waking.estimate }) : T("mur.reveil", "réveil en cours…")); pied.appendChild(r);
             } else if (state === 'running') {
-                if (url) { const l = el('a', '', '↗ ouvrir'); l.href = url; l.target = '_blank'; l.rel = 'noopener'; pied.appendChild(l); }
-                else pied.appendChild(el('span', 'nonpub', 'non publiée'));
-                const b = el('button', 'btn sm', '📷 recapturer'); b.type = 'button'; b.dataset.recapture = rawName; pied.appendChild(b);
+                if (url) { const l = el('a', '', '↗ ' + T("mur.ouvrir", "ouvrir")); l.href = url; l.target = '_blank'; l.rel = 'noopener'; pied.appendChild(l); }
+                else pied.appendChild(el('span', 'nonpub', T("non_publiee", "non publiée")));
+                const b = el('button', 'btn sm', '📷 ' + T("mur.recapturer", "recapturer")); b.type = 'button'; b.dataset.recapture = rawName; pied.appendChild(b);
             } else if (state === 'sleeping') {
                 const fail = wakeFailures.get(rawName);
                 if (fail) pied.appendChild(el('div', 'echec', '⚠ ' + fail));
-                const b = el('button', 'btn sm', domain ? '☕ réveiller et ouvrir' : '☕ réveiller'); b.type = 'button'; b.dataset.wake = rawName;
+                const b = el('button', 'btn sm', domain ? '☕ ' + T("mur.reveiller_ouvrir", "réveiller et ouvrir") : '☕ ' + T("mur.reveiller", "réveiller")); b.type = 'button'; b.dataset.wake = rawName;
                 if (domain) b.dataset.domain = domain;
                 pied.appendChild(b);
             }
-            const fb = el('button', 'btn sm', '⚙ fiche'); fb.type = 'button'; fb.dataset.fiche = rawName; fb.title = 'Port, publication, veille, journaux de ' + rawName;
+            const fb = el('button', 'btn sm', '⚙ ' + T("mur.fiche", "fiche")); fb.type = 'button'; fb.dataset.fiche = rawName; fb.title = T("mur.fiche.t", "Port, publication, veille, journaux de {nom}", { nom: rawName });
             pied.appendChild(fb);
             node.appendChild(pied);
             return { node, tempo };
@@ -626,14 +630,14 @@
             if (!waking) return;
             if (!r || !r.status) {
                 wakingApps.delete(name);
-                wakeFailures.set(name, (r && r.detail) ? r.detail : 'échec ou délai dépassé');
-                errorToast('Échec du réveil de ' + name + (r && r.detail ? ' : ' + r.detail : ''));
+                wakeFailures.set(name, (r && r.detail) ? r.detail : T("reveil.echec_delai", "échec ou délai dépassé"));
+                errorToast(r && r.detail ? T("reveil.echec_detail", "Échec du réveil de {nom} : {detail}", { nom: name, detail: r.detail }) : T("reveil.echec", "Échec du réveil de {nom}", { nom: name }));
                 rendreMur(); return;
             }
             if (r.status === 'running') {
                 wakingApps.delete(name);
                 recordWakeDuration(name, (Date.now() - waking.startedAt) / 1000);
-                toast('☕ ' + name + ' réveillée');
+                toast('☕ ' + T("reveil.ok", "{nom} réveillée", { nom: name }));
                 if (auditData && auditData.apps) {
                     const app = auditData.apps.find(x => x.name === name);
                     if (app) { app.state = 'running'; app.running = true; app.last_active = Date.now() / 1000; }
@@ -645,7 +649,7 @@
             }
             if (attempt >= WAKE_POLL_MAX_ATTEMPTS) {
                 wakingApps.delete(name);
-                const msg = 'ne répond toujours pas après ' + Math.round(WAKE_POLL_MAX_ATTEMPTS * WAKE_POLL_INTERVAL_MS / 1000) + ' s — réessayer plus tard';
+                const msg = T("reveil.delai", "ne répond toujours pas après {n} s — réessayer plus tard", { n: Math.round(WAKE_POLL_MAX_ATTEMPTS * WAKE_POLL_INTERVAL_MS / 1000) });
                 wakeFailures.set(name, msg); errorToast(name + ' ' + msg); rendreMur(); return;
             }
             setTimeout(() => pollWakeUntilRunning(name, attempt + 1), WAKE_POLL_INTERVAL_MS);
@@ -669,34 +673,34 @@
                 const name = recapBtn.dataset.recapture, orig = recapBtn.textContent;
                 recapBtn.disabled = true; recapBtn.textContent = '⏳…';
                 const r = await api('/apps/' + encodeURIComponent(name) + '/recapture', { method: 'POST' });
-                if (r && r.triggered) toast('📷 capture de ' + name + ' lancée — visible au prochain rafraîchissement');
-                else errorToast('Échec du déclenchement de capture pour ' + name + (r && r.detail ? ' : ' + r.detail : ''));
+                if (r && r.triggered) toast('📷 ' + T("recap.lancee", "capture de {nom} lancée — visible au prochain rafraîchissement", { nom: name }));
+                else errorToast(r && r.detail ? T("recap.echec_detail", "Échec du déclenchement de capture pour {nom} : {detail}", { nom: name, detail: r.detail }) : T("recap.echec", "Échec du déclenchement de capture pour {nom}", { nom: name }));
                 recapBtn.disabled = false; recapBtn.textContent = orig;
             }
         });
         $('rMur').addEventListener('click', () => chargerMur(true));
 
         // ───── État ─────
-        const CONT = { running: ['En marche', 'ok'], stopped: ['Arrêté', 'att'], not_installed: ['Non installé', 'att'], not_configured: ['Non configuré', 'cy'], unknown: ['Inconnu', 'cy'] };
+        const CONT = () => ({ running: [T("cont.running", "En marche"), 'ok'], stopped: [T("cont.stopped", "Arrêté"), 'att'], not_installed: [T("cont.not_installed", "Non installé"), 'att'], not_configured: [T("cont.not_configured", "Non configuré"), 'cy'], unknown: [T("cont.unknown", "Inconnu"), 'cy'] });
         async function chargerEtat() { const d = await api('/status'); STATUS = ko(d) ? null : d; rendreEtat(); }
         function rendreEtat() {
             const s = STATUS;
             $('sApps').textContent = s ? nb(s.app_count) : '—'; $('sEnLigne').textContent = s ? nb(s.running_apps) : '—';
             $('sInst').textContent = s ? nb(s.instance_count) : '—';
-            const cs = s && s.container_status ? s.container_status : null;
-            $('sCont').textContent = cs ? (CONT[cs] ? CONT[cs][0] : cs) : '—';
-            $('cConteneur').className = 'tuile ' + (cs ? (CONT[cs] ? CONT[cs][1] : 'cy') : 'cy');
+            const cs = s && s.container_status ? s.container_status : null, C = CONT();
+            $('sCont').textContent = cs ? (C[cs] ? C[cs][0] : cs) : '—';
+            $('cConteneur').className = 'tuile ' + (cs ? (C[cs] ? C[cs][1] : 'cy') : 'cy');
             const e = $('etat'), c = auditData && !ko(auditData) && auditData.available ? compte() : null;
             const enLigne = c ? c.running : (s && s.running_apps != null ? s.running_apps : null);
             const lu = !!(s || (auditData && !ko(auditData)));
-            if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = 'SESSION REQUISE'; }
-            else if (!lu && CHARGE) { e.className = 'actif hors'; e.textContent = 'HORS LIGNE'; }
-            else if (!lu) { e.className = 'actif neutre'; e.textContent = 'Chargement…'; }
-            else if (cs === 'stopped') { e.className = 'actif att'; e.textContent = 'CONTENEUR ARRÊTÉ'; }
-            else if (cs === 'not_installed') { e.className = 'actif att'; e.textContent = 'CONTENEUR ABSENT'; }
-            else if (enLigne === 0) { e.className = 'actif veille'; e.textContent = 'EN VEILLE'; e.title = 'Aucune appli éveillée : normal, elles se réveillent à la demande.'; }
-            else { e.className = 'actif'; e.textContent = 'EN SERVICE'; e.title = ''; }
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!lu && CHARGE) { e.className = 'actif hors'; e.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (!lu) { e.className = 'actif neutre'; e.textContent = T("chargement", "Chargement…"); }
+            else if (cs === 'stopped') { e.className = 'actif att'; e.textContent = T("etat.cont_arrete", "CONTENEUR ARRÊTÉ"); }
+            else if (cs === 'not_installed') { e.className = 'actif att'; e.textContent = T("etat.cont_absent", "CONTENEUR ABSENT"); }
+            else if (enLigne === 0) { e.className = 'actif veille'; e.textContent = T("etat.veille", "EN VEILLE"); e.title = T("etat.veille.t", "Aucune appli éveillée : normal, elles se réveillent à la demande."); }
+            else { e.className = 'actif'; e.textContent = T("etat.service", "EN SERVICE"); e.title = ''; }
+            $('maj').textContent = T("maj", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
         }
         async function chargerSante() {
             const d = await api('/health'), z = $('sante'); z.replaceChildren();
@@ -709,10 +713,10 @@
         async function chargerComposants() {
             const d = await api('/components'), z = $('composants'); z.replaceChildren();
             const cs = ko(d) ? [] : (d.components || []);
-            if (!cs.length) { z.appendChild(el('div', 'vide', ko(d) ? '—' : 'Aucun composant')); return; }
+            if (!cs.length) { z.appendChild(el('div', 'vide', ko(d) ? '—' : T("composants.aucun", "Aucun composant"))); return; }
             cs.forEach(c => {
                 const l = el('div', 'ligne'), g = el('div'); g.appendChild(el('div', 'nom', tiret(c.name))); g.appendChild(el('div', 'desc', tiret(c.description)));
-                l.appendChild(g); const ok = c.installed || c.exists; l.appendChild(el('span', 'pill ' + (ok ? 'ok' : 'hors'), ok ? 'Installé' : 'Absent')); z.appendChild(l);
+                l.appendChild(g); const ok = c.installed || c.exists; l.appendChild(el('span', 'pill ' + (ok ? 'ok' : 'hors'), ok ? T("composant.installe", "Installé") : T("composant.absent", "Absent"))); z.appendChild(l);
             });
             annoncer();
         }
@@ -721,8 +725,8 @@
             const r = cmd === 'start' ? await api('/container/start', { method: 'POST' })
                 : cmd === 'stop' ? await api('/container/stop', { method: 'POST' })
                 : await api('/container/install', { method: 'POST' });
-            if (ko(r)) retour('rConteneur', false, 'Action impossible : ' + (r.detail || (r.erreur ? 'HTTP ' + r.erreur : 'serveur injoignable')));
-            else { retour('rConteneur', true, cmd === 'install' ? 'Installation lancée en arrière-plan. Vérifiez l’état dans quelques minutes.' : 'Commande « ' + cmd + ' » envoyée.'); setTimeout(rafraichir, delai); }
+            if (ko(r)) retour('rConteneur', false, echec(r, T("action.impossible", "Action impossible")));
+            else { retour('rConteneur', true, cmd === 'install' ? T("cont.install_lancee", "Installation lancée en arrière-plan. Vérifiez l’état dans quelques minutes.") : T("cont.commande", "Commande « {cmd} » envoyée.", { cmd: cmd })); setTimeout(rafraichir, delai); }
         }
         $('cStart').addEventListener('click', () => actionConteneur('start', 2000));
         $('cStop').addEventListener('click', () => actionConteneur('stop', 1000));
@@ -735,13 +739,13 @@
             const d = await api('/access'), z = $('acces'); z.replaceChildren();
             const acc = ko(d) ? null : (d.access || []);
             if (!acc) { z.appendChild(el('div', 'vide', '—')); return; }
-            if (!acc.length) { z.appendChild(el('div', 'vide', 'Aucune appli en ligne : normal, elles s’endorment quand on ne s’en sert pas. Réveillez-en une depuis la Mosaïque.')); annoncer(); return; }
+            if (!acc.length) { z.appendChild(el('div', 'vide', T("acces.aucune", "Aucune appli en ligne : normal, elles s’endorment quand on ne s’en sert pas. Réveillez-en une depuis la Mosaïque."))); annoncer(); return; }
             acc.forEach(a => {
                 const l = el('div', 'ligne'), g = el('div'); g.appendChild(el('div', 'nom', tiret(a.name)));
-                g.appendChild(el('div', 'desc', tiret(a.type) + ' · port ' + tiret(a.port))); l.appendChild(g);
+                g.appendChild(el('div', 'desc', tiret(a.type) + ' · ' + T("acces.port", "port {p}", { p: tiret(a.port) }))); l.appendChild(g);
                 // Jamais http://<hôte>:<port> (#960) : sans domaine déclaré, on le dit.
                 if (a.domain) { const k = el('a', '', a.domain); k.href = 'https://' + a.domain + '/'; k.target = '_blank'; k.rel = 'noopener'; l.appendChild(k); }
-                else l.appendChild(el('span', 'nonpub', 'non publiée'));
+                else l.appendChild(el('span', 'nonpub', T("non_publiee", "non publiée")));
                 z.appendChild(l);
             });
             annoncer();
@@ -761,7 +765,7 @@
             DOMAINES = new Map((((auditData && auditData.apps) || []).map(x => [x.name, x.domain || ''])));
             PUBS = new Map(ko(p) ? [] : Object.entries(p.apps || {}).map(([n, l]) => [n, (l || [])[0] || null]));
             DOMAINE_BOX = ko(p) ? '' : (p.domaine || '');
-            $('dDomaine').textContent = 'nom.' + (DOMAINE_BOX || 'domaine');
+            $('dDomaine').textContent = T("ph.nom", "nom") + '.' + (DOMAINE_BOX || T("ph.domaine", "domaine"));
             LISTE_APPS = ko(d) ? null : (d.apps || []);
             if (LISTE_APPS) LISTE_APPS.sort((x, y) => (y.running ? 1 : 0) - (x.running ? 1 : 0) || String(x.name).localeCompare(String(y.name)));
             rendreApplis();
@@ -769,44 +773,44 @@
         let LISTE_APPS = null;
         function rendreApplis() {
             const tb = $('bApps'); tb.replaceChildren();
-            $('nApps').textContent = LISTE_APPS && LISTE_APPS.length ? LISTE_APPS.length + ' appli' + (LISTE_APPS.length > 1 ? 's' : '') : '';
+            $('nApps').textContent = LISTE_APPS && LISTE_APPS.length ? (LISTE_APPS.length > 1 ? T("n.applis", "{n} applis", { n: LISTE_APPS.length }) : T("n.appli", "{n} appli", { n: LISTE_APPS.length })) : '';
             if (!LISTE_APPS) { vide(tb, 6, '—'); return; }
-            if (!LISTE_APPS.length) { vide(tb, 6, 'Aucune appli déployée'); return; }
+            if (!LISTE_APPS.length) { vide(tb, 6, T("applis.aucune", "Aucune appli déployée")); return; }
             LISTE_APPS.forEach(a => {
                 const pub = PUBS.get(a.name) || null;
                 const tr = el('tr'), domain = (pub && pub.domaine) || DOMAINES.get(a.name) || '';
                 const n = el('td'); n.appendChild(boutonFiche(a.name)); tr.appendChild(n);
                 tr.appendChild(el('td', 'mono', tiret(a.main))); tr.appendChild(el('td', '', a.port ? String(a.port) : '—'));
                 const np = el('td');
-                if (domain) np.appendChild(lien(domain)); else np.appendChild(el('span', 'nonpub', 'non publiée'));
+                if (domain) np.appendChild(lien(domain)); else np.appendChild(el('span', 'nonpub', T("non_publiee", "non publiée")));
                 tr.appendChild(np);
-                const e = el('td'); e.appendChild(el('span', 'pill ' + (a.running ? 'ok' : a.archived ? 'vi' : ''), a.running ? 'En ligne' : a.archived ? 'Archivée' : 'Endormie')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(el('span', 'pill ' + (a.running ? 'ok' : a.archived ? 'vi' : ''), a.running ? T("pill.en_ligne", "En ligne") : a.archived ? T("pill.archivee", "Archivée") : T("pill.endormie", "Endormie"))); tr.appendChild(e);
                 const act = el('td', 'act');
                 if (DEMARRE === a.name) {
-                    const p = el('input'); p.type = 'number'; p.min = 1024; p.max = 65535; p.placeholder = 'auto'; p.setAttribute('aria-label', 'Port de ' + a.name + ' (vide : automatique)'); p.id = 'portDemarre';
-                    act.append(p, bouton('Confirmer', 'ok', () => demarrer(a.name, p.value)), bouton('Annuler', '', () => { DEMARRE = null; rendreApplis(); }));
+                    const p = el('input'); p.type = 'number'; p.min = 1024; p.max = 65535; p.placeholder = 'auto'; p.setAttribute('aria-label', T("port.aria", "Port de {nom} (vide : automatique)", { nom: a.name })); p.id = 'portDemarre';
+                    act.append(p, bouton(T("confirmer", "Confirmer"), 'ok', () => demarrer(a.name, p.value)), bouton(T("annuler", "Annuler"), '', () => { DEMARRE = null; rendreApplis(); }));
                 } else if (SUPPR === a.name) {
-                    act.append(el('span', 'note', 'Supprimer « ' + a.name + ' » ?'), bouton('Confirmer', 'danger', () => supprimerApp(a.name)), bouton('Annuler', '', () => { SUPPR = null; rendreApplis(); }));
+                    act.append(el('span', 'note', T("confirm.supprimer", "Supprimer « {nom} » ?", { nom: a.name })), bouton(T("confirmer", "Confirmer"), 'danger', () => supprimerApp(a.name)), bouton(T("annuler", "Annuler"), '', () => { SUPPR = null; rendreApplis(); }));
                 } else if (PUBLIE && PUBLIE.name === a.name && PUBLIE.mode === 'retirer') {
-                    act.append(el('span', 'note', 'Retirer la publication de « ' + a.name + ' » ?'), bouton('Confirmer', 'danger', () => retirerPublication(a.name)), bouton('Annuler', '', () => { PUBLIE = null; rendreApplis(); }));
+                    act.append(el('span', 'note', T("confirm.retirer", "Retirer la publication de « {nom} » ?", { nom: a.name })), bouton(T("confirmer", "Confirmer"), 'danger', () => retirerPublication(a.name)), bouton(T("annuler", "Annuler"), '', () => { PUBLIE = null; rendreApplis(); }));
                 } else if (PUBLIE && PUBLIE.name === a.name) {
                     const s = el('input'); s.id = 'nomPublic'; s.autocomplete = 'off'; s.spellcheck = false; s.maxLength = 63;
                     s.value = PUBLIE.mode === 'renommer' ? ((pub && pub.nom_public) || '') : nomParDefaut(a.name);
-                    s.setAttribute('aria-label', 'Nom public de ' + a.name);
+                    s.setAttribute('aria-label', T("nom_public.aria", "Nom public de {nom}", { nom: a.name }));
                     const valider = () => (PUBLIE.mode === 'renommer' ? renommer : publier)(a.name, s.value.trim());
                     s.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); valider(); } });
-                    act.append(s, el('span', 'note', '.' + (DOMAINE_BOX || 'domaine')), bouton('Confirmer', 'ok', valider), bouton('Annuler', '', () => { PUBLIE = null; rendreApplis(); }));
+                    act.append(s, el('span', 'note', '.' + (DOMAINE_BOX || T("ph.domaine", "domaine"))), bouton(T("confirmer", "Confirmer"), 'ok', valider), bouton(T("annuler", "Annuler"), '', () => { PUBLIE = null; rendreApplis(); }));
                 } else {
                     if (a.running) {
-                        act.appendChild(bouton('Arrêter', 'danger', () => arreter(a.name)));
-                        if (domain) { const o = lien(domain, 'Ouvrir'); o.className = 'btn sm'; act.appendChild(o); }
-                    } else act.appendChild(bouton('Démarrer', 'ok', () => { DEMARRE = a.name; PUBLIE = null; rendreApplis(); }));
+                        act.appendChild(bouton(T("arreter", "Arrêter"), 'danger', () => arreter(a.name)));
+                        if (domain) { const o = lien(domain, T("ouvrir", "Ouvrir")); o.className = 'btn sm'; act.appendChild(o); }
+                    } else act.appendChild(bouton(T("demarrer", "Démarrer"), 'ok', () => { DEMARRE = a.name; PUBLIE = null; rendreApplis(); }));
                     if (pub) {
-                        act.appendChild(bouton('Renommer', '', () => { PUBLIE = { name: a.name, mode: 'renommer' }; DEMARRE = null; rendreApplis(); }));
-                        act.appendChild(bouton('Retirer', '', () => { PUBLIE = { name: a.name, mode: 'retirer' }; DEMARRE = null; rendreApplis(); }));
-                    } else act.appendChild(bouton('Publier', 'ok', () => { PUBLIE = { name: a.name, mode: 'publier' }; DEMARRE = null; rendreApplis(); }));
-                    act.appendChild(bouton('⚙ Fiche', '', () => ouvrirFiche(a.name)));
-                    act.appendChild(bouton('Supprimer', 'danger', () => { SUPPR = a.name; rendreApplis(); }));
+                        act.appendChild(bouton(T("renommer", "Renommer"), '', () => { PUBLIE = { name: a.name, mode: 'renommer' }; DEMARRE = null; rendreApplis(); }));
+                        act.appendChild(bouton(T("retirer", "Retirer"), '', () => { PUBLIE = { name: a.name, mode: 'retirer' }; DEMARRE = null; rendreApplis(); }));
+                    } else act.appendChild(bouton(T("publier", "Publier"), 'ok', () => { PUBLIE = { name: a.name, mode: 'publier' }; DEMARRE = null; rendreApplis(); }));
+                    act.appendChild(bouton(T("bouton.fiche", "⚙ Fiche"), '', () => ouvrirFiche(a.name)));
+                    act.appendChild(bouton(T("supprimer", "Supprimer"), 'danger', () => { SUPPR = a.name; rendreApplis(); }));
                 }
                 tr.appendChild(act); tb.appendChild(tr);
             });
@@ -816,55 +820,56 @@
         // Ce que le serveur dit de la publication, en une phrase (jamais un message vide).
         function phrasePublication(p) {
             if (!p) return '';
-            if (p.publiee && p.domaine) return ' Publiée : https://' + p.domaine + '/.';
-            if (p.erreur) return ' Publication refusée : ' + p.erreur;
-            return p.publiee ? '' : ' Non publiée (à la demande : « Publier »).';
+            if (p.publiee && p.domaine) return T("pub.phrase_publiee", " Publiée : https://{d}/.", { d: p.domaine });
+            if (p.erreur) return T("pub.phrase_refusee", " Publication refusée : {e}", { e: p.erreur });
+            return p.publiee ? '' : T("pub.phrase_non", " Non publiée (à la demande : « Publier »).");
         }
-        const echec = (r, quoi) => quoi + ' : ' + (r.detail || (r.erreur ? 'HTTP ' + r.erreur : 'serveur injoignable'));
+        const motif = r => r.detail || (r.erreur ? 'HTTP ' + r.erreur : T("injoignable", "serveur injoignable"));
+        const echec = (r, quoi) => T("echec.quoi", "{quoi} : {motif}", { quoi: quoi, motif: motif(r) });
         async function demarrer(name, port) {
             if (DEMO) { DEMARRE = null; rendreApplis(); inerte(); return; }
             // Port vide : le serveur choisit un port libre (plus jamais 8501 imposé par la page).
             const r = port ? await api('/app/' + encodeURIComponent(name) + '/start?port=' + encodeURIComponent(port), { method: 'POST' })
                 : await api('/app/' + encodeURIComponent(name) + '/start', { method: 'POST' });
             DEMARRE = null;
-            if (ko(r)) retour('rApps', false, echec(r, 'Démarrage impossible'));
-            else retour('rApps', true, 'Démarrage de « ' + name + ' » demandé' + (r.port ? ' (port ' + r.port + ')' : '') + '.' + (r.conteneur_reveille ? ' Conteneur réveillé.' : '') + phrasePublication(r.publication));
+            if (ko(r)) retour('rApps', false, echec(r, T("demarrage.impossible", "Démarrage impossible")));
+            else retour('rApps', true, T("demarrage.demande", "Démarrage de « {nom} » demandé", { nom: name }) + (r.port ? T("port.paren", " (port {p})", { p: r.port }) : '') + '.' + (r.conteneur_reveille ? T("conteneur.reveille", " Conteneur réveillé.") : '') + phrasePublication(r.publication));
             setTimeout(rafraichir, 1000); rendreApplis();
         }
         async function publier(name, nom) {
             if (DEMO) { PUBLIE = null; rendreApplis(); inerte(); return; }
             const r = await api('/app/' + encodeURIComponent(name) + '/publish', { method: 'POST', body: JSON.stringify({ public_name: nom }) });
             PUBLIE = null;
-            if (ko(r)) retour('rApps', false, echec(r, 'Publication impossible'));
-            else retour('rApps', true, '« ' + name + ' » publiée : https://' + r.domaine + '/' + ((r.avertissements || []).length ? ' — ' + r.avertissements.join(' ; ') : ''));
+            if (ko(r)) retour('rApps', false, echec(r, T("publication.impossible", "Publication impossible")));
+            else retour('rApps', true, T("pub.ok", "« {nom} » publiée : https://{d}/", { nom: name, d: r.domaine }) + ((r.avertissements || []).length ? ' — ' + r.avertissements.join(' ; ') : ''));
             rafraichir();
         }
         async function renommer(name, nom) {
             if (DEMO) { PUBLIE = null; rendreApplis(); inerte(); return; }
             const r = await api('/app/' + encodeURIComponent(name) + '/rename', { method: 'POST', body: JSON.stringify({ public_name: nom }) });
             PUBLIE = null;
-            if (ko(r)) retour('rApps', false, echec(r, 'Renommage impossible'));
-            else retour('rApps', true, '« ' + name + ' » publiée sous https://' + r.domaine + '/' + (r.ancien && r.ancien.domaine ? ' (ancien nom ' + r.ancien.domaine + ' retiré)' : '') + ((r.avertissements || []).length ? ' — ' + r.avertissements.join(' ; ') : ''));
+            if (ko(r)) retour('rApps', false, echec(r, T("renommage.impossible", "Renommage impossible")));
+            else retour('rApps', true, T("pub.renommee", "« {nom} » publiée sous https://{d}/", { nom: name, d: r.domaine }) + (r.ancien && r.ancien.domaine ? T("pub.ancien_retire", " (ancien nom {d} retiré)", { d: r.ancien.domaine }) : '') + ((r.avertissements || []).length ? ' — ' + r.avertissements.join(' ; ') : ''));
             rafraichir();
         }
         async function retirerPublication(name) {
             if (DEMO) { PUBLIE = null; rendreApplis(); inerte(); return; }
             const r = await api('/app/' + encodeURIComponent(name) + '/unpublish', { method: 'POST' });
             PUBLIE = null;
-            if (ko(r)) retour('rApps', false, echec(r, 'Retrait impossible')); else retour('rApps', true, 'Publication de « ' + name + ' » retirée.');
+            if (ko(r)) retour('rApps', false, echec(r, T("retrait.impossible", "Retrait impossible"))); else retour('rApps', true, T("pub.retiree_de", "Publication de « {nom} » retirée.", { nom: name }));
             rafraichir();
         }
         async function arreter(name) {
             if (DEMO) { inerte(); return; }
             const r = await api('/app/' + encodeURIComponent(name) + '/stop', { method: 'POST' });
-            if (ko(r)) retour('rApps', false, 'Arrêt impossible : ' + (r.detail || (r.erreur ? 'HTTP ' + r.erreur : 'serveur injoignable'))); else retour('rApps', true, '« ' + name + ' » arrêtée.');
+            if (ko(r)) retour('rApps', false, echec(r, T("arret.impossible", "Arrêt impossible"))); else retour('rApps', true, T("arretee", "« {nom} » arrêtée.", { nom: name }));
             rafraichir();
         }
         async function supprimerApp(name) {
             SUPPR = null;
             if (DEMO) { rendreApplis(); inerte(); return; }
             const r = await api('/app/' + encodeURIComponent(name), { method: 'DELETE' });
-            if (ko(r)) retour('rApps', false, 'Suppression impossible : ' + (r.detail || (r.erreur ? 'HTTP ' + r.erreur : 'serveur injoignable'))); else retour('rApps', true, '« ' + name + ' » supprimée.');
+            if (ko(r)) retour('rApps', false, echec(r, T("suppression.impossible", "Suppression impossible"))); else retour('rApps', true, T("supprimee", "« {nom} » supprimée.", { nom: name }));
             rafraichir();
         }
 
@@ -872,8 +877,8 @@
         async function deployer() {
             const input = $('dFichier');
             if (!input.files.length) return;
-            if (DEMO) { input.value = ''; retour('rDeploy', true, 'Démonstration : action inerte.'); return; }
-            retour('rDeploy', true, 'Déploiement en cours…');
+            if (DEMO) { input.value = ''; retour('rDeploy', true, T("demo.inerte", "Démonstration : action inerte.")); return; }
+            retour('rDeploy', true, T("deploy.en_cours", "Déploiement en cours…"));
             const form = new FormData(); form.append('file', input.files[0]);
             const name = $('dNom').value, port = $('dPort').value, nomPublic = $('dPublic').value.trim();
             if (name) form.append('name', name); if (port) form.append('port', port);
@@ -883,11 +888,11 @@
                 let d = {}; try { d = await res.json(); } catch (e) { d = {}; }
                 if (d.success) {
                     const p = d.publication || {};
-                    retour('rDeploy', !p.erreur, 'Déployée' + (d.port ? ' sur le port ' + d.port : '') + '.' + (d.conteneur_reveille ? ' Conteneur réveillé.' : '') + phrasePublication(p) + (d.demarrage && d.demarrage.erreur ? ' Démarrage : ' + d.demarrage.erreur : ''));
+                    retour('rDeploy', !p.erreur, T("deploy.ok", "Déployée") + (d.port ? T("deploy.port", " sur le port {p}", { p: d.port }) : '') + '.' + (d.conteneur_reveille ? T("conteneur.reveille", " Conteneur réveillé.") : '') + phrasePublication(p) + (d.demarrage && d.demarrage.erreur ? T("deploy.demarrage", " Démarrage : {e}", { e: d.demarrage.erreur }) : ''));
                     $('dPublic').value = '';
                 }
-                else retour('rDeploy', false, 'Échec : ' + (d.error || d.detail || ('HTTP ' + res.status)));
-            } catch (e) { retour('rDeploy', false, 'Échec : serveur injoignable'); }
+                else retour('rDeploy', false, T("echec.simple", "Échec : {motif}", { motif: d.error || d.detail || ('HTTP ' + res.status) }));
+            } catch (e) { retour('rDeploy', false, T("echec.simple", "Échec : {motif}", { motif: T("injoignable", "serveur injoignable") })); }
             input.value = ''; rafraichir();
         }
         $('dChoisir').addEventListener('click', () => $('dFichier').click());
@@ -900,10 +905,10 @@
         $('fGitea').addEventListener('submit', async ev => {
             ev.preventDefault();
             const name = $('gNom').value, repo = $('gDepot').value;
-            if (!name || !repo) { retour('rGitea', false, 'Nom et adresse du dépôt requis.'); return; }
-            if (DEMO) { retour('rGitea', true, 'Démonstration : action inerte.'); return; }
+            if (!name || !repo) { retour('rGitea', false, T("gitea.requis", "Nom et adresse du dépôt requis.")); return; }
+            if (DEMO) { retour('rGitea', true, T("demo.inerte", "Démonstration : action inerte.")); return; }
             const r = await api('/gitea/clone/' + encodeURIComponent(name), { method: 'POST', body: JSON.stringify({ repo }) });
-            if (ko(r)) retour('rGitea', false, 'Clonage impossible : ' + (r.detail || (r.erreur ? 'HTTP ' + r.erreur : 'serveur injoignable'))); else { retour('rGitea', true, 'Dépôt cloné dans « ' + name + ' ».'); $('gNom').value = ''; $('gDepot').value = ''; rafraichir(); }
+            if (ko(r)) retour('rGitea', false, echec(r, T("clonage.impossible", "Clonage impossible"))); else { retour('rGitea', true, T("gitea.ok", "Dépôt cloné dans « {nom} ».", { nom: name })); $('gNom').value = ''; $('gDepot').value = ''; rafraichir(); }
         });
 
         // ───── Instances (#4053 : lister, créer = publier, démarrer, arrêter, supprimer = retirer la publication) ─────
@@ -911,28 +916,28 @@
         async function chargerInstances() {
             const [d, p] = await Promise.all([api('/instances'), api('/publications'), ensureAudit()]);
             if (!ko(p)) DOMAINE_BOX = p.domaine || DOMAINE_BOX;
-            $('iDomaine').textContent = 'nom.' + (DOMAINE_BOX || 'domaine');
+            $('iDomaine').textContent = T("ph.nom", "nom") + '.' + (DOMAINE_BOX || T("ph.domaine", "domaine"));
             const sel = $('iApp'), garde = sel.value; sel.replaceChildren(el('option', '', '—')); sel.firstChild.value = '';
             (((auditData && !ko(auditData) && auditData.apps) || []).filter(a => appState(a) !== 'archived').map(a => a.name).sort((x, y) => String(x).localeCompare(String(y))))
                 .forEach(n => { const o = el('option', '', n); o.value = n; sel.appendChild(o); });
             sel.value = garde;
             const tb = $('bInst'); tb.replaceChildren();
-            if (ko(d)) { vide(tb, 6, !SESSION_OK ? '—' : d.erreur === 403 ? 'Réservé à l’administrateur' : 'Instances illisibles' + (d.detail ? ' : ' + d.detail : '')); return; }
+            if (ko(d)) { vide(tb, 6, !SESSION_OK ? '—' : d.erreur === 403 ? T("admin.reserve", "Réservé à l’administrateur") : d.detail ? T("inst.illisibles_detail", "Instances illisibles : {detail}", { detail: d.detail }) : T("inst.illisibles", "Instances illisibles")); return; }
             const ins = d.instances || [];
-            if (!ins.length) { vide(tb, 6, 'Aucune instance : publiez une appli ci-dessus ou depuis sa fiche.'); return; }
+            if (!ins.length) { vide(tb, 6, T("inst.aucune", "Aucune instance : publiez une appli ci-dessus ou depuis sa fiche.")); return; }
             ins.forEach(i => {
                 const tr = el('tr'); const n = el('td'); n.appendChild(el('strong', '', tiret(i.id))); tr.appendChild(n);
                 const ap = el('td'); ap.appendChild(boutonFiche(i.app)); tr.appendChild(ap);
                 tr.appendChild(el('td', '', i.port ? String(i.port) : '—'));
-                const dm = el('td'); if (i.domain && i.enabled !== false) dm.appendChild(lien(i.domain)); else dm.appendChild(el('span', 'nonpub', i.enabled === false ? 'désactivée' : '—')); tr.appendChild(dm);
-                const e = el('td'); e.appendChild(el('span', 'pill ' + (i.running ? 'ok' : ''), i.running ? 'En ligne' : 'Endormie')); tr.appendChild(e);
+                const dm = el('td'); if (i.domain && i.enabled !== false) dm.appendChild(lien(i.domain)); else dm.appendChild(el('span', 'nonpub', i.enabled === false ? T("inst.desactivee", "désactivée") : '—')); tr.appendChild(dm);
+                const e = el('td'); e.appendChild(el('span', 'pill ' + (i.running ? 'ok' : ''), i.running ? T("pill.en_ligne", "En ligne") : T("pill.endormie", "Endormie"))); tr.appendChild(e);
                 const act = el('td', 'act');
                 if (INST_SUPPR === i.id) {
-                    act.append(el('span', 'note', 'Retirer la publication de « ' + i.app + ' » ?'), bouton('Confirmer', 'danger', () => supprimerInstance(i)), bouton('Annuler', '', () => { INST_SUPPR = null; chargerInstances(); }));
+                    act.append(el('span', 'note', T("confirm.retirer", "Retirer la publication de « {nom} » ?", { nom: i.app })), bouton(T("confirmer", "Confirmer"), 'danger', () => supprimerInstance(i)), bouton(T("annuler", "Annuler"), '', () => { INST_SUPPR = null; chargerInstances(); }));
                 } else {
-                    act.appendChild(i.running ? bouton('Arrêter', 'danger', () => actionInstance(i.id, 'stop')) : bouton('Démarrer', 'ok', () => actionInstance(i.id, 'start')));
-                    act.appendChild(bouton('⚙ Fiche', '', () => ouvrirFiche(i.app)));
-                    act.appendChild(bouton('Supprimer', 'danger', () => { INST_SUPPR = i.id; chargerInstances(); }));
+                    act.appendChild(i.running ? bouton(T("arreter", "Arrêter"), 'danger', () => actionInstance(i.id, 'stop')) : bouton(T("demarrer", "Démarrer"), 'ok', () => actionInstance(i.id, 'start')));
+                    act.appendChild(bouton(T("bouton.fiche", "⚙ Fiche"), '', () => ouvrirFiche(i.app)));
+                    act.appendChild(bouton(T("supprimer", "Supprimer"), 'danger', () => { INST_SUPPR = i.id; chargerInstances(); }));
                 }
                 tr.appendChild(act); tb.appendChild(tr);
             });
@@ -941,36 +946,36 @@
         async function actionInstance(id, cmd) {
             if (DEMO) { inerte(); return; }
             const r = cmd === 'start' ? await api('/instance/' + encodeURIComponent(id) + '/start', { method: 'POST' }) : await api('/instance/' + encodeURIComponent(id) + '/stop', { method: 'POST' });
-            if (ko(r)) retour('rInst', false, 'Action impossible : ' + (r.detail || (r.erreur ? 'HTTP ' + r.erreur : 'serveur injoignable'))); else retour('rInst', true, 'Instance « ' + id + ' » : ' + (cmd === 'start' ? 'démarrage demandé' : 'arrêtée') + '.');
+            if (ko(r)) retour('rInst', false, echec(r, T("action.impossible", "Action impossible"))); else retour('rInst', true, cmd === 'start' ? T("inst.demarrage", "Instance « {id} » : démarrage demandé.", { id: id }) : T("inst.arretee", "Instance « {id} » : arrêtée.", { id: id }));
             setTimeout(rafraichir, cmd === 'start' ? 1000 : 0);
         }
         async function supprimerInstance(i) {
             INST_SUPPR = null;
             if (DEMO) { chargerInstances(); inerte(); return; }
             const r = await api('/app/' + encodeURIComponent(i.app) + '/unpublish', { method: 'POST' });
-            if (ko(r)) retour('rInst', false, echec(r, 'Retrait impossible')); else retour('rInst', true, 'Publication de « ' + i.app + ' » retirée (' + ((r.retires || []).join(', ') || i.id) + ').');
+            if (ko(r)) retour('rInst', false, echec(r, T("retrait.impossible", "Retrait impossible"))); else retour('rInst', true, T("inst.retiree", "Publication de « {nom} » retirée ({liste}).", { nom: i.app, liste: (r.retires || []).join(', ') || i.id }));
             chargerInstances();
         }
         $('fInst').addEventListener('submit', async ev => {
             ev.preventDefault();
             const app = $('iApp').value, nom = $('iNom').value.trim();
-            if (!app) { retour('rInst', false, 'Choisissez l’appli à publier.'); return; }
+            if (!app) { retour('rInst', false, T("inst.choisir", "Choisissez l’appli à publier.")); return; }
             if (DEMO) { inerte(); return; }
-            retour('rInst', true, 'Publication de « ' + app + ' » en cours…');
+            retour('rInst', true, T("inst.en_cours", "Publication de « {nom} » en cours…", { nom: app }));
             const r = await api('/app/' + encodeURIComponent(app) + '/publish', { method: 'POST', body: JSON.stringify({ public_name: nom }) });
-            if (ko(r)) retour('rInst', false, echec(r, 'Création impossible'));
-            else { retour('rInst', true, 'Instance créée : https://' + r.domaine + '/' + ((r.avertissements || []).length ? ' — ' + r.avertissements.join(' ; ') : '')); $('iNom').value = ''; }
+            if (ko(r)) retour('rInst', false, echec(r, T("creation.impossible", "Création impossible")));
+            else { retour('rInst', true, T("inst.creee", "Instance créée : https://{d}/", { d: r.domaine }) + ((r.avertissements || []).length ? ' — ' + r.avertissements.join(' ; ') : '')); $('iNom').value = ''; }
             chargerInstances();
         });
 
         // ───── Fiche d'une appli (#4053) ─────
         let FICHE = null, FICHE_NOM = null, FICHE_SUPPR = false;
-        const boutonFiche = nom => { const b = el('button', 'btn lienfiche', tiret(nom)); b.type = 'button'; b.title = 'Ouvrir la fiche de ' + nom; b.addEventListener('click', () => ouvrirFiche(nom)); return b; };
+        const boutonFiche = nom => { const b = el('button', 'btn lienfiche', tiret(nom)); b.type = 'button'; b.title = T("fiche.ouvrir.t", "Ouvrir la fiche de {nom}", { nom: nom }); b.addEventListener('click', () => ouvrirFiche(nom)); return b; };
         const kv = (k, v) => { const d = el('div', 'kv'); d.append(el('span', '', k), typeof v === 'string' ? el('span', '', v) : v); return d; };
         async function ouvrirFiche(nom) {
             FICHE_NOM = nom; FICHE = null; FICHE_SUPPR = false;
             const f = $('fiche'); f.hidden = false; $('fTitre').textContent = nom; $('fEtat').replaceChildren(); $('fRetour').hidden = true;
-            $('fCorps').replaceChildren(el('div', 'vide', 'Chargement de la fiche…'));
+            $('fCorps').replaceChildren(el('div', 'vide', T("fiche.chargement", "Chargement de la fiche…")));
             f.scrollIntoView({ block: 'start', behavior: 'smooth' }); f.focus({ preventScroll: true });
             await chargerFiche();
         }
@@ -978,7 +983,7 @@
             if (!FICHE_NOM) return;
             if (!DOMAINE_BOX) { const p = await api('/publications'); if (!ko(p)) DOMAINE_BOX = p.domaine || ''; }
             const d = await api('/app/' + encodeURIComponent(FICHE_NOM));
-            if (ko(d)) { $('fCorps').replaceChildren(el('div', 'vide', !SESSION_OK ? 'Session requise.' : 'Fiche illisible' + (d.detail ? ' : ' + d.detail : (d.erreur ? ' (HTTP ' + d.erreur + ')' : '')))); annoncer(); return; }
+            if (ko(d)) { $('fCorps').replaceChildren(el('div', 'vide', !SESSION_OK ? T("session.requise", "Session requise.") : d.detail ? T("fiche.illisible_detail", "Fiche illisible : {detail}", { detail: d.detail }) : d.erreur ? T("fiche.illisible_http", "Fiche illisible (HTTP {n})", { n: d.erreur }) : T("fiche.illisible", "Fiche illisible"))); annoncer(); return; }
             FICHE = d; rendreFiche();
         }
         function fRetour(ok, msg) { retour('fRetour', ok, msg); }
@@ -986,83 +991,83 @@
             if (DEMO) { inerte(); return; }
             fRetour(true, libelle + '…');
             const r = await api(chemin, Object.assign({ method: 'POST' }, corps === undefined ? {} : { body: JSON.stringify(corps) }));
-            if (ko(r)) { fRetour(false, echec(r, libelle + ' impossible')); return null; }
+            if (ko(r)) { fRetour(false, echec(r, T("fiche.impossible", "{action} impossible", { action: libelle }))); return null; }
             fRetour(true, apres(r)); setTimeout(() => { chargerFiche(); ensureAudit(true); }, 800);
             return r;
         }
         function rendreFiche() {
             const a = FICHE, nom = a.name, z = $('fCorps'); z.replaceChildren();
             const st = appState(a), enc = encodeURIComponent(nom);
-            $('fEtat').replaceChildren(st === 'running' ? el('span', 'pill ok', '🟢 en ligne') : st === 'archived' ? el('span', 'pill vi', '📦 archivée') : el('span', 'pill', '😴 endormie'));
+            $('fEtat').replaceChildren(st === 'running' ? el('span', 'pill ok', '🟢 ' + T("etat.en_ligne", "en ligne")) : st === 'archived' ? el('span', 'pill vi', '📦 ' + T("etat.archivee", "archivée")) : el('span', 'pill', '😴 ' + T("etat.endormie", "endormie")));
             const g = el('div', 'fgrille');
 
             // État et actions
-            const b1 = el('div', 'fbloc'); b1.appendChild(el('h4', '', 'État et actions'));
-            b1.append(kv('Point d’entrée', el('span', 'mono', tiret(a.entrypoint))), kv('Port', a.port ? String(a.port) : (a.port_declare ? a.port_declare + ' (déclaré)' : '—')));
-            const tl = tempoLabel(a); b1.appendChild(kv('Veille', a.veille === false ? 'désactivée' : (tl || '—')));
-            b1.appendChild(kv('Dernier accès', a.last_active ? 'il y a ' + formatDuration(Date.now() / 1000 - a.last_active) : 'jamais vu'));
-            if ((a.issues || []).length) { const fl = el('div', 'drap'); a.issues.forEach(i => fl.appendChild(el('span', 'pill att', ISSUE_LABELS[i] || i))); b1.appendChild(fl); }
+            const b1 = el('div', 'fbloc'); b1.appendChild(el('h4', '', T("fiche.etat", "État et actions")));
+            b1.append(kv(T("fiche.entree", "Point d’entrée"), el('span', 'mono', tiret(a.entrypoint))), kv(T("fiche.port", "Port"), a.port ? String(a.port) : (a.port_declare ? T("fiche.declare", "{p} (déclaré)", { p: a.port_declare }) : '—')));
+            const tl = tempoLabel(a); b1.appendChild(kv(T("fiche.veille", "Veille"), a.veille === false ? T("fiche.desactivee", "désactivée") : (tl || '—')));
+            b1.appendChild(kv(T("fiche.dernier_acces", "Dernier accès"), a.last_active ? T("fiche.ilya", "il y a {d}", { d: formatDuration(Date.now() / 1000 - a.last_active) }) : T("fiche.jamais", "jamais vu")));
+            if ((a.issues || []).length) { const fl = el('div', 'drap'); a.issues.forEach(i => fl.appendChild(el('span', 'pill att', issueLabel(i)))); b1.appendChild(fl); }
             const ac = el('div', 'fligne');
             if (FICHE_SUPPR) {
-                ac.append(el('span', 'note', 'Supprimer « ' + nom + ' » (publication retirée d’abord) ?'),
-                    bouton('Confirmer', 'danger', async () => { FICHE_SUPPR = false; if (DEMO) { inerte(); rendreFiche(); return; } const r = await api('/app/' + enc, { method: 'DELETE' }); if (ko(r)) { fRetour(false, echec(r, 'Suppression impossible')); rendreFiche(); } else { $('fiche').hidden = true; FICHE_NOM = null; toast('« ' + nom + ' » supprimée.'); rafraichir(); } }),
-                    bouton('Annuler', '', () => { FICHE_SUPPR = false; rendreFiche(); }));
+                ac.append(el('span', 'note', T("fiche.confirm_suppr", "Supprimer « {nom} » (publication retirée d’abord) ?", { nom: nom })),
+                    bouton(T("confirmer", "Confirmer"), 'danger', async () => { FICHE_SUPPR = false; if (DEMO) { inerte(); rendreFiche(); return; } const r = await api('/app/' + enc, { method: 'DELETE' }); if (ko(r)) { fRetour(false, echec(r, T("suppression.impossible", "Suppression impossible"))); rendreFiche(); } else { $('fiche').hidden = true; FICHE_NOM = null; toast(T("supprimee", "« {nom} » supprimée.", { nom: nom })); rafraichir(); } }),
+                    bouton(T("annuler", "Annuler"), '', () => { FICHE_SUPPR = false; rendreFiche(); }));
             } else {
                 if (st === 'running') {
-                    ac.appendChild(bouton('Arrêter', 'danger', () => actionFiche('Arrêt', '/app/' + enc + '/stop', undefined, () => '« ' + nom + ' » arrêtée.')));
-                    ac.appendChild(bouton('Redémarrer', '', () => actionFiche('Redémarrage', '/app/' + enc + '/start', undefined, r => 'Redémarrage demandé (port ' + tiret(r.port) + ').')));
+                    ac.appendChild(bouton(T("arreter", "Arrêter"), 'danger', () => actionFiche(T("act.arret", "Arrêt"), '/app/' + enc + '/stop', undefined, () => T("arretee", "« {nom} » arrêtée.", { nom: nom }))));
+                    ac.appendChild(bouton(T("redemarrer", "Redémarrer"), '', () => actionFiche(T("act.redemarrage", "Redémarrage"), '/app/' + enc + '/start', undefined, r => T("fiche.redemarrage", "Redémarrage demandé (port {p}).", { p: tiret(r.port) }))));
                 } else if (st !== 'archived') {
-                    ac.appendChild(bouton('☕ Réveiller', 'ok', () => actionFiche('Réveil', '/apps/' + enc + '/wake', undefined, r => r.status === 'running' ? '« ' + nom + ' » est en ligne.' : 'Réveil lancé : la fiche se met à jour d’elle-même.')));
-                    ac.appendChild(bouton('Démarrer', '', () => actionFiche('Démarrage', '/app/' + enc + '/start', undefined, r => 'Démarrage demandé (port ' + tiret(r.port) + ').' + phrasePublication(r.publication))));
+                    ac.appendChild(bouton(T("reveiller", "☕ Réveiller"), 'ok', () => actionFiche(T("act.reveil", "Réveil"), '/apps/' + enc + '/wake', undefined, r => r.status === 'running' ? T("fiche.en_ligne", "« {nom} » est en ligne.", { nom: nom }) : T("fiche.reveil_lance", "Réveil lancé : la fiche se met à jour d’elle-même."))));
+                    ac.appendChild(bouton(T("demarrer", "Démarrer"), '', () => actionFiche(T("act.demarrage", "Démarrage"), '/app/' + enc + '/start', undefined, r => T("fiche.demarrage", "Démarrage demandé (port {p}).", { p: tiret(r.port) }) + phrasePublication(r.publication))));
                 }
-                ac.appendChild(bouton('Supprimer', 'danger', () => { FICHE_SUPPR = true; rendreFiche(); }));
+                ac.appendChild(bouton(T("supprimer", "Supprimer"), 'danger', () => { FICHE_SUPPR = true; rendreFiche(); }));
             }
             b1.appendChild(ac); g.appendChild(b1);
 
             // Port
-            const b2 = el('div', 'fbloc'); b2.appendChild(el('h4', '', 'Port'));
-            const ip = el('input'); ip.type = 'number'; ip.min = 1024; ip.max = 65535; ip.placeholder = 'auto'; ip.value = a.port || a.port_declare || ''; ip.setAttribute('aria-label', 'Port de ' + nom);
-            const lp = el('div', 'fligne'); lp.append(ip, bouton('Appliquer', 'prim', () => actionFiche('Changement de port', '/app/' + enc + '/port', { port: parseInt(ip.value, 10) || 0 },
-                r => 'Port ' + r.port + ' attribué' + (r.redemarrage ? (r.redemarrage.ok ? ', appli redémarrée' : ', redémarrage en échec : ' + (r.redemarrage.erreur || '?')) : '') + '.' + phrasePublication(r.publication))));
-            b2.append(lp, el('p', 'note', 'Vide : premier port libre de la plage. En ligne, l’appli est redémarrée ; sa publication suit le nouveau port.'));
+            const b2 = el('div', 'fbloc'); b2.appendChild(el('h4', '', T("fiche.port", "Port")));
+            const ip = el('input'); ip.type = 'number'; ip.min = 1024; ip.max = 65535; ip.placeholder = 'auto'; ip.value = a.port || a.port_declare || ''; ip.setAttribute('aria-label', T("port.de", "Port de {nom}", { nom: nom }));
+            const lp = el('div', 'fligne'); lp.append(ip, bouton(T("appliquer", "Appliquer"), 'prim', () => actionFiche(T("act.port", "Changement de port"), '/app/' + enc + '/port', { port: parseInt(ip.value, 10) || 0 },
+                r => T("fiche.port_attribue", "Port {p} attribué", { p: r.port }) + (r.redemarrage ? (r.redemarrage.ok ? T("fiche.redemarree", ", appli redémarrée") : T("fiche.redemarrage_ko", ", redémarrage en échec : {e}", { e: r.redemarrage.erreur || '?' })) : '') + '.' + phrasePublication(r.publication))));
+            b2.append(lp, el('p', 'note', T("fiche.port.note", "Vide : premier port libre de la plage. En ligne, l’appli est redémarrée ; sa publication suit le nouveau port.")));
             g.appendChild(b2);
 
             // Publication
-            const b3 = el('div', 'fbloc'); b3.appendChild(el('h4', '', 'Publication'));
+            const b3 = el('div', 'fbloc'); b3.appendChild(el('h4', '', T("fiche.publication", "Publication")));
             const pubs = a.publications || [];
             if (pubs.length) pubs.forEach(p => b3.appendChild(kv(p.nom_public, lien(p.domaine))));
-            else b3.appendChild(kv('Domaine', el('span', 'nonpub', 'non publiée')));
-            if (!pubs.length && a.domaine_retire) b3.appendChild(el('p', 'note', 'Ancienne publication ' + a.domaine_retire + ' retirée' + (a.depubliee ? ' le ' + new Date(a.depubliee).toLocaleDateString('fr-FR') : '') + ' (nettoyage des publications historiques). Republiez-la ci-dessous pour la remettre en ligne.'));
-            const inom = el('input'); inom.autocomplete = 'off'; inom.spellcheck = false; inom.maxLength = 63; inom.setAttribute('aria-label', 'Nom public de ' + nom);
+            else b3.appendChild(kv(T("fiche.domaine", "Domaine"), el('span', 'nonpub', T("non_publiee", "non publiée"))));
+            if (!pubs.length && a.domaine_retire) b3.appendChild(el('p', 'note', T("fiche.ancienne", "Ancienne publication {d} retirée", { d: a.domaine_retire }) + (a.depubliee ? T("fiche.le", " le {date}", { date: new Date(a.depubliee).toLocaleDateString(LOCALE()) }) : '') + T("fiche.ancienne.suite", " (nettoyage des publications historiques). Republiez-la ci-dessous pour la remettre en ligne.")));
+            const inom = el('input'); inom.autocomplete = 'off'; inom.spellcheck = false; inom.maxLength = 63; inom.setAttribute('aria-label', T("nom_public.aria", "Nom public de {nom}", { nom: nom }));
             inom.value = pubs.length ? pubs[0].nom_public : nomParDefaut(nom);
-            const lpub = el('div', 'fligne'); lpub.append(inom, el('span', 'note', '.' + (DOMAINE_BOX || 'domaine')));
+            const lpub = el('div', 'fligne'); lpub.append(inom, el('span', 'note', '.' + (DOMAINE_BOX || T("ph.domaine", "domaine"))));
             if (pubs.length) {
-                lpub.appendChild(bouton('Renommer', 'prim', () => actionFiche('Renommage', '/app/' + enc + '/rename', { public_name: inom.value.trim() }, r => 'Publiée sous https://' + r.domaine + '/.')));
-                lpub.appendChild(bouton('Retirer', 'danger', () => actionFiche('Retrait', '/app/' + enc + '/unpublish', undefined, () => 'Publication retirée.')));
-            } else lpub.appendChild(bouton('Publier', 'ok', () => actionFiche('Publication', '/app/' + enc + '/publish', { public_name: inom.value.trim() }, r => 'Publiée : https://' + r.domaine + '/' + ((r.avertissements || []).length ? ' — ' + r.avertissements.join(' ; ') : ''))));
-            b3.append(lpub, el('p', 'note', 'HAProxy (TLS) → WAF → nginx → appli. Une appli publiée endormie est réveillée à la première visite.'));
+                lpub.appendChild(bouton(T("renommer", "Renommer"), 'prim', () => actionFiche(T("act.renommage", "Renommage"), '/app/' + enc + '/rename', { public_name: inom.value.trim() }, r => T("fiche.publiee_sous", "Publiée sous https://{d}/.", { d: r.domaine }))));
+                lpub.appendChild(bouton(T("retirer", "Retirer"), 'danger', () => actionFiche(T("act.retrait", "Retrait"), '/app/' + enc + '/unpublish', undefined, () => T("fiche.pub_retiree", "Publication retirée."))));
+            } else lpub.appendChild(bouton(T("publier", "Publier"), 'ok', () => actionFiche(T("act.publication", "Publication"), '/app/' + enc + '/publish', { public_name: inom.value.trim() }, r => T("fiche.publiee", "Publiée : https://{d}/", { d: r.domaine }) + ((r.avertissements || []).length ? ' — ' + r.avertissements.join(' ; ') : ''))));
+            b3.append(lpub, el('p', 'note', T("fiche.pub.note", "HAProxy (TLS) → WAF → nginx → appli. Une appli publiée endormie est réveillée à la première visite.")));
             g.appendChild(b3);
 
             // Veille et démarrage
-            const b4 = el('div', 'fbloc'); b4.appendChild(el('h4', '', 'Veille et démarrage'));
+            const b4 = el('div', 'fbloc'); b4.appendChild(el('h4', '', T("fiche.veille_demarrage", "Veille et démarrage")));
             const cv = el('input'); cv.type = 'checkbox'; cv.checked = a.veille !== false;
-            const lv = el('label', 'coche'); lv.append(cv, 'Mise en veille automatique quand personne ne s’en sert'); b4.appendChild(lv);
-            const im = el('input'); im.type = 'number'; im.min = 1; im.max = 10080; im.placeholder = String(a.veille_commune_minutes || 30); im.value = a.veille_minutes || ''; im.setAttribute('aria-label', 'Délai de veille en minutes');
-            const lm = el('div', 'fligne'); lm.append(el('span', 'note', 'Délai'), im, el('span', 'note', 'min (vide : ' + (a.veille_commune_minutes || 30) + ' min, délai commun)'));
-            lm.appendChild(bouton('Enregistrer', 'prim', () => actionFiche('Réglage de la veille', '/app/' + enc + '/veille', { actif: cv.checked, minutes: parseInt(im.value, 10) || 0 },
-                r => r.veille ? 'Veille active' + (r.veille_minutes ? ' après ' + r.veille_minutes + ' min' : ' (délai commun)') + '.' : 'Veille désactivée : l’appli reste en ligne.')));
+            const lv = el('label', 'coche'); lv.append(cv, T("fiche.veille_auto", "Mise en veille automatique quand personne ne s’en sert")); b4.appendChild(lv);
+            const im = el('input'); im.type = 'number'; im.min = 1; im.max = 10080; im.placeholder = String(a.veille_commune_minutes || 30); im.value = a.veille_minutes || ''; im.setAttribute('aria-label', T("fiche.delai.aria", "Délai de veille en minutes"));
+            const lm = el('div', 'fligne'); lm.append(el('span', 'note', T("fiche.delai", "Délai")), im, el('span', 'note', T("fiche.delai.vide", "min (vide : {n} min, délai commun)", { n: a.veille_commune_minutes || 30 })));
+            lm.appendChild(bouton(T("enregistrer", "Enregistrer"), 'prim', () => actionFiche(T("act.veille", "Réglage de la veille"), '/app/' + enc + '/veille', { actif: cv.checked, minutes: parseInt(im.value, 10) || 0 },
+                r => r.veille ? T("fiche.veille_active", "Veille active") + (r.veille_minutes ? T("fiche.apres", " après {n} min", { n: r.veille_minutes }) : T("fiche.delai_commun", " (délai commun)")) + '.' : T("fiche.veille_off", "Veille désactivée : l’appli reste en ligne."))));
             b4.appendChild(lm);
             const ca = el('input'); ca.type = 'checkbox'; ca.checked = !!a.autostart;
-            ca.addEventListener('change', () => actionFiche('Démarrage automatique', '/app/' + enc + '/autostart', { actif: ca.checked }, r => r.autostart ? 'Démarrée au boot du conteneur.' : 'Plus démarrée au boot.'));
-            const la = el('label', 'coche'); la.append(ca, 'Démarrer au boot du conteneur'); b4.appendChild(la);
-            b4.appendChild(el('p', 'note', 'Le démarrage au boot n’empêche plus la veille : seule la case ci-dessus le fait.'));
+            ca.addEventListener('change', () => actionFiche(T("act.autostart", "Démarrage automatique"), '/app/' + enc + '/autostart', { actif: ca.checked }, r => r.autostart ? T("fiche.boot_on", "Démarrée au boot du conteneur.") : T("fiche.boot_off", "Plus démarrée au boot.")));
+            const la = el('label', 'coche'); la.append(ca, T("fiche.boot", "Démarrer au boot du conteneur")); b4.appendChild(la);
+            b4.appendChild(el('p', 'note', T("fiche.boot.note", "Le démarrage au boot n’empêche plus la veille : seule la case ci-dessus le fait.")));
             g.appendChild(b4);
             z.appendChild(g);
 
             // Journaux
-            const b5 = el('div', 'fbloc'); b5.style.marginTop = '10px'; b5.appendChild(el('h4', '', 'Journaux récents'));
-            const pre = el('pre', 'journal', 'Cliquez pour charger les 100 dernières lignes du journal de l’unité streamlit-app@' + nom + '.');
-            const bj = bouton('Charger le journal', '', async () => { pre.textContent = 'Chargement…'; const r = await api('/app/' + enc + '/logs?lines=100'); pre.textContent = ko(r) ? echec(r, 'Journal illisible') : ((r.logs || []).join('\n') || '(vide)'); annoncer(); });
+            const b5 = el('div', 'fbloc'); b5.style.marginTop = '10px'; b5.appendChild(el('h4', '', T("fiche.journaux", "Journaux récents")));
+            const pre = el('pre', 'journal', T("fiche.journal.aide", "Cliquez pour charger les 100 dernières lignes du journal de l’unité streamlit-app@{nom}.", { nom: nom }));
+            const bj = bouton(T("fiche.journal.charger", "Charger le journal"), '', async () => { pre.textContent = T("chargement", "Chargement…"); const r = await api('/app/' + enc + '/logs?lines=100'); pre.textContent = ko(r) ? echec(r, T("journal.illisible", "Journal illisible")) : ((r.logs || []).join('\n') || T("vide", "(vide)")); annoncer(); });
             b5.append(bj, pre); z.appendChild(b5);
             annoncer();
         }
@@ -1076,7 +1081,7 @@
             $('session').hidden = SESSION_OK;
             const tous = APPELS > 0 && ECHECS >= APPELS && REFUS === 0 && !DEMO;
             $('erreur').hidden = !tous;
-            if (tous) $('erreur').textContent = 'Impossible de lire le service Streamlit (arrêté ou injoignable).';
+            if (tous) $('erreur').textContent = T("erreur.service", "Impossible de lire le service Streamlit (arrêté ou injoignable).");
         }
         function rafraichir() {
             REFUS = 0; ECHECS = 0; APPELS = 0; SESSION_OK = true;
@@ -1093,10 +1098,14 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        montrer(ACTIF);
-        if (ACTIF !== 'etat') chargerEtat();
-        ensureAudit().then(() => { CHARGE = true; rendreEtat(); bandeaux(); });
-        setTimeout(() => { CHARGE = true; rendreEtat(); bandeaux(); }, 1500);
+        // Catalogue de la langue active chargé avant le premier rendu (repli français sans i18n.js).
+        (async () => {
+            if (window.sbxI18n) await window.sbxI18n.charger("streamlit");
+            montrer(ACTIF);
+            if (ACTIF !== 'etat') chargerEtat();
+            ensureAudit().then(() => { CHARGE = true; rendreEtat(); bandeaux(); });
+            setTimeout(() => { CHARGE = true; rendreEtat(); bandeaux(); }, 1500);
+        })();
         // Pas d'actualisation onglet masqué, ni pendant une saisie ou une confirmation ouverte, ni en démonstration.
         setInterval(() => {
             if (document.hidden || DEMO || DEMARRE || SUPPR || PUBLIE || INST_SUPPR || FICHE_SUPPR || wakingApps.size) return;

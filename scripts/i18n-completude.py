@@ -5,7 +5,7 @@
 # See LICENCE-CMSD-1.0.md for terms.
 """Complétude des catalogues de traduction (bêta 3, #4332).
 
-Pour chaque dossier `www/<module>/` qui porte `i18n/` : toutes les clés STATIQUES de ses pages
+Pour chaque dossier `www/<module>/` (ou `composants/<c>/www/<module>/`) qui porte `i18n/` : toutes les clés STATIQUES de ses pages
 (`T("clé", "français")`, `data-i18n="clé"`, `data-i18n-attr="attr:clé"`) doivent exister dans chaque catalogue
 présent (toutes les langues : en-US, de-DE, es-ES, it-IT complets ; en-GB, surcharge partielle de en-US, n'est
 contrôlé que sur les clés qu'il porte), avec les mêmes variables `{nom}` que le texte français. Pour `www/shared/`,
@@ -42,7 +42,8 @@ def cles_page(texte: str) -> dict:
 
 def verifier(racine: Path, langue: str | None) -> list[str]:
     erreurs = []
-    for dossier in sorted(racine.glob("packages/*/www/**/i18n")):
+    dossiers = set(racine.glob("packages/*/www/**/i18n")) | set(racine.glob("packages/*/composants/*/www/**/i18n"))
+    for dossier in sorted(dossiers):          # composants/*/www compris depuis le lot C (#4343)
         pages = [p for p in dossier.parent.glob("*") if p.suffix in (".html", ".js")]
         if dossier.parent.name in PAGES_LIMITEES:
             pages = [p for p in pages if p.name in PAGES_LIMITEES[dossier.parent.name]]

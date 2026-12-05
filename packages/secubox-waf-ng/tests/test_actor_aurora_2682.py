@@ -19,7 +19,7 @@ def test_page_autonome_sans_dialogue_natif(nom):
     s = SRC[nom]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in s
     # seule ressource chargée : les repères partagés des cartes de campagne (#3919), servis à côté de la page
-    scripts = [x for x in re.findall(r'<script[^>]*\bsrc="([^"]*)"', s) if x != "/shared/dernier-releve.js"]   # #4194 : même origine
+    scripts = [x for x in re.findall(r'<script[^>]*\bsrc="([^"]*)"', s) if x not in ("/shared/dernier-releve.js", "/shared/i18n.js")]   # #4194 : même origine ; #4343 : traduction
     assert scripts == ([] if nom != "actor" else ["reperes.js", "rapport-menaces.js"]) and "hybrid" not in s and "googleapis" not in s and "<link" not in s
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "Math.random"):
         assert interdit not in s, interdit

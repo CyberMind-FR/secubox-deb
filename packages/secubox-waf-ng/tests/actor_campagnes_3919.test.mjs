@@ -59,7 +59,7 @@ function monter(avecReperes = true) {
   const ctx = { window, document, console, Date, Math, Object, Array, String, Number, isFinite };
   vm.createContext(ctx);
   if (avecReperes) vm.runInContext(reperes, ctx);
-  const noms = ["h", "add", "vide", "num", "nb", "mes", "ligne", "videAvecBouton"];
+  const noms = ["T", "LOCALE", "h", "add", "vide", "num", "nb", "mes", "ligne", "videAvecBouton"];   // #4343 : T, LOCALE
   const bloc = script.slice(script.indexOf("// ---- Cartes de campagne (#3919"), script.indexOf("// ---- Fin des cartes de campagne"));
   const neuves = [...bloc.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]);
   assert.ok(neuves.includes("rendCampagnes") && neuves.includes("carteCampagne"), "rendCampagnes hors du bloc");

@@ -210,6 +210,9 @@ execute_after_dh_auto_install:
 	  debian/secubox-waf-ng/usr/share/secubox/www/actor/index.html
 	install -m 0644 www/actor/reperes.js \
 	  debian/secubox-waf-ng/usr/share/secubox/www/actor/reperes.js
+	# #4343 : catalogues de traduction de la page (en-US, en-GB, de-DE, es-ES, it-IT).
+	install -d debian/secubox-waf-ng/usr/share/secubox/www/actor/i18n
+	install -m 0644 www/actor/i18n/*.json debian/secubox-waf-ng/usr/share/secubox/www/actor/i18n/
 	# #4006 : le rapport multi-historique, partagé avec la page Campagnes du WAF (même fichier).
 	install -m 0644 composants/waf/www/waf/rapport-menaces.js \
 	  debian/secubox-waf-ng/usr/share/secubox/www/actor/rapport-menaces.js

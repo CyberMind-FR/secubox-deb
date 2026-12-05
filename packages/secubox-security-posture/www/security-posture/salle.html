@@ -17,7 +17,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SecuBox — Salle de supervision</title>
+<title data-i18n="salle.titre">SecuBox — Salle de supervision</title>
 <style>
 :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
   --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f;
@@ -95,32 +95,32 @@ body.emb .cadre{padding:0}
 <nav class="sidebar" id="sidebar"></nav>
 <main class="principal"><div class="cadre"><div class="app">
   <header class="tete">
-    <div><h1>Salle · cette box</h1><small>lecture seule · API locales de la box, sans IA · mesure absente = « — »</small></div>
-    <span class="pastille" id="etat" aria-live="polite">Chargement…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Rafraîchir</button></div>
+    <div><h1 data-i18n="salle.entete">Salle · cette box</h1><small data-i18n="salle.sous_titre">lecture seule · API locales de la box, sans IA · mesure absente = « — »</small></div>
+    <span class="pastille" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.rafraichir">⟳ Rafraîchir</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — fictives (adresses de documentation RFC 5737), aucune lecture de la box</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="salle.demo">DONNÉES DE DÉMONSTRATION — fictives (adresses de documentation RFC 5737), aucune lecture de la box</div>
+  <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="se_connecter">Se connecter</a></div>
   <div class="err" id="erreur" role="status" hidden></div>
-  <section class="skpis" id="kpis" aria-label="Indicateurs"></section>
+  <section class="skpis" id="kpis" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs"></section>
   <div class="sgrille">
     <div class="scol">
-      <div class="scarte"><header><span class="scap">Flux d'entrée · dernière heure</span><small>/waf/alerts · /waf/bans</small></header><div id="flux" class="sflux"></div>
-        <p class="note" id="noteFlux">D'après les 500 dernières alertes, par tranche de 10 min.</p></div>
-      <div class="scarte"><header><span class="scap">Classification · alertes du jour</span><small>/waf/stats</small></header><div id="classe" class="sclass"></div>
-        <p class="note">Compte du jour par catégorie (top 8) ; la couleur est la gravité la plus haute vue dans les 500 dernières alertes.</p></div>
+      <div class="scarte"><header><span class="scap" data-i18n="carte.flux">Flux d'entrée · dernière heure</span><small>/waf/alerts · /waf/bans</small></header><div id="flux" class="sflux"></div>
+        <p class="note" id="noteFlux" data-i18n="note.flux">D'après les 500 dernières alertes, par tranche de 10 min.</p></div>
+      <div class="scarte"><header><span class="scap" data-i18n="carte.classe">Classification · alertes du jour</span><small>/waf/stats</small></header><div id="classe" class="sclass"></div>
+        <p class="note" data-i18n="note.classe">Compte du jour par catégorie (top 8) ; la couleur est la gravité la plus haute vue dans les 500 dernières alertes.</p></div>
     </div>
     <div class="scol sc-centre">
-      <div class="scarte shero"><header><span class="scap">Radar par couches</span><small>/waf/stats · /waf/alerts · /waf/bans</small></header><div id="radar" class="sradar"></div></div>
+      <div class="scarte shero"><header><span class="scap" data-i18n="carte.radar">Radar par couches</span><small>/waf/stats · /waf/alerts · /waf/bans</small></header><div id="radar" class="sradar"></div></div>
     </div>
     <div class="scol">
-      <div class="scarte"><header><span class="scap">Posture de la box</span><small>/security-posture/overview</small></header><div id="posture" class="sjauge"></div></div>
-      <div class="scarte"><header><span class="scap">Adresses bannies (maintenant) par raison</span><small>/waf/bans</small></header><div id="raisons" class="sliste"></div></div>
-      <div class="scarte"><header><span class="scap">Campagnes (même outil)</span><small>/waf/campaigns</small></header><div id="campagnes" class="sliste"></div></div>
+      <div class="scarte"><header><span class="scap" data-i18n="carte.posture">Posture de la box</span><small>/security-posture/overview</small></header><div id="posture" class="sjauge"></div></div>
+      <div class="scarte"><header><span class="scap" data-i18n="carte.raisons">Adresses bannies (maintenant) par raison</span><small>/waf/bans</small></header><div id="raisons" class="sliste"></div></div>
+      <div class="scarte"><header><span class="scap" data-i18n="kpi.campagnes">Campagnes (même outil)</span><small>/waf/campaigns</small></header><div id="campagnes" class="sliste"></div></div>
     </div>
-    <div class="scarte sc-plein"><header><span class="scap">Alertes sévères récentes</span><small>/waf/alerts · /waf/bans · gravité moyenne ou plus · 10 dernières lues</small></header><div class="tab" id="incidents"></div></div>
-    <div class="scarte sc-plein"><header><span class="scap">Frise des alertes par catégorie · 3 h</span><small>/waf/alerts · tranches de 10 min</small></header><div id="frise" class="sfrise"></div>
-      <p class="note" id="noteFrise">D'après les 500 dernières alertes : avant la plus ancienne, la frise est vide (non mesuré), jamais à zéro.</p></div>
+    <div class="scarte sc-plein"><header><span class="scap" data-i18n="carte.incidents">Alertes sévères récentes</span><small>/waf/alerts · /waf/bans · <span data-i18n="carte.incidents.s">gravité moyenne ou plus · 10 dernières lues</span></small></header><div class="tab" id="incidents"></div></div>
+    <div class="scarte sc-plein"><header><span class="scap" data-i18n="carte.frise">Frise des alertes par catégorie · 3 h</span><small>/waf/alerts · <span data-i18n="carte.frise.s">tranches de 10 min</span></small></header><div id="frise" class="sfrise"></div>
+      <p class="note" id="noteFrise" data-i18n="note.frise">D'après les 500 dernières alertes : avant la plus ancienne, la frise est vide (non mesuré), jamais à zéro.</p></div>
   </div>
 </div></div></main>
 <script>
@@ -130,25 +130,37 @@ body.emb .cadre{padding:0}
   var WAF = '/api/v1/waf', API_SP = '/api/v1/security-posture', LIMITE = 500, TRANCHE = 600, N_TR = 18, PERIODE_S = 30;
   var SEVC = { critical: '#ef4444', high: '#f97316', medium: '#eab308', low: '#38bdf8', info: '#38bdf8' };
   var SEVR = { critical: 4, high: 3, medium: 2, low: 1, info: 0 };
-  var SEV_FR = { critical: 'critique', high: 'haute', medium: 'moyenne', low: 'basse', info: 'info' };
-  var FAM = { 'auth_smtp:sasl_failed': 'SMTP SASL', 'host_anomaly:unrouted': 'hôte inconnu', 'host_anomaly:ip_literal': 'IP en dur', scanners: 'scanners', robots: 'robots', honeypot: 'honeypot', waf_fingerprint: 'empreinte WAF', leurre: 'leurre', host_anomaly: 'hôte inconnu' };
-  var ACTION_FR = { banned: 'banni', robot: 'robot', detect: 'détecté', blocked: 'bloqué', block: 'bloqué' };
-  var COUCHES = [['web', 'Web / WAF'], ['mail', 'Messagerie'], ['scan', 'Balayages / réseau'], ['dns', 'DNS']];
-  var SERIES = [['sasl_failed', 'Messagerie · SASL', '#f97316'], ['scanners', 'Scanners', '#eab308'], ['robots', 'Robots', '#38bdf8'], ['unrouted', 'Hôte inconnu', '#a78bfa'], ['autres', 'Autres', '#9fb3d6']];
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  // Libellés évalués après le chargement du catalogue (#4343) ; les clés de l'API ne sont jamais traduites.
+  var SEV_FR = {}, FAM = {}, ACTION_FR = {}, COUCHES = [], SERIES = [];
+  function libelles() {
+    SEV_FR = { critical: T("sev.critical", "critique"), high: T("sev.high", "haute"), medium: T("sev.medium", "moyenne"), low: T("sev.low", "basse"), info: T("sev.info", "info") };
+    FAM = { 'auth_smtp:sasl_failed': 'SMTP SASL', 'host_anomaly:unrouted': T("fam.inconnu", "hôte inconnu"), 'host_anomaly:ip_literal': T("fam.ip_literal", "IP en dur"), scanners: T("fam.scanners", "scanners"), robots: T("fam.robots", "robots"), honeypot: 'honeypot', waf_fingerprint: T("fam.empreinte", "empreinte WAF"), leurre: T("fam.leurre", "leurre"), host_anomaly: T("fam.inconnu", "hôte inconnu") };
+    ACTION_FR = { banned: T("action.banni", "banni"), robot: T("action.robot", "robot"), detect: T("action.detecte", "détecté"), blocked: T("action.bloque", "bloqué"), block: T("action.bloque", "bloqué") };
+    COUCHES = [['web', 'Web / WAF'], ['mail', T("couche.mail", "Messagerie")], ['scan', T("couche.scan", "Balayages / réseau")], ['dns', 'DNS']];
+    SERIES = [['sasl_failed', T("serie.sasl", "Messagerie · SASL"), '#f97316'], ['scanners', T("serie.scanners", "Scanners"), '#eab308'], ['robots', T("serie.robots", "Robots"), '#38bdf8'], ['unrouted', T("serie.inconnu", "Hôte inconnu"), '#a78bfa'], ['autres', T("serie.autres", "Autres"), '#9fb3d6']];
+  }
+  libelles();
   var SVGNS = 'http://www.w3.org/2000/svg';
   var D = null, SESSION = true, EN_COURS = false;
   if (EMBED) document.body.classList.add('emb');
-  else if (!DEMO) { document.body.classList.add('menu'); var sc = document.createElement('script'); sc.src = '/shared/sidebar.js'; document.body.appendChild(sc); }
+  // i18n.js chargé par le JS (pas de <script src> statique dans la Salle), puis sidebar.js qui s'en sert.
+  function menu() { if (!EMBED && !DEMO) { document.body.classList.add('menu'); var sc = document.createElement('script'); sc.src = '/shared/sidebar.js'; document.body.appendChild(sc); } }
+  function chargerI18n() {
+    return new Promise(function (ok) { var s = document.createElement('script'); s.src = '/shared/i18n.js'; s.onload = s.onerror = function () { ok(); }; document.head.appendChild(s); })
+      .then(function () { return window.sbxI18n ? window.sbxI18n.charger("security-posture") : null; }).catch(function () { /* repli français */ });
+  }
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function sv(tag, at, txt) { var e = document.createElementNS(SVGNS, tag); for (var k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; return e; }
   function vider(z) { while (z.firstChild) z.removeChild(z.firstChild); }
   function estN(v) { return typeof v === 'number' && isFinite(v); }
-  function nb(v) { return estN(v) ? v.toLocaleString('fr-FR') : '—'; }
+  function nb(v) { return estN(v) ? v.toLocaleString(LOCALE()) : '—'; }
   function fam(k) { return FAM[k] || String(k); }
   function nd(z, txt) { z.appendChild(el('span', 'snd', txt || '—')); }
-  function hm(t) { return new Date(t * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+  function hm(t) { return new Date(t * 1000).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' }); }
   function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : null; }
   function liste(x) { return Array.isArray(x) ? x : []; }
 
@@ -220,39 +232,39 @@ body.emb .cadre{padding:0}
   }
   function rKpis(R) {
     var z = $('kpis'), st = R.stats, p = R.posture; vider(z);
-    kpi(z, 'Menaces du jour', st && estN(st.threats_today) ? nb(st.threats_today) : null, st && estN(st.observed_today) ? nb(st.observed_today) + ' observées' : null,
-      'Menaces relevées aujourd’hui par le WAF (threats_today de /waf/stats).');
+    kpi(z, T("kpi.menaces", "Menaces du jour"), st && estN(st.threats_today) ? nb(st.threats_today) : null, st && estN(st.observed_today) ? T("kpi.observees", "{n} observées", {n: nb(st.observed_today)}) : null,
+      T("kpi.menaces.t", "Menaces relevées aujourd’hui par le WAF (threats_today de /waf/stats)."));
     var dern = R.tout ? R.tout.slice(-6) : null;
-    kpi(z, 'Alertes · 1 h', R.alertes ? String(R.alertes1h) : null, R.alertes ? (typeof R.alertes1h === 'string' ? 'au moins : fenêtre lue saturée' : 'par tranche de 10 min') : null,
-      'Alertes horodatées dans la dernière heure, comptées sur les 500 dernières alertes de /waf/alerts.',
-      { mini: dern && dern.some(estN) ? mini(dern, 'Alertes par tranche de 10 min : ' + dern.map(function (v) { return estN(v) ? v : 'non mesuré'; }).join(', ')) : null });
-    kpi(z, 'Adresses bannies (maintenant)', R.bans ? nb(R.bans.length) : null, R.bans ? 'ensemble nft du WAF' : null, 'Adresses présentes maintenant dans l’ensemble nft du WAF (instantané lu par /waf/bans).');
-    kpi(z, 'Attaquants', R.attaquants != null ? nb(R.attaquants) : null, R.campagnes ? (R.campDispo ? 'en campagne' : 'corrélateur pas encore passé') : null, 'Attaquants regroupés en campagnes par le corrélateur (/waf/campaigns).');
-    kpi(z, 'Campagnes (même outil)', R.campagnes && R.campDispo ? nb(estN(R.campTotal) ? R.campTotal : R.campagnes.length) : null, R.campDispo ? 'même empreinte d’outil' : null, 'Campagnes : attaquants au même jeu de sondes, instantané du corrélateur WAF (/waf/campaigns, champ total ; la liste ne montre que les 20 premières). Pas les campagnes d’Actor.');
+    kpi(z, T("kpi.alertes", "Alertes · 1 h"), R.alertes ? String(R.alertes1h) : null, R.alertes ? (typeof R.alertes1h === 'string' ? T("kpi.alertes.sature", "au moins : fenêtre lue saturée") : T("par_tranche", "par tranche de 10 min")) : null,
+      T("kpi.alertes.t", "Alertes horodatées dans la dernière heure, comptées sur les 500 dernières alertes de /waf/alerts."),
+      { mini: dern && dern.some(estN) ? mini(dern, T("kpi.alertes.mini", "Alertes par tranche de 10 min : {liste}", {liste: dern.map(function (v) { return estN(v) ? v : T("non_mesure", "non mesuré"); }).join(', ')})) : null });
+    kpi(z, T("kpi.bannies", "Adresses bannies (maintenant)"), R.bans ? nb(R.bans.length) : null, R.bans ? T("kpi.bannies.s", "ensemble nft du WAF") : null, T("kpi.bannies.t", "Adresses présentes maintenant dans l’ensemble nft du WAF (instantané lu par /waf/bans)."));
+    kpi(z, T("kpi.attaquants", "Attaquants"), R.attaquants != null ? nb(R.attaquants) : null, R.campagnes ? (R.campDispo ? T("kpi.attaquants.s", "en campagne") : T("correlateur", "corrélateur pas encore passé")) : null, T("kpi.attaquants.t", "Attaquants regroupés en campagnes par le corrélateur (/waf/campaigns)."));
+    kpi(z, T("kpi.campagnes", "Campagnes (même outil)"), R.campagnes && R.campDispo ? nb(estN(R.campTotal) ? R.campTotal : R.campagnes.length) : null, R.campDispo ? T("kpi.campagnes.s", "même empreinte d’outil") : null, T("kpi.campagnes.t", "Campagnes : attaquants au même jeu de sondes, instantané du corrélateur WAF (/waf/campaigns, champ total ; la liste ne montre que les 20 premières). Pas les campagnes d’Actor."));
     var niv = p && estN(p.level) ? p.level : null;
-    kpi(z, 'Posture', p && estN(p.score) ? String(p.score).replace('.', ',') : null, niv != null ? 'DEFCON ' + niv + (p.name ? ' · ' + p.name : '') : null,
-      'Score global de la posture (0 à 100) et niveau DEFCON (1 = critique, 5 = nominal).', { alerte: niv != null && niv <= 2 });
+    kpi(z, T("onglet.posture", "Posture"), p && estN(p.score) ? String(p.score).replace('.', ',') : null, niv != null ? 'DEFCON ' + niv + (p.name ? ' · ' + p.name : '') : null,
+      T("kpi.posture.t", "Score global de la posture (0 à 100) et niveau DEFCON (1 = critique, 5 = nominal)."), { alerte: niv != null && niv <= 2 });
     var pp = R.pops;
-    kpi(z, 'Populations · 7 j', pp ? nb(pp.populations.length) : null, pp ? (pp.complet === false ? 'relevé partiel' : 'relevé complet') + (estN(pp.age_s) ? ' · il y a ' + Math.round(pp.age_s / 60) + ' min' : '') : 'source secondaire',
-      'Populations d’attaquants sur 7 jours (/waf/populations). Source secondaire : son absence ne met pas la salle en panne.', { sec: true });
+    kpi(z, T("kpi.populations", "Populations · 7 j"), pp ? nb(pp.populations.length) : null, pp ? (pp.complet === false ? T("kpi.pop.partiel", "relevé partiel") : T("kpi.pop.complet", "relevé complet")) + (estN(pp.age_s) ? ' · ' + T("kpi.pop.age", "il y a {n} min", {n: Math.round(pp.age_s / 60)}) : '') : T("kpi.pop.secondaire", "source secondaire"),
+      T("kpi.populations.t", "Populations d’attaquants sur 7 jours (/waf/populations). Source secondaire : son absence ne met pas la salle en panne."), { sec: true });
   }
   function rFlux(R) {
     var z = $('flux'); vider(z);
-    if (!R.alertes) { nd(z); $('noteFlux').textContent = 'D’après les 500 dernières alertes, par tranche de 10 min.'; return; }
+    if (!R.alertes) { nd(z); $('noteFlux').textContent = T("note.flux", "D'après les 500 dernières alertes, par tranche de 10 min."); return; }
     var idx = [12, 13, 14, 15, 16, 17], mx = 0, lignes = R.presentes.length ? R.presentes : [];
     lignes.forEach(function (s) { idx.forEach(function (i) { var v = R.series[s[0]][i]; if (estN(v) && v > mx) mx = v; }); });
-    if (!idx.some(function (i) { return estN(R.tout[i]); })) nd(z, 'aucune tranche de la dernière heure couverte par les alertes lues');
+    if (!idx.some(function (i) { return estN(R.tout[i]); })) nd(z, T("flux.aucune", "aucune tranche de la dernière heure couverte par les alertes lues"));
     else lignes.forEach(function (s) {
       var vals = idx.map(function (i) { return R.series[s[0]][i]; }), vus = vals.filter(estN), tot = vus.reduce(function (a, b) { return a + b; }, 0);
       z.appendChild(el('span', '', s[1]));
-      var c = el('div', 'scols'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', s[1] + ' : ' + vals.map(function (v) { return estN(v) ? v : 'non mesuré'; }).join(', ') + ' par tranche de 10 min');
+      var c = el('div', 'scols'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', s[1] + ' : ' + vals.map(function (v) { return estN(v) ? v : T("non_mesure", "non mesuré"); }).join(', ') + ' ' + T("par_tranche", "par tranche de 10 min"));
       vals.forEach(function (v) { var b = el('i', estN(v) ? '' : 'vide'); if (estN(v)) { b.style.height = (mx && v ? Math.max(6, Math.round(100 * v / mx)) : 2) + '%'; b.style.background = s[2]; if (!v) b.style.opacity = '.25'; } c.appendChild(b); });
-      z.appendChild(c); z.appendChild(el('span', 'sv', vus.length ? nb(tot) + (vus.length < vals.length ? ' (partiel)' : ' / h') : '—'));
+      z.appendChild(c); z.appendChild(el('span', 'sv', vus.length ? nb(tot) + (vus.length < vals.length ? ' ' + T("partiel", "(partiel)") : ' / h') : '—'));
     });
-    z.appendChild(el('span', '', 'Adresses bannies (maintenant)'));
-    z.appendChild(el('span', 'snd', 'instantané : la box ne date pas ses bans'));
+    z.appendChild(el('span', '', T("kpi.bannies", "Adresses bannies (maintenant)")));
+    z.appendChild(el('span', 'snd', T("flux.instantane", "instantané : la box ne date pas ses bans")));
     z.appendChild(el('span', 'sv', R.bans ? nb(R.bans.length) : '—'));
-    $('noteFlux').textContent = 'D’après les ' + nb(R.alertes.length) + ' dernières alertes, par tranche de 10 min' + (R.plusVieille != null ? ' ; plus ancienne lue : ' + new Date(R.plusVieille * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '') + '. Pointillé = non mesuré.';
+    $('noteFlux').textContent = T("note.flux.n", "D’après les {n} dernières alertes, par tranche de 10 min", {n: nb(R.alertes.length)}) + (R.plusVieille != null ? T("note.flux.vieille", " ; plus ancienne lue : {date}", {date: new Date(R.plusVieille * 1000).toLocaleString(LOCALE(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}) : '') + T("note.flux.fin", ". Pointillé = non mesuré.");
   }
   function seg(frac, couleur, n) {
     var d = el('div', 'sseg'), k = Math.max(0, Math.min(n, Math.round(frac * n))); if (frac > 0 && k === 0) k = 1;
@@ -264,11 +276,11 @@ body.emb .cadre{padding:0}
     var z = $('classe'), c = R.cats; vider(z);
     if (!c) { nd(z); return; }
     var k = Object.keys(c).filter(function (x) { return estN(c[x]) && c[x] > 0; }).sort(function (a, b) { return c[b] - c[a]; }).slice(0, 8);
-    if (!k.length) { nd(z, 'aucune alerte aujourd’hui'); return; }
+    if (!k.length) { nd(z, T("classe.aucune", "aucune alerte aujourd’hui")); return; }
     var mx = c[k[0]], sev = R.sevCat || {};
     k.forEach(function (x) {
       var l = el('span', '', fam(x)); l.title = x; z.appendChild(l);
-      var s = seg(c[x] / mx, sev[x] ? SEVC[sev[x]] : '#22d3ee', 22); s.title = sev[x] ? 'gravité la plus haute vue : ' + SEV_FR[sev[x]] : 'gravité non vue dans les alertes lues'; z.appendChild(s);
+      var s = seg(c[x] / mx, sev[x] ? SEVC[sev[x]] : '#22d3ee', 22); s.title = sev[x] ? T("classe.sev", "gravité la plus haute vue : {sev}", {sev: SEV_FR[sev[x]]}) : T("classe.sev_non", "gravité non vue dans les alertes lues"); z.appendChild(s);
       z.appendChild(el('span', 'sv', nb(c[x])));
     });
   }
@@ -284,9 +296,9 @@ body.emb .cadre{padding:0}
       if (a.action === 'banned' || R.bannies[ip]) p.banni = true; p.cats[fam(a.category)] = 1;
     });
     var presentes = COUCHES.filter(function (k) { return parCouche[k[0]] > 0 || Object.keys(pts).some(function (q) { return pts[q].couche === k[0]; }); });
-    if (!presentes.length) { nd(z, 'aucune couche mesurée'); return; }
+    if (!presentes.length) { nd(z, T("radar.aucune", "aucune couche mesurée")); return; }
     var C = 200, RR = 170, RMIN = 58, RMAX = 156, n = presentes.length, pas = 2 * Math.PI / n;
-    var svg = sv('svg', { viewBox: '-74 -4 548 408', role: 'img', 'aria-label': 'Radar : ' + presentes.map(function (k) { return k[1] + ' ' + (estN(parCouche[k[0]]) ? nb(parCouche[k[0]]) : 'non mesuré'); }).join(', ') });
+    var svg = sv('svg', { viewBox: '-74 -4 548 408', role: 'img', 'aria-label': T("radar.aria", "Radar : {liste}", {liste: presentes.map(function (k) { return k[1] + ' ' + (estN(parCouche[k[0]]) ? nb(parCouche[k[0]]) : T("non_mesure", "non mesuré")); }).join(', ')}) });
     [RR, 125, 80, 38].forEach(function (r, i) { svg.appendChild(sv('circle', { cx: C, cy: C, r: r, fill: i === 0 ? 'rgba(34,211,238,.03)' : 'none', stroke: 'rgba(34,211,238,' + (i === 0 ? .45 : .16) + ')', 'stroke-width': 1 })); });
     svg.appendChild(sv('path', { 'class': 'sbal', d: 'M200,200 L200,30 A170,170 0 0 1 320.2,79.8 Z', fill: 'rgba(34,211,238,.10)' }));
     function xy(a, r) { return [C + r * Math.sin(a), C - r * Math.cos(a)]; }
@@ -302,26 +314,26 @@ body.emb .cadre{padding:0}
         var g = sv('g', {});
         if (p.banni) g.appendChild(sv('circle', { cx: q[0].toFixed(1), cy: q[1].toFixed(1), r: rp + 4, fill: 'none', stroke: '#22c55e', 'stroke-width': 1.2 }));
         g.appendChild(sv('circle', { cx: q[0].toFixed(1), cy: q[1].toFixed(1), r: rp, fill: col, 'fill-opacity': .85, stroke: '#070d18', 'stroke-width': 1 }));
-        g.appendChild(sv('title', {}, (p.ip === 'local' ? 'source locale' : p.ip) + ' · ' + k[1] + ' · ' + p.n + ' alerte(s) lue(s) · ' + Object.keys(p.cats).join(', ') + ' · gravité ' + (SEV_FR[p.sev] || p.sev) + ' · ' + (p.banni ? 'banni' : 'observé')));
+        g.appendChild(sv('title', {}, (p.ip === 'local' ? T("radar.locale", "source locale") : p.ip) + ' · ' + k[1] + ' · ' + T("radar.lues", "{n} alerte(s) lue(s)", {n: p.n}) + ' · ' + Object.keys(p.cats).join(', ') + ' · ' + T("radar.gravite", "gravité {sev}", {sev: SEV_FR[p.sev] || p.sev}) + ' · ' + (p.banni ? T("action.banni", "banni") : T("observe", "observé"))));
         svg.appendChild(g);
       });
     });
     var c0 = R.stats && estN(R.stats.threats_today) ? R.stats.threats_today : null;
     svg.appendChild(sv('circle', { cx: C, cy: C, r: 34, fill: '#070d18', stroke: 'rgba(34,211,238,.6)', 'stroke-width': 1.5 }));
     svg.appendChild(sv('text', { x: C, y: C + 5, 'text-anchor': 'middle', fill: '#eaf1ff', 'font-size': 20, 'font-weight': 700, 'font-family': 'ui-monospace,monospace' }, c0 == null ? '—' : nb(c0)));
-    svg.appendChild(sv('text', { x: C, y: C + 19, 'text-anchor': 'middle', fill: '#8aa0c4', 'font-size': 8, 'letter-spacing': '1' }, 'MENACES DU JOUR'));
+    svg.appendChild(sv('text', { x: C, y: C + 19, 'text-anchor': 'middle', fill: '#8aa0c4', 'font-size': 8, 'letter-spacing': '1' }, T("radar.centre", "MENACES DU JOUR")));
     z.appendChild(svg);
     var leg = el('div', 'slegende');
-    [['#ef4444', 'critique'], ['#f97316', 'haute'], ['#eab308', 'moyenne'], ['#38bdf8', 'basse / info']].forEach(function (x) { var s = el('span'), i = el('i'); i.style.background = x[0]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); leg.appendChild(s); });
-    var sb = el('span'), ib = el('i'); ib.style.border = '1.5px solid #22c55e'; sb.appendChild(ib); sb.appendChild(document.createTextNode('banni')); leg.appendChild(sb);
+    [['#ef4444', T("sev.critical", "critique")], ['#f97316', T("sev.high", "haute")], ['#eab308', T("sev.medium", "moyenne")], ['#38bdf8', T("sev.basse_info", "basse / info")]].forEach(function (x) { var s = el('span'), i = el('i'); i.style.background = x[0]; s.appendChild(i); s.appendChild(document.createTextNode(x[1])); leg.appendChild(s); });
+    var sb = el('span'), ib = el('i'); ib.style.border = '1.5px solid #22c55e'; sb.appendChild(ib); sb.appendChild(document.createTextNode(T("action.banni", "banni"))); leg.appendChild(sb);
     z.appendChild(leg);
-    z.appendChild(el('p', 'note', 'Secteurs : couches présentes dans le compte du jour (au bord). Points : sources des ' + nb(al.length) + ' dernières alertes, 8 par couche ; plus une source est active, plus elle est près du centre. Couche déduite de la catégorie par la page.'));
+    z.appendChild(el('p', 'note', T("radar.note", "Secteurs : couches présentes dans le compte du jour (au bord). Points : sources des {n} dernières alertes, 8 par couche ; plus une source est active, plus elle est près du centre. Couche déduite de la catégorie par la page.", {n: nb(al.length)})));
   }
   function rPosture(R) {
     var z = $('posture'), p = R.posture; vider(z);
-    if (!p || !estN(p.score)) { nd(z, p && p.level == null && R.src.posture ? 'posture inconnue (aucun domaine mesuré)' : '—'); return; }
+    if (!p || !estN(p.score)) { nd(z, p && p.level == null && R.src.posture ? T("posture.inconnue", "posture inconnue (aucun domaine mesuré)") : '—'); return; }
     var niv = estN(p.level) ? p.level : null, col = niv == null ? '#22d3ee' : niv >= 4 ? '#22c55e' : niv === 3 ? '#eab308' : niv === 2 ? '#f97316' : '#ef4444';
-    var f = Math.max(0, Math.min(1, p.score / 100)), svg = sv('svg', { viewBox: '0 0 200 122', role: 'img', 'aria-label': 'Posture ' + String(p.score).replace('.', ',') + (niv != null ? ', DEFCON ' + niv : '') });
+    var f = Math.max(0, Math.min(1, p.score / 100)), svg = sv('svg', { viewBox: '0 0 200 122', role: 'img', 'aria-label': T("onglet.posture", "Posture") + ' ' + String(p.score).replace('.', ',') + (niv != null ? ', DEFCON ' + niv : '') });
     var arc = 'M20,105 A80,80 0 0 1 180,105';
     svg.appendChild(sv('path', { d: arc, fill: 'none', stroke: 'rgba(138,160,196,.15)', 'stroke-width': 12 }));
     for (var i = 1; i < 10; i++) { var a = Math.PI * (1 - i / 10); svg.appendChild(sv('line', { x1: (100 + 92 * Math.cos(a)).toFixed(1), y1: (105 - 92 * Math.sin(a)).toFixed(1), x2: (100 + 98 * Math.cos(a)).toFixed(1), y2: (105 - 98 * Math.sin(a)).toFixed(1), stroke: 'rgba(138,160,196,.35)', 'stroke-width': 1 })); }
@@ -332,7 +344,7 @@ body.emb .cadre{padding:0}
     svg.appendChild(sv('text', { x: 180, y: 121, 'text-anchor': 'middle', fill: '#8aa0c4', 'font-size': 8 }, '100'));
     z.appendChild(svg);
     if (niv != null) { var b = el('div', 'sniv'); b.setAttribute('aria-hidden', 'true'); for (var k = 5; k >= 1; k--) { var it = el('i'); if (k >= niv) it.style.background = col; b.appendChild(it); } z.appendChild(b); }
-    z.appendChild(el('small', 'scap', (niv != null ? 'DEFCON ' + niv + ' sur 5 (1 = critique)' : 'niveau —') + (R.couverture != null ? ' · couverture ' + Math.round(R.couverture * 100) + ' %' : '')));
+    z.appendChild(el('small', 'scap', (niv != null ? T("posture.niveau", "DEFCON {n} sur 5 (1 = critique)", {n: niv}) : T("posture.niveau_nd", "niveau —")) + (R.couverture != null ? ' · ' + T("posture.couverture", "couverture {n} %", {n: Math.round(R.couverture * 100)}) : '')));
   }
   function rListe(z, paires, total, couleur, vide) {
     vider(z);
@@ -345,41 +357,41 @@ body.emb .cadre{padding:0}
     var z = $('raisons');
     if (!R.bans) { rListe(z, null); return; }
     var m = {}; R.bans.forEach(function (b) { var r = String((b && b.reason) || '?'); m[r] = (m[r] || 0) + 1; });
-    rListe(z, Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).slice(0, 6).map(function (k) { return [k === '?' ? 'raison inconnue' : k, m[k]]; }), R.bans.length, '#22c55e', 'aucun ban actif');
+    rListe(z, Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).slice(0, 6).map(function (k) { return [k === '?' ? T("raisons.inconnue", "raison inconnue") : k, m[k]]; }), R.bans.length, '#22c55e', T("raisons.aucun", "aucun ban actif"));
   }
   function rCampagnes(R) {
     var z = $('campagnes');
     if (!R.campagnes) { rListe(z, null); return; }
-    if (!R.campDispo) { vider(z); nd(z, 'corrélateur pas encore passé'); return; }
-    var l = R.campagnes.map(function (c) { var n = estN(c.nb_attaquants) ? c.nb_attaquants : Array.isArray(c.attaquants) ? c.attaquants.length : null; return [String(c.outil || '?'), n, 'signature ' + String(c.signature || '—').slice(0, 16)]; })
+    if (!R.campDispo) { vider(z); nd(z, T("correlateur", "corrélateur pas encore passé")); return; }
+    var l = R.campagnes.map(function (c) { var n = estN(c.nb_attaquants) ? c.nb_attaquants : Array.isArray(c.attaquants) ? c.attaquants.length : null; return [String(c.outil || '?'), n, T("campagnes.signature", "signature {s}", {s: String(c.signature || '—').slice(0, 16)})]; })
       .filter(function (x) { return estN(x[1]); }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6);
-    rListe(z, l, null, '#a78bfa', 'aucune campagne');
+    rListe(z, l, null, '#a78bfa', T("campagnes.aucune", "aucune campagne"));
   }
   function libelle(a) {
     var cat = String(a.category || ''), h = String(a.host || ''), p = String(a.path || '');
-    if (/sasl_failed$/.test(cat)) return 'SMTP : échec SASL « ' + p + ' »';
-    if (cat === 'robots') return 'Robot sur ' + h;
-    if (cat === 'host_anomaly:unrouted') return 'Hôte inconnu ' + h;
-    if (cat === 'host_anomaly:ip_literal') return 'IP en dur ' + h;
-    if (cat === 'scanners') return 'Scanner sur ' + h + (p && p !== '/' ? ' ' + p : '');
+    if (/sasl_failed$/.test(cat)) return T("lib.sasl", "SMTP : échec SASL « {p} »", {p: p});
+    if (cat === 'robots') return T("lib.robot", "Robot sur {h}", {h: h});
+    if (cat === 'host_anomaly:unrouted') return T("lib.inconnu", "Hôte inconnu {h}", {h: h});
+    if (cat === 'host_anomaly:ip_literal') return T("lib.ip_literal", "IP en dur {h}", {h: h});
+    if (cat === 'scanners') return T("lib.scanner", "Scanner sur {h}", {h: h}) + (p && p !== '/' ? ' ' + p : '');
     return fam(cat || '?') + ' · ' + h + (p && p !== '/' ? ' ' + p : '');
   }
   function rIncidents(R) {
     var z = $('incidents'); vider(z);
     if (!R.alertes) { nd(z); return; }
     var l = R.alertes.filter(function (a) { return SEVR[a.severity] >= 2; }).slice(0, 10);
-    if (!l.length) { nd(z, 'aucune alerte de gravité moyenne ou plus dans les alertes lues'); return; }
+    if (!l.length) { nd(z, T("incidents.aucune", "aucune alerte de gravité moyenne ou plus dans les alertes lues")); return; }
     var t = el('table', 'sinc'), cg = el('colgroup'); ['c-h', 'c-m', 'c-s', 'c-g', 'c-a'].forEach(function (x) { cg.appendChild(el('col', x)); }); t.appendChild(cg);
-    var th = el('thead'), h = el('tr'); ['Heure', 'Menace', 'Source', 'Gravité', 'Action réelle'].forEach(function (x) { h.appendChild(el('th', '', x)); }); th.appendChild(h); t.appendChild(th);
+    var th = el('thead'), h = el('tr'); [T("col.heure", "Heure"), T("col.menace", "Menace"), T("col.source", "Source"), T("col.gravite", "Gravité"), T("col.action", "Action réelle")].forEach(function (x) { h.appendChild(el('th', '', x)); }); th.appendChild(h); t.appendChild(th);
     var tb = el('tbody');
     l.forEach(function (a) {
       var tr = el('tr'), hh = horo(a);
-      tr.appendChild(el('td', 'm', hh != null ? new Date(hh * 1000).toLocaleTimeString('fr-FR') : '—'));
-      var tm = el('td', '', libelle(a)); tm.appendChild(el('small', '', [fam(a.category || '?'), a.tool ? 'outil ' + a.tool : null].filter(Boolean).join(' · '))); tr.appendChild(tm);
-      var ip = typeof a.client_ip === 'string' ? a.client_ip : '', s = el('td', 'm', ip === 'local' ? 'locale' : (ip || '—')); if (a.country) s.appendChild(el('small', '', String(a.country))); tr.appendChild(s);
+      tr.appendChild(el('td', 'm', hh != null ? new Date(hh * 1000).toLocaleTimeString(LOCALE()) : '—'));
+      var tm = el('td', '', libelle(a)); tm.appendChild(el('small', '', [fam(a.category || '?'), a.tool ? T("incidents.outil", "outil {o}", {o: a.tool}) : null].filter(Boolean).join(' · '))); tr.appendChild(tm);
+      var ip = typeof a.client_ip === 'string' ? a.client_ip : '', s = el('td', 'm', ip === 'local' ? T("incidents.locale", "locale") : (ip || '—')); if (a.country) s.appendChild(el('small', '', String(a.country))); tr.appendChild(s);
       var tg = el('td'); tg.appendChild(el('span', 'sgr ' + (SEVR[a.severity] != null ? a.severity : ''), SEV_FR[a.severity] || String(a.severity || '—'))); tr.appendChild(tg);
-      var banni = a.action === 'banned' || !!R.bannies[ip], td = el('td'), b = el('span', 'sact ' + (banni ? 'banni' : 'observe'), banni ? 'banni' : (ACTION_FR[a.action] || 'observé'));
-      b.title = banni ? (a.action === 'banned' ? 'banni par le WAF à cette alerte' : 'adresse présente dans les bans actifs') : 'action relevée : ' + (ACTION_FR[a.action] || a.action || '—') + ', pas dans les bans actifs';
+      var banni = a.action === 'banned' || !!R.bannies[ip], td = el('td'), b = el('span', 'sact ' + (banni ? 'banni' : 'observe'), banni ? T("action.banni", "banni") : (ACTION_FR[a.action] || T("observe", "observé")));
+      b.title = banni ? (a.action === 'banned' ? T("incidents.banni_waf", "banni par le WAF à cette alerte") : T("incidents.banni_actif", "adresse présente dans les bans actifs")) : T("incidents.action", "action relevée : {a}, pas dans les bans actifs", {a: ACTION_FR[a.action] || a.action || '—'});
       td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
     });
     t.appendChild(tb); z.appendChild(t);
@@ -387,15 +399,15 @@ body.emb .cadre{padding:0}
   function echelle(m) { for (var e = 1; e < 1e9; e *= 10) { var c = [1, 2, 5, 10, 20]; for (var i = 0; i < c.length; i++) if (c[i] * e >= m && c[i] * e >= 4) return c[i] * e; } return m; }
   function rFrise(R) {
     var z = $('frise'); vider(z);
-    if (!R.alertes || !R.presentes.length || !R.tout.some(estN)) { nd(z, R.alertes ? 'aucune alerte lue dans les 3 dernières heures' : '—'); return; }
-    var n = N_TR, W = 1300, H = 200, L = 40, Rr = 1290, T = 28, B = 176, mx = 0;
+    if (!R.alertes || !R.presentes.length || !R.tout.some(estN)) { nd(z, R.alertes ? T("frise.aucune", "aucune alerte lue dans les 3 dernières heures") : '—'); return; }
+    var n = N_TR, W = 1300, H = 200, L = 40, Rr = 1290, HAUT_T = 28, B = 176, mx = 0;
     R.presentes.forEach(function (s) { R.series[s[0]].forEach(function (v) { if (estN(v) && v > mx) mx = v; }); });
-    var haut = echelle(mx || 1), xs = function (i) { return L + (Rr - L) * i / (n - 1); }, ys = function (v) { return B - (B - T) * v / haut; };
-    var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Alertes par catégorie et par tranche de 10 minutes, 3 dernières heures, d’après les dernières alertes lues' });
+    var haut = echelle(mx || 1), xs = function (i) { return L + (Rr - L) * i / (n - 1); }, ys = function (v) { return B - (B - HAUT_T) * v / haut; };
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T("frise.aria", "Alertes par catégorie et par tranche de 10 minutes, 3 dernières heures, d’après les dernières alertes lues") });
     R.presentes.forEach(function (s, i) { var x = L + i * 200; svg.appendChild(sv('rect', { x: x, y: 6, width: 14, height: 4, fill: s[2] })); svg.appendChild(sv('text', { x: x + 20, y: 12, fill: s[2], 'font-size': 13 }, s[1])); });
-    for (var k = 0; k <= 2; k++) { var y = B - (B - T) * k / 2; svg.appendChild(sv('line', { x1: L, y1: y, x2: Rr, y2: y, stroke: 'rgba(34,211,238,' + (k ? .08 : .3) + ')', 'stroke-width': 1 })); svg.appendChild(sv('text', { x: L - 6, y: y + 4, 'text-anchor': 'end', fill: '#8aa0c4', 'font-size': 12, 'font-family': 'ui-monospace,monospace' }, String(Math.round(haut * k / 2)))); }
+    for (var k = 0; k <= 2; k++) { var y = B - (B - HAUT_T) * k / 2; svg.appendChild(sv('line', { x1: L, y1: y, x2: Rr, y2: y, stroke: 'rgba(34,211,238,' + (k ? .08 : .3) + ')', 'stroke-width': 1 })); svg.appendChild(sv('text', { x: L - 6, y: y + 4, 'text-anchor': 'end', fill: '#8aa0c4', 'font-size': 12, 'font-family': 'ui-monospace,monospace' }, String(Math.round(haut * k / 2)))); }
     var prem = R.tout.findIndex(estN);
-    if (prem > 0) { svg.appendChild(sv('rect', { x: L, y: T, width: (xs(prem) - L).toFixed(1), height: B - T, fill: 'rgba(138,160,196,.05)' })); svg.appendChild(sv('text', { x: ((L + xs(prem)) / 2).toFixed(1), y: (T + B) / 2, 'text-anchor': 'middle', fill: '#6f84a8', 'font-size': 12 }, 'non mesuré')); }
+    if (prem > 0) { svg.appendChild(sv('rect', { x: L, y: HAUT_T, width: (xs(prem) - L).toFixed(1), height: B - HAUT_T, fill: 'rgba(138,160,196,.05)' })); svg.appendChild(sv('text', { x: ((L + xs(prem)) / 2).toFixed(1), y: (HAUT_T + B) / 2, 'text-anchor': 'middle', fill: '#6f84a8', 'font-size': 12 }, T("non_mesure", "non mesuré"))); }
     [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i, j) { svg.appendChild(sv('text', { x: xs(i), y: 195, 'text-anchor': j === 0 ? 'start' : j === 2 ? 'end' : 'middle', fill: '#8aa0c4', 'font-size': 12, 'font-family': 'ui-monospace,monospace' }, hm(R.tranches[i]))); });
     R.presentes.forEach(function (s) {
       var seg = [], segs = [];
@@ -410,17 +422,17 @@ body.emb .cadre{padding:0}
     });
     z.appendChild(svg);
     var pic = 0, picI = -1; R.tout.forEach(function (v, i) { if (estN(v) && v > pic) { pic = v; picI = i; } });
-    $('noteFrise').textContent = 'D’après les ' + nb(R.alertes.length) + ' dernières alertes' + (picI >= 0 ? ' ; pic : ' + nb(pic) + ' alertes à ' + hm(R.tranches[picI]) : '') + '. Avant la plus ancienne alerte lue, la frise est vide (non mesuré), jamais à zéro.';
+    $('noteFrise').textContent = T("note.frise.n", "D’après les {n} dernières alertes", {n: nb(R.alertes.length)}) + (picI >= 0 ? T("note.frise.pic", " ; pic : {n} alertes à {h}", {n: nb(pic), h: hm(R.tranches[picI])}) : '') + T("note.frise.fin", ". Avant la plus ancienne alerte lue, la frise est vide (non mesuré), jamais à zéro.");
   }
   function rEtat(R, erreurs) {
     var e = $('etat');
     $('demo').hidden = !DEMO; $('session').hidden = SESSION;
-    if (!SESSION) { e.className = 'pastille'; e.textContent = 'SESSION REQUISE'; }
-    else if (!R) { e.className = 'pastille hors'; e.textContent = 'HORS LIGNE'; }
-    else if (erreurs.length) { e.className = 'pastille att'; e.textContent = 'RELEVÉ INCOMPLET'; }
-    else { e.className = 'pastille ok'; e.textContent = DEMO ? 'DÉMONSTRATION' : 'EN LIGNE'; }
+    if (!SESSION) { e.className = 'pastille'; e.textContent = T("etat.session", "SESSION REQUISE"); }
+    else if (!R) { e.className = 'pastille hors'; e.textContent = T("etat.hors", "HORS LIGNE"); }
+    else if (erreurs.length) { e.className = 'pastille att'; e.textContent = T("etat.incomplet", "RELEVÉ INCOMPLET"); }
+    else { e.className = 'pastille ok'; e.textContent = DEMO ? T("etat.demo", "DÉMONSTRATION") : T("etat.en_ligne", "EN LIGNE"); }
     var er = $('erreur'); er.hidden = !SESSION || !erreurs.length;
-    er.textContent = erreurs.length ? 'Lecture incomplète : ' + erreurs.join(' · ') + '. Les panneaux concernés affichent « — ».' : '';
+    er.textContent = erreurs.length ? T("erreur.incomplete", "Lecture incomplète : {liste}. Les panneaux concernés affichent « — ».", {liste: erreurs.join(' · ')}) : '';
   }
   function rendre(R, erreurs) {
     rEtat(R, erreurs);
@@ -453,7 +465,7 @@ body.emb .cadre{padding:0}
 
   function charger() {
     var maint = Date.now() / 1000;
-    if (DEMO) { SESSION = true; D = calculer(demo(maint), maint); $('maj').textContent = 'démonstration · ' + new Date().toLocaleTimeString('fr-FR'); rendre(D, []); return; }
+    if (DEMO) { SESSION = true; D = calculer(demo(maint), maint); $('maj').textContent = T("maj.demo", "démonstration · {h}", {h: new Date().toLocaleTimeString(LOCALE())}); rendre(D, []); return; }
     if (EN_COURS) return; EN_COURS = true;
     var noms = [['stats', WAF + '/stats', true], ['bans', WAF + '/bans', true], ['camps', WAF + '/campaigns', true], ['alertes', WAF + '/alerts?limit=500', true],
       ['posture', API_SP + '/overview', true], ['pops', WAF + '/populations', false]];
@@ -463,7 +475,7 @@ body.emb .cadre{padding:0}
         src[n[0]] = null;
         if (e && (e.statut === 401 || e.statut === 403)) refus++;
         if (e && e.statut) joints++;
-        if (n[2]) erreurs.push(n[1].replace('/api/v1', '').split('?')[0] + ' (' + (e && e.message || 'erreur') + ')');
+        if (n[2]) erreurs.push(n[1].replace('/api/v1', '').split('?')[0] + ' (' + (e && e.message || T("erreur", "erreur")) + ')');
       });
     })).then(function () {
       EN_COURS = false;
@@ -471,7 +483,7 @@ body.emb .cadre{padding:0}
       SESSION = !(refus > 0 || joints === 0);
       var lu = Object.keys(src).some(function (k) { return k !== 'pops' && src[k]; });
       D = lu ? calculer(src, Date.now() / 1000) : null;
-      $('maj').textContent = lu ? 'relevé ' + new Date().toLocaleTimeString('fr-FR') + ' · relu toutes les ' + PERIODE_S + ' s' : '—';
+      $('maj').textContent = lu ? T("maj.releve", "relevé {h} · relu toutes les {n} s", {h: new Date().toLocaleTimeString(LOCALE()), n: PERIODE_S}) : '—';
       rendre(D, SESSION ? erreurs : []);
     });
   }
@@ -483,7 +495,7 @@ body.emb .cadre{padding:0}
   if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
   addEventListener('resize', annoncer);
   $('rafraichir').addEventListener('click', charger);
-  charger();
+  chargerI18n().then(function () { libelles(); menu(); charger(); });
   setInterval(function () { if (!document.hidden && !DEMO) charger(); }, PERIODE_S * 1000);
 })();
 </script>

@@ -14,9 +14,10 @@
   `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nDPId — les risques détectés sur le réseau</title>
+<title data-i18n="r.titre">nDPId — les risques détectés sur le réseau</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -80,43 +81,46 @@
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff9f1c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l9.2 16H2.8z" fill="rgba(255,159,28,.16)"/><path d="M12 9.5v4.6M12 17h.01"/></svg><span><b>nDPId</b><small>Risques détectés sur les flux</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff9f1c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l9.2 16H2.8z" fill="rgba(255,159,28,.16)"/><path d="M12 9.5v4.6M12 17h.01"/></svg><span><b>nDPId</b><small data-i18n="r.marque">Risques détectés sur les flux</small></span></span>
     <span class="actif inc" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Risques</h2><div class="sous">Ce que nDPI juge dangereux ou anormal dans le trafic : certificats, protocoles obsolètes, DNS suspect, flux anormaux, exfiltration. Lecture seule.</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo2">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="onglet.risques">Risques</h2><div class="sous" data-i18n="r.sous">Ce que nDPI juge dangereux ou anormal dans le trafic : certificats, protocoles obsolètes, DNS suspect, flux anormaux, exfiltration. Lecture seule.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="info" id="cumul" hidden></div>
   <div class="grille g1">
-    <div class="pan"><h3>Classement des risques <i id="clNote"></i></h3>
+    <div class="pan"><h3><span data-i18n="r.classement">Classement des risques</span> <i id="clNote"></i></h3>
       <div class="outils">
-        <input type="search" id="fTexte" placeholder="Filtrer (nom, catégorie)" aria-label="Filtrer les risques">
-        <select id="fGrav" aria-label="Gravité"><option value="">Toutes gravités</option><option value="crit">Critique</option><option value="haute">Haute</option><option value="moy">Moyenne</option><option value="faible">Faible</option></select>
-        <select id="fCat" aria-label="Catégorie"><option value="">Toutes catégories</option></select>
-        <select id="fTri" aria-label="Tri"><option value="n">Tri : nombre de flux</option><option value="g">Tri : gravité</option><option value="a">Tri : nom</option></select>
+        <input type="search" id="fTexte" placeholder="Filtrer (nom, catégorie)" aria-label="Filtrer les risques" data-i18n-attr="placeholder:r.filtre;aria-label:r.filtre.aide">
+        <select id="fGrav" aria-label="Gravité" data-i18n-attr="aria-label:col.gravite"><option value="" data-i18n="r.toutes_grav">Toutes gravités</option><option value="crit" data-i18n="gr.crit">Critique</option><option value="haute" data-i18n="gr.haute">Haute</option><option value="moy" data-i18n="gr.moy">Moyenne</option><option value="faible" data-i18n="gr.faible">Faible</option></select>
+        <select id="fCat" aria-label="Catégorie" data-i18n-attr="aria-label:col.categorie"><option value="" data-i18n="r.toutes_cat">Toutes catégories</option></select>
+        <select id="fTri" aria-label="Tri" data-i18n-attr="aria-label:e.tri"><option value="n" data-i18n="r.tri.n">Tri : nombre de flux</option><option value="g" data-i18n="r.tri.g">Tri : gravité</option><option value="a" data-i18n="r.tri.a">Tri : nom</option></select>
       </div>
       <div id="classement"></div></div>
-    <div class="pan"><h3>Hôtes les plus exposés <i>flux à risque par adresse source</i></h3><div id="hotes"></div></div>
+    <div class="pan"><h3><span data-i18n="r.hotes">Hôtes les plus exposés</span> <i data-i18n="r.hotes.s">flux à risque par adresse source</i></h3><div id="hotes"></div></div>
   </div>
   <div class="grille g2">
-    <div class="pan"><h3>Répartition par gravité <i>flux à risque</i></h3><div class="repart"><div id="donutG"></div><div class="leg" id="legG"></div></div></div>
-    <div class="pan"><h3>Répartition par catégorie <i>flux à risque</i></h3><div class="repart"><div id="donutC"></div><div class="leg" id="legC"></div></div></div>
+    <div class="pan"><h3><span data-i18n="r.par_grav">Répartition par gravité</span> <i data-i18n="r.flux_risque">flux à risque</i></h3><div class="repart"><div id="donutG"></div><div class="leg" id="legG"></div></div></div>
+    <div class="pan"><h3><span data-i18n="p.par_cat">Répartition par catégorie</span> <i data-i18n="r.flux_risque">flux à risque</i></h3><div class="repart"><div id="donutC"></div><div class="leg" id="legC"></div></div></div>
   </div>
-  <div class="pan"><h3>Derniers flux à risque <i id="evNote"></i></h3><div class="scroll"><table><thead><tr><th>Heure</th><th>Source</th><th>Destination</th><th>Risque</th><th>Gravité</th><th>Score</th><th>Détail</th></tr></thead><tbody id="events"></tbody></table></div></div>
-  <div class="pan" id="couches"><h3>Sources externes — couches de menace <i id="coNote">nDPId · 24 h glissantes · aucune adresse affichée</i></h3>
+  <div class="pan"><h3><span data-i18n="r.derniers">Derniers flux à risque</span> <i id="evNote"></i></h3><div class="scroll"><table><thead><tr><th data-i18n="col.heure">Heure</th><th data-i18n="col.source">Source</th><th data-i18n="col.destination">Destination</th><th data-i18n="col.risque">Risque</th><th data-i18n="col.gravite">Gravité</th><th data-i18n="col.score">Score</th><th data-i18n="col.detail">Détail</th></tr></thead><tbody id="events"></tbody></table></div></div>
+  <div class="pan" id="couches"><h3><span data-i18n="r.couches">Sources externes — couches de menace</span> <i id="coNote" data-i18n="r.couches.s">nDPId · 24 h glissantes · aucune adresse affichée</i></h3>
     <div class="grille g2">
-      <div><div class="sous">Accès par service (hors WAF en orange)</div><div id="coServ"></div></div>
-      <div><div class="sous">Raisons nDPI (bruit connu atténué)</div><div id="coRais"></div></div>
+      <div><div class="sous" data-i18n="r.co.serv">Accès par service (hors WAF en orange)</div><div id="coServ"></div></div>
+      <div><div class="sous" data-i18n="r.co.rais">Raisons nDPI (bruit connu atténué)</div><div id="coRais"></div></div>
     </div>
-    <div class="sous" style="margin-top:8px">Agent : UA déclaré au WAF rapproché de l’empreinte TLS</div><div id="coAgent"></div>
+    <div class="sous" style="margin-top:8px" data-i18n="r.co.agent">Agent : UA déclaré au WAF rapproché de l’empreinte TLS</div><div id="coAgent"></div>
   </div>
-  <div class="note">Gravité d’après le score nDPI : critique ≥ 90 · haute ≥ 70 · moyenne ≥ 40 · faible en dessous. Page en lecture seule : aucune action sur les flux.</div>
+  <div class="note" data-i18n="r.note">Gravité d’après le score nDPI : critique ≥ 90 · haute ≥ 70 · moyenne ≥ 40 · faible en dessous. Page en lecture seule : aucune action sur les flux.</div>
 </div></div>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  await window.sbxI18n?.charger("ndpid");
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -125,41 +129,41 @@
   if(q.get('embed')) document.body.classList.add('emb');
 
   // Gravité d'après le score (le pont sbxdpi donne 80 = High, 50 = Medium, 20 = Low).
-  var GR={crit:['Critique','#ff4d5e'],haute:['Haute','#ff9f1c'],moy:['Moyenne','#ffd23f'],faible:['Faible','#29b6f6']};
+  var GR={crit:[T("gr.crit","Critique"),'#ff4d5e'],haute:[T("gr.haute","Haute"),'#ff9f1c'],moy:[T("gr.moy","Moyenne"),'#ffd23f'],faible:[T("gr.faible","Faible"),'#29b6f6']};
   var ORDRE={crit:4,haute:3,moy:2,faible:1};
   function grav(s){s=num(s);return s>=90?'crit':s>=70?'haute':s>=40?'moy':'faible';}
   function past(g){return '<span class="past" style="background:'+GR[g][1]+'33;color:'+GR[g][1]+'">'+GR[g][0]+'</span>';}
 
-  var CATS={cert:['Certificats','#29b6f6'],obs:['Protocoles obsolètes','#ff9f1c'],dns:['DNS suspect','#a78bfa'],ano:['Flux anormaux','#3b82f6'],exf:['Exfiltration','#ff4d5e'],exp:['Exploitation','#ffd23f'],rep:['Réputation','#f472b6'],autre:['Autres','#6f84a8']};
+  var CATS={cert:[T("rc.cert","Certificats"),'#29b6f6'],obs:[T("rc.obs","Protocoles obsolètes"),'#ff9f1c'],dns:[T("rc.dns","DNS suspect"),'#a78bfa'],ano:[T("rc.ano","Flux anormaux"),'#3b82f6'],exf:[T("rc.exf","Exfiltration"),'#ff4d5e'],exp:[T("rc.exp","Exploitation"),'#ffd23f'],rep:[T("rc.rep","Réputation"),'#f472b6'],autre:[T("fam.aut","Autres"),'#6f84a8']};
   // Nom nDPI → nom lisible, catégorie, définition. Premier motif qui correspond ; sinon le nom brut, catégorie « Autres ».
   var REGLES=[
-    [/about to expire/,'Certificat bientôt expiré','cert','Le certificat TLS du serveur arrive à échéance : sans renouvellement, les clients seront avertis ou refusés.'],
-    [/cert.*expired|expired/,'Certificat expiré','cert','Le serveur présente un certificat TLS dont la date de validité est dépassée : l’identité du serveur n’est plus garantie.'],
-    [/self.?signed/,'Certificat auto-signé','cert','Le certificat n’est signé par aucune autorité reconnue : impossible de vérifier à qui l’on parle (interception possible).'],
-    [/mismatch/,'Certificat au nom incorrect','cert','Le nom du certificat ne correspond pas au serveur contacté : signe d’une interception ou d’une mauvaise configuration.'],
-    [/validity too long/,'Certificat à validité excessive','cert','Durée de validité supérieure à ce que tolèrent les navigateurs : pratique typique de certificats non publics.'],
-    [/malicious (sha1|ja3|ja4)|ja3|ja4/,'Empreinte malveillante connue','rep','L’empreinte TLS (ou le certificat) figure dans une liste d’outils malveillants connus.'],
-    [/obsolete|weak cipher|deprecated/,'Protocole ou chiffrement obsolète','obs','Version de protocole ou suite de chiffrement dépassée (SSLv3, TLS 1.0/1.1, chiffres faibles) : attaques connues.'],
-    [/unsafe protocol|clear-?text|credential/,'Protocole non sécurisé','obs','Échange en clair (identifiants, contenu) sur un protocole sans chiffrement : lisible par tout intermédiaire.'],
-    [/dga/,'Domaine généré (DGA) suspect','dns','Nom de domaine d’allure aléatoire, typique des logiciels malveillants qui cherchent leur serveur de commande.'],
-    [/large dns|fragmented dns/,'Message DNS inhabituel','dns','Paquet DNS surdimensionné ou fragmenté : tunnel DNS ou attaque par amplification possible.'],
-    [/dns/,'Trafic DNS suspect','dns','Requêtes DNS qui s’écartent d’un usage normal (volume, forme, serveur inattendu).'],
-    [/risky domain|idn domain/,'Nom de domaine à risque','dns','Domaine connu pour son mauvais usage ou masquant son vrai nom par des caractères trompeurs.'],
-    [/entropy|obfuscat/,'Données dissimulées (entropie élevée)','exf','Contenu chiffré, compressé ou obscurci dans un protocole qui n’en porte normalement pas : exfiltration ou canal caché possible.'],
-    [/binary app|exfil/,'Transfert d’exécutable ou de données','exf','Un binaire ou un volume de données inhabituel est transféré : téléchargement de charge ou exfiltration.'],
-    [/non std port/,'Protocole connu sur un port inhabituel','ano','Un protocole reconnu circule sur un port qui n’est pas le sien : contournement de filtrage ou service dissimulé.'],
-    [/periodic/,'Flux périodique (balise)','ano','Connexions à intervalles réguliers : comportement de balise de logiciel de contrôle à distance.'],
-    [/unidirectional/,'Trafic à sens unique','ano','Le flux ne circule que dans un sens : balayage, flux détourné ou réponse bloquée.'],
-    [/tcp connection issues|probing|malformed|missing sni|error code|fragment|minor issues/,null,'ano','Flux anormal : connexions défaillantes, paquets mal formés ou sondage de ports.'],
-    [/xss|sql|rce|exploit|injection|suspicious (url|header|user)|numeric ip|non-printable|obsolete server/,null,'exp','Contenu qui ressemble à une tentative d’exploitation : injection, URL ou en-tête suspect.'],
-    [/asn|anonymous|crawler|bot|tor|desktop|file sharing/,null,'rep','Origine ou usage jugé risqué : réseau mal réputé, anonymiseur, robot ou partage de fichiers.']
+    [/about to expire/,T("rg.0.nom","Certificat bientôt expiré"),'cert',T("rg.0.def","Le certificat TLS du serveur arrive à échéance : sans renouvellement, les clients seront avertis ou refusés.")],
+    [/cert.*expired|expired/,T("rg.1.nom","Certificat expiré"),'cert',T("rg.1.def","Le serveur présente un certificat TLS dont la date de validité est dépassée : l’identité du serveur n’est plus garantie.")],
+    [/self.?signed/,T("rg.2.nom","Certificat auto-signé"),'cert',T("rg.2.def","Le certificat n’est signé par aucune autorité reconnue : impossible de vérifier à qui l’on parle (interception possible).")],
+    [/mismatch/,T("rg.3.nom","Certificat au nom incorrect"),'cert',T("rg.3.def","Le nom du certificat ne correspond pas au serveur contacté : signe d’une interception ou d’une mauvaise configuration.")],
+    [/validity too long/,T("rg.4.nom","Certificat à validité excessive"),'cert',T("rg.4.def","Durée de validité supérieure à ce que tolèrent les navigateurs : pratique typique de certificats non publics.")],
+    [/malicious (sha1|ja3|ja4)|ja3|ja4/,T("rg.5.nom","Empreinte malveillante connue"),'rep',T("rg.5.def","L’empreinte TLS (ou le certificat) figure dans une liste d’outils malveillants connus.")],
+    [/obsolete|weak cipher|deprecated/,T("rg.6.nom","Protocole ou chiffrement obsolète"),'obs',T("rg.6.def","Version de protocole ou suite de chiffrement dépassée (SSLv3, TLS 1.0/1.1, chiffres faibles) : attaques connues.")],
+    [/unsafe protocol|clear-?text|credential/,T("rg.7.nom","Protocole non sécurisé"),'obs',T("rg.7.def","Échange en clair (identifiants, contenu) sur un protocole sans chiffrement : lisible par tout intermédiaire.")],
+    [/dga/,T("rg.8.nom","Domaine généré (DGA) suspect"),'dns',T("rg.8.def","Nom de domaine d’allure aléatoire, typique des logiciels malveillants qui cherchent leur serveur de commande.")],
+    [/large dns|fragmented dns/,T("rg.9.nom","Message DNS inhabituel"),'dns',T("rg.9.def","Paquet DNS surdimensionné ou fragmenté : tunnel DNS ou attaque par amplification possible.")],
+    [/dns/,T("rg.10.nom","Trafic DNS suspect"),'dns',T("rg.10.def","Requêtes DNS qui s’écartent d’un usage normal (volume, forme, serveur inattendu).")],
+    [/risky domain|idn domain/,T("rg.11.nom","Nom de domaine à risque"),'dns',T("rg.11.def","Domaine connu pour son mauvais usage ou masquant son vrai nom par des caractères trompeurs.")],
+    [/entropy|obfuscat/,T("rg.12.nom","Données dissimulées (entropie élevée)"),'exf',T("rg.12.def","Contenu chiffré, compressé ou obscurci dans un protocole qui n’en porte normalement pas : exfiltration ou canal caché possible.")],
+    [/binary app|exfil/,T("rg.13.nom","Transfert d’exécutable ou de données"),'exf',T("rg.13.def","Un binaire ou un volume de données inhabituel est transféré : téléchargement de charge ou exfiltration.")],
+    [/non std port/,T("rg.14.nom","Protocole connu sur un port inhabituel"),'ano',T("rg.14.def","Un protocole reconnu circule sur un port qui n’est pas le sien : contournement de filtrage ou service dissimulé.")],
+    [/periodic/,T("rg.15.nom","Flux périodique (balise)"),'ano',T("rg.15.def","Connexions à intervalles réguliers : comportement de balise de logiciel de contrôle à distance.")],
+    [/unidirectional/,T("rg.16.nom","Trafic à sens unique"),'ano',T("rg.16.def","Le flux ne circule que dans un sens : balayage, flux détourné ou réponse bloquée.")],
+    [/tcp connection issues|probing|malformed|missing sni|error code|fragment|minor issues/,null,'ano',T("rg.17.def","Flux anormal : connexions défaillantes, paquets mal formés ou sondage de ports.")],
+    [/xss|sql|rce|exploit|injection|suspicious (url|header|user)|numeric ip|non-printable|obsolete server/,null,'exp',T("rg.18.def","Contenu qui ressemble à une tentative d’exploitation : injection, URL ou en-tête suspect.")],
+    [/asn|anonymous|crawler|bot|tor|desktop|file sharing/,null,'rep',T("rg.19.def","Origine ou usage jugé risqué : réseau mal réputé, anonymiseur, robot ou partage de fichiers.")]
   ];
   var CACHE={};
   function decrit(nom){
     var n=String(nom||''); if(CACHE[n]) return CACHE[n];
     var l=n.toLowerCase(),r=null;
     for(var i=0;i<REGLES.length;i++){ if(REGLES[i][0].test(l)){r=REGLES[i];break;} }
-    return CACHE[n]=r?{fr:r[1]||n,cat:r[2],def:r[3]+' (nDPI : « '+n+' »)'}:{fr:n||'—',cat:'autre',def:'Risque nDPI sans description locale (« '+n+' »).'};
+    return CACHE[n]=r?{fr:r[1]||n,cat:r[2],def:T("r.def_ndpi","{d} (nDPI : « {n} »)",{d:r[3],n:n})}:{fr:n||'—',cat:'autre',def:T("r.def_inconnue","Risque nDPI sans description locale (« {n} »).",{n:n})};
   }
   var IC={
     flux:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff9f1c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l9.2 16H2.8z" fill="rgba(255,159,28,.16)"/><path d="M12 9.5v4.6M12 17h.01"/></svg>',
@@ -174,9 +178,9 @@
   function anneau(segs,total,etiq){
     var R=44,C=2*Math.PI*R,acc=0,s='<svg viewBox="0 0 120 120" role="img" aria-label="'+esc(etiq)+'"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/>';
     if(total>0) segs.forEach(function(g){var l=C*g[0]/total;if(l<=0)return;s+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+g[1]+'" stroke-width="16" stroke-dasharray="'+l.toFixed(2)+' '+(C-l).toFixed(2)+'" stroke-dashoffset="'+(-acc).toFixed(2)+'" transform="rotate(-90 60 60)"/>';acc+=l;});
-    return s+'<text x="60" y="60" text-anchor="middle" fill="#eaf1ff" font-size="20" font-weight="700">'+(total>0?fmt(total):'—')+'</text><text x="60" y="75" text-anchor="middle" fill="#9fb3d6" font-size="9">flux</text></svg>';
+    return s+'<text x="60" y="60" text-anchor="middle" fill="#eaf1ff" font-size="20" font-weight="700">'+(total>0?fmt(total):'—')+'</text><text x="60" y="75" text-anchor="middle" fill="#9fb3d6" font-size="9">'+esc(T("e.flux_min","flux"))+'</text></svg>';
   }
-  function legende(rows,total){return rows.length?rows.map(function(r){return '<div><i style="background:'+r[1]+'"></i><span title="'+esc(r[0])+'">'+esc(r[0])+'</span><b>'+Math.round(100*r[2]/total)+'%</b></div>';}).join(''):'<div class="vide">Aucun flux à risque.</div>';}
+  function legende(rows,total){return rows.length?rows.map(function(r){return '<div><i style="background:'+r[1]+'"></i><span title="'+esc(r[0])+'">'+esc(r[0])+'</span><b>'+Math.round(100*r[2]/total)+'%</b></div>';}).join(''):'<div class="vide">'+esc(T("r.aucun_flux","Aucun flux à risque."))+'</div>';}
 
   var ETAT={ev:null,flows:null,status:null,demo:false};
   function reel(ip){ip=String(ip==null?'':ip).trim();return ip&&ip!=='—'&&ip!=='-'?ip:'';}
@@ -190,25 +194,25 @@
     });
     return Object.keys(m).map(function(k){var o=m[k],d=decrit(o.nom);o.fr=d.fr;o.cat=d.cat;o.def=d.def;o.g=grav(o.score);return o;});
   }
-  function quand(t){var d=new Date(t);return isNaN(d)?'—':d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+  function quand(t){var d=new Date(t);return isNaN(d)?'—':d.toLocaleString(LOCALE(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
 
   function classement(R){
     var ft=el('fTexte').value.trim().toLowerCase(),fg=el('fGrav').value,fc=el('fCat').value,tri=el('fTri').value;
     var L=R.filter(function(r){return (!fg||r.g===fg)&&(!fc||r.cat===fc)&&(!ft||(r.fr+' '+r.nom+' '+CATS[r.cat][0]).toLowerCase().indexOf(ft)>=0);});
-    L.sort(function(a,b){return tri==='a'?a.fr.localeCompare(b.fr,'fr'):tri==='g'?(ORDRE[b.g]-ORDRE[a.g])||(b.n-a.n):(b.n-a.n)||(ORDRE[b.g]-ORDRE[a.g]);});
+    L.sort(function(a,b){return tri==='a'?a.fr.localeCompare(b.fr,LOCALE()):tri==='g'?(ORDRE[b.g]-ORDRE[a.g])||(b.n-a.n):(b.n-a.n)||(ORDRE[b.g]-ORDRE[a.g]);});
     var mx=L.reduce(function(m,r){return Math.max(m,r.n);},1);
-    el('clNote').textContent=R.length?(L.length===R.length?R.length+' risques':L.length+' sur '+R.length):'';
+    el('clNote').textContent=R.length?(L.length===R.length?T("r.n","{n} risques",{n:R.length}):T("p.n_sur","{n} sur {t}",{n:L.length,t:R.length})):'';
     el('classement').innerHTML=L.length?L.map(function(r){
-      return '<div class="ligne" title="'+esc(r.def)+'"><span class="n">'+past(r.g)+'<span class="t">'+esc(r.fr)+'</span></span><span class="c">'+fmt(r.n)+' flux</span><div class="barre"><i style="width:'+Math.max(3,100*r.n/mx)+'%;background:'+GR[r.g][1]+'"></i></div><span class="cat" style="color:'+CATS[r.cat][1]+'">'+esc(CATS[r.cat][0])+'</span></div>';}).join('')
-      :'<div class="vide">'+(ETAT.ev?(R.length?'Aucun risque ne correspond au filtre.':'Aucun risque détecté.'):'Session requise.')+'</div>';
+      return '<div class="ligne" title="'+esc(r.def)+'"><span class="n">'+past(r.g)+'<span class="t">'+esc(r.fr)+'</span></span><span class="c">'+esc(T("f.n_flux","{n} flux",{n:fmt(r.n)}))+'</span><div class="barre"><i style="width:'+Math.max(3,100*r.n/mx)+'%;background:'+GR[r.g][1]+'"></i></div><span class="cat" style="color:'+CATS[r.cat][1]+'">'+esc(CATS[r.cat][0])+'</span></div>';}).join('')
+      :'<div class="vide">'+(ETAT.ev?(R.length?T("r.aucun_filtre","Aucun risque ne correspond au filtre."):T("r.aucun","Aucun risque détecté.")):T("session_requise","Session requise."))+'</div>';
   }
   var DERN=null;
   function rend(){
     var ev=ETAT.ev,st=ETAT.status,fl=ETAT.flows;
     el('demo').hidden=!ETAT.demo;el('session').hidden=!!(ETAT.demo||ev||st||fl);
     var a=el('actif'),dm=st&&st.daemon;
-    if(dm){a.textContent=dm.running?'MOTEUR ACTIF · '+String(dm.source||'nDPId').toUpperCase():'MOTEUR ARRÊTÉ';a.className='actif'+(dm.running?'':' hors');}
-    else{a.textContent=ev?'ÉTAT INCONNU':'HORS LIGNE';a.className='actif '+(ev?'inc':'hors');}
+    if(dm){a.textContent=dm.running?T("r.e.actif","MOTEUR ACTIF · {s}",{s:String(dm.source||'nDPId').toUpperCase()}):T("f.e.arrete","MOTEUR ARRÊTÉ");a.className='actif'+(dm.running?'':' hors');}
+    else{a.textContent=ev?T("f.e.inconnu","ÉTAT INCONNU"):T("e.hors","HORS LIGNE");a.className='actif '+(ev?'inc':'hors');}
     var R=ev?agrege(ev):null,tot=R?R.reduce(function(t,r){return t+r.n;},0):null;
     var crit=R?R.filter(function(r){return r.g==='crit'||r.g==='haute';}).reduce(function(t,r){return t+r.n;},0):null;
     // hôtes : adresses sources réelles des événements, sinon des flux notés
@@ -221,46 +225,46 @@
     var part=tot!=null&&base>0?Math.min(100,100*tot/base):null;
     var cumul=ev&&ev.some(function(e){return /cumul/i.test(String(e.description||''));});
     el('tuiles').innerHTML=
-       tuile(IC.flux,tot==null?'—':fmt(tot),'Flux à risque',ev?'au moins un risque nDPI':'','Nombre de flux sur lesquels nDPI a relevé au moins un risque (somme des flux par type de risque, fenêtre de 24 h).')
-      +tuile(IC.dist,R?fmt(R.length):'—','Risques distincts',R?'types différents':'','Nombre de types de risque nDPI différents observés.')
-      +tuile(IC.crit,crit==null?'—':fmt(crit),'Critiques et hauts',R?'score ≥ 70':'','Flux dont le risque a un score nDPI de 70 ou plus (gravité haute ou critique).')
-      +tuile(IC.hote,ev?(HL.length||'—'):'—','Hôtes concernés',HL.length?'adresses sources':(ev?'non exposés par le moteur':''),'Nombre d’adresses sources distinctes portant au moins un flux à risque. Le pont sbxdpi ne donne que des cumuls : pas d’adresse.')
-      +tuile(IC.part,part==null?'—':(part<1?'< 1':Math.round(part))+' %','Part du trafic à risque',part==null?'':fmt(tot)+' sur '+fmt(base)+' flux','Flux à risque rapportés au total des flux vus par le moteur.');
+       tuile(IC.flux,tot==null?'—':fmt(tot),T("f.t.risq","Flux à risque"),ev?T("r.t.flux.s","au moins un risque nDPI"):'',T("r.t.flux.aide","Nombre de flux sur lesquels nDPI a relevé au moins un risque (somme des flux par type de risque, fenêtre de 24 h)."))
+      +tuile(IC.dist,R?fmt(R.length):'—',T("r.t.dist","Risques distincts"),R?T("r.t.dist.s","types différents"):'',T("r.t.dist.aide","Nombre de types de risque nDPI différents observés."))
+      +tuile(IC.crit,crit==null?'—':fmt(crit),T("r.t.crit","Critiques et hauts"),R?T("r.t.crit.s","score ≥ 70"):'',T("r.t.crit.aide","Flux dont le risque a un score nDPI de 70 ou plus (gravité haute ou critique)."))
+      +tuile(IC.hote,ev?(HL.length||'—'):'—',T("r.t.hotes","Hôtes concernés"),HL.length?T("r.t.hotes.s","adresses sources"):(ev?T("r.t.hotes.ne","non exposés par le moteur"):''),T("r.t.hotes.aide","Nombre d’adresses sources distinctes portant au moins un flux à risque. Le pont sbxdpi ne donne que des cumuls : pas d’adresse."))
+      +tuile(IC.part,part==null?'—':(part<1?'< 1':Math.round(part))+' %',T("r.t.part","Part du trafic à risque"),part==null?'':T("f.n_sur","{v} sur {n} flux",{v:fmt(tot),n:fmt(base)}),T("r.t.part.aide","Flux à risque rapportés au total des flux vus par le moteur."));
     el('cumul').hidden=!cumul;
-    el('cumul').textContent=cumul?'Le moteur ne donne ici que des cumuls par type de risque depuis son démarrage (sbxdpi) : pas d’hôte, d’adresse ni d’heure par flux.':'';
+    el('cumul').textContent=cumul?T("r.cumul","Le moteur ne donne ici que des cumuls par type de risque depuis son démarrage (sbxdpi) : pas d’hôte, d’adresse ni d’heure par flux."):'';
     // filtre catégorie
     var sel=el('fCat'),cur=sel.value,pre=(R||[]).map(function(r){return r.cat;}).filter(function(c,i,t){return t.indexOf(c)===i;});
-    sel.innerHTML='<option value="">Toutes catégories</option>'+pre.map(function(c){return '<option value="'+c+'">'+esc(CATS[c][0])+'</option>';}).join('');
+    sel.innerHTML='<option value="">'+esc(T("r.toutes_cat","Toutes catégories"))+'</option>'+pre.map(function(c){return '<option value="'+c+'">'+esc(CATS[c][0])+'</option>';}).join('');
     sel.value=pre.indexOf(cur)>=0?cur:'';
     classement(R||[]);DERN=R;
     var mh=HL.length?HL[0][1]:1;
     el('hotes').innerHTML=HL.length?HL.slice(0,8).map(function(h){return '<div class="hote"><span class="n" title="'+esc(h[0])+'">'+esc(h[0])+'</span><span class="c">'+fmt(h[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*h[1]/mh)+'%;background:var(--orange)"></i></div></div>';}).join('')
-      :'<div class="vide">'+(ev?'Le moteur n’expose pas l’adresse des hôtes concernés.':'Session requise.')+'</div>';
+      :'<div class="vide">'+(ev?T("r.pas_adresse","Le moteur n’expose pas l’adresse des hôtes concernés."):T("session_requise","Session requise."))+'</div>';
     var G={crit:0,haute:0,moy:0,faible:0},C={};
     (R||[]).forEach(function(r){G[r.g]+=r.n;C[r.cat]=(C[r.cat]||0)+r.n;});
     var gs=Object.keys(G).filter(function(k){return G[k]>0;}).map(function(k){return [GR[k][0],GR[k][1],G[k]];});
     var cs=Object.keys(C).sort(function(x,y){return C[y]-C[x];}).map(function(k){return [CATS[k][0],CATS[k][1],C[k]];});
-    el('donutG').innerHTML=anneau(gs.map(function(g){return [g[2],g[1]];}),tot||0,'Répartition par gravité');el('legG').innerHTML=legende(gs,tot||1);
-    el('donutC').innerHTML=anneau(cs.map(function(g){return [g[2],g[1]];}),tot||0,'Répartition par catégorie');el('legC').innerHTML=legende(cs,tot||1);
+    el('donutG').innerHTML=anneau(gs.map(function(g){return [g[2],g[1]];}),tot||0,T("r.par_grav","Répartition par gravité"));el('legG').innerHTML=legende(gs,tot||1);
+    el('donutC').innerHTML=anneau(cs.map(function(g){return [g[2],g[1]];}),tot||0,T("p.par_cat","Répartition par catégorie"));el('legC').innerHTML=legende(cs,tot||1);
     // derniers flux : événements aux adresses réelles, sinon flux notés
     var rows=(ev||[]).filter(function(e){return reel(e.src_ip)||reel(e.dst_ip);}).map(function(e){var d=decrit(e.risk_type);return {t:e.timestamp,s:reel(e.src_ip),d:reel(e.dst_ip),fr:d.fr,def:d.def,sc:num(e.risk_score),det:String(e.description||'')};});
-    if(!rows.length) rows=fr.map(function(f){var rs=f.risk_reasons&&f.risk_reasons.length?f.risk_reasons.join(' · '):'';return {t:f.last_seen||f.timestamp||null,s:reel(f.src_ip),d:reel(f.dst_ip),fr:rs?decrit(f.risk_reasons[0]).fr:'Score de risque',def:'',sc:num(f.risk_score),det:[f.l7_protocol,f.application].filter(Boolean).join(' · ')};});
+    if(!rows.length) rows=fr.map(function(f){var rs=f.risk_reasons&&f.risk_reasons.length?f.risk_reasons.join(' · '):'';return {t:f.last_seen||f.timestamp||null,s:reel(f.src_ip),d:reel(f.dst_ip),fr:rs?decrit(f.risk_reasons[0]).fr:T("r.score","Score de risque"),def:'',sc:num(f.risk_score),det:[f.l7_protocol,f.application].filter(Boolean).join(' · ')};});
     rows.sort(function(x,y){return String(y.t||'').localeCompare(String(x.t||''));});
-    el('evNote').textContent=!ev&&!fl?'session requise':rows.length?(rows.length>12?'12 derniers sur '+fmt(rows.length):''):'';
+    el('evNote').textContent=!ev&&!fl?T("r.session_min","session requise"):rows.length?(rows.length>12?T("r.derniers_n","12 derniers sur {n}",{n:fmt(rows.length)}):''):'';
     el('events').innerHTML=rows.length?rows.slice(0,12).map(function(r){var g=grav(r.sc);
       return '<tr><td>'+esc(r.t?quand(r.t):'—')+'</td><td>'+esc(r.s||'—')+'</td><td>'+esc(r.d||'—')+'</td><td title="'+esc(r.def)+'">'+esc(r.fr)+'</td><td>'+past(g)+'</td><td>'+fmt(r.sc)+'</td><td title="'+esc(r.det)+'">'+esc(r.det||'—')+'</td></tr>';}).join('')
-      :'<tr><td colspan="7" class="vide">'+(ev||fl?'Aucun flux individuel à risque exposé par le moteur.':'Ouvre une session pour voir les flux.')+'</td></tr>';
+      :'<tr><td colspan="7" class="vide">'+(ev||fl?T("r.aucun_indiv","Aucun flux individuel à risque exposé par le moteur."):T("f.ouvre","Ouvre une session pour voir les flux."))+'</td></tr>';
     hauteur();
   }
 
   // ---- démonstration : données plausibles, annoncées par un bandeau
   function demo(){
-    var T=[['TLS Certificate Expired',70,'Certificat expiré depuis 12 jours (static.ancien-fournisseur.example)'],['TLS Self-signed Certificate',50,'Certificat auto-signé (nas.local)'],['TLS Obsolete Version',50,'TLS 1.0 négocié'],
+    var TY=[['TLS Certificate Expired',70,'Certificat expiré depuis 12 jours (static.ancien-fournisseur.example)'],['TLS Self-signed Certificate',50,'Certificat auto-signé (nas.local)'],['TLS Obsolete Version',50,'TLS 1.0 négocié'],
       ['Suspicious DGA Domain name',80,'Domaine à l’allure aléatoire : xk3qz9vt1.example'],['DNS Suspicious Traffic',50,'Réponses DNS volumineuses'],['Periodic Flow',50,'Connexion toutes les 60 s'],['Suspicious Entropy',50,'Données chiffrées sur le port 80'],['Binary App Transfer',50,'Exécutable téléchargé en HTTP'],['Known Proto on Non Std Port',20,'SSH sur le port 8022'],['Clear-Text Credentials',80,'Identifiants FTP en clair'],['Malicious JA3 Fingerprint',95,'Empreinte d’un outil connu']];
     var H=['10.64.0.7','10.64.0.12','10.64.0.31','10.64.0.44','10.64.0.58','10.64.1.5'],D=['93.184.216.34','151.101.1.69','185.220.101.3','104.18.32.7','198.51.100.23','203.0.113.50'],ev=[],s=7;
     function al(m){s=(s*9301+49297)%233280;return Math.floor(s/233280*m);}
     var poids=[4,9,12,5,6,8,3,4,10,2,1];
-    T.forEach(function(t,i){for(var k=0;k<poids[i];k++){var d=new Date(Date.now()-(al(86400)*1000));ev.push({timestamp:d.toISOString(),flow_id:'d'+i+'-'+k,src_ip:H[al(H.length)],dst_ip:D[al(D.length)],risk_type:t[0],risk_score:t[1],description:t[2]});}});
+    TY.forEach(function(t,i){for(var k=0;k<poids[i];k++){var d=new Date(Date.now()-(al(86400)*1000));ev.push({timestamp:d.toISOString(),flow_id:'d'+i+'-'+k,src_ip:H[al(H.length)],dst_ip:D[al(D.length)],risk_type:t[0],risk_score:t[1],description:t[2]});}});
     ev.sort(function(x,y){return y.timestamp.localeCompare(x.timestamp);});
     return {demo:true,ev:ev,flows:null,status:{daemon:{running:true,source:'nDPId → sbxdpi'},database:{total_flows:2140,flows_24h:2140}}};
   }
@@ -269,7 +273,7 @@
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxNdpidVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().height),onglet:'risques'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.querySelector('.cadre'));
 
-  function horloge(){el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  function horloge(){el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
   ['fTexte','fGrav','fCat','fTri'].forEach(function(i){el(i).addEventListener('input',function(){classement(DERN||[]);hauteur();});});
   horloge();
   if(q.get('demo')){var D=demo();ETAT=D;rend();return;}
@@ -290,8 +294,11 @@
 </script>
 <script>
 /* Couches de menace par source externe (#4010) : /api/v1/ndpid/couches-menaces, agrégats seulement. */
-(function(){
-  var NOMS={outil_probable:'Outil probable (UA navigateur, empreinte de bibliothèque)',outil_declare:'Outil ou robot déclaré',client_bibliotheque:'Client de bibliothèque (hors WAF)',coherent:'UA et empreinte cohérents',indetermine:'Indéterminé'};
+(async function(){
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  await window.sbxI18n?.charger("ndpid");
+  var NOMS={outil_probable:T("ag.outil_probable","Outil probable (UA navigateur, empreinte de bibliothèque)"),outil_declare:T("ag.outil_declare","Outil ou robot déclaré"),client_bibliotheque:T("ag.client_bibliotheque","Client de bibliothèque (hors WAF)"),coherent:T("ag.coherent","UA et empreinte cohérents"),indetermine:T("ag.indetermine","Indéterminé")};
   function el(i){return document.getElementById(i);}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function lignes(id,l,nom,coul){var m=Math.max.apply(null,l.map(function(e){return e.sources;}).concat([1]));
@@ -300,7 +307,7 @@
   function charge(){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
     fetch('/api/v1/ndpid/couches-menaces?limit=20',{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}).then(function(d){
       if(!d||!Array.isArray(d.services)){['coServ','coRais','coAgent'].forEach(function(i){el(i).innerHTML='<div class="vide">—</div>';});return;}
-      el('coNote').textContent=d.sources_externes+' sources · '+d.sources_hors_waf+' hors WAF'+(d.complet?'':' · relevé partiel');
+      el('coNote').textContent=T("r.co.note","{s} sources · {h} hors WAF",{s:d.sources_externes,h:d.sources_hors_waf})+(d.complet?'':T("r.co.partiel"," · relevé partiel"));
       lignes('coServ',d.services,function(e){return e.service;},function(e){return e.hors_waf?'var(--orange)':'var(--cyan)';});
       lignes('coRais',d.raisons,function(e){return e.risque;},function(e){return e.bruit?'var(--faible)':'var(--rouge)';});
       var a=Object.keys(d.agents||{}).map(function(k){return {k:k,sources:d.agents[k],flux:0};}).sort(function(x,y){return y.sources-x.sources;});

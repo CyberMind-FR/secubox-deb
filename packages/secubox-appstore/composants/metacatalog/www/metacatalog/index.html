@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Catalogue de services</title>
+    <title data-i18n="titre">SecuBox — Catalogue de services</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -95,59 +96,59 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="11" width="18" height="5" rx="1.5"/><path d="M7 6.5h.01M7 13.5h.01M4 20h16"/></svg>
-                <div><h1>Catalogue de services</h1><small>Services SecuBox découverts, état systemd et dépendances</small></div>
+                <div><h1 data-i18n="entete">Catalogue de services</h1><small data-i18n="sous_titre">Services SecuBox découverts, état systemd et dépendances</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" title="Recalcule le catalogue côté serveur (POST /refresh), puis relit tout.">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" title="Recalcule le catalogue côté serveur (POST /refresh), puis relit tout." data-i18n-attr="title:bouton.actualiser.t" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre de services connus du catalogue (installés ou non)."><span class="l">Services</span><span class="v" id="tTotal">—</span><span class="s">dans le catalogue</span></div>
-            <div class="tuile ok" title="Services dont l’unité systemd est active."><span class="l">En marche</span><span class="v" id="tMarche">—</span><span class="s">unité active</span></div>
-            <div class="tuile att" title="Services installés dont l’unité systemd est inactive."><span class="l">Arrêtés</span><span class="v" id="tArret">—</span><span class="s">unité inactive</span></div>
-            <div class="tuile hors" title="Services dont l’unité systemd est en échec."><span class="l">En échec</span><span class="v" id="tEchec">—</span><span class="s">unité failed</span></div>
-            <div class="tuile cy" title="Services dont l’unité systemd existe sur cette machine."><span class="l">Installés</span><span class="v" id="tInst">—</span><span class="s">unité présente</span></div>
-            <div class="tuile" title="Services du catalogue sans unité systemd sur cette machine."><span class="l">Non installés</span><span class="v" id="tNon">—</span><span class="s">unité absente</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" title="Nombre de services connus du catalogue (installés ou non)." data-i18n-attr="title:tuile.total.t"><span class="l" data-i18n="tuile.total">Services</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="tuile.total.s">dans le catalogue</span></div>
+            <div class="tuile ok" title="Services dont l’unité systemd est active." data-i18n-attr="title:tuile.marche.t"><span class="l" data-i18n="tuile.marche">En marche</span><span class="v" id="tMarche">—</span><span class="s" data-i18n="tuile.marche.s">unité active</span></div>
+            <div class="tuile att" title="Services installés dont l’unité systemd est inactive." data-i18n-attr="title:tuile.arret.t"><span class="l" data-i18n="tuile.arret">Arrêtés</span><span class="v" id="tArret">—</span><span class="s" data-i18n="tuile.arret.s">unité inactive</span></div>
+            <div class="tuile hors" title="Services dont l’unité systemd est en échec." data-i18n-attr="title:tuile.echec.t"><span class="l" data-i18n="tuile.echec">En échec</span><span class="v" id="tEchec">—</span><span class="s" data-i18n="tuile.echec.s">unité failed</span></div>
+            <div class="tuile cy" title="Services dont l’unité systemd existe sur cette machine." data-i18n-attr="title:tuile.inst.t"><span class="l" data-i18n="tuile.inst">Installés</span><span class="v" id="tInst">—</span><span class="s" data-i18n="tuile.inst.s">unité présente</span></div>
+            <div class="tuile" title="Services du catalogue sans unité systemd sur cette machine." data-i18n-attr="title:tuile.non.t"><span class="l" data-i18n="tuile.non">Non installés</span><span class="v" id="tNon">—</span><span class="s" data-i18n="tuile.non.s">unité absente</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections du catalogue">
-            <button type="button" role="tab" id="o-services" data-t="services" aria-selected="true" aria-controls="t-services">Services</button>
-            <button type="button" role="tab" id="o-dependances" data-t="dependances" aria-selected="false" aria-controls="t-dependances">Dépendances</button>
-            <button type="button" role="tab" id="o-endpoints" data-t="endpoints" aria-selected="false" aria-controls="t-endpoints">Routes d’API</button>
+        <div class="onglets" role="tablist" aria-label="Sections du catalogue" data-i18n-attr="aria-label:aria.sections">
+            <button type="button" role="tab" id="o-services" data-t="services" aria-selected="true" aria-controls="t-services" data-i18n="onglet.services">Services</button>
+            <button type="button" role="tab" id="o-dependances" data-t="dependances" aria-selected="false" aria-controls="t-dependances" data-i18n="onglet.dependances">Dépendances</button>
+            <button type="button" role="tab" id="o-endpoints" data-t="endpoints" aria-selected="false" aria-controls="t-endpoints" data-i18n="onglet.endpoints">Routes d’API</button>
         </div>
 
         <section id="t-services" role="tabpanel" aria-labelledby="o-services">
-            <div class="pan" id="detail" hidden><h3><span id="dNom">—</span> <i>détail du service</i><button class="btn sm" id="dFerme" type="button">Fermer</button></h3>
-                <dl class="kv"><dt>État</dt><dd id="dEtat">—</dd><dt>Installé</dt><dd id="dInst">—</dd><dt>Activé au démarrage</dt><dd id="dActive">—</dd>
-                    <dt>Actif depuis</dt><dd id="dDepuis">—</dd><dt>Mémoire</dt><dd id="dMem">—</dd><dt>Description</dt><dd id="dDesc">—</dd><dt>Catégorie</dt><dd id="dCat">—</dd>
-                    <dt>Socket</dt><dd class="mono" id="dSock">—</dd><dt>Unité systemd</dt><dd class="mono" id="dUnite">—</dd>
-                    <dt>Dépend de</dt><dd><div class="pills" id="dDeps"></div></dd><dt>Utilisé par</dt><dd><div class="pills" id="dUtil"></div></dd></dl>
-                <p class="note">Mémoire et date d’activité ne sont fournies que pour un service en marche ; « — » sinon.</p></div>
-            <div class="pan"><h3>Services <i id="nServ"></i></h3>
+            <div class="pan" id="detail" hidden><h3><span id="dNom">—</span> <i data-i18n="detail.titre">détail du service</i><button class="btn sm" id="dFerme" type="button" data-i18n="fermer">Fermer</button></h3>
+                <dl class="kv"><dt data-i18n="col.etat">État</dt><dd id="dEtat">—</dd><dt data-i18n="col.installe">Installé</dt><dd id="dInst">—</dd><dt data-i18n="detail.active">Activé au démarrage</dt><dd id="dActive">—</dd>
+                    <dt data-i18n="detail.depuis">Actif depuis</dt><dd id="dDepuis">—</dd><dt data-i18n="detail.memoire">Mémoire</dt><dd id="dMem">—</dd><dt data-i18n="col.description">Description</dt><dd id="dDesc">—</dd><dt data-i18n="col.categorie">Catégorie</dt><dd id="dCat">—</dd>
+                    <dt data-i18n="detail.socket">Socket</dt><dd class="mono" id="dSock">—</dd><dt data-i18n="detail.unite">Unité systemd</dt><dd class="mono" id="dUnite">—</dd>
+                    <dt data-i18n="detail.depend">Dépend de</dt><dd><div class="pills" id="dDeps"></div></dd><dt data-i18n="detail.utilise">Utilisé par</dt><dd><div class="pills" id="dUtil"></div></dd></dl>
+                <p class="note" data-i18n="detail.note">Mémoire et date d’activité ne sont fournies que pour un service en marche ; « — » sinon.</p></div>
+            <div class="pan"><h3><span data-i18n="onglet.services">Services</span> <i id="nServ"></i></h3>
                 <div class="filtres">
-                    <label>Catégorie<select id="fCat"><option value="">Toutes</option></select></label>
-                    <label>État<select id="fEtat"><option value="">Tous</option><option value="running">En marche</option><option value="stopped">Arrêté</option><option value="failed">En échec</option><option value="not_installed">Non installé</option><option value="unknown">Inconnu</option></select></label>
-                    <label>Recherche<input type="text" id="fRech" placeholder="nom ou description" autocomplete="off"></label>
-                    <label class="coche"><input type="checkbox" id="fInst"> Installés seulement</label>
+                    <label><span data-i18n="col.categorie">Catégorie</span><select id="fCat"><option value="" data-i18n="filtre.toutes">Toutes</option></select></label>
+                    <label><span data-i18n="col.etat">État</span><select id="fEtat"><option value="" data-i18n="filtre.tous">Tous</option><option value="running" data-i18n="filtre.running">En marche</option><option value="stopped" data-i18n="filtre.stopped">Arrêté</option><option value="failed" data-i18n="filtre.failed">En échec</option><option value="not_installed" data-i18n="filtre.not_installed">Non installé</option><option value="unknown" data-i18n="filtre.unknown">Inconnu</option></select></label>
+                    <label><span data-i18n="filtre.recherche">Recherche</span><input type="text" id="fRech" placeholder="nom ou description" autocomplete="off" data-i18n-attr="placeholder:filtre.recherche.ph"></label>
+                    <label class="coche"><input type="checkbox" id="fInst"> <span data-i18n="filtre.installes">Installés seulement</span></label>
                 </div>
-                <div class="tab"><table><thead><tr><th>Service</th><th>État</th><th>Catégorie</th><th>Description</th><th>Installé</th><th>Activé</th><th></th></tr></thead><tbody id="bServ"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.etat">État</th><th data-i18n="col.categorie">Catégorie</th><th data-i18n="col.description">Description</th><th data-i18n="col.installe">Installé</th><th data-i18n="col.active">Activé</th><th></th></tr></thead><tbody id="bServ"></tbody></table></div></div>
         </section>
 
         <section id="t-dependances" role="tabpanel" aria-labelledby="o-dependances" hidden>
-            <div class="pan"><h3>Graphe de dépendances <i id="nGraphe"></i></h3>
-                <svg class="carte" id="carte" viewBox="70 70 580 460" role="img" aria-label="Graphe des dépendances entre services, disposés en cercle"></svg>
-                <div class="legende"><span><i style="background:var(--vert)"></i>en marche</span><span><i style="background:var(--jaune)"></i>arrêté</span><span><i style="background:var(--rouge)"></i>en échec</span><span><i style="background:var(--faible)"></i>non installé / inconnu</span><span>Flèche : « dépend de »</span></div>
-                <p class="note">Disposition en cercle (aucun calcul de force). Un clic sur un nœud ouvre le détail du service.</p></div>
+            <div class="pan"><h3><span data-i18n="graphe.titre">Graphe de dépendances</span> <i id="nGraphe"></i></h3>
+                <svg class="carte" id="carte" viewBox="70 70 580 460" role="img" aria-label="Graphe des dépendances entre services, disposés en cercle" data-i18n-attr="aria-label:graphe.aria"></svg>
+                <div class="legende"><span><i style="background:var(--vert)"></i><span data-i18n="leg.marche">en marche</span></span><span><i style="background:var(--jaune)"></i><span data-i18n="leg.arrete">arrêté</span></span><span><i style="background:var(--rouge)"></i><span data-i18n="leg.echec">en échec</span></span><span><i style="background:var(--faible)"></i><span data-i18n="leg.non">non installé / inconnu</span></span><span data-i18n="leg.fleche">Flèche : « dépend de »</span></div>
+                <p class="note" data-i18n="graphe.note">Disposition en cercle (aucun calcul de force). Un clic sur un nœud ouvre le détail du service.</p></div>
         </section>
 
         <section id="t-endpoints" role="tabpanel" aria-labelledby="o-endpoints" hidden>
-            <div class="pan"><h3>Routes d’API d’un service</h3>
-                <div class="filtres"><label>Service (en marche)<select id="eSel"><option value="">Choisir un service…</option></select></label></div>
+            <div class="pan"><h3 data-i18n="ep.titre">Routes d’API d’un service</h3>
+                <div class="filtres"><label><span data-i18n="ep.service">Service (en marche)</span><select id="eSel"><option value="" data-i18n="ep.choisir">Choisir un service…</option></select></label></div>
                 <div id="eBase" class="note" hidden></div>
-                <div id="eListe"><div class="vide">Choisissez un service pour voir ses routes.</div></div>
+                <div id="eListe"><div class="vide" data-i18n="ep.vide">Choisissez un service pour voir ses routes.</div></div>
                 <p class="note" id="eNote" hidden></p></div>
         </section>
     </div></div></main>
@@ -159,6 +160,8 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/metacatalog';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
@@ -182,16 +185,16 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
 
-        const ETATS = {
-            running: ['ok', 'EN MARCHE'], stopped: ['att', 'ARRÊTÉ'], failed: ['hors', 'EN ÉCHEC'],
-            not_installed: ['', 'NON INSTALLÉ'], unknown: ['', 'INCONNU']
-        };
+        const ETATS = () => ({
+            running: ['ok', T("etat.running", "EN MARCHE")], stopped: ['att', T("etat.stopped", "ARRÊTÉ")], failed: ['hors', T("etat.failed", "EN ÉCHEC")],
+            not_installed: ['', T("etat.not_installed", "NON INSTALLÉ")], unknown: ['', T("etat.unknown", "INCONNU")]
+        });
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
-        function pastilleEtat(s) { const e = ETATS[s] || ['', s ? String(s).toUpperCase() : 'INCONNU']; return pastille(e[0], e[1]); }
+        function pastilleEtat(s) { const e = ETATS()[s] || ['', s ? String(s).toUpperCase() : T("etat.unknown", "INCONNU")]; return pastille(e[0], e[1]); }
         function court(nom) { return String(nom || '').replace(/^secubox-/, ''); }
         function heure(iso) {
             if (!iso) return '—';
-            const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleTimeString('fr-FR');
+            const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleTimeString(LOCALE());
         }
 
         function demoData() {
@@ -226,7 +229,7 @@
             const s = val(1); SERVICES = s && Array.isArray(s.services) ? s.services : [];
             const g = val(2); GRAPHE = g && Array.isArray(g.nodes) ? { nodes: g.nodes, edges: Array.isArray(g.edges) ? g.edges : [] } : { nodes: [], edges: [] };
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le catalogue (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le catalogue (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -234,9 +237,9 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat'), connu = SESSION_OK && (STATUT || SERVICES.length);
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!connu) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif'; etat.textContent = 'CATALOGUE EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!connu) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.en_ligne", "CATALOGUE EN LIGNE"); }
             const ok = connu && SERVICES.length >= 0 && (SERVICES.length > 0 || STATUT);
             const n = f => ok ? String(SERVICES.filter(f).length) : '—';
             $('tTotal').textContent = ok ? String(SERVICES.length) : '—';
@@ -245,7 +248,7 @@
             $('tEchec').textContent = n(s => s.status === 'failed');
             $('tInst').textContent = n(s => s.installed);
             $('tNon').textContent = n(s => !s.installed);
-            $('maj').textContent = STATUT && STATUT.last_refresh ? 'Catalogue calculé à ' + heure(STATUT.last_refresh) : '—';
+            $('maj').textContent = STATUT && STATUT.last_refresh ? T("maj", "Catalogue calculé à {h}", { h: heure(STATUT.last_refresh) }) : '—';
             rendreCategories(); rendreSelecteurEndpoints(); rendreServices(); rendreGraphe();
             if (SELECTION && !SERVICES.some(s => s.name === SELECTION)) fermerDetail();
             annoncer();
@@ -256,14 +259,14 @@
             const sel = $('fCat'), cour = sel.value;
             const cats = [...new Set(SERVICES.map(s => s.category).filter(Boolean))].sort();
             sel.textContent = '';
-            const t = el('option', null, 'Toutes'); t.value = ''; sel.appendChild(t);
+            const t = el('option', null, T("filtre.toutes", "Toutes")); t.value = ''; sel.appendChild(t);
             cats.forEach(c => { const o = el('option', null, c); o.value = c; sel.appendChild(o); });
             sel.value = cats.includes(cour) ? cour : '';
         }
         function rendreSelecteurEndpoints() {
             const sel = $('eSel'), cour = sel.value;
             sel.textContent = '';
-            const t = el('option', null, 'Choisir un service…'); t.value = ''; sel.appendChild(t);
+            const t = el('option', null, T("ep.choisir", "Choisir un service…")); t.value = ''; sel.appendChild(t);
             SERVICES.filter(s => s.installed && s.status === 'running').forEach(s => { const o = el('option', null, s.name); o.value = s.name; sel.appendChild(o); });
             sel.value = [...sel.options].some(o => o.value === cour) ? cour : '';
         }
@@ -278,7 +281,7 @@
             const liste = filtrer();
             $('nServ').textContent = SERVICES.length ? liste.length + ' / ' + SERVICES.length : '';
             if (!liste.length) {
-                const tr = el('tr'), td = el('td', 'vide', SESSION_OK ? (SERVICES.length ? 'Aucun service ne correspond aux filtres.' : 'Aucun service.') : '—'); td.colSpan = 7; tr.appendChild(td); corps.appendChild(tr); return;
+                const tr = el('tr'), td = el('td', 'vide', SESSION_OK ? (SERVICES.length ? T("serv.aucun_filtre", "Aucun service ne correspond aux filtres.") : T("serv.aucun", "Aucun service.")) : '—'); td.colSpan = 7; tr.appendChild(td); corps.appendChild(tr); return;
             }
             liste.forEach(s => {
                 const tr = el('tr');
@@ -286,9 +289,9 @@
                 const et = el('td'); et.appendChild(pastilleEtat(s.status)); tr.appendChild(et);
                 const ca = el('td'); ca.appendChild(pastille('cy', tiret(s.category))); tr.appendChild(ca);
                 tr.appendChild(el('td', 'desc', tiret(s.description)));
-                tr.appendChild(el('td', null, s.installed ? 'oui' : 'non'));
-                tr.appendChild(el('td', null, s.enabled ? 'oui' : 'non'));
-                const ac = el('td'), b = el('button', 'btn sm', 'Détail'); b.type = 'button'; b.addEventListener('click', () => ouvrirDetail(s.name)); ac.appendChild(b); tr.appendChild(ac);
+                tr.appendChild(el('td', null, s.installed ? T("oui", "oui") : T("non", "non")));
+                tr.appendChild(el('td', null, s.enabled ? T("oui", "oui") : T("non", "non")));
+                const ac = el('td'), b = el('button', 'btn sm', T("bouton.detail", "Détail")); b.type = 'button'; b.addEventListener('click', () => ouvrirDetail(s.name)); ac.appendChild(b); tr.appendChild(ac);
                 corps.appendChild(tr);
             });
         }
@@ -307,10 +310,10 @@
                 try { d = await lire('/service/' + encodeURIComponent(nom)); } catch (e) { d = null; if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); return; } }
                 try { deps = await lire('/dependencies/' + encodeURIComponent(nom)); } catch (e) { deps = null; }
             }
-            if (!d || !d.name) { toast('Détail indisponible pour ' + nom + '.'); SELECTION = null; return; }
+            if (!d || !d.name) { toast(T("detail.indispo", "Détail indisponible pour {nom}.", { nom })); SELECTION = null; return; }
             $('dNom').textContent = d.name;
             const e = $('dEtat'); e.textContent = ''; e.appendChild(pastilleEtat(d.status));
-            $('dInst').textContent = d.installed ? 'oui' : 'non'; $('dActive').textContent = d.enabled ? 'oui' : 'non';
+            $('dInst').textContent = d.installed ? T("oui", "oui") : T("non", "non"); $('dActive').textContent = d.enabled ? T("oui", "oui") : T("non", "non");
             $('dDepuis').textContent = tiret(d.active_since); $('dMem').textContent = tiret(d.memory_usage);
             $('dDesc').textContent = tiret(d.description); $('dCat').textContent = tiret(d.category);
             $('dSock').textContent = tiret(d.socket); $('dUnite').textContent = tiret(d.systemd_unit);
@@ -329,8 +332,8 @@
         function rendreGraphe() {
             const svg = $('carte'); svg.textContent = '';
             const noeuds = GRAPHE.nodes || [], aretes = GRAPHE.edges || [];
-            $('nGraphe').textContent = noeuds.length ? noeuds.length + ' services, ' + aretes.length + ' liens' : '';
-            if (!noeuds.length) { const t = sv('text', { x: 360, y: 300, 'text-anchor': 'middle' }); t.textContent = SESSION_OK ? 'Aucun service découvert' : '—'; svg.appendChild(t); return; }
+            $('nGraphe').textContent = noeuds.length ? T("graphe.stat", "{n} services, {l} liens", { n: noeuds.length, l: aretes.length }) : '';
+            if (!noeuds.length) { const t = sv('text', { x: 360, y: 300, 'text-anchor': 'middle' }); t.textContent = SESSION_OK ? T("graphe.vide", "Aucun service découvert") : '—'; svg.appendChild(t); return; }
             const defs = sv('defs', {}), m = sv('marker', { id: 'fl', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' });
             m.appendChild(sv('path', { d: 'M0 0 10 5 0 10z', fill: '#6f84a8' })); defs.appendChild(m); svg.appendChild(defs);
             const cx = 360, cy = 300, R = 190, pos = {};
@@ -342,8 +345,8 @@
                 svg.appendChild(sv('line', { x1: dep.x + dx / L * 10, y1: dep.y + dy / L * 10, x2: cible.x - dx / L * 12, y2: cible.y - dy / L * 12, stroke: '#6f84a8', 'stroke-opacity': '.55', 'stroke-width': 1.2, 'marker-end': 'url(#fl)' }));
             });
             Object.values(pos).forEach(p => {
-                const g = sv('g', { class: 'noeud', tabindex: 0, role: 'button', 'aria-label': 'Détail de ' + p.n.label });
-                const t = sv('title', {}); t.textContent = tiret(p.n.id) + ' — ' + (ETATS[p.n.status] || ['', tiret(p.n.status)])[1]; g.appendChild(t);
+                const g = sv('g', { class: 'noeud', tabindex: 0, role: 'button', 'aria-label': T("graphe.detail_de", "Détail de {nom}", { nom: p.n.label }) });
+                const t = sv('title', {}); t.textContent = tiret(p.n.id) + ' — ' + (ETATS()[p.n.status] || ['', tiret(p.n.status)])[1]; g.appendChild(t);
                 g.appendChild(sv('circle', { cx: p.x, cy: p.y, r: 9, fill: p.n.installed ? (COULEUR[p.n.status] || 'var(--faible)') : 'var(--faible)', 'fill-opacity': p.n.installed ? 1 : .55, stroke: '#0a162e', 'stroke-width': 2 }));
                 const lab = sv('text', { x: p.x + (p.cos >= 0 ? 14 : -14), y: p.y + 4, 'text-anchor': Math.abs(p.cos) < 0.15 ? 'middle' : (p.cos >= 0 ? 'start' : 'end') });
                 if (Math.abs(p.cos) < 0.15) lab.setAttribute('y', p.y + (p.y < cy ? -14 : 22));
@@ -359,29 +362,29 @@
         async function chargerEndpoints() {
             const nom = $('eSel').value, liste = $('eListe'), base = $('eBase'), note = $('eNote');
             liste.textContent = ''; base.hidden = true; note.hidden = true;
-            if (!nom) { liste.appendChild(el('div', 'vide', 'Choisissez un service pour voir ses routes.')); annoncer(); return; }
+            if (!nom) { liste.appendChild(el('div', 'vide', T("ep.vide", "Choisissez un service pour voir ses routes."))); annoncer(); return; }
             let data = null;
             if (DEMO) data = { service: nom, base_path: '/api/v1/' + court(nom), socket: '/run/secubox/' + court(nom) + '.sock', endpoints: [
                 { method: 'GET', path: '/health', description: 'Sonde de santé', auth: false }, { method: 'GET', path: '/status', description: 'État du service', auth: true },
                 { method: 'POST', path: '/refresh', description: 'Recalcule', auth: true }] };
             else {
                 try { data = await lire('/endpoints/' + encodeURIComponent(nom)); }
-                catch (e) { if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); return; } liste.appendChild(el('div', 'vide', 'Routes indisponibles (HTTP ' + (e.statut || '?') + ').')); annoncer(); return; }
+                catch (e) { if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); return; } liste.appendChild(el('div', 'vide', T("ep.indispo", "Routes indisponibles (HTTP {code}).", { code: e.statut || '?' }))); annoncer(); return; }
             }
             const eps = (data && Array.isArray(data.endpoints)) ? data.endpoints : [];
-            base.hidden = false; base.textContent = 'Chemin de base : ' + tiret(data && data.base_path) + (data && data.socket ? ' · socket ' + data.socket : '');
-            if (!eps.length) { liste.appendChild(el('div', 'vide', 'Aucune route documentée.')); annoncer(); return; }
+            base.hidden = false; base.textContent = T("ep.base", "Chemin de base : {chemin}", { chemin: tiret(data && data.base_path) }) + (data && data.socket ? ' · socket ' + data.socket : '');
+            if (!eps.length) { liste.appendChild(el('div', 'vide', T("ep.aucune", "Aucune route documentée."))); annoncer(); return; }
             eps.forEach(ep => {
                 const l = el('div', 'ep'), m = String(ep.method || '').toUpperCase();
                 l.appendChild(pastille(METHODES[m] || '', m || '—'));
                 l.appendChild(el('span', 'mono', tiret(ep.path)));
-                l.appendChild(pastille(ep.auth ? 'att' : 'ok', ep.auth ? 'JETON' : 'PUBLIC', ep.auth ? 'Route protégée par un jeton' : 'Route publique'));
+                l.appendChild(pastille(ep.auth ? 'att' : 'ok', ep.auth ? T("ep.jeton", "JETON") : T("ep.public", "PUBLIC"), ep.auth ? T("ep.jeton.t", "Route protégée par un jeton") : T("ep.public.t", "Route publique")));
                 if (ep.description) l.appendChild(el('span', 'd', ep.description));
                 liste.appendChild(l);
             });
             // Quand le service n'expose pas son OpenAPI, l'API renvoie deux routes génériques : on le dit.
             const generique = eps.length === 2 && eps.every(e => (e.path === '/health' || e.path === '/status') && e.method === 'GET');
-            if (generique) { note.hidden = false; note.textContent = 'Liste standard (/health, /status) : le catalogue n’a pas pu lire la description OpenAPI de ce service, ou il ne l’expose pas.'; }
+            if (generique) { note.hidden = false; note.textContent = T("ep.generique", "Liste standard (/health, /status) : le catalogue n’a pas pu lire la description OpenAPI de ce service, ou il ne l’expose pas."); }
             annoncer();
         }
 
@@ -390,10 +393,10 @@
             const b = $('rafraichir'); b.disabled = true;
             const r = await ecrire('POST', '/refresh');
             b.disabled = false;
-            if (r.demo) toast('Démonstration : action inerte.');
-            else if (r.ok) toast('Catalogue recalculé.');
+            if (r.demo) toast(T("demo.inerte", "Démonstration : action inerte."));
+            else if (r.ok) toast(T("recalcule", "Catalogue recalculé."));
             else if (r.statut === 401 || r.statut === 403) { SESSION_OK = false; rendre(); return; }
-            else toast('Recalcul impossible : ' + ((r.data && r.data.detail) ? String(r.data.detail) : r.statut ? 'HTTP ' + r.statut : 'serveur injoignable'));
+            else toast(T("recalcul_ko", "Recalcul impossible : {motif}", { motif: (r.data && r.data.detail) ? String(r.data.detail) : r.statut ? 'HTTP ' + r.statut : T("injoignable", "serveur injoignable") }));
             await charger();
             if (ONGLET === 'endpoints') chargerEndpoints();
         });
@@ -423,7 +426,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("metacatalog"); } catch (e) { /* repli français */ } charger(); })();
         // Pas d'actualisation pendant une saisie, onglet masqué ou démonstration.
         setInterval(() => {
             const a = document.activeElement;

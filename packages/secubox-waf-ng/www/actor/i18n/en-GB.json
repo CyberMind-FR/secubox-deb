@@ -1,0 +1,7 @@
+{
+  "t.critiques.aide": "Actors whose threat score is 70 or more: read these first. The score orders the reading; it authorises no sanction.",
+  "carte.note": "Circle at the centre of the country inferred from the address (local GeoLite2 database): a VPN, relay or cloud distorts the real origin.",
+  "res.note": "Share of {a}, according to the local network database. Display only: the network is not used to recognise an actor.",
+  "sous_titre": "Reverse TPI · actor profiles · adaptive defence",
+  "p.flux": "Defence flow"
+}

@@ -14,7 +14,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Inspection DPI</title>
+    <title data-i18n="d.titre">SecuBox — Inspection DPI</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -127,123 +127,127 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="rgba(41,182,246,.14)"/><path d="m15.5 15.5 5 5"/><path d="M7.5 10.5h6M10.5 7.5v6" opacity=".6"/></svg>
-                <div><h1>Inspection DPI</h1><small>Flux, volumes et exfiltration vus par le moteur R3 (ndpiReader)</small></div>
+                <div><h1 data-i18n="d.h1">Inspection DPI</h1><small data-i18n="d.sous_titre">Flux, volumes et exfiltration vus par le moteur R3 (ndpiReader)</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><button class="btn prim" id="btnRestart" type="button">♻ Redémarrer le moteur R3</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button><button class="btn prim" id="btnRestart" type="button" data-i18n="d.restart">♻ Redémarrer le moteur R3</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
-        <div class="confirme" id="confirmeRestart" hidden><span>Redémarrer le moteur DPI R3 (secubox-dpi-flowcap) ? La capture est interrompue quelques secondes.</span><button class="btn sm danger" id="okRestart" type="button">Confirmer</button><button class="btn sm" id="noRestart" type="button">Annuler</button></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="connecter">Se connecter</a></div>
+        <div class="confirme" id="confirmeRestart" hidden><span data-i18n="d.restart.q">Redémarrer le moteur DPI R3 (secubox-dpi-flowcap) ? La capture est interrompue quelques secondes.</span><button class="btn sm danger" id="okRestart" type="button" data-i18n="g.confirmer">Confirmer</button><button class="btn sm" id="noRestart" type="button" data-i18n="g.annuler">Annuler</button></div>
         <div class="retour" id="rRestart" hidden></div>
-        <nav class="sections" aria-label="Sections de la page">
-            <a href="#vue">Vue d’ensemble</a><a href="#stats">Statistiques</a><a href="#evolution">Évolution</a><a href="#exfil">Exfiltration</a><a href="#terminaux">Terminaux</a><a href="#destinations">Destinations</a><a href="#medias">Médias</a><a href="#apprentissage">Apprentissage</a>
+        <nav class="sections" aria-label="Sections de la page" data-i18n-attr="aria-label:d.sections">
+            <a href="#vue" data-i18n="d.nav.vue">Vue d’ensemble</a><a href="#stats" data-i18n="d.nav.stats">Statistiques</a><a href="#evolution" data-i18n="d.nav.evolution">Évolution</a><a href="#exfil" data-i18n="d.nav.exfil">Exfiltration</a><a href="#terminaux" data-i18n="d.nav.terminaux">Terminaux</a><a href="#destinations" data-i18n="d.nav.destinations">Destinations</a><a href="#medias" data-i18n="d.nav.medias">Médias</a><a href="#apprentissage" data-i18n="d.nav.apprentissage">Apprentissage</a>
         </nav>
 
         <!-- #2293 : la vue d'ensemble DPI (tableau de bord), page encadrée de même origine -->
-        <section id="vue"><iframe id="vueDpiFrame" src="vue.html" title="SecuBox DPI — vue d'ensemble" style="width:100%;height:1300px;border:0;display:block;background:transparent"></iframe></section>
+        <section id="vue"><iframe id="vueDpiFrame" src="vue.html" data-i18n-attr="title:d.vue.titre" title="SecuBox DPI — vue d'ensemble" style="width:100%;height:1300px;border:0;display:block;background:transparent"></iframe></section>
 
         <!-- ===== Statistiques agrégées ===== -->
-        <section class="pan" id="stats"><h3>Statistiques de trafic <i id="srcCumul">cumul du collecteur — fenêtre : —</i></h3>
+        <section class="pan" id="stats"><h3><span data-i18n="h.1">Statistiques de trafic</span> <i id="srcCumul" data-i18n="h.1.s">cumul du collecteur — fenêtre : —</i></h3>
             <div class="tuiles">
-                <div class="tuile cy" title="Nombre de flux comptés par le collecteur pour tous les terminaux, sur la fenêtre du cumul (jours indiqués au-dessus). Somme des flux par terminal de /exfil."><span class="l">Flux</span><span class="v" id="tFlux">—</span><span class="s">cumul tous terminaux</span></div>
-                <div class="tuile jn" title="Octets émis vers l’extérieur par les terminaux (up_bytes), cumul du collecteur. Somme des octets sortants par terminal."><span class="l">Sortant</span><span class="v" id="tUp">—</span><span class="s">octets émis</span></div>
-                <div class="tuile cy" title="Octets reçus depuis l’extérieur par les terminaux (down_bytes), cumul du collecteur."><span class="l">Entrant</span><span class="v" id="tDown">—</span><span class="s">octets reçus</span></div>
-                <div class="tuile vi" title="Sortant + entrant, tels que mesurés. Seuls les flux classés par le moteur sont comptés."><span class="l">Volume total</span><span class="v" id="tTotal">—</span><span class="s">entrant + sortant</span></div>
-                <div class="tuile" title="Rapport entre le sortant et le volume total, calculé sur les deux valeurs mesurées ci-dessus. Une part sortante élevée est un signe à regarder pour l’exfiltration."><span class="l">Part sortante</span><span class="v" id="tPart">—</span><span class="s">sortant ÷ total</span></div>
-                <div class="tuile cy" title="Terminaux (appareils du parc) observés sur R3 dans le cumul du collecteur."><span class="l">Terminaux R3</span><span class="v" id="tTerm">—</span><span class="s">observés sur le tunnel</span></div>
-                <div class="tuile ok" title="Catégories de services distinctes (cloud, média, jeux…) classées pour les flux de tous les terminaux. Déduit de /exfil."><span class="l">Catégories</span><span class="v" id="tCat">—</span><span class="s">services classés</span></div>
-                <div class="tuile hors" title="Alertes d’exfiltration du cumul : envoi massif, nouvelle destination, balisage, destination non classée."><span class="l">Alertes d’exfiltration</span><span class="v" id="tAlert">—</span><span class="s">cumul du collecteur</span></div>
+                <div class="tuile cy" data-i18n-attr="title:t.tFlux.aide" title="Nombre de flux comptés par le collecteur pour tous les terminaux, sur la fenêtre du cumul (jours indiqués au-dessus). Somme des flux par terminal de /exfil."><span class="l" data-i18n="t.tFlux">Flux</span><span class="v" id="tFlux">—</span><span class="s" data-i18n="t.tFlux.s">cumul tous terminaux</span></div>
+                <div class="tuile jn" data-i18n-attr="title:t.tUp.aide" title="Octets émis vers l’extérieur par les terminaux (up_bytes), cumul du collecteur. Somme des octets sortants par terminal."><span class="l" data-i18n="t.tUp">Sortant</span><span class="v" id="tUp">—</span><span class="s" data-i18n="t.tUp.s">octets émis</span></div>
+                <div class="tuile cy" data-i18n-attr="title:t.tDown.aide" title="Octets reçus depuis l’extérieur par les terminaux (down_bytes), cumul du collecteur."><span class="l" data-i18n="t.tDown">Entrant</span><span class="v" id="tDown">—</span><span class="s" data-i18n="t.tDown.s">octets reçus</span></div>
+                <div class="tuile vi" data-i18n-attr="title:t.tTotal.aide" title="Sortant + entrant, tels que mesurés. Seuls les flux classés par le moteur sont comptés."><span class="l" data-i18n="t.tTotal">Volume total</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="t.tTotal.s">entrant + sortant</span></div>
+                <div class="tuile" data-i18n-attr="title:t.tPart.aide" title="Rapport entre le sortant et le volume total, calculé sur les deux valeurs mesurées ci-dessus. Une part sortante élevée est un signe à regarder pour l’exfiltration."><span class="l" data-i18n="t.tPart">Part sortante</span><span class="v" id="tPart">—</span><span class="s" data-i18n="t.tPart.s">sortant ÷ total</span></div>
+                <div class="tuile cy" data-i18n-attr="title:t.tTerm.aide" title="Terminaux (appareils du parc) observés sur R3 dans le cumul du collecteur."><span class="l" data-i18n="t.tTerm">Terminaux R3</span><span class="v" id="tTerm">—</span><span class="s" data-i18n="t.tTerm.s">observés sur le tunnel</span></div>
+                <div class="tuile ok" data-i18n-attr="title:t.tCat.aide" title="Catégories de services distinctes (cloud, média, jeux…) classées pour les flux de tous les terminaux. Déduit de /exfil."><span class="l" data-i18n="t.tCat">Catégories</span><span class="v" id="tCat">—</span><span class="s" data-i18n="t.tCat.s">services classés</span></div>
+                <div class="tuile hors" data-i18n-attr="title:t.tAlert.aide" title="Alertes d’exfiltration du cumul : envoi massif, nouvelle destination, balisage, destination non classée."><span class="l" data-i18n="t.tAlert">Alertes d’exfiltration</span><span class="v" id="tAlert">—</span><span class="s" data-i18n="t.tAlert.s">cumul du collecteur</span></div>
             </div>
-            <p class="note" id="noteCumul">Les octets viennent de /api/v1/dpi/exfil (cumul du collecteur, pas de paramètre de fenêtre) ; seuls les flux classés par le moteur sont comptés.</p>
+            <p class="note" id="noteCumul" data-i18n="d.note_cumul">Les octets viennent de /api/v1/dpi/exfil (cumul du collecteur, pas de paramètre de fenêtre) ; seuls les flux classés par le moteur sont comptés.</p>
         </section>
 
-        <section class="pan"><h3>Fenêtre live <i id="srcLive">dernière fenêtre de capture du collecteur</i></h3>
+        <section class="pan"><h3><span data-i18n="h.2">Fenêtre live</span> <i id="srcLive" data-i18n="h.2.s">dernière fenêtre de capture du collecteur</i></h3>
             <div class="tuiles">
-                <div class="tuile jn" title="Octets sortants des flux actifs de la dernière fenêtre de capture (active_flows de /exfil). Volume de la fenêtre, pas un débit : la durée exacte de la fenêtre n’est pas fournie par l’API."><span class="l">Sortant (fenêtre)</span><span class="v" id="tLUp">—</span><span class="s">octets</span></div>
-                <div class="tuile cy" title="Octets entrants des flux actifs de la dernière fenêtre de capture."><span class="l">Entrant (fenêtre)</span><span class="v" id="tLDown">—</span><span class="s">octets</span></div>
-                <div class="tuile cy" title="Nombre de flux actifs listés dans la dernière fenêtre de capture."><span class="l">Flux actifs</span><span class="v" id="tLFlux">—</span><span class="s">fenêtre courante</span></div>
-                <div class="tuile" id="cFen" title="Âge de la dernière fenêtre de capture. Au-delà de quelques minutes, le collecteur est probablement arrêté ou le tunnel au repos."><span class="l">Dernière fenêtre</span><span class="v" id="tFen">—</span><span class="s">il y a</span></div>
+                <div class="tuile jn" data-i18n-attr="title:t.tLUp.aide" title="Octets sortants des flux actifs de la dernière fenêtre de capture (active_flows de /exfil). Volume de la fenêtre, pas un débit : la durée exacte de la fenêtre n’est pas fournie par l’API."><span class="l" data-i18n="t.tLUp">Sortant (fenêtre)</span><span class="v" id="tLUp">—</span><span class="s" data-i18n="t.tLUp.s">octets</span></div>
+                <div class="tuile cy" data-i18n-attr="title:t.tLDown.aide" title="Octets entrants des flux actifs de la dernière fenêtre de capture."><span class="l" data-i18n="t.tLDown">Entrant (fenêtre)</span><span class="v" id="tLDown">—</span><span class="s" data-i18n="t.tLDown.s">octets</span></div>
+                <div class="tuile cy" data-i18n-attr="title:t.tLFlux.aide" title="Nombre de flux actifs listés dans la dernière fenêtre de capture."><span class="l" data-i18n="t.tLFlux">Flux actifs</span><span class="v" id="tLFlux">—</span><span class="s" data-i18n="t.tLFlux.s">fenêtre courante</span></div>
+                <div class="tuile" id="cFen" data-i18n-attr="title:t.tFen.aide" title="Âge de la dernière fenêtre de capture. Au-delà de quelques minutes, le collecteur est probablement arrêté ou le tunnel au repos."><span class="l" data-i18n="t.tFen">Dernière fenêtre</span><span class="v" id="tFen">—</span><span class="s" data-i18n="t.tFen.s">il y a</span></div>
             </div>
         </section>
 
-        <section class="pan" id="evolution"><h3>Évolution dans le temps <i id="srcHist">historique quotidien du collecteur</i>
-            <span class="fen" role="group" aria-label="Fenêtre de temps"><button class="btn sm" type="button" data-j="7" aria-pressed="false">7 j</button><button class="btn sm" type="button" data-j="14" aria-pressed="true">14 j</button><button class="btn sm" type="button" data-j="30" aria-pressed="false">30 j</button></span></h3>
-            <div id="courbe" title="Octets sortants et entrants par jour, tous terminaux (route /history?days=). Seuls les jours mesurés figurent sur l’axe."></div>
+        <section class="pan" id="evolution"><h3><span data-i18n="h.3">Évolution dans le temps</span> <i id="srcHist" data-i18n="h.3.s">historique quotidien du collecteur</i>
+            <span class="fen" role="group" aria-label="Fenêtre de temps" data-i18n-attr="aria-label:d.fenetre"><button class="btn sm" type="button" data-j="7" aria-pressed="false">7 j</button><button class="btn sm" type="button" data-j="14" aria-pressed="true">14 j</button><button class="btn sm" type="button" data-j="30" aria-pressed="false">30 j</button></span></h3>
+            <div id="courbe" data-i18n-attr="title:d.courbe.aide" title="Octets sortants et entrants par jour, tous terminaux (route /history?days=). Seuls les jours mesurés figurent sur l’axe."></div>
             <div class="legende" id="legCourbe"></div>
-            <h3 style="margin-top:12px">Flux par jour <i>rouge : jour avec alerte d’exfiltration</i></h3>
-            <div id="dpi-timeline"><p class="vide">Chargement…</p></div>
-            <p class="note" id="noteHist">L’API ne fournit qu’un historique quotidien : pas de courbe à l’heure ni à la minute.</p>
+            <h3 style="margin-top:12px"><span data-i18n="h.4">Flux par jour</span> <i data-i18n="h.4.s">rouge : jour avec alerte d’exfiltration</i></h3>
+            <div id="dpi-timeline"><p class="vide" data-i18n="chargement">Chargement…</p></div>
+            <p class="note" id="noteHist" data-i18n="d.note_hist">L’API ne fournit qu’un historique quotidien : pas de courbe à l’heure ni à la minute.</p>
         </section>
 
         <div class="grille">
-            <section class="pan"><h3>Répartition par catégorie <i>octets (sortant + entrant) · cumul</i></h3>
-                <div class="repart"><div id="donut" title="Part de chaque catégorie de service dans le volume mesuré (somme des services classés de tous les terminaux)."></div><div class="leg2" id="svc-categories"><p class="vide">Chargement…</p></div></div>
-                <p class="note">Catégorie = classement du moteur sur le SNI ; les flux non classés n’y figurent pas.</p>
+            <section class="pan"><h3><span data-i18n="h.5">Répartition par catégorie</span> <i data-i18n="h.5.s">octets (sortant + entrant) · cumul</i></h3>
+                <div class="repart"><div id="donut" data-i18n-attr="title:d.donut.aide" title="Part de chaque catégorie de service dans le volume mesuré (somme des services classés de tous les terminaux)."></div><div class="leg2" id="svc-categories"><p class="vide" data-i18n="chargement">Chargement…</p></div></div>
+                <p class="note" data-i18n="d.note_cat">Catégorie = classement du moteur sur le SNI ; les flux non classés n’y figurent pas.</p>
             </section>
-            <section class="pan"><h3>Pays des destinations <i>géo des IP réelles (GeoLite2) · top 5</i></h3>
-                <div id="dpi-countries"><p class="vide">Chargement…</p></div>
+            <section class="pan"><h3><span data-i18n="h.6">Pays des destinations</span> <i data-i18n="h.6.s">géo des IP réelles (GeoLite2) · top 5</i></h3>
+                <div id="dpi-countries"><p class="vide" data-i18n="chargement">Chargement…</p></div>
             </section>
         </div>
 
         <div class="grille">
-            <section class="pan"><h3>Protocoles les plus volumineux <i>cumul du collecteur</i></h3><div id="top-protocols" class="liste libre"><p class="vide">Chargement…</p></div></section>
-            <section class="pan"><h3>Applications les plus volumineuses <i>cumul du collecteur</i></h3><div id="top-apps" class="liste libre"><p class="vide">Chargement…</p></div></section>
+            <section class="pan"><h3><span data-i18n="h.7">Protocoles les plus volumineux</span> <i data-i18n="h.7.s">cumul du collecteur</i></h3><div id="top-protocols" class="liste libre"><p class="vide" data-i18n="chargement">Chargement…</p></div></section>
+            <section class="pan"><h3><span data-i18n="h.8">Applications les plus volumineuses</span> <i data-i18n="h.8.s">cumul du collecteur</i></h3><div id="top-apps" class="liste libre"><p class="vide" data-i18n="chargement">Chargement…</p></div></section>
         </div>
 
-        <section class="pan" id="nd"><h3>nDPId — protocoles et applications <i id="srcNd">route /api/v1/ndpid/top/…</i>
-            <span class="fen" role="group" aria-label="Fenêtre nDPId"><button class="btn sm" type="button" data-h="1" aria-pressed="false">1 h</button><button class="btn sm" type="button" data-h="6" aria-pressed="false">6 h</button><button class="btn sm" type="button" data-h="24" aria-pressed="true">24 h</button><button class="btn sm" type="button" data-h="168" aria-pressed="false">7 j</button></span></h3>
-            <div class="grille"><div><div class="note" style="margin:0 0 4px">Protocoles</div><div id="ndProto"><p class="vide">Chargement…</p></div></div><div><div class="note" style="margin:0 0 4px">Applications</div><div id="ndApps"><p class="vide">Chargement…</p></div></div></div>
-            <p class="note" id="noteNd">La fenêtre s’applique à la base nDPId ; quand elle est vide, l’API se replie sur sbxdpi/ndpiReader qui ignore la fenêtre (les listes sont alors celles du cumul).</p>
+        <section class="pan" id="nd"><h3><span data-i18n="h.9">nDPId — protocoles et applications</span> <i id="srcNd" data-i18n="h.9.s">route /api/v1/ndpid/top/…</i>
+            <span class="fen" role="group" aria-label="Fenêtre nDPId" data-i18n-attr="aria-label:d.fenetre_nd"><button class="btn sm" type="button" data-h="1" aria-pressed="false">1 h</button><button class="btn sm" type="button" data-h="6" aria-pressed="false">6 h</button><button class="btn sm" type="button" data-h="24" aria-pressed="true">24 h</button><button class="btn sm" type="button" data-h="168" aria-pressed="false">7 j</button></span></h3>
+            <div class="grille"><div><div class="note" style="margin:0 0 4px" data-i18n="col.protocoles">Protocoles</div><div id="ndProto"><p class="vide" data-i18n="chargement">Chargement…</p></div></div><div><div class="note" style="margin:0 0 4px" data-i18n="f.apps">Applications</div><div id="ndApps"><p class="vide" data-i18n="chargement">Chargement…</p></div></div></div>
+            <p class="note" id="noteNd" data-i18n="d.note_nd">La fenêtre s’applique à la base nDPId ; quand elle est vide, l’API se replie sur sbxdpi/ndpiReader qui ignore la fenêtre (les listes sont alors celles du cumul).</p>
         </section>
 
         <!-- ===== Exfiltration cloud ===== -->
-        <section class="pan" id="exfil"><h3>Surveillance de l’exfiltration cloud <i>sortant par terminal sur R3 (wg-toolbox)</i> <span class="pill" id="exfil-badge">—</span></h3>
-            <div class="kv"><span>Moteur : <b id="engine-name">ndpiReader · R3 exfil</b></span><span>Service : <b id="engine-service">secubox-dpi-flowcap</b></span><span>Source : <b>tunnel wg-toolbox (R3)</b></span><span>Dernière fenêtre : <b id="engine-window">—</b></span></div>
+        <section class="pan" id="exfil"><h3><span data-i18n="h.10">Surveillance de l’exfiltration cloud</span> <i data-i18n="h.10.s">sortant par terminal sur R3 (wg-toolbox)</i> <span class="pill" id="exfil-badge">—</span></h3>
+            <div class="kv"><span><span data-i18n="d.kv.moteur">Moteur :</span> <b id="engine-name">ndpiReader · R3 exfil</b></span><span><span data-i18n="d.kv.service">Service :</span> <b id="engine-service">secubox-dpi-flowcap</b></span><span><span data-i18n="d.kv.source">Source :</span> <b data-i18n="d.kv.tunnel">tunnel wg-toolbox (R3)</b></span><span><span data-i18n="d.kv.fenetre">Dernière fenêtre :</span> <b id="engine-window">—</b></span></div>
             <div id="exfil-alerts" style="margin-top:8px"></div>
-            <div id="exfil-devices"><p class="vide">Chargement…</p></div>
+            <div id="exfil-devices"><p class="vide" data-i18n="chargement">Chargement…</p></div>
             <p class="note" id="exfil-foot"></p>
         </section>
 
         <div class="grille" id="terminaux">
-            <section class="pan"><h3>Débit par terminal <i>qui parle, combien, et vers quoi</i></h3><div id="bandwidth-devices" class="liste libre"><p class="vide">Chargement…</p></div></section>
-            <section class="pan"><h3>Flux actifs <i>fenêtre live</i></h3><div id="active-flows" class="liste libre"><p class="vide">Chargement…</p></div></section>
+            <section class="pan"><h3><span data-i18n="h.11">Débit par terminal</span> <i data-i18n="h.11.s">qui parle, combien, et vers quoi</i></h3><div id="bandwidth-devices" class="liste libre"><p class="vide" data-i18n="chargement">Chargement…</p></div></section>
+            <section class="pan"><h3><span data-i18n="h.12">Flux actifs</span> <i data-i18n="h.12.s">fenêtre live</i></h3><div id="active-flows" class="liste libre"><p class="vide" data-i18n="chargement">Chargement…</p></div></section>
         </div>
 
-        <section class="pan"><h3>Sessions d’usage <i>flux corrélés par terminal + usage (sbxdpi) · mesuré par le DPI</i></h3><div id="dpi-sessions"><p class="vide">Chargement…</p></div></section>
+        <section class="pan"><h3><span data-i18n="h.13">Sessions d’usage</span> <i data-i18n="h.13.s">flux corrélés par terminal + usage (sbxdpi) · mesuré par le DPI</i></h3><div id="dpi-sessions"><p class="vide" data-i18n="chargement">Chargement…</p></div></section>
 
         <div class="grille" id="destinations">
-            <section class="pan"><h3>Destinations les plus volumineuses <i>services agrégés, tous terminaux</i></h3><div id="topDest" class="liste libre"><p class="vide">Chargement…</p></div><p class="note">Agrégation des services classés de /exfil ; le nombre de terminaux est celui des terminaux qui ont contacté la destination.</p></section>
-            <section class="pan" id="adg-unknown-card"><h3>Destinations non classées <i>étiquetées d’après ad-guard · volumes mesurés par le DPI</i></h3><div id="adg-unknown"><p class="vide">Chargement…</p></div><p class="note" id="adg-unknown-foot"></p></section>
+            <section class="pan"><h3><span data-i18n="h.14">Destinations les plus volumineuses</span> <i data-i18n="h.14.s">services agrégés, tous terminaux</i></h3><div id="topDest" class="liste libre"><p class="vide" data-i18n="chargement">Chargement…</p></div><p class="note" data-i18n="d.note_dest">Agrégation des services classés de /exfil ; le nombre de terminaux est celui des terminaux qui ont contacté la destination.</p></section>
+            <section class="pan" id="adg-unknown-card"><h3><span data-i18n="h.15">Destinations non classées</span> <i data-i18n="h.15.s">étiquetées d’après ad-guard · volumes mesurés par le DPI</i></h3><div id="adg-unknown"><p class="vide" data-i18n="chargement">Chargement…</p></div><p class="note" id="adg-unknown-foot"></p></section>
         </div>
 
-        <section class="pan" id="adg-lan-card"><h3>Appareils du LAN <i>vue DNS (ad-guard) : noms demandés, pas de volumes</i> <span class="pill" id="adg-lan-badge">—</span></h3>
-            <div id="adg-lan"><p class="vide">Chargement…</p></div><p class="note" id="adg-lan-foot"></p></section>
+        <section class="pan" id="adg-lan-card"><h3><span data-i18n="h.16">Appareils du LAN</span> <i data-i18n="h.16.s">vue DNS (ad-guard) : noms demandés, pas de volumes</i> <span class="pill" id="adg-lan-badge">—</span></h3>
+            <div id="adg-lan"><p class="vide" data-i18n="chargement">Chargement…</p></div><p class="note" id="adg-lan-foot"></p></section>
 
         <!-- ===== Médias ===== -->
-        <section class="pan" id="medias"><h3>Flux médias <i>paquet mediaflow : flux classés « média » dans la fenêtre live</i></h3>
+        <section class="pan" id="medias"><h3><span data-i18n="h.17">Flux médias</span> <i data-i18n="h.17.s">paquet mediaflow : flux classés « média » dans la fenêtre live</i></h3>
             <div class="tuiles">
-                <div class="tuile ok" title="Flux vidéo en cours dans la fenêtre live (catégorie média, hors services audio). Compté par /api/v1/mediaflow/status."><span class="l">Flux vidéo</span><span class="v" id="tVid">—</span><span class="s">fenêtre live</span></div>
-                <div class="tuile vi" title="Flux audio en cours dans la fenêtre live (services audio reconnus par nom ou par hôte)."><span class="l">Flux audio</span><span class="v" id="tAud">—</span><span class="s">fenêtre live</span></div>
-                <div class="tuile cy" title="Débit des flux médias : octets de la fenêtre ÷ durée de fenêtre supposée par le paquet mediaflow (60 s par défaut). Estimation, pas une mesure instantanée."><span class="l">Débit médias</span><span class="v" id="tMbps">—</span><span class="s">Mbit/s, estimé</span></div>
-                <div class="tuile cy" title="Terminaux distincts qui lisent un flux média dans la fenêtre live."><span class="l">Clients médias</span><span class="v" id="tCli">—</span><span class="s">terminaux distincts</span></div>
+                <div class="tuile ok" data-i18n-attr="title:t.tVid.aide" title="Flux vidéo en cours dans la fenêtre live (catégorie média, hors services audio). Compté par /api/v1/mediaflow/status."><span class="l" data-i18n="t.tVid">Flux vidéo</span><span class="v" id="tVid">—</span><span class="s" data-i18n="t.tVid.s">fenêtre live</span></div>
+                <div class="tuile vi" data-i18n-attr="title:t.tAud.aide" title="Flux audio en cours dans la fenêtre live (services audio reconnus par nom ou par hôte)."><span class="l" data-i18n="t.tAud">Flux audio</span><span class="v" id="tAud">—</span><span class="s" data-i18n="t.tAud.s">fenêtre live</span></div>
+                <div class="tuile cy" data-i18n-attr="title:t.tMbps.aide" title="Débit des flux médias : octets de la fenêtre ÷ durée de fenêtre supposée par le paquet mediaflow (60 s par défaut). Estimation, pas une mesure instantanée."><span class="l" data-i18n="t.tMbps">Débit médias</span><span class="v" id="tMbps">—</span><span class="s" data-i18n="t.tMbps.s">Mbit/s, estimé</span></div>
+                <div class="tuile cy" data-i18n-attr="title:t.tCli.aide" title="Terminaux distincts qui lisent un flux média dans la fenêtre live."><span class="l" data-i18n="t.tCli">Clients médias</span><span class="v" id="tCli">—</span><span class="s" data-i18n="t.tCli.s">terminaux distincts</span></div>
             </div>
         </section>
         <div class="grille">
-            <section class="pan"><h3>Types de médias captés <i>Content-Type réels (MITM R4)</i></h3><div id="media-types"><p class="vide">Chargement…</p></div></section>
-            <section class="pan"><h3>Tampon média <i>captures live, replay avant expiration (admin)</i> <span class="pill" id="media-buffer-badge">—</span></h3><div class="galerie" id="media-buffer-gallery"><p class="vide">Chargement…</p></div></section>
+            <section class="pan"><h3><span data-i18n="h.18">Types de médias captés</span> <i data-i18n="h.18.s">Content-Type réels (MITM R4)</i></h3><div id="media-types"><p class="vide" data-i18n="chargement">Chargement…</p></div></section>
+            <section class="pan"><h3><span data-i18n="h.19">Tampon média</span> <i data-i18n="h.19.s">captures live, replay avant expiration (admin)</i> <span class="pill" id="media-buffer-badge">—</span></h3><div class="galerie" id="media-buffer-gallery"><p class="vide" data-i18n="chargement">Chargement…</p></div></section>
         </div>
 
-        <section class="pan" id="apprentissage"><h3>Apprentissage <i>suggestions de règles DPI (learner) · valider = créer la règle (rechargement à chaud)</i></h3>
-            <div id="dpi-learning"><p class="vide">Chargement…</p></div><div class="retour" id="rLearn" hidden></div></section>
-        <p class="note">Mesures réelles uniquement : une valeur absente de l’API reste « — ». Les actualisations sont suspendues quand l’onglet est masqué ou qu’une confirmation est ouverte.</p>
+        <section class="pan" id="apprentissage"><h3><span data-i18n="h.20">Apprentissage</span> <i data-i18n="h.20.s">suggestions de règles DPI (learner) · valider = créer la règle (rechargement à chaud)</i></h3>
+            <div id="dpi-learning"><p class="vide" data-i18n="chargement">Chargement…</p></div><div class="retour" id="rLearn" hidden></div></section>
+        <p class="note" data-i18n="d.note_fin">Mesures réelles uniquement : une valeur absente de l’API reste « — ». Les actualisations sont suspendues quand l’onglet est masqué ou qu’une confirmation est ouverte.</p>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
+    <script src="/shared/i18n.js"></script>
     <script src="/shared/sidebar.js"></script>
     <script>
-    (function () {
+    (async function () {
         'use strict';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+        await window.sbxI18n?.charger("dpi");
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo'), EMB = !!Q.get('embed');
         if (EMB) document.body.classList.add('emb');
         const API = '/api/v1/dpi', API_ND = '/api/v1/ndpid', API_MF = '/api/v1/mediaflow';
@@ -278,7 +282,7 @@
         }
         async function apiAuthed(path) { return lecture(path); }
         async function postJwt(path, data) {
-            if (DEMO) throw new Error('démonstration : action inerte');
+            if (DEMO) throw new Error(T("d.demo_inerte_min", "démonstration : action inerte"));
             const opts = { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }) };
             if (data) opts.body = JSON.stringify(data);
             const res = await fetch(path, opts);
@@ -294,7 +298,7 @@
             while (b >= 1024 && i < 4) { b /= 1024; i++; }
             return (i ? b.toFixed(b < 10 ? 2 : 1).replace('.', ',') : Math.round(b)) + ' ' + u[i];
         }
-        const shortDev = d => d ? String(d).slice(0, 8) + '…' : 'inconnu';
+        const shortDev = d => d ? String(d).slice(0, 8) + '…' : T("d.inconnu", "inconnu");
         function depuis(ts) {
             if (!est(ts) || Number(ts) <= 0) return '—';
             const s = Math.max(0, Math.floor(Date.now() / 1000 - Number(ts)));
@@ -307,7 +311,7 @@
         const set = (id, v) => { const e = $(id); if (e) { e.textContent = v; e.classList.toggle('long', String(v).length > 11); } };
 
         // ───── catégories ─────
-        const KIND = { exfil_volume: ['ENVOI MASSIF', 'rouge', '⬆️'], new_cloud: ['NOUVELLE DESTINATION', 'jaune', '☁️'], beaconing: ['BALISAGE', 'violet', '📡'], unclassified_external: ['NON CLASSÉ', 'orange', '❔'] };
+        const KIND = { exfil_volume: [T("kind.exfil_volume", "ENVOI MASSIF"), 'rouge', '⬆️'], new_cloud: [T("kind.new_cloud", "NOUVELLE DESTINATION"), 'jaune', '☁️'], beaconing: [T("kind.beaconing", "BALISAGE"), 'violet', '📡'], unclassified_external: [T("kind.unclassified_external", "NON CLASSÉ"), 'orange', '❔'] };
         const CATEGORY = {
             cloud: { icon: '☁️', cls: 'rouge', exfil: true, col: '#ff4d5e' }, filehost: { icon: '📦', cls: 'rouge', exfil: true, col: '#ff9f1c' },
             messaging: { icon: '💬', cls: 'orange', exfil: true, col: '#ffd23f' }, ai: { icon: '🤖', cls: 'violet', exfil: true, col: '#a78bfa' },
@@ -337,7 +341,7 @@
                 if (!rows.length) { box.appendChild(el('p', 'vide', vide)); annoncer(); return; }
                 (box._all ? rows : rows.slice(0, lim)).forEach((r, i) => box.appendChild(render(r, i)));
                 if (rows.length > lim) {
-                    const b = el('button', 'voir-plus', box._all ? '▲ Voir moins' : '▾ Voir plus (+' + (rows.length - lim) + ')'); b.type = 'button';
+                    const b = el('button', 'voir-plus', box._all ? T("d.voir_moins", "▲ Voir moins") : T("d.voir_plus", "▾ Voir plus (+{n})", { n: rows.length - lim })); b.type = 'button';
                     b.addEventListener('click', () => { box._all = !box._all; peindre(); });
                     box.appendChild(b);
                 }
@@ -351,18 +355,18 @@
         const LW = 480;
         function courbe(holder, jours) {
             holder.replaceChildren();
-            if (!jours.length) { holder.appendChild(el('p', 'vide', 'Pas encore d’historique (au moins 1 jour de capture).')); return; }
+            if (!jours.length) { holder.appendChild(el('p', 'vide', T("d.pas_hist", "Pas encore d’historique (au moins 1 jour de capture)."))); return; }
             const H = 170, g = 44, d = 8, b = 24, pw = LW - g - d, ph = H - d - b;
             const up = jours.map(j => nombre(j.up_bytes)), dn = jours.map(j => nombre(j.down_bytes));
             const mx = Math.max(1, ...up.concat(dn).filter(v => v !== null));
-            const s = svg('svg', { class: 'gr', viewBox: '0 0 ' + LW + ' ' + H, role: 'img', 'aria-label': 'Octets sortants et entrants par jour' });
+            const s = svg('svg', { class: 'gr', viewBox: '0 0 ' + LW + ' ' + H, role: 'img', 'aria-label': T("d.courbe.label", "Octets sortants et entrants par jour") });
             for (let k = 0; k <= 4; k++) {
                 const y = d + ph - ph * k / 4;
                 s.appendChild(svg('line', { class: 'axe', x1: g, x2: LW - d, y1: y, y2: y }));
                 s.appendChild(svg('text', { x: g - 5, y: y + 3, 'text-anchor': 'end' }, oct(mx * k / 4)));
             }
             const X = i => g + (jours.length === 1 ? pw / 2 : pw * i / (jours.length - 1)), Y = v => d + ph - ph * v / mx;
-            [[up, '#ffd23f', 'sortant'], [dn, '#29b6f6', 'entrant']].forEach(([serie, col, nom]) => {
+            [[up, '#ffd23f', T("d.sortant_min", "sortant")], [dn, '#29b6f6', T("d.entrant_min", "entrant")]].forEach(([serie, col, nom]) => {
                 let p = '', prem = null, der = null;
                 serie.forEach((v, i) => { if (v === null) return; p += (p ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); if (prem === null) prem = i; der = i; });
                 if (!p) return;
@@ -376,10 +380,10 @@
         }
         function barresFlux(holder, jours) {
             holder.replaceChildren();
-            if (!jours.length) { holder.appendChild(el('p', 'vide', 'Pas encore d’historique (au moins 1 jour de capture).')); return; }
+            if (!jours.length) { holder.appendChild(el('p', 'vide', T("d.pas_hist", "Pas encore d’historique (au moins 1 jour de capture)."))); return; }
             const H = 110, g = 30, d = 14, b = 20, pw = LW - g - 6, ph = H - d - b;
             const mx = Math.max(1, ...jours.map(j => nombre(j.flows) || 0));
-            const s = svg('svg', { class: 'gr', viewBox: '0 0 ' + LW + ' ' + H, role: 'img', 'aria-label': 'Flux par jour' });
+            const s = svg('svg', { class: 'gr', viewBox: '0 0 ' + LW + ' ' + H, role: 'img', 'aria-label': T("h.4", "Flux par jour") });
             s.appendChild(svg('line', { class: 'axe', x1: g, x2: LW - 6, y1: d + ph, y2: d + ph }));
             s.appendChild(svg('text', { x: g - 5, y: d + 4, 'text-anchor': 'end' }, entier(mx)));
             const w = pw / jours.length, bw = Math.min(26, w * .7);
@@ -387,7 +391,7 @@
                 const f = nombre(j.flows); if (f === null) return;
                 const h = Math.max(2, ph * f / mx), x = g + w * i + (w - bw) / 2;
                 const r = svg('rect', { x: x, y: d + ph - h, width: bw, height: h, rx: 3, fill: (nombre(j.alerts) || 0) > 0 ? '#ff4d5e' : '#29b6f6' });
-                r.appendChild(svg('title', {}, (j.day || '—') + ' : ' + entier(f) + ' flux · ' + entier(nombre(j.alerts) || 0) + ' alerte(s)'));
+                r.appendChild(svg('title', {}, T("d.barre.titre", "{j} : {f} flux · {a} alerte(s)", { j: j.day || '—', f: entier(f), a: entier(nombre(j.alerts) || 0) })));
                 s.appendChild(r);
             });
             const pas = Math.max(1, Math.ceil(jours.length / 7));
@@ -397,7 +401,7 @@
         function donut(holder, parts, total) {
             holder.replaceChildren();
             if (!parts.length || !total) return;
-            const s = svg('svg', { class: 'donut', viewBox: '0 0 42 42', role: 'img', 'aria-label': 'Répartition par catégorie' });
+            const s = svg('svg', { class: 'donut', viewBox: '0 0 42 42', role: 'img', 'aria-label': T("h.5", "Répartition par catégorie") });
             s.appendChild(svg('circle', { cx: 21, cy: 21, r: 15.9155, fill: 'none', stroke: 'rgba(159,179,214,.16)', 'stroke-width': 5 }));
             let acc = 0;
             parts.forEach(p => {
@@ -407,7 +411,7 @@
                 s.appendChild(c); acc += pc;
             });
             s.appendChild(svg('text', { x: 21, y: 21.5 }, oct(total)));
-            s.appendChild(svg('text', { class: 't2', x: 21, y: 26.5 }, 'total mesuré'));
+            s.appendChild(svg('text', { class: 't2', x: 21, y: 26.5 }, T("d.total_mesure", "total mesuré")));
             holder.appendChild(s);
         }
 
@@ -417,12 +421,12 @@
 
         function rendreEtat(d) {
             const eng = (d && d.engine) || {};
-            if (!d) pastille(REFUS && !OKANY ? 'SESSION REQUISE' : 'HORS LIGNE', REFUS && !OKANY ? 'neutre' : 'hors');
-            else if (eng.alive) pastille('● R3 ACTIF', '');
-            else pastille('DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?', 'att');
+            if (!d) pastille(REFUS && !OKANY ? T("e.session", "SESSION REQUISE") : T("e.hors", "HORS LIGNE"), REFUS && !OKANY ? 'neutre' : 'hors');
+            else if (eng.alive) pastille(T("d.e.actif", "● R3 ACTIF"), '');
+            else pastille(T("d.e.perimees", "DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?"), 'att');
             set('engine-name', eng.name || 'ndpiReader · R3 exfil'); set('engine-service', eng.service || 'secubox-dpi-flowcap');
             const age = est(eng.last_window_s) ? Number(eng.last_window_s) : (d && d.generated_at ? Math.max(0, Math.floor(Date.now() / 1000 - d.generated_at)) : null);
-            $('engine-window').textContent = age === null ? 'aucune capture' : 'il y a ' + secondes(age);
+            $('engine-window').textContent = age === null ? T("d.aucune_capture", "aucune capture") : T("d.il_y_a", "il y a {d}", { d: secondes(age) });
             set('tFen', age === null ? '—' : secondes(age));
             $('cFen').className = 'tuile ' + (age === null ? '' : eng.alive ? 'ok' : 'att');
         }
@@ -454,16 +458,16 @@
             set('tTerm', mesure ? entier(devs.length) : '—'); set('tCat', mesure ? entier(Object.keys(ag.cat).length) : '—');
             set('tAlert', mesure ? entier(nAlert) : '—');
             const wd = obj && nombre(d.window_days);
-            $('srcCumul').textContent = 'cumul du collecteur — fenêtre : ' + (wd ? wd + ' jours' : '7 jours (rétention du collecteur)') + ', non réglable (/exfil n’a pas de paramètre)';
+            $('srcCumul').textContent = T("d.src_cumul", "cumul du collecteur — fenêtre : {f}, non réglable (/exfil n’a pas de paramètre)", { f: wd ? T("d.n_jours", "{n} jours", { n: wd }) : T("d.retention", "7 jours (rétention du collecteur)") });
             const af = obj && Array.isArray(d.active_flows) ? d.active_flows : [];
             set('tLFlux', obj && mesure ? entier(af.length) : '—');
             set('tLUp', obj && mesure ? oct(somme(af, x => x.up_bytes)) : '—'); set('tLDown', obj && mesure ? oct(somme(af, x => x.down_bytes)) : '—');
 
             // badge + alertes
             const badge = $('exfil-badge');
-            if (!mesure) { badge.textContent = '—'; badge.className = 'pill'; } else { badge.textContent = nAlert > 0 ? nAlert + (nAlert > 1 ? ' ALERTES' : ' ALERTE') : 'RAS'; badge.className = 'pill ' + (nAlert > 0 ? 'rouge' : 'vert'); }
+            if (!mesure) { badge.textContent = '—'; badge.className = 'pill'; } else { badge.textContent = nAlert > 0 ? (nAlert > 1 ? T("d.alertes", "{n} ALERTES", { n: nAlert }) : T("d.alerte", "{n} ALERTE", { n: nAlert })) : T("d.ras", "RAS"); badge.className = 'pill ' + (nAlert > 0 ? 'rouge' : 'vert'); }
             const ab = $('exfil-alerts'); ab.replaceChildren();
-            if (mesure && !alerts.length) ab.appendChild(el('p', 'vide', '✓ Aucune exfiltration détectée'));
+            if (mesure && !alerts.length) ab.appendChild(el('p', 'vide', T("d.aucune_exfil", "✓ Aucune exfiltration détectée")));
             alerts.forEach(a => {
                 const k = KIND[a.kind] || [String(a.kind || '?').toUpperCase(), 'orange', '⚠️'], svc = a.service || a.cloud, cm = catMeta(a.category);
                 const l = el('div', 'lg alerte'); const corps = el('div', 'corps');
@@ -476,7 +480,7 @@
 
             // terminaux (détail repliable)
             const db = $('exfil-devices');
-            if (!devs.length) vide(db, mesure ? 'Aucun terminal observé sur R3 pour l’instant (tunnel au repos, ou première fenêtre en attente).' : '—');
+            if (!devs.length) vide(db, mesure ? T("d.aucun_terminal_r3", "Aucun terminal observé sur R3 pour l’instant (tunnel au repos, ou première fenêtre en attente).") : '—');
             else {
                 const ouverts = db._ouverts || (db._ouverts = new Set());
                 db.replaceChildren();
@@ -488,34 +492,34 @@
                     if (dv.alerts && dv.alerts.length) sm.appendChild(pill(dv.alerts.length + ' ⚠️', 'rouge'));
                     const bc = dv.by_category || {};
                     Object.keys(bc).sort((a, b) => bc[b] - bc[a]).forEach(c => sm.appendChild(pill(catMeta(c).icon + ' ' + c + ' ' + bc[c], catMeta(c).cls)));
-                    sm.appendChild(el('span', 'note', entier(nombre(dv.flows)) + ' flux · ↑' + oct(dv.up_bytes) + ' ↓' + oct(dv.down_bytes)));
+                    sm.appendChild(el('span', 'note', T("d.flux_updown", "{f} flux · ↑{u} ↓{d}", { f: entier(nombre(dv.flows)), u: oct(dv.up_bytes), d: oct(dv.down_bytes) })));
                     det.appendChild(sm);
                     const cp = el('div', 'corps'); const svcs = dv.services || dv.clouds || [];
-                    if (!svcs.length) cp.appendChild(el('p', 'vide', 'Aucun trafic sortant classé.'));
-                    svcs.forEach(c => { const m = catMeta(c.category); const l = ligne(m.icon + ' ' + (c.service || c.cloud || c.dst || '—') + (c.proto ? ' · ' + c.proto : ''), '↑' + oct(c.up_bytes) + ' ↓' + oct(c.down_bytes), null, { alerte: m.exfil }); l.firstChild.title = c.category || 'autre'; cp.appendChild(l); });
+                    if (!svcs.length) cp.appendChild(el('p', 'vide', T("d.aucun_sortant", "Aucun trafic sortant classé.")));
+                    svcs.forEach(c => { const m = catMeta(c.category); const l = ligne(m.icon + ' ' + (c.service || c.cloud || c.dst || '—') + (c.proto ? ' · ' + c.proto : ''), '↑' + oct(c.up_bytes) + ' ↓' + oct(c.down_bytes), null, { alerte: m.exfil }); l.firstChild.title = c.category || T("d.autre", "autre"); cp.appendChild(l); });
                     det.appendChild(cp); db.appendChild(det);
                 });
             }
-            $('exfil-foot').textContent = obj && d.generated_at ? 'Dernier cumul : il y a ' + depuis(d.generated_at) + ' · ' + devs.length + ' terminal(aux) · ' + alerts.length + ' alerte(s)' : (obj && d.note ? d.note : 'Aucune fenêtre de capture terminée pour l’instant.');
+            $('exfil-foot').textContent = obj && d.generated_at ? T("d.exfil_foot", "Dernier cumul : il y a {d} · {t} terminal(aux) · {a} alerte(s)", { d: depuis(d.generated_at), t: devs.length, a: alerts.length }) : (obj && d.note ? d.note : T("d.aucune_fenetre", "Aucune fenêtre de capture terminée pour l’instant."));
 
             // répartition par catégorie (donut + légende détaillée)
             const cats = Object.keys(ag.cat).map(k => ({ nom: k, v: ag.cat[k].up + ag.cat[k].down, up: ag.cat[k].up, down: ag.cat[k].down, flows: ag.cat[k].flows, col: catMeta(k).col })).sort((a, b) => b.v - a.v);
             const totC = cats.reduce((s, c) => s + c.v, 0);
             donut($('donut'), cats.filter(c => c.v > 0), totC);
             const lb = $('svc-categories'); lb.replaceChildren();
-            if (!cats.length) lb.appendChild(el('p', 'vide', mesure ? 'Aucun trafic classé pour l’instant.' : '—'));
+            if (!cats.length) lb.appendChild(el('p', 'vide', mesure ? T("d.aucun_classe", "Aucun trafic classé pour l’instant.") : '—'));
             cats.forEach(c => {
                 const l = el('div', 'lg' + (catMeta(c.nom).exfil ? ' alerte' : '')); const pt = el('span', 'pt'); pt.style.background = c.col; l.appendChild(pt);
                 l.appendChild(el('span', 'n', catMeta(c.nom).icon + ' ' + c.nom)); l.appendChild(el('span', 'v', (totC ? Math.round(c.v / totC * 100) + ' % · ' : '') + oct(c.v)));
-                l.appendChild(el('span', 'sous', '↑' + oct(c.up) + ' ↓' + oct(c.down) + ' · ' + entier(c.flows) + ' flux'));
+                l.appendChild(el('span', 'sous', T("d.updown_flux", "↑{u} ↓{d} · {f} flux", { u: oct(c.up), d: oct(c.down), f: entier(c.flows) })));
                 l.lastChild.style.gridColumn = '2/-1'; lb.appendChild(l);
             });
 
             // tops protocoles / applications (cumul)
             const top = (rows) => { rows = Array.isArray(rows) ? rows.filter(r => r && r.name) : []; const mx = Math.max(1, ...rows.map(r => nombre(r.bytes) || 0)); return { rows, mx }; };
             const tp = top(d && d.top_protocols), ta = top(d && d.top_apps);
-            topProg($('top-protocols'), tp.rows, r => ligne(r.name, oct(r.bytes) + ' · ' + entier(nombre(r.flows)) + ' f', (nombre(r.bytes) || 0) / tp.mx * 100, { couleur: '#a78bfa' }), mesure ? 'Aucune donnée' : '—', 8);
-            topProg($('top-apps'), ta.rows, r => ligne(r.name, oct(r.bytes) + ' · ' + entier(nombre(r.flows)) + ' f', (nombre(r.bytes) || 0) / ta.mx * 100), mesure ? 'Aucune donnée' : '—', 8);
+            topProg($('top-protocols'), tp.rows, r => ligne(r.name, oct(r.bytes) + ' · ' + entier(nombre(r.flows)) + ' f', (nombre(r.bytes) || 0) / tp.mx * 100, { couleur: '#a78bfa' }), mesure ? T("d.aucune_donnee", "Aucune donnée") : '—', 8);
+            topProg($('top-apps'), ta.rows, r => ligne(r.name, oct(r.bytes) + ' · ' + entier(nombre(r.flows)) + ' f', (nombre(r.bytes) || 0) / ta.mx * 100), mesure ? T("d.aucune_donnee", "Aucune donnée") : '—', 8);
 
             // terminaux : même langage de lecture que la page Renseignement (glyphe, bloc plein, tampon)
             const volMax = devs.reduce((m, x) => Math.max(m, (nombre(x.up_bytes) || 0) + (nombre(x.down_bytes) || 0)), 1);
@@ -524,20 +528,20 @@
                 const vol = (nombre(x.up_bytes) || 0) + (nombre(x.down_bytes) || 0), part = Math.min(1, vol / volMax);
                 const cl = part >= .6 ? 'n4' : part >= .3 ? 'n3' : part >= .1 ? 'n2' : '';
                 const bc = x.by_category || {}, dom = Object.keys(bc).sort((a, b) => bc[b] - bc[a])[0], na = (x.alerts && x.alerts.length) || 0;
-                const l = el('div', 'lg acteur'); const nat = el('span', 'nat', dom ? catMeta(dom).icon : '📟'); nat.title = dom || 'aucune catégorie classée'; l.appendChild(nat);
-                const id = el('span', 'n'); const i1 = el('span', 'mono', shortDev(x.device)), i2 = el('span', 'note', entier(nombre(x.flows) || 0) + ' flux · ↑' + oct(x.up_bytes) + ' ↓' + oct(x.down_bytes));
+                const l = el('div', 'lg acteur'); const nat = el('span', 'nat', dom ? catMeta(dom).icon : '📟'); nat.title = dom || T("d.aucune_cat", "aucune catégorie classée"); l.appendChild(nat);
+                const id = el('span', 'n'); const i1 = el('span', 'mono', shortDev(x.device)), i2 = el('span', 'note', T("d.flux_updown", "{f} flux · ↑{u} ↓{d}", { f: entier(nombre(x.flows) || 0), u: oct(x.up_bytes), d: oct(x.down_bytes) }));
                 i1.style.display = i2.style.display = 'block'; i2.style.margin = '0'; id.appendChild(i1); id.appendChild(i2);
                 l.appendChild(id);
-                const m = el('span', 'multi ' + cl); m.appendChild(el('b', '', oct(vol))); m.appendChild(el('i', '', 'total')); l.appendChild(m);
-                const tp2 = el('span', 'tampon ' + (na ? 'exfil' : 'ras'), na ? 'EXFIL ×' + na : 'RAS'); tp2.title = na ? na + ' alerte(s) d’exfiltration sur ce terminal' : 'aucune alerte d’exfiltration'; l.appendChild(tp2);
+                const m = el('span', 'multi ' + cl); m.appendChild(el('b', '', oct(vol))); m.appendChild(el('i', '', T("d.total_min", "total"))); l.appendChild(m);
+                const tp2 = el('span', 'tampon ' + (na ? 'exfil' : 'ras'), na ? 'EXFIL ×' + na : T("d.ras", "RAS")); tp2.title = na ? T("d.alertes_terminal", "{n} alerte(s) d’exfiltration sur ce terminal", { n: na }) : T("d.aucune_alerte", "aucune alerte d’exfiltration"); l.appendChild(tp2);
                 return l;
-            }, mesure ? 'Aucun terminal observé' : '—', 5);
-            topProg($('active-flows'), af, f => { const m = catMeta(f.category); const l = ligne(m.icon + ' ' + (f.service || f.dst || '—') + (f.proto ? ' · ' + f.proto : ''), '↑' + oct(f.up_bytes) + ' ↓' + oct(f.down_bytes), null); l.firstChild.title = f.category || 'autre'; return l; }, mesure ? 'Aucun flux actif (fenêtre live au repos)' : '—', 5);
+            }, mesure ? T("d.aucun_terminal", "Aucun terminal observé") : '—', 5);
+            topProg($('active-flows'), af, f => { const m = catMeta(f.category); const l = ligne(m.icon + ' ' + (f.service || f.dst || '—') + (f.proto ? ' · ' + f.proto : ''), '↑' + oct(f.up_bytes) + ' ↓' + oct(f.down_bytes), null); l.firstChild.title = f.category || T("d.autre", "autre"); return l; }, mesure ? T("d.aucun_flux_actif", "Aucun flux actif (fenêtre live au repos)") : '—', 5);
 
             // destinations les plus volumineuses
             const dest = Object.keys(ag.dest).map(k => ag.dest[k]).sort((a, b) => (b.up + b.down) - (a.up + a.down));
             const dmx = Math.max(1, ...dest.map(x => x.up + x.down));
-            topProg($('topDest'), dest, x => ligne(catMeta(x.cat).icon + ' ' + x.nom, oct(x.up + x.down), (x.up + x.down) / dmx * 100, { couleur: catMeta(x.cat).col, sous: '↑' + oct(x.up) + ' ↓' + oct(x.down) + ' · ' + x.devs.size + ' terminal(aux)' }), mesure ? 'Aucune destination classée' : '—', 8);
+            topProg($('topDest'), dest, x => ligne(catMeta(x.cat).icon + ' ' + x.nom, oct(x.up + x.down), (x.up + x.down) / dmx * 100, { couleur: catMeta(x.cat).col, sous: T("d.updown_term", "↑{u} ↓{d} · {n} terminal(aux)", { u: oct(x.up), d: oct(x.down), n: x.devs.size }) }), mesure ? T("d.aucune_dest", "Aucune destination classée") : '—', 8);
             annoncer();
         }
 
@@ -548,17 +552,17 @@
             const jours = d && Array.isArray(d.days) ? d.days.filter(j => j && j.day) : [];
             courbe($('courbe'), jours); barresFlux($('dpi-timeline'), jours);
             const lg = $('legCourbe'); lg.replaceChildren();
-            [['#ffd23f', 'Sortant'], ['#29b6f6', 'Entrant']].forEach(([c, n]) => { const s = el('span'); const b = el('b'); b.style.background = c; s.appendChild(b); s.appendChild(document.createTextNode(n)); lg.appendChild(s); });
-            $('srcHist').textContent = 'historique quotidien · ' + (jours.length ? jours.length + ' jour(s) mesuré(s) sur ' + JOURS + ' demandés' : 'aucun jour mesuré sur ' + JOURS + ' demandés');
+            [['#ffd23f', T("t.tUp", "Sortant")], ['#29b6f6', T("t.tDown", "Entrant")]].forEach(([c, n]) => { const s = el('span'); const b = el('b'); b.style.background = c; s.appendChild(b); s.appendChild(document.createTextNode(n)); lg.appendChild(s); });
+            $('srcHist').textContent = jours.length ? T("d.src_hist", "historique quotidien · {n} jour(s) mesuré(s) sur {j} demandés", { n: jours.length, j: JOURS }) : T("d.src_hist_vide", "historique quotidien · aucun jour mesuré sur {j} demandés", { j: JOURS });
         }
 
         async function chargerNd() {
             const [p, a] = await Promise.all([lecture(API_ND + '/top/protocols?hours=' + HEURES + '&limit=10'), lecture(API_ND + '/top/applications?hours=' + HEURES + '&limit=10')]);
             const norm = (rows, cle) => (Array.isArray(rows) ? rows : []).map(r => ({ nom: r[cle] || r.name || r.protocol || r.application, bytes: nombre(r.bytes_total !== undefined ? r.bytes_total : r.bytes), flows: nombre(r.flow_count !== undefined ? r.flow_count : r.flows) })).filter(r => r.nom);
             const rp = norm(p && p.protocols, 'protocol'), ra = norm(a && a.applications, 'application');
-            const liste = (box, rows, col) => { const mx = Math.max(1, ...rows.map(r => r.bytes || 0)); topProg(box, rows, r => ligne(String(r.nom), oct(r.bytes) + ' · ' + entier(r.flows) + ' f', (r.bytes || 0) / mx * 100, { couleur: col }), p === null && a === null ? '—' : 'Aucune donnée sur cette fenêtre', 6); };
+            const liste = (box, rows, col) => { const mx = Math.max(1, ...rows.map(r => r.bytes || 0)); topProg(box, rows, r => ligne(String(r.nom), oct(r.bytes) + ' · ' + entier(r.flows) + ' f', (r.bytes || 0) / mx * 100, { couleur: col }), p === null && a === null ? '—' : T("d.aucune_donnee_fen", "Aucune donnée sur cette fenêtre"), 6); };
             liste($('ndProto'), rp, '#a78bfa'); liste($('ndApps'), ra, '#29b6f6');
-            $('srcNd').textContent = 'route /api/v1/ndpid/top/… · fenêtre ' + (HEURES === 168 ? '7 jours' : HEURES + ' h');
+            $('srcNd').textContent = T("d.src_nd", "route /api/v1/ndpid/top/… · fenêtre {f}", { f: HEURES === 168 ? T("d.n_jours", "{n} jours", { n: 7 }) : HEURES + ' h' });
         }
 
         async function chargerMedias() {
@@ -570,11 +574,11 @@
             const box = $('media-types'); box.replaceChildren();
             const ICON = { video: '📺', audio: '🎵', manifest: '🎞️', page: '▶️' };
             const kinds = (data && Array.isArray(data.kinds)) ? data.kinds : [], ctypes = (data && Array.isArray(data.ctypes)) ? data.ctypes : [], hosts = (data && Array.isArray(data.top_hosts)) ? data.top_hosts : [];
-            if (!kinds.length && !ctypes.length) { box.appendChild(el('p', 'vide', data ? 'Aucun média capté (tunnel R3/R4 requis + lecture vidéo/audio).' : '—')); return; }
+            if (!kinds.length && !ctypes.length) { box.appendChild(el('p', 'vide', data ? T("d.aucun_media", "Aucun média capté (tunnel R3/R4 requis + lecture vidéo/audio).") : '—')); return; }
             const bloc = (titre, rows) => { if (!rows.length) return; box.appendChild(el('div', 'note', titre)); rows.forEach(r => box.appendChild(r)); };
-            bloc('Types', kinds.map(k => ligne((ICON[k.label] || '🎬') + ' ' + k.label, entier(nombre(k.count)), null)));
+            bloc(T("d.types", "Types"), kinds.map(k => ligne((ICON[k.label] || '🎬') + ' ' + k.label, entier(nombre(k.count)), null)));
             bloc('Content-Type (MIME)', ctypes.slice(0, 6).map(c => ligne(String(c.label), entier(nombre(c.count)), null, { mono: true })));
-            bloc('Top hôtes', hosts.slice(0, 6).map(h => ligne((ICON[h.kind] || '🎬') + ' ' + String(h.host || '').slice(0, 32), oct(h.bytes), null, { mono: true })));
+            bloc(T("d.top_hotes", "Top hôtes"), hosts.slice(0, 6).map(h => ligne((ICON[h.kind] || '🎬') + ' ' + String(h.host || '').slice(0, 32), oct(h.bytes), null, { mono: true })));
             annoncer();
         }
 
@@ -583,29 +587,29 @@
         function carteMedia(item) {
             const card = el('div', 'cmedia' + (item.expired ? ' expire' : ''));
             const tt = el('div', 'tt'); tt.appendChild(el('span', '', MEDIA_ICON[item.kind] || '📄')); tt.appendChild(el('span', '', item.direction === 'up' ? '⬆' : item.direction === 'down' ? '⬇' : '↔')); card.appendChild(tt);
-            const h = el('div', 'hote', item.host || '(hôte inconnu)'); if (item.url) h.title = item.url; card.appendChild(h);
+            const h = el('div', 'hote', item.host || T("d.hote_inconnu", "(hôte inconnu)")); if (item.url) h.title = item.url; card.appendChild(h);
             const m1 = el('div', 'mt'); m1.appendChild(el('span', '', '📟 ' + shortDev(item.mac_hash))); m1.appendChild(el('span', '', item.kind || 'file')); card.appendChild(m1);
-            const m2 = el('div', 'mt'); m2.appendChild(el('span', '', oct(item.bytes))); m2.appendChild(el('span', '', item.first_ts ? 'il y a ' + depuis(item.first_ts) : '—')); card.appendChild(m2);
-            if (item.kind === 'manifest' && typeof item.segments === 'number' && item.segments > 0) { const sg = el('div', 'mt'); sg.appendChild(el('span', '', '🧩 ' + item.segments + ' segment' + (item.segments === 1 ? '' : 's'))); card.appendChild(sg); }
+            const m2 = el('div', 'mt'); m2.appendChild(el('span', '', oct(item.bytes))); m2.appendChild(el('span', '', item.first_ts ? T("d.il_y_a", "il y a {d}", { d: depuis(item.first_ts) }) : '—')); card.appendChild(m2);
+            if (item.kind === 'manifest' && typeof item.segments === 'number' && item.segments > 0) { const sg = el('div', 'mt'); sg.appendChild(el('span', '', '🧩 ' + (item.segments === 1 ? T("d.segment", "{n} segment", { n: item.segments }) : T("d.segments", "{n} segments", { n: item.segments })))); card.appendChild(sg); }
             const acts = el('div', 'acts');
-            if (item.expired) acts.appendChild(el('span', 'nt', 'métadonnées seules (expiré)'));
+            if (item.expired) acts.appendChild(el('span', 'nt', T("d.expire", "métadonnées seules (expiré)")));
             else if (item.id) {
                 const replay = API + '/media/replay/' + encodeURIComponent(item.id);
                 const lien = (cls, txt, dl) => { const a = el('a', 'btn sm ' + cls, txt); a.href = replay; if (dl) a.setAttribute('download', ''); else { a.target = '_blank'; a.rel = 'noopener'; } return a; };
                 if (item.kind === 'manifest') {
-                    const play = lien('prim', '🎞️ Ouvrir (Safari/HLS)'), dl = lien('', '⬇ Télécharger', true);
-                    const note = el('div', 'nt', 'Lecture HLS native limitée à Safari — sinon, téléchargez le manifeste réécrit.');
+                    const play = lien('prim', T("d.ouvrir_hls", "🎞️ Ouvrir (Safari/HLS)")), dl = lien('', T("d.telecharger", "⬇ Télécharger"), true);
+                    const note = el('div', 'nt', T("d.hls_note", "Lecture HLS native limitée à Safari — sinon, téléchargez le manifeste réécrit."));
                     let verifie = false;
                     play.addEventListener('click', ev => {
                         if (verifie) return; ev.preventDefault(); verifie = true;
                         fetch(replay, { credentials: 'same-origin', headers: entetes() }).then(res => {
-                            if (res.headers.get('X-SecuBox-Media') === 'unsupported-variant') { play.classList.add('off'); play.removeAttribute('href'); note.classList.add('warn'); note.textContent = 'Flux non réassemblable (ABR/chiffré) — téléchargement du manifeste brut uniquement.'; }
+                            if (res.headers.get('X-SecuBox-Media') === 'unsupported-variant') { play.classList.add('off'); play.removeAttribute('href'); note.classList.add('warn'); note.textContent = T("d.hls_ko", "Flux non réassemblable (ABR/chiffré) — téléchargement du manifeste brut uniquement."); }
                             else window.open(replay, '_blank', 'noopener');
                         }).catch(() => window.open(replay, '_blank', 'noopener'));
                     });
                     acts.appendChild(play); acts.appendChild(dl); card.appendChild(acts); card.appendChild(note); return card;
                 }
-                acts.appendChild(lien('prim', '▶ Lire')); acts.appendChild(lien('', '⬇ Télécharger', true));
+                acts.appendChild(lien('prim', T("d.lire", "▶ Lire"))); acts.appendChild(lien('', T("d.telecharger", "⬇ Télécharger"), true));
             }
             card.appendChild(acts); return card;
         }
@@ -613,9 +617,9 @@
             const box = $('media-buffer-gallery'), badge = $('media-buffer-badge');
             const data = await apiAuthed(API + '/media/buffer');
             const items = (data && Array.isArray(data.items) ? data.items : []).filter(i => i.kind !== 'segment');
-            badge.textContent = data && typeof data.count === 'number' ? data.count + ' capture' + (data.count === 1 ? '' : 's') : '—';
+            badge.textContent = data && typeof data.count === 'number' ? (data.count === 1 ? T("d.capture", "{n} capture", { n: data.count }) : T("d.captures", "{n} captures", { n: data.count })) : '—';
             box.replaceChildren();
-            if (!items.length) { box.appendChild(el('p', 'vide', data ? 'Aucune capture média en tampon (R3/R4 requis, administrateur uniquement).' : '—')); return; }
+            if (!items.length) { box.appendChild(el('p', 'vide', data ? T("d.aucune_capture_tampon", "Aucune capture média en tampon (R3/R4 requis, administrateur uniquement).") : '—')); return; }
             items.forEach(i => box.appendChild(carteMedia(i)));
             annoncer();
         }
@@ -630,21 +634,21 @@
                 corps.appendChild(el('b', 'mono', String(s.domain || '—'))); corps.appendChild(el('span', 'note', ' ' + (s.reason || '') + ' · ' + Math.round(s.confidence || 0) + ' %'));
                 l.appendChild(corps);
                 const acts = el('div', 'corps'); acts.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
-                const ok = el('button', 'btn sm prim', '✓ Créer la règle'); ok.type = 'button';
+                const ok = el('button', 'btn sm prim', T("d.creer_regle", "✓ Créer la règle")); ok.type = 'button';
                 ok.addEventListener('click', async () => {
                     if (!s.proposed_rule) return;
-                    if (DEMO) { retour('rLearn', false, 'Démonstration : action inerte.'); return; }
-                    try { const r = await postJwt(API + '/rules/accept', s.proposed_rule); retour('rLearn', true, 'Règle créée (' + r.count + ' au total)'); chargerApprentissage(); }
-                    catch (e) { retour('rLearn', false, 'Refus : ' + e.message); }
+                    if (DEMO) { retour('rLearn', false, T("d.demo_inerte", "Démonstration : action inerte.")); return; }
+                    try { const r = await postJwt(API + '/rules/accept', s.proposed_rule); retour('rLearn', true, T("d.regle_creee", "Règle créée ({n} au total)", { n: r.count })); chargerApprentissage(); }
+                    catch (e) { retour('rLearn', false, T("d.refus", "Refus : {m}", { m: e.message })); }
                 });
-                const ig = el('button', 'btn sm', 'Ignorer'); ig.type = 'button';
+                const ig = el('button', 'btn sm', T("d.ignorer", "Ignorer")); ig.type = 'button';
                 ig.addEventListener('click', async () => {
-                    if (DEMO) { retour('rLearn', false, 'Démonstration : action inerte.'); return; }
-                    try { await postJwt(API + '/rules/ignore?domain=' + encodeURIComponent(s.domain), null); retour('rLearn', true, 'Domaine ignoré'); chargerApprentissage(); }
-                    catch (e) { retour('rLearn', false, 'Erreur : ' + e.message); }
+                    if (DEMO) { retour('rLearn', false, T("d.demo_inerte", "Démonstration : action inerte.")); return; }
+                    try { await postJwt(API + '/rules/ignore?domain=' + encodeURIComponent(s.domain), null); retour('rLearn', true, T("d.domaine_ignore", "Domaine ignoré")); chargerApprentissage(); }
+                    catch (e) { retour('rLearn', false, T("d.erreur", "Erreur : {m}", { m: e.message })); }
                 });
                 acts.appendChild(ok); acts.appendChild(ig); l.appendChild(acts); return l;
-            }, sug ? 'Aucune suggestion — rien de neuf à apprendre.' : '—', 5);
+            }, sug ? T("d.aucune_suggestion", "Aucune suggestion — rien de neuf à apprendre.") : '—', 5);
         }
 
         const USAGE_ICON = { streaming: '🎬', gaming: '🎮', cloud: '☁️', social: '💬', updates: '⬇️', web: '🌐', development: '🐙', advertising: '📢', mail: '✉️' };
@@ -653,40 +657,40 @@
             topProg($('dpi-sessions'), Array.isArray(ss) ? ss : [], s => {
                 const l = el('div', 'lg');
                 l.appendChild(el('span', 'n', (USAGE_ICON[s.usage] || '🧭') + ' ' + (s.application || s.usage || '—') + ' · ' + shortDev(s.device)));
-                l.appendChild(el('span', 'v', oct(s.bytes) + ' · ' + durStr(s.start, s.last) + ' · ' + (s.flows || 0) + ' flux'));
+                l.appendChild(el('span', 'v', oct(s.bytes) + ' · ' + durStr(s.start, s.last) + ' · ' + T("f.n_flux", "{n} flux", { n: s.flows || 0 })));
                 l.appendChild(el('span', 'sous mono', (s.usage || '') + (s.infra ? ' · ' + s.infra : '') + ((s.hosts || []).length ? ' · ' + s.hosts.slice(0, 3).join(' · ') : '')));
                 return l;
-            }, ss ? 'Aucune session — sbxdpi inactif ou pas de trafic classifié.' : '—', 5);
+            }, ss ? T("d.aucune_session", "Aucune session — sbxdpi inactif ou pas de trafic classifié.") : '—', 5);
         }
         async function chargerPays() {
             const cs = await apiAuthed(API + '/countries');
             const liste = Array.isArray(cs) ? cs : [], mx = Math.max(1, ...liste.map(c => nombre(c.bytes) || 0));
-            topProg($('dpi-countries'), liste, c => ligne((c.flag || '🏳️') + ' ' + (c.cc || '') + ' · ' + (c.name || '—'), oct(c.bytes), (nombre(c.bytes) || 0) / mx * 100, { sous: (c.hosts || 0) + ' hôtes · ' + (c.devices || 0) + ' term.' }), cs ? 'Aucune destination géolocalisée (base GeoLite2 absente ?).' : '—', 5);
+            topProg($('dpi-countries'), liste, c => ligne((c.flag || '🏳️') + ' ' + (c.cc || '') + ' · ' + (c.name || '—'), oct(c.bytes), (nombre(c.bytes) || 0) / mx * 100, { sous: T("d.pays_sous", "{h} hôtes · {d} term.", { h: c.hosts || 0, d: c.devices || 0 }) }), cs ? T("d.aucun_pays", "Aucune destination géolocalisée (base GeoLite2 absente ?).") : '—', 5);
         }
 
         // ───── données d'ad-guard (#1960) ─────
-        const ADG_TYPE = { publicite: 'publicité', contenu: 'contenu', mesure_audience: 'mesure d’audience', analytique: 'analytique', qualite_video: 'qualité vidéo', cdn: 'CDN', connectivite: 'connectivité', systeme: 'système', inconnu: 'inconnu' };
-        const ADG_CAT = { advertising: 'publicité', tracking: 'pistage', telemetry: 'télémétrie', social: 'réseaux sociaux' };   // libellés locaux, jamais ceux de l'API
+        const ADG_TYPE = { publicite: T("adg.publicite", "publicité"), contenu: T("adg.contenu", "contenu"), mesure_audience: T("adg.mesure_audience", "mesure d’audience"), analytique: T("adg.analytique", "analytique"), qualite_video: T("adg.qualite_video", "qualité vidéo"), cdn: 'CDN', connectivite: T("adg.connectivite", "connectivité"), systeme: T("adg.systeme", "système"), inconnu: T("adg.inconnu", "inconnu") };
+        const ADG_CAT = { advertising: T("adg.publicite", "publicité"), tracking: T("adg.pistage", "pistage"), telemetry: T("adg.telemetrie", "télémétrie"), social: T("adg.social", "réseaux sociaux") };   // libellés locaux, jamais ceux de l'API
         async function chargerNonClasses() {
             const box = $('adg-unknown'), foot = $('adg-unknown-foot');
             const u = await apiAuthed(API + '/usage');
             box.replaceChildren(); foot.textContent = '';
-            if (!u || typeof u !== 'object') { box.appendChild(el('p', 'vide', 'Données DPI indisponibles.')); return; }
+            if (!u || typeof u !== 'object') { box.appendChild(el('p', 'vide', T("d.dpi_ko", "Données DPI indisponibles."))); return; }
             const inc = Array.isArray(u.unknown) ? u.unknown.filter(x => x && typeof x.name === 'string') : [];
-            if (!inc.length) { box.appendChild(el('p', 'vide', 'Aucune destination non classée.')); return; }
+            if (!inc.length) { box.appendChild(el('p', 'vide', T("d.aucune_non_classee", "Aucune destination non classée."))); return; }
             inc.slice().sort((a, b) => (b.etiquette ? 1 : 0) - (a.etiquette ? 1 : 0) || (b.bytes || 0) - (a.bytes || 0)).slice(0, 20).forEach(x => {
                 const et = x.etiquette && typeof x.etiquette === 'object' ? x.etiquette : null;
                 const l = el('div', 'lg'); l.appendChild(el('span', 'n mono', x.name)); l.lastChild.title = x.name; l.appendChild(el('span', 'v', oct(x.bytes || 0)));
                 const lab = el('span', 'corps note');
                 if (et) {
-                    lab.appendChild(el('b', '', et.organisation || '—')); lab.appendChild(document.createTextNode(' ' + (ADG_TYPE[et.type] || (et.type ? 'autre' : ''))));
+                    lab.appendChild(el('b', '', et.organisation || '—')); lab.appendChild(document.createTextNode(' ' + (ADG_TYPE[et.type] || (et.type ? T("d.autre", "autre") : ''))));
                     if (ADG_CAT[et.categorie]) { lab.appendChild(document.createTextNode(' ')); lab.appendChild(pill(ADG_CAT[et.categorie], 'rouge')); }
-                    lab.appendChild(document.createTextNode(' d’après ad-guard'));
-                } else lab.appendChild(document.createTextNode('non étiquetée'));
+                    lab.appendChild(document.createTextNode(T("d.dapres_adg", " d’après ad-guard")));
+                } else lab.appendChild(document.createTextNode(T("d.non_etiquetee", "non étiquetée")));
                 l.appendChild(lab); box.appendChild(l);
             });
             const ag = u.adguard && typeof u.adguard === 'object' ? u.adguard : null;
-            foot.textContent = inc.length + ' destination(s) non classée(s) par le DPI' + (ag ? ' · ' + (ag.etiquetes || 0) + ' étiquetée(s) d’après ad-guard' : ' · données ad-guard absentes') + ' · les octets sont mesurés par le DPI.';
+            foot.textContent = T("d.nc_foot", "{n} destination(s) non classée(s) par le DPI", { n: inc.length }) + (ag ? T("d.nc_etiq", " · {n} étiquetée(s) d’après ad-guard", { n: ag.etiquetes || 0 }) : T("d.nc_adg_absent", " · données ad-guard absentes")) + T("d.nc_octets", " · les octets sont mesurés par le DPI.");
             annoncer();
         }
         async function chargerLan() {
@@ -694,21 +698,21 @@
             const d = await apiAuthed(API + '/lan_dns');
             box.replaceChildren(); foot.textContent = '';
             if (!d || d.disponible !== true || !Array.isArray(d.appareils)) {
-                badge.textContent = '○ indisponible'; badge.className = 'pill orange';
-                box.appendChild(el('p', 'vide', 'Données ad-guard absentes ou périmées' + (d && d.raison ? ' (' + d.raison + ')' : '') + '.')); return;
+                badge.textContent = T("d.lan_indispo", "○ indisponible"); badge.className = 'pill orange';
+                box.appendChild(el('p', 'vide', d && d.raison ? T("d.adg_absent_r", "Données ad-guard absentes ou périmées ({r}).", { r: d.raison }) : T("d.adg_absent", "Données ad-guard absentes ou périmées."))); return;
             }
-            badge.textContent = '● vu au DNS'; badge.className = 'pill vert';
-            if (!d.appareils.length) box.appendChild(el('p', 'vide', 'Aucun appareil du LAN sur la période.'));
+            badge.textContent = T("d.lan_dns", "● vu au DNS"); badge.className = 'pill vert';
+            if (!d.appareils.length) box.appendChild(el('p', 'vide', T("d.aucun_lan", "Aucun appareil du LAN sur la période.")));
             d.appareils.slice(0, 30).forEach(a => {
                 const l = el('div', 'lg'); l.appendChild(el('b', 'n', a.nom)); l.lastChild.title = String(a.nom); l.appendChild(pill(a.mode || '—'));
                 l.appendChild(el('span', 'sous mono', (a.adresses || []).join(', ')));
                 const taux = a.requetes ? Math.round(100 * (a.bloquees || 0) / a.requetes) : 0;
-                l.appendChild(el('span', 'corps', (a.requetes || 0) + ' requêtes · ' + (a.bloquees || 0) + ' bloquées (' + taux + ' %) · ' + (a.domaines || 0) + ' noms'));
-                const svc = (a.services || []).slice(0, 5).map(s => (s.organisation || '—') + ' (' + (ADG_TYPE[s.type] || 'autre') + ') ' + (s.requetes || 0)).join(' · ');
+                l.appendChild(el('span', 'corps', T("d.lan_ligne", "{r} requêtes · {b} bloquées ({t} %) · {d} noms", { r: a.requetes || 0, b: a.bloquees || 0, t: taux, d: a.domaines || 0 })));
+                const svc = (a.services || []).slice(0, 5).map(s => (s.organisation || '—') + ' (' + (ADG_TYPE[s.type] || T("d.autre", "autre")) + ') ' + (s.requetes || 0)).join(' · ');
                 if (svc) l.appendChild(el('span', 'sous', svc));
                 box.appendChild(l);
             });
-            foot.textContent = 'Vu au DNS (ad-guard), ' + (d.fenetre || '') + ' · données de ' + Math.round((d.age_s || 0) / 60) + ' min · aucun volume : le DNS n’en donne pas.';
+            foot.textContent = T("d.lan_foot", "Vu au DNS (ad-guard), {f} · données de {m} min · aucun volume : le DNS n’en donne pas.", { f: d.fenetre || '', m: Math.round((d.age_s || 0) / 60) });
             annoncer();
         }
 
@@ -717,12 +721,12 @@
         $('noRestart').addEventListener('click', () => { CONFIRM = false; $('confirmeRestart').hidden = true; annoncer(); });
         $('okRestart').addEventListener('click', async () => {
             CONFIRM = false; $('confirmeRestart').hidden = true;
-            if (DEMO) { retour('rRestart', false, 'Démonstration : action inerte.'); return; }
-            toast('Redémarrage du moteur R3…');
+            if (DEMO) { retour('rRestart', false, T("d.demo_inerte", "Démonstration : action inerte.")); return; }
+            toast(T("d.restart_en_cours", "Redémarrage du moteur R3…"));
             const r = await api('/restart', 'POST');
-            if (r && r.success) retour('rRestart', true, 'Moteur R3 redémarré.');
-            else if (r && r.retired) retour('rRestart', false, 'Contrôle de service retiré par l’API : aucun redémarrage effectué.');
-            else retour('rRestart', false, 'Échec : ' + (r && r.error ? r.error : 'refusé ou service injoignable'));
+            if (r && r.success) retour('rRestart', true, T("d.restart_ok", "Moteur R3 redémarré."));
+            else if (r && r.retired) retour('rRestart', false, T("d.restart_retire", "Contrôle de service retiré par l’API : aucun redémarrage effectué."));
+            else retour('rRestart', false, T("g.r.echec_m", "Échec : {m}", { m: r && r.error ? r.error : T("d.refuse", "refusé ou service injoignable") }));
             setTimeout(chargerExfil, 2500);
         });
 
@@ -736,7 +740,7 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = DEMO || !(REFUS && !OKANY);
             if (!DEMO && REFUS && !OKANY) rendreEtat(null);
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("v.releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
         $('rafraichir').addEventListener('click', tout);

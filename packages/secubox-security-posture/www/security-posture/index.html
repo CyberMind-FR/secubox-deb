@@ -14,7 +14,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Posture de sécurité</title>
+    <title data-i18n="titre">SecuBox — Posture de sécurité</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -113,54 +114,54 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 4.5 6v5.6c0 4.4 3.1 8.1 7.5 9.6 4.4-1.5 7.5-5.2 7.5-9.6V6z"/><path d="M8.5 13.5 11 10l2 2.4 2.5-3.4"/></svg>
-                <div><h1>Posture de sécurité</h1><small>Score unique à partir de signaux réels sur les six domaines de SecuBox</small></div>
+                <div><h1 data-i18n="entete">Posture de sécurité</h1><small data-i18n="sous_titre">Score unique à partir de signaux réels sur les six domaines de SecuBox</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn prim" id="btnRecalc" type="button" title="Recalcule la posture maintenant (POST /refresh, administrateur).">↻ Recalculer</button><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn prim" id="btnRecalc" type="button" title="Recalcule la posture maintenant (POST /refresh, administrateur)." data-i18n-attr="title:bouton.recalculer.t" data-i18n="bouton.recalculer">↻ Recalculer</button><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="onglets" role="tablist" aria-label="Vues de la posture">
-            <button type="button" role="tab" id="oPosture" aria-controls="vPosture" aria-selected="true">Posture</button>
-            <button type="button" role="tab" id="oSalle" aria-controls="vSalle" aria-selected="false" title="Salle de supervision de la box : WAF, bans, campagnes, alertes et posture, en lecture seule.">Salle</button>
+        <div class="onglets" role="tablist" aria-label="Vues de la posture" data-i18n-attr="aria-label:aria.vues">
+            <button type="button" role="tab" id="oPosture" aria-controls="vPosture" aria-selected="true" data-i18n="onglet.posture">Posture</button>
+            <button type="button" role="tab" id="oSalle" aria-controls="vSalle" aria-selected="false" title="Salle de supervision de la box : WAF, bans, campagnes, alertes et posture, en lecture seule." data-i18n-attr="title:onglet.salle.t" data-i18n="onglet.salle">Salle</button>
         </div>
         <div class="vue" id="vPosture" role="tabpanel" aria-labelledby="oPosture">
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
-        <div class="info" id="calcul" hidden>Calcul de la posture en cours… nouvelle tentative automatique.</div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
+        <div class="info" id="calcul" hidden data-i18n="calcul.info">Calcul de la posture en cours… nouvelle tentative automatique.</div>
         <div id="erreur" role="alert" hidden></div>
         <div id="rRecalc" class="retour" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cScore" title="Score global de 0 à 100 : moyenne pondérée des indicateurs réellement mesurés. Les indicateurs inconnus ou manuels en sont exclus."><span class="l">Score global</span><span class="v" id="tScore">—</span><span class="s">sur 100</span></div>
-            <div class="tuile cy" id="cDefcon" title="Niveau DEFCON déduit du score global par le service (1 = critique, 5 = nominal)."><span class="l">Niveau DEFCON</span><span class="v" id="tDefcon">—</span><span class="s" id="sDefcon">—</span></div>
-            <div class="tuile cy" title="Part des indicateurs réellement mesurés sur l’ensemble des domaines. Un score à faible couverture est partiel."><span class="l">Couverture</span><span class="v" id="tCouv">—</span><span class="s">signaux réels</span></div>
-            <div class="tuile att" id="cConstats" title="Nombre de constats actifs (avertissements et critiques) relevés sur les indicateurs mesurés."><span class="l">Constats</span><span class="v" id="tConstats">—</span><span class="s" id="sConstats">actifs</span></div>
-            <div class="tuile vi" title="Conformité CSPN : exigences réussies sur les exigences notées. Les exigences manuelles ne comptent pas."><span class="l">CSPN</span><span class="v" id="tCspn">—</span><span class="s" id="sCspn">exigences</span></div>
-            <div class="tuile vi" title="Protection des médias (TPN) : exigences réussies sur les exigences notées. Les exigences manuelles ne comptent pas."><span class="l">TPN médias</span><span class="v" id="tTpn">—</span><span class="s" id="sTpn">exigences</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" id="cScore" title="Score global de 0 à 100 : moyenne pondérée des indicateurs réellement mesurés. Les indicateurs inconnus ou manuels en sont exclus." data-i18n-attr="title:tuile.score.t"><span class="l" data-i18n="tuile.score">Score global</span><span class="v" id="tScore">—</span><span class="s" data-i18n="tuile.score.s">sur 100</span></div>
+            <div class="tuile cy" id="cDefcon" title="Niveau DEFCON déduit du score global par le service (1 = critique, 5 = nominal)." data-i18n-attr="title:tuile.defcon.t"><span class="l" data-i18n="tuile.defcon">Niveau DEFCON</span><span class="v" id="tDefcon">—</span><span class="s" id="sDefcon">—</span></div>
+            <div class="tuile cy" title="Part des indicateurs réellement mesurés sur l’ensemble des domaines. Un score à faible couverture est partiel." data-i18n-attr="title:tuile.couv.t"><span class="l" data-i18n="tuile.couv">Couverture</span><span class="v" id="tCouv">—</span><span class="s" data-i18n="tuile.couv.s">signaux réels</span></div>
+            <div class="tuile att" id="cConstats" title="Nombre de constats actifs (avertissements et critiques) relevés sur les indicateurs mesurés." data-i18n-attr="title:tuile.constats.t"><span class="l" data-i18n="tuile.constats">Constats</span><span class="v" id="tConstats">—</span><span class="s" id="sConstats" data-i18n="tuile.constats.s">actifs</span></div>
+            <div class="tuile vi" title="Conformité CSPN : exigences réussies sur les exigences notées. Les exigences manuelles ne comptent pas." data-i18n-attr="title:tuile.cspn.t"><span class="l">CSPN</span><span class="v" id="tCspn">—</span><span class="s" id="sCspn" data-i18n="exigences">exigences</span></div>
+            <div class="tuile vi" title="Protection des médias (TPN) : exigences réussies sur les exigences notées. Les exigences manuelles ne comptent pas." data-i18n-attr="title:tuile.tpn.t"><span class="l" data-i18n="tuile.tpn">TPN médias</span><span class="v" id="tTpn">—</span><span class="s" id="sTpn" data-i18n="exigences">exigences</span></div>
         </section>
 
-        <div class="pan"><h3>Vue d’ensemble</h3>
+        <div class="pan"><h3 data-i18n="vue_ensemble">Vue d’ensemble</h3>
             <div class="heros">
-                <div class="jauge"><svg viewBox="0 0 200 118" aria-label="Jauge du score global"><path class="piste" d="M20 108 A80 80 0 0 1 180 108"/><path class="rempli" id="jaugeRempli" d="M20 108 A80 80 0 0 1 180 108" stroke-dasharray="251.3" stroke-dashoffset="251.3"/></svg>
+                <div class="jauge"><svg viewBox="0 0 200 118" aria-label="Jauge du score global" data-i18n-attr="aria-label:aria.jauge"><path class="piste" d="M20 108 A80 80 0 0 1 180 108"/><path class="rempli" id="jaugeRempli" d="M20 108 A80 80 0 0 1 180 108" stroke-dasharray="251.3" stroke-dashoffset="251.3"/></svg>
                     <div class="centre"><b id="jScore">—</b><span>/ 100</span></div></div>
                 <div>
-                    <div class="defcon" id="defcon"><span class="em" id="dEmoji" aria-hidden="true">⚫</span><div><div class="n" id="dNiveau">DEFCON —</div><div class="nom" id="dNom">Inconnu</div></div></div>
+                    <div class="defcon" id="defcon"><span class="em" id="dEmoji" aria-hidden="true">⚫</span><div><div class="n" id="dNiveau">DEFCON —</div><div class="nom" id="dNom" data-i18n="inconnu">Inconnu</div></div></div>
                     <p class="note" id="noteCouv" style="margin-top:8px"></p>
-                    <p class="note">Les signaux non mesurés sont affichés « inconnu » ou « manuel » et exclus du score : aucun chiffre n’est inventé.</p>
+                    <p class="note" data-i18n="note.non_mesures">Les signaux non mesurés sont affichés « inconnu » ou « manuel » et exclus du score : aucun chiffre n’est inventé.</p>
                 </div>
             </div>
         </div>
 
-        <div class="pan"><h3>Domaines <i id="nDom"></i></h3><div class="domaines" id="domaines"></div></div>
+        <div class="pan"><h3><span data-i18n="domaines">Domaines</span> <i id="nDom"></i></h3><div class="domaines" id="domaines"></div></div>
 
-        <div class="pan"><h3>Constats <i id="nConstats"></i></h3><div id="constats"></div></div>
+        <div class="pan"><h3><span data-i18n="tuile.constats">Constats</span> <i id="nConstats"></i></h3><div id="constats"></div></div>
 
-        <details class="audit"><summary>Conformité CSPN <span class="pill" id="cspnPill">—</span></summary>
-            <div class="tab"><table><thead><tr><th>ID</th><th>Exigence</th><th>État</th></tr></thead><tbody id="bCspn"></tbody></table></div></details>
-        <details class="audit"><summary>Protection des médias (TPN) <span class="pill" id="tpnPill">—</span></summary>
-            <div class="tab"><table><thead><tr><th>ID</th><th>Exigence</th><th>État</th></tr></thead><tbody id="bTpn"></tbody></table></div></details>
+        <details class="audit"><summary><span data-i18n="audit.cspn">Conformité CSPN</span> <span class="pill" id="cspnPill">—</span></summary>
+            <div class="tab"><table><thead><tr><th>ID</th><th data-i18n="col.exigence">Exigence</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bCspn"></tbody></table></div></details>
+        <details class="audit"><summary><span data-i18n="audit.tpn">Protection des médias (TPN)</span> <span class="pill" id="tpnPill">—</span></summary>
+            <div class="tab"><table><thead><tr><th>ID</th><th data-i18n="col.exigence">Exigence</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bTpn"></tbody></table></div></details>
         </div>
         <div class="vue" id="vSalle" role="tabpanel" aria-labelledby="oSalle" hidden>
-            <iframe id="cadreSalle" title="Salle de supervision de la box" loading="lazy"></iframe>
+            <iframe id="cadreSalle" title="Salle de supervision de la box" data-i18n-attr="title:cadre.salle" loading="lazy"></iframe>
         </div>
     </div></div></main>
 
@@ -174,6 +175,8 @@
         const LONG_ARC = 251.3;                       // longueur de l'arc de 80 px de rayon
         const COULEUR = c => /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : '';       // une couleur venue de l'API n'est jamais posée telle quelle
         const LIEN = l => /^\/(?!\/)/.test(l || '') ? l : '';                      // chemins internes seulement
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
         let SNAP = null, SESSION_OK = true, CHARGE = false, CALCUL = false, RETRY = null;
@@ -220,7 +223,7 @@
                 SNAP = null;
                 if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; CALCUL = false; $('erreur').hidden = true; }
                 else if (e.statut === 503) { SESSION_OK = true; CALCUL = true; $('erreur').hidden = true; RETRY = setTimeout(charger, 3000); }   // posture pas encore calculée
-                else { SESSION_OK = true; CALCUL = false; $('erreur').hidden = false; $('erreur').textContent = 'Impossible de lire la posture (service arrêté ou injoignable) : ' + e.message + '.'; }
+                else { SESSION_OK = true; CALCUL = false; $('erreur').hidden = false; $('erreur').textContent = T("erreur.lecture", "Impossible de lire la posture (service arrêté ou injoignable) : {motif}.", {motif: e.message}); }
             }
             CHARGE = true;
             rendre();
@@ -234,11 +237,11 @@
             $('session').hidden = SESSION_OK;
             $('calcul').hidden = !CALCUL;
             const etat = $('etat'), s = SNAP, ov = s && s.overall ? s.overall : null;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (CALCUL) { etat.className = 'actif att'; etat.textContent = 'CALCUL EN COURS'; }
-            else if (!CHARGE) { etat.className = 'actif neutre'; etat.textContent = 'Chargement…'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { const sc = ov && typeof ov.score === 'number' ? ov.score : null; etat.className = 'actif ' + (sc == null ? 'neutre' : sc >= 80 ? '' : sc >= 50 ? 'att' : 'hors'); etat.textContent = ov && ov.level ? 'DEFCON ' + ov.level : 'POSTURE INCONNUE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (CALCUL) { etat.className = 'actif att'; etat.textContent = T("etat.calcul", "CALCUL EN COURS"); }
+            else if (!CHARGE) { etat.className = 'actif neutre'; etat.textContent = T("chargement", "Chargement…"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else { const sc = ov && typeof ov.score === 'number' ? ov.score : null; etat.className = 'actif ' + (sc == null ? 'neutre' : sc >= 80 ? '' : sc >= 50 ? 'att' : 'hors'); etat.textContent = ov && ov.level ? 'DEFCON ' + ov.level : T("etat.inconnue", "POSTURE INCONNUE"); }
 
             const score = ov && typeof ov.score === 'number' ? ov.score : null;
             $('tScore').textContent = nombre(score);
@@ -248,14 +251,14 @@
             $('tCouv').textContent = s ? pct(s.coverage) : '—';
             const fi = s && Array.isArray(s.findings) ? s.findings : null;
             $('tConstats').textContent = fi ? fi.length : '—';
-            $('sConstats').textContent = fi ? fi.filter(f => f.severity === 'crit').length + ' critique(s)' : 'actifs';
+            $('sConstats').textContent = fi ? T("constats.critiques", "{n} critique(s)", {n: fi.filter(f => f.severity === 'crit').length}) : T("tuile.constats.s", "actifs");
             $('cConstats').className = 'tuile ' + (!fi ? 'att' : fi.length ? (fi.some(f => f.severity === 'crit') ? 'ro' : 'att') : 'ok');
             audit('Cspn', s && s.cspn); audit('Tpn', s && s.tpn);
             rendreJauge(ov);
-            $('noteCouv').textContent = s && s.coverage != null ? 'Couverture des signaux réels : ' + pct(s.coverage) + ' sur les domaines mesurés.' : '';
+            $('noteCouv').textContent = s && s.coverage != null ? T("note.couverture", "Couverture des signaux réels : {pct} sur les domaines mesurés.", {pct: pct(s.coverage)}) : '';
             rendreDomaines(s && Array.isArray(s.domains) ? s.domains : null);
             rendreConstats(fi);
-            if (s && s.timestamp) { const t = new Date(s.timestamp); $('maj').textContent = 'Posture du ' + (isNaN(t) ? '—' : t.toLocaleString('fr-FR')); }
+            if (s && s.timestamp) { const t = new Date(s.timestamp); $('maj').textContent = T("maj", "Posture du {date}", {date: isNaN(t) ? '—' : t.toLocaleString(LOCALE())}); }
             else $('maj').textContent = '—';
             annoncer();
         }
@@ -268,13 +271,13 @@
             $('jScore').textContent = nombre(score);
             $('dEmoji').textContent = (ov && ov.emoji) || '⚫';
             $('dNiveau').textContent = ov && ov.level ? 'DEFCON ' + ov.level : 'DEFCON —';
-            $('dNom').textContent = (ov && ov.name) || 'Inconnu';
+            $('dNom').textContent = (ov && ov.name) || T("inconnu", "Inconnu");
             const d = $('defcon'); d.style.borderColor = (ov && COULEUR(ov.color)) || ''; d.classList.toggle('clign', !!(ov && ov.blink));
         }
 
         function rendreDomaines(doms) {
             const z = $('domaines'); z.replaceChildren();
-            $('nDom').textContent = doms ? doms.length + ' domaine' + (doms.length > 1 ? 's' : '') : '';
+            $('nDom').textContent = doms ? (doms.length > 1 ? T("domaines.n", "{n} domaines", {n: doms.length}) : T("domaines.n1", "{n} domaine", {n: doms.length})) : '';
             if (!doms) { z.appendChild(el('div', 'vide', '—')); return; }
             doms.forEach(d => {
                 const ind = Array.isArray(d.indicators) ? d.indicators : [];
@@ -286,17 +289,17 @@
                 if (lien) { const a = el('a', null, tiret(d.name)); a.href = lien; nm.appendChild(a); } else nm.appendChild(document.createTextNode(tiret(d.name)));
                 if (d.blurb) nm.appendChild(el('div', 'bl', d.blurb));
                 tt.appendChild(nm); tt.appendChild(el('span', 'sc', nombre(d.score)));
-                tt.lastChild.title = 'Score du domaine (0 à 100), « — » si aucun indicateur n’est mesuré.';
+                tt.lastChild.title = T("domaine.score.t", "Score du domaine (0 à 100), « — » si aucun indicateur n’est mesuré.");
                 c.appendChild(tt);
-                const cv = el('div', 'cov'); cv.title = mesures + '/' + ind.length + ' indicateurs mesurés';
-                cv.appendChild(document.createTextNode('couverture ')); cv.appendChild(el('b', null, cov + ' %'));
+                const cv = el('div', 'cov'); cv.title = T("domaine.mesures", "{m}/{n} indicateurs mesurés", {m: mesures, n: ind.length});
+                cv.appendChild(document.createTextNode(T("domaine.couverture", "couverture") + ' ')); cv.appendChild(el('b', null, cov + ' %'));
                 const b = el('span', 'barre'), i = el('i'); i.style.width = cov + '%'; b.appendChild(i); cv.appendChild(b); c.appendChild(cv);
                 const fl = ind.filter(x => x.status === 'warn' || x.status === 'crit').slice(0, 2);
                 if (fl.length) {
                     const ul = el('ul');
                     fl.forEach(f => { const li = el('li'); li.appendChild(el('span', 'pt ' + f.status)); li.appendChild(document.createTextNode(tiret(f.label))); if (f.detail) li.appendChild(el('em', null, f.detail)); ul.appendChild(li); });
                     c.appendChild(ul);
-                } else c.appendChild(el('div', 'bien', 'aucun avertissement'));
+                } else c.appendChild(el('div', 'bien', T("domaine.aucun_avert", "aucun avertissement")));
                 z.appendChild(c);
             });
         }
@@ -305,7 +308,7 @@
             const z = $('constats'); z.replaceChildren();
             $('nConstats').textContent = fi && fi.length ? '(' + fi.length + ')' : '';
             if (!fi) { z.appendChild(el('div', 'vide', '—')); return; }
-            if (!fi.length) { z.appendChild(el('div', 'bien', '✓ Aucun constat actif : tous les indicateurs mesurés sont sains.')); return; }
+            if (!fi.length) { z.appendChild(el('div', 'bien', T("constats.aucun", "✓ Aucun constat actif : tous les indicateurs mesurés sont sains."))); return; }
             fi.forEach(f => {
                 const c = el('div', 'constat' + (f.severity === 'crit' ? ' crit' : ''));
                 const corps = el('div', 'corps'), tt = el('div', 'tt', tiret(f.title));
@@ -314,7 +317,7 @@
                 corps.appendChild(tt);
                 if (f.detail) corps.appendChild(el('div', 'dt', f.detail));
                 if (f.remediation) {
-                    const code = el('code', null, f.remediation); code.title = 'Cliquer pour copier'; code.tabIndex = 0; code.setAttribute('role', 'button');
+                    const code = el('code', null, f.remediation); code.title = T("copier", "Cliquer pour copier"); code.tabIndex = 0; code.setAttribute('role', 'button');
                     const copie = () => { try { navigator.clipboard.writeText(f.remediation).then(() => toastCopie(code), () => {}); } catch (e) { /* presse-papiers refusé */ } };
                     code.addEventListener('click', copie); code.addEventListener('keydown', e => { if (e.key === 'Enter') copie(); });
                     corps.appendChild(code);
@@ -322,36 +325,36 @@
                 c.appendChild(el('span', null, f.severity === 'crit' ? '🔴' : '🟡')); c.appendChild(corps); z.appendChild(c);
             });
         }
-        function toastCopie(code) { const t = code.title; code.title = 'Copié'; setTimeout(() => { code.title = t; }, 900); }
+        function toastCopie(code) { const t = code.title; code.title = T("copie", "Copié"); setTimeout(() => { code.title = t; }, 900); }
 
-        const ETAT_AUDIT = { pass: 'réussi', fail: 'échec', manual: 'manuel', unknown: 'inconnu' };
+        const ETAT_AUDIT = () => ({ pass: T("audit.pass", "réussi"), fail: T("audit.fail", "échec"), manual: T("audit.manual", "manuel"), unknown: T("audit.unknown", "inconnu") });
         function audit(nom, rap) {
             const pill = $(nom.toLowerCase() + 'Pill'), tb = $('b' + nom);
             pill.className = 'pill';
-            if (!rap) { pill.textContent = '—'; } else if (rap.score == null) { pill.textContent = (rap.manual || 0) + ' manuelle(s)'; }
+            if (!rap) { pill.textContent = '—'; } else if (rap.score == null) { pill.textContent = T("audit.manuelles", "{n} manuelle(s)", {n: rap.manual || 0}); }
             else { pill.textContent = rap.score + ' % (' + rap.passed + '/' + rap.scored + ')'; pill.className = 'pill ' + (rap.score >= 80 ? 'ok' : rap.score >= 50 ? 'warn' : 'crit'); }
             $('t' + nom).textContent = rap && rap.score != null ? rap.score + ' %' : '—';
-            $('s' + nom).textContent = rap && rap.score != null ? rap.passed + '/' + rap.scored + ' réussies' : rap ? (rap.manual || 0) + ' manuelle(s), non notée' : 'exigences';
+            $('s' + nom).textContent = rap && rap.score != null ? T("audit.reussies", "{p}/{s} réussies", {p: rap.passed, s: rap.scored}) : rap ? T("audit.non_notee", "{n} manuelle(s), non notée", {n: rap.manual || 0}) : T("exigences", "exigences");
             tb.replaceChildren();
             const items = rap && Array.isArray(rap.items) ? rap.items : [];
             if (!items.length) { const tr = el('tr'), td = el('td', 'vide', '—'); td.colSpan = 3; tr.appendChild(td); tb.appendChild(tr); return; }
             items.forEach(i => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(i.id)));
                 const td = el('td', null, tiret(i.title)); if (i.detail) td.appendChild(el('div', 'rd', i.detail)); tr.appendChild(td);
-                const st = el('td'); st.appendChild(el('span', 'pill ' + (i.status || ''), ETAT_AUDIT[i.status] || tiret(i.status))); tr.appendChild(st);
+                const st = el('td'); st.appendChild(el('span', 'pill ' + (i.status || ''), ETAT_AUDIT()[i.status] || tiret(i.status))); tr.appendChild(st);
                 tb.appendChild(tr);
             });
         }
 
         // ----- Action (même appel que l'ancienne page : POST /refresh, avec le jeton en plus) -----
         $('btnRecalc').addEventListener('click', async () => {
-            if (DEMO) { retour(true, 'Démonstration : action inerte.'); return; }
+            if (DEMO) { retour(true, T("demo.inerte", "Démonstration : action inerte.")); return; }
             const b = $('btnRecalc'); b.disabled = true;
             try {
                 const r = await fetch(API + '/refresh', { method: 'POST', credentials: 'same-origin', headers: entetes() });
-                if (r.ok) { retour(true, 'Posture recalculée.'); await charger(); }
-                else retour(false, r.status === 401 || r.status === 403 ? 'Connexion administrateur requise.' : 'Recalcul impossible (HTTP ' + r.status + ').');
-            } catch (e) { retour(false, 'Recalcul impossible : serveur injoignable.'); }
+                if (r.ok) { retour(true, T("retour.recalculee", "Posture recalculée.")); await charger(); }
+                else retour(false, r.status === 401 || r.status === 403 ? T("retour.admin", "Connexion administrateur requise.") : T("retour.http", "Recalcul impossible (HTTP {n}).", {n: r.status}));
+            } catch (e) { retour(false, T("retour.injoignable", "Recalcul impossible : serveur injoignable.")); }
             b.disabled = false;
         });
         $('rafraichir').addEventListener('click', charger);
@@ -387,8 +390,11 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        if (location.hash === '#salle') montrerOnglet('salle');
-        charger();
+        (async () => {
+            await window.sbxI18n?.charger("security-posture");
+            if (location.hash === '#salle') montrerOnglet('salle');
+            charger();
+        })();
         setInterval(() => { if (document.hidden || DEMO) return; charger(); }, 60000);
     </script>
 </body>

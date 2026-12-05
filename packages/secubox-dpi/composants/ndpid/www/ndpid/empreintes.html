@@ -12,9 +12,10 @@
   `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nDPId — Empreintes TLS</title>
+<title data-i18n="e.titre">nDPId — Empreintes TLS</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -79,41 +80,44 @@
 </style>
 <div class="cadre" id="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a8 8 0 00-8 8v2M12 3a8 8 0 018 8v3a4 4 0 01-4 4" fill="rgba(59,130,246,.10)"/><path d="M8 20c0-3 1-5 1-8a3 3 0 016 0c0 2 0 4-1 6M12 12v3M5 16v1M19 13v1"/></svg><span><b>nDPId</b><small>Empreintes TLS · JA3 / JA4</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a8 8 0 00-8 8v2M12 3a8 8 0 018 8v3a4 4 0 01-4 4" fill="rgba(59,130,246,.10)"/><path d="M8 20c0-3 1-5 1-8a3 3 0 016 0c0 2 0 4-1 6M12 12v3M5 16v1M19 13v1"/></svg><span><b>nDPId</b><small data-i18n="e.marque">Empreintes TLS · JA3 / JA4</small></span></span>
     <span class="actif inc" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Empreintes des clients TLS</h2><div class="sous">Qui parle sur le réseau, reconnu à la forme de sa poignée de main TLS. Lecture seule.</div></div>
+  <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo2">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="e.h2">Empreintes des clients TLS</h2><div class="sous" data-i18n="e.sous">Qui parle sur le réseau, reconnu à la forme de sa poignée de main TLS. Lecture seule.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Classement des empreintes <i id="cptRang"></i></h3>
+    <div class="pan"><h3><span data-i18n="e.classement">Classement des empreintes</span> <i id="cptRang"></i></h3>
       <div class="outils">
-        <input type="search" id="rech" placeholder="Rechercher : hash, application, famille…" aria-label="Rechercher une empreinte">
-        <select id="fType" aria-label="Type d'empreinte"><option value="">Tous types</option><option value="ja3">JA3</option><option value="ja4">JA4</option><option value="ja3s">JA3S</option></select>
-        <select id="fFam" aria-label="Famille"><option value="">Toutes familles</option></select>
-        <select id="tri" aria-label="Tri"><option value="n">Tri : flux</option><option value="vu">Tri : dernière vue</option><option value="nouv">Tri : plus récentes</option></select>
+        <input type="search" id="rech" placeholder="Rechercher : hash, application, famille…" aria-label="Rechercher une empreinte" data-i18n-attr="placeholder:e.rech;aria-label:e.rech.aide">
+        <select id="fType" aria-label="Type d'empreinte" data-i18n-attr="aria-label:e.ftype"><option value="" data-i18n="e.tous_types">Tous types</option><option value="ja3">JA3</option><option value="ja4">JA4</option><option value="ja3s">JA3S</option></select>
+        <select id="fFam" aria-label="Famille" data-i18n-attr="aria-label:e.famille"><option value="" data-i18n="e.toutes_fam">Toutes familles</option></select>
+        <select id="tri" aria-label="Tri" data-i18n-attr="aria-label:e.tri"><option value="n" data-i18n="e.tri.n">Tri : flux</option><option value="vu" data-i18n="e.tri.vu">Tri : dernière vue</option><option value="nouv" data-i18n="e.tri.nouv">Tri : plus récentes</option></select>
       </div>
       <div class="rang" id="rang"></div>
     </div>
     <div class="col">
-      <div class="pan"><h3>Répartition par famille <i>empreintes distinctes</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="fams"></div></div></div>
-      <div class="pan"><h3>SNI les plus fréquents <i id="sniNote">flux</i></h3><div id="sni"></div></div>
+      <div class="pan"><h3><span data-i18n="e.repart">Répartition par famille</span> <i data-i18n="e.distinctes">empreintes distinctes</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="fams"></div></div></div>
+      <div class="pan"><h3><span data-i18n="e.sni">SNI les plus fréquents</span> <i id="sniNote" data-i18n="e.flux_min">flux</i></h3><div id="sni"></div></div>
     </div>
   </div>
-  <div class="note">Famille déduite du nom d’application connu de l’empreinte ; « Inconnue » = jamais étiquetée. Une même empreinte peut couvrir plusieurs outils : contexte, pas verdict.</div>
+  <div class="note" data-i18n="e.note">Famille déduite du nom d’application connu de l’empreinte ; « Inconnue » = jamais étiquetée. Une même empreinte peut couvrir plusieurs outils : contexte, pas verdict.</div>
 </div></div>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  await window.sbxI18n?.charger("ndpid");
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
   function fmt(n){return Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
   var q=new URLSearchParams(location.search);
   if(q.get('embed')) document.body.classList.add('emb');
-  var FAM={nav:['Navigateurs','#3b82f6'],lib:['Bibliothèques','#29b6f6'],out:['Outils','#ff9f1c'],mal:['Menaces connues','#ff4d5e'],inc:['Inconnue','#6f84a8'],aut:['Autres','#a78bfa']};
+  var FAM={nav:[T("fam.nav","Navigateurs"),'#3b82f6'],lib:[T("fam.lib","Bibliothèques"),'#29b6f6'],out:[T("fam.out","Outils"),'#ff9f1c'],mal:[T("fam.mal","Menaces connues"),'#ff4d5e'],inc:[T("fam.inc","Inconnue"),'#6f84a8'],aut:[T("fam.aut","Autres"),'#a78bfa']};
   var ORDRE=['nav','lib','out','mal','aut','inc'];
   function famille(f){
     if(f.ti) return 'mal';
@@ -132,20 +136,20 @@
   function rel(ms){
     if(!isFinite(ms)) return '—';
     var s=Math.max(0,(Date.now()-ms)/1000);
-    if(s<60) return 'à l’instant';
-    if(s<3600) return 'il y a '+Math.floor(s/60)+' min';
-    if(s<86400) return 'il y a '+Math.floor(s/3600)+' h';
-    return 'il y a '+Math.floor(s/86400)+' j';
+    if(s<60) return T("rel.instant","à l’instant");
+    if(s<3600) return T("rel.min","il y a {n} min",{n:Math.floor(s/60)});
+    if(s<86400) return T("rel.h","il y a {n} h",{n:Math.floor(s/3600)});
+    return T("rel.j","il y a {n} j",{n:Math.floor(s/86400)});
   }
-  function complet(ms){return isFinite(ms)?new Date(ms).toLocaleString('fr-FR',{dateStyle:'full',timeStyle:'medium'}):'date inconnue';}
+  function complet(ms){return isFinite(ms)?new Date(ms).toLocaleString(LOCALE(),{dateStyle:'full',timeStyle:'medium'}):T("e.date_inconnue","date inconnue");}
   function court(h){return h.length>20?h.slice(0,10)+'…'+h.slice(-6):h;}
   function conf(r){
-    if(r.ti) return ['menace','x','Étiquetée avec du renseignement de menace.'];
-    if(!r.app&&r.fd) return ['déduite','b','Famille déduite de la forme de la poignée de main (version, SNI, suites, extensions, ALPN), pas d’une application connue.'];
-    if(!r.app) return ['inconnue','b','Jamais rattachée à une application.'];
-    if(r.n>=20) return ['élevée','h','Application connue, vue sur de nombreux flux.'];
-    if(r.n>=3) return ['moyenne','m','Application connue, peu de flux : à confirmer.'];
-    return ['faible','b','Application connue mais vue très rarement.'];
+    if(r.ti) return [T("conf.menace","menace"),'x',T("conf.menace.aide","Étiquetée avec du renseignement de menace.")];
+    if(!r.app&&r.fd) return [T("conf.deduite","déduite"),'b',T("conf.deduite.aide","Famille déduite de la forme de la poignée de main (version, SNI, suites, extensions, ALPN), pas d’une application connue.")];
+    if(!r.app) return [T("conf.inconnue","inconnue"),'b',T("conf.inconnue.aide","Jamais rattachée à une application.")];
+    if(r.n>=20) return [T("conf.elevee","élevée"),'h',T("conf.elevee.aide","Application connue, vue sur de nombreux flux.")];
+    if(r.n>=3) return [T("conf.moyenne","moyenne"),'m',T("conf.moyenne.aide","Application connue, peu de flux : à confirmer.")];
+    return [T("conf.faible","faible"),'b',T("conf.faible.aide","Application connue mais vue très rarement.")];
   }
   var IC={
     emp:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round"><path d="M8 20c0-3 1-5 1-8a3 3 0 016 0c0 2 0 4-1 6M5 12a7 7 0 0114 0M12 12v3" /></svg>',
@@ -157,9 +161,9 @@
   function tuile(ic,v,l,s,def,pt){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+ic+'<div style="min-width:0"><div class="l">'+esc(l)+'</div><div class="v'+(pt?' pt':'')+'">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';}
   var D=null; // dernier jeu de données normalisé
   function donut(parts,tot){
-    var R=46,C=2*Math.PI*R,acc=0,s='<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Répartition par famille"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/>';
+    var R=46,C=2*Math.PI*R,acc=0,s='<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="'+esc(T("e.repart","Répartition par famille"))+'"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/>';
     parts.forEach(function(p){var l=C*p.n/tot;s+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+p.c+'" stroke-width="16" stroke-dasharray="'+l.toFixed(2)+' '+(C-l).toFixed(2)+'" stroke-dashoffset="'+(-acc).toFixed(2)+'" transform="rotate(-90 60 60)"><title>'+esc(p.l)+' : '+fmt(p.n)+'</title></circle>';acc+=l;});
-    return s+'<text x="60" y="62">'+fmt(tot)+'</text><text class="p" x="60" y="75">empreintes</text></svg>';
+    return s+'<text x="60" y="62">'+fmt(tot)+'</text><text class="p" x="60" y="75">'+esc(T("e.empreintes_min","empreintes"))+'</text></svg>';
   }
   function liste(){
     if(!D) return;
@@ -171,20 +175,20 @@
       if(tri==='vu') return (isFinite(b.d)?b.d:0)-(isFinite(a.d)?a.d:0);
       if(tri==='nouv') return (isFinite(b.p)?b.p:0)-(isFinite(a.p)?a.p:0);
       return b.n-a.n;});
-    el('cptRang').textContent=!D.has?'—':L.length===D.fps.length?fmt(L.length)+' empreintes':fmt(L.length)+' sur '+fmt(D.fps.length);
+    el('cptRang').textContent=!D.has?'—':L.length===D.fps.length?T("e.n","{n} empreintes",{n:fmt(L.length)}):T("p.n_sur","{n} sur {t}",{n:fmt(L.length),t:fmt(D.fps.length)});
     el('rang').innerHTML=L.length?L.slice(0,100).map(function(f,i){
       var c=conf(f),F=FAM[f.fam];
-      return '<div class="fp"><div class="h"><span class="typ">'+esc((f.t||'?').toUpperCase())+'</span><code title="'+esc(f.h)+'">'+esc(court(f.h))+'</code><button type="button" class="cp" data-i="'+i+'" title="Copier l’empreinte complète">Copier</button></div>'
-        +'<div class="n">'+fmt(f.n)+'<small>flux</small></div>'
+      return '<div class="fp"><div class="h"><span class="typ">'+esc((f.t||'?').toUpperCase())+'</span><code title="'+esc(f.h)+'">'+esc(court(f.h))+'</code><button type="button" class="cp" data-i="'+i+'" title="'+esc(T("e.copier.aide","Copier l’empreinte complète"))+'">'+esc(T("e.copier","Copier"))+'</button></div>'
+        +'<div class="n">'+fmt(f.n)+'<small>'+esc(T("e.flux_min","flux"))+'</small></div>'
         +'<div class="m"><span class="fam"><i style="background:'+F[1]+'"></i>'+esc(F[0])+(f.app?' · '+esc(f.app):'')+'</span><span class="conf '+c[1]+'" title="'+esc(c[2])+'">'+esc(c[0])+'</span>'
         +(f.ti?'<span style="color:var(--rouge)">'+esc(f.ti)+'</span>':'')
-        +(f.profil?'<span class="pf" title="Forme de la poignée de main décodée depuis le JA4">'+esc(f.profil)+'</span>':'')
-        +(f.snis.length?'<span class="pf" title="Noms demandés (SNI) avec cette empreinte">→ '+f.snis.slice(0,3).map(function(x){return esc(x.name);}).join(', ')+'</span>':'')
-        +'<span title="'+esc(complet(f.p))+'">1re vue : '+esc(rel(f.p))+'</span><span title="'+esc(complet(f.d))+'">dernière : '+esc(rel(f.d))+'</span></div></div>';}).join('')
-      :'<div class="vide">'+(D.fps.length?'Aucune empreinte ne correspond au filtre.':(D.run===true?'Aucune poignée de main TLS relevée pour l\u2019instant : sbxdpi calcule JA3 et JA4 depuis le ClientHello des flux vus par nDPId, les empreintes apparaissent avec le premier trafic TLS capturé.':'Aucune empreinte enregistrée : le moteur nDPId n\u2019est pas actif, sbxdpi n\u2019a donc aucune poignée de main TLS à lire.'))+'</div>';
+        +(f.profil?'<span class="pf" title="'+esc(T("e.profil.aide","Forme de la poignée de main décodée depuis le JA4"))+'">'+esc(f.profil)+'</span>':'')
+        +(f.snis.length?'<span class="pf" title="'+esc(T("e.snis.aide","Noms demandés (SNI) avec cette empreinte"))+'">→ '+f.snis.slice(0,3).map(function(x){return esc(x.name);}).join(', ')+'</span>':'')
+        +'<span title="'+esc(complet(f.p))+'">'+esc(T("e.premiere","1re vue : {r}",{r:rel(f.p)}))+'</span><span title="'+esc(complet(f.d))+'">'+esc(T("e.derniere","dernière : {r}",{r:rel(f.d)}))+'</span></div></div>';}).join('')
+      :'<div class="vide">'+(D.fps.length?T("e.aucune_filtre","Aucune empreinte ne correspond au filtre."):(D.run===true?T("e.aucune_actif","Aucune poignée de main TLS relevée pour l’instant : sbxdpi calcule JA3 et JA4 depuis le ClientHello des flux vus par nDPId, les empreintes apparaissent avec le premier trafic TLS capturé."):T("e.aucune_arrete","Aucune empreinte enregistrée : le moteur nDPId n’est pas actif, sbxdpi n’a donc aucune poignée de main TLS à lire.")))+'</div>';
     el('rang').querySelectorAll('button.cp').forEach(function(b){b.addEventListener('click',function(){
       var f=L[+b.getAttribute('data-i')];if(!f) return;
-      var ok=function(){b.textContent='Copié';setTimeout(function(){b.textContent='Copier';},1200);};
+      var ok=function(){b.textContent=T("e.copie","Copié");setTimeout(function(){b.textContent=T("e.copier","Copier");},1200);};
       try{navigator.clipboard.writeText(f.h).then(ok,function(){});}catch(e){}
     });});
     hauteur();
@@ -193,7 +197,7 @@
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||d.fp||d.status);
     var st=d.status,a=el('actif'),run=st&&st.daemon?st.daemon.running:null;
     a.className='actif'+(run===true?'':run===false?' hors':' inc');
-    a.textContent=run===true?'MOTEUR ACTIF':run===false?'MOTEUR ARRÊTÉ':'ÉTAT INCONNU';
+    a.textContent=run===true?T("f.e.actif","MOTEUR ACTIF"):run===false?T("f.e.arrete","MOTEUR ARRÊTÉ"):T("f.e.inconnu","ÉTAT INCONNU");
     var fps=(d.fp||[]).map(norm).filter(function(f){return f.h;});
     fps.forEach(function(f){f.fam=famille(f);});
     D={fps:fps,has:!!d.fp,run:run};
@@ -205,19 +209,19 @@
     var sl=Object.keys(snis).map(function(k){return [k,snis[k]];}).sort(function(x,y){return y[1]-x[1];});
     var rec=fps.filter(function(f){return isFinite(f.p);}).sort(function(x,y){return y.p-x.p;})[0];
     el('tuiles').innerHTML=
-      tuile(IC.emp,N(fps.length),'Empreintes distinctes',has?'tous types':'','Empreintes TLS enregistrées (JA3, JA3S, JA4), toutes confondues.')
-     +tuile(IC.cli,N(clients),'Clients TLS',has?'JA3 + JA4':'','Empreintes de clients (JA3 et JA4). Les JA3S décrivent des serveurs.')
-     +tuile(IC.rar,N(inc),'Inconnues ou rares',has?'sans étiquette ou ≤ 2 flux':'','Empreintes jamais rattachées à une application, ou vues sur 2 flux au plus : à examiner en premier.')
-     +tuile(IC.sni,d.flows?fmt(sl.length):'—','SNI distincts',d.flows&&!sl.length?'non remonté par le moteur':'','Noms de serveur (SNI) distincts relevés dans les flux en cours. Absent si le moteur ne les remonte pas.')
-     +tuile(IC.nv,rec?'<span title="'+esc(complet(rec.p))+'">'+esc(rel(rec.p))+'</span>':'—','Dernière nouvelle',rec?(rec.t||'?').toUpperCase()+' '+court(rec.h):'','Première observation la plus récente parmi les empreintes.',true);
+      tuile(IC.emp,N(fps.length),T("e.t.dist","Empreintes distinctes"),has?T("e.t.dist.s","tous types"):'',T("e.t.dist.aide","Empreintes TLS enregistrées (JA3, JA3S, JA4), toutes confondues."))
+     +tuile(IC.cli,N(clients),T("e.t.cli","Clients TLS"),has?'JA3 + JA4':'',T("e.t.cli.aide","Empreintes de clients (JA3 et JA4). Les JA3S décrivent des serveurs."))
+     +tuile(IC.rar,N(inc),T("e.t.rar","Inconnues ou rares"),has?T("e.t.rar.s","sans étiquette ou ≤ 2 flux"):'',T("e.t.rar.aide","Empreintes jamais rattachées à une application, ou vues sur 2 flux au plus : à examiner en premier."))
+     +tuile(IC.sni,d.flows?fmt(sl.length):'—',T("e.t.sni","SNI distincts"),d.flows&&!sl.length?T("e.t.sni.s","non remonté par le moteur"):'',T("e.t.sni.aide","Noms de serveur (SNI) distincts relevés dans les flux en cours. Absent si le moteur ne les remonte pas."))
+     +tuile(IC.nv,rec?'<span title="'+esc(complet(rec.p))+'">'+esc(rel(rec.p))+'</span>':'—',T("e.t.nv","Dernière nouvelle"),rec?(rec.t||'?').toUpperCase()+' '+court(rec.h):'',T("e.t.nv.aide","Première observation la plus récente parmi les empreintes."),true);
     var cnt={};fps.forEach(function(f){cnt[f.fam]=(cnt[f.fam]||0)+1;});
     var parts=ORDRE.filter(function(k){return cnt[k];}).map(function(k){return {k:k,l:FAM[k][0],c:FAM[k][1],n:cnt[k]};});
     el('donut').innerHTML=parts.length?donut(parts,fps.length):'<svg class="donut" viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="16"/><text x="60" y="66">—</text></svg>';
-    el('fams').innerHTML=parts.length?parts.map(function(p){return '<div><i style="background:'+p.c+'"></i><span>'+esc(p.l)+'</span><b>'+fmt(p.n)+' · '+Math.round(100*p.n/fps.length)+'%</b></div>';}).join(''):'<div class="vide">'+(has?'Aucune empreinte.':'Session requise.')+'</div>';
+    el('fams').innerHTML=parts.length?parts.map(function(p){return '<div><i style="background:'+p.c+'"></i><span>'+esc(p.l)+'</span><b>'+fmt(p.n)+' · '+Math.round(100*p.n/fps.length)+'%</b></div>';}).join(''):'<div class="vide">'+(has?T("e.aucune","Aucune empreinte."):T("session_requise","Session requise."))+'</div>';
     var fv=el('fFam'),cur=fv.value;
-    fv.innerHTML='<option value="">Toutes familles</option>'+ORDRE.map(function(k){return '<option value="'+k+'">'+esc(FAM[k][0])+'</option>';}).join('');fv.value=cur;
+    fv.innerHTML='<option value="">'+esc(T("e.toutes_fam","Toutes familles"))+'</option>'+ORDRE.map(function(k){return '<option value="'+k+'">'+esc(FAM[k][0])+'</option>';}).join('');fv.value=cur;
     var mx=sl.length?sl[0][1]:1;
-    el('sni').innerHTML=sl.length?sl.slice(0,8).map(function(s,i){return '<div class="ligne"><span class="n" style="text-align:left" title="'+esc(s[0])+'">'+esc(s[0])+'</span><span>'+fmt(s[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*s[1]/mx)+'%;background:var(--violet)"></i></div></div>';}).join(''):'<div class="vide">'+(d.flows?'Aucun SNI remonté par le moteur.':'Session requise.')+'</div>';
+    el('sni').innerHTML=sl.length?sl.slice(0,8).map(function(s,i){return '<div class="ligne"><span class="n" style="text-align:left" title="'+esc(s[0])+'">'+esc(s[0])+'</span><span>'+fmt(s[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*s[1]/mx)+'%;background:var(--violet)"></i></div></div>';}).join(''):'<div class="vide">'+(d.flows?T("e.aucun_sni","Aucun SNI remonté par le moteur."):T("session_requise","Session requise."))+'</div>';
     liste();
   }
   var DEMO=(function(){
@@ -237,7 +241,7 @@
         {fingerprint:'ae4edc6faf64d08308082ad26be60767',fingerprint_type:'ja3s',hit_count:3300,known_app:'nginx',first_seen:iso(30*j),last_seen:iso(40e3)}],
       flows:[{server_name:'www.example.org'},{server_name:'api.github.com'},{server_name:'www.example.org'},{server_name:'cdn.jsdelivr.net'},{server_name:'update.debian.org'},{server_name:'www.example.org'},{server_name:'api.github.com'},{server_name:'mail.secubox.in'},{server_name:'deb.debian.org'},{server_name:'cdn.jsdelivr.net'},{server_name:'www.example.org'}]};
   })();
-  function heure(){el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  function heure(){el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxNdpidVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'empreintes'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);
   if(window.ResizeObserver)new ResizeObserver(hauteur).observe(el('cadre'));

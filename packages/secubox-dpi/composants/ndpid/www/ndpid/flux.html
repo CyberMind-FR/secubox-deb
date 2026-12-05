@@ -12,9 +12,10 @@
   `?demo=1` : données de DÉMONSTRATION (adresses de documentation RFC 5737), annoncées par un bandeau.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nDPId — flux réseau actifs</title>
+<title data-i18n="f.titre">nDPId — flux réseau actifs</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -79,35 +80,38 @@
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(59,130,246,.16)"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>nDPId</b><small>Inspection de paquets · flux</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(59,130,246,.16)"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>nDPId</b><small data-i18n="f.marque">Inspection de paquets · flux</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Flux réseau actifs</h2><div class="sous" id="sous">Qui parle à qui, avec quel protocole, et à quel risque (lecture seule).</div></div>
+  <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo2">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="f.h2">Flux réseau actifs</h2><div class="sous" id="sous" data-i18n="f.sous">Qui parle à qui, avec quel protocole, et à quel risque (lecture seule).</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g3">
-    <div class="pan"><h3>Répartition par protocole <i>en octets</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="leg"></div></div></div>
-    <div class="pan"><h3>Applications <i>en octets</i></h3><div id="apps"></div></div>
-    <div class="pan"><h3>Hôtes les plus actifs <i>source ou destination</i></h3><div id="hotes"></div></div>
+    <div class="pan"><h3><span data-i18n="f.repart">Répartition par protocole</span> <i data-i18n="en_octets">en octets</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="leg"></div></div></div>
+    <div class="pan"><h3><span data-i18n="f.apps">Applications</span> <i data-i18n="en_octets">en octets</i></h3><div id="apps"></div></div>
+    <div class="pan"><h3><span data-i18n="f.hotes">Hôtes les plus actifs</span> <i data-i18n="f.hotes.s">source ou destination</i></h3><div id="hotes"></div></div>
   </div>
   <div class="pan">
-    <h3>Flux actifs <i id="compte"></i></h3>
+    <h3><span data-i18n="c.flux">Flux actifs</span> <i id="compte"></i></h3>
     <div class="outils">
-      <input type="search" id="rech" class="rech" placeholder="Rechercher : adresse, protocole, application…" aria-label="Rechercher dans les flux">
-      <select id="fprot" aria-label="Filtrer par protocole"><option value="">Tous les protocoles</option></select>
-      <select id="frisque" aria-label="Filtrer par risque"><option value="">Tous les risques</option><option value="eleve">Élevé (≥ 70)</option><option value="moyen">Moyen et plus (≥ 40)</option><option value="faible">Faible (&lt; 40)</option></select>
-      <select id="grp" aria-label="Regrouper les flux"><option value="">Pas de regroupement</option><option value="proto">Regrouper par protocole</option><option value="app">Regrouper par application</option><option value="sip">Regrouper par source</option><option value="dip">Regrouper par destination</option><option value="niv">Regrouper par niveau de risque</option></select>
+      <input type="search" id="rech" class="rech" placeholder="Rechercher : adresse, protocole, application…" aria-label="Rechercher dans les flux" data-i18n-attr="placeholder:f.rech;aria-label:f.rech.aide">
+      <select id="fprot" aria-label="Filtrer par protocole" data-i18n-attr="aria-label:f.fprot"><option value="" data-i18n="tous_protocoles">Tous les protocoles</option></select>
+      <select id="frisque" aria-label="Filtrer par risque" data-i18n-attr="aria-label:f.frisque"><option value="" data-i18n="f.tous_risques">Tous les risques</option><option value="eleve" data-i18n="f.r.eleve">Élevé (≥ 70)</option><option value="moyen" data-i18n="f.r.moyen">Moyen et plus (≥ 40)</option><option value="faible" data-i18n="f.r.faible">Faible (&lt; 40)</option></select>
+      <select id="grp" aria-label="Regrouper les flux" data-i18n-attr="aria-label:f.grp"><option value="" data-i18n="f.g.aucun">Pas de regroupement</option><option value="proto" data-i18n="f.g.proto">Regrouper par protocole</option><option value="app" data-i18n="f.g.app">Regrouper par application</option><option value="sip" data-i18n="f.g.sip">Regrouper par source</option><option value="dip" data-i18n="f.g.dip">Regrouper par destination</option><option value="niv" data-i18n="f.g.niv">Regrouper par niveau de risque</option></select>
     </div>
     <div class="scroll"><table><thead><tr id="entetes"></tr></thead><tbody id="flux"></tbody></table></div>
     <div class="note" id="noteFlux"></div>
   </div>
-  <div class="note">Lecture seule · seuls les flux que le moteur remonte sont comptés · le risque est le score calculé par le moteur (≥ 70 élevé, ≥ 40 moyen).</div>
+  <div class="note" data-i18n="f.note">Lecture seule · seuls les flux que le moteur remonte sont comptés · le risque est le score calculé par le moteur (≥ 70 élevé, ≥ 40 moyen).</div>
 </div></div>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  await window.sbxI18n?.charger("ndpid");
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -126,12 +130,12 @@
     risq:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z" fill="rgba(255,77,94,.14)"/><path d="M12 10v5M12 18h.1"/></svg>'
   };
   function tuile(ic,v,l,s,def){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+ic+'<div><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';}
-  function niveau(s){return s>=70?['Élevé','#ff4d5e']:s>=40?['Moyen','#ff9f1c']:['Faible','#2ecc71'];}
+  function niveau(s){return s>=70?[T("niv.eleve","Élevé"),'#ff4d5e']:s>=40?[T("niv.moyen","Moyen"),'#ff9f1c']:[T("niv.faible","Faible"),'#2ecc71'];}
 
   // Colonnes du tableau : clé de tri, libellé, numérique ?
-  var COL=[['src','Source'],['dst','Destination'],['proto','Protocole'],['app','Application'],['octets','Octets',1],['duree','Durée',1],['risque','Risque',1]];
-  var COLG=[['cle','Groupe'],['n','Flux',1],['octets','Octets',1],['part','Part',1],['risque','Risque max',1]];
-  var NOMG={proto:'Protocole',app:'Application',sip:'Source',dip:'Destination',niv:'Niveau de risque'};
+  var COL=[['src',T("col.source","Source")],['dst',T("col.destination","Destination")],['proto',T("col.protocole","Protocole")],['app',T("col.application","Application")],['octets',T("col.octets","Octets"),1],['duree',T("col.duree","Durée"),1],['risque',T("col.risque","Risque"),1]];
+  var COLG=[['cle',T("col.groupe","Groupe")],['n',T("col.flux","Flux"),1],['octets',T("col.octets","Octets"),1],['part',T("col.part","Part"),1],['risque',T("col.risque_max","Risque max"),1]];
+  var NOMG={proto:T("col.protocole","Protocole"),app:T("col.application","Application"),sip:T("col.source","Source"),dip:T("col.destination","Destination"),niv:T("col.niveau","Niveau de risque")};
   var tri={k:'octets',dir:-1},triG={k:'octets',dir:-1},FL=[],prec=null,deb=null;
   function entetes(cols){el('entetes').innerHTML=cols.map(function(c){return '<th class="'+(c[2]?'num ':'')+'" data-k="'+c[0]+'" aria-sort="none"><button type="button">'+c[1]+' <span></span></button></th>';}).join('');}
   var colsActives=null;
@@ -157,7 +161,7 @@
       return (typeof x==='string'?x.localeCompare(y):x-y)*d;});
   }
   // Regroupement (#2757) : le filtre s'applique d'abord, puis une ligne par valeur de la clé choisie.
-  function niv3(r){return r==null?'Inconnu':r>=70?'Élevé':r>=40?'Moyen':'Faible';}
+  function niv3(r){return r==null?T("niv.inconnu","Inconnu"):r>=70?T("niv.eleve","Élevé"):r>=40?T("niv.moyen","Moyen"):T("niv.faible","Faible");}
   function cleDe(f,m){var k=m==='niv'?niv3(f.risque):f[m];return k===''||k==null?'—':String(k);}
   function groupes(v,m){
     var g={},tot=0;
@@ -173,7 +177,7 @@
   // Un clic sur un groupe revient au détail, filtré sur ce groupe.
   function creuse(m,cle){
     if(m==='proto'&&cle!=='—'){el('fprot').value=cle;if(el('fprot').value!==cle)el('rech').value=cle;}
-    else if(m==='niv'){var o={'Élevé':'eleve','Moyen':'moyen','Faible':'faible'}[cle];if(o)el('frisque').value=o;}
+    else if(m==='niv'){var o={};o[T("niv.eleve","Élevé")]='eleve';o[T("niv.moyen","Moyen")]='moyen';o[T("niv.faible","Faible")]='faible';o=o[cle];if(o)el('frisque').value=o;}
     else if(cle!=='—')el('rech').value=cle;
     el('grp').value='';tableau();
   }
@@ -183,14 +187,14 @@
     Array.prototype.forEach.call(el('entetes').children,function(th){var on=th.getAttribute('data-k')===triG.k;th.className=(th.className.replace(/\btri\b/g,'')+(on?' tri':'')).trim();
       th.setAttribute('aria-sort',on?(triG.dir>0?'ascending':'descending'):'none');th.querySelector('span').textContent=on?(triG.dir>0?'▲':'▼'):'';});
     el('flux').innerHTML=l.length?l.slice(0,MAXL).map(function(g){var n=g.risque==null?null:niveau(g.risque);
-      return '<tr class="grp" tabindex="0" role="button" data-g="'+esc(g.cle)+'" title="Voir le détail : '+esc(g.cle)+'"><td><span class="tag'+(m==='app'?' app':'')+'">'+esc(g.cle)+'</span></td><td class="num">'+fmt(g.n)+'</td>'
+      return '<tr class="grp" tabindex="0" role="button" data-g="'+esc(g.cle)+'" title="'+esc(T("f.detail","Voir le détail : {g}",{g:g.cle}))+'"><td><span class="tag'+(m==='app'?' app':'')+'">'+esc(g.cle)+'</span></td><td class="num">'+fmt(g.n)+'</td>'
         +'<td class="num">'+(g.octets==null?'—':oct(g.octets))+'</td>'
-        +'<td class="num">'+(g.part==null?'—':'<span class="part" title="Part des octets"><i style="width:'+Math.max(2,Math.round(g.part))+'%"></i></span> '+(g.part<1?'< 1':Math.round(g.part))+' %')+'</td>'
-        +'<td class="num">'+(n?'<span class="risque" style="background:'+n[1]+'33;color:'+n[1]+'" title="'+esc(n[0]+' · score '+g.risque)+'">'+fmt(g.risque)+'</span>':'—')+'</td></tr>';}).join('')
-      :'<tr><td colspan="5" class="vide">'+(FL.length?'Aucun flux ne correspond au filtre.':(ok?'Aucun flux actif.':'Ouvre une session pour voir les flux.'))+'</td></tr>';
+        +'<td class="num">'+(g.part==null?'—':'<span class="part" title="'+esc(T("f.part","Part des octets"))+'"><i style="width:'+Math.max(2,Math.round(g.part))+'%"></i></span> '+(g.part<1?'< 1':Math.round(g.part))+' %')+'</td>'
+        +'<td class="num">'+(n?'<span class="risque" style="background:'+n[1]+'33;color:'+n[1]+'" title="'+esc(T("f.score","{n} · score {s}",{n:n[0],s:g.risque}))+'">'+fmt(g.risque)+'</span>':'—')+'</td></tr>';}).join('')
+      :'<tr><td colspan="5" class="vide">'+(FL.length?T("f.aucun_filtre","Aucun flux ne correspond au filtre."):(ok?T("f.aucun","Aucun flux actif."):T("f.ouvre","Ouvre une session pour voir les flux.")))+'</td></tr>';
     var nf=v.reduce(function(s,f){return s+f.n;},0);
-    el('compte').textContent=ok?fmt(l.length)+' groupe'+(l.length>1?'s':'')+' · '+fmt(nf)+' flux (par '+NOMG[m].toLowerCase()+')':'';
-    el('noteFlux').textContent=l.length>MAXL?'Les '+MAXL+' premiers groupes sur '+fmt(l.length)+' sont affichés.':'';
+    el('compte').textContent=ok?(l.length>1?T("f.groupes","{n} groupes · {f} flux (par {m})",{n:fmt(l.length),f:fmt(nf),m:NOMG[m].toLowerCase()}):T("f.groupe","{n} groupe · {f} flux (par {m})",{n:fmt(l.length),f:fmt(nf),m:NOMG[m].toLowerCase()})):'';
+    el('noteFlux').textContent=l.length>MAXL?T("f.max_groupes","Les {m} premiers groupes sur {n} sont affichés.",{m:MAXL,n:fmt(l.length)}):'';
     hauteur();
   }
   function tableau(){
@@ -204,16 +208,16 @@
       return '<tr><td title="'+esc(f.src)+'">'+esc(f.src)+'</td><td title="'+esc(f.dst)+'"><span class="fl">→ </span>'+esc(f.dst)+'</td>'
         +'<td>'+(f.proto?'<span class="tag" title="'+esc(f.proto)+'">'+esc(f.proto)+'</span>':'—')+'</td><td>'+(f.app?'<span class="tag app" title="'+esc(f.app)+'">'+esc(f.app)+'</span>':'—')+'</td>'
         +'<td class="num">'+(f.octets==null?'—':oct(f.octets))+'</td><td class="num">'+duree(f.duree)+'</td>'
-        +'<td class="num">'+(n?'<span class="risque" style="background:'+n[1]+'33;color:'+n[1]+'" title="'+esc(n[0]+' · score '+f.risque)+'">'+fmt(f.risque)+'</span>':'—')+'</td></tr>';}).join('')
-      :'<tr><td colspan="7" class="vide">'+(FL.length?'Aucun flux ne correspond au filtre.':(ok?'Aucun flux actif.':'Ouvre une session pour voir les flux.'))+'</td></tr>';
-    el('compte').textContent=ok?(v.length===FL.length?fmt(FL.length)+' flux':fmt(v.length)+' sur '+fmt(FL.length)+' flux'):'';
-    el('noteFlux').textContent=v.length>MAXL?'Les '+MAXL+' premiers sur '+fmt(v.length)+' sont affichés : affine avec la recherche ou un filtre.':'';
+        +'<td class="num">'+(n?'<span class="risque" style="background:'+n[1]+'33;color:'+n[1]+'" title="'+esc(T("f.score","{n} · score {s}",{n:n[0],s:f.risque}))+'">'+fmt(f.risque)+'</span>':'—')+'</td></tr>';}).join('')
+      :'<tr><td colspan="7" class="vide">'+(FL.length?T("f.aucun_filtre","Aucun flux ne correspond au filtre."):(ok?T("f.aucun","Aucun flux actif."):T("f.ouvre","Ouvre une session pour voir les flux.")))+'</td></tr>';
+    el('compte').textContent=ok?(v.length===FL.length?T("f.n_flux","{n} flux",{n:fmt(FL.length)}):T("f.n_sur","{v} sur {n} flux",{v:fmt(v.length),n:fmt(FL.length)})):'';
+    el('noteFlux').textContent=v.length>MAXL?T("f.max","Les {m} premiers sur {n} sont affichés : affine avec la recherche ou un filtre.",{m:MAXL,n:fmt(v.length)}):'';
     hauteur();
   }
   function donut(parts,tot,centre){
-    var R=44,C=2*Math.PI*R,acc=0,s='<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Répartition par protocole"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="14"/>';
+    var R=44,C=2*Math.PI*R,acc=0,s='<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="'+esc(T("f.repart","Répartition par protocole"))+'"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="14"/>';
     if(tot>0) parts.forEach(function(p,i){var l=C*p[1]/tot;s+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+PAL[i%7]+'" stroke-width="14" stroke-dasharray="'+l.toFixed(2)+' '+(C-l).toFixed(2)+'" stroke-dashoffset="'+(-acc).toFixed(2)+'" transform="rotate(-90 60 60)"><title>'+esc(p[0])+' : '+Math.round(100*p[1]/tot)+' %</title></circle>';acc+=l;});
-    return s+'<text class="n" x="60" y="62">'+esc(centre)+'</text><text class="t" x="60" y="76">protocoles</text></svg>';
+    return s+'<text class="n" x="60" y="62">'+esc(centre)+'</text><text class="t" x="60" y="76">'+esc(T("f.protocoles_min","protocoles"))+'</text></svg>';
   }
   function cumul(cle){var m={};FL.forEach(function(f){var k=f[cle];if(!k||f.octets==null)return;m[k]=(m[k]||0)+f.octets;});
     return Object.keys(m).map(function(k){return [k,m[k]];}).sort(function(a,b){return b[1]-a[1];});}
@@ -227,36 +231,37 @@
     // Moteur : le démon nDPId, ou le collecteur de repli ndpiReader, ou rien.
     var a=el('actif'),dm=st&&st.daemon,src=dm&&dm.source||'';
     a.className='actif';
-    if(!st){a.textContent='ÉTAT INCONNU';a.classList.add('hors');}
-    else if(dm&&dm.running&&/ndpiReader/.test(src)){a.textContent='REPLI · ndpiReader';a.classList.add('repli');}
-    else if(dm&&dm.running){a.textContent='MOTEUR ACTIF';}
-    else{a.textContent='MOTEUR ARRÊTÉ';a.classList.add('hors');}
-    a.title=src?'Source des données : '+src:'';
-    el('sous').textContent=ok?(/ndpiReader/.test(src)?'Source : ndpiReader (fenêtres de 60 s). Le moteur nDPId n’est pas actif : ports, durées et risques manquent.':'Qui parle à qui, avec quel protocole, et à quel risque (lecture seule).'):'Qui parle à qui, avec quel protocole, et à quel risque (lecture seule).';
+    if(!st){a.textContent=T("f.e.inconnu","ÉTAT INCONNU");a.classList.add('hors');}
+    else if(dm&&dm.running&&/ndpiReader/.test(src)){a.textContent=T("f.e.repli","REPLI · ndpiReader");a.classList.add('repli');}
+    else if(dm&&dm.running){a.textContent=T("f.e.actif","MOTEUR ACTIF");}
+    else{a.textContent=T("f.e.arrete","MOTEUR ARRÊTÉ");a.classList.add('hors');}
+    a.title=src?T("source_donnees","Source des données : {s}",{s:src}):'';
+    var SOUS=T("f.sous","Qui parle à qui, avec quel protocole, et à quel risque (lecture seule).");
+    el('sous').textContent=ok?(/ndpiReader/.test(src)?T("f.sous_repli","Source : ndpiReader (fenêtres de 60 s). Le moteur nDPId n’est pas actif : ports, durées et risques manquent."):SOUS):SOUS;
     var actifs=ok?(est(fx.count)&&FL.length===0?num(fx.count):FL.reduce(function(t,f){return t+f.n;},0)):null;
     var hotes={};FL.forEach(function(f){if(f.sip)hotes[f.sip]=1;if(f.dip)hotes[f.dip]=1;});
     var prots={};FL.forEach(function(f){if(f.proto)prots[f.proto]=1;});
     var risq=FL.filter(function(f){return f.risque!=null&&f.risque>=40;}).length,mesure=FL.some(function(f){return f.risque!=null;});
     el('tuiles').innerHTML=
-      tuile(IC.flux,ok?fmt(actifs):'—','Flux actifs','flux remontés par le moteur','Nombre de flux actuellement suivis par le moteur (somme des flux regroupés quand le moteur les agrège).')
-     +tuile(IC.deb,deb==null?'—':oct(deb)+'/s','Débit','interface, entre deux relevés','Variation des compteurs de l’interface surveillée (reçus + émis) entre deux relevés. Vide tant qu’un seul relevé existe.')
-     +tuile(IC.hote,ok&&FL.length?fmt(Object.keys(hotes).length):'—','Hôtes distincts','sources et destinations','Adresses distinctes vues comme source ou comme destination dans les flux affichés.')
-     +tuile(IC.prot,ok&&FL.length?fmt(Object.keys(prots).length):'—','Protocoles distincts','niveau applicatif (L7)','Protocoles applicatifs distincts reconnus par le moteur dans les flux affichés.')
-     +tuile(IC.risq,ok&&mesure?fmt(risq):'—','Flux à risque',ok&&mesure?'score ≥ 40':(ok&&FL.length?'risque non mesuré par la source':''),'Flux dont le score de risque du moteur atteint 40 ou plus. Vide si la source ne fournit pas de score.');
+      tuile(IC.flux,ok?fmt(actifs):'—',T("c.flux","Flux actifs"),T("f.t.flux.s","flux remontés par le moteur"),T("f.t.flux.aide","Nombre de flux actuellement suivis par le moteur (somme des flux regroupés quand le moteur les agrège)."))
+     +tuile(IC.deb,deb==null?'—':oct(deb)+'/s',T("f.t.debit","Débit"),T("f.t.debit.s","interface, entre deux relevés"),T("f.t.debit.aide","Variation des compteurs de l’interface surveillée (reçus + émis) entre deux relevés. Vide tant qu’un seul relevé existe."))
+     +tuile(IC.hote,ok&&FL.length?fmt(Object.keys(hotes).length):'—',T("f.t.hotes","Hôtes distincts"),T("f.t.hotes.s","sources et destinations"),T("f.t.hotes.aide","Adresses distinctes vues comme source ou comme destination dans les flux affichés."))
+     +tuile(IC.prot,ok&&FL.length?fmt(Object.keys(prots).length):'—',T("f.t.prot","Protocoles distincts"),T("f.t.prot.s","niveau applicatif (L7)"),T("f.t.prot.aide","Protocoles applicatifs distincts reconnus par le moteur dans les flux affichés."))
+     +tuile(IC.risq,ok&&mesure?fmt(risq):'—',T("f.t.risq","Flux à risque"),ok&&mesure?T("f.t.risq.s","score ≥ 40"):(ok&&FL.length?T("f.t.risq.nm","risque non mesuré par la source"):''),T("f.t.risq.aide","Flux dont le score de risque du moteur atteint 40 ou plus. Vide si la source ne fournit pas de score."));
     // filtre protocole : conserve le choix
     var cur=el('fprot').value,ps=Object.keys(prots).sort();
-    el('fprot').innerHTML='<option value="">Tous les protocoles</option>'+ps.map(function(p){return '<option'+(p===cur?' selected':'')+' value="'+esc(p)+'">'+esc(p)+'</option>';}).join('');
+    el('fprot').innerHTML='<option value="">'+esc(T("tous_protocoles","Tous les protocoles"))+'</option>'+ps.map(function(p){return '<option'+(p===cur?' selected':'')+' value="'+esc(p)+'">'+esc(p)+'</option>';}).join('');
     tableau();
     var P=cumul('proto'),tot=P.reduce(function(t,p){return t+p[1];},0);
-    if(tot>0){var top=P.slice(0,6),rest=tot-top.reduce(function(t,p){return t+p[1];},0);if(rest>0)top.push(['autres',rest]);
+    if(tot>0){var top=P.slice(0,6),rest=tot-top.reduce(function(t,p){return t+p[1];},0);if(rest>0)top.push([T("autres","autres"),rest]);
       el('donut').innerHTML=donut(top,tot,String(P.length));
       el('leg').innerHTML=top.map(function(p,i){return '<div><i style="background:'+PAL[i%7]+'"></i><span title="'+esc(p[0])+'">'+esc(p[0])+'</span><b>'+(p[1]*100<tot?'< 1':Math.round(100*p[1]/tot))+' %</b></div>';}).join('');}
-    else{el('donut').innerHTML=donut([],0,'—');el('leg').innerHTML='<div class="vide">'+(ok?'Pas d’octets mesurés.':'Session requise.')+'</div>';}
+    else{el('donut').innerHTML=donut([],0,'—');el('leg').innerHTML='<div class="vide">'+(ok?T("pas_octets","Pas d’octets mesurés."):T("session_requise","Session requise."))+'</div>';}
     var A=cumul('app').slice(0,7);
-    el('apps').innerHTML=A.length?barres(A):'<div class="vide">'+(ok?'Aucune application reconnue.':'Session requise.')+'</div>';
+    el('apps').innerHTML=A.length?barres(A):'<div class="vide">'+(ok?T("f.aucune_app","Aucune application reconnue."):T("session_requise","Session requise."))+'</div>';
     var H={};FL.forEach(function(f){if(f.octets==null)return;[f.sip,f.dip].forEach(function(h){if(h)H[h]=(H[h]||0)+f.octets;});});
     var HL=Object.keys(H).map(function(k){return [k,H[k]];}).sort(function(x,y){return y[1]-x[1];}).slice(0,7);
-    el('hotes').innerHTML=HL.length?barres(HL,'#29b6f6'):'<div class="vide">'+(ok?'Pas d’octets mesurés.':'Session requise.')+'</div>';
+    el('hotes').innerHTML=HL.length?barres(HL,'#29b6f6'):'<div class="vide">'+(ok?T("pas_octets","Pas d’octets mesurés."):T("session_requise","Session requise."))+'</div>';
     hauteur();
   }
   var DEMO={demo:true,status:{daemon:{running:true,source:'nDPId → sbxdpi'}},
@@ -274,12 +279,12 @@
       {src_ip:'192.0.2.31',src_port:41555,dst_ip:'198.51.100.9',dst_port:123,protocol:'UDP',l7_protocol:'NTP',application:'NTP',bytes_sent:96,bytes_recv:96,duration_ms:80,risk_score:1},
       {src_ip:'192.0.2.45',src_port:39922,dst_ip:'203.0.113.200',dst_port:23,protocol:'TCP',l7_protocol:'Telnet',application:'Telnet',bytes_sent:4200,bytes_recv:9100,duration_ms:41000,risk_score:76}]},
     debit:1850000};
-  function heure(){el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  function heure(){el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxNdpidVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom+window.scrollY),onglet:'flux'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
   // Tri, recherche et filtres : côté client, sans rappeler l'API.
-  el('entetes').addEventListener('click',function(e){var th=e.target.closest('th');if(!th)return;var k=th.getAttribute('data-k'),T=el('grp').value?triG:tri;
-    if(T.k===k)T.dir=-T.dir;else{T.k=k;T.dir=/^(octets|duree|risque|n|part)$/.test(k)?-1:1;}tableau();});
+  el('entetes').addEventListener('click',function(e){var th=e.target.closest('th');if(!th)return;var k=th.getAttribute('data-k'),TR=el('grp').value?triG:tri;
+    if(TR.k===k)TR.dir=-TR.dir;else{TR.k=k;TR.dir=/^(octets|duree|risque|n|part)$/.test(k)?-1:1;}tableau();});
   function ouvreGroupe(e){var tr=e.target.closest('tr.grp');if(!tr)return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();creuse(el('grp').value,tr.getAttribute('data-g'));}
   el('flux').addEventListener('click',ouvreGroupe);el('flux').addEventListener('keydown',ouvreGroupe);
   ['rech','fprot','frisque','grp'].forEach(function(i){el(i).addEventListener(i==='rech'?'input':'change',tableau);});

@@ -29,7 +29,7 @@ def test_demo_et_embed():
 
 def test_aucune_ressource_externe():
     t = texte()
-    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src\s*=", t, re.I)
+    assert not re.search(r"<script(?![^>]*(?:dernier-releve|i18n)\.js)[^>]+src\s*=", t, re.I)
     assert not re.search(r"<link[^>]+href\s*=\s*[\"']https?:", t, re.I)
     assert "min-height:100vh" not in t
 
