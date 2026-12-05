@@ -1,3 +1,9 @@
+secubox-premier-pas (0.9.23-1~trixie1) trixie; urgency=medium
+
+  * Bêta 3 : Premier Pas en anglais (en-US), langue choisie au premier écran appliquée tout de suite ; français inchangé (ref #4333).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 08:10:04 +0100
+
 secubox-premier-pas (0.9.22-1~trixie1) trixie; urgency=medium
 
   * Écriture durable (ref #4315) : secubox.conf, profil du premier pas et drop-in de mise à jour

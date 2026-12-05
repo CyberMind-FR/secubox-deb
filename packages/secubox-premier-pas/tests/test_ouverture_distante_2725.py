@@ -267,6 +267,8 @@ def ouvre_page(navigateur, box, stockage=None, taille=None):
                             content=corps)
             appels.append((r.request.method, chemin, r.request.headers.get("x-premier-pas"), rep.status_code))
             r.fulfill(status=rep.status_code, content_type="application/json", body=rep.text)
+        elif "/shared/" in url or "/i18n/" in url:
+            r.fulfill(status=404, body="")        # #4333 : sans le mécanisme de traduction, la page reste en français
         else:
             r.fulfill(status=200, content_type="text/html", body=HTML)
     p.route("http://sbx.test/**", servir)

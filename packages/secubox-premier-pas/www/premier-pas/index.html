@@ -12,7 +12,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox Premier Pas</title>
+<title data-i18n="titre">SecuBox Premier Pas</title>
+<script src="/shared/i18n.js"></script>
 <style>
 :root{
   --bg:#0a0d14; --surf:#121826; --surf2:#19203a; --line:#263150; --text:#e8e6d9; --muted:#8e96ab;
@@ -68,14 +69,15 @@ footer.pied{font-size:.72em;color:var(--muted)}
 <body>
 <div class="cadre">
   <header><span class="marque">SecuBox · Premier Pas</span><span class="pas" id="pas">…</span></header>
-  <nav class="rail" id="rail" aria-label="Étapes"></nav>
-  <main id="ecran" aria-live="polite"><p class="aide">Chargement…</p></main>
+  <nav class="rail" id="rail" aria-label="Étapes" data-i18n-attr="aria-label:rail"></nav>
+  <main id="ecran" aria-live="polite"><p class="aide" data-i18n="chargement">Chargement…</p></main>
   <footer class="pied" id="adresses" hidden></footer>
-  <footer class="pied" id="pied" hidden>Préparer cette box depuis une autre SecuBox : code <span class="code" id="code"></span></footer>
+  <footer class="pied" id="pied" hidden><span data-i18n="pied.code">Préparer cette box depuis une autre SecuBox : code</span> <span class="code" id="code"></span></footer>
 </div>
 
 <script>
 "use strict";
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
 const API = "/api/v1/premier-pas";
 const $ = s => document.querySelector(s);
 let SUIVI_ADRESSES = null;
@@ -84,8 +86,12 @@ function rendAdresses(a) {
   const cibles = [...((a && a.ips) || []), ...((a && a.noms) || [])];
   const z = $("#adresses");
   z.hidden = !cibles.length;
-  z.innerHTML = "Configurer depuis un autre appareil : " + cibles.map(c => `<a href="https://${esc(c)}/premier-pas/">https://${esc(c)}/premier-pas/</a>`).join(" · ");
+  z.innerHTML = T("adresses.autre", "Configurer depuis un autre appareil :") + " " + cibles.map(c => `<a href="https://${esc(c)}/premier-pas/">https://${esc(c)}/premier-pas/</a>`).join(" · ");
 }
+// Langues proposées au premier écran (#4333) : le choix vaut aussi pour cette page, tout de suite.
+const LANGUES_UI = [["fr-FR", "Français"], ["en-US", "English (US)"], ["en-GB", "English (UK)"]];
+const langueUi = () => (window.sbxI18n ? window.sbxI18n.langue() : "fr-FR");
+const libelle = e => T("etape." + e.id, e.libelle);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 // LE JETON DE DÉMARRAGE arrive dans le fragment (le lanceur du kiosque le
@@ -108,7 +114,7 @@ async function api(chemin, opts = {}) {
   if (!r.ok) {
     // Session distante expirée en cours de route (15 min sans action) : on repart de zéro plutôt que de laisser un « 403 » sans issue (#2725).
     if (r.status === 403 && JETON && DISTANT && (chemin.startsWith("/etape/") || chemin === "/appliquer")) { try { sessionStorage.removeItem("premier-pas.jeton"); sessionStorage.removeItem("premier-pas.distant"); } catch (_) {} location.reload(); }
-    const e = new Error(j.detail || ("Erreur " + r.status));
+    const e = new Error(j.detail || T("erreur.http", "Erreur {code}", {code: r.status}));
     e.statut = r.status;
     throw e;
   }
@@ -126,28 +132,28 @@ const PAGES = {
   bienvenue: {
     aide: "Une box SecuBox neuve. En quelques minutes, elle aura un nom, un administrateur, ses services et sa place dans votre maillage.",
     corps: () => `<div class="champs">
-      <label>Langue<select id="c-langue"><option value="fr">Français</option><option value="en">English</option></select></label>
-      <label>Clavier<select id="c-clavier"><option value="fr">fr — azerty</option><option value="us">us — qwerty</option></select></label></div>`,
-    valeurs: () => ({langue: $("#c-langue").value, clavier: $("#c-clavier").value}),
+      <label>${T("bienvenue.langue", "Langue")}<select id="c-langue">${LANGUES_UI.map(([v, n]) => `<option value="${v}"${v === langueUi() ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label>${T("bienvenue.clavier", "Clavier")}<select id="c-clavier"><option value="fr">fr — azerty</option><option value="us">us — qwerty</option></select></label></div>`,
+    valeurs: () => ({langue: $("#c-langue").value.slice(0, 2), clavier: $("#c-clavier").value}),
   },
   nom: {
     aide: "Le nom sous lequel vos appareils et les autres box la verront : lettres minuscules, chiffres et tirets.",
-    corps: p => `<label>Nom de la box<input id="c-nom" autocomplete="off" spellcheck="false" maxlength="63" value="${esc((p.box||{}).nom || (CHOIX.nom !== "secubox-live" ? CHOIX.nom : ""))}" placeholder="gk3"></label>`,
+    corps: p => `<label>${T("nom.champ", "Nom de la box")}<input id="c-nom" autocomplete="off" spellcheck="false" maxlength="63" value="${esc((p.box||{}).nom || (CHOIX.nom !== "secubox-live" ? CHOIX.nom : ""))}" placeholder="gk3"></label>`,
     valeurs: () => ({nom: $("#c-nom").value}),
   },
   horloge: {
     aide: "L'heure juste d'abord : les codes à usage unique de l'étape suivante en dépendent.",
-    corps: p => `<label>Fuseau horaire<input id="c-fuseau" list="l-fuseaux" autocomplete="off" spellcheck="false" value="${esc((p.box||{}).fuseau || CHOIX.fuseau)}"></label>
+    corps: p => `<label>${T("horloge.champ", "Fuseau horaire")}<input id="c-fuseau" list="l-fuseaux" autocomplete="off" spellcheck="false" value="${esc((p.box||{}).fuseau || CHOIX.fuseau)}"></label>
       <datalist id="l-fuseaux">${(CHOIX.fuseaux || []).map(z => `<option value="${esc(z)}">`).join("")}</datalist>
-      <p class="note">Tapez une ville (« Paris », « Montreal »…) pour la trouver dans la liste. La box se synchronisera sur les serveurs de temps publics.</p>`,
+      <p class="note">${T("horloge.note", "Tapez une ville (« Paris », « Montreal »…) pour la trouver dans la liste. La box se synchronisera sur les serveurs de temps publics.")}</p>`,
     valeurs: () => ({fuseau: $("#c-fuseau").value, ntp: true}),
   },
   admin: {
     aide: "Votre compte d'administration (identifiant « admin »). Au moins 12 caractères : une phrase se retient mieux qu'un mot. À la première connexion, la box vous fera scanner un QR avec votre application d'authentification.",
-    corps: p => `${(p.admin||{}).mot_de_passe === "défini" ? '<p class="note">Un mot de passe est déjà choisi. Vous pouvez le remplacer.</p>' : ''}
-      ${(p.admin||{}).mot_de_passe === "plus_tard" ? '<p class="note">Vous avez choisi « Plus tard » : le mot de passe par défaut reste actif.</p>' : ''}
-      <div class="champs"><label>Mot de passe<input id="c-mdp" type="password" autocomplete="new-password"></label>
-      <label>Encore une fois<input id="c-mdp2" type="password" autocomplete="new-password"></label></div>`,
+    corps: p => `${(p.admin||{}).mot_de_passe === "défini" ? `<p class="note">${T("admin.deja", "Un mot de passe est déjà choisi. Vous pouvez le remplacer.")}</p>` : ''}
+      ${(p.admin||{}).mot_de_passe === "plus_tard" ? `<p class="note">${T("admin.plus_tard_choisi", "Vous avez choisi « Plus tard » : le mot de passe par défaut reste actif.")}</p>` : ''}
+      <div class="champs"><label>${T("admin.mdp", "Mot de passe")}<input id="c-mdp" type="password" autocomplete="new-password"></label>
+      <label>${T("admin.mdp2", "Encore une fois")}<input id="c-mdp2" type="password" autocomplete="new-password"></label></div>`,
     valeurs: () => ({mot_de_passe: $("#c-mdp").value, confirmation: $("#c-mdp2").value}),
     passable: p => (p.admin||{}).mot_de_passe === "défini" && !$("#c-mdp").value,
     // « Plus tard » (#3401) : le mot de passe par défaut reste ; la box l'encadre tant qu'il est actif.
@@ -157,13 +163,13 @@ const PAGES = {
     aide: "Comment la box se branche, et sous quel nom on la joint. Sans domaine, elle reste joignable sur le réseau local seulement.",
     opts: [["routeur","Routeur","la box est la passerelle"],["pont","Pont","derrière votre box internet"],["lan","LAN seul","pas de domaine public"]],
     cle: "mode", section: "reseau",
-    extra: p => `<label id="l-domaine">Domaine<input id="c-domaine" spellcheck="false" value="${esc((p.reseau||{}).domaine || domainePropose((p.box||{}).nom))}" placeholder="gk3.secubox.in"></label>`,
+    extra: p => `<label id="l-domaine">${T("reseau.domaine", "Domaine")}<input id="c-domaine" spellcheck="false" value="${esc((p.reseau||{}).domaine || domainePropose((p.box||{}).nom))}" placeholder="gk3.secubox.in"></label>`,
     valeurs: () => ({mode: brouillon.mode, domaine: brouillon.mode === "lan" ? "" : $("#c-domaine").value}),
   },
   services: {
     aide: "Ce que la box fera. Vous pourrez ajouter ou retirer des services plus tard, depuis l'administration.",
     // #4316 : ordre et groupes rendus par l'API ; « Garder » n'y figure que sur une box déjà configurée.
-    options: () => CHOIX.profils.map(p => [p.id, p.libelle, p.modules == null ? "ce que la box a déjà" : p.modules + " modules", p.groupe]),
+    options: () => CHOIX.profils.map(p => [p.id, T("profil." + p.id, p.libelle), p.modules == null ? T("services.actuel", "ce que la box a déjà") : T("services.modules", "{n} modules", {n: p.modules}), p.groupe]),
     defaut: () => CHOIX.profil_propose,
     cle: "profil", section: "services",
     valeurs: () => ({profil: brouillon.profil}),
@@ -172,9 +178,9 @@ const PAGES = {
     aide: "Rejoindre vos autres box (identités, Flotte, journal partagés), ou être la première.",
     opts: [["automesh","Automatique","avec le code reçu à la préparation de la box"],["rejoindre","Rejoindre une box","avec son invitation"],["premiere","Première box","elle deviendra maîtresse"],["plus_tard","Plus tard",""]],
     cle: "mode", section: "maillage",
-    extra: p => `<div class="champs" id="l-rejoindre"><label>Adresse de la box maîtresse<input id="c-ip" inputmode="decimal" value="${esc((p.maillage||{}).rejoindre || "")}" placeholder="192.168.1.200"></label>
-      <label>Jeton d'invitation<input id="c-jeton" spellcheck="false" autocomplete="off" placeholder="sbx-mesh-invite sur la box maîtresse"></label></div>
-      <label id="l-aide"><input type="checkbox" id="c-aide"${(p.maillage||{}).aide === "demander" ? " checked" : ""}> Demander de l'aide pour cette première installation <small>(le maître la voit ; vous gardez le dernier mot)</small></label>`,
+    extra: p => `<div class="champs" id="l-rejoindre"><label>${T("maillage.adresse", "Adresse de la box maîtresse")}<input id="c-ip" inputmode="decimal" value="${esc((p.maillage||{}).rejoindre || "")}" placeholder="192.168.1.200"></label>
+      <label>${T("maillage.jeton", "Jeton d'invitation")}<input id="c-jeton" spellcheck="false" autocomplete="off" placeholder="${T("maillage.jeton_aide", "sbx-mesh-invite sur la box maîtresse")}"></label></div>
+      <label id="l-aide"><input type="checkbox" id="c-aide"${(p.maillage||{}).aide === "demander" ? " checked" : ""}> ${T("maillage.demander_aide", "Demander de l'aide pour cette première installation")} <small>${T("maillage.demander_aide_note", "(le maître la voit ; vous gardez le dernier mot)")}</small></label>`,
     valeurs: () => brouillon.mode === "rejoindre" ? {mode: "rejoindre", rejoindre: $("#c-ip").value, jeton: $("#c-jeton").value}
                  : brouillon.mode === "automesh" ? {mode: "automesh", aide: $("#c-aide").checked ? "demander" : "non"} : {mode: brouillon.mode},
   },
@@ -182,7 +188,7 @@ const PAGES = {
     aide: "La box reçoit les correctifs de apt.secubox.in, vérifiés par la clé du dépôt.",
     opts: [["oui","Automatiques","chaque nuit"],["non","Sur validation","je choisis quand"]],
     cle: "auto", section: "apt", code: v => v === true ? "oui" : v === false ? "non" : v,
-    extra: p => `<label id="l-heure">Heure<input id="c-heure" value="${esc((p.apt||{}).heure || "03:00")}" inputmode="numeric" maxlength="5"></label>`,
+    extra: p => `<label id="l-heure">${T("majs.heure", "Heure")}<input id="c-heure" value="${esc((p.apt||{}).heure || "03:00")}" inputmode="numeric" maxlength="5"></label>`,
     valeurs: () => ({auto: brouillon.auto === "oui", heure: $("#c-heure").value}),
   },
 };
@@ -191,7 +197,7 @@ function optionsDe(pg) { return pg.opts || (pg.options ? pg.options() : null); }
 
 function rendRail() {
   $("#rail").innerHTML = ETAT.etapes.map((e, i) =>
-    `<span class="${i === cur ? "cur" : ""} ${e.statut === "pret" && e.id !== "appliquer" ? "pret" : ""} ${e.statut === "erreur" ? "erreur" : ""}">${esc(e.libelle)}</span>`).join("");
+    `<span class="${i === cur ? "cur" : ""} ${e.statut === "pret" && e.id !== "appliquer" ? "pret" : ""} ${e.statut === "erreur" ? "erreur" : ""}">${esc(libelle(e))}</span>`).join("");
   $("#pas").textContent = `${cur + 1} / ${ETAT.etapes.length}`;
 }
 
@@ -199,22 +205,22 @@ function rendEtape() {
   const e = ETAT.etapes[cur], p = ETAT.profil, pg = PAGES[e.id];
   rendRail();
   if (e.id === "appliquer") return rendRecap();
-  let h = `<h1>${esc(e.libelle)}</h1><p class="aide">${esc(pg.aide)}</p>`;
+  let h = `<h1>${esc(libelle(e))}</h1><p class="aide">${esc(T(e.id + ".aide", pg.aide))}</p>`;
   const opts = optionsDe(pg);
   if (opts) {
     const actuel = pg.code ? pg.code((p[pg.section] || {})[pg.cle]) : (p[pg.section] || {})[pg.cle];
     const offert = v => opts.some(o => o[0] === v);
     if (brouillon[pg.cle] === undefined) brouillon[pg.cle] = offert(actuel) ? actuel : (pg.defaut && offert(pg.defaut()) ? pg.defaut() : opts[0][0]);
     const groupes = CHOIX.groupes || {};
-    h += `<div class="options" role="group">${opts.map((o, i) => `${o[3] && i && o[3] !== opts[i - 1][3] ? `<p class="groupe">${esc(groupes[o[3]] || "")}</p>` : ""}<button type="button" class="opt" data-v="${esc(o[0])}" aria-pressed="${brouillon[pg.cle] === o[0]}">${esc(o[1])}${o[2] ? `<small>${esc(o[2])}</small>` : ""}</button>`).join("")}</div>`;
+    h += `<div class="options" role="group">${opts.map((o, i) => `${o[3] && i && o[3] !== opts[i - 1][3] ? `<p class="groupe">${esc(T("groupe." + o[3], groupes[o[3]] || ""))}</p>` : ""}<button type="button" class="opt" data-v="${esc(o[0])}" aria-pressed="${brouillon[pg.cle] === o[0]}">${esc(pg.opts ? T(e.id + ".opt." + o[0], o[1]) : o[1])}${o[2] ? `<small>${esc(pg.opts ? T(e.id + ".opt." + o[0] + ".note", o[2]) : o[2])}</small>` : ""}</button>`).join("")}</div>`;
   }
   if (pg.corps) h += pg.corps(p);
   if (pg.extra) h += pg.extra(p);
   h += `<p class="erreur" id="err">${esc(e.motif || "")}</p>
-    <div class="nav"><button type="button" class="b" id="prec" ${cur ? "" : "disabled"}>Retour</button>
-    ${pg.plus_tard ? `<button type="button" class="b" id="plustard">Plus tard</button>` : ""}
-    <button type="button" class="b prim" id="suiv">Continuer</button></div>
-    ${pg.plus_tard ? `<p class="note" id="plustard-note">« Plus tard » garde le mot de passe par défaut « secubox ». Tant qu'il est actif : le changement vous sera redemandé à chaque connexion (avec à nouveau « Plus tard »), connexion depuis le réseau local ou le maillage seulement, SSH par mot de passe refusé, aucune exposition sur Internet, et un bandeau rouge vous le rappelle. Vous le changerez depuis l'administration (Utilisateurs).</p>` : ""}`;
+    <div class="nav"><button type="button" class="b" id="prec" ${cur ? "" : "disabled"}>${T("bouton.retour", "Retour")}</button>
+    ${pg.plus_tard ? `<button type="button" class="b" id="plustard">${T("bouton.plus_tard", "Plus tard")}</button>` : ""}
+    <button type="button" class="b prim" id="suiv">${T("bouton.continuer", "Continuer")}</button></div>
+    ${pg.plus_tard ? `<p class="note" id="plustard-note">${T("admin.plus_tard_note", "« Plus tard » garde le mot de passe par défaut « secubox ». Tant qu'il est actif : le changement vous sera redemandé à chaque connexion (avec à nouveau « Plus tard »), connexion depuis le réseau local ou le maillage seulement, SSH par mot de passe refusé, aucune exposition sur Internet, et un bandeau rouge vous le rappelle. Vous le changerez depuis l'administration (Utilisateurs).")}</p>` : ""}`;
   $("#ecran").innerHTML = h;
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
     brouillon[pg.cle] = b.dataset.v;
@@ -222,6 +228,8 @@ function rendEtape() {
     visibilite(e.id);
   });
   visibilite(e.id);
+  const sl = $("#c-langue");
+  if (sl && window.sbxI18n) sl.onchange = () => window.sbxI18n.choisir(sl.value).then(rendEtape);
   $("#prec").onclick = () => { cur--; brouillon = {}; rendEtape(); };
   $("#suiv").onclick = () => enregistre(e.id, pg);
   if (pg.plus_tard) $("#plustard").onclick = () => enregistre(e.id, Object.assign({}, pg, {passable: null, valeurs: () => ({plus_tard: true})}));
@@ -251,17 +259,17 @@ async function enregistre(id, pg) {
 function rendRecap() {
   const p = ETAT.profil, b = p.box || {}, r = p.reseau || {}, m = p.maillage || {}, a = p.apt || {};
   const manque = ETAT.etapes.filter(e => e.statut !== "pret" && e.id !== "appliquer");
-  $("#ecran").innerHTML = `<h1>Appliquer</h1>
-    <p class="aide">${manque.length ? "Il reste à compléter : " + manque.map(e => esc(e.libelle)).join(", ") + "." : "Tout est prêt. La box applique, redémarre ses services et ouvre le Hall."}</p>
-    <dl class="recap"><dt>Nom</dt><dd>${esc(b.nom || "—")}</dd><dt>Fuseau</dt><dd>${esc(b.fuseau || "—")}</dd>
-    <dt>Administrateur</dt><dd>${(p.admin||{}).mot_de_passe === "défini" ? "mot de passe choisi · TOTP à la 1re connexion" : (p.admin||{}).mot_de_passe === "plus_tard" ? "mot de passe par défaut gardé (plus tard) · accès encadré tant qu'il est actif" : "—"}</dd>
-    <dt>Réseau</dt><dd>${esc(r.mode || "—")}${r.domaine ? " · " + esc(r.domaine) : ""}</dd>
-    <dt>Services</dt><dd>${esc((p.services||{}).profil || "—")}</dd>
-    <dt>Maillage</dt><dd>${esc(m.mode === "rejoindre" ? "rejoindre " + m.rejoindre : (m.mode || "—"))}</dd>
-    <dt>Mises à jour</dt><dd>${a.auto === true ? "automatiques · " + esc(a.heure || "03:00") : a.auto === false ? "sur validation" : "—"}</dd></dl>
+  $("#ecran").innerHTML = `<h1>${T("recap.titre", "Appliquer")}</h1>
+    <p class="aide">${manque.length ? T("recap.manque", "Il reste à compléter : {liste}.", {liste: manque.map(e => esc(libelle(e))).join(", ")}) : T("recap.pret", "Tout est prêt. La box applique, redémarre ses services et ouvre le Hall.")}</p>
+    <dl class="recap"><dt>${T("recap.nom", "Nom")}</dt><dd>${esc(b.nom || "—")}</dd><dt>${T("recap.fuseau", "Fuseau")}</dt><dd>${esc(b.fuseau || "—")}</dd>
+    <dt>${T("recap.admin", "Administrateur")}</dt><dd>${(p.admin||{}).mot_de_passe === "défini" ? T("recap.admin.defini", "mot de passe choisi · TOTP à la 1re connexion") : (p.admin||{}).mot_de_passe === "plus_tard" ? T("recap.admin.plus_tard", "mot de passe par défaut gardé (plus tard) · accès encadré tant qu'il est actif") : "—"}</dd>
+    <dt>${T("recap.reseau", "Réseau")}</dt><dd>${esc(r.mode ? T("reseau.opt." + r.mode, r.mode) : "—")}${r.domaine ? " · " + esc(r.domaine) : ""}</dd>
+    <dt>${T("recap.services", "Services")}</dt><dd>${esc((p.services||{}).profil || "—")}</dd>
+    <dt>${T("recap.maillage", "Maillage")}</dt><dd>${esc(m.mode === "rejoindre" ? T("recap.maillage.rejoindre", "rejoindre {ip}", {ip: m.rejoindre}) : (m.mode ? T("maillage.opt." + m.mode, m.mode) : "—"))}</dd>
+    <dt>${T("recap.majs", "Mises à jour")}</dt><dd>${a.auto === true ? T("recap.majs.auto", "automatiques · {heure}", {heure: esc(a.heure || "03:00")}) : a.auto === false ? T("recap.majs.validation", "sur validation") : "—"}</dd></dl>
     <p class="erreur" id="err"></p>
-    <div class="nav"><button type="button" class="b" id="prec">Retour</button>
-    <button type="button" class="b prim" id="go" ${manque.length ? "disabled" : ""}>Appliquer</button></div>`;
+    <div class="nav"><button type="button" class="b" id="prec">${T("bouton.retour", "Retour")}</button>
+    <button type="button" class="b prim" id="go" ${manque.length ? "disabled" : ""}>${T("recap.titre", "Appliquer")}</button></div>`;
   $("#prec").onclick = () => { cur--; rendEtape(); };
   $("#go").onclick = async () => {
     $("#go").disabled = true;
@@ -272,7 +280,7 @@ function rendRecap() {
 
 function banniereForcee(p) {
   return p && p.mode === "forcer"
-    ? `<p class="alerte"><b>Configuration imposée à distance</b> par ${esc(p.par)}. La box applique le profil préparé par cette box maîtresse.</p>`
+    ? `<p class="alerte">${T("force.texte", "<b>Configuration imposée à distance</b> par {par}. La box applique le profil préparé par cette box maîtresse.", {par: esc(p.par)})}</p>`
     : "";
 }
 
@@ -282,10 +290,10 @@ function rendProposition(p) {
   $("#rail").innerHTML = "";
   rendRecap();
   $("#ecran").insertAdjacentHTML("afterbegin",
-    `<p class="propose"><b>Proposition de ${esc(p.par)}</b> : cette box maîtresse a préparé la configuration ci-dessous. Vérifiez-la, puis acceptez ou refusez.</p>`);
-  $("#prec").textContent = "Refuser";
+    `<p class="propose">${T("proposition.texte", "<b>Proposition de {par}</b> : cette box maîtresse a préparé la configuration ci-dessous. Vérifiez-la, puis acceptez ou refusez.", {par: esc(p.par)})}</p>`);
+  $("#prec").textContent = T("bouton.refuser", "Refuser");
   $("#prec").disabled = false;
-  $("#go").textContent = "Accepter et appliquer";
+  $("#go").textContent = T("bouton.accepter", "Accepter et appliquer");
   $("#prec").onclick = async () => {
     try { await api("/proposition/refuser", {method: "POST"}); ETAT = await api("/etat"); cur = 0; rendEtape(); }
     catch (err) { $("#err").textContent = err.message; }
@@ -320,8 +328,8 @@ function blocAcces(a, perdue) {
   if (!liens.length) return "";
   const l = liens.map(u => `<a href="${esc(u)}">${esc(u)}</a>`).join("<br>");
   return perdue
-    ? `<p class="aide">La box ne répond plus à cette adresse : elle en a sans doute changé (mode routeur). Rouvrez-la par :<br>${l}</p><p class="note">L'adresse IP exacte est aussi affichée sur l'écran de la box.</p>`
-    : `<p class="note">Adresse de la box depuis un autre appareil :<br>${l}</p>`;
+    ? `<p class="aide">${T("acces.perdue", "La box ne répond plus à cette adresse : elle en a sans doute changé (mode routeur). Rouvrez-la par :")}<br>${l}</p><p class="note">${T("acces.ecran", "L'adresse IP exacte est aussi affichée sur l'écran de la box.")}</p>`
+    : `<p class="note">${T("acces.autre", "Adresse de la box depuis un autre appareil :")}<br>${l}</p>`;
 }
 
 async function suivi() {
@@ -329,8 +337,8 @@ async function suivi() {
   clearInterval(SUIVI_ADRESSES); $("#adresses").hidden = true;   // le bloc d'accès prend le relais
   $("#pied").hidden = true;          // le code ne sert plus une fois l'application lancée
   const prop = (ETAT && ETAT.proposition) || {};
-  $("#ecran").innerHTML = `${banniereForcee(prop)}<h1>La box se configure</h1><p class="aide" id="act">Démarrage…</p>
-    <div class="barre" aria-hidden="true"><i id="bar"></i></div><p class="note">Ne l'éteignez pas. Cela peut prendre plusieurs minutes (services à installer).</p>
+  $("#ecran").innerHTML = `${banniereForcee(prop)}<h1>${T("suivi.titre", "La box se configure")}</h1><p class="aide" id="act">${T("suivi.demarrage", "Démarrage…")}</p>
+    <div class="barre" aria-hidden="true"><i id="bar"></i></div><p class="note">${T("suivi.note", "Ne l'éteignez pas. Cela peut prendre plusieurs minutes (services à installer).")}</p>
     <div id="acces">${blocAcces(ETAT && ETAT.acces)}</div>`;
   let ratees = 0;
   const tour = async () => {
@@ -344,9 +352,9 @@ async function suivi() {
     const m = e.moteur || {};
     if (e.fait) return fini();
     if (m.phase === "echec") {
-      $("#ecran").innerHTML = `<h1>Arrêt à l'étape « ${esc(m.etape)} »</h1><p class="aide">${esc(m.erreur || "")}</p>
-        <p class="note">Rien après cette étape n'a été touché. Corrigez puis relancez.</p>
-        <div class="nav"><span></span><button type="button" class="b prim" id="rep">Revenir à cette étape</button></div>`;
+      $("#ecran").innerHTML = `<h1>${T("echec.titre", "Arrêt à l'étape « {etape} »", {etape: esc(m.etape)})}</h1><p class="aide">${esc(m.erreur || "")}</p>
+        <p class="note">${T("echec.note", "Rien après cette étape n'a été touché. Corrigez puis relancez.")}</p>
+        <div class="nav"><span></span><button type="button" class="b prim" id="rep">${T("echec.revenir", "Revenir à cette étape")}</button></div>`;
       ETAT = e; $("#rep").onclick = () => { cur = Math.max(0, ETAT.etapes.findIndex(x => x.id === m.etape)); rendEtape(); };
       return;
     }
@@ -360,17 +368,18 @@ function fini() {
   SUIVI = true;
   clearInterval(SUIVI_ADRESSES); $("#adresses").hidden = true;
   $("#rail").innerHTML = ""; $("#pas").textContent = ""; $("#pied").hidden = true;
-  $("#ecran").innerHTML = `<h1>Votre box est prête</h1>
-    <p class="aide">Connectez-vous avec le compte « admin » et votre mot de passe. La box vous fera ensuite scanner le QR de votre application d'authentification.</p>
+  $("#ecran").innerHTML = `<h1>${T("fini.titre", "Votre box est prête")}</h1>
+    <p class="aide">${T("fini.texte", "Connectez-vous avec le compte « admin » et votre mot de passe. La box vous fera ensuite scanner le QR de votre application d'authentification.")}</p>
     ${blocAcces(ACCES)}
-    <div class="nav"><span></span><button type="button" class="b prim" id="hall">Ouvrir l'administration</button></div>`;
+    <div class="nav"><span></span><button type="button" class="b prim" id="hall">${T("fini.ouvrir", "Ouvrir l'administration")}</button></div>`;
   try { sessionStorage.removeItem("premier-pas.jeton"); } catch (_) {}
   $("#hall").onclick = () => { location.href = "/"; };
 }
 
 (async function demarre() {
+  if (window.sbxI18n) await window.sbxI18n.charger("premier-pas");
   try { [ETAT, CHOIX] = await Promise.all([api("/etat"), api("/choix")]); }
-  catch (err) { $("#ecran").innerHTML = `<h1>Assistant indisponible</h1><p class="aide">${esc(err.message)}</p>`; return; }
+  catch (err) { $("#ecran").innerHTML = `<h1>${T("indisponible", "Assistant indisponible")}</h1><p class="aide">${esc(err.message)}</p>`; return; }
   if (ETAT.fait) return fini();
   if (!JETON) {
     // Ni écran ni jeton : on demande une session au réseau local de la box (#2725). Une box sans écran se configure ainsi, depuis ce navigateur.
@@ -380,9 +389,9 @@ function fini() {
       try { sessionStorage.setItem("premier-pas.jeton", JETON); sessionStorage.setItem("premier-pas.distant", "1"); } catch (_) {}
     } catch (err) {
       const occupe = err.statut === 423, close = err.statut === 403 && /fenêtre/i.test(err.message);   // « pas du réseau local » est un autre 403 : l'astuce du redémarrage n'y vaut pas
-      $("#ecran").innerHTML = `<h1>${occupe ? "Un autre poste configure cette box" : "Premier démarrage"}</h1><p class="aide">${esc(err.message)}</p>`
-        + (occupe ? `<p><button type="button" class="b prim" id="reessayer">Réessayer</button></p>` : "")
-        + (close ? `<p class="aide">Une box sans écran se configure dans les 15 minutes qui suivent son démarrage : éteignez-la puis rallumez-la, et rouvrez cette page.</p>` : "");
+      $("#ecran").innerHTML = `<h1>${occupe ? T("session.occupe", "Un autre poste configure cette box") : T("session.premier", "Premier démarrage")}</h1><p class="aide">${esc(err.message)}</p>`
+        + (occupe ? `<p><button type="button" class="b prim" id="reessayer">${T("bouton.reessayer", "Réessayer")}</button></p>` : "")
+        + (close ? `<p class="aide">${T("session.fenetre", "Une box sans écran se configure dans les 15 minutes qui suivent son démarrage : éteignez-la puis rallumez-la, et rouvrez cette page.")}</p>` : "");
       const b = $("#reessayer"); if (b) b.onclick = () => location.reload();
       return;
     }
