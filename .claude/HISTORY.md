@@ -9,6 +9,29 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-05 — Bêta 3 i18n (6 langues), MetaNews, console, WAF : journée (ref #4332)
+
+- **i18n bêta 3** (épopée #4332), fr-FR source + en-US, en-GB, de-DE, es-ES, it-IT : mécanisme partagé et Premier Pas
+  (#4333, PR #4334) ; barre latérale + sélecteur 6 langues (#4335, PR #4338, hub 1.13.19) ; langue mémorisée dans le
+  profil `GET|POST /api/v1/auth/langue`, require_session (#4337, PR #4341, auth 1.8.28, hub 1.13.20) ; lot A 28 modules
+  (#4336, PR #4339) ; lot B 39 modules (#4340, PR #4342) ; lot C 17 modules (#4343-#4345, PR #4348-#4350) ; lot D Hall,
+  cardlets, hub (#4359-#4361, PR #4364-#4366, webos 1.21.15, hub 1.13.21). Installés sur gk2, VALIDATION visuelle NON
+  TESTÉE. Incidents : lot C, une publication waf-ng concurrente a retiré du dépôt un paquet en cours d'installation (15
+  paquets non configurés, 5 services coupés 1 à 20 min, réparé par `dpkg --configure -a`) → règle : publier seulement
+  gk2 libre et installer aussitôt, charge < 15 ; lot D, regex nginx sans guillemets (`nginx -t` KO ~25 min, nginx resté
+  sur l'ancienne config) → corrigé #4367 + test.
+- **Hall** : flou du dernier relevé par cardlet seulement (#4328, PR #4329) ; cardlet Éphéméride refaite d'après la
+  maquette du propriétaire (#4356, PR #4358, webos 1.21.12).
+- **MetaNews** : session du domaine acceptée (#4330, PR #4331, 0.6.9) ; page vide = `/topics` triait 102 000 sujets
+  (499), fenêtre 7 jours indexée, 12,5 s → 1,1 s (#4351, PR #4352, 0.6.10, installé gk2).
+- **Console** : `secubox-console` relancé 23 055 fois (textual absent) → Depends python3-textual + StartLimit (#4346,
+  PR #4347, 1.2.4, installé gk2).
+- **WAF** : ombre « non mesuré » de la courbe (#4353, PR #4354) ; archive journalière sur le SSD
+  `/data/secubox/waf/historique/` + second graphique 1 an (#4355, PR #4357) ; 4 familles d'onglets, « Tromperie », aides
+  (#4362, PR #4363, waf-ng 1.76.6, installé gk2).
+- **Dépôt apt** : « Coffre scellé » = cache de l'agent expiré → `systemctl restart secubox-depot-deverrouille.service`.
+- Charge gk2 restée haute (15-30) : pression CPU ~80 %, 5,3 Go de swap ; tâches périodiques Python à espacer (non fait).
+
 ## 2026-12-05 — WAF vue : archive journalière longue durée sur le SSD et second graphique (ref #4355, PR #4357)
 
 - Retour du propriétaire : « grapher sur plus longue durée, en plus petit, en dessous, en second » et garder l'historique
