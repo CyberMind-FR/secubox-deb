@@ -94,11 +94,32 @@ func (s *Serveur) jwt(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if _, err := verifierJeton(tok, s.opt.JWTSecret); err != nil {
+			// Session du domaine de la box (#4330) : le cookie secubox_session, posé à la connexion sur
+			// .<box>.secubox.in, vaut le jeton ; pour une écriture, la requête doit venir de la même origine.
+			if c, e := r.Cookie("secubox_session"); e == nil && c.Value != "" && memeOrigine(r) {
+				if _, e2 := verifierJeton(c.Value, s.opt.JWTSecret); e2 == nil {
+					h(w, r)
+					return
+				}
+			}
 			ecrire(w, http.StatusUnauthorized, map[string]any{"ok": false, "erreur": "jwt"})
 			return
 		}
 		h(w, r)
 	}
+}
+
+// memeOrigine : GET/HEAD toujours ; une écriture exige Origin (ou, à défaut, Referer) de même hôte (#4330).
+func memeOrigine(r *http.Request) bool {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		return true
+	}
+	o := r.Header.Get("Origin")
+	if o == "" {
+		o = r.Header.Get("Referer")
+	}
+	u, err := url.Parse(o)
+	return err == nil && u.Host != "" && strings.EqualFold(u.Host, r.Host)
 }
 
 // ── lecture ──────────────────────────────────────────────────────────────────
