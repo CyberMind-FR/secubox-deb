@@ -9,7 +9,9 @@
  *  - Une page appelle `sbxI18n.charger('<module>')`, puis `T('clé', 'texte français', {var: valeur})`.
  *    Les éléments HTML statiques portent `data-i18n="clé"` (texte) ou `data-i18n-attr="title:clé;placeholder:clé2"`.
  *  - Catalogue : /<module>/i18n/<langue>.json, objet plat { "clé": "texte" } ; variables `{nom}`.
- *  - Langue : réglage `sbx_lang` du navigateur, sinon celle du navigateur, sinon fr-FR.
+ *  - Langue : celle du PROFIL de l'utilisateur connecté (GET /api/v1/auth/langue, #4337), qui met à jour le cache
+ *    `sbx_lang` ; hors connexion ou sans réponse sous 1,5 s : `sbx_lang`, sinon celle du navigateur, sinon fr-FR.
+ *    `choisir()` l'envoie au profil (POST), échec silencieux hors connexion.
  *  - Repli : en-GB → en-US → français ; de-DE, es-ES, it-IT → français. Clé absente : le texte français.
  *  - Jamais traduits : routes, clés JSON, unités, chemins, noms de paquets, clés de configuration.
  *  - Aucune dépendance, aucune requête hors de la box ; si ce fichier manque, la page reste en français.
@@ -19,7 +21,8 @@
     if (W.sbxI18n) return;
     var LANGUES = ['fr-FR', 'en-US', 'en-GB', 'de-DE', 'es-ES', 'it-IT'];
     var REPLI = { 'en-GB': ['en-US'] };   // de-DE, es-ES, it-IT : directement le français (#4335)
-    var cat = {}, langue = 'fr-FR', module = null;
+    var cat = {}, langue = 'fr-FR', module = null, profilP = null;
+    var URL_PROFIL = '/api/v1/auth/langue', DELAI_PROFIL = 1500;
 
     function normaliser(l) {
         l = String(l || '').replace('_', '-');
@@ -35,6 +38,43 @@
         var nav = (W.navigator && (W.navigator.languages || [W.navigator.language])) || [];
         for (var i = 0; i < nav.length; i++) { var n = normaliser(nav[i]); if (n) return n; }
         return 'fr-FR';
+    }
+    // ── Profil côté box (#4337) : la langue du compte connecté l'emporte sur le cache local, qu'elle met à jour.
+    function entetes(json) {
+        var h = { 'Accept': 'application/json' };
+        if (json) h['Content-Type'] = 'application/json';
+        try { var t = localStorage.getItem('sbx_token'); if (t) h.Authorization = 'Bearer ' + t; } catch (e) { /* sans jeton : cookie */ }
+        return h;
+    }
+    function borne(p) {
+        return Promise.race([p, new Promise(function (ok) { setTimeout(function () { ok(null); }, DELAI_PROFIL); })]);
+    }
+    function exacte(l) { return LANGUES.indexOf(l) >= 0 ? l : null; }
+    function profil() {
+        if (profilP) return profilP;
+        if (typeof fetch !== 'function') return (profilP = Promise.resolve(null));
+        profilP = borne(fetch(URL_PROFIL, { credentials: 'same-origin', cache: 'no-store', headers: entetes(false) })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                var l = d && exacte(d.langue);
+                if (!l) return null;
+                var avant = null;
+                try { avant = localStorage.getItem('sbx_lang'); } catch (e) { /* stockage indisponible */ }
+                if (avant !== l) {
+                    try { localStorage.setItem('sbx_lang', l); } catch (e) { /* cache non gardé */ }
+                    try { W.dispatchEvent(new CustomEvent('sbx-langue-profil', { detail: { langue: l, avant: avant } })); } catch (e) { /* navigateur ancien */ }
+                }
+                return l;
+            })
+            .catch(function () { return null; }));
+        return profilP;
+    }
+    function envoyer(l) {
+        if (typeof fetch !== 'function') return Promise.resolve(false);
+        return borne(fetch(URL_PROFIL, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                                         headers: entetes(true), body: JSON.stringify({ langue: l }) })
+            .then(function (r) { return !!(r && r.ok); })
+            .catch(function () { return false; }));
     }
     function remplir(texte, vars) {
         if (!vars) return texte;
@@ -78,10 +118,15 @@
     }
     function charger(mod, l) {
         module = mod;
-        langue = normaliser(l) || detecter();
+        var n = normaliser(l);
+        if (n) return chargerEn(n);
+        return profil().then(function (p) { return chargerEn(p || detecter()); });
+    }
+    function chargerEn(l) {
+        langue = l;
         cat = {};
         if (langue === 'fr-FR') { appliquer(); return Promise.resolve(langue); }
-        var chaine = (REPLI[langue] || []).slice().reverse().concat([langue]);   // le plus général d'abord, le plus précis gagne
+        var mod = module, chaine = (REPLI[langue] || []).slice().reverse().concat([langue]);   // le plus général d'abord, le plus précis gagne
         return Promise.all(chaine.map(function (x) { return lireCatalogue(mod, x); })).then(function (cs) {
             cs.forEach(function (c) { for (var k in c) if (Object.prototype.hasOwnProperty.call(c, k) && typeof c[k] === 'string') cat[k] = c[k]; });
             appliquer();
@@ -92,11 +137,13 @@
         var n = normaliser(l) || 'fr-FR';
         try { localStorage.setItem('sbx_lang', n); } catch (e) { /* réglage non gardé : il vaut pour cette page */ }
         try { W.dispatchEvent(new CustomEvent('sbx-langue', { detail: { langue: n } })); } catch (e) { /* navigateur ancien */ }
-        return module ? charger(module, n) : Promise.resolve(n);
+        profilP = Promise.resolve(n);
+        // Au profil d'abord (attendu, borné à 1,5 s : la page recharge souvent juste après), échec silencieux hors connexion.
+        return envoyer(n).then(function () { return module ? charger(module, n) : n; });
     }
 
     W.sbxI18n = { charger: charger, choisir: choisir, appliquer: appliquer, T: T, langues: LANGUES.slice(),
                   langue: function () { return langue; }, normaliser: normaliser, detecter: detecter,
-                  catalogue: catalogue, version: 2 };
+                  catalogue: catalogue, profil: profil, version: 3 };
     if (!W.T) W.T = T;
 })(window);

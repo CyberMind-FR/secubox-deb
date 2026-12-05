@@ -104,3 +104,11 @@ premier démarrage (« à changer », il doit avoir servi : connexion passée ou
 mot de passe, ni admin au mot de passe du premier démarrage, qui ne se choisit plus). Accès perdu : en root,
 `usersctl set-password NOM`. Remise à zéro : en root, `usersctl rouvrir-premiere-configuration` (audité, refusé tant qu'un
 administrateur est configuré), puis définir le mot de passe depuis le LAN. Registre occupé : 503, réessayer.
+
+## Langue de l'interface dans le profil (1.8.28, #4337)
+
+- `GET /api/v1/auth/langue` → `{"langue": "de-DE" | null, "langues": [...]}` ; `POST /api/v1/auth/langue` `{"langue": "de-DE"}`.
+- Garde `require_session` (route d'usager : chaque session lit et écrit SA langue, jamais celle d'un autre) ; sans session : 401.
+- Liste blanche stricte : `fr-FR`, `en-US`, `en-GB`, `de-DE`, `es-ES`, `it-IT` ; toute autre valeur : 400/422.
+- Stockage `/var/lib/secubox/auth/langues.json` (`{compte: code}`, 0640), verrou + renommage atomique ; chaque changement
+  écrit `langue_changee` dans `/var/log/secubox/audit.log`.

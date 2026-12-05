@@ -1,3 +1,9 @@
+secubox-auth (1.8.28-1~trixie1) trixie; urgency=medium
+
+  * Route GET/POST /api/v1/auth/langue (require_session) : langue de l'interface mémorisée dans le profil de l'utilisateur connecté (liste blanche des six codes, écriture atomique sous verrou dans /var/lib/secubox/auth/langues.json, ligne langue_changee dans /var/log/secubox/audit.log) (ref #4337).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 11:34:51 +0100
+
 secubox-auth (1.8.27-1~trixie1) trixie; urgency=medium
 
   * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).
