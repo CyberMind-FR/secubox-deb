@@ -12,9 +12,10 @@
     · `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nDPId — protocoles détectés</title>
+<title data-i18n="p.titre">nDPId — protocoles détectés</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -76,36 +77,39 @@
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="rgba(41,182,246,.14)"/><path d="M12 3v9l6.4 6.4"/><path d="M3.5 12H12"/></svg><span><b>nDPId</b><small>Inspection des protocoles</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="rgba(41,182,246,.14)"/><path d="M12 3v9l6.4 6.4"/><path d="M3.5 12H12"/></svg><span><b>nDPId</b><small data-i18n="p.marque">Inspection des protocoles</small></span></span>
     <span class="actif inc" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Protocoles détectés</h2><div class="sous" id="source">Protocoles et applications reconnus par l’inspection des paquets, sur 24 h.</div></div>
+  <div class="demo info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo2">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="p.h2">Protocoles détectés</h2><div class="sous" id="source" data-i18n="p.sous">Protocoles et applications reconnus par l’inspection des paquets, sur 24 h.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Protocoles par trafic <i>octets, 24 h</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="leg"></div></div></div>
-    <div class="pan"><h3>Applications <i><span class="bascule" id="bascule"><button type="button" data-m="bytes" class="on">Octets</button><button type="button" data-m="flows">Flux</button></span></i></h3><div id="apps"></div></div>
+    <div class="pan"><h3><span data-i18n="p.par_trafic">Protocoles par trafic</span> <i data-i18n="p.octets24">octets, 24 h</i></h3><div class="repart"><div id="donut"></div><div class="leg" id="leg"></div></div></div>
+    <div class="pan"><h3><span data-i18n="f.apps">Applications</span> <i><span class="bascule" id="bascule"><button type="button" data-m="bytes" class="on" data-i18n="col.octets">Octets</button><button type="button" data-m="flows" data-i18n="col.flux">Flux</button></span></i></h3><div id="apps"></div></div>
   </div>
   <div class="grille g2">
-    <div class="pan"><h3>Répartition par catégorie <i>déduite du nom du protocole</i></h3><div id="cats"></div></div>
-    <div class="pan"><h3>Chiffré ou en clair <i>déduit du nom du protocole</i></h3><div id="chiff"></div></div>
+    <div class="pan"><h3><span data-i18n="p.par_cat">Répartition par catégorie</span> <i data-i18n="p.deduite">déduite du nom du protocole</i></h3><div id="cats"></div></div>
+    <div class="pan"><h3><span data-i18n="p.chif_clair">Chiffré ou en clair</span> <i data-i18n="p.deduit">déduit du nom du protocole</i></h3><div id="chiff"></div></div>
   </div>
-  <div class="pan"><h3>Tous les protocoles <i id="cpt"></i></h3>
-    <div class="outils"><input type="search" id="filtre" placeholder="Filtrer par nom…" aria-label="Filtrer par nom"><select id="selcat" aria-label="Catégorie"><option value="">Toutes les catégories</option></select><select id="seltr" aria-label="Transport"><option value="">Tous les transports</option><option value="1">Chiffré</option><option value="0">En clair</option></select><select id="grpP" aria-label="Regrouper les protocoles"><option value="">Pas de regroupement</option><option value="cat">Regrouper par catégorie</option><option value="chiffre">Regrouper par transport</option></select></div>
+  <div class="pan"><h3><span data-i18n="p.tous">Tous les protocoles</span> <i id="cpt"></i></h3>
+    <div class="outils"><input type="search" id="filtre" placeholder="Filtrer par nom…" aria-label="Filtrer par nom" data-i18n-attr="placeholder:p.filtre;aria-label:p.filtre.aide"><select id="selcat" aria-label="Catégorie" data-i18n-attr="aria-label:col.categorie"><option value="" data-i18n="p.toutes_cat">Toutes les catégories</option></select><select id="seltr" aria-label="Transport" data-i18n-attr="aria-label:col.transport"><option value="" data-i18n="p.tous_tr">Tous les transports</option><option value="1" data-i18n="p.chiffre">Chiffré</option><option value="0" data-i18n="p.clair">En clair</option></select><select id="grpP" aria-label="Regrouper les protocoles" data-i18n-attr="aria-label:p.grp"><option value="" data-i18n="f.g.aucun">Pas de regroupement</option><option value="cat" data-i18n="p.g.cat">Regrouper par catégorie</option><option value="chiffre" data-i18n="p.g.tr">Regrouper par transport</option></select></div>
     <div class="scroll"><table><thead><tr id="entP"></tr></thead><tbody id="tab"></tbody></table></div>
-    <div class="note">Lecture seule · la catégorie et le transport chiffré sont déduits du nom (ex. TLS, QUIC, SSH, WireGuard = chiffré) : un protocole inconnu reste « Autre ». Un clic sur un groupe revient au détail de ce groupe.</div>
+    <div class="note" data-i18n="p.note">Lecture seule · la catégorie et le transport chiffré sont déduits du nom (ex. TLS, QUIC, SSH, WireGuard = chiffré) : un protocole inconnu reste « Autre ». Un clic sur un groupe revient au détail de ce groupe.</div>
   </div>
-  <div class="pan"><h3>Toutes les applications <i id="cptA"></i></h3>
-    <div class="outils"><input type="search" id="filtreA" placeholder="Filtrer par nom…" aria-label="Filtrer les applications"><select id="selcatA" aria-label="Catégorie des applications"><option value="">Toutes les catégories</option></select><select id="grpA" aria-label="Regrouper les applications"><option value="">Pas de regroupement</option><option value="cat">Regrouper par catégorie</option></select></div>
+  <div class="pan"><h3><span data-i18n="p.toutes_apps">Toutes les applications</span> <i id="cptA"></i></h3>
+    <div class="outils"><input type="search" id="filtreA" placeholder="Filtrer par nom…" aria-label="Filtrer les applications" data-i18n-attr="placeholder:p.filtre;aria-label:p.filtreA"><select id="selcatA" aria-label="Catégorie des applications" data-i18n-attr="aria-label:p.catA"><option value="" data-i18n="p.toutes_cat">Toutes les catégories</option></select><select id="grpA" aria-label="Regrouper les applications" data-i18n-attr="aria-label:p.grpA"><option value="" data-i18n="f.g.aucun">Pas de regroupement</option><option value="cat" data-i18n="p.g.cat">Regrouper par catégorie</option></select></div>
     <div class="scroll"><table><thead><tr id="entA"></tr></thead><tbody id="tabA"></tbody></table></div>
-    <div class="note">Lecture seule · la catégorie est déduite du nom de l’application, comme pour les protocoles : une application inconnue reste « Autre ».</div>
+    <div class="note" data-i18n="p.noteA">Lecture seule · la catégorie est déduite du nom de l’application, comme pour les protocoles : une application inconnue reste « Autre ».</div>
   </div>
 </div></div>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  await window.sbxI18n?.charger("ndpid");
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -123,24 +127,24 @@
   };
   // Catégorie et chiffrement DÉDUITS du nom (jamais mesurés) : premier motif qui correspond.
   var CATS=[
-    ['Tunnel / VPN',/wireguard|openvpn|ipsec|isakmp|ike|vpn|l2tp|pptp|gre|tor|tunnel|socks|tailscale|zerotier|ssh/i],
-    ['Messagerie',/whatsapp|telegram|signal|messenger|skype|teams|zoom|webex|discord|slack|matrix|xmpp|sip|rtp|stun|imap|pop3|smtp|mail|irc/i],
-    ['Streaming',/youtube|netflix|spotify|twitch|disney|prime|deezer|dailymotion|hls|rtsp|rtmp|video|stream|audio|music|dash|hulu|vimeo|plex|jellyfin/i],
-    ['Jeux',/steam|xbox|playstation|epic|fortnite|minecraft|riot|blizzard|nintendo|game|roblox/i],
-    ['Cloud / stockage',/dropbox|onedrive|gdrive|icloud|nextcloud|google_?drive|s3|amazon|aws|azure|cloud|webdav|smb|nfs|ftp|backup/i],
-    ['Réseau / infra',/dns|dhcp|ntp|icmp|arp|mdns|ssdp|netbios|llmnr|snmp|syslog|ldap|kerberos|radius|bgp|ospf|stp|lldp|igmp|upnp|capwap|raw|unknown/i],
-    ['Web',/http|tls|ssl|quic|google|facebook|instagram|twitter|linkedin|apple|microsoft|cloudflare|akamai|web|amazon|wikipedia|reddit|tiktok|ads|cdn/i]
+    [T("cat.tunnel","Tunnel / VPN"),/wireguard|openvpn|ipsec|isakmp|ike|vpn|l2tp|pptp|gre|tor|tunnel|socks|tailscale|zerotier|ssh/i],
+    [T("cat.messagerie","Messagerie"),/whatsapp|telegram|signal|messenger|skype|teams|zoom|webex|discord|slack|matrix|xmpp|sip|rtp|stun|imap|pop3|smtp|mail|irc/i],
+    [T("cat.streaming","Streaming"),/youtube|netflix|spotify|twitch|disney|prime|deezer|dailymotion|hls|rtsp|rtmp|video|stream|audio|music|dash|hulu|vimeo|plex|jellyfin/i],
+    [T("cat.jeux","Jeux"),/steam|xbox|playstation|epic|fortnite|minecraft|riot|blizzard|nintendo|game|roblox/i],
+    [T("cat.cloud","Cloud / stockage"),/dropbox|onedrive|gdrive|icloud|nextcloud|google_?drive|s3|amazon|aws|azure|cloud|webdav|smb|nfs|ftp|backup/i],
+    [T("cat.reseau","Réseau / infra"),/dns|dhcp|ntp|icmp|arp|mdns|ssdp|netbios|llmnr|snmp|syslog|ldap|kerberos|radius|bgp|ospf|stp|lldp|igmp|upnp|capwap|raw|unknown/i],
+    [T("cat.web","Web"),/http|tls|ssl|quic|google|facebook|instagram|twitter|linkedin|apple|microsoft|cloudflare|akamai|web|amazon|wikipedia|reddit|tiktok|ads|cdn/i]
   ];
   var CLAIR=/^(http|dns|dhcp|ntp|ftp|telnet|smtp|pop3|imap|snmp|ssdp|mdns|netbios|llmnr|icmp|arp|rtp|rtsp|sip|irc|smb|nfs|ldap|syslog|radius|unknown)(\b|_|\.|$)/i;
   var CHIF=/tls|ssl|quic|ssh|wireguard|openvpn|ipsec|isakmp|dtls|https|smtps|imaps|pop3s|ldaps|tor|signal|whatsapp|telegram|vpn|l2tp/i;
-  function nature(n){n=String(n||'');var c='Autre';for(var i=0;i<CATS.length;i++){if(CATS[i][1].test(n)){c=CATS[i][0];break;}}
+  function nature(n){n=String(n||'');var c=T("cat.autre","Autre");for(var i=0;i<CATS.length;i++){if(CATS[i][1].test(n)){c=CATS[i][0];break;}}
     return {cat:c,chiffre:CHIF.test(n)&&!CLAIR.test(n)};}
   var D=null,mode='bytes',tri={k:'octets',sens:-1};
 
   function tuile(ic,v,l,s,def){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+ic+'<div><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';}
 
   function donut(parts,tot){
-    var R=80,r=50,C=100,a0=-Math.PI/2,s='<svg class="donut" viewBox="0 0 200 200" role="img" aria-label="Protocoles par octets">';
+    var R=80,r=50,C=100,a0=-Math.PI/2,s='<svg class="donut" viewBox="0 0 200 200" role="img" aria-label="'+esc(T("p.donut","Protocoles par octets"))+'">';
     if(!parts.length||tot<=0) return s+'<circle cx="100" cy="100" r="65" fill="none" stroke="rgba(159,179,214,.16)" stroke-width="30"/><text x="100" y="106" font-size="16">—</text></svg>';
     parts.forEach(function(p,i){
       var f=p.v/tot,a1=a0+2*Math.PI*f;if(f>=.9999)a1=a0+2*Math.PI-.0001;
@@ -158,10 +162,10 @@
     D=d;var P=d.protocols,A=d.applications,st=d.status;
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||P||A||st);
     var a=el('actif');
-    if(st&&st.daemon){var on=!!st.daemon.running;a.textContent=on?'MOTEUR ACTIF':'MOTEUR ARRÊTÉ';a.className='actif'+(on?'':' hors');}
-    else if(P||A){a.textContent='DONNÉES REÇUES';a.className='actif';}
-    else{a.textContent=d.demo?'MOTEUR ACTIF':'ÉTAT INCONNU';a.className='actif'+(d.demo?'':' inc');}
-    if(st&&st.daemon&&st.daemon.source==='ndpiReader/dpi') el('source').textContent='Source : ndpiReader (fenêtres de 60 s). Le moteur nDPId n’est pas actif ; les chiffres sont cumulés par ce collecteur.';
+    if(st&&st.daemon){var on=!!st.daemon.running;a.textContent=on?T("f.e.actif","MOTEUR ACTIF"):T("f.e.arrete","MOTEUR ARRÊTÉ");a.className='actif'+(on?'':' hors');}
+    else if(P||A){a.textContent=T("p.e.recues","DONNÉES REÇUES");a.className='actif';}
+    else{a.textContent=d.demo?T("f.e.actif","MOTEUR ACTIF"):T("f.e.inconnu","ÉTAT INCONNU");a.className='actif'+(d.demo?'':' inc');}
+    if(st&&st.daemon&&st.daemon.source==='ndpiReader/dpi') el('source').textContent=T("p.sous_repli","Source : ndpiReader (fenêtres de 60 s). Le moteur nDPId n’est pas actif ; les chiffres sont cumulés par ce collecteur.");
     var pl=(P||[]).map(function(p){var n=nature(p.protocol);return {nom:String(p.protocol||'—'),cat:n.cat,chiffre:n.chiffre,flux:num(p.flow_count),octets:num(p.bytes_total)};}).filter(function(x){return x.flux>0||x.octets>0;});
     var al=(A||[]).map(function(x){var nm=String(x.application||'—');return {nom:nm,cat:nature(nm).cat,flux:num(x.flow_count),octets:num(x.bytes_total)};}).filter(function(x){return x.flux>0||x.octets>0;});
     var totA=al.reduce(function(t,x){return t+x.octets;},0);al.forEach(function(x){x.part=totA>0?100*x.octets/totA:0;});
@@ -173,65 +177,65 @@
     var chif=pl.filter(function(x){return x.chiffre;}).reduce(function(t,x){return t+x.octets;},0);
     var dom=pl.slice().sort(function(x,y){return y.octets-x.octets;})[0];
     el('tuiles').innerHTML=
-      tuile(IC.prot,ok?fmt(pl.length):'—','Protocoles détectés','sur 24 h','Nombre de protocoles distincts reconnus par l’inspection des paquets sur 24 h (source : /top/protocols).')
-     +tuile(IC.app,al.length?fmt(al.length):'—','Applications','sur 24 h','Nombre d’applications distinctes reconnues sur 24 h (source : /top/applications).')
-     +tuile(IC.cat,ok?fmt(cl.length):'—','Catégories','déduites du nom','Catégories représentées (web, streaming, messagerie, jeux, tunnel…). Déduites du nom du protocole : l’API ne les fournit pas.')
-     +tuile(IC.chif,ok&&tot>0?Math.round(100*chif/tot)+' %':'—','Trafic chiffré','part des octets, déduite','Part des octets portés par des protocoles chiffrés (TLS, QUIC, SSH, WireGuard…). Déduite du nom du protocole.')
-     +tuile(IC.top,dom?esc(dom.nom):'—','Protocole dominant',dom&&tot>0?Math.round(dom.part)+' % des octets':'','Protocole qui porte le plus d’octets sur 24 h.');
+      tuile(IC.prot,ok?fmt(pl.length):'—',T("p.h2","Protocoles détectés"),T("sur24","sur 24 h"),T("p.t.prot.aide","Nombre de protocoles distincts reconnus par l’inspection des paquets sur 24 h (source : /top/protocols)."))
+     +tuile(IC.app,al.length?fmt(al.length):'—',T("f.apps","Applications"),T("sur24","sur 24 h"),T("p.t.app.aide","Nombre d’applications distinctes reconnues sur 24 h (source : /top/applications)."))
+     +tuile(IC.cat,ok?fmt(cl.length):'—',T("p.t.cat","Catégories"),T("p.t.cat.s","déduites du nom"),T("p.t.cat.aide","Catégories représentées (web, streaming, messagerie, jeux, tunnel…). Déduites du nom du protocole : l’API ne les fournit pas."))
+     +tuile(IC.chif,ok&&tot>0?Math.round(100*chif/tot)+' %':'—',T("p.t.chif","Trafic chiffré"),T("p.t.chif.s","part des octets, déduite"),T("p.t.chif.aide","Part des octets portés par des protocoles chiffrés (TLS, QUIC, SSH, WireGuard…). Déduite du nom du protocole."))
+     +tuile(IC.top,dom?esc(dom.nom):'—',T("p.t.dom","Protocole dominant"),dom&&tot>0?T("p.t.dom.s","{p} % des octets",{p:Math.round(dom.part)}):'',T("p.t.dom.aide","Protocole qui porte le plus d’octets sur 24 h."));
     // donut : 7 premiers + « autres »
     var ord=pl.slice().sort(function(x,y){return y.octets-x.octets;}),top=ord.slice(0,7).map(function(x){return {n:x.nom,v:x.octets};}),rest=ord.slice(7).reduce(function(t,x){return t+x.octets;},0);
-    if(rest>0) top.push({n:'autres ('+(ord.length-7)+')',v:rest});
+    if(rest>0) top.push({n:T("p.autres_n","autres ({n})",{n:ord.length-7}),v:rest});
     el('donut').innerHTML=donut(top,tot);
-    el('leg').innerHTML=ok&&tot>0?top.map(function(p,i){return '<div><i style="background:'+PAL[i%PAL.length]+'"></i><span title="'+esc(p.n)+'">'+esc(p.n)+'</span><span>'+octets(p.v)+'</span><b>'+Math.round(100*p.v/tot)+' %</b></div>';}).join(''):'<div class="vide" style="display:block">'+(P?'Aucun protocole mesuré.':'Session requise.')+'</div>';
+    el('leg').innerHTML=ok&&tot>0?top.map(function(p,i){return '<div><i style="background:'+PAL[i%PAL.length]+'"></i><span title="'+esc(p.n)+'">'+esc(p.n)+'</span><span>'+octets(p.v)+'</span><b>'+Math.round(100*p.v/tot)+' %</b></div>';}).join(''):'<div class="vide" style="display:block">'+(P?T("p.aucun","Aucun protocole mesuré."):T("session_requise","Session requise."))+'</div>';
     rendApps();
-    el('cats').innerHTML=ok&&tot>0?barres(cl.map(function(c){return {nom:c.nom,octets:c.octets};}),'octets',function(v){return octets(v)+' · '+Math.round(100*v/tot)+' %';}):'<div class="vide">'+(P?'Aucune mesure.':'Session requise.')+'</div>';
-    var cc=[{nom:'Chiffré',octets:chif},{nom:'En clair',octets:tot-chif}];
-    el('chiff').innerHTML=ok&&tot>0?[['Chiffré',chif,'var(--vert)'],['En clair',tot-chif,'var(--orange)']].map(function(c){return '<div class="ligne"><span class="n">'+c[0]+'</span><span class="c">'+octets(c[1])+' · '+Math.round(100*c[1]/tot)+' %</span><div class="barre"><i style="width:'+Math.max(3,100*c[1]/tot)+'%;background:'+c[2]+'"></i></div></div>';}).join('')+'<div class="note">Un protocole inconnu est compté « en clair » : la part chiffrée est un minimum.</div>':'<div class="vide">'+(P?'Aucune mesure.':'Session requise.')+'</div>';
+    el('cats').innerHTML=ok&&tot>0?barres(cl.map(function(c){return {nom:c.nom,octets:c.octets};}),'octets',function(v){return octets(v)+' · '+Math.round(100*v/tot)+' %';}):'<div class="vide">'+(P?T("aucune_mesure","Aucune mesure."):T("session_requise","Session requise."))+'</div>';
+    var cc=[{nom:T("p.chiffre","Chiffré"),octets:chif},{nom:T("p.clair","En clair"),octets:tot-chif}];
+    el('chiff').innerHTML=ok&&tot>0?[[T("p.chiffre","Chiffré"),chif,'var(--vert)'],[T("p.clair","En clair"),tot-chif,'var(--orange)']].map(function(c){return '<div class="ligne"><span class="n">'+c[0]+'</span><span class="c">'+octets(c[1])+' · '+Math.round(100*c[1]/tot)+' %</span><div class="barre"><i style="width:'+Math.max(3,100*c[1]/tot)+'%;background:'+c[2]+'"></i></div></div>';}).join('')+'<div class="note">'+esc(T("p.note_clair","Un protocole inconnu est compté « en clair » : la part chiffrée est un minimum."))+'</div>':'<div class="vide">'+(P?T("aucune_mesure","Aucune mesure."):T("session_requise","Session requise."))+'</div>';
     // filtre catégories
-    var sel=el('selcat'),cur=sel.value;sel.innerHTML='<option value="">Toutes les catégories</option>'+cl.map(function(c){return '<option value="'+esc(c.nom)+'">'+esc(c.nom)+'</option>';}).join('');sel.value=cur;
-    var cA={};al.forEach(function(x){cA[x.cat]=1;});var sA=el('selcatA'),curA=sA.value;sA.innerHTML='<option value="">Toutes les catégories</option>'+Object.keys(cA).sort().map(function(k){return '<option value="'+esc(k)+'">'+esc(k)+'</option>';}).join('');sA.value=curA;
+    var sel=el('selcat'),cur=sel.value;sel.innerHTML='<option value="">'+esc(T("p.toutes_cat","Toutes les catégories"))+'</option>'+cl.map(function(c){return '<option value="'+esc(c.nom)+'">'+esc(c.nom)+'</option>';}).join('');sel.value=cur;
+    var cA={};al.forEach(function(x){cA[x.cat]=1;});var sA=el('selcatA'),curA=sA.value;sA.innerHTML='<option value="">'+esc(T("p.toutes_cat","Toutes les catégories"))+'</option>'+Object.keys(cA).sort().map(function(k){return '<option value="'+esc(k)+'">'+esc(k)+'</option>';}).join('');sA.value=curA;
     rendTab();
-    el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
     hauteur();
   }
   function rendApps(){
     if(!D) return;var al=D.al.slice().sort(function(x,y){return mode==='flows'?y.flux-x.flux:y.octets-x.octets;}).slice(0,10);
-    el('apps').innerHTML=al.length?(mode==='flows'?barres(al,'flux',function(v){return fmt(v)+' flux';}):barres(al,'octets',octets)):'<div class="vide">'+(D.applications?'Aucune application mesurée.':'Session requise.')+'</div>';
+    el('apps').innerHTML=al.length?(mode==='flows'?barres(al,'flux',function(v){return T("f.n_flux","{n} flux",{n:fmt(v)});}):barres(al,'octets',octets)):'<div class="vide">'+(D.applications?T("p.aucune_app","Aucune application mesurée."):T("session_requise","Session requise."))+'</div>';
   }
   // Liste commune aux protocoles et aux applications (#2759) : filtre, tri, et « Regrouper par » (une ligne par groupe, clic = détail du groupe).
   function pct(x){return (x>=.1?x.toFixed(1).replace('.',','):'< 0,1')+' %';}
-  var LP={corps:'tab',ent:'entP',cpt:'cpt',filtre:'filtre',selcat:'selcat',seltr:'seltr',grp:'grpP',nom:'Protocole',noms:'protocoles',transport:true,tri:{k:'octets',sens:-1},cols:null,
+  var LP={corps:'tab',ent:'entP',cpt:'cpt',filtre:'filtre',selcat:'selcat',seltr:'seltr',grp:'grpP',nom:T("col.protocole","Protocole"),noms:T("p.noms_prot","protocoles"),nomsP:T("col.protocoles","Protocoles"),transport:true,tri:{k:'octets',sens:-1},cols:null,
           src:function(){return D.pl;},total:function(){return D.protocols?D.pl.length:null;}};
-  var LA={corps:'tabA',ent:'entA',cpt:'cptA',filtre:'filtreA',selcat:'selcatA',seltr:null,grp:'grpA',nom:'Application',noms:'applications',transport:false,tri:{k:'octets',sens:-1},cols:null,
+  var LA={corps:'tabA',ent:'entA',cpt:'cptA',filtre:'filtreA',selcat:'selcatA',seltr:null,grp:'grpA',nom:T("col.application","Application"),noms:T("p.noms_app","applications"),nomsP:T("f.apps","Applications"),transport:false,tri:{k:'octets',sens:-1},cols:null,
           src:function(){return D.al;},total:function(){return D.applications?D.al.length:null;}};
   function entetes(c,cols){c.cols=cols;el(c.ent).innerHTML=cols.map(function(k){return '<th data-k="'+k[0]+'"'+(k[2]?' class="num"':'')+'>'+k[1]+'</th>';}).join('');
     Array.prototype.forEach.call(el(c.ent).children,function(h){h.addEventListener('click',function(){var k=h.dataset.k;c.tri=c.tri.k===k?{k:k,sens:-c.tri.sens}:{k:k,sens:(k==='nom'||k==='cat'||k==='cle')?1:-1};rendListe(c);});});}
-  function colsDe(c,g){return g?[['cle','Groupe'],['n',c.nom+'s'],['flux','Flux',1],['octets','Octets',1],['part','Part',1]]
-    :[['nom',c.nom],['cat','Catégorie']].concat(c.transport?[['chiffre','Transport']]:[]).concat([['flux','Flux',1],['octets','Octets',1],['part','Part',1]]);}
+  function colsDe(c,g){return g?[['cle',T("col.groupe","Groupe")],['n',c.nomsP],['flux',T("col.flux","Flux"),1],['octets',T("col.octets","Octets"),1],['part',T("col.part","Part"),1]]
+    :[['nom',c.nom],['cat',T("col.categorie","Catégorie")]].concat(c.transport?[['chiffre',T("col.transport","Transport")]]:[]).concat([['flux',T("col.flux","Flux"),1],['octets',T("col.octets","Octets"),1],['part',T("col.part","Part"),1]]);}
   function rendListe(c){
     if(!D) return;
     var f=el(c.filtre).value.trim().toLowerCase(),cat=el(c.selcat).value,tr=c.seltr?el(c.seltr).value:'',g=el(c.grp).value;
     var cols=colsDe(c,g);if(!c.cols||c.cols.length!==cols.length||c.cols[0][0]!==cols[0][0]||c.g!==g){c.g=g;entetes(c,cols);}
     var tous=c.src(),l=tous.filter(function(x){return (!f||x.nom.toLowerCase().indexOf(f)>=0)&&(!cat||x.cat===cat)&&(!tr||(tr==='1')===!!x.chiffre);});
-    var vide='<tr><td colspan="'+cols.length+'" class="vide">'+(c.total()!=null?'Aucun élément ne correspond.':'—')+'</td></tr>';
+    var vide='<tr><td colspan="'+cols.length+'" class="vide">'+(c.total()!=null?T("p.aucun_elt","Aucun élément ne correspond."):'—')+'</td></tr>';
     if(g){
-      var m={},tot=0;l.forEach(function(x){var k=g==='chiffre'?(x.chiffre?'Chiffré':'En clair'):x.cat,a=m[k]||(m[k]={cle:k,n:0,flux:0,octets:0});a.n++;a.flux+=x.flux;a.octets+=x.octets;tot+=x.octets;});
+      var m={},tot=0;l.forEach(function(x){var k=g==='chiffre'?(x.chiffre?T("p.chiffre","Chiffré"):T("p.clair","En clair")):x.cat,a=m[k]||(m[k]={cle:k,n:0,flux:0,octets:0});a.n++;a.flux+=x.flux;a.octets+=x.octets;tot+=x.octets;});
       var gl=Object.keys(m).map(function(k){var a=m[k];a.part=tot>0?100*a.octets/tot:0;return a;});
-      gl.sort(function(x,y){var a=x[c.tri.k],b=y[c.tri.k];if(c.tri.k==='cle'||c.tri.k==='nom')return String(a).localeCompare(String(b),'fr')*c.tri.sens;return (num(a)-num(b))*c.tri.sens;});
-      el(c.corps).innerHTML=gl.length?gl.map(function(a){return '<tr class="grp" tabindex="0" role="button" data-g="'+esc(a.cle)+'" title="Voir le détail : '+esc(a.cle)+'"><td><b>'+esc(a.cle)+'</b></td><td class="num">'+fmt(a.n)+'</td><td class="num">'+fmt(a.flux)+'</td><td class="num">'+octets(a.octets)+'</td><td class="num">'+pct(a.part)+'</td></tr>';}).join(''):vide;
-      el(c.cpt).textContent=c.total()!=null?gl.length+' groupe'+(gl.length>1?'s':'')+' · '+l.length+' '+c.noms+' sur '+tous.length:'';
+      gl.sort(function(x,y){var a=x[c.tri.k],b=y[c.tri.k];if(c.tri.k==='cle'||c.tri.k==='nom')return String(a).localeCompare(String(b),LOCALE())*c.tri.sens;return (num(a)-num(b))*c.tri.sens;});
+      el(c.corps).innerHTML=gl.length?gl.map(function(a){return '<tr class="grp" tabindex="0" role="button" data-g="'+esc(a.cle)+'" title="'+esc(T("f.detail","Voir le détail : {g}",{g:a.cle}))+'"><td><b>'+esc(a.cle)+'</b></td><td class="num">'+fmt(a.n)+'</td><td class="num">'+fmt(a.flux)+'</td><td class="num">'+octets(a.octets)+'</td><td class="num">'+pct(a.part)+'</td></tr>';}).join(''):vide;
+      el(c.cpt).textContent=c.total()!=null?(gl.length>1?T("p.groupes","{g} groupes · {n} {noms} sur {t}",{g:gl.length,n:l.length,noms:c.noms,t:tous.length}):T("p.groupe","{g} groupe · {n} {noms} sur {t}",{g:gl.length,n:l.length,noms:c.noms,t:tous.length})):'';
     }else{
       l.sort(function(x,y){var a=x[c.tri.k],b=y[c.tri.k];if(typeof a==='boolean'){a=a?1:0;b=b?1:0;}
-        return (typeof a==='string'?a.localeCompare(b,'fr'):a-b)*c.tri.sens;});
-      el(c.corps).innerHTML=l.length?l.map(function(x){return '<tr><td title="'+esc(x.nom)+'">'+esc(x.nom)+'</td><td>'+esc(x.cat)+'</td>'+(c.transport?'<td class="'+(x.chiffre?'chiffre':'clair')+'">'+(x.chiffre?'Chiffré':'En clair')+'</td>':'')+'<td class="num">'+fmt(x.flux)+'</td><td class="num">'+octets(x.octets)+'</td><td class="num">'+pct(x.part)+'</td></tr>';}).join(''):vide;
-      el(c.cpt).textContent=c.total()!=null?l.length+' sur '+tous.length:'';
+        return (typeof a==='string'?a.localeCompare(b,LOCALE()):a-b)*c.tri.sens;});
+      el(c.corps).innerHTML=l.length?l.map(function(x){return '<tr><td title="'+esc(x.nom)+'">'+esc(x.nom)+'</td><td>'+esc(x.cat)+'</td>'+(c.transport?'<td class="'+(x.chiffre?'chiffre':'clair')+'">'+esc(x.chiffre?T("p.chiffre","Chiffré"):T("p.clair","En clair"))+'</td>':'')+'<td class="num">'+fmt(x.flux)+'</td><td class="num">'+octets(x.octets)+'</td><td class="num">'+pct(x.part)+'</td></tr>';}).join(''):vide;
+      el(c.cpt).textContent=c.total()!=null?T("p.n_sur","{n} sur {t}",{n:l.length,t:tous.length}):'';
     }
     Array.prototype.forEach.call(el(c.ent).children,function(h){h.classList.toggle('tri',h.dataset.k===c.tri.k);});
     hauteur();
   }
   function rendTab(){rendListe(LP);rendListe(LA);}
   function creuse(c,cle){var g=el(c.grp).value;
-    if(g==='cat')el(c.selcat).value=cle;else if(g==='chiffre'&&c.seltr)el(c.seltr).value=cle==='Chiffré'?'1':'0';
+    if(g==='cat')el(c.selcat).value=cle;else if(g==='chiffre'&&c.seltr)el(c.seltr).value=cle===T("p.chiffre","Chiffré")?'1':'0';
     el(c.grp).value='';rendListe(c);}
   function ouvreGroupe(c){return function(e){var tr=e.target.closest('tr.grp');if(!tr)return;if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();creuse(c,tr.getAttribute('data-g'));};}
   var DEMO={demo:true,status:{daemon:{running:true,source:'ndpid'}},
@@ -244,7 +248,7 @@
   ['filtreA','selcatA','grpA'].forEach(function(i){el(i).addEventListener(i==='filtreA'?'input':'change',function(){rendListe(LA);});});
   el('tab').addEventListener('click',ouvreGroupe(LP));el('tab').addEventListener('keydown',ouvreGroupe(LP));
   el('tabA').addEventListener('click',ouvreGroupe(LA));el('tabA').addEventListener('keydown',ouvreGroupe(LA));
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   if(q.get('demo')){rend(DEMO);return;}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function jget(u){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;

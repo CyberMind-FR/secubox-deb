@@ -1,0 +1,13 @@
+{
+  "titre": "SecuBox — Service catalogue",
+  "entete": "Service catalogue",
+  "tuile.total.s": "in the catalogue",
+  "bouton.actualiser.t": "Recomputes the catalogue on the server (POST /refresh), then reloads everything.",
+  "tuile.total.t": "Number of services known to the catalogue (installed or not).",
+  "tuile.non.t": "Catalogue services without a systemd unit on this machine.",
+  "aria.sections": "Catalogue sections",
+  "erreur.lecture": "Unable to read the catalogue (service stopped or unreachable).",
+  "maj": "Catalogue computed at {h}",
+  "ep.generique": "Standard list (/health, /status): the catalogue could not read this service’s OpenAPI description, or it does not expose one.",
+  "recalcule": "Catalogue recomputed."
+}

@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — App Store</title>
+    <title data-i18n="titre">SecuBox — App Store</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -128,78 +129,78 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-1.4 11a2 2 0 0 1-2 1.7H7.4a2 2 0 0 1-2-1.7L4 8Z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg>
-                <div><h1>App Store</h1><small>Modules, fonctionnalités, métapaquets et objets fédérés</small></div>
+                <div><h1>App Store</h1><small data-i18n="sous_titre">Modules, fonctionnalités, métapaquets et objets fédérés</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Modules du catalogue de cette box (installés ou non)."><span class="l">Modules</span><span class="v" id="tTotal">—</span><span class="s">dans le catalogue</span></div>
-            <div class="tuile cy" title="Modules du catalogue dont le paquet est installé (dpkg)."><span class="l">Installés</span><span class="v" id="tInst">—</span><span class="s">paquets présents</span></div>
-            <div class="tuile ok" title="Modules installés dont le service systemd est actif."><span class="l">En marche</span><span class="v" id="tRun">—</span><span class="s">service actif</span></div>
-            <div class="tuile" title="Modules non installés, publiés au dépôt et permis par le niveau de la box."><span class="l">Disponibles</span><span class="v" id="tDispo">—</span><span class="s" id="sDispo">installables</span></div>
-            <div class="tuile cy" title="Niveau (tier) de cette box : il décide quels modules sont permis."><span class="l">Niveau de la box</span><span class="v" id="tTier">—</span><span class="s">lite · standard · pro</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" title="Modules du catalogue de cette box (installés ou non)." data-i18n-attr="title:tuile.total.t"><span class="l" data-i18n="tuile.total">Modules</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="tuile.total.s">dans le catalogue</span></div>
+            <div class="tuile cy" title="Modules du catalogue dont le paquet est installé (dpkg)." data-i18n-attr="title:tuile.inst.t"><span class="l" data-i18n="tuile.inst">Installés</span><span class="v" id="tInst">—</span><span class="s" data-i18n="tuile.inst.s">paquets présents</span></div>
+            <div class="tuile ok" title="Modules installés dont le service systemd est actif." data-i18n-attr="title:tuile.run.t"><span class="l" data-i18n="tuile.run">En marche</span><span class="v" id="tRun">—</span><span class="s" data-i18n="tuile.run.s">service actif</span></div>
+            <div class="tuile" title="Modules non installés, publiés au dépôt et permis par le niveau de la box." data-i18n-attr="title:tuile.dispo.t"><span class="l" data-i18n="tuile.dispo">Disponibles</span><span class="v" id="tDispo">—</span><span class="s" id="sDispo" data-i18n="tuile.dispo.s">installables</span></div>
+            <div class="tuile cy" title="Niveau (tier) de cette box : il décide quels modules sont permis." data-i18n-attr="title:tuile.tier.t"><span class="l" data-i18n="tuile.tier">Niveau de la box</span><span class="v" id="tTier">—</span><span class="s">lite · standard · pro</span></div>
         </section>
 
-        <div class="pan" id="pCumuls"><h3>Catégories <i id="cStat">—</i></h3>
+        <div class="pan" id="pCumuls"><h3><span data-i18n="cat.titre">Catégories</span> <i id="cStat">—</i></h3>
             <div class="cumuls" id="cumuls"></div></div>
 
-        <div class="pan" id="pGroupes"><h3>Fonctionnalités <i id="gStat">—</i><button class="btn sm" id="gRaz" type="button" hidden>✕ tout le catalogue</button></h3>
+        <div class="pan" id="pGroupes"><h3><span data-i18n="grp.titre">Fonctionnalités</span> <i id="gStat">—</i><button class="btn sm" id="gRaz" type="button" hidden data-i18n="grp.raz">✕ tout le catalogue</button></h3>
             <div class="groupes" id="groupes"></div>
-            <p class="note">Une fonctionnalité regroupe plusieurs modules. Le compte « installés / total » est recalculé ici d’après l’état réel du catalogue.</p></div>
+            <p class="note" data-i18n="grp.note">Une fonctionnalité regroupe plusieurs modules. Le compte « installés / total » est recalculé ici d’après l’état réel du catalogue.</p></div>
 
-        <div class="pan" id="pModules"><h3>Modules <i id="mStat"></i></h3>
+        <div class="pan" id="pModules"><h3><span data-i18n="mod.titre">Modules</span> <i id="mStat"></i></h3>
             <div id="rMod" class="retour" hidden></div>
             <div class="barre-f">
-                <input id="q" type="search" placeholder="Chercher un module…" aria-label="Chercher un module">
-                <select id="fCat" aria-label="Catégorie"><option value="">Toutes catégories</option></select>
-                <select id="fTier" aria-label="Niveau"><option value="">Tous niveaux</option><option>lite</option><option>standard</option><option>pro</option><option>all</option></select>
-                <select id="fEtat" aria-label="État"><option value="">Tous états</option><option value="running">en marche</option><option value="installed">installé</option><option value="available">disponible</option><option value="unpublished">non publié</option><option value="tier-locked">verrouillé par niveau</option></select>
+                <input id="q" type="search" placeholder="Chercher un module…" aria-label="Chercher un module" data-i18n-attr="placeholder:mod.chercher.ph;aria-label:mod.chercher">
+                <select id="fCat" aria-label="Catégorie" data-i18n-attr="aria-label:filtre.cat"><option value="" data-i18n="filtre.cat.tous">Toutes catégories</option></select>
+                <select id="fTier" aria-label="Niveau" data-i18n-attr="aria-label:filtre.tier"><option value="" data-i18n="filtre.tier.tous">Tous niveaux</option><option>lite</option><option>standard</option><option>pro</option><option>all</option></select>
+                <select id="fEtat" aria-label="État" data-i18n-attr="aria-label:filtre.etat"><option value="" data-i18n="filtre.etat.tous">Tous états</option><option value="running" data-i18n="filtre.etat.running">en marche</option><option value="installed" data-i18n="filtre.etat.installed">installé</option><option value="available" data-i18n="filtre.etat.available">disponible</option><option value="unpublished" data-i18n="filtre.etat.unpublished">non publié</option><option value="tier-locked" data-i18n="filtre.etat.tier-locked">verrouillé par niveau</option></select>
                 <span class="cpt" id="cpt">—</span>
             </div>
             <div class="pan" id="pCfg" hidden style="margin-bottom:10px">
-                <h3 id="cfgTitre">Configuration <i class="mono" id="cfgChemin"></i><button class="btn sm" id="cfgFerme" type="button">Fermer</button></h3>
+                <h3 id="cfgTitre"><span data-i18n="cfg.titre">Configuration</span> <i class="mono" id="cfgChemin"></i><button class="btn sm" id="cfgFerme" type="button" data-i18n="fermer">Fermer</button></h3>
                 <div class="note" id="cfgDeps" style="margin:0 0 6px"></div>
-                <textarea id="cfgTexte" spellcheck="false" aria-label="Contenu de la configuration"></textarea>
+                <textarea id="cfgTexte" spellcheck="false" aria-label="Contenu de la configuration" data-i18n-attr="aria-label:cfg.contenu"></textarea>
                 <div class="rang"><span class="note" id="cfgMsg" style="margin:0 auto 0 0" role="status"></span>
                     <span id="cfgActs" class="rang" style="margin:0"></span></div>
             </div>
             <div class="cartes" id="grille"></div></div>
 
-        <div class="pan" id="pMeta"><h3>Métapaquets <i id="mpStat">—</i></h3>
-            <div class="leg"><span><i></i>requis (Depends)</span><span><i class="rec"></i>recommandé — installé par défaut, retirable</span><span><i class="sug"></i>suggéré — optionnel</span><span><span class="pt on"></span> installé sur cette box</span></div>
+        <div class="pan" id="pMeta"><h3><span data-i18n="mp.titre">Métapaquets</span> <i id="mpStat">—</i></h3>
+            <div class="leg"><span><i></i><span data-i18n="mp.leg.requis">requis (Depends)</span></span><span><i class="rec"></i><span data-i18n="mp.leg.rec">recommandé — installé par défaut, retirable</span></span><span><i class="sug"></i><span data-i18n="mp.leg.sug">suggéré — optionnel</span></span><span><span class="pt on"></span> <span data-i18n="mp.leg.inst">installé sur cette box</span></span></div>
             <div class="arbre" id="arbre"></div></div>
 
-        <div class="pan" id="pFed"><h3>Objets fédérés <i id="fStat">—</i></h3>
-            <p class="note" style="margin:0 0 8px">Paquets .sbx signés par leur éditeur, vérifiés à l’installation (signature, intégrité, certificat SBX). Un site installé arrive non publié.</p>
+        <div class="pan" id="pFed"><h3><span data-i18n="fed.titre">Objets fédérés</span> <i id="fStat">—</i></h3>
+            <p class="note" style="margin:0 0 8px" data-i18n="fed.note">Paquets .sbx signés par leur éditeur, vérifiés à l’installation (signature, intégrité, certificat SBX). Un site installé arrive non publié.</p>
             <div id="rFed" class="retour" hidden></div>
-            <div class="puces" id="fPuces" role="group" aria-label="Type d’objet"></div>
-            <div class="barre-f"><input id="fQ" type="search" placeholder="Chercher un objet (nom, description, licence)…" aria-label="Chercher un objet fédéré"></div>
-            <div class="pan" id="pLb" hidden style="margin-bottom:10px"><h3 id="lbTitre">Aperçus <button class="btn sm" id="lbFerme" type="button">Fermer</button></h3>
-                <div class="lb" id="lbImgs"></div><p class="note">Aperçus embarqués dans le paquet, couverts par la signature de l’éditeur.</p></div>
+            <div class="puces" id="fPuces" role="group" aria-label="Type d’objet" data-i18n-attr="aria-label:fed.type"></div>
+            <div class="barre-f"><input id="fQ" type="search" placeholder="Chercher un objet (nom, description, licence)…" aria-label="Chercher un objet fédéré" data-i18n-attr="placeholder:fed.chercher.ph;aria-label:fed.chercher"></div>
+            <div class="pan" id="pLb" hidden style="margin-bottom:10px"><h3 id="lbTitre"><span data-i18n="lb.titre">Aperçus</span> <button class="btn sm" id="lbFerme" type="button" data-i18n="fermer">Fermer</button></h3>
+                <div class="lb" id="lbImgs"></div><p class="note" data-i18n="lb.note">Aperçus embarqués dans le paquet, couverts par la signature de l’éditeur.</p></div>
             <div class="cartes" id="fGrille"></div>
             <div class="rang" id="fPlus"></div></div>
 
-        <div class="pan" id="pMesh"><h3>Catalogue du maillage <i id="meStat">—</i></h3>
-            <p class="note" style="margin:0 0 8px">Services fédérés sur le maillage gondwana (annuaire) : quel nœud offre chaque service, par quel canal et comment l’atteindre.</p>
-            <div class="tab"><table><thead><tr><th>Service</th><th>Type</th><th>Nœud</th><th>Canal</th><th>Accès</th></tr></thead><tbody id="bMesh"></tbody></table></div></div>
+        <div class="pan" id="pMesh"><h3><span data-i18n="mesh.titre">Catalogue du maillage</span> <i id="meStat">—</i></h3>
+            <p class="note" style="margin:0 0 8px" data-i18n="mesh.note">Services fédérés sur le maillage gondwana (annuaire) : quel nœud offre chaque service, par quel canal et comment l’atteindre.</p>
+            <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.type">Type</th><th data-i18n="col.noeud">Nœud</th><th data-i18n="col.canal">Canal</th><th data-i18n="col.acces">Accès</th></tr></thead><tbody id="bMesh"></tbody></table></div></div>
 
-        <div class="pan" id="pRemote"><h3>Installation à distance <i id="rStat">—</i></h3>
-            <p class="note" style="margin:0 0 8px">Demandez à un nœud lié d’installer un paquet : la demande voyage dans la boîte OpenPGP du maillage (signée et chiffrée). <b>Rien ne s’installe là-bas sans l’accord de son administrateur</b>, qui retape le nom du paquet. Ici, vous voyez les demandes que d’autres nœuds vous adressent.</p>
+        <div class="pan" id="pRemote"><h3><span data-i18n="rem.titre">Installation à distance</span> <i id="rStat">—</i></h3>
+            <p class="note" style="margin:0 0 8px"><span data-i18n="rem.note1">Demandez à un nœud lié d’installer un paquet : la demande voyage dans la boîte OpenPGP du maillage (signée et chiffrée).</span> <b data-i18n="rem.note2">Rien ne s’installe là-bas sans l’accord de son administrateur</b><span data-i18n="rem.note3">, qui retape le nom du paquet. Ici, vous voyez les demandes que d’autres nœuds vous adressent.</span></p>
             <div id="rRemote" class="retour" hidden></div>
             <form class="barre-f" id="fRemote">
-                <input id="rPair" list="lPairs" placeholder="Nœud (nom de la box)" aria-label="Nœud cible" autocomplete="off" required><datalist id="lPairs"></datalist>
-                <input id="rPaquet" list="lPaquets" placeholder="Paquet (secubox-…)" aria-label="Paquet à installer" autocomplete="off" required><datalist id="lPaquets"></datalist>
-                <button class="btn primary" id="rEnvoyer" type="submit">Demander l’installation</button>
+                <input id="rPair" list="lPairs" placeholder="Nœud (nom de la box)" aria-label="Nœud cible" data-i18n-attr="placeholder:rem.pair.ph;aria-label:rem.pair" autocomplete="off" required><datalist id="lPairs"></datalist>
+                <input id="rPaquet" list="lPaquets" placeholder="Paquet (secubox-…)" aria-label="Paquet à installer" data-i18n-attr="placeholder:rem.paquet.ph;aria-label:rem.paquet" autocomplete="off" required><datalist id="lPaquets"></datalist>
+                <button class="btn primary" id="rEnvoyer" type="submit" data-i18n="rem.envoyer">Demander l’installation</button>
             </form>
-            <h4 style="margin:10px 0 6px;font-size:.82rem">Demandes reçues</h4>
-            <div class="tab"><table><thead><tr><th>De</th><th>Paquet</th><th>État</th><th>Décision</th></tr></thead><tbody id="bRecues"></tbody></table></div>
-            <h4 style="margin:10px 0 6px;font-size:.82rem">Demandes envoyées</h4>
-            <div class="tab"><table><thead><tr><th>Vers</th><th>Paquet</th><th>État</th></tr></thead><tbody id="bEnvoyees"></tbody></table></div></div>
+            <h4 style="margin:10px 0 6px;font-size:.82rem" data-i18n="rem.recues">Demandes reçues</h4>
+            <div class="tab"><table><thead><tr><th data-i18n="col.de">De</th><th data-i18n="col.paquet">Paquet</th><th data-i18n="col.etat">État</th><th data-i18n="col.decision">Décision</th></tr></thead><tbody id="bRecues"></tbody></table></div>
+            <h4 style="margin:10px 0 6px;font-size:.82rem" data-i18n="rem.envoyees">Demandes envoyées</h4>
+            <div class="tab"><table><thead><tr><th data-i18n="col.vers">Vers</th><th data-i18n="col.paquet">Paquet</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bEnvoyees"></tbody></table></div></div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
@@ -209,12 +210,14 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/appstore', FED = '/api/appstore';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const ICONES = { media: '🎬', email: '✉️', ai: '🧠', iot: '🛰️', communication: '💬', publishing: '📰', network: '🌐', security: '🛡️', system: '⚙️', vpn: '🔒', dashboard: '📊', monitoring: '📈', misc: '🧩' };
         const ICO_FED = { app: '🧩', site: '🌐', metablog: '📰', waf: '🛡️', dataset: '🗂️', archive: '📦', config: '⚙️', template: '🧱' };
-        const TYPES_FED = [['', 'Tout'], ['app', 'Applications'], ['site', 'Sites'], ['metablog', 'Métablogs'], ['waf', 'WAF'], ['dataset', 'Données'], ['archive', 'Archives'], ['config', 'Configurations']];
-        const LIB_ETAT = { running: ['ok', 'EN MARCHE'], installed: ['cy', 'INSTALLÉ'], available: ['', 'DISPONIBLE'], unpublished: ['att', 'NON PUBLIÉ'], 'tier-locked': ['hors', 'VERROUILLÉ'] };
+        const TYPES_FED = () => [['', T("fedtype.tout", "Tout")], ['app', T("fedtype.app", "Applications")], ['site', T("fedtype.site", "Sites")], ['metablog', T("fedtype.metablog", "Métablogs")], ['waf', T("fedtype.waf", "WAF")], ['dataset', T("fedtype.dataset", "Données")], ['archive', T("fedtype.archive", "Archives")], ['config', T("fedtype.config", "Configurations")]];
+        const LIB_ETAT = () => ({ running: ['ok', T("etat.running", "EN MARCHE")], installed: ['cy', T("etat.installed", "INSTALLÉ")], available: ['', T("etat.available", "DISPONIBLE")], unpublished: ['att', T("etat.unpublished", "NON PUBLIÉ")], 'tier-locked': ['hors', T("etat.tier-locked", "VERROUILLÉ")] });
 
         let CATS = null, ALL = null, GROUPES = null, MP = null, MESH = null, FEDALL = null, REMOTE = null;
         let SESSION_OK = true, GROUPE = null, FED_TYPE = 'metablog', FED_N = 48;
@@ -223,8 +226,8 @@
         let BUSY = {};          // nom → verbe : installation, retrait ou réparation en cours (tâche de fond côté API, #3119)
         let SUIVI = false;
         const SONDE_MS = Number(Q.get('sonde')) || 2500;
-        const LIB_VERBE = { install: 'installation', remove: 'retrait', repair: 'réparation' };
-        const LIB_CONFIRM = { stop: 'Arrêter', disable: 'Désactiver', install: 'Installer', repair: 'Réparer' };
+        const LIB_VERBE = new Proxy({}, { get: (o, v) => ({ install: T("verbe.install", "installation"), remove: T("verbe.remove", "retrait"), repair: T("verbe.repair", "réparation") })[v] });
+        const LIB_CONFIRM = new Proxy({}, { get: (o, v) => ({ stop: T("btn.arreter", "Arrêter"), disable: T("btn.desactiver", "Désactiver"), install: T("btn.installer", "Installer"), repair: T("btn.reparer", "Réparer") })[v] });
         let FEDCONF = null;     // { id, nom } : installation fédérée en cours de confirmation
         let CUR = null;         // module dont la configuration est ouverte
         let CFG_LECTURE = true;
@@ -249,7 +252,7 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && (res.data.detail || res.data.erreur)) ? String(res.data.detail || res.data.erreur) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && (res.data.detail || res.data.erreur)) ? String(res.data.detail || res.data.erreur) : (res.statut ? 'HTTP ' + res.statut : T("motif.injoignable", "Serveur injoignable")); }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
         const court = n => String(n || '').replace(/^secubox-/, '');
@@ -292,7 +295,7 @@
             const jb = val(7);
             if (jb && jb.jobs) Object.keys(jb.jobs).forEach(n => { if (jb.jobs[n].etat === 'en-cours') BUSY[n] = jb.jobs[n].verbe; });
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire l’App Store (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire l’App Store (service arrêté ou injoignable).");
             rendre();
             if (Object.keys(BUSY).length) suivre();
         }
@@ -306,9 +309,9 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!ALL) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!ALL) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.en_ligne", "EN LIGNE"); }
             const n = f => ALL ? ALL.filter(f).length : null;
             const nb = v => v === null ? '—' : v;
             $('tTotal').textContent = nb(ALL ? ALL.length : null);
@@ -316,10 +319,10 @@
             $('tRun').textContent = nb(n(m => m.state === 'running'));
             $('tDispo').textContent = nb(n(m => m.state === 'available'));
             const nonPub = n(m => m.state === 'unpublished'), verr = n(m => m.state === 'tier-locked');
-            $('sDispo').textContent = ALL ? (nonPub + ' non publié(s) · ' + verr + ' verrouillé(s)') : 'installables';
+            $('sDispo').textContent = ALL ? T("tuile.dispo.detail", "{np} non publié(s) · {v} verrouillé(s)", { np: nonPub, v: verr }) : T("tuile.dispo.s", "installables");
             $('tTier').textContent = tiret(CATS && CATS.board_tier);
             rendreFiltres(); rendreCumuls(); rendreGroupes(); rendreModules(); rendreArbre(); rendreFed(); rendreMesh(); rendreRemote();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -328,21 +331,21 @@
             const cats = {};
             (ALL || []).forEach(m => { const c = m.category || 'autres'; (cats[c] = cats[c] || []).push(m); });
             const noms = Object.keys(cats).sort();
-            $('cStat').textContent = ALL ? noms.length + ' catégories' : '—';
-            if (!ALL) { g.appendChild(el('div', 'vide', 'Catalogue indisponible.')); return; }
+            $('cStat').textContent = ALL ? T("cat.n", "{n} catégories", { n: noms.length }) : '—';
+            if (!ALL) { g.appendChild(el('div', 'vide', T("cat.indispo", "Catalogue indisponible."))); return; }
             const cur = $('fCat').value;
             noms.forEach(nom => {
                 const l = cats[nom], inst = l.filter(m => m.installed).length, dispo = l.filter(m => m.state === 'available').map(m => m.name);
                 const b = el('button', 'cumul' + (inst === l.length ? ' complet' : '')); b.type = 'button'; b.setAttribute('aria-pressed', cur === nom ? 'true' : 'false');
                 b.appendChild(el('b', null, nom)); b.appendChild(el('span', 'n', inst + ' / ' + l.length));
                 const j = el('span', 'jauge'); const i = el('i'); i.style.width = Math.round(100 * inst / l.length) + '%'; j.appendChild(i); b.appendChild(j);
-                b.appendChild(el('small', null, dispo.length ? 'À installer : ' + dispo.slice(0, 4).join(', ') + (dispo.length > 4 ? ' (+' + (dispo.length - 4) + ')' : '') : 'Rien à installer'));
+                b.appendChild(el('small', null, dispo.length ? T("cat.a_installer", "À installer : {liste}", { liste: dispo.slice(0, 4).join(', ') + (dispo.length > 4 ? ' (+' + (dispo.length - 4) + ')' : '') }) : T("cat.rien", "Rien à installer")));
                 b.addEventListener('click', () => { $('fCat').value = cur === nom ? '' : nom; $('fCat').dispatchEvent(new Event('change')); rendreCumuls(); });
                 g.appendChild(b);
             });
         }
         function rendreFiltres() {
-            const sel = $('fCat'), cur = sel.value; sel.replaceChildren(new Option('Toutes catégories', ''));
+            const sel = $('fCat'), cur = sel.value; sel.replaceChildren(new Option(T("filtre.cat.tous", "Toutes catégories"), ''));
             ((CATS && CATS.categories) || []).forEach(c => sel.appendChild(new Option(c.name + ' (' + c.count + ')', c.name)));
             sel.value = cur;
         }
@@ -356,13 +359,13 @@
         function rendreGroupes() {
             const z = $('groupes'); z.replaceChildren();
             const gs = GROUPES && Array.isArray(GROUPES.groupes) ? GROUPES.groupes : [];
-            $('gStat').textContent = gs.length ? gs.length + ' fonctionnalité' + (gs.length > 1 ? 's' : '') + ' · cliquez pour filtrer' : (GROUPES ? 'aucune' : '—');
+            $('gStat').textContent = gs.length ? (gs.length > 1 ? T("grp.n", "{n} fonctionnalités · cliquez pour filtrer", { n: gs.length }) : T("grp.n1", "{n} fonctionnalité · cliquez pour filtrer", { n: gs.length })) : (GROUPES ? T("grp.aucune", "aucune") : '—');
             $('gRaz').hidden = !GROUPE;
             gs.forEach(g => {
                 const total = (g.membres || []).length, inst = installesDe(g);
                 const b = el('button', 'groupe' + (GROUPE === g.id ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(GROUPE === g.id));
                 const t = el('div', 't'); t.appendChild(el('b', '', tiret(g.label)));
-                const c = el('span', 'n' + (inst !== null && inst >= total ? ' plein' : ''), (inst === null ? '—' : inst) + '/' + total); c.title = 'Modules installés / modules de la fonctionnalité'; t.appendChild(c);
+                const c = el('span', 'n' + (inst !== null && inst >= total ? ' plein' : ''), (inst === null ? '—' : inst) + '/' + total); c.title = T("grp.compte", "Modules installés / modules de la fonctionnalité"); t.appendChild(c);
                 b.appendChild(t); b.appendChild(el('div', 'd', g.description || ''));
                 b.addEventListener('click', () => { GROUPE = GROUPE === g.id ? null : g.id; rendre(); });
                 z.appendChild(b);
@@ -383,55 +386,55 @@
             });
         }
         function actionsDe(m, cell) {
-            if (BUSY[m.name]) { cell.appendChild(el('span', 'note', LIB_VERBE[BUSY[m.name]] + ' en cours…')); return; }
+            if (BUSY[m.name]) { cell.appendChild(el('span', 'note', T("verbe.en_cours", "{verbe} en cours…", { verbe: LIB_VERBE[BUSY[m.name]] }))); return; }
             const c = CONFIRM && CONFIRM.genre === 'module' && CONFIRM.cle === m.name ? CONFIRM : null;
             if (c && c.verbe === 'remove') {
                 // la confirmation du retrait est un NOM à retaper, pas une case : l'API refuse sans ?confirmer=<nom> (428)
-                cell.appendChild(el('span', 'note', 'Retapez « ' + m.name + ' » pour retirer (configuration et données conservées) :'));
+                cell.appendChild(el('span', 'note', T("retrait.retapez", "Retapez « {nom} » pour retirer (configuration et données conservées) :", { nom: m.name })));
                 const champ = el('input'); champ.type = 'text'; champ.value = c.saisie || ''; champ.placeholder = m.name;
-                champ.autocomplete = 'off'; champ.spellcheck = false; champ.setAttribute('aria-label', 'Retapez le nom du paquet pour confirmer le retrait');
-                const ok = btn('Retirer', 'danger', () => { CONFIRM = null; agir(m.name, 'remove', '?confirmer=' + encodeURIComponent(m.name)); });
+                champ.autocomplete = 'off'; champ.spellcheck = false; champ.setAttribute('aria-label', T("retrait.aria", "Retapez le nom du paquet pour confirmer le retrait"));
+                const ok = btn(T("btn.retirer", "Retirer"), 'danger', () => { CONFIRM = null; agir(m.name, 'remove', '?confirmer=' + encodeURIComponent(m.name)); });
                 ok.disabled = champ.value !== m.name;
                 champ.addEventListener('input', () => { c.saisie = champ.value; ok.disabled = champ.value !== m.name; });
-                cell.appendChild(champ); cell.appendChild(ok); cell.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                cell.appendChild(champ); cell.appendChild(ok); cell.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
                 if (c.focus) { c.focus = false; setTimeout(() => champ.focus(), 0); }
                 return;
             }
             if (c) {
-                cell.appendChild(el('span', 'note', (LIB_CONFIRM[c.verbe] || 'Désactiver') + ' ' + court(m.name) + ' ?'));
-                cell.appendChild(btn('Confirmer', c.verbe === 'install' ? 'go' : 'danger', () => { CONFIRM = null; agir(m.name, c.verbe); }));
-                cell.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                cell.appendChild(el('span', 'note', T("confirm.question", "{verbe} {nom} ?", { verbe: LIB_CONFIRM[c.verbe] || T("btn.desactiver", "Désactiver"), nom: court(m.name) })));
+                cell.appendChild(btn(T("confirmer", "Confirmer"), c.verbe === 'install' ? 'go' : 'danger', () => { CONFIRM = null; agir(m.name, c.verbe); }));
+                cell.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
                 return;
             }
             if (!m.installed) {
-                const b = btn('Installer', m.state === 'available' ? 'go' : '', () => { CONFIRM = { genre: 'module', cle: m.name, verbe: 'install' }; rendre(); });
+                const b = btn(T("btn.installer", "Installer"), m.state === 'available' ? 'go' : '', () => { CONFIRM = { genre: 'module', cle: m.name, verbe: 'install' }; rendre(); });
                 if (m.state !== 'available') {
                     b.disabled = true;
-                    b.title = m.state === 'tier-locked' ? 'Verrouillé par le niveau de cette box' : 'Non publié au dépôt de cette box : rien à installer pour l’instant';
+                    b.title = m.state === 'tier-locked' ? T("mod.verrouille", "Verrouillé par le niveau de cette box") : T("mod.non_publie", "Non publié au dépôt de cette box : rien à installer pour l’instant");
                 }
                 cell.appendChild(b); return;
             }
             const sans = (txt, verbe) => btn(txt, '', () => agir(m.name, verbe));
             const avec = (txt, verbe) => btn(txt, 'danger', () => { CONFIRM = { genre: 'module', cle: m.name, verbe }; rendre(); });
-            if (m.running) { cell.appendChild(sans('Redémarrer', 'restart')); cell.appendChild(avec('Arrêter', 'stop')); }
-            else cell.appendChild(sans('Démarrer', 'start'));
-            cell.appendChild(sans('Activer', 'enable')); cell.appendChild(avec('Désactiver', 'disable'));
-            cell.appendChild(btn('Config', '', () => ouvrirCfg(m.name)));
-            cell.appendChild(btn('Retirer', 'danger', () => { CONFIRM = { genre: 'module', cle: m.name, verbe: 'remove', saisie: '', focus: true }; rendre(); }));
+            if (m.running) { cell.appendChild(sans(T("btn.redemarrer", "Redémarrer"), 'restart')); cell.appendChild(avec(T("btn.arreter", "Arrêter"), 'stop')); }
+            else cell.appendChild(sans(T("btn.demarrer", "Démarrer"), 'start'));
+            cell.appendChild(sans(T("btn.activer", "Activer"), 'enable')); cell.appendChild(avec(T("btn.desactiver", "Désactiver"), 'disable'));
+            cell.appendChild(btn(T("btn.config", "Config"), '', () => ouvrirCfg(m.name)));
+            cell.appendChild(btn(T("btn.retirer", "Retirer"), 'danger', () => { CONFIRM = { genre: 'module', cle: m.name, verbe: 'remove', saisie: '', focus: true }; rendre(); }));
         }
         function rendreModules() {
             const g = $('grille'); g.replaceChildren();
             const items = filtres();
-            $('mStat').textContent = ALL ? ALL.length + ' au catalogue' : '';
-            $('cpt').replaceChildren(document.createTextNode('affichés '), Object.assign(el('b', '', ALL ? items.length : '—'), {}), document.createTextNode(ALL ? '/' + ALL.length : ''));
-            if (!items.length) { g.appendChild(el('div', 'vide', ALL ? 'Aucun module ne correspond.' : '—')); return; }
+            $('mStat').textContent = ALL ? T("mod.n", "{n} au catalogue", { n: ALL.length }) : '';
+            $('cpt').replaceChildren(document.createTextNode(T("mod.affiches", "affichés ")), Object.assign(el('b', '', ALL ? items.length : '—'), {}), document.createTextNode(ALL ? '/' + ALL.length : ''));
+            if (!items.length) { g.appendChild(el('div', 'vide', ALL ? T("mod.aucun", "Aucun module ne correspond.") : '—')); return; }
             items.forEach(m => {
-                const k = el('div', 'carte'); const st = m.state || 'available', [cl, lib] = LIB_ETAT[st] || ['', String(st).toUpperCase()];
+                const k = el('div', 'carte'); const st = m.state || 'available', [cl, lib] = LIB_ETAT()[st] || ['', String(st).toUpperCase()];
                 k.appendChild(el('div', 'nom', (ICONES[m.category] || ICONES.misc) + ' ' + court(m.name)));
                 k.appendChild(el('div', 'desc', m.description || ''));
                 // #3338 : sans texte de paquet (debian/control), la fiche de la boutique reste vide : signalé ici seulement
-                if (!m.detail) k.appendChild(el('div', 'desc', '[À COMPLÉTER] fiche boutique : décrire ce module dans debian/control'));
-                const p = el('div', 'pills'); p.appendChild(pastille('cy', tiret(m.category))); p.appendChild(pastille('jn', tiret(m.tier), 'Niveau minimal de la box')); p.appendChild(pastille(cl, lib));
+                if (!m.detail) k.appendChild(el('div', 'desc', T("mod.a_completer", "[À COMPLÉTER] fiche boutique : décrire ce module dans debian/control")));
+                const p = el('div', 'pills'); p.appendChild(pastille('cy', tiret(m.category))); p.appendChild(pastille('jn', tiret(m.tier), T("mod.tier_min", "Niveau minimal de la box"))); p.appendChild(pastille(cl, lib));
                 if (m.version) p.appendChild(pastille('', 'v' + m.version)); k.appendChild(p);
                 const a = el('div', 'acts'); actionsDe(m, a); k.appendChild(a); g.appendChild(k);
             });
@@ -443,10 +446,10 @@
         async function agir(nom, verbe, suite) {
             const r = await ecrire(API, 'POST', '/module/' + encodeURIComponent(nom) + '/action/' + verbe + (suite || ''));
             if (r.ok && r.statut === 202) {        // tâche de fond : HAProxy coupe à 30 s, apt peut durer des minutes
-                BUSY[nom] = verbe; retour('rMod', true, court(nom) + ' : ' + LIB_VERBE[verbe] + ' en cours…'); rendre(); suivre(); return;
+                BUSY[nom] = verbe; retour('rMod', true, T("act.en_cours", "{nom} : {verbe} en cours…", { nom: court(nom), verbe: LIB_VERBE[verbe] })); rendre(); suivre(); return;
             }
-            if (r.ok) { retour('rMod', true, court(nom) + ' : ' + verbe + ' effectué.'); await rechargerCatalogue(); }
-            else { retour('rMod', false, verbe + ' impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rMod', true, T("act.effectue", "{nom} : {verbe} effectué.", { nom: court(nom), verbe })); await rechargerCatalogue(); }
+            else { retour('rMod', false, T("act.impossible", "{verbe} impossible : {motif}", { verbe, motif: detail(r) })); rendre(); }
         }
         // Interroge GET /jobs tant qu'une opération est en cours ; rend le motif exact d'un refus du contrôleur.
         async function suivre() {
@@ -459,16 +462,16 @@
                     let jobs = null;
                     try { jobs = (await lire(API, '/jobs')).jobs || {}; echecs = 0; }
                     catch (e) {                                                                          // service occupé : on réessaie, mais pas sans fin
-                        if (++echecs >= 20) { Object.keys(BUSY).forEach(n => delete BUSY[n]); retour('rMod', false, 'Suivi interrompu : le service ne répond plus. Rechargez la page pour vérifier l’état.'); rendre(); return; }
+                        if (++echecs >= 20) { Object.keys(BUSY).forEach(n => delete BUSY[n]); retour('rMod', false, T("suivi.interrompu", "Suivi interrompu : le service ne répond plus. Rechargez la page pour vérifier l’état.")); rendre(); return; }
                         continue;
                     }
                     for (const nom of Object.keys(BUSY)) {
                         const t = jobs[nom], verbe = BUSY[nom];
                         if (t && t.etat === 'en-cours') continue;
                         delete BUSY[nom];
-                        if (!t) retour('rMod', false, court(nom) + ' : ' + LIB_VERBE[verbe] + ' — suivi perdu (service redémarré ?). Vérifiez l’état du module.');
-                        else if (t.etat === 'ok') retour('rMod', true, court(nom) + ' : ' + LIB_VERBE[verbe] + ' — terminé.');
-                        else retour('rMod', false, court(nom) + ' : ' + (t.message || (LIB_VERBE[verbe] + ' impossible')));
+                        if (!t) retour('rMod', false, T("suivi.perdu", "{nom} : {verbe} — suivi perdu (service redémarré ?). Vérifiez l’état du module.", { nom: court(nom), verbe: LIB_VERBE[verbe] }));
+                        else if (t.etat === 'ok') retour('rMod', true, T("suivi.termine", "{nom} : {verbe} — terminé.", { nom: court(nom), verbe: LIB_VERBE[verbe] }));
+                        else retour('rMod', false, court(nom) + ' : ' + (t.message || T("suivi.impossible", "{verbe} impossible", { verbe: LIB_VERBE[verbe] })));
                     }
                     await rechargerCatalogue();
                 }
@@ -479,35 +482,35 @@
         async function ouvrirCfg(nom) {
             CUR = nom; CONFIRM = null;
             const m = (ALL || []).find(x => x.name === nom) || {};
-            $('cfgTitre').firstChild.textContent = 'Configuration de ' + court(nom) + ' ';
-            $('cfgDeps').textContent = 'Dépend de : ' + ((m.depends && m.depends.length) ? m.depends.join(', ') : '—');
-            $('cfgTexte').value = ''; $('cfgChemin').textContent = ''; $('cfgMsg').textContent = 'lecture de la configuration…';
+            $('cfgTitre').firstChild.textContent = T("cfg.titre_de", "Configuration de {nom}", { nom: court(nom) });
+            $('cfgDeps').textContent = T("cfg.depend", "Dépend de : {liste}", { liste: (m.depends && m.depends.length) ? m.depends.join(', ') : '—' });
+            $('cfgTexte').value = ''; $('cfgChemin').textContent = ''; $('cfgMsg').textContent = T("cfg.lecture", "lecture de la configuration…");
             $('pCfg').hidden = false; cfgActions(false); $('pCfg').scrollIntoView({ block: 'nearest' });
             let cfg = null;
-            if (DEMO) cfg = { path: '/etc/secubox/exemple.toml', exists: true, readable: true, content: '# configuration de démonstration\n[service]\nport = 8080\n' };
+            if (DEMO) cfg = { path: '/etc/secubox/exemple.toml', exists: true, readable: true, content: T("cfg.demo", "# configuration de démonstration") + '\n[service]\nport = 8080\n' };
             else { try { cfg = await lire(API, '/module/' + encodeURIComponent(nom) + '/config'); } catch (e) { cfg = null; } }
             if (CUR !== nom) return;
             const ta = $('cfgTexte');
             $('cfgChemin').textContent = (cfg && cfg.path) || '';
-            if (!cfg) { CFG_LECTURE = false; ta.disabled = true; $('cfgMsg').textContent = 'configuration illisible (session requise ou service arrêté)'; }
-            else if (cfg.readable === false) { CFG_LECTURE = false; ta.disabled = true; $('cfgMsg').textContent = 'configuration non lisible par l’App Store'; }
-            else { CFG_LECTURE = true; ta.disabled = false; ta.value = cfg.content || ''; $('cfgMsg').textContent = cfg.exists ? '' : 'pas encore de fichier de configuration — enregistrer le crée'; }
+            if (!cfg) { CFG_LECTURE = false; ta.disabled = true; $('cfgMsg').textContent = T("cfg.illisible", "configuration illisible (session requise ou service arrêté)"); }
+            else if (cfg.readable === false) { CFG_LECTURE = false; ta.disabled = true; $('cfgMsg').textContent = T("cfg.non_lisible", "configuration non lisible par l’App Store"); }
+            else { CFG_LECTURE = true; ta.disabled = false; ta.value = cfg.content || ''; $('cfgMsg').textContent = cfg.exists ? '' : T("cfg.absent", "pas encore de fichier de configuration — enregistrer le crée"); }
             cfgActions(false); annoncer();
         }
         function cfgActions(confirm) {
             const z = $('cfgActs'); z.replaceChildren();
             if (confirm) {
-                z.appendChild(el('span', 'note', 'Écrire cette configuration ?'));
-                z.appendChild(btn('Confirmer', 'danger', enregistrerCfg)); z.appendChild(btn('Annuler', '', () => cfgActions(false)));
+                z.appendChild(el('span', 'note', T("cfg.ecrire", "Écrire cette configuration ?")));
+                z.appendChild(btn(T("confirmer", "Confirmer"), 'danger', enregistrerCfg)); z.appendChild(btn(T("annuler", "Annuler"), '', () => cfgActions(false)));
             } else {
-                const b = btn('Enregistrer', 'prim', () => cfgActions(true)); b.disabled = !CFG_LECTURE; z.appendChild(b);
+                const b = btn(T("btn.enregistrer", "Enregistrer"), 'prim', () => cfgActions(true)); b.disabled = !CFG_LECTURE; z.appendChild(b);
             }
         }
         async function enregistrerCfg() {
             if (!CUR) return;
-            $('cfgMsg').textContent = 'enregistrement…';
+            $('cfgMsg').textContent = T("cfg.enregistrement", "enregistrement…");
             const r = await ecrire(API, 'PUT', '/module/' + encodeURIComponent(CUR) + '/config', { content: $('cfgTexte').value });
-            $('cfgMsg').textContent = r.ok ? 'enregistré ✓ (redémarrer le service pour appliquer)' : ('échec : ' + detail(r));
+            $('cfgMsg').textContent = r.ok ? T("cfg.enregistre", "enregistré ✓ (redémarrer le service pour appliquer)") : T("cfg.echec", "échec : {motif}", { motif: detail(r) });
             cfgActions(false);
         }
         $('cfgFerme').addEventListener('click', () => { $('pCfg').hidden = true; CUR = null; annoncer(); });
@@ -515,7 +518,7 @@
         // ----- Métapaquets (arbre) -----
         function compteur(c) {
             const z = el('span', 'cp'); let premier = true;
-            [['requis', 'requis'], ['recommandes', 'recom.'], ['suggeres', 'sugg.']].forEach(([k, l]) => {
+            [['requis', T("mp.requis", "requis")], ['recommandes', T("mp.recom", "recom.")], ['suggeres', T("mp.sugg", "sugg.")]].forEach(([k, l]) => {
                 const v = c && c[k]; if (!v) return;
                 if (!premier) z.appendChild(document.createTextNode(' · ')); premier = false;
                 z.appendChild(document.createTextNode(l + ' '));
@@ -526,16 +529,16 @@
         function noeud(n, N, prof) {
             const d = el('details', 'nd' + (n.niveau === 'racine' ? ' racine' : '')); if (prof < 2) d.open = true;
             const s = el('summary');
-            const pt = el('span', 'pt' + (n.installe ? ' on' : '')); pt.title = n.installe ? 'métapaquet installé' : 'métapaquet non installé'; s.appendChild(pt);
+            const pt = el('span', 'pt' + (n.installe ? ' on' : '')); pt.title = n.installe ? T("mp.installe", "métapaquet installé") : T("mp.non_installe", "métapaquet non installé"); s.appendChild(pt);
             s.appendChild(el('span', 'lb2', tiret(n.label))); s.appendChild(el('span', 'pq mono', tiret(n.meta)));
-            const cmd = el('button', 'cmd', 'apt install'); cmd.type = 'button'; cmd.title = 'Copier la commande d’installation';
+            const cmd = el('button', 'cmd', 'apt install'); cmd.type = 'button'; cmd.title = T("mp.copier", "Copier la commande d’installation");
             cmd.addEventListener('click', async ev => {
                 ev.preventDefault(); const texte = 'apt install ' + n.meta;
-                try { await navigator.clipboard.writeText(texte); cmd.textContent = 'copié ✓'; } catch (_) { cmd.textContent = texte; }
+                try { await navigator.clipboard.writeText(texte); cmd.textContent = T("mp.copie", "copié ✓"); } catch (_) { cmd.textContent = texte; }
                 setTimeout(() => { cmd.textContent = 'apt install'; }, 1600);
             });
             s.appendChild(cmd); s.appendChild(compteur(n.compte || {})); s.appendChild(el('span', 'ds', n.description || '')); d.appendChild(s);
-            if (prof < 8) [['requiert', 'requis'], ['recommande', 'recommandés'], ['suggere', 'suggérés']].forEach(([lien, titre]) => {
+            if (prof < 8) [['requiert', T("mp.requis", "requis")], ['recommande', T("mp.recommandes", "recommandés")], ['suggere', T("mp.suggeres", "suggérés")]].forEach(([lien, titre]) => {
                 const l = n[lien] || []; if (!l.length) return;
                 const e = el('div', 'enf ' + lien); e.appendChild(el('div', 'fo', titre));
                 l.forEach(x => e.appendChild(N[x] ? noeud(N[x], N, prof + 1) : moduleMeta(x))); d.appendChild(e);
@@ -546,26 +549,26 @@
             const p = (MP.paquets && MP.paquets[nom]) || { depends: [], recommends: [], suggests: [] };
             const d = el('details', 'nd'); const s = el('summary');
             s.appendChild(el('span', 'pt' + (p.installe ? ' on' : '')));
-            s.appendChild(el('span', 'lb2', court(nom))); s.appendChild(el('span', 'pq mono', p.version || 'non installé'));
-            if (p.architecture && p.architecture !== 'all' && p.architecture !== 'any') s.appendChild(pastille('', p.architecture + ' seul.'));
-            if (p.absorbe && p.absorbe.length) { const a = el('span', 'pq', 'absorbe ' + p.absorbe.map(court).join(', ')); a.style.color = 'var(--jaune)'; a.title = 'Paquets remplacés (Replaces), transitionnels ou disparus'; s.appendChild(a); }
+            s.appendChild(el('span', 'lb2', court(nom))); s.appendChild(el('span', 'pq mono', p.version || T("mp.pq_non_installe", "non installé")));
+            if (p.architecture && p.architecture !== 'all' && p.architecture !== 'any') s.appendChild(pastille('', T("mp.arch_seul", "{arch} seul.", { arch: p.architecture })));
+            if (p.absorbe && p.absorbe.length) { const a = el('span', 'pq', T("mp.absorbe", "absorbe {liste}", { liste: p.absorbe.map(court).join(', ') })); a.style.color = 'var(--jaune)'; a.title = T("mp.absorbe.t", "Paquets remplacés (Replaces), transitionnels ou disparus"); s.appendChild(a); }
             s.appendChild(el('span', 'ds', p.resume || '')); d.appendChild(s);
             const z = el('div', 'deps'); let n = 0;
-            [['depends', 'dépend de'], ['recommends', 'recommande'], ['suggests', 'suggère']].forEach(([c, l]) => {
+            [['depends', T("mp.depend", "dépend de")], ['recommends', T("mp.recommande", "recommande")], ['suggests', T("mp.suggere", "suggère")]].forEach(([c, l]) => {
                 const L = p[c] || []; if (!L.length) return; n++;
                 const r = el('div'); r.appendChild(el('span', 'k', l));
                 L.forEach(x => { const ch = el('span', 'chip' + (String(x.nom).startsWith('secubox-') ? ' sbx' : '') + (x.installe ? ' on' : ''), court(x.nom)); ch.title = x.contrainte ? x.nom + ' (' + x.contrainte + ')' : x.nom; r.appendChild(ch); });
                 z.appendChild(r);
             });
-            if (!n) { const r = el('div'); r.appendChild(el('span', 'k', 'dépend de')); r.appendChild(document.createTextNode('—')); z.appendChild(r); }
+            if (!n) { const r = el('div'); r.appendChild(el('span', 'k', T("mp.depend", "dépend de"))); r.appendChild(document.createTextNode('—')); z.appendChild(r); }
             d.appendChild(z); return d;
         }
         function rendreArbre() {
             const z = $('arbre'); z.replaceChildren();
-            if (!MP || !MP.disponible) { $('mpStat').textContent = MP ? 'arbre indisponible' : '—'; z.appendChild(el('div', 'vide', MP ? 'Arbre des métapaquets indisponible.' : '—')); return; }
+            if (!MP || !MP.disponible) { $('mpStat').textContent = MP ? T("mp.arbre_indispo", "arbre indisponible") : '—'; z.appendChild(el('div', 'vide', MP ? T("mp.arbre_indispo2", "Arbre des métapaquets indisponible.") : '—')); return; }
             const N = {}; MP.noeuds.forEach(n => { N[n.meta] = n; });
             const niv = {}; MP.noeuds.forEach(n => { niv[n.niveau] = (niv[n.niveau] || 0) + 1; });
-            $('mpStat').textContent = (niv.racine || 0) + ' racines · ' + (niv.fonction || 0) + ' fonctions · ' + (niv.service || 0) + ' services · ' + Object.keys(MP.paquets || {}).length + ' modules';
+            $('mpStat').textContent = T("mp.stat", "{r} racines · {f} fonctions · {s} services · {m} modules", { r: niv.racine || 0, f: niv.fonction || 0, s: niv.service || 0, m: Object.keys(MP.paquets || {}).length });
             const contenus = new Set(); MP.noeuds.forEach(n => ['requiert', 'recommande', 'suggere'].forEach(l => (n[l] || []).forEach(x => contenus.add(x))));
             MP.noeuds.filter(n => n.niveau === 'racine' && !contenus.has(n.meta)).forEach(n => z.appendChild(noeud(n, N, 0)));
         }
@@ -574,9 +577,9 @@
         function rendreFed() {
             const f = $('fPuces'); f.replaceChildren();
             const tous = FEDALL && Array.isArray(FEDALL.objets) ? FEDALL.objets : null;
-            $('fStat').textContent = tous ? tous.length + ' objet(s) · canaux ouverts : ' + ((FEDALL.canaux_ouverts || []).join(', ') || 'aucun') : (SESSION_OK ? 'fédération indisponible' : '—');
+            $('fStat').textContent = tous ? T("fed.stat", "{n} objet(s) · canaux ouverts : {canaux}", { n: tous.length, canaux: (FEDALL.canaux_ouverts || []).join(', ') || T("fed.aucun", "aucun") }) : (SESSION_OK ? T("fed.indispo", "fédération indisponible") : '—');
             const L = tous || [];
-            TYPES_FED.forEach(([k, lib]) => {
+            TYPES_FED().forEach(([k, lib]) => {
                 const nb = k ? L.filter(o => o.type === k).length : L.length;
                 const b = el('button', FED_TYPE === k ? 'on' : '', lib + ' '); b.type = 'button'; b.setAttribute('aria-pressed', String(FED_TYPE === k)); b.appendChild(el('span', '', nb));
                 b.addEventListener('click', () => { FED_TYPE = k; FED_N = FED_PAGE; rendreFed(); annoncer(); }); f.appendChild(b);
@@ -584,55 +587,55 @@
             const q = ($('fQ').value || '').toLowerCase();
             const items = L.filter(o => (!FED_TYPE || o.type === FED_TYPE) && (!q || (o.name + ' ' + (o.description || '') + ' ' + (o.license || '') + ' ' + (o.author || '')).toLowerCase().includes(q)));
             const g = $('fGrille'), plus = $('fPlus'); g.replaceChildren(); plus.replaceChildren();
-            if (!items.length) { g.appendChild(el('div', 'vide', tous ? 'Aucun objet ne correspond.' : '—')); return; }
-            if (items.length > FED_N) plus.appendChild(btn('Afficher ' + Math.min(FED_PAGE, items.length - FED_N) + ' de plus (' + FED_N + '/' + items.length + ')', '', () => { FED_N += FED_PAGE; rendreFed(); annoncer(); }));
-            else plus.appendChild(el('span', 'note', items.length + ' objet(s)'));
+            if (!items.length) { g.appendChild(el('div', 'vide', tous ? T("fed.aucun_objet", "Aucun objet ne correspond.") : '—')); return; }
+            if (items.length > FED_N) plus.appendChild(btn(T("fed.plus", "Afficher {n} de plus ({vus}/{total})", { n: Math.min(FED_PAGE, items.length - FED_N), vus: FED_N, total: items.length }), '', () => { FED_N += FED_PAGE; rendreFed(); annoncer(); }));
+            else plus.appendChild(el('span', 'note', T("fed.n", "{n} objet(s)", { n: items.length })));
             items.slice(0, FED_N).forEach(o => g.appendChild(carteFed(o)));
         }
         function carteFed(o) {
             const k = el('div', 'carte'); const n = +o.apercus || 0;
             if (n) {
-                const b = el('button', 'ap'); b.type = 'button'; b.title = 'Agrandir l’aperçu';
-                const im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.width = 640; im.height = 328; im.alt = 'Aperçu de ' + o.name; im.src = FED + '/object/' + encodeURIComponent(o.id) + '/apercu/1';
+                const b = el('button', 'ap'); b.type = 'button'; b.title = T("fed.agrandir", "Agrandir l’aperçu");
+                const im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.width = 640; im.height = 328; im.alt = T("fed.apercu_de", "Aperçu de {nom}", { nom: o.name }); im.src = FED + '/object/' + encodeURIComponent(o.id) + '/apercu/1';
                 b.appendChild(im); b.addEventListener('click', () => ouvrirApercus(o.id, n, o.name)); k.appendChild(b);
-            } else { const v = el('div', 'ap vide', (ICO_FED[o.type] || '🧩') + '  pas d’aperçu'); v.setAttribute('aria-hidden', 'true'); k.appendChild(v); }
+            } else { const v = el('div', 'ap vide', (ICO_FED[o.type] || '🧩') + '  ' + T("fed.sans_apercu", "pas d’aperçu")); v.setAttribute('aria-hidden', 'true'); k.appendChild(v); }
             k.appendChild(el('div', 'nom', (ICO_FED[o.type] || '🧩') + ' ' + tiret(o.name)));
             k.appendChild(el('div', 'desc', o.description || ''));
             k.appendChild(el('div', 'meta', '✍️ ' + tiret(o.author) + ' · ⚖️ ' + tiret(o.license) + ' · v' + tiret(o.version)));
             if (o.wallet || o.support_url) {
                 const r = el('div', 'meta', '💠 ' + (o.wallet || ''));
-                if (lienSur(o.support_url)) { r.appendChild(document.createTextNode(' · ')); const a = el('a', '', 'soutenir'); a.href = o.support_url; a.target = '_blank'; a.rel = 'noopener'; r.appendChild(a); }
+                if (lienSur(o.support_url)) { r.appendChild(document.createTextNode(' · ')); const a = el('a', '', T("fed.soutenir", "soutenir")); a.href = o.support_url; a.target = '_blank'; a.rel = 'noopener'; r.appendChild(a); }
                 k.appendChild(r);
             }
             const p = el('div', 'pills'); p.appendChild(pastille('cy', tiret(o.type)));
-            p.appendChild(o.verrouille ? pastille('jn', '🔒 ' + tiret(o.channel), 'Canal non ouvert par le certificat de cette box') : pastille('', tiret(o.channel)));
-            p.appendChild(o.certifie ? pastille('ok', '✓ signé · certifié', 'Éditeur certifié par la CA de la fédération') : pastille('att', '⚠ éditeur non certifié', o.motif || ''));
+            p.appendChild(o.verrouille ? pastille('jn', '🔒 ' + tiret(o.channel), T("fed.canal_ferme", "Canal non ouvert par le certificat de cette box")) : pastille('', tiret(o.channel)));
+            p.appendChild(o.certifie ? pastille('ok', T("fed.certifie", "✓ signé · certifié"), T("fed.certifie.t", "Éditeur certifié par la CA de la fédération")) : pastille('att', T("fed.non_certifie", "⚠ éditeur non certifié"), o.motif || ''));
             k.appendChild(p);
             const a = el('div', 'acts');
             if (FEDCONF && FEDCONF.id === o.id) {
-                const f = el('div', 'saisie'); const lab = el('label', '', 'Nom du site à créer (il ne doit pas exister)'); const inp = el('input'); inp.type = 'text'; inp.value = FEDCONF.nom; inp.setAttribute('aria-label', 'Nom du site à créer');
+                const f = el('div', 'saisie'); const lab = el('label', '', T("fed.nom_site", "Nom du site à créer (il ne doit pas exister)")); const inp = el('input'); inp.type = 'text'; inp.value = FEDCONF.nom; inp.setAttribute('aria-label', T("fed.nom_site.aria", "Nom du site à créer"));
                 inp.addEventListener('input', () => { FEDCONF.nom = inp.value; }); lab.appendChild(inp); f.appendChild(lab);
-                const bo = el('div', 'bout'); bo.appendChild(btn('Confirmer l’installation', 'prim', () => installerFed(o))); bo.appendChild(btn('Annuler', '', () => { FEDCONF = null; rendreFed(); annoncer(); })); f.appendChild(bo); a.appendChild(f);
+                const bo = el('div', 'bout'); bo.appendChild(btn(T("fed.confirmer", "Confirmer l’installation"), 'prim', () => installerFed(o))); bo.appendChild(btn(T("annuler", "Annuler"), '', () => { FEDCONF = null; rendreFed(); annoncer(); })); f.appendChild(bo); a.appendChild(f);
             } else {
-                const b = btn('Installer', '', () => { FEDCONF = { id: o.id, nom: (o.name || '') + '-copie' }; rendreFed(); annoncer(); });
-                if (!(o.certifie && !o.verrouille)) { b.disabled = true; b.title = o.verrouille ? 'canal non ouvert' : (o.motif || ''); }
+                const b = btn(T("btn.installer", "Installer"), '', () => { FEDCONF = { id: o.id, nom: (o.name || '') + '-copie' }; rendreFed(); annoncer(); });
+                if (!(o.certifie && !o.verrouille)) { b.disabled = true; b.title = o.verrouille ? T("fed.canal_non_ouvert", "canal non ouvert") : (o.motif || ''); }
                 a.appendChild(b);
             }
             k.appendChild(a); return k;
         }
         async function installerFed(o) {
             const nom = (FEDCONF && FEDCONF.nom || '').trim();
-            if (!nom) { retour('rFed', false, 'Donner un nom au site à créer.'); return; }
+            if (!nom) { retour('rFed', false, T("fed.nom_requis", "Donner un nom au site à créer.")); return; }
             const r = await ecrire(FED, 'POST', '/install', { id: o.id, nom });
             FEDCONF = null;
-            if (r.ok) retour('rFed', true, 'Installé : ' + ((r.data && r.data.nom) || nom) + (r.data && r.data.suite ? ' — ' + r.data.suite : ''));
-            else retour('rFed', false, 'Échec : ' + detail(r));
+            if (r.ok) retour('rFed', true, T("fed.installe", "Installé : {nom}", { nom: (r.data && r.data.nom) || nom }) + (r.data && r.data.suite ? ' — ' + r.data.suite : ''));
+            else retour('rFed', false, T("fed.echec", "Échec : {motif}", { motif: detail(r) }));
             rendreFed();
         }
         function ouvrirApercus(id, n, nom) {
-            $('lbTitre').firstChild.textContent = 'Aperçus de ' + nom + ' ';
+            $('lbTitre').firstChild.textContent = T("lb.titre_de", "Aperçus de {nom}", { nom });
             const z = $('lbImgs'); z.replaceChildren();
-            for (let i = 1; i <= n; i++) { const im = el('img'); im.src = FED + '/object/' + encodeURIComponent(id) + '/apercu/' + i; im.alt = 'Aperçu ' + i + ' de ' + nom; z.appendChild(im); }
+            for (let i = 1; i <= n; i++) { const im = el('img'); im.src = FED + '/object/' + encodeURIComponent(id) + '/apercu/' + i; im.alt = T("lb.apercu_n", "Aperçu {i} de {nom}", { i, nom }); z.appendChild(im); }
             $('pLb').hidden = false; $('pLb').scrollIntoView({ block: 'nearest' }); annoncer();
         }
         $('lbFerme').addEventListener('click', () => { $('pLb').hidden = true; annoncer(); });
@@ -640,34 +643,34 @@
 
         // ----- Catalogue du maillage -----
         // ----- Installation à distance (#2808) -----
-        const LIB_REMOTE = { en_attente: ['att', 'EN ATTENTE'], installee: ['ok', 'INSTALLÉE'], refusee: ['', 'REFUSÉE'], echec: ['att', 'ÉCHEC'], envoyee: ['cy', 'ENVOYÉE — SANS RÉPONSE'] };
-        function pastilleRemote(etat) { const l = LIB_REMOTE[etat] || ['', String(etat).toUpperCase()]; return pastille(l[0], l[1]); }
+        const LIB_REMOTE = () => ({ en_attente: ['att', T("remote.en_attente", "EN ATTENTE")], installee: ['ok', T("remote.installee", "INSTALLÉE")], refusee: ['', T("remote.refusee", "REFUSÉE")], echec: ['att', T("remote.echec", "ÉCHEC")], envoyee: ['cy', T("remote.envoyee", "ENVOYÉE — SANS RÉPONSE")] });
+        function pastilleRemote(etat) { const l = LIB_REMOTE()[etat] || ['', String(etat).toUpperCase()]; return pastille(l[0], l[1]); }
         function rendreRemote() {
             const r = REMOTE && typeof REMOTE === 'object' ? REMOTE : null;
             const rec = r && Array.isArray(r.recues) ? r.recues : [], env = r && Array.isArray(r.envoyees) ? r.envoyees : [];
             const att = rec.filter(x => x.etat === 'en_attente').length;
-            $('rStat').textContent = r ? (att ? att + ' demande(s) à décider' : 'aucune demande en attente') : '—';
-            if (r && r.boite === 'indisponible') retour('rRemote', false, 'Boîte OpenPGP indisponible : les demandes ne peuvent ni partir ni arriver tant que le service secubox-openpgp ne répond pas.');
+            $('rStat').textContent = r ? (att ? T("rem.a_decider", "{n} demande(s) à décider", { n: att }) : T("rem.aucune_attente", "aucune demande en attente")) : '—';
+            if (r && r.boite === 'indisponible') retour('rRemote', false, T("rem.boite_indispo", "Boîte OpenPGP indisponible : les demandes ne peuvent ni partir ni arriver tant que le service {service} ne répond pas.", { service: 'secubox-openpgp' }));
             const lp = $('lPairs'); lp.replaceChildren();
             ((MESH && MESH.nodes) || []).forEach(n => { if (n.boxname) lp.appendChild(new Option(n.boxname, n.boxname)); });
             const lq = $('lPaquets'); lq.replaceChildren();
             (ALL || []).forEach(m => lq.appendChild(new Option(m.name, m.name)));
             const tb = $('bRecues'); tb.replaceChildren();
-            if (!rec.length) { const tr = el('tr'), td = el('td', 'vide', r ? 'Aucune demande reçue.' : '—'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); }
+            if (!rec.length) { const tr = el('tr'), td = el('td', 'vide', r ? T("rem.aucune_recue", "Aucune demande reçue.") : '—'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); }
             rec.forEach(x => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(x.boxname || x.de))); tr.appendChild(el('td', 'mono', tiret(x.paquet)));
                 const te = el('td'); te.appendChild(pastilleRemote(x.etat)); if (x.message) te.appendChild(el('span', 'note', ' ' + x.message)); tr.appendChild(te);
                 const ta = el('td', 'act');
                 if (x.etat === 'en_attente') {
-                    const champ = el('input'); champ.type = 'text'; champ.placeholder = String(x.paquet); champ.setAttribute('aria-label', 'Retapez ' + x.paquet + ' pour accepter'); champ.dataset.paquet = String(x.paquet); champ.autocomplete = 'off';
-                    const ok = btn('Accepter', 'primary', () => {}); ok.dataset.action = 'accepter'; ok.dataset.id = String(x.id); ok.dataset.paquet = String(x.paquet); ok.disabled = true;
-                    const non = btn('Refuser', 'danger', () => {}); non.dataset.action = 'refuser'; non.dataset.id = String(x.id);
+                    const champ = el('input'); champ.type = 'text'; champ.placeholder = String(x.paquet); champ.setAttribute('aria-label', T("rem.retapez", "Retapez {paquet} pour accepter", { paquet: x.paquet })); champ.dataset.paquet = String(x.paquet); champ.autocomplete = 'off';
+                    const ok = btn(T("btn.accepter", "Accepter"), 'primary', () => {}); ok.dataset.action = 'accepter'; ok.dataset.id = String(x.id); ok.dataset.paquet = String(x.paquet); ok.disabled = true;
+                    const non = btn(T("btn.refuser", "Refuser"), 'danger', () => {}); non.dataset.action = 'refuser'; non.dataset.id = String(x.id);
                     ta.append(champ, ok, non);
                 }
                 tr.appendChild(ta); tb.appendChild(tr);
             });
             const te2 = $('bEnvoyees'); te2.replaceChildren();
-            if (!env.length) { const tr = el('tr'), td = el('td', 'vide', r ? 'Aucune demande envoyée.' : '—'); td.colSpan = 3; tr.appendChild(td); te2.appendChild(tr); }
+            if (!env.length) { const tr = el('tr'), td = el('td', 'vide', r ? T("rem.aucune_envoyee", "Aucune demande envoyée.") : '—'); td.colSpan = 3; tr.appendChild(td); te2.appendChild(tr); }
             env.forEach(x => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(x.boxname || x.a))); tr.appendChild(el('td', 'mono', tiret(x.paquet)));
                 const te = el('td'); te.appendChild(pastilleRemote(x.etat)); if (x.message) te.appendChild(el('span', 'note', ' ' + x.message)); tr.appendChild(te); te2.appendChild(tr);
@@ -685,21 +688,21 @@
         $('bRecues').addEventListener('click', ev => {
             const b = ev.target.closest('[data-action]'); if (!b) return;
             const id = encodeURIComponent(b.dataset.id);
-            if (b.dataset.action === 'accepter') remoteAgir('/remote/demandes/' + id + '/accepter?confirmer=' + encodeURIComponent(b.dataset.paquet), 'Installation lancée sur cette box.', 'Installation refusée');
-            else if (b.dataset.action === 'refuser') remoteAgir('/remote/demandes/' + id + '/refuser', 'Demande refusée.', 'Refus impossible');
+            if (b.dataset.action === 'accepter') remoteAgir('/remote/demandes/' + id + '/accepter?confirmer=' + encodeURIComponent(b.dataset.paquet), T("rem.lancee", "Installation lancée sur cette box."), T("rem.refusee", "Installation refusée"));
+            else if (b.dataset.action === 'refuser') remoteAgir('/remote/demandes/' + id + '/refuser', T("rem.demande_refusee", "Demande refusée."), T("rem.refus_impossible", "Refus impossible"));
         });
         $('fRemote').addEventListener('submit', async ev => {
             ev.preventDefault();
             const r = await ecrire(API, 'POST', '/remote/demander', { pair: $('rPair').value.trim(), paquet: $('rPaquet').value.trim() });
-            if (r.ok) { retour('rRemote', true, 'Demande envoyée à ' + ((r.data && r.data.boxname) || $('rPair').value.trim()) + ' : son administrateur doit l’accepter.'); $('rPaquet').value = ''; charger(); }
-            else retour('rRemote', false, 'Envoi impossible : ' + detail(r));
+            if (r.ok) { retour('rRemote', true, T("rem.envoyee", "Demande envoyée à {pair} : son administrateur doit l’accepter.", { pair: (r.data && r.data.boxname) || $('rPair').value.trim() })); $('rPaquet').value = ''; charger(); }
+            else retour('rRemote', false, T("rem.envoi_impossible", "Envoi impossible : {motif}", { motif: detail(r) }));
         });
 
         function rendreMesh() {
             const tb = $('bMesh'); tb.replaceChildren();
             const items = MESH && Array.isArray(MESH.catalog) ? MESH.catalog : null;
-            $('meStat').textContent = items ? (items.length ? items.length + ' service(s) · ' + (MESH.node_count || 0) + ' nœud(s)' : 'aucun service fédéré') : '—';
-            if (!items || !items.length) { const tr = el('tr'), td = el('td', 'vide', items ? 'Aucun service émancipé sur le maillage pour l’instant.' : '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('meStat').textContent = items ? (items.length ? T("mesh.stat", "{n} service(s) · {k} nœud(s)", { n: items.length, k: MESH.node_count || 0 }) : T("mesh.aucun", "aucun service fédéré")) : '—';
+            if (!items || !items.length) { const tr = el('tr'), td = el('td', 'vide', items ? T("mesh.vide", "Aucun service émancipé sur le maillage pour l’instant.") : '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             items.forEach(s => {
                 const tr = el('tr'); tr.appendChild(el('td', '', tiret(s.name)));
                 const t = el('td'); t.appendChild(pastille('cy', tiret(s.kind))); tr.appendChild(t);
@@ -720,7 +723,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("appstore"); } catch (e) { /* repli français */ } charger(); })();
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         setInterval(() => {
             const a = document.activeElement, saisie = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);

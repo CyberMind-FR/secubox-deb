@@ -9,7 +9,7 @@ VUE = (Path(__file__).resolve().parents[1] / "www/dpi/vue.html").read_text(encod
 
 
 def test_panneau_masque_dans_la_carte_du_hall():
-    assert '<div class="pan sec"><h3>Détail par appareil' in VUE
+    assert '<div class="pan sec"><h3><span data-i18n="v.h.detail">Détail par appareil' in VUE
 
 
 def test_mesure_absente_affichee_tiret():

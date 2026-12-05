@@ -9,11 +9,11 @@ PAGE = (Path(__file__).resolve().parents[1] / "composants" / "ndpid" / "www" / "
 
 
 def test_la_rangee_de_synthese_precede_la_liste_des_flux():
-    assert PAGE.index('<div class="grille g3">') < PAGE.index("<h3>Flux actifs")
+    assert PAGE.index('<div class="grille g3">') < PAGE.index('<h3><span data-i18n="c.flux">Flux actifs')
 
 
 def test_la_rangee_suit_les_tuiles_et_garde_ses_trois_panneaux():
     assert PAGE.index('id="tuiles"') < PAGE.index('<div class="grille g3">')
     bloc = PAGE.split('<div class="grille g3">', 1)[1].split("Lecture seule", 1)[0]
-    for panneau in ("Répartition par protocole", "<h3>Applications", "Hôtes les plus actifs"):
+    for panneau in ("Répartition par protocole", '<h3><span data-i18n="f.apps">Applications', "Hôtes les plus actifs"):
         assert panneau in bloc

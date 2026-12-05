@@ -1,0 +1,4 @@
+{
+  "note.classe": "Today's count by category (top 8); the colour is the highest severity seen in the last 500 alerts.",
+  "radar.note": "Sectors: layers present in today's count (at the edge). Dots: sources of the last {n} alerts, 8 per layer; the more active a source, the closer it is to the centre. Layer inferred from the category by the page."
+}

@@ -26,7 +26,7 @@ MO = 1048576
 def test_page_autonome_sans_dialogue_natif(nom):
     s = SRC[nom]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in s
-    assert re.findall(r'<script src="([^"]+)"', s) == ["/shared/sidebar.js"]
+    assert re.findall(r'<script src="([^"]+)"', s) == ["/shared/i18n.js", "/shared/sidebar.js"]
     assert not re.search(r"(src|href)=[\"']https?://|url\(\s*[\"']?https?://|@import|googleapis", s)
     assert "hybrid-dark" not in s and "crt-" not in s and "hybrid-skin" not in s
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "Math.random", "setItem"):

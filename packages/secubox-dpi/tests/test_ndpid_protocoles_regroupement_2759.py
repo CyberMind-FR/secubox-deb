@@ -27,7 +27,7 @@ def ouvre(navigateur, taille=None):
     erreurs = []
     p.on("pageerror", lambda e: erreurs.append(str(e)))
     p.route("http://sbx.test/**", lambda r, *_: r.fulfill(status=200, content_type="application/javascript", body="")   # #4194 : même origine, neutralisé
-            if r.request.url.endswith("/shared/dernier-releve.js")
+            if r.request.url.endswith(("/shared/dernier-releve.js", "/shared/i18n.js"))
             else r.fulfill(status=200, content_type="text/html", body=PAGE.read_text(encoding="utf-8")))
     p.goto("http://sbx.test/protocoles.html?demo=1&embed=1")
     p.wait_for_selector("#tab tr")

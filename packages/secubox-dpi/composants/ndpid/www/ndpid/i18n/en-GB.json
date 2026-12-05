@@ -1,0 +1,12 @@
+{
+  "e.sous": "Who is talking on the network, recognised by the shape of its TLS handshake. Read-only.",
+  "f.t.prot.aide": "Distinct application protocols recognised by the engine in the displayed flows.",
+  "f.aucune_app": "No recognised application.",
+  "p.t.prot.aide": "Number of distinct protocols recognised by packet inspection over 24 h (source: /top/protocols).",
+  "p.t.app.aide": "Number of distinct applications recognised over 24 h (source: /top/applications).",
+  "p.sous": "Protocols and applications recognised by packet inspection over 24 h.",
+  "rg.2.def": "The certificate is not signed by any recognised authority: no way to verify who you are talking to (possible interception).",
+  "rg.14.def": "A recognised protocol is running on a port that is not its own: filter evasion or hidden service.",
+  "rg.15.def": "Connections at regular intervals: beaconing behaviour of remote-control software.",
+  "rg.19.def": "Origin or usage deemed risky: poorly reputed network, anonymiser, bot or file sharing."
+}

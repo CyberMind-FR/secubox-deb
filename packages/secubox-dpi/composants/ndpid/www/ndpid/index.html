@@ -15,6 +15,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — nDPId</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -64,39 +65,41 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3" fill="rgba(41,182,246,.12)"/><path d="M8 15h8"/></svg>
-                <div><h1>nDPId</h1><small>Inspection de paquets : empreintes JA3/JA4, protocoles et risques</small></div>
+                <div><h1>nDPId</h1><small data-i18n="c.sous_titre">Inspection de paquets : empreintes JA3/JA4, protocoles et risques</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="connecter">Se connecter</a></div>
         <div id="ndpid-erreur" role="alert" hidden></div>
         <div id="ndpid-source" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cDaemon" title="État du moteur d’inspection : « Actif » si le démon nDPId (ou la source de repli ndpiReader) tourne. Source : /status, champ daemon.running."><span class="l">Moteur</span><span class="v" id="daemon-status">—</span><span class="s" id="daemon-src">état du démon</span></div>
-            <div class="tuile cy" title="Nombre de flux réseau actifs renvoyés par /flows (limité aux 50 plus récents par cet appel)."><span class="l">Flux actifs</span><span class="v" id="flows-active">—</span><span class="s">50 derniers au plus</span></div>
-            <div class="tuile vi" title="Nombre d’empreintes TLS JA3 et JA4 enregistrées en base. Vide tant que le moteur nDPId n’est pas actif (le repli ndpiReader ne les produit pas)."><span class="l">Empreintes JA3/JA4</span><span class="v" id="fingerprints-count">—</span><span class="s">en base</span></div>
-            <div class="tuile att" title="Événements de risque relevés par le moteur sur les dernières 24 heures (/status, database.risks_24h)."><span class="l">Risques (24 h)</span><span class="v" id="risks-24h">—</span><span class="s">événements</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" id="cDaemon" data-i18n-attr="title:c.moteur.aide" title="État du moteur d’inspection : « Actif » si le démon nDPId (ou la source de repli ndpiReader) tourne. Source : /status, champ daemon.running."><span class="l" data-i18n="c.moteur">Moteur</span><span class="v" id="daemon-status">—</span><span class="s" id="daemon-src" data-i18n="c.etat_demon">état du démon</span></div>
+            <div class="tuile cy" data-i18n-attr="title:c.flux.aide" title="Nombre de flux réseau actifs renvoyés par /flows (limité aux 50 plus récents par cet appel)."><span class="l" data-i18n="c.flux">Flux actifs</span><span class="v" id="flows-active">—</span><span class="s" data-i18n="c.flux.s">50 derniers au plus</span></div>
+            <div class="tuile vi" data-i18n-attr="title:c.empreintes.aide" title="Nombre d’empreintes TLS JA3 et JA4 enregistrées en base. Vide tant que le moteur nDPId n’est pas actif (le repli ndpiReader ne les produit pas)."><span class="l" data-i18n="c.empreintes">Empreintes JA3/JA4</span><span class="v" id="fingerprints-count">—</span><span class="s" data-i18n="c.empreintes.s">en base</span></div>
+            <div class="tuile att" data-i18n-attr="title:c.risques.aide" title="Événements de risque relevés par le moteur sur les dernières 24 heures (/status, database.risks_24h)."><span class="l" data-i18n="c.risques">Risques (24 h)</span><span class="v" id="risks-24h">—</span><span class="s" data-i18n="c.risques.s">événements</span></div>
         </section>
 
         <!-- #2363 : chaque onglet est une page autonome du profil Aurora, encadrée de même origine -->
-        <div class="onglets" role="tablist" aria-label="Sections nDPId">
-            <button type="button" role="tab" class="tab" id="tab-flows" data-tab="flows" aria-selected="true" aria-controls="pageFrame">Flux</button>
-            <button type="button" role="tab" class="tab" id="tab-protocols" data-tab="protocols" aria-selected="false" aria-controls="pageFrame">Protocoles</button>
-            <button type="button" role="tab" class="tab" id="tab-fingerprints" data-tab="fingerprints" aria-selected="false" aria-controls="pageFrame">Empreintes</button>
-            <button type="button" role="tab" class="tab" id="tab-risks" data-tab="risks" aria-selected="false" aria-controls="pageFrame">Risques</button>
-            <button type="button" role="tab" class="tab" id="tab-settings" data-tab="settings" aria-selected="false" aria-controls="pageFrame">Réglages</button>
+        <div class="onglets" role="tablist" aria-label="Sections nDPId" data-i18n-attr="aria-label:c.sections">
+            <button type="button" role="tab" class="tab" id="tab-flows" data-tab="flows" aria-selected="true" aria-controls="pageFrame" data-i18n="onglet.flux">Flux</button>
+            <button type="button" role="tab" class="tab" id="tab-protocols" data-tab="protocols" aria-selected="false" aria-controls="pageFrame" data-i18n="onglet.protocoles">Protocoles</button>
+            <button type="button" role="tab" class="tab" id="tab-fingerprints" data-tab="fingerprints" aria-selected="false" aria-controls="pageFrame" data-i18n="onglet.empreintes">Empreintes</button>
+            <button type="button" role="tab" class="tab" id="tab-risks" data-tab="risks" aria-selected="false" aria-controls="pageFrame" data-i18n="onglet.risques">Risques</button>
+            <button type="button" role="tab" class="tab" id="tab-settings" data-tab="settings" aria-selected="false" aria-controls="pageFrame" data-i18n="onglet.reglages">Réglages</button>
         </div>
         <div id="pageCard"><iframe id="pageFrame" title="nDPId" role="tabpanel"></iframe></div>
-        <p class="note">Lecture seule, sauf l’onglet Réglages (contrôle du service et miroir TC). Une mesure absente reste « — ».</p>
+        <p class="note" data-i18n="c.note">Lecture seule, sauf l’onglet Réglages (contrôle du service et miroir TC). Une mesure absente reste « — ».</p>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
     (function () {
         'use strict';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo'), EMB = !!Q.get('embed');
         if (EMB) document.body.classList.add('emb');
         // L'API vit sous /api/v1/ndpid/ (l'ancienne base /api/ndpid/ répondait 404 : toute la page restait vide en silence).
@@ -113,8 +116,8 @@
             try { token = localStorage.getItem('sbx_token'); } catch (e) { /* stockage indisponible */ }
             const headers = Object.assign({ Accept: 'application/json' }, opts.headers || {}, token ? { 'Authorization': 'Bearer ' + token } : {});
             const res = await fetch(`${API_BASE}${path}`, Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opts, { headers }));
-            if (res.status === 401 || res.status === 403) { REFUS = true; montrerErreur('Connexion requise : ouvrez une session administrateur pour afficher les flux, protocoles et risques.'); }
-            else if (!res.ok) montrerErreur('Le service nDPId répond ' + res.status + ' pour ' + path + '.');
+            if (res.status === 401 || res.status === 403) { REFUS = true; montrerErreur(T("e.connexion", "Connexion requise : ouvrez une session administrateur pour afficher les flux, protocoles et risques.")); }
+            else if (!res.ok) montrerErreur(T("e.http", "Le service nDPId répond {s} pour {p}.", {s: res.status, p: path}));
             else { OKANY = true; $('ndpid-erreur').hidden = true; }
             return res;
         }
@@ -130,25 +133,25 @@
             const [st, fl] = await Promise.all([lire('/status'), lire('/flows?limit=50')]);
             const src = $('ndpid-source');
             if (st && st.daemon && st.daemon.source === 'ndpiReader/dpi') {
-                src.textContent = 'Source des données : ndpiReader (fenêtres de 60 s sur wg-toolbox). Le moteur nDPId n’est pas actif : les empreintes JA3/JA4 et les événements de risque restent donc vides.';
+                src.textContent = T("c.repli", "Source des données : ndpiReader (fenêtres de 60 s sur wg-toolbox). Le moteur nDPId n’est pas actif : les empreintes JA3/JA4 et les événements de risque restent donc vides.");
                 src.hidden = false;
             } else src.hidden = true;
             const run = st && st.daemon ? !!st.daemon.running : null;
-            $('daemon-status').textContent = run === null ? '—' : run ? 'Actif' : 'Arrêté';
+            $('daemon-status').textContent = run === null ? '—' : run ? T("v.actif", "Actif") : T("v.arrete", "Arrêté");
             $('cDaemon').className = 'tuile ' + (run === null ? 'cy' : run ? 'ok' : 'hors');
-            $('daemon-src').textContent = st && st.daemon && st.daemon.source ? 'source : ' + st.daemon.source : 'état du démon';
+            $('daemon-src').textContent = st && st.daemon && st.daemon.source ? T("c.source", "source : {s}", {s: st.daemon.source}) : T("c.etat_demon", "état du démon");
             $('fingerprints-count').textContent = st && st.database ? tiret(st.database.total_fingerprints) : '—';
             $('risks-24h').textContent = st && st.database ? tiret(st.database.risks_24h) : '—';
             $('flows-active').textContent = fl ? tiret(fl.count !== undefined ? fl.count : (Array.isArray(fl.flows) ? fl.flows.length : null)) : '—';
             const sansSession = !DEMO && REFUS && !OKANY;
             $('session').hidden = !sansSession; $('demo').hidden = !DEMO;
             const e = $('etat');
-            if (sansSession) { e.className = 'actif neutre'; e.textContent = 'SESSION REQUISE'; }
-            else if (!st) { e.className = 'actif hors'; e.textContent = 'HORS LIGNE'; }
-            else if (src.hidden === false) { e.className = 'actif att'; e.textContent = 'REPLI ndpiReader'; }
-            else if (run) { e.className = 'actif'; e.textContent = 'ACTIF'; }
-            else { e.className = 'actif hors'; e.textContent = 'ARRÊTÉ'; }
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            if (sansSession) { e.className = 'actif neutre'; e.textContent = T("e.session", "SESSION REQUISE"); }
+            else if (!st) { e.className = 'actif hors'; e.textContent = T("e.hors", "HORS LIGNE"); }
+            else if (src.hidden === false) { e.className = 'actif att'; e.textContent = T("e.repli", "REPLI ndpiReader"); }
+            else if (run) { e.className = 'actif'; e.textContent = T("e.actif", "ACTIF"); }
+            else { e.className = 'actif hors'; e.textContent = T("e.arrete", "ARRÊTÉ"); }
+            $('maj').textContent = T("v.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
             annoncer();
         }
 
@@ -182,8 +185,11 @@
         addEventListener('resize', annoncer);
 
         $('rafraichir').addEventListener('click', charger);
-        ouvrirOnglet('flows');
-        charger();
+        (async () => {
+            await window.sbxI18n?.charger("ndpid");
+            ouvrirOnglet('flows');
+            charger();
+        })();
         // Actualisation sans objet pendant que l'onglet est masqué ou en démonstration.
         setInterval(() => { if (!document.hidden && !DEMO) charger(); }, 15000);
     })();

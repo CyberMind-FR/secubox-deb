@@ -1,3 +1,9 @@
+secubox-security-posture (2.10.19-1~trixie1) trixie; urgency=medium
+
+  * i18n : pages traduites en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4343).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 13:14:20 +0100
+
 secubox-security-posture (2.10.18-1~trixie1) trixie; urgency=medium
 
   * AIDE retiré (ref #4269, suite #4223) : plus de Recommends aide ; unité secubox-aide-init et drop-in dailyaidecheck supprimés ; le postinst arrête dailyaidecheck.timer et secubox-aide-init si aide est encore installé, sans jamais lancer apt (purge d aide/aide-common à part).

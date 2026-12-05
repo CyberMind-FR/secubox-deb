@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Podcaster</title>
+    <title data-i18n="titre">SecuBox — Podcaster</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -91,63 +92,63 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.2M8.8 21.2h6.4"/></svg>
-                <div><h1>Podcaster</h1><small>Flux, épisodes et audiolivres de la box</small></div>
+                <div><h1>Podcaster</h1><small data-i18n="sous_titre">Flux, épisodes et audiolivres de la box</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite">
                 <span id="maj">—</span>
-                <a class="btn portail" href="/podcaster/portal/" target="_blank" rel="noopener" title="Portail public du podcaster">Portail public</a>
-                <button class="btn" id="cfgBtn" type="button" title="Configuration et état du service">⚙ Configuration</button>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button>
+                <a class="btn portail" href="/podcaster/portal/" target="_blank" rel="noopener" title="Portail public du podcaster" data-i18n="bouton.portail" data-i18n-attr="title:bouton.portail.t">Portail public</a>
+                <button class="btn" id="cfgBtn" type="button" title="Configuration et état du service" data-i18n="bouton.config" data-i18n-attr="title:bouton.config.t">⚙ Configuration</button>
+                <button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button>
             </div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre de flux suivis (RSS, YouTube, audiolivres) dans la base du podcaster."><span class="l">Flux</span><span class="v" id="tFlux">—</span><span class="s">suivis</span></div>
-            <div class="tuile cy" title="Nombre total d’épisodes connus, tous flux confondus."><span class="l">Épisodes</span><span class="v" id="tEpisodes">—</span><span class="s">connus</span></div>
-            <div class="tuile ok" title="Épisodes dont le fichier audio est déjà sur la box (état « done »)."><span class="l">Téléchargés</span><span class="v" id="tLocal">—</span><span class="s">en local</span></div>
-            <div class="tuile cy" id="cFile" title="Épisodes en file d’attente ou en cours de téléchargement."><span class="l">File</span><span class="v" id="tFile">—</span><span class="s">en attente ou en cours</span></div>
-            <div class="tuile cy" id="cService" title="État du service renvoyé par l’API (champ service)."><span class="l">Service</span><span class="v" id="tService">—</span><span class="s">podcaster</span></div>
-            <div class="tuile cy" id="cWorker" title="Le worker télécharge les épisodes et rafraîchit les flux en tâche de fond."><span class="l">Worker</span><span class="v" id="tWorker">—</span><span class="s">téléchargements</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" title="Nombre de flux suivis (RSS, YouTube, audiolivres) dans la base du podcaster." data-i18n-attr="title:tuile.flux.t"><span class="l" data-i18n="tuile.flux">Flux</span><span class="v" id="tFlux">—</span><span class="s" data-i18n="tuile.flux.s">suivis</span></div>
+            <div class="tuile cy" title="Nombre total d’épisodes connus, tous flux confondus." data-i18n-attr="title:tuile.episodes.t"><span class="l" data-i18n="tuile.episodes">Épisodes</span><span class="v" id="tEpisodes">—</span><span class="s" data-i18n="tuile.episodes.s">connus</span></div>
+            <div class="tuile ok" title="Épisodes dont le fichier audio est déjà sur la box (état « done »)." data-i18n-attr="title:tuile.local.t"><span class="l" data-i18n="tuile.local">Téléchargés</span><span class="v" id="tLocal">—</span><span class="s" data-i18n="tuile.local.s">en local</span></div>
+            <div class="tuile cy" id="cFile" title="Épisodes en file d’attente ou en cours de téléchargement." data-i18n-attr="title:tuile.file.t"><span class="l" data-i18n="tuile.file">File</span><span class="v" id="tFile">—</span><span class="s" data-i18n="tuile.file.s">en attente ou en cours</span></div>
+            <div class="tuile cy" id="cService" title="État du service renvoyé par l’API (champ service)." data-i18n-attr="title:tuile.service.t"><span class="l" data-i18n="tuile.service">Service</span><span class="v" id="tService">—</span><span class="s">podcaster</span></div>
+            <div class="tuile cy" id="cWorker" title="Le worker télécharge les épisodes et rafraîchit les flux en tâche de fond." data-i18n-attr="title:tuile.worker.t"><span class="l" data-i18n="tuile.worker">Worker</span><span class="v" id="tWorker">—</span><span class="s" data-i18n="tuile.worker.s">téléchargements</span></div>
         </section>
 
-        <div class="pan" id="cfg" hidden><h3>Configuration <i>GET / POST /config</i></h3>
+        <div class="pan" id="cfg" hidden><h3><span data-i18n="cfg.titre">Configuration</span> <i>GET / POST /config</i></h3>
             <div class="note" id="svc" style="margin:0 0 8px">—</div>
             <form class="cfg" id="fCfg">
-                <label class="champ">Dossier des médias<input id="c_media" autocomplete="off"></label>
-                <label class="champ">Téléchargements en parallèle<input id="c_par" type="number" min="1"></label>
-                <label class="champ">Rafraîchissement (minutes)<input id="c_ref" type="number" min="1"></label>
-                <label class="champ">URL publique de base (flux partageable ; vide = LAN)<input id="c_pub" autocomplete="off"></label>
-                <label class="champ">Titre du flux partagé<input id="c_title" autocomplete="off"></label>
-                <div class="ligne" style="margin:0"><button class="btn prim" id="btnSaveCfg" type="submit">Enregistrer</button><button class="btn" id="btnCloseCfg" type="button">Fermer</button></div>
+                <label class="champ"><span data-i18n="cfg.media">Dossier des médias</span><input id="c_media" autocomplete="off"></label>
+                <label class="champ"><span data-i18n="cfg.parallele">Téléchargements en parallèle</span><input id="c_par" type="number" min="1"></label>
+                <label class="champ"><span data-i18n="cfg.rafraichissement">Rafraîchissement (minutes)</span><input id="c_ref" type="number" min="1"></label>
+                <label class="champ"><span data-i18n="cfg.public">URL publique de base (flux partageable ; vide = LAN)</span><input id="c_pub" autocomplete="off"></label>
+                <label class="champ"><span data-i18n="cfg.titre_flux">Titre du flux partagé</span><input id="c_title" autocomplete="off"></label>
+                <div class="ligne" style="margin:0"><button class="btn prim" id="btnSaveCfg" type="submit" data-i18n="bouton.enregistrer">Enregistrer</button><button class="btn" id="btnCloseCfg" type="button" data-i18n="bouton.fermer">Fermer</button></div>
             </form>
             <div id="rCfg" class="retour" hidden></div>
         </div>
 
         <div class="grille">
-            <section class="pan" id="colFlux"><h3>Flux <i id="nFlux"></i></h3>
+            <section class="pan" id="colFlux"><h3><span data-i18n="flux.titre">Flux</span> <i id="nFlux"></i></h3>
                 <form id="fAjout" style="margin:0">
-                    <div class="ligne nowrap"><input id="feedUrl" type="text" placeholder="URL d’un flux RSS ou lien YouTube…" autocomplete="off" aria-label="URL du flux ou lien YouTube"><button class="btn prim" id="btnAdd" type="submit">＋ Ajouter</button></div>
-                    <label class="case"><input type="checkbox" id="autodl" checked> Télécharger automatiquement les nouveaux épisodes</label>
+                    <div class="ligne nowrap"><input id="feedUrl" type="text" placeholder="URL d’un flux RSS ou lien YouTube…" autocomplete="off" aria-label="URL du flux ou lien YouTube" data-i18n-attr="placeholder:flux.url.ph;aria-label:flux.url.aria"><button class="btn prim" id="btnAdd" type="submit" data-i18n="bouton.ajouter">＋ Ajouter</button></div>
+                    <label class="case"><input type="checkbox" id="autodl" checked> <span data-i18n="flux.autodl">Télécharger automatiquement les nouveaux épisodes</span></label>
                 </form>
                 <div class="ligne">
-                    <button class="btn" id="btnOpml" type="button">Importer un OPML</button>
-                    <button class="btn" id="btnZip" type="button" title="Envoyer un audiolivre au format ZIP">📚 Audiolivre ZIP</button>
+                    <button class="btn" id="btnOpml" type="button" data-i18n="bouton.opml">Importer un OPML</button>
+                    <button class="btn" id="btnZip" type="button" title="Envoyer un audiolivre au format ZIP" data-i18n="bouton.zip" data-i18n-attr="title:bouton.zip.t">📚 Audiolivre ZIP</button>
                 </div>
                 <input type="file" id="opml" accept=".opml,.xml" hidden>
                 <input type="file" id="abzip" accept=".zip" hidden>
                 <div class="retour" id="zipPanel" hidden>
-                    <label class="champ">Titre de l’audiolivre<input id="zipTitre" autocomplete="off"></label>
-                    <div class="ligne"><button class="btn prim" id="btnZipOk" type="button">Envoyer</button><button class="btn" id="btnZipNon" type="button">Annuler</button></div>
+                    <label class="champ"><span data-i18n="zip.titre">Titre de l’audiolivre</span><input id="zipTitre" autocomplete="off"></label>
+                    <div class="ligne"><button class="btn prim" id="btnZipOk" type="button" data-i18n="bouton.envoyer">Envoyer</button><button class="btn" id="btnZipNon" type="button" data-i18n="bouton.annuler">Annuler</button></div>
                 </div>
-                <div id="feeds" style="margin-top:10px"><div class="vide">Chargement…</div></div>
+                <div id="feeds" style="margin-top:10px"><div class="vide" data-i18n="chargement">Chargement…</div></div>
                 <div class="partage" id="partage"></div>
             </section>
-            <section class="pan" id="colEps"><h3><span id="titre">Derniers épisodes</span> <i id="nEps"></i></h3>
-                <div id="eps"><div class="vide">Chargement…</div></div>
+            <section class="pan" id="colEps"><h3><span id="titre" data-i18n="eps.derniers">Derniers épisodes</span> <i id="nEps"></i></h3>
+                <div id="eps"><div class="vide" data-i18n="chargement">Chargement…</div></div>
             </section>
         </div>
     </div></div></main>
@@ -161,6 +162,8 @@
         const API = '/api/v1/podcaster';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 
         let STATUT = null, FEEDS = [], EPS = [], SESSION_OK = true, CHARGE = false, SEL = null, CONFIRM = null, ZIPFILE = null;
@@ -186,19 +189,19 @@
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
-            if (res.statut === 401 || res.statut === 403) return 'session requise, se connecter';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
+            if (res.statut === 401 || res.statut === 403) return T("err.session", "session requise, se connecter");
             const d = res.data && res.data.detail;
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + res.statut);
             if (d) return String(d).slice(0, 120);
-            return res.statut ? 'HTTP ' + res.statut : 'serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "serveur injoignable");
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3200); }
-        function inerte() { toast('Démonstration : action inerte.'); }
+        function inerte() { toast(T("demo.inerte", "Démonstration : action inerte.")); }
         function quand(ts) {
             if (!ts) return '—';
             const d = new Date(ts * 1000);
-            return isNaN(d) ? '—' : d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+            return isNaN(d) ? '—' : d.toLocaleString(LOCALE(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         }
 
         function demoData() {
@@ -231,7 +234,7 @@
             const e = val(2); EPS = e && Array.isArray(e.episodes) ? e.episodes : [];
             CHARGE = true;
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le podcaster (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("err.lecture", "Impossible de lire le podcaster (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -239,20 +242,20 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s.service !== 'active') { etat.className = 'actif att'; etat.textContent = 'SERVICE INACTIF'; }
-            else { etat.className = 'actif'; etat.textContent = 'PRÊT'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (s.service !== 'active') { etat.className = 'actif att'; etat.textContent = T("etat.inactif", "SERVICE INACTIF"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.pret", "PRÊT"); }
             const n = k => (s && s[k] !== null && s[k] !== undefined) ? s[k] : '—';
             $('tFlux').textContent = n('feeds'); $('tEpisodes').textContent = n('episodes'); $('tLocal').textContent = n('downloaded'); $('tFile').textContent = n('queued');
             $('cFile').className = 'tuile ' + (s && s.queued > 0 ? 'att' : 'cy');
-            $('tService').textContent = s ? (s.service === 'active' ? 'Actif' : tiret(s.service)) : '—';
+            $('tService').textContent = s ? (s.service === 'active' ? T("service.actif", "Actif") : tiret(s.service)) : '—';
             $('cService').className = 'tuile ' + (!s ? 'cy' : s.service === 'active' ? 'ok' : 'att');
-            $('tWorker').textContent = s && s.worker !== undefined ? (s.worker ? 'En marche' : 'Arrêté') : '—';
+            $('tWorker').textContent = s && s.worker !== undefined ? (s.worker ? T("worker.marche", "En marche") : T("worker.arrete", "Arrêté")) : '—';
             $('cWorker').className = 'tuile ' + (!s || s.worker === undefined ? 'cy' : s.worker ? 'ok' : 'att');
             rendrePartage();
             rendreFlux(); rendreEpisodes();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
             annoncer();
         }
 
@@ -260,7 +263,7 @@
             const p = $('partage'); p.replaceChildren();
             if (!STATUT) return;
             const base = STATUT.public_base || location.origin;
-            p.appendChild(document.createTextNode('🔗 Flux partagé : '));
+            p.appendChild(document.createTextNode(T("partage", "🔗 Flux partagé : ")));
             const a = el('a', '', base + '/api/v1/podcaster/share/feed.xml'); a.href = API + '/share/feed.xml'; a.target = '_blank'; a.rel = 'noopener';
             p.appendChild(a);
         }
@@ -276,23 +279,23 @@
         function copySrc(id) {
             const f = FEEDS.find(x => x.id === id), u = f && srcFeed(f);
             if (!u) return;
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(() => toast('Adresse copiée'), () => toast('Copie refusée : ' + u));
-            else toast('Copie impossible : ' + u);
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(() => toast(T("copie.ok", "Adresse copiée")), () => toast(T("copie.refusee", "Copie refusée : {u}", {u})));
+            else toast(T("copie.impossible", "Copie impossible : {u}", {u}));
         }
         async function refreshFeed(id) {
             const r = await ecrire('POST', '/feeds/' + id + '/refresh');
-            if (r.ok) { toast('Réimport lancé'); setTimeout(charger, 4000); }
-            else toast(r.demo ? detail(r) : 'Réimport impossible : ' + detail(r));
+            if (r.ok) { toast(T("reimport.ok", "Réimport lancé")); setTimeout(charger, 4000); }
+            else toast(r.demo ? detail(r) : T("reimport.ko", "Réimport impossible : {d}", {d: detail(r)}));
         }
 
         function rendreFlux() {
             const box = $('feeds');
-            $('nFlux').textContent = FEEDS.length ? FEEDS.length + ' flux' : '';
+            $('nFlux').textContent = FEEDS.length ? T("flux.n", "{n} flux", {n: FEEDS.length}) : '';
             const sig = JSON.stringify([FEEDS, SEL, CONFIRM, CHARGE, SESSION_OK]);
             if (sig === SIG_FEEDS) return;
             SIG_FEEDS = sig;
             box.replaceChildren();
-            if (!FEEDS.length) { box.appendChild(el('div', 'vide', !SESSION_OK ? '—' : CHARGE ? 'Aucun flux pour l’instant : ajoutez-en un ci-dessus.' : 'Chargement…')); return; }
+            if (!FEEDS.length) { box.appendChild(el('div', 'vide', !SESSION_OK ? '—' : CHARGE ? T("flux.vide", "Aucun flux pour l’instant : ajoutez-en un ci-dessus.") : T("chargement", "Chargement…"))); return; }
             FEEDS.forEach(f => {
                 const ligne = el('div', 'feed' + (SEL === f.id ? ' sel' : ''));
                 ligne.addEventListener('click', () => selFeed(f.id));
@@ -301,20 +304,20 @@
                 } else ligne.appendChild(el('div', 'pochette', '🎙'));
                 const t = el('div', 't');
                 t.appendChild(el('b', 'titre', f.title || f.url || '—'));
-                t.appendChild(el('span', 'fmeta', tiret(f.downloaded) + '/' + tiret(f.episodes) + ' en local · Vérifié ' + quand(f.last_refresh)));
+                t.appendChild(el('span', 'fmeta', T("flux.meta", "{a}/{b} en local · Vérifié {q}", {a: tiret(f.downloaded), b: tiret(f.episodes), q: quand(f.last_refresh)})));
                 ligne.appendChild(t);
                 const b = el('div', 'btns');
-                const ad = btn('⏬', 'act-ad' + (f.auto_dl ? ' on' : ''), 'Téléchargement automatique : ' + (f.auto_dl ? 'activé' : 'désactivé'), () => toggleAd(f.id, f.auto_dl ? 0 : 1));
+                const ad = btn('⏬', 'act-ad' + (f.auto_dl ? ' on' : ''), (f.auto_dl ? T("autodl.on.t", "Téléchargement automatique : activé") : T("autodl.off.t", "Téléchargement automatique : désactivé")), () => toggleAd(f.id, f.auto_dl ? 0 : 1));
                 ad.setAttribute('aria-pressed', f.auto_dl ? 'true' : 'false'); b.appendChild(ad);
-                if (srcFeed(f)) b.appendChild(btn('⧉', 'act-copy', 'Copier l’adresse de la playlist', () => copySrc(f.id)));
-                b.appendChild(btn('⟳', 'act-ref', 'Réimporter maintenant', () => refreshFeed(f.id)));
-                b.appendChild(btn('✕', 'danger act-del', 'Supprimer ce flux', () => { CONFIRM = f.id; rendre(); }));
+                if (srcFeed(f)) b.appendChild(btn('⧉', 'act-copy', T("act.copier", "Copier l’adresse de la playlist"), () => copySrc(f.id)));
+                b.appendChild(btn('⟳', 'act-ref', T("act.reimporter", "Réimporter maintenant"), () => refreshFeed(f.id)));
+                b.appendChild(btn('✕', 'danger act-del', T("act.supprimer", "Supprimer ce flux"), () => { CONFIRM = f.id; rendre(); }));
                 ligne.appendChild(b);
                 if (CONFIRM === f.id) {
                     const c = el('div', 'conf');
-                    c.appendChild(el('span', '', 'Supprimer ce flux et ses épisodes ?'));
-                    c.appendChild(btn('Confirmer', 'danger act-ok', 'Confirmer la suppression', () => { CONFIRM = null; delFeed(f.id); }));
-                    c.appendChild(btn('Annuler', 'act-no', 'Annuler la suppression', () => { CONFIRM = null; rendre(); }));
+                    c.appendChild(el('span', '', T("conf.question", "Supprimer ce flux et ses épisodes ?")));
+                    c.appendChild(btn(T("conf.oui", "Confirmer"), 'danger act-ok', T("conf.oui.t", "Confirmer la suppression"), () => { CONFIRM = null; delFeed(f.id); }));
+                    c.appendChild(btn(T("bouton.annuler", "Annuler"), 'act-no', T("conf.non.t", "Annuler la suppression"), () => { CONFIRM = null; rendre(); }));
                     ligne.appendChild(c);
                 }
                 if (f.last_error) { const er = el('div', 'ferr', '⚠ ' + f.last_error); er.title = f.last_error; ligne.appendChild(er); }
@@ -322,37 +325,37 @@
             });
         }
 
-        function selFeed(id) { SEL = id; SIG_EPS = ''; $('titre').textContent = 'Épisodes du flux'; if (DEMO) rendre(); else charger(); }
+        function selFeed(id) { SEL = id; SIG_EPS = ''; $('titre').textContent = T("eps.du_flux", "Épisodes du flux"); if (DEMO) rendre(); else charger(); }
 
         function rendreEpisodes() {
             const box = $('eps');
-            $('titre').textContent = SEL ? 'Épisodes du flux' : 'Derniers épisodes';
+            $('titre').textContent = SEL ? T("eps.du_flux", "Épisodes du flux") : T("eps.derniers", "Derniers épisodes");
             const liste = DEMO && SEL ? EPS.filter(e => e.feed_id === SEL) : EPS;
-            $('nEps').textContent = liste.length ? liste.length + ' épisode' + (liste.length > 1 ? 's' : '') : '';
+            $('nEps').textContent = liste.length ? (liste.length > 1 ? T("eps.n", "{n} épisodes", {n: liste.length}) : T("eps.un", "1 épisode")) : '';
             // Ne pas reconstruire la liste (ce qui couperait un lecteur audio en cours) si rien n'a changé ou pendant l'écoute.
             const sig = (SEL || 'tous') + '|' + CHARGE + '|' + SESSION_OK + '|' + liste.map(e => e.id + ':' + e.state + ':' + (e.progress || 0)).join('|');
             const ecoute = [...box.querySelectorAll('audio')].some(a => !a.paused && !a.ended);
             if (sig === SIG_EPS || (ecoute && liste.length)) return;
             SIG_EPS = sig;
             box.replaceChildren();
-            if (!liste.length) { box.appendChild(el('div', 'vide', !SESSION_OK ? '—' : CHARGE ? 'Aucun épisode.' : 'Chargement…')); return; }
+            if (!liste.length) { box.appendChild(el('div', 'vide', !SESSION_OK ? '—' : CHARGE ? T("eps.vide", "Aucun épisode.") : T("chargement", "Chargement…"))); return; }
             liste.forEach(e => {
                 const l = el('div', 'ep');
                 const m = el('div', 'meta');
                 m.appendChild(el('b', '', e.title || '—'));
-                m.appendChild(el('span', '', tiret(e.feed_title) + (e.pubdate ? ' · ' + new Date(e.pubdate * 1000).toLocaleDateString('fr-FR') : '') + (e.duration ? ' · ' + e.duration : '')));
+                m.appendChild(el('span', '', tiret(e.feed_title) + (e.pubdate ? ' · ' + new Date(e.pubdate * 1000).toLocaleDateString(LOCALE()) : '') + (e.duration ? ' · ' + e.duration : '')));
                 l.appendChild(m);
                 const a = el('div', 'act');
                 if (e.state === 'done') {
-                    if (DEMO) a.appendChild(el('span', 'pill ok', 'LOCAL'));
+                    if (DEMO) a.appendChild(el('span', 'pill ok', T("ep.local", "LOCAL")));
                     else { const au = el('audio'); au.controls = true; au.preload = 'none'; au.src = API + '/media/' + e.id; a.appendChild(au); }
                 } else if (e.state === 'downloading' || e.state === 'queued') {
-                    a.appendChild(el('span', 'pill cy', e.state === 'queued' ? 'EN FILE' : 'EN COURS'));
+                    a.appendChild(el('span', 'pill cy', e.state === 'queued' ? T("ep.file", "EN FILE") : T("ep.cours", "EN COURS")));
                     const br = el('div', 'barre'); const i = el('i'); i.style.width = (e.progress || 0) + '%'; br.appendChild(i); a.appendChild(br);
                 } else if (e.state === 'error') {
-                    const p = el('span', 'pill hors', 'ERREUR'); if (e.error) p.title = e.error; a.appendChild(p);
-                    a.appendChild(btn('Réessayer', 'act-dl', 'Relancer le téléchargement', () => dl(e.id)));
-                } else a.appendChild(btn('⬇ Télécharger', 'act-dl', 'Télécharger cet épisode sur la box', () => dl(e.id)));
+                    const p = el('span', 'pill hors', T("ep.erreur", "ERREUR")); if (e.error) p.title = e.error; a.appendChild(p);
+                    a.appendChild(btn(T("ep.reessayer", "Réessayer"), 'act-dl', T("ep.reessayer.t", "Relancer le téléchargement"), () => dl(e.id)));
+                } else a.appendChild(btn(T("ep.telecharger", "⬇ Télécharger"), 'act-dl', T("ep.telecharger.t", "Télécharger cet épisode sur la box"), () => dl(e.id)));
                 l.appendChild(a); box.appendChild(l);
             });
         }
@@ -363,40 +366,40 @@
             const ad = $('autodl').checked;
             const r = await ecrire('POST', '/feeds', { url: u, auto_dl: ad });
             if (r.demo) return inerte();
-            if (!r.ok) return toast('Ajout impossible : ' + detail(r));
+            if (!r.ok) return toast(T("ajout.ko", "Ajout impossible : {d}", {d: detail(r)}));
             $('feedUrl').value = '';
             const d = r.data || {};
-            if (d.imported) toast('🎬 Import YouTube démarré — suivi dans la liste');
-            else toast('Ajouté « ' + (d.title || u) + ' » (' + tiret(d.episodes) + ' épisodes' + (d.queued ? ', ' + d.queued + ' en file' : '') + ')');
+            if (d.imported) toast(T("ajout.youtube", "🎬 Import YouTube démarré — suivi dans la liste"));
+            else toast(d.queued ? T("ajout.ok_file", "Ajouté « {t} » ({e} épisodes, {q} en file)", {t: d.title || u, e: tiret(d.episodes), q: d.queued}) : T("ajout.ok", "Ajouté « {t} » ({e} épisodes)", {t: d.title || u, e: tiret(d.episodes)}));
             charger();
         }
         async function toggleAd(id, on) {
             const r = await ecrire('POST', '/feeds/' + id + '/autodl?on=' + (on ? 'true' : 'false'));
             if (r.demo) return inerte();
-            if (!r.ok) return toast('Réglage impossible : ' + detail(r));
-            toast(on ? 'auto-téléchargement activé' + (r.data && r.data.queued ? ' · ' + r.data.queued + ' en file' : '') : 'auto-téléchargement désactivé');
+            if (!r.ok) return toast(T("reglage.ko", "Réglage impossible : {d}", {d: detail(r)}));
+            toast(on ? (r.data && r.data.queued ? T("autodl.on_file", "auto-téléchargement activé · {q} en file", {q: r.data.queued}) : T("autodl.on", "auto-téléchargement activé")) : T("autodl.off", "auto-téléchargement désactivé"));
             charger();
         }
         async function delFeed(id) {
             const r = await ecrire('DELETE', '/feeds/' + id);
             if (r.demo) { rendre(); return inerte(); }
-            if (!r.ok) { rendre(); return toast('Suppression impossible : ' + detail(r)); }
+            if (!r.ok) { rendre(); return toast(T("suppr.ko", "Suppression impossible : {d}", {d: detail(r)})); }
             if (SEL === id) SEL = null;
-            toast('Flux supprimé'); charger();
+            toast(T("suppr.ok", "Flux supprimé")); charger();
         }
         async function dl(id) {
             const r = await ecrire('POST', '/episodes/' + id + '/download');
             if (r.demo) return inerte();
-            if (!r.ok) return toast('Mise en file impossible : ' + detail(r));
-            toast('Épisode mis en file'); charger();
+            if (!r.ok) return toast(T("dl.ko", "Mise en file impossible : {d}", {d: detail(r)}));
+            toast(T("dl.ok", "Épisode mis en file")); charger();
         }
         async function importOpml(inp) {
             const f = inp.files[0]; if (!f) return;
             if (DEMO) { inp.value = ''; return inerte(); }
             const opml = await f.text();
             const r = await ecrire('POST', '/feeds/import-opml', { opml });
-            if (r.ok) { toast('Importé ' + tiret(r.data && r.data.added) + '/' + tiret(r.data && r.data.total)); charger(); }
-            else toast('Import OPML impossible : ' + detail(r));
+            if (r.ok) { toast(T("opml.ok", "Importé {a}/{b}", {a: tiret(r.data && r.data.added), b: tiret(r.data && r.data.total)})); charger(); }
+            else toast(T("opml.ko", "Import OPML impossible : {d}", {d: detail(r)}));
             inp.value = '';
         }
         function choisirZip(inp) {
@@ -408,33 +411,33 @@
             if (!ZIPFILE) return;
             const f = ZIPFILE, titre = $('zipTitre').value;
             if (DEMO) { fermerZip(); return inerte(); }
-            toast('Envoi de ' + f.name + '…');
+            toast(T("zip.envoi", "Envoi de {f}…", {f: f.name}));
             const r = await ecrire('POST', '/audiobook/upload?title=' + encodeURIComponent(titre), f, true);
             fermerZip();
-            if (r.ok) { toast('Publié « ' + ((r.data && r.data.title) || titre) + ' » — ' + tiret(r.data && r.data.tracks) + ' pistes'); charger(); }
-            else toast('Envoi impossible : ' + detail(r));
+            if (r.ok) { toast(T("zip.ok", "Publié « {t} » — {n} pistes", {t: (r.data && r.data.title) || titre, n: tiret(r.data && r.data.tracks)})); charger(); }
+            else toast(T("zip.ko", "Envoi impossible : {d}", {d: detail(r)}));
         }
 
         // ----- Configuration -----
         async function ouvrirCfg() {
             $('cfg').hidden = false; $('rCfg').hidden = true;
             let d = null, s = STATUT;
-            if (DEMO) d = { media_path: '/data/podcaster', max_parallel: 2, refresh_minutes: 60, public_base: '', share_title: 'Podcaster de démonstration' };
+            if (DEMO) d = { media_path: '/data/podcaster', max_parallel: 2, refresh_minutes: 60, public_base: '', share_title: T("demo.titre_flux", "Podcaster de démonstration") };
             else {
                 try { d = (await lire('/config')).config; } catch (e) { d = null; }
                 try { s = await lire('/status'); } catch (e) { /* état déjà connu */ }
             }
-            $('svc').textContent = s ? 'Service ' + tiret(s.service) + ' · worker ' + (s.worker ? 'en marche' : 'arrêté') + ' · ' + tiret(s.downloaded) + ' en local' : 'État du service indisponible.';
+            $('svc').textContent = s ? (s.worker ? T("svc.marche", "Service {s} · worker en marche · {n} en local", {s: tiret(s.service), n: tiret(s.downloaded)}) : T("svc.arrete", "Service {s} · worker arrêté · {n} en local", {s: tiret(s.service), n: tiret(s.downloaded)})) : T("svc.indispo", "État du service indisponible.");
             if (d) { $('c_media').value = d.media_path || ''; $('c_par').value = d.max_parallel || 2; $('c_ref').value = d.refresh_minutes || 60; $('c_pub').value = d.public_base || ''; $('c_title').value = d.share_title || ''; }
-            else { const r = $('rCfg'); r.hidden = false; r.className = 'retour ko'; r.textContent = 'Configuration illisible : réservée aux administrateurs, session requise.'; }
+            else { const r = $('rCfg'); r.hidden = false; r.className = 'retour ko'; r.textContent = T("cfg.illisible", "Configuration illisible : réservée aux administrateurs, session requise."); }
             annoncer();
         }
         async function enregistrerCfg(ev) {
             ev.preventDefault();
             const r = await ecrire('POST', '/config', { media_path: $('c_media').value, max_parallel: +$('c_par').value, refresh_minutes: +$('c_ref').value, public_base: $('c_pub').value, share_title: $('c_title').value });
             const z = $('rCfg'); z.hidden = false;
-            if (r.ok) { z.className = 'retour ok'; z.textContent = 'Enregistré — redémarrer le service pour appliquer.'; }
-            else { z.className = 'retour ko'; z.textContent = r.demo ? detail(r) : 'Enregistrement impossible : ' + detail(r); }
+            if (r.ok) { z.className = 'retour ok'; z.textContent = T("cfg.ok", "Enregistré — redémarrer le service pour appliquer."); }
+            else { z.className = 'retour ko'; z.textContent = r.demo ? detail(r) : T("cfg.ko", "Enregistrement impossible : {d}", {d: detail(r)}); }
             annoncer();
         }
 
@@ -457,7 +460,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("podcaster"); } catch (e) { /* repli français */ } charger(); })();
         // Actualisation : 5 s tant que des téléchargements sont en file, sinon 30 s ; jamais onglet masqué,
         // pendant une saisie, une confirmation, un envoi d'audiolivre ou la configuration ouverte.
         setInterval(() => {

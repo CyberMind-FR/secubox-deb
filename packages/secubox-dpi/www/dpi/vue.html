@@ -12,9 +12,10 @@
   `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox DPI — une vision claire de votre trafic réseau</title>
+<title data-i18n="v.titre">SecuBox DPI — une vision claire de votre trafic réseau</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -75,31 +76,34 @@
   <div class="tete">
     <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(41,182,246,.14)"/><circle cx="11" cy="11" r="3.2"/><path d="M13.4 13.4l3 3"/></svg><span><b>SecuBox <i>DPI</i></b><small>Deep Packet Inspection</small></span></span>
     <span class="badge" id="etat">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo2">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="connecter">Se connecter</a></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan sec"><h3>Flux réseau <i>appareils → usages · volume</i></h3><div id="flux"></div><div class="note">Les rubans relient chaque appareil à ses usages (octets mesurés). Les destinations sont à droite, par pays.</div></div>
-    <div class="pan sec"><h3>Carte des destinations <i>pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde" id="monde" viewBox="0 0 120 60" role="img" aria-label="Carte des pays contactés"></svg><div class="pays" id="pays"></div></div><div class="note">Cercle au centre du pays : un CDN ou un relais fausse la destination réelle.</div></div>
+    <div class="pan sec"><h3><span data-i18n="v.h.flux">Flux réseau</span> <i data-i18n="v.h.flux.s">appareils → usages · volume</i></h3><div id="flux"></div><div class="note" data-i18n="v.note_flux">Les rubans relient chaque appareil à ses usages (octets mesurés). Les destinations sont à droite, par pays.</div></div>
+    <div class="pan sec"><h3><span data-i18n="v.h.carte">Carte des destinations</span> <i data-i18n="v.h.carte.s">pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde" id="monde" viewBox="0 0 120 60" role="img" aria-label="Carte des pays contactés" data-i18n-attr="aria-label:v.carte.label"></svg><div class="pays" id="pays"></div></div><div class="note" data-i18n="v.note_carte">Cercle au centre du pays : un CDN ou un relais fausse la destination réelle.</div></div>
   </div>
   <div class="grille g3">
-    <div class="pan"><h3>Types de trafic <i>par volume</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="usages"></div></div></div>
-    <div class="pan sec"><h3>Applications principales <i>par volume</i></h3><div id="apps"></div></div>
-    <div class="pan sec"><h3>Protocoles détectés <i>part du volume</i></h3><div id="protos"></div></div>
+    <div class="pan"><h3><span data-i18n="v.h.types">Types de trafic</span> <i data-i18n="v.par_volume">par volume</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="usages"></div></div></div>
+    <div class="pan sec"><h3><span data-i18n="v.h.apps">Applications principales</span> <i data-i18n="v.par_volume">par volume</i></h3><div id="apps"></div></div>
+    <div class="pan sec"><h3><span data-i18n="p.h2">Protocoles détectés</span> <i data-i18n="v.part_volume">part du volume</i></h3><div id="protos"></div></div>
   </div>
   <div class="grille g3 sec">
-    <div class="pan"><h3>Appareils les plus actifs <i>par volume</i></h3><div id="appareils"></div></div>
-    <div class="pan"><h3>Destinations les plus contactées <i>par volume</i></h3><div id="dests"></div></div>
-    <div class="pan"><h3>Domaines à classer <i>suggestions du moteur</i></h3><div id="sugg"></div><h3 style="margin-top:12px">État du moteur</h3><div id="moteur"></div></div>
+    <div class="pan"><h3><span data-i18n="v.h.appareils">Appareils les plus actifs</span> <i data-i18n="v.par_volume">par volume</i></h3><div id="appareils"></div></div>
+    <div class="pan"><h3><span data-i18n="v.h.dests">Destinations les plus contactées</span> <i data-i18n="v.par_volume">par volume</i></h3><div id="dests"></div></div>
+    <div class="pan"><h3><span data-i18n="v.h.sugg">Domaines à classer</span> <i data-i18n="v.h.sugg.s">suggestions du moteur</i></h3><div id="sugg"></div><h3 style="margin-top:12px" data-i18n="v.h.moteur">État du moteur</h3><div id="moteur"></div></div>
   </div>
-  <div class="pan sec"><h3>Détail par appareil <i>choisir un appareil</i></h3><div class="appareils"><div class="liste" id="liste"></div><div class="fiche" id="fiche" aria-live="polite"></div></div></div>
-  <div class="note">Analyse des métadonnées seulement : aucun contenu n’est lu. Menaces et blocages : voir le WAF et Actor Intelligence.</div>
+  <div class="pan sec"><h3><span data-i18n="v.h.detail">Détail par appareil</span> <i data-i18n="v.h.detail.s">choisir un appareil</i></h3><div class="appareils"><div class="liste" id="liste"></div><div class="fiche" id="fiche" aria-live="polite"></div></div></div>
+  <div class="note" data-i18n="v.note_fin">Analyse des métadonnées seulement : aucun contenu n’est lu. Menaces et blocages : voir le WAF et Actor Intelligence.</div>
 </div></div>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  await window.sbxI18n?.charger("dpi");
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -136,7 +140,7 @@
     var D=clients.slice().sort(function(a,b){return num(b.bytes)-num(a.bytes);}).slice(0,6),U={},tot=0;
     D.forEach(function(d){(d.usages||[]).forEach(function(u){U[u.name]=(U[u.name]||0)+num(u.bytes);});});
     var ul=Object.keys(U).map(function(k){return [k,U[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,7);
-    if(!D.length||!ul.length) return '<div class="vide">Pas encore assez de flux classés.</div>';
+    if(!D.length||!ul.length) return '<div class="vide">'+esc(T("v.pas_assez","Pas encore assez de flux classés."))+'</div>';
     var W=400,H=190,xa=108,xb=212,hl=H-16,sumD=D.reduce(function(t,d){return t+num(d.bytes);},0)||1,sumU=ul.reduce(function(t,u){return t+u[1];},0)||1,s='';
     var yd={},y=8;D.forEach(function(d,i){var h=Math.max(10,hl*num(d.bytes)/sumD*.9);yd[i]=[y,h];y+=h+hl*.02;});
     var yu={},y2=8;ul.forEach(function(u,i){var h=Math.max(10,hl*u[1]/sumU*.9);yu[u[0]]=[y2,h,0];y2+=h+hl*.02;});
@@ -147,32 +151,32 @@
     ul.forEach(function(u,i){var t=yu[u[0]],h=t[1];s+='<rect x="'+xb+'" y="'+t[0]+'" width="6" height="'+h+'" fill="'+PAL[i%8]+'"/><text x="'+(xb+10)+'" y="'+(t[0]+h/2)+'" dominant-baseline="middle">'+esc(u[0])+' <tspan class="t2">'+Math.round(100*u[1]/sumU)+'%</tspan></text>';});
     var P=(pays||[]).slice(0,6),pm=P.length?num(P[0].bytes):1,py=8;
     P.forEach(function(p){var bw=Math.max(3,44*num(p.bytes)/pm);s+='<text x="300" y="'+(py+7)+'" dominant-baseline="middle">'+esc(p.cc)+'</text><rect x="314" y="'+py+'" width="'+bw+'" height="8" rx="2" fill="#2ecc71" opacity=".8"/><text class="t2" x="'+(314+bw+4)+'" y="'+(py+4)+'" dominant-baseline="middle">'+oct(p.bytes)+'</text>';py+=26;});
-    return '<svg class="flux" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Flux entre appareils et usages">'+s+'</svg>';
+    return '<svg class="flux" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("v.flux_label","Flux entre appareils et usages"))+'">'+s+'</svg>';
   }
   function barres(el_,rows,fmtv,col){
     var m=rows.length?rows[0][1]:1;
-    el_.innerHTML=rows.length?rows.map(function(r,i){return '<div class="ligne"><span class="n" style="text-align:left" title="'+esc(r[0])+'">'+esc(r[0])+'</span><span>'+fmtv(r[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*r[1]/m)+'%;background:'+(col||PAL[i%8])+'"></i></div></div>';}).join(''):'<div class="vide">Aucune donnée.</div>';
+    el_.innerHTML=rows.length?rows.map(function(r,i){return '<div class="ligne"><span class="n" style="text-align:left" title="'+esc(r[0])+'">'+esc(r[0])+'</span><span>'+fmtv(r[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*r[1]/m)+'%;background:'+(col||PAL[i%8])+'"></i></div></div>';}).join(''):'<div class="vide">'+esc(T("v.aucune_donnee","Aucune donnée."))+'</div>';
   }
   // Détail par appareil (#3486) : tout vient de /clients ; un champ absent s'affiche « — », jamais 0.
   var choisi=null,dernier=[];
-  function duree(ts){ts=num(ts);if(!ts)return '—';var m=Math.round(Math.max(0,Date.now()/1000-ts)/60);return m<1?'à l’instant':m<60?'il y a '+m+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j';}
+  function duree(ts){ts=num(ts);if(!ts)return '—';var m=Math.round(Math.max(0,Date.now()/1000-ts)/60);return m<1?T("rel.instant","à l’instant"):m<60?T("rel.min","il y a {n} min",{n:m}):m<1440?T("rel.h","il y a {n} h",{n:Math.round(m/60)}):T("rel.j","il y a {n} j",{n:Math.round(m/1440)});}
   function octOu(v){return v==null?'—':oct(v);}
   function fiche(c){
-    if(!c){el('fiche').innerHTML='<div class="vide">Aucun appareil à détailler.</div>';return;}
+    if(!c){el('fiche').innerHTML='<div class="vide">'+esc(T("v.aucun_detail","Aucun appareil à détailler."))+'</div>';return;}
     var bloc=function(t,id){return '<div><h4>'+esc(t)+'</h4><div id="'+id+'"></div></div>';};
-    el('fiche').innerHTML='<div class="chiffres"><div><b>'+octOu(c.down_bytes)+'</b>reçus</div><div><b>'+octOu(c.up_bytes)+'</b>envoyés</div><div><b>'+(c.flows==null?'—':fmt(c.flows))+'</b>connexions</div><div><b>'+esc(duree(c.last_seen))+'</b>dernière activité</div></div>'
-      +'<div class="blocs">'+bloc('Usages','fUsages')+bloc('Destinations','fDests')+bloc('Pays','fPays')+'</div>';
+    el('fiche').innerHTML='<div class="chiffres"><div><b>'+octOu(c.down_bytes)+'</b>'+esc(T("v.recus","reçus"))+'</div><div><b>'+octOu(c.up_bytes)+'</b>'+esc(T("v.envoyes","envoyés"))+'</div><div><b>'+(c.flows==null?'—':fmt(c.flows))+'</b>'+esc(T("v.connexions","connexions"))+'</div><div><b>'+esc(duree(c.last_seen))+'</b>'+esc(T("v.derniere_act","dernière activité"))+'</div></div>'
+      +'<div class="blocs">'+bloc(T("v.usages","Usages"),'fUsages')+bloc(T("v.destinations","Destinations"),'fDests')+bloc(T("v.pays","Pays"),'fPays')+'</div>';
     var ou=function(i,rows,vide){if(rows.length)barres(el(i),rows,oct);else el(i).innerHTML='<div class="vide">'+vide+'</div>';};
-    ou('fUsages',(c.usages||[]).slice(0,8).map(function(u){return [u.name,num(u.bytes)];}),'Aucun usage classé.');
-    ou('fDests',(c.top_dst||[]).slice(0,8).map(function(t){return [t.service?t.host+' · '+t.service:t.host,num(t.bytes)];}),'Aucune destination relevée.');
-    ou('fPays',(c.countries||[]).slice(0,6).map(function(p){return [(p.flag?p.flag+' ':'')+(p.name||p.cc),num(p.bytes)];}),'Aucun pays relevé.');
+    ou('fUsages',(c.usages||[]).slice(0,8).map(function(u){return [u.name,num(u.bytes)];}),T("v.aucun_usage","Aucun usage classé."));
+    ou('fDests',(c.top_dst||[]).slice(0,8).map(function(t){return [t.service?t.host+' · '+t.service:t.host,num(t.bytes)];}),T("v.aucune_dest","Aucune destination relevée."));
+    ou('fPays',(c.countries||[]).slice(0,6).map(function(p){return [(p.flag?p.flag+' ':'')+(p.name||p.cc),num(p.bytes)];}),T("v.aucun_pays","Aucun pays relevé."));
     hauteur();
   }
   function detail(C){
-    if(!C){el('liste').innerHTML='<div class="vide">Session requise.</div>';el('fiche').innerHTML='';return;}
+    if(!C){el('liste').innerHTML='<div class="vide">'+esc(T("session_requise","Session requise."))+'</div>';el('fiche').innerHTML='';return;}
     dernier=C.slice().sort(function(a,b){return num(b.bytes)-num(a.bytes);});
     if(!dernier.some(function(c){return c.device===choisi;}))choisi=dernier.length?dernier[0].device:null;
-    el('liste').innerHTML=dernier.map(function(c,i){return '<button type="button" data-i="'+i+'" aria-pressed="'+(c.device===choisi)+'"><span title="'+esc(c.device)+'">'+esc(c.name||c.device)+'</span><b>'+oct(c.bytes)+'</b><small>'+esc(duree(c.last_seen))+'</small></button>';}).join('')||'<div class="vide">Aucun appareil vu par le moteur.</div>';
+    el('liste').innerHTML=dernier.map(function(c,i){return '<button type="button" data-i="'+i+'" aria-pressed="'+(c.device===choisi)+'"><span title="'+esc(c.device)+'">'+esc(c.name||c.device)+'</span><b>'+oct(c.bytes)+'</b><small>'+esc(duree(c.last_seen))+'</small></button>';}).join('')||'<div class="vide">'+esc(T("v.aucun_appareil","Aucun appareil vu par le moteur."))+'</div>';
     fiche(dernier.filter(function(c){return c.device===choisi;})[0]);
   }
   el('liste').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var c=dernier[+b.dataset.i];if(!c)return;choisi=c.device;
@@ -180,38 +184,38 @@
   function rend(d){
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||d.stats||d.clients);
     var s=d.stats,e=el('etat'),vivant=s&&s.connected;
-    e.className='badge'+(s&&!vivant?' hors':'');e.innerHTML=s?(vivant?'DPI ACTIF<span>Analyse en temps réel</span>':'DPI HORS LIGNE<span>moteur non connecté</span>'):'—<span>session requise</span>';
+    e.className='badge'+(s&&!vivant?' hors':'');e.innerHTML=s?(vivant?esc(T("v.e.actif","DPI ACTIF"))+'<span>'+esc(T("v.e.actif.s","Analyse en temps réel"))+'</span>':esc(T("v.e.hors","DPI HORS LIGNE"))+'<span>'+esc(T("v.e.hors.s","moteur non connecté"))+'</span>'):'—<span>'+esc(T("r.session_min","session requise"))+'</span>';
     var C=d.clients,P=d.pays,S=d.sugg;
     var N=function(v){return v==null?'—':fmt(v);};
     el('tuiles').innerHTML=
-      tuile(IC.vol,s?oct(s.total_bytes):'—','Trafic analysé','cumul du moteur','Octets vus par le moteur depuis son démarrage (cumul, pas une fenêtre de 24 h). Source : sbxdpi.')
-     +tuile(IC.flux,N(s&&s.total_flows),'Connexions (flux)','cumul du moteur','Flux réseau comptés depuis le démarrage du moteur. Source : sbxdpi.')
-     +tuile(IC.prot,s&&s.protocols?fmt(s.protocols.length):'—','Protocoles détectés','','Protocoles distincts identifiés par le moteur.')
-     +tuile(IC.pays,P?fmt(P.length):'—','Pays contactés','','Pays distincts des destinations (base GeoLite2 locale).')
-     +tuile(IC.sugg,S?fmt(S.length):'—','Domaines à classer','suggestions du moteur','Domaines que le moteur n’a pas su classer et propose d’examiner. Ce n’est pas une menace.')
-     +tuile(IC.app,C?fmt(C.length):'—','Appareils actifs','vus par le moteur','Appareils distincts ayant produit des flux.');
+      tuile(IC.vol,s?oct(s.total_bytes):'—',T("v.t.vol","Trafic analysé"),T("v.cumul","cumul du moteur"),T("v.t.vol.aide","Octets vus par le moteur depuis son démarrage (cumul, pas une fenêtre de 24 h). Source : sbxdpi."))
+     +tuile(IC.flux,N(s&&s.total_flows),T("v.t.flux","Connexions (flux)"),T("v.cumul","cumul du moteur"),T("v.t.flux.aide","Flux réseau comptés depuis le démarrage du moteur. Source : sbxdpi."))
+     +tuile(IC.prot,s&&s.protocols?fmt(s.protocols.length):'—',T("p.h2","Protocoles détectés"),'',T("v.t.prot.aide","Protocoles distincts identifiés par le moteur."))
+     +tuile(IC.pays,P?fmt(P.length):'—',T("v.t.pays","Pays contactés"),'',T("v.t.pays.aide","Pays distincts des destinations (base GeoLite2 locale)."))
+     +tuile(IC.sugg,S?fmt(S.length):'—',T("v.h.sugg","Domaines à classer"),T("v.h.sugg.s","suggestions du moteur"),T("v.t.sugg.aide","Domaines que le moteur n’a pas su classer et propose d’examiner. Ce n’est pas une menace."))
+     +tuile(IC.app,C?fmt(C.length):'—',T("v.t.app","Appareils actifs"),T("v.t.app.s","vus par le moteur"),T("v.t.app.aide","Appareils distincts ayant produit des flux."));
     var pays=(P||[]).map(function(p){return {code:p.cc,n:p.bytes,cc:p.cc,bytes:p.bytes};});
     el('monde').innerHTML=monde(pays);
-    el('pays').innerHTML=pays.length?pays.slice(0,8).map(function(p){return '<div><span>'+drapeau(p.code)+' '+esc(p.code)+'</span><b>'+oct(p.n)+'</b></div>';}).join(''):'<div class="vide">Session requise.</div>';
-    el('flux').innerHTML=C&&P?flux(C,P):'<div class="vide">Session requise.</div>';
+    el('pays').innerHTML=pays.length?pays.slice(0,8).map(function(p){return '<div><span>'+drapeau(p.code)+' '+esc(p.code)+'</span><b>'+oct(p.n)+'</b></div>';}).join(''):'<div class="vide">'+esc(T("session_requise","Session requise."))+'</div>';
+    el('flux').innerHTML=C&&P?flux(C,P):'<div class="vide">'+esc(T("session_requise","Session requise."))+'</div>';
     var U=d.usage&&d.usage.usages||null;
     if(U&&U.length){var tt=U.reduce(function(t,u){return t+num(u.bytes);},0)||1,top=U.slice(0,7),acc=0,seg=top.map(function(u,i){var p=100*num(u.bytes)/tt,b=acc;acc+=p;return PAL[i%8]+' '+b+'% '+acc+'%';});
-      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+oct(tt)+'</b>total classé</div>';
+      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+oct(tt)+'</b>'+esc(T("v.total_classe","total classé"))+'</div>';
       el('usages').innerHTML=top.map(function(u,i){return '<div><i style="background:'+PAL[i%8]+'"></i><span>'+esc(u.name)+'</span><b>'+Math.round(100*num(u.bytes)/tt)+'%</b></div>';}).join('');}
-    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';el('usages').innerHTML='<div class="vide">'+(d.usage?'Aucun usage classé.':'Session requise.')+'</div>';}
+    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';el('usages').innerHTML='<div class="vide">'+(d.usage?T("v.aucun_usage","Aucun usage classé."):T("session_requise","Session requise."))+'</div>';}
     var A={};(d.sessions||[]).forEach(function(x){var k=x.application||x.infra||'?';A[k]=(A[k]||0)+num(x.bytes);});
     var al=Object.keys(A).map(function(k){return [k,A[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
-    if(d.sessions) barres(el('apps'),al,oct); else el('apps').innerHTML='<div class="vide">Applications : session d’administration requise.</div>';
+    if(d.sessions) barres(el('apps'),al,oct); else el('apps').innerHTML='<div class="vide">'+esc(T("v.apps_session","Applications : session d’administration requise."))+'</div>';
     barres(el('protos'),(s&&s.protocols||[]).slice(0,8).map(function(p){return [p.name,num(p.pct)];}),function(v){return (v>=10?Math.round(v):v.toFixed(1))+' %';});
-    if(!s) el('protos').innerHTML='<div class="vide">Session requise.</div>';
-    if(C) barres(el('appareils'),C.slice().sort(function(a,b){return num(b.bytes)-num(a.bytes);}).slice(0,8).map(function(c){return [c.name||c.device,num(c.bytes)];}),oct); else el('appareils').innerHTML='<div class="vide">Session requise.</div>';
+    if(!s) el('protos').innerHTML='<div class="vide">'+esc(T("session_requise","Session requise."))+'</div>';
+    if(C) barres(el('appareils'),C.slice().sort(function(a,b){return num(b.bytes)-num(a.bytes);}).slice(0,8).map(function(c){return [c.name||c.device,num(c.bytes)];}),oct); else el('appareils').innerHTML='<div class="vide">'+esc(T("session_requise","Session requise."))+'</div>';
     detail(C);
     var H={};(C||[]).forEach(function(c){(c.top_dst||[]).forEach(function(t){H[t.host]=(H[t.host]||0)+num(t.bytes);});});
     var hl=Object.keys(H).map(function(k){return [k,H[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
-    if(C) barres(el('dests'),hl,oct); else el('dests').innerHTML='<div class="vide">Session requise.</div>';
-    el('sugg').innerHTML=S&&S.length?S.slice(0,5).map(function(x){return '<div class="kv"><span title="'+esc(x.reason||'')+'">'+esc(x.domain)+'</span><b>'+oct(x.bytes)+'</b></div>';}).join(''):'<div class="vide">'+(S?'Rien à classer.':'Session requise.')+'</div>';
+    if(C) barres(el('dests'),hl,oct); else el('dests').innerHTML='<div class="vide">'+esc(T("session_requise","Session requise."))+'</div>';
+    el('sugg').innerHTML=S&&S.length?S.slice(0,5).map(function(x){return '<div class="kv"><span title="'+esc(x.reason||'')+'">'+esc(x.domain)+'</span><b>'+oct(x.bytes)+'</b></div>';}).join(''):'<div class="vide">'+(S?T("v.rien_classer","Rien à classer."):T("session_requise","Session requise."))+'</div>';
     var age=s&&s.updated_at?Math.max(0,Math.round(Date.now()/1000-num(s.updated_at))):null;
-    el('moteur').innerHTML=s?'<div class="kv"><span>Moteur</span><b class="'+(vivant?'ok':'ko')+'">'+(vivant?'Opérationnel':'Hors ligne')+'</b></div><div class="kv"><span>Dernière mise à jour</span><b>'+(age==null?'—':(age<90?'il y a '+age+' s':Math.round(age/60)+' min'))+'</b></div><div class="kv"><span>Flux comptés</span><b>'+fmt(s.total_flows)+'</b></div>':'<div class="vide">Session requise.</div>';
+    el('moteur').innerHTML=s?'<div class="kv"><span>'+esc(T("c.moteur","Moteur"))+'</span><b class="'+(vivant?'ok':'ko')+'">'+esc(vivant?T("v.operationnel","Opérationnel"):T("v.hors_ligne","Hors ligne"))+'</b></div><div class="kv"><span>'+esc(T("v.derniere_maj","Dernière mise à jour"))+'</span><b>'+(age==null?'—':esc(age<90?T("v.il_y_a_s","il y a {n} s",{n:age}):T("v.n_min","{n} min",{n:Math.round(age/60)})))+'</b></div><div class="kv"><span>'+esc(T("v.flux_comptes","Flux comptés"))+'</span><b>'+fmt(s.total_flows)+'</b></div>':'<div class="vide">'+esc(T("session_requise","Session requise."))+'</div>';
   }
   var DEMO={demo:true,stats:{connected:true,total_flows:328451,total_bytes:45.9e9,updated_at:Math.floor(Date.now()/1000)-3,protocols:[{name:'TLS',pct:52},{name:'QUIC',pct:18},{name:'DNS',pct:10},{name:'HTTP',pct:7},{name:'BitTorrent',pct:4},{name:'SSH',pct:2}]},
     usage:{usages:[{name:'streaming',bytes:14e9},{name:'web',bytes:8e9},{name:'social',bytes:5e9},{name:'dns',bytes:4e9},{name:'cloud',bytes:3e9},{name:'ai',bytes:2e9}]},
@@ -225,7 +229,7 @@
     {r:.85,f:9140,a:7200,u:[['social',3e9],['streaming',1.5e9],['web',1.1e9]],t:[['instagram.com',2.2e9,'Instagram'],['tiktok.com',1.6e9,'TikTok'],['apple.com',.7e9,'Apple']],c:[['IE','Irlande',2.4e9],['US','États-Unis',2e9],['SG','Singapour',1.2e9]]}];
     DEMO.clients.forEach(function(c,i){var e=E[i%3],o=function(x){return {name:x[0],bytes:x[1]};};c.down_bytes=c.bytes*e.r;c.up_bytes=c.bytes*(1-e.r);c.flows=e.f;c.last_seen=n-e.a;c.usages=e.u.map(o);
       c.top_dst=e.t.map(function(x){return {host:x[0],bytes:x[1],service:x[2]};});c.countries=e.c.map(function(x){return {cc:x[0],flag:drapeau(x[0]),name:x[1],bytes:x[2]};});});})();
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxdpiVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom+window.scrollY)},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
   if(q.get('demo')){rend(DEMO);return;}

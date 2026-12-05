@@ -14,7 +14,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Media Flow</title>
+    <title data-i18n="m.titre">SecuBox — Media Flow</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -76,47 +76,51 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.5" fill="rgba(41,182,246,.12)"/><path d="m10.5 8.8 4 2.2-4 2.2z"/><path d="M8 20h8"/></svg>
-                <div><h1>Media Flow</h1><small>Flux vidéo et audio vus par le DPI, médias découverts et bibliothèque clonée</small></div>
+                <div><h1>Media Flow</h1><small data-i18n="m.sous_titre">Flux vidéo et audio vus par le DPI, médias découverts et bibliothèque clonée</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="connecter">Se connecter</a></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile rg" title="Flux vidéo en cours dans la dernière fenêtre de capture du DPI (catégorie « média », hors services audio). Source : /status."><span class="l">Flux vidéo</span><span class="v" id="videoStreams">—</span><span class="s">fenêtre live</span></div>
-            <div class="tuile vt" title="Flux audio en cours dans la dernière fenêtre de capture (services audio reconnus par nom ou par hôte). Source : /status."><span class="l">Flux audio</span><span class="v" id="audioStreams">—</span><span class="s">fenêtre live</span></div>
-            <div class="tuile cy" title="Débit des flux médias en Mbit/s : octets de la fenêtre divisés par la durée de fenêtre supposée du collecteur (60 s par défaut). Estimation, pas une mesure instantanée."><span class="l">Débit</span><span class="v" id="bandwidth">—</span><span class="s">Mbit/s, estimé sur la fenêtre</span></div>
-            <div class="tuile vi" title="Terminaux distincts qui lisent un flux média dans la fenêtre live. Source : /status."><span class="l">Clients actifs</span><span class="v" id="activeClients">—</span><span class="s">terminaux distincts</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile rg" data-i18n-attr="title:m.videoStreams.aide" title="Flux vidéo en cours dans la dernière fenêtre de capture du DPI (catégorie « média », hors services audio). Source : /status."><span class="l" data-i18n="m.videoStreams">Flux vidéo</span><span class="v" id="videoStreams">—</span><span class="s" data-i18n="m.videoStreams.s">fenêtre live</span></div>
+            <div class="tuile vt" data-i18n-attr="title:m.audioStreams.aide" title="Flux audio en cours dans la dernière fenêtre de capture (services audio reconnus par nom ou par hôte). Source : /status."><span class="l" data-i18n="m.audioStreams">Flux audio</span><span class="v" id="audioStreams">—</span><span class="s" data-i18n="m.audioStreams.s">fenêtre live</span></div>
+            <div class="tuile cy" data-i18n-attr="title:m.bandwidth.aide" title="Débit des flux médias en Mbit/s : octets de la fenêtre divisés par la durée de fenêtre supposée du collecteur (60 s par défaut). Estimation, pas une mesure instantanée."><span class="l" data-i18n="m.bandwidth">Débit</span><span class="v" id="bandwidth">—</span><span class="s" data-i18n="m.bandwidth.s">Mbit/s, estimé sur la fenêtre</span></div>
+            <div class="tuile vi" data-i18n-attr="title:m.activeClients.aide" title="Terminaux distincts qui lisent un flux média dans la fenêtre live. Source : /status."><span class="l" data-i18n="m.activeClients">Clients actifs</span><span class="v" id="activeClients">—</span><span class="s" data-i18n="m.activeClients.s">terminaux distincts</span></div>
         </section>
 
-        <section class="pan"><h3>Flux actifs <i id="nStreams"></i></h3>
-            <div class="tab"><table><thead><tr><th>Client</th><th>Type</th><th>Service</th><th>Débit</th><th>Durée</th></tr></thead><tbody id="streamsTable"></tbody></table></div>
-            <p class="note">Triés par volume. La durée n’est pas fournie : les fenêtres de capture n’ont pas de mémoire par flux.</p>
+        <section class="pan"><h3><span data-i18n="c.flux">Flux actifs</span> <i id="nStreams"></i></h3>
+            <div class="tab"><table><thead><tr><th data-i18n="m.col.client">Client</th><th data-i18n="m.col.type">Type</th><th data-i18n="m.col.service">Service</th><th data-i18n="f.t.debit">Débit</th><th data-i18n="col.duree">Durée</th></tr></thead><tbody id="streamsTable"></tbody></table></div>
+            <p class="note" data-i18n="m.note_flux">Triés par volume. La durée n’est pas fournie : les fenêtres de capture n’ont pas de mémoire par flux.</p>
         </section>
 
-        <section class="pan"><h3>Principaux services média <i id="nServices"></i></h3>
-            <div class="tab"><table><thead><tr><th>Service</th><th>Flux</th><th>Débit</th><th>Part</th></tr></thead><tbody id="servicesTable"></tbody></table></div>
+        <section class="pan"><h3><span data-i18n="m.h.services">Principaux services média</span> <i id="nServices"></i></h3>
+            <div class="tab"><table><thead><tr><th data-i18n="m.col.service">Service</th><th data-i18n="col.flux">Flux</th><th data-i18n="f.t.debit">Débit</th><th data-i18n="col.part">Part</th></tr></thead><tbody id="servicesTable"></tbody></table></div>
         </section>
 
-        <section class="pan"><h3>🛰️ Médias découverts <i id="catcherState"></i></h3>
-            <div class="outils"><input type="search" id="rech" placeholder="Rechercher un hôte ou une URL…" aria-label="Rechercher dans les médias découverts"></div>
-            <div class="tab"><table><thead><tr><th>Hôte</th><th>Type</th><th>URL</th><th>Occurrences</th><th></th></tr></thead><tbody id="discoveredTable"></tbody></table></div>
+        <section class="pan"><h3><span data-i18n="m.h.decouverts">🛰️ Médias découverts</span> <i id="catcherState"></i></h3>
+            <div class="outils"><input type="search" id="rech" placeholder="Rechercher un hôte ou une URL…" aria-label="Rechercher dans les médias découverts" data-i18n-attr="placeholder:m.rech;aria-label:m.rech.aide"></div>
+            <div class="tab"><table><thead><tr><th data-i18n="m.col.hote">Hôte</th><th data-i18n="m.col.type">Type</th><th>URL</th><th data-i18n="m.col.occ">Occurrences</th><th></th></tr></thead><tbody id="discoveredTable"></tbody></table></div>
             <div class="retour" id="rClone" hidden></div>
         </section>
 
-        <section class="pan"><h3>📥 Bibliothèque clonée <i id="nLib"></i></h3>
-            <div class="tab"><table><thead><tr><th>Titre</th><th>État</th><th>Taille</th><th></th></tr></thead><tbody id="libraryTable"></tbody></table></div>
+        <section class="pan"><h3><span data-i18n="m.h.biblio">📥 Bibliothèque clonée</span> <i id="nLib"></i></h3>
+            <div class="tab"><table><thead><tr><th data-i18n="m.col.titre">Titre</th><th data-i18n="m.col.etat">État</th><th data-i18n="m.col.taille">Taille</th><th></th></tr></thead><tbody id="libraryTable"></tbody></table></div>
             <div class="retour" id="rLib" hidden></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
+    <script src="/shared/i18n.js"></script>
     <script src="/shared/sidebar.js"></script>
     <script>
-    (function () {
+    (async function () {
         'use strict';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+        await window.sbxI18n?.charger("mediaflow");
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo'), EMB = !!Q.get('embed');
         if (EMB) document.body.classList.add('emb');
         const API = '/api/v1/mediaflow';
@@ -148,7 +152,7 @@
                 return { ok: r.ok, statut: r.status, data };
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
-        const detail = r => r.demo ? 'Démonstration : action inerte.' : (r.data && r.data.detail ? String(r.data.detail) : (r.statut ? 'HTTP ' + r.statut : 'serveur injoignable'));
+        const detail = r => r.demo ? T("d.demo_inerte", "Démonstration : action inerte.") : (r.data && r.data.detail ? String(r.data.detail) : (r.statut ? 'HTTP ' + r.statut : T("m.injoignable", "serveur injoignable")));
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function taille(n) {
             if (!est(n) || Number(n) <= 0) return '—';
@@ -169,28 +173,28 @@
             $('bandwidth').textContent = v('bandwidth_mbps') === null ? '—' : v('bandwidth_mbps').toFixed(1).replace('.', ',');
             $('activeClients').textContent = v('active_clients') === null ? '—' : v('active_clients');
             const e = $('etat');
-            if (!DEMO && REFUS && !OKANY) { e.className = 'actif neutre'; e.textContent = 'SESSION REQUISE'; }
-            else if (!ok) { e.className = 'actif hors'; e.textContent = 'HORS LIGNE'; }
-            else if (s.running === false) { e.className = 'actif att'; e.textContent = 'DPI ARRÊTÉ'; }
-            else { e.className = 'actif'; e.textContent = 'ACTIF'; }
+            if (!DEMO && REFUS && !OKANY) { e.className = 'actif neutre'; e.textContent = T("e.session", "SESSION REQUISE"); }
+            else if (!ok) { e.className = 'actif hors'; e.textContent = T("e.hors", "HORS LIGNE"); }
+            else if (s.running === false) { e.className = 'actif att'; e.textContent = T("m.e.arrete", "DPI ARRÊTÉ"); }
+            else { e.className = 'actif'; e.textContent = T("e.actif", "ACTIF"); }
         }
 
         function rendreFlux(d) {
             const tb = $('streamsTable'), l = d && Array.isArray(d.streams) ? d.streams : null;
-            $('nStreams').textContent = l ? l.length + ' flux' : '';
-            if (!l || !l.length) { vide(tb, 5, l ? 'Aucun flux actif' : '—'); return; }
+            $('nStreams').textContent = l ? T("f.n_flux", "{n} flux", { n: l.length }) : '';
+            if (!l || !l.length) { vide(tb, 5, l ? T("m.aucun_flux", "Aucun flux actif") : '—'); return; }
             tb.replaceChildren();
             l.forEach(s => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(s.client_ip)));
-                const t = el('td'); t.appendChild(pill(s.type === 'audio' ? 'audio' : 'vidéo', s.type === 'audio' ? 'vert' : 'rouge')); tr.appendChild(t);
-                tr.appendChild(el('td', '', s.service || 'Inconnu')); tr.appendChild(el('td', '', tiret(s.bandwidth))); tr.appendChild(el('td', '', tiret(s.duration)));
+                const t = el('td'); t.appendChild(pill(s.type === 'audio' ? T("m.audio", "audio") : T("m.video", "vidéo"), s.type === 'audio' ? 'vert' : 'rouge')); tr.appendChild(t);
+                tr.appendChild(el('td', '', s.service || T("m.inconnu", "Inconnu"))); tr.appendChild(el('td', '', tiret(s.bandwidth))); tr.appendChild(el('td', '', tiret(s.duration)));
                 tb.appendChild(tr);
             });
         }
         function rendreServices(d) {
             const tb = $('servicesTable'), l = d && Array.isArray(d.services) ? d.services : null;
-            $('nServices').textContent = l ? l.length + ' service' + (l.length > 1 ? 's' : '') : '';
-            if (!l || !l.length) { vide(tb, 4, l ? 'Aucun service média détecté' : '—'); return; }
+            $('nServices').textContent = l ? (l.length > 1 ? T("m.services", "{n} services", { n: l.length }) : T("m.service", "{n} service", { n: l.length })) : '';
+            if (!l || !l.length) { vide(tb, 4, l ? T("m.aucun_service", "Aucun service média détecté") : '—'); return; }
             tb.replaceChildren();
             l.forEach(s => {
                 const tr = el('tr'); tr.appendChild(el('td', '', tiret(s.name))); tr.appendChild(el('td', '', tiret(s.streams))); tr.appendChild(el('td', '', tiret(s.bandwidth)));
@@ -200,7 +204,7 @@
             });
         }
         function rendreDecouverts(d) {
-            $('catcherState').textContent = d ? (d.catcher ? '· cloneur : ' + (d.downloader || 'aucun') : '· capteur inactif') : '';
+            $('catcherState').textContent = d ? (d.catcher ? T("m.cloneur", "· cloneur : {c}", { c: d.downloader || T("m.aucun", "aucun") }) : T("m.capteur_inactif", "· capteur inactif")) : '';
             DECOUVERTS = d && Array.isArray(d.discovered) ? d.discovered : null; DOWNLOADER = d ? d.downloader : null; CATCHER = !!(d && d.catcher);
             peindreDecouverts();
         }
@@ -209,7 +213,7 @@
             if (!DECOUVERTS) { vide(tb, 5, '—'); return; }
             const f = $('rech').value.trim().toLowerCase();
             const rows = DECOUVERTS.map((r, i) => ({ r, i })).filter(x => !f || (String(x.r.host || '') + ' ' + String(x.r.url || '')).toLowerCase().includes(f));
-            if (!rows.length) { vide(tb, 5, DECOUVERTS.length ? 'Aucun résultat pour cette recherche' : 'Aucun média découvert pour l’instant (lisez un flux via R4)'); return; }
+            if (!rows.length) { vide(tb, 5, DECOUVERTS.length ? T("m.aucun_resultat", "Aucun résultat pour cette recherche") : T("m.aucun_decouvert", "Aucun média découvert pour l’instant (lisez un flux via R4)")); return; }
             tb.replaceChildren();
             rows.forEach(({ r }) => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', String(r.host || '')));
@@ -217,35 +221,35 @@
                 const u = el('td', 'url'); u.title = String(r.url || '');
                 if (urlSure(r.url)) { const a = el('a', '', String(r.url)); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; u.appendChild(a); } else u.textContent = String(r.url || '—');
                 tr.appendChild(u);
-                tr.appendChild(el('td', '', r.kind === 'stream' ? (r.parts || 0) + ' parts' + (r.audio_url ? ' +audio' : '') : tiret(r.hits || 1)));
-                const a = el('td', 'act'); const c = btn('Cloner', '', () => cloner(r, c)); if (!DOWNLOADER && !DEMO) { c.disabled = true; c.title = 'Aucun outil de téléchargement (yt-dlp ou ffmpeg) installé'; } a.appendChild(c); tr.appendChild(a);
+                tr.appendChild(el('td', '', r.kind === 'stream' ? T("m.parts", "{n} parts", { n: r.parts || 0 }) + (r.audio_url ? ' +audio' : '') : tiret(r.hits || 1)));
+                const a = el('td', 'act'); const c = btn(T("m.cloner", "Cloner"), '', () => cloner(r, c)); if (!DOWNLOADER && !DEMO) { c.disabled = true; c.title = T("m.pas_outil", "Aucun outil de téléchargement (yt-dlp ou ffmpeg) installé"); } a.appendChild(c); tr.appendChild(a);
                 tb.appendChild(tr);
             });
         }
         async function cloner(r, b) {
             b.disabled = true; b.textContent = '…';
             const res = await ecrire('POST', '/clone', { url: r.url, audio_url: r.audio_url || null, kind: r.kind });
-            if (res.ok) retour('rClone', true, 'Clonage mis en file.'); else retour('rClone', false, 'Clonage impossible : ' + detail(res));
-            b.textContent = 'Cloner'; b.disabled = !DOWNLOADER && !DEMO;
+            if (res.ok) retour('rClone', true, T("m.clone_ok", "Clonage mis en file.")); else retour('rClone', false, T("m.clone_ko", "Clonage impossible : {m}", { m: detail(res) }));
+            b.textContent = T("m.cloner", "Cloner"); b.disabled = !DOWNLOADER && !DEMO;
             await chargerBibliotheque();
         }
         function rendreBibliotheque(jobs) {
             const tb = $('libraryTable'); JOBS = jobs;
-            $('nLib').textContent = jobs && jobs.length ? jobs.length + ' élément' + (jobs.length > 1 ? 's' : '') : '';
+            $('nLib').textContent = jobs && jobs.length ? (jobs.length > 1 ? T("m.elements", "{n} éléments", { n: jobs.length }) : T("m.element", "{n} élément", { n: jobs.length })) : '';
             if (!jobs) { vide(tb, 4, '—'); return; }
-            if (!jobs.length) { vide(tb, 4, 'Rien de cloné pour l’instant'); return; }
+            if (!jobs.length) { vide(tb, 4, T("m.rien_clone", "Rien de cloné pour l’instant")); return; }
             tb.replaceChildren();
             jobs.forEach(j => {
                 const tr = el('tr'); const t = el('td', '', j.title || ''); t.title = String(j.url || ''); tr.appendChild(t);
-                const st = el('td'); st.appendChild(j.status === 'done' ? pill('✅ terminé', 'vert') : j.status === 'running' ? pill('⏳ en cours', 'cyan') : j.status === 'queued' ? pill('… en file', '') : pill('⚠️ ' + (j.error || 'erreur'), 'orange')); tr.appendChild(st);
+                const st = el('td'); st.appendChild(j.status === 'done' ? pill(T("m.st.done", "✅ terminé"), 'vert') : j.status === 'running' ? pill(T("m.st.running", "⏳ en cours"), 'cyan') : j.status === 'queued' ? pill(T("m.st.queued", "… en file"), '') : pill('⚠️ ' + (j.error || T("m.st.erreur", "erreur")), 'orange')); tr.appendChild(st);
                 tr.appendChild(el('td', '', taille(j.bytes)));
                 const a = el('td', 'act');
-                if (j.status === 'done') { const dl = el('a', 'btn sm', 'Télécharger'); dl.href = API + '/download/' + encodeURIComponent(j.id); dl.setAttribute('download', ''); a.appendChild(dl); a.appendChild(document.createTextNode(' ')); }
+                if (j.status === 'done') { const dl = el('a', 'btn sm', T("m.telecharger", "Télécharger")); dl.href = API + '/download/' + encodeURIComponent(j.id); dl.setAttribute('download', ''); a.appendChild(dl); a.appendChild(document.createTextNode(' ')); }
                 if (j.status === 'done' || j.status === 'error') {
                     if (CONFIRM === j.id) {
-                        const c = el('span', 'conf'); c.appendChild(el('span', 'note', 'Supprimer ce fichier du serveur, sans retour ?'));
-                        c.appendChild(btn('Confirmer', 'danger', async () => { CONFIRM = null; await supprimer(j.id); })); c.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendreBibliotheque(JOBS); })); a.appendChild(c);
-                    } else a.appendChild(btn('✕ Supprimer', 'danger', () => { CONFIRM = j.id; rendreBibliotheque(JOBS); }));
+                        const c = el('span', 'conf'); c.appendChild(el('span', 'note', T("m.supp_q", "Supprimer ce fichier du serveur, sans retour ?")));
+                        c.appendChild(btn(T("g.confirmer", "Confirmer"), 'danger', async () => { CONFIRM = null; await supprimer(j.id); })); c.appendChild(btn(T("g.annuler", "Annuler"), '', () => { CONFIRM = null; rendreBibliotheque(JOBS); })); a.appendChild(c);
+                    } else a.appendChild(btn(T("m.supprimer", "✕ Supprimer"), 'danger', () => { CONFIRM = j.id; rendreBibliotheque(JOBS); }));
                 }
                 tr.appendChild(a); tb.appendChild(tr);
             });
@@ -253,7 +257,7 @@
         }
         async function supprimer(id) {
             const r = await ecrire('DELETE', '/library/' + encodeURIComponent(id));
-            if (r.ok) retour('rLib', true, 'Élément supprimé.'); else { retour('rLib', false, 'Suppression impossible : ' + detail(r)); rendreBibliotheque(JOBS); return; }
+            if (r.ok) retour('rLib', true, T("m.supp_ok", "Élément supprimé.")); else { retour('rLib', false, T("m.supp_ko", "Suppression impossible : {m}", { m: detail(r) })); rendreBibliotheque(JOBS); return; }
             await chargerBibliotheque();
         }
         async function chargerBibliotheque() {
@@ -270,7 +274,7 @@
             await chargerBibliotheque();
             $('demo').hidden = !DEMO; $('session').hidden = DEMO || !(REFUS && !OKANY);
             if (!DEMO && REFUS && !OKANY) rendreStatut(null);
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("v.releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
         $('rafraichir').addEventListener('click', charger);
