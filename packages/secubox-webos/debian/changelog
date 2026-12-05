@@ -1,3 +1,9 @@
+secubox-webos (1.21.12-1~trixie1) trixie; urgency=medium
+
+  * Hall : refonte visuelle de la cardlet Éphéméride selon la maquette du propriétaire (05/12) — panneaux de nuit à bords lumineux, horloge, arc du soleil, Lune selon sa phase, saint du jour, tuiles saison/météo/air (barre AQI), pied « dernière mise à jour » avec actualiser ; décor SVG/CSS inline, aucune image ; météo ou air désactivés : « Non configurée » (ref #4356).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 14:38:13 +0100
+
 secubox-webos (1.21.11-1~trixie1) trixie; urgency=medium
 
   * Hall : le flou du dernier relevé reste dans la cardlet concernée, jamais sur toute la page ; une cardlet endormie ne masque plus les cartes à jour (ref #4328).
