@@ -25,6 +25,7 @@
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DPI — Trafic vivant</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="../slicebar.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -157,28 +158,28 @@
 <div class="cadre"><div class="app mw" id="mw">
   <header class="tete h">
     <div class="marque"><span class="pic" aria-hidden="true">🔬</span>
-      <div><h1>DPI · Trafic vivant</h1><small>Ce qui passe sur le réseau, par protocole et par usage</small></div></div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+      <div><h1>DPI · Trafic vivant</h1><small data-i18n="dpi.sous_titre">Ce qui passe sur le réseau, par protocole et par usage</small></div></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="dpi.chargement">Chargement…</span>
     <div class="droite"><span id="maj">—</span></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="dpi.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
+  <div class="info" id="session" hidden><span data-i18n="dpi.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="dpi.se_connecter">Se connecter</a></div>
   <div class="kpis">
-    <div class="kpi cy" title="Nombre de flux réseau suivis par le moteur DPI."><div class="v" id="k-flows">—</div><div class="l">flux actifs</div></div>
-    <div class="kpi up" title="Débit instantané, dérivé du cumul d’octets entre deux lectures (déduit par la page : « … » avant la deuxième lecture)."><div class="v" id="k-bw">—</div><div class="l">débit</div></div>
-    <div class="kpi hot" title="Nombre de familles de risques nDPI relevées."><div class="v" id="k-risk">—</div><div class="l">risques</div></div>
+    <div class="kpi cy" title="Nombre de flux réseau suivis par le moteur DPI." data-i18n-attr="title:dpi.k.flux.t"><div class="v" id="k-flows">—</div><div class="l" data-i18n="dpi.k.flux">flux actifs</div></div>
+    <div class="kpi up" title="Débit instantané, dérivé du cumul d’octets entre deux lectures (déduit par la page : « … » avant la deuxième lecture)." data-i18n-attr="title:dpi.k.debit.t"><div class="v" id="k-bw">—</div><div class="l" data-i18n="dpi.k.debit">débit</div></div>
+    <div class="kpi hot" title="Nombre de familles de risques nDPI relevées." data-i18n-attr="title:dpi.k.risques.t"><div class="v" id="k-risk">—</div><div class="l" data-i18n="dpi.k.risques">risques</div></div>
   </div>
   <div class="vue">
-    <div class="dsec actif" id="d-proto"><div class="sec-t">🌐 Protocoles</div><div class="slice" id="s-proto"></div></div>
-    <div class="dsec" id="d-apps"><div class="sec-t">📱 Applications</div><div class="slice" id="s-apps"></div></div>
-    <div class="dsec" id="d-usage"><div class="sec-t">🧭 Usages</div><div class="slice" id="s-usage"></div></div>
-    <div class="dsec" id="d-talk"><div class="sec-t">🗣️ Talkers</div><div class="slice" id="s-talk"></div></div>
-    <div class="dsec" id="d-clients"><div class="sec-t">👥 Clients</div><div class="slice" id="s-clients"></div></div>
-    <div class="dsec" id="d-pays"><div class="sec-t">🌍 Pays</div><div class="slice" id="s-pays"></div></div>
-    <div class="dsec" id="d-infra"><div class="sec-t">🏢 Infrastructure</div><div class="slice" id="s-infra"></div></div>
-    <div class="dsec" id="d-unknown"><div class="sec-t">❔ Non classifié</div><div class="slice" id="s-unknown"></div></div>
-    <div class="dsec" id="d-learning"><div class="sec-t">🎓 Learning — suggestions</div><div class="slice" id="s-learning"></div></div>
-    <div class="dsec" id="d-risk"><div class="sec-t">⚠️ Risques</div><div class="slice" id="s-risk"></div></div>
+    <div class="dsec actif" id="d-proto"><div class="sec-t" data-i18n="dpi.sec.proto">🌐 Protocoles</div><div class="slice" id="s-proto"></div></div>
+    <div class="dsec" id="d-apps"><div class="sec-t" data-i18n="dpi.sec.apps">📱 Applications</div><div class="slice" id="s-apps"></div></div>
+    <div class="dsec" id="d-usage"><div class="sec-t" data-i18n="dpi.sec.usage">🧭 Usages</div><div class="slice" id="s-usage"></div></div>
+    <div class="dsec" id="d-talk"><div class="sec-t" data-i18n="dpi.sec.talk">🗣️ Talkers</div><div class="slice" id="s-talk"></div></div>
+    <div class="dsec" id="d-clients"><div class="sec-t" data-i18n="dpi.sec.clients">👥 Clients</div><div class="slice" id="s-clients"></div></div>
+    <div class="dsec" id="d-pays"><div class="sec-t" data-i18n="dpi.sec.pays">🌍 Pays</div><div class="slice" id="s-pays"></div></div>
+    <div class="dsec" id="d-infra"><div class="sec-t" data-i18n="dpi.sec.infra">🏢 Infrastructure</div><div class="slice" id="s-infra"></div></div>
+    <div class="dsec" id="d-unknown"><div class="sec-t" data-i18n="dpi.sec.unknown">❔ Non classifié</div><div class="slice" id="s-unknown"></div></div>
+    <div class="dsec" id="d-learning"><div class="sec-t" data-i18n="dpi.sec.learning">🎓 Learning — suggestions</div><div class="slice" id="s-learning"></div></div>
+    <div class="dsec" id="d-risk"><div class="sec-t" data-i18n="dpi.sec.risk">⚠️ Risques</div><div class="slice" id="s-risk"></div></div>
   </div>
   <div id="slbar"></div>
 
@@ -191,7 +192,9 @@
 <script src="../slicebar.js"></script>
 <script src="../aide.js"></script>
 <script>
-(function(){
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
+function dpiDemarre(){
   "use strict";
   var ONGLET_NOM = 'dpi';
   // Variantes d'affichage : ?embed=1 (encadrée par une autre page) et iframe du Hall.
@@ -237,7 +240,7 @@
       if(!rows.length){ cont.appendChild(mk('div','vide',videTxt||'—')); annoncer(); return; }
       (cont._all?rows:rows.slice(0,lim)).forEach(function(r){ cont.appendChild(drawOne(r)); });
       if(rows.length>lim){
-        var b=mk('button','voirplus',cont._all?'▲ voir moins':'▾ voir plus (+'+(rows.length-lim)+')'); b.type='button';
+        var b=mk('button','voirplus',cont._all?T("dpi.voir_moins", "▲ voir moins"):T("dpi.voir_plus", "▾ voir plus (+{n})", {n:rows.length-lim})); b.type='button';
         b.onclick=function(){ cont._all=!cont._all; paint(); };
         cont.appendChild(b);
       }
@@ -259,7 +262,7 @@
       var d=mk('div','risk '+r[0]), nm=mk('span','nm',String(r[1])); nm.title=String(r[1]);
       d.appendChild(mk('span','sev')); d.appendChild(nm); d.appendChild(mk('span','n',String(r[2])));
       return d;
-    }, 'Aucun risque relevé.');
+    }, T("dpi.vide.risques", "Aucun risque relevé."));
   }
   // Liste « non classifié » (unknown-first) : nom + un détail (volume, comportement).
   function inconnus(cont, rows){
@@ -267,14 +270,14 @@
       var d=mk('div','row'), nm=mk('span','nm',String(r[0])), n=mk('span','n',String(r[1]));
       nm.style.flex='0 0 auto'; nm.style.maxWidth='52%'; nm.title=String(r[0]); n.style.flex='1'; n.style.textAlign='right';
       d.appendChild(nm); d.appendChild(n); return d;
-    }, 'Rien d’inconnu — tout est classé.');
+    }, T("dpi.vide.inconnus", "Rien d’inconnu — tout est classé."));
   }
   // Suggestions du learner (lecture seule ici — l'ACCEPT se fait dans l'admin, sous JWT). Chaque ligne : domaine proposé + pourquoi + confiance.
   function apprend(cont, rows){
     progressif(cont, rows, function(r){
       var d=mk('div','sug'), dom=mk('span','dom',String(r[0])), why=mk('span','why',String(r[1]));
       dom.title=String(r[0]); d.appendChild(dom); d.appendChild(why); d.appendChild(mk('span','cf',(r[2]||0)+' %')); return d;
-    }, 'Aucune suggestion — rien de neuf à apprendre.');
+    }, T("dpi.vide.suggestions", "Aucune suggestion — rien de neuf à apprendre."));
   }
   // CLIENTS (terminaux) : une carte détaillée par device — identité, volume ↑/↓, familles d'usage (chips), top destinations, alertes.
   function shortDev(d){ d=String(d||''); return d?d.slice(0,8):'?'; }
@@ -299,15 +302,15 @@
       var ci=mk('div','ci'), b=mk('b',null,c.name?String(c.name):shortDev(c.device)); b.title=String(c.device||'');
       ci.appendChild(mk('span','e',devEmoji(c.device))); ci.appendChild(b);
       var fl=(c.countries||[]).slice(0,4).map(function(x){ return x.flag||'🏳️'; }).join('');
-      if(fl){ var f=mk('span','fl',fl); f.title='pays des destinations'; ci.appendChild(f); }
+      if(fl){ var f=mk('span','fl',fl); f.title=T("dpi.client.pays_t", "pays des destinations"); ci.appendChild(f); }
       ci.appendChild(mk('span','vol',humain(c.bytes))); ci.appendChild(mk('span','chev','▸'));
       card.appendChild(ci);
-      var ud=mk('div','ud','↑'+humain(c.up_bytes)+' ↓'+humain(c.down_bytes)+' · '+(c.sessions||0)+' usages');
+      var ud=mk('div','ud','↑'+humain(c.up_bytes)+' ↓'+humain(c.down_bytes)+' · '+T("dpi.client.usages", "{n} usages", {n:c.sessions||0}));
       if(c.alerts){ ud.appendChild(document.createTextNode(' · ')); ud.appendChild(mk('span','al','⚠ '+c.alerts)); }
       card.appendChild(ud);
       if(c.last_seen||c.first_seen){
         var meta=mk('div','meta');
-        meta.appendChild(mk('span',null,'🕒 vu il y a '+agoStr(c.last_seen))); meta.appendChild(mk('span',null,'⏱ actif '+spanStr(c.first_seen,c.last_seen))); meta.appendChild(mk('span',null,'🔀 '+(c.flows||0)+' flux'));
+        meta.appendChild(mk('span',null,T("dpi.client.vu", "🕒 vu il y a {t}", {t:agoStr(c.last_seen)}))); meta.appendChild(mk('span',null,T("dpi.client.actif", "⏱ actif {t}", {t:spanStr(c.first_seen,c.last_seen)}))); meta.appendChild(mk('span',null,T("dpi.client.flux", "🔀 {n} flux", {n:c.flows||0})));
         card.appendChild(meta);
       }
       var us=(c.usages||[]).slice(0,3);
@@ -317,25 +320,25 @@
       // Détail (déplié au clic) : tous les usages (barres), toutes les destinations, tous les pays.
       var cdet=mk('div','cdet');
       var maxu=(c.usages||[]).reduce(function(m,u){return Math.max(m,u.bytes||0);},1);
-      if((c.usages||[]).length){ var lu=mk('div'); c.usages.forEach(function(u){ lu.appendChild(barreDrow(emUsage(u.name)+' '+u.name, Math.round((u.bytes||0)/maxu*100), humain(u.bytes))); }); cdet.appendChild(bloc('Usages',lu)); }
-      if((c.top_dst||[]).length){ var ld=mk('div'); c.top_dst.forEach(function(d){ ld.appendChild(barreDrow(String(d.host||d), null, d.bytes?humain(d.bytes):'')); }); cdet.appendChild(bloc('Destinations',ld)); }
-      if((c.countries||[]).length){ var lc=mk('div','us'); c.countries.forEach(function(x){ lc.appendChild(mk('span','uchip',(x.flag||'🏳️')+' '+(x.name||x.cc||''))); }); cdet.appendChild(bloc('Pays',lc)); }
-      if(c.device){ var m2=mk('div','meta'), k=mk('span',null,'🔑 '+c.device); k.title='identité R3 (hash de clé WireGuard)'; m2.appendChild(k); cdet.appendChild(m2); }
+      if((c.usages||[]).length){ var lu=mk('div'); c.usages.forEach(function(u){ lu.appendChild(barreDrow(emUsage(u.name)+' '+u.name, Math.round((u.bytes||0)/maxu*100), humain(u.bytes))); }); cdet.appendChild(bloc(T("dpi.bloc.usages", "Usages"),lu)); }
+      if((c.top_dst||[]).length){ var ld=mk('div'); c.top_dst.forEach(function(d){ ld.appendChild(barreDrow(String(d.host||d), null, d.bytes?humain(d.bytes):'')); }); cdet.appendChild(bloc(T("dpi.bloc.destinations", "Destinations"),ld)); }
+      if((c.countries||[]).length){ var lc=mk('div','us'); c.countries.forEach(function(x){ lc.appendChild(mk('span','uchip',(x.flag||'🏳️')+' '+(x.name||x.cc||''))); }); cdet.appendChild(bloc(T("dpi.bloc.pays", "Pays"),lc)); }
+      if(c.device){ var m2=mk('div','meta'), k=mk('span',null,'🔑 '+c.device); k.title=T("dpi.client.identite_t", "identité R3 (hash de clé WireGuard)"); m2.appendChild(k); cdet.appendChild(m2); }
       card.appendChild(cdet);
       function bascule(){ card.classList.toggle('open'); annoncer(); }
       card.addEventListener('click', bascule);
       card.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); bascule(); } });
       return card;
-    }, 'Aucun terminal observé.');
+    }, T("dpi.vide.clients", "Aucun terminal observé."));
   }
   function rend(d){
     var veille=!!d.veille;
-    pastille(veille?'neutre':'', veille?(d.refus?'SESSION REQUISE':'EN VEILLE'):'LIVE');
+    pastille(veille?'neutre':'', veille?(d.refus?T("dpi.etat.session", "SESSION REQUISE"):T("dpi.etat.veille", "EN VEILLE")):'LIVE');
     el('session').hidden=!d.refus;
     el('k-flows').textContent=d.flows!=null?d.flows:'—';
     var bw=el('k-bw'); vide(bw); bw.appendChild(document.createTextNode(d.bw!=null?String(d.bw):'—')); if(d.bw!=null) bw.appendChild(mk('small',null,'Mb/s'));
     el('k-risk').textContent=d.risks!=null?d.risks:'—';
-    $('maj').textContent='Relevé '+new Date().toLocaleTimeString('fr-FR');
+    $('maj').textContent=T("dpi.releve", "Relevé {h}", {h:new Date().toLocaleTimeString(LOCALE())});
     barres(el('s-proto'), d.proto, '');
     barres(el('s-apps'),  d.apps,  'a2');
     barres(el('s-usage'), d.usage||[], '');
@@ -447,7 +450,7 @@
       var prov=(j.providers||[]).slice(0,MEGA?40:8).map(function(y){
         return [emInfra(y.name), y.name, Math.max(1,Math.round(y.pct||0))]; });
       var unk=(j.unknown||[]).slice(0,MEGA?60:8).map(function(y){
-        return [y.name, humain(y.bytes)+(y.flows?(' · '+y.flows+' flux'):'')]; });
+        return [y.name, humain(y.bytes)+(y.flows?(' · '+T("dpi.n_flux", "{n} flux", {n:y.flows})):'')]; });
       if(prov.length) barres(el('s-infra'), prov, 'a2');
       if(unk.length) inconnus(el('s-unknown'), unk);
     });
@@ -494,7 +497,7 @@
       learning:[['exemple.test','Domaine vu 40 fois sans classification',72],['cdn.exemple.test','Régie probable',55]] };
   }
 
-  if(DEMO){ el('demo').hidden=false; rend(demoDonnees()); pastille('att','DÉMO'); }
+  if(DEMO){ el('demo').hidden=false; rend(demoDonnees()); pastille('att',T("dpi.etat.demo", "DÉMO")); }
   else{
     rend(VIDE); tente(); tenteUsage(); tenteSug(); tentePays(); tenteClients();
     setInterval(function(){ if(!document.hidden) tente(); }, 15000); setInterval(function(){ if(!document.hidden) tenteUsage(); }, 20000);
@@ -509,20 +512,20 @@
   // On fournit un zones() RICHE dont le libellé central change avec la slice active ; SBXAide dessine anneaux + pastilles in-card
   // (sans voile) et rapporte {sbx:'aide-zones'} au Hall pour la bulle de légendes (cf. HIG §5.2).
   var mw=el('mw');
-  var SNOM=['Protocoles','Applications','Usages','Talkers','Clients','Pays','Risques'];
-  var DET=['Protocoles — la barre = part du trafic','Applications — top usage',
-           'Usages — famille d’usage (catégorie nDPI)',
-           'Talkers — destinations les plus bavardes',
-           'Clients — un terminal par carte : volume ↑/↓, usages, top destinations, alertes',
-           'Pays — géo des destinations (IP réelles, GeoLite2)',
-           'Risques nDPI — pastille = sévérité'];
+  var SNOM=[T("dpi.snom.proto", "Protocoles"),T("dpi.snom.apps", "Applications"),T("dpi.snom.usage", "Usages"),T("dpi.snom.talk", "Talkers"),T("dpi.snom.clients", "Clients"),T("dpi.snom.pays", "Pays"),T("dpi.snom.risk", "Risques")];
+  var DET=[T("dpi.det.proto", "Protocoles — la barre = part du trafic"),T("dpi.det.apps", "Applications — top usage"),
+           T("dpi.det.usage", "Usages — famille d’usage (catégorie nDPI)"),
+           T("dpi.det.talk", "Talkers — destinations les plus bavardes"),
+           T("dpi.det.clients", "Clients — un terminal par carte : volume ↑/↓, usages, top destinations, alertes"),
+           T("dpi.det.pays", "Pays — géo des destinations (IP réelles, GeoLite2)"),
+           T("dpi.det.risk", "Risques nDPI — pastille = sévérité")];
   var AIDE=(window.SBXAide) ? SBXAide({
     root: mw,
     slice: function(){ return SNOM[curSlice]||''; },
     zones: function(){ return [
-      {el:el('k-flows').closest('.kpis'), label:'KPIs — flux actifs · débit · risques'},
+      {el:el('k-flows').closest('.kpis'), label:T("dpi.aide.kpis", "KPIs — flux actifs · débit · risques")},
       {el:slices[curSlice], label:DET[curSlice]},
-      {el:el('slbar'), label:'Slices — tournent seules ; clic fige, re-clic reprend'}
+      {el:el('slbar'), label:T("dpi.aide.slices", "Slices — tournent seules ; clic fige, re-clic reprend")}
     ]; }
   }) : null;
   function montre(i){ curSlice=i; for(var k=0;k<slices.length;k++){ slices[k].classList.toggle('actif',k===i); }
@@ -533,9 +536,10 @@
     var tous=document.querySelectorAll('.dsec'); for(var k=0;k<tous.length;k++) tous[k].classList.add('actif');
   } else if(window.SBXSliceBar){
     SBXSliceBar(el('slbar'), {autoMs:9000, onShow:montre,
-      slices:[{label:'🌐 Protocoles'},{label:'📱 Applications'},{label:'🧭 Usages'},{label:'🗣️ Talkers'},{label:'👥 Clients'},{label:'🌍 Pays'},{label:'⚠️ Risques'}]});
+      slices:[{label:T("dpi.sec.proto", "🌐 Protocoles")},{label:T("dpi.sec.apps", "📱 Applications")},{label:T("dpi.sec.usage", "🧭 Usages")},{label:T("dpi.sec.talk", "🗣️ Talkers")},{label:T("dpi.sec.clients", "👥 Clients")},{label:T("dpi.sec.pays", "🌍 Pays")},{label:T("dpi.sec.risk", "⚠️ Risques")}]});
   } else { montre(0); }
-})();
+}
+(window.sbxI18n ? window.sbxI18n.charger("hall/cardlets").catch(function(){}) : Promise.resolve()).then(dpiDemarre);
 </script>
 </body>
 </html>

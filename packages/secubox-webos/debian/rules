@@ -28,8 +28,12 @@ override_dh_auto_install:
 	  $(CURDIR)/debian/secubox-webos/usr/share/secubox/capabilities.d/hall.json
 	install -d $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/cardlets
 	install -m 0644 www/hall/cardlets/*.html $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/cardlets/
+	install -d $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/cardlets/i18n
+	install -m 0644 www/hall/cardlets/i18n/*.json $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/cardlets/i18n/
 	install -d $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/actor-intelligence
 	install -m 0644 www/actor-intelligence/index.html $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/actor-intelligence/index.html
+	install -d $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/actor-intelligence/i18n
+	install -m 0644 www/actor-intelligence/i18n/*.json $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/actor-intelligence/i18n/
 	install -m 0644 www/hall/index.html $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/index.html
 	# Catalogues de traduction de la page du Hall (#4359, bêta 3) : servis sous /hall/i18n/ (hall.vhost.conf).
 	install -d $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/i18n

@@ -18,7 +18,7 @@ HALL = Path(__file__).resolve().parents[1] / "www" / "hall"
 CARTES = ["activite", "actor", "coffre", "comptes", "cumul", "dpi", "ephemeride"]
 SRC = {n: (HALL / "cardlets" / f"{n}.html").read_text(encoding="utf-8") for n in CARTES}
 # Scripts partagés du Hall que les cartes chargeaient déjà : la garde des sondes, le slicer, l'aide, le domaine de la box.
-PARTAGES = {"../sonde.js", "../slicebar.js", "../aide.js", "../domaine.js", "/api/v1/webos/public/hotes.js", "/shared/dernier-releve.js"}
+PARTAGES = {"../sonde.js", "../slicebar.js", "../aide.js", "../domaine.js", "/api/v1/webos/public/hotes.js", "/shared/dernier-releve.js", "/shared/i18n.js"}
 # L'API lue par chaque carte, à l'identique de l'ancienne.
 ROUTES = {
     "activite": ["/api/v1/sbxid/activite?n=30"],

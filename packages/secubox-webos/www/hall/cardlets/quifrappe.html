@@ -121,25 +121,25 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>
-      <div><h1>Qui frappe ?</h1><small>Les campagnes que le WAF a corrélées</small></div>
+      <div><h1 data-i18n="quifrappe.titre">Qui frappe ?</h1><small data-i18n="quifrappe.sous_titre">Les campagnes que le WAF a corrélées</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Lecture…</span>
-    <div class="droite"><span id="n"></span><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="quifrappe.lecture">Lecture…</span>
+    <div class="droite"><span id="n"></span><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="quifrappe.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune campagne réelle</div>
+  <div class="demo" id="demo" hidden data-i18n="quifrappe.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune campagne réelle</div>
 
-  <section class="tuiles" id="tuiles" aria-label="Indicateurs" style="--n:3;--nl:3">
-    <div class="tuile mal" title="Adresses distinctes qui ont sondé la box, d'après la synthèse de campagnes de sbxwaf."><span class="l">Attaquants</span><span class="v" id="v-att">—</span><span class="s">adresses distinctes</span></div>
-    <div class="tuile att" title="Groupes d'attaquants qui suivent le même scénario (même workflow depuis plusieurs adresses)."><span class="l">Campagnes</span><span class="v" id="v-camp">—</span><span class="s">même scénario</span></div>
-    <div class="tuile mal" title="Sondes qui visent des secrets ou de l'exécution de code : la part la plus grave du bruit."><span class="l">Haute valeur</span><span class="v" id="v-hv">—</span><span class="s">cibles sensibles</span></div>
+  <section class="tuiles" id="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:quifrappe.aria.indicateurs" style="--n:3;--nl:3">
+    <div class="tuile mal" title="Adresses distinctes qui ont sondé la box, d'après la synthèse de campagnes de sbxwaf." data-i18n-attr="title:quifrappe.att.t"><span class="l" data-i18n="quifrappe.att">Attaquants</span><span class="v" id="v-att">—</span><span class="s" data-i18n="quifrappe.att.s">adresses distinctes</span></div>
+    <div class="tuile att" title="Groupes d'attaquants qui suivent le même scénario (même workflow depuis plusieurs adresses)." data-i18n-attr="title:quifrappe.camp.t"><span class="l" data-i18n="quifrappe.camp">Campagnes</span><span class="v" id="v-camp">—</span><span class="s" data-i18n="quifrappe.camp.s">même scénario</span></div>
+    <div class="tuile mal" title="Sondes qui visent des secrets ou de l'exécution de code : la part la plus grave du bruit." data-i18n-attr="title:quifrappe.hv.t"><span class="l" data-i18n="quifrappe.hv">Haute valeur</span><span class="v" id="v-hv">—</span><span class="s" data-i18n="quifrappe.hv.s">cibles sensibles</span></div>
   </section>
 
-  <div class="pan"><h3>Top campagnes <i>GET /api/v1/webos/public/waf/qui-frappe</i></h3>
+  <div class="pan"><h3><span data-i18n="quifrappe.top">Top campagnes</span> <i>GET /api/v1/webos/public/waf/qui-frappe</i></h3>
     <div class="camps" id="camps"></div>
-    <div class="msg" id="vide" role="status" hidden>Aucune campagne corrélée pour l'instant.</div>
-    <p class="note" id="note" hidden>La barre est proportionnelle au volume de sondes de la plus grosse campagne : on compare les campagnes entre elles, pas à un absolu. 🔑 = sondes haute valeur.</p>
+    <div class="msg" id="vide" role="status" hidden data-i18n="quifrappe.vide">Aucune campagne corrélée pour l'instant.</div>
+    <p class="note" id="note" hidden data-i18n="quifrappe.note">La barre est proportionnelle au volume de sondes de la plus grosse campagne : on compare les campagnes entre elles, pas à un absolu. 🔑 = sondes haute valeur.</p>
   </div>
-  <a class="pied" id="pied" href="https://waf.gk2.secubox.in/" title="Ouvrir le tableau de bord WAF"><span>Tableau de bord WAF →</span><span id="rang"></span></a>
+  <a class="pied" id="pied" href="https://waf.gk2.secubox.in/" title="Ouvrir le tableau de bord WAF" data-i18n-attr="title:quifrappe.pied.t"><span data-i18n="quifrappe.pied">Tableau de bord WAF →</span><span id="rang"></span></a>
 </div></div>
 <script src="/api/v1/webos/public/hotes.js"></script>
 <script src="../domaine.js"></script>
@@ -148,6 +148,12 @@
 (function () {
   "use strict";
   var el = function (id) { return document.getElementById(id); };
+  // traduction (#4360) : /shared/i18n.js chargé sans balise <script src> (contrat des cartes : liste de scripts fixe),
+  // catalogue « hall/cardlets » lu AVANT le premier rendu ; sans i18n.js (ou sans réponse sous 3 s), la carte reste en français.
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : String(fr).replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var LOCALE = function () { return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
+  var I18N_PRET = new Promise(function (ok) { try { var si = document.createElement('script'); si.src = '/shared/i18n.js'; si.onload = si.onerror = function () { ok(); }; document.head.appendChild(si); setTimeout(ok, 3000); } catch (e) { ok(); } })
+    .then(function () { return window.sbxI18n ? window.sbxI18n.charger("hall/cardlets") : null; }).catch(function () { return null; });
   var Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
   if (Q.get('embed')) document.body.classList.add('emb');
   try { if (window.top !== window) document.body.classList.add('dans'); } catch (e) { document.body.classList.add('dans'); }
@@ -157,18 +163,18 @@
   function tiret() { ['v-att', 'v-camp', 'v-hv'].forEach(function (i) { el(i).textContent = '—'; }); el('n').textContent = ''; el('camps').textContent = ''; el('note').hidden = true; }
 
   function rend(d) {
-    if (!d || !d.ok) { tiret(); pastille('neutre', 'SANS DONNÉE'); el('vide').hidden = false; return; }
+    if (!d || !d.ok) { tiret(); pastille('neutre', T("quifrappe.etat.sans_donnee", "SANS DONNÉE")); el('vide').hidden = false; return; }
     // Une mesure absente n'est pas un zéro : le serveur peut ne pas avoir fourni le champ.
     el('v-att').textContent = nombre(d.attaquants);
     el('v-camp').textContent = nombre(d.campagnes_total);
     el('v-hv').textContent = nombre(d.haute_valeur);
-    el('n').textContent = d.campagnes_total != null ? d.campagnes_total + ' clusters' : '';
+    el('n').textContent = d.campagnes_total != null ? T("quifrappe.clusters", "{n} clusters", { n: d.campagnes_total }) : '';
 
     var camps = d.campagnes || [], z = el('camps');
     z.textContent = '';
-    if (!camps.length) { pastille('', 'CALME'); el('vide').hidden = false; el('note').hidden = true; return; }
+    if (!camps.length) { pastille('', T("quifrappe.etat.calme", "CALME")); el('vide').hidden = false; el('note').hidden = true; return; }
     el('vide').hidden = true; el('note').hidden = false;
-    pastille('att', camps.length + ' CAMPAGNE' + (camps.length > 1 ? 'S' : ''));
+    pastille('att', camps.length > 1 ? T("quifrappe.etat.campagnes", "{n} CAMPAGNES", { n: camps.length }) : T("quifrappe.etat.campagne", "{n} CAMPAGNE", { n: camps.length }));
     // La barre est proportionnelle au volume de sondes de la plus grosse
     // campagne : on compare les campagnes entre elles, pas à un absolu inventé.
     var maxS = camps.reduce(function (m, c) { return Math.max(m, c.sondes || 0); }, 1);
@@ -176,7 +182,7 @@
       var w = Math.max(4, Math.round((c.sondes || 0) / maxS * 100));
       var hv = c.haute_valeur || 0;
       var ligne = document.createElement('div'); ligne.className = 'camp';
-      ligne.title = (c.outil ? c.outil + ' · ' : '') + c.attaquants + ' IP · ' + c.sondes + ' sondes' + (hv ? ' · ' + hv + ' haute valeur' : '');
+      ligne.title = (c.outil ? c.outil + ' · ' : '') + T("quifrappe.ligne", "{ip} IP · {s} sondes", { ip: c.attaquants, s: c.sondes }) + (hv ? ' · ' + T("quifrappe.ligne.hv", "{n} haute valeur", { n: hv }) : '');
       var sig = document.createElement('span'); sig.className = 'sig'; sig.textContent = c.signature;
       var bar = document.createElement('span'); bar.className = 'barre';
       var i = document.createElement('i'); i.style.width = w + '%'; bar.appendChild(i);
@@ -196,7 +202,7 @@
   }
 
   function charge() {
-    el('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    el('maj').textContent = T("quifrappe.releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
     if (DEMO) { el('demo').hidden = false; rend(demo()); annoncer(); return; }
     // Sous-couche PUBLIQUE, lue côté serveur (comme la carte Pare-feu) : pas de
     // jeton navigateur. La visibilité de la carte est déjà gérée par le Hall
@@ -204,7 +210,7 @@
     fetch('/api/v1/webos/public/waf/qui-frappe', { headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) { rend(d); annoncer(); })
-      .catch(function () { tiret(); pastille('hors', 'HORS LIGNE'); el('vide').textContent = 'WAF injoignable.'; el('vide').hidden = false; annoncer(); });
+      .catch(function () { tiret(); pastille('hors', T("quifrappe.etat.hors_ligne", "HORS LIGNE")); el('vide').textContent = T("quifrappe.injoignable", "WAF injoignable."); el('vide').hidden = false; annoncer(); });
   }
   el('rafraichir').onclick = charge;
 
@@ -227,7 +233,7 @@
   if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
   addEventListener('resize', annoncer);
 
-  charge();
+  I18N_PRET.then(charge);
   setInterval(function () { if (!document.hidden && !DEMO) charge(); }, 60000);   // la posture bouge lentement : une minute suffit.
 })();
 </script>

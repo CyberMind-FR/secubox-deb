@@ -100,23 +100,23 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>
-      <div><h1>IPv6 Guardian</h1><small>Qui peut vous joindre en IPv6, en clair</small></div>
+      <div><h1>IPv6 Guardian</h1><small data-i18n="ipv6guard.sous_titre">Qui peut vous joindre en IPv6, en clair</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Lecture…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="ipv6guard.lecture">Lecture…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="ipv6guard.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="ipv6guard.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle</div>
+  <div class="info" id="session" hidden><span data-i18n="ipv6guard.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="ipv6guard.se_connecter">Se connecter</a></div>
 
   <div class="verdict" id="verdict" role="status" aria-live="polite" data-niveau="">
     <span class="pict" id="pict" aria-hidden="true">🛡️</span>
-    <div><h2 id="titre">Lecture…</h2><p id="expl"></p></div>
+    <div><h2 id="titre" data-i18n="ipv6guard.lecture">Lecture…</h2><p id="expl"></p></div>
   </div>
 
-  <section class="tuiles" id="chaine" aria-label="Les quatre étapes" style="--n:2;--nl:4"></section>
+  <section class="tuiles" id="chaine" aria-label="Les quatre étapes" data-i18n-attr="aria-label:ipv6guard.aria.etapes" style="--n:2;--nl:4"></section>
 
-  <div class="pan"><h3>Appareils joignables en IPv6 <i>GET /api/v1/ipv6guard/status</i></h3>
-    <button class="btn bouton" type="button" id="plus" aria-expanded="false" hidden>Voir les appareils</button>
+  <div class="pan"><h3><span data-i18n="ipv6guard.etape.appareils">Appareils joignables en IPv6</span> <i>GET /api/v1/ipv6guard/status</i></h3>
+    <button class="btn bouton" type="button" id="plus" aria-expanded="false" hidden data-i18n="ipv6guard.voir">Voir les appareils</button>
     <div class="liste" id="liste" hidden></div>
     <div class="msg" id="msg" hidden></div>
   </div>
@@ -131,12 +131,14 @@
   if(Q.get('embed')) document.body.classList.add('emb');
   try{ if(window.top !== window) document.body.classList.add('dans'); }catch(e){ document.body.classList.add('dans'); }
   var $ = function(id){ return document.getElementById(id); };
+  var T = function(k, fr, v){ return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function(m, x){ return v && x in v ? v[x] : m; }); };
+  var LOCALE = function(){ return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
   var PICT = { protege:'🟢', sans_ipv6:'🟢', a_verifier:'🟠', ouvert_partiellement:'🟠', expose:'🔴' };
   var ICONES = { appareils:'📱', services:'🧩', bloquees:'🚧', exceptions:'🔓' };
   var PASTILLE = { protege:['','PROTÉGÉ'], sans_ipv6:['','SANS IPV6'], a_verifier:['att','À VÉRIFIER'], ouvert_partiellement:['att','PARTIELLEMENT OUVERT'], expose:['hors','EXPOSÉ'] };
 
   function el(tag, cls, texte){ var e = document.createElement(tag); if(cls) e.className = cls; if(texte != null) e.textContent = texte; return e; }
-  function heure(t){ try{ return new Date(t*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+  function heure(t){ try{ return new Date(t*1000).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
   function pastille(cls, texte){ var e = $('etat'); e.className = 'actif ' + cls; e.textContent = texte; }
 
   function chaine(etapes){
@@ -145,8 +147,9 @@
       var etat = e.etat || 'ok';
       var b = el('div','tuile ' + (etat === 'ok' ? 'ok' : etat === 'alerte' ? 'mal' : 'nul'));
       b.dataset.etat = etat;
-      b.title = (e.titre || '') + (e.detail ? ' — ' + e.detail : '');
-      b.appendChild(el('div','tit', (ICONES[e.id]||'') + ' ' + (e.titre || '')));
+      var titre = ICONES[e.id] ? T("ipv6guard.etape." + e.id, e.titre || '') : (e.titre || '');
+      b.title = titre + (e.detail ? ' — ' + e.detail : '');
+      b.appendChild(el('div','tit', (ICONES[e.id]||'') + ' ' + titre));
       b.appendChild(el('div','v', e.valeur == null ? '—' : String(e.valeur)));
       b.appendChild(el('div','s', e.detail || ''));
       c.appendChild(b);
@@ -158,8 +161,8 @@
       var d = el('div','app-appareil');
       var t = el('div'); t.appendChild(el('b', null, a.nom));
       if(a.modele){ t.appendChild(el('span','badge',a.modele)); }
-      if(a.adresses_publiques && a.adresses_publiques.length){ var p = el('span','badge pub','adresse publique'); t.appendChild(p); }
-      if(a.routeur){ t.appendChild(el('span','badge','routeur')); }
+      if(a.adresses_publiques && a.adresses_publiques.length){ var p = el('span','badge pub',T("ipv6guard.badge.publique", "adresse publique")); t.appendChild(p); }
+      if(a.routeur){ t.appendChild(el('span','badge',T("ipv6guard.badge.routeur", "routeur"))); }
       d.appendChild(t);
       if(a.services && a.services.length){
         var s = el('div','services');
@@ -169,7 +172,7 @@
       z.appendChild(d);
     });
     var plus = $('plus'); plus.hidden = !liste.length;
-    if(!liste.length){ z.hidden = true; plus.setAttribute('aria-expanded','false'); plus.textContent = 'Voir les appareils'; }
+    if(!liste.length){ z.hidden = true; plus.setAttribute('aria-expanded','false'); plus.textContent = T("ipv6guard.voir", "Voir les appareils"); }
   }
   function message(texte){ var m = $('msg'); m.hidden = !texte; m.textContent = texte || ''; }
 
@@ -177,18 +180,18 @@
     var v = d.verdict || {};
     $('verdict').dataset.niveau = v.niveau || '';
     $('pict').textContent = PICT[v.niveau] || '⚪';
-    $('titre').textContent = v.titre || '—';
+    $('titre').textContent = PICT[v.niveau] && v.titre ? T("ipv6guard.verdict." + v.niveau, v.titre) : (v.titre || '—');
     var expl = v.explication || '';
-    if(v.sensibles){ expl += ' ' + v.sensibles + ' service' + (v.sensibles > 1 ? 's' : '') + ' sensible' + (v.sensibles > 1 ? 's' : '') + ' (accès à distance, partage de fichiers) ' + (v.sensibles > 1 ? 'sont annoncés' : 'est annoncé') + ' sur un appareil à adresse publique.'; }
+    if(v.sensibles){ expl += ' ' + (v.sensibles > 1 ? T("ipv6guard.sensibles.n", "{n} services sensibles (accès à distance, partage de fichiers) sont annoncés sur un appareil à adresse publique.", {n: v.sensibles}) : T("ipv6guard.sensibles.un", "{n} service sensible (accès à distance, partage de fichiers) est annoncé sur un appareil à adresse publique.", {n: v.sensibles})); }
     $('expl').textContent = expl;
-    var p = PASTILLE[v.niveau]; if(p) pastille(p[0], p[1]); else pastille('neutre', 'SANS VERDICT');
+    var p = PASTILLE[v.niveau]; if(p) pastille(p[0], T("ipv6guard.pastille." + v.niveau, p[1])); else pastille('neutre', T("ipv6guard.pastille.sans_verdict", "SANS VERDICT"));
     chaine(d.etapes || []);
     appareils(d.appareils || []);
-    message((d.appareils || []).length ? '' : 'Aucun appareil IPv6 vu sur le réseau pour l’instant.');
+    message((d.appareils || []).length ? '' : T("ipv6guard.aucun", "Aucun appareil IPv6 vu sur le réseau pour l’instant."));
     var m = d.mesure || {}, pied = $('pied'); pied.textContent = '';
-    pied.appendChild(el('span', null, 'Lecture seule : rien n’est envoyé à vos appareils.'));
-    if(m.date) pied.appendChild(el('span', null, 'Mesuré à ' + heure(m.date)));
-    if(m.mdns_en_cours) pied.appendChild(el('span', null, 'Recherche des services en cours…'));
+    pied.appendChild(el('span', null, T("ipv6guard.lecture_seule", "Lecture seule : rien n’est envoyé à vos appareils.")));
+    if(m.date) pied.appendChild(el('span', null, T("ipv6guard.mesure_a", "Mesuré à {h}", {h: heure(m.date)})));
+    if(m.mdns_en_cours) pied.appendChild(el('span', null, T("ipv6guard.mdns", "Recherche des services en cours…")));
   }
   function sansMesure(titre, expl, pict, etat, txt){
     $('titre').textContent = titre; $('expl').textContent = expl; $('pict').textContent = pict;
@@ -209,22 +212,22 @@
   }
 
   function charge(){
-    $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    $('maj').textContent = T("ipv6guard.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
     $('session').hidden = true;
     if(DEMO){ $('demo').hidden = false; rend(demo()); annoncer(); return; }
     fetch(API + 'status', {credentials:'same-origin', cache:'no-store', headers:{'Accept':'application/json'}})
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return {st:r.status, d:d}; }); })
       .then(function(x){
-        if(x.st === 401 || x.st === 403){ $('session').hidden = false; sansMesure('Connexion requise', 'Ouvrez une session SecuBox pour voir l’état de votre réseau en IPv6.', '🔒', 'neutre', 'SESSION REQUISE'); }
-        else if(x.st !== 200){ sansMesure('Indisponible', 'Le service ne répond pas pour le moment.', '⚪', 'hors', 'HORS LIGNE'); }
+        if(x.st === 401 || x.st === 403){ $('session').hidden = false; sansMesure(T("ipv6guard.connexion_requise", "Connexion requise"), T("ipv6guard.connexion_expl", "Ouvrez une session SecuBox pour voir l’état de votre réseau en IPv6."), '🔒', 'neutre', T("ipv6guard.pastille.session", "SESSION REQUISE")); }
+        else if(x.st !== 200){ sansMesure(T("ipv6guard.indisponible", "Indisponible"), T("ipv6guard.ne_repond_pas", "Le service ne répond pas pour le moment."), '⚪', 'hors', T("ipv6guard.pastille.hors_ligne", "HORS LIGNE")); }
         else rend(x.d);
         annoncer();
       })
-      .catch(function(){ sansMesure('Indisponible', 'Le service est injoignable.', '⚪', 'hors', 'HORS LIGNE'); annoncer(); });
+      .catch(function(){ sansMesure(T("ipv6guard.indisponible", "Indisponible"), T("ipv6guard.injoignable", "Le service est injoignable."), '⚪', 'hors', T("ipv6guard.pastille.hors_ligne", "HORS LIGNE")); annoncer(); });
   }
   $('plus').onclick = function(){
     var z = $('liste'); var ouvert = z.hidden; z.hidden = !ouvert;
-    this.setAttribute('aria-expanded', ouvert ? 'true' : 'false'); this.textContent = ouvert ? 'Masquer les appareils' : 'Voir les appareils';
+    this.setAttribute('aria-expanded', ouvert ? 'true' : 'false'); this.textContent = ouvert ? T("ipv6guard.masquer", "Masquer les appareils") : T("ipv6guard.voir", "Voir les appareils");
     annoncer();
   };
   $('rafraichir').onclick = charge;
@@ -236,7 +239,10 @@
   if(window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
   addEventListener('resize', annoncer);
 
-  charge();
+  // traduction (#4360) : /shared/i18n.js chargé sans balise <script src> (contrat des cartes : liste de scripts fixe) ;
+  // sans i18n.js (ou sans réponse sous 3 s), la carte reste en français.
+  new Promise(function (ok) { try { var si = document.createElement('script'); si.src = '/shared/i18n.js'; si.onload = si.onerror = function () { ok(); }; document.head.appendChild(si); setTimeout(ok, 3000); } catch (e) { ok(); } })
+    .then(function () { return window.sbxI18n ? window.sbxI18n.charger("hall/cardlets") : null; }).then(charge, charge);
   setInterval(function(){ if(!document.hidden && !DEMO) charge(); }, 60000);
 })();
 </script>

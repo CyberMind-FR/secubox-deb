@@ -87,21 +87,21 @@
 <div class="cadre"><div class="app">
   <header class="tete">
     <div class="marque"><span class="pic" aria-hidden="true">✦</span>
-      <div><h1>Activité</h1><small>Les gestes récents de la box</small></div></div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+      <div><h1 data-i18n="activite.titre">Activité</h1><small data-i18n="activite.sous_titre">Les gestes récents de la box</small></div></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="activite.chargement">Chargement…</span>
+    <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="activite.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle, liens inertes</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="activite.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle, liens inertes</div>
+  <div class="info" id="session" hidden><span data-i18n="activite.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="activite.se_connecter">Se connecter</a></div>
 
-  <section class="tuiles" aria-label="Indicateurs">
-    <div class="tuile cy" title="Nombre de gestes dans la liste affichée (30 au plus par lecture)."><span class="l">Récents</span><span class="v" id="tN">—</span><span class="s">dans la liste</span></div>
-    <div class="tuile cy" title="Ancienneté du geste le plus récent de la liste."><span class="l">Dernier geste</span><span class="v long" id="tDernier">—</span><span class="s">il y a</span></div>
-    <div class="tuile cy" title="Gestes visibles de tous, compté sur la liste affichée (déduit par la page)."><span class="l">Publics</span><span class="v" id="tPublic">—</span><span class="s">sur la liste</span></div>
-    <div class="tuile vi" title="Gestes réservés à une communauté, compté sur la liste affichée (déduit par la page)."><span class="l">Communauté</span><span class="v" id="tCom">—</span><span class="s">sur la liste</span></div>
+  <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:activite.aria.indicateurs">
+    <div class="tuile cy" title="Nombre de gestes dans la liste affichée (30 au plus par lecture)." data-i18n-attr="title:activite.tuile.recents.t"><span class="l" data-i18n="activite.tuile.recents">Récents</span><span class="v" id="tN">—</span><span class="s" data-i18n="activite.tuile.dans_liste">dans la liste</span></div>
+    <div class="tuile cy" title="Ancienneté du geste le plus récent de la liste." data-i18n-attr="title:activite.tuile.dernier.t"><span class="l" data-i18n="activite.tuile.dernier">Dernier geste</span><span class="v long" id="tDernier">—</span><span class="s" data-i18n="activite.tuile.il_y_a">il y a</span></div>
+    <div class="tuile cy" title="Gestes visibles de tous, compté sur la liste affichée (déduit par la page)." data-i18n-attr="title:activite.tuile.publics.t"><span class="l" data-i18n="activite.tuile.publics">Publics</span><span class="v" id="tPublic">—</span><span class="s" data-i18n="activite.tuile.sur_liste">sur la liste</span></div>
+    <div class="tuile vi" title="Gestes réservés à une communauté, compté sur la liste affichée (déduit par la page)." data-i18n-attr="title:activite.tuile.communaute.t"><span class="l" data-i18n="activite.tuile.communaute">Communauté</span><span class="v" id="tCom">—</span><span class="s" data-i18n="activite.tuile.sur_liste">sur la liste</span></div>
   </section>
 
-  <div class="pan"><h3>Flux <i>GET /api/v1/sbxid/activite</i></h3>
+  <div class="pan"><h3><span data-i18n="activite.flux">Flux</span> <i>GET /api/v1/sbxid/activite</i></h3>
     <ol class="liste" id="liste"></ol>
     <p class="msg" id="msg" hidden></p>
     <p class="note" id="retour" role="status" hidden></p>
@@ -119,6 +119,8 @@
   if(Q.get('embed')) document.documentElement.classList.add('emb');
   try{ if(window.top !== window) document.documentElement.classList.add('dans'); }catch(e){ document.documentElement.classList.add('dans'); }
   var $ = function(id){ return document.getElementById(id); };
+  var T = function(k, fr, v){ return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function(m, x){ return v && x in v ? v[x] : m; }); };
+  var LOCALE = function(){ return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
   function el(tag, cls, texte){ var e = document.createElement(tag); if(cls) e.className = cls; if(texte != null) e.textContent = texte; return e; }
   function vide(n){ while(n.firstChild) n.removeChild(n.firstChild); return n; }
   function nb(x){ x = Number(x); return isFinite(x) ? x : 0; }
@@ -138,10 +140,10 @@
                  file_shared:"a partagé {f}", radio_live:"diffusion : « {t} »"};
   function depuis(t){
     var d = Math.max(0, Date.now()/1000 - t);
-    if (d < 90) return "à l'instant";
+    if (d < 90) return T("activite.depuis.instant", "à l'instant");
     if (d < 3600) return Math.round(d/60) + " min";
     if (d < 86400) return Math.round(d/3600) + " h";
-    return Math.round(d/86400) + " j";
+    return T("activite.depuis.jours", "{n} j", {n: Math.round(d/86400)});
   }
   // OÙ MÈNE UNE ACTIVITÉ (#1569). Le collecteur écrit /bbs/t/<id> et
   // /bbs/f/<id> : ces chemins n'existent pas sur le Hall, le BBS vit sur SON
@@ -164,8 +166,8 @@
   // La phrase est découpée sur ses {marques} : chaque valeur serveur entre en TEXTE, jamais en HTML.
   function phrase(a){
     var ctx = a.context || {};
-    var val = {c: a.community_name || "une communauté", t: ctx.titre || "", f: ctx.nom || "un fichier"};
-    var modele = PHRASES[a.kind] || a.kind;
+    var val = {c: a.community_name || T("activite.une_communaute", "une communauté"), t: ctx.titre || "", f: ctx.nom || T("activite.un_fichier", "un fichier")};
+    var modele = PHRASES[a.kind] ? (window.sbxI18n ? window.sbxI18n.T("activite.phrase." + a.kind, PHRASES[a.kind]) : PHRASES[a.kind]) : a.kind;
     return String(modele).split(/(\{[ctf]\})/).map(function(p){ var m = /^\{([ctf])\}$/.exec(p); return m ? val[m[1]] : p; }).join("");
   }
   function ligne(a){
@@ -182,7 +184,7 @@
     li.appendChild(corps);
     li.appendChild(el("span", "quand", depuis(a.at)));
     if (a.visibility === "community") li.appendChild(el("span", "k pastille com", "✦ " + (a.community_name || "")));
-    else if (a.visibility === "public") li.appendChild(el("span", "k pastille", "public"));
+    else if (a.visibility === "public") li.appendChild(el("span", "k pastille", T("activite.public", "public")));
     return li;
   }
 
@@ -197,9 +199,9 @@
   function afficher(l){
     var ol = vide($("liste"));
     l.forEach(function(a){ ol.appendChild(ligne(a)); });
-    message(l.length ? "" : "Rien encore — les arrivées, fils et partages apparaîtront ici.");
+    message(l.length ? "" : T("activite.vide", "Rien encore — les arrivées, fils et partages apparaîtront ici."));
     tuiles(l);
-    pastille(l.length ? "" : "neutre", l.length ? "À JOUR" : "AUCUN GESTE");
+    pastille(l.length ? "" : "neutre", l.length ? T("activite.pastille.a_jour", "À JOUR") : T("activite.pastille.aucun", "AUCUN GESTE"));
   }
 
   // Données fictives (démonstration) : noms inventés, aucune requête.
@@ -218,18 +220,21 @@
   var jeton = 0;
   function charge(){
     var mon = ++jeton;
-    $("maj").textContent = "Relevé " + new Date().toLocaleTimeString("fr-FR");
+    $("maj").textContent = T("activite.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
     $("session").hidden = true; $("retour").hidden = true;
     if (DEMO) { $("demo").hidden = false; afficher(demoListe()); annoncer(); return; }
     fetch("/api/v1/sbxid/activite?n=30", {credentials:"same-origin", cache:"no-store", headers:entetes()})
       .then(function(r){
-        if (r.status === 401 || r.status === 403) { if (mon !== jeton) return; vide($("liste")); tuiles(null); pastille("neutre", "SESSION REQUISE"); $("session").hidden = false; message("Aucune mesure : session requise.", false); annoncer(); return; }
+        if (r.status === 401 || r.status === 403) { if (mon !== jeton) return; vide($("liste")); tuiles(null); pastille("neutre", T("activite.pastille.session", "SESSION REQUISE")); $("session").hidden = false; message(T("activite.session", "Aucune mesure : session requise."), false); annoncer(); return; }
         if (!r.ok) throw new Error(String(r.status));
         return r.json().then(function(j){ if (mon !== jeton) return; afficher(j.activites || []); annoncer(); });
       })
-      .catch(function(){ if (mon !== jeton) return; vide($("liste")); tuiles(null); pastille("hors", "HORS LIGNE"); message("Flux indisponible pour le moment.", true); annoncer(); });
+      .catch(function(){ if (mon !== jeton) return; vide($("liste")); tuiles(null); pastille("hors", T("activite.pastille.hors_ligne", "HORS LIGNE")); message(T("activite.indisponible", "Flux indisponible pour le moment."), true); annoncer(); });
   }
-  charge();
+  // traduction (#4360) : /shared/i18n.js chargé sans balise <script src> (contrat des cartes : liste de scripts fixe) ;
+  // sans i18n.js (ou sans réponse sous 3 s), la carte reste en français.
+  new Promise(function (ok) { try { var si = document.createElement('script'); si.src = '/shared/i18n.js'; si.onload = si.onerror = function () { ok(); }; document.head.appendChild(si); setTimeout(ok, 3000); } catch (e) { ok(); } })
+    .then(function () { return window.sbxI18n ? window.sbxI18n.charger("hall/cardlets") : null; }).then(charge, charge);
   $("rafraichir").onclick = charge;
   setInterval(function(){ if (!document.hidden) charge(); }, 60000);
 
@@ -238,7 +243,7 @@
   $("liste").addEventListener("click", function(ev){
     var l = ev.target.closest && ev.target.closest("a[data-sbx]");
     if (!l) return;
-    if (DEMO) { ev.preventDefault(); $("retour").hidden = false; $("retour").textContent = "Démonstration : lien inerte, rien n’est ouvert."; annoncer(); return; }
+    if (DEMO) { ev.preventDefault(); $("retour").hidden = false; $("retour").textContent = T("activite.inerte", "Démonstration : lien inerte, rien n’est ouvert."); annoncer(); return; }
     if (parent === window || ev.button !== 0 || ev.metaKey || ev.ctrlKey) return;
     ev.preventDefault();
     try { parent.postMessage({ sbx: l.dataset.sbx, url: l.href, titre: l.textContent }, location.origin); } catch (e) {}
