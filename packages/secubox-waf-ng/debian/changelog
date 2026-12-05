@@ -1,3 +1,16 @@
+secubox-waf-ng (1.76.5-1~trixie1) trixie; urgency=medium
+
+  * Vue WAF : archive journalière longue durée des événements (ref #4355). Une ligne par jour clos (total,
+    sévérités, catégories principales, débit de requêtes analysées et sa couverture), un fichier AAAA-MM.jsonl par
+    mois, écrit une fois par la tâche de fond depuis l'agrégat de l'historique, conservé indéfiniment sur le SSD
+    (/data/secubox/waf/historique, repli /var/lib/secubox/waf/historique ; SECUBOX_WAF_HISTORIQUE_DIR dans l'unité).
+    Amorcée avec les journaux encore présents ; le plus ancien jour marqué partiel, rien d'inventé.
+  * Route GET /history/archive (garde de lecture, comme /history).
+  * Vue : second graphique plus petit sous « Évolution des événements », par jour jusqu'à un an, mêmes courbes,
+    ombre de débit et hachures « non mesuré » (jour sans fiche ou débit couvert à moins de 90 %).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 15:30:00 +0100
+
 secubox-waf-ng (1.76.4-1~trixie1) trixie; urgency=medium
 
   * Vue WAF, courbe « Évolution des événements » : tranches sans relevé de débit en ombre hachurée « non mesuré »

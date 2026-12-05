@@ -46,6 +46,8 @@
   .pan h3 i{font-style:normal;font-weight:500;color:var(--faible);font-size:.68rem;margin-left:auto}
   .vide{color:var(--faible);font-size:.8rem;padding:10px 2px}
   svg.courbe{width:100%;height:auto;display:block} svg.courbe text{fill:var(--faible);font-size:10px} svg.courbe .gr{stroke:rgba(159,179,214,.14);stroke-width:1}
+  h4.long{margin:12px 0 4px;font-size:.76rem;font-weight:700;color:var(--doux);display:flex;gap:7px;border-top:1px solid var(--trait);padding-top:8px} h4.long i{font-style:normal;font-weight:500;color:var(--faible);font-size:.66rem;margin-left:auto}
+  #courbeLongue svg.courbe text{font-size:9px}
   .legende{display:flex;gap:10px;flex-wrap:wrap;color:var(--doux);font-size:.7rem;margin-top:4px} .legende i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
   .carte{display:grid;gap:8px;grid-template-columns:1fr}
   svg.monde{width:100%;height:auto;display:block;border-radius:8px}
@@ -106,7 +108,7 @@
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
     <div class="pan sec"><h3>Carte des attaques <i>pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde" id="monde" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des menaces"></svg><div class="pays" id="pays"></div></div><div class="legT" id="legT" role="group" aria-label="Types de menace : appuyer pour mettre un type en avant"></div><div class="note" id="geoNote"></div><div class="tip" id="tip" role="tooltip" hidden></div></div>
-    <div class="pan"><h3>Évolution des événements <i id="courbePas">par jour</i></h3><div id="courbe"></div><div class="legende" id="legCourbe"></div></div>
+    <div class="pan"><h3>Évolution des événements <i id="courbePas">par jour</i></h3><div id="courbe"></div><div class="legende" id="legCourbe"></div><h4 class="long">Sur la durée <i id="longPas">par jour, jusqu’à 1 an</i></h4><div id="courbeLongue"></div><div class="legende" id="legLongue"></div></div>
   </div>
   <div class="grille g3">
     <div class="pan"><h3>Répartition par catégorie d’attaque <i>aujourd’hui</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="cats"></div></div></div>
@@ -265,6 +267,34 @@
     function aire(q){if(q.length<2)return '';var b=y(0),d='M'+q[0][0]+','+b;q.forEach(function(p){d+=' L'+p[0]+','+p[1];});return '<path d="'+d+' L'+q[q.length-1][0]+','+b+' Z" fill="#9fb3d6" fill-opacity=".16" stroke="#9fb3d6" stroke-opacity=".35" stroke-width="1"/>';}
     return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Événements par tranche">'+g+om+xs+'<path d="'+ch('total')+'" fill="none" stroke="#29b6f6" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('menaces')+'" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('bloc')+'" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linecap="round"/></svg>';
   }
+  // #4355 : second graphique, archive journalière longue durée (SSD). Mêmes courbes superposées et même ombre de débit ;
+  // un jour sans fiche (total null) ou sans débit couvert (≥ 90 % du jour) = hachures « non mesuré », courbes interrompues.
+  var COUV_MIN=0.9;
+  function courbeLongue(A){
+    var j=A.map(function(f){var sv=f.severites||{},m=f.total!=null;return {jour:f.jour,total:m?num(f.total):null,menaces:m?num(sv.critical)+num(sv.high)+num(sv.medium):null,bloc:m?num(sv.critical)+num(sv.high):null,
+      debit:f.debit!=null&&num(f.debit_couverture)>=COUV_MIN?num(f.debit):null,couv:f.debit_couverture,brut:f.debit,partiel:!!f.partiel};});
+    var n=j.length;if(n<2) return '<div class="vide">'+(n?'Archive amorcée : 1 jour clos, la courbe viendra avec le suivant.':'Archive journalière pas encore écrite (premier jour clos attendu).')+'</div>';
+    var W=520,H=110,L=38,R=8,T=6,B=18,max=Math.max.apply(null,j.map(function(d){return Math.max(num(d.total),d.debit==null?0:num(d.debit));}).concat([1]));
+    var pas=[10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000,25000,50000,100000,200000,250000,500000,1000000,2000000,5000000,10000000].filter(function(u){return u*2>=max;})[0]||Math.ceil(max/2),haut=pas*2;
+    var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return T+(H-T-B)*(1-num(v)/haut);},dm=(W-L-R)/(n-1)/2;
+    function ch(cle){var d='',lev=true;j.forEach(function(p,i){if(p[cle]==null){lev=true;return;}d+=(lev?' M':' L')+x(i).toFixed(1)+','+y(p[cle]).toFixed(1);lev=false;});return d||'M0,0';}
+    var g='';for(var k=0;k<=2;k++){var v=pas*k,Y=y(v);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(v)+'</text>';}
+    var st=Math.max(1,Math.ceil(n/6)),xs='';j.forEach(function(p,i){if(i%st===0||i===n-1)xs+='<text x="'+x(i)+'" y="'+(H-4)+'" text-anchor="'+(i===n-1?'end':i?'middle':'start')+'">'+esc(String(p.jour).slice(8,10)+'/'+String(p.jour).slice(5,7)+(n>60?'/'+String(p.jour).slice(2,4):''))+'</text>';});
+    function aire(q){if(q.length<2)return '';var b=y(0),d='M'+q[0][0]+','+b;q.forEach(function(p){d+=' L'+p[0]+','+p[1];});return '<path d="'+d+' L'+q[q.length-1][0]+','+b+' Z" fill="#9fb3d6" fill-opacity=".16" stroke="#9fb3d6" stroke-opacity=".35" stroke-width="1"/>';}
+    var om='',pts=[];j.forEach(function(p,i){if(p.debit!=null)pts.push([x(i),y(p.debit)]);else if(pts.length){om+=aire(pts);pts=[];}});if(pts.length)om+=aire(pts);
+    var nm='<defs><pattern id="nonMesureLong" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9fb3d6" stroke-opacity=".22" stroke-width="2"/></pattern></defs>';
+    j.forEach(function(p,i){if(p.total==null||p.debit==null){var x0=Math.max(L,x(i)-dm),x1=Math.min(W-R,x(i)+dm),lib=String(p.jour).split('-').reverse().join('/');
+      var pq=p.total==null?'aucune donnée archivée':(p.brut!=null?'débit partiel ('+Math.round(num(p.couv)*100)+' % du jour couvert, '+fmt(p.brut)+' requêtes relevées)':'débit non mesuré (aucun relevé)');
+      nm+='<rect x="'+x0.toFixed(1)+'" y="'+T+'" width="'+(x1-x0).toFixed(1)+'" height="'+(y(0)-T).toFixed(1)+'" fill="url(#nonMesureLong)"><title>'+esc(lib)+' : '+esc(pq)+'</title></rect>';}});
+    var pts2='';j.forEach(function(p,i){if(p.total!=null)pts2+='<rect x="'+(x(i)-dm).toFixed(1)+'" y="'+T+'" width="'+(2*dm).toFixed(1)+'" height="'+(y(0)-T).toFixed(1)+'" fill="transparent"><title>'+esc(String(p.jour).split('-').reverse().join('/'))+(p.partiel?' (journal partiel)':'')+' : '+fmt(p.total)+' événements, '+fmt(p.menaces)+' menaces, '+fmt(p.bloc)+' bloquées'+(p.debit!=null?', '+fmt(p.debit)+' requêtes analysées':'')+'</title></rect>';});
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Événements par jour, archive longue durée">'+g+nm+om+xs+'<path d="'+ch('total')+'" fill="none" stroke="#29b6f6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="'+ch('menaces')+'" fill="none" stroke="#a78bfa" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="'+ch('bloc')+'" fill="none" stroke="#ff4d5e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'+pts2+'</svg>';
+  }
+  function longue(ar){
+    var A=ar&&Array.isArray(ar.jours)?ar.jours:null;
+    el('courbeLongue').innerHTML=A?courbeLongue(A):'<div class="vide">Archive longue durée indisponible (session requise ou API ancienne).</div>';
+    el('longPas').textContent=A&&A.length?'par jour · '+fmt(A.length)+' jour'+(A.length>1?'s':'')+' depuis le '+String(ar.premier||A[0].jour).split('-').reverse().join('/')+' (jusqu’à 1 an)':'par jour, jusqu’à 1 an';
+    el('legLongue').innerHTML=A&&A.length>1?'<span><i style="background:#29b6f6"></i>Événements</span><span><i style="background:#a78bfa"></i>Menaces</span><span><i style="background:#ff4d5e"></i>Bloquées</span><span><i style="background:#9fb3d6;opacity:.5"></i>Requêtes analysées (ombre)</span><span><i style="background:repeating-linear-gradient(45deg,#9fb3d6 0 2px,transparent 2px 5px);opacity:.6"></i>Non mesuré</span>':'';
+  }
   var GRAV={critical:['Critique','#ff4d5e',250],high:['Haute','#ff4d5e',200],medium:['Moyenne','#ff9f1c',120],low:['Faible','#ffd23f',60],info:['Info','#6f84a8',10],audit:['Audit','#6f84a8',10]};
   var ACT={robot:['Robot','v'],banned:['Banni','b'],blocked:['Bloqué','b'],block:['Bloqué','b'],warning:['Alerte','o'],log:['Capturé','o'],captured:['Capturé','o'],limited:['Limité','o']};
   function evenements(al){
@@ -314,6 +344,7 @@
     carte();
     el('geoNote').textContent=pays.length?'Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle. Taille = événements du pays ; secteurs et couleur = type de menace, calculés sur les '+(etat.cx.n?fmt(etat.cx.n):'—')+' alertes récentes lues (500 au plus), pas sur tout le compteur.'+(d.demo?' Répartition fictive (démonstration).':''):'';
     el('courbe').innerHTML=J.length?courbe(J):'<div class="vide">Historique indisponible (session requise).</div>';
+    longue(d.archive);
     el('legCourbe').innerHTML=J.length?'<span><i style="background:#29b6f6"></i>Événements</span><span><i style="background:#a78bfa"></i>Menaces</span><span><i style="background:#ff4d5e"></i>Bloquées (haute et critique)</span>'+(J.some(function(x){return x.debit!=null;})?'<span><i style="background:#9fb3d6;opacity:.5"></i>Requêtes analysées (ombre)</span><span><i style="background:repeating-linear-gradient(45deg,#9fb3d6 0 2px,transparent 2px 5px);opacity:.6"></i>Non mesuré</span>':''):'';
     var bc=s&&s.by_category||{},fam={},tot=0;
     Object.keys(bc).filter(function(k){return k!=='robots';}).forEach(function(k){var f=famille(k),v=num(bc[k]);if(f&&v>0){fam[f]=(fam[f]||0)+v;tot+=v;}});
@@ -349,6 +380,10 @@
     alerts:[{timestamp:'2026-10-10T14:27:12',client_ip:'57.141.0.17',country:'US',category:'sql.injection',host:'app.gk2',path:'/index.php?id=1',severity:'critical',action:'banned'},{timestamp:'2026-10-10T14:26:58',client_ip:'185.220.101.3',country:'DE',category:'scan-ports',host:'app.gk2',path:'/',severity:'high',action:'banned'},{timestamp:'2026-10-10T14:25:50',client_ip:'192.168.33.12',country:'GB',category:'http.suspicious',host:'app.gk2',path:'/admin',severity:'medium',action:'warning'}].concat(DEMO_AL),
     campaigns:{campagnes:[{signature:'089b4a5e1234',outil:'sql.injection',sondes:1273},{signature:'1392fa1c9876',outil:'scanner',sondes:987}]},
     detections:{detections:[{nom:'Hôtes non routés',actif:true},{nom:'Anti-robots',actif:true},{nom:'Leurres de service',actif:true}]}};
+  // Archive fictive (démonstration) : 120 jours, un trou de 3 jours et un débit absent au début.
+  DEMO.archive=(function(){var o=[],t0=Date.UTC(2026,5,13);for(var i=0;i<120;i++){var dj=new Date(t0+i*864e5).toISOString().slice(0,10),v=900+Math.round(600*Math.sin(i/9)+i*6);
+    o.push(i>=50&&i<53?{jour:dj,total:null,debit:null,absent:true}:{jour:dj,total:v,severites:{critical:Math.round(v*.03),high:Math.round(v*.08),medium:Math.round(v*.2)},debit:i<20?null:v*4,debit_couverture:i<20?0:1,partiel:i===0});}
+    return {jours:o,premier:o[0].jour};})();
   el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   if(q.get('demo')){rend(DEMO);return;}
   var CLE_ANCIEN='sbx-waf-vue-dernier',ANCIEN=null;
@@ -357,8 +392,8 @@
     return fetch(u,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
   function charge(){
     var b='/api/v1/waf/';
-    Promise.all([jget(b+'stats'),jget(b+'status'),jget(b+'alerts?limit=500'),jget(b+'campaigns'),jget(b+'history'),jget(b+'detections')]).then(function(r){
-      var d={lu:Date.now()/1000,stats:r[0],status:r[1],alerts:r[2]&&r[2].alerts||null,campaigns:r[3],history:r[4],detections:r[5]};
+    Promise.all([jget(b+'stats'),jget(b+'status'),jget(b+'alerts?limit=500'),jget(b+'campaigns'),jget(b+'history'),jget(b+'detections'),jget(b+'history/archive?jours=365')]).then(function(r){
+      var d={lu:Date.now()/1000,stats:r[0],status:r[1],alerts:r[2]&&r[2].alerts||null,campaigns:r[3],history:r[4],detections:r[5],archive:r[6]};
       // Une lecture tout en échec (API qui redémarre) ne remplace pas un dernier relevé affiché : on le garde, flouté.
       if(!d.stats&&!d.status&&ANCIEN){el('ancienNote').textContent='API du WAF injoignable : dernier relevé connu ('+ANCIEN+'), nouvel essai en cours…';return;}
       document.querySelector('.cadre').classList.remove('ancien');ANCIEN=null;

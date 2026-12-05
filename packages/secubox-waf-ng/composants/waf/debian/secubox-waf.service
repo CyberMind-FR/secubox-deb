@@ -31,6 +31,10 @@ NoNewPrivileges=false
 RuntimeDirectoryMode=0775
 
 ReadWritePaths=/run/secubox /var/lib/secubox /etc/secubox /var/log/secubox
+# #4355 : archive journalière longue durée des événements, sur le SSD (créée par le postinst) ; le « - » tolère une box
+# sans /data : l'API se replie alors sur /var/lib/secubox/waf/historique.
+Environment=SECUBOX_WAF_HISTORIQUE_DIR=/data/secubox/waf/historique
+ReadWritePaths=-/data/secubox/waf/historique
 
 [Install]
 WantedBy=multi-user.target
