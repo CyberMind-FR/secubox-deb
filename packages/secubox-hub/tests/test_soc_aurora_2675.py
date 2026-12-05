@@ -24,7 +24,7 @@ ROUTES_COMMUNES = ["/api/v1/hub", "/api/v1/waf", "/api/v1/metrics", "/health", "
 def test_page_autonome_lecture_seule_sans_dialogue_natif(k):
     s = SRC[k]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in s
-    attendu = ["/shared/sidebar.js"] + (["/shared/health-banner.js"] if k == "index" else [])
+    attendu = ["/shared/i18n.js", "/shared/sidebar.js"] + (["/shared/health-banner.js"] if k == "index" else [])   # i18n.js : #4361
     assert re.findall(r'<script src="([^"]+)"', s) == attendu
     assert "fonts.googleapis" not in s and "design-tokens.css" not in s and "hybrid" not in s
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "Math.random", "document.write"):

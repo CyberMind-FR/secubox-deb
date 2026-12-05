@@ -9,7 +9,8 @@ Pour chaque dossier `www/<module>/` (ou `composants/<c>/www/<module>/`) qui port
 (`T("clé", "français")`, `data-i18n="clé"`, `data-i18n-attr="attr:clé"`) doivent exister dans chaque catalogue
 présent (toutes les langues : en-US, de-DE, es-ES, it-IT complets ; en-GB, surcharge partielle de en-US, n'est
 contrôlé que sur les clés qu'il porte), avec les mêmes variables `{nom}` que le texte français. Pour `www/shared/`,
-seule la barre latérale (`sidebar.js`, #4335) est lue. Les clés dynamiques (préfixe + identifiant
+seuls la barre latérale (`sidebar.js`, #4335) et les composants traduits
+(`etat-module.js`, `health-banner.js`, #4361) sont lus. Les clés dynamiques (préfixe + identifiant
 de l'API) sont vérifiées par les tests du module.
 
 Usage : scripts/i18n-completude.py [--langue en-US] [racine]   (code 1 si une clé manque)
@@ -25,7 +26,7 @@ ATTR_RE = re.compile(r'data-i18n="([A-Za-z0-9_.\-]+)"')
 ATTRS_RE = re.compile(r'data-i18n-attr="([^"]+)"')
 VAR_RE = re.compile(r"\{(\w+)\}")
 PARTIELLES = {"en-GB"}                          # surcharges partielles : clés présentes contrôlées, absentes = repli
-PAGES_LIMITEES = {"shared": ("sidebar.js",)}    # dossiers communs : seules ces pages portent les clés
+PAGES_LIMITEES = {"shared": ("sidebar.js", "etat-module.js", "health-banner.js")}   # dossiers communs : seules ces pages portent les clés (#4335, #4361)
 
 
 def cles_page(texte: str) -> dict:

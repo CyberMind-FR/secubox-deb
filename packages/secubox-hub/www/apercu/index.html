@@ -106,73 +106,78 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(41,182,246,.14)"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
-                <div><b>Vue d’ensemble</b><small id="subline">Un coup d’œil par espace</small></div>
+                <div><b data-i18n="titre">Vue d’ensemble</b><small id="subline" data-i18n="sous.titre">Un coup d’œil par espace</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite"><span id="etat-titre">Chargement…</span></span>
-            <div class="droite"><span id="etat-sous"></span><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite"><span id="etat-titre" data-i18n="chargement">Chargement…</span></span>
+            <div class="droite"><span id="etat-sous"></span><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
         <div id="erreur" role="alert" hidden></div>
 
         <div class="tuiles">
-            <div class="tuile"><div class="l">Espaces</div><div class="v" id="tEsp">—</div><div class="s">regroupent les modules</div></div>
-            <div class="tuile"><div class="l">Services actifs</div><div class="v" id="tAct">—</div><div class="s" id="tActS">actifs / total</div></div>
-            <div class="tuile"><div class="l">À l’arrêt</div><div class="v" id="tArr">—</div><div class="s">services attendus</div></div>
-            <div class="tuile"><div class="l">Alertes</div><div class="v" id="tAl">—</div><div class="s">récentes</div></div>
-            <div class="tuile"><div class="l">En marche depuis</div><div class="v" id="tUp" style="font-size:1.1rem">—</div><div class="s"></div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.espaces">Espaces</div><div class="v" id="tEsp">—</div><div class="s" data-i18n="tuile.espaces.s">regroupent les modules</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.actifs">Services actifs</div><div class="v" id="tAct">—</div><div class="s" id="tActS" data-i18n="tuile.actifs.s">actifs / total</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.arret">À l’arrêt</div><div class="v" id="tArr">—</div><div class="s" data-i18n="tuile.arret.s">services attendus</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.alertes">Alertes</div><div class="v" id="tAl">—</div><div class="s" data-i18n="tuile.alertes.s">récentes</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.uptime">En marche depuis</div><div class="v" id="tUp" style="font-size:1.1rem">—</div><div class="s"></div></div>
         </div>
 
-        <div class="pan"><h3>Espaces <i>cliquer pour ouvrir l’espace</i></h3><div id="espaces" class="espaces"><div class="vide">Chargement…</div></div></div>
+        <div class="pan"><h3><span data-i18n="pan.espaces">Espaces</span> <i data-i18n="pan.espaces.i">cliquer pour ouvrir l’espace</i></h3><div id="espaces" class="espaces"><div class="vide" data-i18n="chargement">Chargement…</div></div></div>
         <div class="grille g2">
-            <div class="pan"><h3>Ressources</h3><div id="ressources" class="ressources"><div class="vide">—</div></div></div>
-            <div class="pan"><h3>Alertes récentes <span id="nb-alertes" class="count"></span></h3><ul id="alertes" class="alertes"><li class="vide">—</li></ul></div>
+            <div class="pan"><h3 data-i18n="pan.ressources">Ressources</h3><div id="ressources" class="ressources"><div class="vide">—</div></div></div>
+            <div class="pan"><h3><span data-i18n="pan.alertes">Alertes récentes</span> <span id="nb-alertes" class="count"></span></h3><ul id="alertes" class="alertes"><li class="vide">—</li></ul></div>
         </div>
-        <div class="pan"><h3>Accès rapides</h3><div class="espaces"><a class="carte inconnu" href="/appareil/" style="border-left-color:var(--cyan)"><b>📱 Appareils</b><small>Liste et fiche de chaque appareil du réseau</small></a></div></div>
+        <div class="pan"><h3 data-i18n="pan.acces">Accès rapides</h3><div class="espaces"><a class="carte inconnu" href="/appareil/" style="border-left-color:var(--cyan)"><b data-i18n="acces.appareils">📱 Appareils</b><small data-i18n="acces.appareils.s">Liste et fiche de chaque appareil du réseau</small></a></div></div>
     </div></div></main>
 
+    <script src="/shared/i18n.js"></script>
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
         const API = '/api/v1/hub/apercu';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const ETATS = { ok: 'Tout fonctionne', degrade: 'Quelque chose demande votre attention', critique: 'Ressources critiques', inconnu: 'État inconnu' };
+        // Libellé traduit d'un état global (clé construite : etat.ok, etat.degrade, etat.critique, etat.inconnu).
+        const libEtat = e => T("etat." + e, ETATS[e]);
         const $ = id => document.getElementById(id);
         function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-        const fmt = n => (n == null ? '—' : Number(n).toLocaleString('fr-FR'));
+        const fmt = n => (n == null ? '—' : Number(n).toLocaleString(LOCALE()));
         const pct = v => (v == null ? '—' : Number(v).toFixed(0) + ' %');
-        function duree(s) { if (s == null) return null; const j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (j ? j + ' j ' : '') + h + ' h ' + m + ' min'; }
+        function duree(s) { if (s == null) return null; const j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (j ? T("duree.j", "{n} j", { n: j }) + ' ' : '') + T("duree.hm", "{h} h {m} min", { h, m }); }
 
         function rendre(d) {
             const etat = ETATS[d.etat] ? d.etat : 'inconnu';
             const pa = $('etat'); pa.className = 'actif' + (etat === 'ok' ? '' : etat === 'inconnu' ? ' neutre' : ' hors');
-            $('etat-titre').textContent = ETATS[etat];
+            $('etat-titre').textContent = libEtat(etat);
             const up = duree(d.uptime);
-            $('etat-sous').textContent = up ? 'En service depuis ' + up : '';
+            $('etat-sous').textContent = up ? T("etat.depuis", "En service depuis {d}", { d: up }) : '';
             $('tUp').textContent = up || '—';
 
             const esp = d.espaces || [], g = $('espaces'); g.replaceChildren();
             esp.forEach(e => {
                 const c = el('a', 'carte ' + (e.etat || 'inconnu')); c.href = '/espace/#' + encodeURIComponent(e.id);
-                c.append(el('b', null, ((e.icone || '') + ' ' + (e.nom || e.id || '')).trim()), el('span', 'n', fmt(e.actifs) + ' / ' + fmt(e.total)),
-                         el('small', null, (e.arretes || []).length ? 'À l’arrêt : ' + e.arretes.join(', ') : 'Tous les services actifs'));
+                c.append(el('b', null, ((e.icone || '') + ' ' + (e.id ? T("espace." + e.id, e.nom || e.id) : (e.nom || ''))).trim()), el('span', 'n', fmt(e.actifs) + ' / ' + fmt(e.total)),
+                         el('small', null, (e.arretes || []).length ? T("espace.arretes", "À l’arrêt : {l}", { l: e.arretes.join(', ') }) : T("espace.tous_actifs", "Tous les services actifs")));
                 g.append(c);
             });
-            if (!esp.length) g.append(el('p', 'vide', 'Menu en cours de préparation, réessayez dans un instant.'));
+            if (!esp.length) g.append(el('p', 'vide', T("vide.menu", "Menu en cours de préparation, réessayez dans un instant.")));
             const actifs = esp.reduce((a, e) => a + (Number(e.actifs) || 0), 0), total = esp.reduce((a, e) => a + (Number(e.total) || 0), 0), arr = esp.reduce((a, e) => a + (e.arretes || []).length, 0);
             $('tEsp').textContent = esp.length ? fmt(esp.length) : '—'; $('tAct').textContent = esp.length ? fmt(actifs) + ' / ' + fmt(total) : '—'; $('tArr').textContent = esp.length ? fmt(arr) : '—';
 
             const r = d.ressources || {}, rs = $('ressources'); rs.replaceChildren();
-            [['Processeur', pct(r.cpu)], ['Mémoire', pct(r.memoire)], ['Disque', pct(r.disque)], ['Charge', r.charge ? r.charge.map(x => Number(x).toFixed(2)).join(' · ') : '—']].forEach(p => {
+            [[T("res.cpu", "Processeur"), pct(r.cpu)], [T("res.memoire", "Mémoire"), pct(r.memoire)], [T("res.disque", "Disque"), pct(r.disque)], [T("res.charge", "Charge"), r.charge ? r.charge.map(x => Number(x).toFixed(2)).join(' · ') : '—']].forEach(p => {
                 const c = el('div', 'carte'); c.append(el('small', null, p[0]), el('span', 'n', p[1])); rs.append(c);
             });
 
             const a = d.alertes || { total: 0, recentes: [] }, ul = $('alertes'); ul.replaceChildren();
             $('nb-alertes').textContent = a.total ? '(' + a.total + ')' : '';
             $('tAl').textContent = fmt(a.total || 0);
-            (a.recentes || []).forEach(n => ul.append(el('li', null, n.title || n.message || n.id || 'Alerte')));
-            if (!(a.recentes || []).length) ul.append(el('li', 'vide', 'Aucune alerte.'));
-            $('maj').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR');
-            $('subline').textContent = esp.length ? esp.length + ' espaces' : 'Un coup d’œil par espace';
+            (a.recentes || []).forEach(n => ul.append(el('li', null, n.title || n.message || n.id || T("alerte", "Alerte"))));
+            if (!(a.recentes || []).length) ul.append(el('li', 'vide', T("vide.alertes", "Aucune alerte.")));
+            $('maj').textContent = T("maj", "Mis à jour à {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
+            $('subline').textContent = esp.length ? T("sous.n", "{n} espaces", { n: esp.length }) : T("sous.titre", "Un coup d’œil par espace");
             hauteur();
         }
 
@@ -190,8 +195,8 @@
                 rendre(d);
             } catch (e) {
                 $('erreur').hidden = false;
-                $('erreur').textContent = 'Impossible de lire l’état de la box (' + e.message + ').';
-                $('etat-titre').textContent = ETATS.inconnu; $('etat').className = 'actif neutre';
+                $('erreur').textContent = T("err.lecture", "Impossible de lire l’état de la box ({m}).", { m: e.message });
+                $('etat-titre').textContent = libEtat('inconnu'); $('etat').className = 'actif neutre';
                 hauteur();
             }
         }
@@ -214,8 +219,11 @@
                 alertes: { total: 2, recentes: [{ title: 'Service exemple à l’arrêt' }, { title: '<img src=x onerror=window.__xss=1>' }] } };
         }
         if (DEMO) $('demo').hidden = false;
-        charger();
-        setInterval(charger, 30000);
+        (async () => {
+            try { await window.sbxI18n?.charger("apercu"); } catch (e) { /* repli français */ }
+            charger();
+            setInterval(charger, 30000);
+        })();
     </script>
 </body>
 </html>

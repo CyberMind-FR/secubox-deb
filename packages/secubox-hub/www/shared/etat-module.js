@@ -35,6 +35,29 @@
 
     var API = '/api/v1/profiles';
 
+    // ── Traduction (bêta 3, #4361) : catalogue commun /shared/i18n/<langue>.json (sbxI18n.catalogue('shared')),
+    // lu une fois, sans dépendre du module de la page. Sans i18n.js : français, comme avant. Le catalogue arrivé
+    // après le premier rendu vaut pour le rendu suivant (relevé toutes les minutes, ou à l'ouverture du panneau).
+    var CAT = null, LANGUE_CAT = null, CAT_P = null;
+    function T(k, fr, v) {
+        var t = CAT && Object.prototype.hasOwnProperty.call(CAT, k) ? CAT[k] : fr;
+        return String(t).replace(/\{(\w+)\}/g, function (m, x) { return v && Object.prototype.hasOwnProperty.call(v, x) ? String(v[x]) : m; });
+    }
+    function LOCALE() {
+        var i = racine && racine.sbxI18n;
+        return LANGUE_CAT || (i && typeof i.langue === 'function' && i.langue()) ||
+            (typeof document !== 'undefined' && document.documentElement.lang) || "fr-FR";
+    }
+    function chargerCatalogue() {
+        if (CAT_P) return CAT_P;
+        var i = racine && racine.sbxI18n;
+        if (!i || typeof i.catalogue !== 'function') return Promise.resolve();   // i18n.js absent (ou pas encore là)
+        CAT_P = Promise.resolve(i.catalogue('shared')).then(function (r) {
+            CAT = (r && r.cat) || {}; LANGUE_CAT = (r && r.langue) || null;
+        }, function () { CAT = {}; });
+        return CAT_P;
+    }
+
     var MOTS = {
         eveille: 'Éveillé', endormi: 'Endormi', arrete: 'Arrêté', echec: 'En échec',
         dependance: 'Dépendance en panne', inconnu: 'État inconnu', permanent: 'Permanent',
@@ -118,8 +141,8 @@
         return 'inconnu';
     }
 
-    function motEtat(cle) { return MOTS[cle] || MOTS.inconnu; }
-    function politique(l) { return POLITIQUES[l] || (l ? String(l) : '—'); }
+    function motEtat(cle) { var c = MOTS[cle] ? cle : 'inconnu'; return T('etat.mot.' + c, MOTS[c]); }
+    function politique(l) { return POLITIQUES[l] ? T('etat.politique.' + l, POLITIQUES[l]) : (l ? String(l) : '—'); }
 
     /**
      * Raison d'un « HORS LIGNE » : {texte, reveiller (id du module à réveiller ou null)}.
@@ -128,18 +151,18 @@
     function raisonHorsLigne(fiche, lecture) {
         if (fiche && fiche.raison) {
             var r = fiche.raison;
-            if (r.code === 'endormi') return { texte: 'endormi', reveiller: fiche.id };
-            if (r.code === 'hors_profil') return { texte: 'non inclus dans le profil actif', reveiller: null, profils: true };
-            if (r.code === 'epingle_off') return { texte: 'épinglé sur « arrêt » par l\'opérateur', reveiller: null, profils: true };
-            if (r.code === 'echec') return { texte: 'en échec : ' + (r.unite || 'unité'), reveiller: null };
-            if (r.code === 'arrete') return { texte: 'service arrêté', reveiller: null };
-            if (r.code === 'dependance_endormie') return { texte: 'dépendance ' + r.dependance + ' endormie', reveiller: r.dependance };
-            if (r.code === 'dependance_en_panne') return { texte: 'dépendance ' + r.dependance + ' en panne', reveiller: null };
-            if (r.code === 'eveille') return { texte: 'raison inconnue (module éveillé)', reveiller: null };
-            return { texte: 'raison inconnue', reveiller: null };
+            if (r.code === 'endormi') return { texte: T("etat.raison.endormi", "endormi"), reveiller: fiche.id };
+            if (r.code === 'hors_profil') return { texte: T("etat.raison.hors_profil", "non inclus dans le profil actif"), reveiller: null, profils: true };
+            if (r.code === 'epingle_off') return { texte: T("etat.raison.epingle_off", "épinglé sur « arrêt » par l'opérateur"), reveiller: null, profils: true };
+            if (r.code === 'echec') return { texte: T("etat.raison.echec", "en échec : {unite}", { unite: r.unite || T("etat.raison.unite", "unité") }), reveiller: null };
+            if (r.code === 'arrete') return { texte: T("etat.raison.arrete", "service arrêté"), reveiller: null };
+            if (r.code === 'dependance_endormie') return { texte: T("etat.raison.dependance_endormie", "dépendance {dep} endormie", { dep: r.dependance }), reveiller: r.dependance };
+            if (r.code === 'dependance_en_panne') return { texte: T("etat.raison.dependance_en_panne", "dépendance {dep} en panne", { dep: r.dependance }), reveiller: null };
+            if (r.code === 'eveille') return { texte: T("etat.raison.eveille", "raison inconnue (module éveillé)"), reveiller: null };
+            return { texte: T("etat.raison.inconnue", "raison inconnue"), reveiller: null };
         }
-        if (lecture && lecture.sleep_state === 'asleep') return { texte: 'endormi', reveiller: lecture.id };
-        return { texte: 'raison inconnue', reveiller: null };
+        if (lecture && lecture.sleep_state === 'asleep') return { texte: T("etat.raison.endormi", "endormi"), reveiller: lecture.id };
+        return { texte: T("etat.raison.inconnue", "raison inconnue"), reveiller: null };
     }
 
     /** Message lisible d'un rapport de /wake ou /sleep. {texte, classe: ok|ko|''}. */
@@ -147,28 +170,28 @@
         rep = rep || {};
         var st = rep.status;
         if (geste === 'wake') {
-            if (st === 'woken') return { texte: id + ' réveillé.', classe: 'ok' };
-            if (st === 'already-up') return { texte: id + ' était déjà éveillé.', classe: 'ok' };
-            if (st === 'refused') return { texte: 'Réveil refusé (' + (rep.reason || 'raison non donnée') + ').', classe: 'ko' };
-            if (st === 'failed') return { texte: 'Échec du réveil' + (rep.detail ? ' : ' + rep.detail : '.'), classe: 'ko' };
-            return { texte: 'Réponse du réveil : ' + (st || 'inconnue') + '.', classe: '' };
+            if (st === 'woken') return { texte: T("etat.rapport.reveille", "{id} réveillé.", { id: id }), classe: 'ok' };
+            if (st === 'already-up') return { texte: T("etat.rapport.deja_eveille", "{id} était déjà éveillé.", { id: id }), classe: 'ok' };
+            if (st === 'refused') return { texte: T("etat.rapport.refuse", "Réveil refusé ({raison}).", { raison: rep.reason || T("etat.rapport.sans_raison", "raison non donnée") }), classe: 'ko' };
+            if (st === 'failed') return { texte: rep.detail ? T("etat.rapport.echec_detail", "Échec du réveil : {detail}", { detail: rep.detail }) : T("etat.rapport.echec", "Échec du réveil."), classe: 'ko' };
+            return { texte: T("etat.rapport.reponse_reveil", "Réponse du réveil : {statut}.", { statut: st || T("etat.rapport.inconnue", "inconnue") }), classe: '' };
         }
         if (st === 'applied') {
             var ch = Array.isArray(rep.changed) ? rep.changed : [];
-            if (ch.indexOf(id) >= 0) return { texte: id + ' endormi.', classe: 'ok' };
-            return { texte: 'Rien n\'a été endormi : le profil actif (ou un épinglage) garde ' + id + ' éveillé.', classe: '' };
+            if (ch.indexOf(id) >= 0) return { texte: T("etat.rapport.endormi", "{id} endormi.", { id: id }), classe: 'ok' };
+            return { texte: T("etat.rapport.rien_endormi", "Rien n'a été endormi : le profil actif (ou un épinglage) garde {id} éveillé.", { id: id }), classe: '' };
         }
-        if (st === 'deferred') return { texte: 'Reporté : ' + (rep.reason || 'opération en cours'), classe: '' };
-        if (st === 'rolled_back') return { texte: 'Échec de la mise en sommeil, état restauré.', classe: 'ko' };
-        return { texte: 'Réponse : ' + (st || 'inconnue') + '.', classe: st === 'failed' ? 'ko' : '' };
+        if (st === 'deferred') return { texte: T("etat.rapport.reporte", "Reporté : {raison}", { raison: rep.reason || T("etat.rapport.operation", "opération en cours") }), classe: '' };
+        if (st === 'rolled_back') return { texte: T("etat.rapport.restaure", "Échec de la mise en sommeil, état restauré."), classe: 'ko' };
+        return { texte: T("etat.rapport.reponse", "Réponse : {statut}.", { statut: st || T("etat.rapport.inconnue", "inconnue") }), classe: st === 'failed' ? 'ko' : '' };
     }
 
     function messageHttp(code, detail) {
-        if (code === 401) return 'Connexion requise.';
-        if (code === 403) return 'Réservé aux administrateurs de la box.';
-        if (code === 409 || code === 404) return detail ? String(detail) : 'Refusé (HTTP ' + code + ').';
-        if (code === 0) return 'Pas de réponse (délai dépassé ou réseau).';
-        return 'Erreur HTTP ' + code + (detail ? ' : ' + detail : '') + '.';
+        if (code === 401) return T("etat.http.401", "Connexion requise.");
+        if (code === 403) return T("etat.http.403", "Réservé aux administrateurs de la box.");
+        if (code === 409 || code === 404) return detail ? String(detail) : T("etat.http.refuse", "Refusé (HTTP {code}).", { code: code });
+        if (code === 0) return T("etat.http.0", "Pas de réponse (délai dépassé ou réseau).");
+        return detail ? T("etat.http.erreur_detail", "Erreur HTTP {code} : {detail}.", { code: code, detail: detail }) : T("etat.http.erreur", "Erreur HTTP {code}.", { code: code });
     }
 
     var LOGIQUE = {
@@ -213,7 +236,7 @@
         return e;
     }
     function vider(e) { while (e.firstChild) e.removeChild(e.firstChild); }
-    function heure(d) { try { return d.toLocaleTimeString('fr-FR'); } catch (e) { return ''; } }
+    function heure(d) { try { return d.toLocaleTimeString(LOCALE()); } catch (e) { return ''; } }
 
     function moduleExplicite() {
         var h = document.documentElement, b = document.body;
@@ -273,15 +296,15 @@
         puce.type = 'button';
         puce.setAttribute('aria-haspopup', 'dialog');
         puce.setAttribute('aria-expanded', 'false');
-        puce.title = 'État du module et de ses dépendances';
+        puce.title = T("etat.puce.titre", "État du module et de ses dépendances");
         var point = el('span', 'sbx-etat-point');
         point.setAttribute('aria-hidden', 'true');
-        var mot = el('span', 'sbx-etat-mot', MOTS.chargement);
+        var mot = el('span', 'sbx-etat-mot', motEtat('chargement'));
         puce.appendChild(point);
         puce.appendChild(mot);
         var panneau = el('div', 'sbx-etat-panneau');
         panneau.setAttribute('role', 'dialog');
-        panneau.setAttribute('aria-label', 'État du module');
+        panneau.setAttribute('aria-label', T("etat.panneau.titre", "État du module"));
         panneau.hidden = true;
         enveloppe.appendChild(puce);
         enveloppe.appendChild(panneau);
@@ -326,8 +349,10 @@
         dom.enveloppe.setAttribute('data-etat', cle);
         dom.mot.textContent = motEtat(cle);
         var lc = (etat.fiche || etat.lecture || {}).lifecycle;
-        dom.puce.title = 'Module ' + etat.id + ' — ' + motEtat(cle) + ' · politique : ' + politique(lc) +
-            (etat.fiche ? '' : ' · détail des unités réservé à l\'administration');
+        dom.puce.title = etat.fiche
+            ? T("etat.puce.resume", "Module {id} — {etat} · politique : {politique}", { id: etat.id, etat: motEtat(cle), politique: politique(lc) })
+            : T("etat.puce.resume_lecture", "Module {id} — {etat} · politique : {politique} · détail des unités réservé à l'administration",
+                { id: etat.id, etat: motEtat(cle), politique: politique(lc) });
     }
 
     function ligne(parent, etiquette, valeur) {
@@ -338,13 +363,13 @@
     }
 
     function pastilleUnite(cle) {
-        var u = UNITES[cle] || UNITES.inconnu;
-        return el('span', 'sbx-etat-pastille ' + u[1], u[0]);
+        var c = UNITES[cle] ? cle : 'inconnu', u = UNITES[c];
+        return el('span', 'sbx-etat-pastille ' + u[1], T('etat.unite.' + c, u[0]));
     }
 
     function pastilleModule(cle) {
         var cls = { eveille: 'ok', endormi: 'dort', arrete: 'att', echec: 'ko', absente: 'ko', dependance: 'att' }[cle] || '';
-        return el('span', 'sbx-etat-pastille ' + cls, cle === 'absente' ? 'sans manifeste' : motEtat(cle));
+        return el('span', 'sbx-etat-pastille ' + cls, cle === 'absente' ? T("etat.dep.sans_manifeste", "sans manifeste") : motEtat(cle));
     }
 
     function bouton(texte, cls, action) {
@@ -371,40 +396,40 @@
         vider(p);
         var f = etat.fiche, l = etat.lecture || {};
         var cle = etatPastille(f, etat.lecture);
-        p.appendChild(el('h3', '', 'Module ' + etat.id));
-        ligne(p, 'État', motEtat(cle));
-        ligne(p, 'Politique', politique((f || l).lifecycle));
-        if (f && f.sleepable && f.wake_budget_s) ligne(p, 'Réveil', '≈ ' + Math.round(f.wake_budget_s) + ' s');
+        p.appendChild(el('h3', '', T("etat.panneau.module", "Module {id}", { id: etat.id })));
+        ligne(p, T("etat.panneau.etat", "État"), motEtat(cle));
+        ligne(p, T("etat.panneau.politique", "Politique"), politique((f || l).lifecycle));
+        if (f && f.sleepable && f.wake_budget_s) ligne(p, T("etat.panneau.reveil", "Réveil"), '≈ ' + Math.round(f.wake_budget_s) + ' s');
 
         if (f) {
-            p.appendChild(el('div', 'sbx-etat-titre', 'Unités'));
+            p.appendChild(el('div', 'sbx-etat-titre', T("etat.panneau.unites", "Unités")));
             var ul = el('ul', 'sbx-etat-liste');
             (f.unites || []).forEach(function (u) {
                 var li = el('li');
                 li.appendChild(el('span', 'nom', u.unite));
                 li.appendChild(pastilleUnite(u.etat));
-                if (u.etat === 'echec' && u.result && u.result !== 'success') li.title = 'Résultat : ' + u.result;
+                if (u.etat === 'echec' && u.result && u.result !== 'success') li.title = T("etat.panneau.resultat", "Résultat : {resultat}", { resultat: u.result });
                 ul.appendChild(li);
             });
-            if (!(f.unites || []).length) ul.appendChild(el('li', '', 'Aucune unité déclarée.'));
+            if (!(f.unites || []).length) ul.appendChild(el('li', '', T("etat.panneau.aucune_unite", "Aucune unité déclarée.")));
             p.appendChild(ul);
 
-            p.appendChild(el('div', 'sbx-etat-titre', 'Dépendances'));
+            p.appendChild(el('div', 'sbx-etat-titre', T("etat.panneau.dependances", "Dépendances")));
             var ud = el('ul', 'sbx-etat-liste');
             (f.dependances || []).forEach(function (d) {
                 var li = el('li');
                 li.appendChild(el('span', 'nom', d.id));
                 li.appendChild(pastilleModule(d.etat));
                 if (d.etat === 'endormi' && d.sleepable) {
-                    li.appendChild(bouton('Réveiller', 'petit prim', function () { reveiller(d.id); }));
+                    li.appendChild(bouton(T("etat.btn.reveiller", "Réveiller"), 'petit prim', function () { reveiller(d.id); }));
                 }
                 ud.appendChild(li);
             });
-            if (!(f.dependances || []).length) ud.appendChild(el('li', '', 'Aucune dépendance déclarée.'));
+            if (!(f.dependances || []).length) ud.appendChild(el('li', '', T("etat.panneau.aucune_dependance", "Aucune dépendance déclarée.")));
             p.appendChild(ud);
         } else {
-            var n = el('div', 'sbx-etat-note', 'Détail des unités et des dépendances : session d\'administration requise. ');
-            var a = el('a', '', 'Se connecter');
+            var n = el('div', 'sbx-etat-note', T("etat.panneau.session_requise", "Détail des unités et des dépendances : session d'administration requise.") + ' ');
+            var a = el('a', '', T("etat.panneau.connexion", "Se connecter"));
             a.href = '/login.html';
             n.appendChild(a);
             p.appendChild(n);
@@ -412,16 +437,16 @@
 
         var actions = el('div', 'sbx-etat-actions');
         var dort = f ? f.etat === 'endormi' : l.sleep_state === 'asleep';
-        if (dort) actions.appendChild(bouton('Réveiller', 'prim', function () { reveiller(etat.id); }));
+        if (dort) actions.appendChild(bouton(T("etat.btn.reveiller", "Réveiller"), 'prim', function () { reveiller(etat.id); }));
         var endormable = f && f.sleepable && f.sleep_state === 'up' && f.etat === 'eveille';
         if (endormable && !etat.confirmation) {
-            actions.appendChild(bouton('Endormir', 'danger', function () { etat.confirmation = true; rendrePanneau(); }));
+            actions.appendChild(bouton(T("etat.btn.endormir", "Endormir"), 'danger', function () { etat.confirmation = true; rendrePanneau(); }));
         }
         if (endormable && etat.confirmation) {
-            var q = el('div', 'sbx-etat-note', 'Endormir ' + etat.id + ' ? Le service s\'arrête jusqu\'au prochain accès ou réveil.');
+            var q = el('div', 'sbx-etat-note', T("etat.panneau.confirmer_endormir", "Endormir {id} ? Le service s'arrête jusqu'au prochain accès ou réveil.", { id: etat.id }));
             p.appendChild(q);
-            actions.appendChild(bouton('Confirmer', 'danger', function () { etat.confirmation = false; endormir(etat.id); }));
-            actions.appendChild(bouton('Annuler', '', function () { etat.confirmation = false; rendrePanneau(); }));
+            actions.appendChild(bouton(T("etat.btn.confirmer", "Confirmer"), 'danger', function () { etat.confirmation = false; endormir(etat.id); }));
+            actions.appendChild(bouton(T("etat.btn.annuler", "Annuler"), '', function () { etat.confirmation = false; rendrePanneau(); }));
         }
         if (actions.firstChild) p.appendChild(actions);
 
@@ -432,7 +457,7 @@
         dire(message.texte, message.classe);
 
         var pied = el('div', 'sbx-etat-pied');
-        pied.appendChild(el('span', '', etat.releve ? 'Relevé ' + heure(etat.releve) : '—'));
+        pied.appendChild(el('span', '', etat.releve ? T("etat.panneau.releve", "Relevé {heure}", { heure: heure(etat.releve) }) : '—'));
         pied.appendChild(bouton('⟳', 'petit', function () { dire('', ''); actualiser(); }));
         p.appendChild(pied);
     }
@@ -461,10 +486,10 @@
         if (!estHorsLigne(b) || (!etat.fiche && !etat.lecture)) { r.hidden = true; return; }
         vider(r);
         var raison = raisonHorsLigne(etat.fiche, etat.lecture);
-        r.appendChild(el('span', '', 'Raison :'));
+        r.appendChild(el('span', '', T("etat.raison.titre", "Raison :")));
         r.appendChild(el('b', '', raison.texte));
         if (raison.reveiller) {
-            r.appendChild(bouton('Réveiller', 'petit prim', function () {
+            r.appendChild(bouton(T("etat.btn.reveiller", "Réveiller"), 'petit prim', function () {
                 if (dom.panneau.hidden) ouvrir();
                 reveiller(raison.reveiller);
             }));
@@ -493,10 +518,11 @@
     function actualiser() {
         if (!etat.id) return Promise.resolve();
         return Promise.all([
+            chargerCatalogue(),
             appel('GET', API + '/module/' + encodeURIComponent(etat.id)),
             lireLifecycles()
         ]).then(function (res) {
-            var r = res[0], lcs = res[1];
+            var r = res[1], lcs = res[2];
             if (lcs) {
                 var l = choisirModule([etat.id], lcs);
                 if (l) etat.lecture = l;
@@ -525,11 +551,11 @@
         b.setAttribute('role', 'status');
         vider(b);
         var epingle = f.raison && f.raison.code === 'epingle_off';
-        b.appendChild(el('strong', '', 'Non inclus dans le profil'));
+        b.appendChild(el('strong', '', T("etat.bandeau.hors_profil", "Non inclus dans le profil")));
         b.appendChild(el('span', '', epingle
-            ? ' — ' + etat.id + ' est épinglé sur « arrêt » : ses données ne sont pas relevées, ce n\'est pas une panne. '
-            : ' — le profil actif n\'inclut pas ' + etat.id + ' : ses données ne sont pas relevées, ce n\'est pas une panne. '));
-        var a = el('a', '', 'Voir les profils');
+            ? ' — ' + T("etat.bandeau.epingle", "{id} est épinglé sur « arrêt » : ses données ne sont pas relevées, ce n'est pas une panne.", { id: etat.id }) + ' '
+            : ' — ' + T("etat.bandeau.exclu", "le profil actif n'inclut pas {id} : ses données ne sont pas relevées, ce n'est pas une panne.", { id: etat.id }) + ' '));
+        var a = el('a', '', T("etat.bandeau.voir_profils", "Voir les profils"));
         a.href = '/profiles/';
         b.appendChild(a);
         if (!ancien) {
@@ -542,8 +568,10 @@
         if (etat.occupe) return;
         etat.occupe = true;
         var budget = etat.fiche && etat.fiche.wake_budget_s;
-        dire(nom === 'wake' ? 'Réveil de ' + id + ' en cours…' + (budget ? ' (jusqu\'à ≈ ' + Math.round(budget) + ' s)' : '')
-                            : 'Mise en sommeil de ' + id + ' en cours…', '');
+        dire(nom === 'wake'
+            ? (budget ? T("etat.geste.reveil_budget", "Réveil de {id} en cours… (jusqu'à ≈ {s} s)", { id: id, s: Math.round(budget) })
+                      : T("etat.geste.reveil", "Réveil de {id} en cours…", { id: id }))
+            : T("etat.geste.sommeil", "Mise en sommeil de {id} en cours…", { id: id }), '');
         rendrePanneau();
         appel('POST', API + '/' + nom, { module: id }, 300000).then(function (r) {
             if (r.ok) {
@@ -567,7 +595,8 @@
 
     function demarrer() {
         var explicite = moduleExplicite();
-        lireLifecycles().then(function (lcs) {
+        Promise.all([lireLifecycles(), chargerCatalogue()]).then(function (res) {
+            var lcs = res[0];
             if (!lcs) return;
             var l = choisirModule(candidatsModule(location.pathname, menuConnu(), explicite), lcs);
             if (!l) return;

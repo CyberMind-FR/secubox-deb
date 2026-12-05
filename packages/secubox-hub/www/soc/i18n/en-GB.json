@@ -1,0 +1,4 @@
+{
+  "titre": "Security operations centre",
+  "tuile.conns.title": "Established TCP connections on this node (total_tcp from /api/v1/metrics/connections, failing that HTTP + HTTPS + SSH). This is not a throughput: the old page wrongly labelled it « MB/s »."
+}
