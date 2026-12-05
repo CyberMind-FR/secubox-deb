@@ -20,6 +20,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SBX Identity Manager</title>
+<script src="/shared/i18n.js"></script>
 <style>
 :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
   --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -120,87 +121,87 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.74rem;overflow
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg>
-      <div><h1>SBX Identity Manager</h1><small>SBX OS · identité, appareils, capacités · #1422</small></div>
+      <div><h1>SBX Identity Manager</h1><small data-i18n="tete.sous">SBX OS · identité, appareils, capacités · #1422</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-    <div class="droite"><div class="qui" id="who">—</div><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="etat.chargement">Chargement…</span>
+    <div class="droite"><div class="qui" id="who">—</div><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/i/acces/">Ouvrir une session</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+  <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session requise.</span> <a href="/i/acces/" data-i18n="lien.ouvrir_session">Ouvrir une session</a></div>
 
-  <section class="tuiles" aria-label="Indicateurs">
-    <div class="tuile" title="Appareils de cette identité dont la clé n'est pas révoquée. Chaque appareil prouve l'identité avec sa propre clé, qui ne le quitte jamais."><span class="l">Mes appareils</span><span class="v" id="tApp">—</span><span class="s">non révoqués</span></div>
-    <div class="tuile" title="Nombre de capacités accordées à cette identité par ses rôles et ses communautés. Aucune n'ouvre SSH, sudo ou root."><span class="l">Mes capacités</span><span class="v" id="tCap">—</span><span class="s">par rôles et communautés</span></div>
-    <div class="tuile" title="Personnes enregistrées sur ce nœud. Visible seulement pour un administrateur SBX OS ; sinon la mesure reste à « — »."><span class="l">Personnes</span><span class="v" id="tPers">—</span><span class="s">administrateur seulement</span></div>
-    <div class="tuile" id="cDem" title="Demandes d'accès d'appareils inconnus en attente de décision. Visible seulement pour un administrateur SBX OS."><span class="l">Demandes en attente</span><span class="v" id="tDem">—</span><span class="s">à trancher</span></div>
+  <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+    <div class="tuile" title="Appareils de cette identité dont la clé n'est pas révoquée. Chaque appareil prouve l'identité avec sa propre clé, qui ne le quitte jamais." data-i18n-attr="title:tuile.app.t"><span class="l" data-i18n="onglet.appareils">Mes appareils</span><span class="v" id="tApp">—</span><span class="s" data-i18n="tuile.app.s">non révoqués</span></div>
+    <div class="tuile" title="Nombre de capacités accordées à cette identité par ses rôles et ses communautés. Aucune n'ouvre SSH, sudo ou root." data-i18n-attr="title:tuile.cap.t"><span class="l" data-i18n="tuile.cap.l">Mes capacités</span><span class="v" id="tCap">—</span><span class="s" data-i18n="tuile.cap.s">par rôles et communautés</span></div>
+    <div class="tuile" title="Personnes enregistrées sur ce nœud. Visible seulement pour un administrateur SBX OS ; sinon la mesure reste à « — »." data-i18n-attr="title:tuile.pers.t"><span class="l" data-i18n="h.personnes">Personnes</span><span class="v" id="tPers">—</span><span class="s" data-i18n="tuile.pers.s">administrateur seulement</span></div>
+    <div class="tuile" id="cDem" title="Demandes d'accès d'appareils inconnus en attente de décision. Visible seulement pour un administrateur SBX OS." data-i18n-attr="title:tuile.dem.t"><span class="l" data-i18n="tuile.dem.l">Demandes en attente</span><span class="v" id="tDem">—</span><span class="s" data-i18n="tuile.dem.s">à trancher</span></div>
   </section>
 
-  <div class="onglets" role="tablist" aria-label="Écrans">
-    <a href="#moi" role="tab" data-v="moi">Mon identité</a>
-    <a href="#appareils" role="tab" data-v="appareils">Mes appareils</a>
+  <div class="onglets" role="tablist" aria-label="Écrans" data-i18n-attr="aria-label:onglets.aria">
+    <a href="#moi" role="tab" data-v="moi" data-i18n="onglet.moi">Mon identité</a>
+    <a href="#appareils" role="tab" data-v="appareils" data-i18n="onglet.appareils">Mes appareils</a>
     <a href="#admin" role="tab" data-v="admin" id="nav-admin" hidden>Administration SBX OS</a>
-    <a href="#communautes" role="tab" data-v="communautes" id="nav-kom" hidden>Communautés</a>
-    <a href="#mesh" role="tab" data-v="mesh">Nœud &amp; Mesh</a>
+    <a href="#communautes" role="tab" data-v="communautes" id="nav-kom" hidden data-i18n="onglet.communautes">Communautés</a>
+    <a href="#mesh" role="tab" data-v="mesh" data-i18n="onglet.mesh">Nœud &amp; Mesh</a>
   </div>
 
   <section class="vue" id="v-moi">
-    <p class="titre">Mon identité</p>
-    <p class="lead">Une seule identité SBX OS, prouvée par vos appareils. Vos capacités ouvrent des modules et des fonctionnalités, jamais le système : ni SSH, ni sudo, ni root.</p>
+    <p class="titre" data-i18n="onglet.moi">Mon identité</p>
+    <p class="lead" data-i18n="moi.lead">Une seule identité SBX OS, prouvée par vos appareils. Vos capacités ouvrent des modules et des fonctionnalités, jamais le système : ni SSH, ni sudo, ni root.</p>
     <div id="moi-corps"></div>
     <div id="elevation" hidden></div>
-    <div class="pan"><h2>Inviter quelqu'un</h2>
-      <p class="lead" style="margin-bottom:8px">Un lien (ou un QR) à usage unique : la personne invitée l'ouvre et entre aussitôt, sans mot de passe, avec le rôle choisi et ses services ouverts.</p>
+    <div class="pan"><h2 data-i18n="inv.h">Inviter quelqu'un</h2>
+      <p class="lead" style="margin-bottom:8px" data-i18n="inv.lead">Un lien (ou un QR) à usage unique : la personne invitée l'ouvre et entre aussitôt, sans mot de passe, avec le rôle choisi et ses services ouverts.</p>
       <div id="inviter"></div>
     </div>
   </section>
 
   <section class="vue" id="v-appareils">
-    <p class="titre">Mes appareils</p>
-    <p class="lead">Chaque appareil prouve votre identité avec sa propre clé, qui ne quitte jamais l'appareil. Le révoquer coupe ses sessions immédiatement.</p>
+    <p class="titre" data-i18n="onglet.appareils">Mes appareils</p>
+    <p class="lead" data-i18n="app.lead">Chaque appareil prouve votre identité avec sa propre clé, qui ne quitte jamais l'appareil. Le révoquer coupe ses sessions immédiatement.</p>
     <div class="pan"><div id="devs"></div></div>
     <div class="pan">
-      <button type="button" id="b-ajout" class="prim">Ajouter un appareil</button>
-      <p class="lead" style="margin-top:8px">Un QR de 10 minutes : scannez-le avec le nouvel appareil, il rejoint votre identité aussitôt.</p>
+      <button type="button" id="b-ajout" class="prim" data-i18n="app.ajouter">Ajouter un appareil</button>
+      <p class="lead" style="margin-top:8px" data-i18n="app.ajouter.lead">Un QR de 10 minutes : scannez-le avec le nouvel appareil, il rejoint votre identité aussitôt.</p>
       <div id="ajout-res" style="margin-top:10px"></div>
     </div>
   </section>
 
   <section class="vue" id="v-admin">
-    <p class="titre">Administration SBX OS</p>
-    <p class="lead">Séparée de l'administration système. Les comptes système n'apparaissent pas ici.</p>
-    <div class="pan"><h2>Demandes d'accès</h2><div id="adm-demandes"></div></div>
-    <div class="pan"><h2>Révoqués et refusés</h2><div id="adm-closes"></div></div>
-    <div class="pan"><h2>Personnes</h2>
+    <p class="titre" data-i18n="onglet.admin">Administration SBX OS</p>
+    <p class="lead" data-i18n="adm.lead">Séparée de l'administration système. Les comptes système n'apparaissent pas ici.</p>
+    <div class="pan"><h2 data-i18n="adm.demandes">Demandes d'accès</h2><div id="adm-demandes"></div></div>
+    <div class="pan"><h2 data-i18n="adm.closes">Révoqués et refusés</h2><div id="adm-closes"></div></div>
+    <div class="pan"><h2 data-i18n="h.personnes">Personnes</h2>
       <form class="form-ligne" id="f-personne" autocomplete="off">
-        <label>Pseudo<input id="np-pseudo" required minlength="2" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,30}[A-Za-z0-9_\-]" placeholder="pseudo"></label>
-        <label>Rôle<select id="np-role"></select></label>
-        <label style="flex:1;min-width:12rem">Adresse de récupération (externe, facultative)<input id="np-email" type="email" maxlength="200" placeholder="prenom@exemple.org"></label>
-        <button class="prim">Créer la personne</button>
+        <label><span data-i18n="f.pseudo">Pseudo</span><input id="np-pseudo" required minlength="2" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,30}[A-Za-z0-9_\-]" placeholder="pseudo"></label>
+        <label><span data-i18n="f.role">Rôle</span><select id="np-role"></select></label>
+        <label style="flex:1;min-width:12rem"><span data-i18n="f.recup">Adresse de récupération (externe, facultative)</span><input id="np-email" type="email" maxlength="200" placeholder="prenom@exemple.org" data-i18n-attr="placeholder:f.email.ph"></label>
+        <button class="prim" data-i18n="f.creer_personne">Créer la personne</button>
       </form>
-      <p class="hint">Sans appareil pour l'instant : ses comptes peuvent l'attendre, et son premier appareil lui sera rattaché à l'admission.</p>
+      <p class="hint" data-i18n="adm.sans_appareil">Sans appareil pour l'instant : ses comptes peuvent l'attendre, et son premier appareil lui sera rattaché à l'admission.</p>
       <div class="tab" style="margin-top:8px"><table id="people"></table></div>
     </div>
-    <div class="pan"><h2>Journal</h2><ul class="audit" id="audit"></ul></div>
-    <div class="pan"><h2>Rôles → capacités</h2><div class="tab"><table id="matrix"></table></div></div>
+    <div class="pan"><h2 data-i18n="adm.journal">Journal</h2><ul class="audit" id="audit"></ul></div>
+    <div class="pan"><h2 data-i18n="adm.matrice">Rôles → capacités</h2><div class="tab"><table id="matrix"></table></div></div>
   </section>
 
   <section class="vue" id="v-communautes">
-    <p class="titre">Communautés</p>
-    <p class="lead">Une communauté appartient à ses membres, pas au matériel. Ce que vous lui accordez, chacun de ses membres le reçoit — tant qu'il en fait partie et que la communauté n'est pas archivée. L'administration ne s'accorde pas : elle vient du rôle Opérateur SBX.</p>
+    <p class="titre" data-i18n="onglet.communautes">Communautés</p>
+    <p class="lead" data-i18n="kom.lead">Une communauté appartient à ses membres, pas au matériel. Ce que vous lui accordez, chacun de ses membres le reçoit — tant qu'il en fait partie et que la communauté n'est pas archivée. L'administration ne s'accorde pas : elle vient du rôle Opérateur SBX.</p>
     <div class="pan">
       <form class="form-ligne" id="f-kom" autocomplete="off">
-        <label>Nom<input id="nk-nom" required maxlength="60" placeholder="Atelier fabrication"></label>
-        <label>Visibilité<select id="nk-vis"><option value="private">privée</option><option value="invited">sur invitation</option><option value="public">publique</option></select></label>
-        <label style="flex:1;min-width:12rem">Description (facultative)<input id="nk-desc" maxlength="500"></label>
-        <button class="prim">Créer la communauté</button>
+        <label><span data-i18n="f.nom">Nom</span><input id="nk-nom" required maxlength="60" placeholder="Atelier fabrication" data-i18n-attr="placeholder:f.nom.ph"></label>
+        <label><span data-i18n="f.visibilite">Visibilité</span><select id="nk-vis"><option value="private" data-i18n="vis.private">privée</option><option value="invited" data-i18n="vis.invited">sur invitation</option><option value="public" data-i18n="vis.public">publique</option></select></label>
+        <label style="flex:1;min-width:12rem"><span data-i18n="f.desc">Description (facultative)</span><input id="nk-desc" maxlength="500"></label>
+        <button class="prim" data-i18n="f.creer_kom">Créer la communauté</button>
       </form>
     </div>
     <div id="koms"></div>
   </section>
 
   <section class="vue" id="v-mesh">
-    <p class="titre">Nœud &amp; Mesh</p>
-    <p class="lead">Un nœud héberge votre identité, il ne la possède pas. Changer de nœud ne change pas votre <code>user_uuid</code>.</p>
+    <p class="titre" data-i18n="onglet.mesh">Nœud &amp; Mesh</p>
+    <p class="lead"><span data-i18n="mesh.lead">Un nœud héberge votre identité, il ne la possède pas. Changer de nœud ne change pas votre</span> <code>user_uuid</code>.</p>
     <div class="pan" id="mesh">—</div>
   </section>
 </div></div>
@@ -210,6 +211,8 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.74rem;overflow
 const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
 { let enc = false; try { enc = !!Q.get('embed') || window.top !== window.self; } catch (e) { enc = true; } if (enc) document.body.classList.add('emb'); }
 const API = '/api/v1/sbxid';
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
 const $ = s => document.querySelector(s);
 const LIB = {guest:'Invité', member:'Membre', subscriber:'Abonné', beta_tester:'Bêta-testeur', moderator:'Modérateur', sbx_operator:'Opérateur SBX'};
 let ETAT = null, ROLES = null, PERS = [], CAPS = null, SESSION_OK = true, ERREUR = null, DEMANDES = null, NKOM = null;
@@ -217,7 +220,15 @@ const VIS = {private:'privée', invited:'sur invitation', public:'publique'};
 const ROLE_K = {owner:'propriétaire', moderator:'modérateur', member:'membre'};
 const ETATS = {guest:'invité', invitation_requested:'demande en cours', invited:'invité·e', member:'membre',
   community_assigned:'membre d\'une communauté', node_admin:'administrateur du nœud', suspended:'suspendu'};
-const INERTE = 'Démonstration : action inerte, rien n\'est écrit.';
+let INERTE = 'Démonstration : action inerte, rien n\'est écrit.';
+// Libellés venus d'un identifiant (rôle, visibilité, état…) : clés construites « role.<id> », « vis.<id> », « komrole.<id> », « etat.<id> ».
+function traduireLibelles(){
+  for (const k in LIB) LIB[k] = T('role.' + k, LIB[k]);
+  for (const k in VIS) VIS[k] = T('vis.' + k, VIS[k]);
+  for (const k in ROLE_K) ROLE_K[k] = T('komrole.' + k, ROLE_K[k]);
+  for (const k in ETATS) ETATS[k] = T('etat.' + k, ETATS[k]);
+  INERTE = T("inerte", "Démonstration : action inerte, rien n'est écrit.");
+}
 
 // ── Gabarit sûr ─────────────────────────────────────────────────────────────
 // h`<p>${valeur}</p>` : le texte du gabarit est le seul balisage analysé (DOMParser, document inerte : aucun script).
@@ -277,11 +288,11 @@ async function api(chemin, opts = {}){
   if (!r.ok) throw Object.assign(new Error(j.detail || ('HTTP ' + r.status)), {status: r.status});
   return j;
 }
-const quand = t => t ? new Date(t * 1000).toLocaleString('fr-FR', {dateStyle:'short', timeStyle:'short'}) : '—';
+const quand = t => t ? new Date(t * 1000).toLocaleString(LOCALE(), {dateStyle:'short', timeStyle:'short'}) : '—';
 function btn(t, cls){ const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (cls) b.className = cls; return b; }
 // Confirmation DANS la page (jamais de dialogue natif) : la question, Confirmer, Annuler.
 function confirme(a, q, oui, annule){
-  const y = btn('Confirmer', 'danger'), n = btn('Annuler');
+  const y = btn(T("btn.confirmer", "Confirmer"), 'danger'), n = btn(T("btn.annuler", "Annuler"));
   y.onclick = oui; n.onclick = annule || charge;
   monte(a, el('span', 'conf', q), y, n);
 }
@@ -322,35 +333,35 @@ function demoGet(chemin){
 function rendMoi(){
   const c = $('#moi-corps');
   if (!ETAT.identite){
-    monte(c, h`<div class="msg"><b>${ETAT.motif || 'Aucune identité SBX OS pour cette session.'}</b>
-      <p class="hint">Ouvrez votre session depuis un appareil admis : <a href="/i/acces/">porte d'accès</a>.</p></div>`);
+    monte(c, h`<div class="msg"><b>${ETAT.motif || T("moi.aucune", "Aucune identité SBX OS pour cette session.")}</b>
+      <p class="hint">${T("moi.ouvrez", "Ouvrez votre session depuis un appareil admis :")} <a href="/i/acces/">${T("moi.porte", "porte d'accès")}</a>.</p></div>`);
     return;
   }
   const u = ETAT.identite;
   monte(c, h`<div class="grille"><div class="pan">
-     <dl><dt>pseudo</dt><dd>${u.pseudo}</dd><dt>user_uuid</dt><dd>${u.user_uuid}</dd>
-     <dt>nœud d'accueil</dt><dd>${u.home_node}</dd><dt>époque</dt><dd>${u.epoch}</dd>
-     <dt>abonnement</dt><dd>${u.tier}</dd><dt>statut</dt><dd>${u.status}</dd>
-     ${(ETAT.liens || []).map(l => h`<dt>lien ${l.app}</dt><dd>${l.app_handle}</dd>`)}</dl></div>
-   <div class="pan"><h2>Rôles</h2><div class="chips">${u.roles.map(r => chip(LIB[r] || r, 'role'))}</div>
-     <h2>Ce que vous pouvez faire</h2><div class="chips">${u.capabilities.map(x => chip(x, 'cap'))}${u.capabilities.length ? '' : el('span', 'muted', 'aucune (compte suspendu)')}</div>
-     <h2>Communautés</h2><div class="chips">${(u.communities || []).map(k => chip(k.name + ' · ' + (ROLE_K[k.role] || k.role)))}${(u.communities || []).length ? '' : el('span', 'muted', 'aucune')}</div>
-     <p class="hint">État : ${ETATS[u.etat] || u.etat || '—'}. Aucune capacité SBX OS n'ouvre SSH, sudo ou root.</p></div></div>
+     <dl><dt>${T("moi.pseudo", "pseudo")}</dt><dd>${u.pseudo}</dd><dt>user_uuid</dt><dd>${u.user_uuid}</dd>
+     <dt>${T("moi.noeud", "nœud d'accueil")}</dt><dd>${u.home_node}</dd><dt>${T("moi.epoque", "époque")}</dt><dd>${u.epoch}</dd>
+     <dt>${T("moi.abonnement", "abonnement")}</dt><dd>${u.tier}</dd><dt>${T("moi.statut", "statut")}</dt><dd>${u.status}</dd>
+     ${(ETAT.liens || []).map(l => h`<dt>${T("moi.lien", "lien {app}", {app: l.app})}</dt><dd>${l.app_handle}</dd>`)}</dl></div>
+   <div class="pan"><h2>${T("moi.roles", "Rôles")}</h2><div class="chips">${u.roles.map(r => chip(LIB[r] || r, 'role'))}</div>
+     <h2>${T("moi.capacites", "Ce que vous pouvez faire")}</h2><div class="chips">${u.capabilities.map(x => chip(x, 'cap'))}${u.capabilities.length ? '' : el('span', 'muted', T("moi.aucune_cap", "aucune (compte suspendu)"))}</div>
+     <h2>${T("onglet.communautes", "Communautés")}</h2><div class="chips">${(u.communities || []).map(k => chip(k.name + ' · ' + (ROLE_K[k.role] || k.role)))}${(u.communities || []).length ? '' : el('span', 'muted', T("aucune", "aucune"))}</div>
+     <p class="hint">${T("moi.etat", "État : {etat}. Aucune capacité SBX OS n'ouvre SSH, sudo ou root.", {etat: ETATS[u.etat] || u.etat || '—'})}</p></div></div>
    ${rendConnexions(ETAT.connexions)}`);
 }
 
 function rendConnexions(c){
   if (!c) return '';
-  const ratt = (c.rattachements || []).map(r => h`<li>${r.appareil}${r.courant ? chip('cet appareil', 'ok') : ''} → ${r.compte ? un`<b class="mono">${r.compte}</b>` : el('span', 'muted', 'non rattaché')}</li>`);
+  const ratt = (c.rattachements || []).map(r => h`<li>${r.appareil}${r.courant ? chip(T("cet_appareil", "cet appareil"), 'ok') : ''} → ${r.compte ? un`<b class="mono">${r.compte}</b>` : el('span', 'muted', T("cnx.non_rattache", "non rattaché"))}</li>`);
   const liens = (c.liens || []).map(l => chip(l.app + ' : ' + l.app_handle));
   const svc = (c.services || []).map(x => chip(x, 'cap'));
-  return h`<div class="pan"><h2>Connexions liées</h2>
-    <dl><dt>session ouverte sous</dt><dd>${c.session_compte}${c.compte_systeme ? chip('compte système', 'warn') : ''}</dd>
-    <dt>depuis</dt><dd>${c.appareil_courant || (ETAT.par_compte ? 'mot de passe — sans appareil' : 'un appareil non identifié')}</dd></dl>
-    <h2>Appareils → compte</h2><ul style="margin:0;padding-left:18px;font-size:.8rem">${ratt.length ? ratt : h`<li>aucun</li>`}</ul>
-    <h2>Applications</h2><div class="chips">${liens.length ? liens : el('span', 'muted', 'aucun lien')}</div>
-    <h2>Services délégués par le Hall</h2><div class="chips">${svc.length ? svc : el('span', 'muted', 'aucun')}</div>
-    <p class="hint">Des noms seulement : aucun secret ne quitte le coffre. Les accès aux services se gèrent dans le Hall (« Gérer les accès… »).</p></div>`;
+  return h`<div class="pan"><h2>${T("cnx.h", "Connexions liées")}</h2>
+    <dl><dt>${T("cnx.session", "session ouverte sous")}</dt><dd>${c.session_compte}${c.compte_systeme ? chip(T("cnx.compte_systeme", "compte système"), 'warn') : ''}</dd>
+    <dt>${T("cnx.depuis", "depuis")}</dt><dd>${c.appareil_courant || (ETAT.par_compte ? T("cnx.mdp", "mot de passe — sans appareil") : T("cnx.inconnu", "un appareil non identifié"))}</dd></dl>
+    <h2>${T("cnx.app_compte", "Appareils → compte")}</h2><ul style="margin:0;padding-left:18px;font-size:.8rem">${ratt.length ? ratt : h`<li>${T("aucun", "aucun")}</li>`}</ul>
+    <h2>${T("cnx.applications", "Applications")}</h2><div class="chips">${liens.length ? liens : el('span', 'muted', T("cnx.aucun_lien", "aucun lien"))}</div>
+    <h2>${T("cnx.services", "Services délégués par le Hall")}</h2><div class="chips">${svc.length ? svc : el('span', 'muted', T("aucun", "aucun"))}</div>
+    <p class="hint">${T("cnx.hint", "Des noms seulement : aucun secret ne quitte le coffre. Les accès aux services se gèrent dans le Hall (« Gérer les accès… »).")}</p></div>`;
 }
 
 // ── Administrer la box : élévation explicite (#1827) ─────────────────────
@@ -366,25 +377,25 @@ async function rendElevation(){
   if (!e.lie) return;
   box.hidden = false;
   if (!e.possible){
-    monte(box, h`<div class="pan"><h2>Administrer la box</h2><p class="hint" style="margin:0">${e.motif || 'Indisponible depuis cette session.'}</p></div>`);
+    monte(box, h`<div class="pan"><h2>${T("elev.h", "Administrer la box")}</h2><p class="hint" style="margin:0">${e.motif || T("elev.indispo", "Indisponible depuis cette session.")}</p></div>`);
     return;
   }
   const heures = Math.max(1, Math.round(e.duree_s / 3600));
   const sortie = el('span');
-  monte(box, h`<div class="pan"><h2>Administrer la box</h2>
-    <p style="margin:0 0 8px">Ouvrir l'administration en tant que <b class="mono">${e.compte}</b>,
-      signée par cet appareil (${e.appareil}) — session de ${heures} h au plus.</p>
+  monte(box, h`<div class="pan"><h2>${T("elev.h", "Administrer la box")}</h2>
+    <p style="margin:0 0 8px">${T("elev.en_tant_que", "Ouvrir l'administration en tant que")} <b class="mono">${e.compte}</b>,
+      ${T("elev.signee", "signée par cet appareil ({appareil}) — session de {heures} h au plus.", {appareil: e.appareil, heures})}</p>
     <form id="f-elev" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      ${e.otp_requis ? h`<input id="elev-otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="code OTP" required style="width:9em">` : ''}
-      <button class="prim">🛡️ Administrer la box</button>${sortie}
+      ${e.otp_requis ? h`<input id="elev-otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="${T("elev.otp", "code OTP")}" required style="width:9em">` : ''}
+      <button class="prim">🛡️ ${T("elev.h", "Administrer la box")}</button>${sortie}
     </form>
-    <p class="hint">${e.otp_requis ? 'Hors du réseau local, le code OTP du compte est exigé.' : 'Sur le réseau local, la clé de cet appareil suffit.'}
-      Votre session SBX OS ordinaire n'est pas modifiée.</p></div>`);
+    <p class="hint">${e.otp_requis ? T("elev.otp_exige", "Hors du réseau local, le code OTP du compte est exigé.") : T("elev.cle_suffit", "Sur le réseau local, la clé de cet appareil suffit.")}
+      ${T("elev.session_inchangee", "Votre session SBX OS ordinaire n'est pas modifiée.")}</p></div>`);
   $('#f-elev').onsubmit = async ev => {
     ev.preventDefault();
     const b = $('#f-elev button');
     if (DEMO) { toast(INERTE); return; }
-    b.disabled = true; sortie.textContent = 'Signature…';
+    b.disabled = true; sortie.textContent = T("elev.signature", "Signature…");
     try {
       const {identite, signe} = await import('/i/acces/appareil.js');
       const id = await identite();
@@ -394,8 +405,8 @@ async function rendElevation(){
       const r = await api('/elevation', {method:'POST', body:JSON.stringify({defi:d.defi, signature:sig, otp:otp || null})});
       // Un lien, pas une fenêtre ouverte d'office : après une attente réseau,
       // les navigateurs bloquent window.open — et le bon ne sert qu'une fois.
-      monte(sortie, h`<a class="chip ok" style="text-decoration:none;font-weight:700" href="${lienSur(r.url)}" target="_blank" rel="noopener">Ouvrir l'administration ↗</a>
-        <span class="hint">lien valable ${r.expire_dans} s</span>`);
+      monte(sortie, h`<a class="chip ok" style="text-decoration:none;font-weight:700" href="${lienSur(r.url)}" target="_blank" rel="noopener">${T("elev.ouvrir", "Ouvrir l'administration ↗")}</a>
+        <span class="hint">${T("elev.valable", "lien valable {s} s", {s: r.expire_dans})}</span>`);
     } catch(x){ sortie.textContent = ''; toast(x.message); }
     b.disabled = false;
   };
@@ -404,25 +415,25 @@ async function rendElevation(){
 // ── Mes appareils ────────────────────────────────────────────────────────
 function rendAppareils(){
   const box = $('#devs');
-  if (!ETAT.identite){ monte(box, el('p', 'muted', 'Pas d\'identité SBX OS pour cette session.')); return; }
+  if (!ETAT.identite){ monte(box, el('p', 'muted', T("app.pas_identite", "Pas d'identité SBX OS pour cette session."))); return; }
   box.replaceChildren();
-  if (!ETAT.appareils.length) box.appendChild(el('p', 'muted', 'Aucun appareil.'));
+  if (!ETAT.appareils.length) box.appendChild(el('p', 'muted', T("app.aucun", "Aucun appareil.")));
   ETAT.appareils.forEach(d => {
     const cur = d.device_uuid === ETAT.appareil_courant;
-    const conf = {trusted:['ok', 'certifié'], verified:['', 'vérifié'], pending:['warn', 'en attente']}[d.trust] || ['', d.trust];
+    const conf = {trusted:['ok', T("confiance.trusted", "certifié")], verified:['', T("confiance.verified", "vérifié")], pending:['warn', T("confiance.pending", "en attente")]}[d.trust] || ['', d.trust];
     const a = el('div', 'act');
-    const row = un`<div class="dev ${d.revoked_at ? 'rev' : ''}"><div><div class="n" data-n>${d.name} ${cur ? chip('cet appareil', 'ok') : ''}</div>
-      ${d.agent || d.ip ? h`<div class="m" title="Dernière session connue de cet appareil">🧭 ${d.agent || 'navigateur inconnu'}${d.ip ? h` · <span class="mono">${d.ip}</span>` : ''}</div>` : ''}
-      <div class="m">${d.revoked_at ? 'révoqué le ' + quand(d.revoked_at) : 'dernière session : ' + quand(d.last_seen_at)} · ${chip(conf[1], conf[0])}
-      ${d.certificate ? ' · certificat jusqu\'au ' + String(d.certificate.expires).slice(0, 10) : ''}</div>
+    const row = un`<div class="dev ${d.revoked_at ? 'rev' : ''}"><div><div class="n" data-n>${d.name} ${cur ? chip(T("cet_appareil", "cet appareil"), 'ok') : ''}</div>
+      ${d.agent || d.ip ? h`<div class="m" title="${T("app.derniere.t", "Dernière session connue de cet appareil")}">🧭 ${d.agent || T("app.nav_inconnu", "navigateur inconnu")}${d.ip ? h` · <span class="mono">${d.ip}</span>` : ''}</div>` : ''}
+      <div class="m">${d.revoked_at ? T("revoque_le", "révoqué le {date}", {date: quand(d.revoked_at)}) : T("app.derniere", "dernière session : {date}", {date: quand(d.last_seen_at)})} · ${chip(conf[1], conf[0])}
+      ${d.certificate ? ' · ' + T("app.cert_jusqu", "certificat jusqu'au {date}", {date: String(d.certificate.expires).slice(0, 10)}) : ''}</div>
       <div class="m mono">${d.did}</div></div>${a}</div>`;
     if (!d.revoked_at){
-      const bC = btn(d.certificate ? 'Voir le certificat' : (cur ? 'Émettre le certificat' : 'Certificat'));
+      const bC = btn(d.certificate ? T("app.voir_cert", "Voir le certificat") : (cur ? T("app.emettre_cert", "Émettre le certificat") : T("app.cert", "Certificat")));
       bC.disabled = !d.certificate && !cur;
-      bC.title = (!d.certificate && !cur) ? "S'émet depuis l'appareil lui-même : sa clé ne le quitte pas" : '';
+      bC.title = (!d.certificate && !cur) ? T("app.cert.t", "S'émet depuis l'appareil lui-même : sa clé ne le quitte pas") : '';
       bC.onclick = () => d.certificate ? voirCert(d, row) : emetCert(d, row);
-      const bR = btn('Renommer'); bR.onclick = () => renomme(d, row, a);
-      const bX = btn('Révoquer', 'danger'); bX.onclick = () => confirme(a, cur ? 'Révoquer l\'appareil que vous utilisez ?' : `Révoquer « ${d.name} » ?`, () => revoque(d));
+      const bR = btn(T("btn.renommer", "Renommer")); bR.onclick = () => renomme(d, row, a);
+      const bX = btn(T("btn.revoquer", "Révoquer"), 'danger'); bX.onclick = () => confirme(a, cur ? T("app.revoquer_courant", "Révoquer l'appareil que vous utilisez ?") : T("app.revoquer_q", "Révoquer « {nom} » ?", {nom: d.name}), () => revoque(d));
       a.append(bC, bR, bX);
     }
     box.appendChild(row);
@@ -430,13 +441,13 @@ function rendAppareils(){
 }
 function renomme(d, row, a){
   const n = row.querySelector('[data-n]'), inp = document.createElement('input');
-  inp.type = 'text'; inp.id = 'rn-' + d.device_uuid; inp.value = d.name; inp.setAttribute('aria-label', 'Nouveau nom');
-  n.replaceWith(inp); a.replaceChildren(); const ok = btn('Enregistrer', 'prim'); a.append(ok); inp.focus();
-  const fin = async () => { try { await api('/appareils/' + d.device_uuid, {method:'PATCH', body:JSON.stringify({nom:inp.value})}); toast('Appareil renommé'); } catch(e){ toast(e.message); } charge(); };
+  inp.type = 'text'; inp.id = 'rn-' + d.device_uuid; inp.value = d.name; inp.setAttribute('aria-label', T("app.nouveau_nom", "Nouveau nom"));
+  n.replaceWith(inp); a.replaceChildren(); const ok = btn(T("btn.enregistrer", "Enregistrer"), 'prim'); a.append(ok); inp.focus();
+  const fin = async () => { try { await api('/appareils/' + d.device_uuid, {method:'PATCH', body:JSON.stringify({nom:inp.value})}); toast(T("app.renomme", "Appareil renommé")); } catch(e){ toast(e.message); } charge(); };
   ok.onclick = fin; inp.onkeydown = e => { if (e.key === 'Enter') fin(); if (e.key === 'Escape') charge(); };
 }
 async function revoque(d){
-  try { const r = await api('/appareils/' + d.device_uuid + '/revoquer', {method:'POST'}); toast(`Appareil révoqué · ${r.sessions_coupees || 0} session(s) coupée(s)`); }
+  try { const r = await api('/appareils/' + d.device_uuid + '/revoquer', {method:'POST'}); toast(T("app.revoque", "Appareil révoqué · {n} session(s) coupée(s)", {n: r.sessions_coupees || 0})); }
   catch(e){ toast(e.message); }
   charge();
 }
@@ -451,7 +462,7 @@ async function emetCert(d, row){
     const prep = await api('/appareils/' + d.device_uuid + '/certificat/preparer', {method:'POST'});
     const sig = await signe(id.paire, prep.message_hex);            // la clé ne quitte pas l'appareil
     const r = await api('/appareils/' + d.device_uuid + '/certificat/signer', {method:'POST', body:JSON.stringify({serial:prep.serial, sig_user:sig})});
-    toast('Certificat émis : signé par votre appareil et par le nœud');
+    toast(T("app.cert_emis", "Certificat émis : signé par votre appareil et par le nœud"));
     await charge(); const nouveau = [...document.querySelectorAll('#devs .dev')].find(x => x.textContent.includes(d.did));
     if (nouveau) montreYaml(nouveau, r.yaml);
   } catch(e){ toast(e.message); }
@@ -471,7 +482,7 @@ async function rendAdmin(){
   // COMPTEUR DES DEMANDES EN ATTENTE (#1821) : visible dès l'ouverture.
   const n = (dem.en_attente || []).length;
   DEMANDES = n;
-  $('#nav-admin').textContent = 'Administration SBX OS' + (n ? ` · ${n} demande${n > 1 ? 's' : ''}` : '');
+  $('#nav-admin').textContent = T("onglet.admin", "Administration SBX OS") + (n ? ' · ' + (n > 1 ? T("adm.n_demandes", "{n} demandes", {n}) : T("adm.une_demande", "{n} demande", {n})) : '');
   PERS = pers.personnes;
   rendDemandes(dem.en_attente);
   rendCloses(dem.closes || [], dem.revoques || []);
@@ -484,7 +495,7 @@ async function rendAdmin(){
     ev.preventDefault();
     try {
       const p = await api('/admin/personnes', {method:'POST', body:JSON.stringify({pseudo:$('#np-pseudo').value, role:npr.value, email:$('#np-email').value || null})});
-      toast(`${p.pseudo} créé·e — ouvrez ses comptes`); $('#f-personne').reset(); npr.value = 'member';
+      toast(T("adm.cree", "{pseudo} créé·e — ouvrez ses comptes", {pseudo: p.pseudo})); $('#f-personne').reset(); npr.value = 'member';
     } catch(e){ toast(e.message); }
     charge();
   };
@@ -492,26 +503,26 @@ async function rendAdmin(){
   const t = $('#people');
   const lignes = pers.personnes.map(p => {
     const susp = p.status === 'suspended';
-    const dernier = ETAT.identite && p.user_uuid === ETAT.identite.user_uuid ? chip('vous', 'ok') : [
-      un`<button type="button" data-s="${p.user_uuid}" data-v="${susp ? 'active' : 'suspended'}" class="${susp ? '' : 'danger'}">${susp ? 'Réactiver' : 'Suspendre'}</button>`,
-      susp ? un`<button type="button" class="danger" data-del="${p.user_uuid}" data-p="${p.pseudo}">Supprimer…</button>` : ''];
+    const dernier = ETAT.identite && p.user_uuid === ETAT.identite.user_uuid ? chip(T("adm.vous", "vous"), 'ok') : [
+      un`<button type="button" data-s="${p.user_uuid}" data-v="${susp ? 'active' : 'suspended'}" class="${susp ? '' : 'danger'}">${susp ? T("adm.reactiver", "Réactiver") : T("adm.suspendre", "Suspendre")}</button>`,
+      susp ? un`<button type="button" class="danger" data-del="${p.user_uuid}" data-p="${p.pseudo}">${T("adm.supprimer", "Supprimer…")}</button>` : ''];
     return un`<tr><td><b>${p.pseudo}</b><div class="mono muted">${p.user_uuid.slice(0, 8)}…</div></td>
       ${assign.map(r => h`<td class="c"><input type="checkbox" id="r-${p.user_uuid}-${r}" data-u="${p.user_uuid}" data-r="${r}" ${p.roles.includes(r) ? 'checked' : ''} aria-label="${p.pseudo} ${LIB[r] || r}"></td>`)}
       <td class="mono">${p.tier}</td><td class="c">${p.appareils}</td>
-      <td><button type="button" data-c="${p.user_uuid}" aria-expanded="false">Comptes</button></td>
+      <td><button type="button" data-c="${p.user_uuid}" aria-expanded="false">${T("adm.comptes", "Comptes")}</button></td>
       <td>${dernier}</td></tr>`;
   });
-  t.replaceChildren(h`<thead><tr><th>Personne</th>${assign.map(r => h`<th class="c">${LIB[r] || r}</th>`)}<th>Abonnement</th><th class="c">Appareils</th><th>Comptes</th><th>Statut</th></tr></thead>`, un`<tbody>${lignes}</tbody>`);
+  t.replaceChildren(h`<thead><tr><th>${T("col.personne", "Personne")}</th>${assign.map(r => h`<th class="c">${LIB[r] || r}</th>`)}<th>${T("col.abonnement", "Abonnement")}</th><th class="c">${T("col.appareils", "Appareils")}</th><th>${T("adm.comptes", "Comptes")}</th><th>${T("col.statut", "Statut")}</th></tr></thead>`, un`<tbody>${lignes}</tbody>`);
   t.querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = async () => {
     const roles = [...t.querySelectorAll(`input[data-u="${cb.dataset.u}"]:checked`)].map(x => x.dataset.r);
-    try { await api('/admin/personnes/' + cb.dataset.u + '/roles', {method:'PUT', body:JSON.stringify({roles})}); toast('Rôles enregistrés'); }
+    try { await api('/admin/personnes/' + cb.dataset.u + '/roles', {method:'PUT', body:JSON.stringify({roles})}); toast(T("adm.roles_ok", "Rôles enregistrés")); }
     catch(e){ toast(e.message); } charge();
   });
   t.querySelectorAll('[data-c]').forEach(b => b.onclick = () => comptes(b, assign.length + 5));
   t.querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
     try {
       const r = await api('/admin/personnes/' + b.dataset.s + '/statut', {method:'POST', body:JSON.stringify({status:b.dataset.v})});
-      toast(b.dataset.v === 'suspended' ? `Personne suspendue · ${r.sessions_coupees || 0} session(s) coupée(s)` : 'Personne réactivée');
+      toast(b.dataset.v === 'suspended' ? T("adm.suspendue", "Personne suspendue · {n} session(s) coupée(s)", {n: r.sessions_coupees || 0}) : T("adm.reactivee", "Personne réactivée"));
     } catch(e){ toast(e.message); } charge();
   });
   // SUPPRIMER (#1809) : seulement une personne déjà suspendue. Ses comptes de
@@ -519,24 +530,24 @@ async function rendAdmin(){
   t.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     const td = b.parentElement, uid = b.dataset.del;
     const cbSvc = un`<input type="checkbox" id="del-svc-${uid}">`;
-    const y = btn('Supprimer définitivement', 'danger'), no = btn('Annuler');
+    const y = btn(T("adm.suppr_def", "Supprimer définitivement"), 'danger'), no = btn(T("btn.annuler", "Annuler"));
     monte(td, h`<div style="display:grid;gap:6px;max-width:300px">
-      <span class="conf">Supprimer « ${b.dataset.p} » : appareils, rôles, liens et coffre effacés.</span>
-      <label style="font-size:.74rem">${cbSvc} supprimer aussi ses comptes de services (courriel, fichiers, vidéos) — données comprises ; son compte BBS reste désactivé, ses messages gardés</label></div>`, y, no);
+      <span class="conf">${T("adm.suppr_q", "Supprimer « {pseudo} » : appareils, rôles, liens et coffre effacés.", {pseudo: b.dataset.p})}</span>
+      <label style="font-size:.74rem">${cbSvc} ${T("adm.suppr_svc", "supprimer aussi ses comptes de services (courriel, fichiers, vidéos) — données comprises ; son compte BBS reste désactivé, ses messages gardés")}</label></div>`, y, no);
     y.onclick = async () => {
       y.disabled = no.disabled = true;
       const svc = cbSvc.checked ? 'supprimer' : 'garder';
       try {
         const r = await api('/admin/personnes/' + uid + '?comptes_services=' + svc, {method:'DELETE'});
-        toast(`${r.pseudo} supprimé·e · ${r.appareils} appareil(s) · comptes ${svc === 'supprimer' ? 'supprimés' : 'gardés, désactivés'}`);
+        toast(svc === 'supprimer' ? T("adm.supprime_tout", "{pseudo} supprimé·e · {n} appareil(s) · comptes supprimés", {pseudo: r.pseudo, n: r.appareils}) : T("adm.supprime_garde", "{pseudo} supprimé·e · {n} appareil(s) · comptes gardés, désactivés", {pseudo: r.pseudo, n: r.appareils}));
       } catch(e){ toast(e.message); }
       charge();
     };
     no.onclick = charge;
   });
-  monte($('#audit'), jour.evenements.length ? jour.evenements.map(e => h`<li><time>${quand(e.at)}</time><span class="ev">${e.event}</span><span>${e.actor} · ${e.detail || ''}</span></li>`) : h`<li>Journal vide.</li>`);
+  monte($('#audit'), jour.evenements.length ? jour.evenements.map(e => h`<li><time>${quand(e.at)}</time><span class="ev">${e.event}</span><span>${e.actor} · ${e.detail || ''}</span></li>`) : h`<li>${T("adm.journal_vide", "Journal vide.")}</li>`);
   const rs = ROLES.roles;
-  $('#matrix').replaceChildren(h`<thead><tr><th>Capacité</th>${rs.map(r => h`<th class="c">${LIB[r.id] || r.label}</th>`)}</tr></thead>`,
+  $('#matrix').replaceChildren(h`<thead><tr><th>${T("col.capacite", "Capacité")}</th>${rs.map(r => h`<th class="c">${LIB[r.id] || r.label}</th>`)}</tr></thead>`,
     un`<tbody>${ROLES.capacites.map(c => h`<tr><td class="mono">${c}</td>${rs.map(r => h`<td class="c"><span class="dot ${r.capacites.includes(c) ? '' : 'no'}"></span></td>`)}</tr>`)}</tbody>`);
 }
 
@@ -544,24 +555,24 @@ async function rendAdmin(){
 // Le travail tourne sur la box (un module peut devoir se réveiller) : on relit
 // son résultat, remis une seule fois, au lieu de tenir la requête ouverte.
 async function attendsTravail(uid, box){
-  const suivi = el('div', 'hint', 'En cours — un service endormi peut mettre une à deux minutes à se réveiller…');
+  const suivi = el('div', 'hint', T("cpt.en_cours", "En cours — un service endormi peut mettre une à deux minutes à se réveiller…"));
   box.appendChild(suivi);
   for (let i = 0; i < 150; i++){
     await new Promise(r => setTimeout(r, 3000));
     let t; try { t = await api('/admin/personnes/' + uid + '/comptes/travail'); } catch(e){ continue; }
     if (t.etat === 'en_cours') continue;
     suivi.remove();
-    if (t.etat === 'echec'){ toast(t.detail || 'Échec'); return null; }
+    if (t.etat === 'echec'){ toast(t.detail || T("echec", "Échec")); return null; }
     return t.etat === 'fini' ? t : null;
   }
-  suivi.textContent = 'Toujours en cours : rouvrez « Comptes » plus tard.'; return null;
+  suivi.textContent = T("cpt.toujours", "Toujours en cours : rouvrez « Comptes » plus tard."); return null;
 }
 function montreMdp(box, r, quoi){
   // SANS MOT DE PASSE (#1562) : plus rien à transmettre. Le secret de services
   // est tenu par la machine et posé dans le coffre d'accès de la personne.
   box.appendChild(el('div', 'hint', (r.coffre && r.coffre.length)
-    ? `${quoi} : accès posés dans son coffre (${r.coffre.join(', ')}) — rien à lui transmettre, le Hall s'en sert pour elle.`
-    : `${quoi} : fait — rien à lui transmettre.`));
+    ? T("cpt.coffre", "{quoi} : accès posés dans son coffre ({liste}) — rien à lui transmettre, le Hall s'en sert pour elle.", {quoi, liste: r.coffre.join(', ')})
+    : T("cpt.fait", "{quoi} : fait — rien à lui transmettre.", {quoi})));
 }
 // Un compte relié est remplacé par un autre compte EXISTANT du même service (vérifié, jamais créé). Le serveur refuse un second lien : on délie
 // d'abord, et si le nouveau est refusé on remet l'ancien, pour ne jamais laisser la personne sans lien par accident.
@@ -569,8 +580,8 @@ function modifieLien(ligne, mo, b, uid, svc, x){
   if (ligne.querySelector('[data-modifier-champ]')) return;
   const zone = el('span', 'modif'); zone.style.cssText = 'display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap';
   const champ = document.createElement('input'); champ.value = x.identifiant; champ.size = 24; champ.dataset.modifierChamp = svc;
-  champ.setAttribute('aria-label', 'Nouveau compte ' + x.libelle);
-  const ok = btn('Enregistrer', 'prim'), non = btn('Annuler'); ok.dataset.modifierOk = svc; non.dataset.modifierNon = svc;
+  champ.setAttribute('aria-label', T("cpt.nouveau", "Nouveau compte {svc}", {svc: x.libelle}));
+  const ok = btn(T("btn.enregistrer", "Enregistrer"), 'prim'), non = btn(T("btn.annuler", "Annuler")); ok.dataset.modifierOk = svc; non.dataset.modifierNon = svc;
   const ferme = () => { zone.remove(); mo.disabled = false; };
   non.onclick = ferme;
   ok.onclick = async () => {
@@ -580,10 +591,10 @@ function modifieLien(ligne, mo, b, uid, svc, x){
     const lie = ident => api(`/admin/personnes/${uid}/lier`, {method:'POST', body:JSON.stringify({app:svc, ident})});
     try { await api(`/admin/personnes/${uid}/liens/${svc}/${encodeURIComponent(x.identifiant)}`, {method:'DELETE'}); }
     catch(y){ toast(y.message); ok.disabled = false; return; }
-    try { const r = await lie(nouveau); toast('Relié : ' + r.ident); }
+    try { const r = await lie(nouveau); toast(T("cpt.relie", "Relié : {ident}", {ident: r.ident})); }
     catch(y){
-      try { await lie(x.identifiant); toast(y.message + ' — l\u2019ancien lien est conservé.'); }
-      catch(z){ toast(y.message + ' — ATTENTION : l\u2019ancien lien n\u2019a pas pu être remis.'); }
+      try { await lie(x.identifiant); toast(y.message + ' — ' + T("cpt.ancien_garde", "l\u2019ancien lien est conservé.")); }
+      catch(z){ toast(y.message + ' — ' + T("cpt.ancien_perdu", "ATTENTION : l\u2019ancien lien n\u2019a pas pu être remis.")); }
     }
     b.click(); b.click();
   };
@@ -594,41 +605,41 @@ async function comptes(b, cols){
   if (ouvert){ tr.nextElementSibling.remove(); b.setAttribute('aria-expanded', 'false'); return; }
   b.setAttribute('aria-expanded', 'true');
   const ligne = document.createElement('tr'); ligne.className = 'cpt';
-  const td = document.createElement('td'); td.className = 'cpt'; td.colSpan = cols; td.textContent = 'Lecture des services…';
+  const td = document.createElement('td'); td.className = 'cpt'; td.colSpan = cols; td.textContent = T("cpt.lecture", "Lecture des services…");
   ligne.appendChild(td); tr.after(ligne);
   const uid = b.dataset.c;
   let e;
   try { e = await api('/admin/personnes/' + uid + '/comptes'); } catch(x){ td.textContent = x.message; return; }
-  monte(td, h`<div class="hint" style="margin:0 0 6px">Adresse : <b class="mono">${e.adresse}</b> · sans mot de passe à retenir : la box tient ses accès</div>`);
+  monte(td, h`<div class="hint" style="margin:0 0 6px">${T("cpt.adresse", "Adresse :")} <b class="mono">${e.adresse}</b> · ${T("cpt.sans_mdp", "sans mot de passe à retenir : la box tient ses accès")}</div>`);
   const choix = [];
   for (const [svc, x] of Object.entries(e.services)){
     const l = el('div', 'svc');
-    const etat = x.lie ? chip('lié', 'ok') : x.existe ? chip('existe, non lié', 'warn')
-      : x.endormi ? chip('endormi — réveillé à l\'ouverture')
-      : !x.disponible ? chip('service arrêté', 'bad') : chip('absent');
+    const etat = x.lie ? chip(T("cpt.lie", "lié"), 'ok') : x.existe ? chip(T("cpt.existe", "existe, non lié"), 'warn')
+      : x.endormi ? chip(T("cpt.endormi", "endormi — réveillé à l'ouverture"))
+      : !x.disponible ? chip(T("cpt.arrete", "service arrêté"), 'bad') : chip(T("cpt.absent", "absent"));
     l.append(el('b', null, x.libelle), etat);
     if (x.lie){
       l.append(' ', el('span', 'mono', x.identifiant));
-      if (x.propre) { const p = chip('mot de passe propre'); p.title = 'Compte relié : il garde son mot de passe, jamais réinitialisé d\'ici'; l.append(' ', p); }
-      const dl = btn('✕'); dl.title = 'Délier ' + x.identifiant; dl.setAttribute('aria-label', 'Délier ' + x.identifiant);
-      dl.onclick = async () => { try { await api(`/admin/personnes/${uid}/liens/${svc}/${encodeURIComponent(x.identifiant)}`, {method:'DELETE'}); toast('Délié'); } catch(y){ toast(y.message); } b.click(); b.click(); };
+      if (x.propre) { const p = chip(T("cpt.mdp_propre", "mot de passe propre")); p.title = T("cpt.mdp_propre.t", "Compte relié : il garde son mot de passe, jamais réinitialisé d'ici"); l.append(' ', p); }
+      const dl = btn('✕'); dl.title = T("cpt.delier", "Délier {ident}", {ident: x.identifiant}); dl.setAttribute('aria-label', dl.title);
+      dl.onclick = async () => { try { await api(`/admin/personnes/${uid}/liens/${svc}/${encodeURIComponent(x.identifiant)}`, {method:'DELETE'}); toast(T("cpt.delie", "Délié")); } catch(y){ toast(y.message); } b.click(); b.click(); };
       l.appendChild(dl);
       // MODIFIER (#2755) : relier un AUTRE compte existant à la place de celui-ci, service par service.
-      const mo = btn('Modifier'); mo.dataset.modifier = svc; mo.title = 'Relier un autre compte ' + x.libelle + ' existant';
+      const mo = btn(T("cpt.modifier", "Modifier")); mo.dataset.modifier = svc; mo.title = T("cpt.modifier.t", "Relier un autre compte {svc} existant", {svc: x.libelle});
       mo.onclick = () => modifieLien(l, mo, b, uid, svc, x);
       l.appendChild(mo);
     }
     if (!x.lie){
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = svc; cb.checked = x.disponible; cb.disabled = !x.disponible;
-      cb.setAttribute('aria-label', 'Ouvrir ' + x.libelle);
+      cb.setAttribute('aria-label', T("cpt.ouvrir_svc", "Ouvrir {svc}", {svc: x.libelle}));
       const lab = el('label'); lab.style.cssText = 'display:flex;gap:4px;align-items:center;font-size:.78rem';
-      lab.append(cb, x.existe ? 'reprendre' : 'ouvrir'); l.appendChild(lab); choix.push(cb);
+      lab.append(cb, x.existe ? T("cpt.reprendre", "reprendre") : T("cpt.ouvrir", "ouvrir")); l.appendChild(lab); choix.push(cb);
       // OU RELIER UN COMPTE EXISTANT (#1468) : vérifié, jamais créé, il garde son mot de passe
-      const ex = document.createElement('input'); ex.placeholder = 'ou relier : compte existant'; ex.size = 22;
-      ex.setAttribute('aria-label', 'Compte ' + x.libelle + ' existant à relier');
-      const rl = btn('Relier'); rl.onclick = async () => {
+      const ex = document.createElement('input'); ex.placeholder = T("cpt.ou_relier", "ou relier : compte existant"); ex.size = 22;
+      ex.setAttribute('aria-label', T("cpt.existant_a_relier", "Compte {svc} existant à relier", {svc: x.libelle}));
+      const rl = btn(T("cpt.relier", "Relier")); rl.onclick = async () => {
         if (!ex.value.trim()) return;
-        try { const r = await api(`/admin/personnes/${uid}/lier`, {method:'POST', body:JSON.stringify({app:svc, ident:ex.value})}); toast('Relié : ' + r.ident); b.click(); b.click(); }
+        try { const r = await api(`/admin/personnes/${uid}/lier`, {method:'POST', body:JSON.stringify({app:svc, ident:ex.value})}); toast(T("cpt.relie", "Relié : {ident}", {ident: r.ident})); b.click(); b.click(); }
         catch(y){ toast(y.message); }
       };
       l.append(ex, rl);
@@ -641,13 +652,13 @@ async function comptes(b, cols){
     if (pseudo) {
       const l = el('div', 'svc');
       l.append(el('b', null, 'PhotoPrism'), chip('SSO', 'ok'), ' ', el('span', 'mono', pseudo),
-               el('span', 'hint', ' accès par le Hall, sans mot de passe : le compte se crée à la première connexion'));
+               el('span', 'hint', ' ' + T("cpt.sso", "accès par le Hall, sans mot de passe : le compte se crée à la première connexion")));
       td.appendChild(l);
     } }
   // La BBS est désormais une ligne de services comme les autres (#1521) : ouvrir, ou relier.
   const act = el('div', 'act'); act.style.justifyContent = 'flex-start'; act.style.marginTop = '8px';
   if (choix.length){
-    const go = btn('Ouvrir les comptes cochés', 'prim');
+    const go = btn(T("cpt.ouvrir_coches", "Ouvrir les comptes cochés"), 'prim');
     go.onclick = async () => {
       const services = choix.filter(c => c.checked).map(c => c.value); if (!services.length) return;
       go.disabled = true;
@@ -655,18 +666,18 @@ async function comptes(b, cols){
         await api('/admin/personnes/' + uid + '/comptes', {method:'POST', body:JSON.stringify({services})});
         const r = await attendsTravail(uid, td); if (!r){ go.disabled = false; return; }
         const ko = Object.entries(r.services).filter(([, v]) => v !== true);
-        toast(ko.length ? 'Échec : ' + ko.map(([k, v]) => k + ' (' + v + ')').join(', ') : 'Comptes ouverts');
-        montreMdp(td, r, 'Comptes ouverts');
+        toast(ko.length ? T("cpt.echec", "Échec : {liste}", {liste: ko.map(([k, v]) => k + ' (' + v + ')').join(', ')}) : T("cpt.ouverts", "Comptes ouverts"));
+        montreMdp(td, r, T("cpt.ouverts", "Comptes ouverts"));
       } catch(y){ toast(y.message); }
       go.disabled = false;
     };
     act.appendChild(go);
   }
   if (Object.values(e.services).some(x => x.lie)){
-    const re = btn('Renouveler ses accès');
-    re.onclick = () => confirme(act, 'Renouveler ses accès dans TOUS ses services (nouveau secret tenu par la box) ?', async () => {
+    const re = btn(T("cpt.renouveler", "Renouveler ses accès"));
+    re.onclick = () => confirme(act, T("cpt.renouveler_q", "Renouveler ses accès dans TOUS ses services (nouveau secret tenu par la box) ?"), async () => {
       try { await api('/admin/personnes/' + uid + '/comptes/reinitialiser', {method:'POST'});
-        const r = await attendsTravail(uid, td); if (r) montreMdp(td, r, 'Accès renouvelés'); }
+        const r = await attendsTravail(uid, td); if (r) montreMdp(td, r, T("cpt.renouveles", "Accès renouvelés")); }
       catch(y){ toast(y.message); }
     });
     act.appendChild(re);
@@ -676,38 +687,38 @@ async function comptes(b, cols){
 
 function rendDemandes(liste){
   const box = $('#adm-demandes'); box.replaceChildren();
-  if (!liste.length){ box.appendChild(el('p', 'muted', 'Aucune demande en attente.')); return; }
+  if (!liste.length){ box.appendChild(el('p', 'muted', T("dem.aucune", "Aucune demande en attente."))); return; }
   const assign = ROLES.roles.filter(r => !r.derive).map(r => r.id);
   liste.forEach(d => {
     const a = el('div', 'act');
     const row = un`<div class="dev"><div><div class="n">${d.nom} <span class="m">· ${d.appareil || ''}</span></div>
       <div class="m">${quand(d.demandee_le)}${d.email ? ' · ' + d.email : ''}${d.message ? ' · « ' + d.message + ' »' : ''}</div>
-      <div class="m">empreinte à comparer avec l'écran de l'appareil : <b class="mono">${d.empreinte}</b></div></div>${a}</div>`;
-    const sel = document.createElement('select'); sel.id = 'role-' + d.did; sel.setAttribute('aria-label', 'Rôle à l\'arrivée');
+      <div class="m">${T("dem.empreinte", "empreinte à comparer avec l'écran de l'appareil :")} <b class="mono">${d.empreinte}</b></div></div>${a}</div>`;
+    const sel = document.createElement('select'); sel.id = 'role-' + d.did; sel.setAttribute('aria-label', T("dem.role_arrivee", "Rôle à l'arrivée"));
     assign.forEach(r => { const o = document.createElement('option'); o.value = r; o.textContent = LIB[r] || r; sel.appendChild(o); });
     sel.value = 'member';
     // RATTACHER À UNE PERSONNE EXISTANTE (#1456) : le téléphone de cedre devient
     // un appareil de camille, au lieu d'une nouvelle personne.
-    const qui = document.createElement('select'); qui.setAttribute('aria-label', 'Personne');
-    const o0 = el('option', null, 'nouvelle personne'); o0.value = ''; qui.appendChild(o0);
+    const qui = document.createElement('select'); qui.setAttribute('aria-label', T("col.personne", "Personne"));
+    const o0 = el('option', null, T("dem.nouvelle_personne", "nouvelle personne")); o0.value = ''; qui.appendChild(o0);
     PERS.forEach(p => { const o = el('option', null, '→ ' + p.pseudo); o.value = p.user_uuid; qui.appendChild(o); });
     qui.onchange = () => { sel.hidden = !!qui.value; };
-    const ok = btn('Accepter', 'prim'), non = btn('Refuser', 'danger');
+    const ok = btn(T("dem.accepter", "Accepter"), 'prim'), non = btn(T("dem.refuser", "Refuser"), 'danger');
     ok.onclick = async () => {
       ok.disabled = non.disabled = true;
       try {
         const r = await api('/admin/demandes/' + encodeURIComponent(d.did) + '/accepter', {method:'POST', body:JSON.stringify({role:sel.value, personne:qui.value || null})});
-        toast(qui.value ? `Appareil rattaché à ${r.pseudo}` : `${r.pseudo || d.nom} admis · ${LIB[sel.value] || sel.value}`);
+        toast(qui.value ? T("dem.rattache", "Appareil rattaché à {pseudo}", {pseudo: r.pseudo}) : T("dem.admis", "{pseudo} admis · {role}", {pseudo: r.pseudo || d.nom, role: LIB[sel.value] || sel.value}));
         if (r.lien){
           // Lien d'entrée à usage unique : montré ICI, une fois, comme avant (jamais relu).
-          const cp = btn('Copier le lien d\'entrée'); cp.onclick = () => navigator.clipboard.writeText(r.lien).then(() => toast('Lien copié (usage unique)'), () => toast('Sélectionnez le lien pour le copier'));
+          const cp = btn(T("dem.copier_entree", "Copier le lien d'entrée")); cp.onclick = () => navigator.clipboard.writeText(r.lien).then(() => toast(T("lien.copie", "Lien copié (usage unique)")), () => toast(T("lien.selection", "Sélectionnez le lien pour le copier")));
           monte(a, el('code', null, r.lien), cp); return;
         }
       } catch(e){ toast(e.message); }
       charge();
     };
-    non.onclick = () => confirme(a, `Refuser la demande de « ${d.nom} » ?`, async () => {
-      try { await api('/admin/demandes/' + encodeURIComponent(d.did) + '/refuser', {method:'POST', body:JSON.stringify({})}); toast('Demande refusée'); } catch(e){ toast(e.message); }
+    non.onclick = () => confirme(a, T("dem.refuser_q", "Refuser la demande de « {nom} » ?", {nom: d.nom}), async () => {
+      try { await api('/admin/demandes/' + encodeURIComponent(d.did) + '/refuser', {method:'POST', body:JSON.stringify({})}); toast(T("dem.refusee", "Demande refusée")); } catch(e){ toast(e.message); }
       charge();
     });
     a.append(qui, sel, ok, non); box.appendChild(row);
@@ -717,22 +728,22 @@ function rendDemandes(liste){
 // ── Révoqués et refusés (#1809) : la file ne grossit plus sans fin ──────────
 function rendCloses(closes, revoques){
   const box = $('#adm-closes'); box.replaceChildren();
-  if (!closes.length && !revoques.length){ box.appendChild(el('p', 'muted', 'Rien à oublier.')); return; }
+  if (!closes.length && !revoques.length){ box.appendChild(el('p', 'muted', T("clo.rien", "Rien à oublier."))); return; }
   const ligne = (titre, meta, oublier) => {
-    const a = el('div', 'act'), b = btn('Oublier');
+    const a = el('div', 'act'), b = btn(T("clo.oublier", "Oublier"));
     const row = un`<div class="dev rev"><div><div class="n">${titre}</div><div class="m">${meta}</div></div>${a}</div>`;
-    b.onclick = () => confirme(a, 'Oublier définitivement ?', async () => {
-      try { await oublier(); toast('Oublié'); } catch(e){ toast(e.message); }
+    b.onclick = () => confirme(a, T("clo.oublier_q", "Oublier définitivement ?"), async () => {
+      try { await oublier(); toast(T("clo.oublie", "Oublié")); } catch(e){ toast(e.message); }
       charge();
     });
     a.append(b); box.appendChild(row);
   };
-  revoques.forEach(d => ligne(h`${d.nom} <span class="m">· appareil${d.pseudo ? ' de ' + d.pseudo : ''}</span>`,
-    'révoqué le ' + quand(d.revoque_le),
+  revoques.forEach(d => ligne(h`${d.nom} <span class="m">· ${d.pseudo ? T("clo.appareil_de", "appareil de {pseudo}", {pseudo: d.pseudo}) : T("clo.appareil", "appareil")}</span>`,
+    T("revoque_le", "révoqué le {date}", {date: quand(d.revoque_le)}),
     () => api('/admin/appareils/' + d.device_uuid + '/oublier', {method:'POST'})));
   closes.forEach(d => ligne(h`${d.nom} <span class="m">· ${d.appareil || ''}</span>`,
-    (d.etat === 'expiree' ? 'demande expirée' : 'demande refusée') + ' · ' + quand(d.le) +
-    (d.renouvellements ? ` · renouvelée ${d.renouvellements} fois` : ''),
+    (d.etat === 'expiree' ? T("clo.expiree", "demande expirée") : T("clo.refusee", "demande refusée")) + ' · ' + quand(d.le) +
+    (d.renouvellements ? ' · ' + T("clo.renouvelee", "renouvelée {n} fois", {n: d.renouvellements}) : ''),
     () => api('/admin/demandes/' + encodeURIComponent(d.did) + '/oublier', {method:'POST'})));
 }
 
@@ -746,13 +757,13 @@ async function rendCommunautes(){
   $('#f-kom').onsubmit = async ev => {
     ev.preventDefault();
     try { const k = await api('/admin/communautes', {method:'POST', body:JSON.stringify({name:$('#nk-nom').value, visibility:$('#nk-vis').value, description:$('#nk-desc').value})});
-          toast(`« ${k.name} » créée`); $('#f-kom').reset(); }
+          toast(T("kom.creee", "« {nom} » créée", {nom: k.name})); $('#f-kom').reset(); }
     catch(e){ toast(e.message); }
     rendCommunautes();
   };
   const box = $('#koms');
   const ouvertes = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.k));
-  if (!l.communautes.length){ monte(box, el('div', 'pan muted', 'Aucune communauté pour l\'instant.')); return; }
+  if (!l.communautes.length){ monte(box, el('div', 'pan muted', T("kom.aucune", "Aucune communauté pour l'instant."))); return; }
   const details = await Promise.all(l.communautes.map(k => api('/admin/communautes/' + k.community_uuid)));
   const optCaps = Object.entries(CAPS.modules).filter(([m]) => m !== 'admin')
     .map(([m, cs]) => h`<optgroup label="${m}">${cs.map(c => h`<option>${c}</option>`)}</optgroup>`);
@@ -762,41 +773,41 @@ async function rendCommunautes(){
     const candidats = PERS.filter(p => !dedans.has(p.user_uuid) && p.status === 'active');
     return un`<details class="pan kom" data-k="${k.community_uuid}" ${ouvertes.has(k.community_uuid) ? 'open' : ''}>
       <summary><b>${k.name}</b>${chip(VIS[k.visibility] || k.visibility)}
-        ${chip(k.members.length + ' membre' + (k.members.length > 1 ? 's' : ''))}
+        ${chip(k.members.length > 1 ? T("kom.n_membres", "{n} membres", {n: k.members.length}) : T("kom.un_membre", "{n} membre", {n: k.members.length}))}
         ${k.grants.map(g => chip(g.capability, 'cap'))}</summary>
       ${k.description ? h`<p class="hint">${k.description}</p>` : ''}
       <div class="blocs">
-        <div><h3>Membres</h3>
+        <div><h3>${T("kom.membres", "Membres")}</h3>
           <div class="tab"><table><tbody>${k.members.length ? k.members.map(m => h`<tr><td><b>${m.pseudo}</b></td>
-            <td><select data-role="${m.user_uuid}" aria-label="Rôle de ${m.pseudo}">${roleOpts(m.role)}</select></td>
-            <td><button type="button" class="danger" data-retire="${m.user_uuid}">Retirer</button></td></tr>`) : h`<tr><td class="muted">Aucun membre.</td></tr>`}</tbody></table></div>
+            <td><select data-role="${m.user_uuid}" aria-label="${T("kom.role_de", "Rôle de {pseudo}", {pseudo: m.pseudo})}">${roleOpts(m.role)}</select></td>
+            <td><button type="button" class="danger" data-retire="${m.user_uuid}">${T("kom.retirer", "Retirer")}</button></td></tr>`) : h`<tr><td class="muted">${T("kom.aucun_membre", "Aucun membre.")}</td></tr>`}</tbody></table></div>
           ${candidats.length ? h`<form class="form-ligne" data-ajout style="margin-top:8px">
-            <label>Personne<select name="u">${candidats.map(p => h`<option value="${p.user_uuid}">${p.pseudo}</option>`)}</select></label>
-            <label>Rôle<select name="r">${roleOpts('member')}</select></label>
-            <button>Ajouter</button></form>` : el('p', 'hint', 'Toutes les personnes actives en font partie.')}
+            <label>${T("col.personne", "Personne")}<select name="u">${candidats.map(p => h`<option value="${p.user_uuid}">${p.pseudo}</option>`)}</select></label>
+            <label>${T("f.role", "Rôle")}<select name="r">${roleOpts('member')}</select></label>
+            <button>${T("kom.ajouter", "Ajouter")}</button></form>` : el('p', 'hint', T("kom.toutes", "Toutes les personnes actives en font partie."))}
         </div>
-        <div><h3>Ce que la communauté accorde</h3>
-          <div class="chips">${k.grants.length ? k.grants.map(g => h`<span class="chip cap">${g.capability}<button type="button" data-revoque="${g.grant_uuid}" aria-label="Retirer ${g.capability}">✕</button></span>`) : el('span', 'muted', 'rien de plus que les rôles de chacun')}</div>
+        <div><h3>${T("kom.accorde", "Ce que la communauté accorde")}</h3>
+          <div class="chips">${k.grants.length ? k.grants.map(g => h`<span class="chip cap">${g.capability}<button type="button" data-revoque="${g.grant_uuid}" aria-label="${T("kom.retirer_cap", "Retirer {cap}", {cap: g.capability})}">✕</button></span>`) : el('span', 'muted', T("kom.rien_de_plus", "rien de plus que les rôles de chacun"))}</div>
           <form class="form-ligne" data-accorde style="margin-top:8px">
-            <label>Capacité<select name="c">${optCaps}</select></label><button>Accorder</button></form>
-          <p class="hint" style="margin-top:12px"><span data-archive-zone><button type="button" class="danger" data-archive>Archiver la communauté</button></span> — ses membres perdent ce qu'elle accordait.</p>
+            <label>${T("col.capacite", "Capacité")}<select name="c">${optCaps}</select></label><button>${T("kom.accorder", "Accorder")}</button></form>
+          <p class="hint" style="margin-top:12px"><span data-archive-zone><button type="button" class="danger" data-archive>${T("kom.archiver", "Archiver la communauté")}</button></span> — ${T("kom.archiver.s", "ses membres perdent ce qu'elle accordait.")}</p>
         </div>
-        <div><h3>Salons BBS</h3>
+        <div><h3>${T("kom.salons", "Salons BBS")}</h3>
           <div data-salons><span class="muted">…</span></div>
-          <p class="hint">Un salon ouvert à la communauté l'est à chacun de ses membres dont le compte BBS est lié à son identité. « Réserver » rend d'abord privé un salon ouvert à tous.</p>
+          <p class="hint">${T("kom.salons.hint", "Un salon ouvert à la communauté l'est à chacun de ses membres dont le compte BBS est lié à son identité. « Réserver » rend d'abord privé un salon ouvert à tous.")}</p>
         </div>
       </div></details>`;
   }));
   const act = async (fn, msg) => { try { await fn(); toast(msg); } catch(e){ toast(e.message); } rendCommunautes(); rendAdmin(); };
   box.querySelectorAll('details').forEach(d => {
     const k = d.dataset.k;
-    d.querySelectorAll('[data-role]').forEach(s => s.onchange = () => act(() => api(`/admin/communautes/${k}/membres/${s.dataset.role}`, {method:'PUT', body:JSON.stringify({role:s.value})}), 'Rôle enregistré'));
-    d.querySelectorAll('[data-retire]').forEach(b => b.onclick = () => act(() => api(`/admin/communautes/${k}/membres/${b.dataset.retire}`, {method:'DELETE'}), 'Membre retiré'));
+    d.querySelectorAll('[data-role]').forEach(s => s.onchange = () => act(() => api(`/admin/communautes/${k}/membres/${s.dataset.role}`, {method:'PUT', body:JSON.stringify({role:s.value})}), T("kom.role_ok", "Rôle enregistré")));
+    d.querySelectorAll('[data-retire]').forEach(b => b.onclick = () => act(() => api(`/admin/communautes/${k}/membres/${b.dataset.retire}`, {method:'DELETE'}), T("kom.retire", "Membre retiré")));
     const fa = d.querySelector('[data-ajout]');
-    if (fa) fa.onsubmit = ev => { ev.preventDefault(); act(() => api(`/admin/communautes/${k}/membres/${fa.u.value}`, {method:'PUT', body:JSON.stringify({role:fa.r.value})}), 'Membre ajouté'); };
+    if (fa) fa.onsubmit = ev => { ev.preventDefault(); act(() => api(`/admin/communautes/${k}/membres/${fa.u.value}`, {method:'PUT', body:JSON.stringify({role:fa.r.value})}), T("kom.ajoute", "Membre ajouté")); };
     const fg = d.querySelector('[data-accorde]');
-    fg.onsubmit = ev => { ev.preventDefault(); act(() => api('/admin/autorisations', {method:'POST', body:JSON.stringify({subject_kind:'community', subject_id:k, capability:fg.c.value})}), 'Capacité accordée à la communauté'); };
-    d.querySelectorAll('[data-revoque]').forEach(b => b.onclick = () => act(() => api('/admin/autorisations/' + b.dataset.revoque, {method:'DELETE'}), 'Capacité retirée'));
+    fg.onsubmit = ev => { ev.preventDefault(); act(() => api('/admin/autorisations', {method:'POST', body:JSON.stringify({subject_kind:'community', subject_id:k, capability:fg.c.value})}), T("kom.cap_accordee", "Capacité accordée à la communauté")); };
+    d.querySelectorAll('[data-revoque]').forEach(b => b.onclick = () => act(() => api('/admin/autorisations/' + b.dataset.revoque, {method:'DELETE'}), T("kom.cap_retiree", "Capacité retirée")));
     // SALONS BBS (#1548) : lus à l'ouverture de la carte seulement — une
     // requête vers la BBS par communauté affichée serait du gaspillage.
     const zs = d.querySelector('[data-salons]');
@@ -806,12 +817,12 @@ async function rendCommunautes(){
       catch(e){ monte(zs, el('span', 'muted', e.message)); return; }
       const ouverts = l.filter(x => x.ouvert), autres = l.filter(x => !x.ouvert);
       const zc = el('div', 'act'); zc.style.cssText = 'flex-basis:100%;justify-content:flex-start';
-      monte(zs, h`<div class="chips">${ouverts.length ? ouverts.map(x => h`<span class="chip ok">${x.titre}<button type="button" data-ferme="${x.id}" aria-label="Fermer ${x.titre} à la communauté">✕</button></span>`) : el('span', 'muted', 'aucun salon')}</div>
+      monte(zs, h`<div class="chips">${ouverts.length ? ouverts.map(x => h`<span class="chip ok">${x.titre}<button type="button" data-ferme="${x.id}" aria-label="${T("kom.fermer_salon", "Fermer {titre} à la communauté", {titre: x.titre})}">✕</button></span>`) : el('span', 'muted', T("kom.aucun_salon", "aucun salon"))}</div>
         ${autres.length ? h`<form class="form-ligne" data-salon style="margin-top:8px">
-          <label>Salon<select name="s">${autres.map(x => h`<option value="${x.id}" data-prive="${x.prive ? 1 : 0}">${'· '.repeat(x.profondeur)}${x.titre}${x.prive ? '' : ' (ouvert à tous)'}</option>`)}</select></label>
-          <button>Ouvrir à la communauté</button>${zc}</form>` : ''}`);
+          <label>${T("kom.salon", "Salon")}<select name="s">${autres.map(x => h`<option value="${x.id}" data-prive="${x.prive ? 1 : 0}" data-titre="${x.titre}">${'· '.repeat(x.profondeur)}${x.titre}${x.prive ? '' : ' (' + T("kom.ouvert_tous", "ouvert à tous") + ')'}</option>`)}</select></label>
+          <button>${T("kom.ouvrir_salon", "Ouvrir à la communauté")}</button>${zc}</form>` : ''}`);
       zs.querySelectorAll('[data-ferme]').forEach(b => b.onclick = async () => {
-        try { await api(`/admin/communautes/${k}/salons/${b.dataset.ferme}`, {method:'POST', body:JSON.stringify({ouvrir:false})}); toast('Salon fermé à la communauté'); }
+        try { await api(`/admin/communautes/${k}/salons/${b.dataset.ferme}`, {method:'POST', body:JSON.stringify({ouvrir:false})}); toast(T("kom.salon_ferme", "Salon fermé à la communauté")); }
         catch(e){ toast(e.message); }
         chargeSalons();
       });
@@ -820,47 +831,47 @@ async function rendCommunautes(){
         ev.preventDefault();
         const o = fs.s.selectedOptions[0], reserver = o.dataset.prive === '0';
         const go = async () => {
-          try { await api(`/admin/communautes/${k}/salons/${fs.s.value}`, {method:'POST', body:JSON.stringify({ouvrir:true, reserver})}); toast(reserver ? 'Salon réservé à la communauté' : 'Salon ouvert à la communauté'); }
+          try { await api(`/admin/communautes/${k}/salons/${fs.s.value}`, {method:'POST', body:JSON.stringify({ouvrir:true, reserver})}); toast(reserver ? T("kom.salon_reserve", "Salon réservé à la communauté") : T("kom.salon_ouvert", "Salon ouvert à la communauté")); }
           catch(e){ toast(e.message); }
           chargeSalons();
         };
         // Confirmation dans la page (et non un dialogue natif) quand le salon est ouvert à tous.
-        if (reserver) confirme(zc, `« ${o.textContent.replace(' (ouvert à tous)', '')} » est ouvert à tous : le réserver le rend privé — seuls ses membres nommés et la communauté y auront accès. Continuer ?`, go, () => zc.replaceChildren());
+        if (reserver) confirme(zc, T("kom.reserver_q", "« {titre} » est ouvert à tous : le réserver le rend privé — seuls ses membres nommés et la communauté y auront accès. Continuer ?", {titre: o.dataset.titre}), go, () => zc.replaceChildren());
         else go();
       };
     };
     if (d.open) chargeSalons();
     d.addEventListener('toggle', () => { if (d.open) chargeSalons(); });
     const zone = d.querySelector('[data-archive-zone]'), bArch = d.querySelector('[data-archive]');
-    bArch.onclick = () => confirme(zone, 'Archiver cette communauté ? Ses membres perdent ce qu\'elle accordait.',
-      () => act(() => api(`/admin/communautes/${k}/archiver`, {method:'POST'}), 'Communauté archivée'), () => zone.replaceChildren(bArch));
+    bArch.onclick = () => confirme(zone, T("kom.archiver_q", "Archiver cette communauté ? Ses membres perdent ce qu'elle accordait."),
+      () => act(() => api(`/admin/communautes/${k}/archiver`, {method:'POST'}), T("kom.archivee", "Communauté archivée")), () => zone.replaceChildren(bArch));
   });
 }
 
 async function rendMesh(){
   try {
     const m = await api('/mesh');
-    monte($('#mesh'), h`<dl><dt>nœud</dt><dd>${m.node.did || 'clé illisible'}</dd><dt>clé Ed25519</dt><dd>${m.node.pubkey || '—'}</dd>
-      <dt>personnes hébergées</dt><dd>${m.personnes_hebergees}</dd><dt>migrations</dt><dd>${m.migrations.length || 'aucune'}</dd></dl>
+    monte($('#mesh'), h`<dl><dt>${T("mesh.noeud", "nœud")}</dt><dd>${m.node.did || T("mesh.cle_illisible", "clé illisible")}</dd><dt>${T("mesh.cle", "clé Ed25519")}</dt><dd>${m.node.pubkey || '—'}</dd>
+      <dt>${T("mesh.hebergees", "personnes hébergées")}</dt><dd>${m.personnes_hebergees}</dd><dt>${T("mesh.migrations", "migrations")}</dt><dd>${m.migrations.length || T("aucune", "aucune")}</dd></dl>
       <p class="hint">${m.etat}</p>`);
   } catch(e){ $('#mesh').textContent = e.message; }
 }
 
 // ── Invitations (#1816) : une invitation vaut approbation ──────────────────
 function montreInvitation(box, r, titre){
-  const cp = btn('Copier le lien');
-  cp.onclick = () => navigator.clipboard.writeText(r.lien).then(() => toast('Lien copié (usage unique)'), () => toast('Sélectionnez le lien pour le copier'));
+  const cp = btn(T("lien.copier", "Copier le lien"));
+  cp.onclick = () => navigator.clipboard.writeText(r.lien).then(() => toast(T("lien.copie", "Lien copié (usage unique)")), () => toast(T("lien.selection", "Sélectionnez le lien pour le copier")));
   const qr = imageSure(r.qr);
   monte(box, h`<div style="display:grid;gap:8px;justify-items:start">
-    <span class="m" style="font-size:.74rem">${titre} · valable jusqu'au ${quand(r.expire_le)}</span>
-    ${qr ? h`<img class="qr" src="${qr}" alt="QR de l'invitation" width="180" height="180">` : ''}
+    <span class="m" style="font-size:.74rem">${titre} · ${T("inv.valable", "valable jusqu'au {date}", {date: quand(r.expire_le)})}</span>
+    ${qr ? h`<img class="qr" src="${qr}" alt="${T("inv.qr", "QR de l'invitation")}" width="180" height="180">` : ''}
     <code style="max-width:520px">${r.lien}</code>${cp}</div>`);
 }
 function rendAjout(){
   const b = $('#b-ajout'); if (!b) return;
   b.hidden = !ETAT.identite || !ETAT.appareil_courant;
   b.onclick = async () => {
-    try { const r = await api('/appareils/inviter', {method:'POST'}); montreInvitation($('#ajout-res'), r, 'Scannez avec le nouvel appareil'); listeInvitations(); }
+    try { const r = await api('/appareils/inviter', {method:'POST'}); montreInvitation($('#ajout-res'), r, T("inv.scannez", "Scannez avec le nouvel appareil")); listeInvitations(); }
     catch(e){ toast(e.message); }
   };
 }
@@ -868,21 +879,21 @@ function rendInviter(){
   const box = $('#inviter'); if (!box) return;
   const u = ETAT.identite, admin = ETAT.systeme || (u && u.capabilities.includes('admin.users'));
   const membre = u && u.status === 'active' && (u.roles || []).some(r => r !== 'guest');
-  if (!admin && !membre){ monte(box, el('p', 'muted', 'Inviter est réservé aux membres.')); return; }
+  if (!admin && !membre){ monte(box, el('p', 'muted', T("inv.reserve", "Inviter est réservé aux membres."))); return; }
   const roles = admin ? ROLES.roles.filter(r => !r.derive).map(r => r.id) : ['guest'];
   monte(box, h`<form class="form-ligne" id="f-inv" autocomplete="off">
-      <label>Pseudo proposé (facultatif)<input id="inv-pseudo" maxlength="32" placeholder="ana"></label>
-      <label>Rôle<select id="inv-role">${roles.map(r => h`<option value="${r}">${LIB[r] || r}</option>`)}</select></label>
-      <label style="flex:1;min-width:12rem">Adresse (facultative)<input id="inv-email" type="email" maxlength="200"></label>
-      <button class="prim">Créer l'invitation</button></form>
+      <label>${T("inv.pseudo", "Pseudo proposé (facultatif)")}<input id="inv-pseudo" maxlength="32" placeholder="ana"></label>
+      <label>${T("f.role", "Rôle")}<select id="inv-role">${roles.map(r => h`<option value="${r}">${LIB[r] || r}</option>`)}</select></label>
+      <label style="flex:1;min-width:12rem">${T("inv.adresse", "Adresse (facultative)")}<input id="inv-email" type="email" maxlength="200"></label>
+      <button class="prim">${T("inv.creer", "Créer l'invitation")}</button></form>
     <div id="inv-res" style="margin-top:10px"></div>
-    <h3 style="margin:14px 0 6px">En cours</h3><div id="inv-liste"></div>`);
+    <h3 style="margin:14px 0 6px">${T("inv.en_cours", "En cours")}</h3><div id="inv-liste"></div>`);
   $('#inv-role').value = roles.includes('member') ? 'member' : roles[0];
   $('#f-inv').onsubmit = async ev => {
     ev.preventDefault();
     try {
       const r = await api('/invitations', {method:'POST', body:JSON.stringify({pseudo:$('#inv-pseudo').value, role:$('#inv-role').value, email:$('#inv-email').value})});
-      montreInvitation($('#inv-res'), r, 'Invitation à usage unique'); $('#f-inv').reset(); listeInvitations();
+      montreInvitation($('#inv-res'), r, T("inv.usage_unique", "Invitation à usage unique")); $('#f-inv').reset(); listeInvitations();
     } catch(e){ toast(e.message); }
   };
   listeInvitations();
@@ -890,14 +901,14 @@ function rendInviter(){
 async function listeInvitations(){
   const box = $('#inv-liste'); if (!box) return;
   let l; try { l = (await api('/invitations')).invitations; } catch(e){ box.replaceChildren(); return; }
-  if (!l.length){ monte(box, el('p', 'muted', 'Aucune invitation en cours.')); return; }
+  if (!l.length){ monte(box, el('p', 'muted', T("inv.aucune", "Aucune invitation en cours."))); return; }
   box.replaceChildren();
   l.forEach(i => {
-    const a = el('div', 'act'), b = btn('Révoquer', 'danger');
-    const row = un`<div class="dev"><div><div class="n">${i.sorte === 'appareil' ? 'Nouvel appareil de ' + i.par : (i.pseudo || '—') + ' · ' + (LIB[i.role] || i.role)}</div>
-      <div class="m">par ${i.par} · jusqu'au ${quand(i.expire_le)}${i.email ? ' · ' + i.email : ''}</div></div>${a}</div>`;
-    b.onclick = () => confirme(a, 'Révoquer cette invitation ?', async () => {
-      try { await api('/invitations/' + i.invite_uuid, {method:'DELETE'}); toast('Invitation révoquée'); } catch(e){ toast(e.message); }
+    const a = el('div', 'act'), b = btn(T("btn.revoquer", "Révoquer"), 'danger');
+    const row = un`<div class="dev"><div><div class="n">${i.sorte === 'appareil' ? T("inv.nouvel_appareil", "Nouvel appareil de {par}", {par: i.par}) : (i.pseudo || '—') + ' · ' + (LIB[i.role] || i.role)}</div>
+      <div class="m">${T("inv.par", "par {par} · jusqu'au {date}", {par: i.par, date: quand(i.expire_le)})}${i.email ? ' · ' + i.email : ''}</div></div>${a}</div>`;
+    b.onclick = () => confirme(a, T("inv.revoquer_q", "Révoquer cette invitation ?"), async () => {
+      try { await api('/invitations/' + i.invite_uuid, {method:'DELETE'}); toast(T("inv.revoquee", "Invitation révoquée")); } catch(e){ toast(e.message); }
       listeInvitations();
     });
     a.append(b); box.appendChild(row);
@@ -917,12 +928,12 @@ function rendEtat(){
   const e = $('#etat');
   $('#demo').hidden = !DEMO;
   $('#session').hidden = SESSION_OK;
-  if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = 'SESSION REQUISE'; }
-  else if (ERREUR) { e.className = 'actif hors'; e.textContent = 'HORS LIGNE'; }
-  else if (ETAT && ETAT.identite) { e.className = 'actif'; e.textContent = 'IDENTIFIÉ·E'; }
-  else if (ETAT && ETAT.systeme) { e.className = 'actif att'; e.textContent = 'COMPTE SYSTÈME'; }
-  else { e.className = 'actif neutre'; e.textContent = 'SANS IDENTITÉ'; }
-  $('#maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+  if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = T("etat.session", "SESSION REQUISE"); }
+  else if (ERREUR) { e.className = 'actif hors'; e.textContent = T("etat.hors", "HORS LIGNE"); }
+  else if (ETAT && ETAT.identite) { e.className = 'actif'; e.textContent = T("etat.identifie", "IDENTIFIÉ·E"); }
+  else if (ETAT && ETAT.systeme) { e.className = 'actif att'; e.textContent = T("etat.systeme", "COMPTE SYSTÈME"); }
+  else { e.className = 'actif neutre'; e.textContent = T("etat.sans", "SANS IDENTITÉ"); }
+  $('#maj').textContent = T("releve", "Relevé {heure}", {heure: new Date().toLocaleTimeString(LOCALE())});
 }
 async function charge(){
   ERREUR = null; SESSION_OK = true;
@@ -931,14 +942,14 @@ async function charge(){
   } catch(e){
     ETAT = null; PERS = []; DEMANDES = null; NKOM = null;
     SESSION_OK = e.status !== 401; ERREUR = e.status === 401 ? null : e.message;
-    monte($('#who'), e.status === 401 ? h`<a href="/i/acces/">Ouvrir une session</a>` : e.message);
-    monte($('#moi-corps'), h`<div class="msg"><b>${e.message}</b><p class="hint">Ouvrez votre session depuis un appareil admis : <a href="/i/acces/">porte d'accès</a>.</p></div>`);
+    monte($('#who'), e.status === 401 ? h`<a href="/i/acces/">${T("lien.ouvrir_session", "Ouvrir une session")}</a>` : e.message);
+    monte($('#moi-corps'), h`<div class="msg"><b>${e.message}</b><p class="hint">${T("moi.ouvrez", "Ouvrez votre session depuis un appareil admis :")} <a href="/i/acces/">${T("moi.porte", "porte d'accès")}</a>.</p></div>`);
     rendTuiles(); rendEtat(); annoncer();
     return;
   }
   const u = ETAT.identite;
-  monte($('#who'), u ? h`<b>${u.pseudo}</b><br><span class="mono">${u.user_uuid.slice(0, 8)}… · ${u.capabilities.length} capacités</span>`
-                     : (ETAT.systeme ? 'compte système · administration seulement' : 'sans identité SBX OS'));
+  monte($('#who'), u ? h`<b>${u.pseudo}</b><br><span class="mono">${u.user_uuid.slice(0, 8)}… · ${T("who.capacites", "{n} capacités", {n: u.capabilities.length})}</span>`
+                     : (ETAT.systeme ? T("who.systeme", "compte système · administration seulement") : T("who.sans", "sans identité SBX OS")));
   rendMoi(); rendElevation(); rendAppareils(); rendAjout(); rendInviter(); await rendAdmin(); rendCommunautes(); rendMesh();
   rendTuiles(); rendEtat(); annoncer();
 }
@@ -955,6 +966,8 @@ function annoncer(){
 if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
 addEventListener('resize', annoncer);
 $('#rafraichir').onclick = charge;
+await window.sbxI18n?.charger("identite");
+traduireLibelles();
 window.addEventListener('hashchange', vue); vue(); charge();
 </script>
 <script>

@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — MCP Server</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -106,40 +107,40 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.1-.6-.6-2.1z"/></svg>
-                <div><h1>Serveur MCP</h1><small>Outils et ressources exposés aux clients IA</small></div>
+                <div><h1 data-i18n="titre">Serveur MCP</h1><small data-i18n="sous_titre">Outils et ressources exposés aux clients IA</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Sessions MCP ouvertes sur le serveur (champ sessions de GET /stats). L'API donne leur nombre, pas leur liste."><span class="l">Clients connectés</span><span class="v" id="tClients">—</span><span class="s">sessions MCP</span></div>
-            <div class="tuile cy" title="Nombre d'outils MCP déclarés par le serveur (champ tools de GET /status)."><span class="l">Outils disponibles</span><span class="v" id="tOutils">—</span><span class="s">déclarés</span></div>
-            <div class="tuile cy" title="Nombre de ressources MCP (secubox://…) exposées aux clients (champ resources de GET /status)."><span class="l">Ressources</span><span class="v" id="tRes">—</span><span class="s">exposées</span></div>
-            <div class="tuile cy" title="Nombre de modèles de requêtes (prompts) MCP déclarés (champ prompts de GET /stats)."><span class="l">Prompts</span><span class="v" id="tPrompts">—</span><span class="s">déclarés</span></div>
-            <div class="tuile cy" title="L'API ne compte pas les requêtes sur 24 h : la valeur reste à « — » plutôt qu'inventée."><span class="l">Requêtes (24 h)</span><span class="v" id="tReq">—</span><span class="s">non fourni par l'API</span></div>
-            <div class="tuile cy" title="L'API ne mesure pas la latence : la valeur reste à « — » plutôt qu'inventée."><span class="l">Latence moyenne</span><span class="v" id="tLat">—</span><span class="s">non fourni par l'API</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Sessions MCP ouvertes sur le serveur (champ sessions de GET /stats). L'API donne leur nombre, pas leur liste." data-i18n-attr="title:tuile.clients.t"><span class="l" data-i18n="clients">Clients connectés</span><span class="v" id="tClients">—</span><span class="s" data-i18n="tuile.clients.s">sessions MCP</span></div>
+            <div class="tuile cy" title="Nombre d'outils MCP déclarés par le serveur (champ tools de GET /status)." data-i18n-attr="title:tuile.outils.t"><span class="l" data-i18n="outils">Outils disponibles</span><span class="v" id="tOutils">—</span><span class="s" data-i18n="declares">déclarés</span></div>
+            <div class="tuile cy" title="Nombre de ressources MCP (secubox://…) exposées aux clients (champ resources de GET /status)." data-i18n-attr="title:tuile.res.t"><span class="l" data-i18n="tuile.res">Ressources</span><span class="v" id="tRes">—</span><span class="s" data-i18n="tuile.res.s">exposées</span></div>
+            <div class="tuile cy" title="Nombre de modèles de requêtes (prompts) MCP déclarés (champ prompts de GET /stats)." data-i18n-attr="title:tuile.prompts.t"><span class="l" data-i18n="tuile.prompts">Prompts</span><span class="v" id="tPrompts">—</span><span class="s" data-i18n="declares">déclarés</span></div>
+            <div class="tuile cy" title="L'API ne compte pas les requêtes sur 24 h : la valeur reste à « — » plutôt qu'inventée." data-i18n-attr="title:tuile.req.t"><span class="l" data-i18n="tuile.req">Requêtes (24 h)</span><span class="v" id="tReq">—</span><span class="s" data-i18n="non_fourni">non fourni par l'API</span></div>
+            <div class="tuile cy" title="L'API ne mesure pas la latence : la valeur reste à « — » plutôt qu'inventée." data-i18n-attr="title:tuile.lat.t"><span class="l" data-i18n="tuile.lat">Latence moyenne</span><span class="v" id="tLat">—</span><span class="s" data-i18n="non_fourni">non fourni par l'API</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Outils disponibles <i>GET /tools</i></h3>
+            <div class="pan"><h3><span data-i18n="outils">Outils disponibles</span> <i>GET /tools</i></h3>
                 <ul class="liste" id="lOutils"></ul>
-                <p class="note">Les outils sont déclarés par le serveur ; l'API ne fournit pas d'état activé / désactivé par outil.</p>
+                <p class="note" data-i18n="outils.note">Les outils sont déclarés par le serveur ; l'API ne fournit pas d'état activé / désactivé par outil.</p>
             </div>
-            <div class="pan"><h3>Serveur MCP <i>GET /status</i></h3>
+            <div class="pan"><h3><span data-i18n="titre">Serveur MCP</span> <i>GET /status</i></h3>
                 <dl class="kv">
-                    <dt>Module</dt><dd id="dModule">—</dd><dt>État</dt><dd id="dEtat">—</dd><dt>Version</dt><dd id="dVersion">—</dd><dt>Protocole MCP</dt><dd id="dMcp">—</dd>
+                    <dt data-i18n="kv.module">Module</dt><dd id="dModule">—</dd><dt data-i18n="kv.etat">État</dt><dd id="dEtat">—</dd><dt data-i18n="kv.version">Version</dt><dd id="dVersion">—</dd><dt data-i18n="kv.protocole">Protocole MCP</dt><dd id="dMcp">—</dd>
                 </dl>
-                <h3 style="margin-top:14px">Clients connectés</h3>
+                <h3 style="margin-top:14px" data-i18n="clients">Clients connectés</h3>
                 <p class="note" id="nClients" style="margin-top:0">—</p>
             </div>
         </div>
 
-        <div class="pan"><h3>Requêtes récentes <i>GET /requests?limit=10</i></h3>
-            <div class="tab"><table><thead><tr><th>Heure</th><th>Client</th><th>Outil</th><th>Latence</th><th>Statut</th></tr></thead><tbody id="bReq"></tbody></table></div>
+        <div class="pan"><h3><span data-i18n="pan.requetes">Requêtes récentes</span> <i>GET /requests?limit=10</i></h3>
+            <div class="tab"><table><thead><tr><th data-i18n="col.heure">Heure</th><th data-i18n="col.client">Client</th><th data-i18n="col.outil">Outil</th><th data-i18n="col.latence">Latence</th><th data-i18n="col.statut">Statut</th></tr></thead><tbody id="bReq"></tbody></table></div>
             <p class="note" id="nReq"></p>
         </div>
 
@@ -151,10 +152,12 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/mcp-server';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const nb = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? '—' : Number(v).toLocaleString('fr-FR');
+        const nb = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? '—' : Number(v).toLocaleString(LOCALE());
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
         async function lire(chemin) {
@@ -175,11 +178,11 @@
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + res.statut);
             if (d) return String(d);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable");
         }
         function taille(o) {
             if (o === null || o === undefined || o === '' || isNaN(Number(o))) return '—';
@@ -189,7 +192,7 @@
             if (o < 1073741824) return (o / 1048576).toFixed(1).replace('.', ',') + ' Mo';
             return (o / 1073741824).toFixed(1).replace('.', ',') + ' Go';
         }
-        function date(ts) { if (!ts) return '—'; const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts); return isNaN(d) ? '—' : d.toLocaleString('fr-FR'); }
+        function date(ts) { if (!ts) return '—'; const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts); return isNaN(d) ? '—' : d.toLocaleString(LOCALE()); }
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
         function annoncer() {
             try { parent.postMessage({ sbxVue: Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom + scrollY), onglet: 'mcp-server' }, location.origin); } catch (e) { /* hors iframe */ }
@@ -225,7 +228,7 @@
             CHARGE = true;
             const tous = es.every(e => e.status === 'rejected');
             $('erreur').hidden = !(tous && SESSION_OK);
-            if (tous && SESSION_OK) $('erreur').textContent = 'Impossible de lire le serveur MCP (arrêté ou injoignable).';
+            if (tous && SESSION_OK) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le serveur MCP (arrêté ou injoignable).");
             rendre();
         }
 
@@ -233,10 +236,10 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat'), s = STATUT;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s.status !== 'ok') { etat.className = 'actif att'; etat.textContent = 'DÉGRADÉ'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (s.status !== 'ok') { etat.className = 'actif att'; etat.textContent = T("etat.degrade", "DÉGRADÉ"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.ok", "EN LIGNE"); }
             const st = STATS || {};
             const clients = st.sessions != null ? st.sessions : (s && s.connected_clients != null ? s.connected_clients : null);
             const outils = s ? (s.tools != null ? s.tools : s.available_tools) : null;
@@ -250,21 +253,21 @@
             $('dEtat').textContent = s ? tiret(s.status) : '—';
             $('dVersion').textContent = s ? tiret(s.version) : '—';
             $('dMcp').textContent = s ? tiret(s.mcp_version) : '—';
-            $('nClients').textContent = clients == null ? '—' : (clients + ' session' + (clients > 1 ? 's' : '') + ' MCP ouverte' + (clients > 1 ? 's' : '') + ' ; l’API ne fournit pas le détail des clients.');
+            $('nClients').textContent = clients == null ? '—' : (clients > 1 ? T("clients.n", "{n} sessions MCP ouvertes ; l’API ne fournit pas le détail des clients.", { n: clients }) : T("clients.1", "{n} session MCP ouverte ; l’API ne fournit pas le détail des clients.", { n: clients }));
             rendreOutils(); rendreRequetes();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         function rendreOutils() {
             const ul = $('lOutils'); ul.replaceChildren();
-            if (!OUTILS.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : 'Aucun outil disponible')); return; }
+            if (!OUTILS.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : T("vide.outils", "Aucun outil disponible"))); return; }
             OUTILS.forEach(t => {
                 const li = el('li', 'elt');
                 li.appendChild(el('span', 'nom mono', tiret(t.name)));
                 const props = t.inputSchema && t.inputSchema.properties ? Object.keys(t.inputSchema.properties) : [];
-                li.appendChild(el('span', 'meta', props.length ? 'Paramètres : ' + props.join(', ') : 'Sans paramètre'));
-                li.appendChild(el('span', 'desc', t.description || 'Sans description'));
+                li.appendChild(el('span', 'meta', props.length ? T("parametres", "Paramètres : {p}", { p: props.join(', ') }) : T("sans_parametre", "Sans paramètre")));
+                li.appendChild(el('span', 'desc', t.description || T("sans_description", "Sans description")));
                 ul.appendChild(li);
             });
         }
@@ -274,21 +277,21 @@
             $('nReq').textContent = '';
             const ligne = (txt) => { const tr = el('tr'); const td = el('td', 'vide', txt); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); };
             if (!SESSION_OK || !CHARGE) { ligne('—'); return; }
-            if (!REQ_DISPO) { ligne('—'); $('nReq').textContent = 'L’API ne fournit pas le journal des requêtes (la route /requests n’existe pas) : rien n’est inventé.'; return; }
-            if (!REQ || !REQ.length) { ligne('Aucune requête récente'); return; }
+            if (!REQ_DISPO) { ligne('—'); $('nReq').textContent = T("requetes.absent", "L’API ne fournit pas le journal des requêtes (la route /requests n’existe pas) : rien n’est inventé."); return; }
+            if (!REQ || !REQ.length) { ligne(T("vide.requetes", "Aucune requête récente")); return; }
             REQ.forEach(r => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', date(r.timestamp)));
                 tr.appendChild(el('td', '', tiret(r.client)));
                 tr.appendChild(el('td', 'mono', tiret(r.tool)));
                 tr.appendChild(el('td', '', r.latency_ms != null ? r.latency_ms + ' ms' : '—'));
-                const td = el('td'); td.appendChild(el('span', 'pill ' + (r.success ? 'ok' : 'hors'), r.success ? 'RÉUSSIE' : 'ÉCHEC')); tr.appendChild(td);
+                const td = el('td'); td.appendChild(el('span', 'pill ' + (r.success ? 'ok' : 'hors'), r.success ? T("req.reussie", "RÉUSSIE") : T("req.echec", "ÉCHEC"))); tr.appendChild(td);
                 tb.appendChild(tr);
             });
         }
 
         $('rafraichir').addEventListener('click', charger);
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("mcp-server"); } catch (e) { /* repli français */ } charger(); })();
         setInterval(() => { if (!document.hidden && !DEMO) charger(); }, 30000);
 
     </script>

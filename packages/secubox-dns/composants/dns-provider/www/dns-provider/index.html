@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Fournisseurs DNS</title>
+    <title data-i18n="titre">SecuBox — Fournisseurs DNS</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -96,137 +97,139 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 8.6 4.7 4.7 0 0 0 7 18Z"/><path d="M9 13h6M9 15.5h3"/></svg>
-                <div><h1>Fournisseurs DNS</h1><small>Gandi, Cloudflare, OVH, Route 53 : domaines, enregistrements, ACME et DNS dynamique</small></div>
+                <div><h1 data-i18n="marque">Fournisseurs DNS</h1><small data-i18n="marque.s">Gandi, Cloudflare, OVH, Route 53 : domaines, enregistrements, ACME et DNS dynamique</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.lien">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Fournisseurs DNS enregistrés (source : /summary)."><span class="l">Fournisseurs</span><span class="v" id="tFourn">—</span><span class="s" id="sFourn">enregistrés</span></div>
-            <div class="tuile cy" title="Domaines visibles chez les fournisseurs actifs, lus en direct chez eux (/domains). Un fournisseur en erreur n’est pas compté."><span class="l">Domaines</span><span class="v" id="tDom">—</span><span class="s" id="sDom">chez les fournisseurs actifs</span></div>
-            <div class="tuile cy" title="Nombre d’enregistrements du domaine ouvert dans l’onglet Enregistrements. L’API ne fournit pas de total tous domaines : la tuile reste à « — » tant qu’aucun domaine n’est ouvert."><span class="l">Enregistrements</span><span class="v" id="tEnr">—</span><span class="s" id="sEnr">ouvrir un domaine</span></div>
-            <div class="tuile ok" id="cEtat" title="OK si au moins un fournisseur est actif ; « Aucun actif » si tous sont désactivés."><span class="l">État</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat">fournisseurs actifs</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:tuiles.aria">
+            <div class="tuile cy" title="Fournisseurs DNS enregistrés (source : /summary)." data-i18n-attr="title:tuile.fourn.t"><span class="l" data-i18n="tuile.fourn">Fournisseurs</span><span class="v" id="tFourn">—</span><span class="s" id="sFourn" data-i18n="tuile.fourn.s">enregistrés</span></div>
+            <div class="tuile cy" title="Domaines visibles chez les fournisseurs actifs, lus en direct chez eux (/domains). Un fournisseur en erreur n’est pas compté." data-i18n-attr="title:tuile.dom.t"><span class="l" data-i18n="tuile.dom">Domaines</span><span class="v" id="tDom">—</span><span class="s" id="sDom" data-i18n="tuile.dom.s">chez les fournisseurs actifs</span></div>
+            <div class="tuile cy" title="Nombre d’enregistrements du domaine ouvert dans l’onglet Enregistrements. L’API ne fournit pas de total tous domaines : la tuile reste à « — » tant qu’aucun domaine n’est ouvert." data-i18n-attr="title:tuile.enr.t"><span class="l" data-i18n="tuile.enr">Enregistrements</span><span class="v" id="tEnr">—</span><span class="s" id="sEnr" data-i18n="tuile.enr.s">ouvrir un domaine</span></div>
+            <div class="tuile ok" id="cEtat" title="OK si au moins un fournisseur est actif ; « Aucun actif » si tous sont désactivés." data-i18n-attr="title:tuile.etat.t"><span class="l" data-i18n="tuile.etat">État</span><span class="v" id="tEtat">—</span><span class="s" id="sEtat" data-i18n="tuile.etat.s">fournisseurs actifs</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections des fournisseurs DNS">
-            <button type="button" role="tab" id="o-fournisseurs" data-t="fournisseurs" aria-selected="true" aria-controls="t-fournisseurs">Fournisseurs</button>
-            <button type="button" role="tab" id="o-couverture" data-t="couverture" aria-selected="false" aria-controls="t-couverture">Vhosts et domaines</button>
-            <button type="button" role="tab" id="o-domaines" data-t="domaines" aria-selected="false" aria-controls="t-domaines">Domaines</button>
-            <button type="button" role="tab" id="o-enregistrements" data-t="enregistrements" aria-selected="false" aria-controls="t-enregistrements">Enregistrements</button>
+        <div class="onglets" role="tablist" aria-label="Sections des fournisseurs DNS" data-i18n-attr="aria-label:onglets.aria">
+            <button type="button" role="tab" id="o-fournisseurs" data-t="fournisseurs" aria-selected="true" aria-controls="t-fournisseurs" data-i18n="onglet.fournisseurs">Fournisseurs</button>
+            <button type="button" role="tab" id="o-couverture" data-t="couverture" aria-selected="false" aria-controls="t-couverture" data-i18n="onglet.couverture">Vhosts et domaines</button>
+            <button type="button" role="tab" id="o-domaines" data-t="domaines" aria-selected="false" aria-controls="t-domaines" data-i18n="onglet.domaines">Domaines</button>
+            <button type="button" role="tab" id="o-enregistrements" data-t="enregistrements" aria-selected="false" aria-controls="t-enregistrements" data-i18n="onglet.enregistrements">Enregistrements</button>
             <button type="button" role="tab" id="o-acme" data-t="acme" aria-selected="false" aria-controls="t-acme">ACME</button>
-            <button type="button" role="tab" id="o-ddns" data-t="ddns" aria-selected="false" aria-controls="t-ddns">DNS dynamique</button>
-            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages">Réglages</button>
+            <button type="button" role="tab" id="o-ddns" data-t="ddns" aria-selected="false" aria-controls="t-ddns" data-i18n="onglet.ddns">DNS dynamique</button>
+            <button type="button" role="tab" id="o-reglages" data-t="reglages" aria-selected="false" aria-controls="t-reglages" data-i18n="onglet.reglages">Réglages</button>
         </div>
 
         <section id="t-fournisseurs" role="tabpanel" aria-labelledby="o-fournisseurs">
-            <div class="pan"><h3>Fournisseurs <i id="nFourn"></i><button class="btn prim sm" id="addFourn" type="button">+ Ajouter un fournisseur</button></h3>
+            <div class="pan"><h3><span data-i18n="pan.fournisseurs">Fournisseurs</span> <i id="nFourn"></i><button class="btn prim sm" id="addFourn" type="button" data-i18n="btn.ajouter_fourn">+ Ajouter un fournisseur</button></h3>
                 <div id="rFourn" class="retour" hidden></div>
                 <form class="saisie" id="fFourn" hidden autocomplete="off">
-                    <label>Nom<input name="name" placeholder="Mon Cloudflare" autocomplete="off" required></label>
-                    <label>Type<select name="ptype" id="ptype"><option value="gandi">Gandi LiveDNS</option><option value="cloudflare">Cloudflare</option><option value="ovh">OVH</option><option value="route53">AWS Route 53</option></select></label>
+                    <label><span data-i18n="lab.nom">Nom</span><input name="name" placeholder="Mon Cloudflare" data-i18n-attr="placeholder:ph.nom_fourn" autocomplete="off" required></label>
+                    <label><span data-i18n="lab.type">Type</span><select name="ptype" id="ptype"><option value="gandi">Gandi LiveDNS</option><option value="cloudflare">Cloudflare</option><option value="ovh">OVH</option><option value="route53">AWS Route 53</option></select></label>
                     <div id="champsCred" style="display:contents"></div>
-                    <p class="note large">Les identifiants partent dans la requête puis les champs sont vidés : la page ne les affiche ni ne les conserve jamais. Côté serveur ils sont stockés dans /var/lib/secubox/dns-provider/providers.json (lisible par le seul service, 0600 ; conservé par apt upgrade, perdu par apt purge) et l’API ne les renvoie que masqués.</p>
-                    <div class="bout"><button class="btn prim" type="submit">Ajouter</button><button class="btn" type="button" data-ferme="fFourn">Annuler</button></div>
+                    <p class="note large" data-i18n="note.identifiants">Les identifiants partent dans la requête puis les champs sont vidés : la page ne les affiche ni ne les conserve jamais. Côté serveur ils sont stockés dans /var/lib/secubox/dns-provider/providers.json (lisible par le seul service, 0600 ; conservé par apt upgrade, perdu par apt purge) et l’API ne les renvoie que masqués.</p>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="btn.ajouter">Ajouter</button><button class="btn" type="button" data-ferme="fFourn" data-i18n="btn.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Type</th><th>Identifiant</th><th>État</th><th>Ajouté le</th><th>Actions</th></tr></thead><tbody id="bFourn"></tbody></table></div>
-                <p class="note">Les identifiants enregistrés ne sont jamais affichés, même tronqués.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.type">Type</th><th data-i18n="col.id">Identifiant</th><th data-i18n="col.etat">État</th><th data-i18n="col.ajoute">Ajouté le</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bFourn"></tbody></table></div>
+                <p class="note" data-i18n="note.jamais">Les identifiants enregistrés ne sont jamais affichés, même tronqués.</p></div>
         </section>
 
         <section id="t-couverture" role="tabpanel" aria-labelledby="o-couverture" hidden>
-            <div class="pan"><h3>Vhosts et domaines <i id="nCouv"></i><button class="btn sm" id="majCouv" type="button">Relire les serveurs de noms</button></h3>
+            <div class="pan"><h3><span data-i18n="onglet.couverture">Vhosts et domaines</span> <i id="nCouv"></i><button class="btn sm" id="majCouv" type="button" data-i18n="btn.relire_ns">Relire les serveurs de noms</button></h3>
                 <div id="alertesCouv"></div>
                 <div id="resumeCouv" class="btns"></div>
-                <div class="tab"><table><thead><tr><th>Domaine</th><th>Vhosts</th><th>Statut</th><th>Fournisseur / serveurs de noms</th><th>Actions</th></tr></thead><tbody id="bCouv"></tbody></table></div>
-                <p class="note"><b>Géré</b> : une zone d’un fournisseur configuré couvre le domaine (enregistrements modifiables ici). <b>Gérable</b> : les serveurs de noms publics sont chez Gandi, OVH, Cloudflare ou Route 53, mais aucun fournisseur configuré n’a cette zone : ajouter (ou compléter) le fournisseur. <b>Externe</b> : zone hébergée ailleurs ou introuvable. Les vhosts viennent de haproxy.toml (actifs, jokers exclus).</p></div>
-            <div class="pan"><h3>Zones des fournisseurs sans vhost <i id="nZsv"></i></h3>
-                <div class="tab"><table><thead><tr><th>Zone</th><th>Fournisseur</th><th>Type</th></tr></thead><tbody id="bZsv"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.domaine">Domaine</th><th data-i18n="col.vhosts">Vhosts</th><th data-i18n="col.statut">Statut</th><th data-i18n="col.fourn_ns">Fournisseur / serveurs de noms</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bCouv"></tbody></table></div>
+                <p class="note"><b data-i18n="statut.gere">Géré</b> <span data-i18n="note.gere">: une zone d’un fournisseur configuré couvre le domaine (enregistrements modifiables ici).</span> <b data-i18n="statut.gerable">Gérable</b> <span data-i18n="note.gerable">: les serveurs de noms publics sont chez Gandi, OVH, Cloudflare ou Route 53, mais aucun fournisseur configuré n’a cette zone : ajouter (ou compléter) le fournisseur.</span> <b data-i18n="statut.externe">Externe</b> <span data-i18n="note.externe">: zone hébergée ailleurs ou introuvable. Les vhosts viennent de haproxy.toml (actifs, jokers exclus).</span></p></div>
+            <div class="pan"><h3><span data-i18n="pan.zsv">Zones des fournisseurs sans vhost</span> <i id="nZsv"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.zone">Zone</th><th data-i18n="col.fournisseur">Fournisseur</th><th data-i18n="col.type">Type</th></tr></thead><tbody id="bZsv"></tbody></table></div></div>
         </section>
 
         <section id="t-domaines" role="tabpanel" aria-labelledby="o-domaines" hidden>
-            <div class="pan"><h3>Domaines gérés <i id="nDom"></i></h3>
+            <div class="pan"><h3><span data-i18n="pan.domaines">Domaines gérés</span> <i id="nDom"></i></h3>
                 <div id="alertesDom"></div>
-                <div class="tab"><table><thead><tr><th>Domaine</th><th>Fournisseur</th><th>Type</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="bDom"></tbody></table></div>
-                <p class="note">Liste lue en direct chez chaque fournisseur actif. Le statut est celui renvoyé par le fournisseur ; « — » s’il n’en donne pas.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.domaine">Domaine</th><th data-i18n="col.fournisseur">Fournisseur</th><th data-i18n="col.type">Type</th><th data-i18n="col.statut">Statut</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bDom"></tbody></table></div>
+                <p class="note" data-i18n="note.domaines">Liste lue en direct chez chaque fournisseur actif. Le statut est celui renvoyé par le fournisseur ; « — » s’il n’en donne pas.</p></div>
         </section>
 
         <section id="t-enregistrements" role="tabpanel" aria-labelledby="o-enregistrements" hidden>
             <div class="grille etroit">
-                <div class="pan"><h3>Choisir un domaine</h3><ul class="liste" id="lDom"></ul></div>
-                <div class="pan"><h3>Enregistrements <i id="nEnr"></i><button class="btn prim sm" id="addEnr" type="button" hidden>+ Ajouter</button></h3>
+                <div class="pan"><h3 data-i18n="pan.choisir">Choisir un domaine</h3><ul class="liste" id="lDom"></ul></div>
+                <div class="pan"><h3><span data-i18n="onglet.enregistrements">Enregistrements</span> <i id="nEnr"></i><button class="btn prim sm" id="addEnr" type="button" hidden data-i18n="btn.plus_ajouter">+ Ajouter</button></h3>
                     <div id="rEnr" class="retour" hidden></div>
                     <form class="saisie" id="fEnr" hidden autocomplete="off">
-                        <label>Type<select name="type"><option value="A">A — adresse IPv4</option><option value="AAAA">AAAA — adresse IPv6</option><option value="CNAME">CNAME — nom canonique</option><option value="MX">MX — serveur de messagerie</option><option value="TXT">TXT — texte</option><option value="NS">NS — serveur de noms</option><option value="SRV">SRV — service</option><option value="CAA">CAA — autorité de certification</option></select></label>
-                        <label>Nom<input name="name" placeholder="@ ou www"></label>
-                        <label>Valeur<input name="value" placeholder="192.0.2.10" required></label>
-                        <label>TTL (secondes)<input name="ttl" type="number" min="60" max="86400" value="300"></label>
-                        <label>Priorité (MX, SRV)<input name="priority" type="number" placeholder="10"></label>
-                        <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fEnr">Annuler</button></div>
+                        <label><span data-i18n="lab.type">Type</span><select name="type"><option value="A" data-i18n="rtype.A">A — adresse IPv4</option><option value="AAAA" data-i18n="rtype.AAAA">AAAA — adresse IPv6</option><option value="CNAME" data-i18n="rtype.CNAME">CNAME — nom canonique</option><option value="MX" data-i18n="rtype.MX">MX — serveur de messagerie</option><option value="TXT" data-i18n="rtype.TXT">TXT — texte</option><option value="NS" data-i18n="rtype.NS">NS — serveur de noms</option><option value="SRV" data-i18n="rtype.SRV">SRV — service</option><option value="CAA" data-i18n="rtype.CAA">CAA — autorité de certification</option></select></label>
+                        <label><span data-i18n="lab.nom">Nom</span><input name="name" placeholder="@ ou www" data-i18n-attr="placeholder:ph.sous"></label>
+                        <label><span data-i18n="lab.valeur">Valeur</span><input name="value" placeholder="192.0.2.10" required></label>
+                        <label><span data-i18n="lab.ttl">TTL (secondes)</span><input name="ttl" type="number" min="60" max="86400" value="300"></label>
+                        <label><span data-i18n="lab.prio">Priorité (MX, SRV)</span><input name="priority" type="number" placeholder="10"></label>
+                        <div class="bout"><button class="btn prim" type="submit" data-i18n="btn.creer">Créer</button><button class="btn" type="button" data-ferme="fEnr" data-i18n="btn.annuler">Annuler</button></div>
                     </form>
-                    <input class="recherche" id="rechEnr" type="search" placeholder="Filtrer (type, nom, valeur)" aria-label="Filtrer les enregistrements" hidden>
-                    <div class="tab"><table><thead><tr><th>Type</th><th>Nom</th><th>Valeur</th><th>TTL</th><th>Actions</th></tr></thead><tbody id="bEnr"></tbody></table></div></div>
+                    <input class="recherche" id="rechEnr" type="search" placeholder="Filtrer (type, nom, valeur)" aria-label="Filtrer les enregistrements" data-i18n-attr="placeholder:ph.filtre;aria-label:ph.filtre.aria" hidden>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.type">Type</th><th data-i18n="col.nom">Nom</th><th data-i18n="col.valeur">Valeur</th><th data-i18n="col.ttl">TTL</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bEnr"></tbody></table></div></div>
             </div>
         </section>
 
         <section id="t-acme" role="tabpanel" aria-labelledby="o-acme" hidden>
             <div class="grille">
-                <div class="pan"><h3>Défi ACME DNS-01</h3>
+                <div class="pan"><h3 data-i18n="pan.acme">Défi ACME DNS-01</h3>
                     <div id="rAcme" class="retour" hidden></div>
                     <form class="saisie" id="fAcme" autocomplete="off">
-                        <label>Domaine<input name="domain" placeholder="example.com" required></label>
-                        <label>Fournisseur<select name="provider" id="selAcme"></select></label>
-                        <label>Jeton (token)<input name="token" placeholder="Jeton du défi ACME" required></label>
-                        <label>Autorisation de clé<input name="keyauth" placeholder="Valeur d’autorisation de clé" required></label>
-                        <div class="bout"><button class="btn ok" type="submit">Créer le défi</button><span id="cAcme"></span></div>
+                        <label><span data-i18n="lab.domaine">Domaine</span><input name="domain" placeholder="example.com" required></label>
+                        <label><span data-i18n="lab.fournisseur">Fournisseur</span><select name="provider" id="selAcme"></select></label>
+                        <label><span data-i18n="lab.jeton">Jeton (token)</span><input name="token" placeholder="Jeton du défi ACME" data-i18n-attr="placeholder:ph.jeton" required></label>
+                        <label><span data-i18n="lab.keyauth">Autorisation de clé</span><input name="keyauth" placeholder="Valeur d’autorisation de clé" data-i18n-attr="placeholder:ph.keyauth" required></label>
+                        <div class="bout"><button class="btn ok" type="submit" data-i18n="btn.creer_defi">Créer le défi</button><span id="cAcme"></span></div>
                     </form>
-                    <p class="note">Crée l’enregistrement TXT _acme-challenge pour la validation d’un certificat. La suppression demande le domaine et le jeton.</p></div>
-                <div class="pan"><h3>Activité ACME récente <i>journal d’audit</i></h3>
-                    <div class="tab"><table><thead><tr><th>Date</th><th>Action</th><th>Domaine</th></tr></thead><tbody id="bAcmeJ"></tbody></table></div>
-                    <p class="note">L’API ne liste pas les défis actifs : seules les créations et suppressions des 50 dernières entrées du journal sont montrées.</p></div>
+                    <p class="note" data-i18n="note.acme">Crée l’enregistrement TXT _acme-challenge pour la validation d’un certificat. La suppression demande le domaine et le jeton.</p></div>
+                <div class="pan"><h3><span data-i18n="pan.acme_j">Activité ACME récente</span> <i data-i18n="journal_audit">journal d’audit</i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.date">Date</th><th data-i18n="col.action">Action</th><th data-i18n="col.domaine">Domaine</th></tr></thead><tbody id="bAcmeJ"></tbody></table></div>
+                    <p class="note" data-i18n="note.acme_j">L’API ne liste pas les défis actifs : seules les créations et suppressions des 50 dernières entrées du journal sont montrées.</p></div>
             </div>
         </section>
 
         <section id="t-ddns" role="tabpanel" aria-labelledby="o-ddns" hidden>
             <div class="grille">
-                <div class="pan"><h3>Mise à jour DNS dynamique</h3>
+                <div class="pan"><h3 data-i18n="pan.ddns">Mise à jour DNS dynamique</h3>
                     <div id="rDdns" class="retour" hidden></div>
                     <form class="saisie" id="fDdns" autocomplete="off">
-                        <label>Domaine<input name="domain" placeholder="example.com" required></label>
-                        <label>Sous-domaine<input name="subdomain" value="@" placeholder="@ ou www"></label>
-                        <label>Fournisseur<select name="provider" id="selDdns"></select></label>
-                        <label>IPv4 manuelle (facultative)<input name="ip" placeholder="Détection automatique"></label>
-                        <div class="bout"><button class="btn prim" type="submit">Mettre à jour l’IP</button></div>
+                        <label><span data-i18n="lab.domaine">Domaine</span><input name="domain" placeholder="example.com" required></label>
+                        <label><span data-i18n="lab.sous">Sous-domaine</span><input name="subdomain" value="@" placeholder="@ ou www" data-i18n-attr="placeholder:ph.sous"></label>
+                        <label><span data-i18n="lab.fournisseur">Fournisseur</span><select name="provider" id="selDdns"></select></label>
+                        <label><span data-i18n="lab.ip">IPv4 manuelle (facultative)</span><input name="ip" placeholder="Détection automatique" data-i18n-attr="placeholder:ph.ip"></label>
+                        <div class="bout"><button class="btn prim" type="submit" data-i18n="btn.maj_ip">Mettre à jour l’IP</button></div>
                     </form>
-                    <p class="note">Met à jour (ou crée) l’enregistrement A. Sans adresse saisie, le serveur détecte l’IP publique en interrogeant un service externe (api.ipify.org).</p></div>
-                <div class="pan"><h3>Mises à jour récentes <i>journal d’audit</i></h3>
-                    <div class="tab"><table><thead><tr><th>Date</th><th>Nom</th><th>IP</th><th>Résultat</th></tr></thead><tbody id="bDdnsJ"></tbody></table></div>
-                    <p class="note">Extrait des 50 dernières entrées du journal.</p></div>
+                    <p class="note" data-i18n="note.ddns">Met à jour (ou crée) l’enregistrement A. Sans adresse saisie, le serveur détecte l’IP publique en interrogeant un service externe (api.ipify.org).</p></div>
+                <div class="pan"><h3><span data-i18n="pan.ddns_j">Mises à jour récentes</span> <i data-i18n="journal_audit">journal d’audit</i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.date">Date</th><th data-i18n="col.nom">Nom</th><th data-i18n="col.ip">IP</th><th data-i18n="col.resultat">Résultat</th></tr></thead><tbody id="bDdnsJ"></tbody></table></div>
+                    <p class="note" data-i18n="note.ddns_j">Extrait des 50 dernières entrées du journal.</p></div>
             </div>
         </section>
 
         <section id="t-reglages" role="tabpanel" aria-labelledby="o-reglages" hidden>
             <div class="grille">
-                <div class="pan"><h3>Configuration</h3>
+                <div class="pan"><h3 data-i18n="pan.config">Configuration</h3>
                     <div id="rConf" class="retour" hidden></div>
                     <form class="saisie" id="fConf" autocomplete="off">
-                        <label>TTL par défaut (s)<input name="default_ttl" type="number" min="0" placeholder="—"></label>
-                        <label>TTL des défis ACME (s)<input name="acme_ttl" type="number" min="0" placeholder="—"></label>
-                        <label>Intervalle de contrôle DDNS (s)<input name="ddns_check_interval" type="number" min="0" placeholder="—"></label>
-                        <label>Conservation du journal (jours)<input name="audit_retention_days" type="number" min="0" placeholder="—"></label>
-                        <div class="bout"><button class="btn prim" type="submit">Enregistrer</button></div>
+                        <label><span data-i18n="lab.default_ttl">TTL par défaut (s)</span><input name="default_ttl" type="number" min="0" placeholder="—"></label>
+                        <label><span data-i18n="lab.acme_ttl">TTL des défis ACME (s)</span><input name="acme_ttl" type="number" min="0" placeholder="—"></label>
+                        <label><span data-i18n="lab.ddns_interval">Intervalle de contrôle DDNS (s)</span><input name="ddns_check_interval" type="number" min="0" placeholder="—"></label>
+                        <label><span data-i18n="lab.retention">Conservation du journal (jours)</span><input name="audit_retention_days" type="number" min="0" placeholder="—"></label>
+                        <div class="bout"><button class="btn prim" type="submit" data-i18n="btn.enregistrer">Enregistrer</button></div>
                     </form></div>
-                <div class="pan"><h3>Journal d’audit <i id="nLog"></i></h3>
-                    <div class="tab" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>Date</th><th>Action</th><th>Utilisateur</th><th>Détails</th></tr></thead><tbody id="bLog"></tbody></table></div>
-                    <p class="note">Les 50 dernières entrées, la plus récente d’abord.</p></div>
+                <div class="pan"><h3><span data-i18n="pan.journal">Journal d’audit</span> <i id="nLog"></i></h3>
+                    <div class="tab" style="max-height:420px;overflow-y:auto"><table><thead><tr><th data-i18n="col.date">Date</th><th data-i18n="col.action">Action</th><th data-i18n="col.utilisateur">Utilisateur</th><th data-i18n="col.details">Détails</th></tr></thead><tbody id="bLog"></tbody></table></div>
+                    <p class="note" data-i18n="note.journal">Les 50 dernières entrées, la plus récente d’abord.</p></div>
             </div>
         </section>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/dns-provider';
@@ -243,11 +246,11 @@
         let SALI = false;         // saisie en cours : pas d'actualisation automatique
 
         const CRED = {
-            gandi: [{ n: 'api_key', l: 'Clé d’API', t: 'password' }],
-            cloudflare: [{ n: 'api_token', l: 'Jeton d’API', t: 'password' }],
+            gandi: [{ n: 'api_key', l: T("cred.api_key", "Clé d’API"), t: 'password' }],
+            cloudflare: [{ n: 'api_token', l: T("cred.api_token", "Jeton d’API"), t: 'password' }],
             ovh: [{ n: 'application_key', l: 'Application Key', t: 'text' }, { n: 'application_secret', l: 'Application Secret', t: 'password' },
                   { n: 'consumer_key', l: 'Consumer Key', t: 'password' }, { n: 'endpoint', l: 'Endpoint', t: 'text', d: 'ovh-eu' }],
-            route53: [{ n: 'access_key_id', l: 'Access Key ID', t: 'text' }, { n: 'secret_access_key', l: 'Secret Access Key', t: 'password' }, { n: 'region', l: 'Région', t: 'text', d: 'us-east-1' }]
+            route53: [{ n: 'access_key_id', l: 'Access Key ID', t: 'text' }, { n: 'secret_access_key', l: 'Secret Access Key', t: 'password' }, { n: 'region', l: T("cred.region", "Région"), t: 'text', d: 'us-east-1' }]
         };
         const TYPES = { gandi: 'GANDI', cloudflare: 'CLOUDFLARE', ovh: 'OVH', route53: 'ROUTE 53' };
 
@@ -271,24 +274,24 @@
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("msg.demo", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (d) return court(typeof d === 'string' ? d : JSON.stringify(d), 300);
-            if (res.statut === 401 || res.statut === 403) return 'session requise';
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            if (res.statut === 401 || res.statut === 403) return T("session_requise", "session requise");
+            return res.statut ? 'HTTP ' + res.statut : T("msg.injoignable", "Serveur injoignable");
         }
         function quand(iso) {
             if (!iso) return '—';
             const d = new Date(iso);
-            return isNaN(d) ? '—' : d.toLocaleString('fr-FR');
+            return isNaN(d) ? '—' : d.toLocaleString(LOCALE());
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
         function confirmation(cell, genre, cle, libelle, fn) {
             if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === cle) {
-                cell.appendChild(el('span', 'note', libelle + ' ?'));
-                cell.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
-                cell.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                cell.appendChild(el('span', 'note', T("confirm.q", "{l} ?", { l: libelle })));
+                cell.appendChild(btn(T("btn.confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
+                cell.appendChild(btn(T("btn.annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             } else {
                 cell.appendChild(btn(libelle, 'danger', () => { CONFIRM = { genre, cle }; rendre(); }));
             }
@@ -342,7 +345,7 @@
             const l = val(4); LOGS = l && Array.isArray(l.logs) ? l.logs : [];
             COUV = val(5);
             $('erreur').hidden = !(TOUS_KO && SESSION_OK);
-            if (TOUS_KO && SESSION_OK) $('erreur').textContent = 'Impossible de lire le service des fournisseurs DNS (arrêté ou injoignable).';
+            if (TOUS_KO && SESSION_OK) $('erreur').textContent = T("msg.service_ko", "Impossible de lire le service des fournisseurs DNS (arrêté ou injoignable).");
             if (SEL) await chargerRecords(false);
             rendre(); remplirConfig();
         }
@@ -359,7 +362,7 @@
                 const d = await lire('/domain/' + encodeURIComponent(SEL.name) + '/records?provider_id=' + encodeURIComponent(SEL.pid));
                 RECS = Array.isArray(d.records) ? d.records : [];
             } catch (e) {
-                RECS = null; RECS_ERR = estAuth(e) ? 'session requise' : (e.statut === 404 ? 'Domaine introuvable chez ce fournisseur.' : 'Lecture impossible (' + (e.statut ? 'HTTP ' + e.statut : 'injoignable') + ').');
+                RECS = null; RECS_ERR = estAuth(e) ? T("session_requise", "session requise") : (e.statut === 404 ? T("msg.dom_introuvable", "Domaine introuvable chez ce fournisseur.") : T("msg.lecture_ko", "Lecture impossible ({e}).", { e: e.statut ? 'HTTP ' + e.statut : T("injoignable", "injoignable") }));
                 if (estAuth(e)) SESSION_OK = false;
             }
             if (rend !== false) rendre();
@@ -371,22 +374,22 @@
             const etat = $('etat');
             const tot = SUMMARY && SUMMARY.providers ? SUMMARY.providers.total : (SESSION_OK && FOURN.length ? FOURN.length : null);
             const act = SUMMARY && SUMMARY.providers ? SUMMARY.providers.active : null;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (TOUS_KO) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (act === null) { etat.className = 'actif neutre'; etat.textContent = 'ÉTAT INCONNU'; }
-            else if (act > 0) { etat.className = 'actif'; etat.textContent = 'FOURNISSEUR ACTIF'; }
-            else { etat.className = 'actif att'; etat.textContent = 'AUCUN FOURNISSEUR ACTIF'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (TOUS_KO) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (act === null) { etat.className = 'actif neutre'; etat.textContent = T("etat.inconnu", "ÉTAT INCONNU"); }
+            else if (act > 0) { etat.className = 'actif'; etat.textContent = T("etat.actif", "FOURNISSEUR ACTIF"); }
+            else { etat.className = 'actif att'; etat.textContent = T("etat.aucun", "AUCUN FOURNISSEUR ACTIF"); }
             const ok = SESSION_OK && !TOUS_KO;
             $('tFourn').textContent = ok && tot !== null && tot !== undefined ? tot : '—';
-            $('sFourn').textContent = ok && act !== null && act !== undefined ? act + ' actif' + (act > 1 ? 's' : '') : 'enregistrés';
+            $('sFourn').textContent = ok && act !== null && act !== undefined ? (act > 1 ? T("n_actifs", "{n} actifs", { n: act }) : T("n_actif", "{n} actif", { n: act })) : T("tuile.fourn.s", "enregistrés");
             $('tDom').textContent = ok && DOMAINES ? DOMAINES.length : '—';
-            $('sDom').textContent = ok && DOM_ERR.length ? DOM_ERR.length + ' fournisseur(s) en erreur' : 'chez les fournisseurs actifs';
+            $('sDom').textContent = ok && DOM_ERR.length ? T("n_fourn_erreur", "{n} fournisseur(s) en erreur", { n: DOM_ERR.length }) : T("tuile.dom.s", "chez les fournisseurs actifs");
             $('tEnr').textContent = ok && SEL && RECS ? RECS.length : '—';
-            $('sEnr').textContent = SEL ? SEL.name : 'ouvrir un domaine';
-            $('tEtat').textContent = ok && act !== null && act !== undefined ? (act > 0 ? 'OK' : 'Aucun actif') : '—';
+            $('sEnr').textContent = SEL ? SEL.name : T("tuile.enr.s", "ouvrir un domaine");
+            $('tEtat').textContent = ok && act !== null && act !== undefined ? (act > 0 ? 'OK' : T("tuile.aucun_actif", "Aucun actif")) : '—';
             $('cEtat').className = 'tuile ' + (ok && act > 0 ? 'ok' : (ok && act === 0 ? 'att' : 'cy'));
             rendreFournisseurs(); rendreCouverture(); rendreDomaines(); rendreRecords(); remplirSelects(); rendreAcme(); rendreJournaux();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -394,24 +397,25 @@
 
         function rendreFournisseurs() {
             const tb = $('bFourn'); tb.replaceChildren();
-            $('nFourn').textContent = FOURN.length ? FOURN.length + ' fournisseur' + (FOURN.length > 1 ? 's' : '') : '';
-            if (!FOURN.length) { ligneVide(tb, 6, SESSION_OK && !TOUS_KO ? 'Aucun fournisseur configuré. Ajoutez-en un pour commencer.' : '—'); return; }
+            $('nFourn').textContent = FOURN.length ? (FOURN.length > 1 ? T("n_fourns", "{n} fournisseurs", { n: FOURN.length }) : T("n_fourn", "{n} fournisseur", { n: FOURN.length })) : '';
+            if (!FOURN.length) { ligneVide(tb, 6, SESSION_OK && !TOUS_KO ? T("vide.fourn", "Aucun fournisseur configuré. Ajoutez-en un pour commencer.") : '—'); return; }
             FOURN.forEach(p => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', tiret(p.name)));
                 const t = el('td'); t.appendChild(pastille('vio', tiret(TYPES[p.provider] || String(p.provider).toUpperCase()))); tr.appendChild(t);
                 tr.appendChild(el('td', 'mono', tiret(p.id)));
-                const e = el('td'); e.appendChild(p.enabled ? pastille('ok', 'ACTIF') : pastille('', 'DÉSACTIVÉ')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(p.enabled ? pastille('ok', T("pill.actif", "ACTIF")) : pastille('', T("pill.desactive", "DÉSACTIVÉ"))); tr.appendChild(e);
                 tr.appendChild(el('td', '', quand(p.created_at)));
                 const act = el('td', 'act');
-                act.appendChild(btn(p.enabled ? 'Désactiver' : 'Activer', p.enabled ? '' : 'ok', () => basculer(p)));
-                confirmation(act, 'fournisseur', p.id, 'Supprimer', () => supprimerFourn(p));
+                act.appendChild(btn(p.enabled ? T("btn.desactiver", "Désactiver") : T("btn.activer", "Activer"), p.enabled ? '' : 'ok', () => basculer(p)));
+                confirmation(act, 'fournisseur', p.id, T("btn.supprimer", "Supprimer"), () => supprimerFourn(p));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
 
         // Vhosts et domaines (#3070) : qui est géré, gérable ou externe, et où ajouter le fournisseur qui manque.
         const STATUT_COUV = { gere: ['ok', 'Géré'], gerable: ['att', 'Gérable'], externe: ['', 'Externe'] };
+        const statutCouv = s => { const x = STATUT_COUV[s]; return x ? [x[0], T("statut." + s, x[1])] : null; };
         function ajouterFournisseur(type) {
             onglet('fournisseurs');
             const f = $('fFourn'); f.hidden = false; $('ptype').value = type; champsCred(); SALI = true; annoncer();
@@ -423,34 +427,34 @@
             const rs = $('resumeCouv'); rs.replaceChildren();
             if (!COUV || !Array.isArray(COUV.domaines)) {
                 $('nCouv').textContent = ''; $('nZsv').textContent = '';
-                ligneVide(tb, 5, SESSION_OK && !TOUS_KO ? 'Relevé indisponible.' : '—'); ligneVide(zb, 3, '—'); return;
+                ligneVide(tb, 5, SESSION_OK && !TOUS_KO ? T("vide.releve", "Relevé indisponible.") : '—'); ligneVide(zb, 3, '—'); return;
             }
             const r = COUV.resume || {};
-            $('nCouv').textContent = (r.vhosts || 0) + ' vhosts · ' + (r.domaines || 0) + ' domaines';
-            rs.appendChild(pastille('ok', (r.geres || 0) + ' géré(s)'));
-            rs.appendChild(pastille('att', (r.gerables || 0) + ' gérable(s)'));
-            rs.appendChild(pastille('', (r.externes || 0) + ' externe(s)'));
+            $('nCouv').textContent = T("couv.n", "{v} vhosts · {d} domaines", { v: r.vhosts || 0, d: r.domaines || 0 });
+            rs.appendChild(pastille('ok', T("couv.geres", "{n} géré(s)", { n: r.geres || 0 })));
+            rs.appendChild(pastille('att', T("couv.gerables", "{n} gérable(s)", { n: r.gerables || 0 })));
+            rs.appendChild(pastille('', T("couv.externes", "{n} externe(s)", { n: r.externes || 0 })));
             (COUV.fournisseurs || []).filter(f => f.erreur).forEach(f => al.appendChild(el('p', 'alerte', '⚠ ' + tiret(f.name) + ' (' + tiret(f.type) + ') : ' + court(f.erreur, 200))));
             const manque = (COUV.domaines || []).filter(d => d.fournisseur_a_ajouter === 'ovh').length;
-            if (manque && !COUV.ovh_configure) al.appendChild(el('p', 'alerte', '⚠ OVH n’est pas configuré : ' + manque + ' domaine(s) y sont hébergés. Ajoutez un fournisseur OVH (Application Key, Secret, Consumer Key).'));
+            if (manque && !COUV.ovh_configure) al.appendChild(el('p', 'alerte', '⚠ ' + T("couv.ovh", "OVH n’est pas configuré : {n} domaine(s) y sont hébergés. Ajoutez un fournisseur OVH (Application Key, Secret, Consumer Key).", { n: manque })));
             COUV.domaines.forEach(d => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', d.domaine));
                 tr.appendChild(el('td', '', tiret(d.vhosts)));
-                const [cl, lib] = STATUT_COUV[d.statut] || ['', tiret(d.statut)];
+                const [cl, lib] = statutCouv(d.statut) || ['', tiret(d.statut)];
                 const s = el('td'); s.appendChild(pastille(cl, lib)); tr.appendChild(s);
                 tr.appendChild(el('td', '', d.statut === 'gere' ? tiret(d.fournisseur) + ' (' + tiret(TYPES[d.type_fournisseur] || d.type_fournisseur) + ')'
-                                   : (d.hebergeur_ns ? 'NS chez ' + (TYPES[d.hebergeur_ns] || d.hebergeur_ns) : 'NS inconnus')));
+                                   : (d.hebergeur_ns ? T("couv.ns_chez", "NS chez {h}", { h: TYPES[d.hebergeur_ns] || d.hebergeur_ns }) : T("couv.ns_inconnus", "NS inconnus"))));
                 const a = el('td', 'act');
-                if (d.statut === 'gere') a.appendChild(btn('Voir les enregistrements', '', () => { const x = (DOMAINES || []).find(z => z.name === d.domaine); if (x) ouvrirDomaine(x); else onglet('domaines'); }));
-                else if (d.fournisseur_a_ajouter) a.appendChild(btn('Ajouter ' + (TYPES[d.fournisseur_a_ajouter] || d.fournisseur_a_ajouter), 'ok', () => ajouterFournisseur(d.fournisseur_a_ajouter)));
+                if (d.statut === 'gere') a.appendChild(btn(T("btn.voir_enr", "Voir les enregistrements"), '', () => { const x = (DOMAINES || []).find(z => z.name === d.domaine); if (x) ouvrirDomaine(x); else onglet('domaines'); }));
+                else if (d.fournisseur_a_ajouter) a.appendChild(btn(T("btn.ajouter_x", "Ajouter {x}", { x: TYPES[d.fournisseur_a_ajouter] || d.fournisseur_a_ajouter }), 'ok', () => ajouterFournisseur(d.fournisseur_a_ajouter)));
                 else a.textContent = '—';
                 tr.appendChild(a); tb.appendChild(tr);
             });
-            if (!COUV.domaines.length) ligneVide(tb, 5, 'Aucun vhost actif lu dans haproxy.toml.');
+            if (!COUV.domaines.length) ligneVide(tb, 5, T("vide.vhost", "Aucun vhost actif lu dans haproxy.toml."));
             const zs = COUV.zones_sans_vhost || [];
-            $('nZsv').textContent = zs.length ? zs.length + ' zone' + (zs.length > 1 ? 's' : '') : '';
-            if (!zs.length) ligneVide(zb, 3, 'Toutes les zones des fournisseurs portent au moins un vhost.');
+            $('nZsv').textContent = zs.length ? (zs.length > 1 ? T("n_zones", "{n} zones", { n: zs.length }) : T("n_zone", "{n} zone", { n: zs.length })) : '';
+            if (!zs.length) ligneVide(zb, 3, T("vide.zsv", "Toutes les zones des fournisseurs portent au moins un vhost."));
             zs.forEach(z => { const tr = el('tr'); tr.appendChild(el('td', '', z.zone)); tr.appendChild(el('td', '', tiret(z.fournisseur))); const t = el('td'); t.appendChild(pastille('vio', tiret(TYPES[z.type] || z.type))); tr.appendChild(t); zb.appendChild(tr); });
         }
 
@@ -462,10 +466,10 @@
             const tb = $('bDom'); tb.replaceChildren();
             const al = $('alertesDom'); al.replaceChildren();
             DOM_ERR.forEach(x => al.appendChild(el('p', 'alerte', '⚠ ' + tiret(x.provider_name) + ' (' + tiret(x.provider_type) + ') : ' + court(x.error, 200))));
-            $('nDom').textContent = DOMAINES && DOMAINES.length ? DOMAINES.length + ' domaine' + (DOMAINES.length > 1 ? 's' : '') : '';
+            $('nDom').textContent = DOMAINES && DOMAINES.length ? (DOMAINES.length > 1 ? T("n_domaines", "{n} domaines", { n: DOMAINES.length }) : T("n_domaine", "{n} domaine", { n: DOMAINES.length })) : '';
             const ul = $('lDom'); ul.replaceChildren();
             if (!DOMAINES || !DOMAINES.length) {
-                const msg = !SESSION_OK || TOUS_KO || !DOMAINES ? '—' : 'Aucun domaine visible. Ajoutez un fournisseur actif.';
+                const msg = !SESSION_OK || TOUS_KO || !DOMAINES ? '—' : T("vide.domaines", "Aucun domaine visible. Ajoutez un fournisseur actif.");
                 ligneVide(tb, 5, msg); const li = el('li', 'vide', msg); ul.appendChild(li); return;
             }
             DOMAINES.forEach(d => {
@@ -474,7 +478,7 @@
                 tr.appendChild(el('td', '', tiret(d.provider_name)));
                 const t = el('td'); t.appendChild(pastille('vio', tiret(TYPES[d.provider_type] || d.provider_type))); tr.appendChild(t);
                 const s = el('td'); if (d.status) s.appendChild(pastille(d.status === 'active' ? 'ok' : 'att', String(d.status).toUpperCase())); else s.textContent = '—'; tr.appendChild(s);
-                const a = el('td', 'act'); a.appendChild(btn('Voir les enregistrements', '', () => ouvrirDomaine(d))); tr.appendChild(a);
+                const a = el('td', 'act'); a.appendChild(btn(T("btn.voir_enr", "Voir les enregistrements"), '', () => ouvrirDomaine(d))); tr.appendChild(a);
                 tb.appendChild(tr);
                 const li = el('li'); const b = el('button'); b.type = 'button';
                 b.setAttribute('aria-pressed', String(!!SEL && cleDom({ name: d.name, pid: d.provider_id }) === cleDom(SEL)));
@@ -488,12 +492,12 @@
             const tb = $('bEnr'); tb.replaceChildren();
             $('addEnr').hidden = !SEL; $('rechEnr').hidden = !(SEL && RECS && RECS.length);
             $('nEnr').textContent = SEL ? SEL.name : '';
-            if (!SEL) { ligneVide(tb, 5, 'Choisissez un domaine'); return; }
-            if (!RECS) { ligneVide(tb, 5, RECS_ERR || (SESSION_OK ? 'Chargement…' : '—')); return; }
+            if (!SEL) { ligneVide(tb, 5, T("vide.choisir", "Choisissez un domaine")); return; }
+            if (!RECS) { ligneVide(tb, 5, RECS_ERR || (SESSION_OK ? T("chargement", "Chargement…") : '—')); return; }
             const f = $('rechEnr').value.trim().toLowerCase();
             const lignes = RECS.filter(r => !f || [r.type, r.name, r.value].some(x => String(x == null ? '' : x).toLowerCase().includes(f)));
-            $('nEnr').textContent = SEL.name + ' · ' + lignes.length + (f ? ' / ' + RECS.length : '') + ' enregistrement' + (RECS.length > 1 ? 's' : '');
-            if (!lignes.length) { ligneVide(tb, 5, RECS.length ? 'Aucun enregistrement ne correspond au filtre' : 'Aucun enregistrement'); return; }
+            $('nEnr').textContent = SEL.name + ' · ' + lignes.length + (f ? ' / ' + RECS.length : '') + ' ' + (RECS.length > 1 ? T("enregistrements", "enregistrements") : T("enregistrement", "enregistrement"));
+            if (!lignes.length) { ligneVide(tb, 5, RECS.length ? T("vide.filtre", "Aucun enregistrement ne correspond au filtre") : T("vide.enr", "Aucun enregistrement")); return; }
             lignes.forEach(r => {
                 const tr = el('tr');
                 const t = el('td'); t.appendChild(pastille(COUL_TYPE[r.type] || '', tiret(r.type))); tr.appendChild(t);
@@ -501,7 +505,7 @@
                 const v = el('td', 'mono long', tiret(r.value)); v.title = tiret(r.value); tr.appendChild(v);
                 tr.appendChild(el('td', 'nb', r.ttl ? r.ttl + ' s' : '—'));
                 const a = el('td', 'act');
-                confirmation(a, 'enregistrement', r.id, 'Supprimer', () => supprimerRecord(r));
+                confirmation(a, 'enregistrement', r.id, T("btn.supprimer", "Supprimer"), () => supprimerRecord(r));
                 tr.appendChild(a); tb.appendChild(tr);
             });
         }
@@ -510,29 +514,29 @@
             [$('selAcme'), $('selDdns')].forEach(s => {
                 const avant = s.value; s.replaceChildren();
                 const actifs = FOURN.filter(p => p.enabled);
-                if (!actifs.length) { const o = el('option', '', 'Aucun fournisseur actif'); o.value = ''; s.appendChild(o); return; }
+                if (!actifs.length) { const o = el('option', '', T("aucun_actif", "Aucun fournisseur actif")); o.value = ''; s.appendChild(o); return; }
                 actifs.forEach(p => { const o = el('option', '', p.name + ' (' + (TYPES[p.provider] || p.provider) + ')'); o.value = p.id; s.appendChild(o); });
                 if (actifs.some(p => p.id === avant)) s.value = avant;
             });
         }
         function rendreAcme() {
             const c = $('cAcme'); c.replaceChildren();
-            confirmation(c, 'acme', 'defi', 'Supprimer le défi', supprimerDefi);
+            confirmation(c, 'acme', 'defi', T("btn.supprimer_defi", "Supprimer le défi"), supprimerDefi);
         }
         function rendreJournaux() {
-            const ligne = (tb, cols, vide) => { if (!cols.length) ligneVide(tb, vide, SESSION_OK && !TOUS_KO ? 'Aucune entrée récente' : '—'); };
+            const ligne = (tb, cols, vide) => { if (!cols.length) ligneVide(tb, vide, SESSION_OK && !TOUS_KO ? T("vide.journal", "Aucune entrée récente") : '—'); };
             const det = l => (l && typeof l.details === 'object' && l.details) || {};
             const ac = $('bAcmeJ'); ac.replaceChildren();
             const acl = LOGS.filter(l => String(l.action).startsWith('acme_challenge'));
-            acl.forEach(l => { const tr = el('tr'); tr.appendChild(el('td', '', quand(l.timestamp))); tr.appendChild(el('td', '', l.action === 'acme_challenge_created' ? 'Défi créé' : l.action === 'acme_challenge_deleted' ? 'Défi supprimé' : tiret(l.action))); tr.appendChild(el('td', 'mono', tiret(det(l).domain))); ac.appendChild(tr); });
+            acl.forEach(l => { const tr = el('tr'); tr.appendChild(el('td', '', quand(l.timestamp))); tr.appendChild(el('td', '', l.action === 'acme_challenge_created' ? T("j.defi_cree", "Défi créé") : l.action === 'acme_challenge_deleted' ? T("j.defi_supprime", "Défi supprimé") : tiret(l.action))); tr.appendChild(el('td', 'mono', tiret(det(l).domain))); ac.appendChild(tr); });
             ligne(ac, acl, 3);
             const dd = $('bDdnsJ'); dd.replaceChildren();
             const ddl = LOGS.filter(l => l.action === 'ddns_update');
             ddl.forEach(l => { const d = det(l); const tr = el('tr'); tr.appendChild(el('td', '', quand(l.timestamp)));
-                tr.appendChild(el('td', 'mono', tiret(d.subdomain) + '.' + tiret(d.domain))); tr.appendChild(el('td', 'mono', tiret(d.ip))); tr.appendChild(el('td', '', d.action === 'created' ? 'Créé' : d.action === 'updated' ? 'Mis à jour' : tiret(d.action))); dd.appendChild(tr); });
+                tr.appendChild(el('td', 'mono', tiret(d.subdomain) + '.' + tiret(d.domain))); tr.appendChild(el('td', 'mono', tiret(d.ip))); tr.appendChild(el('td', '', d.action === 'created' ? T("j.cree", "Créé") : d.action === 'updated' ? T("j.maj", "Mis à jour") : tiret(d.action))); dd.appendChild(tr); });
             ligne(dd, ddl, 4);
             const lg = $('bLog'); lg.replaceChildren();
-            $('nLog').textContent = LOGS.length ? LOGS.length + ' entrée' + (LOGS.length > 1 ? 's' : '') : '';
+            $('nLog').textContent = LOGS.length ? (LOGS.length > 1 ? T("n_entrees", "{n} entrées", { n: LOGS.length }) : T("n_entree", "{n} entrée", { n: LOGS.length })) : '';
             LOGS.forEach(l => { const tr = el('tr'); tr.appendChild(el('td', '', quand(l.timestamp))); tr.appendChild(el('td', 'mono', tiret(l.action))); tr.appendChild(el('td', '', tiret(l.user)));
                 const j = JSON.stringify(l.details || {}); const dt = el('td', 'mono long', court(j, 160)); dt.title = j; tr.appendChild(dt); lg.appendChild(tr); });
             ligne(lg, LOGS, 4);
@@ -541,23 +545,23 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function basculer(p) {
             const r = await ecrire('PUT', '/provider/' + encodeURIComponent(p.id), { enabled: !p.enabled });
-            if (r.ok) { retour('rFourn', true, 'Fournisseur ' + p.name + (p.enabled ? ' désactivé.' : ' activé.')); charger(); } else retour('rFourn', false, 'Changement impossible : ' + detail(r));
+            if (r.ok) { retour('rFourn', true, p.enabled ? T("msg.fourn_desactive", "Fournisseur {n} désactivé.", { n: p.name }) : T("msg.fourn_active", "Fournisseur {n} activé.", { n: p.name })); charger(); } else retour('rFourn', false, T("msg.changement_ko", "Changement impossible : {d}", { d: detail(r) }));
         }
         async function supprimerFourn(p) {
             const r = await ecrire('DELETE', '/provider/' + encodeURIComponent(p.id));
-            if (r.ok) { retour('rFourn', true, 'Fournisseur ' + p.name + ' supprimé.'); charger(); } else { retour('rFourn', false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rFourn', true, T("msg.fourn_supprime", "Fournisseur {n} supprimé.", { n: p.name })); charger(); } else { retour('rFourn', false, T("msg.suppression_ko", "Suppression impossible : {d}", { d: detail(r) })); rendre(); }
         }
         async function supprimerRecord(rec) {
             if (!SEL) return;
             const r = await ecrire('DELETE', '/domain/' + encodeURIComponent(SEL.name) + '/record/' + encodeURIComponent(rec.id) + '?provider_id=' + encodeURIComponent(SEL.pid));
-            if (r.ok) { retour('rEnr', true, 'Enregistrement ' + rec.type + ' ' + rec.name + ' supprimé.'); await chargerRecords(); } else { retour('rEnr', false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rEnr', true, T("msg.enr_supprime", "Enregistrement {t} {n} supprimé.", { t: rec.type, n: rec.name })); await chargerRecords(); } else { retour('rEnr', false, T("msg.suppression_ko", "Suppression impossible : {d}", { d: detail(r) })); rendre(); }
         }
         async function supprimerDefi() {
             const f = $('fAcme'); const domain = f.domain.value.trim(), token = f.token.value.trim(), pid = f.provider.value;
-            if (!domain || !token) { retour('rAcme', false, 'Domaine et jeton requis pour supprimer un défi.'); return; }
-            if (!pid) { retour('rAcme', false, 'Aucun fournisseur actif.'); return; }
+            if (!domain || !token) { retour('rAcme', false, T("msg.dom_jeton", "Domaine et jeton requis pour supprimer un défi.")); return; }
+            if (!pid) { retour('rAcme', false, T("msg.aucun_actif", "Aucun fournisseur actif.")); return; }
             const r = await ecrire('DELETE', '/acme/challenge?domain=' + encodeURIComponent(domain) + '&token=' + encodeURIComponent(token) + '&provider_id=' + encodeURIComponent(pid));
-            if (r.ok) { retour('rAcme', true, 'Défi supprimé.'); charger(); } else retour('rAcme', false, 'Échec : ' + detail(r));
+            if (r.ok) { retour('rAcme', true, T("msg.defi_supprime", "Défi supprimé.")); charger(); } else retour('rAcme', false, T("msg.echec", "Échec : {d}", { d: detail(r) }));
         }
 
         function champsCred() {
@@ -572,61 +576,61 @@
         $('fFourn').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const type = $('ptype').value, name = f.name.value.trim();
-            if (!name) { retour('rFourn', false, 'Nom du fournisseur requis.'); return; }
+            if (!name) { retour('rFourn', false, T("msg.nom_requis", "Nom du fournisseur requis.")); return; }
             const credentials = {}, manque = [];
             f.querySelectorAll('[data-cred]').forEach(i => { const v = i.value.trim(); if (!v) manque.push(i.dataset.cred); credentials[i.dataset.cred] = v; });
-            if (manque.length) { retour('rFourn', false, 'Identifiants manquants : ' + manque.join(', ')); return; }
+            if (manque.length) { retour('rFourn', false, T("msg.cred_manquants", "Identifiants manquants : {l}", { l: manque.join(', ') })); return; }
             const r = await ecrire('POST', '/provider', { provider: type, name, credentials, enabled: true });
             viderFormFourn();   // dans tous les cas : aucun identifiant ne reste dans la page
-            if (!r.ok) { retour('rFourn', false, 'Ajout impossible : ' + detail(r)); return; }
-            retour('rFourn', true, 'Fournisseur ' + name + ' ajouté. Vérification de l’accès…');
+            if (!r.ok) { retour('rFourn', false, T("msg.ajout_ko", "Ajout impossible : {d}", { d: detail(r) })); return; }
+            retour('rFourn', true, T("msg.fourn_ajoute", "Fournisseur {n} ajouté. Vérification de l’accès…", { n: name }));
             const id = r.data && r.data.id;
             await charger();
             if (!id) return;
             try {
                 const d = await lire('/domains?provider_id=' + encodeURIComponent(id));
                 const liste = d.domains || [], err = liste.filter(x => x.error), bons = liste.filter(x => !x.error);
-                if (err.length) retour('rFourn', false, 'Enregistré, mais ' + TYPES[type] + ' répond : ' + court(err[0].error || 'erreur inconnue', 200) + ' Vérifiez la portée de la clé.');
-                else if (!bons.length) retour('rFourn', false, 'Enregistré. Authentifié chez ' + TYPES[type] + ' mais aucun domaine visible : vérifiez la portée de la clé.');
-                else retour('rFourn', true, name + ' : ' + bons.length + ' domaine(s) visible(s).');
-            } catch (e) { retour('rFourn', false, 'Enregistré, mais la vérification des domaines a échoué (' + (e.statut ? 'HTTP ' + e.statut : 'injoignable') + ').'); }
+                if (err.length) retour('rFourn', false, T("msg.verif_err", "Enregistré, mais {t} répond : {e} Vérifiez la portée de la clé.", { t: TYPES[type], e: court(err[0].error || T("erreur_inconnue", "erreur inconnue"), 200) }));
+                else if (!bons.length) retour('rFourn', false, T("msg.verif_vide", "Enregistré. Authentifié chez {t} mais aucun domaine visible : vérifiez la portée de la clé.", { t: TYPES[type] }));
+                else retour('rFourn', true, T("msg.verif_ok", "{n} : {c} domaine(s) visible(s).", { n: name, c: bons.length }));
+            } catch (e) { retour('rFourn', false, T("msg.verif_ko", "Enregistré, mais la vérification des domaines a échoué ({e}).", { e: e.statut ? 'HTTP ' + e.statut : T("injoignable", "injoignable") })); }
         });
         $('fEnr').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const value = f.value.value.trim();
-            if (!value) { retour('rEnr', false, 'Valeur requise.'); return; }
-            if (!SEL) { retour('rEnr', false, 'Choisissez d’abord un domaine.'); return; }
+            if (!value) { retour('rEnr', false, T("msg.valeur_requise", "Valeur requise.")); return; }
+            if (!SEL) { retour('rEnr', false, T("msg.choisir_dom", "Choisissez d’abord un domaine.")); return; }
             const body = { type: f.type.value, name: f.name.value.trim() || '@', value, ttl: parseInt(f.ttl.value, 10) || 300 };
             const prio = parseInt(f.priority.value, 10) || null; if (prio) body.priority = prio;
             const r = await ecrire('POST', '/domain/' + encodeURIComponent(SEL.name) + '/record?provider_id=' + encodeURIComponent(SEL.pid), body);
-            if (r.ok) { f.reset(); f.hidden = true; SALI = false; retour('rEnr', true, 'Enregistrement ajouté.'); await chargerRecords(); } else retour('rEnr', false, 'Ajout impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; SALI = false; retour('rEnr', true, T("msg.enr_ajoute", "Enregistrement ajouté.")); await chargerRecords(); } else retour('rEnr', false, T("msg.ajout_ko", "Ajout impossible : {d}", { d: detail(r) }));
         });
         $('fAcme').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const domain = f.domain.value.trim(), token = f.token.value.trim(), keyauth = f.keyauth.value.trim(), pid = f.provider.value;
-            if (!domain || !token || !keyauth) { retour('rAcme', false, 'Domaine, jeton et autorisation de clé sont requis.'); return; }
-            if (!pid) { retour('rAcme', false, 'Aucun fournisseur actif.'); return; }
+            if (!domain || !token || !keyauth) { retour('rAcme', false, T("msg.acme_requis", "Domaine, jeton et autorisation de clé sont requis.")); return; }
+            if (!pid) { retour('rAcme', false, T("msg.aucun_actif", "Aucun fournisseur actif.")); return; }
             const r = await ecrire('POST', '/acme/challenge?provider_id=' + encodeURIComponent(pid), { domain, token, key_authorization: keyauth });
-            if (r.ok) { f.keyauth.value = ''; retour('rAcme', true, 'Défi ACME créé : ' + ((r.data && r.data.record) || '_acme-challenge.' + domain)); charger(); } else retour('rAcme', false, 'Échec : ' + detail(r));
+            if (r.ok) { f.keyauth.value = ''; retour('rAcme', true, T("msg.defi_cree", "Défi ACME créé : {r}", { r: (r.data && r.data.record) || '_acme-challenge.' + domain })); charger(); } else retour('rAcme', false, T("msg.echec", "Échec : {d}", { d: detail(r) }));
         });
         $('fDdns').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const domain = f.domain.value.trim(), subdomain = f.subdomain.value.trim() || '@', ip = f.ip.value.trim(), pid = f.provider.value;
-            if (!domain) { retour('rDdns', false, 'Domaine requis.'); return; }
-            if (!pid) { retour('rDdns', false, 'Aucun fournisseur actif.'); return; }
+            if (!domain) { retour('rDdns', false, T("msg.dom_requis", "Domaine requis.")); return; }
+            if (!pid) { retour('rDdns', false, T("msg.aucun_actif", "Aucun fournisseur actif.")); return; }
             const body = { domain, subdomain }; if (ip) body.ip = ip;
             const r = await ecrire('POST', '/ddns/update?provider_id=' + encodeURIComponent(pid), body);
-            if (r.ok) { const d = r.data || {}; retour('rDdns', true, 'DNS dynamique ' + (d.action === 'created' ? 'créé' : 'mis à jour') + ' : ' + tiret(d.subdomain) + '.' + tiret(d.domain) + ' → ' + tiret(d.ipv4)); charger(); } else retour('rDdns', false, 'Échec : ' + detail(r));
+            if (r.ok) { const d = r.data || {}; retour('rDdns', true, (d.action === 'created' ? T("msg.ddns_cree", "DNS dynamique créé : {f} → {ip}", { f: tiret(d.subdomain) + '.' + tiret(d.domain), ip: tiret(d.ipv4) }) : T("msg.ddns_maj", "DNS dynamique mis à jour : {f} → {ip}", { f: tiret(d.subdomain) + '.' + tiret(d.domain), ip: tiret(d.ipv4) }))); charger(); } else retour('rDdns', false, T("msg.echec", "Échec : {d}", { d: detail(r) }));
         });
         $('fConf').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target; const cfg = {};
             for (const k of ['default_ttl', 'acme_ttl', 'ddns_check_interval', 'audit_retention_days']) {
                 const n = parseInt(f[k].value, 10);
-                if (isNaN(n)) { retour('rConf', false, 'Renseignez les quatre valeurs (nombres entiers) avant d’enregistrer.'); return; }
+                if (isNaN(n)) { retour('rConf', false, T("msg.conf_valeurs", "Renseignez les quatre valeurs (nombres entiers) avant d’enregistrer.")); return; }
                 cfg[k] = n;
             }
             const r = await ecrire('POST', '/config', cfg);
-            if (r.ok) { retour('rConf', true, 'Configuration enregistrée.'); SALI = false; charger(); } else retour('rConf', false, 'Échec : ' + detail(r));
+            if (r.ok) { retour('rConf', true, T("msg.conf_ok", "Configuration enregistrée.")); SALI = false; charger(); } else retour('rConf', false, T("msg.echec", "Échec : {d}", { d: detail(r) }));
         });
         $('addFourn').addEventListener('click', () => { const f = $('fFourn'); f.hidden = !f.hidden; if (f.hidden) viderFormFourn(); else champsCred(); annoncer(); });
         $('addEnr').addEventListener('click', () => { $('fEnr').hidden = !$('fEnr').hidden; annoncer(); });
@@ -657,8 +661,11 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        champsCred();
-        charger();
+        (async () => {
+            try { await window.sbxI18n?.charger("dns-provider"); } catch (e) { /* page en français */ }
+            champsCred();
+            charger();
+        })();
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         // Les domaines sont lus en direct chez les fournisseurs : on ne descend pas sous 60 s.
         setInterval(() => {
