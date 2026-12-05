@@ -39,7 +39,7 @@ def test_embed_et_demo():
 
 def test_aucun_script_externe_ni_police_distante():
     src = _src()
-    assert re.findall(r"<script\s+src=\"([^\"]*)\"", src) == ["/shared/sidebar.js"]
+    assert re.findall(r"<script\s+src=\"([^\"]*)\"", src) == ["/shared/i18n.js", "/shared/sidebar.js"]
     assert "fonts.googleapis" not in src and "@import" not in src
 
 
@@ -97,7 +97,7 @@ def test_ecran_de_lancement_et_editeur_accessibles():
     assert re.search(r'id="lancement"[^>]*>\s*<div class="fenetre[^"]*" role="dialog"', src)
     assert 'aria-label="Nom de la macro"' in src
     # ordre au clavier : « Monter / Descendre / Supprimer l'étape N » ; ajout par glisser
-    for f in ("function ouvrirEditeur(", "'Monter'", "'Descendre'", "'Supprimer'", "' l\\'étape '", "draggable"):
+    for f in ("function ouvrirEditeur(", "'Monter'", "'Descendre'", "'Supprimer'", "' l\\'étape {n}'", "draggable"):
         assert f in src, f
 
 

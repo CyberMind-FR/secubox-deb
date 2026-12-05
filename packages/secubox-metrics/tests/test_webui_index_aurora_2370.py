@@ -24,8 +24,8 @@ def test_message_de_hauteur_et_demo():
 
 
 def test_aucun_script_externe():
-    # seul le menu latéral commun est chargé, injecté par le script (hors embed)
-    assert not re.search(r"<script[^>]+src=", HTML)
+    # seul le menu latéral commun est chargé, injecté par le script (hors embed) ; i18n.js partagé (#4344)
+    assert re.findall(r"<script[^>]+src=[\"']([^\"']+)", HTML) == ["/shared/i18n.js"]
     assert not re.search(r"https?://", re.sub(r"<!--.*?-->", "", HTML, flags=re.S).replace("http://www.w3.org", ""))
 
 

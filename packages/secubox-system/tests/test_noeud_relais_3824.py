@@ -31,7 +31,7 @@ def test_panneau_statique():
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML"):
         assert interdit not in SRC
     bloc = SRC[SRC.index("const API_NOEUD"):SRC.index("$('redetect')")]
-    assert "if (DEMO) { retour('rNoeud', true, 'Démonstration : action inerte.'); return; }" in bloc
+    assert "if (DEMO) { retour('rNoeud', true, T(\"demo.inerte\", \"Démonstration : action inerte.\")); return; }" in bloc
     assert not re.search(r"192\.168\.", bloc)                  # données de démonstration fictives
 
 

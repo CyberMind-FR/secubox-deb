@@ -15,7 +15,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Centres</title>
+<title data-i18n="titre">SecuBox — Centres</title>
+<script src="/shared/i18n.js"></script>
 <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -96,58 +97,58 @@
     <header class="tete">
         <div class="marque">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.500 10v8M14.500 10v8M19 10v8"/><path d="M3 20h18"/></svg>
-            <div><h1>Centres</h1><small>Propriété déléguée des scopes de configuration</small></div>
+            <div><h1 data-i18n="entete">Centres</h1><small data-i18n="sous_titre">Propriété déléguée des scopes de configuration</small></div>
         </div>
-        <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-        <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+        <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+        <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
     </header>
-    <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-    <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+    <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+    <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
     <div id="erreur" role="alert" hidden></div>
 
-    <section class="tuiles" aria-label="Indicateurs">
-        <div class="tuile cy" title="Nombre de centres qui détiennent au moins un octroi actif émis par cette box."><span class="l">Centres</span><span class="v" id="tCentres">—</span><span class="s">avec octroi actif</span></div>
-        <div class="tuile ok" title="Nombre de couples (scope, calque) actuellement délégués à un centre par cette box."><span class="l">Octrois actifs</span><span class="v" id="tOctrois">—</span><span class="s">scope × calque</span></div>
-        <div class="tuile cy" title="Nombre de scopes de configuration distincts qui ont au moins un octroi. Déduit côté page de la matrice de propriété."><span class="l">Scopes délégués</span><span class="v" id="tScopes">—</span><span class="s">déduit de la matrice</span></div>
-        <div class="tuile att" id="cProp" title="Configurations poussées par un centre pour un couple (scope, calque) qu’il ne détient pas, ou dont la signature ou l’empreinte n’a pas pu être vérifiée. À examiner."><span class="l">Propositions</span><span class="v" id="tProp">—</span><span class="s">en attente</span></div>
+    <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+        <div class="tuile cy" title="Nombre de centres qui détiennent au moins un octroi actif émis par cette box." data-i18n-attr="title:tuile.centres.t"><span class="l" data-i18n="entete">Centres</span><span class="v" id="tCentres">—</span><span class="s" data-i18n="tuile.centres.s">avec octroi actif</span></div>
+        <div class="tuile ok" title="Nombre de couples (scope, calque) actuellement délégués à un centre par cette box." data-i18n-attr="title:tuile.octrois.t"><span class="l" data-i18n="tuile.octrois">Octrois actifs</span><span class="v" id="tOctrois">—</span><span class="s" data-i18n="tuile.octrois.s">scope × calque</span></div>
+        <div class="tuile cy" title="Nombre de scopes de configuration distincts qui ont au moins un octroi. Déduit côté page de la matrice de propriété." data-i18n-attr="title:tuile.scopes.t"><span class="l" data-i18n="tuile.scopes">Scopes délégués</span><span class="v" id="tScopes">—</span><span class="s" data-i18n="tuile.scopes.s">déduit de la matrice</span></div>
+        <div class="tuile att" id="cProp" title="Configurations poussées par un centre pour un couple (scope, calque) qu’il ne détient pas, ou dont la signature ou l’empreinte n’a pas pu être vérifiée. À examiner." data-i18n-attr="title:tuile.prop.t"><span class="l" data-i18n="tuile.prop">Propositions</span><span class="v" id="tProp">—</span><span class="s" data-i18n="tuile.prop.s">en attente</span></div>
     </section>
 
-    <div class="pan"><h3>Matrice de propriété <i>GET /centers/ownership</i></h3>
-        <p class="note" style="margin:0 0 6px">Une cellule vide signifie qu’aucun centre ne détient l’autorité de configuration pour ce couple (scope, calque). Le calque <b>local</b> n’est jamais délégable : il reste toujours propriété <b>box-local</b>.</p>
+    <div class="pan"><h3><span data-i18n="mat.titre">Matrice de propriété</span> <i>GET /centers/ownership</i></h3>
+        <p class="note" style="margin:0 0 6px"><span data-i18n="mat.note">Une cellule vide signifie qu’aucun centre ne détient l’autorité de configuration pour ce couple (scope, calque).</span> <span data-i18n="mat.note.calque">Le calque</span> <b>local</b> <span data-i18n="mat.note.jamais">n’est jamais délégable : il reste toujours propriété</span> <b>box-local</b>.</p>
         <div id="rMat" class="retour" hidden></div>
         <div class="tab"><table><thead><tr><th>Scope</th><th>Baseline</th><th>Override</th><th>Local</th></tr></thead><tbody id="bMat"></tbody></table></div>
     </div>
 
     <div class="grille">
-        <div class="pan"><h3>Nouvel octroi <i>POST /centers/grant</i></h3>
+        <div class="pan"><h3><span data-i18n="octroi.titre">Nouvel octroi</span> <i>POST /centers/grant</i></h3>
             <form class="saisie" id="fOctroi">
-                <label>Scope<input id="gScope" placeholder="ex : firewall" autocomplete="off" required></label>
-                <label>Calque<select id="gCalque"><option value="baseline">baseline</option><option value="override">override</option></select></label>
-                <label class="large">DID du centre<input id="gDid" class="mono" placeholder="did:plc:… du centre" autocomplete="off" required></label>
-                <div class="bout" style="margin:0"><button class="btn prim" id="btnOctroi" type="submit">+ Accorder</button></div>
+                <label>Scope<input id="gScope" placeholder="ex : firewall" data-i18n-attr="placeholder:scope.ph" autocomplete="off" required></label>
+                <label><span data-i18n="calque">Calque</span><select id="gCalque"><option value="baseline">baseline</option><option value="override">override</option></select></label>
+                <label class="large"><span data-i18n="octroi.did">DID du centre</span><input id="gDid" class="mono" placeholder="did:plc:… du centre" data-i18n-attr="placeholder:octroi.did.ph" autocomplete="off" required></label>
+                <div class="bout" style="margin:0"><button class="btn prim" id="btnOctroi" type="submit" data-i18n="octroi.accorder">+ Accorder</button></div>
             </form>
             <div id="rOctroi" class="retour" hidden></div>
-            <p class="note">Le calque <b>local</b> n’apparaît pas ici : il ne peut jamais être délégué (refusé côté <span class="mono">sbx-centersctl</span>).</p>
+            <p class="note"><span data-i18n="mat.note.calque">Le calque</span> <b>local</b> <span data-i18n="octroi.note">n’apparaît pas ici : il ne peut jamais être délégué (refusé côté</span> <span class="mono">sbx-centersctl</span>).</p>
         </div>
-        <div class="pan"><h3>Centres accordés <i>GET /centers</i></h3>
+        <div class="pan"><h3><span data-i18n="centres.titre">Centres accordés</span> <i>GET /centers</i></h3>
             <ul class="liste" id="lCentres"></ul>
         </div>
     </div>
 
-    <div class="pan"><h3>Propositions (pushs non accordés) <i>GET /centers/proposals</i></h3>
-        <p class="note" style="margin:0 0 6px">Configurations poussées par un centre pour un couple (scope, calque) qu’il ne détient pas encore, ou dont la signature ou l’empreinte n’a pas pu être vérifiée. « Accepter » octroie le couple au centre publiant puis route la file.</p>
+    <div class="pan"><h3><span data-i18n="prop.titre">Propositions (pushs non accordés)</span> <i>GET /centers/proposals</i></h3>
+        <p class="note" style="margin:0 0 6px" data-i18n="prop.note">Configurations poussées par un centre pour un couple (scope, calque) qu’il ne détient pas encore, ou dont la signature ou l’empreinte n’a pas pu être vérifiée. « Accepter » octroie le couple au centre publiant puis route la file.</p>
         <div id="rProp" class="retour" hidden></div>
         <ul class="liste" id="lProp"></ul>
     </div>
 
-    <div class="pan"><h3>Diff effectif <i>GET /centers/effective/&lt;scope&gt;</i></h3>
+    <div class="pan"><h3><span data-i18n="diff.titre">Diff effectif</span> <i>GET /centers/effective/&lt;scope&gt;</i></h3>
         <form class="saisie" id="fDiff">
-            <label>Scope<input id="eScope" placeholder="ex : firewall" autocomplete="off"></label>
-            <div class="bout" style="margin:0"><button class="btn" id="btnDiff" type="submit">Charger le diff</button></div>
+            <label>Scope<input id="eScope" placeholder="ex : firewall" data-i18n-attr="placeholder:scope.ph" autocomplete="off"></label>
+            <div class="bout" style="margin:0"><button class="btn" id="btnDiff" type="submit" data-i18n="diff.charger">Charger le diff</button></div>
         </form>
         <div class="diff" style="margin-top:10px">
-            <div><h4>Effectif (composé baseline + override + local)</h4><pre id="eEff" class="mono">—</pre></div>
-            <div><h4>Local (fichier sur disque)</h4><pre id="eLoc" class="mono">—</pre></div>
+            <div><h4 data-i18n="diff.effectif">Effectif (composé baseline + override + local)</h4><pre id="eEff" class="mono">—</pre></div>
+            <div><h4 data-i18n="diff.local">Local (fichier sur disque)</h4><pre id="eLoc" class="mono">—</pre></div>
         </div>
         <p class="note" id="eStatut"></p>
     </div>
@@ -161,6 +162,8 @@ else { const s = document.createElement('script'); s.src = '/shared/sidebar.js';
 const API = '/api/v1/annuaire';
 const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
 const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 function didCourt(did) { if (!did) return '—'; did = String(did); return did.length > 22 ? did.slice(0, 14) + '…' + did.slice(-6) : did; }
 
@@ -186,11 +189,11 @@ async function ecrire(chemin, corps) {
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
 function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
 function detail(res) {
-    if (res.demo) return 'Démonstration : action inerte.';
+    if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
     const d = res.data && res.data.detail;
     if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + res.statut);
     if (d) return String(d);
-    return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+    return res.statut ? 'HTTP ' + res.statut : T("motif.injoignable", "Serveur injoignable");
 }
 
 function demoData() {
@@ -215,7 +218,7 @@ async function charger() {
     PROPS = p && Array.isArray(p.proposals) ? p.proposals : null;
     CHARGE = true;
     $('erreur').hidden = !(tous && !refus);
-    if (tous && !refus) $('erreur').textContent = 'Impossible de lire le service annuaire (arrêté ou injoignable).';
+    if (tous && !refus) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le service annuaire (arrêté ou injoignable).");
     rendre();
 }
 
@@ -227,16 +230,16 @@ function rendre() {
     $('demo').hidden = !DEMO;
     $('session').hidden = SESSION_OK;
     const etat = $('etat');
-    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-    else if (!OWN && !CENTRES && !PROPS) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-    else { etat.className = 'actif'; etat.textContent = 'PANNEAU ACTIF'; }
+    if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+    else if (!OWN && !CENTRES && !PROPS) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+    else { etat.className = 'actif'; etat.textContent = T("etat.actif", "PANNEAU ACTIF"); }
     $('tCentres').textContent = CENTRES ? CENTRES.length : '—';
     $('tOctrois').textContent = OWN ? OWN.length : '—';
     $('tScopes').textContent = OWN ? new Set(OWN.map(o => o.scope)).size : '—';
     $('tProp').textContent = PROPS ? PROPS.length : '—';
     $('cProp').className = 'tuile ' + (PROPS && PROPS.length ? 'att' : 'cy');
     rendreMatrice(); rendreCentres(); rendrePropositions();
-    $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+    $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
     annoncer();
 }
 
@@ -247,22 +250,22 @@ function rendreMatrice() {
     OWN.forEach(o => { parCle[o.scope + '|' + o.layer] = o; scopes.add(o.scope); });
     const saisi = $('gScope').value.trim();
     if (saisi) scopes.add(saisi);
-    if (!scopes.size) { ligneVide(tb, 4, 'Aucun octroi actif'); return; }
+    if (!scopes.size) { ligneVide(tb, 4, T("mat.vide", "Aucun octroi actif")); return; }
     Array.from(scopes).sort().forEach(scope => {
         const tr = el('tr');
         tr.appendChild(el('td', 'sc', scope));
         ['baseline', 'override'].forEach(layer => {
             const td = el('td'), g = parCle[scope + '|' + layer];
-            if (!g) td.appendChild(el('span', 'grise', '— vide —'));
+            if (!g) td.appendChild(el('span', 'grise', T("mat.cellule_vide", "— vide —")));
             else {
                 const c = el('div', 'cell');
                 const p = el('span', 'pill cy mono', didCourt(g.owner)); p.title = tiret(g.owner); c.appendChild(p);
                 if (CONFIRM === 'rev:' + g.grant_id) {
-                    c.appendChild(el('span', 'note', 'Révoquer cet octroi ?'));
-                    c.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = ''; revoquer(g.grant_id, scope, layer); }));
-                    c.appendChild(btn('Annuler', '', () => { CONFIRM = ''; rendre(); }));
+                    c.appendChild(el('span', 'note', T("revoquer.question", "Révoquer cet octroi ?")));
+                    c.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = ''; revoquer(g.grant_id, scope, layer); }));
+                    c.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = ''; rendre(); }));
                 } else {
-                    const b = btn('✕ Révoquer', 'danger', () => { CONFIRM = 'rev:' + g.grant_id; rendre(); });
+                    const b = btn(T("revoquer", "✕ Révoquer"), 'danger', () => { CONFIRM = 'rev:' + g.grant_id; rendre(); });
                     b.dataset.action = 'revoke'; b.dataset.grantId = g.grant_id || ''; b.dataset.scope = scope; b.dataset.layer = layer;
                     c.appendChild(b);
                 }
@@ -278,12 +281,12 @@ function rendreMatrice() {
 function rendreCentres() {
     const ul = $('lCentres'); ul.replaceChildren();
     if (!CENTRES) { itemVide(ul, '—'); return; }
-    if (!CENTRES.length) { itemVide(ul, 'Aucun centre accordé'); return; }
+    if (!CENTRES.length) { itemVide(ul, T("centres.vide", "Aucun centre accordé")); return; }
     CENTRES.forEach(c => {
         const li = el('li');
         const d = el('span', 'mono', didCourt(c.center_did)); d.title = tiret(c.center_did); li.appendChild(d);
         const g = (c.grants || []).map(x => tiret(x.scope) + '/' + tiret(x.layer)).join(', ');
-        li.appendChild(el('span', g ? '' : 'grise', g || 'aucun octroi'));
+        li.appendChild(el('span', g ? '' : 'grise', g || T("centres.sans_octroi", "aucun octroi")));
         ul.appendChild(li);
     });
 }
@@ -291,7 +294,7 @@ function rendreCentres() {
 function rendrePropositions() {
     const ul = $('lProp'); ul.replaceChildren();
     if (!PROPS) { itemVide(ul, '—'); return; }
-    if (!PROPS.length) { itemVide(ul, 'Aucune proposition en attente'); return; }
+    if (!PROPS.length) { itemVide(ul, T("prop.vide", "Aucune proposition en attente")); return; }
     PROPS.forEach(p => {
         const centre = p.publisher || '', scope = p.scope || '', layer = p.layer || 'baseline', cle = 'acc:' + centre + '|' + scope + '|' + layer;
         const li = el('li');
@@ -300,11 +303,11 @@ function rendrePropositions() {
         const d = el('span', 'mono', didCourt(centre)); d.title = centre; t.appendChild(d); li.appendChild(t);
         const a = el('span', 'cell');
         if (CONFIRM === cle) {
-            a.appendChild(el('span', 'note', 'Octroyer ' + scope + '/' + layer + ' à ce centre ?'));
-            a.appendChild(btn('Confirmer', 'prim', () => { CONFIRM = ''; accepter(centre, scope, layer); }));
-            a.appendChild(btn('Annuler', '', () => { CONFIRM = ''; rendre(); }));
+            a.appendChild(el('span', 'note', T("prop.question", "Octroyer {scope}/{layer} à ce centre ?", { scope: scope, layer: layer })));
+            a.appendChild(btn(T("confirmer", "Confirmer"), 'prim', () => { CONFIRM = ''; accepter(centre, scope, layer); }));
+            a.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = ''; rendre(); }));
         } else {
-            const b = btn('✓ Accepter', 'prim', () => { CONFIRM = cle; rendre(); });
+            const b = btn(T("accepter", "✓ Accepter"), 'prim', () => { CONFIRM = cle; rendre(); });
             b.dataset.action = 'accept-proposal'; b.dataset.centerDid = centre; b.dataset.scope = scope; b.dataset.layer = layer;
             a.appendChild(b);
         }
@@ -314,42 +317,42 @@ function rendrePropositions() {
 
 // ----- Actions (mêmes appels que l'ancienne page) -----
 async function revoquer(grantId, scope, layer) {
-    if (!grantId) { retour('rMat', false, 'grant_id manquant'); return; }
+    if (!grantId) { retour('rMat', false, T("revoquer.sans_id", "grant_id manquant")); return; }
     const r = await ecrire('/centers/revoke', { grant_id: grantId });
-    if (r.ok) { retour('rMat', true, 'Octroi révoqué (' + scope + '/' + layer + ')'); toast('Octroi révoqué'); charger(); }
-    else { retour('rMat', false, 'Révocation impossible : ' + detail(r)); rendre(); }
+    if (r.ok) { retour('rMat', true, T("revoquer.ok", "Octroi révoqué ({scope}/{layer})", { scope: scope, layer: layer })); toast(T("revoquer.toast", "Octroi révoqué")); charger(); }
+    else { retour('rMat', false, T("revoquer.ko", "Révocation impossible : {d}", { d: detail(r) })); rendre(); }
 }
 async function accepter(centerDid, scope, layer) {
-    if (!centerDid || !scope) { retour('rProp', false, 'proposition incomplète'); return; }
+    if (!centerDid || !scope) { retour('rProp', false, T("prop.incomplete", "proposition incomplète")); return; }
     const r = await ecrire('/centers/proposal/accept', { center_did: centerDid, scope: scope, layer: layer });
-    if (r.ok) { retour('rProp', true, 'Proposition acceptée (' + scope + '/' + layer + ')'); toast('Proposition acceptée'); charger(); }
-    else { retour('rProp', false, 'Acceptation impossible : ' + detail(r)); rendre(); }
+    if (r.ok) { retour('rProp', true, T("prop.ok", "Proposition acceptée ({scope}/{layer})", { scope: scope, layer: layer })); toast(T("prop.toast", "Proposition acceptée")); charger(); }
+    else { retour('rProp', false, T("prop.ko", "Acceptation impossible : {d}", { d: detail(r) })); rendre(); }
 }
 $('fOctroi').addEventListener('submit', async ev => {
     ev.preventDefault();
     const scope = $('gScope').value.trim(), layer = $('gCalque').value, centerDid = $('gDid').value.trim();
-    if (!scope || !centerDid) { retour('rOctroi', false, 'scope et center_did requis'); return; }
+    if (!scope || !centerDid) { retour('rOctroi', false, T("octroi.requis", "scope et center_did requis")); return; }
     $('btnOctroi').disabled = true;
     const r = await ecrire('/centers/grant', { center_did: centerDid, scope: scope, layer: layer });
     $('btnOctroi').disabled = false;
-    if (r.ok) { retour('rOctroi', true, 'Octroi accordé (' + scope + '/' + layer + ')'); $('gScope').value = ''; $('gDid').value = ''; charger(); }
-    else retour('rOctroi', false, 'Octroi impossible : ' + detail(r));
+    if (r.ok) { retour('rOctroi', true, T("octroi.ok", "Octroi accordé ({scope}/{layer})", { scope: scope, layer: layer })); $('gScope').value = ''; $('gDid').value = ''; charger(); }
+    else retour('rOctroi', false, T("octroi.ko", "Octroi impossible : {d}", { d: detail(r) }));
 });
 $('gScope').addEventListener('input', rendreMatrice);
 
 $('fDiff').addEventListener('submit', async ev => {
     ev.preventDefault();
     const scope = $('eScope').value.trim();
-    if (!scope) { $('eStatut').textContent = 'scope requis'; return; }
-    if (DEMO) { $('eEff').textContent = '# démonstration\nenabled = true\n'; $('eLoc').textContent = '(vide)'; $('eStatut').textContent = 'statut : démonstration'; annoncer(); return; }
+    if (!scope) { $('eStatut').textContent = T("diff.scope_requis", "scope requis"); return; }
+    if (DEMO) { $('eEff').textContent = '# démonstration\nenabled = true\n'; $('eLoc').textContent = T("diff.vide", "(vide)"); $('eStatut').textContent = T("diff.statut", "statut : {s}", { s: T("diff.demo", "démonstration") }); annoncer(); return; }
     try {
         const d = await lire('/centers/effective/' + encodeURIComponent(scope));
-        $('eEff').textContent = d.effective != null ? d.effective : '(vide)';
-        $('eLoc').textContent = d.local != null ? d.local : '(vide)';
-        $('eStatut').textContent = 'statut : ' + tiret(d.status);
+        $('eEff').textContent = d.effective != null ? d.effective : T("diff.vide", "(vide)");
+        $('eLoc').textContent = d.local != null ? d.local : T("diff.vide", "(vide)");
+        $('eStatut').textContent = T("diff.statut", "statut : {s}", { s: tiret(d.status) });
     } catch (e) {
         $('eEff').textContent = '—'; $('eLoc').textContent = '—';
-        $('eStatut').textContent = 'indisponible (' + e.message + ')';
+        $('eStatut').textContent = T("diff.indisponible", "indisponible ({m})", { m: e.message });
     }
     annoncer();
 });
@@ -362,7 +365,7 @@ function annoncer() {
 if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
 addEventListener('resize', annoncer);
 
-charger();
+(async () => { if (window.sbxI18n) await window.sbxI18n.charger("centers"); charger(); })();
 // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
 setInterval(() => {
     if (document.hidden || DEMO || CONFIRM || $('gScope').value || $('gDid').value) return;

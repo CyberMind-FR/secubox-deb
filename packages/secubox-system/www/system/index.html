@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Système</title>
+    <title data-i18n="titre">SecuBox — Système</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -114,150 +115,150 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M7 9l2 2-2 2M12 13h4"/></svg>
-                <div><h1>Système</h1><small>Ressources, services, sécurité, carte et sessions</small></div>
+                <div><h1 data-i18n="entete">Système</h1><small data-i18n="sous_titre">Ressources, services, sécurité, carte et sessions</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cServ" title="Services SecuBox surveillés (liste fixe de l’API) qui sont actifs selon systemd."><span class="l">Services actifs</span><span class="v" id="tServ">—</span><span class="s" id="sServ">sur les services surveillés</span></div>
-            <div class="tuile cy" id="cCpu" title="Charge processeur instantanée, mesurée par l’API sur 0,5 s."><span class="l">Processeur</span><span class="v" id="tCpu">—</span><span class="s">utilisation</span></div>
-            <div class="tuile cy" id="cMem" title="Mémoire vive utilisée, telle que rapportée par psutil."><span class="l">Mémoire</span><span class="v" id="tMem">—</span><span class="s" id="sMem">utilisée</span></div>
-            <div class="tuile cy" id="cDisk" title="Occupation du système de fichiers racine (/)."><span class="l">Disque</span><span class="v" id="tDisk">—</span><span class="s" id="sDisk">occupé (/)</span></div>
-            <div class="tuile cy" title="Charge moyenne du système sur la dernière minute (nombre moyen de tâches en attente)."><span class="l">Charge (1 min)</span><span class="v" id="tLoad">—</span><span class="s" id="sLoad">moyenne système</span></div>
-            <div class="tuile cy" title="Sessions WebUI non expirées, lues dans le registre de sessions."><span class="l">Sessions</span><span class="v" id="tSess">—</span><span class="s">actives</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile cy" id="cServ" title="Services SecuBox surveillés (liste fixe de l’API) qui sont actifs selon systemd." data-i18n-attr="title:tuile.serv.t"><span class="l" data-i18n="tuile.serv">Services actifs</span><span class="v" id="tServ">—</span><span class="s" id="sServ" data-i18n="tuile.serv.s">sur les services surveillés</span></div>
+            <div class="tuile cy" id="cCpu" title="Charge processeur instantanée, mesurée par l’API sur 0,5 s." data-i18n-attr="title:tuile.cpu.t"><span class="l" data-i18n="processeur">Processeur</span><span class="v" id="tCpu">—</span><span class="s" data-i18n="tuile.cpu.s">utilisation</span></div>
+            <div class="tuile cy" id="cMem" title="Mémoire vive utilisée, telle que rapportée par psutil." data-i18n-attr="title:tuile.mem.t"><span class="l" data-i18n="memoire">Mémoire</span><span class="v" id="tMem">—</span><span class="s" id="sMem" data-i18n="tuile.mem.s">utilisée</span></div>
+            <div class="tuile cy" id="cDisk" title="Occupation du système de fichiers racine (/)." data-i18n-attr="title:tuile.disk.t"><span class="l" data-i18n="tuile.disk">Disque</span><span class="v" id="tDisk">—</span><span class="s" id="sDisk" data-i18n="tuile.disk.s">occupé (/)</span></div>
+            <div class="tuile cy" title="Charge moyenne du système sur la dernière minute (nombre moyen de tâches en attente)." data-i18n-attr="title:tuile.load.t"><span class="l" data-i18n="tuile.load">Charge (1 min)</span><span class="v" id="tLoad">—</span><span class="s" id="sLoad" data-i18n="tuile.load.s">moyenne système</span></div>
+            <div class="tuile cy" title="Sessions WebUI non expirées, lues dans le registre de sessions." data-i18n-attr="title:tuile.sess.t"><span class="l" data-i18n="tuile.sess">Sessions</span><span class="v" id="tSess">—</span><span class="s" data-i18n="tuile.sess.s">actives</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>Ce système</h3>
-                <dl class="kv"><dt>Nom d’hôte</dt><dd id="kHote">—</dd><dt>Carte</dt><dd id="kCarte">—</dd><dt>Architecture</dt><dd id="kArch">—</dd><dt>Noyau</dt><dd class="mono" id="kNoyau">—</dd><dt>Disponibilité</dt><dd id="kUp">—</dd><dt>Heure locale</dt><dd id="kHeure">—</dd></dl></div>
+            <div class="pan"><h3 data-i18n="pan.systeme">Ce système</h3>
+                <dl class="kv"><dt data-i18n="nom_hote">Nom d’hôte</dt><dd id="kHote">—</dd><dt data-i18n="sys.carte">Carte</dt><dd id="kCarte">—</dd><dt data-i18n="sys.arch">Architecture</dt><dd id="kArch">—</dd><dt data-i18n="sys.noyau">Noyau</dt><dd class="mono" id="kNoyau">—</dd><dt data-i18n="sys.up">Disponibilité</dt><dd id="kUp">—</dd><dt data-i18n="sys.heure">Heure locale</dt><dd id="kHeure">—</dd></dl></div>
 
-            <div class="pan"><h3>Ressources</h3>
+            <div class="pan"><h3 data-i18n="pan.ressources">Ressources</h3>
                 <div class="res">
-                    <div><div class="t"><span>Processeur</span><span id="rCpu">—</span></div><div class="barre"><i id="bCpu" style="width:0"></i></div></div>
-                    <div><div class="t"><span>Mémoire</span><span id="rMem">—</span></div><div class="barre"><i id="bMem" style="width:0"></i></div></div>
-                    <div><div class="t"><span>Disque (/)</span><span id="rDisk">—</span></div><div class="barre"><i id="bDisk" style="width:0"></i></div></div>
-                    <div class="t"><span>Charge 1 / 5 / 15 min</span><span id="rLoad">—</span></div>
+                    <div><div class="t"><span data-i18n="processeur">Processeur</span><span id="rCpu">—</span></div><div class="barre"><i id="bCpu" style="width:0"></i></div></div>
+                    <div><div class="t"><span data-i18n="memoire">Mémoire</span><span id="rMem">—</span></div><div class="barre"><i id="bMem" style="width:0"></i></div></div>
+                    <div><div class="t"><span data-i18n="res.disque">Disque (/)</span><span id="rDisk">—</span></div><div class="barre"><i id="bDisk" style="width:0"></i></div></div>
+                    <div class="t"><span data-i18n="res.charge">Charge 1 / 5 / 15 min</span><span id="rLoad">—</span></div>
                 </div>
-                <p class="note">Valeurs instantanées lues à chaque actualisation ; l’API ne fournit pas d’historique.</p></div>
-            <div class="pan" id="pEs"><h3>Entrées/sorties <i id="esInt"></i></h3>
+                <p class="note" data-i18n="res.note">Valeurs instantanées lues à chaque actualisation ; l’API ne fournit pas d’historique.</p></div>
+            <div class="pan" id="pEs"><h3><span data-i18n="pan.es">Entrées/sorties</span> <i id="esInt"></i></h3>
                 <div class="res">
                     <div id="esDisques"></div>
-                    <div class="t"><span>Pression processeur · mémoire · disque</span><span id="esPres">—</span></div>
-                    <div class="t"><span>Swap entrées · sorties</span><span id="esSwap">—</span></div>
-                    <div class="t"><span>Services qui écrivent le plus</span><span></span></div>
+                    <div class="t"><span data-i18n="es.pression">Pression processeur · mémoire · disque</span><span id="esPres">—</span></div>
+                    <div class="t"><span data-i18n="es.swap">Swap entrées · sorties</span><span id="esSwap">—</span></div>
+                    <div class="t"><span data-i18n="es.ecrivains">Services qui écrivent le plus</span><span></span></div>
                     <div id="esEcr"></div>
                 </div>
-                <p class="note">Débits entre deux actualisations. Pression : part du temps (10 s) où des tâches attendaient la ressource. Swap en pages par seconde.</p></div>
+                <p class="note" data-i18n="es.note">Débits entre deux actualisations. Pression : part du temps (10 s) où des tâches attendaient la ressource. Swap en pages par seconde.</p></div>
 
-            <div class="pan"><h3>Sécurité <i>posture</i></h3>
-                <dl class="kv"><dt>Pare-feu</dt><dd id="sFw">—</dd><dt>SSH</dt><dd id="sSsh">—</dd><dt>AppArmor</dt><dd id="sAa">—</dd></dl>
-                <p class="note" id="sFwNote">Pare-feu : relevé de nftables par la box toutes les 5 min.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.securite">Sécurité</span> <i data-i18n="pan.securite.i">posture</i></h3>
+                <dl class="kv"><dt data-i18n="sec.parefeu">Pare-feu</dt><dd id="sFw">—</dd><dt>SSH</dt><dd id="sSsh">—</dd><dt>AppArmor</dt><dd id="sAa">—</dd></dl>
+                <p class="note" id="sFwNote" data-i18n="sec.note">Pare-feu : relevé de nftables par la box toutes les 5 min.</p></div>
 
-            <div class="pan"><h3>Mode kiosque</h3>
+            <div class="pan"><h3 data-i18n="pan.kiosque">Mode kiosque</h3>
                 <div id="cKiosk" class="conf"></div><div id="rKiosk" class="retour" hidden></div>
-                <dl class="kv"><dt>État</dt><dd id="kkEtat">—</dd><dt>Affichage</dt><dd id="kkMode">—</dd><dt>Service</dt><dd id="kkServ">—</dd></dl>
+                <dl class="kv"><dt data-i18n="col.etat">État</dt><dd id="kkEtat">—</dd><dt data-i18n="ki.affichage">Affichage</dt><dd id="kkMode">—</dd><dt data-i18n="col.service">Service</dt><dd id="kkServ">—</dd></dl>
                 <div class="actions" style="margin-top:10px">
-                    <select id="kioskMode" class="sel" aria-label="Mode d’affichage"><option value="x11">X11 (machines virtuelles)</option><option value="wayland">Wayland (natif)</option></select>
-                    <button class="btn prim" id="kioskOn" type="button">Activer</button><button class="btn danger" id="kioskOff" type="button">Désactiver</button>
+                    <select id="kioskMode" class="sel" aria-label="Mode d’affichage" data-i18n-attr="aria-label:ki.mode.aria"><option value="x11" data-i18n="ki.x11">X11 (machines virtuelles)</option><option value="wayland" data-i18n="ki.wayland">Wayland (natif)</option></select>
+                    <button class="btn prim" id="kioskOn" type="button" data-i18n="activer">Activer</button><button class="btn danger" id="kioskOff" type="button" data-i18n="desactiver">Désactiver</button>
                 </div>
                 <div id="rVeille" class="retour" hidden></div>
-                <dl class="kv" style="margin-top:10px"><dt>Connexion automatique</dt><dd id="kkAuto">—</dd></dl>
+                <dl class="kv" style="margin-top:10px"><dt data-i18n="ki.auto">Connexion automatique</dt><dd id="kkAuto">—</dd></dl>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px">
-                    <label style="display:flex;align-items:center;gap:6px;font-size:.8rem"><input type="checkbox" id="autoActif"> Connexion automatique de l’écran local</label>
-                    <button class="btn" id="autoEnr" type="button">Enregistrer</button>
+                    <label style="display:flex;align-items:center;gap:6px;font-size:.8rem"><input type="checkbox" id="autoActif"> <span data-i18n="ki.auto.case">Connexion automatique de l’écran local</span></label>
+                    <button class="btn" id="autoEnr" type="button" data-i18n="enregistrer">Enregistrer</button>
                 </div>
                 <div id="rAuto" class="retour" hidden></div>
-                <p class="note">Active par défaut : le kiosque ouvre l’administration sans mot de passe, seulement sur l’écran branché à la box (jamais depuis le réseau). La couper ferme aussitôt la session de l’écran, qui affiche alors la page de connexion. Toute personne devant l’écran a accès à l’administration tant qu’elle est active.</p>
-                <dl class="kv" style="margin-top:10px"><dt>Veille automatique</dt><dd id="kkVeille">—</dd></dl>
+                <p class="note" data-i18n="ki.auto.note">Active par défaut : le kiosque ouvre l’administration sans mot de passe, seulement sur l’écran branché à la box (jamais depuis le réseau). La couper ferme aussitôt la session de l’écran, qui affiche alors la page de connexion. Toute personne devant l’écran a accès à l’administration tant qu’elle est active.</p>
+                <dl class="kv" style="margin-top:10px"><dt data-i18n="ki.veille">Veille automatique</dt><dd id="kkVeille">—</dd></dl>
                 <div class="actions" style="margin-top:8px;align-items:center">
-                    <label style="display:flex;align-items:center;gap:6px;font-size:.8rem"><input type="checkbox" id="veilleActif"> Veille automatique</label>
-                    <label style="display:flex;align-items:center;gap:4px;font-size:.8rem">Dé après <input type="number" id="veilleEcran" class="sel" min="1" max="1439" step="1" value="5" style="width:5em" aria-label="Minutes avant le dé"> min</label>
-                    <label style="display:flex;align-items:center;gap:4px;font-size:.8rem">Arrêt après <input type="number" id="veilleArret" class="sel" min="2" max="1440" step="1" value="30" style="width:5em" aria-label="Minutes avant l’arrêt"> min</label>
-                    <button class="btn" id="veilleEnr" type="button">Enregistrer</button>
+                    <label style="display:flex;align-items:center;gap:6px;font-size:.8rem"><input type="checkbox" id="veilleActif"> <span data-i18n="ki.veille">Veille automatique</span></label>
+                    <label style="display:flex;align-items:center;gap:4px;font-size:.8rem"><span data-i18n="ki.de_apres">Dé après</span> <input type="number" id="veilleEcran" class="sel" min="1" max="1439" step="1" value="5" style="width:5em" aria-label="Minutes avant le dé" data-i18n-attr="aria-label:ki.de.aria"> min</label>
+                    <label style="display:flex;align-items:center;gap:4px;font-size:.8rem"><span data-i18n="ki.arret_apres">Arrêt après</span> <input type="number" id="veilleArret" class="sel" min="2" max="1440" step="1" value="30" style="width:5em" aria-label="Minutes avant l’arrêt" data-i18n-attr="aria-label:ki.arret.aria"> min</label>
+                    <button class="btn" id="veilleEnr" type="button" data-i18n="enregistrer">Enregistrer</button>
                 </div>
-                <p class="note">Désactivée par défaut. Sans clavier, souris ni toucher pendant le premier délai, l’écran affiche le dé SecuBox et le navigateur est mis en pause (il ne calcule plus) ; après le second délai, l’écran s’éteint et le kiosque s’arrête, ce qui rend sa mémoire (environ 280 Mo). Une touche, la souris ou un toucher le réveille ; après un arrêt, il redémarre en une vingtaine de secondes.</p></div>
+                <p class="note" data-i18n="ki.veille.note">Désactivée par défaut. Sans clavier, souris ni toucher pendant le premier délai, l’écran affiche le dé SecuBox et le navigateur est mis en pause (il ne calcule plus) ; après le second délai, l’écran s’éteint et le kiosque s’arrête, ce qui rend sa mémoire (environ 280 Mo). Une touche, la souris ou un toucher le réveille ; après un arrêt, il redémarre en une vingtaine de secondes.</p></div>
 
-            <div class="pan" id="pSsh"><h3>Accès SSH</h3>
+            <div class="pan" id="pSsh"><h3 data-i18n="pan.ssh">Accès SSH</h3>
                 <div id="cSsh" class="conf"></div><div id="rSsh" class="retour" hidden></div>
-                <dl class="kv"><dt>Service</dt><dd id="shServ">—</dd><dt>Par mot de passe</dt><dd id="shMdp">—</dd><dt>Par clé</dt><dd>toujours possible</dd></dl>
-                <p class="note" id="shDefaut" hidden>Mot de passe par défaut actif : SSH par mot de passe reste refusé. <a href="/users/" style="color:var(--cyan)">Changez d’abord le mot de passe par défaut</a>.</p>
+                <dl class="kv"><dt data-i18n="col.service">Service</dt><dd id="shServ">—</dd><dt data-i18n="ssh.mdp">Par mot de passe</dt><dd id="shMdp">—</dd><dt data-i18n="ssh.cle">Par clé</dt><dd data-i18n="ssh.cle.v">toujours possible</dd></dl>
+                <p class="note" id="shDefaut" hidden><span data-i18n="ssh.defaut">Mot de passe par défaut actif : SSH par mot de passe reste refusé.</span> <a href="/users/" style="color:var(--cyan)" data-i18n="changer_defaut">Changez d’abord le mot de passe par défaut</a>.</p>
                 <div class="actions" style="margin-top:10px">
-                    <button class="btn prim" id="sshOn" type="button">Activer SSH</button><button class="btn danger" id="sshOff" type="button">Désactiver SSH</button>
-                    <button class="btn" id="sshMdpOn" type="button">Permettre le mot de passe</button><button class="btn" id="sshMdpOff" type="button">Clé seulement</button>
+                    <button class="btn prim" id="sshOn" type="button" data-i18n="ssh.on">Activer SSH</button><button class="btn danger" id="sshOff" type="button" data-i18n="ssh.off">Désactiver SSH</button>
+                    <button class="btn" id="sshMdpOn" type="button" data-i18n="ssh.mdp_on">Permettre le mot de passe</button><button class="btn" id="sshMdpOff" type="button" data-i18n="ssh.mdp_off">Clé seulement</button>
                 </div></div>
 
-            <div class="pan" id="pNoeud"><h3>Nom du nœud <i>accueil public</i></h3>
+            <div class="pan" id="pNoeud"><h3><span data-i18n="pan.noeud">Nom du nœud</span> <i data-i18n="pan.noeud.i">accueil public</i></h3>
                 <div id="cNoeud" class="conf"></div><div id="rNoeud" class="retour" hidden></div>
-                <dl class="kv"><dt>Nom public</dt><dd class="mono" id="noDom">—</dd>
-                    <dt title="Ce que le nom public sert toujours, quel que soit le relais.">Toujours servi</dt><dd id="noServi">—</dd>
-                    <dt title="Tout autre chemin du nom public : 404, ou relayé à l’ancienne cible de sa route si le relais est ouvert.">Autres chemins</dt><dd id="noRelais">—</dd>
-                    <dt title="Ancienne cible de la route du nom, reprise par l’accueil (#3821).">Ancienne cible</dt><dd class="mono" id="noCible">—</dd></dl>
+                <dl class="kv"><dt data-i18n="no.nom">Nom public</dt><dd class="mono" id="noDom">—</dd>
+                    <dt title="Ce que le nom public sert toujours, quel que soit le relais." data-i18n-attr="title:no.servi.t" data-i18n="no.servi">Toujours servi</dt><dd id="noServi">—</dd>
+                    <dt title="Tout autre chemin du nom public : 404, ou relayé à l’ancienne cible de sa route si le relais est ouvert." data-i18n-attr="title:no.autres.t" data-i18n="no.autres">Autres chemins</dt><dd id="noRelais">—</dd>
+                    <dt title="Ancienne cible de la route du nom, reprise par l’accueil (#3821)." data-i18n-attr="title:no.cible.t" data-i18n="no.cible">Ancienne cible</dt><dd class="mono" id="noCible">—</dd></dl>
                 <div class="actions" style="margin-top:10px;align-items:center">
-                    <button class="interr" id="noInterr" type="button" role="switch" aria-checked="false" disabled><span class="piste" aria-hidden="true"></span><span id="noInterrTxt">Relayer les API de l’ancienne cible</span></button>
+                    <button class="interr" id="noInterr" type="button" role="switch" aria-checked="false" disabled><span class="piste" aria-hidden="true"></span><span id="noInterrTxt" data-i18n="no.interr">Relayer les API de l’ancienne cible</span></button>
                 </div>
-                <div id="noChemins" hidden><p class="note">Chemins relayés publiquement (à travers le WAF), lus dans <span class="mono" id="noSource">—</span> :</p><ul class="chemins mono" id="noListe"></ul></div>
-                <p class="note" id="noDefaut" hidden>Mot de passe par défaut actif : le relais ne peut pas être ouvert. <a href="/users/" style="color:var(--cyan)">Changez d’abord le mot de passe par défaut</a>.</p>
-                <p class="note" id="noNote">Fermé par défaut : le nom public ne sert que le dé SecuBox et /api/v1/health. Chaque bascule est écrite dans le journal d’audit.</p></div>
+                <div id="noChemins" hidden><p class="note"><span data-i18n="no.chemins">Chemins relayés publiquement (à travers le WAF), lus dans</span> <span class="mono" id="noSource">—</span> :</p><ul class="chemins mono" id="noListe"></ul></div>
+                <p class="note" id="noDefaut" hidden><span data-i18n="no.defaut">Mot de passe par défaut actif : le relais ne peut pas être ouvert.</span> <a href="/users/" style="color:var(--cyan)" data-i18n="changer_defaut">Changez d’abord le mot de passe par défaut</a>.</p>
+                <p class="note" id="noNote" data-i18n="no.note">Fermé par défaut : le nom public ne sert que le dé SecuBox et /api/v1/health. Chaque bascule est écrite dans le journal d’audit.</p></div>
 
-            <div class="pan large"><h3>Détection de la carte <button class="btn sm" id="redetect" type="button">Relancer la détection</button></h3>
+            <div class="pan large"><h3><span data-i18n="pan.carte">Détection de la carte</span> <button class="btn sm" id="redetect" type="button" data-i18n="carte.relancer">Relancer la détection</button></h3>
                 <div id="cCarte" class="conf"></div><div id="rCarte" class="retour" hidden></div>
                 <div class="grille">
-                    <dl class="kv"><dt>Type</dt><dd id="bType">—</dd><dt>Profil</dt><dd id="bProfil">—</dd><dt>Processeur</dt><dd id="bCpuModele">—</dd><dt>Cœurs / threads</dt><dd id="bCoeurs">—</dd>
-                        <dt>Interface WAN</dt><dd class="mono" id="bWan">—</dd><dt>Interfaces LAN</dt><dd class="mono" id="bLan">—</dd><dt>Ports SFP</dt><dd class="mono" id="bSfp">—</dd></dl>
-                    <div class="tab"><table><thead><tr><th>Interface</th><th>Adresse IPv4</th><th>Lien</th><th>Débit</th></tr></thead><tbody id="bIface"></tbody></table></div>
+                    <dl class="kv"><dt data-i18n="carte.type">Type</dt><dd id="bType">—</dd><dt data-i18n="carte.profil">Profil</dt><dd id="bProfil">—</dd><dt data-i18n="processeur">Processeur</dt><dd id="bCpuModele">—</dd><dt data-i18n="carte.coeurs">Cœurs / threads</dt><dd id="bCoeurs">—</dd>
+                        <dt data-i18n="carte.wan">Interface WAN</dt><dd class="mono" id="bWan">—</dd><dt data-i18n="carte.lan">Interfaces LAN</dt><dd class="mono" id="bLan">—</dd><dt data-i18n="carte.sfp">Ports SFP</dt><dd class="mono" id="bSfp">—</dd></dl>
+                    <div class="tab"><table><thead><tr><th data-i18n="col.interface">Interface</th><th data-i18n="col.ipv4">Adresse IPv4</th><th data-i18n="col.lien">Lien</th><th data-i18n="col.debit">Débit</th></tr></thead><tbody id="bIface"></tbody></table></div>
                 </div></div>
 
-            <div class="pan large"><h3>Services <i id="nServ"></i></h3>
+            <div class="pan large"><h3><span data-i18n="pan.services">Services</span> <i id="nServ"></i></h3>
                 <div id="cServices" class="conf"></div><div id="rServices" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Service</th><th>État</th><th>Au démarrage</th><th>Action</th></tr></thead><tbody id="bServ"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.etat">État</th><th data-i18n="col.demarrage">Au démarrage</th><th data-i18n="col.action">Action</th></tr></thead><tbody id="bServ"></tbody></table></div></div>
 
-            <div class="pan"><h3>Interfaces réseau <i id="nNet"></i></h3>
-                <div class="tab"><table><thead><tr><th>Interface</th><th>Adresses IPv4</th><th>État</th><th>Débit</th></tr></thead><tbody id="bNet"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="pan.reseau">Interfaces réseau</span> <i id="nNet"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.interface">Interface</th><th data-i18n="col.ipv4s">Adresses IPv4</th><th data-i18n="col.etat">État</th><th data-i18n="col.debit">Débit</th></tr></thead><tbody id="bNet"></tbody></table></div></div>
 
-            <div class="pan"><h3>Sessions actives <i id="nSess"></i></h3>
+            <div class="pan"><h3><span data-i18n="pan.sessions">Sessions actives</span> <i id="nSess"></i></h3>
                 <div id="cSess" class="conf"></div><div id="rSess" class="retour" hidden></div>
-                <div class="tab" style="max-height:220px"><table><thead><tr><th>Utilisateur</th><th>Expire dans</th><th>Action</th></tr></thead><tbody id="bSess"></tbody></table></div>
-                <div class="actions" style="margin-top:8px"><button class="btn danger sm" id="revoqueTout" type="button">Révoquer toutes les sessions</button></div>
-                <p class="note">Révoquer toutes les sessions inclut la vôtre : vous serez renvoyé au portail. Réservé aux administrateurs.</p></div>
+                <div class="tab" style="max-height:220px"><table><thead><tr><th data-i18n="col.utilisateur">Utilisateur</th><th data-i18n="col.expire">Expire dans</th><th data-i18n="col.action">Action</th></tr></thead><tbody id="bSess"></tbody></table></div>
+                <div class="actions" style="margin-top:8px"><button class="btn danger sm" id="revoqueTout" type="button" data-i18n="sess.revoquer_tout">Révoquer toutes les sessions</button></div>
+                <p class="note" data-i18n="sess.note">Révoquer toutes les sessions inclut la vôtre : vous serez renvoyé au portail. Réservé aux administrateurs.</p></div>
 
-            <div class="pan large"><h3>Journaux SecuBox <i id="nJournal"></i></h3>
+            <div class="pan large"><h3><span data-i18n="pan.journaux">Journaux SecuBox</span> <i id="nJournal"></i></h3>
                 <div id="journal" class="journal"></div>
-                <p class="note">Les cinq événements les plus graves des services SecuBox, regroupés quand ils se répètent.</p>
-                <details style="margin-top:8px"><summary>Journal système complet</summary>
-                    <div class="actions" style="margin-top:8px"><button class="btn sm" id="log50" type="button">50 lignes</button><button class="btn sm" id="log100" type="button">100 lignes</button></div>
-                    <pre class="brut" id="logBrut">Aucune ligne chargée.</pre></details></div>
+                <p class="note" data-i18n="jo.note">Les cinq événements les plus graves des services SecuBox, regroupés quand ils se répètent.</p>
+                <details style="margin-top:8px"><summary data-i18n="jo.complet">Journal système complet</summary>
+                    <div class="actions" style="margin-top:8px"><button class="btn sm" id="log50" type="button" data-i18n="jo.l50">50 lignes</button><button class="btn sm" id="log100" type="button" data-i18n="jo.l100">100 lignes</button></div>
+                    <pre class="brut" id="logBrut" data-i18n="jo.aucune_chargee">Aucune ligne chargée.</pre></details></div>
 
-            <div class="pan"><h3>Actions rapides</h3>
+            <div class="pan"><h3 data-i18n="pan.actions">Actions rapides</h3>
                 <div id="cRapide" class="conf"></div><div id="rRapide" class="retour" hidden></div>
                 <div class="actions">
-                    <button class="btn prim" id="aRestart" type="button">Redémarrer les services</button>
-                    <button class="btn" id="aFw" type="button">Recharger le pare-feu</button>
-                    <button class="btn" id="aTime" type="button">Synchroniser l’heure</button>
-                    <button class="btn" id="aCache" type="button">Vider les caches</button>
-                    <button class="btn" id="aBackup" type="button">Créer une sauvegarde</button>
+                    <button class="btn prim" id="aRestart" type="button" data-i18n="ac.restart">Redémarrer les services</button>
+                    <button class="btn" id="aFw" type="button" data-i18n="ac.fw">Recharger le pare-feu</button>
+                    <button class="btn" id="aTime" type="button" data-i18n="ac.time">Synchroniser l’heure</button>
+                    <button class="btn" id="aCache" type="button" data-i18n="ac.cache">Vider les caches</button>
+                    <button class="btn" id="aBackup" type="button" data-i18n="ac.backup">Créer une sauvegarde</button>
                 </div>
-                <h3 style="margin-top:14px">Alimentation</h3>
-                <div class="actions"><button class="btn att" id="aReboot" type="button">Redémarrer la machine</button><button class="btn danger" id="aShutdown" type="button">Éteindre</button></div>
-                <p class="note">L’API planifie le redémarrage ou l’arrêt dans une minute.</p></div>
+                <h3 style="margin-top:14px" data-i18n="ac.alim">Alimentation</h3>
+                <div class="actions"><button class="btn att" id="aReboot" type="button" data-i18n="ac.reboot">Redémarrer la machine</button><button class="btn danger" id="aShutdown" type="button" data-i18n="ac.shutdown">Éteindre</button></div>
+                <p class="note" data-i18n="ac.note">L’API planifie le redémarrage ou l’arrêt dans une minute.</p></div>
 
-            <div class="pan"><h3>Paquets SecuBox <i id="nPaq"></i></h3>
+            <div class="pan"><h3><span data-i18n="pan.paquets">Paquets SecuBox</span> <i id="nPaq"></i></h3>
                 <div id="cPaq" class="conf"></div><div id="rPaq" class="retour" hidden></div>
-                <div class="actions"><button class="btn prim" id="aCheck" type="button">Rechercher les mises à jour</button><button class="btn" id="aApply" type="button">Appliquer les mises à jour</button></div>
-                <div class="tab" style="max-height:220px"><table><thead><tr><th>Paquet</th><th>Version</th></tr></thead><tbody id="bPaq"></tbody></table></div></div>
+                <div class="actions"><button class="btn prim" id="aCheck" type="button" data-i18n="pq.check">Rechercher les mises à jour</button><button class="btn" id="aApply" type="button" data-i18n="pq.apply">Appliquer les mises à jour</button></div>
+                <div class="tab" style="max-height:220px"><table><thead><tr><th data-i18n="col.paquet">Paquet</th><th data-i18n="col.version">Version</th></tr></thead><tbody id="bPaq"></tbody></table></div></div>
 
-            <div class="pan"><h3>Réglages</h3>
+            <div class="pan"><h3 data-i18n="pan.reglages">Réglages</h3>
                 <div id="cReglages" class="conf"></div><div id="rReglages" class="retour" hidden></div>
                 <form class="saisie" id="fReglages">
-                    <label>Nom d’hôte<input name="hostname" id="newHost" placeholder="secubox" autocomplete="off"></label>
-                    <label>Fuseau horaire<select name="timezone" id="newTz"><option value="">— inchangé —</option><option value="Europe/Paris">Europe/Paris</option><option value="UTC">UTC</option><option value="America/New_York">America/New_York</option></select></label>
-                    <div class="actions" style="margin:0"><button class="btn prim" type="submit">Enregistrer</button></div>
+                    <label><span data-i18n="nom_hote">Nom d’hôte</span><input name="hostname" id="newHost" placeholder="secubox" autocomplete="off"></label>
+                    <label><span data-i18n="rg.fuseau">Fuseau horaire</span><select name="timezone" id="newTz"><option value="" data-i18n="rg.inchange">— inchangé —</option><option value="Europe/Paris">Europe/Paris</option><option value="UTC">UTC</option><option value="America/New_York">America/New_York</option></select></label>
+                    <div class="actions" style="margin:0"><button class="btn prim" type="submit" data-i18n="enregistrer">Enregistrer</button></div>
                 </form>
-                <p class="note">Un champ laissé vide ou « inchangé » n’est pas modifié. L’API ne dit pas le fuseau actuel.</p></div>
+                <p class="note" data-i18n="rg.note">Un champ laissé vide ou « inchangé » n’est pas modifié. L’API ne dit pas le fuseau actuel.</p></div>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -267,10 +268,13 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/system';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? fr.replace(/\{(\w+)\}/g, (m, n) => (n in v ? v[n] : m)) : fr));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const nb = v => (typeof v === 'number' && isFinite(v)) ? v : null;
+        const dec = (v, n) => v.toLocaleString(LOCALE(), { minimumFractionDigits: n, maximumFractionDigits: n });
 
         let ES = null, INFO = null, RES = null, SERV = null, NET = null, SEC = null, PKG = null, BOARD = null, KIOSK = null, SESS = null, SUMM = null, JOUR = null;
         let SESSION_OK = true, CONFIRM = null, REGLAGES_INIT = false, NOM_CHARGE = '';
@@ -296,7 +300,7 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && (res.data.detail || res.data.error || res.data.message || res.data.output)) ? String(res.data.detail || res.data.error || res.data.message || res.data.output) : (res.statut ? 'HTTP ' + res.statut + (res.statut === 401 || res.statut === 403 ? ' (session ou droits insuffisants)' : '') : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("demo.inerte", "Démonstration : action inerte.") : (res.data && (res.data.detail || res.data.error || res.data.message || res.data.output)) ? String(res.data.detail || res.data.error || res.data.message || res.data.output) : (res.statut ? 'HTTP ' + res.statut + (res.statut === 401 || res.statut === 403 ? T("err.droits", " (session ou droits insuffisants)") : '') : T("err.injoignable", "Serveur injoignable")); }
         // Une écriture réussie dont le corps dit success:false est un échec.
         const reussi = r => r.ok && !(r.data && r.data.success === false);
 
@@ -304,9 +308,9 @@
             if (nb(b) === null) return '—';
             if (b === 0) return '0 o';
             const u = ['o', 'Ko', 'Mo', 'Go', 'To'], i = Math.min(u.length - 1, Math.floor(Math.log(b) / Math.log(1024)));
-            return (b / Math.pow(1024, i)).toFixed(i ? 1 : 0).replace('.', ',') + ' ' + u[i];
+            return dec(b / Math.pow(1024, i), i ? 1 : 0) + ' ' + u[i];
         }
-        const pct = v => nb(v) === null ? '—' : v.toFixed(1).replace('.', ',') + ' %';
+        const pct = v => nb(v) === null ? '—' : dec(v, 1) + ' %';
         const debit = v => nb(v) === null || v <= 0 ? '—' : v + ' Mb/s';   // psutil rend 0 quand le débit est inconnu
         const couleurPct = v => v > 80 ? 'hors' : v > 50 ? 'att' : '';
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
@@ -342,7 +346,7 @@
             SESSION_OK = !refus;
             [INFO, RES, SERV, NET, SEC, PKG, BOARD, KIOSK, SESS, SUMM, JOUR] = chemins.map((_, i) => val(i));
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le système (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("err.lecture", "Impossible de lire le système (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -350,22 +354,22 @@
         function debitEs(v) { return nb(v) === null ? '—' : octets(v) + '/s'; }
         function rendreEs() {
             const e = ES || {}, premier = !nb(e.intervalle_s);
-            $('esInt').textContent = !ES ? 'indisponible' : premier ? 'première mesure' : 'sur ' + Math.round(e.intervalle_s) + ' s';
+            $('esInt').textContent = !ES ? T("es.indispo", "indisponible") : premier ? T("es.premiere", "première mesure") : T("es.sur", "sur {n} s", {n: Math.round(e.intervalle_s)});
             const d = $('esDisques'); d.replaceChildren();
             (Array.isArray(e.disques) ? e.disques : []).forEach(x => {
                 const l = el('div', 't'); l.appendChild(el('span', null, tiret(x.nom)));
-                l.appendChild(el('span', null, premier ? '—' : 'lu ' + debitEs(x.lecture_o_s) + ' · écrit ' + debitEs(x.ecriture_o_s) + ' · ' + (nb(x.ecritures_s) === null ? '—' : x.ecritures_s.toFixed(1).replace('.', ',')) + ' écr./s'));
+                l.appendChild(el('span', null, premier ? '—' : T("es.disque", "lu {lu} · écrit {ecrit} · {n} écr./s", {lu: debitEs(x.lecture_o_s), ecrit: debitEs(x.ecriture_o_s), n: (nb(x.ecritures_s) === null ? '—' : dec(x.ecritures_s, 1))})));
                 const b = el('div', 'barre'), i = el('i'); b.appendChild(i); i.style.width = nb(x.occupe_pct) === null ? '0' : Math.min(100, x.occupe_pct) + '%'; i.className = couleurPct(x.occupe_pct);
-                b.title = 'occupé ' + pct(x.occupe_pct);
+                b.title = T("es.occupe", "occupé {p}", {p: pct(x.occupe_pct)});
                 const c = el('div'); c.appendChild(l); c.appendChild(b); d.appendChild(c);
             });
-            const p = e.pression || {}, s = k => p[k] && nb(p[k].some) !== null ? p[k].some.toFixed(1).replace('.', ',') + ' %' : '—';
+            const p = e.pression || {}, s = k => p[k] && nb(p[k].some) !== null ? dec(p[k].some, 1) + ' %' : '—';
             $('esPres').textContent = s('cpu') + ' · ' + s('memory') + ' · ' + s('io');
-            const w = e.swap || {}, f = v => nb(v) === null ? '—' : v.toFixed(1).replace('.', ',') + '/s';
+            const w = e.swap || {}, f = v => nb(v) === null ? '—' : dec(v, 1) + '/s';
             $('esSwap').textContent = f(w.entrees_s) + ' · ' + f(w.sorties_s);
             const z = $('esEcr'); z.replaceChildren();
             const ecr = Array.isArray(e.ecrivains) ? e.ecrivains : [];
-            if (!ecr.length) z.appendChild(el('div', 't', premier ? 'première mesure' : 'aucune écriture notable'));
+            if (!ecr.length) z.appendChild(el('div', 't', premier ? T("es.premiere", "première mesure") : T("es.aucune", "aucune écriture notable")));
             ecr.forEach(x => { const l = el('div', 't'); l.appendChild(el('span', null, tiret(x.unite))); l.appendChild(el('span', null, debitEs(x.ecriture_o_s))); z.appendChild(l); });
         }
 
@@ -376,9 +380,9 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!INFO) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!INFO) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.en_ligne", "EN LIGNE"); }
 
             const services = SERV && Array.isArray(SERV.services) ? SERV.services : null;
             const actifs = services ? services.filter(s => s.active).length : null;
@@ -387,13 +391,13 @@
             const r = RES || {};
             $('tCpu').textContent = pct(nb(r.cpu_percent)); etatTuile('cCpu', nb(r.cpu_percent) === null ? 'cy' : (r.cpu_percent > 80 ? 'hors' : r.cpu_percent > 50 ? 'att' : 'ok'));
             $('tMem').textContent = pct(nb(r.memory_percent)); etatTuile('cMem', nb(r.memory_percent) === null ? 'cy' : (r.memory_percent > 80 ? 'hors' : r.memory_percent > 50 ? 'att' : 'ok'));
-            $('sMem').textContent = nb(r.memory_total) === null ? 'utilisée' : 'sur ' + octets(r.memory_total);
+            $('sMem').textContent = nb(r.memory_total) === null ? T("tuile.mem.s", "utilisée") : T("sur", "sur {v}", {v: octets(r.memory_total)});
             $('tDisk').textContent = pct(nb(r.disk_percent)); etatTuile('cDisk', nb(r.disk_percent) === null ? 'cy' : (r.disk_percent > 80 ? 'hors' : r.disk_percent > 50 ? 'att' : 'ok'));
-            $('sDisk').textContent = nb(r.disk_total) === null ? 'occupé (/)' : 'sur ' + octets(r.disk_total) + ' (/)';
+            $('sDisk').textContent = nb(r.disk_total) === null ? T("tuile.disk.s", "occupé (/)") : T("sur", "sur {v}", {v: octets(r.disk_total)}) + ' (/)';
             const charge = Array.isArray(r.load_avg) ? r.load_avg : null;
-            $('tLoad').textContent = charge && nb(charge[0]) !== null ? charge[0].toFixed(2).replace('.', ',') : '—';
+            $('tLoad').textContent = charge && nb(charge[0]) !== null ? dec(charge[0], 2) : '—';
             const coeurs = BOARD && nb(BOARD.cpu_threads);
-            $('sLoad').textContent = coeurs ? 'sur ' + coeurs + ' threads' : 'moyenne système';
+            $('sLoad').textContent = coeurs ? T("tuile.load.threads", "sur {n} threads", {n: coeurs}) : T("tuile.load.s", "moyenne système");
             const nSess = SUMM && nb(SUMM.active_count) !== null ? SUMM.active_count : (SESS && nb(SESS.total) !== null ? SESS.total : null);
             $('tSess').textContent = nSess === null ? '—' : nSess;
 
@@ -406,7 +410,7 @@
             $('rCpu').textContent = pct(nb(r.cpu_percent)); barre('bCpu', r.cpu_percent);
             $('rMem').textContent = nb(r.memory_percent) === null ? '—' : octets(r.memory_used) + ' / ' + octets(r.memory_total) + ' · ' + pct(r.memory_percent); barre('bMem', r.memory_percent);
             $('rDisk').textContent = nb(r.disk_percent) === null ? '—' : octets(r.disk_used) + ' / ' + octets(r.disk_total) + ' · ' + pct(r.disk_percent); barre('bDisk', r.disk_percent);
-            $('rLoad').textContent = charge ? charge.map(x => nb(x) === null ? '—' : x.toFixed(2).replace('.', ',')).join(' · ') : '—';
+            $('rLoad').textContent = charge ? charge.map(x => nb(x) === null ? '—' : dec(x, 2)).join(' · ') : '—';
             rendreEs();
             // Sécurité
             const pos = (id, v, bon, mauvais) => { const c = $(id); c.replaceChildren(); if (!v) { c.textContent = '—'; return; } c.appendChild(pastille(bon.includes(v) ? 'ok' : mauvais.includes(v) ? 'hors' : '', v.toUpperCase())); };
@@ -415,9 +419,9 @@
                 const cl = { actif: 'ok', inactif: 'hors', ouvert: 'hors', perime: 'att', inconnu: '' };
                 if (!pf) c.textContent = '—'; else c.appendChild(pastille(cl[pf.etat] || '', String(pf.libelle || '—').toUpperCase()));
                 const n = $('sFwNote');
-                n.textContent = pf && pf.releve ? 'Pare-feu relevé ' + new Date(pf.releve * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' : '
-                    + (pf.regles ?? '—') + ' règles dans ' + (pf.tables ?? '—') + ' tables' + (pf.chaines_drop && pf.chaines_drop.length ? ', entrée fermée par « ' + pf.chaines_drop[0] + ' »' : '') + '.'
-                    : 'Pare-feu : pas encore relevé (relevé de nftables toutes les 5 min).';
+                n.textContent = pf && pf.releve ? T("sec.releve", "Pare-feu relevé {h} : {r} règles dans {t} tables", {h: new Date(pf.releve * 1000).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' }), r: pf.regles ?? '—', t: pf.tables ?? '—'})
+                    + (pf.chaines_drop && pf.chaines_drop.length ? T("sec.drop", ", entrée fermée par « {c} »", {c: pf.chaines_drop[0]}) : '') + '.'
+                    : T("sec.pas_releve", "Pare-feu : pas encore relevé (relevé de nftables toutes les 5 min).");
             }
             pos('sSsh', SEC && SEC.ssh_status, ['Running'], ['Stopped']);
             pos('sAa', SEC && SEC.apparmor, ['Enabled'], ['Disabled']);
@@ -425,24 +429,24 @@
             const k = KIOSK;
             $('kkEtat').replaceChildren(); $('kkServ').replaceChildren();
             if (k) {
-                $('kkEtat').appendChild(pastille(k.enabled ? 'ok' : '', k.enabled ? 'ACTIVÉ' : 'DÉSACTIVÉ'));
+                $('kkEtat').appendChild(pastille(k.enabled ? 'ok' : '', k.enabled ? T("etat.active", "ACTIVÉ") : T("etat.desactive", "DÉSACTIVÉ")));
                 $('kkMode').textContent = tiret(k.mode).toUpperCase();
-                $('kkServ').appendChild(pastille(k.service_active ? 'ok' : 'hors', k.service_active ? 'EN COURS' : 'ARRÊTÉ'));
+                $('kkServ').appendChild(pastille(k.service_active ? 'ok' : 'hors', k.service_active ? T("etat.en_cours", "EN COURS") : T("etat.arrete", "ARRÊTÉ")));
             } else { $('kkEtat').textContent = '—'; $('kkMode').textContent = '—'; $('kkServ').textContent = '—'; }
             // Veille automatique (#3489)
             $('kkVeille').replaceChildren();
             const v = k && k.veille;
             if (v) {
-                const libEtat = { eveil: 'ÉVEILLÉ', veille: 'DÉ, EN PAUSE', arret: 'ARRÊTÉ (VEILLE)', inactif: 'ACTIVÉE', inconnu: 'ACTIVÉE' };
-                $('kkVeille').appendChild(pastille(v.actif ? 'ok' : '', v.actif ? (libEtat[v.etat] || 'ACTIVÉE') : 'DÉSACTIVÉE'));
-                if (v.actif) $('kkVeille').appendChild(document.createTextNode(' dé ' + v.ecran_min + ' min · arrêt ' + v.arret_min + ' min'));
+                const libEtat = { eveil: T("veille.eveil", "ÉVEILLÉ"), veille: T("veille.veille", "DÉ, EN PAUSE"), arret: T("veille.arret", "ARRÊTÉ (VEILLE)"), inactif: T("veille.activee", "ACTIVÉE"), inconnu: T("veille.activee", "ACTIVÉE") };
+                $('kkVeille').appendChild(pastille(v.actif ? 'ok' : '', v.actif ? (libEtat[v.etat] || T("veille.activee", "ACTIVÉE")) : T("veille.desactivee", "DÉSACTIVÉE")));
+                if (v.actif) $('kkVeille').appendChild(document.createTextNode(T("veille.resume", " dé {e} min · arrêt {a} min", {e: v.ecran_min, a: v.arret_min})));
                 if (document.activeElement === null || !['veilleEcran', 'veilleArret'].includes(document.activeElement.id)) {
                     $('veilleActif').checked = !!v.actif; $('veilleEcran').value = v.ecran_min; $('veilleArret').value = v.arret_min;
                 }
             } else $('kkVeille').textContent = '—';
             rendreCarte(); rendreServices(); rendreReseau(); rendreSessions(); rendreJournal(); rendrePaquets(); rendreConf();
             chargerSsh(); chargerNoeud();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
             annoncer();
         }
 
@@ -455,11 +459,11 @@
             $('bWan').textContent = liste(ifs.wan); $('bLan').textContent = liste(ifs.lan); $('bSfp').textContent = liste(ifs.sfp);
             const tb = $('bIface'); tb.replaceChildren();
             const det = Array.isArray(b.interface_details) ? b.interface_details : [];
-            if (!det.length) { ligneVide(tb, 4, SESSION_OK ? 'Aucune interface physique' : '—'); return; }
+            if (!det.length) { ligneVide(tb, 4, SESSION_OK ? T("vide.iface_phys", "Aucune interface physique") : '—'); return; }
             det.forEach(x => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(x.name)));
                 tr.appendChild(el('td', 'mono', Array.isArray(x.addresses) && x.addresses.length ? x.addresses.join(', ') : '—'));
-                const l = el('td'); l.appendChild(pastille(x.carrier ? 'ok' : 'hors', x.carrier ? 'LIEN' : 'SANS LIEN')); tr.appendChild(l);
+                const l = el('td'); l.appendChild(pastille(x.carrier ? 'ok' : 'hors', x.carrier ? T("etat.lien", "LIEN") : T("etat.sans_lien", "SANS LIEN"))); tr.appendChild(l);
                 tr.appendChild(el('td', '', debit(x.speed))); tb.appendChild(tr);
             });
         }
@@ -467,19 +471,19 @@
         function rendreServices() {
             const tb = $('bServ'); tb.replaceChildren();
             const liste = SERV && Array.isArray(SERV.services) ? SERV.services : [];
-            $('nServ').textContent = liste.length ? liste.length + ' surveillés' : '';
-            if (!liste.length) { ligneVide(tb, 4, SESSION_OK ? 'Aucun service' : '—'); return; }
+            $('nServ').textContent = liste.length ? T("serv.n", "{n} surveillés", {n: liste.length}) : '';
+            if (!liste.length) { ligneVide(tb, 4, SESSION_OK ? T("vide.service", "Aucun service") : '—'); return; }
             liste.forEach(s => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(s.name)));
                 const e = el('td');
-                if (s.active) e.appendChild(pastille('ok', 'ACTIF'));
-                else if (s.status === 'failed') e.appendChild(pastille('hors', 'ÉCHEC'));
-                else e.appendChild(pastille('att', s.status === 'inactive' ? 'ARRÊTÉ' : tiret(s.status).toUpperCase()));
+                if (s.active) e.appendChild(pastille('ok', T("etat.actif", "ACTIF")));
+                else if (s.status === 'failed') e.appendChild(pastille('hors', T("etat.echec", "ÉCHEC")));
+                else e.appendChild(pastille('att', s.status === 'inactive' ? T("etat.arrete", "ARRÊTÉ") : tiret(s.status).toUpperCase()));
                 tr.appendChild(e);
-                tr.appendChild(el('td', '', s.enabled ? 'activé' : 'désactivé'));
+                tr.appendChild(el('td', '', s.enabled ? T("serv.active", "activé") : T("serv.desactive", "désactivé")));
                 const a = el('td', 'act');
-                if (s.active) a.appendChild(bouton('Arrêter', 'danger sm', () => demande('cServices', 'Arrêter ' + s.name, () => serviceCtl(s.name, 'stop'))));
-                else a.appendChild(bouton('Démarrer', 'prim sm', () => serviceCtl(s.name, 'start')));
+                if (s.active) a.appendChild(bouton(T("serv.arreter", "Arrêter"), 'danger sm', () => demande('cServices', T("serv.arreter_x", "Arrêter {s}", {s: s.name}), () => serviceCtl(s.name, 'stop'))));
+                else a.appendChild(bouton(T("serv.demarrer", "Démarrer"), 'prim sm', () => serviceCtl(s.name, 'start')));
                 tr.appendChild(a); tb.appendChild(tr);
             });
         }
@@ -487,12 +491,12 @@
         function rendreReseau() {
             const tb = $('bNet'); tb.replaceChildren();
             const liste = NET && Array.isArray(NET.interfaces) ? NET.interfaces : [];
-            $('nNet').textContent = liste.length ? liste.length + ' interface' + (liste.length > 1 ? 's' : '') : '';
-            if (!liste.length) { ligneVide(tb, 4, SESSION_OK ? 'Aucune interface' : '—'); return; }
+            $('nNet').textContent = liste.length ? (liste.length > 1 ? T("net.n", "{n} interfaces", {n: liste.length}) : T("net.un", "1 interface")) : '';
+            if (!liste.length) { ligneVide(tb, 4, SESSION_OK ? T("vide.iface", "Aucune interface") : '—'); return; }
             liste.forEach(x => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(x.name)));
-                tr.appendChild(el('td', 'mono', Array.isArray(x.addresses) && x.addresses.length ? x.addresses.join(', ') : 'aucune adresse'));
-                const e = el('td'); e.appendChild(pastille(x.up ? 'ok' : 'hors', x.up ? 'ACTIVE' : 'INACTIVE')); tr.appendChild(e);
+                tr.appendChild(el('td', 'mono', Array.isArray(x.addresses) && x.addresses.length ? x.addresses.join(', ') : T("net.aucune_adresse", "aucune adresse")));
+                const e = el('td'); e.appendChild(pastille(x.up ? 'ok' : 'hors', x.up ? T("etat.active_f", "ACTIVE") : T("etat.inactive_f", "INACTIVE"))); tr.appendChild(e);
                 tr.appendChild(el('td', '', debit(x.speed))); tb.appendChild(tr);
             });
         }
@@ -500,13 +504,13 @@
         function rendreSessions() {
             const tb = $('bSess'); tb.replaceChildren();
             const liste = SESS && Array.isArray(SESS.sessions) ? SESS.sessions : [];
-            $('nSess').textContent = SESS ? liste.length + ' session' + (liste.length > 1 ? 's' : '') : '';
-            if (!liste.length) { ligneVide(tb, 3, SESS && SESSION_OK ? 'Aucune session active' : '—'); return; }
+            $('nSess').textContent = SESS ? (liste.length > 1 ? T("sess.n", "{n} sessions", {n: liste.length}) : T("sess.un", "{n} session", {n: liste.length})) : '';
+            if (!liste.length) { ligneVide(tb, 3, SESS && SESSION_OK ? T("vide.session", "Aucune session active") : '—'); return; }
             liste.forEach(s => {
                 const tr = el('tr'); tr.appendChild(el('td', '', tiret(s.username)));
                 tr.appendChild(el('td', '', tiret(s.expires_in_formatted)));
                 const a = el('td', 'act');
-                a.appendChild(bouton('Révoquer', 'danger sm', () => demande('cSess', 'Révoquer la session de ' + tiret(s.username), () => revoquer(s.id))));
+                a.appendChild(bouton(T("sess.revoquer", "Révoquer"), 'danger sm', () => demande('cSess', T("sess.revoquer_de", "Révoquer la session de {u}", {u: tiret(s.username)}), () => revoquer(s.id))));
                 tr.appendChild(a); tb.appendChild(tr);
             });
         }
@@ -514,8 +518,8 @@
         function rendreJournal() {
             const c = $('journal'); c.replaceChildren();
             const logs = JOUR && Array.isArray(JOUR.logs) ? JOUR.logs : [];
-            $('nJournal').textContent = JOUR && nb(JOUR.total_entries) !== null ? JOUR.total_entries + ' entrées examinées' : '';
-            if (!logs.length) { c.appendChild(el('div', 'vide', JOUR && SESSION_OK ? 'Aucun événement récent' : '—')); return; }
+            $('nJournal').textContent = JOUR && nb(JOUR.total_entries) !== null ? T("jo.n", "{n} entrées examinées", {n: JOUR.total_entries}) : '';
+            if (!logs.length) { c.appendChild(el('div', 'vide', JOUR && SESSION_OK ? T("vide.evenement", "Aucun événement récent") : '—')); return; }
             logs.forEach(l => {
                 const row = el('div', 'jl'); row.appendChild(el('span', '', tiret(l.emoji)));
                 const col = el('div', 'c'); const h = el('div', 'cat', tiret(l.category));
@@ -532,14 +536,14 @@
             const autres = PKG && Array.isArray(PKG.autres) ? PKG.autres : [];
             // #4199 : seuls les paquets réellement installés (dpkg ii/hi) sont comptés ; les retirés ou inachevés suivent, avec leur état.
             const nMaj = liste.filter(p => MAJ.has(p.name)).length;
-            $('nPaq').textContent = liste.length ? liste.length + ' installés' + (nMaj ? ' · ' + nMaj + ' à mettre à jour' : '') + (autres.length ? ' · ' + autres.length + ' hors service' : '') : '';
-            if (!liste.length && !autres.length) { ligneVide(tb, 2, PKG && SESSION_OK ? 'Aucun paquet' : '—'); return; }
-            const ETATS = { rc: 'retiré (configuration restante)', it: 'installation inachevée', iU: 'dépaqueté, non configuré', iF: 'configuration en échec', iH: 'à moitié installé' };
+            $('nPaq').textContent = liste.length ? T("pq.installes", "{n} installés", {n: liste.length}) + (nMaj ? T("pq.a_maj", " · {n} à mettre à jour", {n: nMaj}) : '') + (autres.length ? T("pq.hors", " · {n} hors service", {n: autres.length}) : '') : '';
+            if (!liste.length && !autres.length) { ligneVide(tb, 2, PKG && SESSION_OK ? T("vide.paquet", "Aucun paquet") : '—'); return; }
+            const ETATS = { rc: T("dpkg.rc", "retiré (configuration restante)"), it: T("dpkg.it", "installation inachevée"), iU: T("dpkg.iU", "dépaqueté, non configuré"), iF: T("dpkg.iF", "configuration en échec"), iH: T("dpkg.iH", "à moitié installé") };
             liste.forEach(p => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(p.name))); const td = el('td', 'mono', tiret(p.version));
-                if (MAJ.has(p.name)) { const m = el('span', 'paqMaj', '↑ mise à jour'); m.title = 'Une version plus récente est disponible (dernière recherche).'; td.appendChild(m); }
+                if (MAJ.has(p.name)) { const m = el('span', 'paqMaj', T("pq.maj", "↑ mise à jour")); m.title = T("pq.maj.t", "Une version plus récente est disponible (dernière recherche)."); td.appendChild(m); }
                 tr.appendChild(td); tb.appendChild(tr); });
             autres.forEach(p => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(p.name))); const td = el('td', 'mono', tiret(p.version));
-                td.appendChild(el('span', 'paqEtat', ETATS[p.etat] || ('état dpkg ' + p.etat))); tr.appendChild(td); tb.appendChild(tr); });
+                td.appendChild(el('span', 'paqEtat', ETATS[p.etat] || T("dpkg.autre", "état dpkg {e}", {e: p.etat}))); tr.appendChild(td); tb.appendChild(tr); });
         }
 
         function bouton(txt, cls, fn) { const b = el('button', 'btn ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
@@ -550,51 +554,51 @@
             if (!CONFIRM) return;
             const c = $(CONFIRM.slot); if (!c) return;
             c.appendChild(el('span', '', CONFIRM.libelle + ' ?'));
-            c.appendChild(bouton('Confirmer', 'danger sm', () => { const f = CONFIRM.fn; CONFIRM = null; rendreConf(); f(); }));
-            c.appendChild(bouton('Annuler', 'sm', () => { CONFIRM = null; rendreConf(); annoncer(); }));
+            c.appendChild(bouton(T("confirmer", "Confirmer"), 'danger sm', () => { const f = CONFIRM.fn; CONFIRM = null; rendreConf(); f(); }));
+            c.appendChild(bouton(T("annuler", "Annuler"), 'sm', () => { CONFIRM = null; rendreConf(); annoncer(); }));
             annoncer();
         }
 
         // ----- Actions : mêmes appels que l'ancienne page -----
         async function serviceCtl(nom, action) {
             const r = await ecrire('POST', '/service_control', { service: nom, action });
-            if (reussi(r)) { retour('rServices', true, nom + (action === 'stop' ? ' arrêté.' : ' démarré.')); charger(); }
-            else retour('rServices', false, 'Échec sur ' + nom + ' : ' + ((r.data && r.data.output) || detail(r)));
+            if (reussi(r)) { retour('rServices', true, action === 'stop' ? T("serv.arrete", "{s} arrêté.", {s: nom}) : T("serv.demarre", "{s} démarré.", {s: nom})); charger(); }
+            else retour('rServices', false, T("serv.echec", "Échec sur {s} : {d}", {s: nom, d: ((r.data && r.data.output) || detail(r))}));
         }
         async function simple(methode, chemin, slot, ok, apres) {
             const r = await ecrire(methode, chemin);
-            if (reussi(r)) { retour(slot, true, typeof ok === 'function' ? ok(r.data || {}) : ok); if (apres) apres(r); } else retour(slot, false, 'Échec : ' + detail(r));
+            if (reussi(r)) { retour(slot, true, typeof ok === 'function' ? ok(r.data || {}) : ok); if (apres) apres(r); } else retour(slot, false, T("echec", "Échec : {d}", {d: detail(r)}));
         }
-        $('aRestart').addEventListener('click', () => demande('cRapide', 'Redémarrer les services SecuBox', () => simple('POST', '/restart_services', 'rRapide', 'Services redémarrés.', charger)));
-        $('aFw').addEventListener('click', () => simple('POST', '/reload_firewall', 'rRapide', 'Pare-feu rechargé.'));
-        $('aTime').addEventListener('click', () => simple('POST', '/sync_time', 'rRapide', 'Synchronisation de l’heure activée.', charger));
-        $('aCache').addEventListener('click', () => simple('POST', '/clear_cache', 'rRapide', 'Caches vidés.'));
+        $('aRestart').addEventListener('click', () => demande('cRapide', T("ac.restart.q", "Redémarrer les services SecuBox"), () => simple('POST', '/restart_services', 'rRapide', T("ac.restart.ok", "Services redémarrés."), charger)));
+        $('aFw').addEventListener('click', () => simple('POST', '/reload_firewall', 'rRapide', T("ac.fw.ok", "Pare-feu rechargé.")));
+        $('aTime').addEventListener('click', () => simple('POST', '/sync_time', 'rRapide', T("ac.time.ok", "Synchronisation de l’heure activée."), charger));
+        $('aCache').addEventListener('click', () => simple('POST', '/clear_cache', 'rRapide', T("ac.cache.ok", "Caches vidés.")));
         // L'API renvoie « file » (chemin) et « size », pas « filename » comme le supposait l'ancienne page.
-        $('aBackup').addEventListener('click', () => simple('POST', '/backup', 'rRapide', d => 'Sauvegarde créée : ' + tiret(d.file) + (nb(d.size) !== null ? ' (' + octets(d.size) + ')' : '') + '.'));
-        $('aReboot').addEventListener('click', () => demande('cRapide', 'Redémarrer la machine', () => simple('POST', '/reboot', 'rRapide', 'Redémarrage planifié dans une minute.')));
-        $('aShutdown').addEventListener('click', () => demande('cRapide', 'Éteindre la machine', () => simple('POST', '/shutdown', 'rRapide', 'Arrêt planifié dans une minute.')));
+        $('aBackup').addEventListener('click', () => simple('POST', '/backup', 'rRapide', d => T("ac.backup.ok", "Sauvegarde créée : {f}", {f: tiret(d.file)}) + (nb(d.size) !== null ? ' (' + octets(d.size) + ')' : '') + '.'));
+        $('aReboot').addEventListener('click', () => demande('cRapide', T("ac.reboot", "Redémarrer la machine"), () => simple('POST', '/reboot', 'rRapide', T("ac.reboot.ok", "Redémarrage planifié dans une minute."))));
+        $('aShutdown').addEventListener('click', () => demande('cRapide', T("ac.shutdown.q", "Éteindre la machine"), () => simple('POST', '/shutdown', 'rRapide', T("ac.shutdown.ok", "Arrêt planifié dans une minute."))));
 
         $('aCheck').addEventListener('click', async () => {
-            $('aCheck').disabled = true; retour('rPaq', true, 'Recherche en cours (apt-get update par l’unité root, jusqu’à deux minutes)…');
+            $('aCheck').disabled = true; retour('rPaq', true, T("pq.recherche", "Recherche en cours (apt-get update par l’unité root, jusqu’à deux minutes)…"));
             const r = DEMO ? { demo: true } : await ecrire('POST', '/check_updates');
             $('aCheck').disabled = false;
-            if (r.ok) { MAJ = new Set(r.data.packages || []); rendrePaquets(); const n = r.data.count != null ? r.data.count : (r.data.packages || []).length; retour('rPaq', true, n ? n + ' mise(s) à jour disponible(s) : ' + (r.data.packages || []).slice(0, 12).join(', ') + (n > 12 ? '…' : '') : 'Aucune mise à jour disponible.'); }
-            else retour('rPaq', false, 'Échec : ' + detail(r));
+            if (r.ok) { MAJ = new Set(r.data.packages || []); rendrePaquets(); const n = r.data.count != null ? r.data.count : (r.data.packages || []).length; retour('rPaq', true, n ? T("pq.dispo", "{n} mise(s) à jour disponible(s) : {l}", {n, l: (r.data.packages || []).slice(0, 12).join(', ') + (n > 12 ? '…' : '')}) : T("pq.aucune", "Aucune mise à jour disponible.")); }
+            else retour('rPaq', false, T("echec", "Échec : {d}", {d: detail(r)}));
         });
         // La mise à niveau tourne en arrière-plan (unité root) : on suit GET /maj_status jusqu'à la fin (#3002).
         async function suitMaj() {
             for (let i = 0; i < 720; i++) {
                 await new Promise(r => setTimeout(r, 5000));
                 let e; try { e = await lire('/maj_status'); } catch (err) { continue; }
-                if (!e || e.en_cours) { retour('rPaq', true, 'Mise à niveau en cours… (' + ((e && e.count) || '?') + ' paquet(s))'); continue; }
+                if (!e || e.en_cours) { retour('rPaq', true, T("pq.en_cours", "Mise à niveau en cours… ({n} paquet(s))", {n: ((e && e.count) || '?')})); continue; }
                 if (e.derniere === 'appliquer') {
-                    if (e.ok) { MAJ = new Set(e.paquets || []); try { charger(); } catch (x) { rendrePaquets(); } } if (e.ok) retour('rPaq', true, (e.appliques || 0) + ' paquet(s) mis à jour.' + (e.count ? ' Restent : ' + e.paquets.slice(0, 8).join(', ') : ''));
-                    else retour('rPaq', false, 'Échec de la mise à niveau : ' + (e.erreur || 'raison inconnue'));
+                    if (e.ok) { MAJ = new Set(e.paquets || []); try { charger(); } catch (x) { rendrePaquets(); } } if (e.ok) retour('rPaq', true, T("pq.appliques", "{n} paquet(s) mis à jour.", {n: (e.appliques || 0)}) + (e.count ? T("pq.restent", " Restent : {l}", {l: e.paquets.slice(0, 8).join(', ')}) : ''));
+                    else retour('rPaq', false, T("pq.echec", "Échec de la mise à niveau : {e}", {e: (e.erreur || T("raison_inconnue", "raison inconnue"))}));
                 }
                 charger(); return;
             }
         }
-        $('aApply').addEventListener('click', () => demande('cPaq', 'Appliquer toutes les mises à jour', () => simple('POST', '/apply_updates', 'rPaq', 'Mise à niveau lancée en arrière-plan…', suitMaj)));
+        $('aApply').addEventListener('click', () => demande('cPaq', T("pq.apply.q", "Appliquer toutes les mises à jour"), () => simple('POST', '/apply_updates', 'rPaq', T("pq.lancee", "Mise à niveau lancée en arrière-plan…"), suitMaj)));
 
         $('fReglages').addEventListener('submit', async ev => {
             ev.preventDefault();
@@ -602,24 +606,24 @@
             const corps = { timezone: $('newTz').value }, nom = $('newHost').value.trim();
             if (nom && nom !== NOM_CHARGE) corps.hostname = nom;
             const r = await ecrire('POST', '/settings', corps);
-            if (reussi(r)) { if (corps.hostname) NOM_CHARGE = corps.hostname; retour('rReglages', true, 'Réglages enregistrés.'); charger(); } else retour('rReglages', false, 'Échec : ' + detail(r));
+            if (reussi(r)) { if (corps.hostname) NOM_CHARGE = corps.hostname; retour('rReglages', true, T("rg.ok", "Réglages enregistrés.")); charger(); } else retour('rReglages', false, T("echec", "Échec : {d}", {d: detail(r)}));
         });
 
         async function kiosque(methode, chemin, ok) {
             const r = await ecrire(methode, chemin);
-            if (reussi(r)) { retour('rKiosk', true, ok); charger(); } else retour('rKiosk', false, 'Échec : ' + ((r.data && r.data.error) || detail(r)));
+            if (reussi(r)) { retour('rKiosk', true, ok); charger(); } else retour('rKiosk', false, T("echec", "Échec : {d}", {d: ((r.data && r.data.error) || detail(r))}));
         }
-        $('kioskOn').addEventListener('click', () => { const m = $('kioskMode').value; demande('cKiosk', 'Activer le mode kiosque (' + m + ')', () => kiosque('POST', '/kiosk/enable?mode=' + encodeURIComponent(m), 'Mode kiosque activé (' + m + ').')); });
-        $('kioskOff').addEventListener('click', () => demande('cKiosk', 'Désactiver le mode kiosque', () => kiosque('POST', '/kiosk/disable', 'Mode kiosque désactivé.')));
+        $('kioskOn').addEventListener('click', () => { const m = $('kioskMode').value; demande('cKiosk', T("ki.on.q", "Activer le mode kiosque ({m})", {m}), () => kiosque('POST', '/kiosk/enable?mode=' + encodeURIComponent(m), T("ki.on.ok", "Mode kiosque activé ({m}).", {m}))); });
+        $('kioskOff').addEventListener('click', () => demande('cKiosk', T("ki.off.q", "Désactiver le mode kiosque"), () => kiosque('POST', '/kiosk/disable', T("ki.off.ok", "Mode kiosque désactivé."))));
         // Veille automatique du kiosque (#3489) : 1 <= dé < arrêt <= 1440 minutes, revérifié par l'API et par le script root.
         $('veilleEnr').addEventListener('click', async () => {
             const corps = { actif: $('veilleActif').checked, ecran_min: parseInt($('veilleEcran').value, 10), arret_min: parseInt($('veilleArret').value, 10) };
             if (!Number.isInteger(corps.ecran_min) || !Number.isInteger(corps.arret_min) || corps.ecran_min < 1 || corps.ecran_min >= corps.arret_min || corps.arret_min > 1440) {
-                retour('rVeille', false, 'Délais : le dé entre 1 et 1439 min, l’arrêt plus tard que le dé et au plus 1440 min.'); return;
+                retour('rVeille', false, T("veille.delais", "Délais : le dé entre 1 et 1439 min, l’arrêt plus tard que le dé et au plus 1440 min.")); return;
             }
             const r = await ecrire('POST', '/kiosk/veille', corps);
-            if (reussi(r)) { retour('rVeille', true, corps.actif ? 'Veille activée : dé après ' + corps.ecran_min + ' min, arrêt après ' + corps.arret_min + ' min.' : 'Veille désactivée.'); charger(); }
-            else retour('rVeille', false, 'Échec : ' + ((r.data && r.data.error) || detail(r)));
+            if (reussi(r)) { retour('rVeille', true, corps.actif ? T("veille.ok", "Veille activée : dé après {e} min, arrêt après {a} min.", {e: corps.ecran_min, a: corps.arret_min}) : T("veille.off", "Veille désactivée.")); charger(); }
+            else retour('rVeille', false, T("echec", "Échec : {d}", {d: ((r.data && r.data.error) || detail(r))}));
         });
 
         // Connexion automatique du kiosque (#4202) : compte de service « console » activé ou désactivé par secubox-auth.
@@ -637,8 +641,8 @@
         function rendreAuto(e) {
             $('kkAuto').replaceChildren();
             if (!e) { $('kkAuto').textContent = '—'; return; }
-            $('kkAuto').appendChild(pastille(e.actif ? 'ok' : '', e.actif ? 'ACTIVE' : 'COUPÉE'));
-            if (!e.config_actif) $('kkAuto').appendChild(document.createTextNode(' (coupée dans secubox.conf : [console] actif = false)'));
+            $('kkAuto').appendChild(pastille(e.actif ? 'ok' : '', e.actif ? T("etat.active_f", "ACTIVE") : T("auto.coupee", "COUPÉE")));
+            if (!e.config_actif) $('kkAuto').appendChild(document.createTextNode(T("auto.conf", " (coupée dans secubox.conf : [console] actif = false)")));
             if (document.activeElement !== $('autoActif')) $('autoActif').checked = !!e.actif;
         }
         async function chargerAuto() {
@@ -649,10 +653,9 @@
         $('autoEnr').addEventListener('click', async () => {
             const actif = $('autoActif').checked;
             const r = await appelAuth('POST', '/actif', { actif });
-            if (r.ok) { retour('rAuto', true, actif ? 'Connexion automatique active : l’écran local s’ouvre sans mot de passe.' : 'Connexion automatique coupée : la session de l’écran est fermée.'); rendreAuto(r.data); }
-            else retour('rAuto', false, r.demo ? 'Démonstration : rien n’est enregistré.' : 'Échec : ' + detail(r));
+            if (r.ok) { retour('rAuto', true, actif ? T("auto.on", "Connexion automatique active : l’écran local s’ouvre sans mot de passe.") : T("auto.off", "Connexion automatique coupée : la session de l’écran est fermée.")); rendreAuto(r.data); }
+            else retour('rAuto', false, r.demo ? T("demo.rien", "Démonstration : rien n’est enregistré.") : T("echec", "Échec : {d}", {d: detail(r)}));
         });
-        chargerAuto();
 
         // Accès SSH (#3401) : écritures par secubox-sshctl ; SSH par mot de passe refusé tant que le défaut est actif.
         async function chargerSsh() {
@@ -660,19 +663,19 @@
             let e = null; try { e = await lire('/ssh'); } catch (err) { e = null; }
             $('shServ').replaceChildren(); $('shMdp').replaceChildren();
             if (!e) { $('shServ').textContent = '—'; $('shMdp').textContent = '—'; return; }
-            $('shServ').appendChild(pastille(e.service ? 'ok' : '', e.service ? 'ACTIF' : 'ARRÊTÉ'));
-            $('shMdp').appendChild(pastille(e.mot_de_passe ? 'att' : 'ok', e.mot_de_passe ? 'PERMIS' : 'REFUSÉ'));
+            $('shServ').appendChild(pastille(e.service ? 'ok' : '', e.service ? T("etat.actif", "ACTIF") : T("etat.arrete", "ARRÊTÉ")));
+            $('shMdp').appendChild(pastille(e.mot_de_passe ? 'att' : 'ok', e.mot_de_passe ? T("etat.permis", "PERMIS") : T("etat.refuse", "REFUSÉ")));
             $('shDefaut').hidden = !e.mot_de_passe_defaut;
             $('sshMdpOn').disabled = !!e.mot_de_passe_defaut;
         }
         async function ssh(chemin, actif, ok) {
             const r = await ecrire('POST', chemin, { actif });
-            if (reussi(r)) { retour('rSsh', true, ok); chargerSsh(); } else retour('rSsh', false, 'Refusé : ' + detail(r));
+            if (reussi(r)) { retour('rSsh', true, ok); chargerSsh(); } else retour('rSsh', false, T("refuse", "Refusé : {d}", {d: detail(r)}));
         }
-        $('sshOn').addEventListener('click', () => demande('cSsh', 'Activer le service SSH', () => ssh('/ssh/acces', true, 'SSH activé.')));
-        $('sshOff').addEventListener('click', () => demande('cSsh', 'Désactiver le service SSH', () => ssh('/ssh/acces', false, 'SSH désactivé.')));
-        $('sshMdpOn').addEventListener('click', () => demande('cSsh', 'Permettre SSH par mot de passe', () => ssh('/ssh/mot-de-passe', true, 'SSH par mot de passe permis.')));
-        $('sshMdpOff').addEventListener('click', () => demande('cSsh', 'SSH par clé seulement', () => ssh('/ssh/mot-de-passe', false, 'SSH par clé seulement.')));
+        $('sshOn').addEventListener('click', () => demande('cSsh', T("ssh.on.q", "Activer le service SSH"), () => ssh('/ssh/acces', true, T("ssh.on.ok", "SSH activé."))));
+        $('sshOff').addEventListener('click', () => demande('cSsh', T("ssh.off.q", "Désactiver le service SSH"), () => ssh('/ssh/acces', false, T("ssh.off.ok", "SSH désactivé."))));
+        $('sshMdpOn').addEventListener('click', () => demande('cSsh', T("ssh.mdp_on.q", "Permettre SSH par mot de passe"), () => ssh('/ssh/mot-de-passe', true, T("ssh.mdp_on.ok", "SSH par mot de passe permis."))));
+        $('sshMdpOff').addEventListener('click', () => demande('cSsh', T("ssh.mdp_off.q", "SSH par clé seulement"), () => ssh('/ssh/mot-de-passe', false, T("ssh.mdp_off.ok", "SSH par clé seulement."))));
 
         // Nom du nœud (#3824) : relais des autres chemins du nom public vers l'ancienne cible, FERMÉ par défaut.
         // API de secubox-system (administrateur réel, #3883) ; l'écriture passe par l'unité root `secubox-noeud traite` (secubox-core).
@@ -698,30 +701,30 @@
             if (!e || e.erreur !== undefined) {
                 ['noDom', 'noServi', 'noRelais', 'noCible'].forEach(id => { $(id).textContent = '—'; });
                 sw.disabled = true; sw.setAttribute('aria-checked', 'false');
-                $('noNote').textContent = e && e.erreur === 404 ? 'secubox-core trop ancien sur ce nœud (secubox-noeud absent) : mettez-le à jour.'
-                    : e && (e.erreur === 401 || e.erreur === 403) ? 'Réservé aux administrateurs.' : 'État du relais illisible (secubox-noeud ou son unité root injoignable).';
+                $('noNote').textContent = e && e.erreur === 404 ? T("no.err404", "secubox-core trop ancien sur ce nœud (secubox-noeud absent) : mettez-le à jour.")
+                    : e && (e.erreur === 401 || e.erreur === 403) ? T("no.admin", "Réservé aux administrateurs.") : T("no.illisible", "État du relais illisible (secubox-noeud ou son unité root injoignable).");
                 return;
             }
-            $('noNote').textContent = 'Fermé par défaut : le nom public ne sert que le dé SecuBox et /api/v1/health. Chaque bascule est écrite dans le journal d’audit.';
+            $('noNote').textContent = T("no.note", "Fermé par défaut : le nom public ne sert que le dé SecuBox et /api/v1/health. Chaque bascule est écrite dans le journal d’audit.");
             $('noDom').textContent = tiret(e.domaine);
-            $('noServi').textContent = e.vhost ? '« / » (le dé), /api/v1/health' : 'aucun vhost du nœud posé';
+            $('noServi').textContent = e.vhost ? T("no.servi.v", "« / » (le dé), /api/v1/health") : T("no.pas_vhost", "aucun vhost du nœud posé");
             const ouvert = !!e.relais_actif;
-            $('noRelais').appendChild(ouvert ? pastille('att', 'RELAYÉS', 'Relayés à ' + tiret(e.cible)) : e.relais_api ? pastille('', 'RELAIS DEMANDÉ, RIEN À RELAYER') : pastille('ok', '404 — FERMÉ'));
-            $('noCible').textContent = e.cible ? String(e.cible) : 'aucune';
+            $('noRelais').appendChild(ouvert ? pastille('att', T("no.relayes", "RELAYÉS"), T("no.relayes.t", "Relayés à {c}", {c: tiret(e.cible)})) : e.relais_api ? pastille('', T("no.demande", "RELAIS DEMANDÉ, RIEN À RELAYER")) : pastille('ok', T("no.ferme", "404 — FERMÉ")));
+            $('noCible').textContent = e.cible ? String(e.cible) : T("aucune", "aucune");
             sw.setAttribute('aria-checked', e.relais_api ? 'true' : 'false');
-            $('noInterrTxt').textContent = e.relais_api ? 'Relais ouvert' : 'Relais fermé';
+            $('noInterrTxt').textContent = e.relais_api ? T("no.ouvert", "Relais ouvert") : T("no.ferme_txt", "Relais fermé");
             // Ouvrir : seulement s'il y a une cible et que le mot de passe par défaut est changé. Fermer : toujours.
             sw.disabled = !e.relais_api && (!e.cible || !!e.mot_de_passe_defaut);
             $('noDefaut').hidden = !(e.mot_de_passe_defaut && !e.relais_api);
             const liste = cheminsExposes(e);
             if (ouvert) {
                 $('noChemins').hidden = false; $('noSource').textContent = tiret(e.source_chemins);
-                if (!liste.length) $('noListe').appendChild(el('li', '', 'tout chemin autre que « / » et /_noeud/ (liste de la cible non lue)'));
+                if (!liste.length) $('noListe').appendChild(el('li', '', T("no.tout", "tout chemin autre que « / » et /_noeud/ (liste de la cible non lue)")));
                 liste.forEach(c => $('noListe').appendChild(el('li', '', c)));
             }
         }
         async function basculerNoeud(actif) {
-            if (DEMO) { retour('rNoeud', true, 'Démonstration : action inerte.'); return; }
+            if (DEMO) { retour('rNoeud', true, T("demo.inerte", "Démonstration : action inerte.")); return; }
             const r = await (async () => {
                 try {
                     const x = await fetch(API_NOEUD, { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }), body: JSON.stringify({ actif }) });
@@ -729,36 +732,36 @@
                     return { ok: x.ok, statut: x.status, data };
                 } catch (err) { return { ok: false, statut: 0, data: null }; }
             })();
-            if (reussi(r)) { NOEUD = r.data; rendreNoeud(); retour('rNoeud', true, actif ? 'Relais ouvert : les autres chemins sont relayés à ' + tiret(r.data.cible) + '.' : 'Relais fermé : le nom public ne sert plus que le dé et sa santé.'); }
-            else retour('rNoeud', false, 'Refusé : ' + detail(r));
+            if (reussi(r)) { NOEUD = r.data; rendreNoeud(); retour('rNoeud', true, actif ? T("no.ouvert.ok", "Relais ouvert : les autres chemins sont relayés à {c}.", {c: tiret(r.data.cible)}) : T("no.ferme.ok", "Relais fermé : le nom public ne sert plus que le dé et sa santé.")); }
+            else retour('rNoeud', false, T("refuse", "Refusé : {d}", {d: detail(r)}));
         }
         $('noInterr').addEventListener('click', () => {
             const e = NOEUD; if (!e || e.erreur !== undefined) return;
-            if (e.relais_api) { demande('cNoeud', 'Fermer le relais : ' + tiret(e.domaine) + ' ne servira plus que le dé et /api/v1/health', () => basculerNoeud(false)); return; }
+            if (e.relais_api) { demande('cNoeud', T("no.fermer.q", "Fermer le relais : {d} ne servira plus que le dé et /api/v1/health", {d: tiret(e.domaine)}), () => basculerNoeud(false)); return; }
             const l = cheminsExposes(e);
-            demande('cNoeud', 'Ouvrir le relais : ' + (l.length ? l.length + ' chemin' + (l.length > 1 ? 's' : '') + ' (' + l.slice(0, 4).join(', ') + (l.length > 4 ? '…' : '') + ')' : 'tous les autres chemins')
-                + ' de ' + tiret(e.cible) + ' deviendront publics sur ' + tiret(e.domaine), () => basculerNoeud(true));
+            demande('cNoeud', T("no.ouvrir.q", "Ouvrir le relais : {chemins} de {c} deviendront publics sur {d}", {chemins: (l.length ? (l.length > 1 ? T("no.chemins_n", "{n} chemins", {n: l.length}) : T("no.chemin_1", "1 chemin")) + ' (' + l.slice(0, 4).join(', ') + (l.length > 4 ? '…' : '') + ')' : T("no.tous", "tous les autres chemins")),
+                c: tiret(e.cible), d: tiret(e.domaine)}), () => basculerNoeud(true));
         });
 
         $('redetect').addEventListener('click', async () => {
             const r = await ecrire('POST', '/board/detect');
-            if (reussi(r)) { retour('rCarte', true, 'Détection relancée.'); charger(); } else retour('rCarte', false, 'Détection impossible : ' + ((r.data && r.data.error) || detail(r)));
+            if (reussi(r)) { retour('rCarte', true, T("carte.ok", "Détection relancée.")); charger(); } else retour('rCarte', false, T("carte.echec", "Détection impossible : {d}", {d: ((r.data && r.data.error) || detail(r))}));
         });
 
         async function revoquer(id) {
             const r = await ecrire('DELETE', '/sessions/' + encodeURIComponent(id));
-            if (reussi(r)) { retour('rSess', true, 'Session révoquée.'); charger(); } else retour('rSess', false, 'Révocation impossible : ' + detail(r));
+            if (reussi(r)) { retour('rSess', true, T("sess.revoquee", "Session révoquée.")); charger(); } else retour('rSess', false, T("sess.echec", "Révocation impossible : {d}", {d: detail(r)}));
         }
-        $('revoqueTout').addEventListener('click', () => demande('cSess', 'Révoquer TOUTES les sessions, dont la vôtre', async () => {
+        $('revoqueTout').addEventListener('click', () => demande('cSess', T("sess.tout.q", "Révoquer TOUTES les sessions, dont la vôtre"), async () => {
             const r = await ecrire('POST', '/sessions/revoke-all');
-            if (reussi(r)) { retour('rSess', true, 'Toutes les sessions sont révoquées.'); setTimeout(() => { location.href = '/portal/'; }, 1200); } else retour('rSess', false, 'Révocation impossible : ' + detail(r));
+            if (reussi(r)) { retour('rSess', true, T("sess.tout.ok", "Toutes les sessions sont révoquées.")); setTimeout(() => { location.href = '/portal/'; }, 1200); } else retour('rSess', false, T("sess.echec", "Révocation impossible : {d}", {d: detail(r)}));
         }));
 
         async function journalBrut(n) {
             const pre = $('logBrut');
-            if (DEMO) { pre.textContent = 'Oct 13 09:40:01 gk2 systemd[1]: Démonstration, aucune ligne réelle.'; return; }
-            try { const d = await lire('/logs?lines=' + n); pre.textContent = (d.lines || []).join('\n') || 'Aucune ligne.'; }
-            catch (e) { pre.textContent = e.statut === 401 || e.statut === 403 ? '— (session requise)' : 'Lecture impossible.'; }
+            if (DEMO) { pre.textContent = 'Oct 13 09:40:01 gk2 systemd[1]: ' + T("jo.demo", "Démonstration, aucune ligne réelle."); return; }
+            try { const d = await lire('/logs?lines=' + n); pre.textContent = (d.lines || []).join('\n') || T("jo.aucune", "Aucune ligne."); }
+            catch (e) { pre.textContent = e.statut === 401 || e.statut === 403 ? T("jo.session", "— (session requise)") : T("jo.impossible", "Lecture impossible."); }
         }
         $('log50').addEventListener('click', () => journalBrut(50));
         $('log100').addEventListener('click', () => journalBrut(100));
@@ -771,7 +774,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("system"); } catch (e) { /* repli français */ } chargerAuto(); charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une saisie ou une confirmation ouverte.
         setInterval(() => {
             const a = document.activeElement;

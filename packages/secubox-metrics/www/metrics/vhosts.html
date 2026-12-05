@@ -17,7 +17,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — statistiques par site</title>
+<title data-i18n="vh.titre">SecuBox — statistiques par site</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -123,118 +124,121 @@
 <div id="coque" class="coque">
 <div class="cadre" id="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(59,130,246,.16)"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>Metrics</b><small>Sites web et hôtes virtuels</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(59,130,246,.16)"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span><b>Metrics</b><small data-i18n="vh.marque">Sites web et hôtes virtuels</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><a href="index.html" id="retourIndex">← Vue d’ensemble</a><span id="heure"></span><button type="button" class="bt" id="rafraichir">⟳ Rafraîchir</button><button type="button" class="bt pri" id="bRapport">Rapport PDF</button></div>
+    <div class="droite"><a href="index.html" id="retourIndex" data-i18n="vh.retour_index">← Vue d’ensemble</a><span id="heure"></span><button type="button" class="bt" id="rafraichir" data-i18n="commun.rafraichir">⟳ Rafraîchir</button><button type="button" class="bt pri" id="bRapport" data-i18n="vh.rapport_pdf">Rapport PDF</button></div>
   </div>
-  <div class="demo info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div class="demo info" id="session" hidden><span data-i18n="commun.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="commun.se_connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="commun.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
 
   <div id="liste" class="grille">
-    <div><h2>Statistiques par site</h2><div class="sous" id="sous">Visites, visiteurs, erreurs, bande passante et certificats de chaque hôte virtuel.</div></div>
+    <div><h2 data-i18n="vh.h2">Statistiques par site</h2><div class="sous" id="sous" data-i18n="vh.sous">Visites, visiteurs, erreurs, bande passante et certificats de chaque hôte virtuel.</div></div>
     <div class="outils">
-      <div class="grp"><span class="lbl">Période</span><button type="button" class="bt" data-p="jour">Jour</button><button type="button" class="bt on" data-p="semaine">7 jours</button><button type="button" class="bt" data-p="mois">30 jours</button></div>
-      <div class="sw" id="swg" role="switch" aria-checked="false" tabindex="0" title="Fond en une seule ligne les domaines d’une même famille"><i></i><span>Rassembler les familles de domaines</span></div>
+      <div class="grp"><span class="lbl" data-i18n="vh.periode">Période</span><button type="button" class="bt" data-p="jour" data-i18n="vh.p.jour">Jour</button><button type="button" class="bt on" data-p="semaine" data-i18n="vh.p.semaine">7 jours</button><button type="button" class="bt" data-p="mois" data-i18n="vh.p.mois">30 jours</button></div>
+      <div class="sw" id="swg" role="switch" aria-checked="false" tabindex="0" title="Fond en une seule ligne les domaines d’une même famille" data-i18n-attr="title:vh.familles.t"><i></i><span data-i18n="vh.familles">Rassembler les familles de domaines</span></div>
     </div>
     <div class="tuiles" id="tuiles"></div>
     <div class="pan">
-      <h3>Classement des sites <i id="cnt"></i></h3>
+      <h3><span data-i18n="vh.classement">Classement des sites</span> <i id="cnt"></i></h3>
       <div class="outils" style="margin-bottom:8px">
-        <input type="search" id="rech" placeholder="Rechercher un site…" aria-label="Rechercher un site">
-        <select id="filtre" aria-label="Filtrer">
-          <option value="">Tous les sites</option><option value="5xx">Avec erreurs 5xx</option><option value="err">Avec erreurs 4xx/5xx</option>
-          <option value="cert">Certificat à renouveler</option><option value="sonde">Sondés ou ciblés</option>
+        <input type="search" id="rech" placeholder="Rechercher un site…" aria-label="Rechercher un site" data-i18n-attr="placeholder:vh.rech;aria-label:vh.rech.a">
+        <select id="filtre" aria-label="Filtrer" data-i18n-attr="aria-label:vh.filtrer">
+          <option value="" data-i18n="vh.f.tous">Tous les sites</option><option value="5xx" data-i18n="vh.f.5xx">Avec erreurs 5xx</option><option value="err" data-i18n="vh.f.err">Avec erreurs 4xx/5xx</option>
+          <option value="cert" data-i18n="vh.f.cert">Certificat à renouveler</option><option value="sonde" data-i18n="vh.f.sonde">Sondés ou ciblés</option>
         </select>
-        <select id="tri" aria-label="Trier par">
-          <option value="requetes">Tri : requêtes</option><option value="visites">Tri : visites</option><option value="visiteurs">Tri : visiteurs</option>
-          <option value="erreurs">Tri : erreurs</option><option value="octets">Tri : bande passante</option><option value="vhost">Tri : nom</option><option value="cert">Tri : certificat</option>
+        <select id="tri" aria-label="Trier par" data-i18n-attr="aria-label:vh.trier">
+          <option value="requetes" data-i18n="vh.tri.req">Tri : requêtes</option><option value="visites" data-i18n="vh.tri.vis">Tri : visites</option><option value="visiteurs" data-i18n="vh.tri.visiteurs">Tri : visiteurs</option>
+          <option value="erreurs" data-i18n="vh.tri.err">Tri : erreurs</option><option value="octets" data-i18n="vh.tri.bp">Tri : bande passante</option><option value="vhost" data-i18n="vh.tri.nom">Tri : nom</option><option value="cert" data-i18n="vh.tri.cert">Tri : certificat</option>
         </select>
       </div>
       <div class="scroll"><table>
         <thead><tr>
-          <th class="tri" data-t="vhost">Site</th><th class="tri r" data-t="visites">Visites</th><th class="tri r" data-t="visiteurs" title="IP distinctes vues par le site. Attention : si nginx journalise l’adresse du relais amont (proxy, WAF) et non celle du client, ce nombre tombe à 1 ou presque, sans que le site n’ait un seul visiteur.">Visiteurs ⓘ</th>
-          <th class="tri r opt" data-t="requetes">Requêtes</th><th class="tri r" data-t="erreurs">Erreurs</th><th class="tri r opt" data-t="octets">Bande passante</th><th class="tri" data-t="cert">Certificat</th>
+          <th class="tri" data-t="vhost" data-i18n="vh.col.site">Site</th><th class="tri r" data-t="visites" data-i18n="vh.col.visites">Visites</th><th class="tri r" data-t="visiteurs" title="IP distinctes vues par le site. Attention : si nginx journalise l’adresse du relais amont (proxy, WAF) et non celle du client, ce nombre tombe à 1 ou presque, sans que le site n’ait un seul visiteur." data-i18n-attr="title:vh.col.visiteurs.t" data-i18n="vh.col.visiteurs">Visiteurs ⓘ</th>
+          <th class="tri r opt" data-t="requetes" data-i18n="vh.requetes">Requêtes</th><th class="tri r" data-t="erreurs" data-i18n="vh.erreurs">Erreurs</th><th class="tri r opt" data-t="octets" data-i18n="vh.bp">Bande passante</th><th class="tri" data-t="cert" data-i18n="vh.col.cert">Certificat</th>
         </tr></thead>
         <tbody id="tb"></tbody>
       </table></div>
       <div class="note" id="plus"></div>
-      <div class="note">« Visiteurs » compte des adresses IP : derrière un proxy qui n’est pas déclaré comme relais de confiance, toutes les visites ont la même adresse et le site affiche 1 visiteur. Le chiffre n’est pas masqué, il est à lire avec cette réserve. Un clic sur un site ouvre son détail.</div>
+      <div class="note" data-i18n="vh.note.visiteurs">« Visiteurs » compte des adresses IP : derrière un proxy qui n’est pas déclaré comme relais de confiance, toutes les visites ont la même adresse et le site affiche 1 visiteur. Le chiffre n’est pas masqué, il est à lire avec cette réserve. Un clic sur un site ouvre son détail.</div>
     </div>
     <div class="pan es" id="esPan">
-      <h3>Entrée / sortie <i id="esNote">ce qui arrive, ce qui est retenu, ce qui est servi</i></h3>
+      <h3><span data-i18n="vh.es">Entrée / sortie</span> <i id="esNote" data-i18n="vh.es.note">ce qui arrive, ce qui est retenu, ce qui est servi</i></h3>
       <div class="es-f" id="esF"><button type="button" class="bt" data-f="1h">1 h</button><button type="button" class="bt" data-f="8h">8 h</button><button type="button" class="bt on" data-f="1j">1 j</button><button type="button" class="bt" data-f="7j">7 j</button></div>
       <div class="tuiles" id="esTuiles"></div>
       <div class="scroll"><table>
-        <thead><tr><th>Site</th><th class="r" title="Requêtes HTTP reçues (bloquées par le WAF comprises), par type de visite">Entrée</th><th title="humain · robot · outil · aspirateur · sonde">Types de visite</th><th title="page · statique · API · forge · médias · admin · autre">Types de page</th>
-          <th class="r" title="Paquets refusés par nftables avant HTTP (adresses bannies)">Bans</th><th class="r" title="Requêtes bloquées par le WAF (jamais transmises)">WAF</th><th class="r" title="Réponses 4xx/5xx de nginx">Erreurs</th><th class="r" title="Servi en 2xx/3xx">Sortie</th><th class="r" title="Vrais visiteurs (humains) : sessions sans cookie, pause > 30 min">Sessions</th><th title="Tendance de l’entrée contre la médiane des fenêtres précédentes de même longueur">Tendance</th><th>24 h</th></tr></thead>
+        <thead><tr><th data-i18n="vh.col.site">Site</th><th class="r" title="Requêtes HTTP reçues (bloquées par le WAF comprises), par type de visite" data-i18n-attr="title:vh.es.entree.t" data-i18n="vh.es.entree">Entrée</th><th title="humain · robot · outil · aspirateur · sonde" data-i18n-attr="title:vh.es.typesv.t" data-i18n="vh.es.typesv">Types de visite</th><th title="page · statique · API · forge · médias · admin · autre" data-i18n-attr="title:vh.es.typesp.t" data-i18n="vh.es.typesp">Types de page</th>
+          <th class="r" title="Paquets refusés par nftables avant HTTP (adresses bannies)" data-i18n-attr="title:vh.es.bans.t" data-i18n="vh.es.bans">Bans</th><th class="r" title="Requêtes bloquées par le WAF (jamais transmises)" data-i18n-attr="title:vh.es.waf.t" data-i18n="vh.es.waf">WAF</th><th class="r" title="Réponses 4xx/5xx de nginx" data-i18n-attr="title:vh.es.err.t" data-i18n="vh.erreurs">Erreurs</th><th class="r" title="Servi en 2xx/3xx" data-i18n-attr="title:vh.es.sortie.t" data-i18n="vh.es.sortie">Sortie</th><th class="r" title="Vrais visiteurs (humains) : sessions sans cookie, pause > 30 min" data-i18n-attr="title:vh.es.sessions.t" data-i18n="vh.es.sessions">Sessions</th><th title="Tendance de l’entrée contre la médiane des fenêtres précédentes de même longueur" data-i18n-attr="title:vh.es.tend.t" data-i18n="vh.es.tend">Tendance</th><th>24 h</th></tr></thead>
         <tbody id="esTb"></tbody>
       </table></div>
       <div class="note" id="esLeg"></div>
     </div>
     <div class="grille g2">
-      <div class="pan"><h3>Statuts HTTP <i>réponses servies, tous sites</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="legS"></div></div></div>
-      <div class="pan"><h3>Requêtes par site <i>les plus sollicités</i></h3><div id="barres"></div></div>
+      <div class="pan"><h3><span data-i18n="vh.statuts">Statuts HTTP</span> <i data-i18n="vh.statuts.i">réponses servies, tous sites</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="legS"></div></div></div>
+      <div class="pan"><h3><span data-i18n="vh.req_site">Requêtes par site</span> <i data-i18n="vh.req_site.i">les plus sollicités</i></h3><div id="barres"></div></div>
     </div>
     <div class="grille g2">
-      <div class="pan"><h3>Type de client <i>humains et robots, tous sites</i></h3><div class="repart"><div class="donut" id="gTD"><span id="gTC"></span></div><div class="leg" id="gTL"></div></div></div>
-      <div class="pan"><h3>Système d’exploitation <i>déduit du navigateur, robots exclus</i></h3><div class="repart"><div class="donut" id="gOD"><span id="gOC"></span></div><div class="leg" id="gOL"></div></div></div>
+      <div class="pan"><h3><span data-i18n="vh.client">Type de client</span> <i data-i18n="vh.client.i">humains et robots, tous sites</i></h3><div class="repart"><div class="donut" id="gTD"><span id="gTC"></span></div><div class="leg" id="gTL"></div></div></div>
+      <div class="pan"><h3><span data-i18n="vh.os">Système d’exploitation</span> <i data-i18n="vh.os.i">déduit du navigateur, robots exclus</i></h3><div class="repart"><div class="donut" id="gOD"><span id="gOC"></span></div><div class="leg" id="gOL"></div></div></div>
     </div>
     <div class="grille g21">
-      <div class="pan"><h3>Origine des visites <i id="mondeNote">pays déduit de l’adresse</i></h3><svg class="monde" id="mondeL" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des visites"></svg><div class="note" id="geoNoteL"></div></div>
-      <div class="pan"><h3>Pays des visites <i>tous sites</i></h3><div class="pays" id="paysL" style="grid-template-columns:1fr;margin-top:0"></div></div>
+      <div class="pan"><h3><span data-i18n="vh.orig">Origine des visites</span> <i id="mondeNote" data-i18n="commun.pays_deduit">pays déduit de l’adresse</i></h3><svg class="monde" id="mondeL" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des visites" data-i18n-attr="aria-label:vh.carte"></svg><div class="note" id="geoNoteL"></div></div>
+      <div class="pan"><h3><span data-i18n="vh.pays">Pays des visites</span> <i data-i18n="vh.tous_sites">tous sites</i></h3><div class="pays" id="paysL" style="grid-template-columns:1fr;margin-top:0"></div></div>
     </div>
     <div class="grille g21">
-      <div class="pan"><h3>Fréquentation jour par jour <i>visites · sondes</i></h3><div id="courbe"></div><div class="legende" id="legC"></div></div>
+      <div class="pan"><h3><span data-i18n="vh.freq">Fréquentation jour par jour</span> <i data-i18n="vh.freq.i">visites · sondes</i></h3><div id="courbe"></div><div class="legende" id="legC"></div></div>
       <div class="grille">
-        <div class="pan"><h3>Hôtes en direct <i id="liveNote"></i></h3><div id="live"></div></div>
-        <div class="pan"><h3>Certificats <i id="certNote"></i></h3><div id="certs"></div></div>
+        <div class="pan"><h3><span data-i18n="vh.live">Hôtes en direct</span> <i id="liveNote"></i></h3><div id="live"></div></div>
+        <div class="pan"><h3><span data-i18n="commun.certificats">Certificats</span> <i id="certNote"></i></h3><div id="certs"></div></div>
       </div>
     </div>
   </div>
 
   <div id="detail" class="grille">
-    <button type="button" class="retour" id="retour">← Retour aux sites</button>
+    <button type="button" class="retour" id="retour" data-i18n="vh.retour">← Retour aux sites</button>
     <div class="tete"><div><h2 id="dTitre">—</h2><div class="sous" id="dSub"></div></div>
-      <div class="droite"><button type="button" class="bt" id="bVhost">⟳ Relire les journaux de ce site</button><button type="button" class="bt pri" id="bRapportV">Rapport PDF</button></div></div>
-    <div class="note" style="margin-top:0">Relire les journaux d’un site lit ses journaux tournés, gzip compris, et reconstruit son historique. C’est coûteux, d’où le bouton plutôt qu’une boucle.</div>
+      <div class="droite"><button type="button" class="bt" id="bVhost" data-i18n="vh.relire">⟳ Relire les journaux de ce site</button><button type="button" class="bt pri" id="bRapportV" data-i18n="vh.rapport_pdf">Rapport PDF</button></div></div>
+    <div class="note" style="margin-top:0" data-i18n="vh.relire.note">Relire les journaux d’un site lit ses journaux tournés, gzip compris, et reconstruit son historique. C’est coûteux, d’où le bouton plutôt qu’une boucle.</div>
     <div class="tuiles" id="dTuiles"></div>
     <div class="grille g2">
-      <div class="pan"><h3>Visites et sondes <i>jour par jour</i></h3><div id="dCourbe"></div><div class="legende"><span><i style="background:#29b6f6"></i>Visites</span><span><i style="background:#ff4d5e"></i>Sondes</span></div></div>
-      <div class="pan"><h3>Codes de retour <i>par classe</i></h3><div id="dSt"></div></div>
+      <div class="pan"><h3><span data-i18n="vh.d.vs">Visites et sondes</span> <i data-i18n="vh.jpj">jour par jour</i></h3><div id="dCourbe"></div><div class="legende"><span><i style="background:#29b6f6"></i><span data-i18n="vh.col.visites">Visites</span></span><span><i style="background:#ff4d5e"></i><span data-i18n="vh.sondes">Sondes</span></span></div></div>
+      <div class="pan"><h3><span data-i18n="vh.d.codes">Codes de retour</span> <i data-i18n="vh.d.classe">par classe</i></h3><div id="dSt"></div></div>
     </div>
     <div class="grille g2">
-      <div class="pan"><h3>Navigateurs</h3><div id="dNav"></div></div>
-      <div class="pan"><h3>Pays des visiteurs <i>déduit de l’adresse</i></h3><svg class="monde" id="mondeD" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des visites de ce site" style="margin-bottom:8px"></svg><div id="dPays"></div><div class="note" id="geoNoteD"></div></div>
+      <div class="pan"><h3><span data-i18n="vh.d.nav">Navigateurs</span></h3><div id="dNav"></div></div>
+      <div class="pan"><h3><span data-i18n="vh.d.pays">Pays des visiteurs</span> <i data-i18n="vh.d.deduit">déduit de l’adresse</i></h3><svg class="monde" id="mondeD" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des visites de ce site" data-i18n-attr="aria-label:vh.d.carte" style="margin-bottom:8px"></svg><div id="dPays"></div><div class="note" id="geoNoteD"></div></div>
     </div>
     <div class="grille g2">
-      <div class="pan"><h3>Type de client <i>humains et robots</i></h3><div class="repart"><div class="donut" id="dTD"><span id="dTC"></span></div><div class="leg" id="dTL"></div></div></div>
-      <div class="pan"><h3>Système d’exploitation <i>déduit du navigateur, robots exclus</i></h3><div class="repart"><div class="donut" id="dOD"><span id="dOC"></span></div><div class="leg" id="dOL"></div></div></div>
+      <div class="pan"><h3><span data-i18n="vh.client">Type de client</span> <i data-i18n="vh.d.client.i">humains et robots</i></h3><div class="repart"><div class="donut" id="dTD"><span id="dTC"></span></div><div class="leg" id="dTL"></div></div></div>
+      <div class="pan"><h3><span data-i18n="vh.os">Système d’exploitation</span> <i data-i18n="vh.os.i">déduit du navigateur, robots exclus</i></h3><div class="repart"><div class="donut" id="dOD"><span id="dOC"></span></div><div class="leg" id="dOL"></div></div></div>
     </div>
     <div class="grille g2">
-      <div class="pan"><h3>Pages les plus vues</h3><div id="dPaths"></div></div>
-      <div class="pan"><h3>Référents</h3><div id="dRef"></div></div>
+      <div class="pan"><h3><span data-i18n="vh.d.pages">Pages les plus vues</span></h3><div id="dPaths"></div></div>
+      <div class="pan"><h3><span data-i18n="vh.d.ref">Référents</span></h3><div id="dRef"></div></div>
     </div>
-    <div class="pan"><h3>Visites cumulées <i id="dCumulNote">depuis la première visite</i></h3><div id="dCumul"></div></div>
+    <div class="pan"><h3><span data-i18n="vh.d.cumul">Visites cumulées</span> <i id="dCumulNote" data-i18n="vh.d.depuis1">depuis la première visite</i></h3><div id="dCumul"></div></div>
   </div>
-  <div class="note">Seules des statistiques agrégées sont conservées : l’agent utilisateur brut n’est jamais stocké. Lecture seule, hors relecture des journaux et rapport.</div>
+  <div class="note" data-i18n="vh.note.agreg">Seules des statistiques agrégées sont conservées : l’agent utilisateur brut n’est jamais stocké. Lecture seule, hors relecture des journaux et rapport.</div>
 </div></div>
 </div>
 
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitre">
   <div class="feuille">
-    <h3 id="mTitre">Rapport de fréquentation</h3>
+    <h3 id="mTitre" data-i18n="vh.m.titre">Rapport de fréquentation</h3>
     <div class="sous" id="mPortee"></div>
-    <div><label for="mPer">Période</label><select id="mPer"><option value="semaine">7 derniers jours</option><option value="mois">30 derniers jours</option><option value="jour">Journée écoulée</option></select></div>
-    <div><label for="mDest">Destinataire (messagerie interne)</label><input type="email" id="mDest" placeholder="admin@localdomain"></div>
-    <div class="note" style="margin:0">Le rapport part par la messagerie interne de la boîte. Il ne sort pas sur le WAN et n’emprunte aucun relais tiers.</div>
-    <div class="droite" style="justify-content:flex-end"><button type="button" class="bt" id="mAnnuler">Annuler</button><button type="button" class="bt" id="bDl">Télécharger</button><button type="button" class="bt pri" id="bEnv">Générer et envoyer</button></div>
+    <div><label for="mPer" data-i18n="vh.periode">Période</label><select id="mPer"><option value="semaine" data-i18n="vh.m.semaine">7 derniers jours</option><option value="mois" data-i18n="vh.m.mois">30 derniers jours</option><option value="jour" data-i18n="vh.m.jour">Journée écoulée</option></select></div>
+    <div><label for="mDest" data-i18n="vh.m.dest">Destinataire (messagerie interne)</label><input type="email" id="mDest" placeholder="admin@localdomain"></div>
+    <div class="note" style="margin:0" data-i18n="vh.m.note">Le rapport part par la messagerie interne de la boîte. Il ne sort pas sur le WAN et n’emprunte aucun relais tiers.</div>
+    <div class="droite" style="justify-content:flex-end"><button type="button" class="bt" id="mAnnuler" data-i18n="vh.m.annuler">Annuler</button><button type="button" class="bt" id="bDl" data-i18n="vh.m.dl">Télécharger</button><button type="button" class="bt pri" id="bEnv" data-i18n="vh.m.env">Générer et envoyer</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr);
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  try{ await window.sbxI18n?.charger("metrics"); }catch(e){}
   const API = "/api/v1/metrics";
   const el = i => document.getElementById(i);
   const esc = t => String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -251,7 +255,7 @@
   const EMBED = !!q.get('embed'), DEMO = !!q.get('demo');
   if(EMBED) document.body.classList.add('emb');
   const PAL = ['#3b82f6','#29b6f6','#a78bfa','#ff9f1c','#2ecc71','#ffd23f','#6f84a8'];
-  const CLS = {'2xx':['Succès','#2ecc71'],'3xx':['Redirections','#3b82f6'],'4xx':['Erreurs client','#ff9f1c'],'5xx':['Erreurs serveur','#ff4d5e'],other:['Autres','#6f84a8']};
+  const CLS = {'2xx':[T("vh.cls.2xx", "Succès"),'#2ecc71'],'3xx':[T("vh.cls.3xx", "Redirections"),'#3b82f6'],'4xx':[T("vh.cls.4xx", "Erreurs client"),'#ff9f1c'],'5xx':[T("vh.cls.5xx", "Erreurs serveur"),'#ff4d5e'],other:[T("vh.cls.other", "Autres"),'#6f84a8']};
 
   // Coque (barre latérale commune) : seulement hors cadre du Hall et hors ?embed=1.
   let encadre = true; try{ encadre = window.top !== window.self; }catch(e){}
@@ -276,7 +280,7 @@
   async function api(chemin, opts){
     const r = await fetch(API + chemin, Object.assign({headers: entetes(), credentials:'same-origin', cache:'no-store'}, opts || {}));
     if(!r.ok){
-      const e = new Error(r.status === 401 ? 'session expirée — reconnectez-vous' : (r.status + ' ' + (await r.text().catch(()=>''))).slice(0,140));
+      const e = new Error(r.status === 401 ? T("vh.session_expiree", "session expirée — reconnectez-vous") : (r.status + ' ' + (await r.text().catch(()=>''))).slice(0,140));
       e.status = r.status; throw e;
     }
     return r.json();
@@ -320,12 +324,12 @@
     el(idSvg).innerHTML=monde(pays||[],rgb,gid);
     var p=(pays||[]).filter(function(x){return CENTRE[String(x.code).toUpperCase()];}).sort(function(a,b){return num(b.n)-num(a.n);});
     if(idListe)el(idListe).innerHTML=p.length?p.slice(0,8).map(function(x){return '<div><span>'+drapeau(String(x.code).toUpperCase())+' '+esc(x.code)+'</span><b>'+fmt(x.n)+'</b></div>';}).join(''):'<div class="vide">— '+esc(vide)+'</div>';
-    el(idNote).textContent=p.length?'Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle.':note;
+    el(idNote).textContent=p.length?T("commun.note_geo", "Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle."):note;
   }
 
   // histogramme SVG : visites (cyan) et sondes (rouge) empilées, jour par jour
   function histo(serie){
-    if(!serie || serie.length<1) return '<div class="vide">Pas encore de jour mesuré.</div>';
+    if(!serie || serie.length<1) return '<div class="vide">'+esc(T("vh.h.vide", "Pas encore de jour mesuré."))+'</div>';
     const n = serie.length, W = 520, H = 170, L = 40, R = 8, T = 8, B = 20;
     const max = Math.max.apply(null, serie.map(d=>num(d.visites)+num(d.sondes)).concat([1]));
     const pas = [10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000,25000,50000,100000,200000,250000,500000,1000000,5000000].filter(u=>u*3>=max)[0] || Math.ceil(max/3), haut = pas*3;
@@ -335,20 +339,20 @@
     const st = Math.max(1, Math.ceil(n/7)); let b = '', xs = '';
     serie.forEach((d,i)=>{
       const x = L+i*cw+cw*.18, w = cw*.64, hv = (H-B)-y(num(d.visites)), hs = (H-B)-y(num(d.sondes));
-      b += '<g><title>'+esc(d.jour+' : '+fmt(d.visites)+' visites, '+fmt(d.sondes)+' sondes')+'</title>'
+      b += '<g><title>'+esc(T("vh.h.barre", "{j} : {v} visites, {s} sondes", {j:d.jour,v:fmt(d.visites),s:fmt(d.sondes)}))+'</title>'
         + '<rect x="'+x.toFixed(1)+'" y="'+(y(num(d.visites)+num(d.sondes))).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(0,hv+hs).toFixed(1)+'" rx="2" fill="#ff4d5e"/>'
         + '<rect x="'+x.toFixed(1)+'" y="'+(H-B-hv).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+Math.max(num(d.visites)>0?1:0,hv).toFixed(1)+'" rx="2" fill="#29b6f6"/></g>';
       if(i%st===0 || i===n-1) xs += '<text x="'+(x+w/2).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle">'+esc(String(d.jour).slice(5))+'</text>';
     });
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Visites et sondes par jour">'+g+b+xs+'</svg>';
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("vh.h.aria", "Visites et sondes par jour"))+'">'+g+b+xs+'</svg>';
   }
   function cumulSvg(serie, base){
-    if(!serie || serie.length<2) return '<div class="vide">Pas assez de jours pour une courbe.</div>';
+    if(!serie || serie.length<2) return '<div class="vide">'+esc(T("vh.c.vide", "Pas assez de jours pour une courbe."))+'</div>';
     let t = num(base); const pts = serie.map(s=>(t += num(s.visites)));
     const min = num(base), max = pts[pts.length-1] || 1, et = (max-min) || 1, L = 560, H = 120, P = 8;
     const x = i => P+i*(L-2*P)/Math.max(1,pts.length-1), y = v => H-P-(v-min)*(H-2*P)/et;
     const ligne = pts.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ');
-    return '<svg class="courbe" viewBox="0 0 '+L+' '+H+'" preserveAspectRatio="none" style="height:130px" role="img" aria-label="Visites cumulées"><path d="'+ligne+' L'+x(pts.length-1).toFixed(1)+','+(H-P)+' L'+x(0).toFixed(1)+','+(H-P)+' Z" fill="#29b6f6" opacity=".16"/><path d="'+ligne+'" fill="none" stroke="#29b6f6" stroke-width="2" stroke-linecap="round"/></svg><div class="legende"><span>'+fmt(max)+' visites cumulées</span></div>';
+    return '<svg class="courbe" viewBox="0 0 '+L+' '+H+'" preserveAspectRatio="none" style="height:130px" role="img" aria-label="'+esc(T("vh.d.cumul", "Visites cumulées"))+'"><path d="'+ligne+' L'+x(pts.length-1).toFixed(1)+','+(H-P)+' L'+x(0).toFixed(1)+','+(H-P)+' Z" fill="#29b6f6" opacity=".16"/><path d="'+ligne+'" fill="none" stroke="#29b6f6" stroke-width="2" stroke-linecap="round"/></svg><div class="legende"><span>'+esc(T("vh.c.leg", "{n} visites cumulées", {n:fmt(max)}))+'</span></div>';
   }
   function barresListe(paires, couleur, unite){
     if(!paires.length) return null;
@@ -372,10 +376,10 @@
   }
   const OSM = {Windows:'#3b82f6',macOS:'#a78bfa',Linux:'#ffd23f',Android:'#2ecc71',iOS:'#29b6f6'};
   function listeOS(o){
-    return Object.keys(o||{}).filter(k=>num(o[k])>0).sort((a,b)=>num(o[b])-num(o[a])).map((k,i)=>[k, num(o[k]), /^(other|autre|autres)$/i.test(k)?'Autre':k, OSM[k]||PAL[(i+4)%7]]);
+    return Object.keys(o||{}).filter(k=>num(o[k])>0).sort((a,b)=>num(o[b])-num(o[a])).map((k,i)=>[k, num(o[k]), /^(other|autre|autres)$/i.test(k)?T("vh.os.autre", "Autre"):k, OSM[k]||PAL[(i+4)%7]]);
   }
   function listeClients(h,r){ h = num(h); r = num(r);
-    return [['humains',h,'Humains (navigateurs)','#2ecc71'],['robots',r,'Robots et crawlers','#ff9f1c']].filter(c=>c[1]>0);
+    return [['humains',h,T("vh.cl.humains", "Humains (navigateurs)"),'#2ecc71'],['robots',r,T("vh.cl.robots", "Robots et crawlers"),'#ff9f1c']].filter(c=>c[1]>0);
   }
   const classe = (st,k) => num((st||{})[k]);
   function listeStatuts(st){
@@ -396,17 +400,17 @@
     return pire;
   }
   function pastCert(c){
-    if(!c) return '<span class="past g" title="Jours restants connus uniquement pour les certificats à renouveler : l’API ne détaille pas les certificats valides.">—</span>';
+    if(!c) return '<span class="past g" title="'+esc(T("vh.cert.inconnu", "Jours restants connus uniquement pour les certificats à renouveler : l’API ne détaille pas les certificats valides."))+'">—</span>';
     const j = num(c.days);
-    if(c.state==='expired' || j<=0) return '<span class="past r" title="Certificat expiré">expiré</span>';
-    return '<span class="past '+(c.state==='expiring_critical'?'r':'o')+'" title="'+(c.state==='expiring_critical'?'Renouvellement critique':'À renouveler bientôt')+'">'+j+' j</span>';
+    if(c.state==='expired' || j<=0) return '<span class="past r" title="'+esc(T("vh.cert.expire.t", "Certificat expiré"))+'">'+esc(T("vh.cert.expire", "expiré"))+'</span>';
+    return '<span class="past '+(c.state==='expiring_critical'?'r':'o')+'" title="'+esc(c.state==='expiring_critical'?T("vh.cert.critique", "Renouvellement critique"):T("vh.cert.bientot", "À renouveler bientôt"))+'">'+esc(T("commun.jours", "{n} j", {n:j}))+'</span>';
   }
   function pastErr(v){
     const e5 = classe(v.statuts,'5xx'), e = num(v.erreurs);
     if(v.erreurs==null) return '<span class="past g">—</span>';
-    if(e5>0) return '<span class="past r" title="'+fmt(e5)+' erreurs serveur (5xx), '+fmt(e)+' erreurs au total">'+fmt(e)+'</span>';
-    if(e>0) return '<span class="past o" title="Erreurs client (4xx) : '+fmt(e)+'">'+fmt(e)+'</span>';
-    return '<span class="past v" title="Aucune erreur">0</span>';
+    if(e5>0) return '<span class="past r" title="'+esc(T("vh.err.5xx", "{a} erreurs serveur (5xx), {b} erreurs au total", {a:fmt(e5),b:fmt(e)}))+'">'+fmt(e)+'</span>';
+    if(e>0) return '<span class="past o" title="'+esc(T("vh.err.4xx", "Erreurs client (4xx) : {n}", {n:fmt(e)}))+'">'+fmt(e)+'</span>';
+    return '<span class="past v" title="'+esc(T("vh.err.aucune", "Aucune erreur"))+'">0</span>';
   }
 
   // ── liste ──
@@ -427,41 +431,41 @@
     const lim = toutAfficher ? l.length : 25;
     el('tb').innerHTML = l.length ? l.slice(0,lim).map(x=>{
       const v = x.v, multi = v.membres && v.membres.length>1;
-      return '<tr class="cliq" tabindex="0" data-v="'+esc(v.vhost)+'"><td class="site" title="'+esc(multi ? v.membres.join(', ') : v.vhost)+'"><span class="dom">'+esc(v.vhost)+(multi?'<span class="fam">'+v.membres.length+' domaines</span>':'')+'</span><div class="mini"><i style="width:'+Math.max(2,100*num(v.requetes)/maxReq)+'%"></i></div></td>'
+      return '<tr class="cliq" tabindex="0" data-v="'+esc(v.vhost)+'"><td class="site" title="'+esc(multi ? v.membres.join(', ') : v.vhost)+'"><span class="dom">'+esc(v.vhost)+(multi?'<span class="fam">'+esc(T("vh.n_domaines", "{n} domaines", {n:v.membres.length}))+'</span>':'')+'</span><div class="mini"><i style="width:'+Math.max(2,100*num(v.requetes)/maxReq)+'%"></i></div></td>'
         + '<td class="r">'+fmt(v.visites)+'</td><td class="r">'+fmt(v.visiteurs)+(v.visiteurs_minores?' +':'')+'</td><td class="r opt">'+fmt(v.requetes)+'</td><td class="r">'+pastErr(v)+'</td><td class="r opt">'+octets(v.octets)+'</td><td>'+pastCert(x.c)+'</td></tr>';
-    }).join('') : '<tr><td colspan="7" class="vide">'+(vue ? 'Aucun site ne correspond.' : (session ? 'Aucune mesure disponible.' : 'Ouvre une session pour voir les sites.'))+'</td></tr>';
-    el('plus').innerHTML = l.length>25 ? (toutAfficher ? '<button type="button" class="bt" id="moins">Réduire</button>' : '<button type="button" class="bt" id="plusBt">Afficher les '+l.length+' sites</button>') : '';
+    }).join('') : '<tr><td colspan="7" class="vide">'+esc(vue ? T("vh.aucun_site", "Aucun site ne correspond.") : (session ? T("vh.aucune_mesure", "Aucune mesure disponible.") : T("vh.ouvre_session", "Ouvre une session pour voir les sites.")))+'</td></tr>';
+    el('plus').innerHTML = l.length>25 ? (toutAfficher ? '<button type="button" class="bt" id="moins">'+esc(T("vh.reduire", "Réduire"))+'</button>' : '<button type="button" class="bt" id="plusBt">'+esc(T("vh.afficher_tous", "Afficher les {n} sites", {n:l.length}))+'</button>') : '';
     document.querySelectorAll('th.tri').forEach(h=>{ h.classList.toggle('actuel', h.dataset.t===tri); });
     el('tri').value = tri;
     const t = vue && vue.total || {};
-    el('cnt').textContent = vue ? (l.length<(vue.vhosts||[]).length ? l.length+' sur ' : '') + (groupe ? (t.vhosts||0)+' familles · '+(t.domaines||0)+' domaines' : (t.vhosts||0)+' domaines actifs') : '';
+    el('cnt').textContent = vue ? (l.length<(vue.vhosts||[]).length ? T("vh.cnt.sur", "{n} sur ", {n:l.length}) : '') + (groupe ? T("vh.cnt.familles", "{f} familles · {d} domaines", {f:t.vhosts||0,d:t.domaines||0}) : T("vh.cnt.actifs", "{n} domaines actifs", {n:t.vhosts||0})) : '';
   }
   function rend(){
     el('demo').hidden = !DEMO;
     el('session').hidden = !!(DEMO || session || vue);
     const a = el('actif'), ok = !!(vue && vue.actif!==false);
-    a.textContent = ok ? 'COLLECTE ACTIVE' : (vue ? 'COLLECTE DÉSACTIVÉE' : (session ? 'HORS LIGNE' : 'SESSION REQUISE'));
+    a.textContent = ok ? T("vh.collecte", "COLLECTE ACTIVE") : (vue ? T("vh.collecte_off", "COLLECTE DÉSACTIVÉE") : (session ? T("commun.hors_ligne", "HORS LIGNE") : T("vh.session_req", "SESSION REQUISE")));
     a.classList.toggle('hors', !ok);
     const vh = ok ? (vue.vhosts||[]) : [], t = ok ? (vue.total||{}) : {};
-    el('sous').textContent = ok ? ('Du '+vue.du+' au '+vue.au+(vue.maj ? ' · mesuré à '+new Date(vue.maj).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : ' · collecte en cours')) : 'Visites, visiteurs, erreurs, bande passante et certificats de chaque hôte virtuel.';
+    el('sous').textContent = ok ? (T("vh.du_au", "Du {du} au {au}", {du:vue.du,au:vue.au})+(vue.maj ? T("vh.mesure_a", " · mesuré à {h}", {h:new Date(vue.maj).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'})}) : T("vh.en_cours", " · collecte en cours"))) : T("vh.sous", "Visites, visiteurs, erreurs, bande passante et certificats de chaque hôte virtuel.");
     const N = v => v==null ? '—' : fmt(v), st = statutsDe(vh), e5 = ok ? classe(st,'5xx') : null;
     const bw = ok && vh.some(v=>v.octets!=null) ? vh.reduce((s,v)=>s+num(v.octets),0) : null;
     const serie = ok ? (vue.serie||[]) : [];
     const cs = certs && certs.enabled!==false && certs.summary && certs.summary.total!=null ? certs.summary : null;
     const renouv = cs ? num(cs.expiring_soon)+num(cs.expiring_critical)+num(cs.expired) : null;
     el('tuiles').innerHTML =
-      tuile(IC.vis, ok?N(t.visiteurs):'—', 'Visiteurs uniques', ok?fmt(t.visites)+' visites'+(num(t.visiteurs_lan)>0?' · '+fmt(t.visiteurs_lan)+' sur le réseau local':''):'', 'Somme des adresses IP distinctes par site : une IP vue sur deux sites compte deux fois. Si nginx journalise l’adresse du proxy amont et non celle du client, ce chiffre est sous-estimé (un site peut afficher 1).', spark(serie.map(d=>d.visites),'#2ecc71'),'',true)
-     +tuile(IC.site, ok?N(t.vhosts):'—', groupe?'Familles de sites':'Sites actifs', ok?fmt(t.domaines)+' domaines':'', 'Hôtes virtuels ayant reçu du trafic sur la période (ou familles de domaines si elles sont rassemblées).')
-     +tuile(IC.req, ok?N(t.requetes):'—', 'Requêtes', ok?'tout compris':'', 'Toutes les requêtes servies par les sites, accessoires (images, styles) compris.', spark(serie.map(d=>d.requetes),'#29b6f6'))
-     +tuile(IC.err, e5==null?'—':fmt(e5), 'Erreurs 5xx', ok?fmt(t.erreurs)+' erreurs 4xx/5xx':'', 'Réponses d’erreur serveur (5xx) sur la période, tous sites. Le sous-titre donne toutes les erreurs, 4xx comprises.', spark(serie.map(d=>d.erreurs),'#ff4d5e'))
-     +tuile(IC.cert, renouv==null?'—':fmt(renouv), 'Certificats à renouveler', cs?'sur '+fmt(cs.total)+' certificats':'', 'Certificats expirés, critiques ou à renouveler bientôt (seuils du module). Source : cert-status.')
-     +tuile(IC.bw, octets(bw), 'Bande passante', ok&&bw!=null?'octets servis':'', 'Volume total d’octets servis par les sites sur la période (somme du champ octets de chaque site).');
+      tuile(IC.vis, ok?N(t.visiteurs):'—', T("vh.t.vu", "Visiteurs uniques"), ok?T("vh.t.n_visites", "{n} visites", {n:fmt(t.visites)})+(num(t.visiteurs_lan)>0?T("vh.t.lan", " · {n} sur le réseau local", {n:fmt(t.visiteurs_lan)}):''):'', T("vh.t.vu.d", "Somme des adresses IP distinctes par site : une IP vue sur deux sites compte deux fois. Si nginx journalise l’adresse du proxy amont et non celle du client, ce chiffre est sous-estimé (un site peut afficher 1)."), spark(serie.map(d=>d.visites),'#2ecc71'),'',true)
+     +tuile(IC.site, ok?N(t.vhosts):'—', groupe?T("vh.t.familles", "Familles de sites"):T("vh.t.actifs", "Sites actifs"), ok?T("vh.n_domaines", "{n} domaines", {n:fmt(t.domaines)}):'', T("vh.t.actifs.d", "Hôtes virtuels ayant reçu du trafic sur la période (ou familles de domaines si elles sont rassemblées)."))
+     +tuile(IC.req, ok?N(t.requetes):'—', T("vh.requetes", "Requêtes"), ok?T("vh.t.tout", "tout compris"):'', T("vh.t.req.d", "Toutes les requêtes servies par les sites, accessoires (images, styles) compris."), spark(serie.map(d=>d.requetes),'#29b6f6'))
+     +tuile(IC.err, e5==null?'—':fmt(e5), T("vh.t.5xx", "Erreurs 5xx"), ok?T("vh.t.n_err", "{n} erreurs 4xx/5xx", {n:fmt(t.erreurs)}):'', T("vh.t.5xx.d", "Réponses d’erreur serveur (5xx) sur la période, tous sites. Le sous-titre donne toutes les erreurs, 4xx comprises."), spark(serie.map(d=>d.erreurs),'#ff4d5e'))
+     +tuile(IC.cert, renouv==null?'—':fmt(renouv), T("vh.t.cert", "Certificats à renouveler"), cs?T("vh.t.cert.s", "sur {n} certificats", {n:fmt(cs.total)}):'', T("vh.t.cert.d", "Certificats expirés, critiques ou à renouveler bientôt (seuils du module). Source : cert-status."))
+     +tuile(IC.bw, octets(bw), T("vh.bp", "Bande passante"), ok&&bw!=null?T("vh.t.octets", "octets servis"):'', T("vh.t.bp.d", "Volume total d’octets servis par les sites sur la période (somme du champ octets de chaque site)."));
     rendTable();
     // statuts
     const vp = {}; vh.forEach(v=>(v.pays||[]).forEach(p=>{ vp[p.code] = (vp[p.code]||0)+num(p.n); }));
     const vl = Object.keys(vp).map(k=>({code:k,n:vp[k]}));
-    el('mondeNote').textContent = ok ? 'visites · somme des 15 premiers pays de chaque site' : 'pays déduit de l’adresse';
-    const lu = Date.now()/1000, jourDit = j => 'le '+new Date(j+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+    el('mondeNote').textContent = ok ? T("vh.monde.note", "visites · somme des 15 premiers pays de chaque site") : T("commun.pays_deduit", "pays déduit de l’adresse");
+    const lu = Date.now()/1000, jourDit = j => T("vh.le", "le {d}", {d:new Date(j+'T12:00:00').toLocaleDateString(LOCALE(),{day:'numeric',month:'short'})});
     VIE = P => {
       const svg = el('mondeL'), pan = svg.closest('.pan'), L = {}, rangs = el('paysL').querySelectorAll('b');
       const l = vl.map(p=>({code:String(p.code).toUpperCase(),n:num(p.n)})).sort((a,b)=>b.n-a.n), r = {t:lu, pays:l.slice(0,60)};
@@ -471,42 +475,42 @@
       // Séries par jour : la tuile porte le total de la période, seule la date porte la valeur du jour.
       [[0,'visites','#2ecc71'],[2,'requetes','#19f0ff'],[3,'erreurs','#ff2d6f']].forEach(x=>{
         const t = el('tuiles').children[x[0]], b = t && t.querySelectorAll('svg.sp rect'); if(!b || !b.length) return;
-        P.compteur(t.querySelector('.v'),{cle:x[1],total:true,valeurs:serie.map(s=>s[x[1]]==null?null:num(s[x[1]])),libelles:serie.map(s=>jourDit(s.jour)+(x[1]==='visites'?' · visites':'')),format:fmt,coul:x[2],barres:b,quand:t,zone:t,maintenant:jourDit(serie[serie.length-1].jour)});
+        P.compteur(t.querySelector('.v'),{cle:x[1],total:true,valeurs:serie.map(s=>s[x[1]]==null?null:num(s[x[1]])),libelles:serie.map(s=>jourDit(s.jour)+(x[1]==='visites'?T("vh.pv.visites", " · visites"):'')),format:fmt,coul:x[2],barres:b,quand:t,zone:t,maintenant:jourDit(serie[serie.length-1].jour)});
       });
     };
-    carteMonde('mondeL','paysL','geoNoteL', ok && vl.length ? vl : null, '#29b6f6', 'lueurL', 'aucune visite géolocalisée', ok ? 'Aucune visite géolocalisée sur la période (base GeoLite2 absente ou trafic privé).' : (session ? 'Aucune mesure disponible.' : 'Session requise.'));
+    carteMonde('mondeL','paysL','geoNoteL', ok && vl.length ? vl : null, '#29b6f6', 'lueurL', T("commun.g.vis.vide", "aucune visite géolocalisée"), ok ? T("commun.g.vis.aucune", "Aucune visite géolocalisée sur la période (base GeoLite2 absente ou trafic privé).") : (session ? T("vh.aucune_mesure", "Aucune mesure disponible.") : T("commun.session_requise", "Session requise.")));
     vivre();
     {
-      const iv = ok ? 'Aucune visite classée.' : (session?'Aucune mesure disponible.':'Session requise.');
+      const iv = ok ? T("vh.aucune_visite", "Aucune visite classée.") : (session?T("vh.aucune_mesure", "Aucune mesure disponible."):T("commun.session_requise", "Session requise."));
       const os = {}; vh.forEach(v=>Object.keys(v.plateformes||{}).forEach(k=>{ os[k] = (os[k]||0)+num(v.plateformes[k]); }));
-      donut('gTD','gTC','gTL', listeClients(vh.reduce((a,v)=>a+num(v.humains),0), vh.reduce((a,v)=>a+num(v.robots),0)),'requêtes', iv);
-      donut('gOD','gOC','gOL', listeOS(os),'requêtes', iv);
+      donut('gTD','gTC','gTL', listeClients(vh.reduce((a,v)=>a+num(v.humains),0), vh.reduce((a,v)=>a+num(v.robots),0)),T("vh.u.requetes", "requêtes"), iv);
+      donut('gOD','gOC','gOL', listeOS(os),T("vh.u.requetes", "requêtes"), iv);
     }
-    donut('donut','donutC','legS', listeStatuts(st),'réponses', ok?'Aucune réponse classée.':(session?'Aucune mesure disponible.':'Session requise.'));
+    donut('donut','donutC','legS', listeStatuts(st),T("vh.u.reponses", "réponses"), ok?T("vh.aucune_reponse", "Aucune réponse classée."):(session?T("vh.aucune_mesure", "Aucune mesure disponible."):T("commun.session_requise", "Session requise.")));
     // barres par site
     const top = vh.slice().sort((a,b)=>num(b.requetes)-num(a.requetes)).slice(0,8).map(v=>[v.vhost, num(v.requetes)]);
-    el('barres').innerHTML = barresListe(top) || '<div class="vide">'+(ok?'Aucun trafic sur la période.':(session?'Aucune mesure disponible.':'Session requise.'))+'</div>';
+    el('barres').innerHTML = barresListe(top) || '<div class="vide">'+esc(ok?T("vh.aucun_trafic", "Aucun trafic sur la période."):(session?T("vh.aucune_mesure", "Aucune mesure disponible."):T("commun.session_requise", "Session requise.")))+'</div>';
     // courbe
-    el('courbe').innerHTML = ok ? histo(serie) : '<div class="vide">'+(session?'Aucune mesure disponible.':'Session requise.')+'</div>';
-    el('legC').innerHTML = ok && serie.length ? '<span><i style="background:#29b6f6"></i>Visites</span><span><i style="background:#ff4d5e"></i>Sondes (chemins de scan connus)</span>' : '';
+    el('courbe').innerHTML = ok ? histo(serie) : '<div class="vide">'+esc(session?T("vh.aucune_mesure", "Aucune mesure disponible."):T("commun.session_requise", "Session requise."))+'</div>';
+    el('legC').innerHTML = ok && serie.length ? '<span><i style="background:#29b6f6"></i>'+esc(T("vh.col.visites", "Visites"))+'</span><span><i style="background:#ff4d5e"></i>'+esc(T("vh.leg.sondes", "Sondes (chemins de scan connus)"))+'</span>' : '';
     // hôtes en direct
     if(live && live.enabled!==false){
       const en = live.entries||[];
-      el('liveNote').textContent = 'fenêtre de '+fmt(live.window_minutes)+' min · '+fmt(live.total_requests)+' requêtes';
-      el('live').innerHTML = barresListe(en.map(e=>[e.host, num(e.count)]), 'var(--vert)') || '<div class="vide">Aucune requête dans la fenêtre.</div>';
+      el('liveNote').textContent = T("vh.live.note", "fenêtre de {m} min · {n} requêtes", {m:fmt(live.window_minutes),n:fmt(live.total_requests)});
+      el('live').innerHTML = barresListe(en.map(e=>[e.host, num(e.count)]), 'var(--vert)') || '<div class="vide">'+esc(T("vh.live.vide", "Aucune requête dans la fenêtre."))+'</div>';
     }else{
       el('liveNote').textContent = '';
-      el('live').innerHTML = '<div class="vide">'+(live ? 'Mesure en direct désactivée.' : (session?'Aucune mesure disponible.':'Session requise.'))+'</div>';
+      el('live').innerHTML = '<div class="vide">'+esc(live ? T("vh.live.off", "Mesure en direct désactivée.") : (session?T("vh.aucune_mesure", "Aucune mesure disponible."):T("commun.session_requise", "Session requise.")))+'</div>';
     }
     // certificats
     if(cs){
       const w = (certs.warnings||[]).slice(0,8);
-      el('certNote').textContent = 'générée à '+(certs.generated_at ? new Date(certs.generated_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : '—');
-      el('certs').innerHTML = '<div class="resume"><span class="past v">'+fmt(cs.valid)+' valides</span><span class="past o">'+fmt(cs.expiring_soon)+' bientôt</span><span class="past r">'+fmt(num(cs.expiring_critical)+num(cs.expired))+' critiques ou expirés</span></div>'
-        + (w.length ? w.map(c=>'<div class="cert"><span class="n" title="'+esc(c.host)+'">'+esc(c.host)+'</span>'+pastCert(c)+'</div>').join('') : '<div class="vide">Aucun certificat à renouveler.</div>');
+      el('certNote').textContent = T("vh.cert.genere", "générée à {h}", {h:certs.generated_at ? new Date(certs.generated_at).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'}) : '—'});
+      el('certs').innerHTML = '<div class="resume"><span class="past v">'+esc(T("vh.cert.valides", "{n} valides", {n:fmt(cs.valid)}))+'</span><span class="past o">'+esc(T("vh.cert.n_bientot", "{n} bientôt", {n:fmt(cs.expiring_soon)}))+'</span><span class="past r">'+esc(T("vh.cert.n_crit", "{n} critiques ou expirés", {n:fmt(num(cs.expiring_critical)+num(cs.expired))}))+'</span></div>'
+        + (w.length ? w.map(c=>'<div class="cert"><span class="n" title="'+esc(c.host)+'">'+esc(c.host)+'</span>'+pastCert(c)+'</div>').join('') : '<div class="vide">'+esc(T("vh.cert.aucun", "Aucun certificat à renouveler."))+'</div>');
     }else{
       el('certNote').textContent = '';
-      el('certs').innerHTML = '<div class="vide">'+(certs ? 'Surveillance des certificats désactivée.' : (session?'Aucune mesure disponible.':'Session requise.'))+'</div>';
+      el('certs').innerHTML = '<div class="vide">'+esc(certs ? T("commun.cert.off", "Surveillance des certificats désactivée.") : (session?T("vh.aucune_mesure", "Aucune mesure disponible."):T("commun.session_requise", "Session requise.")))+'</div>';
     }
     hauteur();
   }
@@ -516,30 +520,30 @@
     const d = det; if(!d) return;
     const memb = d.membres || [];
     el('dTitre').textContent = courant;
-    el('dSub').textContent = per + (memb.length>1 ? ' · '+memb.length+' domaines : '+memb.join(', ') : '') + (d.maj ? ' · mesuré à '+new Date(d.maj).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) : '');
+    el('dSub').textContent = per + (memb.length>1 ? T("vh.d.membres", " · {n} domaines : {l}", {n:memb.length,l:memb.join(', ')}) : '') + (d.maj ? T("vh.mesure_a", " · mesuré à {h}", {h:new Date(d.maj).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'})}) : '');
     const sr = d.serie||[];
     el('dTuiles').innerHTML =
-      tuile(IC.site, fmt(d.visiteurs)+(d.visiteurs_minores?' +':''), 'Visiteurs uniques', 'IP publiques distinctes'+(num(d.visiteurs_lan)>0?' · '+fmt(d.visiteurs_lan)+' sur le réseau local':''), 'Adresses IP distinctes. Si nginx journalise l’adresse du proxy amont, ce nombre reste à 1 ou presque ; « + » signale des adresses au-delà de la limite de comptage.','',true)
-     +tuile(IC.vis, fmt(d.visites), 'Visites', 'pages, hors accessoires', 'Pages vues, hors images, styles et autres accessoires.', spark(sr.map(x=>x.visites),'#2ecc71'))
-     +tuile(IC.req, fmt(d.requetes), 'Requêtes', 'tout compris', 'Toutes les requêtes, accessoires compris.', spark(sr.map(x=>x.requetes),'#29b6f6'))
-     +tuile(IC.err, fmt(d.erreurs), 'Erreurs', 'codes 4xx et 5xx', 'Réponses en erreur, client (4xx) et serveur (5xx).', spark(sr.map(x=>x.erreurs),'#ff4d5e'))
-     +tuile(IC.bw, octets(d.octets), 'Bande passante', 'octets servis', 'Volume d’octets servis par ce site sur la période.')
-     +tuile(IC.cert, fmt(d.sondes), 'Sondes', 'chemins de scan', 'Requêtes vers des chemins de scan connus (wp-login, .env…).');
+      tuile(IC.site, fmt(d.visiteurs)+(d.visiteurs_minores?' +':''), T("vh.t.vu", "Visiteurs uniques"), T("vh.d.ip", "IP publiques distinctes")+(num(d.visiteurs_lan)>0?T("vh.t.lan", " · {n} sur le réseau local", {n:fmt(d.visiteurs_lan)}):''), T("vh.d.vu.d", "Adresses IP distinctes. Si nginx journalise l’adresse du proxy amont, ce nombre reste à 1 ou presque ; « + » signale des adresses au-delà de la limite de comptage."),'',true)
+     +tuile(IC.vis, fmt(d.visites), T("vh.col.visites", "Visites"), T("vh.d.pages_s", "pages, hors accessoires"), T("vh.d.vis.d", "Pages vues, hors images, styles et autres accessoires."), spark(sr.map(x=>x.visites),'#2ecc71'))
+     +tuile(IC.req, fmt(d.requetes), T("vh.requetes", "Requêtes"), T("vh.t.tout", "tout compris"), T("vh.d.req.d", "Toutes les requêtes, accessoires compris."), spark(sr.map(x=>x.requetes),'#29b6f6'))
+     +tuile(IC.err, fmt(d.erreurs), T("vh.erreurs", "Erreurs"), T("vh.d.codes_s", "codes 4xx et 5xx"), T("vh.d.err.d", "Réponses en erreur, client (4xx) et serveur (5xx)."), spark(sr.map(x=>x.erreurs),'#ff4d5e'))
+     +tuile(IC.bw, octets(d.octets), T("vh.bp", "Bande passante"), T("vh.t.octets", "octets servis"), T("vh.d.bp.d", "Volume d’octets servis par ce site sur la période."))
+     +tuile(IC.cert, fmt(d.sondes), T("vh.sondes", "Sondes"), T("vh.d.scan_s", "chemins de scan"), T("vh.d.sondes.d", "Requêtes vers des chemins de scan connus (wp-login, .env…)."));
     el('dCourbe').innerHTML = histo(sr);
     const stl = listeStatuts(d.statuts), stt = stl.reduce((s,c)=>s+c[1],0);
-    el('dSt').innerHTML = stl.length ? stl.map(c=>'<div class="ligne"><span class="n" style="color:'+c[3]+'">'+esc(c[2])+'</span><span>'+fmt(c[1])+'</span><div class="barre"><i style="width:'+Math.max(2,100*c[1]/stt)+'%;background:'+c[3]+'"></i></div></div>').join('') : '<div class="vide">Aucun code de retour.</div>';
+    el('dSt').innerHTML = stl.length ? stl.map(c=>'<div class="ligne"><span class="n" style="color:'+c[3]+'">'+esc(c[2])+'</span><span>'+fmt(c[1])+'</span><div class="barre"><i style="width:'+Math.max(2,100*c[1]/stt)+'%;background:'+c[3]+'"></i></div></div>').join('') : '<div class="vide">'+esc(T("vh.d.aucun_code", "Aucun code de retour."))+'</div>';
     const nv = Object.keys(d.navigateurs||{}).slice(0,7).map(k=>[k, num(d.navigateurs[k])]);
     const nt = nv.reduce((s,c)=>s+c[1],0) || 1;
-    el('dNav').innerHTML = nv.length ? nv.map((c,i)=>'<div class="ligne"><span class="n">'+esc(c[0])+'</span><span>'+(100*c[1]/nt).toFixed(1).replace('.',',')+' %</span><div class="barre"><i style="width:'+Math.max(3,100*c[1]/nt)+'%;background:'+PAL[i%7]+'"></i></div></div>').join('') : '<div class="vide">Aucun navigateur identifié.</div>';
-    donut('dTD','dTC','dTL', listeClients(d.humains,d.robots),'requêtes','Aucune requête classée.');
-    donut('dOD','dOC','dOL', listeOS(d.plateformes),'requêtes','Aucun système reconnu.');
+    el('dNav').innerHTML = nv.length ? nv.map((c,i)=>'<div class="ligne"><span class="n">'+esc(c[0])+'</span><span>'+(100*c[1]/nt).toFixed(1).replace('.',',')+' %</span><div class="barre"><i style="width:'+Math.max(3,100*c[1]/nt)+'%;background:'+PAL[i%7]+'"></i></div></div>').join('') : '<div class="vide">'+esc(T("vh.d.aucun_nav", "Aucun navigateur identifié."))+'</div>';
+    donut('dTD','dTC','dTL', listeClients(d.humains,d.robots),T("vh.u.requetes", "requêtes"),T("vh.d.aucune_req", "Aucune requête classée."));
+    donut('dOD','dOC','dOL', listeOS(d.plateformes),T("vh.u.requetes", "requêtes"),T("vh.d.aucun_os", "Aucun système reconnu."));
     const pays = (d.pays||[]).slice(0,8), pm = pays.length ? num(pays[0].n) || 1 : 1;
-    el('dPays').innerHTML = pays.length ? pays.map(p=>'<div class="ligne"><span class="n">'+esc((p.drapeau||'')+' '+p.code)+'</span><span>'+fmt(p.n)+'</span><div class="barre"><i style="width:'+Math.max(4,100*num(p.n)/pm)+'%;background:var(--violet)"></i></div></div>').join('') : '<div class="vide">Pas de géolocalisation.</div>';
-    carteMonde('mondeD',null,'geoNoteD', (d.pays||[]).length ? d.pays : null, '#29b6f6', 'lueurD', 'aucune visite géolocalisée', 'Aucune visite géolocalisée pour ce site (base GeoLite2 absente ou trafic privé).');
-    el('dPaths').innerHTML = (d.top_chemins||[]).map(e=>'<div class="chemin"><code title="'+esc(e.chemin)+'">'+esc(e.chemin)+'</code><b>'+fmt(e.n)+'</b></div>').join('') || '<div class="vide">Aucune page.</div>';
-    el('dRef').innerHTML = (d.top_referents||[]).map(e=>'<div class="chemin"><code title="'+esc(e.hote)+'">'+esc(e.hote)+'</code><b>'+fmt(e.n)+'</b></div>').join('') || '<div class="vide">Aucun référent.</div>';
+    el('dPays').innerHTML = pays.length ? pays.map(p=>'<div class="ligne"><span class="n">'+esc((p.drapeau||'')+' '+p.code)+'</span><span>'+fmt(p.n)+'</span><div class="barre"><i style="width:'+Math.max(4,100*num(p.n)/pm)+'%;background:var(--violet)"></i></div></div>').join('') : '<div class="vide">'+esc(T("vh.d.pas_geo", "Pas de géolocalisation."))+'</div>';
+    carteMonde('mondeD',null,'geoNoteD', (d.pays||[]).length ? d.pays : null, '#29b6f6', 'lueurD', T("commun.g.vis.vide", "aucune visite géolocalisée"), T("vh.d.geo_aucune", "Aucune visite géolocalisée pour ce site (base GeoLite2 absente ou trafic privé)."));
+    el('dPaths').innerHTML = (d.top_chemins||[]).map(e=>'<div class="chemin"><code title="'+esc(e.chemin)+'">'+esc(e.chemin)+'</code><b>'+fmt(e.n)+'</b></div>').join('') || '<div class="vide">'+esc(T("vh.d.aucune_page", "Aucune page."))+'</div>';
+    el('dRef').innerHTML = (d.top_referents||[]).map(e=>'<div class="chemin"><code title="'+esc(e.hote)+'">'+esc(e.hote)+'</code><b>'+fmt(e.n)+'</b></div>').join('') || '<div class="vide">'+esc(T("vh.d.aucun_ref", "Aucun référent."))+'</div>';
     const cu = d.cumul||{};
-    el('dCumulNote').textContent = cu.depuis ? 'depuis le '+cu.depuis : 'depuis la première visite';
+    el('dCumulNote').textContent = cu.depuis ? T("vh.d.depuis", "depuis le {d}", {d:cu.depuis}) : T("vh.d.depuis1", "depuis la première visite");
     el('dCumul').innerHTML = cumulSvg(sr, cu.base);
     hauteur();
   }
@@ -547,29 +551,29 @@
     courant = nom;
     try{
       det = DEMO ? demoDetail(nom) : await api(`/vhost-stats/${encodeURIComponent(nom)}?periode=${per}`);
-    }catch(e){ toast('Détail indisponible : '+e.message, true); return; }
+    }catch(e){ toast(T("vh.e.detail", "Détail indisponible : {m}", {m:e.message}), true); return; }
     el('liste').style.display = 'none'; el('detail').style.display = 'grid';
     rendDetail();
     if(!EMBED) window.scrollTo(0,0);
   }
   function retour(){ el('detail').style.display = 'none'; el('liste').style.display = 'grid'; hauteur(); }
   async function relire(){
-    const b = el('bVhost'); b.disabled = true; b.textContent = '⟳ Relecture…';
+    const b = el('bVhost'); b.disabled = true; b.textContent = T("vh.relecture", "⟳ Relecture…");
     try{
-      if(DEMO){ toast('Démonstration : aucune relecture réelle'); }
+      if(DEMO){ toast(T("vh.demo.relecture", "Démonstration : aucune relecture réelle")); }
       else{
         const r = await api(`/vhost-stats/${encodeURIComponent(courant)}/refresh`, {method: "POST"});
-        toast('Journaux relus : '+r.fichiers+' fichiers, '+fmt(r.lignes)+' lignes');
+        toast(T("vh.relus", "Journaux relus : {f} fichiers, {l} lignes", {f:r.fichiers,l:fmt(r.lignes)}));
         await ouvrirDetail(courant); await charge();
       }
-    }catch(e){ toast('Relecture impossible : '+e.message, true); }
-    finally{ b.disabled = false; b.textContent = '⟳ Relire les journaux de ce site'; }
+    }catch(e){ toast(T("vh.e.relecture", "Relecture impossible : {m}", {m:e.message}), true); }
+    finally{ b.disabled = false; b.textContent = T("vh.relire", "⟳ Relire les journaux de ce site"); }
   }
 
   // ── rapport PDF ──
   function ouvrirRapport(un){
     el('modal').dataset.vhost = un ? courant : '';
-    el('mPortee').textContent = (un ? courant : 'Tous les sites')+' · rapport PDF';
+    el('mPortee').textContent = (un ? courant : T("vh.f.tous", "Tous les sites"))+T("vh.m.portee", " · rapport PDF");
     el('mPer').value = per; el('modal').classList.add('on'); el('mDest').focus();
   }
   const fermer = () => el('modal').classList.remove('on');
@@ -578,17 +582,17 @@
     const vhost = el('modal').dataset.vhost || '';
     const p = new URLSearchParams({periode: el('mPer').value, vhost: vhost, grouper: groupe, envoyer: envoyer, destinataire: el('mDest').value.trim()});
     try{
-      if(DEMO){ fermer(); toast('Démonstration : aucun rapport généré'); return; }
+      if(DEMO){ fermer(); toast(T("vh.demo.rapport", "Démonstration : aucun rapport généré")); return; }
       const r = await fetch(`${API}/vhost-stats/rapport?${p}`, {method: "POST", headers: entetes(), credentials: 'same-origin'});
       if(!r.ok) throw new Error(r.status+' '+(await r.text()).slice(0,140));
-      if(envoyer){ const d = await r.json(); fermer(); toast('Rapport expédié à '+d.destinataire); }
+      if(envoyer){ const d = await r.json(); fermer(); toast(T("vh.expedie", "Rapport expédié à {d}", {d:d.destinataire})); }
       else{
         const blob = await r.blob(), url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url; a.download = 'secubox-frequentation-'+new Date().toISOString().slice(0,10)+'.pdf';
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 4000);
-        fermer(); toast('PDF généré');
+        fermer(); toast(T("vh.pdf_ok", "PDF généré"));
       }
-    }catch(e){ toast('Rapport impossible : '+e.message, true); }
+    }catch(e){ toast(T("vh.e.rapport", "Rapport impossible : {m}", {m:e.message}), true); }
     finally{ b.disabled = false; }
   }
 
@@ -598,7 +602,8 @@
   let es = null, esF = '1j';
   const COUL_V = {humain:'var(--vert)', robot:'var(--cyan)', outil:'var(--violet)', aspirateur:'var(--orange)', sonde:'var(--rouge)'};
   const COUL_P = {page:'var(--vert)', statique:'var(--bleu)', api:'var(--cyan)', forge:'var(--orange)', medias:'var(--violet)', admin:'var(--jaune)', autre:'rgba(159,179,214,.5)'};
-  const NOM_P = {page:'page', statique:'statique', api:'API', forge:'forge', medias:'médias', admin:'admin', autre:'autre'};
+  const NOM_P = {page:T("vh.p.page", "page"), statique:T("vh.p.statique", "statique"), api:'API', forge:T("vh.p.forge", "forge"), medias:T("vh.p.medias", "médias"), admin:'admin', autre:T("vh.p.autre", "autre")};
+  const NOM_V = {humain:T("vh.v.humain", "humain"), robot:T("vh.v.robot", "robot"), outil:T("vh.v.outil", "outil"), aspirateur:T("vh.v.aspirateur", "aspirateur"), sonde:T("vh.v.sonde", "sonde")};
   function pile(obj, coul, noms){
     const ks = Object.keys(coul), tot = ks.reduce((a,k)=>a+num(obj[k] && obj[k].requetes!=null ? obj[k].requetes : obj[k]),0) || 1;
     const val = k => num(obj[k] && obj[k].requetes!=null ? obj[k].requetes : obj[k]);
@@ -608,31 +613,31 @@
   function duree(s){ return s==null?'—':s<60?s+' s':s<3600?Math.round(s/60)+' min':Math.round(s/3600)+' h'; }
   function tend(t){
     if(!t) return '—';
-    if(t.sens==='insuffisant') return '<span class="t-i" title="historique insuffisant">…</span>';
+    if(t.sens==='insuffisant') return '<span class="t-i" title="'+esc(T("vh.tend.insuff", "historique insuffisant"))+'">…</span>';
     const f = t.facteur ? ' ×'+String(t.facteur).replace('.',',') : '';
-    return '<span class="t-'+(t.sens==='hausse'?'h':t.sens==='baisse'?'b':'s')+'" title="'+esc('courant '+fmt(t.courant)+' · médiane '+fmt(t.mediane)+' sur '+t.fenetres+' fenêtres')+'">'+(t.sens==='hausse'?'▲':t.sens==='baisse'?'▼':'＝')+f+'</span>';
+    return '<span class="t-'+(t.sens==='hausse'?'h':t.sens==='baisse'?'b':'s')+'" title="'+esc(T("vh.tend.t", "courant {c} · médiane {m} sur {f} fenêtres", {c:fmt(t.courant),m:fmt(t.mediane),f:t.fenetres}))+'">'+(t.sens==='hausse'?'▲':t.sens==='baisse'?'▼':'＝')+f+'</span>';
   }
   function rendES(){
-    if(!es || !es.total){ el('esTb').innerHTML = '<tr><td colspan="11" class="vide">'+(es && es.en_attente ? 'Premier relevé en cours…' : 'Aucune mesure.')+'</td></tr>'; el('esTuiles').innerHTML=''; return; }
+    if(!es || !es.total){ el('esTb').innerHTML = '<tr><td colspan="11" class="vide">'+esc(es && es.en_attente ? T("vh.es.premier", "Premier relevé en cours…") : T("vh.es.aucune", "Aucune mesure."))+'</td></tr>'; el('esTuiles').innerHTML=''; return; }
     const tb = es.total.fenetres[esF], e = tb.entree, r = tb.reductions, so = tb.sortie, vi = tb.visiteurs, tt = es.total.tendance[esF] || {};
     const h = es.total.histo_24h.heures;
     el('esTuiles').innerHTML =
-      tuile(IC.req, fmt(e.requetes), 'Entrée', octets(e.octets)+' · '+fmt(e.adresses_heure)+' adresses-heure', 'Requêtes HTTP reçues sur la fenêtre, bloquées par le WAF comprises.', spark(h.map(x=>x[0]),'#29b6f6'), '', true)
-     +tuile(IC.err, fmt(r.bans.paquets), 'Bans (avant HTTP)', fmt(r.bans.adresses)+' relevés d’adresses bannies', 'Paquets refusés par nftables : ils n’atteignent jamais le serveur web.', spark(h.map(x=>x[3]),'#ff9f1c'))
-     +tuile(IC.err, fmt(r.waf.requetes), 'Bloqué par le WAF', fmt(r.erreurs.requetes)+' erreurs 4xx/5xx', 'Requêtes refusées par le WAF ; le sous-titre donne les erreurs de nginx.', spark(h.map(x=>x[2]),'#ff4d5e'))
-     +tuile(IC.vis, fmt(so.requetes), 'Sortie servie', octets(so.octets)+(so.taux!=null?' · '+Math.round(100*so.taux)+' % de l’entrée':''), 'Réponses 2xx/3xx.', spark(h.map(x=>x[1]),'#2ecc71'))
-     +tuile(IC.vis, fmt(vi.sessions), 'Vrais visiteurs', vi.sessions?(String(vi.pages_par_session).replace('.',',')+' pages/session · médiane '+duree(vi.duree_mediane_s)+' · p75 '+duree(vi.duree_p75_s)):'', 'Sessions humaines sans cookie (empreinte salée du jour), pause de plus de 30 min = nouvelle session ; une session d’une page n’a pas de durée.', '');
+      tuile(IC.req, fmt(e.requetes), T("vh.es.entree", "Entrée"), octets(e.octets)+' · '+T("vh.es.adr_h", "{n} adresses-heure", {n:fmt(e.adresses_heure)}), T("vh.es.t.entree.d", "Requêtes HTTP reçues sur la fenêtre, bloquées par le WAF comprises."), spark(h.map(x=>x[0]),'#29b6f6'), '', true)
+     +tuile(IC.err, fmt(r.bans.paquets), T("vh.es.t.bans", "Bans (avant HTTP)"), T("vh.es.t.bans.s", "{n} relevés d’adresses bannies", {n:fmt(r.bans.adresses)}), T("vh.es.t.bans.d", "Paquets refusés par nftables : ils n’atteignent jamais le serveur web."), spark(h.map(x=>x[3]),'#ff9f1c'))
+     +tuile(IC.err, fmt(r.waf.requetes), T("vh.es.t.waf", "Bloqué par le WAF"), T("vh.t.n_err", "{n} erreurs 4xx/5xx", {n:fmt(r.erreurs.requetes)}), T("vh.es.t.waf.d", "Requêtes refusées par le WAF ; le sous-titre donne les erreurs de nginx."), spark(h.map(x=>x[2]),'#ff4d5e'))
+     +tuile(IC.vis, fmt(so.requetes), T("vh.es.t.sortie", "Sortie servie"), octets(so.octets)+(so.taux!=null?T("vh.es.t.taux", " · {n} % de l’entrée", {n:Math.round(100*so.taux)}):''), T("vh.es.t.sortie.d", "Réponses 2xx/3xx."), spark(h.map(x=>x[1]),'#2ecc71'))
+     +tuile(IC.vis, fmt(vi.sessions), T("vh.es.t.vrais", "Vrais visiteurs"), vi.sessions?T("vh.es.t.vrais.s", "{p} pages/session · médiane {m} · p75 {q}", {p:String(vi.pages_par_session).replace('.',','),m:duree(vi.duree_mediane_s),q:duree(vi.duree_p75_s)}):'', T("vh.es.t.vrais.d", "Sessions humaines sans cookie (empreinte salée du jour), pause de plus de 30 min = nouvelle session ; une session d’une page n’a pas de durée."), '');
     el('esTb').innerHTML = es.vhosts.map(v=>{
       const b = v.fenetres[esF], t = (v.tendance[esF]||{}).entree, x = b.reductions;
       return '<tr><td class="site"><span class="dom">'+esc(v.vhost)+'</span></td><td class="c">'+fmt(b.entree.requetes)+'<div style="font-size:.66rem;color:var(--faible)">'+octets(b.entree.octets)+'</div></td>'
-        +'<td>'+pile(b.entree.par_visite, COUL_V)+'</td><td>'+pile(b.entree.par_page, COUL_P, NOM_P)+'</td>'
+        +'<td>'+pile(b.entree.par_visite, COUL_V, NOM_V)+'</td><td>'+pile(b.entree.par_page, COUL_P, NOM_P)+'</td>'
         +'<td class="c">'+fmt(x.bans.paquets)+'</td><td class="c">'+fmt(x.waf.requetes)+'</td><td class="c" title="'+esc('4xx '+fmt(x.erreurs.c4xx)+' · 5xx '+fmt(x.erreurs.c5xx))+'">'+fmt(x.erreurs.requetes)+'</td>'
         +'<td class="c">'+fmt(b.sortie.requetes)+'<div style="font-size:.66rem;color:var(--faible)">'+octets(b.sortie.octets)+'</div></td>'
-        +'<td class="c" title="'+esc('médiane '+duree(b.visiteurs.duree_mediane_s)+' · p75 '+duree(b.visiteurs.duree_p75_s)+' · '+fmt(b.visiteurs.une_page)+' d’une seule page')+'">'+fmt(b.visiteurs.sessions)+'</td>'
+        +'<td class="c" title="'+esc(T("vh.es.sess.t", "médiane {m} · p75 {q} · {n} d’une seule page", {m:duree(b.visiteurs.duree_mediane_s),q:duree(b.visiteurs.duree_p75_s),n:fmt(b.visiteurs.une_page)}))+'">'+fmt(b.visiteurs.sessions)+'</td>'
         +'<td>'+tend(t)+'</td><td>'+spark(v.histo_24h.heures.map(y=>y[0]),'#29b6f6')+'</td></tr>';
-    }).join('') || '<tr><td colspan="11" class="vide">Aucun site actif.</td></tr>';
-    el('esNote').textContent = (es.complet ? '' : 'relevé partiel · ') + (es.passe_degradee ? 'dernière passe dégradée, relevé complet conservé · ' : '') + 'relevé '+String(es.genere||'').slice(11,16);
-    el('esLeg').textContent = 'Typage déterministe : humain, robot (déclaré par son agent, la vérification DNS du WAF n’est pas journalisée), outil, aspirateur (catégorie aspirateur du WAF ou rafale d’une même empreinte sur l’historique de forge), sonde (signalée par le WAF ou chemin de scan). Fenêtres closes ; tendance : ▲/▼ au-delà de 3 fois la médiane des fenêtres précédentes. Octets d’entrée = octets des réponses. Aucune adresse n’est conservée ni affichée.';
+    }).join('') || '<tr><td colspan="11" class="vide">'+esc(T("vh.es.aucun_site", "Aucun site actif."))+'</td></tr>';
+    el('esNote').textContent = (es.complet ? '' : T("vh.es.partiel", "relevé partiel · ")) + (es.passe_degradee ? T("vh.es.degradee", "dernière passe dégradée, relevé complet conservé · ") : '') + T("vh.es.releve", "relevé {h}", {h:String(es.genere||'').slice(11,16)});
+    el('esLeg').textContent = T("vh.es.leg", "Typage déterministe : humain, robot (déclaré par son agent, la vérification DNS du WAF n’est pas journalisée), outil, aspirateur (catégorie aspirateur du WAF ou rafale d’une même empreinte sur l’historique de forge), sonde (signalée par le WAF ou chemin de scan). Fenêtres closes ; tendance : ▲/▼ au-delà de 3 fois la médiane des fenêtres précédentes. Octets d’entrée = octets des réponses. Aucune adresse n’est conservée ni affichée.");
   }
   async function chargeES(){
     if(DEMO) return;
@@ -654,7 +659,7 @@
         // laisse la vue précédente à l'écran au lieu de la vider jusqu'à la passe suivante.
         vue = r[0] || (session ? vue : null); certs = r[1] || certs; live = r[2] || live;
       }
-      el('heure').textContent = new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+      el('heure').textContent = new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
       rend();
       chargeES();
       if(det && el('detail').style.display==='grid' && !DEMO){
@@ -725,7 +730,7 @@
   el('tb').addEventListener('keydown', e=>{ if(e.key==='Enter'){ const r = e.target.closest('tr[data-v]'); if(r) ouvrirDetail(r.dataset.v); } });
   el('plus').addEventListener('click', e=>{ if(e.target.id==='plusBt'){ toutAfficher = true; rendTable(); hauteur(); } else if(e.target.id==='moins'){ toutAfficher = false; rendTable(); hauteur(); } });
 
-  el('heure').textContent = new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  el('heure').textContent = new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   charge();
   if(!DEMO) setInterval(()=>{ if(!document.hidden) charge(); }, 30000);
 })();

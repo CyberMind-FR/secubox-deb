@@ -1,3 +1,10 @@
+secubox-metrics (1.33.7-1~trixie1) trixie; urgency=medium
+
+  * i18n : pages traduites (Metrics vue d'ensemble, sites/vhosts, Reporter) en en-US, de-DE, es-ES, it-IT
+    (en-GB en surcharge), dates et nombres dans la langue active (ref #4344).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 13:12:19 +0100
+
 secubox-metrics (1.33.6-1~trixie1) trixie; urgency=medium
 
   * Charge de l'API secubox-metrics (ref #4290) : le rapport entrée/sortie (toutes les 120 s) filtrait tous les

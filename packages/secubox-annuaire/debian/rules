@@ -52,7 +52,9 @@ override_dh_auto_install:
 
 	# Web UI (static) — Flotte / fleet metrics panel (fleet-metrics, Task 5)
 	install -d $(CURDIR)/debian/secubox-annuaire/usr/share/secubox/www/fleet
-	install -m 644 $(CURDIR)/www/fleet/* $(CURDIR)/debian/secubox-annuaire/usr/share/secubox/www/fleet/
+	install -m 644 $(CURDIR)/www/fleet/index.html $(CURDIR)/debian/secubox-annuaire/usr/share/secubox/www/fleet/
+	install -d $(CURDIR)/debian/secubox-annuaire/usr/share/secubox/www/fleet/i18n
+	install -m 644 $(CURDIR)/www/fleet/i18n/*.json $(CURDIR)/debian/secubox-annuaire/usr/share/secubox/www/fleet/i18n/
 	# Composant absorbé : openpgp (#2050)
 	install -d debian/secubox-annuaire/usr/lib/secubox/openpgp/api \
 	           debian/secubox-annuaire/usr/lib/secubox/openpgp/secubox_openpgp

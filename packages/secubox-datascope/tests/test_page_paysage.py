@@ -48,11 +48,15 @@ def _vue():
     return _entre("// <paysage>", "// </paysage>")
 
 
+# traduction (#4344) : les fonctions extraites appellent T() ; repli français, comme la page sans i18n.js
+T_FR = ("var T=function(k,fr,v){return v?String(fr).replace(/\\{(\\w+)\\}/g,function(m,x){return x in v?String(v[x]):m;}):fr;};"
+        "var LOCALE=function(){return 'fr-FR';};")
+
 def _node(programme):
     node = shutil.which("node")
     if not node:
         pytest.skip("node absent")
-    r = subprocess.run([node, "-e", programme], capture_output=True, text=True, timeout=30)
+    r = subprocess.run([node, "-e", T_FR + programme], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
@@ -66,7 +70,7 @@ def test_reperes_identiques():
 
 def test_vue_paysage_presente():
     p, s = _page(), _script()
-    assert '<button type="button" class="bt" id="vuePaysage" aria-pressed="false">Paysage</button>' in p
+    assert re.search(r'<button type="button" class="bt" id="vuePaysage" aria-pressed="false"[^>]*>Paysage</button>', p)
     for attendu in ("function rendrePaysage(box,instantane,difference)", "SbxReperes.", "choisirVue('paysage')",
                     "jget('paysage')"):
         assert attendu in s, attendu
@@ -306,7 +310,7 @@ def test_tache6_fonctions_et_bascule():
     for f in ("function rendreCompteurs(chronologie,maintenantTs)", "function rendreTendance(noeud,points)",
               "function rendreSynthese(instantane,difference)"):
         assert f in s, f
-    assert "['24h','24 h']" in s and "['7j','7 j']" in s and "'aria-pressed'" in _fonction("rendreCompteurs")
+    assert "['24h',T(\"evo.24h\",\"24 h\")]" in s and "['7j',T(\"evo.7j\",\"7 j\")]" in s and "'aria-pressed'" in _fonction("rendreCompteurs")
     assert "'paysage/chronologie?de='" in s and "'paysage/tendance/'" in s and "differences=12" in s
     # barre basse : sous le graphe ET l'inspecteur, pleine largeur du cadre
     assert p.index('id="panInsp"') < p.index('id="pBarre"') < p.index('Lecture seule · chaque relation')
@@ -448,7 +452,7 @@ def test_tache7_transport_fenetre_comparaison_et_bandeau():
     for ident, signe, nom in (("eDebut", "⏮", "Rembobiner au début de la fenêtre"), ("ePrec", "◀◀", "Relevé précédent"),
                               ("eLire", "▶", "Lire l’enregistrement"), ("eSuiv", "▶▶", "Relevé suivant"),
                               ("eDirect", "⏭", "Revenir au direct")):
-        assert re.search(rf'<button type="button" class="bt" id="{ident}" aria-label="{nom}"[^>]*>{signe}', p), ident
+        assert re.search(rf'<button type="button" class="bt" id="{ident}"[^>]*aria-label="{nom}"[^>]*>{signe}', p), ident
     assert "⏸" in s and "Mettre en pause" in s
     for texte in ("48 h (pas fin)", "30 j (1 h)", ">24 h<", ">7 j<", ">date<", "relevé précédent", "×1", "×4", "×16"):
         assert texte in p, texte

@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Annuaire·Miroir</title>
+    <title data-i18n="titre">SecuBox — Annuaire·Miroir</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -77,41 +78,41 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
-                <div><h1>Annuaire·Miroir</h1><small>Journal signé, chaîné en BLAKE2b, en ajout seul</small></div>
+                <div><h1 data-i18n="entete">Annuaire·Miroir</h1><small data-i18n="sous_titre">Journal signé, chaîné en BLAKE2b, en ajout seul</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cChaine" title="Résultat de la vérification de toute la chaîne de hachage du journal (route /status). Une rupture signale une altération."><span class="l">Intégrité de la chaîne</span><span class="v" id="tChaine">—</span><span class="s" id="sChaine">vérification BLAKE2b</span></div>
-            <div class="tuile cy" title="Nombre d’entrées du journal, déduit de la hauteur de la dernière entrée + 1 (le journal commence à 0)."><span class="l">Entrées du journal</span><span class="v" id="tEntrees">—</span><span class="s" id="sEntrees">hauteur de pointe —</span></div>
-            <div class="tuile cy" title="Offres de service non révoquées publiées sur ce nœud."><span class="l">Services offerts</span><span class="v" id="tServices">—</span><span class="s">offres non révoquées</span></div>
-            <div class="tuile cy" title="Abonnements présents dans le journal, quel que soit leur état."><span class="l">Abonnements</span><span class="v" id="tAbos">—</span><span class="s" id="sAbos">tous états</span></div>
-            <div class="tuile cy" title="Racine de Merkle BLAKE2b sur tous les hachages d’entrée. Deux nœuds au même état publient la même racine."><span class="l">Racine de Merkle</span><span class="v petit mono" id="tMerkle">—</span><span class="s">hachage public (tronqué)</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+            <div class="tuile" id="cChaine" title="Résultat de la vérification de toute la chaîne de hachage du journal (route /status). Une rupture signale une altération." data-i18n-attr="title:tuile.chaine.t"><span class="l" data-i18n="tuile.chaine">Intégrité de la chaîne</span><span class="v" id="tChaine">—</span><span class="s" id="sChaine" data-i18n="tuile.chaine.s">vérification BLAKE2b</span></div>
+            <div class="tuile cy" title="Nombre d’entrées du journal, déduit de la hauteur de la dernière entrée + 1 (le journal commence à 0)." data-i18n-attr="title:tuile.entrees.t"><span class="l" data-i18n="tuile.entrees">Entrées du journal</span><span class="v" id="tEntrees">—</span><span class="s" id="sEntrees" data-i18n="tuile.entrees.s">hauteur de pointe —</span></div>
+            <div class="tuile cy" title="Offres de service non révoquées publiées sur ce nœud." data-i18n-attr="title:tuile.services.t"><span class="l" data-i18n="tuile.services">Services offerts</span><span class="v" id="tServices">—</span><span class="s" data-i18n="tuile.services.s">offres non révoquées</span></div>
+            <div class="tuile cy" title="Abonnements présents dans le journal, quel que soit leur état." data-i18n-attr="title:tuile.abos.t"><span class="l" data-i18n="tuile.abos">Abonnements</span><span class="v" id="tAbos">—</span><span class="s" id="sAbos" data-i18n="tuile.abos.s">tous états</span></div>
+            <div class="tuile cy" title="Racine de Merkle BLAKE2b sur tous les hachages d’entrée. Deux nœuds au même état publient la même racine." data-i18n-attr="title:tuile.merkle.t"><span class="l" data-i18n="tuile.merkle">Racine de Merkle</span><span class="v petit mono" id="tMerkle">—</span><span class="s" data-i18n="tuile.merkle.s">hachage public (tronqué)</span></div>
         </section>
 
-        <div class="pan"><h3>Journal de confiance <i id="nLog"></i></h3>
-            <div class="tab"><table><thead><tr><th>#</th><th>Opération</th><th>Type</th><th>Auteur</th><th>Date</th></tr></thead><tbody id="bLog"></tbody></table></div>
-            <p class="note" id="noteLog">Les 50 dernières entrées, la plus récente en haut.</p></div>
+        <div class="pan"><h3><span data-i18n="log.titre">Journal de confiance</span> <i id="nLog"></i></h3>
+            <div class="tab"><table><thead><tr><th>#</th><th data-i18n="col.operation">Opération</th><th data-i18n="col.type">Type</th><th data-i18n="col.auteur">Auteur</th><th data-i18n="col.date">Date</th></tr></thead><tbody id="bLog"></tbody></table></div>
+            <p class="note" id="noteLog" data-i18n="log.note">Les 50 dernières entrées, la plus récente en haut.</p></div>
 
-        <div class="pan"><h3>Services <i>offres publiées sur ce nœud</i></h3>
+        <div class="pan"><h3><span data-i18n="serv.titre">Services</span> <i data-i18n="serv.i">offres publiées sur ce nœud</i></h3>
             <div id="rServ" class="retour" hidden></div>
             <form class="saisie" id="fAbo" hidden autocomplete="off">
                 <div class="titre" id="titreAbo"></div>
-                <label>Votre identifiant (did:plc:…)<input name="subscriber_did" id="aboDid" placeholder="did:plc: + 32 caractères hexadécimaux" required spellcheck="false" autocomplete="off"></label>
-                <label>Votre clé privée Ed25519 (64 caractères hexadécimaux)<input name="subscriber_priv_hex" id="aboCle" type="password" required spellcheck="false" autocomplete="off"></label>
-                <div class="avert">La clé est envoyée au service de ce nœud pour signer l’abonnement (contrat existant de l’API) ; elle n’est ni affichée ni conservée par cette page.</div>
-                <div class="bout"><button class="btn prim" type="submit">Confirmer l’abonnement</button><button class="btn" type="button" id="aboAnnule">Annuler</button></div>
+                <label><span data-i18n="abo.did">Votre identifiant (did:plc:…)</span><input name="subscriber_did" id="aboDid" placeholder="did:plc: + 32 caractères hexadécimaux" data-i18n-attr="placeholder:abo.did.ph" required spellcheck="false" autocomplete="off"></label>
+                <label><span data-i18n="abo.cle">Votre clé privée Ed25519 (64 caractères hexadécimaux)</span><input name="subscriber_priv_hex" id="aboCle" type="password" required spellcheck="false" autocomplete="off"></label>
+                <div class="avert" data-i18n="abo.avert">La clé est envoyée au service de ce nœud pour signer l’abonnement (contrat existant de l’API) ; elle n’est ni affichée ni conservée par cette page.</div>
+                <div class="bout"><button class="btn prim" type="submit" data-i18n="abo.confirmer">Confirmer l’abonnement</button><button class="btn" type="button" id="aboAnnule" data-i18n="annuler">Annuler</button></div>
             </form>
-            <div class="tab"><table><thead><tr><th>Nom</th><th>Genre</th><th>Fournisseur</th><th>Approbation</th><th>Action</th></tr></thead><tbody id="bServ"></tbody></table></div>
-            <p class="note">S’abonner exige une identité MEMBRE et une session administrateur.</p></div>
+            <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.genre">Genre</th><th data-i18n="col.fournisseur">Fournisseur</th><th data-i18n="col.approbation">Approbation</th><th data-i18n="col.action">Action</th></tr></thead><tbody id="bServ"></tbody></table></div>
+            <p class="note" data-i18n="serv.note">S’abonner exige une identité MEMBRE et une session administrateur.</p></div>
 
-        <div class="pan"><h3>Abonnements <i id="nAbos"></i></h3>
-            <div class="tab"><table><thead><tr><th>Service</th><th>Identifiant d’abonnement</th><th>État</th></tr></thead><tbody id="bAbos"></tbody></table></div>
-            <p class="note" id="noteAbos">Tous les abonnements du journal.</p></div>
+        <div class="pan"><h3><span data-i18n="tuile.abos">Abonnements</span> <i id="nAbos"></i></h3>
+            <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.id_abo">Identifiant d’abonnement</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bAbos"></tbody></table></div>
+            <p class="note" id="noteAbos" data-i18n="abos.note.tous">Tous les abonnements du journal.</p></div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
@@ -123,6 +124,8 @@
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const court = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 8) + '…' + s.slice(-5) : s; };
 
         let STATUT = null, LOG = null, SERVICES = null, ABOS = null, SESSION_OK = true, MINE = '', ABO_EN_COURS = null;
@@ -146,15 +149,15 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(ok, msg) { const r = $('rServ'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
-            return d ? (typeof d === 'string' ? d : 'Requête refusée (champs invalides)') : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable');
+            return d ? (typeof d === 'string' ? d : T("motif.refusee", "Requête refusée (champs invalides)")) : (res.statut ? 'HTTP ' + res.statut : T("motif.injoignable", "Serveur injoignable"));
         }
         function pastille(cls, txt, tip) { const p = el('span', 'pill ' + (cls || ''), txt); if (tip) p.title = tip; return p; }
         function quand(ts) {
             if (!ts) return '—';
             const d = new Date(ts);
-            return isNaN(d) ? String(ts) : d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' });
+            return isNaN(d) ? String(ts) : d.toLocaleString(LOCALE(), { dateStyle: 'short', timeStyle: 'medium' });
         }
         function vide(tb, n, txt) { tb.replaceChildren(); const tr = el('tr'); const td = el('td', 'vide', txt); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
 
@@ -190,33 +193,33 @@
         function rendre() {
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif att'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'INJOIGNABLE'; }
-            else { const ok = s.chain_ok !== false; etat.className = 'actif' + (ok ? '' : ' hors'); etat.textContent = ok ? 'CHAÎNE VÉRIFIÉE' : 'CHAÎNE ROMPUE'; }
+            if (!SESSION_OK) { etat.className = 'actif att'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.injoignable", "INJOIGNABLE"); }
+            else { const ok = s.chain_ok !== false; etat.className = 'actif' + (ok ? '' : ' hors'); etat.textContent = ok ? T("etat.chaine_ok", "CHAÎNE VÉRIFIÉE") : T("etat.chaine_ko", "CHAÎNE ROMPUE"); }
 
             const cc = $('cChaine'), tc = $('tChaine');
-            if (!s || s.chain_ok === undefined) { cc.className = 'tuile'; tc.textContent = '—'; $('sChaine').textContent = 'vérification BLAKE2b'; }
-            else if (s.chain_ok) { cc.className = 'tuile ok'; tc.textContent = 'Vérifiée'; $('sChaine').textContent = 'aucune altération détectée'; }
-            else { cc.className = 'tuile hors'; tc.textContent = 'Rompue'; $('sChaine').textContent = 'rupture à la hauteur ' + tiret(s.chain_broken_at); }
+            if (!s || s.chain_ok === undefined) { cc.className = 'tuile'; tc.textContent = '—'; $('sChaine').textContent = T("tuile.chaine.s", "vérification BLAKE2b"); }
+            else if (s.chain_ok) { cc.className = 'tuile ok'; tc.textContent = T("chaine.verifiee", "Vérifiée"); $('sChaine').textContent = T("chaine.intacte", "aucune altération détectée"); }
+            else { cc.className = 'tuile hors'; tc.textContent = T("chaine.rompue", "Rompue"); $('sChaine').textContent = T("chaine.rupture", "rupture à la hauteur {h}", { h: tiret(s.chain_broken_at) }); }
             const h = s && typeof s.tip_height === 'number' ? s.tip_height : null;
             $('tEntrees').textContent = h === null ? '—' : String(h + 1);
-            $('sEntrees').textContent = h === null ? 'hauteur de pointe —' : (h < 0 ? 'journal vide' : 'hauteur de pointe ' + h);
+            $('sEntrees').textContent = h === null ? T("tuile.entrees.s", "hauteur de pointe —") : (h < 0 ? T("journal.vide", "journal vide") : T("hauteur.pointe", "hauteur de pointe {h}", { h: h }));
             const m = $('tMerkle'); m.textContent = s && s.merkle_root ? court(s.merkle_root, 22) : '—'; m.title = s && s.merkle_root ? s.merkle_root : '';
             $('tServices').textContent = SERVICES ? SERVICES.length : '—';
             $('tAbos').textContent = ABOS ? ABOS.length : '—';
-            $('sAbos').textContent = MINE ? 'filtrés sur votre identifiant' : 'tous états';
+            $('sAbos').textContent = MINE ? T("abos.filtres", "filtrés sur votre identifiant") : T("tuile.abos.s", "tous états");
 
             rendreLog(); rendreServices(); rendreAbos();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         function rendreLog() {
             const tb = $('bLog');
             if (!LOG) { vide(tb, 5, '—'); $('nLog').textContent = ''; return; }
-            if (!LOG.length) { vide(tb, 5, 'Aucune entrée : le graphe de confiance est vide.'); $('nLog').textContent = ''; return; }
+            if (!LOG.length) { vide(tb, 5, T("log.vide", "Aucune entrée : le graphe de confiance est vide.")); $('nLog').textContent = ''; return; }
             tb.replaceChildren();
-            $('nLog').textContent = LOG.length + ' entrée' + (LOG.length > 1 ? 's' : '');
+            $('nLog').textContent = LOG.length > 1 ? T("log.n", "{n} entrées", { n: LOG.length }) : T("log.n1", "{n} entrée", { n: LOG.length });
             LOG.slice(-50).reverse().forEach(e => {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', tiret(e.height)));
@@ -231,7 +234,7 @@
         function rendreServices() {
             const tb = $('bServ');
             if (!SERVICES) { vide(tb, 5, '—'); return; }
-            if (!SERVICES.length) { vide(tb, 5, 'Aucune offre de service pour le moment.'); return; }
+            if (!SERVICES.length) { vide(tb, 5, T("serv.vide", "Aucune offre de service pour le moment.")); return; }
             tb.replaceChildren();
             SERVICES.forEach(s => {
                 const tr = el('tr');
@@ -239,29 +242,29 @@
                 const k = el('td'); k.appendChild(pastille('cy', tiret(s.kind))); tr.appendChild(k);
                 // #3664 : nom de la box (did complet en infobulle) ; le did tronqué seulement si le nœud n'a pas de nom.
                 const p = el('td', s.provider_nom ? '' : 'mono', s.provider_nom || tiret(court(s.provider, 22))); p.title = s.provider || ''; tr.appendChild(p);
-                const ap = el('td'); ap.appendChild(pastille(s.approval_mode === 'auto' ? 'ok' : 'att', s.approval_mode === 'auto' ? 'AUTOMATIQUE' : s.approval_mode === 'pending' ? 'SUR VALIDATION' : tiret(s.approval_mode))); tr.appendChild(ap);
+                const ap = el('td'); ap.appendChild(pastille(s.approval_mode === 'auto' ? 'ok' : 'att', s.approval_mode === 'auto' ? T("approbation.auto", "AUTOMATIQUE") : s.approval_mode === 'pending' ? T("approbation.pending", "SUR VALIDATION") : tiret(s.approval_mode))); tr.appendChild(ap);
                 const ac = el('td');
-                if (s.mienne) ac.appendChild(pastille('cy', 'MON OFFRE'));      // pas de bouton : on ne s'abonne pas à soi-même
-                else { const b = el('button', 'btn sm prim', 'S’abonner'); b.type = 'button'; b.addEventListener('click', () => ouvrirAbo(s)); ac.appendChild(b); }
+                if (s.mienne) ac.appendChild(pastille('cy', T("serv.mienne", "MON OFFRE")));      // pas de bouton : on ne s'abonne pas à soi-même
+                else { const b = el('button', 'btn sm prim', T("serv.abonner", "S’abonner")); b.type = 'button'; b.addEventListener('click', () => ouvrirAbo(s)); ac.appendChild(b); }
                 tr.appendChild(ac);
                 tb.appendChild(tr);
             });
         }
 
         function couleurEtat(st) { return st === 'approved' ? 'ok' : st === 'pending' ? 'att' : st === 'rejected' ? 'hors' : ''; }
-        const LIB_ETAT = { approved: 'APPROUVÉ', pending: 'EN ATTENTE', rejected: 'REFUSÉ', revoked: 'RÉVOQUÉ' };
+        const LIB_ETAT = () => ({ approved: T("etat_abo.approved", "APPROUVÉ"), pending: T("etat_abo.pending", "EN ATTENTE"), rejected: T("etat_abo.rejected", "REFUSÉ"), revoked: T("etat_abo.revoked", "RÉVOQUÉ") });
         function rendreAbos() {
             const tb = $('bAbos');
             $('nAbos').textContent = ABOS && ABOS.length ? ABOS.length : '';
-            $('noteAbos').textContent = MINE ? 'Filtré sur l’identifiant saisi lors du dernier abonnement.' : 'Tous les abonnements du journal.';
+            $('noteAbos').textContent = MINE ? T("abos.note.mine", "Filtré sur l’identifiant saisi lors du dernier abonnement.") : T("abos.note.tous", "Tous les abonnements du journal.");
             if (!ABOS) { vide(tb, 3, '—'); return; }
-            if (!ABOS.length) { vide(tb, 3, MINE ? 'Aucun abonnement pour cet identifiant.' : 'Aucun abonnement pour le moment.'); return; }
+            if (!ABOS.length) { vide(tb, 3, MINE ? T("abos.vide.mine", "Aucun abonnement pour cet identifiant.") : T("abos.vide", "Aucun abonnement pour le moment.")); return; }
             tb.replaceChildren();
             ABOS.forEach(s => {
                 const tr = el('tr');
                 const a = el('td', 'mono', tiret(court(s.service_id, 22))); a.title = s.service_id || ''; tr.appendChild(a);
                 const b = el('td', 'mono', tiret(court(s.subscription_id, 22))); b.title = s.subscription_id || ''; tr.appendChild(b);
-                const e = el('td'); e.appendChild(pastille(couleurEtat(s.state), LIB_ETAT[s.state] || tiret(s.state))); tr.appendChild(e);
+                const e = el('td'); e.appendChild(pastille(couleurEtat(s.state), LIB_ETAT()[s.state] || tiret(s.state))); tr.appendChild(e);
                 tb.appendChild(tr);
             });
         }
@@ -269,7 +272,7 @@
         // ----- Abonnement : confirmation intégrée (formulaire), jamais de dialogue natif -----
         function ouvrirAbo(s) {
             ABO_EN_COURS = s;
-            $('titreAbo').textContent = 'S’abonner au service « ' + tiret(s.name) + ' » (' + court(s.service_id, 22) + ')';
+            $('titreAbo').textContent = T("abo.titre", "S’abonner au service « {nom} » ({id})", { nom: tiret(s.name), id: court(s.service_id, 22) });
             $('fAbo').hidden = false; $('aboDid').focus(); annoncer();
         }
         function fermerAbo() { ABO_EN_COURS = null; $('fAbo').hidden = true; $('aboCle').value = ''; annoncer(); }
@@ -277,15 +280,15 @@
         $('fAbo').addEventListener('submit', async ev => {
             ev.preventDefault();
             const did = $('aboDid').value.trim(), cle = $('aboCle').value;
-            if (!did.startsWith('did:plc:')) { retour(false, 'Abonnement annulé : identifiant did:plc: invalide.'); return; }
-            if (cle.length !== 64) { retour(false, 'Abonnement annulé : la clé doit faire 64 caractères hexadécimaux.'); return; }
+            if (!did.startsWith('did:plc:')) { retour(false, T("abo.did_invalide", "Abonnement annulé : identifiant did:plc: invalide.")); return; }
+            if (cle.length !== 64) { retour(false, T("abo.cle_invalide", "Abonnement annulé : la clé doit faire 64 caractères hexadécimaux.")); return; }
             const s = ABO_EN_COURS; if (!s) return;
             const res = await ecrire('POST', '/service/' + s.service_id + '/subscribe', { subscriber_did: did, subscriber_priv_hex: cle });
             $('aboCle').value = '';
-            if (!res.ok) { retour(false, 'Échec : ' + detail(res)); return; }
+            if (!res.ok) { retour(false, T("echec", "Échec : {d}", { d: detail(res) })); return; }
             const d = res.data || {};
-            retour(true, 'Abonné — état : ' + (LIB_ETAT[d.state] || tiret(d.state)) + ' (identifiant : ' + court(d.subscription_id, 22) + ')');
-            fermerAbo(); MINE = did; toast('Abonnement enregistré'); charger();
+            retour(true, T("abo.ok", "Abonné — état : {etat} (identifiant : {id})", { etat: LIB_ETAT()[d.state] || tiret(d.state), id: court(d.subscription_id, 22) }));
+            fermerAbo(); MINE = did; toast(T("abo.toast", "Abonnement enregistré")); charger();
         });
 
         $('rafraichir').addEventListener('click', charger);
@@ -297,7 +300,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("annuaire"); charger(); })();
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         if (!DEMO) setInterval(() => { if (!document.hidden && $('fAbo').hidden) charger(); }, 20000);
     </script>

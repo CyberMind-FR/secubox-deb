@@ -1,3 +1,10 @@
+secubox-system (1.14.11-1~trixie1) trixie; urgency=medium
+
+  * i18n : pages traduites en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
+    nombres dans la langue active (ref #4344).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 13:13:11 +0100
+
 secubox-system (1.14.10-1~trixie1) trixie; urgency=medium
 
   * Relevé du pare-feu : CAP_DAC_READ_SEARCH pour traverser /var/lib/secubox sur un système neuf (ref #4304).

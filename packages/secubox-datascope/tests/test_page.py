@@ -128,8 +128,8 @@ def test_deux_vues_bulles_par_defaut_et_arbre():
     for fn in ("function rendreBulles(", "function rendreArbre(", "function disposerBulles(", "function dispositionArbre(",
                "function choisirVue("):
         assert fn in s, fn
-    assert re.search(r'<button type="button" class="bt" id="vueBulles" aria-pressed="true">Bulles</button>', p)
-    assert re.search(r'<button type="button" class="bt" id="vueArbre" aria-pressed="false">Arbre</button>', p)
+    assert re.search(r'<button type="button" class="bt" id="vueBulles" aria-pressed="true"[^>]*>Bulles</button>', p)
+    assert re.search(r'<button type="button" class="bt" id="vueArbre" aria-pressed="false"[^>]*>Arbre</button>', p)
     assert "CLE_VUE" in s and "==='arbre'?'arbre':'bulles'" in s  # vue retenue en sessionStorage, bulles par défaut
     # les bulles sont des <circle> ; anneau cyan sur la sélection ; gris si la source n'est pas à jour
     assert "s('circle',{'class':'b'" in s
@@ -147,11 +147,15 @@ def _disposition_js():
     return s[debut:fin]
 
 
+# traduction (#4344) : les fonctions extraites appellent T() ; repli français, comme la page sans i18n.js
+T_FR = ("var T=function(k,fr,v){return v?String(fr).replace(/\\{(\\w+)\\}/g,function(m,x){return x in v?String(v[x]):m;}):fr;};"
+        "var LOCALE=function(){return 'fr-FR';};")
+
 def _noeud_js(programme):
     node = shutil.which("node")
     if not node:
         pytest.skip("node absent")
-    r = subprocess.run([node, "-e", programme], capture_output=True, text=True, timeout=30)
+    r = subprocess.run([node, "-e", T_FR + programme], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

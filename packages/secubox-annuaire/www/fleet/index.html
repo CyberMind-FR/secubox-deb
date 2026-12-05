@@ -14,7 +14,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Flotte</title>
+    <title data-i18n="titre">SecuBox — Flotte</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -117,51 +118,51 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.4" fill="rgba(41,182,246,.14)"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M12 7.5v4M12 11.5l-6 4.5M12 11.5l6 4.5"/></svg>
-                <div><b>Flotte</b><small id="sub">Nœuds du maillage</small></div>
+                <div><b data-i18n="entete">Flotte</b><small id="sub" data-i18n="sous_titre">Nœuds du maillage</small></div>
             </div>
-            <span class="actif neutre" id="pastille">LECTURE…</span>
-            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="pastille" data-i18n="lecture">LECTURE…</span>
+            <div class="droite"><span id="heure"></span><button class="btn" id="btn-refresh" data-i18n="bouton.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-        <div class="info" id="note">Un instantané signé par nœud (le dernier gagne), publié toutes les 60 s par <code>secubox-metrics-publish.timer</code>, agrégé et vérifié ici. Une ligne grisée « hors ligne » est un instantané périmé : aucune preuve fraîche de vie.</div>
+        <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="info" id="note"><span data-i18n="note.publie">Un instantané signé par nœud (le dernier gagne), publié toutes les 60 s par</span> <code>secubox-metrics-publish.timer</code><span data-i18n="note.agrege">, agrégé et vérifié ici. Une ligne grisée « hors ligne » est un instantané périmé : aucune preuve fraîche de vie.</span></div>
 
         <div class="tuiles">
-            <div class="tuile"><div class="l">Nœuds</div><div class="v" id="tN">—</div><div class="s">dans le maillage</div></div>
-            <div class="tuile"><div class="l">En ligne</div><div class="v" id="tOn">—</div><div class="s">instantané frais</div></div>
-            <div class="tuile"><div class="l">Périmés</div><div class="v" id="tOff">—</div><div class="s">hors ligne</div></div>
-            <div class="tuile"><div class="l">Modules à l’arrêt</div><div class="v" id="tMod">—</div><div class="s">sur tous les nœuds</div></div>
-            <div class="tuile"><div class="l">Alertes SOC</div><div class="v" id="tSoc">—</div><div class="s">cumul des compteurs</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.noeuds">Nœuds</div><div class="v" id="tN">—</div><div class="s" data-i18n="tuile.noeuds.s">dans le maillage</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.en_ligne">En ligne</div><div class="v" id="tOn">—</div><div class="s" data-i18n="tuile.en_ligne.s">instantané frais</div></div>
+            <div class="tuile"><div class="l" data-i18n="tuile.perimes">Périmés</div><div class="v" id="tOff">—</div><div class="s" data-i18n="hors_ligne">hors ligne</div></div>
+            <div class="tuile"><div class="l" data-i18n="modules_arret">Modules à l’arrêt</div><div class="v" id="tMod">—</div><div class="s" data-i18n="tuile.modules.s">sur tous les nœuds</div></div>
+            <div class="tuile"><div class="l" data-i18n="alertes_soc">Alertes SOC</div><div class="v" id="tSoc">—</div><div class="s" data-i18n="tuile.soc.s">cumul des compteurs</div></div>
         </div>
 
-        <div class="pan"><h3>Nœuds du maillage <i>cliquer une ligne pour le détail</i></h3>
-            <div class="tw"><table class="matrix"><thead><tr><th>Nœud</th><th>CPU</th><th>Mém.</th><th>Disque</th><th>Charge</th><th>En marche</th><th>Compteurs</th><th>Modules à l’arrêt</th><th>Vu</th></tr></thead><tbody id="fleet-body"></tbody></table></div>
+        <div class="pan"><h3><span data-i18n="sous_titre">Nœuds du maillage</span> <i data-i18n="noeuds.i">cliquer une ligne pour le détail</i></h3>
+            <div class="tw"><table class="matrix"><thead><tr><th data-i18n="col.noeud">Nœud</th><th>CPU</th><th data-i18n="col.mem">Mém.</th><th data-i18n="col.disque">Disque</th><th data-i18n="col.charge">Charge</th><th data-i18n="col.en_marche">En marche</th><th data-i18n="col.compteurs">Compteurs</th><th data-i18n="modules_arret">Modules à l’arrêt</th><th data-i18n="col.vu">Vu</th></tr></thead><tbody id="fleet-body"></tbody></table></div>
         </div>
-        <div class="pan" id="p2p-pan" hidden><h3>Pairs p2p <i><span id="p2p-n">0</span> sur wg-mesh, statut mesuré par poignée de main</i></h3>
-            <div class="tw"><table class="matrix"><thead><tr><th>Pair</th><th>Adresse</th><th>Statut</th><th>Dernier vu</th><th></th></tr></thead><tbody id="p2p-body"></tbody></table></div>
-            <p class="pb-detail" id="appairage">Appairage : <span id="appairage-etat">—</span>
-                <button class="btn sm" type="button" id="appairage-ouvrir">Ouvrir l’appairage (15 min)</button>
-                <button class="btn sm" type="button" id="appairage-fermer" hidden>Fermer</button>
-                <span class="pb-detail">puis, sur la box branchée derrière ce maître : <code>secubox-autojoin</code></span></p>
+        <div class="pan" id="p2p-pan" hidden><h3><span data-i18n="p2p.titre">Pairs p2p</span> <i><span id="p2p-n">0</span> <span data-i18n="p2p.i">sur wg-mesh, statut mesuré par poignée de main</span></i></h3>
+            <div class="tw"><table class="matrix"><thead><tr><th data-i18n="col.pair">Pair</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.statut">Statut</th><th data-i18n="col.dernier_vu">Dernier vu</th><th></th></tr></thead><tbody id="p2p-body"></tbody></table></div>
+            <p class="pb-detail" id="appairage"><span data-i18n="appairage">Appairage :</span> <span id="appairage-etat">—</span>
+                <button class="btn sm" type="button" id="appairage-ouvrir" data-i18n="appairage.ouvrir">Ouvrir l’appairage (15 min)</button>
+                <button class="btn sm" type="button" id="appairage-fermer" hidden data-i18n="fermer">Fermer</button>
+                <span class="pb-detail"><span data-i18n="appairage.puis">puis, sur la box branchée derrière ce maître :</span> <code>secubox-autojoin</code></span></p>
         </div>
-        <div class="pan" id="al-pan" hidden><h3>Box Auto-Load <i><span id="al-n">0</span> enrôlée(s), tunnel wg-autoload, sans annuaire</i></h3>
-            <div class="tw"><table class="matrix"><thead><tr><th>Client</th><th>Profil</th><th>Statut</th><th>Progression</th><th>Étape</th><th>Dernière activité</th></tr></thead><tbody id="al-body"></tbody></table></div>
+        <div class="pan" id="al-pan" hidden><h3>Box Auto-Load <i><span id="al-n">0</span> <span data-i18n="al.i">enrôlée(s), tunnel wg-autoload, sans annuaire</span></i></h3>
+            <div class="tw"><table class="matrix"><thead><tr><th data-i18n="col.client">Client</th><th data-i18n="col.profil">Profil</th><th data-i18n="col.statut">Statut</th><th data-i18n="col.progression">Progression</th><th data-i18n="col.etape">Étape</th><th data-i18n="col.activite">Dernière activité</th></tr></thead><tbody id="al-body"></tbody></table></div>
         </div>
-        <div class="pan" id="pil-pan" hidden><h3>Pilotage <i><span id="pil-n">0</span> box relevée(s) par le maître, cliquer une ligne pour ouvrir la box</i></h3>
-            <div class="tw"><table class="matrix"><thead><tr><th>Box</th><th>Réseau</th><th>En ligne</th><th>Mém. dispo</th><th>Swap</th><th>CPU</th><th>Services en échec</th><th>Boucles 24 h</th><th>Mains liées</th><th>Interface</th></tr></thead><tbody id="pil-body"></tbody></table></div>
+        <div class="pan" id="pil-pan" hidden><h3><span data-i18n="pil.titre">Pilotage</span> <i><span id="pil-n">0</span> <span data-i18n="pil.i">box relevée(s) par le maître, cliquer une ligne pour ouvrir la box</span></i></h3>
+            <div class="tw"><table class="matrix"><thead><tr><th>Box</th><th data-i18n="col.reseau">Réseau</th><th data-i18n="tuile.en_ligne">En ligne</th><th data-i18n="col.mem_dispo">Mém. dispo</th><th>Swap</th><th>CPU</th><th data-i18n="col.echecs">Services en échec</th><th data-i18n="col.boucles">Boucles 24 h</th><th data-i18n="col.mains">Mains liées</th><th>Interface</th></tr></thead><tbody id="pil-body"></tbody></table></div>
         </div><!-- fin pil-pan -->
-        <div class="pan" id="pb-pan" hidden><h3>Box <span id="pb-titre"></span> <i id="pb-sous"></i> <button type="button" class="btn sm" id="pb-fermer">Fermer</button></h3>
+        <div class="pan" id="pb-pan" hidden><h3>Box <span id="pb-titre"></span> <i id="pb-sous"></i> <button type="button" class="btn sm" id="pb-fermer" data-i18n="fermer">Fermer</button></h3>
             <div class="pb-etat" id="pb-etat" role="status"></div>
             <div class="pb-msg" id="pb-msg" role="status" aria-live="polite"></div>
-            <h4>Actions</h4><div id="pb-actions"></div>
-            <h4>Relevé</h4><div class="pb-bar"><button type="button" class="btn sm primary" id="pb-releve">Demander un relevé</button></div><pre class="pb-pre" id="pb-releve-sortie"></pre>
+            <h4 data-i18n="pb.actions">Actions</h4><div id="pb-actions"></div>
+            <h4 data-i18n="pb.releve">Relevé</h4><div class="pb-bar"><button type="button" class="btn sm primary" id="pb-releve" data-i18n="pb.releve.demander">Demander un relevé</button></div><pre class="pb-pre" id="pb-releve-sortie"></pre>
             <div id="pb-support" hidden><h4>Support</h4>
-                <div class="pb-bar"><label for="pb-sup-duree">Durée (min, 1 à 240)</label><input type="number" id="pb-sup-duree" min="1" max="240" value="30">
-                    <button type="button" class="btn sm primary" id="pb-sup-demander">Demander un support</button><button type="button" class="btn sm danger" id="pb-sup-fermer" hidden>Fermer le support</button></div></div>
-            <div id="pb-live-wrap" hidden><h4>Vue en direct</h4><div class="pb-etat" id="pb-live-etat"></div><ul class="pb-live" id="pb-live"></ul></div>
-            <h4>Journal des opérations</h4>
-            <div class="tw"><table class="matrix"><thead><tr><th>Demandée</th><th>Action</th><th>Paramètres</th><th>Acteur</th><th>État</th><th>Progression</th><th>Détail</th></tr></thead><tbody id="pb-ops"></tbody></table></div>
+                <div class="pb-bar"><label for="pb-sup-duree" data-i18n="pb.sup.duree">Durée (min, 1 à 240)</label><input type="number" id="pb-sup-duree" min="1" max="240" value="30">
+                    <button type="button" class="btn sm primary" id="pb-sup-demander" data-i18n="pb.sup.demander">Demander un support</button><button type="button" class="btn sm danger" id="pb-sup-fermer" hidden data-i18n="pb.sup.fermer">Fermer le support</button></div></div>
+            <div id="pb-live-wrap" hidden><h4 data-i18n="pb.live">Vue en direct</h4><div class="pb-etat" id="pb-live-etat"></div><ul class="pb-live" id="pb-live"></ul></div>
+            <h4 data-i18n="pb.ops">Journal des opérations</h4>
+            <div class="tw"><table class="matrix"><thead><tr><th data-i18n="col.demandee">Demandée</th><th data-i18n="col.action">Action</th><th data-i18n="col.parametres">Paramètres</th><th data-i18n="col.acteur">Acteur</th><th data-i18n="col.etat">État</th><th data-i18n="col.progression">Progression</th><th data-i18n="col.detail">Détail</th></tr></thead><tbody id="pb-ops"></tbody></table></div>
         </div><!-- fin pb-pan -->
-        <div class="pan detail" id="detail" hidden><h3>Détail <i id="detTitre"></i></h3><div class="kv" id="detKv"></div></div>
+        <div class="pan detail" id="detail" hidden><h3><span data-i18n="col.detail">Détail</span> <i id="detTitre"></i></h3><div class="kv" id="detKv"></div></div>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
@@ -176,13 +177,15 @@
         function token() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
         function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
-        const fmt = n => (n == null ? '—' : Number(n).toLocaleString('fr-FR'));
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+        const fmt = n => (n == null ? '—' : Number(n).toLocaleString(LOCALE()));
 
         async function J(path) {
             if (DEMO) return demo();
             const h = {}, t = token(); if (t) h.Authorization = 'Bearer ' + t;
             const r = await fetch(API + path, { headers: h, credentials: 'same-origin', cache: 'no-store' });
-            if (!r.ok) throw new Error(r.status === 401 ? 'session requise' : 'HTTP ' + r.status);
+            if (!r.ok) throw new Error(r.status === 401 ? T("session_requise", "session requise") : 'HTTP ' + r.status);
             return r.json();
         }
 
@@ -190,9 +193,9 @@
             if (!ts) return '—';
             const then = Date.parse(ts); if (Number.isNaN(then)) return '—';
             const s = Math.max(0, Math.floor((Date.now() - then) / 1000));
-            if (s < 90) return 'il y a ' + s + ' s'; if (s < 5400) return 'il y a ' + Math.round(s / 60) + ' min'; return 'il y a ' + Math.round(s / 3600) + ' h';
+            if (s < 90) return T("ago.s", "il y a {n} s", { n: s }); if (s < 5400) return T("ago.min", "il y a {n} min", { n: Math.round(s / 60) }); return T("ago.h", "il y a {n} h", { n: Math.round(s / 3600) });
         }
-        function marche(sec) { sec = Number(sec) || 0; const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60); return d > 0 ? d + ' j ' + h + ' h' : h > 0 ? h + ' h ' + m + ' min' : m + ' min'; }
+        function marche(sec) { sec = Number(sec) || 0; const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60); return d > 0 ? T("marche.jh", "{d} j {h} h", { d: d, h: h }) : h > 0 ? T("marche.hm", "{h} h {m} min", { h: h, m: m }) : T("marche.m", "{m} min", { m: m }); }
 
         function pctCell(pct) {
             const wrap = el('span', 'cell-inner');
@@ -203,32 +206,32 @@
         }
         function compteurs(c) {
             const w = el('span'); const o = c || {};
-            [['bans', 'bannissements'], ['assist_sessions', 'assistances'], ['soc_alerts', 'alertes SOC']].forEach(([k, lib]) => { const v = Number(o[k]) || 0; w.append(el('span', 'counter-badge' + (v > 0 ? ' nonzero' : ''), lib + ' : ' + v)); });
+            [['bans', T("cpt.bans", "bannissements")], ['assist_sessions', T("cpt.assist", "assistances")], ['soc_alerts', T("cpt.soc", "alertes SOC")]].forEach(([k, lib]) => { const v = Number(o[k]) || 0; w.append(el('span', 'counter-badge' + (v > 0 ? ' nonzero' : ''), lib + ' : ' + v)); });
             return w;
         }
         function modulesDown(l) {
             const w = el('span'); const list = l || [];
-            if (!list.length) { w.append(el('span', 'empty', 'aucun')); return w; }
+            if (!list.length) { w.append(el('span', 'empty', T("aucun", "aucun"))); return w; }
             list.forEach(n => w.append(el('span', 'module-badge', String(n)))); return w;
         }
 
         function ligneNoeud(n) {
             const tr = el('tr', 'node-row' + (n.stale ? ' is-stale' : '') + (choisi && choisi === n.node_did ? ' sel' : '')); tr.dataset.nodeDid = n.node_did || '';
             const h = el('td', 'hostname-col'), inner = el('span', 'cell-inner');
-            const dot = el('span', 'dot ' + (n.stale ? 'stale' : (n.health || 'ok'))); dot.title = n.stale ? 'instantané périmé' : 'santé : ' + (n.health || 'ok');
-            inner.append(dot, el('span', null, n.hostname || '(inconnu)')); h.append(inner); tr.append(h);
+            const dot = el('span', 'dot ' + (n.stale ? 'stale' : (n.health || 'ok'))); dot.title = n.stale ? T("instantane_perime", "instantané périmé") : T("sante", "santé : {s}", { s: n.health || 'ok' });
+            inner.append(dot, el('span', null, n.hostname || T("inconnu_par", "(inconnu)"))); h.append(inner); tr.append(h);
             [n.cpu_pct, n.mem_pct, n.disk_pct].forEach(v => { const td = el('td'); td.append(pctCell(v)); tr.append(td); });
             tr.append(el('td', null, n.load1 == null ? '—' : (Number(n.load1) || 0).toFixed(2)), el('td', null, n.uptime_s == null ? '—' : marche(n.uptime_s)));
             const c = el('td'); c.append(compteurs(n.counters)); tr.append(c); const m = el('td'); m.append(modulesDown(n.modules_down)); tr.append(m);
-            tr.append(el('td', null, n.stale ? 'hors ligne' : ago(n.ts)));
+            tr.append(el('td', null, n.stale ? T("hors_ligne", "hors ligne") : ago(n.ts)));
             return tr;
         }
 
         function rendreNoeuds(liste, erreur) {
             noeuds = liste || [];
             const body = $('fleet-body'); clear(body);
-            if (erreur) { const tr = el('tr'), td = el('td', 'empty'); td.colSpan = 9; td.textContent = 'La flotte est illisible (' + erreur + ') : ce n’est pas « aucun nœud ».'; tr.append(td); body.append(tr); }
-            else if (!noeuds.length) { const tr = el('tr'), td = el('td', 'empty'); td.colSpan = 9; td.textContent = 'Aucun nœud n’a publié d’instantané.'; tr.append(td); body.append(tr); }
+            if (erreur) { const tr = el('tr'), td = el('td', 'empty'); td.colSpan = 9; td.textContent = T("flotte.illisible", "La flotte est illisible ({e}) : ce n’est pas « aucun nœud ».", { e: erreur }); tr.append(td); body.append(tr); }
+            else if (!noeuds.length) { const tr = el('tr'), td = el('td', 'empty'); td.colSpan = 9; td.textContent = T("flotte.vide", "Aucun nœud n’a publié d’instantané."); tr.append(td); body.append(tr); }
             else noeuds.slice().sort((a, b) => (a.hostname || '').localeCompare(b.hostname || '')).forEach(n => body.append(ligneNoeud(n)));
 
             const ok = !erreur;
@@ -237,22 +240,22 @@
             $('tMod').textContent = ok ? fmt(noeuds.reduce((a, n) => a + ((n.modules_down || []).length), 0)) : '—';
             $('tSoc').textContent = ok ? fmt(noeuds.reduce((a, n) => a + (Number((n.counters || {}).soc_alerts) || 0), 0)) : '—';
             const pa = $('pastille');
-            if (!ok) { pa.textContent = 'FLOTTE ILLISIBLE'; pa.className = 'actif hors'; }
-            else if (!noeuds.length) { pa.textContent = 'AUCUN NŒUD'; pa.className = 'actif neutre'; }
-            else { const off = noeuds.filter(n => n.stale).length; pa.textContent = off ? (noeuds.length - off) + ' / ' + noeuds.length + ' EN LIGNE' : 'TOUS EN LIGNE'; pa.className = 'actif' + (off ? ' hors' : ''); }
-            $('sub').textContent = ok ? noeuds.length + ' nœud' + (noeuds.length > 1 ? 's' : '') + ' dans le maillage' : 'Nœuds du maillage';
+            if (!ok) { pa.textContent = T("pastille.illisible", "FLOTTE ILLISIBLE"); pa.className = 'actif hors'; }
+            else if (!noeuds.length) { pa.textContent = T("pastille.aucun", "AUCUN NŒUD"); pa.className = 'actif neutre'; }
+            else { const off = noeuds.filter(n => n.stale).length; pa.textContent = off ? T("pastille.partiel", "{on} / {n} EN LIGNE", { on: noeuds.length - off, n: noeuds.length }) : T("pastille.tous", "TOUS EN LIGNE"); pa.className = 'actif' + (off ? ' hors' : ''); }
+            $('sub').textContent = ok ? (noeuds.length > 1 ? T("sub.n", "{n} nœuds dans le maillage", { n: noeuds.length }) : T("sub.n1", "{n} nœud dans le maillage", { n: noeuds.length })) : T("sous_titre", "Nœuds du maillage");
             rendreDetail(); hauteur();
         }
 
         function rendreDetail() {
             const n = noeuds.find(x => x.node_did === choisi), p = $('detail');
             if (!n) { p.hidden = true; return; }
-            p.hidden = false; $('detTitre').textContent = n.hostname || '(inconnu)';
+            p.hidden = false; $('detTitre').textContent = n.hostname || T("inconnu_par", "(inconnu)");
             const kv = $('detKv'); clear(kv);
             const l = (k, v) => { kv.append(el('div', 'k', k), el('div', null, v == null || v === '' ? '—' : String(v))); };
-            l('Identifiant (DID)', n.node_did); l('Instantané', n.ts ? n.ts + ' (' + ago(n.ts) + ')' : null); l('Santé', n.stale ? 'périmé' : n.health); l('Charge (1 min)', n.load1);
-            l('Bannissements', (n.counters || {}).bans); l('Sessions d’assistance', (n.counters || {}).assist_sessions); l('Alertes SOC', (n.counters || {}).soc_alerts);
-            l('Modules à l’arrêt', (n.modules_down || []).join(', ') || 'aucun');
+            l(T("det.did", "Identifiant (DID)"), n.node_did); l(T("det.instantane", "Instantané"), n.ts ? n.ts + ' (' + ago(n.ts) + ')' : null); l(T("det.sante", "Santé"), n.stale ? T("det.perime", "périmé") : n.health); l(T("det.charge", "Charge (1 min)"), n.load1);
+            l(T("det.bans", "Bannissements"), (n.counters || {}).bans); l(T("det.assist", "Sessions d’assistance"), (n.counters || {}).assist_sessions); l(T("alertes_soc", "Alertes SOC"), (n.counters || {}).soc_alerts);
+            l(T("modules_arret", "Modules à l’arrêt"), (n.modules_down || []).join(', ') || T("aucun", "aucun"));
         }
 
         // Délégation unique : aucune interaction ne dépend d'un attribut d'événement en ligne ; l'identifiant est lu dans dataset, jamais interprété.
@@ -307,18 +310,18 @@
                 const act = el('td');
                 // #3638 : entré par autojoin pendant une fenêtre d'appairage — Valider l'expose ; Oublier le retire (une fenêtre fermée empêche son retour).
                 if (p.a_valider === true && p.public_key) {
-                    st.append(el('span', null, ' '), el('span', 'pill down', 'à valider'));
-                    const bv = el('button', 'btn sm', 'Valider'); bv.type = 'button';
+                    st.append(el('span', null, ' '), el('span', 'pill down', T("p2p.a_valider", "à valider")));
+                    const bv = el('button', 'btn sm', T("p2p.valider", "Valider")); bv.type = 'button';
                     bv.addEventListener('click', () => validerPair(p.public_key, bv));
                     act.append(bv, el('span', null, ' '));
                 }
                 if (p.name && /^[a-z0-9][a-z0-9-]{0,62}$/.test(p.name)) {
-                    const bt = el('button', 'btn sm danger', 'Oublier'); bt.type = 'button';
+                    const bt = el('button', 'btn sm danger', T("p2p.oublier", "Oublier")); bt.type = 'button';
                     bt.addEventListener('click', () => oublierNoeud(p.name, act, p.public_key));
                     act.append(bt);
                 }
                 tr.append(el('td', 'hostname-col', p.name || p.id || '—'), el('td', null, p.address || '—'), st,
-                    el('td', null, p.last_seen ? ago(new Date(Number(p.last_seen) * 1000).toISOString()) : 'jamais'), act);
+                    el('td', null, p.last_seen ? ago(new Date(Number(p.last_seen) * 1000).toISOString()) : T("jamais", "jamais")), act);
                 body.append(tr);
             });
             hauteur();
@@ -330,9 +333,9 @@
         // et aussitôt au retour sur l'onglet.
         const PIL_MS = 30000;
         const pilNum = (v, suffixe) => (v == null || !isFinite(+v)) ? '—' : fmt(v) + (suffixe || '');
-        function pilReseau(b) { return b.reseau === 'maillage' ? 'maillage' : (b.client ? 'client ' + b.client : (b.reseau || '—')); }
+        function pilReseau(b) { return b.reseau === 'maillage' ? T("reseau.maillage", "maillage") : (b.client ? T("reseau.client", "client {c}", { c: b.client }) : (b.reseau || '—')); }
         // vu_le illisible (texte, infini, négatif) : « jamais », jamais un RangeError d'Invalid Date hors du try
-        function pilVu(v) { const s = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isFinite(s) && s > 0 && s < 1e11 ? ago(new Date(s * 1000).toISOString()) : 'jamais'; }
+        function pilVu(v) { const s = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isFinite(s) && s > 0 && s < 1e11 ? ago(new Date(s * 1000).toISOString()) : T("jamais", "jamais"); }
         // L5 tâche 7 (R-L5-27) : point d'entrée unique. Box « distante » : émission du code à usage unique par le maître
         // (GET /api/v1/pilotage/boxes/<box>/connexion-vhost, session du maître, puis 303 vers admin.<box>) ; box « locale » (ou
         // champ absent) : lien direct admin.<box>.secubox.in. Nom hors motif ou box cliente : aucun lien, jamais d'URL forgée.
@@ -340,11 +343,11 @@
         function pilOuvrir(b) {
             const td = el('td');
             if (typeof b.nom !== 'string' || !PIL_NOM.test(b.nom) || b.reseau !== 'maillage') { td.textContent = '—'; return td; }
-            const distante = b.interface === 'distante', a = el('a', 'pil-ouvrir', distante ? 'distante ↗' : 'locale ↗');
+            const distante = b.interface === 'distante', a = el('a', 'pil-ouvrir', distante ? T("iface.distante", "distante ↗") : T("iface.locale", "locale ↗"));
             // URL tenue en data-* (jamais affectée à href, règle de la page) et ouverte par window.open au clic (délégation ci-dessous).
             a.href = '#'; a.rel = 'noopener noreferrer';
             a.dataset.ouvrir = distante ? '/api/v1/pilotage/boxes/' + encodeURIComponent(b.nom) + '/connexion-vhost' : 'https://admin.' + b.nom + '.secubox.in/';
-            a.title = distante ? 'Ouvrir l’interface servie par le maître (code de connexion à usage unique)' : 'Ouvrir l’interface de la box';
+            a.title = distante ? T("iface.distante.t", "Ouvrir l’interface servie par le maître (code de connexion à usage unique)") : T("iface.locale.t", "Ouvrir l’interface de la box");
             td.append(a); return td;
         }
         async function chargerPilotage() {
@@ -363,8 +366,8 @@
             liste.forEach(b => {
                 const on = b.en_ligne === true, tr = el('tr', 'pil-row' + (on ? '' : ' is-stale'));   // pil-row : ouvre la page de la box (délégation du bloc pilotage-box)
                 const st = el('td'), dot = el('span', 'dot ' + (on ? 'ok' : 'stale'));
-                st.append(dot, el('span', null, on ? 'en ligne' : 'vu ' + pilVu(b.vu_le)));
-                const ml = el('td'), pm = b.mains_liees === true ? ['up', 'oui'] : b.mains_liees === false ? ['down', 'non'] : ['', 'inconnu'];
+                st.append(dot, el('span', null, on ? T("en_ligne", "en ligne") : T("vu", "vu {q}", { q: pilVu(b.vu_le) })));
+                const ml = el('td'), pm = b.mains_liees === true ? ['up', T("oui", "oui")] : b.mains_liees === false ? ['down', T("non", "non")] : ['', T("inconnu", "inconnu")];
                 ml.append(el('span', 'pill ' + pm[0], pm[1]));
                 tr.append(el('td', 'hostname-col', b.nom || b.cle || '—'), el('td', null, pilReseau(b)), st,
                     el('td', null, pilNum(b.memoire_dispo_mo, ' Mo')), el('td', null, pilNum(b.swap_utilise_pct, ' %')), el('td', null, pilNum(b.cpu_pct, ' %')),
@@ -395,6 +398,17 @@
             // elle revient seule en locale. Seul le sens utile est proposé.
             { id: 'interface-distante', lib: 'Passer en interface distante (webui servie par le maître)', forte: true, si: 'locale' },
             { id: 'interface-locale', lib: 'Revenir à l’interface locale', forte: true, si: 'distante' }];
+        // libellés traduits après le chargement du catalogue (clés statiques), l'id reste l'identifiant envoyé à l'API
+        const PB_LIB = () => ({
+            'reboot': T("action.reboot", "Redémarrer la box"),
+            'maj-paquets': T("action.maj_paquets", "Mettre à jour les paquets"),
+            'service-demarrer': T("action.service_demarrer", "Démarrer un service"),
+            'service-redemarrer': T("action.service_redemarrer", "Redémarrer un service"),
+            'service-arreter': T("action.service_arreter", "Arrêter un service"),
+            'renommer': T("action.renommer", "Renommer la box"),
+            'renouveler': T("action.renouveler", "Renouveler les secrets"),
+            'interface-distante': T("action.interface_distante", "Passer en interface distante (webui servie par le maître)"),
+            'interface-locale': T("action.interface_locale", "Revenir à l’interface locale") });
         const PB_RE = { unite: /^secubox-[a-z0-9][a-z0-9@.-]{0,62}\.(service|timer)$/, nom: /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/ };
         const PB_ACTIF = ['demande', 'en_attente', 'ouvert'];
         const PB_LIVE_MAX = 100, PB_TAMPON_MAX = 1 << 20;
@@ -408,7 +422,7 @@
         function pbLogin() { if (!DEMO) location.href = '/login.html'; }
         function pbEntetes(extra) { const h = Object.assign({}, extra || {}), t = token(); if (t) h.Authorization = 'Bearer ' + t; return h; }
         async function pbFetch(chemin, opts) {
-            if (DEMO) throw new Error('démonstration : aucune requête envoyée');
+            if (DEMO) throw new Error(T("demo.aucune_requete", "démonstration : aucune requête envoyée"));
             const o = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opts || {});
             o.headers = pbEntetes(o.headers);
             const r = await fetch(chemin, o);
@@ -423,7 +437,7 @@
         }
         function pbRaison(r) {
             if (r == null || r === '') return '';
-            return r === 'plafond' ? 'plafond atteint : trop de codes de jonction émis (20 par heure)' : String(r).slice(0, 300);
+            return r === 'plafond' ? T("raison.plafond", "plafond atteint : trop de codes de jonction émis (20 par heure)") : String(r).slice(0, 300);
         }
         function pbQuand(v) { const s = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isFinite(s) && s > 0 && s < 1e11 ? ago(new Date(s * 1000).toISOString()) : '—'; }
         function pbMessage(texte, grave) { const m = $('pb-msg'); m.textContent = texte; m.className = 'pb-msg' + (grave ? ' grave' : ''); }
@@ -436,15 +450,15 @@
         function pbDroits() {
             const b = pbBoite, sup = pbSessionOuverte(), att = pbSessionActive();
             let raison = '', ok = true;
-            if (b.en_ligne !== true) { ok = false; raison = 'Box hors ligne : aucune action possible.'; }
-            else if (b.mains_liees === true) { ok = false; raison = 'Mains liées : la box refuse toute action, sauf le relevé.'; }
-            else if (b.mains_liees == null) { ok = false; raison = 'Mains liées : état inconnu, actions désactivées par prudence (seul le relevé reste possible).'; }
+            if (b.en_ligne !== true) { ok = false; raison = T("droits.hors_ligne", "Box hors ligne : aucune action possible."); }
+            else if (b.mains_liees === true) { ok = false; raison = T("droits.mains_liees", "Mains liées : la box refuse toute action, sauf le relevé."); }
+            else if (b.mains_liees == null) { ok = false; raison = T("droits.mains_inconnu", "Mains liées : état inconnu, actions désactivées par prudence (seul le relevé reste possible)."); }
             let visible = !pbCliente(b) || !!sup;
             if (pbCliente(b)) {
-                if (sup) raison = (raison ? raison + ' ' : '') + 'Session de support ouverte' + (Number(sup.fin) > 0 ? ' jusqu’à ' + new Date(Number(sup.fin) * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '') + '.';
-                else if (att) raison = (raison ? raison + ' ' : '') + 'Support demandé, en attente de l’accord du détenteur sur la box : le catalogue n’est proposé qu’une fois la session ouverte.';
-                else raison = (raison ? raison + ' ' : '') + 'Box cliente : le catalogue d’actions et la vue en direct ne sont proposés que pendant une session de support. Demandez un support.';
-            } else if (ok) raison = 'Box du propriétaire : catalogue complet. Les actions fortes exigent de retaper le nom de la box.';
+                if (sup) raison = (raison ? raison + ' ' : '') + (Number(sup.fin) > 0 ? T("droits.support_jusqu", "Session de support ouverte jusqu’à {h}.", { h: new Date(Number(sup.fin) * 1000).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' }) }) : T("droits.support", "Session de support ouverte."));
+                else if (att) raison = (raison ? raison + ' ' : '') + T("droits.support_attente", "Support demandé, en attente de l’accord du détenteur sur la box : le catalogue n’est proposé qu’une fois la session ouverte.");
+                else raison = (raison ? raison + ' ' : '') + T("droits.cliente", "Box cliente : le catalogue d’actions et la vue en direct ne sont proposés que pendant une session de support. Demandez un support.");
+            } else if (ok) raison = T("droits.proprietaire", "Box du propriétaire : catalogue complet. Les actions fortes exigent de retaper le nom de la box.");
             return { ok, visible, raison, support: sup ? sup.id : null };
         }
 
@@ -457,14 +471,14 @@
             let arg = null, conf = null;
             if (a.arg) {
                 arg = el('input', 'pb-arg'); arg.type = 'text'; arg.maxLength = 80; arg.autocomplete = 'off';
-                arg.placeholder = a.arg === 'unite' ? 'secubox-….service' : 'nouveau nom (a-z, 0-9, -)'; arg.setAttribute('aria-label', a.lib + ' : ' + (a.arg === 'unite' ? 'unité' : 'nouveau nom'));
+                arg.placeholder = a.arg === 'unite' ? 'secubox-….service' : T("arg.nom.ph", "nouveau nom (a-z, 0-9, -)"); arg.setAttribute('aria-label', a.lib + ' : ' + (a.arg === 'unite' ? T("arg.unite", "unité") : T("arg.nom", "nouveau nom")));
                 ligne.append(arg);
             }
             if (a.forte && !pbCliente(b)) {
-                conf = el('input', 'pb-conf'); conf.type = 'text'; conf.autocomplete = 'off'; conf.placeholder = 'retapez le nom de la box';
-                conf.setAttribute('aria-label', a.lib + ' : retapez le nom de la box pour confirmer'); ligne.append(conf);
+                conf = el('input', 'pb-conf'); conf.type = 'text'; conf.autocomplete = 'off'; conf.placeholder = T("conf.ph", "retapez le nom de la box");
+                conf.setAttribute('aria-label', T("conf.aria", "{lib} : retapez le nom de la box pour confirmer", { lib: a.lib })); ligne.append(conf);
             }
-            const go = el('button', 'btn sm pb-go ' + (a.forte ? 'danger' : 'primary'), 'Lancer'); go.type = 'button'; go.dataset.action = a.id; ligne.append(go);
+            const go = el('button', 'btn sm pb-go ' + (a.forte ? 'danger' : 'primary'), T("lancer", "Lancer")); go.type = 'button'; go.dataset.action = a.id; ligne.append(go);
             const maj = () => { go.disabled = !(d.ok && (!arg || pbArgValide(a.arg, arg.value)) && (!conf || (b.nom !== '' && conf.value === b.nom))); };
             if (arg) arg.addEventListener('input', maj);
             if (conf) conf.addEventListener('input', maj);
@@ -475,7 +489,7 @@
 
         function pbRendreActions(d) {
             const zone = $('pb-actions'); clear(zone);
-            if (!d.visible) { zone.append(el('div', 'pb-vide', 'Aucune action proposée.')); return; }
+            if (!d.visible) { zone.append(el('div', 'pb-vide', T("actions.vide", "Aucune action proposée."))); return; }
             const b = pbBoite;
             PB_ACTIONS.filter(a => !a.si || a.si === pbInterface(b)).forEach(a => zone.append(pbLigneAction(a, d)));
         }
@@ -486,7 +500,7 @@
             const d = pbDroits(), att = pbSessionActive();
             const sig = [pbId(b), b.nom, b.en_ligne, b.mains_liees, b.interface, d.visible, d.ok, d.support, att ? att.id + att.etat : ''].join('|');
             $('pb-titre').textContent = b.nom || b.cle || '—';
-            $('pb-sous').textContent = pilReseau(b) + ' · ' + (b.en_ligne === true ? 'en ligne' : 'vu ' + pilVu(b.vu_le)) + ' · mains liées : ' + (b.mains_liees === true ? 'oui' : b.mains_liees === false ? 'non' : 'inconnu');
+            $('pb-sous').textContent = pilReseau(b) + ' · ' + (b.en_ligne === true ? T("en_ligne", "en ligne") : T("vu", "vu {q}", { q: pilVu(b.vu_le) })) + ' · ' + T("pb.mains", "mains liées : {v}", { v: b.mains_liees === true ? T("oui", "oui") : b.mains_liees === false ? T("non", "non") : T("inconnu", "inconnu") });
             $('pb-etat').textContent = (pbNote ? pbNote + ' ' : '') + d.raison;
             if (force || sig !== pbSig) { pbSig = sig; pbRendreActions(d); }
             $('pb-releve').disabled = b.en_ligne !== true;
@@ -507,17 +521,17 @@
             if (a.arg) corps.args[a.arg] = arg.value;
             if (conf) corps.confirmation = conf.value;
             if (support) corps.support = support;
-            go.disabled = true; pbMessage('Envoi de « ' + a.lib + ' »…', false);
+            go.disabled = true; pbMessage(T("lancer.envoi", "Envoi de « {lib} »…", { lib: a.lib }), false);
             try {
                 const r = await pbFetch(pbUrl(b, '/actions/' + a.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
-                if (!r.ok) { pbMessage('Action refusée (' + await pbErreur(r) + ')', true); }
+                if (!r.ok) { pbMessage(T("lancer.refusee", "Action refusée ({e})", { e: await pbErreur(r) }), true); }
                 else {
                     const rep = await r.json();
-                    if (rep.etat === 'consentement') pbMessage('« ' + a.lib + ' » : action en attente de l’accord du détenteur, à donner sur la box.', false);
-                    else if (rep.etat === 'accepte') pbMessage('« ' + a.lib + ' » acceptée par la box' + (rep.job ? ' (job ' + rep.job + ')' : '') + '.', false);
-                    else pbMessage('« ' + a.lib + ' » refusée par la box : ' + (pbRaison(rep.raison) || 'sans motif') + '.', true);
+                    if (rep.etat === 'consentement') pbMessage(T("lancer.consentement", "« {lib} » : action en attente de l’accord du détenteur, à donner sur la box.", { lib: a.lib }), false);
+                    else if (rep.etat === 'accepte') pbMessage(rep.job ? T("lancer.acceptee_job", "« {lib} » acceptée par la box (job {job}).", { lib: a.lib, job: rep.job }) : T("lancer.acceptee", "« {lib} » acceptée par la box.", { lib: a.lib }), false);
+                    else pbMessage(T("lancer.refusee_box", "« {lib} » refusée par la box : {r}.", { lib: a.lib, r: pbRaison(rep.raison) || T("sans_motif", "sans motif") }), true);
                 }
-            } catch (e) { pbMessage('Action non envoyée : ' + String(e && e.message || e).slice(0, 200), true); }
+            } catch (e) { pbMessage(T("lancer.non_envoyee", "Action non envoyée : {e}", { e: String(e && e.message || e).slice(0, 200) }), true); }
             // R-L2-42 : la confirmation forte ne survit pas à l'envoi (ni l'argument) : un second clic exige de la retaper
             if (arg) arg.value = '';
             if (conf) conf.value = '';
@@ -527,26 +541,26 @@
         // ---- journal des opérations (GET /operations, source de vérité : le flux ne fait que le rafraîchir) ----
         function pbEtatOp(o) {
             switch (o.etat) {
-                case 'termine': return o.resultat === 'succes' ? 'terminé : succès' : o.resultat === 'echec' ? 'terminé : échec (code ' + (o.rc == null ? '?' : o.rc) + ')' : 'résultat inconnu : la box ne retrouve pas la fin de l’opération';
-                case 'sans_reponse': return 'sans réponse (504) : la box a peut-être exécuté l’action';
-                case 'consentement': return 'en attente de l’accord du détenteur';
-                case 'refuse': return 'refusée';
-                case 'accepte': return 'acceptée';
-                case 'en_cours': return 'en cours';
-                case 'demande': return 'demandée';
-                default: return o.etat ? String(o.etat) : 'inconnu';
+                case 'termine': return o.resultat === 'succes' ? T("op.succes", "terminé : succès") : o.resultat === 'echec' ? T("op.echec", "terminé : échec (code {rc})", { rc: o.rc == null ? '?' : o.rc }) : T("op.inconnu", "résultat inconnu : la box ne retrouve pas la fin de l’opération");
+                case 'sans_reponse': return T("op.sans_reponse", "sans réponse (504) : la box a peut-être exécuté l’action");
+                case 'consentement': return T("op.consentement", "en attente de l’accord du détenteur");
+                case 'refuse': return T("op.refuse", "refusée");
+                case 'accepte': return T("op.accepte", "acceptée");
+                case 'en_cours': return T("op.en_cours", "en cours");
+                case 'demande': return T("op.demande", "demandée");
+                default: return o.etat ? String(o.etat) : T("inconnu", "inconnu");
             }
         }
         function pbLibAction(id) { const a = PB_ACTIONS.find(x => x.id === id); return a ? a.lib : String(id); }
         function pbRendreOps(ops, erreur) {
             const body = $('pb-ops'); clear(body);
-            if (erreur) { const tr = el('tr'), td = el('td', 'empty', 'Journal illisible (' + erreur + ').'); td.colSpan = 7; tr.append(td); body.append(tr); return; }
-            if (!ops.length) { const tr = el('tr'), td = el('td', 'empty', 'Aucune opération.'); td.colSpan = 7; tr.append(td); body.append(tr); return; }
+            if (erreur) { const tr = el('tr'), td = el('td', 'empty', T("ops.illisible", "Journal illisible ({e}).", { e: erreur })); td.colSpan = 7; tr.append(td); body.append(tr); return; }
+            if (!ops.length) { const tr = el('tr'), td = el('td', 'empty', T("ops.vide", "Aucune opération.")); td.colSpan = 7; tr.append(td); body.append(tr); return; }
             ops.forEach(o => {
                 const tr = el('tr'), pc = el('td'); pc.append(pctCell(o.pct));
                 const args = o.args && typeof o.args === 'object' && Object.keys(o.args).length ? JSON.stringify(o.args) : '—';
                 const detail = [o.etape && o.etat !== 'termine' ? o.etape : '', pbRaison(o.raison), o.resume ? pbRaison(o.resume) : ''].filter(Boolean).join(' · ');
-                tr.append(el('td', null, pbQuand(o.demande_le)), el('td', null, o.action ? pbLibAction(o.action) : '(opération non rattachée à une demande connue)'),
+                tr.append(el('td', null, pbQuand(o.demande_le)), el('td', null, o.action ? pbLibAction(o.action) : T("ops.non_rattachee", "(opération non rattachée à une demande connue)")),
                     el('td', 'pb-args', args), el('td', null, o.acteur || '—'), el('td', null, pbEtatOp(o)), pc, el('td', 'pb-detail', detail || '—'));
                 body.append(tr);
             });
@@ -560,7 +574,7 @@
                 if (pbBoite !== b) return;
                 if (!r.ok) { pbRendreOps([], 'HTTP ' + r.status); return; }
                 const d = await r.json(); pbRendreOps(Array.isArray(d) ? d : [], null);
-            } catch (e) { if (pbBoite === b) pbRendreOps([], DEMO ? 'démonstration' : 'réseau'); } finally { pbOpsEnCours = false; }
+            } catch (e) { if (pbBoite === b) pbRendreOps([], DEMO ? T("demo", "démonstration") : T("reseau", "réseau")); } finally { pbOpsEnCours = false; }
         }
         function pbOperationsBientot() { clearTimeout(pbOpsTimer); pbOpsTimer = setTimeout(pbOperations, 600); }
 
@@ -575,16 +589,16 @@
         // ---- support : demande, fermeture, relevé ----
         async function pbSupportDemander() {
             const b = pbBoite, n = parseInt($('pb-sup-duree').value, 10);
-            if (!(n >= 1 && n <= 240)) { pbMessage('Durée du support : de 1 à 240 minutes.', true); return; }
+            if (!(n >= 1 && n <= 240)) { pbMessage(T("sup.duree", "Durée du support : de 1 à 240 minutes."), true); return; }
             $('pb-sup-demander').disabled = true; pbNote = '';
             try {
                 const r = await pbFetch(pbUrl(b, '/support'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ duree_min: n }) });
-                if (!r.ok) pbMessage('Support non demandé (' + await pbErreur(r) + ')', true);
+                if (!r.ok) pbMessage(T("sup.non_demande", "Support non demandé ({e})", { e: await pbErreur(r) }), true);
                 else {
                     const rep = await r.json();
-                    pbMessage(rep.etat === 'consentement' ? 'Support demandé : en attente de l’accord du détenteur, à donner sur la box.' : rep.etat === 'refuse' ? 'Support refusé par la box : ' + (pbRaison(rep.raison) || 'sans motif') + '.' : 'Support demandé (' + String(rep.etat) + ').', rep.etat === 'refuse');
+                    pbMessage(rep.etat === 'consentement' ? T("sup.consentement", "Support demandé : en attente de l’accord du détenteur, à donner sur la box.") : rep.etat === 'refuse' ? T("sup.refuse", "Support refusé par la box : {r}.", { r: pbRaison(rep.raison) || T("sans_motif", "sans motif") }) : T("sup.demande", "Support demandé ({etat}).", { etat: String(rep.etat) }), rep.etat === 'refuse');
                 }
-            } catch (e) { pbMessage('Support non demandé : ' + String(e && e.message || e).slice(0, 200), true); }
+            } catch (e) { pbMessage(T("sup.non_demande2", "Support non demandé : {e}", { e: String(e && e.message || e).slice(0, 200) }), true); }
             await pbSupportsLire(); pbMaj(true);
         }
         async function pbSupportFermer() {
@@ -592,8 +606,8 @@
             $('pb-sup-fermer').disabled = true;
             try {
                 const r = await pbFetch(pbUrl(b, '/support/' + encodeURIComponent(s.id)), { method: 'DELETE' });
-                pbMessage(r.ok ? 'Support fermé.' : 'Support non fermé (' + await pbErreur(r) + ')', !r.ok);
-            } catch (e) { pbMessage('Support non fermé : ' + String(e && e.message || e).slice(0, 200), true); }
+                pbMessage(r.ok ? T("sup.ferme", "Support fermé.") : T("sup.non_ferme", "Support non fermé ({e})", { e: await pbErreur(r) }), !r.ok);
+            } catch (e) { pbMessage(T("sup.non_ferme2", "Support non fermé : {e}", { e: String(e && e.message || e).slice(0, 200) }), true); }
             $('pb-sup-fermer').disabled = false;
             await pbSupportsLire(); pbMaj(true);
         }
@@ -602,18 +616,18 @@
             $('pb-releve').disabled = true;
             try {
                 const r = await pbFetch(pbUrl(b, '/releve'), { method: 'POST' });
-                if (!r.ok) { pbMessage('Relevé non demandé (' + await pbErreur(r) + ')', true); }
+                if (!r.ok) { pbMessage(T("rel.non_demande", "Relevé non demandé ({e})", { e: await pbErreur(r) }), true); }
                 else {
-                    pbMessage('Relevé demandé : lecture en cours sur la box.', false);
+                    pbMessage(T("rel.demande", "Relevé demandé : lecture en cours sur la box."), false);
                     for (let i = 0; i < 8 && pbBoite === b; i++) {
                         await new Promise(res => setTimeout(res, 2500));
                         const g = await pbFetch(pbUrl(b, '/releve'));
                         if (!g.ok) break;
                         const d = await g.json();
-                        if (!d.en_cours && d.releve != null) { sortie.textContent = JSON.stringify(d.releve, null, 1).slice(0, 4000); pbMessage('Relevé reçu.', false); break; }
+                        if (!d.en_cours && d.releve != null) { sortie.textContent = JSON.stringify(d.releve, null, 1).slice(0, 4000); pbMessage(T("rel.recu", "Relevé reçu."), false); break; }
                     }
                 }
-            } catch (e) { pbMessage('Relevé non demandé : ' + String(e && e.message || e).slice(0, 200), true); }
+            } catch (e) { pbMessage(T("rel.non_demande2", "Relevé non demandé : {e}", { e: String(e && e.message || e).slice(0, 200) }), true); }
             if (pbBoite === b) $('pb-releve').disabled = b.en_ligne !== true;
         }
 
@@ -639,18 +653,18 @@
             }
             if (pbJobs.size > 500) pbJobs.clear();
             pbJobs.set(job, e);
-            const etat = e.fini ? (e.rc === 0 ? 'terminée : succès' : e.rc == null || e.rc === -1 ? 'terminée : résultat inconnu' : 'terminée : échec (code ' + e.rc + ')') : (e.etape || 'en cours');
+            const etat = e.fini ? (e.rc === 0 ? T("job.succes", "terminée : succès") : e.rc == null || e.rc === -1 ? T("job.inconnu", "terminée : résultat inconnu") : T("job.echec", "terminée : échec (code {rc})", { rc: e.rc })) : (e.etape || T("op.en_cours", "en cours"));
             pbLigneLive('job:' + job, 'job ' + job + (e.action ? ' (' + pbLibAction(e.action) + ')' : '') + ' · ' + etat + ' · ' + Math.round(e.pct) + ' %' + (e.resume ? ' · ' + pbRaison(e.resume) : ''));
             if (e.fini) pbOperationsBientot();
         }
         function pbEvEtat(d) {
-            if (d.perte != null) { pbLigneLive('perte', 'Événements perdus (' + Number(d.perte) + ') : journal relu.'); pbOperations(); return; }
+            if (d.perte != null) { pbLigneLive('perte', T("live.perte", "Événements perdus ({n}) : journal relu.", { n: Number(d.perte) })); pbOperations(); return; }
             if (d.session === 'expiree') { pbFermerFlux(); pbLogin(); return; }
             if (d.support === 'termine') {
-                pbNote = 'Session de support terminée.';
+                pbNote = T("live.support_fin", "Session de support terminée.");
                 pbSupports = pbSupports.map(s => PB_ACTIF.indexOf(s.etat) >= 0 ? Object.assign({}, s, { etat: 'ferme' }) : s);
                 if (pbFlux) pbFlux.stop = true;
-                pbEtatFlux('Vue en direct fermée : session de support terminée.');
+                pbEtatFlux(T("live.fermee", "Vue en direct fermée : session de support terminée."));
                 pbMaj(true); return;
             }
             const t = d.type;
@@ -658,14 +672,14 @@
             if (t === 'X_SECUBOX_HandsTied') {
                 const cle = t + '|' + d.etat;
                 if ((d.etat === 'on' || d.etat === 'off') && pbBoite) { pbMainsDirect = { cle: pbId(pbBoite), valeur: d.etat === 'on', instant: Date.now() / 1000 }; pbBoite.mains_liees = pbMainsDirect.valeur; pbMaj(); }
-                pbLigneLive(cle, 'Mains liées : ' + (d.etat === 'on' ? 'activées' : d.etat === 'off' ? 'levées' : String(d.etat)));
+                pbLigneLive(cle, T("live.mains", "Mains liées : {v}", { v: d.etat === 'on' ? T("live.mains.on", "activées") : d.etat === 'off' ? T("live.mains.off", "levées") : String(d.etat) }));
             } else if (t === 'X_SECUBOX_Consent' || t === 'X_SECUBOX_Support') {
                 const k = t + '|' + (d.id == null ? '' : d.id) + '|' + (d.etat == null ? '' : d.etat);
                 if (pbVus.has(k)) return;
                 pbVus.add(k);
-                pbLigneLive(k, (t === 'X_SECUBOX_Consent' ? 'consentement ' : 'support ') + String(d.id == null ? '' : d.id) + ' : ' + String(d.etat == null ? '—' : d.etat));
+                pbLigneLive(k, (t === 'X_SECUBOX_Consent' ? T("live.consentement", "consentement") + ' ' : 'support ') + String(d.id == null ? '' : d.id) + ' : ' + String(d.etat == null ? '—' : d.etat));
                 if (t === 'X_SECUBOX_Support') pbSupportsLire().then(() => pbMaj());
-            } else if (d.connecte === true) pbEtatFlux('Vue en direct connectée.');
+            } else if (d.connecte === true) pbEtatFlux(T("live.connectee", "Vue en direct connectée."));
         }
         function pbEvenement(nom, d) {
             if (nom === 'etat') { pbEvEtat(d); return; }
@@ -698,15 +712,15 @@
         async function pbOuvrirFlux(b) {
             pbFermerFlux();
             const cur = { ctl: new AbortController(), cle: pbId(b), stop: false }; pbFlux = cur;
-            if (DEMO) { cur.stop = true; pbEtatFlux('Démonstration : pas de flux.'); return; }
+            if (DEMO) { cur.stop = true; pbEtatFlux(T("live.demo", "Démonstration : pas de flux.")); return; }
             let delai = 3000, connexions = 0;
             while (!cur.stop) {
                 try {
                     const r = await fetch(pbUrl(b, '/flux'), { headers: pbEntetes({ Accept: 'text/event-stream' }), credentials: 'same-origin', cache: 'no-store', signal: cur.ctl.signal });
                     if (r.status === 401) { cur.stop = true; pbLogin(); return; }
-                    if (r.status === 403 || r.status === 404) { cur.stop = true; pbEtatFlux('Vue en direct indisponible (HTTP ' + r.status + ').'); return; }
+                    if (r.status === 403 || r.status === 404) { cur.stop = true; pbEtatFlux(T("live.indisponible", "Vue en direct indisponible (HTTP {s}).", { s: r.status })); return; }
                     if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
-                    pbEtatFlux('Vue en direct connectée.');
+                    pbEtatFlux(T("live.connectee", "Vue en direct connectée."));
                     if (connexions++ > 0) chargerPilotage();       // reconnexion : état des mains liées resynchronisé (le « lié » direct garde la priorité s'il est plus récent)
                     pbOperations();                          // relecture après chaque (re)connexion : rien n'est supposé reçu
                     const rd = r.body.getReader(), dec = new TextDecoder('utf-8'); let tampon = '';
@@ -721,7 +735,7 @@
                     }
                 } catch (e) { if (cur.stop || cur.ctl.signal.aborted) return; }
                 if (cur.stop) return;
-                pbEtatFlux('Vue en direct interrompue, reconnexion…');
+                pbEtatFlux(T("live.reconnexion", "Vue en direct interrompue, reconnexion…"));
                 await new Promise(res => setTimeout(res, delai)); delai = Math.min(delai * 2, 30000);
             }
         }
@@ -770,13 +784,13 @@
         // #3638 : fenêtre d'appairage du maître — fermée par défaut ; pendant qu'elle est ouverte, 5 box au plus entrent « à valider ».
         async function chargerAppairage() {
             const etat = $('appairage-etat'), ouvrir = $('appairage-ouvrir'), fermer = $('appairage-fermer');
-            if (DEMO) { etat.textContent = 'fermé'; return; }
+            if (DEMO) { etat.textContent = T("appairage.ferme", "fermé"); return; }
             try {
                 const r = await pbFetch('/api/v1/p2p/master-link/appairage');
                 if (!r.ok) { $('appairage').hidden = true; return; }
                 const d = await r.json();
                 $('appairage').hidden = false;
-                etat.textContent = d.ouvert ? 'ouvert jusqu’à ' + new Date(Number(d.jusqu_a) * 1000).toLocaleTimeString('fr-FR') + ' (' + (d.max - d.emis) + ' box restantes)' : 'fermé';
+                etat.textContent = d.ouvert ? T("appairage.ouvert", "ouvert jusqu’à {h} ({n} box restantes)", { h: new Date(Number(d.jusqu_a) * 1000).toLocaleTimeString(LOCALE()), n: d.max - d.emis }) : T("appairage.ferme", "fermé");
                 ouvrir.hidden = !!d.ouvert; fermer.hidden = !d.ouvert;
             } catch (e) { $('appairage').hidden = true; }
         }
@@ -785,8 +799,8 @@
                 const r = await pbFetch('/api/v1/p2p/master-link/appairage', ouvrir
                     ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ minutes: 15 }) }
                     : { method: 'DELETE' });
-                if (!r.ok) $('appairage-etat').textContent = 'échec : ' + await pbErreur(r);
-            } catch (e) { $('appairage-etat').textContent = 'échec : ' + e.message; }
+                if (!r.ok) $('appairage-etat').textContent = T("echec", "échec : {e}", { e: await pbErreur(r) });
+            } catch (e) { $('appairage-etat').textContent = T("echec", "échec : {e}", { e: e.message }); }
             chargerAppairage();
         }
         // #3638 : garder un pair entré par autojoin (le badge « à valider » disparaît). Audité côté p2p.
@@ -794,23 +808,23 @@
             bouton.disabled = true;
             try {
                 const r = await pbFetch('/api/v1/p2p/master-link/valider', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ public_key: cle }) });
-                if (!r.ok) { bouton.textContent = 'Échec'; bouton.title = await pbErreur(r); bouton.disabled = false; return; }
+                if (!r.ok) { bouton.textContent = T("echec.bouton", "Échec"); bouton.title = await pbErreur(r); bouton.disabled = false; return; }
                 chargerP2p(true);
-            } catch (e) { bouton.textContent = 'Échec'; bouton.title = e.message; bouton.disabled = false; }
+            } catch (e) { bouton.textContent = T("echec.bouton", "Échec"); bouton.title = e.message; bouton.disabled = false; }
         }
         // #3335 : « Oublier ce nœud » — nœud obsolète (réinstallé, retiré) : le registre des pairs et wg-mesh (secubox-p2p), puis la
         // Flotte du pilotage (boites, inventaire). Confirmation dans la ligne : le nom retapé ; un nœud encore actif exige « forcer ».
         function oublierNoeud(nom, td, cle) {
             if (DEMO) return;
             clear(td);
-            const saisie = el('input'); saisie.type = 'text'; saisie.placeholder = nom; saisie.setAttribute('aria-label', 'Retapez ' + nom + ' pour confirmer');
-            const lab = el('label', 'pb-forcer'), forcer = el('input'); forcer.type = 'checkbox'; lab.append(forcer, el('span', null, ' forcer (nœud actif)'));
-            const ok = el('button', 'btn sm danger', 'Oublier ' + nom), non = el('button', 'btn sm', 'Annuler'), msg = el('span', 'pb-detail');
+            const saisie = el('input'); saisie.type = 'text'; saisie.placeholder = nom; saisie.setAttribute('aria-label', T("oubli.aria", "Retapez {nom} pour confirmer", { nom: nom }));
+            const lab = el('label', 'pb-forcer'), forcer = el('input'); forcer.type = 'checkbox'; lab.append(forcer, el('span', null, ' ' + T("oubli.forcer", "forcer (nœud actif)")));
+            const ok = el('button', 'btn sm danger', T("oubli.bouton", "Oublier {nom}", { nom: nom })), non = el('button', 'btn sm', T("annuler", "Annuler")), msg = el('span', 'pb-detail');
             ok.type = non.type = 'button';
             non.addEventListener('click', () => chargerP2p(true));
             ok.addEventListener('click', async () => {
-                if (saisie.value !== nom) { msg.textContent = 'Retapez exactement « ' + nom + ' ».'; return; }
-                ok.disabled = true; msg.textContent = 'Oubli en cours…';
+                if (saisie.value !== nom) { msg.textContent = T("oubli.exact", "Retapez exactement « {nom} ».", { nom: nom }); return; }
+                ok.disabled = true; msg.textContent = T("oubli.en_cours", "Oubli en cours…");
                 const corps = (extra) => JSON.stringify(Object.assign({ confirmation: nom }, extra, forcer.checked ? { force: true } : {}));
                 try {
                     const r = await pbFetch('/api/v1/p2p/master-link/oublier', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: corps(Object.assign({ nom: nom }, cle ? { public_key: cle } : {})) });
@@ -822,19 +836,19 @@
                     let d = null;
                     for (let i = 0; i < 300; i++) {
                         const rs = await pbFetch('/api/v1/p2p/master-link/oublier/' + encodeURIComponent(op));
-                        if (!rs.ok) { msg.textContent = 'Suivi de l\'oubli impossible : ' + await pbErreur(rs); ok.disabled = false; return; }
+                        if (!rs.ok) { msg.textContent = T("oubli.suivi", "Suivi de l'oubli impossible : {e}", { e: await pbErreur(rs) }); ok.disabled = false; return; }
                         d = await rs.json();
                         if (d.etat === 'termine') break;
-                        msg.textContent = 'Oubli en cours… (' + Object.keys(d.etapes || {}).length + ' étape(s) faite(s))';
+                        msg.textContent = T("oubli.etapes", "Oubli en cours… ({n} étape(s) faite(s))", { n: Object.keys(d.etapes || {}).length });
                         await new Promise(res => setTimeout(res, 2000));
                     }
-                    if (!d || d.etat !== 'termine') { msg.textContent = 'Oubli toujours en cours (opération ' + op + ')'; return; }
+                    if (!d || d.etat !== 'termine') { msg.textContent = T("oubli.toujours", "Oubli toujours en cours (opération {op})", { op: op }); return; }
                     if (d.status === 'partiel') {
-                        msg.textContent = 'Oublié, sauf : ' + d.restes.map(k => k + ' (' + ((d.etapes || {})[k] || {}).detail + ')').join(', ');
+                        msg.textContent = T("oubli.sauf", "Oublié, sauf : {r}", { r: d.restes.map(k => k + ' (' + ((d.etapes || {})[k] || {}).detail + ')').join(', ') });
                         return;                                   // l'état est déjà écrit : un second envoi dirait « inconnu »
                     }
                     chargerP2p(true); chargerPilotage(); loadFleet();
-                } catch (e) { msg.textContent = 'Oubli impossible : ' + e.message; ok.disabled = false; }
+                } catch (e) { msg.textContent = T("oubli.ko", "Oubli impossible : {e}", { e: e.message }); ok.disabled = false; }
             });
             const boite = el('div', 'oubli-conf'); boite.append(saisie, lab, ok, non, msg); td.append(boite);   // tout reste visible : le champ ne prend pas la ligne
             saisie.focus();
@@ -845,11 +859,11 @@
             chargerAutoload(); chargerP2p(); chargerAppairage();
             try {
                 const d = await J('/fleet');
-                rendreNoeuds(d.nodes || [], d.erreur ? 'lecture en échec côté nœud' : null);
+                rendreNoeuds(d.nodes || [], d.erreur ? T("flotte.echec_noeud", "lecture en échec côté nœud") : null);
             } catch (e) {
                 rendreNoeuds([], e.message);
             }
-            $('heure').textContent = new Date().toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            $('heure').textContent = new Date().toLocaleString(LOCALE(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         }
         function hauteur() {
             if (window.parent === window) return;
@@ -869,7 +883,7 @@
                 { node_did: 'did:plc:' + 'c'.repeat(32), hostname: '<img src=x onerror=alert(1)>', cpu_pct: null, mem_pct: 40, disk_pct: 95, load1: null, uptime_s: null, counters: {}, modules_down: ['<b>x</b>'], health: 'down', stale: true, ts: vieux }] };
         }
         if (DEMO) $('demo').hidden = false;
-        loadFleet(); chargerPilotage();
+        (async () => { if (window.sbxI18n) await window.sbxI18n.charger("fleet"); const lib = PB_LIB(); PB_ACTIONS.forEach(a => { a.lib = lib[a.id] || a.lib; }); loadFleet(); chargerPilotage(); })();
         setInterval(loadFleet, REFRESH_MS);
     </script>
 </body>

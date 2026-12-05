@@ -1,0 +1,14 @@
+{
+  "centres.vide": "No centre granted",
+  "prop.question": "Grant {scope}/{layer} to this centre?",
+  "titre": "SecuBox — Centres",
+  "entete": "Centres",
+  "tuile.centres.t": "Number of centres holding at least one active grant issued by this box.",
+  "tuile.octrois.t": "Number of (scope, layer) pairs currently delegated to a centre by this box.",
+  "tuile.prop.t": "Configurations pushed by a centre for a (scope, layer) pair it does not hold, or whose signature or fingerprint could not be verified. To be reviewed.",
+  "mat.note": "An empty cell means no centre holds configuration authority for this (scope, layer) pair.",
+  "octroi.did": "Centre DID",
+  "octroi.did.ph": "centre’s did:plc:…",
+  "centres.titre": "Granted centres",
+  "prop.note": "Configurations pushed by a centre for a (scope, layer) pair it does not yet hold, or whose signature or fingerprint could not be verified. “Accept” grants the pair to the publishing centre, then routes the queue."
+}

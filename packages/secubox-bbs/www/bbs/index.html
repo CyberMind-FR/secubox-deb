@@ -14,7 +14,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SecuBox — BBS</title>
+<title data-i18n="titre">SecuBox — BBS</title>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
 :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -92,96 +92,97 @@ input:focus,select:focus{outline:none;border-color:var(--cyan)}
 </head>
 <body>
 <nav class="sidebar" id="sidebar"></nav>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/sidebar.js"></script>
 <main class="principal"><div class="cadre"><div class="app">
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h6M7 12h10"/></svg>
-      <div><h1>BBS</h1><small id="subline">Console du sysop</small></div>
+      <div><h1>BBS</h1><small id="subline" data-i18n="sous_titre">Console du sysop</small></div>
     </div>
-    <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+    <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
     <div class="droite"><span id="maj">—</span>
-      <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button>
-      <button class="btn prim" id="inviter" type="button" title="Émet un code d'invitation à usage unique ; seule son empreinte est conservée.">✉ Inviter</button>
-      <button class="btn" id="sauvegarder" type="button" title="Écrit une archive du contenu du BBS sur la machine.">Sauvegarder</button>
-      <button class="btn danger" id="reconstruire" type="button" title="Reconstruit l'index depuis le contenu sur disque ; le disque n'est pas modifié.">Reconstruire l'index</button>
+      <button class="btn" id="rafraichir" type="button" data-i18n="bouton.actualiser">⟳ Actualiser</button>
+      <button class="btn prim" id="inviter" type="button" title="Émet un code d'invitation à usage unique ; seule son empreinte est conservée." data-i18n="bouton.inviter" data-i18n-attr="title:bouton.inviter.t">✉ Inviter</button>
+      <button class="btn" id="sauvegarder" type="button" title="Écrit une archive du contenu du BBS sur la machine." data-i18n="bouton.sauvegarder" data-i18n-attr="title:bouton.sauvegarder.t">Sauvegarder</button>
+      <button class="btn danger" id="reconstruire" type="button" title="Reconstruit l'index depuis le contenu sur disque ; le disque n'est pas modifié." data-i18n="bouton.reconstruire" data-i18n-attr="title:bouton.reconstruire.t">Reconstruire l'index</button>
     </div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+  <div class="info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
   <div id="erreur" role="alert" hidden></div>
   <div class="conf" id="conf" role="alertdialog" aria-labelledby="confMsg" hidden>
     <p id="confMsg"></p>
     <div class="champs" id="confSaisieBloc" hidden><label id="confEtiq">Pseudonyme<input id="confSaisie" autocomplete="off"></label></div>
-    <div class="acts"><button class="btn danger" id="confOk" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
+    <div class="acts"><button class="btn danger" id="confOk" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button></div>
   </div>
 
-  <div class="onglets" role="tablist" aria-label="Sections">
-    <button class="onglet" type="button" role="tab" data-vue="exploitation" aria-selected="true">Exploitation</button>
-    <button class="onglet" type="button" role="tab" data-vue="sysop" aria-selected="false">Sysop</button>
-    <button class="onglet" type="button" role="tab" data-vue="salons" aria-selected="false">Salons</button>
+  <div class="onglets" role="tablist" aria-label="Sections" data-i18n-attr="aria-label:aria.sections">
+    <button class="onglet" type="button" role="tab" data-vue="exploitation" aria-selected="true" data-i18n="onglet.exploitation">Exploitation</button>
+    <button class="onglet" type="button" role="tab" data-vue="sysop" aria-selected="false" data-i18n="onglet.sysop">Sysop</button>
+    <button class="onglet" type="button" role="tab" data-vue="salons" aria-selected="false" data-i18n="onglet.salons">Salons</button>
   </div>
 
   <div class="vue" data-vue="exploitation">
-    <section class="tuiles" aria-label="Indicateurs">
-      <div class="tuile cy" title="Nombre de fils de discussion indexés."><span class="l">Fils</span><span class="v" id="tFils">—</span><span class="s">discussions</span></div>
-      <div class="tuile bl" title="Nombre total de messages indexés, tous fils confondus."><span class="l">Messages</span><span class="v" id="tMessages">—</span><span class="s">indexés</span></div>
-      <div class="tuile ok" title="Nombre de membres du BBS (comptes locaux et délégués)."><span class="l">Membres</span><span class="v" id="tMembres">—</span><span class="s">comptes</span></div>
-      <div class="tuile vi" title="Nombre de fichiers déposés dans le BBS."><span class="l">Fichiers</span><span class="v" id="tFichiers">—</span><span class="s">déposés</span></div>
-      <div class="tuile att" title="Nombre de fils publiés comme billets."><span class="l">Billets</span><span class="v" id="tBillets">—</span><span class="s">publiés</span></div>
-      <div class="tuile cy" id="cInteg" title="Concordance entre l'index et le contenu sur disque. Un écart signale des fils divergents ou absents de l'index."><span class="l">Intégrité</span><span class="v" id="tInteg">—</span><span class="s" id="sInteg">index et disque</span></div>
+    <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:aria.indicateurs">
+      <div class="tuile cy" title="Nombre de fils de discussion indexés." data-i18n-attr="title:tuile.fils.t"><span class="l" data-i18n="tuile.fils">Fils</span><span class="v" id="tFils">—</span><span class="s" data-i18n="tuile.fils.s">discussions</span></div>
+      <div class="tuile bl" title="Nombre total de messages indexés, tous fils confondus." data-i18n-attr="title:tuile.messages.t"><span class="l" data-i18n="tuile.messages">Messages</span><span class="v" id="tMessages">—</span><span class="s" data-i18n="tuile.messages.s">indexés</span></div>
+      <div class="tuile ok" title="Nombre de membres du BBS (comptes locaux et délégués)." data-i18n-attr="title:tuile.membres.t"><span class="l" data-i18n="tuile.membres">Membres</span><span class="v" id="tMembres">—</span><span class="s" data-i18n="tuile.membres.s">comptes</span></div>
+      <div class="tuile vi" title="Nombre de fichiers déposés dans le BBS." data-i18n-attr="title:tuile.fichiers.t"><span class="l" data-i18n="tuile.fichiers">Fichiers</span><span class="v" id="tFichiers">—</span><span class="s" data-i18n="tuile.fichiers.s">déposés</span></div>
+      <div class="tuile att" title="Nombre de fils publiés comme billets." data-i18n-attr="title:tuile.billets.t"><span class="l" data-i18n="tuile.billets">Billets</span><span class="v" id="tBillets">—</span><span class="s" data-i18n="tuile.billets.s">publiés</span></div>
+      <div class="tuile cy" id="cInteg" title="Concordance entre l'index et le contenu sur disque. Un écart signale des fils divergents ou absents de l'index." data-i18n-attr="title:tuile.integ.t"><span class="l" data-i18n="tuile.integ">Intégrité</span><span class="v" id="tInteg">—</span><span class="s" id="sInteg" data-i18n="tuile.integ.s">index et disque</span></div>
     </section>
-    <div class="pan"><h3>Intégrité <i>GET /integrity</i></h3>
+    <div class="pan"><h3><span data-i18n="pan.integrite">Intégrité</span> <i>GET /integrity</i></h3>
       <div id="integrite"><div class="vide">—</div></div>
-      <p class="note"><b>Le disque fait foi.</b> L'index se reconstruit entièrement depuis <span class="mono">content/</span> : c'est ce qui rend la base jetable et la sauvegarde par rsync honnête. Un écart doit se voir ici, pas le jour de la restauration.</p>
+      <p class="note"><b data-i18n="note.disque.b">Le disque fait foi.</b> <span data-i18n="note.disque.1">L'index se reconstruit entièrement depuis</span> <span class="mono">content/</span> <span data-i18n="note.disque.2">: c'est ce qui rend la base jetable et la sauvegarde par rsync honnête. Un écart doit se voir ici, pas le jour de la restauration.</span></p>
     </div>
-    <div class="pan"><h3>Derniers fils <i>GET /threads, 25 premiers</i></h3><div id="fils"><div class="vide">—</div></div></div>
-    <div class="pan" id="carteInvitation" hidden><h3>Invitation émise</h3>
+    <div class="pan"><h3><span data-i18n="pan.fils">Derniers fils</span> <i>GET /threads, <span data-i18n="pan.fils.i">25 premiers</span></i></h3><div id="fils"><div class="vide">—</div></div></div>
+    <div class="pan" id="carteInvitation" hidden><h3 data-i18n="pan.invitation_emise">Invitation émise</h3>
       <div class="code" id="codeInvitation"></div>
-      <p class="note"><b>Ce code n'est affiché qu'une fois.</b> Seule son empreinte est conservée : ni un listing ultérieur, ni une lecture de la base ne permettent de le retrouver. Transmettez-le maintenant.</p>
+      <p class="note"><b data-i18n="note.code.b">Ce code n'est affiché qu'une fois.</b> <span data-i18n="note.code">Seule son empreinte est conservée : ni un listing ultérieur, ni une lecture de la base ne permettent de le retrouver. Transmettez-le maintenant.</span></p>
     </div>
   </div>
 
   <div class="vue" data-vue="sysop" hidden>
-    <div class="pan"><h3>Comptes <i>GET /users</i></h3>
+    <div class="pan"><h3><span data-i18n="pan.comptes">Comptes</span> <i>GET /users</i></h3>
       <div id="comptes"><div class="vide">—</div></div>
-      <p class="note"><b>Désactiver ferme aussi les sessions du compte</b> et lui retire le droit d'inviter. Un compte <i>délégué</i> tient son mot de passe de secubox-auth : il se change là-bas, et le réinitialiser ici n'aurait aucun effet à la connexion ; « Reprendre en local » le détache de secubox-auth. La suppression est irréversible : le contenu reste, réattribué à « compte supprimé ».</p>
+      <p class="note"><b data-i18n="note.comptes.b">Désactiver ferme aussi les sessions du compte</b> <span data-i18n="note.comptes.1">et lui retire le droit d'inviter. Un compte</span> <i data-i18n="note.comptes.i">délégué</i> <span data-i18n="note.comptes.2">tient son mot de passe de secubox-auth : il se change là-bas, et le réinitialiser ici n'aurait aucun effet à la connexion ; « Reprendre en local » le détache de secubox-auth. La suppression est irréversible : le contenu reste, réattribué à « compte supprimé ».</span></p>
     </div>
-    <div class="pan"><h3>Invitations <i>GET /invites</i></h3>
+    <div class="pan"><h3><span data-i18n="pan.invitations">Invitations</span> <i>GET /invites</i></h3>
       <div id="invitations"><div class="vide">—</div></div>
-      <p class="note"><b>Tout membre peut inviter</b>, sans quota. La colonne « émise par » est la seule façon de remonter une inscription en cascade ; seule l'empreinte du code est conservée, jamais le code.</p>
+      <p class="note"><b data-i18n="note.invit.b">Tout membre peut inviter</b><span data-i18n="note.invit">, sans quota. La colonne « émise par » est la seule façon de remonter une inscription en cascade ; seule l'empreinte du code est conservée, jamais le code.</span></p>
     </div>
     <div class="pan"><h3>Mastodon <i>GET, POST /settings</i></h3>
       <div class="champs etroit">
-        <label>Adresse de l'instance<input id="mastoInstance" type="url" placeholder="https://social.exemple.fr"></label>
-        <label>Lien d'invitation<input id="mastoInvitation" type="url" placeholder="https://social.exemple.fr/invite/xxxx"></label>
-        <div class="acts"><button class="btn prim" id="enregistrer" type="button">Enregistrer</button></div>
+        <label><span data-i18n="masto.instance">Adresse de l'instance</span><input id="mastoInstance" type="url" placeholder="https://social.exemple.fr"></label>
+        <label><span data-i18n="masto.invitation">Lien d'invitation</span><input id="mastoInvitation" type="url" placeholder="https://social.exemple.fr/invite/xxxx"></label>
+        <div class="acts"><button class="btn prim" id="enregistrer" type="button" data-i18n="bouton.enregistrer">Enregistrer</button></div>
       </div>
-      <p class="note">Le lien se crée dans Mastodon, puis se colle ici. Il n'est montré qu'aux membres <b>connectés</b> du BBS : une invitation Mastodon sert plusieurs fois et ne se révoque pas d'ici. Vider un champ retire le réglage.</p>
+      <p class="note"><span data-i18n="note.masto.1">Le lien se crée dans Mastodon, puis se colle ici. Il n'est montré qu'aux membres</span> <b data-i18n="note.masto.b">connectés</b> <span data-i18n="note.masto.2">du BBS : une invitation Mastodon sert plusieurs fois et ne se révoque pas d'ici. Vider un champ retire le réglage.</span></p>
     </div>
   </div>
 
   <div class="vue" data-vue="salons" hidden>
-    <div class="pan"><h3>Salons et sous-salons <i>GET, POST /admin/salons</i></h3>
+    <div class="pan"><h3><span data-i18n="pan.salons">Salons et sous-salons</span> <i>GET, POST /admin/salons</i></h3>
       <div id="salonsArbre"><div class="vide">—</div></div>
       <div class="champs" style="margin-top:10px">
-        <label>Identifiant<input id="slSlug" placeholder="reseau" pattern="[a-z0-9_-]+" maxlength="64" autocomplete="off"></label>
-        <label>Titre<input id="slTitre" placeholder="Réseau" autocomplete="off"></label>
-        <label>Description<input id="slDesc" placeholder="(facultative)" autocomplete="off"></label>
-        <label>Parent<select id="slParent"></select></label>
-        <div class="acts"><button class="btn prim" id="creerSalon" type="button">Créer le salon</button></div>
+        <label><span data-i18n="salon.identifiant">Identifiant</span><input id="slSlug" placeholder="reseau" pattern="[a-z0-9_-]+" maxlength="64" autocomplete="off"></label>
+        <label><span data-i18n="salon.titre">Titre</span><input id="slTitre" placeholder="Réseau" data-i18n-attr="placeholder:salon.titre.ex" autocomplete="off"></label>
+        <label><span data-i18n="salon.description">Description</span><input id="slDesc" placeholder="(facultative)" data-i18n-attr="placeholder:salon.facultative" autocomplete="off"></label>
+        <label><span data-i18n="salon.parent">Parent</span><select id="slParent"></select></label>
+        <div class="acts"><button class="btn prim" id="creerSalon" type="button" data-i18n="bouton.creer_salon">Créer le salon</button></div>
       </div>
-      <p class="note">Un salon sans parent est de premier niveau ; un parent en fait un sous-salon. L'identifiant (lettres minuscules, chiffres, tiret, souligné) est revalidé par le serveur.</p>
+      <p class="note" data-i18n="note.salons">Un salon sans parent est de premier niveau ; un parent en fait un sous-salon. L'identifiant (lettres minuscules, chiffres, tiret, souligné) est revalidé par le serveur.</p>
     </div>
-    <div class="pan"><h3>Salons privés <i>POST /admin/salons/{id}/…</i></h3>
+    <div class="pan"><h3><span data-i18n="pan.prives">Salons privés</span> <i>POST /admin/salons/{id}/…</i></h3>
       <div id="salonsPrives"><div class="vide">—</div></div>
       <div class="code" id="lienSalon" style="margin-top:8px" hidden></div>
-      <p class="note"><b>Un salon privé n'apparaît qu'à ses membres.</b> Ouvert à une <b>communauté SBX OS</b>, il l'est à chacun de ses membres dont le compte BBS est lié à son identité ; les communautés se gèrent dans l'Identity Manager. Le lien d'invitation n'ouvre aucun compte, sert une fois, expire en sept jours et n'est affiché qu'ici, à son émission.</p>
+      <p class="note"><b data-i18n="note.prives.b">Un salon privé n'apparaît qu'à ses membres.</b> <span data-i18n="note.prives.1">Ouvert à une</span> <b data-i18n="note.prives.b2">communauté SBX OS</b><span data-i18n="note.prives.2">, il l'est à chacun de ses membres dont le compte BBS est lié à son identité ; les communautés se gèrent dans l'Identity Manager. Le lien d'invitation n'ouvre aucun compte, sert une fois, expire en sept jours et n'est affiché qu'ici, à son émission.</span></p>
     </div>
-    <div class="pan"><h3>Passerelles <i>GET /admin/passerelles</i></h3><div id="passerelles"><div class="vide">—</div></div></div>
-    <div class="pan"><h3>Journal de modération <i>GET /admin/moderation</i></h3>
+    <div class="pan"><h3><span data-i18n="pan.passerelles">Passerelles</span> <i>GET /admin/passerelles</i></h3><div id="passerelles"><div class="vide">—</div></div></div>
+    <div class="pan"><h3><span data-i18n="pan.moderation">Journal de modération</span> <i>GET /admin/moderation</i></h3>
       <div id="journalModeration"><div class="vide">—</div></div>
-      <p class="note">Le journal n'a de valeur que s'il est <b>lu</b>. Chaque geste fait d'ici y est inscrit au nom de votre compte BBS.</p>
+      <p class="note"><span data-i18n="note.moder.1">Le journal n'a de valeur que s'il est</span> <b data-i18n="note.moder.b">lu</b><span data-i18n="note.moder.2">. Chaque geste fait d'ici y est inscrit au nom de votre compte BBS.</span></p>
     </div>
   </div>
   <div class="toast" id="toast" role="status"></div>
@@ -194,7 +195,9 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
 const nb = v => (v === null || v === undefined) ? '—' : String(v);
-const quand = t => t ? new Date(t * 1000).toLocaleString('fr-FR') : '—';
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr);
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+const quand = t => t ? new Date(t * 1000).toLocaleString(LOCALE()) : '—';
 let SESSION_OK = true, CHARGE = false, VUE = 'exploitation', CONF = null;
 
 function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
@@ -206,15 +209,15 @@ async function appel(methode, chemin, corps) {
   const opts = { method: methode, credentials: 'same-origin', cache: 'no-store', headers: entetes(corps !== undefined ? { 'Content-Type': 'application/json' } : {}) };
   if (corps !== undefined) opts.body = JSON.stringify(corps);
   const r = await fetch(API + chemin, opts);
-  const j = await r.json().catch(() => ({ ok: false, error: 'réponse illisible' }));
-  if (r.status === 401 || r.status === 403) { SESSION_OK = false; rendreEtat(); const e = new Error('session requise'); e.statut = r.status; throw e; }
+  const j = await r.json().catch(() => ({ ok: false, error: T("err.illisible", "réponse illisible") }));
+  if (r.status === 401 || r.status === 403) { SESSION_OK = false; rendreEtat(); const e = new Error(T("err.session", "session requise")); e.statut = r.status; throw e; }
   if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.statut = r.status; throw e; }
   return j;
 }
 async function lire(chemin) { return DEMO ? demoLire(chemin) : appel('GET', chemin); }
 // Écriture : inerte en démonstration (retourne null, rien n'est envoyé).
 async function ecrire(chemin, corps) {
-  if (DEMO) { toast('Démonstration : action inerte.'); return null; }
+  if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte.")); return null; }
   return appel('POST', chemin, corps);
 }
 
@@ -242,7 +245,7 @@ function demander(message, saisie, action) {
   CONF = { saisie, action };
   $('confMsg').textContent = message;
   $('confSaisieBloc').hidden = !saisie; $('confSaisie').value = '';
-  $('confEtiq').firstChild.textContent = saisie ? 'Pour confirmer, tapez le pseudonyme : ' + saisie : '';
+  $('confEtiq').firstChild.textContent = saisie ? T("conf.saisie", "Pour confirmer, tapez le pseudonyme : {p}", { p: saisie }) : '';
   $('confOk').disabled = !!saisie;
   $('conf').hidden = false; annoncer();
   (saisie ? $('confSaisie') : $('confOk')).focus();
@@ -287,46 +290,46 @@ function demoLire(chemin) {
 function rendreEtat(s, integ) {
   $('demo').hidden = !DEMO; $('session').hidden = SESSION_OK;
   const e = $('etat');
-  if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = 'SESSION REQUISE'; }
-  else if (!CHARGE) { e.className = 'actif neutre'; e.textContent = 'Chargement…'; }
-  else if (!s) { e.className = 'actif hors'; e.textContent = 'HORS LIGNE'; }
-  else if (integ && (integ.Diverging || integ.Missing)) { e.className = 'actif att'; e.textContent = 'ÉCART INDEX / DISQUE'; }
-  else { e.className = 'actif'; e.textContent = 'EN LIGNE'; }
+  if (!SESSION_OK) { e.className = 'actif neutre'; e.textContent = T("etat.session", "SESSION REQUISE"); }
+  else if (!CHARGE) { e.className = 'actif neutre'; e.textContent = T("chargement", "Chargement…"); }
+  else if (!s) { e.className = 'actif hors'; e.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+  else if (integ && (integ.Diverging || integ.Missing)) { e.className = 'actif att'; e.textContent = T("etat.ecart", "ÉCART INDEX / DISQUE"); }
+  else { e.className = 'actif'; e.textContent = T("etat.en_ligne", "EN LIGNE"); }
 }
 function tuile(id, v) { $(id).textContent = nb(v); }
 async function chargerExploitation() {
   let s = null, integ = null, erreurs = [];
-  try { s = await lire('/status'); } catch (e) { if (e.statut !== 401 && e.statut !== 403) erreurs.push('état : ' + e.message); }
+  try { s = await lire('/status'); } catch (e) { if (e.statut !== 401 && e.statut !== 403) erreurs.push(T("err.etat", "état : {m}", { m: e.message })); }
   const st = (s && s.stats) || {};
-  $('subline').textContent = s ? [s.titre, s.version ? 'v' + s.version : null, s.salons != null ? s.salons + ' salons' : null].filter(Boolean).join(' · ') : 'Console du sysop';
+  $('subline').textContent = s ? [s.titre, s.version ? 'v' + s.version : null, s.salons != null ? T("sous_titre.salons", "{n} salons", { n: s.salons }) : null].filter(Boolean).join(' · ') : T("sous_titre", "Console du sysop");
   tuile('tFils', st.Threads); tuile('tMessages', st.Posts); tuile('tMembres', st.Members); tuile('tFichiers', st.Files); tuile('tBillets', st.Billets);
   try {
     integ = (await lire('/integrity')).integrite;
     const sain = integ.Diverging === 0 && integ.Missing === 0;
-    $('tInteg').textContent = sain ? 'OK' : 'ÉCART'; $('cInteg').className = 'tuile ' + (sain ? 'ok' : 'att');
-    $('sInteg').textContent = integ.Indexed + ' indexés · ' + integ.OnDisk + ' sur disque';
+    $('tInteg').textContent = sain ? 'OK' : T("integ.ecart", "ÉCART"); $('cInteg').className = 'tuile ' + (sain ? 'ok' : 'att');
+    $('sInteg').textContent = T("integ.resume", "{i} indexés · {d} sur disque", { i: integ.Indexed, d: integ.OnDisk });
     const box = el('div');
     const l = el('div', 'ligne ' + (sain ? 'ok' : 'bad'));
-    l.appendChild(el('span', 'nom', sain ? 'Disque et index concordent' : 'ÉCART DÉTECTÉ'));
-    l.appendChild(el('span', 'meta', integ.Indexed + ' indexés · ' + integ.OnDisk + ' sur disque · ' + integ.Diverging + ' divergents · ' + integ.Missing + ' absents'));
+    l.appendChild(el('span', 'nom', sain ? T("integ.concordent", "Disque et index concordent") : T("integ.ecart_detecte", "ÉCART DÉTECTÉ")));
+    l.appendChild(el('span', 'meta', T("integ.detail", "{i} indexés · {d} sur disque · {v} divergents · {a} absents", { i: integ.Indexed, d: integ.OnDisk, v: integ.Diverging, a: integ.Missing })));
     box.appendChild(l);
     (integ.Details || []).slice(0, 10).forEach(d => { const x = el('div', 'ligne bad'); x.appendChild(el('span', 'nom', String(d))); box.appendChild(x); });
     remplir('integrite', box);
   } catch (e) {
-    $('tInteg').textContent = '—'; $('cInteg').className = 'tuile cy'; $('sInteg').textContent = 'index et disque';
+    $('tInteg').textContent = '—'; $('cInteg').className = 'tuile cy'; $('sInteg').textContent = T("tuile.integ.s", "index et disque");
     erreurDans('integrite', e);
   }
   try {
     const f = (await lire('/threads')).fils || [];
     const box = el('div');
-    if (!f.length) box.appendChild(vide('Aucun fil'));
+    if (!f.length) box.appendChild(vide(T("vide.fils", "Aucun fil")));
     f.slice(0, 25).forEach(t => {
       const l = el('div', 'ligne ' + (t.Visibility === 'public' ? 'ok' : ''));
       l.appendChild(el('span', 'nom', t.Title));
-      l.appendChild(t.Visibility === 'public' ? pill('public', 'ok') : pill('local'));
-      if (t.Published) l.appendChild(pill('billet', 'vi'));
+      l.appendChild(t.Visibility === 'public' ? pill(T("pill.public", "public"), 'ok') : pill(T("pill.local", "local")));
+      if (t.Published) l.appendChild(pill(T("pill.billet", "billet"), 'vi'));
       if (t.Source) l.appendChild(pill(t.Source, 'bl'));
-      l.appendChild(el('span', 'meta', tiret(t.Author) + ' · ' + nb(t.Posts) + ' msg'));
+      l.appendChild(el('span', 'meta', tiret(t.Author) + ' · ' + T("fils.msg", "{n} msg", { n: nb(t.Posts) })));
       box.appendChild(l);
     });
     remplir('fils', box);
@@ -334,7 +337,7 @@ async function chargerExploitation() {
   CHARGE = true;
   const erreur = $('erreur'); erreur.hidden = !(erreurs.length && SESSION_OK); erreur.textContent = erreurs.join(' ; ');
   rendreEtat(s, integ);
-  $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+  $('maj').textContent = T("maj.releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
   annoncer();
 }
 
@@ -356,73 +359,73 @@ async function chargerSysop() {
     const lignes = (r.users || []).map(u => {
       const delegue = u.source === 'secubox';
       const pw = el('input'); pw.type = 'password'; pw.autocomplete = 'new-password'; pw.id = 'pw-' + u.id;
-      pw.placeholder = delegue ? 'mot de passe local' : 'nouveau mot de passe'; pw.setAttribute('aria-label', pw.placeholder + ' pour ' + u.handle);
-      const nom = cellule(el('b', '', u.handle)); if (u.desactive) { nom.appendChild(document.createTextNode(' ')); nom.appendChild(pill('désactivé')); }
+      pw.placeholder = delegue ? T("pw.local", "mot de passe local") : T("pw.nouveau", "nouveau mot de passe"); pw.setAttribute('aria-label', T("pw.aria", "{champ} pour {compte}", { champ: pw.placeholder, compte: u.handle }));
+      const nom = cellule(el('b', '', u.handle)); if (u.desactive) { nom.appendChild(document.createTextNode(' ')); nom.appendChild(pill(T("pill.desactive", "désactivé"))); }
       const act = el('div', 'acts');
-      act.appendChild(btn(u.desactive ? 'Réactiver' : 'Désactiver', '', () => basculerCompte(u.id, !u.desactive)));
+      act.appendChild(btn(u.desactive ? T("bouton.reactiver", "Réactiver") : T("bouton.desactiver", "Désactiver"), '', () => basculerCompte(u.id, !u.desactive)));
       act.appendChild(pw);
-      const b = btn(delegue ? 'Reprendre en local' : 'Réinitialiser', '', () => delegue ? reprendreEnLocal(u.id) : reinitialiser(u.id));
-      if (delegue) b.title = 'Le compte cesse de dépendre de secubox-auth';
+      const b = btn(delegue ? T("bouton.reprendre", "Reprendre en local") : T("bouton.reinitialiser", "Réinitialiser"), '', () => delegue ? reprendreEnLocal(u.id) : reinitialiser(u.id));
+      if (delegue) b.title = T("bouton.reprendre.t", "Le compte cesse de dépendre de secubox-auth");
       act.appendChild(b);
-      const sup = btn('Supprimer', 'danger', () => supprimerCompte(u.id, u.handle)); sup.title = 'Irréversible — le contenu reste, réattribué à « compte supprimé »';
+      const sup = btn(T("bouton.supprimer", "Supprimer"), 'danger', () => supprimerCompte(u.id, u.handle)); sup.title = T("bouton.supprimer.t", "Irréversible — le contenu reste, réattribué à « compte supprimé »");
       act.appendChild(sup);
       return ligneTab([nom, cellule(tiret(u.role)), cellule(quand(u.derniere_connexion)), cellule(nb(u.sessions), 'num'), cellule(act)]);
     });
-    remplir('comptes', lignes.length ? tableau(['Compte', 'Rôle', 'Dernière connexion', 'Sessions', 'Actions'], lignes, [3]) : vide('Aucun compte'));
+    remplir('comptes', lignes.length ? tableau([T("col.compte", "Compte"), T("col.role", "Rôle"), T("col.derniere", "Dernière connexion"), T("col.sessions", "Sessions"), T("col.actions", "Actions")], lignes, [3]) : vide(T("vide.comptes", "Aucun compte")));
   } catch (e) { erreurDans('comptes', e); }
   try {
     const r = await lire('/invites');
     const lignes = (r.invites || []).map(i => ligneTab([
-      cellule(i.emetteur ? i.emetteur : pill('console')), cellule(i.beneficiaire ? i.beneficiaire : '—'),
-      cellule(i.utilisee ? 'utilisée' : 'ouverte'), cellule(new Date(i.emise_le * 1000).toLocaleDateString('fr-FR'))]));
-    remplir('invitations', lignes.length ? tableau(['Émise par', 'Utilisée par', 'État', 'Le'], lignes) : vide('Aucune invitation'));
+      cellule(i.emetteur ? i.emetteur : pill(T("pill.console", "console"))), cellule(i.beneficiaire ? i.beneficiaire : '—'),
+      cellule(i.utilisee ? T("invit.utilisee", "utilisée") : T("invit.ouverte", "ouverte")), cellule(new Date(i.emise_le * 1000).toLocaleDateString(LOCALE()))]));
+    remplir('invitations', lignes.length ? tableau([T("col.emise_par", "Émise par"), T("col.utilisee_par", "Utilisée par"), T("col.etat", "État"), T("col.le", "Le")], lignes) : vide(T("vide.invitations", "Aucune invitation")));
   } catch (e) { erreurDans('invitations', e); }
   try {
     const r = await lire('/settings');
     $('mastoInstance').value = r.instance || ''; $('mastoInvitation').value = r.invitation || '';
-  } catch (e) { if (e.statut !== 401 && e.statut !== 403) toast('réglages : ' + e.message, true); }
+  } catch (e) { if (e.statut !== 401 && e.statut !== 403) toast(T("err.reglages", "réglages : {m}", { m: e.message }), true); }
 }
 async function basculerCompte(id, desactiver) {
   try {
     const r = await ecrire('/users/' + (desactiver ? 'disable' : 'enable'), { id: id });
     if (!r) return;
-    toast(desactiver ? 'compte désactivé — ses sessions sont fermées' : 'compte réactivé'); chargerSysop();
-  } catch (e) { toast('compte : ' + e.message, true); }
+    toast(desactiver ? T("ok.desactive", "compte désactivé — ses sessions sont fermées") : T("ok.reactive", "compte réactivé")); chargerSysop();
+  } catch (e) { toast(T("err.compte", "compte : {m}", { m: e.message }), true); }
 }
 async function reinitialiser(id) {
   const champ = $('pw-' + id);
-  if (!champ || !champ.value) { toast('saisissez le nouveau mot de passe', true); return; }
+  if (!champ || !champ.value) { toast(T("err.saisir_nouveau", "saisissez le nouveau mot de passe"), true); return; }
   try {
     const r = await ecrire('/users/password', { id: id, password: champ.value });
     if (!r) return;
-    champ.value = ''; toast('mot de passe réinitialisé — les sessions du compte sont fermées'); chargerSysop();
-  } catch (e) { toast('mot de passe : ' + e.message, true); }
+    champ.value = ''; toast(T("ok.reinitialise", "mot de passe réinitialisé — les sessions du compte sont fermées")); chargerSysop();
+  } catch (e) { toast(T("err.mdp", "mot de passe : {m}", { m: e.message }), true); }
 }
 async function reprendreEnLocal(id) {
   const champ = $('pw-' + id);
-  if (!champ || !champ.value) { toast('saisissez le mot de passe local', true); return; }
+  if (!champ || !champ.value) { toast(T("err.saisir_local", "saisissez le mot de passe local"), true); return; }
   try {
     const r = await ecrire('/users/local', { id: id, password: champ.value });
     if (!r) return;
-    champ.value = ''; toast('compte repris en local — il ne dépend plus de secubox-auth'); chargerSysop();
-  } catch (e) { toast('reprise : ' + e.message, true); }
+    champ.value = ''; toast(T("ok.repris", "compte repris en local — il ne dépend plus de secubox-auth")); chargerSysop();
+  } catch (e) { toast(T("err.reprise", "reprise : {m}", { m: e.message }), true); }
 }
 // Deux temps comme l'ancienne console : le message, puis la saisie du pseudonyme (le bouton reste inactif tant qu'elle diffère).
 function supprimerCompte(id, handle) {
-  demander('Supprimer définitivement le compte « ' + handle + ' » ?\n\nLe contenu qu\'il a écrit reste en place, réattribué à « compte supprimé » — ses messages privés et ses sessions, eux, disparaissent.', handle, async () => {
+  demander(T("conf.supprimer", "Supprimer définitivement le compte « {h} » ?\n\nLe contenu qu'il a écrit reste en place, réattribué à « compte supprimé » — ses messages privés et ses sessions, eux, disparaissent.", { h: handle }), handle, async () => {
     try {
       const r = await ecrire('/users/delete', { id: id });
       if (!r) return;
-      toast('compte « ' + handle + ' » supprimé'); chargerSysop();
-    } catch (e) { toast('suppression : ' + e.message, true); }
+      toast(T("ok.supprime", "compte « {h} » supprimé", { h: handle })); chargerSysop();
+    } catch (e) { toast(T("err.suppression", "suppression : {m}", { m: e.message }), true); }
   });
 }
 $('enregistrer').addEventListener('click', async () => {
   try {
     const r = await ecrire('/settings', { instance: $('mastoInstance').value, invitation: $('mastoInvitation').value });
     if (!r) return;
-    toast('réglages enregistrés');
-  } catch (e) { toast('réglages : ' + e.message, true); }
+    toast(T("ok.reglages", "réglages enregistrés"));
+  } catch (e) { toast(T("err.reglages", "réglages : {m}", { m: e.message }), true); }
 });
 
 // ----- Salons (#1523) -----
@@ -435,45 +438,45 @@ async function chargerSalons() {
     const nom = cellule([x.profondeur ? '└ ' : '', el('b', '', x.titre)]); nom.style.paddingLeft = (8 + 18 * x.profondeur) + 'px';
     if (x.desc) nom.appendChild(el('div', 'note', x.desc));
     return ligneTab([nom, cellule(el('span', 'mono', x.slug)), cellule(nb(x.fils), 'num'),
-      cellule(x.prive ? pill('privé', 'att') : x.public ? pill('public', 'ok') : pill('membres'))]);
+      cellule(x.prive ? pill(T("pill.prive", "privé"), 'att') : x.public ? pill(T("pill.public", "public"), 'ok') : pill(T("pill.membres", "membres")))]);
   });
-  remplir('salonsArbre', arbre.length ? tableau(['Salon', 'Identifiant', 'Fils', 'Accès'], arbre, [2]) : vide('Aucun salon'));
+  remplir('salonsArbre', arbre.length ? tableau([T("col.salon", "Salon"), T("col.identifiant", "Identifiant"), T("col.fils", "Fils"), T("col.acces", "Accès")], arbre, [2]) : vide(T("vide.salons", "Aucun salon")));
   const sp = $('slParent'); sp.replaceChildren();
-  const o0 = el('option', '', '— premier niveau —'); o0.value = '0'; sp.appendChild(o0);
-  salons.forEach(x => { const o = el('option', '', '· '.repeat(x.profondeur) + 'sous ' + x.titre); o.value = String(x.id); sp.appendChild(o); });
+  const o0 = el('option', '', T("salon.premier_niveau", "— premier niveau —")); o0.value = '0'; sp.appendChild(o0);
+  salons.forEach(x => { const o = el('option', '', '· '.repeat(x.profondeur) + T("salon.sous", "sous {t}", { t: x.titre })); o.value = String(x.id); sp.appendChild(o); });
   const prives = salons.map(x => {
-    const etat = btn(x.prive ? 'Rouvrir' : 'Fermer', '', () => rendPrive(x.id, !x.prive));
-    if (!x.prive) return ligneTab([cellule(el('b', '', x.titre)), cellule([pill('ouvert'), ' ', etat]), cellule(el('span', 'note', 'tous')), cellule(el('span', 'note', 'salon ouvert')), cellule('')]);
+    const etat = btn(x.prive ? T("bouton.rouvrir", "Rouvrir") : T("bouton.fermer", "Fermer"), '', () => rendPrive(x.id, !x.prive));
+    if (!x.prive) return ligneTab([cellule(el('b', '', x.titre)), cellule([pill(T("pill.ouvert", "ouvert")), ' ', etat]), cellule(el('span', 'note', T("prives.tous", "tous"))), cellule(el('span', 'note', T("prives.salon_ouvert", "salon ouvert"))), cellule('')]);
     const membres = el('div', 'acts');
     x.membres.forEach(m => membres.appendChild(pastilleRetrait(m.handle, () => membre(x.id, m.id, 'retirer'))));
-    const cv = el('select'); cv.setAttribute('aria-label', 'Personne à convier');
+    const cv = el('select'); cv.setAttribute('aria-label', T("aria.convier", "Personne à convier"));
     comptes.forEach(c => { const o = el('option', '', c.handle); o.value = String(c.id); cv.appendChild(o); });
-    membres.appendChild(cv); membres.appendChild(btn('Convier', '', () => membre(x.id, +cv.value, 'ajouter')));
+    membres.appendChild(cv); membres.appendChild(btn(T("bouton.convier", "Convier"), '', () => membre(x.id, +cv.value, 'ajouter')));
     const cs = el('div', 'acts');
     x.communautes.forEach(c => cs.appendChild(pastilleRetrait(c.nom, () => communaute(x.id, c.uuid, 'retirer'))));
     if (comms.length) {
-      const cm = el('select'); cm.setAttribute('aria-label', 'Communauté à qui ouvrir le salon');
+      const cm = el('select'); cm.setAttribute('aria-label', T("aria.communaute", "Communauté à qui ouvrir le salon"));
       comms.forEach(c => { const o = el('option', '', c.nom); o.value = c.uuid; cm.appendChild(o); });
-      cs.appendChild(cm); cs.appendChild(btn('Ouvrir', '', () => communaute(x.id, cm.value, 'ajouter')));
-    } else cs.appendChild(el('span', 'note', 'aucune communauté SBX OS'));
-    return ligneTab([cellule(el('b', '', x.titre)), cellule([pill('privé', 'att'), ' ', etat]), cellule(membres), cellule(cs),
-      cellule(btn('Émettre un lien', 'prim', () => lienSalon(x.id)))]);
+      cs.appendChild(cm); cs.appendChild(btn(T("bouton.ouvrir", "Ouvrir"), '', () => communaute(x.id, cm.value, 'ajouter')));
+    } else cs.appendChild(el('span', 'note', T("prives.aucune_comm", "aucune communauté SBX OS")));
+    return ligneTab([cellule(el('b', '', x.titre)), cellule([pill(T("pill.prive", "privé"), 'att'), ' ', etat]), cellule(membres), cellule(cs),
+      cellule(btn(T("bouton.emettre_lien", "Émettre un lien"), 'prim', () => lienSalon(x.id)))]);
   });
-  remplir('salonsPrives', prives.length ? tableau(['Salon', 'État', 'Membres', 'Communautés', ''], prives) : vide('Aucun salon'));
+  remplir('salonsPrives', prives.length ? tableau([T("col.salon", "Salon"), T("col.etat", "État"), T("col.membres", "Membres"), T("col.communautes", "Communautés"), ''], prives) : vide(T("vide.salons", "Aucun salon")));
   try {
     const p = await lire('/admin/passerelles');
     const l = (p.passerelles || []).map(x => ligneTab([cellule(pill(x.source, 'bl')), cellule(quand(x.a)), cellule(nb(x.vus), 'num'), cellule(nb(x.crees), 'num'), cellule(nb(x.ignores), 'num'),
       cellule(x.erreur ? pill(x.erreur, 'hors') : '')]));
-    remplir('passerelles', l.length ? tableau(['Source', 'Quand', 'Vus', 'Créés', 'Ignorés', ''], l, [2, 3, 4]) : vide('Aucun import enregistré'));
+    remplir('passerelles', l.length ? tableau([T("col.source", "Source"), T("col.quand", "Quand"), T("col.vus", "Vus"), T("col.crees", "Créés"), T("col.ignores", "Ignorés"), ''], l, [2, 3, 4]) : vide(T("vide.imports", "Aucun import enregistré")));
   } catch (e) { erreurDans('passerelles', e); }
   try {
     const j = await lire('/admin/moderation');
     const l = (j.journal || []).map(x => ligneTab([cellule(quand(x.a)), cellule(tiret(x.acteur)), cellule(pill(tiret(x.geste), 'bl')), cellule(tiret(x.cible)), cellule(tiret(x.detail))]));
-    remplir('journalModeration', l.length ? tableau(['Quand', 'Qui', 'Geste', 'Cible', 'Détail'], l) : vide('Aucun geste de modération enregistré'));
+    remplir('journalModeration', l.length ? tableau([T("col.quand", "Quand"), T("col.qui", "Qui"), T("col.geste", "Geste"), T("col.cible", "Cible"), T("col.detail", "Détail")], l) : vide(T("vide.moderation", "Aucun geste de modération enregistré")));
   } catch (e) { erreurDans('journalModeration', e); }
 }
 function pastilleRetrait(nom, fn) {
-  const p = pill(nom); const b = el('button', '', '✕'); b.type = 'button'; b.title = 'Retirer ' + nom; b.setAttribute('aria-label', 'Retirer ' + nom); b.addEventListener('click', fn);
+  const p = pill(nom); const b = el('button', '', '✕'); b.type = 'button'; b.title = T("retirer", "Retirer {n}", { n: nom }); b.setAttribute('aria-label', b.title); b.addEventListener('click', fn);
   p.appendChild(b); return p;
 }
 async function geste(chemin, corps, ok) {
@@ -482,19 +485,19 @@ async function geste(chemin, corps, ok) {
 }
 $('creerSalon').addEventListener('click', () => {
   const v = id => $(id).value.trim();
-  if (!v('slSlug') || !v('slTitre')) { toast('identifiant et titre requis', true); return; }
-  geste('/admin/salons', { slug: v('slSlug'), titre: v('slTitre'), desc: v('slDesc'), parent: +$('slParent').value }, 'salon créé')
+  if (!v('slSlug') || !v('slTitre')) { toast(T("err.requis", "identifiant et titre requis"), true); return; }
+  geste('/admin/salons', { slug: v('slSlug'), titre: v('slTitre'), desc: v('slDesc'), parent: +$('slParent').value }, T("ok.salon_cree", "salon créé"))
     .then(r => { if (r) ['slSlug', 'slTitre', 'slDesc'].forEach(i => { $(i).value = ''; }); });
 });
-function rendPrive(id, prive) { geste('/admin/salons/' + id + '/prive', { prive: prive }, prive ? 'salon fermé' : 'salon rouvert'); }
-function membre(id, m, action) { geste('/admin/salons/' + id + '/membres', { membre: m, action: action }, action === 'retirer' ? 'retiré' : 'convié'); }
-function communaute(id, uuid, action) { geste('/admin/salons/' + id + '/communautes', { communaute: uuid, action: action }, action === 'retirer' ? 'fermé à la communauté' : 'ouvert à la communauté'); }
+function rendPrive(id, prive) { geste('/admin/salons/' + id + '/prive', { prive: prive }, prive ? T("ok.salon_ferme", "salon fermé") : T("ok.salon_rouvert", "salon rouvert")); }
+function membre(id, m, action) { geste('/admin/salons/' + id + '/membres', { membre: m, action: action }, action === 'retirer' ? T("ok.retire", "retiré") : T("ok.convie", "convié")); }
+function communaute(id, uuid, action) { geste('/admin/salons/' + id + '/communautes', { communaute: uuid, action: action }, action === 'retirer' ? T("ok.comm_ferme", "fermé à la communauté") : T("ok.comm_ouvert", "ouvert à la communauté")); }
 async function lienSalon(id) {
   try {
     const r = await ecrire('/admin/salons/' + id + '/invitation', {}); if (!r) return;
     // Le forum vit sous /bbs/ du Hall : c'est là que le membre ouvrira le lien.
     const c = $('lienSalon'); c.hidden = false;
-    c.textContent = location.origin.replace(/\/\/admin\./, '//hall.') + '/bbs' + r.lien + '  — affiché une seule fois';
+    c.textContent = location.origin.replace(/\/\/admin\./, '//hall.') + '/bbs' + r.lien + '  ' + T("lien.une_fois", "— affiché une seule fois");
     annoncer();
   } catch (e) { toast(e.message, true); }
 }
@@ -505,22 +508,22 @@ $('inviter').addEventListener('click', async () => {
     const r = await ecrire('/invite');   // POST sans corps, comme avant
     if (!r) return;
     $('codeInvitation').textContent = r.code; $('carteInvitation').hidden = false;
-    toast('invitation émise — le code n’est affiché qu’une fois'); annoncer();
-  } catch (e) { toast('invitation : ' + e.message, true); }
+    toast(T("ok.invitation", "invitation émise — le code n’est affiché qu’une fois")); annoncer();
+  } catch (e) { toast(T("err.invitation", "invitation : {m}", { m: e.message }), true); }
 });
 $('sauvegarder').addEventListener('click', async () => {
-  if (DEMO) { toast('Démonstration : action inerte.'); return; }
-  toast('sauvegarde en cours…');
-  try { const r = await appel('POST', '/backup'); toast('archive écrite : ' + r.archive); }
-  catch (e) { toast('sauvegarde : ' + e.message, true); }
+  if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte.")); return; }
+  toast(T("sauvegarde.encours", "sauvegarde en cours…"));
+  try { const r = await appel('POST', '/backup'); toast(T("ok.archive", "archive écrite : {a}", { a: r.archive })); }
+  catch (e) { toast(T("err.sauvegarde", "sauvegarde : {m}", { m: e.message }), true); }
 });
 $('reconstruire').addEventListener('click', () => {
   // Ne touche pas au disque, mais peut durer sur un gros BBS : une confirmation évite un clic distrait.
-  demander('Reconstruire l\'index depuis content/ ?\n\nLe disque n\'est pas modifié.', '', async () => {
-    if (DEMO) { toast('Démonstration : action inerte.'); return; }
-    toast('reconstruction…');
-    try { await appel('POST', '/reindex'); toast('index reconstruit'); chargerExploitation(); }
-    catch (e) { toast('reconstruction : ' + e.message, true); }
+  demander(T("conf.reconstruire", "Reconstruire l'index depuis content/ ?\n\nLe disque n'est pas modifié."), '', async () => {
+    if (DEMO) { toast(T("demo.inerte", "Démonstration : action inerte.")); return; }
+    toast(T("reconstruction.encours", "reconstruction…"));
+    try { await appel('POST', '/reindex'); toast(T("ok.index", "index reconstruit")); chargerExploitation(); }
+    catch (e) { toast(T("err.reconstruction", "reconstruction : {m}", { m: e.message }), true); }
   });
 });
 $('rafraichir').addEventListener('click', () => { chargerExploitation(); if (VUE === 'sysop') chargerSysop(); if (VUE === 'salons') chargerSalons(); });
@@ -532,7 +535,10 @@ function annoncer() {
 if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
 addEventListener('resize', annoncer);
 
-chargerExploitation();
+(async () => {
+  try { await window.sbxI18n?.charger("bbs"); } catch (e) { /* repli français */ }
+  chargerExploitation();
+})();
 // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
 setInterval(() => {
   const a = document.activeElement;
