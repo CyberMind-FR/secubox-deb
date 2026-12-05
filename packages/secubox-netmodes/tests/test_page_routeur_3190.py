@@ -40,7 +40,7 @@ def _code(s):
 def test_page_autonome_sans_dependance_ni_boite_native():
     s = SRC
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in s
-    assert re.findall(r"<script[^>]*\bsrc=", s) == []
+    assert re.findall(r"<script[^>]*\bsrc=\"([^\"]+)\"", s) == ["/shared/i18n.js"]   # i18n (#4345), seul script externe
     assert re.findall(r"\.src\s*=\s*['\"]([^'\"]+)['\"]", s) == ["/shared/sidebar.js"]   # le menu commun, seul…
     assert re.search(r"if \(EMB \|\| DEMO\)", s)                                          # … hors ?embed=1 et hors démo
     for interdit in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "fonts.googleapis", "hybrid-skin",

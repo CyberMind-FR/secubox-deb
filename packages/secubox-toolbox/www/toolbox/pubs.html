@@ -12,9 +12,10 @@
   Seule action d'écriture de l'onglet : le commutateur Ad-Guard (POST /admin/filters {ad_guard}), avec confirmation intégrée.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toolbox — Pubs et régies publicitaires</title>
+<title data-i18n="pubs.titre">Toolbox — Pubs et régies publicitaires</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -65,36 +66,38 @@
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(255,77,94,.14)"/><path d="M5.6 5.6l12.8 12.8"/><path d="M8.5 15.5l1.4-7h4.2l1.4 7M10 12.5h4"/></svg><span><b>Pubs</b><small>Ad-Guard · blocage DNS et moteur MITM</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="rgba(255,77,94,.14)"/><path d="M5.6 5.6l12.8 12.8"/><path d="M8.5 15.5l1.4-7h4.2l1.4 7M10 12.5h4"/></svg><span><b data-i18n="pubs.entete">Pubs</b><small data-i18n="pubs.sous_titre">Ad-Guard · blocage DNS et moteur MITM</small></span></span>
     <span class="actif inc" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="pubs.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Blocage publicitaire et régies</h2><div class="sous">La plupart des pubs sont tuées au DNS, avant le moteur MITM ; le compteur « 204 » ne mesure que ce qui passe le DNS.</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="pubs.session.info">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="pubs.se_connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="pubs.demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="pubs.h2">Blocage publicitaire et régies</h2><div class="sous" data-i18n="pubs.h2.sous">La plupart des pubs sont tuées au DNS, avant le moteur MITM ; le compteur « 204 » ne mesure que ce qui passe le DNS.</div></div>
   <div class="tuiles" id="tuiles"></div>
-  <div class="pan"><h3>Ad-Guard <i>commutateur général, indépendant des niveaux R0 à R4</i></h3>
-    <div class="prot"><span id="agTxt" class="sous">Blocage pub (sinkhole DNS + cosmétique R3)</span><button type="button" id="agBtn" hidden>…</button></div>
+  <div class="pan"><h3>Ad-Guard <i data-i18n="pubs.ag.i">commutateur général, indépendant des niveaux R0 à R4</i></h3>
+    <div class="prot"><span id="agTxt" class="sous" data-i18n="pubs.ag.txt">Blocage pub (sinkhole DNS + cosmétique R3)</span><button type="button" id="agBtn" hidden>…</button></div>
     <div id="agConf"></div><div id="agRet"></div>
   </div>
   <div class="grille g2">
-    <div class="pan"><h3>Pubs bloquées par heure <i>moteur MITM (204), moyenne par tranche sur 24 h</i></h3><div id="courbe"></div></div>
-    <div class="pan"><h3>Listes et protections actives <i>lecture seule</i></h3><div id="listes"></div></div>
+    <div class="pan"><h3><span data-i18n="pubs.pan.courbe">Pubs bloquées par heure</span> <i data-i18n="pubs.pan.courbe.i">moteur MITM (204), moyenne par tranche sur 24 h</i></h3><div id="courbe"></div></div>
+    <div class="pan"><h3><span data-i18n="pubs.pan.listes">Listes et protections actives</span> <i data-i18n="pubs.pan.listes.i">lecture seule</i></h3><div id="listes"></div></div>
   </div>
   <div class="grille g3">
-    <div class="pan"><h3>Classement des régies <i>hôtes publicitaires bloqués</i></h3><div id="hotes"></div></div>
-    <div class="pan"><h3>Sites les plus concernés <i>pubs et trackers bloqués</i></h3><div id="sites"></div></div>
-    <div class="pan"><h3>Visiteurs <i>cliquer pour le détail</i></h3><div id="visiteurs"></div><div class="detail" id="detail" hidden></div></div>
+    <div class="pan"><h3><span data-i18n="pubs.pan.hotes">Classement des régies</span> <i data-i18n="pubs.pan.hotes.i">hôtes publicitaires bloqués</i></h3><div id="hotes"></div></div>
+    <div class="pan"><h3><span data-i18n="pubs.pan.sites">Sites les plus concernés</span> <i data-i18n="pubs.pan.sites.i">pubs et trackers bloqués</i></h3><div id="sites"></div></div>
+    <div class="pan"><h3><span data-i18n="pubs.pan.visiteurs">Visiteurs</span> <i data-i18n="pubs.pan.visiteurs.i">cliquer pour le détail</i></h3><div id="visiteurs"></div><div class="detail" id="detail" hidden></div></div>
   </div>
-  <div class="pan"><h3>Candidats à l’apprentissage <i id="candNote"></i></h3>
-    <input type="search" id="filtre" placeholder="Filtrer les hôtes…" aria-label="Filtrer les candidats">
+  <div class="pan"><h3><span data-i18n="pubs.pan.cands">Candidats à l’apprentissage</span> <i id="candNote"></i></h3>
+    <input type="search" id="filtre" placeholder="Filtrer les hôtes…" aria-label="Filtrer les candidats" data-i18n-attr="placeholder:pubs.filtre.ph;aria-label:pubs.filtre">
     <div id="cands"></div>
-    <div class="note">Un candidat est observé mais pas encore promu au blocage actif : la promotion est automatique (auto-apprentissage), sans action manuelle sur cet onglet.</div>
+    <div class="note" data-i18n="pubs.cands.note">Un candidat est observé mais pas encore promu au blocage actif : la promotion est automatique (auto-apprentissage), sans action manuelle sur cet onglet.</div>
   </div>
 </div></div>
 <script>
 (function(){
   "use strict";
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
   var API='/api/v1/toolbox';
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
@@ -113,7 +116,7 @@
   };
   function tuile(ic,v,l,s,def){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+ic+'<div><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';}
   function liste(rows,cle,val,coul,clic){
-    if(!rows||!rows.length) return '<div class="vide">Rien dans la fenêtre.</div>';
+    if(!rows||!rows.length) return '<div class="vide">'+esc(T("pubs.rien", "Rien dans la fenêtre."))+'</div>';
     var m=Math.max.apply(null,rows.map(function(r){return num(r[val]);}).concat([1]));
     return rows.map(function(r){var id=esc(r[cle]);return '<div class="ligne'+(clic?' cl':'')+'"'+(clic?' data-mh="'+id+'"':'')+'><span class="n" style="text-align:left" title="'+id+'"><code>'+id+'</code></span><span>'+fmt(r[val])+'</span><div class="barre"><i style="width:'+Math.max(4,100*num(r[val])/m)+'%;background:'+coul+'"></i></div></div>';}).join('');
   }
@@ -122,69 +125,69 @@
     var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return T+(H-T-B)*(1-v/haut);};
     var g='',k;for(k=0;k<=3;k++){var v=haut*k/3,Y=y(v);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+(Math.round(v*10)/10)+'</text>';}
     var d='',a='',xs='';
-    s.forEach(function(p,i){var X=x(i),Y=y(p.v);d+=(i?' L':'M')+X+','+Y;xs+='<text x="'+X+'" y="'+(H-6)+'" text-anchor="middle">'+esc(p.lib)+'</text><circle cx="'+X+'" cy="'+Y+'" r="3" fill="#ff4d5e"><title>'+esc(p.lib)+' : '+(Math.round(p.v*10)/10)+' / h</title></circle>';});
+    s.forEach(function(p,i){var X=x(i),Y=y(p.v);d+=(i?' L':'M')+X+','+Y;xs+='<text x="'+X+'" y="'+(H-6)+'" text-anchor="middle">'+esc(p.lib)+'</text><circle cx="'+X+'" cy="'+Y+'" r="3" fill="#ff4d5e"><title>'+esc(p.lib)+' : '+(Math.round(p.v*10)/10)+esc(T("pubs.par_h", " / h"))+'</title></circle>';});
     a=d+' L'+x(n-1)+','+y(0)+' L'+x(0)+','+y(0)+' Z';
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Pubs bloquées par heure"><defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d5e" stop-opacity=".35"/><stop offset="1" stop-color="#ff4d5e" stop-opacity="0"/></linearGradient></defs>'+g+'<path d="'+a+'" fill="url(#gd)"/><path d="'+d+'" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linejoin="round"/>'+xs+'</svg><div class="note">Pubs bloquées par heure, moyenne sur chaque tranche (il y a 24 h, 12 h, 6 h, 3 h, 1 h jusqu’à maintenant).</div>';
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("pubs.pan.courbe", "Pubs bloquées par heure"))+'"><defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d5e" stop-opacity=".35"/><stop offset="1" stop-color="#ff4d5e" stop-opacity="0"/></linearGradient></defs>'+g+'<path d="'+a+'" fill="url(#gd)"/><path d="'+d+'" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linejoin="round"/>'+xs+'</svg><div class="note">'+esc(T("pubs.courbe.note", "Pubs bloquées par heure, moyenne sur chaque tranche (il y a 24 h, 12 h, 6 h, 3 h, 1 h jusqu’à maintenant)."))+'</div>';
   }
   function puce(on,t){return '<span class="puce '+(on===true?'on':on===false?'off':'inc')+'">'+esc(t)+(on===true?' · ON':on===false?' · OFF':' · ?')+'</span>';}
   function rend(){
     var d=D, f=F, dns=d&&d.dns_sinkhole||null;
     el('demo').hidden=!DEMO_ON; el('session').hidden=!!(DEMO_ON||d||f);
     var on=f?!(f.ad_guard===false):null, a=el('actif');
-    a.textContent=on==null?'ÉTAT INCONNU':(on?'AD-GUARD ACTIF':'AD-GUARD DÉSACTIVÉ'); a.className='actif'+(on==null?' inc':on?'':' hors');
+    a.textContent=on==null?T("pubs.actif.inconnu", "ÉTAT INCONNU"):(on?T("pubs.actif.on", "AD-GUARD ACTIF"):T("pubs.actif.off", "AD-GUARD DÉSACTIVÉ")); a.className='actif'+(on==null?' inc':on?'':' hors');
     var tb=d?num(d.total_blocked):null, sil=d&&d.by_action?num(d.by_action.silent):null;
     var taux=(d&&d.by_action&&(tb+sil)>0)?Math.round(100*tb/(tb+sil))+' %':'—';
     el('tuiles').innerHTML=
-      tuile(IC.bloc,N(tb),'Pubs bloquées','24 h · moteur MITM (204)','Contenus publicitaires bloqués (réponse 204) par le moteur MITM sur 24 h. Les pubs tuées plus tôt, au DNS, ne sont pas comptées ici.')
-     +tuile(IC.taux,taux,'Taux de blocage',d&&d.by_action?'bloquées sur observées':'','Part des hôtes publicitaires bloqués parmi ceux observés (bloqués + observés en silence) sur 24 h. « — » sans observation.')
-     +tuile(IC.reg,d?fmt((d.top_hosts||[]).length):'—','Régies connues',d&&(d.top_hosts||[]).length>=25?'25 premières affichées':'hôtes bloqués sur 24 h','Hôtes publicitaires distincts bloqués par le moteur sur 24 h (plafonné au top 25 de l’API).')
-     +tuile(IC.dom,N(dns&&dns.enabled!=null?dns.domains:null),'Domaines appris',dns&&dns.enabled===false?'sinkhole désactivé':'sinkholés au DNS','Domaines publicitaires et trackers sinkholés par le résolveur DNS (listes + apprentissage).')
-     +tuile(IC.cand,N(d?d.total_candidates:null),'Candidats',d&&d.candidates_cumulative?'cumul en attente':'détectés sur 24 h','Hôtes observés comme pub ou tracker, en attente de promotion au blocage actif.');
+      tuile(IC.bloc,N(tb),T("pubs.tuile.bloquees", "Pubs bloquées"),T("pubs.tuile.bloquees.s", "24 h · moteur MITM (204)"),T("pubs.tuile.bloquees.t", "Contenus publicitaires bloqués (réponse 204) par le moteur MITM sur 24 h. Les pubs tuées plus tôt, au DNS, ne sont pas comptées ici."))
+     +tuile(IC.taux,taux,T("pubs.tuile.taux", "Taux de blocage"),d&&d.by_action?T("pubs.tuile.taux.s", "bloquées sur observées"):'',T("pubs.tuile.taux.t", "Part des hôtes publicitaires bloqués parmi ceux observés (bloqués + observés en silence) sur 24 h. « — » sans observation."))
+     +tuile(IC.reg,d?fmt((d.top_hosts||[]).length):'—',T("pubs.tuile.regies", "Régies connues"),d&&(d.top_hosts||[]).length>=25?T("pubs.tuile.regies.s25", "25 premières affichées"):T("pubs.tuile.regies.s", "hôtes bloqués sur 24 h"),T("pubs.tuile.regies.t", "Hôtes publicitaires distincts bloqués par le moteur sur 24 h (plafonné au top 25 de l’API)."))
+     +tuile(IC.dom,N(dns&&dns.enabled!=null?dns.domains:null),T("pubs.tuile.domaines", "Domaines appris"),dns&&dns.enabled===false?T("pubs.tuile.domaines.off", "sinkhole désactivé"):T("pubs.tuile.domaines.s", "sinkholés au DNS"),T("pubs.tuile.domaines.t", "Domaines publicitaires et trackers sinkholés par le résolveur DNS (listes + apprentissage)."))
+     +tuile(IC.cand,N(d?d.total_candidates:null),T("pubs.tuile.cands", "Candidats"),d&&d.candidates_cumulative?T("pubs.tuile.cands.cumul", "cumul en attente"):T("pubs.tuile.cands.s", "détectés sur 24 h"),T("pubs.tuile.cands.t", "Hôtes observés comme pub ou tracker, en attente de promotion au blocage actif."));
     // Ad-Guard
-    var b=el('agBtn'); b.hidden=(on==null)||DEMO_ON; b.textContent=on?'⏸ Désactiver':'▶ Activer';
-    el('agTxt').innerHTML='Blocage pub (sinkhole DNS + cosmétique R3) : '+(on==null?'<span class="puce inc">état inconnu</span>':on?'<span class="puce on">ON</span>':'<span class="puce off">OFF</span>')+(DEMO_ON?' <span class="sous">(lecture seule en démo)</span>':'');
+    var b=el('agBtn'); b.hidden=(on==null)||DEMO_ON; b.textContent=on?T("pubs.ag.desactiver", "⏸ Désactiver"):T("pubs.ag.activer", "▶ Activer");
+    el('agTxt').innerHTML=esc(T("pubs.ag.txt", "Blocage pub (sinkhole DNS + cosmétique R3)"))+' : '+(on==null?'<span class="puce inc">'+esc(T("pubs.etat_inconnu", "état inconnu"))+'</span>':on?'<span class="puce on">ON</span>':'<span class="puce off">OFF</span>')+(DEMO_ON?' <span class="sous">'+esc(T("pubs.ag.demo", "(lecture seule en démo)"))+'</span>':'');
     // courbe
-    el('courbe').innerHTML=SERIE&&SERIE.length>=2?courbe(SERIE):'<div class="vide">'+(DEMO_ON||d?'Pas assez de mesures pour tracer la courbe.':'Session requise.')+'</div>';
+    el('courbe').innerHTML=SERIE&&SERIE.length>=2?courbe(SERIE):'<div class="vide">'+esc(DEMO_ON||d?T("pubs.courbe.peu", "Pas assez de mesures pour tracer la courbe."):T("pubs.session_requise", "Session requise."))+'</div>';
     // listes
     var h='';
     if(dns){
-      h+='<div class="prot"><span>Blocage DNS (sinkhole Unbound)</span>'+(dns.enabled===true?'<span class="puce on">ACTIF</span>':dns.enabled===false?'<span class="puce off">DÉSACTIVÉ</span>':'<span class="puce inc">INDISPONIBLE</span>')+'</div>';
-      h+='<div class="prot"><span>Domaines sinkholés</span><b>'+N(dns.domains)+'</b></div><div class="prot"><span>Règles réseau</span><b>'+N(dns.net_rules)+'</b></div>';
-      if(dns.cosmetic_domains!=null) h+='<div class="prot"><span>Domaines cosmétiques</span><b>'+N(dns.cosmetic_domains)+'</b></div>';
-      h+='<div style="margin-top:4px" class="sous">Sources de listes</div><div>'+((dns.sources||[]).length?dns.sources.map(function(s){return '<span class="puce on">'+esc(s)+'</span>';}).join(''):'<span class="vide">—</span>')+'</div>';
+      h+='<div class="prot"><span>'+esc(T("pubs.l.dns", "Blocage DNS (sinkhole Unbound)"))+'</span>'+(dns.enabled===true?'<span class="puce on">'+esc(T("pubs.l.actif", "ACTIF"))+'</span>':dns.enabled===false?'<span class="puce off">'+esc(T("pubs.l.desactive", "DÉSACTIVÉ"))+'</span>':'<span class="puce inc">'+esc(T("pubs.l.indispo", "INDISPONIBLE"))+'</span>')+'</div>';
+      h+='<div class="prot"><span>'+esc(T("pubs.l.domaines", "Domaines sinkholés"))+'</span><b>'+N(dns.domains)+'</b></div><div class="prot"><span>'+esc(T("pubs.l.regles", "Règles réseau"))+'</span><b>'+N(dns.net_rules)+'</b></div>';
+      if(dns.cosmetic_domains!=null) h+='<div class="prot"><span>'+esc(T("pubs.l.cosmetiques", "Domaines cosmétiques"))+'</span><b>'+N(dns.cosmetic_domains)+'</b></div>';
+      h+='<div style="margin-top:4px" class="sous">'+esc(T("pubs.l.sources", "Sources de listes"))+'</div><div>'+((dns.sources||[]).length?dns.sources.map(function(s){return '<span class="puce on">'+esc(s)+'</span>';}).join(''):'<span class="vide">—</span>')+'</div>';
     }
     if(f){
-      h+='<div style="margin-top:6px" class="sous">Protections du moteur</div><div>'
-       +puce(f.ad_ghost,'Ghosting pubs')+puce(f.ad_ghost_block,'Blocage 204')+puce(f.autolearn,'Auto-apprentissage')+puce(f.ad_learn,'Apprentissage d’URL de pubs')+'</div>';
+      h+='<div style="margin-top:6px" class="sous">'+esc(T("pubs.l.protections", "Protections du moteur"))+'</div><div>'
+       +puce(f.ad_ghost,T("pubs.p.ghost", "Ghosting pubs"))+puce(f.ad_ghost_block,T("pubs.p.bloc204", "Blocage 204"))+puce(f.autolearn,T("pubs.p.autolearn", "Auto-apprentissage"))+puce(f.ad_learn,T("pubs.p.adlearn", "Apprentissage d’URL de pubs"))+'</div>';
       var gc=f.ad_ghost_categories||{},ks=Object.keys(gc);
-      if(ks.length) h+='<div style="margin-top:4px" class="sous">Catégories cosmétiques</div><div>'+ks.map(function(k){return puce(gc[k],k);}).join('')+'</div>';
+      if(ks.length) h+='<div style="margin-top:4px" class="sous">'+esc(T("pubs.l.categories", "Catégories cosmétiques"))+'</div><div>'+ks.map(function(k){return puce(gc[k],k);}).join('')+'</div>';
     }
-    el('listes').innerHTML=h||'<div class="vide">Session requise.</div>';
+    el('listes').innerHTML=h||'<div class="vide">'+esc(T("pubs.session_requise", "Session requise."))+'</div>';
     // classements
     var hs=d&&(d.top_hosts||[]).slice(0,10), ss=d&&(d.top_sites||[]).slice(0,10), vs=d&&(d.top_visitors||[]).slice(0,10);
-    el('hotes').innerHTML=d?liste(hs,'host','hits','var(--rouge)'):'<div class="vide">Session requise.</div>';
-    el('sites').innerHTML=d?liste(ss,'site','hits','var(--violet)'):'<div class="vide">Session requise.</div>';
-    el('visiteurs').innerHTML=d?liste(vs,'mac_hash','hits','var(--cyan)',true):'<div class="vide">Session requise.</div>';
+    el('hotes').innerHTML=d?liste(hs,'host','hits','var(--rouge)'):'<div class="vide">'+esc(T("pubs.session_requise", "Session requise."))+'</div>';
+    el('sites').innerHTML=d?liste(ss,'site','hits','var(--violet)'):'<div class="vide">'+esc(T("pubs.session_requise", "Session requise."))+'</div>';
+    el('visiteurs').innerHTML=d?liste(vs,'mac_hash','hits','var(--cyan)',true):'<div class="vide">'+esc(T("pubs.session_requise", "Session requise."))+'</div>';
     cands();
-    el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   }
   function cands(){
     var d=D, t=(el('filtre').value||'').toLowerCase().trim();
-    if(!d){el('cands').innerHTML='<div class="vide">Session requise.</div>';el('candNote').textContent='';return;}
-    el('candNote').textContent=d.candidates_cumulative?'cumul — rien de neuf dans la fenêtre':'détectés dans la fenêtre de 24 h';
+    if(!d){el('cands').innerHTML='<div class="vide">'+esc(T("pubs.session_requise", "Session requise."))+'</div>';el('candNote').textContent='';return;}
+    el('candNote').textContent=d.candidates_cumulative?T("pubs.cands.cumul", "cumul — rien de neuf dans la fenêtre"):T("pubs.cands.fenetre", "détectés dans la fenêtre de 24 h");
     var rows=(d.top_candidates||[]).filter(function(r){return !t||String(r.host).toLowerCase().indexOf(t)>=0;});
-    if(!rows.length){el('cands').innerHTML='<div class="vide">'+((d.top_candidates||[]).length?'Aucun hôte ne correspond.':'Aucun tracker ou pub détecté (backlog vide).')+'</div>';return;}
-    var m=Math.max.apply(null,rows.map(function(r){return num(r.hits);}).concat([1])),et=d.candidates_cumulative?'En attente (cumul)':'Observé';
-    el('cands').innerHTML='<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">Hôte détecté · état</span><span>Observations</span><span></span></div>'+rows.map(function(r){
+    if(!rows.length){el('cands').innerHTML='<div class="vide">'+esc((d.top_candidates||[]).length?T("pubs.cands.aucun_correspond", "Aucun hôte ne correspond."):T("pubs.cands.vide", "Aucun tracker ou pub détecté (backlog vide)."))+'</div>';return;}
+    var m=Math.max.apply(null,rows.map(function(r){return num(r.hits);}).concat([1])),et=esc(d.candidates_cumulative?T("pubs.cands.attente", "En attente (cumul)"):T("pubs.cands.observe", "Observé"));
+    el('cands').innerHTML='<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">'+esc(T("pubs.cands.col.hote", "Hôte détecté · état"))+'</span><span>'+esc(T("pubs.cands.col.obs", "Observations"))+'</span><span></span></div>'+rows.map(function(r){
       return '<div class="ligne"><span class="n" style="text-align:left" title="'+esc(r.host)+'"><code>'+esc(r.host)+'</code> <span class="puce att">'+et+'</span></span><span>'+fmt(r.hits)+'</span><div class="barre"><i style="width:'+Math.max(4,100*num(r.hits)/m)+'%;background:var(--orange)"></i></div></div>';}).join('');
   }
   // ---- détail visiteur (GET /admin/ad-stats/client/<hash>) ----
   function detail(mh){
-    var z=el('detail');z.hidden=false;z.innerHTML='<div class="vide">Chargement…</div>';
+    var z=el('detail');z.hidden=false;z.innerHTML='<div class="vide">'+esc(T("pubs.chargement", "Chargement…"))+'</div>';
     var fin=function(c){
-      if(!c){z.innerHTML='<div class="vide">Détail indisponible.</div>';return;}
+      if(!c){z.innerHTML='<div class="vide">'+esc(T("pubs.detail.indispo", "Détail indisponible."))+'</div>';return;}
       var rows=(c.top_hosts||[]).slice(0,5).map(function(r){return {host:r.host,hits:r.hits};});
-      z.innerHTML='<div class="sous"><code>'+esc(c.mac_hash||mh)+'</code> — '+fmt(c.total)+' trackers/pubs bloqués</div>'+(rows.length?liste(rows,'host','hits','var(--rouge)'):'<div class="vide">Aucune pub bloquée pour ce visiteur.</div>');
+      z.innerHTML='<div class="sous"><code>'+esc(c.mac_hash||mh)+'</code> — '+esc(T("pubs.detail.total", "{n} trackers/pubs bloqués", {n:fmt(c.total)}))+'</div>'+(rows.length?liste(rows,'host','hits','var(--rouge)'):'<div class="vide">'+esc(T("pubs.detail.aucune", "Aucune pub bloquée pour ce visiteur."))+'</div>');
     };
     if(DEMO_ON) return fin({mac_hash:mh,total:312,top_hosts:[{host:'ads.doubleclick.net',hits:140},{host:'pagead2.googlesyndication.com',hits:96},{host:'tracker.example-adtech.net',hits:52}]});
     jget(API+'/admin/ad-stats/client/'+encodeURIComponent(mh)).then(fin);
@@ -195,18 +198,18 @@
   el('agBtn').addEventListener('click',function(){
     if(!F||DEMO_ON) return;
     var on=!(F.ad_guard===false);enAttente=true;el('agRet').innerHTML='';
-    el('agConf').innerHTML='<div class="conf"><div>'+(on?'Désactiver Ad-Guard coupe le sinkhole DNS et le blocage cosmétique R3 pour tous les clients. Confirmer ?':'Réactiver Ad-Guard (sinkhole DNS + cosmétique R3) pour tous les clients ?')+'</div><div class="bt"><button type="button" class="'+(on?'danger':'ok')+'" id="agOui">Confirmer</button><button type="button" id="agNon">Annuler</button></div></div>';
+    el('agConf').innerHTML='<div class="conf"><div>'+esc(on?T("pubs.conf.off", "Désactiver Ad-Guard coupe le sinkhole DNS et le blocage cosmétique R3 pour tous les clients. Confirmer ?"):T("pubs.conf.on", "Réactiver Ad-Guard (sinkhole DNS + cosmétique R3) pour tous les clients ?"))+'</div><div class="bt"><button type="button" class="'+(on?'danger':'ok')+'" id="agOui">'+esc(T("pubs.confirmer", "Confirmer"))+'</button><button type="button" id="agNon">'+esc(T("pubs.annuler", "Annuler"))+'</button></div></div>';
     el('agOui').addEventListener('click',bascule);
     el('agNon').addEventListener('click',function(){enAttente=false;el('agConf').innerHTML='';});
   });
   function bascule(){
     var on=!(F&&F.ad_guard===false);
-    el('agConf').innerHTML='<div class="vide">Envoi…</div>';
+    el('agConf').innerHTML='<div class="vide">'+esc(T("pubs.envoi", "Envoi…"))+'</div>';
     var h={'content-type':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
     fetch(API+'/admin/filters',{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({ad_guard:!on})})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
-      .then(function(){el('agRet').innerHTML='<div class="retour ok">Ad-Guard '+(on?'désactivé':'activé')+'.</div>';})
-      .catch(function(e){el('agRet').innerHTML='<div class="retour ko">Échec : '+esc(e.message)+'</div>';})
+      .then(function(){el('agRet').innerHTML='<div class="retour ok">'+esc(on?T("pubs.ret.off", "Ad-Guard désactivé."):T("pubs.ret.on", "Ad-Guard activé."))+'</div>';})
+      .catch(function(e){el('agRet').innerHTML='<div class="retour ko">'+esc(T("pubs.echec", "Échec : {m}", {m:e.message}))+'</div>';})
       .then(function(){enAttente=false;el('agConf').innerHTML='';setTimeout(charge,400);});
   }
   // ---- données ----
@@ -241,8 +244,8 @@
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxToolboxVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().height),onglet:'pubs'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.querySelector('.cadre'));
   el('rafraichir').addEventListener('click',charge);
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-  charge();
+  el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  (window.sbxI18n?window.sbxI18n.charger("toolbox").catch(function(){}):Promise.resolve()).then(charge);
   setInterval(function(){
     if(document.hidden||enAttente||(document.activeElement&&document.activeElement.id==='filtre')) return;
     charge();

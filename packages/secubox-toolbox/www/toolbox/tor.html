@@ -13,9 +13,10 @@
   chacune avec une confirmation intégrée à la page. `?demo=1` : données de DÉMONSTRATION, aucune écriture.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toolbox — Tor</title>
+<title data-i18n="tor.titre">Toolbox — Tor</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -87,91 +88,95 @@
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="rgba(167,139,250,.14)"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/></svg><span><b>Tor</b><small>Sortie anonyme de la cabine</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="rgba(167,139,250,.14)"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/></svg><span><b>Tor</b><small data-i18n="tor.sous_titre">Sortie anonyme de la cabine</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="tor.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
-  <div><h2>Réseau Tor</h2><div class="sous">Fait sortir le trafic des clients par Tor, sans perdre l’inspection (blocage des pubs, bannière, navigation sûre). Fail-closed : jamais de repli en clair.</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="tor.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="tor.se_connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="tor.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
+  <div><h2 data-i18n="tor.h2">Réseau Tor</h2><div class="sous" data-i18n="tor.intro">Fait sortir le trafic des clients par Tor, sans perdre l’inspection (blocage des pubs, bannière, navigation sûre). Fail-closed : jamais de repli en clair.</div></div>
   <div class="tuiles" id="tuiles"></div>
 
   <div class="grille g2">
-    <div class="pan"><h3>Circuit et sortie rapide <i id="presetNote"></i></h3>
+    <div class="pan"><h3><span data-i18n="tor.circuit.titre">Circuit et sortie rapide</span> <i id="presetNote"></i></h3>
       <div id="circuit"></div>
-      <div class="jauge" title="Progression du démarrage de Tor"><i id="boot" style="width:0%"></i></div>
+      <div class="jauge" title="Progression du démarrage de Tor" data-i18n-attr="title:tor.boot.t"><i id="boot" style="width:0%"></i></div>
       <div class="kv" id="etat"></div>
       <div class="barre-act">
-        <label>Préréglage <select id="preset"><option value="anonymous">anonymous</option><option value="stealth">stealth (ponts)</option><option value="minimal">minimal (SOCKS)</option></select></label>
-        <button type="button" class="ok" id="bOn">🛡 Activer le mode Tor</button>
-        <button type="button" id="bOff">⏹ Désactiver</button>
+        <label><span data-i18n="tor.preset">Préréglage</span> <select id="preset"><option value="anonymous">anonymous</option><option value="stealth" data-i18n="tor.preset.stealth">stealth (ponts)</option><option value="minimal">minimal (SOCKS)</option></select></label>
+        <button type="button" class="ok" id="bOn" data-i18n="tor.b.on">🛡 Activer le mode Tor</button>
+        <button type="button" id="bOff" data-i18n="tor.b.off">⏹ Désactiver</button>
       </div>
       <div class="barre-act">
-        <button type="button" id="bNewnym">🔄 Nouvelle identité</button>
-        <button type="button" id="bLeaks">🔍 Vérifier l’IP de sortie</button>
+        <button type="button" id="bNewnym" data-i18n="tor.b.newnym">🔄 Nouvelle identité</button>
+        <button type="button" id="bLeaks" data-i18n="tor.b.leaks">🔍 Vérifier l’IP de sortie</button>
       </div>
       <div class="zone" id="z-mode"></div>
-      <div class="note">L’armement est asynchrone : le tunnel se monte quelques secondes après l’activation (réconciliateur).</div>
+      <div class="note" data-i18n="tor.note.armement">L’armement est asynchrone : le tunnel se monte quelques secondes après l’activation (réconciliateur).</div>
     </div>
-    <div class="pan"><h3>Vérification de fuite <i>sonde SOCKS 9050</i></h3>
+    <div class="pan"><h3><span data-i18n="tor.fuite.titre">Vérification de fuite</span> <i data-i18n="tor.fuite.i">sonde SOCKS 9050</i></h3>
       <div class="kv" id="fuite"></div>
-      <div class="note">La sonde interroge un service d’écho d’adresse à travers Tor. Le pays de sortie et la fuite DNS ne sont pas fournis par cette sonde : « — ». Un vrai test depuis l’extérieur reste la référence.</div>
+      <div class="note" data-i18n="tor.note.sonde">La sonde interroge un service d’écho d’adresse à travers Tor. Le pays de sortie et la fuite DNS ne sont pas fournis par cette sonde : « — ». Un vrai test depuis l’extérieur reste la référence.</div>
     </div>
   </div>
 
   <div class="grille g2">
-    <div class="pan"><h3>Pays de sortie <i>ExitNodes</i></h3>
-      <div class="alerte">⚠ <b>Fail-closed :</b> StrictNodes 1 est forcé. Si aucun nœud de sortie n’existe dans les pays choisis, plus aucun trafic Tor ne circule. Aucune sélection = tous les pays.</div>
+    <div class="pan"><h3><span data-i18n="tor.k.pays">Pays de sortie</span> <i>ExitNodes</i></h3>
+      <div class="alerte">⚠ <b>Fail-closed :</b> <span data-i18n="tor.alerte.pays">StrictNodes 1 est forcé. Si aucun nœud de sortie n’existe dans les pays choisis, plus aucun trafic Tor ne circule. Aucune sélection = tous les pays.</span></div>
       <div class="kv" id="ccActuel"></div>
       <div class="pays" id="ccListe"></div>
       <div class="barre-act">
-        <button type="button" class="ok" id="bCcApply">✔ Appliquer la sélection</button>
-        <button type="button" id="bCcClear">✖ Effacer (tous pays)</button>
+        <button type="button" class="ok" id="bCcApply" data-i18n="tor.b.cc_apply">✔ Appliquer la sélection</button>
+        <button type="button" id="bCcClear" data-i18n="tor.b.cc_clear">✖ Effacer (tous pays)</button>
       </div>
       <div class="zone" id="z-pays"></div>
     </div>
-    <div class="pan"><h3>Clients Tor-VPN <i>routage sélectif 80/443</i></h3>
-      <div class="alerte">⚠ <b>IPv6 non tunnelé (phase 1) :</b> seul l’IPv4 passe par Tor ; les sélecteurs IPv6 sont refusés (400). Désactivez l’IPv6 sur les clients routés.</div>
+    <div class="pan"><h3><span data-i18n="tor.vpn.titre">Clients Tor-VPN</span> <i data-i18n="tor.vpn.i">routage sélectif 80/443</i></h3>
+      <div class="alerte">⚠ <b data-i18n="tor.alerte.ipv6.b">IPv6 non tunnelé (phase 1) :</b> <span data-i18n="tor.alerte.ipv6">seul l’IPv4 passe par Tor ; les sélecteurs IPv6 sont refusés (400). Désactivez l’IPv6 sur les clients routés.</span></div>
       <div class="barre-act" style="margin:0 0 6px">
         <select id="vpnKind"><option value="ip">IP</option><option value="cidr">CIDR</option><option value="mac">MAC</option></select>
-        <input type="text" id="vpnSel" placeholder="ex : 192.168.1.42" autocomplete="off">
-        <button type="button" id="bVpnAdd">➕ Ajouter</button>
+        <input type="text" id="vpnSel" placeholder="ex : 192.168.1.42" data-i18n-attr="placeholder:tor.vpn.ph" autocomplete="off">
+        <button type="button" id="bVpnAdd" data-i18n="tor.b.ajouter">➕ Ajouter</button>
       </div>
       <div class="zone" id="z-vpn"></div>
       <div class="scroll" id="vpnListe"></div>
-      <div class="sec3"><h4>🖧 Clients du réseau local (NAC)</h4><div class="sous" style="margin-bottom:4px">En ligne et autorisés : on route tout leur trafic 80/443 par Tor sans saisir l’adresse.</div>
+      <div class="sec3"><h4 data-i18n="tor.nac.titre">🖧 Clients du réseau local (NAC)</h4><div class="sous" style="margin-bottom:4px" data-i18n="tor.nac.sous">En ligne et autorisés : on route tout leur trafic 80/443 par Tor sans saisir l’adresse.</div>
         <div class="scroll" id="nacListe"></div></div>
     </div>
   </div>
 
   <div class="grille g2">
-    <div class="pan"><h3>Ponts obfs4 <i>anti-censure</i></h3>
-      <div class="sous" style="margin-bottom:6px">Colle une ligne <code>Bridge obfs4 …</code> (moat de Tor Browser ou bridges.torproject.org). Dès qu’un pont valide est présent, Tor passe en UseBridges 1 ; liste vide = Tor direct.</div>
-      <div class="barre-act" style="margin:0 0 6px"><input type="text" id="brLine" placeholder="Bridge obfs4 1.2.3.4:443 EMPREINTE cert=… iat-mode=0" autocomplete="off" spellcheck="false"><button type="button" id="bBrAdd">➕ Ajouter</button></div>
+    <div class="pan"><h3><span data-i18n="tor.tuile.ponts">Ponts obfs4</span> <i data-i18n="tor.ponts.i">anti-censure</i></h3>
+      <div class="sous" style="margin-bottom:6px"><span data-i18n="tor.ponts.sous1">Colle une ligne</span> <code>Bridge obfs4 …</code> <span data-i18n="tor.ponts.sous">(moat de Tor Browser ou bridges.torproject.org). Dès qu’un pont valide est présent, Tor passe en UseBridges 1 ; liste vide = Tor direct.</span></div>
+      <div class="barre-act" style="margin:0 0 6px"><input type="text" id="brLine" placeholder="Bridge obfs4 1.2.3.4:443 EMPREINTE cert=… iat-mode=0" data-i18n-attr="placeholder:tor.ponts.ph" autocomplete="off" spellcheck="false"><button type="button" id="bBrAdd" data-i18n="tor.b.ajouter">➕ Ajouter</button></div>
       <div class="zone" id="z-bridge"></div>
       <div class="scroll" id="brListe"></div>
     </div>
-    <div class="pan"><h3>Émancipation <i>tableau de bord en .onion</i></h3>
-      <div class="sous" style="margin-bottom:6px">Crée (ou réutilise) un service caché Tor qui pointe vers cette interface (via nginx :9080). Persistant aux redémarrages de Tor.</div>
-      <div class="barre-act"><button type="button" class="ok" id="bEman">🚀 Publier en .onion</button></div>
+    <div class="pan"><h3><span data-i18n="tor.eman.titre">Émancipation</span> <i data-i18n="tor.eman.i">tableau de bord en .onion</i></h3>
+      <div class="sous" style="margin-bottom:6px" data-i18n="tor.eman.sous">Crée (ou réutilise) un service caché Tor qui pointe vers cette interface (via nginx :9080). Persistant aux redémarrages de Tor.</div>
+      <div class="barre-act"><button type="button" class="ok" id="bEman" data-i18n="tor.b.eman">🚀 Publier en .onion</button></div>
       <div class="zone" id="z-onion"></div>
       <div id="onionRes"></div>
-      <div class="sec3"><h4>🕸 Services cachés et DNS .onion</h4><div class="kv" id="dnsOnion"></div><div class="scroll" id="hsListe"></div></div>
+      <div class="sec3"><h4 data-i18n="tor.hs.titre">🕸 Services cachés et DNS .onion</h4><div class="kv" id="dnsOnion"></div><div class="scroll" id="hsListe"></div></div>
     </div>
   </div>
-  <div class="note">Chaque action demande une confirmation dans la page et affiche son résultat à côté du bouton. Les changements sont journalisés côté serveur.</div>
+  <div class="note" data-i18n="tor.note.actions">Chaque action demande une confirmation dans la page et affiche son résultat à côté du bouton. Les changements sont journalisés côté serveur.</div>
 </div></div>
 <script>
 (function(){
   "use strict";
   var el=function(i){return document.getElementById(i);};
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   var q=new URLSearchParams(location.search), DEMO_ON=!!q.get('demo'), API='/api/v1/toolbox';
   if(q.get('embed')) document.body.classList.add('emb');
   var S={st:null,cc:null,vpn:null,nac:null,br:null,hs:null,dns:null,leak:null,onion:null,sel:{},selInit:false,pending:null,session:true};
 
   var ISO_COUNTRIES=[['US','États-Unis'],['DE','Allemagne'],['FR','France'],['GB','Royaume-Uni'],['NL','Pays-Bas'],['CH','Suisse'],['SE','Suède'],['NO','Norvège'],['FI','Finlande'],['DK','Danemark'],['AT','Autriche'],['BE','Belgique'],['IE','Irlande'],['IS','Islande'],['LU','Luxembourg'],['CZ','Tchéquie'],['PL','Pologne'],['RO','Roumanie'],['ES','Espagne'],['IT','Italie'],['PT','Portugal'],['CA','Canada'],['AU','Australie'],['NZ','Nouvelle-Zélande'],['JP','Japon'],['SG','Singapour'],['HK','Hong Kong'],['KR','Corée du Sud'],['BR','Brésil'],['MX','Mexique'],['AR','Argentine'],['CL','Chili'],['IN','Inde'],['ZA','Afrique du Sud'],['UA','Ukraine'],['EE','Estonie'],['LV','Lettonie'],['LT','Lituanie'],['GR','Grèce'],['HU','Hongrie'],['BG','Bulgarie'],['HR','Croatie'],['SI','Slovénie'],['SK','Slovaquie'],['RS','Serbie'],['MD','Moldavie'],['MT','Malte'],['CY','Chypre'],['IL','Israël'],['TR','Turquie'],['TW','Taïwan'],['TH','Thaïlande'],['ID','Indonésie'],['MY','Malaisie'],['PH','Philippines'],['VN','Vietnam'],['AE','Émirats arabes unis'],['SA','Arabie saoudite'],['EG','Égypte'],['MA','Maroc'],['NG','Nigeria'],['KE','Kenya'],['CO','Colombie'],['PE','Pérou'],['UY','Uruguay'],['PA','Panama'],['LI','Liechtenstein'],['AD','Andorre'],['MC','Monaco'],['GE','Géorgie'],['AM','Arménie'],['AZ','Azerbaïdjan']];
-  function nomPays(g){var c=g&&g.country_iso,i;if(!c)return '';for(i=0;i<ISO_COUNTRIES.length;i++)if(ISO_COUNTRIES[i][0]===c)return ISO_COUNTRIES[i][1];return g.country_name||c;}
+  // Nom du pays : table française (source) ; dans une autre langue, Intl.DisplayNames de la langue active, repli sur la table.
+  function nomCode(c,fr){if(!/^fr\b/i.test(LOCALE())){try{var n=new Intl.DisplayNames([LOCALE()],{type:'region'}).of(c);if(n&&n!==c)return n;}catch(e){}}return fr;}
+  function nomPays(g){var c=g&&g.country_iso,i;if(!c)return '';for(i=0;i<ISO_COUNTRIES.length;i++)if(ISO_COUNTRIES[i][0]===c)return nomCode(c,ISO_COUNTRIES[i][1]);return nomCode(c,g.country_name||c);}
   function paysTexte(g){ // drapeau, nom (en français si connu), code, puis l'ASN seulement s'il est connu : rien d'inventé
     if(!g||!g.country_iso)return '';
     return drapeau(g.country_iso)+' '+nomPays(g)+' ('+g.country_iso+')'+(g.asn>0?' · AS'+g.asn+(g.asn_org?' '+g.asn_org:''):'');
@@ -192,7 +197,7 @@
     var tok='';try{tok=localStorage.getItem('sbx_token')||'';}catch(e){}
     var headers=Object.assign({'Content-Type':'application/json'},(opts&&opts.headers)||{},tok?{'Authorization':'Bearer '+tok}:{});
     return fetch(base+path,Object.assign({credentials:'same-origin'},opts||{},{headers:headers})).then(function(r){
-      if(r.status===401){S.session=false;return {__error:'session requise (401)'};}
+      if(r.status===401){S.session=false;return {__error:T("tor.err.session","session requise (401)")};}
       return r.json().catch(function(){return {};}).then(function(d){
         if(!r.ok) return {__error:(d&&d.detail)||('HTTP '+r.status)};
         return d;});
@@ -204,17 +209,17 @@
   function cancel(){if(S.pending){el(S.pending.slot).innerHTML='';S.pending=null;}}
   function ask(slot,txt,label,fn,dang){
     cancel();S.pending={slot:slot,fn:fn};
-    el(slot).innerHTML='<div class="conf">'+esc(txt)+'<div class="bt"><button type="button" class="'+(dang?'dang':'ok')+'" data-go="1">'+esc(label)+'</button><button type="button" data-no="1">Annuler</button></div></div>';
+    el(slot).innerHTML='<div class="conf">'+esc(txt)+'<div class="bt"><button type="button" class="'+(dang?'dang':'ok')+'" data-go="1">'+esc(label)+'</button><button type="button" data-no="1">'+esc(T("tor.annuler","Annuler"))+'</button></div></div>';
   }
   document.addEventListener('click',function(e){
     var t=e.target;if(!t||!t.closest)return;
     if(t.closest('[data-no]')){cancel();return;}
     if(t.closest('[data-go]')&&S.pending){var p=S.pending;S.pending=null;
-      if(DEMO_ON){say(p.slot,'Démonstration : aucune écriture effectuée.','cours');return;}
-      say(p.slot,'En cours…','cours');p.fn(p.slot);}
+      if(DEMO_ON){say(p.slot,T("tor.demo.inerte","Démonstration : aucune écriture effectuée."),'cours');return;}
+      say(p.slot,T("tor.en_cours","En cours…"),'cours');p.fn(p.slot);}
   });
   function fin(slot,d,okTxt,apres){
-    if(d&&d.__error) say(slot,'Échec : '+d.__error+(/403|admin/.test(String(d.__error))?' (réservé à l’administration)':''),'ko');
+    if(d&&d.__error) say(slot,T("tor.echec","Échec : {motif}",{motif:d.__error})+(/403|admin/.test(String(d.__error))?T("tor.reserve_admin"," (réservé à l’administration)"):''),'ko');
     else {say(slot,okTxt,'ok');}
     if(apres) setTimeout(apres,1200);
   }
@@ -222,80 +227,80 @@
   /* ---- actions (noms de l'ancien onglet) ---- */
   function torSet(on){
     var preset=el('preset').value||'anonymous';
-    ask('z-mode',on?'Activer le mode Tor (préréglage « '+preset+' ») ? Le trafic des clients sortira par Tor.':'Désactiver le mode Tor ? Le trafic repartira par la sortie normale.',on?'Activer':'Désactiver',function(slot){
+    ask('z-mode',on?T("tor.ask.on","Activer le mode Tor (préréglage « {preset} ») ? Le trafic des clients sortira par Tor.",{preset:preset}):T("tor.ask.off","Désactiver le mode Tor ? Le trafic repartira par la sortie normale."),on?T("tor.activer","Activer"):T("tor.desactiver","Désactiver"),function(slot){
       var body=on?JSON.stringify({tor_preset:preset}):'{}';
       fetch(API+'/admin/tor/'+(on?'on':'off'),{method:'POST',headers:{'content-type':'application/json'},body:body,credentials:'same-origin'}).then(function(r){
-        if(!r.ok) throw new Error('HTTP '+r.status+(r.status===403?' (admin.gk2 seulement)':''));
-        say(slot,on?'Armé (le tunnel se monte dans quelques secondes).':'Désarmé.','ok');setTimeout(charge,1500);
-      }).catch(function(e){say(slot,'Échec : '+e.message,'ko');});
+        if(!r.ok) throw new Error('HTTP '+r.status+(r.status===403?T("tor.admin_seulement"," (admin.gk2 seulement)"):''));
+        say(slot,on?T("tor.arme","Armé (le tunnel se monte dans quelques secondes)."):T("tor.desarme","Désarmé."),'ok');setTimeout(charge,1500);
+      }).catch(function(e){say(slot,T("tor.echec","Échec : {motif}",{motif:e.message}),'ko');});
     },!on);
   }
   function torNewnym(){
-    ask('z-mode','Demander un nouveau circuit Tor ? L’adresse de sortie va changer et les connexions en cours peuvent être coupées.','Nouvelle identité',function(slot){
+    ask('z-mode',T("tor.ask.newnym","Demander un nouveau circuit Tor ? L’adresse de sortie va changer et les connexions en cours peuvent être coupées."),T("tor.nouvelle_identite","Nouvelle identité"),function(slot){
       fetch(API+'/admin/tor/newnym',{method:'POST',credentials:'same-origin'}).then(function(r){return r.json().then(function(d){
-        if(r.ok&&d.success){say(slot,'Nouvelle identité obtenue.','ok');setTimeout(charge,1500);}else say(slot,'Échec NEWNYM.','ko');});
-      }).catch(function(e){say(slot,'Échec : '+e.message,'ko');});
+        if(r.ok&&d.success){say(slot,T("tor.newnym.ok","Nouvelle identité obtenue."),'ok');setTimeout(charge,1500);}else say(slot,T("tor.newnym.ko","Échec NEWNYM."),'ko');});
+      }).catch(function(e){say(slot,T("tor.echec","Échec : {motif}",{motif:e.message}),'ko');});
     });
   }
   function torLeaks(){
-    ask('z-mode','Lancer la sonde de sortie ? Une requête est envoyée à un service d’écho d’adresse à travers Tor (SOCKS 9050).','Vérifier',function(slot){
+    ask('z-mode',T("tor.ask.leaks","Lancer la sonde de sortie ? Une requête est envoyée à un service d’écho d’adresse à travers Tor (SOCKS 9050)."),T("tor.verifier","Vérifier"),function(slot){
       fetch(API+'/admin/tor/check-leaks',{method:'POST',credentials:'same-origin'}).then(function(r){return r.json().then(function(d){
         S.leak={ok:!!d.ok,ip:d.tor_ip||null,geo:d.geo||null,err:d.error||null,t:new Date()};rendFuite();
-        say(slot,d.ok?'IP de sortie : '+d.tor_ip:'Échec : '+(d.error||'Tor arrêté'),d.ok?'ok':'ko');setTimeout(charge,800);});
-      }).catch(function(e){say(slot,'Échec : '+e.message,'ko');});
+        say(slot,d.ok?T("tor.leaks.ok","IP de sortie : {ip}",{ip:d.tor_ip}):T("tor.echec","Échec : {motif}",{motif:d.error||T("tor.tor_arrete","Tor arrêté")}),d.ok?'ok':'ko');setTimeout(charge,800);});
+      }).catch(function(e){say(slot,T("tor.echec","Échec : {motif}",{motif:e.message}),'ko');});
     });
   }
   function applyExitCountry(){
     var liste=Object.keys(S.sel).filter(function(k){return S.sel[k];});
-    ask('z-pays',liste.length?'Restreindre les sorties à : '+liste.join(', ')+' ? Remplace toute la liste actuelle (fail-closed).':'Effacer la restriction ? Tous les pays seront de nouveau autorisés.','Appliquer',function(slot){
+    ask('z-pays',liste.length?T("tor.ask.pays","Restreindre les sorties à : {liste} ? Remplace toute la liste actuelle (fail-closed).",{liste:liste.join(', ')}):T("tor.ask.pays_effacer","Effacer la restriction ? Tous les pays seront de nouveau autorisés."),T("tor.appliquer","Appliquer"),function(slot){
       Tj('/exit_country',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({countries:liste})}).then(function(d){
-        fin(slot,d,'Appliqué (réconciliation asynchrone).',function(){S.selInit=false;charge();});});
+        fin(slot,d,T("tor.pays.ok","Appliqué (réconciliation asynchrone)."),function(){S.selInit=false;charge();});});
     },liste.length>0);
   }
   function clearExitCountry(){S.sel={};rendPays();applyExitCountry();}
   function addVpnClient(){
     var kind=el('vpnKind').value,selector=el('vpnSel').value.trim();
-    if(!selector){say('z-vpn','Sélecteur requis.','ko');return;}
-    if(kind!=='mac'&&selector.indexOf(':')>=0){say('z-vpn','IPv6 non supporté (phase 1, routage IPv4 uniquement) : utilise une adresse IPv4.','ko');return;}
-    ask('z-vpn','Router TOUT le trafic 80/443 de « '+selector+' » ('+kind+') par Tor ?','Ajouter',function(slot){
+    if(!selector){say('z-vpn',T("tor.vpn.requis","Sélecteur requis."),'ko');return;}
+    if(kind!=='mac'&&selector.indexOf(':')>=0){say('z-vpn',T("tor.vpn.ipv6","IPv6 non supporté (phase 1, routage IPv4 uniquement) : utilise une adresse IPv4."),'ko');return;}
+    ask('z-vpn',T("tor.ask.vpn_add","Router TOUT le trafic 80/443 de « {sel} » ({kind}) par Tor ?",{sel:selector,kind:kind}),T("tor.ajouter","Ajouter"),function(slot){
       Tj('/vpn/client',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:kind,selector:selector})}).then(function(d){
         if(!d.__error) el('vpnSel').value='';
-        fin(slot,d,'Client ajouté.',charge);if(d.__error&&selector.indexOf(':')>=0)say(slot,'Échec : IPv6 refusé (routage IPv4 uniquement, phase 1).','ko');});
+        fin(slot,d,T("tor.vpn.ajoute","Client ajouté."),charge);if(d.__error&&selector.indexOf(':')>=0)say(slot,T("tor.vpn.ipv6_refuse","Échec : IPv6 refusé (routage IPv4 uniquement, phase 1)."),'ko');});
     });
   }
   function removeVpnClient(kind,selector){
-    ask('z-vpn','Retirer « '+selector+' » ('+kind+') du routage Tor ? Son trafic repart par la sortie normale.','Retirer',function(slot){
-      Tj('/vpn/client',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:kind,selector:selector})}).then(function(d){fin(slot,d,'Client retiré.',charge);});
+    ask('z-vpn',T("tor.ask.vpn_rm","Retirer « {sel} » ({kind}) du routage Tor ? Son trafic repart par la sortie normale.",{sel:selector,kind:kind}),T("tor.retirer","Retirer"),function(slot){
+      Tj('/vpn/client',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:kind,selector:selector})}).then(function(d){fin(slot,d,T("tor.vpn.retire","Client retiré."),charge);});
     },true);
   }
   function toggleNac(ip,turnOn){
-    ask('z-vpn',(turnOn?'Router par Tor':'Ne plus router par Tor')+' le client '+ip+' ?',turnOn?'Router':'Retirer',function(slot){
+    ask('z-vpn',turnOn?T("tor.ask.nac_on","Router par Tor le client {ip} ?",{ip:ip}):T("tor.ask.nac_off","Ne plus router par Tor le client {ip} ?",{ip:ip}),turnOn?T("tor.router","Router"):T("tor.retirer","Retirer"),function(slot){
       Tj('/vpn/client',{method:turnOn?'POST':'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'ip',selector:ip})}).then(function(d){
-        fin(slot,d,turnOn?'Client routé par Tor.':'Client retiré du routage Tor.',charge);});
+        fin(slot,d,turnOn?T("tor.nac.route","Client routé par Tor."):T("tor.nac.retire","Client retiré du routage Tor."),charge);});
     },!turnOn);
   }
   function addBridge(){
     var line=el('brLine').value.trim();
-    if(!line){say('z-bridge','Ligne requise.','ko');return;}
-    ask('z-bridge','Ajouter ce pont ? Tor passera en UseBridges 1.','Ajouter',function(slot){
+    if(!line){say('z-bridge',T("tor.ponts.requis","Ligne requise."),'ko');return;}
+    ask('z-bridge',T("tor.ask.pont_add","Ajouter ce pont ? Tor passera en UseBridges 1."),T("tor.ajouter","Ajouter"),function(slot){
       Tj('/tor/bridge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line})}).then(function(d){
         if(!d.__error) el('brLine').value='';
-        fin(slot,d,'Pont ajouté.',charge);});
+        fin(slot,d,T("tor.ponts.ajoute","Pont ajouté."),charge);});
     });
   }
   function removeBridge(line){
-    ask('z-bridge','Retirer ce pont ? S’il était le dernier, Tor repasse en mode direct.','Retirer',function(slot){
-      Tj('/tor/bridge',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line})}).then(function(d){fin(slot,d,'Pont retiré.',charge);});
+    ask('z-bridge',T("tor.ask.pont_rm","Retirer ce pont ? S’il était le dernier, Tor repasse en mode direct."),T("tor.retirer","Retirer"),function(slot){
+      Tj('/tor/bridge',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({line:line})}).then(function(d){fin(slot,d,T("tor.ponts.retire","Pont retiré."),charge);});
     },true);
   }
   function emancipateWebui(){
-    ask('z-onion','Publier cette interface comme service caché .onion ? Elle devient joignable depuis le réseau Tor (jusqu’à 10 s).','Publier',function(slot){
+    ask('z-onion',T("tor.ask.eman","Publier cette interface comme service caché .onion ? Elle devient joignable depuis le réseau Tor (jusqu’à 10 s)."),T("tor.publier","Publier"),function(slot){
       el('bEman').disabled=true;
       Xj('/api/v1/exposure','/tor/emancipate_webui',{method:'POST'}).then(function(d){
         el('bEman').disabled=false;
-        if(d.__error){say(slot,'Échec : '+d.__error,'ko');return;}
+        if(d.__error){say(slot,T("tor.echec","Échec : {motif}",{motif:d.__error}),'ko');return;}
         var onion=(d.output&&d.output.onion)||(d.tor&&d.tor.onion)||'';
-        say(slot,'Publié.','ok');S.onion=onion||'';rendOnion();loadHS();
+        say(slot,T("tor.publie","Publié."),'ok');S.onion=onion||'';rendOnion();loadHS();
       });
     });
   }
@@ -316,55 +321,55 @@
     var st=S.st,a=el('actif'),ok=st&&!st.__error;
     var on=ok&&!!st.tor_mode,run=ok&&!!st.running,boot=ok?Number(st.bootstrap):NaN;
     a.className='actif';
-    if(!ok){a.textContent='HORS LIGNE';a.classList.add('hors');}
-    else if(on&&run&&boot>=100) a.textContent='TOR ACTIF · 100 %';
-    else if(on){a.textContent='MODE TOR ARMÉ · '+(run?(isFinite(boot)?boot:0)+' %':'DAEMON ARRÊTÉ');a.classList.add('mid');}
-    else {a.textContent=run?'MODE TOR DÉSACTIVÉ · DAEMON ACTIF':'MODE TOR DÉSACTIVÉ';a.classList.add('mid');}
+    if(!ok){a.textContent=T("tor.etat.hors","HORS LIGNE");a.classList.add('hors');}
+    else if(on&&run&&boot>=100) a.textContent=T("tor.etat.actif","TOR ACTIF · 100 %");
+    else if(on){a.textContent=T("tor.etat.arme","MODE TOR ARMÉ · {suite}",{suite:run?(isFinite(boot)?boot:0)+' %':T("tor.etat.daemon_arrete","DAEMON ARRÊTÉ")});a.classList.add('mid');}
+    else {a.textContent=run?T("tor.etat.desactive_daemon","MODE TOR DÉSACTIVÉ · DAEMON ACTIF"):T("tor.etat.desactive","MODE TOR DÉSACTIVÉ");a.classList.add('mid');}
     var cc=S.cc&&!S.cc.__error?S.cc.countries||[]:null, br=S.br&&!S.br.__error?S.br.bridges||[]:null, vp=S.vpn&&!S.vpn.__error?S.vpn.clients||[]:null;
     el('tuiles').innerHTML=
-      tuile(IC.srv(run?'#2ecc71':'#ff4d5e'),ok?(run?'Actif':'Arrêté'):'—','Service Tor',ok?('mode '+(on?'armé':'désactivé')+(isFinite(boot)&&run?' · démarrage '+boot+' %':'')):'','Démon Tor local et état du mode Tor (indicateur du filtre).')
-      +tuile(IC.circ,ok&&run?N(st.circuits):'—','Circuits',ok&&run?'ouverts':'','Nombre de circuits Tor ouverts (port de contrôle). « — » si Tor est arrêté.')
-      +tuile(IC.pays,cc?(cc.length?String(cc.length):'Tous'):'—','Pays de sortie',cc?(cc.length?cc.join(', '):'aucune restriction'):'','Pays autorisés pour les nœuds de sortie (ExitNodes). Aucune restriction = tous.')
-      +tuile(IC.pont,br?String(br.length):'—','Ponts obfs4',br?(br.length?'UseBridges actif':'Tor direct'):'','Ponts configurés pour contourner la censure.')
-      +tuile(IC.cli,vp?String(vp.length):'—','Clients Tor',vp?'routés par Tor':'','Clients dont tout le trafic 80/443 est routé via Tor (routage sélectif).');
+      tuile(IC.srv(run?'#2ecc71':'#ff4d5e'),ok?(run?T("tor.actif","Actif"):T("tor.arrete","Arrêté")):'—',T("tor.tuile.service","Service Tor"),ok?((on?T("tor.tuile.mode_arme","mode armé"):T("tor.tuile.mode_desactive","mode désactivé"))+(isFinite(boot)&&run?T("tor.tuile.demarrage"," · démarrage {n} %",{n:boot}):'')):'',T("tor.tuile.service.t","Démon Tor local et état du mode Tor (indicateur du filtre)."))
+      +tuile(IC.circ,ok&&run?N(st.circuits):'—',T("tor.k.circuits","Circuits"),ok&&run?T("tor.tuile.ouverts","ouverts"):'',T("tor.tuile.circuits.t","Nombre de circuits Tor ouverts (port de contrôle). « — » si Tor est arrêté."))
+      +tuile(IC.pays,cc?(cc.length?String(cc.length):T("tor.tous","Tous")):'—',T("tor.k.pays","Pays de sortie"),cc?(cc.length?cc.join(', '):T("tor.aucune_restriction","aucune restriction")):'',T("tor.tuile.pays.t","Pays autorisés pour les nœuds de sortie (ExitNodes). Aucune restriction = tous."))
+      +tuile(IC.pont,br?String(br.length):'—',T("tor.tuile.ponts","Ponts obfs4"),br?(br.length?T("tor.tuile.usebridges","UseBridges actif"):T("tor.tuile.direct","Tor direct")):'',T("tor.tuile.ponts.t","Ponts configurés pour contourner la censure."))
+      +tuile(IC.cli,vp?String(vp.length):'—',T("tor.tuile.clients","Clients Tor"),vp?T("tor.tuile.routes","routés par Tor"):'',T("tor.tuile.clients.t","Clients dont tout le trafic 80/443 est routé via Tor (routage sélectif)."));
     el('session').hidden=!!(DEMO_ON||S.session);
     el('demo').hidden=!DEMO_ON;
-    var ps=ok&&st.tor_preset?st.tor_preset:null;el('presetNote').textContent=ps?'préréglage : '+ps:'';
+    var ps=ok&&st.tor_preset?st.tor_preset:null;el('presetNote').textContent=ps?T("tor.preset_note","préréglage : {p}",{p:ps}):'';
     if(ps&&!el('preset').matches(':focus')) el('preset').value=ps;
   }
   function rendCircuit(){
     var st=S.st,ok=st&&!st.__error,run=ok&&st.running,on=ok&&st.tor_mode,boot=ok&&isFinite(Number(st.bootstrap))?Number(st.bootstrap):0;
-    var col=run&&boot>=100?'#2ecc71':(run?'#ff9f1c':'#6f84a8'),noeuds=['Vous','Garde','Relais','Sortie','Internet'],cx=[40,130,220,310,400],s='';
-    s+='<svg class="circuit" viewBox="0 0 440 78" role="img" aria-label="Schéma d’un circuit Tor à trois relais">';
+    var col=run&&boot>=100?'#2ecc71':(run?'#ff9f1c':'#6f84a8'),noeuds=[T("tor.n.vous","Vous"),T("tor.n.garde","Garde"),T("tor.n.relais","Relais"),T("tor.n.sortie","Sortie"),'Internet'],cx=[40,130,220,310,400],s='';
+    s+='<svg class="circuit" viewBox="0 0 440 78" role="img" aria-label="'+esc(T("tor.circuit.aria","Schéma d’un circuit Tor à trois relais"))+'">';
     for(var i=0;i<4;i++) s+='<line x1="'+(cx[i]+14)+'" y1="32" x2="'+(cx[i+1]-14)+'" y2="32" stroke="'+col+'" stroke-width="2" '+(run?'':'stroke-dasharray="4 4"')+' opacity=".8"/>';
     noeuds.forEach(function(n,i){var f=(i===0||i===4)?'#3b82f6':col;
-      s+='<circle cx="'+cx[i]+'" cy="32" r="13" fill="'+f+'33" stroke="'+f+'" stroke-width="1.6"/><circle cx="'+cx[i]+'" cy="32" r="3.2" fill="'+f+'"/><text x="'+cx[i]+'" y="62" text-anchor="middle">'+n+'</text>';});
+      s+='<circle cx="'+cx[i]+'" cy="32" r="13" fill="'+f+'33" stroke="'+f+'" stroke-width="1.6"/><circle cx="'+cx[i]+'" cy="32" r="3.2" fill="'+f+'"/><text x="'+cx[i]+'" y="62" text-anchor="middle">'+esc(n)+'</text>';});
     s+='</svg>';
     el('circuit').innerHTML=s;
     el('boot').style.width=(run?boot:0)+'%';
     el('etat').innerHTML=ok?
-      '<span class="k">Mode Tor</span><span class="v">'+(on?'🧅 activé':'⚪ désactivé')+'</span>'
-      +'<span class="k">Démon</span><span class="v">'+(run?'🟢 en marche':'⚪ arrêté')+'</span>'
-      +'<span class="k">Démarrage</span><span class="v">'+(run?boot+' %':'—')+'</span>'
-      +'<span class="k">Circuits</span><span class="v">'+(run?N(st.circuits):'—')+'</span>'
-      +'<span class="k">IP de sortie</span><span class="v">'+(st.exit_ip?(st.exit_geo&&st.exit_geo.country_iso?esc(drapeau(st.exit_geo.country_iso))+' ':'')+esc(st.exit_ip):'— (lance la vérification)')+'</span>'
-      :'<span class="k">État</span><span class="v">'+esc(st&&st.__error?st.__error:'—')+'</span>';
+      '<span class="k">'+esc(T("tor.k.mode","Mode Tor"))+'</span><span class="v">'+(on?'🧅 '+esc(T("tor.active","activé")):'⚪ '+esc(T("tor.desactive","désactivé")))+'</span>'
+      +'<span class="k">'+esc(T("tor.k.demon","Démon"))+'</span><span class="v">'+(run?'🟢 '+esc(T("tor.en_marche","en marche")):'⚪ '+esc(T("tor.arrete_m","arrêté")))+'</span>'
+      +'<span class="k">'+esc(T("tor.k.demarrage","Démarrage"))+'</span><span class="v">'+(run?boot+' %':'—')+'</span>'
+      +'<span class="k">'+esc(T("tor.k.circuits","Circuits"))+'</span><span class="v">'+(run?N(st.circuits):'—')+'</span>'
+      +'<span class="k">'+esc(T("tor.k.ip","IP de sortie"))+'</span><span class="v">'+(st.exit_ip?(st.exit_geo&&st.exit_geo.country_iso?esc(drapeau(st.exit_geo.country_iso))+' ':'')+esc(st.exit_ip):esc(T("tor.ip.lancer","— (lance la vérification)")))+'</span>'
+      :'<span class="k">'+esc(T("tor.k.etat","État"))+'</span><span class="v">'+esc(st&&st.__error?st.__error:'—')+'</span>';
     el('bOn').disabled=!ok;el('bOff').disabled=!ok;el('bNewnym').disabled=!ok;el('bLeaks').disabled=!ok;
   }
   function rendFuite(){
     var L=S.leak,st=S.st,ip=L&&L.ok?L.ip:(st&&!st.__error&&st.exit_ip?st.exit_ip:null),d=S.dns&&!S.dns.__error?S.dns:null;
     var geo=L&&L.ok?L.geo:(st&&!st.__error?st.exit_geo:null),pays=paysTexte(geo);
-    var h='<span class="k">IP de sortie</span><span class="v">'+(ip?'<code>'+esc(ip)+'</code>':'—')+'</span>'
-      +'<span class="k">Pays de sortie</span><span class="v">'+(pays?esc(pays):'—')+'</span>'
-      +'<span class="k">Fuite DNS</span><span class="v">'+(d?(d.dnsport_up&&d.forward_zone_installed?'🟢 DNS via Tor (DNSPort + zone Unbound)':'🟠 DNSPort '+(d.dnsport_up?'actif':'inactif')+' · zone '+(d.forward_zone_installed?'installée':'absente')):'—')+'</span>'
-      +'<span class="k">Dernière sonde</span><span class="v">'+(L?(L.ok?'réussie':'échec : '+esc(L.err||'Tor arrêté'))+' · '+L.t.toLocaleTimeString('fr-FR'):'aucune dans cette session')+'</span>';
+    var h='<span class="k">'+esc(T("tor.k.ip","IP de sortie"))+'</span><span class="v">'+(ip?'<code>'+esc(ip)+'</code>':'—')+'</span>'
+      +'<span class="k">'+esc(T("tor.k.pays","Pays de sortie"))+'</span><span class="v">'+(pays?esc(pays):'—')+'</span>'
+      +'<span class="k">'+esc(T("tor.k.fuite_dns","Fuite DNS"))+'</span><span class="v">'+(d?(d.dnsport_up&&d.forward_zone_installed?'🟢 '+esc(T("tor.dns.ok","DNS via Tor (DNSPort + zone Unbound)")):'🟠 '+esc(T("tor.dns.partiel","DNSPort {port} · zone {zone}",{port:d.dnsport_up?T("tor.actif_m","actif"):T("tor.inactif","inactif"),zone:d.forward_zone_installed?T("tor.installee","installée"):T("tor.absente","absente")}))):'—')+'</span>'
+      +'<span class="k">'+esc(T("tor.k.sonde","Dernière sonde"))+'</span><span class="v">'+(L?(L.ok?esc(T("tor.sonde.ok","réussie")):esc(T("tor.sonde.ko","échec : {motif}",{motif:L.err||T("tor.tor_arrete","Tor arrêté")})))+' · '+L.t.toLocaleTimeString(LOCALE()):esc(T("tor.sonde.aucune","aucune dans cette session")))+'</span>';
     el('fuite').innerHTML=h;
   }
   function rendPays(){
     var cc=S.cc&&!S.cc.__error?S.cc.countries||[]:null;
     if(cc&&!S.selInit){S.sel={};cc.forEach(function(c){S.sel[c]=true;});S.selInit=true;}
-    el('ccActuel').innerHTML='<span class="k">Sélection actuelle</span><span class="v">'+(cc?(cc.length?'<span class="puces">'+cc.map(function(c){return '<span class="puce">'+drapeau(c)+' '+esc(c)+'</span>';}).join('')+'</span>':'tous pays (aucune restriction)'):'—')+'</span>';
-    var tri=ISO_COUNTRIES.slice().sort(function(a,b){return a[1].localeCompare(b[1],'fr');});
+    el('ccActuel').innerHTML='<span class="k">'+esc(T("tor.k.selection","Sélection actuelle"))+'</span><span class="v">'+(cc?(cc.length?'<span class="puces">'+cc.map(function(c){return '<span class="puce">'+drapeau(c)+' '+esc(c)+'</span>';}).join('')+'</span>':esc(T("tor.pays.tous","tous pays (aucune restriction)"))):'—')+'</span>';
+    var tri=ISO_COUNTRIES.map(function(p){return [p[0],nomCode(p[0],p[1])];}).sort(function(a,b){return a[1].localeCompare(b[1],LOCALE());});
     el('ccListe').innerHTML=tri.map(function(p){return '<button type="button" data-cc="'+esc(p[0])+'" aria-pressed="'+(S.sel[p[0]]?'true':'false')+'" title="'+esc(p[1])+'">'+drapeau(p[0])+' '+esc(p[1])+'</button>';}).join('');
     el('bCcApply').disabled=!cc;el('bCcClear').disabled=!cc;
   }
@@ -372,13 +377,13 @@
     var d=S.vpn;
     if(!d||d.__error){el('vpnListe').innerHTML='<div class="vide">'+esc(d&&d.__error||'—')+'</div>';}
     else {var r=d.clients||[];
-      el('vpnListe').innerHTML=r.length?'<table><thead><tr><th>Type</th><th>Sélecteur</th><th></th></tr></thead><tbody>'+r.map(function(c){return '<tr><td>'+esc(c.kind)+'</td><td><code>'+esc(c.selector)+'</code></td><td class="fin"><button type="button" class="lien" data-vrm="1" data-kind="'+esc(c.kind)+'" data-selector="'+esc(c.selector)+'">🗑 retirer</button></td></tr>';}).join('')+'</tbody></table>':'<div class="vide">Aucun client routé par Tor.</div>';}
+      el('vpnListe').innerHTML=r.length?'<table><thead><tr><th>'+esc(T("tor.col.type","Type"))+'</th><th>'+esc(T("tor.col.selecteur","Sélecteur"))+'</th><th></th></tr></thead><tbody>'+r.map(function(c){return '<tr><td>'+esc(c.kind)+'</td><td><code>'+esc(c.selector)+'</code></td><td class="fin"><button type="button" class="lien" data-vrm="1" data-kind="'+esc(c.kind)+'" data-selector="'+esc(c.selector)+'">🗑 '+esc(T("tor.retirer_m","retirer"))+'</button></td></tr>';}).join('')+'</tbody></table>':'<div class="vide">'+esc(T("tor.vpn.aucun","Aucun client routé par Tor."))+'</div>';}
     var n=S.nac;
     if(!n||n.__error){el('nacListe').innerHTML='<div class="vide">'+esc(n&&n.__error||'—')+'</div>';return;}
     var routed={};((d&&d.clients)||[]).forEach(function(c){if(c.kind==='ip')routed[c.selector]=true;});
     var all=(n.clients||[]).filter(function(c){return c.online===true&&c.zone!=='quarantine'&&c.status!=='quarantine';}),v4=all.filter(function(c){return isIPv4(c.ip);}),v6=all.length-v4.length;
-    el('nacListe').innerHTML=v4.length?'<table><thead><tr><th>Nom</th><th>IP</th><th>MAC</th><th>Tor</th></tr></thead><tbody>'+v4.map(function(c){var on=!!routed[c.ip];
-      return '<tr><td title="'+esc(c.custom_hostname||c.hostname||'')+'">'+esc(c.custom_hostname||c.hostname||'(sans nom)')+'</td><td><code>'+esc(c.ip)+'</code></td><td><code>'+esc(c.mac||'—')+'</code></td><td><button type="button" data-nac="'+esc(c.ip)+'" data-on="'+(on?'0':'1')+'" class="'+(on?'ok':'')+'">'+(on?'🟢 routé — retirer':'⚪ router')+'</button></td></tr>';}).join('')+'</tbody></table>'+(v6?'<div class="note">'+v6+' client(s) IPv6 seul masqué(s) : routage IPv4 uniquement.</div>':''):'<div class="vide">Aucun client en ligne et autorisé'+(v6?' ('+v6+' IPv6 seul masqué(s))':'')+'.</div>';
+    el('nacListe').innerHTML=v4.length?'<table><thead><tr><th>'+esc(T("tor.col.nom","Nom"))+'</th><th>IP</th><th>MAC</th><th>Tor</th></tr></thead><tbody>'+v4.map(function(c){var on=!!routed[c.ip];
+      return '<tr><td title="'+esc(c.custom_hostname||c.hostname||'')+'">'+esc(c.custom_hostname||c.hostname||T("tor.sans_nom","(sans nom)"))+'</td><td><code>'+esc(c.ip)+'</code></td><td><code>'+esc(c.mac||'—')+'</code></td><td><button type="button" data-nac="'+esc(c.ip)+'" data-on="'+(on?'0':'1')+'" class="'+(on?'ok':'')+'">'+(on?'🟢 '+esc(T("tor.nac.btn_on","routé — retirer")):'⚪ '+esc(T("tor.nac.btn_off","router")))+'</button></td></tr>';}).join('')+'</tbody></table>'+(v6?'<div class="note">'+esc(T("tor.nac.v6_note","{n} client(s) IPv6 seul masqué(s) : routage IPv4 uniquement.",{n:v6}))+'</div>':''):'<div class="vide">'+esc(v6?T("tor.nac.aucun_v6","Aucun client en ligne et autorisé ({n} IPv6 seul masqué(s)).",{n:v6}):T("tor.nac.aucun","Aucun client en ligne et autorisé."))+'</div>';
   }
   function bridgeCourt(l){
     var p=String(l).trim().split(/\s+/);if(p[0]&&p[0].toLowerCase()==='bridge')p.shift();
@@ -389,23 +394,23 @@
     var d=S.br;
     if(!d||d.__error){el('brListe').innerHTML='<div class="vide">'+esc(d&&d.__error||'—')+'</div>';return;}
     var r=d.bridges||[];
-    el('brListe').innerHTML=r.length?'<table><thead><tr><th>Type</th><th>Adresse</th><th>Empreinte</th><th></th></tr></thead><tbody>'+r.map(function(l){var b=bridgeCourt(l);
-      return '<tr><td>'+esc(b.type)+'</td><td><code>'+esc(b.addr)+'</code></td><td><code>'+esc(b.fp)+'</code></td><td class="fin"><button type="button" class="lien" data-brm="1" data-line="'+esc(l)+'">🗑 retirer</button></td></tr>';}).join('')+'</tbody></table>':'<div class="vide">Aucun pont configuré (Tor direct).</div>';
+    el('brListe').innerHTML=r.length?'<table><thead><tr><th>'+esc(T("tor.col.type","Type"))+'</th><th>'+esc(T("tor.col.adresse","Adresse"))+'</th><th>'+esc(T("tor.col.empreinte","Empreinte"))+'</th><th></th></tr></thead><tbody>'+r.map(function(l){var b=bridgeCourt(l);
+      return '<tr><td>'+esc(b.type)+'</td><td><code>'+esc(b.addr)+'</code></td><td><code>'+esc(b.fp)+'</code></td><td class="fin"><button type="button" class="lien" data-brm="1" data-line="'+esc(l)+'">🗑 '+esc(T("tor.retirer_m","retirer"))+'</button></td></tr>';}).join('')+'</tbody></table>':'<div class="vide">'+esc(T("tor.ponts.aucun","Aucun pont configuré (Tor direct)."))+'</div>';
   }
   function rendOnion(){
-    el('onionRes').innerHTML=S.onion?'<div class="kv"><span class="k">.onion</span><span class="v"><code>'+esc(S.onion)+'</code></span></div><div class="barre-act"><button type="button" id="bCopy">📋 Copier</button></div>'
-      :(S.onion===''?'<div class="vide">Publié, mais aucune adresse .onion retournée pour l’instant : voir la liste ci-dessous.</div>':'');
-    var b=el('bCopy');if(b)b.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(S.onion):Promise.reject()).then(function(){b.textContent='✓ copié';}).catch(function(){b.textContent='copie impossible';});};
+    el('onionRes').innerHTML=S.onion?'<div class="kv"><span class="k">.onion</span><span class="v"><code>'+esc(S.onion)+'</code></span></div><div class="barre-act"><button type="button" id="bCopy">📋 '+esc(T("tor.copier","Copier"))+'</button></div>'
+      :(S.onion===''?'<div class="vide">'+esc(T("tor.onion.attente","Publié, mais aucune adresse .onion retournée pour l’instant : voir la liste ci-dessous."))+'</div>':'');
+    var b=el('bCopy');if(b)b.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(S.onion):Promise.reject()).then(function(){b.textContent='✓ '+T("tor.copie","copié");}).catch(function(){b.textContent=T("tor.copie_ko","copie impossible");});};
   }
   function rendHS(){
     var d=S.dns,h=S.hs;
-    function oui(v){return v?'<span class="on">oui</span>':'<span class="off">non</span>';}
-    el('dnsOnion').innerHTML=d&&!d.__error?'<span class="k">DNSPort (9053)</span><span class="v">'+oui(d.dnsport_up)+'</span><span class="k">Zone Unbound</span><span class="v">'+oui(d.forward_zone_installed)+'</span><span class="k">Résolution .onion</span><span class="v">'+oui(d.resolves)+'</span>':'<span class="k">DNS .onion</span><span class="v">'+esc(d&&d.__error||'—')+'</span>';
+    function oui(v){return v?'<span class="on">'+esc(T("tor.oui","oui"))+'</span>':'<span class="off">'+esc(T("tor.non","non"))+'</span>';}
+    el('dnsOnion').innerHTML=d&&!d.__error?'<span class="k">DNSPort (9053)</span><span class="v">'+oui(d.dnsport_up)+'</span><span class="k">'+esc(T("tor.k.zone","Zone Unbound"))+'</span><span class="v">'+oui(d.forward_zone_installed)+'</span><span class="k">'+esc(T("tor.k.resolution","Résolution .onion"))+'</span><span class="v">'+oui(d.resolves)+'</span>':'<span class="k">DNS .onion</span><span class="v">'+esc(d&&d.__error||'—')+'</span>';
     if(!h||h.__error){el('hsListe').innerHTML='<div class="vide">'+esc(h&&h.__error||'—')+'</div>';return;}
     var r=h.services||[];
-    el('hsListe').innerHTML=r.length?'<table><thead><tr><th>Nom</th><th>.onion</th><th>Port</th><th>État</th></tr></thead><tbody>'+r.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+(s.has_address?'<code title="'+esc(s.onion_address)+'">'+esc(s.onion_address)+'</code>':'<span class="vide">en attente…</span>')+'</td><td>'+(s.local_port!=null?esc(s.local_port):'—')+'</td><td>'+(s.enabled===false?'<span class="inc">désactivé</span>':'<span class="on">actif</span>')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="vide">Aucun service caché détecté.</div>';
+    el('hsListe').innerHTML=r.length?'<table><thead><tr><th>'+esc(T("tor.col.nom","Nom"))+'</th><th>.onion</th><th>Port</th><th>'+esc(T("tor.k.etat","État"))+'</th></tr></thead><tbody>'+r.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+(s.has_address?'<code title="'+esc(s.onion_address)+'">'+esc(s.onion_address)+'</code>':'<span class="vide">'+esc(T("tor.hs.attente","en attente…"))+'</span>')+'</td><td>'+(s.local_port!=null?esc(s.local_port):'—')+'</td><td>'+(s.enabled===false?'<span class="inc">'+esc(T("tor.desactive","désactivé"))+'</span>':'<span class="on">'+esc(T("tor.actif_m","actif"))+'</span>')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="vide">'+esc(T("tor.hs.aucun","Aucun service caché détecté."))+'</div>';
   }
-  function rendTout(){rendHaut();rendCircuit();rendFuite();rendPays();rendVpn();rendBridges();rendHS();el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  function rendTout(){rendHaut();rendCircuit();rendFuite();rendPays();rendVpn();rendBridges();rendHS();el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
 
   /* ---- données ---- */
   var DEMO={st:{running:true,bootstrap:100,circuits:7,tor_mode:true,tor_preset:'anonymous',exit_ip:'185.220.101.45'},cc:{countries:['DE','NL','CH']},
@@ -440,7 +445,7 @@
   if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.querySelector('.cadre'));
   var rend0=rendTout;rendTout=function(){rend0();hauteur();};
 
-  charge();
+  (window.sbxI18n?Promise.resolve(window.sbxI18n.charger("toolbox")).catch(function(){}):Promise.resolve()).then(function(){charge();});
   if(!DEMO_ON) setInterval(function(){
     var a=document.activeElement,saisie=a&&(a.tagName==='INPUT'||a.tagName==='SELECT');
     if(document.hidden||S.pending||saisie) return;

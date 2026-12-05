@@ -11,6 +11,7 @@
 -->
 <html lang="fr">
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SOC — SBX-SIEM</title>
@@ -77,49 +78,49 @@
 <body>
 <div class="cadre" id="cadre">
   <div class="tete">
-    <div><b>SBX-SIEM</b><br><small>Ce que la box voit, et ce qu’elle ne voit pas · sources, angles morts, événements, incidents</small></div>
-    <div class="droite"><div class="outils"><button type="button" id="toutOuvrir">Tout déplier</button><button type="button" id="toutFermer">Tout plier</button></div><span class="pil" id="couv">COUVERTURE —</span><span class="pil" id="releve">—</span></div>
+    <div><b>SBX-SIEM</b><br><small data-i18n="s.sous_titre">Ce que la box voit, et ce qu’elle ne voit pas · sources, angles morts, événements, incidents</small></div>
+    <div class="droite"><div class="outils"><button type="button" id="toutOuvrir" data-i18n="tout_deplier">Tout déplier</button><button type="button" id="toutFermer" data-i18n="tout_plier">Tout plier</button></div><span class="pil" id="couv" data-i18n="s.couv_vide">COUVERTURE —</span><span class="pil" id="releve">—</span></div>
   </div>
-  <div class="bandeau" id="session" hidden>Session d'administrateur requise. <a href="/login.html" target="_top">Se connecter</a></div>
+  <div class="bandeau" id="session" hidden><span data-i18n="session.admin">Session d'administrateur requise.</span> <a href="/login.html" target="_top" data-i18n="se_connecter">Se connecter</a></div>
   <div class="bandeau err" id="erreur" hidden role="alert"></div>
 
   <div class="tuiles">
-    <div class="tuile"><div class="l">Sources vivantes</div><div class="v" id="tS">—</div><div class="s" id="tSs">—</div></div>
-    <div class="tuile"><div class="l">Événements (2 h)</div><div class="v" id="tE">—</div><div class="s" id="tEs">normalisés</div></div>
-    <div class="tuile"><div class="l" title="Fenêtre de 2 h ; source : /soc/siem, même adresse vue par au moins 2 capteurs.">Incidents corrélés (2 h)</div><div class="v" id="tI">—</div><div class="s">même adresse, 2 capteurs ou plus</div></div>
-    <div class="tuile"><div class="l">Angles morts</div><div class="v" id="tA">—</div><div class="s" id="tAs">—</div></div>
+    <div class="tuile"><div class="l" data-i18n="s.t.sources">Sources vivantes</div><div class="v" id="tS">—</div><div class="s" id="tSs">—</div></div>
+    <div class="tuile"><div class="l" data-i18n="s.t.evts">Événements (2 h)</div><div class="v" id="tE">—</div><div class="s" id="tEs" data-i18n="s.normalises">normalisés</div></div>
+    <div class="tuile"><div class="l" title="Fenêtre de 2 h ; source : /soc/siem, même adresse vue par au moins 2 capteurs." data-i18n-attr="title:s.t.inc.t" data-i18n="s.t.inc">Incidents corrélés (2 h)</div><div class="v" id="tI">—</div><div class="s" data-i18n="s.t.inc.s">même adresse, 2 capteurs ou plus</div></div>
+    <div class="tuile"><div class="l" data-i18n="s.angles">Angles morts</div><div class="v" id="tA">—</div><div class="s" id="tAs">—</div></div>
   </div>
 
-  <details class="pan" data-pli="hCo" open><summary><h2 id="hCo">🧭 Couverture par couche <i>sources vivantes, moins les angles morts</i></h2><span class="cpt" id="chCo"></span></summary><div class="couches" id="couches"></div></details>
+  <details class="pan" data-pli="hCo" open><summary><h2 id="hCo">🧭 <span data-i18n="s.h.co">Couverture par couche</span> <i data-i18n="s.h.co.i">sources vivantes, moins les angles morts</i></h2><span class="cpt" id="chCo"></span></summary><div class="couches" id="couches"></div></details>
 
   <div class="duo">
-    <details class="pan" data-pli="hSrc" open><summary><h2 id="hSrc">📡 Sources <i>vivante · muette au-delà de son rythme · vide · absente · illisible (dossier fermé, aucun relevé)</i></h2><span class="cpt" id="chSrc"></span></summary>
-      <div class="tab"><table><thead><tr><th scope="col">Capteur</th><th scope="col">Couche</th><th scope="col">État</th><th scope="col">Dernière écriture</th></tr></thead><tbody id="sources"></tbody></table></div>
+    <details class="pan" data-pli="hSrc" open><summary><h2 id="hSrc">📡 <span data-i18n="s.h.src">Sources</span> <i data-i18n="s.h.src.i">vivante · muette au-delà de son rythme · vide · absente · illisible (dossier fermé, aucun relevé)</i></h2><span class="cpt" id="chSrc"></span></summary>
+      <div class="tab"><table><thead><tr><th scope="col" data-i18n="s.col.capteur">Capteur</th><th scope="col" data-i18n="s.col.couche">Couche</th><th scope="col" data-i18n="s.col.etat">État</th><th scope="col" data-i18n="s.col.derniere">Dernière écriture</th></tr></thead><tbody id="sources"></tbody></table></div>
     </details>
-    <details class="pan" data-pli="hAng" open><summary><h2 id="hAng">🕳️ Angles morts <i>prouvés sur la box, avec le remède</i></h2><span class="cpt" id="chAng"></span></summary>
+    <details class="pan" data-pli="hAng" open><summary><h2 id="hAng">🕳️ <span data-i18n="s.angles">Angles morts</span> <i data-i18n="s.h.ang.i">prouvés sur la box, avec le remède</i></h2><span class="cpt" id="chAng"></span></summary>
       <div id="angles"></div>
     </details>
   </div>
 
   <div class="duo">
-    <details class="pan" data-pli="hEv" open><summary><h2 id="hEv">🧾 Événements normalisés <i>2 dernières heures, toutes sources</i></h2><span class="cpt" id="chEv"></span></summary>
-      <div class="filtres" role="group" aria-label="Filtrer les événements">
-        <button type="button" data-f="tous" aria-pressed="true">Tous</button>
-        <button type="button" data-f="grave" aria-pressed="false">Gravité ≥ moyenne</button>
-        <button type="button" data-f="corr" aria-pressed="false">Adresses corrélées</button>
+    <details class="pan" data-pli="hEv" open><summary><h2 id="hEv">🧾 <span data-i18n="s.h.ev">Événements normalisés</span> <i data-i18n="s.h.ev.i">2 dernières heures, toutes sources</i></h2><span class="cpt" id="chEv"></span></summary>
+      <div class="filtres" role="group" aria-label="Filtrer les événements" data-i18n-attr="aria-label:s.filtrer">
+        <button type="button" data-f="tous" aria-pressed="true" data-i18n="s.f.tous">Tous</button>
+        <button type="button" data-f="grave" aria-pressed="false" data-i18n="s.f.grave">Gravité ≥ moyenne</button>
+        <button type="button" data-f="corr" aria-pressed="false" data-i18n="s.f.corr">Adresses corrélées</button>
       </div>
       <div id="evts"></div>
     </details>
-    <details class="pan" data-pli="hInc" open><summary><h2 id="hInc">🔗 Incidents corrélés</h2><span class="cpt" id="chInc"></span></summary>
+    <details class="pan" data-pli="hInc" open><summary><h2 id="hInc">🔗 <span data-i18n="s.h.inc">Incidents corrélés</span></h2><span class="cpt" id="chInc"></span></summary>
       <div id="incidents"></div>
-      <h2 style="margin-top:6px">🩺 Diagnostic</h2>
+      <h2 style="margin-top:6px">🩺 <span data-i18n="s.diag">Diagnostic</span></h2>
       <div id="diag"></div>
     </details>
   </div>
 
-  <details class="pan" data-pli="hTd" open><summary><h2 id="hTd">📈 Tendances <i>un résumé par jour gardé 2 ans ; le détail, lui, ne vit que quelques heures ou semaines</i></h2><span class="cpt" id="chTd"></span></summary>
+  <details class="pan" data-pli="hTd" open><summary><h2 id="hTd">📈 <span data-i18n="s.h.td">Tendances</span> <i data-i18n="s.h.td.i">un résumé par jour gardé 2 ans ; le détail, lui, ne vit que quelques heures ou semaines</i></h2><span class="cpt" id="chTd"></span></summary>
     <div class="tdc" id="tdJours"></div>
-    <div class="tab"><table><thead><tr><th scope="col">Mois</th><th scope="col">Jours relevés</th><th scope="col">Journal / j</th><th scope="col">Erreurs / j</th><th scope="col">DNS / j</th><th scope="col">HAProxy</th><th scope="col">SSH</th><th scope="col">sudo</th><th scope="col">Pare-feu</th><th scope="col">Charge moy · max</th><th scope="col">Mémoire moy · max</th></tr></thead><tbody id="tdMois"></tbody></table></div>
+    <div class="tab"><table><thead><tr><th scope="col" data-i18n="s.col.mois">Mois</th><th scope="col" data-i18n="s.col.jours">Jours relevés</th><th scope="col" data-i18n="s.col.journal">Journal / j</th><th scope="col" data-i18n="s.col.erreurs">Erreurs / j</th><th scope="col">DNS / j</th><th scope="col">HAProxy</th><th scope="col">SSH</th><th scope="col">sudo</th><th scope="col" data-i18n="s.col.pare">Pare-feu</th><th scope="col" data-i18n="s.col.charge">Charge moy · max</th><th scope="col" data-i18n="s.col.memoire">Mémoire moy · max</th></tr></thead><tbody id="tdMois"></tbody></table></div>
   </details>
 </div>
 <script>
@@ -130,12 +131,17 @@
       ICO={sbxwaf:'🛡️',authwatch:'🔑',nft:'🧱','dns-guard':'🌐',audit:'📜'},
       ETATC={vivante:'ok',muette:'att',vide:'att',absente:'ko',illisible:'illisible'};
   function el(i){return document.getElementById(i);}
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
+  var PRET=(window.sbxI18n?window.sbxI18n.charger("soc"):Promise.resolve()).catch(function(){});
+  function libEtat(e){return {vivante:T("s.etat.vivante","vivante"),muette:T("s.etat.muette","muette"),vide:T("s.etat.vide","vide"),absente:T("s.etat.absente","absente"),illisible:T("s.etat.illisible","illisible")}[e]||e;}
+  function libGrav(g){return {info:T("grav.info","info"),basse:T("grav.basse","basse"),moyenne:T("grav.moyenne","moyenne"),haute:T("grav.haute","haute"),critique:T("grav.critique","critique")}[g]||g;}
   function cree(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e;}
   function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
   function vide(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
-  function nb(v){return typeof v==='number'?v.toLocaleString('fr-FR'):'—';}
-  function age(s){if(s==null)return '—';if(s<90)return 'il y a '+s+' s';if(s<5400)return 'il y a '+Math.round(s/60)+' min';if(s<172800)return 'il y a '+Math.round(s/3600)+' h';return 'il y a '+Math.round(s/86400)+' j';}
-  function heure(t){var d=new Date(t*1000);return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+  function nb(v){return typeof v==='number'?v.toLocaleString(LOCALE()):'—';}
+  function age(s){if(s==null)return '—';if(s<90)return T("age.s","il y a {n} s",{n:s});if(s<5400)return T("age.min","il y a {n} min",{n:Math.round(s/60)});if(s<172800)return T("age.h","il y a {n} h",{n:Math.round(s/3600)});return T("age.j","il y a {n} j",{n:Math.round(s/86400)});}
+  function heure(t){var d=new Date(t*1000);return d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
   function teinte(g){return g==='critique'||g==='haute'?'ko':g==='moyenne'?'att':'';}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxVue:Math.ceil(el('cadre').getBoundingClientRect().bottom+scrollY),onglet:'siem'},location.origin);}catch(e){}}}
@@ -143,75 +149,75 @@
     var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
     fetch(API,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){
       if(r.status===401||r.status===403){el('session').hidden=false;hauteur();return null;}
-      if(!r.ok){el('erreur').textContent='Lecture impossible ('+r.status+').';el('erreur').hidden=false;return null;}return r.json();
-    }).then(function(d){if(d){ETAT=d;el('erreur').hidden=true;rendre(d);}}).catch(function(){el('erreur').textContent='API du SOC injoignable.';el('erreur').hidden=false;hauteur();});
+      if(!r.ok){el('erreur').textContent=T("s.lecture_ko","Lecture impossible ({n}).",{n:r.status});el('erreur').hidden=false;return null;}return r.json();
+    }).then(function(d){if(d){ETAT=d;el('erreur').hidden=true;rendre(d);}}).catch(function(){el('erreur').textContent=T("s.injoignable","API du SOC injoignable.");el('erreur').hidden=false;hauteur();});
   }
   document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-f]');if(!b)return;FILTRE=b.getAttribute('data-f');LIM=40;
     document.querySelectorAll('[data-f]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});if(ETAT)rendre(ETAT);});
   function rendre(d){
-    var cg=d.couverture_globale;el('couv').textContent='COUVERTURE '+cg+' %';el('couv').className='pil '+(cg>=75?'ok':cg>=50?'att':'ko');
-    el('releve').textContent='relevé '+heure(d.genere_le);
+    var cg=d.couverture_globale;el('couv').textContent=T("s.couv","COUVERTURE {p} %",{p:cg});el('couv').className='pil '+(cg>=75?'ok':cg>=50?'att':'ko');
+    el('releve').textContent=T("s.releve","relevé {h}",{h:heure(d.genere_le)});
     var src=d.sources||[],viv=src.filter(function(s){return s.etat==='vivante';}).length,ang=d.angles_morts||[],evts=d.evenements||[],inc=d.incidents||[];
-    el('tS').textContent=viv+' / '+src.length;el('tSs').textContent=src.filter(function(s){return s.etat==='muette';}).length+' muettes, '+src.filter(function(s){return s.etat==='absente'||s.etat==='vide';}).length+' absentes ou vides';
-    el('tE').textContent=nb(evts.length);el('tEs').textContent=Object.keys(d.volumes||{}).map(function(k){return k+' '+d.volumes[k];}).join(' · ')||'normalisés';
+    el('tS').textContent=viv+' / '+src.length;el('tSs').textContent=T("s.t.sources.s","{m} muettes, {a} absentes ou vides",{m:src.filter(function(s){return s.etat==='muette';}).length,a:src.filter(function(s){return s.etat==='absente'||s.etat==='vide';}).length});
+    el('tE').textContent=nb(evts.length);el('tEs').textContent=Object.keys(d.volumes||{}).map(function(k){return k+' '+d.volumes[k];}).join(' · ')||T("s.normalises","normalisés");
     el('tI').textContent=nb(inc.length);
-    el('chCo').textContent=cg+' %';el('chSrc').textContent=viv+' / '+src.length+' vivantes';el('chAng').textContent=ang.length+' ouvert(s)';
-    el('chEv').textContent=nb(evts.length);el('chInc').textContent=nb(inc.length)+' incident(s)';
-    el('tA').textContent=nb(ang.length);el('tAs').textContent=ang.filter(function(a){return a.gravite==='haute';}).length+' de gravité haute';
+    el('chCo').textContent=cg+' %';el('chSrc').textContent=T("s.ch.src","{v} / {n} vivantes",{v:viv,n:src.length});el('chAng').textContent=T("s.ch.ang","{n} ouvert(s)",{n:ang.length});
+    el('chEv').textContent=nb(evts.length);el('chInc').textContent=T("s.ch.inc","{n} incident(s)",{n:nb(inc.length)});
+    el('tA').textContent=nb(ang.length);el('tAs').textContent=T("s.t.ang.s","{n} de gravité haute",{n:ang.filter(function(a){return a.gravite==='haute';}).length});
     var zc=vide(el('couches')),ouvertes={};
     document.querySelectorAll('details.co[open]').forEach(function(x){ouvertes[x.getAttribute('data-n')]=1;});
     (d.couverture||[]).forEach(function(c){var b=cree('details','co'),sm=cree('summary'),m=cree('em'),i=cree('i'),col=c.pct>=75?'var(--vert)':c.pct>=50?'var(--ambre)':'var(--rouge)';
       b.setAttribute('data-n',c.niveau);if(ouvertes[c.niveau])b.open=true;b.addEventListener('toggle',hauteur);
       i.style.width=c.pct+'%';i.style.background=col;var p=cree('span','p',c.pct+' %');p.style.color=col;
-      add(sm,cree('span','n',c.niveau+' · '+c.vivantes+'/'+c.sources+' sources · '+c.angles+' angle(s)'),cree('b',null,c.nom),p,add(m,i));
+      add(sm,cree('span','n',c.niveau+' · '+T("s.co.n","{v}/{s} sources · {a} angle(s)",{v:c.vivantes,s:c.sources,a:c.angles})),cree('b',null,c.nom),p,add(m,i));
       var det=cree('div','det');
-      src.filter(function(s){return s.couche===c.niveau;}).forEach(function(s){add(det,add(cree('div'),cree('span','puce '+(ETATC[s.etat]||''),s.etat),cree('span',null,s.nom),cree('small',null,age(s.age_s))));});
-      ang.filter(function(a){return a.couche===c.niveau;}).forEach(function(a){add(det,add(cree('div'),cree('span','puce '+teinte(a.gravite),'angle mort'),cree('span',null,a.nom)));});
+      src.filter(function(s){return s.couche===c.niveau;}).forEach(function(s){add(det,add(cree('div'),cree('span','puce '+(ETATC[s.etat]||''),libEtat(s.etat)),cree('span',null,s.nom),cree('small',null,age(s.age_s))));});
+      ang.filter(function(a){return a.couche===c.niveau;}).forEach(function(a){add(det,add(cree('div'),cree('span','puce '+teinte(a.gravite),T("s.angle_mort","angle mort")),cree('span',null,a.nom)));});
       add(zc,add(b,sm,det));});
     var ts=vide(el('sources'));
     src.slice().sort(function(a,b){return (a.etat==='vivante')-(b.etat==='vivante')||a.couche.localeCompare(b.couche);}).forEach(function(s){
       var tr=cree('tr'),n=cree('td');add(n,cree('b',null,s.nom),cree('small','mono',s.chemin));
-      add(ts,add(tr,n,cree('td','mono',s.couche),add(cree('td'),cree('span','puce '+(ETATC[s.etat]||''),s.etat)),cree('td',null,age(s.age_s))));});
+      add(ts,add(tr,n,cree('td','mono',s.couche),add(cree('td'),cree('span','puce '+(ETATC[s.etat]||''),libEtat(s.etat))),cree('td',null,age(s.age_s))));});
     var za=vide(el('angles'));
-    if(!ang.length)add(za,cree('p','vide','Aucun angle mort détecté.'));
-    ang.forEach(function(a){var it=cree('div','it'),h=cree('div');add(h,cree('span','puce '+teinte(a.gravite),a.gravite),cree('span','puce',a.couche),cree('b',null,a.nom));
+    if(!ang.length)add(za,cree('p','vide',T("s.aucun_angle","Aucun angle mort détecté.")));
+    ang.forEach(function(a){var it=cree('div','it'),h=cree('div');add(h,cree('span','puce '+teinte(a.gravite),libGrav(a.gravite)),cree('span','puce',a.couche),cree('b',null,a.nom));
       add(za,add(it,h,cree('small',null,a.preuve),cree('span','r','→ '+a.remede)));});
     var corr={};inc.forEach(function(i){corr[i.ip]=1;});
     var vus=evts.filter(function(e){return FILTRE==='tous'||(FILTRE==='grave'?NIV[e.gravite]>=2:e.ip&&corr[e.ip]);}),ze=vide(el('evts'));
-    if(!vus.length)add(ze,cree('p','vide','Aucun événement pour ce filtre.'));
+    if(!vus.length)add(ze,cree('p','vide',T("s.aucun_evt","Aucun événement pour ce filtre.")));
     vus.slice(0,LIM).forEach(function(e){add(ze,add(cree('div','ev'),cree('span','mono',heure(e.ts)),cree('span',null,(ICO[e.source]||'•')+' '+e.source),
-      add(cree('span','g'),cree('span','puce '+teinte(e.gravite),e.gravite)),cree('span',null,e.quoi),cree('span','mono ip',e.ip||'—')));});
-    if(vus.length>LIM){var b=cree('button','plus','Afficher '+Math.min(40,vus.length-LIM)+' de plus ('+vus.length+')');b.type='button';b.addEventListener('click',function(){LIM+=40;rendre(ETAT);});ze.appendChild(b);}
+      add(cree('span','g'),cree('span','puce '+teinte(e.gravite),libGrav(e.gravite))),cree('span',null,e.quoi),cree('span','mono ip',e.ip||'—')));});
+    if(vus.length>LIM){var b=cree('button','plus',T("s.plus","Afficher {n} de plus ({t})",{n:Math.min(40,vus.length-LIM),t:vus.length}));b.type='button';b.addEventListener('click',function(){LIM+=40;rendre(ETAT);});ze.appendChild(b);}
     var zi=vide(el('incidents'));
-    if(!inc.length)add(zi,cree('p','vide','Aucune adresse vue par deux capteurs ou plus sur 2 h.'));
+    if(!inc.length)add(zi,cree('p','vide',T("s.aucun_inc","Aucune adresse vue par deux capteurs ou plus sur 2 h.")));
     inc.slice(0,12).forEach(function(i){var it=cree('div','it'),h=cree('div'),s=cree('div');
-      add(h,cree('span','puce '+teinte(i.gravite),i.gravite),cree('b','mono',i.ip));
+      add(h,cree('span','puce '+teinte(i.gravite),libGrav(i.gravite)),cree('b','mono',i.ip));
       i.sources.forEach(function(x){add(s,cree('span','puce',(ICO[x]||'•')+' '+x));});
-      add(zi,add(it,h,s,cree('small',null,nb(i.n)+' événements · '+heure(i.premier)+' → '+heure(i.dernier)),cree('small',null,(i.exemples||[]).join(' · '))));});
+      add(zi,add(it,h,s,cree('small',null,T("s.inc.n","{n} événements · {a} → {b}",{n:nb(i.n),a:heure(i.premier),b:heure(i.dernier)})),cree('small',null,(i.exemples||[]).join(' · '))));});
     tendances(d.tendances||{});
     var zd=vide(el('diag'));
     (d.diagnostic||[]).forEach(function(x){var it=cree('div','it');add(it,add(cree('div'),cree('span','puce '+(x.type==='À FAIRE'?'ko':'att'),x.type)),cree('small',null,x.texte));zd.appendChild(it);});
     hauteur();
   }
-  var TD=[['journal','Lignes de journal'],['erreurs','Erreurs (journal)'],['avertissements','Avertissements'],['dns','Requêtes DNS'],
-    ['haproxy','Anomalies HAProxy'],['ssh','Sessions SSH'],['sudo','sudo humains'],['sudo_services','sudo des services'],['drops','Rejets pare-feu'],
-    ['config','Changements de config'],['paquets','Paquets'],['charge_moy','Charge moyenne'],['mem_moy','Mémoire moyenne (%)']];
+  function TDL(){return [['journal',T("s.td.journal","Lignes de journal")],['erreurs',T("s.td.erreurs","Erreurs (journal)")],['avertissements',T("s.td.avert","Avertissements")],['dns',T("s.td.dns","Requêtes DNS")],
+    ['haproxy',T("s.td.haproxy","Anomalies HAProxy")],['ssh',T("s.td.ssh","Sessions SSH")],['sudo',T("s.td.sudo","sudo humains")],['sudo_services',T("s.td.sudo_services","sudo des services")],['drops',T("s.td.drops","Rejets pare-feu")],
+    ['config',T("s.td.config","Changements de config")],['paquets',T("s.td.paquets","Paquets")],['charge_moy',T("s.td.charge","Charge moyenne")],['mem_moy',T("s.td.mem","Mémoire moyenne (%)")]];}
   var SVGNS='http://www.w3.org/2000/svg';
   function tendances(t){
     var jours=t.jours||[],z=vide(el('tdJours')),zm=vide(el('tdMois'));
-    el('chTd').textContent=jours.length?(t.depuis?'depuis le '+t.depuis+' · ':'')+jours.length+' j':'en cours de constitution';
-    if(!jours.length){add(z,cree('p','vide','Le premier résumé s’écrit au prochain passage du collecteur (5 min).'));}
-    TD.forEach(function(m){
+    el('chTd').textContent=jours.length?(t.depuis?T("s.depuis","depuis le {d}",{d:t.depuis})+' · ':'')+T("s.n_j","{n} j",{n:jours.length}):T("s.constitution","en cours de constitution");
+    if(!jours.length){add(z,cree('p','vide',T("s.premier","Le premier résumé s’écrit au prochain passage du collecteur (5 min).")));}
+    TDL().forEach(function(m){
       if(!jours.length)return;
       var k=m[0],vals=jours.map(function(j){return typeof j[k]==='number'?j[k]:0;}),max=Math.max.apply(null,vals.concat([0])),c=cree('div','td'),sv=document.createElementNS(SVGNS,'svg');
       var n=vals.length,somme=vals.reduce(function(a,b){return a+b;},0),moy=n?somme/n:0,der=vals[n-1];
       sv.setAttribute('viewBox','0 0 '+(n*6)+' 34');sv.setAttribute('preserveAspectRatio','none');sv.setAttribute('role','img');
-      sv.setAttribute('aria-label',m[1]+' sur '+n+' jours, maximum '+nb(max));
+      sv.setAttribute('aria-label',T("s.td.aria","{m} sur {n} jours, maximum {max}",{m:m[1],n:n,max:nb(max)}));
       vals.forEach(function(v,i){var h=max?Math.max(1,Math.round(32*v/max)):1,r=document.createElementNS(SVGNS,'rect'),ti=document.createElementNS(SVGNS,'title');
         r.setAttribute('x',i*6);r.setAttribute('width',4);r.setAttribute('y',34-h);r.setAttribute('height',h);r.setAttribute('rx',1);if(i===n-1)r.setAttribute('class','auj');
         ti.textContent=jours[i].periode+' : '+nb(v);r.appendChild(ti);sv.appendChild(r);});
       var dec=k.indexOf('_moy')>0?1:0;
-      add(z,add(c,cree('span','n',m[1]),cree('span','v',nb(dec?Math.round(der*10)/10:der)),sv,cree('small',null,'moyenne '+nb(Math.round(moy*(dec?10:1))/(dec?10:1))+' / j · max '+nb(max))));
+      add(z,add(c,cree('span','n',m[1]),cree('span','v',nb(dec?Math.round(der*10)/10:der)),sv,cree('small',null,T("s.td.moy","moyenne {m} / j · max {max}",{m:nb(Math.round(moy*(dec?10:1))/(dec?10:1)),max:nb(max)}))));
     });
     (t.mois||[]).slice().reverse().forEach(function(m){var j=m.jours||1,pj=function(v){return nb(Math.round(v/j));};
       add(zm,add(cree('tr'),cree('td','mono',m.periode),cree('td',null,nb(m.jours)),cree('td',null,pj(m.journal)),cree('td',null,pj(m.erreurs)),cree('td',null,pj(m.dns)),
@@ -226,7 +232,7 @@
     d.addEventListener('toggle',function(){garder();hauteur();});});})();
   function tous(v){document.querySelectorAll('details.pan,details.co').forEach(function(d){d.open=v;});garder();hauteur();}
   el('toutOuvrir').addEventListener('click',function(){tous(true);});el('toutFermer').addEventListener('click',function(){tous(false);});
-  charger();setInterval(charger,60000);window.addEventListener('resize',hauteur);
+  PRET.then(charger);setInterval(charger,60000);window.addEventListener('resize',hauteur);
 })();
 </script>
 </body>

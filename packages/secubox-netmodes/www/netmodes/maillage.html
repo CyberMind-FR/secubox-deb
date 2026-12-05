@@ -19,7 +19,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Liens du maillage</title>
+<title data-i18n="mail.titre">SecuBox — Liens du maillage</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -98,50 +99,50 @@
   <header class="tete">
     <div class="marque">
       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.3" fill="rgba(167,139,250,.16)"/><circle cx="19" cy="6" r="2.3"/><circle cx="12" cy="19" r="2.3"/><path d="M7.3 6h9.4M6.2 8l4.6 9M17.8 8l-4.6 9"/></svg>
-      <div><b>Liens du maillage</b><small id="sous">wg-mesh et autres tunnels WireGuard · lecture seule</small></div>
+      <div><b data-i18n="mail.entete">Liens du maillage</b><small id="sous" data-i18n="mail.sous_titre">wg-mesh et autres tunnels WireGuard · lecture seule</small></div>
     </div>
-    <span class="etat" id="etatSources" aria-live="polite">LECTURE…</span>
-    <div class="droite"><span id="heure">—</span><button type="button" class="btn" id="rafraichir">⟳ Rafraîchir</button></div>
+    <span class="etat" id="etatSources" aria-live="polite" data-i18n="c.lecture">LECTURE…</span>
+    <div class="droite"><span id="heure">—</span><button type="button" class="btn" id="rafraichir" data-i18n="c.rafraichir">⟳ Rafraîchir</button></div>
   </header>
-  <div class="bandeau demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — adresses de documentation, aucune mesure réelle</div>
-  <div class="bandeau info" id="session" hidden><span id="sessionTexte">Aucune mesure : session requise.</span> <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="sources" id="sources" aria-label="État de chaque source"><b>Sources</b></div>
+  <div class="bandeau demo" id="demo" hidden data-i18n="c.demo_doc">DONNÉES DE DÉMONSTRATION — adresses de documentation, aucune mesure réelle</div>
+  <div class="bandeau info" id="session" hidden><span id="sessionTexte" data-i18n="c.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="c.se_connecter">Se connecter</a></div>
+  <div class="sources" id="sources" aria-label="État de chaque source" data-i18n-attr="aria-label:c.sources.aria"><b data-i18n="c.sources">Sources</b></div>
 
   <div class="tuiles">
-    <div class="tuile" title="Pairs du maillage wg-mesh : registre p2p, complété par les pairs de l'interface wg-mesh absents du registre."><span class="l">Pairs du maillage</span><span class="v" id="tPairs">—</span><span class="s" id="tPairsS">registre p2p et wg-mesh</span></div>
-    <div class="tuile" title="Pairs dont la dernière poignée de main WireGuard date de moins de 3 minutes."><span class="l">Actifs</span><span class="v g" id="tActifs">—</span><span class="s" id="tActifsS">échange de moins de 3 min</span></div>
-    <div class="tuile" title="Pairs sans poignée de main récente : éteints, injoignables ou jamais connectés."><span class="l">Muets</span><span class="v o" id="tMuets">—</span><span class="s" id="tMuetsS">aucun échange récent</span></div>
-    <div class="tuile" title="Pair sans nom dans le registre p2p, ou sans échange depuis plus de 30 jours : candidat au retrait. Cette page ne retire rien."><span class="l">À retirer ?</span><span class="v n" id="tRetirer">—</span><span class="s">sans nom ou muet depuis 30 j</span></div>
+    <div class="tuile" data-i18n-attr="title:mail.t.pairs.t" title="Pairs du maillage wg-mesh : registre p2p, complété par les pairs de l'interface wg-mesh absents du registre."><span class="l" data-i18n="mail.t.pairs">Pairs du maillage</span><span class="v" id="tPairs">—</span><span class="s" id="tPairsS" data-i18n="mail.t.pairs.s">registre p2p et wg-mesh</span></div>
+    <div class="tuile" data-i18n-attr="title:mail.t.actifs.t" title="Pairs dont la dernière poignée de main WireGuard date de moins de 3 minutes."><span class="l" data-i18n="mail.t.actifs">Actifs</span><span class="v g" id="tActifs">—</span><span class="s" id="tActifsS" data-i18n="mail.t.actifs.s">échange de moins de 3 min</span></div>
+    <div class="tuile" data-i18n-attr="title:mail.t.muets.t" title="Pairs sans poignée de main récente : éteints, injoignables ou jamais connectés."><span class="l" data-i18n="mail.t.muets">Muets</span><span class="v o" id="tMuets">—</span><span class="s" id="tMuetsS" data-i18n="mail.t.muets.s">aucun échange récent</span></div>
+    <div class="tuile" data-i18n-attr="title:mail.t.retirer.t" title="Pair sans nom dans le registre p2p, ou sans échange depuis plus de 30 jours : candidat au retrait. Cette page ne retire rien."><span class="l" data-i18n="mail.t.retirer">À retirer ?</span><span class="v n" id="tRetirer">—</span><span class="s" data-i18n="mail.t.retirer.s">sans nom ou muet depuis 30 j</span></div>
   </div>
 
   <div class="grille deux">
     <div class="pan">
-      <h3>Liens du maillage <i id="meshNote">wg-mesh</i></h3>
+      <h3><span data-i18n="mail.entete">Liens du maillage</span> <i id="meshNote">wg-mesh</i></h3>
       <div id="meshPannes"></div>
       <div class="defile">
         <table class="fiches">
           <thead><tr>
-            <th scope="col" data-tri="nom"><button type="button">Pair</button></th>
-            <th scope="col" data-tri="ip"><button type="button">IP de maillage</button></th>
-            <th scope="col" data-tri="dernier"><button type="button">Dernier échange</button></th>
-            <th scope="col" data-tri="recu"><button type="button">Reçu</button></th>
-            <th scope="col" data-tri="etat" aria-sort="ascending"><button type="button">État</button></th>
+            <th scope="col" data-tri="nom"><button type="button" data-i18n="mail.col.pair">Pair</button></th>
+            <th scope="col" data-tri="ip"><button type="button" data-i18n="mail.col.ip">IP de maillage</button></th>
+            <th scope="col" data-tri="dernier"><button type="button" data-i18n="mail.col.dernier">Dernier échange</button></th>
+            <th scope="col" data-tri="recu"><button type="button" data-i18n="mail.col.recu">Reçu</button></th>
+            <th scope="col" data-tri="etat" aria-sort="ascending"><button type="button" data-i18n="mail.col.etat">État</button></th>
           </tr></thead>
-          <tbody id="pairs"><tr><td colspan="5" class="vide">lecture…</td></tr></tbody>
+          <tbody id="pairs"><tr><td colspan="5" class="vide" data-i18n="c.lecture_min">lecture…</td></tr></tbody>
         </table>
       </div>
-      <p class="note">Noms : registre p2p ; état, dernier échange et volumes : WireGuard (interface wg-mesh), joints par la clé publique complète. « Actif » = poignée de main de moins de 3 minutes. « À retirer ? » signale un pair sans nom ou sans échange depuis plus de 30 jours ; aucune action n’est proposée ici.</p>
+      <p class="note" data-i18n="mail.note">Noms : registre p2p ; état, dernier échange et volumes : WireGuard (interface wg-mesh), joints par la clé publique complète. « Actif » = poignée de main de moins de 3 minutes. « À retirer ? » signale un pair sans nom ou sans échange depuis plus de 30 jours ; aucune action n’est proposée ici.</p>
     </div>
     <div class="pan">
-      <h3>Autres tunnels <i>WireGuard, hors maillage</i></h3>
+      <h3><span data-i18n="mail.p.tunnels">Autres tunnels</span> <i data-i18n="mail.p.tunnels.i">WireGuard, hors maillage</i></h3>
       <div id="tunnelsPanne"></div>
       <div class="defile">
         <table class="fiches">
-          <thead><tr><th scope="col">Tunnel</th><th scope="col">Port UDP</th><th scope="col">Pairs</th><th scope="col">Reçu</th><th scope="col">Émis</th><th scope="col">État</th></tr></thead>
-          <tbody id="tunnels"><tr><td colspan="6" class="vide">lecture…</td></tr></tbody>
+          <thead><tr><th scope="col" data-i18n="mail.col.tunnel">Tunnel</th><th scope="col" data-i18n="mail.col.port">Port UDP</th><th scope="col" data-i18n="mail.col.pairs">Pairs</th><th scope="col" data-i18n="mail.col.recu">Reçu</th><th scope="col" data-i18n="mail.col.emis">Émis</th><th scope="col" data-i18n="mail.col.etat">État</th></tr></thead>
+          <tbody id="tunnels"><tr><td colspan="6" class="vide" data-i18n="c.lecture_min">lecture…</td></tr></tbody>
         </table>
       </div>
-      <p class="note">Volumes cumulés de tous les pairs de l’interface depuis son démarrage. « Aucun lien » : aucun pair n’a échangé depuis 3 minutes.</p>
+      <p class="note" data-i18n="mail.note.tunnels">Volumes cumulés de tous les pairs de l’interface depuis son démarrage. « Aucun lien » : aucun pair n’a échangé depuis 3 minutes.</p>
     </div>
   </div>
 </div></div></main>
@@ -159,6 +160,8 @@
     var sb = document.createElement("script"); sb.src = "/shared/sidebar.js"; document.body.appendChild(sb);
   }
   var $ = function (id) { return document.getElementById(id); };
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var LOCALE = function () { return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
   function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (txt != null) { e.textContent = txt; } return e; }
   function vider(el) { while (el.firstChild) { el.removeChild(el.firstChild); } return el; }
 
@@ -177,29 +180,29 @@
         if (r.status === 401 || r.status === 403) { return { ok: false, session: true }; }
         return r.json().then(function (j) { return j; }, function () { return null; }).then(function (j) {
           if (!r.ok) { return { ok: false, panne: "HTTP " + r.status + (j && j.detail ? " : " + j.detail : "") }; }
-          if (!j || typeof j !== "object") { return { ok: false, panne: "réponse illisible" }; }
+          if (!j || typeof j !== "object") { return { ok: false, panne: T("c.reponse_illisible", "réponse illisible") }; }
           return { ok: true, d: j };
         });
       })
-      .catch(function () { return { ok: false, panne: "injoignable" }; });
+      .catch(function () { return { ok: false, panne: T("c.injoignable", "injoignable") }; });
   }
-  function raison(s) { return s.session ? "session requise" : "source en panne"; }
+  function raison(s) { return s.session ? T("c.session_min", "session requise") : T("c.source_en_panne", "source en panne"); }
 
   // ── Formats ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   function octets(n) {
     if (n == null || !isFinite(n)) { return "—"; }
-    var u = ["o", "Ko", "Mo", "Go", "To"], i = 0;
+    var u = [T("u.o", "o"), T("u.ko", "Ko"), T("u.mo", "Mo"), T("u.go", "Go"), T("u.to", "To")], i = 0;
     while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
-    return (i ? n.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : String(n)) + " " + u[i];
+    return (i ? n.toLocaleString(LOCALE(), { maximumFractionDigits: 1 }) : String(n)) + " " + u[i];
   }
   function ilya(d) {
     if (!d || !d.connu) { return "—"; }
-    if (d.s == null) { return "jamais"; }
+    if (d.s == null) { return T("mail.jamais", "jamais"); }
     var s = d.s;
-    if (s < 60) { return "il y a " + s + " s"; }
-    if (s < 3600) { return "il y a " + Math.round(s / 60) + " min"; }
-    if (s < 86400) { return "il y a " + Math.round(s / 3600) + " h"; }
-    return "il y a " + Math.round(s / 86400) + " j";
+    if (s < 60) { return T("c.ilya.s", "il y a {n} s", { n: s }); }
+    if (s < 3600) { return T("c.ilya.min", "il y a {n} min", { n: Math.round(s / 60) }); }
+    if (s < 86400) { return T("c.ilya.h", "il y a {n} h", { n: Math.round(s / 3600) }); }
+    return T("c.ilya.j", "il y a {n} j", { n: Math.round(s / 86400) });
   }
   function hote(liste) {
     var a = (Array.isArray(liste) ? liste : String(liste || "").split(",")).map(function (x) { return String(x).trim(); });
@@ -290,15 +293,15 @@
   function pastille(cls, txt, titre) { var p = h("span", "pill" + (cls ? " " + cls : ""), txt); if (titre) { p.title = titre; } return p; }
   function bandeauPanne(z, s, quoi) {
     var b = h("div", "alerte" + (s.session ? " session" : ""));
-    b.textContent = quoi + " : " + raison(s) + (s.panne ? " (" + s.panne + ")" : "") + ".";
+    b.textContent = T("c.bandeau_panne", "{quoi} : {raison}{panne}.", { quoi: quoi, raison: raison(s), panne: s.panne ? " (" + s.panne + ")" : "" });
     z.appendChild(b);
   }
   function ligneVide(tb, n, txt, cls) { var tr = h("tr"), td = h("td", "vide" + (cls ? " " + cls : ""), txt); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
 
   function rendrePairs(R) {
     var J = joindre(R.p2p, R.wg), tb = vider($("pairs")), z = vider($("meshPannes"));
-    if (!R.p2p.ok) { bandeauPanne(z, R.p2p, "Noms des pairs (registre p2p)"); }
-    if (!R.wg.ok) { bandeauPanne(z, R.wg, "État, dernier échange et volumes (WireGuard)"); }
+    if (!R.p2p.ok) { bandeauPanne(z, R.p2p, T("mail.panne.p2p", "Noms des pairs (registre p2p)")); }
+    if (!R.wg.ok) { bandeauPanne(z, R.wg, T("mail.panne.wg", "État, dernier échange et volumes (WireGuard)")); }
     var mInt = null;
     if (R.wgsum.ok) { (R.wgsum.d.interfaces || []).forEach(function (i) { if (i && i.name === MAILLAGE) { mInt = i; } }); }
     $("meshNote").textContent = "wg-mesh" + (mInt && mInt.listen_port ? " · UDP " + mInt.listen_port : "");
@@ -306,33 +309,33 @@
     // Tuiles : « — » dès que la source qui fonde le chiffre n'a pas été lue.
     var lu = R.p2p.ok || R.wg.ok, etatsConnus = R.wg.ok || R.p2p.ok;
     $("tPairs").textContent = lu ? String(J.liste.length) : "—";
-    $("tPairsS").textContent = !lu ? "aucune source lue" : (R.p2p.ok && R.wg.ok ? "registre p2p et wg-mesh" : "partiel : " + (R.p2p.ok ? "WireGuard " : "registre p2p ") + raison(R.p2p.ok ? R.wg : R.p2p));
+    $("tPairsS").textContent = !lu ? T("mail.aucune_source", "aucune source lue") : (R.p2p.ok && R.wg.ok ? T("mail.t.pairs.s", "registre p2p et wg-mesh") : (R.p2p.ok ? T("mail.partiel.wg", "partiel : WireGuard {r}", { r: raison(R.wg) }) : T("mail.partiel.p2p", "partiel : registre p2p {r}", { r: raison(R.p2p) })));
     $("tActifs").textContent = etatsConnus ? String(J.liste.filter(function (e) { return e.etat === "actif" && !e.aRetirer; }).length) : "—";
-    $("tActifsS").textContent = R.wg.ok ? "échange de moins de 3 min" : (R.p2p.ok ? "selon le registre p2p" : "—");
+    $("tActifsS").textContent = R.wg.ok ? T("mail.t.actifs.s", "échange de moins de 3 min") : (R.p2p.ok ? T("mail.selon_p2p", "selon le registre p2p") : "—");
     $("tMuets").textContent = etatsConnus ? String(J.liste.filter(function (e) { return e.etat === "muet" && !e.aRetirer; }).length) : "—";
-    $("tMuetsS").textContent = R.wg.ok ? "aucun échange récent" : (R.p2p.ok ? "selon le registre p2p" : "—");
+    $("tMuetsS").textContent = R.wg.ok ? T("mail.t.muets.s", "aucun échange récent") : (R.p2p.ok ? T("mail.selon_p2p", "selon le registre p2p") : "—");
     $("tRetirer").textContent = R.p2p.ok ? String(J.liste.filter(function (e) { return e.aRetirer; }).length) : "—";
 
-    if (!lu) { ligneVide(tb, 5, "Maillage illisible : registre p2p " + raison(R.p2p) + ", WireGuard " + raison(R.wg) + ".", "rouge"); return; }
-    if (!J.liste.length) { ligneVide(tb, 5, "Aucun pair dans le maillage."); return; }
+    if (!lu) { ligneVide(tb, 5, T("mail.illisible", "Maillage illisible : registre p2p {a}, WireGuard {b}.", { a: raison(R.p2p), b: raison(R.wg) }), "rouge"); return; }
+    if (!J.liste.length) { ligneVide(tb, 5, T("mail.aucun_pair", "Aucun pair dans le maillage.")); return; }
     J.liste.sort(function (a, b) { return tri.sens * comparer(a, b); });
     J.liste.forEach(function (e) {
-      var tr = h("tr"), tdN = h("td", "nom c-nom"), nom = e.nom || (e.sansNom ? "sans nom" : "—");
+      var tr = h("tr"), tdN = h("td", "nom c-nom"), nom = e.nom || (e.sansNom ? T("cli.sans_nom", "sans nom") : "—");
       tdN.appendChild(h("span", e.nom ? "" : "faible", nom));
-      if (e.cle) { var k = h("span", "cle", cleCourte(e.cle)); k.title = "Clé publique (tronquée)"; tdN.appendChild(k); }
+      if (e.cle) { var k = h("span", "cle", cleCourte(e.cle)); k.title = T("mail.cle_t", "Clé publique (tronquée)"); tdN.appendChild(k); }
       tr.appendChild(tdN);
       tr.appendChild(h("td", "mono c-ip", e.ip || "—"));
-      var tdD = h("td", "nb c-dern" + (e.dernier.connu ? "" : " faible"), ilya(e.dernier)); tdD.dataset.l = "échange";
-      if (!e.wg && !R.wg.ok && e.dernier.connu) { tdD.title = "WireGuard illisible : dernier échange selon le registre p2p"; }
+      var tdD = h("td", "nb c-dern" + (e.dernier.connu ? "" : " faible"), ilya(e.dernier)); tdD.dataset.l = T("mail.l.echange", "échange");
+      if (!e.wg && !R.wg.ok && e.dernier.connu) { tdD.title = T("mail.dernier_p2p", "WireGuard illisible : dernier échange selon le registre p2p"); }
       tr.appendChild(tdD);
-      var tdR = h("td", "nb c-recu" + (e.recu == null || e.recu === 0 ? " faible" : ""), e.recu == null ? "—" : octets(e.recu)); tdR.dataset.l = "reçu";
-      if (e.recu == null && !R.wg.ok) { tdR.title = "WireGuard : " + raison(R.wg); }
+      var tdR = h("td", "nb c-recu" + (e.recu == null || e.recu === 0 ? " faible" : ""), e.recu == null ? "—" : octets(e.recu)); tdR.dataset.l = T("mail.l.recu", "reçu");
+      if (e.recu == null && !R.wg.ok) { tdR.title = T("mail.wg_r", "WireGuard : {r}", { r: raison(R.wg) }); }
       tr.appendChild(tdR);
       var tdE = h("td", "c-etat");
-      if (e.aRetirer) { tdE.appendChild(pastille("", "à retirer ?", e.sansNom ? "Pair sans nom dans le registre p2p : candidat au retrait (aucune action ici)." : "Aucun échange depuis plus de 30 jours : candidat au retrait (aucune action ici).")); }
-      else if (e.etat === "actif") { tdE.appendChild(pastille("ok", "actif", R.wg.ok ? "Poignée de main WireGuard de moins de 3 minutes." : "Selon le registre p2p (WireGuard illisible).")); }
-      else if (e.etat === "muet") { tdE.appendChild(pastille("att", "muet", R.wg.ok ? "Aucune poignée de main depuis 3 minutes ou plus." : "Selon le registre p2p (WireGuard illisible).")); }
-      else if (e.etat === "absent") { tdE.appendChild(pastille("att", "absent de wg-mesh", "Inscrit au registre p2p mais absent de l'interface wg-mesh.")); }
+      if (e.aRetirer) { tdE.appendChild(pastille("", T("mail.a_retirer", "à retirer ?"), e.sansNom ? T("mail.retrait.nom", "Pair sans nom dans le registre p2p : candidat au retrait (aucune action ici).") : T("mail.retrait.30j", "Aucun échange depuis plus de 30 jours : candidat au retrait (aucune action ici)."))); }
+      else if (e.etat === "actif") { tdE.appendChild(pastille("ok", T("mail.actif", "actif"), R.wg.ok ? T("mail.actif.t", "Poignée de main WireGuard de moins de 3 minutes.") : T("mail.selon_p2p_t", "Selon le registre p2p (WireGuard illisible)."))); }
+      else if (e.etat === "muet") { tdE.appendChild(pastille("att", T("mail.muet", "muet"), R.wg.ok ? T("mail.muet.t", "Aucune poignée de main depuis 3 minutes ou plus.") : T("mail.selon_p2p_t", "Selon le registre p2p (WireGuard illisible)."))); }
+      else if (e.etat === "absent") { tdE.appendChild(pastille("att", T("mail.absent", "absent de wg-mesh"), T("mail.absent.t", "Inscrit au registre p2p mais absent de l'interface wg-mesh."))); }
       else { tdE.appendChild(h("span", "faible", "—")); }
       tr.appendChild(tdE);
       tb.appendChild(tr);
@@ -341,20 +344,20 @@
 
   function rendreTunnels(R) {
     var tb = vider($("tunnels")), z = vider($("tunnelsPanne"));
-    if (!R.wgsum.ok) { bandeauPanne(z, R.wgsum, "Tunnels WireGuard"); ligneVide(tb, 6, "Tunnels illisibles : " + raison(R.wgsum) + ".", R.wgsum.session ? "cyan" : "rouge"); return; }
+    if (!R.wgsum.ok) { bandeauPanne(z, R.wgsum, T("mail.tunnels_wg", "Tunnels WireGuard")); ligneVide(tb, 6, T("mail.tunnels_ko", "Tunnels illisibles : {r}.", { r: raison(R.wgsum) }), R.wgsum.session ? "cyan" : "rouge"); return; }
     var autres = (R.wgsum.d.interfaces || []).filter(function (i) { return i && i.name !== MAILLAGE; });
-    if (!autres.length) { ligneVide(tb, 6, "Aucun autre tunnel WireGuard."); return; }
+    if (!autres.length) { ligneVide(tb, 6, T("mail.aucun_tunnel", "Aucun autre tunnel WireGuard.")); return; }
     autres.forEach(function (i) {
       var tr = h("tr");
       tr.appendChild(h("td", "mono c-tun", i.name));
       var c = function (cls, l, v) { var td = h("td", "nb " + cls, v); td.dataset.l = l; tr.appendChild(td); };
       c("c-port", "UDP", i.listen_port == null ? "—" : String(i.listen_port));
-      c("c-pairs", "pairs", nombre(i.peers) == null ? "—" : String(i.peers));
-      c("c-rx", "reçu", octets(i.rx_bytes));
-      c("c-tx", "émis", octets(i.tx_bytes));
+      c("c-pairs", T("mail.l.pairs", "pairs"), nombre(i.peers) == null ? "—" : String(i.peers));
+      c("c-rx", T("mail.l.recu", "reçu"), octets(i.rx_bytes));
+      c("c-tx", T("mail.l.emis", "émis"), octets(i.tx_bytes));
       var td = h("td", "c-etat");
       var en = nombre(i.online);                                   // absent : « — » ; seul un vrai 0 dit « aucun lien »
-      td.appendChild(en == null ? h("span", "faible", "—") : en > 0 ? pastille("ok", en + " en ligne") : pastille("", "aucun lien"));
+      td.appendChild(en == null ? h("span", "faible", "—") : en > 0 ? pastille("ok", T("mail.en_ligne", "{n} en ligne", { n: en })) : pastille("", T("mail.aucun_lien", "aucun lien")));
       tr.appendChild(td);
       tb.appendChild(tr);
     });
@@ -366,20 +369,20 @@
     var nPanne = 0, nSession = 0;
     SOURCES.forEach(function (s) {
       var r = R[s.cle], p = h("span");
-      if (DEMO) { p.className = "src demo"; p.textContent = s.nom + " · démo"; }
-      else if (r.ok) { p.className = "src ok"; p.textContent = s.nom + " · lue"; }
-      else if (r.session) { nSession++; p.className = "src session"; p.textContent = s.nom + " · session requise"; }
-      else { nPanne++; p.className = "src panne"; p.textContent = s.nom + " · en panne"; }
-      p.title = "GET " + s.url + " — " + (r.ok ? "lue" : r.session ? "session requise (401)" : r.panne);
+      if (DEMO) { p.className = "src demo"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.demo", " · démo"); }
+      else if (r.ok) { p.className = "src ok"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.lue", " · lue"); }
+      else if (r.session) { nSession++; p.className = "src session"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.session", " · session requise"); }
+      else { nPanne++; p.className = "src panne"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.panne", " · en panne"); }
+      p.title = "GET " + s.url + " — " + (r.ok ? T("c.lue", "lue") : r.session ? T("c.src.t.session", "session requise (401)") : r.panne);
       z.appendChild(p);
     });
     var e = $("etatSources");
-    if (DEMO) { e.className = "etat att"; e.textContent = "DÉMONSTRATION"; }
-    else if (nPanne) { e.className = "etat hors"; e.textContent = nPanne + " SOURCE" + (nPanne > 1 ? "S" : "") + " EN PANNE"; }
-    else if (nSession) { e.className = "etat hors"; e.textContent = "SESSION REQUISE"; }
-    else { e.className = "etat ok"; e.textContent = "TOUTES LES SOURCES LUES"; }
+    if (DEMO) { e.className = "etat att"; e.textContent = T("c.demonstration", "DÉMONSTRATION"); }
+    else if (nPanne) { e.className = "etat hors"; e.textContent = nPanne > 1 ? T("c.n_sources_panne", "{n} SOURCES EN PANNE", { n: nPanne }) : T("c.n_source_panne", "{n} SOURCE EN PANNE", { n: nPanne }); }
+    else if (nSession) { e.className = "etat hors"; e.textContent = T("c.session_requise", "SESSION REQUISE"); }
+    else { e.className = "etat ok"; e.textContent = T("c.toutes_lues", "TOUTES LES SOURCES LUES"); }
     $("session").hidden = DEMO || !nSession;
-    $("sessionTexte").textContent = nSession === SOURCES.length ? "Aucune mesure : session requise." : "Mesures partielles : session requise pour " + nSession + " source" + (nSession > 1 ? "s" : "") + ".";
+    $("sessionTexte").textContent = nSession === SOURCES.length ? T("c.session", "Aucune mesure : session requise.") : (nSession > 1 ? T("c.partielles_n", "Mesures partielles : session requise pour {n} sources.", { n: nSession }) : T("c.partielles_1", "Mesures partielles : session requise pour {n} source.", { n: nSession }));
   }
 
   // ── Démonstration : adresses de documentation (RFC 5737), noms fictifs, aucune requête ──────────────────────────────────────────
@@ -411,7 +414,7 @@
     });
     return lectures.then(function (R) {
       dernier = R; sources(R); rendrePairs(R); rendreTunnels(R);
-      $("heure").textContent = "Relevé " + new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      $("heure").textContent = T("c.releve", "Relevé {h}", { h: new Date().toLocaleString(LOCALE(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) });
       hauteur();
     });
   }
@@ -419,7 +422,7 @@
   $("rafraichir").addEventListener("click", charge);
   addEventListener("resize", hauteur); addEventListener("load", hauteur);
   if (window.ResizeObserver) { new ResizeObserver(hauteur).observe(document.body); }
-  charge();
+  (window.sbxI18n ? window.sbxI18n.charger("netmodes") : Promise.resolve()).then(function () { charge(); }, function () { charge(); });
   setInterval(function () { if (!document.hidden) { charge(); } }, 30000);
 })();
 </script>

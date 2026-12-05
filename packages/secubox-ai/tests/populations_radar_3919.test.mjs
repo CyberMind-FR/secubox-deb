@@ -57,7 +57,8 @@ function monter() {
   const neuves = [...script.slice(script.indexOf("// ---- Populations (#3919"), script.indexOf("// ---- Fin des populations"))
     .matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]);
   assert.ok(neuves.includes("rCampagnes"), "rCampagnes hors du bloc des populations");
-  const src = "var GR_NS = 'http://www.w3.org/2000/svg'; var $ = function (i) { return document.getElementById(i); };\n" +
+  const src = "function T(k, fr, v) { return v ? fr.replace(/\\{(\\w+)\\}/g, (m, n) => (n in v ? v[n] : m)) : fr; } function LOCALE() { return 'fr-FR'; }\n" + // i18n #4345
+    "var GR_NS = 'http://www.w3.org/2000/svg'; var $ = function (i) { return document.getElementById(i); };\n" +
     noms.concat(neuves).map(fonction).join("\n") + "\nthis.rCampagnes = rCampagnes;";
   vm.runInContext(src, ctx);
   return { ctx, zones, document };

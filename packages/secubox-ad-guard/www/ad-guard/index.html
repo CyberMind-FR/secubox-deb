@@ -162,127 +162,127 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(41,182,246,.14)"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>
-                <div><b>Ad Guard</b><small>Filtrage DNS des publicités et des traqueurs</small></div>
+                <div><b>Ad Guard</b><small data-i18n="filtrage_dns_publicites_traqueurs">Filtrage DNS des publicités et des traqueurs</small></div>
             </div>
-            <span class="actif" id="pastille-global" title="Synthèse de la bande d'état : tout est vert, quelque chose est à surveiller, un composant est en panne, ou l'API ne répond plus.">…</span>
+            <span class="actif" id="pastille-global" title="Synthèse de la bande d'état : tout est vert, quelque chose est à surveiller, un composant est en panne, ou l'API ne répond plus." data-i18n-attr="title:synthese_bande_etat_tout">…</span>
             <div class="droite">
-                <span class="direct" id="direct" data-etat="attente" role="status" title="Le point pulse tant que la page relève l'API toute seule (toutes les 8 s environ). Il s'arrête en pause, onglet masqué ou hors ligne."><i class="point" aria-hidden="true"></i><b id="direct-lib">CONNEXION…</b></span>
+                <span class="direct" id="direct" data-etat="attente" role="status" title="Le point pulse tant que la page relève l'API toute seule (toutes les 8 s environ). Il s'arrête en pause, onglet masqué ou hors ligne." data-i18n-attr="title:point_pulse_tant_page"><i class="point" aria-hidden="true"></i><b id="direct-lib" data-i18n="connexion">CONNEXION…</b></span>
                 <span id="maj" class="maj">—</span>
-                <button class="btn btn-sm" id="btn-pause" type="button" aria-pressed="false">Pause</button>
+                <button class="btn btn-sm" id="btn-pause" type="button" aria-pressed="false" data-i18n="pause">Pause</button>
                 <span id="heure"></span><span class="version">v1.14.0</span>
             </div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" role="status" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
-        <div id="dialogue" role="alertdialog" aria-label="Confirmation" hidden></div>
+        <div class="demo" id="demo" hidden data-i18n="donnees_demonstration_maquette_aucune">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" role="status" hidden><span data-i18n="aucune_mesure_session_requise">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="se_connecter">Se connecter</a></div>
+        <div id="dialogue" role="alertdialog" aria-label="Confirmation" hidden data-i18n-attr="aria-label:confirmation"></div>
 
-        <section class="bande" id="bande" aria-label="Statut en direct">
-            <div class="etat inc" id="e-resolveur" title="Résolveur DNS de la box (Unbound). S'il est arrêté, plus aucun appareil du réseau ne résout de nom. Source : systemd, via l'API."><span class="eti">Résolveur</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot">INCONNU</span></b><small class="det">en attente du premier relevé</small></div>
-            <div class="etat inc" id="e-puits" title="Puits DNS : Unbound répond « domaine inexistant » aux noms des listes de blocage. Actif = le filtrage s'applique à tout le réseau. Source : état de la dernière synchronisation (sinkhole-status.json)."><span class="eti">Puits DNS</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot">INCONNU</span></b><small class="det">en attente du premier relevé</small></div>
-            <div class="etat inc" id="e-listes" title="Listes de blocage compilées : nombre de domaines refusés et date de la dernière mise à jour réussie. Orange au-delà de 9 jours (la synchronisation est hebdomadaire)."><span class="eti">Listes de blocage</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot">INCONNU</span></b><small class="det">en attente du premier relevé</small></div>
-            <div class="etat inc" id="e-capteur" title="Capteur DNS d'Actor Intelligence : repère les domaines malveillants ou anormaux (DGA, tunnel, détournement) et les signale. Source : minuterie systemd et fichier d'état du capteur."><span class="eti">Capteur DNS</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot">INCONNU</span></b><small class="det">en attente du premier relevé</small></div>
-            <div class="etat inc" id="e-moteur" title="Moteur DNS AdBlock TV (facultatif) : mesure et filtre, appareil par appareil, les TV et streamers déclarés. Inactif, il ne modifie rien dans Unbound."><span class="eti">Moteur DNS TV</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot">INCONNU</span></b><small class="det">en attente du premier relevé</small></div>
+        <section class="bande" id="bande" aria-label="Statut en direct" data-i18n-attr="aria-label:statut_direct">
+            <div class="etat inc" id="e-resolveur" title="Résolveur DNS de la box (Unbound). S'il est arrêté, plus aucun appareil du réseau ne résout de nom. Source : systemd, via l'API." data-i18n-attr="title:resolveur_dns_box_unbound"><span class="eti" data-i18n="resolveur">Résolveur</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot" data-i18n="inconnu">INCONNU</span></b><small class="det" data-i18n="attente_premier_releve">en attente du premier relevé</small></div>
+            <div class="etat inc" id="e-puits" title="Puits DNS : Unbound répond « domaine inexistant » aux noms des listes de blocage. Actif = le filtrage s'applique à tout le réseau. Source : état de la dernière synchronisation (sinkhole-status.json)." data-i18n-attr="title:puits_dns_unbound_repond"><span class="eti" data-i18n="puits_dns">Puits DNS</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot" data-i18n="inconnu">INCONNU</span></b><small class="det" data-i18n="attente_premier_releve">en attente du premier relevé</small></div>
+            <div class="etat inc" id="e-listes" title="Listes de blocage compilées : nombre de domaines refusés et date de la dernière mise à jour réussie. Orange au-delà de 9 jours (la synchronisation est hebdomadaire)." data-i18n-attr="title:listes_blocage_compilees_nombre"><span class="eti" data-i18n="listes_blocage">Listes de blocage</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot" data-i18n="inconnu">INCONNU</span></b><small class="det" data-i18n="attente_premier_releve">en attente du premier relevé</small></div>
+            <div class="etat inc" id="e-capteur" title="Capteur DNS d'Actor Intelligence : repère les domaines malveillants ou anormaux (DGA, tunnel, détournement) et les signale. Source : minuterie systemd et fichier d'état du capteur." data-i18n-attr="title:capteur_dns_actor_intelligence"><span class="eti" data-i18n="capteur_dns">Capteur DNS</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot" data-i18n="inconnu">INCONNU</span></b><small class="det" data-i18n="attente_premier_releve">en attente du premier relevé</small></div>
+            <div class="etat inc" id="e-moteur" title="Moteur DNS AdBlock TV (facultatif) : mesure et filtre, appareil par appareil, les TV et streamers déclarés. Inactif, il ne modifie rien dans Unbound." data-i18n-attr="title:moteur_dns_adblock_tv"><span class="eti" data-i18n="moteur_dns_tv">Moteur DNS TV</span><b class="val"><i class="pt" aria-hidden="true">?</i><span class="mot" data-i18n="inconnu">INCONNU</span></b><small class="det" data-i18n="attente_premier_releve">en attente du premier relevé</small></div>
         </section>
 
-        <section class="tuiles" id="tuiles" aria-label="Métriques en direct">
-            <div class="tuile" id="t-req" title="Requêtes DNS par minute reçues par la box : moyenne des 5 dernières minutes closes, d'après l'historique minute par minute du flux de compteurs. La variation compare avec les 5 minutes précédentes."><span class="eti">Requêtes / min</span><b class="val" id="v-req">—</b><span class="var" id="d-req"></span><svg class="spark" id="s-req" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg><small class="sous" id="n-req">moyenne sur 5 min</small></div>
-            <div class="tuile" id="t-blq" title="Requêtes refusées par le puits DNS, par minute : moyenne des 5 dernières minutes closes. La variation compare avec les 5 minutes précédentes."><span class="eti">Bloquées / min</span><b class="val rouge" id="v-blq">—</b><span class="var" id="d-blq"></span><svg class="spark" id="s-blq" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg><small class="sous" id="n-blq">moyenne sur 5 min</small></div>
-            <div class="tuile" id="t-taux" title="Part des requêtes bloquées sur les 5 dernières minutes closes (bloquées ÷ requêtes). La variation est en points de pourcentage par rapport aux 5 minutes précédentes."><span class="eti">Taux de blocage</span><b class="val" id="v-taux">—</b><span class="var" id="d-taux"></span><svg class="spark" id="s-taux" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg><small class="sous" id="n-taux">sur 5 min</small></div>
-            <div class="tuile" id="t-cli" title="Appareils qui ont interrogé la box au moins une fois ces 5 dernières minutes. La variation compare avec le relevé de la page d'il y a 5 minutes ou plus : elle n'apparaît qu'après ce délai."><span class="eti">Clients actifs</span><b class="val" id="v-cli">—</b><span class="var" id="d-cli"></span><svg class="spark" id="s-cli" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg><small class="sous" id="n-cli">dans les 5 dernières minutes</small></div>
-            <div class="tuile" id="t-dom" title="Nombre de domaines que le puits DNS refuse, d'après la dernière synchronisation des listes."><span class="eti">Domaines en liste</span><b class="val" id="v-dom">—</b><span class="var" id="d-dom"></span><small class="sous" id="n-dom">dernière synchronisation</small></div>
-            <div class="tuile" id="t-jour" title="Blocages DNS comptés depuis minuit UTC (même chiffre que « Bloqués aujourd'hui » de la partie Avancé). Rafraîchi toutes les 30 secondes."><span class="eti">Bloqués aujourd'hui</span><b class="val rouge" id="v-jour">—</b><span class="var" id="d-jour"></span><small class="sous" id="n-jour">depuis minuit UTC</small></div>
+        <section class="tuiles" id="tuiles" aria-label="Métriques en direct" data-i18n-attr="aria-label:metriques_direct">
+            <div class="tuile" id="t-req" title="Requêtes DNS par minute reçues par la box : moyenne des 5 dernières minutes closes, d'après l'historique minute par minute du flux de compteurs. La variation compare avec les 5 minutes précédentes." data-i18n-attr="title:requetes_dns_minute_recues"><span class="eti" data-i18n="requetes_min">Requêtes / min</span><b class="val" id="v-req">—</b><span class="var" id="d-req"></span><svg class="spark" id="s-req" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg><small class="sous" id="n-req" data-i18n="moyenne_5_min">moyenne sur 5 min</small></div>
+            <div class="tuile" id="t-blq" title="Requêtes refusées par le puits DNS, par minute : moyenne des 5 dernières minutes closes. La variation compare avec les 5 minutes précédentes." data-i18n-attr="title:requetes_refusees_puits_dns"><span class="eti" data-i18n="bloquees_min">Bloquées / min</span><b class="val rouge" id="v-blq">—</b><span class="var" id="d-blq"></span><svg class="spark" id="s-blq" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg><small class="sous" id="n-blq" data-i18n="moyenne_5_min">moyenne sur 5 min</small></div>
+            <div class="tuile" id="t-taux" title="Part des requêtes bloquées sur les 5 dernières minutes closes (bloquées ÷ requêtes). La variation est en points de pourcentage par rapport aux 5 minutes précédentes." data-i18n-attr="title:part_requetes_bloquees_5"><span class="eti" data-i18n="taux_blocage">Taux de blocage</span><b class="val" id="v-taux">—</b><span class="var" id="d-taux"></span><svg class="spark" id="s-taux" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg><small class="sous" id="n-taux" data-i18n="5_min">sur 5 min</small></div>
+            <div class="tuile" id="t-cli" title="Appareils qui ont interrogé la box au moins une fois ces 5 dernières minutes. La variation compare avec le relevé de la page d'il y a 5 minutes ou plus : elle n'apparaît qu'après ce délai." data-i18n-attr="title:appareils_ont_interroge_box"><span class="eti" data-i18n="clients_actifs">Clients actifs</span><b class="val" id="v-cli">—</b><span class="var" id="d-cli"></span><svg class="spark" id="s-cli" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"></svg><small class="sous" id="n-cli" data-i18n="dans_5_dernieres_minutes">dans les 5 dernières minutes</small></div>
+            <div class="tuile" id="t-dom" title="Nombre de domaines que le puits DNS refuse, d'après la dernière synchronisation des listes." data-i18n-attr="title:nombre_domaines_puits_dns"><span class="eti" data-i18n="domaines_liste">Domaines en liste</span><b class="val" id="v-dom">—</b><span class="var" id="d-dom"></span><small class="sous" id="n-dom" data-i18n="derniere_synchronisation">dernière synchronisation</small></div>
+            <div class="tuile" id="t-jour" title="Blocages DNS comptés depuis minuit UTC (même chiffre que « Bloqués aujourd'hui » de la partie Avancé). Rafraîchi toutes les 30 secondes." data-i18n-attr="title:blocages_dns_comptes_depuis"><span class="eti" data-i18n="bloques_aujourd_hui">Bloqués aujourd'hui</span><b class="val rouge" id="v-jour">—</b><span class="var" id="d-jour"></span><small class="sous" id="n-jour" data-i18n="depuis_minuit_utc">depuis minuit UTC</small></div>
         </section>
 
         <div class="grille simple" id="simple">
             <section class="pan" aria-labelledby="h-courbe">
-                <div class="pan-tete"><h3 id="h-courbe">Requêtes DNS, 30 dernières minutes</h3><span class="mention">une valeur par minute close</span></div>
+                <div class="pan-tete"><h3 id="h-courbe" data-i18n="requetes_dns_30_dernieres">Requêtes DNS, 30 dernières minutes</h3><span class="mention" data-i18n="valeur_minute_close">une valeur par minute close</span></div>
                 <div id="courbe" class="courbe"></div>
-                <div class="legende"><span style="color:var(--cyan)"><i style="background:var(--cyan)"></i>requêtes</span><span style="color:var(--rouge)"><i style="background:var(--rouge)"></i>bloquées</span></div>
+                <div class="legende"><span style="color:var(--cyan)"><i style="background:var(--cyan)"></i><span data-i18n="requetes">requêtes</span></span><span style="color:var(--rouge)"><i style="background:var(--rouge)"></i><span data-i18n="bloquees">bloquées</span></span></div>
             </section>
             <section class="pan" aria-labelledby="h-top">
-                <div class="pan-tete"><h3 id="h-top">Domaines les plus bloqués</h3><span class="mention" id="m-top">dernière heure</span></div>
+                <div class="pan-tete"><h3 id="h-top" data-i18n="domaines_plus_bloques">Domaines les plus bloqués</h3><span class="mention" id="m-top" data-i18n="derniere_heure">dernière heure</span></div>
                 <div id="top-barres" class="barres"></div>
             </section>
             <section class="pan" aria-labelledby="h-app">
-                <div class="pan-tete"><h3 id="h-app">Mes appareils</h3><span class="mention">protection par appareil</span></div>
+                <div class="pan-tete"><h3 id="h-app" data-i18n="mes_appareils">Mes appareils</h3><span class="mention" data-i18n="protection_appareil">protection par appareil</span></div>
                 <div class="sp-etat" role="status"><span class="sp-pastille" id="sp-pastille"></span>
-                    <div><div id="sp-titre"><b>Chargement…</b></div><small id="sp-sous" style="color:var(--text-dim);"></small></div></div>
+                    <div><div id="sp-titre"><b data-i18n="chargement">Chargement…</b></div><small id="sp-sous" style="color:var(--text-dim);"></small></div></div>
                 <div id="sp-appareils" style="display:flex;flex-direction:column;gap:.6rem;margin-top:8px;"></div>
             </section>
             <section class="pan" aria-labelledby="sp-h-pub">
-                <div class="pan-tete"><h3 id="sp-h-pub">Une pub passe encore ?</h3><span class="mention">dernière heure</span></div>
-                <p style="color:var(--text-dim);font-size:.8rem;margin:0 0 6px;">Adresses interrogées par vos appareils dans la dernière heure qui ressemblent à de la publicité sans être bloquées.</p>
+                <div class="pan-tete"><h3 id="sp-h-pub" data-i18n="pub_passe_encore">Une pub passe encore ?</h3><span class="mention" data-i18n="derniere_heure">dernière heure</span></div>
+                <p style="color:var(--text-dim);font-size:.8rem;margin:0 0 6px;" data-i18n="adresses_interrogees_vos_appareils">Adresses interrogées par vos appareils dans la dernière heure qui ressemblent à de la publicité sans être bloquées.</p>
                 <div id="sp-sigs"></div>
-                <p id="sp-vide" class="vide" hidden>Rien de suspect pour l'instant. Si la pub est insérée dans la vidéo elle-même, le filtrage par noms ne peut pas l'enlever.</p>
+                <p id="sp-vide" class="vide" hidden data-i18n="rien_suspect_instant_si">Rien de suspect pour l'instant. Si la pub est insérée dans la vidéo elle-même, le filtrage par noms ne peut pas l'enlever.</p>
             </section>
             <div id="sp-toast" role="status" hidden></div>
         </div>
 
-        <details id="avance"><summary>Avancé</summary>
+        <details id="avance"><summary data-i18n="avance">Avancé</summary>
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-icon">📋</div>
                 <div class="stat-value" id="blocklist-count">-</div>
-                <div class="stat-label">Domaines bloqués</div>
+                <div class="stat-label" data-i18n="domaines_bloques">Domaines bloqués</div>
             </div>
             <div class="stat-card">
                 <div class="stat-icon">📱</div>
                 <div class="stat-value" id="devices-count">-</div>
-                <div class="stat-label">Appareils vus (DNS, aujourd'hui)</div>
+                <div class="stat-label" data-i18n="appareils_vus_dns_aujourd">Appareils vus (DNS, aujourd'hui)</div>
             </div>
             <div class="stat-card">
                 <div class="stat-icon">🚫</div>
                 <div class="stat-value danger" id="blocked-24h">-</div>
-                <div class="stat-label">Bloqués aujourd'hui (DNS)</div>
+                <div class="stat-label" data-i18n="bloques_aujourd_hui_dns">Bloqués aujourd'hui (DNS)</div>
             </div>
             <div class="stat-card">
                 <div class="stat-icon">⏳</div>
                 <div class="stat-value" id="pending-count">-</div>
-                <div class="stat-label">Blocages différés</div>
+                <div class="stat-label" data-i18n="blocages_differes">Blocages différés</div>
             </div>
         </div>
         <p id="stats-note" style="color:var(--text-muted);font-size:.78rem;margin:.4rem 0 1rem;"></p>
 
         <div class="tabs">
-            <button class="tab active" data-tab="overview">Vue d’ensemble</button>
-            <button class="tab" data-tab="devices">Appareils</button>
-            <button class="tab" data-tab="blocklist">Liste de blocage</button>
-            <button class="tab" data-tab="delayed">Différés</button>
+            <button class="tab active" data-tab="overview" data-i18n="vue_densemble">Vue d’ensemble</button>
+            <button class="tab" data-tab="devices" data-i18n="appareils">Appareils</button>
+            <button class="tab" data-tab="blocklist" data-i18n="liste_blocage">Liste de blocage</button>
+            <button class="tab" data-tab="delayed" data-i18n="differes">Différés</button>
             <button class="tab" data-tab="adblocktv">DNS AdBlock TV</button>
-            <button class="tab" data-tab="filtrages">Filtrages automatiques</button>
+            <button class="tab" data-tab="filtrages" data-i18n="filtrages_automatiques">Filtrages automatiques</button>
         </div>
 
         <!-- Overview Tab -->
         <div id="overview" class="tab-content active">
             <div class="card">
                 <div class="card-header">
-                    <h2>📊 Domaines les plus bloqués</h2>
-                    <button class="btn btn-sm" onclick="fetchTopDomains()">Actualiser</button>
+                    <h2 data-i18n="domaines_plus_bloques_2">📊 Domaines les plus bloqués</h2>
+                    <button class="btn btn-sm" onclick="fetchTopDomains()" data-i18n="actualiser">Actualiser</button>
                 </div>
-                <div class="puces" id="filtre-familles" aria-label="Filtrer par famille de blocage"></div>
+                <div class="puces" id="filtre-familles" aria-label="Filtrer par famille de blocage" data-i18n-attr="aria-label:filtrer_famille_blocage"></div>
                 <div class="defile"><table>
                     <thead>
                         <tr>
-                            <th>Domaine</th>
-                            <th>Famille</th>
-                            <th>Requêtes</th>
-                            <th>Dernière</th>
-                            <th>Actions</th>
+                            <th data-i18n="domaine">Domaine</th>
+                            <th data-i18n="famille">Famille</th>
+                            <th data-i18n="requetes_2">Requêtes</th>
+                            <th data-i18n="derniere">Dernière</th>
+                            <th data-i18n="actions">Actions</th>
                         </tr>
                     </thead>
                     <tbody id="top-domains-table">
-                        <tr><td colspan="5" class="loading">Chargement…</td></tr>
+                        <tr><td colspan="5" class="loading" data-i18n="chargement">Chargement…</td></tr>
                     </tbody>
                 </table></div>
             </div>
 
             <div class="card">
                 <div class="card-header">
-                    <h2>🔍 Vérifier un domaine</h2>
+                    <h2 data-i18n="verifier_domaine">🔍 Vérifier un domaine</h2>
                 </div>
                 <div class="input-row">
-                    <input type="text" id="check-domain-input" placeholder="Domaine à vérifier (ex. doubleclick.net)">
-                    <button class="btn btn-primary" onclick="checkDomain()">Vérifier</button>
+                    <input type="text" id="check-domain-input" placeholder="Domaine à vérifier (ex. doubleclick.net)" data-i18n-attr="placeholder:domaine_verifier_ex_doubleclick">
+                    <button class="btn btn-primary" onclick="checkDomain()" data-i18n="verifier">Vérifier</button>
                 </div>
                 <div id="check-result"></div>
             </div>
@@ -292,11 +292,11 @@
         <div id="devices" class="tab-content">
             <div class="card">
                 <div class="card-header">
-                    <h2>📱 Statistiques par appareil</h2>
-                    <button class="btn btn-sm" onclick="fetchDevices()">Actualiser</button>
+                    <h2 data-i18n="statistiques_appareil">📱 Statistiques par appareil</h2>
+                    <button class="btn btn-sm" onclick="fetchDevices()" data-i18n="actualiser">Actualiser</button>
                 </div>
                 <div class="device-grid" id="device-grid">
-                    <div class="loading">Chargement…</div>
+                    <div class="loading" data-i18n="chargement">Chargement…</div>
                 </div>
             </div>
         </div>
@@ -305,27 +305,27 @@
         <div id="blocklist" class="tab-content">
             <div class="card">
                 <div class="card-header">
-                    <h2>➕ Ajouter à la liste de blocage</h2>
+                    <h2 data-i18n="ajouter_liste_blocage">➕ Ajouter à la liste de blocage</h2>
                 </div>
                 <div class="input-row">
-                    <input type="text" id="block-domain-input" placeholder="Domaine à bloquer">
+                    <input type="text" id="block-domain-input" placeholder="Domaine à bloquer" data-i18n-attr="placeholder:domaine_bloquer">
                     <select id="block-category">
-                        <option value="advertising">Publicité</option>
-                        <option value="tracking">Pistage</option>
-                        <option value="analytics">Mesure d’audience</option>
-                        <option value="telemetry">Télémétrie</option>
-                        <option value="social">Réseaux sociaux</option>
-                        <option value="malware">Logiciels malveillants</option>
+                        <option value="advertising" data-i18n="publicite">Publicité</option>
+                        <option value="tracking" data-i18n="pistage">Pistage</option>
+                        <option value="analytics" data-i18n="mesure_daudience">Mesure d’audience</option>
+                        <option value="telemetry" data-i18n="telemetrie">Télémétrie</option>
+                        <option value="social" data-i18n="reseaux_sociaux">Réseaux sociaux</option>
+                        <option value="malware" data-i18n="logiciels_malveillants">Logiciels malveillants</option>
                     </select>
-                    <button class="btn btn-danger" onclick="blockDomain()">Bloquer maintenant</button>
-                    <button class="btn" onclick="delayBlock()">Différer de 24 h</button>
+                    <button class="btn btn-danger" onclick="blockDomain()" data-i18n="bloquer_maintenant">Bloquer maintenant</button>
+                    <button class="btn" onclick="delayBlock()" data-i18n="differer_24_h">Différer de 24 h</button>
                 </div>
             </div>
 
             <div class="card">
                 <div class="card-header">
-                    <h2>📋 Sources de listes</h2>
-                    <button class="btn btn-primary" onclick="updateBlocklists()">Tout mettre à jour</button>
+                    <h2 data-i18n="sources_listes">📋 Sources de listes</h2>
+                    <button class="btn btn-primary" onclick="updateBlocklists()" data-i18n="tout_mettre_jour">Tout mettre à jour</button>
                 </div>
                 <div class="stats-grid" id="sources-grid">
                     <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-value">-</div><div class="stat-label">StevenBlack</div></div>
@@ -340,11 +340,11 @@
         <div id="delayed" class="tab-content">
             <div class="card">
                 <div class="card-header">
-                    <h2>⏳ Blocages différés en attente</h2>
-                    <button class="btn btn-primary" onclick="processDelayed()">Traiter les échéances</button>
+                    <h2 data-i18n="blocages_differes_attente">⏳ Blocages différés en attente</h2>
+                    <button class="btn btn-primary" onclick="processDelayed()" data-i18n="traiter_echeances">Traiter les échéances</button>
                 </div>
                 <div id="delayed-list">
-                    <div class="loading">Chargement…</div>
+                    <div class="loading" data-i18n="chargement">Chargement…</div>
                 </div>
             </div>
         </div>
@@ -352,121 +352,121 @@
         <!-- Auto-learning (#740 volet 5) -->
         <div class="card" style="margin-top:1rem;">
             <div class="card-header">
-                <h2>🧠 Auto-apprentissage</h2>
-                <button class="btn btn-primary" onclick="learnRun()">▶ Lancer un cycle</button>
+                <h2 data-i18n="auto_apprentissage">🧠 Auto-apprentissage</h2>
+                <button class="btn btn-primary" onclick="learnRun()" data-i18n="lancer_cycle">▶ Lancer un cycle</button>
             </div>
-            <div id="learn-status">Chargement…</div>
-            <div class="card-header" style="margin-top:1rem;"><h2 style="font-size:1rem;">🎚️ Seuils (filters.json)</h2></div>
+            <div id="learn-status" data-i18n="chargement">Chargement…</div>
+            <div class="card-header" style="margin-top:1rem;"><h2 style="font-size:1rem;" data-i18n="seuils_filters_json">🎚️ Seuils (filters.json)</h2></div>
             <div id="learn-thresholds"></div>
-            <div class="card-header" style="margin-top:1rem;"><h2 style="font-size:1rem;">📃 Trackers appris</h2></div>
-            <div id="learn-trackers"><div class="loading">Chargement…</div></div>
+            <div class="card-header" style="margin-top:1rem;"><h2 style="font-size:1rem;" data-i18n="trackers_appris">📃 Trackers appris</h2></div>
+            <div id="learn-trackers"><div class="loading" data-i18n="chargement">Chargement…</div></div>
         </div>
 
         <!-- DNS AdBlock TV (POC #1943) : mesurer ce que le filtrage DNS bloque pour des appareils choisis -->
         <div id="adblocktv" class="tab-content">
             <div class="card">
-                <div class="card-header"><h2>📺 DNS AdBlock TV <small style="font-weight:400;color:var(--text-dim);">— POC de mesure</small></h2></div>
-                <p style="color:var(--text-dim);font-size:.85rem;margin:.2rem 0 .8rem;">Mesure la <b>réduction des domaines publicitaires/tracking résolus par DNS</b>
-                pour les appareils déclarés. Ce n'est pas une suppression de publicités : une pub intégrée au flux vidéo n'est pas visible du DNS.</p>
+                <div class="card-header"><h2>📺 DNS AdBlock TV <small style="font-weight:400;color:var(--text-dim);" data-i18n="poc_mesure">— POC de mesure</small></h2></div>
+                <p style="color:var(--text-dim);font-size:.85rem;margin:.2rem 0 .8rem;"><span data-i18n="mesure">Mesure la</span> <b data-i18n="reduction_domaines_publicitaires_trackin">réduction des domaines publicitaires/tracking résolus par DNS</b>
+                <span data-i18n="appareils_declares_n_pas">pour les appareils déclarés. Ce n'est pas une suppression de publicités : une pub intégrée au flux vidéo n'est pas visible du DNS.</span></p>
                 <div style="display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;">
-                    <span id="tv-actif" title="SBX TV Privacy ne se désactive pas : régler un appareil (mode, déblocage) à la place"><b>Toujours actif</b></span>
+                    <span id="tv-actif" title="SBX TV Privacy ne se désactive pas : régler un appareil (mode, déblocage) à la place" data-i18n-attr="title:sbx_tv_privacy_ne"><b data-i18n="toujours_actif">Toujours actif</b></span>
                     <span id="tv-etat" style="color:var(--text-dim);font-size:.85rem;"></span>
                 </div>
-                <div style="margin-top:.8rem;"><b>Mode</b> (tous les appareils déclarés) :
-                    <label style="margin-left:.6rem;"><input type="radio" name="tv-mode" value="observe" onchange="tvMode(this.value)"> OBSERVE (aucun blocage)</label>
+                <div style="margin-top:.8rem;"><b>Mode</b> <span data-i18n="tous_appareils_declares">(tous les appareils déclarés) :</span>
+                    <label style="margin-left:.6rem;"><input type="radio" name="tv-mode" value="observe" onchange="tvMode(this.value)"> <span data-i18n="observe_aucun_blocage">OBSERVE (aucun blocage)</span></label>
                     <label style="margin-left:.6rem;"><input type="radio" name="tv-mode" value="block" onchange="tvMode(this.value)"> BLOCK</label>
                 </div>
             </div>
             <!-- DNS de la box (#1938) : quelle adresse donner aux appareils, et Unbound l'écoute-t-il ? Lecture seule ; rendu par textContent -->
             <div class="card" style="margin-top:1rem;" id="dnsbox-carte">
-                <div class="card-header"><h2>🌐 DNS de la box <small style="font-weight:400;color:var(--text-dim);">— ce que la box offre aux appareils du LAN <span id="dnsbox-interface"></span></small></h2></div>
-                <table><thead><tr><th>Adresse</th><th>Type</th><th>Unbound écoute</th><th>Usage</th></tr></thead><tbody id="dnsbox-adresses"></tbody></table>
+                <div class="card-header"><h2><span data-i18n="dns_box">🌐 DNS de la box</span> <small style="font-weight:400;color:var(--text-dim);"><span data-i18n="box_offre_appareils_lan">— ce que la box offre aux appareils du LAN</span> <span id="dnsbox-interface"></span></small></h2></div>
+                <table><thead><tr><th data-i18n="adresse">Adresse</th><th>Type</th><th data-i18n="unbound_ecoute">Unbound écoute</th><th data-i18n="usage">Usage</th></tr></thead><tbody id="dnsbox-adresses"></tbody></table>
                 <div id="dnsbox-alertes" style="margin-top:.5rem;"></div>
-                <p style="color:var(--text-dim);font-size:.8rem;margin:.5rem 0 0;">Cette fiche montre ce que la box propose. Ce que la Freebox annonce réellement, et son contrôle : <a href="/freebox/" style="color:var(--cyan)">page Freebox, onglet « DNS du réseau »</a>.</p>
+                <p style="color:var(--text-dim);font-size:.8rem;margin:.5rem 0 0;"><span data-i18n="cette_fiche_montre_box">Cette fiche montre ce que la box propose. Ce que la Freebox annonce réellement, et son contrôle :</span> <a href="/freebox/" style="color:var(--cyan)" data-i18n="page_freebox_onglet_dns">page Freebox, onglet « DNS du réseau »</a>.</p>
             </div>
             <div class="card" style="margin-top:1rem;">
-                <div class="card-header"><h2>📊 Statistiques (7 jours)</h2></div>
+                <div class="card-header"><h2 data-i18n="statistiques_7_jours">📊 Statistiques (7 jours)</h2></div>
                 <div class="stats-grid" id="tv-stats"></div>
             </div>
             <div class="card" style="margin-top:1rem;">
-                <div class="card-header"><h2>🚫 Top domaines bloqués</h2></div>
-                <table><thead><tr><th>Domaine</th><th>Catégorie</th><th>Requêtes</th></tr></thead><tbody id="tv-top"></tbody></table>
+                <div class="card-header"><h2 data-i18n="top_domaines_bloques">🚫 Top domaines bloqués</h2></div>
+                <table><thead><tr><th data-i18n="domaine">Domaine</th><th data-i18n="categorie">Catégorie</th><th data-i18n="requetes_2">Requêtes</th></tr></thead><tbody id="tv-top"></tbody></table>
             </div>
             <div class="card" style="margin-top:1rem;">
-                <div class="card-header"><h2>📡 Appareils</h2></div>
-                <table><thead><tr><th>Nom</th><th>Adresse</th><th>Mode</th><th title="Expérimental (#3226) : chaque nouveau serveur vidéo Netflix est refusé, autorisé 3 h si la TV insiste (épisode) ; les serveurs abandonnés (publicité) restent refusés. Appareils en mode auto seulement.">Tri Netflix</th><th></th></tr></thead><tbody id="tv-clients"></tbody></table>
+                <div class="card-header"><h2 data-i18n="appareils_2">📡 Appareils</h2></div>
+                <table><thead><tr><th data-i18n="nom">Nom</th><th data-i18n="adresse">Adresse</th><th>Mode</th><th title="Expérimental (#3226) : chaque nouveau serveur vidéo Netflix est refusé, autorisé 3 h si la TV insiste (épisode) ; les serveurs abandonnés (publicité) restent refusés. Appareils en mode auto seulement." data-i18n-attr="title:experimental_3226_chaque_nouveau" data-i18n="tri_netflix">Tri Netflix</th><th></th></tr></thead><tbody id="tv-clients"></tbody></table>
                 <div style="margin-top:.6rem;display:flex;gap:.5rem;flex-wrap:wrap;">
-                    <input type="text" id="tv-new-ip" placeholder="Adresse IP (ex. 192.168.1.50)">
-                    <input type="text" id="tv-new-nom" placeholder="Nom (ex. Freebox TV salon)">
-                    <button class="btn" onclick="tvAddClient()">Ajouter l'appareil</button>
+                    <input type="text" id="tv-new-ip" placeholder="Adresse IP (ex. 192.168.1.50)" data-i18n-attr="placeholder:adresse_ip_ex_192">
+                    <input type="text" id="tv-new-nom" placeholder="Nom (ex. Freebox TV salon)" data-i18n-attr="placeholder:nom_ex_freebox_tv">
+                    <button class="btn" onclick="tvAddClient()" data-i18n="ajouter_appareil">Ajouter l'appareil</button>
                 </div>
             </div>
             <!-- Mode automatique (#1954) : apprentissage, essai, confirmation, retour arrière — tout texte venu de l'API passe par textContent -->
             <div class="card" style="margin-top:1rem;" id="auto-carte">
-                <div class="card-header"><h2>🤖 Mode automatique <small style="font-weight:400;color:var(--text-dim);">— apprentissage, essai, confirmation, retour arrière</small></h2></div>
-                <p style="color:var(--text-dim);font-size:.85rem;margin:.2rem 0 .8rem;">Pour un appareil en mode <b>auto</b> (liste « Appareils » ci-dessus), la box propose des domaines
-                publicitaires appris pendant les coupures. <b>Rien n'est bloqué sans vous</b> : « Essayer » bloque pendant <span id="auto-essai-h">24</span> h, puis il faut « Confirmer » ;
-                sans confirmation, la règle est retirée toute seule. Les seuils de détection sont des valeurs de départ, mesurées sur un seul appareil.</p>
-                <label><input type="checkbox" id="auto-essai-auto" onchange="autoEssai(this.checked)"> Essai automatique : les candidats passent seuls à l'essai (la confirmation reste la vôtre)</label>
+                <div class="card-header"><h2><span data-i18n="mode_automatique">🤖 Mode automatique</span> <small style="font-weight:400;color:var(--text-dim);" data-i18n="apprentissage_essai_confirmation_retour">— apprentissage, essai, confirmation, retour arrière</small></h2></div>
+                <p style="color:var(--text-dim);font-size:.85rem;margin:.2rem 0 .8rem;"><span data-i18n="appareil_mode">Pour un appareil en mode</span> <b data-i18n="auto">auto</b> <span data-i18n="liste_appareils_ci_dessus">(liste « Appareils » ci-dessus), la box propose des domaines
+                publicitaires appris pendant les coupures.</span> <b data-i18n="rien_n_bloque_sans">Rien n'est bloqué sans vous</b> <span data-i18n="essayer_bloque_pendant">: « Essayer » bloque pendant</span> <span id="auto-essai-h">24</span> <span data-i18n="h_puis_il_faut">h, puis il faut « Confirmer » ;
+                sans confirmation, la règle est retirée toute seule. Les seuils de détection sont des valeurs de départ, mesurées sur un seul appareil.</span></p>
+                <label><input type="checkbox" id="auto-essai-auto" onchange="autoEssai(this.checked)"> <span data-i18n="essai_automatique_candidats_passent">Essai automatique : les candidats passent seuls à l'essai (la confirmation reste la vôtre)</span></label>
 
                 <!-- Ajout automatique des TV et streamers, puits complet, profil agrégé (#1959) : tout texte venu de l'API passe par textContent -->
                 <div id="det-bloc" style="margin:.8rem 0;padding:.6rem .8rem;border:1px solid var(--border,#8884);border-radius:6px;">
-                    <h3 style="margin:0 0 .4rem;">Ajout automatique des TV et streamers</h3>
+                    <h3 style="margin:0 0 .4rem;" data-i18n="ajout_automatique_tv_streamers">Ajout automatique des TV et streamers</h3>
                     <div style="display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap;">
-                        <label><input type="checkbox" id="det-ajout" onchange="detAjout(this.checked)"> <b>Ajouter automatiquement</b> les appareils détectés</label>
-                        <label>Mode par défaut :
-                            <select id="det-mode" onchange="detMode(this.value)"><option value="auto">auto (profil de base)</option><option value="off">off (listé seulement)</option></select></label>
+                        <label><input type="checkbox" id="det-ajout" onchange="detAjout(this.checked)"> <b data-i18n="ajouter_automatiquement">Ajouter automatiquement</b> <span data-i18n="appareils_detectes">les appareils détectés</span></label>
+                        <label><span data-i18n="mode_defaut">Mode par défaut :</span>
+                            <select id="det-mode" onchange="detMode(this.value)"><option value="auto" data-i18n="auto_profil_base">auto (profil de base)</option><option value="off" data-i18n="off_liste_seulement">off (listé seulement)</option></select></label>
                         <span id="det-plafond" style="color:var(--text-dim);font-size:.85rem;"></span>
                     </div>
-                    <p id="det-aide" style="color:var(--text-dim);font-size:.8rem;margin:.4rem 0;">Un appareil est reconnu à son comportement DNS (insertion publicitaire + services de contenu), regroupé par adresse MAC. Un appareil en observe ou en block
+                    <p id="det-aide" style="color:var(--text-dim);font-size:.8rem;margin:.4rem 0;" data-i18n="appareil_reconnu_son_comportement">Un appareil est reconnu à son comportement DNS (insertion publicitaire + services de contenu), regroupé par adresse MAC. Un appareil en observe ou en block
                     sort du puits de production ; en auto il le garde (case « puits complet » par appareil). Le DNS ne distingue pas une TV d'un téléphone qui regarde le même replay : « Retirer et ne plus ajouter » suffit.</p>
                     <div id="det-etat" style="color:#d64545;font-size:.85rem;"></div>
-                    <table><thead><tr><th>Appareil</th><th>Adresses</th><th>MAC</th><th>Origine</th><th>Puits complet</th><th></th></tr></thead><tbody id="det-appareils"></tbody></table>
-                    <h4 style="margin:.8rem 0 .3rem;">Profil agrégé <small style="font-weight:400;color:var(--text-dim);">— confirmé par l'administrateur sur plusieurs appareils</small></h4>
-                    <table><thead><tr><th>Domaine</th><th>Appareils</th><th>Origine</th></tr></thead><tbody id="det-profil"></tbody></table>
+                    <table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="adresses">Adresses</th><th>MAC</th><th data-i18n="origine">Origine</th><th data-i18n="puits_complet">Puits complet</th><th></th></tr></thead><tbody id="det-appareils"></tbody></table>
+                    <h4 style="margin:.8rem 0 .3rem;"><span data-i18n="profil_agrege">Profil agrégé</span> <small style="font-weight:400;color:var(--text-dim);" data-i18n="confirme_administrateur_plusieurs_appare">— confirmé par l'administrateur sur plusieurs appareils</small></h4>
+                    <table><thead><tr><th data-i18n="domaine">Domaine</th><th data-i18n="appareils">Appareils</th><th data-i18n="origine">Origine</th></tr></thead><tbody id="det-profil"></tbody></table>
                 </div>
                 <div id="auto-appareils" style="margin:.7rem 0;"></div>
-                <h3 style="margin:.8rem 0 .3rem;">À valider</h3>
-                <table><thead><tr><th>Appareil</th><th>Domaine</th><th>Score</th><th>Risque</th><th>Pourquoi</th><th></th></tr></thead><tbody id="auto-candidats"></tbody></table>
-                <h3 style="margin:.8rem 0 .3rem;">À l'essai</h3>
-                <table><thead><tr><th>Appareil</th><th>Domaine</th><th>Reste</th><th></th></tr></thead><tbody id="auto-essai"></tbody></table>
-                <h3 style="margin:.8rem 0 .3rem;">Confirmées</h3>
-                <table><thead><tr><th>Appareil</th><th>Domaine</th><th></th></tr></thead><tbody id="auto-confirmees"></tbody></table>
-                <h3 style="margin:.8rem 0 .3rem;">Journal</h3>
-                <div style="max-height:14rem;overflow:auto;"><table><thead><tr><th>Heure</th><th>Appareil</th><th>Domaine</th><th>Changement</th><th>Origine</th><th>Motif</th></tr></thead><tbody id="auto-journal"></tbody></table></div>
-                <details style="margin-top:.6rem;"><summary>Rejetées et retirées</summary>
-                    <table><thead><tr><th>Appareil</th><th>Domaine</th><th>État</th><th>Motif</th><th></th></tr></thead><tbody id="auto-ecartees"></tbody></table></details>
+                <h3 style="margin:.8rem 0 .3rem;" data-i18n="valider">À valider</h3>
+                <table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="score">Score</th><th data-i18n="risque">Risque</th><th data-i18n="pourquoi">Pourquoi</th><th></th></tr></thead><tbody id="auto-candidats"></tbody></table>
+                <h3 style="margin:.8rem 0 .3rem;" data-i18n="essai">À l'essai</h3>
+                <table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="reste">Reste</th><th></th></tr></thead><tbody id="auto-essai"></tbody></table>
+                <h3 style="margin:.8rem 0 .3rem;" data-i18n="confirmees">Confirmées</h3>
+                <table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th></th></tr></thead><tbody id="auto-confirmees"></tbody></table>
+                <h3 style="margin:.8rem 0 .3rem;" data-i18n="journal">Journal</h3>
+                <div style="max-height:14rem;overflow:auto;"><table><thead><tr><th data-i18n="heure">Heure</th><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="changement">Changement</th><th data-i18n="origine">Origine</th><th data-i18n="motif">Motif</th></tr></thead><tbody id="auto-journal"></tbody></table></div>
+                <details style="margin-top:.6rem;"><summary data-i18n="rejetees_retirees">Rejetées et retirées</summary>
+                    <table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="etat">État</th><th data-i18n="motif">Motif</th><th></th></tr></thead><tbody id="auto-ecartees"></tbody></table></details>
             </div>
             <div class="card" style="margin-top:1rem;">
-                <div class="card-header"><h2>➕ Ajouter un domaine</h2></div>
-                <div style="display:flex;gap:.5rem;flex-wrap:wrap;"><input type="text" id="tv-new-domaine" placeholder="domaine.example"><button class="btn" onclick="tvAddDomaine()">Ajouter</button></div>
+                <div class="card-header"><h2 data-i18n="ajouter_domaine">➕ Ajouter un domaine</h2></div>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;"><input type="text" id="tv-new-domaine" placeholder="domaine.example"><button class="btn" onclick="tvAddDomaine()" data-i18n="ajouter">Ajouter</button></div>
                 <div id="tv-custom" style="margin-top:.5rem;font-family:monospace;font-size:.8rem;color:var(--text-dim);"></div>
             </div>
 
             <div class="card" style="margin-top:1rem;">
-                <div class="card-header"><h2>👁️ Visualisation des flux DNS <small style="font-weight:400;color:var(--text-dim);">— équivalent DPI, au niveau des noms</small></h2></div>
-                <p style="color:var(--text-dim);font-size:.82rem;margin:.1rem 0 .6rem;">Le DNS montre <b>quels noms</b> chaque appareil demande, pas les volumes ni le contenu. Un appareil
-                qui n'interroge pas cette box n'apparaît pas.</p>
+                <div class="card-header"><h2><span data-i18n="visualisation_flux_dns">👁️ Visualisation des flux DNS</span> <small style="font-weight:400;color:var(--text-dim);" data-i18n="equivalent_dpi_niveau_noms">— équivalent DPI, au niveau des noms</small></h2></div>
+                <p style="color:var(--text-dim);font-size:.82rem;margin:.1rem 0 .6rem;"><span data-i18n="dns_montre">Le DNS montre</span> <b data-i18n="quels_noms">quels noms</b> <span data-i18n="chaque_appareil_demande_pas">chaque appareil demande, pas les volumes ni le contenu. Un appareil
+                qui n'interroge pas cette box n'apparaît pas.</span></p>
                 <div style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;">
-                    <label>Source : <select id="tv-source" onchange="tvVue()"><option value="">Toutes</option></select></label>
-                    <label>Période : <select id="tv-heures" onchange="tvVue()"><option value="1">1 h</option><option value="6" selected>6 h</option><option value="24">24 h</option></select></label>
-                    <label><input type="checkbox" id="tv-auto" checked> actualisation 3 s</label>
+                    <label><span data-i18n="source">Source :</span> <select id="tv-source" onchange="tvVue()"><option value="" data-i18n="toutes">Toutes</option></select></label>
+                    <label><span data-i18n="periode">Période :</span> <select id="tv-heures" onchange="tvVue()"><option value="1">1 h</option><option value="6" selected>6 h</option><option value="24">24 h</option></select></label>
+                    <label><input type="checkbox" id="tv-auto" checked> <span data-i18n="actualisation_3_s">actualisation 3 s</span></label>
                 </div>
-                <h3 style="font-size:.9rem;margin:.9rem 0 .3rem;">📈 Requêtes et blocages dans le temps</h3>
+                <h3 style="font-size:.9rem;margin:.9rem 0 .3rem;" data-i18n="requetes_blocages_dans_temps">📈 Requêtes et blocages dans le temps</h3>
                 <div id="tv-serie" style="overflow-x:auto;"></div>
-                <h3 style="font-size:.9rem;margin:.9rem 0 .3rem;">📡 Par source (appareil)</h3>
-                <table><thead><tr><th>Source</th><th>Requêtes</th><th>Bloquées</th><th>Taux</th><th>Domaines</th><th>Répartition par type</th></tr></thead><tbody id="tv-sources"></tbody></table>
-                <h3 style="font-size:.9rem;margin:.9rem 0 .3rem;">🏷️ Par service</h3>
-                <table><thead><tr><th>Service</th><th>Type</th><th>Requêtes</th><th>Bloquées</th><th>Domaines</th></tr></thead><tbody id="tv-services"></tbody></table>
-                <h3 style="font-size:.9rem;margin:.9rem 0 .3rem;">⚡ Flux en cours</h3>
-                <div style="max-height:22rem;overflow:auto;"><table><thead><tr><th>Heure</th><th>Source</th><th>Domaine</th><th>Service</th><th>Type</th><th>Catégorie</th><th>Décision</th></tr></thead><tbody id="tv-live"></tbody></table></div>
+                <h3 style="font-size:.9rem;margin:.9rem 0 .3rem;" data-i18n="source_appareil">📡 Par source (appareil)</h3>
+                <table><thead><tr><th>Source</th><th data-i18n="requetes_2">Requêtes</th><th data-i18n="bloquees_2">Bloquées</th><th data-i18n="taux">Taux</th><th data-i18n="domaines">Domaines</th><th data-i18n="repartition_type">Répartition par type</th></tr></thead><tbody id="tv-sources"></tbody></table>
+                <h3 style="font-size:.9rem;margin:.9rem 0 .3rem;" data-i18n="service">🏷️ Par service</h3>
+                <table><thead><tr><th>Service</th><th>Type</th><th data-i18n="requetes_2">Requêtes</th><th data-i18n="bloquees_2">Bloquées</th><th data-i18n="domaines">Domaines</th></tr></thead><tbody id="tv-services"></tbody></table>
+                <h3 style="font-size:.9rem;margin:.9rem 0 .3rem;" data-i18n="flux_cours">⚡ Flux en cours</h3>
+                <div style="max-height:22rem;overflow:auto;"><table><thead><tr><th data-i18n="heure">Heure</th><th>Source</th><th data-i18n="domaine">Domaine</th><th>Service</th><th>Type</th><th data-i18n="categorie">Catégorie</th><th data-i18n="decision">Décision</th></tr></thead><tbody id="tv-live"></tbody></table></div>
             </div>
             <div class="card" style="margin-top:1rem;">
                 <div class="card-header"><h2>🧭 DNS PATH TEST</h2></div>
-                <p style="color:var(--text-dim);font-size:.85rem;">La box reçoit-elle les requêtes de l'appareil ? Obtenez un nom de sonde, interrogez-le depuis l'appareil, puis vérifiez.</p>
+                <p style="color:var(--text-dim);font-size:.85rem;" data-i18n="box_recoit_elle_requetes">La box reçoit-elle les requêtes de l'appareil ? Obtenez un nom de sonde, interrogez-le depuis l'appareil, puis vérifiez.</p>
                 <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-                    <button class="btn" onclick="tvSonde()">Nouvelle sonde</button><code id="tv-sonde-nom"></code>
-                    <button class="btn" onclick="tvVerifier()">La box l'a-t-elle reçue ?</button>
+                    <button class="btn" onclick="tvSonde()" data-i18n="nouvelle_sonde">Nouvelle sonde</button><code id="tv-sonde-nom"></code>
+                    <button class="btn" onclick="tvVerifier()" data-i18n="box_t_elle_recue">La box l'a-t-elle reçue ?</button>
                 </div>
                 <div id="tv-path" style="margin-top:.6rem;"></div>
             </div>
@@ -475,19 +475,24 @@
 
         <!-- Filtrages automatiques (#3774) -->
         <div id="filtrages" class="tab-content">
-            <div class="fa-bandeau" id="fa-bandeau"><b id="fa-titre">Chargement…</b><span id="fa-sous"></span><button class="btn" type="button" id="fa-defaut">Revenir aux réglages par défaut</button></div>
-            <div class="card"><div class="card-header"><h2>Filtrages de la box <small style="font-weight:400;color:var(--text-dim);">— s’appliquent à toutes les TV en mode auto</small></h2></div>
+            <div class="fa-bandeau" id="fa-bandeau"><b id="fa-titre" data-i18n="chargement">Chargement…</b><span id="fa-sous"></span><button class="btn" type="button" id="fa-defaut" data-i18n="revenir_reglages_defaut">Revenir aux réglages par défaut</button></div>
+            <div class="card"><div class="card-header"><h2><span data-i18n="filtrages_box">Filtrages de la box</span> <small style="font-weight:400;color:var(--text-dim);" data-i18n="sappliquent_toutes_tv_mode">— s’appliquent à toutes les TV en mode auto</small></h2></div>
                 <div class="fa-grille" id="fa-grille"></div></div>
-            <div class="card"><div class="card-header"><h2>Par TV <small style="font-weight:400;color:var(--text-dim);">— le tri Netflix se règle ici, TV par TV</small></h2></div>
-                <div style="overflow-x:auto"><table><thead><tr><th>TV</th><th>Adresses</th><th>Mode</th><th>Tri Netflix</th><th></th></tr></thead><tbody id="fa-tv"></tbody></table></div>
-                <p style="font-size:.76rem;color:var(--text-muted);margin:.5rem 0 0;">« Ça ne marche plus » retire les règles à l’essai de cette TV. Aucun réglage n’éteint TV Privacy : il reste toujours actif.</p></div>
+            <div class="card"><div class="card-header"><h2><span data-i18n="tv">Par TV</span> <small style="font-weight:400;color:var(--text-dim);" data-i18n="tri_netflix_se_regle">— le tri Netflix se règle ici, TV par TV</small></h2></div>
+                <div style="overflow-x:auto"><table><thead><tr><th>TV</th><th data-i18n="adresses">Adresses</th><th>Mode</th><th data-i18n="tri_netflix">Tri Netflix</th><th></th></tr></thead><tbody id="fa-tv"></tbody></table></div>
+                <p style="font-size:.76rem;color:var(--text-muted);margin:.5rem 0 0;" data-i18n="ca_ne_marche_plus">« Ça ne marche plus » retire les règles à l’essai de cette TV. Aucun réglage n’éteint TV Privacy : il reste toujours actif.</p></div>
         </div>
     
     </div></div></main>
 
+    <script src="/shared/i18n.js"></script>
     <script src="/shared/sidebar.js"></script>
     <script>
         const API_BASE = '/api/v1/ad-guard';
+        // Traduction (bêta 3, #4345) : le français reste la source ; sans /shared/i18n.js, la page reste en français.
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, (m, x) => Object.prototype.hasOwnProperty.call(v, x) ? String(v[x]) : m) : fr));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+        const I18N_PRET = (async () => { try { await window.sbxI18n?.charger("ad-guard"); } catch (e) { /* repli : français */ } })();
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));      // tout ce qui vient de l'API est échappé avant insertion
@@ -515,7 +520,7 @@
             } catch (e) { return null; }
         }
 
-        function statTexte(v, locale) { return (v === undefined || v === null) ? '—' : (locale ? Number(v).toLocaleString() : String(v)); }
+        function statTexte(v, locale) { return (v === undefined || v === null) ? '—' : (locale ? Number(v).toLocaleString(LOCALE()) : String(v)); }
         async function fetchStats() {
             const data = await api('/stats');
             if (!data) return;
@@ -526,33 +531,33 @@
             document.getElementById('v-jour').textContent = statTexte(data.detections_24h, true);
             document.getElementById('pending-count').textContent = statTexte(data.pending_delayed_blocks);
             const notes = [];
-            if (data.dns_lisible === true) notes.push('Compteurs DNS ' + (data.dns_fenetre || '') + ' : ' + Number(data.dns_requetes_jour || 0).toLocaleString() + ' requêtes, ' + (data.dns_taux_blocage || 0) + ' % bloquées');
-            else notes.push('Compteurs DNS illisibles : appareils vus et blocages non disponibles');
-            if (data.toolbox_lisible === false) notes.push('blocages du MITM et appareils du toolbox : illisibles (droits du dossier du toolbox)');
+            if (data.dns_lisible === true) notes.push(T("stats.compteurs", "Compteurs DNS {f} : {r} requêtes, {t} % bloquées", {f: data.dns_fenetre || '', r: Number(data.dns_requetes_jour || 0).toLocaleString(LOCALE()), t: data.dns_taux_blocage || 0}));
+            else notes.push(T("stats.illisibles", "Compteurs DNS illisibles : appareils vus et blocages non disponibles"));
+            if (data.toolbox_lisible === false) notes.push(T("stats.toolbox", "blocages du MITM et appareils du toolbox : illisibles (droits du dossier du toolbox)"));
             document.getElementById('stats-note').textContent = notes.join(' · ');
         }
 
         let topDomaines = [], familleChoisie = '';
-        const FAMILLES = { advertising: 'Publicité', tracking: 'Pistage', analytics: 'Mesure d’audience', telemetry: 'Télémétrie', social: 'Réseaux sociaux', malware: 'Logiciels malveillants' };
-        const famille = c => FAMILLES[c] || c || '—';
-        const classeFamille = c => (c in FAMILLES) ? c : 'autre';                                    // la classe CSS ne vient jamais d'une valeur libre
+        const FAMILLES = () => ({ advertising: T("fam.advertising", "Publicité"), tracking: T("fam.tracking", "Pistage"), analytics: T("fam.analytics", "Mesure d’audience"), telemetry: T("fam.telemetry", "Télémétrie"), social: T("fam.social", "Réseaux sociaux"), malware: T("fam.malware", "Logiciels malveillants") });
+        const famille = c => FAMILLES()[c] || c || '—';
+        const classeFamille = c => (c in FAMILLES()) ? c : 'autre';                                    // la classe CSS ne vient jamais d'une valeur libre
         function rendreTop() {
             const tbody = document.getElementById('top-domains-table'), puces = document.getElementById('filtre-familles');
             const comptes = {}; topDomaines.forEach(d => { comptes[d.category] = (comptes[d.category] || 0) + 1; });
             puces.replaceChildren();
             const puce = (cle, texte) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'puce' + (familleChoisie === cle ? ' on' : ''); b.textContent = texte;
                 b.addEventListener('click', () => { familleChoisie = cle; rendreTop(); }); puces.append(b); };
-            puce('', 'Toutes (' + topDomaines.length + ')');
+            puce('', T("top.toutes", "Toutes ({n})", {n: topDomaines.length}));
             Object.keys(comptes).sort().forEach(c => puce(c, famille(c) + ' (' + comptes[c] + ')'));
             const liste = topDomaines.filter(d => !familleChoisie || d.category === familleChoisie);
-            if (!liste.length) { tbody.innerHTML = '<tr><td colspan="5" class="vide">' + (topDomaines.length ? 'Aucun domaine dans cette famille.' : 'Aucun domaine bloqué pour l’instant.') + '</td></tr>'; hauteur(); return; }
+            if (!liste.length) { tbody.innerHTML = '<tr><td colspan="5" class="vide">' + esc(topDomaines.length ? T("top.aucun_famille", "Aucun domaine dans cette famille.") : T("top.aucun", "Aucun domaine bloqué pour l’instant.")) + '</td></tr>'; hauteur(); return; }
             tbody.innerHTML = liste.map(d => `
                 <tr>
                     <td><code>${esc(d.domain)}</code></td>
                     <td><span class="badge-cat badge-${classeFamille(d.category)}">${esc(famille(d.category))}</span></td>
-                    <td>${Number(d.hits || 0).toLocaleString('fr-FR')}</td>
-                    <td>${d.last_hit ? esc(new Date(d.last_hit).toLocaleString('fr-FR')) : '—'}</td>
-                    <td><button class="btn btn-sm" data-debloquer="${esc(d.domain)}">Débloquer</button></td>
+                    <td>${Number(d.hits || 0).toLocaleString(LOCALE())}</td>
+                    <td>${d.last_hit ? esc(new Date(d.last_hit).toLocaleString(LOCALE())) : '—'}</td>
+                    <td><button class="btn btn-sm" data-debloquer="${esc(d.domain)}">${esc(T("debloquer", "Débloquer"))}</button></td>
                 </tr>`).join('');
             tbody.querySelectorAll('[data-debloquer]').forEach(b => b.addEventListener('click', () => unblockDomain(b.dataset.debloquer)));
             hauteur();
@@ -560,7 +565,7 @@
         async function fetchTopDomains() {
             const data = await api('/blocklist/top?limit=30');
             topDomaines = (data && Array.isArray(data.domains)) ? data.domains : [];
-            if (!topDomaines.length && !data) document.getElementById('top-domains-table').innerHTML = '<tr><td colspan="5" class="vide">Données indisponibles (session requise ?).</td></tr>';
+            if (!topDomaines.length && !data) document.getElementById('top-domains-table').innerHTML = '<tr><td colspan="5" class="vide">' + esc(T("indispo_session", "Données indisponibles (session requise ?).")) + '</td></tr>';
             else rendreTop();
         }
 
@@ -568,28 +573,28 @@
             const data = await api('/devices');
             const container = document.getElementById('device-grid');
             if (!data?.devices?.length) {
-                const note = data?.note || 'Inventaire indisponible (session requise ?).';    // lot 6 : inventaire réel = appareils TV Privacy par MAC
-                container.innerHTML = '<p class="vide" style="grid-column:1/-1;">Aucun appareil suivi pour l’instant. ' + esc(note) + ' Déclarez vos téléviseurs dans l’onglet DNS AdBlock TV (TV Privacy).</p>'; hauteur();
+                const note = data?.note || T("dev.inventaire", "Inventaire indisponible (session requise ?).");    // lot 6 : inventaire réel = appareils TV Privacy par MAC
+                container.innerHTML = '<p class="vide" style="grid-column:1/-1;">' + esc(T("dev.aucun", "Aucun appareil suivi pour l’instant. {note} Déclarez vos téléviseurs dans l’onglet DNS AdBlock TV (TV Privacy).", {note: note})) + '</p>'; hauteur();
                 return;
             }
-            const n = v => v == null ? '—' : Number(v).toLocaleString('fr-FR');      // null = compteur illisible, jamais un 0
+            const n = v => v == null ? '—' : Number(v).toLocaleString(LOCALE());      // null = compteur illisible, jamais un 0
             container.innerHTML = data.devices.map(d => `
                 <div class="device-card ${d.block_rate > 30 ? 'high-block' : ''}">
                     <div class="device-header">
                         <span class="device-icon">${deviceIcons[d.device_type] || '❓'}</span>
                         <div class="device-info">
-                            <h3>${esc(d.hostname || d.ip_address || 'Inconnu')}</h3>
+                            <h3>${esc(d.hostname || d.ip_address || T("inconnu_nom", "Inconnu"))}</h3>
                             <div class="mac">${esc(d.mac_address)}</div>
                         </div>
                     </div>
                     <div class="device-stats">
-                        <div class="device-stat"><div class="value">${n(d.total_requests)}</div><div class="label">Total</div></div>
-                        <div class="device-stat"><div class="value" style="color:var(--danger);">${n(d.blocked_requests)}</div><div class="label">Bloquées</div></div>
-                        <div class="device-stat"><div class="value">${n(d.ad_requests)}</div><div class="label">Publicités</div></div>
-                        <div class="device-stat"><div class="value">${n(d.tracker_requests)}</div><div class="label">Traqueurs</div></div>
+                        <div class="device-stat"><div class="value">${n(d.total_requests)}</div><div class="label">${esc(T("dev.total", "Total"))}</div></div>
+                        <div class="device-stat"><div class="value" style="color:var(--danger);">${n(d.blocked_requests)}</div><div class="label">${esc(T("bloquees_2", "Bloquées"))}</div></div>
+                        <div class="device-stat"><div class="value">${n(d.ad_requests)}</div><div class="label">${esc(T("dev.pubs", "Publicités"))}</div></div>
+                        <div class="device-stat"><div class="value">${n(d.tracker_requests)}</div><div class="label">${esc(T("dev.traqueurs", "Traqueurs"))}</div></div>
                     </div>
                     <div class="progress-bar"><div class="progress-fill ${d.block_rate > 30 ? 'high' : ''}" style="width:${Math.max(0, Math.min(100, Number(d.block_rate) || 0))}%"></div></div>
-                    <div class="note-bas">${d.block_rate == null ? 'compteurs DNS illisibles' : esc(d.block_rate) + ' % de requêtes bloquées'}</div>
+                    <div class="note-bas">${esc(d.block_rate == null ? T("dev.illisibles", "compteurs DNS illisibles") : T("dev.taux", "{t} % de requêtes bloquées", {t: d.block_rate}))}</div>
                 </div>`).join('');
             hauteur();
         }
@@ -598,7 +603,7 @@
             const data = await api('/delayed');
             const container = document.getElementById('delayed-list');
             if (!data?.delayed?.length) {
-                container.innerHTML = '<p class="vide">Aucun blocage différé en attente.</p>'; hauteur();
+                container.innerHTML = '<p class="vide">' + esc(T("dif.aucun", "Aucun blocage différé en attente.")) + '</p>'; hauteur();
                 return;
             }
             container.innerHTML = data.delayed.map(d => `
@@ -607,12 +612,12 @@
                         <strong>${esc(d.domain)}</strong>
                         <div class="note-bas" style="text-align:left;margin:0;">
                             <span class="badge-cat badge-${classeFamille(d.category)}">${esc(famille(d.category))}</span> ${esc(d.reason)}<br>
-                            Prévu : ${esc(new Date(d.scheduled_at).toLocaleString('fr-FR'))}
+                            ${esc(T("dif.prevu", "Prévu : {d}", {d: new Date(d.scheduled_at).toLocaleString(LOCALE())}))}
                         </div>
                     </div>
                     <div style="display:flex;gap:0.5rem;">
-                        ${d.approved ? '<span style="color:var(--vert);">Approuvé</span>' : `<button class="btn btn-sm btn-primary" data-approuver="${esc(d.domain)}">Approuver</button>`}
-                        <button class="btn btn-sm btn-danger" data-annuler="${esc(d.domain)}">Annuler</button>
+                        ${d.approved ? '<span style="color:var(--vert);">' + esc(T("dif.approuve", "Approuvé")) + '</span>' : `<button class="btn btn-sm btn-primary" data-approuver="${esc(d.domain)}">${esc(T("dif.approuver", "Approuver"))}</button>`}
+                        <button class="btn btn-sm btn-danger" data-annuler="${esc(d.domain)}">${esc(T("annuler", "Annuler"))}</button>
                     </div>
                 </div>`).join('');
             container.querySelectorAll('[data-approuver]').forEach(b => b.addEventListener('click', () => approveDelayed(b.dataset.approuver)));
@@ -627,9 +632,9 @@
             const container = document.getElementById('check-result');
             if (!data) { container.innerHTML = ''; return; }
             if (data.blocked) {
-                container.innerHTML = `<div class="check-result blocked"><strong>🚫 BLOQUÉ</strong><br>Domaine : ${esc(data.domain)}<br>Famille : <span class="badge-cat badge-${classeFamille(data.category)}">${esc(famille(data.category))}</span></div>`;
+                container.innerHTML = `<div class="check-result blocked"><strong>🚫 ${esc(T("chk.bloque", "BLOQUÉ"))}</strong><br>${esc(T("chk.domaine", "Domaine : {d}", {d: data.domain}))}<br>${esc(T("chk.famille", "Famille :"))} <span class="badge-cat badge-${classeFamille(data.category)}">${esc(famille(data.category))}</span></div>`;
             } else {
-                container.innerHTML = `<div class="check-result safe"><strong>✅ NON BLOQUÉ</strong><br>Domaine : ${esc(data.domain)}<br>Ce domaine n’est pas dans la liste de blocage.</div>`;
+                container.innerHTML = `<div class="check-result safe"><strong>✅ ${esc(T("chk.non_bloque", "NON BLOQUÉ"))}</strong><br>${esc(T("chk.domaine", "Domaine : {d}", {d: data.domain}))}<br>${esc(T("chk.absent", "Ce domaine n’est pas dans la liste de blocage."))}</div>`;
             }
             hauteur();
         }
@@ -646,7 +651,7 @@
         async function delayBlock() {
             const domain = document.getElementById('block-domain-input').value.trim();
             if (!domain) return;
-            const reason = await saisir('Motif du blocage différé (' + domain + ') :');
+            const reason = await saisir(T("dif.motif_q", "Motif du blocage différé ({d}) :", {d: domain}));
             if (!reason) return;
             await api(`/delayed?domain=${encodeURIComponent(domain)}&reason=${encodeURIComponent(reason)}&delay_hours=24`, 'POST');
             document.getElementById('block-domain-input').value = '';
@@ -654,7 +659,7 @@
         }
 
         async function unblockDomain(domain) {
-            if (!await confirmer(`Débloquer ${domain} ?`)) return;
+            if (!await confirmer(T("debloquer_q", "Débloquer {d} ?", {d: domain}))) return;
             await api(`/blocklist/${encodeURIComponent(domain)}`, 'DELETE');
             fetchStats(); fetchTopDomains();
         }
@@ -665,24 +670,24 @@
         }
 
         async function cancelDelayed(domain) {
-            if (!await confirmer(`Annuler le blocage différé de ${domain} ?`)) return;
+            if (!await confirmer(T("dif.annuler_q", "Annuler le blocage différé de {d} ?", {d: domain}))) return;
             fetchDelayed();
         }
 
         async function processDelayed() {
             const data = await api('/delayed/process', 'POST');
-            if (data) spDit(`${data.processed} blocage(s) différé(s) traité(s).`);
+            if (data) spDit(T("dif.traites", "{n} blocage(s) différé(s) traité(s).", {n: data.processed}));
             fetchDelayed(); fetchStats();
         }
 
         async function updateBlocklists() {
             const btn = event.target;
-            btn.disabled = true; btn.textContent = 'Mise à jour…';
+            btn.disabled = true; btn.textContent = T("maj_en_cours", "Mise à jour…");
             const data = await api('/blocklist/update', 'POST');
-            btn.disabled = false; btn.textContent = 'Tout mettre à jour';
+            btn.disabled = false; btn.textContent = T("tout_mettre_jour", "Tout mettre à jour");
             if (data) {
-                const lignes = Object.entries(data.updated || {}).map(([source, count]) => `${source} : ${count >= 0 ? count + ' domaines' : 'échec'}`);
-                spDit('Listes mises à jour — ' + (lignes.join(' · ') || 'rien à signaler') + '.');
+                const lignes = Object.entries(data.updated || {}).map(([source, count]) => `${source} : ${count >= 0 ? T("n_domaines", "{n} domaines", {n: count}) : T("echec", "échec")}`);
+                spDit(T("listes_maj", "Listes mises à jour — {l}.", {l: lignes.join(' · ') || T("rien_a_signaler", "rien à signaler")}));
             }
             fetchStats();
         }
@@ -698,11 +703,11 @@
         async function learnRender() {
             const st = await api('/learn/status');
             if (st) {
-                const nb = v => (v === null || v === undefined) ? '—' : Number(v).toLocaleString();                 // illisible : « — », jamais 0
+                const nb = v => (v === null || v === undefined) ? '—' : Number(v).toLocaleString(LOCALE());                 // illisible : « — », jamais 0
                 const pastille = b => b === true ? '🟢' : (b === false ? '🔴' : '⚪');                               // inconnu : neutre, jamais vert par défaut
                 document.getElementById('learn-status').innerHTML =
                     `<div style="display:flex;gap:1.5rem;flex-wrap:wrap;">
-                        <div><b style="font-size:1.4rem;">${nb(st.learned)}</b><br><small>trackers appris</small></div>
+                        <div><b style="font-size:1.4rem;">${nb(st.learned)}</b><br><small>${esc(T("learn.appris", "trackers appris"))}</small></div>
                         <div><b style="font-size:1.4rem;">${nb(st.pure)}</b><br><small>pure-trackers</small></div>
                         <div><b style="font-size:1.4rem;">${nb(st.allowlist)}</b><br><small>allowlist</small></div>
                         <div><b>${pastille(st.autolearn)}</b><br><small>autolearn</small></div>
@@ -711,7 +716,7 @@
                 if (st.lisible === false) {
                     const m = document.createElement('p');
                     m.style.cssText = 'color:var(--text-muted);font-size:.8rem;margin:.5rem 0 0;';
-                    m.textContent = 'Compteurs d\u2019apprentissage illisibles : le toolbox ne laisse plus ce module lire ses données (permissions du dossier du toolbox).';
+                    m.textContent = T("learn.illisibles", "Compteurs d’apprentissage illisibles : le toolbox ne laisse plus ce module lire ses données (permissions du dossier du toolbox).");
                     document.getElementById('learn-status').appendChild(m);
                 }
                 const thr = st.thresholds || {};
@@ -723,10 +728,10 @@
             }
             const tr = await api('/learn/trackers?limit=300');
             if (tr) document.getElementById('learn-trackers').innerHTML =
-                `<small style="color:var(--text-muted);">${tr.total} au total (300 affichés)</small><div style="max-height:14rem;overflow:auto;font-family:monospace;font-size:.8rem;line-height:1.5;">`
+                `<small style="color:var(--text-muted);">${esc(T("learn.total", "{n} au total (300 affichés)", {n: tr.total}))}</small><div style="max-height:14rem;overflow:auto;font-family:monospace;font-size:.8rem;line-height:1.5;">`
                 + (tr.trackers||[]).map(d => lesc(d)).join('<br>') + '</div>';
         }
-        async function learnRun() { document.getElementById('learn-status').innerHTML = '⏳ Cycle lancé…'; await api('/learn/run', 'POST'); setTimeout(learnRender, 6000); }
+        async function learnRun() { document.getElementById('learn-status').innerHTML = '⏳ ' + esc(T("learn.lance", "Cycle lancé…")); await api('/learn/run', 'POST'); setTimeout(learnRender, 6000); }
         async function learnSave(k, v) { await api('/learn/thresholds', 'POST', { [k]: parseInt(v, 10) }); }
 
 
@@ -736,7 +741,7 @@
         function tvLigne(tbody, cellules) { const tr = document.createElement('tr'); cellules.forEach(c => tr.appendChild(c instanceof Node ? c : tvEl('td', c))); tbody.appendChild(tr); }
         const TV_COULEUR = { BLOCKED: '#d64545', ALLOWED: '#3aa56a', UPSTREAM_ERROR: '#c87832' };
         function tvBadge(decision) { const td = document.createElement('td'); td.appendChild(tvEl('span', decision, null, 'padding:1px 7px;border-radius:9px;font-size:.72rem;color:#fff;background:' + (TV_COULEUR[decision] || '#667'))); return td; }
-        function tvHeure(ts) { return new Date(ts * 1000).toLocaleTimeString('fr-FR'); }
+        function tvHeure(ts) { return new Date(ts * 1000).toLocaleTimeString(LOCALE()); }
         function tvSrcCourt(ip) { return ip.length > 22 ? ip.slice(0, 11) + '…' + ip.slice(-8) : ip; }
         function tvQuery() { const s = document.getElementById('tv-source').value; return s ? 'source=' + encodeURIComponent(s) + '&' : ''; }
         async function tvSources() {
@@ -746,7 +751,7 @@
             const sel = document.getElementById('tv-source'), cur = sel.value;
             if ([...sel.options].length - 1 !== r.sources.length || ![...sel.options].some(o => o.value === cur)) {
                 sel.textContent = '';
-                sel.appendChild(Object.assign(document.createElement('option'), { value: '', textContent: 'Toutes' }));
+                sel.appendChild(Object.assign(document.createElement('option'), { value: '', textContent: T("toutes", "Toutes") }));
                 r.sources.forEach(x => sel.appendChild(Object.assign(document.createElement('option'), { value: x.source, textContent: (x.nom || x.source) + ' — ' + tvSrcCourt(x.adresses[0]) })));
                 sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
             }
@@ -755,15 +760,15 @@
                 const barre = tvEl('td'); barre.appendChild(tvEl('div', null, null, 'height:8px;border-radius:4px;background:#8883;width:90px;overflow:hidden;'));
                 barre.firstChild.appendChild(tvEl('div', null, null, 'height:100%;background:#d64545;width:' + Math.round(x.taux_blocage * 100) + '%;'));
                 barre.appendChild(tvEl('small', Math.round(x.taux_blocage * 100) + ' %'));
-                tvLigne(tb, [tvEl('td', (x.nom || '(sans nom)') + ' · ' + x.source), x.requetes, x.bloquees, barre, x.domaines_uniques,
+                tvLigne(tb, [tvEl('td', (x.nom || T("sans_nom", "(sans nom)")) + ' · ' + x.source), x.requetes, x.bloquees, barre, x.domaines_uniques,
                              Object.entries(x.par_type).sort((a, b) => b[1] - a[1]).map(([t, n]) => t + ' ' + n).join(' · ')]);
             });
-            if (!r.sources.length) tvLigne(tb, [tvEl('td', 'Aucune source sur cette période', null, 'color:var(--text-dim)')]);
+            if (!r.sources.length) tvLigne(tb, [tvEl('td', T("tv.aucune_source", "Aucune source sur cette période"), null, 'color:var(--text-dim)')]);
         }
         async function tvSerie() {
             const r = await api('/adblock-tv/serie?' + tvQuery() + 'heures=' + document.getElementById('tv-heures').value + '&pas=' + (document.getElementById('tv-heures').value > 6 ? 900 : 300));
             const z = document.getElementById('tv-serie'); z.textContent = '';
-            if (!r || !(r.points || []).length) { z.appendChild(tvEl('div', 'Pas de requête sur cette période.', null, 'color:var(--text-dim)')); return; }
+            if (!r || !(r.points || []).length) { z.appendChild(tvEl('div', T("tv.pas_requete", "Pas de requête sur cette période."), null, 'color:var(--text-dim)')); return; }
             const W = Math.max(480, r.points.length * 12), H = 90, max = Math.max(...r.points.map(p => p.requetes), 1);
             const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
             svg.setAttribute('width', W); svg.setAttribute('height', H + 16); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + (H + 16));
@@ -771,12 +776,12 @@
                 [['requetes', '#4a90d9'], ['bloquees', '#d64545']].forEach(([k, c]) => {
                     const h = Math.round((p[k] || 0) / max * H), rect = document.createElementNS(ns, 'rect');
                     rect.setAttribute('x', i * 12 + (k === 'bloquees' ? 3 : 0)); rect.setAttribute('width', k === 'bloquees' ? 6 : 9); rect.setAttribute('y', H - h); rect.setAttribute('height', h); rect.setAttribute('fill', c);
-                    const t = document.createElementNS(ns, 'title'); t.textContent = tvHeure(p.ts) + ' — ' + p.requetes + ' requêtes, ' + (p.bloquees || 0) + ' bloquées'; rect.appendChild(t); svg.appendChild(rect);
+                    const t = document.createElementNS(ns, 'title'); t.textContent = T("tv.point", "{h} — {r} requêtes, {b} bloquées", {h: tvHeure(p.ts), r: p.requetes, b: p.bloquees || 0}); rect.appendChild(t); svg.appendChild(rect);
                 });
             });
             const leg = tvEl('div', null, 'legende', 'font-size:.75rem;');     // libellés aux couleurs de leurs courbes
-            leg.append(tvEl('span', 'requêtes', null, 'color:#4a90d9;font-weight:600;'), tvEl('span', 'bloquées', null, 'color:#d64545;font-weight:600;'),
-                       tvEl('span', 'max ' + max + ' par tranche de ' + Math.round(r.pas_s / 60) + ' min', null, 'color:var(--text-dim);'));
+            leg.append(tvEl('span', T("requetes", "requêtes"), null, 'color:#4a90d9;font-weight:600;'), tvEl('span', T("bloquees", "bloquées"), null, 'color:#d64545;font-weight:600;'),
+                       tvEl('span', T("tv.max", "max {m} par tranche de {p} min", {m: max, p: Math.round(r.pas_s / 60)}), null, 'color:var(--text-dim);'));
             z.appendChild(svg); z.appendChild(leg);
         }
         async function tvServices() {
@@ -785,7 +790,7 @@
             if (!r) return;
             r.services = r.services || [];
             r.services.forEach(x => tvLigne(tb, [x.service, x.type, x.requetes, x.bloquees, x.domaines]));
-            if (!r.services.length) tvLigne(tb, [tvEl('td', 'Rien à afficher', null, 'color:var(--text-dim)')]);
+            if (!r.services.length) tvLigne(tb, [tvEl('td', T("rien_afficher", "Rien à afficher"), null, 'color:var(--text-dim)')]);
         }
         async function tvLive() {
             const r = await api('/adblock-tv/live?' + tvQuery() + 'secondes=900&limite=60');
@@ -793,7 +798,7 @@
             if (!r) return;
             r.evenements = r.evenements || [];
             r.evenements.forEach(e => tvLigne(tb, [tvHeure(e.ts), tvSrcCourt(e.client), e.domaine, e.service || '—', e.type, e.categorie || '—', tvBadge(e.decision)]));
-            if (!r.evenements.length) tvLigne(tb, [tvEl('td', 'Aucune requête dans les 15 dernières minutes', null, 'color:var(--text-dim)')]);
+            if (!r.evenements.length) tvLigne(tb, [tvEl('td', T("tv.aucune_15", "Aucune requête dans les 15 dernières minutes"), null, 'color:var(--text-dim)')]);
         }
         async function tvVue() { await Promise.all([tvSources(), tvSerie(), tvServices(), tvLive()]); }
         setInterval(() => { if (document.getElementById('adblocktv').classList.contains('active') && document.getElementById('tv-auto').checked) { tvLive(); tvSources(); } }, 3000);
@@ -801,23 +806,23 @@
 
 
         // ── DNS de la box (#1938) : tout texte venu de l'API passe par textContent ──
-        const DNSBOX_TYPE = { ipv4: 'IPv4', stable: 'IPv6 statique', slaac_mac: 'IPv6 dérivée de la MAC', slaac: 'IPv6 SLAAC', temporaire: 'IPv6 temporaire' };
-        const DNSBOX_USAGE = { ipv4: 'DNS IPv4 des appareils (annoncé par le DHCP de la Freebox)', stable: 'DNS IPv6 des appareils (« DNS IPv6 personnalisé » de la Freebox)',
-                               slaac_mac: 'DNS IPv6 des appareils : fixe tant que le préfixe Free ne change pas',
-                               slaac: 'Change avec le temps : à éviter', temporaire: 'Temporaire : ne pas utiliser' };       // libellés locaux, jamais ceux de l'API
+        const DNSBOX_TYPE = () => ({ ipv4: 'IPv4', stable: T("dnsbox.type.stable", "IPv6 statique"), slaac_mac: T("dnsbox.type.slaac_mac", "IPv6 dérivée de la MAC"), slaac: 'IPv6 SLAAC', temporaire: T("dnsbox.type.temporaire", "IPv6 temporaire") });
+        const DNSBOX_USAGE = () => ({ ipv4: T("dnsbox.usage.ipv4", "DNS IPv4 des appareils (annoncé par le DHCP de la Freebox)"), stable: T("dnsbox.usage.stable", "DNS IPv6 des appareils (« DNS IPv6 personnalisé » de la Freebox)"),
+                               slaac_mac: T("dnsbox.usage.slaac_mac", "DNS IPv6 des appareils : fixe tant que le préfixe Free ne change pas"),
+                               slaac: T("dnsbox.usage.slaac", "Change avec le temps : à éviter"), temporaire: T("dnsbox.usage.temporaire", "Temporaire : ne pas utiliser") });       // libellés locaux, jamais ceux de l'API
         async function dnsBoxRender() {
             const r = await api('/adblock-tv/dns-box');
             const tb = document.getElementById('dnsbox-adresses'), al = document.getElementById('dnsbox-alertes');
             tb.textContent = ''; al.textContent = '';
-            if (!r || !Array.isArray(r.adresses)) { al.appendChild(tvEl('div', '⚠ Fiche indisponible (API DNS AdBlock TV non joignable)', null, 'color:#d64545;')); return; }
+            if (!r || !Array.isArray(r.adresses)) { al.appendChild(tvEl('div', '⚠ ' + T("dnsbox.indispo", "Fiche indisponible (API DNS AdBlock TV non joignable)"), null, 'color:#d64545;')); return; }
             document.getElementById('dnsbox-interface').textContent = r.interface ? '(' + r.interface + ')' : '';
             r.adresses.forEach(a => {
-                const ligne = [a.adresse, DNSBOX_TYPE[a.type] || 'autre', a.ecoute ? 'oui' : 'non', DNSBOX_USAGE[a.type] || '—'];
+                const ligne = [a.adresse, DNSBOX_TYPE()[a.type] || T("autre", "autre"), a.ecoute ? T("oui", "oui") : T("non", "non"), DNSBOX_USAGE()[a.type] || '—'];
                 const tr = document.createElement('tr');
                 ligne.forEach((v, i) => tr.appendChild(tvEl('td', v, null, i === 2 ? 'font-weight:600;color:' + (a.ecoute ? '#3aa56a' : '#d64545') : (i === 0 ? 'font-family:monospace;' : ''))));
                 tb.appendChild(tr);
             });
-            if (!r.adresses.length) tvLigne(tb, [Object.assign(tvEl('td', 'Aucune adresse détectée sur le LAN', null, 'color:var(--text-dim);text-align:center;'), { colSpan: 4 })]);
+            if (!r.adresses.length) tvLigne(tb, [Object.assign(tvEl('td', T("dnsbox.aucune", "Aucune adresse détectée sur le LAN"), null, 'color:var(--text-dim);text-align:center;'), { colSpan: 4 })]);
             (r.alertes || []).forEach(x => al.appendChild(tvEl('div', '⚠ ' + x, null, 'color:#d64545;margin:.2rem 0;')));
         }
         setInterval(() => { if (document.getElementById('adblocktv').classList.contains('active')) dnsBoxRender(); }, 15000);
@@ -831,20 +836,21 @@
             return r;
         }
         async function detAjout(v) {
-            if (v && !await confirmer('L\u2019ajout automatique ajoute au périmètre, sans clic, les appareils détectés comme TV ou streamers, avec le profil de base. Continuer ?')) { detRender(); return; }
+            if (v && !await confirmer(T("det.ajout_q", "L’ajout automatique ajoute au périmètre, sans clic, les appareils détectés comme TV ou streamers, avec le profil de base. Continuer ?"))) { detRender(); return; }
             await detReglage({ ajout_auto: v });
         }
         async function detMode(m) { await detReglage({ mode_defaut: m }); }
         async function detPuits(nom, actif) { await api('/adblock-tv/auto/appareils/' + detNom(nom) + '/puits', 'POST', { actif: actif }); detRender(); tvRender(); }
         async function detIgnorer(nom) {
-            if (!await confirmer('Retirer cet appareil du périmètre (retour au puits de production), retirer ses règles et ne plus jamais l\u2019ajouter automatiquement ?')) return;
+            if (!await confirmer(T("det.ignorer_q", "Retirer cet appareil du périmètre (retour au puits de production), retirer ses règles et ne plus jamais l’ajouter automatiquement ?"))) return;
             await api('/adblock-tv/auto/appareils/' + detNom(nom) + '/ignorer', 'POST'); detRender(); autoRender(); tvRender();
         }
 
         // ── autorisations par appareil (#1965) : ce qui a été refusé, et les exceptions au puits complet ──────────────────
         async function detAutoriser(nom, domaine, actif) {
-            const verbe = actif ? 'Autoriser' : 'Retirer l\u2019autorisation de';
-            if (!await confirmer(verbe + ' « ' + domaine + ' » pour « ' + nom + ' » ? Le DNS est rechargé (quelques secondes) ; cela n\u2019affecte que cet appareil.')) return;
+            const q = actif ? T("det.autoriser_q", "Autoriser « {d} » pour « {nom} » ? Le DNS est rechargé (quelques secondes) ; cela n’affecte que cet appareil.", {d: domaine, nom: nom})
+                : T("det.retirer_aut_q", "Retirer l’autorisation de « {d} » pour « {nom} » ? Le DNS est rechargé (quelques secondes) ; cela n’affecte que cet appareil.", {d: domaine, nom: nom});
+            if (!await confirmer(q)) return;
             await api('/adblock-tv/auto/appareils/' + detNom(nom) + '/autoriser', 'POST', { domaine: domaine, actif: actif });
             detRender();
         }
@@ -854,27 +860,27 @@
             const ligne = document.createElement('tr'), cell = document.createElement('td');
             ligne.className = 'det-detail'; cell.colSpan = 6;
             const refus = r && Array.isArray(r.refus) ? r.refus.filter(x => x && typeof x.domaine === 'string') : [];
-            cell.appendChild(tvEl('div', 'Refusés à cet appareil dans la dernière heure — si un service ne démarre plus, autorisez le nom dont il a besoin.', null, 'color:var(--text-muted);font-size:.78rem;margin:.3rem 0;'));
+            cell.appendChild(tvEl('div', T("det.refuses", "Refusés à cet appareil dans la dernière heure — si un service ne démarre plus, autorisez le nom dont il a besoin."), null, 'color:var(--text-muted);font-size:.78rem;margin:.3rem 0;'));
             const tab = document.createElement('table'), corps = document.createElement('tbody');
             refus.forEach(x => {
                 const t = document.createElement('tr');
                 t.appendChild(tvEl('td', x.domaine, null, 'font-family:monospace;'));
-                t.appendChild(tvEl('td', (x.requetes || 0) + ' requête(s)'));
+                t.appendChild(tvEl('td', T("n_requetes", "{n} requête(s)", {n: x.requetes || 0})));
                 t.appendChild(tvEl('td', x.categorie || '—', null, 'color:var(--text-muted);'));
                 const act = document.createElement('td');
-                if (x.autorise) act.appendChild(tvEl('span', 'autorisé ✓', null, 'color:#3aa56a;'));
-                else { const b = tvEl('button', 'Autoriser', 'btn det-autoriser'); b.onclick = () => detAutoriser(a.nom, x.domaine, true); act.appendChild(b); }
+                if (x.autorise) act.appendChild(tvEl('span', T("autorise_ok", "autorisé ✓"), null, 'color:#3aa56a;'));
+                else { const b = tvEl('button', T("autoriser", "Autoriser"), 'btn det-autoriser'); b.onclick = () => detAutoriser(a.nom, x.domaine, true); act.appendChild(b); }
                 t.appendChild(act); corps.appendChild(t);
             });
-            if (!refus.length) { const t = document.createElement('tr'); t.appendChild(Object.assign(tvEl('td', 'Aucun refus récent pour cet appareil.', null, 'color:var(--text-muted);'), { colSpan: 4 })); corps.appendChild(t); }
+            if (!refus.length) { const t = document.createElement('tr'); t.appendChild(Object.assign(tvEl('td', T("det.aucun_refus", "Aucun refus récent pour cet appareil."), null, 'color:var(--text-muted);'), { colSpan: 4 })); corps.appendChild(t); }
             tab.appendChild(corps); cell.appendChild(tab);
             const deja = Array.isArray(a.autorisations) ? a.autorisations.filter(d => typeof d === 'string') : [];
             if (deja.length) {
-                cell.appendChild(tvEl('div', 'Autorisations en place', null, 'margin:.6rem 0 .2rem;font-weight:600;font-size:.82rem;'));
+                cell.appendChild(tvEl('div', T("det.autorisations_place", "Autorisations en place"), null, 'margin:.6rem 0 .2rem;font-weight:600;font-size:.82rem;'));
                 const t2 = document.createElement('table'), c2 = document.createElement('tbody');
                 deja.forEach(d => {
                     const t = document.createElement('tr'); t.appendChild(tvEl('td', d, null, 'font-family:monospace;'));
-                    const act = document.createElement('td'), b = tvEl('button', 'Retirer', 'btn det-retirer-autorisation'); b.onclick = () => detAutoriser(a.nom, d, false);
+                    const act = document.createElement('td'), b = tvEl('button', T("retirer", "Retirer"), 'btn det-retirer-autorisation'); b.onclick = () => detAutoriser(a.nom, d, false);
                     act.appendChild(b); t.appendChild(act); c2.appendChild(t);
                 });
                 t2.appendChild(c2); cell.appendChild(t2);
@@ -886,52 +892,52 @@
             const [d, pr] = await Promise.all([api('/adblock-tv/auto/detection'), api('/adblock-tv/auto/profil')]);
             const etat = document.getElementById('det-etat'), tb = document.getElementById('det-appareils'), tp = document.getElementById('det-profil');
             etat.textContent = ''; tb.textContent = ''; tp.textContent = '';
-            if (!d || !Array.isArray(d.appareils)) { etat.textContent = '⚠ Détection indisponible (API DNS AdBlock TV non joignable)'; return; }
+            if (!d || !Array.isArray(d.appareils)) { etat.textContent = '⚠ ' + T("det.indispo", "Détection indisponible (API DNS AdBlock TV non joignable)"); return; }
             document.getElementById('det-ajout').checked = !!d.ajout_auto;
             document.getElementById('det-mode').value = ['auto', 'off'].includes(d.mode_defaut) ? d.mode_defaut : 'auto';
             const pl = d.plafond || {};
-            document.getElementById('det-plafond').textContent = 'ajouts sur 24 h : ' + (pl.ajouts_24h || 0) + ' / ' + (pl.max_par_jour || 0);
+            document.getElementById('det-plafond').textContent = T("det.plafond", "ajouts sur 24 h : {n} / {m}", {n: pl.ajouts_24h || 0, m: pl.max_par_jour || 0});
             d.appareils.forEach(a => {
                 const tr = document.createElement('tr');
-                const origine = a.origine === 'auto' ? 'ajouté automatiquement le ' + new Date((a.ajoute || 0) * 1000).toLocaleString('fr-FR') + (a.preuve ? ' — ' + a.preuve : '') : 'déclaré par l\u2019administrateur';
+                const origine = a.origine === 'auto' ? T("det.ajoute_le", "ajouté automatiquement le {d}", {d: new Date((a.ajoute || 0) * 1000).toLocaleString(LOCALE())}) + (a.preuve ? ' — ' + a.preuve : '') : T("det.declare", "déclaré par l’administrateur");
                 const puits = document.createElement('td'), caseP = document.createElement('input');
-                caseP.type = 'checkbox'; caseP.checked = a.puits !== false; caseP.disabled = a.mode !== 'auto'; caseP.title = a.mode === 'auto' ? 'puits de production complet + règles de l\u2019appareil' : 'réservé au mode auto';
+                caseP.type = 'checkbox'; caseP.checked = a.puits !== false; caseP.disabled = a.mode !== 'auto'; caseP.title = a.mode === 'auto' ? T("det.puits_t", "puits de production complet + règles de l’appareil") : T("det.reserve_auto", "réservé au mode auto");
                 caseP.onchange = () => detPuits(a.nom, caseP.checked);
                 puits.appendChild(caseP);
-                const action = document.createElement('td'), bouton = tvEl('button', 'Retirer et ne plus ajouter', 'btn det-ignorer');
+                const action = document.createElement('td'), bouton = tvEl('button', T("det.ignorer", "Retirer et ne plus ajouter"), 'btn det-ignorer');
                 bouton.onclick = () => detIgnorer(a.nom);
                 action.appendChild(bouton);
-                if (a.mode === 'auto') { const ba = tvEl('button', 'Autorisations', 'btn det-autorisations', 'margin-right:.4rem;'); ba.onclick = () => detAutorisations(a, tr); action.insertBefore(ba, bouton); }
+                if (a.mode === 'auto') { const ba = tvEl('button', T("det.autorisations", "Autorisations"), 'btn det-autorisations', 'margin-right:.4rem;'); ba.onclick = () => detAutorisations(a, tr); action.insertBefore(ba, bouton); }
                 [tvEl('td', a.nom), tvEl('td', (a.adresses || []).join(', '), null, 'font-family:monospace;font-size:.78rem;'), tvEl('td', a.mac || '—', null, 'font-family:monospace;'),
                  tvEl('td', origine), puits, action].forEach(c => tr.appendChild(c));
                 tb.appendChild(tr);
             });
-            if (!d.appareils.length) tvLigne(tb, [Object.assign(tvEl('td', 'Aucun appareil dans le périmètre', null, 'color:var(--text-dim);text-align:center;'), { colSpan: 6 })]);
+            if (!d.appareils.length) tvLigne(tb, [Object.assign(tvEl('td', T("det.aucun", "Aucun appareil dans le périmètre"), null, 'color:var(--text-dim);text-align:center;'), { colSpan: 6 })]);
             const agr = (pr && pr.agrege) || {}, eff = (pr && Array.isArray(pr.effectif)) ? pr.effectif : [];
-            Object.keys(agr).sort().forEach(dom => tvLigne(tp, [dom, (agr[dom].appareils || []).join(', '), 'profil agrégé (' + (agr[dom].appareils || []).length + ' appareils)']));
-            if (!Object.keys(agr).length) tvLigne(tp, [Object.assign(tvEl('td', 'Aucun domaine agrégé : il en faut un confirmé par l\u2019administrateur sur ' + ((pr && pr.min_appareils) || 2) + ' appareils', null, 'color:var(--text-dim);'), { colSpan: 3 })]);
+            Object.keys(agr).sort().forEach(dom => tvLigne(tp, [dom, (agr[dom].appareils || []).join(', '), T("det.profil_agrege", "profil agrégé ({n} appareils)", {n: (agr[dom].appareils || []).length})]));
+            if (!Object.keys(agr).length) tvLigne(tp, [Object.assign(tvEl('td', T("det.aucun_agrege", "Aucun domaine agrégé : il en faut un confirmé par l’administrateur sur {n} appareils", {n: (pr && pr.min_appareils) || 2}), null, 'color:var(--text-dim);'), { colSpan: 3 })]);
         }
         setInterval(() => { if (document.getElementById('adblocktv').classList.contains('active')) detRender(); }, 10000);
 
         // ── mode automatique (#1954) : règles apprises, essai, confirmation, retour arrière ──────────────────────────────────────
-        const AUTO_RISQUE = { faible: 'faible', partage: 'peut servir aussi le contenu', variable: 'noms variables regroupés' };   // libellés locaux, jamais ceux de l'API
-        const AUTO_ETAT = { rejete: 'rejetée', retire: 'retirée', candidat: 'candidat', essai: 'essai', confirme: 'confirmée' };
+        const AUTO_RISQUE = () => ({ faible: T("risque.faible", "faible"), partage: T("risque.partage", "peut servir aussi le contenu"), variable: T("risque.variable", "noms variables regroupés") });   // libellés locaux, jamais ceux de l'API
+        const AUTO_ETAT = () => ({ rejete: T("regle.rejete", "rejetée"), retire: T("regle.retire", "retirée"), candidat: T("regle.candidat", "candidat"), essai: T("regle.essai", "essai"), confirme: T("regle.confirme", "confirmée") });
         function autoBtn(texte, classe, fn) { const b = tvEl('button', texte, 'btn ' + (classe || '')); b.onclick = fn; return b; }
         // #3666 : une règle née d'un indice du maillage nomme les box qui l'ont suggérée (texte seulement, jamais du HTML)
         function autoDomaine(r) {
             const td = tvEl('td', r.domaine);
-            if (Array.isArray(r.indice) && r.indice.length) td.appendChild(tvEl('div', 'suggéré par ' + r.indice.join(', '), 'auto-indice', 'color:var(--text-dim);font-size:.78rem;'));
+            if (Array.isArray(r.indice) && r.indice.length) td.appendChild(tvEl('div', T("auto.suggere", "suggéré par {l}", {l: r.indice.join(', ')}), 'auto-indice', 'color:var(--text-dim);font-size:.78rem;'));
             return td;
         }
         function autoCell(...noeuds) { const td = document.createElement('td'); noeuds.forEach(n => td.appendChild(n)); return td; }
         function autoReste(fin) {
             const s = fin - Math.floor(Date.now() / 1000);
-            if (!(s > 0)) return 'expiré';
+            if (!(s > 0)) return T("auto.expire", "expiré");
             return Math.floor(s / 3600) + ' h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ' min';
         }
         async function autoAction(rid, action) { await api('/adblock-tv/auto/regles/' + encodeURIComponent(rid) + '/' + action, 'POST'); autoRender(); }
         async function autoCaNeMarchePlus(app) {
-            if (!await confirmer('Retirer TOUTES les règles à l\u2019essai de cet appareil ? Les règles confirmées restent.')) return;
+            if (!await confirmer(T("auto.cnmp_q", "Retirer TOUTES les règles à l’essai de cet appareil ? Les règles confirmées restent."))) return;
             await api('/adblock-tv/auto/appareils/' + encodeURIComponent(app) + '/ca-ne-marche-plus', 'POST'); autoRender();
         }
         async function autoEssai(v) { await api('/adblock-tv/auto/reglage/auto-essai', 'POST', { actif: v }); autoRender(); }
@@ -945,30 +951,30 @@
             const zone = document.getElementById('auto-appareils'); zone.textContent = '';
             (rl.appareils_auto || []).forEach(app => {
                 const n = par('essai').filter(r => r.appareil === app).length, ligne = tvEl('div', null, null, 'display:flex;gap:.8rem;align-items:center;margin:.2rem 0;');
-                ligne.appendChild(tvEl('b', app)); ligne.appendChild(tvEl('span', n + ' règle(s) à l\u2019essai', null, 'color:var(--text-dim);font-size:.85rem;'));
-                if (n) ligne.appendChild(autoBtn('Ça ne marche plus', 'ca-ne-marche-plus', () => autoCaNeMarchePlus(app)));
+                ligne.appendChild(tvEl('b', app)); ligne.appendChild(tvEl('span', T("auto.n_essai", "{n} règle(s) à l’essai", {n: n}), null, 'color:var(--text-dim);font-size:.85rem;'));
+                if (n) ligne.appendChild(autoBtn(T("cnmp", "Ça ne marche plus"), 'ca-ne-marche-plus', () => autoCaNeMarchePlus(app)));
                 zone.appendChild(ligne);
             });
-            if (!(rl.appareils_auto || []).length) zone.appendChild(tvEl('div', 'Aucun appareil en mode auto : choisissez « auto » dans la liste des appareils.', null, 'color:var(--text-dim);'));
+            if (!(rl.appareils_auto || []).length) zone.appendChild(tvEl('div', T("auto.aucun_appareil", "Aucun appareil en mode auto : choisissez « auto » dans la liste des appareils."), null, 'color:var(--text-dim);'));
             let tb = document.getElementById('auto-candidats'); tb.textContent = '';
-            par('candidat').sort((a, b) => b.score - a.score).forEach(r => tvLigne(tb, [r.appareil, r.domaine, r.score, AUTO_RISQUE[r.risque] || 'inconnu', r.motif || '—',
-                autoCell(autoBtn('Essayer', '', () => autoAction(r.id, 'essayer')), autoBtn('Rejeter', '', () => autoAction(r.id, 'rejeter')))]));
-            if (!par('candidat').length) autoVide(tb, 6, 'Aucun candidat à valider');
+            par('candidat').sort((a, b) => b.score - a.score).forEach(r => tvLigne(tb, [r.appareil, r.domaine, r.score, AUTO_RISQUE()[r.risque] || T("inconnu_min", "inconnu"), r.motif || '—',
+                autoCell(autoBtn(T("essayer", "Essayer"), '', () => autoAction(r.id, 'essayer')), autoBtn(T("rejeter", "Rejeter"), '', () => autoAction(r.id, 'rejeter')))]));
+            if (!par('candidat').length) autoVide(tb, 6, T("auto.aucun_candidat", "Aucun candidat à valider"));
             tb = document.getElementById('auto-essai'); tb.textContent = '';
             par('essai').forEach(r => tvLigne(tb, [r.appareil, autoDomaine(r), autoReste(r.fin_essai),
-                autoCell(autoBtn('Confirmer', '', () => autoAction(r.id, 'confirmer')), autoBtn('Retirer', '', () => autoAction(r.id, 'retirer')))]));
-            if (!par('essai').length) autoVide(tb, 4, 'Aucune règle à l\u2019essai');
+                autoCell(autoBtn(T("confirmer", "Confirmer"), '', () => autoAction(r.id, 'confirmer')), autoBtn(T("retirer", "Retirer"), '', () => autoAction(r.id, 'retirer')))]));
+            if (!par('essai').length) autoVide(tb, 4, T("auto.aucune_essai", "Aucune règle à l’essai"));
             tb = document.getElementById('auto-confirmees'); tb.textContent = '';
-            par('confirme').forEach(r => tvLigne(tb, [r.appareil, autoDomaine(r), autoCell(autoBtn('Retirer', '', () => autoAction(r.id, 'retirer')))]));
-            if (!par('confirme').length) autoVide(tb, 3, 'Aucune règle confirmée');
+            par('confirme').forEach(r => tvLigne(tb, [r.appareil, autoDomaine(r), autoCell(autoBtn(T("retirer", "Retirer"), '', () => autoAction(r.id, 'retirer')))]));
+            if (!par('confirme').length) autoVide(tb, 3, T("auto.aucune_confirmee", "Aucune règle confirmée"));
             tb = document.getElementById('auto-ecartees'); tb.textContent = '';
-            regles.filter(r => r.etat === 'rejete' || r.etat === 'retire').forEach(r => tvLigne(tb, [r.appareil, r.domaine, AUTO_ETAT[r.etat], r.motif || '—',
-                autoCell(autoBtn(r.etat === 'rejete' ? 'Rouvrir' : 'Réessayer', '', () => autoAction(r.id, r.etat === 'rejete' ? 'rouvrir' : 'essayer')))]));
+            regles.filter(r => r.etat === 'rejete' || r.etat === 'retire').forEach(r => tvLigne(tb, [r.appareil, r.domaine, AUTO_ETAT()[r.etat], r.motif || '—',
+                autoCell(autoBtn(r.etat === 'rejete' ? T("rouvrir", "Rouvrir") : T("reessayer", "Réessayer"), '', () => autoAction(r.id, r.etat === 'rejete' ? 'rouvrir' : 'essayer')))]));
             tb = document.getElementById('auto-journal'); tb.textContent = '';
             const jr = [];
             regles.forEach(r => (r.historique || []).forEach(h => jr.push({ ...h, appareil: r.appareil, domaine: r.domaine })));
-            jr.sort((a, b) => b.ts - a.ts).slice(0, 20).forEach(h => tvLigne(tb, [tvHeure(h.ts), h.appareil, h.domaine, (AUTO_ETAT[h.de] || '·') + ' → ' + (AUTO_ETAT[h.vers] || h.vers), h.origine === 'admin' ? 'vous' : 'auto', h.motif || '—']));
-            if (!jr.length) autoVide(tb, 6, 'Aucun événement');
+            jr.sort((a, b) => b.ts - a.ts).slice(0, 20).forEach(h => tvLigne(tb, [tvHeure(h.ts), h.appareil, h.domaine, (AUTO_ETAT()[h.de] || '·') + ' → ' + (AUTO_ETAT()[h.vers] || h.vers), h.origine === 'admin' ? T("vous", "vous") : 'auto', h.motif || '—']));
+            if (!jr.length) autoVide(tb, 6, T("auto.aucun_evenement", "Aucun événement"));
         }
         setInterval(() => { if (document.getElementById('adblocktv').classList.contains('active')) autoRender(); }, 10000);
 
@@ -978,13 +984,13 @@
         async function tvRender() {
             const st = await api('/adblock-tv/status');
             if (!st || !st.clients || !st.listes) {            // API absente ou ancien code servi par l'agrégateur : on le dit, on ne plante pas
-                document.getElementById('tv-etat').textContent = '⚠ API DNS AdBlock TV indisponible (l\u2019agrégateur sert peut-être une ancienne version du module)';
+                document.getElementById('tv-etat').textContent = '⚠ ' + T("tv.api_indispo", "API DNS AdBlock TV indisponible (l’agrégateur sert peut-être une ancienne version du module)");
                 return;
             }
             // #3674 : l'état RÉEL — erreur d'état, drop-in absent (application en attente) ou actif.
-            document.getElementById('tv-actif').innerHTML = st.erreur ? '<b>État illisible</b>' : (st.actif && st.dropin_present) ? '<b>Toujours actif</b>' : '<b>Activation en cours…</b>';
+            document.getElementById('tv-actif').innerHTML = '<b>' + esc(st.erreur ? T("tv.etat_illisible", "État illisible") : (st.actif && st.dropin_present) ? T("toujours_actif", "Toujours actif") : T("tv.activation", "Activation en cours…")) + '</b>';
             document.getElementById('tv-etat').textContent = st.erreur ? '⚠ ' + st.erreur
-                : (st.actif ? 'actif — ' + st.clients.length + ' appareil(s)' : 'inactif — rien n\u2019est modifié dans Unbound') + ' · listes : ' + st.listes.domaines + ' domaines';
+                : (st.actif ? T("tv.actif_n", "actif — {n} appareil(s)", {n: st.clients.length}) : T("tv.inactif", "inactif — rien n’est modifié dans Unbound")) + ' · ' + T("tv.listes", "listes : {n} domaines", {n: st.listes.domaines});
             const modes = [...new Set(st.clients.map(c => c.mode))];
             document.querySelectorAll('input[name=tv-mode]').forEach(r => { r.checked = modes.length === 1 && r.value === modes[0]; });
             const stats = await api('/adblock-tv/stats?jours=7');
@@ -992,37 +998,37 @@
                 const cell = (v, l) => '<div class="stat-card"><div class="stat-value">' + tvEsc(v) + '</div><div class="stat-label">' + l + '</div></div>';
                 const rs = stats.classes_resolus || {}, bl = stats.classes_bloques || {};
                 document.getElementById('tv-stats').innerHTML =
-                    cell(stats.requetes || 0, 'Requêtes DNS') + cell(stats.domaines_uniques || 0, 'Domaines uniques')
+                    cell(stats.requetes || 0, tvEsc(T("tv.req_dns", "Requêtes DNS"))) + cell(stats.domaines_uniques || 0, tvEsc(T("tv.dom_uniques", "Domaines uniques")))
                     + cell((rs.advertising || 0) + (bl.advertising || 0), 'Advertising') + cell((rs.tracking || 0) + (bl.tracking || 0), 'Tracking')
-                    + cell((stats.par_decision || {}).BLOCKED || 0, 'Bloqués') + cell((stats.par_decision || {}).UPSTREAM_ERROR || 0, 'Erreurs amont');
+                    + cell((stats.par_decision || {}).BLOCKED || 0, tvEsc(T("tv.bloques", "Bloqués"))) + cell((stats.par_decision || {}).UPSTREAM_ERROR || 0, tvEsc(T("tv.erreurs_amont", "Erreurs amont")));
                 document.getElementById('tv-top').innerHTML = (stats.top_bloques || []).map(t =>
                     '<tr><td>' + tvEsc(t.domaine) + '</td><td>' + tvEsc(t.categorie) + '</td><td>' + tvEsc(t.hits) + '</td></tr>').join('')
-                    || '<tr><td colspan="3" style="text-align:center;color:var(--text-dim);">Aucun domaine bloqué (mode OBSERVE, ou rien reçu)</td></tr>';
+                    || '<tr><td colspan="3" style="text-align:center;color:var(--text-dim);">' + tvEsc(T("tv.aucun_bloque", "Aucun domaine bloqué (mode OBSERVE, ou rien reçu)")) + '</td></tr>';
             }
             const tries = new Set(((st.tri_netflix || {}).appareils) || []);
             document.getElementById('tv-clients').innerHTML = st.clients.map(c => {
                 const sl = tvSlug(c.nom);
                 const tri = c.mode === 'auto'
-                    ? '<label><input type="checkbox"' + (tries.has(sl) ? ' checked' : '') + ' onchange="tvTri(\'' + tvEsc(sl) + '\', this.checked)"> ' + (tries.has(sl) ? 'actif' : 'non') + '</label>'
-                    : '<span style="color:var(--text-dim);">— (mode auto)</span>';
+                    ? '<label><input type="checkbox"' + (tries.has(sl) ? ' checked' : '') + ' onchange="tvTri(\'' + tvEsc(sl) + '\', this.checked)"> ' + tvEsc(tries.has(sl) ? T("tri.actif", "actif") : T("non", "non")) + '</label>'
+                    : '<span style="color:var(--text-dim);">— ' + tvEsc(T("tri.mode_auto", "(mode auto)")) + '</span>';
                 return '<tr><td>' + tvEsc(c.nom) + '</td><td>' + tvEsc(c.ip) + '</td><td><select onchange="tvModeClient(\'' + tvEsc(c.ip) + '\', this.value)">'
                 + ['off', 'observe', 'block', 'auto'].map(m => '<option' + (m === c.mode ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></td>'
                 + '<td>' + tri + '</td>'
-                + '<td><button class="btn" onclick="tvRetirer(\'' + tvEsc(c.ip) + '\')">Retirer</button></td></tr>';
+                + '<td><button class="btn" onclick="tvRetirer(\'' + tvEsc(c.ip) + '\')">' + tvEsc(T("retirer", "Retirer")) + '</button></td></tr>';
             }).join('')
-                || '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);">Aucun appareil : ajoutez la Freebox TV (son adresse IP)</td></tr>';
+                || '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);">' + tvEsc(T("tv.aucun_appareil", "Aucun appareil : ajoutez la Freebox TV (son adresse IP)")) + '</td></tr>';
             const cu = await api('/adblock-tv/custom');
-            document.getElementById('tv-custom').textContent = (cu && cu.domaines || []).join('  ') || 'liste personnalisée vide';
+            document.getElementById('tv-custom').textContent = (cu && cu.domaines || []).join('  ') || T("tv.custom_vide", "liste personnalisée vide");
         }
         // Même règle que dnstv._slug : identifiant de vue de l'appareil (minuscules, tirets).
         function tvSlug(n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'appareil'; }
         async function tvTri(sl, v) {
-            if (v && !await confirmer('Tri Netflix (expérimental) : chaque nouveau serveur vidéo Netflix sera d\u2019abord refusé, puis autorisé 3 h si la TV insiste. Un épisode peut mettre quelques secondes de plus à démarrer. Activer pour cet appareil ?')) { tvRender(); return; }
+            if (v && !await confirmer(T("tri.q", "Tri Netflix (expérimental) : chaque nouveau serveur vidéo Netflix sera d’abord refusé, puis autorisé 3 h si la TV insiste. Un épisode peut mettre quelques secondes de plus à démarrer. Activer pour cet appareil ?"))) { tvRender(); return; }
             await api('/adblock-tv/tri-netflix', 'POST', { appareil: sl, actif: !!v }); tvRender();
         }
         // #3674 : plus d'interrupteur — SBX TV Privacy est toujours actif (le postinst l'active ; la route refuse actif=false).
         async function tvMode(m) { await api('/adblock-tv/mode', 'POST', { mode: m }); tvRender(); }
-        async function tvModeClient(ip, m) { if (m === 'auto' && !await confirmer('Le mode auto applique, à l\u2019essai et avec votre accord, des règles apprises sur cet appareil. Continuer ?')) { tvRender(); return; } await api('/adblock-tv/mode', 'POST', { mode: m, ip: ip }); tvRender(); }
+        async function tvModeClient(ip, m) { if (m === 'auto' && !await confirmer(T("tv.auto_q", "Le mode auto applique, à l’essai et avec votre accord, des règles apprises sur cet appareil. Continuer ?"))) { tvRender(); return; } await api('/adblock-tv/mode', 'POST', { mode: m, ip: ip }); tvRender(); }
         async function tvRetirer(ip) { await api('/adblock-tv/clients/' + encodeURIComponent(ip), 'DELETE'); tvRender(); }
         async function tvAddClient() {
             const ip = document.getElementById('tv-new-ip').value.trim(), nom = document.getElementById('tv-new-nom').value.trim();
@@ -1034,11 +1040,11 @@
         }
         async function tvSonde() { const r = await api('/adblock-tv/sonde', 'POST'); if (r) { tvSondeNom = r.nom; document.getElementById('tv-sonde-nom').textContent = r.nom; } }
         async function tvVerifier() {
-            if (!tvSondeNom) { document.getElementById('tv-path').textContent = 'Créez d\u2019abord une sonde.'; return; }
+            if (!tvSondeNom) { document.getElementById('tv-path').textContent = T("sonde.creer", "Créez d’abord une sonde."); return; }
             const r = await api('/adblock-tv/path-test?nom=' + encodeURIComponent(tvSondeNom));
             const z = document.getElementById('tv-path');
-            if (!r) { z.textContent = 'Réponse illisible.'; return; }
-            z.textContent = (r.recue ? '✅ ' : '❌ ') + r.lecture + (r.recue ? ' — client ' + r.evenements[0].client + ', décision ' + r.evenements[0].decision : '');
+            if (!r) { z.textContent = T("sonde.illisible", "Réponse illisible."); return; }
+            z.textContent = (r.recue ? '✅ ' : '❌ ') + r.lecture + (r.recue ? ' — ' + T("sonde.recue", "client {c}, décision {d}", {c: r.evenements[0].client, d: r.evenements[0].decision}) : '');
         }
 
         // ── page simplifiée (#2174) ──
@@ -1046,30 +1052,30 @@
         function spDit(msg, ko) { const t = document.getElementById('sp-toast'); t.textContent = msg; t.className = ko ? 'ko' : ''; t.hidden = false; clearTimeout(spTt); spTt = setTimeout(() => { t.hidden = true; }, 6000); }
         async function spRender() {
             const j = await api('/adblock-tv/simple');
-            if (!j || !Array.isArray(j.appareils)) { document.getElementById('sp-titre').textContent = 'Données indisponibles'; document.getElementById('sp-pastille').className = 'sp-pastille ko'; return; }
+            if (!j || !Array.isArray(j.appareils)) { document.getElementById('sp-titre').textContent = T("donnees_indispo", "Données indisponibles"); document.getElementById('sp-pastille').className = 'sp-pastille ko'; return; }
             document.getElementById('sp-pastille').className = 'sp-pastille' + (j.protegees && j.actif ? '' : ' ko');
             document.getElementById('sp-titre').innerHTML = '<b></b>';
-            document.getElementById('sp-titre').firstChild.textContent = !j.actif ? 'Filtrage arrêté' : (j.protegees ? 'Protection active sur ' + j.protegees + ' appareil' + (j.protegees > 1 ? 's' : '') : 'Aucun appareil protégé');
-            document.getElementById('sp-sous').textContent = Number(j.bloques_24h).toLocaleString() + ' pubs et traceurs bloqués ces dernières 24 h';
+            document.getElementById('sp-titre').firstChild.textContent = !j.actif ? T("sp.arrete", "Filtrage arrêté") : (j.protegees ? (j.protegees > 1 ? T("sp.actif_pl", "Protection active sur {n} appareils", {n: j.protegees}) : T("sp.actif_1", "Protection active sur {n} appareil", {n: j.protegees})) : T("sp.aucun", "Aucun appareil protégé"));
+            document.getElementById('sp-sous').textContent = T("sp.bloques", "{n} pubs et traceurs bloqués ces dernières 24 h", {n: Number(j.bloques_24h).toLocaleString(LOCALE())});
             const zone = document.getElementById('sp-appareils'); zone.textContent = '';
             j.appareils.forEach(a => {
                 const d = document.createElement('div'); d.className = 'sp-app';
                 const b = document.createElement('b'); b.textContent = a.nom;
                 const sw = document.createElement('label'); sw.className = 'sp-sw';
-                const i = document.createElement('input'); i.type = 'checkbox'; i.checked = a.protege; i.setAttribute('aria-label', 'Anti-pub sur ' + a.nom);
+                const i = document.createElement('input'); i.type = 'checkbox'; i.checked = a.protege; i.setAttribute('aria-label', T("sp.antipub_aria", "Anti-pub sur {nom}", {nom: a.nom}));
                 i.addEventListener('change', () => spBascule(a.nom, i));
                 sw.append(i, document.createElement('span'));
-                const sous = document.createElement('div'); sous.className = 'sous'; sous.textContent = a.adresses + ' adresse' + (a.adresses > 1 ? 's' : '') + ' suivie' + (a.adresses > 1 ? 's' : '');
-                const l = document.createElement('div'); l.className = 'ligne'; l.textContent = (a.protege ? 'Protégée' : 'Non protégée') + (a.blocages_jour ? ' · ' + a.blocages_jour + ' blocages aujourd\u2019hui' : '');
+                const sous = document.createElement('div'); sous.className = 'sous'; sous.textContent = a.adresses > 1 ? T("sp.adresses_pl", "{n} adresses suivies", {n: a.adresses}) : T("sp.adresses_1", "{n} adresse suivie", {n: a.adresses});
+                const l = document.createElement('div'); l.className = 'ligne'; l.textContent = (a.protege ? T("sp.protegee", "Protégée") : T("sp.non_protegee", "Non protégée")) + (a.blocages_jour ? ' · ' + T("sp.blocages_jour", "{n} blocages aujourd’hui", {n: a.blocages_jour}) : '');
                 d.append(b, sw, sous, l); zone.append(d);
             });
         }
         async function spBascule(nom, input) {
             input.disabled = true;
             const r = await api('/adblock-tv/simple/appareils/' + encodeURIComponent(nom) + '/protection', 'POST', { actif: input.checked });
-            if (!r || r.detail) { spDit('Le changement n\u2019a pas été appliqué' + (r && r.detail ? ' : ' + r.detail : '') + '.', true); }
-            else if (!r.verifie) { spDit('Appliqué mais non vérifié : ' + r.ecart + '. Réessayez dans une minute.', true); }
-            else { spDit(r.protege ? 'Anti-pub activé sur ' + nom + '. Vérifié : ses requêtes passent par le filtre.' : 'Anti-pub désactivé sur ' + nom + '.'); }
+            if (!r || r.detail) { spDit(T("sp.non_applique", "Le changement n’a pas été appliqué") + (r && r.detail ? ' : ' + r.detail : '') + '.', true); }
+            else if (!r.verifie) { spDit(T("sp.non_verifie", "Appliqué mais non vérifié : {e}. Réessayez dans une minute.", {e: r.ecart}), true); }
+            else { spDit(r.protege ? T("sp.active", "Anti-pub activé sur {nom}. Vérifié : ses requêtes passent par le filtre.", {nom: nom}) : T("sp.desactive", "Anti-pub désactivé sur {nom}.", {nom: nom})); }
             await spRender(); spSuspects();
         }
         async function spSuspects() {
@@ -1080,19 +1086,20 @@
             liste.forEach(x => {
                 const d = document.createElement('div'); d.className = 'sp-sig';
                 const c = document.createElement('code'); c.textContent = x.domaine;
-                const s = document.createElement('small'); s.textContent = x.appareil + ' \u00b7 ' + x.requetes + ' requête' + (x.requetes > 1 ? 's' : '') + ' \u00b7 ' + x.motif;
+                const s = document.createElement('small'); s.textContent = x.appareil + ' \u00b7 ' + (x.requetes > 1 ? T("n_requetes_pl", "{n} requêtes", {n: x.requetes}) : T("n_requetes_1", "{n} requête", {n: x.requetes})) + ' \u00b7 ' + x.motif;
                 const act = document.createElement('div'); act.className = 'act';
-                const bl = document.createElement('button'); bl.className = 'btn'; bl.textContent = 'Bloquer';
-                bl.onclick = async () => { const r = await api('/adblock-tv/custom', 'POST', { domaine: x.domaine }); spDit(r && !r.detail ? 'Bloqué et appliqué. Relancez la lecture pour voir l\u2019effet.' : 'Blocage non appliqué.', !(r && !r.detail)); spSuspects(); };
-                const lg = document.createElement('button'); lg.className = 'btn'; lg.textContent = 'C\u2019est légitime';
-                lg.onclick = async () => { await api('/adblock-tv/simple/suspects/legitime', 'POST', { domaine: x.domaine }); spDit('Noté comme légitime, il ne sera plus proposé.'); spSuspects(); };
+                const bl = document.createElement('button'); bl.className = 'btn'; bl.textContent = T("bloquer", "Bloquer");
+                bl.onclick = async () => { const r = await api('/adblock-tv/custom', 'POST', { domaine: x.domaine }); spDit(r && !r.detail ? T("sp.bloque", "Bloqué et appliqué. Relancez la lecture pour voir l’effet.") : T("sp.blocage_ko", "Blocage non appliqué."), !(r && !r.detail)); spSuspects(); };
+                const lg = document.createElement('button'); lg.className = 'btn'; lg.textContent = T("legitime", "C’est légitime");
+                lg.onclick = async () => { await api('/adblock-tv/simple/suspects/legitime', 'POST', { domaine: x.domaine }); spDit(T("sp.legitime", "Noté comme légitime, il ne sera plus proposé.")); spSuspects(); };
                 act.append(bl, lg); d.append(c, s, act); zone.append(d);
             });
         }
-        spRender(); spSuspects(); setInterval(spRender, 60000);
-
-        fetchStats(); fetchTopDomains(); fetchDevices(); fetchDelayed(); learnRender(); tvRender(); tvVue(); autoRender(); dnsBoxRender(); detRender();
-        setInterval(fetchStats, 30000);
+        I18N_PRET.then(() => {                                                       // premier rendu une fois le catalogue chargé
+            spRender(); spSuspects(); setInterval(spRender, 60000);
+            fetchStats(); fetchTopDomains(); fetchDevices(); fetchDelayed(); learnRender(); tvRender(); tvVue(); autoRender(); dnsBoxRender(); detRender();
+            setInterval(fetchStats, 30000);
+        });
 
         // ══ Direct (#2706) : bande d'état, métriques et courbes relevées toutes les ~8 s ══════════════════════════════════════
         // Sources : GET /statut-direct (résolveur, puits, listes, capteur, flux, clients), /adblock-tv/serie (historique minute par minute),
@@ -1101,9 +1108,9 @@
         const SVGNS = 'http://www.w3.org/2000/svg';
         const LIVE = { base: 8000, echecs: 0, dernierOk: 0, pause: false, tick: 0, enCours: false, timer: null, decalage: 0, session: true, hors: false,
                        etat: null, tv: null, points: null, top: null, releves: [] };
-        const nfr = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }), nfr1 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const nfr = { format: v => new Intl.NumberFormat(LOCALE(), { maximumFractionDigits: 0 }).format(v) }, nfr1 = { format: v => new Intl.NumberFormat(LOCALE(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v) };
         const fmtDebit = v => v == null ? '—' : (v < 10 ? nfr1.format(v) : nfr.format(v));
-        const duree = s => { s = Math.max(0, Math.round(s)); return s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' j'; };
+        const duree = s => { s = Math.max(0, Math.round(s)); return s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : s < 172800 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' ' + T("unite.jour", "j"); };
         const svgEl = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(k => e.setAttribute(k, attrs[k])); return e; };
         const maintenantServeur = () => Date.now() / 1000 + LIVE.decalage;
 
@@ -1150,9 +1157,9 @@
         function poserVar(id, v, unite, ref) {
             const e = document.getElementById(id); e.className = 'var'; e.removeAttribute('title');
             if (!v) { e.textContent = ''; return; }
-            e.textContent = v.sens === 0 ? '→ stable' : (v.sens > 0 ? '↑ ' : '↓ ') + v.pct + (unite || ' %');
+            e.textContent = v.sens === 0 ? '→ ' + T("var.stable_min", "stable") : (v.sens > 0 ? '↑ ' : '↓ ') + v.pct + (unite || ' %');
             e.classList.add(v.sens > 0 ? 'haut' : v.sens < 0 ? 'bas' : 'eq');
-            e.title = (v.sens === 0 ? 'Stable' : v.sens > 0 ? 'En hausse' : 'En baisse') + ' ' + ref;
+            e.title = (v.sens === 0 ? T("var.stable", "Stable") : v.sens > 0 ? T("var.hausse", "En hausse") : T("var.baisse", "En baisse")) + ' ' + ref;
         }
         function spark(id, valeurs, couleur) {
             const svg = document.getElementById(id); svg.replaceChildren();
@@ -1170,15 +1177,15 @@
         }
         function rendreCourbe(serie) {
             const z = document.getElementById('courbe'); z.replaceChildren();
-            if (!serie) { z.append(tvEl('div', 'Aucune requête enregistrée sur la dernière heure : le flux de compteurs est peut-être arrêté.', 'vide')); return; }
+            if (!serie) { z.append(tvEl('div', T("courbe.aucune", "Aucune requête enregistrée sur la dernière heure : le flux de compteurs est peut-être arrêté."), 'vide')); return; }
             const W = 600, H = 150, gx = 34, gb = 18, gh = 6, max = Math.max(...serie.map(p => p.r), 1), n = serie.length;
             const X = i => gx + i / (n - 1) * (W - gx - 4), Y = v => H - gb - v / max * (H - gb - gh);
-            const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Requêtes et blocages par minute sur 30 minutes' });
+            const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T("courbe.aria", "Requêtes et blocages par minute sur 30 minutes") });
             [0, .5, 1].forEach(f => {
                 const y = Y(max * f); svg.append(svgEl('line', { x1: gx, x2: W - 4, y1: y, y2: y, stroke: 'rgba(86,150,255,.16)', 'stroke-width': '1' }));
                 const t = svgEl('text', { x: gx - 4, y: y + 3, 'text-anchor': 'end' }); t.textContent = nfr.format(Math.round(max * f)); svg.append(t);
             });
-            [[0, '−30 min'], [(n - 1) / 2, '−15 min'], [n - 1, 'maintenant']].forEach(([i, lib], k) => {
+            [[0, '−30 min'], [(n - 1) / 2, '−15 min'], [n - 1, T("maintenant", "maintenant")]].forEach(([i, lib], k) => {
                 const t = svgEl('text', { x: X(i), y: H - 4, 'text-anchor': k === 0 ? 'start' : k === 2 ? 'end' : 'middle' }); t.textContent = lib; svg.append(t);
             });
             const chemin = k => serie.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p[k]).toFixed(1)).join('');
@@ -1188,18 +1195,18 @@
             const maint = maintenantServeur();
             serie.forEach((p, i) => {
                 const r = svgEl('rect', { x: X(i) - (W - gx) / n / 2, y: gh, width: (W - gx) / n, height: H - gb - gh, fill: 'transparent' });
-                const t = svgEl('title'); t.textContent = new Date((p.min * 60 + (Date.now() / 1000 - maint)) * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' — ' + p.r + ' requête(s), ' + p.b + ' bloquée(s)';
+                const t = svgEl('title'); t.textContent = new Date((p.min * 60 + (Date.now() / 1000 - maint)) * 1000).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' }) + ' — ' + T("courbe.point", "{r} requête(s), {b} bloquée(s)", {r: p.r, b: p.b});
                 r.append(t); svg.append(r);
             });
             z.append(svg);
         }
         function rendreTuiles() {
             const mt = maintenantServeur(), e = LIVE.etat, mm = LIVE.points ? metriques(LIVE.points, mt) : null;
-            const ref5 = 'par rapport aux 5 minutes précédentes';
+            const ref5 = T("var.ref5", "par rapport aux 5 minutes précédentes");
             document.getElementById('v-req').textContent = mm ? fmtDebit(mm.req) : '—';
             document.getElementById('v-blq').textContent = mm ? fmtDebit(mm.blq) : '—';
             document.getElementById('v-taux').textContent = mm && mm.taux != null ? nfr1.format(mm.taux) + ' %' : '—';
-            document.getElementById('n-req').textContent = mm ? 'moyenne sur 5 min' : (LIVE.points ? 'aucune requête sur 1 h' : 'historique indisponible');
+            document.getElementById('n-req').textContent = mm ? T("moyenne_5_min", "moyenne sur 5 min") : (LIVE.points ? T("tuile.aucune_1h", "aucune requête sur 1 h") : T("tuile.historique_indispo", "historique indisponible"));
             if (mm) {
                 poserVar('d-req', variation(mm.req, mm.preq), ' %', ref5 + ' (' + fmtDebit(mm.preq) + ' / min)');
                 poserVar('d-blq', variation(mm.blq, mm.pblq), ' %', ref5 + ' (' + fmtDebit(mm.pblq) + ' / min)');
@@ -1212,18 +1219,18 @@
             const cli = e && e.clients ? e.clients.actifs_5min : null;
             document.getElementById('v-cli').textContent = cli == null ? '—' : nfr.format(cli);
             const vieux = releveAncien(LIVE.releves, mt, 300);
-            poserVar('d-cli', vieux && vieux.clients != null ? variation(cli, vieux.clients) : null, ' %', 'par rapport au relevé de la page d’il y a ' + (vieux ? duree(mt - vieux.t) : '—') + ' (' + (vieux ? vieux.clients : '—') + ')');
-            document.getElementById('n-cli').textContent = e && e.clients && e.clients.vus != null ? 'sur ' + nfr.format(e.clients.vus) + ' vus au total' : 'dans les 5 dernières minutes';
+            poserVar('d-cli', vieux && vieux.clients != null ? variation(cli, vieux.clients) : null, ' %', T("var.ref_releve", "par rapport au relevé de la page d’il y a {d} ({c})", {d: vieux ? duree(mt - vieux.t) : '—', c: vieux ? vieux.clients : '—'}));
+            document.getElementById('n-cli').textContent = e && e.clients && e.clients.vus != null ? T("tuile.vus", "sur {n} vus au total", {n: nfr.format(e.clients.vus)}) : T("dans_5_dernieres_minutes", "dans les 5 dernières minutes");
             spark('s-cli', LIVE.releves.filter(x => mt - x.t <= 1800 && x.clients != null).map(x => x.clients), 'var(--vert)');
             const dom = e && e.listes ? e.listes.domaines : null;
             document.getElementById('v-dom').textContent = dom == null ? '—' : nfr.format(dom);
-            document.getElementById('n-dom').textContent = e && e.listes && e.listes.maj_ts ? 'mis à jour il y a ' + duree(mt - e.listes.maj_ts) : 'dernière synchronisation inconnue';
+            document.getElementById('n-dom').textContent = e && e.listes && e.listes.maj_ts ? T("maj_il_y_a", "mis à jour il y a {d}", {d: duree(mt - e.listes.maj_ts)}) : T("tuile.synchro_inconnue", "dernière synchronisation inconnue");
             hauteur();
         }
         function rendreBarres() {
             const z = document.getElementById('top-barres'), liste = LIVE.top;
-            if (!liste) { z.replaceChildren(tvEl('div', 'Données indisponibles pour l’instant.', 'vide')); return; }
-            if (!liste.length) { z.replaceChildren(tvEl('div', 'Aucun domaine bloqué dans la dernière heure.', 'vide')); return; }
+            if (!liste) { z.replaceChildren(tvEl('div', T("barres.indispo", "Données indisponibles pour l’instant."), 'vide')); return; }
+            if (!liste.length) { z.replaceChildren(tvEl('div', T("barres.aucun", "Aucun domaine bloqué dans la dernière heure."), 'vide')); return; }
             const max = Math.max(...liste.map(x => x.n), 1), vus = new Map([...z.querySelectorAll('.barre-l')].map(l => [l.dataset.d, l]));
             z.querySelectorAll('.vide').forEach(v => v.remove());
             liste.forEach((x, i) => {
@@ -1244,40 +1251,40 @@
         }
 
         // Une pastille d'état : classe ok / warn / ko / inc, mot ET icône (jamais la couleur seule).
-        const ETAT_MOT = { ok: ['✓', 'OK'], warn: ['!', 'À SURVEILLER'], ko: ['✕', 'PANNE'], inc: ['?', 'INCONNU'] };
+        const ETAT_MOT = () => ({ ok: ['✓', 'OK'], warn: ['!', T("etat.warn", "À SURVEILLER")], ko: ['✕', T("etat.ko", "PANNE")], inc: ['?', T("inconnu", "INCONNU")] });
         function poserEtat(id, classe, titre, detail) {
             const e = document.getElementById(id); e.className = 'etat ' + classe;
-            e.querySelector('.pt').textContent = ETAT_MOT[classe][0]; e.querySelector('.mot').textContent = titre || ETAT_MOT[classe][1]; e.querySelector('.det').textContent = detail;
+            e.querySelector('.pt').textContent = ETAT_MOT()[classe][0]; e.querySelector('.mot').textContent = titre || ETAT_MOT()[classe][1]; e.querySelector('.det').textContent = detail;
         }
         function rendreBande() {
             const e = LIVE.etat, mt = maintenantServeur(), tv = LIVE.tv, classes = [];
             const mot = (id, c, titre, det) => { poserEtat(id, c, titre, det); classes.push(c); };
-            if (!e) { ['e-resolveur', 'e-puits', 'e-listes', 'e-capteur'].forEach(id => mot(id, 'inc', 'INCONNU', 'relevé indisponible')); }
+            if (!e) { ['e-resolveur', 'e-puits', 'e-listes', 'e-capteur'].forEach(id => mot(id, 'inc', T("inconnu", "INCONNU"), T("bande.releve_indispo", "relevé indisponible"))); }
             else {
                 const r = e.resolveur || {};
-                r.actif === true ? mot('e-resolveur', 'ok', 'Unbound actif', 'le réseau résout ses noms') : r.actif === false ? mot('e-resolveur', 'ko', 'Unbound arrêté', 'plus aucun nom n’est résolu') : mot('e-resolveur', 'inc', 'INCONNU', 'systemd ne le dit pas à l’API');
+                r.actif === true ? mot('e-resolveur', 'ok', T("bande.unbound_actif", "Unbound actif"), T("bande.resout", "le réseau résout ses noms")) : r.actif === false ? mot('e-resolveur', 'ko', T("bande.unbound_arrete", "Unbound arrêté"), T("bande.plus_resolu", "plus aucun nom n’est résolu")) : mot('e-resolveur', 'inc', T("inconnu", "INCONNU"), T("bande.systemd", "systemd ne le dit pas à l’API"));
                 const p = e.puits || {};
-                if (p.ok === false || p.erreur) mot('e-puits', 'ko', 'Synchronisation en échec', p.erreur || 'dernière synchronisation refusée');
-                else if (p.actif === true) mot('e-puits', 'ok', 'Puits actif', (e.listes && e.listes.domaines != null ? nfr.format(e.listes.domaines) + ' domaines refusés' : 'filtrage appliqué') + (p.recharge === false ? ' · rechargement non confirmé' : ''));
-                else if (p.actif === false) mot('e-puits', 'warn', 'Puits inactif', 'aucun domaine n’est refusé par Unbound');
-                else mot('e-puits', 'inc', 'INCONNU', 'aucun état de puits enregistré');
-                const l = e.listes || {}, age = l.maj_ts ? mt - l.maj_ts : null, nb = l.domaines != null ? nfr.format(l.domaines) + ' domaines' : 'nombre inconnu';
-                if (age == null) mot('e-listes', 'inc', 'Âge inconnu', nb);
-                else if (age > (l.peremption_s || 777600)) mot('e-listes', 'warn', 'Listes périmées', nb + ' · mises à jour il y a ' + duree(age));
-                else mot('e-listes', 'ok', 'Listes à jour', nb + ' · il y a ' + duree(age));
+                if (p.ok === false || p.erreur) mot('e-puits', 'ko', T("bande.synchro_echec", "Synchronisation en échec"), p.erreur || T("bande.synchro_refusee", "dernière synchronisation refusée"));
+                else if (p.actif === true) mot('e-puits', 'ok', T("bande.puits_actif", "Puits actif"), (e.listes && e.listes.domaines != null ? T("bande.n_refuses", "{n} domaines refusés", {n: nfr.format(e.listes.domaines)}) : T("bande.filtrage_applique", "filtrage appliqué")) + (p.recharge === false ? ' · ' + T("bande.recharge_non", "rechargement non confirmé") : ''));
+                else if (p.actif === false) mot('e-puits', 'warn', T("bande.puits_inactif", "Puits inactif"), T("bande.aucun_refuse", "aucun domaine n’est refusé par Unbound"));
+                else mot('e-puits', 'inc', T("inconnu", "INCONNU"), T("bande.aucun_etat_puits", "aucun état de puits enregistré"));
+                const l = e.listes || {}, age = l.maj_ts ? mt - l.maj_ts : null, nb = l.domaines != null ? T("n_domaines", "{n} domaines", {n: nfr.format(l.domaines)}) : T("bande.nombre_inconnu", "nombre inconnu");
+                if (age == null) mot('e-listes', 'inc', T("bande.age_inconnu", "Âge inconnu"), nb);
+                else if (age > (l.peremption_s || 777600)) mot('e-listes', 'warn', T("bande.listes_perimees", "Listes périmées"), nb + ' · ' + T("bande.mises_a_jour", "mises à jour il y a {d}", {d: duree(age)}));
+                else mot('e-listes', 'ok', T("bande.listes_a_jour", "Listes à jour"), nb + ' · ' + T("il_y_a", "il y a {d}", {d: duree(age)}));
                 const c = e.capteur || {};
-                const cd = c.constats_24h != null ? nfr.format(c.constats_24h) + ' constat' + (c.constats_24h > 1 ? 's' : '') + ' en 24 h' : 'constats 24 h : inconnus';
-                c.actif === true ? mot('e-capteur', 'ok', 'Capteur actif', cd) : c.actif === false ? mot('e-capteur', 'warn', 'Capteur arrêté', 'les domaines anormaux ne sont plus signalés') : mot('e-capteur', 'inc', 'INCONNU', 'systemd ne le dit pas à l’API');
+                const cd = c.constats_24h != null ? (c.constats_24h > 1 ? T("bande.constats_pl", "{n} constats en 24 h", {n: nfr.format(c.constats_24h)}) : T("bande.constats_1", "{n} constat en 24 h", {n: nfr.format(c.constats_24h)})) : T("bande.constats_inconnus", "constats 24 h : inconnus");
+                c.actif === true ? mot('e-capteur', 'ok', T("bande.capteur_actif", "Capteur actif"), cd) : c.actif === false ? mot('e-capteur', 'warn', T("bande.capteur_arrete", "Capteur arrêté"), T("bande.plus_signales", "les domaines anormaux ne sont plus signalés")) : mot('e-capteur', 'inc', T("inconnu", "INCONNU"), T("bande.systemd", "systemd ne le dit pas à l’API"));
             }
-            const flux = e && e.flux ? e.flux : {}, derniere = flux.dernier_evenement_ts ? 'dernière requête il y a ' + duree(mt - flux.dernier_evenement_ts) : 'aucune requête enregistrée en 24 h';
-            if (!tv) mot('e-moteur', 'inc', 'INCONNU', 'API du moteur indisponible');
-            else if (tv.erreur) mot('e-moteur', 'ko', 'Moteur en erreur', String(tv.erreur).slice(0, 160));
-            else if (tv.actif && flux.actif === false) mot('e-moteur', 'warn', 'Flux de compteurs arrêté', 'le moteur est actif mais ne compte plus les requêtes');
-            else if (tv.actif) mot('e-moteur', 'ok', 'Moteur actif', (tv.clients || []).length + ' appareil(s) · ' + derniere);
-            else mot('e-moteur', 'inc', 'Moteur inactif', 'facultatif : rien n’est modifié dans Unbound · ' + derniere);
+            const flux = e && e.flux ? e.flux : {}, derniere = flux.dernier_evenement_ts ? T("bande.derniere_req", "dernière requête il y a {d}", {d: duree(mt - flux.dernier_evenement_ts)}) : T("bande.aucune_24h", "aucune requête enregistrée en 24 h");
+            if (!tv) mot('e-moteur', 'inc', T("inconnu", "INCONNU"), T("bande.api_moteur", "API du moteur indisponible"));
+            else if (tv.erreur) mot('e-moteur', 'ko', T("bande.moteur_erreur", "Moteur en erreur"), String(tv.erreur).slice(0, 160));
+            else if (tv.actif && flux.actif === false) mot('e-moteur', 'warn', T("bande.flux_arrete", "Flux de compteurs arrêté"), T("bande.ne_compte_plus", "le moteur est actif mais ne compte plus les requêtes"));
+            else if (tv.actif) mot('e-moteur', 'ok', T("bande.moteur_actif", "Moteur actif"), T("bande.n_appareils", "{n} appareil(s)", {n: (tv.clients || []).length}) + ' · ' + derniere);
+            else mot('e-moteur', 'inc', T("bande.moteur_inactif", "Moteur inactif"), T("bande.facultatif", "facultatif : rien n’est modifié dans Unbound") + ' · ' + derniere);
             const g = document.getElementById('pastille-global'), pire = classes.includes('ko') ? 'ko' : classes.includes('warn') ? 'warn' : classes.includes('ok') ? 'ok' : 'inc';
             g.className = 'actif' + (pire === 'ko' ? ' ko' : pire === 'warn' ? ' warn' : '');
-            g.textContent = LIVE.hors ? 'HORS LIGNE' : pire === 'ko' ? 'PANNE' : pire === 'warn' ? 'À SURVEILLER' : pire === 'ok' ? 'ACTIF' : 'ÉTAT INCONNU';
+            g.textContent = LIVE.hors ? T("etat.hors", "HORS LIGNE") : pire === 'ko' ? T("etat.ko", "PANNE") : pire === 'warn' ? T("etat.warn", "À SURVEILLER") : pire === 'ok' ? T("etat.actif", "ACTIF") : T("etat.inconnu", "ÉTAT INCONNU");
             if (LIVE.hors) g.className = 'actif ko';
             document.getElementById('bande').classList.toggle('perime', LIVE.hors);
         }
@@ -1285,15 +1292,15 @@
             const d = document.getElementById('direct'), lib = document.getElementById('direct-lib');
             const etat = LIVE.hors ? 'hors' : !LIVE.session ? 'session' : LIVE.pause ? 'pause' : document.hidden ? 'masque' : LIVE.dernierOk ? 'direct' : 'attente';
             d.dataset.etat = etat;
-            lib.textContent = { hors: 'HORS LIGNE', session: 'SESSION REQUISE', pause: 'EN PAUSE', masque: 'SUSPENDU', direct: 'EN DIRECT', attente: 'CONNEXION…' }[etat];
+            lib.textContent = { hors: T("etat.hors", "HORS LIGNE"), session: T("etat.session", "SESSION REQUISE"), pause: T("etat.pause", "EN PAUSE"), masque: T("etat.masque", "SUSPENDU"), direct: T("etat.direct", "EN DIRECT"), attente: T("connexion", "CONNEXION…") }[etat];
             document.getElementById('session').hidden = LIVE.session;
-            document.getElementById('btn-pause').textContent = LIVE.pause ? 'Reprendre' : 'Pause';
+            document.getElementById('btn-pause').textContent = LIVE.pause ? T("reprendre", "Reprendre") : T("pause", "Pause");
             document.getElementById('btn-pause').setAttribute('aria-pressed', String(LIVE.pause));
             majHorloge();
         }
         function majHorloge() {
             const e = document.getElementById('maj');
-            e.textContent = LIVE.dernierOk ? 'mis à jour il y a ' + duree((Date.now() - LIVE.dernierOk) / 1000) : '—';
+            e.textContent = LIVE.dernierOk ? T("maj_il_y_a", "mis à jour il y a {d}", {d: duree((Date.now() - LIVE.dernierOk) / 1000)}) : '—';
         }
 
         // ── boucle ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1367,7 +1374,7 @@
                 { domaine: 'widget.exemple.test', categorie: 'social', requetes: 80 + k, bloquees: 60 + k, service: '' }] } }); }
             return Promise.resolve({ statut: 404 });
         }
-        boucle();
+        I18N_PRET.then(boucle);
 
         // ══ Aurora : dialogues intégrés, hauteur, démonstration ═══════════════════════════════════════════════════════
         // confirm(), prompt() et alert() sont ignorés par le navigateur du Hall (confirm répond « non » sans rien dire) : tout est dans la page.
@@ -1382,7 +1389,7 @@
             return dialogue((z, fin) => {
                 const m = document.createElement('span'); m.textContent = message;
                 const oui = document.createElement('button'), non = document.createElement('button');
-                oui.type = non.type = 'button'; oui.className = 'btn btn-danger'; non.className = 'btn'; oui.textContent = 'Confirmer'; non.textContent = 'Annuler';
+                oui.type = non.type = 'button'; oui.className = 'btn btn-danger'; non.className = 'btn'; oui.textContent = T("confirmer", "Confirmer"); non.textContent = T("annuler", "Annuler");
                 oui.addEventListener('click', () => fin(true)); non.addEventListener('click', () => fin(false));
                 z.append(m, oui, non); non.focus();
             });
@@ -1392,7 +1399,7 @@
                 const m = document.createElement('span'); m.textContent = message;
                 const champ = document.createElement('input'); champ.type = 'text'; champ.maxLength = 200; champ.setAttribute('aria-label', message);
                 const oui = document.createElement('button'), non = document.createElement('button');
-                oui.type = non.type = 'button'; oui.className = 'btn btn-primary'; non.className = 'btn'; oui.textContent = 'Valider'; non.textContent = 'Annuler';
+                oui.type = non.type = 'button'; oui.className = 'btn btn-primary'; non.className = 'btn'; oui.textContent = T("valider_btn", "Valider"); non.textContent = T("annuler", "Annuler");
                 const ok = () => fin(champ.value.trim() || null);
                 oui.addEventListener('click', ok); non.addEventListener('click', () => fin(null));
                 champ.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
@@ -1406,32 +1413,33 @@
         window.addEventListener('load', hauteur); window.addEventListener('resize', hauteur);
         if (window.ResizeObserver) new ResizeObserver(hauteur).observe(document.querySelector('.cadre'));
         document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setTimeout(hauteur, 0)));
-        document.getElementById('heure').textContent = new Date().toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        I18N_PRET.then(() => { document.getElementById('heure').textContent = new Date().toLocaleString(LOCALE(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); });
 
         // ── Démonstration : lectures fictives (noms de documentation), écritures inertes ─────────────────────────────
 
         // ----- Filtrages automatiques (#3774) -----
-        const FA = [
-            ['ajout_auto', 'Ajout automatique des TV', 'Une TV est reconnue à sa pub (FreeWheel) ou à son système (Android TV, Freebox Player, webOS, Tizen…), puis ajoutée en mode auto.'],
-            ['auto_essai', 'Essai automatique des règles', 'Un domaine de pub repéré est bloqué à l’essai 24 h ; retiré tout seul si la lecture casse.'],
-            ['confirmation_auto', 'Confirmation automatique', 'Un essai de 24 h sans souci devient une règle définitive.'],
-            ['declencheurs_pub', 'Repérer les pubs déjà bloquées', 'Une pub connue des listes, même déjà bloquée, sert de repère pour trouver les serveurs de pub voisins.'],
-            ['tri_nouvelles', 'Tri Netflix des nouvelles TV', 'Chaque nouvelle TV en mode auto reçoit le tri Netflix (8 TV au plus). Un épisode peut démarrer quelques secondes plus tard.'],
-            ['indices', 'Indices partagés du maillage', 'Les box du maillage s’échangent les pubs trouvées (environ 17 min de délai).'],
+        const FA_LISTE = () => [
+            ['ajout_auto', T("fa.ajout_auto", "Ajout automatique des TV"), T("fa.ajout_auto.aide", "Une TV est reconnue à sa pub (FreeWheel) ou à son système (Android TV, Freebox Player, webOS, Tizen…), puis ajoutée en mode auto.")],
+            ['auto_essai', T("fa.auto_essai", "Essai automatique des règles"), T("fa.auto_essai.aide", "Un domaine de pub repéré est bloqué à l’essai 24 h ; retiré tout seul si la lecture casse.")],
+            ['confirmation_auto', T("fa.confirmation_auto", "Confirmation automatique"), T("fa.confirmation_auto.aide", "Un essai de 24 h sans souci devient une règle définitive.")],
+            ['declencheurs_pub', T("fa.declencheurs_pub", "Repérer les pubs déjà bloquées"), T("fa.declencheurs_pub.aide", "Une pub connue des listes, même déjà bloquée, sert de repère pour trouver les serveurs de pub voisins.")],
+            ['tri_nouvelles', T("fa.tri_nouvelles", "Tri Netflix des nouvelles TV"), T("fa.tri_nouvelles.aide", "Chaque nouvelle TV en mode auto reçoit le tri Netflix (8 TV au plus). Un épisode peut démarrer quelques secondes plus tard.")],
+            ['indices', T("fa.indices", "Indices partagés du maillage"), T("fa.indices.aide", "Les box du maillage s’échangent les pubs trouvées (environ 17 min de délai).")],
         ];
         let FA_OCCUPE = false;
         async function faRender() {
             if (FA_OCCUPE) return;
+            const FA = FA_LISTE();
             const [f, st] = await Promise.all([api('/adblock-tv/auto/filtrages'), api('/adblock-tv/status')]);
-            if (!f || !f.filtrages) { document.getElementById('fa-titre').textContent = 'Réglages illisibles'; return; }
+            if (!f || !f.filtrages) { document.getElementById('fa-titre').textContent = T("fa.illisibles", "Réglages illisibles"); return; }
             const actifs = FA.filter(([k]) => f.filtrages[k]).length;
             const tvs = {};
             ((st && st.clients) || []).forEach(c => { const sl = tvSlug(c.nom); (tvs[sl] = tvs[sl] || { nom: c.nom, mode: c.mode, n: 0 }).n++; });
             const auto = Object.entries(tvs).filter(([, t]) => t.mode === 'auto');
             const ban = document.getElementById('fa-bandeau');
             ban.className = 'fa-bandeau ' + (actifs === FA.length ? 'ok' : 'part');
-            document.getElementById('fa-titre').textContent = actifs === FA.length ? 'Tout est en automatique' : actifs + ' filtrages sur ' + FA.length + ' actifs';
-            document.getElementById('fa-sous').textContent = auto.length + (auto.length > 1 ? ' TV protégées' : ' TV protégée') + ' en mode auto · tri Netflix : ' + (f.tri_netflix || []).length + '/' + f.tri_max;
+            document.getElementById('fa-titre').textContent = actifs === FA.length ? T("fa.tout_auto", "Tout est en automatique") : T("fa.n_actifs", "{n} filtrages sur {t} actifs", {n: actifs, t: FA.length});
+            document.getElementById('fa-sous').textContent = (auto.length > 1 ? T("fa.tv_pl", "{n} TV protégées en mode auto", {n: auto.length}) : T("fa.tv_1", "{n} TV protégée en mode auto", {n: auto.length})) + ' · ' + T("fa.tri", "tri Netflix : {n}/{m}", {n: (f.tri_netflix || []).length, m: f.tri_max});
             const g = document.getElementById('fa-grille'); g.replaceChildren();
             FA.forEach(([k, titre, aide]) => {
                 const d = tvEl('div', null, 'fa-reg'), id = 'fa-' + k;
@@ -1441,25 +1449,25 @@
                 d.append(l, i, tvEl('small', aide)); g.appendChild(d);
             });
             const tb = document.getElementById('fa-tv'); tb.replaceChildren();
-            if (!Object.keys(tvs).length) { tvLigne(tb, [Object.assign(tvEl('td', 'Aucune TV pour l’instant : elles apparaissent ici dès qu’elles sont reconnues.', null, 'color:var(--text-dim);text-align:center;'), { colSpan: 5 })]); return; }
+            if (!Object.keys(tvs).length) { tvLigne(tb, [Object.assign(tvEl('td', T("fa.aucune_tv", "Aucune TV pour l’instant : elles apparaissent ici dès qu’elles sont reconnues."), null, 'color:var(--text-dim);text-align:center;'), { colSpan: 5 })]); return; }
             Object.entries(tvs).sort((a, b) => a[1].nom.localeCompare(b[1].nom)).forEach(([sl, t]) => {
                 const i = document.createElement('input'); i.type = 'checkbox'; i.className = 'fa-inter'; i.setAttribute('role', 'switch');
-                i.setAttribute('aria-label', 'Tri Netflix pour ' + t.nom); i.checked = (f.tri_netflix || []).includes(sl); i.disabled = t.mode !== 'auto';
+                i.setAttribute('aria-label', T("fa.tri_aria", "Tri Netflix pour {nom}", {nom: t.nom})); i.checked = (f.tri_netflix || []).includes(sl); i.disabled = t.mode !== 'auto';
                 i.addEventListener('change', async () => { FA_OCCUPE = true; try { await tvTri(sl, i.checked); } finally { FA_OCCUPE = false; faRender(); } });
-                const b = tvEl('button', 'Ça ne marche plus', 'btn'); b.type = 'button'; b.disabled = t.mode !== 'auto';
+                const b = tvEl('button', T("cnmp", "Ça ne marche plus"), 'btn'); b.type = 'button'; b.disabled = t.mode !== 'auto';
                 b.addEventListener('click', async () => { await autoCaNeMarchePlus(sl); faRender(); });
                 const td = (x) => { const c = document.createElement('td'); c.appendChild(x); return c; };
                 tvLigne(tb, [tvEl('td', t.nom), tvEl('td', String(t.n)), tvEl('td', t.mode), td(i), td(b)]);
             });
         }
         async function faRegler(cle, actif, titre, i) {
-            if (!actif && !await confirmer('Couper « ' + titre + ' » ? Les TV seront moins protégées. Vous pourrez le rétablir ici à tout moment.')) { i.checked = true; return; }
+            if (!actif && !await confirmer(T("fa.couper_q", "Couper « {t} » ? Les TV seront moins protégées. Vous pourrez le rétablir ici à tout moment.", {t: titre}))) { i.checked = true; return; }
             FA_OCCUPE = true; i.disabled = true;
             try { const r = await api('/adblock-tv/auto/filtrages', 'POST', { cle, actif }); if (!r || !r.filtrages) i.checked = !actif; }
             finally { FA_OCCUPE = false; faRender(); }
         }
         document.getElementById('fa-defaut').addEventListener('click', async () => {
-            if (!await confirmer('Revenir aux réglages par défaut : tous les filtrages actifs, et le tri Netflix posé pour les TV en mode auto. Le DNS de la box peut s’interrompre une dizaine de secondes.')) return;
+            if (!await confirmer(T("fa.defaut_q", "Revenir aux réglages par défaut : tous les filtrages actifs, et le tri Netflix posé pour les TV en mode auto. Le DNS de la box peut s’interrompre une dizaine de secondes."))) return;
             FA_OCCUPE = true; try { await api('/adblock-tv/auto/filtrages/defaut', 'POST'); } finally { FA_OCCUPE = false; faRender(); }
         });
         document.querySelector('.tab[data-tab="filtrages"]').addEventListener('click', faRender);

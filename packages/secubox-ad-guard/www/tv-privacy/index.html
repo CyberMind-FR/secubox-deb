@@ -16,7 +16,7 @@
 -->
 <html lang="fr" class="sbx-aurora">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-g4wybn5SWVHzj3EibNAD/WKXmd3zRXNtc0GhM/KmCVI='; style-src 'self' 'unsafe-inline'; script-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8Z+JSEjyTtX2Ybrh6zkmVPfeojHkaZD6pKtoU37NfKk='; style-src 'self' 'unsafe-inline'; script-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SBX TV Privacy</title>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
@@ -164,184 +164,189 @@
   @container a (min-width:700px){.tuiles{grid-template-columns:repeat(4,minmax(0,1fr))}.grille{grid-template-columns:1fr 1fr}}
 </style>
 <body>
-<nav class="sidebar" id="sidebar" aria-label="Menu de l'administration"></nav>
+<nav class="sidebar" id="sidebar" aria-label="Menu de l'administration" data-i18n-attr="aria-label:menu_administration"></nav>
 <main class="principal"><div class="cadre"><div class="app">
   <div class="tete">
-    <div class="marque"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" fill="rgba(41,182,246,.14)"/><path d="M8 21h8M12 17v4M9.5 11l1.8 1.8 3.4-3.6"/></svg><span><b>SBX TV Privacy</b><small>Ce que les téléviseurs demandent au DNS de la box</small></span></div>
-    <span class="actif" id="actif" title="État de la lecture des routes d'ad-guard">…</span>
-    <div class="droite"><span id="heure">—</span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="marque"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" fill="rgba(41,182,246,.14)"/><path d="M8 21h8M12 17v4M9.5 11l1.8 1.8 3.4-3.6"/></svg><span><b>SBX TV Privacy</b><small data-i18n="televiseurs_demandent_dns_box">Ce que les téléviseurs demandent au DNS de la box</small></span></div>
+    <span class="actif" id="actif" title="État de la lecture des routes d'ad-guard" data-i18n-attr="title:etat_lecture_routes_ad">…</span>
+    <div class="droite"><span id="heure">—</span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="bandeau demo" id="demo" hidden>Démonstration : données fictives (adresses de documentation), aucune écriture.</div>
-  <div class="bandeau info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" class="lien">Se connecter</a></div>
+  <div class="bandeau demo" id="demo" hidden data-i18n="demonstration_donnees_fictives_adresses">Démonstration : données fictives (adresses de documentation), aucune écriture.</div>
+  <div class="bandeau info" id="session" hidden><span data-i18n="aucune_mesure_session_requise">Aucune mesure : session requise.</span> <a href="/login.html" class="lien" data-i18n="se_connecter">Se connecter</a></div>
   <div class="bandeau" id="message" role="status" aria-live="polite" hidden></div>
-  <div class="bandeau honnete" id="honnete">SBX TV Privacy bloque les pubs que la TV va chercher, pas celles qu'un service insère dans sa propre vidéo.</div>
+  <div class="bandeau honnete" id="honnete" data-i18n="sbx_tv_privacy_bloque">SBX TV Privacy bloque les pubs que la TV va chercher, pas celles qu'un service insère dans sa propre vidéo.</div>
 
-  <nav class="onglets" role="tablist" aria-label="Vues SBX TV Privacy">
-    <button type="button" role="tab" id="t-generale" aria-controls="v-generale" aria-selected="true">Vue générale</button>
-    <button type="button" role="tab" id="t-equipements" aria-controls="v-equipements" aria-selected="false" tabindex="-1">Équipements</button>
-    <button type="button" role="tab" id="t-applications" aria-controls="v-applications" aria-selected="false" tabindex="-1">Applications</button>
-    <button type="button" role="tab" id="t-direct" aria-controls="v-direct" aria-selected="false" tabindex="-1" hidden>En direct</button>
-    <button type="button" role="tab" id="t-analyseur" aria-controls="v-analyseur" aria-selected="false" tabindex="-1">Analyseur</button>
-    <button type="button" role="tab" id="t-protection" aria-controls="v-protection" aria-selected="false" tabindex="-1">Protection</button>
-    <button type="button" role="tab" id="t-diagnostic" aria-controls="v-diagnostic" aria-selected="false" tabindex="-1">Diagnostic</button>
+  <nav class="onglets" role="tablist" aria-label="Vues SBX TV Privacy" data-i18n-attr="aria-label:vues_sbx_tv_privacy">
+    <button type="button" role="tab" id="t-generale" aria-controls="v-generale" aria-selected="true" data-i18n="vue_generale">Vue générale</button>
+    <button type="button" role="tab" id="t-equipements" aria-controls="v-equipements" aria-selected="false" tabindex="-1" data-i18n="equipements">Équipements</button>
+    <button type="button" role="tab" id="t-applications" aria-controls="v-applications" aria-selected="false" tabindex="-1" data-i18n="applications">Applications</button>
+    <button type="button" role="tab" id="t-direct" aria-controls="v-direct" aria-selected="false" tabindex="-1" hidden data-i18n="direct">En direct</button>
+    <button type="button" role="tab" id="t-analyseur" aria-controls="v-analyseur" aria-selected="false" tabindex="-1" data-i18n="analyseur">Analyseur</button>
+    <button type="button" role="tab" id="t-protection" aria-controls="v-protection" aria-selected="false" tabindex="-1" data-i18n="protection">Protection</button>
+    <button type="button" role="tab" id="t-diagnostic" aria-controls="v-diagnostic" aria-selected="false" tabindex="-1" data-i18n="diagnostic">Diagnostic</button>
   </nav>
 
   <section id="v-generale" role="tabpanel" aria-labelledby="t-generale">
     <div class="debloque">
-      <div class="actions"><button type="button" class="fort" id="debloque-ouvrir" aria-expanded="false" aria-controls="debloque-panneau">Ça ne marche plus ? Je débloque</button></div>
+      <div class="actions"><button type="button" class="fort" id="debloque-ouvrir" aria-expanded="false" aria-controls="debloque-panneau" data-i18n="ca_ne_marche_plus">Ça ne marche plus ? Je débloque</button></div>
       <div id="debloque-panneau" hidden>
         <div class="form">
-          <label>Quelle TV ?<select id="debloque-tv"><option value="toutes">Toutes les TV</option></select></label>
-          <button type="button" data-minutes="15">Pause 15 min</button>
-          <button type="button" data-minutes="60">Pause 1 h</button>
-          <button type="button" data-minutes="240">Pause 4 h</button>
-          <button type="button" data-minutes="1440">Pause 24 h</button>
+          <label><span data-i18n="quelle_tv">Quelle TV ?</span><select id="debloque-tv"><option value="toutes" data-i18n="toutes_tv">Toutes les TV</option></select></label>
+          <button type="button" data-minutes="15" data-i18n="pause_15_min">Pause 15 min</button>
+          <button type="button" data-minutes="60" data-i18n="pause_1_h">Pause 1 h</button>
+          <button type="button" data-minutes="240" data-i18n="pause_4_h">Pause 4 h</button>
+          <button type="button" data-minutes="1440" data-i18n="pause_24_h">Pause 24 h</button>
         </div>
-        <p class="note">La pause reprend toute seule à l'échéance (24 h au plus). Aucun réglage ne peut être durci d'ici ; le retour en OBSERVE sans échéance se fait dans l'onglet Protection.</p>
+        <p class="note" data-i18n="pause_reprend_toute_seule">La pause reprend toute seule à l'échéance (24 h au plus). Aucun réglage ne peut être durci d'ici ; le retour en OBSERVE sans échéance se fait dans l'onglet Protection.</p>
       </div>
       <div class="bandeau ok" id="debloque-retour" role="status" aria-live="polite" hidden></div>
     </div>
     <div class="tuiles espace">
-      <div class="tuile" title="Appareils connus du moteur TV (un par MAC, plus ceux sans MAC)."><div class="et">Équipements détectés</div><div class="val" id="n-detectes">—</div><div class="sous" id="n-detectes-sous"></div></div>
-      <div class="tuile" title="Équipements en PROTECT ou AUTO."><div class="et">Équipements protégés</div><div class="val" id="n-proteges">—</div><div class="sous">PROTECT ou AUTO</div></div>
-      <div class="tuile" title="Domaines distincts classés par le moteur AUTO (cache, 30 jours)."><div class="et">Domaines classés</div><div class="val" id="n-domaines">—</div><div class="sous" id="n-domaines-sous"></div></div>
-      <div class="tuile" title="Part des requêtes refusées sur 30 jours."><div class="et">Part bloquée</div><div class="val" id="n-part">—</div><div class="sous">requêtes, 30 jours</div></div>
+      <div class="tuile" title="Appareils connus du moteur TV (un par MAC, plus ceux sans MAC)." data-i18n-attr="title:appareils_connus_moteur_tv"><div class="et" data-i18n="equipements_detectes">Équipements détectés</div><div class="val" id="n-detectes">—</div><div class="sous" id="n-detectes-sous"></div></div>
+      <div class="tuile" title="Équipements en PROTECT ou AUTO." data-i18n-attr="title:equipements_protect_auto"><div class="et" data-i18n="equipements_proteges">Équipements protégés</div><div class="val" id="n-proteges">—</div><div class="sous">PROTECT ou AUTO</div></div>
+      <div class="tuile" title="Domaines distincts classés par le moteur AUTO (cache, 30 jours)." data-i18n-attr="title:domaines_distincts_classes_moteur"><div class="et" data-i18n="domaines_classes">Domaines classés</div><div class="val" id="n-domaines">—</div><div class="sous" id="n-domaines-sous"></div></div>
+      <div class="tuile" title="Part des requêtes refusées sur 30 jours." data-i18n-attr="title:part_requetes_refusees_30"><div class="et" data-i18n="part_bloquee">Part bloquée</div><div class="val" id="n-part">—</div><div class="sous" data-i18n="requetes_30_jours">requêtes, 30 jours</div></div>
     </div>
     <div class="grille espace">
-      <div class="pan"><h2>Domaines par catégorie <small id="cat-note"></small></h2><div id="categories"><div class="vide">—</div></div></div>
-      <div class="pan"><h2>Événements récents <small><label>Fenêtre <select id="ev-heures"><option value="1">1 h</option><option value="24">24 h</option></select></label></small></h2>
-        <p class="note">Regroupés par appareil et domaine : blocages et nouveautés d'abord, puis les plus fréquents.</p>
-        <div class="tab"><table><thead><tr><th>Appareil</th><th>Domaine</th><th class="num">Fois</th><th>Premier – dernier</th><th>Décision</th><th></th></tr></thead><tbody id="evenements"></tbody></table></div></div>
+      <div class="pan"><h2><span data-i18n="domaines_categorie">Domaines par catégorie</span> <small id="cat-note"></small></h2><div id="categories"><div class="vide">—</div></div></div>
+      <div class="pan"><h2><span data-i18n="evenements_recents">Événements récents</span> <small><label><span data-i18n="fenetre">Fenêtre</span> <select id="ev-heures"><option value="1">1 h</option><option value="24">24 h</option></select></label></small></h2>
+        <p class="note" data-i18n="regroupes_appareil_domaine_blocages">Regroupés par appareil et domaine : blocages et nouveautés d'abord, puis les plus fréquents.</p>
+        <div class="tab"><table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th class="num" data-i18n="fois">Fois</th><th data-i18n="premier_dernier">Premier – dernier</th><th data-i18n="decision">Décision</th><th></th></tr></thead><tbody id="evenements"></tbody></table></div></div>
     </div>
   </section>
 
   <section id="v-equipements" role="tabpanel" aria-labelledby="t-equipements" hidden>
-    <div class="pan"><h2>Équipements <small id="eq-note"></small></h2>
-      <div class="tab"><table><thead><tr><th>Nom</th><th>MAC</th><th>Adresses</th><th>Profil</th><th>Source</th><th class="num">Confiance</th><th>Mode</th><th>Action</th></tr></thead><tbody id="equipements"></tbody></table></div>
+    <div class="pan"><h2><span data-i18n="equipements">Équipements</span> <small id="eq-note"></small></h2>
+      <div class="tab"><table><thead><tr><th data-i18n="nom">Nom</th><th>MAC</th><th data-i18n="adresses">Adresses</th><th data-i18n="profil">Profil</th><th data-i18n="source">Source</th><th class="num" data-i18n="confiance">Confiance</th><th data-i18n="mode">Mode</th><th data-i18n="action">Action</th></tr></thead><tbody id="equipements"></tbody></table></div>
     </div>
   </section>
 
   <section id="v-applications" role="tabpanel" aria-labelledby="t-applications" hidden>
-    <div class="pan"><h2>Applications par appareil <small id="ap-sources"></small></h2>
-      <div class="actions"><label>Appareil <select id="ap-mac"></select></label><label>Fenêtre <select id="ap-fenetre"><option value="1h">1 h</option><option value="24h" selected>24 h</option><option value="7j">7 j</option></select></label>
-        <span id="ap-couverture" class="pastille gris">—</span><button type="button" id="ap-reprendre" hidden>Relancer l’analyse DPI</button></div>
-      <p class="note" id="ap-explication">DNS seulement : la box voit les noms que l’appareil demande, pas ses flux (ils vont directement à la box opérateur sur un réseau plat). DNS + DPI : ses flux traversent la box et sont classés par nDPI.</p>
+    <div class="pan"><h2><span data-i18n="applications_appareil">Applications par appareil</span> <small id="ap-sources"></small></h2>
+      <div class="actions"><label><span data-i18n="appareil">Appareil</span> <select id="ap-mac"></select></label><label><span data-i18n="fenetre">Fenêtre</span> <select id="ap-fenetre"><option value="1h">1 h</option><option value="24h" selected>24 h</option><option value="7j">7 j</option></select></label>
+        <span id="ap-couverture" class="pastille gris">—</span><button type="button" id="ap-reprendre" hidden data-i18n="relancer_lanalyse_dpi">Relancer l’analyse DPI</button></div>
+      <p class="note" id="ap-explication" data-i18n="dns_seulement_box_voit">DNS seulement : la box voit les noms que l’appareil demande, pas ses flux (ils vont directement à la box opérateur sur un réseau plat). DNS + DPI : ses flux traversent la box et sont classés par nDPI.</p>
       <p class="note" id="ap-forcage"></p>
       <div id="ap-cartes" class="grille espace"><div class="vide">—</div></div>
     </div>
-    <div class="pan espace pubs"><h2>Pubs bloquées récemment <small id="ap-pubs-note">—</small></h2>
-      <p class="note">Ce que la box a refusé à cet appareil ces dernières 24 h, regroupé par service, et qui l’a bloqué : règle TV Privacy, indice du maillage, exception de l’administrateur, listes (adblock, adulte, filtre web). Recalculé toutes les 10 minutes.</p>
+    <div class="pan espace pubs"><h2><span data-i18n="pubs_bloquees_recemment">Pubs bloquées récemment</span> <small id="ap-pubs-note">—</small></h2>
+      <p class="note" data-i18n="box_refuse_cet_appareil">Ce que la box a refusé à cet appareil ces dernières 24 h, regroupé par service, et qui l’a bloqué : règle TV Privacy, indice du maillage, exception de l’administrateur, listes (adblock, adulte, filtre web). Recalculé toutes les 10 minutes.</p>
       <div id="ap-pubs"><div class="vide">—</div></div>
     </div>
     <div class="grille espace">
-      <div class="pan"><h2>Coupures publicitaires <small>ce qui apparaît dans les 30 s après un blocage</small></h2><div id="ap-frise"><div class="vide">—</div></div></div>
-      <div class="pan"><h2>Découvertes <small>lecture seule ; les actions viendront avec l’assistant</small></h2>
-        <div class="tab"><table><thead><tr><th>Quand</th><th>Type</th><th>Domaine</th><th class="num">Confiance</th><th>Raison</th></tr></thead><tbody id="ap-decouvertes"></tbody></table></div></div>
+      <div class="pan"><h2><span data-i18n="coupures_publicitaires">Coupures publicitaires</span> <small data-i18n="apparait_dans_30_s">ce qui apparaît dans les 30 s après un blocage</small></h2><div id="ap-frise"><div class="vide">—</div></div></div>
+      <div class="pan"><h2><span data-i18n="decouvertes">Découvertes</span> <small data-i18n="lecture_seule_actions_viendront">lecture seule ; les actions viendront avec l’assistant</small></h2>
+        <div class="tab"><table><thead><tr><th data-i18n="quand">Quand</th><th data-i18n="type">Type</th><th data-i18n="domaine">Domaine</th><th class="num" data-i18n="confiance">Confiance</th><th data-i18n="raison">Raison</th></tr></thead><tbody id="ap-decouvertes"></tbody></table></div></div>
     </div>
-    <p class="note">Ce service insère des publicités dans sa propre vidéo (badge SSAI) : la box les voit passer mais ne peut pas les retirer sans toucher au flux, ce qu’elle ne fait jamais.</p>
+    <p class="note" data-i18n="service_insere_publicites_dans">Ce service insère des publicités dans sa propre vidéo (badge SSAI) : la box les voit passer mais ne peut pas les retirer sans toucher au flux, ce qu’elle ne fait jamais.</p>
   </section>
 
   <section id="v-direct" role="tabpanel" aria-labelledby="t-direct" hidden>
-    <div class="pan"><h2>En direct <small id="di-note">—</small></h2>
-      <p class="note">Ce que le moteur découvre pendant la détection : candidats, régies repérées pendant une coupure, replis suspects. Rien n’est imposé : chaque choix part dans une file que le moteur applique à son passage suivant (chaque minute) ; il reste annulable tant qu’il est en attente.</p>
-      <div class="tab"><table><thead><tr><th>Quand</th><th>Appareil</th><th>Domaine</th><th>Catégorie</th><th class="num">Confiance</th><th>Raison</th><th>Choix</th></tr></thead><tbody id="di-liste"></tbody></table></div>
+    <div class="pan"><h2><span data-i18n="direct">En direct</span> <small id="di-note">—</small></h2>
+      <p class="note" data-i18n="moteur_decouvre_pendant_detection">Ce que le moteur découvre pendant la détection : candidats, régies repérées pendant une coupure, replis suspects. Rien n’est imposé : chaque choix part dans une file que le moteur applique à son passage suivant (chaque minute) ; il reste annulable tant qu’il est en attente.</p>
+      <div class="tab"><table><thead><tr><th data-i18n="quand">Quand</th><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="categorie">Catégorie</th><th class="num" data-i18n="confiance">Confiance</th><th data-i18n="raison">Raison</th><th data-i18n="choix">Choix</th></tr></thead><tbody id="di-liste"></tbody></table></div>
     </div>
     <div class="grille espace">
-      <div class="pan"><h2>Candidats en attente de validation <small>apprentissage guidé</small></h2>
-        <div class="tab"><table><thead><tr><th>Appareil</th><th>Domaine</th><th>Catégorie</th><th class="num">Confiance</th><th>Raison</th><th>Choix</th></tr></thead><tbody id="di-candidats"></tbody></table></div></div>
-      <div class="pan"><h2>Apprentissage guidé <small>par appareil, désactivé par défaut</small></h2>
-        <p class="note">Activé, les candidats de l’appareil attendent votre validation ici au lieu de passer seuls à l’essai. Désactivé (défaut), le mode AUTO apprend seul.</p>
+      <div class="pan"><h2><span data-i18n="candidats_attente_validation">Candidats en attente de validation</span> <small data-i18n="apprentissage_guide">apprentissage guidé</small></h2>
+        <div class="tab"><table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="categorie">Catégorie</th><th class="num" data-i18n="confiance">Confiance</th><th data-i18n="raison">Raison</th><th data-i18n="choix">Choix</th></tr></thead><tbody id="di-candidats"></tbody></table></div></div>
+      <div class="pan"><h2><span data-i18n="apprentissage_guide_2">Apprentissage guidé</span> <small data-i18n="appareil_desactive_defaut">par appareil, désactivé par défaut</small></h2>
+        <p class="note" data-i18n="active_candidats_lappareil_attendent">Activé, les candidats de l’appareil attendent votre validation ici au lieu de passer seuls à l’essai. Désactivé (défaut), le mode AUTO apprend seul.</p>
         <div id="di-guides"><div class="vide">—</div></div></div>
     </div>
   </section>
 
   <section id="v-analyseur" role="tabpanel" aria-labelledby="t-analyseur" hidden>
-    <div class="pan"><h2>Filtres <small id="an-note"></small></h2>
+    <div class="pan"><h2><span data-i18n="filtres">Filtres</span> <small id="an-note"></small></h2>
       <div class="filtres">
-        <label>Fenêtre<select id="f-fenetre"><option value="1h">1 h</option><option value="24h">24 h</option><option value="7j">7 j</option><option value="30j" selected>30 j</option></select></label>
-        <label>Appareil(s)<select id="f-appareil" multiple></select></label>
-        <label>Catégorie(s)<select id="f-categorie" multiple></select></label>
-        <label>Source<select id="f-source"><option value="">Toutes</option></select></label>
-        <label>Confiance min<input type="number" id="f-cmin" min="0" max="100" value="0"></label>
-        <label>Confiance max<input type="number" id="f-cmax" min="0" max="100" value="100"></label>
-        <label>Domaine contient<input type="search" id="f-q" maxlength="64" placeholder="doubleclick"></label>
-        <label>Regrouper par<select id="f-agreger"><option value="racine">domaine racine</option><option value="domaine">domaine</option><option value="categorie">catégorie</option><option value="appareil">appareil</option><option value="aucun">sans regroupement</option></select></label>
+        <label><span data-i18n="fenetre">Fenêtre</span><select id="f-fenetre"><option value="1h">1 h</option><option value="24h">24 h</option><option value="7j">7 j</option><option value="30j" selected>30 j</option></select></label>
+        <label><span data-i18n="appareil_s">Appareil(s)</span><select id="f-appareil" multiple></select></label>
+        <label><span data-i18n="categorie_s">Catégorie(s)</span><select id="f-categorie" multiple></select></label>
+        <label><span data-i18n="source">Source</span><select id="f-source"><option value="" data-i18n="toutes">Toutes</option></select></label>
+        <label><span data-i18n="confiance_min">Confiance min</span><input type="number" id="f-cmin" min="0" max="100" value="0"></label>
+        <label><span data-i18n="confiance_max">Confiance max</span><input type="number" id="f-cmax" min="0" max="100" value="100"></label>
+        <label><span data-i18n="domaine_contient">Domaine contient</span><input type="search" id="f-q" maxlength="64" placeholder="doubleclick"></label>
+        <label><span data-i18n="regrouper">Regrouper par</span><select id="f-agreger"><option value="racine" data-i18n="domaine_racine">domaine racine</option><option value="domaine" data-i18n="domaine_2">domaine</option><option value="categorie" data-i18n="categorie_2">catégorie</option><option value="appareil" data-i18n="appareil_2">appareil</option><option value="aucun" data-i18n="sans_regroupement">sans regroupement</option></select></label>
       </div>
-      <div class="cases" id="f-decision" role="group" aria-label="Décision">
-        <label><input type="checkbox" value="bloque"> bloqué</label><label><input type="checkbox" value="autorise"> autorisé</label>
-        <label><input type="checkbox" value="candidat"> candidat</label><label><input type="checkbox" value="protege"> protégé</label>
+      <div class="cases" id="f-decision" role="group" aria-label="Décision" data-i18n-attr="aria-label:decision">
+        <label><input type="checkbox" value="bloque"> <span data-i18n="bloque">bloqué</span></label><label><input type="checkbox" value="autorise"> <span data-i18n="autorise">autorisé</span></label>
+        <label><input type="checkbox" value="candidat"> <span data-i18n="candidat">candidat</span></label><label><input type="checkbox" value="protege"> <span data-i18n="protege">protégé</span></label>
       </div>
-      <div class="suite"><button type="button" id="f-appliquer">Filtrer</button><button type="button" id="f-export" hidden>Exporter en CSV</button></div>
-      <div class="puces" id="f-actifs" aria-label="Filtres actifs"></div>
+      <div class="suite"><button type="button" id="f-appliquer" data-i18n="filtrer">Filtrer</button><button type="button" id="f-export" hidden data-i18n="exporter_csv">Exporter en CSV</button></div>
+      <div class="puces" id="f-actifs" aria-label="Filtres actifs" data-i18n-attr="aria-label:filtres_actifs"></div>
     </div>
     <div class="tuiles espace">
-      <div class="tuile"><div class="et">Domaines distincts</div><div class="val" id="m-domaines">—</div><div class="sous" id="m-nouveaux"></div></div>
-      <div class="tuile"><div class="et">Requêtes</div><div class="val" id="m-requetes">—</div><div class="sous">compteurs du cache (30 j)</div></div>
-      <div class="tuile"><div class="et">Part bloquée</div><div class="val" id="m-part">—</div><div class="sous" id="m-bloquees"></div></div>
-      <div class="tuile"><div class="et">Lignes</div><div class="val" id="m-lignes">—</div><div class="sous">domaine × appareil</div></div>
+      <div class="tuile"><div class="et" data-i18n="domaines_distincts">Domaines distincts</div><div class="val" id="m-domaines">—</div><div class="sous" id="m-nouveaux"></div></div>
+      <div class="tuile"><div class="et" data-i18n="requetes">Requêtes</div><div class="val" id="m-requetes">—</div><div class="sous" data-i18n="compteurs_cache_30_j">compteurs du cache (30 j)</div></div>
+      <div class="tuile"><div class="et" data-i18n="part_bloquee">Part bloquée</div><div class="val" id="m-part">—</div><div class="sous" id="m-bloquees"></div></div>
+      <div class="tuile"><div class="et" data-i18n="lignes">Lignes</div><div class="val" id="m-lignes">—</div><div class="sous" data-i18n="domaine_appareil">domaine × appareil</div></div>
     </div>
     <div class="grille espace">
-      <div class="pan"><h2>Top domaines</h2><div id="m-top-domaines"><div class="vide">—</div></div></div>
-      <div class="pan"><h2>Top appareils</h2><div id="m-top-appareils"><div class="vide">—</div></div></div>
-      <div class="pan"><h2>Par catégorie</h2><div id="m-categories"><div class="vide">—</div></div></div>
-      <div class="pan"><h2>Agrégats <small id="ag-note"></small></h2>
-        <div class="tab"><table><thead><tr><th>Clé</th><th class="num">Domaines</th><th class="num">Requêtes</th><th class="num">Bloquées</th><th class="num">Part</th><th></th></tr></thead><tbody id="agregats"></tbody></table></div></div>
+      <div class="pan"><h2 data-i18n="top_domaines">Top domaines</h2><div id="m-top-domaines"><div class="vide">—</div></div></div>
+      <div class="pan"><h2 data-i18n="top_appareils">Top appareils</h2><div id="m-top-appareils"><div class="vide">—</div></div></div>
+      <div class="pan"><h2 data-i18n="categorie_3">Par catégorie</h2><div id="m-categories"><div class="vide">—</div></div></div>
+      <div class="pan"><h2><span data-i18n="agregats">Agrégats</span> <small id="ag-note"></small></h2>
+        <div class="tab"><table><thead><tr><th data-i18n="cle">Clé</th><th class="num" data-i18n="domaines">Domaines</th><th class="num" data-i18n="requetes">Requêtes</th><th class="num" data-i18n="bloquees">Bloquées</th><th class="num" data-i18n="part">Part</th><th></th></tr></thead><tbody id="agregats"></tbody></table></div></div>
     </div>
-    <div class="pan espace"><h2>Listing <small id="pagination"></small></h2>
-      <div class="tab"><table><thead><tr><th>Domaine</th><th>Appareil</th><th>Catégorie</th><th>Source</th><th class="num">Confiance</th><th class="num">Requêtes</th><th class="num">Bloquées</th><th>Dernière observation</th><th>Action</th></tr></thead><tbody id="domaines"></tbody></table></div>
-      <div class="suite"><button type="button" id="plus" hidden>Afficher plus</button></div>
+    <div class="pan espace"><h2><span data-i18n="listing">Listing</span> <small id="pagination"></small></h2>
+      <div class="tab"><table><thead><tr><th data-i18n="domaine">Domaine</th><th data-i18n="appareil">Appareil</th><th data-i18n="categorie">Catégorie</th><th data-i18n="source">Source</th><th class="num" data-i18n="confiance">Confiance</th><th class="num" data-i18n="requetes">Requêtes</th><th class="num" data-i18n="bloquees">Bloquées</th><th data-i18n="derniere_observation">Dernière observation</th><th data-i18n="action">Action</th></tr></thead><tbody id="domaines"></tbody></table></div>
+      <div class="suite"><button type="button" id="plus" hidden data-i18n="afficher_plus">Afficher plus</button></div>
     </div>
   </section>
 
   <section id="v-protection" role="tabpanel" aria-labelledby="t-protection" hidden>
-    <div class="pan"><h2>Modes par appareil <small>OBSERVE : rien n'est bloqué · PROTECT : listes · AUTO : règles apprises</small></h2>
-      <div class="actions"><button type="button" class="danger" id="tout-observe">Tout repasser en OBSERVE</button><button type="button" id="pause-tout">Tout mettre en pause 1 h</button></div>
+    <div class="pan"><h2><span data-i18n="modes_appareil">Modes par appareil</span> <small data-i18n="observe_rien_n_bloque">OBSERVE : rien n'est bloqué · PROTECT : listes · AUTO : règles apprises</small></h2>
+      <div class="actions"><button type="button" class="danger" id="tout-observe" data-i18n="tout_repasser_observe">Tout repasser en OBSERVE</button><button type="button" id="pause-tout" data-i18n="tout_mettre_pause_1">Tout mettre en pause 1 h</button></div>
       <div id="tout-observe-confirm"></div>
-      <div class="tab espace"><table><thead><tr><th>Appareil</th><th>Mode</th><th>Pause</th><th>Changer</th><th>Gestes</th></tr></thead><tbody id="modes"></tbody></table></div>
+      <div class="tab espace"><table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="mode">Mode</th><th data-i18n="pause">Pause</th><th data-i18n="changer">Changer</th><th data-i18n="gestes">Gestes</th></tr></thead><tbody id="modes"></tbody></table></div>
     </div>
-    <div class="pan espace"><h2>Exceptions <small>autoriser = liste blanche · bloquer = liste noire, pour un appareil</small></h2>
+    <div class="pan espace"><h2><span data-i18n="exceptions">Exceptions</span> <small data-i18n="autoriser_liste_blanche_bloquer">autoriser = liste blanche · bloquer = liste noire, pour un appareil</small></h2>
       <div class="form">
-        <label>Appareil<select id="ex-appareil"></select></label>
-        <label>Domaine<input type="text" id="ex-domaine" maxlength="253" placeholder="pub.example.com"></label>
-        <label>Type<select id="ex-type"><option value="autoriser">autoriser</option><option value="bloquer">bloquer</option></select></label>
-        <button type="button" id="ex-ajouter">Ajouter</button>
+        <label><span data-i18n="appareil">Appareil</span><select id="ex-appareil"></select></label>
+        <label><span data-i18n="domaine">Domaine</span><input type="text" id="ex-domaine" maxlength="253" placeholder="pub.example.com"></label>
+        <label><span data-i18n="type">Type</span><select id="ex-type"><option value="autoriser" data-i18n="autoriser">autoriser</option><option value="bloquer" data-i18n="bloquer">bloquer</option></select></label>
+        <button type="button" id="ex-ajouter" data-i18n="ajouter">Ajouter</button>
       </div>
       <div id="ex-confirm"></div>
-      <div class="tab espace"><table><thead><tr><th>Appareil</th><th>Domaine</th><th>Type</th><th>Source</th><th>Action</th></tr></thead><tbody id="exceptions"></tbody></table></div>
+      <div class="tab espace"><table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="type">Type</th><th data-i18n="source">Source</th><th data-i18n="action">Action</th></tr></thead><tbody id="exceptions"></tbody></table></div>
       <p class="note" id="hors-champ"></p>
     </div>
-    <div class="pan espace"><h2>Indices du maillage <small id="ix-note">—</small></h2>
-      <p class="note">Les autres box du maillage signalent des domaines publicitaires. Un domaine signalé par une autre box et vu ici pendant une coupure publicitaire passe à l’essai automatiquement : c’est réversible (retiré dès que plus aucune box ne le signale ou qu’une le déclare légitime), et jamais pour une catégorie protégée (streaming, CDN, DRM, authentification, mises à jour). Seuls les domaines (sans appareil) sont partagés.</p>
+    <div class="pan espace"><h2><span data-i18n="indices_maillage">Indices du maillage</span> <small id="ix-note">—</small></h2>
+      <p class="note" data-i18n="autres_box_maillage_signalent">Les autres box du maillage signalent des domaines publicitaires. Un domaine signalé par une autre box et vu ici pendant une coupure publicitaire passe à l’essai automatiquement : c’est réversible (retiré dès que plus aucune box ne le signale ou qu’une le déclare légitime), et jamais pour une catégorie protégée (streaming, CDN, DRM, authentification, mises à jour). Seuls les domaines (sans appareil) sont partagés.</p>
       <div class="actions">
-        <label class="guide"><input type="checkbox" id="ix-recevoir"> Recevoir les indices des autres box</label>
-        <label class="guide"><input type="checkbox" id="ix-publier"> Publier mes indices confirmés</label>
+        <label class="guide"><input type="checkbox" id="ix-recevoir"> <span data-i18n="recevoir_indices_autres_box">Recevoir les indices des autres box</span></label>
+        <label class="guide"><input type="checkbox" id="ix-publier"> <span data-i18n="publier_mes_indices_confirmes">Publier mes indices confirmés</span></label>
       </div>
-      <div class="tab espace"><table><thead><tr><th>Box</th><th class="num">Indices</th><th class="num">Légitimes</th></tr></thead><tbody id="ix-producteurs"></tbody></table></div>
+      <div class="tab espace"><table><thead><tr><th>Box</th><th class="num" data-i18n="indices">Indices</th><th class="num" data-i18n="legitimes">Légitimes</th></tr></thead><tbody id="ix-producteurs"></tbody></table></div>
     </div>
-    <div class="pan espace"><h2>Journal des décisions <small><label>Fenêtre <select id="j-heures"><option value="24">24 h</option><option value="168">7 j</option><option value="720">30 j</option></select></label></small></h2>
-      <div class="actions"><button type="button" id="j-export">Exporter le journal (CSV)</button></div>
-      <div class="tab espace"><table><thead><tr><th>Dernier</th><th>Appareil</th><th>Domaine</th><th>Action</th><th class="num">Fois</th><th>Origine</th></tr></thead><tbody id="journal"></tbody></table></div>
+    <div class="pan espace"><h2><span data-i18n="journal_decisions">Journal des décisions</span> <small><label><span data-i18n="fenetre">Fenêtre</span> <select id="j-heures"><option value="24">24 h</option><option value="168">7 j</option><option value="720">30 j</option></select></label></small></h2>
+      <div class="actions"><button type="button" id="j-export" data-i18n="exporter_journal_csv">Exporter le journal (CSV)</button></div>
+      <div class="tab espace"><table><thead><tr><th data-i18n="dernier">Dernier</th><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="action">Action</th><th class="num" data-i18n="fois">Fois</th><th data-i18n="origine">Origine</th></tr></thead><tbody id="journal"></tbody></table></div>
     </div>
   </section>
 
   <section id="v-diagnostic" role="tabpanel" aria-labelledby="t-diagnostic" hidden>
     <div class="grille">
-      <div class="pan"><h2>Erreurs DNS récentes <small>24 h, regroupées</small></h2><div class="tab"><table><thead><tr><th>Appareil</th><th>Domaine</th><th class="num">Erreurs</th><th>Dernière</th></tr></thead><tbody id="d-erreurs"></tbody></table></div></div>
-      <div class="pan"><h2>Pauses en cours</h2><div id="d-pauses"><div class="vide">—</div></div></div>
-      <div class="pan"><h2>Domaines autorisés</h2><div class="tab"><table><thead><tr><th>Appareil</th><th>Domaine</th><th>Source</th></tr></thead><tbody id="d-autorises"></tbody></table></div></div>
-      <div class="pan"><h2>Retours arrière <small>7 jours</small></h2><div class="tab"><table><thead><tr><th>Quand</th><th>Appareil</th><th>Domaine</th><th>Action</th><th>Origine</th></tr></thead><tbody id="d-retours"></tbody></table></div></div>
+      <div class="pan"><h2><span data-i18n="erreurs_dns_recentes">Erreurs DNS récentes</span> <small data-i18n="24_h_regroupees">24 h, regroupées</small></h2><div class="tab"><table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th class="num" data-i18n="erreurs">Erreurs</th><th data-i18n="derniere">Dernière</th></tr></thead><tbody id="d-erreurs"></tbody></table></div></div>
+      <div class="pan"><h2 data-i18n="pauses_cours">Pauses en cours</h2><div id="d-pauses"><div class="vide">—</div></div></div>
+      <div class="pan"><h2 data-i18n="domaines_autorises">Domaines autorisés</h2><div class="tab"><table><thead><tr><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="source">Source</th></tr></thead><tbody id="d-autorises"></tbody></table></div></div>
+      <div class="pan"><h2><span data-i18n="retours_arriere">Retours arrière</span> <small data-i18n="7_jours">7 jours</small></h2><div class="tab"><table><thead><tr><th data-i18n="quand">Quand</th><th data-i18n="appareil">Appareil</th><th data-i18n="domaine">Domaine</th><th data-i18n="action">Action</th><th data-i18n="origine">Origine</th></tr></thead><tbody id="d-retours"></tbody></table></div></div>
     </div>
-    <div class="pan espace"><h2>Statistiques <small>remise à zéro</small></h2>
-      <p class="note">Les compteurs, les appareils vus et les requêtes récentes repartent de zéro, par exemple après un changement de réseau. Les appareils déclarés, leurs modes et les règles ne changent pas. Une copie des anciennes statistiques est gardée sur la box.</p>
-      <div class="actions"><button type="button" class="danger" id="raz-stats">Remettre les statistiques à zéro</button></div>
+    <div class="pan espace"><h2><span data-i18n="statistiques">Statistiques</span> <small data-i18n="remise_zero">remise à zéro</small></h2>
+      <p class="note" data-i18n="compteurs_appareils_vus_requetes">Les compteurs, les appareils vus et les requêtes récentes repartent de zéro, par exemple après un changement de réseau. Les appareils déclarés, leurs modes et les règles ne changent pas. Une copie des anciennes statistiques est gardée sur la box.</p>
+      <div class="actions"><button type="button" class="danger" id="raz-stats" data-i18n="remettre_statistiques_zero">Remettre les statistiques à zéro</button></div>
       <div id="raz-stats-confirm"></div>
     </div>
   </section>
-  <p class="note">La box ne voit que les noms demandés à son DNS : un appareil qui utilise un autre résolveur (DoH, DNS de la box opérateur) n'apparaît pas.</p>
+  <p class="note" data-i18n="box_ne_voit_noms">La box ne voit que les noms demandés à son DNS : un appareil qui utilise un autre résolveur (DoH, DNS de la box opérateur) n'apparaît pas.</p>
 </div></div></main>
 <script>
-(function(){
+(async function(){
   'use strict';
+  // Traduction (bêta 3, #4345) : /shared/i18n.js chargé par le script (la CSP par hachage n’admet aucune balise de script de plus) ; sans lui, le français.
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, function(m, x){ return Object.prototype.hasOwnProperty.call(v, x) ? String(v[x]) : m; }) : fr));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  await new Promise(function(ok){var s=document.createElement('script');s.src='/shared/i18n.js';s.onload=s.onerror=function(){ok();};setTimeout(ok,2500);document.head.appendChild(s);});
+  try{await window.sbxI18n?.charger("tv-privacy");}catch(e){}
   var BASE='/api/v1/ad-guard/adblock-tv';
   var q=new URLSearchParams(location.search),DEMO=!!q.get('demo'),EMB=!!q.get('embed');
   // Coque de l'administration : menu latéral commun, hors ?embed=1 et hors démonstration (AURORA-REFERENCE §9).
@@ -358,10 +363,10 @@
   function h(tag,attrs,texte){var n=document.createElement(tag);if(attrs)for(var k in attrs){if(k==='class')n.className=attrs[k];else n.setAttribute(k,attrs[k]);}
     if(texte!=null)n.textContent=String(texte);return n;}
   function vider(n){while(n.firstChild)n.removeChild(n.firstChild);}
-  function fmt(n){return n==null?'—':Number(n).toLocaleString('fr-FR');}
-  function pct(x){return x==null?'—':(Math.round(x*1000)/10).toLocaleString('fr-FR')+' %';}
-  function quand(ts){if(!ts)return '—';if(typeof ts==='string')return ts;var d=new Date(ts*1000);return d.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});}
-  function heure(ts){if(!ts)return '—';return new Date(ts*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+  function fmt(n){return n==null?'—':Number(n).toLocaleString(LOCALE());}
+  function pct(x){return x==null?'—':(Math.round(x*1000)/10).toLocaleString(LOCALE())+' %';}
+  function quand(ts){if(!ts)return '—';if(typeof ts==='string')return ts;var d=new Date(ts*1000);return d.toLocaleString(LOCALE(),{dateStyle:'short',timeStyle:'short'});}
+  function heure(ts){if(!ts)return '—';return new Date(ts*1000).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
   function message(texte,genre){var m=el('message');m.hidden=!texte;m.className='bandeau '+(genre||'info');m.textContent=texte||'';}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function entetes(json){var o={'Accept':'application/json'},t=jeton();if(t)o.Authorization='Bearer '+t;if(json)o['Content-Type']='application/json';return o;}
@@ -371,21 +376,21 @@
       if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
   }
   function ecrire(chemin,corps){
-    if(DEMO)return Promise.reject(new Error('démonstration : aucune écriture'));
+    if(DEMO)return Promise.reject(new Error(T("err.demo", "démonstration : aucune écriture")));
     return fetch(BASE+chemin,{method:'POST',headers:entetes(true),credentials:'same-origin',cache:'no-store',body:JSON.stringify(corps)}).then(function(r){
       return r.json().catch(function(){return {};}).then(function(j){if(!r.ok)throw new Error((j&&typeof j.detail==='string')?j.detail:('HTTP '+r.status));return j;});});
   }
   function telecharger(chemin,nom){
-    if(DEMO){message('Démonstration : aucun export.','info');return;}
+    if(DEMO){message(T("msg.demo_export", "Démonstration : aucun export."),'info');return;}
     fetch(BASE+chemin,{headers:entetes(false),credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.blob();})
       .then(function(b){var u=URL.createObjectURL(b),a=h('a',{href:u,download:nom});document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},2000);})
-      .catch(function(e){message('Export impossible : '+e.message,'erreur');});
+      .catch(function(e){message(T("msg.export_ko", "Export impossible : {e}", {e: e.message}),'erreur');});
   }
   function hauteur(){try{parent.postMessage({sbxVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom+scrollY),onglet:'tv-privacy'},location.origin);}catch(e){}}
   function vide(tb,cols,texte){var tr=h('tr');tr.appendChild(h('td',{colspan:String(cols),class:'vide'},texte));tb.appendChild(tr);}
   function confirmer(td,texte,action,apres){
     if(td.querySelector('.confirm'))return;etat.ouvert=true;
-    var c=h('div',{class:'confirm'}),act=h('div',{class:'actions'}),ok=h('button',{type:'button',class:'danger'},'Confirmer'),non=h('button',{type:'button'},'Annuler');
+    var c=h('div',{class:'confirm'}),act=h('div',{class:'actions'}),ok=h('button',{type:'button',class:'danger'},T("confirmer", "Confirmer")),non=h('button',{type:'button'},T("annuler", "Annuler"));
     function fermer(){if(c.parentNode)c.parentNode.removeChild(c);etat.ouvert=false;hauteur();}
     non.addEventListener('click',fermer);ok.addEventListener('click',function(){ok.disabled=true;action().then(function(r){fermer();if(apres)apres(r);},function(){ok.disabled=false;});});
     c.appendChild(h('span',null,texte));act.appendChild(ok);act.appendChild(non);c.appendChild(act);td.appendChild(c);ok.focus();hauteur();
@@ -456,22 +461,22 @@
 
   // ── vue générale ──
   function barres(box,par,prots){
-    vider(box);var cats=Object.keys(par||{});if(!cats.length){box.appendChild(h('div',{class:'vide'},'Aucun domaine classé.'));return;}
+    vider(box);var cats=Object.keys(par||{});if(!cats.length){box.appendChild(h('div',{class:'vide'},T("vide.domaine_classe", "Aucun domaine classé.")));return;}
     var max=Math.max.apply(null,cats.map(function(c){return par[c].requetes||0;}).concat([1]));
     cats.sort(function(a,b){return (par[b].requetes||0)-(par[a].requetes||0);}).forEach(function(c){
       var l=h('div',{class:'ligne'}),b=h('div',{class:'barre'}),i=h('i',(prots||[]).indexOf(c)>=0?{class:'prot'}:null);
       i.style.width=Math.round(100*(par[c].requetes||0)/max)+'%';b.appendChild(i);
-      l.appendChild(h('span',{class:'n',title:c+' : '+fmt(par[c].domaines)+' domaines'},c));l.appendChild(h('span',{class:'v'},fmt(par[c].requetes)));l.appendChild(b);box.appendChild(l);});
+      l.appendChild(h('span',{class:'n',title:T("cat.titre", "{c} : {n} domaines", {c: c, n: fmt(par[c].domaines)})},c));l.appendChild(h('span',{class:'v'},fmt(par[c].requetes)));l.appendChild(b);box.appendChild(l);});
   }
   function rendreGenerale(app,an){
     var liste=app?app.appareils||[]:null;
     el('n-detectes').textContent=liste?fmt(liste.length):'—';
-    el('n-detectes-sous').textContent=liste?(fmt(liste.filter(function(a){return a.mac;}).length)+' identifiés par MAC'):'';
+    el('n-detectes-sous').textContent=liste?T("gen.identifies", "{n} identifiés par MAC", {n: fmt(liste.filter(function(a){return a.mac;}).length)}):'';
     el('n-proteges').textContent=liste?fmt(liste.filter(function(a){return a.mode==='auto'||a.mode==='block';}).length):'—';
     var box=el('categories');
-    if(!an||!an.cache){el('n-domaines').textContent='—';el('n-part').textContent='—';vider(box);box.appendChild(h('div',{class:'vide'},an?'Classification pas encore calculée par le moteur AUTO.':'—'));return;}
-    el('n-domaines').textContent=fmt(an.metriques.domaines);el('n-domaines-sous').textContent=an.genere?('calculé le '+quand(an.genere)):'';
-    el('n-part').textContent=pct(an.metriques.part_bloquee);el('cat-note').textContent='requêtes par catégorie';
+    if(!an||!an.cache){el('n-domaines').textContent='—';el('n-part').textContent='—';vider(box);box.appendChild(h('div',{class:'vide'},an?T("gen.pas_calculee", "Classification pas encore calculée par le moteur AUTO."):'—'));return;}
+    el('n-domaines').textContent=fmt(an.metriques.domaines);el('n-domaines-sous').textContent=an.genere?T("gen.calcule_le", "calculé le {d}", {d: quand(an.genere)}):'';
+    el('n-part').textContent=pct(an.metriques.part_bloquee);el('cat-note').textContent=T("gen.req_categorie", "requêtes par catégorie");
     barres(box,an.metriques.par_categorie,an.protegees);
   }
   // Lot 5b : un appareil que seule son adresse désigne (PC non déclaré, IPv6 temporaire) n'est jamais affiché par une IP brute ;
@@ -480,31 +485,31 @@
     var a=String(x.appareil||''),ip=/^[0-9a-f:]+$/i.test(a)&&a.indexOf(':')>=0||/^\d{1,3}(\.\d{1,3}){3}$/.test(a);
     var brut=(x.client&&a===x.client)||ip,adr=x.client||a,ipv6=brut&&adr.indexOf(':')>=0;
     if(!brut)return h('td',null,x.appareil);
-    return h('td',etat.admin?{title:adr}:null,'appareil inconnu ('+(ipv6?'IPv6':'IPv4')+')');
+    return h('td',etat.admin?{title:adr}:null,T("app.inconnu_ip", "appareil inconnu ({v})", {v: ipv6?'IPv6':'IPv4'}));
   }
   var EV_PAGE=10,evVus=EV_PAGE;
   function rendreEvenements(ev,garder){
     var tb=el('evenements');vider(tb);var g=ev?ev.groupes||[]:null;if(!garder)evVus=EV_PAGE;
-    if(!g||!g.length){vide(tb,6,g?'Aucune requête sur la fenêtre.':'—');return;}
+    if(!g||!g.length){vide(tb,6,g?T("ev.aucune", "Aucune requête sur la fenêtre."):'—');return;}
     g.slice(0,evVus).forEach(function(x){
       var tr=h('tr');tr.appendChild(celluleAppareil(x));tr.appendChild(h('td',{class:'mono'},x.domaine));tr.appendChild(h('td',{class:'num'},fmt(x.occurrences)));
       tr.appendChild(h('td',null,heure(x.premier)+' – '+heure(x.dernier)));
-      var td=h('td');td.appendChild(h('span',{class:'pastille '+(x.decision==='BLOCKED'?'vert':x.decision==='UPSTREAM_ERROR'?'rouge':'gris')},x.decision==='BLOCKED'?'bloqué':x.decision==='UPSTREAM_ERROR'?'erreur':'résolu'));
-      if(x.nouveau){td.appendChild(document.createTextNode(' '));td.appendChild(h('span',{class:'pastille orange'},'nouveau'));}
+      var td=h('td');td.appendChild(h('span',{class:'pastille '+(x.decision==='BLOCKED'?'vert':x.decision==='UPSTREAM_ERROR'?'rouge':'gris')},x.decision==='BLOCKED'?T("dec.bloque", "bloqué"):x.decision==='UPSTREAM_ERROR'?T("dec.erreur", "erreur"):T("dec.resolu", "résolu")));
+      if(x.nouveau){td.appendChild(document.createTextNode(' '));td.appendChild(h('span',{class:'pastille orange'},T("dec.nouveau", "nouveau")));}
       tr.appendChild(td);var tdd=h('td');
-      if(etat.admin&&!DEMO){var b=h('button',{type:'button',class:'petit','aria-expanded':'false'},'Détail');b.addEventListener('click',function(){deplierEvenement(tr,x,b);});tdd.appendChild(b);}
+      if(etat.admin&&!DEMO){var b=h('button',{type:'button',class:'petit','aria-expanded':'false'},T("detail", "Détail"));b.addEventListener('click',function(){deplierEvenement(tr,x,b);});tdd.appendChild(b);}
       tr.appendChild(tdd);tb.appendChild(tr);});
-    if(g.length>evVus){var tr2=h('tr',{class:'plus'}),td2=h('td',{colspan:'6'}),b2=h('button',{type:'button',class:'petit'},'Voir plus ('+fmt(g.length-evVus)+' restants)');
+    if(g.length>evVus){var tr2=h('tr',{class:'plus'}),td2=h('td',{colspan:'6'}),b2=h('button',{type:'button',class:'petit'},T("ev.voir_plus", "Voir plus ({n} restants)", {n: fmt(g.length-evVus)}));
       b2.addEventListener('click',function(){evVus+=20;rendreEvenements(ev,true);hauteur();});td2.appendChild(b2);
-      td2.appendChild(h('span',{class:'note'},' · liste complète, filtres et export : onglet Analyseur'));tr2.appendChild(td2);tb.appendChild(tr2);}
+      td2.appendChild(h('span',{class:'note'},' · '+T("ev.liste_complete", "liste complète, filtres et export : onglet Analyseur")));tr2.appendChild(td2);tb.appendChild(tr2);}
   }
   function deplierEvenement(tr,x,b){
     var s=tr.nextSibling;if(s&&s.classList&&s.classList.contains('sous')){s.remove();b.setAttribute('aria-expanded','false');hauteur();return;}
     lire('/protection/evenements?heures='+el('ev-heures').value+'&detail=1').then(function(j){
       var g=(j.groupes||[]).filter(function(y){return y.client===x.client&&y.domaine===x.domaine;})[0],sr=h('tr',{class:'sous'}),td=h('td',{colspan:'6'});
       ((g&&g.lignes)||[]).forEach(function(l){td.appendChild(h('div',{class:'mono'},quand(l.ts)+' · '+l.domaine+' · '+l.decision));});
-      if(!td.firstChild)td.textContent='Aucune ligne.';sr.appendChild(td);tr.parentNode.insertBefore(sr,tr.nextSibling);b.setAttribute('aria-expanded','true');hauteur();
-    }).catch(function(e){message('Détail impossible : '+e.message,'erreur');});
+      if(!td.firstChild)td.textContent=T("aucune_ligne", "Aucune ligne.");sr.appendChild(td);tr.parentNode.insertBefore(sr,tr.nextSibling);b.setAttribute('aria-expanded','true');hauteur();
+    }).catch(function(e){message(T("msg.detail_ko", "Détail impossible : {e}", {e: e.message}),'erreur');});
   }
   function chargerEvenements(){source('/protection/evenements?heures='+el('ev-heures').value).then(rendreEvenements).catch(function(){rendreEvenements(null);});}
   el('ev-heures').addEventListener('change',chargerEvenements);
@@ -512,13 +517,13 @@
   // ── « Ça ne marche plus ? Je débloque » (route d'usager, bornée) ──
   function chargerUsager(){
     return source('/protection/usager/tv').then(function(j){var s=el('debloque-tv'),v=s.value;while(s.options.length>1)s.remove(1);
-      (j.tv||[]).forEach(function(t){s.appendChild(h('option',{value:t.id},t.nom+(t.pause_jusqu_a?' (en pause)':'')));});s.value=v||'toutes';}).catch(function(){});
+      (j.tv||[]).forEach(function(t){s.appendChild(h('option',{value:t.id},t.nom+(t.pause_jusqu_a?' '+T("usager.en_pause", "(en pause)"):'')));});s.value=v||'toutes';}).catch(function(){});
   }
   el('debloque-ouvrir').addEventListener('click',function(){var p=el('debloque-panneau'),o=p.hidden;p.hidden=!o;this.setAttribute('aria-expanded',o?'true':'false');if(o)chargerUsager();hauteur();});
   function debloquer(corps){
     var r=el('debloque-retour');
-    ecrire('/protection/usager/debloquer',corps).then(function(j){r.hidden=false;r.className='bandeau ok';r.textContent=j.message||'Fait.';chargerUsager();charger();})
-      .catch(function(e){r.hidden=false;r.className='bandeau erreur';r.textContent='Refusé : '+e.message;});
+    ecrire('/protection/usager/debloquer',corps).then(function(j){r.hidden=false;r.className='bandeau ok';r.textContent=j.message||T("fait", "Fait.");chargerUsager();charger();})
+      .catch(function(e){r.hidden=false;r.className='bandeau erreur';r.textContent=T("refuse", "Refusé : {e}", {e: e.message});});
   }
   Array.prototype.forEach.call(document.querySelectorAll('#debloque-panneau [data-minutes]'),function(b){
     b.addEventListener('click',function(){debloquer({tv:el('debloque-tv').value,geste:'pause',minutes:Number(b.getAttribute('data-minutes'))});});});
@@ -528,24 +533,24 @@
   function cellAdresses(ips){
     var td=h('td',{class:'mono'}),a=(ips||[]).filter(v4),b=(ips||[]).filter(function(x){return !v4(x);});
     a.forEach(function(x){td.appendChild(h('div',null,x));});
-    if(b.length){var d=h('details'),s=h('summary',null,b.length+' adresse'+(b.length>1?'s':'')+' IPv6');d.appendChild(s);b.forEach(function(x){d.appendChild(h('div',null,x));});td.appendChild(d);}
+    if(b.length){var d=h('details'),s=h('summary',null,(b.length>1?T("eq.ipv6_pl", "{n} adresses IPv6", {n: b.length}):T("eq.ipv6_1", "{n} adresse IPv6", {n: b.length})));d.appendChild(s);b.forEach(function(x){d.appendChild(h('div',null,x));});td.appendChild(d);}
     if(!a.length&&!b.length)td.textContent='—';return td;
   }
   function boutonProfil(a,td){
-    if(!a.mac){td.appendChild(h('span',{class:'note'},'sans MAC : non corrigeable'));return;}
-    var bt=h('button',{type:'button','aria-label':'Corriger le profil de '+(a.nom||a.mac)},'Corriger le profil');
+    if(!a.mac){td.appendChild(h('span',{class:'note'},T("eq.sans_mac", "sans MAC : non corrigeable")));return;}
+    var bt=h('button',{type:'button','aria-label':T("eq.corriger_aria", "Corriger le profil de {nom}", {nom: a.nom||a.mac})},T("eq.corriger", "Corriger le profil"));
     bt.addEventListener('click',function(){
       if(td.querySelector('.confirm'))return;
       etat.ouvert=true;bt.disabled=true;
-      var c=h('div',{class:'confirm'}),id='p-'+a.mac.replace(/:/g,''),lab=h('label',{for:id},'Nouveau profil'),sel=h('select',{id:id});
-      sel.appendChild(h('option',{value:''},'(retirer la correction manuelle)'));
+      var c=h('div',{class:'confirm'}),id='p-'+a.mac.replace(/:/g,''),lab=h('label',{for:id},T("eq.nouveau_profil", "Nouveau profil")),sel=h('select',{id:id});
+      sel.appendChild(h('option',{value:''},T("retirer_correction", "(retirer la correction manuelle)")));
       etat.profils.forEach(function(p){var o=h('option',{value:p},p);if(p===a.profil)o.selected=true;sel.appendChild(o);});
-      var act=h('div',{class:'actions'}),ok=h('button',{type:'button',class:'danger'},'Confirmer'),non=h('button',{type:'button'},'Annuler');
+      var act=h('div',{class:'actions'}),ok=h('button',{type:'button',class:'danger'},T("confirmer", "Confirmer")),non=h('button',{type:'button'},T("annuler", "Annuler"));
       function fermer(){td.removeChild(c);bt.disabled=false;etat.ouvert=false;hauteur();}
       non.addEventListener('click',fermer);
       ok.addEventListener('click',function(){ok.disabled=true;
-        ecrire('/appareils/'+encodeURIComponent(a.mac)+'/profil',{type:sel.value||null}).then(function(){message('Profil corrigé : '+(sel.value||'correction retirée')+'.','ok');etat.ouvert=false;charger();})
-          .catch(function(e){ok.disabled=false;message('Correction refusée : '+e.message,'erreur');});});
+        ecrire('/appareils/'+encodeURIComponent(a.mac)+'/profil',{type:sel.value||null}).then(function(){message(T("msg.profil_corrige", "Profil corrigé : {p}.", {p: sel.value||T("correction_retiree", "correction retirée")}),'ok');etat.ouvert=false;charger();})
+          .catch(function(e){ok.disabled=false;message(T("msg.correction_ko", "Correction refusée : {e}", {e: e.message}),'erreur');});});
       act.appendChild(ok);act.appendChild(non);c.appendChild(lab);c.appendChild(sel);c.appendChild(act);td.appendChild(c);sel.focus();hauteur();
     });
     td.appendChild(bt);
@@ -553,14 +558,14 @@
   function pastilleMode(m){return h('span',{class:'pastille '+(m==='observe'||m==='off'?'gris':'vert')},MODES[m]||m||'—');}
   function rendreEquipements(app){
     var tb=el('equipements');vider(tb);var liste=app?app.appareils||[]:null;
-    el('eq-note').textContent=liste?(fmt(liste.length)+' appareil'+(liste.length>1?'s':'')):'';
-    if(!liste||!liste.length){vide(tb,8,liste?'Aucun équipement connu.':'—');return;}
+    el('eq-note').textContent=liste?(liste.length>1?T("eq.n_pl", "{n} appareils", {n: fmt(liste.length)}):T("eq.n_1", "{n} appareil", {n: fmt(liste.length)})):'';
+    if(!liste||!liste.length){vide(tb,8,liste?T("eq.aucun", "Aucun équipement connu."):'—');return;}
     liste.forEach(function(a){
       var tr=h('tr');tr.appendChild(h('td',null,a.nom||'—'));tr.appendChild(h('td',{class:'mono'},a.mac||'—'));tr.appendChild(cellAdresses(a.ips));
       var tp=h('td');tp.appendChild(h('span',{class:'pastille'},a.profil||'INCONNU'));tr.appendChild(tp);
       tr.appendChild(h('td',null,a.profil_source||'—'));tr.appendChild(h('td',{class:'num'},a.profil_confiance==null?'—':a.profil_confiance+' %'));
       var tm=h('td');tm.appendChild(pastilleMode(a.mode));
-      if(a.modes_divergents){tm.appendChild(document.createTextNode(' '));tm.appendChild(h('span',{class:'pastille orange',title:'Ses adresses n’ont pas toutes le même mode : le plus strict est affiché.'},'modes divergents'));}
+      if(a.modes_divergents){tm.appendChild(document.createTextNode(' '));tm.appendChild(h('span',{class:'pastille orange',title:T("eq.divergents.t", "Ses adresses n’ont pas toutes le même mode : le plus strict est affiché.")},T("eq.divergents", "modes divergents")));}
       tr.appendChild(tm);var ta=h('td');boutonProfil(a,ta);tr.appendChild(ta);tb.appendChild(tr);});
   }
 
@@ -582,86 +587,86 @@
   function nomDe(mac){if(!mac)return '—';for(var i=0;i<etat.appareils.length;i++)if(etat.appareils[i].mac===mac)return etat.appareils[i].nom||mac;return mac;}
   function puces(f){
     var box=el('f-actifs');vider(box);
-    function puce(texte,retirer){var p=h('span',{class:'puce'},texte),b=h('button',{type:'button','aria-label':'Retirer le filtre '+texte},'×');b.addEventListener('click',function(){retirer();chargerAnalyseur(false);});p.appendChild(b);box.appendChild(p);}
-    if(f.fenetre!=='30j')puce('fenêtre '+f.fenetre,function(){el('f-fenetre').value='30j';});
-    f.mac.forEach(function(m){puce('appareil '+nomDe(m),function(){Array.prototype.forEach.call(el('f-appareil').options,function(o){if(o.value===m)o.selected=false;});});});
-    f.categorie.forEach(function(c){puce('catégorie '+c,function(){Array.prototype.forEach.call(el('f-categorie').options,function(o){if(o.value===c)o.selected=false;});});});
-    f.decision.forEach(function(d){puce('décision '+d,function(){Array.prototype.forEach.call(document.querySelectorAll('#f-decision input'),function(c){if(c.value===d)c.checked=false;});});});
-    f.source.forEach(function(s){puce('source '+s,function(){el('f-source').value='';});});
-    if(f.confiance_min!=='0')puce('confiance ≥ '+f.confiance_min,function(){el('f-cmin').value='0';});
-    if(f.confiance_max!=='100')puce('confiance ≤ '+f.confiance_max,function(){el('f-cmax').value='100';});
-    if(f.q)puce('contient « '+f.q+' »',function(){el('f-q').value='';});
-    if(!box.firstChild)box.appendChild(h('span',{class:'note'},'Aucun filtre actif.'));
+    function puce(texte,retirer){var p=h('span',{class:'puce'},texte),b=h('button',{type:'button','aria-label':T("puce.retirer", "Retirer le filtre {f}", {f: texte})},'×');b.addEventListener('click',function(){retirer();chargerAnalyseur(false);});p.appendChild(b);box.appendChild(p);}
+    if(f.fenetre!=='30j')puce(T("puce.fenetre", "fenêtre {v}", {v: f.fenetre}),function(){el('f-fenetre').value='30j';});
+    f.mac.forEach(function(m){puce(T("puce.appareil", "appareil {v}", {v: nomDe(m)}),function(){Array.prototype.forEach.call(el('f-appareil').options,function(o){if(o.value===m)o.selected=false;});});});
+    f.categorie.forEach(function(c){puce(T("puce.categorie", "catégorie {v}", {v: c}),function(){Array.prototype.forEach.call(el('f-categorie').options,function(o){if(o.value===c)o.selected=false;});});});
+    f.decision.forEach(function(d){puce(T("puce.decision", "décision {v}", {v: d}),function(){Array.prototype.forEach.call(document.querySelectorAll('#f-decision input'),function(c){if(c.value===d)c.checked=false;});});});
+    f.source.forEach(function(s){puce(T("puce.source", "source {v}", {v: s}),function(){el('f-source').value='';});});
+    if(f.confiance_min!=='0')puce(T("puce.cmin", "confiance ≥ {v}", {v: f.confiance_min}),function(){el('f-cmin').value='0';});
+    if(f.confiance_max!=='100')puce(T("puce.cmax", "confiance ≤ {v}", {v: f.confiance_max}),function(){el('f-cmax').value='100';});
+    if(f.q)puce(T("puce.contient", "contient « {v} »", {v: f.q}),function(){el('f-q').value='';});
+    if(!box.firstChild)box.appendChild(h('span',{class:'note'},T("puce.aucun", "Aucun filtre actif.")));
   }
   function remplirFiltres(an){
     var sa=el('f-appareil'),sc=el('f-categorie'),ss=el('f-source'),va=choisis(sa),vc=choisis(sc),vs=ss.value;
     vider(sa);vider(sc);while(ss.options.length>1)ss.remove(1);
     etat.appareils.filter(function(a){return a.mac;}).forEach(function(a){var o=h('option',{value:a.mac},a.nom||a.mac);o.selected=va.indexOf(a.mac)>=0;sa.appendChild(o);});
-    (an.categories||[]).forEach(function(c){var o=h('option',{value:c},c+((an.protegees||[]).indexOf(c)>=0?' (protégée)':''));o.selected=vc.indexOf(c)>=0;sc.appendChild(o);});
+    (an.categories||[]).forEach(function(c){var o=h('option',{value:c},c+((an.protegees||[]).indexOf(c)>=0?' '+T("cat.protegee", "(protégée)"):''));o.selected=vc.indexOf(c)>=0;sc.appendChild(o);});
     (an.sources||[]).forEach(function(s){ss.appendChild(h('option',{value:s},s));});ss.value=vs;
   }
   function tops(box,liste,appareil){vider(box);if(!liste||!liste.length){box.appendChild(h('div',{class:'vide'},'—'));return;}
     var max=Math.max.apply(null,liste.map(function(x){return x.requetes||0;}).concat([1]));
     liste.forEach(function(x){var l=h('div',{class:'ligne'}),b=h('div',{class:'barre'}),i=h('i');i.style.width=Math.round(100*(x.requetes||0)/max)+'%';b.appendChild(i);
-      var nom=appareil?(x.nom||x.cle||'sans MAC'):x.cle;l.appendChild(h('span',{class:'n mono',title:nom+' · bloquées '+pct(x.part_bloquee)},nom));l.appendChild(h('span',{class:'v'},fmt(x.requetes)));l.appendChild(b);box.appendChild(l);});}
+      var nom=appareil?(x.nom||x.cle||T("sans_mac", "sans MAC")):x.cle;l.appendChild(h('span',{class:'n mono',title:T("top.titre", "{nom} · bloquées {p}", {nom: nom, p: pct(x.part_bloquee)})},nom));l.appendChild(h('span',{class:'v'},fmt(x.requetes)));l.appendChild(b);box.appendChild(l);});}
   function boutonCategorie(d,td){
-    var bt=h('button',{type:'button',class:'petit','aria-label':'Corriger la catégorie de '+d.domaine},'Corriger');
+    var bt=h('button',{type:'button',class:'petit','aria-label':T("an.corriger_aria", "Corriger la catégorie de {d}", {d: d.domaine})},T("corriger", "Corriger"));
     bt.addEventListener('click',function(){
       if(td.querySelector('.confirm'))return;etat.ouvert=true;bt.disabled=true;
-      var c=h('div',{class:'confirm'}),id='c-'+Math.random().toString(36).slice(2),lab=h('label',{for:id},'Catégorie de '+d.domaine),sel=h('select',{id:id});
-      sel.appendChild(h('option',{value:''},'(retirer la correction manuelle)'));
+      var c=h('div',{class:'confirm'}),id='c-'+Math.random().toString(36).slice(2),lab=h('label',{for:id},T("an.categorie_de", "Catégorie de {d}", {d: d.domaine})),sel=h('select',{id:id});
+      sel.appendChild(h('option',{value:''},T("retirer_correction", "(retirer la correction manuelle)")));
       etat.categories.forEach(function(x){var o=h('option',{value:x},x);if(x===d.categorie)o.selected=true;sel.appendChild(o);});
       var portee=h('label',null,''),cb=h('input',{type:'checkbox'});cb.checked=!!d.mac;portee.appendChild(cb);
-      portee.appendChild(document.createTextNode(d.mac?' pour cet appareil seulement (sinon : toute la maison)':' pour toute la maison'));if(!d.mac)cb.disabled=true;
-      var act=h('div',{class:'actions'}),ok=h('button',{type:'button',class:'danger'},'Confirmer'),non=h('button',{type:'button'},'Annuler');
+      portee.appendChild(document.createTextNode(' '+(d.mac?T("an.portee_appareil", "pour cet appareil seulement (sinon : toute la maison)"):T("an.portee_maison", "pour toute la maison"))));if(!d.mac)cb.disabled=true;
+      var act=h('div',{class:'actions'}),ok=h('button',{type:'button',class:'danger'},T("confirmer", "Confirmer")),non=h('button',{type:'button'},T("annuler", "Annuler"));
       function fermer(){td.removeChild(c);bt.disabled=false;etat.ouvert=false;hauteur();}
       non.addEventListener('click',fermer);
       ok.addEventListener('click',function(){ok.disabled=true;
-        ecrire('/classification',{domaine:d.domaine,categorie:sel.value||null,mac:(cb.checked&&d.mac)?d.mac:null}).then(function(){message('Catégorie corrigée pour '+d.domaine+' (sans effet DNS immédiat).','ok');etat.ouvert=false;chargerAnalyseur(false);})
-          .catch(function(e){ok.disabled=false;message('Correction refusée : '+e.message,'erreur');});});
+        ecrire('/classification',{domaine:d.domaine,categorie:sel.value||null,mac:(cb.checked&&d.mac)?d.mac:null}).then(function(){message(T("msg.categorie_corrigee", "Catégorie corrigée pour {d} (sans effet DNS immédiat).", {d: d.domaine}),'ok');etat.ouvert=false;chargerAnalyseur(false);})
+          .catch(function(e){ok.disabled=false;message(T("msg.correction_ko", "Correction refusée : {e}", {e: e.message}),'erreur');});});
       act.appendChild(ok);act.appendChild(non);c.appendChild(lab);c.appendChild(sel);c.appendChild(portee);c.appendChild(act);td.appendChild(c);sel.focus();hauteur();
     });
     td.appendChild(bt);
   }
   function ligneDomaine(d){
-    var tr=h('tr');tr.appendChild(h('td',{class:'mono'},d.domaine));tr.appendChild(h('td',null,d.nom||(etat.admin?nomDe(d.mac):(d.mac||'maison'))));
+    var tr=h('tr');tr.appendChild(h('td',{class:'mono'},d.domaine));tr.appendChild(h('td',null,d.nom||(etat.admin?nomDe(d.mac):(d.mac||T("maison", "maison")))));
     var tc=h('td');tc.appendChild(h('span',{class:'pastille '+(d.protegee?'vert':'orange')},d.categorie||'INCONNU'));
-    if(d.protegee){tc.appendChild(document.createTextNode(' '));tc.appendChild(h('span',{class:'note',title:'Catégorie protégée : jamais bloquée automatiquement.'},'protégé'));}
+    if(d.protegee){tc.appendChild(document.createTextNode(' '));tc.appendChild(h('span',{class:'note',title:T("an.protegee.t", "Catégorie protégée : jamais bloquée automatiquement.")},T("protege", "protégé")));}
     if(d.regle){tc.appendChild(document.createTextNode(' '));tc.appendChild(h('span',{class:'pastille gris'},d.regle));}
     tr.appendChild(tc);tr.appendChild(h('td',null,d.source||'—'));tr.appendChild(h('td',{class:'num'},d.confiance==null?'—':d.confiance+' %'));
     tr.appendChild(h('td',{class:'num'},fmt(d.requetes)));tr.appendChild(h('td',{class:'num'},fmt(d.bloquees)));
     tr.appendChild(h('td',null,quand(d.derniere_observation)));
-    var ta=h('td');if(etat.admin&&!DEMO)boutonCategorie(d,ta);else ta.appendChild(h('span',{class:'note'},etat.admin?'—':'administrateur'));tr.appendChild(ta);return tr;
+    var ta=h('td');if(etat.admin&&!DEMO)boutonCategorie(d,ta);else ta.appendChild(h('span',{class:'note'},etat.admin?'—':T("administrateur", "administrateur")));tr.appendChild(ta);return tr;
   }
   function deplierAgregat(tr,g,b){
     var s=tr.nextSibling;if(s&&s.classList&&s.classList.contains('sous')){s.remove();b.setAttribute('aria-expanded','false');hauteur();return;}
     var f=Object.assign({},etat.filtres),cle=etat.agreger;
-    if(cle==='domaine')f.domaine=g.cle;else if(cle==='racine')f.racine=g.cle;else if(cle==='categorie')f.categorie=[g.cle];else if(cle==='appareil'){if(!g.cle||g.cle.indexOf('…')>=0){message('Détail par appareil : administrateur requis.','info');return;}f.mac=[g.cle];}
+    if(cle==='domaine')f.domaine=g.cle;else if(cle==='racine')f.racine=g.cle;else if(cle==='categorie')f.categorie=[g.cle];else if(cle==='appareil'){if(!g.cle||g.cle.indexOf('…')>=0){message(T("msg.admin_requis", "Détail par appareil : administrateur requis."),'info');return;}f.mac=[g.cle];}
     source('/protection/analyse?'+parametres(f,0,PAS,true)).then(function(j){
       var sr=h('tr',{class:'sous'}),td=h('td',{colspan:'6'}),t=h('table'),tb=h('tbody');
-      (j.lignes||[]).forEach(function(d){var r=h('tr');r.appendChild(h('td',{class:'mono'},d.domaine));r.appendChild(h('td',null,d.nom||d.mac||'maison'));r.appendChild(h('td',null,d.categorie));
+      (j.lignes||[]).forEach(function(d){var r=h('tr');r.appendChild(h('td',{class:'mono'},d.domaine));r.appendChild(h('td',null,d.nom||d.mac||T("maison", "maison")));r.appendChild(h('td',null,d.categorie));
         r.appendChild(h('td',{class:'num'},fmt(d.requetes)));r.appendChild(h('td',{class:'num'},fmt(d.bloquees)));tb.appendChild(r);});
-      t.appendChild(tb);td.appendChild(t);td.appendChild(h('div',{class:'note'},fmt((j.lignes||[]).length)+' sur '+fmt(j.total)+' lignes'));
+      t.appendChild(tb);td.appendChild(t);td.appendChild(h('div',{class:'note'},T("an.n_sur_lignes", "{n} sur {t} lignes", {n: fmt((j.lignes||[]).length), t: fmt(j.total)})));
       sr.appendChild(td);tr.parentNode.insertBefore(sr,tr.nextSibling);b.setAttribute('aria-expanded','true');hauteur();
     }).catch(echec);
   }
   function rendreAnalyse(an,ajouter){
     etat.admin=!!an.admin;el('f-export').hidden=!etat.admin;
-    el('an-note').textContent=an.cache?(an.genere?'cache du '+quand(an.genere):''):'classification pas encore calculée';
+    el('an-note').textContent=an.cache?(an.genere?T("an.cache_du", "cache du {d}", {d: quand(an.genere)}):''):T("an.pas_calculee", "classification pas encore calculée");
     var m=an.metriques||{};
-    el('m-domaines').textContent=fmt(m.domaines);el('m-nouveaux').textContent=m.nouveaux==null?'nouveaux : fenêtre de 7 j ou 30 j':fmt(m.nouveaux)+' nouveau'+(m.nouveaux>1?'x':'')+' sur la fenêtre';
-    el('m-requetes').textContent=fmt(m.requetes);el('m-part').textContent=pct(m.part_bloquee);el('m-bloquees').textContent=fmt(m.bloquees)+' bloquées';el('m-lignes').textContent=fmt(an.total);
+    el('m-domaines').textContent=fmt(m.domaines);el('m-nouveaux').textContent=m.nouveaux==null?T("an.nouveaux_fenetre", "nouveaux : fenêtre de 7 j ou 30 j"):(m.nouveaux>1?T("an.nouveaux_pl", "{n} nouveaux sur la fenêtre", {n: fmt(m.nouveaux)}):T("an.nouveaux_1", "{n} nouveau sur la fenêtre", {n: fmt(m.nouveaux)}));
+    el('m-requetes').textContent=fmt(m.requetes);el('m-part').textContent=pct(m.part_bloquee);el('m-bloquees').textContent=T("an.n_bloquees", "{n} bloquées", {n: fmt(m.bloquees)});el('m-lignes').textContent=fmt(an.total);
     tops(el('m-top-domaines'),m.top_domaines,false);tops(el('m-top-appareils'),m.top_appareils,true);barres(el('m-categories'),m.par_categorie,an.protegees);
-    var ta=el('agregats');vider(ta);etat.agreger=an.agreger;el('ag-note').textContent=an.agreger==='aucun'?'':'par '+an.agreger;
-    if(!(an.agregats||[]).length)vide(ta,6,an.agreger==='aucun'?'Sans regroupement.':'—');
-    (an.agregats||[]).forEach(function(g){var tr=h('tr');tr.appendChild(h('td',{class:'mono'},an.agreger==='appareil'?(g.nom||g.cle||'sans MAC'):(g.cle||'—')));
+    var ta=el('agregats');vider(ta);etat.agreger=an.agreger;el('ag-note').textContent=an.agreger==='aucun'?'':T("an.par", "par {v}", {v: an.agreger});
+    if(!(an.agregats||[]).length)vide(ta,6,an.agreger==='aucun'?T("an.sans_regroupement", "Sans regroupement."):'—');
+    (an.agregats||[]).forEach(function(g){var tr=h('tr');tr.appendChild(h('td',{class:'mono'},an.agreger==='appareil'?(g.nom||g.cle||T("sans_mac", "sans MAC")):(g.cle||'—')));
       tr.appendChild(h('td',{class:'num'},fmt(g.domaines)));tr.appendChild(h('td',{class:'num'},fmt(g.requetes)));tr.appendChild(h('td',{class:'num'},fmt(g.bloquees)));tr.appendChild(h('td',{class:'num'},pct(g.part_bloquee)));
-      var tb=h('td'),b=h('button',{type:'button',class:'petit','aria-expanded':'false','aria-label':'Détail de '+(g.nom||g.cle)},'Détail');b.addEventListener('click',function(){deplierAgregat(tr,g,b);});tb.appendChild(b);tr.appendChild(tb);ta.appendChild(tr);});
+      var tb=h('td'),b=h('button',{type:'button',class:'petit','aria-expanded':'false','aria-label':T("detail_de", "Détail de {v}", {v: g.nom||g.cle})},T("detail", "Détail"));b.addEventListener('click',function(){deplierAgregat(tr,g,b);});tb.appendChild(b);tr.appendChild(tb);ta.appendChild(tr);});
     var tl=el('domaines');if(!ajouter)vider(tl);
     (an.lignes||[]).forEach(function(d){tl.appendChild(ligneDomaine(d));});
-    if(!tl.firstChild)vide(tl,9,an.cache?'Aucun domaine pour ces filtres.':'—');
+    if(!tl.firstChild)vide(tl,9,an.cache?T("an.aucun_domaine", "Aucun domaine pour ces filtres."):'—');
     var vus=etat.decalage+(an.lignes||[]).length;
-    el('pagination').textContent=fmt(vus)+' sur '+fmt(an.total);el('plus').hidden=!(vus<an.total);hauteur();
+    el('pagination').textContent=T("an.pagination", "{n} sur {t}", {n: fmt(vus), t: fmt(an.total)});el('plus').hidden=!(vus<an.total);hauteur();
   }
   function chargerAnalyseur(ajouter){
     if(!ajouter){etat.filtres=lireFiltres();etat.decalage=0;puces(etat.filtres);}
@@ -673,42 +678,42 @@
   el('f-export').addEventListener('click',function(){telecharger('/protection/analyse.csv?'+parametres(etat.filtres||lireFiltres(),0,PAS,true),'tv-privacy-analyse.csv');});
 
   // ── protection : modes, retour en OBSERVE, pause, exceptions, journal ──
-  function geste(chemin,corps,texte){return ecrire(chemin,corps).then(function(j){message(texte+((j.appareils&&j.appareils.length)?' : '+j.appareils.join(', '):' : rien à changer')+'.','ok');charger();chargerProtection();return j;},
-    function(e){message('Refusé : '+e.message,'erreur');throw e;});}
+  function geste(chemin,corps,texte){return ecrire(chemin,corps).then(function(j){message(texte+((j.appareils&&j.appareils.length)?' : '+j.appareils.join(', '):' : '+T("rien_a_changer", "rien à changer"))+'.','ok');charger();chargerProtection();return j;},
+    function(e){message(T("refuse", "Refusé : {e}", {e: e.message}),'erreur');throw e;});}
   function changerMode(a,mode){
     var ips=a.ips||[],i=0;
     function suite(){if(i>=ips.length)return Promise.resolve();var ip=ips[i++];return ecrire('/mode',{mode:mode,ip:ip}).then(suite);}
-    return suite().then(function(){message(a.nom+' : mode '+(MODES[mode]||mode)+'.','ok');charger();chargerProtection();},function(e){message('Refusé : '+e.message,'erreur');});
+    return suite().then(function(){message(T("msg.mode", "{nom} : mode {m}.", {nom: a.nom, m: MODES[mode]||mode}),'ok');charger();chargerProtection();},function(e){message(T("refuse", "Refusé : {e}", {e: e.message}),'erreur');});
   }
   function rendreModes(app){
     var tb=el('modes');vider(tb);var liste=(app&&app.appareils)||[];
-    if(!liste.length){vide(tb,5,'Aucun appareil.');return;}
+    if(!liste.length){vide(tb,5,T("aucun_appareil", "Aucun appareil."));return;}
     var sel=el('ex-appareil'),v=sel.value;vider(sel);
     liste.forEach(function(a){
       sel.appendChild(h('option',{value:a.nom},a.nom));
       var tr=h('tr');tr.appendChild(h('td',null,a.nom));var tm=h('td');tm.appendChild(pastilleMode(a.mode));tr.appendChild(tm);
-      var p=etat.pauses[a.nom];tr.appendChild(h('td',null,p?('jusqu’à '+heure(p.fin)+' ('+(p.origine==='usager'?'usager':'admin')+')'):'—'));
-      var tc=h('td'),s=h('select',{'aria-label':'Mode de '+a.nom});['observe','block','auto'].forEach(function(m){var o=h('option',{value:m},MODES[m]);if(m===a.mode)o.selected=true;s.appendChild(o);});
-      var ok=h('button',{type:'button',class:'petit'},'Appliquer');ok.addEventListener('click',function(){changerMode(a,s.value);});tc.appendChild(s);tc.appendChild(document.createTextNode(' '));tc.appendChild(ok);tr.appendChild(tc);
+      var p=etat.pauses[a.nom];tr.appendChild(h('td',null,p?T("pr.jusqua", "jusqu’à {h} ({o})", {h: heure(p.fin), o: p.origine==='usager'?T("usager", "usager"):T("admin", "admin")}):'—'));
+      var tc=h('td'),s=h('select',{'aria-label':T("pr.mode_de", "Mode de {nom}", {nom: a.nom})});['observe','block','auto'].forEach(function(m){var o=h('option',{value:m},MODES[m]);if(m===a.mode)o.selected=true;s.appendChild(o);});
+      var ok=h('button',{type:'button',class:'petit'},T("appliquer", "Appliquer"));ok.addEventListener('click',function(){changerMode(a,s.value);});tc.appendChild(s);tc.appendChild(document.createTextNode(' '));tc.appendChild(ok);tr.appendChild(tc);
       var tg=h('td'),act=h('div',{class:'actions'});
-      [[15,'15 min'],[60,'1 h'],[240,'4 h'],[1440,'24 h']].forEach(function(d){var b=h('button',{type:'button',class:'petit'},'Pause '+d[1]);b.addEventListener('click',function(){geste('/protection/pause',{appareil:a.nom,minutes:d[0]},'Pause '+d[1]).catch(function(){});});act.appendChild(b);});
-      if(p){var r=h('button',{type:'button',class:'petit'},'Reprendre');r.addEventListener('click',function(){geste('/protection/reprendre',{appareil:a.nom},'Protection reprise').catch(function(){});});act.appendChild(r);}
-      var o2=h('button',{type:'button',class:'petit danger'},'OBSERVE');o2.addEventListener('click',function(){geste('/protection/observe',{appareil:a.nom},'Retour en OBSERVE').catch(function(){});});act.appendChild(o2);
+      [[15,'15 min'],[60,'1 h'],[240,'4 h'],[1440,'24 h']].forEach(function(d){var b=h('button',{type:'button',class:'petit'},T("pr.pause", "Pause {d}", {d: d[1]}));b.addEventListener('click',function(){geste('/protection/pause',{appareil:a.nom,minutes:d[0]},T("pr.pause", "Pause {d}", {d: d[1]})).catch(function(){});});act.appendChild(b);});
+      if(p){var r=h('button',{type:'button',class:'petit'},T("reprendre", "Reprendre"));r.addEventListener('click',function(){geste('/protection/reprendre',{appareil:a.nom},T("pr.reprise", "Protection reprise")).catch(function(){});});act.appendChild(r);}
+      var o2=h('button',{type:'button',class:'petit danger'},'OBSERVE');o2.addEventListener('click',function(){geste('/protection/observe',{appareil:a.nom},T("pr.retour_observe", "Retour en OBSERVE")).catch(function(){});});act.appendChild(o2);
       tg.appendChild(act);tr.appendChild(tg);tb.appendChild(tr);});
     if(v)sel.value=v;
   }
   function rendreExceptions(v){
     var tb=el('exceptions');vider(tb);var l=(v&&v.exceptions)||[];
-    if(!l.length)vide(tb,5,'Aucune exception.');
+    if(!l.length)vide(tb,5,T("ex.aucune", "Aucune exception."));
     l.forEach(function(e){var tr=h('tr');tr.appendChild(h('td',null,e.nom||e.appareil||'—'));tr.appendChild(h('td',{class:'mono'},e.domaine));
       var tt=h('td');tt.appendChild(h('span',{class:'pastille '+(e.type==='bloquer'?'orange':'vert')},e.type));tr.appendChild(tt);tr.appendChild(h('td',null,e.source));
-      var ta=h('td');if(e.source==='exception'){var b=h('button',{type:'button',class:'petit'},'Retirer');b.addEventListener('click',function(){
-        confirmer(ta,'Retirer l’exception '+e.type+' '+e.domaine+' ?',function(){return geste('/protection/exceptions',{appareil:e.nom,domaine:e.domaine,type:e.type,actif:false},'Exception retirée');});});ta.appendChild(b);}
-      else ta.appendChild(h('span',{class:'note'},e.source==='puits'?'onglet AdBlock TV':'liste des suspects'));tr.appendChild(ta);tb.appendChild(tr);});
-    el('hors-champ').textContent=(v&&v.hors_champ||[]).length?'Hors champ : '+v.hors_champ.map(function(x){return x.mecanisme+' ('+x.raison+')';}).join(' ; ')+'.':'';
+      var ta=h('td');if(e.source==='exception'){var b=h('button',{type:'button',class:'petit'},T("retirer", "Retirer"));b.addEventListener('click',function(){
+        confirmer(ta,T("ex.retirer_q", "Retirer l’exception {t} {d} ?", {t: e.type, d: e.domaine}),function(){return geste('/protection/exceptions',{appareil:e.nom,domaine:e.domaine,type:e.type,actif:false},T("ex.retiree", "Exception retirée"));});});ta.appendChild(b);}
+      else ta.appendChild(h('span',{class:'note'},e.source==='puits'?T("ex.onglet_adblock", "onglet AdBlock TV"):T("ex.liste_suspects", "liste des suspects")));tr.appendChild(ta);tb.appendChild(tr);});
+    el('hors-champ').textContent=(v&&v.hors_champ||[]).length?T("ex.hors_champ", "Hors champ : {l}.", {l: v.hors_champ.map(function(x){return x.mecanisme+' ('+x.raison+')';}).join(' ; ')}):'';
   }
   function rendreJournal(j){
-    var tb=el('journal');vider(tb);var l=(j&&j.agregats)||[];if(!l.length){vide(tb,6,'Aucune décision sur la fenêtre.');return;}
+    var tb=el('journal');vider(tb);var l=(j&&j.agregats)||[];if(!l.length){vide(tb,6,T("j.aucune", "Aucune décision sur la fenêtre."));return;}
     l.forEach(function(x){var tr=h('tr');tr.appendChild(h('td',null,quand(x.dernier)));tr.appendChild(h('td',null,x.appareil||'—'));tr.appendChild(h('td',{class:'mono'},x.domaine||'—'));
       tr.appendChild(h('td',null,x.action));tr.appendChild(h('td',{class:'num'},fmt(x.occurrences)));tr.appendChild(h('td',null,(x.origines||[]).join(', ')));tb.appendChild(tr);});
   }
@@ -720,73 +725,73 @@
   }
   el('j-heures').addEventListener('change',chargerProtection);
   el('j-export').addEventListener('click',function(){telecharger('/protection/journal.csv','tv-privacy-journal.csv');});
-  el('raz-stats').addEventListener('click',function(){confirmer(el('raz-stats-confirm'),'Toutes les statistiques TV Privacy repartent de zéro. Les réglages restent.',function(){
-    return ecrire('/stats/raz',{confirmer:true}).then(function(j){var r=j.retirees||{};message('Statistiques remises à zéro ('+fmt(r.counts)+' compteurs, '+fmt(r.clients)+' appareils vus). Copie gardée : '+j.sauvegarde+'.','ok');charger();chargerDiagnostic();return j;},
-      function(e){message('Refusé : '+e.message,'erreur');throw e;});});});
-  el('tout-observe').addEventListener('click',function(){confirmer(el('tout-observe-confirm'),'Tous les appareils repassent en OBSERVE : plus aucun blocage, sans échéance.',function(){return geste('/protection/observe',{appareil:null},'Tout en OBSERVE');});});
-  el('pause-tout').addEventListener('click',function(){geste('/protection/pause',{appareil:null,minutes:60},'Pause d’une heure').catch(function(){});});
-  el('ex-ajouter').addEventListener('click',function(){var d=el('ex-domaine').value.trim().toLowerCase();if(!d){message('Domaine requis.','erreur');return;}
+  el('raz-stats').addEventListener('click',function(){confirmer(el('raz-stats-confirm'),T("raz.q", "Toutes les statistiques TV Privacy repartent de zéro. Les réglages restent."),function(){
+    return ecrire('/stats/raz',{confirmer:true}).then(function(j){var r=j.retirees||{};message(T("raz.ok", "Statistiques remises à zéro ({c} compteurs, {a} appareils vus). Copie gardée : {s}.", {c: fmt(r.counts), a: fmt(r.clients), s: j.sauvegarde}),'ok');charger();chargerDiagnostic();return j;},
+      function(e){message(T("refuse", "Refusé : {e}", {e: e.message}),'erreur');throw e;});});});
+  el('tout-observe').addEventListener('click',function(){confirmer(el('tout-observe-confirm'),T("pr.tout_observe_q", "Tous les appareils repassent en OBSERVE : plus aucun blocage, sans échéance."),function(){return geste('/protection/observe',{appareil:null},T("pr.tout_observe", "Tout en OBSERVE"));});});
+  el('pause-tout').addEventListener('click',function(){geste('/protection/pause',{appareil:null,minutes:60},T("pr.pause_heure", "Pause d’une heure")).catch(function(){});});
+  el('ex-ajouter').addEventListener('click',function(){var d=el('ex-domaine').value.trim().toLowerCase();if(!d){message(T("ex.domaine_requis", "Domaine requis."),'erreur');return;}
     var corps={appareil:el('ex-appareil').value,domaine:d,type:el('ex-type').value};
-    geste('/protection/exceptions',corps,'Exception posée').then(function(){el('ex-domaine').value='';}).catch(function(e){
+    geste('/protection/exceptions',corps,T("ex.posee", "Exception posée")).then(function(){el('ex-domaine').value='';}).catch(function(e){
       // Catégorie protégée (lecture, DRM…) : le serveur demande une confirmation explicite (force).
-      if(e&&/protégée/.test(e.message))confirmer(el('ex-confirm'),e.message+' — bloquer quand même ?',function(){
-        return geste('/protection/exceptions',Object.assign({force:true},corps),'Exception posée (confirmée)').then(function(){el('ex-domaine').value='';});});});});
+      if(e&&/protégée/.test(e.message))confirmer(el('ex-confirm'),e.message+' — '+T("bloquer_quand_meme", "bloquer quand même ?"),function(){
+        return geste('/protection/exceptions',Object.assign({force:true},corps),T("ex.posee_confirmee", "Exception posée (confirmée)")).then(function(){el('ex-domaine').value='';});});});});
 
   // ── indices du maillage (#3666) ──
   var DEMO_INDICES={publier:true,recevoir:true,recus:2,producteurs:[{nom:'gk1',indices:2,legitimes:1},{nom:'gk2',indices:1,legitimes:0}],publies:3,maj:1762855200};
   function rendreIndices(j){
     var tb=el('ix-producteurs');vider(tb);
-    if(!j){el('ix-note').textContent='indisponible';vide(tb,3,'Indices indisponibles.');return;}
+    if(!j){el('ix-note').textContent=T("indisponible", "indisponible");vide(tb,3,T("ix.indisponibles", "Indices indisponibles."));return;}
     el('ix-recevoir').checked=!!j.recevoir;el('ix-publier').checked=!!j.publier;
     el('ix-recevoir').disabled=el('ix-publier').disabled=DEMO;
-    el('ix-note').textContent=fmt(j.recus)+' domaine'+(j.recus>1?'s':'')+' confirmé'+(j.recus>1?'s':'')+' par d’autres box · '+fmt(j.publies)+' publié'+(j.publies>1?'s':'')+(j.maj?' · mis à jour le '+new Date(j.maj*1000).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):' · aucune réception');
+    el('ix-note').textContent=(j.recus>1?T("ix.recus_pl", "{n} domaines confirmés par d’autres box", {n: fmt(j.recus)}):T("ix.recus_1", "{n} domaine confirmé par d’autres box", {n: fmt(j.recus)}))+' · '+(j.publies>1?T("ix.publies_pl", "{n} publiés", {n: fmt(j.publies)}):T("ix.publies_1", "{n} publié", {n: fmt(j.publies)}))+' · '+(j.maj?T("ix.maj", "mis à jour le {d}", {d: new Date(j.maj*1000).toLocaleString(LOCALE(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}):T("ix.aucune_reception", "aucune réception"));
     (j.producteurs||[]).forEach(function(p){var tr=h('tr');tr.appendChild(h('td',null,p.nom));tr.appendChild(h('td',{class:'num'},fmt(p.indices)));tr.appendChild(h('td',{class:'num'},fmt(p.legitimes)));tb.appendChild(tr);});
-    if(!tb.firstChild)vide(tb,3,'Aucune box ne partage d’indices pour l’instant.');
+    if(!tb.firstChild)vide(tb,3,T("ix.aucune_box", "Aucune box ne partage d’indices pour l’instant."));
   }
   function chargerIndices(){(DEMO?Promise.resolve(DEMO_INDICES):lire('/indices')).then(rendreIndices,function(){rendreIndices(null);});}
   function reglerIndices(cb){
     cb.disabled=true;
     ecrire('/indices',{publier:el('ix-publier').checked,recevoir:el('ix-recevoir').checked}).then(function(j){cb.disabled=false;
-      message('Indices du maillage : réception '+(j.recevoir?'activée':'désactivée')+', publication '+(j.publier?'activée':'désactivée')+'.','ok');chargerIndices();},
-      function(e){cb.checked=!cb.checked;cb.disabled=false;message('Refusé : '+e.message,'erreur');});
+      message(T("ix.regle", "Indices du maillage : réception {r}, publication {p}.", {r: j.recevoir?T("activee", "activée"):T("desactivee", "désactivée"), p: j.publier?T("activee", "activée"):T("desactivee", "désactivée")}),'ok');chargerIndices();},
+      function(e){cb.checked=!cb.checked;cb.disabled=false;message(T("refuse", "Refusé : {e}", {e: e.message}),'erreur');});
   }
   ['ix-recevoir','ix-publier'].forEach(function(i){var cb=el(i);cb.addEventListener('change',function(){reglerIndices(cb);});});
 
   // ── applications (lot 4 : DPI par appareil) ──
-  var BADGES=[['sans_dns','adresse en dur','rouge'],['dns_chiffre','DNS chiffré','rouge']];
-  function octets(n){if(n==null)return '—';var u=['o','Ko','Mo','Go'],i=0;while(n>=1000&&i<3){n/=1000;i++;}return (Math.round(n*10)/10).toLocaleString('fr-FR')+' '+u[i];}
+  var BADGES=[['sans_dns',T("type.sans-dns", "adresse en dur"),'rouge'],['dns_chiffre',T("type.dns-chiffre", "DNS chiffré"),'rouge']];
+  function octets(n){if(n==null)return '—';var u=['o','Ko','Mo','Go'],i=0;while(n>=1000&&i<3){n/=1000;i++;}return (Math.round(n*10)/10).toLocaleString(LOCALE())+' '+u[i];}
   function rendreEtatDpi(e){
     var sel=el('ap-mac'),garde=sel.value;vider(sel);
-    if(!e||!e.disponible){el('ap-sources').textContent='analyse indisponible ('+((e&&e.raison)||'absent')+')';}
-    else el('ap-sources').textContent='sources : sbxdpi '+(e.sources.sbxdpi||'—')+', conntrack '+(e.sources.conntrack||'—')+(e.pause_charge?' — DPI ARRÊTÉ pour toute la box (Hall, /ndpid/ compris) : charge élevée plus de 5 min ; relance manuelle':'')+(!e.pause_charge&&e.charge_signal?' — '+e.charge_signal:'');
+    if(!e||!e.disponible){el('ap-sources').textContent=T("ap.indisponible", "analyse indisponible ({r})", {r: (e&&e.raison)||'absent'});}
+    else el('ap-sources').textContent=T("ap.sources", "sources : sbxdpi {s}, conntrack {c}", {s: e.sources.sbxdpi||'—', c: e.sources.conntrack||'—'})+(e.pause_charge?' — '+T("ap.dpi_arrete", "DPI ARRÊTÉ pour toute la box (Hall, /ndpid/ compris) : charge élevée plus de 5 min ; relance manuelle"):'')+(!e.pause_charge&&e.charge_signal?' — '+e.charge_signal:'');
     el('ap-reprendre').hidden=!(e&&e.pause_charge);
     ((e&&e.appareils)||[]).forEach(function(a){if(a.mac)sel.appendChild(h('option',{value:a.mac},a.nom||a.mac));});
     if(!sel.options.length)(etat.appareils||[]).forEach(function(a){if(a.mac)sel.appendChild(h('option',{value:a.mac},a.nom||a.mac));});
     if(garde)sel.value=garde;
     var a=((e&&e.appareils)||[]).filter(function(x){return x.mac===sel.value;})[0];
-    var c=el('ap-couverture');c.textContent=a?(a.couverture==='dns+dpi'?'DNS + DPI':'DNS seulement'):'—';c.className='pastille '+(a&&a.couverture==='dns+dpi'?'vert':'gris');
-    var f=a&&a.forcage;el('ap-forcage').textContent=f?(f.refuse?'Forçage DNS refusé par nftables : la version précédente est gardée (voir audit.log).':f.suspendu?'Forçage DNS suspendu 24 h (lecture cassée).':f.pose?'Forçage DNS : '+f.note+'.':'Forçage DNS : non posé (appareil en OBSERVE ou sans MAC).'):'';
+    var c=el('ap-couverture');c.textContent=a?(a.couverture==='dns+dpi'?'DNS + DPI':T("ap.dns_seulement", "DNS seulement")):'—';c.className='pastille '+(a&&a.couverture==='dns+dpi'?'vert':'gris');
+    var f=a&&a.forcage;el('ap-forcage').textContent=f?(f.refuse?T("ap.forcage_refuse", "Forçage DNS refusé par nftables : la version précédente est gardée (voir audit.log)."):f.suspendu?T("ap.forcage_suspendu", "Forçage DNS suspendu 24 h (lecture cassée)."):f.pose?T("ap.forcage_pose", "Forçage DNS : {n}.", {n: f.note}):T("ap.forcage_non", "Forçage DNS : non posé (appareil en OBSERVE ou sans MAC).")):'';
     return a;
   }
   function rendreApplications(r){
     var box=el('ap-cartes');vider(box);etat.fluxOuverts=0;var l=(r&&r.applications)||[];
-    if(!l.length){box.appendChild(h('div',{class:'vide'},'Aucun flux vu pour cet appareil : DNS seulement, ou rien sur la fenêtre.'));return;}
+    if(!l.length){box.appendChild(h('div',{class:'vide'},T("ap.aucun_flux", "Aucun flux vu pour cet appareil : DNS seulement, ou rien sur la fenêtre.")));return;}
     l.forEach(function(x){var p=h('div',{class:'pan'});var t=h('h2',null,x.appli+' ');t.appendChild(h('small',null,(x.categorie_ndpi||'—')+' · '+(x.categorie||'—')));p.appendChild(t);
-      p.appendChild(h('div',{class:'mono coupe'},(x.hotes||[]).join(', ')||'aucun nom (adresse seule)'));
-      p.appendChild(h('div',null,octets(x.octets)+' · '+fmt(x.flux)+' flux · dernier '+quand(x.dernier)));
+      p.appendChild(h('div',{class:'mono coupe'},(x.hotes||[]).join(', ')||T("ap.aucun_nom", "aucun nom (adresse seule)")));
+      p.appendChild(h('div',null,T("ap.resume", "{o} · {n} flux · dernier {d}", {o: octets(x.octets), n: fmt(x.flux), d: quand(x.dernier)})));
       var b=h('div',{class:'actions'});BADGES.forEach(function(g){if(x[g[0]])b.appendChild(h('span',{class:'pastille '+g[2]},g[1]));});
-      if(x.ssai)b.appendChild(h('span',{class:'pastille orange',title:'Ce service insère des publicités dans sa propre vidéo'},'SSAI'));
+      if(x.ssai)b.appendChild(h('span',{class:'pastille orange',title:T("ap.ssai.t", "Ce service insère des publicités dans sa propre vidéo")},'SSAI'));
       if(b.firstChild)p.appendChild(b);
       // #3395 : domaines DNS corrélés aux adresses de l'appli (cache d'Unbound, 24 h), catégorie et dernière décision DNS de l'appareil
       var dd=x.domaines_dns||[];
-      if(dd.length){var ul=h('div',{class:'espace'});ul.appendChild(h('div',{class:'note'},'Domaines DNS corrélés (nom résolu sur la box, pas forcément demandé par cet appareil)'));
+      if(dd.length){var ul=h('div',{class:'espace'});ul.appendChild(h('div',{class:'note'},T("ap.correles", "Domaines DNS corrélés (nom résolu sur la box, pas forcément demandé par cet appareil)")));
         dd.forEach(function(d){var li=h('div',{class:'mono coupe'},d.nom+' — '+(d.categorie||'INCONNU')+' ');
-          if(d.etat)li.appendChild(h('span',{class:'pastille '+(d.etat==='bloque'?'rouge':'vert')},d.etat==='bloque'?'bloqué':'autorisé'));ul.appendChild(li);});
+          if(d.etat)li.appendChild(h('span',{class:'pastille '+(d.etat==='bloque'?'rouge':'vert')},d.etat==='bloque'?T("dec.bloque", "bloqué"):T("dec.autorise", "autorisé")));ul.appendChild(li);});
         p.appendChild(ul);}
       boutonFlux(p,x.appli);box.appendChild(p);});
   }
   function boutonFlux(p,appli){
-    var bt=h('button',{type:'button',class:'petit','aria-expanded':'false'},'Flux'),zone=h('div',{class:'espace'});p.appendChild(bt);p.appendChild(zone);
+    var bt=h('button',{type:'button',class:'petit','aria-expanded':'false'},T("ap.flux", "Flux")),zone=h('div',{class:'espace'});p.appendChild(bt);p.appendChild(zone);
     var generation=0;                                     // une réponse arrivée après fermeture (ou d'un clic précédent) est ignorée
     function fermerFlux(){if(bt.getAttribute('aria-expanded')!=='true')return;generation++;vider(zone);bt.setAttribute('aria-expanded','false');
       etat.fluxOuverts=Math.max(0,etat.fluxOuverts-1);hauteur();}
@@ -795,36 +800,36 @@
       var g=++generation;etat.fluxOuverts++;bt.setAttribute('aria-expanded','true');   // pas de rafraîchissement tant que le détail est ouvert
       source('/protection/dpi/flux?mac='+encodeURIComponent(el('ap-mac').value)+'&appli='+encodeURIComponent(appli)+'&fenetre='+el('ap-fenetre').value+'&limite=20').then(function(r){
         if(g!==generation)return;vider(zone);var l=(r&&r.lignes)||[];
-        if(!l.length)zone.appendChild(h('div',{class:'vide'},'Aucun flux.'));
-        l.forEach(function(f){var nom=f.hote?f.hote+(f.nom_dns?' (DNS : '+f.nom_dns+')':''):f.nom_dns?'via DNS : '+f.nom_dns+' — '+(f.categorie_dns||'INCONNU'):(f.distant||'—')+' (aucun nom)';
+        if(!l.length)zone.appendChild(h('div',{class:'vide'},T("ap.aucun_flux_court", "Aucun flux.")));
+        l.forEach(function(f){var nom=f.hote?f.hote+(f.nom_dns?' (DNS : '+f.nom_dns+')':''):f.nom_dns?T("ap.via_dns", "via DNS : {n} — {c}", {n: f.nom_dns, c: f.categorie_dns||'INCONNU'}):(f.distant||'—')+' '+T("ap.aucun_nom_court", "(aucun nom)");
           zone.appendChild(h('div',{class:'mono coupe'},heure(f.ts)+' · '+nom+' :'+f.port+' · '+octets(f.octets)));});
         hauteur();}).catch(function(e){if(g!==generation)return;fermerFlux();echec(e);});
     });
   }
   function rendreFrise(r){
     var box=el('ap-frise');vider(box);var l=(r&&r.coupures)||[];
-    if(!l.length){box.appendChild(h('div',{class:'vide'},'Aucune coupure publicitaire sur la fenêtre.'));return;}
-    l.forEach(function(c){var d=h('div',{class:'espace'});d.appendChild(h('div',null,heure(c.refus_ts)+' — blocage de '+c.refus_domaine));
-      c.apparitions.forEach(function(a){var ligne=h('div',{class:'mono coupe'},'+'+a.delai_s+' s '+a.domaine+' — '+a.categorie+(a.type==='repli-protege'?' (protégé, jamais bloqué)':' (repli publicitaire)'));
+    if(!l.length){box.appendChild(h('div',{class:'vide'},T("ap.aucune_coupure", "Aucune coupure publicitaire sur la fenêtre.")));return;}
+    l.forEach(function(c){var d=h('div',{class:'espace'});d.appendChild(h('div',null,T("ap.blocage_de", "{h} — blocage de {d}", {h: heure(c.refus_ts), d: c.refus_domaine})));
+      c.apparitions.forEach(function(a){var ligne=h('div',{class:'mono coupe'},'+'+a.delai_s+' s '+a.domaine+' — '+a.categorie+' '+(a.type==='repli-protege'?T("ap.protege_jamais", "(protégé, jamais bloqué)"):T("ap.repli_pub", "(repli publicitaire)")));
         if(a.ssai)ligne.appendChild(h('span',{class:'pastille orange'},'SSAI'));d.appendChild(ligne);});box.appendChild(d);});
   }
   function rendreDecouvertes(r){
-    var tb=el('ap-decouvertes');vider(tb);var TYPES={'repli':'repli publicitaire','repli-protege':'repli (protégé)','secours':'spot de secours','sans-dns':'adresse en dur','dns-chiffre':'DNS chiffré','contournement':'contourne la box'};
+    var tb=el('ap-decouvertes');vider(tb);var TYPES=typesDecouverte();
     ((r&&r.decouvertes)||[]).forEach(function(x){var tr=h('tr');tr.appendChild(h('td',null,quand(x.ts)));tr.appendChild(h('td',null,TYPES[x.type]||x.type));
       tr.appendChild(h('td',{class:'mono coupe'},x.domaine));tr.appendChild(h('td',{class:'num'},fmt(x.confiance)));tr.appendChild(h('td',null,x.raison||''));tb.appendChild(tr);});
-    if(!tb.firstChild)vide(tb,5,'Aucune découverte.');
+    if(!tb.firstChild)vide(tb,5,T("ap.aucune_decouverte", "Aucune découverte."));
   }
   // #3676 : pubs bloquées récemment (cache du moteur, 10 min) ; une réponse d'un appareil précédent est ignorée.
   var pubsDemande=0;
   function rendrePubs(r){
     var box=el('ap-pubs');vider(box);var l=(r&&r.services)||[];
-    el('ap-pubs-note').textContent=r?(r.maj?'calculé à '+heure(r.verifie||r.maj):'pas encore calculé'):'—';
+    el('ap-pubs-note').textContent=r?(r.maj?T("pubs.calcule_a", "calculé à {h}", {h: heure(r.verifie||r.maj)}):T("pubs.pas_calcule", "pas encore calculé")):'—';
     if(!r){box.appendChild(h('div',{class:'vide'},'—'));return;}
-    if(r.listes_lisibles===false)box.appendChild(h('div',{class:'note',id:'ap-pubs-listes'},'Listes compilées (adblock, adulte, filtre web) illisibles par le moteur : les blocages qu’elles font apparaissent ici en « autre ».'));
-    if(!l.length){box.appendChild(h('div',{class:'vide'},r.maj?'Aucun blocage pour cet appareil ces dernières 24 h.':'Le premier calcul arrive dans les 10 minutes.'));return;}
+    if(r.listes_lisibles===false)box.appendChild(h('div',{class:'note',id:'ap-pubs-listes'},T("pubs.listes_illisibles", "Listes compilées (adblock, adulte, filtre web) illisibles par le moteur : les blocages qu’elles font apparaissent ici en « autre ».")));
+    if(!l.length){box.appendChild(h('div',{class:'vide'},r.maj?T("pubs.aucun", "Aucun blocage pour cet appareil ces dernières 24 h."):T("pubs.premier_calcul", "Le premier calcul arrive dans les 10 minutes.")));return;}
     l.forEach(function(s){var d=s.domaines||[];
-      box.appendChild(h('h3',null,s.service+' — '+fmt(d.length)+' domaine'+(d.length>1?'s':'')+', '+fmt(s.nombre)+' blocage'+(s.nombre>1?'s':'')));
-      d.forEach(function(x){box.appendChild(h('div',{class:'mono coupe'},x.domaine+' · '+heure(x.dernier_ts)+' · ×'+fmt(x.nombre)+' · '+(x.detail||x.source||'autre')));});});
+      box.appendChild(h('h3',null,s.service+' — '+(d.length>1?T("pubs.domaines_pl", "{n} domaines", {n: fmt(d.length)}):T("pubs.domaines_1", "{n} domaine", {n: fmt(d.length)}))+', '+(s.nombre>1?T("pubs.blocages_pl", "{n} blocages", {n: fmt(s.nombre)}):T("pubs.blocages_1", "{n} blocage", {n: fmt(s.nombre)}))));
+      d.forEach(function(x){box.appendChild(h('div',{class:'mono coupe'},x.domaine+' · '+heure(x.dernier_ts)+' · ×'+fmt(x.nombre)+' · '+(x.detail||x.source||T("autre", "autre"))));});});
   }
   function chargerPubs(nom){
     var g=++pubsDemande;
@@ -846,50 +851,51 @@
   }
   el('ap-mac').addEventListener('change',chargerApplications);
   el('ap-fenetre').addEventListener('change',chargerApplications);
-  el('ap-reprendre').addEventListener('click',function(){ecrire('/protection/dpi/reprendre',{}).then(function(){message('Analyse DPI relancée.','ok');chargerApplications();},function(e){message(e.message,'erreur');});});
+  el('ap-reprendre').addEventListener('click',function(){ecrire('/protection/dpi/reprendre',{}).then(function(){message(T("ap.dpi_relancee", "Analyse DPI relancée."),'ok');chargerApplications();},function(e){message(e.message,'erreur');});});
 
   // ── En direct (lot 5b) : assistant passif, choix différés ──
   var DI_PLAFOND=200,DI_PAS=50;
   var di={dernier:0,lignes:[],file:[],candidats:[],appareils:[],neufs:{}};
-  var DI_TYPES={'repli':'repli publicitaire','repli-protege':'repli (protégé)','secours':'spot de secours','sans-dns':'adresse en dur','dns-chiffre':'DNS chiffré','contournement':'contourne la box'};
-  var DI_CHOIX={'bloquer':'blocage','legitime':'légitime','plus-tard':'plus tard'};
-  var DI_ETATS={'confirmee':'blocage confirmé','legitime':'légitime','plus-tard':'vu / plus tard','candidat':'candidat du moteur'};
+  function typesDecouverte(){return {'repli':T("type.repli", "repli publicitaire"),'repli-protege':T("type.repli-protege", "repli (protégé)"),'secours':T("type.secours", "spot de secours"),'sans-dns':T("type.sans-dns", "adresse en dur"),'dns-chiffre':T("type.dns-chiffre", "DNS chiffré"),'contournement':T("type.contournement", "contourne la box")};}
+  var DI_TYPES=typesDecouverte();
+  var DI_CHOIX={'bloquer':T("choix.bloquer", "blocage"),'legitime':T("choix.legitime", "légitime"),'plus-tard':T("choix.plus-tard", "plus tard")};
+  var DI_ETATS={'confirmee':T("etat.confirmee", "blocage confirmé"),'legitime':T("choix.legitime", "légitime"),'plus-tard':T("etat.plus-tard", "vu / plus tard"),'candidat':T("etat.candidat", "candidat du moteur")};
   function diAction(mac,domaine,secours){var x=null;di.file.forEach(function(f){if(f.mac===mac&&f.domaine===domaine&&(!x||f.cree>=x.cree))x=f;});
     return x||(secours&&secours.etat!=='en-attente'?secours:null);}          // une action traitée reste visible même sortie de la file
   function diEnvoyer(x,choix,force,id){
     var corps={mac:x.mac,domaine:x.domaine,choix:choix,force:!!force,decouverte:id||null};if(!id)delete corps.decouverte;
     return ecrire('/protection/assistant/choix',corps).then(function(f){di.file.push(f);etat.ouvert=false;
-      message('« '+DI_CHOIX[choix]+' » pour '+x.domaine+' : en attente, appliqué au prochain passage du moteur.','ok');rendreDirect();},
-      function(e){message('Refusé : '+e.message,'erreur');throw e;});
+      message(T("di.en_attente_msg", "« {c} » pour {d} : en attente, appliqué au prochain passage du moteur.", {c: DI_CHOIX[choix], d: x.domaine}),'ok');rendreDirect();},
+      function(e){message(T("refuse", "Refusé : {e}", {e: e.message}),'erreur');throw e;});
   }
   function diBloquer(td,x,id){
-    confirmer(td,'Bloquer '+x.domaine+' sur '+x.appareil+' ? Décision manuelle, appliquée au prochain passage du moteur.',function(){
+    confirmer(td,T("di.bloquer_q", "Bloquer {d} sur {a} ? Décision manuelle, appliquée au prochain passage du moteur.", {d: x.domaine, a: x.appareil}),function(){
       return diEnvoyer(x,'bloquer',false,id).catch(function(e){
         // Catégorie protégée (lecture, DRM…) : le serveur exige une confirmation explicite (force), toujours dans la page.
         if(e&&/protégée/.test(e.message))return {force:e.message};
         throw e;});},
-      function(r){if(r&&r.force)confirmer(td,r.force+' — bloquer quand même ?',function(){return diEnvoyer(x,'bloquer',true,id);});});
+      function(r){if(r&&r.force)confirmer(td,r.force+' — '+T("bloquer_quand_meme", "bloquer quand même ?"),function(){return diEnvoyer(x,'bloquer',true,id);});});
   }
   function diChoix(td,x,id){
     var a=diAction(x.mac,x.domaine,x.action);
-    if(a&&a.etat==='en-attente'){td.appendChild(h('span',{class:'pastille orange'},'en attente · '+DI_CHOIX[a.choix]));td.appendChild(document.createTextNode(' '));
-      var an=h('button',{type:'button',class:'petit'},'Annuler');an.addEventListener('click',function(){an.disabled=true;
-        ecrire('/protection/assistant/annuler',{id:a.id}).then(function(){di.file=di.file.filter(function(f){return f.id!==a.id;});message('Choix annulé pour '+x.domaine+'.','ok');rendreDirect();},
-          function(e){an.disabled=false;message('Annulation refusée : '+e.message,'erreur');});});td.appendChild(an);return;}
-    if(a&&a.etat==='applique'){td.appendChild(h('span',{class:'pastille vert'},DI_CHOIX[a.choix]+' · appliqué à '+heure(a.applique)));return;}
-    if(a&&a.etat==='refuse')td.appendChild(h('div',{class:'note'},'refusé par le moteur : '+(a.raison||'—')));
+    if(a&&a.etat==='en-attente'){td.appendChild(h('span',{class:'pastille orange'},T("di.en_attente", "en attente · {c}", {c: DI_CHOIX[a.choix]})));td.appendChild(document.createTextNode(' '));
+      var an=h('button',{type:'button',class:'petit'},T("annuler", "Annuler"));an.addEventListener('click',function(){an.disabled=true;
+        ecrire('/protection/assistant/annuler',{id:a.id}).then(function(){di.file=di.file.filter(function(f){return f.id!==a.id;});message(T("di.annule", "Choix annulé pour {d}.", {d: x.domaine}),'ok');rendreDirect();},
+          function(e){an.disabled=false;message(T("di.annulation_ko", "Annulation refusée : {e}", {e: e.message}),'erreur');});});td.appendChild(an);return;}
+    if(a&&a.etat==='applique'){td.appendChild(h('span',{class:'pastille vert'},T("di.applique", "{c} · appliqué à {h}", {c: DI_CHOIX[a.choix], h: heure(a.applique)})));return;}
+    if(a&&a.etat==='refuse')td.appendChild(h('div',{class:'note'},T("di.refuse_moteur", "refusé par le moteur : {r}", {r: a.raison||'—'})));
     if(!a&&DI_ETATS[x.etat]&&x.etat!=='candidat'){td.appendChild(h('span',{class:'pastille gris'},DI_ETATS[x.etat]));return;}   // m3 : état relu
-    if(!x.actionnable&&x.vu){td.appendChild(h('span',{class:'pastille gris'},'vu · marqué au prochain passage'));return;}
+    if(!x.actionnable&&x.vu){td.appendChild(h('span',{class:'pastille gris'},T("di.vu_marque", "vu · marqué au prochain passage")));return;}
     if(!x.actionnable&&x.vu_possible&&!DEMO){
       // I2 : sans nom de domaine, ni blocage ni exception (reportés) : seulement « vu », sans effet DNS.
-      var bv=h('button',{type:'button',class:'petit'},'Vu / plus tard');bv.addEventListener('click',function(){bv.disabled=true;
-        ecrire('/protection/assistant/vu',{mac:x.mac,decouverte:id}).then(function(){x.vu=true;message('Découverte marquée vue.','ok');rendreDirect();},
-          function(e){bv.disabled=false;message('Refusé : '+e.message,'erreur');});});
-      td.appendChild(h('div',{class:'note'},'pas de nom de domaine : à examiner'));td.appendChild(bv);return;}
-    if(!x.actionnable||DEMO){td.appendChild(h('span',{class:'note'},x.actionnable?'démonstration':'à examiner (pas de nom de domaine)'));return;}
-    var act=h('div',{class:'actions'}),b1=h('button',{type:'button',class:'petit danger'},'Confirmer le blocage'),b2=h('button',{type:'button',class:'petit'},'C’est légitime'),b3=h('button',{type:'button',class:'petit'},'Plus tard');
+      var bv=h('button',{type:'button',class:'petit'},T("di.vu_plus_tard", "Vu / plus tard"));bv.addEventListener('click',function(){bv.disabled=true;
+        ecrire('/protection/assistant/vu',{mac:x.mac,decouverte:id}).then(function(){x.vu=true;message(T("di.marquee_vue", "Découverte marquée vue."),'ok');rendreDirect();},
+          function(e){bv.disabled=false;message(T("refuse", "Refusé : {e}", {e: e.message}),'erreur');});});
+      td.appendChild(h('div',{class:'note'},T("di.pas_nom", "pas de nom de domaine : à examiner")));td.appendChild(bv);return;}
+    if(!x.actionnable||DEMO){td.appendChild(h('span',{class:'note'},x.actionnable?T("demonstration", "démonstration"):T("di.a_examiner", "à examiner (pas de nom de domaine)")));return;}
+    var act=h('div',{class:'actions'}),b1=h('button',{type:'button',class:'petit danger'},T("di.confirmer_blocage", "Confirmer le blocage")),b2=h('button',{type:'button',class:'petit'},T("di.legitime", "C’est légitime")),b3=h('button',{type:'button',class:'petit'},T("di.plus_tard", "Plus tard"));
     b1.addEventListener('click',function(){diBloquer(td,x,id);});
-    b2.addEventListener('click',function(){confirmer(td,x.domaine+' est légitime sur '+x.appareil+' : exception « autoriser », plus jamais proposé pour cet appareil.',function(){return diEnvoyer(x,'legitime',false,id);});});
+    b2.addEventListener('click',function(){confirmer(td,T("di.legitime_q", "{d} est légitime sur {a} : exception « autoriser », plus jamais proposé pour cet appareil.", {d: x.domaine, a: x.appareil}),function(){return diEnvoyer(x,'legitime',false,id);});});
     b3.addEventListener('click',function(){b3.disabled=true;diEnvoyer(x,'plus-tard',false,id).catch(function(){b3.disabled=false;});});
     act.appendChild(b1);act.appendChild(b2);act.appendChild(b3);td.appendChild(act);
   }
@@ -897,24 +903,24 @@
     if(etat.ouvert)return;                                // jamais pendant une confirmation ouverte : la saisie serait effacée
     var tb=el('di-liste');vider(tb);
     di.lignes.forEach(function(x){var tr=h('tr',{'data-id':String(x.id)});if(di.neufs[x.id])tr.className='neuf';
-      tr.appendChild(h('td',null,heure(x.ts)));tr.appendChild(h('td',null,x.appareil||'appareil inconnu'));
+      tr.appendChild(h('td',null,heure(x.ts)));tr.appendChild(h('td',null,x.appareil||T("appareil_inconnu", "appareil inconnu")));
       var td=h('td',{class:'mono coupe'},x.domaine);tr.appendChild(td);
       var tc=h('td');tc.appendChild(h('span',{class:'pastille '+(x.protegee?'vert':'orange')},x.categorie||'INCONNU'));tc.appendChild(h('div',{class:'note'},DI_TYPES[x.type]||x.type));tr.appendChild(tc);
       tr.appendChild(h('td',{class:'num'},fmt(x.confiance)));tr.appendChild(h('td',{class:'raison'},x.raison||''));
       var tch=h('td',{class:'choix'});diChoix(tch,x,x.id);tr.appendChild(tch);tb.appendChild(tr);});
-    if(!tb.firstChild)vide(tb,7,'Aucune découverte pour l’instant : la vue se met à jour pendant la détection.');
+    if(!tb.firstChild)vide(tb,7,T("di.aucune", "Aucune découverte pour l’instant : la vue se met à jour pendant la détection."));
     var tcand=el('di-candidats');vider(tcand);
     di.candidats.forEach(function(x){var tr=h('tr');tr.appendChild(h('td',null,x.appareil));tr.appendChild(h('td',{class:'mono coupe'},x.domaine));
       var tc=h('td');tc.appendChild(h('span',{class:'pastille orange'},x.categorie||'INCONNU'));tr.appendChild(tc);tr.appendChild(h('td',{class:'num'},fmt(x.confiance)));
       tr.appendChild(h('td',{class:'raison'},x.raison||''));var tch=h('td',{class:'choix'});diChoix(tch,Object.assign({actionnable:true},x),null);tr.appendChild(tch);tcand.appendChild(tr);});
-    if(!tcand.firstChild)vide(tcand,6,'Aucun candidat en attente.');
+    if(!tcand.firstChild)vide(tcand,6,T("di.aucun_candidat", "Aucun candidat en attente."));
     var bg=el('di-guides');vider(bg);
     di.appareils.forEach(function(a){var l=h('label',{class:'guide'}),cb=h('input',{type:'checkbox'});cb.checked=!!a.guide;cb.disabled=DEMO;
       cb.addEventListener('change',function(){cb.disabled=true;ecrire('/protection/assistant/guide',{mac:a.mac,actif:cb.checked}).then(function(j){a.guide=j.guide;cb.disabled=false;
-        message('Apprentissage guidé '+(j.guide?'activé':'désactivé')+' pour '+a.nom+'.','ok');},function(e){cb.checked=!cb.checked;cb.disabled=false;message('Refusé : '+e.message,'erreur');});});
+        message((j.guide?T("di.guide_on", "Apprentissage guidé activé pour {nom}.", {nom: a.nom}):T("di.guide_off", "Apprentissage guidé désactivé pour {nom}.", {nom: a.nom})),'ok');},function(e){cb.checked=!cb.checked;cb.disabled=false;message(T("refuse", "Refusé : {e}", {e: e.message}),'erreur');});});
       l.appendChild(cb);l.appendChild(document.createTextNode(a.nom));bg.appendChild(l);});
-    if(!bg.firstChild)bg.appendChild(h('div',{class:'vide'},'Aucun appareil avec une MAC.'));
-    el('di-note').textContent=fmt(di.lignes.length)+' découverte'+(di.lignes.length>1?'s':'')+' · mis à jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    if(!bg.firstChild)bg.appendChild(h('div',{class:'vide'},T("di.aucun_mac", "Aucun appareil avec une MAC.")));
+    el('di-note').textContent=(di.lignes.length>1?T("di.n_pl", "{n} découvertes", {n: fmt(di.lignes.length)}):T("di.n_1", "{n} découverte", {n: fmt(di.lignes.length)}))+' · '+T("di.maj_a", "mis à jour à {h}", {h: new Date().toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
     hauteur();
   }
   function chargerDirect(){
@@ -932,30 +938,30 @@
   // ── diagnostic ──
   function chargerDiagnostic(){
     source('/protection/diagnostic').then(function(d){
-      if(d.protect_sans_regles)message('PROTECT appliqué sans regles.json lisible : seules les listes livrées bloquent, les blocages d’exception sont ignorés.','erreur');
+      if(d.protect_sans_regles)message(T("diag.sans_regles", "PROTECT appliqué sans regles.json lisible : seules les listes livrées bloquent, les blocages d’exception sont ignorés."),'erreur');
       var te=el('d-erreurs');vider(te);(d.erreurs_dns||[]).forEach(function(x){var tr=h('tr');tr.appendChild(celluleAppareil(x));tr.appendChild(h('td',{class:'mono'},x.domaine));
-        tr.appendChild(h('td',{class:'num'},fmt(x.erreurs)));tr.appendChild(h('td',null,quand(x.dernier)));te.appendChild(tr);});if(!te.firstChild)vide(te,4,'Aucune erreur DNS sur 24 h.');
-      var bp=el('d-pauses');vider(bp);(d.pauses||[]).forEach(function(p){bp.appendChild(h('div',null,p.appareil+' : jusqu’à '+heure(p.fin)+' ('+p.origine+')'));});if(!bp.firstChild)bp.appendChild(h('div',{class:'vide'},'Aucune pause.'));
+        tr.appendChild(h('td',{class:'num'},fmt(x.erreurs)));tr.appendChild(h('td',null,quand(x.dernier)));te.appendChild(tr);});if(!te.firstChild)vide(te,4,T("diag.aucune_erreur", "Aucune erreur DNS sur 24 h."));
+      var bp=el('d-pauses');vider(bp);(d.pauses||[]).forEach(function(p){bp.appendChild(h('div',null,T("diag.pause", "{a} : jusqu’à {h} ({o})", {a: p.appareil, h: heure(p.fin), o: p.origine})));});if(!bp.firstChild)bp.appendChild(h('div',{class:'vide'},T("diag.aucune_pause", "Aucune pause.")));
       var ta=el('d-autorises');vider(ta);(d.exceptions||[]).filter(function(e){return e.type==='autoriser';}).forEach(function(e){var tr=h('tr');tr.appendChild(h('td',null,e.nom||e.appareil));
-        tr.appendChild(h('td',{class:'mono'},e.domaine));tr.appendChild(h('td',null,e.source));ta.appendChild(tr);});if(!ta.firstChild)vide(ta,3,'Aucun domaine autorisé.');
+        tr.appendChild(h('td',{class:'mono'},e.domaine));tr.appendChild(h('td',null,e.source));ta.appendChild(tr);});if(!ta.firstChild)vide(ta,3,T("diag.aucun_autorise", "Aucun domaine autorisé."));
       var tr2=el('d-retours');vider(tr2);(d.retours_arriere||[]).forEach(function(x){var tr=h('tr');tr.appendChild(h('td',null,quand(x.ts)));tr.appendChild(h('td',null,x.appareil||'—'));
-        tr.appendChild(h('td',{class:'mono'},x.domaine||'—'));tr.appendChild(h('td',null,x.action));tr.appendChild(h('td',null,x.origine));tr2.appendChild(tr);});if(!tr2.firstChild)vide(tr2,5,'Aucun retour arrière sur 7 jours.');
+        tr.appendChild(h('td',{class:'mono'},x.domaine||'—'));tr.appendChild(h('td',null,x.action));tr.appendChild(h('td',null,x.origine));tr2.appendChild(tr);});if(!tr2.firstChild)vide(tr2,5,T("diag.aucun_retour", "Aucun retour arrière sur 7 jours."));
       hauteur();}).catch(echec);
   }
 
   function actif(t,c){var a=el('actif');a.textContent=t;a.className='actif'+(c?' '+c:'');}
   function echec(e){
-    actif(e&&e.session?'SESSION REQUISE':'HORS LIGNE','hors');
+    actif(e&&e.session?T("etat.session", "SESSION REQUISE"):T("etat.hors", "HORS LIGNE"),'hors');
     if(e&&e.session){el('session').hidden=false;rendreGenerale(null,null);rendreEquipements(null);rendreEvenements(null);}
-    else message('Lecture impossible : '+(e&&e.message||'erreur'),'erreur');
+    else message(T("msg.lecture_ko", "Lecture impossible : {e}", {e: e&&e.message||'erreur'}),'erreur');
     hauteur();
   }
   function charger(){
     if(DEMO)el('demo').hidden=false;
     Promise.all([source('/appareils'),source('/protection/analyse?fenetre=30j&agreger=categorie&limite=1').catch(function(e){if(e.session)throw e;return null;})])
       .then(function(r){etat.appareils=r[0].appareils||[];etat.profils=r[0].profils||[];if(r[1]){etat.admin=!!r[1].admin;el('t-direct').hidden=!etat.admin;etat.categories=r[1].categories||[];etat.protegees=r[1].protegees||[];etat.sources=r[1].sources||[];remplirFiltres(r[1]);}
-        el('session').hidden=true;actif(DEMO?'DÉMONSTRATION':'EN LIGNE',DEMO?'demo':'');rendreGenerale(r[0],r[1]);rendreEquipements(r[0]);chargerEvenements();
-        el('heure').textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});hauteur();}).catch(echec);
+        el('session').hidden=true;actif(DEMO?T("etat.demo", "DÉMONSTRATION"):T("etat.en_ligne", "EN LIGNE"),DEMO?'demo':'');rendreGenerale(r[0],r[1]);rendreEquipements(r[0]);chargerEvenements();
+        el('heure').textContent=new Date().toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});hauteur();}).catch(echec);
   }
   el('rafraichir').addEventListener('click',function(){message('');charger();});
   charger();

@@ -1,0 +1,9 @@
+{
+  "d.p3.b": "Local neutralisation",
+  "g.appareils.note": "Colour = usage type. “×N”: identities grouped on the same tunnel address (inferred). Link to the NAC device:",
+  "g.wf.note": "{tot} requests classified, {bl} of them blocked. Red: blocked; category colour: observed (“would have blocked”). Profiles and devices:",
+  "s.normalises": "normalised",
+  "s.h.ev": "Normalised events",
+  "v.src.note": "Rate: normalised events per hour over the last {h} hours. Arrow: yesterday vs. the day before (collector summary). ",
+  "g.m.OBSERVE": "Listen and analyse without blocking"
+}

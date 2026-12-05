@@ -18,7 +18,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Vigie SOC</title>
+<title data-i18n="i.titre">SecuBox — Vigie SOC</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -171,67 +172,67 @@
 
 <main class="page"><div class="cadre" id="cadre"><div class="app">
   <header class="tete">
-    <div class="marque"><b>Vigie SOC</b><small>Ce que la box a vu, bloqué et retenu — lu sur les sources vivantes</small></div>
-    <span class="etat" id="etat-flux" aria-live="polite">lecture…</span>
-    <div class="droite"><span id="horo">—</span><button type="button" class="btn" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="marque"><b data-i18n="vigie">Vigie SOC</b><small data-i18n="i.sous_titre">Ce que la box a vu, bloqué et retenu — lu sur les sources vivantes</small></div>
+    <span class="etat" id="etat-flux" aria-live="polite" data-i18n="i.lecture">lecture…</span>
+    <div class="droite"><span id="horo">—</span><button type="button" class="btn" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </header>
-  <div class="bandeau demo" id="demo" hidden>Données de démonstration — aucune mesure réelle, aucun appel à l'API</div>
-  <div class="bandeau info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
+  <div class="bandeau demo" id="demo" hidden data-i18n="i.demo">Données de démonstration — aucune mesure réelle, aucun appel à l'API</div>
+  <div class="bandeau info" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="se_connecter">Se connecter</a></div>
 
-  <div class="onglets" role="tablist" aria-label="Écrans du SOC">
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tve" data-vue="vue-ensemble.html?embed=1"><span class="pt"></span>Vue d’ensemble</button>
-    <button class="onglet" role="tab" aria-selected="true" aria-controls="e4" id="tsit" data-vue="situations.html?embed=1"><span class="pt"></span>Situations</button>
+  <div class="onglets" role="tablist" aria-label="Écrans du SOC" data-i18n-attr="aria-label:i.ecrans">
+    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tve" data-vue="vue-ensemble.html?embed=1"><span class="pt"></span><span data-i18n="v.vue">Vue d’ensemble</span></button>
+    <button class="onglet" role="tab" aria-selected="true" aria-controls="e4" id="tsit" data-vue="situations.html?embed=1"><span class="pt"></span><span data-i18n="i.o.situations">Situations</span></button>
     <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tdef" data-vue="defense.html?embed=1"><span class="pt"></span>Cyber Defense Live</button>
     <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tsiem" data-vue="siem.html?embed=1"><span class="pt"></span>SIEM</button>
     <button class="onglet" role="tab" aria-selected="false" aria-controls="e0" id="t0"><span class="pt"></span>Guardian</button>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tn" data-vue="reseau.html?embed=1"><span class="pt"></span>Réseau en direct</button>
-    <span class="grp" aria-hidden="true">Pare-feu</span>
-    <a class="onglet lien" id="twaf" href="/waf/" target="_top" title="Le détail des menaces, attaquants, campagnes, surfaces, visites et historique vit dans le WAF (#3922)"><span class="pt"></span>Détail dans le WAF ↗</a>
-    <span class="grp" aria-hidden="true">Réseau &amp; acteurs</span>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="td" data-vue="/dpi/vue.html?embed=1"><span class="pt"></span>Trafic (DPI)</button>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tr" data-vue="/actor-intelligence/?embed=1"><span class="pt"></span>Renseignement</button>
-    <span class="grp" aria-hidden="true">Poste</span>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e1" id="t1"><span class="pt"></span>Vigie</button>
+    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tn" data-vue="reseau.html?embed=1"><span class="pt"></span><span data-i18n="r.entete">Réseau en direct</span></button>
+    <span class="grp" aria-hidden="true" data-i18n="i.g.pare">Pare-feu</span>
+    <a class="onglet lien" id="twaf" href="/waf/" target="_top" title="Le détail des menaces, attaquants, campagnes, surfaces, visites et historique vit dans le WAF (#3922)" data-i18n-attr="title:i.waf.t"><span class="pt"></span><span data-i18n="i.o.waf">Détail dans le WAF ↗</span></a>
+    <span class="grp" aria-hidden="true" data-i18n="i.g.reseau">Réseau &amp; acteurs</span>
+    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="td" data-vue="/dpi/vue.html?embed=1"><span class="pt"></span><span data-i18n="i.o.dpi">Trafic (DPI)</span></button>
+    <button class="onglet" role="tab" aria-selected="false" aria-controls="e4" id="tr" data-vue="/actor-intelligence/?embed=1"><span class="pt"></span><span data-i18n="v.ren">Renseignement</span></button>
+    <span class="grp" aria-hidden="true" data-i18n="i.g.poste">Poste</span>
+    <button class="onglet" role="tab" aria-selected="false" aria-controls="e1" id="t1"><span class="pt"></span><span data-i18n="i.o.vigie">Vigie</span></button>
     <button class="onglet" role="tab" aria-selected="false" aria-controls="e2" id="t2"><span class="pt"></span>Meta-metrics</button>
-    <button class="onglet" role="tab" aria-selected="false" aria-controls="e3" id="t3"><span class="pt"></span>Centrale d'alertes</button>
+    <button class="onglet" role="tab" aria-selected="false" aria-controls="e3" id="t3"><span class="pt"></span><span data-i18n="i.o.centrale">Centrale d'alertes</span></button>
   </div>
 
   <!-- ÉCRAN 4 — LES VUES RASSEMBLÉES (#2358) : une page Aurora de même origine par onglet, une seule source (/dpi, /actor-intelligence), hauteur annoncée par la page -->
   <section class="ecran" id="e4" role="tabpanel">
-    <iframe id="vueFrame" title="Vue SecuBox"></iframe>
+    <iframe id="vueFrame" title="Vue SecuBox" data-i18n-attr="title:i.vue_frame"></iframe>
   </section>
 
   <!-- ÉCRAN 0 — GUARDIAN (#2341) : la vue d'ensemble de la maquette, page encadrée de même origine, hauteur annoncée par la page -->
   <section class="ecran" id="e0" role="tabpanel" aria-labelledby="t0" hidden>
-    <iframe id="guardianFrame" src="guardian.html" loading="lazy" title="SecuBox Guardian — la vigie du réseau"></iframe>
+    <iframe id="guardianFrame" src="guardian.html" loading="lazy" title="SecuBox Guardian — la vigie du réseau" data-i18n-attr="title:g.titre"></iframe>
   </section>
 
   <!-- ÉCRAN 1 — VIGIE -->
   <section class="ecran" id="e1" role="tabpanel" aria-labelledby="t1" hidden>
-    <div class="sect"><h2>Posture du jour</h2><span class="quoi">ce qui est arrivé, ce qui est passé</span><span class="src">waf/stats · waf/bans</span></div>
+    <div class="sect"><h2><span data-i18n="i.s.posture">Posture du jour</span></h2><span class="quoi"><span data-i18n="i.s.posture.q">ce qui est arrivé, ce qui est passé</span></span><span class="src">waf/stats · waf/bans</span></div>
     <div class="tuiles">
-      <div class="tuile" title="Lignes du journal des menaces depuis sa rotation nocturne (≈ 00:43) : retenues + observées, deux ensembles distincts de waf/stats (#4204). « — » : le WAF n'a pas pu être lu, ce qui n'est pas « zéro menace »."><span class="l">Menaces vues depuis la rotation</span><span class="v r" id="p-total">—</span><span class="s" id="p-detail">lecture…</span></div>
-      <div class="tuile" title="Menaces seulement observées (le WAF les note sans les écarter) : compteur observed_threats."><span class="l">Observées</span><span class="v c" id="p-obs">—</span><span class="s">notées, non bloquées</span></div>
-      <div class="tuile" title="Menaces retenues par le WAF (tout ce qui n'est pas seulement observé : bloquées, bannies, robots, leurres) : compteur total_threats, ensemble DISTINCT des observées, depuis la rotation nocturne du journal (#4204)."><span class="l">Retenues</span><span class="v g" id="p-ecart">—</span><span class="s">hors simple observation</span></div>
-      <div class="tuile" title="Adresses actuellement bannies selon waf/bans. Si les bans ne sont pas appliqués au pare-feu, la page le signale dans « Derniers bans »."><span class="l">Adresses bannies (maintenant)</span><span class="v o" id="p-bans">—</span><span class="s" id="p-bans-s">waf/bans</span></div>
+      <div class="tuile" title="Lignes du journal des menaces depuis sa rotation nocturne (≈ 00:43) : retenues + observées, deux ensembles distincts de waf/stats (#4204). « — » : le WAF n'a pas pu être lu, ce qui n'est pas « zéro menace »." data-i18n-attr="title:i.t.total.t"><span class="l"><span data-i18n="i.t.total">Menaces vues depuis la rotation</span></span><span class="v r" id="p-total">—</span><span class="s" id="p-detail" data-i18n="i.lecture">lecture…</span></div>
+      <div class="tuile" title="Menaces seulement observées (le WAF les note sans les écarter) : compteur observed_threats." data-i18n-attr="title:i.t.obs.t"><span class="l"><span data-i18n="i.t.obs">Observées</span></span><span class="v c" id="p-obs">—</span><span class="s"><span data-i18n="i.t.obs.s">notées, non bloquées</span></span></div>
+      <div class="tuile" title="Menaces retenues par le WAF (tout ce qui n'est pas seulement observé : bloquées, bannies, robots, leurres) : compteur total_threats, ensemble DISTINCT des observées, depuis la rotation nocturne du journal (#4204)." data-i18n-attr="title:i.t.ret.t"><span class="l"><span data-i18n="i.t.ret">Retenues</span></span><span class="v g" id="p-ecart">—</span><span class="s"><span data-i18n="i.t.ret.s">hors simple observation</span></span></div>
+      <div class="tuile" title="Adresses actuellement bannies selon waf/bans. Si les bans ne sont pas appliqués au pare-feu, la page le signale dans « Derniers bans »." data-i18n-attr="title:i.t.bans.t"><span class="l"><span data-i18n="v.t.ban">Adresses bannies (maintenant)</span></span><span class="v o" id="p-bans">—</span><span class="s" id="p-bans-s">waf/bans</span></div>
     </div>
     <div class="grille deux">
       <div class="pan">
-        <h3>Partage observées / écartées</h3>
+        <h3><span data-i18n="i.partage">Partage observées / écartées</span></h3>
         <div class="part"><i id="p-iobs" style="background:var(--rouge)"></i><i id="p-iecart" style="background:var(--vert)"></i></div>
-        <div class="leg"><span><em style="background:var(--rouge)"></em>observées</span><span><em style="background:var(--vert)"></em>écartées</span></div>
-        <p class="note">Lecture du jour ; la barre reste vide quand le partage n'est pas fourni.</p>
+        <div class="leg"><span><em style="background:var(--rouge)"></em><span data-i18n="i.observees">observées</span></span><span><em style="background:var(--vert)"></em><span data-i18n="i.ecartees">écartées</span></span></div>
+        <p class="note" data-i18n="i.partage.note">Lecture du jour ; la barre reste vide quand le partage n'est pas fourni.</p>
       </div>
       <div class="pan">
-        <h3>Catégories retenues <span class="c" id="p-ncat">—</span></h3>
-        <div class="echelle" id="p-cats"><p class="vide">lecture…</p></div>
+        <h3><span data-i18n="i.cats">Catégories retenues</span> <span class="c" id="p-ncat">—</span></h3>
+        <div class="echelle" id="p-cats"><p class="vide" data-i18n="i.lecture">lecture…</p></div>
       </div>
     </div>
 
-    <div class="sect"><h2>D'où l'on frappe</h2><span class="quoi">le drapeau ment, le réseau dit vrai</span><span class="src">waf/alerts?aggregate · waf/campaigns</span></div>
+    <div class="sect"><h2><span data-i18n="i.s.geo">D'où l'on frappe</span></h2><span class="quoi"><span data-i18n="i.s.geo.q">le drapeau ment, le réseau dit vrai</span></span><span class="src">waf/alerts?aggregate · waf/campaigns</span></div>
     <div class="grille geo">
       <div class="pan carte">
-        <svg viewBox="-28 -16 800 236" role="img" aria-label="Carte des origines d'attaque : bulles proportionnelles au volume, placées au centre de chaque pays.">
+        <svg viewBox="-28 -16 800 236" role="img" aria-label="Carte des origines d'attaque : bulles proportionnelles au volume, placées au centre de chaque pays." data-i18n-attr="aria-label:i.carte.aria">
           <g id="carte-terre"></g>
           <line class="grat" x1="0" y1="0" x2="740" y2="0"/>
           <line class="grat ppl" x1="0" y1="57" x2="740" y2="57"/>
@@ -255,71 +256,71 @@
           <g id="carte-bulles"></g>
         </svg>
         <div class="legende">
-          <span><em style="background:rgba(255,77,94,.5);border:1px solid var(--rouge)"></em>&gt; 1 000 coups</span>
+          <span><em style="background:rgba(255,77,94,.5);border:1px solid var(--rouge)"></em><span data-i18n="i.leg.gros">&gt; 1 000 coups</span></span>
           <span><em style="background:rgba(255,159,28,.45);border:1px solid var(--orange)"></em>200 – 1 000</span>
-          <span><em style="background:rgba(41,182,246,.4);border:1px solid var(--cyan)"></em>moins de 200</span>
+          <span><em style="background:rgba(41,182,246,.4);border:1px solid var(--cyan)"></em><span data-i18n="i.leg.petit">moins de 200</span></span>
           <span id="carte-pied">—</span>
         </div>
-        <p class="note">Les bulles sont placées au centre du pays indiqué par le WAF (déduit de l'adresse) ; la fenêtre couvre 130°O–130°E et 5°S–65°N, les pays hors fenêtre ne sont pas figurés.</p>
+        <p class="note" data-i18n="i.carte.note">Les bulles sont placées au centre du pays indiqué par le WAF (déduit de l'adresse) ; la fenêtre couvre 130°O–130°E et 5°S–65°N, les pays hors fenêtre ne sont pas figurés.</p>
       </div>
       <div class="pan">
-        <h3>Campagnes corrélées <span class="c" id="camp-n">—</span></h3>
-        <div id="camps"><p class="vide">lecture…</p></div>
+        <h3><span data-i18n="i.camps">Campagnes corrélées</span> <span class="c" id="camp-n">—</span></h3>
+        <div id="camps"><p class="vide" data-i18n="i.lecture">lecture…</p></div>
       </div>
     </div>
 
-    <div class="sect"><h2>Flux direct</h2><span class="quoi">chaque bannissement, à la seconde</span><span class="src">waf/bans</span></div>
+    <div class="sect"><h2><span data-i18n="i.s.flux">Flux direct</span></h2><span class="quoi"><span data-i18n="i.s.flux.q">chaque bannissement, à la seconde</span></span><span class="src">waf/bans</span></div>
     <div class="grille flux">
-      <div class="pan"><h3>Derniers bans <span class="c" id="bans-n">—</span></h3>
-        <ul class="ruban" id="bans"><li class="vide">lecture…</li></ul></div>
-      <div class="pan"><h3>Le champ de leurres <span class="c">services inexistants</span></h3>
-        <div class="leurres" id="leurres"><p class="vide">lecture…</p></div></div>
+      <div class="pan"><h3><span data-i18n="i.bans">Derniers bans</span> <span class="c" id="bans-n">—</span></h3>
+        <ul class="ruban" id="bans"><li class="vide" data-i18n="i.lecture">lecture…</li></ul></div>
+      <div class="pan"><h3><span data-i18n="i.leurres">Le champ de leurres</span> <span class="c" data-i18n="i.leurres.c">services inexistants</span></h3>
+        <div class="leurres" id="leurres"><p class="vide" data-i18n="i.lecture">lecture…</p></div></div>
     </div>
   </section>
 
   <!-- ÉCRAN 2 — META-METRICS -->
   <section class="ecran" id="e2" role="tabpanel" aria-labelledby="t2" hidden>
-    <div class="sect"><h2>La box se regarde</h2><span class="quoi">ce qui tourne, ce qui tient, ce qui serre</span><span class="src">metrics/overview · metrics/health/summary</span></div>
+    <div class="sect"><h2><span data-i18n="i.s.box">La box se regarde</span></h2><span class="quoi"><span data-i18n="i.s.box.q">ce qui tourne, ce qui tient, ce qui serre</span></span><span class="src">metrics/overview · metrics/health/summary</span></div>
     <div class="tuiles">
-      <div class="tuile" title="Occupation du disque racine (metrics/overview). Rouge à partir de 85 %, vert sous 60 %."><span class="l">Disque racine</span><span class="v" id="m-disque">—</span><span class="s" id="m-disque-s">—</span><div class="jauge" id="m-disque-g"><i></i></div></div>
-      <div class="tuile" title="Mémoire vive utilisée (metrics/overview)."><span class="l">Mémoire</span><span class="v" id="m-mem">—</span><span class="s" id="m-mem-s">—</span><div class="jauge" id="m-mem-g"><i></i></div></div>
-      <div class="tuile" title="Charge moyenne du processeur sur 1 minute. La jauge est indicative : 12 % par unité de charge, plafonnée à 100 % (échelle propre à la page)."><span class="l">Charge moyenne</span><span class="v" id="m-charge">—</span><span class="s" id="m-charge-s">sur 1 minute</span><div class="jauge" id="m-charge-g"><i></i></div></div>
-      <div class="tuile" title="Synthèse de santé de metrics/health/summary : vert = sain, rouge = défaillant."><span class="l">Santé générale</span><span class="v" id="m-sante">—</span><span class="s" id="m-sante-s">synthèse metrics</span></div>
+      <div class="tuile" title="Occupation du disque racine (metrics/overview). Rouge à partir de 85 %, vert sous 60 %." data-i18n-attr="title:i.m.disque.t"><span class="l"><span data-i18n="i.m.disque">Disque racine</span></span><span class="v" id="m-disque">—</span><span class="s" id="m-disque-s">—</span><div class="jauge" id="m-disque-g"><i></i></div></div>
+      <div class="tuile" title="Mémoire vive utilisée (metrics/overview)." data-i18n-attr="title:i.m.mem.t"><span class="l"><span data-i18n="i.m.mem">Mémoire</span></span><span class="v" id="m-mem">—</span><span class="s" id="m-mem-s">—</span><div class="jauge" id="m-mem-g"><i></i></div></div>
+      <div class="tuile" title="Charge moyenne du processeur sur 1 minute. La jauge est indicative : 12 % par unité de charge, plafonnée à 100 % (échelle propre à la page)." data-i18n-attr="title:i.m.charge.t"><span class="l"><span data-i18n="s.td.charge">Charge moyenne</span></span><span class="v" id="m-charge">—</span><span class="s" id="m-charge-s" data-i18n="i.sur_1min">sur 1 minute</span><div class="jauge" id="m-charge-g"><i></i></div></div>
+      <div class="tuile" title="Synthèse de santé de metrics/health/summary : vert = sain, rouge = défaillant." data-i18n-attr="title:i.m.sante.t"><span class="l"><span data-i18n="i.m.sante">Santé générale</span></span><span class="v" id="m-sante">—</span><span class="s" id="m-sante-s" data-i18n="i.synth_metrics">synthèse metrics</span></div>
     </div>
 
-    <div class="sect"><h2>Le parc</h2><span class="quoi">les modules et ce qu'ils font de leur journée</span><span class="src">profiles/lifecycles</span></div>
+    <div class="sect"><h2><span data-i18n="i.s.parc">Le parc</span></h2><span class="quoi"><span data-i18n="i.s.parc.q">les modules et ce qu'ils font de leur journée</span></span><span class="src">profiles/lifecycles</span></div>
     <div class="grille deux">
-      <div class="pan"><h3>Cycle de vie des modules <span class="c" id="parc-n">—</span></h3>
-        <div class="echelle" id="parc"><p class="vide">lecture…</p></div></div>
-      <div class="pan"><h3>Qui dort en ce moment <span class="c" id="dorment-n">—</span></h3>
-        <div class="chaine" id="dorment" style="grid-template-columns:1fr"><p class="vide">lecture…</p></div></div>
+      <div class="pan"><h3><span data-i18n="i.cycle">Cycle de vie des modules</span> <span class="c" id="parc-n">—</span></h3>
+        <div class="echelle" id="parc"><p class="vide" data-i18n="i.lecture">lecture…</p></div></div>
+      <div class="pan"><h3><span data-i18n="i.dort">Qui dort en ce moment</span> <span class="c" id="dorment-n">—</span></h3>
+        <div class="chaine" id="dorment" style="grid-template-columns:1fr"><p class="vide" data-i18n="i.lecture">lecture…</p></div></div>
     </div>
 
-    <div class="sect"><h2>Ce qui sert</h2><span class="quoi">vhosts, hôtes vivants, certificats</span><span class="src">metrics/vhost-stats · live-hosts · cert-status</span></div>
+    <div class="sect"><h2><span data-i18n="i.s.sert">Ce qui sert</span></h2><span class="quoi"><span data-i18n="i.s.sert.q">vhosts, hôtes vivants, certificats</span></span><span class="src">metrics/vhost-stats · live-hosts · cert-status</span></div>
     <div class="tuiles t3">
-      <div class="tuile" title="Nombre de blocs server actifs (metrics/vhost-stats)."><span class="l">Vhosts servis</span><span class="v c" id="s-vh">—</span><span class="s">blocs server actifs</span></div>
-      <div class="tuile" title="Hôtes vus vivants sur le réseau local (metrics/live-hosts)."><span class="l">Hôtes vivants</span><span class="v c" id="s-ho">—</span><span class="s">vus sur le réseau local</span></div>
-      <div class="tuile" title="Certificats connus (metrics/cert-status) ; rouge si l'un expire dans moins de 21 jours."><span class="l">Certificats</span><span class="v" id="s-ce">—</span><span class="s" id="s-ce-s">—</span></div>
+      <div class="tuile" title="Nombre de blocs server actifs (metrics/vhost-stats)." data-i18n-attr="title:i.s.vh.t"><span class="l"><span data-i18n="i.s.vh">Vhosts servis</span></span><span class="v c" id="s-vh">—</span><span class="s"><span data-i18n="i.s.vh.s">blocs server actifs</span></span></div>
+      <div class="tuile" title="Hôtes vus vivants sur le réseau local (metrics/live-hosts)." data-i18n-attr="title:i.s.ho.t"><span class="l"><span data-i18n="i.s.ho">Hôtes vivants</span></span><span class="v c" id="s-ho">—</span><span class="s"><span data-i18n="i.s.ho.s">vus sur le réseau local</span></span></div>
+      <div class="tuile" title="Certificats connus (metrics/cert-status) ; rouge si l'un expire dans moins de 21 jours." data-i18n-attr="title:i.s.ce.t"><span class="l"><span data-i18n="i.s.ce">Certificats</span></span><span class="v" id="s-ce">—</span><span class="s" id="s-ce-s">—</span></div>
     </div>
   </section>
 
   <!-- ÉCRAN 3 — CENTRALE D'ALERTES -->
   <section class="ecran" id="e3" role="tabpanel" aria-labelledby="t3" hidden>
-    <div class="sect"><h2>Deux mondes, un ruban</h2><span class="quoi">le réseau et la radio, dans le même ordre chronologique</span><span class="src">waf/bans · sensor/gsm/alerts</span></div>
-    <div class="pan"><h3>Alertes <span class="c" id="cent-n">—</span></h3>
-      <ul class="ruban libre" id="centrale"><li class="vide">lecture…</li></ul></div>
+    <div class="sect"><h2><span data-i18n="i.s.ruban">Deux mondes, un ruban</span></h2><span class="quoi"><span data-i18n="i.s.ruban.q">le réseau et la radio, dans le même ordre chronologique</span></span><span class="src">waf/bans · sensor/gsm/alerts</span></div>
+    <div class="pan"><h3><span data-i18n="i.alertes">Alertes</span> <span class="c" id="cent-n">—</span></h3>
+      <ul class="ruban libre" id="centrale"><li class="vide" data-i18n="i.lecture">lecture…</li></ul></div>
 
-    <div class="sect"><h2>Sentinelle GSM</h2><span class="quoi">qui écoute l'air autour de la box</span><span class="src">sensor/gsm/status · components · alerts</span></div>
+    <div class="sect"><h2><span data-i18n="i.s.gsm">Sentinelle GSM</span></h2><span class="quoi"><span data-i18n="i.s.gsm.q">qui écoute l'air autour de la box</span></span><span class="src">sensor/gsm/status · components · alerts</span></div>
     <div class="grille deux">
-      <div class="pan"><h3>Chaîne radio <span class="c" id="radio-etat">—</span></h3>
-        <div class="organes" id="organes"><p class="vide">lecture…</p></div>
+      <div class="pan"><h3><span data-i18n="i.radio">Chaîne radio</span> <span class="c" id="radio-etat">—</span></h3>
+        <div class="organes" id="organes"><p class="vide" data-i18n="i.lecture">lecture…</p></div>
         <div id="radio-mot"></div></div>
-      <div class="pan"><h3>Dernières alertes radio <span class="c" id="gsm-n">—</span></h3>
-        <ul class="gsm" id="gsm"><li class="vide">lecture…</li></ul></div>
+      <div class="pan"><h3><span data-i18n="i.radio_alertes">Dernières alertes radio</span> <span class="c" id="gsm-n">—</span></h3>
+        <ul class="gsm" id="gsm"><li class="vide" data-i18n="i.lecture">lecture…</li></ul></div>
     </div>
 
-    <div class="sect"><h2>La chaîne</h2><span class="quoi">ce qui tient debout derrière</span><span class="src">soc/summary · waf/stats · sensor/gsm/status</span></div>
-    <div class="chaine" id="chaine"><p class="vide">lecture…</p></div>
+    <div class="sect"><h2><span data-i18n="i.s.chaine">La chaîne</span></h2><span class="quoi"><span data-i18n="i.s.chaine.q">ce qui tient debout derrière</span></span><span class="src">soc/summary · waf/stats · sensor/gsm/status</span></div>
+    <div class="chaine" id="chaine"><p class="vide" data-i18n="i.lecture">lecture…</p></div>
   </section>
 </div></div></main>
 
@@ -339,6 +340,9 @@
   }
 
   var $ = function (id) { return document.getElementById(id); };
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : String(fr).replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var LOCALE = function () { return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
+  var PRET = (window.sbxI18n ? window.sbxI18n.charger("soc") : Promise.resolve()).catch(function () {});
   function h(tag, cls, txt) {
     var e = document.createElement(tag);
     if (cls) { e.className = cls; }
@@ -349,12 +353,12 @@
   function muet(el, msg, tag) { vide(el).appendChild(h(tag || "p", "vide", msg)); }
   function nb(n) {
     if (n == null || isNaN(n)) { return "—"; }
-    return Number(n).toLocaleString("fr-FR");
+    return Number(n).toLocaleString(LOCALE());
   }
   function heure(ts) {
     if (!ts) { return "—"; }
     var d = new Date(ts > 1e12 ? ts : ts * 1000);
-    return isNaN(d.getTime()) ? "—" : d.toLocaleTimeString("fr-FR");
+    return isNaN(d.getTime()) ? "—" : d.toLocaleTimeString(LOCALE());
   }
   function sev(s) {
     s = String(s || "").toLowerCase();
@@ -379,10 +383,10 @@
     if (t) { hd.Authorization = "Bearer " + t; }
     return fetch(API + chemin, { headers: hd, credentials: "same-origin", cache: "no-store" })
       .then(function (r) {
-        if (r.status === 401) { sessionRefusee = true; return { __erreur: "session requise" }; }
+        if (r.status === 401) { sessionRefusee = true; return { __erreur: T("i.e.session", "session requise") }; }
         if (!r.ok) { return { __erreur: "HTTP " + r.status }; }
         var ct = r.headers.get("content-type") || "";
-        if (ct.indexOf("application/json") === -1) { return { __erreur: "réponse non JSON" }; }
+        if (ct.indexOf("application/json") === -1) { return { __erreur: T("i.e.json", "réponse non JSON") }; }
         return r.json();
       })
       .catch(function (e) { return { __erreur: String(e && e.message || e) }; });
@@ -524,9 +528,9 @@
     if (d.__erreur) {
       WAF_OK = false;
       ["p-total", "p-obs", "p-ecart"].forEach(function (i) { $(i).textContent = "—"; });
-      $("p-detail").textContent = "WAF illisible : " + d.__erreur;
-      muet($("p-cats"), "catégories indisponibles");
-      muet($("leurres"), "leurres indisponibles");
+      $("p-detail").textContent = T("i.waf_illisible", "WAF illisible : {e}", { e: d.__erreur });
+      muet($("p-cats"), T("i.cats_indispo", "catégories indisponibles"));
+      muet($("leurres"), T("i.leurres_indispo", "leurres indisponibles"));
       $("p-iobs").style.width = "0"; $("p-iecart").style.width = "0";
       return;
     }
@@ -541,12 +545,12 @@
     $("p-obs").textContent = nb(obs);
     if (total != null && obs != null) {
       $("p-ecart").textContent = nb(ecart);
-      $("p-detail").textContent = nb(obs) + " observées · " + nb(ecart) + " retenues";
+      $("p-detail").textContent = T("v.t.vues.s2", "{o} observées · {r} retenues", { o: nb(obs), r: nb(ecart) });
       $("p-iobs").style.width = total ? (obs / total * 100).toFixed(1) + "%" : "0";
       $("p-iecart").style.width = total ? (ecart / total * 100).toFixed(1) + "%" : "0";
     } else {
       $("p-ecart").textContent = "—";
-      $("p-detail").textContent = "détail du partage indisponible";
+      $("p-detail").textContent = T("i.partage_indispo", "détail du partage indisponible");
       $("p-iobs").style.width = "0"; $("p-iecart").style.width = "0";
     }
 
@@ -554,10 +558,10 @@
     var lignes = Object.keys(parCat).map(function (k) { return [k, parCat[k]]; })
       .sort(function (a, b) { return b[1] - a[1]; });
     var cats = $("p-cats");
-    if (!lignes.length) { muet(cats, "aucune catégorie retenue"); $("p-ncat").textContent = "—"; }
+    if (!lignes.length) { muet(cats, T("i.aucune_cat", "aucune catégorie retenue")); $("p-ncat").textContent = "—"; }
     else {
       var max = lignes[0][1] || 1;
-      $("p-ncat").textContent = lignes.length + " · aujourd'hui";
+      $("p-ncat").textContent = T("i.ncat", "{n} · aujourd’hui", { n: lignes.length });
       vide(cats);
       lignes.slice(0, 14).forEach(function (l, i) {
         var cls = i < 3 ? "tete2" : (l[0].indexOf("leurre:") === 0 ? "lrr" : "");
@@ -570,7 +574,7 @@
                   mongodb:"27017", redis:"6379", mssql:"1433", elasticsearch:"9200", ftp:"21", smb:"445" };
     var leurres = lignes.filter(function (l) { return l[0].indexOf("leurre:") === 0; });
     var zone = $("leurres");
-    if (!leurres.length) { muet(zone, "aucun leurre frappé aujourd'hui"); }
+    if (!leurres.length) { muet(zone, T("i.aucun_leurre", "aucun leurre frappé aujourd’hui")); }
     else {
       var maxL = leurres[0][1] || 1;
       vide(zone);
@@ -601,7 +605,7 @@
 
   function carte(d) {
     var g = vide($("carte-bulles"));
-    if (d.__erreur) { vivreCarte([]); $("carte-pied").textContent = "géo illisible : " + d.__erreur; return; }
+    if (d.__erreur) { vivreCarte([]); $("carte-pied").textContent = T("i.geo_illisible", "géo illisible : {e}", { e: d.__erreur }); return; }
     var liste = d.alerts || [];
     var parPays = {}, ips = 0, coups = 0;
     liste.forEach(function (a) {
@@ -613,8 +617,8 @@
     var rangs = Object.keys(parPays).map(function (k) { return [k, parPays[k]]; })
       .sort(function (a, b) { return b[1] - a[1]; });
     vivreCarte(rangs);
-    $("carte-pied").textContent = nb(ips) + " adresses · " + nb(coups) + " coups";
-    if (!rangs.length) { $("carte-pied").textContent += " · aucun pays résolu"; return; }
+    $("carte-pied").textContent = T("i.pied", "{a} adresses · {c} coups", { a: nb(ips), c: nb(coups) });
+    if (!rangs.length) { $("carte-pied").textContent += T("i.aucun_pays", " · aucun pays résolu"); return; }
     var max = rangs[0][1] || 1;
     rangs.slice(0, 16).forEach(function (r) {
       var p = projette(r[0]);
@@ -622,7 +626,7 @@
       var cls = r[1] > 1000 ? "" : (r[1] >= 200 ? " tiede" : " froid");
       var ray = 4 + 11 * Math.sqrt(r[1] / max);
       var c = sv("circle", { cx: p.x.toFixed(0), cy: p.y.toFixed(0), r: ray.toFixed(1), "class": "bulle" + cls });
-      var t = sv("title"); t.textContent = r[0] + " — " + nb(r[1]) + " coups"; c.appendChild(t);
+      var t = sv("title"); t.textContent = T("i.bulle", "{p} — {n} coups", { p: r[0], n: nb(r[1]) }); c.appendChild(t);
       var e = sv("text", { "class": "etiq", x: p.x.toFixed(0), y: (p.y + ray + 12).toFixed(0), "text-anchor": "middle" });
       e.textContent = r[0] + " " + nb(r[1]);
       g.appendChild(c); g.appendChild(e);
@@ -631,11 +635,11 @@
 
   function campagnes(d) {
     var el = $("camps");
-    if (d.__erreur) { muet(el, "campagnes illisibles : " + d.__erreur); return; }
-    if (d.available === false) { muet(el, "corrélation non disponible (sbxwaf --correlate)"); return; }
+    if (d.__erreur) { muet(el, T("i.camps_illisibles", "campagnes illisibles : {e}", { e: d.__erreur })); return; }
+    if (d.available === false) { muet(el, T("i.correl_indispo", "corrélation non disponible (sbxwaf --correlate)")); return; }
     var camps = d.campagnes || [];
-    $("camp-n").textContent = nb(d.attaquants) + " attaquants";
-    if (!camps.length) { muet(el, "aucune campagne corrélée pour l'instant"); return; }
+    $("camp-n").textContent = T("i.attaquants", "{n} attaquants", { n: nb(d.attaquants) });
+    if (!camps.length) { muet(el, T("i.aucune_camp", "aucune campagne corrélée pour l’instant")); return; }
     var max = camps.reduce(function (m, c) { return Math.max(m, c.sondes || 0); }, 1);
     vide(el);
     camps.slice(0, 7).forEach(function (c) {
@@ -644,14 +648,14 @@
       var b = h("span", "barre"), i = h("i"); i.style.width = Math.max(4, (c.sondes || 0) / max * 100).toFixed(0) + "%";
       b.appendChild(i); r.appendChild(b); el.appendChild(r);
     });
-    el.appendChild(h("p", "verdict", "Une campagne, c'est le même mode opératoire vu depuis plusieurs adresses. Lues une par une, elles se fondent dans le bruit ; regroupées, elles désignent une main."));
+    el.appendChild(h("p", "verdict", T("i.verdict", "Une campagne, c'est le même mode opératoire vu depuis plusieurs adresses. Lues une par une, elles se fondent dans le bruit ; regroupées, elles désignent une main.")));
   }
 
   function bans(d, cible, compteur) {
     var el = vide($(cible));
     if (d.__erreur) {
-      el.appendChild(h("li", "vide", "bans illisibles : " + d.__erreur));
-      $(compteur).textContent = "—"; $("p-bans").textContent = "—"; $("p-bans-s").textContent = "waf/bans illisible";
+      el.appendChild(h("li", "vide", T("i.bans_illisibles", "bans illisibles : {e}", { e: d.__erreur })));
+      $(compteur).textContent = "—"; $("p-bans").textContent = "—"; $("p-bans-s").textContent = T("i.bans_illisible_s", "waf/bans illisible");
       return [];
     }
     var liste = d.bans || [];
@@ -659,15 +663,15 @@
     // « 0 actif » d'une table effacée ou d'un sbxwaf arrêté ne se ressemblent plus.
     var appl = d.application || {};
     var total = d.total != null ? d.total : liste.length;
-    $(compteur).textContent = nb(total) + " actifs" + (appl.ok === false ? " — NON appliqués" : "");
+    $(compteur).textContent = T("i.actifs", "{n} actifs", { n: nb(total) }) + (appl.ok === false ? T("i.non_appliques", " — NON appliqués") : "");
     $("p-bans").textContent = nb(total);
-    $("p-bans-s").textContent = appl.ok === false ? "NON appliqués au pare-feu" : "waf/bans";
+    $("p-bans-s").textContent = appl.ok === false ? T("i.non_appliques_pf", "NON appliqués au pare-feu") : "waf/bans";
     if (appl.ok === false) {
-      var p = h("li", "panne"); p.appendChild(h("b", null, "bans non appliqués"));
+      var p = h("li", "panne"); p.appendChild(h("b", null, T("i.bans_non_appliques", "bans non appliqués")));
       p.appendChild(document.createTextNode(txt(appl.detail || appl.etat)));
       el.appendChild(p);
     }
-    if (!liste.length) { if (appl.ok !== false) { el.appendChild(h("li", "vide", "aucun bannissement actif")); } return []; }
+    if (!liste.length) { if (appl.ok !== false) { el.appendChild(h("li", "vide", T("i.aucun_ban", "aucun bannissement actif"))); } return []; }
     liste.slice(0, 40).forEach(function (b) {
       var s = sev(b.severity_max || b.sev || b.severity);
       el.appendChild(evenement(s === "haut" ? "haut" : "", heure(b.last_seen || b.at || b.first_seen), b.ip || "—", categories(b), s));
@@ -681,37 +685,37 @@
     var disque = d.disk || d.disque || {}, mem = d.memory || d.memoire || {}, cpu = d.cpu || {};
     var pc = disque.percent != null ? disque.percent : disque.used_percent;
     if (pc != null) {
-      tuile("m-disque", pc + " %", (disque.used || "—") + " occupés sur " + (disque.total || "—"), pc, pc >= 85 ? "r" : (pc < 60 ? "g" : "c"));
-    } else { tuile("m-disque", "—", ov.__erreur ? "métriques illisibles : " + ov.__erreur : "mesure absente", null, ""); }
+      tuile("m-disque", pc + " %", T("i.occupes", "{u} occupés sur {t}", { u: disque.used || "—", t: disque.total || "—" }), pc, pc >= 85 ? "r" : (pc < 60 ? "g" : "c"));
+    } else { tuile("m-disque", "—", ov.__erreur ? T("i.metr_illisibles", "métriques illisibles : {e}", { e: ov.__erreur }) : T("i.mesure_absente", "mesure absente"), null, ""); }
     if (mem.percent != null) {
-      tuile("m-mem", mem.percent + " %", (mem.used || "—") + " sur " + (mem.total || "—"), mem.percent, "c");
-    } else { tuile("m-mem", "—", "mesure absente", null, ""); }
+      tuile("m-mem", mem.percent + " %", T("i.sur", "{u} sur {t}", { u: mem.used || "—", t: mem.total || "—" }), mem.percent, "c");
+    } else { tuile("m-mem", "—", T("i.mesure_absente", "mesure absente"), null, ""); }
     var l1 = cpu.load1 != null ? cpu.load1 : d.load1;
-    if (l1 != null) { tuile("m-charge", String(l1), "sur 1 minute", Math.min(100, l1 * 12), "c"); }
-    else { tuile("m-charge", "—", "mesure absente", null, ""); }
+    if (l1 != null) { tuile("m-charge", String(l1), T("i.sur_1min", "sur 1 minute"), Math.min(100, l1 * 12), "c"); }
+    else { tuile("m-charge", "—", T("i.mesure_absente", "mesure absente"), null, ""); }
     if (!sante.__erreur && sante.overall) {
       tuile("m-sante", String(sante.overall).toUpperCase(),
-            sante.services_ok != null ? sante.services_ok + " services sains" : "synthèse metrics",
+            sante.services_ok != null ? T("i.services_sains", "{n} services sains", { n: sante.services_ok }) : T("i.synth_metrics", "synthèse metrics"),
             null, sante.overall === "green" ? "g" : (sante.overall === "red" ? "r" : "o"));
-    } else { tuile("m-sante", "—", sante.__erreur ? "santé illisible : " + sante.__erreur : "mesure absente", null, ""); }
+    } else { tuile("m-sante", "—", sante.__erreur ? T("i.sante_illisible", "santé illisible : {e}", { e: sante.__erreur }) : T("i.mesure_absente", "mesure absente"), null, ""); }
   }
 
   function parc(d) {
     var el = $("parc"), dor = $("dorment");
-    if (d.__erreur) { muet(el, "profils illisibles : " + d.__erreur); muet(dor, "—"); return; }
+    if (d.__erreur) { muet(el, T("i.profils_illisibles", "profils illisibles : {e}", { e: d.__erreur })); muet(dor, "—"); return; }
     var l = d.lifecycles || [];
-    if (!l.length) { muet(el, "aucun module déclaré"); muet(dor, "—"); return; }
+    if (!l.length) { muet(el, T("i.aucun_module", "aucun module déclaré")); muet(dor, "—"); return; }
     var parCycle = {};
     l.forEach(function (m) { var k = m.lifecycle || "?"; parCycle[k] = (parCycle[k] || 0) + 1; });
     var rangs = Object.keys(parCycle).map(function (k) { return [k, parCycle[k]]; })
       .sort(function (a, b) { return b[1] - a[1]; });
     var max = rangs[0][1] || 1;
-    $("parc-n").textContent = l.length + " modules";
+    $("parc-n").textContent = T("i.n_modules", "{n} modules", { n: l.length });
     vide(el);
     rangs.forEach(function (r) { el.appendChild(ligneBarre(r[0], r[1] / max * 100, String(r[1]))); });
     var endormis = l.filter(function (m) { return m.sleep_state === "asleep"; });
-    $("dorment-n").textContent = endormis.length + " endormis";
-    if (!endormis.length) { muet(dor, "aucun module endormi en ce moment"); return; }
+    $("dorment-n").textContent = T("i.n_endormis", "{n} endormis", { n: endormis.length });
+    if (!endormis.length) { muet(dor, T("i.aucun_endormi", "aucun module endormi en ce moment")); return; }
     vide(dor);
     endormis.slice(0, 12).forEach(function (m) { dor.appendChild(maillon(txt(m.id), m.portal_domain || m.lifecycle || "", "warn")); });
   }
@@ -721,21 +725,21 @@
     tuile("s-vh", nb(n), null, null, "c");
     var ho = hotes.__erreur ? null : (hotes.total != null ? hotes.total : (Array.isArray(hotes.hosts) ? hotes.hosts.length : null));
     tuile("s-ho", nb(ho), null, null, "c");
-    if (certs.__erreur) { tuile("s-ce", "—", "certificats illisibles : " + certs.__erreur, null, ""); return; }
+    if (certs.__erreur) { tuile("s-ce", "—", T("i.certs_illisibles", "certificats illisibles : {e}", { e: certs.__erreur }), null, ""); return; }
     var c = certs.certificates || certs.certs || [];
     var exp = Array.isArray(c) ? c.filter(function (x) { return (x.days_left != null ? x.days_left : 99) < 21; }).length : null;
     tuile("s-ce", Array.isArray(c) ? nb(c.length) : "—",
-          exp ? exp + " à renouveler sous 21 j" : "aucun à renouveler sous 21 j", null, exp ? "r" : "g");
+          exp ? T("i.a_renouveler", "{n} à renouveler sous 21 j", { n: exp }) : T("i.aucun_renouveler", "aucun à renouveler sous 21 j"), null, exp ? "r" : "g");
   }
 
   // ════════ ÉCRAN 3 ════════
   function radio(st, comp, al) {
     var org = $("organes"), mot = vide($("radio-mot"));
     if (st.__erreur) {
-      muet(org, "sentinelle injoignable : " + st.__erreur);
+      muet(org, T("i.sentinelle_ko", "sentinelle injoignable : {e}", { e: st.__erreur }));
       $("radio-etat").textContent = "—";
     } else {
-      $("radio-etat").textContent = "état : " + (st.overall || "?");
+      $("radio-etat").textContent = T("i.etat", "état : {e}", { e: st.overall || "?" });
       var etats = st.states || {};
       var liste = (!comp.__erreur && comp.components) ? comp.components
         : Object.keys(etats).map(function (k) { return { name: k, state: etats[k], detail: "" }; });
@@ -759,10 +763,10 @@
       }
     }
     var el = vide($("gsm"));
-    if (al.__erreur) { el.appendChild(h("li", "vide", "alertes radio illisibles : " + al.__erreur)); $("gsm-n").textContent = "—"; return []; }
+    if (al.__erreur) { el.appendChild(h("li", "vide", T("i.radio_illisibles", "alertes radio illisibles : {e}", { e: al.__erreur }))); $("gsm-n").textContent = "—"; return []; }
     var alertes = al.alerts || [];
-    $("gsm-n").textContent = alertes.length + " au total";
-    if (!alertes.length) { el.appendChild(h("li", "vide", "aucune alerte radio")); return []; }
+    $("gsm-n").textContent = T("i.au_total", "{n} au total", { n: alertes.length });
+    if (!alertes.length) { el.appendChild(h("li", "vide", T("i.aucune_radio", "aucune alerte radio"))); return []; }
     alertes.slice(0, 6).forEach(function (a) {
       var li = h("li"), haut = h("div", "haut");
       haut.appendChild(h("span", "score", txt(a.score))); haut.appendChild(h("span", "cell", txt(a.cell_id)));
@@ -783,20 +787,20 @@
       lignes.push({ t: ts, li: evenement(s === "haut" ? "haut" : "", heure(ts), b.ip || "—", categories(b), s) });
     });
     lignes.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
-    $("cent-n").textContent = lignes.length + " événements";
-    if (!lignes.length) { el.appendChild(h("li", "vide", "aucun événement")); return; }
+    $("cent-n").textContent = T("i.n_evts", "{n} événements", { n: lignes.length });
+    if (!lignes.length) { el.appendChild(h("li", "vide", T("i.aucun_evt", "aucun événement"))); return; }
     lignes.forEach(function (l) { el.appendChild(l.li); });
   }
 
   function chaine(soc, waf, gsm) {
     var el = vide($("chaine"));
-    el.appendChild(maillon("WAF", waf.__erreur ? waf.__erreur : "flux vivant", waf.__erreur ? "mal" : ""));
-    el.appendChild(maillon("Sentinelle", gsm.__erreur ? gsm.__erreur : ("état " + (gsm.overall || "?")),
+    el.appendChild(maillon("WAF", waf.__erreur ? waf.__erreur : T("i.flux_vivant", "flux vivant"), waf.__erreur ? "mal" : ""));
+    el.appendChild(maillon("Sentinelle", gsm.__erreur ? gsm.__erreur : T("i.etat2", "état {e}", { e: gsm.overall || "?" }),
                            gsm.__erreur ? "mal" : (gsm.overall === "green" ? "" : "warn")));
     if (!soc.__erreur) {
       var a = soc.alerts || {}, tk = soc.tickets || {};
-      el.appendChild(maillon("Alertes SOC", (a.unacknowledged || 0) + " non acquittées", a.critical ? "mal" : ""));
-      el.appendChild(maillon("Tickets", (tk.open || 0) + " ouverts sur " + (tk.total || 0), tk.critical ? "mal" : ""));
+      el.appendChild(maillon("Alertes SOC", T("i.non_acquittees", "{n} non acquittées", { n: a.unacknowledged || 0 }), a.critical ? "mal" : ""));
+      el.appendChild(maillon("Tickets", T("i.ouverts", "{n} ouverts sur {t}", { n: tk.open || 0, t: tk.total || 0 }), tk.critical ? "mal" : ""));
     } else {
       el.appendChild(maillon("Magasin SOC", soc.__erreur, "warn"));
     }
@@ -859,9 +863,9 @@
     var e = $("etat-flux");
     if (WAF_OK === null) { return; }
     e.className = "etat " + (WAF_OK ? "ok" : "hors");
-    e.textContent = WAF_OK ? (DEMO ? "DÉMONSTRATION" : "FLUX WAF ACTIF") : (sessionRefusee ? "SESSION REQUISE" : "WAF INJOIGNABLE");
+    e.textContent = WAF_OK ? (DEMO ? T("i.e.demo", "DÉMONSTRATION") : T("i.e.actif", "FLUX WAF ACTIF")) : (sessionRefusee ? T("i.e.session_maj", "SESSION REQUISE") : T("i.e.waf_ko", "WAF INJOIGNABLE"));
     $("session").hidden = DEMO || !sessionRefusee;
-    $("horo").textContent = new Date().toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+    $("horo").textContent = new Date().toLocaleString(LOCALE(), { dateStyle: "medium", timeStyle: "short" });
   }
   function charge() {
     sessionRefusee = false;
@@ -892,7 +896,7 @@
 
   if (DEMO) { DEMO_DATA = donneesDemo(); $("demo").hidden = false; }
   $("rafraichir").addEventListener("click", charge);
-  charge();
+  PRET.then(charge);
   // La posture bouge lentement ; une minute suffit, et c'est autant de requêtes en moins sur une board qui a d'autres choses à faire.
   setInterval(function () { if (!document.hidden) { charge(); } }, 60000);
   addEventListener("resize", hauteur);

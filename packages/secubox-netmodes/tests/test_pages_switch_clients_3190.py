@@ -51,7 +51,7 @@ ROUTEUR = {"etat": "actif", "ports_coupes": [], "bascule_en_cours": False}
 def test_page_autonome_sans_dependance_ni_boite_native(k):
     s = SRC[k]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in s
-    assert re.findall(r"<script[^>]*\bsrc=", s) == []
+    assert re.findall(r"<script[^>]*\bsrc=\"([^\"]+)\"", s) == ["/shared/i18n.js"]   # i18n (#4345), seul script externe
     assert re.findall(r"\.src\s*=\s*['\"]([^'\"]+)['\"]", s) == ["/shared/sidebar.js"]
     assert re.search(r"if \(EMB \|\| DEMO\)", s)
     for interdit in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "fonts.googleapis", "hybrid-skin", "Math.random"):
@@ -95,7 +95,8 @@ def test_switch_une_seule_ecriture_ports_lan_seulement():
     assert s.count('method: "POST"') == 1 and s.count("fetch(") == 2
     assert '"/api/v1/netmodes/ports/" + port + "/" + verbe' in s and "JSON.stringify({ confirmer: port })" in s
     assert "var LAN_RE = /^lan[0-3]$/;" in s
-    assert re.search(r"if \(DEMO\) \{ fermer\(\); resultat\(\"Démonstration : action inerte", s)       # la démo ne mène jamais au fetch
+    assert re.search(r"if \(DEMO\) \{ fermer\(\); resultat\(fv\(VERBES\(\)\[verbe\]\.demo", s)       # la démo ne mène jamais au fetch
+    assert "Démonstration : action inerte" in s                                                  # texte traduit par T() (#4345)
     for t in ("jamais ponté", "jamais relancé à distance", "plusieurs appareils derrière ce port (switch, hub ou point d'accès)", "Couper…", "Rétablir…"):
         assert t in s, t
     assert not re.search(r"bouton\([^)]*eth[012]", s)
@@ -497,7 +498,7 @@ def test_switch_texte_de_retablir_suit_le_controleur(routeur, attendu, absent):
 def test_switch_note_dit_la_limite_de_l_anti_coupure():
     s = SRC["switch"]
     assert "Le port derrière lequel vous êtes ne peut pas être coupé." not in s           # jamais présentée comme absolue
-    note = re.search(r'<p class="note">(.*?)</p>', s, re.S).group(1)
+    note = re.search(r'<p class="note"[^>]*>(.*?)</p>', s, re.S).group(1)
     assert "tunnel" in note and "routeur sans NAT" in note and "table du pont" in note, note
 
 

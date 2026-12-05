@@ -13,6 +13,9 @@ import pytest
 from api.main import app
 
 PAGE = Path(__file__).resolve().parents[1] / "www" / "ai" / "index.html"
+_STUB_I18N = r"""function T(k, fr, v) { return v ? fr.replace(/\{(\w+)\}/g, function (m, n) { return n in v ? v[n] : m; }) : fr; }
+function LOCALE() { return 'fr-FR'; }
+"""   # i18n #4345 : T() et LOCALE() hors navigateur
 ONGLETS_ATTENDUS = ["salle", "essai", "radar", "chaine", "dossier", "reponses", "menaces", "code", "documents", "memoire", "historique", "modeles", "prefs", "medias", "journal"]
 
 
@@ -29,7 +32,7 @@ def script(html):
 
 def test_onglets_exacts(html):
     declares = re.search(r"var ONGLETS\s*=\s*\[(.*?)\];", html, re.S).group(1)
-    assert re.findall(r"\['([a-z]+)',\s*'[^']+'\]", declares) == ONGLETS_ATTENDUS
+    assert re.findall(r"\['([a-z]+)',\s*T\(\"[a-z.]+\", \"[^\"]+\"\)\]", declares) == ONGLETS_ATTENDUS   # i18n #4345
     assert re.findall(r'<section data-o="([a-z]+)"', html) == ONGLETS_ATTENDUS
 
 
@@ -98,7 +101,7 @@ def test_session_expiree_et_non_module_injoignable(html, tmp_path, code):
     if not node:
         pytest.skip("node absent")
     f = tmp_path / "t.js"
-    f.write_text(_fonction(script(html), "lireReponse") + f"""
+    f.write_text(_STUB_I18N + _fonction(script(html), "lireReponse") + f"""
 lireReponse({{ ok: false, status: {code}, json: function () {{ return Promise.resolve({{ detail: 'Not authenticated' }}); }} }})
   .then(function () {{ process.exit(3); }}, function (e) {{ console.log(e.status + '|' + e.message); }});
 """, encoding="utf-8")

@@ -14,7 +14,7 @@ def test_spdx_et_cadre():
 
 
 def test_aucune_ressource_externe_ni_dialogue():
-    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC)
+    assert not re.search(r"<script(?![^>]*(?:dernier-releve|i18n)\.js)[^>]+src=", SRC)
     assert not re.search(r"https?://", re.sub(r"<!--.*?-->", "", SRC, flags=re.S).replace("http://www.w3.org", ""))
     for interdit in ("confirm(", "alert(", "prompt("):
         assert interdit not in SRC

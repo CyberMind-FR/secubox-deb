@@ -1,3 +1,10 @@
+secubox-toolbox (2.13.15-1~trixie1) trixie; urgency=medium
+
+  * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
+    nombres dans la langue active (ref #4345).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 13:09:06 +0100
+
 secubox-toolbox (2.13.14-1~trixie1) trixie; urgency=medium
 
   * Pages encadrées : /shared/dernier-releve.js (dernier relevé connu en flou au chargement, repli en panne) (ref #4194).

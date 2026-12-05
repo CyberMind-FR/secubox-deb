@@ -22,7 +22,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Switch</title>
+<title data-i18n="sw.titre">SecuBox — Switch</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -123,38 +124,38 @@
   <header class="tete">
     <div class="marque">
       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 17h.01M11 17h.01M15 17h.01"/><path d="M12 14V9M12 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
-      <div><b>Switch</b><small>MOCHAbin · ports, liens et appareils derrière chaque port</small></div>
+      <div><b data-i18n="sw.entete">Switch</b><small data-i18n="sw.sous_titre">MOCHAbin · ports, liens et appareils derrière chaque port</small></div>
     </div>
-    <span class="etat" id="etatSources" aria-live="polite">LECTURE…</span>
-    <div class="droite"><span id="heure">—</span><button type="button" class="btn" id="rafraichir">⟳ Rafraîchir</button></div>
+    <span class="etat" id="etatSources" aria-live="polite" data-i18n="c.lecture">LECTURE…</span>
+    <div class="droite"><span id="heure">—</span><button type="button" class="btn" id="rafraichir" data-i18n="c.rafraichir">⟳ Rafraîchir</button></div>
   </header>
-  <div class="bandeau demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — adresses de documentation, aucune mesure réelle</div>
-  <div class="bandeau info" id="session" hidden><span id="sessionTexte">Aucune mesure : session requise.</span> <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="sources" id="sources" aria-label="État de chaque source"><b>Sources</b></div>
+  <div class="bandeau demo" id="demo" hidden data-i18n="c.demo_doc">DONNÉES DE DÉMONSTRATION — adresses de documentation, aucune mesure réelle</div>
+  <div class="bandeau info" id="session" hidden><span id="sessionTexte" data-i18n="c.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="c.se_connecter">Se connecter</a></div>
+  <div class="sources" id="sources" aria-label="État de chaque source" data-i18n-attr="aria-label:c.sources.aria"><b data-i18n="c.sources">Sources</b></div>
 
   <div class="tuiles">
-    <div class="tuile"><span class="l">Ports avec lien</span><span class="v g" id="tLien">—</span><span class="s" id="tLienS">sur les 7 ports</span></div>
-    <div class="tuile"><span class="l">Appareils vus</span><span class="v" id="tApp">—</span><span class="s" id="tAppS">derrière lan0 à lan3</span></div>
-    <div class="tuile"><span class="l">Ports coupés</span><span class="v o" id="tCoupe">—</span><span class="s" id="tCoupeS">arrêtés par l'administrateur</span></div>
-    <div class="tuile"><span class="l">Hubs ou switchs</span><span class="v n" id="tHub">—</span><span class="s">ports à plusieurs appareils</span></div>
+    <div class="tuile"><span class="l" data-i18n="sw.t.lien">Ports avec lien</span><span class="v g" id="tLien">—</span><span class="s" id="tLienS" data-i18n="sw.t.lien.s7">sur les 7 ports</span></div>
+    <div class="tuile"><span class="l" data-i18n="sw.t.app">Appareils vus</span><span class="v" id="tApp">—</span><span class="s" id="tAppS" data-i18n="sw.t.app.s">derrière lan0 à lan3</span></div>
+    <div class="tuile"><span class="l" data-i18n="sw.t.coupe">Ports coupés</span><span class="v o" id="tCoupe">—</span><span class="s" id="tCoupeS" data-i18n="sw.t.coupe.s">arrêtés par l'administrateur</span></div>
+    <div class="tuile"><span class="l" data-i18n="cli.t.hub">Hubs ou switchs</span><span class="v n" id="tHub">—</span><span class="s" data-i18n="cli.t.hub.s">ports à plusieurs appareils</span></div>
   </div>
   <div class="pan">
-    <h3>Façade <i>vue de face · voyant vert = lien, orange = port arrêté</i></h3>
+    <h3><span data-i18n="sw.p.facade">Façade</span> <i data-i18n="sw.p.facade.i">vue de face · voyant vert = lien, orange = port arrêté</i></h3>
     <div id="portsPannes"></div>
-    <div class="facade" id="facade" role="group" aria-label="Façade du switch"><span class="faible">lecture…</span></div>
+    <div class="facade" id="facade" role="group" aria-label="Façade du switch" data-i18n-attr="aria-label:sw.facade.aria"><span class="faible" data-i18n="c.lecture_min">lecture…</span></div>
     <div class="defile" style="margin-top:10px">
       <table class="fiches">
-        <thead><tr><th scope="col">Port</th><th scope="col">Rôle</th><th scope="col">Lien</th><th scope="col">Membre de</th><th scope="col">Derrière le port</th><th scope="col">Actions</th></tr></thead>
-        <tbody id="ports"><tr><td colspan="6" class="vide">lecture…</td></tr></tbody>
+        <thead><tr><th scope="col" data-i18n="cli.col.port">Port</th><th scope="col" data-i18n="sw.col.role">Rôle</th><th scope="col" data-i18n="sw.col.lien">Lien</th><th scope="col" data-i18n="sw.col.membre">Membre de</th><th scope="col" data-i18n="sw.col.derriere">Derrière le port</th><th scope="col" data-i18n="sw.col.actions">Actions</th></tr></thead>
+        <tbody id="ports"><tr><td colspan="6" class="vide" data-i18n="c.lecture_min">lecture…</td></tr></tbody>
       </table>
     </div>
     <div class="confirm" id="confirm" hidden>
       <p id="confirmTexte"></p>
-      <div class="ligne"><label for="confirmSaisie" id="confirmEtiq">Nom du port</label><input type="text" id="confirmSaisie" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <button type="button" class="btn danger" id="confirmOk" disabled>Confirmer</button><button type="button" class="btn" id="confirmAnnule">Annuler</button></div>
+      <div class="ligne"><label for="confirmSaisie" id="confirmEtiq" data-i18n="sw.nom_port">Nom du port</label><input type="text" id="confirmSaisie" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="btn danger" id="confirmOk" disabled data-i18n="c.confirmer">Confirmer</button><button type="button" class="btn" id="confirmAnnule" data-i18n="c.annuler">Annuler</button></div>
     </div>
     <div class="resultat" id="resultat" role="status" aria-live="polite" hidden></div>
-    <p class="note">« Isoler » sort un port du pont : son propre réseau (192.168.248.0/24 pour lan0 … 192.168.251.0/24 pour lan3), DHCP et DNS de la box, Internet seul ; en mode routeur actif seulement, jamais sur le port de votre poste. « Rendre au LAN » le rattache en tout mode. « Couper » arrête un port du pont (lan0 à lan3, en mode routeur actif seulement) ; « Rétablir » le relance en tout mode : dans le pont br-lan si le mode routeur est actif et le port configuré, sinon hors du pont. Chaque geste est confirmé par la saisie du nom du port et inscrit au journal d'audit. Le port derrière lequel votre poste est vu (sa MAC apprise sur ce port) ne peut pas être coupé ; cette garde ne reconnaît ni un accès par un tunnel ou par un routeur sans NAT branché sur un port du LAN, ni une MAC sortie de la table du pont. eth1 (conduit du switch) n'est jamais ponté et eth2 (WAN) n'est jamais relancé à distance. Plusieurs adresses MAC derrière un même port signalent un switch, un hub ou un point d'accès.</p>
+    <p class="note" data-i18n="sw.note">« Isoler » sort un port du pont : son propre réseau (192.168.248.0/24 pour lan0 … 192.168.251.0/24 pour lan3), DHCP et DNS de la box, Internet seul ; en mode routeur actif seulement, jamais sur le port de votre poste. « Rendre au LAN » le rattache en tout mode. « Couper » arrête un port du pont (lan0 à lan3, en mode routeur actif seulement) ; « Rétablir » le relance en tout mode : dans le pont br-lan si le mode routeur est actif et le port configuré, sinon hors du pont. Chaque geste est confirmé par la saisie du nom du port et inscrit au journal d'audit. Le port derrière lequel votre poste est vu (sa MAC apprise sur ce port) ne peut pas être coupé ; cette garde ne reconnaît ni un accès par un tunnel ou par un routeur sans NAT branché sur un port du LAN, ni une MAC sortie de la table du pont. eth1 (conduit du switch) n'est jamais ponté et eth2 (WAN) n'est jamais relancé à distance. Plusieurs adresses MAC derrière un même port signalent un switch, un hub ou un point d'accès.</p>
   </div>
 </div></div></main>
 
@@ -171,6 +172,8 @@
     var sb = document.createElement("script"); sb.src = "/shared/sidebar.js"; document.body.appendChild(sb);
   }
   var $ = function (id) { return document.getElementById(id); };
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var LOCALE = function () { return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
   function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (txt != null) { e.textContent = txt; } return e; }
   function vider(el) { while (el.firstChild) { el.removeChild(el.firstChild); } return el; }
 
@@ -184,21 +187,21 @@
         if (r.status === 401 || r.status === 403) { return { ok: false, session: true }; }
         return r.json().then(function (j) { return j; }, function () { return null; }).then(function (j) {
           if (!r.ok) { return { ok: false, panne: "HTTP " + r.status + (j && j.detail ? " : " + j.detail : "") }; }
-          if (!j || typeof j !== "object") { return { ok: false, panne: "réponse illisible" }; }
+          if (!j || typeof j !== "object") { return { ok: false, panne: T("c.reponse_illisible", "réponse illisible") }; }
           return { ok: true, d: j };
         });
       })
-      .catch(function () { return { ok: false, panne: "injoignable" }; });
+      .catch(function () { return { ok: false, panne: T("c.injoignable", "injoignable") }; });
   }
-  function raison(s) { return s.session ? "session requise" : "source en panne"; }
+  function raison(s) { return s.session ? T("c.session_min", "session requise") : T("c.source_en_panne", "source en panne"); }
   function pastille(cls, txt, titre) { var p = h("span", "pill" + (cls ? " " + cls : ""), txt); if (titre) { p.title = titre; } return p; }
   function bandeauPanne(z, s, quoi) {
     var b = h("div", "alerte" + (s.session ? " session" : ""));
-    b.textContent = quoi + " : " + raison(s) + (s.panne ? " (" + s.panne + ")" : "") + ".";
+    b.textContent = T("c.bandeau_panne", "{quoi} : {raison}{panne}.", { quoi: quoi, raison: raison(s), panne: s.panne ? " (" + s.panne + ")" : "" });
     z.appendChild(b);
   }
   function ligneVide(tb, n, txt, cls) { var tr = h("tr"), td = h("td", "vide" + (cls ? " " + cls : ""), txt); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
-  function vitesse(m) { return m == null ? null : (m >= 1000 ? (m / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " Gb/s" : m + " Mb/s"); }
+  function vitesse(m) { return m == null ? null : (m >= 1000 ? (m / 1000).toLocaleString(LOCALE(), { maximumFractionDigits: 1 }) + " Gb/s" : m + " Mb/s"); }
   function mini(m) { return String(m || "").toLowerCase(); }
   function charger(S) {
     return DEMO ? Promise.resolve(donneesDemo()) : Promise.all(S.map(function (s) { return lire(s.url); })).then(function (rs) {
@@ -211,21 +214,21 @@
     var nPanne = 0, nSession = 0, nPartiel = 0;
     S.forEach(function (s) {
       var r = R[s.cle], p = h("span"), pannes = r.ok && Array.isArray(r.d.pannes) ? r.d.pannes : [];
-      if (DEMO) { p.className = "src demo"; p.textContent = s.nom + " · démo"; }
-      else if (r.ok && pannes.length) { nPartiel++; p.className = "src panne"; p.textContent = s.nom + " · partielle"; }
-      else if (r.ok) { p.className = "src ok"; p.textContent = s.nom + " · lue"; }
-      else if (r.session) { nSession++; p.className = "src session"; p.textContent = s.nom + " · session requise"; }
-      else { nPanne++; p.className = "src panne"; p.textContent = s.nom + " · en panne"; }
-      p.title = "GET " + s.url + (r.ok ? (pannes.length ? " — lecture partielle, en panne : " + pannes.join(", ") : " — lue") : " — " + (r.session ? "session requise (401)" : r.panne));
+      if (DEMO) { p.className = "src demo"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.demo", " · démo"); }
+      else if (r.ok && pannes.length) { nPartiel++; p.className = "src panne"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.partielle", " · partielle"); }
+      else if (r.ok) { p.className = "src ok"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.lue", " · lue"); }
+      else if (r.session) { nSession++; p.className = "src session"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.session", " · session requise"); }
+      else { nPanne++; p.className = "src panne"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.panne", " · en panne"); }
+      p.title = "GET " + s.url + (r.ok ? (pannes.length ? T("c.src.t.partielle", " — lecture partielle, en panne : {p}", { p: pannes.join(", ") }) : T("c.src.t.lue", " — lue")) : " — " + (r.session ? T("c.src.t.session", "session requise (401)") : r.panne));
       z.appendChild(p);
     });
     var e = $("etatSources"), np = nPanne + nPartiel;
-    if (DEMO) { e.className = "etat att"; e.textContent = "DÉMONSTRATION"; }
-    else if (np) { e.className = "etat hors"; e.textContent = np + " SOURCE" + (np > 1 ? "S" : "") + " EN PANNE"; }
-    else if (nSession) { e.className = "etat hors"; e.textContent = "SESSION REQUISE"; }
-    else { e.className = "etat ok"; e.textContent = "TOUTES LES SOURCES LUES"; }
+    if (DEMO) { e.className = "etat att"; e.textContent = T("c.demonstration", "DÉMONSTRATION"); }
+    else if (np) { e.className = "etat hors"; e.textContent = np > 1 ? T("c.n_sources_panne", "{n} SOURCES EN PANNE", { n: np }) : T("c.n_source_panne", "{n} SOURCE EN PANNE", { n: np }); }
+    else if (nSession) { e.className = "etat hors"; e.textContent = T("c.session_requise", "SESSION REQUISE"); }
+    else { e.className = "etat ok"; e.textContent = T("c.toutes_lues", "TOUTES LES SOURCES LUES"); }
     $("session").hidden = DEMO || !nSession;
-    $("sessionTexte").textContent = nSession === S.length ? "Aucune mesure : session requise." : "Mesures partielles : session requise pour " + nSession + " source" + (nSession > 1 ? "s" : "") + ".";
+    $("sessionTexte").textContent = nSession === S.length ? T("c.session", "Aucune mesure : session requise.") : (nSession > 1 ? T("c.partielles_n", "Mesures partielles : session requise pour {n} sources.", { n: nSession }) : T("c.partielles_1", "Mesures partielles : session requise pour {n} source.", { n: nSession }));
   }
   function hauteur() {
     if (window.parent === window) { return; }
@@ -239,7 +242,7 @@
     { cle: "routeur", nom: "Mode routeur", url: "/api/v1/netmodes/routeur/etat" }
   ];
   var ORDRE = ["eth2", "eth0", "|", "lan0", "lan1", "lan2", "lan3"], TABLE = ["eth2", "eth1", "lan0", "lan1", "lan2", "lan3", "eth0"];
-  var ROLES = { wan: ["WAN", "cy"], conduit: ["conduit DSA", ""], sfp: ["SFP+ 10G", ""], lan: ["LAN", ""] };
+  var ROLES = function () { return { wan: ["WAN", "cy"], conduit: [T("sw.role.conduit", "conduit DSA"), ""], sfp: ["SFP+ 10G", ""], lan: ["LAN", ""] }; };
   var LAN_RE = /^lan[0-3]$/;
   var dernier = null, ouverte = null, occupe = false;
   var lecture = null, suite = null;
@@ -268,20 +271,20 @@
 
   function facade(R, M) {
     var z = vider($("facade"));
-    if (!R.ports.ok || !Array.isArray(R.ports.d.ports)) { z.appendChild(h("span", "rouge", "Façade illisible : ports " + raison(R.ports) + ".")); return; }
+    if (!R.ports.ok || !Array.isArray(R.ports.d.ports)) { z.appendChild(h("span", "rouge", T("sw.facade_ko", "Façade illisible : ports {r}.", { r: raison(R.ports) }))); return; }
     ORDRE.forEach(function (nom) {
       if (nom === "|") { z.appendChild(h("div", "sep")); return; }
       var p = M[nom], c = h("div", "port"), pr = h("div", "prise"), l1 = h("span", "led"), l2 = h("span", "led"), sous, cls = "f";
       var etiq = nom === "eth2" ? "WAN" : nom === "eth0" ? "SFP+" : nom;
       if (nom === "eth0") { pr.classList.add("sfp"); }
-      if (!p) { sous = "absent"; }
+      if (!p) { sous = T("sw.absent", "absent"); }
       else {
         var coupe = coupeDe(R, p);
-        if (p.porteuse === true) { l1.classList.add("v"); pr.classList.add(nom === "eth2" ? "wan" : "lien"); sous = (vitesse(p.vitesse_mbps) || "lien"); cls = ""; }
-        else if (p.porteuse === false) { sous = "pas de lien"; }
-        else { sous = "lien illisible"; }
-        if (coupe === true || p.etat_admin === "down") { l2.classList.add("o"); pr.classList.add("coupe"); sous = coupe ? "coupé" : "arrêté"; cls = "f"; }
-        else if (isoleDe(p) === true) { sous = "isolé"; }
+        if (p.porteuse === true) { l1.classList.add("v"); pr.classList.add(nom === "eth2" ? "wan" : "lien"); sous = (vitesse(p.vitesse_mbps) || T("sw.lien", "lien")); cls = ""; }
+        else if (p.porteuse === false) { sous = T("sw.pas_lien", "pas de lien"); }
+        else { sous = T("sw.lien_illisible", "lien illisible"); }
+        if (coupe === true || p.etat_admin === "down") { l2.classList.add("o"); pr.classList.add("coupe"); sous = coupe ? T("sw.coupe", "coupé") : T("sw.arrete", "arrêté"); cls = "f"; }
+        else if (isoleDe(p) === true) { sous = T("sw.isole", "isolé"); }
       }
       pr.appendChild(l1); pr.appendChild(l2); c.appendChild(pr);
       c.appendChild(h("b", "", etiq));
@@ -293,43 +296,43 @@
   function lignePort(R, p, nom) {
     var tr = h("tr"), coupe = p ? coupeDe(R, p) : null, lan = LAN_RE.test(nom), isole = p ? isoleDe(p) : null;
     var tdP = h("td", "c-port"); tdP.appendChild(h("b", "", nom)); tr.appendChild(tdP);
-    var tdR = h("td", "c-role"); var rl = p && p.role ? (ROLES[p.role] || [p.role, ""]) : null;
+    var tdR = h("td", "c-role"); var rl = p && p.role ? (ROLES()[p.role] || [p.role, ""]) : null;
     tdR.appendChild(rl ? pastille(rl[1], rl[0]) : h("span", "faible", "—")); tr.appendChild(tdR);
     var tdL = h("td", "nb c-lien");
     if (!p) { tdL.appendChild(h("span", "faible", "—")); }
-    else if (coupe === true) { tdL.appendChild(pastille("ko", "coupé", "Port arrêté par l'administrateur")); }
-    else if (p.porteuse === true) { tdL.appendChild(pastille("ok", vitesse(p.vitesse_mbps) || "lien", "Câble branché")); }
-    else if (p.porteuse === false) { tdL.appendChild(pastille("", "aucun", "Pas de câble ou appareil éteint")); }
-    else { tdL.appendChild(h("span", "faible", "—")); tdL.title = "Lien illisible"; }
-    if (p && isole === true) { tdL.appendChild(document.createTextNode(" ")); tdL.appendChild(pastille("att", "isolé", "Internet seul — " + reseauDe(p, nom))); }
+    else if (coupe === true) { tdL.appendChild(pastille("ko", T("sw.coupe", "coupé"), T("sw.coupe.t", "Port arrêté par l'administrateur"))); }
+    else if (p.porteuse === true) { tdL.appendChild(pastille("ok", vitesse(p.vitesse_mbps) || T("sw.lien", "lien"), T("sw.cable", "Câble branché"))); }
+    else if (p.porteuse === false) { tdL.appendChild(pastille("", T("sw.aucun", "aucun"), T("sw.pas_cable", "Pas de câble ou appareil éteint"))); }
+    else { tdL.appendChild(h("span", "faible", "—")); tdL.title = T("sw.lien_illisible.t", "Lien illisible"); }
+    if (p && isole === true) { tdL.appendChild(document.createTextNode(" ")); tdL.appendChild(pastille("att", T("sw.isole", "isolé"), T("sw.internet_seul", "Internet seul — {r}", { r: reseauDe(p, nom) }))); }
     tr.appendChild(tdL);
     var tdM = h("td", "mb c-membre", p && p.maitre ? p.maitre : "—"); if (!(p && p.maitre)) { tdM.className += " faible"; } tr.appendChild(tdM);
     var tdD = h("td", "mb c-der");
-    if (nom === "eth1") { tdD.textContent = "switch lan0 à lan3"; }
+    if (nom === "eth1") { tdD.textContent = T("sw.switch_lan", "switch lan0 à lan3"); }
     else if (lan && p) {
       var n = appareilsDe(p), noms = nomsDe(R, nom);
-      if (n == null) { tdD.appendChild(h("span", "faible", "—")); tdD.title = "Table des adresses du pont illisible"; }
+      if (n == null) { tdD.appendChild(h("span", "faible", "—")); tdD.title = T("sw.table_illisible", "Table des adresses du pont illisible"); }
       else if (n === 0) { tdD.appendChild(h("span", "faible", "—")); }
       else {
-        var txt = n + " appareil" + (n > 1 ? "s" : "");
+        var txt = n > 1 ? T("cli.n_appareils", "{n} appareils", { n: n }) : T("sw.n_appareil", "{n} appareil", { n: n });
         if (noms && noms.length) { txt += " · " + noms.join(", "); }
-        else if (!noms) { txt += " · noms : " + raison(R.clients); }
+        else if (!noms) { txt += T("sw.noms_ko", " · noms : {r}", { r: raison(R.clients) }); }
         tdD.appendChild(h("span", "", txt));
       }
-      if (p.plusieurs_appareils === true) { tdD.appendChild(h("span", "multi", "plusieurs appareils derrière ce port (switch, hub ou point d'accès)")); }
+      if (p.plusieurs_appareils === true) { tdD.appendChild(h("span", "multi", T("sw.multi", "plusieurs appareils derrière ce port (switch, hub ou point d'accès)"))); }
     } else { tdD.appendChild(h("span", "faible", "—")); }
     tr.appendChild(tdD);
     var tdA = h("td", "act c-act");
     if (lan && p) {
-      if (isole === true) { tdA.appendChild(bouton("Rendre au LAN…", "ok", nom, "rattacher")); }
-      else if (coupe === true) { tdA.appendChild(bouton("Rétablir…", "ok", nom, "retablir")); }
+      if (isole === true) { tdA.appendChild(bouton(T("sw.b.rattacher", "Rendre au LAN…"), "ok", nom, "rattacher")); }
+      else if (coupe === true) { tdA.appendChild(bouton(T("sw.b.retablir", "Rétablir…"), "ok", nom, "retablir")); }
       else if (coupe === false) {
-        if (isole === false) { tdA.appendChild(bouton("Isoler…", "", nom, "isoler")); }
-        tdA.appendChild(bouton("Couper…", "danger", nom, "couper"));
+        if (isole === false) { tdA.appendChild(bouton(T("sw.b.isoler", "Isoler…"), "", nom, "isoler")); }
+        tdA.appendChild(bouton(T("sw.b.couper", "Couper…"), "danger", nom, "couper"));
       }
-      else { var q = h("span", "faible pt", "état de coupure illisible"); tdA.appendChild(q); }
-    } else if (nom === "eth2") { tdA.appendChild(h("span", "faible pt", "jamais relancé à distance")); }
-    else if (nom === "eth1") { tdA.appendChild(h("span", "faible pt", "jamais ponté")); }
+      else { var q = h("span", "faible pt", T("sw.coupure_illisible", "état de coupure illisible")); tdA.appendChild(q); }
+    } else if (nom === "eth2") { tdA.appendChild(h("span", "faible pt", T("sw.jamais_relance", "jamais relancé à distance"))); }
+    else if (nom === "eth1") { tdA.appendChild(h("span", "faible pt", T("sw.jamais_ponte", "jamais ponté"))); }
     else { tdA.appendChild(h("span", "faible", "—")); }
     tr.appendChild(tdA);
     return tr;
@@ -342,30 +345,30 @@
 
   function rendre(R) {
     var M = parNom(R), z = vider($("portsPannes")), tb = vider($("ports"));
-    if (!R.ports.ok) { bandeauPanne(z, R.ports, "Ports"); }
+    if (!R.ports.ok) { bandeauPanne(z, R.ports, T("src.ports", "Ports")); }
     else {
       var pn = Array.isArray(R.ports.d.pannes) ? R.ports.d.pannes : [];
-      if (pn.length) { var b = h("div", "alerte"); b.textContent = "Lecture partielle, source en panne : " + pn.join(", ") + ". Les champs concernés s'affichent « — »."; z.appendChild(b); }
-      if (R.ports.d.ports == null) { var b2 = h("div", "alerte"); b2.textContent = "Liste des ports illisible : source en panne."; z.appendChild(b2); }
+      if (pn.length) { var b = h("div", "alerte"); b.textContent = T("c.partielle", "Lecture partielle, source en panne : {p}. Les champs concernés s'affichent « — ».", { p: pn.join(", ") }); z.appendChild(b); }
+      if (R.ports.d.ports == null) { var b2 = h("div", "alerte"); b2.textContent = T("sw.liste_illisible", "Liste des ports illisible : source en panne."); z.appendChild(b2); }
     }
-    if (!R.routeur.ok) { bandeauPanne(z, R.routeur, "Mode routeur et ports coupés"); }
+    if (!R.routeur.ok) { bandeauPanne(z, R.routeur, T("sw.routeur_coupes", "Mode routeur et ports coupés")); }
     else if (R.routeur.d.etat && R.routeur.d.etat !== "actif") {
-      var i = h("div", "alerte session"); i.textContent = "Mode routeur « " + R.routeur.d.etat + " » : couper un port exige le mode routeur actif. Rétablir un port coupé reste possible en tout mode (le port remonte alors hors du pont)."; z.appendChild(i);
+      var i = h("div", "alerte session"); i.textContent = T("sw.routeur_non_actif", "Mode routeur « {e} » : couper un port exige le mode routeur actif. Rétablir un port coupé reste possible en tout mode (le port remonte alors hors du pont).", { e: R.routeur.d.etat }); z.appendChild(i);
     }
     facade(R, M);
     var lisible = R.ports.ok && Array.isArray(R.ports.d.ports);
     var tousNoms = TABLE.slice();
     if (lisible) { R.ports.d.ports.forEach(function (p) { if (p && p.nom && tousNoms.indexOf(p.nom) < 0) { tousNoms.push(p.nom); } }); }
-    if (!lisible) { ligneVide(tb, 6, "Ports illisibles : " + raison(R.ports) + ".", R.ports.session ? "cyan" : "rouge"); }
+    if (!lisible) { ligneVide(tb, 6, T("sw.ports_illisibles", "Ports illisibles : {r}.", { r: raison(R.ports) }), R.ports.session ? "cyan" : "rouge"); }
     else { tousNoms.forEach(function (nom) { tb.appendChild(lignePort(R, M[nom], nom)); }); }
 
     var lans = ["lan0", "lan1", "lan2", "lan3"].map(function (n) { return M[n]; }).filter(Boolean);
     var lien = Object.keys(M).filter(function (k) { return M[k].porteuse === true; }).length, nl = Object.keys(M).length;
-    $("tLien").textContent = lisible ? String(lien) : "—"; $("tLienS").textContent = lisible ? "sur les " + nl + " ports" : "ports illisibles";
+    $("tLien").textContent = lisible ? String(lien) : "—"; $("tLienS").textContent = lisible ? T("sw.t.lien.s", "sur les {n} ports", { n: nl }) : T("sw.ports_illisibles_min", "ports illisibles");
     var napp = 0, inconnu = false; lans.forEach(function (p) { var n = appareilsDe(p); if (n == null) { inconnu = true; } else { napp += n; } });
-    $("tApp").textContent = lisible && lans.length && !inconnu ? String(napp) : "—"; $("tAppS").textContent = inconnu ? "table du pont illisible" : "derrière lan0 à lan3";
+    $("tApp").textContent = lisible && lans.length && !inconnu ? String(napp) : "—"; $("tAppS").textContent = inconnu ? T("sw.pont_illisible", "table du pont illisible") : T("sw.t.app.s", "derrière lan0 à lan3");
     var nc = 0, cInc = false; lans.forEach(function (p) { var c = coupeDe(R, p); if (c === true) { nc++; } else if (c == null) { cInc = true; } });
-    $("tCoupe").textContent = lisible && lans.length && !cInc ? String(nc) : "—"; $("tCoupeS").textContent = cInc ? "état de coupure illisible" : "arrêtés par l'administrateur";
+    $("tCoupe").textContent = lisible && lans.length && !cInc ? String(nc) : "—"; $("tCoupeS").textContent = cInc ? T("sw.coupure_illisible", "état de coupure illisible") : T("sw.t.coupe.s", "arrêtés par l'administrateur");
     var hubs = 0, hInc = false; lans.forEach(function (p) { if (p.plusieurs_appareils === true) { hubs++; } else if (p.plusieurs_appareils == null) { hInc = true; } });
     $("tHub").textContent = lisible && lans.length && !(hInc && !hubs) ? String(hubs) : "—";
     if (ouverte && !verbeAdmis(M[ouverte.port], ouverte.verbe, R)) { fermer(); }
@@ -395,29 +398,32 @@
   }
   function texteRetablir(port) {
     var au = retabliAuPont(port);
-    if (au === true) { return "Rétablir " + port + " relance le port et le remet dans le pont br-lan (mode routeur actif, port configuré)."; }
-    if (au === false && dernier.routeur.d.etat !== "actif") { return "Rétablir " + port + " remonte le port hors du pont : le mode routeur est « " + dernier.routeur.d.etat + " » (rétablir est permis en tout mode)."; }
-    if (au === false) { return "Rétablir " + port + " remonte le port hors du pont : " + port + " n'est pas un port configuré du mode routeur."; }
-    return "Rétablir " + port + " relance le port : dans le pont br-lan si le mode routeur est actif et le port configuré, sinon hors du pont (état du mode routeur illisible ici).";
+    if (au === true) { return T("sw.r.pont", "Rétablir {p} relance le port et le remet dans le pont br-lan (mode routeur actif, port configuré).", { p: port }); }
+    if (au === false && dernier.routeur.d.etat !== "actif") { return T("sw.r.hors_mode", "Rétablir {p} remonte le port hors du pont : le mode routeur est « {e} » (rétablir est permis en tout mode).", { p: port, e: dernier.routeur.d.etat }); }
+    if (au === false) { return T("sw.r.hors_conf", "Rétablir {p} remonte le port hors du pont : {p} n'est pas un port configuré du mode routeur.", { p: port }); }
+    return T("sw.r.illisible", "Rétablir {p} relance le port : dans le pont br-lan si le mode routeur est actif et le port configuré, sinon hors du pont (état du mode routeur illisible ici).", { p: port });
   }
   function texteIsoler(port) {
-    return "Isoler " + port + " : il sort du pont et reçoit son propre réseau " + reseauDe({}, port) + " (DHCP et DNS de la box). Les appareils branchés n'auront accès qu'à Internet : ni au LAN, ni à la Freebox, ni à l'administration. Ceux déjà branchés changent d'adresse au renouvellement de leur bail (débrancher puis rebrancher pour l'immédiat).";
+    return T("sw.texte.isoler", "Isoler {p} : il sort du pont et reçoit son propre réseau {r} (DHCP et DNS de la box). Les appareils branchés n'auront accès qu'à Internet : ni au LAN, ni à la Freebox, ni à l'administration. Ceux déjà branchés changent d'adresse au renouvellement de leur bail (débrancher puis rebrancher pour l'immédiat).", { p: port, r: reseauDe({}, port) });
   }
   function texteRattacher(port) {
-    return "Rendre " + port + " au LAN : il rejoint le pont br-lan si le mode routeur est actif. Les appareils branchés reprennent une adresse du LAN au renouvellement de leur bail.";
+    return T("sw.texte.rattacher", "Rendre {p} au LAN : il rejoint le pont br-lan si le mode routeur est actif. Les appareils branchés reprennent une adresse du LAN au renouvellement de leur bail.", { p: port });
   }
-  var VERBES = { couper: { bouton: "Couper", fait: "coupé", demo: "coupé" }, retablir: { bouton: "Rétablir", fait: "rétabli", demo: "rétabli" },
-                 isoler: { bouton: "Isoler", fait: "isolé", demo: "isolé" }, rattacher: { bouton: "Rendre", fait: "rendu au LAN", demo: "rendu au LAN" } };
+  var VERBES = function () { return { couper: { bouton: T("sw.v.couper", "Couper {p}"), fait: T("sw.v.couper.fait", "{p} coupé."), demo: T("sw.v.couper.demo", "Démonstration : action inerte, rien n'a été coupé sur {p}.") },
+                 retablir: { bouton: T("sw.v.retablir", "Rétablir {p}"), fait: T("sw.v.retablir.fait", "{p} rétabli."), demo: T("sw.v.retablir.demo", "Démonstration : action inerte, rien n'a été rétabli sur {p}.") },
+                 isoler: { bouton: T("sw.v.isoler", "Isoler {p}"), fait: T("sw.v.isoler.fait", "{p} isolé."), demo: T("sw.v.isoler.demo", "Démonstration : action inerte, rien n'a été isolé sur {p}.") },
+                 rattacher: { bouton: T("sw.v.rattacher", "Rendre {p} au LAN"), fait: T("sw.v.rattacher.fait", "{p} rendu au LAN."), demo: T("sw.v.rattacher.demo", "Démonstration : action inerte, rien n'a été rendu au LAN sur {p}.") } }; };
+  function fv(s, port) { return s.replace(/\{p\}/g, port); }
   function resultat(txt, cls) { var r = $("resultat"); r.hidden = !txt; r.className = "resultat" + (cls ? " " + cls : ""); r.textContent = txt || ""; }
   function ouvrir(port, verbe, declencheur) {
     if (!LAN_RE.test(port)) { return; }
     ouverte = { port: port, verbe: verbe, declencheur: declencheur }; resultat("");
     var c = $("confirm"); c.hidden = false; c.className = "confirm" + (verbe === "couper" ? " grave" : "");
     $("confirmTexte").textContent = verbe === "isoler" ? texteIsoler(port) : verbe === "rattacher" ? texteRattacher(port) : verbe === "couper"
-      ? "Couper " + port + " arrête le port : les appareils qui y sont branchés perdent le réseau jusqu'au rétablissement. Le port derrière lequel votre poste est vu est refusé ; un accès par un tunnel ou par un routeur sans NAT branché sur un port du LAN n'est pas reconnu : vérifiez que le vôtre ne passe pas par " + port + "."
+      ? T("sw.texte.couper", "Couper {p} arrête le port : les appareils qui y sont branchés perdent le réseau jusqu'au rétablissement. Le port derrière lequel votre poste est vu est refusé ; un accès par un tunnel ou par un routeur sans NAT branché sur un port du LAN n'est pas reconnu : vérifiez que le vôtre ne passe pas par {p}.", { p: port })
       : texteRetablir(port);
-    $("confirmEtiq").textContent = "Saisir « " + port + " » pour confirmer";
-    var s = $("confirmSaisie"); s.value = ""; $("confirmOk").disabled = true; $("confirmOk").textContent = VERBES[verbe].bouton + " " + port + (verbe === "rattacher" ? " au LAN" : "");
+    $("confirmEtiq").textContent = T("sw.saisir", "Saisir « {p} » pour confirmer", { p: port });
+    var s = $("confirmSaisie"); s.value = ""; $("confirmOk").disabled = true; $("confirmOk").textContent = fv(VERBES()[verbe].bouton, port);
     s.focus();
   }
   function fermer() { var d = ouverte && ouverte.declencheur; ouverte = null; $("confirm").hidden = true; $("confirmSaisie").value = ""; if (d && document.body.contains(d)) { d.focus(); } hauteur(); }
@@ -427,7 +433,7 @@
   $("confirmOk").addEventListener("click", function () {
     if (!ouverte || $("confirmSaisie").value.trim() !== ouverte.port) { return; }
     var port = ouverte.port, verbe = ouverte.verbe;
-    if (DEMO) { fermer(); resultat("Démonstration : action inerte, rien n'a été " + VERBES[verbe].demo + " sur " + port + ".", "demo"); return; }
+    if (DEMO) { fermer(); resultat(fv(VERBES()[verbe].demo, port), "demo"); return; }
     occupe = true; $("confirmOk").disabled = true;
     var hd = { Accept: "application/json", "Content-Type": "application/json" }, t = jeton();
     if (t) { hd.Authorization = "Bearer " + t; }
@@ -436,13 +442,13 @@
       .then(function (r) {
         return r.json().then(function (j) { return j; }, function () { return null; }).then(function (j) {
           occupe = false; generation++;
-          if (r.ok) { fermer(); resultat(port + " " + VERBES[verbe].fait + ". Relevé actualisé.", ""); return rafraichir(); }
-          var det = j && j.detail ? (typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail)) : "réponse illisible";
-          if (r.status === 401 || r.status === 403) { det = "session d'administrateur requise (" + r.status + ")"; }
-          resultat("Refusé (HTTP " + r.status + ") : " + det, "ko"); $("confirmOk").disabled = false; hauteur();
+          if (r.ok) { fermer(); resultat(fv(VERBES()[verbe].fait, port) + T("sw.actualise", " Relevé actualisé."), ""); return rafraichir(); }
+          var det = j && j.detail ? (typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail)) : T("c.reponse_illisible", "réponse illisible");
+          if (r.status === 401 || r.status === 403) { det = T("c.session_admin", "session d'administrateur requise ({n})", { n: r.status }); }
+          resultat(T("c.refuse", "Refusé (HTTP {n}) : {d}", { n: r.status, d: det }), "ko"); $("confirmOk").disabled = false; hauteur();
         });
       })
-      .catch(function () { occupe = false; generation++; resultat("Contrôleur injoignable : rien ne prouve que l'action ait eu lieu, relire l'état avant de recommencer.", "ko"); $("confirmOk").disabled = false; hauteur(); });
+      .catch(function () { occupe = false; generation++; resultat(T("c.ctl_injoignable", "Contrôleur injoignable : rien ne prouve que l'action ait eu lieu, relire l'état avant de recommencer."), "ko"); $("confirmOk").disabled = false; hauteur(); });
   });
 
   function donneesDemo() {
@@ -486,14 +492,14 @@
       // Une erreur de rendu reste visible (console, pageerror) sans bloquer les lectures suivantes.
       try {
         sources(R, SOURCES); rendre(R);
-        $("heure").textContent = "Relevé " + new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        $("heure").textContent = T("c.releve", "Relevé {h}", { h: new Date().toLocaleString(LOCALE(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) });
         hauteur();
       } catch (err) { setTimeout(function () { throw err; }); }
     });
     return lecture;
   }
-  $("rafraichir").addEventListener("click", function () { if (!ouverte) { rafraichir(); } else { resultat("Terminer ou annuler la confirmation avant de rafraîchir.", "demo"); } });
-  rafraichir();
+  $("rafraichir").addEventListener("click", function () { if (!ouverte) { rafraichir(); } else { resultat(T("c.terminer_confirm", "Terminer ou annuler la confirmation avant de rafraîchir."), "demo"); } });
+  (window.sbxI18n ? window.sbxI18n.charger("netmodes") : Promise.resolve()).then(function () { rafraichir(); }, function () { rafraichir(); });
   setInterval(function () { if (!document.hidden && !ouverte && !occupe) { rafraichir(); } }, 30000);
 
   if (DEMO) { $("demo").hidden = false; }

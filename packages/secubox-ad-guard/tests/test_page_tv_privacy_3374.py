@@ -65,7 +65,7 @@ def test_ecritures_a_l_identique_et_confirmees():
     assert CODE.count("method:'POST'") == 1                           # une seule fonction d'écriture
     assert "ecrire('/classification',{domaine:d.domaine,categorie:" in CODE
     assert "{type:sel.value||null}" in CODE
-    assert CODE.count("'Confirmer'") == 3 and "Corriger le profil" in CODE
+    assert CODE.count('T("confirmer", "Confirmer")') == 3 and "Corriger le profil" in CODE
     assert not re.search(r"\b(confirm|alert|prompt)\(", CODE)
     assert "if(DEMO)return Promise.reject" in CODE                   # aucune écriture en démonstration
 

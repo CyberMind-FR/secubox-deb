@@ -22,7 +22,7 @@ DIRECT = SRC[SRC.index("// ══ Direct (#2706)"):SRC.index("// ══ Aurora")
 # ── statique ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def test_page_autonome_et_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/sidebar.js"]
+    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/i18n.js", "/shared/sidebar.js"]
     code = re.sub(r"//[^\n]*", "", re.sub(r"<!--.*?-->", "", SRC, flags=re.S)).replace("onerror=alert(1)", "")
     for natif in ("confirm(", "alert(", "prompt("):
         assert not re.search(r"(?<![A-Za-z.])" + re.escape(natif), code)

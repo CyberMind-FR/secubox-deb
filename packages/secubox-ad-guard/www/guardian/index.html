@@ -12,9 +12,10 @@
   `?demo=1` affiche des données de DÉMONSTRATION, annoncées comme telles par un bandeau — pour la maquette et les captures, jamais en service.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guardian — le gardien du réseau domestique</title>
+<title data-i18n="titre">Guardian — le gardien du réseau domestique</title>
 <style>
   :root{
     --fond:#060d1b; --fond2:#0a1630; --panneau:#0d1a33; --panneau2:#0f2040; --trait:rgba(86,150,255,.22); --trait2:rgba(86,150,255,.38);
@@ -113,38 +114,41 @@
   }
 </style>
 <div class="cadre"><div class="app" id="app">
-  <nav class="lateral" aria-label="Navigation">
+  <nav class="lateral" aria-label="Navigation" data-i18n-attr="aria-label:nav.aria">
     <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Cyber<b>Mind</b></span></div>
-    <a class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Vue d’ensemble</a>
-    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Appareils</a>
-    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>DNS / Anti-pub</a>
-    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.9.2 5 2.3 5 5.3"/></svg>Contrôle parental</a>
-    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Règles réseau</a>
-    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistiques</a>
-    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 10-12 0v5l-2 2h16z"/><path d="M10 21h4"/></svg>Alertes</a>
-    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Paramètres</a>
+    <a class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span data-i18n="nav.vue">Vue d’ensemble</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span data-i18n="nav.appareils">Appareils</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg><span data-i18n="nav.dns">DNS / Anti-pub</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.9.2 5 2.3 5 5.3"/></svg><span data-i18n="nav.parental">Contrôle parental</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span data-i18n="nav.regles">Règles réseau</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="nav.stats">Statistiques</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 10-12 0v5l-2 2h16z"/><path d="M10 21h4"/></svg><span data-i18n="nav.alertes">Alertes</span></a>
+    <a class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span data-i18n="nav.parametres">Paramètres</span></a>
   </nav>
   <main class="principal">
-    <div class="tete"><h1>Tableau de bord SecuBox</h1>
+    <div class="tete"><h1 data-i18n="entete">Tableau de bord SecuBox</h1>
       <span class="marque"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Cyber<b>Mind</b></span></span>
-      <span class="actif" id="etat">Actif</span></div>
-    <div class="bandeau" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+      <span class="actif" id="etat" data-i18n="etat.actif">Actif</span></div>
+    <div class="bandeau" id="demo" hidden data-i18n="demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
     <section class="tuiles" id="tuiles"></section>
     <section class="panneaux">
-      <div class="panneau"><h2>Requêtes DNS<span class="lg"><span style="color:var(--vert)"><i style="background:var(--vert)"></i>Autorisées</span><span style="color:var(--rouge)"><i style="background:var(--rouge)"></i>Bloquées</span></span></h2><div id="courbe"></div></div>
-      <div class="panneau"><h2>Types de domaines bloqués</h2><div class="donut-zone"><div class="donut" id="donut"></div><div class="legende" id="legende"></div></div></div>
-      <div class="panneau"><h2>Appareils principaux</h2><div id="appareils"></div></div>
-      <div class="panneau"><h2>Catégories populaires bloquées</h2><div id="categories"></div></div>
+      <div class="panneau"><h2><span data-i18n="panneau.dns">Requêtes DNS</span><span class="lg"><span style="color:var(--vert)"><i style="background:var(--vert)"></i><span data-i18n="leg.autorisees">Autorisées</span></span><span style="color:var(--rouge)"><i style="background:var(--rouge)"></i><span data-i18n="leg.bloquees">Bloquées</span></span></span></h2><div id="courbe"></div></div>
+      <div class="panneau"><h2 data-i18n="panneau.types">Types de domaines bloqués</h2><div class="donut-zone"><div class="donut" id="donut"></div><div class="legende" id="legende"></div></div></div>
+      <div class="panneau"><h2 data-i18n="panneau.appareils">Appareils principaux</h2><div id="appareils"></div></div>
+      <div class="panneau"><h2 data-i18n="panneau.categories">Catégories populaires bloquées</h2><div id="categories"></div></div>
     </section>
   </main>
 </div></div>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : (v ? String(fr).replace(/\{(\w+)\}/g, function(m, x){ return Object.prototype.hasOwnProperty.call(v, x) ? String(v[x]) : m; }) : fr));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  try { await window.sbxI18n?.charger("guardian"); } catch (e) {}
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
-  function fmt(n){return Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+  function fmt(n){return Math.round(num(n)).toLocaleString(LOCALE());}
   var q=new URLSearchParams(location.search);
   if(q.get('embed')) document.body.classList.add('emb');
   var COUL={rouge:'#ff4d5e',orange:'#ff9f1c',vert:'#2ecc71',bleu:'#3b82f6',cyan:'#29b6f6',violet:'#a78bfa',gris:'#9fb3d6'};
@@ -167,48 +171,48 @@
     cats:[{nom:'Publicité',pct:52,c:'rouge'},{nom:'Réseaux sociaux',pct:18,c:'cyan'},{nom:'Traqueurs',pct:12,c:'bleu'},{nom:'Streaming (pubs)',pct:8,c:'bleu'},{nom:'Jeux',pct:5,c:'bleu'},{nom:'Autres',pct:5,c:'gris'}]};
   function tuile(ic,v,l,s){return '<div class="tuile">'+ic+'<div class="txt"><div class="v">'+v+'</div><div class="l">'+esc(l)+'</div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div></div>';}
   function courbe(serie){
-    var W=520,H=170,L=30,R=8,T=8,B=22,n=serie.length;
-    if(n<2) return '<div class="vide">Pas encore assez de mesures pour tracer la courbe.</div>';
+    var W=520,H=170,L=30,R=8,HT=8,B=22,n=serie.length;
+    if(n<2) return '<div class="vide">'+esc(T("vide.courbe", "Pas encore assez de mesures pour tracer la courbe."))+'</div>';
     var max=Math.max.apply(null,serie.map(function(p){return num(p.a)+0;}).concat([10])),pas0=[10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000,50000,100000].filter(function(u){return u*3>=max;})[0]||Math.ceil(max/3),haut=pas0*3;
-    var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return T+(H-T-B)*(1-num(v)/haut);};
+    var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return HT+(H-HT-B)*(1-num(v)/haut);};
     function chemin(cle){var d='';serie.forEach(function(p,i){var X=x(i),Y=y(p[cle]);if(!i){d='M'+X+','+Y;}else{var px=x(i-1),py=y(serie[i-1][cle]),cx=(px+X)/2;d+=' C'+cx+','+py+' '+cx+','+Y+' '+X+','+Y;}});return d;}
     var g='';for(var k=0;k<=3;k++){var v=haut*k/3,Y=y(v);g+='<line class="grille" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-6)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(v)+'</text>';}
     var pas=Math.max(1,Math.ceil(n/5)),xs='';serie.forEach(function(p,i){if(i%pas===0||i===n-1)xs+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(p.x)+'</text>';});
     var da=chemin('a'),db=chemin('b');
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Requêtes DNS autorisées et bloquées"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ecc71" stop-opacity=".30"/><stop offset="1" stop-color="#2ecc71" stop-opacity="0"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d5e" stop-opacity=".28"/><stop offset="1" stop-color="#ff4d5e" stop-opacity="0"/></linearGradient></defs>'
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("courbe.aria", "Requêtes DNS autorisées et bloquées"))+'"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ecc71" stop-opacity=".30"/><stop offset="1" stop-color="#2ecc71" stop-opacity="0"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d5e" stop-opacity=".28"/><stop offset="1" stop-color="#ff4d5e" stop-opacity="0"/></linearGradient></defs>'
       +g+xs+'<path d="'+da+' L'+x(n-1)+','+y(0)+' L'+x(0)+','+y(0)+'Z" fill="url(#ga)"/><path d="'+db+' L'+x(n-1)+','+y(0)+' L'+x(0)+','+y(0)+'Z" fill="url(#gb)"/>'
       +'<path d="'+da+'" fill="none" stroke="#2ecc71" stroke-width="1.8" stroke-linecap="round"/><path d="'+db+'" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linecap="round"/></svg>';
   }
   function rend(d){
     el('demo').hidden=!d.demo;
-    var e=el('etat');e.textContent=d.actif?'Actif':'Hors ligne';e.classList.toggle('hors',!d.actif);
-    el('tuiles').innerHTML=tuile(ICONES.appareil,d.appareils?fmt(d.appareils.connectes):'—','Appareils connectés',d.appareils&&d.appareils.total>d.appareils.connectes?('sur '+fmt(d.appareils.total)+' connus'):'')
-      +tuile(ICONES.dns,d.dns?fmt(d.dns.requetes):'—',(d.dns&&d.dns.libelle)||'Requêtes DNS',d.dns&&d.dns.sous?d.dns.sous:'')
-      +tuile(ICONES.bloque,d.dns?fmt(d.dns.bloquees):'—','Domaines bloqués',d.dns&&d.dns.taux!=null?(d.dns.taux+' % des requêtes'):'')
-      +tuile(ICONES.menace,d.menaces==null?'—':fmt(d.menaces.n),(d.menaces&&d.menaces.libelle)||'Menaces détectées',d.menaces==null?'mesure indisponible':'');
+    var e=el('etat');e.textContent=d.actif?T("etat.actif", "Actif"):T("etat.hors", "Hors ligne");e.classList.toggle('hors',!d.actif);
+    el('tuiles').innerHTML=tuile(ICONES.appareil,d.appareils?fmt(d.appareils.connectes):'—',T("tuile.appareils", "Appareils connectés"),d.appareils&&d.appareils.total>d.appareils.connectes?T("tuile.appareils.s", "sur {n} connus", {n: fmt(d.appareils.total)}):'')
+      +tuile(ICONES.dns,d.dns?fmt(d.dns.requetes):'—',(d.dns&&d.dns.libelle)||T("tuile.dns", "Requêtes DNS"),d.dns&&d.dns.sous?d.dns.sous:'')
+      +tuile(ICONES.bloque,d.dns?fmt(d.dns.bloquees):'—',T("tuile.bloques", "Domaines bloqués"),d.dns&&d.dns.taux!=null?T("tuile.bloques.s", "{n} % des requêtes", {n: d.dns.taux}):'')
+      +tuile(ICONES.menace,d.menaces==null?'—':fmt(d.menaces.n),(d.menaces&&d.menaces.libelle)||T("tuile.menaces", "Menaces détectées"),d.menaces==null?T("tuile.menaces.s", "mesure indisponible"):'');
     el('courbe').innerHTML=courbe(d.serie||[]);
     var types=d.types||[],acc=0,seg=types.map(function(t){var a=acc;acc+=num(t.pct);return COUL[t.c]+' '+a+'% '+acc+'%';});
     el('donut').style.background=types.length?'conic-gradient('+seg.join(',')+')':'rgba(159,179,214,.16)';
-    el('legende').innerHTML=types.length?types.map(function(t){return '<div><i style="background:'+COUL[t.c]+'"></i>'+esc(t.nom)+'<b>'+num(t.pct)+' %</b></div>';}).join(''):'<div class="vide">Aucun blocage mesuré.</div>';
+    el('legende').innerHTML=types.length?types.map(function(t){return '<div><i style="background:'+COUL[t.c]+'"></i>'+esc(t.nom)+'<b>'+num(t.pct)+' %</b></div>';}).join(''):'<div class="vide">'+esc(T("vide.blocage", "Aucun blocage mesuré."))+'</div>';
     var top=d.top;
-    el('appareils').innerHTML=top==null?'<div class="vide">Ouvre une session pour voir le détail des appareils.</div>':(top.length?top.map(function(a){
-      return '<div class="ligne"><div class="ic">'+(ICONES[a.type]||ICONES.objet)+'</div><div><div class="nom">'+esc(a.nom)+'</div><div class="req">'+fmt(a.req)+' requêtes</div></div>'
-        +'<div class="bl"><em>'+fmt(a.blq)+' bloquées</em><span>'+num(a.pct)+' %</span><div class="barre"><i style="width:'+Math.min(100,num(a.pct)*2.2)+'%;background:'+COUL[a.c]+'"></i></div></div></div>';}).join(''):'<div class="vide">Aucune requête mesurée.</div>');
+    el('appareils').innerHTML=top==null?'<div class="vide">'+esc(T("vide.session", "Ouvre une session pour voir le détail des appareils."))+'</div>':(top.length?top.map(function(a){
+      return '<div class="ligne"><div class="ic">'+(ICONES[a.type]||ICONES.objet)+'</div><div><div class="nom">'+esc(a.nom)+'</div><div class="req">'+esc(T("app.req", "{n} requêtes", {n: fmt(a.req)}))+'</div></div>'
+        +'<div class="bl"><em>'+esc(T("app.blq", "{n} bloquées", {n: fmt(a.blq)}))+'</em><span>'+num(a.pct)+' %</span><div class="barre"><i style="width:'+Math.min(100,num(a.pct)*2.2)+'%;background:'+COUL[a.c]+'"></i></div></div></div>';}).join(''):'<div class="vide">'+esc(T("vide.requete", "Aucune requête mesurée."))+'</div>');
     var cats=d.cats||[];
-    el('categories').innerHTML=cats.length?cats.map(function(c){return '<div class="cat"><span>'+esc(c.nom)+'</span><div class="barre"><i style="width:'+Math.min(100,num(c.pct)*1.8)+'%;background:'+COUL[c.c]+'"></i></div><span>'+num(c.pct)+' %</span></div>';}).join(''):'<div class="vide">Aucune catégorie mesurée.</div>';
+    el('categories').innerHTML=cats.length?cats.map(function(c){return '<div class="cat"><span>'+esc(c.nom)+'</span><div class="barre"><i style="width:'+Math.min(100,num(c.pct)*1.8)+'%;background:'+COUL[c.c]+'"></i></div><span>'+num(c.pct)+' %</span></div>';}).join(''):'<div class="vide">'+esc(T("vide.categorie", "Aucune catégorie mesurée."))+'</div>';
   }
   if(q.get('demo')){ rend(DEMO); return; }
-  el('tuiles').innerHTML=tuile(ICONES.appareil,'—','Appareils connectés','')+tuile(ICONES.dns,'—','Requêtes DNS','')+tuile(ICONES.bloque,'—','Domaines bloqués','')+tuile(ICONES.menace,'—','Menaces détectées','');
-  el('courbe').innerHTML='<div class="vide">Chargement…</div>';
+  el('tuiles').innerHTML=tuile(ICONES.appareil,'—',T("tuile.appareils", "Appareils connectés"),'')+tuile(ICONES.dns,'—',T("tuile.dns", "Requêtes DNS"),'')+tuile(ICONES.bloque,'—',T("tuile.bloques", "Domaines bloqués"),'')+tuile(ICONES.menace,'—',T("tuile.menaces", "Menaces détectées"),'');
+  el('courbe').innerHTML='<div class="vide">'+esc(T("chargement", "Chargement…"))+'</div>';
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function hors(msg){rend({actif:false,appareils:null,dns:null,menaces:null,serie:[],types:[],cats:[],top:null});el('courbe').innerHTML='<div class="vide">'+esc(msg)+'</div>';}
   function charge(){
     var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
     fetch('/api/v1/ad-guard/adblock-tv/gardien',{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){
-      if(r.status===401||r.status===403){hors('Ouvre une session SecuBox pour voir le tableau de bord.');return null;}
-      if(!r.ok){hors('Le tableau de bord ne répond pas (HTTP '+r.status+').');return null;}
+      if(r.status===401||r.status===403){hors(T("hors.session", "Ouvre une session SecuBox pour voir le tableau de bord."));return null;}
+      if(!r.ok){hors(T("hors.http", "Le tableau de bord ne répond pas (HTTP {n}).", {n: r.status}));return null;}
       return r.json();
-    }).then(function(d){if(d)rend(d);}).catch(function(){hors('Le tableau de bord est injoignable.');});
+    }).then(function(d){if(d)rend(d);}).catch(function(){hors(T("hors.injoignable", "Le tableau de bord est injoignable."));});
   }
   charge();setInterval(charge,60000);
 })();

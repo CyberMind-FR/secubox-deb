@@ -27,7 +27,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Mode routeur</title>
+<title data-i18n="rt.titre">SecuBox — Mode routeur</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -128,68 +129,68 @@
   <header class="tete">
     <div class="marque">
       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="13" width="18" height="7" rx="1.6" fill="rgba(41,182,246,.14)"/><path d="M7 16.5h.01M10.5 16.5h.01M14 16.5h.01"/><path d="M17.5 16.5h0"/><path d="M8 9.5a5.5 5.5 0 0 1 8 0M10.2 11.4a2.6 2.6 0 0 1 3.6 0"/></svg>
-      <div><b>Mode routeur</b><small id="sous">pont br-lan, DHCP, DNS et NAT du LAN · eth2 jamais touché</small></div>
+      <div><b data-i18n="idx.o.routeur">Mode routeur</b><small id="sous" data-i18n="rt.sous_titre">pont br-lan, DHCP, DNS et NAT du LAN · eth2 jamais touché</small></div>
     </div>
-    <span class="etat" id="pastille" aria-live="polite" title="État du mode routeur, lu sur /api/v1/netmodes/routeur/etat.">LECTURE…</span>
-    <div class="droite"><span id="heure">—</span><button type="button" class="btn" id="rafraichir">⟳ Rafraîchir</button></div>
+    <span class="etat" id="pastille" aria-live="polite" data-i18n-attr="title:rt.pastille.t" title="État du mode routeur, lu sur /api/v1/netmodes/routeur/etat." data-i18n="c.lecture">LECTURE…</span>
+    <div class="droite"><span id="heure">—</span><button type="button" class="btn" id="rafraichir" data-i18n="c.rafraichir">⟳ Rafraîchir</button></div>
   </header>
-  <div class="bandeau demo" id="demo" hidden>DÉMONSTRATION — enchaînement simulé dans la page, adresses de documentation, rien n'est envoyé à la box</div>
-  <div class="bandeau info" id="session" hidden><span id="sessionTexte">Aucune mesure : session requise.</span> <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="sources" id="sources" aria-label="État de chaque source"><b>Sources</b></div>
+  <div class="bandeau demo" id="demo" hidden data-i18n="rt.demo">DÉMONSTRATION — enchaînement simulé dans la page, adresses de documentation, rien n'est envoyé à la box</div>
+  <div class="bandeau info" id="session" hidden><span id="sessionTexte" data-i18n="c.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="c.se_connecter">Se connecter</a></div>
+  <div class="sources" id="sources" aria-label="État de chaque source" data-i18n-attr="aria-label:c.sources.aria"><b data-i18n="c.sources">Sources</b></div>
 
   <div class="tuiles">
-    <div class="tuile" title="État du mode routeur lu sur le contrôleur (routeur-etat) : inactif, à confirmer (retour automatique armé), actif ou configuration invalide."><span class="l">État</span><span class="v" id="tEtat">—</span><span class="s" id="tEtatS">—</span></div>
-    <div class="tuile" title="Temps restant avant le retour automatique, compté jusqu'à l'échéance réelle du minuteur secubox-netmodes-retour lue sur la box (jamais l'heure d'application plus 3 minutes)."><span class="l">Retour automatique</span><span class="v o" id="tRetour">—</span><span class="s" id="tRetourS">—</span></div>
-    <div class="tuile" title="Adresses IPv4 portées par le pont br-lan, et ports coupés (onglet Switch)."><span class="l">Pont br-lan</span><span class="v petit" id="tPont">—</span><span class="s" id="tPontS">—</span></div>
-    <div class="tuile" title="DHCP du LAN : unité secubox-lan-dhcp (dnsmasq, DHCP seul ; le DNS reste à Unbound)."><span class="l">DHCP du LAN</span><span class="v" id="tDhcp">—</span><span class="s" id="tDhcpS">secubox-lan-dhcp</span></div>
+    <div class="tuile" data-i18n-attr="title:rt.t.etat.t" title="État du mode routeur lu sur le contrôleur (routeur-etat) : inactif, à confirmer (retour automatique armé), actif ou configuration invalide."><span class="l" data-i18n="mail.col.etat">État</span><span class="v" id="tEtat">—</span><span class="s" id="tEtatS">—</span></div>
+    <div class="tuile" data-i18n-attr="title:rt.t.retour.t" title="Temps restant avant le retour automatique, compté jusqu'à l'échéance réelle du minuteur secubox-netmodes-retour lue sur la box (jamais l'heure d'application plus 3 minutes)."><span class="l" data-i18n="rt.t.retour">Retour automatique</span><span class="v o" id="tRetour">—</span><span class="s" id="tRetourS">—</span></div>
+    <div class="tuile" data-i18n-attr="title:rt.t.pont.t" title="Adresses IPv4 portées par le pont br-lan, et ports coupés (onglet Switch)."><span class="l" data-i18n="rt.t.pont">Pont br-lan</span><span class="v petit" id="tPont">—</span><span class="s" id="tPontS">—</span></div>
+    <div class="tuile" data-i18n-attr="title:rt.t.dhcp.t" title="DHCP du LAN : unité secubox-lan-dhcp (dnsmasq, DHCP seul ; le DNS reste à Unbound)."><span class="l" data-i18n="rt.t.dhcp">DHCP du LAN</span><span class="v" id="tDhcp">—</span><span class="s" id="tDhcpS">secubox-lan-dhcp</span></div>
   </div>
 
   <div class="grille deux">
     <div class="col">
       <div class="pan" id="panBascule">
-        <h3>Bascule <i id="phaseNote">application gardée, retour automatique sous 3 minutes</i></h3>
+        <h3><span data-i18n="rt.p.bascule">Bascule</span> <i id="phaseNote" data-i18n="rt.p.bascule.i">application gardée, retour automatique sous 3 minutes</i></h3>
         <div class="alerte att" id="ancien" role="status" hidden></div>
-        <div class="phase-titre" id="phaseTitre">Lecture…</div>
+        <div class="phase-titre" id="phaseTitre" data-i18n="rt.lecture">Lecture…</div>
         <div class="compte" id="phaseCompte" aria-live="off" hidden>—</div>
         <p class="phase-texte" id="phaseTexte"></p>
         <div class="actions">
-          <button type="button" class="btn ok" id="btnConfirmer" hidden title="Garde la nouvelle configuration et annule le retour automatique (POST /routeur/confirmer).">✓ Confirmer le mode routeur</button>
-          <button type="button" class="btn danger" id="btnRetour" hidden title="Restaure la dernière sauvegarde de la configuration du LAN (POST /routeur/retour).">↺ Revenir en arrière…</button>
+          <button type="button" class="btn ok" id="btnConfirmer" hidden data-i18n-attr="title:rt.b.confirmer.t" title="Garde la nouvelle configuration et annule le retour automatique (POST /routeur/confirmer)." data-i18n="rt.b.confirmer">✓ Confirmer le mode routeur</button>
+          <button type="button" class="btn danger" id="btnRetour" hidden data-i18n-attr="title:rt.b.retour.t" title="Restaure la dernière sauvegarde de la configuration du LAN (POST /routeur/retour)." data-i18n="rt.b.retour">↺ Revenir en arrière…</button>
         </div>
         <div class="confirm grave" id="confirmRetour" role="alertdialog" aria-labelledby="confirmRetourTexte" hidden>
           <p id="confirmRetourTexte"></p>
-          <div class="ligne"><button type="button" class="btn danger" id="confirmRetourOk">Revenir en arrière</button><button type="button" class="btn" id="confirmRetourNon">Annuler</button></div>
+          <div class="ligne"><button type="button" class="btn danger" id="confirmRetourOk" data-i18n="rt.revenir">Revenir en arrière</button><button type="button" class="btn" id="confirmRetourNon" data-i18n="c.annuler">Annuler</button></div>
         </div>
         <div class="resultat" id="resultatBascule" role="status" hidden></div>
       </div>
 
       <div class="pan" id="panConfig">
-        <h3>Configuration du LAN <i>/etc/secubox/netmodes/routeur.toml</i></h3>
+        <h3><span data-i18n="rt.p.config">Configuration du LAN</span> <i>/etc/secubox/netmodes/routeur.toml</i></h3>
         <div class="alerte att" id="configAbsente" hidden></div>
         <form id="formulaire" novalidate autocomplete="off">
           <div class="champs">
-            <div class="champ"><label for="fAdresse">Adresse du pont (CIDR)</label><input id="fAdresse" name="adresse" type="text" inputmode="decimal" spellcheck="false" autocapitalize="off" placeholder="a.b.c.1/24"><span class="aide">adresse de la box sur le LAN et préfixe du réseau</span></div>
-            <div class="champ"><label for="fBail">Durée du bail</label><input id="fBail" name="bail" type="text" spellcheck="false" autocapitalize="off" placeholder="12h"><span class="aide">1 à 9999, en m ou h ; vide : 12h</span></div>
-            <div class="champ"><label for="fDebut">Début de la plage DHCP</label><input id="fDebut" name="dhcp_debut" type="text" inputmode="decimal" spellcheck="false" autocapitalize="off" placeholder="a.b.c.100"></div>
-            <div class="champ"><label for="fFin">Fin de la plage DHCP</label><input id="fFin" name="dhcp_fin" type="text" inputmode="decimal" spellcheck="false" autocapitalize="off" placeholder="a.b.c.199"></div>
+            <div class="champ"><label for="fAdresse" data-i18n="rt.f.adresse">Adresse du pont (CIDR)</label><input id="fAdresse" name="adresse" type="text" inputmode="decimal" spellcheck="false" autocapitalize="off" placeholder="a.b.c.1/24"><span class="aide" data-i18n="rt.f.adresse.aide">adresse de la box sur le LAN et préfixe du réseau</span></div>
+            <div class="champ"><label for="fBail" data-i18n="rt.f.bail">Durée du bail</label><input id="fBail" name="bail" type="text" spellcheck="false" autocapitalize="off" placeholder="12h"><span class="aide" data-i18n="rt.f.bail.aide">1 à 9999, en m ou h ; vide : 12h</span></div>
+            <div class="champ"><label for="fDebut" data-i18n="rt.f.debut">Début de la plage DHCP</label><input id="fDebut" name="dhcp_debut" type="text" inputmode="decimal" spellcheck="false" autocapitalize="off" placeholder="a.b.c.100"></div>
+            <div class="champ"><label for="fFin" data-i18n="rt.f.fin">Fin de la plage DHCP</label><input id="fFin" name="dhcp_fin" type="text" inputmode="decimal" spellcheck="false" autocapitalize="off" placeholder="a.b.c.199"></div>
           </div>
-          <fieldset class="ports"><legend>Ports du pont</legend>
-            <label class="case"><input type="checkbox" id="p-lan0" checked>lan0 <span class="coupe-mark" id="c-lan0" hidden>coupé</span></label>
-            <label class="case"><input type="checkbox" id="p-lan1" checked>lan1 <span class="coupe-mark" id="c-lan1" hidden>coupé</span></label>
-            <label class="case"><input type="checkbox" id="p-lan2" checked>lan2 <span class="coupe-mark" id="c-lan2" hidden>coupé</span></label>
-            <label class="case"><input type="checkbox" id="p-lan3" checked>lan3 <span class="coupe-mark" id="c-lan3" hidden>coupé</span></label>
+          <fieldset class="ports"><legend data-i18n="rt.f.ports">Ports du pont</legend>
+            <label class="case"><input type="checkbox" id="p-lan0" checked>lan0 <span class="coupe-mark" id="c-lan0" hidden data-i18n="sw.coupe">coupé</span></label>
+            <label class="case"><input type="checkbox" id="p-lan1" checked>lan1 <span class="coupe-mark" id="c-lan1" hidden data-i18n="sw.coupe">coupé</span></label>
+            <label class="case"><input type="checkbox" id="p-lan2" checked>lan2 <span class="coupe-mark" id="c-lan2" hidden data-i18n="sw.coupe">coupé</span></label>
+            <label class="case"><input type="checkbox" id="p-lan3" checked>lan3 <span class="coupe-mark" id="c-lan3" hidden data-i18n="sw.coupe">coupé</span></label>
           </fieldset>
-          <div class="wan">WAN : <span class="mono" id="fWan">eth2</span> — lu seulement : jamais reconfiguré, jamais relancé, jamais envoyé par cette page.</div>
+          <div class="wan">WAN : <span class="mono" id="fWan">eth2</span> <span data-i18n="rt.f.wan">— lu seulement : jamais reconfiguré, jamais relancé, jamais envoyé par cette page.</span></div>
           <div class="actions">
-            <button type="button" class="btn" id="btnApercu" title="Fichiers que la box écrirait pour ces valeurs ; rien n'est écrit (POST /routeur/apercu).">👁 Aperçu</button>
-            <button type="button" class="btn danger" id="btnAppliquer" title="Aperçu, puis confirmation dans la page, puis bascule en tâche de fond (POST /routeur/appliquer).">▶ Appliquer…</button>
-            <button type="button" class="btn" id="btnReprendre" title="Remettre dans le formulaire la configuration en place sur la box.">↺ Valeurs en place</button>
+            <button type="button" class="btn" id="btnApercu" data-i18n-attr="title:rt.b.apercu.t" title="Fichiers que la box écrirait pour ces valeurs ; rien n'est écrit (POST /routeur/apercu)." data-i18n="rt.b.apercu">👁 Aperçu</button>
+            <button type="button" class="btn danger" id="btnAppliquer" data-i18n-attr="title:rt.b.appliquer.t" title="Aperçu, puis confirmation dans la page, puis bascule en tâche de fond (POST /routeur/appliquer)." data-i18n="rt.b.appliquer">▶ Appliquer…</button>
+            <button type="button" class="btn" id="btnReprendre" data-i18n-attr="title:rt.b.reprendre.t" title="Remettre dans le formulaire la configuration en place sur la box." data-i18n="rt.b.reprendre">↺ Valeurs en place</button>
           </div>
         </form>
         <div class="confirm grave" id="confirmApp" role="alertdialog" aria-labelledby="confirmAppTexte" hidden>
           <p id="confirmAppTexte"></p>
           <div id="confirmAppAlerte"></div>
-          <div class="ligne"><button type="button" class="btn danger" id="confirmAppOk">Appliquer</button><button type="button" class="btn" id="confirmAppNon">Annuler</button></div>
+          <div class="ligne"><button type="button" class="btn danger" id="confirmAppOk" data-i18n="rt.appliquer">Appliquer</button><button type="button" class="btn" id="confirmAppNon" data-i18n="c.annuler">Annuler</button></div>
         </div>
         <div class="resultat" id="resultatConfig" role="status" hidden></div>
         <div id="apercu"></div>
@@ -198,17 +199,17 @@
 
     <div class="col">
       <div class="pan">
-        <h3>Dernier résultat <i>bascule lancée par l'API</i></h3>
-        <div id="derniere"><div class="vide">lecture…</div></div>
+        <h3><span data-i18n="rt.p.derniere">Dernier résultat</span> <i data-i18n="rt.p.derniere.i">bascule lancée par l'API</i></h3>
+        <div id="derniere"><div class="vide" data-i18n="c.lecture_min">lecture…</div></div>
       </div>
       <div class="pan">
-        <h3>À savoir</h3>
+        <h3 data-i18n="rt.p.savoir">À savoir</h3>
         <ul class="notes">
-          <li><b>eth2 n'est jamais touché</b> : le WAN n'est ni reconfiguré, ni relancé, ni envoyé à l'API. Seuls br-lan, les ports lan0 à lan3, le DHCP du LAN, Unbound, le pare-feu du LAN et le fragment géo de nginx changent.</li>
-          <li>Par l'API, une bascule lente (Unbound) continue même si le navigateur perd la connexion : la garde de 3 minutes protège. Sans confirmation avant l'échéance, la box revient d'elle-même à la configuration précédente.</li>
-          <li>Appliquer un autre sous-réseau depuis l'ancien LAN coupe votre connexion : reconnectez-vous par la nouvelle adresse du pont et confirmez avant l'échéance (une autre session peut confirmer).</li>
-          <li>Webfilter : son profil « défaut » ne s'applique au LAN qu'une fois son sous-réseau ajouté à <code>[reseau].lan</code> de <code>/etc/secubox/webfilter.toml</code> ; ce module ne l'écrit pas.</li>
-          <li>Un port coupé dans l'onglet Switch reste coupé après une application ou un retour en arrière.</li>
+          <li><b data-i18n="rt.n1.b">eth2 n'est jamais touché</b> <span data-i18n="rt.n1">: le WAN n'est ni reconfiguré, ni relancé, ni envoyé à l'API. Seuls br-lan, les ports lan0 à lan3, le DHCP du LAN, Unbound, le pare-feu du LAN et le fragment géo de nginx changent.</span></li>
+          <li data-i18n="rt.n2">Par l'API, une bascule lente (Unbound) continue même si le navigateur perd la connexion : la garde de 3 minutes protège. Sans confirmation avant l'échéance, la box revient d'elle-même à la configuration précédente.</li>
+          <li data-i18n="rt.n3">Appliquer un autre sous-réseau depuis l'ancien LAN coupe votre connexion : reconnectez-vous par la nouvelle adresse du pont et confirmez avant l'échéance (une autre session peut confirmer).</li>
+          <li><span data-i18n="rt.n4a">Webfilter : son profil « défaut » ne s'applique au LAN qu'une fois son sous-réseau ajouté à</span> <code>[reseau].lan</code> <span data-i18n="rt.n4b">de</span> <code>/etc/secubox/webfilter.toml</code> <span data-i18n="rt.n4c">; ce module ne l'écrit pas.</span></li>
+          <li data-i18n="rt.n5">Un port coupé dans l'onglet Switch reste coupé après une application ou un retour en arrière.</li>
         </ul>
       </div>
     </div>
@@ -228,6 +229,10 @@
     var sb = document.createElement("script"); sb.src = "/shared/sidebar.js"; document.body.appendChild(sb);
   }
   var $ = function (id) { return document.getElementById(id); };
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var LOCALE = function () { return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
+  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
+  var LOCALE = function () { return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR"; };
   function h(tag, cls, txt) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (txt != null) { e.textContent = txt; } return e; }
   function vider(el) { while (el.firstChild) { el.removeChild(el.firstChild); } return el; }
 
@@ -246,8 +251,8 @@
     unbound: "/etc/unbound/unbound.conf.d/95-secubox-lan-routeur.conf", nft: "/etc/nftables.d/zz-secubox-netmodes-lan.nft",
     geo: "/etc/nginx/secubox-lan-geo.d/netmodes-lan.conf"
   };
-  var VERBES = { "routeur-appliquer": "Application", "routeur-retour": "Retour en arrière" };
-  var ETATS = { inactif: "inactif", en_attente: "à confirmer", actif: "actif", config_invalide: "invalide" };
+  var VERBES = function () { return { "routeur-appliquer": T("rt.v.appliquer", "Application"), "routeur-retour": T("rt.v.retour", "Retour en arrière") }; };
+  var ETATS = function () { return { inactif: T("rt.e.inactif", "inactif"), en_attente: T("rt.e.en_attente", "à confirmer"), actif: T("rt.e.actif", "actif"), config_invalide: T("rt.e.config_invalide", "invalide") }; };
   var RAPIDE = 3000, LENT = 30000, BORNE_RAPIDE = 300000, GRACE_ECHEANCE = 15000;
 
   // ── État de la page ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -276,11 +281,11 @@
         if (r.status === 401 || r.status === 403) { return { ok: false, session: true }; }
         return r.json().then(function (j) { return j; }, function () { return null; }).then(function (j) {
           if (!r.ok) { return { ok: false, panne: "HTTP " + r.status + (j && typeof j.detail === "string" ? " : " + j.detail : "") }; }
-          if (!j || typeof j !== "object") { return { ok: false, panne: "réponse illisible" }; }
+          if (!j || typeof j !== "object") { return { ok: false, panne: T("c.reponse_illisible", "réponse illisible") }; }
           return { ok: true, d: j };
         });
       })
-      .catch(function () { return { ok: false, panne: "injoignable" }; });
+      .catch(function () { return { ok: false, panne: T("c.injoignable", "injoignable") }; });
   }
   // Le compte à rebours se fait sur l'heure de la box : l'en-tête Date de sa réponse corrige un poste mal réglé.
   function regler(r, t0) {
@@ -305,23 +310,23 @@
     return ecrire(quoi, corps).then(function (r) { generation++; return r; });
   }
   function erreurTexte(r) {
-    if (r.reseau) { return "Box injoignable : rien ne prouve que la demande soit arrivée."; }
-    if (r.statut === 401 || r.statut === 403) { return "Session d'administrateur requise (HTTP " + r.statut + ") : se connecter."; }
-    var det = r.j && r.j.detail != null ? (typeof r.j.detail === "string" ? r.j.detail : JSON.stringify(r.j.detail)) : "réponse illisible";
-    return (r.statut >= 500 ? "Échec" : "Refusé") + " (HTTP " + r.statut + ") : " + det;
+    if (r.reseau) { return T("rt.box_injoignable", "Box injoignable : rien ne prouve que la demande soit arrivée."); }
+    if (r.statut === 401 || r.statut === 403) { return T("rt.session_admin", "Session d'administrateur requise (HTTP {n}) : se connecter.", { n: r.statut }); }
+    var det = r.j && r.j.detail != null ? (typeof r.j.detail === "string" ? r.j.detail : JSON.stringify(r.j.detail)) : T("c.reponse_illisible", "réponse illisible");
+    return r.statut >= 500 ? T("rt.echec_http", "Échec (HTTP {n}) : {d}", { n: r.statut, d: det }) : T("c.refuse", "Refusé (HTTP {n}) : {d}", { n: r.statut, d: det });
   }
 
   // ── Formats ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   function delai(ms) {
     var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), hh = Math.floor(m / 60);
-    if (hh >= 48) { return Math.round(hh / 24) + " j"; }
-    if (hh) { return hh + " h " + String(m % 60).padStart(2, "0") + " min"; }
-    return m ? m + " min " + String(s % 60).padStart(2, "0") + " s" : s + " s";
+    if (hh >= 48) { return T("c.d.j", "{n} j", { n: Math.round(hh / 24) }); }
+    if (hh) { return T("c.d.hmin", "{h} h {m} min", { h: hh, m: String(m % 60).padStart(2, "0") }); }
+    return m ? T("c.d.mins", "{m} min {s} s", { m: m, s: String(s % 60).padStart(2, "0") }) : T("c.d.s", "{s} s", { s: s });
   }
-  function heure(iso) { var t = typeof iso === "string" ? Date.parse(iso) : NaN; return isFinite(t) ? new Date(t).toLocaleTimeString("fr-FR") : "—"; }
+  function heure(iso) { var t = typeof iso === "string" ? Date.parse(iso) : NaN; return isFinite(t) ? new Date(t).toLocaleTimeString(LOCALE()) : "—"; }
   function date(iso) {
     var t = typeof iso === "string" ? Date.parse(iso) : NaN;
-    return isFinite(t) ? new Date(t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+    return isFinite(t) ? new Date(t).toLocaleString(LOCALE(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
   }
   function texte(v) { return typeof v === "string" ? v : ""; }
   function liste(v) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string"; }) : null; }
@@ -360,8 +365,8 @@
         lancement = null;
         if (ok) { formModifie = false; }          // le formulaire suit de nouveau l'état ; un échec garde la saisie
         annonce("resultatBascule", ok
-          ? (l.verbe === "routeur-retour" ? "Retour en arrière terminé." : "Bascule terminée : confirmer avant l'échéance du retour automatique.")
-          : (VERBES[l.verbe] || "Bascule") + " en échec" + (d.code != null ? " (HTTP " + d.code + ")" : "") + " : " + message(d), ok ? "" : "ko");
+          ? (l.verbe === "routeur-retour" ? T("rt.retour_termine", "Retour en arrière terminé.") : T("rt.bascule_terminee", "Bascule terminée : confirmer avant l'échéance du retour automatique."))
+          : T("rt.en_echec", "{v} en échec{c} : {m}", { v: VERBES()[l.verbe] || T("rt.p.bascule", "Bascule"), c: d.code != null ? " (HTTP " + d.code + ")" : "", m: message(d) }), ok ? "" : "ko");
       } else if (Date.now() - lancement.t > 20000) {
         lancement = null;                         // fini, mais indiscernable du précédent (même seconde) : l'état fait foi
       }
@@ -391,11 +396,11 @@
   }
 
   // ── Rendu ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-  function raison(s) { return s.session ? "session requise" : "source en panne"; }
+  function raison(s) { return s.session ? T("c.session_min", "session requise") : T("c.source_en_panne", "source en panne"); }
   function annonce(id, txt, cls) {
     var z = $(id);
     z.hidden = !txt; z.className = "resultat" + (DEMO ? " demo" : (cls ? " " + cls : ""));
-    z.textContent = txt ? (DEMO ? "Démonstration (rien n'est envoyé) : " : "") + txt : "";
+    z.textContent = txt ? (DEMO ? T("rt.demo_prefixe", "Démonstration (rien n'est envoyé) : ") : "") + txt : "";
     hauteur();
   }
   function sources() {
@@ -403,45 +408,45 @@
     while (z.childNodes.length > 1) { z.removeChild(z.lastChild); }
     SOURCES.forEach(function (s) {
       var r = R[s.cle], p = h("span");
-      if (!r) { p.className = "src"; p.textContent = s.nom + " · lecture…"; }
-      else if (DEMO) { p.className = "src demo"; p.textContent = s.nom + " · démo"; }
-      else if (r.ok) { p.className = "src ok"; p.textContent = s.nom + " · lue"; }
-      else if (r.session) { nSession++; p.className = "src session"; p.textContent = s.nom + " · session requise"; }
-      else { p.className = "src panne"; p.textContent = s.nom + " · en panne"; }
-      p.title = "GET " + s.url + (r ? " — " + (r.ok ? "lue" : r.session ? "session requise (401)" : r.panne) : "");
+      if (!r) { p.className = "src"; p.textContent = T("src." + s.cle, s.nom) + T("rt.src.lecture", " · lecture…"); }
+      else if (DEMO) { p.className = "src demo"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.demo", " · démo"); }
+      else if (r.ok) { p.className = "src ok"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.lue", " · lue"); }
+      else if (r.session) { nSession++; p.className = "src session"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.session", " · session requise"); }
+      else { p.className = "src panne"; p.textContent = T("src." + s.cle, s.nom) + T("c.src.panne", " · en panne"); }
+      p.title = "GET " + s.url + (r ? " — " + (r.ok ? T("c.lue", "lue") : r.session ? T("c.src.t.session", "session requise (401)") : r.panne) : "");
       z.appendChild(p);
     });
     $("session").hidden = DEMO || !nSession;
-    $("sessionTexte").textContent = nSession === SOURCES.length ? "Aucune mesure : session requise." : "Lecture partielle : session requise pour le dernier résultat et pour toute action.";
+    $("sessionTexte").textContent = nSession === SOURCES.length ? T("c.session", "Aucune mesure : session requise.") : T("rt.session_partielle", "Lecture partielle : session requise pour le dernier résultat et pour toute action.");
   }
   function pastille() {
     var p = $("pastille"), ph = phase(), e = etat(), adr = e ? liste(e.adresses_pont) : null, cls = "etat", t;
-    if (ph === "injoignable") { cls += " hors"; t = "BOX INJOIGNABLE"; }
+    if (ph === "injoignable") { cls += " hors"; t = T("rt.p.injoignable", "BOX INJOIGNABLE"); }
     else if (!e) {
-      if (!E) { t = "LECTURE…"; }
-      else { cls += " hors"; t = E.session ? "SESSION REQUISE" : "ÉTAT DU ROUTEUR ILLISIBLE"; }
-    } else if (ph === "bascule") { cls += " info"; t = "BASCULE EN COURS"; }
-    else if (ph === "a_confirmer") { cls += " att"; t = "MODE ROUTEUR À CONFIRMER"; }
-    else if (ph === "actif") { cls += " ok"; t = "MODE ROUTEUR ACTIF"; }
-    else if (ph === "invalide") { cls += " hors"; t = "CONFIGURATION INVALIDE"; }
-    else if (ph === "inactif") { if (adr && adr.length) { cls += " att"; t = "LAN TEMPORAIRE"; } else { t = "MODE ROUTEUR INACTIF"; } }
-    else { t = "ÉTAT INCONNU"; }
-    if (ancien() && ph !== "injoignable") { t += " · RELEVÉ ANCIEN"; }
+      if (!E) { t = T("c.lecture", "LECTURE…"); }
+      else { cls += " hors"; t = E.session ? T("c.session_requise", "SESSION REQUISE") : T("idx.r.illisible", "ÉTAT DU ROUTEUR ILLISIBLE"); }
+    } else if (ph === "bascule") { cls += " info"; t = T("idx.r.bascule", "BASCULE EN COURS"); }
+    else if (ph === "a_confirmer") { cls += " att"; t = T("idx.r.attente", "MODE ROUTEUR À CONFIRMER"); }
+    else if (ph === "actif") { cls += " ok"; t = T("idx.r.actif", "MODE ROUTEUR ACTIF"); }
+    else if (ph === "invalide") { cls += " hors"; t = T("idx.r.invalide", "CONFIGURATION INVALIDE"); }
+    else if (ph === "inactif") { if (adr && adr.length) { cls += " att"; t = T("idx.r.lan_temp", "LAN TEMPORAIRE"); } else { t = T("idx.r.inactif", "MODE ROUTEUR INACTIF"); } }
+    else { t = T("c.etat_inconnu", "ÉTAT INCONNU"); }
+    if (ancien() && ph !== "injoignable") { t += T("rt.releve_ancien_maj", " · RELEVÉ ANCIEN"); }
     p.className = cls; p.textContent = t;
   }
   function tuiles() {
     var e = etat(), ph = phase();
     var tE = $("tEtat"), tES = $("tEtatS"), tR = $("tRetour"), tRS = $("tRetourS"), tP = $("tPont"), tPS = $("tPontS"), tD = $("tDhcp");
     if (!e) { [tE, tR, tP, tD].forEach(function (x) { x.textContent = "—"; }); tES.textContent = E && !E.ok ? raison(E) : "—"; tRS.textContent = "—"; tPS.textContent = "—"; return; }
-    tE.textContent = ph === "bascule" ? "bascule" : (ETATS[e.etat] || "—");
+    tE.textContent = ph === "bascule" ? T("rt.bascule_min", "bascule") : (ETATS()[e.etat] || "—");
     tE.className = "v " + (ph === "bascule" ? "c" : e.etat === "actif" ? "g" : e.etat === "en_attente" ? "o" : e.etat === "config_invalide" ? "r" : "n");
-    tES.textContent = ancien() ? "relevé ancien (" + new Date(releveB).toLocaleTimeString("fr-FR") + ")"
-      : (e.depuis ? "depuis " + date(e.depuis) : "—") + (e.bascule_en_cours === null ? " · bascule en cours : —" : "");
+    tES.textContent = ancien() ? T("rt.releve_ancien", "relevé ancien ({h})", { h: new Date(releveB).toLocaleTimeString(LOCALE()) })
+      : (e.depuis ? T("rt.depuis", "depuis {d}", { d: date(e.depuis) }) : "—") + (e.bascule_en_cours === null ? T("rt.bascule_nc", " · bascule en cours : —") : "");
     compte();
     var adr = liste(e.adresses_pont), coupes = liste(e.ports_coupes);
-    tP.textContent = adr == null ? "—" : adr.length ? adr.join(" ") : "aucune";
-    tPS.textContent = "ports coupés : " + (coupes == null ? "—" : coupes.length ? coupes.join(", ") : "aucun");
-    tD.textContent = e.dhcp_actif === true ? "actif" : e.dhcp_actif === false ? "arrêté" : "—";
+    tP.textContent = adr == null ? "—" : adr.length ? adr.join(" ") : T("idx.aucune", "aucune");
+    tPS.textContent = T("rt.ports_coupes", "ports coupés : {l}", { l: coupes == null ? "—" : coupes.length ? coupes.join(", ") : T("sw.aucun", "aucun") });
+    tD.textContent = e.dhcp_actif === true ? T("mail.actif", "actif") : e.dhcp_actif === false ? T("sw.arrete", "arrêté") : "—";
     tD.className = "v " + (e.dhcp_actif === true ? "g" : "n");
   }
   // Compte à rebours : seule source, l'échéance réelle du minuteur (`echeance`), corrigée de l'écart d'horloge de la box.
@@ -450,12 +455,12 @@
     if (!e) { return; }
     if (r == null) {
       tR.textContent = "—";
-      tRS.textContent = e.minuteur_actif === true ? "échéance inconnue" : e.minuteur_actif === false ? "aucun minuteur armé" : "minuteur : —";
-      c.textContent = "échéance inconnue";
+      tRS.textContent = e.minuteur_actif === true ? T("rt.ech_inconnue", "échéance inconnue") : e.minuteur_actif === false ? T("rt.aucun_minuteur", "aucun minuteur armé") : T("rt.minuteur_nc", "minuteur : —");
+      c.textContent = T("rt.ech_inconnue", "échéance inconnue");
     } else {
-      var txt = r > 0 ? delai(r) : "échéance atteinte";
-      tR.textContent = r > 0 ? delai(r) : "0 s"; c.textContent = txt;
-      tRS.textContent = "retour à " + new Date(Date.parse(e.echeance)).toLocaleTimeString("fr-FR") + (decalage ? " (heure de la box)" : "");
+      var txt = r > 0 ? delai(r) : T("rt.ech_atteinte", "échéance atteinte");
+      tR.textContent = r > 0 ? delai(r) : T("c.d.s", "{s} s", { s: 0 }); c.textContent = txt;
+      tRS.textContent = T("rt.retour_a", "retour à {h}", { h: new Date(Date.parse(e.echeance)).toLocaleTimeString(LOCALE()) }) + (decalage ? T("rt.heure_box", " (heure de la box)") : "");
     }
   }
   function rendrePhase() {
@@ -463,53 +468,52 @@
     var adr = e ? liste(e.adresses_pont) : null, cls = "", titre = "", txt = "";
     c.hidden = ph !== "a_confirmer";
     if (ph === "inconnu") {
-      if (!E) { titre = "Lecture…"; }
-      else if (!E.ok) { cls = E.session ? "cy" : "ko"; titre = E.session ? "Session requise" : "État illisible";
-        txt = E.session ? "L'état du mode routeur se lit avec une session : se connecter." : "État du mode routeur : source en panne (" + E.panne + "). Rien n'est déduit : ni actif, ni inactif."; }
-      else { titre = "État inconnu"; txt = "Le contrôleur rend un état non reconnu (" + texte(e.etat) + ")."; }
+      if (!E) { titre = T("rt.lecture", "Lecture…"); }
+      else if (!E.ok) { cls = E.session ? "cy" : "ko"; titre = E.session ? T("rt.session_requise", "Session requise") : T("rt.etat_illisible", "État illisible");
+        txt = E.session ? T("rt.session_txt", "L'état du mode routeur se lit avec une session : se connecter.") : T("rt.panne_txt", "État du mode routeur : source en panne ({p}). Rien n'est déduit : ni actif, ni inactif.", { p: E.panne }); }
+      else { titre = T("rt.etat_inconnu", "État inconnu"); txt = T("rt.etat_non_reconnu", "Le contrôleur rend un état non reconnu ({e}).", { e: texte(e.etat) }); }
     } else if (ph === "injoignable") {
-      cls = "ko"; titre = "Box injoignable depuis ce poste";
-      txt = (VERBES[lancement.verbe] || "Une bascule") + " a été lancée" + (lancement.adresse ? " (pont " + lancement.adresse + ")" : "") + ". Si votre poste était sur l'ancien LAN, il a perdu la connexion : reconnectez-vous par la nouvelle adresse du pont et confirmez avant l'échéance du retour automatique (3 minutes après la fin de la bascule). L'état se relit toutes les 3 s.";
+      cls = "ko"; titre = T("rt.injoignable_titre", "Box injoignable depuis ce poste");
+      txt = T("rt.injoignable_txt", "{v} a été lancée{a}. Si votre poste était sur l'ancien LAN, il a perdu la connexion : reconnectez-vous par la nouvelle adresse du pont et confirmez avant l'échéance du retour automatique (3 minutes après la fin de la bascule). L'état se relit toutes les 3 s.", { v: VERBES()[lancement.verbe] || T("rt.une_bascule", "Une bascule"), a: lancement.adresse ? T("rt.pont_x", " (pont {a})", { a: lancement.adresse }) : "" });
     } else if (ph === "bascule") {
       var v = D && D.ok && D.d.verbe ? D.d.verbe : (lancement ? lancement.verbe : null), deb = D && D.ok ? D.d.debut : null;
-      cls = "cy"; titre = "Bascule en cours" + (v === "routeur-retour" ? " : retour en arrière" : v === "routeur-appliquer" ? " : application" : "");
-      txt = (v === "routeur-retour" ? "La box restaure la configuration précédente du LAN" : v === "routeur-appliquer" ? "La box applique la nouvelle configuration du LAN" : "Le contrôleur du mode routeur travaille")
-        + (deb ? " (lancée à " + heure(deb) + ")" : "") + ". Elle peut durer plusieurs minutes quand Unbound redémarre lentement ; l'état se relit toutes les 3 s. Par l'API, une bascule lente continue même si le navigateur perd la connexion : la garde de 3 minutes protège.";
-      if (lancement && lancement.avertissement) { txt += " Si la connexion se perd : reconnectez-vous par " + lancement.adresse + " et confirmez sous 3 minutes après la fin."; }
+      cls = "cy"; titre = v === "routeur-retour" ? T("rt.bc.retour", "Bascule en cours : retour en arrière") : v === "routeur-appliquer" ? T("rt.bc.application", "Bascule en cours : application") : T("rt.bc", "Bascule en cours");
+      txt = (v === "routeur-retour" ? T("rt.bc.txt.retour", "La box restaure la configuration précédente du LAN") : v === "routeur-appliquer" ? T("rt.bc.txt.appliquer", "La box applique la nouvelle configuration du LAN") : T("rt.bc.txt", "Le contrôleur du mode routeur travaille"))
+        + (deb ? T("rt.lancee_a", " (lancée à {h})", { h: heure(deb) }) : "") + T("rt.bc.suite", ". Elle peut durer plusieurs minutes quand Unbound redémarre lentement ; l'état se relit toutes les 3 s. Par l'API, une bascule lente continue même si le navigateur perd la connexion : la garde de 3 minutes protège.");
+      if (lancement && lancement.avertissement) { txt += T("rt.bc.perte", " Si la connexion se perd : reconnectez-vous par {a} et confirmez sous 3 minutes après la fin.", { a: lancement.adresse }); }
     } else if (ph === "a_confirmer") {
-      cls = "att"; titre = "À confirmer";
+      cls = "att"; titre = T("rt.a_confirmer", "À confirmer");
       var r = restant();
-      txt = r != null ? "Sans confirmation, la box revient d'elle-même à la configuration précédente à " + new Date(Date.parse(e.echeance)).toLocaleTimeString("fr-FR") + (decalage ? " (heure de la box, votre poste a " + delai(Math.abs(decalage)) + (decalage > 0 ? " de retard" : " d'avance") + ")" : "") + "."
-        : e.minuteur_actif === true ? "Le minuteur de retour est armé mais son échéance est illisible : confirmer ou revenir en arrière sans attendre."
-          : "Retour automatique non armé : rien ne défera cette configuration avant un redémarrage. Confirmer ou revenir en arrière.";
-      if (e.bascule_en_cours === null) { txt += " Bascule en cours : —."; }
+      txt = r != null ? T("rt.sans_conf", "Sans confirmation, la box revient d'elle-même à la configuration précédente à {h}{d}.", { h: new Date(Date.parse(e.echeance)).toLocaleTimeString(LOCALE()), d: decalage ? (decalage > 0 ? T("rt.decalage_retard", " (heure de la box, votre poste a {d} de retard)", { d: delai(Math.abs(decalage)) }) : T("rt.decalage_avance", " (heure de la box, votre poste a {d} d'avance)", { d: delai(Math.abs(decalage)) })) : "" })
+        : e.minuteur_actif === true ? T("rt.minuteur_illisible", "Le minuteur de retour est armé mais son échéance est illisible : confirmer ou revenir en arrière sans attendre.")
+          : T("rt.non_arme", "Retour automatique non armé : rien ne défera cette configuration avant un redémarrage. Confirmer ou revenir en arrière.");
+      if (e.bascule_en_cours === null) { txt += T("rt.bascule_nc2", " Bascule en cours : —."); }
     } else if (ph === "actif") {
-      cls = "ok"; titre = "Mode routeur actif";
+      cls = "ok"; titre = T("rt.actif_titre", "Mode routeur actif");
       var cfg = e.config && typeof e.config === "object" ? e.config : null;
-      txt = (e.depuis ? "Depuis le " + date(e.depuis) + ". " : "") + (cfg ? "Pont " + texte(cfg.adresse) + ", DHCP " + texte(cfg.dhcp_debut) + " – " + texte(cfg.dhcp_fin) + ", bail " + (texte(cfg.bail) || "—") + ", ports " + (liste(cfg.ports) || []).join(", ") + "." : "Configuration non fournie par le contrôleur.");
+      txt = (e.depuis ? T("rt.depuis_le", "Depuis le {d}. ", { d: date(e.depuis) }) : "") + (cfg ? T("rt.cfg", "Pont {a}, DHCP {d} – {f}, bail {b}, ports {p}.", { a: texte(cfg.adresse), d: texte(cfg.dhcp_debut), f: texte(cfg.dhcp_fin), b: texte(cfg.bail) || "—", p: (liste(cfg.ports) || []).join(", ") }) : T("rt.cfg_absente", "Configuration non fournie par le contrôleur."));
     } else if (ph === "invalide") {
-      cls = "ko"; titre = "Configuration invalide";
-      txt = (texte(e.erreur) || "motif non fourni") + ". Revenir en arrière restaure la dernière sauvegarde ; une nouvelle application la remplace.";
+      cls = "ko"; titre = T("rt.invalide_titre", "Configuration invalide");
+      txt = (texte(e.erreur) || T("c.motif_absent", "motif non fourni")) + T("rt.invalide_txt", ". Revenir en arrière restaure la dernière sauvegarde ; une nouvelle application la remplace.");
     } else if (ph === "inactif") {
-      titre = adr && adr.length ? "LAN temporaire — mode routeur non actif" : "Mode routeur non actif";
+      titre = adr && adr.length ? T("idx.b.lan_temp", "LAN temporaire — mode routeur non actif") : T("idx.b.non_actif", "Mode routeur non actif");
       cls = adr && adr.length ? "att" : "";
-      txt = adr == null ? "Adresses du pont : —." : adr.length
-        ? "br-lan porte " + adr.join(", ") + (e.dhcp_actif === true ? " (DHCP actif)" : "") + ", hors du mode routeur durable. Appliquer la configuration ci-dessous le rend durable (il survit au redémarrage)."
-        : "br-lan ne porte aucune adresse : les ports lan0 à lan3 ne servent pas de LAN.";
-      if (texte(e.erreur)) { txt += " Contrôleur : " + e.erreur + "."; }
+      txt = adr == null ? T("rt.adr_nc", "Adresses du pont : —.") : adr.length
+        ? T("rt.lan_temp_txt", "br-lan porte {a}{dhcp}, hors du mode routeur durable. Appliquer la configuration ci-dessous le rend durable (il survit au redémarrage).", { a: adr.join(", "), dhcp: e.dhcp_actif === true ? T("idx.b.dhcp", " (DHCP actif)") : "" })
+        : T("rt.sans_adr", "br-lan ne porte aucune adresse : les ports lan0 à lan3 ne servent pas de LAN.");
+      if (texte(e.erreur)) { txt += T("rt.controleur", " Contrôleur : {e}.", { e: e.erreur }); }
     }
     t.className = "phase-titre" + (cls ? " " + cls : ""); t.textContent = titre; x.textContent = txt;
     var z = $("ancien"), vieux = ancien() && ph !== "injoignable";
     z.hidden = !vieux;
-    z.textContent = vieux ? "Relevé ancien de " + new Date(releveB).toLocaleTimeString("fr-FR") + " : la dernière lecture de l'état a échoué ("
-      + (E.session ? "session requise" : E.panne) + "). Ce qui suit vient de ce relevé ; l'état se relit toutes les 3 s." : "";
+    z.textContent = vieux ? T("rt.ancien_txt", "Relevé ancien de {h} : la dernière lecture de l'état a échoué ({p}). Ce qui suit vient de ce relevé ; l'état se relit toutes les 3 s.", { h: new Date(releveB).toLocaleTimeString(LOCALE()), p: E.session ? T("c.session_min", "session requise") : E.panne }) : "";
   }
   function message(d) {
     var s = d.sortie;
     if (!s || typeof s !== "object") { return "—"; }
     if (s.erreur != null) { return typeof s.erreur === "string" ? s.erreur : JSON.stringify(s.erreur); }
     if (typeof s.etat === "string") {
-      return (ETATS[s.etat] || s.etat) + (typeof s.delai_confirmation === "number" ? " (confirmer sous " + delai(s.delai_confirmation * 1000) + ")" : "");
+      return (ETATS()[s.etat] || s.etat) + (typeof s.delai_confirmation === "number" ? T("rt.confirmer_sous", " (confirmer sous {d})", { d: delai(s.delai_confirmation * 1000) }) : "");
     }
     return "—";
   }
@@ -520,23 +524,23 @@
   }
   function rendreDerniere() {
     var z = vider($("derniere"));
-    if (!D) { z.appendChild(h("div", "vide", "lecture…")); return; }
-    if (!D.ok) { z.appendChild(h("div", "alerte" + (D.session ? " session" : ""), "Dernier résultat : " + raison(D) + (D.panne ? " (" + D.panne + ")" : "") + ".")); return; }
+    if (!D) { z.appendChild(h("div", "vide", T("c.lecture_min", "lecture…"))); return; }
+    if (!D.ok) { z.appendChild(h("div", "alerte" + (D.session ? " session" : ""), T("c.bandeau_panne", "{quoi} : {raison}{panne}.", { quoi: T("rt.p.derniere", "Dernier résultat"), raison: raison(D), panne: D.panne ? " (" + D.panne + ")" : "" }))); return; }
     var d = D.d;
     if (d.verbe == null) {
-      z.appendChild(h("div", "vide", "Aucune bascule lancée par l'API depuis son démarrage."));
-      z.appendChild(h("p", "note", "Un redémarrage de l'API efface ce relevé alors qu'une bascule peut se poursuivre : l'état du mode routeur fait foi."));
+      z.appendChild(h("div", "vide", T("rt.aucune_bascule", "Aucune bascule lancée par l'API depuis son démarrage.")));
+      z.appendChild(h("p", "note", T("rt.redemarrage", "Un redémarrage de l'API efface ce relevé alors qu'une bascule peut se poursuivre : l'état du mode routeur fait foi.")));
       return;
     }
     var kv = h("div", "kv"), issue;
-    ligneKv(kv, "Action", VERBES[d.verbe] || String(d.verbe));
-    if (d.fini === false) { issue = h("span", "pill cy", "en cours"); }
-    else if (d.code === 200) { issue = h("span", "pill ok", "réussie"); }
-    else { issue = h("span", "pill ko", "échec" + (d.code != null ? " · HTTP " + d.code : "")); }
-    ligneKv(kv, "Issue", issue);
-    ligneKv(kv, "Lancée", heure(d.debut));
-    ligneKv(kv, "Terminée", d.fini === false ? "—" : heure(d.fin));
-    if (d.fini !== false) { ligneKv(kv, d.code === 200 ? "État atteint" : "Message", message(d)); }
+    ligneKv(kv, T("rt.kv.action", "Action"), VERBES()[d.verbe] || String(d.verbe));
+    if (d.fini === false) { issue = h("span", "pill cy", T("rt.en_cours", "en cours")); }
+    else if (d.code === 200) { issue = h("span", "pill ok", T("rt.reussie", "réussie")); }
+    else { issue = h("span", "pill ko", T("c.echec", "échec") + (d.code != null ? " · HTTP " + d.code : "")); }
+    ligneKv(kv, T("rt.kv.issue", "Issue"), issue);
+    ligneKv(kv, T("rt.kv.lancee", "Lancée"), heure(d.debut));
+    ligneKv(kv, T("rt.kv.terminee", "Terminée"), d.fini === false ? "—" : heure(d.fin));
+    if (d.fini !== false) { ligneKv(kv, d.code === 200 ? T("rt.kv.etat_atteint", "État atteint") : T("rt.kv.message", "Message"), message(d)); }
     z.appendChild(kv);
   }
   function boutons() {
@@ -554,7 +558,7 @@
   function rendre() {
     situations();
     sources(); pastille(); tuiles(); rendrePhase(); rendreDerniere(); formulaire(); boutons();
-    $("heure").textContent = "Relevé " + new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    $("heure").textContent = T("c.releve", "Relevé {h}", { h: new Date().toLocaleString(LOCALE(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) });
     hauteur();
   }
 
@@ -566,11 +570,11 @@
   }
   function formulaire() {
     var e = etat(), cfg = e && e.config && typeof e.config === "object" ? e.config : null, coupes = e ? liste(e.ports_coupes) || [] : [];
-    PORTS.forEach(function (p) { var m = $("c-" + p); m.hidden = coupes.indexOf(p) < 0; m.title = "Port coupé : il reste coupé après l'application (le rétablir dans l'onglet Switch)."; });
+    PORTS.forEach(function (p) { var m = $("c-" + p); m.hidden = coupes.indexOf(p) < 0; m.title = T("rt.port_coupe_t", "Port coupé : il reste coupé après l'application (le rétablir dans l'onglet Switch)."); });
     $("fWan").textContent = cfg && texte(cfg.wan) ? cfg.wan : "eth2";
     var absente = $("configAbsente");
     absente.hidden = !(e && !cfg);
-    absente.textContent = e && !cfg ? (e.etat === "config_invalide" ? "Configuration enregistrée illisible : saisir les valeurs voulues." : "Aucune configuration enregistrée sur la box : saisir l'adresse du pont et la plage DHCP.") : "";
+    absente.textContent = e && !cfg ? (e.etat === "config_invalide" ? T("rt.cfg_illisible", "Configuration enregistrée illisible : saisir les valeurs voulues.") : T("rt.cfg_aucune", "Aucune configuration enregistrée sur la box : saisir l'adresse du pont et la plage DHCP.")) : "";
     if (cfg && !formModifie) { remplir(cfg); }
   }
   function val(id) { return $(id).value.trim(); }
@@ -593,12 +597,12 @@
 
   function afficherApercu(j) {
     var z = vider($("apercu")), t = h("div", "apercu-tete");
-    t.appendChild(h("b", "", "Aperçu des fichiers rendus"));
-    t.appendChild(h("span", "faible", " · rien n'est écrit" + (DEMO ? " (rendu simulé dans la page)" : "") + " ; un clic ouvre un fichier."));
+    t.appendChild(h("b", "", T("rt.apercu_titre", "Aperçu des fichiers rendus")));
+    t.appendChild(h("span", "faible", DEMO ? T("rt.apercu_note_demo", " · rien n'est écrit (rendu simulé dans la page) ; un clic ouvre un fichier.") : T("rt.apercu_note", " · rien n'est écrit ; un clic ouvre un fichier.")));
     z.appendChild(t);
     if (j.avertissement != null) { z.appendChild(h("div", "alerte", "⚠ " + String(j.avertissement))); }
     var f = j.fichiers && typeof j.fichiers === "object" ? j.fichiers : {}, cles = Object.keys(f);
-    if (!cles.length) { z.appendChild(h("div", "vide", "Aucun fichier rendu.")); }
+    if (!cles.length) { z.appendChild(h("div", "vide", T("rt.aucun_fichier", "Aucun fichier rendu."))); }
     cles.forEach(function (k) {
       var d = h("details", "fichier"), s = h("summary");
       s.appendChild(h("b", "mono", k));
@@ -655,11 +659,9 @@
     (apercuFait && apercuFait.cle === k ? Promise.resolve(apercuFait) : demanderApercu()).then(function (a) {
       if (!a) { return; }
       aAppliquer = { corps: c, avertissement: a.avertissement };
-      $("confirmAppTexte").textContent = "Appliquer le mode routeur : pont br-lan " + c.adresse + ", DHCP " + c.dhcp_debut + " – " + c.dhcp_fin
-        + ", bail " + (c.bail || "12h (par défaut)") + ", ports " + (c.ports.join(", ") || "aucun") + ". Le LAN est reconfiguré ; eth2 n'est jamais touché. "
-        + "La bascule part en tâche de fond ; à sa fin, confirmez avant l'échéance du retour automatique (3 minutes), sinon la box revient d'elle-même en arrière.";
+      $("confirmAppTexte").textContent = T("rt.conf_app", "Appliquer le mode routeur : pont br-lan {a}, DHCP {d} – {f}, bail {b}, ports {p}. Le LAN est reconfiguré ; eth2 n'est jamais touché. La bascule part en tâche de fond ; à sa fin, confirmez avant l'échéance du retour automatique (3 minutes), sinon la box revient d'elle-même en arrière.", { a: c.adresse, d: c.dhcp_debut, f: c.dhcp_fin, b: c.bail || T("rt.bail_defaut", "12h (par défaut)"), p: c.ports.join(", ") || T("sw.aucun", "aucun") });
       var z = vider($("confirmAppAlerte"));
-      if (a.avertissement) { z.appendChild(h("div", "alerte", "⚠ " + a.avertissement + " Nouvelle adresse du pont : " + c.adresse.split("/")[0] + ".")); }
+      if (a.avertissement) { z.appendChild(h("div", "alerte", "⚠ " + a.avertissement + T("rt.nouvelle_adr", " Nouvelle adresse du pont : {a}.", { a: c.adresse.split("/")[0] }))); }
       ouvrir("confirmApp", "btnAppliquer", "confirmAppNon");
     });
   });
@@ -676,7 +678,7 @@
       if (r.statut === 202 || r.reseau) {
         lancement = { verbe: "routeur-appliquer", t: Date.now(), debutAvant: avant, debut: null, adresse: a.corps.adresse.split("/")[0], avertissement: a.avertissement };
         oublierApercu();
-        annonce("resultatBascule", r.reseau ? "Box injoignable : rien ne prouve que la demande soit arrivée ; l'état se relit toutes les 3 s." : "Application lancée (202) : bascule en cours sur la box, l'état se relit toutes les 3 s.", r.reseau ? "ko" : "cy");
+        annonce("resultatBascule", r.reseau ? T("rt.injoignable_3s", "Box injoignable : rien ne prouve que la demande soit arrivée ; l'état se relit toutes les 3 s.") : T("rt.app_lancee", "Application lancée (202) : bascule en cours sur la box, l'état se relit toutes les 3 s."), r.reseau ? "ko" : "cy");
         $("panBascule").scrollIntoView({ block: "nearest" });
       } else {
         annonce("resultatConfig", erreurTexte(r), "ko");
@@ -693,14 +695,14 @@
       if (r.statut === 200) {
         // La réponse est l'état du contrôleur APRÈS la confirmation : affiché tout de suite, Confirmer disparaît.
         if (r.j && typeof r.j === "object" && typeof r.j.etat === "string") { E = B = { ok: true, d: r.j }; releveB = Date.now(); }
-        annonce("resultatBascule", "Mode routeur confirmé : le retour automatique est annulé.", "");
+        annonce("resultatBascule", T("rt.confirme", "Mode routeur confirmé : le retour automatique est annulé."), "");
         rendre();
       } else {
         // Échec : dire le temps qui reste avant le retour automatique (dernier relevé), pour réessayer à temps.
         var reste = restant();
-        annonce("resultatBascule", erreurTexte(r) + " — " + (reste == null ? "échéance inconnue ; réessayez sans attendre."
-          : reste > 0 ? "il reste " + delai(reste) + " avant le retour automatique ; réessayez."
-            : "échéance dépassée : le retour automatique a eu lieu ou est en cours."), "ko");
+        annonce("resultatBascule", erreurTexte(r) + " — " + (reste == null ? T("rt.reste_inconnu", "échéance inconnue ; réessayez sans attendre.")
+          : reste > 0 ? T("rt.reste", "il reste {d} avant le retour automatique ; réessayez.", { d: delai(reste) })
+            : T("rt.depasse", "échéance dépassée : le retour automatique a eu lieu ou est en cours.")), "ko");
       }
       return charge();
     }).then(planifier);
@@ -708,8 +710,8 @@
   $("btnRetour").addEventListener("click", function () {
     if (occupe || ouverte) { return; }
     var e = etat();
-    $("confirmRetourTexte").textContent = "Revenir en arrière : la dernière sauvegarde de la configuration du LAN est restaurée (pont br-lan, DHCP, Unbound, pare-feu du LAN) ; eth2 n'est jamais touché. La bascule part en tâche de fond."
-      + (e && e.etat === "en_attente" ? " Le retour automatique l'aurait fait à l'échéance." : " Le LAN actuel est remplacé : un poste branché sur lan0 à lan3 peut perdre sa connexion.");
+    $("confirmRetourTexte").textContent = T("rt.conf_retour", "Revenir en arrière : la dernière sauvegarde de la configuration du LAN est restaurée (pont br-lan, DHCP, Unbound, pare-feu du LAN) ; eth2 n'est jamais touché. La bascule part en tâche de fond.")
+      + (e && e.etat === "en_attente" ? T("rt.conf_retour.auto", " Le retour automatique l'aurait fait à l'échéance.") : T("rt.conf_retour.lan", " Le LAN actuel est remplacé : un poste branché sur lan0 à lan3 peut perdre sa connexion."));
     ouvrir("confirmRetour", "btnRetour", "confirmRetourNon");
   });
   $("confirmRetourOk").addEventListener("click", function () {
@@ -721,7 +723,7 @@
       occupe = false;
       if (r.statut === 202 || r.reseau) {
         lancement = { verbe: "routeur-retour", t: Date.now(), debutAvant: avant, debut: null, adresse: null, avertissement: null };
-        annonce("resultatBascule", r.reseau ? "Box injoignable : rien ne prouve que la demande soit arrivée ; l'état se relit toutes les 3 s." : "Retour en arrière lancé (202) : l'état se relit toutes les 3 s.", r.reseau ? "ko" : "cy");
+        annonce("resultatBascule", r.reseau ? T("rt.injoignable_3s", "Box injoignable : rien ne prouve que la demande soit arrivée ; l'état se relit toutes les 3 s.") : T("rt.retour_lance", "Retour en arrière lancé (202) : l'état se relit toutes les 3 s."), r.reseau ? "ko" : "cy");
       } else {
         annonce("resultatBascule", erreurTexte(r), "ko");
       }
@@ -875,8 +877,7 @@
   $("rafraichir").addEventListener("click", function () { if (!confirmationOuverte() && !occupe) { charge().then(planifier); } });
   addEventListener("resize", hauteur); addEventListener("load", hauteur);
   if (window.ResizeObserver) { new ResizeObserver(hauteur).observe(document.body); }
-  sources(); boutons();
-  charge().then(planifier);
+  (window.sbxI18n ? window.sbxI18n.charger("netmodes") : Promise.resolve()).then(function () { sources(); boutons(); charge().then(planifier); }, function () { sources(); boutons(); charge().then(planifier); });
 })();
 </script>
 </body>

@@ -13,9 +13,10 @@
   `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau ; aucun appel d'écriture.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toolbox — la Sentinelle</title>
+<title data-i18n="sentinelle.titre">Toolbox — la Sentinelle</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -86,28 +87,30 @@
 </style>
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><circle cx="12" cy="11" r="3"/><path d="M12 8V6M12 16v-2M9 11H7M17 11h-2"/></svg><span><b>Sentinelle</b><small>Détection de compromission · Toolbox</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><circle cx="12" cy="11" r="3"/><path d="M12 8V6M12 16v-2M9 11H7M17 11h-2"/></svg><span><b data-i18n="sentinelle.marque">Sentinelle</b><small data-i18n="sentinelle.marque.s">Détection de compromission · Toolbox</small></span></span>
     <span class="actif inc" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="sentinelle.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Détections de la flotte</h2><div class="sous">Spywares, canaux de commande (C2) et logiciels malveillants repérés sur le trafic des appareils de la Toolbox.</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="sentinelle.session.info">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="sentinelle.se_connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="sentinelle.demo.bandeau">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="sentinelle.h2">Détections de la flotte</h2><div class="sous" data-i18n="sentinelle.h2.s">Spywares, canaux de commande (C2) et logiciels malveillants repérés sur le trafic des appareils de la Toolbox.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Verdict de la flotte <i id="verdictNote"></i></h3><div id="verdict"></div></div>
-    <div class="pan"><h3>Répartition par type de menace <i>détections récentes</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="cats"></div></div></div>
+    <div class="pan"><h3><span data-i18n="sentinelle.pan.verdict">Verdict de la flotte</span> <i id="verdictNote"></i></h3><div id="verdict"></div></div>
+    <div class="pan"><h3><span data-i18n="sentinelle.pan.repart">Répartition par type de menace</span> <i data-i18n="sentinelle.pan.repart.i">détections récentes</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="cats"></div></div></div>
   </div>
-  <div class="pan"><h3>Chronologie des détections <i id="chronoNote"></i></h3><div id="chrono"></div><div class="legende" id="legChrono"></div></div>
+  <div class="pan"><h3><span data-i18n="sentinelle.pan.chrono">Chronologie des détections</span> <i id="chronoNote"></i></h3><div id="chrono"></div><div class="legende" id="legChrono"></div></div>
   <div class="grille g2">
-    <div class="pan"><h3>Détections et alertes récentes <i id="detNote"></i></h3><div class="filtres" id="filtres"></div><div id="dets"></div></div>
-    <div class="pan"><h3>C2 appris et candidats <i id="c2Note"></i></h3><div id="c2"></div><div id="c2msg"></div></div>
+    <div class="pan"><h3><span data-i18n="sentinelle.pan.dets">Détections et alertes récentes</span> <i id="detNote"></i></h3><div class="filtres" id="filtres"></div><div id="dets"></div></div>
+    <div class="pan"><h3><span data-i18n="sentinelle.pan.c2">C2 appris et candidats</span> <i id="c2Note"></i></h3><div id="c2"></div><div id="c2msg"></div></div>
   </div>
-  <div class="note">Gravité = sévérité de la détection (0 à 100) : critique ≥ 80, haute ≥ 60, moyenne ≥ 40, faible en dessous. Les empreintes d’appareils sont tronquées ; aucune preuve brute n’est affichée. L’API de la Sentinelle ne fournit ni cellules GSM, ni matériel radio branché : ces mesures ne sont donc pas affichées.</div>
+  <div class="note" data-i18n="sentinelle.note">Gravité = sévérité de la détection (0 à 100) : critique ≥ 80, haute ≥ 60, moyenne ≥ 40, faible en dessous. Les empreintes d’appareils sont tronquées ; aucune preuve brute n’est affichée. L’API de la Sentinelle ne fournit ni cellules GSM, ni matériel radio branché : ces mesures ne sont donc pas affichées.</div>
 </div></div>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -126,74 +129,75 @@
     c2:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="2.5" fill="rgba(41,182,246,.2)"/><circle cx="5" cy="6" r="1.8"/><circle cx="19" cy="6" r="1.8"/><circle cx="5" cy="18" r="1.8"/><circle cx="19" cy="18" r="1.8"/><path d="M6.4 7.2l4 3.4M17.6 7.2l-4 3.4M6.4 16.8l4-3.4M17.6 16.8l-4-3.4"/></svg>'
   };
   function tuile(ic,v,l,s,def,jauge){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+ic+'<div style="min-width:0"><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+(jauge||'')+'</div>';}
-  function pcd(d){if(!isFinite(d))return '—';var a=Math.abs(d);if(a<60)return 'il y a '+Math.round(a)+' s';if(a<3600)return 'il y a '+Math.round(a/60)+' min';if(a<86400)return 'il y a '+Math.round(a/3600)+' h';return 'il y a '+Math.round(a/86400)+' j';}
+  function pcd(d){if(!isFinite(d))return '—';var a=Math.abs(d);if(a<60)return T("sentinelle.il_y_a.s", "il y a {n} s", {n:Math.round(a)});if(a<3600)return T("sentinelle.il_y_a.min", "il y a {n} min", {n:Math.round(a/60)});if(a<86400)return T("sentinelle.il_y_a.h", "il y a {n} h", {n:Math.round(a/3600)});return T("sentinelle.il_y_a.j", "il y a {n} j", {n:Math.round(a/86400)});}
   function quand(ts){if(!isFinite(Number(ts))||ts==null)return '—';return new Date(ts*1000).toISOString().replace('T',' ').slice(0,19);}
-  var TIER={clean:['Aucune compromission détectée','#2ecc71'],suspicious:['Activité suspecte','#ff9f1c'],compromised:['Compromission confirmée','#ff4d5e']};
-  function grav(s){s=num(s);return s>=80?['Critique','#ff4d5e']:s>=60?['Haute','#ff4d5e']:s>=40?['Moyenne','#ff9f1c']:['Faible','#ffd23f'];}
+  var TIER={get clean(){return [T("sentinelle.tier.clean", "Aucune compromission détectée"),'#2ecc71'];},get suspicious(){return [T("sentinelle.tier.suspicious", "Activité suspecte"),'#ff9f1c'];},get compromised(){return [T("sentinelle.tier.compromised", "Compromission confirmée"),'#ff4d5e'];}};
+  function grav(s){s=num(s);return s>=80?[T("sentinelle.grav.critique", "Critique"),'#ff4d5e']:s>=60?[T("sentinelle.grav.haute", "Haute"),'#ff4d5e']:s>=40?[T("sentinelle.grav.moyenne", "Moyenne"),'#ff9f1c']:[T("sentinelle.grav.faible", "Faible"),'#ffd23f'];}
   function bloque(d){return d&&d.action==='block';}
   var FILT='tous',LAST=null,BUSY=false;
+  function LIBF(){return {'tous':T("sentinelle.filtre.tous", "tous"),'bloquées':T("sentinelle.filtre.bloquees", "bloquées"),'observées':T("sentinelle.filtre.observees", "observées")};}
 
   function chrono(dets){
     var ts=dets.map(function(d){return Number(d.ts);}).filter(function(t){return isFinite(t)&&t>0;});
-    if(!ts.length) return '<div class="vide">Aucune détection datée.</div>';
+    if(!ts.length) return '<div class="vide">'+esc(T("sentinelle.vide.datee", "Aucune détection datée."))+'</div>';
     var now=Date.now()/1000,N=24,start=Math.min.apply(null,ts);
     if(now-start<86400) start=now-86400;
     var pas=(now-start)/N,b=[];for(var i=0;i<N;i++)b.push({o:0,k:0});
     dets.forEach(function(d){var t=Number(d.ts);if(!isFinite(t)||t<=0)return;var i=Math.min(N-1,Math.max(0,Math.floor((t-start)/pas)));(bloque(d)?b[i].k++:b[i].o++);});
-    var max=Math.max.apply(null,b.map(function(x){return x.o+x.k;}).concat([1])),W=Math.max(300,Math.round(el('chrono').clientWidth||520)),H=150,L=30,R=6,T=8,B=20,bw=(W-L-R)/N;
+    var max=Math.max.apply(null,b.map(function(x){return x.o+x.k;}).concat([1])),W=Math.max(300,Math.round(el('chrono').clientWidth||520)),H=150,L=30,R=6,TP=8,B=20,bw=(W-L-R)/N;
     var haut=max<4?4:Math.ceil(max/4)*4,g='';
-    for(var k=0;k<=4;k++){var v=haut*k/4,Y=T+(H-T-B)*(1-v/haut);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-4)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(v)+'</text>';}
+    for(var k=0;k<=4;k++){var v=haut*k/4,Y=TP+(H-TP-B)*(1-v/haut);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-4)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(v)+'</text>';}
     var bars='',xs='';
-    b.forEach(function(x,i){var X=L+i*bw+bw*.12,w=bw*.76,hk=(H-T-B)*x.k/haut,ho=(H-T-B)*x.o/haut,y0=H-B;
-      if(x.k){bars+='<rect x="'+X.toFixed(1)+'" y="'+(y0-hk).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hk.toFixed(1)+'" rx="2" fill="#ff4d5e"><title>'+x.k+' bloquée(s)</title></rect>';}
-      if(x.o){bars+='<rect x="'+X.toFixed(1)+'" y="'+(y0-hk-ho).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+ho.toFixed(1)+'" rx="2" fill="#ff9f1c"><title>'+x.o+' observée(s)</title></rect>';}
-      if(i%4===0||i===N-1){var d=new Date((start+pas*(i+.5))*1000);xs+='<text x="'+(L+i*bw+bw/2).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle">'+(pas*N>172800?String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'):String(d.getHours()).padStart(2,'0')+' h')+'</text>';}});
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Détections dans le temps">'+g+xs+bars+'</svg>';
+    b.forEach(function(x,i){var X=L+i*bw+bw*.12,w=bw*.76,hk=(H-TP-B)*x.k/haut,ho=(H-TP-B)*x.o/haut,y0=H-B;
+      if(x.k){bars+='<rect x="'+X.toFixed(1)+'" y="'+(y0-hk).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+hk.toFixed(1)+'" rx="2" fill="#ff4d5e"><title>'+esc(T("sentinelle.chrono.bloquees", "{n} bloquée(s)", {n:x.k}))+'</title></rect>';}
+      if(x.o){bars+='<rect x="'+X.toFixed(1)+'" y="'+(y0-hk-ho).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+ho.toFixed(1)+'" rx="2" fill="#ff9f1c"><title>'+esc(T("sentinelle.chrono.observees", "{n} observée(s)", {n:x.o}))+'</title></rect>';}
+      if(i%4===0||i===N-1){var d=new Date((start+pas*(i+.5))*1000);xs+='<text x="'+(L+i*bw+bw/2).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle">'+(pas*N>172800?String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'):T("sentinelle.chrono.heure", "{h} h", {h:String(d.getHours()).padStart(2,'0')}))+'</text>';}});
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("sentinelle.chrono.aria", "Détections dans le temps"))+'">'+g+xs+bars+'</svg>';
   }
 
   function listeDets(dets){
     var types={};dets.forEach(function(d){var c=String(d.class||'?');types[c]=1;});
     var fl=['tous','bloquées','observées'];
-    el('filtres').innerHTML=fl.map(function(f){return '<button type="button" data-f="'+f+'" class="'+(FILT===f?'on':'')+'">'+f+'</button>';}).join('');
+    el('filtres').innerHTML=fl.map(function(f){return '<button type="button" data-f="'+f+'" class="'+(FILT===f?'on':'')+'">'+esc(LIBF()[f])+'</button>';}).join('');
     Array.prototype.forEach.call(el('filtres').querySelectorAll('button'),function(b){b.addEventListener('click',function(){FILT=b.dataset.f;listeDets(dets);haut();});});
     var l=dets.slice().sort(function(a,b){return num(b.ts)-num(a.ts);}).filter(function(d){return FILT==='tous'||(FILT==='bloquées'?bloque(d):!bloque(d));});
-    el('detNote').textContent=l.length+' sur '+dets.length;
+    el('detNote').textContent=T("sentinelle.dets.note", "{n} sur {total}", {n:l.length,total:dets.length});
     el('dets').innerHTML=l.length?l.slice(0,30).map(function(d){var g=grav(d.severity),b=bloque(d);
-      return '<div class="det"><div class="l1"><span class="risque" style="background:'+g[1]+'33;color:'+g[1]+'">'+g[0]+'</span><span class="nom" title="'+esc(d.class)+'">'+esc(d.class||'—')+'</span><span class="act '+(b?'b':'o')+'">'+(b?'Bloquée':'Détectée — observée')+'</span></div>'
-        +'<div class="l2"><span>sévérité '+(d.severity==null?'—':fmt(d.severity))+' / confiance '+(d.confidence==null?'—':fmt(d.confidence))+'</span><span>'+esc(quand(d.ts))+'</span>'+(d.mac_hash?'<span>appareil '+esc(String(d.mac_hash).slice(0,8))+'</span>':'')+'</div>'
-        +(d.report?'<details><summary>rapport</summary><pre>'+esc(d.report)+'</pre></details>':'')+'</div>';}).join(''):'<div class="vide">'+(dets.length?'Aucune détection dans ce filtre.':'Aucune détection récente.')+'</div>';
+      return '<div class="det"><div class="l1"><span class="risque" style="background:'+g[1]+'33;color:'+g[1]+'">'+g[0]+'</span><span class="nom" title="'+esc(d.class)+'">'+esc(d.class||'—')+'</span><span class="act '+(b?'b':'o')+'">'+(b?T("sentinelle.det.bloquee", "Bloquée"):T("sentinelle.det.observee", "Détectée — observée"))+'</span></div>'
+        +'<div class="l2"><span>'+esc(T("sentinelle.det.sev_conf", "sévérité {s} / confiance {c}", {s:(d.severity==null?'—':fmt(d.severity)),c:(d.confidence==null?'—':fmt(d.confidence))}))+'</span><span>'+esc(quand(d.ts))+'</span>'+(d.mac_hash?'<span>'+esc(T("sentinelle.det.appareil", "appareil {h}", {h:String(d.mac_hash).slice(0,8)}))+'</span>':'')+'</div>'
+        +(d.report?'<details><summary>'+esc(T("sentinelle.det.rapport", "rapport"))+'</summary><pre>'+esc(d.report)+'</pre></details>':'')+'</div>';}).join(''):'<div class="vide">'+esc(dets.length?T("sentinelle.vide.filtre", "Aucune détection dans ce filtre."):T("sentinelle.vide.recente", "Aucune détection récente."))+'</div>';
   }
 
   function rendC2(c2){
     var m=el('c2');
-    if(!c2||!c2.active){el('c2Note').textContent=c2?'inactif':'session requise';m.innerHTML='<div class="vide">'+(c2?'Pas de données C2 : sentinelle inactive.':'Ouvre une session pour voir les C2.')+'</div>';return;}
+    if(!c2||!c2.active){el('c2Note').textContent=c2?T("sentinelle.c2.inactif", "inactif"):T("sentinelle.session_requise", "session requise");m.innerHTML='<div class="vide">'+esc(c2?T("sentinelle.c2.vide_inactive", "Pas de données C2 : sentinelle inactive."):T("sentinelle.c2.vide_session", "Ouvre une session pour voir les C2."))+'</div>';return;}
     var L=c2.learned||[],C=c2.candidates||[];
-    el('c2Note').textContent=L.length+' appris · '+C.length+' candidats';
-    function ligne(h,appris){return '<tr><td title="'+esc(h.host)+'">'+esc(h.host)+'</td><td title="'+esc((h.signals||[]).join(', '))+'">'+esc((h.signals||[]).join(', ')||'—')+'</td><td>'+(h.interval_s?Math.round(h.interval_s)+' s':'—')+'</td><td>'+(h.devices?fmt(h.devices):(h.windows?'w'+fmt(h.windows):'—'))+'</td><td class="act-c" data-h="'+esc(h.host)+'">'+(appris?'<button type="button" class="c2-ign" data-host="'+esc(h.host)+'">Ignorer</button>':'<span class="sous">candidat</span>')+'</td></tr>';}
+    el('c2Note').textContent=T("sentinelle.c2.note", "{l} appris · {c} candidats", {l:L.length,c:C.length});
+    function ligne(h,appris){return '<tr><td title="'+esc(h.host)+'">'+esc(h.host)+'</td><td title="'+esc((h.signals||[]).join(', '))+'">'+esc((h.signals||[]).join(', ')||'—')+'</td><td>'+(h.interval_s?Math.round(h.interval_s)+' s':'—')+'</td><td>'+(h.devices?fmt(h.devices):(h.windows?'w'+fmt(h.windows):'—'))+'</td><td class="act-c" data-h="'+esc(h.host)+'">'+(appris?'<button type="button" class="c2-ign" data-host="'+esc(h.host)+'">'+esc(T("sentinelle.c2.ignorer", "Ignorer"))+'</button>':'<span class="sous">'+esc(T("sentinelle.c2.candidat", "candidat"))+'</span>')+'</td></tr>';}
     var rows=L.map(function(h){return ligne(h,true);}).join('')+C.map(function(h){return ligne(h,false);}).join('');
-    m.innerHTML=rows?'<div class="scroll"><table><thead><tr><th>Hôte</th><th>Signaux</th><th>Intervalle</th><th>Vu</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="vide">Aucun C2 appris ni candidat.</div>';
+    m.innerHTML=rows?'<div class="scroll"><table><thead><tr><th>'+esc(T("sentinelle.col.hote", "Hôte"))+'</th><th>'+esc(T("sentinelle.col.signaux", "Signaux"))+'</th><th>'+esc(T("sentinelle.col.intervalle", "Intervalle"))+'</th><th>'+esc(T("sentinelle.col.vu", "Vu"))+'</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="vide">'+esc(T("sentinelle.c2.vide", "Aucun C2 appris ni candidat."))+'</div>';
     Array.prototype.forEach.call(m.querySelectorAll('.c2-ign'),function(b){b.addEventListener('click',function(){demande(b.parentNode,b.dataset.host);});});
   }
   // Confirmation intégrée (pas de dialogue natif) : la cellule devient « Confirmer ? Oui / Non ».
   function demande(td,host){
     BUSY=true;
-    td.innerHTML='<span class="conf" title="Ignorer '+esc(host)+'">Sûr ? <button type="button" class="dg oui">Oui</button> <button type="button" class="non">Non</button></span>';
+    td.innerHTML='<span class="conf" title="'+esc(T("sentinelle.conf.titre", "Ignorer {host}", {host:host}))+'">'+esc(T("sentinelle.conf.sur", "Sûr ?"))+' <button type="button" class="dg oui">'+esc(T("sentinelle.conf.oui", "Oui"))+'</button> <button type="button" class="non">'+esc(T("sentinelle.conf.non", "Non"))+'</button></span>';
     td.querySelector('.non').addEventListener('click',function(){BUSY=false;rendC2(LAST&&LAST.c2);haut();});
     td.querySelector('.oui').addEventListener('click',function(){ignorer(host);});
   }
   function ignorer(host){
     var m=el('c2msg');
-    if(DEMOMODE){BUSY=false;m.innerHTML='<div class="msg ko">Démonstration : aucune action envoyée.</div>';rendC2(LAST&&LAST.c2);haut();return;}
+    if(DEMOMODE){BUSY=false;m.innerHTML='<div class="msg ko">'+esc(T("sentinelle.msg.demo", "Démonstration : aucune action envoyée."))+'</div>';rendC2(LAST&&LAST.c2);haut();return;}
     fetch(API+'/admin/sentinel/c2/allow',{
       method:'POST',credentials:'same-origin',
       headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:'host='+encodeURIComponent(host)
     }).then(function(r){return r.json().catch(function(){return null;}).then(function(j){return {ok:r.ok,j:j,s:r.status};});})
       .then(function(x){BUSY=false;
-        if(x.ok&&x.j&&x.j.ok){m.innerHTML='<div class="msg ok">'+esc(host)+' ajouté à la liste blanche : il ne sera plus appris comme C2.</div>';}
-        else m.innerHTML='<div class="msg ko">Échec'+(x.ok?'':' (HTTP '+x.s+(x.j&&x.j.detail?' — '+esc(x.j.detail):'')+')')+' : '+esc(host)+' n’a pas été ignoré.</div>';
+        if(x.ok&&x.j&&x.j.ok){m.innerHTML='<div class="msg ok">'+esc(T("sentinelle.msg.ok", "{host} ajouté à la liste blanche : il ne sera plus appris comme C2.", {host:host}))+'</div>';}
+        else m.innerHTML='<div class="msg ko">'+esc(T("sentinelle.msg.echec", "Échec{http} : {host} n’a pas été ignoré.", {http:(x.ok?'':' (HTTP '+x.s+(x.j&&x.j.detail?' — '+x.j.detail:'')+')'),host:host}))+'</div>';
         charge();})
-      .catch(function(e){BUSY=false;m.innerHTML='<div class="msg ko">Échec réseau : '+esc(e.message)+'</div>';rendC2(LAST&&LAST.c2);haut();});
+      .catch(function(e){BUSY=false;m.innerHTML='<div class="msg ko">'+esc(T("sentinelle.msg.reseau", "Échec réseau : {e}", {e:e.message}))+'</div>';rendC2(LAST&&LAST.c2);haut();});
   }
 
   function rend(d){
@@ -201,7 +205,7 @@
     var st=d.stats,vd=d.verdicts,sans=!st&&!vd;
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||!sans);
     var a=el('actif'),actif=st?st.active:null;
-    a.textContent=actif==null?'ÉTAT INCONNU':(actif?'SENTINELLE ACTIVE':'SENTINELLE INACTIVE');
+    a.textContent=actif==null?T("sentinelle.etat.inconnu", "ÉTAT INCONNU"):(actif?T("sentinelle.etat.active", "SENTINELLE ACTIVE"):T("sentinelle.etat.inactive", "SENTINELLE INACTIVE"));
     a.className='actif'+(actif==null?' inc':(actif?'':' hors'));
     var dets=vd&&vd.detections?vd.detections:[],as=vd&&vd.assess?vd.assess:null,N=function(v){return v==null?'—':fmt(v);};
     var ok=st&&st.active;
@@ -209,30 +213,30 @@
     var rec=dets.map(function(x){return num(x.ts);}).filter(function(t){return t>0;}),der=rec.length?Math.max.apply(null,rec):null;
     var c2=d.c2&&d.c2.active?d.c2:null,nl=c2?(c2.learned||[]).length:null,nc=c2?(c2.candidates||[]).length:null;
     el('tuiles').innerHTML=
-      tuile(IC.etat(couleurEtat),actif==null?'—':(actif?'Active':'Inactive'),'État du capteur',actif==null?'':(actif?'démon de détection joint':'démon muet : aucune donnée'),'État du démon Sentinelle de la Toolbox. Inactive = le démon ne répond pas ou n’a aucune détection à rapporter.')
-     +tuile(IC.det,ok?N(st.detections):'—','Alertes','détections cumulées','Nombre de détections cumulées rapportées par la Sentinelle.')
-     +tuile(IC.bloc,ok?N(st.blocked):'—','Bloquées','trafic coupé','Détections dont l’action est un blocage.',ok&&num(st.detections)>0?'<div class="jauge"><i style="width:'+Math.min(100,100*num(st.blocked)/num(st.detections))+'%;background:#ff4d5e"></i></div>':'')
-     +tuile(IC.spy,ok?N(st.spyware):'—','Spywares','détections de type spyware','Détections classées spyware (Pegasus et assimilés).')
-     +tuile(IC.sev,as&&as.count?fmt(as.worst_severity)+'<span style="font-size:.8rem;color:var(--faible)"> /100</span>':'—','Sévérité maximale',as&&as.count?'confiance '+fmt(as.worst_confidence)+' / 100':'','Sévérité la plus haute parmi les détections récentes.')
-     +tuile(IC.c2,c2?fmt(nl):'—','C2 appris',c2?nc+' candidat(s)':'','Hôtes de commande et contrôle appris par la Sentinelle, et candidats en observation.');
+      tuile(IC.etat(couleurEtat),actif==null?'—':esc(actif?T("sentinelle.tuile.active", "Active"):T("sentinelle.tuile.inactive", "Inactive")),T("sentinelle.tuile.etat", "État du capteur"),actif==null?'':(actif?T("sentinelle.tuile.etat.joint", "démon de détection joint"):T("sentinelle.tuile.etat.muet", "démon muet : aucune donnée")),T("sentinelle.tuile.etat.t", "État du démon Sentinelle de la Toolbox. Inactive = le démon ne répond pas ou n’a aucune détection à rapporter."))
+     +tuile(IC.det,ok?N(st.detections):'—',T("sentinelle.tuile.alertes", "Alertes"),T("sentinelle.tuile.alertes.s", "détections cumulées"),T("sentinelle.tuile.alertes.t", "Nombre de détections cumulées rapportées par la Sentinelle."))
+     +tuile(IC.bloc,ok?N(st.blocked):'—',T("sentinelle.tuile.bloquees", "Bloquées"),T("sentinelle.tuile.bloquees.s", "trafic coupé"),T("sentinelle.tuile.bloquees.t", "Détections dont l’action est un blocage."),ok&&num(st.detections)>0?'<div class="jauge"><i style="width:'+Math.min(100,100*num(st.blocked)/num(st.detections))+'%;background:#ff4d5e"></i></div>':'')
+     +tuile(IC.spy,ok?N(st.spyware):'—',T("sentinelle.tuile.spywares", "Spywares"),T("sentinelle.tuile.spywares.s", "détections de type spyware"),T("sentinelle.tuile.spywares.t", "Détections classées spyware (Pegasus et assimilés)."))
+     +tuile(IC.sev,as&&as.count?fmt(as.worst_severity)+'<span style="font-size:.8rem;color:var(--faible)"> /100</span>':'—',T("sentinelle.tuile.sev", "Sévérité maximale"),as&&as.count?T("sentinelle.tuile.sev.s", "confiance {c} / 100", {c:fmt(as.worst_confidence)}):'',T("sentinelle.tuile.sev.t", "Sévérité la plus haute parmi les détections récentes."))
+     +tuile(IC.c2,c2?fmt(nl):'—',T("sentinelle.tuile.c2", "C2 appris"),c2?T("sentinelle.tuile.c2.s", "{n} candidat(s)", {n:nc}):'',T("sentinelle.tuile.c2.t", "Hôtes de commande et contrôle appris par la Sentinelle, et candidats en observation."));
     // verdict
     var dnow=Date.now()/1000;
     if(as){var t=tier||TIER.clean;
-      el('verdict').innerHTML='<div class="verdict"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="'+t[1]+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="'+t[1]+'22"/>'+(as.tier==='clean'?'<path d="M8.5 12l2.4 2.4 4.6-4.8"/>':'<path d="M12 8v5M12 16h.1"/>')+'</svg><div><div class="gros" style="color:'+t[1]+'">'+esc(t[0])+'</div><div class="sous">'+(as.count?fmt(as.count)+' détection(s) · type dominant : '+esc(as.dominant_class||'—'):'Aucune détection récente')+'</div><div class="sous">Dernière détection : '+(der?esc(quand(der))+' ('+pcd(dnow-der)+')':'—')+'</div></div></div>';
-      el('verdictNote').textContent=ok?'':'sentinelle inactive';}
-    else{el('verdict').innerHTML='<div class="vide">'+(sans?'Session requise.':'Sentinelle inactive — aucune donnée de détection réseau.')+'</div>';el('verdictNote').textContent='';}
+      el('verdict').innerHTML='<div class="verdict"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="'+t[1]+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="'+t[1]+'22"/>'+(as.tier==='clean'?'<path d="M8.5 12l2.4 2.4 4.6-4.8"/>':'<path d="M12 8v5M12 16h.1"/>')+'</svg><div><div class="gros" style="color:'+t[1]+'">'+esc(t[0])+'</div><div class="sous">'+esc(as.count?T("sentinelle.verdict.compte", "{n} détection(s) · type dominant : {type}", {n:fmt(as.count),type:as.dominant_class||'—'}):T("sentinelle.verdict.aucune", "Aucune détection récente"))+'</div><div class="sous">'+esc(T("sentinelle.verdict.derniere", "Dernière détection : {quand}", {quand:(der?quand(der)+' ('+pcd(dnow-der)+')':'—')}))+'</div></div></div>';
+      el('verdictNote').textContent=ok?'':T("sentinelle.verdict.inactive", "sentinelle inactive");}
+    else{el('verdict').innerHTML='<div class="vide">'+esc(sans?T("sentinelle.vide.session", "Session requise."):T("sentinelle.vide.inactive", "Sentinelle inactive — aucune donnée de détection réseau."))+'</div>';el('verdictNote').textContent='';}
     // répartition par type
-    var cl={};dets.forEach(function(x){var c=String(x.class||'inconnu');cl[c]=(cl[c]||0)+1;});
+    var cl={};dets.forEach(function(x){var c=String(x.class||T("sentinelle.classe.inconnu", "inconnu"));cl[c]=(cl[c]||0)+1;});
     var cs=Object.keys(cl).map(function(k){return [k,cl[k]];}).sort(function(x,y){return y[1]-x[1];}),tot=dets.length;
-    if(tot>0){var top=cs.slice(0,6),rest=tot-top.reduce(function(t,c){return t+c[1];},0);if(rest>0)top.push(['autres',rest]);
+    if(tot>0){var top=cs.slice(0,6),rest=tot-top.reduce(function(t,c){return t+c[1];},0);if(rest>0)top.push([T("sentinelle.classe.autres", "autres"),rest]);
       var acc=0,seg=top.map(function(c,i){var p=100*c[1]/tot,b=acc;acc+=p;return PAL[i%7]+' '+b+'% '+acc+'%';});
-      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+fmt(tot)+'</b>détections</div>';
+      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+fmt(tot)+'</b>'+esc(T("sentinelle.donut.detections", "détections"))+'</div>';
       el('cats').innerHTML=top.map(function(c,i){return '<div><i style="background:'+PAL[i%7]+'"></i><span title="'+esc(c[0])+'">'+esc(c[0])+'</span><b>'+fmt(c[1])+'</b><em>'+Math.round(100*c[1]/tot)+'%</em></div>';}).join('');}
-    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';el('cats').innerHTML='<div class="vide">'+(sans?'Session requise.':'Aucune détection récente.')+'</div>';}
-    el('chrono').innerHTML=sans?'<div class="vide">Session requise.</div>':chrono(dets);
-    el('chronoNote').textContent=sans?'':'24 tranches, jusqu’à maintenant';
-    el('legChrono').innerHTML=sans?'':'<span><i style="background:#ff9f1c"></i>Observées</span><span><i style="background:#ff4d5e"></i>Bloquées</span>';
-    if(sans){el('dets').innerHTML='<div class="vide">Ouvre une session pour voir les détections.</div>';el('filtres').innerHTML='';el('detNote').textContent='session requise';}
+    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';el('cats').innerHTML='<div class="vide">'+esc(sans?T("sentinelle.vide.session", "Session requise."):T("sentinelle.vide.recente", "Aucune détection récente."))+'</div>';}
+    el('chrono').innerHTML=sans?'<div class="vide">'+esc(T("sentinelle.vide.session", "Session requise."))+'</div>':chrono(dets);
+    el('chronoNote').textContent=sans?'':T("sentinelle.chrono.note", "24 tranches, jusqu’à maintenant");
+    el('legChrono').innerHTML=sans?'':'<span><i style="background:#ff9f1c"></i>'+esc(T("sentinelle.leg.observees", "Observées"))+'</span><span><i style="background:#ff4d5e"></i>'+esc(T("sentinelle.leg.bloquees", "Bloquées"))+'</span>';
+    if(sans){el('dets').innerHTML='<div class="vide">'+esc(T("sentinelle.vide.dets_session", "Ouvre une session pour voir les détections."))+'</div>';el('filtres').innerHTML='';el('detNote').textContent=T("sentinelle.session_requise", "session requise");}
     else listeDets(dets);
     if(!BUSY) rendC2(d.c2);
     haut();
@@ -254,7 +258,8 @@
     c2:{active:true,learned:[{host:'updates-cdn.example.test',signals:['beacon','rare_domain'],interval_s:300,devices:2,windows:null},{host:'sync.edge-node.example.test',signals:['beacon'],interval_s:120.4,devices:1,windows:null}],
         candidates:[{host:'api.metrics-feed.example.test',signals:['rare_domain'],interval_s:null,devices:null,windows:3}]}};})();
 
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  await window.sbxI18n?.charger("toolbox");
+  el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   function haut(){
     if(window.parent!==window){try{window.parent.postMessage({sbxToolboxVue:Math.ceil(document.querySelector('.cadre').getBoundingClientRect().height),onglet:'sentinelle'},location.origin);}catch(e){}}
   }

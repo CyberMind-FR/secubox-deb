@@ -11,7 +11,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — R-Level (ToolBoX)</title>
+    <title data-i18n="rlevel.titre">SecuBox — R-Level (ToolBoX)</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -84,42 +84,43 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-                <div><h1>R-Level</h1><small id="subline">Inspection MITM par pair — choisi, plancher, forcé, effectif</small></div>
+                <div><h1>R-Level</h1><small id="subline" data-i18n="rlevel.sous_titre">Inspection MITM par pair — choisi, plancher, forcé, effectif</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="rlevel.chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="rlevel.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="rlevel.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="rlevel.session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="rlevel.se_connecter">Se connecter</a></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Pairs enregistrés sur le tunnel wg-toolbox."><span class="l">Pairs</span><span class="v" id="tPairs">—</span><span class="s">wg-toolbox</span></div>
-            <div class="tuile ok" title="Pairs avec une poignée de main WireGuard récente."><span class="l">En ligne</span><span class="v" id="tLive">—</span><span class="s">poignée de main récente</span></div>
-            <div class="tuile or" title="Pairs dont l’administrateur a forcé le niveau : leur libre-service est désactivé."><span class="l">Forcés</span><span class="v" id="tForces">—</span><span class="s">par l’administration</span></div>
-            <div class="tuile vi" title="Pairs dont le niveau effectif est « réelle » (inspection la plus profonde)."><span class="l">Inspection réelle</span><span class="v" id="tReel">—</span><span class="s">niveau effectif</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:rlevel.aria.indicateurs">
+            <div class="tuile cy" title="Pairs enregistrés sur le tunnel wg-toolbox." data-i18n-attr="title:rlevel.tuile.pairs.t"><span class="l" data-i18n="rlevel.col.pair_s">Pairs</span><span class="v" id="tPairs">—</span><span class="s">wg-toolbox</span></div>
+            <div class="tuile ok" title="Pairs avec une poignée de main WireGuard récente." data-i18n-attr="title:rlevel.tuile.live.t"><span class="l" data-i18n="rlevel.col.en_ligne">En ligne</span><span class="v" id="tLive">—</span><span class="s" data-i18n="rlevel.tuile.live.s">poignée de main récente</span></div>
+            <div class="tuile or" title="Pairs dont l’administrateur a forcé le niveau : leur libre-service est désactivé." data-i18n-attr="title:rlevel.tuile.forces.t"><span class="l" data-i18n="rlevel.tuile.forces">Forcés</span><span class="v" id="tForces">—</span><span class="s" data-i18n="rlevel.tuile.forces.s">par l’administration</span></div>
+            <div class="tuile vi" title="Pairs dont le niveau effectif est « réelle » (inspection la plus profonde)." data-i18n-attr="title:rlevel.tuile.reel.t"><span class="l" data-i18n="rlevel.tuile.reel">Inspection réelle</span><span class="v" id="tReel">—</span><span class="s" data-i18n="rlevel.tuile.reel.s">niveau effectif</span></div>
         </section>
 
         <div class="grille">
-            <section class="pan" id="meCard-wrap"><h3>Mon niveau <i>libre-service</i></h3>
+            <section class="pan" id="meCard-wrap"><h3><span data-i18n="rlevel.moi.titre">Mon niveau</span> <i data-i18n="rlevel.moi.i">libre-service</i></h3>
                 <div id="meCard"><p class="note">—</p></div></section>
-            <section class="pan"><h3>À quoi ça sert</h3>
-                <p class="note" style="margin:0 0 8px">Choisir jusqu’où la box inspecte le trafic web d’un appareil dans le tunnel. Effectif = forcé, sinon le choix borné par le plancher. L’administration par client est aussi dans <a href="/toolbox/#clients" target="_top" style="color:var(--cyan)">Toolbox → Clients</a>.</p>
+            <section class="pan"><h3 data-i18n="rlevel.aide.titre">À quoi ça sert</h3>
+                <p class="note" style="margin:0 0 8px"><span data-i18n="rlevel.aide.texte">Choisir jusqu’où la box inspecte le trafic web d’un appareil dans le tunnel. Effectif = forcé, sinon le choix borné par le plancher. L’administration par client est aussi dans</span> <a href="/toolbox/#clients" target="_top" style="color:var(--cyan)" data-i18n="rlevel.aide.lien">Toolbox → Clients</a>.</p>
                 <div class="legende">
-                    <div><span class="badge badge-off">OFF</span> aucune inspection : le trafic passe tel quel</div>
-                    <div><span class="badge badge-passive">PASSIVE</span> observation sans modifier</div>
-                    <div><span class="badge badge-active">ACTIVE</span> filtrage et réécriture (bandeaux, blocages)</div>
-                    <div><span class="badge badge-reel">REEL</span> inspection complète du déchiffré</div>
+                    <div><span class="badge badge-off">OFF</span> <span data-i18n="rlevel.mode.off">aucune inspection : le trafic passe tel quel</span></div>
+                    <div><span class="badge badge-passive">PASSIVE</span> <span data-i18n="rlevel.mode.passive">observation sans modifier</span></div>
+                    <div><span class="badge badge-active">ACTIVE</span> <span data-i18n="rlevel.mode.active">filtrage et réécriture (bandeaux, blocages)</span></div>
+                    <div><span class="badge badge-reel">REEL</span> <span data-i18n="rlevel.mode.reel">inspection complète du déchiffré</span></div>
                 </div></section>
         </div>
 
-        <section class="pan"><h3>Pairs <i>vue admin</i></h3>
+        <section class="pan"><h3><span data-i18n="rlevel.col.pair_s">Pairs</span> <i data-i18n="rlevel.pairs.i">vue admin</i></h3>
             <div class="tab"><table>
-                <thead><tr><th>Pair</th><th>Choisi</th><th>Plancher</th><th>Forcé</th><th>Effectif</th><th>En ligne</th><th>Actions</th></tr></thead>
+                <thead><tr><th data-i18n="rlevel.col.pair">Pair</th><th data-i18n="rlevel.col.choisi">Choisi</th><th data-i18n="rlevel.col.plancher">Plancher</th><th data-i18n="rlevel.col.force">Forcé</th><th data-i18n="rlevel.col.effectif">Effectif</th><th data-i18n="rlevel.col.en_ligne">En ligne</th><th data-i18n="rlevel.col.actions">Actions</th></tr></thead>
                 <tbody id="peersBody"><tr><td colspan="7" class="vide">—</td></tr></tbody>
             </table></div></section>
     </div></div></main>
 
     <div class="toast" id="toast" role="status"></div>
+    <script src="/shared/i18n.js"></script>
     <script src="/shared/sidebar.js"></script>
     <script>
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
@@ -127,6 +128,8 @@
         const API = '/api/v1/toolbox';
         const MODES = ['off', 'passive', 'active', 'reel'];
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         let PEERS = [], ME = null, ADMIN_REFUSE = false, ME_REFUSE = false, SESSION = true, ERREUR_PAIRS = '', ERREUR_ME = '';
 
         function esc(s) {
@@ -186,16 +189,16 @@
         function rendre() {
             $('demo').hidden = !DEMO; $('session').hidden = SESSION;
             const etat = $('etat');
-            if (!SESSION) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (ERREUR_PAIRS && ERREUR_ME) { etat.className = 'actif hors'; etat.textContent = 'INJOIGNABLE'; }
-            else { etat.className = 'actif'; etat.textContent = 'ACTIF'; }
+            if (!SESSION) { etat.className = 'actif neutre'; etat.textContent = T("rlevel.etat.session", "SESSION REQUISE"); }
+            else if (ERREUR_PAIRS && ERREUR_ME) { etat.className = 'actif hors'; etat.textContent = T("rlevel.etat.injoignable", "INJOIGNABLE"); }
+            else { etat.className = 'actif'; etat.textContent = T("rlevel.etat.actif", "ACTIF"); }
             const mesure = SESSION && !ADMIN_REFUSE && !ERREUR_PAIRS;
             $('tPairs').textContent = mesure ? PEERS.length : '—';
             $('tLive').textContent = mesure ? PEERS.filter(p => p.live).length : '—';
             $('tForces').textContent = mesure ? PEERS.filter(p => p.forced != null).length : '—';
             $('tReel').textContent = mesure ? PEERS.filter(p => p.effective === 'reel').length : '—';
             rendrePairs(); rendreMoi();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("rlevel.releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -203,32 +206,32 @@
             const tbody = $('peersBody');
             const vide = txt => { tbody.innerHTML = '<tr><td colspan="7" class="vide">' + esc(txt) + '</td></tr>'; };
             if (!SESSION) return vide('—');
-            if (ADMIN_REFUSE) return vide('🔒 Vue admin indisponible depuis ce point de vue (source : pair du tunnel).');
+            if (ADMIN_REFUSE) return vide(T("rlevel.pairs.refuse", "🔒 Vue admin indisponible depuis ce point de vue (source : pair du tunnel)."));
             if (ERREUR_PAIRS) return vide('⚠ ' + ERREUR_PAIRS);
-            if (!PEERS.length) return vide('Aucun pair wg-toolbox enregistré.');
+            if (!PEERS.length) return vide(T("rlevel.pairs.aucun", "Aucun pair wg-toolbox enregistré."));
             tbody.innerHTML = PEERS.map(p => {
                 const pk = esc(p.pubkey);
                 return '<tr data-pubkey="' + pk + '">' +
-                    '<td data-l="Pair"><div class="pair-nom">' + esc(p.label || '(sans nom)') + '</div><div class="pair-cle" title="' + pk + '">' + esc(shortKey(p.pubkey)) + '</div></td>' +
-                    '<td data-l="Choisi">' + badge(p.chosen) + '</td>' +
-                    '<td data-l="Plancher"><select class="sel floor-sel" aria-label="Plancher" data-pubkey="' + pk + '">' + modeOptions(p.floor) + '</select></td>' +
-                    '<td data-l="Forcé"><select class="sel forced-sel" aria-label="Forcé" data-pubkey="' + pk + '"><option value="">(aucun)</option>' + modeOptions(p.forced || '') + '</select></td>' +
-                    '<td data-l="Effectif">' + badge(p.effective) + '</td>' +
-                    '<td data-l="En ligne"><span class="led' + (p.live ? ' on' : '') + '"></span>' + (p.live ? 'oui' : 'non') + '</td>' +
-                    '<td class="act" data-l="Actions"><button class="btn sm prim" data-action="apply" data-pubkey="' + pk + '">Appliquer</button> ' +
-                    '<button class="btn sm" data-action="unlock" data-pubkey="' + pk + '">Déverrouiller</button></td></tr>';
+                    '<td data-l="' + esc(T("rlevel.col.pair", "Pair")) + '"><div class="pair-nom">' + esc(p.label || T("rlevel.sans_nom", "(sans nom)")) + '</div><div class="pair-cle" title="' + pk + '">' + esc(shortKey(p.pubkey)) + '</div></td>' +
+                    '<td data-l="' + esc(T("rlevel.col.choisi", "Choisi")) + '">' + badge(p.chosen) + '</td>' +
+                    '<td data-l="' + esc(T("rlevel.col.plancher", "Plancher")) + '"><select class="sel floor-sel" aria-label="' + esc(T("rlevel.col.plancher", "Plancher")) + '" data-pubkey="' + pk + '">' + modeOptions(p.floor) + '</select></td>' +
+                    '<td data-l="' + esc(T("rlevel.col.force", "Forcé")) + '"><select class="sel forced-sel" aria-label="' + esc(T("rlevel.col.force", "Forcé")) + '" data-pubkey="' + pk + '"><option value="">' + esc(T("rlevel.aucun", "(aucun)")) + '</option>' + modeOptions(p.forced || '') + '</select></td>' +
+                    '<td data-l="' + esc(T("rlevel.col.effectif", "Effectif")) + '">' + badge(p.effective) + '</td>' +
+                    '<td data-l="' + esc(T("rlevel.col.en_ligne", "En ligne")) + '"><span class="led' + (p.live ? ' on' : '') + '"></span>' + (p.live ? T("rlevel.oui", "oui") : T("rlevel.non", "non")) + '</td>' +
+                    '<td class="act" data-l="' + esc(T("rlevel.col.actions", "Actions")) + '"><button class="btn sm prim" data-action="apply" data-pubkey="' + pk + '">' + esc(T("rlevel.appliquer", "Appliquer")) + '</button> ' +
+                    '<button class="btn sm" data-action="unlock" data-pubkey="' + pk + '">' + esc(T("rlevel.deverrouiller", "Déverrouiller")) + '</button></td></tr>';
             }).join('');
         }
 
         async function setPeer(body) {
-            if (DEMO) return toast('Démonstration : action inerte.');
+            if (DEMO) return toast(T("rlevel.demo.inerte", "Démonstration : action inerte."));
             try {
                 const res = await api('/rlevel/peer', { method: 'POST', body: JSON.stringify(body) });
                 const d = await res.json().catch(() => ({}));
-                if (!res.ok) { toast('Échec : ' + (d.detail || ('HTTP ' + res.status)), true); return; }
-                toast('Pair ' + shortKey(body.pubkey) + ' mis à jour.');
+                if (!res.ok) { toast(T("rlevel.echec", "Échec : {motif}", { motif: d.detail || ('HTTP ' + res.status) }), true); return; }
+                toast(T("rlevel.toast.pair_maj", "Pair {cle} mis à jour.", { cle: shortKey(body.pubkey) }));
                 charger();
-            } catch (e) { toast('Échec : ' + e.message, true); }
+            } catch (e) { toast(T("rlevel.echec", "Échec : {motif}", { motif: e.message }), true); }
         }
 
         // Écouteur délégué — pubkey/label ne touchent jamais un gestionnaire en ligne (leçon XSS proxypac) :
@@ -251,30 +254,30 @@
         function rendreMoi() {
             const card = $('meCard');
             if (!SESSION) { card.innerHTML = '<p class="note">—</p>'; return; }
-            if (ME_REFUSE) { card.innerHTML = '<p class="note">Cet appareil n’est pas joignable comme pair du tunnel wg-toolbox : libre-service indisponible.</p>'; return; }
+            if (ME_REFUSE) { card.innerHTML = '<p class="note">' + esc(T("rlevel.moi.refuse", "Cet appareil n’est pas joignable comme pair du tunnel wg-toolbox : libre-service indisponible.")) + '</p>'; return; }
             if (ERREUR_ME || !ME) { card.innerHTML = '<p class="note">⚠ ' + esc(ERREUR_ME || '—') + '</p>'; return; }
             const locked = ME.forced != null;
             card.innerHTML =
-                '<div class="moi"><span class="k">Effectif</span><span>' + badge(ME.effective) + '</span>' +
-                '<span class="k">Choisi</span><span>' + badge(ME.chosen) + '</span>' +
-                '<span class="k">Plancher</span><span>' + badge(ME.floor) + '</span>' +
+                '<div class="moi"><span class="k">' + esc(T("rlevel.col.effectif", "Effectif")) + '</span><span>' + badge(ME.effective) + '</span>' +
+                '<span class="k">' + esc(T("rlevel.col.choisi", "Choisi")) + '</span><span>' + badge(ME.chosen) + '</span>' +
+                '<span class="k">' + esc(T("rlevel.col.plancher", "Plancher")) + '</span><span>' + badge(ME.floor) + '</span>' +
                 (locked
-                    ? '<span class="k">Forcé</span><span>🔒 <b>' + esc(ME.forced) + '</b> par l’administration — libre-service désactivé.</span>'
-                    : '<span class="k">Régler</span><span class="reg"><select class="sel" id="meChosenSel" aria-label="Mon niveau">' + modeOptions(ME.chosen) + '</select> <button class="btn sm prim" id="meApplyBtn" type="button">Appliquer</button></span>') +
+                    ? '<span class="k">' + esc(T("rlevel.col.force", "Forcé")) + '</span><span>🔒 <b>' + esc(ME.forced) + '</b> ' + esc(T("rlevel.moi.verrou", "par l’administration — libre-service désactivé.")) + '</span>'
+                    : '<span class="k">' + esc(T("rlevel.moi.regler", "Régler")) + '</span><span class="reg"><select class="sel" id="meChosenSel" aria-label="' + esc(T("rlevel.moi.titre", "Mon niveau")) + '">' + modeOptions(ME.chosen) + '</select> <button class="btn sm prim" id="meApplyBtn" type="button">' + esc(T("rlevel.appliquer", "Appliquer")) + '</button></span>') +
                 '</div>';
             if (!locked) $('meApplyBtn').addEventListener('click', applyMe);
         }
         async function applyMe() {
             const sel = $('meChosenSel');
             if (!sel) return;
-            if (DEMO) return toast('Démonstration : action inerte.');
+            if (DEMO) return toast(T("rlevel.demo.inerte", "Démonstration : action inerte."));
             try {
                 const res = await api('/rlevel/me', { method: 'POST', body: JSON.stringify({ chosen: sel.value }) });
                 const d = await res.json().catch(() => ({}));
-                if (!res.ok) { toast('Échec : ' + (d.detail || ('HTTP ' + res.status)), true); return; }
-                toast('Niveau réglé sur ' + sel.value.toUpperCase() + '.');
+                if (!res.ok) { toast(T("rlevel.echec", "Échec : {motif}", { motif: d.detail || ('HTTP ' + res.status) }), true); return; }
+                toast(T("rlevel.toast.niveau", "Niveau réglé sur {mode}.", { mode: sel.value.toUpperCase() }));
                 charger();
-            } catch (e) { toast('Échec : ' + e.message, true); }
+            } catch (e) { toast(T("rlevel.echec", "Échec : {motif}", { motif: e.message }), true); }
         }
 
         $('rafraichir').addEventListener('click', charger);
@@ -284,7 +287,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("rlevel"); } catch (e) { /* repli français */ } charger(); })();
         // Pas d'actualisation onglet masqué ni pendant que l'utilisateur règle un sélecteur.
         setInterval(() => { if (!document.hidden && !DEMO && !(document.activeElement && document.activeElement.tagName === 'SELECT')) charger(); }, 20000);
     </script>

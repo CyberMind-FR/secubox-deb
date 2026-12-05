@@ -45,7 +45,7 @@ ECRITURE = {"/api/v1/soc/defense/approve", "/api/v1/soc/defense/refuse"}
 
 def test_page_statique():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in PAGE
-    assert re.findall(r"<script[^>]*src=\"([^\"]+)\"", PAGE) == ["/shared/dernier-releve.js"]
+    assert re.findall(r"<script[^>]*src=\"([^\"]+)\"", PAGE) == ["/shared/i18n.js", "/shared/dernier-releve.js"]
     assert len(re.findall(r"<script>", PAGE)) == 1 and "<link" not in PAGE
     for interdit in ("innerHTML", "insertAdjacentHTML", "outerHTML", "document.write", "eval(", "confirm(", "alert(", "prompt(",
                      "scrollHeight", "100vh", "lorem"):
