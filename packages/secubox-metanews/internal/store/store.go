@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -412,10 +413,37 @@ func (s *Store) SujetsDerniers(since int64, limite int) ([]Topic, error) {
 // son poids, un sujet de 11 jours voit le sien s'effondrer. Corrige « je ne
 // vois que d'anciennes nouvelles » (un sujet du 26/08 trustait la une).
 func (s *Store) SujetsListe(category string, limit int) ([]Topic, error) {
+	// #4351 : jamais toute la table. Le classement décroît avec l'âge (demi-vie
+	// ~3 h) : un sujet de plus de FenetreListeSec ne remonte pas dans la liste.
+	// On ne trie donc que les sujets récents (index idx_topic_updated) ; si la
+	// fenêtre est vide (flux arrêtés), on retombe sur les plus récents.
+	depuis := time.Now().Unix() - FenetreListeSec
+	ordre := ` ORDER BY importance * 1.0 / (1.0 + (strftime('%s','now') - updated_at) / 10800.0) DESC, updated_at DESC LIMIT ?`
+	var ts []Topic
+	var err error
 	if category == "" || category == "une" {
-		return s.scanTopics(`ORDER BY importance * 1.0 / (1.0 + (strftime('%s','now') - updated_at) / 10800.0) DESC, updated_at DESC LIMIT ?`, limit)
+		ts, err = s.scanTopics(`WHERE updated_at >= ?`+ordre, depuis, limit)
+		if err == nil && len(ts) == 0 {
+			ts, err = s.scanTopics(`ORDER BY updated_at DESC LIMIT ?`, limit)
+		}
+		return ts, err
 	}
-	return s.scanTopics(`WHERE id IN (SELECT DISTINCT topic_id FROM article a JOIN source s ON s.id=a.source_id WHERE s.category=? AND a.topic_id<>'') ORDER BY importance * 1.0 / (1.0 + (strftime('%s','now') - updated_at) / 10800.0) DESC, updated_at DESC LIMIT ?`, category, limit)
+	filtre := ` AND EXISTS (SELECT 1 FROM article a JOIN source so ON so.id=a.source_id WHERE a.topic_id=topic.id AND so.category=?)`
+	ts, err = s.scanTopics(`WHERE updated_at >= ?`+filtre+ordre, depuis, category, limit)
+	if err == nil && len(ts) == 0 {
+		ts, err = s.scanTopics(`WHERE 1=1`+filtre+` ORDER BY updated_at DESC LIMIT ?`, category, limit)
+	}
+	return ts, err
+}
+
+// FenetreListeSec : fenêtre des sujets classés par SujetsListe (#4351).
+const FenetreListeSec = 7 * 24 * 3600
+
+// NombreSujets compte les sujets sans les charger (#4351).
+func (s *Store) NombreSujets() (int, error) {
+	var n int
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM topic`).Scan(&n)
+	return n, err
 }
 
 // SujetParID retourne un sujet, ou une erreur sql.ErrNoRows.
