@@ -380,7 +380,7 @@ def test_ephemeride_rend_les_donnees_et_dit_l_absence(nav):
     ctx, p, f, err, _ = ouvre(nav, "ephemeride", "?niveau=etendu", {"/api/v1/ephemeride/": (200, eph(meteo=None, meteo_etat={"etat": "indisponible"}, air=None, air_etat={"etat": "desactive"}))})
     f.wait_for_function("document.getElementById('jour').textContent.includes('2026')")
     assert f.inner_text("#jour") == "Mercredi 14 octobre 2026" and f.inner_text("#saint-nom") == "Saint Exemple"
-    assert f.inner_text("#meteo") == "Indisponible" and "Météo indisponible" in f.inner_text("#meteo-s") and f.inner_text("#air") == "Désactivée"
+    assert f.inner_text("#meteo") == "Indisponible" and "Météo indisponible" in f.inner_text("#meteo-s") and f.inner_text("#air") == "Non configurée"
     assert re.fullmatch(r"\d\d:\d\d:\d\d", f.inner_text("#heure").strip())
     assert f.inner_text("#etat") == "À JOUR" and "Pleine lune" in f.inner_text("#lune-nom")
     assert f.get_attribute("#eph", "data-niveau") == "etendu"
