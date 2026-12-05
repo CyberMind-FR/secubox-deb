@@ -20,6 +20,11 @@
 (function () {
   "use strict";
   if (window.SBXAide) return;
+  // i18n (#4359) : T lu AU RENDU ; sans /shared/i18n.js (cardlets), le français d'origine.
+  var T = function (k, fr, v) {
+    return window.sbxI18n ? window.sbxI18n.T(k, fr, v)
+      : String(fr).replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; });
+  };
   // Teintes assez sombres pour un chiffre blanc (contraste ≥ 4,5:1), assez
   // distinctes pour six zones voisines ; lisibles sur fond clair comme sombre.
   var TEINTES = ['#0a7fb0', '#c2610f', '#7c4ddb', '#1a8a4a', '#c2336f', '#8a6d00'];
@@ -39,11 +44,11 @@
     var out = [], seen = [];
     function add(sel, label) { var e = root.querySelector(sel);
       if (e && seen.indexOf(e) < 0) { seen.push(e); out.push({ el: e, label: label }); } }
-    add('.h, .head, header, .clh', 'En-tête — le service et son état (live / démo)');
-    add('.kpis', 'Indicateurs clés — l’essentiel chiffré');
-    add('form.paste, .vb-saisie, form, .msg', 'Saisie — coller un lien / une commande');
-    add('.slice.actif, .slices, .stage, .vue, .np, .mlist, .list, #slices', 'Contenu vivant — la tranche affichée');
-    add('#slbar, .sbx-bar, .dots, .footbar, .pied', 'Barre du bas — bullets pour changer de tranche');
+    add('.h, .head, header, .clh', T("aide.zone.tete", "En-tête — le service et son état (live / démo)"));
+    add('.kpis', T("aide.zone.kpis", "Indicateurs clés — l’essentiel chiffré"));
+    add('form.paste, .vb-saisie, form, .msg', T("aide.zone.saisie", "Saisie — coller un lien / une commande"));
+    add('.slice.actif, .slices, .stage, .vue, .np, .mlist, .list, #slices', T("aide.zone.contenu", "Contenu vivant — la tranche affichée"));
+    add('#slbar, .sbx-bar, .dots, .footbar, .pied', T("aide.zone.barre", "Barre du bas — bullets pour changer de tranche"));
     return out;
   }
   window.SBXAide = function (opts) {

@@ -13,6 +13,9 @@
   var CLE_CHOIX='sbx.hall.v2', CLE_BOX='sbx.hall.v2.box';
   function lit(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function ecrit(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  // i18n (#4359) : T et LOCALE lus AU RENDU ; sans /shared/i18n.js, le français d'origine (variables insérées).
+  var T=function(k,fr,v){ return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){ return v&&x in v?v[x]:m; }); };
+  var LOCALE=function(){ return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR'; };
   function $(s,r){ return (r||document).querySelector(s); }
   function el(tag,attrs,html){
     var e=document.createElement(tag);
@@ -69,6 +72,14 @@
     {id:'apps',nom:'Applications',ic:'ia',nav:'mosaique'},
     {id:'pairs',nom:'Pairs',ic:'reseau',nav:'mosaique'}
   ];
+  // Noms affichés des rubriques : RUBRIQUES garde le français (repli, motifs) ; le texte passe par T.
+  function nomRub(r){ return ({accueil:T("v2.rub.accueil","Accueil"),tableau:T("v2.rub.tableau","Tableau de bord"),favoris:T("v2.rub.favoris","Favoris"),
+    services:T("v2.rub.services","Services"),reseau:T("v2.rub.reseau","Réseau"),securite:T("v2.rub.securite","Sécurité"),modules:T("v2.rub.modules","Modules"),
+    recents:T("v2.rub.recents","Récents"),stockage:T("v2.rub.stockage","Stockage"),media:T("v2.rub.media","Média"),communication:T("v2.rub.communication","Communication"),
+    ia:T("v2.rub.ia","IA"),outils:T("v2.rub.outils","Outils"),systeme:T("v2.rub.systeme","Système"),sites:T("v2.rub.sites","Mes sites"),
+    apps:T("v2.rub.apps","Applications"),pairs:T("v2.rub.pairs","Pairs")})[r.id]||r.nom; }
+  function libStatut(s){ return {active:T("v2.statut.active","actif"),idle:T("v2.statut.idle","en veille"),offline:T("v2.statut.offline","hors ligne"),stale:T("v2.statut.stale","données périmées")}[s]||T("v2.statut.nosource","aucune source"); }
+  function accord(n,un,plusieurs){ return n>1?plusieurs:un; }
   var ICO_CAT={wall:'bouclier',mind:'ia',mesh:'reseau',auth:'usager',root:'systeme',boot:'jauge'};
   var ONGLETS=['accueil','modules','securite','reseau','systeme'];
 
@@ -90,7 +101,7 @@
       if(tete&&tete.classList.contains('sec')) tete.hidden=!visibles;
       g.hidden=!visibles; total+=visibles;
     });
-    var n=$('#n-sys'); if(n&&filtreActif) n.textContent=total+' module'+(total>1?'s':'')+' · '+filtreActif.nom;
+    var n=$('#n-sys'); if(n&&filtreActif) n.textContent=accord(total,T("v2.n_module","{n} module",{n:total}),T("v2.n_modules","{n} modules",{n:total}))+' · '+nomRub(filtreActif);
   }
 
   function va(rub){
@@ -141,7 +152,7 @@
     var reg=window._reg||{}, parStatut={}; ((regDernier&&regDernier.services)||[]).forEach(function(s){ parStatut[s.id]=s; });
     var ids=Object.keys(reg).length?Object.keys(reg):Object.keys(parStatut);
     return ids.map(function(id){ var s=reg[id]||parStatut[id]||{id:id}; var p=parStatut[id]; return {id:id,name:s.name||id,description:s.description||'',category:s.category||'',status:(p&&p.status)||(s.status)||'nosource',vignette:!!((p&&p.vignette)||s.vignette),hote:(typeof window.host==='function'?window.host(s):'')||''}; })
-      .sort(function(a,b){ return String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base'}); });
+      .sort(function(a,b){ return String(a.name).localeCompare(String(b.name),LOCALE(),{sensitivity:'base'}); });
   }
   // La curation du Hall (FEATURED, ce que listait le menu Services ▾), en ordre alphabétique des libellés (#3007),
   // avec le statut du registre.
@@ -149,7 +160,7 @@
     var F=(typeof FEATURED!=='undefined'&&FEATURED)||[], parStatut={}; ((regDernier&&regDernier.services)||[]).forEach(function(s){ parStatut[s.id]=s; });
     var reg=window._reg||{};
     return F.map(function(f){ var p=parStatut[f.id]||reg[f.id]; return {id:f.id,name:f.label||f.id,description:'',category:'',status:(p&&p.status)||'nosource',vignette:!!(p&&p.vignette),hote:f.url||''}; })
-      .sort(function(a,b){ return String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base'}); });
+      .sort(function(a,b){ return String(a.name).localeCompare(String(b.name),LOCALE(),{sensitivity:'base'}); });
   }
   function filtreModules(liste,onglet){
     if(onglet==='services') return services();
@@ -162,8 +173,8 @@
   // Accès rapides d'un service, comme dans les menus Services / Système : ⚙ console admin, ⧉ onglet réel.
   function actions(m){
     var a=el('span',{'class':'sbx-actions'});
-    var adm=el('button',{type:'button','data-admin':m.id,title:'Console d’administration de '+m.name,'aria-label':'Administrer '+m.name},ico('systeme'));
-    var tab=el('button',{type:'button','data-open':m.id,'data-mode':'tab',title:'Ouvrir '+m.name+' dans un onglet','aria-label':'Ouvrir '+m.name+' dans un onglet'},ico('externe'));
+    var adm=el('button',{type:'button','data-admin':m.id,title:T("v2.admin_titre","Console d’administration de {x}",{x:m.name}),'aria-label':T("v2.admin_aria","Administrer {x}",{x:m.name})},ico('systeme'));
+    var tab=el('button',{type:'button','data-open':m.id,'data-mode':'tab',title:T("v2.onglet","Ouvrir {x} dans un onglet",{x:m.name}),'aria-label':T("v2.onglet","Ouvrir {x} dans un onglet",{x:m.name})},ico('externe'));
     a.appendChild(adm); a.appendChild(tab); return a;
   }
   function tuileModule(m){
@@ -173,7 +184,7 @@
     b.appendChild(svgIco(ICO_CAT[m.category]||'grille'));
     var tx=el('span',{'class':'tx'}); tx.appendChild(el('b',null,m.name)); tx.appendChild(el('small',{'class':'mono'},m.hote||m.id)); b.appendChild(tx);
     w.appendChild(b);
-    var led=el('i',{'class':'sbx-led','data-ton':{active:'ok',idle:'info',offline:'off',stale:'warn'}[m.status]||'neutre','aria-label':{active:'actif',idle:'en veille',offline:'hors ligne',stale:'données périmées'}[m.status]||'aucune source'});
+    var led=el('i',{'class':'sbx-led','data-ton':{active:'ok',idle:'info',offline:'off',stale:'warn'}[m.status]||'neutre','aria-label':libStatut(m.status)});
     w.appendChild(led); w.appendChild(actions(m)); return w;
   }
   function svgIco(n){ var w=el('span'); w.innerHTML=ico(n); return w.firstChild; }
@@ -197,13 +208,13 @@
       .then(function(d){ apps=(d.apps||[]).filter(function(a){ return a.name&&!a.archived; }); appsT=Date.now(); cb(apps,appsRefus); }).catch(function(){ cb([],false); });
   }
   function tuileApp(a){
-    var w=a.domain?el('a',{'class':'sbx-stuile sbx-atuile',href:'https://'+a.domain+'/',target:'_blank',rel:'noopener',title:a.name}):el('button',{type:'button','class':'sbx-stuile sbx-atuile','data-open':'streamlit','data-mode':'embed',title:a.name+' — console Streamlit'});
+    var w=a.domain?el('a',{'class':'sbx-stuile sbx-atuile',href:'https://'+a.domain+'/',target:'_blank',rel:'noopener',title:a.name}):el('button',{type:'button','class':'sbx-stuile sbx-atuile','data-open':'streamlit','data-mode':'embed',title:T("v2.console_streamlit","{x} — console Streamlit",{x:a.name})});
     w.setAttribute('data-status',a.running?'active':'idle');
     var v=el('span',{'class':'vig'});
     if(a.screenshot_available){ var im=new Image(); im.alt=''; im.loading='lazy'; im.decoding='async'; im.src='/api/v1/streamlit/apps/'+encodeURIComponent(a.name)+'/screenshot?t='+encodeURIComponent(a.screenshot_captured_at||''); im.addEventListener('error',function(){ this.remove(); }); v.appendChild(im); }
     else v.appendChild(el('span',{'class':'sans'},(a.name||'?').slice(0,1).toUpperCase()));
-    w.appendChild(v); var tx=el('span',{'class':'tx'}); tx.appendChild(el('b',null,a.name)); tx.appendChild(el('small',{'class':'mono'},a.domain||(a.running?'en ligne':'endormie'))); w.appendChild(tx);
-    var led=el('i',{'class':'sbx-led','data-ton':a.running?'ok':'info','aria-label':a.running?'en ligne':'endormie'}); w.appendChild(led); return w;
+    w.appendChild(v); var tx=el('span',{'class':'tx'}); tx.appendChild(el('b',null,a.name)); tx.appendChild(el('small',{'class':'mono'},a.domain||(a.running?T("v2.app_en_ligne","en ligne"):T("v2.app_endormie","endormie")))); w.appendChild(tx);
+    var led=el('i',{'class':'sbx-led','data-ton':a.running?'ok':'info','aria-label':a.running?T("v2.app_en_ligne","en ligne"):T("v2.app_endormie","endormie")}); w.appendChild(led); return w;
   }
   // >>> Pairs (#3133) : services publics des autres nœuds (`/api/v1/webos/public/pairs`, session). Tout texte vient d'un autre nœud :
   // posé par textContent seulement, lien posé après contrôle du schéma https://.
@@ -228,23 +239,23 @@
     if(ongletMosaique==='pairs'){ grille.setAttribute('data-vue','pairs'); return chargePairs(function(l,refus){ if(ongletMosaique!=='pairs') return; grille.textContent=''; var n=0;
       l.forEach(function(nd){ var tuiles=[]; nd.services.forEach(function(sv){ var t=tuilePair(nd.boxname,sv); if(t) tuiles.push(t); }); if(!tuiles.length) return;
         grille.appendChild(texte('h3','sbx-pgroupe',nd.boxname)); tuiles.forEach(function(t){ grille.appendChild(t); }); n+=tuiles.length; });
-      var compte=mosaique.querySelector('.sbx-mosaique-compte'); if(compte) compte.textContent=n?n+' service'+(n>1?'s':''):'';
-      vide.hidden=!!n; vide.textContent=refus?'Les services des pairs se voient avec une session : connectez-vous.':'Aucun autre nœud ne publie de service pour l’instant.'; }); }
+      var compte=mosaique.querySelector('.sbx-mosaique-compte'); if(compte) compte.textContent=n?accord(n,T("v2.n_service","{n} service",{n:n}),T("v2.n_services","{n} services",{n:n})):'';
+      vide.hidden=!!n; vide.textContent=refus?T("v2.pairs_refus","Les services des pairs se voient avec une session : connectez-vous."):T("v2.pairs_vide","Aucun autre nœud ne publie de service pour l’instant."); }); }
     if(ongletMosaique==='apps'){ grille.setAttribute('data-vue','apps'); return chargeApps(function(l,refus){ if(ongletMosaique!=='apps') return; grille.textContent=''; l.forEach(function(a){ grille.appendChild(tuileApp(a)); });
-      var compte=mosaique.querySelector('.sbx-mosaique-compte'); if(compte) compte.textContent=l.length?l.length+' application'+(l.length>1?'s':''):'';
-      vide.hidden=!!l.length; vide.textContent=refus?'Les applications et leurs vignettes se voient avec une session : connectez-vous.':'Aucune application pour l’instant.'; }); }
-    if(ongletMosaique==='sites'){ grille.setAttribute('data-vue','sites'); return chargeSites(function(l){ if(ongletMosaique!=='sites') return; grille.textContent=''; l.forEach(function(s){ grille.appendChild(tuileSite(s)); }); vide.hidden=!!l.length; vide.textContent='Aucun site publié pour l’instant.'; }); }
+      var compte=mosaique.querySelector('.sbx-mosaique-compte'); if(compte) compte.textContent=l.length?accord(l.length,T("v2.n_application","{n} application",{n:l.length}),T("v2.n_applications","{n} applications",{n:l.length})):'';
+      vide.hidden=!!l.length; vide.textContent=refus?T("v2.apps_refus","Les applications et leurs vignettes se voient avec une session : connectez-vous."):T("v2.apps_vide","Aucune application pour l’instant."); }); }
+    if(ongletMosaique==='sites'){ grille.setAttribute('data-vue','sites'); return chargeSites(function(l){ if(ongletMosaique!=='sites') return; grille.textContent=''; l.forEach(function(s){ grille.appendChild(tuileSite(s)); }); vide.hidden=!!l.length; vide.textContent=T("v2.sites_vide","Aucun site publié pour l’instant."); }); }
     grille.setAttribute('data-vue','modules');
     var l=filtreModules(modules(),ongletMosaique); l.forEach(function(m){ grille.appendChild(tuileModule(m)); });
-    var compte=mosaique.querySelector('.sbx-mosaique-compte'); if(compte) compte.textContent=l.length?l.length+' module'+(l.length>1?'s':''):'';
-    vide.hidden=!!l.length; vide.textContent=ongletMosaique==='favoris'?'Aucun favori — ★ sur une carte de l’accueil.':ongletMosaique==='recents'?'Rien d’ouvert récemment.':'Aucun module dans cette rubrique.';
+    var compte=mosaique.querySelector('.sbx-mosaique-compte'); if(compte) compte.textContent=l.length?accord(l.length,T("v2.n_module","{n} module",{n:l.length}),T("v2.n_modules","{n} modules",{n:l.length})):'';
+    vide.hidden=!!l.length; vide.textContent=ongletMosaique==='favoris'?T("v2.favoris_vide","Aucun favori — ★ sur une carte de l’accueil."):ongletMosaique==='recents'?T("v2.recents_vide","Rien d’ouvert récemment."):T("v2.rubrique_vide","Aucun module dans cette rubrique.");
   }
   function construisMosaique(){
     if(mosaique) return mosaique;
     var main=$('.main'); if(!main||!window.SbxUI) return null;
-    mosaique=el('section',{id:'view-mosaique','class':'hidden','aria-label':'Mosaïque des modules'});
+    mosaique=el('section',{id:'view-mosaique','class':'hidden','aria-label':T("v2.mosaique_aria","Mosaïque des modules")});
     // La sélection vit dans la sidebar (et la barre basse sur téléphone) : pas d'onglets en double ici.
-    var tete=el('div',{'class':'sbx-mosaique-tete'}); tete.appendChild(el('h2',{'class':'sbx-mosaique-titre'},'Modules'));
+    var tete=el('div',{'class':'sbx-mosaique-tete'}); tete.appendChild(el('h2',{'class':'sbx-mosaique-titre'},T("v2.rub.modules","Modules")));
     tete.appendChild(el('span',{'class':'sbx-mosaique-compte mono'},'')); mosaique.appendChild(tete);
     mosaique.appendChild(el('div',{'class':'sbx-mosaique'})); mosaique.appendChild(el('p',{'class':'sbx-mosaique-vide',hidden:''}));
     main.appendChild(mosaique); return mosaique;
@@ -256,7 +267,7 @@
     if(typeof window.fermeSurf==='function') window.fermeSurf();
     mosaiqueEnCours=false;
     ongletMosaique=(rub&&rub.id!=='modules')?rub.id:'tous';
-    mosaique.classList.remove('hidden'); mosaique.querySelector('.sbx-mosaique-titre').textContent=rub&&rub.id!=='modules'?rub.nom:'Modules';
+    mosaique.classList.remove('hidden'); mosaique.querySelector('.sbx-mosaique-titre').textContent=rub&&rub.id!=='modules'?nomRub(rub):T("v2.rub.modules","Modules");
     rendMosaique(); window.scrollTo({top:0});
   }
 
@@ -272,8 +283,8 @@
       b.firstChild.textContent=m.name; var led=el('i',{'class':'sbx-led','data-ton':{active:'ok',idle:'info',offline:'off',stale:'warn'}[m.status]||'neutre'}); b.insertBefore(led,b.firstChild);
       var ligne=el('div',{'class':'sbx-sous-ligne'}); ligne.appendChild(b); ligne.appendChild(actions(m)); sous.appendChild(ligne);
     });
-    if(!l.length&&rub.id==='favoris'){ sous.appendChild(el('p',{'class':'sbx-vide'},'Aucun favori — ★ sur une carte de l’accueil')); }
-    else if(l.length>plafond||!l.length){ var tout=el('button',{type:'button','class':'sbx-rub sbx-sous-tout'},'<span></span>'); tout.firstChild.textContent=l.length?'Tout voir ('+l.length+')':'Voir la mosaïque'; tout.addEventListener('click',function(){ va(rub); }); sous.appendChild(tout); }
+    if(!l.length&&rub.id==='favoris'){ var pv=el('p',{'class':'sbx-vide'}); pv.textContent=T("v2.favoris_vide_court","Aucun favori — ★ sur une carte de l’accueil"); sous.appendChild(pv); }
+    else if(l.length>plafond||!l.length){ var tout=el('button',{type:'button','class':'sbx-rub sbx-sous-tout'},'<span></span>'); tout.firstChild.textContent=l.length?T("v2.tout_voir","Tout voir ({n})",{n:l.length}):T("v2.voir_mosaique","Voir la mosaïque"); tout.addEventListener('click',function(){ va(rub); }); sous.appendChild(tout); }
     sous.hidden=false; grp.querySelector('.sbx-plier').setAttribute('aria-expanded','true');
   }
   function rubriqueDe(id){
@@ -321,7 +332,7 @@
   var pseudoVu=null;
   function usager(){
     var u=$('.sbx-usager'); if(!u) return;
-    var nom=($('#who-nom')||{}).textContent||'Invité', ligne=($('#who-ligne')||{}).textContent||'';
+    var nom=($('#who-nom')||{}).textContent||T("v2.invite","Invité"), ligne=($('#who-ligne')||{}).textContent||'';
     u.querySelector('b').textContent=nom.trim();
     u.querySelector('i').textContent=ligne.trim().replace(/^[○●]\s*/,'');
     var av=u.querySelector('.av'); if(!av.querySelector('img')) av.textContent=(nom.trim().slice(0,2)||'?').toUpperCase();
@@ -359,9 +370,9 @@
       .then(function(j){
         ecrit(CLE_BOX,j.hall_v2?'1':'0');
         if(j.hall_v2&&lit(CLE_CHOIX)===null&&root.getAttribute('data-hall')!=='v2'){ root.setAttribute('data-hall','v2'); construis(); }
-        pastille(j.en_ligne===false?'off':'ok','SecuBox-DEB'+(j.version?' v'+String(j.version).split('-')[0]:'')+' · '+(j.en_ligne===false?'Hors ligne':'En ligne'));
+        pastille(j.en_ligne===false?'off':'ok','SecuBox-DEB'+(j.version?' v'+String(j.version).split('-')[0]:'')+' · '+(j.en_ligne===false?T("v2.hors_ligne","Hors ligne"):T("v2.en_ligne","En ligne")));
       })
-      .catch(function(){ pastille('off','SecuBox-DEB · Hors ligne'); });
+      .catch(function(){ pastille('off','SecuBox-DEB · '+T("v2.hors_ligne","Hors ligne")); });
   }
 
   // ── Le dé SecuBox remplace le médaillon (chargé seulement en v2) ───────
@@ -410,14 +421,14 @@
 
   // ── Registre : statut typé sur chaque carte, « Relevé HH:MM:SS », veille sans requête ─────────
   var REG_PAS=15000, regRetard=REG_PAS, regTm=0, regDernier=null;
-  function hhmmss(ms){ return new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+  function hhmmss(ms){ return new Date(ms).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
   function veille(c,dort){
     Array.prototype.forEach.call(c.querySelectorAll('iframe'),function(f){
       if(dort){ if(f.getAttribute('src')){ f.setAttribute('data-src',f.getAttribute('src')); f.removeAttribute('src'); } }
       else if(f.getAttribute('data-src')&&!f.getAttribute('src')){ f.setAttribute('src',f.getAttribute('data-src')); f.removeAttribute('data-src'); }
     });
     var note=c.querySelector('.sbx-veille');
-    if(dort&&!note){ note=el('div',{'class':'sbx-veille'},'module en veille — aucune requête tant qu’il dort'); (c.querySelector('.ap-vue')||c.querySelector('.sbx-card-corps')||c).appendChild(note); }
+    if(dort&&!note){ note=el('div',{'class':'sbx-veille'}); note.textContent=T("v2.veille","module en veille — aucune requête tant qu’il dort"); (c.querySelector('.ap-vue')||c.querySelector('.sbx-card-corps')||c).appendChild(note); }
     else if(!dort&&note) note.remove();
   }
   // ── Phase 4 : migration des cartes vers Card, dans l'ordre du prompt (Sécurité, DNS, Réseau, État système = Hero,
@@ -438,7 +449,7 @@
     if(!window.SbxUI||MIGREES.indexOf(id)<0||c.classList.contains('sbx-card')) return;
     var titre=c.getAttribute('data-label')||id, pied=c.querySelector('.sbx-fcard-pied'); if(pied) pied.remove();
     window.SbxUI.Card({hote:c,icone:ICO_CARTE[id]||'module',titre:titre,source:c.getAttribute('data-host')||'',
-      action:{label:'Ouvrir '+titre,attrs:{'data-open':id,'data-mode':'embed'}}});
+      action:{label:T("v2.ouvrir_x","Ouvrir {x}",{x:titre}),attrs:{'data-open':id,'data-mode':'embed'}}});
     encarte(c);
   }
   // Un cardlet servi par le Hall (même origine, /cardlets/) apprend qu'il est encarté : il range sa marque (sonde.js).
@@ -462,8 +473,8 @@
   function accesRapide(){
     var vue=document.getElementById('view-accueil'); if(!vue||!window.SbxUI) return;
     if(!acces){
-      acces=window.SbxUI.Card({id:'acces-rapide',icone:'module',titre:'Accès rapide',source:'favoris · récents · services',status:'active',
-        action:{label:'Tous les modules',onClick:function(){ va(RUBRIQUES.filter(function(r){ return r.id==='modules'; })[0]); }}});
+      acces=window.SbxUI.Card({id:'acces-rapide',icone:'module',titre:T("v2.acces_rapide","Accès rapide"),source:T("v2.acces_source","favoris · récents · services"),status:'active',
+        action:{label:T("v2.tous_modules","Tous les modules"),onClick:function(){ va(RUBRIQUES.filter(function(r){ return r.id==='modules'; })[0]); }}});
       acces.classList.add('sbx-acces');
       var h=vue.querySelector('.sbx-hero'); if(h) h.insertAdjacentElement('afterend',acces); else vue.insertBefore(acces,vue.firstChild);
     }
@@ -474,7 +485,7 @@
     EPINGLES.forEach(pousse);   // la Boutique (#3152) : présente par défaut, avant la curation
     ((typeof FEATURED!=='undefined'&&FEATURED)||[]).forEach(function(f){ pousse(f.id); });
     var grille=el('div',{'class':'sbx-tiles'});
-    ids.slice(0,8).forEach(function(id){ grille.appendChild(window.SbxUI.Tile({icone:ICO_CARTE[id]||'module',label:libelle(id),status:statutDe(id),attrs:{'data-open':id,'data-mode':'embed',title:'Ouvrir '+libelle(id)}})); });
+    ids.slice(0,8).forEach(function(id){ grille.appendChild(window.SbxUI.Tile({icone:ICO_CARTE[id]||'module',label:libelle(id),status:statutDe(id),attrs:{'data-open':id,'data-mode':'embed',title:T("v2.ouvrir_x","Ouvrir {x}",{x:libelle(id)})}})); });
     acces.corps.textContent=''; acces.corps.appendChild(grille); acces.sbxReleve(new Date());
   }
   // ── Flux d'actualités (phase 4) : une Card native qui fusionne MetaNews (sujets), YouTube (listes du compte, session)
@@ -485,8 +496,8 @@
   function fluxActualites(){
     var vue=document.getElementById('view-accueil'); if(!vue||!window.SbxUI) return;
     if(!flux){
-      flux=window.SbxUI.Card({id:'flux',icone:'actualite',titre:'Flux d’actualités',source:'MetaNews · YouTube · Billets',status:'nosource',
-        action:{label:'Ouvrir MetaNews',attrs:{'data-open':'metanews','data-mode':'embed'}}});
+      flux=window.SbxUI.Card({id:'flux',icone:'actualite',titre:T("v2.flux","Flux d’actualités"),source:'MetaNews · YouTube · Billets',status:'nosource',
+        action:{label:T("v2.ouvrir_x","Ouvrir {x}",{x:'MetaNews'}),attrs:{'data-open':'metanews','data-mode':'embed'}}});
       flux.classList.add('sbx-flux');
       var apres=vue.querySelector('.sbx-acces')||vue.querySelector('.sbx-hero'); if(apres) apres.insertAdjacentElement('afterend',flux); else vue.insertBefore(flux,vue.firstChild);
     }
@@ -502,7 +513,7 @@
       while(liste.length<9&&files.some(function(f){ return f.length; })){ var f=files[i%3]; if(f.length) liste.push(f.shift()); i++; }
       var sources=[r[0]&&'MetaNews',r[1]&&'YouTube',r[2]&&'Billets'].filter(Boolean);
       flux.corps.textContent='';
-      if(!liste.length){ flux.corps.appendChild(el('p',{'class':'sbx-vide'},'aucune source joignable pour l’instant')); flux.sbxStatut('nosource'); return; }
+      if(!liste.length){ var pv=el('p',{'class':'sbx-vide'}); pv.textContent=T("v2.flux_vide","aucune source joignable pour l’instant"); flux.corps.appendChild(pv); flux.sbxStatut('nosource'); return; }
       var grille=el('div',{'class':'sbx-flux-liste'}); liste.forEach(function(n){ n.cible='_blank'; grille.appendChild(window.SbxUI.NewsItem(n)); }); flux.corps.appendChild(grille);
       flux.querySelector('.sbx-source').textContent=sources.join(' · '); flux.sbxStatut('active'); flux.sbxReleve(new Date());
     });
@@ -518,7 +529,7 @@
       else {
         c.setAttribute('data-status',st);
         var pied=c.querySelector('.sbx-fcard-pied'); if(!pied){ pied=el('div',{'class':'sbx-fcard-pied'}); c.appendChild(pied); }
-        pied.textContent=(perime?'données périmées · relevé ':'Relevé ')+hhmmss(t)+(st==='idle'?' · en veille':'');
+        pied.textContent=(perime?T("v2.releve_perime","données périmées · relevé {h}",{h:hhmmss(t)}):T("v2.releve","Relevé {h}",{h:hhmmss(t)}))+(st==='idle'?' · '+T("v2.statut.idle","en veille"):'');
       }
       veille(c,st==='idle');
     });
@@ -554,10 +565,10 @@
     construit=true;
 
     // Topbar : menu à gauche ; disposition, notifications, pastille à droite.
-    var menu=el('button',{type:'button','class':'sbx-ibtn',id:'sbx-menu','aria-label':'Menu','aria-expanded':'false','aria-controls':'sbx-side'},ico('menu'));
+    var menu=el('button',{type:'button','class':'sbx-ibtn',id:'sbx-menu','aria-label':T("v2.menu","Menu"),'aria-expanded':'false','aria-controls':'sbx-side'},ico('menu'));
     mast.insertBefore(menu,mast.firstChild);
-    var dispo=el('button',{type:'button','class':'sbx-ibtn',id:'sbx-dispo','aria-label':'Disposition compacte','aria-pressed':'false',title:'Disposition'},ico('dispo'));
-    var notif=el('button',{type:'button','class':'sbx-ibtn',id:'sbx-notif','aria-label':'Notifications',title:'Diffusions du parc'},ico('cloche')+'<span class="sbx-badge" hidden></span>');
+    var dispo=el('button',{type:'button','class':'sbx-ibtn',id:'sbx-dispo','aria-label':T("v2.dispo_aria","Disposition compacte"),'aria-pressed':'false',title:T("v2.dispo","Disposition")},ico('dispo'));
+    var notif=el('button',{type:'button','class':'sbx-ibtn',id:'sbx-notif','aria-label':T("v2.notifs","Notifications"),title:T("v2.notifs_titre","Diffusions du parc")},ico('cloche')+'<span class="sbx-badge" hidden></span>');
     var version=el('span',{'class':'sbx-version',id:'sbx-version','data-etat':'attente',role:'status'},'<span class="led" aria-hidden="true"></span><span class="txt">SecuBox-DEB · …</span>');
     if(theme){ actions.insertBefore(dispo,theme); actions.insertBefore(notif,theme); theme.innerHTML=ico('theme'); theme.insertAdjacentElement('afterend',version); }
     else { actions.appendChild(dispo); actions.appendChild(notif); actions.appendChild(version); }
@@ -566,29 +577,29 @@
 
     // Corps : sidebar + zone principale.
     var corps=el('div',{'class':'sbx-corps'});
-    var side=el('aside',{'class':'sbx-side',id:'sbx-side','aria-label':'Navigation du Hall'});
-    var nav=el('nav',{'aria-label':'Rubriques'});
+    var side=el('aside',{'class':'sbx-side',id:'sbx-side','aria-label':T("v2.nav_hall","Navigation du Hall")});
+    var nav=el('nav',{'aria-label':T("v2.rubriques","Rubriques")});
     RUBRIQUES.forEach(function(r){
       var b=el('button',{type:'button','class':'sbx-rub','data-rub':r.id},ico(r.ic)+'<span></span>');
-      b.lastChild.textContent=r.nom;
+      b.lastChild.textContent=nomRub(r);
       b.addEventListener('click',function(){ va(r); });
       if(r.nav!=='mosaique'||r.id==='sites'||r.id==='apps'||r.id==='pairs'||r.id==='recents'){ nav.appendChild(b); return; }
       // Rubrique dépliable : ses modules (registre), ouverts embarqués, puis la sous-navigation du module courant.
       var grp=el('div',{'class':'sbx-grp'+(r.id==='favoris'?' sbx-favoris':''),'data-grp':r.id}); var ligne=el('div',{'class':'sbx-ligne'}); ligne.appendChild(b);
-      var pli=el('button',{type:'button','class':'sbx-plier','aria-expanded':'false','aria-label':'Déplier '+r.nom},ico('chevron'));
+      var pli=el('button',{type:'button','class':'sbx-plier','aria-expanded':'false','aria-label':T("v2.deplier","Déplier {x}",{x:nomRub(r)})},ico('chevron'));
       var sous=el('div',{'class':'sbx-sous',hidden:''});
       pli.addEventListener('click',function(){ var o=pli.getAttribute('aria-expanded')==='true'; if(o) plie(grp); else deplie(grp,r); });
       ligne.appendChild(pli); grp.appendChild(ligne); grp.appendChild(sous); nav.appendChild(grp);
     });
     side.appendChild(nav);
-    var us=el('button',{type:'button','class':'sbx-usager','aria-label':'Profil et réglages'},'<span class="av"></span><span class="tx"><b></b><i></i></span>');
+    var us=el('button',{type:'button','class':'sbx-usager','aria-label':T("v2.profil","Profil et réglages")},'<span class="av"></span><span class="tx"><b></b><i></i></span>');
     us.addEventListener('click',function(){ fermeTiroir(); var w=$('#who'); if(w) w.click(); });
     side.appendChild(us);
     // Avec une identité : « Mes comptes » (carte des comptes SSO, dans le Hall) et l'identité SBX OS.
     var liens=el('div',{'class':'sbx-usager-liens',hidden:''});
     var bc=el('button',{type:'button','class':'sbx-rub','data-open':'comptes','data-mode':'embed'},ico('etoile')+'<span>Mes comptes</span>');
-    bc.querySelector('svg').innerHTML=ICONES.usager;
-    var ai=el('a',{'class':'sbx-rub',href:'/identite/'},ico('bouclier')+'<span>Mon identité</span>');
+    bc.querySelector('svg').innerHTML=ICONES.usager; bc.lastChild.textContent=T("v2.mes_comptes","Mes comptes");
+    var ai=el('a',{'class':'sbx-rub',href:'/identite/'},ico('bouclier')+'<span>Mon identité</span>'); ai.lastChild.textContent=T("v2.mon_identite","Mon identité");
     liens.appendChild(bc); liens.appendChild(ai); side.appendChild(liens);
     var voile=el('div',{'class':'sbx-voile'});
     voile.addEventListener('click',fermeTiroir);
@@ -597,11 +608,11 @@
     document.body.appendChild(voile);
 
     // Barre d'onglets.
-    var tab=el('nav',{'class':'sbx-tabbar','aria-label':'Navigation rapide'});
+    var tab=el('nav',{'class':'sbx-tabbar','aria-label':T("v2.nav_rapide","Navigation rapide")});
     ONGLETS.forEach(function(id){
       var r=RUBRIQUES.filter(function(x){ return x.id===id; })[0];
       var b=el('button',{type:'button','data-rub':r.id,'data-nav':r.nav},ico(r.ic)+'<span></span>');
-      b.lastChild.textContent=r.nom;
+      b.lastChild.textContent=nomRub(r);
       b.addEventListener('click',function(e){ e.stopPropagation(); va(r); });
       tab.appendChild(b);
     });
@@ -629,6 +640,11 @@
     marque(accueil&&!accueil.classList.contains('hidden')?'accueil':'modules');
   }
 
-  function demarre(){ construis(); etat(); }
+  // La coque attend le catalogue du Hall (#4359 : promesse window.sbxHallI18n posée par index.html), bornée à 1,5 s :
+  // sans i18n.js, ou catalogue lent, elle se construit en français comme avant.
+  function demarre(){
+    var fait=false, go=function(){ if(fait) return; fait=true; construis(); etat(); }, p=window.sbxHallI18n;
+    if(p&&typeof p.then==='function'){ p.then(go,go); setTimeout(go,1500); } else go();
+  }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',demarre); else demarre();
 })();

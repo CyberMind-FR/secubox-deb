@@ -32,6 +32,11 @@
 */
 (function () {
   "use strict";
+  // i18n (#4359) : T lu AU RENDU ; sans /shared/i18n.js (cardlets), le français d'origine.
+  var T = function (k, fr, v) {
+    return window.sbxI18n ? window.sbxI18n.T(k, fr, v)
+      : String(fr).replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; });
+  };
   function E(t, c) { var e = document.createElement(t); if (c) e.className = c; return e; }
 
   window.SBXSliceBar = function (container, opts) {
@@ -56,8 +61,8 @@
 
     slices.forEach(function (s, k) {
       var b = E("button"); b.type = "button";
-      b.setAttribute("aria-label", s.label || ("Slice " + (k + 1)));
-      b.title = s.label || ("Slice " + (k + 1));
+      b.setAttribute("aria-label", s.label || T("slicebar.slice_n", "Slice {n}", { n: k + 1 }));
+      b.title = s.label || T("slicebar.slice_n", "Slice {n}", { n: k + 1 });
       if (s.tone) b.style.background = "var(--" + s.tone + ")";
       b.addEventListener("click", function () { manual(k); });
       // COUCHE preview : survoler une puce montre transitoirement SA slice ; on
@@ -81,7 +86,7 @@
       lab.textContent = s.label || "";
       host.textContent = s.host || "";
       host.style.display = s.host ? "" : "none";
-      host.title = s.host ? ("Ouvrir " + s.host) : "";
+      host.title = s.host ? T("slicebar.ouvrir", "Ouvrir {x}", { x: s.host }) : "";
       if (typeof opts.onShow === "function") opts.onShow(i, s);
     }
     function show(k) { committed = null; if (!slices.length) return; i = ((k % slices.length) + slices.length) % slices.length; paint(); }

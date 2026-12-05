@@ -84,5 +84,6 @@ def test_le_bouton_n_allume_que_sur_une_copie_reussie():
     gestionnaire = HALL[HALL.index("E('viewer-share').addEventListener"):HALL.index("E('viewer-cast').addEventListener")]
     assert "copierLien(lien).then(function(ok){" in gestionnaire
     assert gestionnaire.index("if(ok)") < gestionnaire.index("classList.add('on')")
-    assert "prompt('Copiez ce lien :', lien)" in gestionnaire
+    # #4359 : le message est traduit, son texte français reste la source
+    assert 'prompt(T("viewer.copiez", "Copiez ce lien :"), lien)' in gestionnaire
     assert "if(!courant) return;" not in gestionnaire       # la cause : la radio n'a pas de `courant`

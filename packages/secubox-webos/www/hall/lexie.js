@@ -36,6 +36,12 @@
 (function () {
   'use strict';
 
+  // i18n (#4359) : T lu AU RENDU ; sans /shared/i18n.js (vhosts de domaine, cardlets), le français d'origine.
+  var T = function (k, fr, v) {
+    return window.sbxI18n ? window.sbxI18n.T(k, fr, v)
+      : String(fr).replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; });
+  };
+
   var API_VOICE = '/api/v1/voice';
   var API_ZIA = '/api/v1/zia';
 
@@ -78,7 +84,7 @@
   // filtre et rééchantillonne, pas une boucle maison qui produirait du repliement.
   function versWav16k(arrayBuffer) {
     var c = ctx();
-    if (!c) return Promise.reject(new Error('Web Audio indisponible dans ce navigateur.'));
+    if (!c) return Promise.reject(new Error(T("lexie.web_audio", "Web Audio indisponible dans ce navigateur.")));
     return c.decodeAudioData(arrayBuffer.slice(0)).then(function (buf) {
       var cible = 16000;
       var duree = Math.max(1, Math.ceil(buf.duration * cible));
@@ -124,8 +130,7 @@
       moteur = j; peintEtat(); return j;
     }).catch(function (e) {
       moteur = { joignable: false, tts: false, asr: false,
-                 detail: 'Service vocal injoignable (' + e.message + '). '
-                       + 'Vérifiez secubox-voice.' };
+                 detail: T("lexie.service_injoignable", "Service vocal injoignable ({e}). Vérifiez secubox-voice.", { e: e.message }) };
       peintEtat();
       return moteur;
     });
@@ -137,7 +142,7 @@
     if (moteur && moteur.tts === false) {
       // On ne fait PAS semblant : le texte est déjà affiché, on dit juste
       // pourquoi il n'est pas prononcé.
-      note('🔇 ' + (moteur.detail || 'Synthèse indisponible.'));
+      note('🔇 ' + (moteur.detail || T("lexie.synthese_indispo", "Synthèse indisponible.")));
       return Promise.resolve(false);
     }
     return fetch(API_VOICE + '/tts', {
@@ -146,7 +151,7 @@
       body: JSON.stringify({ texte: texte, profil: profil || 'lexie', format: 'wav' })
     }).then(function (r) {
       if (r.status === 503) {
-        return r.json().then(function (j) { throw new Error(j.detail || 'moteur absent'); });
+        return r.json().then(function (j) { throw new Error(j.detail || T("lexie.moteur_absent", "moteur absent")); });
       }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var av = r.headers.get('X-Avertissement');
@@ -181,11 +186,11 @@
     if (actif === false) { return arreteEcoute(); }
     if (ecoutant) return Promise.resolve(false);
     if (moteur && moteur.asr === false) {
-      note('🎙️ ' + (moteur.detail || 'Reconnaissance indisponible.'));
+      note('🎙️ ' + (moteur.detail || T("lexie.reco_indispo", "Reconnaissance indisponible.")));
       return Promise.resolve(false);
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      note('🎙️ Ce navigateur n’expose pas de micro (ou la page n’est pas en HTTPS).');
+      note('🎙️ ' + T("lexie.pas_de_micro", "Ce navigateur n’expose pas de micro (ou la page n’est pas en HTTPS)."));
       return Promise.resolve(false);
     }
     return navigator.mediaDevices.getUserMedia({
@@ -204,8 +209,8 @@
       // Distinguer le refus de l'absence : ce ne sont pas les mêmes gestes de
       // réparation, et une seule phrase pour les deux n'aide personne.
       note(e && e.name === 'NotAllowedError'
-        ? '🎙️ Micro refusé. Autorisez-le dans la barre d’adresse, puis réessayez.'
-        : '🎙️ Micro indisponible : ' + ((e && e.message) || e));
+        ? '🎙️ ' + T("lexie.micro_refuse", "Micro refusé. Autorisez-le dans la barre d’adresse, puis réessayez.")
+        : '🎙️ ' + T("lexie.micro_indispo", "Micro indisponible : {e}", { e: (e && e.message) || e }));
       return false;
     });
   }
@@ -232,7 +237,7 @@
       });
     }).then(function (r) {
       if (r.status === 503) {
-        return r.json().then(function (j) { throw new Error(j.detail || 'moteur absent'); });
+        return r.json().then(function (j) { throw new Error(j.detail || T("lexie.moteur_absent", "moteur absent")); });
       }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -273,14 +278,13 @@
         if (typeof window.sbxExecuteAction === 'function' && window.sbxExecuteAction(a)) agies++;
       });
       if (actions.length && !agies) {
-        reponse = 'Je n’ai pas pu appliquer cette action — le service visé n’est '
-                + 'pas ouvert dans le Hall.';
+        reponse = T("lexie.action_impossible", "Je n’ai pas pu appliquer cette action — le service visé n’est pas ouvert dans le Hall.");
       }
       dis(reponse, 'lexie');
-      if (actions.length) { note('⚡ ' + agies + '/' + actions.length + ' action(s) appliquée(s)'); }
+      if (actions.length) { note('⚡ ' + T("lexie.actions_appliquees", "{n}/{total} action(s) appliquée(s)", { n: agies, total: actions.length })); }
       return parle(reponse, 'lexie');
     }).catch(function (e) {
-      dis('ZIA est injoignable (' + e.message + ').', 'lexie');
+      dis(T("lexie.zia_injoignable", "ZIA est injoignable ({e}).", { e: e.message }), 'lexie');
     });
   }
 
@@ -347,7 +351,7 @@
     vol.className = 'lexie-vol';
     vol.hidden = true;
     vol.setAttribute('role', 'dialog');
-    vol.setAttribute('aria-label', 'Lexie — commande vocale');
+    vol.setAttribute('aria-label', T("lexie.dialogue", "Lexie — commande vocale"));
     vol.innerHTML =
         '<div class="lexie-tete"><span class="lexie-nom">🎙️ Lexie</span>'
       + '<span class="lexie-tag" data-r="tag">…</span>'
@@ -363,6 +367,9 @@
     ['tag', 'fermer', 'onde', 'fil', 'note', 'mic', 'stop'].forEach(function (k) {
       el[k] = vol.querySelector('[data-r="' + k + '"]');
     });
+    el.fermer.setAttribute('aria-label', T("lexie.fermer", "Fermer"));
+    el.mic.textContent = '🎙️ ' + T("lexie.parler", "Parler");
+    el.stop.title = T("lexie.couper", "Couper la voix");
     el.fermer.onclick = ferme;
     el.mic.onclick = function () { ecoutant ? arreteEcoute() : ecoute(true); };
     el.stop.onclick = taisToi;
@@ -380,9 +387,9 @@
     // Le 🏠 est le même signe que celui du nommage DPI pour « cette box » : un
     // vocabulaire visuel ne vaut que s'il est constant d'un écran à l'autre.
     var SIGNES = { local: '🏠', distant: '🛰️', hs: '⛔' };
-    var MOTS = { local: 'Voix locale — le moteur tourne sur la box',
-                 distant: 'Voix distante — le moteur est relayé ailleurs',
-                 hs: 'Moteur vocal injoignable' };
+    var MOTS = { local: T("lexie.voix_locale", "Voix locale — le moteur tourne sur la box"),
+                 distant: T("lexie.voix_distante", "Voix distante — le moteur est relayé ailleurs"),
+                 hs: T("lexie.moteur_hs", "Moteur vocal injoignable") };
     el.tag.className = 'lexie-tag ' + genre;
     el.tag.textContent = SIGNES[genre];
     // UN EMOJI QUI REMPLACE UN MOT NE DOIT PAS RETIRER LE MOT de l'arbre
@@ -394,7 +401,7 @@
     el.tag.title = m.detail ? (MOTS[genre] + ' — ' + m.detail) : MOTS[genre];
     el.mic.disabled = !(m.asr !== false && m.joignable !== false);
     el.mic.classList.toggle('on', ecoutant);
-    el.mic.textContent = ecoutant ? '⏹️ J’écoute — cliquez pour envoyer' : '🎙️ Parler';
+    el.mic.textContent = ecoutant ? '⏹️ ' + T("lexie.ecoute", "J’écoute — cliquez pour envoyer") : '🎙️ ' + T("lexie.parler", "Parler");
     if (el.bouton) el.bouton.classList.toggle('actif', ecoutant);
     if (!m.joignable && m.detail) note(m.detail);
   }
@@ -408,7 +415,7 @@
     }
     var d = document.createElement('div');
     d.className = 'lexie-ligne ' + (qui || '');
-    var nom = qui === 'vous' ? 'vous' : (qui === 'attente' ? '…' : 'lexie');
+    var nom = qui === 'vous' ? T("lexie.vous", "vous") : (qui === 'attente' ? '…' : 'lexie');
     d.innerHTML = '<span class="qui"></span><span class="txt"></span>';
     d.querySelector('.qui').textContent = nom;
     d.querySelector('.txt').textContent = texte;   // jamais innerHTML : c'est du dit
@@ -467,7 +474,7 @@
     b.className = 'lexie-bouton';
     b.type = 'button';
     b.setAttribute('aria-expanded', 'false');
-    b.title = 'Lexie — commande vocale locale';
+    b.title = T("lexie.bouton", "Lexie — commande vocale locale");
     b.innerHTML = '<span class="lexie-pastille"></span><span>Lexie</span>';
     b.onclick = bascule;
     barre.appendChild(b);

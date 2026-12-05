@@ -31,6 +31,9 @@ override_dh_auto_install:
 	install -d $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/actor-intelligence
 	install -m 0644 www/actor-intelligence/index.html $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/actor-intelligence/index.html
 	install -m 0644 www/hall/index.html $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/index.html
+	# Catalogues de traduction de la page du Hall (#4359, bêta 3) : servis sous /hall/i18n/ (hall.vhost.conf).
+	install -d $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/i18n
+	install -m 0644 www/hall/i18n/*.json $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/i18n/
 	install -m 0644 www/hall/relais.html $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/relais.html
 	install -m 0644 www/hall/hall-logo.svg $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/hall-logo.svg
 	install -m 0644 www/hall/robots.txt $(CURDIR)/debian/secubox-webos/usr/share/secubox/www/hall/robots.txt
