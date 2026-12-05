@@ -1,3 +1,11 @@
+secubox-console (1.2.4-1~trixie1) trixie; urgency=medium
+
+  * textual vient du paquet Debian python3-textual (Depends) au lieu de pip ; sur gk2 l installation
+    pip avait échoué et le service redémarrait toutes les 8 s (23 000 relances). L unité s arrête
+    après 5 échecs en 5 min au lieu de boucler (ref #4346).
+
+ -- Gerald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 13:28:30 +0100
+
 secubox-console (1.2.3-1~trixie1) trixie; urgency=medium
 
   * Mise à jour (ref #4176) : le prerm ne désactive plus secubox-console.service lors d'une mise à
