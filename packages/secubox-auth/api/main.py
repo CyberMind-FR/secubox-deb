@@ -596,6 +596,55 @@ def _console_actif(corps: _ConsoleActif, user=Depends(require_jwt)):
     return _console_etat()
 
 
+# ─── Langue de l'interface mémorisée dans le profil (#4337, bêta 3) ─────
+# Route d'USAGER : toute session reconnue (require_session posé explicitement, scope et jetons restreints refusés par
+# la garde) lit et écrit SA langue ; aucun compte ne touche celle d'un autre. Liste blanche stricte des six codes.
+from api import langue as _langue
+from secubox_core.auth import require_session as _require_session, PREFIXE_PILOTAGE as _PREFIXE_PILOTAGE
+
+
+class _LangueIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    langue: str = Field(..., max_length=8)
+
+
+def _compte_langue(user) -> str:
+    sub = str((user or {}).get("sub") or "")
+    if not sub or sub.startswith(_PREFIXE_PILOTAGE) or not _langue.compte_valide(sub):
+        raise HTTPException(status_code=403, detail="Session sans profil de langue")
+    return sub
+
+
+@_login_router.get("/langue")
+def _langue_lire(user=Depends(_require_session)):
+    compte = _compte_langue(user)
+    return {"langue": _langue.lire(compte), "langues": list(_langue.LANGUES)}
+
+
+@_login_router.post("/langue")
+def _langue_ecrire(corps: _LangueIn, request: _Request, user=Depends(_require_session)):
+    compte = _compte_langue(user)
+    if corps.langue not in _langue.LANGUES:
+        raise HTTPException(status_code=400, detail="Langue non prise en charge")
+    try:
+        avant = _langue.ecrire(compte, corps.langue)
+    except _langue.RegistrePlein:
+        raise HTTPException(status_code=503, detail="Profil momentanément indisponible", headers={"Retry-After": "60"})
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Langue non prise en charge")
+    except OSError as exc:
+        logging.getLogger("secubox.auth").error("langue non écrite (%s)", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Profil momentanément indisponible", headers={"Retry-After": "5"})
+    # Préférence d'affichage, pas une décision de sécurité : un audit.log indisponible n'annule pas le changement
+    # (journalisé en avertissement). Écriture par cookie : garde d'origine de require_session (#1607).
+    if avant != corps.langue:
+        try:
+            _langue.auditer(compte, avant, corps.langue, _client_meta(request)[0])
+        except OSError as exc:
+            logging.getLogger("secubox.auth").warning("audit.log non écrit (%s)", type(exc).__name__)
+    return {"langue": corps.langue}
+
+
 @_login_router.get("/console/jeton")
 def _console_jeton(request: _Request):
     """Session d'administration de la console locale. Ne répond qu'à nginx, par

@@ -268,6 +268,36 @@
             return window.sbxI18n.catalogue('shared', LANGUE_BARRE).then(function (r) { CAT_BARRE = (r && r.cat) || {}; });
         }).catch(function () { /* la barre reste en français */ });
     })();
+    // ── Langue du PROFIL (#4337) : retrouvée sur tout poste. Si le compte connecté a une autre langue que le cache local,
+    // le cache prend celle du profil et la page recharge UNE fois (garde en sessionStorage : jamais de boucle).
+    // Hors connexion, 401, réponse lente ou stockage indisponible : rien ne change, sans erreur.
+    function profilLangue() {
+        if (window.sbxI18n && typeof window.sbxI18n.profil === 'function') return window.sbxI18n.profil();
+        if (typeof fetch !== 'function') return Promise.resolve(null);
+        var h = { 'Accept': 'application/json' };
+        try { var t = localStorage.getItem('sbx_token'); if (t) h.Authorization = 'Bearer ' + t; } catch (e) { /* cookie seul */ }
+        return Promise.race([
+            fetch('/api/v1/auth/langue', { credentials: 'same-origin', cache: 'no-store', headers: h })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    var l = d && LANGUES_BARRE.indexOf(d.langue) >= 0 ? d.langue : null;
+                    if (l) { try { localStorage.setItem('sbx_lang', l); } catch (e) { /* cache non gardé */ } }
+                    return l;
+                }),
+            new Promise(function (ok) { setTimeout(function () { ok(null); }, 1500); })
+        ]).catch(function () { return null; });
+    }
+    function verifierProfilLangue() {
+        profilLangue().then(function (l) {
+            if (!l || l === LANGUE_BARRE) return;
+            var garde = null;
+            try { if (localStorage.getItem('sbx_lang') !== l) return; garde = sessionStorage.getItem('sbx_lang_profil'); } catch (e) { return; }
+            if (garde === l) return;
+            try { sessionStorage.setItem('sbx_lang_profil', l); } catch (e) { return; }
+            window.location.reload();
+        }, function () { /* hors connexion */ });
+    }
+    setTimeout(verifierProfilLangue, 0);
     function selecteurLangue() {
         return '<label class="sbx-langue" style="display:flex;align-items:center;gap:.35rem;margin:.35rem .5rem;font-size:.72rem;opacity:.85">' +
             '<span aria-hidden="true">🌐</span>' +
@@ -3020,7 +3050,15 @@
             if (window.sbxI18n && typeof window.sbxI18n.choisir === 'function') {
                 try { Promise.resolve(window.sbxI18n.choisir(n)).then(fait, fait); return; } catch (e) { /* repli */ }
             }
-            fait();
+            // Sans i18n.js : envoyée au profil ici (#4337), sinon le profil reprendrait l'ancienne langue au rechargement.
+            if (typeof fetch !== 'function') { fait(); return; }
+            var h = { 'Accept': 'application/json', 'Content-Type': 'application/json' };
+            try { var t = localStorage.getItem('sbx_token'); if (t) h.Authorization = 'Bearer ' + t; } catch (e) { /* cookie seul */ }
+            Promise.race([
+                fetch('/api/v1/auth/langue', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: h,
+                                               body: JSON.stringify({ langue: n }) }),
+                new Promise(function (ok) { setTimeout(ok, 1500); })
+            ]).then(fait, fait);
         },
         langue: function () { return LANGUE_BARRE; },
         toggleTheme: function() { /* Dark theme only */ },
