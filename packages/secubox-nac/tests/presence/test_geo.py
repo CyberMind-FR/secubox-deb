@@ -156,3 +156,28 @@ def test_garbage_input():
     non_ip_wan = geo.enrich_origin("not-an-ip-or-mac", "wan")
     assert non_ip_wan["provenance"] == "unknown"
     assert not non_ip_wan["geo_cc"]
+
+
+def test_country_reader_falls_back_to_next_path(monkeypatch):
+    """#4499 : premier chemin absent → le suivant lisible est ouvert."""
+    import sys
+    import types
+    from api.presence import geo
+
+    ouverts = []
+
+    def _reader(chemin):
+        ouverts.append(chemin)
+        if chemin != "/b.mmdb":
+            raise FileNotFoundError(chemin)
+        return "lecteur-b"
+
+    faux = types.ModuleType("geoip2.database")
+    faux.Reader = _reader
+    paquet = types.ModuleType("geoip2")
+    paquet.database = faux
+    monkeypatch.setitem(sys.modules, "geoip2", paquet)
+    monkeypatch.setitem(sys.modules, "geoip2.database", faux)
+    monkeypatch.setattr(geo, "COUNTRY_DB_PATHS", ("/a.mmdb", "/b.mmdb", "/c.mmdb"))
+    assert geo._get_country_reader() == "lecteur-b"
+    assert ouverts == ["/a.mmdb", "/b.mmdb"]
