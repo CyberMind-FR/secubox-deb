@@ -215,3 +215,12 @@ Le postinst n'ajoute la clé que si elle manque.
 - Le robot voit toujours la réponse simulée : le collecteur agit après coup, jamais pendant la session.
 - API : `/echantillons` et `/echantillons/<sha256>.zip` sous `require_jwt`. nginx ne sert jamais le dossier.
 - Retour arrière : `secubox-sas-telnetctl` ne gère pas encore cette clé. Il faut mettre `collecte = false` dans `/etc/secubox/sas-telnet.toml`, ou lancer `systemctl disable --now secubox-sas-collecte.timer`.
+
+## Bannis redirigés vers le sas, port 23 seulement (06/12, #4428)
+
+Constat sur gk2 : 1 seul SYN vers le port 23 en 120 s sur eth2, compteur dnat à 1. Le port 23 n'arrive presque pas jusqu'à gk2 : son ouverture sur la Freebox revient au propriétaire. Décision (le coordinateur, au nom du propriétaire) :
+
+- La règle de redirection ne teste plus `@bannis4`. Une adresse bannie est désormais menée au sas, pour le seul port 23. Les drops d'entrée restent en vigueur pour tout le reste.
+- `secubox_blacklist` (secubox-toolbox) reçoit une exemption étroite, placée avant ses drops de transit : `iifname eth2 oifname br-sas ip daddr 10.231.23.2 tcp dport 2323 ct status dnat accept`.
+- Une session dont la source est déjà bannie porte `deja_banni`. Sa fin de session n'écrit rien dans `fins.log` : pas de second ban.
+- L'élément `actif` est vérifié : il se renouvelle en continu, son expiration reste vers 1 min 14 s.

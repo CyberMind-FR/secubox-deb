@@ -1,3 +1,10 @@
+secubox-sas-telnet (0.4.2-1~trixie1) trixie; urgency=medium
+
+  * Adresses bannies redirigées vers le sas pour le seul port 23 (le ban vaut pour le reste) ;
+    session marquée deja_banni, sans nouveau ban de fin de session (ref #4428).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:24:01 +0100
+
 secubox-sas-telnet (0.4.1-1~trixie1) trixie; urgency=medium
 
   * Sondes du collecteur à témoin positif (écoute locale) : sur gk2, le filtre eBPF jette

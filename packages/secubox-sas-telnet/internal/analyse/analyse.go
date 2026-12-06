@@ -55,6 +55,8 @@ type Session struct {
 	Campagne   string        `json:"campagne,omitempty"`
 	Tronquee   bool          `json:"tronquee,omitempty"`
 	Evenements int           `json:"evenements"`
+	// DejaBanni : source déjà bannie par le WAF au moment de l'analyse (#4428) ; sa fin de session ne la rebannit pas.
+	DejaBanni bool `json:"deja_banni,omitempty"`
 }
 
 // Essai d'identifiants.
