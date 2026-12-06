@@ -37,7 +37,7 @@ MODELE = Template("""<!DOCTYPE html>
   See LICENCE-CMSD-1.0.md for terms.
   Page générée par scripts/pages-erreur.py (#3885) : ne pas modifier à la main.
 -->
-$marqueur<html lang="fr">
+$marqueur<html lang="$lang">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,8 +62,8 @@ svg{width:100%;height:auto;display:block}
 <body>
 <main role="main">
 <svg viewBox="0 0 1200 800" role="img" aria-labelledby="t d">
-  <title id="t">Désolé ! Nous rencontrons des difficultés techniques</title>
-  <desc id="d">Mire de télévision SecuBox. Erreur $code : $phrase_desc.</desc>
+  <title id="t">$titre_svg</title>
+  <desc id="d">$desc_svg</desc>
   <defs>
     <g id="roue" fill="none" stroke="currentColor">
       <circle r="92" stroke-width="5"/>
@@ -96,9 +96,9 @@ svg{width:100%;height:auto;display:block}
     </g>
     <rect x="566" y="96" width="68" height="68" rx="14" fill="var(--fond)" stroke="currentColor" stroke-width="4"/>
     <g fill="currentColor"><circle cx="584" cy="114" r="6"/><circle cx="600" cy="130" r="6"/><circle cx="616" cy="146" r="6"/></g>
-    <text x="600" y="345" text-anchor="middle" class="titre" fill="currentColor">Désolé !</text>
-    <text x="600" y="430" text-anchor="middle" class="ligne" fill="currentColor">NOUS RENCONTRONS DES</text>
-    <text x="600" y="478" text-anchor="middle" class="ligne" fill="currentColor">DIFFICULTÉS TECHNIQUES</text>
+    <text x="600" y="345" text-anchor="middle" class="titre" fill="currentColor">$desole</text>
+    <text x="600" y="430" text-anchor="middle" class="ligne" fill="currentColor">$ligne1</text>
+    <text x="600" y="478" text-anchor="middle" class="ligne" fill="currentColor">$ligne2</text>
     <text x="600" y="540" text-anchor="middle" class="code" fill="currentColor"$taille>$code · $phrase_maj</text>
     <g fill="currentColor">
       <rect x="430" y="570" width="340" height="8"/><rect x="470" y="598" width="260" height="8"/>
@@ -201,7 +201,44 @@ class Page:
     rafraichir: int = 0            # secondes ; 0 = jamais
     marqueur: str = ""             # commentaire lu par les tests et les journaux
     entetes: tuple[str, ...] = ()  # réponse HTTP brute (HAProxy errorfile)
+    langue: str = "fr-FR"          # bêta 3 (#4376) : variante traduite, choisie par le serveur (Accept-Language)
 
+
+# ── Bêta 3 (#4376) : textes fixes de la mire et 404 traduits. Le français reste la source (champs ci-dessus) ;
+# une page sans `langue` sort à l'octet près comme avant. Les variantes (404.<langue>.html) sont choisies par le
+# serveur sur Accept-Language (vhost généré par secubox-noeud) : aucune page ne porte de script.
+FIXES = {
+    # langue: (lang HTML, « Désolé ! », ligne 1, ligne 2, titre du dessin, description « Erreur {code} : {phrase} »)
+    "fr-FR": ("fr", "Désolé !", "NOUS RENCONTRONS DES", "DIFFICULTÉS TECHNIQUES",
+              "Désolé ! Nous rencontrons des difficultés techniques", "Mire de télévision SecuBox. Erreur {code} : {phrase}."),
+    "en-US": ("en", "Sorry!", "WE ARE EXPERIENCING", "TECHNICAL DIFFICULTIES",
+              "Sorry! We are experiencing technical difficulties", "SecuBox television test card. Error {code}: {phrase}."),
+    "en-GB": ("en", "Sorry!", "WE ARE EXPERIENCING", "TECHNICAL DIFFICULTIES",
+              "Sorry! We are experiencing technical difficulties", "SecuBox television test card. Error {code}: {phrase}."),
+    "de-DE": ("de", "Entschuldigung!", "WIR HABEN DERZEIT", "TECHNISCHE PROBLEME",
+              "Entschuldigung! Wir haben derzeit technische Probleme", "SecuBox-Testbild. Fehler {code}: {phrase}."),
+    "es-ES": ("es", "¡Lo sentimos!", "ESTAMOS TENIENDO", "DIFICULTADES TÉCNICAS",
+              "¡Lo sentimos! Estamos teniendo dificultades técnicas", "Carta de ajuste SecuBox. Error {code}: {phrase}."),
+    "it-IT": ("it", "Spiacenti!", "STIAMO RISCONTRANDO", "DIFFICOLTÀ TECNICHE",
+              "Spiacenti! Stiamo riscontrando difficoltà tecniche", "Monoscopio SecuBox. Errore {code}: {phrase}."),
+}
+E404 = {
+    "en-US": Erreur(404, "This page does not exist",
+                    "The requested address does not match any page on this box.",
+                    "Check the link, or start again from the home page."),
+    "de-DE": Erreur(404, "Diese Seite existiert nicht",
+                    "Die angeforderte Adresse entspricht keiner Seite dieser Box.",
+                    "Prüfen Sie den Link oder beginnen Sie erneut auf der Startseite."),
+    "es-ES": Erreur(404, "Esta página no existe",
+                    "La dirección solicitada no corresponde a ninguna página de esta caja.",
+                    "Compruebe el enlace o vuelva a empezar desde la página de inicio."),
+    "it-IT": Erreur(404, "Questa pagina non esiste",
+                    "L'indirizzo richiesto non corrisponde ad alcuna pagina di questo box.",
+                    "Controlla il link o riparti dalla pagina iniziale."),
+}
+E404["en-GB"] = E404["en-US"]
+LANGUES_VARIANTES = ("en-US", "en-GB", "de-DE", "es-ES", "it-IT")
+NOEUD_404 = "packages/secubox-core/www/noeud/404"
 
 HUB = "packages/secubox-hub/errorpages"
 HAP = "packages/secubox-haproxy/errors"
@@ -221,7 +258,8 @@ PAGES: tuple[Page, ...] = (
     # nginx (snippets/secubox-errorpages.conf, secubox-errorpages-404.conf)
     Page(f"{HUB}/404.html", E["404"]),
     # Accueil du nom de nœud (secubox-core, vhost généré par secubox-noeud) : tout chemin inconnu du nom public (#3885)
-    Page("packages/secubox-core/www/noeud/404.html", E["404"]),
+    Page(f"{NOEUD_404}.html", E["404"]),
+    *(Page(f"{NOEUD_404}.{lg}.html", E404[lg], langue=lg) for lg in LANGUES_VARIANTES),
     Page(f"{HUB}/421.html", E["421"]),
     Page(f"{HUB}/500.html", E["500"]),
     Page(f"{HUB}/502.html", E["502"]),
@@ -254,13 +292,16 @@ def rendre(p: Page) -> str:
     e = p.erreur
     phrase_maj = e.phrase.upper()
     taille = taille_police(f"{e.code} · {phrase_maj}")
+    lang, desole, ligne1, ligne2, titre_svg, desc_svg = FIXES[p.langue]
     corps = MODELE.substitute(
+        lang=lang, desole=desole, ligne1=_texte(ligne1), ligne2=_texte(ligne2), titre_svg=_texte(titre_svg),
+        desc_svg=_texte(desc_svg.format(code=e.code, phrase=e.phrase[:1].lower() + e.phrase[1:] if p.langue[:2] != "de"
+                                        else e.phrase)),
         marqueur=p.marqueur,
         rafraichir=f'<meta http-equiv="refresh" content="{p.rafraichir}">\n' if p.rafraichir else "",
         titre=_texte(f"{e.code} — {e.phrase} · SecuBox"),
         code=e.code,
         phrase_min=_texte(e.phrase),
-        phrase_desc=_texte(e.phrase[:1].lower() + e.phrase[1:]),
         phrase_maj=_texte(phrase_maj),
         taille="" if taille == TAILLE_CODE else f' style="font-size:{taille}px"',
         constat=e.constat,

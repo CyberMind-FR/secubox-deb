@@ -1,3 +1,9 @@
+secubox-profiles (0.29.15-1~trixie1) trixie; urgency=medium
+
+  * i18n (lot F2) : pages d'attente et de panne du waker en en-US, en-GB, de-DE, es-ES, it-IT, choisies sur Accept-Language (variantes pré-générées, textes de panne par identifiant d'état), repli français ; aucun script ajouté (ref #4376).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:45:35 +0100
+
 secubox-profiles (0.29.14-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et

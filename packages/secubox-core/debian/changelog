@@ -1,3 +1,9 @@
+secubox-core (1.8.58-1~trixie1) trixie; urgency=medium
+
+  * i18n (lot F2) : accueil du nom de nœud et sa 404 en en-US, en-GB, de-DE, es-ES, it-IT ; variantes pré-générées choisies par le vhost sur Accept-Language (map nginx), repli français ; CSP inchangée (ref #4376).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:45:35 +0100
+
 secubox-core (1.8.57-1~trixie1) trixie; urgency=medium
 
   * secubox_core.i18n (lot G1 bêta 3) : textes d'API traduits — catalogue par module api/i18n/<langue>.json, t()/Traducteur, ErreurApi, installer_i18n (middleware de langue : profil #4337 si lisible, X-SBX-Lang, Accept-Language, repli fr-FR ; gestionnaire qui AJOUTE code + message sans changer detail). Catalogue commun des gardes d'auth (ref #4382).

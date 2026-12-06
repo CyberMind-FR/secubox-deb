@@ -29,6 +29,7 @@ from fastapi import FastAPI, Request, Depends
 from fastapi.responses import HTMLResponse, Response
 
 from .etat_panne import qualifie
+from .langue import EPINGLE, LANGUES, negocier, textes_panne
 from .lifecycle import effective_lifecycle, wake_budget
 from .manifest import Manifest, load_all
 from .state import load_pins
@@ -40,15 +41,30 @@ DEFAULT_ROOT = Path("/etc/secubox")
 # recharge (meta refresh) donc un client qui attend le réveil tape ce chemin
 # en boucle — relire le fichier à chaque requête est de l'I/O disque inutile
 # dans un chemin chaud.
-_TEMPLATE_TEXT = (Path(__file__).resolve().parent.parent / "templates"
-                 / "waking.html").read_text(encoding="utf-8")
+_TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+
+
+def _gabarits(nom: str) -> dict[str, str]:
+    """{langue: texte} : la page française et ses variantes traduites pré-générées (bêta 3, #4376). Une variante
+    absente ou illisible n'empêche rien : la langue retombe sur le français."""
+    out = {"fr-FR": (_TEMPLATES / f"{nom}.html").read_text(encoding="utf-8")}
+    for lg in LANGUES[1:]:
+        try:
+            out[lg] = (_TEMPLATES / f"{nom}.{lg}.html").read_text(encoding="utf-8")
+        except OSError:
+            pass
+    return out
+
+
+_WAKING = _gabarits("waking")
+_TEMPLATE_TEXT = _WAKING["fr-FR"]
 
 # Page des VRAIES pannes. Distincte de la page d'attente, et c'est tout
 # l'enjeu : un module always-on qui ne repond pas ne sera reveille par
 # personne. Lui servir la page d'attente ferait esperer un reveil qui
 # n'arriverait jamais.
-_DOWN_TEXT = (Path(__file__).resolve().parent.parent / "templates"
-              / "down.html").read_text(encoding="utf-8")
+_DOWN = _gabarits("down")
+_DOWN_TEXT = _DOWN["fr-FR"]
 _WAKE_MIN_INTERVAL_S = 20.0
 
 # Chemin partagé avec api.sleeper.WAKE_LOCK_FILE (même valeur littérale — pas
@@ -209,19 +225,19 @@ def _epingle_off(mid: str) -> bool:
         return False
 
 
-def _reponse_epingle(mid: str) -> Response:
+def _reponse_epingle(mid: str, langue: str = "fr-FR") -> Response:
     """Ce module est eteint PAR DECISION. On le dit, sans page d'attente."""
+    titre, phrase, suite = EPINGLE.get(langue, EPINGLE["fr-FR"])
+    phrase = phrase.replace("{mid}", f"<b>{html.escape(mid)}</b>")
     return HTMLResponse(
-        "<!doctype html><meta charset=utf-8>"
-        "<title>Module desactive</title>"
+        f"<!doctype html><html lang={langue[:2]}><meta charset=utf-8>"
+        f"<title>{titre}</title>"
         "<style>body{font-family:'Courier Prime',monospace;background:#0b1014;"
         "color:#cfe3ea;display:grid;place-items:center;min-height:100vh;"
         "margin:0;padding:2rem;text-align:center;line-height:1.6}"
         "b{color:#00d4ff}</style>"
-        f"<div><p><b>{mid}</b> est desactive sur cette box.</p>"
-        "<p>Ce n'est pas une panne : le module a ete eteint volontairement. "
-        "Il ne se rallumera pas tout seul.</p></div>",
-        status_code=503,
+        f"<div><p>{phrase}</p><p>{suite}</p></div>",
+        status_code=503, headers={"Vary": "Accept-Language"},
     )
 
 
@@ -254,14 +270,14 @@ def _conteneur_de(m) -> str | None:
     return getattr(m, "lxc", None) or getattr(m, "container", None)
 
 
-def _splash(module: str, budget: float, retry: int) -> HTMLResponse:
+def _splash(module: str, budget: float, retry: int, langue: str = "fr-FR") -> HTMLResponse:
     # The splash is static + JS-driven (service name from the vhost hostname,
     # elapsed time from sessionStorage) — the SAME page nginx serves for phase-2
     # (backend up but still booting) — so it needs no server-side substitution.
     # module/budget stay in the signature: `retry` drives the Retry-After header
     # (derived from the wake budget by the caller); the body is served verbatim.
-    return HTMLResponse(_TEMPLATE_TEXT, status_code=503,
-                        headers={"Retry-After": str(retry), "Cache-Control": "no-store"})
+    return HTMLResponse(_WAKING.get(langue, _TEMPLATE_TEXT), status_code=503,
+                        headers={"Retry-After": str(retry), "Cache-Control": "no-store", "Vary": "Accept-Language"})
 
 
 def create_app() -> FastAPI:
@@ -271,10 +287,11 @@ def create_app() -> FastAPI:
     async def wake_vhost(vhost: str, request: Request, garde: dict = Depends(garde_reveil)) -> Response:
         manifests = load_all(_root() / "modules.d")
         mid = _resolve(vhost, manifests)
+        lg = negocier(request.headers.get("accept-language"))   # bêta 3 (#4376) : la page dans la langue du navigateur
         # #4258 : un visiteur anonyme n'atteint QUE le réveil borné d'un module à la demande (cf. garde_reveil).
         if garde["anonyme"] and (mid is None or _epingle_off(mid)
                                  or effective_lifecycle(manifests[mid]) not in ("eager", "on-demand")):
-            return _splash(vhost, 0.0, retry=300)
+            return _splash(vhost, 0.0, retry=300, langue=lg)
         if mid is None:
             # VHOST NON DECLARE. Un 404 ici remontait a nginx comme une page
             # brute — c'est ce que l'utilisateur voyait sur les vhosts tombes
@@ -298,12 +315,12 @@ def create_app() -> FastAPI:
             if app is not None and vhost in _streamlit.vhosts_streamlit(
                     _lire_routes(), _IP_STREAMLIT):
                 if not garde["visite"]:                           # #4258 : un robot ne réveille rien
-                    return _splash(app, 0.0, retry=300)
+                    return _splash(app, 0.0, retry=300, langue=lg)
                 log.info("wake: application Streamlit %s (vhost %s)", app, vhost)
                 _fire_wake_streamlit(app)
-                return _splash(app, 0.0, retry=10)
+                return _splash(app, 0.0, retry=10, langue=lg)
             log.warning("wake: vhost non declare, aucun reveil possible: %s", vhost)
-            return _splash(vhost, 0.0, retry=10)
+            return _splash(vhost, 0.0, retry=10, langue=lg)
         m = manifests[mid]
 
         # UNE EPINGLE 'off' EST UNE DECISION, PAS UNE PANNE (#1028).
@@ -320,7 +337,7 @@ def create_app() -> FastAPI:
         # servie a un module en vraie panne, corrige plus bas.
         if _epingle_off(mid):
             log.info("wake: %s est epingle 'off' — aucun reveil (decision operateur)", mid)
-            return _reponse_epingle(mid)
+            return _reponse_epingle(mid, lg)
 
         if effective_lifecycle(m) in ("always-on", "manual"):
             # Backend cense tourner en permanence : ce n'est pas un endormi,
@@ -344,11 +361,12 @@ def create_app() -> FastAPI:
                          statut_amont=statut)
             log.warning("wake: %s est %s — etat %s (%d redemarrages)",
                         mid, effective_lifecycle(m), p.etat, p.redemarrages)
-            corps = (_DOWN_TEXT
-                     .replace("__TITRE__", html.escape(p.titre))
-                     .replace("__EXPLICATION__", p.explication)
-                     .replace("__ACTION__", html.escape(p.action)))
-            entetes = {"Cache-Control": "no-store", "X-Sbx-Etat": p.etat}
+            titre, explication, action = textes_panne(p.etat, lg, p.redemarrages) or (p.titre, p.explication, p.action)
+            corps = (_DOWN.get(lg, _DOWN_TEXT)
+                     .replace("__TITRE__", html.escape(titre))
+                     .replace("__EXPLICATION__", explication)
+                     .replace("__ACTION__", html.escape(action)))
+            entetes = {"Cache-Control": "no-store", "X-Sbx-Etat": p.etat, "Vary": "Accept-Language"}
             # Retry-After n'est pose QUE si reessayer a un sens. Le poser sur
             # une boucle de redemarrage inviterait le navigateur a insister sur
             # un service qui echoue de facon reproductible.
@@ -360,7 +378,7 @@ def create_app() -> FastAPI:
         if not garde["visite"]:
             # #4258 : un robot ou une sonde ne réveille rien ; il reçoit la page d'attente (503 + Retry-After).
             log.info("wake: %s — pas une visite (robot/sonde), aucun reveil", mid)
-            return _splash(mid, wake_budget(m), retry=300)
+            return _splash(mid, wake_budget(m), retry=300, langue=lg)
         async with _lock(mid):
             now = time.monotonic()
             if now - _last_wake.get(mid, 0.0) >= _WAKE_MIN_INTERVAL_S:
@@ -368,7 +386,7 @@ def create_app() -> FastAPI:
                 _fire_wake(mid)
                 _write_wake_active()
             budget = wake_budget(m)
-            return _splash(mid, budget, retry=max(3, int(budget / 5)))
+            return _splash(mid, budget, retry=max(3, int(budget / 5)), langue=lg)
 
     return app
 

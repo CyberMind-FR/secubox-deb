@@ -1,0 +1,30 @@
+{
+  "pages": ["isole.html"],
+  "langues": {
+    "en-US": {
+      "<title>Appareil isolé</title>": "<title>Device isolated</title>",
+      "<h1>Cet appareil est isolé</h1>": "<h1>This device is isolated</h1>",
+      "<p>Il a contacté un serveur de pirates connu, ou montré plusieurs signes d'infection.</p>": "<p>It contacted a known attacker server, or showed several signs of infection.</p>",
+      "<p>Le propriétaire de la box a été prévenu. Seuls l'heure, les mises à jour et la box restent joignables.</p>": "<p>The owner of the box has been notified. Only time, updates and the box itself remain reachable.</p>"
+    },
+    "en-GB": {},
+    "de-DE": {
+      "<title>Appareil isolé</title>": "<title>Gerät isoliert</title>",
+      "<h1>Cet appareil est isolé</h1>": "<h1>Dieses Gerät ist isoliert</h1>",
+      "<p>Il a contacté un serveur de pirates connu, ou montré plusieurs signes d'infection.</p>": "<p>Es hat einen bekannten Angreifer-Server kontaktiert oder mehrere Anzeichen einer Infektion gezeigt.</p>",
+      "<p>Le propriétaire de la box a été prévenu. Seuls l'heure, les mises à jour et la box restent joignables.</p>": "<p>Der Besitzer der Box wurde benachrichtigt. Nur Uhrzeit, Updates und die Box selbst bleiben erreichbar.</p>"
+    },
+    "es-ES": {
+      "<title>Appareil isolé</title>": "<title>Dispositivo aislado</title>",
+      "<h1>Cet appareil est isolé</h1>": "<h1>Este dispositivo está aislado</h1>",
+      "<p>Il a contacté un serveur de pirates connu, ou montré plusieurs signes d'infection.</p>": "<p>Ha contactado con un servidor de atacantes conocido o ha mostrado varios signos de infección.</p>",
+      "<p>Le propriétaire de la box a été prévenu. Seuls l'heure, les mises à jour et la box restent joignables.</p>": "<p>Se ha avisado al propietario de la caja. Solo la hora, las actualizaciones y la propia caja siguen accesibles.</p>"
+    },
+    "it-IT": {
+      "<title>Appareil isolé</title>": "<title>Dispositivo isolato</title>",
+      "<h1>Cet appareil est isolé</h1>": "<h1>Questo dispositivo è isolato</h1>",
+      "<p>Il a contacté un serveur de pirates connu, ou montré plusieurs signes d'infection.</p>": "<p>Ha contattato un server di attaccanti noto o ha mostrato diversi segni di infezione.</p>",
+      "<p>Le propriétaire de la box a été prévenu. Seuls l'heure, les mises à jour et la box restent joignables.</p>": "<p>Il proprietario del box è stato avvisato. Restano raggiungibili solo l'ora, gli aggiornamenti e il box stesso.</p>"
+    }
+  }
+}

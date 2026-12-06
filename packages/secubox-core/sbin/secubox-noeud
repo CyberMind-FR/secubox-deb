@@ -395,6 +395,17 @@ def rendre(dom: str, repli: tuple[str, int] | None, journal_hotes: bool, relais:
            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
     return f"""{ENTETE} — ne pas éditer : réécrit à chaque configuration du paquet.
 # Accueil du nom de nœud : le dé SecuBox en plein écran sur « / » EXACT, sa santé, rien d'autre (#3824).
+# Langue (bêta 3, #4376) : variantes pré-générées index.<langue>.html et 404.<langue>.html, choisies sur le PREMIER tag
+# d'Accept-Language ; repli : la page française. Aucun script ajouté, CSP inchangée.
+map $http_accept_language $sbx_noeud_langue {{
+    default "";
+    "~*^\\s*fr" "";
+    "~*^\\s*en-gb" ".en-GB";
+    "~*^\\s*en" ".en-US";
+    "~*^\\s*de" ".de-DE";
+    "~*^\\s*es" ".es-ES";
+    "~*^\\s*it" ".it-IT";
+}}
 # Désactiver : [noeud] accueil = false dans /etc/secubox/noeud/noeud.toml, puis `secubox-noeud appliquer`.
 # Relais des autres chemins vers l'ancienne cible : page Système, ou `secubox-noeud relais activer|desactiver`.
 server {{
@@ -406,15 +417,17 @@ server {{
     error_page 404 /_noeud/404.html;
     location = /_noeud/404.html {{
         internal;
-        alias {WWW}/noeud/404.html;
+        alias {WWW}/noeud/404$sbx_noeud_langue.html;
+        add_header Vary "Accept-Language" always;
         add_header Content-Security-Policy "{csp}" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Cache-Control "no-store" always;
     }}
     location = / {{
         root {WWW}/noeud;
-        rewrite ^ /index.html break;
+        rewrite ^ /index$sbx_noeud_langue.html break;
         add_header Content-Security-Policy "{csp}" always;
+        add_header Vary "Accept-Language" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "no-referrer" always;
         add_header Cache-Control "no-cache" always;

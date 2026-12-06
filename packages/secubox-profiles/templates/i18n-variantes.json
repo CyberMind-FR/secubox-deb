@@ -1,0 +1,65 @@
+{
+  "pages": [
+    "down.html",
+    "waking.html"
+  ],
+  "langues": {
+    "en-US": {
+      "<title>SecuBox — service indisponible</title>": "<title>SecuBox — service unavailable</title>",
+      "<p class=\"why\">Un service à la demande afficherait ici une page d'attente et\n       serait réveillé par votre visite. Celui-ci est déclaré toujours actif :\n       le lui faire croire vous ferait attendre un réveil qui n'arriverait\n       jamais.</p>": "<p class=\"why\">An on-demand service would show a waiting page here and\n       be woken up by your visit. This one is declared always on:\n       pretending otherwise would make you wait for a wake-up that would\n       never come.</p>",
+      "Vérifiez son état dans\n       <a href=\"/profiles/\">les profils de modules</a>.</p>": "Check its status in\n       <a href=\"/profiles/\">the module profiles</a>.</p>",
+      "<title>SecuBox — réveil du service…</title>": "<title>SecuBox — waking the service…</title>",
+      "<h1>⏻ réveil du service <span": "<h1>⏻ waking the service <span",
+      "<span>en cours — recharge auto dans <span id=\"cd\">3</span>s · actif depuis <span": "<span>in progress — auto reload in <span id=\"cd\">3</span>s · active for <span",
+      "<b>⚠ le démarrage prend plus de temps que prévu.</b><br>\n        Le conteneur est réveillé mais le service met du temps à répondre. La page\n        continue de vérifier. Vous pouvez <a href=\"\" onclick=\"location.reload();return false\">réessayer maintenant</a>,\n        ou consulter le <a href=\"https://admin.gk2.secubox.in/profiles/\">panneau des profils</a> si cela persiste.": "<b>⚠ startup is taking longer than expected.</b><br>\n        The container is awake but the service is slow to respond. The page\n        keeps checking. You can <a href=\"\" onclick=\"location.reload();return false\">try again now</a>,\n        or check the <a href=\"https://admin.gk2.secubox.in/profiles/\">profiles panel</a> if this persists.",
+      "'[  ok  ] on-demand vhost résolu : '": "'[  ok  ] on-demand vhost resolved: '",
+      "' : démarré'": "': started'",
+      "'[  ok  ] route WAF restaurée → backend'": "'[  ok  ] WAF route restored → backend'",
+      "'[ .... ] attente du service applicatif…'": "'[ .... ] waiting for the application service…'",
+      "'         sonde HTTP · nouvelle tentative auto'": "'         HTTP probe · automatic retry'"
+    },
+    "en-GB": {},
+    "de-DE": {
+      "<title>SecuBox — service indisponible</title>": "<title>SecuBox — Dienst nicht verfügbar</title>",
+      "<p class=\"why\">Un service à la demande afficherait ici une page d'attente et\n       serait réveillé par votre visite. Celui-ci est déclaré toujours actif :\n       le lui faire croire vous ferait attendre un réveil qui n'arriverait\n       jamais.</p>": "<p class=\"why\">Ein Dienst auf Abruf würde hier eine Warteseite zeigen und\n       durch Ihren Besuch geweckt werden. Dieser ist als immer aktiv deklariert:\n       anderes vorzutäuschen ließe Sie auf ein Aufwachen warten, das nie\n       käme.</p>",
+      "Vérifiez son état dans\n       <a href=\"/profiles/\">les profils de modules</a>.</p>": "Prüfen Sie seinen Zustand in\n       <a href=\"/profiles/\">den Modulprofilen</a>.</p>",
+      "<title>SecuBox — réveil du service…</title>": "<title>SecuBox — Dienst wird geweckt…</title>",
+      "<h1>⏻ réveil du service <span": "<h1>⏻ Dienst wird geweckt <span",
+      "<span>en cours — recharge auto dans <span id=\"cd\">3</span>s · actif depuis <span": "<span>läuft — automatisches Neuladen in <span id=\"cd\">3</span>s · aktiv seit <span",
+      "<b>⚠ le démarrage prend plus de temps que prévu.</b><br>\n        Le conteneur est réveillé mais le service met du temps à répondre. La page\n        continue de vérifier. Vous pouvez <a href=\"\" onclick=\"location.reload();return false\">réessayer maintenant</a>,\n        ou consulter le <a href=\"https://admin.gk2.secubox.in/profiles/\">panneau des profils</a> si cela persiste.": "<b>⚠ der Start dauert länger als erwartet.</b><br>\n        Der Container ist aktiv, aber der Dienst antwortet langsam. Die Seite\n        prüft weiter. Sie können <a href=\"\" onclick=\"location.reload();return false\">es jetzt erneut versuchen</a>\n        oder, falls es anhält, die <a href=\"https://admin.gk2.secubox.in/profiles/\">Profilübersicht</a> öffnen.",
+      "'[  ok  ] on-demand vhost résolu : '": "'[  ok  ] On-Demand-Vhost aufgelöst: '",
+      "' : démarré'": "': gestartet'",
+      "'[  ok  ] route WAF restaurée → backend'": "'[  ok  ] WAF-Route wiederhergestellt → Backend'",
+      "'[ .... ] attente du service applicatif…'": "'[ .... ] warte auf den Anwendungsdienst…'",
+      "'         sonde HTTP · nouvelle tentative auto'": "'         HTTP-Prüfung · automatischer neuer Versuch'"
+    },
+    "es-ES": {
+      "<title>SecuBox — service indisponible</title>": "<title>SecuBox — servicio no disponible</title>",
+      "<p class=\"why\">Un service à la demande afficherait ici une page d'attente et\n       serait réveillé par votre visite. Celui-ci est déclaré toujours actif :\n       le lui faire croire vous ferait attendre un réveil qui n'arriverait\n       jamais.</p>": "<p class=\"why\">Un servicio bajo demanda mostraría aquí una página de espera y\n       se despertaría con su visita. Este está declarado siempre activo:\n       hacerle creer lo contrario le haría esperar un despertar que nunca\n       llegaría.</p>",
+      "Vérifiez son état dans\n       <a href=\"/profiles/\">les profils de modules</a>.</p>": "Compruebe su estado en\n       <a href=\"/profiles/\">los perfiles de módulos</a>.</p>",
+      "<title>SecuBox — réveil du service…</title>": "<title>SecuBox — despertando el servicio…</title>",
+      "<h1>⏻ réveil du service <span": "<h1>⏻ despertando el servicio <span",
+      "<span>en cours — recharge auto dans <span id=\"cd\">3</span>s · actif depuis <span": "<span>en curso — recarga automática en <span id=\"cd\">3</span>s · activo desde hace <span",
+      "<b>⚠ le démarrage prend plus de temps que prévu.</b><br>\n        Le conteneur est réveillé mais le service met du temps à répondre. La page\n        continue de vérifier. Vous pouvez <a href=\"\" onclick=\"location.reload();return false\">réessayer maintenant</a>,\n        ou consulter le <a href=\"https://admin.gk2.secubox.in/profiles/\">panneau des profils</a> si cela persiste.": "<b>⚠ el arranque está tardando más de lo previsto.</b><br>\n        El contenedor está activo, pero el servicio tarda en responder. La página\n        sigue comprobando. Puede <a href=\"\" onclick=\"location.reload();return false\">reintentar ahora</a>\n        o consultar el <a href=\"https://admin.gk2.secubox.in/profiles/\">panel de perfiles</a> si persiste.",
+      "'[  ok  ] on-demand vhost résolu : '": "'[  ok  ] vhost bajo demanda resuelto: '",
+      "' : démarré'": "': iniciado'",
+      "'[  ok  ] route WAF restaurée → backend'": "'[  ok  ] ruta WAF restaurada → backend'",
+      "'[ .... ] attente du service applicatif…'": "'[ .... ] esperando al servicio de la aplicación…'",
+      "'         sonde HTTP · nouvelle tentative auto'": "'         sonda HTTP · nuevo intento automático'"
+    },
+    "it-IT": {
+      "<title>SecuBox — service indisponible</title>": "<title>SecuBox — servizio non disponibile</title>",
+      "<p class=\"why\">Un service à la demande afficherait ici une page d'attente et\n       serait réveillé par votre visite. Celui-ci est déclaré toujours actif :\n       le lui faire croire vous ferait attendre un réveil qui n'arriverait\n       jamais.</p>": "<p class=\"why\">Un servizio su richiesta mostrerebbe qui una pagina di attesa e\n       verrebbe risvegliato dalla tua visita. Questo è dichiarato sempre attivo:\n       fingere il contrario ti farebbe attendere un risveglio che non\n       arriverebbe mai.</p>",
+      "Vérifiez son état dans\n       <a href=\"/profiles/\">les profils de modules</a>.</p>": "Verifica il suo stato nei\n       <a href=\"/profiles/\">profili dei moduli</a>.</p>",
+      "<title>SecuBox — réveil du service…</title>": "<title>SecuBox — risveglio del servizio…</title>",
+      "<h1>⏻ réveil du service <span": "<h1>⏻ risveglio del servizio <span",
+      "<span>en cours — recharge auto dans <span id=\"cd\">3</span>s · actif depuis <span": "<span>in corso — ricarica automatica tra <span id=\"cd\">3</span>s · attivo da <span",
+      "<b>⚠ le démarrage prend plus de temps que prévu.</b><br>\n        Le conteneur est réveillé mais le service met du temps à répondre. La page\n        continue de vérifier. Vous pouvez <a href=\"\" onclick=\"location.reload();return false\">réessayer maintenant</a>,\n        ou consulter le <a href=\"https://admin.gk2.secubox.in/profiles/\">panneau des profils</a> si cela persiste.": "<b>⚠ l'avvio richiede più tempo del previsto.</b><br>\n        Il container è attivo ma il servizio tarda a rispondere. La pagina\n        continua a verificare. Puoi <a href=\"\" onclick=\"location.reload();return false\">riprovare ora</a>\n        o consultare il <a href=\"https://admin.gk2.secubox.in/profiles/\">pannello dei profili</a> se il problema persiste.",
+      "'[  ok  ] on-demand vhost résolu : '": "'[  ok  ] vhost su richiesta risolto: '",
+      "' : démarré'": "': avviato'",
+      "'[  ok  ] route WAF restaurée → backend'": "'[  ok  ] percorso WAF ripristinato → backend'",
+      "'[ .... ] attente du service applicatif…'": "'[ .... ] in attesa del servizio applicativo…'",
+      "'         sonde HTTP · nouvelle tentative auto'": "'         sonda HTTP · nuovo tentativo automatico'"
+    }
+  }
+}

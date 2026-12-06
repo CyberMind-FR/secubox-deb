@@ -1,0 +1,26 @@
+{
+  "pages": ["index.html"],
+  "langues": {
+    "en-US": {
+      "aria-label=\"Dé SecuBox en rotation sur un échiquier\"": "aria-label=\"SecuBox die spinning on a chessboard\"",
+      "'Dé SecuBox en rotation'": "'Spinning SecuBox die'",
+      "<b>SecuBox</b> · nœud": "<b>SecuBox</b> · node"
+    },
+    "en-GB": {},
+    "de-DE": {
+      "aria-label=\"Dé SecuBox en rotation sur un échiquier\"": "aria-label=\"SecuBox-Würfel, der sich auf einem Schachbrett dreht\"",
+      "'Dé SecuBox en rotation'": "'Rotierender SecuBox-Würfel'",
+      "<b>SecuBox</b> · nœud": "<b>SecuBox</b> · Knoten"
+    },
+    "es-ES": {
+      "aria-label=\"Dé SecuBox en rotation sur un échiquier\"": "aria-label=\"Dado SecuBox girando sobre un tablero de ajedrez\"",
+      "'Dé SecuBox en rotation'": "'Dado SecuBox girando'",
+      "<b>SecuBox</b> · nœud": "<b>SecuBox</b> · nodo"
+    },
+    "it-IT": {
+      "aria-label=\"Dé SecuBox en rotation sur un échiquier\"": "aria-label=\"Dado SecuBox che ruota su una scacchiera\"",
+      "'Dé SecuBox en rotation'": "'Dado SecuBox in rotazione'",
+      "<b>SecuBox</b> · nœud": "<b>SecuBox</b> · nodo"
+    }
+  }
+}
