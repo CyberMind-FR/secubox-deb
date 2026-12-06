@@ -9,10 +9,14 @@ Rules-Requires-Root: no
 
 Package: secubox-dmz
 Architecture: all
-Depends: ${misc:Depends}, python3 (>= 3.11), nftables, bind9-dnsutils, curl, certbot, secubox-haproxy (>= 1.14.12~), secubox-waf-ng
+Depends: ${misc:Depends}, python3 (>= 3.11), nftables, bind9-dnsutils, curl, certbot, openssl, sudo, adduser, apparmor, python3-fastapi, python3-uvicorn, python3-pydantic, secubox-core (>= 1.6.0), secubox-haproxy (>= 1.14.12~), secubox-waf-ng
 Description: SecuBox DMZ — redirections du routeur reprises et protégées
  Une box mise en DMZ d'un routeur reprend les redirections qu'il faisait : web par HAProxy (TLS 1.3, certificat
  Let's Encrypt par nom, obtenu à la demande quand le DNS public pointe vers la box) puis sbxwaf ; ports HTTP
  dédiés par HAProxy et sbxwaf ; ports bruts (courrier) par DNAT nftables restreint à l'interface WAN, avec débit
  par source et bans. Garde publique : hors LAN et maillage, seuls les noms servis passent ; administration et SSH
  jamais ouverts côté WAN. Réglage /etc/secubox/dmz-redirections.toml, chaque geste dans audit.log.
+ .
+ Page de suivi /dmz/ (#4482) : API secubox-dmz (socket /run/secubox/dmz.sock, utilisateur dédié, AppArmor) qui lit
+ le relevé du ctl (compteurs nftables, sondes des destinations, certificats, journal des menaces, audit) et modifie
+ le réglage par double tampon (ombre, validation, copie, remplacement atomique, retour arrière), par sudo à argv exact.

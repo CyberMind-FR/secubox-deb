@@ -171,6 +171,10 @@
    "espace": "systeme",
    "objet": "BOX"
   },
+  "dmz": {
+   "espace": "protection",
+   "objet": null
+  },
   "dns-guard": {
    "espace": "protection",
    "objet": null

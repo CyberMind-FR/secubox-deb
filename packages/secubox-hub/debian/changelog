@@ -1,3 +1,9 @@
+secubox-hub (1.13.25-1~trixie1) trixie; urgency=medium
+
+  * espaces.json : l'entrée de menu dmz (page de suivi des redirections, secubox-dmz) rejoint l'espace Protection (ref #4482).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 17:30:00 +0100
+
 secubox-hub (1.13.24-1~trixie1) trixie; urgency=medium
 
   * i18n.js : ordre profil > sbx_lang > langue par défaut de la box > navigateur > fr-FR (cache sbx_lang_box) ; barre latérale idem (ref #4386).

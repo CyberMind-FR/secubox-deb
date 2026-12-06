@@ -1,3 +1,23 @@
+secubox-dmz (0.2.0-1~trixie1) trixie; urgency=medium
+
+  * Page de suivi /dmz/ (Aurora) : chaîne Internet → routeur → box → cibles, tuiles avec mini-séries 24 h, tableau des
+    redirections, protections de la redirection choisie, certificats, AuthWatch, événements, formulaire d'ajout
+    (ref #4482). Données réelles uniquement : relevé du ctl (verbe `releve`, lecture seule) toutes les 60 s en tâche
+    de fond, cache fichier ; mesure absente = « — ».
+  * API secubox-dmz (socket /run/secubox/dmz.sock, utilisateur secubox-dmz, AppArmor enforce) : GET /releve
+    (require_lecture, lecteur non administrateur : agrégats seulement), POST /modifier et /revenir (require_jwt).
+  * Ctl : verbes `modifier <acteur>` (ajouter http_port/dnat — arrive coupée —, activer, couper, mode) et
+    `revenir <acteur>` ; double tampon (ombre, validation entière, copie dans /var/lib/secubox-dmz/precedents,
+    remplacement atomique), audités ; sudoers à argv exact (releve, modifier, revenir).
+  * Installation inerte : le paquet ne crée plus le réglage (modèle dans /usr/share/secubox-dmz) et ne relance plus
+    `appliquer` à la montée de version ; `appliquer` d'un réglage inactif qui n'a jamais rien posé ne fait rien
+    (ni HAProxy régénéré ni postfix touché).
+  * Non repris de la maquette : « Modifier » une destination (passer par le fichier), « Passer le WAF en blocage »
+    (réglage du WAF, pas de la DMZ), liste noire partagée, AuthWatch par redirection (le courrier est authentifié sur
+    la machine de destination, invisible de la box).
+
+ -- Gerald KERMA <devel@cybermind.fr>  Sun, 06 Dec 2026 17:30:00 +0100
+
 secubox-dmz (0.1.1-1~trixie1) trixie; urgency=high
 
   * JAMAIS bannis ni limités (règle du propriétaire) : general.jamais_bannis (routeurs du site, LAN, maillage, IP
