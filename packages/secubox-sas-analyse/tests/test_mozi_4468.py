@@ -127,3 +127,11 @@ def test_upx_borne_pinfo_hors_fichier():
     struct.pack_into(">I", b, 28, 0)
     struct.pack_into(">HH", b, 42, 32, 0)
     assert upx.reparer(bytes(b))[1]["repare"] is False
+
+
+def test_upx_sans_preservation_proprietaire(monkeypatch):
+    vus = []
+    monkeypatch.setattr(upx, "_upx_bin", lambda: "/usr/bin/upx-ucl")
+    monkeypatch.setattr(upx.subprocess, "run", lambda cmd, **k: (vus.append(cmd), type("R", (), {"returncode": 1, "stderr": b"x", "stdout": b""})())[1])
+    upx.decompresser(elf_upx())
+    assert {"--no-owner", "--no-mode", "--no-time", "-d"} <= set(vus[0])
