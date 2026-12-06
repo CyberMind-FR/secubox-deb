@@ -1,3 +1,13 @@
+secubox-toolbox (2.13.18-1~trixie1) trixie; urgency=medium
+
+  * secubox-blacklist-sync : garde-fous permanents à la lecture de threat_intel (plages privées et réservées
+    écartées, IPv4 /16 et IPv6 /32 au plus large, liste d'exclusion /etc/secubox/blacklist-sync.toml avec LAN,
+    maillage et adresse publique du site par défaut), échec du filtre = ensembles inchangés, mode à blanc
+    SECUBOX_BL_DRYRUN=1 ; postinst : remise en route unique (dépendance obsolète vers un service retiré écartée
+    avec copie .avant-4478, minuterie démasquée et activée, ligne d'audit) (ref #4478).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 13:59:38 +0100
+
 secubox-toolbox (2.13.17-1~trixie1) trixie; urgency=medium
 
   * secubox_blacklist enforce : réponses du sas telnet vers un robot banni (br-sas vers eth2, ct status dnat, direction reply) (ref #4435).

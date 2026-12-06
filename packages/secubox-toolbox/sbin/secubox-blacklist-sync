@@ -117,44 +117,9 @@ fi
 # listerait 0.0.0.0/0 mettrait la board hors ligne, et le plafond en nombre
 # d'elements ne protege pas de ca — une seule ligne suffirait.
 fusionne() {
-    local famille="$1"
-    python3 -c '
-import ipaddress, sys
-fam = sys.argv[1]
-mini = 8 if fam == "v4" else 32
-nets = []
-for ligne in sys.stdin:
-    ligne = ligne.strip()
-    if not ligne:
-        continue
-    try:
-        n = ipaddress.ip_network(ligne, strict=False)
-    except ValueError:
-        continue
-    if n.prefixlen < mini:
-        print("skip-too-broad " + str(n), file=sys.stderr)
-        continue
-    # JAMAIS DE PLAGE PRIVEE NI RESERVEE DANS UN SET D APPLICATION.
-    #
-    # FireHOL level1 et les listes de bogons contiennent RFC1918, la boucle
-    # locale, le lien-local et le CGNAT. C est utile en filtrage de BORDURE,
-    # pour rejeter une adresse source usurpee qui entre par le WAN. C est
-    # catastrophique dans une chaine forward, qui porte le LAN et les
-    # conteneurs : le 2026-08-17, 192.168.0.0/16 et 10.0.0.0/8 sont entres dans
-    # le set et ont fait tomber 61392 paquets — dont la Squeezebox du salon,
-    # qui ne joignait plus Lyrion.
-    #
-    # Le plafond de prefixe ne suffisait pas : 192.168.0.0/16 est un /16, il
-    # passait la garde des /8 sans probleme.
-    if (n.is_private or n.is_loopback or n.is_link_local or n.is_multicast
-            or n.is_reserved or n.is_unspecified
-            or n.subnet_of(ipaddress.ip_network("100.64.0.0/10" if fam == "v4" else "fc00::/7"))):
-        print("skip-prive " + str(n), file=sys.stderr)
-        continue
-    nets.append(n)
-for n in ipaddress.collapse_addresses(nets):
-    print(n.with_prefixlen if n.prefixlen != n.max_prefixlen else str(n.network_address))
-' "$famille" 2>>"$TMP_SKIP" || cat
+    # #4478 : garde-fous permanents (privé/réservé, préfixe /16 v4 et /32 v6 au plus large, exclusions TOML),
+    # appliqués à la lecture. Échec du filtre = arrêt : l'ancien contenu des ensembles reste en place.
+    python3 -I /usr/lib/secubox/toolbox/blacklist_filtre.py "$1" 2>>"$TMP_SKIP"
 }
 
 # add_batch : par lots bornes, et l'erreur de nft n'est plus jetee.
@@ -206,8 +171,10 @@ add_batch() {
 }
 
 TMP_SKIP=$(mktemp)
-fusionne v4 < "$TMP4" > "$TMP4.f" && mv "$TMP4.f" "$TMP4"
-fusionne v6 < "$TMP6" > "$TMP6.f" && mv "$TMP6.f" "$TMP6"
+fusionne v4 < "$TMP4" > "$TMP4.f" || { log "ERROR: filtre v4 en echec, ensembles inchanges"; exit 1; }
+mv "$TMP4.f" "$TMP4"
+fusionne v6 < "$TMP6" > "$TMP6.f" || { log "ERROR: filtre v6 en echec, ensembles inchanges"; exit 1; }
+mv "$TMP6.f" "$TMP6"
 if [ -s "$TMP_SKIP" ]; then
     log "WARN: $(wc -l < "$TMP_SKIP") plage(s) ecartee(s) car trop larges"
 fi
@@ -215,6 +182,11 @@ rm -f "$TMP_SKIP"
 n4=$(wc -l < "$TMP4" 2>/dev/null || echo 0)
 n6=$(wc -l < "$TMP6" 2>/dev/null || echo 0)
 
+# Passage a blanc (#4478) : SECUBOX_BL_DRYRUN=1 imprime la liste retenue et ne touche a rien.
+if [ "${SECUBOX_BL_DRYRUN:-0}" = "1" ]; then
+    sed 's/^/v4 /' "$TMP4"; sed 's/^/v6 /' "$TMP6"
+    exit 0
+fi
 add_batch blacklist_v4 "$TMP4" v4
 add_batch blacklist_v6 "$TMP6" v6
 
