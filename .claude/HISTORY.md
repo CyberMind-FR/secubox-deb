@@ -9,11 +9,6 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
-## 2026-12-06 — Portal : plus de chown /etc/secubox au démarrage (closes #4421, PR #4422)
-
-secubox-portal 2.6.7 installé sur gk2 : unité sans mkdir/chown en ExecStartPre (échec 05:58 pendant une
-installation tierce, portail arrêté ~25 min). Vérifié : actif, login.html 200.
-
 ## 2026-12-06 — Bêta 3 i18n lot G1+G2a : textes d'API traduits (ref #4382, #4402 ; PR #4401, #4409)
 
 - `secubox_core.i18n` : catalogues `api/i18n/<langue>.json`, `t`/`Traducteur`/`ErreurApi`/`installer_i18n` ; langue = profil

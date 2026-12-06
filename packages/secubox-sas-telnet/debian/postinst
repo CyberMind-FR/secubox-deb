@@ -29,7 +29,7 @@ case "$1" in
     if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
       apparmor_parser -r /etc/apparmor.d/secubox-sas-telnet || echo "secubox-sas-telnet : profil AppArmor non chargé" >&2
     fi
-    for _u in secubox-sas-telnet-lxc.service secubox-sas-telnet.service; do
+    for _u in secubox-sas-telnet-lxc.service secubox-sas-telnet.service secubox-sas-telnet-api.service; do
       if deb-systemd-helper --quiet was-enabled "$_u"; then
         deb-systemd-helper enable "$_u" >/dev/null || true
       else
@@ -41,6 +41,11 @@ case "$1" in
       systemctl enable secubox-sas-telnet-lxc.service secubox-sas-telnet.service >/dev/null 2>&1 || true
       systemctl restart secubox-sas-telnet-lxc.service || echo "secubox-sas-telnet : conteneur non démarré (journalctl -u secubox-sas-telnet-lxc)" >&2
       systemctl restart secubox-sas-telnet.service || true
+      systemctl enable secubox-sas-telnet-api.service >/dev/null 2>&1 || true
+      systemctl restart secubox-sas-telnet-api.service || true
+      if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
+        systemctl reload nginx >/dev/null 2>&1 || true
+      fi
     fi
     ;;
 esac

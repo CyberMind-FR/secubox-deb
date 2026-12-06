@@ -1,3 +1,14 @@
+secubox-sas-telnet (0.3.0-1~trixie1) trixie; urgency=medium
+
+  * Reconstitution, campagnes, indicateurs (ref #4398) : analyse côté hôte des captures (lecture sûre,
+    cache), familles « ressemble à » documentées, campagnes par script normalisé, indicateurs PROPOSÉS
+    (liste blanche, non routables écartés, seuil de 2 sources, domaine seul jamais). Fins de session
+    pour authwatch limitées aux sources vues par le noyau (vus4). Compteur des sorties bloquées, preuve
+    d'isolement publiée. API de lecture /api/v1/sas-telnet/ (require_lecture sans adresse, require_jwt
+    pour les sessions, campagnes, indicateurs), aucune route d'action.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 12:00:00 +0100
+
 secubox-sas-telnet (0.2.1-1~trixie1) trixie; urgency=medium
 
   * postinst : délègue la plage 1323000+2000 à root dans /etc/subuid et /etc/subgid ; sans elle,

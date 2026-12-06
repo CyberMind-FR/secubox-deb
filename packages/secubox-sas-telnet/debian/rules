@@ -44,6 +44,10 @@ override_dh_auto_install:
 	install -D -m 0644 apparmor/secubox-sas-telnet $(R)/etc/apparmor.d/secubox-sas-telnet
 	install -D -m 0644 systemd/secubox-sas-telnet-lxc.service $(R)/lib/systemd/system/secubox-sas-telnet-lxc.service
 	install -D -m 0644 systemd/secubox-sas-telnet.service $(R)/lib/systemd/system/secubox-sas-telnet.service
+	install -D -m 0644 systemd/secubox-sas-telnet-api.service $(R)/lib/systemd/system/secubox-sas-telnet-api.service
+	install -d $(R)/usr/lib/secubox/sas-telnet/api
+	install -m 0644 api/*.py $(R)/usr/lib/secubox/sas-telnet/api/
+	install -D -m 0644 nginx/sas-telnet.conf $(R)/etc/nginx/secubox-routes.d/sas-telnet.conf
 
 override_dh_fixperms:
 	dh_fixperms -X etc/secubox/sas-telnet.toml

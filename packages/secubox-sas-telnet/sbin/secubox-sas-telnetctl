@@ -42,9 +42,11 @@ _changer() { # $1 clé, $2 valeur TOML (déjà énumérée)
     echo "$1 = $2 (effet au prochain battement, 20 s au plus)"
 }
 
+_ESSAIS=0; _FUITES=0
 _essai() { # $1 libellé, reste : commande ; succès de la commande = FUITE
     local libelle=$1; shift
-    if "$@" >/dev/null 2>&1; then echo "FUITE   $libelle"; return 1; fi
+    _ESSAIS=$((_ESSAIS + 1))
+    if "$@" >/dev/null 2>&1; then echo "FUITE   $libelle"; _FUITES=$((_FUITES + 1)); return 1; fi
     echo "bloqué  $libelle"
 }
 
@@ -90,6 +92,13 @@ case "${1:-}" in
         _essai "TCP $cible" ns timeout 4 bash -c "exec 3<>/dev/tcp/$cible" || rc=1
     done
     _essai "TCP6 [::1]:53 hors conteneur" ns timeout 4 bash -c "exec 3<>/dev/tcp/2606:4700:4700::1111/443" || rc=1
+    # Résultat publié pour la page « Captures » (compteurs seulement, aucune adresse d'attaquant).
+    printf '{"t":"%s","essais":%d,"fuites":%d,"prouve":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$_ESSAIS" "$_FUITES" \
+        "$([[ $_FUITES -eq 0 ]] && echo true || echo false)" > /var/lib/secubox-sas-telnet/hote/preuve.json.tmp
+    chown secubox-sas-telnet:secubox-sas-telnet /var/lib/secubox-sas-telnet/hote/preuve.json.tmp
+    chmod 0640 /var/lib/secubox-sas-telnet/hote/preuve.json.tmp
+    mv -f /var/lib/secubox-sas-telnet/hote/preuve.json.tmp /var/lib/secubox-sas-telnet/hote/preuve.json
+    _audit preuve-isolement "$([[ $_FUITES -eq 0 ]] && echo prouve || echo fuite)" "$_ESSAIS"
     echo "== compteurs de rejet"
     nft list table inet secubox_sas_telnet | grep -E "counter .*drop" || true
     exit $rc ;;
