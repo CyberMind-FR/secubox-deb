@@ -43,9 +43,14 @@ Filtres du WAF proposés par l'IA (#3732, #3745) : nombre de nouveaux filtres ac
 [filtres_ia]
 plafond_heure = 10    # 1..1000, défaut 10
 plafond_jour  = 50    # 1..5000, défaut 50 (24 h glissantes)
+mode = "observation"  # #4486 : "observation" (detect : touche journalisée, aucun ban) ou "ban" (escalate)
 ```
 
 Relever ces valeurs sert à charger d'un coup toute la base connue (amorçage), puis à revenir aux défauts.
+
+`mode` (#4486) est décidé par la box qui reçoit les filtres. Absent : une box qui porte déjà des catégories
+`ia_filtres_*` garde leur mode (gk2 continue de bannir) ; une box nouvelle démarre en observation. En observation,
+les plafonds ne s'appliquent pas (rien n'est banni) ; le bilan de `filtres-ia appliquer|lister` rend `mode`.
 
 ## API Endpoints
 
