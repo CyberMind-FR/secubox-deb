@@ -29,7 +29,7 @@ func ScriptCoupe() string {
 }
 
 // ScriptRenouvelle recopie les bannis et renouvelle l'élément de redirection, en UNE transaction.
-func ScriptRenouvelle(bannis []netip.Prefix, port int, echeance time.Duration) string {
+func ScriptRenouvelle(bannis []netip.Prefix, ports []int, echeance time.Duration) string {
 	var b strings.Builder
 	b.WriteString("flush set " + Table + " bannis4\n")
 	for i := 0; i < len(bannis); i += 500 {
@@ -48,7 +48,9 @@ func ScriptRenouvelle(bannis []netip.Prefix, port int, echeance time.Duration) s
 		b.WriteString("add element " + Table + " bannis4 { " + strings.Join(e, ", ") + " }\n")
 	}
 	b.WriteString("flush set " + Table + " actif\n")
-	fmt.Fprintf(&b, "add element %s actif { %d timeout %ds }\n", Table, port, int(echeance.Seconds()))
+	for _, port := range ports {
+		fmt.Fprintf(&b, "add element %s actif { %d timeout %ds }\n", Table, port, int(echeance.Seconds()))
+	}
 	return b.String()
 }
 

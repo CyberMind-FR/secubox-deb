@@ -47,6 +47,7 @@ var sources = []struct {
 
 // Etat : publié pour l'API et secubox-sas-telnetctl.
 type Etat struct {
+	Ports               []int  `json:"ports,omitempty"`
 	T                   string `json:"t"`
 	Mode                string `json:"mode"`
 	RedirectionDemandee bool   `json:"redirection_demandee"`
@@ -156,6 +157,7 @@ func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
 		e.Erreur = "configuration illisible"
 	}
 	e.RedirectionDemandee = err == nil && c.Mode != conf.ModeArret && c.RedirectionWAN
+	e.Ports = c.Ports()
 	e.SondeOK = sonde(cible)
 	e.SortiesBloquees = bloquees(ctx)
 	couper := func(motif string) Etat {
@@ -186,7 +188,7 @@ func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
 		return couper("copie des bannis impossible : redirection retirée")
 	}
 	e.Bannis = len(b)
-	if _, err := nft(ctx, nftsas.ScriptRenouvelle(b, port, 90*time.Second), "-f", "-"); err != nil {
+	if _, err := nft(ctx, nftsas.ScriptRenouvelle(b, c.Ports(), 90*time.Second), "-f", "-"); err != nil {
 		log.Printf("sbx-sas-hote: renouvellement : %v", err)
 		return couper("renouvellement nft impossible : redirection retirée")
 	}
@@ -262,6 +264,9 @@ type Resume struct {
 }
 
 func analyser(ctx context.Context, captures, dossier, fins string) {
+	// Banzaï : pas de ban de fin de session, le même robot doit pouvoir revenir (décision du 06/12).
+	cc, _, _ := conf.Lire("/etc/secubox/sas-telnet.toml")
+	banzai := cc.Mode == conf.ModeBanzai
 	ss := lecteur.Dossier(captures)
 	var vus []netip.Prefix
 	if out, err := nft(ctx, "", "-j", "list", "set", "inet", "secubox_sas_telnet", "vus4"); err == nil {
@@ -337,6 +342,10 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 		if !vu || estBanni(a) {
 			continue // déjà banni ailleurs : pas de nouveau ban (#4428)
 		}
+		if banzai {
+			notees[s.ID] = true // notée sans ban : un retour en observation ne la bannit pas après coup
+			continue
+		}
 		fmt.Fprintf(f, "%s sas-telnet fin de session source=%s\n", time.Now().UTC().Format(time.RFC3339), a)
 		notees[s.ID] = true
 	}
@@ -369,6 +378,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "configuration refusée :", err, av)
 			os.Exit(1)
 		}
+		fmt.Printf("BANZAI=%v\n", c.Mode == conf.ModeBanzai)
 		fmt.Printf("DECOR=%s\nSMAX=%d\nSPAR=%d\nDUREE=%d\nINACT=%d\nCMAX=%d\nWAN=%s\n", c.Decor, c.SessionsMax,
 			c.SessionsParSource, int(c.DureeMax.Seconds()), int(c.Inactivite.Seconds()), c.CommandesMax, c.InterfaceWAN)
 		return

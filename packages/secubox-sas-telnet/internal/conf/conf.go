@@ -23,6 +23,9 @@ const (
 	ModeArret       = "arret"
 	ModeObservation = "observation"
 	ModeActif       = "actif"
+	// ModeBanzai : plusieurs ports telnet, identifiants courants acceptés au premier essai, décors tirés au hasard,
+	// pas de ban de fin de session. Les garanties du sas ne changent pas (#4428, décision du 06/12).
+	ModeBanzai = "banzai"
 )
 
 // Config est la configuration commune à l'hôte et au conteneur.
@@ -39,6 +42,19 @@ type Config struct {
 	CommandesMax      int
 	// Collecte : le collecteur hors du sas rejoue les téléchargements notés (#4428). Gardé par ses sondes.
 	Collecte bool
+	// PortsBanzai : ports du WAN redirigés en banzaï, pris dans PortsBanzaiPermis seulement.
+	PortsBanzai []int
+}
+
+// PortsBanzaiPermis : ports telnet classiques des robots ; aucun autre (une redirection ne masque jamais un service).
+var PortsBanzaiPermis = map[int]bool{23: true, 2323: true, 23231: true}
+
+// Ports : ports du WAN menés au sas.
+func (c Config) Ports() []int {
+	if c.Mode == ModeBanzai && len(c.PortsBanzai) > 0 {
+		return c.PortsBanzai
+	}
+	return []int{23}
 }
 
 // Defaut : la valeur sûre. Redirection du WAN COUPÉE : seule une décision du propriétaire l'allume.
@@ -46,7 +62,7 @@ func Defaut() Config {
 	return Config{
 		Mode: ModeObservation, RedirectionWAN: false, InterfaceWAN: "eth2", ArrierePlan: "simule", Decor: "armv7",
 		SessionsMax: 32, SessionsParSource: 2, DureeMax: 300 * time.Second, Inactivite: 60 * time.Second,
-		CommandesMax: 500,
+		CommandesMax: 500, PortsBanzai: []int{23, 2323, 23231},
 	}
 }
 
@@ -113,8 +129,24 @@ func Analyser(texte string) (Config, []string) {
 		mauvais := func() { av = append(av, fmt.Sprintf("%s : valeur refusée, défaut gardé", k)) }
 		switch k {
 		case "mode":
-			if v == ModeArret || v == ModeObservation || v == ModeActif {
+			if v == ModeArret || v == ModeObservation || v == ModeActif || v == ModeBanzai {
 				c.Mode = v
+			} else {
+				mauvais()
+			}
+		case "ports_banzai":
+			var l []int
+			ok := true
+			for _, x := range strings.FieldsFunc(v, func(r rune) bool { return r == ' ' || r == ',' }) {
+				n, err := strconv.Atoi(x)
+				if err != nil || !PortsBanzaiPermis[n] {
+					ok = false
+					break
+				}
+				l = append(l, n)
+			}
+			if ok && len(l) > 0 && len(l) <= 3 {
+				c.PortsBanzai = l
 			} else {
 				mauvais()
 			}

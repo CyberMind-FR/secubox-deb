@@ -94,6 +94,33 @@ func (s *Serveur) rendre(src netip.Addr) {
 
 // accepter : identifiants acceptés quand la SOURCE a fait assez d'essais (1 à 3, tiré par source). Un robot de type
 // Mirai essaie un couple par connexion : le compteur doit survivre à la connexion.
+// CouplesCourants : identifiants des listes Mirai et dérivées, acceptés au premier essai en banzaï.
+var CouplesCourants = map[string]bool{
+	"root/xc3511": true, "root/vizxv": true, "root/admin": true, "admin/admin": true, "root/888888": true,
+	"root/xmhdipc": true, "root/default": true, "root/juantech": true, "root/123456": true, "root/54321": true,
+	"support/support": true, "root/": true, "admin/password": true, "root/root": true, "root/12345": true,
+	"user/user": true, "admin/": true, "root/pass": true, "admin/admin1234": true, "root/1111": true,
+	"admin/smcadmin": true, "admin/1111": true, "root/666666": true, "root/password": true, "root/1234": true,
+	"root/klv123": true, "Administrator/admin": true, "service/service": true, "supervisor/supervisor": true,
+	"guest/guest": true, "guest/12345": true, "admin1/password": true, "administrator/1234": true, "666666/666666": true,
+	"888888/888888": true, "ubnt/ubnt": true, "root/klv1234": true, "root/Zte521": true, "root/hi3518": true,
+	"root/jvbzd": true, "root/anko": true, "root/zlxx.": true, "root/7ujMko0vizxv": true, "root/7ujMko0admin": true,
+	"root/system": true, "root/ikwb": true, "root/dreambox": true, "root/user": true, "root/realtek": true,
+	"root/00000000": true, "admin/1111111": true, "admin/1234": true, "admin/12345": true, "admin/54321": true,
+	"admin/123456": true, "admin/7ujMko0admin": true, "admin/pass": true, "admin/meinsm": true, "tech/tech": true,
+	"mother/fucker": true, "default/": true, "default/default": true, "telnetadmin/telnetadmin": true,
+}
+
+// Decors : bannières et noms d'hôte de DVR et caméras ; texte seulement, aucun binaire.
+var Decors = []struct{ Nom, BusyBox string }{
+	{"(none)", "BusyBox v1.24.1 (2019-07-08 10:21:43 CST) built-in shell (ash)"},
+	{"dvrdvs", "BusyBox v1.12.1 (2015-03-11 17:44:30 CST) built-in shell (ash)"},
+	{"HiIpcam", "BusyBox v1.16.1 (2016-09-26 14:12:09 CST) built-in shell (ash)"},
+	{"IPCAM", "BusyBox v1.20.2 (2017-05-22 09:31:57 CST) built-in shell (ash)"},
+	{"NVR", "BusyBox v1.22.1 (2018-11-02 16:05:12 CST) built-in shell (ash)"},
+	{"hikvision", "BusyBox v1.19.3 (2016-01-18 11:20:44 CST) built-in shell (ash)"},
+}
+
 func (s *Serveur) accepter(src netip.Addr, user string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -247,7 +274,12 @@ func (s *Serveur) Servir(c net.Conn) {
 	ecrire := func(t string) bool { _, err := c.Write([]byte(t)); return err == nil }
 
 	// Connexion simulée : trois tentatives par connexion au plus.
-	if !ecrire("\r\n" + Nom(s.Conf.Decor) + " login: ") {
+	nom, banniere := Nom(s.Conf.Decor), "BusyBox v1.24.1 (2019-07-08 10:21:43 CST) built-in shell (ash)"
+	if s.Conf.Mode == conf.ModeBanzai {
+		d := Decors[aleatoire(int64(len(Decors)))]
+		nom, banniere = d.Nom, d.BusyBox
+	}
+	if !ecrire("\r\n" + nom + " login: ") {
 		return
 	}
 	connecte := false
@@ -263,11 +295,11 @@ func (s *Serveur) Servir(c net.Conn) {
 		if !ok {
 			return
 		}
-		connecte = s.accepter(src, user)
+		connecte = s.accepter(src, user) || (s.Conf.Mode == conf.ModeBanzai && CouplesCourants[user+"/"+mdp])
 		j.Ecrire(journal.Evenement{Type: "login", Utilisateur: user, MotDePasse: mdp, Accepte: connecte})
 		if !connecte {
 			s.Pause(time.Duration(300+aleatoire(700)) * time.Millisecond)
-			if !ecrire("\r\nLogin incorrect\r\n" + Nom(s.Conf.Decor) + " login: ") {
+			if !ecrire("\r\nLogin incorrect\r\n" + nom + " login: ") {
 				return
 			}
 		}
@@ -281,7 +313,7 @@ func (s *Serveur) Servir(c net.Conn) {
 		motif = "arriere_plan_indisponible"
 		return
 	}
-	if !ecrire("\r\n\r\nBusyBox v1.24.1 (2019-07-08 10:21:43 CST) built-in shell (ash)\r\n\r\n" + sh.Invite()) {
+	if !ecrire("\r\n\r\n" + banniere + "\r\n\r\n" + sh.Invite()) {
 		return
 	}
 	for n := 0; n < s.Conf.CommandesMax; n++ {

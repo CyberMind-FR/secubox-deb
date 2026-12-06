@@ -105,3 +105,29 @@ func TestPlafondParSource(t *testing.T) {
 		t.Fatal("place non rendue")
 	}
 }
+
+func TestBanzaiPremierEssai(t *testing.T) {
+	c := conf.Defaut()
+	c.Inactivite = time.Second
+	c.Mode = conf.ModeBanzai
+	for i := 0; i < 5; i++ { // seuil tiré au hasard hors banzaï : en banzaï, toujours au premier couple courant
+		s := Nouveau(c, "", netip.MustParseAddr("10.231.23.1"))
+		ev := Rejouer(t, s, []string{"root", "xc3511", "exit"})
+		var logins []journal.Evenement
+		for _, e := range ev {
+			if e.Type == "login" {
+				logins = append(logins, e)
+			}
+		}
+		if len(logins) != 1 || !logins[0].Accepte {
+			t.Fatalf("%+v", logins)
+		}
+	}
+	s := Nouveau(c, "", netip.MustParseAddr("10.231.23.1"))
+	ev := Rejouer(t, s, []string{"zz", "pas-courant", "exit"})
+	for _, e := range ev {
+		if e.Type == "login" && e.Accepte && s.essais[netip.MustParseAddr("127.0.0.1")].seuil > 1 {
+			t.Fatal("couple non courant accepté avant le seuil")
+		}
+	}
+}

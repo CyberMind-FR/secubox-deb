@@ -56,7 +56,33 @@ sys.exit(0 if ok else 1)
 PY
 }
 
-_bascule() { # $1 redirection|collecte, $2 on|off
+_mode_courant() { sed -n 's/^mode[[:space:]]*=[[:space:]]*"\{0,1\}\([a-z]*\)"\{0,1\}.*/\1/p' "$CONF" | head -1; }
+
+# Le décor et l'acceptation sont des options du conteneur : nouvelle instance, nouvelle preuve. Redirection retirée
+# AVANT (aucun port ajouté vers l'ancienne instance), relance sans attendre (la preuve suit en ExecStartPost).
+# Échec de la relance : configuration précédente rétablie, audité, code non nul.
+_relancer_sas() {
+    /usr/sbin/secubox-sas-telnet-prep --retrait || true
+    if ! systemctl restart --no-block secubox-sas-telnet-lxc.service; then
+        cp -p "$CONF.precedent" "$CONF"; _audit mode echec_relance "$(_mode_courant)"
+        echo "conteneur non relancé : configuration précédente rétablie" >&2; return 1
+    fi
+    echo "sas relancé : nouvelle preuve d'isolement en cours, redirection rétablie après elle"
+}
+
+_bascule() { # $1 redirection|collecte|banzai, $2 on|off
+    if [[ $1 == banzai ]]; then
+        case "$2" in
+          on)
+            if ! _preuve_ok; then _audit mode refuse "banzai (isolement non prouve)"; echo "refusé : isolement non prouvé" >&2; return 3; fi
+            _changer mode '"banzai"' && _relancer_sas ;;
+          off)
+            [[ $(_mode_courant) == banzai ]] || { echo "pas en banzaï : rien à faire"; return 0; }
+            _changer mode '"observation"' && _relancer_sas ;;
+          *) echo "banzai on|off" >&2; return 2 ;;
+        esac
+        return
+    fi
     local cle=redirection_wan; [[ $1 == collecte ]] && cle=collecte
     case "$2" in
       on)
@@ -84,8 +110,15 @@ case "${1:-}" in
     lxc-info -n sas-telnet -P "$LXCP" -sH 2>/dev/null || echo "conteneur : inconnu"
     nft list set inet secubox_sas_telnet actif 2>/dev/null | grep -E "elements|actif" || true ;;
   mode)
-    case "${2:-}" in arret|observation|actif) _changer mode "\"$2\"" ;; *) echo "mode arret|observation|actif" >&2; exit 2 ;; esac ;;
-  redirection|collecte)
+    case "${2:-}" in
+      banzai) rc=0; _bascule banzai on || rc=$?; exit $rc ;;
+      arret|observation|actif)
+        avant=$(grep -E '^mode[[:space:]]*=' "$CONF" || true)
+        _changer mode "\"$2\""
+        [[ $avant == *banzai* ]] && _relancer_sas ;;
+      *) echo "mode arret|observation|actif|banzai" >&2; exit 2 ;;
+    esac ;;
+  redirection|collecte|banzai)
     rc=0; _bascule "$1" "${2:-}" || rc=$?
     exit $rc ;;
   geste)
@@ -107,7 +140,7 @@ try:
     assert stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_size <= 4096
     assert st.st_uid == pwd.getpwnam("secubox-sas-telnet").pw_uid
     v = json.loads(os.read(fd, 4096))
-    assert v["cle"] in ("redirection", "collecte") and v["valeur"] in ("on", "off")
+    assert v["cle"] in ("redirection", "collecte", "banzai") and v["valeur"] in ("on", "off")
     assert re.fullmatch(r"[0-9a-f]{32}", v["id"]) and re.fullmatch(r"[A-Za-z0-9._@-]{1,64}", v["acteur"])
     print(v["id"], v["cle"], v["valeur"], v["acteur"])
 except Exception:
@@ -141,12 +174,18 @@ PY
     if ! /usr/sbin/sbx-sas-hote --verifier "$CONF.precedent"; then
         _audit retour refuse precedent; echo "refusé : configuration précédente invalide" >&2; exit 1
     fi
+    m_avant=$(_mode_courant)
+    m_apres=$(sed -n 's/^mode[[:space:]]*=[[:space:]]*"\{0,1\}\([a-z]*\)"\{0,1\}.*/\1/p' "$CONF.precedent" | head -1)
+    if [[ $m_apres == banzai && $m_avant != banzai ]] && ! _preuve_ok; then
+        _audit retour refuse "banzai (isolement non prouve)"; echo "refusé : isolement non prouvé" >&2; exit 3
+    fi
     tmp=$(mktemp "$CONF.retour.XXXXXX")
     cp -p "$CONF.precedent" "$tmp"
     cp -p "$CONF" "$CONF.precedent.nouveau"
     mv -f "$tmp" "$CONF"
     mv -f "$CONF.precedent.nouveau" "$CONF.precedent"
-    _audit retour applique precedent; echo "configuration précédente rétablie" ;;
+    _audit retour applique precedent; echo "configuration précédente rétablie"
+    if [[ $m_avant == banzai || $m_apres == banzai ]] && [[ $m_avant != "$m_apres" ]]; then _relancer_sas || exit 1; fi ;;
   preuve-isolement)
     # Le conteneur vient peut-être de démarrer : jusqu'à 30 s pour RUNNING.
     for _i in $(seq 1 30); do

@@ -111,5 +111,10 @@
   "captures.sw.injoignable": "API unreachable.",
   "captures.sw.conf.redir.off": "Turn off the port 23 redirect? Bots will fall back to the decoy.",
   "captures.sw.conf.collecte.off": "Turn off payload collection?",
-  "captures.ech.echec": "Last failure ({t}): {r} — {u}"
+  "captures.ech.echec": "Last failure ({t}): {r} — {u}",
+  "captures.sw.banzai": "Banzai",
+  "captures.mode.banzai": "Banzai",
+  "captures.banzai.s": "ports {p} · common credentials accepted · no end-of-session ban",
+  "captures.sw.conf.banzai": "Switch to banzai? Ports {p}, common credentials accepted, no end-of-session ban; the sas restarts and proves itself again.",
+  "captures.sw.conf.banzai.off": "Leave banzai (back to observation)? The sas restarts."
 }

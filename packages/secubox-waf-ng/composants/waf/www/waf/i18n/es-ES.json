@@ -1914,5 +1914,10 @@
   "captures.sw.injoignable": "API inalcanzable.",
   "captures.sw.conf.redir.off": "¿Desactivar la redirección del puerto 23? Los robots volverán al señuelo.",
   "captures.sw.conf.collecte.off": "¿Desactivar la recolección de cargas?",
-  "captures.ech.echec": "Último fallo ({t}): {r} — {u}"
+  "captures.ech.echec": "Último fallo ({t}): {r} — {u}",
+  "captures.sw.banzai": "Banzai",
+  "captures.mode.banzai": "Banzai",
+  "captures.banzai.s": "puertos {p} · credenciales comunes aceptadas · sin bloqueo al final de la sesión",
+  "captures.sw.conf.banzai": "¿Pasar a banzai? Puertos {p}, credenciales comunes aceptadas, sin bloqueo al final de la sesión; la esclusa se reinicia y se vuelve a probar.",
+  "captures.sw.conf.banzai.off": "¿Salir de banzai (volver a observación)? La esclusa se reinicia."
 }

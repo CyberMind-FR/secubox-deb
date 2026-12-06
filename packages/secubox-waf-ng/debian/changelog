@@ -1,3 +1,9 @@
+secubox-waf-ng (1.76.17-1~trixie1) trixie; urgency=medium
+
+  * Captures : interrupteur Banzaï (orange), ports affichés, confirmation dans les deux sens (ref #4428).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:52:31 +0100
+
 secubox-waf-ng (1.76.16-1~trixie1) trixie; urgency=medium
 
   * Captures : dernier échec de collecte affiché, avec sa cause (ref #4428).

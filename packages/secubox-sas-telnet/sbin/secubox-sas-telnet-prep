@@ -35,7 +35,8 @@ esac
 # Valeurs VALIDÉES par l'analyseur Go (bornes, énumérations, nom d'interface) : jamais lues du TOML par le shell.
 vals=$(/usr/sbin/sbx-sas-hote --valeurs-lxc --conf "$CONF")
 val() { printf '%s\n' "$vals" | sed -n "s/^$1=\([A-Za-z0-9._-]*\)$/\1/p"; }
-DECOR=$(val DECOR); SMAX=$(val SMAX); SPAR=$(val SPAR); DUREE=$(val DUREE); INACT=$(val INACT); CMAX=$(val CMAX); WAN=$(val WAN)
+DECOR=$(val DECOR); SMAX=$(val SMAX); SPAR=$(val SPAR); DUREE=$(val DUREE); INACT=$(val INACT); CMAX=$(val CMAX); WAN=$(val WAN); BANZAI=$(val BANZAI)
+case "$BANZAI" in true|false) ;; *) echo "valeur BANZAI invalide" >&2; exit 1 ;; esac
 for v in "$DECOR" "$SMAX" "$SPAR" "$DUREE" "$INACT" "$CMAX" "$WAN"; do [ -n "$v" ] || { echo "valeur manquante" >&2; exit 1; }; done
 
 # 1. Pare-feu d'abord : le conteneur ne démarre jamais sans ses drop.
@@ -76,5 +77,5 @@ rm -f /var/lib/secubox-sas-telnet/preuve.json
 
 # 4. Configuration LXC régénérée (lxcpath sous /run : rien ne survit à un redémarrage).
 install -d -m 0755 "$LXCP" "$LXCP/sas-telnet"
-sed -e "s/@DECOR@/$DECOR/" -e "s/@SMAX@/$SMAX/" -e "s/@SPAR@/$SPAR/" -e "s/@DUREE@/$DUREE/" -e "s/@INACT@/$INACT/" -e "s/@CMAX@/$CMAX/" \
+sed -e "s/@DECOR@/$DECOR/" -e "s/@SMAX@/$SMAX/" -e "s/@SPAR@/$SPAR/" -e "s/@DUREE@/$DUREE/" -e "s/@INACT@/$INACT/" -e "s/@CMAX@/$CMAX/" -e "s/@BANZAI@/$BANZAI/" \
     "$PARTAGE/lxc.conf.in" > "$LXCP/sas-telnet/config"

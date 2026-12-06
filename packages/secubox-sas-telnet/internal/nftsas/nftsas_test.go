@@ -44,9 +44,10 @@ func TestElementHostileRefuse(t *testing.T) {
 }
 
 func TestScript(t *testing.T) {
-	s := ScriptRenouvelle([]netip.Prefix{netip.MustParsePrefix("192.0.2.7/32"), netip.MustParsePrefix("203.0.113.0/24")}, 23, 90*time.Second)
+	s := ScriptRenouvelle([]netip.Prefix{netip.MustParsePrefix("192.0.2.7/32"), netip.MustParsePrefix("203.0.113.0/24")}, []int{23, 2323}, 90*time.Second)
 	want := "flush set inet secubox_sas_telnet bannis4\nadd element inet secubox_sas_telnet bannis4 { 192.0.2.7, 203.0.113.0/24 }\n" +
-		"flush set inet secubox_sas_telnet actif\nadd element inet secubox_sas_telnet actif { 23 timeout 90s }\n"
+		"flush set inet secubox_sas_telnet actif\nadd element inet secubox_sas_telnet actif { 23 timeout 90s }\n" +
+		"add element inet secubox_sas_telnet actif { 2323 timeout 90s }\n"
 	if s != want {
 		t.Fatalf("%q", s)
 	}

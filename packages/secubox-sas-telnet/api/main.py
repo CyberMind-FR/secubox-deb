@@ -82,6 +82,7 @@ def status():
         "sorties_bloquees": etat.get("sorties_bloquees"),
         # Mesuré : fuites relevées par la dernière preuve d'isolement (root de l'hôte dans l'espace réseau du sas).
         "sorties_reelles": preuve.get("fuites") if preuve else None,
+        "ports": [p for p in (etat.get("ports") or []) if isinstance(p, int)][:8],
         "maj": etat.get("t"),
         "erreur": etat.get("erreur") or None,
         "sessions_24h": int(res.get("sessions_24h") or 0),
@@ -301,6 +302,12 @@ async def _geste(request: Request, cle: str, utilisateur) -> dict:
 @app.post("/redirection")
 async def redirection(request: Request, utilisateur=Depends(require_jwt)):
     return await _geste(request, "redirection", utilisateur)
+
+
+@app.post("/banzai")
+async def banzai(request: Request, utilisateur=Depends(require_jwt)):
+    """Banzaï (#4428) : plusieurs ports telnet, identifiants courants au premier essai, pas de ban de fin de session."""
+    return await _geste(request, "banzai", utilisateur)
 
 
 @app.post("/collecte")

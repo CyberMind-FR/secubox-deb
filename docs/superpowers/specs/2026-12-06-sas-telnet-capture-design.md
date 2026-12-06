@@ -235,3 +235,15 @@ Constat sur gk2 : 1 seul SYN vers le port 23 en 120 s sur eth2, compteur dnat à
   - L'API dépose la demande dans un dossier collant en 1770. Root l'applique (`secubox-sas-telnetctl geste`, unité par chemin, durcie) et écrit la réponse dans un dossier où lui seul écrit.
   - Toute activation est refusée sans preuve d'isolement, côté API (réponse 409) comme côté ctl, et chaque geste est écrit dans audit.log.
 - **Correction du 06/12 (0.5.3).** Le DNS passe uniquement par Unbound sur 127.0.0.1:53, selon la règle « DNS unique vers la box » ; la règle nft vers les résolveurs publics est retirée. Chaque adresse résolue est essayée, IPv4 d'abord, et un échec de route passe à l'adresse suivante. Un geste sur la collecte relance un passage, pour que `demandee` soit cohérent tout de suite. La vue Échantillons affiche le dernier échec et sa cause.
+
+## Mode banzaï (06/12, #4428)
+
+Décision du propriétaire, qui veut des attaques : `mode = "banzai"`, réglable par un interrupteur dans la vue Captures (confirmation dans les deux sens). Activation refusée sans preuve d'isolement. Toutes les garanties restent : aucune sortie du sas, rien n'est exécuté, la collecte se fait hors du sas.
+
+- **Ports.** `ports_banzai` (par défaut `"23 2323 23231"`) ajoute ces ports au set `actif`, tous menés vers 10.231.23.2:2323 avec les mêmes conditions que le 23. Seuls 23, 2323 et 23231 sont admis : une redirection ne masque jamais un service.
+- **Identifiants.** Un couple de la liste Mirai et dérivées est accepté au premier essai. Les autres suivent toujours le seuil de 1 à 3 essais.
+- **Décor.** Bannière et nom d'hôte de DVR ou de caméra tirés au hasard dans une bibliothèque de 6 (texte seulement, aucun binaire).
+- **Bans.** Aucun ban de fin de session : le même robot doit pouvoir revenir. Le ban reste actif sur tous les autres ports.
+- **Redémarrage.** Changer de mode relance le conteneur, qui se prouve de nouveau avant toute redirection.
+- **Retour arrière** : `secubox-sas-telnetctl mode observation`.
+- **Freebox.** Elle doit aussi transférer 2323 et 23231 vers gk2 (à faire par l'agent Freebox).
