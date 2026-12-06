@@ -12,6 +12,7 @@ bornée (MAX_ADRESSES adresses suivies ; au-delà le relevé est marqué `comple
 Ce qui ne sort JAMAIS : une adresse (seulement des comptes), un compte visé en clair (masqué au-delà de 3
 caractères, comme `reseau.MasquerCompte`), un mot de passe. Les classes de réseau viennent du catalogue seul : un ASN
 absent est `inconnu`, jamais déduit du nom de l'opérateur."""
+import bisect
 import grp
 import gzip
 import http.client
@@ -76,6 +77,10 @@ INACTIVE_S = 86400
 BANNIE_PART = 50                # « bannie » : ≥ 50 % des adresses actives depuis 24 h ont été bannies depuis 24 h
 DOUBLE_TAMPON_S = 3600          # un partiel ne remplace pas un complet de moins d'1 h
 MAX_CVES = 20
+PREMIERES = 10                  # #4388 : premières tentatives rendues par population
+PREMIERES_CLE = 10              # lignes les plus anciennes gardées par clé (famille, rotation) et par journal
+PREMIERES_IP = 4                # … et par adresse et par journal (populations du profileur, qui mêlent les familles)
+MAX_CHEMIN = 120                # chemin rendu, sans la requête
 MODE_CACHE = 0o640              # groupe secubox-waf seulement ; l'accès de DataScope est décidé dans #3921 (README)
 
 CLASSES = ("acces", "cdn", "hebergeur", "proxy_loue", "scanner_recherche", "mobile_partage", "relais_vie_privee")
@@ -109,6 +114,9 @@ _HOTE = re.compile(r"^[a-z0-9]([a-z0-9._-]{0,251}[a-z0-9])?$")
 _PORTS = re.compile(r"^ports:[0-9]+$")
 _LABEL_NUMERIQUE = re.compile(r"^(?:[0-9]+|0x[0-9a-f]*)$")
 _PAYS = re.compile(r"^[A-Z]{2}$")
+_METHODE = re.compile(r"^[A-Z]{1,10}$")
+_MOT = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+_CONTROLE = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def famille(categorie: str) -> str:
@@ -365,8 +373,12 @@ class _Agregat:
     famille ou `rotation:<8 hex>`. `reseaux` : adresse → (asn, opérateur, classe portée par la ligne).
     `cves` : adresse → {CVE: dernier jour}. #4005 : `profils` : clé → compteurs du profil (user-agents, méthodes, pages,
     vhosts) ; `quarts` : (quart d'heure, `f:<famille>` | `v:<hôte>` | `b`) → nombre ; `premier_ban` : adresse → premier
-    ban vu au journal."""
-    __slots__ = ("tentatives", "reseaux", "cves", "complet", "profils", "quarts", "premier_ban")
+    ban vu au journal. #4388 : `premieres_cle` : clé → les PREMIERES_CLE lignes les plus anciennes (s, adresse, cible,
+    méthode, chemin, catégorie, gravité, action) ; `premieres_ip` : adresse → ses PREMIERES_IP lignes les plus anciennes
+    (s, clé, cible, …). Ces listes sont TRIÉES ; le nombre de lignes de la clé ou de l'adresse (somme des `tentatives`)
+    dit si une liste a été tronquée."""
+    __slots__ = ("tentatives", "reseaux", "cves", "complet", "profils", "quarts", "premier_ban", "premieres_cle",
+                 "premieres_ip")
 
     def __init__(self):
         self.tentatives: Dict[Tuple[int, str, str, str], List[int]] = {}
@@ -376,6 +388,37 @@ class _Agregat:
         self.profils: Dict[str, Dict[str, Any]] = {}
         self.quarts: Dict[Tuple[int, str], int] = {}
         self.premier_ban: Dict[str, int] = {}
+        self.premieres_cle: Dict[str, List[tuple]] = {}
+        self.premieres_ip: Dict[str, List[tuple]] = {}
+
+
+def _garder(liste: List[tuple], ligne: tuple, n: int) -> None:
+    """Insère une ligne dans une liste triée par instant, bornée aux n plus anciennes (à égalité, ordre du journal)."""
+    if len(liste) >= n and ligne[0] >= liste[-1][0]:
+        return
+    bisect.insort_right(liste, ligne, key=lambda x: x[0])
+    del liste[n:]
+
+
+def _chemin(e: Dict[str, Any], auth: bool) -> str:
+    """Le chemin d'une ligne, sans sa requête (« ?… »), borné, sans caractère de contrôle ; vide pour un échec
+    d'authentification (le chemin y porte le compte visé, jamais gardé en clair)."""
+    c = e.get("path")
+    if auth or not isinstance(c, str):
+        return ""
+    c, q, _ = c.partition("?")
+    c = _CONTROLE.sub("", c)
+    if len(c) > MAX_CHEMIN:
+        c = c[:MAX_CHEMIN - 1] + "…"
+    return c + ("?…" if q else "")
+
+
+def _methode(v: Any) -> str:
+    return v if isinstance(v, str) and _METHODE.match(v) else ""
+
+
+def _mot(v: Any) -> str:
+    return v if isinstance(v, str) and _MOT.match(v) else ""
 
 
 #: Leurres de messagerie d'authwatch (#3924) : leurs lignes de gravité `audit` (compte réel, mode observer) ne font pas un
@@ -513,6 +556,9 @@ def agreger(lignes: Iterable[str], maintenant: float) -> _Agregat:
             qa[cq] = qa.get(cq, 0) + 1
             if ip not in a.premier_ban or s < a.premier_ban[ip]:
                 a.premier_ban[ip] = s
+        detail = (cible, _methode(e.get("method")), _chemin(e, auth), _mot(cat), _mot(e.get("severity")), _mot(e.get("action")))
+        _garder(a.premieres_cle.setdefault(k[2], []), (s, ip) + detail, PREMIERES_CLE)
+        _garder(a.premieres_ip.setdefault(ip, []), (s, k[2]) + detail, PREMIERES_IP)
         r = tentatives.get(k)
         if r is None:
             tentatives[k] = [1, s, s, ban]
@@ -564,10 +610,32 @@ def assembler(agregats: Iterable[_Agregat], maintenant: float, pays: Callable[[s
     premier_ban: Dict[str, float] = {}
     premiere_vue: Dict[str, float] = {}
     debut_q: Optional[int] = None
-    premier_q = int(datetime.combine(date.fromordinal(premier_jour), datetime.min.time()).timestamp() // _profil.QUART)
+    debut_fenetre = int(datetime.combine(date.fromordinal(premier_jour), datetime.min.time()).timestamp())
+    premier_q = debut_fenetre // _profil.QUART
+    # #4388 : premières tentatives candidates, et borne de chaque liste tronquée (les lignes écartées sont toutes au moins
+    # aussi récentes que la dernière gardée) ; `debut_donnees` : la plus ancienne ligne lue dans la fenêtre.
+    pr_cle: Dict[str, List[tuple]] = {}
+    pr_ip: Dict[str, List[tuple]] = {}
+    borne_cle: Dict[str, int] = {}
+    borne_ip: Dict[str, int] = {}
+    debut_donnees: Optional[int] = None
 
     for a in agregats:
         complet = complet and a.complet
+        n_cle: Dict[str, int] = {}
+        n_ip: Dict[str, int] = {}
+        for (jour, ip, cle0, _c), r in a.tentatives.items():
+            n_cle[cle0] = n_cle.get(cle0, 0) + r[0]
+            n_ip[ip] = n_ip.get(ip, 0) + r[0]
+            if jour >= premier_jour and (debut_donnees is None or r[1] < debut_donnees):
+                debut_donnees = r[1]
+        for sources, comptes, cumul, bornes in ((a.premieres_cle, n_cle, pr_cle, borne_cle), (a.premieres_ip, n_ip, pr_ip, borne_ip)):
+            for k, lignes in sources.items():
+                if not lignes:
+                    continue
+                cumul.setdefault(k, []).extend(lignes)
+                if comptes.get(k, 0) > len(lignes) and (k not in bornes or lignes[-1][0] < bornes[k]):
+                    bornes[k] = lignes[-1][0]
         for cle, pr in a.profils.items():
             if cle not in profils:
                 profils[cle] = _profil.profil_vide()
@@ -652,6 +720,8 @@ def assembler(agregats: Iterable[_Agregat], maintenant: float, pays: Callable[[s
             pop["ndpi"] = _ndpi.par_population(p.adresses, ndpi[0])
             pop["lecture"].extend(_ndpi.lecture(pop["ndpi"]))
         pop["campagne_actord"] = _rapprocher(pop, campagnes_actord)
+        pop["premieres"], pop["premieres_etat"] = _premieres(p, pop, profileur, pr_cle, pr_ip, borne_cle, borne_ip,
+                                                             debut_fenetre, fin, debut_donnees, infos, pays)
         sortie.append(pop)
         for ip in p.adresses:
             vues[ip] = vues.get(ip, 0) + 1
@@ -675,6 +745,50 @@ def assembler(agregats: Iterable[_Agregat], maintenant: float, pays: Callable[[s
         releve["ndpi"] = ndpi[1].get("etat", "indisponible")
         releve["ndpi_etat"] = ndpi[1]
     return releve
+
+
+def _premieres(p: _Pop, pop: Dict[str, Any], profileur: Dict[str, str], pr_cle: Dict[str, List[tuple]],
+               pr_ip: Dict[str, List[tuple]], borne_cle: Dict[str, int], borne_ip: Dict[str, int], debut: int, fin: int,
+               debut_donnees: Optional[int], infos: Dict[str, Tuple[int, str, str]],
+               pays: Callable[[str], str]) -> Tuple[List[Dict[str, Any]], str]:
+    """#4388 : les PREMIERES premières tentatives de la population, ordre chronologique, et leur état :
+    `ok` ; `hors_retention` (la première ligne est au premier jour des journaux lus, ou le détecteur l'a établie plus tôt :
+    les vraies premières peuvent être plus anciennes, rien n'est montré à leur place) ; `aucune` (aucune ligne au
+    journal) ; `indisponible` (les lignes gardées ne commencent pas à la première tentative comptée : rien n'est montré).
+    Seuls le réseau (AS, opérateur) et le pays d'une adresse sortent, jamais l'adresse."""
+    if p.premier is None:
+        return [], "aucune"
+    if (debut_donnees is not None and _jour(p.premier) <= _jour(debut_donnees)) or \
+            (pop.get("premier") is not None and pop["premier"] < int(p.premier)):
+        return [], "hors_retention"
+    lignes: List[tuple] = []
+    borne: Optional[int] = None
+    if p.ident.startswith("profileur:"):
+        for ip in p.adresses:
+            for x in pr_ip.get(ip, ()):
+                if not x[1].startswith("rotation:"):         # une ligne de rotation va à la population du détecteur
+                    lignes.append((x[0], ip) + x[2:])
+            b = borne_ip.get(ip)
+            if b is not None and (borne is None or b < borne):
+                borne = b
+    else:
+        cle = p.ident.split(":", 1)[1] if p.ident.startswith("famille:") else p.ident
+        lignes = [x for x in pr_cle.get(cle, ()) if p.ident.startswith("rotation:") or x[1] not in profileur]
+        borne = borne_cle.get(cle)
+    lignes = [x for x in lignes if debut <= x[0] <= fin and (borne is None or x[0] <= borne) and x[1] in p.adresses]
+    lignes.sort(key=lambda x: x[0])
+    if not lignes or lignes[0][0] != int(p.premier):
+        return [], "indisponible"
+    res = []
+    for s, ip, cible, methode, chemin, cat, grav, action in lignes[:PREMIERES]:
+        asn, org, _cl = infos.get(ip, (0, "", INCONNU))
+        try:
+            code = pays(ip)
+        except Exception:  # noqa: BLE001 — base de pays défaillante : pays ignoré
+            code = ""
+        res.append({"t": s, "asn": asn or None, "org": org, "pays": code if isinstance(code, str) and _PAYS.match(code) else "",
+                    "cible": cible, "methode": methode, "chemin": chemin, "categorie": cat, "gravite": grav, "action": action})
+    return res, "ok"
 
 
 def _bloc24(ip: str) -> str:
@@ -900,7 +1014,7 @@ def lignes_du_journal(dossier: str, jours: int = FENETRE_JOURS, maintenant: Opti
 
 # ── agrégats des journaux tournés, gardés sur disque ────────────────────────────────────────────────────────────
 
-VERSION_AGREGAT = 4             # à monter si `agreger` change : les agrégats gardés sont alors recalculés
+VERSION_AGREGAT = 5             # à monter si `agreger` change : les agrégats gardés sont alors recalculés
 MAX_AGREGATS = 12               # fichiers gardés (logrotate : 7 rotations)
 MAX_AGREGAT_OCTETS = 32 * 1024 * 1024
 _NOM_AGREGAT = re.compile(r"^(?:agregat-[0-9a-f-]+|adresses)\.json$")
@@ -982,7 +1096,14 @@ def _ranger(a: _Agregat) -> Dict[str, Any]:
     for (q, cle), n in a.quarts.items():
         quarts += (q, series.setdefault(cle, len(series)), n)
     pb = [[rang(0, ip), s] for ip, s in a.premier_ban.items()]
-    return {"v": VERSION_AGREGAT, "complet": a.complet, "ips": list(tables[0]), "cles": list(tables[1]),
+    textes: Dict[str, int] = {}
+
+    def detail(x: tuple) -> List[int]:     # cible, puis méthode, chemin, catégorie, gravité, action
+        return [rang(2, x[0])] + [textes.setdefault(v, len(textes)) for v in x[1:]]
+
+    pc = {cle: [[x[0], rang(0, x[1])] + detail(x[2:]) for x in l] for cle, l in a.premieres_cle.items()}
+    pi = [[rang(0, ip)] + [[x[0], rang(1, x[1])] + detail(x[2:]) for x in l] for ip, l in a.premieres_ip.items()]
+    return {"v": VERSION_AGREGAT, "textes": list(textes), "pc": pc, "pi": pi, "complet": a.complet, "ips": list(tables[0]), "cles": list(tables[1]),
             "cibles": list(tables[2]), "orgs": list(tables[3]), "reseaux": res, "cves": a.cves, "t": plat,
             "series": list(series), "q": quarts, "pb": pb, "profils": a.profils}
 
@@ -1043,6 +1164,26 @@ def _deranger(d: Any) -> Optional[_Agregat]:
         if not isinstance(profils, dict) or not all(_cle_valide(k) and _profil.profil_valide(v) for k, v in profils.items()):
             return None
         a.profils = profils
+        textes, pc, pi = d["textes"], d["pc"], d["pi"]
+        if not isinstance(textes, list) or not all(isinstance(x, str) and len(x) <= MAX_CHEMIN + 2 and not _CONTROLE.search(x)
+                                                   for x in textes):
+            return None
+        if not isinstance(pc, dict) or not isinstance(pi, list):
+            return None
+
+        def ligne(x: Any, tete: List[str]) -> tuple:
+            if not isinstance(x, list) or len(x) != 8 or not set(map(type, x)) <= {int} or min(x) < 0 or x[0] >= MAX_ENTIER:
+                raise ValueError
+            return (x[0], tete[x[1]], cibles[x[2]]) + tuple(textes[i] for i in x[3:])
+
+        for cle, l in pc.items():
+            if not _cle_valide(cle) or not isinstance(l, list) or len(l) > PREMIERES_CLE:
+                return None
+            a.premieres_cle[cle] = sorted((ligne(x, ips) for x in l), key=lambda x: x[0])
+        for x in pi:
+            if not isinstance(x, list) or not x or type(x[0]) is not int or x[0] < 0 or len(x) - 1 > PREMIERES_IP:
+                return None
+            a.premieres_ip[ips[x[0]]] = sorted((ligne(y, cles) for y in x[1:]), key=lambda y: y[0])
         return a
     except (KeyError, IndexError, TypeError, ValueError, AttributeError, RecursionError):
         return None
