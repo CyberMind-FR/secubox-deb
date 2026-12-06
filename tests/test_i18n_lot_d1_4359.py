@@ -23,6 +23,7 @@ HTML_RE = re.compile(r'data-i18n-html="([A-Za-z0-9_.\-]+)"')
 # composants.js, aide.js, slicebar.js, sonde.js, domaine.js, relais.html) sont ajoutés ici quand ils sont traduits.
 PAGES = [
     "index.html", "hall-v2.js", "composants.js", "lexie.js", "aide.js", "slicebar.js",
+    "relais.html",  # lot E1 (#4371) : i18n.js admis par test_relais_meme_liste_close, liste des retours inchangée
 ]
 # Clés construites sur un identifiant connu de la page (invisibles au script de complétude) : libellés des cartes
 # (FEATURED), groupes (CATS) et états de santé (STATE_FR), traduits par hallTraduitDonnees().
@@ -37,8 +38,6 @@ CONSTRUITES = [
 # Pages du dossier qui ne chargent pas i18n.js : référence de rendu statique (maquette sans JS, jamais servie aux usagers).
 EXCLUES = [
     "render-ref.html",
-    # relais.html : page de sécurité dont test_relais_meme_liste_close fige la liste exacte des scripts (lot ultérieur).
-    "relais.html",
 ]
 
 
