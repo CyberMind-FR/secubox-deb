@@ -183,12 +183,13 @@ def echantillons(limite: int = 200):
     fiches = [e for e in ix.values() if isinstance(e, dict) and SHA256.fullmatch(str(e.get("sha256") or ""))]
     fiches.sort(key=lambda e: str(e.get("derniere") or ""), reverse=True)
     origines = _origines()
+    essais = _sessions_test()
     fiches = [dict(e) for e in fiches[:limite]]
     for e in fiches:
         o = origines.get(e["sha256"], [])
         e["origines"] = o[:16]
         # Essai de l'administrateur : marqué, exclu des compteurs (et jamais proposé en indicateur).
-        e["test"] = bool(o) and all(x["session"] == "essai-administrateur" for x in o)
+        e["test"] = bool(o) and all(x["session"] in essais for x in o)
     return {"reels": sum(1 for e in fiches if not e["test"]),"mot_de_passe_zip": "infected", "echantillons": fiches[:limite], "dernier_echec": _dernier_echec()}
 
 
@@ -219,6 +220,15 @@ def _origines() -> dict:
     return out
 
 
+def _sessions_test() -> set:
+    """Sessions d'essai (source non publique, marquées par l'hôte) et essais de l'administrateur."""
+    t = {"essai-administrateur"}
+    for x in _rapport().get("sessions") or []:
+        if isinstance(x, dict) and x.get("test") is True and isinstance(x.get("id"), str):
+            t.add(x["id"])
+    return t
+
+
 def _dernier_echec() -> dict | None:
     """Dernière tentative non aboutie de l'historique (« active mais rien ne vient » doit se voir)."""
     try:
@@ -231,11 +241,14 @@ def _dernier_echec() -> dict | None:
             return None
         f.seek(max(0, st.st_size - 64 * 1024))
         lignes = f.read().splitlines()
+    essais = _sessions_test()
     for ligne in reversed(lignes):
         try:
             e = json.loads(ligne)
         except ValueError:
             continue
+        if isinstance(e, dict) and e.get("session") in essais:
+            continue  # session de l'hôte ou d'essai : jamais « dernier échec » (#4453)
         if isinstance(e, dict) and e.get("resultat") != "collectee":
             return {"t": str(e.get("t") or "")[:32], "url": str(e.get("url") or "")[:512], "resultat": str(e.get("resultat") or "")[:300]}
         if isinstance(e, dict):

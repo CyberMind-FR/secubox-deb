@@ -263,6 +263,9 @@ func main() {
 	} else if r, err := lireAnalyse(); err == nil {
 		vu := map[string]bool{}
 		for _, s := range r.Sessions {
+			if s.Test {
+				continue // session de l'hôte ou d'essai : jamais collectée (#4453)
+			}
 			for _, i := range s.IoC {
 				if i.Genre != "url" || vu[i.Valeur] {
 					continue

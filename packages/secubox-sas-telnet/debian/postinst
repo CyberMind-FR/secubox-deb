@@ -40,6 +40,8 @@ case "$1" in
     fi
     chown root:secubox-sas-telnet /etc/secubox/sas-telnet.toml
     chmod 0640 /etc/secubox/sas-telnet.toml
+    # Retour TFTP du collecteur sous masquerade WAN : sans nf_nat_tftp, l'attente n'est pas traduite (#4453).
+    modprobe nf_nat_tftp 2>/dev/null || echo "secubox-sas-telnet : nf_nat_tftp non chargé" >&2
     install -d -m 0755 /var/lib/secubox-sas-telnet
     install -d -m 0750 -o secubox-sas-telnet -g secubox-sas-telnet /var/lib/secubox-sas-telnet/hote
     install -d -m 0750 -o secubox-sas-telnet -g secubox-sas-telnet /var/log/secubox/sas-telnet

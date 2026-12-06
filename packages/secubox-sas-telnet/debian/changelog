@@ -1,3 +1,10 @@
+secubox-sas-telnet (0.6.4-1~trixie1) trixie; urgency=medium
+
+  * Sessions de source non publique (hôte, essais) marquées test : jamais collectées, hors campagnes, indicateurs et « dernier échec » (ref #4453).
+  * nf_nat_tftp chargé (modules-load.d + postinst) : retour TFTP du collecteur sous masquerade WAN (ref #4453).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 09:40:03 +0100
+
 secubox-sas-telnet (0.6.3-1~trixie1) trixie; urgency=medium
 
   * Émulateur : $((…)), $?, $$, $(…) et `…` simulés, USER/LOGNAME, printf %d %x %o %c, corps ELF factice (sonde « echo QZ9$((3+4)) » du premier robot réel) (ref #4397).
