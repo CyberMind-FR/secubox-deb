@@ -9,6 +9,16 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Bêta 3 i18n lot G1+G2a : textes d'API traduits (ref #4382, #4402 ; PR #4401, #4409)
+
+- `secubox_core.i18n` : catalogues `api/i18n/<langue>.json`, `t`/`Traducteur`/`ErreurApi`/`installer_i18n` ; langue = profil
+  (si magasin lisible) > `X-SBX-Lang` > `Accept-Language` > fr-FR. `detail` jamais modifié : `code` + `message` ajoutés.
+  `/shared/i18n.js` pose `X-SBX-Lang` sur fetch/XHR de même origine (copies metanews/radio resynchronisées, non publiées).
+- secubox-auth 1.8.31 adopte (15 detail + gardes communes). Publié ; installé sur gk2 (core 1.8.58, hub 1.13.24, auth 1.8.31).
+  Vérifié : aggregator /health 200, admin.gk2 200, `/api/v1/auth/langue` jeton faux + `X-SBX-Lang: de-DE` → message allemand,
+  même detail et code. secubox-portal en échec depuis 05:58 (chown /etc/secubox, install d'un autre agent), sans lien.
+- Restants (G2b+) : hub/aggregator, waf, system, dns, wireguard, vault, puis le reste ; démons Go (metanews…).
+
 ## 2026-12-06 — Bêta 3 i18n : validation du propriétaire (« ok pour le multilangue bravo »)
 
 Lots installés sur gk2 et validés par le propriétaire : closes #4335, closes #4336, closes #4337,
