@@ -16,6 +16,8 @@ import struct
 import subprocess
 from pathlib import Path
 
+from . import upx
+
 log = logging.getLogger("sbx-sas-analyse")
 
 REGLES_YARA = Path(os.environ.get("SBX_SAS_YARA", "/etc/secubox/sas-telnet/yara"))
@@ -160,5 +162,15 @@ def yara_(b: bytes) -> dict:
 
 
 def analyser(b: bytes) -> dict:
-    return {"taille": len(b), "sha256": hashlib.sha256(b).hexdigest(), "elf": elf(b), "file": type_file(b),
-            "clamav": clamav(b), "yara": yara_(b)}
+    out = {"taille": len(b), "sha256": hashlib.sha256(b).hexdigest(), "elf": elf(b), "file": type_file(b),
+           "clamav": clamav(b), "yara": yara_(b)}
+    if out["elf"].get("upx"):
+        # #4468 : réparation statique des p_info puis upx -d sur tmpfs privé ; jamais d'exécution de l'échantillon.
+        clair, info = upx.decompresser(b)
+        out["upx"] = info
+        if clair:
+            out["decompresse"] = {"taille": len(clair), "sha256": hashlib.sha256(clair).hexdigest(),
+                                  "elf": elf(clair), "file": type_file(clair), "clamav": clamav(clair),
+                                  "yara": yara_(clair)}
+            del clair
+    return out

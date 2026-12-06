@@ -20,6 +20,8 @@ VT_GUI = "https://www.virustotal.com/gui/file/"
 MB = "https://mb-api.abuse.ch/api/v1/"
 MB_GUI = "https://bazaar.abuse.ch/sample/"
 UH = "https://urlhaus-api.abuse.ch/v1/url/"
+UH_GUI = "https://urlhaus.abuse.ch/browse.php?search="
+CIRCL = "https://hashlookup.circl.lu/lookup/sha256/"
 AGENT = "SecuBox-sas-analyse/0.1"
 REPONSE_MAX = 4 * 1024 * 1024
 
@@ -127,3 +129,29 @@ def partager_malwarebazaar(nom: str, contenu: bytes, cle: str) -> dict:
         st = None
     return {"etat": "envoye" if st in ("inserted", "file_already_known") else "erreur",
             "statut": _texte(st, 60), "code": code}
+
+
+def liens(sha: str) -> dict:
+    """Pages web publiques de l'empreinte, sans clé ni appel (#4468) : l'administrateur les ouvre lui-même."""
+    return {"virustotal": VT_GUI + sha, "malwarebazaar": MB_GUI + sha + "/", "urlhaus": UH_GUI + sha}
+
+
+def circl(sha: str) -> dict:
+    """CIRCL hashlookup, SANS clé, par empreinte seule (#4468). 404 = inconnu (cas normal d'un malware récent)."""
+    code, corps = OUVRIR(urllib.request.Request(CIRCL + sha, headers={"Accept": "application/json",
+                                                                      "User-Agent": AGENT}), timeout=20)
+    if code == 404:
+        return {"etat": "inconnu"}
+    if code == 429:
+        return {"etat": "quota"}
+    if code != 200:
+        return {"etat": "erreur", "code": code}
+    try:
+        j = json.loads(corps)
+    except ValueError:
+        return {"etat": "erreur", "code": code}
+    if not isinstance(j, dict):
+        return {"etat": "erreur", "code": code}
+    return {"etat": "connu", "source": _texte(j.get("source") or j.get("db"), 60),
+            "nom": _texte(j.get("FileName"), 120), "connu_malveillant": bool(j.get("KnownMalicious")),
+            "lien": CIRCL + sha}

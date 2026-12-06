@@ -134,13 +134,21 @@ def box(tmp_path, monkeypatch):
 
 
 def test_passage_sans_cle_non_configure_rien_ne_sort(box, monkeypatch):
-    def interdit(*a, **k):
-        raise AssertionError("aucune requête sans clé")
+    vues = []
+
+    def interdit(req, *a, **k):
+        # #4468 : seul CIRCL hashlookup (sans clé, par empreinte) est interrogé sans clé.
+        assert req.full_url.startswith("https://hashlookup.circl.lu/lookup/sha256/"), "aucune requête sans clé"
+        assert req.data is None and not any(h.lower() in ("x-apikey", "auth-key") for h in req.headers)
+        vues.append(req.full_url)
+        return 404, b""
     monkeypatch.setattr(reputation, "OUVRIR", interdit)
     assert moteur.passage() == 0
     r = json.loads((box["ana"] / f"{box['sha']}.json").read_text())
     assert r["local"]["sha256"] == box["sha"] and r["local"]["elf"] == {}
     assert r["reputation"]["virustotal"]["etat"] == "non_configure"
+    assert r["reputation"]["circl"]["etat"] == "inconnu" and len(vues) == 1
+    assert r["liens"]["virustotal"].endswith(box["sha"])
     e = json.loads((box["ana"] / "etat.json").read_text())
     assert e["services"]["virustotal"] == "non_configure" and e["partage_echantillons"] is False
 
@@ -164,7 +172,7 @@ def test_passage_avec_cles_cache_24h(box, monkeypatch):
     assert r["virustotal"]["etat"] == "inconnu" and r["malwarebazaar"]["etat"] == "inconnu"
     assert r["urlhaus"]["etat"] == "connu" and r["urlhaus"]["urls"][0]["menace"] == "malware_download"
     n = len(f.vues)
-    assert n == 3
+    assert n == 4  # VT, MalwareBazaar, URLhaus, CIRCL (#4468)
     for v in f.vues:  # jamais le contenu de l'échantillon
         assert b"echo test" not in (v.data or b"")
     moteur.passage()
