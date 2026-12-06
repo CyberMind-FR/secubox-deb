@@ -12,6 +12,9 @@ secubox-dmz (0.3.0-1~trixie1) trixie; urgency=medium
     occupés (23, courrier, 8080…), écoutés par un autre programme (ss) ; un nom = une cible (ref #4495).
   * Page /dmz/ : ajout « par nom », panneau « Ports source et noms » (vhosts regroupés par port), état DNS et
     certificat par nom ; API : geste ajouter type nom (ref #4495).
+  * Bêta 3 : page /dmz/ traduite (mécanisme commun /shared/i18n.js, catalogues /dmz/i18n/ en-US, en-GB, de-DE,
+    es-ES, it-IT, français source, repli) y compris les éléments « par nom » ; API : erreurs avec code + message
+    traduits (secubox_core.i18n), detail inchangé ; Depends secubox-core (>= 1.8.57) ; iproute2 (ss) (ref #4495).
   * Réglage existant (web, http_port, dnat) inchangé : rendu nftables et cfg.d identiques sans entrée « nom ».
 
  -- Gerald KERMA <devel@cybermind.fr>  Sun, 06 Dec 2026 21:00:00 +0100

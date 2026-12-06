@@ -1,0 +1,14 @@
+{
+ "dmz.ctl_delai": "der DMZ-Controller hat nicht rechtzeitig geantwortet",
+ "dmz.ctl_injoignable": "DMZ-Controller nicht erreichbar: {erreur}",
+ "dmz.premier_releve": "erste Messung läuft: in einer Minute erneut versuchen",
+ "dmz.acteur_invalide": "ungültige Administratoridentität",
+ "dmz.refus_ctl": "Vom Controller abgelehnt: {motif}",
+ "dmz.id_requis": "id erforderlich",
+ "dmz.mode_requis": "mode erforderlich",
+ "dmz.nom_champs_requis": "id, noms und cible erforderlich",
+ "dmz.champs_requis": "id, type und destination erforderlich",
+ "dmz.port_requis": "port erforderlich",
+ "dmz.ports_requis": "ports erforderlich",
+ "dmz.note_applique": "Einstellungen ersetzt; angewendet durch secubox-dmz-appliquer (einige Sekunden)"
+}

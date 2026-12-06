@@ -1,0 +1,14 @@
+{
+ "dmz.ctl_delai": "el controlador DMZ no respondió a tiempo",
+ "dmz.ctl_injoignable": "controlador DMZ inaccesible: {erreur}",
+ "dmz.premier_releve": "primera lectura en curso: vuelva a intentarlo en un minuto",
+ "dmz.acteur_invalide": "identidad de administrador no válida",
+ "dmz.refus_ctl": "Rechazado por el controlador: {motif}",
+ "dmz.id_requis": "id obligatorio",
+ "dmz.mode_requis": "mode obligatorio",
+ "dmz.nom_champs_requis": "id, noms y cible obligatorios",
+ "dmz.champs_requis": "id, type y destination obligatorios",
+ "dmz.port_requis": "port obligatorio",
+ "dmz.ports_requis": "ports obligatorio",
+ "dmz.note_applique": "configuración sustituida; aplicada por secubox-dmz-appliquer (unos segundos)"
+}

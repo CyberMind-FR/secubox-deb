@@ -1,0 +1,14 @@
+{
+ "dmz.ctl_delai": "the DMZ controller did not answer in time",
+ "dmz.ctl_injoignable": "DMZ controller unreachable: {erreur}",
+ "dmz.premier_releve": "first reading in progress: try again in a minute",
+ "dmz.acteur_invalide": "invalid administrator identity",
+ "dmz.refus_ctl": "Refused by the controller: {motif}",
+ "dmz.id_requis": "id required",
+ "dmz.mode_requis": "mode required",
+ "dmz.nom_champs_requis": "id, noms and cible required",
+ "dmz.champs_requis": "id, type and destination required",
+ "dmz.port_requis": "port required",
+ "dmz.ports_requis": "ports required",
+ "dmz.note_applique": "settings replaced; applied by secubox-dmz-appliquer (a few seconds)"
+}

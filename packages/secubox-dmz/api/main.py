@@ -31,9 +31,14 @@ from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from secubox_core.auth import est_admin_reel, require_jwt, require_lecture
+from secubox_core.i18n import ErreurApi, Traducteur, installer_i18n
 
 log = logging.getLogger("secubox-dmz")
 app = FastAPI(title="secubox-dmz", docs_url=None, redoc_url=None, openapi_url=None)
+# Traduction des messages (bêta 3, lot G) : `detail` reste le français, `code` + `message` ajoutés (#4495).
+I18N = Path(__file__).resolve().parent / "i18n"
+CAT = installer_i18n(app, I18N)
+T = Traducteur(I18N)
 
 CTL = os.environ.get("SBX_DMZ_CTL", "/usr/sbin/secubox-dmzctl")
 ETAT = Path(os.environ.get("SBX_DMZ_API_ETAT", "/var/lib/secubox-dmz-api"))
@@ -55,9 +60,9 @@ def _ctl(verbe: str, *args: str, entree: str | None = None, delai: float = 90) -
     try:
         return subprocess.run(argv, input=entree, capture_output=True, text=True, timeout=delai, check=False)
     except subprocess.TimeoutExpired as e:
-        raise HTTPException(502, "le contrôleur DMZ n'a pas répondu à temps") from e
+        raise ErreurApi(502, "dmz.ctl_delai", "le contrôleur DMZ n'a pas répondu à temps", catalogue=CAT) from e
     except OSError as e:
-        raise HTTPException(502, f"contrôleur DMZ injoignable : {e}") from e
+        raise ErreurApi(502, "dmz.ctl_injoignable", "contrôleur DMZ injoignable : {erreur}", catalogue=CAT, erreur=e) from e
 
 
 def _ecrire(chemin: Path, contenu: str) -> None:
@@ -188,7 +193,7 @@ async def health():
 def _releve_de(user: Any) -> dict:
     releve = _lire_json(ETAT / "releve.json", None)
     if not isinstance(releve, dict):
-        raise HTTPException(503, "premier relevé en cours : réessayer dans une minute")
+        raise ErreurApi(503, "dmz.premier_releve", "premier relevé en cours : réessayer dans une minute", catalogue=CAT)
     hist = _lire_json(ETAT / "historique.json", [])
     try:
         age = int((datetime.now(timezone.utc) - datetime.fromisoformat(releve["ts"])).total_seconds())
@@ -225,7 +230,7 @@ class Geste(BaseModel):
 def _acteur(user: Any) -> str:
     sub = str(user.get("sub") or "") if isinstance(user, dict) else ""
     if not ACTEUR_RE.fullmatch(sub):
-        raise HTTPException(400, "identité de l'administrateur invalide")
+        raise ErreurApi(400, "dmz.acteur_invalide", "identité de l'administrateur invalide", catalogue=CAT)
     return sub
 
 
@@ -233,28 +238,30 @@ def _geste_ctl(verbe: str, acteur: str, entree: str | None = None) -> dict:
     r = _ctl(verbe, acteur, entree=entree, delai=60)
     if r.returncode != 0:
         msg = (r.stderr or "").strip().splitlines()
-        raise HTTPException(409, (msg[-1] if msg else "geste refusé par le contrôleur").replace("[dmz] ERREUR : ", ""))
+        # `detail` inchangé (motif français du contrôleur) ; `message` : préfixe traduit, motif tel quel.
+        motif = (msg[-1] if msg else "geste refusé par le contrôleur").replace("[dmz] ERREUR : ", "")
+        raise ErreurApi(409, "dmz.refus_ctl", "{motif}", catalogue=CAT, motif=motif)
     _reveil.set()
-    return {"ok": True, "note": "réglage remplacé ; appliqué par secubox-dmz-appliquer (quelques secondes)"}
+    return {"ok": True, "note": T("dmz.note_applique", "réglage remplacé ; appliqué par secubox-dmz-appliquer (quelques secondes)")}
 
 
 @app.post("/modifier")
 def modifier(geste: Geste, user=Depends(require_jwt)):
     acteur = _acteur(user)
     if geste.geste in ("activer", "couper") and not geste.id:
-        raise HTTPException(400, "id requis")
+        raise ErreurApi(400, "dmz.id_requis", "id requis", catalogue=CAT)
     if geste.geste == "mode" and not geste.mode:
-        raise HTTPException(400, "mode requis")
+        raise ErreurApi(400, "dmz.mode_requis", "mode requis", catalogue=CAT)
     if geste.geste == "ajouter":
         if geste.type == "nom":
             if not (geste.id and geste.noms and geste.cible):
-                raise HTTPException(400, "id, noms et cible requis")
+                raise ErreurApi(400, "dmz.nom_champs_requis", "id, noms et cible requis", catalogue=CAT)
         elif not (geste.id and geste.type and geste.destination):
-            raise HTTPException(400, "id, type et destination requis")
+            raise ErreurApi(400, "dmz.champs_requis", "id, type et destination requis", catalogue=CAT)
         if geste.type == "http_port" and not geste.port:
-            raise HTTPException(400, "port requis")
+            raise ErreurApi(400, "dmz.port_requis", "port requis", catalogue=CAT)
         if geste.type == "dnat" and not geste.ports:
-            raise HTTPException(400, "ports requis")
+            raise ErreurApi(400, "dmz.ports_requis", "ports requis", catalogue=CAT)
     # ensure_ascii : un caractère non encodable (demi-paire isolée) devient un échappement, jamais une 500.
     corps = json.dumps(geste.model_dump(exclude_none=True), ensure_ascii=True)
     return _geste_ctl("modifier", acteur, corps)
