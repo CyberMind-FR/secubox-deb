@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Artefacts de construction (motifs ancrés : jamais un motif nu, #gitignore)
+/_gocache/
+/_gopath/
+/sbx-sas-telnetd
+/sbx-sas-hote
+/debian/secubox-sas-telnet/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper.log
+/debian/*.debhelper

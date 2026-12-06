@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Conteneur LXC « sas-telnet » (#4396). Écrit à chaque démarrage par secubox-sas-telnet-prep depuis ce modèle (les
+# @…@ viennent de /etc/secubox/sas-telnet.toml, valeurs validées). Écart déclaré (RULES-CODE § Exceptions) : pas de
+# rootfs Debian, seulement le binaire statique sbx-sas-telnetd et un /etc/passwd minimal, en LECTURE SEULE.
+lxc.uts.name = sas
+lxc.rootfs.path = dir:/usr/lib/secubox-sas-telnet/rootfs
+lxc.rootfs.options = ro
+# Non privilégié, plage propre (la base 100000 est celle des autres conteneurs).
+lxc.idmap = u 0 1323000 2000
+lxc.idmap = g 0 1323000 2000
+lxc.init.cmd = /bin/sbx-sas-telnetd --ecoute 10.231.23.2:2323 --capture /capture --sonde 10.231.23.1 --decor @DECOR@ --sessions-max @SMAX@ --sessions-par-source @SPAR@ --duree-max @DUREE@ --inactivite @INACT@
+lxc.init.uid = 1000
+lxc.init.gid = 1000
+lxc.no_new_privs = 1
+lxc.cap.keep = none
+lxc.start.auto = 0
+lxc.console.path = none
+lxc.tty.max = 0
+lxc.pty.max = 0
+lxc.autodev = 1
+lxc.mount.auto = proc:mixed sys:ro
+lxc.mount.entry = /var/lib/secubox-sas-telnet/capture capture none bind,rw,nosuid,nodev,noexec 0 0
+# Réseau : un seul veth sur br-sas, AUCUNE passerelle, IPv6 coupé.
+lxc.net.0.type = veth
+lxc.net.0.link = br-sas
+lxc.net.0.name = eth0
+lxc.net.0.flags = up
+lxc.net.0.hwaddr = 02:5a:54:00:23:02
+lxc.net.0.ipv4.address = 10.231.23.2/30
+lxc.sysctl.net.ipv6.conf.all.disable_ipv6 = 1
+lxc.sysctl.net.ipv6.conf.default.disable_ipv6 = 1
+# AppArmor ENFORCE (profil généré par LXC) durci : ni IPv6, ni socket brute, ni paquet, ni exécution depuis /capture.
+lxc.apparmor.profile = generated
+lxc.apparmor.allow_nesting = 0
+lxc.apparmor.raw = deny network inet6,
+lxc.apparmor.raw = deny network raw,
+lxc.apparmor.raw = deny network packet,
+lxc.apparmor.raw = deny /capture/** mx,
+lxc.seccomp.profile = /usr/share/secubox-sas-telnet/seccomp
+# Ressources : la box a peu de mémoire libre (swap déjà sollicité).
+lxc.cgroup2.memory.max = 64M
+lxc.cgroup2.memory.swap.max = 0
+lxc.cgroup2.pids.max = 64
+lxc.cgroup2.cpu.max = 20000 100000
+lxc.log.level = WARN

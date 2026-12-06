@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Configuration du sas telnet (#4393). Lue à chaque battement par sbx-sas-hote ; changée par secubox-sas-telnetctl
+# (double tampon, audit). Aucun secret ici.
+
+# arret | observation | actif. observation : capture, IoC PROPOSÉS seulement, aucun ban nouveau.
+mode = "observation"
+# Redirection du port 23 du WAN vers le sas. DÉSACTIVÉE par défaut : décision du propriétaire.
+redirection_wan = false
+interface_wan = "eth2"
+# Seul « simule » existe (arrière-plan réel : hors POC).
+arriere_plan = "simule"
+# armv7 | mips
+decor = "armv7"
+sessions_max = 32
+sessions_par_source = 2
+duree_max_s = 300
+inactivite_s = 60
+commandes_max = 500

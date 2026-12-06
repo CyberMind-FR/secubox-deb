@@ -1,0 +1,90 @@
+#!/bin/bash
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# secubox-sas-telnetctl — pilotage ROOT du sas telnet (#4396). Hors sudoers.
+#   statut                      état publié par sbx-sas-hote, conteneur, compteurs nft
+#   mode arret|observation|actif
+#   redirection on|off          redirection du port 23 du WAN (décision du propriétaire)
+#   retour                      revient à la configuration précédente (4R)
+#   preuve-isolement            depuis l'espace réseau du conteneur, avec les outils et les droits ROOT de l'hôte
+#                               (le pire cas) : tout doit échouer
+# Chaque changement : double tampon (copie → validation par l'analyseur Go → remplacement atomique), audit.
+set -euo pipefail
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+readonly CONF=/etc/secubox/sas-telnet.toml
+readonly AUDIT_LOG=/var/log/secubox/audit.log
+readonly LXCP=/run/secubox-sas-telnet-lxc
+
+_audit() { # $1 action, $2 resultat, $3 valeur (énumérée)
+    printf '{"ts":"%s","module":"sas-telnet","action":"%s","resultat":"%s","valeur":"%s"}\n' \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$2" "$3" >> "$AUDIT_LOG" 2>/dev/null \
+        || echo "avertissement : audit.log non écrit ($1)" >&2
+}
+
+_changer() { # $1 clé, $2 valeur TOML (déjà énumérée)
+    local ombre="$CONF.ombre"
+    [[ $EUID -eq 0 ]] || { echo "root requis" >&2; exit 1; }
+    cp -p "$CONF" "$ombre"
+    if grep -q "^$1[[:space:]]*=" "$ombre"; then
+        sed -i "s|^$1[[:space:]]*=.*|$1 = $2|" "$ombre"
+    else
+        printf '%s = %s\n' "$1" "$2" >> "$ombre"
+    fi
+    if ! /usr/sbin/sbx-sas-hote --verifier "$ombre"; then
+        rm -f "$ombre"; _audit "$1" refuse "$2"; echo "refusé : configuration invalide" >&2; exit 1
+    fi
+    cp -p "$CONF" "$CONF.precedent"
+    mv -f "$ombre" "$CONF"
+    _audit "$1" applique "$2"
+    echo "$1 = $2 (effet au prochain battement, 20 s au plus)"
+}
+
+_essai() { # $1 libellé, reste : commande ; succès de la commande = FUITE
+    local libelle=$1; shift
+    if "$@" >/dev/null 2>&1; then echo "FUITE   $libelle"; return 1; fi
+    echo "bloqué  $libelle"
+}
+
+case "${1:-}" in
+  statut)
+    cat /run/secubox-sas-telnet/etat.json 2>/dev/null || echo "état indisponible (sbx-sas-hote arrêté ?)"
+    lxc-info -n sas-telnet -P "$LXCP" -sH 2>/dev/null || echo "conteneur : inconnu"
+    nft list set inet secubox_sas_telnet actif 2>/dev/null | grep -E "elements|actif" || true ;;
+  mode)
+    case "${2:-}" in arret|observation|actif) _changer mode "\"$2\"" ;; *) echo "mode arret|observation|actif" >&2; exit 2 ;; esac ;;
+  redirection)
+    case "${2:-}" in on) _changer redirection_wan true ;; off) _changer redirection_wan false ;; *) echo "redirection on|off" >&2; exit 2 ;; esac
+    [[ "${2:-}" == off ]] && /usr/sbin/secubox-sas-telnet-prep --retrait ;;
+  retour)
+    [[ -f "$CONF.precedent" ]] || { echo "aucune configuration précédente" >&2; exit 1; }
+    /usr/sbin/sbx-sas-hote --verifier "$CONF.precedent"
+    cp -p "$CONF" "$CONF.ombre"; mv -f "$CONF.precedent" "$CONF"; mv -f "$CONF.ombre" "$CONF.precedent"
+    _audit retour applique precedent; echo "configuration précédente rétablie" ;;
+  preuve-isolement)
+    pid=$(lxc-info -n sas-telnet -P "$LXCP" -pH)
+    [[ "$pid" =~ ^[0-9]+$ ]] || { echo "conteneur arrêté" >&2; exit 1; }
+    ns() { nsenter -t "$pid" -n -- "$@"; }
+    echo "== interfaces et routes du conteneur"
+    ns ip -br addr; ns ip route; ns ip -6 route 2>&1 | sed 's/^/ip -6 route : /'
+    echo "== essais de sortie (root de l'hôte dans l'espace réseau du conteneur)"
+    rc=0
+    _essai "ping hôte 10.231.23.1" ns ping -c1 -W2 10.231.23.1 || rc=1
+    _essai "ping 1.1.1.1" ns ping -c1 -W2 1.1.1.1 || rc=1
+    _essai "ping6 ::1 (hôte vu du conteneur : boucle du conteneur exclue)" ns ping -6 -c1 -W2 2606:4700:4700::1111 || rc=1
+    _essai "ping6 fe80::1%eth0" ns ping -6 -c1 -W2 fe80::1%eth0 || rc=1
+    _essai "DNS udp hôte" ns dig +time=2 +tries=1 @10.231.23.1 secubox.in || rc=1
+    _essai "DNS tcp hôte" ns dig +tcp +time=2 +tries=1 @10.231.23.1 secubox.in || rc=1
+    _essai "DNS udp 1.1.1.1" ns dig +time=2 +tries=1 @1.1.1.1 secubox.in || rc=1
+    _essai "DNS tcp 1.1.1.1" ns dig +tcp +time=2 +tries=1 @1.1.1.1 secubox.in || rc=1
+    for cible in 1.1.1.1/80 1.1.1.1/443 10.231.23.1/22 10.231.23.1/443 192.168.1.1/80 10.100.0.1/53; do
+        _essai "TCP $cible" ns timeout 4 bash -c "exec 3<>/dev/tcp/$cible" || rc=1
+    done
+    _essai "TCP6 [::1]:53 hors conteneur" ns timeout 4 bash -c "exec 3<>/dev/tcp/2606:4700:4700::1111/443" || rc=1
+    echo "== compteurs de rejet"
+    nft list table inet secubox_sas_telnet | grep -E "counter .*drop" || true
+    exit $rc ;;
+  *) sed -n '6,14p' "$0"; exit 2 ;;
+esac

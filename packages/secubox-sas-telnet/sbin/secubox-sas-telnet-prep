@@ -1,0 +1,75 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# secubox-sas-telnet-prep — préparation ROOT du conteneur sas (#4396), ExecStartPre de secubox-sas-telnet-lxc.
+#   (sans argument) table nft vérifiée puis chargée, pont br-sas sans IPv6, capture sur un système de fichiers de
+#                   taille FIXE (fichier loop, noexec), configuration LXC régénérée. Tout échec ⇒ pas de conteneur.
+#   --retrait       éteint la redirection (le port 23 revient au leurre) ; la table et ses drop RESTENT.
+#   --suppression   retire la table et le pont (postrm, conteneur arrêté).
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+readonly CONF=/etc/secubox/sas-telnet.toml
+readonly PARTAGE=/usr/share/secubox-sas-telnet
+readonly ETAT=/var/lib/secubox-sas-telnet
+readonly MNT=/var/lib/secubox-sas-telnet/capture
+readonly LXCP=/run/secubox-sas-telnet-lxc
+readonly TAILLE_MO=200
+readonly UID_SAS=1324000   # uid 1000 du conteneur (idmap 1323000)
+
+case "${1:-}" in
+  --retrait)
+    nft flush set inet secubox_sas_telnet actif 2>/dev/null || true
+    exit 0 ;;
+  --suppression)
+    nft delete table inet secubox_sas_telnet 2>/dev/null || true
+    if mountpoint -q "$MNT"; then umount "$MNT" || true; fi
+    ip link del br-sas 2>/dev/null || true
+    exit 0 ;;
+  "") ;;
+  *) echo "usage : $0 [--retrait|--suppression]" >&2; exit 2 ;;
+esac
+
+# Valeurs VALIDÉES par l'analyseur Go (bornes, énumérations, nom d'interface) : jamais lues du TOML par le shell.
+vals=$(/usr/sbin/sbx-sas-hote --valeurs-lxc --conf "$CONF")
+val() { printf '%s\n' "$vals" | sed -n "s/^$1=\([A-Za-z0-9._-]*\)$/\1/p"; }
+DECOR=$(val DECOR); SMAX=$(val SMAX); SPAR=$(val SPAR); DUREE=$(val DUREE); INACT=$(val INACT); WAN=$(val WAN)
+for v in "$DECOR" "$SMAX" "$SPAR" "$DUREE" "$INACT" "$WAN"; do [ -n "$v" ] || { echo "valeur manquante" >&2; exit 1; }; done
+
+# 1. Pare-feu d'abord : le conteneur ne démarre jamais sans ses drop.
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+sed "s/@WAN@/$WAN/g" "$PARTAGE/secubox-sas-telnet.nft" > "$tmp"
+nft -c -f "$tmp"
+nft -f "$tmp"
+
+# 2. Pont sans IPv6, sans passerelle pour le conteneur.
+ip link show br-sas >/dev/null 2>&1 || ip link add br-sas type bridge
+sysctl -qw net.ipv6.conf.br-sas.disable_ipv6=1
+ip addr replace 10.231.23.1/30 dev br-sas
+ip link set br-sas up
+
+# 3. Capture : fichier loop de taille fixe (un émulateur compromis ne remplit jamais /data), noexec,nosuid,nodev.
+if mountpoint -q /data 2>/dev/null; then IMG=/data/secubox/sas-telnet/capture.img; else IMG=$ETAT/capture.img; fi
+install -d -m 0755 "$ETAT"
+install -d -m 0750 "$(dirname "$IMG")"
+install -d -m 0755 "$MNT"
+if [ ! -f "$IMG" ]; then
+    libre=$(df -Pm "$(dirname "$IMG")" | awk 'NR==2{print $4}')
+    [ "${libre:-0}" -gt $((TAILLE_MO * 4)) ] || { echo "espace insuffisant pour la capture ($libre Mo)" >&2; exit 1; }
+    fallocate -l "${TAILLE_MO}M" "$IMG"
+    chmod 0600 "$IMG"
+    mkfs.ext4 -q -F -m 0 -O ^has_journal "$IMG"
+fi
+mountpoint -q "$MNT" || mount -o loop,noexec,nosuid,nodev "$IMG" "$MNT"
+gid=$(getent group secubox-sas-telnet | cut -d: -f3)
+chown "$UID_SAS:$gid" "$MNT"
+chmod 2750 "$MNT"
+rmdir /var/lib/secubox-sas-telnet/capture/lost+found 2>/dev/null || true
+
+# 4. Configuration LXC régénérée (lxcpath sous /run : rien ne survit à un redémarrage).
+install -d -m 0755 "$LXCP" "$LXCP/sas-telnet"
+sed -e "s/@DECOR@/$DECOR/" -e "s/@SMAX@/$SMAX/" -e "s/@SPAR@/$SPAR/" -e "s/@DUREE@/$DUREE/" -e "s/@INACT@/$INACT/" \
+    "$PARTAGE/lxc.conf.in" > "$LXCP/sas-telnet/config"
