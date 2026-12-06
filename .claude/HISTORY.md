@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Module dmz dans les profils pare-feu ; Hub 1.13.25 sur gk2 (ref #4496, #4482)
+
+- `secubox-profiles` 0.29.16 (PR #4497) : `dmz` ajouté aux profils portant `vortex-firewall` (full, isp, lite,
+  secure-gateway, media-lab) ; empreintes livrées régénérées. Publié, installé gk2 et gk1. Sur gk2, les copies locales
+  modifiées de `/etc/secubox/profiles/full.toml` et `lite.toml` ne sont pas réécrites (règle de maj-references).
+- `secubox-hub` 1.13.25 installé sur gk2 (agrégateur relancé, Hub 200 après 10 s, `/dmz/` 200).
+
 ## 2026-12-06 — Page de suivi de la DMZ /dmz/ : API dédiée, gestes par double tampon (ref #4482)
 
 - PR #4492 + #4494 fusionnées ; secubox-dmz 0.2.1 et secubox-hub 1.13.25 (dmz → espace Protection) publiés sur apt.secubox.in.
