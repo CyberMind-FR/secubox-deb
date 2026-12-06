@@ -6,11 +6,12 @@
   See LICENCE-CMSD-1.0.md for terms.
 -->
 
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox Error</title>
+    <title>Erreur - SecuBox</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/design-tokens.css">
     <link rel="stylesheet" href="/shared/crt-light.css">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
@@ -147,27 +148,31 @@
     <div class="error-container">
         <div class="error-ascii" id="ascii-art"></div>
         <div class="error-code" id="error-code">???</div>
-        <h1 class="error-title" id="error-title">Something went sideways</h1>
-        <p class="error-message" id="error-message">Loading diagnostics<span class="cursor-blink"></span></p>
+        <h1 class="error-title" id="error-title" data-i18n="erreur.titre">Quelque chose a dérapé</h1>
+        <p class="error-message" id="error-message"><span data-i18n="erreur.chargement">Chargement du diagnostic</span><span class="cursor-blink"></span></p>
 
         <div class="error-actions">
-            <a href="/" class="btn primary">Back to Dashboard</a>
-            <a href="javascript:history.back()" class="btn secondary">Go Back</a>
-            <a href="javascript:location.reload()" class="btn secondary">Retry</a>
+            <a href="/" class="btn primary" data-i18n="erreur.tableau">Retour au tableau de bord</a>
+            <a href="javascript:history.back()" class="btn secondary" data-i18n="erreur.precedent">Page précédente</a>
+            <a href="javascript:location.reload()" class="btn secondary" data-i18n="erreur.reessayer">Réessayer</a>
         </div>
 
         <div class="diagnostic-box" id="diagnostics">
-            <div class="line"><span class="label">Status</span><span class="value" id="diag-status">checking...</span></div>
-            <div class="line"><span class="label">Request</span><span class="value" id="diag-request">-</span></div>
-            <div class="line"><span class="label">Time</span><span class="value" id="diag-time">-</span></div>
-            <div class="line"><span class="label">Server</span><span class="value" id="diag-server">SecuBox</span></div>
+            <div class="line"><span class="label" data-i18n="erreur.diag.statut">Statut</span><span class="value" id="diag-status" data-i18n="erreur.diag.verif">vérification…</span></div>
+            <div class="line"><span class="label" data-i18n="erreur.diag.requete">Requête</span><span class="value" id="diag-request">-</span></div>
+            <div class="line"><span class="label" data-i18n="erreur.diag.heure">Heure</span><span class="value" id="diag-time">-</span></div>
+            <div class="line"><span class="label" data-i18n="erreur.diag.serveur">Serveur</span><span class="value" id="diag-server">SecuBox</span></div>
         </div>
 
         <p class="coffee-tip" id="coffee-tip"></p>
     </div>
 
     <script>
-    (function() {
+    (async function() {
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        // Traduction (#4374) : catalogue commun /shared/i18n/, chargé avant le rendu ; sans i18n.js, la page reste en français.
+        // Lecture bornée à 1,5 s : une page d'erreur s'affiche toujours, en français au pire.
+        if (window.sbxI18n) await Promise.race([window.sbxI18n.charger('shared'), new Promise(ok => setTimeout(ok, 1500))]);
         // Parse URL params
         const params = new URLSearchParams(window.location.search);
         const code = parseInt(params.get('code')) || 404;
@@ -257,44 +262,44 @@
         // Error messages by type
         const ERRORS = {
             400: {
-                title: "Bad Request",
-                message: "The server couldn't understand what you're asking for. Check your syntax!",
-                tip: "Try speaking HTTP fluently next time."
+                title: T("erreur.400.titre", "Requête invalide"),
+                message: (T("erreur.400.message", "Le serveur n'a pas compris la demande. Vérifiez l'adresse !")),
+                tip: T("erreur.400.astuce", "Parler HTTP couramment aide beaucoup.")
             },
             401: {
-                title: "Authentication Required",
-                message: "You need to prove who you are. Please log in.",
-                tip: "Remember: admin/admin is never the right password."
+                title: T("erreur.401.titre", "Authentification requise"),
+                message: (T("erreur.401.message", "Vous devez prouver votre identité. Connectez-vous.")),
+                tip: T("erreur.401.astuce", "Rappel : admin/admin n'est jamais le bon mot de passe.")
             },
             403: {
-                title: "Access Forbidden",
-                message: "You don't have permission to access this resource. Nice try though!",
-                tip: "The firewall saw that coming from a mile away."
+                title: T("erreur.403.titre", "Accès interdit"),
+                message: (T("erreur.403.message", "Vous n'avez pas le droit d'accéder à cette ressource. Bien essayé !")),
+                tip: T("erreur.403.astuce", "Le pare-feu l'a vu venir de loin.")
             },
             404: {
-                title: "Page Not Found",
-                message: `The page <code>${escapeHtml(uri)}</code> doesn't exist. Maybe it ran away?`,
-                tip: "Have you tried turning the internet off and on again?"
+                title: T("erreur.404.titre", "Page introuvable"),
+                message: null,   // construit plus bas, par le DOM : aucun texte de catalogue en HTML
+                tip: T("erreur.404.astuce", "Avez-vous essayé d'éteindre et de rallumer Internet ?")
             },
             500: {
-                title: "Internal Server Error",
-                message: "Something broke on our end. The hamsters powering the server need a break.",
-                tip: "Our engineers have been poked. They're on it!"
+                title: T("erreur.500.titre", "Erreur interne du serveur"),
+                message: (T("erreur.500.message", "Quelque chose a cassé de notre côté. Les hamsters qui font tourner le serveur font une pause.")),
+                tip: T("erreur.500.astuce", "Nos ingénieurs ont été prévenus. Ils s'en occupent !")
             },
             502: {
-                title: "Bad Gateway",
-                message: "The upstream server sent an invalid response. Classic.",
-                tip: "It's not you, it's the backend service."
+                title: T("erreur.502.titre", "Passerelle défaillante"),
+                message: (T("erreur.502.message", "Le serveur amont a renvoyé une réponse invalide. Classique.")),
+                tip: T("erreur.502.astuce", "Ce n'est pas vous, c'est le service en arrière-plan.")
             },
             503: {
-                title: "Service Unavailable",
-                message: "The service is temporarily unavailable. We're either updating or panicking.",
-                tip: "Perfect time for a coffee break ☕"
+                title: T("erreur.503.titre", "Service indisponible"),
+                message: (T("erreur.503.message", "Le service est momentanément indisponible : mise à jour ou panique.")),
+                tip: T("erreur.503.astuce", "Bon moment pour une pause café ☕")
             },
             504: {
-                title: "Gateway Timeout",
-                message: "The upstream server didn't respond in time. Probably solving hard math problems.",
-                tip: "Patience is a virtue. But maybe try again?"
+                title: T("erreur.504.titre", "Délai de passerelle dépassé"),
+                message: (T("erreur.504.message", "Le serveur amont n'a pas répondu à temps. Il résout sans doute des problèmes de maths.")),
+                tip: T("erreur.504.astuce", "La patience est une vertu. Mais réessayez peut-être ?")
             }
         };
 
@@ -306,7 +311,13 @@
         document.getElementById('error-code').textContent = code;
         document.getElementById('error-code').className = 'error-code ' + codeClass;
         document.getElementById('error-title').textContent = errorInfo.title;
-        document.getElementById('error-message').innerHTML = errorInfo.message;
+        const msg = document.getElementById('error-message');
+        if (errorInfo.message === null) {
+            const c = document.createElement('code'); c.textContent = uri;
+            msg.replaceChildren(T("erreur.404.avant", "La page"), ' ', c, ' ', T("erreur.404.apres", "n'existe pas. Peut-être s'est-elle enfuie ?"));
+        } else {
+            msg.textContent = errorInfo.message;
+        }
         document.getElementById('coffee-tip').textContent = '💡 ' + errorInfo.tip;
         document.title = code + ' - ' + errorInfo.title + ' | SecuBox';
 
@@ -333,12 +344,12 @@
                 try {
                     const r = await fetch(check.url, { timeout: 2000 });
                     if (r.ok) {
-                        addDiagLine(check.name, 'online', 'ok');
+                        addDiagLine(check.name, T("erreur.diag.en_ligne", "en ligne"), 'ok');
                     } else {
-                        addDiagLine(check.name, 'degraded', 'warn');
+                        addDiagLine(check.name, T("erreur.diag.degrade", "dégradé"), 'warn');
                     }
                 } catch {
-                    addDiagLine(check.name, 'offline', 'err');
+                    addDiagLine(check.name, T("erreur.diag.hors_ligne", "hors ligne"), 'err');
                 }
             }
         }
@@ -347,15 +358,12 @@
             const box = document.getElementById('diagnostics');
             const div = document.createElement('div');
             div.className = 'line';
-            div.innerHTML = '<span class="label">' + label + '</span><span class="value ' + cls + '">' + value + '</span>';
+            const l = document.createElement('span'); l.className = 'label'; l.textContent = label;
+            const v = document.createElement('span'); v.className = 'value ' + cls; v.textContent = value;
+            div.append(l, v);
             box.appendChild(div);
         }
 
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
-        }
     })();
     </script>
 </body>

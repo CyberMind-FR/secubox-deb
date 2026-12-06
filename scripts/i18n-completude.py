@@ -26,7 +26,8 @@ ATTR_RE = re.compile(r'data-i18n="([A-Za-z0-9_.\-]+)"')
 ATTRS_RE = re.compile(r'data-i18n-attr="([^"]+)"')
 VAR_RE = re.compile(r"\{(\w+)\}")
 PARTIELLES = {"en-GB"}                          # surcharges partielles : clés présentes contrôlées, absentes = repli
-PAGES_LIMITEES = {"shared": ("sidebar.js", "etat-module.js", "health-banner.js")}   # dossiers communs : seules ces pages portent les clés (#4335, #4361)
+PAGES_LIMITEES = {"shared": ("sidebar.js", "etat-module.js", "health-banner.js",          # dossiers communs : seules ces pages portent les clés (#4335, #4361)
+                             "error.html", "wrong-domain.html", "unknown-module.html")}   # pages d erreur du hub (#4374)
 # Pages dont le catalogue vit AILLEURS que dans le dossier `i18n/` voisin (lot F4, #4378) : page (relative à packages/) ->
 # dossier du catalogue (relatif à packages/). La page est retirée du dossier voisin et contrôlée contre ce catalogue.
 # empty-site.html : servie par le vhost public d'un site vide, qui n'expose que ce catalogue (pas celui du panneau).

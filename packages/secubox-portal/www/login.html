@@ -16,7 +16,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SecuBox — Connexion</title>
+<title data-i18n="connexion.titre">SecuBox — Connexion</title>
+<script src="/shared/i18n.js"></script>
 <style>
 :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
   --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -61,6 +62,7 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
 .secours{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .secours code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.8rem;text-align:center;border:1px solid var(--trait);border-radius:8px;padding:6px 4px;background:rgba(10,22,46,.6);overflow-wrap:anywhere;user-select:all}
 .pied{text-align:center;color:var(--faible);font-size:.7rem} .pied a{color:var(--doux)}
+.pied .langue{margin-left:8px;background:transparent;color:inherit;border:1px solid rgba(86,150,255,.38);border-radius:6px;font:inherit;font-size:.85em;padding:1px 4px}
 </style>
 </head>
 <body>
@@ -68,7 +70,7 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
  <main class="app">
   <div class="marque">
     <h1 id="logo-title">Secu<span>Box</span><span class="badge" id="device-badge" style="display:none"></span></h1>
-    <small id="logo-sub">Appliance réseau sécurisée</small>
+    <small id="logo-sub" data-i18n="connexion.sous_titre">Appliance réseau sécurisée</small>
     <div class="points" aria-hidden="true"><i class="boot" title="BOOT"></i><i class="auth" title="AUTH"></i><i class="root" title="ROOT"></i><i class="mind" title="MIND"></i><i class="mesh" title="MESH"></i><i class="wall" title="WALL"></i></div>
   </div>
 
@@ -76,57 +78,58 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
 
   <!-- Étape 1 : identifiants -->
   <form id="login-form" class="step active" autocomplete="on">
-    <div class="champ"><label for="username">Identifiant</label>
+    <div class="champ"><label for="username" data-i18n="connexion.identifiant">Identifiant</label>
       <input type="text" id="username" name="username" placeholder="admin" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
-    <div class="champ"><label for="password">Mot de passe</label>
+    <div class="champ"><label for="password" data-i18n="connexion.mot_de_passe">Mot de passe</label>
       <!-- Pas de `required` (#1709) : un compte sans mot de passe s'ouvre, en première configuration, avec un champ vide —
            c'est le serveur qui tranche (réseau local seulement, #1707). -->
       <input type="password" id="password" name="password" placeholder="********" autocomplete="current-password"></div>
-    <button type="submit" id="btn-submit" class="btn">Se connecter</button>
+    <button type="submit" id="btn-submit" class="btn" data-i18n="connexion.se_connecter">Se connecter</button>
   </form>
 
   <!-- Étape 1b : choisir le mot de passe — première configuration ou changement imposé (#1709) -->
   <form id="setup-form" class="step">
-    <p class="indice">🔑 Premier accès à ce compte, ou changement imposé.<br>Choisissez son mot de passe.</p>
-    <div class="champ"><label for="setup-pw">Nouveau mot de passe</label>
+    <p class="indice">🔑 <span data-i18n="connexion.premier_acces">Premier accès à ce compte, ou changement imposé.</span><br><span data-i18n="connexion.choisir_mdp">Choisissez son mot de passe.</span></p>
+    <div class="champ"><label for="setup-pw" data-i18n="connexion.nouveau_mdp">Nouveau mot de passe</label>
       <input type="password" id="setup-pw" name="new-password" autocomplete="new-password" minlength="10" required></div>
-    <div class="champ"><label for="setup-pw2">Confirmer</label>
+    <div class="champ"><label for="setup-pw2" data-i18n="connexion.confirmer">Confirmer</label>
       <input type="password" id="setup-pw2" name="confirm-password" autocomplete="new-password" minlength="10" required></div>
-    <button type="submit" id="btn-setup" class="btn">Définir le mot de passe</button>
+    <button type="submit" id="btn-setup" class="btn" data-i18n="connexion.definir_mdp">Définir le mot de passe</button>
     <!-- #3401 : compte admin au mot de passe par défaut, depuis le réseau local, le kiosque ou le maillage seulement ;
          pour cette connexion seulement, la question revient à la suivante. -->
-    <button type="button" id="btn-plus-tard" class="lien">Plus tard (mot de passe par défaut, réseau local)</button>
-    <button type="button" class="lien" data-retour>← Annuler</button>
+    <button type="button" id="btn-plus-tard" class="lien" data-i18n="connexion.plus_tard">Plus tard (mot de passe par défaut, réseau local)</button>
+    <button type="button" class="lien" data-retour data-i18n="connexion.annuler">← Annuler</button>
   </form>
 
   <!-- Étape 2 : code TOTP (compte déjà inscrit) -->
   <form id="mfa-form" class="step">
-    <p class="indice">🔐 Second facteur requis.<br>Saisissez le code à 6 chiffres de votre application d'authentification (un code de secours convient aussi).</p>
-    <div class="champ"><label for="mfa-code">Code de vérification</label>
+    <p class="indice">🔐 <span data-i18n="connexion.mfa_requis">Second facteur requis.</span><br><span data-i18n="connexion.mfa_aide">Saisissez le code à 6 chiffres de votre application d'authentification (un code de secours convient aussi).</span></p>
+    <div class="champ"><label for="mfa-code" data-i18n="connexion.code_verif">Code de vérification</label>
       <input type="text" id="mfa-code" name="otp" class="code" placeholder="······" inputmode="numeric" autocomplete="one-time-code" maxlength="14" required></div>
-    <button type="submit" id="btn-mfa" class="btn">Vérifier</button>
-    <button type="button" class="lien" data-retour>← Retour à la connexion</button>
+    <button type="submit" id="btn-mfa" class="btn" data-i18n="connexion.verifier">Vérifier</button>
+    <button type="button" class="lien" data-retour data-i18n="connexion.retour">← Retour à la connexion</button>
   </form>
 
   <!-- Étape 3 : inscription TOTP (administrateur tenu de s'inscrire) -->
   <form id="enroll-form" class="step">
-    <p class="indice">🛡️ Second facteur à configurer pour ce compte.<br>Scannez le code avec votre application d'authentification, puis saisissez le code à 6 chiffres qu'elle affiche.</p>
-    <div class="qr"><img id="enroll-qr" alt="Code QR TOTP"></div>
-    <button type="button" class="cle" id="enroll-secret" title="Toucher pour copier"><small>Clé de saisie manuelle</small><span id="enroll-secret-val"></span></button>
-    <div class="champ"><label for="enroll-code">Code de vérification</label>
+    <p class="indice">🛡️ <span data-i18n="connexion.enroll_titre">Second facteur à configurer pour ce compte.</span><br><span data-i18n="connexion.enroll_aide">Scannez le code avec votre application d'authentification, puis saisissez le code à 6 chiffres qu'elle affiche.</span></p>
+    <div class="qr"><img id="enroll-qr" alt="Code QR TOTP" data-i18n-attr="alt:connexion.qr_alt"></div>
+    <button type="button" class="cle" id="enroll-secret" title="Toucher pour copier" data-i18n-attr="title:connexion.toucher_copier"><small data-i18n="connexion.cle_manuelle">Clé de saisie manuelle</small><span id="enroll-secret-val"></span></button>
+    <div class="champ"><label for="enroll-code" data-i18n="connexion.code_verif">Code de vérification</label>
       <input type="text" id="enroll-code" name="otp" class="code" placeholder="······" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>
-    <button type="submit" id="btn-enroll" class="btn">Confirmer et activer</button>
-    <button type="button" class="lien" data-retour>← Annuler</button>
+    <button type="submit" id="btn-enroll" class="btn" data-i18n="connexion.confirmer_activer">Confirmer et activer</button>
+    <button type="button" class="lien" data-retour data-i18n="connexion.annuler">← Annuler</button>
   </form>
 
   <!-- Étape 4 : codes de secours, montrés une seule fois -->
   <div id="backup-step" class="step">
-    <p class="indice">✅ Second facteur activé.<br><strong>Conservez ces codes de secours</strong> : chacun ne sert qu'une fois et ils ne sont montrés que maintenant.</p>
+    <p class="indice">✅ <span data-i18n="connexion.active">Second facteur activé.</span><br><strong data-i18n="connexion.conservez">Conservez ces codes de secours</strong> <span data-i18n="connexion.secours_aide">: chacun ne sert qu'une fois et ils ne sont montrés que maintenant.</span></p>
     <div class="secours" id="backup-codes"></div>
-    <button type="button" id="btn-backup" class="btn">Codes conservés — continuer</button>
+    <button type="button" id="btn-backup" class="btn" data-i18n="connexion.codes_conserves">Codes conservés — continuer</button>
   </div>
 
-  <div class="pied">SecuBox &copy; <a href="https://cybermind.fr">CyberMind</a></div>
+  <div class="pied">SecuBox &copy; <a href="https://cybermind.fr">CyberMind</a>
+    <select id="langue" class="langue" aria-label="Langue" data-i18n-attr="aria-label:connexion.langue"><option value="fr-FR">Français</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="de-DE">Deutsch</option><option value="es-ES">Español</option><option value="it-IT">Italiano</option></select></div>
  </main>
 </div>
 <script>
@@ -134,6 +137,9 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
 'use strict';
 
 function $(id) { return document.getElementById(id); }
+
+// Traduction (bêta 3, #4374) : le français reste la source ; sans /shared/i18n.js, la page reste en français.
+var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
 
 function showMsg(text, type) {
   var msg = $('msg');
@@ -194,7 +200,7 @@ function lireJson(r, repli) {
     // #4283 : une panne du serveur (5xx) n'est jamais « identifiants invalides » ; le détail de l'API est gardé s'il existe.
     if (!r.ok && r.status >= 500) {
       throw new Error((d && typeof d.detail === 'string' && d.detail) ||
-        'Erreur du serveur (' + r.status + ') : connexion impossible pour l\'instant, identifiants non en cause. Réessayez dans un moment.');
+        T("connexion.err_serveur", "Erreur du serveur ({code}) : connexion impossible pour l'instant, identifiants non en cause. Réessayez dans un moment.", {code: r.status}));
     }
     if (!r.ok) throw new Error((d && d.detail) || repli);
     return d;
@@ -204,7 +210,7 @@ function lireJson(r, repli) {
 function handleLogin() {
   _username = $('username').value.trim();
   var password = $('password').value;
-  setBtn('btn-submit', true, 'Authentification…');
+  setBtn('btn-submit', true, T("connexion.auth_en_cours", "Authentification…"));
 
   // DOIT viser le service d'authentification canonique (/api/v1/auth → auth.sock), PAS la copie relayée par le hub
   // (/api/v1/hub/auth/login). Le hub inclut le routeur d'authentification mais n'enregistre PAS le rappel de session :
@@ -216,12 +222,12 @@ function handleLogin() {
     body: JSON.stringify({username: _username, password: password}),
     credentials: 'include'
   })
-  .then(function (r) { return lireJson(r, 'Identifiants invalides'); })
+  .then(function (r) { return lireJson(r, T("connexion.identifiants_invalides", "Identifiants invalides")); })
   .then(function (data) {
-    setBtn('btn-submit', false, 'Se connecter');
+    setBtn('btn-submit', false, T("connexion.se_connecter", "Se connecter"));
     if (data.access_token) {                 // mot de passe seul
       finalizeToken(data.access_token);
-      showMsg('Connexion réussie.', 'success');
+      showMsg(T("connexion.reussie", "Connexion réussie."), 'success');
       setTimeout(function () { window.location.href = _sbxRedirect(); }, 500);
     } else if (data.mfa_required) {          // compte inscrit → demander le code
       _mfaToken = data.mfa_token;
@@ -237,12 +243,12 @@ function handleLogin() {
       showStep('setup-form');
       $('setup-pw').focus();
     } else {
-      throw new Error(data.detail || 'Échec de la connexion');
+      throw new Error(data.detail || T("connexion.echec_connexion", "Échec de la connexion"));
     }
   })
   .catch(function (err) {
-    setBtn('btn-submit', false, 'Se connecter');
-    showMsg(err.message || 'Échec de l\'authentification', 'error');
+    setBtn('btn-submit', false, T("connexion.se_connecter", "Se connecter"));
+    showMsg(err.message || T("connexion.echec_auth", "Échec de l'authentification"), 'error');
   });
 }
 
@@ -251,29 +257,29 @@ function handleLogin() {
 function handleSetup() {
   var pw = $('setup-pw').value;
   var pw2 = $('setup-pw2').value;
-  if (pw.length < 10) { showMsg('Au moins 10 caractères.', 'error'); return; }
-  if (pw !== pw2) { showMsg('Les deux saisies diffèrent.', 'error'); return; }
-  setBtn('btn-setup', true, 'Enregistrement…');
+  if (pw.length < 10) { showMsg(T("connexion.min10", "Au moins 10 caractères."), 'error'); return; }
+  if (pw !== pw2) { showMsg(T("connexion.differentes", "Les deux saisies diffèrent."), 'error'); return; }
+  setBtn('btn-setup', true, T("connexion.enregistrement", "Enregistrement…"));
   fetch('/api/v1/auth/set-password', {
     method: 'POST',
     headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _setupToken},
     body: JSON.stringify({new_password: pw}),
     credentials: 'include'
   })
-  .then(function (r) { return lireJson(r, 'Échec de l\'enregistrement'); })
+  .then(function (r) { return lireJson(r, T("connexion.echec_enregistrement", "Échec de l'enregistrement")); })
   .then(function () {
-    setBtn('btn-setup', false, 'Définir le mot de passe');
+    setBtn('btn-setup', false, T("connexion.definir_mdp", "Définir le mot de passe"));
     _setupToken = '';
     $('setup-pw').value = '';
     $('setup-pw2').value = '';
     $('password').value = pw;
     showStep('login-form');
-    showMsg('Mot de passe enregistré — connexion…', 'success');
+    showMsg(T("connexion.mdp_enregistre", "Mot de passe enregistré — connexion…"), 'success');
     handleLogin();
   })
   .catch(function (err) {
-    setBtn('btn-setup', false, 'Définir le mot de passe');
-    showMsg(err.message || 'Échec', 'error');
+    setBtn('btn-setup', false, T("connexion.definir_mdp", "Définir le mot de passe"));
+    showMsg(err.message || T("connexion.echec", "Échec"), 'error');
   });
 }
 
@@ -282,44 +288,44 @@ function handleSetup() {
 function handlePlusTard() {
   var jeton = _setupToken;
   _setupToken = '';
-  setBtn('btn-plus-tard', true, 'Connexion…');
+  setBtn('btn-plus-tard', true, T("connexion.connexion_en_cours", "Connexion…"));
   fetch('/api/v1/auth/plus-tard', {
     method: 'POST',
     headers: {'Authorization': 'Bearer ' + jeton},
     credentials: 'include'
   })
-  .then(function (r) { return lireJson(r, '« Plus tard » refusé'); })
+  .then(function (r) { return lireJson(r, T("connexion.plus_tard_refuse", "« Plus tard » refusé")); })
   .then(function (data) {
     finalizeToken(data.access_token);
-    showMsg('Connecté avec le mot de passe par défaut — changez-le dès que possible.', 'success');
+    showMsg(T("connexion.defaut_connecte", "Connecté avec le mot de passe par défaut — changez-le dès que possible."), 'success');
     setTimeout(function () { window.location.href = _sbxRedirect(); }, 800);
   })
   .catch(function (err) {
-    setBtn('btn-plus-tard', false, 'Plus tard (mot de passe par défaut, réseau local)');
-    showMsg((err.message || 'Refusé') + ' — reconnectez-vous.', 'error');
+    setBtn('btn-plus-tard', false, T("connexion.plus_tard", "Plus tard (mot de passe par défaut, réseau local)"));
+    showMsg((err.message || T("connexion.refuse", "Refusé")) + ' ' + T("connexion.reconnectez", "— reconnectez-vous."), 'error');
   });
 }
 
 // Étape 2 — vérifier un code pour un compte déjà inscrit.
 function handleMfa() {
   var code = $('mfa-code').value.trim();
-  setBtn('btn-mfa', true, 'Vérification…');
+  setBtn('btn-mfa', true, T("connexion.verification", "Vérification…"));
   fetch('/api/v1/auth/login/mfa', {
     method: 'POST',
     headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _mfaToken},
     body: JSON.stringify({code: code}),
     credentials: 'include'
   })
-  .then(function (r) { return lireJson(r, 'Code invalide'); })
+  .then(function (r) { return lireJson(r, T("connexion.code_invalide", "Code invalide")); })
   .then(function (data) {
-    setBtn('btn-mfa', false, 'Vérifier');
+    setBtn('btn-mfa', false, T("connexion.verifier", "Vérifier"));
     finalizeToken(data.access_token);
-    showMsg('Connexion réussie.', 'success');
+    showMsg(T("connexion.reussie", "Connexion réussie."), 'success');
     setTimeout(function () { window.location.href = _sbxRedirect(); }, 500);
   })
   .catch(function (err) {
-    setBtn('btn-mfa', false, 'Vérifier');
-    showMsg(err.message || 'Échec de la vérification', 'error');
+    setBtn('btn-mfa', false, T("connexion.verifier", "Vérifier"));
+    showMsg(err.message || T("connexion.echec_verif", "Échec de la vérification"), 'error');
     var f = $('mfa-code'); f.value = ''; f.focus();
   });
 }
@@ -341,7 +347,7 @@ function startEnrollment() {
     $('enroll-code').focus();
   })
   .catch(function (err) {
-    showMsg(err.message || 'Impossible de démarrer la configuration 2FA', 'error');
+    showMsg(err.message || T("connexion.echec_2fa", "Impossible de démarrer la configuration 2FA"), 'error');
     showStep('login-form');
   });
 }
@@ -349,16 +355,16 @@ function startEnrollment() {
 // Étape 3b — confirmer le premier code, ce qui active le TOTP ; le serveur remet un vrai jeton.
 function handleEnroll() {
   var code = $('enroll-code').value.trim();
-  setBtn('btn-enroll', true, 'Activation…');
+  setBtn('btn-enroll', true, T("connexion.activation", "Activation…"));
   fetch('/api/v1/auth/totp/confirm', {
     method: 'POST',
     headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + _enrollToken},
     body: JSON.stringify({code: code}),
     credentials: 'include'
   })
-  .then(function (r) { return lireJson(r, 'Code invalide'); })
+  .then(function (r) { return lireJson(r, T("connexion.code_invalide", "Code invalide")); })
   .then(function (data) {
-    setBtn('btn-enroll', false, 'Confirmer et activer');
+    setBtn('btn-enroll', false, T("connexion.confirmer_activer", "Confirmer et activer"));
     finalizeToken(data.access_token);      // connecté ; on retient la redirection jusqu'à ce que
     _enrollToken = '';                      // l'utilisateur ait pris acte des codes de secours
     var codes = data.backup_codes || [];
@@ -373,8 +379,8 @@ function handleEnroll() {
     showStep('backup-step');
   })
   .catch(function (err) {
-    setBtn('btn-enroll', false, 'Confirmer et activer');
-    showMsg(err.message || 'Échec de la vérification', 'error');
+    setBtn('btn-enroll', false, T("connexion.confirmer_activer", "Confirmer et activer"));
+    showMsg(err.message || T("connexion.echec_verif", "Échec de la vérification"), 'error');
     var f = $('enroll-code'); f.value = ''; f.focus();
   });
 }
@@ -397,7 +403,7 @@ for (var k = 0; k < retours.length; k++) retours[k].addEventListener('click', re
 $('enroll-secret').addEventListener('click', function () {
   var val = $('enroll-secret-val').textContent;
   if (val && navigator.clipboard) {
-    navigator.clipboard.writeText(val).then(function () { showMsg('Clé copiée.', 'success'); }, function () {});
+    navigator.clipboard.writeText(val).then(function () { showMsg(T("connexion.cle_copiee", "Clé copiée."), 'success'); }, function () {});
   }
 });
 
@@ -408,7 +414,7 @@ function loadTheme() {
   .then(function (theme) {
     if (theme && theme.name) {
       var sub = $('logo-sub');
-      if (sub) sub.textContent = 'SecuBox ' + theme.name + ' Edition';
+      if (sub) sub.textContent = T("connexion.edition", "SecuBox édition {nom}", {nom: theme.name});
     }
     if (theme && theme.badge) {
       var badge = $('device-badge');
@@ -434,20 +440,20 @@ var _sbxQs = new URLSearchParams(window.location.search);
 var _sbxElev = (window.location.hash.match(/^#elevation=([A-Za-z0-9_-]{40,64})$/) || [])[1];
 if (_sbxElev) history.replaceState(null, '', window.location.pathname + window.location.search);
 if (_sbxElev) {
-  showMsg('Ouverture de la session d\'administration…', 'success');
+  showMsg(T("connexion.elevation", "Ouverture de la session d'administration…"), 'success');
   fetch('/api/v1/sbxid/elevation/echange', { method: 'POST', credentials: 'omit',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bon: _sbxElev }) })
     .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
     .then(function (x) {
       if (!x.ok || !x.d.access_token) {
-        showMsg((x.d && x.d.detail) || 'Bon refusé : recommencer depuis le Hall.', 'error');
+        showMsg((x.d && x.d.detail) || T("connexion.bon_refuse", "Bon refusé : recommencer depuis le Hall."), 'error');
         return;
       }
       _username = x.d.compte || '';
       finalizeToken(x.d.access_token);
       window.location.replace(_sbxRedirect());
     })
-    .catch(function () { showMsg('Échange impossible : recommencer depuis le Hall.', 'error'); });
+    .catch(function () { showMsg(T("connexion.echange_impossible", "Échange impossible : recommencer depuis le Hall."), 'error'); });
 } else if (_sbxQs.has('deconnexion')) {
   var _sbxT = localStorage.getItem('sbx_token') || localStorage.getItem('secubox_token');
   fetch('/api/v1/auth/auth/logout', { method: 'POST', credentials: 'include',
@@ -484,7 +490,7 @@ if (_sbxElev) {
   var dernier = 0;
   try { dernier = +sessionStorage.getItem('sbx_console_essai') || 0; } catch (e) {}
   if (Date.now() - dernier < 15000) {
-    showMsg('Console locale : cette page a refusé la session de la console.', 'error');
+    showMsg(T("connexion.console_refus", "Console locale : cette page a refusé la session de la console."), 'error');
     return;
   }
   try { sessionStorage.setItem('sbx_console_essai', String(Date.now())); } catch (e) {}
@@ -497,7 +503,7 @@ if (_sbxElev) {
   var formulaire = document.getElementById('login-form');
   function attendre() {
     if (formulaire) formulaire.style.display = 'none';
-    showMsg('Console locale : démarrage en cours, connexion automatique…', 'info');
+    showMsg(T("connexion.console_attente", "Console locale : démarrage en cours, connexion automatique…"), 'info');
   }
   function rendreFormulaire(message) {
     if (formulaire) formulaire.style.display = '';
@@ -505,7 +511,7 @@ if (_sbxElev) {
   }
   function reessayer() {
     if (Date.now() - debut >= CONSOLE_ATTENTE_MS) {
-      rendreFormulaire('Console locale : le service ne répond pas ; rechargez la page dans un instant.');
+      rendreFormulaire(T("connexion.console_muet", "Console locale : le service ne répond pas ; rechargez la page dans un instant."));
       return;
     }
     attendre();
@@ -533,6 +539,15 @@ if (_sbxElev) {
 })();
 
 loadTheme();
+
+// Langue (#4374) : profil si une session existe, sinon sbx_lang, sinon le navigateur, sinon le français (i18n.js).
+// Catalogue du module portal (/portal/i18n/), clés connexion.* ; le choix est mémorisé dans sbx_lang.
+if (window.sbxI18n) {
+  window.sbxI18n.charger('portal').then(function (l) { $('langue').value = l; });
+  $('langue').addEventListener('change', function () { window.sbxI18n.choisir(this.value); });
+} else {
+  $('langue').hidden = true;
+}
 })();
 </script>
 </body>

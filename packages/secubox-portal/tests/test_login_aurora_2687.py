@@ -11,11 +11,14 @@ import pytest
 
 PAGE = Path(__file__).resolve().parents[1] / "www" / "login.html"
 SRC = PAGE.read_text(encoding="utf-8")
+I18N_JS = (Path(__file__).resolve().parents[3] / "packages" / "secubox-hub" / "www" / "shared" / "i18n.js").read_text(encoding="utf-8")
+PORTAL_I18N = PAGE.parent / "portal" / "i18n"
 
 
 def test_page_autonome_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert not re.search(r"<script[^>]+src=", SRC)                      # aucun script externe, pas de /shared/sidebar.js
+    # un seul script externe : /shared/i18n.js (même origine, traduction #4374) ; pas de /shared/sidebar.js
+    assert re.findall(r"<script[^>]+src=\"([^\"]+)\"", SRC) == ["/shared/i18n.js"]
     assert not re.search(r"<link[^>]+href=\"https?:", SRC)               # plus de police distante
     assert "fonts.googleapis" not in SRC and "sidebar" not in SRC
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "onsubmit="):
@@ -70,10 +73,10 @@ def navigateur():
 JETON = "jeton-factice-session"
 
 
-def ouvre(navigateur, chemin, routes=None, taille=None, init=None):
+def ouvre(navigateur, chemin, routes=None, taille=None, init=None, langue="fr-FR"):
     """Ouvre la page sur http://sbx.test ; routes = {(METHODE, chemin API): (statut, corps)}."""
     routes = routes or {}
-    ctx = navigateur.new_context(viewport=taille or {"width": 1000, "height": 800})
+    ctx = navigateur.new_context(viewport=taille or {"width": 1000, "height": 800}, locale=langue)   # langue du navigateur (#4374)
     p = ctx.new_page()
     erreurs, appels = [], []
     p.on("pageerror", lambda e: erreurs.append(str(e)))
@@ -85,6 +88,13 @@ def ouvre(navigateur, chemin, routes=None, taille=None, init=None):
         chemin_req = url.split("http://sbx.test", 1)[1].split("?")[0].split("#")[0]
         if chemin_req == "/login.html":
             r.fulfill(status=200, content_type="text/html", body=SRC)
+        elif chemin_req == "/shared/i18n.js":           # traduction (#4374) : le vrai mécanisme, servi tel que livré
+            r.fulfill(status=200, content_type="application/javascript", body=I18N_JS)
+        elif chemin_req.startswith("/portal/i18n/"):
+            f = PORTAL_I18N / chemin_req.rsplit("/", 1)[1]
+            r.fulfill(status=200 if f.exists() else 404, content_type="application/json", body=f.read_text(encoding="utf-8") if f.exists() else "{}")
+        elif chemin_req == "/api/v1/auth/langue":       # langue du profil : hors session, refus (non compté)
+            r.fulfill(status=401, content_type="application/json", body="{}")
         elif chemin_req.startswith("/api/"):
             appels.append((r.request.method, chemin_req, r.request.post_data, dict(r.request.headers)))
             statut, corps = routes.get((r.request.method, chemin_req), (404, {"detail": "absent"}))
@@ -289,4 +299,21 @@ def test_telephone_sans_debordement(navigateur):
         p.evaluate("id => {document.querySelectorAll('.step').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active')}", step)
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), step
     assert err == []
+    ctx.close()
+
+
+@pytest.mark.parametrize("langue,attendu", [("de-DE", "Anmelden"), ("en-US", "Sign in"), ("it-IT", "Accedi"), ("fr-FR", "Se connecter")])
+def test_langue_du_navigateur_hors_session_4374(navigateur, langue, attendu):
+    """Hors session (profil refusé), la langue vient du navigateur ; le sélecteur l'affiche, le français reste le repli."""
+    ctx, p, err, _ = ouvre(navigateur, "/login.html", langue=langue)
+    p.wait_for_function("document.getElementById('btn-submit').textContent === %r" % attendu)
+    assert p.input_value("#langue") == langue and err == []
+    ctx.close()
+
+
+def test_selecteur_de_langue_4374(navigateur):
+    ctx, p, err, _ = ouvre(navigateur, "/login.html")
+    p.select_option("#langue", "es-ES")
+    p.wait_for_function("document.getElementById('btn-submit').textContent === 'Iniciar sesión'")
+    assert p.evaluate("localStorage.getItem('sbx_lang')") == "es-ES" and err == []
     ctx.close()

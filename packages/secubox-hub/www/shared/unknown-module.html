@@ -6,11 +6,12 @@
   See LICENCE-CMSD-1.0.md for terms.
 -->
 
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Module Not Found - SecuBox</title>
+    <title>Module introuvable - SecuBox</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/design-tokens.css">
     <link rel="stylesheet" href="/shared/crt-light.css">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
@@ -123,7 +124,7 @@
 </head>
 <body class="crt-light">
     <div class="error-container">
-        <div class="error-ascii">
+        <div class="error-ascii" aria-hidden="true">
     ╔═══════════════════════════════════════════════════════════════╗
     ║                                                               ║
     ║   ╔╦╗╔═╗╔╦╗╦ ╦╦  ╔═╗  ╔╗╔╔═╗╔╦╗  ╔═╗╔═╗╦ ╦╔╗╔╔╦╗             ║
@@ -143,12 +144,12 @@
         </div>
 
         <div class="error-icon">📦❓</div>
-        <h1 class="error-title">Module Not Found</h1>
+        <h1 class="error-title" data-i18n="inconnu.titre">Module introuvable</h1>
         <p class="error-message">
-            The module <code id="module-path">/unknown/</code> doesn't exist or isn't installed.
+            <span data-i18n="inconnu.message_avant">Le module</span> <code id="module-path">/inconnu/</code> <span data-i18n="inconnu.message_apres">n'existe pas ou n'est pas installé.</span>
         </p>
 
-        <div class="section-title">Available Modules</div>
+        <div class="section-title" data-i18n="inconnu.disponibles">Modules disponibles</div>
         <div class="module-grid" id="modules">
             <a href="/hub/" class="module-link"><span class="icon">🏠</span><span class="name">hub</span></a>
             <a href="/soc/" class="module-link"><span class="icon">🛡️</span><span class="name">soc</span></a>
@@ -162,19 +163,20 @@
             <a href="/publish/" class="module-link"><span class="icon">🚀</span><span class="name">publish</span></a>
         </div>
 
-        <a href="/" class="btn-home">← Back to Dashboard</a>
+        <a href="/" class="btn-home" data-i18n="inconnu.retour">← Retour au tableau de bord</a>
 
-        <p class="tip">
-            Tip: Check the URL for typos, or this module might not be installed on this SecuBox instance.
-        </p>
+        <p class="tip" data-i18n="inconnu.astuce">Astuce : vérifiez l'adresse ; ce module n'est peut-être pas installé sur cette SecuBox.</p>
     </div>
 
     <script>
-    (function() {
+    (async function() {
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        // Traduction (#4374) : catalogue commun /shared/i18n/ ; sans i18n.js, la page reste en français.
+        if (window.sbxI18n) await window.sbxI18n.charger('shared');
         const path = window.location.pathname;
-        const module = path.split('/')[1] || 'unknown';
+        const module = path.split('/')[1] || T("inconnu.inconnu", "inconnu");
         document.getElementById('module-path').textContent = '/' + module + '/';
-        document.title = 'Module "' + module + '" Not Found - SecuBox';
+        document.title = T("inconnu.titre_page", "Module « {module} » introuvable - SecuBox", {module});
     })();
     </script>
 </body>

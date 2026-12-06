@@ -1,3 +1,9 @@
+secubox-portal (2.6.6-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot F1 : page de connexion traduite (en-US, de-DE, es-ES, it-IT, en-GB en surcharge) par /shared/i18n.js et le catalogue portal, sélecteur de langue ; redirection et jetons inchangés (ref #4374).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:42:40 +0100
+
 secubox-portal (2.6.5-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
