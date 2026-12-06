@@ -1,3 +1,9 @@
+secubox-sas-analyse (0.1.8-1~trixie1) trixie; urgency=medium
+
+  * Chaîne de preuve (maillon 3 : preuves[] avec h3, chaîne complète ou incomplète, jamais réparée) et suivi des campagnes campagnes.json, états observée/analysée/confirmée/protégée/dormante/archivée ; GET /campagnes (ref #4463).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 11:28:55 +0100
+
 secubox-sas-analyse (0.1.7-1~trixie1) trixie; urgency=medium
 
   * Plan de ban : les détections YARA/ClamAV du binaire décompressé comptent (ref #4466, #4468).

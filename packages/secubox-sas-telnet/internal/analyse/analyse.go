@@ -60,6 +60,9 @@ type Session struct {
 	Rattachement string `json:"rattachement,omitempty"`
 	// Test : source non publique (hôte, administrateur, banc) ; jamais au collecteur ni aux indicateurs (#4453).
 	Test bool `json:"test,omitempty"`
+	// Evid (#4463) : repris du Honeypot ; EvidEmpreinte = sha256 de la ligne brute où il apparaît (maillon 1).
+	Evid          string `json:"evid,omitempty"`
+	EvidEmpreinte string `json:"evid_empreinte,omitempty"`
 	// DejaBanni : source déjà bannie par le WAF au moment de l'analyse (#4428) ; sa fin de session ne la rebannit pas.
 	DejaBanni bool `json:"deja_banni,omitempty"`
 }
@@ -135,6 +138,10 @@ func Lire(r io.Reader) (*Session, error) {
 			continue
 		}
 		s.Evenements++
+		if s.Evid == "" && evidValide.MatchString(e.Evid) {
+			h := sha256.Sum256(sc.Bytes())
+			s.Evid, s.EvidEmpreinte = e.Evid, hex.EncodeToString(h[:])
+		}
 		if s.ID == "" {
 			s.ID = e.Session
 		}
@@ -443,3 +450,6 @@ func (l *Lecteur) Dossier(d string) []Session {
 
 // Dossier sans cache.
 func Dossier(d string) []Session { return (&Lecteur{}).Dossier(d) }
+
+// evidValide : format de l'identifiant d'évidence (#4463).
+var evidValide = regexp.MustCompile(`^EVID-(TEST-)?[0-9]{8}-[0-9a-f]{12}$`)

@@ -6,6 +6,7 @@
 
   GET  /etat        services configurés ou non, quotas, réglage de partage — sans clé ni adresse (require_lecture)
   GET  /resultats   résultats par empreinte : ClamAV, YARA, ELF, VirusTotal, MalwareBazaar, URLhaus (require_jwt)
+  GET  /campagnes   suivi des campagnes et chaîne de preuve (require_jwt, #4463)
   GET  /rapport/<sha256>  rapport SOC Markdown sans adresse IP réelle (require_jwt, #4468)
   POST /partage     DEMANDE d'envoi d'un échantillon à MalwareBazaar (require_jwt) : refusée tant que
                     partage_echantillons = false ; double confirmation (en-tête de geste + 12 premiers caractères
@@ -103,6 +104,13 @@ def resultats(limite: int = 500):
             if isinstance(r, dict):
                 out[n[:-5]] = r
     return {"resultats": out}
+
+
+@app.get("/campagnes", dependencies=[Depends(require_jwt)])
+def suivi_campagnes():
+    """Suivi des campagnes et chaîne de preuve (#4463) : états 🔎 🧪 ✅ 🛡️ 💤 📦."""
+    d = _json(ANALYSE / "campagnes.json", {}, 8 * 1024 * 1024)
+    return d if isinstance(d, dict) else {"campagnes": []}
 
 
 @app.get("/rapport/{sha}", dependencies=[Depends(require_jwt)])

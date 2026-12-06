@@ -11,6 +11,8 @@
 package journal
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -44,6 +46,21 @@ type Evenement struct {
 	IoC         []IoC  `json:"ioc,omitempty"`
 	Motif       string `json:"motif,omitempty"`
 	Decor       string `json:"decor,omitempty"`
+	// Evid : identifiant d'évidence commun (#4463), posé à la première sortie tentée puis sur chaque événement.
+	Evid string `json:"evid,omitempty"`
+}
+
+// NouvelEvid : EVID-AAAAMMJJ-<12 hex> (EVID-TEST-… pour une source non publique ou un essai).
+func NouvelEvid(t time.Time, test bool) string {
+	b := make([]byte, 6)
+	if _, err := rand.Read(b); err != nil {
+		return ""
+	}
+	p := "EVID-"
+	if test {
+		p = "EVID-TEST-"
+	}
+	return p + t.UTC().Format("20060102") + "-" + hex.EncodeToString(b)
 }
 
 // Assainir borne et encode une chaîne venue du robot.
@@ -77,6 +94,9 @@ type Journal struct {
 	tronque bool
 	Session string
 	Maint   func() time.Time
+	// Test : source non publique ; l'EVID est alors EVID-TEST-… (#4463).
+	Test bool
+	Evid string
 }
 
 // Nouveau crée un journal.
@@ -91,7 +111,12 @@ func (j *Journal) Ecrire(e Evenement) {
 	if j.tronque {
 		return
 	}
-	e.T = j.Maint().UTC().Format(time.RFC3339Nano)
+	maint := j.Maint()
+	e.T = maint.UTC().Format(time.RFC3339Nano)
+	if j.Evid == "" && len(e.IoC) > 0 {
+		j.Evid = NouvelEvid(maint, j.Test)
+	}
+	e.Evid = j.Evid
 	e.Session = j.Session
 	e.Utilisateur = Assainir(e.Utilisateur, 128)
 	e.MotDePasse = Assainir(e.MotDePasse, 128)

@@ -2049,5 +2049,14 @@
   "captures.rejeu.copie": "Script copiado",
   "captures.rejeu.copier": "Copiar el script",
   "captures.res.collecte": "recogido",
-  "captures.res.attente": "salida intentada"
+  "captures.res.attente": "salida intentada",
+  "captures.p.suivi": "Seguimiento de campañas y cadena de prueba",
+  "captures.suivi.note": "🔎 observada · 🧪 analizada · ✅ confirmada · 🛡️ protegida (bloqueo total) · 💤 latente (30 d) · 📦 archivada (90 d). Cada EVID enlaza sesión, salida, archivo y análisis; una cadena incompleta nunca se repara.",
+  "captures.col.campagne": "Campaña",
+  "captures.suivi.observee": "observada",
+  "captures.suivi.analysee": "analizada",
+  "captures.suivi.confirmee": "confirmada",
+  "captures.suivi.protegee": "protegida",
+  "captures.suivi.dormante": "latente",
+  "captures.suivi.archivee": "archivada"
 }

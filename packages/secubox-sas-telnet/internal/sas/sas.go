@@ -244,6 +244,10 @@ func (s *Serveur) Servir(c net.Conn) {
 	defer w.Close()
 	j := journal.Nouveau(w, id, MaxJournal)
 	j.Maint = s.Maint
+	// Même règle que Session.Test de l'hôte (#4453) : une source non publique ne produit qu'un EVID-TEST.
+	if a := src.Unmap(); !a.IsGlobalUnicast() || a.IsPrivate() {
+		j.Test = true
+	}
 	nomDecor := s.Conf.DecorFixe()
 	if s.Decors != nil {
 		nomDecor = s.Decors.Pour(src.String())

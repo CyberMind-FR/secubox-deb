@@ -2049,5 +2049,14 @@
   "captures.rejeu.copie": "Script copiato",
   "captures.rejeu.copier": "Copia lo script",
   "captures.res.collecte": "raccolto",
-  "captures.res.attente": "uscita tentata"
+  "captures.res.attente": "uscita tentata",
+  "captures.p.suivi": "Monitoraggio delle campagne e catena di prova",
+  "captures.suivi.note": "🔎 osservata · 🧪 analizzata · ✅ confermata · 🛡️ protetta (blocco totale) · 💤 dormiente (30 g) · 📦 archiviata (90 g). Ogni EVID collega sessione, uscita, file e analisi; una catena incompleta non viene mai riparata.",
+  "captures.col.campagne": "Campagna",
+  "captures.suivi.observee": "osservata",
+  "captures.suivi.analysee": "analizzata",
+  "captures.suivi.confirmee": "confermata",
+  "captures.suivi.protegee": "protetta",
+  "captures.suivi.dormante": "dormiente",
+  "captures.suivi.archivee": "archiviata"
 }
