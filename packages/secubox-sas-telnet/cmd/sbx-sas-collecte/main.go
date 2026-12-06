@@ -26,6 +26,7 @@ import (
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/analyse"
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/collecte"
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/conf"
+	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/journal"
 )
 
 const (
@@ -191,7 +192,7 @@ func ajouterHistorique(l collecte.Ligne) {
 	if len(l.URL) > 512 {
 		l.URL = l.URL[:512]
 	}
-	audit("sas_collecte", map[string]any{"session": l.Session, "url": l.URL, "ip": l.IP, "resultat": l.Resultat, "sha256": l.Sha256, "taille": l.Taille})
+	audit("sas_collecte", map[string]any{"evid": l.Evid, "session": l.Session, "url": l.URL, "ip": l.IP, "resultat": l.Resultat, "sha256": l.Sha256, "taille": l.Taille})
 	b, _ := json.Marshal(l)
 	f, err := os.OpenFile(filepath.Join(*dossier, "historique.jsonl"), os.O_WRONLY|os.O_APPEND|os.O_CREATE|syscall.O_NOFOLLOW, 0o640)
 	if err != nil {
@@ -204,6 +205,8 @@ func ajouterHistorique(l collecte.Ligne) {
 type tache struct {
 	url, session, outil, arch string
 	famille                   []string
+	// #4463 : EVID du Honeypot (ou EVID-TEST de l'essai), empreinte du maillon précédent, campagne de l'hôte.
+	evid, precedent, campagne string
 }
 
 func main() {
@@ -259,9 +262,18 @@ func main() {
 
 	ix := collecte.LireIndex(filepath.Join(*dossier, "index.json"))
 	var taches []tache
+	r, errAnalyse := lireAnalyse()
+	ouvertes := map[string]bool{}
+	if errAnalyse == nil {
+		for _, c := range r.Campagnes {
+			if t, err := time.Parse(time.RFC3339Nano, c.Derniere); err == nil && maintenant.Sub(t) < collecte.Conservation {
+				ouvertes[c.ID] = true
+			}
+		}
+	}
 	if *essai != "" {
-		taches = []tache{{url: *essai, session: "essai-administrateur", outil: "essai"}}
-	} else if r, err := lireAnalyse(); err == nil {
+		taches = []tache{{url: *essai, session: "essai-administrateur", outil: "essai", evid: journal.NouvelEvid(maintenant, true)}}
+	} else if errAnalyse == nil {
 		vu := map[string]bool{}
 		for _, s := range r.Sessions {
 			if s.Test {
@@ -277,7 +289,8 @@ func main() {
 				if t, err := time.Parse(time.RFC3339, ix.URLs[cle]); err == nil && maintenant.Sub(t) < 24*time.Hour && i.Valeur != *reprendre {
 					continue
 				}
-				taches = append(taches, tache{url: i.Valeur, session: s.ID, outil: i.Outil, arch: s.Decor, famille: s.Famille})
+				taches = append(taches, tache{url: i.Valeur, session: s.ID, outil: i.Outil, arch: s.Decor, famille: s.Famille,
+					evid: s.Evid, precedent: s.EvidEmpreinte, campagne: s.Campagne})
 			}
 		}
 	}
@@ -297,7 +310,7 @@ func main() {
 	}
 	for _, t := range taches {
 		l := collecte.Ligne{T: time.Now().UTC().Format(time.RFC3339), Session: t.session, URL: t.url, Outil: t.outil, Famille: t.famille,
-			Agent: collecte.AgentPour(t.outil), Arch: t.arch}
+			Agent: collecte.AgentPour(t.outil), Arch: t.arch, Evid: t.evid, Precedent: t.precedent}
 		ix.URLs[collecte.CleCollecte(t.url, t.arch)] = l.T
 		// Noté AVANT la sortie : un arrêt brutal (mémoire, délai) ne relance pas la même URL avant 24 h.
 		collecte.EcrireAtomique(filepath.Join(*dossier, "index.json"), func(f *os.File) error { return json.NewEncoder(f).Encode(ix) })
@@ -322,6 +335,7 @@ func main() {
 				l.Resultat = "echec rangement : " + err.Error()
 				break
 			}
+			collecte.Lier(e, t.evid, t.campagne)
 			l.Resultat, l.Taille, l.Sha256, l.Md5, l.Type = "collectee", e.Taille, e.Sha256, e.Md5, e.Type
 			l.Premiere, l.Derniere, l.Nombre = e.Premiere, e.Derniere, e.Nombre
 			etat.Collects++
@@ -331,6 +345,13 @@ func main() {
 	}
 	for _, sha := range collecte.Purger(*dossier, &ix, collecte.Quota) {
 		audit("sas_collecte_purge", map[string]any{"sha256": sha, "raison": "quota 2 Go"})
+	}
+	// Conservation 90 j (#4463), seulement quand l'analyse de l'hôte est lisible : sans elle, aucune campagne
+	// ne peut être dite ouverte, et l'on ne purge rien.
+	if errAnalyse == nil {
+		for _, sha := range collecte.PurgerAnciens(*dossier, &ix, maintenant, ouvertes) {
+			audit("sas_collecte_purge", map[string]any{"sha256": sha, "raison": "conservation 90 jours, aucune campagne ouverte"})
+		}
 	}
 	collecte.EcrireAtomique(filepath.Join(*dossier, "index.json"), func(f *os.File) error { return json.NewEncoder(f).Encode(ix) })
 	ecrireEtat()

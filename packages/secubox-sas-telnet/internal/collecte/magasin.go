@@ -33,6 +33,9 @@ type Echantillon struct {
 	Nombre   int      `json:"nombre"`
 	URLs     []string `json:"urls"`
 	Famille  []string `json:"famille,omitempty"`
+	// #4463 : un sha256 porte N EVID ; campagnes de l'hôte qui l'ont demandé (conservation 90 j).
+	Evids     []string `json:"evids,omitempty"`
+	Campagnes []string `json:"campagnes,omitempty"`
 }
 
 // Index : état du collecteur, réécrit atomiquement (le journal historique.jsonl, lui, n'est qu'en ajout).
@@ -71,6 +74,9 @@ type Ligne struct {
 	// #4475 : User-Agent présenté et architecture du décor de la session (clé de collecte avec l'URL).
 	Agent string `json:"agent,omitempty"`
 	Arch  string `json:"arch,omitempty"`
+	// #4463 : EVID repris tel quel ; Precedent = empreinte du maillon du Honeypot (sha256 de sa ligne de journal).
+	Evid      string `json:"evid,omitempty"`
+	Precedent string `json:"precedent,omitempty"`
 }
 
 // TypeDe : nature d'après les premiers octets, sans jamais interpréter le contenu.
@@ -203,6 +209,47 @@ func Purger(dossier string, ix *Index, quota int64) []string {
 			total -= x.n
 			delete(ix.Echantillons, x.sha)
 			retires = append(retires, x.sha)
+		}
+	}
+	return retires
+}
+
+// Lier rattache un EVID et une campagne à la fiche (sans doublon, bornés).
+func Lier(e *Echantillon, evid, campagne string) {
+	if evid != "" && !contient(e.Evids, evid) && len(e.Evids) < 64 {
+		e.Evids = append(e.Evids, evid)
+	}
+	if campagne != "" && !contient(e.Campagnes, campagne) && len(e.Campagnes) < 32 {
+		e.Campagnes = append(e.Campagnes, campagne)
+	}
+}
+
+// Conservation : 90 jours après la dernière vue (#4463).
+const Conservation = 90 * 24 * time.Hour
+
+// PurgerAnciens retire les échantillons vus pour la dernière fois il y a plus de 90 jours, SAUF ceux liés à une
+// campagne ouverte. Une date illisible garde l'échantillon.
+func PurgerAnciens(dossier string, ix *Index, maintenant time.Time, ouvertes map[string]bool) []string {
+	var retires []string
+	for sha, e := range ix.Echantillons {
+		t, err := time.Parse(time.RFC3339, e.Derniere)
+		if err != nil || maintenant.Sub(t) < Conservation {
+			continue
+		}
+		garde := false
+		for _, c := range e.Campagnes {
+			garde = garde || ouvertes[c]
+		}
+		if garde {
+			continue
+		}
+		p := filepath.Join(dossier, sha+".zip")
+		if st, err := os.Lstat(p); err == nil && !st.Mode().IsRegular() {
+			continue
+		}
+		if err := os.Remove(p); err == nil || os.IsNotExist(err) {
+			delete(ix.Echantillons, sha)
+			retires = append(retires, sha)
 		}
 	}
 	return retires
