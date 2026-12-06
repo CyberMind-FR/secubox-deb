@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Analyse des échantillons du sas telnet (#4460). Aucun secret ici : les clés sont dans
+#   /etc/secubox/secrets/sas-virustotal.key  (VirusTotal API v3)
+#   /etc/secubox/secrets/abuse-ch.key        (Auth-Key abuse.ch : MalwareBazaar et URLhaus)
+# et ne sont lues que par le passage d'analyse (LoadCredential). Sans clé : service « non configuré ».
+
+# true : l'EMPREINTE sha256 (et l'URL du chargeur pour URLhaus) part vers VirusTotal et abuse.ch ; jamais le fichier.
+# false : analyse locale seulement, rien ne sort.
+reputation = true
+
+# Envoi du FICHIER à MalwareBazaar sur demande d'un administrateur (bouton, double confirmation, audit).
+# L'échantillon devient PUBLIC. Jamais automatique. Désactivé par défaut : seul l'administrateur l'active.
+partage_echantillons = false
+
+# Cache des réponses (heures) et quotas de l'API publique VirusTotal (4 requêtes/minute, 500/jour).
+cache_h = 24
+vt_par_minute = 4
+vt_par_jour = 500
+vt_par_passage = 20
+abuse_par_passage = 60
+urls_par_echantillon = 5

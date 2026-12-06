@@ -12,8 +12,18 @@ INDEX = (WWW / "index.html").read_text(encoding="utf-8")
 
 def test_jamais_innerhtml_ni_geste():
     assert "innerHTML" not in PAGE and "insertAdjacentHTML" not in PAGE and "outerHTML" not in PAGE
-    assert PAGE.count("method:'POST'") == 1 and "X-SBX-Geste" in PAGE and "confirm(" in PAGE
-    assert "/api/v1/sas-telnet/" in PAGE
+    # Deux POST : les gestes du sas, et la demande de partage d'un échantillon (#4460), chacun avec X-SBX-Geste.
+    assert PAGE.count("method:'POST'") == 2 and PAGE.count("'X-SBX-Geste':'1'") == 2 and "confirm(" in PAGE
+    assert "/api/v1/sas-telnet/" in PAGE and "/api/v1/sas-analyse/" in PAGE
+
+
+def test_liens_par_empreinte_4460():
+    # Liens construits à partir du sha256 validé, jamais d'appel réseau vers ces services depuis la page.
+    assert "'https://www.virustotal.com/gui/file/'+sha" in PAGE and "'https://bazaar.abuse.ch/sample/'+sha+'/'" in PAGE
+    assert "urlhaus.abuse.ch/browse.php?search='+encodeURIComponent(url)" in PAGE
+    assert "a.rel='noopener noreferrer'" in PAGE and "a.target='_blank'" in PAGE
+    assert "if(!/^[0-9a-f]{64}$/.test(sha||''))return null" in PAGE
+    assert "fetch('https://" not in PAGE
 
 
 def test_onglet_defense():

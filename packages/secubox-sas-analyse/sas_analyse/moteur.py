@@ -1,0 +1,295 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""Un passage de sbx-sas-analyse (minuteur) : analyse locale de chaque échantillon nouveau, puis réputation par
+empreinte dans les quotas, puis demandes de partage d'administrateur (réglage relu). Résultats :
+<ANALYSE>/<sha256>.json et <ANALYSE>/etat.json, écrits atomiquement."""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import sys
+import time
+import tomllib
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from . import VERSION, local, reputation, zipae
+
+log = logging.getLogger("sbx-sas-analyse")
+
+ECHANTILLONS = Path(os.environ.get("SBX_SAS_ECHANTILLONS", "/data/secubox/sas/echantillons"))
+ANALYSE = Path(os.environ.get("SBX_SAS_ANALYSE", "/data/secubox/sas/analyse"))
+ETAT = Path(os.environ.get("SBX_SAS_ETAT", "/var/lib/secubox-sas-analyse"))
+CONF = Path(os.environ.get("SBX_SAS_ANALYSE_CONF", "/etc/secubox/sas-analyse.toml"))
+AUDIT = Path(os.environ.get("SBX_AUDIT", "/var/log/secubox/audit.log"))
+SHA = re.compile(r"[0-9a-f]{64}")
+DEFAUT = {"reputation": True, "partage_echantillons": False, "cache_h": 24, "vt_par_minute": 4, "vt_par_jour": 500,
+          "vt_par_passage": 20, "abuse_par_passage": 60, "urls_par_echantillon": 5}
+DORMIR = time.sleep  # remplacé par les tests
+
+
+def maintenant() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def rfc(t: datetime) -> str:
+    return t.isoformat(timespec="seconds")
+
+
+def lire_conf() -> dict:
+    c = dict(DEFAUT)
+    try:
+        with open(CONF, "rb") as f:
+            lu = tomllib.load(f)
+    except FileNotFoundError:
+        return c
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        log.warning("configuration illisible (%s) : défauts, partage coupé", e)
+        return c
+    for k, v in lu.items():
+        if k in DEFAUT and type(v) is type(DEFAUT[k]):
+            c[k] = v
+    return c
+
+
+def cle(nom: str) -> str | None:
+    """Clé passée par systemd (LoadCredential, repli SetCredential vide). Jamais journalisée."""
+    d = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not d:
+        return None
+    try:
+        v = Path(d, nom).read_text(encoding="utf-8").strip()
+    except (FileNotFoundError, UnicodeDecodeError):
+        return None
+    return v if v and len(v) <= 256 and v.isprintable() else None
+
+
+def auditer(evenement: str, **champs) -> None:
+    e = {"ts": rfc(maintenant()), "module": "sas-analyse", "evenement": evenement}
+    e.update({k: v for k, v in champs.items() if v is not None})
+    try:
+        fd = os.open(AUDIT, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError as err:
+        log.warning("audit impossible (%s) : %s", err, evenement)
+        raise
+    try:
+        os.write(fd, (json.dumps(e, ensure_ascii=True) + "\n").encode())
+    finally:
+        os.close(fd)
+
+
+def lire_json(p: Path, defaut, maxi: int = 4 * 1024 * 1024):
+    try:
+        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except FileNotFoundError:
+        return defaut
+    except OSError as e:
+        log.warning("lecture de %s refusée : %s", p, e)
+        return defaut
+    with os.fdopen(fd, "rb") as f:
+        b = f.read(maxi + 1)
+    if len(b) > maxi:
+        return defaut
+    try:
+        return json.loads(b)
+    except ValueError:
+        return defaut
+
+
+def ecrire_json(p: Path, obj) -> None:
+    tmp = p.with_name(f".{p.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=1, sort_keys=True)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, p)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def lire_echantillon(sha: str) -> bytes:
+    fd = os.open(ECHANTILLONS / f"{sha}.zip", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as f:
+        donnees = f.read(zipae.ZIP_MAX + 1)
+    _nom, clair = zipae.lire(donnees)
+    import hashlib  # noqa: PLC0415
+    if hashlib.sha256(clair).hexdigest() != sha:
+        raise zipae.ZipInvalide("empreinte du contenu différente du nom")
+    return clair
+
+
+class Quota:
+    """VT public : 4/min et 500/jour (CGU actuelles). Compteur du jour persistant ; espacement en minute."""
+
+    def __init__(self, etat: dict, conf: dict):
+        self.e = etat.setdefault("vt", {})
+        jour = maintenant().date().isoformat()
+        if self.e.get("jour") != jour:
+            self.e.update({"jour": jour, "n": 0})
+        self.conf, self.passage, self.dernier = conf, 0, 0.0
+
+    def prendre(self) -> bool:
+        if self.e["n"] >= self.conf["vt_par_jour"] or self.passage >= self.conf["vt_par_passage"]:
+            return False
+        ecart = 60.0 / max(1, self.conf["vt_par_minute"])
+        if self.dernier:
+            attente = self.dernier + ecart - time.monotonic()
+            if attente > 0:
+                DORMIR(attente)
+        self.dernier = time.monotonic()
+        self.e["n"] += 1
+        self.passage += 1
+        return True
+
+
+def perime(bloc: dict | None, cache_h: int) -> bool:
+    if not isinstance(bloc, dict) or not bloc.get("t"):
+        return True
+    try:
+        t = datetime.fromisoformat(bloc["t"])
+    except ValueError:
+        return True
+    # Une erreur ou un quota se retente après une heure ; un résultat se garde cache_h heures.
+    duree = timedelta(hours=1) if bloc.get("etat") in ("erreur", "quota") else timedelta(hours=cache_h)
+    return maintenant() - t >= duree
+
+
+def _poser(rep: dict, k: str, v: dict) -> bool:
+    if rep.get(k) == v:
+        return False
+    rep[k] = v
+    return True
+
+
+def passage() -> int:
+    conf = lire_conf()
+    ANALYSE.mkdir(mode=0o750, exist_ok=True)
+    etat = lire_json(ETAT / "quota.json", {})
+    quota = Quota(etat, conf)
+    cvt, cab = cle("vt"), cle("abusech")
+    index = (lire_json(ECHANTILLONS / "index.json", {}, 16 * 1024 * 1024) or {}).get("echantillons") or {}
+    vloc = {"code": VERSION, "clamav": local.version_clamav(), "yara": local.version_yara()}
+    shas = sorted(p.name[:-4] for p in ECHANTILLONS.glob("*.zip") if SHA.fullmatch(p.name[:-4]))
+    n_abuse, bilan = 0, {"analyses": 0, "erreurs": 0}
+    for sha in shas:
+        chemin = ANALYSE / f"{sha}.json"
+        r = lire_json(chemin, {}) or {}
+        change = False
+        if r.get("versions_locales") != vloc or "local" not in r:
+            try:
+                clair = lire_echantillon(sha)
+            except (OSError, zipae.ZipInvalide) as e:
+                log.warning("échantillon %s illisible : %s", sha[:12], e)
+                r["local"] = {"etat": "illisible", "raison": str(e)[:120]}
+                bilan["erreurs"] += 1
+            else:
+                r["local"] = local.analyser(clair)
+                del clair
+                bilan["analyses"] += 1
+            r.update({"sha256": sha, "versions_locales": vloc, "t_local": rfc(maintenant())})
+            change = True
+        rep = r.setdefault("reputation", {})
+        if not conf["reputation"]:
+            pass  # rien ne sort : les derniers résultats restent affichés tels quels
+        else:
+            if cvt is None:
+                change |= _poser(rep, "virustotal", {"etat": "non_configure"})
+            elif perime(rep.get("virustotal"), conf["cache_h"]) and quota.prendre():
+                rep["virustotal"] = reputation.virustotal(sha, cvt) | {"t": rfc(maintenant())}
+                change = True
+            if cab is None:
+                change |= _poser(rep, "malwarebazaar", {"etat": "non_configure"})
+                change |= _poser(rep, "urlhaus", {"etat": "non_configure"})
+            else:
+                if perime(rep.get("malwarebazaar"), conf["cache_h"]) and n_abuse < conf["abuse_par_passage"]:
+                    rep["malwarebazaar"] = reputation.malwarebazaar(sha, cab) | {"t": rfc(maintenant())}
+                    n_abuse += 1
+                    change = True
+                fiche = index.get(sha) if isinstance(index.get(sha), dict) else {}
+                urls = [u for u in (fiche.get("urls") or []) if isinstance(u, str) and
+                        u.startswith(("http://", "https://")) and len(u) < 2048][:conf["urls_par_echantillon"]]
+                uh = rep.get("urlhaus") if isinstance(rep.get("urlhaus"), dict) else {}
+                if urls and (perime(uh, conf["cache_h"]) or uh.get("etat") == "non_configure") \
+                        and n_abuse + len(urls) <= conf["abuse_par_passage"]:
+                    res = []
+                    for u in urls:
+                        res.append(reputation.urlhaus(u, cab))
+                        n_abuse += 1
+                        DORMIR(1)
+                    pires = [x["etat"] for x in res]
+                    rep["urlhaus"] = {"etat": "connu" if "connu" in pires else "erreur" if "erreur" in pires
+                                      else "inconnu", "urls": res, "t": rfc(maintenant())}
+                    change = True
+        if change:
+            ecrire_json(chemin, r)
+    traiter_demandes(conf, cab)
+    ecrire_json(ETAT / "quota.json", etat)
+    ecrire_json(ANALYSE / "etat.json", {
+        "t": rfc(maintenant()), "version": VERSION, "reputation": conf["reputation"],
+        "partage_echantillons": conf["partage_echantillons"],
+        "services": {"virustotal": "configure" if cvt else "non_configure",
+                     "malwarebazaar": "configure" if cab else "non_configure",
+                     "urlhaus": "configure" if cab else "non_configure",
+                     "clamav": "non_installe" if vloc["clamav"] is None else "base_absente"
+                     if vloc["clamav"] == "sans-base" else "pret",
+                     "yara": "sans_regles" if vloc["yara"] is None else "pret"},
+        "vt_jour": etat.get("vt", {}).get("n"), "vt_par_jour": conf["vt_par_jour"],
+        "echantillons": len(shas)} | bilan)
+    return 0
+
+
+def traiter_demandes(conf: dict, cab: str | None) -> None:
+    """Demandes de partage déposées par l'API (administrateur, double confirmation). Réglage RELU ici : couper
+    partage_echantillons annule toute demande en attente."""
+    dossier = ETAT / "demandes"
+    if not dossier.is_dir():
+        return
+    for p in sorted(dossier.glob("*.json")):
+        sha = p.stem
+        d = lire_json(p, {}, 4096) or {}
+        if not SHA.fullmatch(sha) or d.get("sha256") != sha:
+            p.unlink(missing_ok=True)
+            continue
+        if not conf["partage_echantillons"] or cab is None:
+            try:
+                auditer("sas_partage_refuse", sha256=sha, utilisateur=d.get("utilisateur"),
+                        raison="reglage coupe" if not conf["partage_echantillons"] else "cle abuse.ch absente")
+            except OSError:
+                continue  # demande gardée : retraitée quand l'audit sera possible
+            p.unlink(missing_ok=True)
+            continue
+        p.unlink(missing_ok=True)
+        try:
+            clair = lire_echantillon(sha)
+        except (OSError, zipae.ZipInvalide) as e:
+            try:
+                auditer("sas_partage_refuse", sha256=sha, utilisateur=d.get("utilisateur"), raison=str(e)[:80])
+            except OSError:
+                pass  # déjà journalisé par auditer ; la demande est retirée (échantillon illisible)
+            continue
+        try:
+            auditer("sas_partage_envoi", sha256=sha, utilisateur=d.get("utilisateur"), destination="malwarebazaar")
+        except OSError:
+            continue  # pas d'envoi non audité
+        res = reputation.partager_malwarebazaar(sha, clair, cab)
+        try:
+            auditer("sas_partage_resultat", sha256=sha, etat=res["etat"], statut=res.get("statut"))
+        except OSError:
+            log.warning("résultat du partage de %s non audité", sha[:12])
+        chemin = ANALYSE / f"{sha}.json"
+        r = lire_json(chemin, {}) or {}
+        r["partage"] = res | {"t": rfc(maintenant()), "destination": "malwarebazaar"}
+        ecrire_json(chemin, r)
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s", stream=sys.stderr)
+    os.umask(0o027)
+    return passage()

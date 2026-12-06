@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# API de l'analyse (#4460) : lit les résultats, dépose les demandes de partage d'administrateur. Ne lit aucune clé.
+[Unit]
+Description=SecuBox sas telnet — API de l'analyse des échantillons
+After=network.target secubox-core.service
+
+[Service]
+Type=simple
+User=secubox-sas-analyse
+Group=secubox
+SupplementaryGroups=secubox-sas-telnet secubox-sas-analyse
+AppArmorProfile=secubox-sas-analyse-api
+WorkingDirectory=/usr/lib/secubox/sas-analyse
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=+/bin/rm -f /run/secubox/sas-analyse.sock
+ExecStart=/usr/bin/python3 -m uvicorn api.main:app --uds /run/secubox/sas-analyse.sock --workers 1 --log-level warning
+# uvicorn force la socket en 0o666 après le bind : le chmod 660 est INDISPENSABLE (#2026).
+ExecStartPost=/bin/sh -c 'for i in $(seq 1 1200); do [ -S /run/secubox/sas-analyse.sock ] && break; sleep 0.1; done; chmod 660 /run/secubox/sas-analyse.sock'
+TimeoutStartSec=180
+Restart=on-failure
+RestartSec=5
+MemoryMax=128M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/run/secubox /var/lib/secubox-sas-analyse/demandes /var/log/secubox/audit.log
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil ENFORCE de l'API de l'analyse (#4460) : lit résultats et réglage, dépose les demandes de partage, écrit
+# audit.log ; socket Unix seulement. Aucune clé lisible, aucun échantillon lu (seule sa présence est testée).
+#include <tunables/global>
+
+profile secubox-sas-analyse-api {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+
+  /usr/bin/python3* rix,
+  /usr/lib/secubox/sas-analyse/ r,
+  /usr/lib/secubox/sas-analyse/** r,
+  deny /usr/lib/secubox/sas-analyse/** w,
+  /usr/lib/python3/dist-packages/** mr,
+  /usr/lib/python3.*/** r,
+  /usr/local/lib/python3*/** r,
+  /usr/lib/@{multiarch}/** mr,
+  # Configuration et authentification : fichiers nommés, jamais /etc/secubox/** (secrets interdits).
+  /etc/secubox/ r,
+  /etc/secubox/secubox.conf r,
+  /etc/secubox/users.json r,
+  /etc/secubox/auth.toml r,
+  /etc/secubox/sas-analyse.toml r,
+  deny /etc/secubox/secrets/** rwklx,
+  # Registre des sessions : sans lui, toute garde refuse (#942).
+  /var/lib/secubox/auth/ r,
+  /var/lib/secubox/auth/sessions.json r,
+  /var/lib/dpkg/info/ r,
+  /var/log/secubox/delegation.log w,
+  /run/secubox/ r,
+  /run/secubox/sas-analyse.sock rwk,
+  /proc/sys/net/core/somaxconn r,
+  /data/secubox/sas/echantillons/ r,
+  /data/secubox/sas/analyse/ r,
+  /data/secubox/sas/analyse/* r,
+  /var/lib/secubox-sas-analyse/demandes/ r,
+  /var/lib/secubox-sas-analyse/demandes/* rw,
+  /var/log/secubox/audit.log w,
+  deny /data/** x,
+  @{PROC}/@{pid}/** r,
+  /sys/devices/system/cpu/** r,
+  /bin/sh ix,
+  /usr/bin/dash ix,
+  /usr/bin/seq ix,
+  /usr/bin/sleep ix,
+  /usr/bin/chmod ix,
+  network unix stream,
+  network unix dgram,
+}

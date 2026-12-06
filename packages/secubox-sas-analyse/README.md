@@ -1,0 +1,73 @@
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+-->
+
+# secubox-sas-analyse — analyse des échantillons du sas telnet (#4460)
+
+Composant de l'épopée #4393. Analyse les charges rangées par `sbx-sas-collecte` (zips AES-256 « infected »
+dans `/data/secubox/sas/echantillons/`). **Aucun échantillon n'est jamais exécuté.**
+
+## Passage `sbx-sas-analyse` (minuteur, toutes les 15 min)
+
+1. **Local, rien ne sort.** Le zip est déchiffré **en mémoire** (empreinte du contenu revérifiée), puis :
+   - en-tête ELF lu en Python (architecture, bits, boutisme, statique, strippé, UPX) ;
+   - `file -` par l'entrée standard ;
+   - ClamAV `clamscan -` par l'entrée standard **si `clamav` est installé** (paquet suggéré : ses bases prennent
+     ~1 Go de mémoire par passage, à réserver aux box qui en ont la place ; sinon « non installé ») ;
+   - YARA par `python3-yara` sur les données, règles `/etc/secubox/sas-telnet/yara/*.yar` (jeu maison
+     `sbx-mirai.yar`, `sbx-gafgyt.yar` : chaînes en clair ; indice, pas attribution).
+   Rien n'est écrit sur disque : clamscan recopie seulement stdin dans le tmpfs privé de l'unité (mémoire, noexec,
+   effacé à la fin du passage).
+2. **Réputation par empreinte seulement.** Le sha256 part, jamais le fichier :
+   - VirusTotal API v3 `GET /api/v3/files/{sha256}` (détections x/y, libellé suggéré, lien) ;
+   - MalwareBazaar `get_info` (signature, tags, première soumission) ;
+   - URLhaus : recherche de l'URL du chargeur (venue de `index.json`).
+   Cache 24 h (1 h après une erreur), quotas VirusTotal publics respectés : 4 requêtes/minute, 500/jour, 20 par
+   passage. `reputation = false` coupe toute sortie.
+3. **Partage (envoi du fichier) : jamais automatique.** `partage_echantillons = false` par défaut. Activé par
+   l'administrateur seulement, un bouton de la vue Captures dépose une demande (double confirmation, audit) ;
+   le passage suivant relit le réglage et envoie à MalwareBazaar. **L'échantillon devient public.**
+
+Résultats : `/data/secubox/sas/analyse/<sha256>.json`, état `/data/secubox/sas/analyse/etat.json`.
+Une information absente reste absente (« inconnu »), jamais devinée.
+
+## Clés (à fournir par le propriétaire)
+
+| Fichier | Service |
+|---|---|
+| `/etc/secubox/secrets/sas-virustotal.key` | VirusTotal (clé API d'un compte VirusTotal) |
+| `/etc/secubox/secrets/abuse-ch.key` | Auth-Key abuse.ch (MalwareBazaar et URLhaus, compte sur auth.abuse.ch) |
+
+Fichiers `0600 root:root`. Remises par systemd au seul passage (`LoadCredential`, repli vide) ; l'API et la vue ne
+les lisent jamais. Sans clé : service « non configuré ». Prise en compte au passage suivant.
+
+## Conditions d'utilisation (relevées le 2026-12-06)
+
+- **VirusTotal, API publique** (docs.virustotal.com, « Public vs Premium API ») : limitée à 500 requêtes/jour et
+  4 requêtes/minute ; « The Public API must not be used in commercial products or services » et « must not be used
+  in business workflows that do not contribute new files ». Un usage commercial (box vendue, service à un client)
+  demande une licence Premium. Les recherches par empreinte seule ne contribuent aucun fichier.
+- **abuse.ch** : l'API exige une Auth-Key gratuite ; vérifier les conditions en vigueur sur abuse.ch avant usage
+  commercial.
+
+## API (socket `/run/secubox/sas-analyse.sock`, `/api/v1/sas-analyse/`)
+
+| Route | Garde | Rôle |
+|---|---|---|
+| `GET /etat` | `require_lecture` | services configurés, quotas, réglage de partage |
+| `GET /resultats` | `require_jwt` | résultats par empreinte |
+| `POST /partage` | `require_jwt` | demande d'envoi : `{sha256, confirmation}` (12 premiers caractères), en-tête `X-SBX-Geste: 1`, 403 si `partage_echantillons = false` |
+
+## Configuration `/etc/secubox/sas-analyse.toml`
+
+`reputation`, `partage_echantillons`, `cache_h`, `vt_par_minute`, `vt_par_jour`, `vt_par_passage`,
+`abuse_par_passage`, `urls_par_echantillon`.
+
+## Confinement
+
+Utilisateur `secubox-sas-analyse` (groupe `secubox-sas-telnet` en lecture), AppArmor enforce
+(`secubox-sas-analyse`, `secubox-sas-analyse-api`), `NoExecPaths=/data`, `ProtectSystem=strict`, secrets d'origine
+refusés par le profil, `Nice=19`, `CPUQuota=50%`.

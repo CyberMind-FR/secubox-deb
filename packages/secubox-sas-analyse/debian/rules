@@ -1,0 +1,32 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# SecuBox-Deb :: analyse des échantillons du sas telnet (#4460).
+R = debian/secubox-sas-analyse
+
+%:
+	dh $@
+
+override_dh_auto_build:
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -D -m 0755 sbin/sbx-sas-analyse $(R)/usr/sbin/sbx-sas-analyse
+	install -d $(R)/usr/lib/secubox/sas-analyse/sas_analyse $(R)/usr/lib/secubox/sas-analyse/api
+	install -m 0644 sas_analyse/*.py $(R)/usr/lib/secubox/sas-analyse/sas_analyse/
+	install -m 0644 api/*.py $(R)/usr/lib/secubox/sas-analyse/api/
+	install -D -m 0640 conf/sas-analyse.toml $(R)/etc/secubox/sas-analyse.toml
+	install -d -m 0755 $(R)/etc/secubox/sas-telnet/yara
+	install -m 0644 yara/*.yar $(R)/etc/secubox/sas-telnet/yara/
+	install -D -m 0644 apparmor/secubox-sas-analyse $(R)/etc/apparmor.d/secubox-sas-analyse
+	install -D -m 0644 apparmor/secubox-sas-analyse-api $(R)/etc/apparmor.d/secubox-sas-analyse-api
+	install -D -m 0644 systemd/secubox-sas-analyse.service $(R)/lib/systemd/system/secubox-sas-analyse.service
+	install -D -m 0644 systemd/secubox-sas-analyse.timer $(R)/lib/systemd/system/secubox-sas-analyse.timer
+	install -D -m 0644 systemd/secubox-sas-analyse-api.service $(R)/lib/systemd/system/secubox-sas-analyse-api.service
+	install -D -m 0644 nginx/sas-analyse.conf $(R)/etc/nginx/secubox-routes.d/sas-analyse.conf
+
+override_dh_fixperms:
+	dh_fixperms -X etc/secubox/sas-analyse.toml
+
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start
