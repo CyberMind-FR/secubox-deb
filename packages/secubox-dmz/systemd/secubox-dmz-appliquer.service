@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-CMSD-1.0
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 # secubox-dmz (#4484) : applique /etc/secubox/dmz-redirections.toml. Oneshot ROOT (nftables, HAProxy, routes sbxwaf,
-# postfix) : exception § 10 de RULES-CODE, confinée par ProtectSystem + ReadWritePaths.
+# postfix) : exception § 10 de RULES-CODE.
+# Sans ProtectSystem : haproxyctl generate écrit aussi /etc/sysctl.d, /etc/nginx… (constaté sur gk1, #4484).
 [Unit]
 Description=SecuBox DMZ — application des redirections reprises du routeur
 After=network-online.target nftables.service haproxy.service secubox-waf-ng.service
@@ -14,9 +15,6 @@ UMask=0027
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=yes
-ProtectSystem=strict
-ReadWritePaths=/etc/nftables.d /etc/haproxy /etc/secubox /var/lib/secubox-dmz /var/log/secubox /data/haproxy /run /etc/postfix -/var/lib/secubox-pilotage-pages
-ProtectKernelModules=yes
 LockPersonality=yes
 RestrictSUIDSGID=yes
 TimeoutStartSec=10min

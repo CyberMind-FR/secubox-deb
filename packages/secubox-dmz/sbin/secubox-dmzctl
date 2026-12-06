@@ -219,6 +219,21 @@ def charger_reglage(chemin: Path = CONF) -> dict:
         "duree_ban": duree_s(str(g.get("duree_ban", "1h"))),
         "postfix_local": _bool(g, "postfix_local", True, "general"),
     }
+    # JAMAIS BANNIS NI LIMITÉS (règle du propriétaire) : routeurs du site, LAN, maillage, IP publique du site.
+    # « ip_publique » = l'IP publique constatée (ou general.ip_publique). Prioritaire sur toute protection.
+    jb = g.get("jamais_bannis", [])
+    if not isinstance(jb, list):
+        raise Erreur("general.jamais_bannis : liste attendue")
+    exclus = []
+    for v in jb:
+        if v == "ip_publique":
+            exclus.append(v)
+            continue
+        try:
+            exclus.append(str(ipaddress.IPv4Network(str(v), strict=False)))
+        except ValueError as e:
+            raise Erreur(f"general.jamais_bannis : adresse ou préfixe IPv4 invalide « {v} »") from e
+    reglage["jamais_bannis"] = exclus
 
     c = brut.get("certificats", {})
     if not isinstance(c, dict):
@@ -333,6 +348,13 @@ def rendu_nft(reglage: dict, au_demarrage: bool) -> str:
         "\tset debit_courrier4 { type ipv4_addr; flags dynamic,timeout; timeout 2m; }",
         "\tset debit_web4 { type ipv4_addr; flags dynamic,timeout; timeout 2m; }",
     ]
+    exclus = exclusions_resolues(reglage)
+    L.append("\tset exclus4 { type ipv4_addr; flags interval; auto-merge;"
+             + (f" elements = {{ {', '.join(exclus)} }};" if exclus else "") + " }")
+    # Marque « maillage » (0x00100000, MarqueMaillage de sbxwaf) : meshban et les blocs du WAF ne frappent jamais
+    # un paquet qui la porte. Posée au plus tôt (raw) pour toute source jamais bannie.
+    L += ["\tchain marque {", "\t\ttype filter hook prerouting priority raw - 10; policy accept;",
+          '\t\tip saddr @exclus4 meta mark set meta mark | 0x00100000 comment "dmz:jamais-bannis"', "\t}"]
     if dnat:
         # Priorité -150 : avant les leurres de messagerie d'authwatch (-120) et toute règle dstnat (-100) ; le premier
         # verdict NAT d'une connexion l'emporte. fib daddr type local : ce qui ne fait que transiter n'est pas pris.
@@ -350,7 +372,8 @@ def rendu_nft(reglage: dict, au_demarrage: bool) -> str:
             L.append(f'\t\toifname "{wan}" ct status dnat ip daddr {r["destination"]} tcp dport {{ {ports} }} '
                      f'counter masquerade comment "dmz:{r["id"]}"')
         L.append("\t}")
-        L += ["\tchain forward {", "\t\ttype filter hook forward priority filter - 20; policy accept;"]
+        L += ["\tchain forward {", "\t\ttype filter hook forward priority filter - 20; policy accept;",
+              "\t\tip saddr @exclus4 return"]
         for r in dnat:
             ports = ", ".join(str(p) for p in r["ports"])
             m = f'iifname "{wan}" ct status dnat ip daddr {r["destination"]} tcp dport {{ {ports} }} ct state new'
@@ -360,7 +383,8 @@ def rendu_nft(reglage: dict, au_demarrage: bool) -> str:
             L.append(f'\t\t{m} ip saddr != {{ {prives} }} add @debit_courrier4 {{ ip saddr limit rate over '
                      f'{reglage["debit_courrier_minute"]}/minute burst 10 packets }} {sanction} comment "dmz:{r["id"]}:debit"')
         L.append("\t}")
-    L += ["\tchain input {", "\t\ttype filter hook input priority filter - 20; policy accept;"]
+    L += ["\tchain input {", "\t\ttype filter hook input priority filter - 20; policy accept;",
+          "\t\tip saddr @exclus4 return"]
     if reglage["passerelle"]:
         # Si le routeur masquait les connexions de sa DMZ, tout Internet viendrait de SON adresse, privée : jamais
         # rien d'autre que les ports repris depuis elle (SSH, administration, maillage restent fermés).
@@ -385,6 +409,85 @@ def rendu_nft(reglage: dict, au_demarrage: bool) -> str:
     if au_demarrage:
         L.append(f'insert rule inet filter input jump {CHAINE_ENTREE} comment "secubox-dmz"')
     return "\n".join(L) + "\n"
+
+
+def exclusions_resolues(reglage: dict, etat: dict | None = None) -> list[str]:
+    out = []
+    for v in reglage.get("jamais_bannis", []):
+        if v == "ip_publique":
+            ip = reglage["ip_publique"] or ((etat or {}).get("ip_publique") or {}).get("ip", "")
+            if not ip and ETAT.exists():
+                ip = (lire_json(ETAT, {}).get("ip_publique") or {}).get("ip", "")
+            if ip:
+                out.append(str(ipaddress.IPv4Network(ip + "/32")))
+        else:
+            out.append(v)
+    return sorted(set(out), key=lambda n: ipaddress.IPv4Network(n))
+
+
+# Ensembles de BAN ou de LIMITATION du parc : toute entrée qui recouvre une adresse jamais bannie y est retirée à
+# chaque passe (appliquer, minuteur de 5 min) : secubox_blacklist (liste noire et sa synchro), meshban, blocs du WAF
+# (sbxwaf, authwatch par wafctl), limitation du WAF, antiflood, et ici. Les ensembles de confiance sont laissés.
+ENSEMBLES_BAN = re.compile(r"(ban|bloc|black|quarantine|offender|limite|debit|conn|syn|udp|icmp)", re.I)
+ENSEMBLES_JAMAIS = re.compile(r"(white|confiance|exclus|allowed|seen|pairs|rtmp)", re.I)
+
+
+def chevauche(element: str, exclus: list[str]) -> bool:
+    try:
+        if "-" in element:
+            a, b = (ipaddress.IPv4Address(x.strip()) for x in element.split("-", 1))
+            return any(not (b < n.network_address or a > n.broadcast_address)
+                       for n in (ipaddress.IPv4Network(x) for x in exclus))
+        net = ipaddress.IPv4Network(element, strict=False)
+    except ValueError:
+        return False
+    return any(net.overlaps(ipaddress.IPv4Network(x)) for x in exclus)
+
+
+def elements_texte(elems) -> list[str]:
+    """Éléments d'un ensemble (nft -j) → « a.b.c.d », « a.b.c.d/n » ou « a-b »."""
+    out = []
+    for e in elems or []:
+        v = e["elem"].get("val") if isinstance(e, dict) and "elem" in e else e
+        if isinstance(v, str):
+            out.append(v)
+        elif isinstance(v, dict) and "prefix" in v:
+            out.append(f"{v['prefix']['addr']}/{v['prefix']['len']}")
+        elif isinstance(v, dict) and "range" in v:
+            out.append(f"{v['range'][0]}-{v['range'][1]}")
+    return out
+
+
+def purger_exclus(exclus: list[str]) -> list[dict]:
+    """Retire de tout ensemble de ban ou de limitation chaque entrée qui recouvre une adresse jamais bannie."""
+    if not exclus:
+        return []
+    try:
+        objets = json.loads(lancer(["nft", "-j", "list", "sets"], timeout=60, check=False).stdout or "{}").get("nftables", [])
+    except ValueError:
+        return []
+    retraits = []
+    for o in objets:
+        st = o.get("set")
+        if not st or st.get("type") != "ipv4_addr" or st.get("table") == TABLE and st.get("name") == "exclus4":
+            continue
+        if ENSEMBLES_JAMAIS.search(st["name"]) or not ENSEMBLES_BAN.search(st["name"]):
+            continue
+        detail = lancer(["nft", "-j", "list", "set", st["family"], st["table"], st["name"]], timeout=60, check=False).stdout
+        try:
+            elems = next((x["set"].get("elem") for x in json.loads(detail or "{}").get("nftables", [])
+                          if "set" in x and x["set"].get("table") == st["table"] and x["set"].get("name") == st["name"]), [])
+        except ValueError:
+            continue
+        for el in elements_texte(elems):
+            if chevauche(el, exclus):
+                r = lancer(["nft", "delete", "element", st["family"], st["table"], st["name"], f"{{ {el} }}"],
+                           timeout=30, check=False)
+                retraits.append({"table": st["table"], "ensemble": st["name"], "element": el, "rc": r.returncode})
+    for r in retraits:
+        audit("dmz_jamais_banni_retire", **r)
+        log(f"jamais banni : {r['element']} retiré de {r['table']}/{r['ensemble']}")
+    return retraits
 
 
 def nft_appliquer(reglage: dict) -> None:
@@ -569,6 +672,9 @@ def cmd_appliquer() -> int:
     if not reglage["actif"]:
         log("general.actif = false : retrait de ce qui serait posé")
         return cmd_retirer(reglage, etat)
+    if "ip_publique" in reglage["jamais_bannis"]:
+        ip_publique(reglage, etat)   # l'IP publique du site entre dans les jamais bannis dès la première passe
+        etat_ecrire(etat)
     web = entree_web(reglage)
     # Les noms pré-déclarés deviennent candidats (vhost + certificat dès que leur DNS pointe ici).
     if web:
@@ -591,6 +697,7 @@ def cmd_appliquer() -> int:
         ecrire_atomique(CFGD, cfgd)
         change = True
     nft_appliquer(reglage)
+    purger_exclus(exclusions_resolues(reglage, etat))
     if reglage["postfix_local"]:
         postfix_local(etat)
     etat["applique"] = horodatage()
@@ -742,6 +849,7 @@ def cmd_domaines() -> int:
             etat["domaines"][nom] = {"etat": "candidat", "source": "a-la-demande", "depuis": horodatage()}
             audit("dmz_nom_candidat", nom=nom)
     ip_pub = ip_publique(reglage, etat)
+    purger_exclus(exclusions_resolues(reglage, etat))
     nouveaux = []
     for nom, d in sorted(etat["domaines"].items()):
         if d.get("etat") == "servi":
@@ -798,6 +906,7 @@ def cmd_etat() -> int:
         "actif": bool(reglage and reglage["actif"]), "mode": reglage["mode"] if reglage else None,
         "redirections": reglage["redirections"] if reglage else [],
         "domaines": etat["domaines"], "ip_publique": etat.get("ip_publique"),
+        "jamais_bannis": exclusions_resolues(reglage, etat) if reglage else [],
         "emissions_7j": len([x for x in etat["emissions"] if time.time() - x < 7 * 86400]),
         "applique": etat.get("applique"), "compteurs": compteurs_nft(),
     }, indent=2, ensure_ascii=False, sort_keys=True))

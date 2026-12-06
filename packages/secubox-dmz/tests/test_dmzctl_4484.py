@@ -187,3 +187,52 @@ def test_suffixes_limitent_l_a_la_demande(tmp_path):
     assert m.autorise_a_la_demande("lgm.kerma.eu", r)
     assert not m.autorise_a_la_demande("evil.example.com", r)
     assert not m.nom_valide("admin.gk1.secubox.local")
+
+
+def test_jamais_bannis_rendus_et_prioritaires(tmp_path):
+    racine = _racine(tmp_path)
+    p = racine / "etc/secubox/dmz-redirections.toml"
+    p.write_text(p.read_text().replace('ip_publique = ""', 'ip_publique = "82.65.224.119"'))
+    m = _module(racine)
+    r = m.charger_reglage()
+    assert m.exclusions_resolues(r) == ["10.6.2.0/24", "10.10.0.0/24", "82.65.224.119/32", "192.168.1.254/32"] or \
+        set(m.exclusions_resolues(r)) == {"10.6.2.0/24", "10.10.0.0/24", "82.65.224.119/32", "192.168.1.254/32", "10.6.2.1/32"}
+    nft = m.rendu_nft(r, au_demarrage=False)
+    assert "set exclus4 { type ipv4_addr; flags interval; auto-merge; elements = {" in nft
+    assert "82.65.224.119/32" in nft and "192.168.1.254/32" in nft
+    assert 'ip saddr @exclus4 meta mark set meta mark | 0x00100000' in nft   # meshban et blocs du WAF l'ignorent
+    # Le retour des exclus précède toute règle de débit ou de ban, dans chaque chaîne filtrante.
+    for chaine in ("chain forward {", "chain input {"):
+        bloc = nft.split(chaine, 1)[1].split("\t}", 1)[0]
+        lignes = [x.strip() for x in bloc.splitlines() if x.strip() and not x.strip().startswith("type ")]
+        assert lignes[0] == "ip saddr @exclus4 return", chaine
+
+
+def test_purge_des_ensembles_de_ban(tmp_path):
+    racine = _racine(tmp_path)
+    p = racine / "etc/secubox/dmz-redirections.toml"
+    p.write_text(p.read_text().replace('ip_publique = ""', 'ip_publique = "82.65.224.119"'))
+    ensembles = {"nftables": [
+        {"set": {"family": "inet", "table": "secubox_blacklist", "name": "blacklist_v4", "type": "ipv4_addr",
+                 "elem": [{"prefix": {"addr": "82.64.0.0", "len": 14}}, {"prefix": {"addr": "1.10.16.0", "len": 20}}]}},
+        {"set": {"family": "inet", "table": "secubox_meshban", "name": "banned", "type": "ipv4_addr",
+                 "elem": ["192.168.1.254", "203.0.113.5"]}},
+        {"set": {"family": "inet", "table": "secubox_waf_blocs", "name": "blocs4", "type": "ipv4_addr",
+                 "elem": [{"elem": {"val": "10.6.2.1", "timeout": 3600}}]}},
+        {"set": {"family": "inet", "table": "secubox_waf_ratelimit", "name": "whitelist_v4", "type": "ipv4_addr",
+                 "elem": ["10.6.2.1"]}},
+    ]}
+    env_nft = json.dumps(ensembles)
+    m = _module(racine)
+    os.environ["SBX_DMZ_SORTIE_NFT"] = env_nft
+    os.environ["SBX_DMZ_CMD"] = str(racine / "cmd.log")
+    try:
+        retraits = m.purger_exclus(m.exclusions_resolues(m.charger_reglage()))
+    finally:
+        del os.environ["SBX_DMZ_SORTIE_NFT"]
+    vus = {(r["table"], r["element"]) for r in retraits}
+    assert ("secubox_blacklist", "82.64.0.0/14") in vus          # plage de la liste noire qui couvre l'IP publique
+    assert ("secubox_meshban", "192.168.1.254") in vus
+    assert ("secubox_waf_blocs", "10.6.2.1") in vus
+    assert not any(r["element"] in ("1.10.16.0/20", "203.0.113.5") for r in retraits)
+    assert not any(r["ensemble"] == "whitelist_v4" for r in retraits)  # un ensemble de confiance n'est jamais purgé
