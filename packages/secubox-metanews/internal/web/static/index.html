@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="page.titre">MetaNews · observer le monde</title>
 <!-- Traduction (bêta 3, #4375, #4390) : copie embarquée de /shared/i18n.js (/shared/ n'est servi qu'au LAN), vérifiée identique par test ; catalogues
-     embarqués dans le binaire (static/i18n/<langue>.json), servis par le démon en /static/i18n/ : charger("static"). -->
+     embarqués dans le binaire (static/i18n/<langue>.json), servis par le démon en /static/i18n/ : charger("static", langue détectée), sans appel au profil sur ce vhost public (#4411). -->
 <script src="/static/i18n.js"></script>
 <style>
 /* DESIGN SOMBRE D'ABORD, ET C'EST ASSUME : :root nu reste la palette sombre.
@@ -158,7 +158,7 @@ html.sbx-embed .wrap{padding-top:8px}
 const API="/api/v1/metanews";
 // Traduction (#4375) : le français reste la source ; sans i18n.js, la page reste en français.
 const T=(k,fr,v)=>(window.sbxI18n?window.sbxI18n.T(k,fr,v):fr.replace(/\{(\w+)\}/g,(m,x)=>v&&x in v?v[x]:m));
-const PRET=window.sbxI18n?window.sbxI18n.charger("static").catch(()=>null):Promise.resolve(null);
+const PRET=window.sbxI18n?window.sbxI18n.charger("static", window.sbxI18n.detecter()).catch(()=>null):Promise.resolve(null);
 let cat="une";
 // Les clés (une, general…) sont les catégories de l'API : jamais traduites ; seuls les libellés le sont.
 const CATS=()=>[["une",T("cat.une","À la une")],["general",T("cat.general","Général")],["france",T("cat.france","France")],

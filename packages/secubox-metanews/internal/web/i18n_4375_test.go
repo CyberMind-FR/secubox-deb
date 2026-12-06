@@ -22,8 +22,8 @@ func TestI18nCataloguesEmbarquesEtServis(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := string(b)
-		if !strings.Contains(s, `<script src="/static/i18n.js"></script>`) || !strings.Contains(s, `charger("static")`) {
-			t.Fatalf("%s ne charge pas i18n.js / le catalogue static", page)
+		if !strings.Contains(s, `<script src="/static/i18n.js"></script>`) || !strings.Contains(s, `charger("static", window.sbxI18n.detecter())`) {
+			t.Fatalf("%s ne charge pas i18n.js / le catalogue static avec la langue détectée (aucun appel au profil, #4411)", page)
 		}
 	}
 	srv := &Serveur{mux: http.NewServeMux()}
