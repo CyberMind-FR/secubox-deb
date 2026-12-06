@@ -234,3 +234,4 @@ Constat sur gk2 : 1 seul SYN vers le port 23 en 120 s sur eth2, compteur dnat à
   - `POST /redirection` et `POST /collecte` exigent `require_jwt` et l'en-tête `X-SBX-Geste: 1`.
   - L'API dépose la demande dans un dossier collant en 1770. Root l'applique (`secubox-sas-telnetctl geste`, unité par chemin, durcie) et écrit la réponse dans un dossier où lui seul écrit.
   - Toute activation est refusée sans preuve d'isolement, côté API (réponse 409) comme côté ctl, et chaque geste est écrit dans audit.log.
+- **Correction du 06/12 (0.5.3).** Le DNS passe uniquement par Unbound sur 127.0.0.1:53, selon la règle « DNS unique vers la box » ; la règle nft vers les résolveurs publics est retirée. Chaque adresse résolue est essayée, IPv4 d'abord, et un échec de route passe à l'adresse suivante. Un geste sur la collecte relance un passage, pour que `demandee` soit cohérent tout de suite. La vue Échantillons affiche le dernier échec et sa cause.

@@ -166,3 +166,12 @@ def test_ctl_audite_et_exige_la_preuve_4399():
     ctl = (Path(__file__).resolve().parents[1] / "sbin/secubox-sas-telnetctl").read_text()
     assert 'if ! _preuve_ok; then _audit "$cle" refuse' in ctl
     assert '_audit "geste_webui_$gcle"' in ctl
+
+
+def test_dernier_echec_4428(env):
+    main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
+    h = main.ECHANTILLONS / "historique.jsonl"
+    h.write_text('{"t":"a","url":"http://x/1","resultat":"collectee"}\n{"t":"b","url":"http://x/2","resultat":"echec : route"}\n')
+    assert env.get("/echantillons").json()["dernier_echec"]["resultat"] == "echec : route"
+    h.write_text(h.read_text() + '{"t":"c","url":"http://x/3","resultat":"collectee"}\n')
+    assert env.get("/echantillons").json()["dernier_echec"] is None

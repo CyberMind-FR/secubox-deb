@@ -1913,5 +1913,6 @@
   "captures.sw.refuse": "Rifiutato: {m}",
   "captures.sw.injoignable": "API irraggiungibile.",
   "captures.sw.conf.redir.off": "Disattivare il reindirizzamento della porta 23? I bot torneranno all'esca.",
-  "captures.sw.conf.collecte.off": "Disattivare la raccolta dei payload?"
+  "captures.sw.conf.collecte.off": "Disattivare la raccolta dei payload?",
+  "captures.ech.echec": "Ultimo errore ({t}): {r} — {u}"
 }

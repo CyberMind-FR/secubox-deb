@@ -61,10 +61,11 @@ _bascule() { # $1 redirection|collecte, $2 on|off
     case "$2" in
       on)
         if ! _preuve_ok; then _audit "$cle" refuse "true (isolement non prouve)"; echo "refusé : isolement non prouvé" >&2; return 3; fi
-        _changer "$cle" true ;;
+        _changer "$cle" true
+        [[ $1 == collecte ]] && systemctl start --no-block secubox-sas-collecte.service >/dev/null 2>&1 || true ;;
       off)
         _changer "$cle" false
-        if [[ $1 == redirection ]]; then /usr/sbin/secubox-sas-telnet-prep --retrait; else systemctl stop secubox-sas-collecte.service >/dev/null 2>&1 || true; fi ;;
+        if [[ $1 == redirection ]]; then /usr/sbin/secubox-sas-telnet-prep --retrait; else systemctl stop secubox-sas-collecte.service >/dev/null 2>&1 || true; systemctl start --no-block secubox-sas-collecte.service >/dev/null 2>&1 || true; fi ;;
       *) echo "$1 on|off" >&2; return 2 ;;
     esac
 }

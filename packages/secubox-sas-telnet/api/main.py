@@ -181,7 +181,31 @@ def echantillons(limite: int = 200):
     ix = _index_collecte().get("echantillons") or {}
     fiches = [e for e in ix.values() if isinstance(e, dict) and SHA256.fullmatch(str(e.get("sha256") or ""))]
     fiches.sort(key=lambda e: str(e.get("derniere") or ""), reverse=True)
-    return {"mot_de_passe_zip": "infected", "echantillons": fiches[:limite]}
+    return {"mot_de_passe_zip": "infected", "echantillons": fiches[:limite], "dernier_echec": _dernier_echec()}
+
+
+def _dernier_echec() -> dict | None:
+    """Dernière tentative non aboutie de l'historique (« active mais rien ne vient » doit se voir)."""
+    try:
+        fd = os.open(ECHANTILLONS / "historique.jsonl", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode):
+            return None
+        f.seek(max(0, st.st_size - 64 * 1024))
+        lignes = f.read().splitlines()
+    for ligne in reversed(lignes):
+        try:
+            e = json.loads(ligne)
+        except ValueError:
+            continue
+        if isinstance(e, dict) and e.get("resultat") != "collectee":
+            return {"t": str(e.get("t") or "")[:32], "url": str(e.get("url") or "")[:512], "resultat": str(e.get("resultat") or "")[:300]}
+        if isinstance(e, dict):
+            return None
+    return None
 
 
 @app.get("/echantillons/{sha}.zip", dependencies=[Depends(require_jwt)])
