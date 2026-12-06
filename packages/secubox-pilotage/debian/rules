@@ -23,7 +23,10 @@ override_dh_auto_install:
 	install -m 644 www/pilotage/console/i18n/*.json $(P)/usr/share/secubox/www/pilotage/console/i18n/
 	install -D -m 644 menu.d/596-pilotage-console.json $(P)/usr/share/secubox/menu.d/596-pilotage-console.json
 	install -d $(P)/usr/share/secubox/pilotage/vhost-www/pilotage-connexion
-	install -m 644 www-vhost/pilotage-connexion/* $(P)/usr/share/secubox/pilotage/vhost-www/pilotage-connexion/
+	install -m 644 $(wildcard www-vhost/pilotage-connexion/*.*) $(P)/usr/share/secubox/pilotage/vhost-www/pilotage-connexion/
+	# #4415 : catalogues de traduction (i18n.js, copie du hub, est servi avec les pages)
+	install -d $(P)/usr/share/secubox/pilotage/vhost-www/pilotage-connexion/i18n
+	install -m 644 www-vhost/pilotage-connexion/i18n/*.json $(P)/usr/share/secubox/pilotage/vhost-www/pilotage-connexion/i18n/
 	install -D -m 644 init_donnees.py $(P)/usr/lib/secubox/pilotage/init_donnees.py
 	install -D -m 644 sysctl/31-secubox-pilotage-nonlocal-bind.conf $(P)/etc/sysctl.d/31-secubox-pilotage-nonlocal-bind.conf
 	install -D -m 644 nginx/pilotage-canal.conf.tpl $(P)/usr/share/secubox/pilotage/pilotage-canal.conf.tpl

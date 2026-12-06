@@ -1,3 +1,11 @@
+sbxos-audio-mood (0.10.10-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot F9b (ref #4415) : panneau d'administration (/sbxos-audio-mood/) traduit en en-US, en-GB, de-DE,
+    es-ES, it-IT par /shared/i18n.js (même origine, admis par script-src 'self', CSP inchangée) ; dates et nombres dans la
+    langue active. Catalogues installés dans sbxos-audio-mood-admin/i18n/.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 06:51:21 +0100
+
 sbxos-audio-mood (0.10.9-1~trixie1) trixie; urgency=medium
 
   * Vhost livré sans les noms de gk2 (ref #3117) : server_name « mood.* » (mood.gk2.secubox.in reste couvert

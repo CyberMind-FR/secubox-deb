@@ -20,7 +20,7 @@ def test_licence_spdx_et_attribut_hidden_force():
 
 def test_page_sans_skin_ni_police_distante_script_a_part_pour_la_csp():
     srcs = re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^"]+)"', HTML)
-    assert srcs == ["admin.js"], srcs                      # la CSP de la route refuse le script en ligne ; rien d'autre
+    assert srcs == ["/shared/i18n.js", "admin.js"], srcs   # la CSP de la route refuse le script en ligne ; seule la traduction commune (même origine, #4415) en plus
     assert "hybrid-skin.css" not in HTML and "fonts.googleapis.com" not in HTML
     assert "/shared/sidebar.js" in JS and "!EMBED && !encadre && !DEMO" in JS
     assert "100vh" not in HTML

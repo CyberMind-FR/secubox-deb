@@ -64,6 +64,7 @@ def verifier(racine: Path, langue: str | None) -> list[str]:
     erreurs = []
     dossiers = set(racine.glob("packages/*/www/**/i18n")) | set(racine.glob("packages/*/composants/*/www/**/i18n"))
     dossiers |= set(racine.glob("packages/*/internal/**/static/i18n"))   # pages Go embarquées (go:embed), lot F5 (#4375)
+    dossiers |= set(racine.glob("packages/*/www-vhost/**/i18n")) | set(racine.glob("packages/*/admin/i18n"))   # vhost de box légère, panneau hors www/ (#4415)
     for dossier in sorted(dossiers):          # composants/*/www compris depuis le lot C (#4343)
         pages = [p for p in dossier.parent.glob("*") if p.suffix in (".html", ".js")]
         pages = [p for p in pages if p.name != "i18n.js"]   # copie embarquée du mécanisme lui-même (#4390), pas une page
@@ -97,7 +98,7 @@ def verifier(racine: Path, langue: str | None) -> list[str]:
                 elif fr is not None and set(VAR_RE.findall(fr)) != set(VAR_RE.findall(d[k])):
                     erreurs.append(f"{cat}: variables différentes pour « {k} »")
     source = (racine / SOURCE_I18N).read_bytes() if (racine / SOURCE_I18N).exists() else None
-    for copie in sorted((set(racine.glob("packages/*/www/**/i18n.js")) | set(racine.glob("packages/*/internal/**/static/i18n.js"))) - {racine / SOURCE_I18N}):   # copies Go embarquées comprises (#4411)
+    for copie in sorted((set(racine.glob("packages/*/www/**/i18n.js")) | set(racine.glob("packages/*/internal/**/static/i18n.js")) | set(racine.glob("packages/*/www-vhost/**/i18n.js"))) - {racine / SOURCE_I18N}):   # copies Go embarquées comprises (#4411)
         if source is not None and copie.read_bytes() != source:
             erreurs.append(f"{copie}: copie de {SOURCE_I18N} divergente (recopier la source)")
     return erreurs
