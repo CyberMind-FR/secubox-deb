@@ -43,6 +43,9 @@ import ipaddress
 
 COUNTRY_DB_PATH = "/var/lib/secubox/geoip/GeoLite2-Country.mmdb"
 ASN_DB_PATH = "/var/lib/secubox/geoip/GeoLite2-ASN.mmdb"
+# Replis (#4499) : premier chemin lisible ; /var/lib/secubox/geoip n'existe pas sur toutes les box.
+COUNTRY_DB_PATHS = (COUNTRY_DB_PATH, "/var/lib/GeoIP/GeoLite2-Country.mmdb", "/usr/share/GeoIP/GeoLite2-Country.mmdb")
+ASN_DB_PATHS = (ASN_DB_PATH, "/var/lib/GeoIP/GeoLite2-ASN.mmdb", "/usr/share/GeoIP/GeoLite2-ASN.mmdb")
 
 # Lazily-opened, cached readers (module state). `None` means "not opened
 # yet"; tests may pre-set these to a fake reader object to short-circuit
@@ -72,11 +75,13 @@ def _get_country_reader():
         import geoip2.database
     except ImportError:
         return None
-    try:
-        _country_reader = geoip2.database.Reader(COUNTRY_DB_PATH)
-    except Exception:
-        return None
-    return _country_reader
+    for chemin in COUNTRY_DB_PATHS:
+        try:
+            _country_reader = geoip2.database.Reader(chemin)
+            return _country_reader
+        except Exception:
+            continue
+    return None
 
 
 def _get_asn_reader():
@@ -92,11 +97,13 @@ def _get_asn_reader():
         import maxminddb
     except ImportError:
         return None
-    try:
-        _asn_reader = maxminddb.open_database(ASN_DB_PATH)
-    except Exception:
-        return None
-    return _asn_reader
+    for chemin in ASN_DB_PATHS:
+        try:
+            _asn_reader = maxminddb.open_database(chemin)
+            return _asn_reader
+        except Exception:
+            continue
+    return None
 
 
 def _lookup_country(ip_str: str) -> str | None:

@@ -2741,15 +2741,21 @@ _geoip_cache = {}
 # GeoIP database reader (local MaxMind database)
 _geoip_reader = None
 _geoip_cache = {}
-GEOIP_DB_PATH = "/var/lib/secubox/geoip/GeoLite2-Country.mmdb"
+# Premier chemin lisible (#4499) : /var/lib/secubox/geoip n'existe que là où il a été rempli à la main.
+GEOIP_DB_PATHS = ("/var/lib/secubox/geoip/GeoLite2-Country.mmdb", "/var/lib/GeoIP/GeoLite2-Country.mmdb",
+                  "/usr/share/GeoIP/GeoLite2-Country.mmdb")
+GEOIP_DB_PATH = GEOIP_DB_PATHS[0]
+
 
 def _get_geoip_reader():
     global _geoip_reader
     if _geoip_reader is None:
-        try:
-            _geoip_reader = geoip2.database.Reader(GEOIP_DB_PATH)
-        except Exception:
-            pass
+        for chemin in GEOIP_DB_PATHS:
+            try:
+                _geoip_reader = geoip2.database.Reader(chemin)
+                break
+            except Exception:
+                continue
     return _geoip_reader
 
 
