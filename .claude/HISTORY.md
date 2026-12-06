@@ -9,6 +9,19 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — WAF Campagnes : API bloquée par /bans, cartes et profils traduits, premières tentatives repérables (ref #4427, PR #4433)
+
+- Cause des tuiles « — » et du bas vide : chargement lent, pas une erreur JS. `GET /bans` (15 932 adresses, ~3,9 Mo)
+  passait par jsonable_encoder sur la boucle d'uvicorn (2,1 s par appel sur gk2), d'où toutes les routes en 499 et `/health`
+  à 20-50 s. Désormais `/bans`, `/populations`, `/history` et `/bans/history` sont sérialisées dans un fil.
+- Lecture des profils : `params` ajouté (texte français gardé). Scripts cartes-campagnes, profil-populations et
+  rapport-menaces traduits par clés (en-US, de-DE, es-ES, it-IT) ; repères traduits sans toucher reperes.js.
+  « 🕒 Premières tentatives » passe avant le détail des réseaux. Tuiles « … » jusqu'à la première lecture.
+- secubox-waf-ng 1.76.13 et secubox-soc 1.26.3 publiés et installés sur gk2 (07:20). Mesures : /waf/ 200 ; depuis 07:23,
+  184 réponses 200 et aucun 499 sur /api/v1/waf/* ; /health de 5 à 40 ms (pic à 1,7 s, charge 14).
+- Non validé : rendu en session sur gk2 (relu en local avec Playwright et le relevé réel). Les faits du rapport et
+  l'export Markdown restent en français ; la lecture IA garde la langue du moteur.
+
 ## 2026-12-06 — Bêta 3 i18n lot G1+G2a : textes d'API traduits (ref #4382, #4402 ; PR #4401, #4409)
 
 - `secubox_core.i18n` : catalogues `api/i18n/<langue>.json`, `t`/`Traducteur`/`ErreurApi`/`installer_i18n` ; langue = profil
