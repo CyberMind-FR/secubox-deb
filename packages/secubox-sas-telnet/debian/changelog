@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.5.3-1~trixie1) trixie; urgency=medium
+
+  * Collecteur : DNS par le seul Unbound local, toutes les adresses essayées IPv4 d'abord, passage relancé après un geste, dernier échec dans /echantillons (ref #4428).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:49:02 +0100
+
 secubox-sas-telnet (0.5.2-1~trixie1) trixie; urgency=medium
 
   * Collecteur : IPv4 préférée à la résolution (gk2 sans route IPv6 sortante) (ref #4428).

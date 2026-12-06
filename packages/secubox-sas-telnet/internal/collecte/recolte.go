@@ -51,48 +51,75 @@ func controle(_ string, adresse string, _ syscall.RawConn) error {
 	return nil
 }
 
-// Resoudre : toutes les adresses doivent être publiques (pas de mélange qu'un rebinding exploiterait) ; rend la première.
-func Resoudre(ctx context.Context, hote string) (netip.Addr, error) {
+// ResolveurLocal : le DNS passe par Unbound de la box (règle « DNS unique vers la box »), jamais en direct.
+var ResolveurLocal = "127.0.0.1:53"
+
+var resolveur = &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, reseau, _ string) (net.Conn, error) {
+	var d net.Dialer
+	return d.DialContext(ctx, reseau, ResolveurLocal)
+}}
+
+// Resoudre : toutes les adresses doivent être publiques (pas de mélange qu'un rebinding exploiterait) ; rendues
+// IPv4 d'abord (gk2 n'a pas de route IPv6 sortante), dans l'ordre du résolveur sinon.
+func Resoudre(ctx context.Context, hote string) ([]netip.Addr, error) {
 	if a, err := netip.ParseAddr(hote); err == nil {
 		if !Permise(a) {
-			return netip.Addr{}, ErrAdresse
+			return nil, ErrAdresse
 		}
-		return a.Unmap(), nil
+		return []netip.Addr{a.Unmap()}, nil
 	}
-	ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", hote)
+	ips, err := resolveur.LookupNetIP(ctx, "ip", hote)
 	if err != nil || len(ips) == 0 {
-		return netip.Addr{}, fmt.Errorf("résolution : %w", err)
+		return nil, fmt.Errorf("résolution : %w", err)
 	}
 	for _, a := range ips {
 		if !Permise(a) {
-			return netip.Addr{}, ErrAdresse
+			return nil, ErrAdresse
 		}
 	}
-	return Choisir(ips), nil
+	return Ordonner(ips), nil
 }
 
-// Choisir : IPv4 d'abord (sur gk2, aucune route IPv6 sortante : « no route to host »), sinon la première.
-func Choisir(ips []netip.Addr) netip.Addr {
+// Ordonner : IPv4 d'abord, puis IPv6, sans doublon.
+func Ordonner(ips []netip.Addr) []netip.Addr {
+	var v4, v6 []netip.Addr
+	vu := map[netip.Addr]bool{}
 	for _, a := range ips {
-		if a.Unmap().Is4() {
-			return a.Unmap()
+		a = a.Unmap()
+		if vu[a] {
+			continue
+		}
+		vu[a] = true
+		if a.Is4() {
+			v4 = append(v4, a)
+		} else {
+			v6 = append(v6, a)
 		}
 	}
-	return ips[0].Unmap()
+	return append(v4, v6...)
 }
 
-// Recolter : un GET ou un RRQ, borné à 20 Mo et 30 s.
+// Recolter : un GET ou un RRQ, borné à 20 Mo et 30 s ; chaque adresse résolue est essayée tant que la précédente
+// échoue à la connexion (route absente, refus) ; une réponse obtenue arrête les essais.
 func Recolter(ctx context.Context, c Cible) (Resultat, error) {
 	ctx, fin := context.WithTimeout(ctx, Delai)
 	defer fin()
-	ip, err := Resoudre(ctx, c.Hote)
+	ips, err := Resoudre(ctx, c.Hote)
 	if err != nil {
 		return Resultat{}, err
 	}
-	if c.Schema == "tftp" {
-		return tftp(ctx, ip, c.Chemin)
+	var r Resultat
+	for _, ip := range ips {
+		if c.Schema == "tftp" {
+			r, err = tftp(ctx, ip, c.Chemin)
+		} else {
+			r, err = httpGet(ctx, ip, c)
+		}
+		if err == nil || r.Code != 0 || ctx.Err() != nil || errors.Is(err, ErrTropGrand) {
+			return r, err
+		}
 	}
-	return httpGet(ctx, ip, c)
+	return r, err
 }
 
 func lireBorne(r io.Reader) ([]byte, error) {

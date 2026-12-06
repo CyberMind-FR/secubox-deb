@@ -110,5 +110,6 @@
   "captures.sw.refuse": "Refused: {m}",
   "captures.sw.injoignable": "API unreachable.",
   "captures.sw.conf.redir.off": "Turn off the port 23 redirect? Bots will fall back to the decoy.",
-  "captures.sw.conf.collecte.off": "Turn off payload collection?"
+  "captures.sw.conf.collecte.off": "Turn off payload collection?",
+  "captures.ech.echec": "Last failure ({t}): {r} — {u}"
 }

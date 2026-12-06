@@ -1913,5 +1913,6 @@
   "captures.sw.refuse": "Abgelehnt: {m}",
   "captures.sw.injoignable": "API nicht erreichbar.",
   "captures.sw.conf.redir.off": "Umleitung von Port 23 abschalten? Die Bots landen wieder beim Köder.",
-  "captures.sw.conf.collecte.off": "Sammlung der Nutzlasten abschalten?"
+  "captures.sw.conf.collecte.off": "Sammlung der Nutzlasten abschalten?",
+  "captures.ech.echec": "Letzter Fehlschlag ({t}): {r} — {u}"
 }

@@ -1913,5 +1913,6 @@
   "captures.sw.refuse": "Rechazado: {m}",
   "captures.sw.injoignable": "API inalcanzable.",
   "captures.sw.conf.redir.off": "¿Desactivar la redirección del puerto 23? Los robots volverán al señuelo.",
-  "captures.sw.conf.collecte.off": "¿Desactivar la recolección de cargas?"
+  "captures.sw.conf.collecte.off": "¿Desactivar la recolección de cargas?",
+  "captures.ech.echec": "Último fallo ({t}): {r} — {u}"
 }

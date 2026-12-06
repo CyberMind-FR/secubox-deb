@@ -89,6 +89,7 @@
       <table><thead><tr><th data-i18n="captures.col.genre">Genre</th><th data-i18n="captures.col.valeur">Valeur</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.etat">État</th></tr></thead><tbody id="indic"></tbody></table></section>
   </div>
   <section class="pan"><h2><span data-i18n="captures.p.echantillons">Échantillons</span> <i id="collecteEtat"></i> <button type="button" class="inter" id="swCollecte" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.collecte" aria-label="Collecte des charges">—</button></h2>
+    <p class="bandeau err" id="echEchec" hidden></p>
     <p class="note" data-i18n="captures.ech.avertissement">Fichier malveillant, zip chiffré AES-256 (mot de passe « infected ») : ne jamais l'ouvrir hors d'un poste d'analyse.</p>
     <table><thead><tr><th data-i18n="captures.col.sha">sha256</th><th data-i18n="captures.col.type">Type</th><th data-i18n="captures.col.taille">Taille</th><th data-i18n="captures.col.vu">Vu</th><th data-i18n="captures.col.zip">Zip</th></tr></thead><tbody id="ech"></tbody></table></section>
   <section class="pan"><h2 data-i18n="captures.p.campagnes">Campagnes</h2><div id="campagnes"></div></section>
@@ -208,7 +209,9 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     l.slice(0,100).forEach(function(e){if(!/^[0-9a-f]{64}$/.test(e.sha256||''))return;var b=cree('button',null,T("captures.ech.zip","zip chiffré"));b.type='button';
       b.addEventListener('click',function(){telecharger(e.sha256);});
       add(tb,add(cree('tr'),cree('td','mono',e.sha256),cree('td',null,e.type||'—'),cree('td',null,nb(e.taille)),cree('td',null,date(e.derniere)+' · '+nb(e.nombre)),add(cree('td'),b)));});
-    if(!l.length){var x=cree('td','vide',T("captures.ech.aucun","Aucun échantillon collecté."));x.colSpan=5;add(tb,add(cree('tr'),x));}}
+    if(!l.length){var x=cree('td','vide',T("captures.ech.aucun","Aucun échantillon collecté."));x.colSpan=5;add(tb,add(cree('tr'),x));}
+    var de=d&&d.dernier_echec,pe=el('echEchec');pe.textContent=de?T("captures.ech.echec","Dernier échec ({t}) : {r} — {u}",{t:date(de.t),r:de.resultat,u:de.url}):'';pe.hidden=!de;
+    if(c&&c.raison&&!c.active){pe.textContent=T("captures.collecte.coupee","collecte coupée : {r}",{r:c.raison});pe.hidden=false;}}
   function campagnes(){var box=vide(el('campagnes'));
     if(!ETAT.campagnes.length){add(box,cree('p','vide',T("captures.camp.aucune","Aucune campagne.")));return;}
     ETAT.campagnes.slice(0,50).forEach(function(c){add(box,cree('p','mono',c.id+' · '+familleTxt(c.famille)+' · '+T("captures.camp.ligne","{s} sessions, {n} sources, {p} → {d}",{s:nb(c.sessions),n:nb(c.sources),p:date(c.premiere),d:date(c.derniere)})));});}
