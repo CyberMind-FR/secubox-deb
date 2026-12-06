@@ -1,3 +1,11 @@
+secubox-dmz (0.2.1-1~trixie1) trixie; urgency=medium
+
+  * Lecteur non administrateur : « journal lisible » transmis (les tuiles WAF/AuthWatch affichaient « journal
+    illisible ») ; ligne « administration et SSH fermés » montrée seulement si un réglage DMZ existe (constaté sur
+    gk2, sans DMZ) (ref #4482).
+
+ -- Gerald KERMA <devel@cybermind.fr>  Sun, 06 Dec 2026 18:30:00 +0100
+
 secubox-dmz (0.2.0-1~trixie1) trixie; urgency=medium
 
   * Page de suivi /dmz/ (Aurora) : chaîne Internet → routeur → box → cibles, tuiles avec mini-séries 24 h, tableau des

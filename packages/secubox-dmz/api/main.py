@@ -172,6 +172,7 @@ def _pour_lecteur(releve: dict) -> dict:
     m = releve.get("menaces") or {}
     out["menaces"] = {k: {"heures": (m.get(k) or {}).get("heures"), "actions": (m.get(k) or {}).get("actions")}
                       for k in ("waf", "authwatch")}
+    out["menaces"]["lisible"] = bool(m.get("lisible"))
     out["nft"] = {"present": (releve.get("nft") or {}).get("present"),
                   "ensembles": (releve.get("nft") or {}).get("ensembles")}
     return out
