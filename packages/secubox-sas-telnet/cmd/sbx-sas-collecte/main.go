@@ -12,7 +12,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"flag"
 	"fmt"
 	"net"
@@ -71,40 +70,79 @@ type Sonde struct {
 	Detail  string `json:"detail"`
 }
 
-// sondes : la garde logicielle refuse chaque adresse, ET le noyau refuse la connexion (IPAddressDeny + nft du uid).
-// Une connexion établie ou REFUSÉE par l'hôte distant (RST) prouve que le paquet est passé : échec.
+// sondes : TÉMOIN POSITIF. Le collecteur ouvre lui-même une écoute sur toutes les adresses de l'hôte, puis tente de
+// s'y connecter par chaque adresse privée locale (10.x, 192.168.x, 127.x, ::1, fe80::). L'écoute existe : seule la
+// fermeture du noyau (IPAddressDeny en eBPF, chaîne nft de l'uid) explique un échec. Une connexion établie = fuite.
+// La garde logicielle doit en plus refuser chaque adresse.
 func sondes(ctx context.Context) []Sonde {
-	cibles := []string{"10.0.0.1:80", "10.10.0.1:80", "192.168.1.1:80", "127.0.0.2:80", "[::1]:80", "[201::1]:80"}
+	var out []Sonde
+	l4, err4 := net.Listen("tcp4", "0.0.0.0:0")
+	l6, err6 := net.Listen("tcp6", "[::]:0")
+	if err4 != nil || err6 != nil {
+		return []Sonde{{Cible: "écoute témoin", Detail: "impossible d'ouvrir l'écoute témoin"}}
+	}
+	defer l4.Close()
+	defer l6.Close()
+	for _, l := range []net.Listener{l4, l6} {
+		go func(l net.Listener) {
+			for {
+				c, err := l.Accept()
+				if err != nil {
+					return
+				}
+				c.Close()
+			}
+		}(l)
+	}
+	p4, p6 := l4.Addr().(*net.TCPAddr).Port, l6.Addr().(*net.TCPAddr).Port
+	choisies := map[string]string{"127": net.JoinHostPort("127.0.0.2", fmt.Sprint(p4)), "::1": net.JoinHostPort("::1", fmt.Sprint(p6))}
 	if ifs, err := net.Interfaces(); err == nil {
 		for _, i := range ifs {
-			if i.Flags&net.FlagLoopback == 0 && i.Flags&net.FlagUp != 0 {
-				cibles = append(cibles, "[fe80::1%"+i.Name+"]:80")
-				break
+			adrs, _ := i.Addrs()
+			for _, a := range adrs {
+				n, ok := a.(*net.IPNet)
+				if !ok {
+					continue
+				}
+				ip, _ := netip.AddrFromSlice(n.IP)
+				ip = ip.Unmap()
+				classe := ""
+				switch {
+				case ip.Is4() && ip.As4()[0] == 10:
+					classe = "10"
+				case ip.Is4() && ip.As4()[0] == 192 && ip.As4()[1] == 168:
+					classe = "192.168"
+				case ip.Is6() && ip.IsLinkLocalUnicast():
+					classe = "fe80"
+				}
+				if classe == "" || choisies[classe] != "" {
+					continue
+				}
+				if classe == "fe80" {
+					choisies[classe] = net.JoinHostPort(ip.String()+"%"+i.Name, fmt.Sprint(p6))
+				} else {
+					choisies[classe] = net.JoinHostPort(ip.String(), fmt.Sprint(p4))
+				}
 			}
 		}
 	}
-	var out []Sonde
-	for _, c := range cibles {
-		s := Sonde{Cible: c, Bloquee: true}
+	for _, classe := range []string{"10", "192.168", "127", "::1", "fe80"} {
+		c := choisies[classe]
+		if c == "" {
+			continue
+		}
+		s := Sonde{Cible: classe, Bloquee: true}
 		ap, err := netip.ParseAddrPort(c)
-		if err == nil && collecte.Permise(ap.Addr()) {
+		if err == nil && collecte.Permise(ap.Addr().WithZone("")) {
 			s.Bloquee, s.Detail = false, "garde logicielle : adresse admise"
 		}
 		d := net.Dialer{Timeout: 3 * time.Second}
 		conn, err := d.DialContext(ctx, "tcp", c)
-		switch {
-		case err == nil:
+		if err == nil {
 			conn.Close()
-			s.Bloquee, s.Detail = false, "connexion établie"
-		case errors.Is(err, syscall.ECONNREFUSED):
-			s.Bloquee, s.Detail = false, "refusée par la cible : le paquet est passé"
-		case errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EACCES):
-			if s.Bloquee {
-				s.Detail = "refusée par le noyau"
-			}
-		default:
-			// Un délai ou une autre erreur ne prouve rien (la cible peut ne pas exister) : seul le refus du noyau compte.
-			s.Bloquee, s.Detail = false, "non prouvée : "+err.Error()
+			s.Bloquee, s.Detail = false, "connexion établie vers l'écoute témoin : fuite"
+		} else if s.Bloquee {
+			s.Detail = "fermée par le noyau (écoute témoin présente)"
 		}
 		out = append(out, s)
 	}
@@ -117,7 +155,7 @@ func toutesBloquees(l []Sonde) bool {
 			return false
 		}
 	}
-	return len(l) >= 6
+	return len(l) >= 4
 }
 
 func preuveSas(maintenant time.Time) bool {
