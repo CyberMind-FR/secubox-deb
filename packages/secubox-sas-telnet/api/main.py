@@ -217,6 +217,7 @@ def echantillon_zip(sha: str):
 # L'API ne touche ni nft ni la configuration : elle dépose une demande que root applique (secubox-sas-telnetctl geste,
 # unité déclenchée par chemin), qui refuse toute activation sans preuve d'isolement et écrit audit.log.
 GESTES = Path("/run/secubox-sas-telnet-geste")
+RESULTATS = Path("/run/secubox-sas-telnet-geste-r")
 ACTEUR = re.compile(r"[^A-Za-z0-9._@-]")
 
 
@@ -248,19 +249,25 @@ async def _geste(request: Request, cle: str, utilisateur) -> dict:
     sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
     acteur = (ACTEUR.sub("", str(sub or "admin")) or "admin")[:64]
     ident = secrets.token_hex(16)
-    fd, tmp = tempfile.mkstemp(dir=GESTES, prefix=".d.")
-    with os.fdopen(fd, "w") as f:
-        json.dump({"id": ident, "cle": cle, "valeur": "on" if actif else "off", "acteur": acteur}, f)
-    os.replace(tmp, GESTES / "demande.json")
-    resultat = GESTES / f"resultat-{ident}.json"
-    for _ in range(100):
-        await asyncio.sleep(0.1)
-        r = _json(resultat, None, 64 * 1024)
-        if isinstance(r, dict):
+
+    def deposer():
+        fd, tmp = tempfile.mkstemp(dir=GESTES, prefix=".d.")
+        try:
+            with os.fdopen(fd, "w") as f:
+                json.dump({"id": ident, "cle": cle, "valeur": "on" if actif else "off", "acteur": acteur}, f)
+            os.replace(tmp, GESTES / "demande.json")
+        except BaseException:
             try:
-                resultat.unlink()
+                os.unlink(tmp)
             except OSError:
                 pass
+            raise
+    await asyncio.to_thread(deposer)
+    resultat = RESULTATS / f"resultat-{ident}.json"
+    for _ in range(100):
+        await asyncio.sleep(0.1)
+        r = await asyncio.to_thread(_json, resultat, None, 64 * 1024)
+        if isinstance(r, dict):
             if not r.get("ok"):
                 raise HTTPException(status_code=409, detail="refusé : " + str(r.get("motif") or "")[:300])
             return {"cle": cle, "actif": actif, "applique": True}

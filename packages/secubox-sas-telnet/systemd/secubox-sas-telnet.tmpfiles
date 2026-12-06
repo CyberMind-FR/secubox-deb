@@ -1,7 +1,0 @@
-# SPDX-License-Identifier: LicenseRef-CMSD-1.0
-# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
-# Source-Disclosed License — All rights reserved except as expressly granted.
-# See LICENCE-CMSD-1.0.md for terms.
-#
-# Dépôt des gestes de la webui : l'API (groupe secubox-sas-telnet) écrit, root lit et répond.
-d /run/secubox-sas-telnet-geste 0770 root secubox-sas-telnet -

@@ -113,6 +113,7 @@ def gestes(env, tmp_path, monkeypatch):
     g = tmp_path / "gestes"
     g.mkdir()
     monkeypatch.setattr(main, "GESTES", g)
+    monkeypatch.setattr(main, "RESULTATS", g)
     return g
 
 

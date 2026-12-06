@@ -8,4 +8,19 @@ Description=SecuBox sas telnet — application d'un geste de la webui
 
 [Service]
 Type=oneshot
+ExecStartPre=/usr/bin/find /run/secubox-sas-telnet-geste-r -maxdepth 1 -type f -mmin +5 -delete
 ExecStart=/usr/sbin/secubox-sas-telnetctl geste
+TimeoutStartSec=120
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+# Le ctl écrit la configuration, l'audit, la preuve et ses dossiers d'état ; prep recharge nft (CAP_NET_ADMIN).
+ReadWritePaths=/etc/secubox /var/log/secubox /var/lib/secubox-sas-telnet /run/secubox-sas-telnet-geste /run/secubox-sas-telnet-geste-r /run/secubox-sas-telnet
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_CHOWN CAP_FOWNER CAP_DAC_OVERRIDE CAP_KILL
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
