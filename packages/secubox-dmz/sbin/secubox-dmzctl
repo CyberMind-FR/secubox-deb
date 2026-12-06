@@ -198,7 +198,7 @@ def _entier(d: dict, cle: str, defaut: int, ou: str, mini: int, maxi: int) -> in
 
 def _cible(valeur, ou: str) -> tuple[str, str, int]:
     """« https://10.6.2.41:8443 » → (schéma, ip, port) ; port par défaut 443/80."""
-    m = CIBLE_RE.match(str(valeur))
+    m = CIBLE_RE.fullmatch(str(valeur))
     if not m:
         raise Erreur(f"{ou} : attendu http://ip[:port] ou https://ip[:port] (« {str(valeur)[:80]} »)")
     port = int(m.group(3)) if m.group(3) else (443 if m.group(1) == "https" else 80)
@@ -206,7 +206,7 @@ def _cible(valeur, ou: str) -> tuple[str, str, int]:
 
 
 def nom_valide(nom: str) -> bool:
-    return bool(NOM_RE.match(nom)) and not nom.endswith((".local", ".onion", ".invalid", ".lan"))
+    return bool(NOM_RE.fullmatch(nom)) and not nom.endswith((".local", ".onion", ".invalid", ".lan"))
 
 
 def charger_reglage(chemin: Path = CONF) -> dict:
@@ -794,6 +794,20 @@ def verifier_ports_libres(reglage: dict) -> None:
                      + ", ".join(f"{p} ({n})" for p, n in sorted(pris.items())))
 
 
+def verifier_noms_etrangers(reglage: dict, etat: dict) -> None:
+    """Un nom « par nom » ne prend jamais un vhost ou une route que la box sert déjà pour elle-même (administration,
+    Hall, services) : seul un nom posé par la DMZ (ou encore jamais vu) est accepté."""
+    a_nous = set(etat.get("routes_posees", [])) | set(etat.get("domaines", {}))
+    routes = lire_json(ROUTES, {})
+    for r in reglage["redirections"]:
+        if r["type"] != "nom":
+            continue
+        for n in r["noms"]:
+            if n not in a_nous and (n in routes or vhost_present(n)):
+                raise Erreur(f"redirection « {r['id']} » : {n} est déjà servi par la box (vhost ou route WAF "
+                             "propre) : jamais repris par la DMZ")
+
+
 def haproxy_regenerer() -> None:
     try:
         lancer(["haproxyctl", "generate"], timeout=180)
@@ -860,6 +874,7 @@ def cmd_verifier() -> int:
     r = charger_reglage()
     if os.geteuid() == 0 or R:
         verifier_ports_libres(r)   # ports source par nom déjà écoutés par un autre service : refus
+        verifier_noms_etrangers(r, etat_lire())
     log(f"réglage valide : {len(r['redirections'])} redirection(s), actif={r['actif']}, mode={r['mode']}")
     return 0
 
@@ -878,6 +893,7 @@ def cmd_appliquer() -> int:
         ip_publique(reglage, etat)   # l'IP publique du site entre dans les jamais bannis dès la première passe
         etat_ecrire(etat)
     verifier_ports_libres(reglage)
+    verifier_noms_etrangers(reglage, etat)
     # Les noms pré-déclarés deviennent candidats (vhost + certificat dès que leur DNS pointe ici).
     for nom in noms_declares(reglage):
         etat["domaines"].setdefault(nom, {"etat": "candidat", "source": "pre-declare", "depuis": horodatage()})
@@ -915,11 +931,13 @@ def cmd_appliquer() -> int:
                 CFGD.unlink(missing_ok=True)
             else:
                 ecrire_atomique(CFGD, cfgd_ancien)
+            retour_ok = True
             try:
                 haproxy_regenerer()
-            except Erreur:
-                pass
-            audit("dmz_frontal_rendu", motif="HAProxy a refusé le nouveau frontal")
+            except Erreur as e:
+                retour_ok = False
+                log(f"ancien frontal remis mais HAProxy refuse encore : {e}")
+            audit("dmz_frontal_rendu", motif="HAProxy a refusé le nouveau frontal", retour_ok=retour_ok)
         raise
     audit("dmz_applique", mode=reglage["mode"], routes_changees=change, ports_noms=ports_noms,
           redirections=[{k: r[k] for k in ("id", "type", "destination", "actif")} for r in reglage["redirections"]])

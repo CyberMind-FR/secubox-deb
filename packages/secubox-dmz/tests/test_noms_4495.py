@@ -227,3 +227,15 @@ def test_api_geste_par_nom(monkeypatch):
         assert json.loads(appels[0][1]["entree"]) == corps
     finally:
         main.app.dependency_overrides.clear()
+
+
+def test_nom_deja_servi_par_la_box_refuse(tmp_path):
+    racine = _racine(tmp_path, extra=DEUX_NOMS)
+    (racine / "etc/secubox/haproxy.toml").write_text('[vhosts.v]\ndomain = "vitrine.exemple.fr"\n')
+    p = _lancer(racine, "verifier")
+    assert p.returncode == 1 and "déjà servi par la box" in p.stderr
+
+
+def test_nom_avec_saut_de_ligne_refuse(tmp_path):
+    m = _module(_racine(tmp_path))
+    assert not m.nom_valide("a.exemple.fr\n")
