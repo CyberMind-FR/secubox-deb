@@ -473,7 +473,7 @@ var pageAccueil = sync.OnceValue(func() []byte {
 	if err != nil {
 		return nil
 	}
-	for _, f := range []string{"radio.css", "radio.js"} {
+	for _, f := range []string{"radio.css", "radio.js", "i18n.js"} {
 		c, err := statique.ReadFile("static/" + f)
 		if err != nil {
 			continue

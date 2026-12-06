@@ -47,6 +47,7 @@ def verifier(racine: Path, langue: str | None) -> list[str]:
     dossiers |= set(racine.glob("packages/*/internal/**/static/i18n"))   # pages Go embarquées (go:embed), lot F5 (#4375)
     for dossier in sorted(dossiers):          # composants/*/www compris depuis le lot C (#4343)
         pages = [p for p in dossier.parent.glob("*") if p.suffix in (".html", ".js")]
+        pages = [p for p in pages if p.name != "i18n.js"]   # copie embarquée du mécanisme lui-même (#4390), pas une page
         if dossier.parent.name in PAGES_LIMITEES:
             pages = [p for p in pages if p.name in PAGES_LIMITEES[dossier.parent.name]]
         cles = {}

@@ -22,7 +22,7 @@ func TestI18nCataloguesEmbarquesEtServis(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := string(b)
-		if !strings.Contains(s, `<script src="/shared/i18n.js"></script>`) || !strings.Contains(s, `charger("static")`) {
+		if !strings.Contains(s, `<script src="/static/i18n.js"></script>`) || !strings.Contains(s, `charger("static")`) {
 			t.Fatalf("%s ne charge pas i18n.js / le catalogue static", page)
 		}
 	}

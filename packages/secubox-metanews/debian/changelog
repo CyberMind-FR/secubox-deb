@@ -1,3 +1,10 @@
+secubox-metanews (0.6.13-1~trixie1) trixie; urgency=medium
+
+  * Traduction : i18n.js embarqué et servi en /static/i18n.js — /shared/ n'est ouvert qu'au LAN sur
+    metanews.<box>, un visiteur public restait en français (ref #4390).
+
+ -- Gerald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 11:00:00 +0100
+
 secubox-metanews (0.6.12-1~trixie1) trixie; urgency=medium
 
   * Traduction (bêta 3, lot F5) : page MetaNews et carte micro du Hall en en-US, de-DE, es-ES, it-IT et en-GB
