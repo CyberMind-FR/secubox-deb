@@ -1919,5 +1919,9 @@
   "captures.mode.banzai": "Banzai",
   "captures.banzai.s": "porte {p} · credenziali comuni accettate · nessun ban a fine sessione",
   "captures.sw.conf.banzai": "Passare in banzai? Porte {p}, credenziali comuni accettate, nessun ban a fine sessione; la chiusa si riavvia e viene di nuovo provata.",
-  "captures.sw.conf.banzai.off": "Uscire da banzai (ritorno a osservazione)? La chiusa si riavvia."
+  "captures.sw.conf.banzai.off": "Uscire da banzai (ritorno a osservazione)? La chiusa si riavvia.",
+  "captures.col.origine": "Origine",
+  "captures.ech.essai": "prova dell'amministratore",
+  "captures.ech.test": "prova",
+  "captures.ech.reels": "{n} reale/i, prove escluse"
 }

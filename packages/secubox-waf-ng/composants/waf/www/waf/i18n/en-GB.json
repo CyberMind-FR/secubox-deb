@@ -116,5 +116,9 @@
   "captures.mode.banzai": "Banzai",
   "captures.banzai.s": "ports {p} · common credentials accepted · no end-of-session ban",
   "captures.sw.conf.banzai": "Switch to banzai? Ports {p}, common credentials accepted, no end-of-session ban; the sas restarts and proves itself again.",
-  "captures.sw.conf.banzai.off": "Leave banzai (back to observation)? The sas restarts."
+  "captures.sw.conf.banzai.off": "Leave banzai (back to observation)? The sas restarts.",
+  "captures.col.origine": "Origin",
+  "captures.ech.essai": "administrator test",
+  "captures.ech.test": "test",
+  "captures.ech.reels": "{n} real, tests excluded"
 }

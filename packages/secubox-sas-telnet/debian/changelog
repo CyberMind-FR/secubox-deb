@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.6.1-1~trixie1) trixie; urgency=medium
+
+  * /echantillons : origines (URL, session) d'après l'historique, essais de l'administrateur marqués test et exclus du compte (ref #4428).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:59:27 +0100
+
 secubox-sas-telnet (0.6.0-1~trixie1) trixie; urgency=medium
 
   * Mode banzaï : ports 23/2323/23231, couples Mirai au premier essai, décors DVR/caméra au hasard, pas de ban de fin de session ; geste POST /banzai, preuve exigée (ref #4428).

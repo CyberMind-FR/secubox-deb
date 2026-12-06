@@ -1919,5 +1919,9 @@
   "captures.mode.banzai": "Banzai",
   "captures.banzai.s": "puertos {p} · credenciales comunes aceptadas · sin bloqueo al final de la sesión",
   "captures.sw.conf.banzai": "¿Pasar a banzai? Puertos {p}, credenciales comunes aceptadas, sin bloqueo al final de la sesión; la esclusa se reinicia y se vuelve a probar.",
-  "captures.sw.conf.banzai.off": "¿Salir de banzai (volver a observación)? La esclusa se reinicia."
+  "captures.sw.conf.banzai.off": "¿Salir de banzai (volver a observación)? La esclusa se reinicia.",
+  "captures.col.origine": "Origen",
+  "captures.ech.essai": "prueba del administrador",
+  "captures.ech.test": "prueba",
+  "captures.ech.reels": "{n} real(es), pruebas excluidas"
 }

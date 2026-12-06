@@ -182,7 +182,41 @@ def echantillons(limite: int = 200):
     ix = _index_collecte().get("echantillons") or {}
     fiches = [e for e in ix.values() if isinstance(e, dict) and SHA256.fullmatch(str(e.get("sha256") or ""))]
     fiches.sort(key=lambda e: str(e.get("derniere") or ""), reverse=True)
-    return {"mot_de_passe_zip": "infected", "echantillons": fiches[:limite], "dernier_echec": _dernier_echec()}
+    origines = _origines()
+    fiches = [dict(e) for e in fiches[:limite]]
+    for e in fiches:
+        o = origines.get(e["sha256"], [])
+        e["origines"] = o[:16]
+        # Essai de l'administrateur : marqué, exclu des compteurs (et jamais proposé en indicateur).
+        e["test"] = bool(o) and all(x["session"] == "essai-administrateur" for x in o)
+    return {"reels": sum(1 for e in fiches if not e["test"]),"mot_de_passe_zip": "infected", "echantillons": fiches[:limite], "dernier_echec": _dernier_echec()}
+
+
+def _origines() -> dict:
+    """sha256 → [{url, session}] d'après l'historique (2 Mo de fin au plus)."""
+    out: dict = {}
+    try:
+        fd = os.open(ECHANTILLONS / "historique.jsonl", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except OSError:
+        return out
+    with os.fdopen(fd, "rb") as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode):
+            return out
+        f.seek(max(0, st.st_size - 2 * 1024 * 1024))
+        lignes = f.read().splitlines()
+    for ligne in lignes:
+        try:
+            e = json.loads(ligne)
+        except ValueError:
+            continue
+        sha = e.get("sha256") if isinstance(e, dict) else None
+        if not (isinstance(sha, str) and SHA256.fullmatch(sha)):
+            continue
+        o = {"url": str(e.get("url") or "")[:512], "session": str(e.get("session") or "")[:64]}
+        if o not in out.setdefault(sha, []):
+            out[sha].append(o)
+    return out
 
 
 def _dernier_echec() -> dict | None:

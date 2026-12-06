@@ -1919,5 +1919,9 @@
   "captures.mode.banzai": "Banzai",
   "captures.banzai.s": "Ports {p} · gängige Zugangsdaten akzeptiert · keine Sperre am Sitzungsende",
   "captures.sw.conf.banzai": "In den Banzai-Modus wechseln? Ports {p}, gängige Zugangsdaten akzeptiert, keine Sperre am Sitzungsende; die Schleuse startet neu und wird erneut geprüft.",
-  "captures.sw.conf.banzai.off": "Banzai verlassen (zurück zur Beobachtung)? Die Schleuse startet neu."
+  "captures.sw.conf.banzai.off": "Banzai verlassen (zurück zur Beobachtung)? Die Schleuse startet neu.",
+  "captures.col.origine": "Herkunft",
+  "captures.ech.essai": "Test des Administrators",
+  "captures.ech.test": "Test",
+  "captures.ech.reels": "{n} echt, Tests ausgenommen"
 }
