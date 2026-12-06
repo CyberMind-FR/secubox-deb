@@ -1,3 +1,9 @@
+secubox-auth (1.8.30-1~trixie1) trixie; urgency=medium
+
+  * Langue par défaut de la box (#4386) : GET /api/v1/auth/langue/defaut (lecture anonyme, code seul), POST administrateur (require_jwt, liste blanche, audit avant écriture, renommage atomique) ; stockée dans /etc/secubox/langue/defaut.toml (répertoire secubox 0750 posé par le postinst) (ref #4386).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:48:32 +0100
+
 secubox-auth (1.8.29-1~trixie1) trixie; urgency=medium
 
   * i18n bêta 3, lot E2 : pages traduites en en-US, en-GB, de-DE, es-ES, it-IT (ref #4368).

@@ -15,6 +15,7 @@ registre des comptes (users.json, moteur de secubox-users), qu'une préférence 
 Langue PAR DÉFAUT de la box (#4386) : configuration de la box, /etc/secubox/langue/defaut.toml (`defaut = "en-US"`),
 répertoire secubox:secubox 0750 posé par le postinst (/etc/secubox est root 0755 : le renommage atomique exige un
 répertoire inscriptible). Absente ou illisible : aucune (le navigateur décide). Écrite par l'administrateur seul.
+Préférence d'affichage, pas une décision de sécurité : renommage atomique sans double tampon 4R ; le dernier écrivain gagne.
 """
 from __future__ import annotations
 

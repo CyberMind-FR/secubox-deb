@@ -100,3 +100,16 @@ def test_audit_indisponible_rien_ne_change(banc, monkeypatch, tmp_path):
     monkeypatch.setenv("SECUBOX_AUDIT_LOG", str(tmp_path / "absent" / "audit.log"))
     assert c.post("/langue/defaut", json={"langue": "it-IT"}, headers=jeton("gandalf")).status_code == 503
     assert not fichier.exists()
+
+
+def test_ecriture_impossible_dementie_au_journal(banc, monkeypatch):
+    from api import langue
+    c, fichier, audit, jeton = banc
+
+    def refus(_):
+        raise PermissionError("lecture seule")
+    monkeypatch.setattr(langue, "ecrire_defaut", refus)
+    assert c.post("/langue/defaut", json={"langue": "es-ES"}, headers=jeton("gandalf")).status_code == 503
+    lignes = [json.loads(x) for x in audit.read_text().strip().splitlines()]
+    assert [x["evenement"] for x in lignes] == ["langue_defaut_changee", "langue_defaut_echec"]
+    assert not fichier.exists()

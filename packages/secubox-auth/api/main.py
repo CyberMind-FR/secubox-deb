@@ -677,6 +677,10 @@ def _langue_defaut_ecrire(corps: _LangueDefautIn, request: _Request, user=Depend
         _langue.ecrire_defaut(corps.langue)
     except OSError as exc:
         logging.getLogger("secubox.auth").error("langue par défaut non écrite (%s)", type(exc).__name__)
+        try:   # la ligne d'audit précédente annonçait le changement : la démentir
+            _langue.auditer(compte, avant, avant, _client_meta(request)[0], evenement="langue_defaut_echec")
+        except OSError:
+            logging.getLogger("secubox.auth").warning("audit.log : échec non journalisé")
         raise HTTPException(status_code=503, detail="Configuration momentanément indisponible", headers={"Retry-After": "5"})
     return {"langue": corps.langue}
 

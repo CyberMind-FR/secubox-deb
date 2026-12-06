@@ -111,3 +111,9 @@ est impossible, 504 sans réponse sous 30 s.
 | POST | `/api/v1/system/ssh/mot-de-passe` | `require_jwt` | `{"actif": bool}` ; **409** tant que le mot de passe par défaut est actif |
 
 Écritures par `secubox-sshctl` (root), **sans sudo** : l'API dépose une demande dans `/run/secubox/system/ssh`, `secubox-ssh.path` la fait traiter par `secubox-ssh.service` (unité durcie), résultat relu dans `/run/secubox/system/ssh-resultats/`. Drop-ins `/etc/ssh/sshd_config.d/05-secubox-mot-de-passe-defaut.conf` (garde, posée/levée par `secubox-ssh-garde.path` au changement de `users.json` ou de `/etc/shadow`) et `10-secubox-ssh-mot-de-passe.conf` (choix de l'administrateur), validés par `sshd -t` puis `sshd -T -C` (root et admin depuis une adresse publique), défaits et audités sinon. « Défaut actif » = mot de passe Linux (root ou tout compte, `secubox-ssh-defaut`, crypt) OU web admin égal au défaut ; inconnu = actif. Au retrait du paquet, la garde n'est enlevée que si le défaut est prouvé changé.
+
+## Langue (#4386)
+
+Section « Langue » de la page : « Ma langue » (profil, `POST /api/v1/auth/langue` par `sbxI18n.choisir`, même effet que
+la barre latérale) et « Langue par défaut de la box » (administrateur, `GET|POST /api/v1/auth/langue/defaut`, stockée par
+secubox-auth dans `/etc/secubox/langue/defaut.toml`).
