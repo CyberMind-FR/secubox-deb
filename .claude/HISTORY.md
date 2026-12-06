@@ -9,6 +9,11 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — SAS : zip de regroupement multi-architectures (ref #4481 ; épopée #4393)
+
+- **Livré** (PR #4483 ; secubox-sas-analyse 0.1.9, secubox-waf-ng 1.76.24) : un zip AES « infected » par campagne, ou par chargeur sans campagne (nom haché), variantes `<arch>/<sha256>` + `MANIFESTE.json` (arch, sha256, taille, URL masquée, collecte, EVID, verdict) ; reconstruit seulement si l'ensemble change, écriture atomique, aucun zip sous deux architectures ; zip unitaires inchangés, relus en mémoire. Écrivain AE-2 vérifié avec 7-Zip. API `GET /regroupements/<nom>.zip` (require_jwt), vue Captures « 📦 toutes les archi (N) » en 6 langues. 7 tests.
+- **Déployé gk2** : passage d'analyse rc 0, aucun refus AppArmor, API 401 sans session (socket et chemin public), preuve d'isolement 15/15. Aucun regroupement produit : 2 échantillons réels, chargeurs distincts, sans architecture : conforme. **VALIDATION sur une vraie campagne multi-architectures : NON TESTÉE** (attendre la prochaine collecte).
+
 ## 2026-12-06 — secubox-blacklist-sync remis en route avec garde-fous permanents (ref #4478)
 
 - **Constat** : synchro inerte sur gk2 (dépendance obsolète vers un service retiré, minuterie masquée, `blacklist_v4` à 1 élément) ; threat_intel contient des plages privées (LAN, maillage) et 12 plages publiques plus larges que /16.
