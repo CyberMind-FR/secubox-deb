@@ -42,6 +42,15 @@ type Index struct {
 	Echantillons map[string]*Echantillon `json:"echantillons"` // sha256 → fiche
 }
 
+// CleCollecte : clé de la fenêtre de 24 h (#4475). L'URL seule pour une session sans décor connu, sinon
+// « URL#architecture » : un même chargeur est recollecté une fois pour chaque architecture servie.
+func CleCollecte(url, arch string) string {
+	if arch == "" || len(arch) > 16 {
+		return url
+	}
+	return url + "#" + arch
+}
+
 // Ligne : une entrée de historique.jsonl.
 type Ligne struct {
 	T        string   `json:"t"`
@@ -59,6 +68,9 @@ type Ligne struct {
 	Derniere string   `json:"derniere,omitempty"`
 	Nombre   int      `json:"nombre,omitempty"`
 	Resultat string   `json:"resultat"`
+	// #4475 : User-Agent présenté et architecture du décor de la session (clé de collecte avec l'URL).
+	Agent string `json:"agent,omitempty"`
+	Arch  string `json:"arch,omitempty"`
 }
 
 // TypeDe : nature d'après les premiers octets, sans jamais interpréter le contenu.

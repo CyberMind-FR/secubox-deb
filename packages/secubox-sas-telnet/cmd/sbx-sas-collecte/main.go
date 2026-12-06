@@ -202,8 +202,8 @@ func ajouterHistorique(l collecte.Ligne) {
 }
 
 type tache struct {
-	url, session, outil string
-	famille             []string
+	url, session, outil, arch string
+	famille                   []string
 }
 
 func main() {
@@ -268,14 +268,16 @@ func main() {
 				continue // session de l'hôte ou d'essai : jamais collectée (#4453)
 			}
 			for _, i := range s.IoC {
-				if i.Genre != "url" || vu[i.Valeur] {
+				// #4475 : une collecte par URL ET par architecture du décor servi, au plus une fois par 24 h.
+				cle := collecte.CleCollecte(i.Valeur, s.Decor)
+				if i.Genre != "url" || vu[cle] {
 					continue
 				}
-				vu[i.Valeur] = true
-				if t, err := time.Parse(time.RFC3339, ix.URLs[i.Valeur]); err == nil && maintenant.Sub(t) < 24*time.Hour && i.Valeur != *reprendre {
+				vu[cle] = true
+				if t, err := time.Parse(time.RFC3339, ix.URLs[cle]); err == nil && maintenant.Sub(t) < 24*time.Hour && i.Valeur != *reprendre {
 					continue
 				}
-				taches = append(taches, tache{url: i.Valeur, session: s.ID, outil: i.Outil, famille: s.Famille})
+				taches = append(taches, tache{url: i.Valeur, session: s.ID, outil: i.Outil, arch: s.Decor, famille: s.Famille})
 			}
 		}
 	}
@@ -294,11 +296,13 @@ func main() {
 		taches = seule
 	}
 	for _, t := range taches {
-		l := collecte.Ligne{T: time.Now().UTC().Format(time.RFC3339), Session: t.session, URL: t.url, Outil: t.outil, Famille: t.famille}
-		ix.URLs[t.url] = l.T
+		l := collecte.Ligne{T: time.Now().UTC().Format(time.RFC3339), Session: t.session, URL: t.url, Outil: t.outil, Famille: t.famille,
+			Agent: collecte.AgentPour(t.outil), Arch: t.arch}
+		ix.URLs[collecte.CleCollecte(t.url, t.arch)] = l.T
 		// Noté AVANT la sortie : un arrêt brutal (mémoire, délai) ne relance pas la même URL avant 24 h.
 		collecte.EcrireAtomique(filepath.Join(*dossier, "index.json"), func(f *os.File) error { return json.NewEncoder(f).Encode(ix) })
 		cible, err := collecte.Analyser(t.url)
+		cible.Agent = t.outil
 		if err != nil {
 			l.Resultat = "refusee : " + err.Error()
 			etat.Refus = append(etat.Refus, l.Resultat)

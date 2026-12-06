@@ -52,6 +52,7 @@ type Cible struct {
 	Hote   string
 	Port   int
 	Chemin string
+	Agent  string // User-Agent du client vu en session (#4475) ; vide = « Wget »
 }
 
 var (
