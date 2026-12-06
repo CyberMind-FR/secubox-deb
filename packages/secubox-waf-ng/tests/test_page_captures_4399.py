@@ -27,3 +27,8 @@ def test_cles_dans_les_catalogues():
     for f in WWW.glob("i18n/*.json"):
         cat = json.loads(f.read_text(encoding="utf-8"))
         assert not cles - cat.keys(), (f.name, cles - cat.keys())
+
+
+def test_liste_masque_les_sources():
+    liste = PAGE[PAGE.index("function liste()"):PAGE.index("function ligne(")]
+    assert "masque(s.src)" in liste and liste.count("s.src") == 1
