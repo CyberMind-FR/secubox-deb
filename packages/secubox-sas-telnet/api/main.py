@@ -10,6 +10,7 @@
   GET /sessions                    résumé des sessions, adresses comprises (require_jwt)
   GET /sessions/{id}               événements d'une session, pour le rejeu (require_jwt)
   GET /campagnes, /indicateurs     scripts regroupés, indicateurs PROPOSÉS (require_jwt)
+  GET /decors                      répartition des sessions et échantillons par décor servi (require_jwt, #4459)
   GET /signatures                  signatures comportementales, /24 et AS distincts (require_jwt, #4457)
 
 AUCUNE route d'action : le mode et la redirection se changent par secubox-sas-telnetctl (root), sur décision du
@@ -225,13 +226,59 @@ def echantillons(limite: int = 200):
     fiches.sort(key=lambda e: str(e.get("derniere") or ""), reverse=True)
     origines = _origines()
     essais = _sessions_test()
+    decors = _decors_sessions()
     fiches = [dict(e) for e in fiches[:limite]]
     for e in fiches:
         o = origines.get(e["sha256"], [])
-        e["origines"] = o[:16]
+        e["origines"] = [dict(x, decor=decors.get(x["session"]), arch_demandee=_arch_demandee(x["url"], decors.get(x["session"])))
+                         for x in o[:16]]
         # Essai de l'administrateur : marqué, exclu des compteurs (et jamais proposé en indicateur).
         e["test"] = bool(o) and all(x["session"] in essais for x in o)
     return {"reels": sum(1 for e in fiches if not e["test"]),"mot_de_passe_zip": "infected", "echantillons": fiches[:limite], "dernier_echec": _dernier_echec()}
+
+
+# Suffixes d'architecture usuels des charges (x.mips, bins.arm7…) ; sinon l'architecture est celle du décor servi.
+ARCH_SUFFIXES = {"mips", "mpsl", "mipsel", "arm", "arm4", "arm5", "arm6", "arm7", "arm64", "aarch64", "x86", "x86_64", "i686",
+                 "i586", "i486", "x64", "ppc", "ppc440", "sh4", "m68k", "spc", "sparc", "arc"}
+
+
+def _arch_demandee(url: str, decor) -> str | None:
+    """Architecture demandée par le robot : suffixe du nom de fichier s'il est connu, sinon le décor servi."""
+    nom = str(url).rsplit("/", 1)[-1].split("?", 1)[0].lower()
+    suffixe = nom.rsplit(".", 1)[-1] if "." in nom else ""
+    if suffixe in ARCH_SUFFIXES:
+        return suffixe
+    return decor if isinstance(decor, str) else None
+
+
+def _decors_sessions() -> dict:
+    """identifiant de session → décor servi (sessions d'essai comprises, la vue les marque à part)."""
+    out = {}
+    for x in _rapport().get("sessions") or []:
+        if isinstance(x, dict) and isinstance(x.get("id"), str) and isinstance(x.get("decor"), str):
+            out[x["id"]] = x["decor"][:16]
+    return out
+
+
+@app.get("/decors", dependencies=[Depends(require_jwt)])
+def decors():
+    """Répartition par décor servi : sessions réelles, sessions acceptées, échantillons réels (#4459)."""
+    rep: dict = {}
+    def ligne(d):
+        return rep.setdefault(str(d or "?")[:16], {"sessions": 0, "acceptees": 0, "echantillons": 0})
+    decs = {}
+    for x in _rapport().get("sessions") or []:
+        if not isinstance(x, dict) or x.get("test") is True:
+            continue
+        decs[x.get("id")] = x.get("decor")
+        l = ligne(x.get("decor"))
+        l["sessions"] += 1
+        l["acceptees"] += 1 if x.get("accepte") else 0
+    for sha, o in _origines().items():
+        reels = [y for y in o if y.get("session") in decs]
+        if reels:
+            ligne(decs[reels[0]["session"]])["echantillons"] += 1
+    return {"decors": [dict(decor=k, **v) for k, v in sorted(rep.items(), key=lambda kv: -kv[1]["sessions"])]}
 
 
 def _origines() -> dict:

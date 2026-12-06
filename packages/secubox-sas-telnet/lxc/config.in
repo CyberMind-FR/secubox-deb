@@ -14,7 +14,7 @@ lxc.rootfs.path = dir:/usr/lib/secubox-sas-telnet/rootfs
 # Non privilégié, plage propre (la base 100000 est celle des autres conteneurs).
 lxc.idmap = u 0 1323000 2000
 lxc.idmap = g 0 1323000 2000
-lxc.init.cmd = /bin/sbx-sas-telnetd --ecoute 10.231.23.2:2323 --capture /capture --sonde 10.231.23.1 --decor @DECOR@ --sessions-max @SMAX@ --sessions-par-source @SPAR@ --duree-max @DUREE@ --inactivite @INACT@ --commandes-max @CMAX@ --banzai=@BANZAI@
+lxc.init.cmd = /bin/sbx-sas-telnetd --ecoute 10.231.23.2:2323 --capture /capture --sonde 10.231.23.1 --decor @DECOR@ --sessions-max @SMAX@ --sessions-par-source @SPAR@ --duree-max @DUREE@ --inactivite @INACT@ --commandes-max @CMAX@ --banzai=@BANZAI@ --exclus=@EXCLUS@
 lxc.init.uid = 1000
 lxc.init.gid = 1000
 lxc.no_new_privs = 1

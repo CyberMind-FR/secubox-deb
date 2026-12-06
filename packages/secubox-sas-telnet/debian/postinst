@@ -38,6 +38,11 @@ case "$1" in
     if [ -f /etc/secubox/sas-telnet.toml ] && ! grep -qE '^[[:space:]]*collecte[[:space:]]*=' /etc/secubox/sas-telnet.toml; then
       printf '\n# Ajouté par le paquet (#4428, décision du 06/12) ; false = collecte coupée.\ncollecte = true\n' >> /etc/secubox/sas-telnet.toml
     fi
+    # #4459 : l'ancien défaut « decor = "armv7" » (ligne livrée, jamais choisie) devient « auto » (rotation en
+    # banzaï) ; un autre choix du propriétaire n'est jamais touché.
+    if grep -qx 'decor = "armv7"' /etc/secubox/sas-telnet.toml 2>/dev/null; then
+      sed -i 's/^decor = "armv7"$/decor = "auto"/' /etc/secubox/sas-telnet.toml
+    fi
     chown root:secubox-sas-telnet /etc/secubox/sas-telnet.toml
     chmod 0640 /etc/secubox/sas-telnet.toml
     # Retour TFTP du collecteur sous masquerade WAN : sans nf_nat_tftp, l'attente n'est pas traduite (#4453).

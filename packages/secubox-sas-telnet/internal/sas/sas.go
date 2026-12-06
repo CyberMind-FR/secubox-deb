@@ -10,6 +10,7 @@ package sas
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/decor"
 	"io"
 	"math/big"
 	"net"
@@ -42,6 +43,8 @@ type Serveur struct {
 	actives int
 	parSrc  map[netip.Addr]int
 	essais  map[netip.Addr]*essai
+	// Decors : rotation par source (nil = décor fixe).
+	Decors *decor.Rotation
 }
 
 type essai struct {
@@ -54,6 +57,9 @@ func Nouveau(c conf.Config, capture string, sonde netip.Addr) *Serveur {
 	s := &Serveur{Conf: c, Capture: capture, Sonde: sonde, parSrc: map[netip.Addr]int{},
 		essais: map[netip.Addr]*essai{}, Maint: time.Now, Pause: time.Sleep}
 	s.Ouvrir = s.ouvrirFichier
+	if c.Rotation() {
+		s.Decors = decor.NouvelleRotation(c.DecorsExclus, func(n int) int { return int(aleatoire(int64(n))) })
+	}
 	return s
 }
 
@@ -109,16 +115,6 @@ var CouplesCourants = map[string]bool{
 	"root/00000000": true, "admin/1111111": true, "admin/1234": true, "admin/12345": true, "admin/54321": true,
 	"admin/123456": true, "admin/7ujMko0admin": true, "admin/pass": true, "admin/meinsm": true, "tech/tech": true,
 	"mother/fucker": true, "default/": true, "default/default": true, "telnetadmin/telnetadmin": true,
-}
-
-// Decors : bannières et noms d'hôte de DVR et caméras ; texte seulement, aucun binaire.
-var Decors = []struct{ Nom, BusyBox string }{
-	{"(none)", "BusyBox v1.24.1 (2019-07-08 10:21:43 CST) built-in shell (ash)"},
-	{"dvrdvs", "BusyBox v1.12.1 (2015-03-11 17:44:30 CST) built-in shell (ash)"},
-	{"HiIpcam", "BusyBox v1.16.1 (2016-09-26 14:12:09 CST) built-in shell (ash)"},
-	{"IPCAM", "BusyBox v1.20.2 (2017-05-22 09:31:57 CST) built-in shell (ash)"},
-	{"NVR", "BusyBox v1.22.1 (2018-11-02 16:05:12 CST) built-in shell (ash)"},
-	{"hikvision", "BusyBox v1.19.3 (2016-01-18 11:20:44 CST) built-in shell (ash)"},
 }
 
 func (s *Serveur) accepter(src netip.Addr, user string) bool {
@@ -248,7 +244,12 @@ func (s *Serveur) Servir(c net.Conn) {
 	defer w.Close()
 	j := journal.Nouveau(w, id, MaxJournal)
 	j.Maint = s.Maint
-	j.Ecrire(journal.Evenement{Type: "debut", Src: src.String(), SrcPort: int(ap.Port()), Decor: s.Conf.Decor})
+	nomDecor := s.Conf.DecorFixe()
+	if s.Decors != nil {
+		nomDecor = s.Decors.Pour(src.String())
+	}
+	dec := decor.Lire(nomDecor)
+	j.Ecrire(journal.Evenement{Type: "debut", Src: src.String(), SrcPort: int(ap.Port()), Decor: dec.Nom})
 	motif := "fermeture"
 	defer func() { j.Ecrire(journal.Evenement{Type: "fin", Motif: motif}) }()
 
@@ -274,11 +275,8 @@ func (s *Serveur) Servir(c net.Conn) {
 	ecrire := func(t string) bool { _, err := c.Write([]byte(t)); return err == nil }
 
 	// Connexion simulée : trois tentatives par connexion au plus.
-	nom, banniere := Nom(s.Conf.Decor), "BusyBox v1.24.1 (2019-07-08 10:21:43 CST) built-in shell (ash)"
-	if s.Conf.Mode == conf.ModeBanzai {
-		d := Decors[aleatoire(int64(len(Decors)))]
-		nom, banniere = d.Nom, d.BusyBox
-	}
+	// Nom d'hôte, bannière, cpuinfo, uname et ELF viennent du MÊME décor (cohérence, #4459).
+	nom, banniere := dec.Hote, dec.BusyBox
 	if !ecrire("\r\n" + nom + " login: ") {
 		return
 	}
@@ -308,7 +306,7 @@ func (s *Serveur) Servir(c net.Conn) {
 		motif = "login_refuse"
 		return
 	}
-	sh, err := arriereplan.Ouvrir(s.Conf.ArrierePlan, s.Conf.Decor)
+	sh, err := arriereplan.Ouvrir(s.Conf.ArrierePlan, dec.Nom)
 	if err != nil {
 		motif = "arriere_plan_indisponible"
 		return
@@ -332,12 +330,4 @@ func (s *Serveur) Servir(c net.Conn) {
 		}
 	}
 	motif = "commandes_max"
-}
-
-// Nom d'hôte affiché selon le décor.
-func Nom(decor string) string {
-	if decor == "mips" {
-		return "DVR"
-	}
-	return "(none)"
 }

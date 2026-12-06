@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.6.7-1~trixie1) trixie; urgency=medium
+
+  * Bibliothèque de 11 décors cohérents (cpuinfo, uname, ELF factice sans en-tête de programme, bannière, hôte) ; decor = auto (rotation en banzaï, 24 h par source) | rotation | fixe, decors_exclus ; migration de l'ancien défaut armv7 ; API /decors et architecture demandée par échantillon (ref #4459).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 10:01:09 +0100
+
 secubox-sas-telnet (0.6.6-1~trixie1) trixie; urgency=medium
 
   * Signatures comportementales : empreinte de la forme du script, marqueurs décodés, famille seulement si un marqueur connu la justifie, chargeurs rattachés, indicateur signature (observation, 2 sources), GET /signatures avec /24 et AS (GeoLite2 local) (ref #4457).

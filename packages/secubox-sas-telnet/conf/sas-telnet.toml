@@ -18,8 +18,11 @@ collecte = true
 interface_wan = "eth2"
 # Seul « simule » existe (arrière-plan réel : hors POC).
 arriere_plan = "simule"
-# armv7 | mips
-decor = "armv7"
+# Décor annoncé aux robots (#4459) : auto (rotation en banzaï, arm7 sinon) | rotation (tiré par source, gardé
+# 24 h) | un décor fixe : mips mipsel arm5 arm6 arm7 aarch64 x86 x86_64 ppc sh4 m68k. Tout reste simulé.
+decor = "auto"
+# Décors jamais tirés en rotation, ex. "m68k, sh4".
+decors_exclus = ""
 sessions_max = 32
 sessions_par_source = 2
 duree_max_s = 300

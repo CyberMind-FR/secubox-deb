@@ -38,3 +38,16 @@ def test_confirmation_dans_les_deux_sens():
     g = PAGE[PAGE.index("function geste("):PAGE.index("function statut(")]
     assert "if(!confirm(q))return;" in g and "captures.sw.conf.redir.off" in g and "captures.sw.conf.collecte.off" in g
     assert "if(actif&&!confirm" not in g
+
+
+def test_reperes_emoji_accessibles_4459():
+    """Emoji en plus du libellé, jamais à sa place : aria-hidden, infobulle traduite, légende ; rien côté API."""
+    import re
+    h = PAGE if "PAGE" in globals() else open(next(p for p in __import__("glob").glob(str(__import__("pathlib").Path(__file__).resolve().parents[1] / "composants/waf/www/waf/captures.html")))).read()
+    assert "s.setAttribute('aria-hidden','true')" in h and "s.title=titre||T(" in h
+    assert "document.createTextNode(' '+texte)" in h  # le libellé suit toujours l'emoji
+    for e in ("🔎", "🚚", "🧪", "👻", "✅", "⛔", "⏳", "❌", "🦠", "🐛", "🕸️", "❓", "🧠", "📦", "🧬", "🎯", "🏢", "🔑", "🛡️", "🚀", "👁️"):
+        assert e in h, e
+    assert 'id="legende"' in h and 'id="decors"' in h
+    statiques = re.findall(r'<span aria-hidden="true">[^<]+</span> <span data-i18n=', h)
+    assert len(statiques) >= 4
