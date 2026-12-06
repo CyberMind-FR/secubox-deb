@@ -9,6 +9,18 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — GeoIP dans les paquets : base pays tenue à jour et lue par sbxwaf (ref #4501)
+
+- Les bases pays des box n'appartenaient à aucun paquet (copies à la main, gk2 juin, gk1 octobre) et n'étaient jamais
+  rafraîchies. PR #4502 : `secubox-metrics` 1.33.8, `secubox-geoipupdate-fetch` rafraîchit ASN et pays (DB-IP lite,
+  mois courant puis précédent, écriture atomique, taille minimale ; voie MaxMind inchangée) ; `secubox-waf-ng` 1.76.27,
+  sbxwaf lit `--geoip-country /var/lib/GeoIP/GeoLite2-Country.mmdb` (unités, modèles honeypot, AppArmor), postinst
+  amorce depuis `/usr/share/GeoIP`.
+- gk1 et gk2 : installés, bases DB-IP 2026-12 posées, sbxwaf lit `/var/lib/GeoIP`. gk2 : drop-in fait main
+  `secubox-geoipupdate.service.d/dbip-fallback.conf` retiré, `--geoip-country` ajouté à la surcharge locale
+  `10-honeypot.conf`, waf-ng relancé seul ; sauvegardes `/root/sauvegarde-4501/`. Hub, admin, site 200.
+- Limite : sbxwaf ne relit la base qu'à son redémarrage (la mise à jour hebdomadaire ne le relance pas).
+
 ## 2026-12-06 — GeoIP : repli des chemins pour l'API WAF et nac (ref #4499)
 
 - `/var/lib/secubox/geoip` n'existe que sur gk2 (rempli à la main) : sur gk1, pays/ASN absents dans l'API WAF et nac.
