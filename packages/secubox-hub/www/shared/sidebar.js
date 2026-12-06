@@ -240,6 +240,8 @@
     }
     function langueVoulue() {
         try { var g = normLangue(localStorage.getItem('sbx_lang')); if (g) return g; } catch (e) { /* stockage indisponible */ }
+        // Langue par défaut de la box (#4386), mise en cache par i18n.js : avant celle du navigateur.
+        try { var bx = normLangue(localStorage.getItem('sbx_lang_box')); if (bx) return bx; } catch (e) { /* stockage indisponible */ }
         var nav = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) || [];
         for (var i = 0; i < nav.length; i++) { var n = normLangue(nav[i]); if (n) return n; }
         return 'fr-FR';

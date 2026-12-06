@@ -1,3 +1,9 @@
+secubox-system (1.14.12-1~trixie1) trixie; urgency=medium
+
+  * Page Système : section « Langue » (ma langue, langue par défaut de la box), catalogues en-US, de-DE, es-ES, it-IT (ref #4386).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:48:32 +0100
+
 secubox-system (1.14.11-1~trixie1) trixie; urgency=medium
 
   * i18n : pages traduites en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et

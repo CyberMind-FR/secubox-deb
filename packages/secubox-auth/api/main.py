@@ -645,6 +645,46 @@ def _langue_ecrire(corps: _LangueIn, request: _Request, user=Depends(_require_se
     return {"langue": corps.langue}
 
 
+# ─── Langue PAR DÉFAUT de la box (#4386) ─────
+# Lecture ANONYME (exception RULES-CODE § 3) : les pages publiques et la connexion en ont besoin avant toute session ;
+# elle ne rend qu'un des six codes publics (ou null), rien d'autre. Écriture : administrateur réel (require_jwt),
+# liste blanche stricte, audit AVANT l'écriture (sans ligne d'audit, rien n'est changé), renommage atomique.
+class _LangueDefautIn(BaseModel):
+    model_config = {"extra": "forbid"}
+    langue: Optional[str] = Field(..., max_length=8)
+
+
+@_login_router.get("/langue/defaut")
+def _langue_defaut_lire(response: _Response):
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return {"langue": _langue.lire_defaut(), "langues": list(_langue.LANGUES)}
+
+
+@_login_router.post("/langue/defaut")
+def _langue_defaut_ecrire(corps: _LangueDefautIn, request: _Request, user=Depends(require_jwt)):
+    if corps.langue is not None and corps.langue not in _langue.LANGUES:
+        raise HTTPException(status_code=400, detail="Langue non prise en charge")
+    avant = _langue.lire_defaut()
+    if avant == corps.langue:
+        return {"langue": corps.langue}
+    compte = str((user or {}).get("sub") or "")[:128]
+    try:
+        _langue.auditer(compte, avant, corps.langue, _client_meta(request)[0], evenement="langue_defaut_changee")
+    except OSError as exc:
+        logging.getLogger("secubox.auth").error("audit.log non écrit, langue par défaut inchangée (%s)", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="Journal d'audit indisponible", headers={"Retry-After": "5"})
+    try:
+        _langue.ecrire_defaut(corps.langue)
+    except OSError as exc:
+        logging.getLogger("secubox.auth").error("langue par défaut non écrite (%s)", type(exc).__name__)
+        try:   # la ligne d'audit précédente annonçait le changement : la démentir
+            _langue.auditer(compte, avant, avant, _client_meta(request)[0], evenement="langue_defaut_echec")
+        except OSError:
+            logging.getLogger("secubox.auth").warning("audit.log : échec non journalisé")
+        raise HTTPException(status_code=503, detail="Configuration momentanément indisponible", headers={"Retry-After": "5"})
+    return {"langue": corps.langue}
+
+
 @_login_router.get("/console/jeton")
 def _console_jeton(request: _Request):
     """Session d'administration de la console locale. Ne répond qu'à nginx, par

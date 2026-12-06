@@ -279,5 +279,15 @@
   "ki.arret.aria": "Minuten bis zum Stopp",
   "no.servi.t": "Was der öffentliche Name unabhängig vom Relais immer liefert.",
   "no.autres.t": "Jeder andere Pfad des öffentlichen Namens: 404 oder, bei offenem Relais, an das frühere Ziel seiner Route weitergeleitet.",
-  "no.cible.t": "Früheres Ziel der Route des Namens, von der Empfangsseite übernommen (#3821)."
+  "no.cible.t": "Früheres Ziel der Route des Namens, von der Empfangsseite übernommen (#3821).",
+  "pan.langue": "Sprache",
+  "lg.moi": "Meine Sprache",
+  "lg.moi.btn": "Anwenden",
+  "lg.moi.note": "In Ihrem Profil gespeichert: Sie folgt Ihnen auf jedes Gerät. Gleiche Wirkung wie die Auswahl unten in der Seitenleiste.",
+  "lg.box": "Standardsprache der Box",
+  "lg.box.note": "Nur für Administratoren. Gilt für Besucher, Konten ohne gewählte Sprache und öffentliche Seiten, vor der Sprache des Browsers. Jede Änderung wird im Audit-Protokoll vermerkt.",
+  "lg.box.aucune": "— Sprache des Browsers —",
+  "lg.box.ok": "Standardsprache der Box: {l}.",
+  "lg.box.retiree": "Standardsprache entfernt: Die Sprache des Browsers gilt.",
+  "lg.box.refus": "Nur für Administratoren."
 }

@@ -112,3 +112,13 @@ administrateur est configuré), puis définir le mot de passe depuis le LAN. Reg
 - Liste blanche stricte : `fr-FR`, `en-US`, `en-GB`, `de-DE`, `es-ES`, `it-IT` ; toute autre valeur : 400/422.
 - Stockage `/var/lib/secubox/auth/langues.json` (`{compte: code}`, 0640), verrou + renommage atomique ; chaque changement
   écrit `langue_changee` dans `/var/log/secubox/audit.log`.
+
+## Langue par défaut de la box (1.8.30, #4386)
+
+- `GET /api/v1/auth/langue/defaut` → `{"langue": "de-DE" | null, "langues": [...]}` : lecture **anonyme** (pages publiques,
+  connexion), rien d'autre que le code (exception RULES-CODE § 3). `POST /api/v1/auth/langue/defaut` `{"langue": "de-DE" | null}` :
+  administrateur (`require_jwt`), liste blanche stricte des six codes, `null` retire le défaut.
+- Stockage `/etc/secubox/langue/defaut.toml` (`defaut = "de-DE"`, 0640, répertoire `secubox:secubox` 0750 posé par le
+  postinst), renommage atomique ; `langue_defaut_changee` écrit dans `/var/log/secubox/audit.log` AVANT l'écriture
+  (journal indisponible : 503, rien ne change).
+- Ordre côté pages (`/shared/i18n.js`) : profil > `sbx_lang` > défaut de la box > navigateur > `fr-FR`.

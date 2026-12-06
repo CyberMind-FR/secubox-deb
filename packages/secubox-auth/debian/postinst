@@ -30,6 +30,9 @@ case "$1" in
         chown secubox:secubox /var/lib/secubox/auth/sessions.json
         chmod 644 /var/lib/secubox/auth/sessions.json
     fi
+    # Langue par défaut de la box (#4386) : /etc/secubox est root 0755, le renommage atomique du service exige
+    # son propre répertoire. Jamais de chown du parent.
+    install -d -o secubox -g secubox -m 0750 /etc/secubox/langue
     # Verrous flock (#4283) : un verrou créé par root (gk6 : sessions.json.verrou) bloquait l'ouverture par le
     # service et la connexion échouait. Seuls les *.verrou réguliers du répertoire, jamais suivis s'ils sont liens.
     find /var/lib/secubox/auth -maxdepth 1 -type f -name '*.verrou' ! -user secubox \

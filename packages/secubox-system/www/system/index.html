@@ -251,6 +251,19 @@
                 <div class="actions"><button class="btn prim" id="aCheck" type="button" data-i18n="pq.check">Rechercher les mises à jour</button><button class="btn" id="aApply" type="button" data-i18n="pq.apply">Appliquer les mises à jour</button></div>
                 <div class="tab" style="max-height:220px"><table><thead><tr><th data-i18n="col.paquet">Paquet</th><th data-i18n="col.version">Version</th></tr></thead><tbody id="bPaq"></tbody></table></div></div>
 
+            <div class="pan" id="pLangue"><h3 data-i18n="pan.langue">Langue</h3>
+                <div id="rLangue" class="retour" hidden></div>
+                <form class="saisie" id="fLangueMoi">
+                    <label><span data-i18n="lg.moi">Ma langue</span><select id="lgMoi" class="sel"></select></label>
+                    <div class="actions" style="margin:0"><button class="btn prim" type="submit" data-i18n="lg.moi.btn">Appliquer</button></div>
+                </form>
+                <p class="note" data-i18n="lg.moi.note">Gardée dans votre profil : elle vous suit sur tout poste. Même effet que le choix en bas de la barre latérale.</p>
+                <form class="saisie" id="fLangueBox" style="margin-top:10px">
+                    <label><span data-i18n="lg.box">Langue par défaut de la box</span><select id="lgBox" class="sel"></select></label>
+                    <div class="actions" style="margin:0"><button class="btn" type="submit" data-i18n="enregistrer">Enregistrer</button></div>
+                </form>
+                <p class="note" data-i18n="lg.box.note">Réservé aux administrateurs. Utilisée pour un visiteur, un compte sans langue choisie et les pages publiques, avant la langue du navigateur. Chaque changement est écrit dans le journal d’audit.</p></div>
+
             <div class="pan"><h3 data-i18n="pan.reglages">Réglages</h3>
                 <div id="cReglages" class="conf"></div><div id="rReglages" class="retour" hidden></div>
                 <form class="saisie" id="fReglages">
@@ -657,6 +670,47 @@
             else retour('rAuto', false, r.demo ? T("demo.rien", "Démonstration : rien n’est enregistré.") : T("echec", "Échec : {d}", {d: detail(r)}));
         });
 
+        // Langue (#4386) : la mienne (profil, par sbxI18n.choisir comme la barre latérale) et celle par défaut de la box.
+        const LANGUES_NOMS = [['fr-FR', 'Français'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['de-DE', 'Deutsch'], ['es-ES', 'Español'], ['it-IT', 'Italiano']];
+        const API_LANGUE_DEFAUT = '/api/v1/auth/langue/defaut';
+        function remplirLangues(sel, choix, aucun) {
+            sel.replaceChildren();
+            if (aucun) { const o = el('option', '', T("lg.box.aucune", "— langue du navigateur —")); o.value = ''; sel.appendChild(o); }
+            LANGUES_NOMS.forEach(([code, nom]) => { const o = el('option', '', nom); o.value = code; o.lang = code.slice(0, 2); sel.appendChild(o); });
+            sel.value = choix || '';
+        }
+        async function chargerLangue() {
+            remplirLangues($('lgMoi'), (window.sbxI18n && window.sbxI18n.langue()) || 'fr-FR', false);
+            let d = null;
+            if (DEMO) d = { langue: null };
+            else { try { const r = await fetch(API_LANGUE_DEFAUT, { credentials: 'same-origin', headers: { Accept: 'application/json' } }); d = r.ok ? await r.json() : null; } catch (e) { d = null; } }
+            remplirLangues($('lgBox'), d ? d.langue : '', true);
+            $('lgBox').disabled = !d;
+        }
+        $('fLangueMoi').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const l = $('lgMoi').value;
+            if (DEMO) { retour('rLangue', false, T("demo.rien", "Démonstration : rien n’est enregistré.")); return; }
+            if (window.SecuBoxSidebar && typeof window.SecuBoxSidebar.choisirLangue === 'function') { window.SecuBoxSidebar.choisirLangue(l); return; }
+            try { if (window.sbxI18n) await window.sbxI18n.choisir(l); else localStorage.setItem('sbx_lang', l); } catch (e) { /* rechargé quand même */ }
+            location.reload();
+        });
+        $('fLangueBox').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const l = $('lgBox').value || null;
+            if (DEMO) { retour('rLangue', false, T("demo.rien", "Démonstration : rien n’est enregistré.")); return; }
+            let r = { ok: false, statut: 0 };
+            try {
+                const x = await fetch(API_LANGUE_DEFAUT, { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }), body: JSON.stringify({ langue: l }) });
+                r = { ok: x.ok, statut: x.status };
+            } catch (e) { /* réseau */ }
+            if (r.ok) {
+                try { if (l) localStorage.setItem('sbx_lang_box', l); else localStorage.removeItem('sbx_lang_box'); } catch (e) { /* cache non gardé */ }
+                retour('rLangue', true, l ? T("lg.box.ok", "Langue par défaut de la box : {l}.", { l: (LANGUES_NOMS.find(x => x[0] === l) || [l, l])[1] }) : T("lg.box.retiree", "Langue par défaut retirée : la langue du navigateur s’applique."));
+            } else if (r.statut === 401 || r.statut === 403) retour('rLangue', false, T("lg.box.refus", "Réservé aux administrateurs."));
+            else retour('rLangue', false, T("echec", "Échec : {d}", { d: 'HTTP ' + r.statut }));
+        });
+
         // Accès SSH (#3401) : écritures par secubox-sshctl ; SSH par mot de passe refusé tant que le défaut est actif.
         async function chargerSsh() {
             if (DEMO) return;
@@ -774,7 +828,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        (async () => { try { await window.sbxI18n?.charger("system"); } catch (e) { /* repli français */ } chargerAuto(); charger(); })();
+        (async () => { try { await window.sbxI18n?.charger("system"); } catch (e) { /* repli français */ } chargerAuto(); chargerLangue(); charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une saisie ou une confirmation ouverte.
         setInterval(() => {
             const a = document.activeElement;
