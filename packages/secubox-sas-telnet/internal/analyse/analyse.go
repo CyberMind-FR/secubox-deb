@@ -55,6 +55,9 @@ type Session struct {
 	Campagne   string        `json:"campagne,omitempty"`
 	Tronquee   bool          `json:"tronquee,omitempty"`
 	Evenements int           `json:"evenements"`
+	// Signature comportementale (#4457) ; Rattachement : signature qui a signalé cette source comme chargeur.
+	Signature    string `json:"signature,omitempty"`
+	Rattachement string `json:"rattachement,omitempty"`
 	// Test : source non publique (hôte, administrateur, banc) ; jamais au collecteur ni aux indicateurs (#4453).
 	Test bool `json:"test,omitempty"`
 	// DejaBanni : source déjà bannie par le WAF au moment de l'analyse (#4428) ; sa fin de session ne la rebannit pas.
@@ -94,6 +97,7 @@ type Rapport struct {
 	Sessions    []Session    `json:"sessions"`
 	Campagnes   []Campagne   `json:"campagnes"`
 	Indicateurs []Indicateur `json:"indicateurs"`
+	Signatures  []Signature  `json:"signatures"`
 }
 
 // LireFichier lit une capture de façon sûre.
@@ -261,6 +265,7 @@ func Construire(ss []Session, confirme func(string) bool) Rapport {
 		confirme = func(string) bool { return true }
 	}
 	sort.Slice(ss, func(i, j int) bool { return ss[i].Debut > ss[j].Debut })
+	signatures := Signatures(ss)
 	camp := map[string]*Campagne{}
 	campSrc := map[string]map[string]bool{}
 	type agr struct {
@@ -294,11 +299,16 @@ func Construire(ss []Session, confirme func(string) bool) Rapport {
 			}
 		}
 		vus := map[string]bool{}
-		for _, i := range s.IoC {
+		ioc := s.IoC
+		if s.Signature != "" {
+			// La signature est proposée comme indicateur d'OBSERVATION, au même seuil de 2 sources confirmées.
+			ioc = append(append([]journal.IoC{}, ioc...), journal.IoC{Genre: "signature", Valeur: s.Signature})
+		}
+		for _, i := range ioc {
 			valeur := i.Valeur
 			genre := i.Genre
 			switch genre {
-			case "url", "hote", "ip":
+			case "url", "hote", "ip", "signature":
 			case "fichier":
 				valeur = filepath.Base(valeur)
 			default:
@@ -320,7 +330,7 @@ func Construire(ss []Session, confirme func(string) bool) Rapport {
 			}
 		}
 	}
-	r := Rapport{Sessions: ss, Campagnes: []Campagne{}, Indicateurs: []Indicateur{}}
+	r := Rapport{Sessions: ss, Campagnes: []Campagne{}, Indicateurs: []Indicateur{}, Signatures: signatures}
 	for id, c := range camp {
 		c.Sources = len(campSrc[id])
 		r.Campagnes = append(r.Campagnes, *c)

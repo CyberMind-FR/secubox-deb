@@ -271,6 +271,7 @@ type Resume struct {
 	Sessions24h int            `json:"sessions_24h"`
 	Acceptees   int            `json:"connexions_acceptees_24h"`
 	Campagnes   int            `json:"campagnes"`
+	Signatures  int            `json:"signatures"`
 	Familles    map[string]int `json:"familles_24h"`
 	Indicateurs int            `json:"indicateurs_proposes"`
 }
@@ -303,7 +304,7 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 		}
 	}
 	ecrireJSON(filepath.Join(dossier, "analyse.json"), r)
-	res := Resume{T: time.Now().UTC().Format(time.RFC3339), Campagnes: len(r.Campagnes), Familles: map[string]int{}}
+	res := Resume{T: time.Now().UTC().Format(time.RFC3339), Campagnes: len(r.Campagnes), Signatures: len(r.Signatures), Familles: map[string]int{}}
 	seuil := time.Now().UTC().Add(-24 * time.Hour).Format(time.RFC3339)
 	for _, s := range r.Sessions {
 		if s.Debut < seuil {

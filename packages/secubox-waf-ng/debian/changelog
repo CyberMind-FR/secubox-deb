@@ -1,3 +1,9 @@
+secubox-waf-ng (1.76.19-1~trixie1) trixie; urgency=medium
+
+  * Vue Captures : section Signatures et signature par session, 6 langues (ref #4457).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 09:52:43 +0100
+
 secubox-waf-ng (1.76.18-1~trixie1) trixie; urgency=medium
 
   * Échantillons : colonne Origine, badge test grisé pour les essais, compte des seuls réels (ref #4428).

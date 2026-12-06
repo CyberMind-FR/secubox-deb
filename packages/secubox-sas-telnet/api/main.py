@@ -10,6 +10,7 @@
   GET /sessions                    résumé des sessions, adresses comprises (require_jwt)
   GET /sessions/{id}               événements d'une session, pour le rejeu (require_jwt)
   GET /campagnes, /indicateurs     scripts regroupés, indicateurs PROPOSÉS (require_jwt)
+  GET /signatures                  signatures comportementales, /24 et AS distincts (require_jwt, #4457)
 
 AUCUNE route d'action : le mode et la redirection se changent par secubox-sas-telnetctl (root), sur décision du
 propriétaire. Tout ce qui vient des captures est HOSTILE : servi en JSON, jamais interprété ; le rendu échappe.
@@ -88,6 +89,7 @@ def status():
         "sessions_24h": int(res.get("sessions_24h") or 0),
         "connexions_acceptees_24h": int(res.get("connexions_acceptees_24h") or 0),
         "campagnes": int(res.get("campagnes") or 0),
+        "signatures": int(res.get("signatures") or 0),
         "indicateurs_proposes": int(res.get("indicateurs_proposes") or 0),
         "familles_24h": {str(k): int(v) for k, v in familles.items() if isinstance(v, int)},
         "preuve_isolement": preuve,
@@ -163,6 +165,45 @@ def session(ident: str):
                 evenements.append(e)
     resume = next((s for s in _rapport().get("sessions") or [] if isinstance(s, dict) and s.get("id") == ident), None)
     return {"id": ident, "resume": resume, "evenements": evenements}
+
+
+ASN_MMDB = Path("/var/lib/GeoIP/GeoLite2-ASN.mmdb")
+
+
+def _lecteur_asn():
+    """Lecteur ASN local (GeoLite2) s'il existe ; sinon None : le nombre d'AS est alors rendu nul, jamais estimé."""
+    try:
+        import maxminddb  # noqa: PLC0415 — dépendance facultative (Recommends)
+        return maxminddb.open_database(str(ASN_MMDB))
+    except Exception:  # noqa: BLE001 — base absente ou illisible : pas d'AS
+        return None
+
+
+@app.get("/signatures", dependencies=[Depends(require_jwt)])
+def signatures(limite: int = 200):
+    limite = max(1, min(limite, 1000))
+    sigs = [dict(s) for s in (_rapport().get("signatures") or []) if isinstance(s, dict)][:limite]
+    lecteur = _lecteur_asn()
+    try:
+        for s in sigs:
+            srcs = [a for a in (s.get("sources") or []) if isinstance(a, str)]
+            s["sources"] = len(srcs)
+            if lecteur is None:
+                s["as"] = None
+                continue
+            asn = set()
+            for a in srcs:
+                try:
+                    v = lecteur.get(a)
+                except ValueError:
+                    continue
+                if isinstance(v, dict) and v.get("autonomous_system_number"):
+                    asn.add(int(v["autonomous_system_number"]))
+            s["as"] = len(asn)
+    finally:
+        if lecteur is not None:
+            lecteur.close()
+    return {"observation": True, "signatures": sigs}
 
 
 @app.get("/campagnes", dependencies=[Depends(require_jwt)])

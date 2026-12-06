@@ -1923,5 +1923,19 @@
   "captures.col.origine": "Herkunft",
   "captures.ech.essai": "Test des Administrators",
   "captures.ech.test": "Test",
-  "captures.ech.reels": "{n} echt, Tests ausgenommen"
+  "captures.ech.reels": "{n} echt, Tests ausgenommen",
+  "captures.p.signatures": "Signaturen",
+  "captures.sig.note": "Fingerabdruck der Skriptform (Adressen, Pfade, maskierte Bytes und Zufallsnamen ausgeblendet; Zugangsdaten nicht enthalten). Eine Familie wird nur angezeigt, wenn ein bekannter Marker sie belegt.",
+  "captures.col.empreinte": "Fingerabdruck",
+  "captures.col.famille": "Familie (Begründung)",
+  "captures.col.marqueurs": "Marker",
+  "captures.col.sessions": "Sitzungen",
+  "captures.col.reseaux": "/24",
+  "captures.col.as": "AS",
+  "captures.col.chargeurs": "Loader",
+  "captures.col.periode": "Zeitraum",
+  "captures.sig.inconnue": "unbekannt",
+  "captures.sig.aucune": "Keine Signatur.",
+  "captures.sig.session": "Signatur {s}",
+  "captures.sig.rattache": "Loader der Signatur {s}"
 }
