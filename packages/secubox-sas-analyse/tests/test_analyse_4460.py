@@ -53,6 +53,8 @@ def test_elf_mips_grand_boutiste_upx():
 
 def test_regles_yara_compilent_et_detectent(monkeypatch):
     yara = pytest.importorskip("yara")
+    if not hasattr(yara, "compile"):  # le dossier de règles « yara/ » du paquet, vu comme espace de noms
+        pytest.skip("python3-yara absent")
     monkeypatch.setattr(local, "REGLES_YARA", PKG / "yara")
     monkeypatch.setattr(local, "_REGLES", None)
     script = b"cd /tmp; wget http://h/x.arm7; chmod 777 x.arm7; ./x.arm7; wget http://h/x.mips; chmod 777 x.mips\n"
