@@ -69,6 +69,8 @@ table inet secubox_blacklist {
         # #4435 : seule exemption, aussi étroite que possible. Un robot banni, venu du WAN sur le port 23, est
         # redirigé (DNAT) vers le sas telnet isolé (secubox-sas-telnet, aucune sortie) : il y entre, rien d'autre.
         iifname "eth2" oifname "br-sas" ip daddr 10.231.23.2 tcp dport 2323 ct status dnat accept comment "sas telnet (#4435)"
+        # Et ses seules réponses (SYN-ACK, données) vers ce robot banni : sans elles, « ip daddr @blacklist_v4 » les jette.
+        iifname "br-sas" oifname "eth2" ip saddr 10.231.23.2 tcp sport 2323 ct status dnat ct direction reply accept comment "sas telnet, reponses (#4435)"
         # Quarantine first : a quarantined device is fully cut off.
         ip  saddr @quarantine_v4 counter name "sbx_drop_quarantine_v4" drop
         ip6 saddr @quarantine_v6 counter name "sbx_drop_quarantine_v6" drop
