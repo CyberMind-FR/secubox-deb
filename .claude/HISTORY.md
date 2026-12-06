@@ -9,6 +9,33 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Bêta 3 i18n lot F : pages publiques, sans script, CSP et UI embarquées (ref #4332)
+
+Issues #4374, #4375, #4376, #4377, #4378, #4390, #4411, #4412, #4413, #4414, #4415, #4430, #4438 ;
+PR #4400, #4385, #4405, #4407, #4392, #4391, #4418, #4424, #4423, #4419, #4429, #4432, #4440. Tout est fusionné et
+installé sur gk2. MetaBlogizer 1.11.11 et hub 1.13.24 sont aussi installés sur gk6 (10.10.0.11), qui sert les sites
+MetaBlogizer derrière le WAF de gk2.
+- Méthodes, choisies page par page :
+  - `/shared/i18n.js` là où il est servi : pages d'erreur du hub, connexion, ZIA micro, Coffre, Premier Pas maître,
+    Audio Mood ;
+  - copie d'i18n.js identique à l'original, contrôlée par les tests et par `i18n-completude.py` : live, boutique, ytsas,
+    podcaster, pilotage-connexion, MetaNews, Radio ;
+  - négociation côté serveur par Accept-Language (variantes pré-générées ou rendu Go/Jinja) : nœud et 404
+    (générateur `pages-erreur.py`), Garde, quarantaine sbxwaf, waker de profiles, BBS, Billets.
+  Aucune CSP n'est assouplie, aucun script n'est ajouté à une page qui n'en avait pas.
+- relecteur-securite : 0 bloquant ; le constat « à corriger » est fait en F10.
+- F11 (#4438) : secubox-publishctl refusait `limit_except` et `alias` dans le bloc du site vide ; le générateur sert
+  désormais ces fichiers par `root`, et un test passe la configuration générée par le vrai validateur. republish-all
+  fait sur gk2 et gk6, chaque fois avec une copie avant et `nginx -t` avant et après.
+- Validation :
+  - curl en de-DE par le chemin public sur toutes les pages publiques ;
+  - navigateur sans interface en de-DE pour F1, F3 et le site vide MetaBlogizer (« Diese Website hat keine
+    Startseite ») ;
+  - validation visuelle du propriétaire : NON FAITE. Les issues restent ouvertes en attendant.
+- Non traduits : `ai-agents/relais` (POC hors paquet), applications Svelte de sbxos, webext (`chrome.i18n`), scripts
+  navigateur de Billets, `vault/pgp` (aucune interface), `security-posture/www/index.html` (jamais installée).
+- À surveiller : l'unité `secubox-portal` échoue sur gk2 (`chown /etc/secubox` refusé), sans lien avec ce lot.
+
 ## 2026-12-06 — WAF Campagnes : API bloquée par /bans, cartes et profils traduits, premières tentatives repérables (ref #4427, PR #4433)
 
 - Cause des tuiles « — » et du bas vide : chargement lent, pas une erreur JS. `GET /bans` (15 932 adresses, ~3,9 Mo)
