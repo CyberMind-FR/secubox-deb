@@ -22,7 +22,7 @@ import re
 import stat
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from secubox_core.auth import require_jwt, require_lecture
@@ -211,3 +211,74 @@ def echantillon_zip(sha: str):
         "Cache-Control": "no-store",
         "X-Avertissement": "fichier malveillant, zip chiffre (mot de passe infected)",
     })
+
+
+# --- Gestes de la webui (#4399, décision du propriétaire du 06/12) -------------------------------------------------
+# L'API ne touche ni nft ni la configuration : elle dépose une demande que root applique (secubox-sas-telnetctl geste,
+# unité déclenchée par chemin), qui refuse toute activation sans preuve d'isolement et écrit audit.log.
+GESTES = Path("/run/secubox-sas-telnet-geste")
+RESULTATS = Path("/run/secubox-sas-telnet-geste-r")
+ACTEUR = re.compile(r"[^A-Za-z0-9._@-]")
+
+
+def preuve_ok(p: dict | None) -> bool:
+    import calendar
+    import time
+    try:
+        t = calendar.timegm(time.strptime(p["t"], "%Y-%m-%dT%H:%M:%SZ"))
+        return p.get("prouve") is True and p.get("fuites") == 0 and int(p.get("essais", 0)) >= 6 and time.time() - t < 7200
+    except Exception:
+        return False
+
+
+async def _geste(request: Request, cle: str, utilisateur) -> dict:
+    import asyncio
+    import secrets
+    import tempfile
+    if request.headers.get("x-sbx-geste") != "1":
+        raise HTTPException(status_code=403, detail="geste requis (X-SBX-Geste: 1)")
+    try:
+        corps = await request.json()
+    except ValueError:
+        corps = None
+    if not isinstance(corps, dict) or not isinstance(corps.get("actif"), bool):
+        raise HTTPException(status_code=422, detail="corps attendu : {\"actif\": true|false}")
+    actif = corps["actif"]
+    if actif and not preuve_ok(_json(PREUVE, None, 64 * 1024)):
+        raise HTTPException(status_code=409, detail="isolement non prouvé : activation refusée")
+    sub = utilisateur.get("sub") if isinstance(utilisateur, dict) else None
+    acteur = (ACTEUR.sub("", str(sub or "admin")) or "admin")[:64]
+    ident = secrets.token_hex(16)
+
+    def deposer():
+        fd, tmp = tempfile.mkstemp(dir=GESTES, prefix=".d.")
+        try:
+            with os.fdopen(fd, "w") as f:
+                json.dump({"id": ident, "cle": cle, "valeur": "on" if actif else "off", "acteur": acteur}, f)
+            os.replace(tmp, GESTES / "demande.json")
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+    await asyncio.to_thread(deposer)
+    resultat = RESULTATS / f"resultat-{ident}.json"
+    for _ in range(100):
+        await asyncio.sleep(0.1)
+        r = await asyncio.to_thread(_json, resultat, None, 64 * 1024)
+        if isinstance(r, dict):
+            if not r.get("ok"):
+                raise HTTPException(status_code=409, detail="refusé : " + str(r.get("motif") or "")[:300])
+            return {"cle": cle, "actif": actif, "applique": True}
+    raise HTTPException(status_code=504, detail="geste non appliqué dans les 10 s")
+
+
+@app.post("/redirection")
+async def redirection(request: Request, utilisateur=Depends(require_jwt)):
+    return await _geste(request, "redirection", utilisateur)
+
+
+@app.post("/collecte")
+async def collecte_geste(request: Request, utilisateur=Depends(require_jwt)):
+    return await _geste(request, "collecte", utilisateur)

@@ -42,6 +42,33 @@ _changer() { # $1 clé, $2 valeur TOML (déjà énumérée)
     echo "$1 = $2 (effet au prochain battement, 20 s au plus)"
 }
 
+# Activation (redirection, collecte) refusée sans preuve d'isolement fraîche et réussie (#4399, décision du 06/12).
+_preuve_ok() {
+    python3 -I - <<'PY'
+import json, sys, time, calendar
+try:
+    p = json.load(open("/var/lib/secubox-sas-telnet/preuve.json"))
+    t = calendar.timegm(time.strptime(p["t"], "%Y-%m-%dT%H:%M:%SZ"))
+    ok = p.get("prouve") is True and p.get("fuites") == 0 and int(p.get("essais", 0)) >= 6 and time.time() - t < 7200
+except Exception:
+    ok = False
+sys.exit(0 if ok else 1)
+PY
+}
+
+_bascule() { # $1 redirection|collecte, $2 on|off
+    local cle=redirection_wan; [[ $1 == collecte ]] && cle=collecte
+    case "$2" in
+      on)
+        if ! _preuve_ok; then _audit "$cle" refuse "true (isolement non prouve)"; echo "refusé : isolement non prouvé" >&2; return 3; fi
+        _changer "$cle" true ;;
+      off)
+        _changer "$cle" false
+        if [[ $1 == redirection ]]; then /usr/sbin/secubox-sas-telnet-prep --retrait; else systemctl stop secubox-sas-collecte.service >/dev/null 2>&1 || true; fi ;;
+      *) echo "$1 on|off" >&2; return 2 ;;
+    esac
+}
+
 _ESSAIS=0; _FUITES=0
 _essai() { # $1 libellé, reste : commande ; succès de la commande = FUITE
     local libelle=$1; shift
@@ -57,9 +84,56 @@ case "${1:-}" in
     nft list set inet secubox_sas_telnet actif 2>/dev/null | grep -E "elements|actif" || true ;;
   mode)
     case "${2:-}" in arret|observation|actif) _changer mode "\"$2\"" ;; *) echo "mode arret|observation|actif" >&2; exit 2 ;; esac ;;
-  redirection)
-    case "${2:-}" in on) _changer redirection_wan true ;; off) _changer redirection_wan false ;; *) echo "redirection on|off" >&2; exit 2 ;; esac
-    if [[ "${2:-}" == off ]]; then /usr/sbin/secubox-sas-telnet-prep --retrait; fi
+  redirection|collecte)
+    rc=0; _bascule "$1" "${2:-}" || rc=$?
+    exit $rc ;;
+  geste)
+    # Demande de la webui (#4399) : déposée par l'API (non privilégiée) dans G (1770, collant), appliquée ici par
+    # une unité root déclenchée par chemin. Lecture par descripteur (O_NOFOLLOW, fichier ordinaire, propriétaire = API,
+    # 4 Kio), réponse dans R (0750, root seul y écrit). Champs énumérés et validés, sinon refus audité.
+    G=/run/secubox-sas-telnet-geste; R=/run/secubox-sas-telnet-geste-r
+    lu=$(python3 -I - "$G" <<'PY'
+import json, os, pwd, re, stat, sys
+d = sys.argv[1]
+try:
+    st = os.lstat(d)
+    assert stat.S_ISDIR(st.st_mode) and st.st_uid == 0 and st.st_mode & 0o1000
+    fd = os.open(os.path.join(d, "demande.json"), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+except (OSError, AssertionError):
+    print("absente"); sys.exit(0)
+try:
+    st = os.fstat(fd)
+    assert stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_size <= 4096
+    assert st.st_uid == pwd.getpwnam("secubox-sas-telnet").pw_uid
+    v = json.loads(os.read(fd, 4096))
+    assert v["cle"] in ("redirection", "collecte") and v["valeur"] in ("on", "off")
+    assert re.fullmatch(r"[0-9a-f]{32}", v["id"]) and re.fullmatch(r"[A-Za-z0-9._@-]{1,64}", v["acteur"])
+    print(v["id"], v["cle"], v["valeur"], v["acteur"])
+except Exception:
+    print("invalide")
+finally:
+    os.close(fd)
+    try:
+        os.unlink(os.path.join(d, "demande.json"))
+    except OSError:
+        pass
+PY
+)
+    read -r gid gcle gval gact <<<"$lu"
+    [[ $gid == absente ]] && exit 0
+    if [[ $gid == invalide || -z ${gact:-} ]]; then _audit geste refuse invalide; exit 0; fi
+    rc=0; sortie=$(_bascule "$gcle" "$gval" 2>&1) || rc=$?
+    _audit "geste_webui_$gcle" "$([[ $rc -eq 0 ]] && echo applique || echo refuse)" "$gval par $gact"
+    python3 -I - "$R" "$gid" "$rc" "$sortie" <<'PY'
+import grp, json, os, sys
+r, gid, rc, sortie = sys.argv[1:5]
+tmp = os.path.join(r, ".r-" + gid)
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o640)
+os.fchown(fd, 0, grp.getgrnam("secubox-sas-telnet").gr_gid)
+os.write(fd, json.dumps({"ok": rc == "0", "motif": sortie[-300:]}).encode())
+os.close(fd)
+os.rename(tmp, os.path.join(r, "resultat-" + gid + ".json"))
+PY
     exit 0 ;;
   retour)
     [[ -f "$CONF.precedent" ]] || { echo "aucune configuration précédente" >&2; exit 1; }

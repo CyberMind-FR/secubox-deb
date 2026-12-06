@@ -353,7 +353,6 @@
   "captures.redir.active": "Attivo",
   "captures.redir.attente": "Richiesto, in attesa di prova",
   "captures.redir.inactive": "Inattivo",
-  "captures.redir.s": "impostato dall'amministratore (secubox-sas-telnetctl), mai da qui",
   "captures.rejeu.debut": "connessione",
   "captures.rejeu.detourne": "→ registrato, simulato: nessun byte uscito ({v})",
   "captures.rejeu.fin": "fine sessione ({m})",
@@ -1902,5 +1901,15 @@
   "cartes.manque.rotation": "rilevatore di rotazione",
   "cartes.base.base_asn": "base degli operatori",
   "cartes.base.base_pays": "base dei paesi",
-  "cartes.titre": "{famille}: {cible}"
+  "cartes.titre": "{famille}: {cible}",
+  "captures.sw.redir": "Reindirizzamento porta 23",
+  "captures.sw.collecte": "Raccolta dei payload",
+  "captures.redir.s2": "interruttore qui sotto; ogni modifica è registrata",
+  "captures.redir.refus": "attivazione impossibile: isolamento non provato",
+  "captures.sw.on": "attivo",
+  "captures.sw.off": "spento",
+  "captures.sw.conf.redir": "Attivare il reindirizzamento della porta 23 WAN verso la chiusa?",
+  "captures.sw.conf.collecte": "Attivare la raccolta dei payload (uscita verso Internet, fuori dalla chiusa)?",
+  "captures.sw.refuse": "Rifiutato: {m}",
+  "captures.sw.injoignable": "API irraggiungibile."
 }

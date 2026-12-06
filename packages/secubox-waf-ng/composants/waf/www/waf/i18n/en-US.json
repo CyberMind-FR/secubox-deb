@@ -353,7 +353,6 @@
   "captures.redir.active": "Active",
   "captures.redir.attente": "Requested, awaiting proof",
   "captures.redir.inactive": "Inactive",
-  "captures.redir.s": "set by the administrator (secubox-sas-telnetctl), never from here",
   "captures.rejeu.debut": "connection",
   "captures.rejeu.detourne": "→ logged, simulated: no byte left ({v})",
   "captures.rejeu.fin": "end of session ({m})",
@@ -1902,5 +1901,15 @@
   "cartes.manque.rotation": "rotation detector",
   "cartes.base.base_asn": "operator database",
   "cartes.base.base_pays": "country database",
-  "cartes.titre": "{famille}: {cible}"
+  "cartes.titre": "{famille}: {cible}",
+  "captures.sw.redir": "Port 23 redirect",
+  "captures.sw.collecte": "Payload collection",
+  "captures.redir.s2": "switch below; every change is audited",
+  "captures.redir.refus": "cannot enable: isolation not proven",
+  "captures.sw.on": "on",
+  "captures.sw.off": "off",
+  "captures.sw.conf.redir": "Enable the WAN port 23 redirect to the sas?",
+  "captures.sw.conf.collecte": "Enable payload collection (egress to the Internet, outside the sas)?",
+  "captures.sw.refuse": "Refused: {m}",
+  "captures.sw.injoignable": "API unreachable."
 }

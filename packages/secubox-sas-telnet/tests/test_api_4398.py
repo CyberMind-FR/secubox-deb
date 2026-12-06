@@ -55,9 +55,10 @@ def test_gardes(env, monkeypatch):
     assert env.get("/health").status_code == 200
 
 
-def test_aucune_route_d_action():
-    for r in main.app.routes:
-        assert getattr(r, "methods", {"GET"}) <= {"GET", "HEAD"}, r.path
+def test_seuls_gestes_redirection_et_collecte():
+    # #4399 : deux gestes seulement (décision du 06/12), tous les autres en lecture.
+    posts = sorted(r.path for r in main.app.routes if "POST" in getattr(r, "methods", set()))
+    assert posts == ["/collecte", "/redirection"]
 
 
 def test_status_sans_adresse(env):
@@ -99,3 +100,69 @@ def test_echantillons_4428(env, tmp_path):
     assert env.get("/echantillons/" + "c" * 64 + ".zip").status_code == 404
     assert env.get("/echantillons/..%2fetc.zip").status_code in (400, 404)
     assert env.get("/echantillons/" + "B" * 64 + ".zip").status_code == 400
+
+
+def _preuve(tmp_path, ok=True, age=0):
+    import time
+    t = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - age))
+    (tmp_path / "preuve.json").write_text(json.dumps({"t": t, "essais": 15, "fuites": 0 if ok else 1, "prouve": ok}))
+
+
+@pytest.fixture()
+def gestes(env, tmp_path, monkeypatch):
+    g = tmp_path / "gestes"
+    g.mkdir()
+    monkeypatch.setattr(main, "GESTES", g)
+    monkeypatch.setattr(main, "RESULTATS", g)
+    return g
+
+
+def test_gestes_gardes_4399(env, gestes, monkeypatch):
+    import secubox_core.auth as auth
+    monkeypatch.setattr(auth, "mode_tableau_de_bord_actif", lambda: False)
+    for route in ("/redirection", "/collecte"):
+        assert env.post(route, json={"actif": False}, headers={"X-SBX-Geste": "1"}).status_code in (401, 403)
+    main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
+    assert env.post("/redirection", json={"actif": False}).status_code == 403          # sans en-tête de geste
+    assert env.post("/redirection", json={"actif": "oui"}, headers={"X-SBX-Geste": "1"}).status_code == 422
+
+
+def test_activation_refusee_sans_preuve_4399(env, gestes, tmp_path):
+    main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
+    for ok, age in ((False, 0), (True, 3 * 3600)):
+        _preuve(tmp_path, ok, age)
+        for route in ("/redirection", "/collecte"):
+            r = env.post(route, json={"actif": True}, headers={"X-SBX-Geste": "1"})
+            assert r.status_code == 409 and "isolement" in r.json()["detail"]
+    assert not (gestes / "demande.json").exists()
+
+
+def test_geste_depose_puis_resultat_4399(env, gestes, tmp_path, monkeypatch):
+    """La demande est déposée (acteur assaini) ; root répond ; l'API rend le résultat. Couper : sans preuve."""
+    import threading
+    main.app.dependency_overrides[require_jwt] = lambda: {"sub": "ad<min>; rm"}
+    (tmp_path / "preuve.json").unlink()
+    vu = {}
+
+    def root():
+        import time
+        for _ in range(50):
+            d = gestes / "demande.json"
+            if d.exists():
+                vu.update(json.loads(d.read_text()))
+                (gestes / f"resultat-{vu['id']}.json").write_text(json.dumps({"ok": True, "motif": ""}))
+                return
+            time.sleep(0.05)
+    th = threading.Thread(target=root)
+    th.start()
+    r = env.post("/redirection", json={"actif": False}, headers={"X-SBX-Geste": "1"})
+    th.join()
+    assert r.status_code == 200 and r.json()["applique"] is True
+    assert vu["cle"] == "redirection" and vu["valeur"] == "off" and vu["acteur"] == "adminrm"
+
+
+def test_ctl_audite_et_exige_la_preuve_4399():
+    from pathlib import Path
+    ctl = (Path(__file__).resolve().parents[1] / "sbin/secubox-sas-telnetctl").read_text()
+    assert 'if ! _preuve_ok; then _audit "$cle" refuse' in ctl
+    assert '_audit "geste_webui_$gcle"' in ctl

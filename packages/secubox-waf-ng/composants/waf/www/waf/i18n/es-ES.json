@@ -353,7 +353,6 @@
   "captures.redir.active": "Activa",
   "captures.redir.attente": "Solicitada, a la espera de prueba",
   "captures.redir.inactive": "Inactiva",
-  "captures.redir.s": "fijada por el administrador (secubox-sas-telnetctl), nunca desde aquí",
   "captures.rejeu.debut": "conexión",
   "captures.rejeu.detourne": "→ registrado, simulado: ningún byte salió ({v})",
   "captures.rejeu.fin": "fin de sesión ({m})",
@@ -1902,5 +1901,15 @@
   "cartes.manque.rotation": "detector de rotación",
   "cartes.base.base_asn": "base de operadores",
   "cartes.base.base_pays": "base de países",
-  "cartes.titre": "{famille}: {cible}"
+  "cartes.titre": "{famille}: {cible}",
+  "captures.sw.redir": "Redirección del puerto 23",
+  "captures.sw.collecte": "Recolección de cargas",
+  "captures.redir.s2": "interruptor abajo; cada cambio queda auditado",
+  "captures.redir.refus": "activación imposible: aislamiento no probado",
+  "captures.sw.on": "activado",
+  "captures.sw.off": "desactivado",
+  "captures.sw.conf.redir": "¿Activar la redirección del puerto 23 WAN hacia la esclusa?",
+  "captures.sw.conf.collecte": "¿Activar la recolección de cargas (salida a Internet, fuera de la esclusa)?",
+  "captures.sw.refuse": "Rechazado: {m}",
+  "captures.sw.injoignable": "API inalcanzable."
 }

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Gestes de la webui (#4399) : l'API dépose une demande, root l'applique par le ctl (preuve exigée pour activer).
+[Unit]
+Description=SecuBox sas telnet — gestes de la webui (redirection, collecte)
+
+[Path]
+PathChanged=/run/secubox-sas-telnet-geste/demande.json
+MakeDirectory=no
+TriggerLimitIntervalSec=10s
+TriggerLimitBurst=5
+
+[Install]
+WantedBy=multi-user.target
