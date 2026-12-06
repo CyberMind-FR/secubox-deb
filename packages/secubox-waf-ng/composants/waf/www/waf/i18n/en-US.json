@@ -1745,5 +1745,6 @@
   "captures.collecte.coupee": "collection off: {r}",
   "captures.ech.zip": "encrypted zip",
   "captures.ech.aucun": "No sample collected.",
-  "captures.n_echantillons": "{n} sample(s)"
+  "captures.n_echantillons": "{n} sample(s)",
+  "captures.rejeu.choisir": "Choose a session"
 }

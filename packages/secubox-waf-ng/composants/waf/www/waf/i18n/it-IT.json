@@ -1745,5 +1745,6 @@
   "captures.collecte.coupee": "raccolta disattivata: {r}",
   "captures.ech.zip": "zip cifrato",
   "captures.ech.aucun": "Nessun campione raccolto.",
-  "captures.n_echantillons": "{n} campione/i"
+  "captures.n_echantillons": "{n} campione/i",
+  "captures.rejeu.choisir": "Scegliere una sessione"
 }

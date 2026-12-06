@@ -1745,5 +1745,6 @@
   "captures.collecte.coupee": "recolección desactivada: {r}",
   "captures.ech.zip": "zip cifrado",
   "captures.ech.aucun": "Ninguna muestra recogida.",
-  "captures.n_echantillons": "{n} muestra(s)"
+  "captures.n_echantillons": "{n} muestra(s)",
+  "captures.rejeu.choisir": "Elegir una sesión"
 }

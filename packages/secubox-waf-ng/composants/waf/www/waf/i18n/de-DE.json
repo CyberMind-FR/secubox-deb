@@ -1745,5 +1745,6 @@
   "captures.collecte.coupee": "Sammlung aus: {r}",
   "captures.ech.zip": "verschlüsseltes Zip",
   "captures.ech.aucun": "Keine Probe gesammelt.",
-  "captures.n_echantillons": "{n} Probe(n)"
+  "captures.n_echantillons": "{n} Probe(n)",
+  "captures.rejeu.choisir": "Sitzung auswählen"
 }
