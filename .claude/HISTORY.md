@@ -9,6 +9,13 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Bêta 3 i18n : validation du propriétaire (« ok pour le multilangue bravo »)
+
+Lots installés sur gk2 et validés par le propriétaire : closes #4335, closes #4336, closes #4337,
+closes #4340, closes #4343, closes #4344, closes #4345, closes #4359, closes #4360, closes #4361,
+closes #4386. Restent ouverts jusqu'au compte rendu de déploiement de leur agent : #4376, #4377,
+#4382, #4387 (lots E, F, G en cours) et l'épopée #4332.
+
 ## 2026-12-06 — Système › Langue : ma langue et langue par défaut de la box (ref #4386, PR #4404)
 
 - Page Système : section « Langue » (profil par sbxI18n.choisir ; défaut de la box, administrateur).
