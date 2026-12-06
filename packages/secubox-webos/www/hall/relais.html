@@ -31,9 +31,8 @@
 <head>
 <meta charset="utf-8">
 <script src="/shared/dernier-releve.js"></script>
-<script src="/shared/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="relais.titre">SbX — relais de session</title>
+<title>SbX — relais de session</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -57,10 +56,10 @@
 <div class="app">
   <div class="marque">
     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3M14 9l2 2"/></svg>
-    <h1 data-i18n="relais.h1">Relais de session</h1>
+    <h1>Relais de session</h1>
   </div>
-  <span class="etat" id="etat" aria-live="polite" data-i18n="relais.etat.en_cours">EN COURS</span>
-  <p id="msg" data-i18n="relais.verification">Vérification de votre session SecuBox…</p>
+  <span class="etat" id="etat" aria-live="polite">EN COURS</span>
+  <p id="msg">Vérification de votre session SecuBox…</p>
   <div id="suite"></div>
 </div>
 
@@ -69,8 +68,6 @@
 <script>
 (function () {
   "use strict";
-  var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
-  function demarrer() {
   // LISTE CLOSE DES RETOURS. Tout ce qui n'y figure pas est refusé : une
   // redirection vers une destination fournie par l'appelant emporterait le
   // jeton chez n'importe qui.
@@ -90,7 +87,7 @@
   }
   var origine = origineDe(retour);
   if (RETOURS.indexOf(origine) < 0) {
-    echec(T("relais.non_autorisee", "Destination de retour non autorisée."), T("relais.etat.refuse", "REFUSÉ"));
+    echec('Destination de retour non autorisée.', 'REFUSÉ');
     return;
   }
 
@@ -101,31 +98,27 @@
     })
     .then(function (r) {
       if (r.code === 401 || r.code === 403) {
-        msg.textContent = T("relais.non_connecte", "Vous n’êtes pas connecté à la box.");
-        etat.textContent = T("relais.etat.session", "SESSION REQUISE");
+        msg.textContent = 'Vous n’êtes pas connecté à la box.';
+        etat.textContent = 'SESSION REQUISE';
         var a = document.createElement('a');
         a.className = 'b2';
         a.href = SBX_DOMAINE.admin + '/login.html' + '?retour=' + encodeURIComponent(location.href);
-        a.textContent = T("relais.connexion", "Connexion SecuBox…");
+        a.textContent = 'Connexion SecuBox…';
         suite.textContent = ''; suite.appendChild(a);
         return;
       }
       var j = (r.corps || {}).jeton;
-      if (!j) { echec(T("relais.jeton_refuse", "Jeton refusé."), T("relais.etat.refuse", "REFUSÉ")); return; }
+      if (!j) { echec('Jeton refusé.', 'REFUSÉ'); return; }
       // Le jeton part dans le FRAGMENT, et on remplace l'entrée d'historique
       // plutôt que d'en ajouter une : revenir en arrière ne doit pas rejouer
       // un relais.
-      msg.textContent = T("relais.transmise", "Session transmise. Retour…");
-      etat.textContent = T("relais.etat.transmise", "TRANSMISE");
+      msg.textContent = 'Session transmise. Retour…';
+      etat.textContent = 'TRANSMISE';
       location.replace(retour.split('#')[0] + '#sbx=' + encodeURIComponent(j));
     })
     .catch(function () {
-      echec(T("relais.indisponible", "Relais indisponible."), T("relais.etat.indisponible", "INDISPONIBLE"));
+      echec('Relais indisponible.', 'INDISPONIBLE');
     });
-  }
-  // Traduction (#4371, bêta 3) : catalogue de la coque du Hall ("hall"), dans la langue gardée par le navigateur (sbx_lang,
-  // sinon celle du navigateur) — sans lire le profil : ce passage n'appelle que /api/v1/webos/jeton. Sans i18n.js : le français.
-  (window.sbxI18n ? window.sbxI18n.charger("hall", window.sbxI18n.detecter()).catch(function () {}) : Promise.resolve()).then(demarrer);
 })();
 </script>
 </body>

@@ -63,6 +63,8 @@ override_dh_auto_install:
 	install -m 644 composants/exposure/api/*.py $(CURDIR)/debian/secubox-haproxy/usr/lib/secubox/exposure/api/
 	install -d $(CURDIR)/debian/secubox-haproxy/usr/share/secubox/www/exposure
 	install -m 644 composants/exposure/www/exposure/*.html $(CURDIR)/debian/secubox-haproxy/usr/share/secubox/www/exposure/
+	install -d $(CURDIR)/debian/secubox-haproxy/usr/share/secubox/www/exposure/i18n
+	install -m 644 composants/exposure/www/exposure/i18n/*.json $(CURDIR)/debian/secubox-haproxy/usr/share/secubox/www/exposure/i18n/
 	install -d $(CURDIR)/debian/secubox-haproxy/usr/lib/systemd/system
 	install -m 644 composants/exposure/debian/secubox-exposure.service $(CURDIR)/debian/secubox-haproxy/usr/lib/systemd/system/
 	install -d $(CURDIR)/debian/secubox-haproxy/usr/share/secubox/menu.d

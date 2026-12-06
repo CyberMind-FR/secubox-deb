@@ -16,7 +16,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Visibilité</title>
+    <title data-i18n="vi.titre">SecuBox — Visibilité</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#7f93b6;
@@ -111,52 +112,54 @@
     <nav class="sidebar" id="sidebar"></nav>
     <main class="principal"><div class="cadre"><div class="app">
         <header class="tete">
-            <div class="marque"><h1>Visibilité</h1><small>ce que les moteurs voient de vos sites publics · auto-évaluation hebdomadaire</small></div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj" title="Date de la dernière passe complète ou partielle enregistrée.">—</span>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button>
-                <button class="btn prim" id="relancer" type="button" title="Lance une passe maintenant (une requête par site, espacées). Le résultat arrive en quelques minutes.">▶ Relancer</button></div>
+            <div class="marque"><h1 data-i18n="onglet.visibilite">Visibilité</h1><small data-i18n="vi.sous_titre">ce que les moteurs voient de vos sites publics · auto-évaluation hebdomadaire</small></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj" title="Date de la dernière passe complète ou partielle enregistrée." data-i18n-attr="title:vi.maj.t">—</span>
+                <button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button>
+                <button class="btn prim" id="relancer" type="button" title="Lance une passe maintenant (une requête par site, espacées). Le résultat arrive en quelques minutes." data-i18n-attr="title:vi.relancer.t" data-i18n="vi.relancer">▶ Relancer</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — domaines example.org fictifs, aucune mesure réelle, rien n’est déclenché</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="vi.demo">DONNÉES DE DÉMONSTRATION — domaines example.org fictifs, aucune mesure réelle, rien n’est déclenché</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.lien">Se connecter</a></div>
         <div class="alerte" id="erreur" role="alert" hidden></div>
         <div class="avert" id="tentative" hidden></div>
         <div class="avert" id="motifs" hidden></div>
         <div id="conf" class="conf" role="alertdialog" aria-labelledby="confTitre" hidden></div>
         <div id="retour" class="retour" role="status" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Sites publics testés : routés par le WAF, hors contournement (waf_bypass), hors admin.* et noms locaux."><span class="l">Sites publics</span><span class="v" id="tSites">—</span><span class="s" id="sSites">testés cette passe</span></div>
-            <div class="tuile" id="cScore" title="Moyenne des scores des sites (0–100). Mini-série : une barre par semaine, 12 semaines, la plus récente à droite. ▲▼ : écart avec la semaine précédente."><span class="l">Score moyen<span class="tend" id="dScore"></span></span><span class="v" id="tScore">—</span><svg class="mini" id="gScore" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-            <div class="tuile" id="cIdx" title="Sites montrés par au moins un moteur, sur les sites dont l’indexation a été mesurée. Mini-série : 12 semaines."><span class="l">Sites indexés<span class="tend" id="dIdx"></span></span><span class="v" id="tIdx">—</span><svg class="mini" id="gIdx" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-            <div class="tuile" id="cFuites" title="Résultats de moteurs qui montrent une adresse qui ne devrait pas être publique (hôte non public, /api/, /login, /admin). Mini-série : 12 semaines."><span class="l">Fuites<span class="tend inv" id="dFuites"></span></span><span class="v" id="tFuites">—</span><svg class="mini" id="gFuites" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-            <div class="tuile cy" id="cIa" title="Passages de robots d’IA tracés par le WAF sur 7 jours, toute la box (relevé du WAF, #4157). Mini-série : un trait par jour."><span class="l">IA vues (7 j)</span><span class="v" id="tIa">—</span><svg class="mini" id="gIa" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-            <div class="tuile" id="cCont" title="Robots qui ont lu robots.txt puis demandé un chemin qu’il leur interdit, sur 7 jours, toute la box. Observation seule, jamais un ban."><span class="l">Contournements (7 j)</span><span class="v" id="tCont">—</span><svg class="mini" id="gCont" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Sites publics testés : routés par le WAF, hors contournement (waf_bypass), hors admin.* et noms locaux." data-i18n-attr="title:vi.tuile.sites.t"><span class="l" data-i18n="vi.tuile.sites">Sites publics</span><span class="v" id="tSites">—</span><span class="s" id="sSites" data-i18n="vi.testes">testés cette passe</span></div>
+            <div class="tuile" id="cScore" title="Moyenne des scores des sites (0–100). Mini-série : une barre par semaine, 12 semaines, la plus récente à droite. ▲▼ : écart avec la semaine précédente." data-i18n-attr="title:vi.tuile.score.t"><span class="l"><span data-i18n="vi.score_moyen">Score moyen</span><span class="tend" id="dScore"></span></span><span class="v" id="tScore">—</span><svg class="mini" id="gScore" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile" id="cIdx" title="Sites montrés par au moins un moteur, sur les sites dont l’indexation a été mesurée. Mini-série : 12 semaines." data-i18n-attr="title:vi.tuile.idx.t"><span class="l"><span data-i18n="vi.sites_indexes">Sites indexés</span><span class="tend" id="dIdx"></span></span><span class="v" id="tIdx">—</span><svg class="mini" id="gIdx" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile" id="cFuites" title="Résultats de moteurs qui montrent une adresse qui ne devrait pas être publique (hôte non public, /api/, /login, /admin). Mini-série : 12 semaines." data-i18n-attr="title:vi.tuile.fuites.t"><span class="l"><span data-i18n="vi.fuites">Fuites</span><span class="tend inv" id="dFuites"></span></span><span class="v" id="tFuites">—</span><svg class="mini" id="gFuites" viewBox="0 0 120 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile cy" id="cIa" title="Passages de robots d’IA tracés par le WAF sur 7 jours, toute la box (relevé du WAF, #4157). Mini-série : un trait par jour." data-i18n-attr="title:vi.tuile.ia.t"><span class="l" data-i18n="an.tuile.vues">IA vues (7 j)</span><span class="v" id="tIa">—</span><svg class="mini" id="gIa" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile" id="cCont" title="Robots qui ont lu robots.txt puis demandé un chemin qu’il leur interdit, sur 7 jours, toute la box. Observation seule, jamais un ban." data-i18n-attr="title:vi.tuile.cont.t"><span class="l" data-i18n="an.tuile.cont">Contournements (7 j)</span><span class="v" id="tCont">—</span><svg class="mini" id="gCont" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
         </section>
 
         <div class="pan">
-            <h3>Par site <i id="nSites"></i></h3>
-            <div class="entete" aria-hidden="true"><span>Site</span><span title="robots.txt (Content-Signal), tdmrep.json, security.txt, en-tête tdm-reservation, plan du site : ✓ conforme, ⚠ écart, — non vérifiable, ∅ sans objet.">Fichiers servis</span><span title="Moteurs qui montrent le site (requête site:), sur 5 : G Google, B Bing, D DuckDuckGo, Q Qwant, Br Brave. Pointillé : moteur muet (—).">Indexé</span><span title="Pages distinctes du site vues dans les résultats.">Pages</span><span title="Réglage des robots d’IA pour ce site (onglet Annonce publique).">IA</span><span id="hScore" style="text-align:right">Score</span></div>
+            <h3><span data-i18n="vi.par_site">Par site</span> <i id="nSites"></i></h3>
+            <div class="entete" aria-hidden="true"><span data-i18n="col.site">Site</span><span title="robots.txt (Content-Signal), tdmrep.json, security.txt, en-tête tdm-reservation, plan du site : ✓ conforme, ⚠ écart, — non vérifiable, ∅ sans objet." data-i18n-attr="title:vi.h.fichiers.t" data-i18n="vi.fichiers_servis">Fichiers servis</span><span title="Moteurs qui montrent le site (requête site:), sur 5 : G Google, B Bing, D DuckDuckGo, Q Qwant, Br Brave. Pointillé : moteur muet (—)." data-i18n-attr="title:vi.h.indexe.t" data-i18n="vi.indexe">Indexé</span><span title="Pages distinctes du site vues dans les résultats." data-i18n-attr="title:vi.h.pages.t">Pages</span><span title="Réglage des robots d’IA pour ce site (onglet Annonce publique)." data-i18n-attr="title:vi.h.ia.t" data-i18n="vi.ia">IA</span><span id="hScore" style="text-align:right">Score</span></div>
             <div id="lSites"><div class="vide">—</div></div>
-            <details class="formule" id="formule"><summary>Comment le score est calculé</summary>
+            <details class="formule" id="formule"><summary data-i18n="vi.formule">Comment le score est calculé</summary>
                 <ul>
-                    <li><b>Indexation, 40 points</b> : moteurs admis → 40 × moteurs qui montrent le site ÷ moteurs qui ont répondu ; moteurs refusés → 40 × moteurs qui ne le montrent pas ÷ moteurs qui ont répondu.</li>
-                    <li><b>Fichiers servis, 30 points</b> : robots.txt conforme 15, tdmrep.json 5, security.txt 5, en-tête tdm-reservation 5 (« sans objet » compte comme acquis).</li>
-                    <li><b>Fuites, 20 points</b> : 20 moins 10 par fuite, jamais sous 0.</li>
-                    <li><b>Plan du site, 10 points</b> : ligne « Sitemap: » dans robots.txt ou /sitemap.xml servi (sans objet si les moteurs sont refusés).</li>
+                    <li><b data-i18n="vi.f1.t">Indexation, 40 points</b> <span data-i18n="vi.f1">: moteurs admis → 40 × moteurs qui montrent le site ÷ moteurs qui ont répondu ; moteurs refusés → 40 × moteurs qui ne le montrent pas ÷ moteurs qui ont répondu.</span></li>
+                    <li><b data-i18n="vi.f2.t">Fichiers servis, 30 points</b> <span data-i18n="vi.f2">: robots.txt conforme 15, tdmrep.json 5, security.txt 5, en-tête tdm-reservation 5 (« sans objet » compte comme acquis).</span></li>
+                    <li><b data-i18n="vi.f3.t">Fuites, 20 points</b> <span data-i18n="vi.f3">: 20 moins 10 par fuite, jamais sous 0.</span></li>
+                    <li><b data-i18n="vi.f4.t">Plan du site, 10 points</b> <span data-i18n="vi.f4">: ligne « Sitemap: » dans robots.txt ou /sitemap.xml servi (sans objet si les moteurs sont refusés).</span></li>
                 </ul>
-                Une partie non mesurée (moteur muet, SearXNG ou WAF injoignable) sort du calcul : le total est ramené sur 100 et marqué « partiel ». Un moteur muet n’est jamais compté comme 0.</details>
+                <span data-i18n="vi.f.fin">Une partie non mesurée (moteur muet, SearXNG ou WAF injoignable) sort du calcul : le total est ramené sur 100 et marqué « partiel ». Un moteur muet n’est jamais compté comme 0.</span></details>
         </div>
 
         <div class="pan">
-            <h3>Tendance <i id="nSemaines">12 dernières semaines, une barre par semaine</i></h3>
+            <h3><span data-i18n="vi.tendance">Tendance</span> <i id="nSemaines" data-i18n="vi.semaines12">12 dernières semaines, une barre par semaine</i></h3>
             <div class="multiples" id="multiples"></div>
-            <p class="expl">Chaque série a sa propre échelle (pic en infobulle). Une semaine sans relevé reste vide ; une semaine partielle est en pointillé.</p>
+            <p class="expl" data-i18n="vi.expl.series">Chaque série a sa propre échelle (pic en infobulle). Une semaine sans relevé reste vide ; une semaine partielle est en pointillé.</p>
         </div>
-        <p class="expl" id="note">Une requête « site:&lt;domaine public&gt; » par site, envoyée au SearXNG local de la box (Google, Bing, DuckDuckGo, Qwant, Brave), espacée d’au moins 3 s et plafonnée par passe. Aucune autre donnée n’est envoyée. Les fichiers sont vérifiés en local, par le WAF lui-même.</p>
+        <p class="expl" id="note" data-i18n="vi.note">Une requête « site:&lt;domaine public&gt; » par site, envoyée au SearXNG local de la box (Google, Bing, DuckDuckGo, Qwant, Brave), espacée d’au moins 3 s et plafonnée par passe. Aucune autre donnée n’est envoyée. Les fichiers sont vérifiés en local, par le WAF lui-même.</p>
     </div></div></main>
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/waf';
@@ -166,7 +169,7 @@
         const MOTEURS = ['google', 'bing', 'duckduckgo', 'qwant', 'brave'];
         const COURT = { google: 'G', bing: 'B', duckduckgo: 'D', qwant: 'Q', brave: 'Br' };
         const NOM = { google: 'Google', bing: 'Bing', duckduckgo: 'DuckDuckGo', qwant: 'Qwant', brave: 'Brave' };
-        const FICHIERS = [['robots', 'robots'], ['tdmrep', 'tdmrep'], ['security', 'security'], ['entete_tdm', 'en-tête'], ['plan', 'plan']];
+        const FICHIERS = () => [['robots', 'robots'], ['tdmrep', 'tdmrep'], ['security', 'security'], ['entete_tdm', T("vi.fic.entete", "en-tête")], ['plan', T("vi.fic.plan", "plan")]];
         let VUE = null, SESSION_OK = true, CONFIRM = false, OUVERTS = new Set();
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
@@ -225,7 +228,7 @@
                 try { VUE = await lire(API + '/visibilite'); SESSION_OK = true; $('erreur').hidden = true; }
                 catch (e) {
                     VUE = null; SESSION_OK = !(e.statut === 401 || e.statut === 403);
-                    $('erreur').hidden = !SESSION_OK; $('erreur').textContent = 'Impossible de lire le relevé de visibilité (API du WAF arrêtée ou injoignable).';
+                    $('erreur').hidden = !SESSION_OK; $('erreur').textContent = T("vi.err.lecture", "Impossible de lire le relevé de visibilité (API du WAF arrêtée ou injoignable).");
                 }
             }
             rendre();
@@ -258,33 +261,33 @@
         function moyenne(l) { const v = l.filter(x => x !== null && x !== undefined); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; }
         function historique12() { return ((VUE && VUE.historique) || []).slice(-12); }
         function serieSemaine(fn) { return historique12().map(h => { const s = Object.values(h.sites || {}); return s.length ? fn(s, h) : null; }); }
-        function titre(elm, base, pic) { elm.title = base.split(' Pic')[0] + (pic === null || pic === undefined ? '' : ' Pic : ' + pic + '.'); }
+        function titre(elm, base, pic) { if (!elm.dataset.base) elm.dataset.base = base; elm.title = elm.dataset.base + (pic === null || pic === undefined ? '' : ' ' + T("vi.pic", "Pic : {n}.", { n: pic })); }
 
         // ---------- rendu ----------
         function rendre() {
             $('session').hidden = SESSION_OK;
             const r = VUE && VUE.releve, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!VUE) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (VUE.en_cours) { etat.className = 'actif cours'; etat.textContent = 'PASSE EN COURS'; }
-            else if (!r) { etat.className = 'actif neutre'; etat.textContent = 'JAMAIS MESURÉ'; }
-            else if (r.etat === 'complete') { etat.className = 'actif'; etat.textContent = 'À JOUR'; }
-            else if (r.etat === 'partielle') { etat.className = 'actif att'; etat.textContent = 'PARTIEL'; }
-            else { etat.className = 'actif hors'; etat.textContent = 'DÉGRADÉ'; }
-            $('maj').textContent = r && r.genere_le ? 'Passe du ' + new Date(r.genere_le).toLocaleString('fr-FR') : '—';
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!VUE) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (VUE.en_cours) { etat.className = 'actif cours'; etat.textContent = T("vi.etat.cours", "PASSE EN COURS"); }
+            else if (!r) { etat.className = 'actif neutre'; etat.textContent = T("vi.etat.jamais", "JAMAIS MESURÉ"); }
+            else if (r.etat === 'complete') { etat.className = 'actif'; etat.textContent = T("vi.etat.a_jour", "À JOUR"); }
+            else if (r.etat === 'partielle') { etat.className = 'actif att'; etat.textContent = T("vi.etat.partiel", "PARTIEL"); }
+            else { etat.className = 'actif hors'; etat.textContent = T("vi.etat.degrade", "DÉGRADÉ"); }
+            $('maj').textContent = r && r.genere_le ? T("vi.passe_du", "Passe du {d}", { d: new Date(r.genere_le).toLocaleString(LOCALE()) }) : '—';
             $('relancer').disabled = !VUE || !!VUE.en_cours || CONFIRM;
             const t = r && r.tentative;
             $('tentative').hidden = !t;
-            if (t) $('tentative').textContent = 'Dernière tentative (' + new Date(t.genere_le).toLocaleString('fr-FR') + ') ' + (t.etat === 'degradee' ? 'dégradée' : 'partielle') + ' : ' + ((t.motifs || []).join(' ; ') || 'motif inconnu') + '. Le relevé complet précédent est gardé ci-dessous.';
+            if (t) $('tentative').textContent = T("vi.tentative", "Dernière tentative ({d}) {e} : {m}. Le relevé complet précédent est gardé ci-dessous.", { d: new Date(t.genere_le).toLocaleString(LOCALE()), e: t.etat === 'degradee' ? T("vi.degradee", "dégradée") : T("vi.partielle", "partielle"), m: (t.motifs || []).join(' ; ') || T("vi.motif_inconnu", "motif inconnu") });
             $('motifs').hidden = !(r && r.motifs && r.motifs.length);
-            if (r && r.motifs && r.motifs.length) $('motifs').textContent = (r.etat === 'complete' ? 'Note : ' : 'Relevé ' + (r.etat === 'partielle' ? 'partiel' : 'dégradé') + ' : ') + r.motifs.join(' ; ') + '.';
+            if (r && r.motifs && r.motifs.length) $('motifs').textContent = (r.etat === 'complete' ? T("vi.note_motifs", "Note : {m}.", { m: r.motifs.join(' ; ') }) : r.etat === 'partielle' ? T("vi.releve_partiel", "Relevé partiel : {m}.", { m: r.motifs.join(' ; ') }) : T("vi.releve_degrade", "Relevé dégradé : {m}.", { m: r.motifs.join(' ; ') }));
             rendreTuiles(r); rendreSites(r); rendreMultiples(); rendreConfirmation();
             annoncer();
         }
         function rendreTuiles(r) {
             const sites = (r && r.sites) || null;
             $('tSites').textContent = sites ? sites.length : '—';
-            $('sSites').textContent = r ? (r.requetes_searxng !== undefined ? r.requetes_searxng + ' requête(s), plafond ' + nb(r.plafond) : 'testés cette passe') : 'testés cette passe';
+            $('sSites').textContent = r && r.requetes_searxng !== undefined ? T("vi.requetes", "{n} requête(s), plafond {p}", { n: r.requetes_searxng, p: nb(r.plafond) }) : T("vi.testes", "testés cette passe");
             const sc = sites ? moyenne(sites.map(s => s.score)) : null;
             $('tScore').textContent = nb(sc); $('cScore').className = 'tuile ' + (sc === null ? '' : sc >= 80 ? 'ok' : sc >= 50 ? 'att' : 'hors');
             const serieScore = serieSemaine(s => moyenne(s.map(x => x.score))), partiels = historique12().map(h => h.etat !== 'complete');
@@ -306,7 +309,7 @@
         function puceFichier(cle, libelle, f) {
             const e = f && f.etat, p = el('span', 'puce ' + (e === 'ok' ? 'ok' : e === 'ecart' ? 'ecart' : e === 'sans_objet' ? 'so' : 'nd'),
                 (e === 'ok' ? '✓ ' : e === 'ecart' ? '⚠ ' : e === 'sans_objet' ? '∅ ' : '— ') + libelle);
-            p.title = libelle + ' : ' + ((f && f.motif) || 'non vérifié'); return p;
+            p.title = libelle + ' : ' + ((f && f.motif) || T("vi.non_verifie", "non vérifié")); return p;
         }
         function scoreCase(s) {
             const c = el('div', 'score');
@@ -314,9 +317,9 @@
             const g = document.createElementNS(SVG, 'svg'); g.setAttribute('viewBox', '0 0 56 20'); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('aria-hidden', 'true');
             barres(g, serie, 'var(--cyan)', 56, { max: 100, hauteur: 20 }); c.appendChild(g);
             const d = el('span'); tendance(d, serie); c.appendChild(d);
-            if (s.partiel) { const p = el('span', 'partiel', 'partiel'); p.title = 'Non mesuré : ' + (s.non_mesure || []).join(', ') + '. Score ramené sur 100 à partir des parties mesurées.'; c.appendChild(p); }
+            if (s.partiel) { const p = el('span', 'partiel', T("vi.partiel", "partiel")); p.title = T("vi.partiel.t", "Non mesuré : {m}. Score ramené sur 100 à partir des parties mesurées.", { m: (s.non_mesure || []).join(', ') }); c.appendChild(p); }
             const b = el('b', s.score === null || s.score === undefined ? '' : s.score >= 80 ? 'bon' : s.score >= 50 ? 'moyen' : 'faible', nb(s.score));
-            b.title = 'Score sur 100 (formule sous le tableau). Tendance : 12 semaines.'; c.appendChild(b);
+            b.title = T("vi.score.t", "Score sur 100 (formule sous le tableau). Tendance : 12 semaines."); c.appendChild(b);
             return c;
         }
         function rendreSites(r) {
@@ -324,23 +327,23 @@
             l.querySelectorAll('details.site[open]').forEach(d => OUVERTS.add(d.dataset.site));
             l.replaceChildren();
             const sites = (r && r.sites) || null;
-            $('nSites').textContent = sites ? sites.length + ' site(s)' : '';
-            if (!sites || !sites.length) { l.appendChild(el('div', 'vide', !VUE ? '—' : !r ? 'Aucun relevé encore : la première passe part dans la semaine, ou maintenant avec ▶ Relancer.' : 'Aucun site public dans la table de routes du WAF.')); return; }
+            $('nSites').textContent = sites ? T("an.n_sites", "{n} site(s)", { n: sites.length }) : '';
+            if (!sites || !sites.length) { l.appendChild(el('div', 'vide', !VUE ? '—' : !r ? T("vi.vide.jamais", "Aucun relevé encore : la première passe part dans la semaine, ou maintenant avec ▶ Relancer.") : T("vi.vide.sites", "Aucun site public dans la table de routes du WAF."))); return; }
             sites.forEach(s => {
                 const d = el('details', 'site'); d.dataset.site = s.site; if (OUVERTS.has(s.site)) d.open = true;
                 d.addEventListener('toggle', () => { if (d.open) OUVERTS.add(s.site); else OUVERTS.delete(s.site); annoncer(); });
                 const sm = el('summary');
                 sm.appendChild(el('span', 'nom', s.site));
-                const cf = el('div', 'cel'); cf.appendChild(el('span', 'et', 'Fichiers servis'));
-                FICHIERS.forEach(([k, lib]) => cf.appendChild(puceFichier(k, lib, (s.fichiers || {})[k]))); sm.appendChild(cf);
-                const ci = el('div', 'cel'); ci.appendChild(el('span', 'et', 'Indexé'));
+                const cf = el('div', 'cel'); cf.appendChild(el('span', 'et', T("vi.fichiers_servis", "Fichiers servis")));
+                FICHIERS().forEach(([k, lib]) => cf.appendChild(puceFichier(k, lib, (s.fichiers || {})[k]))); sm.appendChild(cf);
+                const ci = el('div', 'cel'); ci.appendChild(el('span', 'et', T("vi.indexe", "Indexé")));
                 const inv = s.reglage_moteurs === 'refuser';
                 MOTEURS.forEach(m => { const v = (s.moteurs || {})[m], p = el('span', 'past' + (v === null || v === undefined ? ' muet' : v > 0 ? ' oui' : ' non') + (inv ? ' inv' : ''), COURT[m]);
-                    p.title = NOM[m] + ' : ' + (v === null || v === undefined ? ('— ' + ((s.raisons_muets || {})[m] || 'muet ou non testé')) : v + ' résultat(s)') + (s.reprise_du ? ' (valeur du ' + jour(s.reprise_du) + ')' : '') + (inv ? ' — moteurs refusés pour ce site' : ''); ci.appendChild(p); });
+                    p.title = NOM[m] + ' : ' + (v === null || v === undefined ? ('— ' + ((s.raisons_muets || {})[m] || T("vi.muet", "muet ou non testé"))) : T("vi.n_resultats", "{n} résultat(s)", { n: v })) + (s.reprise_du ? ' ' + T("vi.valeur_du", "(valeur du {d})", { d: jour(s.reprise_du) }) : '') + (inv ? ' — ' + T("vi.moteurs_refuses", "moteurs refusés pour ce site") : ''); ci.appendChild(p); });
                 ci.appendChild(el('span', '', s.indexes === null || s.indexes === undefined ? '—/5' : s.indexes + '/5')); sm.appendChild(ci);
                 const cp = el('div', 'cel'); cp.appendChild(el('span', 'et', 'Pages')); cp.appendChild(el('span', '', nb(s.pages))); sm.appendChild(cp);
-                const cia = el('div', 'cel'); cia.appendChild(el('span', 'et', 'IA')); const pi = el('span', 'puce ' + (s.reglage_ia === 'refuser' ? 'ok' : 'so'), s.reglage_ia === 'refuser' ? 'refusées' : s.reglage_ia === 'admettre' ? 'admises' : '—');
-                pi.title = 'Réglage des robots d’IA pour ce site (Annonce publique). Les passages sont comptés pour toute la box (tuiles du haut).'; cia.appendChild(pi); sm.appendChild(cia);
+                const cia = el('div', 'cel'); cia.appendChild(el('span', 'et', T("vi.ia", "IA"))); const pi = el('span', 'puce ' + (s.reglage_ia === 'refuser' ? 'ok' : 'so'), s.reglage_ia === 'refuser' ? T("vi.ia.refusees", "refusées") : s.reglage_ia === 'admettre' ? T("vi.ia.admises", "admises") : '—');
+                pi.title = T("vi.ia.t", "Réglage des robots d’IA pour ce site (Annonce publique). Les passages sont comptés pour toute la box (tuiles du haut)."); cia.appendChild(pi); sm.appendChild(cia);
                 sm.appendChild(scoreCase(s));
                 d.appendChild(sm);
                 d.appendChild(detailSite(s, r));
@@ -349,26 +352,26 @@
         }
         // #4163 : raison donnée par SearXNG pour un moteur muet (« Google : CAPTCHA »), telle quelle ; rien d'inventé.
         function raison(s, m) { const x = (s.raisons_muets || {})[m]; return x ? NOM[m] + ' : ' + x : ''; }
-        function jour(iso) { const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleDateString('fr-FR'); }
+        function jour(iso) { const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleDateString(LOCALE()); }
         function detailSite(s, r) {
             const z = el('div', 'detail');
             const rc = s.recommandations || [];
-            const b1 = el('div'); b1.appendChild(el('h4', '', 'Recommandations'));
-            if (!rc.length) b1.appendChild(el('p', 'expl', s.teste === false ? 'Site non testé cette passe (' + (s.searxng || '—') + ') : pas de recommandation sur l’indexation.' : 'Rien à signaler cette semaine.'));
+            const b1 = el('div'); b1.appendChild(el('h4', '', T("vi.reco", "Recommandations")));
+            if (!rc.length) b1.appendChild(el('p', 'expl', s.teste === false ? T("vi.non_teste", "Site non testé cette passe ({s}) : pas de recommandation sur l’indexation.", { s: s.searxng || '—' }) : T("vi.rien", "Rien à signaler cette semaine.")));
             else { const ul = el('ul', 'reco'); rc.forEach(x => ul.appendChild(el('li', x.niveau, x.texte))); b1.appendChild(ul); }
             z.appendChild(b1);
-            const b2 = el('div'); b2.appendChild(el('h4', '', 'Fichiers servis (vérifiés en local par le WAF)'));
-            const uf = el('ul', 'fich'); FICHIERS.forEach(([k, lib]) => { const f = (s.fichiers || {})[k]; uf.appendChild(el('li', '', (f && f.etat === 'ok' ? '✓ ' : f && f.etat === 'ecart' ? '⚠ ' : f && f.etat === 'sans_objet' ? '∅ ' : '— ') + lib + ' : ' + ((f && f.motif) || 'non vérifié'))); });
+            const b2 = el('div'); b2.appendChild(el('h4', '', T("vi.fichiers_h", "Fichiers servis (vérifiés en local par le WAF)")));
+            const uf = el('ul', 'fich'); FICHIERS().forEach(([k, lib]) => { const f = (s.fichiers || {})[k]; uf.appendChild(el('li', '', (f && f.etat === 'ok' ? '✓ ' : f && f.etat === 'ecart' ? '⚠ ' : f && f.etat === 'sans_objet' ? '∅ ' : '— ') + lib + ' : ' + ((f && f.motif) || T("vi.non_verifie", "non vérifié")))); });
             b2.appendChild(uf); z.appendChild(b2);
-            const b3 = el('div'); b3.appendChild(el('h4', '', 'Vu par chaque moteur · ' + (s.reprise_du ? 'valeurs reprises de l’interrogation du ' + jour(s.reprise_du) + ' (site non interrogé cette passe, rotation)' : 'passe du ' + (r.genere_le ? new Date(r.genere_le).toLocaleString('fr-FR') : '—')) + ' · SearXNG : ' + (s.searxng || '—')));
+            const b3 = el('div'); b3.appendChild(el('h4', '', T("vi.vu_par", "Vu par chaque moteur") + ' · ' + (s.reprise_du ? T("vi.reprise", "valeurs reprises de l’interrogation du {d} (site non interrogé cette passe, rotation)", { d: jour(s.reprise_du) }) : T("vi.passe_du_min", "passe du {d}", { d: r.genere_le ? new Date(r.genere_le).toLocaleString(LOCALE()) : '—' })) + ' · SearXNG : ' + (s.searxng || '—')));
             const fuites = new Set((s.fuites || []).map(f => f.url));
             MOTEURS.forEach(m => {
                 const v = (s.moteurs || {})[m], res = (s.resultats || []).filter(x => (x.moteurs || []).includes(m));
                 const dm = el('details', 'moteur'), sm = el('summary');
-                sm.appendChild(el('b', '', NOM[m])); sm.appendChild(el('span', 'expl', v === null || v === undefined ? (raison(s, m) ? '— ' + raison(s, m) : '— muet ou non testé') : v + ' résultat(s) sur le site'));
+                sm.appendChild(el('b', '', NOM[m])); sm.appendChild(el('span', 'expl', v === null || v === undefined ? (raison(s, m) ? '— ' + raison(s, m) : '— ' + T("vi.muet", "muet ou non testé")) : T("vi.n_resultats_site", "{n} résultat(s) sur le site", { n: v })));
                 dm.appendChild(sm);
-                if (!res.length) dm.appendChild(el('p', 'expl', v === null || v === undefined ? 'Aucune réponse de ce moteur : rien à montrer (ce n’est pas un zéro).' : 'Aucun résultat retenu pour ce moteur.'));
-                else { const ul = el('ul', 'res'); res.forEach(x => { const li = el('li', fuites.has(x.url) ? 'fuite' : ''); li.appendChild(el('div', 't', (fuites.has(x.url) ? '⚠ fuite · ' : '') + (x.titre || '(sans titre)'))); li.appendChild(el('div', 'u', x.url)); if (x.extrait) li.appendChild(el('div', 'x', x.extrait)); ul.appendChild(li); }); dm.appendChild(ul); }
+                if (!res.length) dm.appendChild(el('p', 'expl', v === null || v === undefined ? T("vi.aucune_reponse", "Aucune réponse de ce moteur : rien à montrer (ce n’est pas un zéro).") : T("vi.aucun_resultat", "Aucun résultat retenu pour ce moteur.")));
+                else { const ul = el('ul', 'res'); res.forEach(x => { const li = el('li', fuites.has(x.url) ? 'fuite' : ''); li.appendChild(el('div', 't', (fuites.has(x.url) ? T("vi.fuite_pre", "⚠ fuite · ") : '') + (x.titre || T("vi.sans_titre", "(sans titre)")))); li.appendChild(el('div', 'u', x.url)); if (x.extrait) li.appendChild(el('div', 'x', x.extrait)); ul.appendChild(li); }); dm.appendChild(ul); }
                 dm.addEventListener('toggle', annoncer);
                 b3.appendChild(dm);
             });
@@ -379,19 +382,19 @@
             const z = $('multiples'); z.replaceChildren();
             const h = historique12(), partiels = h.map(x => x.etat !== 'complete');
             const series = [
-                ['Score moyen', serieSemaine(s => moyenne(s.map(x => x.score))), 'var(--cyan)', false, 100],
-                ['Sites indexés', serieSemaine(s => s.filter(x => x.indexes > 0).length), 'var(--vert)', false, 1],
-                ['Pages vues', serieSemaine(s => { const m = s.filter(x => x.pages !== null && x.pages !== undefined); return m.length ? m.reduce((a, x) => a + x.pages, 0) : null; }), 'var(--violet)', false, 1],
-                ['Fuites', serieSemaine(s => { const m = s.filter(x => x.fuites !== null && x.fuites !== undefined); return m.length ? m.reduce((a, x) => a + x.fuites, 0) : null; }), 'var(--rouge)', true, 1]];
-            $('nSemaines').textContent = h.length ? h.length + ' semaine(s) de relevé, une barre par semaine' : 'aucun relevé hebdomadaire encore';
+                [T("vi.score_moyen", "Score moyen"), serieSemaine(s => moyenne(s.map(x => x.score))), 'var(--cyan)', false, 100],
+                [T("vi.sites_indexes", "Sites indexés"), serieSemaine(s => s.filter(x => x.indexes > 0).length), 'var(--vert)', false, 1],
+                [T("vi.pages_vues", "Pages vues"), serieSemaine(s => { const m = s.filter(x => x.pages !== null && x.pages !== undefined); return m.length ? m.reduce((a, x) => a + x.pages, 0) : null; }), 'var(--violet)', false, 1],
+                [T("vi.fuites", "Fuites"), serieSemaine(s => { const m = s.filter(x => x.fuites !== null && x.fuites !== undefined); return m.length ? m.reduce((a, x) => a + x.fuites, 0) : null; }), 'var(--rouge)', true, 1]];
+            $('nSemaines').textContent = h.length ? T("vi.n_semaines", "{n} semaine(s) de relevé, une barre par semaine", { n: h.length }) : T("vi.aucun_hebdo", "aucun relevé hebdomadaire encore");
             series.forEach(([nom, serie, coul, inv, max]) => {
                 const c = el('div', 'multiple'), lig = el('div', 'l'), gauche = el('span', '', nom), d = el('span');
                 const der = serie.filter(v => v !== null && v !== undefined).slice(-1)[0];
                 gauche.appendChild(el('b', '', ' ' + nb(der))); lig.appendChild(gauche); tendance(d, serie, inv); lig.appendChild(d); c.appendChild(lig);
                 const g = document.createElementNS(SVG, 'svg'); g.setAttribute('viewBox', '0 0 120 38'); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('aria-hidden', 'true');
                 const pic = barres(g, serie, coul, 120, { max, hauteur: 38, partiels }); c.appendChild(g);
-                c.title = nom + ' par semaine.' + (pic === null ? ' Aucune mesure.' : ' Pic : ' + pic + '.');
-                const axe = el('div', 'axe'); axe.appendChild(el('span', '', h.length ? new Date(h[0].genere_le).toLocaleDateString('fr-FR') : '—')); axe.appendChild(el('span', '', h.length ? new Date(h[h.length - 1].genere_le).toLocaleDateString('fr-FR') : '—')); c.appendChild(axe);
+                c.title = T("vi.par_semaine", "{nom} par semaine.", { nom }) + ' ' + (pic === null ? T("vi.aucune_mesure", "Aucune mesure.") : T("vi.pic", "Pic : {n}.", { n: pic }));
+                const axe = el('div', 'axe'); axe.appendChild(el('span', '', h.length ? new Date(h[0].genere_le).toLocaleDateString(LOCALE()) : '—')); axe.appendChild(el('span', '', h.length ? new Date(h[h.length - 1].genere_le).toLocaleDateString(LOCALE()) : '—')); c.appendChild(axe);
                 z.appendChild(c);
             });
         }
@@ -402,10 +405,10 @@
             const z = $('conf'); z.replaceChildren();
             if (!CONFIRM) { z.hidden = true; return; }
             z.hidden = false;
-            const t = el('strong', '', 'Lancer une passe de visibilité maintenant ?'); t.id = 'confTitre'; z.appendChild(t);
+            const t = el('strong', '', T("vi.conf.titre", "Lancer une passe de visibilité maintenant ?")); t.id = 'confTitre'; z.appendChild(t);
             const n = VUE && VUE.releve && VUE.releve.sites ? VUE.releve.sites.length : null;
-            z.appendChild(el('p', '', 'Une requête « site: » par site public' + (n === null ? '' : ' (' + n + ' site(s) au dernier relevé)') + ', envoyée au SearXNG local et espacée de quelques secondes, plus la vérification locale des fichiers servis. Durée : quelques minutes. La demande est écrite au journal d’audit.'));
-            const bout = el('div', 'bout'), ok = el('button', 'btn prim', 'Confirmer'), ko = el('button', 'btn', 'Annuler');
+            z.appendChild(el('p', '', (n === null ? T("vi.conf.texte", "Une requête « site: » par site public, envoyée au SearXNG local et espacée de quelques secondes, plus la vérification locale des fichiers servis. Durée : quelques minutes. La demande est écrite au journal d’audit.") : T("vi.conf.texte_n", "Une requête « site: » par site public ({n} site(s) au dernier relevé), envoyée au SearXNG local et espacée de quelques secondes, plus la vérification locale des fichiers servis. Durée : quelques minutes. La demande est écrite au journal d’audit.", { n }))));
+            const bout = el('div', 'bout'), ok = el('button', 'btn prim', T("btn.confirmer", "Confirmer")), ko = el('button', 'btn', T("btn.annuler", "Annuler"));
             ok.type = ko.type = 'button';
             ok.addEventListener('click', () => { CONFIRM = false; rendre(); relancer(); });
             ko.addEventListener('click', () => { CONFIRM = false; rendre(); });
@@ -414,13 +417,13 @@
         }
         $('relancer').addEventListener('click', () => { CONFIRM = true; $('retour').hidden = true; rendre(); });
         async function relancer() {
-            if (DEMO) { retour(false, 'Démonstration : aucune passe n’est lancée (action inerte).'); return; }
+            if (DEMO) { retour(false, T("vi.demo.inerte", "Démonstration : aucune passe n’est lancée (action inerte).")); return; }
             try {
                 const r = await fetch(API + '/visibilite/relancer', { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }) });
-                if (!r.ok) { retour(false, r.status === 401 || r.status === 403 ? 'Refusé : session administrateur requise.' : 'Refusé : la passe n’a pas pu être lancée (HTTP ' + r.status + ').'); return; }
-                retour(true, 'Passe lancée : le relevé se met à jour dans quelques minutes.');
+                if (!r.ok) { retour(false, r.status === 401 || r.status === 403 ? T("vi.refuse_session", "Refusé : session administrateur requise.") : T("vi.refuse_http", "Refusé : la passe n’a pas pu être lancée (HTTP {code}).", { code: r.status })); return; }
+                retour(true, T("vi.ok", "Passe lancée : le relevé se met à jour dans quelques minutes."));
                 if (VUE) VUE.en_cours = true; rendre();
-            } catch (e) { retour(false, 'Serveur injoignable : aucune passe lancée.'); }
+            } catch (e) { retour(false, T("vi.injoignable", "Serveur injoignable : aucune passe lancée.")); }
         }
 
         // ---------- hauteur annoncée à l'hôte (iframes) ----------
@@ -432,7 +435,7 @@
         $('formule').addEventListener('toggle', annoncer);
         $('rafraichir').addEventListener('click', charger);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("vhost").catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation onglet masqué, en démonstration ou pendant une confirmation ; plus fréquente pendant une passe.
         setInterval(() => { if (document.hidden || DEMO || CONFIRM) return; if (VUE && VUE.en_cours) charger(); }, 15000);
         setInterval(() => { if (document.hidden || DEMO || CONFIRM) return; charger(); }, 300000);

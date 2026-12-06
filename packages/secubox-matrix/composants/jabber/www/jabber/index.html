@@ -13,9 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-i18n="doc_titre">SecuBox — Jabber XMPP</title>
+    <title>SecuBox — Jabber XMPP</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
-    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -107,72 +106,72 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20.5l1.3-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg>
-                <div><h1>Jabber XMPP</h1><small data-i18n="sous_titre">Serveur de messagerie Prosody</small></div>
+                <div><h1>Jabber XMPP</h1><small>Serveur de messagerie Prosody</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
+        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
-            <div class="tuile cy" id="cSvc" title="État du service Prosody (systemctl is-active prosody) : actif, arrêté ou non installé." data-i18n-attr="title:k.svc.t"><span class="l" data-i18n="k.svc">Service Prosody</span><span class="v" id="tSvc">—</span><span class="s" data-i18n="k.svc.s">serveur XMPP</span></div>
-            <div class="tuile cy" title="Comptes XMPP comptés dans les dossiers de Prosody. Compté seulement quand le service tourne." data-i18n-attr="title:k.users.t"><span class="l" data-i18n="utilisateurs">Utilisateurs</span><span class="v" id="tUsers">—</span><span class="s" data-i18n="k.users.s">comptes</span></div>
-            <div class="tuile cy" title="Domaines virtuels (VirtualHost) déclarés dans Prosody." data-i18n-attr="title:k.hosts.t"><span class="l" data-i18n="domaines">Domaines</span><span class="v" id="tHosts">—</span><span class="s" data-i18n="k.hosts.s">virtuels</span></div>
-            <div class="tuile cy" title="Port d'écoute des clients XMPP (client vers serveur), champ c2s_port de GET /status." data-i18n-attr="title:k.c2s.t"><span class="l" data-i18n="k.c2s">Port C2S</span><span class="v" id="tC2s">—</span><span class="s" data-i18n="k.c2s.s">clients</span></div>
-            <div class="tuile cy" title="Port d'écoute de la fédération XMPP (serveur vers serveur), champ s2s_port de GET /status." data-i18n-attr="title:k.s2s.t"><span class="l" data-i18n="k.s2s">Port S2S</span><span class="v" id="tS2s">—</span><span class="s" data-i18n="k.s2s.s">fédération</span></div>
+        <section class="tuiles" aria-label="Indicateurs">
+            <div class="tuile cy" id="cSvc" title="État du service Prosody (systemctl is-active prosody) : actif, arrêté ou non installé."><span class="l">Service Prosody</span><span class="v" id="tSvc">—</span><span class="s">serveur XMPP</span></div>
+            <div class="tuile cy" title="Comptes XMPP comptés dans les dossiers de Prosody. Compté seulement quand le service tourne."><span class="l">Utilisateurs</span><span class="v" id="tUsers">—</span><span class="s">comptes</span></div>
+            <div class="tuile cy" title="Domaines virtuels (VirtualHost) déclarés dans Prosody."><span class="l">Domaines</span><span class="v" id="tHosts">—</span><span class="s">virtuels</span></div>
+            <div class="tuile cy" title="Port d'écoute des clients XMPP (client vers serveur), champ c2s_port de GET /status."><span class="l">Port C2S</span><span class="v" id="tC2s">—</span><span class="s">clients</span></div>
+            <div class="tuile cy" title="Port d'écoute de la fédération XMPP (serveur vers serveur), champ s2s_port de GET /status."><span class="l">Port S2S</span><span class="v" id="tS2s">—</span><span class="s">fédération</span></div>
         </section>
 
-        <div class="pan" id="pInstall" hidden><h3><span data-i18n="installer">Installer Prosody</span> <i>POST /install</i></h3>
+        <div class="pan" id="pInstall" hidden><h3>Installer Prosody <i>POST /install</i></h3>
             <form class="saisie" id="fInstall">
-                <label><span data-i18n="domaine">Domaine</span><input id="instDomaine" placeholder="chat.example.com" required autocomplete="off"></label>
-                <div class="bout" style="margin:0"><button class="btn prim" id="btnInstall" type="submit" data-i18n="installer">Installer Prosody</button></div>
+                <label>Domaine<input id="instDomaine" placeholder="chat.example.com" required autocomplete="off"></label>
+                <div class="bout" style="margin:0"><button class="btn prim" id="btnInstall" type="submit">Installer Prosody</button></div>
             </form>
             <div id="rInstall" class="retour" hidden></div>
         </div>
 
         <div id="principal" hidden>
-            <div class="pan"><h3><span data-i18n="service">Service</span> <i>POST /start, /stop, /restart, /reload</i></h3>
-                <div class="bout" style="margin-top:0"><button class="btn prim" id="btnStart" type="button" data-i18n="demarrer">Démarrer</button><button class="btn" id="btnStop" type="button" disabled data-i18n="arreter">Arrêter</button><button class="btn" id="btnRestart" type="button" disabled data-i18n="redemarrer">Redémarrer</button><button class="btn" id="btnReload" type="button" data-i18n="recharger">Recharger la configuration</button></div>
+            <div class="pan"><h3>Service <i>POST /start, /stop, /restart, /reload</i></h3>
+                <div class="bout" style="margin-top:0"><button class="btn prim" id="btnStart" type="button">Démarrer</button><button class="btn" id="btnStop" type="button" disabled>Arrêter</button><button class="btn" id="btnRestart" type="button" disabled>Redémarrer</button><button class="btn" id="btnReload" type="button">Recharger la configuration</button></div>
                 <div id="rSvc" class="retour" hidden></div>
             </div>
 
             <div class="pan" style="margin-top:10px">
                 <div class="onglets" role="tablist">
-                    <button type="button" role="tab" id="oUsers" data-tab="users" aria-selected="true" data-i18n="utilisateurs">Utilisateurs</button>
-                    <button type="button" role="tab" id="oHosts" data-tab="hosts" aria-selected="false" data-i18n="domaines">Domaines</button>
-                    <button type="button" role="tab" id="oLogs" data-tab="logs" aria-selected="false" data-i18n="journaux">Journaux</button>
+                    <button type="button" role="tab" id="oUsers" data-tab="users" aria-selected="true">Utilisateurs</button>
+                    <button type="button" role="tab" id="oHosts" data-tab="hosts" aria-selected="false">Domaines</button>
+                    <button type="button" role="tab" id="oLogs" data-tab="logs" aria-selected="false">Journaux</button>
                 </div>
 
                 <section id="tab-users" style="margin-top:12px">
-                    <h3><span data-i18n="ajout_user">Ajouter un utilisateur</span> <i>POST /users</i></h3>
+                    <h3>Ajouter un utilisateur <i>POST /users</i></h3>
                     <form class="saisie" id="fUser">
-                        <label><span data-i18n="nom_user">Nom d'utilisateur</span><input id="uNom" required autocomplete="off"></label>
-                        <label><span data-i18n="domaine">Domaine</span><select id="uDom"></select></label>
-                        <label><span data-i18n="mdp">Mot de passe (6 caractères minimum)</span><input id="uPass" type="password" minlength="6" required autocomplete="new-password"></label>
-                        <div class="bout" style="margin:0"><button class="btn prim" id="btnUser" type="submit" data-i18n="creer_user">Créer l'utilisateur</button></div>
+                        <label>Nom d'utilisateur<input id="uNom" required autocomplete="off"></label>
+                        <label>Domaine<select id="uDom"></select></label>
+                        <label>Mot de passe (6 caractères minimum)<input id="uPass" type="password" minlength="6" required autocomplete="new-password"></label>
+                        <div class="bout" style="margin:0"><button class="btn prim" id="btnUser" type="submit">Créer l'utilisateur</button></div>
                     </form>
                     <div id="rUser" class="retour" hidden></div>
-                    <h3 style="margin-top:14px"><span data-i18n="comptes">Comptes</span> <i id="nUsers"></i></h3>
+                    <h3 style="margin-top:14px">Comptes <i id="nUsers"></i></h3>
                     <ul class="liste" id="lUsers"></ul>
                 </section>
 
                 <section id="tab-hosts" style="margin-top:12px" hidden>
-                    <h3><span data-i18n="ajout_dom">Ajouter un domaine</span> <i>POST /hosts</i></h3>
+                    <h3>Ajouter un domaine <i>POST /hosts</i></h3>
                     <form class="saisie" id="fHost">
-                        <label><span data-i18n="domaine">Domaine</span><input id="hDom" placeholder="chat.example.com" required autocomplete="off"></label>
-                        <label class="coche"><input type="checkbox" id="hReg"> <span data-i18n="inscription">Autoriser l'inscription libre</span></label>
-                        <div class="bout" style="margin:0"><button class="btn prim" id="btnHost" type="submit" data-i18n="ajouter_dom">Ajouter le domaine</button></div>
+                        <label>Domaine<input id="hDom" placeholder="chat.example.com" required autocomplete="off"></label>
+                        <label class="coche"><input type="checkbox" id="hReg"> Autoriser l'inscription libre</label>
+                        <div class="bout" style="margin:0"><button class="btn prim" id="btnHost" type="submit">Ajouter le domaine</button></div>
                     </form>
                     <div id="rHost" class="retour" hidden></div>
-                    <h3 style="margin-top:14px"><span data-i18n="dom_declares">Domaines déclarés</span> <i id="nHosts"></i></h3>
+                    <h3 style="margin-top:14px">Domaines déclarés <i id="nHosts"></i></h3>
                     <ul class="liste" id="lHosts"></ul>
                 </section>
 
                 <section id="tab-logs" style="margin-top:12px" hidden>
-                    <h3><span data-i18n="journaux_prosody">Journaux Prosody</span> <i>GET /logs?lines=200</i></h3>
-                    <div class="bout" style="margin:0 0 8px"><button class="btn" id="btnLogs" type="button" data-i18n="actualiser2">Actualiser</button></div>
+                    <h3>Journaux Prosody <i>GET /logs?lines=200</i></h3>
+                    <div class="bout" style="margin:0 0 8px"><button class="btn" id="btnLogs" type="button">Actualiser</button></div>
                     <pre class="journal mono" id="journal">—</pre>
                 </section>
             </div>
@@ -187,11 +186,9 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/jabber';
         const $ = id => document.getElementById(id);
-        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
-        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const nb = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? '—' : Number(v).toLocaleString(LOCALE());
+        const nb = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? '—' : Number(v).toLocaleString('fr-FR');
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
         async function lire(chemin) {
@@ -212,11 +209,11 @@
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return T("demo_inerte", "Démonstration : action inerte.");
+            if (res.demo) return 'Démonstration : action inerte.';
             const d = res.data && res.data.detail;
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + res.statut);
             if (d) return String(d);
-            return res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable");
+            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
         }
         function taille(o) {
             if (o === null || o === undefined || o === '' || isNaN(Number(o))) return '—';
@@ -226,7 +223,7 @@
             if (o < 1073741824) return (o / 1048576).toFixed(1).replace('.', ',') + ' Mo';
             return (o / 1073741824).toFixed(1).replace('.', ',') + ' Go';
         }
-        function date(ts) { if (!ts) return '—'; const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts); return isNaN(d) ? '—' : d.toLocaleString(LOCALE()); }
+        function date(ts) { if (!ts) return '—'; const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts); return isNaN(d) ? '—' : d.toLocaleString('fr-FR'); }
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
         function annoncer() {
             try { parent.postMessage({ sbxVue: Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom + scrollY), onglet: 'jabber' }, location.origin); } catch (e) { /* hors iframe */ }
@@ -253,7 +250,7 @@
             ST = es[0].status === 'fulfilled' ? es[0].value : null;
             CHARGE = true;
             $('erreur').hidden = !(!ST && SESSION_OK);
-            if (!ST && SESSION_OK) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le service XMPP (arrêté ou injoignable).");
+            if (!ST && SESSION_OK) $('erreur').textContent = 'Impossible de lire le service XMPP (arrêté ou injoignable).';
             if (ST && ST.installed && ST.running) {
                 const e2 = await Promise.allSettled([lire('/users'), lire('/hosts')]);
                 USERS = e2[0].status === 'fulfilled' && Array.isArray(e2[0].value.users) ? e2[0].value.users : [];
@@ -267,11 +264,11 @@
             $('session').hidden = SESSION_OK;
             const etat = $('etat'), s = ST;
             let svc = '—', cls = 'cy';
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
-            else if (!s.installed) { etat.className = 'actif att'; etat.textContent = T("etat.non_installe", "NON INSTALLÉ"); svc = T("non_installe", "Non installé"); cls = 'att'; }
-            else if (s.running) { etat.className = 'actif'; etat.textContent = T("etat.actif", "ACTIF"); svc = T("actif", "Actif"); cls = 'ok'; }
-            else { etat.className = 'actif hors'; etat.textContent = T("etat.arrete", "ARRÊTÉ"); svc = T("arrete", "Arrêté"); cls = 'hors'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
+            else if (!s.installed) { etat.className = 'actif att'; etat.textContent = 'NON INSTALLÉ'; svc = 'Non installé'; cls = 'att'; }
+            else if (s.running) { etat.className = 'actif'; etat.textContent = 'ACTIF'; svc = 'Actif'; cls = 'ok'; }
+            else { etat.className = 'actif hors'; etat.textContent = 'ARRÊTÉ'; svc = 'Arrêté'; cls = 'hors'; }
             $('tSvc').textContent = svc; $('cSvc').className = 'tuile ' + cls;
             $('tUsers').textContent = s && s.running ? nb(s.users) : '—';
             $('tHosts').textContent = s && s.hosts ? s.hosts.length : '—';
@@ -283,7 +280,7 @@
             const run = !!(s && s.running);
             $('btnStart').disabled = run; $('btnStop').disabled = !run; $('btnRestart').disabled = !run;
             rendreSelecteur(); rendreUsers(); rendreHotes(); rendreOnglet();
-            $('maj').textContent = T("releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
+            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
             annoncer();
         }
 
@@ -297,36 +294,36 @@
         function ligneConfirm(act, cle, texte, fn) {
             if (CONFIRM === cle) {
                 act.appendChild(el('span', 'note', texte));
-                act.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
-                act.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
-            } else act.appendChild(btn(T("supprimer", "Supprimer"), 'danger', () => { CONFIRM = cle; rendre(); }));
+                act.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
+                act.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+            } else act.appendChild(btn('Supprimer', 'danger', () => { CONFIRM = cle; rendre(); }));
         }
 
         function rendreUsers() {
             const ul = $('lUsers'); ul.replaceChildren();
-            $('nUsers').textContent = USERS.length ? (USERS.length > 1 ? T("n_comptes", "{n} comptes", {n: USERS.length}) : T("n_compte1", "{n} compte", {n: USERS.length})) : '';
-            if (!USERS.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : (ST && ST.running ? T("aucun_user", "Aucun utilisateur") : T("arrete_comptes", "Service arrêté : comptes non lus")))); return; }
+            $('nUsers').textContent = USERS.length ? USERS.length + ' compte' + (USERS.length > 1 ? 's' : '') : '';
+            if (!USERS.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : (ST && ST.running ? 'Aucun utilisateur' : 'Service arrêté : comptes non lus'))); return; }
             USERS.forEach(u => {
                 const li = el('li', 'elt');
                 li.appendChild(el('span', 'nom mono', tiret(u.jid)));
-                li.appendChild(el('span', 'meta', T("domaine_x", "Domaine : {d}", {d: tiret(u.domain)})));
+                li.appendChild(el('span', 'meta', 'Domaine : ' + tiret(u.domain)));
                 const act = el('span', 'act');
-                ligneConfirm(act, 'u:' + u.jid, T("cnf_compte", "Supprimer ce compte, sans retour possible ?"), () => supprimerUser(u.jid));
+                ligneConfirm(act, 'u:' + u.jid, 'Supprimer ce compte, sans retour possible ?', () => supprimerUser(u.jid));
                 li.appendChild(act); ul.appendChild(li);
             });
         }
 
         function rendreHotes() {
             const ul = $('lHosts'); ul.replaceChildren();
-            $('nHosts').textContent = HOTES.length ? (HOTES.length > 1 ? T("n_doms", "{n} domaines", {n: HOTES.length}) : T("n_dom1", "{n} domaine", {n: HOTES.length})) : '';
-            if (!HOTES.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : (ST && ST.running ? T("aucun_dom", "Aucun domaine") : T("arrete_doms", "Service arrêté : domaines non lus")))); return; }
+            $('nHosts').textContent = HOTES.length ? HOTES.length + ' domaine' + (HOTES.length > 1 ? 's' : '') : '';
+            if (!HOTES.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : (ST && ST.running ? 'Aucun domaine' : 'Service arrêté : domaines non lus'))); return; }
             HOTES.forEach(h => {
                 const li = el('li', 'elt');
                 li.appendChild(el('span', 'nom mono', tiret(h.domain)));
-                li.appendChild(el('span', 'pill ' + (h.enabled ? 'ok' : 'hors'), h.enabled ? T("active", "ACTIVÉ") : T("desactive", "DÉSACTIVÉ")));
-                li.appendChild(el('span', 'meta', (h.registration ? T("insc_ouverte", "Inscription libre : ouverte") : T("insc_fermee", "Inscription libre : fermée"))));
+                li.appendChild(el('span', 'pill ' + (h.enabled ? 'ok' : 'hors'), h.enabled ? 'ACTIVÉ' : 'DÉSACTIVÉ'));
+                li.appendChild(el('span', 'meta', 'Inscription libre : ' + (h.registration ? 'ouverte' : 'fermée')));
                 const act = el('span', 'act');
-                ligneConfirm(act, 'h:' + h.domain, T("cnf_dom", "Supprimer ce domaine, sans retour possible ?"), () => supprimerHote(h.domain));
+                ligneConfirm(act, 'h:' + h.domain, 'Supprimer ce domaine, sans retour possible ?', () => supprimerHote(h.domain));
                 li.appendChild(act); ul.appendChild(li);
             });
         }
@@ -344,52 +341,52 @@
         async function chargerJournal() {
             const j = $('journal');
             if (DEMO) { j.textContent = JOURNAL.join('\n'); return; }
-            try { const d = await lire('/logs?lines=200'); j.textContent = d.logs && d.logs.length ? d.logs.join('\n') : T("aucun_journal", "Aucun journal"); }
-            catch (e) { j.textContent = T("journaux_ko", "Journaux illisibles : {m}", {m: e.message}); }
+            try { const d = await lire('/logs?lines=200'); j.textContent = d.logs && d.logs.length ? d.logs.join('\n') : 'Aucun journal'; }
+            catch (e) { j.textContent = 'Journaux illisibles : ' + e.message; }
             annoncer();
         }
         $('btnLogs').addEventListener('click', chargerJournal);
 
         // ----- Actions (mêmes appels que l'ancienne page) -----
         $('fInstall').addEventListener('submit', async ev => {
-            MAJ(ev); const b = $('btnInstall'); b.disabled = true; b.textContent = T("installation", "Installation…");
+            MAJ(ev); const b = $('btnInstall'); b.disabled = true; b.textContent = 'Installation…';
             const r = await ecrire('POST', '/install?domain=' + encodeURIComponent($('instDomaine').value));
-            b.disabled = false; b.textContent = T("installer", "Installer Prosody");
-            if (r.ok) { retour('rInstall', true, T("installe", "Prosody installé.")); charger(); } else retour('rInstall', false, T("install_ko", "Installation impossible : {m}", {m: detail(r)}));
+            b.disabled = false; b.textContent = 'Installer Prosody';
+            if (r.ok) { retour('rInstall', true, 'Prosody installé.'); charger(); } else retour('rInstall', false, 'Installation impossible : ' + detail(r));
         });
         async function service(action, bouton, libelle) {
             if (bouton) bouton.disabled = true;
             const r = await ecrire('POST', '/' + action);
-            if (r.ok) { retour('rSvc', true, libelle); await charger(); } else { retour('rSvc', false, T("echec", "Échec : {m}", {m: detail(r)})); rendre(); }
+            if (r.ok) { retour('rSvc', true, libelle); await charger(); } else { retour('rSvc', false, 'Échec : ' + detail(r)); rendre(); }
         }
-        $('btnStart').addEventListener('click', () => service('start', $('btnStart'), T("svc_demarre", "Service démarré.")));
-        $('btnStop').addEventListener('click', () => service('stop', $('btnStop'), T("svc_arrete", "Service arrêté.")));
-        $('btnRestart').addEventListener('click', () => service('restart', $('btnRestart'), T("svc_redemarre", "Service redémarré.")));
-        $('btnReload').addEventListener('click', () => service('reload', null, T("conf_rechargee", "Configuration rechargée.")));
+        $('btnStart').addEventListener('click', () => service('start', $('btnStart'), 'Service démarré.'));
+        $('btnStop').addEventListener('click', () => service('stop', $('btnStop'), 'Service arrêté.'));
+        $('btnRestart').addEventListener('click', () => service('restart', $('btnRestart'), 'Service redémarré.'));
+        $('btnReload').addEventListener('click', () => service('reload', null, 'Configuration rechargée.'));
 
         $('fUser').addEventListener('submit', async ev => {
             MAJ(ev); const b = $('btnUser'); b.disabled = true;
             const r = await ecrire('POST', '/users', { username: $('uNom').value, domain: $('uDom').value, password: $('uPass').value });
             b.disabled = false; $('uPass').value = '';
-            if (r.ok) { retour('rUser', true, T("user_cree", "Utilisateur créé.")); $('uNom').value = ''; charger(); } else retour('rUser', false, T("creation_ko", "Création impossible : {m}", {m: detail(r)}));
+            if (r.ok) { retour('rUser', true, 'Utilisateur créé.'); $('uNom').value = ''; charger(); } else retour('rUser', false, 'Création impossible : ' + detail(r));
         });
         $('fHost').addEventListener('submit', async ev => {
             MAJ(ev); const b = $('btnHost'); b.disabled = true;
             const r = await ecrire('POST', '/hosts', { domain: $('hDom').value, enable_registration: $('hReg').checked });
             b.disabled = false;
-            if (r.ok) { retour('rHost', true, T("dom_ajoute", "Domaine ajouté.")); $('hDom').value = ''; charger(); } else retour('rHost', false, T("ajout_ko", "Ajout impossible : {m}", {m: detail(r)}));
+            if (r.ok) { retour('rHost', true, 'Domaine ajouté.'); $('hDom').value = ''; charger(); } else retour('rHost', false, 'Ajout impossible : ' + detail(r));
         });
         async function supprimerUser(jid) {
             const r = await ecrire('DELETE', '/users/' + encodeURIComponent(jid));
-            if (r.ok) { retour('rUser', true, T("compte_supprime", "Compte supprimé.")); charger(); } else { retour('rUser', false, T("suppr_ko", "Suppression impossible : {m}", {m: detail(r)})); rendre(); }
+            if (r.ok) { retour('rUser', true, 'Compte supprimé.'); charger(); } else { retour('rUser', false, 'Suppression impossible : ' + detail(r)); rendre(); }
         }
         async function supprimerHote(domaine) {
             const r = await ecrire('DELETE', '/hosts/' + encodeURIComponent(domaine));
-            if (r.ok) { retour('rHost', true, T("dom_supprime", "Domaine supprimé.")); charger(); } else { retour('rHost', false, T("suppr_ko", "Suppression impossible : {m}", {m: detail(r)})); rendre(); }
+            if (r.ok) { retour('rHost', true, 'Domaine supprimé.'); charger(); } else { retour('rHost', false, 'Suppression impossible : ' + detail(r)); rendre(); }
         }
 
         $('rafraichir').addEventListener('click', charger);
-        (async () => { await window.sbxI18n?.charger("jabber"); charger(); })();
+        charger();
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || $('uNom').value || $('uPass').value || $('hDom').value || $('instDomaine').value) return;

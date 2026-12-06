@@ -1,3 +1,10 @@
+secubox-haproxy (1.14.11-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot E3 : pages exposure et vhost (index, annonce, visibilite) traduites en en-US, de-DE, es-ES, it-IT
+    (en-GB en surcharge), catalogues installés (ref #4369).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:36:28 +0100
+
 secubox-haproxy (1.14.10-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et

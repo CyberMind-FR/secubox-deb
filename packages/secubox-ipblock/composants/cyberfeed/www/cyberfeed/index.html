@@ -13,6 +13,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — CyberFeed</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -101,77 +102,77 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19a1.4 1.4 0 1 0 0-.01"/><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/></svg>
-                <div><h1>CyberFeed</h1><small>Flux de renseignement sur les menaces : IP et domaines à bloquer</small></div>
+                <div><h1>CyberFeed</h1><small data-i18n="sous_titre">Flux de renseignement sur les menaces : IP et domaines à bloquer</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button>
-                <button class="btn prim" id="majTout" type="button">Mettre à jour tous les flux</button>
-                <button class="btn" id="ajouter" type="button">Ajouter un flux</button></div>
+                <button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button>
+                <button class="btn prim" id="majTout" type="button" data-i18n="btn.maj_tout">Mettre à jour tous les flux</button>
+                <button class="btn" id="ajouter" type="button" data-i18n="btn.ajouter_flux">Ajouter un flux</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.lien">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre de flux activés (case cochée) sur le total des flux connus : intégrés plus personnalisés."><span class="l">Flux actifs</span><span class="v" id="tFlux">—</span><span class="s" id="sFlux">flux activés</span></div>
-            <div class="tuile" id="cIp" title="Somme des entrées des flux d’adresses IP activés. Une même adresse présente dans plusieurs flux est comptée plusieurs fois : le total dédoublonné se lit dans l’onglet Listes."><span class="l">IP bloquées</span><span class="v" id="tIp" style="color:var(--rouge)">—</span><span class="s">entrées, tous flux IP</span></div>
-            <div class="tuile" title="Somme des entrées des flux de domaines activés. Un domaine présent dans plusieurs flux est compté plusieurs fois."><span class="l">Domaines bloqués</span><span class="v" id="tDom" style="color:var(--jaune)">—</span><span class="s">entrées, tous flux domaines</span></div>
-            <div class="tuile" id="cErr" title="Nombre de flux dont la dernière mise à jour a échoué (état « error »). Le détail se lit au survol de la pastille d’état du flux."><span class="l">Flux en erreur</span><span class="v" id="tErr">—</span><span class="s">dernière mise à jour échouée</span></div>
-            <div class="tuile cy" title="Date de la dernière mise à jour globale enregistrée par le service. Absente tant qu’aucune mise à jour n’a eu lieu."><span class="l">Dernière mise à jour</span><span class="v long" id="tMaj">—</span><span class="s">globale</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Nombre de flux activés (case cochée) sur le total des flux connus : intégrés plus personnalisés." data-i18n-attr="title:tuile.flux.t"><span class="l" data-i18n="tuile.flux">Flux actifs</span><span class="v" id="tFlux">—</span><span class="s" id="sFlux" data-i18n="tuile.flux.s">flux activés</span></div>
+            <div class="tuile" id="cIp" title="Somme des entrées des flux d’adresses IP activés. Une même adresse présente dans plusieurs flux est comptée plusieurs fois : le total dédoublonné se lit dans l’onglet Listes." data-i18n-attr="title:tuile.ip.t"><span class="l" data-i18n="tuile.ip">IP bloquées</span><span class="v" id="tIp" style="color:var(--rouge)">—</span><span class="s" data-i18n="tuile.ip.s">entrées, tous flux IP</span></div>
+            <div class="tuile" title="Somme des entrées des flux de domaines activés. Un domaine présent dans plusieurs flux est compté plusieurs fois." data-i18n-attr="title:tuile.dom.t"><span class="l" data-i18n="tuile.dom">Domaines bloqués</span><span class="v" id="tDom" style="color:var(--jaune)">—</span><span class="s" data-i18n="tuile.dom.s">entrées, tous flux domaines</span></div>
+            <div class="tuile" id="cErr" title="Nombre de flux dont la dernière mise à jour a échoué (état « error »). Le détail se lit au survol de la pastille d’état du flux." data-i18n-attr="title:tuile.err.t"><span class="l" data-i18n="tuile.err">Flux en erreur</span><span class="v" id="tErr">—</span><span class="s" data-i18n="tuile.err.s">dernière mise à jour échouée</span></div>
+            <div class="tuile cy" title="Date de la dernière mise à jour globale enregistrée par le service. Absente tant qu’aucune mise à jour n’a eu lieu." data-i18n-attr="title:tuile.maj.t"><span class="l" data-i18n="col.maj">Dernière mise à jour</span><span class="v long" id="tMaj">—</span><span class="s" data-i18n="tuile.maj.s">globale</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections">
-            <button class="onglet" role="tab" id="o-flux" data-onglet="flux" aria-selected="true" type="button">Flux</button>
-            <button class="onglet" role="tab" id="o-listes" data-onglet="listes" aria-selected="false" type="button">Listes</button>
-            <button class="onglet" role="tab" id="o-verif" data-onglet="verif" aria-selected="false" type="button">Vérifier un indicateur</button>
+        <div class="onglets" role="tablist" aria-label="Sections" data-i18n-attr="aria-label:sections">
+            <button class="onglet" role="tab" id="o-flux" data-onglet="flux" aria-selected="true" type="button" data-i18n="onglet.flux">Flux</button>
+            <button class="onglet" role="tab" id="o-listes" data-onglet="listes" aria-selected="false" type="button" data-i18n="onglet.listes">Listes</button>
+            <button class="onglet" role="tab" id="o-verif" data-onglet="verif" aria-selected="false" type="button" data-i18n="verif.titre">Vérifier un indicateur</button>
             <button class="onglet" role="tab" id="o-export" data-onglet="export" aria-selected="false" type="button">Export</button>
         </div>
 
         <section id="p-flux" role="tabpanel" aria-labelledby="o-flux" style="display:grid;gap:10px">
-            <div class="pan" id="pAjout" hidden><h3>Ajouter un flux personnalisé <i>POST /feeds/add</i></h3>
+            <div class="pan" id="pAjout" hidden><h3><span data-i18n="ajout.titre">Ajouter un flux personnalisé</span> <i>POST /feeds/add</i></h3>
                 <form class="saisie" id="fAjout">
-                    <label>Nom du flux<input id="fNom" placeholder="mon-flux" autocomplete="off"></label>
-                    <label>Adresse du flux (URL)<input id="fUrl" placeholder="https://exemple.test/liste.txt" autocomplete="off"></label>
-                    <label>Type<select id="fType"><option value="ip">Adresses IP</option><option value="domain">Domaines</option><option value="url">URL</option><option value="hash">Empreintes de fichiers</option></select></label>
-                    <label>Format<select id="fFormat"><option value="plain">Texte (une entrée par ligne)</option><option value="hosts">Fichier hosts</option><option value="csv">CSV (première colonne)</option></select></label>
-                    <label>Catégorie<input id="fCat" placeholder="malware, phishing…" autocomplete="off"></label>
-                    <label>Description<input id="fDesc" placeholder="Brève description" autocomplete="off"></label>
-                    <div class="bout"><button class="btn prim" type="submit" id="btnAjout">Ajouter</button><button class="btn" type="button" id="annulAjout">Annuler</button></div>
+                    <label><span data-i18n="f.nom">Nom du flux</span><input id="fNom" placeholder="mon-flux" autocomplete="off"></label>
+                    <label><span data-i18n="f.url">Adresse du flux (URL)</span><input id="fUrl" placeholder="https://exemple.test/liste.txt" autocomplete="off"></label>
+                    <label><span>Type</span><select id="fType"><option value="ip" data-i18n="f.type.ip">Adresses IP</option><option value="domain" data-i18n="f.type.domain">Domaines</option><option value="url">URL</option><option value="hash" data-i18n="f.type.hash">Empreintes de fichiers</option></select></label>
+                    <label><span>Format</span><select id="fFormat"><option value="plain" data-i18n="f.fmt.plain">Texte (une entrée par ligne)</option><option value="hosts" data-i18n="f.fmt.hosts">Fichier hosts</option><option value="csv" data-i18n="f.fmt.csv">CSV (première colonne)</option></select></label>
+                    <label><span data-i18n="col.categorie">Catégorie</span><input id="fCat" placeholder="malware, phishing…" autocomplete="off"></label>
+                    <label><span>Description</span><input id="fDesc" placeholder="Brève description" data-i18n-attr="placeholder:f.desc.p" autocomplete="off"></label>
+                    <div class="bout"><button class="btn prim" type="submit" id="btnAjout" data-i18n="btn.ajouter">Ajouter</button><button class="btn" type="button" id="annulAjout" data-i18n="btn.annuler">Annuler</button></div>
                 </form>
             </div>
-            <div class="pan"><h3>Flux de renseignement <i id="nFlux"></i><i>GET /feeds</i></h3>
-                <div class="recherche"><div class="champ"><label for="filtre">Filtrer par nom, type ou catégorie</label><input id="filtre" type="search" autocomplete="off"></div></div>
+            <div class="pan"><h3><span data-i18n="pan.flux">Flux de renseignement</span> <i id="nFlux"></i><i>GET /feeds</i></h3>
+                <div class="recherche"><div class="champ"><label for="filtre" data-i18n="filtre">Filtrer par nom, type ou catégorie</label><input id="filtre" type="search" autocomplete="off"></div></div>
                 <div id="rFlux" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Actif</th><th>Flux</th><th>Type</th><th>Catégorie</th><th>Entrées</th><th>État</th><th>Dernière mise à jour</th><th>Actions</th></tr></thead><tbody id="bFlux"></tbody></table></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.actif">Actif</th><th data-i18n="onglet.flux">Flux</th><th>Type</th><th data-i18n="col.categorie">Catégorie</th><th data-i18n="col.entrees">Entrées</th><th data-i18n="col.etat">État</th><th data-i18n="col.maj">Dernière mise à jour</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bFlux"></tbody></table></div>
             </div>
         </section>
 
         <section id="p-listes" role="tabpanel" aria-labelledby="o-listes" hidden>
             <div class="grille">
-                <div class="pan"><h3>Liste d’adresses IP <i id="nIp"></i></h3><pre class="liste mono" id="lIp">—</pre><p class="note">Aperçu des 100 premières entrées, dédoublonnées entre les flux IP activés.</p></div>
-                <div class="pan"><h3>Liste de domaines <i id="nDom"></i></h3><pre class="liste mono" id="lDom">—</pre><p class="note">Aperçu des 100 premières entrées, dédoublonnées entre les flux de domaines activés.</p></div>
+                <div class="pan"><h3><span data-i18n="liste.ip">Liste d’adresses IP</span> <i id="nIp"></i></h3><pre class="liste mono" id="lIp">—</pre><p class="note" data-i18n="note.ip">Aperçu des 100 premières entrées, dédoublonnées entre les flux IP activés.</p></div>
+                <div class="pan"><h3><span data-i18n="liste.dom">Liste de domaines</span> <i id="nDom"></i></h3><pre class="liste mono" id="lDom">—</pre><p class="note" data-i18n="note.dom">Aperçu des 100 premières entrées, dédoublonnées entre les flux de domaines activés.</p></div>
             </div>
         </section>
 
         <section id="p-verif" role="tabpanel" aria-labelledby="o-verif" hidden style="display:grid;gap:10px">
-            <div class="pan"><h3>Vérifier un indicateur <i>GET /check/ip, /check/domain</i></h3>
-                <form class="recherche" id="fVerif"><div class="champ"><label for="verif">Adresse IP ou domaine</label><input id="verif" placeholder="192.0.2.1 ou exemple.test" autocomplete="off"></div><button class="btn prim" type="submit" id="btnVerif">Vérifier</button></form>
+            <div class="pan"><h3><span data-i18n="verif.titre">Vérifier un indicateur</span> <i>GET /check/ip, /check/domain</i></h3>
+                <form class="recherche" id="fVerif"><div class="champ"><label for="verif" data-i18n="verif.label">Adresse IP ou domaine</label><input id="verif" placeholder="192.0.2.1 ou exemple.test" data-i18n-attr="placeholder:verif.p" autocomplete="off"></div><button class="btn prim" type="submit" id="btnVerif" data-i18n="btn.verifier">Vérifier</button></form>
                 <div id="resVerif" class="verdict" hidden></div>
             </div>
-            <div class="pan"><h3>Indicateurs récents <i>GET /indicators</i></h3><div id="lIoc"></div></div>
+            <div class="pan"><h3><span data-i18n="ioc.titre">Indicateurs récents</span> <i>GET /indicators</i></h3><div id="lIoc"></div></div>
         </section>
 
         <section id="p-export" role="tabpanel" aria-labelledby="o-export" hidden>
-            <div class="pan"><h3>Exporter les listes <i>GET /export/ips, /export/domains</i></h3>
+            <div class="pan"><h3><span data-i18n="export.titre">Exporter les listes</span> <i>GET /export/ips, /export/domains</i></h3>
                 <div class="grille">
-                    <div><b style="font-size:.82rem;color:var(--doux)">Liste d’adresses IP</b><div class="bout" style="margin-top:6px"><button class="btn sm" data-ex="ips:plain" type="button">Texte brut</button><button class="btn sm" data-ex="ips:nftables" type="button">nftables</button><button class="btn sm" data-ex="ips:hosts" type="button">Hosts</button></div></div>
-                    <div><b style="font-size:.82rem;color:var(--doux)">Liste de domaines</b><div class="bout" style="margin-top:6px"><button class="btn sm" data-ex="domains:plain" type="button">Texte brut</button><button class="btn sm" data-ex="domains:hosts" type="button">Hosts</button><button class="btn sm" data-ex="domains:unbound" type="button">Unbound</button><button class="btn sm" data-ex="domains:dnsmasq" type="button">dnsmasq</button></div></div>
+                    <div><b style="font-size:.82rem;color:var(--doux)" data-i18n="liste.ip">Liste d’adresses IP</b><div class="bout" style="margin-top:6px"><button class="btn sm" data-ex="ips:plain" type="button" data-i18n="export.brut">Texte brut</button><button class="btn sm" data-ex="ips:nftables" type="button">nftables</button><button class="btn sm" data-ex="ips:hosts" type="button">Hosts</button></div></div>
+                    <div><b style="font-size:.82rem;color:var(--doux)" data-i18n="liste.dom">Liste de domaines</b><div class="bout" style="margin-top:6px"><button class="btn sm" data-ex="domains:plain" type="button" data-i18n="export.brut">Texte brut</button><button class="btn sm" data-ex="domains:hosts" type="button">Hosts</button><button class="btn sm" data-ex="domains:unbound" type="button">Unbound</button><button class="btn sm" data-ex="domains:dnsmasq" type="button">dnsmasq</button></div></div>
                 </div>
-                <div id="apercu" hidden style="margin-top:10px"><h3 style="margin:0 0 6px;font-size:.84rem">Aperçu de l’export <i id="nExport" style="font-style:normal;font-weight:500;color:var(--faible);font-size:.7rem"></i></h3>
+                <div id="apercu" hidden style="margin-top:10px"><h3 style="margin:0 0 6px;font-size:.84rem"><span data-i18n="export.apercu">Aperçu de l’export</span> <i id="nExport" style="font-style:normal;font-weight:500;color:var(--faible);font-size:.7rem"></i></h3>
                     <pre class="liste mono" id="contenu" style="max-height:400px"></pre>
-                    <div class="bout" style="margin-top:8px"><button class="btn prim" id="telecharger" type="button">Télécharger</button></div></div>
-                <p class="note">L’API borne certains formats : nftables à 500 adresses, Unbound à 5 000 domaines.</p>
+                    <div class="bout" style="margin-top:8px"><button class="btn prim" id="telecharger" type="button" data-i18n="btn.telecharger">Télécharger</button></div></div>
+                <p class="note" data-i18n="note.export">L’API borne certains formats : nftables à 500 adresses, Unbound à 5 000 domaines.</p>
             </div>
         </section>
     </div></div></main>
@@ -179,13 +180,15 @@
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/cyberfeed';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const nombre = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString('fr-FR');
+        const nombre = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString(LOCALE());
 
         let STATS = null, FEEDS = null, SESSION_OK = true, CHARGE = false, ONGLET = 'flux';
         let CONFIRM = null;          // nom du flux dont la suppression attend confirmation (dans la ligne)
@@ -207,17 +210,19 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function motif(r) {
-            if (r.demo) return 'Démonstration : action inerte.';
+            if (r.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = r.data && r.data.detail;
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + r.statut);
             if (d) return String(d);
             if (r.data && r.data.error) return String(r.data.error);
-            return r.statut ? 'HTTP ' + r.statut : 'Serveur injoignable';
+            return r.statut ? 'HTTP ' + r.statut : T("err.injoignable", "Serveur injoignable");
         }
-        function date(s) { if (!s) return '—'; const d = new Date(s); return isNaN(d) ? '—' : d.toLocaleString('fr-FR'); }
+        function date(s) { if (!s) return '—'; const d = new Date(s); return isNaN(d) ? '—' : d.toLocaleString(LOCALE()); }
 
+        // Libellés construits sur l'identifiant de l'API : clés « type.<id> » et « etat.<id> ».
         const TYPES = { ip: ['IP', 'cy'], domain: ['Domaine', 'ja'], url: ['URL', 'cy'], hash: ['Empreinte', 'vi'], mixed: ['Mixte', 'vi'] };
         const ETATS = { active: ['Actif', 'ok'], error: ['Erreur', 'hors'], updating: ['Mise à jour', 'cy'], disabled: ['Désactivé', ''] };
+        const libType = id => T('type.' + id, TYPES[id][0]), libEtat = id => T('etat.' + id, ETATS[id][0]);
         const CATS = { botnet: 'hors', malware: 'att', spam: 'ja', phishing: 'vi', threats: 'hors', abuse: 'att', reputation: 'cy', anonymizer: 'vi' };
 
         function demoData() {
@@ -241,7 +246,7 @@
             CHARGE = true;
             const panne = !s.ok && !f.ok && SESSION_OK;
             $('erreur').hidden = !panne;
-            if (panne) $('erreur').textContent = 'Impossible de lire le service CyberFeed (arrêté ou injoignable).';
+            if (panne) $('erreur').textContent = T("err.lecture", "Impossible de lire le service CyberFeed (arrêté ou injoignable).");
             rendre(); chargerOnglet();
         }
 
@@ -249,20 +254,20 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat'), s = STATS;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s && !FEEDS) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s && s.feeds_with_errors > 0) { etat.className = 'actif att'; etat.textContent = s.feeds_with_errors + ' FLUX EN ERREUR'; }
-            else if (s && s.active_feeds === 0) { etat.className = 'actif neutre'; etat.textContent = 'AUCUN FLUX ACTIF'; }
-            else { etat.className = 'actif'; etat.textContent = 'À JOUR'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s && !FEEDS) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (s && s.feeds_with_errors > 0) { etat.className = 'actif att'; etat.textContent = T("etat.n_erreur", "{n} FLUX EN ERREUR", { n: s.feeds_with_errors }); }
+            else if (s && s.active_feeds === 0) { etat.className = 'actif neutre'; etat.textContent = T("etat.aucun", "AUCUN FLUX ACTIF"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.a_jour", "À JOUR"); }
             $('tFlux').textContent = s && s.active_feeds != null ? s.active_feeds : '—';
-            $('sFlux').textContent = s && s.total_feeds != null ? 'sur ' + s.total_feeds + ' flux connus' : 'flux activés';
+            $('sFlux').textContent = s && s.total_feeds != null ? T("s.connus", "sur {n} flux connus", { n: s.total_feeds }) : T("tuile.flux.s", "flux activés");
             $('tIp').textContent = s ? nombre(s.total_ips) : '—';
             $('tDom').textContent = s ? nombre(s.total_domains) : '—';
             $('tErr').textContent = s && s.feeds_with_errors != null ? s.feeds_with_errors : '—';
             $('cErr').className = 'tuile ' + (s && s.feeds_with_errors > 0 ? 'hors' : s ? 'ok' : 'cy');
             $('tMaj').textContent = s ? date(s.last_global_update) : '—';
             rendreFlux();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -274,26 +279,26 @@
             const tous = FEEDS ? FEEDS.feeds : [];
             const q = $('filtre').value.trim().toLowerCase();
             const liste = tous.filter(f => !q || [f.name, f.feed_type, f.category].some(x => String(x || '').toLowerCase().includes(q)));
-            $('nFlux').textContent = tous.length ? (q ? liste.length + ' sur ' : '') + tous.length + ' flux' : '';
-            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : !FEEDS ? (CHARGE ? 'Flux indisponibles' : '—') : q ? 'Aucun flux ne correspond' : 'Aucun flux configuré'); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nFlux').textContent = tous.length ? (q ? T("n.sur", "{a} sur {b} flux", { a: liste.length, b: tous.length }) : T("n.flux", "{n} flux", { n: tous.length })) : '';
+            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : !FEEDS ? (CHARGE ? T("vide.indispo", "Flux indisponibles") : '—') : q ? T("vide.filtre", "Aucun flux ne correspond") : T("vide.flux", "Aucun flux configuré")); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return; }
             liste.forEach(f => {
                 const tr = el('tr');
-                const c0 = el('td'); const lab = el('label', 'tg'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!f.enabled; cb.setAttribute('aria-label', 'Activer le flux ' + f.name);
+                const c0 = el('td'); const lab = el('label', 'tg'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!f.enabled; cb.setAttribute('aria-label', T("activer.a", "Activer le flux {n}", { n: f.name }));
                 cb.addEventListener('change', () => basculer(f.name, cb.checked)); lab.appendChild(cb); lab.appendChild(el('span')); c0.appendChild(lab); tr.appendChild(c0);
                 const c1 = el('td'); c1.appendChild(el('div', '', tiret(f.name))); const d = el('div', 'desc', tiret(f.description === null ? '' : f.description)); if (f.description) d.title = f.description; c1.appendChild(d); tr.appendChild(c1);
-                const t = TYPES[f.feed_type]; const c2 = el('td'); c2.appendChild(pill(t ? t[0] : tiret(f.feed_type), t ? t[1] : '')); tr.appendChild(c2);
+                const t = TYPES[f.feed_type]; const c2 = el('td'); c2.appendChild(pill(t ? libType(f.feed_type) : tiret(f.feed_type), t ? t[1] : '')); tr.appendChild(c2);
                 const c3 = el('td'); c3.appendChild(f.category ? pill(f.category, CATS[f.category] || '') : document.createTextNode('—')); tr.appendChild(c3);
                 tr.appendChild(el('td', '', f.entry_count == null ? '—' : nombre(f.entry_count)));
-                const e = ETATS[f.status]; const c5 = el('td'); const pe = pill(e ? e[0] : tiret(f.status), e ? e[1] : ''); if (f.error) pe.title = String(f.error); c5.appendChild(pe); tr.appendChild(c5);
+                const e = ETATS[f.status]; const c5 = el('td'); const pe = pill(e ? libEtat(f.status) : tiret(f.status), e ? e[1] : ''); if (f.error) pe.title = String(f.error); c5.appendChild(pe); tr.appendChild(c5);
                 tr.appendChild(el('td', '', date(f.last_update)));
                 const act = el('td', 'act'); const lg = el('div', 'ligne'); act.appendChild(lg);
-                lg.appendChild(btn('Mettre à jour', '', () => majFlux(f.name)));
+                lg.appendChild(btn(T("btn.maj", "Mettre à jour"), '', () => majFlux(f.name)));
                 if (!f.builtin) {
                     if (CONFIRM === f.name) {
-                        lg.appendChild(el('span', 'note', 'Retirer ce flux ?'));
-                        lg.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; retirer(f.name); }));
-                        lg.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
-                    } else lg.appendChild(btn('Retirer', 'danger', () => { CONFIRM = f.name; rendre(); }));
+                        lg.appendChild(el('span', 'note', T("conf.retirer", "Retirer ce flux ?")));
+                        lg.appendChild(btn(T("btn.confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; retirer(f.name); }));
+                        lg.appendChild(btn(T("btn.annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+                    } else lg.appendChild(btn(T("btn.retirer", "Retirer"), 'danger', () => { CONFIRM = f.name; rendre(); }));
                 }
                 tr.appendChild(act); tb.appendChild(tr);
             });
@@ -311,15 +316,15 @@
 
         async function chargerListes() {
             if (DEMO) {
-                $('nIp').textContent = '(' + nombre(5320) + ' au total)'; $('nDom').textContent = '(' + nombre(18240) + ' au total)';
+                $('nIp').textContent = T("n.total", "({n} au total)", { n: nombre(5320) }); $('nDom').textContent = T("n.total", "({n} au total)", { n: nombre(18240) });
                 $('lIp').textContent = DEMO_IPS.join('\n'); $('lDom').textContent = DEMO_DOM.join('\n'); annoncer(); return;
             }
             const [i, d] = await Promise.all([appel('/blocklist/ips?limit=100'), appel('/blocklist/domains?limit=100')]);
             const rendu = (r, cle, nid, lid) => {
                 if (!r.ok || !r.data) { $(nid).textContent = ''; $(lid).textContent = '—'; return; }
                 const l = Array.isArray(r.data[cle]) ? r.data[cle] : [];
-                $(nid).textContent = '(' + nombre(r.data.total) + ' au total)';
-                $(lid).textContent = l.length ? l.join('\n') + (r.data.total > 100 ? '\n… et ' + nombre(r.data.total - l.length) + ' autres' : '') : 'Liste vide';
+                $(nid).textContent = T("n.total", "({n} au total)", { n: nombre(r.data.total) });
+                $(lid).textContent = l.length ? l.join('\n') + (r.data.total > 100 ? '\n' + T("n.autres", "… et {n} autres", { n: nombre(r.data.total - l.length) }) : '') : T("vide.liste", "Liste vide");
             };
             rendu(i, 'ips', 'nIp', 'lIp'); rendu(d, 'domains', 'nDom', 'lDom'); annoncer();
         }
@@ -330,11 +335,11 @@
             if (DEMO) liste = [{ value: '192.0.2.14', source: 'abuse-ch-feodo', category: 'botnet', ioc_type: 'ip' }, { value: 'malware.exemple.test', source: 'domaines-malveillants', category: 'malware', ioc_type: 'domain' }];
             else { const r = await appel('/indicators?limit=50'); liste = r.ok && r.data && Array.isArray(r.data.indicators) ? r.data.indicators : null; }
             box.replaceChildren();
-            if (!liste || !liste.length) { box.appendChild(el('div', 'vide', liste ? 'Aucun indicateur chargé' : '—')); annoncer(); return; }
+            if (!liste || !liste.length) { box.appendChild(el('div', 'vide', liste ? T("vide.ioc", "Aucun indicateur chargé") : '—')); annoncer(); return; }
             liste.forEach(i => {
                 const row = el('div', 'ioc'); const g = el('div');
                 g.appendChild(el('div', 'mono', tiret(i.value))); g.appendChild(el('div', 'note', tiret(i.source) + ' — ' + tiret(i.category)));
-                row.appendChild(g); const t = TYPES[i.ioc_type]; row.appendChild(pill(t ? t[0] : tiret(i.ioc_type), t ? t[1] : '')); box.appendChild(row);
+                row.appendChild(g); const t = TYPES[i.ioc_type]; row.appendChild(pill(t ? libType(i.ioc_type) : tiret(i.ioc_type), t ? t[1] : '')); box.appendChild(row);
             });
             annoncer();
         }
@@ -342,32 +347,32 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function basculer(nom, actif) {
             const r = await appel('/feed/' + encodeURIComponent(nom) + '/enable?enabled=' + actif, { method: 'POST' });
-            if (!r.ok) retour('rFlux', false, 'Changement impossible : ' + motif(r));
+            if (!r.ok) retour('rFlux', false, T("ko.changement", "Changement impossible : {e}", { e: motif(r) }));
             await charger();
         }
         async function majFlux(nom) {
             if (OCCUPE) return; OCCUPE = true;
             const r = await appel('/feed/' + encodeURIComponent(nom) + '/update', { method: 'POST' });
             OCCUPE = false;
-            if (r.ok && r.data && r.data.success) retour('rFlux', true, 'Flux « ' + nom + ' » mis à jour : ' + nombre(r.data.entries) + ' entrées.');
-            else retour('rFlux', false, 'Mise à jour de « ' + nom + ' » impossible : ' + motif(r));
+            if (r.ok && r.data && r.data.success) retour('rFlux', true, T("ok.maj", "Flux « {nom} » mis à jour : {n} entrées.", { nom, n: nombre(r.data.entries) }));
+            else retour('rFlux', false, T("ko.maj_flux", "Mise à jour de « {nom} » impossible : {e}", { nom, e: motif(r) }));
             if (!r.demo) await charger();
         }
         async function majTout() {
             if (OCCUPE) return; OCCUPE = true;
-            const b = $('majTout'); b.disabled = true; b.textContent = 'Mise à jour…';
+            const b = $('majTout'); b.disabled = true; b.textContent = T("maj.cours", "Mise à jour…");
             const r = await appel('/feeds/update', { method: 'POST' });
-            OCCUPE = false; b.disabled = false; b.textContent = 'Mettre à jour tous les flux';
+            OCCUPE = false; b.disabled = false; b.textContent = T("btn.maj_tout", "Mettre à jour tous les flux");
             if (r.ok && r.data) {
                 const res = Array.isArray(r.data.results) ? r.data.results : [];
                 const bon = res.filter(x => x.success).length, mauvais = res.filter(x => !x.success).length;
-                retour('rFlux', mauvais === 0, bon + ' flux mis à jour, ' + mauvais + ' en échec.');
-            } else retour('rFlux', false, 'Mise à jour impossible : ' + motif(r));
+                retour('rFlux', mauvais === 0, T("ok.maj_tout", "{a} flux mis à jour, {b} en échec.", { a: bon, b: mauvais }));
+            } else retour('rFlux', false, T("ko.maj", "Mise à jour impossible : {e}", { e: motif(r) }));
             if (!r.demo) await charger();
         }
         async function retirer(nom) {
             const r = await appel('/feeds/' + encodeURIComponent(nom), { method: 'DELETE' });
-            if (r.ok) retour('rFlux', true, 'Flux « ' + nom + ' » retiré.'); else retour('rFlux', false, 'Retrait impossible : ' + motif(r));
+            if (r.ok) retour('rFlux', true, T("ok.retire", "Flux « {nom} » retiré.", { nom })); else retour('rFlux', false, T("ko.retrait", "Retrait impossible : {e}", { e: motif(r) }));
             if (!r.demo) await charger(); else rendre();
         }
         $('ajouter').addEventListener('click', () => { onglet('flux'); $('pAjout').hidden = false; annoncer(); $('fNom').focus(); });
@@ -376,12 +381,12 @@
             ev.preventDefault();
             const feed = { name: $('fNom').value.trim(), url: $('fUrl').value.trim(), feed_type: $('fType').value, format: $('fFormat').value,
                            category: $('fCat').value.trim() || null, description: $('fDesc').value.trim() || null, enabled: true };
-            if (!feed.name || !feed.url) { retour('rFlux', false, 'Le nom et l’adresse du flux sont obligatoires.'); return; }
+            if (!feed.name || !feed.url) { retour('rFlux', false, T("ko.requis", "Le nom et l’adresse du flux sont obligatoires.")); return; }
             const b = $('btnAjout'); b.disabled = true;
             const r = await appel('/feeds/add', { method: 'POST', body: JSON.stringify(feed) });
             b.disabled = false;
-            if (r.ok) { retour('rFlux', true, 'Flux « ' + feed.name + ' » ajouté.'); $('fAjout').reset(); $('pAjout').hidden = true; await charger(); }
-            else retour('rFlux', false, 'Ajout impossible : ' + motif(r));
+            if (r.ok) { retour('rFlux', true, T("ok.ajoute", "Flux « {nom} » ajouté.", { nom: feed.name })); $('fAjout').reset(); $('pAjout').hidden = true; await charger(); }
+            else retour('rFlux', false, T("ko.ajout", "Ajout impossible : {e}", { e: motif(r) }));
         });
         $('filtre').addEventListener('input', rendreFlux);
         $('majTout').addEventListener('click', majTout);
@@ -391,26 +396,26 @@
             ev.preventDefault();
             const saisie = $('verif').value.trim(); if (!saisie) return;
             const estIp = /^(\d{1,3}\.){3}\d{1,3}$/.test(saisie);
-            const v = $('resVerif'); v.hidden = false; v.className = 'verdict'; v.replaceChildren(el('span', 'note', 'Vérification…'));
+            const v = $('resVerif'); v.hidden = false; v.className = 'verdict'; v.replaceChildren(el('span', 'note', T("verif.cours", "Vérification…")));
             let d;
             if (DEMO) d = { blocked: DEMO_IPS.includes(saisie) || DEMO_DOM.includes(saisie.toLowerCase()), matches: [{ feed: 'abuse-ch-feodo', category: 'botnet' }] };
-            else { const r = await appel((estIp ? '/check/ip/' : '/check/domain/') + encodeURIComponent(saisie)); d = r.ok ? r.data : null; if (!d) { v.className = 'verdict ko'; v.replaceChildren(el('span', '', 'Vérification impossible : ' + motif(r))); annoncer(); return; } }
+            else { const r = await appel((estIp ? '/check/ip/' : '/check/domain/') + encodeURIComponent(saisie)); d = r.ok ? r.data : null; if (!d) { v.className = 'verdict ko'; v.replaceChildren(el('span', '', T("ko.verif", "Vérification impossible : {e}", { e: motif(r) }))); annoncer(); return; } }
             v.replaceChildren();
             if (d.blocked) {
-                v.className = 'verdict ko'; v.appendChild(el('b', '', 'BLOQUÉ'));
+                v.className = 'verdict ko'; v.appendChild(el('b', '', T("verdict.bloque", "BLOQUÉ")));
                 const w = el('div'); const m = Array.isArray(d.matches) ? d.matches : [];
-                w.appendChild(el('div', 'note', 'Présent dans ' + m.length + ' flux :')); const ul = el('ul'); m.forEach(x => ul.appendChild(el('li', '', tiret(x.feed) + ' (' + tiret(x.category) + ')'))); w.appendChild(ul); v.appendChild(w);
-            } else { v.className = 'verdict ok'; v.appendChild(el('b', '', 'SAIN')); v.appendChild(el('span', 'note', 'Absent de toutes les listes de blocage activées.')); }
+                w.appendChild(el('div', 'note', T("verdict.present", "Présent dans {n} flux :", { n: m.length }))); const ul = el('ul'); m.forEach(x => ul.appendChild(el('li', '', tiret(x.feed) + ' (' + tiret(x.category) + ')'))); w.appendChild(ul); v.appendChild(w);
+            } else { v.className = 'verdict ok'; v.appendChild(el('b', '', T("verdict.sain", "SAIN"))); v.appendChild(el('span', 'note', T("verdict.absent", "Absent de toutes les listes de blocage activées."))); }
             annoncer();
         });
 
         async function exporter(type, format) {
             let content = '', count = null;
             if (DEMO) { const l = type === 'ips' ? DEMO_IPS : DEMO_DOM; content = '# SecuBox CyberFeed (démonstration)\n' + l.join('\n') + '\n'; count = l.length; }
-            else { const r = await appel('/export/' + type + '?format=' + format); if (!r.ok || !r.data) { $('apercu').hidden = false; $('contenu').textContent = 'Export impossible : ' + motif(r); $('nExport').textContent = ''; EXPORT = { type, format, content: '' }; annoncer(); return; } content = r.data.content || ''; count = r.data.count; }
+            else { const r = await appel('/export/' + type + '?format=' + format); if (!r.ok || !r.data) { $('apercu').hidden = false; $('contenu').textContent = T("ko.export", "Export impossible : {e}", { e: motif(r) }); $('nExport').textContent = ''; EXPORT = { type, format, content: '' }; annoncer(); return; } content = r.data.content || ''; count = r.data.count; }
             EXPORT = { type, format, content };
-            $('apercu').hidden = false; $('contenu').textContent = content || 'Aucune donnée';
-            $('nExport').textContent = (type === 'ips' ? 'IP' : 'domaines') + ' — ' + format + (count != null ? ' — ' + nombre(count) + ' entrées' : '');
+            $('apercu').hidden = false; $('contenu').textContent = content || T("vide.donnee", "Aucune donnée");
+            $('nExport').textContent = (type === 'ips' ? 'IP' : T("export.domaines", "domaines")) + ' — ' + format + (count != null ? ' — ' + T("export.n", "{n} entrées", { n: nombre(count) }) : '');
             annoncer();
         }
         document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => { const [t, f] = b.dataset.ex.split(':'); exporter(t, f); }));
@@ -427,7 +432,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("cyberfeed").catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation onglet masqué, ni pendant une saisie, un formulaire ou une confirmation ouverte.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || OCCUPE || !$('pAjout').hidden || $('filtre').value || $('verif').value) return;

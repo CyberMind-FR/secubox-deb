@@ -16,7 +16,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — SearXNG</title>
-    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -89,44 +88,44 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L21 21"/><path d="M7.5 10h5M10 7.5v5"/></svg>
-                <div><h1>SearXNG</h1><small data-i18n="sous_titre">métamoteur de recherche interne, en conteneur LXC</small></div>
+                <div><h1>SearXNG</h1><small>métamoteur de recherche interne, en conteneur LXC</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><a class="btn" href="/" title="Retour au hub SecuBox" data-i18n-attr="title:retour_hub">← Hub</a><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><a class="btn" href="/" title="Retour au hub SecuBox">← Hub</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune action envoyée</div>
-        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="se_connecter">Se connecter</a></div>
+        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune action envoyée</div>
+        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
-        <div id="conf" class="conf" role="alertdialog" aria-live="assertive" hidden><span id="confTexte"></span><button class="btn prim" id="confOui" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button></div>
+        <div id="conf" class="conf" role="alertdialog" aria-live="assertive" hidden><span id="confTexte"></span><button class="btn prim" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
 
-        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
-            <div class="tuile" id="cGlobal" title="Synthèse : vert si le conteneur, SearXNG et l'API hôte tournent ; orange si le conteneur tourne sans SearXNG, ou si une sonde n'a pas répondu à temps ; rouge sinon." data-i18n-attr="title:k.global.t"><span class="l" data-i18n="k.global">État global</span><span class="v petit" id="tGlobal">—</span><span class="s" id="sGlobal">—</span></div>
-            <div class="tuile" id="cConteneur" title="Conteneur LXC searxng, jugé par le réseau br-lxc sans privilège : une connexion refusée prouve qu'il tourne, un délai dépassé qu'il est arrêté." data-i18n-attr="title:k.conteneur.t"><span class="l" data-i18n="k.conteneur">Conteneur</span><span class="v petit" id="tConteneur">—</span><span class="s" id="sConteneur">—</span></div>
-            <div class="tuile" id="cService" title="SearXNG dans le conteneur : sa sonde /healthz répond « OK »." data-i18n-attr="title:k.service.t"><span class="l">SearXNG</span><span class="v petit" id="tService">—</span><span class="s" id="sService">—</span></div>
-            <div class="tuile cy" id="cMoteurs" title="Moteurs actifs d'après la configuration publiée par SearXNG (/config). « — » si SearXNG ne répond pas." data-i18n-attr="title:k.moteurs.t"><span class="l" data-i18n="k.moteurs">Moteurs actifs</span><span class="v" id="tMoteurs">—</span><span class="s" id="sMoteurs">—</span></div>
+        <section class="tuiles" aria-label="Indicateurs">
+            <div class="tuile" id="cGlobal" title="Synthèse : vert si le conteneur, SearXNG et l'API hôte tournent ; orange si le conteneur tourne sans SearXNG, ou si une sonde n'a pas répondu à temps ; rouge sinon."><span class="l">État global</span><span class="v petit" id="tGlobal">—</span><span class="s" id="sGlobal">—</span></div>
+            <div class="tuile" id="cConteneur" title="Conteneur LXC searxng, jugé par le réseau br-lxc sans privilège : une connexion refusée prouve qu'il tourne, un délai dépassé qu'il est arrêté."><span class="l">Conteneur</span><span class="v petit" id="tConteneur">—</span><span class="s" id="sConteneur">—</span></div>
+            <div class="tuile" id="cService" title="SearXNG dans le conteneur : sa sonde /healthz répond « OK »."><span class="l">SearXNG</span><span class="v petit" id="tService">—</span><span class="s" id="sService">—</span></div>
+            <div class="tuile cy" id="cMoteurs" title="Moteurs actifs d'après la configuration publiée par SearXNG (/config). « — » si SearXNG ne répond pas."><span class="l">Moteurs actifs</span><span class="v" id="tMoteurs">—</span><span class="s" id="sMoteurs">—</span></div>
         </section>
 
         <section class="grille">
-            <div class="pan large"><h3><span data-i18n="recherche">Recherche</span> <i data-i18n="recherche.i">au plus 20 résultats par page, liens ouverts dans un nouvel onglet</i></h3>
+            <div class="pan large"><h3>Recherche <i>au plus 20 résultats par page, liens ouverts dans un nouvel onglet</i></h3>
                 <form class="saisie" id="fRecherche" autocomplete="off">
-                    <label><span data-i18n="termes">Termes recherchés</span><input id="q" name="q" type="search" maxlength="256" required placeholder="ex. vulnérabilité OpenSSH" data-i18n-attr="placeholder:termes.ph"></label>
-                    <button class="btn prim" id="bChercher" type="submit" data-i18n="rechercher">Rechercher</button>
+                    <label>Termes recherchés<input id="q" name="q" type="search" maxlength="256" required placeholder="ex. vulnérabilité OpenSSH"></label>
+                    <button class="btn prim" id="bChercher" type="submit">Rechercher</button>
                 </form>
                 <div class="retour" id="rRetour" role="status" hidden></div>
                 <ol class="resultats" id="lResultats"></ol>
-                <div class="pages" id="pages" hidden><button class="btn" id="pPrec" type="button" data-i18n="page.prec">← Page précédente</button><span id="pNum">—</span><button class="btn" id="pSuiv" type="button" data-i18n="page.suiv">Page suivante →</button></div>
-                <p class="note" data-i18n="recherche.note">La recherche passe par SearXNG dans le conteneur ; réservée à un administrateur connecté. Aucune page tierce n'est chargée ici : seuls titres, adresses et extraits sont affichés.</p>
+                <div class="pages" id="pages" hidden><button class="btn" id="pPrec" type="button">← Page précédente</button><span id="pNum">—</span><button class="btn" id="pSuiv" type="button">Page suivante →</button></div>
+                <p class="note">La recherche passe par SearXNG dans le conteneur ; réservée à un administrateur connecté. Aucune page tierce n'est chargée ici : seuls titres, adresses et extraits sont affichés.</p>
             </div>
-            <div class="pan"><h3><span data-i18n="composants">Composants</span> <i data-i18n="composants.i">un par couche, jamais agrégés</i></h3><div id="lComp"></div>
-                <p class="note" data-i18n="composants.note">Le conteneur porte SearXNG ; l'API hôte est le service secubox-searxng. Relevé gardé 10 s.</p></div>
-            <div class="pan"><h3><span data-i18n="moteurs">Moteurs</span> <i data-i18n="moteurs.i">actifs, désactivés, sans réponse</i></h3>
-                <div class="sous" data-i18n="actifs">Actifs</div><div class="nuage" id="lActifs"></div>
-                <div class="sous" data-i18n="desactives">Désactivés par la configuration</div><div class="nuage" id="lDesactives"></div>
-                <div class="sous" data-i18n="sans_reponse">Sans réponse à la dernière recherche</div><div class="nuage" id="lSansReponse"></div>
-                <p class="note" id="nMoteurs" data-i18n="moteurs.note">SearXNG ne publie pas ses suspensions (métriques désactivées) : un moteur « sans réponse » vient de la dernière recherche faite ici.</p></div>
-            <div class="pan large"><h3><span data-i18n="configuration">Configuration</span> <i>/etc/secubox/searxng.toml</i></h3>
+            <div class="pan"><h3>Composants <i>un par couche, jamais agrégés</i></h3><div id="lComp"></div>
+                <p class="note">Le conteneur porte SearXNG ; l'API hôte est le service secubox-searxng. Relevé gardé 10 s.</p></div>
+            <div class="pan"><h3>Moteurs <i>actifs, désactivés, sans réponse</i></h3>
+                <div class="sous">Actifs</div><div class="nuage" id="lActifs"></div>
+                <div class="sous">Désactivés par la configuration</div><div class="nuage" id="lDesactives"></div>
+                <div class="sous">Sans réponse à la dernière recherche</div><div class="nuage" id="lSansReponse"></div>
+                <p class="note" id="nMoteurs">SearXNG ne publie pas ses suspensions (métriques désactivées) : un moteur « sans réponse » vient de la dernière recherche faite ici.</p></div>
+            <div class="pan large"><h3>Configuration <i>/etc/secubox/searxng.toml</i></h3>
                 <div class="retour" id="cRetour" role="status" hidden></div>
-                <div class="ligne"><span class="d" data-i18n="config.texte">Régénère settings.yml depuis le TOML, le valide, le remplace puis relance SearXNG. S'il ne répond plus, l'ancienne configuration est rétablie. Chaque issue est consignée au journal d'audit.</span><button class="btn prim" id="bRecharger" type="button" data-i18n="recharger">Recharger la configuration</button></div>
+                <div class="ligne"><span class="d">Régénère settings.yml depuis le TOML, le valide, le remplace puis relance SearXNG. S'il ne répond plus, l'ancienne configuration est rétablie. Chaque issue est consignée au journal d'audit.</span><button class="btn prim" id="bRecharger" type="button">Recharger la configuration</button></div>
             </div>
         </section>
     </div></div></main>
@@ -137,8 +136,6 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/searxng';
         const $ = id => document.getElementById(id);
-        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
-        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         // Seules les adresses http(s) deviennent des liens.
@@ -181,40 +178,39 @@
 
         const OK_ETATS = ['running'];
         const LIBELLES = { running: 'EN MARCHE', stopped: 'ARRÊTÉ', absent: 'ABSENT', degraded: 'DÉGRADÉ', unknown: 'INCONNU' };
-        const LIB = e => LIBELLES[e] ? T('etat.' + e, LIBELLES[e]) : null;   // libellés construits sur l'identifiant d'état
         function tuileEtat(id, etat) {
-            $('t' + id).textContent = etat ? (LIB(etat) || String(etat).toUpperCase()) : '—';
+            $('t' + id).textContent = etat ? (LIBELLES[etat] || String(etat).toUpperCase()) : '—';
             $('c' + id).className = 'tuile ' + (!etat ? '' : etat === 'running' ? 'ok' : (etat === 'unknown' || etat === 'degraded') ? 'att' : 'hors');
         }
         function rendre() {
             $('demo').hidden = !DEMO; $('session').hidden = SESSION_OK; $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = T("erreur.lecture", "Impossible de lire l’état de SearXNG (API arrêtée ou injoignable).");
+            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire l’état de SearXNG (API arrêtée ou injoignable).';
             const ov = STAT && STAT.overall, etat = $('etat');
-            const lib = ov === 'green' ? ['', T('global.green', 'EN MARCHE')] : ov === 'yellow' ? [' att', T('global.yellow', 'DÉGRADÉ')] : ov === 'red' ? [' hors', T('global.red', 'HORS SERVICE')] : null;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
-            else if (!lib) { etat.className = 'actif ' + (INJOIGNABLE ? 'hors' : 'neutre'); etat.textContent = INJOIGNABLE ? T("etat.hors_ligne", "HORS LIGNE") : '—'; }
+            const lib = ov === 'green' ? ['', 'EN MARCHE'] : ov === 'yellow' ? [' att', 'DÉGRADÉ'] : ov === 'red' ? [' hors', 'HORS SERVICE'] : null;
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
+            else if (!lib) { etat.className = 'actif ' + (INJOIGNABLE ? 'hors' : 'neutre'); etat.textContent = INJOIGNABLE ? 'HORS LIGNE' : '—'; }
             else { etat.className = 'actif' + lib[0]; etat.textContent = lib[1]; }
             $('tGlobal').textContent = lib ? lib[1] : '—'; $('cGlobal').className = 'tuile ' + (ov === 'green' ? 'ok' : ov === 'yellow' ? 'att' : ov === 'red' ? 'hors' : '');
-            $('sGlobal').textContent = STAT && STAT.erreur ? STAT.erreur : STAT && STAT.version ? T("composant.version", "composant {v}", { v: STAT.version }) : '—';
+            $('sGlobal').textContent = STAT && STAT.erreur ? STAT.erreur : STAT && STAT.version ? 'composant ' + STAT.version : '—';
             tuileEtat('Conteneur', STAT && STAT.conteneur); $('sConteneur').textContent = STAT && STAT.adresse ? STAT.adresse : '—';
-            tuileEtat('Service', STAT && STAT.service); $('sService').textContent = STAT && STAT.api ? T("api_hote", "API hôte : {e}", { e: (LIB(STAT.api) || STAT.api).toLowerCase() }) : '—';
+            tuileEtat('Service', STAT && STAT.service); $('sService').textContent = STAT && STAT.api ? 'API hôte : ' + (LIBELLES[STAT.api] || STAT.api).toLowerCase() : '—';
             const actifs = MOT && Array.isArray(MOT.actifs) ? MOT.actifs : null;
             $('tMoteurs').textContent = actifs ? String(actifs.length) : '—';
-            $('sMoteurs').textContent = MOT ? (MOT.source === 'searxng' ? T("moteurs.publies", "publiés par SearXNG") : T("moteurs.muet", "SearXNG muet : configuration seule")) : '—';
+            $('sMoteurs').textContent = MOT ? (MOT.source === 'searxng' ? 'publiés par SearXNG' : 'SearXNG muet : configuration seule') : '—';
 
             const comps = (COMP && COMP.components) || [], lc = $('lComp'); lc.replaceChildren();
-            if (!COMP || !comps.length) lc.appendChild(el('div', 'vide', COMP ? T("composants.aucun", "Aucun composant rapporté") : '—'));
+            if (!COMP || !comps.length) lc.appendChild(el('div', 'vide', COMP ? 'Aucun composant rapporté' : '—'));
             for (const x of comps) {
                 const l = el('div', 'ligne'); l.appendChild(el('span', 'n', tiret(x.name)));
-                l.appendChild(el('span', 'pill ' + (OK_ETATS.includes(x.state) ? 'ok' : x.state === 'unknown' || x.state === 'degraded' ? 'att' : 'hors'), LIB(x.state) || tiret(x.state).toUpperCase()));
+                l.appendChild(el('span', 'pill ' + (OK_ETATS.includes(x.state) ? 'ok' : x.state === 'unknown' || x.state === 'degraded' ? 'att' : 'hors'), LIBELLES[x.state] || tiret(x.state).toUpperCase()));
                 l.appendChild(el('span', 'd', tiret(x.detail))); lc.appendChild(l);
             }
-            nuage('lActifs', actifs ? actifs.map(a => a && a.nom) : null, 'ok', T("moteurs.aucun_actif", "Aucun moteur actif publié"));
-            nuage('lDesactives', MOT && Array.isArray(MOT.desactives) ? MOT.desactives : null, 'hors', T("aucun", "Aucun"));
+            nuage('lActifs', actifs ? actifs.map(a => a && a.nom) : null, 'ok', 'Aucun moteur actif publié');
+            nuage('lDesactives', MOT && Array.isArray(MOT.desactives) ? MOT.desactives : null, 'hors', 'Aucun');
             const sr = MOT && MOT.sans_reponse_recente && Array.isArray(MOT.sans_reponse_recente.moteurs) ? MOT.sans_reponse_recente.moteurs : null;
-            nuage('lSansReponse', sr ? sr.map(x => x && x.moteur + (x.raison ? ' — ' + x.raison : '')) : null, 'att', T("aucun", "Aucun"));
+            nuage('lSansReponse', sr ? sr.map(x => x && x.moteur + (x.raison ? ' — ' + x.raison : '')) : null, 'att', 'Aucun');
             $('bRecharger').disabled = OCCUPE || !SESSION_OK;
-            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
+            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
             annoncer();
         }
         function nuage(id, liste, cls, vide) {
@@ -228,24 +224,24 @@
         function retour(id, texte, ko) { const r = $(id); r.hidden = !texte; r.textContent = texte || ''; r.className = 'retour' + (ko === true ? ' ko' : ko === false ? ' ok' : ''); annoncer(); }
         async function chercher(q, page) {
             if (OCCUPE) return;
-            OCCUPE = true; $('bChercher').disabled = true; retour('rRetour', T("recherche.en_cours", "Recherche en cours…"));
+            OCCUPE = true; $('bChercher').disabled = true; retour('rRetour', 'Recherche en cours…');
             let rep;
             if (DEMO) rep = { ok: true, statut: 200, data: demoResultats(q, page) };
             else rep = await lire('/rechercher?q=' + encodeURIComponent(q) + '&page=' + page);
             OCCUPE = false; $('bChercher').disabled = false;
             const l = $('lResultats'); l.replaceChildren(); $('pages').hidden = true;
             if (!rep.ok) {
-                const msg = rep.statut === 401 || rep.statut === 403 ? T("recherche.reservee", "Recherche réservée à un administrateur connecté.")
-                    : rep.statut === 422 ? T("termes.refuses_imprimables", "Termes refusés : 1 à 256 caractères imprimables.")
-                    : rep.statut === 504 ? T("delai", "SearXNG n’a pas répondu à temps. {d}", { d: detail(rep.data) })
-                    : rep.statut === 0 ? T("api_injoignable", "API injoignable.") : T("recherche.impossible", "Recherche impossible ({s}). {d}", { s: rep.statut, d: detail(rep.data) });
+                const msg = rep.statut === 401 || rep.statut === 403 ? 'Recherche réservée à un administrateur connecté.'
+                    : rep.statut === 422 ? 'Termes refusés : 1 à 256 caractères imprimables.'
+                    : rep.statut === 504 ? 'SearXNG n’a pas répondu à temps. ' + detail(rep.data)
+                    : rep.statut === 0 ? 'API injoignable.' : 'Recherche impossible (' + rep.statut + '). ' + detail(rep.data);
                 retour('rRetour', msg.trim(), true); return;
             }
             const d = rep.data || {}, res = Array.isArray(d.resultats) ? d.resultats : [];
             Q_COURANTE = q; PAGE = page;
             const sr = Array.isArray(d.moteurs_sans_reponse) ? d.moteurs_sans_reponse : [];
-            retour('rRetour', (res.length > 1 ? T("resultats.n", "{n} résultats — page {p}", { n: res.length, p: page }) : T("resultats.1", "{n} résultat — page {p}", { n: res.length, p: page })) + (sr.length ? T("resultats.sans_reponse", " — sans réponse : {m}", { m: sr.map(x => x && x.moteur).join(', ') }) : ''), false);
-            if (!res.length) l.appendChild(el('li', 'vide', T("resultats.aucun", "Aucun résultat.")));
+            retour('rRetour', res.length + ' résultat' + (res.length > 1 ? 's' : '') + ' — page ' + page + (sr.length ? ' — sans réponse : ' + sr.map(x => x && x.moteur).join(', ') : ''), false);
+            if (!res.length) l.appendChild(el('li', 'vide', 'Aucun résultat.'));
             for (const r of res) {
                 const li = el('li'), u = adresse(r && r.url);
                 if (u) {
@@ -257,14 +253,14 @@
                 l.appendChild(li);
             }
             if (MOT && !DEMO) { MOT.sans_reponse_recente = { moteurs: sr }; rendre(); }
-            $('pages').hidden = false; $('pNum').textContent = T("page.num", "Page {p}", { p: page });
+            $('pages').hidden = false; $('pNum').textContent = 'Page ' + page;
             $('pPrec').disabled = page <= 1; $('pSuiv').disabled = res.length === 0 || page >= 50;
             annoncer();
         }
         $('fRecherche').addEventListener('submit', ev => {
             ev.preventDefault();
             const q = $('q').value.trim();
-            if (!q || q.length > 256) { retour('rRetour', T("termes.refuses", "Termes refusés : 1 à 256 caractères."), true); return; }
+            if (!q || q.length > 256) { retour('rRetour', 'Termes refusés : 1 à 256 caractères.', true); return; }
             chercher(q, 1);
         });
         $('pPrec').addEventListener('click', () => { if (Q_COURANTE && PAGE > 1) chercher(Q_COURANTE, PAGE - 1); });
@@ -276,18 +272,17 @@
         $('confNon').addEventListener('click', fermerConf);
         $('confOui').addEventListener('click', async () => { const fn = CONF; fermerConf(); if (fn) await fn(); });
         const ISSUES = { applique: 'Configuration rechargée : SearXNG répond.', refuse: 'Configuration refusée, rien n’a changé : ', 'retour-arriere': 'SearXNG ne répondait plus : ancienne configuration rétablie. ', 'conteneur-arrete': 'Conteneur arrêté : rien n’a été fait. ', occupe: 'Un autre rechargement est en cours. ', 'en-cours': 'Rechargement toujours en cours : son issue sera consignée au journal d’audit. ', echec: 'Échec : ' };
-        const ISS = i => Object.prototype.hasOwnProperty.call(ISSUES, i) ? T('issue.' + i, ISSUES[i]) : null;   // construites sur l'identifiant d'issue
         $('bRecharger').addEventListener('click', () => {
-            confirmer(T("recharger.confirmer", "Recharger la configuration de SearXNG ? settings.yml est régénéré depuis /etc/secubox/searxng.toml, puis SearXNG redémarre (quelques secondes sans recherche). S’il ne répond plus, l’ancienne configuration est rétablie."), async () => {
-                if (DEMO) { retour('cRetour', T("demo.inerte", "Démonstration : aucune action envoyée."), null); return; }
-                OCCUPE = true; $('bRecharger').disabled = true; retour('cRetour', T("rechargement.en_cours", "Rechargement en cours (jusqu’à 30 secondes)…"));
+            confirmer('Recharger la configuration de SearXNG ? settings.yml est régénéré depuis /etc/secubox/searxng.toml, puis SearXNG redémarre (quelques secondes sans recherche). S’il ne répond plus, l’ancienne configuration est rétablie.', async () => {
+                if (DEMO) { retour('cRetour', 'Démonstration : aucune action envoyée.', null); return; }
+                OCCUPE = true; $('bRecharger').disabled = true; retour('cRetour', 'Rechargement en cours (jusqu’à 30 secondes)…');
                 const r = await appel('/reload', 'POST');
                 OCCUPE = false; $('bRecharger').disabled = false;
                 const d = r.data && typeof r.data.detail === 'object' && r.data.detail ? r.data.detail : (r.data || {});
-                if (r.ok && d.issue === 'applique') retour('cRetour', ISS('applique'), false);
-                else if (r.statut === 202) retour('cRetour', ISS('en-cours').trim(), null);
-                else if (r.statut === 401 || r.statut === 403) retour('cRetour', T("action.reservee", "Action réservée à un administrateur connecté."), true);
-                else retour('cRetour', ((ISS(d.issue) || T("echec.statut", "Échec ({s}) : ", { s: r.statut })) + (typeof d.detail === 'string' ? d.detail : '')).trim(), true);
+                if (r.ok && d.issue === 'applique') retour('cRetour', ISSUES.applique, false);
+                else if (r.statut === 202) retour('cRetour', ISSUES['en-cours'].trim(), null);
+                else if (r.statut === 401 || r.statut === 403) retour('cRetour', 'Action réservée à un administrateur connecté.', true);
+                else retour('cRetour', ((ISSUES[d.issue] || 'Échec (' + r.statut + ') : ') + (typeof d.detail === 'string' ? d.detail : '')).trim(), true);
                 charger();
             });
         });
@@ -298,7 +293,7 @@
         }
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
-        (async () => { try { await window.sbxI18n?.charger("searxng"); } catch (e) { /* repli français */ } charger(); })();
+        charger();
         setInterval(() => { if (!document.hidden && !DEMO && !OCCUPE && CONF === null && document.activeElement !== $('q')) charger(); }, 30000);
     </script>
 </body>

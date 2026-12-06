@@ -15,7 +15,7 @@ SRC = PAGE.read_text(encoding="utf-8")
 
 def test_page_autonome_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/sidebar.js"]
+    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/i18n.js", "/shared/sidebar.js"]   # i18n bêta 3 (#4369)
     for interdit in ("hybrid-dark", "crt-light", "confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "fonts.googleapis"):
         assert interdit not in SRC
     assert "lorem" not in SRC.lower()

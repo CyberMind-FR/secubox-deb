@@ -15,9 +15,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-i18n="titre_page">SecuBox — Publication</title>
+    <title>SecuBox — Publication</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
-    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -122,147 +121,147 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
-                <div><h1 data-i18n="titre">Plateforme de publication</h1><small data-i18n="sous_titre">Déposer, publier, vérifier la chaîne du site</small></div>
+                <div><h1>Plateforme de publication</h1><small>Déposer, publier, vérifier la chaîne du site</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn prim" id="rapide" type="button" data-i18n="creation_rapide">Création rapide</button><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn prim" id="rapide" type="button">Création rapide</button><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
-        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
+        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, aucune écriture</div>
+        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
-            <button type="button" class="tuile" data-onglet="apps" title="Applications Streamlit connues du module streamlit (lecture de /overview). Cliquer ouvre la liste." data-i18n-attr="title:tuile.apps.t"><span class="l" data-i18n="tuile.apps">Apps Streamlit</span><span class="v" id="tApps">—</span><span class="s" data-i18n="tuile.apps.s">déployées ou arrêtées</span></button>
-            <button type="button" class="tuile vi" data-onglet="projects" title="Projets du module StreamForge (lecture de /overview). Cliquer ouvre la liste." data-i18n-attr="title:tuile.projets.t"><span class="l" data-i18n="tuile.projets">Projets StreamForge</span><span class="v" id="tProjets">—</span><span class="s" data-i18n="tuile.projets.s">gabarits créés</span></button>
-            <button type="button" class="tuile" data-onglet="files" title="Fichiers déposés dans Droplet, publiés ou en brouillon (lecture de /overview). Cliquer ouvre la liste." data-i18n-attr="title:tuile.fichiers.t"><span class="l" data-i18n="tuile.fichiers">Fichiers Droplet</span><span class="v" id="tFichiers">—</span><span class="s" data-i18n="tuile.fichiers.s">à publier</span></button>
-            <button type="button" class="tuile ve" data-onglet="sites" title="Sites statiques gérés par MetaBlogizer. Si /overview n’en donne aucun, la page interroge directement metablogizer (/sites, puis /access)." data-i18n-attr="title:tuile.sites.t"><span class="l" data-i18n="tuile.sites">Sites MetaBlogizer</span><span class="v" id="tSites">—</span><span class="s" data-i18n="tuile.sites.s">statiques</span></button>
+        <section class="tuiles" aria-label="Indicateurs">
+            <button type="button" class="tuile" data-onglet="apps" title="Applications Streamlit connues du module streamlit (lecture de /overview). Cliquer ouvre la liste."><span class="l">Apps Streamlit</span><span class="v" id="tApps">—</span><span class="s">déployées ou arrêtées</span></button>
+            <button type="button" class="tuile vi" data-onglet="projects" title="Projets du module StreamForge (lecture de /overview). Cliquer ouvre la liste."><span class="l">Projets StreamForge</span><span class="v" id="tProjets">—</span><span class="s">gabarits créés</span></button>
+            <button type="button" class="tuile" data-onglet="files" title="Fichiers déposés dans Droplet, publiés ou en brouillon (lecture de /overview). Cliquer ouvre la liste."><span class="l">Fichiers Droplet</span><span class="v" id="tFichiers">—</span><span class="s">à publier</span></button>
+            <button type="button" class="tuile ve" data-onglet="sites" title="Sites statiques gérés par MetaBlogizer. Si /overview n’en donne aucun, la page interroge directement metablogizer (/sites, puis /access)."><span class="l">Sites MetaBlogizer</span><span class="v" id="tSites">—</span><span class="s">statiques</span></button>
         </section>
 
         <section class="pan" id="assistant" aria-labelledby="hAssistant">
-            <h2 id="hAssistant"><span data-i18n="assistant">Assistant de publication</span> <i>POST /isp/upload, suivi GET /isp/travail/…</i></h2>
-            <p class="note" style="margin:-2px 0 10px" data-i18n="assistant.note">Archive ZIP ou page HTML : détection du type, publication, puis lecture réelle de la chaîne du site (vhost, certificat, route WAF).</p>
-            <ol class="pas" id="pas" aria-label="Étapes de la publication" data-i18n-attr="aria-label:etapes">
-                <li data-pas="1" aria-current="step"><span class="n">1</span><span data-i18n="pas.1">Déposer</span></li>
-                <li data-pas="2"><span class="n">2</span><span data-i18n="pas.2">Configurer</span></li>
-                <li data-pas="3"><span class="n">3</span><span data-i18n="pas.3">Publier</span></li>
-                <li data-pas="4"><span class="n">4</span><span data-i18n="pas.4">Résultat</span></li>
+            <h2 id="hAssistant">Assistant de publication <i>POST /isp/upload, suivi GET /isp/travail/…</i></h2>
+            <p class="note" style="margin:-2px 0 10px">Archive ZIP ou page HTML : détection du type, publication, puis lecture réelle de la chaîne du site (vhost, certificat, route WAF).</p>
+            <ol class="pas" id="pas" aria-label="Étapes de la publication">
+                <li data-pas="1" aria-current="step"><span class="n">1</span>Déposer</li>
+                <li data-pas="2"><span class="n">2</span>Configurer</li>
+                <li data-pas="3"><span class="n">3</span>Publier</li>
+                <li data-pas="4"><span class="n">4</span>Résultat</li>
             </ol>
 
             <div class="etape-corps" id="etape1" data-etape="1">
-                <h3 tabindex="-1" data-i18n="etape1">Étape 1 — Déposer l’archive</h3>
-                <div id="dropZone" class="depot" role="button" tabindex="0" aria-label="Choisir ou déposer un fichier HTML, ZIP ou tar.gz" data-i18n-attr="aria-label:depot.aria">
-                    <b data-i18n="depot.titre">Glisser-déposer un fichier HTML ou une archive</b><span data-i18n="depot.sous">ou cliquer / Entrée pour parcourir (.html, .htm, .zip, .tar.gz, .tgz)</span>
+                <h3 tabindex="-1">Étape 1 — Déposer l’archive</h3>
+                <div id="dropZone" class="depot" role="button" tabindex="0" aria-label="Choisir ou déposer un fichier HTML, ZIP ou tar.gz">
+                    <b>Glisser-déposer un fichier HTML ou une archive</b><span>ou cliquer / Entrée pour parcourir (.html, .htm, .zip, .tar.gz, .tgz)</span>
                 </div>
                 <input type="file" id="fileInput" accept=".html,.htm,.zip,.tar.gz,.tgz" hidden>
                 <div id="rDepot" class="retour ko" role="alert" hidden></div>
             </div>
 
             <div class="etape-corps" id="etape2" data-etape="2" hidden>
-                <h3 tabindex="-1" data-i18n="etape2">Étape 2 — Configurer</h3>
-                <div class="detecte" title="Type déduit côté page du seul nom du fichier ; le serveur peut le préciser." data-i18n-attr="title:detecte.t">
-                    <span style="color:var(--doux)" data-i18n="detecte">Type détecté (d’après le nom) :</span><span class="pill cy" id="detectedType">—</span>
+                <h3 tabindex="-1">Étape 2 — Configurer</h3>
+                <div class="detecte" title="Type déduit côté page du seul nom du fichier ; le serveur peut le préciser.">
+                    <span style="color:var(--doux)">Type détecté (d’après le nom) :</span><span class="pill cy" id="detectedType">—</span>
                     <span class="mono" id="fileName">—</span><span class="note" style="margin:0" id="fileSize">—</span>
                 </div>
                 <form class="saisie" id="fPublier" autocomplete="off">
-                    <label><span data-i18n="champ.nom">Nom du site ou de l’application</span><input type="text" id="ispName" placeholder="mon-site" required></label>
-                    <label><span data-i18n="champ.domaine">Domaine (facultatif)</span><input type="text" id="ispDomain" placeholder="monsite.votre-box"></label>
-                    <label class="coche"><input type="checkbox" id="ispAutoPublish" checked><span data-i18n="champ.immediat">Publier immédiatement</span></label>
+                    <label>Nom du site ou de l’application<input type="text" id="ispName" placeholder="mon-site" required></label>
+                    <label>Domaine (facultatif)<input type="text" id="ispDomain" placeholder="monsite.votre-box"></label>
+                    <label class="coche"><input type="checkbox" id="ispAutoPublish" checked>Publier immédiatement</label>
                 </form>
                 <div id="rConfig" class="retour ko" role="alert" hidden></div>
-                <div class="bout"><button class="btn prim" id="btnPublier" type="button" data-i18n="publier">Publier</button><button class="btn" id="btnAnnuler" type="button" data-i18n="annuler">Annuler</button></div>
+                <div class="bout"><button class="btn prim" id="btnPublier" type="button">Publier</button><button class="btn" id="btnAnnuler" type="button">Annuler</button></div>
             </div>
 
             <div class="etape-corps" id="etape3" data-etape="3" hidden>
-                <h3 tabindex="-1" data-i18n="etape3">Étape 3 — Publication en cours</h3>
-                <div id="publishStatus" role="status" aria-live="polite" data-i18n="statut.publication">Publication…</div>
-                <div class="barre" role="progressbar" aria-label="Avancement" data-i18n-attr="aria-label:avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barre"><i id="progressFill"></i></div>
-                <ul id="publishSteps" class="etapes-pub" aria-label="Étapes réelles côté serveur" data-i18n-attr="aria-label:etapes_serveur"></ul>
-                <p class="note" data-i18n="etapes.note">Les étapes viennent du serveur (lecture toutes les 2 s) ; la barre ne s’emplit qu’en fonction d’elles.</p>
+                <h3 tabindex="-1">Étape 3 — Publication en cours</h3>
+                <div id="publishStatus" role="status" aria-live="polite">Publication…</div>
+                <div class="barre" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barre"><i id="progressFill"></i></div>
+                <ul id="publishSteps" class="etapes-pub" aria-label="Étapes réelles côté serveur"></ul>
+                <p class="note">Les étapes viennent du serveur (lecture toutes les 2 s) ; la barre ne s’emplit qu’en fonction d’elles.</p>
             </div>
 
             <div class="etape-corps" id="etape4" data-etape="4" hidden>
-                <h3 tabindex="-1" data-i18n="etape4">Étape 4 — Résultat</h3>
-                <div class="verdict" id="verdictOk"><b data-i18n="verdict.publie">✓ PUBLIÉ</b><span class="mono" id="resultUrl">—</span></div>
+                <h3 tabindex="-1">Étape 4 — Résultat</h3>
+                <div class="verdict" id="verdictOk"><b>✓ PUBLIÉ</b><span class="mono" id="resultUrl">—</span></div>
                 <dl class="kv" id="resume">
-                    <dt data-i18n="resume.bundle">Bundle</dt><dd id="summaryBundle">—</dd><dt data-i18n="resume.type">Type</dt><dd id="summaryType">—</dd><dt data-i18n="resume.domaine">Domaine</dt><dd id="summaryDomain">—</dd><dt data-i18n="resume.fichiers">Fichiers</dt><dd id="summaryFiles">—</dd>
+                    <dt>Bundle</dt><dd id="summaryBundle">—</dd><dt>Type</dt><dd id="summaryType">—</dd><dt>Domaine</dt><dd id="summaryDomain">—</dd><dt>Fichiers</dt><dd id="summaryFiles">—</dd>
                 </dl>
-                <h3 style="margin-top:12px;font-size:.82rem"><span data-i18n="chaine">Chaîne du site</span> <i style="font-style:normal;color:var(--faible);font-size:.7rem">GET /site/…/chaine (metablogizer)</i></h3>
+                <h3 style="margin-top:12px;font-size:.82rem">Chaîne du site <i style="font-style:normal;color:var(--faible);font-size:.7rem">GET /site/…/chaine (metablogizer)</i></h3>
                 <div class="chaine">
-                    <div class="maillon"><span class="nom" data-i18n="maillon.vhost">Vhost nginx</span><span class="pill" id="vhostStatus">—</span><button type="button" class="btn sm" id="createVhostBtn" hidden data-i18n="creer">Créer</button></div>
-                    <div class="maillon"><span class="nom" data-i18n="maillon.cert">Certificat TLS</span><span class="pill" id="certStatus">—</span><button type="button" class="btn sm" id="createCertBtn" hidden data-i18n="demander">Demander</button></div>
-                    <div class="maillon"><span class="nom" data-i18n="maillon.waf">Route WAF</span><span class="pill" id="wafStatus">—</span><button type="button" class="btn sm" id="createWafBtn" hidden data-i18n="ajouter">Ajouter</button></div>
+                    <div class="maillon"><span class="nom">Vhost nginx</span><span class="pill" id="vhostStatus">—</span><button type="button" class="btn sm" id="createVhostBtn" hidden>Créer</button></div>
+                    <div class="maillon"><span class="nom">Certificat TLS</span><span class="pill" id="certStatus">—</span><button type="button" class="btn sm" id="createCertBtn" hidden>Demander</button></div>
+                    <div class="maillon"><span class="nom">Route WAF</span><span class="pill" id="wafStatus">—</span><button type="button" class="btn sm" id="createWafBtn" hidden>Ajouter</button></div>
                 </div>
                 <div id="rChaine" class="retour" role="status" hidden></div>
                 <div class="bout">
-                    <a id="resultLink" class="btn prim" href="#" target="_blank" rel="noopener" data-i18n="ouvrir_site">Ouvrir le site</a>
-                    <a id="downloadLink" class="btn" href="#" download data-i18n="telecharger">Télécharger le ZIP</a>
-                    <button type="button" class="btn" id="btnQr" aria-expanded="false" data-i18n="qr">QR code</button>
-                    <button type="button" class="btn" id="btnCmd" aria-expanded="false" aria-controls="commandsContainer" data-i18n="cli">Commandes CLI</button>
+                    <a id="resultLink" class="btn prim" href="#" target="_blank" rel="noopener">Ouvrir le site</a>
+                    <a id="downloadLink" class="btn" href="#" download>Télécharger le ZIP</a>
+                    <button type="button" class="btn" id="btnQr" aria-expanded="false">QR code</button>
+                    <button type="button" class="btn" id="btnCmd" aria-expanded="false" aria-controls="commandsContainer">Commandes CLI</button>
                 </div>
-                <div id="qrCodeContainer" hidden><img id="qrCodeImg" class="qr" alt="QR code du site publié" data-i18n-attr="alt:qr.alt"></div>
+                <div id="qrCodeContainer" hidden><img id="qrCodeImg" class="qr" alt="QR code du site publié"></div>
                 <div id="commandsContainer" hidden>
-                    <p class="note" data-i18n="cli.note">Commandes metactl équivalentes</p>
+                    <p class="note">Commandes metactl équivalentes</p>
                     <pre id="cliCommands" class="cmd mono"></pre>
-                    <button type="button" class="btn sm" id="btnCopier" data-i18n="copier">Copier</button>
+                    <button type="button" class="btn sm" id="btnCopier">Copier</button>
                 </div>
-                <div class="bout"><button type="button" class="btn ok" id="btnAutre" data-i18n="autre">Publier autre chose</button><button type="button" class="btn" id="btnTout" data-i18n="tout_configurer">Tout configurer</button></div>
+                <div class="bout"><button type="button" class="btn ok" id="btnAutre">Publier autre chose</button><button type="button" class="btn" id="btnTout">Tout configurer</button></div>
             </div>
 
             <div class="etape-corps" id="etapeErr" data-etape="err" hidden>
-                <h3 tabindex="-1" data-i18n="echec.titre">Publication échouée</h3>
-                <div class="verdict ko"><b data-i18n="verdict.echec">✗ ÉCHEC</b><span id="errorMessage" style="overflow-wrap:anywhere">—</span></div>
-                <div class="bout"><button type="button" class="btn" id="btnRetry" data-i18n="recommencer">Recommencer</button></div>
+                <h3 tabindex="-1">Publication échouée</h3>
+                <div class="verdict ko"><b>✗ ÉCHEC</b><span id="errorMessage" style="overflow-wrap:anywhere">—</span></div>
+                <div class="bout"><button type="button" class="btn" id="btnRetry">Recommencer</button></div>
             </div>
         </section>
 
         <section class="pan" id="creation" aria-labelledby="hCreation">
-            <h2 id="hCreation"><span data-i18n="creation_rapide">Création rapide</span> <i>POST /quick-publish</i></h2>
+            <h2 id="hCreation">Création rapide <i>POST /quick-publish</i></h2>
             <div class="grille">
                 <form class="saisie" id="fApp" autocomplete="off">
-                    <label><span data-i18n="champ.app">Nom de l’application Streamlit</span><input type="text" id="appName" placeholder="mon-app"></label>
-                    <label><span data-i18n="champ.gabarit">Gabarit</span><select id="appTemplate"><option value="basic" data-i18n="gabarit.basic">Basique</option><option value="dashboard" data-i18n="gabarit.dashboard">Tableau de bord</option><option value="data-explorer" data-i18n="gabarit.data-explorer">Explorateur de données</option></select></label>
-                    <div class="bout" style="margin:0"><button class="btn prim" id="btnApp" type="submit" data-i18n="creer_deployer">Créer et déployer</button></div>
+                    <label>Nom de l’application Streamlit<input type="text" id="appName" placeholder="mon-app"></label>
+                    <label>Gabarit<select id="appTemplate"><option value="basic">Basique</option><option value="dashboard">Tableau de bord</option><option value="data-explorer">Explorateur de données</option></select></label>
+                    <div class="bout" style="margin:0"><button class="btn prim" id="btnApp" type="submit">Créer et déployer</button></div>
                 </form>
                 <form class="saisie" id="fSite" autocomplete="off">
-                    <label><span data-i18n="champ.site">Nom du site statique</span><input type="text" id="siteName" placeholder="mon-site"></label>
-                    <label><span data-i18n="champ.titre">Titre</span><input type="text" id="siteTitle" placeholder="Mon beau site" data-i18n-attr="placeholder:champ.titre.ph"></label>
-                    <div class="bout" style="margin:0"><button class="btn prim" id="btnSite" type="submit" data-i18n="creer_publier">Créer et publier</button><a class="btn" href="/droplet/" data-i18n="via_droplet">Déposer via Droplet</a></div>
+                    <label>Nom du site statique<input type="text" id="siteName" placeholder="mon-site"></label>
+                    <label>Titre<input type="text" id="siteTitle" placeholder="Mon beau site"></label>
+                    <div class="bout" style="margin:0"><button class="btn prim" id="btnSite" type="submit">Créer et publier</button><a class="btn" href="/droplet/">Déposer via Droplet</a></div>
                 </form>
             </div>
             <div id="rCreation" class="retour" role="status" hidden></div>
         </section>
 
         <section class="pan" aria-labelledby="hListes">
-            <h2 id="hListes"><span data-i18n="contenus">Contenus publiés</span> <i id="nListe"></i></h2>
-            <div class="onglets" role="tablist" aria-label="Types de contenu" data-i18n-attr="aria-label:types_contenu" id="onglets">
-                <button type="button" role="tab" id="tab-apps" aria-controls="apps" aria-selected="true" data-onglet="apps" data-i18n="tuile.apps">Apps Streamlit</button>
+            <h2 id="hListes">Contenus publiés <i id="nListe"></i></h2>
+            <div class="onglets" role="tablist" aria-label="Types de contenu" id="onglets">
+                <button type="button" role="tab" id="tab-apps" aria-controls="apps" aria-selected="true" data-onglet="apps">Apps Streamlit</button>
                 <button type="button" role="tab" id="tab-projects" aria-controls="projects" aria-selected="false" tabindex="-1" data-onglet="projects">StreamForge</button>
-                <button type="button" role="tab" id="tab-files" aria-controls="files" aria-selected="false" tabindex="-1" data-onglet="files" data-i18n="tuile.fichiers">Fichiers Droplet</button>
-                <button type="button" role="tab" id="tab-sites" aria-controls="sites" aria-selected="false" tabindex="-1" data-onglet="sites" data-i18n="tuile.sites">Sites MetaBlogizer</button>
+                <button type="button" role="tab" id="tab-files" aria-controls="files" aria-selected="false" tabindex="-1" data-onglet="files">Fichiers Droplet</button>
+                <button type="button" role="tab" id="tab-sites" aria-controls="sites" aria-selected="false" tabindex="-1" data-onglet="sites">Sites MetaBlogizer</button>
             </div>
             <div id="rListes" class="retour" role="status" hidden></div>
 
             <div id="apps" role="tabpanel" aria-labelledby="tab-apps" class="tab">
-                <table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.etat">État</th><th data-i18n="col.port">Port</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="appsTable"></tbody></table>
+                <table><thead><tr><th>Nom</th><th>État</th><th>Port</th><th>Actions</th></tr></thead><tbody id="appsTable"></tbody></table>
             </div>
             <div id="projects" role="tabpanel" aria-labelledby="tab-projects" class="tab" hidden>
-                <table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.gabarit">Gabarit</th><th data-i18n="col.cree">Créé</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="projectsTable"></tbody></table>
+                <table><thead><tr><th>Nom</th><th>Gabarit</th><th>Créé</th><th>Actions</th></tr></thead><tbody id="projectsTable"></tbody></table>
             </div>
             <div id="files" role="tabpanel" aria-labelledby="tab-files" class="tab" hidden>
-                <table><thead><tr><th data-i18n="col.fichier">Fichier</th><th data-i18n="col.taille">Taille</th><th data-i18n="col.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="filesTable"></tbody></table>
+                <table><thead><tr><th>Fichier</th><th>Taille</th><th>État</th><th>Actions</th></tr></thead><tbody id="filesTable"></tbody></table>
             </div>
             <div id="sites" role="tabpanel" aria-labelledby="tab-sites" hidden>
                 <div class="bout" style="margin:0 0 8px" id="sitesHealth">
-                    <b style="font-size:.74rem;letter-spacing:.06em;color:var(--doux)" data-i18n="sante">SANTÉ DES SITES</b>
-                    <span class="pill ok" id="healthGreen" title="HTTPS répond 200" data-i18n-attr="title:sante.sains.t">— sains</span>
-                    <span class="pill att" id="healthYellow" title="HTTPS répond 4xx" data-i18n-attr="title:sante.reserves.t">— réserves</span>
-                    <span class="pill hors" id="healthRed" title="HTTPS répond 5xx ou injoignable" data-i18n-attr="title:sante.defaut.t">— en défaut</span>
-                    <span class="pill" id="healthGray" title="Pas de verdict exploitable" data-i18n-attr="title:sante.inconnus.t">— inconnus</span>
-                    <button type="button" class="btn sm" id="btnTousSites" data-i18n="tout_verifier">Tout vérifier</button>
+                    <b style="font-size:.74rem;letter-spacing:.06em;color:var(--doux)">SANTÉ DES SITES</b>
+                    <span class="pill ok" id="healthGreen" title="HTTPS répond 200">— sains</span>
+                    <span class="pill att" id="healthYellow" title="HTTPS répond 4xx">— réserves</span>
+                    <span class="pill hors" id="healthRed" title="HTTPS répond 5xx ou injoignable">— en défaut</span>
+                    <span class="pill" id="healthGray" title="Pas de verdict exploitable">— inconnus</span>
+                    <button type="button" class="btn sm" id="btnTousSites">Tout vérifier</button>
                 </div>
-                <div class="tab"><table><thead><tr><th data-i18n="col.site">Site</th><th>URL</th><th>HTTP</th><th>HTTPS</th><th>WAF</th><th data-i18n="col.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="sitesTable"></tbody></table></div>
+                <div class="tab"><table><thead><tr><th>Site</th><th>URL</th><th>HTTP</th><th>HTTPS</th><th>WAF</th><th>État</th><th>Actions</th></tr></thead><tbody id="sitesTable"></tbody></table></div>
             </div>
-            <p class="note" data-i18n="sante.note">Le verdict HTTP / HTTPS / WAF n’est relevé qu’à la demande (« Vérifier » ou « Tout vérifier ») : « — » signifie non mesuré.</p>
+            <p class="note">Le verdict HTTP / HTTPS / WAF n’est relevé qu’à la demande (« Vérifier » ou « Tout vérifier ») : « — » signifie non mesuré.</p>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -273,8 +272,6 @@
         // Menu commun : hors ?embed=1 et hors démonstration.
         if (!EMB && !DEMO) { const s = document.createElement('script'); s.src = '/shared/sidebar.js'; document.body.appendChild(s); }
 
-        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
-        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
         const API = '/api/v1/publish';
         const METABLOGIZER_API = '/api/v1/metablogizer';
         // LE DOMAINE DE CETTE BOX, jamais le nom d’une box en dur (#1723, #1823) : la page
@@ -313,14 +310,13 @@
             const d = r && r.data && (r.data.detail || r.data.error || r.data.message);
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + r.statut);
             if (d) return String(d);
-            return r && r.statut ? 'HTTP ' + r.statut : T("serveur_injoignable", "serveur injoignable");
+            return r && r.statut ? 'HTTP ' + r.statut : 'serveur injoignable';
         }
         function href(u) { const s = String(u || ''); return /^(https?:\/\/|\/)/i.test(s) && !s.startsWith('//') ? s : '#'; }
         function formatSize(bytes) {
-            const nf = x => x.toLocaleString(LOCALE(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-            if (bytes < 1024) return T("taille.o", "{n} o", { n: bytes });
-            if (bytes < 1024 * 1024) return T("taille.ko", "{n} Ko", { n: nf(bytes / 1024) });
-            return T("taille.mo", "{n} Mo", { n: nf(bytes / (1024 * 1024)) });
+            if (bytes < 1024) return bytes + ' o';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1).replace('.', ',') + ' Ko';
+            return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' Mo';
         }
 
         // ----- Démonstration : données fictives (adresses et noms de documentation) -----
@@ -357,7 +353,7 @@
             if (OVERVIEW && SITES.length === 0) SITES = await fetchMetablogizerSites();
             CHARGE = true;
             $('erreur').hidden = !(OVERVIEW === null && SESSION_OK);
-            if (OVERVIEW === null && SESSION_OK) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le module publish (arrêté ou injoignable).");
+            if (OVERVIEW === null && SESSION_OK) $('erreur').textContent = 'Impossible de lire le module publish (arrêté ou injoignable).';
             rendre();
         }
         const refresh = () => loadOverview();
@@ -368,16 +364,16 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
-            else if (!OVERVIEW) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
-            else { etat.className = 'actif'; etat.textContent = T("etat.pret", "PRÊT"); }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
+            else if (!OVERVIEW) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
+            else { etat.className = 'actif'; etat.textContent = 'PRÊT'; }
             const n = k => { const l = liste(k); return l ? l.length : '—'; };
             $('tApps').textContent = n('apps'); $('tProjets').textContent = n('projects'); $('tFichiers').textContent = n('files');
             $('tSites').textContent = OVERVIEW ? SITES.length : '—';
             rendreApps(); rendreProjets(); rendreFichiers(); rendreSites();
             const compte = { apps: liste('apps'), projects: liste('projects'), files: liste('files'), sites: OVERVIEW ? SITES : null }[ONGLET];
-            $('nListe').textContent = compte ? (compte.length > 1 ? T("elements.n", "{n} éléments", { n: compte.length }) : T("elements.1", "{n} élément", { n: compte.length })) : '';
-            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
+            $('nListe').textContent = compte ? compte.length + ' élément' + (compte.length > 1 ? 's' : '') : '';
+            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
             annoncer();
         }
 
@@ -388,55 +384,55 @@
             const w = el('div', 'ligne');
             if (CONFIRM === cle) {
                 w.appendChild(el('span', 'note', texte));
-                w.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
-                w.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+                w.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
+                w.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
             } else w.appendChild(btn(libelle, cls, () => { CONFIRM = cle; rendre(); }, aria));
             return w;
         }
         function rendreApps() {
             const tb = $('appsTable'), l = liste('apps');
-            if (!l) return vide(tb, 4, !SESSION_OK ? '—' : CHARGE ? T("liste_indispo", "Liste indisponible") : '—');
-            if (!l.length) return vide(tb, 4, T("vide.apps", "Aucune app Streamlit"));
+            if (!l) return vide(tb, 4, !SESSION_OK ? '—' : CHARGE ? 'Liste indisponible' : '—');
+            if (!l.length) return vide(tb, 4, 'Aucune app Streamlit');
             tb.replaceChildren();
             l.forEach(a => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(a.name)));
-                const e = el('td'); e.appendChild(el('span', 'pill ' + (a.running ? 'ok' : 'hors'), a.running ? T("app.marche", "EN MARCHE") : T("app.arretee", "ARRÊTÉE"))); tr.appendChild(e);
+                const e = el('td'); e.appendChild(el('span', 'pill ' + (a.running ? 'ok' : 'hors'), a.running ? 'EN MARCHE' : 'ARRÊTÉE')); tr.appendChild(e);
                 tr.appendChild(el('td', '', tiret(a.port)));
                 const ac = el('td', 'act');
-                ac.appendChild(a.running ? actionConfirmee('stop:' + a.name, T("arreter.q", "Arrêter l’application ?"), T("arreter", "Arrêter"), 'danger', () => stopApp(a.name), T("arreter.aria", "Arrêter {nom}", { nom: a.name }))
-                                         : btn(T("deployer", "Déployer"), 'ok', () => deployApp(a.name), T("deployer.aria", "Déployer {nom}", { nom: a.name })));
+                ac.appendChild(a.running ? actionConfirmee('stop:' + a.name, 'Arrêter l’application ?', 'Arrêter', 'danger', () => stopApp(a.name), 'Arrêter ' + a.name)
+                                         : btn('Déployer', 'ok', () => deployApp(a.name), 'Déployer ' + a.name));
                 tr.appendChild(ac); tb.appendChild(tr);
             });
         }
         function rendreProjets() {
             const tb = $('projectsTable'), l = liste('projects');
-            if (!l) return vide(tb, 4, !SESSION_OK ? '—' : CHARGE ? T("liste_indispo", "Liste indisponible") : '—');
-            if (!l.length) return vide(tb, 4, T("vide.projets", "Aucun projet StreamForge"));
+            if (!l) return vide(tb, 4, !SESSION_OK ? '—' : CHARGE ? 'Liste indisponible' : '—');
+            if (!l.length) return vide(tb, 4, 'Aucun projet StreamForge');
             tb.replaceChildren();
             l.forEach(p => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(p.name))); tr.appendChild(el('td', '', tiret(p.template))); tr.appendChild(el('td', '', tiret(p.created)));
-                const ac = el('td', 'act'); ac.appendChild(btn(T("deployer", "Déployer"), 'prim', () => deployApp(p.name), T("deployer.aria", "Déployer {nom}", { nom: p.name }))); tr.appendChild(ac); tb.appendChild(tr);
+                const ac = el('td', 'act'); ac.appendChild(btn('Déployer', 'prim', () => deployApp(p.name), 'Déployer ' + p.name)); tr.appendChild(ac); tb.appendChild(tr);
             });
         }
         function rendreFichiers() {
             const tb = $('filesTable'), l = liste('files');
-            if (!l) return vide(tb, 4, !SESSION_OK ? '—' : CHARGE ? T("liste_indispo", "Liste indisponible") : '—');
-            if (!l.length) return vide(tb, 4, T("vide.fichiers", "Aucun fichier Droplet"));
+            if (!l) return vide(tb, 4, !SESSION_OK ? '—' : CHARGE ? 'Liste indisponible' : '—');
+            if (!l.length) return vide(tb, 4, 'Aucun fichier Droplet');
             tb.replaceChildren();
             l.forEach(f => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(f.name))); tr.appendChild(el('td', '', tiret(f.size)));
-                const e = el('td'); e.appendChild(el('span', 'pill ' + (f.published ? 'cy' : 'att'), f.published ? T("f.publie", "PUBLIÉ") : T("brouillon", "BROUILLON"))); tr.appendChild(e);
-                const ac = el('td', 'act'); ac.appendChild(btn(T("publier", "Publier"), 'prim', () => publishFile(f.name), T("publier.aria", "Publier {nom}", { nom: f.name }))); tr.appendChild(ac); tb.appendChild(tr);
+                const e = el('td'); e.appendChild(el('span', 'pill ' + (f.published ? 'cy' : 'att'), f.published ? 'PUBLIÉ' : 'BROUILLON')); tr.appendChild(e);
+                const ac = el('td', 'act'); ac.appendChild(btn('Publier', 'prim', () => publishFile(f.name), 'Publier ' + f.name)); tr.appendChild(ac); tb.appendChild(tr);
             });
         }
 
         function pastilleCode(c) { if (c === 'charge') return ['', '…']; const n = Number(c); if (c === 200 || n === 200) return ['ok', '200']; if (n >= 500) return ['hors', String(n)]; if (n >= 400) return ['att', String(n)]; return ['', c == null ? '—' : String(c)]; }
-        function pastilleWaf(w) { if (w === 'charge') return ['', '…']; if (w === 'inspected') return ['ok', T("waf.inspecte", "inspecté")]; if (w === 'blocked' || w === 'banned') return ['hors', T("waf.bloque", "bloqué")]; if (w === 'warning') return ['att', T("waf.alerte", "alerte")]; return ['', '—']; }
+        function pastilleWaf(w) { if (w === 'charge') return ['', '…']; if (w === 'inspected') return ['ok', 'inspecté']; if (w === 'blocked' || w === 'banned') return ['hors', 'bloqué']; if (w === 'warning') return ['att', 'alerte']; return ['', '—']; }
         function cellule(def) { const td = el('td'); td.appendChild(el('span', 'pill ' + def[0], def[1])); return td; }
         function rendreSites() {
             const tb = $('sitesTable');
-            if (!OVERVIEW) return vide(tb, 7, !SESSION_OK ? '—' : CHARGE ? T("liste_indispo", "Liste indisponible") : '—');
-            if (!SITES.length) return vide(tb, 7, T("vide.sites", "Aucun site MetaBlogizer"));
+            if (!OVERVIEW) return vide(tb, 7, !SESSION_OK ? '—' : CHARGE ? 'Liste indisponible' : '—');
+            if (!SITES.length) return vide(tb, 7, 'Aucun site MetaBlogizer');
             tb.replaceChildren();
             SITES.forEach(s => {
                 const domain = s.domain || domaineDe(s.name);
@@ -447,20 +443,20 @@
                 tr.appendChild(el('td', 'mono', tiret(s.name) + (s.size ? ` (${s.size})` : '')));
                 const tu = el('td'); if (url) { const a = el('a', '', s.url || domain || '—'); a.href = href(url); a.target = '_blank'; a.rel = 'noopener'; tu.appendChild(a); } else tu.textContent = '—'; tr.appendChild(tu);
                 tr.appendChild(cellule(pastilleCode(h.http))); tr.appendChild(cellule(pastilleCode(h.https))); tr.appendChild(cellule(pastilleWaf(h.waf)));
-                const e = el('td'); e.appendChild(el('span', 'pill ' + (live ? 'cy' : 'att'), live ? T("en_ligne", "EN LIGNE") : T("brouillon", "BROUILLON"))); tr.appendChild(e);
+                const e = el('td'); e.appendChild(el('span', 'pill ' + (live ? 'cy' : 'att'), live ? 'EN LIGNE' : 'BROUILLON')); tr.appendChild(e);
                 const ac = el('td', 'act'); const l = el('div', 'ligne');
-                l.appendChild(btn(T("verifier", "Vérifier"), '', () => checkSiteHealth(domain), T("verifier.aria", "Vérifier {nom}", { nom: s.name })));
-                if (live) l.appendChild(actionConfirmee('unpub:' + s.name, T("depublier.q", "Retirer le site de la publication ?"), T("depublier", "Dépublier"), 'danger', () => unpublishSite(s.name), T("depublier.aria", "Dépublier {nom}", { nom: s.name })));
-                else l.appendChild(btn(T("publier", "Publier"), 'prim', () => publishSite(s.name), T("publier.aria", "Publier {nom}", { nom: s.name })));
-                if (url) { const a = el('a', 'btn sm', T("ouvrir", "Ouvrir")); a.href = href(url); a.target = '_blank'; a.rel = 'noopener'; l.appendChild(a); }
+                l.appendChild(btn('Vérifier', '', () => checkSiteHealth(domain), 'Vérifier ' + s.name));
+                if (live) l.appendChild(actionConfirmee('unpub:' + s.name, 'Retirer le site de la publication ?', 'Dépublier', 'danger', () => unpublishSite(s.name), 'Dépublier ' + s.name));
+                else l.appendChild(btn('Publier', 'prim', () => publishSite(s.name), 'Publier ' + s.name));
+                if (url) { const a = el('a', 'btn sm', 'Ouvrir'); a.href = href(url); a.target = '_blank'; a.rel = 'noopener'; l.appendChild(a); }
                 ac.appendChild(l); tr.appendChild(ac); tb.appendChild(tr);
             });
             rendreSante();
         }
         function rendreSante() {
             const s = SANTE;
-            $('healthGreen').textContent = T("sante.sains", "{n} sains", { n: s ? s.green : '—' }); $('healthYellow').textContent = T("sante.reserves", "{n} réserves", { n: s ? s.yellow : '—' });
-            $('healthRed').textContent = T("sante.defaut", "{n} en défaut", { n: s ? s.red : '—' }); $('healthGray').textContent = T("sante.inconnus", "{n} inconnus", { n: s ? s.gray : '—' });
+            $('healthGreen').textContent = (s ? s.green : '—') + ' sains'; $('healthYellow').textContent = (s ? s.yellow : '—') + ' réserves';
+            $('healthRed').textContent = (s ? s.red : '—') + ' en défaut'; $('healthGray').textContent = (s ? s.gray : '—') + ' inconnus';
         }
 
         // ----- Santé des sites (GET /api/v1/metablogizer/health/<domaine>) -----
@@ -486,51 +482,51 @@
         }
 
         // ----- Actions (mêmes appels que l'ancienne page) -----
-        function verdictAction(r, ok, ko) { if (r.ok && !(r.data && r.data.error)) toast(ok); else toast(T("echec.motif", "{action} : {motif}", { action: ko, motif: motif(r) })); }
+        function verdictAction(r, ok, ko) { if (r.ok && !(r.data && r.data.error)) toast(ok); else toast(ko + ' : ' + motif(r)); }
         async function deployApp(name) {
-            if (DEMO) return toast(T("demo.inerte", "Démonstration : action inerte."));
-            verdictAction(await api(`/streamlit/deploy?name=${encodeURIComponent(name)}`, { method: 'POST' }), T("deploiement.ok", "Déploiement demandé : {nom}", { nom: name }), T("deploiement.ko", "Déploiement impossible")); refresh();
+            if (DEMO) return toast('Démonstration : action inerte.');
+            verdictAction(await api(`/streamlit/deploy?name=${encodeURIComponent(name)}`, { method: 'POST' }), 'Déploiement demandé : ' + name, 'Déploiement impossible'); refresh();
         }
         async function stopApp(name) {
-            if (DEMO) return toast(T("demo.inerte", "Démonstration : action inerte."));
-            verdictAction(await api(`/streamlit/stop?name=${encodeURIComponent(name)}`, { method: 'POST' }), T("arret.ok", "Arrêt demandé : {nom}", { nom: name }), T("arret.ko", "Arrêt impossible")); refresh();
+            if (DEMO) return toast('Démonstration : action inerte.');
+            verdictAction(await api(`/streamlit/stop?name=${encodeURIComponent(name)}`, { method: 'POST' }), 'Arrêt demandé : ' + name, 'Arrêt impossible'); refresh();
         }
         async function publishFile(name) {
-            if (DEMO) return toast(T("demo.inerte", "Démonstration : action inerte."));
-            verdictAction(await api('/droplet/publish', { method: 'POST', body: JSON.stringify({ file: name }) }), T("publication.ok", "Publication demandée : {nom}", { nom: name }), T("publication.ko", "Publication impossible")); refresh();
+            if (DEMO) return toast('Démonstration : action inerte.');
+            verdictAction(await api('/droplet/publish', { method: 'POST', body: JSON.stringify({ file: name }) }), 'Publication demandée : ' + name, 'Publication impossible'); refresh();
         }
         async function publishSite(name) {
-            if (DEMO) return toast(T("demo.inerte", "Démonstration : action inerte."));
+            if (DEMO) return toast('Démonstration : action inerte.');
             // Publish API d'abord, repli sur l'API metablogizer.
             const r = await api(`/metablogizer/publish/${encodeURIComponent(name)}`, { method: 'POST' });
             if (r.data && r.data.error) {
                 try { await fetch(`${METABLOGIZER_API}/site/${encodeURIComponent(name)}/publish`, { method: 'POST', headers: headers() }); } catch (e) { /* le relevé suivant dira l'état */ }
             }
-            toast(T("publication.ok", "Publication demandée : {nom}", { nom: name })); refresh();
+            toast('Publication demandée : ' + name); refresh();
         }
         async function unpublishSite(name) {
-            if (DEMO) return toast(T("demo.inerte", "Démonstration : action inerte."));
-            try { await fetch(`${METABLOGIZER_API}/site/${encodeURIComponent(name)}/unpublish`, { method: 'POST', headers: headers() }); toast(T("depublication.ok", "Dépublication demandée : {nom}", { nom: name })); }
-            catch (e) { toast(T("depublication.ko", "Dépublication impossible : {motif}", { motif: e.message })); }
+            if (DEMO) return toast('Démonstration : action inerte.');
+            try { await fetch(`${METABLOGIZER_API}/site/${encodeURIComponent(name)}/unpublish`, { method: 'POST', headers: headers() }); toast('Dépublication demandée : ' + name); }
+            catch (e) { toast('Dépublication impossible : ' + e.message); }
             refresh();
         }
         $('fApp').addEventListener('submit', async ev => {
             ev.preventDefault();
             const name = $('appName').value, template = $('appTemplate').value;
-            if (!name) return retour('rCreation', false, T("saisir.app", "Indiquer le nom de l’application."));
-            if (DEMO) return retour('rCreation', false, T("demo.inerte", "Démonstration : action inerte."));
+            if (!name) return retour('rCreation', false, 'Indiquer le nom de l’application.');
+            if (DEMO) return retour('rCreation', false, 'Démonstration : action inerte.');
             const r = await api('/quick-publish', { method: 'POST', body: JSON.stringify({ content_type: 'app', name, template }) });
-            if (r.ok && !(r.data && r.data.error)) { retour('rCreation', true, T("creation.app", "Application « {nom} » : création demandée.", { nom: name })); $('appName').value = ''; refresh(); }
-            else retour('rCreation', false, T("creation.ko", "Création impossible : {motif}", { motif: motif(r) }));
+            if (r.ok && !(r.data && r.data.error)) { retour('rCreation', true, 'Application « ' + name + ' » : création demandée.'); $('appName').value = ''; refresh(); }
+            else retour('rCreation', false, 'Création impossible : ' + motif(r));
         });
         $('fSite').addEventListener('submit', async ev => {
             ev.preventDefault();
             const name = $('siteName').value, title = $('siteTitle').value;
-            if (!name) return retour('rCreation', false, T("saisir.site", "Indiquer le nom du site."));
-            if (DEMO) return retour('rCreation', false, T("demo.inerte", "Démonstration : action inerte."));
+            if (!name) return retour('rCreation', false, 'Indiquer le nom du site.');
+            if (DEMO) return retour('rCreation', false, 'Démonstration : action inerte.');
             const r = await api('/quick-publish', { method: 'POST', body: JSON.stringify({ content_type: 'site', name, data: { title } }) });
-            if (r.ok && !(r.data && r.data.error)) { retour('rCreation', true, T("creation.site", "Site « {nom} » : création demandée.", { nom: name })); $('siteName').value = ''; $('siteTitle').value = ''; refresh(); }
-            else retour('rCreation', false, T("creation.ko", "Création impossible : {motif}", { motif: motif(r) }));
+            if (r.ok && !(r.data && r.data.error)) { retour('rCreation', true, 'Site « ' + name + ' » : création demandée.'); $('siteName').value = ''; $('siteTitle').value = ''; refresh(); }
+            else retour('rCreation', false, 'Création impossible : ' + motif(r));
         });
 
         // ----- Onglets des listes (clavier : flèches, Début, Fin) -----
@@ -578,7 +574,7 @@
         fileInput.addEventListener('change', e => { if (e.target.files.length > 0) handleFileSelect(e.target.files[0]); });
 
         function handleFileSelect(file) {
-            if (!file.name.match(/\.(html?|zip|tar\.gz|tgz)$/i)) { const r = $('rDepot'); r.hidden = false; r.textContent = T("depot.mauvais", "Choisir un fichier .html, .zip ou .tar.gz."); annoncer(); return; }
+            if (!file.name.match(/\.(html?|zip|tar\.gz|tgz)$/i)) { const r = $('rDepot'); r.hidden = false; r.textContent = 'Choisir un fichier .html, .zip ou .tar.gz.'; annoncer(); return; }
             $('rDepot').hidden = true;
             SELECTED = file;
             let detectedType = 'static';
@@ -599,12 +595,12 @@
 
         async function ispPublish() {
             const name = $('ispName').value.trim(), domain = $('ispDomain').value.trim(), autoPublish = $('ispAutoPublish').checked;
-            if (!name) { retour('rConfig', false, T("saisir.nom", "Indiquer un nom de site ou d’application.")); return; }
-            if (!SELECTED) { retour('rConfig', false, T("aucun_fichier", "Aucun fichier choisi.")); return; }
+            if (!name) { retour('rConfig', false, 'Indiquer un nom de site ou d’application.'); return; }
+            if (!SELECTED) { retour('rConfig', false, 'Aucun fichier choisi.'); return; }
             $('rConfig').hidden = true;
             const gen = ++WGEN;
             montreEtape(3);
-            $('publishStatus').textContent = T("envoi", "Envoi…"); avancement(10); rendEtapes([]);
+            $('publishStatus').textContent = 'Envoi…'; avancement(10); rendEtapes([]);
             if (DEMO) {   // maquette : aucun appel, résultat fictif
                 avancement(100);
                 showPublishResult({ success: true, name, domain: domain || 'demo.box.example', url: 'https://' + (domain || 'demo.box.example'), content_type: 'static', files_count: 12 });
@@ -616,32 +612,32 @@
                 formData.append('name', name);
                 if (domain) formData.append('domain', domain);
                 formData.append('auto_publish', autoPublish);
-                $('publishStatus').textContent = T("envoi.archive", "Envoi de l’archive…"); avancement(30);
+                $('publishStatus').textContent = 'Envoi de l’archive…'; avancement(30);
                 const hd = {}; const tk = token(); if (tk) hd['Authorization'] = 'Bearer ' + tk;
                 const response = await fetch(API + '/isp/upload', { method: 'POST', headers: hd, body: formData });
                 avancement(70);
                 if (!response.ok) {
                     const text = await response.text();
-                    let errMsg = T("envoi.refuse", "Envoi refusé");
+                    let errMsg = 'Envoi refusé';
                     try { const err = JSON.parse(text); errMsg = err.detail || err.error || errMsg; }
                     catch {
                         // Réponse non JSON (page d'erreur HTML)
-                        if (text.includes('wrong-domain') || text.includes('Wrong Domain')) errMsg = T("acces.refuse", "Accès refusé : passer par admin.{domaine}", { domaine: DOMAINE_BOX || '<box>' });
-                        else if (text.includes('405')) errMsg = T("methode.refusee", "Méthode refusée : vérifier la configuration nginx");
-                        else errMsg = T("erreur.serveur", "Erreur serveur ({code})", { code: response.status });
+                        if (text.includes('wrong-domain') || text.includes('Wrong Domain')) errMsg = 'Accès refusé : passer par admin.' + (DOMAINE_BOX || '<box>');
+                        else if (text.includes('405')) errMsg = 'Méthode refusée : vérifier la configuration nginx';
+                        else errMsg = `Erreur serveur (${response.status})`;
                     }
                     throw new Error(typeof errMsg === 'string' ? errMsg : JSON.stringify(errMsg));
                 }
                 let result;
-                try { result = JSON.parse(await response.text()); } catch { throw new Error(T("reponse.invalide", "Réponse invalide du serveur")); }
+                try { result = JSON.parse(await response.text()); } catch { throw new Error('Réponse invalide du serveur'); }
                 PUBLISHED = result;
                 // LA PAGE SUIT LE VERDICT DU SERVEUR (#1823) : jamais de succès sans lire `success`.
                 if (result.travail) { await suivreTravail(result, gen); return; }
-                if (!result.success) throw new Error(result.message || T("publication.refusee", "Publication refusée"));
+                if (!result.success) throw new Error(result.message || 'Publication refusée');
                 avancement(100);
                 showPublishResult(result);
             } catch (err) {
-                if (gen === WGEN) showWizardError(err.message || T("echec.titre", "Publication échouée"));
+                if (gen === WGEN) showWizardError(err.message || 'Publication échouée');
             }
         }
 
@@ -660,19 +656,19 @@
         }
         async function suivreTravail(result, gen) {
             const debut = Date.now();
-            $('publishStatus').textContent = T("en_cours", "Publication en cours…");
+            $('publishStatus').textContent = 'Publication en cours…';
             while (true) {
                 await new Promise(r => setTimeout(r, 2000));
                 if (gen !== WGEN) return;
                 let t;
                 try {
                     const res = await fetch(`${API}/isp/travail/${result.travail}`, { headers: headers() });
-                    if (res.status === 404) { const x = new Error(T("travail.introuvable", "Travail de publication introuvable")); x.definitif = true; throw x; }
+                    if (res.status === 404) throw new Error('Travail de publication introuvable');
                     if (!res.ok) throw new Error(`HTTP ${res.status}`);
                     t = await res.json();
                 } catch (e) {
                     // Un hoquet réseau ne tranche rien ; dix minutes sans réponse, si.
-                    if (e.definitif || Date.now() - debut > 600000) throw e;
+                    if (e.message.startsWith('Travail') || Date.now() - debut > 600000) throw e;
                     continue;
                 }
                 if (gen !== WGEN) return;
@@ -681,23 +677,23 @@
                 const faites = etapes.filter(e => e.etat && e.etat !== 'attente').length;
                 avancement(etapes.length ? Math.max(10, Math.round(100 * faites / etapes.length)) : 10);
                 const courante = etapes.find(e => e.etat === 'attente');
-                $('publishStatus').textContent = courante ? `${courante.libelle}…` : T("en_cours", "Publication en cours…");
+                $('publishStatus').textContent = courante ? `${courante.libelle}…` : 'Publication en cours…';
                 if (t.etat === 'publie') { showPublishResult({ ...result, domain: t.domain, url: t.url, success: true }); return; }
-                if (t.etat === 'echec') throw new Error(t.detail || T("publication.refusee", "Publication refusée"));
+                if (t.etat === 'echec') throw new Error(t.detail || 'Publication refusée');
             }
         }
 
         async function showQRCode() {
             const container = $('qrCodeContainer'), img = $('qrCodeImg'), b = $('btnQr');
             if (container.hidden) {
-                if (DEMO) { toast(T("qr.demo", "Démonstration : QR code indisponible.")); return; }
+                if (DEMO) { toast('Démonstration : QR code indisponible.'); return; }
                 try {
                     const name = (PUBLISHED && PUBLISHED.name) || $('ispName').value;
                     const res = await fetch(API + `/bundle/${name}/qrcode`, { headers: headers() });
                     const data = await res.json();
                     if (data.qrcode && /^(data:image\/|\/)/.test(data.qrcode)) { img.src = data.qrcode; container.hidden = false; b.setAttribute('aria-expanded', 'true'); }
-                    else toast(T("qr.indispo", "QR code indisponible."));
-                } catch (e) { toast(T("qr.ko", "QR code indisponible : {motif}", { motif: e.message })); }
+                    else toast('QR code indisponible.');
+                } catch (e) { toast('QR code indisponible : ' + e.message); }
             } else { container.hidden = true; b.setAttribute('aria-expanded', 'false'); }
             annoncer();
         }
@@ -728,19 +724,19 @@
             $('summaryType').textContent = result.content_type || 'static';
             $('summaryDomain').textContent = tiret(domain);
             $('summaryFiles').textContent = tiret(result.files_count);
-            $('cliCommands').textContent = `# ${T("cli.telecharger", "Télécharger le bundle")}
+            $('cliCommands').textContent = `# Télécharger le bundle
 metactl download ${name} ${name}.zip
 
-# ${T("cli.sante", "Vérifier la santé")}
+# Vérifier la santé
 metactl health ${domain}
 
-# ${T("cli.qr", "Générer le QR code")}
+# Générer le QR code
 metactl qrcode ${name} > qrcode.png
 
-# ${T("cli.republier", "Republier")}
+# Republier
 metactl publish ${name}
 
-# ${T("cli.depublier", "Dépublier")}
+# Dépublier
 metactl unpublish ${name}`;
             montreEtape(4);
             await checkInfrastructure(name);
@@ -751,15 +747,15 @@ metactl unpublish ${name}`;
         // metablogizer (`/site/{nom}/chaine`), jamais d'un bouton qui se peignait en vert.
         function marque(id, btnId, ok, detail) {
             const e = $(id);
-            e.textContent = ok ? T("maillon.ok", "OK") : T("maillon.a_faire", "À FAIRE"); e.className = 'pill ' + (ok ? 'ok' : 'att'); e.title = detail || '';
+            e.textContent = ok ? 'OK' : 'À FAIRE'; e.className = 'pill ' + (ok ? 'ok' : 'att'); e.title = detail || '';
             e.dataset.ok = ok ? '1' : '0';
             $(btnId).hidden = !!ok;
         }
         async function checkInfrastructure(name) {
-            if (DEMO) { const dm = T("demonstration", "démonstration"); marque('vhostStatus', 'createVhostBtn', true, dm); marque('certStatus', 'createCertBtn', false, dm); marque('wafStatus', 'createWafBtn', true, dm); return; }
+            if (DEMO) { marque('vhostStatus', 'createVhostBtn', true, 'démonstration'); marque('certStatus', 'createCertBtn', false, 'démonstration'); marque('wafStatus', 'createWafBtn', true, 'démonstration'); return; }
             try {
                 const res = await fetch(`${METABLOGIZER_API}/site/${encodeURIComponent(name)}/chaine`, { headers: headers() });
-                if (!res.ok) throw new Error(res.status === 404 ? T("site_absent", "site absent de metablogizer") : `HTTP ${res.status}`);
+                if (!res.ok) throw new Error(res.status === 404 ? 'site absent de metablogizer' : `HTTP ${res.status}`);
                 const m = (await res.json()).maillons || {};
                 marque('vhostStatus', 'createVhostBtn', m.vhost && m.vhost.ok, m.vhost && m.vhost.detail);
                 marque('certStatus', 'createCertBtn', m.cert && m.cert.ok, m.cert && m.cert.detail);
@@ -768,30 +764,30 @@ metactl unpublish ${name}`;
                 marque('vhostStatus', 'createVhostBtn', false, e.message);
                 marque('certStatus', 'createCertBtn', false, e.message);
                 marque('wafStatus', 'createWafBtn', false, e.message);
-                retour('rChaine', false, T("chaine.illisible", "Chaîne du site illisible : {motif}", { motif: e.message }));
+                retour('rChaine', false, 'Chaîne du site illisible : ' + e.message);
             }
         }
         // Réparer un maillon : la réponse est LUE, puis la chaîne relue.
         async function repare(btnId, libelle, url, corps) {
             const name = PUBLISHED && PUBLISHED.name;
             if (!name) return;
-            if (DEMO) { retour('rChaine', false, T("demo.inerte", "Démonstration : action inerte.")); return; }
+            if (DEMO) { retour('rChaine', false, 'Démonstration : action inerte.'); return; }
             const b = $(btnId); b.textContent = '…'; b.disabled = true;
             let msg = null, ok = false;
             try {
                 const res = await fetch(url, { method: 'POST', headers: headers(), body: corps ? JSON.stringify(corps) : undefined });
                 const r = await res.json().catch(() => ({}));
-                if (!res.ok || r.ok === false) msg = T("repare.echec", "{action} : échec — {motif}", { action: libelle, motif: r.detail || 'HTTP ' + res.status });
-                else { ok = true; msg = T("repare.ok", "{action} : demandé.", { action: libelle }); }
-            } catch (e) { msg = T("echec.motif", "{action} : {motif}", { action: libelle, motif: e.message }); }
+                if (!res.ok || r.ok === false) msg = `${libelle} : échec — ${r.detail || 'HTTP ' + res.status}`;
+                else { ok = true; msg = `${libelle} : demandé.`; }
+            } catch (e) { msg = `${libelle} : ${e.message}`; }
             b.textContent = libelle; b.disabled = false;
             await checkInfrastructure(name);
             retour('rChaine', ok, msg);   // après la relecture de la chaîne : le verdict de l'action reste visible
         }
         const nomPublie = () => encodeURIComponent(PUBLISHED && PUBLISHED.name);
-        const createVhost = () => repare('createVhostBtn', T("creer", "Créer"), `${METABLOGIZER_API}/site/${nomPublie()}/publish`);
-        const createCert = () => repare('createCertBtn', T("demander", "Demander"), `${METABLOGIZER_API}/site/${nomPublie()}/cert`);
-        const createWafRoute = () => repare('createWafBtn', T("ajouter", "Ajouter"), `${METABLOGIZER_API}/site/${nomPublie()}/exposure`, { wan: true });
+        const createVhost = () => repare('createVhostBtn', 'Créer', `${METABLOGIZER_API}/site/${nomPublie()}/publish`);
+        const createCert = () => repare('createCertBtn', 'Demander', `${METABLOGIZER_API}/site/${nomPublie()}/cert`);
+        const createWafRoute = () => repare('createWafBtn', 'Ajouter', `${METABLOGIZER_API}/site/${nomPublie()}/exposure`, { wan: true });
         async function autoSetupAll() {
             const name = PUBLISHED && PUBLISHED.name;
             if (!name) return;
@@ -803,7 +799,7 @@ metactl unpublish ${name}`;
         function toggleCommands() { const c = $('commandsContainer'); c.hidden = !c.hidden; $('btnCmd').setAttribute('aria-expanded', String(!c.hidden)); annoncer(); }
         function copyCommands() {
             const commands = $('cliCommands').textContent;
-            try { navigator.clipboard.writeText(commands).then(() => toast(T("copie.ok", "Commandes copiées.")), () => toast(T("copie.ko", "Copie impossible."))); } catch (e) { toast(T("copie.ko", "Copie impossible.")); }
+            try { navigator.clipboard.writeText(commands).then(() => toast('Commandes copiées.'), () => toast('Copie impossible.')); } catch (e) { toast('Copie impossible.'); }
         }
 
         $('btnPublier').addEventListener('click', ispPublish);
@@ -826,7 +822,7 @@ metactl unpublish ${name}`;
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        (async () => { await window.sbxI18n?.charger("publish"); refresh(); })();
+        refresh();
         // Pas d'actualisation onglet masqué, en démonstration, pendant une confirmation, une saisie ou une publication.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || ETAPE === 3) return;

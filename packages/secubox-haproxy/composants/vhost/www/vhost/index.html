@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Hôtes virtuels</title>
+    <title data-i18n="titre">SecuBox — Hôtes virtuels</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -93,88 +94,90 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
-                <div><h1>Hôtes virtuels</h1><small>Vhosts nginx, routes HAProxy et certificats</small></div>
+                <div><h1 data-i18n="h1">Hôtes virtuels</h1><small data-i18n="sous_titre">Vhosts nginx, routes HAProxy et certificats</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <button class="btn" id="recharge" type="button" title="Teste puis recharge la configuration nginx (POST /reload)">↻ Recharger nginx</button>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+                <button class="btn" id="recharge" type="button" title="Teste puis recharge la configuration nginx (POST /reload)" data-i18n-attr="title:btn.recharger.t" data-i18n="btn.recharger">↻ Recharger nginx</button>
+                <button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.lien">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div id="retour" class="retour" role="status" hidden></div>
         <div id="conf" class="conf" role="alertdialog" aria-labelledby="confTitre" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Hôtes virtuels joignables : fichiers nginx plus routes HAProxy sans fichier nginx (liste /vhosts)."><span class="l">Vhosts</span><span class="v" id="tVhosts">—</span><span class="s">nginx + HAProxy</span></div>
-            <div class="tuile cy" title="Fichiers .conf de sites-available ; entre parenthèses, ceux activés dans sites-enabled. Les routes HAProxy seules n'y figurent pas."><span class="l">Fichiers nginx</span><span class="v" id="tFichiers">—</span><span class="s" id="sFichiers">activés : —</span></div>
-            <div class="tuile" id="cNginx" title="Le service nginx tourne-t-il ?"><span class="l">Nginx</span><span class="v" id="tNginx">—</span><span class="s" id="sNginx">version —</span></div>
-            <div class="tuile cy" title="Certificats lus dans le magasin PEM combiné de HAProxy."><span class="l">Certificats</span><span class="v" id="tCerts">—</span><span class="s">magasin HAProxy</span></div>
-            <div class="tuile" id="cBientot" title="Certificats qui expirent dans moins de 30 jours (hors déjà expirés)."><span class="l">Expirent &lt; 30 j</span><span class="v" id="tBientot">—</span><span class="s">à renouveler</span></div>
-            <div class="tuile" id="cExpires" title="Certificats dont la date de fin est dépassée."><span class="l">Expirés</span><span class="v" id="tExpires">—</span><span class="s">à renouveler</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Hôtes virtuels joignables : fichiers nginx plus routes HAProxy sans fichier nginx (liste /vhosts)." data-i18n-attr="title:tuile.vhosts.t"><span class="l">Vhosts</span><span class="v" id="tVhosts">—</span><span class="s">nginx + HAProxy</span></div>
+            <div class="tuile cy" title="Fichiers .conf de sites-available ; entre parenthèses, ceux activés dans sites-enabled. Les routes HAProxy seules n'y figurent pas." data-i18n-attr="title:tuile.fichiers.t"><span class="l" data-i18n="tuile.fichiers">Fichiers nginx</span><span class="v" id="tFichiers">—</span><span class="s" id="sFichiers">activés : —</span></div>
+            <div class="tuile" id="cNginx" title="Le service nginx tourne-t-il ?" data-i18n-attr="title:tuile.nginx.t"><span class="l">Nginx</span><span class="v" id="tNginx">—</span><span class="s" id="sNginx">version —</span></div>
+            <div class="tuile cy" title="Certificats lus dans le magasin PEM combiné de HAProxy." data-i18n-attr="title:tuile.certs.t"><span class="l" data-i18n="tuile.certs">Certificats</span><span class="v" id="tCerts">—</span><span class="s" data-i18n="tuile.certs.s">magasin HAProxy</span></div>
+            <div class="tuile" id="cBientot" title="Certificats qui expirent dans moins de 30 jours (hors déjà expirés)." data-i18n-attr="title:tuile.bientot.t"><span class="l" data-i18n="tuile.bientot">Expirent &lt; 30 j</span><span class="v" id="tBientot">—</span><span class="s" data-i18n="tuile.a_renouveler">à renouveler</span></div>
+            <div class="tuile" id="cExpires" title="Certificats dont la date de fin est dépassée." data-i18n-attr="title:tuile.expires.t"><span class="l" data-i18n="tuile.expires">Expirés</span><span class="v" id="tExpires">—</span><span class="s" data-i18n="tuile.a_renouveler">à renouveler</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections des hôtes virtuels">
-            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu">Aperçu</button>
+        <div class="onglets" role="tablist" aria-label="Sections des hôtes virtuels" data-i18n-attr="aria-label:onglets">
+            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu" data-i18n="onglet.apercu">Aperçu</button>
             <button type="button" role="tab" id="o-vhosts" data-t="vhosts" aria-selected="false" aria-controls="t-vhosts">Vhosts</button>
-            <button type="button" role="tab" id="o-acces" data-t="acces" aria-selected="false" aria-controls="t-acces">Accès</button>
-            <button type="button" role="tab" id="o-certs" data-t="certs" aria-selected="false" aria-controls="t-certs">Certificats</button>
-            <button type="button" role="tab" id="o-annonce" data-t="annonce" aria-selected="false" aria-controls="t-annonce">Annonce publique</button>
-            <button type="button" role="tab" id="o-visibilite" data-t="visibilite" aria-selected="false" aria-controls="t-visibilite">Visibilité</button>
+            <button type="button" role="tab" id="o-acces" data-t="acces" aria-selected="false" aria-controls="t-acces" data-i18n="onglet.acces">Accès</button>
+            <button type="button" role="tab" id="o-certs" data-t="certs" aria-selected="false" aria-controls="t-certs" data-i18n="onglet.certs">Certificats</button>
+            <button type="button" role="tab" id="o-annonce" data-t="annonce" aria-selected="false" aria-controls="t-annonce" data-i18n="onglet.annonce">Annonce publique</button>
+            <button type="button" role="tab" id="o-visibilite" data-t="visibilite" aria-selected="false" aria-controls="t-visibilite" data-i18n="onglet.visibilite">Visibilité</button>
         </div>
 
         <section id="t-apercu" role="tabpanel" aria-labelledby="o-apercu" class="grille">
             <div class="pan"><h3>Nginx</h3>
-                <dl class="kv"><dt>État</dt><dd id="kNginx">—</dd><dt>Version</dt><dd id="kVer">—</dd><dt>Fichiers de site</dt><dd id="kFich">—</dd><dt>Sites activés</dt><dd id="kAct">—</dd></dl></div>
+                <dl class="kv"><dt data-i18n="kv.etat">État</dt><dd id="kNginx">—</dd><dt>Version</dt><dd id="kVer">—</dd><dt data-i18n="kv.fichiers">Fichiers de site</dt><dd id="kFich">—</dd><dt data-i18n="kv.actives">Sites activés</dt><dd id="kAct">—</dd></dl></div>
             <div class="pan"><h3>ACME <i>acme.sh</i></h3>
-                <dl class="kv"><dt>Client</dt><dd id="kAcme">—</dd><dt>Certificats</dt><dd id="kCerts">—</dd></dl>
-                <p class="note">Émission Let’s Encrypt par webroot ; un certificat générique (*.domaine) ne peut pas être émis par ce mode.</p></div>
-            <div class="pan" style="grid-column:1/-1"><h3>WAF et exposition</h3>
-                <p class="note" style="margin:0">Tout le trafic public passe par le WAF (sbxwaf). Cette page ne crée aucun contournement : un contournement se déclare dans <span class="mono">haproxy.toml</span> (<span class="mono">waf_bypass</span> par vhost). La case « Anti-robots » demande au WAF de refuser les robots d’indexation (403) sur le vhost.</p></div>
-            <div class="pan" style="grid-column:1/-1"><h3>Ce que cette page ne montre pas</h3>
-                <p class="note" style="margin:0">L’API ne fournit ni les dossiers de configuration, ni la version du module, ni l’historique des rechargements : rien n’est affiché à leur place. Les journaux par vhost, le test de configuration et la migration OpenWrt existent côté API mais n’ont jamais eu de bouton ici.</p></div>
+                <dl class="kv"><dt>Client</dt><dd id="kAcme">—</dd><dt data-i18n="tuile.certs">Certificats</dt><dd id="kCerts">—</dd></dl>
+                <p class="note" data-i18n="note.acme">Émission Let’s Encrypt par webroot ; un certificat générique (*.domaine) ne peut pas être émis par ce mode.</p></div>
+            <div class="pan" style="grid-column:1/-1"><h3 data-i18n="pan.waf">WAF et exposition</h3>
+                <p class="note" style="margin:0"><span data-i18n="note.waf1">Tout le trafic public passe par le WAF (sbxwaf). Cette page ne crée aucun contournement : un contournement se déclare dans</span> <span class="mono">haproxy.toml</span> (<span class="mono">waf_bypass</span> <span data-i18n="note.waf2">par vhost</span>). <span data-i18n="note.waf3">La case « Anti-robots » demande au WAF de refuser les robots d’indexation (403) sur le vhost.</span></p></div>
+            <div class="pan" style="grid-column:1/-1"><h3 data-i18n="pan.absent">Ce que cette page ne montre pas</h3>
+                <p class="note" style="margin:0" data-i18n="note.absent">L’API ne fournit ni les dossiers de configuration, ni la version du module, ni l’historique des rechargements : rien n’est affiché à leur place. Les journaux par vhost, le test de configuration et la migration OpenWrt existent côté API mais n’ont jamais eu de bouton ici.</p></div>
         </section>
 
         <section id="t-vhosts" role="tabpanel" aria-labelledby="o-vhosts" hidden>
-            <div class="pan"><h3>Hôtes virtuels <i id="nVhosts"></i><input class="filtre" id="filtre" type="search" placeholder="Filtrer (domaine, module, backend)" aria-label="Filtrer les vhosts"><button class="btn prim sm" id="addVhost" type="button" style="margin-left:0">+ Nouveau vhost</button></h3>
+            <div class="pan"><h3><span data-i18n="h1">Hôtes virtuels</span> <i id="nVhosts"></i><input class="filtre" id="filtre" type="search" placeholder="Filtrer (domaine, module, backend)" aria-label="Filtrer les vhosts" data-i18n-attr="placeholder:filtre;aria-label:filtre.a"><button class="btn prim sm" id="addVhost" type="button" style="margin-left:0" data-i18n="btn.nouveau">+ Nouveau vhost</button></h3>
                 <form class="saisie" id="fVhost" hidden>
-                    <label>Domaine<input name="domain" placeholder="app.example.net" required></label>
-                    <label>URL du backend<input name="backend" placeholder="http://192.0.2.10:3000" required></label>
-                    <label>Mode TLS<select name="tls_mode"><option value="off">Désactivé</option><option value="acme">ACME (Let’s Encrypt)</option><option value="manual">Manuel</option></select></label>
-                    <label>WebSocket<select name="websocket"><option value="false">Non</option><option value="true">Oui</option></select></label>
-                    <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fVhost">Annuler</button></div>
+                    <label><span data-i18n="col.domaine">Domaine</span><input name="domain" placeholder="app.example.net" required></label>
+                    <label><span data-i18n="f.backend">URL du backend</span><input name="backend" placeholder="http://192.0.2.10:3000" required></label>
+                    <label><span data-i18n="f.tls">Mode TLS</span><select name="tls_mode"><option value="off" data-i18n="f.tls.off">Désactivé</option><option value="acme">ACME (Let’s Encrypt)</option><option value="manual" data-i18n="f.tls.manuel">Manuel</option></select></label>
+                    <label><span>WebSocket</span><select name="websocket"><option value="false" data-i18n="non">Non</option><option value="true" data-i18n="oui">Oui</option></select></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="btn.creer">Créer</button><button class="btn" type="button" data-ferme="fVhost" data-i18n="btn.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Domaine</th><th>Module</th><th>Backend</th><th>TLS</th><th>Exposition</th><th title="Cochée : les robots d’indexation reçoivent 403 sur ce vhost. Décochée : ils passent.">Anti-robots</th><th>État</th><th>Actions</th></tr></thead><tbody id="bVhosts"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.domaine">Domaine</th><th>Module</th><th>Backend</th><th>TLS</th><th data-i18n="col.exposition">Exposition</th><th title="Cochée : les robots d’indexation reçoivent 403 sur ce vhost. Décochée : ils passent." data-i18n-attr="title:col.antirobots.t" data-i18n="col.antirobots">Anti-robots</th><th data-i18n="kv.etat">État</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bVhosts"></tbody></table></div></div>
         </section>
 
         <section id="t-acces" role="tabpanel" aria-labelledby="o-acces" hidden>
-            <div class="pan"><h3>Domaines configurés <i id="nAcces"></i></h3>
-                <div class="tab"><table><thead><tr><th>Domaine</th><th>Adresse publique</th><th>Backend</th><th>État</th></tr></thead><tbody id="bAcces"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="pan.acces">Domaines configurés</span> <i id="nAcces"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.domaine">Domaine</th><th data-i18n="col.adresse">Adresse publique</th><th>Backend</th><th data-i18n="kv.etat">État</th></tr></thead><tbody id="bAcces"></tbody></table></div></div>
         </section>
 
         <section id="t-certs" role="tabpanel" aria-labelledby="o-certs" hidden>
-            <div class="pan"><h3>Certificats <i id="nCerts"></i><button class="btn prim sm" id="addCert" type="button">+ Demander un certificat</button></h3>
+            <div class="pan"><h3><span data-i18n="tuile.certs">Certificats</span> <i id="nCerts"></i><button class="btn prim sm" id="addCert" type="button" data-i18n="btn.demander_cert">+ Demander un certificat</button></h3>
                 <form class="saisie" id="fCert" hidden>
-                    <label>Domaine<input name="domain" placeholder="app.example.net" required></label>
-                    <label>Courriel du compte ACME<input name="email" type="email" placeholder="admin@example.net" required></label>
-                    <div class="bout"><button class="btn prim" type="submit">Demander</button><button class="btn" type="button" data-ferme="fCert">Annuler</button></div>
+                    <label><span data-i18n="col.domaine">Domaine</span><input name="domain" placeholder="app.example.net" required></label>
+                    <label><span data-i18n="f.courriel">Courriel du compte ACME</span><input name="email" type="email" placeholder="admin@example.net" required></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="btn.demander">Demander</button><button class="btn" type="button" data-ferme="fCert" data-i18n="btn.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Domaine</th><th>Émetteur</th><th>État</th><th>Jours</th><th>Expiration</th><th>Actions</th></tr></thead><tbody id="bCerts"></tbody></table></div>
-                <p class="note">Jours restants et état sont calculés par la page à partir de la date de fin du certificat.</p></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.domaine">Domaine</th><th data-i18n="col.emetteur">Émetteur</th><th data-i18n="kv.etat">État</th><th data-i18n="col.jours">Jours</th><th data-i18n="col.expiration">Expiration</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bCerts"></tbody></table></div>
+                <p class="note" data-i18n="note.jours">Jours restants et état sont calculés par la page à partir de la date de fin du certificat.</p></div>
         </section>
         <section id="t-annonce" role="tabpanel" aria-labelledby="o-annonce" hidden>
             <!-- #4159 : page autonome encadrée (AURORA § 9), chargée au premier affichage de l'onglet. -->
-            <iframe id="fAnnonce" title="Annonce publique : robots.txt, security.txt, humans.txt" style="width:100%;height:900px;border:0;display:block;background:transparent"></iframe>
+            <iframe id="fAnnonce" title="Annonce publique : robots.txt, security.txt, humans.txt" data-i18n-attr="title:cadre.annonce" style="width:100%;height:900px;border:0;display:block;background:transparent"></iframe>
         </section>
         <section id="t-visibilite" role="tabpanel" aria-labelledby="o-visibilite" hidden>
             <!-- #4160 : page autonome encadrée (AURORA § 9), chargée au premier affichage de l'onglet. -->
-            <iframe id="fVisibilite" title="Visibilité : ce que les moteurs voient des sites publics" style="width:100%;height:900px;border:0;display:block;background:transparent"></iframe>
+            <iframe id="fVisibilite" title="Visibilité : ce que les moteurs voient des sites publics" data-i18n-attr="title:cadre.visibilite" style="width:100%;height:900px;border:0;display:block;background:transparent"></iframe>
         </section>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/vhost';
@@ -205,10 +208,10 @@
         }
         function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && (res.data.detail !== undefined ? res.data.detail : res.data.message);
             if (d !== undefined && d !== null && d !== '') return typeof d === 'string' ? d : JSON.stringify(d);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "Serveur injoignable");
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
 
@@ -238,7 +241,7 @@
             SESSION_OK = !refus;
             STATUT = val(0); VHOSTS = val(1); CERTS = val(2); ACCES = val(3);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire les hôtes virtuels (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("err.lecture", "Impossible de lire les hôtes virtuels (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -250,11 +253,11 @@
             return Math.floor((d.getTime() - Date.now()) / 86400000);
         }
         function etatCert(j) {
-            if (j === null) return ['', 'INCONNU'];
-            if (j < 0) return ['hors', 'EXPIRÉ'];
-            if (j <= 13) return ['hors', 'CRITIQUE'];
-            if (j <= 29) return ['att', 'BIENTÔT'];
-            return ['ok', 'VALIDE'];
+            if (j === null) return ['', T("cert.inconnu", "INCONNU")];
+            if (j < 0) return ['hors', T("cert.expire", "EXPIRÉ")];
+            if (j <= 13) return ['hors', T("cert.critique", "CRITIQUE")];
+            if (j <= 29) return ['att', T("cert.bientot", "BIENTÔT")];
+            return ['ok', T("cert.valide", "VALIDE")];
         }
         function emetteur(s) {
             if (!s) return '—';
@@ -268,32 +271,32 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif' + (s.running ? '' : ' hors'); etat.textContent = s.running ? 'NGINX ACTIF' : 'NGINX ARRÊTÉ'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else { etat.className = 'actif' + (s.running ? '' : ' hors'); etat.textContent = s.running ? T("etat.nginx_actif", "NGINX ACTIF") : T("etat.nginx_arrete", "NGINX ARRÊTÉ"); }
             const nb = x => (x === null || x === undefined) ? '—' : x;
             const vh = listeVhosts(), ce = listeCerts();
             $('tVhosts').textContent = vh ? vh.length : '—';
             $('tFichiers').textContent = s ? nb(s.vhost_count) : '—';
-            $('sFichiers').textContent = 'activés : ' + (s ? nb(s.enabled_count) : '—');
+            $('sFichiers').textContent = T("s.actives", "activés : {n}", { n: s ? nb(s.enabled_count) : '—' });
             const nginx = s && s.components && s.components.nginx;
-            $('tNginx').textContent = s ? (s.running ? 'Actif' : 'Arrêté') : '—';
+            $('tNginx').textContent = s ? (s.running ? T("nginx.actif", "Actif") : T("nginx.arrete", "Arrêté")) : '—';
             $('cNginx').className = 'tuile ' + (s ? (s.running ? 'ok' : 'hors') : '');
-            $('sNginx').textContent = 'version ' + tiret(nginx && nginx.version);
+            $('sNginx').textContent = T("s.version", "version {v}", { v: tiret(nginx && nginx.version) });
             $('tCerts').textContent = ce ? ce.length : (s ? nb(s.cert_count) : '—');
             let bientot = 0, expires = 0;
             if (ce) ce.forEach(c => { const j = jours(c.expires); if (j === null) return; if (j < 0) expires++; else if (j < 30) bientot++; });
             $('tBientot').textContent = ce ? bientot : '—'; $('cBientot').className = 'tuile ' + (ce ? (bientot ? 'att' : 'ok') : '');
             $('tExpires').textContent = ce ? expires : '—'; $('cExpires').className = 'tuile ' + (ce ? (expires ? 'hors' : 'ok') : '');
             // Aperçu
-            $('kNginx').textContent = s ? (s.running ? 'actif' : 'arrêté') : '—';
+            $('kNginx').textContent = s ? (s.running ? T("kv.actif", "actif") : T("kv.arrete", "arrêté")) : '—';
             $('kVer').textContent = tiret(nginx && nginx.version);
             $('kFich').textContent = s ? nb(s.vhost_count) : '—'; $('kAct').textContent = s ? nb(s.enabled_count) : '—';
             const acme = s && s.components && s.components.acme;
-            $('kAcme').textContent = acme ? (acme.installed ? 'installé' : 'non installé') : '—';
+            $('kAcme').textContent = acme ? (acme.installed ? T("kv.installe", "installé") : T("kv.non_installe", "non installé")) : '—';
             $('kCerts').textContent = ce ? ce.length : '—';
             rendreVhosts(); rendreAcces(); rendreCerts(); rendreConfirmation();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -311,25 +314,25 @@
                 lab.appendChild(champ); z.appendChild(lab);
             }
             const b = el('div', 'bout');
-            const ok = el('button', 'btn ' + (CONFIRM.neutre ? 'prim' : 'danger'), 'Confirmer'); ok.type = 'button';
+            const ok = el('button', 'btn ' + (CONFIRM.neutre ? 'prim' : 'danger'), T("btn.confirmer", "Confirmer")); ok.type = 'button';
             ok.addEventListener('click', () => { const c = CONFIRM; CONFIRM = null; rendreConfirmation(); annoncer(); c.fn(champ ? champ.value.trim() : undefined); });
-            const ko = el('button', 'btn', 'Annuler'); ko.type = 'button';
+            const ko = el('button', 'btn', T("btn.annuler", "Annuler")); ko.type = 'button';
             ko.addEventListener('click', () => { CONFIRM = null; rendreConfirmation(); annoncer(); });
             b.appendChild(ok); b.appendChild(ko); z.appendChild(b);
         }
 
         // ---------- vhosts ----------
         function voie(v) {
-            if (!v.enabled) return ['', 'DÉSACTIVÉ', 'Ni activé dans nginx, ni routé par HAProxy'];
-            const voies = []; if (v.nginx_enabled) voies.push('activé dans nginx'); if (v.haproxy_routed) voies.push('routé par HAProxy');
-            const lib = (v.haproxy_routed && !v.nginx_enabled) ? 'HAPROXY' : 'ACTIF';
-            return ['ok', lib, 'Joignable : ' + voies.join(' + ')];
+            if (!v.enabled) return ['', T("pill.desactive", "DÉSACTIVÉ"), T("voie.aucune", "Ni activé dans nginx, ni routé par HAProxy")];
+            const voies = []; if (v.nginx_enabled) voies.push(T("voie.nginx", "activé dans nginx")); if (v.haproxy_routed) voies.push(T("voie.haproxy", "routé par HAProxy"));
+            const lib = (v.haproxy_routed && !v.nginx_enabled) ? 'HAPROXY' : T("pill.actif", "ACTIF");
+            return ['ok', lib, T("voie.joignable", "Joignable : {v}", { v: voies.join(' + ') })];
         }
         function badgeModule(m) {
             if (!m) return el('span', 'note', '—');
-            const icone = { lxc: 'LXC', native: 'natif' }[m.runtime] || m.runtime || '';
+            const icone = { lxc: 'LXC', native: T("module.natif", "natif") }[m.runtime] || m.runtime || '';
             const p = pastille(m.certain ? 'cy' : '', m.id + (m.certain ? '' : ' ?'),
-                'Module ' + m.id + (m.category ? ' · ' + m.category : '') + (icone ? ' · ' + icone : '') + (m.certain ? ' · déclaré par le module' : ' · DÉDUIT du nom, non déclaré'));
+                'Module ' + m.id + (m.category ? ' · ' + m.category : '') + (icone ? ' · ' + icone : '') + ' · ' + (m.certain ? T("module.declare", "déclaré par le module") : T("module.deduit", "DÉDUIT du nom, non déclaré")));
             return p;
         }
         function lienSur(domaine, url) {
@@ -345,8 +348,8 @@
             const tous = listeVhosts() || [];
             const f = $('filtre').value.trim().toLowerCase();
             const lignes = tous.filter(v => !f || [v.domain, v.backend, v.module && v.module.id].some(x => String(x || '').toLowerCase().includes(f)));
-            $('nVhosts').textContent = tous.length ? (f ? lignes.length + ' / ' : '') + tous.length + ' vhost' + (tous.length > 1 ? 's' : '') : '';
-            if (!lignes.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : (tous.length ? 'Aucun vhost ne correspond' : 'Aucun vhost configuré')); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nVhosts').textContent = tous.length ? (f ? lignes.length + ' / ' : '') + (tous.length > 1 ? T("n.vhosts.n", "{n} vhosts", { n: tous.length }) : T("n.vhosts.1", "{n} vhost", { n: tous.length })) : '';
+            if (!lignes.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : (tous.length ? T("vide.filtre", "Aucun vhost ne correspond") : T("vide.vhosts", "Aucun vhost configuré"))); td.colSpan = 8; tr.appendChild(td); tb.appendChild(tr); return; }
             lignes.forEach(v => {
                 const tr = el('tr');
                 tr.appendChild(lienSur(v.domain, v.url));
@@ -355,24 +358,24 @@
                 const tt = el('td'); if (v.ssl) tt.appendChild(pastille('cy', String(v.tls_mode || 'SSL').toUpperCase())); else tt.textContent = '—'; tr.appendChild(tt);
                 const te = el('td'); const ex = v.exposure || {};
                 const reach = ex.reach === 'localhost' ? 'LOCALHOST' : (ex.reach ? String(ex.reach).toUpperCase() : '?');
-                te.appendChild(pastille(ex.reach === 'wan' ? 'cy' : (ex.reach === 'lan' ? 'ok' : ''), reach + (ex.mesh ? ' + MAILLAGE' : ''), 'Portée d’accès déclarée dans le snippet d’exposition')); tr.appendChild(te);
+                te.appendChild(pastille(ex.reach === 'wan' ? 'cy' : (ex.reach === 'lan' ? 'ok' : ''), reach + (ex.mesh ? ' + ' + T("pill.maillage", "MAILLAGE") : ''), T("pill.portee.t", "Portée d’accès déclarée dans le snippet d’exposition"))); tr.appendChild(te);
                 const ta = el('td'); ta.style.textAlign = 'center';
                 const box = el('input'); box.type = 'checkbox'; box.checked = !!v.anti_robots; box.dataset.domain = v.domain;
-                box.title = 'Cochée : les robots d’indexation sont REFUSÉS (403) sur ce vhost. robots.txt reste servi. Décochée : ils passent normalement.';
-                box.setAttribute('aria-label', 'Refuser les robots sur ' + v.domain);
+                box.title = T("antirobots.t", "Cochée : les robots d’indexation sont REFUSÉS (403) sur ce vhost. robots.txt reste servi. Décochée : ils passent normalement.");
+                box.setAttribute('aria-label', T("antirobots.a", "Refuser les robots sur {d}", { d: v.domain }));
                 box.addEventListener('change', () => antiRobots(box));
                 ta.appendChild(box); tr.appendChild(ta);
                 const ts = el('td'); const [c, l, t] = voie(v); ts.appendChild(pastille(c, l, t)); tr.appendChild(ts);
                 const act = el('td', 'act');
-                if (v.source === 'haproxy') act.appendChild(el('span', 'note', 'route HAProxy sans fichier nginx'));
+                if (v.source === 'haproxy') act.appendChild(el('span', 'note', T("route_haproxy", "route HAProxy sans fichier nginx")));
                 else {
-                    act.appendChild(btn(v.nginx_enabled ? 'Désactiver' : 'Activer', '', () => demander({
-                        neutre: true, titre: (v.nginx_enabled ? 'Désactiver ' : 'Activer ') + v.domain + ' ?',
-                        texte: 'Le fichier nginx de ce vhost est régénéré à partir du backend et du TLS actuels (une configuration écrite à la main serait remplacée), puis nginx est rechargé.',
+                    act.appendChild(btn(v.nginx_enabled ? T("btn.desactiver", "Désactiver") : T("btn.activer", "Activer"), '', () => demander({
+                        neutre: true, titre: v.nginx_enabled ? T("conf.desactiver", "Désactiver {d} ?", { d: v.domain }) : T("conf.activer", "Activer {d} ?", { d: v.domain }),
+                        texte: T("conf.bascule.texte", "Le fichier nginx de ce vhost est régénéré à partir du backend et du TLS actuels (une configuration écrite à la main serait remplacée), puis nginx est rechargé."),
                         fn: () => basculer(v.domain, !v.nginx_enabled) })));
-                    act.appendChild(btn('Supprimer', 'danger', () => demander({
-                        titre: 'Supprimer le vhost ' + v.domain + ' ?',
-                        texte: 'Le fichier nginx et son activation sont supprimés, puis nginx est rechargé. Cette action est sans retour arrière.',
+                    act.appendChild(btn(T("btn.supprimer", "Supprimer"), 'danger', () => demander({
+                        titre: T("conf.supprimer", "Supprimer le vhost {d} ?", { d: v.domain }),
+                        texte: T("conf.supprimer.texte", "Le fichier nginx et son activation sont supprimés, puis nginx est rechargé. Cette action est sans retour arrière."),
                         fn: () => supprimer(v.domain) })));
                 }
                 tr.appendChild(act); tb.appendChild(tr);
@@ -385,40 +388,40 @@
             box.disabled = true;
             const r = await ecrire('POST', '/vhost/' + encodeURIComponent(domaine) + '/anti-robots', { enabled: voulu });
             box.disabled = false;
-            if (r.ok && r.data && r.data.anti_robots === voulu) retour(true, 'Anti-robots ' + (voulu ? 'activé' : 'désactivé') + ' sur ' + domaine + '.');
-            else { box.checked = !voulu; retour(false, 'Anti-robots non appliqué sur ' + domaine + ' : ' + (r.demo ? detail(r) : (r.data && r.data.detail) || 'le WAF n’a pas confirmé le changement')); }
+            if (r.ok && r.data && r.data.anti_robots === voulu) retour(true, voulu ? T("ok.antirobots.on", "Anti-robots activé sur {d}.", { d: domaine }) : T("ok.antirobots.off", "Anti-robots désactivé sur {d}.", { d: domaine }));
+            else { box.checked = !voulu; retour(false, T("ko.antirobots", "Anti-robots non appliqué sur {d} : {e}", { d: domaine, e: r.demo ? detail(r) : (r.data && r.data.detail) || T("ko.antirobots.waf", "le WAF n’a pas confirmé le changement") })); }
         }
         async function recharger() {
             const r = await ecrire('POST', '/reload');
-            return r.ok && r.data && r.data.success ? 'Nginx rechargé.' : 'Rechargement nginx refusé : ' + detail(r);
+            return r.ok && r.data && r.data.success ? T("ok.recharge", "Nginx rechargé.") : T("ko.recharge", "Rechargement nginx refusé : {e}", { e: detail(r) });
         }
         async function suite(r, ok, echec) {
             if (r.ok && r.data && r.data.success) {
                 let msg = ok + '.';
                 if (r.data.reload_required) msg += ' ' + await recharger();
                 retour(true, msg); charger();
-            } else retour(false, echec + ' : ' + detail(r));
+            } else retour(false, T("ko.suite", "{a} : {e}", { a: echec, e: detail(r) }));
         }
         async function basculer(domaine, activer) {
             const r = await ecrire('PUT', '/vhost/' + encodeURIComponent(domaine), { enabled: activer });
-            await suite(r, 'Vhost ' + domaine + (activer ? ' activé' : ' désactivé'), 'Bascule impossible');
+            await suite(r, activer ? T("ok.active", "Vhost {d} activé", { d: domaine }) : T("ok.desactive", "Vhost {d} désactivé", { d: domaine }), T("ko.bascule", "Bascule impossible"));
         }
         async function supprimer(domaine) {
             const r = await ecrire('DELETE', '/vhost/' + encodeURIComponent(domaine));
-            await suite(r, 'Vhost ' + domaine + ' supprimé', 'Suppression impossible');
+            await suite(r, T("ok.supprime", "Vhost {d} supprimé", { d: domaine }), T("ko.suppression", "Suppression impossible"));
         }
 
         // ---------- accès ----------
         function rendreAcces() {
             const tb = $('bAcces'); tb.replaceChildren();
             const l = ACCES && Array.isArray(ACCES.vhosts) ? ACCES.vhosts : [];
-            $('nAcces').textContent = l.length ? l.length + ' domaine' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? 'Aucun domaine configuré' : '—'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nAcces').textContent = l.length ? (l.length > 1 ? T("n.domaines.n", "{n} domaines", { n: l.length }) : T("n.domaines.1", "{n} domaine", { n: l.length })) : '';
+            if (!l.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? T("vide.acces", "Aucun domaine configuré") : '—'); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
             l.forEach(v => {
                 const tr = el('tr'); tr.appendChild(el('td', 'dom', tiret(v.domain)));
                 tr.appendChild(lienSur(tiret(v.url), v.url));
                 tr.appendChild(el('td', 'mono', tiret(v.backend)));
-                const te = el('td'); te.appendChild(v.enabled ? pastille('ok', 'ACTIF') : pastille('', 'DÉSACTIVÉ')); tr.appendChild(te);
+                const te = el('td'); te.appendChild(v.enabled ? pastille('ok', T("pill.actif", "ACTIF")) : pastille('', T("pill.desactive", "DÉSACTIVÉ"))); tr.appendChild(te);
                 tb.appendChild(tr);
             });
         }
@@ -428,52 +431,52 @@
             const tb = $('bCerts'); tb.replaceChildren();
             const l = (listeCerts() || []).map(c => ({ c, j: jours(c.expires) }))
                 .sort((a, b) => a.j === null ? 1 : b.j === null ? -1 : a.j - b.j);
-            $('nCerts').textContent = l.length ? l.length + ' certificat' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? 'Aucun certificat' : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nCerts').textContent = l.length ? (l.length > 1 ? T("n.certs.n", "{n} certificats", { n: l.length }) : T("n.certs.1", "{n} certificat", { n: l.length })) : '';
+            if (!l.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? T("vide.certs", "Aucun certificat") : '—'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
             l.forEach(({ c, j }) => {
                 const tr = el('tr'); const [cl, lib] = etatCert(j);
                 tr.appendChild(el('td', 'dom', tiret(c.domain)));
                 const ti = el('td', '', emetteur(c.issuer)); if (c.issuer) ti.title = c.issuer; tr.appendChild(ti);
                 const te = el('td'); te.appendChild(pastille(cl, lib)); tr.appendChild(te);
-                tr.appendChild(el('td', '', j === null ? '—' : j + ' j'));
+                tr.appendChild(el('td', '', j === null ? '—' : T("jours", "{n} j", { n: j })));
                 const d = c.expires ? new Date(c.expires) : null;
                 tr.appendChild(el('td', '', d && !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '—'));
                 const act = el('td', 'act');
-                act.appendChild(btn('↻ Renouveler', '', () => demander({
-                    neutre: true, titre: 'Renouveler le certificat de ' + c.domain + ' ?',
-                    texte: 'Une émission Let’s Encrypt est lancée en arrière-plan (acme.sh, webroot). Le courriel ci-dessous est celui du compte ACME.',
-                    champ: { label: 'Courriel du compte ACME', valeur: 'admin@' + String(c.domain).replace(/^\*\./, '') },
-                    fn: email => emettre(c.domain, email, 'Renouvellement lancé') })));
+                act.appendChild(btn(T("btn.renouveler", "↻ Renouveler"), '', () => demander({
+                    neutre: true, titre: T("conf.renouveler", "Renouveler le certificat de {d} ?", { d: c.domain }),
+                    texte: T("conf.renouveler.texte", "Une émission Let’s Encrypt est lancée en arrière-plan (acme.sh, webroot). Le courriel ci-dessous est celui du compte ACME."),
+                    champ: { label: T("f.courriel", "Courriel du compte ACME"), valeur: 'admin@' + String(c.domain).replace(/^\*\./, '') },
+                    fn: email => emettre(c.domain, email, T("ok.renouvellement", "Renouvellement lancé")) })));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
         async function emettre(domaine, email, ok) {
-            if (!domaine || !email) { retour(false, 'Domaine et courriel requis.'); return; }
+            if (!domaine || !email) { retour(false, T("ko.requis_courriel", "Domaine et courriel requis.")); return; }
             const r = await ecrire('POST', '/certificate/issue', { domain: domaine, email });
-            if (r.ok && r.data && r.data.success) retour(true, ok + ' pour ' + domaine + ' (en arrière-plan).');
-            else retour(false, 'Échec de la demande : ' + detail(r));
+            if (r.ok && r.data && r.data.success) retour(true, T("ok.emis", "{a} pour {d} (en arrière-plan).", { a: ok, d: domaine }));
+            else retour(false, T("ko.demande", "Échec de la demande : {e}", { e: detail(r) }));
         }
 
         // ---------- formulaires ----------
         $('fVhost').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const domain = f.domain.value.trim(), backend = f.backend.value.trim();
-            if (!domain || !backend) { retour(false, 'Domaine et backend requis.'); return; }
+            if (!domain || !backend) { retour(false, T("ko.requis_backend", "Domaine et backend requis.")); return; }
             const r = await ecrire('POST', '/vhost', { domain, backend, tls_mode: f.tls_mode.value, websocket: f.websocket.value === 'true' });
             if (r.ok && r.data && r.data.success) f.hidden = true, f.reset();
-            await suite(r, 'Vhost ' + domain + ' créé', 'Création impossible');
+            await suite(r, T("ok.cree", "Vhost {d} créé", { d: domain }), T("ko.creation", "Création impossible"));
         });
         $('fCert').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const domaine = f.domain.value.trim(), email = f.email.value.trim();
-            await emettre(domaine, email, 'Demande de certificat lancée');
+            await emettre(domaine, email, T("ok.demande", "Demande de certificat lancée"));
             if (!DEMO) { f.hidden = true; f.reset(); }
         });
         $('addVhost').addEventListener('click', () => { $('fVhost').hidden = !$('fVhost').hidden; annoncer(); });
         $('addCert').addEventListener('click', () => { $('fCert').hidden = !$('fCert').hidden; annoncer(); });
         document.querySelectorAll('[data-ferme]').forEach(b => b.addEventListener('click', () => { $(b.dataset.ferme).hidden = true; annoncer(); }));
         $('filtre').addEventListener('input', rendreVhosts);
-        $('recharge').addEventListener('click', async () => { retour(true, 'Rechargement de nginx…'); const m = await recharger(); retour(m === 'Nginx rechargé.', m); });
+        $('recharge').addEventListener('click', async () => { retour(true, T("recharge.en_cours", "Rechargement de nginx…")); const m = await recharger(); retour(m === T("ok.recharge", "Nginx rechargé."), m); });
         $('rafraichir').addEventListener('click', charger);
 
         // ---------- onglets ----------
@@ -506,7 +509,7 @@
         });
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("vhost").catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation onglet masqué, ni pendant une confirmation, un formulaire ou une saisie ouverts.
         setInterval(() => {
             const a = document.activeElement, saisie = a && (a.tagName === 'INPUT' || a.tagName === 'SELECT') && a.type !== 'checkbox';
