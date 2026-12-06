@@ -9,6 +9,18 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Sas telnet : POC complet, collecteur, vue Captures, gestes, banzaï (ref #4393 ; #4394, #4396-#4399, #4428, #4435)
+
+- **Livré, publié et installé sur gk2** : secubox-sas-telnet 0.6.1, secubox-waf-ng 1.76.18, secubox-toolbox 2.13.16 (exemption étroite de `secubox_blacklist` vers le sas).
+  PR #4395, #4410, #4417, #4420, #4425, #4426, #4431, #4434, #4436, #4437, #4441, #4443, #4444, #4445, #4446, #4448, #4450.
+- **Isolement prouvé sur gk2** : 15 essais, 0 fuite, témoins OK ; minuterie horaire. Collecteur : 5 sondes à écoute témoin bloquées par le noyau ; refus de 10.x, 192.168.x, 127.x, fe80::, ::1 et localhost.
+- **Collecte d'essai** : README de Debian rangé en zip AES (méthode 99, 0640, montage noexec), écrit dans l'historique et dans audit.log. L'échantillon est marqué « test ».
+- **Session de bout en bout** : un seul test, celui de l'agent depuis l'hôte (05:58).
+- **Aucune session réelle** : 1 SYN par minute vers 23, 2323 et 23231 sur eth2, compteur dnat à 0. Le transfert de ces ports par la Freebox reste à faire (#4439).
+- VALIDATION sur vrais robots : NON TESTÉE.
+- Incident : tmpfiles vide en 0.5.0, l'API ne démarrait plus (environ 3 min). Dossiers recréés à la main, puis 0.5.1.
+- Limite : les bans de fin de session ne sont pas branchés (`services.json` d'authwatch, toolbox-ng).
+
 ## 2026-12-06 — Freebox : redirections du sas telnet (23, puis 2323/23231 en banzaï) par l'autoconfig, état et réglage de la DMZ (ref #4439, #4447 ; PR #4442, #4449)
 
 - secubox-freebox 0.10.0 puis 0.11.0, publié et installé sur gk2. `GET/POST /dmz` (double confirmation, audit, jamais une DMZ tierce),
