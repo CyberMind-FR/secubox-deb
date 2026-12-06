@@ -14,12 +14,31 @@
   var NS = "http://www.w3.org/2000/svg", MAX_CARTES = 6, MAX_LIGNES = 4;
   var MANQUES = { journal: "journal du WAF", authwatch: "échecs de messagerie", profileur: "profileur de campagnes", rotation: "détecteur de rotation" };
   var BASES = { base_asn: "base des opérateurs", base_pays: "base des pays" };
-  var T_ROTATION = "50 adresses ou plus, dont 80 % ou plus à trois tentatives ou moins";
-  var T_PIVOT = "une même cible pour la moitié des tentatives au moins";
-  var T_DETECTEUR = "campagne à rotation établie par le détecteur de sbxwaf";
+  function tRotation() { return T("cartes.rotation.critere", "50 adresses ou plus, dont 80 % ou plus à trois tentatives ou moins"); }
+  function tPivot() { return T("cartes.rotation.pivot", "une même cible pour la moitié des tentatives au moins"); }
+  function tDetecteur() { return T("cartes.rotation.detecteur", "campagne à rotation établie par le détecteur de sbxwaf"); }
+  // Libellés des repères (reperes.js, copie partagée laissée intacte) : réécrits ici dans la langue de la page, à partir
+  // du français d'origine gardé à part ; la clé de catalogue suit la clé technique (classe, famille, état).
+  var REPERES_FR = null;
+  function traduire(R) {
+    if (!R) return;
+    var tables = { classe: R.CLASSES, famille: R.FAMILLES, etat: R.ETATS };
+    if (!REPERES_FR) {
+      REPERES_FR = {};
+      Object.keys(tables).forEach(function (g) { var t = tables[g] || {}; Object.keys(t).forEach(function (k) { REPERES_FR[g + "." + k] = t[k][1]; }); });
+    }
+    Object.keys(tables).forEach(function (g) {
+      var t = tables[g] || {};
+      Object.keys(t).forEach(function (k) { if (possede(REPERES_FR, g + "." + k)) t[k][1] = T("reperes." + g + "." + k, REPERES_FR[g + "." + k]); });
+    });
+  }
 
+  // #4427 : textes par clés du catalogue de la page (sbxI18n, module waf ou soc), français en repli ; nombres et dates
+  // dans la langue de la page. Les identifiants techniques et les noms d'hôtes ne sont jamais traduits.
+  function T(k, fr, v) { return w.sbxI18n ? w.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); }
+  function loc() { return (w.sbxI18n && w.sbxI18n.langue && w.sbxI18n.langue()) || "fr-FR"; }
   function nombre(v) { return typeof v === "number" && isFinite(v); }
-  function nb(v) { return nombre(v) ? Math.round(v).toLocaleString("fr-FR") : "—"; }
+  function nb(v) { return nombre(v) ? Math.round(v).toLocaleString(loc()) : "—"; }
   function pct(v) { return nombre(v) ? Math.round(v) + " %" : "— %"; }
   function possede(table, cle) { return typeof cle === "string" && Object.prototype.hasOwnProperty.call(table, cle); }
   function cleOu(table, cle, defaut) { return possede(table, cle) ? cle : defaut; }
@@ -45,18 +64,20 @@
   }
   function disponible(r) { return objet(r) && r.disponible !== false && Array.isArray(r.populations); }
   function quand(r) {
-    return nombre(r.genere_le) ? new Date(r.genere_le * 1000).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null;
+    return nombre(r.genere_le) ? new Date(r.genere_le * 1000).toLocaleString(loc(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null;
   }
   // L'âge, seule partie réécrite à chaque lecture (majAge) sans refermer un détail ouvert. Une passe toutes les 30 minutes :
   // 30 à 40 min d'âge est normal, aucun seuil d'alerte ici.
   function texteAge(r) {
     var q = quand(r), a = r.age_s;
     if (!q) return "";
-    return "Relevé du " + q + (nombre(a) && a >= 0 ? " (il y a " + (a < 5400 ? Math.max(1, Math.round(a / 60)) + " min" : Math.round(a / 3600) + " h") + ")" : "") + ", refait toutes les 30 minutes.";
+    var age = nombre(a) && a >= 0 ? (a < 5400 ? T("cartes.age.min", "il y a {n} min", { n: Math.max(1, Math.round(a / 60)) }) : T("cartes.age.h", "il y a {n} h", { n: Math.round(a / 3600) })) : "";
+    return age ? T("cartes.age.texte_age", "Relevé du {date} ({age}), refait toutes les 30 minutes.", { date: q, age: age })
+      : T("cartes.age.texte", "Relevé du {date}, refait toutes les 30 minutes.", { date: q });
   }
   function poseAge(doc, zone, r) { zone.sbxAge = el(doc, "p", "popnr popage", texteAge(r)); zone.appendChild(zone.sbxAge); }
   function majAge(zone, r) { if (zone.sbxAge && disponible(r)) zone.sbxAge.textContent = texteAge(r); }
-  function noms(table, cles) { return cles.filter(function (c) { return possede(table, c); }).map(function (c) { return table[c]; }).join(", "); }
+  function noms(table, cles, pre) { return cles.filter(function (c) { return possede(table, c); }).map(function (c) { return T(pre + c, table[c]); }).join(", "); }
 
   // Empreinte d'un relevé, sans son âge : la page ne redessine (et ne referme un détail ouvert) que s'il a changé.
   function cle(r) {
@@ -66,20 +87,24 @@
   function dernierJour(p) { var s = liste(p.serie), v = s[s.length - 1]; return nombre(v) ? v : 0; }
   function triees(r) { return r.populations.filter(objet).sort(function (a, b) { return dernierJour(b) - dernierJour(a); }); }
   function cibles(p) { return liste(p.cibles).slice(0, 3).map(String); }
-  function titre(R, p) { var f = cleOu(R.FAMILLES, p.famille, "autre"); return R.FAMILLES[f][0] + " " + R.nomCarte(f, cibles(p)); }
+  // Même règle que nomCarte (reperes.js) : libellé de famille, puis la première cible sans .secubox.in (sauf messagerie).
+  function titre(R, p) {
+    var f = cleOu(R.FAMILLES, p.famille, "autre"), c = cibles(p), lib = R.FAMILLES[f][1], prem = f !== "messagerie" && c.length ? c[0].replace(/\.secubox\.in$/, "") : "";
+    return R.FAMILLES[f][0] + " " + (prem ? T("cartes.titre", "{famille} : {cible}", { famille: lib, cible: prem }) : lib);
+  }
 
   // Le pivot n'est vérifié que pour une population de famille ; une campagne du détecteur a ses propres critères.
   function titreRotation(p) {
     var id = typeof p.id === "string" ? p.id : "";
-    if (id.indexOf("rotation:") === 0) return T_DETECTEUR;
-    return id.indexOf("famille:") === 0 ? T_ROTATION + ", et " + T_PIVOT : T_ROTATION;
+    if (id.indexOf("rotation:") === 0) return tDetecteur();
+    return id.indexOf("famille:") === 0 ? T("cartes.rotation.et_pivot", "{critere}, et {pivot}", { critere: tRotation(), pivot: tPivot() }) : tRotation();
   }
   function etats(doc, R, p, zone) {
     if (p.rotation === true) zone.appendChild(puce(doc, R, R.ETATS.rotation, "", "etat rot", titreRotation(p)));
     var e = cleOu(R.ETATS, p.etat, null);
-    if (e === "bannie") zone.appendChild(puce(doc, R, R.ETATS.bannie, "", "etat ban", nb(p.bannies_24h) + " adresses bannies sur " + nb(p.actives_24h) + " actives dans les dernières 24 h, " + nb(p.bans) + " sur 7 jours"));
-    else if (e === "observee") zone.appendChild(puce(doc, R, R.ETATS.observee, "", "etat obs", "active dans les dernières 24 h, moins de la moitié de ses adresses bannies"));
-    else if (e === "inactive") zone.appendChild(puce(doc, R, R.ETATS.inactive, "", "etat ina", "aucune activité depuis plus de 24 h"));
+    if (e === "bannie") zone.appendChild(puce(doc, R, R.ETATS.bannie, "", "etat ban", T("cartes.etat.bannie.aide", "{b} adresses bannies sur {a} actives dans les dernières 24 h, {s} sur 7 jours", { b: nb(p.bannies_24h), a: nb(p.actives_24h), s: nb(p.bans) })));
+    else if (e === "observee") zone.appendChild(puce(doc, R, R.ETATS.observee, "", "etat obs", T("cartes.etat.observee.aide", "active dans les dernières 24 h, moins de la moitié de ses adresses bannies")));
+    else if (e === "inactive") zone.appendChild(puce(doc, R, R.ETATS.inactive, "", "etat ina", T("cartes.etat.inactive.aide", "aucune activité depuis plus de 24 h")));
     return zone;
   }
   // [[classe connue, %]] par part décroissante ; une clé inconnue compte pour « inconnu ».
@@ -100,22 +125,22 @@
     if (!s.some(function (v) { return v !== null; })) return null;
     while (s.length < 7) s.unshift(null);
     var mx = Math.max.apply(null, s.map(function (v) { return v || 0; })) || 1, fin = nombre(genere) ? genere * 1000 : null;
-    var g = svgEl(doc, "svg", { "class": "popserie", viewBox: "0 0 74 32", role: "img", "aria-label": "7 jours : " + s.map(nb).join(", ") });
+    var g = svgEl(doc, "svg", { "class": "popserie", viewBox: "0 0 74 32", role: "img", "aria-label": T("cartes.serie.aria", "7 jours : {v}", { v: s.map(nb).join(", ") }) });
     s.forEach(function (v, i) {
       if (v === null) return;
       var h = v ? Math.max(2, v / mx * 30) : 1;
       var b = svgEl(doc, "rect", { x: i * 11, y: (32 - h).toFixed(1), width: 8, height: h.toFixed(1), rx: 1.5 });
-      var j = fin === null ? "J-" + (6 - i) : new Date(fin - (6 - i) * 86400000).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+      var j = fin === null ? "J-" + (6 - i) : new Date(fin - (6 - i) * 86400000).toLocaleDateString(loc(), { day: "2-digit", month: "2-digit" });
       var t = svgEl(doc, "title", {});
-      t.textContent = j + " : " + nb(v) + (v > 1 ? " événements" : " événement");
+      t.textContent = v > 1 ? T("cartes.serie.evts", "{j} : {n} événements", { j: j, n: nb(v) }) : T("cartes.serie.evt", "{j} : {n} événement", { j: j, n: nb(v) });
       b.appendChild(t); g.appendChild(b);
     });
     return g;
   }
   function reseaux(doc, R, top) {
     var d = el(doc, "details"), w2 = el(doc, "div", "popdet"), t = el(doc, "table"), th = el(doc, "thead"), tr = el(doc, "tr"), tb = el(doc, "tbody");
-    d.appendChild(el(doc, "summary", "", top.length === 1 ? "Détail : le premier réseau" : "Détail : " + top.length + " premiers réseaux"));
-    ["Type", "AS", "Opérateur", "Adresses"].forEach(function (x, i) { tr.appendChild(el(doc, "th", i === 3 ? "n" : "", x)); });
+    d.appendChild(el(doc, "summary", "", top.length === 1 ? T("cartes.reseaux.un", "Détail : le premier réseau") : T("cartes.reseaux.n", "Détail : {n} premiers réseaux", { n: top.length })));
+    [T("cartes.reseaux.type", "Type"), "AS", T("cartes.reseaux.operateur", "Opérateur"), T("cartes.reseaux.adresses", "Adresses")].forEach(function (x, i) { tr.appendChild(el(doc, "th", i === 3 ? "n" : "", x)); });
     th.appendChild(tr); t.appendChild(th);
     top.forEach(function (x) {
       var l = el(doc, "tr"), c = R.CLASSES[cleOu(R.CLASSES, x.classe, "inconnu")];
@@ -130,7 +155,6 @@
   }
   // #4388 : les premières tentatives de la population (relevé : `premieres`, `premieres_etat`), ordre chronologique.
   // Aucune adresse dans le relevé : réseau (AS, opérateur) et pays seulement. Hors rétention : un message, aucune ligne.
-  function T(k, fr, v) { return w.sbxI18n ? w.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); }
   function premEtat(e) {
     if (e === "hors_retention") return T("campagnes.prem.hors_retention", "Premières tentatives hors de la rétention : la population était déjà active au début des journaux conservés (7 jours).");
     if (e === "aucune") return T("campagnes.prem.aucune", "Aucune tentative au journal : campagne établie par le détecteur.");
@@ -140,7 +164,8 @@
     var etat = p.premieres_etat, l = liste(p.premieres).filter(objet).slice(0, 10);
     if (typeof etat !== "string") return null;              // relevé antérieur : rien
     var d = el(doc, "details", "popprem");
-    d.appendChild(el(doc, "summary", "", etat === "ok" && l.length ? T("campagnes.prem.titre_n", "Premières tentatives ({n})", { n: l.length }) : T("campagnes.prem.titre", "Premières tentatives")));
+    d.open = etat === "ok" && l.length > 0;
+    d.appendChild(el(doc, "summary", "", "🕒 " + (etat === "ok" && l.length ? T("campagnes.prem.titre_n", "Premières tentatives ({n})", { n: l.length }) : T("campagnes.prem.titre", "Premières tentatives"))));
     if (etat !== "ok" || !l.length) { d.appendChild(el(doc, "p", "popnr", premEtat(etat))); return d; }
     var w2 = el(doc, "div", "popdet"), t = el(doc, "table"), th = el(doc, "thead"), tr = el(doc, "tr"), tb = el(doc, "tbody");
     [T("campagnes.prem.date", "Date"), T("campagnes.prem.reseau", "Réseau"), T("campagnes.prem.cible", "Cible"), T("campagnes.prem.requete", "Requête"),
@@ -148,7 +173,7 @@
     th.appendChild(tr); t.appendChild(th);
     l.forEach(function (x) {
       var r = el(doc, "tr"), k = typeof x.pays === "string" && /^[A-Z]{2}$/.test(x.pays) ? x.pays : "";
-      r.appendChild(el(doc, "td", "", nombre(x.t) ? new Date(x.t * 1000).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—"));
+      r.appendChild(el(doc, "td", "", nombre(x.t) ? new Date(x.t * 1000).toLocaleString(loc(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—"));
       r.appendChild(el(doc, "td", "o", (k ? R.drapeau(k) + " " + k + " · " : "") + (nombre(x.asn) ? "AS" + Math.round(x.asn) : "—") + (typeof x.org === "string" && x.org ? " " + x.org : "")));
       r.appendChild(el(doc, "td", "o", typeof x.cible === "string" && x.cible ? x.cible.replace(/\.secubox\.in$/, "") : "—"));
       r.appendChild(el(doc, "td", "o", ((typeof x.methode === "string" ? x.methode + " " : "") + (typeof x.chemin === "string" ? x.chemin : "")).trim() || "—"));
@@ -165,9 +190,9 @@
     h.appendChild(etats(doc, R, p, el(doc, "div", "popl")));
     a.appendChild(h);
     var c = el(doc, "p", "popchif");
-    c.appendChild(el(doc, "b", "", nb(p.adresses))); c.appendChild(el(doc, "span", "", " adresses · "));
-    c.appendChild(el(doc, "b", "", nb(p.reseaux))); c.appendChild(el(doc, "span", "", " réseaux · "));
-    c.appendChild(el(doc, "b", "", pct(p.une))); c.appendChild(el(doc, "span", "", " n'essaient qu'une fois · " + pct(p.le3) + " trois fois ou moins"));
+    c.appendChild(el(doc, "b", "", nb(p.adresses))); c.appendChild(el(doc, "span", "", " " + T("cartes.chif.adresses", "adresses") + " · "));
+    c.appendChild(el(doc, "b", "", nb(p.reseaux))); c.appendChild(el(doc, "span", "", " " + T("cartes.chif.reseaux", "réseaux") + " · "));
+    c.appendChild(el(doc, "b", "", pct(p.une))); c.appendChild(el(doc, "span", "", " " + T("cartes.chif.une", "n'essaient qu'une fois · {p} trois fois ou moins", { p: pct(p.le3) })));
     a.appendChild(c);
     var cl = classes(R, p.classes), b = el(doc, "div", "popbarre"), lc = el(doc, "div", "popl");
     b.setAttribute("aria-hidden", "true");
@@ -176,84 +201,88 @@
       g.style.width = Math.min(100, x[1]) + "%"; g.title = R.CLASSES[x[0]][1] + " " + pct(x[1]);
       b.appendChild(g); lc.appendChild(puce(doc, R, R.CLASSES[x[0]], pct(x[1])));
     });
-    if (cl.length) { a.appendChild(b); a.appendChild(lc); } else a.appendChild(el(doc, "span", "popnr", "types de réseau non relevés"));
+    if (cl.length) { a.appendChild(b); a.appendChild(lc); } else a.appendChild(el(doc, "span", "popnr", T("cartes.classes.aucune", "types de réseau non relevés")));
     var pays = liste(p.pays_top).filter(Array.isArray).slice(0, 3);
     if (pays.length) {
       var lp = el(doc, "div", "popl");
       pays.forEach(function (x) {
         var k = typeof x[0] === "string" && /^[A-Za-z]{2}$/.test(x[0]) ? x[0].toUpperCase() : "??";
-        lp.appendChild(puce(doc, R, [R.drapeau(k), k], pct(x[1]), "", "part des adresses"));
+        lp.appendChild(puce(doc, R, [R.drapeau(k), k], pct(x[1]), "", T("cartes.pays.aide", "part des adresses")));
       });
       a.appendChild(lp);
     }
     var pied = el(doc, "div", "poppied"), txt, g7 = serie(doc, p.serie, genere);
-    if (!cb.length) txt = "Cible : non relevée";
-    else if (fam === "messagerie") txt = "Comptes visés : " + cb.join(", ") + " (masqués)";
-    else txt = "Cible : " + cb.map(function (x) { return x.replace(/\.secubox\.in$/, ""); }).join(", ");
+    if (!cb.length) txt = T("cartes.cible.aucune", "Cible : non relevée");
+    else if (fam === "messagerie") txt = T("cartes.cible.comptes", "Comptes visés : {c} (masqués)", { c: cb.join(", ") });
+    else txt = T("cartes.cible", "Cible : {c}", { c: cb.map(function (x) { return x.replace(/\.secubox\.in$/, ""); }).join(", ") });
     pied.appendChild(el(doc, "span", "popcible", txt));
     if (g7) pied.appendChild(g7);
     a.appendChild(pied);
-    var top = liste(p.reseaux_top).filter(objet).slice(0, 5);
-    if (top.length) a.appendChild(reseaux(doc, R, top));
+    // #4427 : le volet des premières tentatives passe AVANT le détail des réseaux, repérable (🕒), ouvert quand il a des lignes.
     var pr = premieres(doc, R, p);
     if (pr) a.appendChild(pr);
+    var top = liste(p.reseaux_top).filter(objet).slice(0, 5);
+    if (top.length) a.appendChild(reseaux(doc, R, top));
     return a;
   }
   // « Relevé partiel (date) » et ses sources manquantes ; bases réseau absentes : relevé complet, types incomplets.
   function reserve(doc, r, court) {
-    var q = quand(r), m = liste(r.manques), src = noms(MANQUES, m), bases = noms(BASES, m);
+    var q = quand(r), m = liste(r.manques), src = noms(MANQUES, m, "cartes.manque."), bases = noms(BASES, m, "cartes.base.");
     if (r.complet === false) {
-      return el(doc, "p", "poppartiel", "Relevé partiel (" + (q || "date inconnue") + ")"
-        + (court ? "" : " : " + (src ? "sources manquantes : " + src : "une source manquait") + ". Les chiffres sont incomplets."));
+      var d = q || T("cartes.partiel.date_inconnue", "date inconnue");
+      if (court) return el(doc, "p", "poppartiel", T("cartes.partiel.court", "Relevé partiel ({d})", { d: d }));
+      return el(doc, "p", "poppartiel", src ? T("cartes.partiel.sources", "Relevé partiel ({d}) : sources manquantes : {s}. Les chiffres sont incomplets.", { d: d, s: src })
+        : T("cartes.partiel.une", "Relevé partiel ({d}) : une source manquait. Les chiffres sont incomplets.", { d: d }));
     }
-    return bases && !court ? el(doc, "p", "poppartiel", "Types de réseau ou pays incomplets : " + bases + " absente.") : null;
+    return bases && !court ? el(doc, "p", "poppartiel", T("cartes.partiel.bases", "Types de réseau ou pays incomplets : {b} absente.", { b: bases })) : null;
   }
 
   // La section complète de /waf/campagnes.html : une carte par population, 6 visibles, le reste replié.
   function populations(doc, R, zone, r) {
-    vider(zone);
-    if (!disponible(r)) { zone.appendChild(el(doc, "span", "popnr", "Relevé indisponible")); return; }
+    vider(zone); traduire(R);
+    if (!disponible(r)) { zone.appendChild(el(doc, "span", "popnr", T("cartes.indisponible", "Relevé indisponible"))); return; }
     var av = reserve(doc, r, false), pops = triees(r), E = R.ETATS;
     if (av) zone.appendChild(av);
-    if (!pops.length) zone.appendChild(el(doc, "span", "popnr", "aucune population dans le relevé"));
+    if (!pops.length) zone.appendChild(el(doc, "span", "popnr", T("cartes.aucune_population", "aucune population dans le relevé")));
     pops.slice(0, MAX_CARTES).forEach(function (p) { zone.appendChild(carte(doc, R, p, r.genere_le)); });
     if (pops.length > MAX_CARTES) {
       var d = el(doc, "details", "popautres");
-      d.appendChild(el(doc, "summary", "", "Autres populations (" + (pops.length - MAX_CARTES) + ")"));
+      d.appendChild(el(doc, "summary", "", T("cartes.autres", "Autres populations ({n})", { n: pops.length - MAX_CARTES })));
       pops.slice(MAX_CARTES).forEach(function (p) { d.appendChild(carte(doc, R, p, r.genere_le)); });
       zone.appendChild(d);
     }
-    var rec = r.recouvrement, t = "Recouvrement entre populations : non relevé.";
+    var rec = r.recouvrement, t = T("cartes.recouvrement.aucun", "Recouvrement entre populations : non relevé.");
     if (objet(rec) && nombre(rec.adresses_communes) && nombre(rec.adresses_total)) {
-      t = "Recouvrement entre populations : " + nb(rec.adresses_communes) + " adresses communes sur " + nb(rec.adresses_total)
-        + (rec.adresses_total > 0 && rec.adresses_communes * 100 < rec.adresses_total ? " — moins de 1 % : ce sont des acteurs distincts."
-          : rec.adresses_total > 0 ? " — " + pct(Math.max(1, rec.adresses_communes * 100 / rec.adresses_total)) + " : certaines adresses participent à plusieurs populations." : ".");
+      var vr = { c: nb(rec.adresses_communes), t: nb(rec.adresses_total) };
+      if (rec.adresses_total > 0 && rec.adresses_communes * 100 < rec.adresses_total) t = T("cartes.recouvrement.distincts", "Recouvrement entre populations : {c} adresses communes sur {t} — moins de 1 % : ce sont des acteurs distincts.", vr);
+      else if (rec.adresses_total > 0) { vr.p = pct(Math.max(1, rec.adresses_communes * 100 / rec.adresses_total)); t = T("cartes.recouvrement.partage", "Recouvrement entre populations : {c} adresses communes sur {t} — {p} : certaines adresses participent à plusieurs populations.", vr); }
+      else t = T("cartes.recouvrement.n", "Recouvrement entre populations : {c} adresses communes sur {t}.", vr);
     }
     zone.appendChild(el(doc, "p", "poprec", t));
-    zone.appendChild(el(doc, "p", "poprep", "Repères : " + Object.keys(R.CLASSES).map(function (k) { return R.CLASSES[k][0] + " " + R.CLASSES[k][1]; }).join(" · ")
-      + " — " + E.rotation[0] + " rotation : " + T_ROTATION + " (population d'une famille : et " + T_PIVOT + ") · " + E.bannie[0] + " bannie : la moitié au moins des adresses actives depuis 24 h bannies · "
-      + E.observee[0] + " observée : active, moins de la moitié bannie · " + E.inactive[0] + " inactive : rien depuis 24 h."));
+    zone.appendChild(el(doc, "p", "poprep", T("cartes.reperes", "Repères : {classes} — {rot} rotation : {critere} (population d'une famille : et {pivot}) · {ban} bannie : la moitié au moins des adresses actives depuis 24 h bannies · {obs} observée : active, moins de la moitié bannie · {ina} inactive : rien depuis 24 h.", {
+      classes: Object.keys(R.CLASSES).map(function (k) { return R.CLASSES[k][0] + " " + R.CLASSES[k][1]; }).join(" · "),
+      rot: E.rotation[0], critere: tRotation(), pivot: tPivot(), ban: E.bannie[0], obs: E.observee[0], ina: E.inactive[0] })));
     poseAge(doc, zone, r);
   }
 
   // La synthèse du SOC : une ligne par campagne en cours (4 au plus), sans carte (#3922 : le détail est dans le WAF).
   function synthese(doc, R, zone, r, max) {
-    vider(zone);
-    if (!disponible(r)) { zone.appendChild(el(doc, "span", "popnr", "Relevé indisponible")); return; }
+    vider(zone); traduire(R);
+    if (!disponible(r)) { zone.appendChild(el(doc, "span", "popnr", T("cartes.indisponible", "Relevé indisponible"))); return; }
     var n = nombre(max) ? max : MAX_LIGNES, av = reserve(doc, r, true), reste;
     var pops = triees(r).filter(function (p) { return p.etat !== "inactive"; });
     if (av) zone.appendChild(av);
-    if (!pops.length) zone.appendChild(el(doc, "span", "popnr", "Aucune campagne active dans les dernières 24 h"));
+    if (!pops.length) zone.appendChild(el(doc, "span", "popnr", T("cartes.aucune_active", "Aucune campagne active dans les dernières 24 h")));
     pops.slice(0, n).forEach(function (p) {
       var l = el(doc, "div", "cligne"), g = serie(doc, p.serie, r.genere_le);
       l.appendChild(el(doc, "span", "cnom", titre(R, p)));
-      l.appendChild(el(doc, "span", "cadr", nb(p.adresses) + " adresses"));
+      l.appendChild(el(doc, "span", "cadr", T("cartes.n_adresses", "{n} adresses", { n: nb(p.adresses) })));
       l.appendChild(etats(doc, R, p, el(doc, "span", "popl")));
       if (g) l.appendChild(g);
       zone.appendChild(l);
     });
     reste = pops.length - n;
-    if (reste > 0) zone.appendChild(el(doc, "span", "popnr", "et " + reste + (reste > 1 ? " autres" : " autre")));
+    if (reste > 0) zone.appendChild(el(doc, "span", "popnr", reste > 1 ? T("cartes.reste.n", "et {n} autres", { n: reste }) : T("cartes.reste.un", "et {n} autre", { n: reste })));
     poseAge(doc, zone, r);
   }
 

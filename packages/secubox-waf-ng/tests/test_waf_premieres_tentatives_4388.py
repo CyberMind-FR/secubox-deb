@@ -34,15 +34,15 @@ def test_repli_premieres_tentatives(nav):
     cartes = p.locator("#populations article")
     assert cartes.count() == 2 and not p.erreurs
     s0 = cartes.nth(0).locator("details.popprem summary")
-    assert s0.inner_text() == "Premières tentatives (10)"
+    assert s0.inner_text() == "🕒 Premières tentatives (10)"   # #4427 : repère 🕒
     cartes.nth(0).locator("details.popprem").evaluate("d => d.open = true")
     lignes = cartes.nth(0).locator("details.popprem tbody tr")
     assert lignes.count() == 10
     assert [lignes.nth(i).locator("td").nth(3).inner_text() for i in range(10)] == [f"GET /wp-login.php?…{i}" for i in range(10)]
     assert "alerte.gk2" in lignes.nth(0).inner_text() and "<img src=x" in lignes.nth(0).inner_text()
     assert p.evaluate("window.xss") is None and p.locator("#populations img").count() == 0
-    # ordre : « Détail : … premiers réseaux » puis « Premières tentatives »
-    assert cartes.nth(0).locator("details").nth(1).get_attribute("class") == "popprem"
+    # ordre (#4427) : « Premières tentatives » d'abord, ouvert quand il a des lignes, puis « Détail : … premiers réseaux »
+    assert cartes.nth(0).locator("details").nth(0).get_attribute("class") == "popprem"
     h = cartes.nth(1).locator("details.popprem")
     h.evaluate("d => d.open = true")
     assert "hors de la rétention" in h.inner_text() and h.locator("tr").count() == 0

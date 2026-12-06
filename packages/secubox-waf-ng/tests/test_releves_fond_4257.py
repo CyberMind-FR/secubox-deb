@@ -90,7 +90,7 @@ def test_history_producteur_puis_route_sans_calcul(chemins, monkeypatch):
     assert M._rafraichir_historique()
     monkeypatch.setattr(M, "_agreger_historique", lambda chemins, **k: _interdit() if chemins else {})
     monkeypatch.setattr(M, "_rafraichir_historique", _interdit)
-    d = asyncio.run(M.waf_history())
+    d = _corps(asyncio.run(M.waf_history()))
     assert d["disponible"] is True and d["total"] == 3 and d["age_s"] is not None and d["age_s"] >= 0
 
 
@@ -114,10 +114,19 @@ def test_history_du_seulement_a_la_periode(chemins):
     assert not M._historique_du()
 
 
+def _corps(r):
+    """#4427 : les routes lourdes rendent une Response sérialisée hors de la boucle ; on relit son corps JSON."""
+    return json.loads(r.body)
+
+
+def _corps_h(coro):
+    return _corps(asyncio.run(coro))
+
+
 # ── /bans/history ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 def test_bans_history_fenetres_precalculees_et_route_lue(chemins, monkeypatch):
-    d = asyncio.run(M.get_bans_history(hours=24, limit=100))
+    d = _corps_h(M.get_bans_history(hours=24, limit=100))
     assert d["disponible"] is False and d["tracked"] == []
     _lignes(chemins, 5, ip="45.33.32.156", recul_h=1)
     _lignes(chemins, 2, ip="1.1.1.1", recul_h=30)
@@ -126,11 +135,11 @@ def test_bans_history_fenetres_precalculees_et_route_lue(chemins, monkeypatch):
         M._warm["bans"] = [{"ip": "45.33.32.156"}]
     monkeypatch.setattr(M, "_aggregate_threats_fenetres", _interdit)
     monkeypatch.setattr(M, "_read_log_tail", _interdit)
-    d = asyncio.run(M.get_bans_history(hours=24, limit=100))
+    d = _corps_h(M.get_bans_history(hours=24, limit=100))
     assert d["window_hours"] == 24 and [r["ip"] for r in d["tracked"]] == ["45.33.32.156"] and d["tracked"][0]["currently_banned"]
-    d = asyncio.run(M.get_bans_history(hours=48, limit=1))                  # plus petite fenêtre qui couvre : 72 h
+    d = _corps_h(M.get_bans_history(hours=48, limit=1))                  # plus petite fenêtre qui couvre : 72 h
     assert d["window_hours"] == 72 and d["total_ips"] == 1 and d["tracked"][0]["count"] == 5
-    assert asyncio.run(M.get_bans_history(hours=72, limit=10))["total_ips"] == 2
+    assert _corps_h(M.get_bans_history(hours=72, limit=10))["total_ips"] == 2
 
 
 # ── /stats, /alerts à froid ────────────────────────────────────────────────────────────────────────────────────────

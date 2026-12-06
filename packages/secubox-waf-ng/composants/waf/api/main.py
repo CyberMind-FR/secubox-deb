@@ -23,6 +23,7 @@ from typing import Dict, List, Optional, Any
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException, Request, Query
+from fastapi.responses import Response
 from fastapi import Path as ParamChemin
 from secubox_core.auth import require_lecture
 from secubox_core.compte_service import require_lecture_ou_compte
@@ -1340,12 +1341,24 @@ require_lecture_ai = require_lecture_ou_compte("ai-lecture")
 
 # === Public Endpoints ===
 
+def _json_octets(obj: Any) -> bytes:
+    """Corps JSON compact, même forme que la réponse FastAPI par défaut (dict/list/str/nombres/None)."""
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), default=str).encode("utf-8")
+
+
+async def _reponse_hors_boucle(obj: Any) -> Response:
+    """#4427 : les grosses réponses (GET /bans : ~16 000 adresses, ~3,9 Mo) étaient converties par jsonable_encoder SUR
+    la boucle d'événements, 2,1 s par appel sur gk2 : toutes les routes attendaient (499, /health à 20-50 s). La
+    sérialisation se fait dans un fil ; le contenu rendu est inchangé."""
+    return Response(content=await asyncio.to_thread(_json_octets, obj), media_type="application/json")
+
+
 @app.get("/history", dependencies=[Depends(require_lecture)])
 async def waf_history():
     """Tendances des menaces par jour + top attaquants persistants, sur toute la
     fenêtre de rétention des logs (courant + tournés). Relevé de la tâche de fond
     (#4257, 1 h) lu tel quel avec son âge : jamais de balayage dans la requête."""
-    return await asyncio.to_thread(_history_avec_debit)
+    return await _reponse_hors_boucle(await asyncio.to_thread(_history_avec_debit))
 
 
 def _history_avec_debit() -> dict:
@@ -1403,7 +1416,7 @@ async def waf_populations():
         return {"disponible": False}
     genere = releve.get("genere_le")
     age = int(_maintenant() - genere) if isinstance(genere, (int, float)) and not isinstance(genere, bool) else None
-    return {**releve, "disponible": True, "age_s": age}
+    return await _reponse_hors_boucle({**releve, "disponible": True, "age_s": age})
 
 
 # ── Rapports de menaces multi-historiques (#4006) ──────────────────────────────────────────────────────────────
@@ -2115,7 +2128,7 @@ async def get_bans():
     # Les bans sont-ils APPLIQUÉS ? « 0 actif » d'un WAF calme ≠ table effacée
     # ou sbxwaf arrêté — le tableau de bord doit voir la différence (#1693).
     appl = _application(_lire_etat_nft(NFT_ETAT), _nft_table_absente, time.time())
-    return {"bans": bans, "total": len(bans), "application": appl}
+    return await _reponse_hors_boucle({"bans": bans, "total": len(bans), "application": appl})
 
 
 def _aggregate_threats_fenetres(fenetres, limit: int, maintenant: Optional[datetime] = None) -> Dict[int, List[dict]]:
@@ -2237,7 +2250,7 @@ async def get_bans_history(hours: int = 24, limit: int = 100):
     if limit < 1 or limit > 1000:
         limit = 100
     # #4257 : relevé de la tâche de fond (toutes les 2 min), jamais de balayage du journal dans la requête.
-    return await asyncio.to_thread(_bans_historique_lu, hours, limit)
+    return await _reponse_hors_boucle(await asyncio.to_thread(_bans_historique_lu, hours, limit))
 
 
 class BanRequest(BaseModel):
