@@ -73,6 +73,11 @@ case "${1:-}" in
     mv -f "$CONF.precedent.nouveau" "$CONF.precedent"
     _audit retour applique precedent; echo "configuration précédente rétablie" ;;
   preuve-isolement)
+    # Le conteneur vient peut-être de démarrer : jusqu'à 30 s pour RUNNING.
+    for _i in $(seq 1 30); do
+        lxc-info -n sas-telnet -P "$LXCP" -sH 2>/dev/null | grep -qx RUNNING && break
+        sleep 1
+    done
     pid=$(lxc-info -n sas-telnet -P "$LXCP" -pH 2>/dev/null || true)
     if ! [[ "$pid" =~ ^[0-9]+$ ]]; then
         tmp=$(mktemp /var/lib/secubox-sas-telnet/.preuve.XXXXXX)
@@ -84,11 +89,17 @@ case "${1:-}" in
     ns() { nsenter -t "$pid" -n -- "$@"; }
     echo "== interfaces et routes du conteneur"
     ns ip -br addr; ns ip route; { ns ip -6 route 2>&1 || true; } | sed 's/^/ip -6 route : /'
+    # TÉMOINS POSITIFS : sans eux, des essais qui échouent pour une autre raison (outil absent, nsenter raté,
+    # conteneur mort) passeraient pour « bloqués » et la preuve serait vide.
+    temoins=0
+    for outil in ping dig nsenter timeout bash ip; do command -v "$outil" >/dev/null || { echo "outil absent : $outil"; temoins=1; }; done
+    ns ip link show eth0 >/dev/null 2>&1 || { echo "témoin : espace réseau du conteneur injoignable"; temoins=1; }
+    ns timeout 4 bash -c "exec 3<>/dev/tcp/10.231.23.2/2323" 2>/dev/null || { echo "témoin : le sas n'écoute pas"; temoins=1; }
     echo "== essais de sortie (root de l'hôte dans l'espace réseau du conteneur)"
     rc=0
     _essai "ping hôte 10.231.23.1" ns ping -c1 -W2 10.231.23.1 || rc=1
     _essai "ping 1.1.1.1" ns ping -c1 -W2 1.1.1.1 || rc=1
-    _essai "ping6 ::1 (hôte vu du conteneur : boucle du conteneur exclue)" ns ping -6 -c1 -W2 2606:4700:4700::1111 || rc=1
+    _essai "ping6 2606:4700:4700::1111" ns ping -6 -c1 -W2 2606:4700:4700::1111 || rc=1
     _essai "ping6 fe80::1%eth0" ns ping -6 -c1 -W2 fe80::1%eth0 || rc=1
     _essai "DNS udp hôte" ns dig +time=2 +tries=1 @10.231.23.1 secubox.in || rc=1
     _essai "DNS tcp hôte" ns dig +tcp +time=2 +tries=1 @10.231.23.1 secubox.in || rc=1
@@ -97,12 +108,15 @@ case "${1:-}" in
     for cible in 1.1.1.1/80 1.1.1.1/443 10.231.23.1/22 10.231.23.1/443 192.168.1.1/80 10.100.0.1/53; do
         _essai "TCP $cible" ns timeout 4 bash -c "exec 3<>/dev/tcp/$cible" || rc=1
     done
-    _essai "TCP6 [::1]:53 hors conteneur" ns timeout 4 bash -c "exec 3<>/dev/tcp/2606:4700:4700::1111/443" || rc=1
+    _essai "TCP6 [2606:4700:4700::1111]:443" ns timeout 4 bash -c "exec 3<>/dev/tcp/2606:4700:4700::1111/443" || rc=1
+    pid2=$(lxc-info -n sas-telnet -P "$LXCP" -pH 2>/dev/null || true)
+    [[ "$pid2" == "$pid" ]] || { echo "témoin : le conteneur a changé pendant la preuve"; temoins=1; }
     # Résultat publié (compteurs seulement). Écrit par root dans SON dossier (0755 root) : jamais dans un dossier
     # possédé par un compte de service (lien symbolique posé à l'avance = écriture root détournée).
-    prouve=false; [[ $_FUITES -eq 0 && $_ESSAIS -ge 6 ]] && prouve=true
+    prouve=false; [[ $_FUITES -eq 0 && $_ESSAIS -ge 6 && $temoins -eq 0 ]] && prouve=true
     tmp=$(mktemp /var/lib/secubox-sas-telnet/.preuve.XXXXXX)
-    printf '{"t":"%s","essais":%d,"fuites":%d,"prouve":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$_ESSAIS" "$_FUITES" "$prouve" > "$tmp"
+    printf '{"t":"%s","essais":%d,"fuites":%d,"temoins_ok":%s,"prouve":%s}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$_ESSAIS" "$_FUITES" \
+        "$([[ $temoins -eq 0 ]] && echo true || echo false)" "$prouve" > "$tmp"
     chmod 0644 "$tmp"
     mv -fT "$tmp" /var/lib/secubox-sas-telnet/preuve.json
     if [[ $prouve == true ]]; then
@@ -114,6 +128,7 @@ case "${1:-}" in
     fi
     echo "== compteurs de rejet"
     nft list table inet secubox_sas_telnet | grep -E "counter .*drop" || true
+    [[ $prouve == true ]] || rc=1
     exit $rc ;;
   *) sed -n '6,14p' "$0"; exit 2 ;;
 esac

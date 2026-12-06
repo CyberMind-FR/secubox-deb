@@ -37,6 +37,8 @@ override_dh_auto_install:
 	printf 'root:x:0:0::/nonexistent:/nonexistent\nsas:x:1000:1000::/nonexistent:/nonexistent\n' > $(ROOTFS)/etc/passwd
 	printf 'root:x:0:\nsas:x:1000:\n' > $(ROOTFS)/etc/group
 	chmod 0644 $(ROOTFS)/etc/passwd $(ROOTFS)/etc/group
+	# Le rootfs n'est en lecture seule QUE par la propriété : rien d'inscriptible par « autres ».
+	test -z "$$(find $(ROOTFS) -perm -o+w ! -type l)"
 	install -D -m 0644 nft/secubox-sas-telnet.nft $(R)/usr/share/secubox-sas-telnet/secubox-sas-telnet.nft
 	install -D -m 0644 lxc/config.in $(R)/usr/share/secubox-sas-telnet/lxc.conf.in
 	install -D -m 0644 lxc/seccomp $(R)/usr/share/secubox-sas-telnet/seccomp

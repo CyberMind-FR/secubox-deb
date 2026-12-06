@@ -8,7 +8,7 @@
 [Unit]
 Description=SecuBox sas telnet — preuve d'isolement
 After=secubox-sas-telnet-lxc.service
-Requisite=secubox-sas-telnet-lxc.service
+Wants=secubox-sas-telnet-lxc.service
 
 [Service]
 Type=oneshot
