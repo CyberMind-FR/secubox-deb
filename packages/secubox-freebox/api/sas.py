@@ -17,12 +17,14 @@ import tomllib
 CONF = "/etc/secubox/sas-telnet.toml"
 BINAIRE = "/usr/sbin/sbx-sas-hote"            # présent ⇔ paquet installé (la conf, fichier de conf, survit à « apt remove »)
 TAILLE_MAX = 64 * 1024
+# Mêmes bornes que le sas (internal/conf, #4428) : ports telnet classiques des robots, aucun autre (jamais masquer un service).
+PORTS_PERMIS = (23, 2323, 23231)
 
 
 def etat(conf=CONF, binaire=BINAIRE):
     """{"installe", "lisible", "voulu", "mode"} ; voulu = None si la demande est illisible (aucune action n'en découle)."""
     if not os.path.exists(binaire):
-        return {"installe": False, "lisible": True, "voulu": False, "mode": None}
+        return {"installe": False, "lisible": True, "voulu": False, "mode": None, "ports": []}
     try:
         fd = os.open(conf, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
         with os.fdopen(fd, "rb") as f:
@@ -31,7 +33,12 @@ def etat(conf=CONF, binaire=BINAIRE):
             raise ValueError("trop grand")
         c = tomllib.loads(brut.decode("utf-8"))
     except (OSError, ValueError, UnicodeDecodeError):
-        return {"installe": True, "lisible": False, "voulu": None, "mode": None}
-    mode = c.get("mode") if c.get("mode") in ("arret", "observation", "actif") else None
-    voulu = c.get("redirection_wan") is True and mode in ("observation", "actif")
-    return {"installe": True, "lisible": True, "voulu": voulu, "mode": mode}
+        return {"installe": True, "lisible": False, "voulu": None, "mode": None, "ports": []}
+    mode = c.get("mode") if c.get("mode") in ("arret", "observation", "actif", "banzai") else None
+    voulu = c.get("redirection_wan") is True and mode in ("observation", "actif", "banzai")
+    ports = [23]
+    if mode == "banzai":           # #4447 : ports_banzai (défaut du sas : 23, 2323, 23231) ; une valeur hors bornes est ignorée
+        brut = c.get("ports_banzai", list(PORTS_PERMIS))
+        liste = [p for p in brut if isinstance(p, int) and not isinstance(p, bool) and p in PORTS_PERMIS] if isinstance(brut, list) else []
+        ports = sorted(set(liste)) or [23]
+    return {"installe": True, "lisible": True, "voulu": voulu, "mode": mode, "ports": ports if voulu else []}

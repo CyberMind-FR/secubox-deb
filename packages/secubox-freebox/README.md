@@ -33,7 +33,9 @@ Connecteur de l'API Freebox OS (v0.1, lecture). Conception : `docs/dossiers/conn
 - Sas telnet (#4439) : `GET /sas-telnet`, `POST /sas-telnet` {confirme} ; élément `sas_telnet` de l'autoconfig. La redirection TCP 23 →
   box (commentaire `SecuBox : sas telnet (port 23)`) suit la demande du sas (`/etc/secubox/sas-telnet.toml` : `redirection_wan`, `mode`),
   posée/retirée aussi par le minuteur (`freeboxctl sas23-synchroniser`, 15 min). DMZ vers la box : rien d'écrit (le port 23 y passe déjà).
-  Règle tierce sur TCP 23 : conflit signalé, jamais écrasée. `secubox-freebox` est ajouté au groupe `secubox-sas-telnet` (lecture du TOML).
+  Règle tierce sur un de ces ports : conflit signalé, jamais écrasée, les autres ports posés quand même.
+  Mode banzaï du sas (#4447) : une redirection par port de `ports_banzai` (bornés à 23, 2323, 23231), même port, commentaire
+  `SecuBox : sas telnet (port N)` ; les ports abandonnés sont retirés. `secubox-freebox` est ajouté au groupe `secubox-sas-telnet` (lecture du TOML).
 - Écriture : `POST /pare-feu/ipv6` {actif, confirme:true} (réglage `ipv6_prefix_firewall` de la Freebox, `ipv6_firewall` sur les anciens firmwares ; un interrupteur global : le désactiver laisse entrer l'IPv6 vers tout le réseau) (admin, droit « settings », relecture, audit). Redirections de ports : celle du maillage distant (ci-dessous).
 - **Maillage distant (#3742)** : sur un rendez-vous qui déclare `[wireguard] public_endpoint` dans `/etc/secubox/p2p.toml`,
   `GET /maillage-distant` (lecture) rend la redirection IPv4 UDP du port annoncé vers la box, l'exception IPv6 et le dernier

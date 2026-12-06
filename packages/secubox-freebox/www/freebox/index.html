@@ -156,7 +156,7 @@
         <section id="t-redirections" role="tabpanel" aria-labelledby="o-redirections" class="grille" hidden>
             <div class="pan" id="panDmz"><h3 data-i18n="pan.dmz">Redirections et DMZ</h3>
                 <dl class="kv"><dt>DMZ</dt><dd id="zEtat">—</dd><dt data-i18n="kv.dmz_cible">Vers</dt><dd class="mono" id="zIp">—</dd><dt data-i18n="kv.message">Message</dt><dd id="zMsg">—</dd>
-                <dt data-i18n="kv.sas">Sas telnet (TCP 23)</dt><dd id="sEtat">—</dd><dt data-i18n="kv.detail">Détail</dt><dd id="sMsg">—</dd></dl>
+                <dt data-i18n="kv.sas">Sas telnet (TCP 23, 2323, 23231)</dt><dd id="sEtat">—</dd><dt data-i18n="kv.detail">Détail</dt><dd id="sMsg">—</dd></dl>
                 <div class="actions" id="zAct"></div>
                 <p class="note" data-i18n="note.dmz">La DMZ envoie à la box tout le trafic IPv4 entrant qui n’a pas de redirection : toute la machine est exposée, seul son pare-feu la protège. Son changement demande deux confirmations et est journalisé. Une DMZ qui vise un autre appareil n’est jamais modifiée depuis SecuBox. La redirection TCP 23 du sas porte le commentaire « SecuBox : sas telnet (port 23) » ; une règle posée à la main sur ce port est signalée, jamais écrasée.</p></div>
             <div class="pan"><h3><span data-i18n="pan.redir">Redirections de ports IPv4</span> <i id="nRed"></i></h3>
@@ -482,7 +482,7 @@
             $('sEtat').replaceChildren(e ? pastille(e[0], e[1]) : document.createTextNode(ERREURS.sas || '—'));
             $('sMsg').textContent = s ? tiret(s.message) : '—';
             if (z && !z.tierce) act.appendChild(btn(z.vers_box ? T("dmz.desactiver", "Désactiver la DMZ…") : T("dmz.activer", "Activer la DMZ vers cette box…"), z.vers_box ? 'danger' : 'prim', () => regleDmz(!z.vers_box)));
-            if (s && ['absente', 'a_corriger', 'a_retirer'].includes(s.etat)) act.appendChild(btn(s.etat === 'a_retirer' ? T("sas.bouton_retirer", "Retirer la redirection TCP 23") : T("sas.bouton_poser", "Poser la redirection TCP 23"), 'prim', appliqueSas));
+            if (s && ['absente', 'a_corriger', 'a_retirer'].includes(s.etat)) act.appendChild(btn(s.etat === 'a_retirer' ? T("sas.bouton_retirer", "Retirer les redirections du sas") : T("sas.bouton_poser", "Poser les redirections du sas"), 'prim', appliqueSas));
         }
         function regleDmz(actif) {
             const ip = DMZ && DMZ.ip_box;
