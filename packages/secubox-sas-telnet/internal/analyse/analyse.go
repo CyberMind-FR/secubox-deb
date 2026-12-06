@@ -55,6 +55,8 @@ type Session struct {
 	Campagne   string        `json:"campagne,omitempty"`
 	Tronquee   bool          `json:"tronquee,omitempty"`
 	Evenements int           `json:"evenements"`
+	// Test : source non publique (hôte, administrateur, banc) ; jamais au collecteur ni aux indicateurs (#4453).
+	Test bool `json:"test,omitempty"`
 	// DejaBanni : source déjà bannie par le WAF au moment de l'analyse (#4428) ; sa fin de session ne la rebannit pas.
 	DejaBanni bool `json:"deja_banni,omitempty"`
 }
@@ -167,6 +169,8 @@ func Lire(r io.Reader) (*Session, error) {
 	if s.ID == "" {
 		return nil, os.ErrInvalid
 	}
+	a, err := netip.ParseAddr(s.Src)
+	s.Test = err != nil || !a.IsGlobalUnicast() || a.IsPrivate()
 	s.Famille = Familles(s.Commandes)
 	if len(s.Commandes) > 0 {
 		s.Campagne = Empreinte(s.Commandes)
@@ -265,6 +269,9 @@ func Construire(ss []Session, confirme func(string) bool) Rapport {
 	}
 	inds := map[string]*agr{}
 	for _, s := range ss {
+		if s.Test {
+			continue
+		}
 		if s.Campagne != "" {
 			c := camp[s.Campagne]
 			if c == nil {

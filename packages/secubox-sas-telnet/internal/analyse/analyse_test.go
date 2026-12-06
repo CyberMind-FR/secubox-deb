@@ -108,3 +108,22 @@ func TestSessionReelleTronqueeSansFin(t *testing.T) {
 		t.Fatalf("session sans fin écartée du rapport : %d", len(r.Sessions))
 	}
 }
+
+// Session issue de l'hôte (source du pont du sas) : marquée test, hors campagnes et indicateurs (#4453).
+func TestSessionDeLHoteEcartee(t *testing.T) {
+	s, err := Lire(bytes.NewReader(capture(t, "20261206T055855Z-117da4ba9f65", "10.231.23.1", "wget http://192.0.2.9/x.arm7")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.Test {
+		t.Fatal("session de l'hôte non marquée test")
+	}
+	r := Construire([]Session{*s}, nil)
+	if len(r.Sessions) != 1 || len(r.Indicateurs) != 0 || len(r.Campagnes) != 0 {
+		t.Fatalf("session d'essai versée aux indicateurs : %+v", r)
+	}
+	p, _ := Lire(bytes.NewReader(capture(t, "20261206T072343Z-ec99a6689f81", "198.51.100.7", "echo x")))
+	if p.Test {
+		t.Fatal("source publique marquée test")
+	}
+}
