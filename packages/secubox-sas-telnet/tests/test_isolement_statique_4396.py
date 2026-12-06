@@ -55,7 +55,8 @@ def test_conteneur_confine():
                "lxc.mount.auto = proc:mixed sys:ro"]
     for a in attendu:
         assert a in LXC, a
-    assert "gateway" not in LXC
+    # Passerelle obligatoire (#4396, constat terrain du 06/12) : sans elle, aucun SYN-ACK vers un robot.
+    assert "lxc.net.0.ipv4.gateway = 10.231.23.1" in LXC
     assert "noexec" in next(x for x in _regles(LXC) if x.startswith("lxc.mount.entry"))
     for m in re.findall(r"lxc.idmap = [ug] 0 (\d+) ", LXC):
         assert m != "100000", "plage idmap partagée avec les autres conteneurs"

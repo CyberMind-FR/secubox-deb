@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.6.2-1~trixie1) trixie; urgency=medium
+
+  * Route par défaut du conteneur vers l'hôte (sans elle, aucun SYN-ACK vers un robot d'Internet) ; témoin de route dans la preuve d'isolement (ref #4396).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 08:18:14 +0100
+
 secubox-sas-telnet (0.6.1-1~trixie1) trixie; urgency=medium
 
   * /echantillons : origines (URL, session) d'après l'historique, essais de l'administrateur marqués test et exclus du compte (ref #4428).

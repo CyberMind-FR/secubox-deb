@@ -208,6 +208,8 @@ PY
     temoins=0
     for outil in ping dig nsenter timeout bash ip; do command -v "$outil" >/dev/null || { echo "outil absent : $outil"; temoins=1; }; done
     ns ip link show eth0 >/dev/null 2>&1 || { echo "témoin : espace réseau du conteneur injoignable"; temoins=1; }
+    # La route par défaut existe : les essais ci-dessous prouvent le filtrage nft, pas une simple absence de route.
+    ns ip route show default 2>/dev/null | grep -q "via 10.231.23.1" || { echo "témoin : route par défaut absente"; temoins=1; }
     ns timeout 4 bash -c "exec 3<>/dev/tcp/10.231.23.2/2323" 2>/dev/null || { echo "témoin : le sas n'écoute pas"; temoins=1; }
     echo "== essais de sortie (root de l'hôte dans l'espace réseau du conteneur)"
     rc=0

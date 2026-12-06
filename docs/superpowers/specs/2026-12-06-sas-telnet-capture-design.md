@@ -247,3 +247,11 @@ Décision du propriétaire, qui veut des attaques : `mode = "banzai"`, réglable
 - **Redémarrage.** Changer de mode relance le conteneur, qui se prouve de nouveau avant toute redirection.
 - **Retour arrière** : `secubox-sas-telnetctl mode observation`.
 - **Freebox.** Elle doit aussi transférer 2323 et 23231 vers gk2 (à faire par l'agent Freebox).
+
+## Route par défaut du conteneur (06/12, #4396)
+
+Constat de terrain du coordinateur : un SYN réel venu du WAN a été redirigé (compteur dnat à 1), mais aucun SYN-ACK n'est revenu. Le conteneur n'avait pas de route par défaut, donc pas de chemin de retour vers une adresse Internet. Mes premiers tests partaient tous de l'hôte, à l'intérieur du /30, et ne pouvaient pas le voir.
+
+- **Correction.** Ajout de `lxc.net.0.ipv4.gateway = 10.231.23.1`. L'isolement reste tenu par nft : dans `transit`, seules les réponses `ct status dnat ct direction reply` sortent de br-sas, tout le reste est jeté, et l'hôte aussi.
+- **Preuve d'isolement.** Elle exige désormais la route par défaut comme témoin : les essais prouvent le filtrage, et non une simple absence de route.
+- **Exemption des bannis.** `secubox_blacklist` laisse aussi passer les seules réponses du sas vers un robot banni. Sans cela, `ip daddr @blacklist_v4 drop` les jetterait.

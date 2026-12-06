@@ -15,7 +15,8 @@ def test_exemption_etroite_avant_les_drops():
     enforce = NFT.read_text().split("chain enforce")[1].split("}")[0]
     lignes = [x.strip() for x in enforce.splitlines() if x.strip() and not x.strip().startswith("#")]
     accepts = [x for x in lignes if " accept" in x and "policy" not in x]
-    assert len(accepts) == 1 and accepts[0].startswith(REGLE)
+    assert len(accepts) == 2 and accepts[0].startswith(REGLE)
+    assert accepts[1].startswith('iifname "br-sas" oifname "eth2" ip saddr 10.231.23.2 tcp sport 2323 ct status dnat ct direction reply accept')
     assert lignes.index(accepts[0]) < min(i for i, x in enumerate(lignes) if x.endswith("drop"))
     assert sum(1 for x in lignes if x.endswith("drop")) == 6
 

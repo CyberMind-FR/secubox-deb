@@ -1,3 +1,9 @@
+secubox-toolbox (2.13.17-1~trixie1) trixie; urgency=medium
+
+  * secubox_blacklist enforce : réponses du sas telnet vers un robot banni (br-sas vers eth2, ct status dnat, direction reply) (ref #4435).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 08:18:14 +0100
+
 secubox-toolbox (2.13.16-1~trixie1) trixie; urgency=medium
 
   * secubox_blacklist enforce : seule exemption, eth2 → br-sas 10.231.23.2:2323 après DNAT

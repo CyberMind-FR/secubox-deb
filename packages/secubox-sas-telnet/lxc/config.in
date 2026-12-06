@@ -33,6 +33,10 @@ lxc.net.0.name = eth0
 lxc.net.0.flags = up
 lxc.net.0.hwaddr = 02:5a:54:00:23:02
 lxc.net.0.ipv4.address = 10.231.23.2/30
+# Route par défaut vers l'hôte : SANS elle, le sas ne peut pas répondre (SYN-ACK) à un robot d'Internet redirigé.
+# L'isolement reste tenu par nft (transit : seules les réponses « ct status dnat » sortent de br-sas ; tout le reste
+# est jeté, l'hôte aussi), et la preuve d'isolement s'exécute AVEC cette route.
+lxc.net.0.ipv4.gateway = 10.231.23.1
 # AppArmor ENFORCE (profil généré par LXC) durci : ni IPv6, ni socket brute, ni paquet, ni exécution depuis /capture.
 lxc.apparmor.profile = generated
 lxc.apparmor.allow_nesting = 0
