@@ -35,6 +35,23 @@ emissions_max_jour = 5       # bien en deçà des limites de Let's Encrypt
 emissions_max_semaine = 20
 sonde_publique = true        # vérifier que le défi HTTP-01 revient bien ici avant de solliciter Let's Encrypt
 
+# Redirection PAR NOM (#4495), exemple commenté : un ou plusieurs noms DNS (vhost) → une cible, sur un port source
+# choisi. Le nom trie (Host en HTTP, SNI en TLS) : plusieurs entrées « nom » peuvent partager un même port source ;
+# un nom inconnu sur ce port est refusé (403 ou poignée TLS refusée), jamais envoyé vers une cible par défaut.
+# Chaque nom : contrôle DNS A/AAAA → IP publique du site, certificat Let's Encrypt dédié (https, HTTP-01 par le port
+# 80), route sbxwaf (WAF, filtres IA, bans par vhost). Port non standard : ouvert dans nftables et servi par un frontal
+# HAProxy dédié (TLS 1.3) seulement une fois un certificat obtenu ; jamais un port déjà pris (dnat, 23, 8080…).
+#
+# [[redirection]]
+# id = "atelier"
+# type = "nom"
+# noms = ["atelier.exemple.fr", "www.atelier.exemple.fr"]
+# protocole = "https"            # https (défaut, port 443) ou http (défaut, port 80)
+# port = 8444                    # port source ; 443 par défaut en https, 80 en http
+# cible = "https://10.6.2.50:443"
+# verifier_certificat = false    # amont auto-signé (cible https seulement)
+# (ajoutée par la page : arrive coupée, actif = false)
+
 [[redirection]]
 id = "web-lgm2"
 type = "web"
