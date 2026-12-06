@@ -12,6 +12,7 @@ traduction n'est jamais du HTML). Sans `secubox_core.i18n` (secubox-core trop an
 """
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,7 @@ except ImportError:  # pragma: no cover - secubox-core < 1.8.57
 DOSSIER = Path(__file__).resolve().parent / "i18n"
 _T = Traducteur(DOSSIER) if Traducteur else None
 _VAR = re.compile(r"\{(\w+)\}")
+logger = logging.getLogger("secubox.billets.i18n")
 
 
 def langue(request: Any) -> str:
@@ -39,7 +41,8 @@ def langue(request: Any) -> str:
         return deja
     try:
         code = langue_requete(request)
-    except Exception:  # noqa: BLE001 - une page publique ne casse jamais pour une langue
+    except Exception as exc:  # noqa: BLE001 - une page publique ne casse jamais pour une langue ; repli tracé (#4430)
+        logger.warning("langue_requete en échec, repli fr-FR : %s", exc)
         code = "fr-FR"
     if etat is not None:
         etat.sbx_langue = code
