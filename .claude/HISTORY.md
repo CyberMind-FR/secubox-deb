@@ -9,6 +9,15 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Système › Langue : ma langue et langue par défaut de la box (ref #4386, PR #4404)
+
+- Page Système : section « Langue » (profil par sbxI18n.choisir ; défaut de la box, administrateur).
+- secubox-auth 1.8.30 : `GET /api/v1/auth/langue/defaut` anonyme (code seul, exception RULES-CODE § 3), `POST` require_jwt,
+  liste blanche, audit avant écriture ; `/etc/secubox/langue/defaut.toml` (répertoire secubox 0750).
+- secubox-hub 1.13.24 : i18n.js, ordre profil > sbx_lang > défaut box (`sbx_lang_box`) > navigateur > fr-FR. secubox-system 1.14.12.
+- Publié apt.secubox.in, installé gk2 (06/12 ~06:10) : /system/ 200, lecture du défaut 200 (`null`), POST sans jeton 401.
+  VALIDATION visuelle sur gk2 : NON TESTÉE (captures locales Playwright seulement).
+
 ## 2026-12-05 — Bêta 3 i18n (6 langues), MetaNews, console, WAF : journée (ref #4332)
 
 - **i18n bêta 3** (épopée #4332), fr-FR source + en-US, en-GB, de-DE, es-ES, it-IT : mécanisme partagé et Premier Pas
