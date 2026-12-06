@@ -9,6 +9,24 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — SAS : ban total sur malware livré, analyseur Mozi (ref #4466, ref #4468 ; épopée #4393)
+
+- **Publié et installé sur gk2** : secubox-sas-telnet 0.6.8 (PR #4467), secubox-sas-analyse 0.1.7 (PR #4469, #4470,
+  #4471, #4472). Services actifs, preuve d'isolement 15/15.
+- Ban total : plan `bans.json` (sbx-sas-analyse, sans privilège) → `sbx-sas-bannir-malware` (root, minuterie 5 min),
+  garde `waf-blocs verifier --exiger`, source → `wafctl ban 30d --exiger-protegees` + threat_intel `sas-malware` 90,
+  chargeur → threat_intel seul (collecteur épargné), audit `ban_malware`, journal `secubox-sas-malware`.
+  **Validé sur gk2** : la source de la campagne Mozi bannie (waf_ban 30 j), le chargeur inscrit en threat_intel.
+- **Écart trouvé** : `secubox-blacklist-sync` est inerte sur gk2 (drop-in manuel `10-crowdsec.conf`, Requisite
+  crowdsec.service absent ; aucun minuteur ; `blacklist_v4` à 1 élément). Les entrées threat_intel n'atteignent
+  donc pas nft : le chargeur n'est pas bloqué en pratique. Non touché, décision du propriétaire attendue.
+- Analyseur : réparation p_info UPX (offset 128, u_file_size 386184), `upx-ucl -d --no-owner --no-mode --no-time`
+  dans le tmpfs privé (sous-profil AppArmor refusé sous NoNewPrivileges, fchown refusé par ~@privileged) ;
+  décompressé f79df4d8… retrouvé ; YARA `sbx_mozi_configuration` + `sbx_mozi_propagation` détectent ; famille
+  Mozi « à confirmer » (3 indices techniques, aucune source externe : pas de clé VT/MB) ; CIRCL hashlookup
+  sans clé : connu, KnownMalicious ; rapport SOC `GET /rapport/<sha256>` sans IP. ClamAV non installé
+  (1,4 Go disponibles, 5 Go de swap utilisés : bases ~1 Go trop lourdes).
+
 ## 2026-12-06 — Sas telnet : POC complet, collecteur, vue Captures, gestes, banzaï (ref #4393 ; #4394, #4396-#4399, #4428, #4435)
 
 - **Livré, publié et installé sur gk2** : secubox-sas-telnet 0.6.1, secubox-waf-ng 1.76.18, secubox-toolbox 2.13.16 (exemption étroite de `secubox_blacklist` vers le sas).
