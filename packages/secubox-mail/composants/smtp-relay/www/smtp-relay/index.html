@@ -13,8 +13,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Relais SMTP</title>
+    <title data-i18n="doc_titre">SecuBox — Relais SMTP</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -94,49 +95,49 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>
-                <div><h1>Relais SMTP</h1><small>Envoi du courrier sortant via un smarthost (Postfix)</small></div>
+                <div><h1 data-i18n="titre">Relais SMTP</h1><small data-i18n="sous_titre">Envoi du courrier sortant via un smarthost (Postfix)</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <button class="btn ok" id="btnStart" type="button" hidden>Démarrer</button>
-                <button class="btn danger" id="btnStop" type="button" hidden>Arrêter</button>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+                <button class="btn ok" id="btnStart" type="button" hidden data-i18n="demarrer">Démarrer</button>
+                <button class="btn danger" id="btnStop" type="button" hidden data-i18n="arreter">Arrêter</button>
+                <button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cPostfix" title="État du service Postfix qui envoie le courrier sortant. Arrêté : rien ne part, la file n’est plus relevée."><span class="l">Postfix</span><span class="v" id="tPostfix">—</span><span class="s">service d’envoi</span></div>
-            <div class="tuile cy" id="cConf" title="Un smarthost est-il enregistré ? Sans lui, le relais n’a nulle part où envoyer le courrier."><span class="l">Relais</span><span class="v" id="tConf">—</span><span class="s" id="sConf">smarthost</span></div>
-            <div class="tuile cy" id="cFile" title="Messages en attente dans la file Postfix (postqueue). Une file qui grossit signale une livraison bloquée."><span class="l">En file</span><span class="v" id="tFile">—</span><span class="s">messages en attente</span></div>
-            <div class="tuile ok" title="Nombre de remises réussies (status=sent) comptées dans /var/log/mail.log. Compteur approximatif sur le journal actuel, il repart de zéro à la rotation du journal."><span class="l">Envoyés</span><span class="v" id="tEnv">—</span><span class="s">journal courant</span></div>
-            <div class="tuile" id="cEch" title="Remises en échec (rejetées ou différées) comptées dans /var/log/mail.log. Approximatif, sur le journal courant."><span class="l">Échecs</span><span class="v" id="tEch">—</span><span class="s">rejetés ou différés</span></div>
-            <div class="tuile ja" title="Remises différées (status=deferred) dans /var/log/mail.log : le serveur distant a répondu « réessayez plus tard »."><span class="l">Différés</span><span class="v" id="tDif" style="color:var(--jaune)">—</span><span class="s">à réessayer</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" id="cPostfix" title="État du service Postfix qui envoie le courrier sortant. Arrêté : rien ne part, la file n’est plus relevée." data-i18n-attr="title:k.postfix.t"><span class="l">Postfix</span><span class="v" id="tPostfix">—</span><span class="s" data-i18n="k.postfix.s">service d’envoi</span></div>
+            <div class="tuile cy" id="cConf" title="Un smarthost est-il enregistré ? Sans lui, le relais n’a nulle part où envoyer le courrier." data-i18n-attr="title:k.relais.t"><span class="l" data-i18n="k.relais">Relais</span><span class="v" id="tConf">—</span><span class="s" id="sConf">smarthost</span></div>
+            <div class="tuile cy" id="cFile" title="Messages en attente dans la file Postfix (postqueue). Une file qui grossit signale une livraison bloquée." data-i18n-attr="title:k.file.t"><span class="l" data-i18n="k.file">En file</span><span class="v" id="tFile">—</span><span class="s" data-i18n="k.file.s">messages en attente</span></div>
+            <div class="tuile ok" title="Nombre de remises réussies (status=sent) comptées dans /var/log/mail.log. Compteur approximatif sur le journal actuel, il repart de zéro à la rotation du journal." data-i18n-attr="title:k.env.t"><span class="l" data-i18n="k.env">Envoyés</span><span class="v" id="tEnv">—</span><span class="s" data-i18n="k.journal_courant">journal courant</span></div>
+            <div class="tuile" id="cEch" title="Remises en échec (rejetées ou différées) comptées dans /var/log/mail.log. Approximatif, sur le journal courant." data-i18n-attr="title:k.ech.t"><span class="l" data-i18n="k.ech">Échecs</span><span class="v" id="tEch">—</span><span class="s" data-i18n="k.ech.s">rejetés ou différés</span></div>
+            <div class="tuile ja" title="Remises différées (status=deferred) dans /var/log/mail.log : le serveur distant a répondu « réessayez plus tard »." data-i18n-attr="title:k.dif.t"><span class="l" data-i18n="k.dif">Différés</span><span class="v" id="tDif" style="color:var(--jaune)">—</span><span class="s" data-i18n="k.dif.s">à réessayer</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections">
-            <button class="onglet" role="tab" id="o-apercu" data-onglet="apercu" aria-selected="true" type="button">Aperçu</button>
-            <button class="onglet" role="tab" id="o-file" data-onglet="file" aria-selected="false" type="button">File d’attente</button>
-            <button class="onglet" role="tab" id="o-config" data-onglet="config" aria-selected="false" type="button">Configuration</button>
-            <button class="onglet" role="tab" id="o-logs" data-onglet="logs" aria-selected="false" type="button">Journaux</button>
+        <div class="onglets" role="tablist" aria-label="Sections" data-i18n-attr="aria-label:sections">
+            <button class="onglet" role="tab" id="o-apercu" data-onglet="apercu" aria-selected="true" type="button" data-i18n="onglet.apercu">Aperçu</button>
+            <button class="onglet" role="tab" id="o-file" data-onglet="file" aria-selected="false" type="button" data-i18n="onglet.file">File d’attente</button>
+            <button class="onglet" role="tab" id="o-config" data-onglet="config" aria-selected="false" type="button" data-i18n="onglet.config">Configuration</button>
+            <button class="onglet" role="tab" id="o-logs" data-onglet="logs" aria-selected="false" type="button" data-i18n="onglet.logs">Journaux</button>
         </div>
 
         <section id="p-apercu" role="tabpanel" aria-labelledby="o-apercu" style="display:grid;gap:10px">
             <div class="grille">
-                <div class="pan"><h3>État du relais <i>GET /status</i></h3>
-                    <dl class="kv"><dt>Smarthost</dt><dd class="mono" id="iHote">—</dd><dt>Configuration</dt><dd id="iConf">—</dd><dt>Service</dt><dd id="iServ">—</dd></dl>
-                    <div class="bout" style="margin-top:10px"><button class="btn prim" id="btnTest" type="button">Envoyer un courriel d’essai</button><button class="btn" id="btnFlush" type="button">Vider la file (relivrer)</button><button class="btn att" id="btnRestart" type="button">Redémarrer Postfix</button></div>
-                    <div id="cnfServ" class="confirmer" hidden><span id="cnfTxt"></span><button class="btn sm danger" id="cnfOui" type="button">Confirmer</button><button class="btn sm" id="cnfNon" type="button">Annuler</button></div>
+                <div class="pan"><h3><span data-i18n="etat_relais">État du relais</span> <i>GET /status</i></h3>
+                    <dl class="kv"><dt>Smarthost</dt><dd class="mono" id="iHote">—</dd><dt data-i18n="onglet.config">Configuration</dt><dd id="iConf">—</dd><dt data-i18n="service">Service</dt><dd id="iServ">—</dd></dl>
+                    <div class="bout" style="margin-top:10px"><button class="btn prim" id="btnTest" type="button" data-i18n="btn.test">Envoyer un courriel d’essai</button><button class="btn" id="btnFlush" type="button" data-i18n="btn.flush">Vider la file (relivrer)</button><button class="btn att" id="btnRestart" type="button" data-i18n="btn.restart">Redémarrer Postfix</button></div>
+                    <div id="cnfServ" class="confirmer" hidden><span id="cnfTxt"></span><button class="btn sm danger" id="cnfOui" type="button" data-i18n="confirmer">Confirmer</button><button class="btn sm" id="cnfNon" type="button" data-i18n="annuler">Annuler</button></div>
                     <div id="rServ" class="retour" hidden></div>
-                    <p class="note">« Vider la file » demande à Postfix de retenter tout de suite la remise des messages en attente, il n’efface rien.</p>
+                    <p class="note" data-i18n="note.flush">« Vider la file » demande à Postfix de retenter tout de suite la remise des messages en attente, il n’efface rien.</p>
                 </div>
-                <div class="pan" id="pTest" hidden><h3>Courriel d’essai <i>POST /test</i></h3>
+                <div class="pan" id="pTest" hidden><h3><span data-i18n="essai">Courriel d’essai</span> <i>POST /test</i></h3>
                     <form class="saisie" id="fTest" style="grid-template-columns:1fr">
-                        <label>Destinataire<input type="email" id="tDest" placeholder="destinataire@exemple.test" autocomplete="off"></label>
-                        <label>Objet<input type="text" id="tObjet" value="SecuBox SMTP Relay Test" autocomplete="off"></label>
-                        <label>Message<textarea id="tCorps" rows="4">This is a test email from SecuBox SMTP Relay.</textarea></label>
-                        <div class="bout"><button class="btn prim" type="submit" id="btnEnvoi">Envoyer</button><button class="btn" type="button" id="annulTest">Annuler</button></div>
+                        <label><span data-i18n="destinataire">Destinataire</span><input type="email" id="tDest" placeholder="destinataire@exemple.test" autocomplete="off"></label>
+                        <label><span data-i18n="objet">Objet</span><input type="text" id="tObjet" value="SecuBox SMTP Relay Test" autocomplete="off"></label>
+                        <label><span data-i18n="message">Message</span><textarea id="tCorps" rows="4">This is a test email from SecuBox SMTP Relay.</textarea></label>
+                        <div class="bout"><button class="btn prim" type="submit" id="btnEnvoi" data-i18n="envoyer">Envoyer</button><button class="btn" type="button" id="annulTest" data-i18n="annuler">Annuler</button></div>
                     </form>
                     <div id="rTest" class="retour" hidden></div>
                 </div>
@@ -144,31 +145,31 @@
         </section>
 
         <section id="p-file" role="tabpanel" aria-labelledby="o-file" hidden>
-            <div class="pan"><h3>File d’attente <i id="nFile"></i><i>GET /queue</i>
-                <span class="bout"><button class="btn sm" id="fileActu" type="button">Actualiser</button></span></h3>
+            <div class="pan"><h3><span data-i18n="onglet.file">File d’attente</span> <i id="nFile"></i><i>GET /queue</i>
+                <span class="bout"><button class="btn sm" id="fileActu" type="button" data-i18n="actualiser2">Actualiser</button></span></h3>
                 <div id="rFile" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Identifiant</th><th>Expéditeur</th><th>Destinataires</th><th>Taille</th><th>Motif</th><th>Actions</th></tr></thead><tbody id="bFile"></tbody></table></div>
+                <div class="tab"><table><thead><tr><th data-i18n="th.id">Identifiant</th><th data-i18n="th.exp">Expéditeur</th><th data-i18n="th.dest">Destinataires</th><th data-i18n="th.taille">Taille</th><th data-i18n="th.motif">Motif</th><th data-i18n="th.actions">Actions</th></tr></thead><tbody id="bFile"></tbody></table></div>
             </div>
         </section>
 
         <section id="p-config" role="tabpanel" aria-labelledby="o-config" hidden>
-            <div class="pan"><h3>Configuration du relais <i>GET, POST /config</i></h3>
+            <div class="pan"><h3><span data-i18n="conf.titre">Configuration du relais</span> <i>GET, POST /config</i></h3>
                 <form class="saisie" id="fConf">
-                    <label>Smarthost<input type="text" id="cHote" placeholder="smtp.exemple.test" autocomplete="off"><small>Serveur SMTP par lequel relayer</small></label>
-                    <label>Port<input type="number" id="cPort" placeholder="587" value="587"><small>587 (soumission) ou 465 (SMTPS)</small></label>
-                    <label>Identifiant<input type="text" id="cUser" placeholder="compte@exemple.test" autocomplete="off"></label>
-                    <label>Mot de passe<input type="password" id="cPass" autocomplete="new-password" placeholder="inchangé"><small id="sPass">Jamais affiché ; laissé vide, le mot de passe enregistré est conservé.</small></label>
-                    <label>Domaine d’expédition<input type="text" id="cDom" placeholder="exemple.test" autocomplete="off"><small>Domaine par défaut du courrier sortant</small></label>
-                    <label class="coche"><input type="checkbox" id="cTls" checked> Chiffrement TLS</label>
-                    <div class="bout"><button class="btn" type="button" id="cReinit">Réinitialiser</button><button class="btn" type="button" id="cLocal" hidden title="Le serveur mail de la box (LXC mail, port 25, sans mot de passe) devient le smarthost : le courrier sortant de l’hôte part par lui.">Relais local par défaut</button><button class="btn prim" type="submit" id="btnConf">Enregistrer la configuration</button></div>
+                    <label>Smarthost<input type="text" id="cHote" placeholder="smtp.exemple.test" autocomplete="off"><small data-i18n="conf.hote.s">Serveur SMTP par lequel relayer</small></label>
+                    <label>Port<input type="number" id="cPort" placeholder="587" value="587"><small data-i18n="conf.port.s">587 (soumission) ou 465 (SMTPS)</small></label>
+                    <label><span data-i18n="conf.user">Identifiant</span><input type="text" id="cUser" placeholder="compte@exemple.test" autocomplete="off"></label>
+                    <label><span data-i18n="conf.pass">Mot de passe</span><input type="password" id="cPass" autocomplete="new-password" placeholder="inchangé"><small id="sPass" data-i18n="conf.pass.s">Jamais affiché ; laissé vide, le mot de passe enregistré est conservé.</small></label>
+                    <label><span data-i18n="conf.dom">Domaine d’expédition</span><input type="text" id="cDom" placeholder="exemple.test" autocomplete="off"><small data-i18n="conf.dom.s">Domaine par défaut du courrier sortant</small></label>
+                    <label class="coche"><input type="checkbox" id="cTls" checked> <span data-i18n="conf.tls">Chiffrement TLS</span></label>
+                    <div class="bout"><button class="btn" type="button" id="cReinit" data-i18n="conf.reinit">Réinitialiser</button><button class="btn" type="button" id="cLocal" hidden title="Le serveur mail de la box (LXC mail, port 25, sans mot de passe) devient le smarthost : le courrier sortant de l’hôte part par lui." data-i18n-attr="title:conf.local.t" data-i18n="conf.local">Relais local par défaut</button><button class="btn prim" type="submit" id="btnConf" data-i18n="conf.enregistrer">Enregistrer la configuration</button></div>
                 </form>
                 <div id="rConf" class="retour" hidden></div>
             </div>
         </section>
 
         <section id="p-logs" role="tabpanel" aria-labelledby="o-logs" hidden>
-            <div class="pan"><h3>Journaux du courrier <i>GET /logs</i>
-                <span class="bout"><select id="lignes" style="width:auto" aria-label="Nombre de lignes"><option value="50">50 lignes</option><option value="100" selected>100 lignes</option><option value="200">200 lignes</option></select><button class="btn sm" id="logActu" type="button">Actualiser</button></span></h3>
+            <div class="pan"><h3><span data-i18n="logs.titre">Journaux du courrier</span> <i>GET /logs</i>
+                <span class="bout"><select id="lignes" style="width:auto" aria-label="Nombre de lignes" data-i18n-attr="aria-label:logs.nb"><option value="50" data-i18n="logs.l50">50 lignes</option><option value="100" selected data-i18n="logs.l100">100 lignes</option><option value="200" data-i18n="logs.l200">200 lignes</option></select><button class="btn sm" id="logActu" type="button" data-i18n="actualiser2">Actualiser</button></span></h3>
                 <pre class="journal mono" id="journal">—</pre>
             </div>
         </section>
@@ -181,10 +182,12 @@
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/smtp-relay';
         const $ = id => document.getElementById(id);
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         let LOCAL_DEFAUT = null;
-        const nombre = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString('fr-FR');
+        const nombre = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString(LOCALE());
 
         let ST = null, STATS = null, QUEUE = null, SESSION_OK = true, CHARGE = false, ONGLET = 'apercu';
         let CONFIRM = null;       // { type:'stop'|'restart'|'file', id? } : confirmation en attente, dans la page
@@ -204,13 +207,13 @@
         function refus(r) { return r.statut === 401 || r.statut === 403; }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function motif(r) {
-            if (r.demo) return 'Démonstration : action inerte.';
+            if (r.demo) return T("demo_inerte", "Démonstration : action inerte.");
             const d = r.data && r.data.detail;
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + r.statut);
             if (d) return String(d);
             if (r.data && r.data.message) return String(r.data.message);
             if (r.data && r.data.output) return String(r.data.output).slice(0, 200);
-            return r.statut ? 'HTTP ' + r.statut : 'Serveur injoignable';
+            return r.statut ? 'HTTP ' + r.statut : T("injoignable", "Serveur injoignable");
         }
         function taille(o) {
             if (o === null || o === undefined || o === '') return '—';
@@ -218,7 +221,7 @@
             if (o < 1048576) return (o / 1024).toFixed(1).replace('.', ',') + ' Ko';
             return (o / 1048576).toFixed(1).replace('.', ',') + ' Mo';
         }
-        function dateEpoch(ts) { if (!ts) return '—'; const d = new Date(ts * 1000); return isNaN(d) ? '—' : d.toLocaleString('fr-FR'); }
+        function dateEpoch(ts) { if (!ts) return '—'; const d = new Date(ts * 1000); return isNaN(d) ? '—' : d.toLocaleString(LOCALE()); }
 
         function demoData() {
             ST = { running: true, queue_size: 2, sent_count: 1284, failed_count: 9, smarthost: 'smtp.exemple.test', configured: true };
@@ -238,7 +241,7 @@
             CHARGE = true;
             const panne = !s.ok && !t.ok && SESSION_OK;
             $('erreur').hidden = !panne;
-            if (panne) $('erreur').textContent = 'Impossible de lire le relais SMTP (service arrêté ou injoignable).';
+            if (panne) $('erreur').textContent = T("erreur.lecture", "Impossible de lire le relais SMTP (service arrêté ou injoignable).");
             rendre(); chargerOnglet();
         }
 
@@ -246,16 +249,16 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat'), s = ST;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (!s.running) { etat.className = 'actif hors'; etat.textContent = 'POSTFIX ARRÊTÉ'; }
-            else if (!s.configured) { etat.className = 'actif att'; etat.textContent = 'NON CONFIGURÉ'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN SERVICE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (!s.running) { etat.className = 'actif hors'; etat.textContent = T("etat.arrete", "POSTFIX ARRÊTÉ"); }
+            else if (!s.configured) { etat.className = 'actif att'; etat.textContent = T("etat.non_conf", "NON CONFIGURÉ"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.service", "EN SERVICE"); }
             $('btnStart').hidden = !(SESSION_OK && s && !s.running);
             $('btnStop').hidden = !(SESSION_OK && s && s.running);
-            $('tPostfix').textContent = s ? (s.running ? 'En marche' : 'Arrêté') : '—';
+            $('tPostfix').textContent = s ? (s.running ? T("en_marche", "En marche") : T("arrete", "Arrêté")) : '—';
             $('cPostfix').className = 'tuile ' + (s ? (s.running ? 'ok' : 'hors') : 'cy');
-            $('tConf').textContent = s ? (s.configured ? 'Configuré' : 'Absent') : '—';
+            $('tConf').textContent = s ? (s.configured ? T("configure", "Configuré") : T("absent", "Absent")) : '—';
             $('cConf').className = 'tuile ' + (s ? (s.configured ? 'ok' : 'att') : 'cy');
             $('sConf').textContent = s && s.smarthost ? s.smarthost : 'smarthost';
             // Comme avant : la file et les compteurs viennent de /stats, à défaut de /status.
@@ -267,11 +270,11 @@
             $('tEnv').textContent = nombre(env); $('tEch').textContent = nombre(ech);
             $('cEch').className = 'tuile ' + (ech > 0 ? 'att' : ech === 0 ? 'ok' : 'cy');
             $('tDif').textContent = STATS ? nombre(STATS.deferred) : '—';
-            $('iHote').textContent = s ? (s.smarthost || 'Non configuré') : '—';
-            $('iConf').textContent = s ? (s.configured ? 'Configuré' : 'Non configuré') : '—';
-            $('iServ').textContent = s ? (s.running ? 'Postfix en marche' : 'Postfix arrêté') : '—';
+            $('iHote').textContent = s ? (s.smarthost || T("non_configure", "Non configuré")) : '—';
+            $('iConf').textContent = s ? (s.configured ? T("configure", "Configuré") : T("non_configure", "Non configuré")) : '—';
+            $('iServ').textContent = s ? (s.running ? T("postfix_marche", "Postfix en marche") : T("postfix_arrete", "Postfix arrêté")) : '—';
             rendreConfirmation(); rendreFile();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
             annoncer();
         }
 
@@ -302,8 +305,8 @@
         function rendreFile() {
             const tb = $('bFile'); tb.replaceChildren();
             const liste = QUEUE ? QUEUE.queue : [];
-            $('nFile').textContent = QUEUE ? liste.length + ' message' + (liste.length > 1 ? 's' : '') : '';
-            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : !QUEUE ? (CHARGE ? 'File indisponible' : '—') : 'La file est vide'); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nFile').textContent = QUEUE ? (liste.length > 1 ? T("file.n", "{n} messages", {n: liste.length}) : T("file.n1", "{n} message", {n: liste.length})) : '';
+            if (!liste.length) { const tr = el('tr'); const td = el('td', 'vide', !SESSION_OK ? '—' : !QUEUE ? (CHARGE ? T("file.indispo", "File indisponible") : '—') : T("file.vide", "La file est vide")); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); return; }
             liste.forEach(m => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(m.id)));
@@ -313,17 +316,17 @@
                 const mo = el('td', 'motif', tiret(m.reason)); if (m.reason) mo.title = m.reason; tr.appendChild(mo);
                 const act = el('td', 'act'); const lg = el('div', 'ligne'); act.appendChild(lg);
                 if (CONFIRM && CONFIRM.type === 'file' && CONFIRM.id === m.id) {
-                    lg.appendChild(el('span', 'note', 'Supprimer ce message de la file, sans retour possible ?'));
-                    lg.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; supprimerMessage(m.id); }));
-                    lg.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
-                } else lg.appendChild(btn('Supprimer', 'danger', () => { CONFIRM = { type: 'file', id: m.id }; rendre(); }));
+                    lg.appendChild(el('span', 'note', T("file.confirm", "Supprimer ce message de la file, sans retour possible ?")));
+                    lg.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; supprimerMessage(m.id); }));
+                    lg.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+                } else lg.appendChild(btn(T("supprimer", "Supprimer"), 'danger', () => { CONFIRM = { type: 'file', id: m.id }; rendre(); }));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
         async function supprimerMessage(id) {
             const r = await appel('/queue/' + encodeURIComponent(id), { method: 'DELETE' });
-            if (r.ok && r.data && r.data.success) retour('rFile', true, 'Message ' + id + ' supprimé de la file.');
-            else retour('rFile', false, 'Suppression impossible : ' + motif(r));
+            if (r.ok && r.data && r.data.success) retour('rFile', true, T("file.supprime", "Message {id} supprimé de la file.", {id}));
+            else retour('rFile', false, T("file.suppr_ko", "Suppression impossible : {m}", {m: motif(r)}));
             if (!r.demo) await chargerFile(); else rendre();
             if (!r.demo) charger();
         }
@@ -333,26 +336,26 @@
         async function chargerConfig() {
             let d;
             if (DEMO) d = { smarthost: 'smtp.exemple.test', port: 587, username: 'relais@exemple.test', password: '', from_domain: 'exemple.test', tls: true };
-            else { const r = await appel('/config'); if (refus(r)) { SESSION_OK = false; $('session').hidden = false; } if (!r.ok || !r.data) { retour('rConf', false, 'Configuration illisible : ' + motif(r)); return; } d = r.data; }
+            else { const r = await appel('/config'); if (refus(r)) { SESSION_OK = false; $('session').hidden = false; } if (!r.ok || !r.data) { retour('rConf', false, T("conf.illisible", "Configuration illisible : {m}", {m: motif(r)})); return; } d = r.data; }
             $('cHote').value = d.smarthost || ''; $('cPort').value = d.port || 587; $('cUser').value = d.username || '';
             $('cDom').value = d.from_domain || ''; $('cTls').checked = d.tls !== false;
             $('cPass').value = '';
             LOCAL_DEFAUT = DEMO ? { smarthost: '192.0.2.10', port: 25 } : (d.local_default || null);
-            $('cLocal').hidden = !LOCAL_DEFAUT; if (LOCAL_DEFAUT) $('cLocal').textContent = 'Relais local par défaut (' + LOCAL_DEFAUT.smarthost + ':' + LOCAL_DEFAUT.port + ')';
+            $('cLocal').hidden = !LOCAL_DEFAUT; if (LOCAL_DEFAUT) $('cLocal').textContent = T("conf.local.n", "Relais local par défaut ({hote}:{port})", {hote: LOCAL_DEFAUT.smarthost, port: LOCAL_DEFAUT.port});
             MDP_DEFINI = DEMO ? false : !!d.password;     // l'API ne renvoie qu'un masque : on retient seulement « défini »
-            $('cPass').placeholder = MDP_DEFINI ? 'défini, inchangé' : 'aucun mot de passe enregistré';
+            $('cPass').placeholder = MDP_DEFINI ? T("conf.pass.defini", "défini, inchangé") : T("conf.pass.aucun", "aucun mot de passe enregistré");
             CONF_SALE = false; $('rConf').hidden = true; annoncer();
         }
         document.querySelectorAll('#fConf input').forEach(i => i.addEventListener('input', () => { CONF_SALE = true; }));
         $('cReinit').addEventListener('click', () => { CONF_SALE = false; chargerConfig(); });
         // Relais local par défaut (#3028) : POST /config/local-default, inerte en démonstration.
         $('cLocal').addEventListener('click', async () => {
-            if (DEMO) { retour('rConf', false, 'Démonstration : aucune écriture.'); return; }
+            if (DEMO) { retour('rConf', false, T("demo_ecriture", "Démonstration : aucune écriture.")); return; }
             const b = $('cLocal'); b.disabled = true;
             const r = await appel('/config/local-default', { method: 'POST' });
             b.disabled = false;
-            if (r.ok && r.data && r.data.success) { CONF_SALE = false; await chargerConfig(); retour('rConf', true, 'Relais local enregistré : ' + r.data.smarthost + ':' + r.data.port + ' (serveur mail de la box).'); }
-            else retour('rConf', false, 'Enregistrement impossible : ' + motif(r));
+            if (r.ok && r.data && r.data.success) { CONF_SALE = false; await chargerConfig(); retour('rConf', true, T("conf.local.ok", "Relais local enregistré : {hote}:{port} (serveur mail de la box).", {hote: r.data.smarthost, port: r.data.port})); }
+            else retour('rConf', false, T("enreg_ko", "Enregistrement impossible : {m}", {m: motif(r)}));
         });
         $('fConf').addEventListener('submit', async ev => {
             ev.preventDefault();
@@ -360,12 +363,12 @@
                              // vide + mot de passe déjà défini : on renvoie le masque, que l'API traduit en « conserver l'existant » (comme l'ancienne page)
                              password: $('cPass').value || (MDP_DEFINI ? '********' : ''),
                              from_domain: $('cDom').value.trim(), tls: $('cTls').checked };
-            if (!config.smarthost) { retour('rConf', false, 'Le smarthost est obligatoire.'); return; }
+            if (!config.smarthost) { retour('rConf', false, T("conf.hote_oblig", "Le smarthost est obligatoire.")); return; }
             const b = $('btnConf'); b.disabled = true;
             const r = await appel('/config', { method: 'POST', body: JSON.stringify(config) });
             b.disabled = false;
-            if (r.ok && r.data && r.data.success) { retour('rConf', true, 'Configuration enregistrée.'); $('cPass').value = ''; CONF_SALE = false; await chargerConfig(); retour('rConf', true, 'Configuration enregistrée.'); charger(); }
-            else retour('rConf', false, 'Enregistrement impossible : ' + motif(r));
+            if (r.ok && r.data && r.data.success) { retour('rConf', true, T("conf.ok", "Configuration enregistrée.")); $('cPass').value = ''; CONF_SALE = false; await chargerConfig(); retour('rConf', true, T("conf.ok", "Configuration enregistrée.")); charger(); }
+            else retour('rConf', false, T("enreg_ko", "Enregistrement impossible : {m}", {m: motif(r)}));
         });
 
         // ----- Journaux -----
@@ -373,7 +376,7 @@
             if (DEMO) { $('journal').textContent = DEMO_LOGS.join('\n'); annoncer(); return; }
             const r = await appel('/logs?lines=' + encodeURIComponent($('lignes').value));
             if (refus(r)) { SESSION_OK = false; $('session').hidden = false; }
-            $('journal').textContent = r.ok && r.data ? ((r.data.lines || []).join('\n') || 'Aucun journal disponible') : '—';
+            $('journal').textContent = r.ok && r.data ? ((r.data.lines || []).join('\n') || T("logs.aucun", "Aucun journal disponible")) : '—';
             annoncer();
         }
         $('lignes').addEventListener('change', chargerLogs);
@@ -383,25 +386,25 @@
         function rendreConfirmation() {
             const c = CONFIRM && CONFIRM.type !== 'file' ? CONFIRM : null;
             $('cnfServ').hidden = !c;
-            if (c) $('cnfTxt').textContent = c.type === 'stop' ? 'Arrêter Postfix ? Plus aucun courrier ne partira tant qu’il est arrêté.' : 'Redémarrer Postfix ? L’envoi est interrompu quelques secondes.';
+            if (c) $('cnfTxt').textContent = c.type === 'stop' ? T("cnf.stop", "Arrêter Postfix ? Plus aucun courrier ne partira tant qu’il est arrêté.") : T("cnf.restart", "Redémarrer Postfix ? L’envoi est interrompu quelques secondes.");
         }
         async function action(chemin, ok, ko, apres) {
             if (OCCUPE) return; OCCUPE = true;
             const r = await appel(chemin, { method: 'POST' });
             OCCUPE = false;
-            if (r.ok && r.data && r.data.success) retour('rServ', true, ok); else retour('rServ', false, ko + ' : ' + motif(r));
+            if (r.ok && r.data && r.data.success) retour('rServ', true, ok); else retour('rServ', false, T("action_ko", "{a} : {m}", {a: ko, m: motif(r)}));
             if (!r.demo) setTimeout(() => { charger(); }, apres);
         }
-        $('btnStart').addEventListener('click', () => action('/start', 'Postfix démarre…', 'Démarrage impossible', 2000));
+        $('btnStart').addEventListener('click', () => action('/start', T("act.demarre", "Postfix démarre…"), T("act.demarre_ko", "Démarrage impossible"), 2000));
         $('btnStop').addEventListener('click', () => { CONFIRM = { type: 'stop' }; rendre(); });
         $('btnRestart').addEventListener('click', () => { CONFIRM = { type: 'restart' }; rendre(); });
         $('cnfNon').addEventListener('click', () => { CONFIRM = null; rendre(); });
         $('cnfOui').addEventListener('click', () => {
-            const t = CONFIRM && CONFIRM.type; CONFIRM = null; rendre();
-            if (t === 'stop') action('/stop', 'Postfix arrêté.', 'Arrêt impossible', 1000);
-            if (t === 'restart') action('/restart', 'Postfix redémarre…', 'Redémarrage impossible', 2000);
+            const typ = CONFIRM && CONFIRM.type; CONFIRM = null; rendre();
+            if (typ === 'stop') action('/stop', T("act.arrete", "Postfix arrêté."), T("act.arrete_ko", "Arrêt impossible"), 1000);
+            if (typ === 'restart') action('/restart', T("act.redemarre", "Postfix redémarre…"), T("act.redemarre_ko", "Redémarrage impossible"), 2000);
         });
-        $('btnFlush').addEventListener('click', () => action('/queue/flush', 'Relivraison de la file demandée.', 'Relivraison impossible', 2000));
+        $('btnFlush').addEventListener('click', () => action('/queue/flush', T("act.flush", "Relivraison de la file demandée."), T("act.flush_ko", "Relivraison impossible"), 2000));
 
         // ----- Courriel d'essai -----
         $('btnTest').addEventListener('click', () => { $('pTest').hidden = false; annoncer(); $('tDest').focus(); });
@@ -409,12 +412,12 @@
         $('fTest').addEventListener('submit', async ev => {
             ev.preventDefault();
             const to = $('tDest').value.trim(), subject = $('tObjet').value.trim(), body = $('tCorps').value.trim();
-            if (!to) { retour('rTest', false, 'Le destinataire est obligatoire.'); return; }
+            if (!to) { retour('rTest', false, T("test.dest_oblig", "Le destinataire est obligatoire.")); return; }
             const b = $('btnEnvoi'); b.disabled = true;
             const r = await appel('/test', { method: 'POST', body: JSON.stringify({ to, subject, body }) });
             b.disabled = false;
-            if (r.ok && r.data && r.data.success) { retour('rTest', true, 'Courriel d’essai envoyé.'); setTimeout(() => { charger(); }, 2000); }
-            else retour('rTest', false, 'Envoi impossible : ' + motif(r));
+            if (r.ok && r.data && r.data.success) { retour('rTest', true, T("test.ok", "Courriel d’essai envoyé.")); setTimeout(() => { charger(); }, 2000); }
+            else retour('rTest', false, T("test.ko", "Envoi impossible : {m}", {m: motif(r)}));
         });
         $('rafraichir').addEventListener('click', charger);
 
@@ -425,7 +428,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { await window.sbxI18n?.charger("smtp-relay"); charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une saisie, un formulaire ou une confirmation ouverte.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || OCCUPE || CONF_SALE || !$('pTest').hidden) return;

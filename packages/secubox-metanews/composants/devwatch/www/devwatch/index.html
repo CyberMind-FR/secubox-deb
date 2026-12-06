@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — DevWatch</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -116,78 +117,78 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-7 4 14 2.5-7h5"/></svg>
-                <div><h1>DevWatch</h1><small>pouls du dépôt amont : cadence, versions, émancipation</small></div>
+                <div><h1>DevWatch</h1><small data-i18n="index.sous_titre">pouls du dépôt amont : cadence, versions, émancipation</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="index.chargement">Chargement…</span>
             <span class="depot" id="depot">—</span>
-            <div class="droite"><span id="maj">—</span><a class="btn" href="admin.html" title="Flux saisis (dépenses, soutien, abonnements) et réglages d’estimation">Admin</a><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <div class="droite"><span id="maj">—</span><a class="btn" href="admin.html" title="Flux saisis (dépenses, soutien, abonnements) et réglages d’estimation" data-i18n-attr="title:index.admin.t">Admin</a><button class="btn" id="rafraichir" type="button" data-i18n="index.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="index.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+        <div class="info" id="session" hidden><span data-i18n="index.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="index.se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
-        <p class="lede">Le développement amont rendu lisible : cadence réelle, flèches d’efficience, temps cumulé, et une couche d’émancipation qui traduit l’effort en coût, en carbone et en campagne de soutien. Les faits viennent de l’API publique GitHub (via le cache de la box) ; les chiffres marqués « estimation » sont dérivés, réglables, jamais des mesures.</p>
+        <p class="lede" data-i18n="index.lede">Le développement amont rendu lisible : cadence réelle, flèches d’efficience, temps cumulé, et une couche d’émancipation qui traduit l’effort en coût, en carbone et en campagne de soutien. Les faits viennent de l’API publique GitHub (via le cache de la box) ; les chiffres marqués « estimation » sont dérivés, réglables, jamais des mesures.</p>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre total de commits de la branche par défaut du dépôt suivi."><span class="l">Commits</span><span class="v" id="tCommits">—</span><span class="s" id="sCommits">—</span></div>
-            <div class="tuile vi" title="Contributeurs distincts du dépôt, selon l’API GitHub."><span class="l">Contributeurs</span><span class="v" id="tContrib">—</span><span class="s" id="sContrib">—</span></div>
-            <div class="tuile cy" title="Releases publiées sur GitHub ; les tags peuvent être plus nombreux."><span class="l">Releases</span><span class="v" id="tRel">—</span><span class="s" id="sRel">—</span></div>
-            <div class="tuile jn" title="Issues ouvertes du dépôt (les pull requests ne sont pas comptées ici)."><span class="l">Issues ouvertes</span><span class="v" id="tIss">—</span><span class="s">dépôt amont</span></div>
-            <div class="tuile" title="Pull requests ouvertes."><span class="l">PR ouvertes</span><span class="v" id="tPr">—</span><span class="s">en attente de revue</span></div>
-            <div class="tuile jn" title="Étoiles du dépôt ; les forks en sous-ligne."><span class="l">Étoiles</span><span class="v" id="tStars">—</span><span class="s" id="sStars">—</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:index.indicateurs">
+            <div class="tuile cy" title="Nombre total de commits de la branche par défaut du dépôt suivi." data-i18n-attr="title:index.t.commits.t"><span class="l" data-i18n="index.t.commits">Commits</span><span class="v" id="tCommits">—</span><span class="s" id="sCommits">—</span></div>
+            <div class="tuile vi" title="Contributeurs distincts du dépôt, selon l’API GitHub." data-i18n-attr="title:index.t.contrib.t"><span class="l" data-i18n="index.t.contrib">Contributeurs</span><span class="v" id="tContrib">—</span><span class="s" id="sContrib">—</span></div>
+            <div class="tuile cy" title="Releases publiées sur GitHub ; les tags peuvent être plus nombreux." data-i18n-attr="title:index.t.rel.t"><span class="l" data-i18n="index.t.rel">Releases</span><span class="v" id="tRel">—</span><span class="s" id="sRel">—</span></div>
+            <div class="tuile jn" title="Issues ouvertes du dépôt (les pull requests ne sont pas comptées ici)." data-i18n-attr="title:index.t.iss.t"><span class="l" data-i18n="index.t.iss">Issues ouvertes</span><span class="v" id="tIss">—</span><span class="s" data-i18n="index.t.iss.s">dépôt amont</span></div>
+            <div class="tuile" title="Pull requests ouvertes." data-i18n-attr="title:index.t.pr.t"><span class="l" data-i18n="index.t.pr">PR ouvertes</span><span class="v" id="tPr">—</span><span class="s" data-i18n="index.t.pr.s">en attente de revue</span></div>
+            <div class="tuile jn" title="Étoiles du dépôt ; les forks en sous-ligne." data-i18n-attr="title:index.t.stars.t"><span class="l" data-i18n="index.t.stars">Étoiles</span><span class="v" id="tStars">—</span><span class="s" id="sStars">—</span></div>
         </section>
 
         <section class="grille">
-            <div class="pan"><h3>Cadence <i>30 derniers jours · commits par jour</i></h3>
+            <div class="pan"><h3><span data-i18n="index.cadence">Cadence</span> <i data-i18n="index.cadence.i">30 derniers jours · commits par jour</i></h3>
                 <div id="spark"></div>
                 <div id="effrow"></div></div>
-            <div class="pan"><h3>Carte du Hall <i>aperçu de /micro</i></h3>
-                <dl class="kv"><dt>Aujourd’hui</dt><dd id="hAuj">—</dd><dt>Tendance 7 j</dt><dd id="hTend">—</dd><dt>Temps cumulé</dt><dd id="hTemps">—</dd><dt>Release</dt><dd id="hRel">—</dd><dt>Carbone</dt><dd id="hCo2">—</dd><dt>Dernier commit</dt><dd class="mono" id="hCom">—</dd><dt>Campagne</dt><dd id="hFond">—</dd></dl>
-                <p class="note">Mêmes chiffres que la carte affichée dans le Hall.</p></div>
+            <div class="pan"><h3><span data-i18n="index.hall">Carte du Hall</span> <i data-i18n="index.hall.i">aperçu de /micro</i></h3>
+                <dl class="kv"><dt data-i18n="index.hall.auj">Aujourd’hui</dt><dd id="hAuj">—</dd><dt data-i18n="index.hall.tend">Tendance 7 j</dt><dd id="hTend">—</dd><dt data-i18n="index.hall.temps">Temps cumulé</dt><dd id="hTemps">—</dd><dt data-i18n="index.hall.rel">Release</dt><dd id="hRel">—</dd><dt data-i18n="index.hall.co2">Carbone</dt><dd id="hCo2">—</dd><dt data-i18n="index.hall.com">Dernier commit</dt><dd class="mono" id="hCom">—</dd><dt data-i18n="index.hall.fond">Campagne</dt><dd id="hFond">—</dd></dl>
+                <p class="note" data-i18n="index.hall.note">Mêmes chiffres que la carte affichée dans le Hall.</p></div>
 
-            <div class="pan large"><h3>Évolutions <i>versions et releases</i><span id="evoLeg"></span></h3>
+            <div class="pan large"><h3><span data-i18n="index.evo">Évolutions</span> <i data-i18n="index.evo.i">versions et releases</i><span id="evoLeg"></span></h3>
                 <div class="defile" id="evoGraph"></div>
-                <p class="note">La hauteur d’une barre dit l’importance du saut de version, déduite du type (majeur, mineur, correctif, pré-version) : ce n’est pas une mesure de travail.</p></div>
+                <p class="note" data-i18n="index.evo.note">La hauteur d’une barre dit l’importance du saut de version, déduite du type (majeur, mineur, correctif, pré-version) : ce n’est pas une mesure de travail.</p></div>
 
-            <div class="pan large"><h3>Modules <i>dernières révisions locales</i><span class="pill" id="modsN" hidden></span></h3>
+            <div class="pan large"><h3><span data-i18n="index.mods">Modules</span> <i data-i18n="index.mods.i">dernières révisions locales</i><span class="pill" id="modsN" hidden></span></h3>
                 <div class="chips" id="modsStrip"></div>
                 <div class="mods" id="modsList"></div></div>
 
-            <div class="pan large"><h3>Émancipation <i>impacts et soutien</i><span class="pill att">estimation</span></h3>
-                <section class="tuiles q4" aria-label="Émancipation">
-                    <div class="tuile cy" title="Estimation : nombre de commits multiplié par une durée moyenne par commit (réglable). Ce n’est pas du temps pointé."><span class="l">Temps cumulé</span><span class="v" id="eTemps">—</span><span class="s" id="sTemps">—</span></div>
-                    <div class="tuile jn" title="Estimation : heures cumulées multipliées par un tarif horaire (réglable). Ce que coûterait de refaire l’effort, pas une dépense réelle."><span class="l">Coût de reconstruction</span><span class="v" id="eCout">—</span><span class="s" id="sCout">—</span></div>
-                    <div class="tuile ok" title="Estimation : heures cumulées multipliées par un facteur carbone par heure (réglable) ; l’équivalent en kilomètres de voiture vient d’un second facteur."><span class="l">Empreinte carbone</span><span class="v" id="eCo2">—</span><span class="s" id="sCo2">—</span></div>
-                    <div class="tuile jn" id="cFond" title="Saisi dans l’admin : soutien reçu rapporté aux dépenses cumulées. Une valeur saisie, pas une mesure du dépôt."><span class="l">Campagne perpétuelle · saisi</span><span class="v" id="eFond">—</span><span class="s" id="sFond">—</span></div>
+            <div class="pan large"><h3><span data-i18n="index.eman">Émancipation</span> <i data-i18n="index.eman.i">impacts et soutien</i><span class="pill att" data-i18n="index.estimation">estimation</span></h3>
+                <section class="tuiles q4" aria-label="Émancipation" data-i18n-attr="aria-label:index.eman">
+                    <div class="tuile cy" title="Estimation : nombre de commits multiplié par une durée moyenne par commit (réglable). Ce n’est pas du temps pointé." data-i18n-attr="title:index.e.temps.t"><span class="l" data-i18n="index.hall.temps">Temps cumulé</span><span class="v" id="eTemps">—</span><span class="s" id="sTemps">—</span></div>
+                    <div class="tuile jn" title="Estimation : heures cumulées multipliées par un tarif horaire (réglable). Ce que coûterait de refaire l’effort, pas une dépense réelle." data-i18n-attr="title:index.e.cout.t"><span class="l" data-i18n="index.e.cout">Coût de reconstruction</span><span class="v" id="eCout">—</span><span class="s" id="sCout">—</span></div>
+                    <div class="tuile ok" title="Estimation : heures cumulées multipliées par un facteur carbone par heure (réglable) ; l’équivalent en kilomètres de voiture vient d’un second facteur." data-i18n-attr="title:index.e.co2.t"><span class="l" data-i18n="index.e.co2">Empreinte carbone</span><span class="v" id="eCo2">—</span><span class="s" id="sCo2">—</span></div>
+                    <div class="tuile jn" id="cFond" title="Saisi dans l’admin : soutien reçu rapporté aux dépenses cumulées. Une valeur saisie, pas une mesure du dépôt." data-i18n-attr="title:index.e.fond.t"><span class="l" data-i18n="index.e.fond">Campagne perpétuelle · saisi</span><span class="v" id="eFond">—</span><span class="s" id="sFond">—</span></div>
                 </section>
                 <div class="barre" aria-hidden="true"><i id="barFond" style="width:0"></i></div>
-                <p class="note">Réglages : tarif horaire, minutes par commit, facteur carbone (TOML ou admin). Les flux saisis (abonnements, dons, hébergement) viennent de l’admin.</p></div>
+                <p class="note" data-i18n="index.eman.note">Réglages : tarif horaire, minutes par commit, facteur carbone (TOML ou admin). Les flux saisis (abonnements, dons, hébergement) viennent de l’admin.</p></div>
 
-            <div class="pan"><h3>Soutien <i>logiciel libre et auto-hébergé</i></h3>
-                <p class="note" style="margin:0 0 4px">Le code est public ; la souveraineté se soutient. Embarquer la dernière version, mettre une étoile, ou financer la suite.</p>
-                <div class="actions"><a class="btn prim" id="aRel" href="#" target="_blank" rel="noopener" hidden>Dernière release</a><a class="btn" id="aRepo" href="#" target="_blank" rel="noopener" hidden>Dépôt</a><a class="btn or" id="aSponsor" href="#" target="_blank" rel="noopener" hidden>Devenir sponsor</a></div></div>
-            <div class="pan"><h3>Dernière release</h3><div id="release"></div></div>
+            <div class="pan"><h3><span data-i18n="index.soutien">Soutien</span> <i data-i18n="index.soutien.i">logiciel libre et auto-hébergé</i></h3>
+                <p class="note" style="margin:0 0 4px" data-i18n="index.soutien.note">Le code est public ; la souveraineté se soutient. Embarquer la dernière version, mettre une étoile, ou financer la suite.</p>
+                <div class="actions"><a class="btn prim" id="aRel" href="#" target="_blank" rel="noopener" hidden data-i18n="index.derniere_release">Dernière release</a><a class="btn" id="aRepo" href="#" target="_blank" rel="noopener" hidden data-i18n="index.depot">Dépôt</a><a class="btn or" id="aSponsor" href="#" target="_blank" rel="noopener" hidden data-i18n="index.sponsor">Devenir sponsor</a></div></div>
+            <div class="pan"><h3 data-i18n="index.derniere_release">Dernière release</h3><div id="release"></div></div>
 
-            <div class="pan large"><h3>Chantiers ouverts <i>évolutions résiduelles</i><span class="pill" id="chN" hidden></span></h3>
+            <div class="pan large"><h3><span data-i18n="index.chant">Chantiers ouverts</span> <i data-i18n="index.chant.i">évolutions résiduelles</i><span class="pill" id="chN" hidden></span></h3>
                 <div class="chant" id="chant"></div></div>
 
-            <div class="pan large"><h3>Issues <i>rapport, ouvertes, en cours, fermées</i><span class="pill" id="issReleve" hidden></span></h3>
-                <section class="tuiles q4" aria-label="Issues">
-                    <div class="tuile jn" title="Issues ouvertes du dépôt."><span class="l">Ouvertes</span><span class="v" id="iOuv">—</span><span class="s">à traiter</span></div>
-                    <div class="tuile cy" title="Issues ouvertes qui ont soit une branche de travail vivante, soit l’étiquette wip."><span class="l">En cours</span><span class="v" id="iCours">—</span><span class="s">branche ou étiquette wip</span></div>
-                    <div class="tuile ok" title="Issues fermées depuis la création du dépôt."><span class="l">Fermées</span><span class="v" id="iFerm">—</span><span class="s" id="sFerm">—</span></div>
-                    <div class="tuile" title="Ouvertes plus fermées."><span class="l">Total</span><span class="v" id="iTot">—</span><span class="s">depuis l’origine</span></div>
+            <div class="pan large"><h3><span data-i18n="index.issues">Issues</span> <i data-i18n="index.issues.i">rapport, ouvertes, en cours, fermées</i><span class="pill" id="issReleve" hidden></span></h3>
+                <section class="tuiles q4" aria-label="Issues" data-i18n-attr="aria-label:index.issues">
+                    <div class="tuile jn" title="Issues ouvertes du dépôt." data-i18n-attr="title:index.i.ouv.t"><span class="l" data-i18n="index.onglet.ouvertes">Ouvertes</span><span class="v" id="iOuv">—</span><span class="s" data-i18n="index.i.ouv.s">à traiter</span></div>
+                    <div class="tuile cy" title="Issues ouvertes qui ont soit une branche de travail vivante, soit l’étiquette wip." data-i18n-attr="title:index.i.cours.t"><span class="l" data-i18n="index.onglet.en_cours">En cours</span><span class="v" id="iCours">—</span><span class="s" data-i18n="index.i.cours.s">branche ou étiquette wip</span></div>
+                    <div class="tuile ok" title="Issues fermées depuis la création du dépôt." data-i18n-attr="title:index.i.ferm.t"><span class="l" data-i18n="index.onglet.fermees">Fermées</span><span class="v" id="iFerm">—</span><span class="s" id="sFerm">—</span></div>
+                    <div class="tuile" title="Ouvertes plus fermées." data-i18n-attr="title:index.i.tot.t"><span class="l" data-i18n="index.i.tot">Total</span><span class="v" id="iTot">—</span><span class="s" data-i18n="index.i.tot.s">depuis l’origine</span></div>
                 </section>
                 <p class="note" id="issSub">—</p>
-                <div class="onglets" role="tablist" aria-label="Issues">
-                    <button type="button" role="tab" data-e="rapport" aria-selected="true">Rapport</button>
-                    <button type="button" role="tab" data-e="ouvertes" aria-selected="false">Ouvertes</button>
-                    <button type="button" role="tab" data-e="en_cours" aria-selected="false">En cours</button>
-                    <button type="button" role="tab" data-e="fermees" aria-selected="false">Fermées</button>
+                <div class="onglets" role="tablist" aria-label="Issues" data-i18n-attr="aria-label:index.issues">
+                    <button type="button" role="tab" data-e="rapport" aria-selected="true" data-i18n="index.onglet.rapport">Rapport</button>
+                    <button type="button" role="tab" data-e="ouvertes" aria-selected="false" data-i18n="index.onglet.ouvertes">Ouvertes</button>
+                    <button type="button" role="tab" data-e="en_cours" aria-selected="false" data-i18n="index.onglet.en_cours">En cours</button>
+                    <button type="button" role="tab" data-e="fermees" aria-selected="false" data-i18n="index.onglet.fermees">Fermées</button>
                 </div>
                 <div class="ilist" id="issList"></div>
                 <p class="note" id="issNote"></p></div>
 
-            <div class="pan large"><h3>Derniers commits</h3><div id="commits"></div></div>
+            <div class="pan large"><h3 data-i18n="index.commits">Derniers commits</h3><div id="commits"></div></div>
         </section>
         <p class="note" id="pied">DevWatch · données publiques GitHub, cache double-buffer · aucun secret, aucun tiers chargé</p>
     </div></div></main>
@@ -201,7 +202,9 @@
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const NS = 'http://www.w3.org/2000/svg';
         const sv = (tag, attrs, txt) => { const e = document.createElementNS(NS, tag); for (const k in (attrs || {})) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt; return e; };
-        const nf = new Intl.NumberFormat('fr-FR');
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
+        const nf = { format: v => new Intl.NumberFormat(LOCALE()).format(v) };
         const ok = v => typeof v === 'number' && isFinite(v);
         const n = v => ok(v) ? nf.format(Math.round(v)) : '—';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
@@ -222,13 +225,13 @@
             if (!iso) return '—';
             const d = new Date(iso), s = (Date.now() - d.getTime()) / 1000;
             if (isNaN(s)) return '—';
-            if (s < 60) return 'à l’instant';
-            if (s < 3600) return Math.floor(s / 60) + ' min';
-            if (s < 86400) return Math.floor(s / 3600) + ' h';
-            if (s < 2592000) return Math.floor(s / 86400) + ' j';
-            return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+            if (s < 60) return T("index.rel.instant", "à l’instant");
+            if (s < 3600) return T("index.rel.min", "{n} min", {n: Math.floor(s / 60)});
+            if (s < 86400) return T("index.rel.h", "{n} h", {n: Math.floor(s / 3600)});
+            if (s < 2592000) return T("index.rel.j", "{n} j", {n: Math.floor(s / 86400)});
+            return d.toLocaleDateString(LOCALE(), { day: 'numeric', month: 'short' });
         }
-        function jour(s) { const d = Date.parse(s || ''); return isNaN(d) ? '—' : new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: '2-digit' }); }
+        function jour(s) { const d = Date.parse(s || ''); return isNaN(d) ? '—' : new Date(d).toLocaleDateString(LOCALE(), { day: '2-digit', month: 'short', year: '2-digit' }); }
 
         // ---------- Démonstration : adresses RFC 2606, noms fictifs ----------
         function demoData() {
@@ -280,7 +283,7 @@
         // ---------- Rendu ----------
         function pastille(dir, good, pct) {
             // Couleur selon que le sens est bon ou mauvais, jamais selon le seul sens.
-            if (dir === 'flat' || !dir) return ['neutre', '→ stable'];
+            if (dir === 'flat' || !dir) return ['neutre', T("index.stable", "→ stable")];
             const bon = dir === (good || 'up');
             return [bon ? 'ok' : 'hors', (dir === 'up' ? '↗ ' : '↘ ') + (pct > 0 ? '+' : '') + pct + ' %'];
         }
@@ -290,41 +293,41 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire DevWatch (API arrêtée ou injoignable).';
+            if (INJOIGNABLE) $('erreur').textContent = T("index.err", "Impossible de lire DevWatch (API arrêtée ou injoignable).");
             const s = SUM && !SUM.warming ? SUM : null, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (INJOIGNABLE || !SUM) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (SUM.warming) { etat.className = 'actif att'; etat.textContent = 'PRÉCHAUFFAGE'; }
-            else if (s.meta && s.meta.error) { etat.className = 'actif att'; etat.textContent = 'QUOTA BAS'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN DIRECT'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("index.etat.session", "SESSION REQUISE"); }
+            else if (INJOIGNABLE || !SUM) { etat.className = 'actif hors'; etat.textContent = T("index.etat.hors", "HORS LIGNE"); }
+            else if (SUM.warming) { etat.className = 'actif att'; etat.textContent = T("index.etat.prechauffe", "PRÉCHAUFFAGE"); }
+            else if (s.meta && s.meta.error) { etat.className = 'actif att'; etat.textContent = T("index.etat.quota", "QUOTA BAS"); }
+            else { etat.className = 'actif'; etat.textContent = T("index.etat.direct", "EN DIRECT"); }
             const full = SUM && SUM.repo && SUM.repo.full;
             $('depot').textContent = tiret(full);
             tuiles(s); cadence(s); hall(s); evolutions(s); modules(s); emancipation(s); soutien(s); release(s); chantiers(s); issues(); commits(s);
             const m = s && s.meta;
-            $('pied').textContent = 'DevWatch · données publiques GitHub, cache double-buffer · aucun secret, aucun tiers chargé' + (m && ok(m.rate_left) ? ' · quota GitHub restant ' + n(m.rate_left) : '');
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('pied').textContent = T("index.pied", "DevWatch · données publiques GitHub, cache double-buffer · aucun secret, aucun tiers chargé") + (m && ok(m.rate_left) ? T("index.pied.quota", " · quota GitHub restant {n}", {n: n(m.rate_left)}) : '');
+            $('maj').textContent = T("index.releve", "Relevé {h}", {h: new Date().toLocaleTimeString(LOCALE())});
             annoncer();
         }
 
         function tuiles(s) {
             const t = (s && s.totals) || {}, c = (s && s.cadence) || {};
             $('tCommits').textContent = n(t.commits);
-            $('sCommits').textContent = s ? ((ok(c.today) ? c.today + ' aujourd’hui' : '') + (ok(c.today) && ok(c.last7) ? ' · ' : '') + (ok(c.last7) ? '+' + c.last7 + ' / 7 j' : '') || '—') : '—';
-            $('tContrib').textContent = n(t.contributors); $('sContrib').textContent = 'distincts';
-            $('tRel').textContent = n(t.releases); $('sRel').textContent = ok(t.tags) ? n(t.tags) + ' tags' : '—';
+            $('sCommits').textContent = s ? ((ok(c.today) ? T("index.auj", "{n} aujourd’hui", {n: c.today}) : '') + (ok(c.today) && ok(c.last7) ? ' · ' : '') + (ok(c.last7) ? T("index.sur7", "+{n} / 7 j", {n: c.last7}) : '') || '—') : '—';
+            $('tContrib').textContent = n(t.contributors); $('sContrib').textContent = T("index.distincts", "distincts");
+            $('tRel').textContent = n(t.releases); $('sRel').textContent = ok(t.tags) ? T("index.tags", "{n} tags", {n: n(t.tags)}) : '—';
             $('tIss').textContent = n(t.open_issues); $('tPr').textContent = n(t.open_prs);
-            $('tStars').textContent = n(t.stars); $('sStars').textContent = ok(t.forks) ? n(t.forks) + ' forks' : '—';
+            $('tStars').textContent = n(t.stars); $('sStars').textContent = ok(t.forks) ? T("index.forks", "{n} forks", {n: n(t.forks)}) : '—';
         }
 
         // Une seule échelle : le plus grand compte quotidien ; la moyenne mobile 7 j reprend la même échelle.
         function cadence(s) {
             const c = (s && s.cadence) || {}, daily = (c.daily || []).slice(-30), boite = $('spark');
             boite.replaceChildren();
-            if (!daily.length) boite.appendChild(el('div', 'vide', s ? 'Série indisponible' : '—'));
+            if (!daily.length) boite.appendChild(el('div', 'vide', s ? T("index.serie_indispo", "Série indisponible") : '—'));
             else {
                 const W = 480, H = 170, gx = 34, gy = 14, bas = H - 24, hh = bas - gy, max = Math.max.apply(null, daily.concat([1]));
                 const pas = (W - gx) / daily.length, X = i => gx + pas * (i + .5), Y = v => bas - (v / max) * hh;
-                const g = sv('svg', { class: 'graph', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Commits quotidiens sur 30 jours' });
+                const g = sv('svg', { class: 'graph', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': T("index.spark.aria", "Commits quotidiens sur 30 jours") });
                 [0, .5, 1].forEach(f => {
                     const y = Y(max * f); g.appendChild(sv('line', { x1: gx, x2: W, y1: y, y2: y, stroke: 'rgba(86,150,255,.16)' }));
                     g.appendChild(sv('text', { x: gx - 4, y: y + 3, 'text-anchor': 'end' }, nombreCourt(max * f)));
@@ -335,24 +338,24 @@
                 const d = mm.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ');
                 g.appendChild(sv('path', { d: d + ' L' + X(mm.length - 1).toFixed(1) + ',' + bas + ' L' + X(0).toFixed(1) + ',' + bas + ' Z', fill: '#29b6f6', 'fill-opacity': '.14' }));
                 g.appendChild(sv('path', { d, fill: 'none', stroke: '#ffd23f', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }));
-                g.appendChild(sv('text', { x: gx, y: H - 6 }, 'il y a ' + daily.length + ' j'));
-                g.appendChild(sv('text', { x: W, y: H - 6, 'text-anchor': 'end' }, 'aujourd’hui'));
+                g.appendChild(sv('text', { x: gx, y: H - 6 }, T("index.il_y_a_j", "il y a {n} j", {n: daily.length})));
+                g.appendChild(sv('text', { x: W, y: H - 6, 'text-anchor': 'end' }, T("index.aujourdhui", "aujourd’hui")));
                 boite.appendChild(g);
-                boite.appendChild(el('p', 'note', 'Barres : commits par jour. Courbe jaune : moyenne mobile sur 7 jours, même échelle.'));
+                boite.appendChild(el('p', 'note', T("index.spark.note", "Barres : commits par jour. Courbe jaune : moyenne mobile sur 7 jours, même échelle.")));
             }
             const lignes = $('effrow'); lignes.replaceChildren();
             const ar = c.arrows || {};
             const defs = [
-                ['commits_per_day', 'Commits par jour', 'moyenne mobile 7 j', a => ok(a.value) ? String(a.value) : '—', true],
-                ['review_latency', 'Latence de revue', 'ouverture à fusion d’une PR', a => ok(a.value) ? (Math.round(a.value * 10) / 10) + ' h' : '—', false],
-                ['release_cadence', 'Cadence de release', 'tags par semaine', a => ok(a.value) ? String(a.value) : '—', false],
-                ['weekly', 'Activité hebdomadaire', 'commits cette semaine', a => ok(a.value) ? String(a.value) : '—', true]];
+                ['commits_per_day', T("index.eff.cpd", "Commits par jour"), T("index.eff.cpd.s", "moyenne mobile 7 j"), a => ok(a.value) ? String(a.value) : '—', true],
+                ['review_latency', T("index.eff.lat", "Latence de revue"), T("index.eff.lat.s", "ouverture à fusion d’une PR"), a => ok(a.value) ? (Math.round(a.value * 10) / 10) + ' h' : '—', false],
+                ['release_cadence', T("index.eff.rc", "Cadence de release"), T("index.eff.rc.s", "tags par semaine"), a => ok(a.value) ? String(a.value) : '—', false],
+                ['weekly', T("index.eff.hebdo", "Activité hebdomadaire"), T("index.eff.hebdo.s", "commits cette semaine"), a => ok(a.value) ? String(a.value) : '—', true]];
             for (const [cle, lib, sous, fmt, tendance] of defs) {
                 const a = ar[cle], l = el('div', 'eff'), lab = el('div', 'lab', lib); lab.appendChild(el('small', '', sous)); l.appendChild(lab);
                 l.appendChild(el('span', 'val', a ? fmt(a) : '—'));
                 // L'API ne calcule pas de tendance pour la latence ni la cadence de release : pas de flèche inventée.
                 if (a && tendance) ajoutePastille(l, pastille(a.dir, a.good, a.pct));
-                else { const p = el('span', 'pill', 'tendance non calculée'); p.title = 'L’API ne fournit pas de tendance pour cette mesure.'; if (a) l.appendChild(p); }
+                else { const p = el('span', 'pill', T("index.tend_nc", "tendance non calculée")); p.title = T("index.tend_nc.t", "L’API ne fournit pas de tendance pour cette mesure."); if (a) l.appendChild(p); }
                 lignes.appendChild(l);
             }
         }
@@ -360,34 +363,35 @@
 
         function hall(s) {
             const c = (s && s.cadence) || {}, a = c.arrows || {}, e = (s && s.emancipation) || {}, f = (s && s.fund) || {}, r = s && s.latest_release, lc = s && (s.latest_commits || [])[0];
-            $('hAuj').textContent = s ? tiret(ok(c.today) ? c.today + ' commits' : null) : '—';
+            $('hAuj').textContent = s ? tiret(ok(c.today) ? T("index.n_commits", "{n} commits", {n: c.today}) : null) : '—';
             const w = a.weekly;
             $('hTend').textContent = w ? pastille(w.dir, w.good, w.pct)[1] : '—';
-            $('hTemps').textContent = e.time && ok(e.time.hours) ? n(e.time.hours) + ' h (estimation)' : '—';
+            $('hTemps').textContent = e.time && ok(e.time.hours) ? T("index.h_estim", "{n} h (estimation)", {n: n(e.time.hours)}) : '—';
             $('hRel').textContent = r ? tiret(r.tag) : '—';
-            $('hCo2').textContent = e.carbon && ok(e.carbon.co2_t) ? nf.format(e.carbon.co2_t) + ' t CO₂e (estimation)' : '—';
+            $('hCo2').textContent = e.carbon && ok(e.carbon.co2_t) ? T("index.co2_estim", "{n} t CO₂e (estimation)", {n: nf.format(e.carbon.co2_t)}) : '—';
             $('hCom').textContent = lc ? tiret(lc.sha) + ' ' + tiret(lc.message) : '—';
             $('hFond').textContent = ok(f.pct) ? n(f.pct) + ' % · ' + n(f.sponsor_recu) + ' € / ' + n(f.depenses_cumulees) + ' €' : '—';
         }
 
         const EVO_COL = { major: '#29b6f6', minor: '#a78bfa', patch: '#9fb3d6', pre: '#ff9f1c' };
         const EVO_LAB = { major: 'majeur', minor: 'mineur', patch: 'correctif', pre: 'pré-version' };
+        const evoLab = k => T("index.evo." + k, EVO_LAB[k]);
         function evolutions(s) {
             const ev = (s && s.evolutions) || [], g = $('evoGraph'), leg = $('evoLeg');
             g.replaceChildren(); leg.replaceChildren();
-            if (!ev.length) { g.appendChild(el('div', 'vide', s ? 'Pas encore de release publiée' : '—')); return; }
+            if (!ev.length) { g.appendChild(el('div', 'vide', s ? T("index.pas_release", "Pas encore de release publiée") : '—')); return; }
             const cnt = {}; ev.forEach(x => { cnt[x.type] = (cnt[x.type] || 0) + 1; });
-            Object.keys(EVO_LAB).filter(k => cnt[k]).forEach(k => { const p = el('span', 'pill', EVO_LAB[k] + ' (' + cnt[k] + ')'); p.style.borderColor = p.style.color = EVO_COL[k]; p.style.marginLeft = '4px'; leg.appendChild(p); });
+            Object.keys(EVO_LAB).filter(k => cnt[k]).forEach(k => { const p = el('span', 'pill', evoLab(k) + ' (' + cnt[k] + ')'); p.style.borderColor = p.style.color = EVO_COL[k]; p.style.marginLeft = '4px'; leg.appendChild(p); });
             const pas = Math.max(56, Math.min(96, 720 / ev.length)), bw = Math.min(34, pas * .5), W = Math.max(380, Math.round(ev.length * pas)), H = 200, base = 150, haut = 20;
-            const svg = sv('svg', { class: 'graph', viewBox: '0 0 ' + W + ' ' + H, width: W, role: 'img', 'aria-label': 'Évolution des versions' });
+            const svg = sv('svg', { class: 'graph', viewBox: '0 0 ' + W + ' ' + H, width: W, role: 'img', 'aria-label': T("index.evo.aria", "Évolution des versions") });
             svg.style.width = W + 'px'; svg.style.maxWidth = 'none'; svg.style.height = H + 'px';
             svg.appendChild(sv('line', { x1: 0, x2: W, y1: base, y2: base, stroke: 'rgba(86,150,255,.3)' }));
             ev.forEach((x, i) => {
                 const cx = Math.round(i * pas + pas / 2), h = Math.max(8, (ok(x.weight) ? x.weight : 26) / 100 * (base - haut)), y = base - h, col = EVO_COL[x.type] || '#9fb3d6';
                 svg.appendChild(sv('rect', { x: cx - bw / 2, y, width: bw, height: h, rx: 4, fill: col, 'fill-opacity': x.latest ? '1' : '.6' }));
-                if (x.latest) svg.appendChild(sv('text', { x: cx, y: y - 6, 'text-anchor': 'middle', style: 'fill:' + col + ';font-weight:700' }, '▲ dernier'));
-                else if (x.type === 'major') svg.appendChild(sv('text', { x: cx, y: y - 5, 'text-anchor': 'middle' }, 'majeur'));
-                else if (ok(x.gap_days) && x.gap_days > 0) svg.appendChild(sv('text', { x: cx, y: y - 5, 'text-anchor': 'middle' }, '+' + x.gap_days + ' j'));
+                if (x.latest) svg.appendChild(sv('text', { x: cx, y: y - 6, 'text-anchor': 'middle', style: 'fill:' + col + ';font-weight:700' }, T("index.evo.dernier", "▲ dernier")));
+                else if (x.type === 'major') svg.appendChild(sv('text', { x: cx, y: y - 5, 'text-anchor': 'middle' }, evoLab('major')));
+                else if (ok(x.gap_days) && x.gap_days > 0) svg.appendChild(sv('text', { x: cx, y: y - 5, 'text-anchor': 'middle' }, T("index.plus_j", "+{n} j", {n: x.gap_days})));
                 const tag = String(x.tag || '').replace(/^v/, '').slice(0, 12), u = https(x.url);
                 const t = sv('text', { x: cx, y: base + 16, 'text-anchor': 'middle', style: 'fill:' + (x.latest ? col : '#9fb3d6') }, tag);
                 if (u) { const a = sv('a', { href: u, target: '_blank', rel: 'noopener' }); a.appendChild(t); svg.appendChild(a); } else svg.appendChild(t);
@@ -399,8 +403,8 @@
             const m = (s && s.modules && s.modules.modules) || [], tot = (s && s.modules && s.modules.total) || m.length;
             const strip = $('modsStrip'), liste = $('modsList'), nn = $('modsN');
             strip.replaceChildren(); liste.replaceChildren();
-            nn.hidden = !tot; nn.textContent = tot + ' modules installés';
-            if (!m.length) { strip.appendChild(el('div', 'vide', s ? 'Révisions indisponibles' : '—')); return; }
+            nn.hidden = !tot; nn.textContent = T("index.mods_inst", "{n} modules installés", {n: tot});
+            if (!m.length) { strip.appendChild(el('div', 'vide', s ? T("index.revs_indispo", "Révisions indisponibles") : '—')); return; }
             m.slice(0, 10).forEach((x, i) => { const c = el('span', 'chip' + (i < 3 ? ' neuf' : '')); c.appendChild(el('b', '', tiret(x.name))); c.appendChild(el('span', '', tiret(x.version))); strip.appendChild(c); });
             m.forEach(x => {
                 const r = el('div', 'mod'); r.title = (x.dev || '') + (x.date ? ' — ' + x.date : '');
@@ -411,11 +415,11 @@
         function emancipation(s) {
             const e = (s && s.emancipation) || {}, f = (s && s.fund) || {}, tm = e.time || {}, co = e.cost || {}, ca = e.carbon || {};
             const unite = (id, v, u) => { const c = $(id); c.replaceChildren(); c.appendChild(document.createTextNode(v)); if (v !== '—') c.appendChild(el('small', '', ' ' + u)); };
-            unite('eTemps', ok(tm.hours) ? n(tm.hours) : '—', 'h'); $('sTemps').textContent = ok(tm.days_dev) ? '≈ ' + tm.days_dev + ' jours·dev · ' + tiret(tm.detail) : '—';
+            unite('eTemps', ok(tm.hours) ? n(tm.hours) : '—', 'h'); $('sTemps').textContent = ok(tm.days_dev) ? T("index.jours_dev", "≈ {n} jours·dev · {d}", {n: tm.days_dev, d: tiret(tm.detail)}) : '—';
             unite('eCout', ok(co.keur) ? nf.format(co.keur) : '—', 'k€'); $('sCout').textContent = s ? tiret(co.detail) : '—';
-            unite('eCo2', ok(ca.co2_t) ? nf.format(ca.co2_t) : '—', 't CO₂e'); $('sCo2').textContent = ok(ca.km_car) ? '≈ ' + n(ca.km_car) + ' km en voiture · ' + tiret(ca.detail) : '—';
+            unite('eCo2', ok(ca.co2_t) ? nf.format(ca.co2_t) : '—', 't CO₂e'); $('sCo2').textContent = ok(ca.km_car) ? T("index.km", "≈ {n} km en voiture · {d}", {n: n(ca.km_car), d: tiret(ca.detail)}) : '—';
             unite('eFond', ok(f.pct) ? n(f.pct) : '—', '%');
-            $('sFond').textContent = ok(f.sponsor_recu) ? n(f.sponsor_recu) + ' € reçus / ' + n(f.depenses_cumulees) + ' € dépensés' + (f.seeking ? ' · cherche sponsor' : '') : '—';
+            $('sFond').textContent = ok(f.sponsor_recu) ? T("index.recus_depenses", "{r} € reçus / {d} € dépensés", {r: n(f.sponsor_recu), d: n(f.depenses_cumulees)}) + (f.seeking ? T("index.cherche_sponsor", " · cherche sponsor") : '') : '—';
             $('cFond').className = 'tuile ' + (ok(f.pct) ? (f.seeking ? 'att' : 'ok') : 'jn');
             $('barFond').style.width = ok(f.pct) ? Math.max(2, Math.min(100, f.pct)) + '%' : '0';
         }
@@ -423,32 +427,33 @@
         function soutien(s) {
             const repo = (s && s.repo) || {}, r = s && s.latest_release, base = https(repo.html_url);
             const lien = (id, url, txt) => { const a = $(id); a.hidden = !url; if (url) { a.href = url; if (txt) a.textContent = txt; } };
-            lien('aRel', https(r && r.url) || (base ? base + '/releases' : null), r && r.tag ? 'Release ' + r.tag : 'Releases');
-            lien('aRepo', base, ok(s && s.totals && s.totals.stars) ? 'Étoile le dépôt · ' + n(s.totals.stars) : 'Dépôt');
+            lien('aRel', https(r && r.url) || (base ? base + '/releases' : null), r && r.tag ? T("index.release_tag", "Release {t}", {t: r.tag}) : T("index.releases", "Releases"));
+            lien('aRepo', base, ok(s && s.totals && s.totals.stars) ? T("index.etoile", "Étoile le dépôt · {n}", {n: n(s.totals.stars)}) : T("index.depot", "Dépôt"));
             lien('aSponsor', base ? base + '/wiki/Sponsor-a-Port' : null, null);
         }
 
         function release(s) {
             const h = $('release'); h.replaceChildren();
             const r = s && s.latest_release;
-            if (!r) { h.appendChild(el('div', 'vide', s ? 'Aucune release publiée' : '—')); return; }
+            if (!r) { h.appendChild(el('div', 'vide', s ? T("index.aucune_release", "Aucune release publiée") : '—')); return; }
             h.appendChild(el('span', 'pill cy', tiret(r.tag)));
             h.appendChild(el('div', '', tiret(r.name || r.tag))).style.margin = '8px 0 2px';
-            h.appendChild(el('div', 'note', 'publiée il y a ' + rel(r.published_at)));
+            h.appendChild(el('div', 'note', T("index.publiee", "publiée il y a {d}", {d: rel(r.published_at)})));
             h.appendChild(el('div', 'corps-release', tiret(r.body)));
-            const u = https(r.url); if (u) { const a = el('a', 'btn', 'Voir la release ↗'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; h.appendChild(a); }
+            const u = https(r.url); if (u) { const a = el('a', 'btn', T("index.voir_release", "Voir la release ↗")); a.href = u; a.target = '_blank'; a.rel = 'noopener'; h.appendChild(a); }
         }
 
         const PRIO = { hi: ['hors', '● priorité'], md: ['att', '◐ moyen'], lo: ['', '○ backlog'], new: ['vi', '✦ nouveau'] };
+        const prioLab = k => T("index.prio." + k, PRIO[k][1]);
         function chantiers(s) {
             const liste = $('chant'), t = (s && s.totals) || {}, iss = (s && s.issues) || [];
             liste.replaceChildren();
-            $('chN').hidden = !s; $('chN').textContent = n(t.open_issues) + ' issues · ' + n(t.open_prs) + ' PR';
-            if (!iss.length) { liste.appendChild(el('div', 'vide', s ? 'Aucune issue ouverte' : '—')); return; }
+            $('chN').hidden = !s; $('chN').textContent = T("index.chN", "{i} issues · {p} PR", {i: n(t.open_issues), p: n(t.open_prs)});
+            if (!iss.length) { liste.appendChild(el('div', 'vide', s ? T("index.aucune_issue", "Aucune issue ouverte") : '—')); return; }
             for (const x of iss) {
                 const u = https(x.url), c = el(u ? 'a' : 'div', 'ch');
                 if (u) { c.href = u; c.target = '_blank'; c.rel = 'noopener'; }
-                const p = PRIO[x.prio] || ['', '○'], tete = el('div'); tete.appendChild(el('span', 'pill ' + p[0], p[1]));
+                const p = PRIO[x.prio] || ['', '○'], tete = el('div'); tete.appendChild(el('span', 'pill ' + p[0], PRIO[x.prio] ? prioLab(x.prio) : p[1]));
                 const ref = el('span', 'mono', ' #' + tiret(x.number)); ref.style.cssText = 'float:right;color:var(--cyan)'; tete.appendChild(ref); c.appendChild(tete);
                 c.appendChild(el('div', 't', tiret(x.title)));
                 c.appendChild(el('div', 'm', (x.labels || []).slice(0, 2).join(' · ') || '—'));
@@ -459,43 +464,43 @@
         function issues() {
             const i = ISS, c = (i && i.compte) || {};
             $('iOuv').textContent = n(c.ouvertes); $('iCours').textContent = n(c.en_cours); $('iFerm').textContent = n(c.fermees); $('iTot').textContent = n(c.total);
-            $('sFerm').textContent = ok(c.fermees_30j) ? n(c.fermees_30j) + ' en 30 j' : '—';
+            $('sFerm').textContent = ok(c.fermees_30j) ? T("index.en_30j", "{n} en 30 j", {n: n(c.fermees_30j)}) : '—';
             const med = i && i.delai_median_heures;
-            $('issSub').textContent = i ? (ok(c.ouvertes_7j) ? n(c.ouvertes_7j) + ' ouvertes en 7 j' : '— ouvertes en 7 j') + ' · clôture médiane '
-                + (!ok(med) ? '—' : med < 1 ? Math.round(med * 60) + ' min' : med < 48 ? med + ' h' : tiret(i.delai_median_jours) + ' j')
-                + (ok(i.plus_ancienne_jours) ? ' · plus ancienne ouverte : ' + i.plus_ancienne_jours + ' j' : '') : (SESSION_OK ? 'Rapport des issues indisponible.' : '—');
-            const rv = $('issReleve'); rv.hidden = !(i && i.releve); if (i && i.releve) rv.textContent = 'relevé ' + new Date(i.releve).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            $('issSub').textContent = i ? T("index.ouv7", "{n} ouvertes en 7 j", {n: ok(c.ouvertes_7j) ? n(c.ouvertes_7j) : '—'}) + T("index.cloture", " · clôture médiane {d}", {d:
+                (!ok(med) ? '—' : med < 1 ? T("index.rel.min", "{n} min", {n: Math.round(med * 60)}) : med < 48 ? T("index.rel.h", "{n} h", {n: med}) : T("index.rel.j", "{n} j", {n: tiret(i.delai_median_jours)}))})
+                + (ok(i.plus_ancienne_jours) ? T("index.plus_ancienne", " · plus ancienne ouverte : {n} j", {n: i.plus_ancienne_jours}) : '') : (SESSION_OK ? T("index.rapport_indispo", "Rapport des issues indisponible.") : '—');
+            const rv = $('issReleve'); rv.hidden = !(i && i.releve); if (i && i.releve) rv.textContent = T("index.releve_min", "relevé {h}", {h: new Date(i.releve).toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' })});
             document.querySelectorAll('[data-e]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.e === ISS_ETAT)));
             const box = $('issList'); box.replaceChildren();
             if (!i) { box.appendChild(el('div', 'vide', '—')); $('issNote').textContent = ''; return; }
             if (ISS_ETAT === 'rapport') {
                 const e = i.par_etiquette || {}, max = Math.max.apply(null, Object.values(e).concat([1]));
                 const cles = Object.keys(e);
-                if (!cles.length) box.appendChild(el('div', 'vide', 'Aucune étiquette'));
+                if (!cles.length) box.appendChild(el('div', 'vide', T("index.aucune_etiquette", "Aucune étiquette")));
                 for (const k of cles) { const l = el('div', 'ibar'); l.appendChild(el('span', '', k)); const b = el('i'); b.style.width = Math.max(4, Math.round(100 * e[k] / max)) + '%'; l.appendChild(b); l.appendChild(el('em', '', String(e[k]))); box.appendChild(l); }
             } else {
                 const l = (i.listes || {})[ISS_ETAT] || [];
-                if (!l.length) box.appendChild(el('div', 'vide', 'Aucune.'));
+                if (!l.length) box.appendChild(el('div', 'vide', T("index.aucune", "Aucune.")));
                 for (const x of l) {
                     const r = el('div', 'ir'); r.appendChild(el('span', 'num', '#' + tiret(x.n)));
                     const u = https(x.url), t = el(u ? 'a' : 'span', '', tiret(x.titre)); if (u) { t.href = u; t.target = '_blank'; t.rel = 'noopener'; } r.appendChild(t);
-                    r.appendChild(el('span', 'd', ISS_ETAT === 'fermees' ? 'fermée ' + jour(x.ferme) : 'maj ' + jour(x.maj)));
+                    r.appendChild(el('span', 'd', ISS_ETAT === 'fermees' ? T("index.fermee_le", "fermée {d}", {d: jour(x.ferme)}) : T("index.maj_le", "maj {d}", {d: jour(x.maj)})));
                     const labs = (x.labels || []).slice(); const lb = el('span', 'lb');
-                    if (x.branche) lb.appendChild(el('span', 'pill cy', 'branche'));
+                    if (x.branche) lb.appendChild(el('span', 'pill cy', T("index.branche", "branche")));
                     labs.forEach(z => lb.appendChild(el('span', 'pill' + (/^wip$/i.test(z) ? ' cy' : ''), z)));
                     if (lb.childNodes.length) r.appendChild(lb);
                     box.appendChild(r);
                 }
             }
-            $('issNote').textContent = ISS_ETAT === 'en_cours' ? '« En cours » = ' + tiret(i.definition_en_cours)
-                : ISS_ETAT === 'fermees' ? 'Les ' + tiret(i.echantillon_fermees) + ' dernières fermées (sur ' + tiret(c.fermees) + ').' : ISS_ETAT === 'rapport' ? 'Issues ouvertes par étiquette.' : '';
+            $('issNote').textContent = ISS_ETAT === 'en_cours' ? T("index.note.en_cours", "« En cours » = {d}", {d: tiret(i.definition_en_cours)})
+                : ISS_ETAT === 'fermees' ? T("index.note.fermees", "Les {n} dernières fermées (sur {t}).", {n: tiret(i.echantillon_fermees), t: tiret(c.fermees)}) : ISS_ETAT === 'rapport' ? T("index.note.rapport", "Issues ouvertes par étiquette.") : '';
         }
         document.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => { ISS_ETAT = b.dataset.e; issues(); annoncer(); }));
 
         function commits(s) {
             const h = $('commits'); h.replaceChildren();
             const cs = (s && s.latest_commits) || [];
-            if (!cs.length) { h.appendChild(el('div', 'vide', s ? 'Pas de commit récent' : '—')); return; }
+            if (!cs.length) { h.appendChild(el('div', 'vide', s ? T("index.pas_commit", "Pas de commit récent") : '—')); return; }
             for (const c of cs) {
                 const l = el('div', 'com'); l.appendChild(el('div', 'av', String(c.login || '?').slice(0, 2).toUpperCase()));
                 const b = el('div', 'corps'); b.appendChild(el('div', 'msg', tiret(c.message))); b.appendChild(el('div', 'meta', tiret(c.sha) + ' · ' + tiret(c.login))); l.appendChild(b);
@@ -512,7 +517,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { await window.sbxI18n?.charger("devwatch"); charger(); })();
         // Résumé et issues : relevés du poller, inutile de les tirer onglet masqué.
         setInterval(() => { if (!document.hidden && !DEMO) charger(); }, 120000);
     </script>

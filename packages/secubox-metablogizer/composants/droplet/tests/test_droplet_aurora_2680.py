@@ -18,7 +18,7 @@ NGINX = (Path(__file__).resolve().parents[1] / "nginx" / "depot-vhost.conf").rea
 # ───────────────────────── statique : index.html ─────────────────────────
 def test_index_autonome_sans_dialogue_natif():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in IDX
-    assert re.findall(r'<script src="([^"]+)"', IDX) == []          # le menu est injecté par le script, hors démo et hors embed
+    assert re.findall(r'<script src="([^"]+)"', IDX) == ["/shared/i18n.js"]   # i18n (#4373) ; le menu est injecté par le script, hors démo et hors embed
     assert "fonts.googleapis" not in IDX and "hybrid-dark" not in IDX and "crt-" not in IDX
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick="):
         assert interdit not in IDX
@@ -229,7 +229,7 @@ def test_index_demonstration_annoncee_et_actions_inertes(navigateur, tmp_path):
     p.set_input_files("#fichier", str(z)); p.fill("#nom", "d"); p.click("#btnEnvoi")
     p.wait_for_function("document.getElementById('rEnvoi').textContent.includes('inerte')")
     assert appels == [] and err == []
-    assert p.evaluate("document.querySelectorAll('script[src]').length") == 0           # pas de menu en démonstration
+    assert p.evaluate("document.querySelectorAll('script[src]:not([src=\"/shared/i18n.js\"])').length") == 0   # pas de menu en démonstration (i18n seul, #4373)
     ctx.close()
 
 

@@ -1,3 +1,10 @@
+secubox-mail (2.17.5-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot E4 : pages des composants traduites en en-US, de-DE,
+    es-ES, it-IT et en-GB (catalogues i18n/ installés) (ref #4373).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sat, 05 Dec 2026 18:05:25 +0100
+
 secubox-mail (2.17.4-1~trixie1) trixie; urgency=medium
 
   * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
