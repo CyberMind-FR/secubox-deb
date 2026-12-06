@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Côté hôte du sas telnet (#4396) : battement nft (redirection, bannis recopiés), état. Utilisateur dédié, seule
+# capacité CAP_NET_ADMIN (nft), AppArmor enforce. Arrêté ⇒ la redirection expire seule dans le noyau (90 s).
+[Unit]
+Description=SecuBox sas telnet — battement de l'hôte (redirection 23, bannis recopiés)
+After=secubox-sas-telnet-lxc.service
+Requires=secubox-sas-telnet-lxc.service
+
+[Service]
+Type=simple
+User=secubox-sas-telnet
+Group=secubox-sas-telnet
+SupplementaryGroups=secubox
+AppArmorProfile=secubox-sas-telnet
+ExecStart=/usr/sbin/sbx-sas-hote
+ExecStopPost=+/usr/sbin/secubox-sas-telnet-prep --retrait
+RuntimeDirectory=secubox-sas-telnet
+RuntimeDirectoryMode=0750
+Restart=on-failure
+RestartSec=5
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0027
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

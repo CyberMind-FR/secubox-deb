@@ -1,0 +1,17 @@
+Source: secubox-sas-telnet
+Section: net
+Priority: optional
+Maintainer: Gerald KERMA <devel@cybermind.fr>
+Build-Depends: debhelper (>= 13), golang-go (>= 2:1.22~)
+Standards-Version: 4.6.2
+Homepage: https://cybermind.fr/secubox
+Rules-Requires-Root: no
+
+Package: secubox-sas-telnet
+Architecture: any
+Depends: ${misc:Depends}, lxc, nftables, iproute2, e2fsprogs, util-linux, apparmor, adduser, bind9-dnsutils, iputils-ping
+Description: SecuBox sas telnet — capture des robots telnet dans un conteneur sans sortie
+ Faux telnet BusyBox SIMULÉ (aucune commande exécutée, aucun binaire récupéré) confiné dans un conteneur LXC
+ non privilégié « sas » : rootfs en lecture seule réduit à un binaire Go statique, aucune sortie réseau (nft,
+ IPv4 et IPv6, DNS compris), AppArmor enforce, seccomp, cgroups stricts. Le port 23 du WAN peut y être redirigé
+ sur décision explicite (désactivé par défaut), avec repli automatique vers le leurre d'authwatch.

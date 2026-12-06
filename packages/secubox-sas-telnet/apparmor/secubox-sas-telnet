@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil AppArmor ENFORCE de sbx-sas-hote (#4396). Chargé par le postinst avant le démarrage de l'unité.
+# Lit sa configuration et les bannis (nft), écrit son état ; n'exécute que nft.
+
+#include <tunables/global>
+
+profile secubox-sas-telnet /usr/sbin/sbx-sas-hote {
+  #include <abstractions/base>
+
+  capability net_admin,
+  network inet stream,
+  network netlink raw,
+  network unix stream,
+
+  /usr/sbin/sbx-sas-hote mr,
+  /usr/sbin/nft mrix,
+  /usr/lib/@{multiarch}/libnftables.so* mr,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/nftables.d/ r,
+  /etc/iproute2/** r,
+  /usr/share/iproute2/** r,
+  /etc/protocols r,
+  /etc/services r,
+  /etc/secubox/sas-telnet.toml r,
+  /etc/secubox/sas-telnet.toml.ombre r,
+  /etc/secubox/sas-telnet.toml.precedent r,
+  /run/secubox-sas-telnet/ r,
+  /run/secubox-sas-telnet/** rw,
+  /var/lib/secubox-sas-telnet/ r,
+  /var/lib/secubox-sas-telnet/capture/ r,
+  /var/lib/secubox-sas-telnet/capture/** r,
+  /var/lib/secubox-sas-telnet/hote/ rw,
+  /var/lib/secubox-sas-telnet/hote/** rw,
+  /var/log/secubox/sas-telnet/ r,
+  /var/log/secubox/sas-telnet/** rw,
+  @{PROC}/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+}

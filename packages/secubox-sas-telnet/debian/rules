@@ -1,0 +1,60 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# SecuBox-Deb :: sas telnet (#4396). Binaires Go statiques, sans dépendance externe ni réseau à la construction.
+export DH_VERBOSE = 1
+export GOOS = linux
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+GOARCH_amd64 = amd64
+GOARCH_arm64 = arm64
+export GOARCH = $(or $(GOARCH_$(DEB_HOST_ARCH)),$(DEB_HOST_ARCH))
+export CGO_ENABLED = 0
+export GOPROXY = off
+export GOFLAGS = -mod=mod
+export GOTOOLCHAIN = local
+export GOCACHE = $(CURDIR)/_gocache
+export GOPATH  = $(CURDIR)/_gopath
+R = debian/secubox-sas-telnet
+ROOTFS = $(R)/usr/lib/secubox-sas-telnet/rootfs
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	go build -trimpath -ldflags=-s -o sbx-sas-telnetd ./cmd/sbx-sas-telnetd
+	go build -trimpath -ldflags=-s -o sbx-sas-hote ./cmd/sbx-sas-hote
+
+override_dh_auto_test:
+	GOARCH= go test ./...
+
+override_dh_auto_install:
+	install -D -m 0755 sbx-sas-hote $(R)/usr/sbin/sbx-sas-hote
+	install -D -m 0755 sbin/secubox-sas-telnet-prep $(R)/usr/sbin/secubox-sas-telnet-prep
+	install -D -m 0755 sbin/secubox-sas-telnetctl $(R)/usr/sbin/secubox-sas-telnetctl
+	# rootfs du conteneur : le binaire, un /etc/passwd minimal, les points de montage. Rien d'autre.
+	install -D -m 0755 sbx-sas-telnetd $(ROOTFS)/bin/sbx-sas-telnetd
+	install -d -m 0755 $(ROOTFS)/etc $(ROOTFS)/dev $(ROOTFS)/proc $(ROOTFS)/sys $(ROOTFS)/capture
+	printf 'root:x:0:0::/nonexistent:/nonexistent\nsas:x:1000:1000::/nonexistent:/nonexistent\n' > $(ROOTFS)/etc/passwd
+	printf 'root:x:0:\nsas:x:1000:\n' > $(ROOTFS)/etc/group
+	chmod 0644 $(ROOTFS)/etc/passwd $(ROOTFS)/etc/group
+	install -D -m 0644 nft/secubox-sas-telnet.nft $(R)/usr/share/secubox-sas-telnet/secubox-sas-telnet.nft
+	install -D -m 0644 lxc/config.in $(R)/usr/share/secubox-sas-telnet/lxc.conf.in
+	install -D -m 0644 lxc/seccomp $(R)/usr/share/secubox-sas-telnet/seccomp
+	install -D -m 0640 conf/sas-telnet.toml $(R)/etc/secubox/sas-telnet.toml
+	install -D -m 0644 apparmor/secubox-sas-telnet $(R)/etc/apparmor.d/secubox-sas-telnet
+	install -D -m 0644 systemd/secubox-sas-telnet-lxc.service $(R)/lib/systemd/system/secubox-sas-telnet-lxc.service
+	install -D -m 0644 systemd/secubox-sas-telnet.service $(R)/lib/systemd/system/secubox-sas-telnet.service
+
+override_dh_fixperms:
+	dh_fixperms -X etc/secubox/sas-telnet.toml
+
+override_dh_strip:
+override_dh_dwz:
+override_dh_shlibdeps:
+
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start
+
+override_dh_clean:
+	dh_clean sbx-sas-telnetd sbx-sas-hote
+	rm -rf _gocache _gopath

@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Conteneur LXC du sas telnet (#4396). lxc-start est root (conteneur NON privilégié, idmap 1323000) ; le processus
+# du conteneur est l'uid 1000 mappé, confiné (AppArmor généré enforce + seccomp + cgroup). Le pare-feu du sas est
+# posé par ExecStartPre AVANT le démarrage ; un échec empêche le conteneur de démarrer.
+[Unit]
+Description=SecuBox sas telnet — conteneur de capture (LXC, sans sortie réseau)
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/sbin/secubox-sas-telnet-prep
+ExecStart=/usr/bin/lxc-start -F -n sas-telnet -P /run/secubox-sas-telnet-lxc -o /run/secubox-sas-telnet-lxc/lxc.log -l WARN
+ExecStop=/usr/bin/lxc-stop -n sas-telnet -P /run/secubox-sas-telnet-lxc -t 10
+# Arrêt, plantage compris : la redirection s'éteint (le port 23 revient au leurre). Les drop du sas restent.
+ExecStopPost=/usr/sbin/secubox-sas-telnet-prep --retrait
+Restart=on-failure
+RestartSec=10
+UMask=0027
+MemoryMax=96M
+TasksMax=96
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Sas telnet (#4393, #4396) — chargé par secubox-sas-telnet-prep AVANT tout démarrage du conteneur (`nft -c` puis
+# `nft -f`). @WAN@ est remplacé par l'interface WAN validée de /etc/secubox/sas-telnet.toml.
+#
+# GARANTIES (spécification § Garanties, relecture B1/B2/I1/I2) :
+#   - famille inet : IPv4 ET IPv6 ; tout ce qui ENTRE par br-sas (le conteneur) est jeté, vers l'hôte (DNS compris)
+#     comme en transit, sauf les seules RÉPONSES des connexions redirigées et des sondes de l'hôte (pas de related) ;
+#   - vers br-sas : seule la redirection (ct status dnat) vers 10.231.23.2:2323, et la sonde de l'hôte. Le port du
+#     sas n'est donc joignable NI depuis le WAN NI depuis le LAN en direct ;
+#   - redirection du WAN : IPv4 publique, absente des bannis recopiés, port présent dans `actif` (élément expirant,
+#     reposé par sbx-sas-hote seulement si la sonde et la copie des bannis réussissent). Vide = leurre d'authwatch.
+# Priorités : -200 en filtre (avant toute autre table), -120 en NAT (avant dstnat). Un drop est final.
+table inet secubox_sas_telnet { }
+delete table inet secubox_sas_telnet
+
+table inet secubox_sas_telnet {
+	set actif {
+		type inet_service
+		flags timeout
+	}
+
+	set bannis4 {
+		type ipv4_addr
+		flags interval
+		auto-merge
+	}
+
+	# Sources effectivement redirigées : seul témoin fiable (noyau) de l'adresse d'une session (relecture I5).
+	set vus4 {
+		type ipv4_addr
+		flags dynamic, timeout
+		timeout 1h
+		size 65536
+	}
+
+	chain redirection {
+		type nat hook prerouting priority -120; policy accept;
+		iifname "@WAN@" meta nfproto ipv4 ip saddr != { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } ip saddr != @bannis4 fib daddr type local tcp dport @actif add @vus4 { ip saddr } counter dnat ip to 10.231.23.2:2323 comment "sas telnet (#4396)"
+	}
+
+	chain entree {
+		type filter hook input priority -200; policy accept;
+		iifname "br-sas" meta nfproto ipv4 ip saddr 10.231.23.2 tcp sport 2323 ct direction reply ct state established accept comment "reponses aux sondes de l'hote"
+		iifname "br-sas" counter drop comment "sas : rien vers l'hote, DNS compris"
+	}
+
+	chain transit {
+		type filter hook forward priority -200; policy accept;
+		iifname "br-sas" meta nfproto ipv4 ip saddr 10.231.23.2 tcp sport 2323 ct status dnat ct direction reply accept comment "reponses des sessions redirigees"
+		iifname "br-sas" counter drop comment "sas : aucune sortie"
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 ct status dnat ct direction original accept comment "sessions redirigees"
+		oifname "br-sas" counter drop comment "sas : aucun acces direct"
+	}
+
+	chain sortie {
+		type filter hook output priority -200; policy accept;
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 ct direction original meta skuid "secubox-sas-telnet" accept comment "sonde de l'hote"
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 ct direction original meta skuid 0 accept comment "essai de l'administrateur (journalise)"
+		oifname "br-sas" counter drop
+	}
+}

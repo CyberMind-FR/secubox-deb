@@ -1,0 +1,38 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+set -e
+case "$1" in
+  configure)
+    getent group secubox >/dev/null || addgroup --system secubox >/dev/null
+    getent group secubox-sas-telnet >/dev/null || addgroup --system secubox-sas-telnet >/dev/null
+    id -u secubox-sas-telnet >/dev/null 2>&1 || \
+      adduser --system --ingroup secubox-sas-telnet --no-create-home --home /nonexistent \
+        --shell /usr/sbin/nologin secubox-sas-telnet >/dev/null
+    chown root:secubox-sas-telnet /etc/secubox/sas-telnet.toml
+    chmod 0640 /etc/secubox/sas-telnet.toml
+    install -d -m 0755 /var/lib/secubox-sas-telnet
+    install -d -m 0750 -o secubox-sas-telnet -g secubox-sas-telnet /var/lib/secubox-sas-telnet/hote
+    install -d -m 0750 -o secubox-sas-telnet -g secubox-sas-telnet /var/log/secubox/sas-telnet
+    if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
+      apparmor_parser -r /etc/apparmor.d/secubox-sas-telnet || echo "secubox-sas-telnet : profil AppArmor non chargé" >&2
+    fi
+    for _u in secubox-sas-telnet-lxc.service secubox-sas-telnet.service; do
+      if deb-systemd-helper --quiet was-enabled "$_u"; then
+        deb-systemd-helper enable "$_u" >/dev/null || true
+      else
+        deb-systemd-helper update-state "$_u" >/dev/null || true
+      fi
+    done
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload || true
+      systemctl enable secubox-sas-telnet-lxc.service secubox-sas-telnet.service >/dev/null 2>&1 || true
+      systemctl restart secubox-sas-telnet-lxc.service || echo "secubox-sas-telnet : conteneur non démarré (journalctl -u secubox-sas-telnet-lxc)" >&2
+      systemctl restart secubox-sas-telnet.service || true
+    fi
+    ;;
+esac
+#DEBHELPER#
+exit 0

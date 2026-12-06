@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: LicenseRef-CMSD-1.0
+// Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+// Source-Disclosed License — All rights reserved except as expressly granted.
+// See LICENCE-CMSD-1.0.md for terms.
+
+// Package conf lit /etc/secubox/sas-telnet.toml (#4396) : un sous-ensemble de TOML (clé = valeur plates, chaînes,
+// entiers, booléens, commentaires). Pas de dépendance : le binaire reste statique et sans vendor.
+//
+// PRUDENCE. Une valeur invalide est refusée EN LE DISANT et remplacée par le défaut sûr ; un arrière-plan autre que
+// « simule » est refusé (garde-fou de la spécification : l'arrière-plan réel est hors POC).
+package conf
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Modes de fonctionnement.
+const (
+	ModeArret       = "arret"
+	ModeObservation = "observation"
+	ModeActif       = "actif"
+)
+
+// Config est la configuration commune à l'hôte et au conteneur.
+type Config struct {
+	Mode              string
+	RedirectionWAN    bool
+	InterfaceWAN      string
+	ArrierePlan       string
+	Decor             string
+	SessionsMax       int
+	SessionsParSource int
+	DureeMax          time.Duration
+	Inactivite        time.Duration
+	CommandesMax      int
+}
+
+// Defaut : la valeur sûre. Redirection du WAN COUPÉE : seule une décision du propriétaire l'allume.
+func Defaut() Config {
+	return Config{
+		Mode: ModeObservation, RedirectionWAN: false, InterfaceWAN: "eth2", ArrierePlan: "simule", Decor: "armv7",
+		SessionsMax: 32, SessionsParSource: 2, DureeMax: 300 * time.Second, Inactivite: 60 * time.Second,
+		CommandesMax: 500,
+	}
+}
+
+// Lire lit le fichier ; absent = défaut.
+func Lire(chemin string) (Config, []string, error) {
+	b, err := os.ReadFile(chemin)
+	if os.IsNotExist(err) {
+		return Defaut(), nil, nil
+	}
+	if err != nil {
+		return Defaut(), nil, err
+	}
+	if len(b) > 64*1024 {
+		return Defaut(), nil, fmt.Errorf("configuration trop grande")
+	}
+	c, av := Analyser(string(b))
+	return c, av, nil
+}
+
+func entier(v string, min, max int) (int, bool) {
+	n, err := strconv.Atoi(v)
+	if err != nil || n < min || n > max {
+		return 0, false
+	}
+	return n, true
+}
+
+func nomInterface(v string) bool {
+	if v == "" || len(v) > 15 {
+		return false
+	}
+	for _, r := range v {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '-' || r == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+// Analyser traduit le texte ; rend la configuration et les avertissements.
+func Analyser(texte string) (Config, []string) {
+	c := Defaut()
+	var av []string
+	for i, ligne := range strings.Split(texte, "\n") {
+		ligne = strings.TrimSpace(ligne)
+		if ligne == "" || strings.HasPrefix(ligne, "#") || strings.HasPrefix(ligne, "[") {
+			continue
+		}
+		k, v, ok := strings.Cut(ligne, "=")
+		if !ok {
+			av = append(av, fmt.Sprintf("ligne %d ignorée", i+1))
+			continue
+		}
+		k = strings.TrimSpace(k)
+		v = strings.TrimSpace(v)
+		if j := strings.Index(v, " #"); j >= 0 && !strings.HasPrefix(v, "\"") {
+			v = strings.TrimSpace(v[:j])
+		}
+		if strings.HasPrefix(v, "\"") {
+			if f := strings.Index(v[1:], "\""); f >= 0 {
+				v = v[1 : f+1]
+			}
+		}
+		mauvais := func() { av = append(av, fmt.Sprintf("%s : valeur refusée, défaut gardé", k)) }
+		switch k {
+		case "mode":
+			if v == ModeArret || v == ModeObservation || v == ModeActif {
+				c.Mode = v
+			} else {
+				mauvais()
+			}
+		case "redirection_wan":
+			if v == "true" || v == "false" {
+				c.RedirectionWAN = v == "true"
+			} else {
+				mauvais()
+			}
+		case "interface_wan":
+			if nomInterface(v) {
+				c.InterfaceWAN = v
+			} else {
+				mauvais()
+			}
+		case "arriere_plan":
+			// Seul l'arrière-plan simulé existe dans le POC ; toute autre valeur est refusée.
+			if v != "simule" {
+				av = append(av, "arriere_plan : seul « simule » est disponible (hors POC sinon), refusé")
+			}
+		case "decor":
+			if v == "armv7" || v == "mips" {
+				c.Decor = v
+			} else {
+				mauvais()
+			}
+		case "sessions_max":
+			if n, ok := entier(v, 1, 64); ok {
+				c.SessionsMax = n
+			} else {
+				mauvais()
+			}
+		case "sessions_par_source":
+			if n, ok := entier(v, 1, 4); ok {
+				c.SessionsParSource = n
+			} else {
+				mauvais()
+			}
+		case "duree_max_s":
+			if n, ok := entier(v, 10, 600); ok {
+				c.DureeMax = time.Duration(n) * time.Second
+			} else {
+				mauvais()
+			}
+		case "inactivite_s":
+			if n, ok := entier(v, 5, 120); ok {
+				c.Inactivite = time.Duration(n) * time.Second
+			} else {
+				mauvais()
+			}
+		case "commandes_max":
+			if n, ok := entier(v, 10, 1000); ok {
+				c.CommandesMax = n
+			} else {
+				mauvais()
+			}
+		default:
+			av = append(av, fmt.Sprintf("clé inconnue : %s", k))
+		}
+	}
+	return c, av
+}
