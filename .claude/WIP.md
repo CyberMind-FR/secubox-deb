@@ -9,6 +9,7 @@
 *Mis à jour : 2026-12-04 (bêta 2 publiée, parc à niveau) ; 2026-11-11 (MirrorNet 4b déployée) ; 2026-11-09 (bêta 1 complète : installateur validé en VM, images RPi publiées ; Status Live jalons 1-2 ; bouton « Réparer »).* Moins de 200 lignes, par construction : l'historique du
 travail fait est dans `HISTORY.md` (mois courant) et `archive/` (le reste, sur demande).
 
+- ⬜ **Next Up (2026-12-06, #4484)** : gk1 en DMZ : valider depuis Internet (lgm.kerma.eu, courrier, 8080), puis passer `mode = "protection"` dans dmz-redirections.toml ; ensuite `closes #4484`.
 - ⬜ **Next Up (2026-12-06, #4427)** : WAF 1.76.13 installé sur gk2 ; le propriétaire vérifie /waf/ › Campaigns en en-US (tuiles, bas de page, cartes, « 🕒 Premières tentatives »), puis `closes #4427`.
 - ⬜ **Next Up (2026-12-06, i18n lot F)** : tout est installé sur gk2, et sur gk6 pour MetaBlogizer et le hub ; il reste la validation visuelle du propriétaire en de-DE (connexion, pages d'erreur, nœud, boutique, live, BBS, Billets, site vide), puis `closes` #4374-#4378, #4390, #4411-#4415, #4430, #4438 (voir HISTORY 06/12).
 - ⬜ **Next Up (2026-12-05, bêta 3 #4332)** : i18n 6 langues installé sur gk2 (lots A-D, barre, profil) ; lot E (Éphéméride, composants restants, vue WAF) en cours ; validation visuelle du propriétaire (« Deutsch » dans la barre, Hall, pages) puis `closes` #4335-#4361 ; relecture native ; textes renvoyés par l'API. Ensuite : charge gk2 (tâches périodiques Python, swap 5 Go).
