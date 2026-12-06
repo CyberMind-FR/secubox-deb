@@ -457,7 +457,7 @@ func (s *Server) handler() http.Handler {
 			if cip := clientIP(r); cip != "" {
 				if e, isole := s.isoles.Cherche(cip); isole {
 					s.isoles.Trace(cip, host)
-					writeIsole(w, e)
+					writeIsole(w, e, r.Header.Get("Accept-Language"))
 					return
 				}
 			}

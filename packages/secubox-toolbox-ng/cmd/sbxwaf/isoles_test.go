@@ -190,7 +190,7 @@ func TestIsolesRouteNonTouchee(t *testing.T) {
 
 func TestIsolesEchappement(t *testing.T) {
 	rec := httptest.NewRecorder()
-	writeIsole(rec, isoleEntree{Nom: "<script>x</script>", Motif: `"><img src=x>`, Depuis: 1800000000})
+	writeIsole(rec, isoleEntree{Nom: "<script>x</script>", Motif: `"><img src=x>`, Depuis: 1800000000}, "")
 	b := rec.Body.String()
 	if strings.Contains(b, "<script>x") || strings.Contains(b, "<img") {
 		t.Fatal("valeurs non échappées")
