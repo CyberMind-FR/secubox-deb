@@ -34,6 +34,7 @@
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Éphéméride</title>
+<script src="/shared/i18n.js"></script>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f;
@@ -237,13 +238,13 @@
 <div class="cadre"><div class="app">
   <header class="tete">
     <div class="marque"><span class="pic" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4c.4 0 .8.02 1.2.07a7 7 0 0 0 8.3 9.43Z" stroke="#bae6fd" stroke-width="1.5" fill="rgba(186,230,253,.12)"/></svg></span>
-      <div><h1>Éphéméride</h1><small>Date, soleil, lune, saint du jour</small></div></div>
+      <div><h1 data-i18n="ephemeride.titre">Éphéméride</h1><small data-i18n="ephemeride.sous_titre">Date, soleil, lune, saint du jour</small></div></div>
     <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-    <div class="droite"><button class="rouage" id="rouage" type="button" aria-label="Réglages de l'éphéméride" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 13.6c.1-.5.1-1.1 0-1.6l1.6-1.3-1.6-2.8-1.9.6a6.6 6.6 0 0 0-1.4-.8L15.7 5h-3.2l-.4 2.1c-.5.2-1 .5-1.4.8l-1.9-.6-1.6 2.8 1.6 1.3c-.1.5-.1 1.1 0 1.6l-1.6 1.3 1.6 2.8 1.9-.6c.4.3.9.6 1.4.8l.4 2.1h3.2l.4-2.1c.5-.2 1-.5 1.4-.8l1.9.6 1.6-2.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button></div>
+    <div class="droite"><button class="rouage" id="rouage" type="button" aria-label="Réglages de l'éphéméride" data-i18n-attr="aria-label:ephemeride.reglages" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 13.6c.1-.5.1-1.1 0-1.6l1.6-1.3-1.6-2.8-1.9.6a6.6 6.6 0 0 0-1.4-.8L15.7 5h-3.2l-.4 2.1c-.5.2-1 .5-1.4.8l-1.9-.6-1.6 2.8 1.6 1.3c-.1.5-.1 1.1 0 1.6l-1.6 1.3 1.6 2.8 1.9-.6c.4.3.9.6 1.4.8l.4 2.1h3.2l.4-2.1c.5-.2 1-.5 1.4-.8l1.9.6 1.6-2.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle, aucune observation enregistrée</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
-<div class="eph" id="eph" role="region" aria-label="Éphéméride" data-niveau="standard" data-saison="">
+  <div class="demo" id="demo" hidden data-i18n="ephemeride.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune lecture réelle, aucune observation enregistrée</div>
+  <div class="info" id="session" hidden><span data-i18n="ephemeride.session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="ephemeride.connecter">Se connecter</a></div>
+<div class="eph" id="eph" role="region" aria-label="Éphéméride" data-i18n-attr="aria-label:ephemeride.titre" data-niveau="standard" data-saison="">
   <!-- 1. date ; décor : ciel, montagnes enneigées, sapins et village, feuilles de la saison -->
   <div class="bandeau verre">
     <svg class="decor" aria-hidden="true" viewBox="0 0 400 90" preserveAspectRatio="xMaxYMid slice">
@@ -270,12 +271,12 @@
       <div class="lieu-l"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span class="lieu" id="lieu"></span></div></div>
   </div>
   <div class="reglages verre" id="reglages" hidden>
-    <label><input type="checkbox" id="h24"> Affichage 24 h</label>
+    <label><input type="checkbox" id="h24"> <span data-i18n="ephemeride.h24">Affichage 24 h</span></label>
   </div>
   <!-- 2. horloge -->
   <div class="heure verre">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2" stroke-linecap="round"/></svg>
-    <time id="heure" aria-label="Heure locale">--:--</time>
+    <time id="heure" aria-label="Heure locale" data-i18n-attr="aria-label:ephemeride.heure_locale">--:--</time>
     <div class="tz" id="tz"><b>●</b><span id="tz-t">&nbsp;</span></div></div>
   <div class="duo">
   <!-- 3. soleil -->
@@ -307,7 +308,7 @@
       <path d="M240 120 L290 96 L330 104 L400 86 V120Z" fill="#241a4a" opacity=".8"/>
       <g fill="#060d1b"><path d="M352 120 l14-60 14 60z M362 76 l4-16 4 16z"/><path d="M322 120 l10-40 10 40z"/><path d="M380 120 l10-46 10 46z"/></g>
     </svg>
-    <svg id="lune-svg" viewBox="0 0 100 100" role="img" aria-label="Lune">
+    <svg id="lune-svg" viewBox="0 0 100 100" role="img" aria-label="Lune" data-i18n-attr="aria-label:ephemeride.lune">
       <defs><radialGradient id="d-lune" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e3e8f2"/><stop offset="1" stop-color="#b9c3d6"/></radialGradient></defs>
       <circle cx="50" cy="50" r="44" fill="var(--ombre)"/><path id="lune-clair" fill="url(#d-lune)" d=""/>
       <g fill="#8892a8" opacity=".18"><circle cx="38" cy="34" r="7"/><circle cx="62" cy="58" r="9"/><circle cx="44" cy="68" r="5"/><circle cx="66" cy="30" r="4"/></g>
@@ -327,19 +328,19 @@
       <path d="M280 86 V30 q0 -12 10 -12 q10 0 8 10 q-2 6 -8 4" fill="none" stroke="#e5b54a" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
     </svg>
     <div class="croix" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.5 2h3v6h6v3h-6v11h-3V11h-6V8h6z"/></svg></div>
-    <div><div class="etiquette">Saint du jour</div><div class="nom" id="saint-nom">—</div><div class="desc" id="saint-desc"></div></div></div>
+    <div><div class="etiquette" data-i18n="ephemeride.saint_du_jour">Saint du jour</div><div class="nom" id="saint-nom">—</div><div class="desc" id="saint-desc"></div></div></div>
   <!-- 6. tuiles -->
   <div class="puces n-standard">
-    <div class="puce verre saison" title="Saison astronomique en cours, avec sa date de début et les jours avant la suivante.">
+    <div class="puce verre saison" title="Saison astronomique en cours, avec sa date de début et les jours avant la suivante." data-i18n-attr="title:ephemeride.saison.aide">
       <svg class="decor" aria-hidden="true" viewBox="0 0 120 90" preserveAspectRatio="xMinYMax slice">
         <g class="sa sa-automne"><path d="M4 86 q-6 -18 10 -24 q4 16 -10 24z" fill="#ea580c" opacity=".75"/><path d="M18 90 q2 -16 18 -16 q-2 14 -18 16z" fill="#f97316" opacity=".6"/><path d="M96 90 q4 -14 20 -12 q-4 12 -20 12z" fill="#c2410c" opacity=".55"/><path d="M8 30 q-4 -14 10 -18 q2 12 -10 18z" fill="#fb923c" opacity=".55"/></g>
         <g class="sa sa-hiver" fill="#e0f2fe" opacity=".55"><circle cx="10" cy="20" r="2"/><circle cx="30" cy="70" r="1.6"/><circle cx="100" cy="80" r="2"/><circle cx="110" cy="30" r="1.4"/></g>
         <g class="sa sa-printemps" opacity=".6"><circle cx="12" cy="80" r="6" fill="#f9a8d4"/><circle cx="12" cy="80" r="2" fill="#fde68a"/><circle cx="104" cy="82" r="5" fill="#fbcfe8"/></g>
         <g class="sa sa-ete" opacity=".45"><circle cx="108" cy="14" r="10" fill="#fde047"/></g>
       </svg>
-      <div class="t">Saison</div><div class="v" id="saison">—</div><div class="s" id="saison-s"></div></div>
-    <div class="puce verre" title="Température et conditions relevées pour le lieu de la box.">
-      <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M15.5 6h2M15.5 9h2"/></svg>Météo</div>
+      <div class="t" data-i18n="ephemeride.saison">Saison</div><div class="v" id="saison">—</div><div class="s" id="saison-s"></div></div>
+    <div class="puce verre" title="Température et conditions relevées pour le lieu de la box." data-i18n-attr="title:ephemeride.meteo.aide">
+      <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M15.5 6h2M15.5 9h2"/></svg><span data-i18n="ephemeride.meteo">Météo</span></div>
       <div class="ligne-v"><div class="v" id="meteo">—</div>
         <svg id="meteo-ic" viewBox="0 0 44 32" aria-hidden="true" data-ic="">
           <g class="i-soleil"><circle cx="22" cy="16" r="7" fill="#fde047"/><path d="M22 3v4M22 25v4M9 16h4M31 16h4M13 7l3 3M31 7l-3 3" stroke="#fde047" stroke-width="2" stroke-linecap="round"/></g>
@@ -351,25 +352,25 @@
           <g class="i-brouillard" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"><path d="M8 10h28M4 16h34M10 22h26"/></g>
         </svg></div>
       <div class="s" id="meteo-s"></div></div>
-    <div class="puce verre air" title="Indice de qualité de l’air (AQI) et polluant principal.">
-      <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg>Air</div>
+    <div class="puce verre air" title="Indice de qualité de l’air (AQI) et polluant principal." data-i18n-attr="title:ephemeride.air.aide">
+      <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h8"/></svg><span data-i18n="ephemeride.air">Air</span></div>
       <div class="v" id="air">—</div><div class="s" id="air-s"></div>
       <div class="jauge" id="air-jauge" hidden aria-hidden="true"><i id="air-curseur"></i></div></div>
   </div>
   <div class="obs verre n-etendu" id="obs">
-    <h2><span aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M3 15l6-6 4 4 7-7" stroke="#bae6fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="6" r="2" fill="#bae6fd"/></svg></span> Observations <button class="btn" id="obs-plus" type="button" aria-label="Ajouter ou modifier une observation">+</button></h2>
+    <h2><span aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M3 15l6-6 4 4 7-7" stroke="#bae6fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="6" r="2" fill="#bae6fd"/></svg></span> <span data-i18n="ephemeride.obs">Observations</span> <button class="btn" id="obs-plus" type="button" aria-label="Ajouter ou modifier une observation" data-i18n-attr="aria-label:ephemeride.obs.ajouter">+</button></h2>
     <div class="note" id="obs-note">Aucune observation.</div><div class="meta" id="obs-meta"></div>
     <div class="editeur" id="editeur" hidden>
-      <label class="sr" for="obs-texte">Texte de l'observation</label>
-      <textarea id="obs-texte" maxlength="2000" placeholder="Ciel dégagé ce soir…"></textarea>
-      <div class="actions"><button class="btn principal" id="obs-ok" type="button">Enregistrer</button>
-        <button class="btn" id="obs-annule" type="button">Annuler</button>
-        <button class="btn danger" id="obs-suppr" type="button" hidden>Supprimer</button></div>
+      <label class="sr" for="obs-texte" data-i18n="ephemeride.obs.texte">Texte de l'observation</label>
+      <textarea id="obs-texte" maxlength="2000" placeholder="Ciel dégagé ce soir…" data-i18n-attr="placeholder:ephemeride.obs.exemple"></textarea>
+      <div class="actions"><button class="btn principal" id="obs-ok" type="button" data-i18n="ephemeride.obs.enregistrer">Enregistrer</button>
+        <button class="btn" id="obs-annule" type="button" data-i18n="ephemeride.obs.annuler">Annuler</button>
+        <button class="btn danger" id="obs-suppr" type="button" hidden data-i18n="ephemeride.obs.supprimer">Supprimer</button></div>
       <div class="meta" id="obs-msg" role="status"></div></div>
   </div>
   <!-- 7. pied : état des données + actualiser (bouton aussi utilisé par /shared/dernier-releve.js) -->
   <div class="pied verre"><div class="etat-donnees" id="etat-donnees" role="status"></div>
-    <button class="rafraichir" id="actualiser" type="button" aria-label="Actualiser l'éphéméride"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg></button></div>
+    <button class="rafraichir" id="actualiser" type="button" aria-label="Actualiser l'éphéméride" data-i18n-attr="aria-label:ephemeride.actualiser"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4"/></svg></button></div>
 </div>
 </div></div>
 <script src="../sonde.js"></script>
@@ -382,6 +383,14 @@
   if(Q.get('embed')) document.documentElement.classList.add('emb');
   try{ if(window.top !== window) document.documentElement.classList.add('dans'); }catch(e){ document.documentElement.classList.add('dans'); }
   var $ = function(id){ return document.getElementById(id); };
+  var T = function(k, fr, v){ return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function(m, x){ return v && x in v ? v[x] : m; }); };
+  var LOCALE = function(){ return (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR'; };
+  // Valeurs françaises venues de l'API (fournisseurs.py, astro.py) traduites par une clé construite sur leur forme simplifiée :
+  // printemps ete automne hiver ; nouvelle_lune premier_croissant premier_quartier gibbeuse_croissante pleine_lune
+  // gibbeuse_decroissante dernier_quartier dernier_croissant ; ciel_degage peu_nuageux couvert brouillard bruine pluie neige
+  // averses averses_de_neige orage conditions_variables ; bon correct moyen mediocre mauvais tres_mauvais. Inconnue : telle quelle.
+  function TV(s){ s = String(s == null ? '' : s); var c = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    return c && window.sbxI18n ? window.sbxI18n.T('ephemeride.v.' + c, s) : s; }
   function el(tag, cls, texte){ var e = document.createElement(tag); if(cls) e.className = cls; if(texte != null) e.textContent = texte; return e; }
   function vide(n){ while(n.firstChild) n.removeChild(n.firstChild); return n; }
   function nb(x){ x = Number(x); return isFinite(x) ? x : 0; }
@@ -410,8 +419,8 @@
 
   /* ── format ──────────────────────────────────────────────────────────────────────────────────── */
   function fmt(opts, date){
-    try { return new Intl.DateTimeFormat('fr-FR', Object.assign({timeZone: D.fuseau.nom}, opts)).format(date); }
-    catch (e) { return new Intl.DateTimeFormat('fr-FR', opts).format(date); }
+    try { return new Intl.DateTimeFormat(LOCALE(), Object.assign({timeZone: D.fuseau.nom}, opts)).format(date); }
+    catch (e) { return new Intl.DateTimeFormat(LOCALE(), opts).format(date); }
   }
   function hhmm(iso){ return iso ? fmt({hour:'2-digit', minute:'2-digit', hour12:!h24}, new Date(iso)) : '—'; }
   function duree(s){ var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); if (m === 60){ h++; m = 0; } return h + ' h ' + (m < 10 ? '0' : '') + m; }
@@ -456,15 +465,16 @@
     $('pt-soleil').setAttribute('cx', pt[0].toFixed(1)); $('pt-soleil').setAttribute('cy', pt[1].toFixed(1));
     $('pt-soleil').setAttribute('opacity', nuit ? '.45' : '1');
     $('arc-fait').setAttribute('stroke-dasharray', (e.etat === 'nuit_polaire' ? 0 : e.p).toFixed(3) + ' 1');
-    var txt = {avant_lever: 'avant le lever', jour: 'en journée', apres_coucher: 'après le coucher', jour_polaire: 'jour polaire', nuit_polaire: 'nuit polaire'}[e.etat] || '';
-    $('arc').setAttribute('aria-label', 'Soleil : ' + txt + ', lever ' + hhmm(D.soleil.lever) + ', coucher ' + hhmm(D.soleil.coucher));
+    var txt = {avant_lever: T("ephemeride.soleil.avant_lever", "avant le lever"), jour: T("ephemeride.soleil.jour", "en journée"), apres_coucher: T("ephemeride.soleil.apres_coucher", "après le coucher"),
+               jour_polaire: T("ephemeride.soleil.jour_polaire", "jour polaire"), nuit_polaire: T("ephemeride.soleil.nuit_polaire", "nuit polaire")}[e.etat] || '';
+    $('arc').setAttribute('aria-label', T("ephemeride.soleil.aria", "Soleil : {etat}, lever {lever}, coucher {coucher}", {etat: txt, lever: hhmm(D.soleil.lever), coucher: hhmm(D.soleil.coucher)}));
     var c = '';
-    if (e.etat === 'jour_polaire') c = 'Jour polaire : le soleil ne se couche pas aujourd’hui';
-    else if (e.etat === 'nuit_polaire') c = 'Nuit polaire : le soleil ne se lève pas aujourd’hui';
+    if (e.etat === 'jour_polaire') c = T("ephemeride.soleil.jour_polaire_l", "Jour polaire : le soleil ne se couche pas aujourd’hui");
+    else if (e.etat === 'nuit_polaire') c = T("ephemeride.soleil.nuit_polaire_l", "Nuit polaire : le soleil ne se lève pas aujourd’hui");
     else {
-      c = 'Durée du jour : ' + duree(D.soleil.duree_s);
-      if (e.etat === 'avant_lever') c += ' · lever dans ' + duree(Math.max(0, e.dans) / 1000);
-      if (e.etat === 'apres_coucher') c += ' · coucher passé';
+      c = T("ephemeride.soleil.duree", "Durée du jour : {d}", {d: duree(D.soleil.duree_s)});
+      if (e.etat === 'avant_lever') c += ' · ' + T("ephemeride.soleil.lever_dans", "lever dans {d}", {d: duree(Math.max(0, e.dans) / 1000)});
+      if (e.etat === 'apres_coucher') c += ' · ' + T("ephemeride.soleil.coucher_passe", "coucher passé");
     }
     $('duree').textContent = c;
   }
@@ -487,62 +497,66 @@
   function rend(){
     var c = D.calendrier, now = maintenant();
     dernierJour = fmt({year:'numeric', month:'2-digit', day:'2-digit'}, now);
-    $('jour').textContent = maj1(c.jour_semaine) + ' ' + c.jour + ' ' + c.mois + ' ' + c.annee;
-    $('sous').textContent = 'Semaine ' + c.semaine_iso + ' · Jour ' + c.jour_annee + ' · ' + maj1(c.saison);
-    $('lieu').textContent = (D.lieu.nom || '') + (D.lieu.approximatif && D.lieu.nom ? ' (approx.)' : '');
+    // Hors français, la date est formatée dans la langue de l'utilisateur (même fuseau que le serveur) ; en français, celle du serveur.
+    $('jour').textContent = /^fr/.test(LOCALE()) ? maj1(c.jour_semaine) + ' ' + c.jour + ' ' + c.mois + ' ' + c.annee
+                                               : maj1(fmt({weekday:'long', day:'numeric', month:'long', year:'numeric'}, now));
+    $('sous').textContent = T("ephemeride.sous", "Semaine {s} · Jour {j} · {saison}", {s: c.semaine_iso, j: c.jour_annee, saison: maj1(TV(c.saison))});
+    $('lieu').textContent = (D.lieu.nom || '') + (D.lieu.approximatif && D.lieu.nom ? ' ' + T("ephemeride.approx", "(approx.)") : '');
     $('tz-t').textContent = D.fuseau.nom + ' · ' + D.fuseau.decalage;
     $('lever').textContent = hhmm(D.soleil.lever);
     $('coucher').textContent = hhmm(D.soleil.coucher);
     $('eph').setAttribute('data-saison', saisonCle(c.saison));
     var l = D.lune;
-    $('lune-nom').textContent = maj1(l.nom);
-    $('lune-ill').textContent = Math.round(l.illumination) + ' % éclairée';
+    $('lune-nom').textContent = maj1(TV(l.nom));
+    $('lune-ill').textContent = T("ephemeride.lune.eclairee", "{p} % éclairée", {p: Math.round(l.illumination)});
     var lc = vide($('lune-lc'));
-    [['Lever ', l.lever], ['Coucher ', l.coucher]].forEach(function(x){ var s = document.createElement('span'); s.className = 'bloc'; s.textContent = x[0] + hhmm(x[1]); lc.appendChild(s); });
-    $('lune-age').textContent = 'Âge : ' + String(l.age_jours).replace('.', ',') + ' jours';
-    $('lune-next').textContent = 'Prochaine phase : ' + l.prochaine_phase.nom + ' le ' + fmt({weekday:'short', day:'numeric', month:'long'}, new Date(l.prochaine_phase.quand));
-    $('lune-svg').setAttribute('aria-label', 'Lune : ' + l.nom + ', ' + Math.round(l.illumination) + ' % éclairée');
+    [[T("ephemeride.lune.lever", "Lever {h}"), l.lever], [T("ephemeride.lune.coucher", "Coucher {h}"), l.coucher]].forEach(function(x){ var s = document.createElement('span'); s.className = 'bloc'; s.textContent = x[0].replace('{h}', hhmm(x[1])); lc.appendChild(s); });
+    $('lune-age').textContent = T("ephemeride.lune.age", "Âge : {n} jours", {n: nb(l.age_jours).toLocaleString(LOCALE(), {maximumFractionDigits: 1})});
+    $('lune-next').textContent = T("ephemeride.lune.prochaine", "Prochaine phase : {nom} le {date}", {nom: TV(l.prochaine_phase.nom), date: fmt({weekday:'short', day:'numeric', month:'long'}, new Date(l.prochaine_phase.quand))});
+    $('lune-svg').setAttribute('aria-label', T("ephemeride.lune.aria", "Lune : {nom}, {p} % éclairée", {nom: TV(l.nom), p: Math.round(l.illumination)}));
     dessineLune(l, D.lieu.latitude);
     var sa = D.saints || [];
-    $('saint-nom').textContent = sa.length ? sa.map(function(x){ return x.nom; }).join(' · ') : 'Pas de saint ce jour';
+    $('saint-nom').textContent = sa.length ? sa.map(function(x){ return x.nom; }).join(' · ') : T("ephemeride.pas_de_saint", "Pas de saint ce jour");
     $('saint-desc').textContent = sa.length ? (sa[0].description || '') : '';
-    $('saison').textContent = maj1(c.saison);
-    $('saison-s').textContent = 'depuis le ' + new Intl.DateTimeFormat('fr-FR', {timeZone:'UTC', day:'numeric', month:'short'}).format(new Date(c.saison_debut + 'T12:00:00Z')) + ' · J-' + c.jours_avant_saison_suivante;
+    $('saison').textContent = maj1(TV(c.saison));
+    $('saison-s').textContent = T("ephemeride.saison.depuis", "depuis le {date} · J-{n}", {date: new Intl.DateTimeFormat(LOCALE(), {timeZone:'UTC', day:'numeric', month:'short'}).format(new Date(c.saison_debut + 'T12:00:00Z')), n: c.jours_avant_saison_suivante});
     // Météo et air : la valeur du serveur ou un état dit en clair (« Non configurée », « Indisponible ») — jamais inventée.
     var m = D.meteo, me = (D.meteo_etat || {}).etat;
     $('meteo').classList.toggle('vide', !m);
-    if (m){ $('meteo').textContent = Math.round(m.temperature_c) + ' °C'; $('meteo-s').textContent = m.condition + (m.vent_kmh != null ? ' · vent ' + Math.round(m.vent_kmh) + ' km⁠/⁠h' : ''); }
-    else { $('meteo').textContent = me === 'desactive' ? 'Non configurée' : 'Indisponible'; $('meteo-s').textContent = me === 'desactive' ? 'Météo désactivée sur la box' : 'Météo indisponible'; }
+    if (m){ $('meteo').textContent = Math.round(m.temperature_c) + ' °C'; $('meteo-s').textContent = TV(m.condition) + (m.vent_kmh != null ? ' · ' + T("ephemeride.meteo.vent", "vent {v} km⁠/⁠h", {v: Math.round(m.vent_kmh)}) : ''); }
+    else { $('meteo').textContent = me === 'desactive' ? T("ephemeride.non_configuree", "Non configurée") : T("ephemeride.indisponible", "Indisponible");
+      $('meteo-s').textContent = me === 'desactive' ? T("ephemeride.meteo.desactivee", "Météo désactivée sur la box") : T("ephemeride.meteo.indisponible", "Météo indisponible"); }
     $('meteo-ic').setAttribute('data-ic', m && /^[a-z-]+$/.test(m.icone || '') ? m.icone : '');
     var a = D.air, ae = (D.air_etat || {}).etat, tuileAir = document.querySelector('.puce.air');
     $('air').classList.toggle('vide', !a);
     if (a){
-      $('air').textContent = a.niveau; $('air-s').textContent = 'AQI ' + a.indice + (a.polluant_principal ? ' · ' + a.polluant_principal : '');
+      $('air').textContent = TV(a.niveau); $('air-s').textContent = 'AQI ' + a.indice + (a.polluant_principal ? ' · ' + a.polluant_principal : '');
       var iq = Math.max(0, nb(a.indice));                     // indice européen : 0-20 bon … > 100 très mauvais ; barre bornée à 120
       $('air-curseur').style.left = (Math.min(iq, 120) / 120 * 100).toFixed(1) + '%';
       $('air-jauge').hidden = false;
       tuileAir.setAttribute('data-niv', String(iq <= 20 ? 0 : iq <= 40 ? 1 : iq <= 60 ? 2 : iq <= 80 ? 3 : iq <= 100 ? 4 : 5));
     } else {
-      $('air').textContent = ae === 'desactive' ? 'Non configurée' : 'Indisponible'; $('air-s').textContent = ae === 'desactive' ? 'Qualité de l’air désactivée' : '';
+      $('air').textContent = ae === 'desactive' ? T("ephemeride.non_configuree", "Non configurée") : T("ephemeride.indisponible", "Indisponible");
+      $('air-s').textContent = ae === 'desactive' ? T("ephemeride.air.desactivee", "Qualité de l’air désactivée") : '';
       $('air-jauge').hidden = true; tuileAir.removeAttribute('data-niv');
     }
     var o = (D.observations || [])[0];
     edition = o || null;
-    $('obs-note').textContent = o ? o.texte : 'Aucune observation.';
-    $('obs-meta').textContent = o ? 'Notée le ' + fmt({day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}, new Date(o.modifie)) : '';
+    $('obs-note').textContent = o ? o.texte : T("ephemeride.obs.aucune", "Aucune observation.");
+    $('obs-meta').textContent = o ? T("ephemeride.obs.notee", "Notée le {date}", {date: fmt({day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}, new Date(o.modifie))}) : '';
     $('obs').hidden = !D.reglages.observations;
     // Pied : pastille verte (frais), orange (météo périmée), rouge (hors ligne, météo indisponible) ; l'heure de mise à jour
     // n'est dite que si le serveur la donne.
     var infos = [], me2 = D.meteo_etat || {}, niv = '';
-    if (me2.maj) infos.push('Données météo : dernière mise à jour ' + hhmm(new Date(me2.maj * 1000).toISOString()));
-    else if (me2.etat === 'desactive') infos.push('Météo non configurée');
-    else if (me2.etat === 'indisponible') infos.push('Données météo indisponibles');
+    if (me2.maj) infos.push(T("ephemeride.pied.maj", "Données météo : dernière mise à jour {h}", {h: hhmm(new Date(me2.maj * 1000).toISOString())}));
+    else if (me2.etat === 'desactive') infos.push(T("ephemeride.pied.non_configuree", "Météo non configurée"));
+    else if (me2.etat === 'indisponible') infos.push(T("ephemeride.pied.indisponibles", "Données météo indisponibles"));
     if (me2.etat === 'perime') niv = 'att';
     if (me2.etat === 'indisponible') niv = 'ko';
-    if (horsLigne){ infos.push('Hors ligne : dernières données connues'); niv = 'ko'; }
+    if (horsLigne){ infos.push(T("ephemeride.pied.hors_ligne", "Hors ligne : dernières données connues")); niv = 'ko'; }
     var e = vide($('etat-donnees'));
     if (infos.length){ var p = el('span', 'point' + (niv ? ' ' + niv : ''), '●'); p.setAttribute('aria-hidden', 'true'); e.appendChild(p); e.appendChild(el('span', null, infos.join(' — '))); }
-    pastille(horsLigne ? 'att' : '', horsLigne ? 'HORS LIGNE' : (DEMO ? 'DÉMO' : 'À JOUR'));
+    pastille(horsLigne ? 'att' : '', horsLigne ? T("ephemeride.etat.hors_ligne", "HORS LIGNE") : (DEMO ? T("ephemeride.etat.demo", "DÉMO") : T("ephemeride.etat.a_jour", "À JOUR")));
     tick();
     if (!$('eph').classList.contains('anime')) setTimeout(function(){ $('eph').classList.add('anime'); }, 50);
     annoncer();
@@ -552,7 +566,7 @@
   function demo(){
     var maintenantMs = Date.now(), j0 = new Date(maintenantMs); j0.setUTCHours(0, 0, 0, 0);
     var lever = new Date(j0.getTime() + (5 * 60 + 52) * 60000), coucher = new Date(j0.getTime() + (19 * 60 + 41) * 60000);
-    var dj = new Intl.DateTimeFormat('fr-FR', {timeZone:'Europe/Paris', weekday:'long', day:'numeric', month:'long', year:'numeric'}).formatToParts(j0);
+    var dj = new Intl.DateTimeFormat(LOCALE(), {timeZone:'Europe/Paris', weekday:'long', day:'numeric', month:'long', year:'numeric'}).formatToParts(j0);
     function part(t){ var x = dj.filter(function(p){ return p.type === t; })[0]; return x ? x.value : ''; }
     return {
       serveur_epoch_ms: maintenantMs,
@@ -595,9 +609,9 @@
       })
       .catch(function(e){
         if (arret) clearTimeout(arret);
-        if (e && e.motif === 'reserve'){ pastille('neutre', 'SESSION REQUISE'); $('session').hidden = false; $('etat-donnees').textContent = 'Connectez-vous pour voir l’éphéméride.'; annoncer(); return; }
-        if (e && e.motif === 'absent'){ pastille('neutre', 'NON INSTALLÉE'); $('etat-donnees').textContent = 'Éphéméride non installée sur cette box.'; annoncer(); return; }
-        horsLigne = true; if (D) rend(); else { pastille('hors', 'HORS LIGNE'); $('etat-donnees').textContent = 'Éphéméride momentanément indisponible.'; annoncer(); }
+        if (e && e.motif === 'reserve'){ pastille('neutre', T("ephemeride.etat.session", "SESSION REQUISE")); $('session').hidden = false; $('etat-donnees').textContent = T("ephemeride.connectez_vous", "Connectez-vous pour voir l’éphéméride."); annoncer(); return; }
+        if (e && e.motif === 'absent'){ pastille('neutre', T("ephemeride.etat.non_installee", "NON INSTALLÉE")); $('etat-donnees').textContent = T("ephemeride.non_installee", "Éphéméride non installée sur cette box."); annoncer(); return; }
+        horsLigne = true; if (D) rend(); else { pastille('hors', T("ephemeride.etat.hors_ligne", "HORS LIGNE")); $('etat-donnees').textContent = T("ephemeride.momentanement", "Éphéméride momentanément indisponible."); annoncer(); }
       });
   }
 
@@ -616,14 +630,14 @@
   }
   $('obs-plus').addEventListener('click', function(){ ouvreEditeur(!!edition); });
   $('obs-annule').addEventListener('click', function(){ $('editeur').hidden = true; annoncer(); });
-  function inerte(){ $('obs-msg').textContent = 'Démonstration : action inerte, rien n’est écrit ni envoyé.'; }
+  function inerte(){ $('obs-msg').textContent = T("ephemeride.obs.inerte", "Démonstration : action inerte, rien n’est écrit ni envoyé."); }
   function envoie(methode, url, corps){
     var h = entetes(); h['Content-Type'] = 'application/json';
     return fetch(url, {method:methode, credentials:'same-origin', headers:h,
       body: corps ? JSON.stringify(corps) : undefined}).then(function(r){
-        if (r.status === 401 || r.status === 403) throw {msg:'Réservé à l’administrateur de la box.'};
-        if (r.status === 422) throw {msg:'Texte vide ou trop long (2000 caractères au plus).'};
-        if (!r.ok) throw {msg:'Enregistrement impossible pour le moment.'};
+        if (r.status === 401 || r.status === 403) throw {msg: T("ephemeride.obs.reserve", "Réservé à l’administrateur de la box.")};
+        if (r.status === 422) throw {msg: T("ephemeride.obs.trop_long", "Texte vide ou trop long (2000 caractères au plus).")};
+        if (!r.ok) throw {msg: T("ephemeride.obs.impossible_moment", "Enregistrement impossible pour le moment.")};
         return r.json();
       });
   }
@@ -632,20 +646,24 @@
     var t = $('obs-texte').value;
     envoie(edition ? 'PUT' : 'POST', API + 'observations' + (edition ? '/' + edition.id : ''), {texte: t})
       .then(function(){ $('editeur').hidden = true; charge(); })
-      .catch(function(e){ $('obs-msg').textContent = (e && e.msg) || 'Enregistrement impossible.'; });
+      .catch(function(e){ $('obs-msg').textContent = (e && e.msg) || T("ephemeride.obs.impossible", "Enregistrement impossible."); });
   });
   $('obs-suppr').addEventListener('click', function(){
     if (DEMO){ inerte(); return; }
     if (!edition) return;
     envoie('DELETE', API + 'observations/' + edition.id)
       .then(function(){ $('editeur').hidden = true; charge(); })
-      .catch(function(e){ $('obs-msg').textContent = (e && e.msg) || 'Suppression impossible.'; });
+      .catch(function(e){ $('obs-msg').textContent = (e && e.msg) || T("ephemeride.obs.suppr_impossible", "Suppression impossible."); });
   });
 
-  charge();
-  setInterval(tick, 1000);
-  setInterval(function(){ if (!document.hidden) charge(); }, 60000);
-  document.addEventListener('visibilitychange', function(){ if (!document.hidden) charge(); });
+  function demarrer(){
+    charge();
+    setInterval(tick, 1000);
+    setInterval(function(){ if (!document.hidden) charge(); }, 60000);
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) charge(); });
+  }
+  // Catalogue de la langue (partagé des cartes, « hall/cardlets ») chargé avant le premier rendu ; sans i18n.js, le français.
+  Promise.resolve(window.sbxI18n && window.sbxI18n.charger("hall/cardlets")).catch(function(){}).then(demarrer);
 })();
 </script>
 </body>

@@ -1,3 +1,9 @@
+secubox-metanews (0.6.15-1~trixie1) trixie; urgency=medium
+
+  * i18n lot E4 rétabli : pages devwatch (index, admin, micro) et searxng traduites en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) ; la fusion du lot E3 les avait retirées de master (ref #4406, ref #4373).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 06:05:08 +0100
+
 secubox-metanews (0.6.14-1~trixie1) trixie; urgency=medium
 
   * static/i18n.js recopié de /shared/i18n.js (lot G1) : fetch/XHR de même origine portent X-SBX-Lang (ref #4382).
