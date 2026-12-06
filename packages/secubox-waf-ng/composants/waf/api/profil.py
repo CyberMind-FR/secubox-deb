@@ -187,62 +187,71 @@ def lecture(pop: Dict[str, Any], profil: Optional[Dict[str, Any]]) -> List[Dict[
     """Les phrases qui s'appliquent, chacune adossée à un chiffre (`valeur`) et à un code stable. Aucune adresse."""
     res: List[Dict[str, Any]] = []
 
-    def dire(code: str, valeur: Any, texte: str) -> None:
-        res.append({"code": code, "valeur": valeur, "texte": texte})
+    def dire(code: str, valeur: Any, texte: str, **params: Any) -> None:
+        # #4427 : `params` porte les grandeurs de la phrase, pour que la page la recompose dans sa langue ; `texte`
+        # (français) reste pour les lecteurs existants et sert de repli.
+        res.append({"code": code, "valeur": valeur, "texte": texte, "params": params})
 
     if profil and profil["requetes"] >= MIN_REQUETES_LECTURE:
         n, d, part = profil["requetes"], profil["ua_distincts"], profil["ua_premier_part"]
         if d == 1:
-            dire("empreinte_unique", 100, "Empreinte unique : 1 user-agent pour 100 % des requêtes.")
+            dire("empreinte_unique", 100, "Empreinte unique : 1 user-agent pour 100 % des requêtes.", part=100)
         elif part >= 80:
             dire("empreinte_dominante", part,
                  f"Empreinte dominante : un même user-agent pour {part} % des requêtes ({nombre(d)} user-agents"
-                 f"{' ou plus' if profil['ua_plafond'] else ''} au total).")
+                 f"{' ou plus' if profil['ua_plafond'] else ''} au total).", part=part, ua=d, plus=bool(profil["ua_plafond"]))
         elif part >= 50:
             dire("empreinte_majoritaire", part,
                  f"Empreinte majoritaire : un même user-agent pour {part} % des requêtes ({nombre(d)} user-agents"
-                 f"{' ou plus' if profil['ua_plafond'] else ''} au total).")
+                 f"{' ou plus' if profil['ua_plafond'] else ''} au total).", part=part, ua=d, plus=bool(profil["ua_plafond"]))
         elif d >= 50 and d * 100 >= 20 * max(pop.get("adresses") or 0, 1):
             dire("empreintes_variees", d, f"Empreintes variées : {nombre(d)} user-agents distincts"
-                 f"{' ou plus' if profil['ua_plafond'] else ''} pour {nombre(n)} requêtes.")
+                 f"{' ou plus' if profil['ua_plafond'] else ''} pour {nombre(n)} requêtes.", ua=d,
+                 plus=bool(profil["ua_plafond"]), requetes=n)
         cu = profil.get("ua_premier_cible") or []
         if d > 1 and part >= 50 and cu and cu[1] >= 90:
-            dire("empreinte_ciblee", cu[1], f"Empreinte ciblée : ce user-agent vise {cu[0]} pour {cu[1]} % de ses requêtes.")
+            dire("empreinte_ciblee", cu[1], f"Empreinte ciblée : ce user-agent vise {cu[0]} pour {cu[1]} % de ses requêtes.",
+                 cible=cu[0], part=cu[1])
         meth = profil["methodes"]
         if meth and meth[0][0] == "GET" and meth[0][1] >= 95:
-            dire("lecture_seule", meth[0][1], f"Lecture seule : {meth[0][1]} % de GET.")
+            dire("lecture_seule", meth[0][1], f"Lecture seule : {meth[0][1]} % de GET.", part=meth[0][1])
         pages = [p for p in profil["pages"] if p[0] not in (HORS_HTTP, COMPTE)]
         if pages and sum(p[1] for p in pages[:3]) >= 60:
             liste = ", ".join(f"{p[0]} ({p[1]} %)" for p in pages[:3])
-            dire("pages_visees", sum(p[1] for p in pages[:3]), f"Pages visées : {liste}.")
+            dire("pages_visees", sum(p[1] for p in pages[:3]), f"Pages visées : {liste}.", liste=liste)
         vh = profil["vhosts"]
         if vh and vh[0][1] >= 90:
-            dire("cible_unique", vh[0][1], f"Cible unique : {vh[0][1]} % des requêtes sur {vh[0][0]}.")
+            dire("cible_unique", vh[0][1], f"Cible unique : {vh[0][1]} % des requêtes sur {vh[0][0]}.", part=vh[0][1],
+                 cible=vh[0][0])
     classes = pop.get("classes") or {}
     loue = (classes.get("proxy_loue") or 0) + (classes.get("hebergeur") or 0)
     if (pop.get("adresses") or 0) >= 20 and loue >= 80:
-        dire("infrastructure_louee", loue, f"Infrastructure louée : {loue} % d'adresses chez des hébergeurs/proxys.")
+        dire("infrastructure_louee", loue, f"Infrastructure louée : {loue} % d'adresses chez des hébergeurs/proxys.", part=loue)
     if (pop.get("adresses") or 0) >= 1000 and pop.get("blocs24"):
         dire("dispersion", pop["blocs24"], f"Dispersion : {nombre(pop['adresses'])} adresses sur "
-             f"{nombre(pop['blocs24'])} réseaux /24.")
+             f"{nombre(pop['blocs24'])} réseaux /24.", adresses=pop["adresses"], blocs=pop["blocs24"])
     r = pop.get("retours")
     if r and r.get("relachees", 0) >= 100:
         rel, ret = r["relachees"], r["retours"]
         delai = f", délai médian {_duree(r['delai_median_s'])}" if r.get("delai_median_s") else ""
         if ret * 100 <= 5 * rel:
-            dire("adresses_jetables", ret, f"Adresses jetables : {nombre(ret)} retours sur {nombre(rel)} relâchées{delai}.")
+            dire("adresses_jetables", ret, f"Adresses jetables : {nombre(ret)} retours sur {nombre(rel)} relâchées{delai}.",
+                 retours=ret, relachees=rel, delai_s=r.get("delai_median_s") or None)
         elif ret * 100 >= 30 * rel:
-            dire("retours_frequents", ret, f"Retours fréquents : {nombre(ret)} retours sur {nombre(rel)} relâchées{delai}.")
+            dire("retours_frequents", ret, f"Retours fréquents : {nombre(ret)} retours sur {nombre(rel)} relâchées{delai}.",
+                 retours=ret, relachees=rel, delai_s=r.get("delai_median_s") or None)
     serie = pop.get("serie") or []
     if serie:
         pic = max(serie)
         aujourd = serie[-1]
         if pic >= 1000 and aujourd * 10 <= pic:
             dire("vague_eteinte", aujourd,
-                 f"Vague éteinte : {nombre(aujourd)} requêtes aujourd'hui contre {nombre(pic)} au pic.")
+                 f"Vague éteinte : {nombre(aujourd)} requêtes aujourd'hui contre {nombre(pic)} au pic.",
+                 aujourdhui=aujourd, pic=pic)
         elif len(serie) >= 4 and aujourd >= 100 and aujourd >= 3 * max(median(serie[:-1]), 1):
             dire("vague_en_cours", aujourd, f"Vague en cours : {nombre(aujourd)} requêtes aujourd'hui, "
-                 f"{round(aujourd / max(median(serie[:-1]), 1), 1)} fois la médiane des jours précédents.")
+                 f"{round(aujourd / max(median(serie[:-1]), 1), 1)} fois la médiane des jours précédents.",
+                 aujourdhui=aujourd, facteur=round(aujourd / max(median(serie[:-1]), 1), 1))
     return res
 
 

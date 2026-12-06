@@ -1,3 +1,18 @@
+secubox-waf-ng (1.76.13-1~trixie1) trixie; urgency=medium
+
+  * Onglet Campagnes (ref #4427). API : GET /bans (~16 000 adresses sur gk2, ~3,9 Mo), /populations, /history et
+    /bans/history sont sérialisées dans un fil et non plus par jsonable_encoder sur la boucle (2,1 s par appel /bans
+    sur gk2 : toutes les routes du WAF attendaient, 499, /health à 20-50 s). Contenu rendu inchangé.
+  * Lecture des profils : chaque phrase porte aussi `params` (grandeurs), `texte` français gardé ; la page la
+    recompose dans sa langue. Scripts cartes-campagnes, profil-populations et rapport-menaces : tous les textes par
+    clés (en-US, de-DE, es-ES, it-IT ; repli fr-FR), classes, familles et états des repères traduits, nombres et
+    dates dans la langue de la page. Les faits du rapport et l'export Markdown restent rédigés en français par la
+    box ; la lecture IA reste dans la langue du moteur ; hôtes, AS, opérateurs et catégories ne sont pas traduits.
+  * Volet « 🕒 Premières tentatives » placé avant le détail des réseaux, encadré et ouvert quand il a des lignes.
+  * Console /waf/ : tuiles à « … » (aria-busy) tant que la première lecture n'est pas revenue.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:04:10 +0100
+
 secubox-waf-ng (1.76.12-1~trixie1) trixie; urgency=medium
 
   * Captures : échantillons collectés, téléchargement du zip chiffré sous jeton (ref #4428).
