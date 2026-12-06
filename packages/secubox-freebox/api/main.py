@@ -17,6 +17,10 @@
   GET  /explorer        lecture brute d'un chemin    (administrateur)
   GET  /maillage-distant  redirection UDP du maillage, exception IPv6, contrôle de l'IPv6 fixe (lecture)
   POST /maillage-distant  pose/corrige la redirection et l'exception IPv6 {confirme:true} (administrateur, #3742)
+  GET  /dmz             état de la DMZ (activée ? vers la box ?) (lecture, #4439)
+  POST /dmz             {actif, confirme:true, confirme_dmz:true} active/désactive la DMZ vers la box (administrateur, #4439)
+  GET  /sas-telnet      redirection TCP 23 du sas telnet comparée à la demande du sas (lecture, #4439)
+  POST /sas-telnet      {confirme:true} pose/corrige/retire la redirection TCP 23 « SecuBox » (administrateur, #4439)
   GET  /health          vivacité (publique)
 
 Le jeton d'application ne sort jamais de la box : aucune route ne le rend.
@@ -35,6 +39,7 @@ from secubox_core.auth import require_jwt, require_lecture
 from . import client as C
 from . import dnscontrole as DC
 from . import maillage as MA
+from . import sas as SAS
 from . import magasin as M
 from . import service as S
 
@@ -180,7 +185,7 @@ def autoconfig():
     ip = _ip_box()
     if not ip:
         return JSONResponse({"erreur": "adresse de la box introuvable"}, status_code=503)
-    return _repondre(lambda: _service.autoconfig(ip, _maillage()))
+    return _repondre(lambda: _service.autoconfig(ip, _maillage(), SAS.etat()))
 
 
 @app.get("/maillage-distant", dependencies=[Depends(require_lecture)])
@@ -219,7 +224,58 @@ def appliquer_autoconfig(corps: dict):
     ip = _ip_box()
     if not ip:
         return JSONResponse({"erreur": "adresse de la box introuvable"}, status_code=503)
-    return _repondre(lambda: _service.appliquer_autoconfig(ids, ip, corps.get("confirme_dmz") is True, _maillage()))
+    return _repondre(lambda: _service.appliquer_autoconfig(ids, ip, corps.get("confirme_dmz") is True, _maillage(), SAS.etat()))
+
+
+# ── DMZ et redirection TCP 23 du sas telnet (#4439) ─────────────────────────────────────────────────────────────────
+class CorpsDmz(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    actif: bool
+    confirme: bool
+    confirme_dmz: bool = False
+
+
+class CorpsConfirme(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    confirme: bool
+
+
+def _avec_ip(f):
+    ip = _ip_box()
+    if not ip:
+        return JSONResponse({"erreur": "adresse de la box introuvable"}, status_code=503)
+    return _repondre(lambda: f(ip))
+
+
+@app.get("/dmz", dependencies=[Depends(require_lecture)])
+def dmz():
+    return _avec_ip(_service.etat_dmz)
+
+
+@app.post("/dmz", dependencies=[Depends(require_jwt)])
+def regler_dmz(corps: CorpsDmz):
+    # Double confirmation : la DMZ expose TOUTE la machine (activation) ou coupe ce qui y passe (désactivation).
+    if corps.confirme is not True or corps.confirme_dmz is not True:
+        return JSONResponse({"erreur": "La DMZ demande deux confirmations (confirme et confirme_dmz)."}, status_code=400)
+    return _avec_ip(lambda ip: _service.regler_dmz(ip, corps.actif))
+
+
+@app.get("/sas-telnet", dependencies=[Depends(require_lecture)])
+def sas_telnet():
+    sas = SAS.etat()
+    if not sas["installe"]:
+        return {"sas": sas, "etat": "non_installe", "message": "Le sas telnet (secubox-sas-telnet) n'est pas installé."}
+    return _avec_ip(lambda ip: _service.etat_sas23(ip, sas))
+
+
+@app.post("/sas-telnet", dependencies=[Depends(require_jwt)])
+def appliquer_sas_telnet(corps: CorpsConfirme):
+    if corps.confirme is not True:
+        return JSONResponse({"erreur": "Confirmation explicite requise."}, status_code=400)
+    sas = SAS.etat()
+    if not sas["installe"]:
+        return JSONResponse({"erreur": "Le sas telnet n'est pas installé."}, status_code=409)
+    return _avec_ip(lambda ip: _service.appliquer_sas23(ip, sas))
 
 
 # ── Contrôle des DNS distribués par la Freebox (#3769) ─────────────────────────────────────────────────────────────────

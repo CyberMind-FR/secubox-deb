@@ -32,11 +32,12 @@ def test_le_jeton_d_application_n_est_jamais_lu_ni_affiche():
 def test_routes_d_ecriture_a_l_identique():
     ecritures = set(re.findall(r"ecrire\('(/[a-z0-9/-]+)'", SRC))
     assert ecritures == {"/autoriser", "/revoquer"}
-    for r in ("'/upnp'", "'/pare-feu/ipv6'", "'/autoconfig'"):
+    for r in ("'/upnp'", "'/pare-feu/ipv6'", "'/autoconfig'", "'/redirections'", "'/dmz'", "'/sas-telnet'"):
         assert "envoyerReglage(" + r in SRC
     # corps identiques à l'ancienne page
     assert "{ actif, confirme: true }" in SRC and "confirme_dmz = true" in SRC and "ids: liste.map(i => i.id), confirme: true" in SRC
-    assert "'PUT'" not in SRC and "'DELETE'" not in SRC          # aucune écriture que l'ancienne page n'avait
+    assert "'PUT'" not in SRC and SRC.count("'DELETE'") == 1       # seul DELETE : retrait d'une redirection « SecuBox : » (#4209)
+    assert "supprimer('/redirections/'" in SRC and "confirme: true, confirme_dmz: true" in SRC     # DMZ : double confirmation (#4439)
     assert SRC.count("method: 'POST'") == 1                       # un seul point d'écriture, jamais de PUT/DELETE
     assert "TOUT le trafic entrant" in SRC and 'data-tab="autoconfig"' in SRC and 'id="t-autoconfig"' in SRC and "function appliqueAuto(" in SRC
 

@@ -19,6 +19,8 @@ l'utilisateur secubox-freebox (sudo -u, cote appelant).
   dns-rendre-arret       à l'arrêt du système : rend son DNS à la Freebox si elle annonce la box (#4230)
   dns-reprendre          au démarrage : repose le DNS de la box une fois sa résolution LAN prouvée (#4230)
   dns-controle           contrôle des DNS IPv4/IPv6 annoncés par la Freebox, corrige selon le réglage (minuteur, #3769)
+  sas23-lire             redirection TCP 23 du sas telnet comparée à la demande du sas (lecture seule, #4439)
+  sas23-synchroniser     pose/corrige/retire la seule redirection « SecuBox : sas telnet » selon la demande du sas (minuteur, #4439)
   dns-lire, dns-regler, dns6-lire, dns6-regler, ip-fixe-lire, ip-fixe-poser, ip-fixe-retirer, bail-poser : clé mobile (#3467)
 """
 import ipaddress
@@ -37,6 +39,7 @@ from api import maillage as MA  # noqa: E402
 from api import magasin as M  # noqa: E402
 from api import service as S  # noqa: E402
 from api import relais as RL  # noqa: E402
+from api import sas as SAS  # noqa: E402
 
 CHEMIN_MAGASIN = os.environ.get("SECUBOX_FREEBOX_MAGASIN", "/var/lib/secubox/freebox/app.json")
 HOTE = os.environ.get("SECUBOX_FREEBOX_HOTE", C.HOTE_DEFAUT)
@@ -154,7 +157,34 @@ def dns_relais(verbe, fabriquer=None, sortie=sys.stderr):
         return {"erreur": str(e)[:200]}
 
 
+def sas23(verbe, fabriquer=None, etat_sas=SAS.etat, sortie=sys.stderr):
+    """#4439 : sans sas jamais installé (ni binaire ni conf) ou sans autorisation Freebox, rien n'est demandé à la Freebox."""
+    sas = etat_sas()
+    if not sas["installe"] and not os.path.exists(SAS.CONF):
+        return {"etat": "non_installe"}
+    try:
+        svc = (fabriquer or _fabriquer)()
+        mem = svc.magasin.lire()
+        if not (mem.get("app_token") and mem.get("autorise")):
+            return {"etat": "freebox_non_autorisee"}
+        ip = _ip_box()
+        if verbe == "sas23-lire":
+            a = svc.etat_sas23(ip, sas)
+            return {k: a[k] for k in ("etat", "message", "regles", "autres", "dmz_vers_box", "ip_box")}
+        r = svc.appliquer_sas23(ip, sas)
+        if r["change"]:
+            print("sas telnet : redirection TCP 23 %s (%s)" % (r["geste"], r["etat"]), file=sortie)
+        return r
+    except (C.ErreurFreebox, ValueError) as e:
+        print("sas telnet : %s" % str(e)[:200], file=sortie)
+        return {"erreur": str(e)[:200]}
+
+
 def main(argv):
+    if argv and argv[0] in ("sas23-lire", "sas23-synchroniser") and len(argv) == 1:
+        r = sas23(argv[0])
+        print(json.dumps(r, ensure_ascii=False))
+        return 1 if "erreur" in r and argv[0] == "sas23-lire" else 0
     if argv and argv[0] == "maillage-controle" and len(argv) == 1:
         print(json.dumps(controle_maillage(), ensure_ascii=False))     # sans session Freebox : rien ne lui est demandé
         return 0

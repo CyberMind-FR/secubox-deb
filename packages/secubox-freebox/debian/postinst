@@ -6,6 +6,11 @@ case "$1" in
     id -u secubox-freebox >/dev/null 2>&1 || \
       adduser --system --ingroup secubox --no-create-home --home /nonexistent \
         --shell /usr/sbin/nologin secubox-freebox >/dev/null
+    # #4439 : lecture de la demande du sas telnet (/etc/secubox/sas-telnet.toml, 0640 root:secubox-sas-telnet, sans secret).
+    # Seulement si le sas est installé ; son postinst crée le groupe. Installé après : relancer « dpkg-reconfigure secubox-freebox ».
+    if getent group secubox-sas-telnet >/dev/null && ! id -nG secubox-freebox | tr ' ' '\n' | grep -qx secubox-sas-telnet; then
+      adduser secubox-freebox secubox-sas-telnet >/dev/null || true
+    fi
     # Le magasin du jeton : propre au service, fermé aux autres.
     install -d -m 0750 -o secubox-freebox -g secubox /var/lib/secubox/freebox
     # Profil AppArmor enforce de freeboxctl (#3742), chargé AVANT de (re)démarrer le minuteur qui le lance.

@@ -16,6 +16,9 @@ Group=secubox
 ExecStart=/usr/sbin/freeboxctl maillage-controle
 # Contrôle des DNS annoncés par la Freebox (#3769) : seule écriture possible, vers la box, selon le réglage (dns-reglage.json).
 ExecStart=/usr/sbin/freeboxctl dns-controle
+# Sas telnet (#4439) : la redirection TCP 23 « SecuBox » suit la demande du sas (posée avec lui, retirée quand il est coupé).
+# Jamais d'écriture sans écart ; une règle tierce sur TCP 23 est signalée (journal, audit), jamais touchée.
+ExecStart=/usr/sbin/freeboxctl sas23-synchroniser
 SyslogLevelPrefix=yes
 NoNewPrivileges=yes
 ProtectSystem=strict
