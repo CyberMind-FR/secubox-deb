@@ -166,3 +166,12 @@ def test_paquet_ecouteur_maille_et_unite():
     u = (RACINE / "systemd" / "secubox-sas-remontee.service").read_text()
     assert "LoadCredential=cle:" in u and "IPAddressAllow=10.10.0.0/24" in u and "IPAddressDeny=any" in u
     assert "User=secubox-sas-telnet" in u
+
+
+def test_ecouteur_maille_sans_doublon_du_snippet():
+    """#4489 : secubox-proxy.conf pose déjà ces directives ; les redire fait échouer nginx -t (gk2, 06/12)."""
+    ng = (RACINE / "nginx" / "sas-telnet-maillage.conf").read_text()
+    lignes = [x.strip() for x in ng.splitlines() if x.strip() and not x.strip().startswith("#")]
+    for d in ("proxy_buffering", "proxy_read_timeout", "proxy_send_timeout", "proxy_connect_timeout", "proxy_http_version",
+              "proxy_cache "):
+        assert not [x for x in lignes if x.startswith(d)], d
