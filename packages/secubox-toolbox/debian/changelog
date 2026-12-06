@@ -1,3 +1,10 @@
+secubox-toolbox (2.13.16-1~trixie1) trixie; urgency=medium
+
+  * secubox_blacklist enforce : seule exemption, eth2 → br-sas 10.231.23.2:2323 après DNAT
+    (sas telnet, port 23 du WAN), avant les drops (ref #4435).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:24:48 +0100
+
 secubox-toolbox (2.13.15-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
