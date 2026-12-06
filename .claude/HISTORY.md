@@ -9,6 +9,16 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — Freebox : redirections du sas telnet (23, puis 2323/23231 en banzaï) par l'autoconfig, état et réglage de la DMZ (ref #4439, #4447 ; PR #4442, #4449)
+
+- secubox-freebox 0.10.0 puis 0.11.0, publié et installé sur gk2. `GET/POST /dmz` (double confirmation, audit, jamais une DMZ tierce),
+  `GET/POST /sas-telnet`, élément `sas_telnet` de l'autoconfig, `freeboxctl sas23-synchroniser` dans le minuteur 15 min ; une règle
+  `SecuBox : sas telnet (port N)` par port de la demande du sas, règle manuelle = conflit signalé, jamais écrasée. Webui : panneau
+  « Redirections et DMZ ». secubox-freebox dans le groupe secubox-sas-telnet (lecture du TOML), autres dossiers du sas inaccessibles.
+- gk2 : DMZ Freebox active vers 192.168.1.200, aucune redirection écrite (état `couvert_par_dmz`). SYN port 23 reçus (~1/min,
+  adresses publiques, compteur dnat du sas passé à 3 à 07:56) : pas de blocage amont constaté.
+- Reste : lien depuis l'onglet Captures du WAF non fait (waf-ng en cours chez un autre agent) ; sas hôte arrêté à 08:06 (installation 0.6.0).
+
 ## 2026-12-06 — Bêta 3 i18n lot F : pages publiques, sans script, CSP et UI embarquées (ref #4332)
 
 Issues #4374, #4375, #4376, #4377, #4378, #4390, #4411, #4412, #4413, #4414, #4415, #4430, #4438 ;
