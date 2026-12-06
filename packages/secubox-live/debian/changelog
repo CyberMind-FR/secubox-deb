@@ -1,3 +1,9 @@
+secubox-live (0.3.4-1~trixie1) trixie; urgency=medium
+
+  * i18n lot F3 (ref #4377) : Page publique live.<domaine> traduite (index.html, live.js) : copie de /shared/i18n.js et catalogues servis par le vhost (/i18n.js exact, /i18n/<langue>.json en regex entre guillemets, cinq langues), CSP inchangée ; dates, nombres et pays dans la langue active.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:54:08 +0100
+
 secubox-live (0.3.3-1~trixie1) trixie; urgency=medium
 
   * Collecte à la demande (ref #4282) : la passe ne tourne que si /etat.json a été lu il y a moins de 10 min (journal de demande nginx, heure seule) ou si le relevé a 9 min ou plus ; relevé ancien à 15 min.

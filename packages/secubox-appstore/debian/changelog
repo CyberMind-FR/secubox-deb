@@ -1,3 +1,9 @@
+secubox-appstore (0.11.5-1~trixie1) trixie; urgency=medium
+
+  * i18n lot F3 (ref #4377) : Boutique (boutique.html) traduite : copie locale de i18n.js, emplacements nginx exacts sur boutique.<domaine> (aucune regex de plus), catégories par clé construite ; fiches et besoins restent en français.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:54:08 +0100
+
 secubox-appstore (0.11.4-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et
