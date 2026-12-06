@@ -54,6 +54,9 @@ profile secubox-sas-analyse /usr/sbin/sbx-sas-analyse {
   /var/lib/secubox-sas-telnet/hote/analyse.json r,
   /data/secubox/sas/analyse/ rw,
   /data/secubox/sas/analyse/* rw,
+  # #4481 : zip de regroupement multi-architectures (temporaire puis renommage)
+  /data/secubox/sas/analyse/regroupements/ rw,
+  /data/secubox/sas/analyse/regroupements/* rw,
   /var/lib/secubox-sas-analyse/ r,
   /var/lib/secubox-sas-analyse/* rw,
   /var/lib/secubox-sas-analyse/demandes/ r,

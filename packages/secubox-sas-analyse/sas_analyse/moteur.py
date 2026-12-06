@@ -17,7 +17,7 @@ import tomllib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import VERSION, bans, campagnes, famille, local, rapport, reputation, zipae
+from . import VERSION, bans, campagnes, famille, local, rapport, regroupement, reputation, zipae
 
 log = logging.getLogger("sbx-sas-analyse")
 
@@ -271,8 +271,19 @@ def suivre_campagnes(plan: list) -> None:
         if r is not None and r.get("preuves") != pv:
             r["preuves"] = pv
             ecrire_json(ANALYSE / f"{sha}.json", r)
-    ecrire_json(ANALYSE / "campagnes.json", {"t": rfc(maintenant()),
-                                              "campagnes": campagnes.campagnes(hote, hist, resultats, plan)})
+    camps = campagnes.campagnes(hote, hist, resultats, plan)
+    try:  # #4481 : variantes multi-architectures ; un échec ici ne prive pas du suivi des campagnes
+        regs = regroupement.construire(ANALYSE / "regroupements", hist, camps, resultats, lire_echantillon)
+    except OSError as e:
+        log.warning("regroupements non construits : %s", e)
+        regs = {}
+    for c in camps:
+        r = regs.get(f"campagne-{c['id']}")
+        if r:
+            c["regroupement"] = {"nom": f"campagne-{c['id']}"} | r
+    chargeurs = [{"nom": n} | r for n, r in sorted(regs.items()) if n.startswith("chargeur-")]
+    ecrire_json(ANALYSE / "campagnes.json", {"t": rfc(maintenant()), "campagnes": camps,
+                                              "regroupements_chargeur": chargeurs})
 
 
 def traiter_demandes(conf: dict, cab: str | None) -> None:

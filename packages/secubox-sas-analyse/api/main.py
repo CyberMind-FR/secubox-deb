@@ -8,6 +8,7 @@
   GET  /resultats   résultats par empreinte : ClamAV, YARA, ELF, VirusTotal, MalwareBazaar, URLhaus (require_jwt)
   GET  /campagnes   suivi des campagnes et chaîne de preuve (require_jwt, #4463)
   GET  /rapport/<sha256>  rapport SOC Markdown sans adresse IP réelle (require_jwt, #4468)
+  GET  /regroupements/<nom>.zip  zip AES multi-architectures par campagne ou chargeur (require_jwt, #4481)
   POST /partage     DEMANDE d'envoi d'un échantillon à MalwareBazaar (require_jwt) : refusée tant que
                     partage_echantillons = false ; double confirmation (en-tête de geste + 12 premiers caractères
                     de l'empreinte) ; auditée ; exécutée par sbx-sas-analyse qui relit le réglage.
@@ -127,6 +128,28 @@ def rapport(sha: str):
         raise HTTPException(404, "rapport absent") from None
     return Response(corps, media_type="text/markdown; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="rapport-soc-{sha[:12]}.md"'})
+
+
+REGROUPEMENT = re.compile(r"(campagne|chargeur)-[0-9a-f]{16}")
+REGROUPEMENT_MAX = 128 * 1024 * 1024
+
+
+@app.get("/regroupements/{nom}.zip", dependencies=[Depends(require_jwt)])
+def regroupement_zip(nom: str):
+    """Zip de regroupement multi-architectures (#4481) : AES, mot de passe « infected », MANIFESTE.json inclus."""
+    if not REGROUPEMENT.fullmatch(nom):
+        raise HTTPException(400, "nom invalide")
+    try:
+        fd = os.open(ANALYSE / "regroupements" / f"{nom}.zip", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        with os.fdopen(fd, "rb") as f:
+            corps = f.read(REGROUPEMENT_MAX + 1)
+    except OSError:
+        raise HTTPException(404, "regroupement absent") from None
+    if len(corps) > REGROUPEMENT_MAX:
+        raise HTTPException(413, "regroupement trop gros")
+    return Response(corps, media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="{nom}.zip"',
+        "X-Avertissement": "fichiers malveillants, zip chiffre (mot de passe infected)"})
 
 
 class Demande(BaseModel):

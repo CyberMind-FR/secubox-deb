@@ -59,6 +59,9 @@ les lisent jamais. Sans clé : service « non configuré ». Prise en compte au 
 |---|---|---|
 | `GET /etat` | `require_lecture` | services configurés, quotas, réglage de partage |
 | `GET /resultats` | `require_jwt` | résultats par empreinte |
+| `GET /campagnes` | `require_jwt` | suivi des campagnes (#4463) ; `regroupement` par campagne et `regroupements_chargeur` (#4481) |
+| `GET /rapport/<sha256>` | `require_jwt` | rapport SOC Markdown sans adresse IP (#4468) |
+| `GET /regroupements/<nom>.zip` | `require_jwt` | zip AES « infected » multi-architectures : `<arch>/<sha256>` + `MANIFESTE.json` (#4481) |
 | `POST /partage` | `require_jwt` | demande d'envoi : `{sha256, confirmation}` (12 premiers caractères), en-tête `X-SBX-Geste: 1`, 403 si `partage_echantillons = false` |
 
 ## Configuration `/etc/secubox/sas-analyse.toml`
@@ -80,3 +83,12 @@ empreinte déjà en quarantaine). Sessions d'essai, `EVID-TEST-…` et adresses 
 appliqué par root (`sbx-sas-bannir-malware`, paquet secubox-sas-telnet) : `wafctl ban` 30 j pour la source,
 `threat_intel` (source `sas-malware`, poids 90, donc `secubox-blacklist-sync`) pour les deux ; le chargeur n'entre
 pas dans `waf_ban` pour que le collecteur puisse y revenir une fois par 24 h.
+
+## Zip de regroupement multi-architectures (#4481)
+
+Dans `/data/secubox/sas/analyse/regroupements/`, un zip par campagne (`campagne-<id>.zip`), ou par chargeur tant
+qu'aucune campagne n'est liée (`chargeur-<empreinte>.zip`, jamais l'adresse dans le nom). Chaque variante sous
+`<arch>/<sha256>`, plus `MANIFESTE.json` (architecture, sha256, taille, URL masquée, date de collecte, EVID, verdict).
+Reconstruit seulement quand l'ensemble des empreintes change, par écriture atomique ; aucun zip sous deux
+architectures. Les zip unitaires `<sha256>.zip` restent la référence (EVID, quarantaine) et ne sont relus qu'en
+mémoire.

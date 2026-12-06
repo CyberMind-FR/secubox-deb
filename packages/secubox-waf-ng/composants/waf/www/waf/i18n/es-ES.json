@@ -2058,5 +2058,9 @@
   "captures.suivi.confirmee": "confirmada",
   "captures.suivi.protegee": "protegida",
   "captures.suivi.dormante": "latente",
-  "captures.suivi.archivee": "archivada"
+  "captures.suivi.archivee": "archivada",
+  "captures.suivi.toutes_archi": "📦 todas las arqs ({n})",
+  "captures.suivi.toutes_archi_t": "Zip cifrado AES (contraseña «infected»): una variante por arquitectura y MANIFESTE.json",
+  "captures.suivi.chargeur": "cargador sin campaña vinculada",
+  "captures.suivi.archi_absent": "Paquete ausente (próxima pasada de análisis)."
 }

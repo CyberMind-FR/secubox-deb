@@ -49,18 +49,32 @@ def _flux(cle: bytes, n: int) -> bytes:
     return enc.update(compteurs) + enc.finalize()
 
 
-def lire(donnees: bytes) -> tuple[str, bytes]:
-    """Rend (nom de l'entrée, contenu clair). Lève ZipInvalide."""
+def _infos(donnees: bytes) -> list:
     if len(donnees) > ZIP_MAX:
         raise ZipInvalide("zip trop gros")
     try:
-        zf = zipfile.ZipFile(io.BytesIO(donnees))
-        infos = zf.infolist()
+        return zipfile.ZipFile(io.BytesIO(donnees)).infolist()
     except (zipfile.BadZipFile, OSError, struct.error, ValueError) as e:
         raise ZipInvalide(f"zip illisible : {e}") from e
+
+
+def lire(donnees: bytes) -> tuple[str, bytes]:
+    """Rend (nom de l'entrée, contenu clair). Lève ZipInvalide."""
+    infos = _infos(donnees)
     if len(infos) != 1:
         raise ZipInvalide("une seule entrée attendue")
-    zi = infos[0]
+    return infos[0].filename, _entree(donnees, infos[0])
+
+
+def lire_tout(donnees: bytes, maxi: int = 64) -> list[tuple[str, bytes]]:
+    """Toutes les entrées (nom, clair), en mémoire. Le nom n'est jamais utilisé comme chemin (#4481)."""
+    infos = _infos(donnees)
+    if len(infos) > maxi:
+        raise ZipInvalide("trop d'entrées")
+    return [(zi.filename, _entree(donnees, zi)) for zi in infos]
+
+
+def _entree(donnees: bytes, zi) -> bytes:
     if zi.compress_type != 99:
         raise ZipInvalide("entrée non chiffrée AES")
     if zi.file_size > CLAIR_MAX or zi.compress_size > ZIP_MAX:
@@ -100,4 +114,34 @@ def lire(donnees: bytes) -> tuple[str, bytes]:
         raise ZipInvalide("taille incohérente")
     if ver == 1 and zi.CRC != (zlib.crc32(clair) & 0xFFFFFFFF):
         raise ZipInvalide("CRC incohérent")
-    return zi.filename, clair
+    return clair
+
+
+def ecrire(entrees: list[tuple[str, bytes]]) -> bytes:
+    """Zip WinZip AES-256 (AE-2, entrées stockées) en mémoire, mot de passe MOT_DE_PASSE (#4481).
+
+    AE-2 : CRC à zéro, l'intégrité repose sur le HMAC-SHA1 de chaque entrée. Rien n'est écrit sur disque ici."""
+    import os as _os
+    import time as _time
+    lt = _time.localtime()
+    dos_t = (lt.tm_hour << 11) | (lt.tm_min << 5) | (lt.tm_sec // 2)
+    dos_d = ((max(lt.tm_year, 1980) - 1980) << 9) | (lt.tm_mon << 5) | lt.tm_mday
+    extra = struct.pack("<HHH2sBH", 0x9901, 7, 2, b"AE", 3, 0)
+    corps, central = bytearray(), bytearray()
+    for nom, clair in entrees:
+        n = nom.encode("utf-8")
+        sel = _os.urandom(16)
+        k = hashlib.pbkdf2_hmac("sha1", MOT_DE_PASSE, sel, 1000, 66)
+        flux = _flux(k[:32], len(clair))
+        chiffre = (int.from_bytes(clair, "big") ^ int.from_bytes(flux[:len(clair)], "big")).to_bytes(len(clair), "big") \
+            if clair else b""
+        mac = hmac.new(k[32:64], chiffre, hashlib.sha1).digest()[:10]
+        donnees = sel + k[64:66] + chiffre + mac
+        off = len(corps)
+        drapeaux = 0x0001 | 0x0800  # chiffré, nom UTF-8
+        corps += struct.pack("<4sHHHHHIIIHH", b"PK\x03\x04", 51, drapeaux, 99, dos_t, dos_d, 0, len(donnees),
+                             len(clair), len(n), len(extra)) + n + extra + donnees
+        central += struct.pack("<4sHHHHHHIIIHHHHHII", b"PK\x01\x02", 51, 51, drapeaux, 99, dos_t, dos_d, 0,
+                               len(donnees), len(clair), len(n), len(extra), 0, 0, 0, 0, off) + n + extra
+    fin = struct.pack("<4sHHHHIIH", b"PK\x05\x06", 0, 0, len(entrees), len(entrees), len(central), len(corps), 0)
+    return bytes(corps + central + fin)

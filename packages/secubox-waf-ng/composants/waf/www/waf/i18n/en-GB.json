@@ -255,5 +255,9 @@
   "captures.suivi.confirmee": "confirmed",
   "captures.suivi.protegee": "protected",
   "captures.suivi.dormante": "dormant",
-  "captures.suivi.archivee": "archived"
+  "captures.suivi.archivee": "archived",
+  "captures.suivi.toutes_archi": "📦 all archs ({n})",
+  "captures.suivi.toutes_archi_t": "AES-encrypted zip (password “infected”): one variant per architecture and MANIFESTE.json",
+  "captures.suivi.chargeur": "loader without linked campaign",
+  "captures.suivi.archi_absent": "Bundle missing (next analysis pass)."
 }
