@@ -8,7 +8,7 @@
   // Traduction (bêta 3, #4390) : français source ; i18n.js embarqué (/static/i18n.js), catalogue "static".
   var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v)
     : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
-  var PRET = window.sbxI18n ? window.sbxI18n.charger("static").catch(function () { return null; }) : Promise.resolve(null);
+  var PRET = window.sbxI18n ? window.sbxI18n.charger("static", window.sbxI18n.detecter()).catch(function () { return null; }) : Promise.resolve(null);
 
   // MODES COMPACTS (#1131m/#1131o) : la même page sert de widget incorporé.
   //   /mini  → lecteur + playlist + antenne, resserré (fenêtre détachée).

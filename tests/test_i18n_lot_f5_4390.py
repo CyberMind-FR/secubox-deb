@@ -51,7 +51,9 @@ def test_pages_chargent_la_copie_embarquee(module):
         assert '<script src="/static/i18n.js"></script>' in t, p
         assert "/shared/i18n.js\"" not in t, p   # /shared/ est réservé au LAN sur ces vhosts
     tout = "".join((d / p).read_text(encoding="utf-8") for p in pages)
-    assert 'charger("static")' in tout
+    # langue passée explicitement : sur ce vhost public, ni /api/v1/auth/langue ni /langue/defaut (#4411)
+    assert 'charger("static", window.sbxI18n.detecter())' in tout
+    assert 'charger("static")' not in tout
 
 
 @pytest.mark.parametrize("module", sorted(LOT))

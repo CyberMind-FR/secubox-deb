@@ -152,7 +152,7 @@
   // Traduction (#4375) : français source, repli sans i18n.js.
   var T = function (k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v)
     : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); };
-  var PRET = window.sbxI18n ? window.sbxI18n.charger("static").catch(function () { return null; }) : Promise.resolve(null);
+  var PRET = window.sbxI18n ? window.sbxI18n.charger("static", window.sbxI18n.detecter()).catch(function () { return null; }) : Promise.resolve(null);
   var curCat = '';   // '' = À la une (tous) ; sinon une catégorie de source
   function apiURL() {
     return '/api/v1/metanews/topics?limit=24'
