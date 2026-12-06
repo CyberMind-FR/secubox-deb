@@ -1,3 +1,12 @@
+secubox-pilotage (0.7.4-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot F9b (ref #4415) : pages de connexion d'une box légère (index, modules, réservé) traduites en
+    en-US, en-GB, de-DE, es-ES, it-IT. Copie d'i18n.js (identique à celle du hub, vérifiée par test) et langue.js servies
+    sous /pilotage-connexion/ : la CSP des pages n'admet que ce chemin, elle est inchangée ; aucun appel au profil (langue :
+    sbx_lang de l'origine, sinon le navigateur, sinon fr-FR). Catalogues installés dans vhost-www/pilotage-connexion/i18n/.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 06:51:21 +0100
+
 secubox-pilotage (0.7.3-1~trixie1) trixie; urgency=medium
 
   * i18n : page(s) traduite(s) en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et nombres dans la langue active (ref #4344).

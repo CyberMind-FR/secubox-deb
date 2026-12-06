@@ -454,7 +454,7 @@ def test_pas_de_saisie_de_mot_de_passe_sur_le_vhost(w):
     conf = V.rendre_nginx("gk5", [{"paquet": "secubox-system", "version": "1.0", "modules": ["system"]}])
     assert "location = /api/v1/auth/echanger" in conf and "location ^~ /api/v1/auth/" not in conf
     page = Path(__file__).resolve().parents[1] / "www-vhost/pilotage-connexion"
-    for f in page.iterdir():
+    for f in (x for x in page.rglob("*") if x.is_file()):   # catalogues i18n/ compris (#4415)
         t = f.read_text().lower()
         assert "password" not in t and "mot de passe" not in t, f
 

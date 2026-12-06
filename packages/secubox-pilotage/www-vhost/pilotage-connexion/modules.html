@@ -9,18 +9,20 @@ See LICENCE-CMSD-1.0.md for terms.
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — modules de la box</title>
+<title data-i18n="modules.titre_page">SecuBox — modules de la box</title>
 <link rel="stylesheet" href="connexion.css">
+<script src="/pilotage-connexion/i18n.js" defer></script>
+<script src="/pilotage-connexion/langue.js" defer></script>
 <script src="modules.js" defer></script>
 </head>
 <body>
 <main class="large">
-  <h1>Modules de la box</h1>
-  <p class="aide">Profil léger : seuls quelques modules tournent. « Démarrer » lance un module arrêté sur la box, par le pilotage
+  <h1 data-i18n="modules.titre">Modules de la box</h1>
+  <p class="aide" data-i18n="modules.aide">Profil léger : seuls quelques modules tournent. « Démarrer » lance un module arrêté sur la box, par le pilotage
   du maître ; il se rendort ensuite selon sa veille.</p>
-  <p id="etat">Lecture…</p>
+  <p id="etat" data-i18n="modules.lecture">Lecture…</p>
   <ul id="liste" class="modules"></ul>
-  <p><a href="/">Retour à l'accueil</a></p>
+  <p><a href="/" data-i18n="lien.accueil">Retour à l'accueil</a></p>
 </main>
 </body>
 </html>

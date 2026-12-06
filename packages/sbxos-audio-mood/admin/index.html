@@ -18,7 +18,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Audio Mood</title>
+<title data-i18n="titre_page">SecuBox — Audio Mood</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -78,69 +78,70 @@
 <div id="coque"><div class="cadre" id="cadre"><div class="app">
   <div class="tete">
     <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
-      <span><b>Audio Mood</b><small id="sousligne">indices prosodiques, analysés localement · aucune émotion affirmée</small></span></span>
+      <span><b>Audio Mood</b><small id="sousligne" data-i18n="sousligne">indices prosodiques, analysés localement · aucune émotion affirmée</small></span></span>
     <span class="etatp hors" id="pastille">—</span>
-    <div class="droite"><span id="heure"></span><a class="bt" id="cockpit" target="_blank" rel="noopener">↗ Cockpit</a><button type="button" class="bt" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><a class="bt" id="cockpit" target="_blank" rel="noopener" data-i18n="bouton.cockpit">↗ Cockpit</a><button type="button" class="bt" id="rafraichir" data-i18n="bouton.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — aucune écriture n'est faite sur la board.</div>
-  <div class="info" id="session" hidden>Aucune mesure : session administrateur requise. <a href="/login.html">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — aucune écriture n'est faite sur la board.</div>
+  <div class="info" id="session" hidden><span data-i18n="session.requise">Aucune mesure : session administrateur requise.</span> <a href="/login.html" data-i18n="session.connecter">Se connecter</a></div>
   <div class="erreur" id="erreur" role="alert" hidden></div>
 
   <div class="tuiles">
-    <div class="tuile cle" title="Sessions d'écoute ouvertes en ce moment (flux WebSocket actifs)."><span class="l">Sessions en cours</span><span class="v" id="tSessions">—</span><span class="s">flux ouverts</span></div>
-    <div class="tuile" title="Minutes de voix résumées et conservées (un résumé par minute : hauteur, débit, énergie), jamais du son."><span class="l">Minutes conservées</span><span class="v" id="tMinutes">—</span><span class="s">résumés par minute</span></div>
-    <div class="tuile" title="Sessions passées dont un résumé est conservé."><span class="l">Sessions archivées</span><span class="v" id="tArchivees">—</span><span class="s">dans l'historique</span></div>
-    <div class="tuile" title="Voix reconnues d'une visite à l'autre : 15 nombres par voix, clé tenue par le navigateur."><span class="l">Voix mémorisées</span><span class="v" id="tVoix">—</span><span class="s">références</span></div>
-    <div class="tuile" title="Taille de la base d'historique sur le disque."><span class="l">Taille de la base</span><span class="v" id="tTaille">—</span><span class="s">sur le disque</span></div>
-    <div class="tuile" title="Âge du résumé le plus ancien encore conservé."><span class="l">Plus ancien résumé</span><span class="v" id="tAncien">—</span><span class="s" id="tAncienS">—</span></div>
+    <div class="tuile cle" title="Sessions d'écoute ouvertes en ce moment (flux WebSocket actifs)." data-i18n-attr="title:tuile.sessions.aide"><span class="l" data-i18n="tuile.sessions">Sessions en cours</span><span class="v" id="tSessions">—</span><span class="s" data-i18n="tuile.sessions.sous">flux ouverts</span></div>
+    <div class="tuile" title="Minutes de voix résumées et conservées (un résumé par minute : hauteur, débit, énergie), jamais du son." data-i18n-attr="title:tuile.minutes.aide"><span class="l" data-i18n="tuile.minutes">Minutes conservées</span><span class="v" id="tMinutes">—</span><span class="s" data-i18n="tuile.minutes.sous">résumés par minute</span></div>
+    <div class="tuile" title="Sessions passées dont un résumé est conservé." data-i18n-attr="title:tuile.archivees.aide"><span class="l" data-i18n="tuile.archivees">Sessions archivées</span><span class="v" id="tArchivees">—</span><span class="s" data-i18n="tuile.archivees.sous">dans l'historique</span></div>
+    <div class="tuile" title="Voix reconnues d'une visite à l'autre : 15 nombres par voix, clé tenue par le navigateur." data-i18n-attr="title:tuile.voix.aide"><span class="l" data-i18n="tuile.voix">Voix mémorisées</span><span class="v" id="tVoix">—</span><span class="s" data-i18n="tuile.voix.sous">références</span></div>
+    <div class="tuile" title="Taille de la base d'historique sur le disque." data-i18n-attr="title:tuile.taille.aide"><span class="l" data-i18n="tuile.taille">Taille de la base</span><span class="v" id="tTaille">—</span><span class="s" data-i18n="tuile.taille.sous">sur le disque</span></div>
+    <div class="tuile" title="Âge du résumé le plus ancien encore conservé." data-i18n-attr="title:tuile.ancien.aide"><span class="l" data-i18n="tuile.ancien">Plus ancien résumé</span><span class="v" id="tAncien">—</span><span class="s" id="tAncienS">—</span></div>
   </div>
 
   <div class="grille">
     <section class="pan">
-      <h3>Activité — 24 dernières heures <i>minutes de voix conservées par heure</i></h3>
-      <svg class="courbe" id="barres" viewBox="0 0 640 140" role="img" aria-label="Minutes de voix conservées par heure"></svg>
-      <p class="note">Des agrégats, jamais du son. L'axe montre les 24 heures, de la plus ancienne à l'heure en cours.</p>
+      <h3><span data-i18n="pan.activite">Activité — 24 dernières heures</span> <i data-i18n="pan.activite.precision">minutes de voix conservées par heure</i></h3>
+      <svg class="courbe" id="barres" viewBox="0 0 640 140" role="img" aria-label="Minutes de voix conservées par heure" data-i18n-attr="aria-label:pan.activite.precision"></svg>
+      <p class="note" data-i18n="note.activite">Des agrégats, jamais du son. L'axe montre les 24 heures, de la plus ancienne à l'heure en cours.</p>
     </section>
 
     <section class="pan">
-      <h3>Lectures des 7 derniers jours <i id="iLectures"></i></h3>
+      <h3><span data-i18n="pan.lectures">Lectures des 7 derniers jours</span> <i id="iLectures"></i></h3>
       <div id="lectures"><div class="vide">—</div></div>
-      <p class="note">Répartition des lectures conservées : des indices acoustiques relatifs à chaque voix, pas des émotions constatées.</p>
+      <p class="note" data-i18n="note.lectures">Répartition des lectures conservées : des indices acoustiques relatifs à chaque voix, pas des émotions constatées.</p>
     </section>
 
     <section class="pan">
-      <h3>Ce que la board garde <i>réglages</i></h3>
+      <h3><span data-i18n="pan.reglages">Ce que la board garde</span> <i data-i18n="pan.reglages.precision">réglages</i></h3>
       <form id="reglages">
-        <label class="sw" for="r-historique"><span>Historique<small>Conserver un résumé par minute de voix (hauteur, débit, énergie…)</small></span><input type="checkbox" id="r-historique"></label>
-        <label class="sw" for="r-memoire"><span>Mémoire des voix<small>Reconnaître une voix d'une visite à l'autre (15 nombres, clé tenue par le navigateur)</small></span><input type="checkbox" id="r-memoire"></label>
-        <div class="champ"><label for="r-retention">Rétention (jours, 1 à 90)</label><input type="number" id="r-retention" min="1" max="90" step="1" inputmode="numeric"></div>
-        <div class="rang"><button class="bt pri" type="submit">Enregistrer</button></div>
+        <label class="sw" for="r-historique"><span><span data-i18n="reglage.historique">Historique</span><small data-i18n="reglage.historique.aide">Conserver un résumé par minute de voix (hauteur, débit, énergie…)</small></span><input type="checkbox" id="r-historique"></label>
+        <label class="sw" for="r-memoire"><span><span data-i18n="reglage.memoire">Mémoire des voix</span><small data-i18n="reglage.memoire.aide">Reconnaître une voix d'une visite à l'autre (15 nombres, clé tenue par le navigateur)</small></span><input type="checkbox" id="r-memoire"></label>
+        <div class="champ"><label for="r-retention" data-i18n="reglage.retention">Rétention (jours, 1 à 90)</label><input type="number" id="r-retention" min="1" max="90" step="1" inputmode="numeric"></div>
+        <div class="rang"><button class="bt pri" type="submit" data-i18n="bouton.enregistrer">Enregistrer</button></div>
       </form>
-      <p class="note">Raccourcir la rétention efface aussitôt ce qui la dépasse.</p>
+      <p class="note" data-i18n="note.retention">Raccourcir la rétention efface aussitôt ce qui la dépasse.</p>
       <p id="m-reglages" class="msg"></p>
     </section>
 
     <section class="pan">
-      <h3>Garanties du module <i>vérifiées par les tests, jamais réglables</i></h3>
+      <h3><span data-i18n="pan.garanties">Garanties du module</span> <i data-i18n="pan.garanties.precision">vérifiées par les tests, jamais réglables</i></h3>
       <div class="kv" id="garanties"><span class="k">—</span><span class="v">—</span></div>
     </section>
 
     <section class="pan">
-      <h3>Purge <i id="iPurge"></i></h3>
+      <h3><span data-i18n="pan.purge">Purge</span> <i id="iPurge"></i></h3>
       <div class="kv" id="purge"><span class="k">—</span><span class="v">—</span></div>
-      <div class="rang"><button class="bt" type="button" data-purge="retention">Appliquer la rétention maintenant</button><button class="bt danger" type="button" id="b-tout">Tout effacer</button></div>
-      <div class="confirme" id="c-tout" hidden><b>Effacer TOUT l'historique de toutes les sessions et toutes les voix mémorisées ?</b> Irréversible.
-        <button type="button" class="bt danger mini" id="c-tout-oui" data-purge="tout">Confirmer</button><button type="button" class="bt mini" id="c-tout-non">Annuler</button></div>
-      <p class="note">« Tout effacer » retire l'historique de toutes les sessions ET les voix mémorisées. Les visiteurs, eux, n'effacent que leur propre session.</p>
+      <div class="rang"><button class="bt" type="button" data-purge="retention" data-i18n="bouton.appliquer_retention">Appliquer la rétention maintenant</button><button class="bt danger" type="button" id="b-tout" data-i18n="bouton.tout_effacer">Tout effacer</button></div>
+      <div class="confirme" id="c-tout" hidden><b data-i18n="confirme.question">Effacer TOUT l'historique de toutes les sessions et toutes les voix mémorisées ?</b> <span data-i18n="confirme.irreversible">Irréversible.</span>
+        <button type="button" class="bt danger mini" id="c-tout-oui" data-purge="tout" data-i18n="bouton.confirmer">Confirmer</button><button type="button" class="bt mini" id="c-tout-non" data-i18n="bouton.annuler">Annuler</button></div>
+      <p class="note" data-i18n="note.purge">« Tout effacer » retire l'historique de toutes les sessions ET les voix mémorisées. Les visiteurs, eux, n'effacent que leur propre session.</p>
       <p id="m-purge" class="msg"></p>
     </section>
 
     <section class="pan">
-      <h3>Entrées et moteur <i id="iMoteur"></i></h3>
+      <h3><span data-i18n="pan.moteur">Entrées et moteur</span> <i id="iMoteur"></i></h3>
       <div class="kv" id="moteur"><span class="k">—</span><span class="v">—</span></div>
     </section>
   </div>
 </div></div></div>
+<script src="/shared/i18n.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

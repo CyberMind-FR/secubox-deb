@@ -87,6 +87,9 @@ override_dh_auto_install:
 	  debian/sbxos-audio-mood/usr/share/secubox/www/sbxos-audio-mood-admin/index.html
 	install -D -m 0644 admin/admin.js \
 	  debian/sbxos-audio-mood/usr/share/secubox/www/sbxos-audio-mood-admin/admin.js
+	# #4415 : catalogues de traduction (i18n.js vient de /shared/, même origine)
+	install -d debian/sbxos-audio-mood/usr/share/secubox/www/sbxos-audio-mood-admin/i18n
+	install -m 0644 admin/i18n/*.json debian/sbxos-audio-mood/usr/share/secubox/www/sbxos-audio-mood-admin/i18n/
 
 override_dh_installsystemd:
 	dh_installsystemd --name=sbxos-audio-mood

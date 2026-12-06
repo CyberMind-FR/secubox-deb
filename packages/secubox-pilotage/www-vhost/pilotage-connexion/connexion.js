@@ -9,11 +9,14 @@
 (function () {
   "use strict";
   var etat = document.getElementById("etat");
+  var pret = window.sbxPret || Promise.resolve();
+  var T = window.sbxT || function (k, fr) { return fr; };
+  function dire(k, fr) { pret.then(function () { etat.textContent = T(k, fr); }); }
   var p = new URLSearchParams(location.hash.slice(1));
   var code = p.get("code") || "";
   var retour = p.get("retour") || "";
   history.replaceState(null, "", location.pathname);
-  if (!/^[A-Za-z0-9_-]{20,64}$/.test(code)) { etat.textContent = "Code de connexion absent : ouvrez cette box depuis le pilotage du maître."; return; }
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(code)) { dire("connexion.code_absent", "Code de connexion absent : ouvrez cette box depuis le pilotage du maître."); return; }
   if (!/^\/[a-z0-9][a-z0-9_-]{0,63}\/$/.test(retour)) { retour = ""; }
   fetch("/api/v1/auth/echanger", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code }),
     credentials: "omit", cache: "no-store" })
@@ -22,5 +25,5 @@
       try { localStorage.setItem("sbx_token", j.access_token); } catch (e) { /* stockage refusé */ }
       location.replace(retour || "/");   // #3302 : sans destination, l'accueil de l'administration
     })
-    .catch(function () { etat.textContent = "Code refusé ou expiré : recommencez depuis le pilotage du maître."; });
+    .catch(function () { dire("connexion.code_refuse", "Code refusé ou expiré : recommencez depuis le pilotage du maître."); });
 })();
