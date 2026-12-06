@@ -11,7 +11,7 @@
   APRÈS et l'emporte sur la coquille (.mast/.rail/.pnl/.rub/body). Le script
   coquille.js porte le thème (av-theme, partagé) et l'enregistreur de la réponse.
 -->
-{{define "fil"}}<!doctype html><html lang="fr"><head>
+{{define "fil"}}<!doctype html><html lang="{{langue}}" data-sbx-textes="{{textesJS}}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.T.Title}} — {{.Site}}</title>
 <meta name="sbx-no-health-banner">

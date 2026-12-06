@@ -7,74 +7,70 @@
 
 {{define "corps"}}
 <div class="s296d727">
-<div class="ph"><div><h1 class="serif">Mon compte</h1>
-<p>{{.V.Handle}} · {{if .V.Sysop}}sysop{{else}}membre{{end}}</p></div></div>
+<div class="ph"><div><h1 class="serif">{{tr "bbs.mon-compte" "Mon compte"}}</h1>
+<p>{{.V.Handle}} · {{if .V.Sysop}}{{tr "bbs.sysop" "sysop"}}{{else}}{{tr "bbs.membre" "membre"}}{{end}}</p></div></div>
 {{if .Err}}<div class="note sa2d3b14"><b>{{.Err}}</b></div>{{end}}
 {{if .Msg}}<div class="note m s42a6ced"><b>{{.Msg}}</b></div>{{end}}
 
 <div class="card pad s42a6ced">
-  <h3 class="s7b1eb4e">Changer de mot de passe</h3>
+  <h3 class="s7b1eb4e">{{tr "bbs.changer-de-mot-de-passe" "Changer de mot de passe"}}</h3>
   <form method="post" action="/compte/motdepasse" class="stack">
     <input type="hidden" name="csrf" value="{{.V.CSRF}}">
-    <label class="s3fb7839">Mot de passe actuel
+    <label class="s3fb7839">{{tr "bbs.mot-de-passe-actuel" "Mot de passe actuel"}}
       <input name="ancien" type="password" required autocomplete="current-password"
         class="sa9ef1c9"></label>
-    <label class="s3fb7839">Nouveau mot de passe
+    <label class="s3fb7839">{{tr "bbs.nouveau-mot-de-passe" "Nouveau mot de passe"}}
       <input name="nouveau" type="password" required autocomplete="new-password"
         class="sa9ef1c9"></label>
-    <button class="btn primary" type="submit">Changer</button>
+    <button class="btn primary" type="submit">{{tr "bbs.changer" "Changer"}}</button>
   </form>
   <div class="note sf9f81af">
-    Une phrase longue résiste mieux qu'un mot court décoré de symboles — et ne
-    finit pas sur un post-it. Changer votre mot de passe <b>ferme toutes vos
-    autres sessions</b> : c'est le but du geste.
+    {{tr "bbs.une-phrase-longue-resiste-mieux" "Une phrase longue résiste mieux qu'un mot court décoré de symboles — et ne finit pas sur un post-it. Changer votre mot de passe"}} <b>{{tr "bbs.ferme-toutes-vos-autres-sessions" "ferme toutes vos autres sessions"}}</b> {{tr "bbs.c-est-le-but-du" ": c'est le but du geste."}}
   </div>
 </div>
 
 <div class="card pad s42a6ced">
-  <h3 class="s7b1eb4e">Mon nom affiché</h3>
+  <h3 class="s7b1eb4e">{{tr "bbs.mon-nom-affiche" "Mon nom affiché"}}</h3>
   <form method="post" action="/compte/nom" class="row s491198d">
     <input type="hidden" name="csrf" value="{{.V.CSRF}}">
-    <input name="nom" value="{{.V.Display}}" maxlength="40" required aria-label="Nom affiché" class="sa9ef1c9">
-    <button class="btn primary" type="submit">Enregistrer</button>
+    <input name="nom" value="{{.V.Display}}" maxlength="40" required aria-label="{{tr "bbs.nom-affiche" "Nom affiché"}}" class="sa9ef1c9">
+    <button class="btn primary" type="submit">{{tr "bbs.enregistrer" "Enregistrer"}}</button>
   </form>
-  <div class="note sf9f81af">Ce que les autres lisent à côté de vos messages. Votre identifiant ({{.V.Handle}}) ne change pas.</div>
+  <div class="note sf9f81af">{{tr "bbs.ce-que-les-autres-lisent" "Ce que les autres lisent à côté de vos messages. Votre identifiant ({v1}) ne change pas." "v1" .V.Handle}}</div>
 </div>
 
 <div class="card pad s42a6ced">
-  <h3 class="s7b1eb4e">Mon avatar</h3>
+  <h3 class="s7b1eb4e">{{tr "bbs.mon-avatar" "Mon avatar"}}</h3>
   <div class="row s381c37d">
     <span class="av s39203eb">{{if .V.Avatar}}<img src="/f/{{.V.Avatar}}" alt="">{{else}}{{.V.Initiales}}{{end}}</span>
     <form method="post" action="/compte/avatar" enctype="multipart/form-data" class="row s491198d">
       <input type="hidden" name="csrf" value="{{.V.CSRF}}">
       <input type="file" name="avatar" accept="image/*" required>
-      <button class="btn primary" type="submit">Poser</button>
+      <button class="btn primary" type="submit">{{tr "bbs.poser" "Poser"}}</button>
     </form>
     {{if .V.Avatar}}
     <form method="post" action="/compte/avatar" class="s6b8b63d">
       <input type="hidden" name="csrf" value="{{.V.CSRF}}">
       <input type="hidden" name="action" value="retirer">
-      <button class="btn sm" type="submit">Retirer</button>
+      <button class="btn sm" type="submit">{{tr "bbs.retirer" "Retirer"}}</button>
     </form>
     {{end}}
   </div>
   <div class="note sf9f81af">
-    Une image, rien d'autre : le dépôt accepte aussi le son et la vidéo, mais un
-    avatar sonore ne s'afficherait nulle part. Le fichier est reniflé à
-    l'arrivée — ce qu'annonce le navigateur n'est jamais cru.
+    {{tr "bbs.une-image-rien-d-autre" "Une image, rien d'autre : le dépôt accepte aussi le son et la vidéo, mais un avatar sonore ne s'afficherait nulle part. Le fichier est reniflé à l'arrivée — ce qu'annonce le navigateur n'est jamais cru."}}
   </div>
 </div>
 
 <div class="card pad s42a6ced">
-  <h3 class="s7b1eb4e">Inviter quelqu'un</h3>
+  <h3 class="s7b1eb4e">{{tr "bbs.inviter-quelqu-un" "Inviter quelqu'un"}}</h3>
   {{if .Code}}
-    <div class="note m"><b>Code émis — il n'est affiché qu'une fois.</b>
+    <div class="note m"><b>{{tr "bbs.code-emis-il-n-est" "Code émis — il n'est affiché qu'une fois."}}</b>
       <div class="row s381c37d">
-        <img src="/sysop/qr?code={{.Code}}" alt="Code QR de l'invitation"
+        <img src="/sysop/qr?code={{.Code}}" alt="{{tr "bbs.code-qr-de-l-invitation" "Code QR de l'invitation"}}"
              width="150" height="150" class="s39203eb">
         <div class="s43459be">
           <div class="mono s63eb706">{{.Code}}</div>
-          <div class="s51eedcb">Adresse&nbsp;:
+          <div class="s51eedcb">{{tr "bbs.adresse" "Adresse :"}}
             <span class="mono">{{.Base}}/invite/{{.Code}}</span></div>
         </div>
       </div>
@@ -82,28 +78,24 @@
   {{end}}
   <form method="post" action="/compte/invite" class="sdf92814">
     <input type="hidden" name="csrf" value="{{.V.CSRF}}">
-    <button class="btn primary" type="submit">Émettre une invitation</button>
+    <button class="btn primary" type="submit">{{tr "bbs.emettre-une-invitation" "Émettre une invitation"}}</button>
   </form>
   <div class="note sf9f81af">
-    L'inscription se fait sur invitation, et <b>chaque membre peut en émettre</b>.
-    Le code est à usage unique et n'est affiché qu'une fois : seule son empreinte
-    est conservée. Votre pseudonyme reste attaché à l'invitation — c'est ce qui
-    permet au sysop de remonter une chaîne d'inscriptions si besoin.
+    {{tr "bbs.l-inscription-se-fait-sur" "L'inscription se fait sur invitation, et"}} <b>{{tr "bbs.chaque-membre-peut-en-emettre" "chaque membre peut en émettre"}}</b>{{tr "bbs.le-code-est-a-usage" ". Le code est à usage unique et n'est affiché qu'une fois : seule son empreinte est conservée. Votre pseudonyme reste attaché à l'invitation — c'est ce qui permet au sysop de remonter une chaîne d'inscriptions si besoin."}}
   </div>
 </div>
 
 <div class="card pad">
-  <h3 class="s7b1eb4e">Mes accès</h3>
-  <div class="kv"><span>Dernière connexion</span><b>{{if .Moi.LastLogin}}{{date .Moi.LastLogin}}{{else}}—{{end}}</b></div>
-  <div class="kv"><span>Depuis</span><b class="mono sa49cca5">{{if .Moi.LastIP}}{{.Moi.LastIP}}{{else}}—{{end}}</b></div>
-  <div class="kv"><span>Sessions ouvertes</span><b>{{.Moi.Sessions}}</b></div>
+  <h3 class="s7b1eb4e">{{tr "bbs.mes-acces" "Mes accès"}}</h3>
+  <div class="kv"><span>{{tr "bbs.derniere-connexion" "Dernière connexion"}}</span><b>{{if .Moi.LastLogin}}{{date .Moi.LastLogin}}{{else}}—{{end}}</b></div>
+  <div class="kv"><span>{{tr "bbs.depuis" "Depuis"}}</span><b class="mono sa49cca5">{{if .Moi.LastIP}}{{.Moi.LastIP}}{{else}}—{{end}}</b></div>
+  <div class="kv"><span>{{tr "bbs.sessions-ouvertes" "Sessions ouvertes"}}</span><b>{{.Moi.Sessions}}</b></div>
   <form method="post" action="/compte/sessions" class="sf9f81af">
     <input type="hidden" name="csrf" value="{{.V.CSRF}}">
-    <button class="btn sm" type="submit">Fermer mes autres sessions</button>
+    <button class="btn sm" type="submit">{{tr "bbs.fermer-mes-autres-sessions" "Fermer mes autres sessions"}}</button>
   </form>
   <div class="note sf9f81af">
-    Une seule adresse est conservée, pas un historique : garder la trace de tous
-    vos accès serait une surveillance que personne n'a demandée.
+    {{tr "bbs.une-seule-adresse-est-conservee" "Une seule adresse est conservée, pas un historique : garder la trace de tous vos accès serait une surveillance que personne n'a demandée."}}
   </div>
 </div>
 </div>

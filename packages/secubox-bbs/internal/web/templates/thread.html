@@ -7,22 +7,22 @@
 
 {{define "corps"}}
 <div class="lecture">
-<div class="crumb"><a href="/" class="se2e86c5">Forums</a> › <a href="/c/{{.Cat.Slug}}" class="se2e86c5">{{.Cat.Title}}</a></div>
+<div class="crumb"><a href="/" class="se2e86c5">{{tr "bbs.forums" "Forums"}}</a> › <a href="/c/{{.Cat.Slug}}" class="se2e86c5">{{.Cat.Title}}</a></div>
 <div class="ph"><div>
   <h1 class="serif se3ffd0e">{{.T.Title}}</h1>
   <p>
-    {{if eq .T.Visibility "public"}}<span class="pill p-pub">fil public</span>{{else}}<span class="pill p-local">fil local</span>{{end}}
-    {{if .T.Published}}<span class="pill p-billet">✦ publié en billet</span>{{end}}
-    ouvert par {{.T.Author}}
+    {{if eq .T.Visibility "public"}}<span class="pill p-pub">{{tr "bbs.fil-public" "fil public"}}</span>{{else}}<span class="pill p-local">{{tr "bbs.fil-local" "fil local"}}</span>{{end}}
+    {{if .T.Published}}<span class="pill p-billet">{{tr "bbs.publie-en-billet" "✦ publié en billet"}}</span>{{end}}
+    {{tr "bbs.ouvert-par-v1" "ouvert par {v1}" "v1" .T.Author}}
   </p>
 </div>
-<button class="btn sm partager" type="button" hidden data-titre="{{.T.Title}}">↗ Partager</button>
+<button class="btn sm partager" type="button" hidden data-titre="{{.T.Title}}">{{tr "bbs.partager" "↗ Partager"}}</button>
 {{/* ACTIONS DU FIL (#3713) : portée, billet, modération, Mastodon, dans un
      <details> ouvert d'office. Au bureau le résumé est masqué et tout reste
      visible comme avant ; sur téléphone, coquille.js le referme au chargement :
      l'article passe avant les outils. Sans JavaScript, il reste ouvert. */}}
 {{if .V.Connecte}}<details class="actions-fil" open>
-<summary class="btn sm" aria-label="Actions du fil">⋯ Actions</summary>
+<summary class="btn sm" aria-label="{{tr "bbs.actions-du-fil" "Actions du fil"}}">{{tr "bbs.actions" "⋯ Actions"}}</summary>
   {{/* Bouton RAPIDE local ↔ public (#1131h). À l'auteur et au sysop : chacun
        peut choisir la portée de SON fil sans repasser par la base. Rendre
        public expose hors du LAN — le libellé le dit franchement. */}}
@@ -30,34 +30,34 @@
   <form method="post" action="/t/{{.T.ID}}/visibilite" class="row s491198d">
     <input type="hidden" name="csrf" value="{{.V.CSRF}}">
     {{if eq .T.Visibility "public"}}
-      <button class="btn sm" title="Restreindre ce fil au réseau local">🔒 Rendre local</button>
+      <button class="btn sm" title="{{tr "bbs.restreindre-ce-fil-au-reseau" "Restreindre ce fil au réseau local"}}">{{tr "bbs.rendre-local" "🔒 Rendre local"}}</button>
     {{else}}
-      <button class="btn sm pinkish" title="Exposer ce fil hors du LAN">🌐 Rendre public</button>
+      <button class="btn sm pinkish" title="{{tr "bbs.exposer-ce-fil-hors-du" "Exposer ce fil hors du LAN"}}">{{tr "bbs.rendre-public" "🌐 Rendre public"}}</button>
     {{end}}
   </form>
   {{end}}
 {{if .V.Sysop}}<div class="row sca6fc03">
   {{if eq .T.Visibility "public"}}
     {{if .T.Published}}
-      <a class="btn sm" href="{{.T.Published}}">Voir le billet</a>
+      <a class="btn sm" href="{{.T.Published}}">{{tr "bbs.voir-le-billet" "Voir le billet"}}</a>
       {{/* DEPUBLIER EST A COTE DE « voir » : c'est la ou l'on est quand on
            s'apercoit qu'il ne fallait pas publier. Le chercher ailleurs
            retarderait un geste qu'on veut justement rapide. */}}
       <form method="post" action="/mod/depublier" class="row s491198d">
         <input type="hidden" name="csrf" value="{{.V.CSRF}}">
         <input type="hidden" name="id" value="{{.T.ID}}">
-        <button class="btn sm" title="Retire le billet de la vitrine ; le fil reste">Dépublier</button>
+        <button class="btn sm" title="{{tr "bbs.retire-le-billet-de-la" "Retire le billet de la vitrine ; le fil reste"}}">{{tr "bbs.depublier" "Dépublier"}}</button>
       </form>
     {{else}}
       <form method="post" action="/t/{{.T.ID}}/publier" class="row s491198d">
         <input type="hidden" name="csrf" value="{{.V.CSRF}}">
-        <label class="s3608041" title="Par défaut, les pseudonymes ne sont pas publiés">
-          <input type="checkbox" name="attribuer" value="1"> nommer les auteurs</label>
-        <button class="btn sm pinkish" type="submit">✦ Publier en billet</button>
+        <label class="s3608041" title="{{tr "bbs.par-defaut-les-pseudonymes-ne" "Par défaut, les pseudonymes ne sont pas publiés"}}">
+          <input type="checkbox" name="attribuer" value="1"> {{tr "bbs.nommer-les-auteurs" "nommer les auteurs"}}</label>
+        <button class="btn sm pinkish" type="submit">{{tr "bbs.publier-en-billet" "✦ Publier en billet"}}</button>
       </form>
     {{end}}
   {{else}}
-    <span class="pill p-local" title="Un fil local n'a pas de bouton publier">local — non publiable</span>
+    <span class="pill p-local" title="{{tr "bbs.un-fil-local-n-a" "Un fil local n'a pas de bouton publier"}}">{{tr "bbs.local-non-publiable" "local — non publiable"}}</span>
   {{end}}
 </div>
 
@@ -65,48 +65,48 @@
      consequence. Les laisser ouverts invite au clic distrait ; les cacher
      ailleurs ferait qu'on ne les trouve pas au moment ou l'on en a besoin. */}}
 <details class="moderation">
-  <summary class="btn sm">Modérer</summary>
+  <summary class="btn sm">{{tr "bbs.moderer" "Modérer"}}</summary>
   <div class="mod-outils">
     <form method="post" action="/mod/renommer" class="row s491198d">
       <input type="hidden" name="csrf" value="{{.V.CSRF}}">
       <input type="hidden" name="id" value="{{.T.ID}}">
-      <input name="titre" value="{{.T.Title}}" required aria-label="Nouveau titre">
-      <button class="btn sm">Renommer</button>
+      <input name="titre" value="{{.T.Title}}" required aria-label="{{tr "bbs.nouveau-titre" "Nouveau titre"}}">
+      <button class="btn sm">{{tr "bbs.renommer" "Renommer"}}</button>
     </form>
     <form method="post" action="/mod/deplacer" class="row s491198d">
       <input type="hidden" name="csrf" value="{{.V.CSRF}}">
       <input type="hidden" name="id" value="{{.T.ID}}">
-      <select name="salon" aria-label="Salon de destination">
+      <select name="salon" aria-label="{{tr "bbs.salon-de-destination" "Salon de destination"}}">
         {{range $.Cats}}<option value="{{.ID}}"{{if eq .ID $.T.CategoryID}} selected{{end}}>{{.Title}}</option>{{end}}
       </select>
-      <button class="btn sm">Déplacer</button>
+      <button class="btn sm">{{tr "bbs.deplacer" "Déplacer"}}</button>
     </form>
     <form method="post" action="/mod/verrouiller" class="row s491198d">
       <input type="hidden" name="csrf" value="{{.V.CSRF}}">
       <input type="hidden" name="id" value="{{.T.ID}}">
       <input type="hidden" name="etat" value="1">
-      <button class="btn sm" title="Le fil reste lisible ; on ne peut plus y répondre">Verrouiller</button>
+      <button class="btn sm" title="{{tr "bbs.le-fil-reste-lisible-on" "Le fil reste lisible ; on ne peut plus y répondre"}}">{{tr "bbs.verrouiller" "Verrouiller"}}</button>
     </form>
     <form method="post" action="/mod/verrouiller" class="row s491198d">
       <input type="hidden" name="csrf" value="{{.V.CSRF}}">
       <input type="hidden" name="id" value="{{.T.ID}}">
       <input type="hidden" name="etat" value="0">
-      <button class="btn sm">Déverrouiller</button>
+      <button class="btn sm">{{tr "bbs.deverrouiller" "Déverrouiller"}}</button>
     </form>
     <form method="post" action="/mod/epingler" class="row s491198d">
       <input type="hidden" name="csrf" value="{{.V.CSRF}}">
       <input type="hidden" name="id" value="{{.T.ID}}">
       <input type="hidden" name="etat" value="1">
-      <button class="btn sm">Épingler</button>
+      <button class="btn sm">{{tr "bbs.epingler" "Épingler"}}</button>
     </form>
     <form method="post" action="/mod/epingler" class="row s491198d">
       <input type="hidden" name="csrf" value="{{.V.CSRF}}">
       <input type="hidden" name="id" value="{{.T.ID}}">
       <input type="hidden" name="etat" value="0">
-      <button class="btn sm">Désépingler</button>
+      <button class="btn sm">{{tr "bbs.desepingler" "Désépingler"}}</button>
     </form>
   </div>
-  <p class="note">Chaque geste est journalisé : qui, quoi, quand. Rien n'est effacé — un message retiré reste lisible des membres.</p>
+  <p class="note">{{tr "bbs.chaque-geste-est-journalise-qui" "Chaque geste est journalisé : qui, quoi, quand. Rien n'est effacé — un message retiré reste lisible des membres."}}</p>
 </details>{{end}}
 
 {{/* ── REPUBLIER SUR SON PROPRE MASTODON ────────────────────────────────────
@@ -119,22 +119,20 @@
      un bouton qui mène à une erreur vaut moins que pas de bouton. */}}
 {{if .V.Connecte}}{{if .MastoLie}}{{if eq .T.Visibility "public"}}
 <details class="card pad s491198d">
-  <summary>🐘 Republier sur {{.MastoCompte}}</summary>
+  <summary>{{tr "bbs.republier-sur-v1" "🐘 Republier sur {v1}" "v1" .MastoCompte}}</summary>
   <form method="post" action="/t/{{.T.ID}}/mastodon" class="rangee-form sf9f81af">
     <input type="hidden" name="csrf" value="{{.V.CSRF}}">
     <input class="champ" type="text" name="note" maxlength="400"
-           placeholder="Un mot à vous (facultatif)" autocomplete="off">
-    <select class="champ" name="visibilite" title="Portée du statut chez Mastodon">
-      <option value="public">Public</option>
-      <option value="unlisted">Non listé</option>
-      <option value="private">Abonnés</option>
+           placeholder="{{tr "bbs.un-mot-a-vous-facultatif" "Un mot à vous (facultatif)"}}" autocomplete="off">
+    <select class="champ" name="visibilite" title="{{tr "bbs.portee-du-statut-chez-mastodon" "Portée du statut chez Mastodon"}}">
+      <option value="public">{{tr "bbs.public-2" "Public"}}</option>
+      <option value="unlisted">{{tr "bbs.non-liste" "Non listé"}}</option>
+      <option value="private">{{tr "bbs.abonnes" "Abonnés"}}</option>
     </select>
-    <button class="btn sm pinkish" type="submit">Republier</button>
+    <button class="btn sm pinkish" type="submit">{{tr "bbs.republier" "Republier"}}</button>
   </form>
   <div class="note sf9f81af">
-    Ce qui part : votre mot, le titre du fil, et le lien. <b>Jamais le texte des
-    autres</b> — republier leurs messages sous votre compte les ferait passer
-    pour les vôtres.
+    {{tr "bbs.ce-qui-part-votre-mot" "Ce qui part : votre mot, le titre du fil, et le lien."}} <b>{{tr "bbs.jamais-le-texte-des-autres" "Jamais le texte des autres"}}</b> {{tr "bbs.republier-leurs-messages-sous-votre" "— republier leurs messages sous votre compte les ferait passer pour les vôtres."}}
   </div>
 </details>
 {{end}}{{end}}{{end}}
@@ -156,8 +154,8 @@
   <div class="partage">
     <span class="pill p-src">{{.T.Source}}</span>
     <span class="lien-partage mono">{{.Base}}/t/{{.T.ID}}</span>
-    <a class="btn sm" href="/t/{{.T.ID}}/qr" title="Ouvrir sur un téléphone">▦ QR</a>
-    {{if .T.MediaURL}}<a class="btn sm" href="{{.T.MediaURL}}">↗ Source</a>{{end}}
+    <a class="btn sm" href="/t/{{.T.ID}}/qr" title="{{tr "bbs.ouvrir-sur-un-telephone" "Ouvrir sur un téléphone"}}">{{tr "bbs.qr" "▦ QR"}}</a>
+    {{if .T.MediaURL}}<a class="btn sm" href="{{.T.MediaURL}}">{{tr "bbs.source-3" "↗ Source"}}</a>{{end}}
   </div>
 </div>
 {{end}}
@@ -171,10 +169,10 @@
     <div class="who">{{template "vignette" (vignette .Avatar .Initiales)}}<small>{{.Author}}</small></div>
     <div class="bd">
       <div class="hd"><span class="hd-auteur">{{.Author}} · </span><span class="hd-date">{{date .CreatedAt}}</span>
-        {{if .PorteeDiffere}}{{if eq .Visibility "public"}}<span class="pill p-pub">public</span>
-        {{else}}<span class="pill p-local">local — ne sort pas</span>{{end}}{{end}}
-        {{if .EditedAt}}<span class="pill" title="Édité le {{date .EditedAt}}">{{if .CorrigeMod}}✎ corrigé par la modération{{else}}✎ édité{{end}}</span>{{end}}
-        {{if .Editable}}<a class="edit sedit1091" href="/p/{{.ID}}/edit" title="Éditer ce message" aria-label="Éditer ce message">✎<span class="edit-mot"> éditer</span></a>{{end}}</div>
+        {{if .PorteeDiffere}}{{if eq .Visibility "public"}}<span class="pill p-pub">{{tr "bbs.public" "public"}}</span>
+        {{else}}<span class="pill p-local">{{tr "bbs.local-ne-sort-pas" "local — ne sort pas"}}</span>{{end}}{{end}}
+        {{if .EditedAt}}<span class="pill" title="Édité le {{date .EditedAt}}">{{if .CorrigeMod}}{{tr "bbs.corrige-par-la-moderation" "✎ corrigé par la modération"}}{{else}}{{tr "bbs.edite" "✎ édité"}}{{end}}</span>{{end}}
+        {{if .Editable}}<a class="edit sedit1091" href="/p/{{.ID}}/edit" title="{{tr "bbs.editer-ce-message" "Éditer ce message"}}" aria-label="{{tr "bbs.editer-ce-message" "Éditer ce message"}}">✎<span class="edit-mot"> {{tr "bbs.editer" "éditer"}}</span></a>{{end}}</div>
       {{rendu .Body}}
     </div>
   </article>
@@ -182,54 +180,54 @@
 </div>
 
 {{if .V.Connecte}}
-<h3 class="sab2784b" id="repondre">Répondre</h3>
+<h3 class="sab2784b" id="repondre">{{tr "bbs.repondre" "Répondre"}}</h3>
 <form method="post" action="/t/{{.T.ID}}/reply">
 <input type="hidden" name="csrf" value="{{.V.CSRF}}">
 <div class="editor">
   <div class="tools" id="tools">
-    <button class="tool" type="button" data-w="**" title="Gras"><b>B</b></button>
-    <button class="tool" type="button" data-w="*" title="Italique"><i>I</i></button>
-    <button class="tool" type="button" data-p="## " title="Titre">H2</button>
-    <button class="tool" type="button" data-p="- " title="Liste">☰</button>
-    <button class="tool" type="button" data-p="&gt; " title="Citation">❝</button>
-    <button class="tool mono" type="button" data-w="`" title="Code">&lt;/&gt;</button>
+    <button class="tool" type="button" data-w="**" title="{{tr "bbs.gras" "Gras"}}"><b>B</b></button>
+    <button class="tool" type="button" data-w="*" title="{{tr "bbs.italique" "Italique"}}"><i>I</i></button>
+    <button class="tool" type="button" data-p="## " title="{{tr "bbs.titre" "Titre"}}">H2</button>
+    <button class="tool" type="button" data-p="- " title="{{tr "bbs.liste" "Liste"}}">☰</button>
+    <button class="tool" type="button" data-p="&gt; " title="{{tr "bbs.citation" "Citation"}}">❝</button>
+    <button class="tool mono" type="button" data-w="`" title="{{tr "bbs.code" "Code"}}">{{tr "bbs.x" "</>"}}</button>
     <span class="sep"></span>
-    <button class="tool" type="button" data-lien="1" title="Lien">⛓</button>
-            <button class="tool joindre" type="button" title="Joindre une image, un son, une vidéo"
+    <button class="tool" type="button" data-lien="1" title="{{tr "bbs.lien" "Lien"}}">⛓</button>
+            <button class="tool joindre" type="button" title="{{tr "bbs.joindre-une-image-un-son" "Joindre une image, un son, une vidéo"}}"
                     data-csrf="{{.V.CSRF}}">📎</button>
             <input type="file" class="s-invisible" accept="image/*,audio/*,video/*,application/pdf">
             <button class="tool enregistrer" type="button" data-mode="audio"
-                    title="Note vocale : enregistrer, puis renvoyer pour joindre"
+                    title="{{tr "bbs.note-vocale-enregistrer-puis-renvoyer" "Note vocale : enregistrer, puis renvoyer pour joindre"}}"
                     data-csrf="{{.V.CSRF}}">🎙</button>
             <button class="tool enregistrer" type="button" data-mode="video"
-                    title="Note vidéo : enregistrer, puis renvoyer pour joindre"
+                    title="{{tr "bbs.note-video-enregistrer-puis-renvoyer" "Note vidéo : enregistrer, puis renvoyer pour joindre"}}"
                     data-csrf="{{.V.CSRF}}">🎥</button>
   </div>
   <textarea class="area se78b7e7" name="body" rows="6" required
            
-            placeholder="Écrivez ici…"></textarea>
+            placeholder="{{tr "bbs.ecrivez-ici" "Écrivez ici…"}}"></textarea>
   <div class="foot">
-    <span class="sdf3b93c">Visibilité&nbsp;:</span>
+    <span class="sdf3b93c">{{tr "bbs.visibilite" "Visibilité :"}}</span>
     {{if eq .T.Visibility "public"}}
-      <label class="btn sm"><input type="radio" name="visibility" value="local" checked> Local</label>
-      <label class="btn sm"><input type="radio" name="visibility" value="public"> Public</label>
+      <label class="btn sm"><input type="radio" name="visibility" value="local" checked> {{tr "bbs.local-2" "Local"}}</label>
+      <label class="btn sm"><input type="radio" name="visibility" value="public"> {{tr "bbs.public-2" "Public"}}</label>
     {{else}}
       <input type="hidden" name="visibility" value="local">
-      <span class="pill p-local">local — le fil ne sort pas</span>
+      <span class="pill p-local">{{tr "bbs.local-le-fil-ne-sort" "local — le fil ne sort pas"}}</span>
     {{end}}
-    <div class="row sca6fc03"><button class="btn primary" type="submit">Envoyer</button></div>
+    <div class="row sca6fc03"><button class="btn primary" type="submit">{{tr "bbs.envoyer" "Envoyer"}}</button></div>
   </div>
 </div>
 </form>
 <div class="note m sc53ea1d">
-  <b>Ce que vous écrivez devient un fichier.</b>
-  Le message part sur le disque en Markdown ; la base ne fait que l'indexer.
+  <b>{{tr "bbs.ce-que-vous-ecrivez-devient" "Ce que vous écrivez devient un fichier."}}</b>
+  {{tr "bbs.le-message-part-sur-le" "Le message part sur le disque en Markdown ; la base ne fait que l'indexer."}}
 </div>
 <script src="/static/editeur.js?v={{.VCSS}}" defer></script>
 {{/* Barre « Répondre… » collée en bas, téléphone seulement (#3713). */}}
-<a class="repondre-flottant" href="#repondre">Répondre…</a>
+<a class="repondre-flottant" href="#repondre">{{tr "bbs.repondre-2" "Répondre…"}}</a>
 {{else}}
-<div class="note v s2bdf8e4"><b>Connectez-vous pour répondre.</b> L'inscription se fait sur invitation.</div>
+<div class="note v s2bdf8e4"><b>{{tr "bbs.connectez-vous-pour-repondre" "Connectez-vous pour répondre."}}</b> {{tr "bbs.l-inscription-se-fait-sur-2" "L'inscription se fait sur invitation."}}</div>
 {{end}}
 </div>
 {{end}}

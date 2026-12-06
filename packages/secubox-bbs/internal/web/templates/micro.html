@@ -17,22 +17,22 @@
 
      Gabarit AUTONOME (pas de layout) : la carte n'a ni entête de site ni
      navigation — le lecteur EST la cardlet, comme pour la radio. */}}
-{{define "micro"}}<!DOCTYPE html>
+{{define "micro"}}<!DOCTYPE html><html lang="{{langue}}" data-sbx-textes="{{textesJS}}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BBS — vue micro</title>
+<title>{{tr "bbs.bbs-vue-micro" "BBS — vue micro"}}</title>
 <link rel="stylesheet" href="/static/micro.css">
 
 <div class="mw">
-  <div class="tete"><span class="ic">💬</span><b>BBS</b><span class="n" id="n"></span></div>
+  <div class="tete"><span class="ic">💬</span><b>{{tr "bbs.bbs" "BBS"}}</b><span class="n" id="n"></span></div>
   <a class="une" id="une" href="/" target="_top">
     <img class="vign cache" id="une-img" alt="">
-    <span class="txt"><span class="t" id="une-t">aucun fil</span>
+    <span class="txt"><span class="t" id="une-t">{{tr "bbs.aucun-fil" "aucun fil"}}</span>
       <span class="q" id="une-q"></span></span>
   </a>
-  <div class="top" id="top"><div class="tt">↻ en rotation</div></div>
+  <div class="top" id="top"><div class="tt">{{tr "bbs.en-rotation" "↻ en rotation"}}</div></div>
   <a class="pied" href="/" target="_top"><span class="pouls" id="pouls"></span>
-    <span>la rédaction</span><span class="grow"></span><span id="rang"></span></a>
+    <span>{{tr "bbs.la-redaction" "la rédaction"}}</span><span class="grow"></span><span id="rang"></span></a>
 </div>
 
 {{/* Les fils sont posés par le SERVEUR : le BBS n'a pas d'API JSON publique,

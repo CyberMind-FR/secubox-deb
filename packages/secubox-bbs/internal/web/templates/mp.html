@@ -15,66 +15,63 @@
     <div class="mp-entete">
       {{template "vignette" (vignette .AvecAvatar .Avec.Handle)}}
       <b>{{.Avec.Display}}</b>
-      {{if .Avec.Disabled}}<span class="pill p-warn">compte fermé</span>{{end}}
+      {{if .Avec.Disabled}}<span class="pill p-warn">{{tr "bbs.compte-ferme" "compte fermé"}}</span>{{end}}
     </div>
 
     <div class="mp-bulles">
       {{range .Fil}}
         <div class="bulle{{if eq .De $.V.ID}} moi{{end}}">
           <div class="bulle-corps">{{rendu .Body}}</div>
-          <div class="bulle-pied d">{{if .Auteur}}{{.Auteur}}{{else}}compte supprimé{{end}} · {{date .SentAt}}</div>
+          <div class="bulle-pied d">{{if .Auteur}}{{.Auteur}}{{else}}{{tr "bbs.compte-supprime" "compte supprimé"}}{{end}} · {{date .SentAt}}</div>
         </div>
       {{else}}
-        <div class="note">Rien encore. Le premier message est à vous.</div>
+        <div class="note">{{tr "bbs.rien-encore-le-premier-message" "Rien encore. Le premier message est à vous."}}</div>
       {{end}}
     </div>
 
     {{if .Avec.Disabled}}
-      <div class="note sa2d3b14">Ce compte est fermé : il ne recevra plus de message.</div>
+      <div class="note sa2d3b14">{{tr "bbs.ce-compte-est-ferme-il" "Ce compte est fermé : il ne recevra plus de message."}}</div>
     {{else}}
       <form method="post" action="/mp/envoyer" class="mp-ecrire">
         <input type="hidden" name="csrf" value="{{.V.CSRF}}">
         <input type="hidden" name="vers" value="{{.Avec.Handle}}">
         <div class="editor">
           <div class="tools">
-            <button class="tool" type="button" data-w="**" title="Gras"><b>B</b></button>
-            <button class="tool" type="button" data-w="*" title="Italique"><i>I</i></button>
-            <button class="tool" type="button" data-p="- " title="Liste">☰</button>
-            <button class="tool" type="button" data-p="&gt; " title="Citation">❝</button>
-            <button class="tool mono" type="button" data-w="`" title="Code">&lt;/&gt;</button>
+            <button class="tool" type="button" data-w="**" title="{{tr "bbs.gras" "Gras"}}"><b>B</b></button>
+            <button class="tool" type="button" data-w="*" title="{{tr "bbs.italique" "Italique"}}"><i>I</i></button>
+            <button class="tool" type="button" data-p="- " title="{{tr "bbs.liste" "Liste"}}">☰</button>
+            <button class="tool" type="button" data-p="&gt; " title="{{tr "bbs.citation" "Citation"}}">❝</button>
+            <button class="tool mono" type="button" data-w="`" title="{{tr "bbs.code" "Code"}}">{{tr "bbs.x" "</>"}}</button>
             <span class="sep"></span>
-            <button class="tool" type="button" data-lien="1" title="Lien">⛓</button>
-            <button class="tool joindre" type="button" title="Joindre une image, un son, une vidéo"
+            <button class="tool" type="button" data-lien="1" title="{{tr "bbs.lien" "Lien"}}">⛓</button>
+            <button class="tool joindre" type="button" title="{{tr "bbs.joindre-une-image-un-son" "Joindre une image, un son, une vidéo"}}"
                     data-csrf="{{.V.CSRF}}">📎</button>
             <input type="file" class="s-invisible" accept="image/*,audio/*,video/*">
             <button class="tool enregistrer" type="button" data-mode="audio"
-                    title="Note vocale : enregistrer, puis renvoyer pour joindre"
+                    title="{{tr "bbs.note-vocale-enregistrer-puis-renvoyer" "Note vocale : enregistrer, puis renvoyer pour joindre"}}"
                     data-csrf="{{.V.CSRF}}">🎙</button>
             <button class="tool enregistrer" type="button" data-mode="video"
-                    title="Note vidéo : enregistrer, puis renvoyer pour joindre"
+                    title="{{tr "bbs.note-video-enregistrer-puis-renvoyer" "Note vidéo : enregistrer, puis renvoyer pour joindre"}}"
                     data-csrf="{{.V.CSRF}}">🎥</button>
           </div>
           <textarea class="area" name="corps" rows="4" required
-            placeholder="Votre message…"></textarea>
+            placeholder="{{tr "bbs.votre-message" "Votre message…"}}"></textarea>
           <div class="foot">
-            <span class="sdf3b93c">Markdown — ce qui part sur le disque reste du texte.</span>
-            <div class="sca6fc03"><button class="btn primary" type="submit">Envoyer</button></div>
+            <span class="sdf3b93c">{{tr "bbs.markdown-ce-qui-part-sur" "Markdown — ce qui part sur le disque reste du texte."}}</span>
+            <div class="sca6fc03"><button class="btn primary" type="submit">{{tr "bbs.envoyer" "Envoyer"}}</button></div>
           </div>
         </div>
       </form>
     {{end}}
   {{else}}
     <div class="card pad sb0455c2">
-      Choisissez une conversation, ou écrivez à un membre.
+      {{tr "bbs.choisissez-une-conversation-ou-ecrivez" "Choisissez une conversation, ou écrivez à un membre."}}
     </div>
   {{end}}
   </section>
 
 <div class="note m s92c18f6">
-  Les messages privés vivent en base et <b>ne sont pas repris dans la
-  sauvegarde</b>, qui n'emporte que le contenu publiable. C'est délibéré : une
-  archive circule — disque externe, autre machine, dépannage — et une
-  conversation privée n'a pas à voyager avec.
+  {{tr "bbs.les-messages-prives-vivent-en" "Les messages privés vivent en base et"}} <b>{{tr "bbs.ne-sont-pas-repris-dans" "ne sont pas repris dans la sauvegarde"}}</b>{{tr "bbs.qui-n-emporte-que-le" ", qui n'emporte que le contenu publiable. C'est délibéré : une archive circule — disque externe, autre machine, dépannage — et une conversation privée n'a pas à voyager avec."}}
 </div>
 <script src="/static/editeur.js?v={{.VCSS}}" defer></script>
 {{end}}

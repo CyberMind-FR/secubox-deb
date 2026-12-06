@@ -15,6 +15,7 @@ import (
 // de détachement.
 func TestWidgetRadioConditionnelAuRadioBase(t *testing.T) {
 	fn := template.FuncMap{
+		"tr": trFR, "langue": langueFR, "textesJS": func() string { return "{}" }, // gabarits traduits (#4413) : français
 		"rendu": Render, "lien": LienApercu, "date": humain, "taille": octets,
 		"glypheSalon": func(string, int) string { return "◆" },
 		"vignette":    func(a int64, i string) map[string]any { return map[string]any{"A": a, "I": i} },

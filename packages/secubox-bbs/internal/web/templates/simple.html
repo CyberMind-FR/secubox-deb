@@ -17,15 +17,15 @@
   {{else if .Billets}}<div class="stack">{{range .Billets}}
     <div class="card pad billet-carte">
       {{if .DepuisFil}}<div class="row billet-pills">
-        <span class="pill p-billet">✦ depuis un fil BBS</span>
-        {{if .Repris}}<span class="pill p-local">{{.Repris}} message(s) repris</span>{{end}}
+        <span class="pill p-billet">{{tr "bbs.depuis-un-fil-bbs" "✦ depuis un fil BBS"}}</span>
+        {{if .Repris}}<span class="pill p-local">{{tr "bbs.v1-message-s-repris" "{v1} message(s) repris" "v1" .Repris}}</span>{{end}}
       </div>{{end}}
       <h3 class="serif billet-titre">{{.Titre}}</h3>
       {{if .Resume}}<p class="billet-resume">{{.Resume}}</p>{{end}}
       <div class="row billet-pied">
         {{if .Date}}<span class="billet-date mono">{{date .Date}}</span>{{end}}
-        {{if .Lien}}<a class="btn sm" href="{{.Lien}}" target="_blank" rel="noopener">Lire le billet</a>{{end}}
-        {{if .DepuisFil}}<a class="btn sm" href="/t/{{.ThreadID}}">Voir le fil</a>{{end}}
+        {{if .Lien}}<a class="btn sm" href="{{.Lien}}" target="_blank" rel="noopener">{{tr "bbs.lire-le-billet" "Lire le billet"}}</a>{{end}}
+        {{if .DepuisFil}}<a class="btn sm" href="/t/{{.ThreadID}}">{{tr "bbs.voir-le-fil" "Voir le fil"}}</a>{{end}}
       </div>
     </div>
   {{end}}</div>

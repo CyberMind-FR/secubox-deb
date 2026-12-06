@@ -24,7 +24,7 @@
      membres. */}}
 {{if .MastoLie}}
 <div class="card pad">
-  <h3 class="s7b1eb4e">Votre fil · <span class="mono">{{.MastoCompte}}</span></h3>
+  <h3 class="s7b1eb4e">{{tr "bbs.votre-fil" "Votre fil ·"}} <span class="mono">{{.MastoCompte}}</span></h3>
 
   {{if .MastoFilErr}}
     <div class="note sf9f81af">{{.MastoFilErr}}</div>
@@ -38,10 +38,10 @@
     <article class="pub">
       <div class="pub-tete">
         <span class="pub-quand">{{.Quand}}</span>
-        {{if .Sensible}}<span class="pill p-local">sensible</span>{{end}}
+        {{if .Sensible}}<span class="pill p-local">{{tr "bbs.sensible" "sensible"}}</span>{{end}}
         <span class="pub-sp"></span>
         <span class="pub-cpt">↩ {{.Reponses}} · ⇄ {{.Partages}} · ★ {{.Favoris}}</span>
-        <a class="pub-lien" href="{{.URL}}" rel="noopener noreferrer">voir ↗</a>
+        <a class="pub-lien" href="{{.URL}}" rel="noopener noreferrer">{{tr "bbs.voir" "voir ↗"}}</a>
       </div>
       {{if .Avert}}<p class="pub-avert">{{.Avert}}</p>{{end}}
       {{if .Texte}}<p class="pre-ligne pub-txt">{{.Texte}}</p>{{end}}
@@ -72,7 +72,7 @@
             <a class="pub-media" href="{{.URL}}" rel="noopener noreferrer"
                title="{{if .Alt}}{{.Alt}}{{else}}pièce jointe distante — s'ouvre sur son serveur{{end}}">
               {{if eq .Type "image"}}🖼{{else if eq .Type "video"}}🎥{{else if eq .Type "audio"}}🎙{{else}}📎{{end}}
-              {{if .Alt}}{{.Alt}}{{else}}{{.Type}} (hôte tiers){{end}}</a>
+              {{if .Alt}}{{.Alt}}{{else}}{{tr "bbs.v1-hote-tiers" "{v1} (hôte tiers)" "v1" .Type}}{{end}}</a>
           {{end}}
         {{end}}
       </div>
@@ -80,35 +80,28 @@
     </article>
     {{end}}
     <div class="note sf9f81af">
-      Vos publications <b>publiques</b> uniquement. Celles réservées à vos
-      abonnés n'apparaissent pas : les lire aurait exigé le droit de lire aussi
-      tout votre fil d'accueil, ce que le BBS ne demande pas.
+      {{tr "bbs.vos-publications" "Vos publications"}} <b>{{tr "bbs.publiques" "publiques"}}</b> {{tr "bbs.uniquement-celles-reservees-a-vos" "uniquement. Celles réservées à vos abonnés n'apparaissent pas : les lire aurait exigé le droit de lire aussi tout votre fil d'accueil, ce que le BBS ne demande pas."}}
     </div>
   {{else}}
-    <div class="note sf9f81af">Aucune publication publique sur ce compte.</div>
+    <div class="note sf9f81af">{{tr "bbs.aucune-publication-publique-sur-ce" "Aucune publication publique sur ce compte."}}</div>
   {{end}}
 </div>
 {{else}}
 {{/* Pas encore relié : c'est LA chose à faire sur cette page, elle reste donc
      en évidence — la replier reviendrait à cacher la seule action utile. */}}
 <div class="card pad">
-  <h3 class="s7b1eb4e">Relier votre compte Mastodon</h3>
-  <p class="d">Vous verrez ici votre fil, et vous pourrez republier un fil
-    public sous votre propre identité. Le BBS ne publie jamais à votre place :
-    il n'y a pas de compte commun, chaque message part de votre compte, et vous
-    seul pouvez révoquer l'accès.</p>
+  <h3 class="s7b1eb4e">{{tr "bbs.relier-votre-compte-mastodon" "Relier votre compte Mastodon"}}</h3>
+  <p class="d">{{tr "bbs.vous-verrez-ici-votre-fil" "Vous verrez ici votre fil, et vous pourrez republier un fil public sous votre propre identité. Le BBS ne publie jamais à votre place : il n'y a pas de compte commun, chaque message part de votre compte, et vous seul pouvez révoquer l'accès."}}</p>
   <form method="post" action="/mastodon/lier" class="rangee-form">
     <input type="hidden" name="csrf" value="{{.V.CSRF}}">
     <input class="champ mono" type="text" name="instance"
            placeholder="{{if .MastoInstance}}{{.MastoInstance}}{{else}}exemple.social{{end}}"
            autocomplete="off" spellcheck="false">
-    <button class="btn primary" type="submit">Relier mon compte</button>
+    <button class="btn primary" type="submit">{{tr "bbs.relier-mon-compte" "Relier mon compte"}}</button>
   </form>
   <div class="note sf9f81af">
-    Laissez vide pour l'instance de la maison. Le BBS demande exactement deux
-    droits — <span class="mono">lire mon compte</span> et
-    <span class="mono">écrire des statuts</span> : il ne lit ni vos messages
-    privés, ni vos abonnements.
+    {{tr "bbs.laissez-vide-pour-l-instance" "Laissez vide pour l'instance de la maison. Le BBS demande exactement deux droits —"}} <span class="mono">{{tr "bbs.lire-mon-compte" "lire mon compte"}}</span> {{tr "bbs.et" "et"}}
+    <span class="mono">{{tr "bbs.ecrire-des-statuts" "écrire des statuts"}}</span> {{tr "bbs.il-ne-lit-ni-vos" ": il ne lit ni vos messages privés, ni vos abonnements."}}
   </div>
 </div>
 {{end}}
@@ -118,49 +111,42 @@
      retrouver. Un <details> les garde à portée sans qu'ils occupent la page
      qu'on vient consulter. */}}
 <details class="card pad reglages-masto">
-  <summary>⚙ Réglages et instance</summary>
+  <summary>{{tr "bbs.reglages-et-instance" "⚙ Réglages et instance"}}</summary>
 
   {{if .MastoInstance}}
-  <div class="kv sf9f81af"><span>Instance de la maison</span>
+  <div class="kv sf9f81af"><span>{{tr "bbs.instance-de-la-maison" "Instance de la maison"}}</span>
     <b class="mono"><a href="{{.MastoInstance}}" rel="noopener noreferrer">{{.MastoInstance}}</a></b></div>
   <div class="note sf9f81af">
-    Le BBS et l'instance sont deux portes sur la même communauté : ici on
-    travaille un sujet à plusieurs, là on parle au reste du fédivers.
+    {{tr "bbs.le-bbs-et-l-instance" "Le BBS et l'instance sont deux portes sur la même communauté : ici on travaille un sujet à plusieurs, là on parle au reste du fédivers."}}
   </div>
   {{else}}
   <div class="note sf9f81af">
-    Aucune instance déclarée pour la maison. Le sysop la renseigne depuis la
-    console — vous pouvez malgré tout relier un compte ailleurs.
+    {{tr "bbs.aucune-instance-declaree-pour-la" "Aucune instance déclarée pour la maison. Le sysop la renseigne depuis la console — vous pouvez malgré tout relier un compte ailleurs."}}
   </div>
   {{end}}
 
   {{if .MastoInvite}}
-  <h4 class="sab2784b">Invitation</h4>
-  <p class="d">Ce lien ouvre un compte sur l'instance. Il est partagé entre
-    membres — inutile d'en demander un autre.</p>
+  <h4 class="sab2784b">{{tr "bbs.invitation" "Invitation"}}</h4>
+  <p class="d">{{tr "bbs.ce-lien-ouvre-un-compte" "Ce lien ouvre un compte sur l'instance. Il est partagé entre membres — inutile d'en demander un autre."}}</p>
   <div class="partage">
-    <a class="btn" href="{{.MastoInvite}}" rel="noopener noreferrer">Rejoindre l'instance</a>
+    <a class="btn" href="{{.MastoInvite}}" rel="noopener noreferrer">{{tr "bbs.rejoindre-l-instance" "Rejoindre l'instance"}}</a>
   </div>
   <div class="lien-partage mono">{{.MastoInvite}}</div>
   <div class="note sf9f81af">
-    Une invitation Mastodon sert plusieurs fois et ne se révoque pas depuis le
-    BBS : affichée publiquement, elle ouvrirait l'instance à qui passe. Elle
-    n'est donc montrée qu'aux membres connectés.
+    {{tr "bbs.une-invitation-mastodon-sert-plusieurs" "Une invitation Mastodon sert plusieurs fois et ne se révoque pas depuis le BBS : affichée publiquement, elle ouvrirait l'instance à qui passe. Elle n'est donc montrée qu'aux membres connectés."}}
   </div>
   {{end}}
 
   {{if .MastoLie}}
-  <h4 class="sab2784b">Le lien</h4>
-  <div class="kv"><span>Compte</span><b class="mono">{{.MastoCompte}}</b></div>
-  <div class="kv"><span>Relié le</span><b>{{.MastoLieLe}}</b></div>
+  <h4 class="sab2784b">{{tr "bbs.le-lien" "Le lien"}}</h4>
+  <div class="kv"><span>{{tr "bbs.compte" "Compte"}}</span><b class="mono">{{.MastoCompte}}</b></div>
+  <div class="kv"><span>{{tr "bbs.relie-le" "Relié le"}}</span><b>{{.MastoLieLe}}</b></div>
   <form method="post" action="/mastodon/delier" class="row sf9f81af">
     <input type="hidden" name="csrf" value="{{.V.CSRF}}">
-    <button class="btn" type="submit">Retirer le lien</button>
+    <button class="btn" type="submit">{{tr "bbs.retirer-le-lien" "Retirer le lien"}}</button>
   </form>
   <div class="note sf9f81af">
-    Retirer le lien l'efface <b>ici</b>. L'autorisation reste inscrite chez
-    Mastodon, dans les préférences de votre compte, jusqu'à ce que vous l'y
-    révoquiez — le BBS ne peut pas le faire à votre place.
+    {{tr "bbs.retirer-le-lien-l-efface" "Retirer le lien l'efface"}} <b>{{tr "bbs.ici" "ici"}}</b>{{tr "bbs.l-autorisation-reste-inscrite-chez" ". L'autorisation reste inscrite chez Mastodon, dans les préférences de votre compte, jusqu'à ce que vous l'y révoquiez — le BBS ne peut pas le faire à votre place."}}
   </div>
   {{end}}
 </details>
@@ -168,11 +154,11 @@
 {{else}}
 <div class="card pad sb0455c2">
   {{if .MastoInstance}}
-    Le fil et l'invitation sont réservés aux membres connectés.
+    {{tr "bbs.le-fil-et-l-invitation" "Le fil et l'invitation sont réservés aux membres connectés."}}
   {{else}}
     {{.Vide}}
   {{end}}
-  <div class="row sf9f81af"><a class="btn primary" href="/login">Se connecter</a></div>
+  <div class="row sf9f81af"><a class="btn primary" href="/login">{{tr "bbs.se-connecter" "Se connecter"}}</a></div>
 </div>
 {{end}}
 {{end}}

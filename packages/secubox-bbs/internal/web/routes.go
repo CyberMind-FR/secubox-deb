@@ -343,7 +343,8 @@ func (s *Server) base(r *http.Request, vue string) (page, bool) {
 //
 // Avec un tampon : soit la page entiere part, soit une erreur franche.
 func (s *Server) rend(w http.ResponseWriter, r *http.Request, nom string, p page) {
-	t, ok := s.tpl[nom]
+	t, ok := s.gabarit(w, r, nom)
+	traduirePage(&p, langueRequete(r))
 	if !ok {
 		log.Printf("gabarit inconnu : %s", nom)
 		http.Error(w, "erreur interne", http.StatusInternalServerError)
@@ -373,7 +374,8 @@ func (s *Server) rend(w http.ResponseWriter, r *http.Request, nom string, p page
 // discipline de tampon que rend : soit la page entière part, soit une erreur
 // franche — jamais un document tronqué présenté comme valide.
 func (s *Server) rendDef(w http.ResponseWriter, r *http.Request, nom, def string, p page) {
-	t, ok := s.tpl[nom]
+	t, ok := s.gabarit(w, r, nom)
+	traduirePage(&p, langueRequete(r))
 	if !ok {
 		log.Printf("gabarit inconnu : %s", nom)
 		http.Error(w, "erreur interne", http.StatusInternalServerError)

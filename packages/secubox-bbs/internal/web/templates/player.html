@@ -6,9 +6,9 @@
   suivant/continu) ou piste unique. Gabarit autonome, CSP stricte (data-* +
   player.js, aucun style/onclick en ligne).
 -->
-{{define "player"}}<!doctype html><html lang="fr"><head>
+{{define "player"}}<!doctype html><html lang="{{langue}}" data-sbx-textes="{{textesJS}}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>♪ {{if .PlayerFeed}}{{.PlayerFeed.Titre}}{{else if .PlayerTitle}}{{.PlayerTitle}}{{else}}Lecteur{{end}} — {{.Site}}</title>
+<title>♪ {{if .PlayerFeed}}{{.PlayerFeed.Titre}}{{else if .PlayerTitle}}{{.PlayerTitle}}{{else}}{{tr "bbs.lecteur" "Lecteur"}}{{end}} — {{.Site}}</title>
 <meta name="sbx-no-health-banner">
 <link rel="stylesheet" href="/static/newsroom.css?v={{.VCSS}}">
 </head><body class="player-body">
@@ -17,19 +17,19 @@
   <header class="pl-head">
     {{if .PlayerFeed}}
     <div class="pfcover sm"><span class="pfglyph">{{.PlayerFeed.Glyphe}}</span><img class="pfimg" src="{{.PlayerFeed.Vignette}}" alt="" loading="lazy"></div>
-    <div class="pl-meta"><span class="tag {{.PlayerFeed.Type}}">{{.PlayerFeed.Glyphe}} {{if eq .PlayerFeed.Type "audiobook"}}livre audio{{else if eq .PlayerFeed.Type "serie"}}série{{else}}podcast{{end}}</span>
-      <h1 class="serif">{{.PlayerFeed.Titre}}</h1><span class="sub">{{len .PlayerFeed.Episodes}} épisode(s)</span></div>
+    <div class="pl-meta"><span class="tag {{.PlayerFeed.Type}}">{{.PlayerFeed.Glyphe}} {{if eq .PlayerFeed.Type "audiobook"}}{{tr "bbs.livre-audio" "livre audio"}}{{else if eq .PlayerFeed.Type "serie"}}{{tr "bbs.serie" "série"}}{{else}}{{tr "bbs.podcast" "podcast"}}{{end}}</span>
+      <h1 class="serif">{{.PlayerFeed.Titre}}</h1><span class="sub">{{len .PlayerFeed.Episodes}} {{tr "bbs.episode-s" "épisode(s)"}}</span></div>
     {{else}}
     <div class="pfcover sm"><span class="pfglyph">🎧</span></div>
-    <div class="pl-meta"><span class="tag podcast">🎧 piste</span><h1 class="serif" id="pl-title">{{.PlayerTitle}}</h1></div>
+    <div class="pl-meta"><span class="tag podcast">{{tr "bbs.piste" "🎧 piste"}}</span><h1 class="serif" id="pl-title">{{.PlayerTitle}}</h1></div>
     {{end}}
   </header>
 
   <div class="pl-now"><b id="pl-now-t">—</b><span class="sub" id="pl-now-s"></span></div>
   <div class="pl-controls">
-    <button class="ibtn" type="button" data-act="prev" aria-label="Précédent">⏮</button>
-    <button class="play" type="button" data-act="toggle" id="pl-play" aria-label="Lecture / pause">▶</button>
-    <button class="ibtn" type="button" data-act="next" aria-label="Suivant">⏭</button>
+    <button class="ibtn" type="button" data-act="prev" aria-label="{{tr "bbs.precedent" "Précédent"}}">⏮</button>
+    <button class="play" type="button" data-act="toggle" id="pl-play" aria-label="{{tr "bbs.lecture-pause" "Lecture / pause"}}">▶</button>
+    <button class="ibtn" type="button" data-act="next" aria-label="{{tr "bbs.suivant" "Suivant"}}">⏭</button>
     <div class="prog" id="pl-seek"><i id="pl-prog"></i></div>
     <span class="ptime mono" id="pl-time">0:00</span>
   </div>

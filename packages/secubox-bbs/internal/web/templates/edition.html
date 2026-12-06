@@ -7,39 +7,38 @@
 
 {{define "corps"}}
 <div class="s621f16f">
-<div class="ph"><div><h1 class="serif">Éditer un message</h1>
-<p>La correction réécrit le fichier sur le disque ; l'auteur d'origine reste inchangé, et l'édition est tracée.</p></div></div>
+<div class="ph"><div><h1 class="serif">{{tr "bbs.editer-un-message" "Éditer un message"}}</h1>
+<p>{{tr "bbs.la-correction-reecrit-le-fichier" "La correction réécrit le fichier sur le disque ; l'auteur d'origine reste inchangé, et l'édition est tracée."}}</p></div></div>
 {{if .Edit.Moderation}}
-<div class="note sa2d3b14"><b>✎ Correction de modération.</b>
-Vous éditez le texte d'un autre membre&nbsp;: le message sera marqué « corrigé par la modération » et le geste part au journal d'audit.</div>
+<div class="note sa2d3b14"><b>{{tr "bbs.correction-de-moderation" "✎ Correction de modération."}}</b>
+{{tr "bbs.vous-editez-le-texte-d" "Vous éditez le texte d'un autre membre : le message sera marqué « corrigé par la modération » et le geste part au journal d'audit."}}</div>
 {{end}}
 <form method="post" action="/p/{{.Edit.PostID}}/edit">
 <input type="hidden" name="csrf" value="{{.V.CSRF}}">
 <div class="editor">
   <div class="tools" id="tools">
-    <button class="tool" type="button" data-w="**" title="Gras"><b>B</b></button>
-    <button class="tool" type="button" data-w="*" title="Italique"><i>I</i></button>
-    <button class="tool" type="button" data-p="## " title="Titre">H2</button>
-    <button class="tool" type="button" data-p="- " title="Liste">☰</button>
-    <button class="tool" type="button" data-p="&gt; " title="Citation">❝</button>
-    <button class="tool mono" type="button" data-w="`" title="Code">&lt;/&gt;</button>
+    <button class="tool" type="button" data-w="**" title="{{tr "bbs.gras" "Gras"}}"><b>B</b></button>
+    <button class="tool" type="button" data-w="*" title="{{tr "bbs.italique" "Italique"}}"><i>I</i></button>
+    <button class="tool" type="button" data-p="## " title="{{tr "bbs.titre" "Titre"}}">H2</button>
+    <button class="tool" type="button" data-p="- " title="{{tr "bbs.liste" "Liste"}}">☰</button>
+    <button class="tool" type="button" data-p="&gt; " title="{{tr "bbs.citation" "Citation"}}">❝</button>
+    <button class="tool mono" type="button" data-w="`" title="{{tr "bbs.code" "Code"}}">{{tr "bbs.x" "</>"}}</button>
     <span class="sep"></span>
-    <button class="tool" type="button" data-lien="1" title="Lien">⛓</button>
+    <button class="tool" type="button" data-lien="1" title="{{tr "bbs.lien" "Lien"}}">⛓</button>
   </div>
   <textarea class="area se78b7e7" name="body" rows="12" required
-            placeholder="Le corps du message…">{{.Edit.Body}}</textarea>
+            placeholder="{{tr "bbs.le-corps-du-message" "Le corps du message…"}}">{{.Edit.Body}}</textarea>
   <div class="foot">
     <div class="row sca6fc03">
-      <a class="btn sm" href="/t/{{.Edit.ThreadID}}">Annuler</a>
-      <button class="btn primary" type="submit">Enregistrer</button>
+      <a class="btn sm" href="/t/{{.Edit.ThreadID}}">{{tr "bbs.annuler" "Annuler"}}</a>
+      <button class="btn primary" type="submit">{{tr "bbs.enregistrer" "Enregistrer"}}</button>
     </div>
   </div>
 </div>
 </form>
 <div class="note m sc53ea1d">
-  <b>La visibilité ne change pas ici.</b>
-  Éditer corrige le texte&nbsp;; passer un message de local à public (ou l'inverse)
-  reste un geste de modération distinct.
+  <b>{{tr "bbs.la-visibilite-ne-change-pas" "La visibilité ne change pas ici."}}</b>
+  {{tr "bbs.editer-corrige-le-texte-passer" "Éditer corrige le texte ; passer un message de local à public (ou l'inverse) reste un geste de modération distinct."}}
 </div>
 </div>
 <script src="/static/editeur.js?v={{.VCSS}}" defer></script>

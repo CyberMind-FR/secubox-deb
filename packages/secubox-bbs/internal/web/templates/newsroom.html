@@ -8,16 +8,16 @@
   rédaction. CSP stricte respectée — aucun onclick ni style en ligne : les
   actions sont des attributs data-*, la mise en forme vit dans newsroom.css.
 -->
-{{define "newsroom"}}<!doctype html><html lang="fr" data-connecte="{{if .V.Connecte}}1{{else}}0{{end}}"><head>
+{{define "newsroom"}}<!doctype html><html lang="{{langue}}" data-sbx-textes="{{textesJS}}" data-connecte="{{if .V.Connecte}}1{{else}}0{{end}}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Titre}} — {{.Site}}</title>
 <meta name="sbx-no-health-banner">
 <link rel="stylesheet" href="/static/newsroom.css?v={{.VCSS}}">
 </head><body>
-{{if not .V.Connecte}}<div class="embed-entree" role="region" aria-label="Entrer">
-  <span>Vous lisez en visiteur.</span>
-  <a class="btn primary" href="/sbx/entrer">Entrer avec ma session SecuBox</a>
-  <a class="btn" href="/login">Autre compte</a>
+{{if not .V.Connecte}}<div class="embed-entree" role="region" aria-label="{{tr "bbs.entrer" "Entrer"}}">
+  <span>{{tr "bbs.vous-lisez-en-visiteur" "Vous lisez en visiteur."}}</span>
+  <a class="btn primary" href="/sbx/entrer">{{tr "bbs.entrer-avec-ma-session-secubox" "Entrer avec ma session SecuBox"}}</a>
+  <a class="btn" href="/login">{{tr "bbs.autre-compte" "Autre compte"}}</a>
 </div>{{end}}
 
 {{template "avmast" .}}
@@ -27,13 +27,13 @@
     {{template "avrubriques" .}}
     {{template "avacces" .}}
     <div class="pnl">
-      <h3>Types de source</h3>
+      <h3>{{tr "bbs.types-de-source" "Types de source"}}</h3>
       <div class="types">
-        <button class="type on" type="button" data-act="filt" data-f="all">✦ tout</button>
-        <button class="type" type="button" data-act="filt" data-f="fil">💬 fils</button>
-        <button class="type" type="button" data-act="filt" data-f="url">🔗 sources</button>
-        <button class="type" type="button" data-act="filt" data-f="podcast">🎧 audio</button>
-        <button class="type" type="button" data-act="filt" data-f="video">🎬 vidéo</button>
+        <button class="type on" type="button" data-act="filt" data-f="all">{{tr "bbs.tout" "✦ tout"}}</button>
+        <button class="type" type="button" data-act="filt" data-f="fil">{{tr "bbs.fils-2" "💬 fils"}}</button>
+        <button class="type" type="button" data-act="filt" data-f="url">{{tr "bbs.sources" "🔗 sources"}}</button>
+        <button class="type" type="button" data-act="filt" data-f="podcast">{{tr "bbs.audio" "🎧 audio"}}</button>
+        <button class="type" type="button" data-act="filt" data-f="video">{{tr "bbs.video" "🎬 vidéo"}}</button>
       </div>
     </div>
   </aside>
@@ -41,11 +41,11 @@
   <main class="feed">
     {{if .News}}{{template "avunealune" .}}{{end}}
     {{if .MetaNews}}
-    <section class="metanews" aria-label="Actualités — MetaNews">
+    <section class="metanews" aria-label="{{tr "bbs.actualites-metanews" "Actualités — MetaNews"}}">
       <div class="mnhead">
-        <h2 class="serif">📡 Actualités</h2>
-        <span class="sub">plusieurs sources · un événement</span>
-        <a class="mnall" href="{{.MetaAll}}" target="_blank" rel="noopener">tout voir →</a>
+        <h2 class="serif">{{tr "bbs.actualites" "📡 Actualités"}}</h2>
+        <span class="sub">{{tr "bbs.plusieurs-sources-un-evenement" "plusieurs sources · un événement"}}</span>
+        <a class="mnall" href="{{.MetaAll}}" target="_blank" rel="noopener">{{tr "bbs.tout-voir" "tout voir →"}}</a>
       </div>
       <div class="mntrack" role="list">
         {{range .MetaNews}}
@@ -54,7 +54,7 @@
           {{else}}<span class="mncover ph"><span class="phg">📡</span><span class="mnbadge{{if .Multi}} on{{end}}">🔗 {{.NbSrc}}</span></span>{{end}}
           <div class="mnbody">
             <div class="mntop">
-              <span class="mnsrc{{if .Multi}} on{{end}}">{{.NbSrc}} source{{if .Multi}}s corrélées{{end}}</span>
+              <span class="mnsrc{{if .Multi}} on{{end}}">{{tr "bbs.v1-source" "{v1} source" "v1" .NbSrc}}{{if .Multi}}{{tr "bbs.s-correlees" "s corrélées"}}{{end}}</span>
               {{if .Tags}}<span class="mntag">{{index .Tags 0}}</span>{{end}}
             </div>
             <h3 class="serif">{{.Titre}}</h3>
@@ -66,8 +66,8 @@
     </section>
     {{end}}
     {{if .MetaSources}}
-    <section class="metasrc" aria-label="Actualités par source">
-      <div class="mnhead"><h2 class="serif">Par source</h2><span class="sub">les dernières, source par source</span></div>
+    <section class="metasrc" aria-label="{{tr "bbs.actualites-par-source" "Actualités par source"}}">
+      <div class="mnhead"><h2 class="serif">{{tr "bbs.par-source" "Par source"}}</h2><span class="sub">{{tr "bbs.les-dernieres-source-par-source" "les dernières, source par source"}}</span></div>
       {{range .MetaSources}}
       <div class="msgroup">
         <div class="mstitle"><b>{{.Nom}}</b> <span class="mscat">{{.Categorie}}</span></div>
@@ -90,7 +90,7 @@
          (le post débalisé côté socialrelay), échappé par le gabarit. Les médias
          (couvertures) sont déjà relayés same-origin : le navigateur ne contacte
          jamais le tiers. */}}
-    <div class="feedhead"><h2 class="serif">🌐 {{.Cat.Title}}</h2><span class="sub">{{len .News}} publications relayées · souverain</span></div>
+    <div class="feedhead"><h2 class="serif">🌐 {{.Cat.Title}}</h2><span class="sub">{{len .News}} {{tr "bbs.publications-relayees-souverain" "publications relayées · souverain"}}</span></div>
     {{if .News}}
     <div class="rgrid" role="list">
       {{range .News}}{{$n := .}}{{with .Fil}}
@@ -109,45 +109,45 @@
           <div class="rhd"><span class="rau">{{.Author}}</span><time class="rdt">{{date .LastPostAt}}</time></div>
           <div class="rtx">{{if .Title}}{{.Title}}{{else}}{{$n.Apercu}}{{end}}</div>
           {{range $n.Medias}}{{if eq .Kind "video"}}<video class="rvid" controls preload="metadata" playsinline src="{{.Ref}}"></video>{{end}}{{end}}
-          <span class="rgo">Discuter ↴</span>
+          <span class="rgo">{{tr "bbs.discuter" "Discuter ↴"}}</span>
         </div>
       </a>
       {{end}}{{end}}
     </div>
     {{else}}
-    <div class="pnl empty">Aucune publication relayée pour l'instant.</div>
+    <div class="pnl empty">{{tr "bbs.aucune-publication-relayee-pour-l" "Aucune publication relayée pour l'instant."}}</div>
     {{end}}
     {{else}}
-    <div class="feedhead"><h2 class="serif">Tous les dossiers</h2><span class="sub">les derniers dossiers · {{len .Threads}}</span></div>
+    <div class="feedhead"><h2 class="serif">{{tr "bbs.tous-les-dossiers" "Tous les dossiers"}}</h2><span class="sub">{{tr "bbs.les-derniers-dossiers" "les derniers dossiers ·"}} {{len .Threads}}</span></div>
     {{range .News}}
     {{if .Feed}}{{$f := .Feed}}
     <article class="dossier" data-k="{{$f.Type}}">
       {{/* La médiathèque est du contenu de la vitrine publique : tampon « public »
            dans le coin, au même titre que les fils (#1131z). */}}
-      <span class="stamp pub">public</span>
+      <span class="stamp pub">{{tr "bbs.public" "public"}}</span>
       {{/* Mascotte zanimalos AUTO selon le média (#1131aa) : podcast=Gazou
            (chanteur), livre audio=Néri (archiviste), série=Tikko (artiste). */}}
       {{$z := "25_GAZOU"}}{{if eq $f.Type "audiobook"}}{{$z = "15_NERI"}}{{else if eq $f.Type "serie"}}{{$z = "14_TIKKO"}}{{end}}
       <img class="zani-stamp" src="/static/stickers/zanimalos/{{$z}}.png" alt="" width="56" height="56" loading="lazy">
       <div class="src">
-        <div class="kind"><span class="em">{{$f.Glyphe}}</span><span class="lb">{{if eq $f.Type "audiobook"}}livre audio{{else if eq $f.Type "serie"}}série{{else}}podcast{{end}}</span></div>
+        <div class="kind"><span class="em">{{$f.Glyphe}}</span><span class="lb">{{if eq $f.Type "audiobook"}}{{tr "bbs.livre-audio" "livre audio"}}{{else if eq $f.Type "serie"}}{{tr "bbs.serie" "série"}}{{else}}{{tr "bbs.podcast" "podcast"}}{{end}}</span></div>
         <div class="body">
-          <div class="origin">médiathèque · {{len $f.Episodes}} épisode(s)</div>
+          <div class="origin">{{tr "bbs.mediatheque-2" "médiathèque ·"}} {{len $f.Episodes}} {{tr "bbs.episode-s" "épisode(s)"}}</div>
           <h2><a href="/media#f{{$f.ID}}">{{$f.Titre}}</a></h2>
         </div>
       </div>
       <div class="prev feedrow">
         <span class="pfcover sm"><span class="pfglyph">{{$f.Glyphe}}</span><img class="pfimg" src="{{$f.Vignette}}" alt="" loading="lazy"></span>
         {{with index $f.Episodes 0}}
-        <button class="play sm" type="button" data-act="play" data-media="{{.Media}}" data-feed="{{$f.ID}}" data-title="{{.Titre}}" data-sub="{{$f.Titre}}" data-href="/media#f{{$f.ID}}" aria-label="Écouter">▶</button>
+        <button class="play sm" type="button" data-act="play" data-media="{{.Media}}" data-feed="{{$f.ID}}" data-title="{{.Titre}}" data-sub="{{$f.Titre}}" data-href="/media#f{{$f.ID}}" aria-label="{{tr "bbs.ecouter" "Écouter"}}">▶</button>
         <span class="epone">{{.Titre}}{{if .Duree}} · {{.Duree}}{{end}}</span>
         {{end}}
-        <a class="mini" href="/media#f{{$f.ID}}">{{len $f.Episodes}} ép. →</a>
+        <a class="mini" href="/media#f{{$f.ID}}">{{len $f.Episodes}} {{tr "bbs.ep" "ép. →"}}</a>
       </div>
       <div class="dfoot">
-        <span class="meta"><span class="pill">{{if eq $f.Type "audiobook"}}chapitres 1→{{len $f.Episodes}}{{else}}récent d'abord{{end}}</span></span>
+        <span class="meta"><span class="pill">{{if eq $f.Type "audiobook"}}{{tr "bbs.chapitres-1-2" "chapitres 1→"}}{{len $f.Episodes}}{{else}}{{tr "bbs.recent-d-abord-2" "récent d'abord"}}{{end}}</span></span>
         <span class="grow"></span>
-        <a class="btn discuss" href="/media#f{{$f.ID}}">🎧 Ouvrir</a>
+        <a class="btn discuss" href="/media#f{{$f.ID}}">{{tr "bbs.ouvrir" "🎧 Ouvrir"}}</a>
       </div>
     </article>
     {{else}}{{$n := .}}{{with .Fil}}
@@ -157,7 +157,7 @@
     {{$dbg := ""}}{{range $n.Medias}}{{if eq .Kind "image"}}{{$dbg = .Ref}}{{end}}{{end}}
     <article class="dossier{{if $dbg}} hasbg{{end}}" data-k="{{if eq .MediaKind "audio"}}podcast{{else if eq .MediaKind "video"}}video{{else if eq .Source "video"}}video{{else if eq .Source "podcast"}}podcast{{else if .Source}}url{{else}}fil{{end}}">
       {{if $dbg}}<img class="dbg" src="{{$dbg}}" alt="" loading="lazy">{{end}}
-      {{if .Published}}<span class="stamp pub">publié</span>{{else if eq .Visibility "public"}}<span class="stamp pub">public</span>{{else}}<span class="stamp loc">local</span>{{end}}
+      {{if .Published}}<span class="stamp pub">{{tr "bbs.publie" "publié"}}</span>{{else if eq .Visibility "public"}}<span class="stamp pub">{{tr "bbs.public" "public"}}</span>{{else}}<span class="stamp loc">{{tr "bbs.local" "local"}}</span>{{end}}
       {{/* Mascotte zanimalos AUTO selon le type de fil (#1131aa) : vidéo/film=Tikko,
            audio/podcast=Gazou, livre=Néri, conférence=Wodi, lien=Peek, sinon Lyra. */}}
       {{$z := "07_LYRA"}}{{if or (eq .MediaKind "video") (eq .Source "video") (eq .Source "film")}}{{$z = "14_TIKKO"}}{{else if or (eq .MediaKind "audio") (eq .Source "podcast")}}{{$z = "25_GAZOU"}}{{else if eq .Source "livre"}}{{$z = "15_NERI"}}{{else if eq .Source "conference"}}{{$z = "16_WODI"}}{{else if .Source}}{{$z = "01_PEEK"}}{{end}}
@@ -169,28 +169,28 @@
       {{else}}<img class="zani-stamp" src="/static/stickers/zanimalos/{{$z}}.png" alt="" width="56" height="56" loading="lazy">{{end}}
       <div class="src">
         <div class="kind">
-          {{if eq .MediaKind "audio"}}<span class="em">🎧</span><span class="lb">podcast</span>
-          {{else if eq .MediaKind "video"}}<span class="em">🎬</span><span class="lb">vidéo</span>
-          {{else if eq .Source "video"}}<span class="em">🎬</span><span class="lb">vidéo</span>
-          {{else if eq .Source "podcast"}}<span class="em">🎧</span><span class="lb">podcast</span>
-          {{else if eq .Source "film"}}<span class="em">🎞️</span><span class="lb">film</span>
-          {{else if eq .Source "livre"}}<span class="em">📖</span><span class="lb">livre</span>
-          {{else if eq .Source "conference"}}<span class="em">🎤</span><span class="lb">conférence</span>
-          {{else if .Source}}<span class="em">🔗</span><span class="lb">source</span>
-          {{else}}<span class="em">💬</span><span class="lb">discussion</span>{{end}}
+          {{if eq .MediaKind "audio"}}<span class="em">🎧</span><span class="lb">{{tr "bbs.podcast" "podcast"}}</span>
+          {{else if eq .MediaKind "video"}}<span class="em">🎬</span><span class="lb">{{tr "bbs.video-2" "vidéo"}}</span>
+          {{else if eq .Source "video"}}<span class="em">🎬</span><span class="lb">{{tr "bbs.video-2" "vidéo"}}</span>
+          {{else if eq .Source "podcast"}}<span class="em">🎧</span><span class="lb">{{tr "bbs.podcast" "podcast"}}</span>
+          {{else if eq .Source "film"}}<span class="em">🎞️</span><span class="lb">{{tr "bbs.film" "film"}}</span>
+          {{else if eq .Source "livre"}}<span class="em">📖</span><span class="lb">{{tr "bbs.livre" "livre"}}</span>
+          {{else if eq .Source "conference"}}<span class="em">🎤</span><span class="lb">{{tr "bbs.conference" "conférence"}}</span>
+          {{else if .Source}}<span class="em">🔗</span><span class="lb">{{tr "bbs.source" "source"}}</span>
+          {{else}}<span class="em">💬</span><span class="lb">{{tr "bbs.discussion" "discussion"}}</span>{{end}}
         </div>
         <div class="body">
-          <div class="origin">{{if .Source}}{{.Source}}{{else}}discussion locale{{end}}</div>
+          <div class="origin">{{if .Source}}{{.Source}}{{else}}{{tr "bbs.discussion-locale" "discussion locale"}}{{end}}</div>
           <h2><a href="/t/{{.ID}}">{{.Title}}</a></h2>
         </div>
       </div>
       {{if $n.Apercu}}<p class="dek">{{lien $n.Apercu}}</p>{{end}}
-      {{if $n.Medias}}<div class="cmedias">{{range $n.Medias}}{{if eq .Kind "image"}}<a class="cmini" href="{{.Ref}}" target="_blank" rel="noopener"><img src="{{.Ref}}" alt="" loading="lazy"></a>{{else if eq .Kind "audio"}}<audio class="cplay" controls preload="none" src="{{.Ref}}"></audio>{{else if eq .Kind "video"}}<video class="cvid" controls preload="metadata" playsinline src="{{.Ref}}"></video>{{else}}<a class="cmini ic" href="{{.Ref}}" target="_blank" rel="noopener" title="fichier">📎</a>{{end}}{{end}}</div>{{end}}
+      {{if $n.Medias}}<div class="cmedias">{{range $n.Medias}}{{if eq .Kind "image"}}<a class="cmini" href="{{.Ref}}" target="_blank" rel="noopener"><img src="{{.Ref}}" alt="" loading="lazy"></a>{{else if eq .Kind "audio"}}<audio class="cplay" controls preload="none" src="{{.Ref}}"></audio>{{else if eq .Kind "video"}}<video class="cvid" controls preload="metadata" playsinline src="{{.Ref}}"></video>{{else}}<a class="cmini ic" href="{{.Ref}}" target="_blank" rel="noopener" title="{{tr "bbs.fichier" "fichier"}}">📎</a>{{end}}{{end}}</div>{{end}}
       {{if or (eq .MediaKind "video") (eq .Source "video")}}
       {{/* CLIQUER = LIRE ICI (#1131x). L'embed ne se charge QUE sur clic — pas
            N iframes tierces au chargement du fil (perf + vie privée). Sans URL
            d'embed, la vignette reste un simple lien vers le fil. */}}
-      <div class="prev"><a class="vthumb"{{if .MediaURL}} data-act="cardplay" data-embed="{{urlembed .MediaURL}}"{{end}} href="/t/{{.ID}}"><span class="pop">▶ lire ici</span><span class="pl"><span>▶</span></span></a></div>
+      <div class="prev"><a class="vthumb"{{if .MediaURL}} data-act="cardplay" data-embed="{{urlembed .MediaURL}}"{{end}} href="/t/{{.ID}}"><span class="pop">{{tr "bbs.lire-ici" "▶ lire ici"}}</span><span class="pl"><span>▶</span></span></a></div>
       {{end}}
       {{/* La conversation VIVE remplit l'espace de la carte, du plus récent au
            premier, AU-DESSUS des boutons (#1131q). Remplace l'ancien unique
@@ -198,17 +198,17 @@
       {{if $n.Recents}}<div class="cthread">{{range $n.Recents}}<div class="cmsg"><span class="who">{{.Auteur}} · {{date .At}}</span> {{lien .Extrait}}</div>{{end}}</div>{{end}}
       <div class="dfoot">
         <span class="meta">
-          {{if eq .Visibility "public"}}<span class="pill pub">public</span>{{else}}<span class="pill loc">local</span>{{end}}
-          <span>{{.Author}}</span><span>· {{.Posts}} msg</span><span>· {{date .LastPostAt}}</span>
+          {{if eq .Visibility "public"}}<span class="pill pub">{{tr "bbs.public" "public"}}</span>{{else}}<span class="pill loc">{{tr "bbs.local" "local"}}</span>{{end}}
+          <span>{{.Author}}</span><span>{{tr "bbs.v1-msg-2" "· {v1} msg" "v1" .Posts}}</span><span>· {{date .LastPostAt}}</span>
         </span>
         <span class="grow"></span>
-        {{if and $.V.Connecte (or (eq .MediaKind "video") (eq .Source "video"))}}<form class="inline-f" method="post" action="/media/archive/{{.ID}}"><input type="hidden" name="csrf" value="{{$.V.CSRF}}"><button class="btn" type="submit" title="Archiver vers PeerTube (miroir souverain)">📼 PeerTube</button></form>{{end}}
-        <a class="btn discuss" href="/t/{{.ID}}">💬 Discuter</a>
+        {{if and $.V.Connecte (or (eq .MediaKind "video") (eq .Source "video"))}}<form class="inline-f" method="post" action="/media/archive/{{.ID}}"><input type="hidden" name="csrf" value="{{$.V.CSRF}}"><button class="btn" type="submit" title="{{tr "bbs.archiver-vers-peertube-miroir-souverain" "Archiver vers PeerTube (miroir souverain)"}}">{{tr "bbs.peertube" "📼 PeerTube"}}</button></form>{{end}}
+        <a class="btn discuss" href="/t/{{.ID}}">{{tr "bbs.discuter-2" "💬 Discuter"}}</a>
       </div>
     </article>
     {{end}}{{end}}
     {{else}}
-    <div class="pnl empty">Aucun dossier pour l'instant.{{if .V.Connecte}} Ouvrez le premier fil.{{end}}</div>
+    <div class="pnl empty">{{tr "bbs.aucun-dossier-pour-l-instant" "Aucun dossier pour l'instant."}}{{if .V.Connecte}} {{tr "bbs.ouvrez-le-premier-fil" "Ouvrez le premier fil."}}{{end}}</div>
     {{end}}
     {{end}}
   </main>
@@ -216,22 +216,22 @@
   <aside class="rail rr">
     {{template "avradio" .}}
     <div class="pnl">
-      <h3>Derniers billets <span class="n">{{.Stats.Billets}}</span></h3>
+      <h3>{{tr "bbs.derniers-billets" "Derniers billets"}} <span class="n">{{.Stats.Billets}}</span></h3>
       {{if .BilletsErr}}<div class="errline">{{.BilletsErr}}</div>{{end}}
-      {{range .Billets}}<a class="billet" href="{{.Lien}}"><b>{{.Titre}}</b>{{if .Resume}}<div class="ex">{{.Resume}}</div>{{end}}{{if .Medias}}<div class="bmedias">{{range .Medias}}<img class="bmini" src="{{.}}" alt="" loading="lazy">{{end}}</div>{{end}}<span class="lk">{{.Lien}}</span></a>{{if .Autres}}<div class="billet-autres"><span class="ba-lb">＋ {{len .Autres}} autre(s) du même titre :</span> {{range .Autres}}<a class="ba-lien" href="{{.Lien}}" title="{{.Titre}}">↗</a> {{end}}</div>{{end}}
-      {{else}}{{if not .BilletsErr}}<div class="teaser">Aucun billet pour l'instant.</div>{{end}}{{end}}
+      {{range .Billets}}<a class="billet" href="{{.Lien}}"><b>{{.Titre}}</b>{{if .Resume}}<div class="ex">{{.Resume}}</div>{{end}}{{if .Medias}}<div class="bmedias">{{range .Medias}}<img class="bmini" src="{{.}}" alt="" loading="lazy">{{end}}</div>{{end}}<span class="lk">{{.Lien}}</span></a>{{if .Autres}}<div class="billet-autres"><span class="ba-lb">＋ {{len .Autres}} {{tr "bbs.autre-s-du-meme-titre" "autre(s) du même titre :"}}</span> {{range .Autres}}<a class="ba-lien" href="{{.Lien}}" title="{{.Titre}}">↗</a> {{end}}</div>{{end}}
+      {{else}}{{if not .BilletsErr}}<div class="teaser">{{tr "bbs.aucun-billet-pour-l-instant" "Aucun billet pour l'instant."}}</div>{{end}}{{end}}
     </div>
     <div class="pnl">
-      <h3>Rédaction collaborative <span class="n">{{len .Articles}}</span></h3>
-      {{range .Articles}}<a class="billet" href="/article/{{.ID}}"><b>✍️ {{.Title}}</b><div class="ex">{{len .CoAuteurs}} rédacteur(s) · {{.NbParts}} contribution(s)</div></a>
-      {{else}}<div class="teaser">Aucun article en cours. Écrivez-en un à plusieurs mains, à partir d'un dossier ou d'une page blanche.</div>{{end}}
-      {{if .V.Connecte}}<a class="billet" href="/article/nouveau"><b>＋ Nouvel article</b><div class="ex">à plusieurs mains → publié dans la gazette</div></a>{{end}}
+      <h3>{{tr "bbs.redaction-collaborative-2" "Rédaction collaborative"}} <span class="n">{{len .Articles}}</span></h3>
+      {{range .Articles}}<a class="billet" href="/article/{{.ID}}"><b>✍️ {{.Title}}</b><div class="ex">{{len .CoAuteurs}} {{tr "bbs.redacteur-s-v1-contribution-s" "rédacteur(s) · {v1} contribution(s)" "v1" .NbParts}}</div></a>
+      {{else}}<div class="teaser">{{tr "bbs.aucun-article-en-cours-ecrivez" "Aucun article en cours. Écrivez-en un à plusieurs mains, à partir d'un dossier ou d'une page blanche."}}</div>{{end}}
+      {{if .V.Connecte}}<a class="billet" href="/article/nouveau"><b>{{tr "bbs.nouvel-article" "＋ Nouvel article"}}</b><div class="ex">{{tr "bbs.a-plusieurs-mains-publie-dans" "à plusieurs mains → publié dans la gazette"}}</div></a>{{end}}
     </div>
   </aside>
 </div>
 
 {{template "dock" .}}
-{{if .V.Connecte}}<a class="fab" href="/nouveau"><span class="p">＋</span> Nouveau fil</a>{{end}}
+{{if .V.Connecte}}<a class="fab" href="/nouveau"><span class="p">＋</span> {{tr "bbs.nouveau-fil-2" "Nouveau fil"}}</a>{{end}}
 
 <script src="/static/newsroom.js?v={{.VCSS}}" defer></script>
 <script src="/static/rester-hall.js?v={{.VCSS}}" defer></script>
@@ -239,46 +239,46 @@
 
 {{define "avmast"}}<header class="mast">
   <div class="mast-top">
-    <span>nœud <b>{{.Hote}}</b></span>
-    <span class="l">◆ {{.Stats.Threads}} fils · {{.Stats.Posts}} messages</span>
-    <span class="r">● {{.Stats.Billets}} billets publiés</span>
+    <span>{{tr "bbs.nud" "nœud"}} <b>{{.Hote}}</b></span>
+    <span class="l">{{tr "bbs.v1-fils-v2-messages" "◆ {v1} fils · {v2} messages" "v1" .Stats.Threads "v2" .Stats.Posts}}</span>
+    <span class="r">{{tr "bbs.v1-billets-publies" "● {v1} billets publiés" "v1" .Stats.Billets}}</span>
   </div>
   <div class="mast-main">
-    <a class="logo" href="/"><span class="medaillon{{if .Medaillons}} anime n{{len .Medaillons}}{{end}}"><img class="mark medaille" src="/static/bbs-logo.svg?v={{.VCSS}}" alt="{{.Initiale}}" width="44" height="44">{{range $i, $m := .Medaillons}}<img class="mface" src="{{$m}}?v={{$.VCSS}}" alt="" aria-hidden="true" loading="lazy" width="44" height="44">{{end}}</span><span class="logo-t"><span class="serif logo-h">{{.Site}}</span><span class="sub">la gazette souveraine</span></span></a>
+    <a class="logo" href="/"><span class="medaillon{{if .Medaillons}} anime n{{len .Medaillons}}{{end}}"><img class="mark medaille" src="/static/bbs-logo.svg?v={{.VCSS}}" alt="{{.Initiale}}" width="44" height="44">{{range $i, $m := .Medaillons}}<img class="mface" src="{{$m}}?v={{$.VCSS}}" alt="" aria-hidden="true" loading="lazy" width="44" height="44">{{end}}</span><span class="logo-t"><span class="serif logo-h">{{.Site}}</span><span class="sub">{{tr "bbs.la-gazette-souveraine" "la gazette souveraine"}}</span></span></a>
     <form class="drop" method="get" action="/rechercher">
       <span class="ico" aria-hidden="true">⌕</span>
-      <input id="dropin" name="q" value="{{.Q}}" placeholder="Coller une source (URL) — ou rechercher…" aria-label="Déposer une source ou rechercher">
+      <input id="dropin" name="q" value="{{.Q}}" placeholder="{{tr "bbs.coller-une-source-url-ou" "Coller une source (URL) — ou rechercher…"}}" aria-label="{{tr "bbs.deposer-une-source-ou-rechercher" "Déposer une source ou rechercher"}}">
       <span class="hintk">⌘K</span>
     </form>
     <div class="mast-actions">
-      <span class="pres-chip" title="{{.Online}} visiteur(s) en ligne · {{.MembresOnline}} membre(s) connecté(s)" aria-label="{{.Online}} en ligne, {{.MembresOnline}} membres">
-        <span class="pdot" aria-hidden="true"></span><b>{{.Online}}</b><small>en ligne</small>{{if .MembresOnline}}<span class="psep">·</span><b class="pmemb">{{.MembresOnline}}</b><small>membre{{if gt .MembresOnline 1}}s{{end}}</small>{{end}}
+      <span class="pres-chip" title="{{tr "bbs.v1-visiteur-s-en-ligne" "{v1} visiteur(s) en ligne · {v2} membre(s) connecté(s)" "v1" .Online "v2" .MembresOnline}}" aria-label="{{tr "bbs.v1-en-ligne-v2-membres" "{v1} en ligne, {v2} membres" "v1" .Online "v2" .MembresOnline}}">
+        <span class="pdot" aria-hidden="true"></span><b>{{.Online}}</b><small>{{tr "bbs.en-ligne-2" "en ligne"}}</small>{{if .MembresOnline}}<span class="psep">·</span><b class="pmemb">{{.MembresOnline}}</b><small>{{tr "bbs.membre" "membre"}}{{if gt .MembresOnline 1}}s{{end}}</small>{{end}}
       </span>
       {{if and .V.Connecte .Mod.MP}}<a class="ibtn mpal{{if .NonLus}} on{{end}}" href="/mp" title="Messages privés{{if .NonLus}} — {{.NonLus}} non lu(s){{end}}" aria-label="Messages privés{{if .NonLus}}, {{.NonLus}} non lus{{end}}">✉️{{if .NonLus}}<span class="mpct" aria-hidden="true">{{.NonLus}}</span>{{end}}</a>{{end}}
-      {{if .V.Connecte}}<a class="me-chip" href="/compte" title="Mon compte"><span class="av">{{if .V.Avatar}}<img src="/f/{{.V.Avatar}}" alt="">{{else}}{{.V.Initiales}}{{end}}</span><small>{{.V.Handle}}</small></a>
-      {{else}}<a class="btn primary" href="/login">Entrer</a>{{end}}
-      <a class="ibtn hall-lien" href="https://hall.gk2.secubox.in/" title="Ouvrir dans le Hall WebOS" aria-label="Ouvrir dans le Hall">⧉</a>
-      <button class="ibtn" type="button" data-act="theme" title="Papier / nuit" aria-label="Basculer le thème">◐</button>
+      {{if .V.Connecte}}<a class="me-chip" href="/compte" title="{{tr "bbs.mon-compte" "Mon compte"}}"><span class="av">{{if .V.Avatar}}<img src="/f/{{.V.Avatar}}" alt="">{{else}}{{.V.Initiales}}{{end}}</span><small>{{.V.Handle}}</small></a>
+      {{else}}<a class="btn primary" href="/login">{{tr "bbs.entrer" "Entrer"}}</a>{{end}}
+      <a class="ibtn hall-lien" href="https://hall.gk2.secubox.in/" title="{{tr "bbs.ouvrir-dans-le-hall-webos" "Ouvrir dans le Hall WebOS"}}" aria-label="{{tr "bbs.ouvrir-dans-le-hall" "Ouvrir dans le Hall"}}">⧉</a>
+      <button class="ibtn" type="button" data-act="theme" title="{{tr "bbs.papier-nuit" "Papier / nuit"}}" aria-label="{{tr "bbs.basculer-le-theme" "Basculer le thème"}}">◐</button>
       {{/* #3713 : sur téléphone, ouvre le tiroir où coquille.js range les colonnes. */}}
-      <button class="ibtn tiroir-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="tiroir">☰</button>
+      <button class="ibtn tiroir-btn" type="button" aria-label="{{tr "bbs.menu" "Menu"}}" aria-expanded="false" aria-controls="tiroir">☰</button>
     </div>
   </div>
 </header>{{end}}
 
 {{define "avrubriques"}}<div class="pnl">
-  <h3>Rubriques <span class="n">{{len .Cats}}</span></h3>
-  <a class="rub{{if eq .Vue "accueil"}} on{{end}}" href="/"><span class="g">🗞️</span><span class="nm">À la une</span><span class="ct">{{.Stats.Threads}}</span></a>
+  <h3>{{tr "bbs.rubriques" "Rubriques"}} <span class="n">{{len .Cats}}</span></h3>
+  <a class="rub{{if eq .Vue "accueil"}} on{{end}}" href="/"><span class="g">🗞️</span><span class="nm">{{tr "bbs.a-la-une" "À la une"}}</span><span class="ct">{{.Stats.Threads}}</span></a>
   {{range .Cats}}<a class="rub{{decalage .Profondeur}}" href="/c/{{.Slug}}"><span class="g">{{glypheSalon .Slug .Profondeur}}</span><span class="nm">{{.Title}}</span><span class="ct">{{.Threads}}</span></a>{{end}}
 </div>{{end}}
 
 {{define "avacces"}}<div class="pnl">
-  <h3>Accès</h3>
-  {{if .Mod.Media}}<a class="rub" href="/media"><span class="g">🎧</span><span class="nm">Médiathèque</span></a>{{end}}
-  {{if .Mod.Biblio}}<a class="rub" href="/biblio"><span class="g">📚</span><span class="nm">Bibliothèque</span><span class="ct">{{.Stats.Files}}</span></a>{{end}}
-  {{if .Mod.Billets}}<a class="rub" href="/billets"><span class="g">📝</span><span class="nm">Billets</span><span class="ct">{{.Stats.Billets}}</span></a>{{end}}
-  {{if .Mod.Reseaux}}<a class="rub" href="/c/reseaux"><span class="g">🌐</span><span class="nm">Réseaux</span></a>{{end}}
-  {{if and .V.Connecte .Mod.MP}}<a class="rub" href="/mp"><span class="g">✉️</span><span class="nm">Messages</span>{{if .NonLus}}<span class="ct">{{.NonLus}}</span>{{end}}</a>{{end}}
-  {{if .V.Sysop}}<a class="rub" href="/sysop"><span class="g">🛠️</span><span class="nm">Sysop</span></a>{{end}}
+  <h3>{{tr "bbs.acces" "Accès"}}</h3>
+  {{if .Mod.Media}}<a class="rub" href="/media"><span class="g">🎧</span><span class="nm">{{tr "bbs.mediatheque" "Médiathèque"}}</span></a>{{end}}
+  {{if .Mod.Biblio}}<a class="rub" href="/biblio"><span class="g">📚</span><span class="nm">{{tr "bbs.bibliotheque" "Bibliothèque"}}</span><span class="ct">{{.Stats.Files}}</span></a>{{end}}
+  {{if .Mod.Billets}}<a class="rub" href="/billets"><span class="g">📝</span><span class="nm">{{tr "bbs.billets" "Billets"}}</span><span class="ct">{{.Stats.Billets}}</span></a>{{end}}
+  {{if .Mod.Reseaux}}<a class="rub" href="/c/reseaux"><span class="g">🌐</span><span class="nm">{{tr "bbs.reseaux" "Réseaux"}}</span></a>{{end}}
+  {{if and .V.Connecte .Mod.MP}}<a class="rub" href="/mp"><span class="g">✉️</span><span class="nm">{{tr "bbs.messages" "Messages"}}</span>{{if .NonLus}}<span class="ct">{{.NonLus}}</span>{{end}}</a>{{end}}
+  {{if .V.Sysop}}<a class="rub" href="/sysop"><span class="g">🛠️</span><span class="nm">{{tr "bbs.sysop-2" "Sysop"}}</span></a>{{end}}
 </div>{{end}}
 
 {{/* Rail de droite PARTAGÉ (#1114) : billets + rédaction collaborative. fil.html,
@@ -293,21 +293,21 @@
   {{/* Aucune en-tête ni bouton parent (#1131ae) : le lecteur /micro EST la
        cardlet. Le bouton « détacher » ⧉ vit DANS sa barre de boutons média
        (côté radio), pas ici. On ne touche pas au modèle de boîte. */}}
-  <iframe class="radioframe" src="{{.RadioBase}}/micro" title="Radio SecuBox en direct" allow="autoplay" loading="lazy"></iframe>
+  <iframe class="radioframe" src="{{.RadioBase}}/micro" title="{{tr "bbs.radio-secubox-en-direct" "Radio SecuBox en direct"}}" allow="autoplay" loading="lazy"></iframe>
 </div>{{end}}{{end}}
 
 {{define "avrail"}}{{template "avradio" .}}
 <div class="pnl">
-  <h3>Derniers billets <span class="n">{{.Stats.Billets}}</span></h3>
+  <h3>{{tr "bbs.derniers-billets" "Derniers billets"}} <span class="n">{{.Stats.Billets}}</span></h3>
   {{if .BilletsErr}}<div class="errline">{{.BilletsErr}}</div>{{end}}
-  {{range .Billets}}<a class="billet" href="{{.Lien}}"><b>{{.Titre}}</b>{{if .Resume}}<div class="ex">{{.Resume}}</div>{{end}}{{if .Medias}}<div class="bmedias">{{range .Medias}}<img class="bmini" src="{{.}}" alt="" loading="lazy">{{end}}</div>{{end}}<span class="lk">{{.Lien}}</span></a>{{if .Autres}}<div class="billet-autres"><span class="ba-lb">＋ {{len .Autres}} autre(s) du même titre :</span> {{range .Autres}}<a class="ba-lien" href="{{.Lien}}" title="{{.Titre}}">↗</a> {{end}}</div>{{end}}
-  {{else}}{{if not .BilletsErr}}<div class="teaser">Aucun billet pour l'instant.</div>{{end}}{{end}}
+  {{range .Billets}}<a class="billet" href="{{.Lien}}"><b>{{.Titre}}</b>{{if .Resume}}<div class="ex">{{.Resume}}</div>{{end}}{{if .Medias}}<div class="bmedias">{{range .Medias}}<img class="bmini" src="{{.}}" alt="" loading="lazy">{{end}}</div>{{end}}<span class="lk">{{.Lien}}</span></a>{{if .Autres}}<div class="billet-autres"><span class="ba-lb">＋ {{len .Autres}} {{tr "bbs.autre-s-du-meme-titre" "autre(s) du même titre :"}}</span> {{range .Autres}}<a class="ba-lien" href="{{.Lien}}" title="{{.Titre}}">↗</a> {{end}}</div>{{end}}
+  {{else}}{{if not .BilletsErr}}<div class="teaser">{{tr "bbs.aucun-billet-pour-l-instant" "Aucun billet pour l'instant."}}</div>{{end}}{{end}}
 </div>
 <div class="pnl">
-  <h3>Rédaction collaborative <span class="n">{{len .Articles}}</span></h3>
-  {{range .Articles}}<a class="billet" href="/article/{{.ID}}"><b>✍️ {{.Title}}</b><div class="ex">{{len .CoAuteurs}} rédacteur(s) · {{.NbParts}} contribution(s)</div></a>
-  {{else}}<div class="teaser">Aucun article en cours.</div>{{end}}
-  {{if .V.Connecte}}<a class="billet" href="/article/nouveau"><b>＋ Nouvel article</b><div class="ex">à plusieurs mains → publié dans la gazette</div></a>{{end}}
+  <h3>{{tr "bbs.redaction-collaborative-2" "Rédaction collaborative"}} <span class="n">{{len .Articles}}</span></h3>
+  {{range .Articles}}<a class="billet" href="/article/{{.ID}}"><b>✍️ {{.Title}}</b><div class="ex">{{len .CoAuteurs}} {{tr "bbs.redacteur-s-v1-contribution-s" "rédacteur(s) · {v1} contribution(s)" "v1" .NbParts}}</div></a>
+  {{else}}<div class="teaser">{{tr "bbs.aucun-article-en-cours" "Aucun article en cours."}}</div>{{end}}
+  {{if .V.Connecte}}<a class="billet" href="/article/nouveau"><b>{{tr "bbs.nouvel-article" "＋ Nouvel article"}}</b><div class="ex">{{tr "bbs.a-plusieurs-mains-publie-dans" "à plusieurs mains → publié dans la gazette"}}</div></a>{{end}}
 </div>{{end}}
 
 
@@ -315,15 +315,15 @@
      salon) ET mediatheque.html (émissions) le réutilisent — une seule source
      pour la mosaïque des derniers dossiers. */}}
 {{define "avunealune"}}
-    <section class="caroussel" aria-label="À la une — carrousel des derniers dossiers">
-      <div class="carhead"><h2 class="serif">À la une</h2><span class="sub">glissez, flèches ◀ ▶ ou ← →</span>
+    <section class="caroussel" aria-label="{{tr "bbs.a-la-une-carrousel-des" "À la une — carrousel des derniers dossiers"}}">
+      <div class="carhead"><h2 class="serif">{{tr "bbs.a-la-une" "À la une"}}</h2><span class="sub">{{tr "bbs.glissez-fleches-ou" "glissez, flèches ◀ ▶ ou ← →"}}</span>
         {{/* Remonter en haut À GAUCHE des flèches (#1206) : le carrousel porte
              déjà la seule barre de contrôle de la page, autant l'y mettre plutôt
              que d'inventer un second jeu de boutons. Vaut pour les deux
              surfaces — BBS embarqué dans le Hall et BBS en accès direct : le
              défilement porte sur le document courant, qui est celui de l'iframe
              quand on est embarqué. */}}
-        <span class="carnav"><button class="carbtn cartop" type="button" data-act="cartop" aria-label="Remonter en haut de la page" title="Remonter en haut">↑</button><button class="carbtn" type="button" data-act="carprev" aria-label="Dossier précédent">◀</button><button class="carbtn" type="button" data-act="carnext" aria-label="Dossier suivant">▶</button></span>
+        <span class="carnav"><button class="carbtn cartop" type="button" data-act="cartop" aria-label="{{tr "bbs.remonter-en-haut-de-la" "Remonter en haut de la page"}}" title="{{tr "bbs.remonter-en-haut" "Remonter en haut"}}">↑</button><button class="carbtn" type="button" data-act="carprev" aria-label="{{tr "bbs.dossier-precedent" "Dossier précédent"}}">◀</button><button class="carbtn" type="button" data-act="carnext" aria-label="{{tr "bbs.dossier-suivant" "Dossier suivant"}}">▶</button></span>
       </div>
       <div class="cartrack" id="cartrack" tabindex="0" role="list">
         {{/* #1180 : « À la une » plafonné à 12 dossiers — au-delà, le carrousel
@@ -335,9 +335,9 @@
         <a class="ccard" role="listitem" data-k="podcast" href="/media#f{{$f.ID}}">
           {{if $f.Vignette}}<span class="cccover"><img src="{{$f.Vignette}}" alt="" loading="lazy"></span>{{end}}
           <div class="ccbody">
-            <div class="cctop"><span class="ccic">{{$f.Glyphe}}</span><span class="cctype">médiathèque</span><span class="ccmed">🎧</span></div>
+            <div class="cctop"><span class="ccic">{{$f.Glyphe}}</span><span class="cctype">{{tr "bbs.mediatheque-3" "médiathèque"}}</span><span class="ccmed">🎧</span></div>
             <h3 class="serif">{{$f.Titre}}</h3>
-            <div class="ccwho">{{len $f.Episodes}} épisode(s)</div>
+            <div class="ccwho">{{len $f.Episodes}} {{tr "bbs.episode-s" "épisode(s)"}}</div>
           </div>
         </a>
         {{else}}{{with .Fil}}
@@ -361,7 +361,7 @@
         <a class="ccard" role="listitem" data-k="{{if eq .MediaKind "audio"}}podcast{{else if eq .MediaKind "video"}}video{{else if eq .Source "video"}}video{{else if eq .Source "podcast"}}podcast{{else if .Source}}url{{else}}fil{{end}}" href="/t/{{.ID}}">
           {{if $cover}}<span class="cccover"><img src="{{$cover}}" alt="" loading="lazy"></span>{{else if $vidc}}<span class="cccover vid"><video src="{{$vidc}}#t=0.5" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video></span>{{else if $ytv}}<span class="cccover"><img src="{{$ytv}}" alt="" loading="lazy"></span>{{else if or (eq .MediaKind "video") (eq .Source "video") $hasVid}}<span class="cccover vid"></span>{{else if $n.CleApercu}}<span class="cccover"><img src="/urlshot/{{$n.CleApercu}}?v={{$.VCSS}}" alt="" loading="lazy"></span>{{else}}<span class="cccover ph"><span class="phg">{{$g}}</span></span>{{end}}
           <div class="ccbody">
-            <div class="cctop"><span class="ccic">{{$g}}</span><span class="cctype">{{if .Source}}{{.Source}}{{else}}discussion{{end}}</span>{{if and (or $hasVid (eq .MediaKind "video") (eq .Source "video")) (ne $prim "video")}}<span class="ccmed">🎬</span>{{end}}{{if and (or $hasAud (eq .MediaKind "audio") (eq .Source "podcast")) (ne $prim "audio")}}<span class="ccmed">🎧</span>{{end}}{{if $hasFile}}<span class="ccmed">📎</span>{{end}}</div>
+            <div class="cctop"><span class="ccic">{{$g}}</span><span class="cctype">{{if .Source}}{{.Source}}{{else}}{{tr "bbs.discussion" "discussion"}}{{end}}</span>{{if and (or $hasVid (eq .MediaKind "video") (eq .Source "video")) (ne $prim "video")}}<span class="ccmed">🎬</span>{{end}}{{if and (or $hasAud (eq .MediaKind "audio") (eq .Source "podcast")) (ne $prim "audio")}}<span class="ccmed">🎧</span>{{end}}{{if $hasFile}}<span class="ccmed">📎</span>{{end}}</div>
             <h3 class="serif">{{.Title}}</h3>
             {{/* TEXTE BRUT, PAS `lien` : la carte est DÉJÀ un <a>. Un <a> imbriqué
                  (ce que produit `lien` sur une URL) est invalide — le navigateur

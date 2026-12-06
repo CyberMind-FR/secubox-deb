@@ -6,7 +6,7 @@
 -->
 
 {{define "vignette"}}<span class="av">{{if .A}}<img src="/f/{{.A}}" alt="">{{else}}{{.I}}{{end}}</span>{{end}}
-{{define "layout"}}<!doctype html><html lang="fr" data-connecte="{{if .V.Connecte}}1{{else}}0{{end}}"><head>
+{{define "layout"}}<!doctype html><html lang="{{langue}}" data-sbx-textes="{{textesJS}}" data-connecte="{{if .V.Connecte}}1{{else}}0{{end}}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Titre}} — {{.Site}}</title>
 <!-- La banniere de sante du WAF ne s'affiche PAS ici, et c'est voulu.
@@ -32,10 +32,10 @@
 <meta name="sbx-no-health-banner">
 <link rel="stylesheet" href="/static/bbs.css?v={{.VCSS}}">
 </head><body>
-{{if not .V.Connecte}}<div class="embed-entree" role="region" aria-label="Entrer">
-  <span>Vous lisez en visiteur.</span>
-  <a class="btn primary" href="/sbx/entrer">Entrer avec ma session SecuBox</a>
-  <a class="btn" href="/login">Autre compte</a>
+{{if not .V.Connecte}}<div class="embed-entree" role="region" aria-label="{{tr "bbs.entrer" "Entrer"}}">
+  <span>{{tr "bbs.vous-lisez-en-visiteur" "Vous lisez en visiteur."}}</span>
+  <a class="btn primary" href="/sbx/entrer">{{tr "bbs.entrer-avec-ma-session-secubox" "Entrer avec ma session SecuBox"}}</a>
+  <a class="btn" href="/login">{{tr "bbs.autre-compte" "Autre compte"}}</a>
 </div>{{end}}
 
 <!-- COQUILLE A TROIS COLONNES (maquette de reference, www/mockup-reference.html).
@@ -50,24 +50,24 @@
 
   <header class="bar">
     <button class="iconbtn menu-bascule" type="button"
-            aria-label="Afficher les salons" aria-expanded="false"
+            aria-label="{{tr "bbs.afficher-les-salons" "Afficher les salons"}}" aria-expanded="false"
             aria-controls="rail">☰</button>
     <a class="marque" href="/"><span class="mark">{{.Initiale}}</span>{{.Site}}</a>
     {{if .Cat.Slug}}<span class="chip">◆ {{.Cat.Title}}</span>{{end}}
     <div class="sp"></div>
     <form class="search" method="get" action="/rechercher">
       <span aria-hidden="true">⌕</span>
-      <input name="q" value="{{.Q}}" placeholder="Rechercher…" aria-label="Rechercher dans les fils">
+      <input name="q" value="{{.Q}}" placeholder="{{tr "bbs.rechercher" "Rechercher…"}}" aria-label="{{tr "bbs.rechercher-dans-les-fils" "Rechercher dans les fils"}}">
     </form>
-    <button class="iconbtn" type="button" data-act="theme" title="Papier / nuit" aria-label="Basculer le thème">◐</button>
+    <button class="iconbtn" type="button" data-act="theme" title="{{tr "bbs.papier-nuit" "Papier / nuit"}}" aria-label="{{tr "bbs.basculer-le-theme" "Basculer le thème"}}">◐</button>
     {{if .V.Connecte}}
-      <a class="me" href="/compte" title="Mon compte">{{template "vignette" (vignette .V.Avatar .V.Initiales)}}<span class="me-nom">{{.V.Handle}}</span></a>
+      <a class="me" href="/compte" title="{{tr "bbs.mon-compte" "Mon compte"}}">{{template "vignette" (vignette .V.Avatar .V.Initiales)}}<span class="me-nom">{{.V.Handle}}</span></a>
       <form method="post" action="/logout" class="s6b8b63d">
         <input type="hidden" name="csrf" value="{{.V.CSRF}}">
-        <button class="iconbtn" type="submit" title="Quitter">⏻</button>
+        <button class="iconbtn" type="submit" title="{{tr "bbs.quitter" "Quitter"}}">⏻</button>
       </form>
     {{else}}
-      <a class="btn primary" href="/login">Se connecter</a>
+      <a class="btn primary" href="/login">{{tr "bbs.se-connecter" "Se connecter"}}</a>
     {{end}}
   </header>
 
@@ -84,21 +84,21 @@
        bascule. Le serveur sait, la feuille obeit. */}}
   <div class="corps{{if and .Threads .Cat.Title}} volet-liste{{end}}{{if and .Convs (not .Avec.Handle)}} volet-liste{{end}}">
 
-    <nav class="rail" id="rail" aria-label="Navigation principale">
-      <div class="railhead">Actifs</div>
-      <a class="nav" {{if eq .Vue "forums"}}aria-current="page"{{end}} href="/"><span class="ic">💬</span>Forums<span class="n">{{.Stats.Threads}}</span></a>
-      {{if .Mod.Media}}<a class="nav" {{if eq .Vue "media"}}aria-current="page"{{end}} href="/media"><span class="ic">🎧</span>Média</a>{{end}}
-      {{if .Mod.Biblio}}<a class="nav" {{if eq .Vue "biblio"}}aria-current="page"{{end}} href="/biblio"><span class="ic">📚</span>Bibliothèque<span class="n">{{.Stats.Files}}</span></a>{{end}}
-      {{if and .V.Connecte .Mod.MP}}<a class="nav" {{if eq .Vue "mp"}}aria-current="page"{{end}} href="/mp"><span class="ic">✉️</span>Messages{{if .NonLus}}<span class="n p-new">{{.NonLus}}</span>{{end}}</a>{{end}}
-      {{if .Mod.Billets}}<a class="nav" {{if eq .Vue "billets"}}aria-current="page"{{end}} href="/billets"><span class="ic">📝</span>Billets<span class="n">{{.Stats.Billets}}</span></a>{{end}}
-      {{if .Mod.Reseaux}}<a class="nav" href="/c/reseaux"><span class="ic">🌐</span>Réseaux</a>{{end}}
+    <nav class="rail" id="rail" aria-label="{{tr "bbs.navigation-principale" "Navigation principale"}}">
+      <div class="railhead">{{tr "bbs.actifs" "Actifs"}}</div>
+      <a class="nav" {{if eq .Vue "forums"}}aria-current="page"{{end}} href="/"><span class="ic">💬</span>{{tr "bbs.forums" "Forums"}}<span class="n">{{.Stats.Threads}}</span></a>
+      {{if .Mod.Media}}<a class="nav" {{if eq .Vue "media"}}aria-current="page"{{end}} href="/media"><span class="ic">🎧</span>{{tr "bbs.media" "Média"}}</a>{{end}}
+      {{if .Mod.Biblio}}<a class="nav" {{if eq .Vue "biblio"}}aria-current="page"{{end}} href="/biblio"><span class="ic">📚</span>{{tr "bbs.bibliotheque" "Bibliothèque"}}<span class="n">{{.Stats.Files}}</span></a>{{end}}
+      {{if and .V.Connecte .Mod.MP}}<a class="nav" {{if eq .Vue "mp"}}aria-current="page"{{end}} href="/mp"><span class="ic">✉️</span>{{tr "bbs.messages" "Messages"}}{{if .NonLus}}<span class="n p-new">{{.NonLus}}</span>{{end}}</a>{{end}}
+      {{if .Mod.Billets}}<a class="nav" {{if eq .Vue "billets"}}aria-current="page"{{end}} href="/billets"><span class="ic">📝</span>{{tr "bbs.billets" "Billets"}}<span class="n">{{.Stats.Billets}}</span></a>{{end}}
+      {{if .Mod.Reseaux}}<a class="nav" href="/c/reseaux"><span class="ic">🌐</span>{{tr "bbs.reseaux" "Réseaux"}}</a>{{end}}
 
-      <div class="railhead">Salons</div>
+      <div class="railhead">{{tr "bbs.salons" "Salons"}}</div>
       {{range .Cats}}<a class="nav{{decalage .Profondeur}}" href="/c/{{.Slug}}"><span class="ic">{{if .Profondeur}}↳{{else}}🗨️{{end}}</span>{{.Title}}<span class="n">{{.Threads}}</span></a>{{end}}
 
       {{if .V.Connecte}}{{if .V.Sysop}}
-      <div class="railhead">Console</div>
-      <a class="nav" href="/sysop"><span class="ic">🛠️</span>Sysop</a>
+      <div class="railhead">{{tr "bbs.console" "Console"}}</div>
+      <a class="nav" href="/sysop"><span class="ic">🛠️</span>{{tr "bbs.sysop-2" "Sysop"}}</a>
       {{end}}{{end}}
     </nav>
 
@@ -122,10 +122,10 @@
          pour tout le module. -->
     <div class="liste">
       <div class="liste-tete">
-        <h2>Messages</h2>
+        <h2>{{tr "bbs.messages" "Messages"}}</h2>
         <span class="cnt">{{len .Convs}}</span>
       </div>
-      {{if .Convs}}<div class="railhead">Conversations</div>{{end}}
+      {{if .Convs}}<div class="railhead">{{tr "bbs.conversations" "Conversations"}}</div>{{end}}
       {{range .Convs}}
       <a class="fil-item conv" href="/mp/{{.Handle}}"
          {{if eq .Handle $.Avec.Handle}}aria-current="page"{{end}}>
@@ -141,7 +141,7 @@
            membres et devenait un mur a cinquante ; l'annuaire complet est une
            recherche, sur sa propre page. -->
       {{if .Carnet}}
-      <div class="railhead">Carnet</div>
+      <div class="railhead">{{tr "bbs.carnet" "Carnet"}}</div>
       {{range .Carnet}}
       <a class="fil-item conv" href="/mp/{{.Handle}}"
          {{if eq .Handle $.Avec.Handle}}aria-current="page"{{end}}>
@@ -154,20 +154,20 @@
       {{end}}
       {{end}}
       <div class="mp-choix">
-        <a class="mp-membre" href="/mp/annuaire">🔍 Annuaire des membres</a>
+        <a class="mp-membre" href="/mp/annuaire">{{tr "bbs.annuaire-des-membres-2" "🔍 Annuaire des membres"}}</a>
       </div>
     </div>
     {{else if .Threads}}
     <div class="liste">
       <div class="liste-tete">
-        <h2>{{if .Cat.Title}}{{.Cat.Title}}{{else}}Derniers fils{{end}}</h2>
+        <h2>{{if .Cat.Title}}{{.Cat.Title}}{{else}}{{tr "bbs.derniers-fils" "Derniers fils"}}{{end}}</h2>
         <span class="cnt">{{len .Threads}}</span>
         {{/* « Tout marquer lu » n'apparait QUE s'il y a quelque chose a marquer :
              un bouton qui ne fait rien apprend au lecteur a ne plus le regarder. */}}
         {{if and .V.Connecte .TotalFilsNonLus}}
         <form method="post" action="/lu/tout" class="tout-lu">
           <input type="hidden" name="csrf" value="{{.V.CSRF}}">
-          <button class="btn sm">{{.TotalFilsNonLus}} non lu(s) — tout marquer lu</button>
+          <button class="btn sm">{{tr "bbs.v1-non-lu-s-tout" "{v1} non lu(s) — tout marquer lu" "v1" .TotalFilsNonLus}}</button>
         </form>
         {{end}}
       </div>
@@ -177,12 +177,12 @@
          {{if eq .ID $.T.ID}}aria-current="page"{{end}}>
         {{/* Le point NE PORTE PAS SEUL l'information : il double le mot
              « nouveau », lisible par une synthese vocale et a l'impression. */}}
-        <h3>{{if $neuf}}<span class="pastille" aria-hidden="true">●</span><span class="sr">nouveau — </span>{{end}}{{.Title}}</h3>
+        <h3>{{if $neuf}}<span class="pastille" aria-hidden="true">●</span><span class="sr">{{tr "bbs.nouveau-2" "nouveau —"}} </span>{{end}}{{.Title}}</h3>
         <div class="meta">
-          {{if eq .Visibility "public"}}<span class="pill p-pub">public</span>{{else}}<span class="pill p-local">local</span>{{end}}
+          {{if eq .Visibility "public"}}<span class="pill p-pub">{{tr "bbs.public" "public"}}</span>{{else}}<span class="pill p-local">{{tr "bbs.local" "local"}}</span>{{end}}
           {{if .Published}}<span class="pill p-billet">✦</span>{{end}}
           {{if .Source}}<span class="pill p-src">{{.Source}}</span>{{end}}
-          <span>{{.Author}}</span><span>·</span><span>{{.Posts}} msg</span><span>·</span><span>{{date .LastPostAt}}</span>
+          <span>{{.Author}}</span><span>·</span><span>{{tr "bbs.v1-msg" "{v1} msg" "v1" .Posts}}</span><span>·</span><span>{{date .LastPostAt}}</span>
         </div>
       </a>
       {{end}}
@@ -198,24 +198,24 @@
        est, qui l'on est, ce qui attend, et la version du schema. C'est
        l'heritage direct de la barre d'etat des BBS. -->
   <div class="etat">
-    <span>nœud <b>{{.Hote}}</b></span><span class="sep">│</span>
-    {{if .V.Connecte}}<span>membre <b>{{.V.Handle}}</b>{{if .V.Sysop}} · sysop{{end}}</span>
-    {{else}}<span>visiteur</span>{{end}}<span class="sep">│</span>
-    <span>◈ {{.Stats.Threads}} fils</span><span class="sep">│</span>
-    {{if .V.Connecte}}<span>✉ <b>{{.NonLus}}</b> non lus</span><span class="sep">│</span>{{end}}
-    <span class="vert">● en ligne</span>
+    <span>{{tr "bbs.nud" "nœud"}} <b>{{.Hote}}</b></span><span class="sep">│</span>
+    {{if .V.Connecte}}<span>{{tr "bbs.membre" "membre"}} <b>{{.V.Handle}}</b>{{if .V.Sysop}} {{tr "bbs.sysop-3" "· sysop"}}{{end}}</span>
+    {{else}}<span>{{tr "bbs.visiteur" "visiteur"}}</span>{{end}}<span class="sep">│</span>
+    <span>{{tr "bbs.v1-fils-2" "◈ {v1} fils" "v1" .Stats.Threads}}</span><span class="sep">│</span>
+    {{if .V.Connecte}}<span>✉ <b>{{.NonLus}}</b> {{tr "bbs.non-lus" "non lus"}}</span><span class="sep">│</span>{{end}}
+    <span class="vert">{{tr "bbs.en-ligne" "● en ligne"}}</span>
   </div>
 
   <!-- Barre basse : TELEPHONE UNIQUEMENT (bbs.css la masque des la tablette).
        Sur cinq pouces, le rail deroulant volerait la moitie de l'ecran ; une
        barre de cinq cibles larges se manie au pouce. -->
-  <nav class="basse" aria-label="Navigation">
-    <a href="/" {{if eq .Vue "forums"}}aria-current="page"{{end}}><span class="ic">◈</span>Forums</a>
-    {{if .Mod.Media}}<a href="/media" {{if eq .Vue "media"}}aria-current="page"{{end}}><span class="ic">▶</span>Média</a>{{end}}
-    {{if and .V.Connecte .Mod.MP}}<a href="/mp" {{if eq .Vue "mp"}}aria-current="page"{{end}}><span class="ic">✉</span>Messages{{if .NonLus}}<span class="n p-new">{{.NonLus}}</span>{{end}}</a>{{end}}
-    {{if .Mod.Billets}}<a href="/billets" {{if eq .Vue "billets"}}aria-current="page"{{end}}><span class="ic">✦</span>Billets</a>{{end}}
-    {{if .V.Connecte}}<a href="/compte" {{if eq .Vue "compte"}}aria-current="page"{{end}}><span class="ic">👤</span>Compte</a>
-    {{else}}<a href="/login"><span class="ic">👤</span>Entrer</a>{{end}}
+  <nav class="basse" aria-label="{{tr "bbs.navigation" "Navigation"}}">
+    <a href="/" {{if eq .Vue "forums"}}aria-current="page"{{end}}><span class="ic">◈</span>{{tr "bbs.forums" "Forums"}}</a>
+    {{if .Mod.Media}}<a href="/media" {{if eq .Vue "media"}}aria-current="page"{{end}}><span class="ic">▶</span>{{tr "bbs.media" "Média"}}</a>{{end}}
+    {{if and .V.Connecte .Mod.MP}}<a href="/mp" {{if eq .Vue "mp"}}aria-current="page"{{end}}><span class="ic">✉</span>{{tr "bbs.messages" "Messages"}}{{if .NonLus}}<span class="n p-new">{{.NonLus}}</span>{{end}}</a>{{end}}
+    {{if .Mod.Billets}}<a href="/billets" {{if eq .Vue "billets"}}aria-current="page"{{end}}><span class="ic">✦</span>{{tr "bbs.billets" "Billets"}}</a>{{end}}
+    {{if .V.Connecte}}<a href="/compte" {{if eq .Vue "compte"}}aria-current="page"{{end}}><span class="ic">👤</span>{{tr "bbs.compte" "Compte"}}</a>
+    {{else}}<a href="/login"><span class="ic">👤</span>{{tr "bbs.entrer" "Entrer"}}</a>{{end}}
   </nav>
 
 </div>

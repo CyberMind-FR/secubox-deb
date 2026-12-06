@@ -7,40 +7,38 @@
 
 {{define "corps"}}
 <div class="ph"><div>
-  <h1 class="serif">{{if .Cat.Title}}{{.Cat.Title}}{{else}}Forums{{end}}</h1>
+  <h1 class="serif">{{if .Cat.Title}}{{.Cat.Title}}{{else}}{{tr "bbs.forums" "Forums"}}{{end}}</h1>
   <p>{{if .Cat.Desc}}{{.Cat.Desc}}{{else}}
-    {{if .V.Connecte}}Tout ce qui s'écrit ici. Le badge dit d'où vient chaque fil.
-    {{else}}Ce qui est ouvert au public. Les membres voient davantage.{{end}}{{end}}</p>
+    {{if .V.Connecte}}{{tr "bbs.tout-ce-qui-s-ecrit" "Tout ce qui s'écrit ici. Le badge dit d'où vient chaque fil."}}
+    {{else}}{{tr "bbs.ce-qui-est-ouvert-au" "Ce qui est ouvert au public. Les membres voient davantage."}}{{end}}{{end}}</p>
 </div>{{if .V.Connecte}}<div class="row sca6fc03">
-  <a class="btn primary" href="/nouveau{{if .Cat.Slug}}?c={{.Cat.Slug}}{{end}}">＋ Nouveau fil</a>
+  <a class="btn primary" href="/nouveau{{if .Cat.Slug}}?c={{.Cat.Slug}}{{end}}">{{tr "bbs.nouveau-fil" "＋ Nouveau fil"}}</a>
 </div>{{end}}</div>
 
 {{if not .Cat.Title}}
 <div class="grid g3 sbf4a218">
-  <div class="card stat"><div class="n">{{.Stats.Threads}}</div><div class="l">fils</div></div>
-  <div class="card stat"><div class="n">{{.Stats.Posts}}</div><div class="l">messages</div></div>
-  <div class="card stat"><div class="n sc9cd860">{{.Stats.Billets}}</div><div class="l">billets publiés</div></div>
+  <div class="card stat"><div class="n">{{.Stats.Threads}}</div><div class="l">{{tr "bbs.fils" "fils"}}</div></div>
+  <div class="card stat"><div class="n">{{.Stats.Posts}}</div><div class="l">{{tr "bbs.messages-2" "messages"}}</div></div>
+  <div class="card stat"><div class="n sc9cd860">{{.Stats.Billets}}</div><div class="l">{{tr "bbs.billets-publies" "billets publiés"}}</div></div>
 </div>
 <div class="card s4b54525">
   {{range .Cats}}<a class="board s15cb695{{decalage .Profondeur}}" href="/c/{{.Slug}}">
     <div class="ic sf381ae3">{{if .Profondeur}}↳{{else}}◆{{end}}</div>
     <div><b>{{.Title}}</b><div class="d">{{.Desc}}</div></div>
-    <div class="meta">{{.Threads}} fils</div>
-  </a>{{else}}<div class="pad sb0455c2">Aucun salon pour l'instant.</div>{{end}}
+    <div class="meta">{{tr "bbs.v1-fils" "{v1} fils" "v1" .Threads}}</div>
+  </a>{{else}}<div class="pad sb0455c2">{{tr "bbs.aucun-salon-pour-l-instant" "Aucun salon pour l'instant."}}</div>{{end}}
 </div>
 {{end}}
 
 <div class="note v s92c18f6">
-  <b>Les fils sont dans la colonne du milieu.</b>
-  Choisissez-en un pour le lire ici — la liste reste sous les yeux, on ne perd
-  pas sa place en lisant.
+  <b>{{tr "bbs.les-fils-sont-dans-la" "Les fils sont dans la colonne du milieu."}}</b>
+  {{tr "bbs.choisissez-en-un-pour-le" "Choisissez-en un pour le lire ici — la liste reste sous les yeux, on ne perd pas sa place en lisant."}}
 </div>
 
 {{if not .V.Connecte}}
 <div class="note v s92c18f6">
-  <b>Vous voyez la partie publique.</b>
-  Les fils locaux ne sont ni listés ici, ni accessibles par leur adresse.
-  L'inscription se fait sur invitation.
+  <b>{{tr "bbs.vous-voyez-la-partie-publique" "Vous voyez la partie publique."}}</b>
+  {{tr "bbs.les-fils-locaux-ne-sont" "Les fils locaux ne sont ni listés ici, ni accessibles par leur adresse. L'inscription se fait sur invitation."}}
 </div>
 {{end}}
 {{end}}
