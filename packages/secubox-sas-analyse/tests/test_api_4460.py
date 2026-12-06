@@ -8,8 +8,15 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from api import main
+import importlib.util
+from pathlib import Path
+
 from secubox_core.auth import require_jwt, require_lecture
+
+# Chargé par chemin : un autre paquet de la session pytest a aussi un module « api.main ».
+_spec = importlib.util.spec_from_file_location("sas_analyse_api", Path(__file__).resolve().parents[1] / "api" / "main.py")
+main = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(main)
 
 SHA = "c" * 64
 
