@@ -134,7 +134,18 @@ func ecrireEtat(chemin string, e Etat) {
 	if err == nil && os.Chmod(f.Name(), 0o640) == nil && os.Rename(f.Name(), chemin) == nil {
 		return
 	}
+	signalerEcriture(chemin, err)
 	_ = os.Remove(f.Name())
+}
+
+// signalerEcriture : un rapport non écrit rend la vue Captures muette ; le dire une fois par chemin.
+var ecrituresSignalees = map[string]bool{}
+
+func signalerEcriture(chemin string, err error) {
+	if !ecrituresSignalees[chemin] {
+		ecrituresSignalees[chemin] = true
+		log.Printf("sbx-sas-hote: écriture impossible de %s : %v", chemin, err)
+	}
 }
 
 // bloquees : paquets jetés par les drop du sas (tout ce que le conteneur a tenté et tout accès direct refusé).
@@ -204,6 +215,7 @@ func ecrireJSON(chemin string, v any) {
 	}
 	f, err := os.CreateTemp(filepath.Dir(chemin), ".tmp-*")
 	if err != nil {
+		signalerEcriture(chemin, err)
 		return
 	}
 	_, err = f.Write(append(b, '\n'))

@@ -75,11 +75,13 @@ type Shell struct {
 	etapes int
 	fermer bool
 	env    map[string]string
+	statut int // $? de la dernière commande
+	prof   int // profondeur courante, pour $(…) et `…`
 }
 
 // Nouveau crée un shell neuf (système de fichiers neuf).
 func Nouveau(decor string) *Shell {
-	s := &Shell{Decor: decor, cwd: "/", fs: map[string]*fichier{}, env: map[string]string{"PATH": "/sbin:/usr/sbin:/bin:/usr/bin", "HOME": "/root", "SHELL": "/bin/sh"}}
+	s := &Shell{Decor: decor, cwd: "/", fs: map[string]*fichier{}, env: map[string]string{"PATH": "/sbin:/usr/sbin:/bin:/usr/bin", "HOME": "/root", "SHELL": "/bin/sh", "USER": "root", "LOGNAME": "root", "PWD": "/", "TERM": "vt100"}}
 	for _, d := range []string{"/", "/bin", "/sbin", "/usr", "/usr/bin", "/usr/sbin", "/tmp", "/var", "/var/tmp", "/var/run",
 		"/dev", "/dev/shm", "/proc", "/mnt", "/etc", "/root", "/home", "/lib", "/mnt/mtd", "/boot", "/sys"} {
 		s.fs[d] = &fichier{dossier: true, mode: "drwxr-xr-x"}
@@ -106,7 +108,12 @@ func enteteELF(decor string) []byte {
 	}
 	h[16], h[18], h[20] = 2, machine, 1
 	h[40], h[42], h[44] = 52, 32, 7
-	return h
+	// Corps FACTICE (octets de remplissage, aucune instruction) pour que cat | head et dd lisent au-delà de l'en-tête.
+	corps := make([]byte, 1024)
+	for i := range corps {
+		corps[i] = byte(i*7 + 3)
+	}
+	return append(h, corps...)
 }
 
 func cpuinfo(decor string) string {
@@ -201,6 +208,21 @@ func decouper(l string) []jeton {
 				i++
 			}
 			out = append(out, jeton{op: op})
+		case c == '$' && i+1 < len(l) && l[i+1] == '(':
+			enMot = true
+			j := fermeture(l, i+1)
+			b.WriteString(l[i:j])
+			i = j - 1
+		case c == '`':
+			enMot = true
+			j := strings.IndexByte(l[i+1:], '`')
+			if j < 0 {
+				b.WriteString(l[i:])
+				i = len(l)
+			} else {
+				b.WriteString(l[i : i+j+2])
+				i += j + 1
+			}
 		default:
 			enMot = true
 			b.WriteByte(c)
@@ -217,7 +239,26 @@ type simple struct {
 	entree     string
 }
 
+// fermeture : indice qui suit la parenthèse fermant celle ouverte en l[i] (ou len(l)).
+func fermeture(l string, i int) int {
+	n := 0
+	for ; i < len(l); i++ {
+		switch l[i] {
+		case '(':
+			n++
+		case ')':
+			if n--; n == 0 {
+				return i + 1
+			}
+		}
+	}
+	return len(l)
+}
+
 func (s *Shell) ligne(l string, prof int) string {
+	ancienne := s.prof
+	s.prof = prof
+	defer func() { s.prof = ancienne }()
 	jetons := decouper(l)
 	var out strings.Builder
 	ok := true
@@ -236,6 +277,10 @@ func (s *Shell) ligne(l string, prof int) string {
 			if lien == ";" || lien == "&" || (lien == "&&" && ok) || (lien == "||" && !ok) {
 				var o string
 				o, ok = s.tuyau(tuyau, prof)
+				s.statut = 0
+				if !ok {
+					s.statut = 1
+				}
 				if out.Len()+len(o) > MaxSortie {
 					o = o[:max(0, MaxSortie-out.Len())]
 				}
@@ -280,16 +325,49 @@ func (s *Shell) ligne(l string, prof int) string {
 
 // expanser : seules $VAR et ${VAR} des variables du shell simulé.
 func (s *Shell) expanser(m string, cite bool) string {
-	if cite || !strings.Contains(m, "$") {
+	if cite || !strings.ContainsAny(m, "$`") {
 		return m
 	}
 	var b strings.Builder
 	for i := 0; i < len(m) && b.Len() <= MaxValeur; i++ {
+		if m[i] == '`' {
+			k := strings.IndexByte(m[i+1:], '`')
+			if k < 0 {
+				k = len(m) - i - 1
+			}
+			b.WriteString(s.substitution(m[i+1 : i+1+k]))
+			i += k + 1
+			continue
+		}
 		if m[i] != '$' || i+1 >= len(m) {
 			b.WriteByte(m[i])
 			continue
 		}
 		j := i + 1
+		switch {
+		case strings.HasPrefix(m[j:], "(("):
+			k := fermeture(m, j)
+			if k-j >= 4 && m[k-2] == ')' {
+				if v, ok := s.arith(m[j+2 : k-2]); ok {
+					b.WriteString(strconv.FormatInt(v, 10))
+				}
+			}
+			i = k - 1
+			continue
+		case m[j] == '(':
+			k := fermeture(m, j)
+			b.WriteString(s.substitution(m[j+1 : max(j+1, k-1)]))
+			i = k - 1
+			continue
+		case m[j] == '?':
+			b.WriteString(strconv.Itoa(s.statut))
+			i = j
+			continue
+		case m[j] == '$':
+			b.WriteString("1337")
+			i = j
+			continue
+		}
 		accol := m[j] == '{'
 		if accol {
 			j++
@@ -667,6 +745,135 @@ func (s *Shell) commande(args []string, entree string, prof int) (string, bool) 
 	return "-sh: " + nom + ": not found\n", false
 }
 
+// substitution : $(cmd) ou `cmd`, joués par le seul interpréteur simulé, récursion bornée, sans saut de ligne final.
+func (s *Shell) substitution(l string) string {
+	o, _ := s.recursif(l, s.prof)
+	if len(o) > MaxValeur {
+		o = o[:MaxValeur]
+	}
+	return strings.TrimRight(o, "\n")
+}
+
+// arith : $((…)) en entiers 64 bits, + - * / % et parenthèses ; taille et profondeur bornées.
+func (s *Shell) arith(e string) (int64, bool) {
+	if len(e) > 256 {
+		return 0, false
+	}
+	a := &arith{t: e, env: s.env}
+	v := a.somme(0)
+	a.blancs()
+	return v, a.ok && a.i == len(a.t)
+}
+
+type arith struct {
+	t   string
+	i   int
+	env map[string]string
+	ok  bool
+}
+
+func (a *arith) blancs() {
+	for a.i < len(a.t) && (a.t[a.i] == ' ' || a.t[a.i] == '\t') {
+		a.i++
+	}
+}
+
+func (a *arith) somme(p int) int64 {
+	if p == 0 {
+		a.ok = true
+	}
+	v := a.produit(p)
+	for a.ok {
+		a.blancs()
+		if a.i >= len(a.t) || (a.t[a.i] != '+' && a.t[a.i] != '-') {
+			return v
+		}
+		op := a.t[a.i]
+		a.i++
+		w := a.produit(p)
+		if op == '+' {
+			v += w
+		} else {
+			v -= w
+		}
+	}
+	return v
+}
+
+func (a *arith) produit(p int) int64 {
+	v := a.unaire(p)
+	for a.ok {
+		a.blancs()
+		if a.i >= len(a.t) || strings.IndexByte("*/%", a.t[a.i]) < 0 {
+			return v
+		}
+		op := a.t[a.i]
+		a.i++
+		w := a.unaire(p)
+		switch {
+		case op == '*':
+			v *= w
+		case w == 0:
+			a.ok = false
+		case op == '/':
+			v /= w
+		default:
+			v %= w
+		}
+	}
+	return v
+}
+
+func (a *arith) unaire(p int) int64 {
+	if p > 16 {
+		a.ok = false
+		return 0
+	}
+	a.blancs()
+	if a.i >= len(a.t) {
+		a.ok = false
+		return 0
+	}
+	switch c := a.t[a.i]; {
+	case c == '-' || c == '+':
+		a.i++
+		v := a.unaire(p + 1)
+		if c == '-' {
+			return -v
+		}
+		return v
+	case c == '(':
+		a.i++
+		v := a.somme(p + 1)
+		a.blancs()
+		if a.i >= len(a.t) || a.t[a.i] != ')' {
+			a.ok = false
+			return 0
+		}
+		a.i++
+		return v
+	}
+	j := a.i
+	for j < len(a.t) && (a.t[j] == '_' || a.t[j] == '$' || a.t[j] >= '0' && a.t[j] <= '9' || a.t[j] >= 'a' && a.t[j] <= 'z' || a.t[j] >= 'A' && a.t[j] <= 'Z') {
+		j++
+	}
+	mot := strings.TrimPrefix(a.t[a.i:j], "$")
+	a.i = j
+	if mot == "" {
+		a.ok = false
+		return 0
+	}
+	if mot[0] >= '0' && mot[0] <= '9' {
+		v, err := strconv.ParseInt(mot, 0, 64)
+		if err != nil {
+			a.ok = false
+		}
+		return v
+	}
+	v, _ := strconv.ParseInt(strings.TrimSpace(a.env[mot]), 0, 64)
+	return v
+}
+
 func (s *Shell) recursif(l string, prof int) (string, bool) {
 	if prof >= MaxRecursion {
 		return "", true
@@ -904,13 +1111,38 @@ func printf(args []string) string {
 		if f[i] == '%' && i+1 < len(f) {
 			i++
 			switch f[i] {
-			case 's', 'd', 'b':
+			case 'd':
+				if len(rest) > 0 {
+					v, _ := strconv.ParseInt(rest[0], 0, 64)
+					b.WriteString(strconv.FormatInt(v, 10))
+					rest = rest[1:]
+				}
+			case 's', 'b':
 				if len(rest) > 0 {
 					v := rest[0]
 					if f[i] == 'b' {
 						v = echappements(v)
 					}
 					b.WriteString(v)
+					rest = rest[1:]
+				}
+			case 'x', 'X', 'o', 'u', 'i':
+				if len(rest) > 0 {
+					v, _ := strconv.ParseInt(rest[0], 0, 64)
+					base := map[byte]int{'x': 16, 'X': 16, 'o': 8}[f[i]]
+					if base == 0 {
+						base = 10
+					}
+					t := strconv.FormatInt(v, base)
+					if f[i] == 'X' {
+						t = strings.ToUpper(t)
+					}
+					b.WriteString(t)
+					rest = rest[1:]
+				}
+			case 'c':
+				if len(rest) > 0 && rest[0] != "" {
+					b.WriteByte(rest[0][0])
 					rest = rest[1:]
 				}
 			case '%':

@@ -1,3 +1,10 @@
+secubox-sas-telnet (0.6.3-1~trixie1) trixie; urgency=medium
+
+  * Émulateur : $((…)), $?, $$, $(…) et `…` simulés, USER/LOGNAME, printf %d %x %o %c, corps ELF factice (sonde « echo QZ9$((3+4)) » du premier robot réel) (ref #4397).
+  * Hôte : ReadWritePaths pour hote/ et fins.log (ProtectSystem=strict rendait analyse.json inécrivable : vue Captures vide) ; écriture ratée journalisée (ref #4397).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 08:27:22 +0100
+
 secubox-sas-telnet (0.6.2-1~trixie1) trixie; urgency=medium
 
   * Route par défaut du conteneur vers l'hôte (sans elle, aucun SYN-ACK vers un robot d'Internet) ; témoin de route dans la preuve d'isolement (ref #4396).

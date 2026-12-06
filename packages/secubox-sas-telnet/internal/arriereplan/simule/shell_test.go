@@ -162,3 +162,47 @@ func TestRelectureBloquants(t *testing.T) {
 		t.Fatalf("guillemets simples : %q", o)
 	}
 }
+
+// Sondes anti-pot-de-miel des robots (session réelle du 06/12 : « echo QZ9$((3+4)) » rendu tel quel, robot parti).
+func TestSondesAntiPotDeMiel(t *testing.T) {
+	cas := []struct{ ligne, attendu string }{
+		{"echo QZ9$((3+4))", "QZ97\r\n"},
+		{"echo $((2*(3+4)-10/3%2))", "13\r\n"},
+		{"echo $((7/0))x", "x\r\n"},
+		{"echo $(( ((((((((((((((((((1)))))))))))))))))) ))", "\r\n"},
+		{"echo $HOME ${SHELL} $USER", "/root /bin/sh root\r\n"},
+		{"false; echo $?", "1\r\n"},
+		{"true; echo $?", "0\r\n"},
+		{"echo $$", "1337\r\n"},
+		{"echo A$(echo B)C", "ABC\r\n"},
+		{"echo `whoami`", "root\r\n"},
+		{"echo \"x $((1+1)) $(echo y)\"", "x 2 y\r\n"},
+		{"echo '$((1+1))'", "$((1+1))\r\n"},
+		{"echo -n abc", "abc"},
+		{"echo -e 'a\\x41\\0102'", "aAB\r\n"},
+		{"printf '%s-%d-%x\\n' a 42 255", "a-42-ff\r\n"},
+		{"/bin/busybox QZXW", "QZXW: applet not found\r\n"},
+		{"uname -a", "Linux localhost 3.10.14 #1 SMP PREEMPT Mon Jul 8 10:21:43 CST 2019 armv7l GNU/Linux\r\n"},
+		{"cd /tmp; >.x; chmod 777 .x; ls -a .x", ".x\r\n"},
+	}
+	for _, c := range cas {
+		if got := Nouveau("armv7").Executer(c.ligne).Sortie; got != c.attendu {
+			t.Errorf("%q : %q, attendu %q", c.ligne, got, c.attendu)
+		}
+	}
+	s := Nouveau("armv7")
+	if o := s.Executer("cat /proc/mounts").Sortie; !strings.Contains(o, "/proc proc") {
+		t.Errorf("/proc/mounts : %q", o)
+	}
+	if o := s.Executer("cat /bin/echo | head -c 20").Sortie; !strings.HasPrefix(o, "\x7fELF\x01\x01\x01") {
+		t.Errorf("en-tête ELF : %q", o)
+	}
+	if o := s.Executer("dd bs=52 count=1 if=/bin/echo").Sortie; len(o) != 52 || o[18] != 40 {
+		t.Errorf("dd 52 octets : %d", len(o))
+	}
+	if o := s.Executer("ls /").Sortie; !strings.Contains(o, "tmp") || !strings.Contains(o, "proc") {
+		t.Errorf("ls / : %q", o)
+	}
+	// $(…) imbriqués : récursion bornée, jamais de blocage.
+	_ = s.Executer(strings.Repeat("$(echo ", 50) + strings.Repeat(")", 50))
+}

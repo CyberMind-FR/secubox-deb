@@ -77,6 +77,16 @@ def test_service_hote_non_root():
     assert "UMask=0027" in SERVICE
 
 
+def test_service_hote_ecrit_ses_rapports_4397():
+    """ProtectSystem=strict sans ReadWritePaths : analyse.json jamais écrit, vue Captures vide (06/12)."""
+    assert "ProtectSystem=strict" in SERVICE
+    rw = [l for l in SERVICE.splitlines() if l.startswith("ReadWritePaths=")]
+    assert rw, "ReadWritePaths manquant"
+    chemins = rw[0].split("=", 1)[1].split()
+    assert "/var/lib/secubox-sas-telnet/hote" in chemins
+    assert "/var/log/secubox/sas-telnet" in chemins
+
+
 def test_collecteur_borne_4428():
     c = NFT.split("chain collecte")[1]
     regles = [x.strip() for x in c.splitlines() if x.strip() and not x.strip().startswith("#")]
