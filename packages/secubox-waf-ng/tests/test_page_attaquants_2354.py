@@ -24,7 +24,7 @@ def test_demo_embed_et_route_reelle():
 
 
 def test_aucune_ressource_externe():
-    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", S, re.I)
+    assert not re.search(r"<script(?![^>]*(?:dernier-releve|/shared/i18n)\.js)[^>]+src=", S, re.I)   # #4387 : /shared/i18n.js (traduction) admis
     assert not re.search(r"<link[^>]+href=\s*[\"']https?:", S, re.I)
 
 

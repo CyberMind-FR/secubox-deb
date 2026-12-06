@@ -25,7 +25,7 @@
 <meta charset="utf-8">
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — campagnes d’attaque</title>
+<title data-i18n="campagnes.titre_page">SBXWAF — campagnes d’attaque</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -179,36 +179,40 @@
   <div class="tete">
     <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg><span><b>SBXWAF</b><small>Web Application Firewall</small></span></span>
     <span class="actif neutre" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="campagnes.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <section class="pops"><div><h2>Campagnes et populations</h2><div class="sous">7 derniers jours · triées par activité des dernières 24 h · lecture seule</div></div><div id="populations" class="rcamp"><span class="popnr">Lecture du relevé…</span></div></section>
-  <section class="pops"><div><h2>Profil déduit</h2><div class="sous">lecture factuelle produite par les règles de la box · chaque phrase porte son chiffre · aucune adresse</div></div><div id="profils" class="rcamp"><span class="popnr">Lecture du relevé…</span></div></section>
-  <section class="pops"><div><h2>Ruptures par couches</h2><div class="sous">1 h, 8 h, 1 j, 7 j contre la médiane des fenêtres précédentes · double lecture bans.jsonl / journal</div></div><div id="ruptures" class="prtabz"><span class="popnr">Lecture du relevé…</span></div></section>
-  <section class="pops"><div><h2>Rapport</h2><div class="sous">historique 90 jours · vagues, récurrences, phases, liens · lecture IA relue par le code de la box · aucune adresse · export Markdown</div></div><div id="rapport"><span class="popnr">Lecture des rapports…</span></div></section>
-  <div><h2>Campagnes d’attaque</h2><div class="sous">Des adresses différentes, un même mode opératoire : mêmes sondes, même outil, corrélés à travers le temps.</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="campagnes.session.texte">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="campagnes.session.lien">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="campagnes.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <section class="pops"><div><h2 data-i18n="campagnes.pops.titre">Campagnes et populations</h2><div class="sous" data-i18n="campagnes.pops.sous">7 derniers jours · triées par activité des dernières 24 h · lecture seule</div></div><div id="populations" class="rcamp"><span class="popnr" data-i18n="campagnes.lecture_releve">Lecture du relevé…</span></div></section>
+  <section class="pops"><div><h2 data-i18n="campagnes.profil.titre">Profil déduit</h2><div class="sous" data-i18n="campagnes.profil.sous">lecture factuelle produite par les règles de la box · chaque phrase porte son chiffre · aucune adresse</div></div><div id="profils" class="rcamp"><span class="popnr" data-i18n="campagnes.lecture_releve">Lecture du relevé…</span></div></section>
+  <section class="pops"><div><h2 data-i18n="campagnes.ruptures.titre">Ruptures par couches</h2><div class="sous" data-i18n="campagnes.ruptures.sous">1 h, 8 h, 1 j, 7 j contre la médiane des fenêtres précédentes · double lecture bans.jsonl / journal</div></div><div id="ruptures" class="prtabz"><span class="popnr" data-i18n="campagnes.lecture_releve">Lecture du relevé…</span></div></section>
+  <section class="pops"><div><h2 data-i18n="campagnes.rapport.titre">Rapport</h2><div class="sous" data-i18n="campagnes.rapport.sous">historique 90 jours · vagues, récurrences, phases, liens · lecture IA relue par le code de la box · aucune adresse · export Markdown</div></div><div id="rapport"><span class="popnr" data-i18n="campagnes.rapport.lecture">Lecture des rapports…</span></div></section>
+  <div><h2 data-i18n="campagnes.titre">Campagnes d’attaque</h2><div class="sous" data-i18n="campagnes.sous">Des adresses différentes, un même mode opératoire : mêmes sondes, même outil, corrélés à travers le temps.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="bas" id="bas">
-    <section class="pan" aria-labelledby="hFrise"><h3 id="hFrise">Frise chronologique <i id="frNote">7 derniers jours</i></h3>
+    <section class="pan" aria-labelledby="hFrise"><h3 id="hFrise"><span data-i18n="campagnes.frise.titre">Frise chronologique</span> <i id="frNote" data-i18n="campagnes.frise.note">7 derniers jours</i></h3>
       <div class="fr" id="frise"></div><p class="lecture" id="frLecture" aria-live="polite"></p><div class="fr-leg" id="frLeg"></div><p class="note" id="frBas"></p></section>
-    <section class="pan" aria-labelledby="hListe"><h3 id="hListe">Les campagnes <i id="cNote"></i></h3>
-      <div class="ld"><div class="lst"><div class="th" aria-hidden="true"><span>Campagne</span><span>État</span><span>Adresses</span><span>Sondes</span><span>Gravité</span><span>Dernier signe</span><span>7 jours</span></div>
-        <div id="liste" class="rangs" role="group" aria-label="Campagnes, du dernier signe le plus récent au plus ancien"></div>
+    <section class="pan" aria-labelledby="hListe"><h3 id="hListe"><span data-i18n="campagnes.liste.titre">Les campagnes</span> <i id="cNote"></i></h3>
+      <div class="ld"><div class="lst"><div class="th" aria-hidden="true"><span data-i18n="campagnes.th.campagne">Campagne</span><span data-i18n="campagnes.th.etat">État</span><span data-i18n="campagnes.th.adresses">Adresses</span><span data-i18n="campagnes.th.sondes">Sondes</span><span data-i18n="campagnes.th.gravite">Gravité</span><span data-i18n="campagnes.th.dernier">Dernier signe</span><span data-i18n="campagnes.th.jours7">7 jours</span></div>
+        <div id="liste" class="rangs" role="group" aria-label="Campagnes, du dernier signe le plus récent au plus ancien" data-i18n-attr="aria-label:campagnes.liste.aria"></div>
         <button type="button" class="bt" id="plus" hidden></button><div id="sans"></div></div>
-      <div class="pile"><button type="button" class="bt" id="retour">← Revenir à la liste</button><article class="det" id="detail" tabindex="-1" aria-label="Détail de la campagne choisie"></article></div></div></section>
-    <section class="pan" aria-labelledby="hVise"><h3 id="hVise">Ce qui est visé <i>recoupement des campagnes avec les alertes lues</i></h3>
-      <div class="vise"><div><h4>Catégories <i class="note">événements</i></h4><div id="cats"></div></div><div><h4>Pays <i class="note">adresses</i></h4><div id="pays"></div></div><div><h4>Cibles <i class="note">événements</i></h4><div id="cibles"></div></div></div></section>
+      <div class="pile"><button type="button" class="bt" id="retour" data-i18n="campagnes.retour">← Revenir à la liste</button><article class="det" id="detail" tabindex="-1" aria-label="Détail de la campagne choisie" data-i18n-attr="aria-label:campagnes.detail.aria"></article></div></div></section>
+    <section class="pan" aria-labelledby="hVise"><h3 id="hVise"><span data-i18n="campagnes.vise.titre">Ce qui est visé</span> <i data-i18n="campagnes.vise.note">recoupement des campagnes avec les alertes lues</i></h3>
+      <div class="vise"><div><h4><span data-i18n="campagnes.vise.cats">Catégories</span> <i class="note" data-i18n="campagnes.vise.evenements">événements</i></h4><div id="cats"></div></div><div><h4><span data-i18n="campagnes.vise.pays">Pays</span> <i class="note" data-i18n="campagnes.vise.adresses">adresses</i></h4><div id="pays"></div></div><div><h4><span data-i18n="campagnes.vise.cibles">Cibles</span> <i class="note" data-i18n="campagnes.vise.evenements">événements</i></h4><div id="cibles"></div></div></div></section>
   </div>
-  <div class="note" id="noteBas">Page en lecture seule · bannir ou lever un ban se fait depuis l’onglet Bannissements · chaque décision est écrite dans le journal d’audit.</div>
+  <div class="note" id="noteBas" data-i18n="campagnes.note_bas">Page en lecture seule · bannir ou lever un ban se fait depuis l’onglet Bannissements · chaque décision est écrite dans le journal d’audit.</div>
 </div></div>
 <script src="reperes.js"></script>
 <script src="cartes-campagnes.js"></script>
 <script src="profil-populations.js"></script>
 <script src="rapport-menaces.js"></script>
+<script src="/shared/i18n.js"></script>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+  await window.sbxI18n?.charger("waf");   // #4387 : catalogue avant le premier rendu
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -216,7 +220,7 @@
   var q=new URLSearchParams(location.search);
   if(q.get('embed')) document.body.classList.add('emb');
   var RANG={info:0,audit:0,low:1,medium:2,high:3,critical:4};
-  var GRAV=[['—','#6f84a8'],['Faible','#ffd23f'],['Moyenne','#ff9f1c'],['Haute','#ff4d5e'],['Critique','#ff4d5e']];
+  var GRAV=[['—','#6f84a8'],[T("campagnes.grav.low", "Faible"),'#ffd23f'],[T("campagnes.grav.medium", "Moyenne"),'#ff9f1c'],[T("campagnes.grav.high", "Haute"),'#ff4d5e'],[T("campagnes.grav.critical", "Critique"),'#ff4d5e']];
   var RECENT=6*3600*1000;
   var IC={
     camp:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#ff4d5e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z" fill="rgba(255,77,94,.16)"/></svg>',
@@ -228,14 +232,14 @@
   function drapeau(c){return /^[A-Z]{2}$/.test(c)?String.fromCodePoint(127397+c.charCodeAt(0),127397+c.charCodeAt(1)):'';}
   function tuile(ic,v,l,s,def,txt){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+ic+'<div style="min-width:0"><div class="l">'+esc(l)+'</div><div class="v'+(txt?' txt':'')+'">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';}
   function ts(x){var t=Date.parse(x);return isFinite(t)?t:null;}
-  function complet(t){return new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+  function complet(t){return new Date(t).toLocaleString(LOCALE(),{weekday:'long',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});}
   function relatif(t,now){
     if(t==null) return '—';var d=Math.max(0,now-t)/1000;
-    if(d<90) return 'à l’instant';if(d<3600) return 'il y a '+Math.round(d/60)+' min';
-    if(d<86400) return 'il y a '+Math.round(d/3600)+' h';return 'il y a '+Math.round(d/86400)+' j';
+    if(d<90) return T("campagnes.delai.instant", "à l’instant");if(d<3600) return T("campagnes.delai.min", "il y a {n} min", {n:Math.round(d/60)});
+    if(d<86400) return T("campagnes.delai.h", "il y a {n} h", {n:Math.round(d/3600)});return T("campagnes.delai.j", "il y a {n} j", {n:Math.round(d/86400)});
   }
   function tempsHtml(t,now){return t==null?'—':'<span title="'+esc(complet(t))+'">'+esc(relatif(t,now))+'</span>';}
-  function court(t){return new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+  function court(t){return new Date(t).toLocaleString(LOCALE(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
   function top(map,n){return Object.keys(map).map(function(k){return [k,map[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,n);}
 
   // Recoupe campagnes / alertes / bans : tout ce que le corrélateur ne dit pas lui-même.
@@ -273,17 +277,21 @@
   function vide(e){while(e.firstChild)e.removeChild(e.firstChild);return e;}
   function sv(tag,at,par){var e=document.createElementNS(NS,tag);Object.keys(at).forEach(function(k){e.setAttribute(k,String(at[k]));});if(par)par.appendChild(e);return e;}
   function pl(n,s,p){return fmt(n)+' '+(n>1?p:s);}
+  // #4387 : unités traduites, clés construites <k>.s / <k>.p
+  function plT(n,k,s,p){return fmt(n)+' '+(n>1?T(k+'.p',p):T(k+'.s',s));}
+  function uT(u,n){return n>1?T('campagnes.u.'+u[2]+'.p',u[1]):T('campagnes.u.'+u[2]+'.s',u[0]);}
+  function plU(n,u){return fmt(n)+' '+uT(u,n);}
   function possede(o,k){return Object.prototype.hasOwnProperty.call(o,k);}
-  function nomC(c){return c.outil||('empreinte '+c.sig.slice(0,8));}
-  function etatTxt(c){return c.etat==='bannie'?'bannie '+fmt(c.nban)+'/'+fmt(c.n):c.etat==='active'?'active':c.etat==='terminee'?'terminée':'état inconnu';}
+  function nomC(c){return c.outil||T("campagnes.empreinte", "empreinte {s}", {s:c.sig.slice(0,8)});}
+  function etatTxt(c){return c.etat==='bannie'?T("campagnes.etat.bannie_n", "bannie {a}/{b}", {a:fmt(c.nban),b:fmt(c.n)}):c.etat==='active'?T("campagnes.etat.active", "active"):c.etat==='terminee'?T("campagnes.etat.terminee", "terminée"):T("campagnes.etat.inconnu", "état inconnu");}
   function etatDef(c){
-    if(c.etat==='bannie') return pl(c.nban,'adresse','adresses')+' sur '+fmt(c.n)+' dans l’ensemble de bannissement du pare-feu.';
-    if(c.etat==='active') return 'Dernier signe il y a moins de 6 h.'+(c.bansConnus?'':' Bannissements illisibles : « bannie » non évalué.');
-    if(c.etat==='terminee') return 'Dernier signe il y a plus de 6 h.'+(c.bansConnus?' Aucune adresse bannie.':' Bannissements illisibles : « bannie » non évalué.');
-    return 'Aucune alerte lue ne permet de conclure.';
+    if(c.etat==='bannie') return T("campagnes.etat.bannie_def", "{n} sur {t} dans l’ensemble de bannissement du pare-feu.", {n:plT(c.nban,'campagnes.u.adresse','adresse','adresses'),t:fmt(c.n)});
+    if(c.etat==='active') return T("campagnes.etat.active_def", "Dernier signe il y a moins de 6 h.")+(c.bansConnus?'':' '+T("campagnes.etat.bans_illisibles", "Bannissements illisibles : « bannie » non évalué."));
+    if(c.etat==='terminee') return T("campagnes.etat.terminee_def", "Dernier signe il y a plus de 6 h.")+' '+(c.bansConnus?T("campagnes.etat.aucune_bannie", "Aucune adresse bannie."):T("campagnes.etat.bans_illisibles", "Bannissements illisibles : « bannie » non évalué."));
+    return T("campagnes.etat.inconnu_def", "Aucune alerte lue ne permet de conclure.");
   }
   function puceE(c){return hx('span','pe'+(c.etat==='active'||c.etat==='bannie'?' '+c.etat:''),etatTxt(c),etatDef(c));}
-  function jourC(t){return new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'});}
+  function jourC(t){return new Date(t).toLocaleDateString(LOCALE(),{weekday:'short',day:'numeric'});}
   function tranche(s){var a=new Date(s[0]);return jourC(s[0])+' '+a.getHours()+' h–'+(a.getHours()+6)+' h';}
   // Sept jours du calendrier local (six pleins et aujourd'hui), tranches de 6 h (0, 6, 12, 18 h) commencées avant maintenant.
   function fenetre(now){
@@ -305,7 +313,7 @@
     return {idx:idx,camps:camps,n:Object.keys(camps).length};
   }
   function parFond(c){var a=BAS&&BAS.act;return !!(a&&possede(a.camps,c.sig));}
-  function unite(c){return parFond(c)?['événement','événements']:['alerte','alertes'];}
+  function unite(c){return parFond(c)?['événement','événements','evenement']:['alerte','alertes','alerte'];}
   function compte(c,s0,s1,cov){
     var a=BAS&&BAS.act;
     if(a&&possede(a.camps,c.sig)&&possede(a.idx,String(s0))) return a.camps[c.sig][a.idx[String(s0)]];
@@ -324,11 +332,11 @@
     if(possede(POP_SER,c.sig)){
       var p=POP_SER[c.sig],v=p.serie.map(function(x){return typeof x==='number'&&isFinite(x)&&x>=0?x:null;});
       while(v.length<7) v.unshift(null);
-      if(v.some(function(x){return x!==null;})) return {v:v,fin:p.fin,u:['tentative','tentatives'],src:'tentatives par jour (relevé des populations)'};
+      if(v.some(function(x){return x!==null;})) return {v:v,fin:p.fin,u:['tentative','tentatives','tentative'],src:T("campagnes.src.pops", "tentatives par jour (relevé des populations)")};
     }
     var cp=comptes(c,F,cov),w=F.jours.map(function(j,k){var fin=k<6?F.jours[k+1]:F.t1,v=null;
       F.tr.forEach(function(s,i){if(s[0]>=j&&s[0]<fin&&cp[i]!=null) v=(v||0)+cp[i];});return v;});
-    return w.some(function(x){return x!==null;})?{v:w,fin:F.now,u:unite(c),src:parFond(c)?'événements par jour (journal du WAF, tâche de fond)':'alertes lues par jour'}:null;
+    return w.some(function(x){return x!==null;})?{v:w,fin:F.now,u:unite(c),src:parFond(c)?T("campagnes.src.fond", "événements par jour (journal du WAF, tâche de fond)"):T("campagnes.src.alertes", "alertes lues par jour")}:null;
   }
   function mini(s){
     var g=sv('svg',{'class':'mini',viewBox:'0 0 76 24','aria-hidden':'true'}),m=Math.max.apply(null,s.v.map(function(x){return x||0;}).concat([1]));
@@ -336,7 +344,7 @@
       if(v===null) return;
       var hh=v>0?Math.max(2,v/m*23):1,r=sv('rect',{x:i*11,y:(24-hh).toFixed(1),width:9,height:hh.toFixed(1),rx:1.5},g);
       if(!v) r.setAttribute('class','zero');
-      sv('title',{},r).textContent=jourC(s.fin-(6-i)*J)+' : '+pl(v,s.u[0],s.u[1]);
+      sv('title',{},r).textContent=jourC(s.fin-(6-i)*J)+' : '+plU(v,s.u);
     });
     return g;
   }
@@ -356,17 +364,17 @@
   function rendFrise(){
     var box=el('frise'),foc=focusSig(box),leg=vide(el('frLeg')),bas=el('frBas'),L=BAS.L,F=BAS.F,cov=BAS.cov,d=BAS.d,now=BAS.now;
     vide(box);el('frLecture').textContent='';bas.textContent='';
-    if(!BAS.ok){add(box,hx('p','vide','Session requise.'));return;}
-    if(d.campaigns.available===false){add(box,hx('p','vide','Le corrélateur n’est pas encore passé : aucune campagne à dater.'));return;}
+    if(!BAS.ok){add(box,hx('p','vide',T("campagnes.session_requise", "Session requise.")));return;}
+    if(d.campaigns.available===false){add(box,hx('p','vide',T("campagnes.frise.pas_passe", "Le corrélateur n’est pas encore passé : aucune campagne à dater.")));return;}
     var datees=L.filter(function(c){return c.last!=null;}),dans=datees.filter(function(c){return c.last>=F.t0;}).sort(function(a,b){return b.last-a.last;});
     var avant=datees.length-dans.length,sans=L.length-datees.length,vus=dans.slice(0,MAXFR),cpt=vus.map(function(c){return comptes(c,F,cov);}),pic=1;
     cpt.forEach(function(r){r.forEach(function(v){if(v>pic)pic=v;});});
-    if(!vus.length) add(box,hx('p','vide',!L.length?'Aucune campagne détectée.':d.alerts?'Aucune campagne datée sur les 7 derniers jours : le recoupement avec les alertes lues n’a rien trouvé.':'Alertes illisibles : aucune campagne ne peut être datée.'));
+    if(!vus.length) add(box,hx('p','vide',!L.length?T("campagnes.aucune", "Aucune campagne détectée."):d.alerts?T("campagnes.frise.aucune_datee", "Aucune campagne datée sur les 7 derniers jours : le recoupement avec les alertes lues n’a rien trouvé."):T("campagnes.frise.alertes_illisibles", "Alertes illisibles : aucune campagne ne peut être datée.")));
     else{
       var ax=hx('div','fr-a'),pa=hx('span','axe');ax.setAttribute('aria-hidden','true');
       F.jours.forEach(function(j,k){
         var fin=k<6?F.jours[k+1]:F.t1,sp=hx('span'),dd=new Date(j);sp.style.left=F.x((j+fin)/2)+'%';
-        add(sp,hx('span','jw',k===6?'':dd.toLocaleDateString('fr-FR',{weekday:'short'})+' '),document.createTextNode(k===6?'auj.':String(dd.getDate())));
+        add(sp,hx('span','jw',k===6?'':dd.toLocaleDateString(LOCALE(),{weekday:'short'})+' '),document.createTextNode(k===6?T("campagnes.frise.auj", "auj."):String(dd.getDate())));
         add(pa,sp);
       });
       add(box,add(ax,hx('span'),pa));
@@ -376,38 +384,39 @@
         add(n,hx('b',null,nomC(c),nomC(c)),puceE(c));
         cpt[i].forEach(function(v,k){            // non mesuré : hachuré ; mesuré : trait de base (un zéro se voit)
           var s=F.tr[k],g=F.x(s[0]),q=hx('i',v==null?'nl':'zr');q.style.left=g+'%';q.style.width=Math.max(0,F.x(Math.min(s[1],now))-g)+'%';
-          if(v==null){q.title=nomC(c)+' · '+tranche(s)+' : non mesuré';q.setAttribute('data-l',q.title);}
+          if(v==null){q.title=nomC(c)+' · '+tranche(s)+' : '+T("campagnes.non_mesure", "non mesuré");q.setAttribute('data-l',q.title);}
           add(p,q);
         });
         for(var k=1;k<7;k++){z=hx('i','jr');z.style.left=F.x(F.jours[k])+'%';add(p,z);}
         cpt[i].forEach(function(v,k){
           if(!v) return;
-          var s=F.tr[k],g=F.x(s[0]),t=hx('i','tr'),u=unite(c),txt=nomC(c)+' · '+tranche(s)+' : '+pl(v,u[0],u[1])+(!parFond(c)&&s[0]<cov?' (tranche lue en partie)':'');
+          var s=F.tr[k],g=F.x(s[0]),t=hx('i','tr'),u=unite(c),txt=nomC(c)+' · '+tranche(s)+' : '+plU(v,u)+(!parFond(c)&&s[0]<cov?' '+T("campagnes.frise.partielle", "(tranche lue en partie)"):'');
           tot+=v;t.style.left=g+'%';t.style.width=Math.max(.6,F.x(Math.min(s[1],now))-g)+'%';t.style.background=col;t.style.opacity=(.3+.7*v/pic).toFixed(2);
           t.title=txt;t.setAttribute('data-l',txt);add(p,t);
         });
-        if(c.banDer!=null&&c.banDer>=F.t0){z=hx('i','mk ban',null,'Ban (alerte « banned ») : '+court(c.banDer));z.style.left=F.x(c.banDer)+'%';z.setAttribute('data-l',nomC(c)+' · '+z.title);add(p,z);}
-        z=hx('i','mk der',null,'Dernier signe : '+court(c.last));z.style.left=F.x(c.last)+'%';z.setAttribute('data-l',nomC(c)+' · '+z.title);add(p,z);
-        z=hx('i','mt',null,'Maintenant');z.style.left=F.x(now)+'%';add(p,z);
-        b.setAttribute('aria-label',nomC(c)+', '+etatTxt(c)+' : '+pl(tot,unite(c)[0],unite(c)[1])+' sur la fenêtre, dernier signe '+relatif(c.last,now)+'. Afficher le détail.');
+        if(c.banDer!=null&&c.banDer>=F.t0){z=hx('i','mk ban',null,T("campagnes.frise.ban", "Ban (alerte « banned ») : {d}", {d:court(c.banDer)}));z.style.left=F.x(c.banDer)+'%';z.setAttribute('data-l',nomC(c)+' · '+z.title);add(p,z);}
+        z=hx('i','mk der',null,T("campagnes.frise.dernier", "Dernier signe : {d}", {d:court(c.last)}));z.style.left=F.x(c.last)+'%';z.setAttribute('data-l',nomC(c)+' · '+z.title);add(p,z);
+        z=hx('i','mt',null,T("campagnes.leg.maintenant", "Maintenant"));z.style.left=F.x(now)+'%';add(p,z);
+        b.setAttribute('aria-label',T("campagnes.frise.aria", "{nom}, {etat} : {n} sur la fenêtre, dernier signe {d}. Afficher le détail.", {nom:nomC(c),etat:etatTxt(c),n:plU(tot,unite(c)),d:relatif(c.last,now)}));
         b.addEventListener('click',function(){choisir(c.sig,'frise');});
         add(box,add(b,n,p));
       });
-      if(dans.length>MAXFR) add(box,hx('p','note','+ '+pl(dans.length-MAXFR,'campagne','campagnes')+' datée'+(dans.length-MAXFR>1?'s':'')+' sur ces 7 jours, dans le tableau ci-dessous.'));
-      [['Active',TEINTE.active],['Bannie',TEINTE.bannie],['Terminée',TEINTE.terminee]].forEach(function(x){var s=hx('span'),q=hx('i');q.style.background=x[1];add(leg,add(s,q,document.createTextNode(x[0])));});
-      [['Ban (alerte)','var(--orange)'],['Dernier signe','var(--texte)'],['Maintenant','var(--cyan)']].forEach(function(x){var s=hx('span'),q=hx('i');q.style.background=x[1];q.style.width='3px';add(leg,add(s,q,document.createTextNode(x[0])));});
-      add(leg,add(hx('span'),hx('i','lnl'),document.createTextNode('Non lu')));
+      if(dans.length>MAXFR) add(box,hx('p','note',dans.length-MAXFR>1?T("campagnes.frise.reste.p", "+ {n} campagnes datées sur ces 7 jours, dans le tableau ci-dessous.", {n:fmt(dans.length-MAXFR)}):T("campagnes.frise.reste.s", "+ {n} campagne datée sur ces 7 jours, dans le tableau ci-dessous.", {n:fmt(dans.length-MAXFR)})));
+      [[T("campagnes.leg.active", "Active"),TEINTE.active],[T("campagnes.leg.bannie", "Bannie"),TEINTE.bannie],[T("campagnes.leg.terminee", "Terminée"),TEINTE.terminee]].forEach(function(x){var s=hx('span'),q=hx('i');q.style.background=x[1];add(leg,add(s,q,document.createTextNode(x[0])));});
+      [[T("campagnes.leg.ban", "Ban (alerte)"),'var(--orange)'],[T("campagnes.leg.dernier", "Dernier signe"),'var(--texte)'],[T("campagnes.leg.maintenant", "Maintenant"),'var(--cyan)']].forEach(function(x){var s=hx('span'),q=hx('i');q.style.background=x[1];q.style.width='3px';add(leg,add(s,q,document.createTextNode(x[0])));});
+      add(leg,add(hx('span'),hx('i','lnl'),document.createTextNode(T("campagnes.leg.non_lu", "Non lu"))));
     }
     var A=BAS.act,fond=A&&vus.some(parFond),seules=vus.length&&vus.every(parFond),t;
-    t='Activité par tranche de 6 h, une même échelle pour toutes les lignes (la tranche la plus vive : '+fmt(pic)+'). ';
-    if(fond) t+='Source : journal du WAF, agrégat tenu en tâche de fond ; tranche non mesurée : hachurée. ';
+    t=T("campagnes.bas.echelle", "Activité par tranche de 6 h, une même échelle pour toutes les lignes (la tranche la plus vive : {n}).", {n:fmt(pic)})+' ';
+    if(fond) t+=T("campagnes.bas.fond", "Source : journal du WAF, agrégat tenu en tâche de fond ; tranche non mesurée : hachurée.")+' ';
     if(!seules){
-      if(!d.alerts) t+='Alertes illisibles : '+(fond?'les autres campagnes ne sont pas dessinées. ':'aucune activité n’est dessinée. ');
-      else if(cov==null) t+='Aucune alerte lue : '+(fond?'les autres campagnes ne sont pas dessinées. ':'aucune activité n’est dessinée. ');
-      else t+=(fond?'Les autres campagnes : ':'Source : ')+'alertes recoupées par adresse ; '+(cov>F.t0?'les '+fmt(d.alerts.length)+' alertes lues remontent au '+court(cov)+' : avant, non lu (hachuré). ':'les '+fmt(d.alerts.length)+' alertes lues couvrent les 7 jours. ');
+      var pasDessin=(fond?T("campagnes.bas.autres_non_dessinees", "les autres campagnes ne sont pas dessinées."):T("campagnes.bas.rien_dessine", "aucune activité n’est dessinée."))+' ';
+      if(!d.alerts) t+=T("campagnes.bas.alertes_illisibles", "Alertes illisibles :")+' '+pasDessin;
+      else if(cov==null) t+=T("campagnes.bas.aucune_alerte", "Aucune alerte lue :")+' '+pasDessin;
+      else t+=(fond?T("campagnes.bas.les_autres", "Les autres campagnes :"):T("campagnes.bas.source", "Source :"))+' '+T("campagnes.bas.recoupees", "alertes recoupées par adresse ;")+' '+(cov>F.t0?T("campagnes.bas.remontent", "les {n} alertes lues remontent au {d} : avant, non lu (hachuré).", {n:fmt(d.alerts.length),d:court(cov)}):T("campagnes.bas.couvrent", "les {n} alertes lues couvrent les 7 jours.", {n:fmt(d.alerts.length)}))+' ';
     }
-    if(avant) t+=avant>1?avant+' campagnes ont leur dernier signe avant ces 7 jours. ':'1 campagne a son dernier signe avant ces 7 jours. ';
-    if(sans) t+=sans>1?sans+' campagnes sans alerte lue ne sont pas dessinées.':'1 campagne sans alerte lue n’est pas dessinée.';
+    if(avant) t+=(avant>1?T("campagnes.bas.avant.p", "{n} campagnes ont leur dernier signe avant ces 7 jours.", {n:avant}):T("campagnes.bas.avant.s", "1 campagne a son dernier signe avant ces 7 jours."))+' ';
+    if(sans) t+=sans>1?T("campagnes.bas.sans.p", "{n} campagnes sans alerte lue ne sont pas dessinées.", {n:sans}):T("campagnes.bas.sans.s", "1 campagne sans alerte lue n’est pas dessinée.");
     bas.textContent=t.trim();
     refocus(box,foc);
   }
@@ -415,44 +424,44 @@
   function ligne(c){
     var b=hx('button','cl '+c.etat),ch=hx('span','c-ch'),g=GRAV[c.sev]||GRAV[0],s=serie7(c,BAS.F,BAS.cov),now=BAS.now;
     b.type='button';b.setAttribute('data-sig',c.sig);b.setAttribute('aria-current',String(c.sig===SEL));
-    var a=hx('span',null,fmt(c.n),'Adresses regroupées dans la campagne');a.setAttribute('data-u',c.n>1?'adresses':'adresse');
-    var so=hx('span',null,fmt(c.sondes),'Sondes cumulées du mode opératoire');so.setAttribute('data-u',c.sondes>1?'sondes':'sonde');
-    var gr=hx('span','g'+c.sev,c.sev?g[0]:'—','Gravité maximale des alertes recoupées');gr.setAttribute('data-u',c.sev?'':'gravité');
-    var de=hx('span',null,c.last!=null?relatif(c.last,now):'—',c.last!=null?complet(c.last):'Pas daté');
+    var a=hx('span',null,fmt(c.n),T("campagnes.def.adresses", "Adresses regroupées dans la campagne"));a.setAttribute('data-u',c.n>1?T("campagnes.u.adresse.p", "adresses"):T("campagnes.u.adresse.s", "adresse"));
+    var so=hx('span',null,fmt(c.sondes),T("campagnes.def.sondes", "Sondes cumulées du mode opératoire"));so.setAttribute('data-u',c.sondes>1?T("campagnes.u.sonde.p", "sondes"):T("campagnes.u.sonde.s", "sonde"));
+    var gr=hx('span','g'+c.sev,c.sev?g[0]:'—',T("campagnes.def.gravite", "Gravité maximale des alertes recoupées"));gr.setAttribute('data-u',c.sev?'':T("campagnes.u.gravite", "gravité"));
+    var de=hx('span',null,c.last!=null?relatif(c.last,now):'—',c.last!=null?complet(c.last):T("campagnes.pas_date", "Pas daté"));
     add(ch,a,so,gr,de);
-    add(b,add(hx('span','c-nom'),hx('b',null,nomC(c)),hx('code',null,c.sig.slice(0,8),'Empreinte du mode opératoire')),add(hx('span','c-e'),puceE(c)),ch,
-      add(hx('span','c-m',null,s?'7 jours : '+s.src:'Pas de série mesurée'),s?mini(s):hx('span','c-sans','—')));
-    b.setAttribute('aria-label',nomC(c)+', '+etatTxt(c)+', '+pl(c.n,'adresse','adresses')+', '+pl(c.sondes,'sonde','sondes')+', gravité '+(c.sev?g[0].toLowerCase():'non relevée')
-      +', dernier signe '+(c.last!=null?relatif(c.last,now):'non daté')+'. Afficher le détail.');
+    add(b,add(hx('span','c-nom'),hx('b',null,nomC(c)),hx('code',null,c.sig.slice(0,8),T("campagnes.def.empreinte", "Empreinte du mode opératoire"))),add(hx('span','c-e'),puceE(c)),ch,
+      add(hx('span','c-m',null,s?T("campagnes.liste.serie", "7 jours : {src}", {src:s.src}):T("campagnes.liste.sans_serie", "Pas de série mesurée")),s?mini(s):hx('span','c-sans','—')));
+    b.setAttribute('aria-label',T("campagnes.ligne.aria", "{nom}, {etat}, {a}, {s}, gravité {g}, dernier signe {d}. Afficher le détail.", {nom:nomC(c),etat:etatTxt(c),a:plT(c.n,'campagnes.u.adresse','adresse','adresses'),s:plT(c.sondes,'campagnes.u.sonde','sonde','sondes'),
+      g:(c.sev?g[0].toLowerCase():T("campagnes.non_relevee", "non relevée")),d:(c.last!=null?relatif(c.last,now):T("campagnes.non_date", "non daté"))}));
     b.addEventListener('click',function(){choisir(c.sig,'liste');});
     return b;
   }
   function rendListe(){
     var box=el('liste'),foc=focusSig(box),R=BAS.R,d=BAS.d,plus=el('plus'),reste;
     vide(box);
-    if(!R.length) add(box,hx('p','vide',!BAS.ok?'Session requise.':d.campaigns.available===false?'Le corrélateur n’est pas encore passé : aucune campagne à afficher.':BAS.L.length?'Aucune campagne recoupée avec les alertes lues.':'Aucune campagne détectée.'));
+    if(!R.length) add(box,hx('p','vide',!BAS.ok?T("campagnes.session_requise", "Session requise."):d.campaigns.available===false?T("campagnes.liste.pas_passe", "Le corrélateur n’est pas encore passé : aucune campagne à afficher."):BAS.L.length?T("campagnes.liste.aucune_recoupee", "Aucune campagne recoupée avec les alertes lues."):T("campagnes.aucune", "Aucune campagne détectée.")));
     R.slice(0,LIM).forEach(function(c){add(box,ligne(c));});
     reste=R.length-LIM;plus.hidden=reste<=0;
-    if(reste>0) plus.textContent='Afficher '+Math.min(PAS,reste)+' de plus ('+pl(reste,'restante','restantes')+')';
-    el('cNote').textContent=R.length?pl(R.length,'campagne recoupée','campagnes recoupées')+', du dernier signe le plus récent au plus ancien':'';
+    if(reste>0) plus.textContent=T("campagnes.liste.plus", "Afficher {n} de plus ({reste})", {n:Math.min(PAS,reste),reste:plT(reste,'campagnes.u.restante','restante','restantes')});
+    el('cNote').textContent=R.length?T("campagnes.liste.note", "{n}, du dernier signe le plus récent au plus ancien", {n:plT(R.length,'campagnes.u.recoupee','campagne recoupée','campagnes recoupées')}):'';
     refocus(box,foc);
   }
   function rendSans(){
     var z=vide(el('sans')),autres=BAS.ok?BAS.L.filter(sansAlerte):[];
     if(!autres.length) return;
     var d=hx('details','campsans'),u=hx('ul');d.open=SANS_OUV;d.addEventListener('toggle',function(){SANS_OUV=d.open;});
-    add(d,hx('summary',null,'Campagnes sans alerte récente ('+autres.length+')'));
+    add(d,hx('summary',null,T("campagnes.sans.titre", "Campagnes sans alerte récente ({n})", {n:autres.length})));
     autres.forEach(function(c){
       var s=c.seq.slice(0,3).join(' → ')+(c.seq.length>3?' → …':'');
-      add(u,add(hx('li'),hx('span','seq',s||'séquence non relevée',c.seq.join(' → ')),
-        hx('span','inf',(c.outil?c.outil+' · ':'')+fmt(c.n)+' adresse'+(c.n>1?'s':'')+' · bannies '+(c.bansConnus?fmt(c.nban)+'/'+fmt(c.n):'—')),
-        hx('code',null,c.sig.slice(0,8),'Empreinte du mode opératoire')));
+      add(u,add(hx('li'),hx('span','seq',s||T("campagnes.seq_non_relevee", "séquence non relevée"),c.seq.join(' → ')),
+        hx('span','inf',(c.outil?c.outil+' · ':'')+plT(c.n,'campagnes.u.adresse','adresse','adresses')+' · '+T("campagnes.bannies", "bannies {v}", {v:(c.bansConnus?fmt(c.nban)+'/'+fmt(c.n):'—')})),
+        hx('code',null,c.sig.slice(0,8),T("campagnes.def.empreinte", "Empreinte du mode opératoire"))));
     });
     add(z,add(d,u));
   }
   function barres(items,coul,lib,videTxt){
     var box=hx('div'),m=items.length?Math.max(1,items[0][1]):1;
-    if(!items.length){add(box,hx('p','vide',videTxt||'— non relevé'));return box;}
+    if(!items.length){add(box,hx('p','vide',videTxt||T("campagnes.non_releve", "— non relevé")));return box;}
     items.forEach(function(x){
       var l=hx('div','lig',null,(lib?lib(x[0]):x[0])+' : '+fmt(x[1])),e=hx('em'),i=hx('i');
       i.style.width=Math.max(3,100*x[1]/m)+'%';i.style.background=coul;
@@ -464,35 +473,35 @@
   function rendDetail(){
     var box=el('detail'),dedans=box.contains(document.activeElement),R=BAS?BAS.R:[],c=R.filter(function(x){return x.sig===SEL;})[0];
     vide(box);
-    if(!c){add(box,hx('p','vide',BAS&&BAS.ok?'Aucune campagne à détailler.':'Session requise.'));return;}
+    if(!c){add(box,hx('p','vide',BAS&&BAS.ok?T("campagnes.detail.vide", "Aucune campagne à détailler."):T("campagnes.session_requise", "Session requise.")));return;}
     var now=BAS.now,F=BAS.F,cov=BAS.cov,t=hx('div','dt'),k=hx('div','dk'),dl=hx('div','dl');
-    add(t,hx('h4',null,nomC(c)),hx('code',null,c.sig.slice(0,16),'Empreinte du mode opératoire'),puceE(c));
+    add(t,hx('h4',null,nomC(c)),hx('code',null,c.sig.slice(0,16),T("campagnes.def.empreinte", "Empreinte du mode opératoire")),puceE(c));
     add(box,add(hx('div'),t,hx('p','ph',etatDef(c))));
-    [[fmt(c.n),c.n>1?'adresses':'adresse','Adresses regroupées dans la campagne'],[fmt(c.sondes),'sondes','Sondes cumulées du mode opératoire'],
-     [c.sev?GRAV[c.sev][0]:'—','gravité','Gravité maximale des alertes recoupées (ou haute valeur si des ressources sensibles sont visées)'],
-     [c.hv>0?fmt(c.hv):'—','haute valeur','Sondes visant secrets, exécution ou administration']].forEach(function(x){add(k,add(hx('div',null,null,x[2]),hx('b',null,x[0]),hx('span',null,x[1])));});
+    [[fmt(c.n),c.n>1?T("campagnes.u.adresse.p", "adresses"):T("campagnes.u.adresse.s", "adresse"),T("campagnes.def.adresses", "Adresses regroupées dans la campagne")],[fmt(c.sondes),T("campagnes.u.sonde.p", "sondes"),T("campagnes.def.sondes", "Sondes cumulées du mode opératoire")],
+     [c.sev?GRAV[c.sev][0]:'—',T("campagnes.u.gravite", "gravité"),T("campagnes.def.gravite_hv", "Gravité maximale des alertes recoupées (ou haute valeur si des ressources sensibles sont visées)")],
+     [c.hv>0?fmt(c.hv):'—',T("campagnes.detail.hv", "haute valeur"),T("campagnes.def.hv", "Sondes visant secrets, exécution ou administration")]].forEach(function(x){add(k,add(hx('div',null,null,x[2]),hx('b',null,x[0]),hx('span',null,x[1])));});
     add(box,k);
     function date(lib,v){add(dl,hx('span',null,lib),hx('span',null,v!=null?relatif(v,now)+' · '+court(v):'—',v!=null?complet(v):null));}
-    date('Premier signe',c.first);date('Dernier signe',c.last);if(c.banDer!=null) date('Dernier ban (alerte)',c.banDer);
-    add(dl,hx('span',null,'Alertes recoupées'),hx('span',null,c.evts?fmt(c.evts)+' parmi les alertes lues':'aucune parmi les alertes lues'));
+    date(T("campagnes.detail.premier", "Premier signe"),c.first);date(T("campagnes.leg.dernier", "Dernier signe"),c.last);if(c.banDer!=null) date(T("campagnes.detail.dernier_ban", "Dernier ban (alerte)"),c.banDer);
+    add(dl,hx('span',null,T("campagnes.detail.recoupees", "Alertes recoupées")),hx('span',null,c.evts?T("campagnes.detail.parmi", "{n} parmi les alertes lues", {n:fmt(c.evts)}):T("campagnes.detail.aucune_parmi", "aucune parmi les alertes lues")));
     add(box,dl);
     var cp=comptes(c,F,cov),pic=-1,act=hx('div','act'),m=1;
     cp.forEach(function(v,i){if(v!=null&&v>m)m=v;if(v!=null&&(pic<0||v>cp[pic]))pic=i;});
     if(cp.some(function(v){return v!=null;})){
-      cp.forEach(function(v,i){var b=hx('i',v==null?'nl':!v?'z':i===pic?'pic':null,null,tranche(F.tr[i])+' : '+(v==null?'non mesuré':pl(v,unite(c)[0],unite(c)[1])));if(v)b.style.height=Math.max(4,v/m*100)+'%';add(act,b);});
-      act.setAttribute('role','img');act.setAttribute('aria-label','Activité par tranche de 6 h, pic : '+(pic>=0&&cp[pic]?pl(cp[pic],unite(c)[0],unite(c)[1])+' ('+tranche(F.tr[pic])+')':'aucun'));
-      add(box,add(hx('div'),hx('h5',null,'Activité, 7 derniers jours par tranche de 6 h'),act,hx('p','note',(pic>=0&&cp[pic]?'Pic : '+pl(cp[pic],unite(c)[0],unite(c)[1])+' ('+tranche(F.tr[pic])+'). ':'')+'Échelle propre à cette campagne ; hachuré : non mesuré.')));
+      cp.forEach(function(v,i){var b=hx('i',v==null?'nl':!v?'z':i===pic?'pic':null,null,tranche(F.tr[i])+' : '+(v==null?T("campagnes.non_mesure", "non mesuré"):plU(v,unite(c))));if(v)b.style.height=Math.max(4,v/m*100)+'%';add(act,b);});
+      act.setAttribute('role','img');act.setAttribute('aria-label',T("campagnes.detail.act_aria", "Activité par tranche de 6 h, pic : {p}", {p:(pic>=0&&cp[pic]?plU(cp[pic],unite(c))+' ('+tranche(F.tr[pic])+')':T("campagnes.detail.aucun", "aucun"))}));
+      add(box,add(hx('div'),hx('h5',null,T("campagnes.detail.act_titre", "Activité, 7 derniers jours par tranche de 6 h")),act,hx('p','note',(pic>=0&&cp[pic]?T("campagnes.detail.pic", "Pic : {p}.", {p:plU(cp[pic],unite(c))+' ('+tranche(F.tr[pic])+')'})+' ':'')+T("campagnes.detail.echelle", "Échelle propre à cette campagne ; hachuré : non mesuré."))));
     }
-    add(box,add(hx('div'),hx('h5',null,'Cibles'),barres(top(c.hosts,5),'var(--rouge)')));
-    add(box,add(hx('div'),hx('h5',null,'Catégories'),barres(top(c.cats,5),'var(--violet)')));
-    add(box,add(hx('div'),hx('h5',null,'Pays (adresses)'),barres(top(c.pays,5),'var(--cyan)',libPays)));
+    add(box,add(hx('div'),hx('h5',null,T("campagnes.vise.cibles", "Cibles")),barres(top(c.hosts,5),'var(--rouge)')));
+    add(box,add(hx('div'),hx('h5',null,T("campagnes.vise.cats", "Catégories")),barres(top(c.cats,5),'var(--violet)')));
+    add(box,add(hx('div'),hx('h5',null,T("campagnes.detail.pays", "Pays (adresses)")),barres(top(c.pays,5),'var(--cyan)',libPays)));
     var sq=hx('div','sq');
     c.seq.forEach(function(s,i){if(i)add(sq,hx('b',null,'→'));add(sq,hx('span',null,s));});
-    add(box,add(hx('div'),hx('h5',null,'Séquence type'),c.seq.length?sq:hx('p','vide','séquence non relevée')));
+    add(box,add(hx('div'),hx('h5',null,T("campagnes.detail.seq", "Séquence type")),c.seq.length?sq:hx('p','vide',T("campagnes.seq_non_relevee", "séquence non relevée"))));
     var dd=hx('details'),ul=hx('ul','adr');dd.open=!!ADR_OUV[c.sig];dd.addEventListener('toggle',function(){ADR_OUV[c.sig]=dd.open;});
-    add(dd,hx('summary',null,'Adresses ('+fmt(c.ips.length)+')'+(c.bansConnus?' · bannies '+fmt(c.nban)+'/'+fmt(c.n):' · bannissements illisibles')));
-    c.ips.slice(0,MAXADR).forEach(function(ip){var b=c.bannies&&possede(c.bannies,ip);add(ul,hx('li',b?'b':null,ip+(b?' (bannie)':'')));});
-    add(dd,ul);if(c.ips.length>MAXADR) add(dd,hx('p','note','et '+fmt(c.ips.length-MAXADR)+' autres'));
+    add(dd,hx('summary',null,T("campagnes.detail.adresses", "Adresses ({n})", {n:fmt(c.ips.length)})+' · '+(c.bansConnus?T("campagnes.bannies", "bannies {v}", {v:fmt(c.nban)+'/'+fmt(c.n)}):T("campagnes.detail.bans_illisibles", "bannissements illisibles"))));
+    c.ips.slice(0,MAXADR).forEach(function(ip){var b=c.bannies&&possede(c.bannies,ip);add(ul,hx('li',b?'b':null,ip+(b?' '+T("campagnes.detail.bannie", "(bannie)"):'')));});
+    add(dd,ul);if(c.ips.length>MAXADR) add(dd,hx('p','note',T("campagnes.detail.et_autres", "et {n} autres", {n:fmt(c.ips.length-MAXADR)})));
     add(box,dd);
     if(dedans) box.focus({preventScroll:true});
   }
@@ -504,10 +513,10 @@
       Object.keys(c.hosts).forEach(function(k){hosts[k]=(hosts[k]||0)+c.hosts[k];});
     });
     var cl=top(cats,6),rest=Object.keys(cats).reduce(function(t,k){return t+cats[k];},0)-cl.reduce(function(t,c){return t+c[1];},0);
-    if(rest>0) cl.push(['autres',rest]);
-    add(vide(el('cats')),barres(cl,'var(--violet)',null,ok?'Aucune catégorie recoupée.':'Session requise.'));
-    add(vide(el('pays')),barres(top(pays,8),'var(--cyan)',libPays,ok?'Aucun pays recoupé.':'Session requise.'));
-    add(vide(el('cibles')),barres(top(hosts,6),'var(--rouge)',null,ok?'Aucune cible recoupée.':'Session requise.'));
+    if(rest>0) cl.push([T("campagnes.vise.autres", "autres"),rest]);
+    add(vide(el('cats')),barres(cl,'var(--violet)',null,ok?T("campagnes.vise.aucune_cat", "Aucune catégorie recoupée."):T("campagnes.session_requise", "Session requise.")));
+    add(vide(el('pays')),barres(top(pays,8),'var(--cyan)',libPays,ok?T("campagnes.vise.aucun_pays", "Aucun pays recoupé."):T("campagnes.session_requise", "Session requise.")));
+    add(vide(el('cibles')),barres(top(hosts,6),'var(--rouge)',null,ok?T("campagnes.vise.aucune_cible", "Aucune cible recoupée."):T("campagnes.session_requise", "Session requise.")));
   }
   function rendBas(){
     if(!BAS) return;
@@ -537,9 +546,9 @@
     var now=d.now||Date.now();
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||d.campaigns);
     var camps=d.campaigns&&d.campaigns.campagnes||null,a=el('actif');
-    if(!d.campaigns){a.textContent='SESSION REQUISE';a.className='actif neutre';}
-    else if(d.campaigns.available===false){a.textContent='CORRÉLATEUR PAS ENCORE PASSÉ';a.className='actif neutre';}
-    else{a.textContent=camps.length?camps.length+' CAMPAGNE'+(camps.length>1?'S':'')+' CORRÉLÉE'+(camps.length>1?'S':''):'AUCUNE CAMPAGNE';a.className='actif'+(camps.length?' hors':'');}
+    if(!d.campaigns){a.textContent=T("campagnes.actif.session", "SESSION REQUISE");a.className='actif neutre';}
+    else if(d.campaigns.available===false){a.textContent=T("campagnes.actif.pas_passe", "CORRÉLATEUR PAS ENCORE PASSÉ");a.className='actif neutre';}
+    else{a.textContent=camps.length?(camps.length>1?T("campagnes.actif.n.p", "{n} CAMPAGNES CORRÉLÉES", {n:camps.length}):T("campagnes.actif.n.s", "{n} CAMPAGNE CORRÉLÉE", {n:camps.length})):T("campagnes.actif.aucune", "AUCUNE CAMPAGNE");a.className='actif'+(camps.length?' hors':'');}
     var L=camps?enrichit(camps,d.alerts,d.bans,now).sort(function(x,y){return y.sondes-x.sondes;}):[];
     var N=function(v){return v==null?'—':fmt(v);},ok=!!camps;
     var actives=ok&&(d.alerts||d.bans)?L.filter(function(c){return c.etat==='active';}).length:null;
@@ -547,18 +556,18 @@
     var req=ok?L.reduce(function(t,c){return t+c.sondes;},0):null;
     var dern=L.filter(function(c){return c.last!=null;}).sort(function(x,y){return y.last-x.last;})[0];
     var banIps=null;if(ok&&d.bans){banIps=0;L.forEach(function(c){banIps+=c.nban;});}
-    var DD='Dernier signe d’activité parmi les campagnes (recoupement avec les alertes récentes).';
+    var DD=T("campagnes.tuile.der_def", "Dernier signe d’activité parmi les campagnes (recoupement avec les alertes récentes).");
     el('tuiles').innerHTML=
-      tuile(IC.camp,N(actives),'Campagnes actives','dernier signe < 6 h'+(ok?' · sur '+L.length:''),'Campagnes dont une adresse a produit une alerte il y a moins de 6 heures (recoupement avec les alertes récentes).')
-     +tuile(IC.ip,N(adr),'Adresses impliquées','toutes campagnes','Adresses ou empreintes d’attaquants regroupées dans des campagnes.')
-     +tuile(IC.req,N(req),'Requêtes totales','sondes cumulées','Total des sondes observées pour l’ensemble des campagnes (journal du WAF, fenêtre de rétention).')
-     +tuile(IC.der,dern?tempsHtml(dern.last,now):'—','Dernière campagne',dern?(dern.outil||dern.sig.slice(0,8)):'',DD,true)
-     +tuile(IC.ban,N(banIps),'Bannies automatiquement','adresses de campagnes bloquées','Adresses de campagnes actuellement présentes dans l’ensemble de bannissement du pare-feu.');
+      tuile(IC.camp,N(actives),T("campagnes.tuile.camp", "Campagnes actives"),T("campagnes.tuile.camp_s", "dernier signe < 6 h")+(ok?' · '+T("campagnes.tuile.sur", "sur {n}", {n:L.length}):''),T("campagnes.tuile.camp_def", "Campagnes dont une adresse a produit une alerte il y a moins de 6 heures (recoupement avec les alertes récentes)."))
+     +tuile(IC.ip,N(adr),T("campagnes.tuile.ip", "Adresses impliquées"),T("campagnes.tuile.ip_s", "toutes campagnes"),T("campagnes.tuile.ip_def", "Adresses ou empreintes d’attaquants regroupées dans des campagnes."))
+     +tuile(IC.req,N(req),T("campagnes.tuile.req", "Requêtes totales"),T("campagnes.tuile.req_s", "sondes cumulées"),T("campagnes.tuile.req_def", "Total des sondes observées pour l’ensemble des campagnes (journal du WAF, fenêtre de rétention)."))
+     +tuile(IC.der,dern?tempsHtml(dern.last,now):'—',T("campagnes.tuile.der", "Dernière campagne"),dern?(dern.outil||dern.sig.slice(0,8)):'',DD,true)
+     +tuile(IC.ban,N(banIps),T("campagnes.tuile.ban", "Bannies automatiquement"),T("campagnes.tuile.ban_s", "adresses de campagnes bloquées"),T("campagnes.tuile.ban_def", "Adresses de campagnes actuellement présentes dans l’ensemble de bannissement du pare-feu."));
     BAS={L:L,now:now,d:d,ok:ok};rendBas();
     var nr=L.filter(function(c){return !c.evts;}).length;
-    el('noteBas').textContent='Page en lecture seule · bannir ou lever un ban se fait depuis l’onglet Bannissements · chaque décision est écrite dans le journal d’audit.'+(ok&&nr?' · '+nr+' campagne(s) sans alerte récente correspondante : ni date, ni cible, ni pays.':'')+(ok&&!d.bans?' · Bannissements indisponibles : état « bannie » non évalué.':'');
+    el('noteBas').textContent=T("campagnes.note_bas", "Page en lecture seule · bannir ou lever un ban se fait depuis l’onglet Bannissements · chaque décision est écrite dans le journal d’audit.")+(ok&&nr?' · '+T("campagnes.note_bas.sans", "{n} campagne(s) sans alerte récente correspondante : ni date, ni cible, ni pays.", {n:nr}):'')+(ok&&!d.bans?' · '+T("campagnes.note_bas.bans", "Bannissements indisponibles : état « bannie » non évalué."):'');
     dernier=Date.now();
-    el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   }
   function demo(){
     var n=Date.now(),h=3600000,iso=function(dt){return new Date(n-dt).toISOString();};
@@ -604,7 +613,7 @@
   var POP_LE=0,POP_PAUSE=55000,POP_CLE=null;
   function rendPops(r){
     var z=el('populations'),C=window.SbxCartes,R=window.SbxReperes;
-    if(!C||!R){z.textContent='Relevé indisponible (repères non chargés)';return;}
+    if(!C||!R){z.textContent=T("campagnes.pops.indispo", "Relevé indisponible (repères non chargés)");return;}
     var k=C.cle(r);if(k===POP_CLE){C.majAge(z,r);return;}
     POP_CLE=k;C.populations(document,R,z,r);
     if(window.SbxProfil) window.SbxProfil.rendre(document,el('profils'),el('ruptures'),r);   // #4005
@@ -632,7 +641,7 @@
   el('rafraichir').addEventListener('click',function(){charge();chargePops(true);});
   charge();chargePops(true);
   if(!q.get('demo')&&window.SbxRapport) window.SbxRapport.monter(document,el('rapport'),{genre:'campagne',jget:jget,jeton:jeton});   // #4006
-  else if(el('rapport')) el('rapport').textContent='Rapports : données réelles seulement (pas de démonstration).';
+  else if(el('rapport')) el('rapport').textContent=T("campagnes.rapport.demo", "Rapports : données réelles seulement (pas de démonstration).");
   if(!q.get('demo')) setInterval(function(){if(document.visibilityState==='visible'){charge();chargePops(false);}},30000);
 })();
 </script>

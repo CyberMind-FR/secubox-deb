@@ -13,7 +13,7 @@
 <meta charset="utf-8">
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — historique des menaces</title>
+<title data-i18n="historique.titre_page">SBXWAF — historique des menaces</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -87,34 +87,38 @@
   <div class="tete">
     <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg><span><b>SBXWAF</b><small>Web Application Firewall</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><label for="periode">Période</label><select id="periode" title="Fenêtre d’affichage, prise dans les jours conservés par les journaux"><option value="7">7 jours</option><option value="14" selected>14 jours</option><option value="30">30 jours</option><option value="0">Toute la rétention</option></select><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><label for="periode" data-i18n="historique.periode">Période</label><select id="periode" title="Fenêtre d’affichage, prise dans les jours conservés par les journaux" data-i18n-attr="title:historique.periode.aide"><option value="7" data-i18n="historique.periode.7">7 jours</option><option value="14" selected data-i18n="historique.periode.14">14 jours</option><option value="30" data-i18n="historique.periode.30">30 jours</option><option value="0" data-i18n="historique.periode.tout">Toute la rétention</option></select><span id="heure"></span><button type="button" id="rafraichir" data-i18n="historique.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Historique des menaces</h2><div class="sous" id="sous">Tendances par jour et attaquants persistants, relus dans les journaux conservés (courants et tournés).</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="historique.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="historique.connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="historique.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="historique.titre">Historique des menaces</h2><div class="sous" id="sous" data-i18n="historique.sous">Tendances par jour et attaquants persistants, relus dans les journaux conservés (courants et tournés).</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Évolution par gravité <i>aires empilées, événements par jour</i></h3><div id="aires"></div><div class="legende" id="legAires"></div></div>
+    <div class="pan"><h3><span data-i18n="historique.aires.titre">Évolution par gravité</span> <i data-i18n="historique.aires.note">aires empilées, événements par jour</i></h3><div id="aires"></div><div class="legende" id="legAires"></div></div>
   </div>
   <div class="grille g2">
-    <div class="pan"><h3>Volume journalier <i>événements par jour</i></h3><div id="histo"></div><div class="note" id="noteHisto"></div></div>
-    <div class="pan"><h3>Catégories dominantes <i id="catNote">sur la période</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="cats"></div></div></div>
+    <div class="pan"><h3><span data-i18n="historique.histo.titre">Volume journalier</span> <i data-i18n="historique.histo.note">événements par jour</i></h3><div id="histo"></div><div class="note" id="noteHisto"></div></div>
+    <div class="pan"><h3><span data-i18n="historique.cats.titre">Catégories dominantes</span> <i id="catNote" data-i18n="historique.cats.note">sur la période</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="cats"></div></div></div>
   </div>
-  <div class="pan"><h3>Meilleurs attaquants <i>sur toute la rétention des journaux</i></h3><div id="ips"></div><div class="note">Classement tenu sur toute la rétention, pas sur la période choisie : l’API ne le ventile pas par jour. Le trafic interne (« local ») est exclu.</div></div>
-  <div class="note">Les jours listés sont ceux qui ont des lignes dans les journaux · aucune extrapolation · chaque décision est écrite dans le journal d’audit.</div>
+  <div class="pan"><h3><span data-i18n="historique.ips.titre">Meilleurs attaquants</span> <i data-i18n="historique.ips.note">sur toute la rétention des journaux</i></h3><div id="ips"></div><div class="note" data-i18n="historique.ips.explication">Classement tenu sur toute la rétention, pas sur la période choisie : l’API ne le ventile pas par jour. Le trafic interne (« local ») est exclu.</div></div>
+  <div class="note" data-i18n="historique.pied">Les jours listés sont ceux qui ont des lignes dans les journaux · aucune extrapolation · chaque décision est écrite dans le journal d’audit.</div>
 </div></div>
+<script src="/shared/i18n.js"></script>
 <script>
-(function(){
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+(async function(){
   "use strict";
+  await window.sbxI18n?.charger("waf");
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
-  function fmt(n){return Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+  function fmt(n){return Math.round(num(n)).toLocaleString(LOCALE());}
   var q=new URLSearchParams(location.search);
   if(q.get('embed')) document.body.classList.add('emb');
   var PAL=['#ff4d5e','#a78bfa','#3b82f6','#ff9f1c','#29b6f6','#2ecc71','#ffd23f'];
-  var SEV=[['info','Info','#6f84a8'],['low','Faible','#29b6f6'],['medium','Moyenne','#ffd23f'],['high','Haute','#ff9f1c'],['critical','Critique','#ff4d5e']];
-  var SANS=['Sans gravité','#33507f'];
+  var SEV=[['info','Info','#6f84a8'],['low','Faible','#29b6f6'],['medium','Moyenne','#ffd23f'],['high','Haute','#ff9f1c'],['critical','Critique','#ff4d5e']].map(function(s){return [s[0],T('historique.grav.'+s[0],s[1]),s[2]];});
+  var SANS=[T("historique.grav.sans","Sans gravité"),'#33507f'];
   var IC={
     ev:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2" fill="rgba(59,130,246,.16)"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
     men:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.7"><circle cx="12" cy="12" r="9" fill="rgba(167,139,250,.14)"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="#a78bfa"/></svg>',
@@ -136,17 +140,17 @@
     [1,2,2.5,5,10].some(function(m){pas=m*p;return pas>=cible;});
     return {pas:pas,haut:pas*4};
   }
-  function axes(W,H,L,R,T,B,haut,pas,j,x){
-    var g='';for(var k=0;k<=4;k++){var v=pas*k,Y=T+(H-T-B)*(1-v/haut);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(v)+'</text>';}
+  function axes(W,H,L,R,TP,B,haut,pas,j,x){
+    var g='';for(var k=0;k<=4;k++){var v=pas*k,Y=TP+(H-TP-B)*(1-v/haut);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(v)+'</text>';}
     var n=j.length,st=Math.max(1,Math.ceil(n/7));
     j.forEach(function(p,i){if((i%st===0&&(n-1-i>=st/2||i===n-1))||i===n-1)g+='<text x="'+x(i)+'" y="'+(H-5)+'" text-anchor="'+(i===n-1&&n>1?'end':i===0?'start':'middle')+'">'+esc(jj(p.jour))+'</text>';});
     return g;
   }
   function largeur(id){var c=el(id),w=c?c.clientWidth:520;return Math.max(280,Math.round(w));}
   function aires(j,ser){
-    var n=j.length;if(n<2) return '<div class="vide">Pas encore assez de jours mesurés.</div>';
-    var W=largeur('aires'),H=210,L=44,R=8,T=8,B=22,max=Math.max.apply(null,j.map(function(d){return d.total;}).concat([1])),e=echelle(max);
-    var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return T+(H-T-B)*(1-v/e.haut);};
+    var n=j.length;if(n<2) return '<div class="vide">'+esc(T("historique.vide.jours","Pas encore assez de jours mesurés."))+'</div>';
+    var W=largeur('aires'),H=210,L=44,R=8,TP=8,B=22,max=Math.max.apply(null,j.map(function(d){return d.total;}).concat([1])),e=echelle(max);
+    var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return TP+(H-TP-B)*(1-v/e.haut);};
     var cum=j.map(function(){return 0;}),out='';
     ser.forEach(function(s){
       var bas=cum.slice();j.forEach(function(d,i){cum[i]+=num(d.v[s.k]);});
@@ -155,23 +159,23 @@
       for(var k=n-1;k>=0;k--)p+=' L'+x(k)+','+y(bas[k]);
       out+='<path d="'+p+'Z" fill="'+s.c+'" fill-opacity=".72" stroke="'+s.c+'" stroke-width="1"><title>'+esc(s.l)+'</title></path>';
     });
-    var pts='';j.forEach(function(d,i){pts+='<circle cx="'+x(i)+'" cy="'+y(d.total)+'" r="'+(n>20?1.6:2.6)+'" fill="#eaf1ff"><title>'+esc(d.jour)+' : '+fmt(d.total)+' événements</title></circle>';});
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Événements par jour, empilés par gravité">'+axes(W,H,L,R,T,B,e.haut,e.pas,j,x)+out+pts+'</svg>';
+    var pts='';j.forEach(function(d,i){pts+='<circle cx="'+x(i)+'" cy="'+y(d.total)+'" r="'+(n>20?1.6:2.6)+'" fill="#eaf1ff"><title>'+esc(T("historique.point","{jour} : {n} événements",{jour:d.jour,n:fmt(d.total)}))+'</title></circle>';});
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("historique.aires.aria","Événements par jour, empilés par gravité"))+'">'+axes(W,H,L,R,TP,B,e.haut,e.pas,j,x)+out+pts+'</svg>';
   }
   function histo(j){
-    var n=j.length;if(n<1) return '<div class="vide">Aucun jour mesuré.</div>';
-    var W=largeur('histo'),H=190,L=44,R=8,T=8,B=22,max=Math.max.apply(null,j.map(function(d){return d.total;}).concat([1])),e=echelle(max);
+    var n=j.length;if(n<1) return '<div class="vide">'+esc(T("historique.vide.aucun","Aucun jour mesuré."))+'</div>';
+    var W=largeur('histo'),H=190,L=44,R=8,TP=8,B=22,max=Math.max.apply(null,j.map(function(d){return d.total;}).concat([1])),e=echelle(max);
     var pas=(W-L-R)/n,lg=Math.max(2,pas*.7);
-    var x=function(i){return L+pas*(i+.5);},y=function(v){return T+(H-T-B)*(1-v/e.haut);};
+    var x=function(i){return L+pas*(i+.5);},y=function(v){return TP+(H-TP-B)*(1-v/e.haut);};
     var moy=j.reduce(function(t,d){return t+d.total;},0)/n,pic=j.reduce(function(m,d){return d.total>m.total?d:m;},j[0]);
     var b=j.map(function(d,i){var h=(H-B)-y(d.total);return '<rect class="bar" x="'+(x(i)-lg/2).toFixed(1)+'" y="'+y(d.total).toFixed(1)+'" width="'+lg.toFixed(1)+'" height="'+Math.max(h,d.total>0?1:0).toFixed(1)+'" rx="2" fill="'+(d===pic?'#ff4d5e':'#3b82f6')+'"><title>'+esc(d.jour)+' : '+fmt(d.total)+'</title></rect>';}).join('');
     var ym=y(moy);
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Volume journalier">'+axes(W,H,L,R,T,B,e.haut,e.pas,j,x)+b+'<line x1="'+L+'" y1="'+ym+'" x2="'+(W-R)+'" y2="'+ym+'" stroke="#29b6f6" stroke-width="1.2" stroke-dasharray="4 3"/></svg>';
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("historique.histo.titre","Volume journalier"))+'">'+axes(W,H,L,R,TP,B,e.haut,e.pas,j,x)+b+'<line x1="'+L+'" y1="'+ym+'" x2="'+(W-R)+'" y2="'+ym+'" stroke="#29b6f6" stroke-width="1.2" stroke-dasharray="4 3"/></svg>';
   }
   function rend(d){
     var h=d.history,ok=!!(h&&h.jours);
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||ok);
-    var a=el('actif');a.textContent=ok?'ACTIF':'HORS LIGNE';a.classList.toggle('hors',!ok);
+    var a=el('actif');a.textContent=ok?T("historique.actif","ACTIF"):T("historique.hors","HORS LIGNE");a.classList.toggle('hors',!ok);
     var jr=ok?h.jours:{},tous=Object.keys(jr).sort(),P=num(el('periode').value),
         sel=P?tous.slice(-P):tous,prec=P?tous.slice(-2*P,-P):[];
     var J=sel.map(function(k){var v=jr[k]||{},sv=v.severites||{},som=0,o={};
@@ -181,30 +185,30 @@
     var pic=J.length?J.reduce(function(m,x){return x.total>m.total?x:m;},J[0]):null;
     var ti=ok&&h.top_ips?Object.keys(h.top_ips).filter(function(k){return k!=='local';}).map(function(k){return [k,num(h.top_ips[k])];}).sort(function(x,y){return y[1]-x[1];}):null;
     var tend=null,dt='';
-    if(J.length&&prec.length===J.length){var ps=prec.reduce(function(t,k){return t+num((jr[k]||{}).total);},0);if(ps>0){tend=100*(tot-ps)/ps;dt='contre les '+P+' jours précédents ('+fmt(ps)+')';}}
+    if(J.length&&prec.length===J.length){var ps=prec.reduce(function(t,k){return t+num((jr[k]||{}).total);},0);if(ps>0){tend=100*(tot-ps)/ps;dt=T("historique.tend.contre","contre les {p} jours précédents ({n})",{p:P,n:fmt(ps)});}}
     var ev=J.map(function(x){return x.total;});
-    el('sous').textContent=ok?(tous.length?'Du '+jj(sel[0])+' au '+jj(sel[sel.length-1])+' · '+sel.length+' jour'+(sel.length>1?'s':'')+' mesuré'+(sel.length>1?'s':'')+' sur '+tous.length+' conservés.':'Aucun jour dans les journaux.'):'Tendances par jour et attaquants persistants, relus dans les journaux conservés (courants et tournés).';
+    el('sous').textContent=ok?(tous.length?(function(v){return sel.length>1?T("historique.sous.n","Du {de} au {a} · {n} jours mesurés sur {t} conservés.",v):T("historique.sous.1","Du {de} au {a} · {n} jour mesuré sur {t} conservés.",v);})({de:jj(sel[0]),a:jj(sel[sel.length-1]),n:sel.length,t:tous.length}):T("historique.sous.aucun","Aucun jour dans les journaux.")):T("historique.sous","Tendances par jour et attaquants persistants, relus dans les journaux conservés (courants et tournés).");
     el('tuiles').innerHTML=
-      tuile(IC.ev,ok&&J.length?fmt(tot):'—','Événements','sur la période','Lignes de menace relevées dans les journaux du WAF sur la période affichée (tout confondu, robots compris).',spark(ev,'#3b82f6'))
-     +tuile(IC.men,ok&&J.length?fmt(men):'—','Menaces','gravité moyenne et plus','Événements de gravité moyenne, haute ou critique sur la période. Les gravités basse et info n’y sont pas comptées.',spark(J.map(function(x){return x.men;}),'#a78bfa'))
-     +tuile(IC.pic,pic?fmt(pic.total):'—','Pic journalier',pic?pic.jour:'','Jour le plus chargé de la période, avec sa date.','')
-     +tuile(IC.moy,J.length?fmt(tot/J.length):'—','Moyenne par jour','jours mesurés seulement','Événements divisés par le nombre de jours qui ont des lignes dans les journaux (un jour sans journal n’est pas compté comme zéro).','')
-     +tuile(IC.att,ti?fmt(ti.length):'—','Attaquants classés',ti?'sur toute la rétention':'','Adresses distinctes du classement des attaquants persistants (borné par l’API, trafic interne exclu). Non ventilé par période.','')
-     +tuile(IC.tend,tend==null?'—':(tend>0?'+':'')+tend.toFixed(0)+' %','Tendance',tend==null?(P?'pas assez d’historique':'choisis une période'):dt,'Variation du total d’événements par rapport à la période précédente de même durée. Vide tant que l’historique ne couvre pas les deux périodes.','',tend==null?'':(tend>0?'hausse':'baisse'));
+      tuile(IC.ev,ok&&J.length?fmt(tot):'—',T("historique.t.ev","Événements"),T("historique.t.ev.s","sur la période"),T("historique.t.ev.def","Lignes de menace relevées dans les journaux du WAF sur la période affichée (tout confondu, robots compris)."),spark(ev,'#3b82f6'))
+     +tuile(IC.men,ok&&J.length?fmt(men):'—',T("historique.t.men","Menaces"),T("historique.t.men.s","gravité moyenne et plus"),T("historique.t.men.def","Événements de gravité moyenne, haute ou critique sur la période. Les gravités basse et info n’y sont pas comptées."),spark(J.map(function(x){return x.men;}),'#a78bfa'))
+     +tuile(IC.pic,pic?fmt(pic.total):'—',T("historique.t.pic","Pic journalier"),pic?pic.jour:'',T("historique.t.pic.def","Jour le plus chargé de la période, avec sa date."),'')
+     +tuile(IC.moy,J.length?fmt(tot/J.length):'—',T("historique.t.moy","Moyenne par jour"),T("historique.t.moy.s","jours mesurés seulement"),T("historique.t.moy.def","Événements divisés par le nombre de jours qui ont des lignes dans les journaux (un jour sans journal n’est pas compté comme zéro)."),'')
+     +tuile(IC.att,ti?fmt(ti.length):'—',T("historique.t.att","Attaquants classés"),ti?T("historique.t.att.s","sur toute la rétention"):'',T("historique.t.att.def","Adresses distinctes du classement des attaquants persistants (borné par l’API, trafic interne exclu). Non ventilé par période."),'')
+     +tuile(IC.tend,tend==null?'—':(tend>0?'+':'')+tend.toFixed(0)+' %',T("historique.t.tend","Tendance"),tend==null?(P?T("historique.t.tend.court","pas assez d’historique"):T("historique.t.tend.choisir","choisis une période")):dt,T("historique.t.tend.def","Variation du total d’événements par rapport à la période précédente de même durée. Vide tant que l’historique ne couvre pas les deux périodes."),'',tend==null?'':(tend>0?'hausse':'baisse'));
     var ser=[{k:'sans',l:SANS[0],c:SANS[1]}].concat(SEV.map(function(s){return {k:s[0],l:s[1],c:s[2]};}));
-    el('aires').innerHTML=ok&&J.length?aires(J,ser):'<div class="vide">Historique indisponible (session requise).</div>';
-    el('legAires').innerHTML=ok&&J.length?ser.slice().reverse().filter(function(s){return J.some(function(x){return x.v[s.k]>0;});}).map(function(s){return '<span><i style="background:'+s.c+'"></i>'+esc(s.l)+'</span>';}).join('')+'<span><i style="background:#eaf1ff"></i>Total du jour</span>':'';
-    el('histo').innerHTML=ok&&J.length?histo(J):'<div class="vide">Historique indisponible (session requise).</div>';
-    el('noteHisto').textContent=pic?'Barre rouge : le pic du '+pic.jour+' ('+fmt(pic.total)+'). Trait pointillé : la moyenne ('+fmt(tot/J.length)+').':'';
+    el('aires').innerHTML=ok&&J.length?aires(J,ser):'<div class="vide">'+esc(T("historique.vide.session","Historique indisponible (session requise)."))+'</div>';
+    el('legAires').innerHTML=ok&&J.length?ser.slice().reverse().filter(function(s){return J.some(function(x){return x.v[s.k]>0;});}).map(function(s){return '<span><i style="background:'+s.c+'"></i>'+esc(s.l)+'</span>';}).join('')+'<span><i style="background:#eaf1ff"></i>'+esc(T("historique.total_jour","Total du jour"))+'</span>':'';
+    el('histo').innerHTML=ok&&J.length?histo(J):'<div class="vide">'+esc(T("historique.vide.session","Historique indisponible (session requise)."))+'</div>';
+    el('noteHisto').textContent=pic?T("historique.histo.legende","Barre rouge : le pic du {jour} ({n}). Trait pointillé : la moyenne ({m}).",{jour:pic.jour,n:fmt(pic.total),m:fmt(tot/J.length)}):'';
     var cm={};J.forEach(function(x){Object.keys(x.cat).forEach(function(c){cm[c]=(cm[c]||0)+num(x.cat[c]);});});
     var cl=Object.keys(cm).map(function(k){return [k,cm[k]];}).sort(function(x,y){return y[1]-x[1];}),ct=cl.reduce(function(t,c){return t+c[1];},0);
-    if(ok&&ct>0){var top=cl.slice(0,6),rest=ct-top.reduce(function(t,c){return t+c[1];},0);if(rest>0)top.push(['autres',rest]);
+    if(ok&&ct>0){var top=cl.slice(0,6),rest=ct-top.reduce(function(t,c){return t+c[1];},0);if(rest>0)top.push([T("historique.autres","autres"),rest]);
       var acc=0,seg=top.map(function(c,i){var p=100*c[1]/ct,b=acc;acc+=p;return PAL[i%7]+' '+b+'% '+acc+'%';});
-      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+fmt(ct)+'</b>catégorisés</div>';
+      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+fmt(ct)+'</b>'+esc(T("historique.categorises","catégorisés"))+'</div>';
       el('cats').innerHTML=top.map(function(c,i){return '<div title="'+esc(c[0])+' : '+fmt(c[1])+'"><i style="background:'+PAL[i%7]+'"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(c[0])+'</span><b>'+Math.round(100*c[1]/ct)+'%</b></div>';}).join('');}
     else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';el('cats').innerHTML='<div class="vide">'+(ok?'Aucune catégorie sur la période.':'Session requise.')+'</div>';}
     var pl=ti?ti.slice(0,12):null,pm=pl&&pl.length?pl[0][1]:1;
-    el('ips').innerHTML=pl&&pl.length?'<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">IP / empreinte</span><span>Événements</span><span></span></div>'+pl.map(function(p){return '<div class="ligne"><span class="n" title="'+esc(p[0])+'">'+esc(p[0])+'</span><span>'+fmt(p[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*p[1]/pm)+'%;background:var(--rouge)"></i></div></div>';}).join(''):'<div class="vide">'+(ok?'Aucun attaquant classé.':'Session requise.')+'</div>';
+    el('ips').innerHTML=pl&&pl.length?'<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">'+esc(T("historique.ips.ip","IP / empreinte"))+'</span><span>'+esc(T("historique.t.ev","Événements"))+'</span><span></span></div>'+pl.map(function(p){return '<div class="ligne"><span class="n" title="'+esc(p[0])+'">'+esc(p[0])+'</span><span>'+fmt(p[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*p[1]/pm)+'%;background:var(--rouge)"></i></div></div>';}).join(''):'<div class="vide">'+esc(ok?T("historique.ips.aucun","Aucun attaquant classé."):T("historique.ips.session","Session requise."))+'</div>';
     hauteur();
   }
   var DEMO=(function(){
@@ -215,7 +219,7 @@
       jours[k]={total:b,severites:sv,categories:c};}
     return {demo:true,history:{jours:jours,total:30000,top_ips:{'57.141.0.17':2540,'57.141.0.57':2430,'185.220.101.3':2380,'57.141.3.42':2270,'45.155.205.9':1950,'91.92.241.10':1620,'103.152.220.4':1210,'194.165.16.77':980,'local':9000}}};
   })();
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function jget(u){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
     return fetch(u,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}

@@ -28,7 +28,8 @@ def test_route_api_lue():
 
 
 def test_aucun_script_externe():
-    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", S, re.I)
+    # #4387 : traduction, /shared/i18n.js (local) admis en plus de dernier-releve.js
+    assert not re.search(r"<script(?![^>]*(?:dernier-releve\.js|/shared/i18n\.js))[^>]+src=", S, re.I)
     assert not re.search(r"https?://(?!www\.w3\.org)", S.replace("https://cybermind.fr", ""))
 
 

@@ -113,7 +113,10 @@ def test_page_et_onglet():
     www = Path(__file__).resolve().parents[1] / "www" / "waf"
     page = (www / "deception.html").read_text(encoding="utf-8")
     assert "innerHTML" not in page and "insertAdjacentHTML" not in page and "document.write" not in page
-    assert "<script src=" not in page and "https://" not in page
+    # Seuls scripts autorisés, même origine : le dernier relevé et l'i18n partagée (#4387).
+    import re
+    assert set(re.findall(r'<script src="([^"]+)"', page)) <= {"/shared/dernier-releve.js", "/shared/i18n.js"}
+    assert "https://" not in page
     assert "/api/v1/waf/deception" in page and "onglet:'deception'" in page
     index = (www / "index.html").read_text(encoding="utf-8")
     assert 'data-tab="deception"' in index and "deception: 'deception'" in index

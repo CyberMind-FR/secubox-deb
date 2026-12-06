@@ -1,4 +1,5 @@
 {
+  "historique.categorises": "categorised",
   "index.aide.config": "Recent security events, protection categories to enable or disable, and the engine's behavioural detections.",
   "index.dets.titre": "Behavioural detections",
   "index.famille.defense": "Defence",
