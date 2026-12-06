@@ -212,3 +212,19 @@ def test_decors_et_arch_demandee(env):
     main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
     r = env.get("/decors").json()["decors"]
     assert r and all(set(x) == {"decor", "sessions", "acceptees", "echantillons"} for x in r)
+
+
+def test_geo_par_session_4473():
+    from api import main as m
+
+    class L:
+        def __init__(self, d):
+            self.d = d
+
+        def get(self, a):
+            return self.d.get(a)
+    asn = L({"8.8.8.8": {"autonomous_system_number": 15169, "autonomous_system_organization": "GOOGLE"}})
+    pays = L({"8.8.8.8": {"country": {"iso_code": "us"}}})
+    assert m._geo(asn, pays, "8.8.8.8") == {"asn": 15169, "as_nom": "GOOGLE", "pays": "US"}
+    assert m._geo(None, None, "8.8.8.8") == {"asn": None, "as_nom": None, "pays": None}
+    assert m._geo(asn, L({"1.1.1.1": {"country": {"iso_code": "<b>"}}}), "1.1.1.1")["pays"] is None
