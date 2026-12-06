@@ -8,7 +8,7 @@
   hériter mot pour mot du masthead, des pastilles et de l'écran ; vue.css ne
   fait qu'ajouter la couche « ouverture ».
 -->
-<html lang="fr" data-theme="dark">
+<html lang="{{ lang_html() }}" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,14 +26,14 @@
 <header class="mast">
   <a class="brand" href="/">
     <span class="seal">B</span>
-    <span><span class="site-title">{{ site_title|upper }}</span><span class="sub">Fil immersif · {{ tagline }}</span></span>
+    <span><span class="site-title">{{ site_title|upper }}</span><span class="sub">{{ t("commun.fil_immersif", "Fil immersif") }} · {{ tagline }}</span></span>
   </a>
-  <a class="retour" href="/">← le fil</a>
+  <a class="retour" href="/">← {{ t("commun.le_fil", "le fil") }}</a>
 </header>
 
 {% block content %}{% endblock %}
 
-<footer class="vue-foot"><a href="/">le fil</a> · <a href="/feed.xml">Atom</a> · <a href="/feed.json">JSON</a> · billets · gk2</footer>
+<footer class="vue-foot"><a href="/">{{ t("commun.le_fil", "le fil") }}</a> · <a href="/feed.xml">Atom</a> · <a href="/feed.json">JSON</a> · billets · gk2</footer>
 <script src="/static/billets.js?v=8" defer></script>
 <script src="/static/vue.js?v=v12" defer></script>
 <script src="/static/diaporama.js?v=dz2" defer></script>

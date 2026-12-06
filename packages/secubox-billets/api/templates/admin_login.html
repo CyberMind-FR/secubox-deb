@@ -6,9 +6,9 @@
   See LICENCE-CMSD-1.0.md for terms.
 -->
 
-<html lang="fr"><head>
+<html lang="{{ lang_html() }}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Billets · connexion</title>
+<title>SecuBox — Billets · {{ t("admin.connexion", "connexion") }}</title>
 <link rel="stylesheet" href="/static/billets-admin.css?v=1">
 </head><body>
 <div class="login-wrap">
@@ -17,22 +17,22 @@
     <h1>Billets</h1>
     <div class="sub">🔐 admin · micro-blog gateway</div>
   </div>
-  {% if request.query_params.get('pw') == 'changed' %}<p class="flash ok">✅ Mot de passe changé — reconnectez-vous.</p>{% endif %}
+  {% if request.query_params.get('pw') == 'changed' %}<p class="flash ok">✅ {{ t("admin.mdp_change", "Mot de passe changé — reconnectez-vous.") }}</p>{% endif %}
   {% if error %}<p class="flash err">
-    {%- if error == 'bad' %}❌ Identifiants invalides.
-    {%- elif error == 'csrf' %}🛡️ Jeton CSRF invalide.
-    {%- elif error == 'ratelimit' %}⏳ Trop de tentatives — réessayez plus tard.
-    {%- else %}❌ Échec : {{ error }}{% endif %}</p>{% endif %}
+    {%- if error == 'bad' %}❌ {{ t("admin.identifiants", "Identifiants invalides.") }}
+    {%- elif error == 'csrf' %}🛡️ {{ t("admin.csrf", "Jeton CSRF invalide.") }}
+    {%- elif error == 'ratelimit' %}⏳ {{ t("admin.ratelimit", "Trop de tentatives — réessayez plus tard.") }}
+    {%- else %}❌ {{ t("admin.echec", "Échec : {err}", err=error) }}{% endif %}</p>{% endif %}
   <div class="card">
     <form method="post" action="/admin/login">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <div class="form-group"><label>👤 Utilisateur</label>
+      <div class="form-group"><label>👤 {{ t("admin.utilisateur", "Utilisateur") }}</label>
         <input name="username" autocomplete="username" required autofocus></div>
-      <div class="form-group"><label>🔑 Mot de passe</label>
+      <div class="form-group"><label>🔑 {{ t("admin.mdp", "Mot de passe") }}</label>
         <input type="password" name="password" autocomplete="current-password" required></div>
-      <div class="form-group"><label>🔢 Code TOTP (si activé)</label>
+      <div class="form-group"><label>🔢 {{ t("admin.totp", "Code TOTP (si activé)") }}</label>
         <input name="totp" inputmode="numeric" autocomplete="one-time-code"></div>
-      <div class="form-actions"><button type="submit" class="btn primary">➡️ Se connecter</button></div>
+      <div class="form-actions"><button type="submit" class="btn primary">➡️ {{ t("admin.se_connecter", "Se connecter") }}</button></div>
     </form>
   </div>
 </div>

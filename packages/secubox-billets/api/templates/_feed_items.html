@@ -9,7 +9,7 @@
 <article class="dossier h-entry billet">
   {% include "_zani_stamp.html" %}
   <div class="src">
-    <div class="kind"><span class="em">📝</span><span class="lb">billet</span></div>
+    <div class="kind"><span class="em">📝</span><span class="lb">{{ t("commun.type.billet", "billet") }}</span></div>
     <div class="body">
       {% if b.published_at %}<div class="origin">{{ b.published_at[:10] }}</div>{% endif %}
       {% if b.title %}<h2><a class="u-url p-name" href="/b/{{ b.slug }}">{{ b.title }}</a></h2>{% endif %}
@@ -27,7 +27,7 @@
   <div class="prev"><div class="gallery" data-lightbox>
     {% for m in imgs %}
     <a class="gallery-item" href="/media/{{ m.filename }}" data-full="/media/{{ m.filename }}"
-       data-alt="{{ m.alt }}" aria-label="Agrandir l'image">
+       data-alt="{{ m.alt }}" aria-label="{{ t("commun.agrandir_image", "Agrandir l'image") }}">
       <img src="/media/{{ m.thumb }}" alt="{{ m.alt }}" loading="lazy" width="{{ m.width }}" height="{{ m.height }}"></a>
     {% endfor %}
   </div></div>
@@ -42,12 +42,12 @@
     {% for m in av %}{% set ext = m.filename.rsplit('.', 1)[-1] | lower %}
     {% if ext in ['mp4','webm','ogv','mov'] %}<video class="sv" controls preload="metadata" playsinline src="/media/{{ m.filename }}"></video>
     {% elif ext in ['mp3','ogg','oga','wav','m4a','weba','aac','flac'] %}<audio class="sa" controls preload="none" src="/media/{{ m.filename }}"></audio>
-    {% elif ext == 'pdf' %}<a class="sf" href="/media/{{ m.filename }}" target="_blank" rel="noopener">📄 Ouvrir le PDF</a>{% endif %}
+    {% elif ext == 'pdf' %}<a class="sf" href="/media/{{ m.filename }}" target="_blank" rel="noopener">📄 {{ t("fil.ouvrir_pdf", "Ouvrir le PDF") }}</a>{% endif %}
     {% endfor %}
   </div></div>
   {% endif %}
   {% if b.style == 'communique' and b.embed_snapshot_url %}
-  <div class="prev"><a class="embed-vignette" href="/b/{{ b.slug }}" aria-label="Voir le communiqué"><img src="{{ b.embed_snapshot_url }}" alt="Aperçu de la transmission" loading="lazy"></a></div>
+  <div class="prev"><a class="embed-vignette" href="/b/{{ b.slug }}" aria-label="{{ t("fil.voir_communique", "Voir le communiqué") }}"><img src="{{ b.embed_snapshot_url }}" alt="{{ t("commun.apercu_transmission", "Aperçu de la transmission") }}" loading="lazy"></a></div>
   {% elif b.embed_html %}<div class="prev"><div class="embed">{{ b.embed_html|safe }}</div></div>{% endif %}
   <div class="dfoot">
     <span class="meta">
@@ -57,8 +57,8 @@
     </span>
     <span class="grow"></span>
     {% with share=b.share, permalink=b.permalink, title=b.title %}{% include "_share_quick.html" %}{% endwith %}
-    {% if b.is_long %}<a class="btn discuss" href="/b/{{ b.slug }}">Lire la suite →</a>{% endif %}
-    <a class="btn u-url" href="/b/{{ b.slug }}">permalien</a>
+    {% if b.is_long %}<a class="btn discuss" href="/b/{{ b.slug }}">{{ t("fil.lire_suite", "Lire la suite") }} →</a>{% endif %}
+    <a class="btn u-url" href="/b/{{ b.slug }}">{{ t("commun.permalien", "permalien") }}</a>
   </div>
 </article>
 {% endfor %}

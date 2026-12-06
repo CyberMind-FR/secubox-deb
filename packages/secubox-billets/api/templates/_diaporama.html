@@ -10,20 +10,20 @@
     Défilement automatique, pause, flèches, points et clavier : static/diaporama.js. Sans JS : la première diapositive reste visible.
     #4058 : `chrono` (vue seule, cf. main._chrono) = audio + chronologie ; le diaporama suit alors la lecture de l'audio, sans minuteur. -#}
 {%- set ch = chrono if (chrono is defined and chrono and lien) else none -%}
-<div class="diapo{{ ' dz-chrono' if ch }}" data-diapo{% if dia|length > 1 %} data-multi tabindex="0"{% endif %}{% if ch %} data-chrono="{{ ch.lignes|tojson|forceescape }}"{% endif %} role="group" aria-roledescription="carrousel" aria-label="Médias du billet ({{ dia|length }})">
+<div class="diapo{{ ' dz-chrono' if ch }}" data-diapo{% if dia|length > 1 %} data-multi tabindex="0"{% endif %}{% if ch %} data-chrono="{{ ch.lignes|tojson|forceescape }}"{% endif %} role="group" aria-roledescription="{{ t("diapo.carrousel", "carrousel") }}" aria-label="{{ t("diapo.medias", "Médias du billet ({n})", n=dia|length) }}">
   {%- for s in dia %}
-  <figure class="dz dz-{{ s.t }}{{ ' on' if loop.first }}" role="group" aria-roledescription="diapositive" aria-label="{{ loop.index }} / {{ dia|length }} — {{ s.alt }}"{% if not loop.first %} aria-hidden="true"{% endif %}>
+  <figure class="dz dz-{{ s.t }}{{ ' on' if loop.first }}" role="group" aria-roledescription="{{ t("diapo.diapositive", "diapositive") }}" aria-label="{{ loop.index }} / {{ dia|length }} — {{ s.alt }}"{% if not loop.first %} aria-hidden="true"{% endif %}>
     {%- if s.src %}<img src="{{ s.src }}" alt="{{ s.alt }}" {% if not loop.first %}loading="lazy" {% endif %}decoding="async">{% endif %}
     {%- if s.t == 'video' %}<span class="dz-badge" aria-hidden="true">▶</span>{% endif %}
-    {%- if s.t == 'doc' %}<span class="dz-doc"><span class="dz-doc-ic" aria-hidden="true">📄</span><b>PDF</b><small>pages en préparation</small></span>{% endif %}
+    {%- if s.t == 'doc' %}<span class="dz-doc"><span class="dz-doc-ic" aria-hidden="true">📄</span><b>PDF</b><small>{{ t("diapo.preparation", "pages en préparation") }}</small></span>{% endif %}
     {%- if s.t == 'pdf' %}<figcaption>{{ s.alt }}</figcaption>{% endif %}
-    {%- if lien and s.href and s.t in ('doc', 'video', 'pdf') %}<a class="dz-lien" href="{{ s.href }}" target="_blank" rel="noopener">{{ 'ouvrir le PDF ↗' if s.t != 'video' else 'lire la vidéo ↗' }}</a>{% endif %}
+    {%- if lien and s.href and s.t in ('doc', 'video', 'pdf') %}<a class="dz-lien" href="{{ s.href }}" target="_blank" rel="noopener">{{ t("diapo.ouvrir_pdf", "ouvrir le PDF") if s.t != 'video' else t("diapo.lire_video", "lire la vidéo") }} ↗</a>{% endif %}
   </figure>
   {%- endfor %}
   {%- if dia|length > 1 %}
-  <button class="dz-nav prev" type="button" data-dz="-1" aria-label="Diapositive précédente">‹</button>
-  <button class="dz-nav next" type="button" data-dz="1" aria-label="Diapositive suivante">›</button>
-  <div class="dz-dots">{% for s in dia %}<button type="button" data-dz-i="{{ loop.index0 }}" aria-label="Diapositive {{ loop.index }}"{% if loop.first %} aria-current="true"{% endif %}></button>{% endfor %}</div>
+  <button class="dz-nav prev" type="button" data-dz="-1" aria-label="{{ t("diapo.precedente", "Diapositive précédente") }}">‹</button>
+  <button class="dz-nav next" type="button" data-dz="1" aria-label="{{ t("diapo.suivante", "Diapositive suivante") }}">›</button>
+  <div class="dz-dots">{% for s in dia %}<button type="button" data-dz-i="{{ loop.index0 }}" aria-label="{{ t("diapo.numero", "Diapositive {n}", n=loop.index) }}"{% if loop.first %} aria-current="true"{% endif %}></button>{% endfor %}</div>
   {%- endif %}
   {%- if ch %}
   <p class="dz-replique" aria-live="polite" data-dz-replique></p>

@@ -6,60 +6,60 @@
   See LICENCE-CMSD-1.0.md for terms.
 -->
 
-<html lang="fr"><head>
+<html lang="{{ lang_html() }}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Billets · {{ 'éditer' if billet else 'nouveau' }}</title>
+<title>SecuBox — Billets · {{ t("admin.editer_min", "éditer") if billet else t("admin.nouveau_min", "nouveau") }}</title>
 <link rel="stylesheet" href="/static/billets-admin.css?v=1">
 </head><body>
 <div class="wrap">
   <header class="header">
-    <div><h1>{{ '✏️ Éditer' if billet else '✍️ Nouveau billet' }}</h1>
-      <div class="sub">📮 billets · éditeur</div></div>
-    <div class="btn-group"><a class="btn" href="/admin">← Tableau de bord</a></div>
+    <div><h1>{{ '✏️ ' ~ t("admin.editer", "Éditer") if billet else '✍️ ' ~ t("admin.nouveau_billet", "Nouveau billet") }}</h1>
+      <div class="sub">📮 billets · {{ t("admin.editeur", "éditeur") }}</div></div>
+    <div class="btn-group"><a class="btn" href="/admin">← {{ t("admin.tableau", "Tableau de bord") }}</a></div>
   </header>
   {% if error %}<p class="flash err">❌ {{ error }}</p>{% endif %}
   <div class="card">
     <form method="post" enctype="multipart/form-data"
           action="{{ '/admin/billets/' ~ billet.id if billet else '/admin/billets' }}">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <div class="form-group"><label>📝 Billet (markdown restreint)</label>
+      <div class="form-group"><label>📝 {{ t("admin.champ.billet", "Billet (markdown restreint)") }}</label>
         <textarea name="body" rows="8" required>{{ billet.body if billet else '' }}</textarea></div>
-      <div class="form-group"><label>🔗 URL (référence ou embed)</label>
+      <div class="form-group"><label>🔗 {{ t("admin.champ.url", "URL (référence ou embed)") }}</label>
         <input name="url" type="url" placeholder="https://…"
                value="{{ (billet.embed_url or billet.ref_url) if billet else '' }}"></div>
-      <div class="form-group"><label>🖼️ Images (png · jpeg · webp · gif · ≤ 5 Mo)</label>
+      <div class="form-group"><label>🖼️ {{ t("admin.champ.images", "Images (png · jpeg · webp · gif · ≤ 5 Mo)") }}</label>
         <input name="media_files" type="file" multiple
                accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/ogg,audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/webm,audio/flac,application/pdf">
-        <small class="muted">Vignettes cliquables + zoom sur le blog. EXIF supprimé automatiquement.</small></div>
-      <div class="form-group"><label>🎙️ Chronologie audio (JSON, facultatif)</label>
+        <small class="muted">{{ t("admin.aide.images", "Vignettes cliquables + zoom sur le blog. EXIF supprimé automatiquement.") }}</small></div>
+      <div class="form-group"><label>🎙️ {{ t("admin.champ.chrono", "Chronologie audio (JSON, facultatif)") }}</label>
         <textarea name="chronologie" rows="3" spellcheck="false" placeholder='[{"debut_s": 0, "fin_s": 4.2, "diapo": 0, "replique": "…"}]'>{{ billet.chronologie if billet and billet.chronologie else '' }}</textarea>
-        <small class="muted">Avec un audio joint : le diaporama suit la lecture. « diapo » = rang de l'image (0 = première). Vide = aucune.</small></div>
-      <div class="form-group"><label>Type de lien</label>
+        <small class="muted">{{ t("admin.aide.chrono", "Avec un audio joint : le diaporama suit la lecture. « diapo » = rang de l'image (0 = première). Vide = aucune.") }}</small></div>
+      <div class="form-group"><label>{{ t("admin.type_lien", "Type de lien") }}</label>
         <div class="form-actions">
           <label class="muted"><input type="radio" name="url_kind" value="ref"
-            {{ 'checked' if not billet or not billet.embed_url else '' }}> 🌐 référence</label>
+            {{ 'checked' if not billet or not billet.embed_url else '' }}> 🌐 {{ t("admin.reference", "référence") }}</label>
           <label class="muted"><input type="radio" name="url_kind" value="embed"
-            {{ 'checked' if billet and billet.embed_url else '' }}> 🎬 embed média</label>
+            {{ 'checked' if billet and billet.embed_url else '' }}> 🎬 {{ t("admin.embed", "embed média") }}</label>
         </div></div>
-      <div class="form-group"><label>Style d'affichage</label>
+      <div class="form-group"><label>{{ t("admin.style", "Style d'affichage") }}</label>
         <div class="form-actions">
           <label class="muted"><input type="radio" name="style" value="default"
-            {{ 'checked' if not billet or billet.style != 'communique' else '' }}> 🗒️ Default</label>
+            {{ 'checked' if not billet or billet.style != 'communique' else '' }}> 🗒️ {{ t("admin.style.defaut", "Par défaut") }}</label>
           <label class="muted"><input type="radio" name="style" value="communique"
-            {{ 'checked' if billet and billet.style == 'communique' else '' }}> 📡 Communiqué</label>
+            {{ 'checked' if billet and billet.style == 'communique' else '' }}> 📡 {{ t("admin.style.communique", "Communiqué") }}</label>
         </div>
-        <small class="muted">Communiqué = look affiche/poster avec vignette de l'embed (capture ou og:image).</small></div>
+        <small class="muted">{{ t("admin.aide.style", "Communiqué = look affiche/poster avec vignette de l'embed (capture ou og:image).") }}</small></div>
       <div class="form-actions">
         {% if billet %}
-          <button type="submit" name="action" value="save" class="btn">💾 Enregistrer</button>
-          <button type="submit" name="action" value="publish" class="btn primary">🚀 Publier</button>
-          <button type="submit" name="action" value="archive" class="btn">🗄️ Archiver</button>
+          <button type="submit" name="action" value="save" class="btn">💾 {{ t("admin.enregistrer", "Enregistrer") }}</button>
+          <button type="submit" name="action" value="publish" class="btn primary">🚀 {{ t("admin.publier", "Publier") }}</button>
+          <button type="submit" name="action" value="archive" class="btn">🗄️ {{ t("admin.archiver", "Archiver") }}</button>
           {% if billet.embed_url %}
-          <button type="submit" name="action" value="save" class="btn" formaction="/admin/billets/{{ billet.id }}/refetch">🔄 Re-fetch embed</button>{% endif %}
-          <a class="btn" href="/admin/billets/{{ billet.id }}/archive.html">💾 Archive HTML</a>
+          <button type="submit" name="action" value="save" class="btn" formaction="/admin/billets/{{ billet.id }}/refetch">🔄 {{ t("admin.refetch", "Recharger l'embed") }}</button>{% endif %}
+          <a class="btn" href="/admin/billets/{{ billet.id }}/archive.html">💾 {{ t("admin.archive_html", "Archive HTML") }}</a>
         {% else %}
-          <button type="submit" name="action" value="draft" class="btn">📄 Brouillon</button>
-          <button type="submit" name="action" value="publish" class="btn primary">🚀 Publier</button>
+          <button type="submit" name="action" value="draft" class="btn">📄 {{ t("admin.brouillon", "Brouillon") }}</button>
+          <button type="submit" name="action" value="publish" class="btn primary">🚀 {{ t("admin.publier", "Publier") }}</button>
         {% endif %}
       </div>
     </form>
@@ -67,14 +67,14 @@
 
   {% if billet and media %}
   <div class="card">
-    <h3 style="color:var(--cyan);text-transform:uppercase;letter-spacing:.08em;font-size:.8rem;margin-bottom:.7rem">🖼️ Images ({{ media|length }})</h3>
+    <h3 style="color:var(--cyan);text-transform:uppercase;letter-spacing:.08em;font-size:.8rem;margin-bottom:.7rem">🖼️ {{ t("admin.images_n", "Images ({n})", n=media|length) }}</h3>
     <div class="media-grid">
       {% for m in media %}
       <figure class="media-cell">
         <img src="/media/{{ m.thumb }}" alt="{{ m.alt }}" loading="lazy"
              width="120" height="120">
         <form method="post" action="/admin/media/{{ m.id }}/delete"
-              onsubmit="return confirm('Supprimer cette image ?')">
+              onsubmit="return confirm({{ t("admin.confirmer_image", "Supprimer cette image ?")|tojson|forceescape }})">
           <input type="hidden" name="csrf" value="{{ csrf }}">
           <button type="submit" class="btn danger sm">🗑️</button>
         </form>

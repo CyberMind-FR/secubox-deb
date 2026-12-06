@@ -33,6 +33,7 @@ T_RE = re.compile(r"""\bT\(\s*"([A-Za-z0-9_.\-]+)"\s*,\s*"((?:[^"\\]|\\.)*)\""""
 ATTR_RE = re.compile(r'data-i18n="([A-Za-z0-9_.\-]+)"')
 ATTRS_RE = re.compile(r'data-i18n-attr="([^"]+)"')
 VAR_RE = re.compile(r"\{(\w+)\}")
+JINJA_T_RE = re.compile(r'\bt\(\s*"([A-Za-z0-9_.\-]+)"\s*,\s*"([^"]*)"')   # {{ t("clé", "français") }} des gabarits (#4412)
 PARTIELLES = {"en-GB"}                          # surcharges partielles : clés présentes contrôlées, absentes = repli
 PAGES_LIMITEES = {"shared": ("sidebar.js", "etat-module.js", "health-banner.js",          # dossiers communs : seules ces pages portent les clés (#4335, #4361)
                              "error.html", "wrong-domain.html", "unknown-module.html")}   # pages d erreur du hub (#4374)
@@ -126,6 +127,8 @@ def verifier_api(racine: Path, langue: str | None) -> list[str]:
             if "tests" in f.parts or "i18n" in f.relative_to(dossier.parent).parts[:-1]:
                 continue
             cles.update(cles_python(f.read_text(encoding="utf-8")))
+        for f in sorted(dossier.parent.rglob("templates/*.html")):   # gabarits Jinja rendus par le service, lot F8 (#4412)
+            cles.update(dict(JINJA_T_RE.findall(f.read_text(encoding="utf-8"))))
         for cat in sorted(dossier.glob("*.json")):
             if langue and cat.stem != langue:
                 continue

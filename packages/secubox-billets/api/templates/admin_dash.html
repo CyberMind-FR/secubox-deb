@@ -6,7 +6,7 @@
   See LICENCE-CMSD-1.0.md for terms.
 -->
 
-<html lang="fr"><head>
+<html lang="{{ lang_html() }}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SecuBox — Billets · admin</title>
 <link rel="stylesheet" href="/static/billets-admin.css?v=1">
@@ -15,37 +15,37 @@
   <header class="header">
     <div><h1>📮 Billets</h1><div class="sub">🔐 admin · {{ author.username }}</div></div>
     <div class="btn-group">
-      <a class="btn" href="/" target="_blank">🌐 Voir le blog</a>
-      <a class="btn" href="/admin/export.sbxsite">💾 Backup .sbxsite</a>
+      <a class="btn" href="/" target="_blank">🌐 {{ t("admin.voir_blog", "Voir le blog") }}</a>
+      <a class="btn" href="/admin/export.sbxsite">💾 {{ t("admin.sauvegarde", "Sauvegarde") }} .sbxsite</a>
       <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
-        <button type="submit" class="btn danger">⏻ Déconnexion</button></form>
+        <button type="submit" class="btn danger">⏻ {{ t("admin.deconnexion", "Déconnexion") }}</button></form>
     </div>
   </header>
 
   {% set pw = request.query_params.get('pw') %}
-  {% if pw == 'bad' %}<p class="flash err">❌ Mot de passe actuel incorrect.</p>
-  {% elif pw == 'invalid' %}<p class="flash err">❌ Nouveau mot de passe trop court (min 10) ou non confirmé.</p>{% endif %}
+  {% if pw == 'bad' %}<p class="flash err">❌ {{ t("admin.mdp_incorrect", "Mot de passe actuel incorrect.") }}</p>
+  {% elif pw == 'invalid' %}<p class="flash err">❌ {{ t("admin.mdp_invalide", "Nouveau mot de passe trop court (min 10) ou non confirmé.") }}</p>{% endif %}
   {% set skipped = request.query_params.get('media_skipped') %}
-  {% if skipped and skipped != '0' %}<p class="flash err">⚠️ {{ skipped }} image(s) ignorée(s) — format non supporté (png/jpeg/webp/gif) ou &gt; 5 Mo.</p>{% endif %}
+  {% if skipped and skipped != '0' %}<p class="flash err">⚠️ {{ t("admin.images_ignorees", "{n} image(s) ignorée(s) — format non supporté (png/jpeg/webp/gif) ou plus de 5 Mo.", n=skipped) }}</p>{% endif %}
 
   <div class="grid">
-    <div class="stat-card green"><div class="value">{{ billets|selectattr('status','equalto','published')|list|length }}</div><div class="label">📝 Publiés</div></div>
-    <div class="stat-card cyan"><div class="value">{{ billets|selectattr('status','equalto','draft')|list|length }}</div><div class="label">📄 Brouillons</div></div>
-    <div class="stat-card orange"><div class="value">{{ billets|selectattr('status','equalto','archived')|list|length }}</div><div class="label">🗄️ Archivés</div></div>
-    <div class="stat-card purple"><div class="value">{{ billets|length }}</div><div class="label">📮 Total</div></div>
+    <div class="stat-card green"><div class="value">{{ billets|selectattr('status','equalto','published')|list|length }}</div><div class="label">📝 {{ t("admin.publies", "Publiés") }}</div></div>
+    <div class="stat-card cyan"><div class="value">{{ billets|selectattr('status','equalto','draft')|list|length }}</div><div class="label">📄 {{ t("admin.brouillons", "Brouillons") }}</div></div>
+    <div class="stat-card orange"><div class="value">{{ billets|selectattr('status','equalto','archived')|list|length }}</div><div class="label">🗄️ {{ t("admin.archives", "Archivés") }}</div></div>
+    <div class="stat-card purple"><div class="value">{{ billets|length }}</div><div class="label">📮 {{ t("admin.total", "Total") }}</div></div>
   </div>
 
   <div class="nav">
-    <a class="btn primary" href="/admin/billets/new">✍️ Nouveau billet</a>
-    <a class="btn" href="/admin/comments">💬 Modération commentaires</a>
-    <a class="btn" href="/admin">📋 Tous</a>
-    <a class="btn" href="/admin?status=draft">📄 Brouillons</a>
-    <a class="btn" href="/admin?status=published">📝 Publiés</a>
-    <a class="btn" href="/admin?status=archived">🗄️ Archivés</a>
+    <a class="btn primary" href="/admin/billets/new">✍️ {{ t("admin.nouveau_billet", "Nouveau billet") }}</a>
+    <a class="btn" href="/admin/comments">💬 {{ t("admin.moderation_comm", "Modération commentaires") }}</a>
+    <a class="btn" href="/admin">📋 {{ t("admin.tous", "Tous") }}</a>
+    <a class="btn" href="/admin?status=draft">📄 {{ t("admin.brouillons", "Brouillons") }}</a>
+    <a class="btn" href="/admin?status=published">📝 {{ t("admin.publies", "Publiés") }}</a>
+    <a class="btn" href="/admin?status=archived">🗄️ {{ t("admin.archives", "Archivés") }}</a>
   </div>
 
   <div class="card">
-    <h3>📋 Billets</h3>
+    <h3>📋 {{ t("admin.billets", "Billets") }}</h3>
     {# Tampon zanimalos canonique par statut (#1131aa), rôles du bestiaire de
        référence (zanimalos_schema.json) : brouillon = Tikko (artiste, « anime
        et invente »), publié = Luma (éclaireuse, « apporte des idées lumineuses »),
@@ -60,25 +60,25 @@
       <div class="row-actions">
         <span class="meta">👁️ {{ b.view_count }}</span>
         <a class="btn sm" href="/b/{{ b.slug }}" target="_blank">🌐</a>
-        <a class="btn sm" href="/admin/billets/{{ b.id }}/archive.html" title="Archive HTML autonome">💾</a>
-        <form method="post" action="/admin/billets/{{ b.id }}/delete" onsubmit="return confirm('🗑️ Supprimer ce billet ?')">
+        <a class="btn sm" href="/admin/billets/{{ b.id }}/archive.html" title="{{ t("admin.archive_autonome", "Archive HTML autonome") }}">💾</a>
+        <form method="post" action="/admin/billets/{{ b.id }}/delete" onsubmit="return confirm({{ t("admin.confirmer_suppr", "🗑️ Supprimer ce billet ?")|tojson|forceescape }})">
           <input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="btn danger sm">🗑️</button></form>
       </div>
     </div>
-    {% else %}<p class="muted">Aucun billet — ✍️ créez le premier.</p>{% endfor %}
+    {% else %}<p class="muted">{{ t("admin.aucun", "Aucun billet — ✍️ créez le premier.") }}</p>{% endfor %}
   </div>
 
   <div class="card">
-    <h3>🔑 Changer le mot de passe</h3>
+    <h3>🔑 {{ t("admin.changer_mdp", "Changer le mot de passe") }}</h3>
     <form method="post" action="/admin/password">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <div class="form-group"><label>Mot de passe actuel</label>
+      <div class="form-group"><label>{{ t("admin.mdp_actuel", "Mot de passe actuel") }}</label>
         <input type="password" name="current" autocomplete="current-password" required></div>
-      <div class="form-group"><label>Nouveau (min 10 caractères)</label>
+      <div class="form-group"><label>{{ t("admin.mdp_nouveau", "Nouveau (min 10 caractères)") }}</label>
         <input type="password" name="new_password" autocomplete="new-password" minlength="10" required></div>
-      <div class="form-group"><label>Confirmer</label>
+      <div class="form-group"><label>{{ t("admin.confirmer", "Confirmer") }}</label>
         <input type="password" name="confirm" autocomplete="new-password" minlength="10" required></div>
-      <div class="form-actions"><button type="submit" class="btn primary">🔐 Mettre à jour</button></div>
+      <div class="form-actions"><button type="submit" class="btn primary">🔐 {{ t("admin.maj", "Mettre à jour") }}</button></div>
     </form>
   </div>
 </div>

@@ -5,7 +5,7 @@
   Face publique billets — IDENTIQUE à la rédaction (newsroom) du BBS : même
   feuille (newsroom.css), même masthead, mêmes cartes « dossier ».
 -->
-<html lang="fr">
+<html lang="{{ lang_html() }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,14 +19,14 @@
 <body>
 <header class="mast">
   <div class="mast-top">
-    <span class="l">◆ gazette souveraine</span>
+    <span class="l">◆ {{ t("base.gazette", "gazette souveraine") }}</span>
     <span>{{ tagline }}</span>
-    <span class="r">● public</span>
+    <span class="r">● {{ t("base.public", "public") }}</span>
   </div>
   <div class="mast-main">
-    <a class="logo" href="/"><img class="mark medaille" src="/static/bbs-logo.svg?v=1" alt="A" width="44" height="44"><span class="logo-t"><span class="logo-h">{{ site_title }}</span><span class="sub">la face publique · AletheiaVox</span></span></a>
+    <a class="logo" href="/"><img class="mark medaille" src="/static/bbs-logo.svg?v=1" alt="A" width="44" height="44"><span class="logo-t"><span class="logo-h">{{ site_title }}</span><span class="sub">{{ t("base.face_publique", "la face publique") }} · AletheiaVox</span></span></a>
     <button type="button" class="ibtn" data-act="theme" style="margin-left:auto"
-            aria-label="Basculer clair / sombre" title="Clair / sombre (t)">◐</button>
+            aria-label="{{ t("base.theme", "Basculer clair / sombre") }}" title="{{ t("base.theme.aide", "Clair / sombre (t)") }}">◐</button>
   </div>
 </header>
 <div class="pub">

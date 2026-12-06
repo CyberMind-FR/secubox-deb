@@ -11,7 +11,7 @@
 -->
 
 {% extends "base_vue.html" %}
-{% block title %}{{ site_title }} — {{ billet.title or 'billet' }}{% endblock %}
+{% block title %}{{ site_title }} — {{ billet.title or t("commun.type.billet", "billet") }}{% endblock %}
 {% block head %}
 <link rel="canonical" href="/b/{{ billet.slug }}">
 {% if og %}
@@ -71,7 +71,7 @@
 
   <!-- L'ECRAN : identique à celui des cartes du fil, en grand. -->
   <div class="vue-stage screen{{ '' if joue or poster or dia else ' flat' }}" id="scene"{% if hosted %} data-video="/media/{{ hosted.filename }}"{% endif %}>
-    {% if prov %}<span class="provider {{ prov }}">{{ 'PeerTube · souverain' if is_pt else 'YouTube · clic pour charger' }}</span>{% endif %}
+    {% if prov %}<span class="provider {{ prov }}">{{ t("commun.peertube_souverain", "PeerTube · souverain") if is_pt else t("billet.yt_clic", "YouTube · clic pour charger") }}</span>{% endif %}
     {% if dia %}{% set lien = true %}{% set chrono = billet.chrono %}{% include "_diaporama.html" %}
     {% elif poster %}<div class="poster" style="background-image:url('{{ poster }}')"></div>{% else %}<div class="poster ph"></div>{% endif %}
     {% if joue and souverain %}<div class="frame live">{{ cadre_src|safe }}</div>
@@ -85,7 +85,7 @@
 
     <!-- pops interactifs PAR-DESSUS l'image : réactions qui montent, sous-titres -->
     <div class="pops" id="pops" aria-hidden="true"></div>
-    <div class="track" id="track" aria-label="Messages en sous-titres"></div>
+    <div class="track" id="track" aria-label="{{ t("billet.sous_titres_aria", "Messages en sous-titres") }}"></div>
 
 
   </div>
@@ -106,32 +106,32 @@
       {# Rempli par vue.js à l'envoi : la seconde de lecture visée. Vide sans JS
          ou hors lecture — le serveur enregistre alors « pas d'instant ». #}
       <input type="hidden" name="video_t" id="mb-t" value="">
-      <label class="hp">Laissez ce champ vide<input name="website" tabindex="-1" autocomplete="off"></label>
+      <label class="hp">{{ t("commun.champ_vide", "Laissez ce champ vide") }}<input name="website" tabindex="-1" autocomplete="off"></label>
       <span class="k">▸</span>
-      <input class="qui" id="mb-qui" name="author_name" maxlength="40" placeholder="nom" required>
-      <input class="quoi" id="mb-quoi" name="body" maxlength="8000" placeholder="votre ligne passera en sous-titre…" required>
-      <span class="emos" id="mb-emos" aria-label="Émojis">
+      <input class="qui" id="mb-qui" name="author_name" maxlength="40" placeholder="{{ t("billet.nom", "nom") }}" required>
+      <input class="quoi" id="mb-quoi" name="body" maxlength="8000" placeholder="{{ t("billet.ligne", "votre ligne passera en sous-titre…") }}" required>
+      <span class="emos" id="mb-emos" aria-label="{{ t("billet.emojis", "Émojis") }}">
         {% for e in ['👍','❤️','😂','😮','😢','🔥'] %}<button type="button" class="emo" data-emo="{{ e }}" tabindex="-1">{{ e }}</button>{% endfor %}
       </span>
-      <button class="send" type="submit">envoyer ↗</button>
+      <button class="send" type="submit">{{ t("billet.envoyer", "envoyer") }} ↗</button>
       <span class="etat" id="mb-etat" role="status"></span>
     </form>
 
     <div class="osd">
-      <button type="button" class="ob on" data-act="subs" aria-pressed="true" title="Afficher / masquer les sous-titres">▤ sous-titres</button>
-      <button type="button" class="ob" data-act="crt" aria-pressed="true" title="Effet CRT">▩ crt</button>
+      <button type="button" class="ob on" data-act="subs" aria-pressed="true" title="{{ t("billet.sous_titres.aide", "Afficher / masquer les sous-titres") }}">▤ {{ t("billet.sous_titres", "sous-titres") }}</button>
+      <button type="button" class="ob" data-act="crt" aria-pressed="true" title="{{ t("billet.crt", "Effet CRT") }}">▩ crt</button>
       <span class="sep"></span>
-      <span class="cnt"><b id="nbc">{{ comments|length }}</b> messages</span>
-      <a class="ob go" href="#comments" title="Aller à la console">↓ console</a>
+      <span class="cnt"><b id="nbc">{{ comments|length }}</b> {{ t("billet.messages", "messages") }}</span>
+      <a class="ob go" href="#comments" title="{{ t("billet.console.aide", "Aller à la console") }}">↓ {{ t("billet.console", "console") }}</a>
     </div>
   </div>
 
   <!-- LE BANDEAU, comme la barre du popup théâtre -->
   <header class="pin vue-pin">
     <span class="chip"><span class="d"></span>{{ billet.cat }}</span>
-    <span class="ic" title="{{ 'communiqué' if billet.style=='communique' else ('vidéo' if billet.embed_is_video else 'billet') }}">{{ '📡' if billet.style=='communique' else ('🎬' if billet.embed_is_video else '📝') }}</span>
+    <span class="ic" title="{{ t("commun.type.communique", "communiqué") if billet.style=='communique' else (t("commun.type.video", "vidéo") if billet.embed_is_video else t("commun.type.billet", "billet")) }}">{{ '📡' if billet.style=='communique' else ('🎬' if billet.embed_is_video else '📝') }}</span>
     {% if billet.published_at %}<time class="date dt-published" datetime="{{ billet.published_at }}">{{ billet.published_at[:19]|replace('T',' ') }} UTC</time>{% endif %}
-    <h1 class="title">{{ billet.title or 'Billet' }}</h1>
+    <h1 class="title">{{ billet.title or t("commun.billet", "Billet") }}</h1>
     {% if billet.ref_host %}<a class="ref-chip u-url" href="{{ billet.ref_url }}" target="_blank" rel="noopener nofollow ugc">↗ {{ billet.ref_host }}</a>{% endif %}
   </header>
 
@@ -143,9 +143,9 @@
       {% if billet.fiche.chaine %}<span class="fch">👤 {{ billet.fiche.chaine }}</span>{% endif %}
       {% if billet.fiche.duree %}<span class="fdur">⏱ {{ billet.fiche.duree }}</span>{% endif %}
       <span class="fstats">
-        <span class="st" title="lectures">👁 <b>{{ billet.view_count or 0 }}</b></span>
-        <span class="st" title="réactions">♥ <b>{{ reactions.counts.values()|sum if reactions else 0 }}</b></span>
-        <span class="st" title="messages">💬 <b>{{ comments|length }}</b></span>
+        <span class="st" title="{{ t("billet.lectures", "lectures") }}">👁 <b>{{ billet.view_count or 0 }}</b></span>
+        <span class="st" title="{{ t("billet.reactions", "réactions") }}">♥ <b>{{ reactions.counts.values()|sum if reactions else 0 }}</b></span>
+        <span class="st" title="{{ t("billet.messages", "messages") }}">💬 <b>{{ comments|length }}</b></span>
       </span>
     </div>
     <div class="fliens">
@@ -153,7 +153,7 @@
       <a class="fl {{ l.genre }}" href="{{ l.url }}" target="_blank" rel="noopener nofollow ugc"
          title="{{ l.url }}">
         <span class="fi">{{ l.ico }}</span>
-        <span class="ft">{{ 'Source YouTube' if l.genre == 'yt' else ('PeerTube · souverain' if l.genre == 'pt' else ('Flux de la box' if l.genre == 'box' else l.label)) }}</span>
+        <span class="ft">{{ t("billet.source_yt", "Source YouTube") if l.genre == 'yt' else (t("commun.peertube_souverain", "PeerTube · souverain") if l.genre == 'pt' else (t("billet.flux_box", "Flux de la box") if l.genre == 'box' else l.label)) }}</span>
         <span class="fh">{{ l.hote }}</span>
       </a>
       {% endfor %}
@@ -180,7 +180,7 @@
   <div class="gallery" data-lightbox>
     {% for m in images %}
     <a class="gallery-item" href="/media/{{ m.filename }}" data-full="/media/{{ m.filename }}"
-       data-alt="{{ m.alt }}" aria-label="Agrandir l'image">
+       data-alt="{{ m.alt }}" aria-label="{{ t("commun.agrandir_image", "Agrandir l'image") }}">
       <img src="/media/{{ m.thumb }}" alt="{{ m.alt }}" loading="lazy"
            width="{{ m.width }}" height="{{ m.height }}">
     </a>
@@ -196,11 +196,11 @@
      lecteur souverain, diffuser au parc), comme le BBS. billets.js relaie. #}
   {% if billet.embed_is_video and billet.embed_url %}
   <figcaption class="sbx-mediaobj-bar" data-media-url="{{ billet.embed_url }}">
-    <span class="mo-id" title="Relayé à travers la box — pisteurs coupés">🛰️ relayé</span>
+    <span class="mo-id" title="{{ t("commun.relaye.aide", "Relayé à travers la box — pisteurs coupés") }}">🛰️ {{ t("commun.relaye", "relayé") }}</span>
     <a class="mo-act mo-voir" href="{{ billet.embed_url }}" data-voir data-titre="{{ billet.title }}"
-       title="Voir en grand dans le lecteur du Hall (souverain)">▢ voir</a>
+       title="{{ t("commun.voir.aide", "Voir en grand dans le lecteur du Hall (souverain)") }}">▢ {{ t("commun.voir", "voir") }}</a>
     <a class="mo-act mo-diff" href="{{ billet.embed_url }}" data-diff data-titre="{{ billet.title }}"
-       title="Diffuser au parc (📡 direct)">📡 diffuser</a>
+       title="{{ t("commun.diffuser.aide", "Diffuser au parc (📡 direct)") }}">📡 {{ t("commun.diffuser", "diffuser") }}</a>
   </figcaption>
   {% endif %}
 
@@ -211,7 +211,7 @@
   {% endif %}
 
   <footer class="billet-meta">
-    <a class="u-url" href="/b/{{ billet.slug }}">permalien</a>
+    <a class="u-url" href="/b/{{ billet.slug }}">{{ t("commun.permalien", "permalien") }}</a>
   </footer>
 </article>
 
@@ -221,30 +221,30 @@
 <section id="comments" class="comments console">
   <header class="chead">
     <span class="k">▸</span>
-    <h2>console des messages</h2>
-    <span class="cnum"><b class="nbc" id="nbc">{{ comments|length }}</b> ligne{{ 's' if comments|length > 1 else '' }}</span>
-    <span class="clive"><i></i>en direct</span>
+    <h2>{{ t("billet.console_titre", "console des messages") }}</h2>
+    <span class="cnum"><b class="nbc" id="nbc">{{ comments|length }}</b> {{ t("billet.lignes", "lignes") if comments|length > 1 else t("billet.ligne1", "ligne") }}</span>
+    <span class="clive"><i></i>{{ t("commun.en_direct", "en direct") }}</span>
   </header>
-  {% if flash == 'pending' %}<p class="note">Reçu — votre message attend la modération.</p>{% endif %}
-  {% if flash == 'ok' %}<p class="note">Message publié.</p>{% endif %}
-  {% if flash == 'rate' %}<p class="note err">Trop de messages — réessayez plus tard.</p>{% endif %}
-  {% if flash == 'slow' %}<p class="note err">Trop vite — réessayez dans un instant.</p>{% endif %}
+  {% if flash == 'pending' %}<p class="note">{{ t("billet.flash.attente", "Reçu — votre message attend la modération.") }}</p>{% endif %}
+  {% if flash == 'ok' %}<p class="note">{{ t("billet.flash.ok", "Message publié.") }}</p>{% endif %}
+  {% if flash == 'rate' %}<p class="note err">{{ t("billet.flash.trop", "Trop de messages — réessayez plus tard.") }}</p>{% endif %}
+  {% if flash == 'slow' %}<p class="note err">{{ t("billet.flash.vite", "Trop vite — réessayez dans un instant.") }}</p>{% endif %}
   <ol class="clines">
   {% for c in comments %}
     <li class="comment cline{% if c.source == 'bbs' %} systeme{% endif %}" data-who="{{ c.author_name }}" data-when="{{ c.created_at[:16]|replace('T',' ') }}"
         {% if c.video_t is not none %}data-t="{{ c.video_t }}"{% endif %}>
       {% if c.video_t is not none %}<button type="button" class="at" data-seek="{{ c.video_t }}"
-        title="Reprendre la vidéo à cet instant">{{ '%d:%02d' % (c.video_t // 60, c.video_t % 60) }}</button>
+        title="{{ t("billet.reprendre", "Reprendre la vidéo à cet instant") }}">{{ '%d:%02d' % (c.video_t // 60, c.video_t % 60) }}</button>
       {% else %}<span class="ix">{{ '%02d' % loop.index }}</span>{% endif %}
-      <span class="nm c-meta"><strong>{{ c.author_name }}</strong>{% if c.source == 'bbs' %} <small class="sys" title="Réponse publique du BBS, recopiée par le système ({{ c.author_ref }})">BBS · {{ c.author_ref[4:] }}</small>{% endif %}</span>
+      <span class="nm c-meta"><strong>{{ c.author_name }}</strong>{% if c.source == 'bbs' %} <small class="sys" title="{{ t("billet.bbs", "Réponse publique du BBS, recopiée par le système ({ref})", ref=c.author_ref) }}">BBS · {{ c.author_ref[4:] }}</small>{% endif %}</span>
       <span class="msg c-body">{{ c.body_html|safe }}</span>
       <time class="tm" datetime="{{ c.created_at }}">{{ c.created_at[:10] }}</time>
     </li>
   {% else %}
-    <li class="vide"><span class="k">▸</span>aucune ligne sur ce billet — la vôtre serait la première</li>
+    <li class="vide"><span class="k">▸</span>{{ t("billet.vide", "aucune ligne sur ce billet — la vôtre serait la première") }}</li>
   {% endfor %}
   </ol>
-  <p class="cfoot"><span class="fk">↑</span> écrivez depuis la barre au bas de l'écran — votre ligne y passe aussitôt en sous-titre</p>
+  <p class="cfoot"><span class="fk">↑</span> {{ t("billet.pied", "écrivez depuis la barre au bas de l'écran — votre ligne y passe aussitôt en sous-titre") }}</p>
 </section>
 </main>
 {% endblock %}

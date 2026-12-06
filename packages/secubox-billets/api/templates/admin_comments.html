@@ -6,15 +6,15 @@
   See LICENCE-CMSD-1.0.md for terms.
 -->
 
-<html lang="fr"><head>
+<html lang="{{ lang_html() }}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SecuBox — Billets · modération</title>
+<title>SecuBox — Billets · {{ t("admin.moderation", "modération") }}</title>
 <link rel="stylesheet" href="/static/billets-admin.css?v=1">
 </head><body>
 <div class="wrap">
   <header class="header">
-    <div><h1>💬 Modération</h1><div class="sub">📮 billets · {{ pending|length }} en attente ⏳</div></div>
-    <div class="btn-group"><a class="btn" href="/admin">← Tableau de bord</a></div>
+    <div><h1>💬 {{ t("admin.moderation_titre", "Modération") }}</h1><div class="sub">📮 billets · {{ t("admin.en_attente", "{n} en attente", n=pending|length) }} ⏳</div></div>
+    <div class="btn-group"><a class="btn" href="/admin">← {{ t("admin.tableau", "Tableau de bord") }}</a></div>
   </header>
   <div class="card">
     {% for c in pending %}
@@ -25,13 +25,13 @@
       <div class="mod-actions">
         <form method="post" action="/admin/comments/{{ c.id }}/moderate">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button type="submit" name="decision" value="approve" class="btn good">✅ Approuver</button></form>
+          <button type="submit" name="decision" value="approve" class="btn good">✅ {{ t("admin.approuver", "Approuver") }}</button></form>
         <form method="post" action="/admin/comments/{{ c.id }}/moderate">
           <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button type="submit" name="decision" value="reject" class="btn danger">🚫 Rejeter</button></form>
+          <button type="submit" name="decision" value="reject" class="btn danger">🚫 {{ t("admin.rejeter", "Rejeter") }}</button></form>
       </div>
     </article>
-    {% else %}<p class="muted">🎉 Aucun commentaire en attente.</p>{% endfor %}
+    {% else %}<p class="muted">🎉 {{ t("admin.aucun_attente", "Aucun commentaire en attente.") }}</p>{% endfor %}
   </div>
 </div>
 </body></html>
