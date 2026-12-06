@@ -13,7 +13,8 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anomalies réseau — SecuBox</title>
+<title data-i18n="titre">Anomalies réseau — SecuBox</title>
+<script src="/shared/i18n.js"></script>
 <link rel="stylesheet" href="/shared/sidebar-light.css">
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -98,32 +99,32 @@
 <main class="principal">
 <div class="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12h4l2.5-7 4 14 2.5-7h6" fill="none"/><circle cx="12" cy="12" r="10" stroke="rgba(41,182,246,.35)" fill="rgba(41,182,246,.08)"/></svg><span><b>Anomalies réseau</b><small>Écart par rapport à la normale</small></span></span>
-    <span class="etat att" id="etat" title="État déduit des lignes de base : l’API n’expose pas directement l’état du collecteur.">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12h4l2.5-7 4 14 2.5-7h6" fill="none"/><circle cx="12" cy="12" r="10" stroke="rgba(41,182,246,.35)" fill="rgba(41,182,246,.08)"/></svg><span><b data-i18n="marque">Anomalies réseau</b><small data-i18n="marque.s">Écart par rapport à la normale</small></span></span>
+    <span class="etat att" id="etat" title="État déduit des lignes de base : l’API n’expose pas directement l’état du collecteur." data-i18n-attr="title:etat.t">…</span>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="bandeau info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
-  <div class="bandeau" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle ; les actions sont inertes</div>
-  <div><h2>Détection d’anomalies</h2><div class="sous">Chaque mesure du réseau est comparée à sa ligne de base (moyenne et écart-type) ; au-delà du seuil, une anomalie est enregistrée avec un score.</div></div>
+  <div class="bandeau info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="session.lien">Se connecter</a></div>
+  <div class="bandeau" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle ; les actions sont inertes</div>
+  <div><h2 data-i18n="h2">Détection d’anomalies</h2><div class="sous" data-i18n="h2.s">Chaque mesure du réseau est comparée à sa ligne de base (moyenne et écart-type) ; au-delà du seuil, une anomalie est enregistrée avec un score.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Anomalies par heure <i>24 dernières heures</i></h3><div id="courbe"></div><div class="legende" id="legCourbe"></div></div>
-    <div class="pan"><h3>Répartition par type <i>24 h</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="types"></div></div><div id="gravites" style="margin-top:8px"></div></div>
+    <div class="pan"><h3><span data-i18n="pan.heure">Anomalies par heure</span> <i data-i18n="pan.heure.s">24 dernières heures</i></h3><div id="courbe"></div><div class="legende" id="legCourbe"></div></div>
+    <div class="pan"><h3><span data-i18n="pan.types">Répartition par type</span> <i>24 h</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="types"></div></div><div id="gravites" style="margin-top:8px"></div></div>
   </div>
   <div class="grille g2">
-    <div class="pan"><h3>Classement des anomalies <i id="clNote"></i></h3>
+    <div class="pan"><h3><span data-i18n="pan.classement">Classement des anomalies</span> <i id="clNote"></i></h3>
       <div class="outils">
-        <label>Type <select id="fType" aria-label="Filtrer par type"><option value="">Tous</option></select></label>
-        <label><input type="checkbox" id="fNon"> Non acquittées seulement</label>
-        <input type="search" id="fQ" placeholder="Appareil, métrique…" aria-label="Rechercher" size="14">
+        <label><span data-i18n="f.type">Type</span> <select id="fType" aria-label="Filtrer par type" data-i18n-attr="aria-label:f.type.aria"><option value="" data-i18n="f.tous">Tous</option></select></label>
+        <label><input type="checkbox" id="fNon"> <span data-i18n="f.non">Non acquittées seulement</span></label>
+        <input type="search" id="fQ" placeholder="Appareil, métrique…" aria-label="Rechercher" data-i18n-attr="placeholder:f.q;aria-label:f.q.aria" size="14">
       </div>
-      <div class="scroll"><table><thead><tr><th>Appareil</th><th class="r" title="Nombre d’anomalies regroupées sur 24 h">Fois</th><th class="r" title="Score le plus élevé du groupe">Score max</th><th>Type</th><th>Gravité</th><th>Dernière</th><th>État</th></tr></thead><tbody id="classement"></tbody></table></div>
-      <div class="note">Score = écart à la moyenne en nombre d’écarts-types (z). Il n’existe pas pour un balayage de ports : celui-ci est classé par gravité. Appareil = adresse source si elle est connue, sinon interface déduite du nom de la métrique.</div>
+      <div class="scroll"><table><thead><tr><th data-i18n="col.appareil">Appareil</th><th class="r" title="Nombre d’anomalies regroupées sur 24 h" data-i18n="col.fois" data-i18n-attr="title:col.fois.t">Fois</th><th class="r" title="Score le plus élevé du groupe" data-i18n="col.score" data-i18n-attr="title:col.score.t">Score max</th><th data-i18n="col.type">Type</th><th data-i18n="col.gravite">Gravité</th><th data-i18n="col.derniere">Dernière</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="classement"></tbody></table></div>
+      <div class="note" data-i18n="note.score">Score = écart à la moyenne en nombre d’écarts-types (z). Il n’existe pas pour un balayage de ports : celui-ci est classé par gravité. Appareil = adresse source si elle est connue, sinon interface déduite du nom de la métrique.</div>
     </div>
-    <div class="pan"><h3>Détail <i id="detNote"></i></h3><div class="det" id="detail"><div class="vide">Choisis une ligne du classement.</div></div></div>
+    <div class="pan"><h3><span data-i18n="pan.detail">Détail</span> <i id="detNote"></i></h3><div class="det" id="detail"><div class="vide" data-i18n="vide.choisir">Choisis une ligne du classement.</div></div></div>
   </div>
-  <div class="pan"><h3>La normale : lignes de base <i id="blNote"></i></h3><div class="scroll"><table><thead><tr><th>Métrique</th><th class="r">Moyenne</th><th class="r">Écart-type</th><th class="r">Min</th><th class="r">Max</th><th class="r">Échantillons</th><th>Mise à jour</th></tr></thead><tbody id="bases"></tbody></table></div></div>
-  <div class="note">Lecture seule, sauf l’acquittement d’une anomalie (confirmation demandée). Aucun blocage n’est déclenché depuis cette page.</div>
+  <div class="pan"><h3><span data-i18n="pan.bases">La normale : lignes de base</span> <i id="blNote"></i></h3><div class="scroll"><table><thead><tr><th data-i18n="col.metrique">Métrique</th><th class="r" data-i18n="col.moyenne">Moyenne</th><th class="r" data-i18n="col.ecart">Écart-type</th><th class="r" data-i18n="col.min">Min</th><th class="r" data-i18n="col.max">Max</th><th class="r" data-i18n="col.echantillons">Échantillons</th><th data-i18n="col.maj">Mise à jour</th></tr></thead><tbody id="bases"></tbody></table></div></div>
+  <div class="note" data-i18n="note.lecture">Lecture seule, sauf l’acquittement d’une anomalie (confirmation demandée). Aucun blocage n’est déclenché depuis cette page.</div>
 </div></div>
 </main>
 <script>
@@ -131,11 +132,13 @@
   "use strict";
   var API='/api/v1/network-anomaly';
   var el=function(i){return document.getElementById(i);};
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
   function ok(x){return x!=null&&x!==''&&isFinite(Number(x));}
   function fmt(n){return Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
-  function dec(n,d){return num(n).toFixed(d==null?2:d).replace('.',',');}
+  function dec(n,d){return num(n).toLocaleString(LOCALE(),{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d,useGrouping:false});}
   var q=new URLSearchParams(location.search), DEMO_ON=!!q.get('demo');
   if(q.get('embed')) document.body.classList.add('emb');
   if(DEMO_ON) document.body.classList.add('demoOn');
@@ -182,10 +185,10 @@
   function quand(ts){
     var t=Date.parse(ts);if(!isFinite(t))return '—';
     var m=Math.round((Date.now()-t)/60000);
-    if(m<1)return 'à l’instant';if(m<60)return 'il y a '+m+' min';if(m<1440)return 'il y a '+Math.floor(m/60)+' h '+('0'+(m%60)).slice(-2);
-    return new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+    if(m<1)return T("quand.instant", "à l’instant");if(m<60)return T("quand.min", "il y a {m} min", {m:m});if(m<1440)return T("quand.h", "il y a {h} h {mm}", {h:Math.floor(m/60), mm:("0"+(m%60)).slice(-2)});
+    return new Date(t).toLocaleString(LOCALE(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
   }
-  function hms(ts){var t=Date.parse(ts);return isFinite(t)?new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';}
+  function hms(ts){var t=Date.parse(ts);return isFinite(t)?new Date(t).toLocaleString(LOCALE(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';}
   function valeur(metric,v){
     if(!ok(v))return '—';
     v=Number(v);
@@ -199,14 +202,14 @@
     var H=24,now=Date.now(),b=[];for(var i=0;i<H;i++)b.push({critical:0,high:0,medium:0,low:0,info:0,n:0});
     al.forEach(function(a){var t=Date.parse(a.timestamp);if(!isFinite(t))return;var h=Math.floor((now-t)/3600000);if(h<0)h=0;if(h>=H)return;var k=b[H-1-h];k.n++;k[a.severity in k?a.severity:'info']++;});
     var max=Math.max.apply(null,b.map(function(k){return k.n;}).concat([1])),pas=Math.max(1,Math.ceil(max/3)),haut=pas*3;
-    var W=520,Ht=170,L=32,R=8,T=8,B=20,bw=(W-L-R)/H;
-    var y=function(v){return T+(Ht-T-B)*(1-v/haut);},s='';
+    var W=520,Ht=170,L=32,R=8,TP=8,B=20,bw=(W-L-R)/H;
+    var y=function(v){return TP+(Ht-TP-B)*(1-v/haut);},s='';
     for(var k=0;k<=3;k++){var Y=y(pas*k);s+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+(pas*k)+'</text>';}
     b.forEach(function(k,i){var base=0,x=L+i*bw+bw*.14;
       ['low','medium','high','critical','info'].forEach(function(g){if(!k[g])return;var y1=y(base+k[g]),y0=y(base);
-        s+='<rect x="'+x.toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+(bw*.72).toFixed(1)+'" height="'+(y0-y1).toFixed(1)+'" fill="'+GRAV[g][1]+'" opacity=".9"><title>'+esc(k.n+' anomalie(s) · '+GRAV[g][0]+' : '+k[g])+'</title></rect>';base+=k[g];});
+        s+='<rect x="'+x.toFixed(1)+'" y="'+y1.toFixed(1)+'" width="'+(bw*.72).toFixed(1)+'" height="'+(y0-y1).toFixed(1)+'" fill="'+GRAV[g][1]+'" opacity=".9"><title>'+esc(T("histo.barre", "{n} anomalie(s) · {g} : {c}", {n:k.n, g:GRAV[g][0], c:k[g]}))+'</title></rect>';base+=k[g];});
       if(i%4===3||i===H-1){var hh=new Date(now-(H-1-i)*3600000).getHours();s+='<text x="'+(x+bw*.36).toFixed(1)+'" y="'+(Ht-5)+'" text-anchor="middle">'+('0'+hh).slice(-2)+' h</text>';}});
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+Ht+'" role="img" aria-label="Anomalies par heure sur 24 heures">'+s+'</svg>';
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+Ht+'" role="img" aria-label="'+esc(T("histo.aria", "Anomalies par heure sur 24 heures"))+'">'+s+'</svg>';
   }
 
   /* ---------- jauge du détail : où se situe la valeur par rapport à la normale ---------- */
@@ -215,47 +218,47 @@
     if(!(sd>0)) return '';
     var lo=m-Math.max(4,Math.abs((v-m)/sd)+.5)*sd,hi=m+Math.max(4,Math.abs((v-m)/sd)+.5)*sd,W=300,x=function(t){return 8+(W-16)*(t-lo)/(hi-lo);};
     var nl=x(m-th*sd),nr=x(m+th*sd);
-    return '<svg class="jauge" viewBox="0 0 '+W+' 46" role="img" aria-label="Position de la valeur par rapport à la normale"><rect x="8" y="16" width="'+(W-16)+'" height="10" rx="5" fill="rgba(255,77,94,.20)"/><rect x="'+nl.toFixed(1)+'" y="16" width="'+(nr-nl).toFixed(1)+'" height="10" fill="rgba(46,204,113,.35)"/><line x1="'+x(m).toFixed(1)+'" x2="'+x(m).toFixed(1)+'" y1="12" y2="30" stroke="#9fb3d6" stroke-width="1.5"/><circle cx="'+x(v).toFixed(1)+'" cy="21" r="6" fill="#ff4d5e" stroke="#eaf1ff" stroke-width="1.5"/><text x="'+x(m).toFixed(1)+'" y="42" text-anchor="middle">moyenne</text><text x="'+nl.toFixed(1)+'" y="10" text-anchor="middle">−'+dec(th,1)+' σ</text><text x="'+nr.toFixed(1)+'" y="10" text-anchor="middle">+'+dec(th,1)+' σ</text></svg>';
+    return '<svg class="jauge" viewBox="0 0 '+W+' 46" role="img" aria-label="'+esc(T("jauge.aria", "Position de la valeur par rapport à la normale"))+'"><rect x="8" y="16" width="'+(W-16)+'" height="10" rx="5" fill="rgba(255,77,94,.20)"/><rect x="'+nl.toFixed(1)+'" y="16" width="'+(nr-nl).toFixed(1)+'" height="10" fill="rgba(46,204,113,.35)"/><line x1="'+x(m).toFixed(1)+'" x2="'+x(m).toFixed(1)+'" y1="12" y2="30" stroke="#9fb3d6" stroke-width="1.5"/><circle cx="'+x(v).toFixed(1)+'" cy="21" r="6" fill="#ff4d5e" stroke="#eaf1ff" stroke-width="1.5"/><text x="'+x(m).toFixed(1)+'" y="42" text-anchor="middle">'+esc(T("jauge.moyenne", "moyenne"))+'</text><text x="'+nl.toFixed(1)+'" y="10" text-anchor="middle">−'+dec(th,1)+' σ</text><text x="'+nr.toFixed(1)+'" y="10" text-anchor="middle">+'+dec(th,1)+' σ</text></svg>';
   }
 
   /* ---------- rendu ---------- */
   function etatCollecteur(bases){
     var e=el('etat');e.className='etat';
-    if(!bases){e.className='etat hors';e.textContent='AUCUNE MESURE';return;}
-    if(!bases.length){e.className='etat att';e.textContent='PAS ENCORE DE MESURE — LIGNES DE BASE VIDES';return;}
+    if(!bases){e.className='etat hors';e.textContent=T("etat.aucune", "AUCUNE MESURE");return;}
+    if(!bases.length){e.className='etat att';e.textContent=T("etat.vide", "PAS ENCORE DE MESURE — LIGNES DE BASE VIDES");return;}
     var t=Math.max.apply(null,bases.map(function(b){return Date.parse(b.last_updated)||0;}));
-    if(!t||Date.now()-t>36*3600000){e.className='etat att';e.textContent='DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?';return;}
-    e.textContent='COLLECTE ACTIVE · '+fmt(bases.length)+' MÉTRIQUES SUIVIES';
+    if(!t||Date.now()-t>36*3600000){e.className='etat att';e.textContent=T("etat.perime", "DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?");return;}
+    e.textContent=T("etat.actif", "COLLECTE ACTIVE · {n} MÉTRIQUES SUIVIES", {n:fmt(bases.length)});
   }
   function classement(){
     var al=S.alerts;
-    if(!al){el('classement').innerHTML='<tr><td colspan="7" class="vide">Ouvre une session pour voir les anomalies.</td></tr>';el('clNote').textContent='session requise';return;}
+    if(!al){el('classement').innerHTML='<tr><td colspan="7" class="vide">'+esc(T("vide.session_anomalies", "Ouvre une session pour voir les anomalies."))+'</td></tr>';el('clNote').textContent=T("note.session", "session requise");return;}
     var ft=el('fType').value,fn=el('fNon').checked,fq=el('fQ').value.trim().toLowerCase();
     var l=groupes(al.filter(function(a){return (!ft||a.type===ft)&&(!fn||!a.acknowledged)&&(!fq||((appareil(a)||'')+' '+((a.details&&a.details.metric)||'')+' '+(a.description||'')).toLowerCase().indexOf(fq)>=0);})).sort(function(x,y){return y.cle-x.cle||y.items.length-x.items.length;});
     var nb=l.reduce(function(t,g){return t+g.items.length;},0);
-    el('clNote').textContent=l.length+' groupe'+(l.length>1?'s':'')+' · '+nb+' anomalie'+(nb>1?'s':'')+(nb<al.length?' sur '+al.length:'');
+    el('clNote').textContent=(l.length>1?T("cl.groupes", "{n} groupes", {n:l.length}):T("cl.groupe", "{n} groupe", {n:l.length}))+' · '+(nb>1?T("cl.anomalies", "{n} anomalies", {n:nb}):T("cl.anomalie", "{n} anomalie", {n:nb}))+(nb<al.length?T("cl.sur", " sur {n}", {n:al.length}):'');
     el('classement').innerHTML=l.length?l.slice(0,60).map(function(gr){
       var a=gr.pire,g=GRAV[a.severity]||[a.severity||'—','#6f84a8',0],t=TYPES[a.type]||[a.type||'—','#9fb3d6'],z=score(a),ap=appareil(a),n=gr.items.length,nn=gr.non.length;
-      return '<tr tabindex="0" data-id="'+esc(gr.id)+'" class="'+(S.sel===gr.id?'sel':'')+'"><td>'+(ap?'<code>'+esc(ap)+'</code>':'—')+'</td><td class="r"><b>'+(n>1?'×'+fmt(n):'1')+'</b></td><td class="r">'+(z==null?'<span class="score" style="background:rgba(159,179,214,.16);color:var(--faible)" title="Pas de score statistique pour ce type">—</span>':'<span class="score" style="background:'+g[1]+'33;color:'+g[1]+'">'+dec(z,1)+'</span>')+'</td><td><span style="color:'+t[1]+'">●</span> '+esc(t[0])+'</td><td><span class="pastille" style="color:'+g[1]+';border-color:'+g[1]+';background:'+g[1]+'1f">'+esc(g[0])+'</span></td><td title="'+esc(hms(gr.dernier.timestamp))+'">'+esc(quand(gr.dernier.timestamp))+'</td><td>'+(nn?'<span style="color:var(--orange)">'+(n>1?fmt(nn)+' à traiter':'à traiter')+'</span>':'<span style="color:var(--vert)">acquittée'+(n>1?'s':'')+'</span>')+'</td></tr>';}).join(''):'<tr><td colspan="7" class="vide">'+(al.length?'Aucune anomalie ne correspond au filtre.':'Aucune anomalie sur 24 h : le réseau reste dans la normale.')+'</td></tr>';
+      return '<tr tabindex="0" data-id="'+esc(gr.id)+'" class="'+(S.sel===gr.id?'sel':'')+'"><td>'+(ap?'<code>'+esc(ap)+'</code>':'—')+'</td><td class="r"><b>'+(n>1?'×'+fmt(n):'1')+'</b></td><td class="r">'+(z==null?'<span class="score" style="background:rgba(159,179,214,.16);color:var(--faible)" title="'+esc(T("score.sans", "Pas de score statistique pour ce type"))+'">—</span>':'<span class="score" style="background:'+g[1]+'33;color:'+g[1]+'">'+dec(z,1)+'</span>')+'</td><td><span style="color:'+t[1]+'">●</span> '+esc(t[0])+'</td><td><span class="pastille" style="color:'+g[1]+';border-color:'+g[1]+';background:'+g[1]+'1f">'+esc(g[0])+'</span></td><td title="'+esc(hms(gr.dernier.timestamp))+'">'+esc(quand(gr.dernier.timestamp))+'</td><td>'+(nn?'<span style="color:var(--orange)">'+(n>1?T("etat.n_a_traiter", "{n} à traiter", {n:fmt(nn)}):T("etat.a_traiter", "à traiter"))+'</span>':'<span style="color:var(--vert)">'+(n>1?T("etat.acquittees", "acquittées"):T("etat.acquittee", "acquittée"))+'</span>')+'</td></tr>';}).join(''):'<tr><td colspan="7" class="vide">'+(al.length?T("vide.filtre", "Aucune anomalie ne correspond au filtre."):T("vide.normale", "Aucune anomalie sur 24 h : le réseau reste dans la normale."))+'</td></tr>';
   }
   function detail(){
     var box=el('detail'),gr=S.alerts&&groupes(S.alerts).filter(function(x){return x.id===S.sel;})[0],a=gr&&gr.pire;
-    if(!a){box.innerHTML='<div class="vide">'+(S.alerts?'Choisis une ligne du classement.':'Session requise.')+'</div>';el('detNote').textContent='';return;}
+    if(!a){box.innerHTML='<div class="vide">'+(S.alerts?T("vide.choisir", "Choisis une ligne du classement."):T("vide.session", "Session requise."))+'</div>';el('detNote').textContent='';return;}
     var d=a.details||{},g=GRAV[a.severity]||[a.severity,'#6f84a8',0],t=TYPES[a.type]||[a.type,'#9fb3d6'],ap=appareil(a),z=score(a),h='';
-    el('detNote').textContent=gr.items.length>1?gr.items.length+' occurrences · la plus forte ci-dessous':a.id;
+    el('detNote').textContent=gr.items.length>1?T("det.occurrences", "{n} occurrences · la plus forte ci-dessous", {n:gr.items.length}):a.id;
     h+='<div><span class="pastille" style="color:'+g[1]+';border-color:'+g[1]+';background:'+g[1]+'1f">'+esc(g[0])+'</span> <b>'+esc(t[0])+'</b></div><div style="color:var(--doux)">'+esc(a.description||'')+'</div>';
-    h+='<dl><dt>Appareil</dt><dd>'+(ap?'<code>'+esc(ap)+'</code>':'—')+'</dd><dt>'+(gr.items.length>1?'Plus forte':'Détectée')+'</dt><dd>'+esc(hms(a.timestamp))+'</dd>'+(gr.items.length>1?'<dt>Première · dernière</dt><dd>'+esc(hms(gr.premier.timestamp))+' · '+esc(hms(gr.dernier.timestamp))+'</dd>':'');
-    if(d.metric){h+='<dt>Métrique</dt><dd><code>'+esc(d.metric)+'</code></dd><dt>Valeur mesurée</dt><dd>'+esc(valeur(d.metric,d.value))+'</dd><dt>Normale</dt><dd>'+esc(valeur(d.metric,d.baseline_mean))+' ± '+esc(valeur(d.metric,d.baseline_std))+'</dd>';}
-    if(z!=null)h+='<dt>Score (z)</dt><dd>'+dec(z,2)+(ok(d.threshold)?' · seuil '+dec(d.threshold,1):'')+'</dd>';
-    if(ok(d.port_count))h+='<dt>Ports sondés</dt><dd>'+fmt(d.port_count)+(d.ports_sample&&d.ports_sample.length?' · ex. '+esc(d.ports_sample.slice(0,8).join(', ')):'')+'</dd>';
-    if(gr.items.length>1)h+='<dt>État</dt><dd>'+(gr.non.length?fmt(gr.non.length)+' à traiter sur '+fmt(gr.items.length):'toutes acquittées')+'</dd></dl>';
-    else h+='<dt>État</dt><dd>'+(a.acknowledged?'acquittée'+(a.acknowledged_by?' par '+esc(a.acknowledged_by):'')+(a.acknowledged_at?' · '+esc(hms(a.acknowledged_at)):''):'à traiter')+'</dd></dl>';
+    h+='<dl><dt>'+esc(T("det.appareil", "Appareil"))+'</dt><dd>'+(ap?'<code>'+esc(ap)+'</code>':'—')+'</dd><dt>'+esc(gr.items.length>1?T("det.plus_forte", "Plus forte"):T("det.detectee", "Détectée"))+'</dt><dd>'+esc(hms(a.timestamp))+'</dd>'+(gr.items.length>1?'<dt>'+esc(T("det.premiere", "Première · dernière"))+'</dt><dd>'+esc(hms(gr.premier.timestamp))+' · '+esc(hms(gr.dernier.timestamp))+'</dd>':'');
+    if(d.metric){h+='<dt>'+esc(T("det.metrique", "Métrique"))+'</dt><dd><code>'+esc(d.metric)+'</code></dd><dt>'+esc(T("det.valeur", "Valeur mesurée"))+'</dt><dd>'+esc(valeur(d.metric,d.value))+'</dd><dt>'+esc(T("det.normale", "Normale"))+'</dt><dd>'+esc(valeur(d.metric,d.baseline_mean))+' ± '+esc(valeur(d.metric,d.baseline_std))+'</dd>';}
+    if(z!=null)h+='<dt>'+esc(T("det.score", "Score (z)"))+'</dt><dd>'+dec(z,2)+(ok(d.threshold)?' · '+esc(T("det.seuil", "seuil {v}", {v:dec(d.threshold,1)})):'')+'</dd>';
+    if(ok(d.port_count))h+='<dt>'+esc(T("det.ports", "Ports sondés"))+'</dt><dd>'+fmt(d.port_count)+(d.ports_sample&&d.ports_sample.length?' · '+esc(T("det.ex", "ex."))+' '+esc(d.ports_sample.slice(0,8).join(', ')):'')+'</dd>';
+    if(gr.items.length>1)h+='<dt>'+esc(T("det.etat", "État"))+'</dt><dd>'+esc(gr.non.length?T("det.a_traiter_sur", "{n} à traiter sur {t}", {n:fmt(gr.non.length), t:fmt(gr.items.length)}):T("det.toutes", "toutes acquittées"))+'</dd></dl>';
+    else h+='<dt>'+esc(T("det.etat", "État"))+'</dt><dd>'+(a.acknowledged?esc(T("etat.acquittee", "acquittée"))+(a.acknowledged_by?' '+esc(T("det.par", "par {u}", {u:a.acknowledged_by})):'')+(a.acknowledged_at?' · '+esc(hms(a.acknowledged_at)):''):esc(T("etat.a_traiter", "à traiter")))+'</dd></dl>';
     if(d.metric&&ok(d.value)&&ok(d.baseline_mean))h+=jauge(d);
-    if(gr.items.length>1)h+='<div class="scroll" style="max-height:180px"><table><thead><tr><th>Quand</th><th class="r">Valeur</th><th class="r">Score</th><th>État</th></tr></thead><tbody>'+gr.items.slice(0,40).map(function(x){var xd=x.details||{},xz=score(x);return '<tr><td title="'+esc(hms(x.timestamp))+'">'+esc(quand(x.timestamp))+'</td><td class="r">'+esc(xd.metric?valeur(xd.metric,xd.value):(ok(xd.port_count)?fmt(xd.port_count)+' ports':'—'))+'</td><td class="r">'+(xz==null?'—':dec(xz,1))+'</td><td>'+(x.acknowledged?'<span style="color:var(--vert)">acquittée</span>':'<span style="color:var(--orange)">à traiter</span>')+'</td></tr>';}).join('')+'</tbody></table></div>'+(gr.items.length>40?'<div class="sous">40 plus récentes sur '+fmt(gr.items.length)+'.</div>':'');
+    if(gr.items.length>1)h+='<div class="scroll" style="max-height:180px"><table><thead><tr><th>'+esc(T("occ.quand", "Quand"))+'</th><th class="r">'+esc(T("occ.valeur", "Valeur"))+'</th><th class="r">'+esc(T("occ.score", "Score"))+'</th><th>'+esc(T("det.etat", "État"))+'</th></tr></thead><tbody>'+gr.items.slice(0,40).map(function(x){var xd=x.details||{},xz=score(x);return '<tr><td title="'+esc(hms(x.timestamp))+'">'+esc(quand(x.timestamp))+'</td><td class="r">'+esc(xd.metric?valeur(xd.metric,xd.value):(ok(xd.port_count)?T("occ.ports", "{n} ports", {n:fmt(xd.port_count)}):'—'))+'</td><td class="r">'+(xz==null?'—':dec(xz,1))+'</td><td>'+(x.acknowledged?'<span style="color:var(--vert)">'+esc(T("etat.acquittee", "acquittée"))+'</span>':'<span style="color:var(--orange)">'+esc(T("etat.a_traiter", "à traiter"))+'</span>')+'</td></tr>';}).join('')+'</tbody></table></div>'+(gr.items.length>40?'<div class="sous">'+esc(T("occ.recentes", "40 plus récentes sur {n}.", {n:fmt(gr.items.length)}))+'</div>':'');
     var nn=gr.non.length;
     if(nn){
-      if(S.conf)h+='<div class="conf"><div>Acquitter '+(nn>1?'les '+fmt(nn)+' anomalies à traiter de ce groupe ? Elles seront marquées':'cette anomalie ? Elle sera marquée')+' comme traitées dans le journal des alertes ; l’action n’a pas de retour arrière.</div><div class="bt"><button type="button" class="btn ok" id="bConf">Confirmer</button><button type="button" class="btn" id="bAnn">Annuler</button></div></div>';
-      else h+='<div><button type="button" class="btn" id="bAck">Acquitter'+(nn>1?' les '+fmt(nn):'')+'</button></div>';
+      if(S.conf)h+='<div class="conf"><div>'+esc(nn>1?T("conf.n", "Acquitter les {n} anomalies à traiter de ce groupe ? Elles seront marquées comme traitées dans le journal des alertes ; l’action n’a pas de retour arrière.", {n:fmt(nn)}):T("conf.1", "Acquitter cette anomalie ? Elle sera marquée comme traitée dans le journal des alertes ; l’action n’a pas de retour arrière."))+'</div><div class="bt"><button type="button" class="btn ok" id="bConf">'+esc(T("btn.confirmer", "Confirmer"))+'</button><button type="button" class="btn" id="bAnn">'+esc(T("btn.annuler", "Annuler"))+'</button></div></div>';
+      else h+='<div><button type="button" class="btn" id="bAck">'+esc(nn>1?T("btn.acquitter_n", "Acquitter les {n}", {n:fmt(nn)}):T("btn.acquitter", "Acquitter"))+'</button></div>';
     }
     if(S.msg)h+='<div class="msg '+(S.msg.ok?'ok':'ko')+'" role="status">'+esc(S.msg.t)+'</div>';
     box.innerHTML=h;
@@ -266,11 +269,11 @@
   }
   function acquitter(ids){
     S.conf=false;
-    if(S.demo){S.msg={ok:false,t:'Démonstration : aucune action n’est envoyée.'};detail();hauteur();return;}
+    if(S.demo){S.msg={ok:false,t:T("msg.demo", "Démonstration : aucune action n’est envoyée.")};detail();hauteur();return;}
     var faits=0,echec=null,i=0;
     function suivant(){
       if(i>=ids.length||echec){
-        S.msg=echec?{ok:false,t:fmt(faits)+' acquittée(s) sur '+fmt(ids.length)+' ; échec'+(echec.status?' (HTTP '+echec.status+')':'')+'.'}:{ok:true,t:(ids.length>1?fmt(faits)+' anomalies acquittées.':'Anomalie acquittée.')};
+        S.msg=echec?{ok:false,t:T("msg.echec", "{n} acquittée(s) sur {t} ; échec{http}.", {n:fmt(faits), t:fmt(ids.length), http:(echec.status?' (HTTP '+echec.status+')':'')})}:{ok:true,t:(ids.length>1?T("msg.ok_n", "{n} anomalies acquittées.", {n:fmt(faits)}):T("msg.ok_1", "Anomalie acquittée."))};
         detail();hauteur();if(faits)charge();return;
       }
       ecrire('/alerts/'+encodeURIComponent(ids[i++])+'/acknowledge').then(function(r){if(r.ok)faits++;else echec=r;suivant();});
@@ -287,25 +290,25 @@
     var zs=al?al.map(score).filter(function(z){return z!=null;}):[];
     var tmax=bs&&bs.length?Math.max.apply(null,bs.map(function(b){return Date.parse(b.last_updated)||0;})):0;
     el('tuiles').innerHTML=
-      tuile(IC.an,st?fmt(st.alerts_24h):(al?fmt(al.length):'—'),'Anomalies','24 h'+(st&&ok(st.unacknowledged)?' · '+fmt(st.unacknowledged)+' à traiter':''),'Anomalies enregistrées sur les 24 dernières heures (source : /stats). « À traiter » = non acquittées.')
-     +tuile(IC.sc,zs.length?dec(Math.max.apply(null,zs),1):'—','Score maximal','écarts-types (z)','Plus grand écart à la normale parmi les anomalies de 24 h, en nombre d’écarts-types. Les balayages de ports n’ont pas de score statistique.')
-     +tuile(IC.ap,al?fmt(Object.keys(dv).length):'—','Appareils concernés','adresses ou interfaces','Adresses sources et interfaces distinctes citées par les anomalies de 24 h. Déduit côté page : l’interface vient du nom de la métrique (eth0_rx_bytes).')
-     +tuile(IC.fl,fl==null?'—':fmt(fl),'Flux inhabituels','pics, inondations, balayages','Anomalies portant sur le trafic : pic de bande passante, inondation de connexions, balayage de ports (24 h). Déduit du type.')
-     +tuile(IC.co,tmax?quand(new Date(tmax).toISOString()):'—','Lignes de base','mises à jour'+(bs&&bs.length?' · '+fmt(bs.length)+' métriques':''),'Dernière mise à jour des lignes de base. L’API n’expose pas l’heure de la dernière collecte : c’est la meilleure mesure disponible.');
-    el('courbe').innerHTML=al?histo(al):'<div class="vide">Session requise.</div>';
+      tuile(IC.an,st?fmt(st.alerts_24h):(al?fmt(al.length):'—'),T("tuile.anomalies", "Anomalies"),'24 h'+(st&&ok(st.unacknowledged)?' · '+T("etat.n_a_traiter", "{n} à traiter", {n:fmt(st.unacknowledged)}):''),T("tuile.anomalies.d", "Anomalies enregistrées sur les 24 dernières heures (source : /stats). « À traiter » = non acquittées."))
+     +tuile(IC.sc,zs.length?dec(Math.max.apply(null,zs),1):'—',T("tuile.score", "Score maximal"),T("tuile.score.s", "écarts-types (z)"),T("tuile.score.d", "Plus grand écart à la normale parmi les anomalies de 24 h, en nombre d’écarts-types. Les balayages de ports n’ont pas de score statistique."))
+     +tuile(IC.ap,al?fmt(Object.keys(dv).length):'—',T("tuile.appareils", "Appareils concernés"),T("tuile.appareils.s", "adresses ou interfaces"),T("tuile.appareils.d", "Adresses sources et interfaces distinctes citées par les anomalies de 24 h. Déduit côté page : l’interface vient du nom de la métrique (eth0_rx_bytes)."))
+     +tuile(IC.fl,fl==null?'—':fmt(fl),T("tuile.flux", "Flux inhabituels"),T("tuile.flux.s", "pics, inondations, balayages"),T("tuile.flux.d", "Anomalies portant sur le trafic : pic de bande passante, inondation de connexions, balayage de ports (24 h). Déduit du type."))
+     +tuile(IC.co,tmax?quand(new Date(tmax).toISOString()):'—',T("tuile.bases", "Lignes de base"),T("tuile.bases.s", "mises à jour")+(bs&&bs.length?' · '+T("n_metriques", "{n} métriques", {n:fmt(bs.length)}):''),T("tuile.bases.d", "Dernière mise à jour des lignes de base. L’API n’expose pas l’heure de la dernière collecte : c’est la meilleure mesure disponible."));
+    el('courbe').innerHTML=al?histo(al):'<div class="vide">'+esc(T("vide.session", "Session requise."))+'</div>';
     el('legCourbe').innerHTML=al?['critical','high','medium','low'].map(function(g){return '<span><i style="background:'+GRAV[g][1]+'"></i>'+GRAV[g][0]+'</span>';}).join(''):'';
     var bt=st&&st.by_type||(al?al.reduce(function(o,a){o[a.type]=(o[a.type]||0)+1;return o;},{}):null);
     var tl=bt?Object.keys(bt).map(function(k){return [k,num(bt[k])];}).filter(function(x){return x[1]>0;}).sort(function(x,y){return y[1]-x[1];}):null,tot=tl?tl.reduce(function(t,c){return t+c[1];},0):0;
     if(tl&&tot>0){var acc=0,seg=tl.map(function(c,i){var p=100*c[1]/tot,b=acc;acc+=p;return ((TYPES[c[0]]||[0,PAL[i%7]])[1])+' '+b+'% '+acc+'%';});
-      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+fmt(tot)+'</b>anomalies</div>';
+      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').innerHTML='<div><b>'+fmt(tot)+'</b>'+esc(T("donut.anomalies", "anomalies"))+'</div>';
       el('types').innerHTML=tl.map(function(c){var t=TYPES[c[0]]||[c[0],'#9fb3d6'];return '<div><i style="background:'+t[1]+'"></i><span title="'+esc(t[0])+'">'+esc(t[0])+'</span><b>'+fmt(c[1])+'</b></div>';}).join('');}
-    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';el('types').innerHTML='<div class="vide">'+(tl?'Aucune anomalie sur 24 h.':'Session requise.')+'</div>';}
+    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';el('types').innerHTML='<div class="vide">'+(tl?T("vide.24h", "Aucune anomalie sur 24 h."):T("vide.session", "Session requise."))+'</div>';}
     var gl=Object.keys(GRAV).map(function(k){return [k,num(sev[k])];}).filter(function(x){return x[1]>0;}),gm=gl.length?Math.max.apply(null,gl.map(function(x){return x[1];})):1;
     el('gravites').innerHTML=gl.map(function(x){return '<div class="ligne"><span style="color:'+GRAV[x[0]][1]+'">'+GRAV[x[0]][0]+'</span><span>'+fmt(x[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*x[1]/gm)+'%;background:'+GRAV[x[0]][1]+'"></i></div></div>';}).join('');
-    var ts=el('fType'),cur=ts.value;ts.innerHTML='<option value="">Tous</option>'+Object.keys(TYPES).map(function(k){return '<option value="'+k+'">'+esc(TYPES[k][0])+'</option>';}).join('');ts.value=cur;
+    var ts=el('fType'),cur=ts.value;ts.innerHTML='<option value="">'+esc(T("f.tous", "Tous"))+'</option>'+Object.keys(TYPES).map(function(k){return '<option value="'+k+'">'+esc(TYPES[k][0])+'</option>';}).join('');ts.value=cur;
     classement();detail();
-    el('blNote').textContent=bs?(bs.length?bs.length+' métriques':'vide'):'session requise';
-    el('bases').innerHTML=bs&&bs.length?bs.slice().sort(function(x,y){return String(x.metric).localeCompare(String(y.metric));}).map(function(b){return '<tr><td><code>'+esc(b.metric)+'</code></td><td class="r">'+esc(valeur(b.metric,b.mean))+'</td><td class="r">'+esc(valeur(b.metric,b.std_dev))+'</td><td class="r">'+esc(valeur(b.metric,b.min_val))+'</td><td class="r">'+esc(valeur(b.metric,b.max_val))+'</td><td class="r">'+fmt(b.sample_count)+'</td><td>'+esc(quand(b.last_updated))+'</td></tr>';}).join(''):'<tr><td colspan="7" class="vide">'+(bs?'Pas encore de ligne de base : aucune mesure n’a été agrégée, aucune anomalie ne peut être détectée.':'Session requise.')+'</td></tr>';
+    el('blNote').textContent=bs?(bs.length?T("n_metriques", "{n} métriques", {n:bs.length}):T("note.vide", "vide")):T("note.session", "session requise");
+    el('bases').innerHTML=bs&&bs.length?bs.slice().sort(function(x,y){return String(x.metric).localeCompare(String(y.metric));}).map(function(b){return '<tr><td><code>'+esc(b.metric)+'</code></td><td class="r">'+esc(valeur(b.metric,b.mean))+'</td><td class="r">'+esc(valeur(b.metric,b.std_dev))+'</td><td class="r">'+esc(valeur(b.metric,b.min_val))+'</td><td class="r">'+esc(valeur(b.metric,b.max_val))+'</td><td class="r">'+fmt(b.sample_count)+'</td><td>'+esc(quand(b.last_updated))+'</td></tr>';}).join(''):'<tr><td colspan="7" class="vide">'+(bs?T("vide.bases", "Pas encore de ligne de base : aucune mesure n’a été agrégée, aucune anomalie ne peut être détectée."):T("vide.session", "Session requise."))+'</td></tr>';
     hauteur();
   }
 
@@ -334,7 +337,7 @@
   // Écriture : même appel que l'ancienne page (POST, Content-Type JSON, jeton Bearer, sans corps).
   function ecrire(p){return fetch(API+p,{method:'POST',headers:entetes(true),credentials:'same-origin'}).then(function(r){return {ok:r.ok,status:r.status};}).catch(function(){return {ok:false,status:0};});}
   function charge(){
-    el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
     if(S.demo){var d=demo();S.alerts=d.alerts;S.stats=d.stats;S.bases=d.bases;rend();return Promise.resolve();}
     return Promise.all([jget('/alerts?hours=24'),jget('/stats'),jget('/baselines')]).then(function(r){
       S.alerts=r[0]&&r[0].alerts||null;S.stats=r[1]||null;S.bases=r[2]&&r[2].baselines||null;
@@ -347,13 +350,17 @@
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
 
   S.demo=DEMO_ON;
+  function traduireLibelles(){
+    Object.keys(TYPES).forEach(function(k){TYPES[k][0]=T("type." + k, TYPES[k][0]);});
+    Object.keys(GRAV).forEach(function(k){GRAV[k][0]=T("grav." + k, GRAV[k][0]);});
+  }
   function choisir(tr){var id=tr&&tr.getAttribute('data-id');if(!id)return;S.sel=id;S.conf=false;S.msg=null;classement();detail();hauteur();}
   el('classement').addEventListener('click',function(e){var tr=e.target.closest&&e.target.closest('tr[data-id]');if(tr)choisir(tr);});
   el('classement').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){var tr=e.target.closest&&e.target.closest('tr[data-id]');if(tr){e.preventDefault();choisir(tr);}}});
   ['fType','fNon'].forEach(function(i){el(i).addEventListener('change',function(){classement();hauteur();});});
   el('fQ').addEventListener('input',function(){classement();hauteur();});
   el('rafraichir').addEventListener('click',charge);
-  charge();
+  Promise.resolve(window.sbxI18n?.charger("network-anomaly")).catch(function(){}).then(function(){traduireLibelles();charge();});
   // actualisation toutes les 30 s si l'onglet est visible, jamais pendant une saisie ou une confirmation ouverte
   setInterval(function(){if(document.hidden||S.conf||document.activeElement===el('fQ'))return;charge();},30000);
 })();

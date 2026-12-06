@@ -19,8 +19,8 @@ NOW = int(time.time())
 
 def test_page_autonome_sans_dialogue_natif_ni_balisage_de_donnees():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    # seul le menu commun, injecté dynamiquement hors mode encadré, charge un script externe
-    assert re.findall(r'<script src="([^"]+)"', SRC) == []
+    # seuls le menu commun (injecté dynamiquement hors mode encadré) et la traduction (#4368) chargent un script externe
+    assert re.findall(r'<script src="([^"]+)"', SRC) == ["/shared/i18n.js"]
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "outerHTML", "insertAdjacentHTML", 'onclick="', "document.write"):
         assert interdit not in SRC, interdit
     assert "lorem" not in SRC.lower() and "hybrid-dark" not in SRC

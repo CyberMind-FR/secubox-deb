@@ -19,7 +19,7 @@ def test_hauteur_et_demo():
 
 
 def test_aucune_dependance_externe():
-    assert not re.search(r"<script[^>]+src=", SRC)                      # le menu est chargé par le script de la page, depuis /shared/ (local)
+    assert re.findall(r"<script[^>]+src=\"([^\"]+)\"", SRC) == ["/shared/i18n.js"]   # seul script statique : la traduction (#4368) ; le menu est chargé par le script de la page, depuis /shared/ (local)
     assert "fonts.googleapis" not in SRC
     assert re.findall(r"<link[^>]+>", SRC) == ['<link rel="stylesheet" href="/shared/sidebar-light.css">']   # seule feuille : celle du menu de la box
 

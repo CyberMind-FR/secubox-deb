@@ -12,7 +12,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Cloner</title>
+    <title data-i18n="titre">SecuBox — Cloner</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -98,62 +99,62 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
-                <div><h1>Cloner</h1><small>Sauvegarde et restauration du système</small></div>
+                <div><h1>Cloner</h1><small data-i18n="sous_titre">Sauvegarde et restauration du système</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre d’archives .tar ou .tar.gz présentes dans le dossier de sauvegardes."><span class="l">Sauvegardes</span><span class="v" id="tNb">—</span><span class="s">archives conservées</span></div>
-            <div class="tuile cy" title="Somme de la taille des archives de sauvegarde."><span class="l">Taille des archives</span><span class="v" id="tTaille">—</span><span class="s">cumulée</span></div>
-            <div class="tuile" id="cDisque" title="Part utilisée du système de fichiers qui porte le dossier de sauvegardes (pas seulement les archives)."><span class="l">Disque utilisé</span><span class="v" id="tDisque">—</span><span class="s">dossier de sauvegardes</span></div>
-            <div class="tuile ok" title="Espace libre sur le système de fichiers des sauvegardes."><span class="l">Espace libre</span><span class="v" id="tLibre">—</span><span class="s" id="sLibre">sur le disque</span></div>
-            <div class="tuile" id="cEtat" title="Une sauvegarde est synchrone : tant qu’elle tourne, aucune autre ne peut démarrer."><span class="l">Activité</span><span class="v petit" id="tEtat">—</span><span class="s">sauvegarde</span></div>
-            <div class="tuile cy" title="Heure de la dernière sauvegarde réussie, d’après l’état du service."><span class="l">Dernière sauvegarde</span><span class="v petit" id="tDerniere">—</span><span class="s" id="sDerniere">réussie</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Nombre d’archives .tar ou .tar.gz présentes dans le dossier de sauvegardes." data-i18n-attr="title:t.nb.t"><span class="l" data-i18n="l.nb">Sauvegardes</span><span class="v" id="tNb">—</span><span class="s" data-i18n="s.nb">archives conservées</span></div>
+            <div class="tuile cy" title="Somme de la taille des archives de sauvegarde." data-i18n-attr="title:t.taille.t"><span class="l" data-i18n="l.taille">Taille des archives</span><span class="v" id="tTaille">—</span><span class="s" data-i18n="s.taille">cumulée</span></div>
+            <div class="tuile" id="cDisque" title="Part utilisée du système de fichiers qui porte le dossier de sauvegardes (pas seulement les archives)." data-i18n-attr="title:t.disque.t"><span class="l" data-i18n="l.disque">Disque utilisé</span><span class="v" id="tDisque">—</span><span class="s" data-i18n="s.dossier">dossier de sauvegardes</span></div>
+            <div class="tuile ok" title="Espace libre sur le système de fichiers des sauvegardes." data-i18n-attr="title:t.libre.t"><span class="l" data-i18n="l.libre">Espace libre</span><span class="v" id="tLibre">—</span><span class="s" id="sLibre" data-i18n="s.libre">sur le disque</span></div>
+            <div class="tuile" id="cEtat" title="Une sauvegarde est synchrone : tant qu’elle tourne, aucune autre ne peut démarrer." data-i18n-attr="title:t.etat.t"><span class="l" data-i18n="l.activite">Activité</span><span class="v petit" id="tEtat">—</span><span class="s" data-i18n="s.activite">sauvegarde</span></div>
+            <div class="tuile cy" title="Heure de la dernière sauvegarde réussie, d’après l’état du service." data-i18n-attr="title:t.derniere.t"><span class="l" data-i18n="l.derniere">Dernière sauvegarde</span><span class="v petit" id="tDerniere">—</span><span class="s" id="sDerniere" data-i18n="s.reussie">réussie</span></div>
         </section>
 
         <div class="grille">
-            <div class="pan"><h3>État du service</h3>
-                <dl class="kv"><dt>Activité</dt><dd id="kEtat">—</dd><dt>Dernier fichier</dt><dd class="mono" id="kFichier">—</dd><dt>Dernière erreur</dt><dd id="kErreur">—</dd>
-                <dt>Planification</dt><dd id="kPlan">—</dd></dl>
-                <p class="note">La planification est celle enregistrée par le service ; cette page ne la modifie pas.</p></div>
-            <div class="pan"><h3>Disque <i>dossier de sauvegardes</i></h3>
-                <dl class="kv"><dt>Utilisé</dt><dd id="dUtilise">—</dd><dt>Libre</dt><dd id="dLibre">—</dd><dt>Total</dt><dd id="dTotal">—</dd></dl>
-                <div class="barre" id="barre" role="img" aria-label="Occupation du disque"><i id="barreI"></i></div>
-                <p class="note" id="nDisque">Orange au-dessus de 70 %, rouge au-dessus de 90 %.</p></div>
+            <div class="pan"><h3 data-i18n="pan.etat">État du service</h3>
+                <dl class="kv"><dt data-i18n="kv.activite">Activité</dt><dd id="kEtat">—</dd><dt data-i18n="kv.fichier">Dernier fichier</dt><dd class="mono" id="kFichier">—</dd><dt data-i18n="kv.erreur">Dernière erreur</dt><dd id="kErreur">—</dd>
+                <dt data-i18n="kv.plan">Planification</dt><dd id="kPlan">—</dd></dl>
+                <p class="note" data-i18n="note.plan">La planification est celle enregistrée par le service ; cette page ne la modifie pas.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.disque">Disque</span> <i data-i18n="s.dossier">dossier de sauvegardes</i></h3>
+                <dl class="kv"><dt data-i18n="kv.utilise">Utilisé</dt><dd id="dUtilise">—</dd><dt data-i18n="kv.libre">Libre</dt><dd id="dLibre">—</dd><dt data-i18n="kv.total">Total</dt><dd id="dTotal">—</dd></dl>
+                <div class="barre" id="barre" role="img" aria-label="Occupation du disque" data-i18n-attr="aria-label:barre.aria"><i id="barreI"></i></div>
+                <p class="note" id="nDisque" data-i18n="note.disque">Orange au-dessus de 70 %, rouge au-dessus de 90 %.</p></div>
         </div>
 
-        <div class="pan"><h3>Sauvegardes <i id="nSauv"></i><button class="btn sm" id="nettoyer" type="button">Nettoyer les anciennes</button><button class="btn prim sm" id="creer" type="button" style="margin-left:0">+ Créer une sauvegarde</button></h3>
+        <div class="pan"><h3><span data-i18n="pan.sauv">Sauvegardes</span> <i id="nSauv"></i><button class="btn sm" id="nettoyer" type="button" data-i18n="b.nettoyer">Nettoyer les anciennes</button><button class="btn prim sm" id="creer" type="button" style="margin-left:0" data-i18n="b.creer">+ Créer une sauvegarde</button></h3>
             <div id="retour" class="retour" hidden></div>
             <div class="conf" id="conf" role="alertdialog" aria-labelledby="confMsg" hidden>
                 <span id="confMsg"></span>
-                <div class="bout"><button class="btn danger" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
+                <div class="bout"><button class="btn danger" id="confOui" type="button" data-i18n="b.confirmer">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="b.annuler">Annuler</button></div>
             </div>
             <form class="saisie" id="fCreer" hidden>
-                <label>Nom (facultatif)<input name="name" placeholder="généré si vide" autocomplete="off"></label>
-                <label>Description<input name="description" placeholder="Facultative" autocomplete="off"></label>
-                <label class="case"><input type="checkbox" name="compress" checked> Compresser (gzip)</label>
-                <div class="bout"><button class="btn prim" id="creerOk" type="submit">Créer</button><button class="btn" type="button" data-ferme="fCreer">Annuler</button></div>
+                <label><span data-i18n="f.nom">Nom (facultatif)</span><input name="name" placeholder="généré si vide" data-i18n-attr="placeholder:f.nom.ph" autocomplete="off"></label>
+                <label><span data-i18n="f.desc">Description</span><input name="description" placeholder="Facultative" data-i18n-attr="placeholder:f.desc.ph" autocomplete="off"></label>
+                <label class="case"><input type="checkbox" name="compress" checked> <span data-i18n="f.compresser">Compresser (gzip)</span></label>
+                <div class="bout"><button class="btn prim" id="creerOk" type="submit" data-i18n="b.creerOk">Créer</button><button class="btn" type="button" data-ferme="fCreer" data-i18n="b.annuler">Annuler</button></div>
             </form>
             <form class="saisie" id="fNettoyer" hidden>
-                <label>Sauvegardes récentes à conserver<input name="keep" type="number" min="1" step="1" value="7" required></label>
-                <div class="bout"><button class="btn danger" type="submit">Nettoyer…</button><button class="btn" type="button" data-ferme="fNettoyer">Annuler</button></div>
+                <label><span data-i18n="f.keep">Sauvegardes récentes à conserver</span><input name="keep" type="number" min="1" step="1" value="7" required></label>
+                <div class="bout"><button class="btn danger" type="submit" data-i18n="b.nettoyerOk">Nettoyer…</button><button class="btn" type="button" data-ferme="fNettoyer" data-i18n="b.annuler">Annuler</button></div>
             </form>
-            <div class="tab"><table><thead><tr><th>Sauvegarde</th><th>Taille</th><th>Créée</th><th>Description</th><th>Actions</th></tr></thead><tbody id="bSauv"></tbody></table></div>
-            <p class="note">Créer une archive sous un nom déjà pris écrase l’existante : la page demande alors confirmation. Les dates sont l’heure du serveur.</p>
+            <div class="tab"><table><thead><tr><th data-i18n="col.sauv">Sauvegarde</th><th data-i18n="kv.taille">Taille</th><th data-i18n="kv.cree">Créée</th><th data-i18n="f.desc">Description</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bSauv"></tbody></table></div>
+            <p class="note" data-i18n="note.ecrase">Créer une archive sous un nom déjà pris écrase l’existante : la page demande alors confirmation. Les dates sont l’heure du serveur.</p>
         </div>
 
-        <div class="pan" id="pDetail" hidden><h3>Détail <i class="mono" id="dNom"></i><button class="btn sm" id="dFerme" type="button">Fermer</button></h3>
-            <dl class="kv"><dt>Taille</dt><dd id="xTaille">—</dd><dt>Créée</dt><dd id="xCree">—</dd><dt>Description</dt><dd id="xDesc">—</dd><dt>Chemins inclus</dt><dd class="mono" id="xChemins">—</dd></dl>
-            <h3 style="margin-top:10px">Contenu <i id="xNb"></i></h3>
+        <div class="pan" id="pDetail" hidden><h3><span data-i18n="pan.detail">Détail</span> <i class="mono" id="dNom"></i><button class="btn sm" id="dFerme" type="button" data-i18n="b.fermer">Fermer</button></h3>
+            <dl class="kv"><dt data-i18n="kv.taille">Taille</dt><dd id="xTaille">—</dd><dt data-i18n="kv.cree">Créée</dt><dd id="xCree">—</dd><dt data-i18n="f.desc">Description</dt><dd id="xDesc">—</dd><dt data-i18n="kv.chemins">Chemins inclus</dt><dd class="mono" id="xChemins">—</dd></dl>
+            <h3 style="margin-top:10px"><span data-i18n="pan.contenu">Contenu</span> <i id="xNb"></i></h3>
             <ul class="liste" id="xContenu"></ul>
             <p class="note" id="xNote"></p>
-            <p style="margin:8px 0 0"><button class="btn danger sm" id="dRestaurer" type="button">Restaurer cette sauvegarde</button>
-            <button class="btn danger sm" id="dSupprimer" type="button">Supprimer</button></p>
+            <p style="margin:8px 0 0"><button class="btn danger sm" id="dRestaurer" type="button" data-i18n="b.restaurer">Restaurer cette sauvegarde</button>
+            <button class="btn danger sm" id="dSupprimer" type="button" data-i18n="b.supprimer">Supprimer</button></p>
         </div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -163,6 +164,8 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/cloner';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
@@ -192,26 +195,27 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
-            return d ? (typeof d === 'string' ? d : JSON.stringify(d)) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable');
+            return d ? (typeof d === 'string' ? d : JSON.stringify(d)) : (res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable"));
         }
         // « 12.3 KB » (API) -> « 12,3 Ko » ; octets bruts -> idem. Absent = « — ».
         const UNITES = { B: 'o', KB: 'Ko', MB: 'Mo', GB: 'Go', TB: 'To' };
+        const U = c => T('u.' + c, UNITES[c]);   // unité traduite (o/Ko… en français, B/KB… ailleurs)
         function unite(s) {
             const m = /^([\d.]+) (B|KB|MB|GB|TB)$/.exec(String(s || ''));
-            return m ? Number(m[1]).toLocaleString('fr-FR') + ' ' + UNITES[m[2]] : tiret(s);
+            return m ? Number(m[1]).toLocaleString(LOCALE()) + ' ' + U(m[2]) : tiret(s);
         }
         function octets(n) {
             if (typeof n !== 'number' || isNaN(n)) return '—';
-            const u = ['o', 'Ko', 'Mo', 'Go', 'To']; let i = 0;
+            const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0;
             while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
-            return (i ? n.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : String(n)) + ' ' + u[i];
+            return (i ? n.toLocaleString(LOCALE(), { maximumFractionDigits: 1 }) : String(n)) + ' ' + U(u[i]);
         }
         function date(ts) {
             if (!ts) return '—';
             const d = new Date(ts);
-            return isNaN(d) ? '—' : d.toLocaleString('fr-FR');
+            return isNaN(d) ? '—' : d.toLocaleString(LOCALE());
         }
 
         function demoData() {
@@ -236,7 +240,7 @@
             STATUT = val(0);
             const b = val(1); SAUV = b && Array.isArray(b.backups) ? b.backups : [];
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le service Cloner (arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("err.lecture", "Impossible de lire le service Cloner (arrêté ou injoignable).");
             rendre();
         }
 
@@ -245,32 +249,32 @@
             $('session').hidden = SESSION_OK;
             const s = STATUT;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s.running) { etat.className = 'actif att'; etat.textContent = 'SAUVEGARDE EN COURS'; }
-            else { etat.className = 'actif'; etat.textContent = 'AU REPOS'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (s.running) { etat.className = 'actif att'; etat.textContent = T("etat.cours", "SAUVEGARDE EN COURS"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.repos", "AU REPOS"); }
 
             $('tNb').textContent = s && s.backup_count != null ? s.backup_count : '—';
             $('tTaille').textContent = s ? unite(s.total_backup_size) : '—';
             const dk = s && s.disk;
             const pc = dk && typeof dk.percent_used === 'number' ? dk.percent_used : null;
-            $('tDisque').textContent = pc === null ? '—' : pc.toLocaleString('fr-FR') + ' %';
+            $('tDisque').textContent = pc === null ? '—' : pc.toLocaleString(LOCALE()) + ' %';
             $('cDisque').className = 'tuile ' + (pc === null ? 'cy' : pc > 90 ? 'hors' : pc > 70 ? 'att' : 'ok');
             $('tLibre').textContent = dk ? unite(dk.free_human) : '—';
             const te = $('tEtat'), ce = $('cEtat');
             if (!s) { te.textContent = '—'; ce.className = 'tuile'; }
-            else if (s.running) { te.textContent = 'En cours'; ce.className = 'tuile att'; }
-            else { te.textContent = 'Au repos'; ce.className = 'tuile ok'; }
+            else if (s.running) { te.textContent = T("tuile.cours", "En cours"); ce.className = 'tuile att'; }
+            else { te.textContent = T("tuile.repos", "Au repos"); ce.className = 'tuile ok'; }
             $('tDerniere').textContent = s ? date(s.last_backup_time) : '—';
-            $('sDerniere').textContent = s && s.last_error ? 'dernière tentative en erreur' : 'réussie';
+            $('sDerniere').textContent = s && s.last_error ? T("s.echec", "dernière tentative en erreur") : T("s.reussie", "réussie");
 
-            $('kEtat').textContent = s ? (s.running ? 'Sauvegarde en cours' : 'Au repos') : '—';
+            $('kEtat').textContent = s ? (s.running ? T("kv.cours", "Sauvegarde en cours") : T("tuile.repos", "Au repos")) : '—';
             $('kFichier').textContent = tiret(s && s.last_backup);
-            $('kErreur').textContent = s ? (s.last_error ? String(s.last_error) : 'Aucune') : '—';
+            $('kErreur').textContent = s ? (s.last_error ? String(s.last_error) : T("aucune", "Aucune")) : '—';
             const pl = s && s.schedule;
-            const IV = { daily: 'chaque jour', weekly: 'chaque semaine', monthly: 'chaque mois' };
+            const IV = { daily: 'chaque jour', weekly: 'chaque semaine', monthly: 'chaque mois' };   // clés « plan.<interval> »
             $('kPlan').textContent = pl && pl.enabled !== undefined
-                ? (pl.enabled ? (IV[pl.interval] || tiret(pl.interval)) + ' à ' + tiret(pl.time) + ', ' + tiret(pl.retention) + ' conservées' : 'Désactivée')
+                ? (pl.enabled ? T("plan.resume", "{intervalle} à {heure}, {n} conservées", { intervalle: IV[pl.interval] ? T('plan.' + pl.interval, IV[pl.interval]) : tiret(pl.interval), heure: tiret(pl.time), n: tiret(pl.retention) }) : T("plan.off", "Désactivée"))
                 : '—';
             $('dUtilise').textContent = dk ? unite(dk.used_human) : '—';
             $('dLibre').textContent = dk ? unite(dk.free_human) : '—';
@@ -280,7 +284,7 @@
 
             $('creerOk').disabled = !!(s && s.running) || OCCUPE;
             rendreListe();
-            const d = new Date(); $('maj').textContent = 'Relevé ' + d.toLocaleTimeString('fr-FR');
+            const d = new Date(); $('maj').textContent = T("releve", "Relevé {heure}", { heure: d.toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -300,8 +304,8 @@
 
         function rendreListe() {
             const tb = $('bSauv'); tb.replaceChildren();
-            $('nSauv').textContent = SAUV.length ? SAUV.length + ' archive' + (SAUV.length > 1 ? 's' : '') : '';
-            if (!SAUV.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? 'Aucune sauvegarde' : '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
+            $('nSauv').textContent = SAUV.length ? (SAUV.length > 1 ? T("n.archives", "{n} archives", { n: SAUV.length }) : T("n.archive", "{n} archive", { n: SAUV.length })) : '';
+            if (!SAUV.length) { const tr = el('tr'); const td = el('td', 'vide', SESSION_OK ? T("vide.sauv", "Aucune sauvegarde") : '—'); td.colSpan = 5; tr.appendChild(td); tb.appendChild(tr); return; }
             SAUV.forEach(b => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(b.id)));
@@ -309,8 +313,8 @@
                 tr.appendChild(el('td', '', date(b.created)));
                 tr.appendChild(el('td', '', tiret(b.description)));
                 const a = el('td', 'act');
-                a.appendChild(btn('Détails', 'prim', () => voir(b.id)));
-                a.appendChild(btn('Supprimer', 'danger', () => demanderSuppression(b.id)));
+                a.appendChild(btn(T("b.details", "Détails"), 'prim', () => voir(b.id)));
+                a.appendChild(btn(T("b.supprimer", "Supprimer"), 'danger', () => demanderSuppression(b.id)));
                 tr.appendChild(a); tb.appendChild(tr);
             });
         }
@@ -330,7 +334,7 @@
             }
             try { afficherDetail(await lire('/backups/' + encodeURIComponent(id))); }
             catch (e) {
-                $('xNote').textContent = e.statut === 401 || e.statut === 403 ? 'Session requise pour lire le détail.' : 'Détail indisponible (' + (e.message || 'erreur') + ').';
+                $('xNote').textContent = e.statut === 401 || e.statut === 403 ? T("detail.session", "Session requise pour lire le détail.") : T("detail.indispo", "Détail indisponible ({erreur}).", { erreur: e.message || T("erreur", "erreur") });
             }
             annoncer();
         }
@@ -343,35 +347,35 @@
             $('xChemins').style.whiteSpace = 'pre-wrap';
             const ul = $('xContenu'); ul.replaceChildren();
             (d.contents || []).forEach(c => {
-                const li = el('li'); li.appendChild(el('span', 'mono', (c.type === 'dir' ? '[dossier] ' : '') + c.name));
+                const li = el('li'); li.appendChild(el('span', 'mono', (c.type === 'dir' ? T("dossier", "[dossier] ") : '') + c.name));
                 li.appendChild(el('span', '', c.type === 'dir' ? '' : octets(c.size))); ul.appendChild(li);
             });
             const n = (d.contents || []).length;
-            $('xNb').textContent = n ? n + ' entrée' + (n > 1 ? 's' : '') : '';
-            $('xNote').textContent = n ? (d.contents_truncated ? 'Seules les 100 premières entrées sont listées par le service.' : '') : 'Contenu non listé par le service.';
+            $('xNb').textContent = n ? (n > 1 ? T("n.entrees", "{n} entrées", { n }) : T("n.entree", "{n} entrée", { n })) : '';
+            $('xNote').textContent = n ? (d.contents_truncated ? T("note.tronque", "Seules les 100 premières entrées sont listées par le service.") : '') : T("note.nonliste", "Contenu non listé par le service.");
             annoncer();
         }
         $('dFerme').addEventListener('click', () => { $('pDetail').hidden = true; DETAIL_ID = null; DETAIL = null; annoncer(); });
 
         // ----- Actions d'écriture -----
         function demanderSuppression(id) {
-            demander('Supprimer définitivement la sauvegarde « ' + id + ' » ? Il n’y a pas de retour arrière.', () => supprimer(id));
+            demander(T("conf.suppr", "Supprimer définitivement la sauvegarde « {id} » ? Il n’y a pas de retour arrière.", { id }), () => supprimer(id));
         }
         async function supprimer(id) {
             const r = await ecrire('DELETE', '/backups/' + encodeURIComponent(id));
             if (r.ok) {
-                retour(true, 'Sauvegarde supprimée : ' + id + '.');
+                retour(true, T("ok.suppr", "Sauvegarde supprimée : {id}.", { id }));
                 if (DETAIL_ID === id) { $('pDetail').hidden = true; DETAIL_ID = null; }
                 charger();
-            } else retour(false, 'Suppression impossible : ' + detail(r));
+            } else retour(false, T("ko.suppr", "Suppression impossible : {detail}", { detail: detail(r) }));
         }
         $('dSupprimer').addEventListener('click', () => { if (DETAIL_ID) demanderSuppression(DETAIL_ID); });
 
         $('dRestaurer').addEventListener('click', () => {
             const id = DETAIL_ID; if (!id) return;
-            demander('Restaurer « ' + id + ' » dans / (racine du système) ? Les fichiers existants portant le même chemin seront ÉCRASÉS. Pas de retour arrière.', async () => {
+            demander(T("conf.restaurer", "Restaurer « {id} » dans / (racine du système) ? Les fichiers existants portant le même chemin seront ÉCRASÉS. Pas de retour arrière.", { id }), async () => {
                 const r = await ecrire('POST', '/backups/' + encodeURIComponent(id) + '/restore', { backup_id: id });
-                if (r.ok) retour(true, 'Restauration terminée : ' + id + '.'); else retour(false, 'Restauration impossible : ' + detail(r));
+                if (r.ok) retour(true, T("ok.restaurer", "Restauration terminée : {id}.", { id })); else retour(false, T("ko.restaurer", "Restauration impossible : {detail}", { detail: detail(r) }));
             });
         });
 
@@ -381,11 +385,11 @@
 
         async function creer(corps) {
             OCCUPE = true; $('creerOk').disabled = true;
-            retour(true, 'Sauvegarde en cours… (peut durer plusieurs minutes)');
+            retour(true, T("cours.creer", "Sauvegarde en cours… (peut durer plusieurs minutes)"));
             const r = await ecrire('POST', '/backups', corps);
             OCCUPE = false;
-            if (r.ok) { $('fCreer').hidden = true; $('fCreer').reset(); retour(true, 'Sauvegarde créée : ' + tiret(r.data && r.data.backup_id) + '.'); }
-            else retour(false, 'Sauvegarde impossible : ' + detail(r));
+            if (r.ok) { $('fCreer').hidden = true; $('fCreer').reset(); retour(true, T("ok.creer", "Sauvegarde créée : {id}.", { id: tiret(r.data && r.data.backup_id) })); }
+            else retour(false, T("ko.creer", "Sauvegarde impossible : {detail}", { detail: detail(r) }));
             charger();
         }
         $('fCreer').addEventListener('submit', ev => {
@@ -393,20 +397,20 @@
             const corps = { name: f.name.value.trim(), description: f.description.value.trim(), compress: f.compress.checked };
             const fichier = corps.name ? corps.name + (corps.compress ? '.tar.gz' : '.tar') : null;
             if (fichier && SAUV.some(b => b.id === fichier)) {
-                demander('Une sauvegarde « ' + fichier + ' » existe déjà : la créer l’ÉCRASERA définitivement. Continuer ?', () => creer(corps));
+                demander(T("conf.ecrase", "Une sauvegarde « {fichier} » existe déjà : la créer l’ÉCRASERA définitivement. Continuer ?", { fichier }), () => creer(corps));
             } else creer(corps);
         });
 
         $('fNettoyer').addEventListener('submit', ev => {
             ev.preventDefault();
             const keep = parseInt(ev.target.keep.value, 10);
-            if (!(keep >= 1)) { retour(false, 'Indiquez un nombre entier supérieur ou égal à 1.'); return; }
+            if (!(keep >= 1)) { retour(false, T("ko.keep", "Indiquez un nombre entier supérieur ou égal à 1.")); return; }
             const aSupprimer = Math.max(0, SAUV.length - keep);
-            if (!aSupprimer) { retour(true, 'Rien à supprimer : ' + SAUV.length + ' sauvegarde(s), ' + keep + ' à conserver.'); return; }
-            demander('Supprimer définitivement les ' + aSupprimer + ' sauvegarde(s) les plus anciennes et conserver les ' + keep + ' plus récentes ? Pas de retour arrière.', async () => {
+            if (!aSupprimer) { retour(true, T("rien", "Rien à supprimer : {n} sauvegarde(s), {keep} à conserver.", { n: SAUV.length, keep })); return; }
+            demander(T("conf.nettoyer", "Supprimer définitivement les {n} sauvegarde(s) les plus anciennes et conserver les {keep} plus récentes ? Pas de retour arrière.", { n: aSupprimer, keep }), async () => {
                 const r = await ecrire('POST', '/cleanup?keep=' + keep);
-                if (r.ok) { $('fNettoyer').hidden = true; retour(true, (r.data ? r.data.deleted : '?') + ' sauvegarde(s) supprimée(s).'); charger(); }
-                else retour(false, 'Nettoyage impossible : ' + detail(r));
+                if (r.ok) { $('fNettoyer').hidden = true; retour(true, T("ok.nettoyer", "{n} sauvegarde(s) supprimée(s).", { n: r.data ? r.data.deleted : '?' })); charger(); }
+                else retour(false, T("ko.nettoyer", "Nettoyage impossible : {detail}", { detail: detail(r) }));
             });
         });
 
@@ -419,7 +423,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("cloner"); } catch (e) { /* repli français */ } charger(); })();
         // Pas d'actualisation pendant une saisie, une confirmation ou une écriture, ni onglet masqué.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || OCCUPE || !$('fCreer').hidden || !$('fNettoyer').hidden) return;

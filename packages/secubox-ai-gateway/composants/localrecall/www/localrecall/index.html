@@ -14,6 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — LocalRecall</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -106,43 +107,43 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 1.5 5 3 3 0 0 0 5.5 1.5V4.5A1.5 1.5 0 0 0 9.5 3z"/><path d="M14.5 3a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-1.5 5 3 3 0 0 1-5.5 1.5"/></svg>
-                <div><h1>LocalRecall</h1><small>Mémoire locale et base de connaissances</small></div>
+                <div><h1>LocalRecall</h1><small data-i18n="sous_titre">Mémoire locale et base de connaissances</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Nombre de souvenirs indexés dans la mémoire locale (total_memories de GET /status). Remplace l'ancien compteur « Documents »."><span class="l">Souvenirs</span><span class="v" id="tSouv">—</span><span class="s">dans l'index</span></div>
-            <div class="tuile cy" title="Nombre de catégories contenant au moins un souvenir (by_category de GET /stats)."><span class="l">Catégories</span><span class="v" id="tCat">—</span><span class="s">non vides</span></div>
-            <div class="tuile cy" title="Taille du fichier de stockage des souvenirs sur disque (storage_bytes de GET /stats)."><span class="l">Stockage</span><span class="v" id="tStock">—</span><span class="s">fichier des souvenirs</span></div>
-            <div class="tuile cy" title="L'API ne compte pas les recherches sur 24 h : la valeur reste à « — » plutôt qu'inventée."><span class="l">Requêtes (24 h)</span><span class="v" id="tReq">—</span><span class="s">non fourni par l'API</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Nombre de souvenirs indexés dans la mémoire locale (total_memories de GET /status). Remplace l'ancien compteur « Documents »." data-i18n-attr="title:tuile.souv.t"><span class="l" data-i18n="tuile.souv">Souvenirs</span><span class="v" id="tSouv">—</span><span class="s" data-i18n="tuile.souv.s">dans l'index</span></div>
+            <div class="tuile cy" title="Nombre de catégories contenant au moins un souvenir (by_category de GET /stats)." data-i18n-attr="title:tuile.cat.t"><span class="l" data-i18n="tuile.cat">Catégories</span><span class="v" id="tCat">—</span><span class="s" data-i18n="tuile.cat.s">non vides</span></div>
+            <div class="tuile cy" title="Taille du fichier de stockage des souvenirs sur disque (storage_bytes de GET /stats)." data-i18n-attr="title:tuile.stock.t"><span class="l" data-i18n="tuile.stock">Stockage</span><span class="v" id="tStock">—</span><span class="s" data-i18n="tuile.stock.s">fichier des souvenirs</span></div>
+            <div class="tuile cy" title="L'API ne compte pas les recherches sur 24 h : la valeur reste à « — » plutôt qu'inventée." data-i18n-attr="title:tuile.req.t"><span class="l" data-i18n="tuile.req">Requêtes (24 h)</span><span class="v" id="tReq">—</span><span class="s" data-i18n="tuile.req.s">non fourni par l'API</span></div>
         </section>
 
-        <div class="pan"><h3>Recherche <i>POST /search</i></h3>
+        <div class="pan"><h3><span data-i18n="pan.recherche">Recherche</span> <i>POST /search</i></h3>
             <form class="rech" id="fRech">
-                <input id="q" type="text" placeholder="Poser une question ou chercher une information…" autocomplete="off" aria-label="Recherche dans la mémoire locale">
-                <button class="btn prim" type="submit" id="btnRech">Rechercher</button>
+                <input id="q" type="text" placeholder="Poser une question ou chercher une information…" autocomplete="off" aria-label="Recherche dans la mémoire locale" data-i18n-attr="placeholder:recherche.ph;aria-label:recherche.aria">
+                <button class="btn prim" type="submit" id="btnRech" data-i18n="rechercher">Rechercher</button>
             </form>
             <ul class="liste" id="lRech" style="margin-top:10px"></ul>
-            <p class="note" id="nRech">Saisissez une requête pour interroger la base de connaissances locale.</p>
+            <p class="note" id="nRech" data-i18n="recherche.note">Saisissez une requête pour interroger la base de connaissances locale.</p>
         </div>
 
         <div class="grille">
-            <div class="pan"><h3>Ingérer des documents <i>POST /ingest</i></h3>
-                <div class="rech"><input class="sel-fichier" id="fichiers" type="file" multiple aria-label="Fichiers à ingérer"><button class="btn prim" id="btnIng" type="button">Ingérer</button></div>
+            <div class="pan"><h3><span data-i18n="pan.ingerer">Ingérer des documents</span> <i>POST /ingest</i></h3>
+                <div class="rech"><input class="sel-fichier" id="fichiers" type="file" multiple aria-label="Fichiers à ingérer" data-i18n-attr="aria-label:ingerer.fichiers"><button class="btn prim" id="btnIng" type="button" data-i18n="ingerer">Ingérer</button></div>
                 <div id="rIng" class="retour" hidden></div>
-                <p class="note">Les fichiers sont envoyés tels quels au service, jamais conservés par la page. Attention : l'API actuelle n'expose pas de route /ingest ; l'envoi échouera tant qu'elle n'existe pas.</p>
+                <p class="note" data-i18n="ingerer.note">Les fichiers sont envoyés tels quels au service, jamais conservés par la page. Attention : l'API actuelle n'expose pas de route /ingest ; l'envoi échouera tant qu'elle n'existe pas.</p>
             </div>
-            <div class="pan"><h3>Catégories <i>GET /stats</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.categories">Catégories</span> <i>GET /stats</i></h3>
                 <ul class="liste" id="lCat"></ul>
             </div>
         </div>
 
-        <div class="pan"><h3>Souvenirs récents <i id="nSouv">GET /memories?limit=10</i></h3>
+        <div class="pan"><h3><span data-i18n="pan.souvenirs">Souvenirs récents</span> <i id="nSouv">GET /memories?limit=10</i></h3>
             <div id="rSup" class="retour" hidden></div>
             <ul class="liste" id="lSouv"></ul>
         </div>
@@ -155,10 +156,12 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/localrecall';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
-        const nb = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? '—' : Number(v).toLocaleString('fr-FR');
+        const nb = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? '—' : Number(v).toLocaleString(LOCALE());
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
         function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
         async function lire(chemin) {
@@ -179,11 +182,11 @@
         }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (Array.isArray(d)) return d.map(x => (x && x.msg) || '').filter(Boolean).join(' ; ') || ('HTTP ' + res.statut);
             if (d) return String(d);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("injoignable", "Serveur injoignable");
         }
         function taille(o) {
             if (o === null || o === undefined || o === '' || isNaN(Number(o))) return '—';
@@ -193,7 +196,7 @@
             if (o < 1073741824) return (o / 1048576).toFixed(1).replace('.', ',') + ' Mo';
             return (o / 1073741824).toFixed(1).replace('.', ',') + ' Go';
         }
-        function date(ts) { if (!ts) return '—'; const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts); return isNaN(d) ? '—' : d.toLocaleString('fr-FR'); }
+        function date(ts) { if (!ts) return '—'; const d = new Date(typeof ts === 'number' && ts < 1e12 ? ts * 1000 : ts); return isNaN(d) ? '—' : d.toLocaleString(LOCALE()); }
         function btn(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
         function annoncer() {
             try { parent.postMessage({ sbxVue: Math.ceil(document.querySelector('.cadre').getBoundingClientRect().bottom + scrollY), onglet: 'localrecall' }, location.origin); } catch (e) { /* hors iframe */ }
@@ -225,7 +228,7 @@
             CHARGE = true;
             const tous = es.every(e => e.status === 'rejected');
             $('erreur').hidden = !(tous && SESSION_OK);
-            if (tous && SESSION_OK) $('erreur').textContent = 'Impossible de lire LocalRecall (service arrêté ou injoignable).';
+            if (tous && SESSION_OK) $('erreur').textContent = T("erreur.lecture", "Impossible de lire LocalRecall (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -233,9 +236,9 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!STATUT && !STATS) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!STATUT && !STATS) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.ok", "EN LIGNE"); }
             const total = STATS && STATS.total_memories != null ? STATS.total_memories : (STATUT ? STATUT.total_memories : null);
             $('tSouv').textContent = nb(total);
             const bc = STATS && STATS.by_category ? Object.entries(STATS.by_category).filter(e => e[1] > 0) : null;
@@ -243,16 +246,16 @@
             $('tStock').textContent = STATS ? taille(STATS.storage_bytes) : '—';
             $('tReq').textContent = '—';
             rendreCategories(bc); rendreSouvenirs();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         function rendreCategories(bc) {
             const ul = $('lCat'); ul.replaceChildren();
-            if (!bc || !bc.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : 'Aucune catégorie')); return; }
+            if (!bc || !bc.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : T("vide.categories", "Aucune catégorie"))); return; }
             const max = Math.max.apply(null, bc.map(e => e[1]));
             bc.sort((a, b) => b[1] - a[1]).forEach(([nom, n]) => {
-                const li = el('li', 'elt'); li.appendChild(el('span', 'nom', nom)); li.appendChild(el('span', 'meta', n + ' souvenir' + (n > 1 ? 's' : '')));
+                const li = el('li', 'elt'); li.appendChild(el('span', 'nom', nom)); li.appendChild(el('span', 'meta', n > 1 ? T("souvenirs.n", "{n} souvenirs", { n }) : T("souvenirs.1", "{n} souvenir", { n })));
                 const b = el('div'); b.style.cssText = 'flex-basis:100%;height:6px;border-radius:3px;background:rgba(159,179,214,.16)';
                 const i = el('div'); i.style.cssText = 'height:6px;border-radius:3px;background:var(--cyan);width:' + Math.round(n / max * 100) + '%'; b.appendChild(i); li.appendChild(b);
                 ul.appendChild(li);
@@ -261,21 +264,21 @@
 
         function carte(m, avecSuppression) {
             const li = el('li', 'elt');
-            li.appendChild(el('span', 'nom', m.title || m.source || m.category || 'Sans titre'));
-            if (m.importance != null) li.appendChild(el('span', 'pill', 'Importance ' + m.importance + '/10'));
-            if (m.score != null) li.appendChild(el('span', 'pill', 'Score ' + Math.round(m.score * 100) + ' %'));
+            li.appendChild(el('span', 'nom', m.title || m.source || m.category || T("sans_titre", "Sans titre")));
+            if (m.importance != null) li.appendChild(el('span', 'pill', T("importance", "Importance {n}/10", { n: m.importance })));
+            if (m.score != null) li.appendChild(el('span', 'pill', T("score", "Score {n} %", { n: Math.round(m.score * 100) })));
             if (avecSuppression) {
                 const act = el('span', 'act');
                 if (CONFIRM === m.id) {
-                    act.appendChild(el('span', 'note', 'Supprimer ce souvenir, sans retour possible ?'));
-                    act.appendChild(btn('Confirmer', 'danger', () => { const id = CONFIRM; CONFIRM = null; supprimer(id); }));
-                    act.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
-                } else act.appendChild(btn('Supprimer', 'danger', () => { CONFIRM = m.id; rendre(); }));
+                    act.appendChild(el('span', 'note', T("supprimer.confirm", "Supprimer ce souvenir, sans retour possible ?")));
+                    act.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { const id = CONFIRM; CONFIRM = null; supprimer(id); }));
+                    act.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
+                } else act.appendChild(btn(T("supprimer", "Supprimer"), 'danger', () => { CONFIRM = m.id; rendre(); }));
                 li.appendChild(act);
             }
             const meta = [];
-            if (m.category) meta.push('Catégorie : ' + m.category);
-            if (m.source && m.source !== (m.title || '')) meta.push('Source : ' + m.source);
+            if (m.category) meta.push(T("meta.categorie", "Catégorie : {c}", { c: m.category }));
+            if (m.source && m.source !== (m.title || '')) meta.push(T("meta.source", "Source : {s}", { s: m.source }));
             if (m.timestamp) meta.push(date(m.timestamp));
             if (meta.length) li.appendChild(el('span', 'meta', meta.join(' · ')));
             if (Array.isArray(m.tags)) m.tags.forEach(t => li.appendChild(el('span', 'pill', t)));
@@ -286,10 +289,10 @@
 
         function rendreSouvenirs() {
             const ul = $('lSouv'); ul.replaceChildren();
-            if (!SOUV.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : 'Aucun souvenir indexé')); }
+            if (!SOUV.length) { ul.appendChild(el('li', 'vide', !SESSION_OK || !CHARGE ? '—' : T("vide.souvenirs", "Aucun souvenir indexé"))); }
             else SOUV.forEach(m => ul.appendChild(carte(m, true)));
             const r = $('lRech'); r.replaceChildren();
-            if (RECH) { if (!RECH.length) r.appendChild(el('li', 'vide', 'Aucun résultat')); else RECH.forEach(m => r.appendChild(carte(m, false))); }
+            if (RECH) { if (!RECH.length) r.appendChild(el('li', 'vide', T("vide.resultats", "Aucun résultat"))); else RECH.forEach(m => r.appendChild(carte(m, false))); }
         }
 
         // ----- Actions (mêmes appels que l'ancienne page) -----
@@ -298,36 +301,36 @@
             const query = $('q').value.trim();
             if (!query) return;
             const n = $('nRech');
-            if (DEMO) { RECH = SOUV.filter(m => String(m.content).toLowerCase().includes(query.toLowerCase())); n.textContent = 'Démonstration : recherche locale sur des données fictives, aucun appel.'; rendreSouvenirs(); annoncer(); return; }
-            n.textContent = 'Recherche en cours…';
+            if (DEMO) { RECH = SOUV.filter(m => String(m.content).toLowerCase().includes(query.toLowerCase())); n.textContent = T("demo.recherche", "Démonstration : recherche locale sur des données fictives, aucun appel."); rendreSouvenirs(); annoncer(); return; }
+            n.textContent = T("recherche.encours", "Recherche en cours…");
             const r = await ecrire('POST', '/search', { query, limit: 10 });
-            if (r.ok && r.data && Array.isArray(r.data.results)) { RECH = r.data.results; n.textContent = r.data.results.length + ' résultat' + (r.data.results.length > 1 ? 's' : '') + '.'; }
-            else { RECH = null; n.textContent = 'Recherche impossible : ' + detail(r); }
+            if (r.ok && r.data && Array.isArray(r.data.results)) { RECH = r.data.results; n.textContent = r.data.results.length > 1 ? T("resultats.n", "{n} résultats.", { n: r.data.results.length }) : T("resultats.1", "{n} résultat.", { n: r.data.results.length }); }
+            else { RECH = null; n.textContent = T("recherche.ko", "Recherche impossible : {d}", { d: detail(r) }); }
             rendreSouvenirs(); annoncer();
         });
         $('btnIng').addEventListener('click', async () => {
             const f = $('fichiers').files;
-            if (!f.length) { retour('rIng', false, 'Choisissez au moins un fichier.'); return; }
-            if (DEMO) { retour('rIng', false, 'Démonstration : action inerte.'); return; }
-            const b = $('btnIng'); b.disabled = true; b.textContent = 'Envoi…';
+            if (!f.length) { retour('rIng', false, T("ingerer.aucun", "Choisissez au moins un fichier.")); return; }
+            if (DEMO) { retour('rIng', false, T("demo.inerte", "Démonstration : action inerte.")); return; }
+            const b = $('btnIng'); b.disabled = true; b.textContent = T("envoi", "Envoi…");
             const fd = new FormData(); for (const x of f) fd.append('files', x);
             try {
                 const h = {}; const t = jeton(); if (t) h.Authorization = 'Bearer ' + t;
                 const r = await fetch(API + '/ingest', { method: 'POST', credentials: 'same-origin', headers: h, body: fd });
                 let d = null; try { d = await r.json(); } catch (e) { /* corps vide */ }
-                if (r.ok) { retour('rIng', true, (d && d.ingested != null ? d.ingested : 0) + ' document(s) ingéré(s).'); charger(); }
-                else retour('rIng', false, 'Ingestion impossible : ' + detail({ statut: r.status, data: d }));
-            } catch (e) { retour('rIng', false, 'Ingestion impossible : serveur injoignable'); }
-            b.disabled = false; b.textContent = 'Ingérer';
+                if (r.ok) { retour('rIng', true, T("ingerer.ok", "{n} document(s) ingéré(s).", { n: d && d.ingested != null ? d.ingested : 0 })); charger(); }
+                else retour('rIng', false, T("ingerer.ko", "Ingestion impossible : {d}", { d: detail({ statut: r.status, data: d }) }));
+            } catch (e) { retour('rIng', false, T("ingerer.ko", "Ingestion impossible : {d}", { d: T("injoignable", "Serveur injoignable") })); }
+            b.disabled = false; b.textContent = T("ingerer", "Ingérer");
         });
         async function supprimer(id) {
             const r = await ecrire('DELETE', '/memories/' + encodeURIComponent(id));
-            if (r.ok) { RECH = RECH ? RECH.filter(m => m.id !== id) : RECH; retour('rSup', true, 'Souvenir supprimé.'); charger(); }
-            else { retour('rSup', false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { RECH = RECH ? RECH.filter(m => m.id !== id) : RECH; retour('rSup', true, T("supprime", "Souvenir supprimé.")); charger(); }
+            else { retour('rSup', false, T("supprimer.ko", "Suppression impossible : {d}", { d: detail(r) })); rendre(); }
         }
 
         $('rafraichir').addEventListener('click', charger);
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("localrecall"); } catch (e) { /* repli français */ } charger(); })();
         setInterval(() => { if (document.hidden || DEMO || CONFIRM || $('q').value) return; charger(); }, 30000);
 
     </script>

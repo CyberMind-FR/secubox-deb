@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Utilisateurs</title>
+    <title data-i18n="titre">SecuBox — Utilisateurs</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -104,101 +105,101 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16 14.2c3 0 5 2 5 5.3"/></svg>
-                <div><h1>Utilisateurs</h1><small>Comptes système, personnes SBX OS, demandes et sessions</small></div>
+                <div><h1 data-i18n="h1">Utilisateurs</h1><small data-i18n="sous_titre">Comptes système, personnes SBX OS, demandes et sessions</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <button class="btn prim" id="addUser" type="button">+ Ajouter</button>
-                <button class="btn" id="impUser" type="button">Importer</button>
-                <button class="btn" id="expUser" type="button">Exporter</button>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+                <button class="btn prim" id="addUser" type="button" data-i18n="b.ajouter">+ Ajouter</button>
+                <button class="btn" id="impUser" type="button" data-i18n="b.importer">Importer</button>
+                <button class="btn" id="expUser" type="button" data-i18n="b.exporter">Exporter</button>
+                <button class="btn" id="rafraichir" type="button" data-i18n="b.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div class="conf" id="conf" role="alertdialog" aria-live="assertive" hidden>
             <span id="confTexte"></span>
-            <button class="btn danger" id="confOui" type="button">Confirmer</button>
-            <button class="btn" id="confNon" type="button">Annuler</button>
+            <button class="btn danger" id="confOui" type="button" data-i18n="b.confirmer">Confirmer</button>
+            <button class="btn" id="confNon" type="button" data-i18n="b.annuler">Annuler</button>
         </div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Comptes système (administration, techniques) enregistrés dans l’annuaire local des utilisateurs."><span class="l">Comptes système</span><span class="v" id="tComptes">—</span><span class="s" id="sComptes">dans users.json</span></div>
-            <div class="tuile ok" title="Services gérés dont l’unité tourne, sur le total que l’API connaît."><span class="l">Services actifs</span><span class="v" id="tServices">—</span><span class="s" id="sServices">en marche</span></div>
-            <div class="tuile vi" title="Les personnes de SBX OS (Identity Manager) : sans privilège système."><span class="l">Personnes SBX OS</span><span class="v" id="tPersonnes">—</span><span class="s">sans accès système</span></div>
-            <div class="tuile att" id="cDem" title="Demandes d’accès d’appareils en attente d’une décision."><span class="l">Demandes</span><span class="v" id="tDem">—</span><span class="s">en attente</span></div>
-            <div class="tuile cy" title="Sessions actives lues dans le fichier de sessions du module d’authentification."><span class="l">Sessions</span><span class="v" id="tSess">—</span><span class="s">actives</span></div>
-            <div class="tuile" id="cOtp" title="Second facteur sur le réseau local. Depuis l’extérieur, il est toujours exigé."><span class="l">OTP sur le LAN</span><span class="v" id="tOtp">—</span><span class="s">hors LAN : toujours exigé</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Comptes système (administration, techniques) enregistrés dans l’annuaire local des utilisateurs." data-i18n-attr="title:t.comptes"><span class="l" data-i18n="l.comptes">Comptes système</span><span class="v" id="tComptes">—</span><span class="s" id="sComptes" data-i18n="s.comptes">dans users.json</span></div>
+            <div class="tuile ok" title="Services gérés dont l’unité tourne, sur le total que l’API connaît." data-i18n-attr="title:t.services"><span class="l" data-i18n="l.services">Services actifs</span><span class="v" id="tServices">—</span><span class="s" id="sServices" data-i18n="s.services">en marche</span></div>
+            <div class="tuile vi" title="Les personnes de SBX OS (Identity Manager) : sans privilège système." data-i18n-attr="title:t.personnes"><span class="l" data-i18n="l.personnes">Personnes SBX OS</span><span class="v" id="tPersonnes">—</span><span class="s" data-i18n="s.personnes">sans accès système</span></div>
+            <div class="tuile att" id="cDem" title="Demandes d’accès d’appareils en attente d’une décision." data-i18n-attr="title:t.dem"><span class="l" data-i18n="l.dem">Demandes</span><span class="v" id="tDem">—</span><span class="s" data-i18n="s.dem">en attente</span></div>
+            <div class="tuile cy" title="Sessions actives lues dans le fichier de sessions du module d’authentification." data-i18n-attr="title:t.sess"><span class="l" data-i18n="l.sess">Sessions</span><span class="v" id="tSess">—</span><span class="s" data-i18n="s.sess">actives</span></div>
+            <div class="tuile" id="cOtp" title="Second facteur sur le réseau local. Depuis l’extérieur, il est toujours exigé." data-i18n-attr="title:t.otp"><span class="l" data-i18n="l.otp">OTP sur le LAN</span><span class="v" id="tOtp">—</span><span class="s" data-i18n="s.otp">hors LAN : toujours exigé</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections">
-            <button type="button" role="tab" id="o-comptes" data-t="comptes" aria-selected="true" aria-controls="t-comptes">Comptes système</button>
-            <button type="button" role="tab" id="o-sbx" data-t="sbx" aria-selected="false" aria-controls="t-sbx">Personnes SBX OS</button>
-            <button type="button" role="tab" id="o-demandes" data-t="demandes" aria-selected="false" aria-controls="t-demandes">Demandes</button>
-            <button type="button" role="tab" id="o-sessions" data-t="sessions" aria-selected="false" aria-controls="t-sessions">Sessions</button>
+        <div class="onglets" role="tablist" aria-label="Sections" data-i18n-attr="aria-label:sections">
+            <button type="button" role="tab" id="o-comptes" data-t="comptes" aria-selected="true" aria-controls="t-comptes" data-i18n="l.comptes">Comptes système</button>
+            <button type="button" role="tab" id="o-sbx" data-t="sbx" aria-selected="false" aria-controls="t-sbx" data-i18n="l.personnes">Personnes SBX OS</button>
+            <button type="button" role="tab" id="o-demandes" data-t="demandes" aria-selected="false" aria-controls="t-demandes" data-i18n="l.dem">Demandes</button>
+            <button type="button" role="tab" id="o-sessions" data-t="sessions" aria-selected="false" aria-controls="t-sessions" data-i18n="l.sess">Sessions</button>
         </div>
 
         <section id="t-comptes" role="tabpanel" aria-labelledby="o-comptes" style="display:grid;gap:10px">
-            <div class="pan" id="pAjout" hidden><h3>Nouveau compte</h3>
+            <div class="pan" id="pAjout" hidden><h3 data-i18n="p.nouveau">Nouveau compte</h3>
                 <form class="saisie" id="fAjout" autocomplete="off">
-                    <label>Identifiant<input id="nNom" placeholder="jdupont" required minlength="3" autocomplete="off"></label>
-                    <label>Courriel<input id="nMail" type="email" placeholder="jdupont@example.org" required></label>
-                    <label>Mot de passe<input id="nMdp" type="password" required autocomplete="new-password"></label>
-                    <label>Courriel de récupération (externe, facultatif)<input id="nRecup" type="email" placeholder="moi@ailleurs.example"></label>
-                    <div class="champ large">Provisionner dans les services<div class="cases" id="cases"></div>
-                        <span class="note">Aucun coché : création forcée dans les services par défaut.</span></div>
-                    <div class="bout"><button class="btn prim" type="submit">Créer le compte</button><button class="btn" type="button" data-ferme="pAjout">Annuler</button></div>
+                    <label><span data-i18n="f.identifiant">Identifiant</span><input id="nNom" placeholder="jdupont" required minlength="3" autocomplete="off"></label>
+                    <label><span data-i18n="f.courriel">Courriel</span><input id="nMail" type="email" placeholder="jdupont@example.org" required></label>
+                    <label><span data-i18n="f.mdp">Mot de passe</span><input id="nMdp" type="password" required autocomplete="new-password"></label>
+                    <label><span data-i18n="f.recup">Courriel de récupération (externe, facultatif)</span><input id="nRecup" type="email" placeholder="moi@ailleurs.example"></label>
+                    <div class="champ large"><span data-i18n="f.provision">Provisionner dans les services</span><div class="cases" id="cases"></div>
+                        <span class="note" data-i18n="f.provision.note">Aucun coché : création forcée dans les services par défaut.</span></div>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="b.creer_compte">Créer le compte</button><button class="btn" type="button" data-ferme="pAjout" data-i18n="b.annuler">Annuler</button></div>
                 </form></div>
-            <div class="pan" id="pEdit" hidden><h3>Modifier <span id="eTitre"></span></h3>
+            <div class="pan" id="pEdit" hidden><h3><span data-i18n="p.modifier">Modifier</span> <span id="eTitre"></span></h3>
                 <form class="saisie" id="fEdit" autocomplete="off">
-                    <label>Courriel<input id="eMail" type="email" required></label>
-                    <label>Courriel de récupération (externe, facultatif)<input id="eRecup" type="email" placeholder="moi@ailleurs.example"></label>
-                    <label>État<select id="eEtat"><option value="true">Activé</option><option value="false">Désactivé</option></select></label>
-                    <label>Nouveau mot de passe (vide = inchangé)<input id="eMdp" type="password" autocomplete="new-password"></label>
-                    <div class="bout"><button class="btn prim" type="submit">Enregistrer</button><button class="btn" type="button" data-ferme="pEdit">Annuler</button></div>
+                    <label><span data-i18n="f.courriel">Courriel</span><input id="eMail" type="email" required></label>
+                    <label><span data-i18n="f.recup">Courriel de récupération (externe, facultatif)</span><input id="eRecup" type="email" placeholder="moi@ailleurs.example"></label>
+                    <label><span data-i18n="f.etat">État</span><select id="eEtat"><option value="true" data-i18n="f.active">Activé</option><option value="false" data-i18n="f.desactive">Désactivé</option></select></label>
+                    <label><span data-i18n="f.nouveau_mdp">Nouveau mot de passe (vide = inchangé)</span><input id="eMdp" type="password" autocomplete="new-password"></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="b.enregistrer">Enregistrer</button><button class="btn" type="button" data-ferme="pEdit" data-i18n="b.annuler">Annuler</button></div>
                 </form></div>
-            <div class="pan" id="pImport" hidden><h3>Importer des comptes</h3>
+            <div class="pan" id="pImport" hidden><h3 data-i18n="p.import">Importer des comptes</h3>
                 <form class="saisie" id="fImport">
-                    <label>Fichier JSON<input id="iFichier" type="file" accept=".json" required></label>
-                    <div class="bout"><button class="btn prim" type="submit">Importer</button><button class="btn" type="button" data-ferme="pImport">Annuler</button></div>
-                    <span class="note large">Importe des comptes depuis un export JSON. Les comptes déjà présents sont ignorés.</span>
+                    <label><span data-i18n="f.fichier">Fichier JSON</span><input id="iFichier" type="file" accept=".json" required></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="b.importer">Importer</button><button class="btn" type="button" data-ferme="pImport" data-i18n="b.annuler">Annuler</button></div>
+                    <span class="note large" data-i18n="f.import.note">Importe des comptes depuis un export JSON. Les comptes déjà présents sont ignorés.</span>
                 </form></div>
-            <div class="pan" id="pSvc" hidden><h3>Services de <span id="sUser"></span><button class="btn" type="button" data-ferme="pSvc">Fermer</button></h3>
+            <div class="pan" id="pSvc" hidden><h3><span data-i18n="p.services_de">Services de</span> <span id="sUser"></span><button class="btn" type="button" data-ferme="pSvc" data-i18n="b.fermer">Fermer</button></h3>
                 <div id="rSvc" class="retour" hidden></div>
-                <div class="ligne-cases"><span>Courriel : <b id="sMail">—</b></span><span>Récupération : <b id="sRecup">—</b></span>
-                    <label><input type="checkbox" id="sEnvoyer"> envoyer le mot de passe provisoire à l’adresse de récupération</label></div>
-                <p class="note" style="margin:0 0 8px">Un mot de passe provisoire n’est jamais affiché ici : toute action qui en crée un exige l’envoi à une adresse de récupération.</p>
-                <div class="puces" style="margin-bottom:8px"><button class="btn prim sm" type="button" id="sTout">Créer partout (défaut)</button><button class="btn sm" type="button" id="sMesure">Mesurer</button><button class="btn sm" type="button" id="sMdp">Réinitialiser le mot de passe SecuBox</button></div>
+                <div class="ligne-cases"><span><span data-i18n="s.courriel">Courriel :</span> <b id="sMail">—</b></span><span><span data-i18n="s.recup">Récupération :</span> <b id="sRecup">—</b></span>
+                    <label><input type="checkbox" id="sEnvoyer"> <span data-i18n="s.envoyer">envoyer le mot de passe provisoire à l’adresse de récupération</span></label></div>
+                <p class="note" style="margin:0 0 8px" data-i18n="s.note">Un mot de passe provisoire n’est jamais affiché ici : toute action qui en crée un exige l’envoi à une adresse de récupération.</p>
+                <div class="puces" style="margin-bottom:8px"><button class="btn prim sm" type="button" id="sTout" data-i18n="b.tout">Créer partout (défaut)</button><button class="btn sm" type="button" id="sMesure" data-i18n="b.mesurer">Mesurer</button><button class="btn sm" type="button" id="sMdp" data-i18n="b.mdp_secubox">Réinitialiser le mot de passe SecuBox</button></div>
                 <div id="sListe"></div></div>
 
-            <div class="pan"><h3>Services connectés <i id="nSvc"></i></h3><div class="puces" id="puces"></div></div>
-            <div class="pan"><h3>Comptes système <i id="nComptes"></i></h3>
+            <div class="pan"><h3><span data-i18n="p.svc">Services connectés</span> <i id="nSvc"></i></h3><div class="puces" id="puces"></div></div>
+            <div class="pan"><h3><span data-i18n="l.comptes">Comptes système</span> <i id="nComptes"></i></h3>
                 <div id="rComptes" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Compte</th><th>État</th><th>2FA</th><th>Services</th><th>Profil SBX OS</th><th>Créé</th><th>Actions</th></tr></thead><tbody id="bComptes"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="c.compte">Compte</th><th data-i18n="f.etat">État</th><th>2FA</th><th data-i18n="c.services">Services</th><th data-i18n="c.profil">Profil SBX OS</th><th data-i18n="c.cree">Créé</th><th data-i18n="c.actions">Actions</th></tr></thead><tbody id="bComptes"></tbody></table></div></div>
         </section>
 
         <section id="t-sbx" role="tabpanel" aria-labelledby="o-sbx" hidden>
-            <div class="pan"><h3>Personnes SBX OS <i id="nSbx"></i></h3>
-                <p class="note" style="margin:0 0 8px">Les humains de SBX OS : jamais un compte système, ni SSH ni sudo. Rôles, appareils et comptes de services se gèrent dans l’<a id="lienIdentite" target="_blank" rel="noopener" style="color:var(--cyan)">Identity Manager ↗</a>.</p>
-                <div class="tab"><table><thead><tr><th>Personne</th><th>Rôles</th><th>Appareils</th><th>Comptes liés</th><th>État</th></tr></thead><tbody id="bSbx"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="l.personnes">Personnes SBX OS</span> <i id="nSbx"></i></h3>
+                <p class="note" style="margin:0 0 8px"><span data-i18n="sbx.note">Les humains de SBX OS : jamais un compte système, ni SSH ni sudo. Rôles, appareils et comptes de services se gèrent dans l’</span><a id="lienIdentite" target="_blank" rel="noopener" style="color:var(--cyan)">Identity Manager ↗</a>.</p>
+                <div class="tab"><table><thead><tr><th data-i18n="c.personne">Personne</th><th data-i18n="c.roles">Rôles</th><th data-i18n="c.appareils">Appareils</th><th data-i18n="c.liens">Comptes liés</th><th data-i18n="f.etat">État</th></tr></thead><tbody id="bSbx"></tbody></table></div></div>
         </section>
 
         <section id="t-demandes" role="tabpanel" aria-labelledby="o-demandes" hidden>
-            <div class="pan"><h3>Demandes d’accès <i id="nDem"></i></h3>
+            <div class="pan"><h3><span data-i18n="p.dem">Demandes d’accès</span> <i id="nDem"></i></h3>
                 <div id="rDem" class="retour" hidden></div>
-                <p class="note" style="margin:0 0 8px">Une seule file, tranchée ici comme dans la page Accès et l’Identity Manager. Comparez l’empreinte avec l’écran de l’appareil avant d’accepter.</p>
-                <div class="tab"><table><thead><tr><th>Appareil</th><th>Empreinte</th><th>Rattacher à</th><th>Rôle</th><th>Décision</th></tr></thead><tbody id="bDem"></tbody></table></div></div>
+                <p class="note" style="margin:0 0 8px" data-i18n="dem.note">Une seule file, tranchée ici comme dans la page Accès et l’Identity Manager. Comparez l’empreinte avec l’écran de l’appareil avant d’accepter.</p>
+                <div class="tab"><table><thead><tr><th data-i18n="c.appareil">Appareil</th><th data-i18n="c.empreinte">Empreinte</th><th data-i18n="c.rattacher">Rattacher à</th><th data-i18n="c.role">Rôle</th><th data-i18n="c.decision">Décision</th></tr></thead><tbody id="bDem"></tbody></table></div></div>
         </section>
 
         <section id="t-sessions" role="tabpanel" aria-labelledby="o-sessions" hidden style="display:grid;gap:10px">
-            <div class="pan"><h3>Sécurité des connexions</h3>
+            <div class="pan"><h3 data-i18n="p.secu">Sécurité des connexions</h3>
                 <div id="rSec" class="retour" hidden></div>
                 <div class="puces"><button class="btn" type="button" id="otpBascule">OTP sur le LAN : —</button>
-                    <button class="btn danger" type="button" id="revTout">Révoquer toutes les sessions</button></div>
-                <p class="note">L’OTP est toujours exigé depuis l’extérieur ; ce réglage ne concerne que le réseau local. « Révoquer toutes les sessions » déconnecte immédiatement tout le monde, vous compris.</p></div>
-            <div class="pan"><h3>Sessions actives <i id="nSess"></i></h3>
+                    <button class="btn danger" type="button" id="revTout" data-i18n="b.rev_tout">Révoquer toutes les sessions</button></div>
+                <p class="note" data-i18n="secu.note">L’OTP est toujours exigé depuis l’extérieur ; ce réglage ne concerne que le réseau local. « Révoquer toutes les sessions » déconnecte immédiatement tout le monde, vous compris.</p></div>
+            <div class="pan"><h3><span data-i18n="p.sess">Sessions actives</span> <i id="nSess"></i></h3>
                 <div id="rSess" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Qui</th><th>Adresse</th><th>Appareil</th><th>Début</th><th>Expire</th><th>Actions</th></tr></thead><tbody id="bSess"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="c.qui">Qui</th><th data-i18n="c.adresse">Adresse</th><th data-i18n="c.appareil">Appareil</th><th data-i18n="c.debut">Début</th><th data-i18n="c.expire">Expire</th><th data-i18n="c.actions">Actions</th></tr></thead><tbody id="bSess"></tbody></table></div></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -208,10 +209,13 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/users', SBX = '/api/v1/sbxid', AUTH = '/api/v1/auth';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const LIB_ROLE = { guest: 'invité', member: 'membre', subscriber: 'abonné', beta_tester: 'bêta', moderator: 'modérateur', sbx_operator: 'opérateur SBX' };
+        const libRole = r => LIB_ROLE[r] ? T('role.' + r, LIB_ROLE[r]) : r;   // clés « role.<id> »
 
         let USERS = null, TOTAL_USERS = null, SERVICES = null, SESSIONS = null, PERSONNES = null, SYSLIENS = null, APPAREILS = {}, DEMANDES = null, OTP = null;
         let SESSION_OK = true, ERR_SBX = null, ERR_DEM = null, ONGLET = 'comptes', SVC_USER = null, SVC_ETAT = null, CONF = null, ANNULE = null;
@@ -231,11 +235,11 @@
         }
         const lire = (chemin, base) => appel('GET', base || API, chemin);
         function detail(r) {
-            if (r.demo) return 'Démonstration : action inerte.';
+            if (r.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = r.data && r.data.detail;
             if (typeof d === 'string' && d) return d;
-            if (r.statut === 401 || r.statut === 403) return 'session requise ou droits insuffisants';
-            return r.statut ? 'HTTP ' + r.statut : 'serveur injoignable';
+            if (r.statut === 401 || r.statut === 403) return T("err.droits", "session requise ou droits insuffisants");
+            return r.statut ? 'HTTP ' + r.statut : T("err.injoignable", "serveur injoignable");
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
@@ -245,17 +249,16 @@
             if (typeof ts === 'number') d = new Date(ts < 1e12 ? ts * 1000 : ts);
             else if (/^\d+(\.\d+)?$/.test(String(ts))) { const n = Number(ts); d = new Date(n < 1e12 ? n * 1000 : n); }
             else d = new Date(ts);
-            return isNaN(d) ? '—' : d.toLocaleString('fr-FR');
+            return isNaN(d) ? '—' : d.toLocaleString(LOCALE());
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function btn(txt, cls, fn, titre) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; if (titre) b.title = titre; b.addEventListener('click', fn); return b; }
         function ligneVide(tb, n, texte) { const tr = el('tr'); const td = el('td', 'vide', texte); td.colSpan = n; tr.appendChild(td); tb.appendChild(tr); }
-        function pluriel(n, mot) { return n + ' ' + mot + (n > 1 ? 's' : ''); }
-
+        
         // ----- Confirmation intégrée à la page (jamais de dialogue natif) -----
         function demande(texte, libelle, fn, annule) {
             if (ANNULE) { const a = ANNULE; ANNULE = null; a(); }          // une confirmation en remplace une autre : l'ancienne est annulée (le sélecteur reprend sa valeur)
-            ANNULE = annule || null; CONF = fn; $('confTexte').textContent = texte; $('confOui').textContent = libelle || 'Confirmer'; $('conf').hidden = false;
+            ANNULE = annule || null; CONF = fn; $('confTexte').textContent = texte; $('confOui').textContent = libelle || T("b.confirmer", "Confirmer"); $('conf').hidden = false;
             $('conf').scrollIntoView({ block: 'nearest' }); $('confOui').focus(); annoncer();
         }
         function ferme() { CONF = null; ANNULE = null; $('conf').hidden = true; annoncer(); }
@@ -290,7 +293,7 @@
             SESSION_OK = !tous.some(r => r.statut === 401 || r.statut === 403);
             const dispo = tous.some(r => r.ok);
             $('erreur').hidden = dispo || !SESSION_OK;
-            if (!dispo && SESSION_OK) $('erreur').textContent = 'Impossible de lire les utilisateurs (service arrêté ou injoignable).';
+            if (!dispo && SESSION_OK) $('erreur').textContent = T("err.lecture", "Impossible de lire les utilisateurs (service arrêté ou injoignable).");
             USERS = us.ok && us.data ? (us.data.users || []) : null;
             TOTAL_USERS = us.ok && us.data ? (us.data.total != null ? us.data.total : USERS.length) : (st.ok && st.data && st.data.user_count != null ? st.data.user_count : null);
             SERVICES = sv.ok && sv.data ? (sv.data.services || {}) : null;
@@ -308,27 +311,27 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (USERS === null && SESSIONS === null && SERVICES === null) { etat.className = 'actif hors'; etat.textContent = 'INDISPONIBLE'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (USERS === null && SESSIONS === null && SERVICES === null) { etat.className = 'actif hors'; etat.textContent = T("etat.indispo", "INDISPONIBLE"); }
+            else { etat.className = 'actif'; etat.textContent = T("etat.ligne", "EN LIGNE"); }
             // Tuiles : « — » tant que la mesure manque (0 est une mesure).
             $('tComptes').textContent = TOTAL_USERS != null ? TOTAL_USERS : '—';
             const noms = SERVICES ? Object.keys(SERVICES) : null;
             $('tServices').textContent = noms ? noms.filter(n => SERVICES[n].running).length : '—';
-            $('sServices').textContent = noms ? 'sur ' + noms.length + ' gérés' : 'en marche';
+            $('sServices').textContent = noms ? T("s.sur", "sur {n} gérés", { n: noms.length }) : T("s.services", "en marche");
             $('tPersonnes').textContent = PERSONNES ? PERSONNES.length : '—';
             $('tDem').textContent = DEMANDES ? DEMANDES.length : '—';
             $('cDem').className = 'tuile ' + (DEMANDES && DEMANDES.length ? 'att' : 'cy');
             $('tSess').textContent = SESSIONS ? SESSIONS.length : '—';
-            $('tOtp').textContent = OTP ? (OTP === 'obligatoire' ? 'Obligatoire' : 'Facultatif') : '—';
+            $('tOtp').textContent = OTP ? (OTP === 'obligatoire' ? T("otp.Obligatoire", "Obligatoire") : T("otp.Facultatif", "Facultatif")) : '—';
             $('cOtp').className = 'tuile ' + (OTP === 'obligatoire' ? 'ok' : OTP ? 'att' : '');
-            $('otpBascule').textContent = 'OTP sur le LAN : ' + (OTP ? (OTP === 'obligatoire' ? 'obligatoire' : 'facultatif') : '—');
+            $('otpBascule').textContent = T("otp.bascule", "OTP sur le LAN : {etat}", { etat: OTP ? (OTP === 'obligatoire' ? T("otp.obligatoire", "obligatoire") : T("otp.facultatif", "facultatif")) : '—' });
             $('otpBascule').disabled = !OTP;
-            $('nSvc').textContent = noms && noms.length ? pluriel(noms.length, 'service') : '';
+            $('nSvc').textContent = noms && noms.length ? (noms.length > 1 ? T("n.services", "{n} services", { n: noms.length }) : T("n.service", "{n} service", { n: noms.length })) : '';
             sonderHall().then(function () { $('lienIdentite').href = urlIdentite().replace('#admin', ''); });
             rendrePuces(); rendreCases(); rendreComptes(); rendreSbx(); rendreDemandes(); rendreSessions();
             if (SVC_USER && SVC_ETAT) rendreSvcPanel();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {heure}", { heure: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -336,9 +339,10 @@
             const c = $('puces'); c.replaceChildren();
             if (!SERVICES) { c.appendChild(el('span', 'note', '—')); return; }
             const noms = Object.keys(SERVICES);
-            if (!noms.length) { c.appendChild(el('span', 'note', 'Aucun service enregistré.')); return; }
-            noms.forEach(n => { const e = SERVICES[n].etat || (SERVICES[n].running ? 'en marche' : 'arrêté'); c.appendChild(pastille(e === 'en marche' ? 'ok' : (e === 'en veille' ? 'cy' : ''), n + ' · ' + e + (e === 'en veille' ? ' (réveil à la demande)' : ''))); });
+            if (!noms.length) { c.appendChild(el('span', 'note', T("vide.svc", "Aucun service enregistré."))); return; }
+            noms.forEach(n => { const e = SERVICES[n].etat || (SERVICES[n].running ? 'en marche' : 'arrêté'); c.appendChild(pastille(e === 'en marche' ? 'ok' : (e === 'en veille' ? 'cy' : ''), n + ' · ' + (ETAT_SVC[e] ? T('svc.etat.' + ETAT_SVC[e], e) : e) + (e === 'en veille' ? T("svc.reveil", " (réveil à la demande)") : ''))); });
         }
+        const ETAT_SVC = { 'en marche': 'marche', 'en veille': 'veille', 'arrêté': 'arret' };   // état renvoyé par l'API -> clé « svc.etat.<id> »
         function rendreCases() {
             const c = $('cases'); const coche = [...c.querySelectorAll('input:checked')].map(i => i.value); c.replaceChildren();
             if (!SERVICES) return;
@@ -350,23 +354,23 @@
 
         function rendreComptes() {
             const tb = $('bComptes'); tb.replaceChildren();
-            $('nComptes').textContent = USERS && USERS.length ? pluriel(USERS.length, 'compte') : '';
+            $('nComptes').textContent = USERS && USERS.length ? (USERS.length > 1 ? T("n.comptes", "{n} comptes", { n: USERS.length }) : T("n.compte", "{n} compte", { n: USERS.length })) : '';
             if (!USERS) { ligneVide(tb, 7, '—'); return; }
-            if (!USERS.length) { ligneVide(tb, 7, 'Aucun compte pour le moment'); return; }
+            if (!USERS.length) { ligneVide(tb, 7, T("vide.comptes", "Aucun compte pour le moment")); return; }
             USERS.forEach(u => {
                 const tr = el('tr'); const actif = u.enabled !== false;
                 const c1 = el('td'); c1.appendChild(document.createTextNode(tiret(u.username))); c1.appendChild(el('small', '', tiret(u.email))); tr.appendChild(c1);
-                const c2 = el('td'); c2.appendChild(pastille(actif ? 'ok' : '', actif ? 'ACTIF' : 'DÉSACTIVÉ')); tr.appendChild(c2);
+                const c2 = el('td'); c2.appendChild(pastille(actif ? 'ok' : '', actif ? T("p.actif", "ACTIF") : T("p.desactive", "DÉSACTIVÉ"))); tr.appendChild(c2);
                 const mfa = u.totp_enabled === true || u.mfa_enabled === true;
-                const c3 = el('td'); c3.appendChild(pastille(mfa ? 'cy' : '', mfa ? 'ACTIVÉ' : 'NON', mfa ? 'Second facteur enrôlé' : 'Aucun second facteur enrôlé')); c3.appendChild(celluleOtp(u)); tr.appendChild(c3);
+                const c3 = el('td'); c3.appendChild(pastille(mfa ? 'cy' : '', mfa ? T("p.mfa_oui", "ACTIVÉ") : T("p.mfa_non", "NON"), mfa ? T("p.mfa_oui.t", "Second facteur enrôlé") : T("p.mfa_non.t", "Aucun second facteur enrôlé"))); c3.appendChild(celluleOtp(u)); tr.appendChild(c3);
                 const c4 = el('td'); (u.services || []).forEach(s => c4.appendChild(pastille('cy', s))); if (!(u.services || []).length) c4.textContent = '—'; tr.appendChild(c4);
                 tr.appendChild(celluleProfil(u)); tr.lastChild.dataset.compte = u.username;
-                tr.appendChild(el('td', '', u.created ? new Date(u.created).toLocaleDateString('fr-FR') : '—'));
+                tr.appendChild(el('td', '', u.created ? new Date(u.created).toLocaleDateString(LOCALE()) : '—'));
                 const a = el('td', 'act');
-                a.appendChild(btn('Modifier', '', () => ouvreEdition(u.username)));
-                if (mfa) a.appendChild(btn('Réinitialiser le 2FA', '', () => demande('Réinitialiser le second facteur de « ' + u.username + ' » ? Il se connectera avec son seul mot de passe jusqu’à un nouvel enrôlement.', 'Réinitialiser', () => reinit2fa(u.username)), 'Efface l’enrôlement TOTP de ce compte'));
-                a.appendChild(btn('Services', 'prim', () => ouvreServices(u.username), 'Comptes dans Nextcloud, courriel, PeerTube, Gitea'));
-                a.appendChild(btn('Supprimer', 'danger', () => demande('Supprimer le compte « ' + u.username + ' » et le retirer de tous les services ? Cette action est irréversible.', 'Supprimer', () => supprimer(u.username))));
+                a.appendChild(btn(T("p.modifier", "Modifier"), '', () => ouvreEdition(u.username)));
+                if (mfa) a.appendChild(btn(T("b.reinit2fa", "Réinitialiser le 2FA"), '', () => demande(T("conf.reinit2fa", "Réinitialiser le second facteur de « {nom} » ? Il se connectera avec son seul mot de passe jusqu’à un nouvel enrôlement.", { nom: u.username }), T("b.reinitialiser", "Réinitialiser"), () => reinit2fa(u.username)), T("b.reinit2fa.t", "Efface l’enrôlement TOTP de ce compte")));
+                a.appendChild(btn(T("c.services", "Services"), 'prim', () => ouvreServices(u.username), T("b.services.t", "Comptes dans Nextcloud, courriel, PeerTube, Gitea")));
+                a.appendChild(btn(T("b.supprimer", "Supprimer"), 'danger', () => demande(T("conf.suppr", "Supprimer le compte « {nom} » et le retirer de tous les services ? Cette action est irréversible.", { nom: u.username }), T("b.supprimer", "Supprimer"), () => supprimer(u.username))));
                 tr.appendChild(a); tb.appendChild(tr);
             });
         }
@@ -376,11 +380,11 @@
         const lienDe = nom => (SYSLIENS || []).find(l => l.compte === nom) || null;
         function celluleProfil(u) {
             const c = el('td');
-            if (SYSLIENS === null) { c.textContent = '—'; c.title = 'Visible d’un administrateur système'; return c; }
+            if (SYSLIENS === null) { c.textContent = '—'; c.title = T("profil.admin", "Visible d’un administrateur système"); return c; }
             const l = lienDe(u.username);
             if (l) { const a = el('a', '', l.pseudo); a.href = urlIdentite(); a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'var(--cyan)'; c.appendChild(a); }
-            else c.appendChild(pastille('', 'non associé', 'Aucun profil SBX OS n’exploite ce compte'));
-            const b = btn('Modifier', '', () => ouvreProfil(u.username, c), 'Changer le profil SBX OS associé à ' + u.username); b.dataset.profil = u.username; b.style.marginLeft = '8px';
+            else c.appendChild(pastille('', T("profil.non", "non associé"), T("profil.non.t", "Aucun profil SBX OS n’exploite ce compte")));
+            const b = btn(T("p.modifier", "Modifier"), '', () => ouvreProfil(u.username, c), T("profil.changer", "Changer le profil SBX OS associé à {nom}", { nom: u.username })); b.dataset.profil = u.username; b.style.marginLeft = '8px';
             c.appendChild(b);
             return c;
         }
@@ -393,12 +397,12 @@
         function ouvreProfil(compte, cellule) {
             if (cellule.querySelector('[data-profil-choix]')) return;
             const l = lienDe(compte); const boite = el('div', 'otp');
-            const s = el('select'); s.dataset.profilChoix = compte; s.setAttribute('data-profil-choix', compte); s.setAttribute('aria-label', 'Profil SBX OS de ' + compte);
-            const aucun = el('option', '', '— aucun profil —'); aucun.value = ''; s.appendChild(aucun);
+            const s = el('select'); s.dataset.profilChoix = compte; s.setAttribute('data-profil-choix', compte); s.setAttribute('aria-label', T("profil.aria", "Profil SBX OS de {nom}", { nom: compte }));
+            const aucun = el('option', '', T("profil.aucun", "— aucun profil —")); aucun.value = ''; s.appendChild(aucun);
             (PERSONNES || []).filter(x => x.status === 'active').forEach(x => { const o = el('option', '', x.pseudo); o.value = x.user_uuid; s.appendChild(o); });
             s.value = l ? l.user_uuid : '';
-            const ok = btn('Enregistrer', 'prim', () => enregistreProfil(compte, s.value), 'Appliquer'); ok.setAttribute('data-profil-ok', compte);
-            const no = btn('Annuler', '', () => rendreComptes());
+            const ok = btn(T("b.enregistrer", "Enregistrer"), 'prim', () => enregistreProfil(compte, s.value), T("b.appliquer", "Appliquer")); ok.setAttribute('data-profil-ok', compte);
+            const no = btn(T("b.annuler", "Annuler"), '', () => rendreComptes());
             boite.appendChild(s); boite.appendChild(ok); boite.appendChild(no); cellule.appendChild(boite); s.focus();
         }
         async function enregistreProfil(compte, nouveau) {
@@ -408,19 +412,19 @@
             // Un compte déjà lié à une autre personne est refusé par le serveur : on délie d'abord, et on remet l'ancien lien si le nouveau échoue.
             if (ancien) {
                 const d = await appel('DELETE', SBX, base + encodeURIComponent(ancien) + '/compte-systeme/' + encodeURIComponent(compte));
-                if (!d.ok) { retour('rComptes', false, 'Modification impossible : ' + detail(d)); return; }
+                if (!d.ok) { retour('rComptes', false, T("ko.modif", "Modification impossible : {detail}", { detail: detail(d) })); return; }
             }
             if (nouveau) {
                 const r = await appel('PUT', SBX, base + encodeURIComponent(nouveau) + '/compte-systeme', { compte });
                 if (!r.ok) {
                     let restaure = true;
                     if (ancien) restaure = (await appel('PUT', SBX, base + encodeURIComponent(ancien) + '/compte-systeme', { compte })).ok;
-                    retour('rComptes', false, 'Association refusée : ' + detail(r) + (ancien ? (restaure ? ' — l’ancienne association est conservée.' : ' — ATTENTION : l’ancienne association n’a pas pu être remise.') : ''));
+                    retour('rComptes', false, T("ko.assoc", "Association refusée : {detail}", { detail: detail(r) }) + (ancien ? (restaure ? T("ko.assoc.garde", " — l’ancienne association est conservée.") : T("ko.assoc.perdue", " — ATTENTION : l’ancienne association n’a pas pu être remise.")) : ''));
                     charger(); return;
                 }
             }
             const pseudo = nouveau ? ((PERSONNES || []).find(x => x.user_uuid === nouveau) || {}).pseudo : null;
-            retour('rComptes', true, pseudo ? '« ' + compte + ' » est associé au profil ' + pseudo + '.' : '« ' + compte + ' » n’est plus associé à un profil.');
+            retour('rComptes', true, pseudo ? T("ok.assoc", "« {compte} » est associé au profil {pseudo}.", { compte, pseudo }) : T("ok.dissoc", "« {compte} » n’est plus associé à un profil.", { compte }));
             charger();
         }
 
@@ -429,12 +433,12 @@
         const MODES_OTP = [['defaut', 'Selon le réglage général'], ['hors_lan', 'Hors LAN seulement'], ['toujours', 'Toujours'], ['jamais', 'Désactivé']];
         function effetOtp(mode) {
             const m = mode === 'defaut' ? (OTP === 'obligatoire' ? 'toujours' : 'hors_lan') : mode;
-            return m === 'toujours' ? ['Code exigé partout, LAN compris', ''] : m === 'jamais' ? ['Aucun code, même depuis internet', 'risque'] : ['Code exigé hors du LAN', ''];
+            return m === 'toujours' ? [T("otp.effet.toujours", "Code exigé partout, LAN compris"), ''] : m === 'jamais' ? [T("otp.effet.jamais", "Aucun code, même depuis internet"), 'risque'] : [T("otp.effet.hors_lan", "Code exigé hors du LAN"), ''];
         }
         function celluleOtp(u) {
             const mode = MODES_OTP.some(m => m[0] === u.otp_mode) ? u.otp_mode : 'defaut';
-            const boite = el('div', 'otp'); const s = el('select'); s.dataset.otp = u.username; s.setAttribute('aria-label', 'Second facteur de ' + u.username);
-            MODES_OTP.forEach(([v, l]) => { const o = el('option', '', l); o.value = v; s.appendChild(o); });
+            const boite = el('div', 'otp'); const s = el('select'); s.dataset.otp = u.username; s.setAttribute('aria-label', T("otp.aria", "Second facteur de {nom}", { nom: u.username }));
+            MODES_OTP.forEach(([v, l]) => { const o = el('option', '', T('otp.mode.' + v, l)); o.value = v; s.appendChild(o); });
             s.value = mode;
             const [txt, cls] = effetOtp(mode);
             boite.appendChild(s); boite.appendChild(el('span', 'otp-effet ' + cls, txt));
@@ -446,56 +450,56 @@
             if (nouveau !== 'jamais') { appliquer(); return; }
             // Désactiver est le seul geste qui AFFAIBLIT : confirmation intégrée à la page ; pour un administrateur, on dit ce que cela ouvre.
             const texte = u.role === 'admin'
-                ? 'Désactiver le second facteur de « ' + u.username + ' », qui est administrateur ? Il pourra ouvrir l’administration depuis internet avec son seul mot de passe. Son secret est conservé : réactiver ne demande pas de ré-enrôlement.'
-                : 'Désactiver le second facteur de « ' + u.username + ' » ? Il se connectera avec son seul mot de passe, y compris depuis internet. Son secret est conservé.';
-            demande(texte, 'Désactiver le 2FA', appliquer, () => { s.value = ancien; });
+                ? T("conf.otp_admin", "Désactiver le second facteur de « {nom} », qui est administrateur ? Il pourra ouvrir l’administration depuis internet avec son seul mot de passe. Son secret est conservé : réactiver ne demande pas de ré-enrôlement.", { nom: u.username })
+                : T("conf.otp", "Désactiver le second facteur de « {nom} » ? Il se connectera avec son seul mot de passe, y compris depuis internet. Son secret est conservé.", { nom: u.username });
+            demande(texte, T("b.desact2fa", "Désactiver le 2FA"), appliquer, () => { s.value = ancien; });
         }
         async function reglerOtpCompte(nom, mode, s, ancien) {
             const corps = mode === 'jamais' ? { mode, confirmer: true } : { mode };
             const r = await appel('PUT', API, '/user/' + encodeURIComponent(nom) + '/otp-mode', corps);
-            if (r.ok) { retour('rComptes', true, 'Second facteur de ' + nom + ' : ' + (MODES_OTP.find(m => m[0] === mode) || [0, mode])[1].toLowerCase() + '.'); charger(); }
-            else { s.value = ancien; retour('rComptes', false, 'Réglage impossible : ' + detail(r)); }
+            if (r.ok) { retour('rComptes', true, T("ok.otp", "Second facteur de {nom} : {mode}.", { nom, mode: (MODES_OTP.some(m => m[0] === mode) ? T('otp.mode.' + mode, MODES_OTP.find(m => m[0] === mode)[1]) : mode).toLowerCase() })); charger(); }
+            else { s.value = ancien; retour('rComptes', false, T("ko.reglage", "Réglage impossible : {detail}", { detail: detail(r) })); }
         }
 
         function rendreSbx() {
             const tb = $('bSbx'); tb.replaceChildren();
-            $('nSbx').textContent = PERSONNES && PERSONNES.length ? pluriel(PERSONNES.length, 'personne') : '';
-            if (!PERSONNES) { ligneVide(tb, 5, ERR_SBX && SESSION_OK ? 'Identity Manager injoignable : ' + ERR_SBX : '—'); return; }
-            if (!PERSONNES.length) { ligneVide(tb, 5, 'Aucune personne'); return; }
+            $('nSbx').textContent = PERSONNES && PERSONNES.length ? (PERSONNES.length > 1 ? T("n.personnes", "{n} personnes", { n: PERSONNES.length }) : T("n.personne", "{n} personne", { n: PERSONNES.length })) : '';
+            if (!PERSONNES) { ligneVide(tb, 5, ERR_SBX && SESSION_OK ? T("ko.sbx", "Identity Manager injoignable : {detail}", { detail: ERR_SBX }) : '—'); return; }
+            if (!PERSONNES.length) { ligneVide(tb, 5, T("vide.personnes", "Aucune personne")); return; }
             PERSONNES.forEach(x => {
                 const tr = el('tr'); const actif = x.status === 'active';
                 const c1 = el('td'); c1.appendChild(document.createTextNode(tiret(x.pseudo))); c1.appendChild(el('small', 'mono', tiret((x.user_uuid || '').slice(0, 8)) + '… · ' + (x.tier || 'free'))); tr.appendChild(c1);
-                const c2 = el('td'); (x.roles || []).forEach(r => c2.appendChild(pastille('cy', LIB_ROLE[r] || r))); if (!(x.roles || []).length) c2.textContent = '—'; tr.appendChild(c2);
-                tr.appendChild(el('td', '', x.appareils != null ? pluriel(x.appareils, 'appareil') : '—'));
+                const c2 = el('td'); (x.roles || []).forEach(r => c2.appendChild(pastille('cy', libRole(r)))); if (!(x.roles || []).length) c2.textContent = '—'; tr.appendChild(c2);
+                tr.appendChild(el('td', '', x.appareils != null ? (x.appareils > 1 ? T("n.appareils", "{n} appareils", { n: x.appareils }) : T("n.appareil", "{n} appareil", { n: x.appareils })) : '—'));
                 const c4 = el('td'); const liens = Object.entries(x.liens || {});
-                liens.forEach(([app, ids]) => c4.appendChild(pastille('', app, (ids || []).join(', ')))); if (!liens.length) c4.textContent = 'aucun compte lié'; tr.appendChild(c4);
-                const c5 = el('td'); c5.appendChild(pastille(actif ? 'ok' : 'att', actif ? 'ACTIVE' : tiret(x.status).toUpperCase())); tr.appendChild(c5);
+                liens.forEach(([app, ids]) => c4.appendChild(pastille('', app, (ids || []).join(', ')))); if (!liens.length) c4.textContent = T("vide.liens", "aucun compte lié"); tr.appendChild(c4);
+                const c5 = el('td'); c5.appendChild(pastille(actif ? 'ok' : 'att', actif ? T("p.active", "ACTIVE") : tiret(x.status).toUpperCase())); tr.appendChild(c5);
                 tb.appendChild(tr);
             });
         }
 
         function rendreDemandes() {
             const tb = $('bDem'); tb.replaceChildren();
-            $('nDem').textContent = DEMANDES && DEMANDES.length ? DEMANDES.length + ' en attente' : '';
-            if (!DEMANDES) { ligneVide(tb, 5, ERR_DEM && SESSION_OK ? 'Demandes indisponibles : ' + ERR_DEM : '—'); return; }
-            if (!DEMANDES.length) { ligneVide(tb, 5, 'Aucune demande en attente'); return; }
+            $('nDem').textContent = DEMANDES && DEMANDES.length ? T("n.attente", "{n} en attente", { n: DEMANDES.length }) : '';
+            if (!DEMANDES) { ligneVide(tb, 5, ERR_DEM && SESSION_OK ? T("ko.dem", "Demandes indisponibles : {detail}", { detail: ERR_DEM }) : '—'); return; }
+            if (!DEMANDES.length) { ligneVide(tb, 5, T("vide.dem", "Aucune demande en attente")); return; }
             const roles = Object.keys(LIB_ROLE).filter(r => r !== 'subscriber');
             DEMANDES.forEach(x => {
                 const tr = el('tr');
                 const c1 = el('td'); c1.appendChild(document.createTextNode(tiret(x.nom) + (x.appareil ? ' · ' + x.appareil : '')));
                 c1.appendChild(el('small', '', quand(x.demandee_le) + (x.email ? ' · ' + x.email : '') + (x.message ? ' · « ' + x.message + ' »' : ''))); tr.appendChild(c1);
                 tr.appendChild(el('td', 'mono', tiret(x.empreinte)));
-                const c3 = el('td'); const sp = el('select'); sp.setAttribute('aria-label', 'Personne');
-                const o0 = el('option', '', 'nouvelle personne'); o0.value = ''; sp.appendChild(o0);
+                const c3 = el('td'); const sp = el('select'); sp.setAttribute('aria-label', T("c.personne", "Personne"));
+                const o0 = el('option', '', T("dem.nouvelle", "nouvelle personne")); o0.value = ''; sp.appendChild(o0);
                 (PERSONNES || []).forEach(p => { const o = el('option', '', '→ ' + p.pseudo); o.value = p.user_uuid; sp.appendChild(o); });
                 c3.appendChild(sp); tr.appendChild(c3);
-                const c4 = el('td'); const sr = el('select'); sr.setAttribute('aria-label', 'Rôle');
-                roles.forEach(r => { const o = el('option', '', LIB_ROLE[r]); o.value = r; if (r === 'member') o.selected = true; sr.appendChild(o); });
+                const c4 = el('td'); const sr = el('select'); sr.setAttribute('aria-label', T("c.role", "Rôle"));
+                roles.forEach(r => { const o = el('option', '', libRole(r)); o.value = r; if (r === 'member') o.selected = true; sr.appendChild(o); });
                 c4.appendChild(sr); tr.appendChild(c4);
                 sp.addEventListener('change', () => { sr.hidden = !!sp.value; });   // la personne garde SES rôles
                 const a = el('td', 'act');
-                a.appendChild(btn('Accepter', 'bon', () => decider(x, 'accepter', { role: sr.value, personne: sp.value || null })));
-                a.appendChild(btn('Refuser', 'danger', () => demande('Refuser la demande de « ' + tiret(x.nom) + ' » ?', 'Refuser', () => decider(x, 'refuser', {}))));
+                a.appendChild(btn(T("b.accepter", "Accepter"), 'bon', () => decider(x, 'accepter', { role: sr.value, personne: sp.value || null })));
+                a.appendChild(btn(T("b.refuser", "Refuser"), 'danger', () => demande(T("conf.refuser", "Refuser la demande de « {nom} » ?", { nom: tiret(x.nom) }), T("b.refuser", "Refuser"), () => decider(x, 'refuser', {}))));
                 tr.appendChild(a); tb.appendChild(tr);
             });
         }
@@ -504,24 +508,24 @@
         function qui(nom) {
             const a = APPAREILS[nom];
             if (!a) return tiret(nom);
-            return (a.pseudo || a.compte_rattache || 'appareil non rattaché') + (a.appareil ? ' · ' + a.appareil : '');
+            return (a.pseudo || a.compte_rattache || T("sess.non_rattache", "appareil non rattaché")) + (a.appareil ? ' · ' + a.appareil : '');
         }
         function rendreSessions() {
             const tb = $('bSess'); tb.replaceChildren();
-            $('nSess').textContent = SESSIONS && SESSIONS.length ? pluriel(SESSIONS.length, 'session') : '';
+            $('nSess').textContent = SESSIONS && SESSIONS.length ? (SESSIONS.length > 1 ? T("n.sessions", "{n} sessions", { n: SESSIONS.length }) : T("n.session", "{n} session", { n: SESSIONS.length })) : '';
             if (!SESSIONS) { ligneVide(tb, 6, '—'); return; }
-            if (!SESSIONS.length) { ligneVide(tb, 6, 'Aucune session active'); return; }
+            if (!SESSIONS.length) { ligneVide(tb, 6, T("vide.sess", "Aucune session active")); return; }
             SESSIONS.forEach(s => {
                 const tr = el('tr'); const a = APPAREILS[s.username];
                 const c1 = el('td'); c1.appendChild(document.createTextNode(qui(s.username)));
-                if (s.current) c1.appendChild(pastille('ok', 'CETTE SESSION'));
-                if (a) c1.appendChild(a.revoque || a.etat === 'refusee' ? pastille('hors', 'RÉVOQUÉ', 'Appareil refusé ou révoqué : cette session devrait être coupée') : pastille('', 'SBX OS'));
+                if (s.current) c1.appendChild(pastille('ok', T("sess.cette", "CETTE SESSION")));
+                if (a) c1.appendChild(a.revoque || a.etat === 'refusee' ? pastille('hors', T("sess.revoque", "RÉVOQUÉ"), T("sess.revoque.t", "Appareil refusé ou révoqué : cette session devrait être coupée")) : pastille('', 'SBX OS'));
                 if (s.email) c1.appendChild(el('small', '', s.email)); tr.appendChild(c1);
                 tr.appendChild(el('td', 'mono', tiret(s.ip && s.ip !== 'unknown' ? s.ip : '')));
                 const ua = s.user_agent || ''; const c3 = el('td', '', ua ? (ua.length > 34 ? ua.slice(0, 34) + '…' : ua) : '—'); if (ua) c3.title = ua; tr.appendChild(c3);
                 tr.appendChild(el('td', '', quand(s.created_at))); tr.appendChild(el('td', '', quand(s.expires_at)));
                 const act = el('td', 'act');
-                if (!s.current && s.id) act.appendChild(btn('Révoquer', 'danger', () => demande('Révoquer cette session ? La personne sera déconnectée.', 'Révoquer', () => revoquer(s.id))));
+                if (!s.current && s.id) act.appendChild(btn(T("b.revoquer", "Révoquer"), 'danger', () => demande(T("conf.revoquer", "Révoquer cette session ? La personne sera déconnectée."), T("b.revoquer", "Révoquer"), () => revoquer(s.id))));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
@@ -537,12 +541,12 @@
             ev.preventDefault();
             const services = [...document.querySelectorAll('#cases input:checked')].map(i => i.value);
             const r = await appel('POST', API, '/user', { username: $('nNom').value.trim(), email: $('nMail').value.trim(), password: $('nMdp').value, services, email_recuperation: $('nRecup').value.trim() || null });
-            if (r.ok && r.data && r.data.success) { $('fAjout').reset(); $('pAjout').hidden = true; retour('rComptes', true, 'Compte créé.'); charger(); }
-            else retour('rComptes', false, 'Création impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { $('fAjout').reset(); $('pAjout').hidden = true; retour('rComptes', true, T("ok.cree", "Compte créé.")); charger(); }
+            else retour('rComptes', false, T("ko.cree", "Création impossible : {detail}", { detail: detail(r) }));
         });
         async function ouvreEdition(nom) {
             const r = await lire('/user/' + encodeURIComponent(nom));
-            if (!r.ok || !r.data) { retour('rComptes', false, 'Lecture impossible : ' + detail(r)); return; }
+            if (!r.ok || !r.data) { retour('rComptes', false, T("ko.lecture", "Lecture impossible : {detail}", { detail: detail(r) })); return; }
             const u = r.data; $('eTitre').textContent = u.username; $('fEdit').dataset.nom = u.username;
             $('eMail').value = u.email || ''; $('eRecup').value = u.email_recuperation || ''; $('eEtat').value = u.enabled !== false ? 'true' : 'false'; $('eMdp').value = '';
             ouvrePanneau('pEdit');
@@ -552,33 +556,33 @@
             const r = await appel('PUT', API, '/user/' + encodeURIComponent(nom), { email: $('eMail').value, enabled: $('eEtat').value === 'true', email_recuperation: $('eRecup').value.trim() });
             if (mdp) {
                 const p = await appel('POST', API, '/user/' + encodeURIComponent(nom) + '/password', { password: mdp });
-                if (!p.ok) { retour('rComptes', false, 'Changement de mot de passe impossible : ' + detail(p)); return; }
+                if (!p.ok) { retour('rComptes', false, T("ko.mdp", "Changement de mot de passe impossible : {detail}", { detail: detail(p) })); return; }
             }
-            if (r.ok && r.data && r.data.success) { $('eMdp').value = ''; $('pEdit').hidden = true; retour('rComptes', true, 'Compte mis à jour.'); charger(); }
-            else retour('rComptes', false, 'Mise à jour impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { $('eMdp').value = ''; $('pEdit').hidden = true; retour('rComptes', true, T("ok.maj", "Compte mis à jour.")); charger(); }
+            else retour('rComptes', false, T("ko.maj", "Mise à jour impossible : {detail}", { detail: detail(r) }));
         });
         async function supprimer(nom) {
             const r = await appel('DELETE', API, '/user/' + encodeURIComponent(nom));
-            if (r.ok && r.data && r.data.success) { retour('rComptes', true, 'Compte supprimé.'); charger(); } else retour('rComptes', false, 'Suppression impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { retour('rComptes', true, T("ok.suppr", "Compte supprimé.")); charger(); } else retour('rComptes', false, T("ko.suppr", "Suppression impossible : {detail}", { detail: detail(r) }));
         }
         async function reinit2fa(nom) {
             const r = await appel('POST', API, '/user/' + encodeURIComponent(nom) + '/totp/disable');
-            if (r.ok) { retour('rComptes', true, 'Second facteur réinitialisé pour ' + nom + '.'); charger(); } else retour('rComptes', false, 'Réinitialisation impossible : ' + detail(r));
+            if (r.ok) { retour('rComptes', true, T("ok.reinit2fa", "Second facteur réinitialisé pour {nom}.", { nom })); charger(); } else retour('rComptes', false, T("ko.reinit", "Réinitialisation impossible : {detail}", { detail: detail(r) }));
         }
 
         // ----- Comptes dans les services (#1375) -----
         function etatService(e) {
-            if (e.disponible === false) return ['hors', 'service indisponible' + (e.erreur ? ' — ' + e.erreur : '')];
-            if (e.existe === null || e.existe === undefined) return ['att', e.erreur || 'état inconnu'];
-            if (!e.existe) return ['', 'pas de compte'];
-            if (e.actif === false) return ['att', 'compte suspendu'];
-            return ['ok', 'compte actif' + (e.identifiant ? ' · ' + e.identifiant : '')];
+            if (e.disponible === false) return ['hors', T("svc.indispo", "service indisponible") + (e.erreur ? ' — ' + e.erreur : '')];
+            if (e.existe === null || e.existe === undefined) return ['att', e.erreur || T("svc.inconnu", "état inconnu")];
+            if (!e.existe) return ['', T("svc.pas_compte", "pas de compte")];
+            if (e.actif === false) return ['att', T("svc.suspendu", "compte suspendu")];
+            return ['ok', T("svc.actif", "compte actif") + (e.identifiant ? ' · ' + e.identifiant : '')];
         }
         // Les actions qui créent un mot de passe provisoire : il n'est jamais affiché, seul l'envoi le livre.
         const produitMdp = (act, e) => act === 'creer' || act === 'reinitialiser' || act === 'tout' || act === 'mdp-secubox' || (act === 'reparer' && !(e && e.existe));
         async function ouvreServices(nom) {
             SVC_USER = nom; SVC_ETAT = null; $('sUser').textContent = nom; $('rSvc').hidden = true; $('sEnvoyer').checked = false;
-            $('sMail').textContent = '—'; $('sRecup').textContent = '—'; $('sListe').replaceChildren(el('div', 'vide', 'Mesure en cours… chaque service est interrogé dans son conteneur.'));
+            $('sMail').textContent = '—'; $('sRecup').textContent = '—'; $('sListe').replaceChildren(el('div', 'vide', T("svc.mesure", "Mesure en cours… chaque service est interrogé dans son conteneur.")));
             $('pSvc').hidden = false; $('pSvc').scrollIntoView({ block: 'nearest' }); annoncer();
             mesure(false);
         }
@@ -588,60 +592,60 @@
             const r = await lire('/user/' + encodeURIComponent(nom) + '/services' + (force ? '?rafraichir=true' : ''));
             if (nom !== SVC_USER) return;
             if (r.ok && r.data && r.data.services) { SVC_ETAT = r.data; rendreSvcPanel(); }
-            else { SVC_ETAT = null; $('sListe').replaceChildren(el('div', 'vide', 'Mesure impossible : ' + detail(r))); }
+            else { SVC_ETAT = null; $('sListe').replaceChildren(el('div', 'vide', T("ko.mesure", "Mesure impossible : {detail}", { detail: detail(r) }))); }
         }
         function rendreSvcPanel() {
-            const d = SVC_ETAT; $('sMail').textContent = tiret(d.email); $('sRecup').textContent = d.email_recuperation || 'aucune';
+            const d = SVC_ETAT; $('sMail').textContent = tiret(d.email); $('sRecup').textContent = d.email_recuperation || T("aucune", "aucune");
             const liste = $('sListe'); liste.replaceChildren();
             const entrees = Object.entries(d.services || {});
-            if (!entrees.length) { liste.appendChild(el('div', 'vide', 'Aucun service géré.')); return; }
+            if (!entrees.length) { liste.appendChild(el('div', 'vide', T("vide.svc_geres", "Aucun service géré."))); return; }
             entrees.forEach(([svc, e]) => {
                 const [cl, txt] = etatService(e); const ligne = el('div', 'svc');
-                const g = el('div'); g.appendChild(document.createTextNode(tiret(e.libelle || svc) + ((d.defaut || []).includes(svc) ? ' · défaut' : '')));
+                const g = el('div'); g.appendChild(document.createTextNode(tiret(e.libelle || svc) + ((d.defaut || []).includes(svc) ? T("svc.defaut", " · défaut") : '')));
                 const st = el('small'); st.appendChild(pastille(cl, txt.toUpperCase().slice(0, 60))); g.appendChild(st); ligne.appendChild(g);
                 const gestes = el('div', 'gestes');
                 const agit = (act, lib, cls, titre) => gestes.appendChild(btn(lib, cls, () => actionService(act, svc, e), titre));
                 if (e.disponible !== false && e.existe !== null && e.existe !== undefined) {
-                    if (e.existe) agit('retirer', 'Retirer', 'danger', 'Retire le compte de ce service'); else agit('creer', 'Créer', 'prim', 'Crée le compte avec un mot de passe provisoire');
-                    if (e.existe && e.actif === true) agit('desactiver', 'Désactiver');
-                    if (e.existe && e.actif === false) agit('activer', 'Activer', 'bon');
-                    if (e.existe) agit('reinitialiser', 'Mot de passe', '', 'Mot de passe provisoire pour ce service');
+                    if (e.existe) agit('retirer', T("g.retirer", "Retirer"), 'danger', T("g.retirer.t", "Retire le compte de ce service")); else agit('creer', T("g.creer", "Créer"), 'prim', T("g.creer.t", "Crée le compte avec un mot de passe provisoire"));
+                    if (e.existe && e.actif === true) agit('desactiver', T("g.desactiver", "Désactiver"));
+                    if (e.existe && e.actif === false) agit('activer', T("g.activer", "Activer"), 'bon');
+                    if (e.existe) agit('reinitialiser', T("f.mdp", "Mot de passe"), '', T("g.mdp.t", "Mot de passe provisoire pour ce service"));
                 }
-                agit('reparer', 'Réparer', '', 'Crée le compte s’il manque, le réactive s’il est suspendu');
+                agit('reparer', T("g.reparer", "Réparer"), '', T("g.reparer.t", "Crée le compte s’il manque, le réactive s’il est suspendu"));
                 ligne.appendChild(gestes); liste.appendChild(ligne);
             });
         }
         async function lancerService(act, svc, e) {
             const envoyer = $('sEnvoyer').checked;
             if (produitMdp(act, e) && !(envoyer && SVC_ETAT && SVC_ETAT.email_recuperation)) {
-                retour('rSvc', false, 'Cette action crée un mot de passe provisoire, jamais affiché ici : renseignez une adresse de récupération (Modifier) et cochez l’envoi.'); return;
+                retour('rSvc', false, T("ko.envoi", "Cette action crée un mot de passe provisoire, jamais affiché ici : renseignez une adresse de récupération (Modifier) et cochez l’envoi.")); return; return;
             }
             let chemin, quoi;
-            if (act === 'tout') { chemin = '/services/tout'; quoi = 'services créés'; }
-            else if (act === 'mdp-secubox') { chemin = '/password/reinitialiser'; quoi = 'SecuBox et ses services'; }
+            if (act === 'tout') { chemin = '/services/tout'; quoi = T("quoi.tout", "services créés"); }
+            else if (act === 'mdp-secubox') { chemin = '/password/reinitialiser'; quoi = T("quoi.mdp", "SecuBox et ses services"); }
             else { chemin = '/services/' + encodeURIComponent(svc) + '/' + encodeURIComponent(act); quoi = svc; }
             const r = await appel('POST', API, '/user/' + encodeURIComponent(SVC_USER) + chemin, { envoyer });
             if (r.ok && r.data && r.data.ok) {
                 const d = r.data;
-                retour('rSvc', true, 'Fait (' + quoi + ')' + (d.etapes ? ' : ' + d.etapes.join(', ') : '') + (d.envoye_a ? ' — mot de passe provisoire envoyé à ' + d.envoye_a : '') + (d.envoi ? ' — envoi : ' + d.envoi : '') + '.');
+                retour('rSvc', true, T("ok.fait", "Fait ({quoi})", { quoi }) + (d.etapes ? ' : ' + d.etapes.join(', ') : '') + (d.envoye_a ? T("ok.envoye", " — mot de passe provisoire envoyé à {adresse}", { adresse: d.envoye_a }) : '') + (d.envoi ? T("ok.envoi", " — envoi : {envoi}", { envoi: d.envoi }) : '') + '.');
                 mesure(true); charger();
-            } else retour('rSvc', false, 'Échec : ' + detail(r));
+            } else retour('rSvc', false, T("ko.echec", "Échec : {detail}", { detail: detail(r) }));
         }
         function actionService(act, svc, e) {
-            if (act === 'retirer') demande('Retirer le compte « ' + SVC_USER + ' » de ' + svc + ' ?', 'Retirer', () => lancerService(act, svc, e));
+            if (act === 'retirer') demande(T("conf.retirer", "Retirer le compte « {nom} » de {svc} ?", { nom: SVC_USER, svc }), T("g.retirer", "Retirer"), () => lancerService(act, svc, e));
             else lancerService(act, svc, e);
         }
         $('sTout').addEventListener('click', () => lancerService('tout', '', null));
         $('sMesure').addEventListener('click', () => mesure(true));
-        $('sMdp').addEventListener('click', () => demande('Remplacer le mot de passe SecuBox de « ' + SVC_USER + ' » (et de ses services) par un mot de passe provisoire ?', 'Réinitialiser', () => lancerService('mdp-secubox', '', null)));
+        $('sMdp').addEventListener('click', () => demande(T("conf.mdp", "Remplacer le mot de passe SecuBox de « {nom} » (et de ses services) par un mot de passe provisoire ?", { nom: SVC_USER }), T("b.reinitialiser", "Réinitialiser"), () => lancerService('mdp-secubox', '', null)));
 
         // ----- Import / export -----
         $('expUser').addEventListener('click', async () => {
             const r = await lire('/export');
-            if (!r.ok || !r.data) { retour('rComptes', false, 'Export impossible : ' + detail(r)); basculeOnglet('comptes'); return; }
+            if (!r.ok || !r.data) { retour('rComptes', false, T("ko.export", "Export impossible : {detail}", { detail: detail(r) })); basculeOnglet('comptes'); return; }
             const url = URL.createObjectURL(new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' }));
             const a = document.createElement('a'); a.href = url; a.download = 'secubox-users-' + new Date().toISOString().split('T')[0] + '.json'; a.click(); URL.revokeObjectURL(url);
-            toast('Comptes exportés (sans secret).');
+            toast(T("ok.export", "Comptes exportés (sans secret)."));
         });
         $('fImport').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = $('iFichier').files[0]; if (!f) return;
@@ -650,36 +654,36 @@
             if (r.ok && r.data) {
                 const d = r.data, n = k => Array.isArray(d[k]) ? d[k].length : 0;
                 $('fImport').reset(); $('pImport').hidden = true;
-                retour('rComptes', n('errors') === 0, 'Import : ' + n('created') + ' créé(s), ' + n('skipped') + ' ignoré(s), ' + n('errors') + ' erreur(s).'); charger();
-            } else retour('rComptes', false, 'Import impossible : ' + detail(r));
+                retour('rComptes', n('errors') === 0, T("ok.import", "Import : {crees} créé(s), {ignores} ignoré(s), {erreurs} erreur(s).", { crees: n('created'), ignores: n('skipped'), erreurs: n('errors') })); charger();
+            } else retour('rComptes', false, T("ko.import", "Import impossible : {detail}", { detail: detail(r) }));
         });
 
         // ----- Demandes SBX OS -----
         async function decider(x, verbe, corps) {
             const r = await appel('POST', SBX, '/admin/demandes/' + encodeURIComponent(x.did) + '/' + verbe, corps);
-            if (r.ok) retour('rDem', true, verbe === 'accepter' ? (corps.personne ? 'Appareil rattaché' : 'Personne admise') + (r.data && r.data.pseudo ? ' : ' + r.data.pseudo : '') + '.' : 'Demande refusée.');
-            else retour('rDem', false, 'Décision impossible : ' + detail(r));
+            if (r.ok) retour('rDem', true, verbe === 'accepter' ? (corps.personne ? T("ok.rattache", "Appareil rattaché") : T("ok.admise", "Personne admise")) + (r.data && r.data.pseudo ? ' : ' + r.data.pseudo : '') + '.' : T("ok.refusee", "Demande refusée."));
+            else retour('rDem', false, T("ko.decision", "Décision impossible : {detail}", { detail: detail(r) }));
             charger();
         }
 
         // ----- Sessions et sécurité -----
         async function revoquer(id) {
             const r = await appel('DELETE', API, '/session/' + encodeURIComponent(id));
-            if (r.ok && r.data && r.data.success) { retour('rSess', true, 'Session révoquée.'); charger(); } else retour('rSess', false, 'Révocation impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { retour('rSess', true, T("ok.revoque", "Session révoquée.")); charger(); } else retour('rSess', false, T("ko.revoque", "Révocation impossible : {detail}", { detail: detail(r) }));
         }
-        $('revTout').addEventListener('click', () => demande('Révoquer TOUTES les sessions ? Tout le monde, vous compris, sera déconnecté immédiatement et devra se reconnecter. Cette action est irréversible.', 'Tout révoquer', async () => {
+        $('revTout').addEventListener('click', () => demande(T("conf.rev_tout", "Révoquer TOUTES les sessions ? Tout le monde, vous compris, sera déconnecté immédiatement et devra se reconnecter. Cette action est irréversible."), T("b.tout_revoquer", "Tout révoquer"), async () => {
             const r = await appel('POST', API, '/sessions/revoke-all');
-            if (r.ok && r.data && r.data.success) { retour('rSec', true, (r.data.revoked != null ? r.data.revoked : 'Toutes les') + ' session(s) révoquée(s). Redirection vers la connexion…'); setTimeout(() => { location.href = '/login.html'; }, 1500); }
-            else retour('rSec', false, 'Révocation impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { retour('rSec', true, T("ok.rev_tout", "{n} session(s) révoquée(s). Redirection vers la connexion…", { n: r.data.revoked != null ? r.data.revoked : T("toutes", "Toutes les") })); setTimeout(() => { location.href = '/login.html'; }, 1500); }
+            else retour('rSec', false, T("ko.revoque", "Révocation impossible : {detail}", { detail: detail(r) }));
         }));
         async function reglerOtp(valeur) {
             const r = await appel('POST', AUTH, '/settings', { otp_lan: valeur });
-            if (r.ok && r.data) { OTP = r.data.otp_lan; retour('rSec', true, valeur === 'obligatoire' ? 'OTP exigé aussi sur le LAN.' : 'OTP facultatif sur le LAN (toujours exigé depuis l’extérieur).'); rendre(); }
-            else retour('rSec', false, 'Réglage impossible : ' + detail(r));
+            if (r.ok && r.data) { OTP = r.data.otp_lan; retour('rSec', true, valeur === 'obligatoire' ? T("ok.otp_lan", "OTP exigé aussi sur le LAN.") : T("ok.otp_fac", "OTP facultatif sur le LAN (toujours exigé depuis l’extérieur).")); rendre(); }
+            else retour('rSec', false, T("ko.reglage", "Réglage impossible : {detail}", { detail: detail(r) }));
         }
         $('otpBascule').addEventListener('click', () => {
             const suivant = OTP === 'obligatoire' ? 'facultatif' : 'obligatoire';
-            if (suivant === 'obligatoire') demande('Exiger l’OTP aussi sur le réseau local ? Depuis l’extérieur il l’est toujours. Un administrateur sans OTP enrôlé devra l’enrôler à sa prochaine connexion.', 'Exiger l’OTP', () => reglerOtp(suivant));
+            if (suivant === 'obligatoire') demande(T("conf.otp_lan", "Exiger l’OTP aussi sur le réseau local ? Depuis l’extérieur il l’est toujours. Un administrateur sans OTP enrôlé devra l’enrôler à sa prochaine connexion."), T("b.exiger", "Exiger l’OTP"), () => reglerOtp(suivant));
             else reglerOtp(suivant);
         });
 
@@ -706,7 +710,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger("users"); } catch (e) { /* repli français */ } charger(); })();
         // Ni onglet masqué, ni démonstration, ni confirmation, formulaire ou saisie ouverts.
         setInterval(() => {
             const a = document.activeElement, saisie = a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);

@@ -30,6 +30,8 @@ override_dh_auto_install:
 	touch $(CURDIR)/debian/secubox-backup/usr/lib/secubox/cloner/api/__init__.py
 	install -d $(CURDIR)/debian/secubox-backup/usr/share/secubox/www/cloner
 	install -m 644 composants/cloner/www/cloner/index.html $(CURDIR)/debian/secubox-backup/usr/share/secubox/www/cloner/
+	install -d $(CURDIR)/debian/secubox-backup/usr/share/secubox/www/cloner/i18n
+	install -m 644 composants/cloner/www/cloner/i18n/*.json $(CURDIR)/debian/secubox-backup/usr/share/secubox/www/cloner/i18n/
 	install -d $(CURDIR)/debian/secubox-backup/etc/nginx/secubox.d
 	install -m 644 composants/cloner/nginx/cloner.conf $(CURDIR)/debian/secubox-backup/etc/nginx/secubox.d/
 	# Route AUSSI installee dans secubox-routes.d/ : c est le seul repertoire
