@@ -53,6 +53,7 @@
   th{color:var(--doux);font-weight:600} td{overflow-wrap:anywhere}
   ol{margin:0;padding-left:1.4em;font-size:.88rem} .pastille{display:inline-block;border-radius:999px;padding:1px 8px;font-size:.78rem;border:1px solid var(--trait2)}
   .inter{margin-top:6px;min-width:5.5em;text-align:center} .inter[aria-checked="true"]{border-color:var(--vert);background:rgba(102,187,106,.18);color:var(--vert)}
+  .tuile.banzai{border-color:rgba(255,167,38,.7);background:rgba(60,34,6,.6)} .tuile.banzai .v{color:var(--ambre)}
   .pastille.ok{border-color:rgba(102,187,106,.5);color:var(--vert)} .pastille.ver{color:var(--doux)}
 </style>
 <body>
@@ -66,7 +67,7 @@
   <div class="bandeau err" id="erreur" hidden></div>
 
   <div class="tuiles">
-    <div class="tuile" id="tMode"><div class="l" data-i18n="captures.t.mode">Mode</div><div class="v" id="vMode">—</div><div class="s" data-i18n="captures.t.mode.s">ban à la fin de session</div></div>
+    <div class="tuile" id="tMode"><div class="l" data-i18n="captures.t.mode">Mode</div><div class="v" id="vMode">—</div><div class="s" id="sMode" data-i18n="captures.t.mode.s">ban à la fin de session</div><button type="button" class="inter" id="swBanzai" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.banzai" aria-label="Banzaï">—</button></div>
     <div class="tuile" id="tRedir"><div class="l" data-i18n="captures.t.redir">Redirection port 23 (WAN)</div><div class="v" id="vRedir">—</div><div class="s" id="sRedir">—</div><button type="button" class="inter" id="swRedir" role="switch" aria-checked="false" data-i18n-attr="aria-label:captures.sw.redir" aria-label="Redirection du port 23">—</button></div>
     <div class="tuile" id="tPreuve"><div class="l" data-i18n="captures.t.preuve">Isolement prouvé</div><div class="v" id="vPreuve">—</div><div class="s" id="sPreuve">—</div></div>
     <div class="tuile" id="tSorties"><div class="l" data-i18n="captures.t.sorties">Sorties réelles</div><div class="v" id="vSorties">—</div><div class="s" id="sSorties">—</div></div>
@@ -117,13 +118,13 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxWafVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'captures'},location.origin);}catch(e){}}}
   function erreur(msg){var e=el('erreur');e.textContent=msg||'';e.hidden=!msg;hauteur();}
   function familleTxt(f){return f&&f.length?T("captures.ressemble","ressemble à {f}",{f:f.join(', ')}):T("captures.inconnue","famille inconnue");}
-  var MODES={arret:T("captures.mode.arret","Arrêt"),observation:T("captures.mode.observation","Observation"),actif:T("captures.mode.actif","Actif")};
+  var MODES={arret:T("captures.mode.arret","Arrêt"),observation:T("captures.mode.observation","Observation"),actif:T("captures.mode.actif","Actif"),banzai:T("captures.mode.banzai","Banzaï")};
 
   function inter(id,on,prouve){var b=el(id);b.setAttribute('aria-checked',String(!!on));b.textContent=on?T("captures.sw.on","activé"):T("captures.sw.off","coupé");
     b.disabled=!on&&!prouve;b.title=b.disabled?T("captures.redir.refus","activation impossible : isolement non prouvé"):'';}
   function geste(route,actif){
     // Confirmation dans les deux sens (décision du propriétaire du 06/12) : activer comme couper.
-    var q=actif?(route==='redirection'?T("captures.sw.conf.redir","Activer la redirection du port 23 du WAN vers le sas ?"):T("captures.sw.conf.collecte","Activer la collecte des charges (sortie vers Internet, hors du sas) ?"))
+    var q=route==='banzai'?(actif?T("captures.sw.conf.banzai","Passer en banzaï ? Ports {p}, identifiants courants acceptés, pas de ban de fin de session ; le sas redémarre et se prouve de nouveau.",{p:'23, 2323, 23231'}):T("captures.sw.conf.banzai.off","Quitter le banzaï (retour en observation) ? Le sas redémarre.")):actif?(route==='redirection'?T("captures.sw.conf.redir","Activer la redirection du port 23 du WAN vers le sas ?"):T("captures.sw.conf.collecte","Activer la collecte des charges (sortie vers Internet, hors du sas) ?"))
       :(route==='redirection'?T("captures.sw.conf.redir.off","Couper la redirection du port 23 ? Les robots retomberont sur le leurre."):T("captures.sw.conf.collecte.off","Couper la collecte des charges ?"));
     if(!confirm(q))return;
     var h={'Accept':'application/json','Content-Type':'application/json','X-SBX-Geste':'1'},t=jeton();if(t)h.Authorization='Bearer '+t;
@@ -133,11 +134,13 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   function statut(s){
     if(!s){erreur(T("captures.err.status","Statut du sas illisible (service secubox-sas-telnet-api ?)."));return;}
     el('vMode').textContent=MODES[s.mode]||s.mode||'—';
+    var bz=s.mode==='banzai';el('tMode').className='tuile'+(bz?' banzai':'');
+    el('sMode').textContent=bz?T("captures.banzai.s","ports {p} · identifiants courants acceptés · pas de ban de fin de session",{p:(s.ports||[]).join(', ')||'—'}):T("captures.t.mode.s","ban à la fin de session");
     var ra=s.redirection_active,rd=s.redirection_demandee;
     el('vRedir').textContent=ra?T("captures.redir.active","Active"):rd?T("captures.redir.attente","Demandée, en attente de preuve"):T("captures.redir.inactive","Inactive");
     var prouve=!!(s.preuve_isolement&&s.preuve_isolement.prouve&&s.preuve_isolement.fuites===0);ETAT.prouve=prouve;
     el('sRedir').textContent=prouve?T("captures.redir.s2","interrupteur ci-dessous ; chaque changement est audité"):T("captures.redir.refus","activation impossible : isolement non prouvé");
-    inter('swRedir',rd,prouve);inter('swCollecte',!!(s.collecte&&s.collecte.demandee),prouve);
+    inter('swRedir',rd,prouve);inter('swBanzai',s.mode==='banzai',prouve);inter('swCollecte',!!(s.collecte&&s.collecte.demandee),prouve);
     el('tRedir').className='tuile'+(rd&&!ra?' chaud':'');
     var p=s.preuve_isolement;
     if(p&&typeof p.essais==='number'){var bloques=p.essais-(p.fuites||0);
@@ -225,6 +228,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       if(ETAT.sel&&(ETAT.sel!==ETAT.vu||!cur||!cur.terminee)){ETAT.vu=ETAT.sel;rejeu(ETAT.sel);}hauteur();});
   }
   el('swRedir').addEventListener('click',function(){geste('redirection',this.getAttribute('aria-checked')!=='true');});
+  el('swBanzai').addEventListener('click',function(){geste('banzai',this.getAttribute('aria-checked')!=='true');});
   el('swCollecte').addEventListener('click',function(){geste('collecte',this.getAttribute('aria-checked')!=='true');});
   if(/[?&]embed=1/.test(location.search))document.body.className='emb';
   window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(el('cadre'));

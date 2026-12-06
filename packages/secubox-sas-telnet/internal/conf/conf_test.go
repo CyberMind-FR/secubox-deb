@@ -35,3 +35,17 @@ func TestValeurs(t *testing.T) {
 		t.Fatalf("%v", av)
 	}
 }
+
+func TestBanzai(t *testing.T) {
+	c, av := Analyser("mode = \"banzai\"\nports_banzai = \"23 2323\"\n")
+	if len(av) != 0 || c.Mode != ModeBanzai || len(c.Ports()) != 2 {
+		t.Fatalf("%v %v", c, av)
+	}
+	c, av = Analyser("mode = \"banzai\"\nports_banzai = \"23 443\"\n")
+	if len(av) == 0 || len(c.Ports()) != 3 {
+		t.Fatal("443 admis")
+	}
+	if c, _ := Analyser("mode = \"observation\"\n"); len(c.Ports()) != 1 || c.Ports()[0] != 23 {
+		t.Fatal("hors banzaï : 23 seul")
+	}
+}

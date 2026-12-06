@@ -1914,5 +1914,10 @@
   "captures.sw.injoignable": "API irraggiungibile.",
   "captures.sw.conf.redir.off": "Disattivare il reindirizzamento della porta 23? I bot torneranno all'esca.",
   "captures.sw.conf.collecte.off": "Disattivare la raccolta dei payload?",
-  "captures.ech.echec": "Ultimo errore ({t}): {r} — {u}"
+  "captures.ech.echec": "Ultimo errore ({t}): {r} — {u}",
+  "captures.sw.banzai": "Banzai",
+  "captures.mode.banzai": "Banzai",
+  "captures.banzai.s": "porte {p} · credenziali comuni accettate · nessun ban a fine sessione",
+  "captures.sw.conf.banzai": "Passare in banzai? Porte {p}, credenziali comuni accettate, nessun ban a fine sessione; la chiusa si riavvia e viene di nuovo provata.",
+  "captures.sw.conf.banzai.off": "Uscire da banzai (ritorno a osservazione)? La chiusa si riavvia."
 }

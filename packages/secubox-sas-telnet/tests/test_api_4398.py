@@ -58,7 +58,7 @@ def test_gardes(env, monkeypatch):
 def test_seuls_gestes_redirection_et_collecte():
     # #4399 : deux gestes seulement (décision du 06/12), tous les autres en lecture.
     posts = sorted(r.path for r in main.app.routes if "POST" in getattr(r, "methods", set()))
-    assert posts == ["/collecte", "/redirection"]
+    assert posts == ["/banzai", "/collecte", "/redirection"]
 
 
 def test_status_sans_adresse(env):
@@ -131,7 +131,7 @@ def test_activation_refusee_sans_preuve_4399(env, gestes, tmp_path):
     main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
     for ok, age in ((False, 0), (True, 3 * 3600)):
         _preuve(tmp_path, ok, age)
-        for route in ("/redirection", "/collecte"):
+        for route in ("/redirection", "/collecte", "/banzai"):
             r = env.post(route, json={"actif": True}, headers={"X-SBX-Geste": "1"})
             assert r.status_code == 409 and "isolement" in r.json()["detail"]
     assert not (gestes / "demande.json").exists()

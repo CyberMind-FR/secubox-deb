@@ -56,7 +56,21 @@ sys.exit(0 if ok else 1)
 PY
 }
 
-_bascule() { # $1 redirection|collecte, $2 on|off
+_relancer_sas() { # le décor et l'acceptation sont des options du conteneur : nouvelle instance, nouvelle preuve
+    systemctl restart secubox-sas-telnet-lxc.service || { echo "conteneur non relancé" >&2; return 1; }
+}
+
+_bascule() { # $1 redirection|collecte|banzai, $2 on|off
+    if [[ $1 == banzai ]]; then
+        case "$2" in
+          on)
+            if ! _preuve_ok; then _audit mode refuse "banzai (isolement non prouve)"; echo "refusé : isolement non prouvé" >&2; return 3; fi
+            _changer mode '"banzai"' && _relancer_sas ;;
+          off) _changer mode '"observation"' && _relancer_sas ;;
+          *) echo "banzai on|off" >&2; return 2 ;;
+        esac
+        return
+    fi
     local cle=redirection_wan; [[ $1 == collecte ]] && cle=collecte
     case "$2" in
       on)
@@ -84,8 +98,15 @@ case "${1:-}" in
     lxc-info -n sas-telnet -P "$LXCP" -sH 2>/dev/null || echo "conteneur : inconnu"
     nft list set inet secubox_sas_telnet actif 2>/dev/null | grep -E "elements|actif" || true ;;
   mode)
-    case "${2:-}" in arret|observation|actif) _changer mode "\"$2\"" ;; *) echo "mode arret|observation|actif" >&2; exit 2 ;; esac ;;
-  redirection|collecte)
+    case "${2:-}" in
+      banzai) rc=0; _bascule banzai on || rc=$?; exit $rc ;;
+      arret|observation|actif)
+        avant=$(grep -E '^mode[[:space:]]*=' "$CONF" || true)
+        _changer mode "\"$2\""
+        [[ $avant == *banzai* ]] && _relancer_sas ;;
+      *) echo "mode arret|observation|actif|banzai" >&2; exit 2 ;;
+    esac ;;
+  redirection|collecte|banzai)
     rc=0; _bascule "$1" "${2:-}" || rc=$?
     exit $rc ;;
   geste)
@@ -107,7 +128,7 @@ try:
     assert stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_size <= 4096
     assert st.st_uid == pwd.getpwnam("secubox-sas-telnet").pw_uid
     v = json.loads(os.read(fd, 4096))
-    assert v["cle"] in ("redirection", "collecte") and v["valeur"] in ("on", "off")
+    assert v["cle"] in ("redirection", "collecte", "banzai") and v["valeur"] in ("on", "off")
     assert re.fullmatch(r"[0-9a-f]{32}", v["id"]) and re.fullmatch(r"[A-Za-z0-9._@-]{1,64}", v["acteur"])
     print(v["id"], v["cle"], v["valeur"], v["acteur"])
 except Exception:
