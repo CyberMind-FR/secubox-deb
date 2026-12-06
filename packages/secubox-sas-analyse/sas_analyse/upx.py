@@ -25,7 +25,7 @@ TAILLE_MAX = 32 * 1024 * 1024  # décompressé borné (un vrai chargeur IoT fait
 
 
 def _upx_bin() -> str | None:
-    return shutil.which("upx-ucl")  # seul binaire admis par le sous-profil AppArmor « upx »
+    return shutil.which("upx-ucl")  # seul binaire admis par le profil AppArmor
 
 
 def reparer(b: bytes) -> tuple[bytes, dict]:
