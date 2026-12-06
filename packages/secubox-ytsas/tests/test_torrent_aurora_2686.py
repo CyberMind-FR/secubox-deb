@@ -30,7 +30,8 @@ IH2 = "fedcba9876543210fedcba9876543210fedcba98"
 def test_page_autonome_sans_dialogue_natif_ni_ancienne_peau(v):
     src = SOURCES[v]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in src
-    assert re.findall(r"<script[^>]*\ssrc=", src) == []              # rien d'externe en dur : le menu est injecté à l'exécution
+    # rien d'externe en dur : le menu est injecté à l'exécution ; seule exception, la traduction de l'admin (i18n bêta 3, #4370).
+    assert re.findall(r'<script[^>]*\ssrc="([^"]+)"', src) == (["/shared/i18n.js"] if v == "admin" else [])
     assert "hybrid-skin" not in src and "hybrid-dark" not in src and "Courier" not in src
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "onclick=", "http://", "https://fonts"):
         assert interdit not in src, interdit

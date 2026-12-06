@@ -14,6 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Mise en forme du trafic</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -88,60 +89,60 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h4v-4h4v-4h4V6h6"/><path d="M3 21h18" opacity=".5"/></svg>
-                <div><h1>Mise en forme du trafic</h1><small>Classes, règles et qdiscs TC/CAKE</small></div>
+                <div><h1 data-i18n="titre">Mise en forme du trafic</h1><small data-i18n="sous_titre">Classes, règles et qdiscs TC/CAKE</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Classes de trafic définies dans la configuration (/etc/secubox/traffic-shaper.json)."><span class="l">Classes</span><span class="v" id="tClasses">—</span><span class="s">de trafic</span></div>
-            <div class="tuile cy" title="Règles de classification (port, adresse, protocole) qui dirigent le trafic vers une classe."><span class="l">Règles</span><span class="v" id="tRegles">—</span><span class="s">de classification</span></div>
-            <div class="tuile ok" id="cQdisc" title="Disciplines de file CAKE ou HTB actuellement posées sur les interfaces (tc qdisc show)."><span class="l">Qdiscs actifs</span><span class="v" id="tQdisc">—</span><span class="s">CAKE / HTB</span></div>
-            <div class="tuile ja" title="Interfaces portant au moins un qdisc (toutes, pas seulement celles de ce module)."><span class="l">Interfaces</span><span class="v" id="tIfaces">—</span><span class="s" id="sIfaces">avec un qdisc</span></div>
-            <div class="tuile cy" title="Somme des octets envoyés comptés par tc sur les classes. Compteurs cumulés depuis la pose du qdisc."><span class="l">Octets écoulés</span><span class="v" id="tOctets">—</span><span class="s">cumul des classes tc</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Classes de trafic définies dans la configuration (/etc/secubox/traffic-shaper.json)." data-i18n-attr="title:k.classes.t"><span class="l" data-i18n="k.classes">Classes</span><span class="v" id="tClasses">—</span><span class="s" data-i18n="k.classes.s">de trafic</span></div>
+            <div class="tuile cy" title="Règles de classification (port, adresse, protocole) qui dirigent le trafic vers une classe." data-i18n-attr="title:k.regles.t"><span class="l" data-i18n="k.regles">Règles</span><span class="v" id="tRegles">—</span><span class="s" data-i18n="k.regles.s">de classification</span></div>
+            <div class="tuile ok" id="cQdisc" title="Disciplines de file CAKE ou HTB actuellement posées sur les interfaces (tc qdisc show)." data-i18n-attr="title:k.qdisc.t"><span class="l" data-i18n="k.qdisc">Qdiscs actifs</span><span class="v" id="tQdisc">—</span><span class="s">CAKE / HTB</span></div>
+            <div class="tuile ja" title="Interfaces portant au moins un qdisc (toutes, pas seulement celles de ce module)." data-i18n-attr="title:k.ifaces.t"><span class="l" data-i18n="k.ifaces">Interfaces</span><span class="v" id="tIfaces">—</span><span class="s" id="sIfaces">avec un qdisc</span></div>
+            <div class="tuile cy" title="Somme des octets envoyés comptés par tc sur les classes. Compteurs cumulés depuis la pose du qdisc." data-i18n-attr="title:k.octets.t"><span class="l" data-i18n="k.octets">Octets écoulés</span><span class="v" id="tOctets">—</span><span class="s" data-i18n="k.octets.s">cumul des classes tc</span></div>
         </section>
 
-        <div class="pan"><h3>Préréglages <i>remplacent la configuration actuelle</i></h3>
+        <div class="pan"><h3><span data-i18n="pre.titre">Préréglages</span> <i data-i18n="pre.aide">remplacent la configuration actuelle</i></h3>
             <div id="rPre" class="retour" hidden></div>
-            <div id="cPre" class="conf" hidden><span id="cPreTxt"></span><button class="btn danger sm" id="cPreOui" type="button">Confirmer</button><button class="btn sm" id="cPreNon" type="button">Annuler</button></div>
+            <div id="cPre" class="conf" hidden><span id="cPreTxt"></span><button class="btn danger sm" id="cPreOui" type="button" data-i18n="confirmer">Confirmer</button><button class="btn sm" id="cPreNon" type="button" data-i18n="annuler">Annuler</button></div>
             <div class="presets" id="presets"></div></div>
 
         <div class="grille">
-            <div class="pan"><h3>Classes de trafic <i id="nClasses"></i><button class="btn prim sm" id="addClasse" type="button">+ Ajouter une classe</button></h3>
+            <div class="pan"><h3><span data-i18n="cl.titre">Classes de trafic</span> <i id="nClasses"></i><button class="btn prim sm" id="addClasse" type="button" data-i18n="cl.ajouter">+ Ajouter une classe</button></h3>
                 <div id="rCl" class="retour" hidden></div>
                 <form class="saisie" id="fClasse" hidden>
-                    <label>Nom<input name="name" placeholder="Jeux, Streaming…" required></label>
-                    <label>Priorité<select name="priority"><option value="1">1 - Plus haute</option><option value="2">2 - Haute</option><option value="3">3 - Moyenne</option><option value="4">4 - Basse</option><option value="5" selected>5 - Par défaut</option></select></label>
-                    <label>Débit garanti (rate)<input name="rate" value="1mbit" placeholder="1mbit, 10mbit…" required></label>
-                    <label>Débit maximal (ceil)<input name="ceil" value="10mbit" placeholder="10mbit, 100mbit…" required></label>
-                    <label>Interface<input name="interface" value="wan" required></label>
-                    <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fClasse">Annuler</button></div>
+                    <label><span data-i18n="cl.nom">Nom</span><input name="name" placeholder="Jeux, Streaming…" data-i18n-attr="placeholder:cl.nom.aide" required></label>
+                    <label><span data-i18n="cl.priorite">Priorité</span><select name="priority"><option value="1" data-i18n="pri.1">1 - Plus haute</option><option value="2" data-i18n="pri.2">2 - Haute</option><option value="3" data-i18n="pri.3">3 - Moyenne</option><option value="4" data-i18n="pri.4">4 - Basse</option><option value="5" selected data-i18n="pri.5">5 - Par défaut</option></select></label>
+                    <label><span data-i18n="cl.rate">Débit garanti (rate)</span><input name="rate" value="1mbit" placeholder="1mbit, 10mbit…" required></label>
+                    <label><span data-i18n="cl.ceil">Débit maximal (ceil)</span><input name="ceil" value="10mbit" placeholder="10mbit, 100mbit…" required></label>
+                    <label><span data-i18n="cl.interface">Interface</span><input name="interface" value="wan" required></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="creer">Créer</button><button class="btn" type="button" data-ferme="fClasse" data-i18n="annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Pri.</th><th>Nom</th><th>Garanti</th><th>Maximal</th><th>Interface</th><th>Action</th></tr></thead><tbody id="bClasses"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.pri">Pri.</th><th data-i18n="cl.nom">Nom</th><th data-i18n="col.garanti">Garanti</th><th data-i18n="col.maximal">Maximal</th><th data-i18n="cl.interface">Interface</th><th data-i18n="col.action">Action</th></tr></thead><tbody id="bClasses"></tbody></table></div></div>
 
-            <div class="pan"><h3>Règles de classification <i id="nRegles"></i><button class="btn prim sm" id="addRegle" type="button">+ Ajouter une règle</button></h3>
+            <div class="pan"><h3><span data-i18n="re.titre">Règles de classification</span> <i id="nRegles"></i><button class="btn prim sm" id="addRegle" type="button" data-i18n="re.ajouter">+ Ajouter une règle</button></h3>
                 <div id="rRe" class="retour" hidden></div>
                 <form class="saisie" id="fRegle" hidden>
-                    <label>Classe cible<select name="class_id" required></select></label>
-                    <label>Type de critère<select name="match_type"><option value="dport">Port de destination</option><option value="sport">Port source</option><option value="ip">Adresse IP</option><option value="proto">Protocole</option></select></label>
-                    <label>Valeur<input name="match_value" placeholder="80,443 ou 3074,27015-27030" required></label>
-                    <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fRegle">Annuler</button></div>
+                    <label><span data-i18n="re.cible">Classe cible</span><select name="class_id" required></select></label>
+                    <label><span data-i18n="re.type">Type de critère</span><select name="match_type"><option value="dport" data-i18n="re.opt.dport">Port de destination</option><option value="sport" data-i18n="re.opt.sport">Port source</option><option value="ip" data-i18n="re.opt.ip">Adresse IP</option><option value="proto" data-i18n="re.opt.proto">Protocole</option></select></label>
+                    <label><span data-i18n="col.valeur">Valeur</span><input name="match_value" placeholder="80,443 ou 3074,27015-27030" data-i18n-attr="placeholder:re.valeur.aide" required></label>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="creer">Créer</button><button class="btn" type="button" data-ferme="fRegle" data-i18n="annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Classe</th><th>Critère</th><th>Valeur</th><th>Action</th></tr></thead><tbody id="bRegles"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.classe">Classe</th><th data-i18n="col.critere">Critère</th><th data-i18n="col.valeur">Valeur</th><th data-i18n="col.action">Action</th></tr></thead><tbody id="bRegles"></tbody></table></div></div>
         </div>
 
-        <div class="pan"><h3>Statistiques par classe <i id="nStats"></i></h3>
-            <div class="tab"><table><thead><tr><th>Classe tc</th><th>Paquets</th><th>Octets</th><th>Part</th><th>Écartés</th></tr></thead><tbody id="bStats"></tbody></table></div>
-            <p class="note">Compteurs cumulés lus par <span class="mono">tc -s class show</span> ; la colonne « Écartés » reprend le compteur tel que l’API le remonte. Aucun débit instantané n’est fourni : pas de courbe.</p></div>
+        <div class="pan"><h3><span data-i18n="st.titre">Statistiques par classe</span> <i id="nStats"></i></h3>
+            <div class="tab"><table><thead><tr><th data-i18n="col.classe_tc">Classe tc</th><th data-i18n="col.paquets">Paquets</th><th data-i18n="col.octets">Octets</th><th data-i18n="col.part">Part</th><th data-i18n="col.ecartes">Écartés</th></tr></thead><tbody id="bStats"></tbody></table></div>
+            <p class="note"><span data-i18n="st.note1">Compteurs cumulés lus par</span> <span class="mono">tc -s class show</span><span data-i18n="st.note2"> ; la colonne « Écartés » reprend le compteur tel que l’API le remonte. Aucun débit instantané n’est fourni : pas de courbe.</span></p></div>
 
-        <div class="pan"><h3>Actions</h3>
+        <div class="pan"><h3 data-i18n="act.titre">Actions</h3>
             <div id="rAct" class="retour" hidden></div>
-            <div id="cAct" class="conf" hidden><span id="cActTxt"></span><button class="btn danger sm" id="cActOui" type="button">Confirmer</button><button class="btn sm" id="cActNon" type="button">Annuler</button></div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn ok" id="appliquer" type="button">Appliquer la configuration</button><button class="btn danger" id="effacer" type="button">Effacer toute la mise en forme</button></div></div>
+            <div id="cAct" class="conf" hidden><span id="cActTxt"></span><button class="btn danger sm" id="cActOui" type="button" data-i18n="confirmer">Confirmer</button><button class="btn sm" id="cActNon" type="button" data-i18n="annuler">Annuler</button></div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn ok" id="appliquer" type="button" data-i18n="act.appliquer">Appliquer la configuration</button><button class="btn danger" id="effacer" type="button" data-i18n="act.effacer">Effacer toute la mise en forme</button></div></div>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
@@ -152,6 +153,8 @@
         const API = '/api/v1/traffic';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
         const PRESETS = [['gaming', 'Jeux en ligne', 'Faible latence pour le jeu'], ['streaming', 'Streaming', 'Priorité à la vidéo en continu'], ['work_from_home', 'Télétravail', 'VPN et visioconférence']];
 
@@ -159,7 +162,7 @@
         let CONFIRM = null;   // { genre, cle } : confirmation en cours dans la page, jamais de dialogue natif
 
         function jeton() { try { return localStorage.getItem('sbx_token') || ''; } catch (e) { return ''; } }
-        function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const t = jeton(); if (t) h.Authorization = 'Bearer ' + t; return h; }
+        function entetes(extra) { const h = Object.assign({ Accept: 'application/json' }, extra || {}); const jt = jeton(); if (jt) h.Authorization = 'Bearer ' + jt; return h; }
         async function lire(chemin) {
             const r = await fetch(API + chemin, { credentials: 'same-origin', cache: 'no-store', headers: entetes() });
             if (!r.ok) { const e = new Error('HTTP ' + r.status); e.statut = r.status; throw e; }
@@ -176,13 +179,13 @@
                 return { ok: r.ok && !(data && data.success === false), statut: r.status, data };
             } catch (e) { return { ok: false, statut: 0, data: null }; }
         }
-        function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
+        function toast(msg) { const z = $('toast'); z.textContent = msg; z.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => z.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
-            if (res.statut === 401 || res.statut === 403) return 'session requise';
+            if (res.demo) return T("demo_inerte", "Démonstration : action inerte.");
+            if (res.statut === 401 || res.statut === 403) return T("session_requise", "session requise");
             const d = res.data && (res.data.detail || res.data.message);
-            return d ? (typeof d === 'string' ? d : JSON.stringify(d)) : (res.statut ? 'HTTP ' + res.statut : 'serveur injoignable');
+            return d ? (typeof d === 'string' ? d : JSON.stringify(d)) : (res.statut ? 'HTTP ' + res.statut : T("injoignable", "serveur injoignable"));
         }
         function octets(n) {
             if (typeof n !== 'number' || !isFinite(n) || n < 0) return '—';
@@ -191,7 +194,7 @@
             while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
             return (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v)) + ' ' + u[i];
         }
-        const entier = n => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('fr-FR') : '—';
+        const entier = n => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString(LOCALE()) : '—';
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
 
         function demoData() {
@@ -207,6 +210,7 @@
         }
 
         async function charger() {
+            await (charger.i18n = charger.i18n || window.sbxI18n?.charger("traffic"));
             if (DEMO) { demoData(); SESSION_OK = true; TOUT_KO = false; rendre(); return; }
             const essais = await Promise.allSettled([lire('/status'), lire('/classes'), lire('/rules'), lire('/stats')]);
             const val = i => essais[i].status === 'fulfilled' ? essais[i].value : null;
@@ -218,7 +222,7 @@
             const r = val(2); REGLES = r && Array.isArray(r.rules) ? r.rules : [];
             const s = val(3); STATS = s && Array.isArray(s.stats) ? s.stats : [];
             $('erreur').hidden = !(TOUT_KO && !refus);
-            if (TOUT_KO && !refus) $('erreur').textContent = 'Impossible de lire la mise en forme du trafic (service arrêté ou injoignable).';
+            if (TOUT_KO && !refus) $('erreur').textContent = T("erreur", "Impossible de lire la mise en forme du trafic (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -226,20 +230,20 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const s = STATUT, etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s.active) { etat.className = 'actif'; etat.textContent = 'ACTIF'; }
-            else { etat.className = 'actif att'; etat.textContent = 'INACTIF'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else if (s.active) { etat.className = 'actif'; etat.textContent = T("etat.actif", "ACTIF"); }
+            else { etat.className = 'actif att'; etat.textContent = T("etat.inactif", "INACTIF"); }
             const nb = x => (typeof x === 'number') ? x : '—';
             $('tClasses').textContent = s ? nb(s.class_count) : '—';
             $('tRegles').textContent = s ? nb(s.rule_count) : '—';
             $('tQdisc').textContent = s ? nb(s.qdisc_count) : '—';
             $('cQdisc').className = 'tuile ' + (s && s.qdisc_count === 0 ? 'att' : 'ok');
             $('tIfaces').textContent = s && Array.isArray(s.interfaces) ? s.interfaces.length : '—';
-            $('sIfaces').textContent = s && Array.isArray(s.interfaces) && s.interfaces.length ? s.interfaces.join(', ') : 'avec un qdisc';
+            $('sIfaces').textContent = s && Array.isArray(s.interfaces) && s.interfaces.length ? s.interfaces.join(', ') : T("k.ifaces.s", "avec un qdisc");
             $('tOctets').textContent = STATS.length ? octets(STATS.reduce((a, x) => a + (typeof x.bytes === 'number' ? x.bytes : 0), 0)) : '—';
             rendrePresets(); rendreClasses(); rendreRegles(); rendreStats(); majSelectRegle(); majConfAct();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -248,8 +252,8 @@
         function confirmation(cell, genre, cle, libelle, fn) {
             if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === cle) {
                 cell.appendChild(el('span', 'note', libelle + ' ?'));
-                cell.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
-                cell.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                cell.appendChild(btn(T("confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
+                cell.appendChild(btn(T("annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             } else {
                 cell.appendChild(btn(libelle, 'danger', () => { CONFIRM = { genre, cle }; rendre(); }));
             }
@@ -260,52 +264,52 @@
         function rendrePresets() {
             const zone = $('presets'); zone.replaceChildren();
             PRESETS.forEach(([id, nom, desc]) => {
-                const b = el('button', 'preset'); b.type = 'button'; b.appendChild(el('b', '', nom)); b.appendChild(el('span', '', desc));
+                const b = el('button', 'preset'); b.type = 'button'; b.appendChild(el('b', '', T('preset.' + id, nom))); b.appendChild(el('span', '', T('preset.' + id + '.d', desc)));
                 b.addEventListener('click', () => { CONFIRM = { genre: 'preset', cle: id }; rendre(); });
                 zone.appendChild(b);
             });
             const c = CONFIRM && CONFIRM.genre === 'preset' ? PRESETS.find(p => p[0] === CONFIRM.cle) : null;
             $('cPre').hidden = !c;
-            if (c) $('cPreTxt').textContent = 'Appliquer le préréglage « ' + c[1] + ' » ? Il remplace toute la configuration actuelle (classes et règles).';
+            if (c) $('cPreTxt').textContent = T("pre.confirmer", "Appliquer le préréglage « {nom} » ? Il remplace toute la configuration actuelle (classes et règles).", { nom: T('preset.' + c[0], c[1]) });
         }
         $('cPreOui').addEventListener('click', async () => {
             const id = CONFIRM && CONFIRM.cle; CONFIRM = null; if (!id) return;
             const r = await ecrire('/preset/apply', { preset: id });
-            if (r.ok) { retour('rPre', true, 'Préréglage « ' + id + ' » appliqué.'); charger(); } else { retour('rPre', false, 'Échec : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rPre', true, T("pre.applique", "Préréglage « {id} » appliqué.", { id })); charger(); } else { retour('rPre', false, T("echec", "Échec : {d}", { d: detail(r) })); rendre(); }
         });
         $('cPreNon').addEventListener('click', () => { CONFIRM = null; rendre(); });
 
         function rendreClasses() {
             const tb = $('bClasses'); tb.replaceChildren();
-            $('nClasses').textContent = CLASSES.length ? CLASSES.length + ' classe' + (CLASSES.length > 1 ? 's' : '') : '';
-            if (!CLASSES.length) return vide(tb, 6, SESSION_OK ? 'Aucune classe définie' : '—');
+            $('nClasses').textContent = CLASSES.length ? (CLASSES.length > 1 ? T("n.classes", "{n} classes", { n: CLASSES.length }) : T("n.classe", "{n} classe", { n: 1 })) : '';
+            if (!CLASSES.length) return vide(tb, 6, SESSION_OK ? T("cl.vide", "Aucune classe définie") : '—');
             CLASSES.forEach(c => {
                 const tr = el('tr'); const p = el('td'); p.appendChild(pastille(c.priority <= 2 ? 'ok' : c.priority >= 5 ? '' : 'cy', tiret(c.priority))); tr.appendChild(p);
-                const nom = el('td'); nom.appendChild(el('b', '', tiret(c.name))); if (c.enabled === false) nom.appendChild(pastille('att', 'DÉSACTIVÉE')); tr.appendChild(nom);
+                const nom = el('td'); nom.appendChild(el('b', '', tiret(c.name))); if (c.enabled === false) nom.appendChild(pastille('att', T("cl.desactivee", "DÉSACTIVÉE"))); tr.appendChild(nom);
                 tr.appendChild(el('td', 'mono', tiret(c.rate))); tr.appendChild(el('td', 'mono', tiret(c.ceil))); tr.appendChild(el('td', '', tiret(c.interface)));
-                const act = el('td', 'act'); confirmation(act, 'classe', c.id, 'Supprimer', () => supprimerClasse(c.id)); tr.appendChild(act); tb.appendChild(tr);
+                const act = el('td', 'act'); confirmation(act, 'classe', c.id, T("supprimer", "Supprimer"), () => supprimerClasse(c.id)); tr.appendChild(act); tb.appendChild(tr);
             });
         }
         function rendreRegles() {
             const tb = $('bRegles'); tb.replaceChildren();
-            $('nRegles').textContent = REGLES.length ? REGLES.length + ' règle' + (REGLES.length > 1 ? 's' : '') : '';
-            if (!REGLES.length) return vide(tb, 4, SESSION_OK ? 'Aucune règle de classification' : '—');
-            const lib = { dport: 'port dest.', sport: 'port source', ip: 'adresse IP', proto: 'protocole' };
+            $('nRegles').textContent = REGLES.length ? (REGLES.length > 1 ? T("n.regles", "{n} règles", { n: REGLES.length }) : T("n.regle", "{n} règle", { n: 1 })) : '';
+            if (!REGLES.length) return vide(tb, 4, SESSION_OK ? T("re.vide", "Aucune règle de classification") : '—');
+            const lib = { dport: T("critere.dport", "port dest."), sport: T("critere.sport", "port source"), ip: T("critere.ip", "adresse IP"), proto: T("critere.proto", "protocole") };
             REGLES.forEach(r => {
                 const tr = el('tr'); const cl = el('td'); cl.appendChild(el('b', '', nomClasse(r.class))); tr.appendChild(cl);
                 tr.appendChild(el('td', '', lib[r.match_type] || tiret(r.match_type))); tr.appendChild(el('td', 'mono', tiret(r.match_value)));
-                const act = el('td', 'act'); confirmation(act, 'regle', r.id, 'Supprimer', () => supprimerRegle(r.id)); tr.appendChild(act); tb.appendChild(tr);
+                const act = el('td', 'act'); confirmation(act, 'regle', r.id, T("supprimer", "Supprimer"), () => supprimerRegle(r.id)); tr.appendChild(act); tb.appendChild(tr);
             });
         }
         function rendreStats() {
             const tb = $('bStats'); tb.replaceChildren();
-            $('nStats').textContent = STATS.length ? STATS.length + ' classe' + (STATS.length > 1 ? 's' : '') : '';
-            if (!STATS.length) return vide(tb, 5, SESSION_OK ? 'Aucune statistique disponible (aucun qdisc à classes)' : '—');
+            $('nStats').textContent = STATS.length ? (STATS.length > 1 ? T("n.classes", "{n} classes", { n: STATS.length }) : T("n.classe", "{n} classe", { n: 1 })) : '';
+            if (!STATS.length) return vide(tb, 5, SESSION_OK ? T("st.vide", "Aucune statistique disponible (aucun qdisc à classes)") : '—');
             const total = STATS.reduce((a, x) => a + (typeof x.bytes === 'number' ? x.bytes : 0), 0);
             STATS.forEach(s => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(s.class))); tr.appendChild(el('td', '', entier(s.packets))); tr.appendChild(el('td', '', octets(s.bytes)));
                 const part = el('td'); const pc = total > 0 && typeof s.bytes === 'number' ? s.bytes / total * 100 : null;
-                if (pc === null) part.textContent = '—'; else { const b = el('div', 'barre'); b.title = pc.toFixed(1) + ' % des octets'; const i = el('i'); i.style.width = pc.toFixed(1) + '%'; b.appendChild(i); part.appendChild(b); }
+                if (pc === null) part.textContent = '—'; else { const b = el('div', 'barre'); b.title = T("st.part", "{p} % des octets", { p: pc.toFixed(1) }); const i = el('i'); i.style.width = pc.toFixed(1) + '%'; b.appendChild(i); part.appendChild(b); }
                 tr.appendChild(part); tr.appendChild(el('td', '', entier(s.drops))); tb.appendChild(tr);
             });
         }
@@ -318,36 +322,36 @@
         // ----- Actions (mêmes routes et mêmes corps que l'ancienne page) -----
         async function supprimerClasse(id) {
             const r = await ecrire('/class/delete', { id });
-            if (r.ok) { retour('rCl', true, 'Classe supprimée.'); charger(); } else { retour('rCl', false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rCl', true, T("cl.supprimee", "Classe supprimée.")); charger(); } else { retour('rCl', false, T("suppr_ko", "Suppression impossible : {d}", { d: detail(r) })); rendre(); }
         }
         async function supprimerRegle(id) {
             const r = await ecrire('/rule/delete', { id });
-            if (r.ok) { retour('rRe', true, 'Règle supprimée.'); charger(); } else { retour('rRe', false, 'Suppression impossible : ' + detail(r)); rendre(); }
+            if (r.ok) { retour('rRe', true, T("re.supprimee", "Règle supprimée.")); charger(); } else { retour('rRe', false, T("suppr_ko", "Suppression impossible : {d}", { d: detail(r) })); rendre(); }
         }
         $('fClasse').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('/class/add', { name: f.name.value, priority: parseInt(f.priority.value, 10), rate: f.rate.value, ceil: f.ceil.value, interface: f.interface.value });
-            if (r.ok) { f.reset(); f.hidden = true; retour('rCl', true, 'Classe créée.'); charger(); } else retour('rCl', false, 'Création impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('rCl', true, T("cl.creee", "Classe créée.")); charger(); } else retour('rCl', false, T("creation_ko", "Création impossible : {d}", { d: detail(r) }));
         });
         $('fRegle').addEventListener('submit', async ev => {
             ev.preventDefault(); const f = ev.target;
             const r = await ecrire('/rule/add', { class_id: f.class_id.value, match_type: f.match_type.value, match_value: f.match_value.value });
-            if (r.ok) { f.reset(); f.hidden = true; retour('rRe', true, 'Règle créée.'); charger(); } else retour('rRe', false, 'Création impossible : ' + detail(r));
+            if (r.ok) { f.reset(); f.hidden = true; retour('rRe', true, T("re.creee", "Règle créée.")); charger(); } else retour('rRe', false, T("creation_ko", "Création impossible : {d}", { d: detail(r) }));
         });
         $('appliquer').addEventListener('click', async () => {
             const r = await ecrire('/apply');
-            if (r.ok) { retour('rAct', true, 'Configuration appliquée.'); charger(); } else retour('rAct', false, 'Échec : ' + detail(r));
+            if (r.ok) { retour('rAct', true, T("act.appliquee", "Configuration appliquée.")); charger(); } else retour('rAct', false, T("echec", "Échec : {d}", { d: detail(r) }));
         });
         $('effacer').addEventListener('click', () => { CONFIRM = { genre: 'effacer', cle: 'tout' }; majConfAct(); annoncer(); });
         function majConfAct() {
             const o = !!(CONFIRM && CONFIRM.genre === 'effacer');
             $('cAct').hidden = !o;
-            if (o) $('cActTxt').textContent = 'Effacer toute la mise en forme du trafic ? Les qdiscs posés par ce module sont retirés ; la configuration enregistrée reste.';
+            if (o) $('cActTxt').textContent = T("act.confirmer", "Effacer toute la mise en forme du trafic ? Les qdiscs posés par ce module sont retirés ; la configuration enregistrée reste.");
         }
         $('cActOui').addEventListener('click', async () => {
             CONFIRM = null; majConfAct();
             const r = await ecrire('/clear');
-            if (r.ok) { retour('rAct', true, 'Mise en forme effacée.'); charger(); } else retour('rAct', false, 'Échec : ' + detail(r));
+            if (r.ok) { retour('rAct', true, T("act.effacee", "Mise en forme effacée.")); charger(); } else retour('rAct', false, T("echec", "Échec : {d}", { d: detail(r) }));
         });
         $('cActNon').addEventListener('click', () => { CONFIRM = null; majConfAct(); annoncer(); });
         $('addClasse').addEventListener('click', () => { $('fClasse').hidden = !$('fClasse').hidden; annoncer(); });

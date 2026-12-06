@@ -1,0 +1,7 @@
+{
+ "arp.titre": "Neighbours (ARP / NDP)",
+ "k.arp": "Neighbours",
+ "k.arp.t": "Neighbour table entries (ARP / NDP) seen by the kernel.",
+ "n.voisin": "{n} neighbour",
+ "n.voisins": "{n} neighbours"
+}

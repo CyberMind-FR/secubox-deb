@@ -14,6 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Réglages réseau</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -96,73 +97,73 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-                <div><h1>Réglages réseau</h1><small>Pile TCP/IP du noyau (sysctl) et profils</small></div>
+                <div><h1 data-i18n="titre">Réglages réseau</h1><small data-i18n="sous_titre">Pile TCP/IP du noyau (sysctl) et profils</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button>
-                <button class="btn att" id="recharger" type="button" title="Relit tous les fichiers sysctl du système (sysctl --system).">Recharger sysctl</button>
-                <button class="btn danger" id="reinit" type="button" title="Supprime la configuration enregistrée par cette page et recharge les fichiers sysctl.">Réinitialiser</button></div>
+                <button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button>
+                <button class="btn att" id="recharger" type="button" title="Relit tous les fichiers sysctl du système (sysctl --system)." data-i18n-attr="title:recharger.t" data-i18n="recharger">Recharger sysctl</button>
+                <button class="btn danger" id="reinit" type="button" title="Supprime la configuration enregistrée par cette page et recharge les fichiers sysctl." data-i18n-attr="title:reinit.t" data-i18n="reinit">Réinitialiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
-        <div class="risque" id="risque"><b>Attention.</b> Ces réglages s’appliquent aussitôt au noyau et sont enregistrés pour le prochain démarrage. Une valeur erronée (tampons, filtrage de chemin inverse, routage IP, contrôle de congestion absent) peut couper l’accès à cette console ; il n’y a pas de retour arrière automatique. Gardez un accès local de secours avant d’appliquer.</div>
+        <div class="risque" id="risque"><b data-i18n="risque.titre">Attention.</b> <span data-i18n="risque">Ces réglages s’appliquent aussitôt au noyau et sont enregistrés pour le prochain démarrage. Une valeur erronée (tampons, filtrage de chemin inverse, routage IP, contrôle de congestion absent) peut couper l’accès à cette console ; il n’y a pas de retour arrière automatique. Gardez un accès local de secours avant d’appliquer.</span></div>
         <div class="conf" id="conf" role="group" aria-labelledby="confTitre" hidden>
             <h3 id="confTitre"></h3><p id="confTexte"></p><ul id="confListe"></ul>
-            <div class="bout"><button class="btn danger" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button></div>
+            <div class="bout"><button class="btn danger" id="confOui" type="button" data-i18n="confirmer">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="annuler">Annuler</button></div>
         </div>
         <div id="retour" class="retour" role="status" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile ok" id="cProfil" title="Profil dont au moins 80 % des réglages correspondent aux valeurs actuelles du noyau. « Personnalisé » si aucun ne correspond."><span class="l">Profil actif</span><span class="v" id="tProfil">—</span><span class="s">détecté d’après le noyau</span></div>
-            <div class="tuile cy" title="Algorithme de contrôle de congestion TCP actuellement utilisé (net.ipv4.tcp_congestion_control)."><span class="l">Contrôle de congestion</span><span class="v" id="tCc">—</span><span class="s" id="sCc">algorithme TCP</span></div>
-            <div class="tuile" id="cFwd" title="Routage IPv4 entre interfaces (net.ipv4.ip_forward). Normalement actif sur un routeur."><span class="l">Routage IPv4</span><span class="v" id="tFwd">—</span><span class="s">ip_forward</span></div>
-            <div class="tuile vi" title="Nombre de réglages enregistrés dans le fichier de configuration de cette page."><span class="l">Réglages enregistrés</span><span class="v" id="tSaved">—</span><span class="s">dans le fichier persistant</span></div>
-            <div class="tuile" id="cFic" title="Le fichier sysctl.d écrit par cette page existe-t-il ?"><span class="l">Fichier persistant</span><span class="v" id="tFic">—</span><span class="s">présence</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile ok" id="cProfil" title="Profil dont au moins 80 % des réglages correspondent aux valeurs actuelles du noyau. « Personnalisé » si aucun ne correspond." data-i18n-attr="title:k.profil.t"><span class="l" data-i18n="k.profil">Profil actif</span><span class="v" id="tProfil">—</span><span class="s" data-i18n="k.profil.s">détecté d’après le noyau</span></div>
+            <div class="tuile cy" title="Algorithme de contrôle de congestion TCP actuellement utilisé (net.ipv4.tcp_congestion_control)." data-i18n-attr="title:k.cc.t"><span class="l" data-i18n="k.cc">Contrôle de congestion</span><span class="v" id="tCc">—</span><span class="s" id="sCc">algorithme TCP</span></div>
+            <div class="tuile" id="cFwd" title="Routage IPv4 entre interfaces (net.ipv4.ip_forward). Normalement actif sur un routeur." data-i18n-attr="title:k.fwd.t"><span class="l" data-i18n="k.fwd">Routage IPv4</span><span class="v" id="tFwd">—</span><span class="s">ip_forward</span></div>
+            <div class="tuile vi" title="Nombre de réglages enregistrés dans le fichier de configuration de cette page." data-i18n-attr="title:k.saved.t"><span class="l" data-i18n="k.saved">Réglages enregistrés</span><span class="v" id="tSaved">—</span><span class="s" data-i18n="k.saved.s">dans le fichier persistant</span></div>
+            <div class="tuile" id="cFic" title="Le fichier sysctl.d écrit par cette page existe-t-il ?" data-i18n-attr="title:k.fic.t"><span class="l" data-i18n="k.fic">Fichier persistant</span><span class="v" id="tFic">—</span><span class="s" data-i18n="k.fic.s">présence</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections des réglages réseau">
-            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu">Aperçu</button>
+        <div class="onglets" role="tablist" aria-label="Sections des réglages réseau" data-i18n-attr="aria-label:onglets">
+            <button type="button" role="tab" id="o-apercu" data-t="apercu" aria-selected="true" aria-controls="t-apercu" data-i18n="o.apercu">Aperçu</button>
             <button type="button" role="tab" id="o-tcp" data-t="tcp" aria-selected="false" aria-controls="t-tcp">TCP</button>
-            <button type="button" role="tab" id="o-net" data-t="net" aria-selected="false" aria-controls="t-net">Réseau</button>
-            <button type="button" role="tab" id="o-profils" data-t="profils" aria-selected="false" aria-controls="t-profils">Profils</button>
+            <button type="button" role="tab" id="o-net" data-t="net" aria-selected="false" aria-controls="t-net" data-i18n="o.net">Réseau</button>
+            <button type="button" role="tab" id="o-profils" data-t="profils" aria-selected="false" aria-controls="t-profils" data-i18n="o.profils">Profils</button>
         </div>
 
         <section id="t-apercu" role="tabpanel" aria-labelledby="o-apercu" class="grille">
-            <div class="pan"><h3>Appliquer un profil</h3>
+            <div class="pan"><h3 data-i18n="appliquer_profil">Appliquer un profil</h3>
                 <div class="actions">
-                    <button class="btn prim" type="button" data-prof="performance">Performance</button>
-                    <button class="btn prim" type="button" data-prof="low-latency">Faible latence</button>
-                    <button class="btn" type="button" data-prof="security">Sécurité</button>
-                    <button class="btn" type="button" data-prof="router">Mode routeur</button>
+                    <button class="btn prim" type="button" data-prof="performance" data-i18n="prof.performance">Performance</button>
+                    <button class="btn prim" type="button" data-prof="low-latency" data-i18n="prof.low-latency">Faible latence</button>
+                    <button class="btn" type="button" data-prof="security" data-i18n="prof.security">Sécurité</button>
+                    <button class="btn" type="button" data-prof="router" data-i18n="prof.router">Mode routeur</button>
                 </div>
-                <p class="note">Chaque application demande une confirmation. Le détail des réglages de chaque profil est dans l’onglet Profils.</p></div>
-            <div class="pan"><h3>Configuration</h3>
-                <dl class="kv"><dt>Fichier</dt><dd class="mono" id="kFic">—</dd><dt>Présent</dt><dd id="kExiste">—</dd><dt>Congestion dispo.</dt><dd id="kCc">—</dd></dl></div>
-            <div class="pan" style="grid-column:1/-1"><h3>Réglages clés <i id="nCles"></i></h3>
-                <div class="tab"><table><thead><tr><th>Paramètre</th><th>Valeur</th><th>Description</th></tr></thead><tbody id="bCles"></tbody></table></div>
-                <p class="note">L’API ne fournit pas d’historique de débit ni de latence : cette page n’affiche que les valeurs courantes du noyau.</p></div>
+                <p class="note" data-i18n="apercu.note">Chaque application demande une confirmation. Le détail des réglages de chaque profil est dans l’onglet Profils.</p></div>
+            <div class="pan"><h3 data-i18n="configuration">Configuration</h3>
+                <dl class="kv"><dt data-i18n="kv.fichier">Fichier</dt><dd class="mono" id="kFic">—</dd><dt data-i18n="kv.present">Présent</dt><dd id="kExiste">—</dd><dt data-i18n="kv.cc">Congestion dispo.</dt><dd id="kCc">—</dd></dl></div>
+            <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="cles">Réglages clés</span> <i id="nCles"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.param">Paramètre</th><th data-i18n="col.valeur">Valeur</th><th data-i18n="col.desc">Description</th></tr></thead><tbody id="bCles"></tbody></table></div>
+                <p class="note" data-i18n="cles.note">L’API ne fournit pas d’historique de débit ni de latence : cette page n’affiche que les valeurs courantes du noyau.</p></div>
         </section>
 
         <section id="t-tcp" role="tabpanel" aria-labelledby="o-tcp" hidden>
-            <div class="pan"><h3>Pile TCP <i id="nTcp"></i><button class="btn prim sm" id="saveTcp" type="button" disabled>Enregistrer</button></h3>
-                <div class="filtre"><input type="search" id="fTcp" placeholder="Filtrer (nom ou description)" aria-label="Filtrer les réglages TCP"></div>
-                <div class="tab"><table><thead><tr><th>Paramètre</th><th>Valeur actuelle</th><th>Nouvelle valeur</th><th>Description</th></tr></thead><tbody id="bTcp"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="pile_tcp">Pile TCP</span> <i id="nTcp"></i><button class="btn prim sm" id="saveTcp" type="button" disabled data-i18n="enregistrer">Enregistrer</button></h3>
+                <div class="filtre"><input type="search" id="fTcp" placeholder="Filtrer (nom ou description)" aria-label="Filtrer les réglages TCP" data-i18n-attr="placeholder:filtre;aria-label:filtre.tcp"></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.param">Paramètre</th><th data-i18n="col.actuelle">Valeur actuelle</th><th data-i18n="col.nouvelle">Nouvelle valeur</th><th data-i18n="col.desc">Description</th></tr></thead><tbody id="bTcp"></tbody></table></div></div>
         </section>
 
         <section id="t-net" role="tabpanel" aria-labelledby="o-net" hidden>
-            <div class="pan"><h3>Pile réseau <i id="nNet"></i><button class="btn prim sm" id="saveNet" type="button" disabled>Enregistrer</button></h3>
-                <div class="filtre"><input type="search" id="fNet" placeholder="Filtrer (nom ou description)" aria-label="Filtrer les réglages réseau"></div>
-                <div class="tab"><table><thead><tr><th>Paramètre</th><th>Valeur actuelle</th><th>Nouvelle valeur</th><th>Description</th></tr></thead><tbody id="bNet"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="pile_net">Pile réseau</span> <i id="nNet"></i><button class="btn prim sm" id="saveNet" type="button" disabled data-i18n="enregistrer">Enregistrer</button></h3>
+                <div class="filtre"><input type="search" id="fNet" placeholder="Filtrer (nom ou description)" aria-label="Filtrer les réglages réseau" data-i18n-attr="placeholder:filtre;aria-label:filtre.net"></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.param">Paramètre</th><th data-i18n="col.actuelle">Valeur actuelle</th><th data-i18n="col.nouvelle">Nouvelle valeur</th><th data-i18n="col.desc">Description</th></tr></thead><tbody id="bNet"></tbody></table></div></div>
         </section>
 
         <section id="t-profils" role="tabpanel" aria-labelledby="o-profils" hidden>
-            <div class="pan"><h3>Profils de réglage <i id="nProf"></i></h3>
+            <div class="pan"><h3><span data-i18n="profils">Profils de réglage</span> <i id="nProf"></i></h3>
                 <div class="profils" id="listeProfils"></div>
-                <p class="note">Le profil « Défaut » ne contient aucun réglage : l’appliquer ne change rien. Choisir un profil affiche la comparaison avec le noyau.</p></div>
-            <div class="pan" id="detail" style="margin-top:10px" hidden><h3><span id="dTitre">Détail</span><button class="btn prim sm" id="dAppliquer" type="button">Appliquer ce profil</button></h3>
-                <div class="tab"><table><thead><tr><th>Paramètre</th><th>Valeur du profil</th><th>Valeur actuelle</th><th>Accord</th></tr></thead><tbody id="bDetail"></tbody></table></div></div>
+                <p class="note" data-i18n="profils.note">Le profil « Défaut » ne contient aucun réglage : l’appliquer ne change rien. Choisir un profil affiche la comparaison avec le noyau.</p></div>
+            <div class="pan" id="detail" style="margin-top:10px" hidden><h3><span id="dTitre" data-i18n="detail">Détail</span><button class="btn prim sm" id="dAppliquer" type="button" data-i18n="appliquer_ce_profil">Appliquer ce profil</button></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.param">Paramètre</th><th data-i18n="col.profil">Valeur du profil</th><th data-i18n="col.actuelle">Valeur actuelle</th><th data-i18n="col.accord">Accord</th></tr></thead><tbody id="bDetail"></tbody></table></div></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
@@ -172,6 +173,8 @@
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/nettweak';
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const $ = id => document.getElementById(id);
         const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
         const tiret = v => (v === null || v === undefined || v === '') ? '—' : String(v);
@@ -205,11 +208,11 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(ok, msg) { const r = $('retour'); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
-            if (res.statut === 401 || res.statut === 403) return 'session requise (HTTP ' + res.statut + ')';
+            if (res.demo) return T("err.demo", "Démonstration : action inerte.");
+            if (res.statut === 401 || res.statut === 403) return T("err.session", "session requise (HTTP {s})", { s: res.statut });
             if (res.data && typeof res.data.detail === 'string') return res.data.detail;
             if (res.data && typeof res.data.error === 'string') return res.data.error;
-            return res.statut ? 'HTTP ' + res.statut : 'serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "serveur injoignable");
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
 
@@ -261,27 +264,27 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             $('erreur').hidden = !SERVEUR_KO;
-            if (SERVEUR_KO) $('erreur').textContent = 'Impossible de lire les réglages réseau (service arrêté ou injoignable).';
+            if (SERVEUR_KO) $('erreur').textContent = T("err.lecture", "Impossible de lire les réglages réseau (service arrêté ou injoignable).");
             const s = STATUT, resume = s && s.summary ? s.summary : null;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (s.active_profile) { etat.className = 'actif'; etat.textContent = 'PROFIL : ' + String(s.active_profile).toUpperCase(); }
-            else { etat.className = 'actif att'; etat.textContent = 'PERSONNALISÉ'; }
-            $('tProfil').textContent = !s ? '—' : (s.active_profile ? (profilNom(s.active_profile)) : 'Personnalisé');
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (s.active_profile) { etat.className = 'actif'; etat.textContent = T("etat.profil", "PROFIL : {p}", { p: String(s.active_profile).toUpperCase() }); }
+            else { etat.className = 'actif att'; etat.textContent = T("etat.perso", "PERSONNALISÉ"); }
+            $('tProfil').textContent = !s ? '—' : (s.active_profile ? (profilNom(s.active_profile)) : T("perso", "Personnalisé"));
             $('cProfil').className = 'tuile ' + (s && !s.active_profile ? 'att' : 'ok');
             $('tCc').textContent = tiret(resume && resume.tcp_congestion_control);
-            $('sCc').textContent = s && s.available_congestion_controls ? 'dispo. : ' + s.available_congestion_controls.join(', ') : 'algorithme TCP';
+            $('sCc').textContent = s && s.available_congestion_controls ? T("cc.dispo", "dispo. : {l}", { l: s.available_congestion_controls.join(', ') }) : T("cc.algo", "algorithme TCP");
             const fwd = resume && typeof resume.ip_forwarding === 'boolean' ? resume.ip_forwarding : null;
-            $('tFwd').textContent = fwd === null ? '—' : (fwd ? 'Actif' : 'Inactif');
+            $('tFwd').textContent = fwd === null ? '—' : (fwd ? T("actif", "Actif") : T("inactif", "Inactif"));
             $('cFwd').className = 'tuile ' + (fwd === null ? '' : fwd ? 'ok' : 'att');
             $('tSaved').textContent = s && s.saved_settings_count != null ? s.saved_settings_count : '—';
-            $('tFic').textContent = s && typeof s.config_exists === 'boolean' ? (s.config_exists ? 'Oui' : 'Non') : '—';
+            $('tFic').textContent = s && typeof s.config_exists === 'boolean' ? (s.config_exists ? T("oui", "Oui") : T("non", "Non")) : '—';
             $('cFic').className = 'tuile ' + (s && typeof s.config_exists === 'boolean' ? (s.config_exists ? 'ok' : '') : '');
             $('kFic').textContent = tiret(s && s.config_file);
-            $('kExiste').textContent = s && typeof s.config_exists === 'boolean' ? (s.config_exists ? 'Oui' : 'Non') : '—';
+            $('kExiste').textContent = s && typeof s.config_exists === 'boolean' ? (s.config_exists ? T("oui", "Oui") : T("non", "Non")) : '—';
             $('kCc').textContent = s && s.available_congestion_controls ? s.available_congestion_controls.join(', ') : '—';
-            $('maj').textContent = s && s.timestamp && !isNaN(new Date(s.timestamp)) ? 'Relevé ' + new Date(s.timestamp).toLocaleTimeString('fr-FR') : '—';
+            $('maj').textContent = s && s.timestamp && !isNaN(new Date(s.timestamp)) ? T("releve", "Relevé {h}", { h: new Date(s.timestamp).toLocaleTimeString(LOCALE()) }) : '—';
             rendreCles(); rendreReglages('bTcp', TCP, 'tcp', 'nTcp', 'fTcp'); rendreReglages('bNet', NET, 'net', 'nNet', 'fNet'); rendreProfils(); rendreConf(); majBoutons();
             annoncer();
         }
@@ -291,22 +294,22 @@
         function rendreCles() {
             const tb = $('bCles'); tb.replaceChildren();
             $('nCles').textContent = '';
-            if (!Object.keys(TOUS).length) { ligneVide(tb, 3, SESSION_OK ? 'Aucun réglage lu' : '—'); return; }
+            if (!Object.keys(TOUS).length) { ligneVide(tb, 3, SESSION_OK ? T("aucun_lu", "Aucun réglage lu") : '—'); return; }
             CLES.forEach(k => {
                 const m = TOUS[k] || {}; const tr = el('tr');
                 tr.appendChild(el('td', 'mono cle', k)); tr.appendChild(el('td', 'mono', tiret(m.value) + (m.unit && m.value != null ? ' ' + m.unit : ''))); tr.appendChild(el('td', 'desc', tiret(m.description)));
                 tb.appendChild(tr);
             });
-            $('nCles').textContent = CLES.length + ' paramètres';
+            $('nCles').textContent = T("n.parametres", "{n} paramètres", { n: CLES.length });
         }
 
         function rendreReglages(idCorps, reglages, cat, idNb, idFiltre) {
             const tb = $(idCorps); tb.replaceChildren();
             const f = $(idFiltre).value.trim().toLowerCase();
             const tous = Object.keys(reglages);
-            $(idNb).textContent = tous.length ? tous.length + ' réglage' + (tous.length > 1 ? 's' : '') : '';
+            $(idNb).textContent = tous.length ? (tous.length > 1 ? T("n.reglages", "{n} réglages", { n: tous.length }) : T("n.reglage", "{n} réglage", { n: tous.length })) : '';
             const cles = tous.filter(k => !f || k.toLowerCase().includes(f) || String(reglages[k].description || '').toLowerCase().includes(f));
-            if (!cles.length) { ligneVide(tb, 4, tous.length ? 'Aucun réglage ne correspond au filtre' : (SESSION_OK ? 'Aucun réglage' : '—')); return; }
+            if (!cles.length) { ligneVide(tb, 4, tous.length ? T("aucun_filtre", "Aucun réglage ne correspond au filtre") : (SESSION_OK ? T("aucun", "Aucun réglage") : '—')); return; }
             cles.forEach(k => {
                 const m = reglages[k], tr = el('tr'), en_attente = PENDING[cat][k];
                 if (en_attente !== undefined) tr.className = 'modif';
@@ -316,7 +319,7 @@
                 let champ;
                 if (m.type === 'bool') {
                     champ = el('select');
-                    [['', '—'], ['1', 'Activé (1)'], ['0', 'Désactivé (0)']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; champ.appendChild(o); });
+                    [['', '—'], ['1', T("bool.1", "Activé (1)")], ['0', T("bool.0", "Désactivé (0)")]].forEach(([v, lib]) => { const o = el('option', '', lib); o.value = v; champ.appendChild(o); });
                 } else if (Array.isArray(m.options)) {
                     champ = el('select');
                     const o0 = el('option', '', '—'); o0.value = ''; champ.appendChild(o0);
@@ -325,28 +328,28 @@
                     champ = el('input'); champ.type = 'text'; champ.placeholder = m.default != null ? String(m.default) : '';
                 }
                 champ.value = en_attente !== undefined ? en_attente : '';
-                champ.setAttribute('aria-label', 'Nouvelle valeur de ' + k);
+                champ.setAttribute('aria-label', T("nouvelle_valeur_de", "Nouvelle valeur de {k}", { k }));
                 champ.addEventListener('change', () => { suivre(cat, k, champ.value.trim()); tr.className = PENDING[cat][k] !== undefined ? 'modif' : ''; });
                 saisie.appendChild(champ); tr.appendChild(saisie);
-                const bornes = []; if (m.default != null) bornes.push('défaut ' + m.default); if (m.min != null) bornes.push('min ' + m.min); if (m.max != null) bornes.push('max ' + m.max);
+                const bornes = []; if (m.default != null) bornes.push(T("borne.defaut", "défaut {v}", { v: m.default })); if (m.min != null) bornes.push('min ' + m.min); if (m.max != null) bornes.push('max ' + m.max);
                 const d = el('td', 'desc', tiret(m.description) + (m.unit ? ' (' + m.unit + ')' : '')); if (bornes.length) d.title = bornes.join(' · ');
                 tr.appendChild(d); tb.appendChild(tr);
             });
         }
         function suivre(cat, cle, valeur) { if (valeur) PENDING[cat][cle] = valeur; else delete PENDING[cat][cle]; majBoutons(); }
         function majBoutons() {
-            [['tcp', 'saveTcp'], ['net', 'saveNet']].forEach(([c, id]) => { const n = Object.keys(PENDING[c]).length; $(id).disabled = !n; $(id).textContent = n ? 'Enregistrer (' + n + ')' : 'Enregistrer'; });
+            [['tcp', 'saveTcp'], ['net', 'saveNet']].forEach(([c, id]) => { const n = Object.keys(PENDING[c]).length; $(id).disabled = !n; $(id).textContent = n ? T("enregistrer_n", "Enregistrer ({n})", { n }) : T("enregistrer", "Enregistrer"); });
         }
 
         function rendreProfils() {
             const l = $('listeProfils'); l.replaceChildren();
-            $('nProf').textContent = PROFILS.length ? PROFILS.length + ' profils' : '';
-            if (!PROFILS.length) { l.appendChild(el('div', 'vide', SESSION_OK ? 'Aucun profil' : '—')); }
+            $('nProf').textContent = PROFILS.length ? T("n.profils", "{n} profils", { n: PROFILS.length }) : '';
+            if (!PROFILS.length) { l.appendChild(el('div', 'vide', SESSION_OK ? T("aucun_profil", "Aucun profil") : '—')); }
             PROFILS.forEach(p => {
                 const b = el('button', 'pc' + (p.active ? ' actif-p' : '') + (p.id === DETAIL ? ' sel' : '')); b.type = 'button';
                 b.appendChild(el('b', '', tiret(p.name))); b.appendChild(el('span', '', tiret(p.description)));
-                const m = el('span', 'm'); m.appendChild(el('span', '', (p.settings_count != null ? p.settings_count : '—') + ' réglages'));
-                if (p.active) m.appendChild(pastille('ok', 'ACTIF')); b.appendChild(m);
+                const m = el('span', 'm'); m.appendChild(el('span', '', T("n.reglages", "{n} réglages", { n: p.settings_count != null ? p.settings_count : '—' })));
+                if (p.active) m.appendChild(pastille('ok', T("pill.actif", "ACTIF"))); b.appendChild(m);
                 b.addEventListener('click', () => montrerProfil(p.id)); l.appendChild(b);
             });
         }
@@ -354,14 +357,14 @@
             DETAIL = id; rendreProfils();
             let d = null;
             if (DEMO) d = demoProfil(id);
-            else { try { d = await lire('/profile/' + encodeURIComponent(id)); } catch (e) { if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } retour(false, 'Lecture du profil impossible : HTTP ' + (e.statut || '?')); return; } }
+            else { try { d = await lire('/profile/' + encodeURIComponent(id)); } catch (e) { if (e.statut === 401 || e.statut === 403) { SESSION_OK = false; rendre(); } retour(false, T("err.profil", "Lecture du profil impossible : HTTP {s}", { s: e.statut || '?' })); return; } }
             $('detail').hidden = false; $('dTitre').textContent = tiret(d.name);
             const tb = $('bDetail'); tb.replaceChildren();
             const liste = Array.isArray(d.settings) ? d.settings : [];
-            if (!liste.length) ligneVide(tb, 4, 'Ce profil n’a aucun réglage : il laisse les valeurs du noyau.');
+            if (!liste.length) ligneVide(tb, 4, T("profil.vide", "Ce profil n’a aucun réglage : il laisse les valeurs du noyau."));
             liste.forEach(s => {
                 const tr = el('tr'); tr.appendChild(el('td', 'mono cle', s.key)); tr.appendChild(el('td', 'mono', tiret(s.profile_value))); tr.appendChild(el('td', 'mono', tiret(s.current_value)));
-                const a = el('td'); a.appendChild(s.matches ? pastille('ok', 'IDENTIQUE') : pastille('att', 'DIFFÉRENT')); tr.appendChild(a); tb.appendChild(tr);
+                const a = el('td'); a.appendChild(s.matches ? pastille('ok', T("pill.identique", "IDENTIQUE")) : pastille('att', T("pill.different", "DIFFÉRENT"))); tr.appendChild(a); tb.appendChild(tr);
             });
             DETAIL_FN = () => demanderProfil(id, d.name, liste.length);
             annoncer();
@@ -373,7 +376,7 @@
             const c = $('conf'); c.hidden = !CONF;
             if (!CONF) { annoncer(); return; }
             $('confTitre').textContent = CONF.titre; $('confTexte').textContent = CONF.texte;
-            const ul = $('confListe'); ul.replaceChildren(); CONF.lignes.forEach(t => ul.appendChild(el('li', 'mono', t))); ul.hidden = !CONF.lignes.length;
+            const ul = $('confListe'); ul.replaceChildren(); CONF.lignes.forEach(l => ul.appendChild(el('li', 'mono', l))); ul.hidden = !CONF.lignes.length;
             annoncer();
         }
         $('confOui').addEventListener('click', () => { const f = CONF && CONF.fn; CONF = null; rendreConf(); if (f) f(); });
@@ -381,11 +384,11 @@
 
         function demanderProfil(id, nom, n) {
             const p = PROFILS.find(x => x.id === id), nb = n != null && n >= 0 && n !== undefined ? n : (p ? p.settings_count : null);
-            demander('Appliquer le profil « ' + tiret(nom || (p && p.name) || id) + ' » ?', 'Les ' + (nb == null ? '' : nb + ' ') + 'réglages du profil seront écrits dans le noyau puis enregistrés. Cela peut interrompre vos connexions en cours.', [], () => appliquerProfil(id));
+            demander(T("q.profil", "Appliquer le profil « {nom} » ?", { nom: tiret(nom || (p && p.name) || id) }), nb == null ? T("q.profil.texte", "Les réglages du profil seront écrits dans le noyau puis enregistrés. Cela peut interrompre vos connexions en cours.") : T("q.profil.texte_n", "Les {n} réglages du profil seront écrits dans le noyau puis enregistrés. Cela peut interrompre vos connexions en cours.", { n: nb }), [], () => appliquerProfil(id));
         }
         function demanderEnregistrement(cat) {
             const lignes = Object.keys(PENDING[cat]).map(k => { const src = cat === 'tcp' ? TCP : NET; return k + '  ' + tiret(src[k] && src[k].value) + ' → ' + PENDING[cat][k]; });
-            demander('Enregistrer ' + lignes.length + ' réglage' + (lignes.length > 1 ? 's' : '') + ' ?', 'Les valeurs suivantes seront appliquées au noyau immédiatement puis enregistrées.', lignes, () => enregistrer(cat));
+            demander(lignes.length > 1 ? T("q.enr.n", "Enregistrer {n} réglages ?", { n: lignes.length }) : T("q.enr.1", "Enregistrer {n} réglage ?", { n: lignes.length }), T("q.enr.texte", "Les valeurs suivantes seront appliquées au noyau immédiatement puis enregistrées."), lignes, () => enregistrer(cat));
         }
 
         // ----- Actions (mêmes appels que l'ancienne page) -----
@@ -396,29 +399,29 @@
         async function enregistrer(cat) {
             const reglages = Object.assign({}, PENDING[cat]);
             const r = await ecrire('POST', '/apply', { settings: reglages, persist: true });
-            if (r.ok && r.data && r.data.success) { PENDING[cat] = {}; retour(true, r.data.applied + ' réglage(s) appliqué(s)' + (r.data.persisted ? ' et enregistré(s).' : ' (non enregistré(s)).')); toast('Réglages appliqués'); charger(); }
-            else { retour(false, 'Échec : ' + echecs(r) + (r.data && r.data.applied ? ' — ' + r.data.applied + ' réglage(s) déjà appliqué(s) au noyau mais non enregistré(s).' : '')); charger(); }
+            if (r.ok && r.data && r.data.success) { PENDING[cat] = {}; retour(true, r.data.persisted ? T("r.appliques_enr", "{n} réglage(s) appliqué(s) et enregistré(s).", { n: r.data.applied }) : T("r.appliques_non_enr", "{n} réglage(s) appliqué(s) (non enregistré(s)).", { n: r.data.applied })); toast(T("toast.reglages", "Réglages appliqués")); charger(); }
+            else { retour(false, T("r.echec", "Échec : {d}", { d: echecs(r) }) + (r.data && r.data.applied ? T("r.deja", " — {n} réglage(s) déjà appliqué(s) au noyau mais non enregistré(s).", { n: r.data.applied }) : '')); charger(); }
         }
         async function appliquerProfil(id) {
             const r = await ecrire('POST', '/apply', { profile: id, persist: true });
-            if (r.ok && r.data && r.data.success) { retour(true, 'Profil « ' + profilNom(id) + ' » appliqué (' + (r.data.applied || 0) + ' réglage(s))' + (r.data.persisted === false && r.data.applied ? ', non enregistré' : '') + '.'); toast('Profil appliqué'); charger(); if (DETAIL) montrerProfil(DETAIL); }
-            else { retour(false, 'Échec : ' + echecs(r) + (r.data && r.data.applied ? ' — ' + r.data.applied + ' réglage(s) déjà appliqué(s) au noyau mais non enregistré(s).' : '')); charger(); }
+            if (r.ok && r.data && r.data.success) { retour(true, (r.data.persisted === false && r.data.applied) ? T("r.profil_non_enr", "Profil « {nom} » appliqué ({n} réglage(s)), non enregistré.", { nom: profilNom(id), n: r.data.applied || 0 }) : T("r.profil", "Profil « {nom} » appliqué ({n} réglage(s)).", { nom: profilNom(id), n: r.data.applied || 0 })); toast(T("toast.profil", "Profil appliqué")); charger(); if (DETAIL) montrerProfil(DETAIL); }
+            else { retour(false, T("r.echec", "Échec : {d}", { d: echecs(r) }) + (r.data && r.data.applied ? T("r.deja", " — {n} réglage(s) déjà appliqué(s) au noyau mais non enregistré(s).", { n: r.data.applied }) : '')); charger(); }
         }
         async function recharger() {
             const r = await ecrire('POST', '/reload');
-            if (r.ok && r.data && r.data.success) { retour(true, 'Configuration sysctl rechargée.'); charger(); } else retour(false, 'Rechargement impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { retour(true, T("r.recharge", "Configuration sysctl rechargée.")); charger(); } else retour(false, T("r.recharge_ko", "Rechargement impossible : {d}", { d: detail(r) }));
         }
         async function reinitialiser() {
             const r = await ecrire('POST', '/reset');
-            if (r.ok && r.data && r.data.success) { retour(true, 'Configuration enregistrée supprimée, fichiers sysctl rechargés.'); charger(); } else retour(false, 'Réinitialisation impossible : ' + detail(r));
+            if (r.ok && r.data && r.data.success) { retour(true, T("r.reinit", "Configuration enregistrée supprimée, fichiers sysctl rechargés.")); charger(); } else retour(false, T("r.reinit_ko", "Réinitialisation impossible : {d}", { d: detail(r) }));
         }
 
         document.querySelectorAll('[data-prof]').forEach(b => b.addEventListener('click', () => demanderProfil(b.dataset.prof, profilNom(b.dataset.prof), null)));
         $('dAppliquer').addEventListener('click', () => { if (DETAIL_FN) DETAIL_FN(); });
         $('saveTcp').addEventListener('click', () => demanderEnregistrement('tcp'));
         $('saveNet').addEventListener('click', () => demanderEnregistrement('net'));
-        $('recharger').addEventListener('click', () => demander('Recharger la configuration sysctl ?', 'Relit tous les fichiers sysctl du système (sysctl --system) : les valeurs de ces fichiers remplacent celles du noyau.', [], recharger));
-        $('reinit').addEventListener('click', () => demander('Réinitialiser les réglages enregistrés ?', 'Supprime le fichier de configuration de cette page et recharge les fichiers sysctl. Les valeurs actuellement actives dans le noyau ne sont pas toutes rétablies avant le prochain démarrage. Cette action ne s’annule pas.', [], reinitialiser));
+        $('recharger').addEventListener('click', () => demander(T("q.recharger", "Recharger la configuration sysctl ?"), T("q.recharger.texte", "Relit tous les fichiers sysctl du système (sysctl --system) : les valeurs de ces fichiers remplacent celles du noyau."), [], recharger));
+        $('reinit').addEventListener('click', () => demander(T("q.reinit", "Réinitialiser les réglages enregistrés ?"), T("q.reinit.texte", "Supprime le fichier de configuration de cette page et recharge les fichiers sysctl. Les valeurs actuellement actives dans le noyau ne sont pas toutes rétablies avant le prochain démarrage. Cette action ne s’annule pas."), [], reinitialiser));
         $('fTcp').addEventListener('input', () => rendreReglages('bTcp', TCP, 'tcp', 'nTcp', 'fTcp'));
         $('fNet').addEventListener('input', () => rendreReglages('bNet', NET, 'net', 'nNet', 'fNet'));
 
@@ -443,7 +446,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger('nettweak'); } catch (e) { /* repli français */ } charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une confirmation, une saisie ou des modifications non enregistrées.
         setInterval(() => {
             const ae = document.activeElement;

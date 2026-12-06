@@ -1,0 +1,6 @@
+{
+ "k.qdisc.t": "CAKE or HTB queuing disciplines currently set on the interfaces (tc qdisc show).",
+ "pre.applique": "Preset ‘{id}’ applied.",
+ "pre.confirmer": "Apply the ‘{nom}’ preset? It replaces the whole current configuration (classes and rules).",
+ "st.note2": "; the ‘Dropped’ column shows the counter as reported by the API. No instantaneous rate is provided: no chart."
+}

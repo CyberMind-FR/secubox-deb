@@ -17,6 +17,8 @@ override_dh_auto_install:
 	install -m 644 composants/traffic/api/*.py $(CURDIR)/debian/secubox-qos/usr/lib/secubox/traffic/api/
 	install -d $(CURDIR)/debian/secubox-qos/usr/share/secubox/www/traffic
 	install -m 644 composants/traffic/www/traffic/*.html $(CURDIR)/debian/secubox-qos/usr/share/secubox/www/traffic/
+	install -d $(CURDIR)/debian/secubox-qos/usr/share/secubox/www/traffic/i18n
+	install -m 644 composants/traffic/www/traffic/i18n/*.json $(CURDIR)/debian/secubox-qos/usr/share/secubox/www/traffic/i18n/
 	install -d $(CURDIR)/debian/secubox-qos/usr/lib/systemd/system
 	install -m 644 debian/secubox-qos.service $(CURDIR)/debian/secubox-qos/usr/lib/systemd/system/
 	install -d $(CURDIR)/debian/secubox-qos/usr/share/secubox/menu.d

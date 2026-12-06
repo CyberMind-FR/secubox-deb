@@ -12,8 +12,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Diagnostic réseau</title>
+    <title data-i18n="titre_page">SecuBox — Diagnostic réseau</title>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
+    <script src="/shared/i18n.js"></script>
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
           --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -109,110 +110,110 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>
-                <div><h1>Diagnostic réseau</h1><small>Outils, interfaces, routes et connexions de ce nœud</small></div>
+                <div><h1 data-i18n="titre">Diagnostic réseau</h1><small data-i18n="sous_titre">Outils, interfaces, routes et connexions de ce nœud</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, outils inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, outils inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="se_connecter">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" id="cOutils" title="Outils système installés sur ce nœud et utilisables par la page (ping, traceroute, dig, whois, mtr, nmap, ss, ip, iperf3)."><span class="l">Outils disponibles</span><span class="v" id="tOutils">—</span><span class="s" id="sOutils">installés</span></div>
-            <div class="tuile ok" id="cIf" title="Interfaces réseau dont l’état opérationnel est UP, sur le total des interfaces. L’interface de bouclage (lo) est le plus souvent en état UNKNOWN."><span class="l">Interfaces UP</span><span class="v" id="tIf">—</span><span class="s" id="sIf">sur le total</span></div>
-            <div class="tuile cy" title="Routes IPv4 et IPv6 de la table de routage du noyau."><span class="l">Routes</span><span class="v" id="tRoutes">—</span><span class="s" id="sRoutes">IPv4 + IPv6</span></div>
-            <div class="tuile cy" title="Entrées de la table des voisins (ARP / NDP) vues par le noyau."><span class="l">Voisins</span><span class="v" id="tArp">—</span><span class="s">table ARP / NDP</span></div>
-            <div class="tuile cy" title="Sockets TCP et UDP listées par ss -tunap, tous états confondus."><span class="l">Connexions</span><span class="v" id="tConn">—</span><span class="s">sockets TCP + UDP</span></div>
-            <div class="tuile ok" title="Connexions TCP à l’état ESTAB."><span class="l">Établies</span><span class="v" id="tEstab">—</span><span class="s">état ESTAB</span></div>
-            <div class="tuile cy" title="Ports en écoute (ss -tulnp)."><span class="l">Ports en écoute</span><span class="v" id="tListen">—</span><span class="s">TCP + UDP</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" id="cOutils" title="Outils système installés sur ce nœud et utilisables par la page (ping, traceroute, dig, whois, mtr, nmap, ss, ip, iperf3)." data-i18n-attr="title:k.outils.t"><span class="l" data-i18n="k.outils">Outils disponibles</span><span class="v" id="tOutils">—</span><span class="s" id="sOutils" data-i18n="k.outils.s">installés</span></div>
+            <div class="tuile ok" id="cIf" title="Interfaces réseau dont l’état opérationnel est UP, sur le total des interfaces. L’interface de bouclage (lo) est le plus souvent en état UNKNOWN." data-i18n-attr="title:k.if.t"><span class="l" data-i18n="k.if">Interfaces UP</span><span class="v" id="tIf">—</span><span class="s" id="sIf" data-i18n="k.if.s">sur le total</span></div>
+            <div class="tuile cy" title="Routes IPv4 et IPv6 de la table de routage du noyau." data-i18n-attr="title:k.routes.t"><span class="l" data-i18n="k.routes">Routes</span><span class="v" id="tRoutes">—</span><span class="s" id="sRoutes">IPv4 + IPv6</span></div>
+            <div class="tuile cy" title="Entrées de la table des voisins (ARP / NDP) vues par le noyau." data-i18n-attr="title:k.arp.t"><span class="l" data-i18n="k.arp">Voisins</span><span class="v" id="tArp">—</span><span class="s" data-i18n="k.arp.s">table ARP / NDP</span></div>
+            <div class="tuile cy" title="Sockets TCP et UDP listées par ss -tunap, tous états confondus." data-i18n-attr="title:k.conn.t"><span class="l" data-i18n="k.conn">Connexions</span><span class="v" id="tConn">—</span><span class="s">sockets TCP + UDP</span></div>
+            <div class="tuile ok" title="Connexions TCP à l’état ESTAB." data-i18n-attr="title:k.estab.t"><span class="l" data-i18n="k.estab">Établies</span><span class="v" id="tEstab">—</span><span class="s" data-i18n="k.estab.s">état ESTAB</span></div>
+            <div class="tuile cy" title="Ports en écoute (ss -tulnp)." data-i18n-attr="title:k.listen.t"><span class="l" data-i18n="k.listen">Ports en écoute</span><span class="v" id="tListen">—</span><span class="s">TCP + UDP</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections du diagnostic">
-            <button type="button" role="tab" id="o-outils" data-t="outils" aria-selected="true" aria-controls="t-outils">Outils</button>
-            <button type="button" role="tab" id="o-interfaces" data-t="interfaces" aria-selected="false" aria-controls="t-interfaces">Interfaces</button>
-            <button type="button" role="tab" id="o-routes" data-t="routes" aria-selected="false" aria-controls="t-routes">Routes</button>
-            <button type="button" role="tab" id="o-connexions" data-t="connexions" aria-selected="false" aria-controls="t-connexions">Connexions</button>
-            <button type="button" role="tab" id="o-direct" data-t="direct" aria-selected="false" aria-controls="t-direct">Temps réel</button>
+        <div class="onglets" role="tablist" aria-label="Sections du diagnostic" data-i18n-attr="aria-label:onglets">
+            <button type="button" role="tab" id="o-outils" data-t="outils" aria-selected="true" aria-controls="t-outils" data-i18n="onglet.outils">Outils</button>
+            <button type="button" role="tab" id="o-interfaces" data-t="interfaces" aria-selected="false" aria-controls="t-interfaces" data-i18n="onglet.interfaces">Interfaces</button>
+            <button type="button" role="tab" id="o-routes" data-t="routes" aria-selected="false" aria-controls="t-routes" data-i18n="onglet.routes">Routes</button>
+            <button type="button" role="tab" id="o-connexions" data-t="connexions" aria-selected="false" aria-controls="t-connexions" data-i18n="onglet.connexions">Connexions</button>
+            <button type="button" role="tab" id="o-direct" data-t="direct" aria-selected="false" aria-controls="t-direct" data-i18n="onglet.direct">Temps réel</button>
         </div>
 
         <section id="t-outils" role="tabpanel" aria-labelledby="o-outils">
             <div class="outils">
                 <div class="pan"><h3>Ping</h3>
-                    <form class="outil" id="fPing"><label>Hôte ou IP<input name="host" placeholder="192.0.2.1 ou example.com" autocomplete="off"></label>
-                        <div class="ligne"><label>Paquets<input name="count" type="number" value="4" min="1" max="20"></label><button class="btn prim" type="submit">Lancer</button></div></form></div>
+                    <form class="outil" id="fPing"><label><span data-i18n="f.hote">Hôte ou IP</span><input name="host" placeholder="192.0.2.1 ou example.com" data-i18n-attr="placeholder:f.hote.ex" autocomplete="off"></label>
+                        <div class="ligne"><label><span data-i18n="f.paquets">Paquets</span><input name="count" type="number" value="4" min="1" max="20"></label><button class="btn prim" type="submit" data-i18n="lancer">Lancer</button></div></form></div>
                 <div class="pan"><h3>Traceroute</h3>
-                    <form class="outil" id="fTrace"><label>Hôte ou IP<input name="host" placeholder="example.com" autocomplete="off"></label>
-                        <div class="ligne"><label>Sauts max<input name="max_hops" type="number" value="30" min="1" max="64"></label><button class="btn prim" type="submit">Lancer</button></div></form></div>
-                <div class="pan"><h3>Résolution DNS</h3>
-                    <form class="outil" id="fDns"><label>Domaine<input name="domain" placeholder="example.com" autocomplete="off"></label>
-                        <div class="ligne"><label>Type d’enregistrement<select name="record_type"><option>A</option><option>AAAA</option><option>MX</option><option>NS</option><option>TXT</option><option>CNAME</option><option>SOA</option></select></label><button class="btn prim" type="submit">Lancer</button></div></form></div>
+                    <form class="outil" id="fTrace"><label><span data-i18n="f.hote">Hôte ou IP</span><input name="host" placeholder="example.com" autocomplete="off"></label>
+                        <div class="ligne"><label><span data-i18n="f.sauts">Sauts max</span><input name="max_hops" type="number" value="30" min="1" max="64"></label><button class="btn prim" type="submit" data-i18n="lancer">Lancer</button></div></form></div>
+                <div class="pan"><h3 data-i18n="outil.dns">Résolution DNS</h3>
+                    <form class="outil" id="fDns"><label><span data-i18n="f.domaine">Domaine</span><input name="domain" placeholder="example.com" autocomplete="off"></label>
+                        <div class="ligne"><label><span data-i18n="f.type">Type d’enregistrement</span><select name="record_type"><option>A</option><option>AAAA</option><option>MX</option><option>NS</option><option>TXT</option><option>CNAME</option><option>SOA</option></select></label><button class="btn prim" type="submit" data-i18n="lancer">Lancer</button></div></form></div>
                 <div class="pan"><h3>WHOIS</h3>
-                    <form class="outil" id="fWhois"><label>Domaine ou IP<input name="target" placeholder="example.com" autocomplete="off"></label>
-                        <div class="ligne"><span></span><button class="btn prim" type="submit">Lancer</button></div></form></div>
+                    <form class="outil" id="fWhois"><label><span data-i18n="f.domaine_ip">Domaine ou IP</span><input name="target" placeholder="example.com" autocomplete="off"></label>
+                        <div class="ligne"><span></span><button class="btn prim" type="submit" data-i18n="lancer">Lancer</button></div></form></div>
                 <div class="pan"><h3>MTR</h3>
-                    <form class="outil" id="fMtr"><label>Hôte ou IP<input name="host" placeholder="192.0.2.1" autocomplete="off"></label>
-                        <div class="ligne"><label>Sondes par saut<input name="count" type="number" value="10" min="1" max="30"></label><button class="btn prim" type="submit">Lancer</button></div></form></div>
-                <div class="pan"><h3>Scan de ports <i>réseau local seulement</i></h3>
-                    <form class="outil" id="fScan"><label>Hôte (adresse privée)<input name="host" placeholder="192.168.1.1" autocomplete="off"></label>
-                        <div class="ligne"><label>Ports<input name="ports" value="1-1024" placeholder="1-1024 ou 80,443" autocomplete="off"></label><button class="btn prim" type="submit">Scanner</button></div></form></div>
+                    <form class="outil" id="fMtr"><label><span data-i18n="f.hote">Hôte ou IP</span><input name="host" placeholder="192.0.2.1" autocomplete="off"></label>
+                        <div class="ligne"><label><span data-i18n="f.sondes">Sondes par saut</span><input name="count" type="number" value="10" min="1" max="30"></label><button class="btn prim" type="submit" data-i18n="lancer">Lancer</button></div></form></div>
+                <div class="pan"><h3><span data-i18n="outil.scan">Scan de ports</span> <i data-i18n="outil.scan.i">réseau local seulement</i></h3>
+                    <form class="outil" id="fScan"><label><span data-i18n="f.hote_prive">Hôte (adresse privée)</span><input name="host" placeholder="192.168.1.1" autocomplete="off"></label>
+                        <div class="ligne"><label><span data-i18n="f.ports">Ports</span><input name="ports" value="1-1024" placeholder="1-1024 ou 80,443" data-i18n-attr="placeholder:f.ports.ex" autocomplete="off"></label><button class="btn prim" type="submit" data-i18n="scanner">Scanner</button></div></form></div>
             </div>
-            <div class="pan" style="margin-top:10px"><h3>Résultat <i id="nSortie"></i><button class="btn sm" id="effacer" type="button" style="margin-left:auto">Effacer</button></h3>
+            <div class="pan" style="margin-top:10px"><h3><span data-i18n="resultat">Résultat</span> <i id="nSortie"></i><button class="btn sm" id="effacer" type="button" style="margin-left:auto" data-i18n="effacer">Effacer</button></h3>
                 <pre class="terminal" id="sortie" aria-live="polite"></pre>
                 <p class="note" id="outilsDispo"></p></div>
         </section>
 
         <section id="t-interfaces" role="tabpanel" aria-labelledby="o-interfaces" hidden>
-            <div class="pan"><h3>Interfaces réseau <i id="nIf"></i></h3>
+            <div class="pan"><h3><span data-i18n="if.titre">Interfaces réseau</span> <i id="nIf"></i></h3>
                 <div class="ifaces" id="lIf"></div></div>
         </section>
 
         <section id="t-routes" role="tabpanel" aria-labelledby="o-routes" hidden>
             <div class="grille">
-                <div class="pan" style="grid-column:1/-1"><h3>Gérer les routes <span id="rtVidage" class="confirme" style="margin-left:auto"></span><button class="btn prim sm" id="rtAdd" type="button">+ Ajouter une route</button></h3>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="rt.titre">Gérer les routes</span> <span id="rtVidage" class="confirme" style="margin-left:auto"></span><button class="btn prim sm" id="rtAdd" type="button" data-i18n="rt.ajouter">+ Ajouter une route</button></h3>
                     <div id="rtRetour" class="retour" hidden></div>
                     <form class="saisie" id="rtForm" hidden>
-                        <label>Destination (CIDR)<input name="destination" placeholder="198.51.100.0/24 ou default" required></label>
-                        <label>Passerelle (facultatif)<input name="gateway" placeholder="192.0.2.1"></label>
-                        <label>Interface (facultatif)<input name="interface" placeholder="eth0"></label>
-                        <label>Métrique (facultatif)<input name="metric" type="number" placeholder="100"></label>
-                        <label>Table (facultatif)<input name="table" placeholder="main"></label>
-                        <div class="bout"><button class="btn prim" type="submit">Ajouter la route</button><button class="btn" type="button" id="rtAnnule">Annuler</button></div>
+                        <label><span data-i18n="rt.f.dest">Destination (CIDR)</span><input name="destination" placeholder="198.51.100.0/24 ou default" data-i18n-attr="placeholder:rt.f.dest.ex" required></label>
+                        <label><span data-i18n="rt.f.gw">Passerelle (facultatif)</span><input name="gateway" placeholder="192.0.2.1"></label>
+                        <label><span data-i18n="rt.f.if">Interface (facultatif)</span><input name="interface" placeholder="eth0"></label>
+                        <label><span data-i18n="rt.f.metrique">Métrique (facultatif)</span><input name="metric" type="number" placeholder="100"></label>
+                        <label><span data-i18n="rt.f.table">Table (facultatif)</span><input name="table" placeholder="main"></label>
+                        <div class="bout"><button class="btn prim" type="submit" data-i18n="rt.f.ajouter">Ajouter la route</button><button class="btn" type="button" id="rtAnnule" data-i18n="annuler">Annuler</button></div>
                     </form>
-                    <p class="note">Seule la table principale est listée. « Vider le cache » (<span class="mono">ip route flush cache</span>) est sans retour arrière.</p></div>
-                <div class="pan" style="grid-column:1/-1"><h3>Routes IPv4 <i id="nR4"></i></h3>
-                    <div class="tab"><table><thead><tr><th>Destination</th><th>Passerelle</th><th>Interface</th><th>Métrique</th><th>Portée</th><th>Actions</th></tr></thead><tbody id="bR4"></tbody></table></div></div>
-                <div class="pan" style="grid-column:1/-1"><h3>Routes IPv6 <i id="nR6"></i></h3>
-                    <div class="tab"><table><thead><tr><th>Destination</th><th>Passerelle</th><th>Interface</th><th>Métrique</th><th>Protocole</th><th>Actions</th></tr></thead><tbody id="bR6"></tbody></table></div></div>
-                <div class="pan" style="grid-column:1/-1"><h3>Règles de routage par politique <i id="rgN"></i><button class="btn prim sm" id="rgAdd" type="button">+ Ajouter une règle</button></h3>
+                    <p class="note"><span data-i18n="rt.note1">Seule la table principale est listée. « Vider le cache »</span> (<span class="mono">ip route flush cache</span>) <span data-i18n="rt.note2">est sans retour arrière.</span></p></div>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="rt.ipv4">Routes IPv4</span> <i id="nR4"></i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="th.dest">Destination</th><th data-i18n="th.gw">Passerelle</th><th data-i18n="th.if">Interface</th><th data-i18n="th.metrique">Métrique</th><th data-i18n="th.portee">Portée</th><th data-i18n="th.actions">Actions</th></tr></thead><tbody id="bR4"></tbody></table></div></div>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="rt.ipv6">Routes IPv6</span> <i id="nR6"></i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="th.dest">Destination</th><th data-i18n="th.gw">Passerelle</th><th data-i18n="th.if">Interface</th><th data-i18n="th.metrique">Métrique</th><th data-i18n="th.proto_l">Protocole</th><th data-i18n="th.actions">Actions</th></tr></thead><tbody id="bR6"></tbody></table></div></div>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="rg.titre">Règles de routage par politique</span> <i id="rgN"></i><button class="btn prim sm" id="rgAdd" type="button" data-i18n="rg.ajouter">+ Ajouter une règle</button></h3>
                     <div id="rgRetour" class="retour" hidden></div>
                     <form class="saisie" id="rgForm" hidden>
-                        <label>Priorité (0-32767)<input name="priority" type="number" min="0" max="32767" placeholder="100" required></label>
-                        <label>Source (from)<input name="from" placeholder="192.0.2.0/24"></label>
-                        <label>Destination (to)<input name="to" placeholder="198.51.100.0/24"></label>
-                        <label>Table<input name="table" placeholder="nom ou numéro"></label>
-                        <label>Marque pare-feu<input name="fwmark" placeholder="0x1"></label>
-                        <label>Interface d’entrée<input name="iif" placeholder="eth0"></label>
-                        <label>Interface de sortie<input name="oif" placeholder="eth1"></label>
-                        <div class="bout"><button class="btn prim" type="submit">Ajouter la règle</button><button class="btn" type="button" id="rgAnnule">Annuler</button></div>
+                        <label><span data-i18n="rg.f.prio">Priorité (0-32767)</span><input name="priority" type="number" min="0" max="32767" placeholder="100" required></label>
+                        <label><span data-i18n="rg.f.from">Source (from)</span><input name="from" placeholder="192.0.2.0/24"></label>
+                        <label><span data-i18n="rg.f.to">Destination (to)</span><input name="to" placeholder="198.51.100.0/24"></label>
+                        <label><span data-i18n="rg.f.table">Table</span><input name="table" placeholder="nom ou numéro" data-i18n-attr="placeholder:rg.f.table.ex"></label>
+                        <label><span data-i18n="rg.f.fwmark">Marque pare-feu</span><input name="fwmark" placeholder="0x1"></label>
+                        <label><span data-i18n="rg.f.iif">Interface d’entrée</span><input name="iif" placeholder="eth0"></label>
+                        <label><span data-i18n="rg.f.oif">Interface de sortie</span><input name="oif" placeholder="eth1"></label>
+                        <div class="bout"><button class="btn prim" type="submit" data-i18n="rg.f.ajouter">Ajouter la règle</button><button class="btn" type="button" id="rgAnnule" data-i18n="annuler">Annuler</button></div>
                     </form>
-                    <div class="tab"><table><thead><tr><th>Priorité</th><th>Famille</th><th>Sélecteur</th><th>Action</th><th>Table</th><th>Actions</th></tr></thead><tbody id="rgBody"></tbody></table></div>
-                    <p class="note">L’API n’ajoute et ne supprime que des règles IPv4 : les règles IPv6 sont en lecture seule. Les priorités 0 et 32766-32767 sont celles du système.</p></div>
-                <div class="pan" style="grid-column:1/-1"><h3>Tables de routage <i id="rgTN"></i></h3>
-                    <div class="tab"><table><thead><tr><th>Numéro</th><th>Nom</th></tr></thead><tbody id="rgTables"></tbody></table></div></div>
-                <div class="pan" style="grid-column:1/-1"><h3>Voisins (ARP / NDP) <i id="nArp"></i></h3>
-                    <div class="tab"><table><thead><tr><th>Adresse IP</th><th>Adresse MAC</th><th>Interface</th><th>État</th></tr></thead><tbody id="bArp"></tbody></table></div></div>
+                    <div class="tab"><table><thead><tr><th data-i18n="th.priorite">Priorité</th><th data-i18n="th.famille">Famille</th><th data-i18n="th.selecteur">Sélecteur</th><th data-i18n="th.action">Action</th><th data-i18n="th.table">Table</th><th data-i18n="th.actions">Actions</th></tr></thead><tbody id="rgBody"></tbody></table></div>
+                    <p class="note" data-i18n="rg.note">L’API n’ajoute et ne supprime que des règles IPv4 : les règles IPv6 sont en lecture seule. Les priorités 0 et 32766-32767 sont celles du système.</p></div>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="tables.titre">Tables de routage</span> <i id="rgTN"></i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="th.numero">Numéro</th><th data-i18n="th.nom">Nom</th></tr></thead><tbody id="rgTables"></tbody></table></div></div>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="arp.titre">Voisins (ARP / NDP)</span> <i id="nArp"></i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="th.ip">Adresse IP</th><th data-i18n="th.mac">Adresse MAC</th><th data-i18n="th.if">Interface</th><th data-i18n="th.etat">État</th></tr></thead><tbody id="bArp"></tbody></table></div></div>
             </div>
         </section>
 
         <section id="t-connexions" role="tabpanel" aria-labelledby="o-connexions" hidden>
             <div class="grille">
-                <div class="pan" style="grid-column:1/-1"><h3>Connexions actives <i id="nConn"></i></h3>
-                    <div class="filtre"><input id="filtre" type="search" placeholder="Filtrer par IP, port, processus, état…" aria-label="Filtrer les connexions" autocomplete="off"></div>
-                    <div class="tab"><table><thead><tr><th>Proto</th><th>État</th><th>Local</th><th>Distant</th><th>Processus</th></tr></thead><tbody id="bConn"></tbody></table></div>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="conn.titre">Connexions actives</span> <i id="nConn"></i></h3>
+                    <div class="filtre"><input id="filtre" type="search" placeholder="Filtrer par IP, port, processus, état…" aria-label="Filtrer les connexions" data-i18n-attr="placeholder:conn.filtre;aria-label:conn.filtre.aria" autocomplete="off"></div>
+                    <div class="tab"><table><thead><tr><th data-i18n="th.proto">Proto</th><th data-i18n="th.etat">État</th><th data-i18n="th.local">Local</th><th data-i18n="th.distant">Distant</th><th data-i18n="th.processus">Processus</th></tr></thead><tbody id="bConn"></tbody></table></div>
                     <p class="note" id="noteConn"></p></div>
-                <div class="pan" style="grid-column:1/-1"><h3>Ports en écoute <i id="nPorts"></i></h3>
-                    <div class="tab"><table><thead><tr><th>Proto</th><th>Port</th><th>Adresse</th><th>Processus</th></tr></thead><tbody id="bPorts"></tbody></table></div></div>
+                <div class="pan" style="grid-column:1/-1"><h3><span data-i18n="ports.titre">Ports en écoute</span> <i id="nPorts"></i></h3>
+                    <div class="tab"><table><thead><tr><th data-i18n="th.proto">Proto</th><th data-i18n="th.port">Port</th><th data-i18n="th.adresse">Adresse</th><th data-i18n="th.processus">Processus</th></tr></thead><tbody id="bPorts"></tbody></table></div></div>
             </div>
         </section>
         <section id="t-direct" role="tabpanel" aria-labelledby="o-direct" hidden>
@@ -220,12 +221,14 @@
             <div class="tuiles" id="dTuiles"></div>
             <div id="dIfaces"></div>
             <div id="dDrops"></div>
-            <p class="note">Fenêtre de 24 h, un point toutes les 5 min. Débits en bits par seconde ; les paquets écartés viennent des compteurs nftables nommés (input_policy, blacklist, quarantaine, doh…).</p>
+            <p class="note" data-i18n="direct.note">Fenêtre de 24 h, un point toutes les 5 min. Débits en bits par seconde ; les paquets écartés viennent des compteurs nftables nommés (input_policy, blacklist, quarantaine, doh…).</p>
         </section>
     </div></div></main>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/netdiag';
@@ -258,13 +261,13 @@
         function messageErreur(r) {
             const d = r.data && (r.data.error || r.data.detail);
             if (d) return typeof d === 'string' ? d : JSON.stringify(d);
-            if (r.statut === 401 || r.statut === 403) return 'session requise (HTTP ' + r.statut + ')';
-            return r.statut ? 'HTTP ' + r.statut : 'serveur injoignable';
+            if (r.statut === 401 || r.statut === 403) return T('err.session', 'session requise (HTTP {s})', { s: r.statut });
+            return r.statut ? 'HTTP ' + r.statut : T('err.injoignable', 'serveur injoignable');
         }
 
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
         function ligneVide(tb, nb, texte) { const tr = el('tr'); const td = el('td', 'vide', texte); td.colSpan = nb; tr.appendChild(td); tb.appendChild(tr); }
-        function manque(tb, nb, donnees, vide) { if (donnees) return false; ligneVide(tb, nb, SESSION_OK ? 'Lecture impossible' : '—'); return true; }
+        function manque(tb, nb, donnees, vide) { if (donnees) return false; ligneVide(tb, nb, SESSION_OK ? T('lecture_impossible', 'Lecture impossible') : '—'); return true; }
 
         function demoData() {
             STATUT = { module: 'netdiag', version: '1.0.0', tools_count: 8, tools_available: { ping: true, traceroute: true, dig: true, whois: true, mtr: false, nmap: true, ss: true, ip: true, iperf3: true } };
@@ -293,7 +296,7 @@
             STATUT = s; IFACES = i; ROUTES = r; ARP = a; CONNS = c; PORTS = p;
             const tous = ![s, i, r, a, c, p].some(x => x);
             $('erreur').hidden = !(tous && SESSION_OK);
-            if (tous && SESSION_OK) $('erreur').textContent = 'Impossible de lire le diagnostic réseau (service arrêté ou injoignable).';
+            if (tous && SESSION_OK) $('erreur').textContent = T('err.lecture', 'Impossible de lire le diagnostic réseau (service arrêté ou injoignable).');
             rendre();
         }
 
@@ -301,15 +304,15 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!STATUT && !IFACES) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif'; etat.textContent = 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T('etat.session', 'SESSION REQUISE'); }
+            else if (!STATUT && !IFACES) { etat.className = 'actif hors'; etat.textContent = T('etat.hors', 'HORS LIGNE'); }
+            else { etat.className = 'actif'; etat.textContent = T('etat.en_ligne', 'EN LIGNE'); }
             // Tuiles
             const outils = STATUT && STATUT.tools_available ? Object.keys(STATUT.tools_available) : null;
             $('tOutils').textContent = outils ? outils.filter(k => STATUT.tools_available[k]).length + '/' + outils.length : '—';
             const manquants = outils ? outils.filter(k => !STATUT.tools_available[k]) : [];
             $('cOutils').className = 'tuile ' + (outils && manquants.length ? 'att' : 'cy');
-            $('sOutils').textContent = manquants.length ? 'manque : ' + manquants.join(', ') : 'installés';
+            $('sOutils').textContent = manquants.length ? T('k.outils.manque', 'manque : {l}', { l: manquants.join(', ') }) : T('k.outils.s', 'installés');
             const ifs = IFACES && Array.isArray(IFACES.interfaces) ? IFACES.interfaces : null;
             const up = ifs ? ifs.filter(x => x.state === 'UP').length : null;
             $('tIf').textContent = ifs ? up + '/' + ifs.length : '—';
@@ -324,7 +327,7 @@
             const pt = PORTS && Array.isArray(PORTS.ports) ? PORTS.ports : null;
             $('tListen').textContent = pt ? pt.length : '—';
             rendreOutilsDispo(); rendreInterfaces(ifs); rendreRoutes(r4, r6, ent); rendreConnexions(cn); rendrePorts(pt);
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T('releve', 'Relevé {h}', { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -332,46 +335,46 @@
             const n = $('outilsDispo');
             if (!STATUT || !STATUT.tools_available) { n.textContent = ''; return; }
             const t = STATUT.tools_available, ko = Object.keys(t).filter(k => !t[k]);
-            n.textContent = ko.length ? 'Outils absents de ce nœud : ' + ko.join(', ') + ' — les fonctions correspondantes répondront par une erreur.' : 'Tous les outils sont installés sur ce nœud.';
+            n.textContent = ko.length ? T('outils.absents', 'Outils absents de ce nœud : {l} — les fonctions correspondantes répondront par une erreur.', { l: ko.join(', ') }) : T('outils.tous', 'Tous les outils sont installés sur ce nœud.');
         }
 
         function rendreInterfaces(ifs) {
             const box = $('lIf'); box.replaceChildren();
-            $('nIf').textContent = ifs ? ifs.length + ' interface' + (ifs.length > 1 ? 's' : '') : '';
-            if (!ifs) { box.appendChild(el('div', 'vide', SESSION_OK ? 'Lecture impossible' : '—')); return; }
-            if (!ifs.length) { box.appendChild(el('div', 'vide', 'Aucune interface')); return; }
+            $('nIf').textContent = ifs ? (ifs.length > 1 ? T('n.interfaces', '{n} interfaces', { n: ifs.length }) : T('n.interface', '{n} interface', { n: ifs.length })) : '';
+            if (!ifs) { box.appendChild(el('div', 'vide', SESSION_OK ? T('lecture_impossible', 'Lecture impossible') : '—')); return; }
+            if (!ifs.length) { box.appendChild(el('div', 'vide', T('vide.interface', 'Aucune interface'))); return; }
             ifs.forEach(f => {
                 const c = el('div', 'ifc'); const t = el('div', 'nom'); t.appendChild(el('span', 'mono', tiret(f.name)));
                 t.appendChild(pastille(f.state === 'UP' ? 'ok' : f.state === 'DOWN' ? 'hors' : '', tiret(f.state)));
                 c.appendChild(t);
                 c.appendChild(el('div', 'mono', f.mac ? f.mac : '—'));
-                c.appendChild(el('div', 'sub', 'MTU ' + tiret(f.mtu || null) + ' · type ' + tiret(f.type)));
+                c.appendChild(el('div', 'sub', T('if.mtu_type', 'MTU {m} · type {t}', { m: tiret(f.mtu || null), t: tiret(f.type) })));
                 const ad = (f.addresses || []);
                 if (ad.length) ad.forEach(a => c.appendChild(el('div', 'mono', a.address + '/' + a.prefix)));
-                else c.appendChild(el('div', 'sub', 'Aucune adresse'));
+                else c.appendChild(el('div', 'sub', T('vide.adresse', 'Aucune adresse')));
                 box.appendChild(c);
             });
         }
 
         function rendreRoutes(r4, r6, ent) {
             const b4 = $('bR4'); b4.replaceChildren();
-            $('nR4').textContent = r4 ? r4.length + ' route' + (r4.length > 1 ? 's' : '') : '';
+            $('nR4').textContent = r4 ? (r4.length > 1 ? T('n.routes', '{n} routes', { n: r4.length }) : T('n.route', '{n} route', { n: r4.length })) : '';
             if (!manque(b4, 6, r4)) {
-                if (!r4.length) ligneVide(b4, 6, 'Aucune route IPv4');
+                if (!r4.length) ligneVide(b4, 6, T('vide.r4', 'Aucune route IPv4'));
                 r4.forEach(r => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(r.dst || 'default'))); tr.appendChild(el('td', 'mono', tiret(r.gateway)));
                     tr.appendChild(el('td', '', tiret(r.dev))); tr.appendChild(el('td', '', tiret(r.metric))); tr.appendChild(el('td', '', tiret(r.scope))); tr.appendChild(rt.actionRoute(r, 'IPv4')); b4.appendChild(tr); });
             }
             const b6 = $('bR6'); b6.replaceChildren();
-            $('nR6').textContent = r4 ? r6.length + ' route' + (r6.length > 1 ? 's' : '') : '';
+            $('nR6').textContent = r4 ? (r6.length > 1 ? T('n.routes', '{n} routes', { n: r6.length }) : T('n.route', '{n} route', { n: r6.length })) : '';
             if (!manque(b6, 6, r4 ? r6 : null)) {
-                if (!r6.length) ligneVide(b6, 6, 'Aucune route IPv6');
+                if (!r6.length) ligneVide(b6, 6, T('vide.r6', 'Aucune route IPv6'));
                 r6.forEach(r => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(r.dst || 'default'))); tr.appendChild(el('td', 'mono', tiret(r.gateway)));
                     tr.appendChild(el('td', '', tiret(r.dev))); tr.appendChild(el('td', '', tiret(r.metric))); tr.appendChild(el('td', '', tiret(r.protocol))); tr.appendChild(rt.actionRoute(r, 'IPv6')); b6.appendChild(tr); });
             }
             const ba = $('bArp'); ba.replaceChildren();
-            $('nArp').textContent = ent ? ent.length + ' voisin' + (ent.length > 1 ? 's' : '') : '';
+            $('nArp').textContent = ent ? (ent.length > 1 ? T('n.voisins', '{n} voisins', { n: ent.length }) : T('n.voisin', '{n} voisin', { n: ent.length })) : '';
             if (!manque(ba, 4, ent)) {
-                if (!ent.length) ligneVide(ba, 4, 'Aucune entrée');
+                if (!ent.length) ligneVide(ba, 4, T('vide.entree', 'Aucune entrée'));
                 ent.forEach(e => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(e.ip))); tr.appendChild(el('td', 'mono', tiret(e.mac))); tr.appendChild(el('td', '', tiret(e.interface)));
                     const s = el('td'); (Array.isArray(e.state) ? e.state : [e.state]).filter(Boolean).forEach(x => s.appendChild(pastille(x === 'REACHABLE' ? 'ok' : x === 'FAILED' ? 'hors' : '', x))); if (!s.firstChild) s.textContent = '—'; tr.appendChild(s); ba.appendChild(tr); });
             }
@@ -382,9 +385,9 @@
             if (!cn) { $('nConn').textContent = ''; $('noteConn').textContent = ''; manque(tb, 5, null); return; }
             const f = $('filtre').value.trim().toLowerCase();
             const liste = f ? cn.filter(c => [c.proto, c.state, c.local, c.remote, c.process].some(v => String(v || '').toLowerCase().includes(f))) : cn;
-            $('nConn').textContent = liste.length + (f ? ' sur ' + cn.length : '') + ' connexion' + (liste.length > 1 ? 's' : '');
-            $('noteConn').textContent = liste.length > MAX_CONN ? 'Les ' + MAX_CONN + ' premières connexions sur ' + liste.length + ' sont affichées : affinez le filtre.' : '';
-            if (!liste.length) { ligneVide(tb, 5, f ? 'Aucune connexion ne correspond au filtre' : 'Aucune connexion'); return; }
+            $('nConn').textContent = f ? T('n.conn_filtre', '{n} sur {t} connexion(s)', { n: liste.length, t: cn.length }) : (liste.length > 1 ? T('n.connexions', '{n} connexions', { n: liste.length }) : T('n.connexion', '{n} connexion', { n: liste.length }));
+            $('noteConn').textContent = liste.length > MAX_CONN ? T('conn.tronque', 'Les {m} premières connexions sur {n} sont affichées : affinez le filtre.', { m: MAX_CONN, n: liste.length }) : '';
+            if (!liste.length) { ligneVide(tb, 5, f ? T('vide.conn_filtre', 'Aucune connexion ne correspond au filtre') : T('vide.conn', 'Aucune connexion')); return; }
             liste.slice(0, MAX_CONN).forEach(c => { const tr = el('tr'); tr.appendChild(el('td', '', tiret(c.proto)));
                 const s = el('td'); s.appendChild(pastille(c.state === 'ESTAB' ? 'ok' : c.state === 'LISTEN' ? 'cy' : '', tiret(c.state))); tr.appendChild(s);
                 tr.appendChild(el('td', 'mono', tiret(c.local))); tr.appendChild(el('td', 'mono', tiret(c.remote))); tr.appendChild(el('td', 'mono', tiret(c.process))); tb.appendChild(tr); });
@@ -392,9 +395,9 @@
 
         function rendrePorts(pt) {
             const tb = $('bPorts'); tb.replaceChildren();
-            $('nPorts').textContent = pt ? pt.length + ' port' + (pt.length > 1 ? 's' : '') : '';
+            $('nPorts').textContent = pt ? (pt.length > 1 ? T('n.ports', '{n} ports', { n: pt.length }) : T('n.port', '{n} port', { n: pt.length })) : '';
             if (manque(tb, 4, pt)) return;
-            if (!pt.length) { ligneVide(tb, 4, 'Aucun port en écoute'); return; }
+            if (!pt.length) { ligneVide(tb, 4, T('vide.ports', 'Aucun port en écoute')); return; }
             pt.forEach(p => { const tr = el('tr'); tr.appendChild(el('td', '', tiret(p.proto))); const n = el('td', '', tiret(p.local_port)); n.style.fontWeight = '700'; n.style.color = 'var(--cyan)'; tr.appendChild(n);
                 tr.appendChild(el('td', 'mono', tiret(p.local_addr))); tr.appendChild(el('td', 'mono', tiret(p.process))); tb.appendChild(tr); });
         }
@@ -407,8 +410,8 @@
         async function lancer(form, titre, chemin, corps, rendu) {
             const bouton = form.querySelector('button[type=submit]');
             ecrireSortie('=== ' + titre + ' ===\n', false);
-            if (DEMO) { ecrireSortie('Démonstration : outil inerte, aucune requête envoyée.', true); annoncer(); return; }
-            bouton.disabled = true; const txt = bouton.textContent; bouton.textContent = 'En cours…'; OCCUPE++;
+            if (DEMO) { ecrireSortie(T('demo.outil', 'Démonstration : outil inerte, aucune requête envoyée.'), true); annoncer(); return; }
+            bouton.disabled = true; const txt = bouton.textContent; bouton.textContent = T('en_cours', 'En cours…'); OCCUPE++;
             const r = await appel('POST', chemin, corps);
             OCCUPE--; bouton.disabled = false; bouton.textContent = txt;
             const d = r.data;
@@ -418,46 +421,46 @@
             else {
                 // Les outils renvoient success=false quand la commande sort en erreur : la sortie brute reste utile.
                 if (d && d.output) ecrireSortie(d.output, true);
-                ecrireSortie('Erreur : ' + messageErreur(r), true);
+                ecrireSortie(T('erreur', 'Erreur : {m}', { m: messageErreur(r) }), true);
             }
             annoncer();
         }
         function exigeHote(form, nom) {
             const v = form[nom].value.trim();
-            if (!v) { ecrireSortie('Saisie manquante : renseignez le champ « ' + form[nom].closest('label').firstChild.textContent + ' ».', false); annoncer(); }
+            if (!v) { ecrireSortie(T('saisie_manquante', 'Saisie manquante : renseignez le champ « {c} ».', { c: form[nom].closest('label').firstChild.textContent }), false); annoncer(); }
             return v;
         }
         $('fPing').addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target, host = exigeHote(f, 'host'); if (!host) return;
             const count = parseInt(f.count.value, 10) || 4;
             lancer(f, 'PING ' + host, '/ping', { host, count }, d => {
                 ecrireSortie(d.output || '', true);
-                if (d.stats) { const s = d.stats; ecrireSortie('--- Statistiques ---', true); ecrireSortie('Paquets : ' + s.packets_received + '/' + s.packets_transmitted, true); ecrireSortie('Perte : ' + s.packet_loss + ' %', true);
-                    if (s.rtt_avg !== null && s.rtt_avg !== undefined) ecrireSortie('RTT : min=' + s.rtt_min + ' ms moy=' + s.rtt_avg + ' ms max=' + s.rtt_max + ' ms', true); }
+                if (d.stats) { const s = d.stats; ecrireSortie(T('ping.stats', '--- Statistiques ---'), true); ecrireSortie(T('ping.paquets', 'Paquets : {r}/{t}', { r: s.packets_received, t: s.packets_transmitted }), true); ecrireSortie(T('ping.perte', 'Perte : {p} %', { p: s.packet_loss }), true);
+                    if (s.rtt_avg !== null && s.rtt_avg !== undefined) ecrireSortie(T('ping.rtt', 'RTT : min={a} ms moy={b} ms max={c} ms', { a: s.rtt_min, b: s.rtt_avg, c: s.rtt_max }), true); }
             }); });
         $('fTrace').addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target, host = exigeHote(f, 'host'); if (!host) return;
             const max_hops = parseInt(f.max_hops.value, 10) || 30;
-            lancer(f, 'TRACEROUTE ' + host, '/traceroute', { host, max_hops }, d => ecrireSortie(d.output || 'Aucune sortie', true)); });
+            lancer(f, 'TRACEROUTE ' + host, '/traceroute', { host, max_hops }, d => ecrireSortie(d.output || T('aucune_sortie', 'Aucune sortie'), true)); });
         $('fDns').addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target, domain = exigeHote(f, 'domain'); if (!domain) return;
             const record_type = f.record_type.value;
             lancer(f, 'DNS ' + domain + ' (' + record_type + ')', '/dns', { domain, record_type }, d => {
                 const recs = Array.isArray(d.records) ? d.records : [];
-                ecrireSortie('Enregistrements trouvés : ' + recs.length, true); recs.forEach(x => ecrireSortie('  ' + x, true));
-                ecrireSortie('\n--- Détail ---', true); ecrireSortie(d.verbose || '', true);
+                ecrireSortie(T('dns.trouves', 'Enregistrements trouvés : {n}', { n: recs.length }), true); recs.forEach(x => ecrireSortie('  ' + x, true));
+                ecrireSortie('\n' + T('dns.detail', '--- Détail ---'), true); ecrireSortie(d.verbose || '', true);
             }); });
         $('fWhois').addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target, target = exigeHote(f, 'target'); if (!target) return;
             lancer(f, 'WHOIS ' + target, '/whois', { target }, d => {
-                if (d.parsed && Object.keys(d.parsed).length) { ecrireSortie('--- Résumé ---', true); Object.keys(d.parsed).forEach(k => ecrireSortie(k + ' : ' + (Array.isArray(d.parsed[k]) ? d.parsed[k].join(', ') : d.parsed[k]), true)); ecrireSortie('\n--- Sortie complète ---', true); }
-                ecrireSortie(d.output || 'Aucune sortie', true);
+                if (d.parsed && Object.keys(d.parsed).length) { ecrireSortie(T('whois.resume', '--- Résumé ---'), true); Object.keys(d.parsed).forEach(k => ecrireSortie(k + ' : ' + (Array.isArray(d.parsed[k]) ? d.parsed[k].join(', ') : d.parsed[k]), true)); ecrireSortie('\n' + T('sortie_complete', '--- Sortie complète ---'), true); }
+                ecrireSortie(d.output || T('aucune_sortie', 'Aucune sortie'), true);
             }); });
         $('fMtr').addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target, host = exigeHote(f, 'host'); if (!host) return;
             const count = parseInt(f.count.value, 10) || 10;
-            lancer(f, 'MTR ' + host + ' (' + count + ' sondes)', '/mtr', { host, count }, d => ecrireSortie(d.output || 'Aucune sortie', true)); });
+            lancer(f, T('mtr.titre', 'MTR {h} ({n} sondes)', { h: host, n: count }), '/mtr', { host, count }, d => ecrireSortie(d.output || T('aucune_sortie', 'Aucune sortie'), true)); });
         $('fScan').addEventListener('submit', ev => { ev.preventDefault(); const f = ev.target, host = exigeHote(f, 'host'); if (!host) return;
             const ports = f.ports.value.trim() || '1-1024';
-            lancer(f, 'SCAN DE PORTS ' + host + ' (' + ports + ')', '/portscan', { host, ports }, d => {
+            lancer(f, T('scan.titre', 'SCAN DE PORTS {h} ({p})', { h: host, p: ports }), '/portscan', { host, ports }, d => {
                 const o = Array.isArray(d.open_ports) ? d.open_ports : [];
-                ecrireSortie('Ports ouverts : ' + o.length, true); o.forEach(p => ecrireSortie('  ' + p.port + '/' + p.proto + ' - ' + (p.service || 'inconnu'), true));
-                if (d.output) { ecrireSortie('\n--- Sortie complète ---', true); ecrireSortie(d.output, true); }
+                ecrireSortie(T('scan.ouverts', 'Ports ouverts : {n}', { n: o.length }), true); o.forEach(p => ecrireSortie('  ' + p.port + '/' + p.proto + ' - ' + (p.service || T('scan.inconnu', 'inconnu')), true));
+                if (d.output) { ecrireSortie('\n' + T('sortie_complete', '--- Sortie complète ---'), true); ecrireSortie(d.output, true); }
             }); });
         $('effacer').addEventListener('click', efface);
 
@@ -485,38 +488,38 @@
             }
             function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; }
             function detail(res) {
-                if (res.demo) return 'Démonstration : action inerte.';
+                if (res.demo) return T('demo.action', 'Démonstration : action inerte.');
                 if (res.data && res.data.error) return String(res.data.error);
                 if (res.data && res.data.detail) return String(res.data.detail);
-                return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+                return res.statut ? 'HTTP ' + res.statut : T('err.injoignable_m', 'Serveur injoignable');
             }
             function btn(libelle, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), libelle); b.type = 'button'; b.addEventListener('click', fn); return b; }
             // Bouton à confirmation intégrée (Confirmer / Annuler) : jamais de dialogue natif.
             function avecAveu(cont, genre, cle, libelle, fn, question) {
                 if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === cle) {
                     if (question) cont.appendChild(el('span', '', question));
-                    cont.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
-                    cont.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendreTout(); }));
+                    cont.appendChild(btn(T('confirmer', 'Confirmer'), 'danger', () => { CONFIRM = null; fn(); }));
+                    cont.appendChild(btn(T('annuler', 'Annuler'), '', () => { CONFIRM = null; rendreTout(); }));
                 } else cont.appendChild(btn(libelle, 'danger', () => { CONFIRM = { genre, cle }; rendreTout(); }));
             }
             function actionRoute(r, famille) {
                 const td = el('td', 'act');
                 const cle = famille + '|' + (r.dst || '') + '|' + (r.gateway || '') + '|' + (r.dev || '');
-                avecAveu(td, 'route', cle, 'Supprimer', () => supprimerRoute(r), 'Supprimer la route vers ' + (r.dst || 'default') + ' ?');
+                avecAveu(td, 'route', cle, T('supprimer', 'Supprimer'), () => supprimerRoute(r), T('rt.q_suppr', 'Supprimer la route vers {d} ?', { d: r.dst || 'default' }));
                 return td;
             }
             async function apres(res, ok, ko, zone, formulaire) {
                 if (res.ok) { if (formulaire) { formulaire.reset(); formulaire.hidden = true; } retour(zone, true, ok); charger(true); }
-                else retour(zone, false, ko + ' : ' + detail(res));
+                else retour(zone, false, T('echec', '{a} : {d}', { a: ko, d: detail(res) }));
             }
             async function supprimerRoute(r) {
                 const corps = { destination: r.dst || 'default' };
                 if (r.gateway) corps.gateway = r.gateway;
                 if (r.dev) corps.interface = r.dev;
-                apres(await ecrireR('DELETE', '/routes', corps), 'Route supprimée.', 'Suppression impossible', 'rtRetour');
+                apres(await ecrireR('DELETE', '/routes', corps), T('rt.supprimee', 'Route supprimée.'), T('suppr_impossible', 'Suppression impossible'), 'rtRetour');
             }
-            async function supprimerRegle(p) { apres(await ecrireR('DELETE', '/rules/' + encodeURIComponent(p)), 'Règle supprimée.', 'Suppression impossible', 'rgRetour'); }
-            async function viderCache() { apres(await ecrireR('POST', '/flush'), 'Cache de routage vidé.', 'Vidage impossible', 'rtRetour'); }
+            async function supprimerRegle(p) { apres(await ecrireR('DELETE', '/rules/' + encodeURIComponent(p)), T('rg.supprimee', 'Règle supprimée.'), T('suppr_impossible', 'Suppression impossible'), 'rgRetour'); }
+            async function viderCache() { apres(await ecrireR('POST', '/flush'), T('rt.vide', 'Cache de routage vidé.'), T('rt.vidage_impossible', 'Vidage impossible'), 'rtRetour'); }
 
             function rendreRegles() {
                 const tb = $('rgBody'); tb.replaceChildren();
@@ -525,25 +528,25 @@
                     l = (REGLES.ipv4 || []).map(r => Object.assign({}, r, { famille: 'IPv4' })).concat((REGLES.ipv6 || []).map(r => Object.assign({}, r, { famille: 'IPv6' })));
                     l.sort((a, b) => (a.priority - b.priority) || (a.famille < b.famille ? -1 : 1));
                 }
-                $('rgN').textContent = REGLES ? l.length + ' règle' + (l.length > 1 ? 's' : '') : '';
-                if (!l.length) ligneVide(tb, 6, REGLES ? 'Aucune règle' : (SESSION_OK ? 'Lecture impossible' : '—'));
+                $('rgN').textContent = REGLES ? (l.length > 1 ? T('n.regles', '{n} règles', { n: l.length }) : T('n.regle', '{n} règle', { n: l.length })) : '';
+                if (!l.length) ligneVide(tb, 6, REGLES ? T('vide.regle', 'Aucune règle') : (SESSION_OK ? T('lecture_impossible', 'Lecture impossible') : '—'));
                 l.forEach(r => {
                     const tr = el('tr');
                     tr.appendChild(el('td', 'mono', tiret(r.priority))); tr.appendChild(el('td', '', r.famille)); tr.appendChild(el('td', '', tiret(r.selector || 'all')));
                     tr.appendChild(el('td', '', tiret(r.action || 'lookup'))); tr.appendChild(el('td', '', tiret(r.table)));
                     const td = el('td', 'act'); tr.appendChild(td);
                     if (r.famille === 'IPv4' && r.priority > 0 && r.priority < 32766)
-                        avecAveu(td, 'regle', String(r.priority), 'Supprimer', () => supprimerRegle(r.priority), 'Supprimer la règle de priorité ' + r.priority + ' ?');
-                    else td.appendChild(pastille('', r.famille === 'IPv4' ? 'Système' : 'Lecture seule'));
+                        avecAveu(td, 'regle', String(r.priority), T('supprimer', 'Supprimer'), () => supprimerRegle(r.priority), T('rg.q_suppr', 'Supprimer la règle de priorité {p} ?', { p: r.priority }));
+                    else td.appendChild(pastille('', r.famille === 'IPv4' ? T('rg.systeme', 'Système') : T('rg.lecture_seule', 'Lecture seule')));
                     tb.appendChild(tr);
                 });
                 const tt = $('rgTables'); tt.replaceChildren();
                 const t = TABLES && Array.isArray(TABLES.tables) ? TABLES.tables : null;
-                $('rgTN').textContent = t ? t.length + ' table' + (t.length > 1 ? 's' : '') : '';
-                if (!t || !t.length) ligneVide(tt, 2, t ? 'Aucune table' : '—');
+                $('rgTN').textContent = t ? (t.length > 1 ? T('n.tables', '{n} tables', { n: t.length }) : T('n.table', '{n} table', { n: t.length })) : '';
+                if (!t || !t.length) ligneVide(tt, 2, t ? T('vide.table', 'Aucune table') : '—');
                 else t.forEach(x => { const tr = el('tr'); tr.appendChild(el('td', 'mono', tiret(x.id))); tr.appendChild(el('td', '', tiret(x.name))); tt.appendChild(tr); });
             }
-            function rendreVidage() { const z = $('rtVidage'); z.replaceChildren(); avecAveu(z, 'vidage', 'cache', 'Vider le cache', viderCache, 'Vider le cache de routage ?'); }
+            function rendreVidage() { const z = $('rtVidage'); z.replaceChildren(); avecAveu(z, 'vidage', 'cache', T('rt.vider', 'Vider le cache'), viderCache, T('rt.q_vider', 'Vider le cache de routage ?')); }
             function rendreTout() { rendre(); rendreRegles(); rendreVidage(); }
             async function charger(force) {
                 if (DEMO) { REGLES = { ipv4: [{ priority: 0, selector: 'all', action: 'lookup', table: 'local' }, { priority: 100, selector: 'from 192.0.2.0/24', action: 'lookup', table: 'wan2' }, { priority: 32766, selector: 'all', action: 'lookup', table: 'main' }], ipv6: [] }; TABLES = { tables: [{ id: 254, name: 'main' }, { id: 255, name: 'local' }] }; rendreRegles(); rendreVidage(); return; }
@@ -560,21 +563,21 @@
                 $('rtForm').addEventListener('submit', async ev => {
                     ev.preventDefault();
                     const f = ev.target, v = n => f.elements[n].value.trim();
-                    if (!v('destination')) { retour('rtRetour', false, 'La destination est obligatoire.'); return; }
+                    if (!v('destination')) { retour('rtRetour', false, T('rt.dest_requise', 'La destination est obligatoire.')); return; }
                     const corps = { destination: v('destination') };
                     if (v('gateway')) corps.gateway = v('gateway');
                     if (v('interface')) corps.interface = v('interface');
                     if (v('metric')) corps.metric = parseInt(v('metric'), 10);
                     if (v('table')) corps.table = v('table');
-                    apres(await ecrireR('POST', '/routes', corps), 'Route ajoutée.', 'Ajout impossible', 'rtRetour', f);
+                    apres(await ecrireR('POST', '/routes', corps), T('rt.ajoutee', 'Route ajoutée.'), T('ajout_impossible', 'Ajout impossible'), 'rtRetour', f);
                 });
                 $('rgForm').addEventListener('submit', async ev => {
                     ev.preventDefault();
                     const f = ev.target, v = n => f.elements[n].value.trim();
-                    if (!v('priority')) { retour('rgRetour', false, 'La priorité est obligatoire.'); return; }
+                    if (!v('priority')) { retour('rgRetour', false, T('rg.prio_requise', 'La priorité est obligatoire.')); return; }
                     const corps = { priority: parseInt(v('priority'), 10) };
                     ['from', 'to', 'table', 'fwmark', 'iif', 'oif'].forEach(n => { if (v(n)) corps[n] = v(n); });
-                    apres(await ecrireR('POST', '/rules', corps), 'Règle ajoutée.', 'Ajout impossible', 'rgRetour', f);
+                    apres(await ecrireR('POST', '/rules', corps), T('rg.ajoutee', 'Règle ajoutée.'), T('ajout_impossible', 'Ajout impossible'), 'rgRetour', f);
                 });
             }
             return { charger, actionRoute, lier, occupe: () => !!CONFIRM || !$('rtForm').hidden || !$('rgForm').hidden };
@@ -585,7 +588,7 @@
             const maxi = a => { let m = 0; (a || []).forEach(p => { if (p[1] > m) m = p[1]; }); return m; };
             const dernier = a => { const p = (a || []).slice(-1)[0]; return p ? p[1] : null; };
             const bps = b => b == null ? '—' : b >= 1e9 ? (b / 1e9).toFixed(1) + ' Gb/s' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' Mb/s' : b >= 1e3 ? (b / 1e3).toFixed(1) + ' kb/s' : Math.round(b) + ' b/s';
-            const nb = n => n == null ? '—' : Number(n).toLocaleString('fr-FR');
+            const nb = n => n == null ? '—' : Number(n).toLocaleString(LOCALE());
             async function api(chemin) {
                 try { const r = await fetch('/api/v1/hub' + chemin, { credentials: 'same-origin', cache: 'no-store', headers: entetes() }); return r.ok ? await r.json() : null; } catch (e) { return null; }
             }
@@ -606,8 +609,8 @@
             function rendu(sum, ser) {
                 const vieux = !!(sum && sum.stale), ok = !!(ser && ser.in_bps);
                 const e = $('dEtat'); e.className = 'actif ' + (ok ? (vieux ? 'neutre' : '') : 'hors');
-                e.textContent = !ok ? 'AUCUNE MESURE' : (vieux ? 'DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?' : 'EN DIRECT');
-                $('dHeure').textContent = new Date().toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+                e.textContent = !ok ? T('direct.aucune', 'AUCUNE MESURE') : (vieux ? T('direct.perime', 'DONNÉES PÉRIMÉES — COLLECTEUR ARRÊTÉ ?') : T('direct.en_direct', 'EN DIRECT'));
+                $('dHeure').textContent = new Date().toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' });
                 const inb = (ser && ser.in_bps) || {}, outb = (ser && ser.out_bps) || {}, drops = (ser && ser.drops) || {};
                 const noms = Object.keys(inb).concat(Object.keys(outb).filter(k => !(k in inb)));
                 const actives = [], repos = [];
@@ -618,28 +621,28 @@
                 cats.forEach(c => { let s = 0; (drops[c] || []).forEach(p => { s += p[1]; }); if (s > pmax) { pmax = s; principale = c; } somme += s; });
                 const total = sum && sum.network_drops != null ? sum.network_drops : (ok ? somme : null);
                 const tu = $('dTuiles'); tu.replaceChildren();
-                tu.appendChild(tuile('Entrant maintenant', ok ? bps(tIn) : '—', 'cy', 'somme des interfaces actives'));
-                tu.appendChild(tuile('Sortant maintenant', ok ? bps(tOut) : '—', 'att', 'somme des interfaces actives'));
-                tu.appendChild(tuile('Interfaces actives', ok ? actives.length + ' / ' + noms.length : '—', 'ok', ok ? repos.length + ' au repos sur 24 h' : ''));
-                tu.appendChild(tuile('Paquets écartés', total == null ? '—' : nb(total), total ? 'att' : 'ok', principale ? 'surtout : ' + principale : 'pare-feu nftables'));
+                tu.appendChild(tuile(T('direct.entrant', 'Entrant maintenant'), ok ? bps(tIn) : '—', 'cy', T('direct.somme', 'somme des interfaces actives')));
+                tu.appendChild(tuile(T('direct.sortant', 'Sortant maintenant'), ok ? bps(tOut) : '—', 'att', T('direct.somme', 'somme des interfaces actives')));
+                tu.appendChild(tuile(T('direct.actives', 'Interfaces actives'), ok ? actives.length + ' / ' + noms.length : '—', 'ok', ok ? T('direct.repos_n', '{n} au repos sur 24 h', { n: repos.length }) : ''));
+                tu.appendChild(tuile(T('direct.ecartes', 'Paquets écartés'), total == null ? '—' : nb(total), total ? 'att' : 'ok', principale ? T('direct.surtout', 'surtout : {c}', { c: principale }) : T('direct.parefeu', 'pare-feu nftables')));
                 const zi = $('dIfaces'); zi.replaceChildren();
                 const G = { Interfaces: [], Tunnels: [], Conteneurs: [] }; actives.forEach(n => G[groupe(n)].push(n));
                 Object.keys(G).forEach(g => {
                     if (!G[g].length) return;
-                    const h = el('h3', '', g); h.appendChild(el('i', '', G[g].length + ' active' + (G[g].length > 1 ? 's' : ''))); zi.appendChild(h);
+                    const h = el('h3', '', T('direct.groupe.' + g, g)); h.appendChild(el('i', '', G[g].length > 1 ? T('direct.n_actives', '{n} actives', { n: G[g].length }) : T('direct.n_active', '{n} active', { n: G[g].length }))); zi.appendChild(h);
                     const grille = el('div', 'cartes'); zi.appendChild(grille);
                     G[g].forEach(n => {
-                        const i = inb[n] || [], o = outb[n] || [], c = el('div', 'itf'); c.title = 'Fenêtre 24 h';
-                        const t1 = el('div', 'tt'); t1.appendChild(el('span', 'nom', n)); t1.appendChild(el('span', 'pic', 'pic ' + bps(Math.max(maxi(i), maxi(o))))); c.appendChild(t1);
+                        const i = inb[n] || [], o = outb[n] || [], c = el('div', 'itf'); c.title = T('direct.fenetre', 'Fenêtre 24 h');
+                        const t1 = el('div', 'tt'); t1.appendChild(el('span', 'nom', n)); t1.appendChild(el('span', 'pic', T('direct.pic', 'pic {v}', { v: bps(Math.max(maxi(i), maxi(o))) }))); c.appendChild(t1);
                         const t2 = el('div', 'tt'); const fi = el('span', 'fl in', '↓ '); fi.appendChild(el('b', '', bps(dernier(i)))); const fo = el('span', 'fl out', '↑ '); fo.appendChild(el('b', '', bps(dernier(o)))); t2.appendChild(fi); t2.appendChild(fo); c.appendChild(t2);
                         c.appendChild(courbe(i, o, ['#29b6f6', '#ff9f1c'])); grille.appendChild(c);
                     });
                 });
-                if (!ok) zi.appendChild(el('div', 'vide', 'Aucune série de débit.'));
-                if (repos.length) { const h = el('h3', '', 'Au repos'); h.appendChild(el('i', '', 'aucun trafic sur 24 h')); zi.appendChild(h); const r = el('div', 'repos'); repos.forEach(n => r.appendChild(el('span', '', n))); zi.appendChild(r); }
+                if (!ok) zi.appendChild(el('div', 'vide', T('direct.aucune_serie', 'Aucune série de débit.')));
+                if (repos.length) { const h = el('h3', '', T('direct.au_repos', 'Au repos')); h.appendChild(el('i', '', T('direct.aucun_trafic', 'aucun trafic sur 24 h'))); zi.appendChild(h); const r = el('div', 'repos'); repos.forEach(n => r.appendChild(el('span', '', n))); zi.appendChild(r); }
                 const zd = $('dDrops'); zd.replaceChildren();
                 if (cats.length) {
-                    const h = el('h3', '', 'Paquets écartés par catégorie'); h.appendChild(el('i', '', '24 h')); zd.appendChild(h);
+                    const h = el('h3', '', T('direct.ecartes_cat', 'Paquets écartés par catégorie')); h.appendChild(el('i', '', '24 h')); zd.appendChild(h);
                     const grille = el('div', 'cartes'); zd.appendChild(grille);
                     cats.forEach(c => { let s = 0; (drops[c] || []).forEach(p => { s += p[1]; }); const d = el('div', 'drop'); const t = el('div', 'tt'); t.appendChild(el('span', 'nom', c)); t.appendChild(el('span', 'tot', nb(s))); d.appendChild(t); d.appendChild(courbe(drops[c], null, ['#ff4d5e'], 40)); grille.appendChild(d); });
                 }
@@ -654,7 +657,7 @@
             return { charge, actif: () => !$('t-direct').hidden };
         })();
         window.__netdiagCharger = () => charger();
-        rt.lier(); rt.charger();
+        rt.lier();
 
         // ----- Onglets -----
         const NOMS = ['outils', 'interfaces', 'routes', 'connexions', 'direct'];
@@ -680,7 +683,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { try { await window.sbxI18n?.charger('netdiag'); } catch (e) { /* français */ } charger(); rt.charger(); })();
         // Pas d'actualisation onglet masqué, pendant une saisie, ni pendant qu'un outil tourne.
         setInterval(() => {
             const a = document.activeElement;
