@@ -1,0 +1,17 @@
+{
+  "index.aide.config": "Recent security events, protection categories to enable or disable, and the engine's behavioural detections.",
+  "index.dets.titre": "Behavioural detections",
+  "index.famille.defense": "Defence",
+  "menaces.dets.titre": "Behavioural detections",
+  "menaces.fam.outil": "Already flagged lines whose tool is recognised (also counted in their family).",
+  "menaces.geo.note": "Circle at the centre of the country inferred from the address (local GeoLite2 database): a VPN, a relay or a cloud distorts the real origin.",
+  "surfaces.geo_note": "Circle at the centre of the country inferred from the address (local GeoLite2 database): a VPN, relay or cloud skews the real origin.",
+  "tableau.evolution.note": "Each bar is one day; the colours are the categories. A day that swells in a single block is a campaign, not an underlying rise.",
+  "tableau.tuile.detections.def": "Active behavioural detections out of the number of detections known to the engine.",
+  "tableau.tuile.detections.s": "active behavioural",
+  "vue.archive.debit": ", {n} requests analysed",
+  "vue.geo.note": "Circle at the centre of the country inferred from the address (local GeoLite2 database): a VPN, relay or cloud skews the real origin. Size = events from the country; sectors and colour = threat type, computed over the {n} recent alerts read (500 at most), not over the whole counter.",
+  "vue.leg.ombre": "Analysed requests (shaded)",
+  "vue.tuile.rob.def": "Requests from recognised robots (“robots” category). Context, not a verdict.",
+  "vue.tuile.web.def": "Lines of the threat log coming from the web WAF (par_origine.waf), since the nightly log rotation (≈ 00:43). These are not all analysed requests: only those that produced an event (#4204)."
+}

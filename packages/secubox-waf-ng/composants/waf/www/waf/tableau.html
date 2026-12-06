@@ -17,9 +17,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — évolution et efficacité</title>
+<title data-i18n="tableau.titre">SBXWAF — évolution et efficacité</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -122,64 +123,66 @@
   <header class="tete">
     <div class="marque">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg>
-      <div><b>SBXWAF</b><small>Poste de garde · moteur Go, inspection HTTP</small></div>
+      <div><b>SBXWAF</b><small data-i18n="tableau.marque">Poste de garde · moteur Go, inspection HTTP</small></div>
     </div>
-    <span class="actif neutre" id="live" aria-live="polite"><span id="liveTxt">lecture…</span></span>
-    <div class="droite"><span id="maj">—</span><a class="nav" id="navVue" href="vue.html" title="Retour à la vue d’ensemble SBXWAF">← Vue d’ensemble</a><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <span class="actif neutre" id="live" aria-live="polite"><span id="liveTxt" data-i18n="tableau.lecture">lecture…</span></span>
+    <div class="droite"><span id="maj">—</span><a class="nav" id="navVue" href="vue.html" title="Retour à la vue d’ensemble SBXWAF" data-i18n="tableau.nav.vue" data-i18n-attr="title:tableau.nav.vue_titre">← Vue d’ensemble</a><button type="button" id="rafraichir" data-i18n="tableau.rafraichir">⟳ Rafraîchir</button></div>
   </header>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div class="info" id="session" hidden>Aucune mesure : session requise. <a id="lienLogin" href="/login.html" target="_top">Se connecter</a></div>
-  <div><h2>Évolution et efficacité</h2><div class="sous">Comment cela évolue, et si les protections bloquent vraiment (la vue d’ensemble dit ce qui se passe maintenant).</div></div>
+  <div class="demo" id="demo" hidden data-i18n="tableau.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div class="info" id="session" hidden><span data-i18n="tableau.session">Aucune mesure : session requise.</span> <a id="lienLogin" href="/login.html" target="_top" data-i18n="tableau.session.connexion">Se connecter</a></div>
+  <div><h2 data-i18n="tableau.h2">Évolution et efficacité</h2><div class="sous" data-i18n="tableau.sous">Comment cela évolue, et si les protections bloquent vraiment (la vue d’ensemble dit ce qui se passe maintenant).</div></div>
 
   <div class="tuiles" id="tuiles"></div>
 
   <div class="grille g1">
-    <section class="pan"><h3>D’où viennent les attaques <i>journal · origines</i></h3>
-      <div class="carte"><svg class="monde" id="carteMonde" viewBox="0 0 120 60" role="img" aria-label="Pays d’origine des adresses les plus actives"></svg><div class="pays" id="paysTop"></div></div>
+    <section class="pan"><h3><span data-i18n="tableau.origine.titre">D’où viennent les attaques</span> <i data-i18n="tableau.origine.sous">journal · origines</i></h3>
+      <div class="carte"><svg class="monde" id="carteMonde" viewBox="0 0 120 60" role="img" aria-label="Pays d’origine des adresses les plus actives" data-i18n-attr="aria-label:tableau.origine.carte"></svg><div class="pays" id="paysTop"></div></div>
       <div class="note" id="geoNote"></div></section>
-    <section class="pan"><h3>Évolution journalière par catégorie <i>journal · 30 jours</i></h3>
-      <div class="scroll" id="evolution"><div class="vide">Chargement…</div></div><div class="legende" id="evolutionLegende"></div>
-      <div class="note">Chaque barre est une journée ; les couleurs sont les catégories. Une journée qui gonfle d’un seul bloc est une campagne, pas une hausse de fond.</div></section>
+    <section class="pan"><h3><span data-i18n="tableau.evolution.titre">Évolution journalière par catégorie</span> <i data-i18n="tableau.evolution.sous">journal · 30 jours</i></h3>
+      <div class="scroll" id="evolution"><div class="vide" data-i18n="tableau.chargement">Chargement…</div></div><div class="legende" id="evolutionLegende"></div>
+      <div class="note" data-i18n="tableau.evolution.note">Chaque barre est une journée ; les couleurs sont les catégories. Une journée qui gonfle d’un seul bloc est une campagne, pas une hausse de fond.</div></section>
   </div>
 
   <details class="replie" id="efficaciteDetails">
-    <summary><h3>Efficacité par catégorie</h3><span class="resume" id="efficaciteResume">…</span></summary>
+    <summary><h3 data-i18n="tableau.efficacite.titre">Efficacité par catégorie</h3><span class="resume" id="efficaciteResume">…</span></summary>
     <div class="contenu">
-      <div class="note" style="margin:0 0 8px">Écarté contre simplement observé. Refuser sans bannir compte comme écarter : on ne bannit pas Googlebot, on lui ferme la porte. Une catégorie qui détecte beaucoup et n’agit jamais n’est pas une protection, c’est un compteur.</div>
-      <div id="efficacite"><div class="vide">Chargement…</div></div>
-      <div class="legende"><span><i style="background:var(--rouge)"></i>banni</span><span><i style="background:var(--violet)"></i>refusé sans bannir</span><span><i style="background:var(--orange)"></i>averti</span><span><i style="background:var(--faible)"></i>observé seulement</span></div>
+      <div class="note" style="margin:0 0 8px" data-i18n="tableau.efficacite.note">Écarté contre simplement observé. Refuser sans bannir compte comme écarter : on ne bannit pas Googlebot, on lui ferme la porte. Une catégorie qui détecte beaucoup et n’agit jamais n’est pas une protection, c’est un compteur.</div>
+      <div id="efficacite"><div class="vide" data-i18n="tableau.chargement">Chargement…</div></div>
+      <div class="legende"><span><i style="background:var(--rouge)"></i><span data-i18n="tableau.leg.banni">banni</span></span><span><i style="background:var(--violet)"></i><span data-i18n="tableau.leg.refuse">refusé sans bannir</span></span><span><i style="background:var(--orange)"></i><span data-i18n="tableau.leg.averti">averti</span></span><span><i style="background:var(--faible)"></i><span data-i18n="tableau.leg.observe">observé seulement</span></span></div>
     </div>
   </details>
 
   <div class="grille g2">
-    <section class="pan"><h3>Attaquants persistants <i>journal · sources</i></h3>
-      <div class="note" style="margin:0 0 6px">Les adresses les plus vues, avec leur origine. « local » agrège tout le trafic interne : ce n’est pas un attaquant.</div>
-      <div id="attaquants"><div class="vide">Chargement…</div></div></section>
-    <section class="pan" id="campagnesPan"><h3>Empreintes de campagnes <i>corrélation</i></h3>
-      <div class="note" style="margin:0 0 6px">Des attaquants distincts qui rejouent le même enchaînement de sondes forment une campagne. La bande montre leur workflow ; 🔑 = sondes de secret ou d’exécution.</div>
-      <div id="campagnes"><div class="vide">Chargement…</div></div></section>
+    <section class="pan"><h3><span data-i18n="tableau.attaquants.titre">Attaquants persistants</span> <i data-i18n="tableau.attaquants.sous">journal · sources</i></h3>
+      <div class="note" style="margin:0 0 6px" data-i18n="tableau.attaquants.note">Les adresses les plus vues, avec leur origine. « local » agrège tout le trafic interne : ce n’est pas un attaquant.</div>
+      <div id="attaquants"><div class="vide" data-i18n="tableau.chargement">Chargement…</div></div></section>
+    <section class="pan" id="campagnesPan"><h3><span data-i18n="tableau.campagnes.titre">Empreintes de campagnes</span> <i data-i18n="tableau.campagnes.sous">corrélation</i></h3>
+      <div class="note" style="margin:0 0 6px" data-i18n="tableau.campagnes.note">Des attaquants distincts qui rejouent le même enchaînement de sondes forment une campagne. La bande montre leur workflow ; 🔑 = sondes de secret ou d’exécution.</div>
+      <div id="campagnes"><div class="vide" data-i18n="tableau.chargement">Chargement…</div></div></section>
   </div>
 
-  <section class="pan"><h3>Surfaces surveillées <i>sbxwaf + authwatch</i></h3>
-    <div class="note" style="margin:0 0 6px">sbxwaf ne voit que le HTTP ; authwatch couvre SSH, SMTP, IMAP et les leurres.</div>
-    <div class="surfaces" id="surfaces"><div class="vide">Chargement…</div></div>
+  <section class="pan"><h3><span data-i18n="tableau.surfaces.titre">Surfaces surveillées</span> <i>sbxwaf + authwatch</i></h3>
+    <div class="note" style="margin:0 0 6px" data-i18n="tableau.surfaces.note">sbxwaf ne voit que le HTTP ; authwatch couvre SSH, SMTP, IMAP et les leurres.</div>
+    <div class="surfaces" id="surfaces"><div class="vide" data-i18n="tableau.chargement">Chargement…</div></div>
     <div class="grille g2" style="margin-top:10px">
-      <div><h4>Comptes visés <span class="pied">— SSH, SMTP, IMAP</span></h4><div class="scroll" id="comptesVises"><div class="vide">Chargement…</div></div>
-        <div class="note">Un compte tenté depuis des centaines de sources n’est pas un utilisateur qui se trompe. S’il n’existe pas sur la box, c’est du ciblage.</div></div>
-      <div><h4>Leurres touchés <span class="pied">— services inexistants</span></h4><div class="scroll" id="leurresTouches"><div class="vide">Chargement…</div></div>
-        <div class="note">Ces ports n’offrent rien. Toute connexion y est un balayage, et vaut un bannissement dès le premier contact.</div></div>
+      <div><h4><span data-i18n="tableau.comptes.titre">Comptes visés</span> <span class="pied">— SSH, SMTP, IMAP</span></h4><div class="scroll" id="comptesVises"><div class="vide" data-i18n="tableau.chargement">Chargement…</div></div>
+        <div class="note" data-i18n="tableau.comptes.note">Un compte tenté depuis des centaines de sources n’est pas un utilisateur qui se trompe. S’il n’existe pas sur la box, c’est du ciblage.</div></div>
+      <div><h4><span data-i18n="tableau.leurres.titre">Leurres touchés</span> <span class="pied" data-i18n="tableau.leurres.sous">— services inexistants</span></h4><div class="scroll" id="leurresTouches"><div class="vide" data-i18n="tableau.chargement">Chargement…</div></div>
+        <div class="note" data-i18n="tableau.leurres.note">Ces ports n’offrent rien. Toute connexion y est un balayage, et vaut un bannissement dès le premier contact.</div></div>
     </div></section>
 
   <div class="grille g2">
-    <section class="pan"><h3>Noms demandés que la box ne sert pas <i>registre des vhosts</i></h3>
-      <div class="note" style="margin:0 0 6px">Un nom qu’on ne route pas, frappé en boucle, n’est pas une erreur : c’est un scan. Les plus vus, en tête.</div>
-      <div class="scroll" id="nomsNonRoutes"><div class="vide">Chargement…</div></div><div class="note" id="nomsResume"></div></section>
-    <section class="pan"><h3>Ce qui protège <i>état mesuré, jamais supposé</i></h3><div class="detections" id="detections"><div class="vide">Chargement…</div></div></section>
+    <section class="pan"><h3><span data-i18n="tableau.noms.titre">Noms demandés que la box ne sert pas</span> <i data-i18n="tableau.noms.sous">registre des vhosts</i></h3>
+      <div class="note" style="margin:0 0 6px" data-i18n="tableau.noms.note">Un nom qu’on ne route pas, frappé en boucle, n’est pas une erreur : c’est un scan. Les plus vus, en tête.</div>
+      <div class="scroll" id="nomsNonRoutes"><div class="vide" data-i18n="tableau.chargement">Chargement…</div></div><div class="note" id="nomsResume"></div></section>
+    <section class="pan"><h3><span data-i18n="tableau.protege.titre">Ce qui protège</span> <i data-i18n="tableau.protege.sous">état mesuré, jamais supposé</i></h3><div class="detections" id="detections"><div class="vide" data-i18n="tableau.chargement">Chargement…</div></div></section>
   </div>
 </div></div>
 
 <script>
 "use strict";
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
 var Q=new URLSearchParams(location.search),DEMO=!!Q.get('demo'),EMB=!!Q.get('embed');
 if(EMB){document.body.classList.add('emb');}
 var API='/api/v1/waf';
@@ -190,7 +193,7 @@ function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appe
 function vide(e){e.textContent='';return e;}
 function sv(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
 function num(x){x=Number(x);return isFinite(x)?x:0;}
-function nb(n){return num(n).toLocaleString('fr-FR');}
+function nb(n){return num(n).toLocaleString(LOCALE());}
 function mes(x){return (x===null||x===undefined||x==='')?'—':nb(x);}   // mesure absente = « — » ; 0 est une mesure
 function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
 var SESSION_REFUSEE=false;
@@ -229,21 +232,21 @@ function tuile(parent,ic,l,v,s,def){
 }
 function tuiles(stats,bans,detec){
   var t=vide($('tuiles')),dl=detec&&detec.detections,pt=stats&&stats.par_type;
-  tuile(t,icone('#3b82f6','M4 12s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5zM12 10a2 2 0 100 4 2 2 0 000-4'),'Menaces vues',mes(stats&&stats.total_threats),'depuis le début du journal','Toutes les menaces inscrites au journal du WAF depuis son début (rotations comprises).');
-  tuile(t,icone('#ff9f1c','M5 17l4-5 3 3 5-7'),'Aujourd’hui',mes(stats&&stats.threats_today),'bloquées ce jour','Menaces enregistrées depuis minuit (source : journal du WAF).');
-  tuile(t,icone('#ff4d5e','M8 8l8 8M16 8l-8 8'),'Bannis actifs',mes(bans&&bans.total),'dans la chaîne nft du WAF','Adresses actuellement écartées du réseau par une règle nft du WAF (un bannissement expire).');
-  tuile(t,icone('#a78bfa','M12 5v5M12 10L6 16M12 10l6 6'),'Surfaces',pt?String(Object.keys(pt).length):'—','HTTP, SSH, SMTP, IMAP, leurres','Types de trafic ayant produit des événements : HTTP (sbxwaf) et les surfaces d’authwatch.');
-  tuile(t,icone('#2ecc71','M5 12l4 4 10-10'),'Détections',dl?dl.filter(function(d){return d.actif;}).length+' / '+dl.length:'—','comportementales actives','Détections comportementales actives sur le nombre de détections connues du moteur.');
+  tuile(t,icone('#3b82f6','M4 12s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5zM12 10a2 2 0 100 4 2 2 0 000-4'),T("tableau.tuile.vues", "Menaces vues"),mes(stats&&stats.total_threats),T("tableau.tuile.vues.s", "depuis le début du journal"),T("tableau.tuile.vues.def", "Toutes les menaces inscrites au journal du WAF depuis son début (rotations comprises)."));
+  tuile(t,icone('#ff9f1c','M5 17l4-5 3 3 5-7'),T("tableau.tuile.jour", "Aujourd’hui"),mes(stats&&stats.threats_today),T("tableau.tuile.jour.s", "bloquées ce jour"),T("tableau.tuile.jour.def", "Menaces enregistrées depuis minuit (source : journal du WAF)."));
+  tuile(t,icone('#ff4d5e','M8 8l8 8M16 8l-8 8'),T("tableau.tuile.bannis", "Bannis actifs"),mes(bans&&bans.total),T("tableau.tuile.bannis.s", "dans la chaîne nft du WAF"),T("tableau.tuile.bannis.def", "Adresses actuellement écartées du réseau par une règle nft du WAF (un bannissement expire)."));
+  tuile(t,icone('#a78bfa','M12 5v5M12 10L6 16M12 10l6 6'),T("tableau.tuile.surfaces", "Surfaces"),pt?String(Object.keys(pt).length):'—',T("tableau.tuile.surfaces.s", "HTTP, SSH, SMTP, IMAP, leurres"),T("tableau.tuile.surfaces.def", "Types de trafic ayant produit des événements : HTTP (sbxwaf) et les surfaces d’authwatch."));
+  tuile(t,icone('#2ecc71','M5 12l4 4 10-10'),T("tableau.tuile.detections", "Détections"),dl?dl.filter(function(d){return d.actif;}).length+' / '+dl.length:'—',T("tableau.tuile.detections.s", "comportementales actives"),T("tableau.tuile.detections.def", "Détections comportementales actives sur le nombre de détections connues du moteur."));
 }
 
 // ── Badge d'état : ce que le moteur fait réellement, pas un libellé figé ──
 function etatMoteur(stats,bans){
   var el=$('liveTxt'),pastille=$('live');
   if(!el)return;
-  if(!stats){el.textContent=SESSION_REFUSEE?'session requise':'injoignable';pastille.className=SESSION_REFUSEE?'actif neutre':'actif ko';return;}
+  if(!stats){el.textContent=SESSION_REFUSEE?T("tableau.etat.session", "session requise"):T("tableau.etat.injoignable", "injoignable");pastille.className=SESSION_REFUSEE?'actif neutre':'actif ko';return;}
   pastille.className='actif';
   var n=((bans&&bans.bans)||[]).length;
-  el.textContent=n?'actif · '+nb(n)+' ban'+(n>1?'s':'')+' en cours':'actif · protège';
+  el.textContent=n?(n>1?T("tableau.etat.bans", "actif · {n} bans en cours", {n: nb(n)}):T("tableau.etat.ban", "actif · {n} ban en cours", {n: nb(n)})):T("tableau.etat.protege", "actif · protège");
 }
 
 // ── Carte du monde ───────────────────────────────────────────────────────────────────────────────────
@@ -272,7 +275,7 @@ function carteMonde(ips,pays){
     var k=sv('circle',{cx:((c[1]+180)/3).toFixed(1),cy:((90-c[0])/3).toFixed(1),r:(1.2+2.6*Math.sqrt(kv[1]/max)).toFixed(1),fill:'rgba(255,77,94,.62)',stroke:'#ff4d5e','stroke-width':'.3'},b);
     sv('title',{},k).textContent=kv[0]+' : '+nb(kv[1]);});
   if(top.length)top.slice(0,6).forEach(function(kv){add(liste,add(h('div'),h('span',null,drapeau(kv[0])+' '+kv[0]),h('b',null,nb(kv[1]))));});
-  else add(liste,h('span','vide',ips?'pays inconnus':'—'));
+  else add(liste,h('span','vide',ips?T("tableau.pays.inconnus", "pays inconnus"):'—'));
   var lu=Date.now()/1000,pays=top.slice(0,60).map(function(kv){return {code:kv[0],n:kv[1]};});
   VIE=function(P){
     var pan=svg.closest('.pan'),L={},rangs=liste.querySelectorAll('b'),r={t:lu,pays:pays};
@@ -281,14 +284,14 @@ function carteMonde(ips,pays){
     P.carte(svg,{cle:'monde',coul:'#ff2d6f',centres:CENTRE,format:nb,liste:L,fond:svg.querySelector('#bulles'),instantanes:!pays.length?[]:DEMO?[r]:P.memoire('waf-tableau',r),quand:pan.querySelector('h3'),zone:pan});
   };
   vivre();
-  $('geoNote').textContent=top.length?'Somme des sondes des adresses les plus actives dont le pays est connu (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle.':'';
+  $('geoNote').textContent=top.length?T("tableau.geo.note", "Somme des sondes des adresses les plus actives dont le pays est connu (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle."):'';
 }
 
 // ── Histogramme empilé par catégorie, en SVG ─────────────────────────────────────────────────────────
 function evolution(jours){
   var cible=vide($('evolution')),leg=vide($('evolutionLegende'));
   var dates=Object.keys(jours||{}).sort();
-  if(!dates.length){add(cible,h('div','vide',jours?'Pas encore d’historique.':'Historique indisponible (session requise).'));return;}
+  if(!dates.length){add(cible,h('div','vide',jours?T("tableau.evolution.vide", "Pas encore d’historique."):T("tableau.evolution.indispo", "Historique indisponible (session requise).")));return;}
   // Au-delà de huit catégories la pile devient un dégradé illisible : le reste est regroupé sous « autres ».
   var poids={};
   dates.forEach(function(d){var c=(jours[d]&&jours[d].categories)||{};Object.keys(c).forEach(function(k){poids[k]=(poids[k]||0)+num(c[k]);});});
@@ -296,7 +299,7 @@ function evolution(jours){
   var cles=tete.concat(Object.keys(poids).length>tete.length?['autres']:[]);
   var L=620,H=230,gauche=46,bas=26,haut=10,pas=(L-gauche-8)/dates.length,lb=Math.max(5,Math.min(40,pas-5));
   var maxi=Math.max.apply(null,dates.map(function(d){return num(jours[d]&&jours[d].total);}).concat([1])),ech=(H-bas-haut)/maxi;
-  var s=sv('svg',{'class':'courbe',viewBox:'0 0 '+L+' '+H,role:'img','aria-label':'Évolution journalière des menaces par catégorie'});
+  var s=sv('svg',{'class':'courbe',viewBox:'0 0 '+L+' '+H,role:'img','aria-label':T("tableau.evolution.aria", "Évolution journalière des menaces par catégorie")});
   for(var i=0;i<=4;i++){var y=haut+(H-bas-haut)*i/4;sv('line',{'class':'gr',x1:gauche,y1:y,x2:L,y2:y},s);sv('text',{x:gauche-5,y:y+3,'text-anchor':'end'},s).textContent=nb(Math.round(maxi*(1-i/4)));}
   dates.forEach(function(d,i){
     var cats=(jours[d]&&jours[d].categories)||{},x=gauche+i*pas+(pas-lb)/2,y=H-bas,groupe={};
@@ -306,19 +309,19 @@ function evolution(jours){
     if(dates.length<=12||i%2===0)sv('text',{x:(x+lb/2).toFixed(1),y:H-bas+14,'text-anchor':'middle'},s).textContent=d.slice(5);
   });
   add(cible,s);
-  cles.forEach(function(k){var sp=h('span'),sw=h('i');sw.style.background=teinte(k);add(sp,sw,document.createTextNode(catEmoji(k)+' '+k));add(leg,sp);});
+  cles.forEach(function(k){var sp=h('span'),sw=h('i');sw.style.background=teinte(k);add(sp,sw,document.createTextNode(catEmoji(k)+' '+(k==='autres'?T("tableau.autres", "autres"):k)));add(leg,sp);});
 }
 
 // ── Efficacité : part écartée, part avertie, part seulement observée ─────────────────────────────────
 function efficacite(parCat){
   var cible=vide($('efficacite')),rs=$('efficaciteResume'),lignes=Object.keys(parCat||{});
-  if(!lignes.length){add(cible,h('div','vide',parCat?'Aucune donnée.':'—'));rs.textContent=parCat?'aucune donnée':'—';return;}
+  if(!lignes.length){add(cible,h('div','vide',parCat?T("tableau.aucune_donnee", "Aucune donnée."):'—'));rs.textContent=parCat?T("tableau.efficacite.aucune", "aucune donnée"):'—';return;}
   // Synthèse affichée repliée : part écartée (banni + refusé) sur l'ensemble, et la catégorie qui détecte le plus sans agir.
   var tot=0,ecart=0,pire=null;
   lignes.forEach(function(k){var a=parCat[k]||{},t=num(a.banned)+num(a.robot)+num(a.warning)+num(a.detect);
     tot+=t;ecart+=num(a.banned)+num(a.robot);var passif=num(a.detect)+num(a.warning);
     if(t>=20&&(!pire||passif>pire[1]))pire=[k,passif];});
-  rs.textContent=tot?Math.round(ecart/tot*100)+' % écarté'+(pire&&pire[1]?' · surtout observé : '+pire[0]:''):'aucune donnée';
+  rs.textContent=tot?T("tableau.efficacite.ecarte", "{p} % écarté", {p: Math.round(ecart/tot*100)})+(pire&&pire[1]?T("tableau.efficacite.surtout", " · surtout observé : {cat}", {cat: pire[0]}):''):T("tableau.efficacite.aucune", "aucune donnée");
   lignes.forEach(function(cat){
     // Refuser n'est pas observer : l'anti-robots répond 403 sans bannir, délibérément (on ne bannit pas Googlebot). Compter ce refus
     // parmi les observations affichait 0 % sur des requêtes pourtant toutes écartées.
@@ -326,9 +329,9 @@ function efficacite(parCat){
     if(!total)return;
     var pc=function(n){return (n/total*100).toFixed(1)+'%';},agi=Math.round((banni+refuse)/total*100);
     var b=h('div','barre'),p=h('span','piste');
-    [[banni,'var(--rouge)','banni'],[refuse,'var(--violet)','refusé sans bannir'],[averti,'var(--orange)','averti'],[observe,'var(--faible)','observé seulement']].forEach(function(x){
+    [[banni,'var(--rouge)',T("tableau.leg.banni", "banni")],[refuse,'var(--violet)',T("tableau.leg.refuse", "refusé sans bannir")],[averti,'var(--orange)',T("tableau.leg.averti", "averti")],[observe,'var(--faible)',T("tableau.leg.observe", "observé seulement")]].forEach(function(x){
       if(!x[0])return;var sp=h('span',null,null,x[2]+' : '+nb(x[0]));sp.style.width=pc(x[0]);sp.style.background=x[1];add(p,sp);});
-    add(b,h('span','nom',catEmoji(cat)+' '+cat,cat),p,h('span','chiffre',agi+' % écarté · '+nb(total)));add(cible,b);
+    add(b,h('span','nom',catEmoji(cat)+' '+cat,cat),p,h('span','chiffre',T("tableau.efficacite.ligne", "{p} % écarté · {n}", {p: agi, n: nb(total)})));add(cible,b);
   });
 }
 
@@ -337,31 +340,31 @@ function efficacite(parCat){
 // Nature lue dans la SÉQUENCE réellement sondée par la campagne de l'adresse, jamais devinée depuis le volume.
 function natureSeq(seq){
   var t=(seq||[]).join(' ').toLowerCase();
-  if(/\.env|credential|\.aws|\.git|passwd|id_rsa|secret/.test(t))return ['\u{1F511}','moissonne des secrets'];
-  if(/wp-|admin|login|phpmyadmin|\.php/.test(t))                  return ['\u{1F3AF}','cible des consoles connues'];
-  if(/\.\.|%2e%2e|\/etc\/|cgi-bin|shell|eval/.test(t))            return ['\u{1F4A3}','tente une exécution'];
-  if(t.trim()==='/'||t.trim()==='')                              return ['\u{1F4D6}','énumère des noms d’hôtes'];
-  return ['\u{1F916}','balayage automatisé'];
+  if(/\.env|credential|\.aws|\.git|passwd|id_rsa|secret/.test(t))return ['\u{1F511}',T("tableau.nature.secrets", "moissonne des secrets")];
+  if(/wp-|admin|login|phpmyadmin|\.php/.test(t))                  return ['\u{1F3AF}',T("tableau.nature.consoles", "cible des consoles connues")];
+  if(/\.\.|%2e%2e|\/etc\/|cgi-bin|shell|eval/.test(t))            return ['\u{1F4A3}',T("tableau.nature.execution", "tente une exécution")];
+  if(t.trim()==='/'||t.trim()==='')                              return ['\u{1F4D6}',T("tableau.nature.hotes", "énumère des noms d’hôtes")];
+  return ['\u{1F916}',T("tableau.nature.balayage", "balayage automatisé")];
 }
 function attaquants(ips,pays,camps,bans){
   var cible=vide($('attaquants')),lignes=Object.keys(ips||{});
-  if(!lignes.length){add(cible,h('div','vide',ips?'Aucune donnée.':'—'));return;}
+  if(!lignes.length){add(cible,h('div','vide',ips?T("tableau.aucune_donnee", "Aucune donnée."):'—'));return;}
   var parIP={},bannies={};
   (camps||[]).forEach(function(c){(c.attaquants||[]).forEach(function(ip){parIP[ip]=c;});});
   ((bans&&bans.bans)||[]).forEach(function(b){if(b&&b.ip)bannies[b.ip]=b;});
   var max=lignes.reduce(function(m,ip){return Math.max(m,num(ips[ip]));},1),box=h('div','acteurs');
   lignes.forEach(function(ip){
     var n=num(ips[ip]),p=(pays||{})[ip]||'',interne=ip==='local',c=parIP[ip];
-    var nat=interne?['\u{1F3E0}','trafic interne de la box']:natureSeq(c&&c.exemple_sequence);
+    var nat=interne?['\u{1F3E0}',T("tableau.nature.interne", "trafic interne de la box")]:natureSeq(c&&c.exemple_sequence);
     // Graduation sur le MAXIMUM OBSERVÉ, pas sur des paliers fixes : ce qui compte est de voir qui domine CE tableau-ci.
     var part=Math.min(1,n/max),cls=part>=.6?'n4':part>=.3?'n3':part>=.1?'n2':'';
     var ban=bannies[ip],d=h('div','acteur'+(interne?' interne':''));
-    var id=h('span','ident');add(id,h('code',null,ip),h('small',null,interne?'\u{1F3E0} interne':drapeau(p)+' '+(p||'??')));
-    var m=h('span','multi '+cls);add(m,h('b',null,nb(n)),h('i',null,'sondes'));
+    var id=h('span','ident');add(id,h('code',null,ip),h('small',null,interne?'\u{1F3E0} '+T("tableau.interne", "interne"):drapeau(p)+' '+(p||'??')));
+    var m=h('span','multi '+cls);add(m,h('b',null,nb(n)),h('i',null,T("tableau.sondes", "sondes")));
     add(d,h('span','nat',nat[0],nat[1]),id,m);
-    if(c){var a=h('a','liencamp','\u{1F9EC} '+String(c.signature||'').slice(0,8),'campagne '+(c.signature||'')+' — '+(c.nb_attaquants||(c.attaquants||[]).length)+' IP au même mode opératoire');a.href='#campagnesPan';add(d,a);}
-    else add(d,h('span','liencamp z','—','aucune campagne corrélée pour cette adresse'));
-    add(d,ban?h('span','tampon banni','BANNI','drop nft actif'+(ban.expires_in?', expire dans '+ban.duration:'')):h('span','tampon libre','LIBRE','vue mais pas écartée du réseau'));
+    if(c){var a=h('a','liencamp','\u{1F9EC} '+String(c.signature||'').slice(0,8),T("tableau.camp.titre", "campagne {sig} — {n} IP au même mode opératoire", {sig: c.signature||'', n: c.nb_attaquants||(c.attaquants||[]).length}));a.href='#campagnesPan';add(d,a);}
+    else add(d,h('span','liencamp z','—',T("tableau.camp.aucune_ip", "aucune campagne corrélée pour cette adresse")));
+    add(d,ban?h('span','tampon banni',T("tableau.tampon.banni", "BANNI"),T("tableau.tampon.drop", "drop nft actif")+(ban.expires_in?T("tableau.tampon.expire", ", expire dans {d}", {d: ban.duration}):'')):h('span','tampon libre',T("tableau.tampon.libre", "LIBRE"),T("tableau.tampon.libre.titre", "vue mais pas écartée du réseau")));
     add(box,d);
   });
   add(cible,box);
@@ -372,35 +375,35 @@ function attaquants(ips,pays,camps,bans){
 function court(p){p=String(p||'');return p.length>28?p.slice(0,18)+'…'+p.slice(-8):p;}
 function campagnes(data){
   var box=vide($('campagnes')),camps=(data&&data.campagnes)||[];
-  if(!camps.length){add(box,h('div','vide',data?'Aucune campagne corrélée pour l’instant.':'—'));return;}
+  if(!camps.length){add(box,h('div','vide',data?T("tableau.camp.aucune", "Aucune campagne corrélée pour l’instant."):'—'));return;}
   camps.slice(0,12).forEach(function(c){
     var na=c.nb_attaquants||0,hv=c.haute_valeur||0,d=h('div','camp1'),sq=h('span','campseq1');
     var seq=(c.exemple_sequence||[]).slice(0,5);
     if(seq.length)seq.forEach(function(p,i){if(i)add(sq,h('span','seqar','→'));add(sq,h('code','seqchip',court(p),String(p)));});else add(sq,h('span',null,'—'));
     add(d,h('code','campsig',String(c.signature||'').slice(0,8)));
     if(c.outil)add(d,h('span','camptool',c.outil));
-    add(d,h('span','campnb',na+' IP · '+nb(c.sondes||0)),h('span','camphv'+(hv?'':' z'),'🔑 '+hv,'sondes de secret ou d’exécution'),sq);
+    add(d,h('span','campnb',T("tableau.camp.nb", "{na} IP · {n}", {na: na, n: nb(c.sondes||0)})),h('span','camphv'+(hv?'':' z'),'🔑 '+hv,T("tableau.camp.hv", "sondes de secret ou d’exécution")),sq);
     add(box,d);
   });
 }
 
 // ── Surfaces surveillées ─────────────────────────────────────────────────────────────────────────────
 // Le journal mélange DEUX producteurs : sbxwaf (HTTP seul) et authwatch (SSH, SMTP, IMAP, leurres) ; un total unique ne dirait pas de quelle surface vient la menace.
-var SURFACE_INFO={http:['🌐','HTTP','sbxwaf, devant les services'],ssh:['🔑','SSH','échecs d’authentification'],smtp:['✉️','SMTP','SASL refusé sur postfix'],imap:['📥','IMAP','connexions dovecot'],leurre:['🕳️','Leurres','services inexistants'],autre:['❓','Autre','authwatch, type non classé']};
+function surfaceInfo(){return {http:['🌐','HTTP',T("tableau.surface.http", "sbxwaf, devant les services")],ssh:['🔑','SSH',T("tableau.surface.ssh", "échecs d’authentification")],smtp:['✉️','SMTP',T("tableau.surface.smtp", "SASL refusé sur postfix")],imap:['📥','IMAP',T("tableau.surface.imap", "connexions dovecot")],leurre:['🕳️',T("tableau.surface.leurres", "Leurres"),T("tableau.surface.leurre", "services inexistants")],autre:['❓',T("tableau.surface.autre.nom", "Autre"),T("tableau.surface.autre", "authwatch, type non classé")]};}
 function surfaces(parType,parOrigine){
-  var el=vide($('surfaces'));
+  var el=vide($('surfaces')),SURFACE_INFO=surfaceInfo();
   if(!parType){add(el,h('div','vide','—'));return;}
   var cles=Object.keys(SURFACE_INFO).filter(function(k){return num(parType[k])>0;});
-  if(!cles.length){add(el,h('div','vide','Aucun événement classé pour l’instant.'));return;}
+  if(!cles.length){add(el,h('div','vide',T("tableau.surfaces.vide", "Aucun événement classé pour l’instant.")));return;}
   var total=cles.reduce(function(a,k){return a+num(parType[k]);},0)||1;
   cles.forEach(function(k){var d=SURFACE_INFO[k],n=num(parType[k]),v=h('div','sv',nb(n)+' ');add(v,h('small',null,Math.round(n/total*100)+' %'));
     add(el,add(h('div','surf'),h('div','k',d[0]+' '+d[1]),v,h('div','sub',d[2])));});
   var o=parOrigine||{},w=num(o.waf),a=num(o.authwatch);
-  if(w||a)add(el,add(h('div','surf'),h('div','k','⚙️ Moteurs'),h('div','sub','sbxwaf '+nb(w)),h('div','sub','authwatch '+nb(a))));
+  if(w||a)add(el,add(h('div','surf'),h('div','k','⚙️ '+T("tableau.moteurs", "Moteurs")),h('div','sub','sbxwaf '+nb(w)),h('div','sub','authwatch '+nb(a))));
 }
 // Petit tableau deux colonnes trié, pour comptes visés, leurres touchés et noms non routés.
 // authwatch masque le compte visé (#3924) : « … » seul = nom inconnu, jamais dévoilé (#4296).
-function compteLu(k){return k==='…'?'nom inconnu (masqué)':k;}
+function compteLu(k){return k==='…'?T("tableau.compte.masque", "nom inconnu (masqué)"):k;}
 function table1(cible,obj,entete,videTexte){
   var el=vide($(cible));
   if(!obj){add(el,h('div','vide','—'));return;}
@@ -409,15 +412,15 @@ function table1(cible,obj,entete,videTexte){
   var t=h('table'),hd=h('tr'),tb=h('tbody');
   add(hd,h('th',null,entete[0]),h('th','d',entete[1]));add(t,add(h('thead'),hd),tb);
   var tot=0;Object.keys(obj).forEach(function(k){tot+=num(obj[k]);});
-  if(cible==='comptesVises'&&tot>0&&tot<10)add(el,h('div','vide',nb(tot)+(tot>1?' tentatives':' tentative')+' sur la période : SSH et messagerie ne sont pas ouverts au public, l’essentiel passe par le web.'));
+  if(cible==='comptesVises'&&tot>0&&tot<10)add(el,h('div','vide',(tot>1?T("tableau.comptes.peu", "{n} tentatives sur la période : SSH et messagerie ne sont pas ouverts au public, l’essentiel passe par le web.", {n: nb(tot)}):T("tableau.comptes.peu_un", "{n} tentative sur la période : SSH et messagerie ne sont pas ouverts au public, l’essentiel passe par le web.", {n: nb(tot)}))));
   items.forEach(function(kv){var k=cible==='comptesVises'?compteLu(kv[0]):kv[0];add(tb,add(h('tr'),h('td',k===kv[0]?'mono':null,k,k),h('td','d n',nb(kv[1]))));});
   add(el,t);
 }
 function detections(liste){
   var cible=vide($('detections'));
-  if(!liste||!liste.length){add(cible,h('div','vide',liste?'Aucune détection déclarée.':'—'));return;}
+  if(!liste||!liste.length){add(cible,h('div','vide',liste?T("tableau.detections.vide", "Aucune détection déclarée."):'—'));return;}
   liste.forEach(function(x){var d=h('div','det'+(x.actif?'':' off')),t=h('div');
-    add(t,h('b',null,(x.emoji||'')+' '+x.nom),h('span',null,x.actif?'✓ ON':'○ inactif'));add(d,t,h('p',null,x.detail||''));add(cible,d);});
+    add(t,h('b',null,(x.emoji||'')+' '+x.nom),h('span',null,x.actif?'✓ ON':'○ '+T("tableau.detections.inactif", "inactif")));add(d,t,h('p',null,x.detail||''));add(cible,d);});
 }
 
 // ── Démonstration : adresses de documentation (RFC 5737), noms fictifs, rien n'est écrit ─────────────
@@ -452,13 +455,13 @@ function rend(stats,hist,bans,detec,camps){
   campagnes(camps);
   detections(detec&&detec.detections);
   surfaces(stats&&stats.par_type,stats&&stats.par_origine);
-  table1('comptesVises',stats&&stats.comptes_vises,['Compte','Tentatives'],'Aucune tentative d’authentification pour l’instant.');
-  table1('leurresTouches',stats&&stats.leurres_touches,['Service','Contacts'],'Aucun leurre touché pour l’instant.');
-  table1('nomsNonRoutes',stats&&stats.noms_non_routes,['Nom demandé','Requêtes'],'Aucun nom hors registre pour l’instant.');
+  table1('comptesVises',stats&&stats.comptes_vises,[T("tableau.col.compte", "Compte"),T("tableau.col.tentatives", "Tentatives")],T("tableau.comptes.vide", "Aucune tentative d’authentification pour l’instant."));
+  table1('leurresTouches',stats&&stats.leurres_touches,[T("tableau.col.service", "Service"),T("tableau.col.contacts", "Contacts")],T("tableau.leurres.vide", "Aucun leurre touché pour l’instant."));
+  table1('nomsNonRoutes',stats&&stats.noms_non_routes,[T("tableau.col.nom", "Nom demandé"),T("tableau.col.requetes", "Requêtes")],T("tableau.noms.vide", "Aucun nom hors registre pour l’instant."));
   var rz=$('nomsResume');
-  if(stats){var nd=num(stats.noms_non_routes_distincts),tot=num(stats.noms_non_routes_total);rz.textContent=nd?nd+' noms distincts · '+nb(tot)+' requêtes au total':'';}else rz.textContent='';
+  if(stats){var nd=num(stats.noms_non_routes_distincts),tot=num(stats.noms_non_routes_total);rz.textContent=nd?T("tableau.noms.resume", "{nd} noms distincts · {n} requêtes au total", {nd: nd, n: nb(tot)}):'';}else rz.textContent='';
   tuiles(stats,bans,detec);
-  try{$('maj').textContent='relevé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}catch(e){$('maj').textContent='—';}
+  try{$('maj').textContent=T("tableau.maj", "relevé à {h}", {h: new Date().toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'})});}catch(e){$('maj').textContent='—';}
   annoncer();
 }
 
@@ -474,9 +477,12 @@ if(EMB)$('navVue').hidden=true;
 if(DEMO)$('demo').hidden=false;
 $('lienLogin').href='/login.html?redirect='+encodeURIComponent(location.pathname);
 $('rafraichir').addEventListener('click',charger);
-charger();
-// Rafraîchissement paresseux : ces agrégats bougent en minutes, pas en secondes.
-setInterval(function(){if(!document.hidden&&!DEMO)charger();},60000);
+(async () => {
+  await window.sbxI18n?.charger("waf");
+  charger();
+  // Rafraîchissement paresseux : ces agrégats bougent en minutes, pas en secondes.
+  setInterval(function(){if(!document.hidden&&!DEMO)charger();},60000);
+})();
 </script>
 </body>
 </html>

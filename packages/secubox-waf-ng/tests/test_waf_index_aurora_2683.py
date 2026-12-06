@@ -22,7 +22,9 @@ PAGES = {"hote": HOTE, "console": CONSOLE}
 def test_page_autonome_sans_dialogue_natif(nom):
     s = PAGES[nom]
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in s
-    assert re.findall(r'<script src="([^"]+)"', s) == ["/shared/sidebar.js"]
+    # #4332 : traduction, la seule page hôte charge /shared/i18n.js ; la console reste inchangée
+    attendus = ["/shared/i18n.js", "/shared/sidebar.js"] if nom == "hote" else ["/shared/sidebar.js"]
+    assert re.findall(r'<script src="([^"]+)"', s) == attendus
     assert "hybrid-dark" not in s and "hybrid-skin" not in s and "crt-" not in s
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "Math.random", "fonts.googleapis"):
         assert interdit not in s, interdit
