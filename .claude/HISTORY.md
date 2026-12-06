@@ -9,6 +9,16 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — SAS : vue Captures par signature, collecteur, EVID et suivi des campagnes (ref #4473, ref #4475, ref #4463 ; épopée #4393)
+
+- **Publié et installé sur gk2** : secubox-waf-ng 1.76.23, secubox-sas-telnet 0.6.11, secubox-sas-analyse 0.1.8
+  (PR #4474, #4476, #4477). Services actifs, preuve d'isolement 15/15.
+- Vue Captures : sessions regroupées par signature, filtres, pagination ≤ 100, rejeu enrichi (echo -ne décodés,
+  boucles ×N, copier, résumé par règles), rapport SOC par échantillon, mobile, 6 langues ; API /sessions : AS et pays.
+- Collecteur : User-Agent de l'outil vu (BusyBox wget → « Wget », curl → curl/7.88.1), clé de collecte URL + arch.
+- EVID : branche #4463 reprise ; chaîne h1→h2→h3, campagnes.json (gk2 : 4 campagnes, 3 🔎, 1 🛡️), conservation 90 j.
+- VALIDATION visuelle de la vue : NON TESTÉE (pas de navigateur). Échec préexistant test_page_attaquants_2354 sur master.
+
 ## 2026-12-06 — SAS : ban total sur malware livré, analyseur Mozi (ref #4466, ref #4468 ; épopée #4393)
 
 - **Publié et installé sur gk2** : secubox-sas-telnet 0.6.8 (PR #4467), secubox-sas-analyse 0.1.7 (PR #4469, #4470,
