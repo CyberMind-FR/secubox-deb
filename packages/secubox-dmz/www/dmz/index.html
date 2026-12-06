@@ -292,7 +292,7 @@
       couche('Coupés depuis la passerelle',nb(reg(d,'input|dmz:passerelle')),'c-cyan'),
       couche('AuthWatch (24 h, toute la box)',m.lisible?actionsTxt((m.authwatch||{}).actions):'—','c-cyan'),
       couche('Jamais bannis ni limités',jb.length?jb.join(', '):'—',jb.length?'c-vert':'c-doux'),
-      couche('Administration et SSH côté Internet','Fermés (garde publique de HAProxy)','c-vert'));
+      d.reglage_present===false?null:couche('Administration et SSH côté Internet','Fermés (garde publique de HAProxy)','c-vert'));
     if(admin&&d.reglage_valide){var vers=d.mode==='protection'?'observation':'protection',b=h('button',vers==='protection'?'prim':null,'Passer en '+vers);b.type='button';
       b.addEventListener('click',function(){confirmer('Passer la DMZ en '+vers+' ? '+(vers==='protection'?'Les dépassements de débit seront bannis et coupés.':'Plus aucun ban ni coupure : les dépassements seront seulement comptés.'),{geste:'mode',mode:vers});});
       A.appendChild(b);
