@@ -1,3 +1,12 @@
+secubox-haproxy (1.14.12-1~trixie1) trixie; urgency=medium
+
+  * Garde publique de la DMZ : si /etc/haproxy/hotes-dmz.lst existe (écrit par secubox-dmzctl), http-in et https-in
+    refusent (403), depuis une source non privée ou depuis la passerelle (passerelles-dmz.lst), tout nom qui n'y
+    figure pas, avant tout routage ; Host capturé au journal (noms à la demande). Défi ACME toujours permis.
+    Sans le fichier, la configuration générée est identique à l'octet près (ref #4484).
+
+ -- Gerald KERMA <devel@cybermind.fr>  Sun, 06 Dec 2026 15:30:00 +0100
+
 secubox-haproxy (1.14.11-1~trixie1) trixie; urgency=medium
 
   * i18n bêta 3, lot E3 : pages exposure et vhost (index, annonce, visibilite) traduites en en-US, de-DE, es-ES, it-IT

@@ -1,0 +1,941 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+"""SecuBox-Deb :: secubox-dmzctl — une box en DMZ d'un routeur reprend SES redirections, protégées (#4484).
+
+Chaîne : Internet → Freebox (DMZ) → routeur du site (DMZ) → cette box → machines du site.
+Réglage : /etc/secubox/dmz-redirections.toml, une entrée [[redirection]] par redirection (lu tel quel par la
+future page de suivi, #4482). Trois sortes :
+
+  web        80/443 → HAProxy (TLS 1.3, un certificat Let's Encrypt PAR nom) → sbxwaf → amont (https, certificat
+             de l'amont non vérifié si déclaré : route sbxwaf « amont TLS », #4239). Les noms : `domaines` de
+             l'entrée (pré-déclarés) et, si [certificats] a_la_demande, tout nom refusé par la garde publique dont le
+             DNS PUBLIC pointe vers l'IP publique constatée de la box (verbe `domaines`, minuteur).
+  http_port  un port HTTP (ex. 8080) → frontal HAProxy dédié (cfg.d) → sbxwaf → amont.
+  dnat       ports TCP bruts (courrier) → DNAT nftables restreint à l'interface WAN et à `fib daddr type local`
+             (un DNAT sans interface capture le SORTANT, constaté sur gk2), débit par source, bans.
+
+Garde publique : HAProxy refuse (403), depuis une source non privée ou depuis la passerelle, tout nom qui n'est pas
+un nom DMZ servi (hotes-dmz.lst, lu par haproxyctl generate). Administration et SSH ne sont jamais ouverts côté WAN.
+
+Verbes : verifier | appliquer | domaines | etat | retirer. Chaque geste est écrit dans /var/log/secubox/audit.log.
+"""
+from __future__ import annotations
+
+import fcntl
+import ipaddress
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import tomllib
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+MODULE = "dmz"
+
+# Racine substituée : tests seulement, et seulement hors root (comme secubox-relais-maillage).
+R = ""
+if os.geteuid() != 0 and os.environ.get("SBX_DMZ_ESSAI"):
+    R = os.environ["SBX_DMZ_ESSAI"].rstrip("/")
+
+
+def _p(chemin: str) -> Path:
+    return Path(R + chemin)
+
+
+CONF = _p("/etc/secubox/dmz-redirections.toml")
+ETAT = _p("/var/lib/secubox-dmz/etat.json")
+AUDIT = _p("/var/log/secubox/audit.log")
+NFT_FICHIER = _p("/etc/nftables.d/secubox-dmz.nft")
+NFT_BASE = _p("/etc/nftables.conf")
+HOTES_DMZ = _p("/etc/haproxy/hotes-dmz.lst")
+PASSERELLES_DMZ = _p("/etc/haproxy/passerelles-dmz.lst")
+CFGD = _p("/etc/haproxy/cfg.d/40-secubox-dmz.cfg")
+ROUTES = _p("/etc/secubox/waf/haproxy-routes.json")
+AMONTS_TLS = _p("/etc/secubox/waf/amonts-tls.json")
+HAPROXY_TOML = _p("/etc/secubox/haproxy.toml")
+CERTS_DIR = _p("/data/haproxy/certs")
+WEBROOT = _p("/usr/share/secubox/www")
+VERROU = _p("/run/secubox-dmz.lock")
+# Verrou commun des écrivains de haproxy-routes.json (secubox-relais-maillage, secubox-pilotage-vhost).
+VERROU_ROUTES = _p("/var/lib/secubox-pilotage-pages/verrou-relais.lock")
+
+TABLE = "secubox_dmz"
+CHAINE_ENTREE = "dmz_entree"
+RESOLVEUR = "1.1.1.1"
+NOM_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+IFACE_RE = re.compile(r"^[a-zA-Z0-9_.-]{1,15}$")
+DUREE_RE = re.compile(r"^([1-9][0-9]{0,4})([smhd])$")
+# Ports jamais repris : SSH, DNS, API/WAF/agrégateur, jonction et WireGuard du maillage, HAProxy (stats).
+PORTS_RESERVES = {22, 53, 7331, 8085, 8404, 8443, 8798, 8799, 8880, 9080, 51820, 51821, 51822, 51825}
+PRIVES = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10")
+RETENTE_REFUS_S = 6 * 3600   # un nom refusé (DNS, plafond, sonde) n'est réexaminé qu'après ce délai
+
+
+class Erreur(Exception):
+    """Réglage refusé ou geste impossible : le message dit quoi faire."""
+
+
+# ───────────────────────────────── utilitaires ─────────────────────────────────
+
+def maintenant() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def horodatage() -> str:
+    return maintenant().isoformat(timespec="seconds")
+
+
+def log(msg: str) -> None:
+    print(f"[{MODULE}] {msg}", flush=True)
+
+
+def audit(evenement: str, **champs) -> None:
+    """Décision de sécurité → journal d'audit (append-only). Valeurs déjà validées ; json.dumps échappe le reste."""
+    ligne = {"ts": horodatage(), "module": MODULE, "evenement": evenement, **champs}
+    try:
+        AUDIT.parent.mkdir(parents=True, exist_ok=True)
+        with open(AUDIT, "a", encoding="utf-8") as f:
+            f.write(json.dumps(ligne, ensure_ascii=False, sort_keys=True) + "\n")
+    except OSError as e:
+        print(f"[{MODULE}] audit non écrit ({e})", file=sys.stderr)
+
+
+def lancer(args: list[str], timeout: int = 120, check: bool = True, entree: str | None = None) -> subprocess.CompletedProcess:
+    if R and args[0] not in ("true", "false"):
+        # Essai : aucune commande système réelle ; SBX_DMZ_CMD reçoit l'argv (journal des tests).
+        journal = os.environ.get("SBX_DMZ_CMD")
+        if journal:
+            with open(journal, "a", encoding="utf-8") as f:
+                f.write(json.dumps(args) + "\n")
+        sortie = os.environ.get("SBX_DMZ_SORTIE_" + re.sub(r"[^A-Z0-9]", "_", Path(args[0]).name.upper()), "")
+        return subprocess.CompletedProcess(args, 0, sortie, "")
+    return subprocess.run(args, check=check, timeout=timeout, capture_output=True, text=True, input=entree)
+
+
+def ecrire_atomique(chemin: Path, contenu: str, mode: int = 0o644) -> None:
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    tmp = chemin.with_name(chemin.name + ".sbxtmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(contenu)
+    os.chmod(tmp, mode)
+    os.replace(tmp, chemin)
+
+
+def lire_json(chemin: Path, defaut):
+    try:
+        with open(chemin, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return defaut
+    except (OSError, ValueError) as e:
+        raise Erreur(f"{chemin} illisible ({e}) : corriger ou retirer le fichier") from e
+
+
+def duree_s(texte: str) -> int:
+    m = DUREE_RE.match(texte)
+    if not m:
+        raise Erreur(f"durée invalide « {texte} » (attendu par ex. 30m, 1h, 2d)")
+    return int(m.group(1)) * {"s": 1, "m": 60, "h": 3600, "d": 86400}[m.group(2)]
+
+
+# ───────────────────────────────── réglage ─────────────────────────────────
+
+def _ipv4(valeur, ou: str) -> str:
+    try:
+        ip = ipaddress.IPv4Address(str(valeur))
+    except ValueError as e:
+        raise Erreur(f"{ou} : adresse IPv4 invalide « {valeur} »") from e
+    if ip.is_loopback or ip.is_multicast or ip.is_unspecified:
+        raise Erreur(f"{ou} : adresse refusée « {valeur} »")
+    return str(ip)
+
+
+def _port(valeur, ou: str, reserve_interdit: bool = True) -> int:
+    if not isinstance(valeur, int) or isinstance(valeur, bool) or not 1 <= valeur <= 65535:
+        raise Erreur(f"{ou} : port invalide « {valeur} »")
+    if reserve_interdit and valeur in PORTS_RESERVES:
+        raise Erreur(f"{ou} : port {valeur} réservé à la box, jamais repris")
+    return valeur
+
+
+def _bool(d: dict, cle: str, defaut: bool, ou: str) -> bool:
+    v = d.get(cle, defaut)
+    if not isinstance(v, bool):
+        raise Erreur(f"{ou}.{cle} : attendu true ou false")
+    return v
+
+
+def _entier(d: dict, cle: str, defaut: int, ou: str, mini: int, maxi: int) -> int:
+    v = d.get(cle, defaut)
+    if not isinstance(v, int) or isinstance(v, bool) or not mini <= v <= maxi:
+        raise Erreur(f"{ou}.{cle} : entier attendu entre {mini} et {maxi}")
+    return v
+
+
+def nom_valide(nom: str) -> bool:
+    return bool(NOM_RE.match(nom)) and not nom.endswith((".local", ".onion", ".invalid", ".lan"))
+
+
+def charger_reglage(chemin: Path = CONF) -> dict:
+    """Lit et VALIDE tout le réglage ; la moindre erreur refuse l'ensemble (rien n'est appliqué à moitié)."""
+    try:
+        with open(chemin, "rb") as f:
+            brut = tomllib.load(f)
+    except FileNotFoundError as e:
+        raise Erreur(f"{chemin} absent") from e
+    except tomllib.TOMLDecodeError as e:
+        raise Erreur(f"{chemin} : TOML invalide ({e})") from e
+
+    g = brut.get("general", {})
+    if not isinstance(g, dict):
+        raise Erreur("[general] : table attendue")
+    wan = g.get("interface_wan", "eth2")
+    if not isinstance(wan, str) or not IFACE_RE.match(wan):
+        raise Erreur(f"general.interface_wan invalide « {wan} »")
+    mode = g.get("mode", "observation")
+    if mode not in ("observation", "protection"):
+        raise Erreur("general.mode : « observation » ou « protection »")
+    ip_pub = g.get("ip_publique", "")
+    if ip_pub:
+        ip_pub = _ipv4(ip_pub, "general.ip_publique")
+    passerelle = g.get("passerelle", "")
+    if passerelle:
+        passerelle = _ipv4(passerelle, "general.passerelle")
+    reglage = {
+        "actif": _bool(g, "actif", False, "general"),
+        "interface_wan": wan,
+        "mode": mode,
+        "ip_publique": ip_pub,
+        "passerelle": passerelle,
+        "debit_courrier_minute": _entier(g, "debit_courrier_minute", 30, "general", 1, 10000),
+        "debit_web_minute": _entier(g, "debit_web_minute", 600, "general", 1, 100000),
+        "duree_ban": duree_s(str(g.get("duree_ban", "1h"))),
+        "postfix_local": _bool(g, "postfix_local", True, "general"),
+    }
+    # JAMAIS BANNIS NI LIMITÉS (règle du propriétaire) : routeurs du site, LAN, maillage, IP publique du site.
+    # « ip_publique » = l'IP publique constatée (ou general.ip_publique). Prioritaire sur toute protection.
+    jb = g.get("jamais_bannis", [])
+    if not isinstance(jb, list):
+        raise Erreur("general.jamais_bannis : liste attendue")
+    exclus = []
+    for v in jb:
+        if v == "ip_publique":
+            exclus.append(v)
+            continue
+        try:
+            exclus.append(str(ipaddress.IPv4Network(str(v), strict=False)))
+        except ValueError as e:
+            raise Erreur(f"general.jamais_bannis : adresse ou préfixe IPv4 invalide « {v} »") from e
+    reglage["jamais_bannis"] = exclus
+
+    c = brut.get("certificats", {})
+    if not isinstance(c, dict):
+        raise Erreur("[certificats] : table attendue")
+    suffixes = c.get("suffixes_autorises", [])
+    if not isinstance(suffixes, list) or not all(isinstance(s, str) and nom_valide(s.lower()) for s in suffixes):
+        raise Erreur("certificats.suffixes_autorises : liste de noms DNS")
+    reglage["certificats"] = {
+        "a_la_demande": _bool(c, "a_la_demande", True, "certificats"),
+        "suffixes_autorises": sorted({s.lower() for s in suffixes}),
+        "emissions_max_jour": _entier(c, "emissions_max_jour", 5, "certificats", 0, 50),
+        "emissions_max_semaine": _entier(c, "emissions_max_semaine", 20, "certificats", 0, 300),
+        "sonde_publique": _bool(c, "sonde_publique", True, "certificats"),
+    }
+
+    entrees = brut.get("redirection", [])
+    if not isinstance(entrees, list):
+        raise Erreur("[[redirection]] : liste de tables attendue")
+    vus_id, ports_pris, redirs, web_defaut = set(), {}, [], None
+    for i, e in enumerate(entrees):
+        ou = f"redirection[{i}]"
+        if not isinstance(e, dict):
+            raise Erreur(f"{ou} : table attendue")
+        rid = e.get("id", "")
+        if not isinstance(rid, str) or not ID_RE.match(rid) or rid in vus_id:
+            raise Erreur(f"{ou}.id invalide ou en double « {rid} »")
+        vus_id.add(rid)
+        ou = f"redirection « {rid} »"
+        sorte = e.get("type")
+        r = {"id": rid, "type": sorte, "actif": _bool(e, "actif", True, ou),
+             "destination": _ipv4(e.get("destination", ""), f"{ou}.destination"),
+             "description": str(e.get("description", ""))[:200]}
+        if ipaddress.IPv4Address(r["destination"]).is_global:
+            raise Erreur(f"{ou}.destination : machine du site attendue (adresse privée)")
+        if sorte == "web":
+            r["port_destination"] = _port(e.get("port_destination", 443), f"{ou}.port_destination", False)
+            r["tls_amont"] = _bool(e, "tls_amont", True, ou)
+            r["verifier_certificat"] = _bool(e, "verifier_certificat", True, ou)
+            if not r["tls_amont"] and not r["verifier_certificat"]:
+                raise Erreur(f"{ou} : verifier_certificat = false n'a de sens qu'avec tls_amont = true")
+            doms = e.get("domaines", [])
+            if not isinstance(doms, list) or not all(isinstance(d, str) and nom_valide(d.lower()) for d in doms):
+                raise Erreur(f"{ou}.domaines : liste de noms DNS")
+            r["domaines"] = sorted({d.lower() for d in doms})
+            r["defaut"] = _bool(e, "defaut", False, ou)
+            for port in (80, 443):
+                if port in ports_pris:
+                    raise Erreur(f"{ou} : une seule entrée web (80/443 déjà pris par « {ports_pris[port]} »)")
+                ports_pris[port] = rid
+            web_defaut = rid
+        elif sorte == "http_port":
+            r["port"] = _port(e.get("port"), f"{ou}.port")
+            if r["port"] in (80, 443):
+                raise Erreur(f"{ou} : 80 et 443 appartiennent à l'entrée web")
+            r["port_destination"] = _port(e.get("port_destination", r["port"]), f"{ou}.port_destination", False)
+            if r["port"] in ports_pris:
+                raise Erreur(f"{ou} : port {r['port']} déjà pris par « {ports_pris[r['port']]} »")
+            ports_pris[r["port"]] = rid
+        elif sorte == "dnat":
+            ports = e.get("ports", [])
+            if not isinstance(ports, list) or not ports:
+                raise Erreur(f"{ou}.ports : liste non vide attendue")
+            r["ports"] = sorted({_port(p, f"{ou}.ports") for p in ports})
+            for p in r["ports"]:
+                if p in (80, 443) or p in ports_pris:
+                    raise Erreur(f"{ou} : port {p} déjà pris par « {ports_pris.get(p, 'web')} »")
+                ports_pris[p] = rid
+        else:
+            raise Erreur(f"{ou}.type : web, http_port ou dnat")
+        redirs.append(r)
+    reglage["redirections"] = redirs
+    reglage["web"] = web_defaut
+    return reglage
+
+
+def entree_web(reglage: dict) -> dict | None:
+    for r in reglage["redirections"]:
+        if r["type"] == "web" and r["actif"]:
+            return r
+    return None
+
+
+# ───────────────────────────────── nftables ─────────────────────────────────
+
+def cle_route_port(r: dict) -> str:
+    """Nom de routage sbxwaf d'un port HTTP : jamais un vrai nom public (.invalid, RFC 2606)."""
+    return f"dmz-{r['id']}.secubox.invalid"
+
+
+def rendu_nft(reglage: dict, au_demarrage: bool) -> str:
+    """Table inet secubox_dmz (DNAT, débits, bans) + chaîne dmz_entree de inet filter (ports HTTP dédiés).
+
+    au_demarrage : le fichier de /etc/nftables.d porte aussi le saut depuis `inet filter input` (chargé après une
+    remise à zéro complète, il n'est posé qu'une fois). À chaud, le saut est posé à part, seulement s'il manque.
+    """
+    wan, prot = reglage["interface_wan"], reglage["mode"] == "protection"
+    ban = reglage["duree_ban"]
+    prives = ", ".join(PRIVES)
+    dnat = [r for r in reglage["redirections"] if r["type"] == "dnat" and r["actif"]]
+    ports_http = [r for r in reglage["redirections"] if r["type"] == "http_port" and r["actif"]]
+    ports_entree = sorted({80, 443} | {r["port"] for r in ports_http}) if entree_web(reglage) or ports_http else []
+    L = [
+        "# SPDX-License-Identifier: LicenseRef-CMSD-1.0",
+        "# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>",
+        "# GÉNÉRÉ par secubox-dmzctl (#4484) depuis /etc/secubox/dmz-redirections.toml — ne pas éditer.",
+        f"# Mode : {reglage['mode']} (observation : dépassements comptés et notés, rien n'est coupé ni banni).",
+        f"table inet {TABLE} {{}}",
+        f"delete table inet {TABLE}",
+        f"table inet {TABLE} {{",
+        f"\tset bans4 {{ type ipv4_addr; flags timeout; timeout {ban}s; }}",
+        f"\tset observes4 {{ type ipv4_addr; flags timeout; timeout {ban}s; }}",
+        "\tset debit_courrier4 { type ipv4_addr; flags dynamic,timeout; timeout 2m; }",
+        "\tset debit_web4 { type ipv4_addr; flags dynamic,timeout; timeout 2m; }",
+    ]
+    exclus = exclusions_resolues(reglage)
+    L.append("\tset exclus4 { type ipv4_addr; flags interval; auto-merge;"
+             + (f" elements = {{ {', '.join(exclus)} }};" if exclus else "") + " }")
+    # Marque « maillage » (0x00100000, MarqueMaillage de sbxwaf) : meshban et les blocs du WAF ne frappent jamais
+    # un paquet qui la porte. Posée au plus tôt (raw) pour toute source jamais bannie.
+    L += ["\tchain marque {", "\t\ttype filter hook prerouting priority raw - 10; policy accept;",
+          '\t\tip saddr @exclus4 meta mark set meta mark | 0x00100000 comment "dmz:jamais-bannis"', "\t}"]
+    if dnat:
+        # Priorité -150 : avant les leurres de messagerie d'authwatch (-120) et toute règle dstnat (-100) ; le premier
+        # verdict NAT d'une connexion l'emporte. fib daddr type local : ce qui ne fait que transiter n'est pas pris.
+        L += ["\tchain prerouting {", "\t\ttype nat hook prerouting priority -150; policy accept;"]
+        for r in dnat:
+            ports = ", ".join(str(p) for p in r["ports"])
+            L.append(f'\t\tiifname "{wan}" fib daddr type local meta nfproto ipv4 tcp dport {{ {ports} }} counter '
+                     f'dnat ip to {r["destination"]} comment "dmz:{r["id"]}"')
+        L.append("\t}")
+        # L'amont répond par SA passerelle (le routeur) : sans masquage, la réponse contournerait la box et le NAT
+        # du routeur la jetterait. Conséquence assumée : l'amont voit l'adresse de la box, pas celle du client.
+        L += ["\tchain postrouting {", "\t\ttype nat hook postrouting priority srcnat; policy accept;"]
+        for r in dnat:
+            ports = ", ".join(str(p) for p in r["ports"])
+            L.append(f'\t\toifname "{wan}" ct status dnat ip daddr {r["destination"]} tcp dport {{ {ports} }} '
+                     f'counter masquerade comment "dmz:{r["id"]}"')
+        L.append("\t}")
+        L += ["\tchain forward {", "\t\ttype filter hook forward priority filter - 20; policy accept;",
+              "\t\tip saddr @exclus4 return"]
+        for r in dnat:
+            ports = ", ".join(str(p) for p in r["ports"])
+            m = f'iifname "{wan}" ct status dnat ip daddr {r["destination"]} tcp dport {{ {ports} }} ct state new'
+            if prot:
+                L.append(f'\t\t{m} ip saddr @bans4 counter drop comment "dmz:{r["id"]}:ban"')
+            sanction = (f"add @bans4 {{ ip saddr }} counter drop" if prot else "add @observes4 { ip saddr } counter")
+            L.append(f'\t\t{m} ip saddr != {{ {prives} }} add @debit_courrier4 {{ ip saddr limit rate over '
+                     f'{reglage["debit_courrier_minute"]}/minute burst 10 packets }} {sanction} comment "dmz:{r["id"]}:debit"')
+        L.append("\t}")
+    L += ["\tchain input {", "\t\ttype filter hook input priority filter - 20; policy accept;",
+          "\t\tip saddr @exclus4 return"]
+    if reglage["passerelle"]:
+        # Si le routeur masquait les connexions de sa DMZ, tout Internet viendrait de SON adresse, privée : jamais
+        # rien d'autre que les ports repris depuis elle (SSH, administration, maillage restent fermés).
+        autorises = ", ".join(str(p) for p in ports_entree) or "80, 443"
+        L.append(f'\t\tiifname "{wan}" ip saddr {reglage["passerelle"]} tcp dport != {{ {autorises} }} ct state new '
+                 f'counter drop comment "dmz:passerelle"')
+    if ports_entree:
+        pe = ", ".join(str(p) for p in ports_entree)
+        m = f'iifname "{wan}" tcp dport {{ {pe} }} ct state new'
+        if prot:
+            L.append(f'\t\t{m} ip saddr @bans4 counter drop comment "dmz:web:ban"')
+        sanction = "add @bans4 { ip saddr } counter drop" if prot else "add @observes4 { ip saddr } counter"
+        L.append(f'\t\t{m} ip saddr != {{ {prives} }} add @debit_web4 {{ ip saddr limit rate over '
+                 f'{reglage["debit_web_minute"]}/minute burst 50 packets }} {sanction} comment "dmz:web:debit"')
+    L += ["\t}", "}"]
+    # Ports HTTP dédiés (8080…) : la base est en DEFAULT DROP ; on n'ouvre QUE ceux-là, et seulement côté WAN.
+    L += ["table inet filter {", f"\tchain {CHAINE_ENTREE} {{", "\t}", "}", f"flush chain inet filter {CHAINE_ENTREE}",
+          f"table inet filter {{", f"\tchain {CHAINE_ENTREE} {{"]
+    for r in ports_http:
+        L.append(f'\t\tiifname "{wan}" tcp dport {r["port"]} accept comment "dmz:{r["id"]}"')
+    L += ["\t}", "}"]
+    if au_demarrage:
+        L.append(f'insert rule inet filter input jump {CHAINE_ENTREE} comment "secubox-dmz"')
+    return "\n".join(L) + "\n"
+
+
+def exclusions_resolues(reglage: dict, etat: dict | None = None) -> list[str]:
+    out = []
+    for v in reglage.get("jamais_bannis", []):
+        if v == "ip_publique":
+            ip = reglage["ip_publique"] or ((etat or {}).get("ip_publique") or {}).get("ip", "")
+            if not ip and ETAT.exists():
+                ip = (lire_json(ETAT, {}).get("ip_publique") or {}).get("ip", "")
+            if ip:
+                out.append(str(ipaddress.IPv4Network(ip + "/32")))
+        else:
+            out.append(v)
+    return sorted(set(out), key=lambda n: ipaddress.IPv4Network(n))
+
+
+# Ensembles de BAN ou de LIMITATION du parc : toute entrée qui recouvre une adresse jamais bannie y est retirée à
+# chaque passe (appliquer, minuteur de 5 min) : secubox_blacklist (liste noire et sa synchro), meshban, blocs du WAF
+# (sbxwaf, authwatch par wafctl), limitation du WAF, antiflood, et ici. Les ensembles de confiance sont laissés.
+ENSEMBLES_BAN = re.compile(r"(ban|bloc|black|quarantine|offender|limite|debit|conn|syn|udp|icmp)", re.I)
+ENSEMBLES_JAMAIS = re.compile(r"(white|confiance|exclus|allowed|seen|pairs|rtmp)", re.I)
+
+
+def chevauche(element: str, exclus: list[str]) -> bool:
+    try:
+        if "-" in element:
+            a, b = (ipaddress.IPv4Address(x.strip()) for x in element.split("-", 1))
+            return any(not (b < n.network_address or a > n.broadcast_address)
+                       for n in (ipaddress.IPv4Network(x) for x in exclus))
+        net = ipaddress.IPv4Network(element, strict=False)
+    except ValueError:
+        return False
+    return any(net.overlaps(ipaddress.IPv4Network(x)) for x in exclus)
+
+
+def elements_texte(elems) -> list[str]:
+    """Éléments d'un ensemble (nft -j) → « a.b.c.d », « a.b.c.d/n » ou « a-b »."""
+    out = []
+    for e in elems or []:
+        v = e["elem"].get("val") if isinstance(e, dict) and "elem" in e else e
+        if isinstance(v, str):
+            out.append(v)
+        elif isinstance(v, dict) and "prefix" in v:
+            out.append(f"{v['prefix']['addr']}/{v['prefix']['len']}")
+        elif isinstance(v, dict) and "range" in v:
+            out.append(f"{v['range'][0]}-{v['range'][1]}")
+    return out
+
+
+def purger_exclus(exclus: list[str]) -> list[dict]:
+    """Retire de tout ensemble de ban ou de limitation chaque entrée qui recouvre une adresse jamais bannie."""
+    if not exclus:
+        return []
+    try:
+        objets = json.loads(lancer(["nft", "-j", "list", "sets"], timeout=60, check=False).stdout or "{}").get("nftables", [])
+    except ValueError:
+        return []
+    retraits = []
+    for o in objets:
+        st = o.get("set")
+        if not st or st.get("type") != "ipv4_addr" or st.get("table") == TABLE and st.get("name") == "exclus4":
+            continue
+        if ENSEMBLES_JAMAIS.search(st["name"]) or not ENSEMBLES_BAN.search(st["name"]):
+            continue
+        detail = lancer(["nft", "-j", "list", "set", st["family"], st["table"], st["name"]], timeout=60, check=False).stdout
+        try:
+            elems = next((x["set"].get("elem") for x in json.loads(detail or "{}").get("nftables", [])
+                          if "set" in x and x["set"].get("table") == st["table"] and x["set"].get("name") == st["name"]), [])
+        except ValueError:
+            continue
+        for el in elements_texte(elems):
+            if chevauche(el, exclus):
+                r = lancer(["nft", "delete", "element", st["family"], st["table"], st["name"], f"{{ {el} }}"],
+                           timeout=30, check=False)
+                retraits.append({"table": st["table"], "ensemble": st["name"], "element": el, "rc": r.returncode})
+    for r in retraits:
+        audit("dmz_jamais_banni_retire", **r)
+        log(f"jamais banni : {r['element']} retiré de {r['table']}/{r['ensemble']}")
+    return retraits
+
+
+def nft_appliquer(reglage: dict) -> None:
+    """Double tampon : fichier candidat → `nft -c` de TOUTE la base → bascule ; refus = l'ancien fichier revient."""
+    nouveau = rendu_nft(reglage, au_demarrage=True)
+    ancien = NFT_FICHIER.read_text(encoding="utf-8") if NFT_FICHIER.exists() else None
+    ecrire_atomique(NFT_FICHIER, nouveau, 0o640)
+    try:
+        lancer(["nft", "-c", "-f", str(NFT_BASE)])
+    except subprocess.CalledProcessError as e:
+        if ancien is None:
+            NFT_FICHIER.unlink(missing_ok=True)
+        else:
+            ecrire_atomique(NFT_FICHIER, ancien, 0o640)
+        raise Erreur(f"nftables refuse la base avec ce fichier, ancien état rétabli : {e.stderr.strip()[:400]}") from e
+    lancer(["nft", "-f", "-"], entree=rendu_nft(reglage, au_demarrage=False))
+    saut_assure()
+
+
+def saut_assure() -> None:
+    sortie = lancer(["nft", "-a", "list", "chain", "inet", "filter", "input"]).stdout
+    if f"jump {CHAINE_ENTREE}" not in sortie:
+        lancer(["nft", "insert", "rule", "inet", "filter", "input", "jump", CHAINE_ENTREE, "comment", '"secubox-dmz"'])
+
+
+def nft_retirer() -> None:
+    NFT_FICHIER.unlink(missing_ok=True)
+    sortie = lancer(["nft", "-a", "list", "chain", "inet", "filter", "input"], check=False).stdout or ""
+    for ligne in sortie.splitlines():
+        m = re.search(rf"jump {CHAINE_ENTREE} .*# handle (\d+)", ligne)
+        if m:
+            lancer(["nft", "delete", "rule", "inet", "filter", "input", "handle", m.group(1)], check=False)
+    lancer(["nft", "-f", "-"], check=False, entree=(
+        f"table inet {TABLE} {{}}\ndelete table inet {TABLE}\n"
+        f"table inet filter {{\n\tchain {CHAINE_ENTREE} {{\n\t}}\n}}\ndelete chain inet filter {CHAINE_ENTREE}\n"))
+
+
+# ───────────────────────────────── HAProxy / sbxwaf ─────────────────────────────────
+
+def rendu_cfgd(reglage: dict) -> str:
+    L = ["# GÉNÉRÉ par secubox-dmzctl (#4484) — ne pas éditer : /etc/secubox/dmz-redirections.toml."]
+    for r in reglage["redirections"]:
+        if r["type"] != "http_port" or not r["actif"]:
+            continue
+        L += [
+            f"frontend dmz-{r['id']}",
+            f"    bind *:{r['port']}",
+            "    mode http",
+            "    # Verdicts internes jamais ceux du client (#3258) ; Host fixé : ce port ne mène QU'À son amont,",
+            "    # jamais à l'administration. Le nom demandé reste lisible pour l'amont (X-Forwarded-Host).",
+            "    http-request del-header X-SecuBox- -m beg",
+            "    http-request set-header X-Forwarded-Proto http",
+            "    http-request set-header X-Forwarded-Host %[req.hdr(host)]",
+            f"    http-request set-header Host {cle_route_port(r)}",
+            "    default_backend sbxwaf_inspector",
+            "",
+        ]
+    return "\n".join(L) + "\n"
+
+
+class VerrouRoutes:
+    """Verrou commun des écrivains de haproxy-routes.json, s'il existe sur cette box."""
+
+    def __enter__(self):
+        self.f = None
+        if VERROU_ROUTES.parent.is_dir() and not VERROU_ROUTES.parent.is_symlink():
+            self.f = open(VERROU_ROUTES, "a+")
+            fcntl.flock(self.f, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        if self.f:
+            self.f.close()
+
+
+def routes_maj(poser: dict[str, tuple[str, int, dict | None]], retirer: set[str]) -> bool:
+    """poser : nom → (ip, port, amont TLS ou None) ; retirer : noms. Rend True si un fichier a changé."""
+    with VerrouRoutes():
+        routes = lire_json(ROUTES, {})
+        amonts = lire_json(AMONTS_TLS, {})
+        avant = (json.dumps(routes, sort_keys=True), json.dumps(amonts, sort_keys=True))
+        for nom in retirer:
+            routes.pop(nom, None)
+            amonts.pop(nom, None)
+        for nom, (ip, port, tls) in poser.items():
+            routes[nom] = [ip, port]
+            if tls is None:
+                amonts.pop(nom, None)
+            else:
+                amonts[nom] = tls
+        if (json.dumps(routes, sort_keys=True), json.dumps(amonts, sort_keys=True)) == avant:
+            return False
+        # amonts-tls.json AVANT les routes : sbxwaf relit les deux quand les routes changent (#4244).
+        ecrire_atomique(AMONTS_TLS, json.dumps(amonts, indent=2, sort_keys=True) + "\n")
+        ecrire_atomique(ROUTES, json.dumps(routes, indent=2, sort_keys=True) + "\n")
+        return True
+
+
+def amont_web(r: dict, nom: str) -> tuple[str, int, dict | None]:
+    tls = {"verifier": r["verifier_certificat"], "sni": nom} if r["tls_amont"] else None
+    return (r["destination"], r["port_destination"], tls)
+
+
+def vhost_present(nom: str) -> bool:
+    try:
+        with open(HAPROXY_TOML, "rb") as f:
+            d = tomllib.load(f)
+    except (FileNotFoundError, tomllib.TOMLDecodeError):
+        return False
+    v = d.get("vhosts") or {}
+    return any(isinstance(x, dict) and x.get("domain") == nom for x in (v.values() if isinstance(v, dict) else v))
+
+
+def haproxy_regenerer() -> None:
+    try:
+        lancer(["haproxyctl", "generate"], timeout=180)
+        lancer(["haproxyctl", "reload"], timeout=120)
+    except subprocess.CalledProcessError as e:
+        raise Erreur(f"HAProxy n'a pas régénéré : {(e.stderr or e.stdout or '').strip()[-400:]}") from e
+    lancer(["systemctl", "reload", "secubox-waf-ng"], check=False, timeout=60)
+
+
+# ───────────────────────────────── état ─────────────────────────────────
+
+def etat_lire() -> dict:
+    e = lire_json(ETAT, {})
+    e.setdefault("domaines", {})
+    e.setdefault("emissions", [])
+    return e
+
+
+def etat_ecrire(e: dict) -> None:
+    ecrire_atomique(ETAT, json.dumps(e, indent=2, sort_keys=True, ensure_ascii=False) + "\n", 0o640)
+
+
+def noms_servis(etat: dict) -> list[str]:
+    return sorted(n for n, d in etat["domaines"].items() if d.get("etat") == "servi")
+
+
+def ecrire_listes_garde(reglage: dict, etat: dict) -> None:
+    ecrire_atomique(HOTES_DMZ, "".join(n + "\n" for n in noms_servis(etat)))
+    ecrire_atomique(PASSERELLES_DMZ, (reglage["passerelle"] + "\n") if reglage["passerelle"] else "")
+
+
+# ───────────────────────────────── postfix ─────────────────────────────────
+
+def postfix_local(etat: dict) -> None:
+    """Postfix de l'hôte limité à la boucle locale : les ports de courrier du WAN sont à l'amont (DNAT)."""
+    try:
+        actuel = lancer(["postconf", "-h", "inet_interfaces"], timeout=30).stdout.strip()
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return  # pas de postfix
+    if actuel == "loopback-only":
+        return
+    etat["postfix_avant"] = actuel
+    lancer(["postconf", "-e", "inet_interfaces = loopback-only"], timeout=30)
+    lancer(["systemctl", "try-restart", "postfix"], timeout=120, check=False)
+    audit("postfix_local", avant=actuel, apres="loopback-only")
+    log(f"postfix : inet_interfaces {actuel} → loopback-only")
+
+
+def postfix_rendre(etat: dict) -> None:
+    avant = etat.pop("postfix_avant", None)
+    if not avant:
+        return
+    lancer(["postconf", "-e", f"inet_interfaces = {avant}"], timeout=30, check=False)
+    lancer(["systemctl", "try-restart", "postfix"], timeout=120, check=False)
+    audit("postfix_rendu", apres=avant)
+
+
+# ───────────────────────────────── verbes ─────────────────────────────────
+
+def cmd_verifier() -> int:
+    r = charger_reglage()
+    log(f"réglage valide : {len(r['redirections'])} redirection(s), actif={r['actif']}, mode={r['mode']}")
+    return 0
+
+
+def cmd_appliquer() -> int:
+    reglage = charger_reglage()
+    etat = etat_lire()
+    if not reglage["actif"]:
+        log("general.actif = false : retrait de ce qui serait posé")
+        return cmd_retirer(reglage, etat)
+    if "ip_publique" in reglage["jamais_bannis"]:
+        ip_publique(reglage, etat)   # l'IP publique du site entre dans les jamais bannis dès la première passe
+        etat_ecrire(etat)
+    web = entree_web(reglage)
+    # Les noms pré-déclarés deviennent candidats (vhost + certificat dès que leur DNS pointe ici).
+    if web:
+        for nom in web["domaines"]:
+            etat["domaines"].setdefault(nom, {"etat": "candidat", "source": "pre-declare", "depuis": horodatage()})
+    # Routes : noms servis vers l'entrée web, ports HTTP vers leur amont ; retire ce qui n'est plus déclaré.
+    poser: dict = {}
+    if web:
+        for nom in noms_servis(etat):
+            poser[nom] = amont_web(web, nom)
+    for r in reglage["redirections"]:
+        if r["type"] == "http_port" and r["actif"]:
+            poser[cle_route_port(r)] = (r["destination"], r["port_destination"], None)
+    anciens = set(etat.get("routes_posees", []))
+    change = routes_maj(poser, anciens - set(poser))
+    etat["routes_posees"] = sorted(poser)
+    ecrire_listes_garde(reglage, etat)
+    cfgd = rendu_cfgd(reglage)
+    if not CFGD.exists() or CFGD.read_text(encoding="utf-8") != cfgd:
+        ecrire_atomique(CFGD, cfgd)
+        change = True
+    nft_appliquer(reglage)
+    purger_exclus(exclusions_resolues(reglage, etat))
+    if reglage["postfix_local"]:
+        postfix_local(etat)
+    etat["applique"] = horodatage()
+    etat["mode"] = reglage["mode"]
+    etat_ecrire(etat)
+    haproxy_regenerer()  # toujours : la garde publique dépend des listes écrites ci-dessus
+    audit("dmz_applique", mode=reglage["mode"], routes_changees=change,
+          redirections=[{k: r[k] for k in ("id", "type", "destination", "actif")} for r in reglage["redirections"]])
+    log(f"appliqué (mode {reglage['mode']}) ; noms servis : {', '.join(noms_servis(etat)) or 'aucun'}")
+    return 0
+
+
+def cmd_retirer(reglage: dict | None = None, etat: dict | None = None) -> int:
+    etat = etat if etat is not None else etat_lire()
+    nft_retirer()
+    routes_maj({}, set(etat.get("routes_posees", [])))
+    etat["routes_posees"] = []
+    CFGD.unlink(missing_ok=True)
+    # La garde publique RESTE, vide : une box qui a été en DMZ ne rouvre jamais son administration à Internet.
+    if HOTES_DMZ.exists():
+        ecrire_atomique(HOTES_DMZ, "")
+    postfix_rendre(etat)
+    etat["applique"] = None
+    etat_ecrire(etat)
+    haproxy_regenerer()
+    audit("dmz_retire")
+    log("redirections retirées (garde publique gardée, vide)")
+    return 0
+
+
+# — domaines à la demande —
+
+def ip_publique(reglage: dict, etat: dict) -> str:
+    if reglage["ip_publique"]:
+        return reglage["ip_publique"]
+    cache = etat.get("ip_publique") or {}
+    if cache.get("ip") and time.time() - cache.get("t", 0) < 3600:
+        return cache["ip"]
+    sortie = lancer(["dig", "+short", "+time=3", "+tries=2", "myip.opendns.com", "A", "@resolver1.opendns.com"],
+                    timeout=20, check=False).stdout
+    ip = next((x for x in sortie.split() if re.match(r"^\d+\.\d+\.\d+\.\d+$", x)), "")
+    if ip:
+        etat["ip_publique"] = {"ip": ip, "t": int(time.time()), "vu": horodatage()}
+    return ip
+
+
+def dns_public(nom: str, sorte: str) -> list[str]:
+    sortie = lancer(["dig", "+short", "+time=3", "+tries=2", nom, sorte, f"@{RESOLVEUR}"], timeout=20, check=False).stdout
+    motif = r"^\d+\.\d+\.\d+\.\d+$" if sorte == "A" else r"^[0-9a-f:]+:[0-9a-f:]*$"
+    return [x for x in sortie.split() if re.match(motif, x)]
+
+
+def noms_refuses_du_journal() -> set[str]:
+    """Noms refusés par la garde publique (403, Host capturé) depuis 15 min, dans le journal de HAProxy."""
+    sortie = lancer(["journalctl", "-t", "haproxy", "--since", "-15min", "-o", "cat", "--no-pager"],
+                    timeout=60, check=False).stdout or ""
+    noms = set()
+    for ligne in sortie.splitlines():
+        m = re.search(r" (?:https?-in)~? \S+ \S+ 403 .*\{([a-z0-9.-]{4,253})(?::\d+)?\}", ligne)
+        if m and nom_valide(m.group(1)):
+            noms.add(m.group(1))
+    return noms
+
+
+def autorise_a_la_demande(nom: str, reglage: dict) -> bool:
+    c = reglage["certificats"]
+    if not c["a_la_demande"]:
+        return False
+    return not c["suffixes_autorises"] or any(nom == s or nom.endswith("." + s) for s in c["suffixes_autorises"])
+
+
+def plafond_atteint(etat: dict, reglage: dict) -> str:
+    t = time.time()
+    etat["emissions"] = [x for x in etat["emissions"] if t - x < 7 * 86400]
+    jour = sum(1 for x in etat["emissions"] if t - x < 86400)
+    if jour >= reglage["certificats"]["emissions_max_jour"]:
+        return f"plafond du jour atteint ({jour})"
+    if len(etat["emissions"]) >= reglage["certificats"]["emissions_max_semaine"]:
+        return f"plafond de la semaine atteint ({len(etat['emissions'])})"
+    return ""
+
+
+def sonde_publique(nom: str) -> bool:
+    """Le défi HTTP-01 de CE nom revient-il à cette box par le chemin public ? Sinon Let's Encrypt échouerait (et
+    chaque échec compte dans ses limites) : avant la bascule DMZ, le routeur envoie encore 80 ailleurs."""
+    jeton = "sbx-dmz-sonde-" + os.urandom(12).hex()
+    dossier = WEBROOT / ".well-known" / "acme-challenge"
+    dossier.mkdir(parents=True, exist_ok=True)
+    fichier = dossier / jeton
+    fichier.write_text(jeton)
+    os.chmod(fichier, 0o644)
+    try:
+        r = lancer(["curl", "-s", "--max-time", "10", f"http://{nom}/.well-known/acme-challenge/{jeton}"],
+                   timeout=20, check=False)
+        return r.stdout.strip() == jeton
+    finally:
+        fichier.unlink(missing_ok=True)
+
+
+def examiner(nom: str, reglage: dict, etat: dict, ip_pub: str) -> str:
+    """Rend « servi » si le nom est désormais servi, sinon le motif du refus (déjà audité)."""
+    d = etat["domaines"].setdefault(nom, {"etat": "candidat", "source": "a-la-demande", "depuis": horodatage()})
+    if not ip_pub:
+        return "IP publique inconnue"
+    a, aaaa = dns_public(nom, "A"), dns_public(nom, "AAAA")
+    if a != [ip_pub]:
+        return f"DNS public A = {a or 'rien'}, attendu [{ip_pub}]"
+    if aaaa:
+        return f"DNS public AAAA = {aaaa} : Let's Encrypt validerait en IPv6, hors de cette box"
+    certificat = CERTS_DIR / f"{nom}.pem"
+    if not (certificat.exists() and certificat.stat().st_size > 0):
+        plafond = plafond_atteint(etat, reglage)
+        if plafond:
+            return plafond
+        if reglage["certificats"]["sonde_publique"] and not sonde_publique(nom):
+            return "sonde HTTP-01 publique sans retour (bascule DMZ pas encore faite ?)"
+        etat["emissions"].append(int(time.time()))
+        etat_ecrire(etat)
+        certbot = "/usr/sbin/secubox-certbot" if Path("/usr/sbin/secubox-certbot").exists() else "certbot"
+        try:
+            lancer([certbot, "certonly", "--webroot", "-w", str(WEBROOT), "-d", nom, "--non-interactive",
+                    "--agree-tos", "--keep-until-expiring", "--register-unsafely-without-email",
+                    "--key-type", "ecdsa"], timeout=300)
+        except subprocess.CalledProcessError as e:
+            audit("dmz_certificat_echec", nom=nom)
+            return f"certbot a échoué : {(e.stderr or '').strip()[-300:]}"
+        lancer(["haproxyctl", "cert", "sync"], timeout=120, check=False)
+        if not R and not (certificat.exists() and certificat.stat().st_size > 0):
+            return f"certificat émis mais absent de {CERTS_DIR}"
+        audit("dmz_certificat_emis", nom=nom)
+    if not vhost_present(nom):
+        lancer(["haproxyctl", "vhost", "add", nom, "sbxwaf_inspector", "true"], timeout=180, check=False)
+    d.update({"etat": "servi", "depuis": horodatage(), "motif": ""})
+    return "servi"
+
+
+def cmd_domaines() -> int:
+    reglage = charger_reglage()
+    if not reglage["actif"]:
+        return 0
+    web = entree_web(reglage)
+    if not web:
+        return 0
+    etat = etat_lire()
+    for nom in web["domaines"]:
+        etat["domaines"].setdefault(nom, {"etat": "candidat", "source": "pre-declare", "depuis": horodatage()})
+    for nom in noms_refuses_du_journal():
+        if nom not in etat["domaines"] and autorise_a_la_demande(nom, reglage):
+            etat["domaines"][nom] = {"etat": "candidat", "source": "a-la-demande", "depuis": horodatage()}
+            audit("dmz_nom_candidat", nom=nom)
+    ip_pub = ip_publique(reglage, etat)
+    purger_exclus(exclusions_resolues(reglage, etat))
+    nouveaux = []
+    for nom, d in sorted(etat["domaines"].items()):
+        if d.get("etat") == "servi":
+            continue
+        if d.get("source") != "pre-declare" and not autorise_a_la_demande(nom, reglage):
+            continue
+        if d.get("etat") == "refuse" and time.time() - d.get("examine", 0) < RETENTE_REFUS_S:
+            continue
+        motif = examiner(nom, reglage, etat, ip_pub)
+        d = etat["domaines"][nom]
+        d["examine"] = int(time.time())
+        if motif == "servi":
+            nouveaux.append(nom)
+            audit("dmz_nom_servi", nom=nom, destination=web["destination"])
+            log(f"{nom} : servi (certificat dédié, WAF, amont {web['destination']})")
+        else:
+            if d.get("motif") != motif:
+                audit("dmz_nom_refuse", nom=nom, motif=motif)
+            d.update({"etat": "refuse", "motif": motif})
+            log(f"{nom} : en attente — {motif}")
+    etat_ecrire(etat)
+    if nouveaux:
+        return cmd_appliquer()
+    return 0
+
+
+def compteurs_nft() -> dict:
+    sortie = lancer(["nft", "-j", "list", "table", "inet", TABLE], timeout=30, check=False).stdout or ""
+    out: dict = {}
+    try:
+        for obj in json.loads(sortie).get("nftables", []):
+            regle = obj.get("rule")
+            if not regle or not regle.get("comment", "").startswith("dmz:"):
+                continue
+            for ex in regle.get("expr", []):
+                if "counter" in ex:
+                    c = out.setdefault(regle["comment"], {"paquets": 0, "octets": 0})
+                    c["paquets"] += ex["counter"].get("packets", 0)
+                    c["octets"] += ex["counter"].get("bytes", 0)
+    except ValueError:
+        pass
+    return out
+
+
+def cmd_etat() -> int:
+    try:
+        reglage = charger_reglage()
+        erreur = ""
+    except Erreur as e:
+        reglage, erreur = None, str(e)
+    etat = etat_lire()
+    print(json.dumps({
+        "reglage_valide": reglage is not None, "erreur": erreur,
+        "actif": bool(reglage and reglage["actif"]), "mode": reglage["mode"] if reglage else None,
+        "redirections": reglage["redirections"] if reglage else [],
+        "domaines": etat["domaines"], "ip_publique": etat.get("ip_publique"),
+        "jamais_bannis": exclusions_resolues(reglage, etat) if reglage else [],
+        "emissions_7j": len([x for x in etat["emissions"] if time.time() - x < 7 * 86400]),
+        "applique": etat.get("applique"), "compteurs": compteurs_nft(),
+    }, indent=2, ensure_ascii=False, sort_keys=True))
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    verbe = argv[1] if len(argv) > 1 else ""
+    verbes = {"verifier": cmd_verifier, "appliquer": cmd_appliquer, "domaines": cmd_domaines,
+              "etat": cmd_etat, "retirer": cmd_retirer}
+    if verbe not in verbes:
+        print(__doc__)
+        return 2
+    if os.geteuid() != 0 and not R and verbe not in ("verifier", "etat"):
+        print(f"[{MODULE}] ERREUR : à lancer en root", file=sys.stderr)
+        return 1
+    try:
+        if verbe in ("verifier", "etat"):
+            return verbes[verbe]()
+        VERROU.parent.mkdir(parents=True, exist_ok=True)
+        with open(VERROU, "a+") as v:
+            fcntl.flock(v, fcntl.LOCK_EX)
+            return verbes[verbe]()
+    except Erreur as e:
+        print(f"[{MODULE}] ERREUR : {e}", file=sys.stderr)
+        if verbe != "verifier":
+            audit("dmz_refus", verbe=verbe, motif=str(e)[:400])
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

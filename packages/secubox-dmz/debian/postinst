@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# secubox-dmz (#4484). Le réglage n'est posé que s'il manque (jamais écrasé) ; il arrive INACTIF (actif = false).
+set -e
+case "$1" in
+configure)
+    if [ ! -e /etc/secubox/dmz-redirections.toml ]; then
+        install -D -m 0640 -o root -g root /usr/share/secubox-dmz/dmz-redirections.toml /etc/secubox/dmz-redirections.toml
+    fi
+    install -d -m 0750 -o root -g root /var/lib/secubox-dmz
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl enable --now secubox-dmz-appliquer.path secubox-dmz-domaines.timer >/dev/null 2>&1 || true
+    # Une montée de version réapplique le réglage (rien n'est posé tant que actif = false), sans bloquer dpkg.
+    systemctl start --no-block secubox-dmz-appliquer.service >/dev/null 2>&1 || true
+    ;;
+esac
+#DEBHELPER#
+exit 0

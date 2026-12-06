@@ -175,6 +175,9 @@ jobs:
           # par défaut. YARA sauté si python3-yara manque sur le runner.
           - suite: secubox-sas-analyse
             chemin: packages/secubox-sas-analyse/tests
+          # DMZ (#4484) : réglage validé, rendu nftables, noms à la demande, jamais bannis (racine substituée).
+          - suite: secubox-dmz
+            chemin: packages/secubox-dmz/tests
           # Le Coffre P1 (#1367) : MK, serrures, compartiments, journal chaîné, API.
           - suite: secubox-vault
             chemin: packages/secubox-vault/tests

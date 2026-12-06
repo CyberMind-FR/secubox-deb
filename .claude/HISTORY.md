@@ -9,6 +9,20 @@
 Entrées datées, les plus récentes en haut. Seul le **mois courant** vit ici ; les mois
 précédents sont dans `archive/HISTORY/AAAA-MM.md` (lus sur demande, voir `archive/INDEX.md`).
 
+## 2026-12-06 — gk1 en DMZ du routeur LGM : redirections reprises et protégées, secubox-dmz (ref #4484 ; webui #4482)
+
+- Nouveau paquet `secubox-dmz` 0.1.1 + `secubox-haproxy` 1.14.12 (garde publique : hors LAN/maillage, et depuis la
+  passerelle, seuls les noms de `/etc/haproxy/hotes-dmz.lst` passent ; Host capturé au journal). Réglage
+  `/etc/secubox/dmz-redirections.toml` (une entrée par redirection), audit.log, mode observation.
+- Installé sur gk1 (bascule DMZ faite par le propriétaire pendant le chantier, service coupé ~30 min) : lgm.kerma.eu
+  certificat Let's Encrypt dédié (HTTP-01), HAProxy → sbxwaf → https://10.6.2.41 (auto-signé, amont déclaré) ;
+  8080 → 10.6.2.30 ; 25/465/993/995/4190 DNAT eth2 + fib local, priorité -150 (avant les leurres -120), masquage
+  vers l'amont (LGM2 voit l'adresse de gk1) ; postfix de gk1 en loopback-only.
+- Jamais bannis (règle du propriétaire) : 192.168.1.254, 10.6.2.1, 10.6.2.0/24, 10.10.0.0/24, IP publique Freebox :
+  marque 0x00100000 (meshban, blocs WAF), retour en tête des chaînes DMZ, purge des ensembles de ban à chaque passe.
+- Limites : sbxwaf n'a pas de mode observation par vhost (règles globales de gk1) ; AuthWatch et la synchro de
+  liste noire ne lisent pas la liste (effet par purge et marque, pas à la source).
+
 ## 2026-12-06 — SAS : zip de regroupement multi-architectures (ref #4481 ; épopée #4393)
 
 - **Livré** (PR #4483 ; secubox-sas-analyse 0.1.9, secubox-waf-ng 1.76.24) : un zip AES « infected » par campagne, ou par chargeur sans campagne (nom haché), variantes `<arch>/<sha256>` + `MANIFESTE.json` (arch, sha256, taille, URL masquée, collecte, EVID, verdict) ; reconstruit seulement si l'ensemble change, écriture atomique, aucun zip sous deux architectures ; zip unitaires inchangés, relus en mémoire. Écrivain AE-2 vérifié avec 7-Zip. API `GET /regroupements/<nom>.zip` (require_jwt), vue Captures « 📦 toutes les archi (N) » en 6 langues. 7 tests.

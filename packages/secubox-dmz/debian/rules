@@ -1,0 +1,25 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+R = debian/secubox-dmz
+
+%:
+	dh $@
+
+override_dh_auto_build:
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -D -m 0755 sbin/secubox-dmzctl $(R)/usr/sbin/secubox-dmzctl
+	install -D -m 0640 conf/dmz-redirections.toml $(R)/usr/share/secubox-dmz/dmz-redirections.toml
+	install -D -m 0644 systemd/secubox-dmz-appliquer.service $(R)/lib/systemd/system/secubox-dmz-appliquer.service
+	install -D -m 0644 systemd/secubox-dmz-appliquer.path $(R)/lib/systemd/system/secubox-dmz-appliquer.path
+	install -D -m 0644 systemd/secubox-dmz-domaines.service $(R)/lib/systemd/system/secubox-dmz-domaines.service
+	install -D -m 0644 systemd/secubox-dmz-domaines.timer $(R)/lib/systemd/system/secubox-dmz-domaines.timer
+	install -d -m 0750 $(R)/var/lib/secubox-dmz
+
+override_dh_fixperms:
+	dh_fixperms -X usr/share/secubox-dmz/dmz-redirections.toml
+
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start
