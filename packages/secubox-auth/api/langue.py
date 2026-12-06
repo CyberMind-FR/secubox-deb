@@ -11,6 +11,10 @@ registre des comptes (users.json, moteur de secubox-users), qu'une préférence 
   - Écriture sous verrou (deux processus servent auth : sa socket et l'agrégateur), fichier temporaire puis
     renommage atomique, mode 0640 ; un fichier illisible repart vide sans jamais lever.
   - Chaque changement : une ligne JSON en ajout seul dans /var/log/secubox/audit.log.
+
+Langue PAR DÉFAUT de la box (#4386) : configuration de la box, /etc/secubox/langue/defaut.toml (`defaut = "en-US"`),
+répertoire secubox:secubox 0750 posé par le postinst (/etc/secubox est root 0755 : le renommage atomique exige un
+répertoire inscriptible). Absente ou illisible : aucune (le navigateur décide). Écrite par l'administrateur seul.
 """
 from __future__ import annotations
 
@@ -39,6 +43,51 @@ def _fichier() -> Path:
 
 def _audit_path() -> Path:
     return Path(os.environ.get("SECUBOX_AUDIT_LOG", "/var/log/secubox/audit.log"))
+
+
+def _fichier_defaut() -> Path:
+    return Path(os.environ.get("SECUBOX_LANGUE_DEFAUT", "/etc/secubox/langue/defaut.toml"))
+
+
+def lire_defaut() -> Optional[str]:
+    """Langue par défaut de la box, ou None (absente, illisible, hors liste blanche). Ne lève jamais."""
+    try:
+        import tomllib
+        with open(_fichier_defaut(), "rb") as f:
+            d = tomllib.load(f)
+    except (OSError, ValueError):
+        return None
+    v = d.get("defaut") if isinstance(d, dict) else None
+    return v if v in LANGUES else None
+
+
+def ecrire_defaut(langue: Optional[str]) -> None:
+    """Écrit (ou efface avec None) la langue par défaut : liste blanche, fichier temporaire puis renommage atomique."""
+    if langue is not None and langue not in LANGUES:
+        raise ValueError("langue hors liste")
+    p = _fichier_defaut()
+    if langue is None:
+        try:
+            os.unlink(p)
+        except FileNotFoundError:
+            pass
+        return
+    texte = ("# Langue par défaut de l'interface SecuBox (#4386). Écrite par la page Système, ne pas éditer à la main.\n"
+             f'defaut = "{langue}"\n')
+    fd, tmp = tempfile.mkstemp(prefix=".defaut.", dir=str(p.parent))
+    try:
+        os.fchmod(fd, 0o640)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(texte)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, p)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def compte_valide(compte: object) -> bool:
@@ -98,9 +147,10 @@ def ecrire(compte: str, langue: str) -> Optional[str]:
         os.close(verrou)
 
 
-def auditer(compte: str, avant: Optional[str], apres: str, ip: str = "") -> None:
+def auditer(compte: str, avant: Optional[str], apres: Optional[str], ip: str = "",
+            evenement: str = "langue_changee") -> None:
     """Ligne JSON en ajout seul dans audit.log. Lève OSError : l'appelant décide."""
-    entree = {"ts": datetime.now(timezone.utc).isoformat(), "module": "auth", "evenement": "langue_changee",
+    entree = {"ts": datetime.now(timezone.utc).isoformat(), "module": "auth", "evenement": evenement,
               "compte": compte, "avant": avant, "apres": apres}
     if ip:
         entree["ip"] = ip

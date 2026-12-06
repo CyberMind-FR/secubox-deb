@@ -279,5 +279,15 @@
   "ki.arret.aria": "Minutos antes de la parada",
   "no.servi.t": "Lo que el nombre público sirve siempre, sea cual sea el relé.",
   "no.autres.t": "Cualquier otra ruta del nombre público: 404, o retransmitida al destino anterior de su ruta si el relé está abierto.",
-  "no.cible.t": "Destino anterior de la ruta del nombre, retomado por la acogida (#3821)."
+  "no.cible.t": "Destino anterior de la ruta del nombre, retomado por la acogida (#3821).",
+  "pan.langue": "Idioma",
+  "lg.moi": "Mi idioma",
+  "lg.moi.btn": "Aplicar",
+  "lg.moi.note": "Guardado en su perfil: le sigue en cualquier equipo. Mismo efecto que la elección al pie de la barra lateral.",
+  "lg.box": "Idioma predeterminado de la caja",
+  "lg.box.note": "Solo para administradores. Se usa para un visitante, una cuenta sin idioma elegido y las páginas públicas, antes del idioma del navegador. Cada cambio se escribe en el registro de auditoría.",
+  "lg.box.aucune": "— idioma del navegador —",
+  "lg.box.ok": "Idioma predeterminado de la caja: {l}.",
+  "lg.box.retiree": "Idioma predeterminado retirado: se aplica el idioma del navegador.",
+  "lg.box.refus": "Solo para administradores."
 }

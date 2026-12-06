@@ -279,5 +279,15 @@
   "ki.arret.aria": "Minuti prima dell’arresto",
   "no.servi.t": "Ciò che il nome pubblico serve sempre, qualunque sia il relay.",
   "no.autres.t": "Qualsiasi altro percorso del nome pubblico: 404, oppure inoltrato alla destinazione precedente del suo percorso se il relay è aperto.",
-  "no.cible.t": "Destinazione precedente del percorso del nome, ripresa dall’accoglienza (#3821)."
+  "no.cible.t": "Destinazione precedente del percorso del nome, ripresa dall’accoglienza (#3821).",
+  "pan.langue": "Lingua",
+  "lg.moi": "La mia lingua",
+  "lg.moi.btn": "Applica",
+  "lg.moi.note": "Conservata nel tuo profilo: ti segue su ogni dispositivo. Stesso effetto della scelta in fondo alla barra laterale.",
+  "lg.box": "Lingua predefinita del box",
+  "lg.box.note": "Riservato agli amministratori. Usata per un visitatore, un account senza lingua scelta e le pagine pubbliche, prima della lingua del browser. Ogni modifica è scritta nel registro di audit.",
+  "lg.box.aucune": "— lingua del browser —",
+  "lg.box.ok": "Lingua predefinita del box: {l}.",
+  "lg.box.retiree": "Lingua predefinita rimossa: si applica la lingua del browser.",
+  "lg.box.refus": "Riservato agli amministratori."
 }

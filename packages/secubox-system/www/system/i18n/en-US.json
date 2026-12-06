@@ -279,5 +279,15 @@
   "ki.arret.aria": "Minutes before the stop",
   "no.servi.t": "What the public name always serves, whatever the relay.",
   "no.autres.t": "Any other path of the public name: 404, or relayed to the former target of its route if the relay is open.",
-  "no.cible.t": "Former target of the name’s route, taken over by the welcome page (#3821)."
+  "no.cible.t": "Former target of the name’s route, taken over by the welcome page (#3821).",
+  "pan.langue": "Language",
+  "lg.moi": "My language",
+  "lg.moi.btn": "Apply",
+  "lg.moi.note": "Kept in your profile: it follows you on any device. Same effect as the choice at the bottom of the sidebar.",
+  "lg.box": "Box default language",
+  "lg.box.note": "Administrators only. Used for a visitor, an account with no chosen language and public pages, before the browser language. Every change is written to the audit log.",
+  "lg.box.aucune": "— browser language —",
+  "lg.box.ok": "Box default language: {l}.",
+  "lg.box.retiree": "Default language removed: the browser language applies.",
+  "lg.box.refus": "Administrators only."
 }
