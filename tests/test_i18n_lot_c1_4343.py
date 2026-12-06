@@ -109,7 +109,8 @@ def test_completude_voit_les_composants():
 
 @pytest.mark.parametrize("page", EXCLUES)
 def test_pages_exclues_restent_autonomes(page):
-    assert "/shared/i18n.js" not in (DEPOT / "packages" / page).read_text(encoding="utf-8")
+    # traduites depuis le lot F3 (#4377) par leur COPIE locale de i18n.js (tests/test_i18n_lot_f3_4377.py), jamais par /shared/
+    assert 'src="/shared/i18n.js"' not in (DEPOT / "packages" / page).read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("module", sorted(LOT))

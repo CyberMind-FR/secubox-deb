@@ -7,5 +7,6 @@
   "tuile.inst.t": "Catalogue modules whose package is installed (dpkg).",
   "fed.chercher.ph": "Search an object (name, description, licence)…",
   "cat.indispo": "Catalogue unavailable.",
-  "mod.n": "{n} in the catalogue"
+  "mod.n": "{n} in the catalogue",
+  "bq.vide": "The catalogue is empty or unreachable for now."
 }

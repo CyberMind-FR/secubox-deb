@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <script src="/shared/dernier-releve.js"></script>
+<!-- Traduction (#4377) : copie de /shared/i18n.js à côté de la page (relative : /appstore/i18n.js sous admin, /i18n.js sous boutique.<domaine>). -->
+<script src="i18n.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--
   SPDX-License-Identifier: LicenseRef-CMSD-1.0
@@ -121,14 +123,14 @@ dialog::backdrop{background:rgba(2,8,20,.65);backdrop-filter:blur(4px)}
 <div class="wrap">
   <header class="top">
     <div class="bar">
-      <div class="marque"><b>Boutique</b><small>Les apps de votre box</small></div>
-      <span class="pastille" id="etat" hidden>BOX EN LIGNE</span>
+      <div class="marque"><b data-i18n="bq.marque">Boutique</b><small data-i18n="bq.sous_titre">Les apps de votre box</small></div>
+      <span class="pastille" id="etat" hidden data-i18n="bq.en_ligne">BOX EN LIGNE</span>
       <label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l5 5"/></svg>
-        <input id="q" type="search" placeholder="Rechercher une app" aria-label="Rechercher une app"></label>
+        <input id="q" type="search" data-i18n-attr="placeholder:bq.rechercher;aria-label:bq.rechercher" placeholder="Rechercher une app" aria-label="Rechercher une app"></label>
     </div>
     <nav class="tabs" role="tablist" id="tabs"></nav>
-    <div class="demo" id="demo" hidden>Démonstration : apps et états d’exemple, aucune installation réelle.</div>
-    <div class="info" id="session" hidden>Aucune mesure : session requise. <a id="connexion" href="/login.html" style="color:inherit">Se connecter</a></div>
+    <div class="demo" id="demo" hidden data-i18n="bq.demo">Démonstration : apps et états d’exemple, aucune installation réelle.</div>
+    <div class="info" id="session" hidden><span data-i18n="bq.session">Aucune mesure : session requise.</span> <a id="connexion" href="/login.html" style="color:inherit" data-i18n="bq.connexion">Se connecter</a></div>
     <div class="erreur" id="erreur" hidden></div>
   </header>
   <main id="main"></main>
@@ -139,6 +141,13 @@ dialog::backdrop{background:rgba(2,8,20,.65);backdrop-filter:blur(4px)}
 const Q=new URLSearchParams(location.search),DEMO=!!Q.get('demo');
 if(Q.get('embed'))document.body.classList.add('emb');
 const API='/api/v1/appstore';
+/* Traduction (bêta 3, #4377) : français dans la page, catalogue /appstore/i18n/ (admin) ou /i18n/ (boutique.<domaine>, sans profil :
+   ce vhost n'expose pas /api/v1/auth, la langue vient de sbx_lang puis du navigateur). Les données (fiches, besoins, groupes) restent en français. */
+const T=(k,fr,v)=>window.sbxI18n?window.sbxI18n.T(k,fr,v):fr.replace(/\{(\w+)\}/g,(m,x)=>v&&x in v?v[x]:m);
+const LOCALE=()=>(window.sbxI18n&&window.sbxI18n.langue())||'fr-FR';
+const SOUS_ADMIN=location.pathname.indexOf('/appstore/')===0;
+// catégorie affichée : libellé français d'une liste close (CAT_FR, fiches) traduit par clé construite bq.cat.<libellé sans accent> ; le filtre garde le français
+const catT=c=>T('bq.cat.'+String(c).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_'),c);
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const court=n=>String(n||'').replace(/^secubox-/,'');
@@ -171,7 +180,7 @@ function habiller(m){
     hors:!m.installed&&!!m.hors_formule,formule:String(m.formule_requise||''),
     visible:!f.cacher&&(!!FICHES[m.name]||CAT_VISIBLES.has(m.category))&&m.installable!==false&&!m.tier_locked,fiche:!!FICHES[m.name]}}
 function teinte(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h}
-const tri=(a,b)=>a.ordre-b.ordre||a.n.localeCompare(b.n,'fr');
+const tri=(a,b)=>a.ordre-b.ordre||a.n.localeCompare(b.n,LOCALE());
 const paquets=()=>MODS.map(habiller).filter(a=>a.visible).sort(tri);
 /* Un besoin (boutique-besoins.json) regroupe plusieurs solutions ; un paquet solution n'est pas listé seul, sauf dans « Installées ». */
 const TRAITS=['','oui','att'];
@@ -184,7 +193,7 @@ function solution(x){
 function besoins(){
   return Object.keys(BESOINS).map(k=>{const b=BESOINS[k];if(!b||typeof b!=='object'||!Array.isArray(b.solutions))return null;
     const sols=b.solutions.map(solution),n=sols.filter(x=>x.present).length;if(!n)return null;const id='besoin:'+k;
-    return{id:id,besoin:true,n:String(b.nom||k),d:String(b.resume||'')+' · '+n+' solution'+(n>1?'s':''),l:String(b.detail||''),c:String(b.categorie||'Divers'),
+    return{id:id,besoin:true,n:String(b.nom||k),d:String(b.resume||'')+' · '+(n>1?T("bq.solutions","{n} solutions",{n:n}):T("bq.solution","{n} solution",{n:n})),l:String(b.detail||''),c:String(b.categorie||'Divers'),
       h:teinte(id),ordre:b.ordre||999,inst:sols.some(x=>x.inst),sols:sols,rech:sols.map(x=>x.n).join(' ')}}).filter(Boolean)}
 const apps=()=>{const sol=solutionsDe();return paquets().filter(a=>!sol.has(a.id)).concat(besoins()).sort(tri)};
 const toutes=()=>paquets().concat(besoins());
@@ -194,13 +203,13 @@ function icone(a,cls){const e=el('div','ico'+(cls?' '+cls:''),a.n.charAt(0).toUp
   e.style.background='linear-gradient(145deg,hsl('+a.h+' 80% 58%),hsl('+((a.h+30)%360)+' 75% 38%))';e.setAttribute('aria-hidden','true');return e}
 function bouton(a,cls){
   const b=el('button','get '+(cls||''));b.type='button';b.dataset.id=a.id;
-  if(a.besoin){b.textContent=a.inst?'Ouvrir':'Choisir';if(a.inst)b.classList.add('open');
+  if(a.besoin){b.textContent=a.inst?T("bq.ouvrir","Ouvrir"):T("bq.choisir","Choisir");if(a.inst)b.classList.add('open');
     b.addEventListener('click',ev=>{ev.stopPropagation();ouvrir(a.id)});return b}
-  if(a.bientot){b.textContent='Bientôt';b.classList.add('bientot');b.disabled=true;return b}
-  if(a.hors){b.textContent=a.formule?'Formule '+a.formule:'Hors formule';b.classList.add('bientot');b.disabled=true;return b}   // #3338 : le serveur refuse aussi
-  if(BUSY[a.id]){b.textContent=BUSY[a.id]==='remove'?'Retrait…':'Installation…';b.classList.add('busy');b.disabled=true}
-  else if(a.inst){b.textContent='Ouvrir';b.classList.add('open')}
-  else b.textContent='Obtenir';
+  if(a.bientot){b.textContent=T("bq.bientot","Bientôt");b.classList.add('bientot');b.disabled=true;return b}
+  if(a.hors){b.textContent=a.formule?T("bq.formule","Formule {f}",{f:a.formule}):T("bq.hors_formule","Hors formule");b.classList.add('bientot');b.disabled=true;return b}   // #3338 : le serveur refuse aussi
+  if(BUSY[a.id]){b.textContent=BUSY[a.id]==='remove'?T("bq.retrait","Retrait…"):T("bq.installation","Installation…");b.classList.add('busy');b.disabled=true}
+  else if(a.inst){b.textContent=T("bq.ouvrir","Ouvrir");b.classList.add('open')}
+  else b.textContent=T("bq.obtenir","Obtenir");
   b.addEventListener('click',ev=>{ev.stopPropagation();agir(a)});return b}
 
 /* #3338 : l'adresse réelle de l'app. Son vhost (fiche « ouvrir: vhost ») sinon son administration, sur le domaine de la
@@ -209,75 +218,76 @@ function urlApp(a,hote,proto){
   const h=String(hote||location.hostname),pr=String(proto||location.protocol)+'//',dom=/^(boutique|admin)\./.test(h)?h.replace(/^[^.]+\./,''):h;
   const f=FICHES[a.id]||{},c=court(a.id);
   return f.ouvrir==='vhost'?pr+c+'.'+dom+'/':pr+'admin.'+dom+'/'+c+'/'}
+// traduits au rendu par clé construite bq.err.<statut> (liste dans le test)
 const ERREURS={409:'Une autre installation est en cours : attendez qu’elle finisse.',404:'Cette app n’est plus proposée par le dépôt.',
   428:'Confirmation requise.',507:'Espace disque insuffisant sur la box.'};
 async function agir(a){
-  if(a.inst){if(DEMO){toast('Ouverture de '+a.n+' (démonstration)');return}location.assign(urlApp(a));return}
+  if(a.inst){if(DEMO){toast(T("bq.ouverture_demo","Ouverture de {n} (démonstration)",{n:a.n}));return}location.assign(urlApp(a));return}
   const r=await ecrire('POST','/module/'+encodeURIComponent(a.id)+'/action/install');
-  if(r.demo){BUSY[a.id]='install';rendre();setTimeout(()=>{delete BUSY[a.id];const m=MODS.filter(x=>x.name===a.id)[0];if(m)m.installed=true;rendre();toast(a.n+' est installée (démonstration)')},1800);return}
+  if(r.demo){BUSY[a.id]='install';rendre();setTimeout(()=>{delete BUSY[a.id];const m=MODS.filter(x=>x.name===a.id)[0];if(m)m.installed=true;rendre();toast(T("bq.installee_demo","{n} est installée (démonstration)",{n:a.n}))},1800);return}
   if(r.ok&&r.statut===202){BUSY[a.id]='install';rendre();suivre();return}
-  if(r.ok){toast(a.n+' est installée');await charger();return}
-  if(r.statut===401||r.statut===403)toast('Réservé à l’administrateur : connectez-vous pour installer.');
-  else if(ERREURS[r.statut])toast(a.n+' : '+ERREURS[r.statut]);
-  else toast('Installation impossible'+(r.data&&r.data.detail?' : '+r.data.detail:'.'));
+  if(r.ok){toast(T("bq.installee","{n} est installée",{n:a.n}));await charger();return}
+  if(r.statut===401||r.statut===403)toast(T("bq.reserve","Réservé à l’administrateur : connectez-vous pour installer."));
+  else if(ERREURS[r.statut])toast(a.n+' : '+T('bq.err.'+r.statut,ERREURS[r.statut]));
+  else toast(r.data&&r.data.detail?T("bq.impossible_detail","Installation impossible : {d}",{d:r.data.detail}):T("bq.impossible","Installation impossible."));
   rendre()}
 async function suivre(){
   if(SUIVI)return;SUIVI=true;let echecs=0;
   try{while(Object.keys(BUSY).length){
     await new Promise(f=>setTimeout(f,SONDE_MS));
-    let jobs;try{jobs=(await lire('/jobs')).jobs||{};echecs=0}catch(e){if(++echecs>=20){BUSY={};toast('Suivi interrompu : rechargez la page.');rendre();return}continue}
+    let jobs;try{jobs=(await lire('/jobs')).jobs||{};echecs=0}catch(e){if(++echecs>=20){BUSY={};toast(T("bq.suivi_interrompu","Suivi interrompu : rechargez la page."));rendre();return}continue}
     for(const nom of Object.keys(BUSY)){const t=jobs[nom];if(t&&t.etat==='en-cours')continue;
       if(!t&&(ABSENT[nom]=(ABSENT[nom]||0)+1)<4)continue;   // #3338 : juste après le 202, /jobs peut ne pas encore la lister
       delete ABSENT[nom];delete BUSY[nom];
       const a=habiller({name:nom});
-      toast(!t?a.n+' : suivi perdu, vérifiez l’état.':t.etat==='ok'?a.n+' est installée.':a.n+' : '+(t.message||'installation impossible'))}
+      toast(!t?T("bq.suivi_perdu","{n} : suivi perdu, vérifiez l’état.",{n:a.n}):t.etat==='ok'?T("bq.installee_point","{n} est installée.",{n:a.n}):a.n+' : '+(t.message||T("bq.installation_impossible","installation impossible")))}
     await charger()}}
   finally{SUIVI=false}}
 
 /* ----- Vues ----- */
 function ligne(a){const r=el('div','app');r.tabIndex=0;r.setAttribute('role','button');
-  r.appendChild(icone(a));const t=el('div','txt');t.appendChild(el('b',null,a.n));t.appendChild(el('span',null,a.d));t.appendChild(el('em',null,a.c));
+  r.appendChild(icone(a));const t=el('div','txt');t.appendChild(el('b',null,a.n));t.appendChild(el('span',null,a.d));t.appendChild(el('em',null,catT(a.c)));
   r.appendChild(t);r.appendChild(bouton(a));
   r.addEventListener('click',()=>ouvrir(a.id));r.addEventListener('keydown',e=>{if(e.key==='Enter')ouvrir(a.id)});return r}
 function liste(items){const l=el('div','list');
-  if(!items.length){l.appendChild(el('div','empty','Aucune app ne correspond.'));return l}
+  if(!items.length){l.appendChild(el('div','empty',T("bq.aucune","Aucune app ne correspond.")));return l}
   items.forEach(a=>l.appendChild(ligne(a)));return l}
 const rechercher=items=>{const q=etat.q.trim().toLowerCase();return q?items.filter(a=>(a.n+' '+a.d+' '+a.c+' '+(a.rech||'')).toLowerCase().indexOf(q)>=0):items};
 
 function groupesVisibles(){
   return GROUPES.map(g=>({id:g.id,t:g.label,d:g.description,m:(g.membres||[]).map(x=>apps().filter(a=>a.id===x.name)[0]).filter(Boolean)})).filter(g=>g.m.length>=2)}
 function carteGroupe(g){
-  const c=el('article','feat');c.appendChild(el('div','eyebrow','Ensemble'));c.appendChild(el('h3',null,g.t));c.appendChild(el('p',null,g.d));
+  const c=el('article','feat');c.appendChild(el('div','eyebrow',T("bq.ensemble","Ensemble")));c.appendChild(el('h3',null,g.t));c.appendChild(el('p',null,g.d));
   const s=el('div','stack');g.m.slice(0,6).forEach(a=>s.appendChild(icone(a)));c.appendChild(s);
   const manque=g.m.filter(a=>!a.inst);
-  const r=el('div','row');r.appendChild(el('small',null,manque.length?manque.length+' à installer sur '+g.m.length:'Tout est installé'));
-  const b=el('button','get');b.type='button';b.textContent=manque.length?'Tout obtenir':'Complet';b.disabled=!manque.length;
-  b.addEventListener('click',()=>{manque.forEach(a=>agir(a));toast('Installation de '+manque.length+' app'+(manque.length>1?'s':''))});
+  const r=el('div','row');r.appendChild(el('small',null,manque.length?T("bq.a_installer_sur","{n} à installer sur {t}",{n:manque.length,t:g.m.length}):T("bq.tout_installe","Tout est installé")));
+  const b=el('button','get');b.type='button';b.textContent=manque.length?T("bq.tout_obtenir","Tout obtenir"):T("bq.complet","Complet");b.disabled=!manque.length;
+  b.addEventListener('click',()=>{manque.forEach(a=>agir(a));toast(manque.length>1?T("bq.installation_n","Installation de {n} apps",{n:manque.length}):T("bq.installation_1","Installation de {n} app",{n:manque.length}))});
   r.appendChild(b);c.appendChild(r);return c}
 function vueAuj(m){
   const tous=apps(),a=tous.filter(x=>x.vedette&&!x.inst)[0]||tous.filter(x=>!x.inst)[0];
-  if(a){const h=el('section','hero');const top=el('div');top.appendChild(el('div','eyebrow','À découvrir'));top.appendChild(el('h3',null,a.n));top.appendChild(el('p',null,a.l));h.appendChild(top);
+  if(a){const h=el('section','hero');const top=el('div');top.appendChild(el('div','eyebrow',T("bq.a_decouvrir","À découvrir")));top.appendChild(el('h3',null,a.n));top.appendChild(el('p',null,a.l));h.appendChild(top);
     const f=el('div','foot');f.appendChild(icone(a));const mt=el('div','meta');mt.appendChild(el('b',null,a.n));mt.appendChild(el('span',null,a.d));f.appendChild(mt);f.appendChild(bouton(a));h.appendChild(f);
     h.addEventListener('click',()=>ouvrir(a.id));m.appendChild(h)}
   const g=groupesVisibles();
-  if(g.length){m.appendChild(el('h2',null,'Fonctionnalités'));const d=el('div','duo');g.slice(0,4).forEach(x=>d.appendChild(carteGroupe(x)));m.appendChild(d)}
+  if(g.length){m.appendChild(el('h2',null,T("bq.fonctionnalites","Fonctionnalités")));const d=el('div','duo');g.slice(0,4).forEach(x=>d.appendChild(carteGroupe(x)));m.appendChild(d)}
   const dispo=tous.filter(x=>!x.inst).slice(0,6);
-  if(dispo.length){m.appendChild(el('h2',null,'À installer'));m.appendChild(liste(dispo))}
+  if(dispo.length){m.appendChild(el('h2',null,T("bq.a_installer","À installer")));m.appendChild(liste(dispo))}
   if(!tous.length)m.appendChild(vide())}
 function vueApps(m){
   const cats=['Tout'];apps().forEach(a=>{if(cats.indexOf(a.c)<0)cats.push(a.c)});
   const ch=el('div','chips');ch.style.marginTop='16px';
-  cats.forEach(c=>{const b=el('button',null,c);b.type='button';b.setAttribute('aria-pressed',String(etat.cat===c));b.addEventListener('click',()=>{etat.cat=c;rendre()});ch.appendChild(b)});
+  cats.forEach(c=>{const b=el('button',null,c==='Tout'?T("bq.tout","Tout"):catT(c));b.type='button';b.setAttribute('aria-pressed',String(etat.cat===c));b.addEventListener('click',()=>{etat.cat=c;rendre()});ch.appendChild(b)});
   m.appendChild(ch);const w=el('div');w.style.marginTop='16px';
   w.appendChild(liste(rechercher(apps().filter(a=>etat.cat==='Tout'||a.c===etat.cat))));m.appendChild(w)}
-function vueFonc(m){m.appendChild(el('h2',null,'Fonctionnalités'));const g=groupesVisibles();
+function vueFonc(m){m.appendChild(el('h2',null,T("bq.fonctionnalites","Fonctionnalités")));const g=groupesVisibles();
   if(!g.length){m.appendChild(vide());return}const d=el('div','duo');g.forEach(x=>d.appendChild(carteGroupe(x)));m.appendChild(d)}
-function vueInst(m){m.appendChild(el('h2',null,'Installées sur cette box'));m.appendChild(liste(rechercher(paquets().filter(a=>a.inst))))}
-function vide(){return el('div','empty',SESSION_OK?'Le catalogue est vide ou injoignable pour le moment.':'—')}
+function vueInst(m){m.appendChild(el('h2',null,T("bq.installees_box","Installées sur cette box")));m.appendChild(liste(rechercher(paquets().filter(a=>a.inst))))}
+function vide(){return el('div','empty',SESSION_OK?T("bq.vide","Le catalogue est vide ou injoignable pour le moment."):'—')}
 
 function rendre(){
   const t=$('tabs');t.textContent='';
-  [['auj','Aujourd’hui'],['apps','Apps'],['fonc','Fonctionnalités'],['inst','Installées']].forEach(o=>{const b=el('button',null,o[1]);b.type='button';b.setAttribute('role','tab');
+  [['auj',T("bq.onglet.auj","Aujourd’hui")],['apps',T("bq.onglet.apps","Apps")],['fonc',T("bq.fonctionnalites","Fonctionnalités")],['inst',T("bq.onglet.inst","Installées")]].forEach(o=>{const b=el('button',null,o[1]);b.type='button';b.setAttribute('role','tab');
     b.setAttribute('aria-selected',String(etat.onglet===o[0]));b.addEventListener('click',()=>{etat.onglet=o[0];rendre();scrollTo(0,0)});t.appendChild(b)});
   const m=$('main');m.textContent='';
   ({auj:vueAuj,apps:vueApps,fonc:vueFonc,inst:vueInst})[etat.onglet](m);
@@ -292,10 +302,10 @@ function empreinte(a){return JSON.stringify(a.besoin?a.sols.map(x=>[x.n,x.presen
 function carteSolution(x){
   const r=el('div','sol'+(x.inst?' choisie':''));const ic=x.a||{n:x.n,h:teinte(x.n)};r.appendChild(icone(ic));
   const t=el('div');t.style.minWidth='0';t.appendChild(el('b',null,x.n));t.appendChild(el('div','qui',x.qui));t.appendChild(el('p',null,x.texte));
-  const tr=el('div','traits');if(x.inst)tr.appendChild(el('span','trait oui','Installée'));
+  const tr=el('div','traits');if(x.inst)tr.appendChild(el('span','trait oui',T("bq.installee_etat","Installée")));
   x.traits.forEach(k=>tr.appendChild(el('span','trait '+k[0],k[1])));t.appendChild(tr);r.appendChild(t);
   if(x.present)r.appendChild(bouton(x.a));
-  else{const b=el('button','get bientot','Bientôt');b.type='button';b.disabled=true;r.appendChild(b)}
+  else{const b=el('button','get bientot',T("bq.bientot","Bientôt"));b.type='button';b.disabled=true;r.appendChild(b)}
   return r}
 function remplir(id){
   const a=app(id),d=$('dlg');if(!a){d.close();return}
@@ -305,44 +315,44 @@ function remplir(id){
   if(cle){const b=[...d.querySelectorAll('[data-id]')].filter(e=>e.dataset.id===cle)[0];if(b&&!b.disabled)b.focus({preventScroll:true})}}
 function garnir(a,d){
   const s=el('div','sheet');
-  const c=el('button','close','Fermer');c.type='button';c.dataset.id='fermer';c.addEventListener('click',()=>d.close());s.appendChild(c);
+  const c=el('button','close',T("bq.fermer","Fermer"));c.type='button';c.dataset.id='fermer';c.addEventListener('click',()=>d.close());s.appendChild(c);
   const h=el('div','head');h.appendChild(icone(a));const t=el('div');t.style.minWidth='0';
-  if(a.besoin)t.appendChild(el('div','besoin','Un besoin, plusieurs solutions'));
+  if(a.besoin)t.appendChild(el('div','besoin',T("bq.besoin","Un besoin, plusieurs solutions")));
   t.appendChild(el('h3',null,a.n));t.appendChild(el('div','note',a.d));
   if(!a.besoin){const bt=bouton(a,'big');bt.style.marginTop='12px';t.appendChild(bt)}
   h.appendChild(t);s.appendChild(h);
   if(a.besoin){
     s.appendChild(el('p',null,a.l));
-    const w=el('div','sols');w.appendChild(el('h4',null,'Solutions libres pour ce besoin'));
+    const w=el('div','sols');w.appendChild(el('h4',null,T("bq.solutions_libres","Solutions libres pour ce besoin")));
     a.sols.forEach(x=>w.appendChild(carteSolution(x)));s.appendChild(w);
-    s.appendChild(el('div','note','Plusieurs solutions peuvent cohabiter. Ouvrir les ports média d\'une visio se confirme ensuite dans son administration.'));
+    s.appendChild(el('div','note',T("bq.cohabiter","Plusieurs solutions peuvent cohabiter. Ouvrir les ports média d'une visio se confirme ensuite dans son administration.")));
     d.appendChild(s);return}
-  const f=el('div','facts');[[a.c,'Catégorie'],[a.v||'—','Version'],[a.inst?(a.run?'En marche':'Installée'):'Disponible','État']].forEach(x=>{const q=el('div');q.appendChild(el('b',null,x[0]));q.appendChild(el('span',null,x[1]));f.appendChild(q)});s.appendChild(f);
+  const f=el('div','facts');[[catT(a.c),T("bq.categorie","Catégorie")],[a.v||'—',T("bq.version","Version")],[a.inst?(a.run?T("bq.en_marche","En marche"):T("bq.installee_etat","Installée")):T("bq.disponible","Disponible"),T("bq.etat","État")]].forEach(x=>{const q=el('div');q.appendChild(el('b',null,x[0]));q.appendChild(el('span',null,x[1]));f.appendChild(q)});s.appendChild(f);
   s.appendChild(el('p',null,a.l));
   if(PARC.length)s.appendChild(parc(a));
-  s.appendChild(el('div','note',a.inst?'Installée sur cette box.':a.hors?(a.formule?'Disponible avec la formule '+a.formule+'.':'Hors de la formule de cette box.'):'L’installation est réservée à l’administrateur de la box. Vos données restent chez vous.'));
+  s.appendChild(el('div','note',a.inst?T("bq.note_installee","Installée sur cette box."):a.hors?(a.formule?T("bq.note_formule","Disponible avec la formule {f}.",{f:a.formule}):T("bq.note_hors","Hors de la formule de cette box.")):T("bq.note_admin","L’installation est réservée à l’administrateur de la box. Vos données restent chez vous.")));
   d.appendChild(s)}
 /* #3338 volet 4 : sur le maître, installer l'app sur une autre box du parc, par le pilotage (confirmation forte : le
    nom de la box retapé ; la box vérifie sa formule, son dépôt, les mains liées et l'accord de son détenteur). */
 function parc(a){
-  const w=el('div','parc');w.appendChild(el('h4',null,'Installer sur une autre box du parc'));
-  const sel=el('select');sel.setAttribute('aria-label','Box du parc');
+  const w=el('div','parc');w.appendChild(el('h4',null,T("bq.parc.titre","Installer sur une autre box du parc")));
+  const sel=el('select');sel.setAttribute('aria-label',T("bq.parc.box","Box du parc"));
   PARC.forEach(b=>{const o=el('option',null,b.nom);o.value=b.cle;sel.appendChild(o)});
-  const lab=el('label',null,'Retapez le nom de la box pour confirmer');const inp=el('input');inp.type='text';inp.autocomplete='off';lab.appendChild(inp);
-  const bt=el('button','get','Installer sur la box');bt.type='button';
+  const lab=el('label',null,T("bq.parc.retapez","Retapez le nom de la box pour confirmer"));const inp=el('input');inp.type='text';inp.autocomplete='off';lab.appendChild(inp);
+  const bt=el('button','get',T("bq.parc.installer","Installer sur la box"));bt.type='button';
   bt.addEventListener('click',async()=>{
     const b=PARC.filter(x=>x.cle===sel.value)[0];if(!b)return;
-    if(inp.value.trim()!==b.nom){toast('Retapez exactement « '+b.nom+' » pour confirmer.');inp.focus();return}
+    if(inp.value.trim()!==b.nom){toast(T("bq.parc.exactement","Retapez exactement « {b} » pour confirmer.",{b:b.nom}));inp.focus();return}
     bt.disabled=true;
     try{const r=await fetch('/api/v1/pilotage/boxes/'+encodeURIComponent(b.cle)+'/actions/installer',{method:'POST',credentials:'same-origin',
         headers:entetes({'Content-Type':'application/json'}),body:JSON.stringify({args:{paquet:a.id},confirmation:b.nom})});
       let d=null;try{d=await r.json()}catch(e){/* corps vide */}
       const etat=d&&(d.etat||(d.detail&&d.detail.etat));
-      toast(!r.ok?a.n+' sur '+b.nom+' : '+((d&&typeof d.detail==='string')?d.detail:'refusé ('+r.status+')')
-        :etat==='consentement'?a.n+' sur '+b.nom+' : en attente de l’accord du détenteur.'
-        :etat==='refuse'?a.n+' sur '+b.nom+' : refusé par la box'+(d.raison?' ('+d.raison+')':'')+'.'
-        :a.n+' : installation lancée sur '+b.nom+' (suivi dans la Flotte).')}
-    catch(e){toast('Pilotage injoignable.')}
+      toast(!r.ok?T("bq.parc.sur","{n} sur {b}",{n:a.n,b:b.nom})+' : '+((d&&typeof d.detail==='string')?d.detail:T("bq.parc.refuse_code","refusé ({c})",{c:r.status}))
+        :etat==='consentement'?T("bq.parc.sur","{n} sur {b}",{n:a.n,b:b.nom})+' : '+T("bq.parc.accord","en attente de l’accord du détenteur.")
+        :etat==='refuse'?T("bq.parc.sur","{n} sur {b}",{n:a.n,b:b.nom})+' : '+T("bq.parc.refuse_box","refusé par la box")+(d.raison?' ('+d.raison+')':'')+'.'
+        :T("bq.parc.lancee","{n} : installation lancée sur {b} (suivi dans la Flotte).",{n:a.n,b:b.nom}))}
+    catch(e){toast(T("bq.parc.injoignable","Pilotage injoignable."))}
     finally{bt.disabled=false}});
   w.appendChild(sel);w.appendChild(lab);w.appendChild(bt);return w}
 function ouvrir(id){if(!app(id))return;OUVERTE=id;remplir(id);const d=$('dlg');if(!d.open)d.showModal()}
@@ -370,7 +380,7 @@ async function charger(){
   catch(e){PARC=[]}   // pas un maître (ou pas de pilotage) : pas d'installation à distance
   const jb=val(2);if(jb&&jb.jobs)Object.keys(jb.jobs).forEach(n=>{if(jb.jobs[n].etat==='en-cours')BUSY[n]=jb.jobs[n].verbe});
   const rien=e.slice(0,2).every(x=>x.status==='rejected')&&SESSION_OK;
-  $('erreur').hidden=!rien;if(rien)$('erreur').textContent='Impossible de lire l’App Store (service arrêté ou injoignable).';
+  $('erreur').hidden=!rien;if(rien)$('erreur').textContent=T("bq.erreur","Impossible de lire l’App Store (service arrêté ou injoignable).");
   $('etat').hidden=!!rien;
   rendre();if(Object.keys(BUSY).length)suivre()}
 function annoncer(){try{parent.postMessage({sbxVue:Math.ceil(document.querySelector('.wrap').getBoundingClientRect().bottom+scrollY),onglet:'boutique'},location.origin)}catch(e){/* hors iframe */}}
@@ -378,7 +388,8 @@ if(window.ResizeObserver)new ResizeObserver(annoncer).observe(document.body);
 addEventListener('resize',annoncer);
 /* Sous boutique.<domaine>, la connexion est celle du Hall de la même box (cookie SSO du domaine). */
 (function(){const h=location.hostname.split('.');if(h[0]==='boutique'&&h.length>2)$('connexion').href=location.protocol+'//hall.'+h.slice(1).join('.')+'/login.html'})();
-charger();
+// La langue d'abord (avant le premier rendu) ; sans i18n.js, tout de suite en français.
+(window.sbxI18n?(SOUS_ADMIN?window.sbxI18n.charger('appstore'):window.sbxI18n.charger('.',window.sbxI18n.detecter())).catch(()=>null):Promise.resolve()).then(()=>charger());
 setInterval(()=>{const a=document.activeElement,saisie=a&&a.tagName==='INPUT';if(document.hidden||DEMO||saisie||$('dlg').open||SUIVI)return;charger()},60000);
 </script>
 </body>

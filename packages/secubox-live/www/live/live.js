@@ -19,6 +19,11 @@
   poserAmbiance(lireAmbiance() === 'jour');
 
   // ---------------------------------------------------------------------------------------------- utilitaires
+  // ---------------------------------------------------------------------------------------------- langue (bêta 3, #4377)
+  // /i18n.js (copie de /shared/i18n.js, vérifiée par un test) : catalogue /i18n/<langue>.json de ce vhost ; le français est
+  // dans la page. Absent : la page reste en français. Dates et nombres dans la langue active.
+  function T(k, fr, v) { return window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); }
+  function LOCALE() { return (window.sbxI18n && window.sbxI18n.langue()) || 'fr-FR'; }
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   function attrs(n, a) { for (var k in a) { var v = String(a[k]); if (n.getAttribute(k) !== v) n.setAttribute(k, v); } return n; }
@@ -31,7 +36,7 @@
   function liste(v) { return Array.isArray(v) ? v.filter(function (x) { return x && typeof x === 'object' && !Array.isArray(x); }) : null; }
   function nb(v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; }
   function mot(v, max) { return typeof v === 'string' && v.trim() ? Array.from(v.trim()).slice(0, max || 80).join('') : null; }
-  function f(v) { v = nb(v); return v == null ? '—' : Math.round(v).toLocaleString('fr-FR'); }
+  function f(v) { v = nb(v); return v == null ? '—' : Math.round(v).toLocaleString(LOCALE()); }
   function pct(v) { v = nb(v); return v == null || v > 101 ? null : Math.min(100, Math.round(v)); }
   function pc(v) { return v == null ? '—' : v + ' %'; }
   function s(n, sing, plur) { return n != null && n < 2 ? sing : plur; }
@@ -39,7 +44,7 @@
   function propre(o, k) { return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null; }
   function jourTs(j) { return typeof j === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j) && !isNaN(Date.parse(j)) ? Date.parse(j) : null; }
   // Les jours du relevé sont des jours UTC : affichés en UTC, sinon la veille s'affiche à l'ouest de Greenwich.
-  function dateJour(j, o) { var t = jourTs(j); if (t == null) return '—'; o.timeZone = 'UTC'; return new Date(t).toLocaleDateString('fr-FR', o); }
+  function dateJour(j, o) { var t = jourTs(j); if (t == null) return '—'; o.timeZone = 'UTC'; return new Date(t).toLocaleDateString(LOCALE(), o); }
   function essai(quoi, fn) { try { fn(); } catch (e) { console.warn('secubox-live : ' + quoi, e); } }
 
   // Met `parent` en accord avec `items` sans recréer ce qui existe déjà (une clé = un élément).
@@ -62,10 +67,13 @@
     return apres;
   }
 
-  var noms = null;
-  try { noms = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (e) { noms = null; }
+  var noms = null, nomsL = null;
+  function lesNoms() {
+    if (nomsL !== LOCALE()) { nomsL = LOCALE(); try { noms = new Intl.DisplayNames([nomsL], { type: 'region' }); } catch (e) { noms = null; } }
+    return noms;
+  }
   function codeOk(c) { return typeof c === 'string' && /^[A-Z]{2}$/.test(c); }
-  function pays(c) { try { return (noms && noms.of(c)) || c; } catch (e) { return c; } }
+  function pays(c) { try { return (lesNoms() && noms.of(c)) || c; } catch (e) { return c; } }
   function drap(c) { return String.fromCodePoint(127397 + c.charCodeAt(0), 127397 + c.charCodeAt(1)); }
 
   // ---------------------------------------------------------------------------------------------- infobulle
@@ -109,11 +117,11 @@
   var L_TOUR = 118, SOL = 330, calques = null;
   function humeur(n) {
     var c = pct(n.cpu);
-    if (n.etat === 'hors ligne') return ['😴', 'dort'];
-    if (n.etat === 'interface distante') return ['📡', 'à distance'];
-    if (n.etat !== 'en ligne') return ['❔', 'état inconnu'];
-    if (c == null) return ['🙂', 'en ligne'];
-    return c >= 80 ? ['🥵', 'à fond'] : c >= 50 ? ['💪', 'au travail'] : ['😎', 'tranquille'];
+    if (n.etat === 'hors ligne') return ['😴', T("humeur.dort", "dort")];
+    if (n.etat === 'interface distante') return ['📡', T("humeur.distance", "à distance")];
+    if (n.etat !== 'en ligne') return ['❔', T("etat.inconnu", "état inconnu")];
+    if (c == null) return ['🙂', T("humeur.en_ligne", "en ligne")];
+    return c >= 80 ? ['🥵', T("humeur.fond", "à fond")] : c >= 50 ? ['💪', T("humeur.travail", "au travail")] : ['😎', T("humeur.tranquille", "tranquille")];
   }
   function decor(large) {
     var svg = $('skyline'), k, z, etroit = window.innerWidth < 600;
@@ -144,15 +152,15 @@
     }
     calques.sol.appendChild(sv('rect', { x: 0, y: SOL + 1, width: large, height: 69, fill: 'var(--nuit)', opacity: .86 }));
     calques.sol.appendChild(sv('line', { x1: 0, y1: SOL + 1, x2: large, y2: SOL + 1, stroke: 'var(--cyan)', 'stroke-width': 2 }));
-    calques.sol.appendChild(sv('text', { x: large - 8, y: 396, 'text-anchor': 'end', 'font-size': 12 }, '📐 hauteur = mémoire · fenêtres = processeur'));
+    calques.sol.appendChild(sv('text', { x: large - 8, y: 396, 'text-anchor': 'end', 'font-size': 12 }, T("ville.legende", "📐 hauteur = mémoire · fenêtres = processeur")));
   }
   function tour(g, n, i, pas) {
     var nom = mot(n.nom, 40) || '—', hu = humeur(n);
     var connu = n.etat === 'en ligne' || n.etat === 'interface distante';   // sinon : aucun chiffre, tour éteinte
     var cpu = connu ? pct(n.cpu) : null, mem = connu ? pct(n.memoire) : null;
-    var etat = mot(n.etat, 40) || 'état inconnu', marche = connu ? mot(n.marche, 60) : null;
-    var detail = nom + ' (' + (mot(n.role, 40) || '—') + ') · ' + (mot(n.materiel, 80) || 'matériel inconnu') + ' · ' + etat +
-      (connu ? ' · processeur ' + pc(cpu) + ', mémoire ' + pc(mem) + (marche ? ' · ' + marche : '') : ' · pas de mesure en ce moment');
+    var etat = mot(n.etat, 40) || T("etat.inconnu", "état inconnu"), marche = connu ? mot(n.marche, 60) : null;
+    var detail = nom + ' (' + (mot(n.role, 40) || '—') + ') · ' + (mot(n.materiel, 80) || T("tour.materiel_inconnu", "matériel inconnu")) + ' · ' + etat +
+      (connu ? ' · ' + T("tour.mesures", "processeur {cpu}, mémoire {mem}", { cpu: pc(cpu), mem: pc(mem) }) + (marche ? ' · ' + marche : '') : ' · ' + T("tour.sans_mesure", "pas de mesure en ce moment"));
     attrs(g, { 'aria-label': detail, 'data-b': hu[0] + ' ' + detail });
     var sign = [nom, hu[1], cpu, mem, connu, i, pas].join('|');
     if (g.getAttribute('data-s') === sign) return;
@@ -178,7 +186,7 @@
     accorder(calques.tours, N, function (n, i) { return mot(n.nom, 40) || 'sans nom ' + i; },
       function () { return sv('g', { 'class': 'tour', tabindex: 0, role: 'img' }); },
       function (g, n, i) { tour(g, n, i, pas); });
-    phrase('ville-note', N.length ? '' : liste(brut) ? 'Aucun boîtier publié.' : faute('Relevé des boîtiers indisponible.'));
+    phrase('ville-note', N.length ? '' : liste(brut) ? T("ville.aucun", "Aucun boîtier publié.") : faute(T("ville.indispo", "Relevé des boîtiers indisponible.")));
   }
 
   // ---------------------------------------------------------------------------------------------- ouverture et billets
@@ -186,16 +194,16 @@
     var b = nb(t.bloquees_24h), m = nb(t.menaces_24h), si = nb(t.sites_publies), h = [];
     montrer($('h-stop'), b != null);
     dire($('h-stop'), b == null ? '' : f(b));
-    dire($('h-suite'), b == null ? 'Le compteur fait une pause' : s(b, 'attaque stoppée net', 'attaques stoppées net'));
-    if (b == null) h.push('Le nombre d’attaques stoppées n’est pas mesuré en ce moment.');
-    if (m != null) h.push('En 24 heures, ' + f(m) + s(m, ' requête louche a frappé à la porte.', ' requêtes louches ont frappé à la porte.'));
-    if (si != null) h.push((m != null ? 'Pendant ce temps, ' : '') + f(si) + s(si, ' site restait derrière le pare-feu.', ' sites restaient derrière le pare-feu.'));
+    dire($('h-suite'), b == null ? T("ouv.pause", "Le compteur fait une pause") : s(b, T("ouv.stoppee", "attaque stoppée net"), T("ouv.stoppees", "attaques stoppées net")));
+    if (b == null) h.push(T("ouv.non_mesure", "Le nombre d’attaques stoppées n’est pas mesuré en ce moment."));
+    if (m != null) h.push(s(m, T("ouv.louche", "En 24 heures, {n} requête louche a frappé à la porte.", { n: f(m) }), T("ouv.louches", "En 24 heures, {n} requêtes louches ont frappé à la porte.", { n: f(m) })));
+    if (si != null) h.push((m != null ? T("ouv.pendant", "Pendant ce temps,") + ' ' : '') + s(si, T("ouv.site", "{n} site restait derrière le pare-feu.", { n: f(si) }), T("ouv.sites", "{n} sites restaient derrière le pare-feu.", { n: f(si) })));
     dire($('h-phrase'), h.join(' '));
     var on = nb(t.noeuds_en_ligne), tot = nb(t.noeuds_total), et = e.etat_global, txt = [];
-    if (on != null && tot != null) txt.push(f(on) + s(on, ' tour allumée sur ', ' tours allumées sur ') + f(tot));
-    txt.push(et === 'ok' ? 'réseau au complet' : et === 'degrade' ? 'réseau incomplet' : 'état du réseau inconnu');
+    if (on != null && tot != null) txt.push(s(on, T("ouv.tour", "{on} tour allumée sur {tot}", { on: f(on), tot: f(tot) }), T("ouv.tours", "{on} tours allumées sur {tot}", { on: f(on), tot: f(tot) })));
+    txt.push(et === 'ok' ? T("reseau.ok", "réseau au complet") : et === 'degrade' ? T("reseau.degrade", "réseau incomplet") : T("reseau.inconnu", "état du réseau inconnu"));
     var ts = instant(e);
-    if (ts) txt.push('relevé à ' + ts.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+    if (ts) txt.push(T("ouv.releve_a", "relevé à {h}", { h: ts.toLocaleTimeString(LOCALE(), { hour: '2-digit', minute: '2-digit' }) }));
     dire($('h-etat'), txt.join(' · '));
     $('pouls').classList.toggle('ok', et === 'ok');
     $('pouls').classList.toggle('degrade', et === 'degrade');
@@ -207,8 +215,9 @@
   // /pouls.js (copie du composant partagé) : la mesure recule sur ses relevés RÉELS puis revient. Absent : la page reste fixe.
   function pouls(quoi, fn) { if (window.SbxPouls) essai('pouls ' + quoi, function () { fn(window.SbxPouls); }); }
   function passe() { return (liste(dernieres.cartes_passe) || []).filter(function (x) { return nb(x.genere_le); }).slice(-12); }
-  function present() { return perime ? 'au relevé' : 'maintenant'; }
-  function avant(t) { return !perime ? t : t.indexOf('il y a ') ? t : t.slice(7) + ' avant le relevé'; }
+  function present() { return perime ? T("quand.au_releve", "au relevé") : T("quand.maintenant", "maintenant"); }
+  // pouls.js (copie verbatim du composant partagé) écrit « il y a … » en français : seule cette forme est reconnue.
+  function avant(t) { return !perime ? t : t.indexOf('il y a ') ? t : T("quand.avant_releve", "{t} avant le relevé", { t: t.slice(7) }); }
   function ilya(t) { return avant(window.SbxPouls.pur.ecart(t, nb(dernieres.genere_le) || t)); }
   var minis = {}, perime = false;
   function vivreTuile(id, valeurs, libelles, coul) {
@@ -223,14 +232,14 @@
   }
   function vivreTuiles(t, H, cours) {
     if (!window.SbxPouls) return;
-    var l = passe(), dates = l.map(function (x) { return ilya(x.genere_le); }).concat(['à l’instant']);
+    var l = passe(), dates = l.map(function (x) { return ilya(x.genere_le); }).concat([T("quand.instant", "à l’instant")]);
     function suite(k) { return l.map(function (x) { return nb(objet(x.tuiles)[k]); }).concat([nb(t[k])]); }
     vivreTuile('t-requetes', suite('requetes_24h'), dates, 'var(--cyan)');
     vivreTuile('t-bans', suite('bans_actifs'), dates, 'var(--ambre)');
     // Tentatives sur 24 h : les journées PASSÉES complètes (24 h chacune), puis la fenêtre en cours ; jamais la journée partielle.
     var j = (liste(H) || []).filter(function (x) { return jourTs(x.jour) != null && (!cours || x.jour < cours); }).slice(-13);
     vivreTuile('t-menaces', j.map(function (x) { return nb(x.attaques); }).concat([nb(t.menaces_24h)]),
-      j.map(function (x) { return 'le ' + dateJour(x.jour, { day: 'numeric', month: 'short' }); }).concat(['à l’instant']), 'var(--rose)');
+      j.map(function (x) { return T("quand.le", "le {d}", { d: dateJour(x.jour, { day: 'numeric', month: 'short' }) }); }).concat([T("quand.instant", "à l’instant")]), 'var(--rose)');
   }
 
   // ---------------------------------------------------------------------------------------------- carte
@@ -245,9 +254,10 @@
     return d;
   }
   function monde() {
-    var svg = $('monde'), att = carte === 'attaques', coul = att ? 'var(--rose)' : 'var(--cyan)', quoi = att ? 'attaque' : 'visite';
+    var svg = $('monde'), att = carte === 'attaques', coul = att ? 'var(--rose)' : 'var(--cyan)';
     attrs($('m-att'), { 'aria-pressed': att }); attrs($('m-vis'), { 'aria-pressed': !att });
-    attrs(svg, { 'aria-label': 'Carte du monde des ' + (att ? 'attaques' : 'visites') + ' par pays ; flèches du clavier pour passer d’un pays à l’autre' });
+    attrs(svg, { 'aria-label': att ? T("monde.aria_att", "Carte du monde des attaques par pays ; flèches du clavier pour passer d’un pays à l’autre")
+      : T("monde.aria_vis", "Carte du monde des visites par pays ; flèches du clavier pour passer d’un pays à l’autre") });
     if (!mondeCalques) {
       svg.appendChild(sv('path', { d: terre(), fill: 'none', stroke: 'var(--terre)', 'stroke-width': .72, 'stroke-linecap': 'round', 'aria-hidden': 'true' }));
       mondeCalques = { ondes: sv('g', { 'aria-hidden': 'true' }), points: sv('g', {}) };
@@ -271,7 +281,8 @@
         return g;
       },
       function (g, p) {
-        var t = pays(p.code) + ' : ' + f(p.n) + ' ' + s(p.n, quoi, quoi + 's');
+        var t = pays(p.code) + ' : ' + (att ? s(p.n, T("monde.attaque", "{n} attaque", { n: f(p.n) }), T("monde.attaques", "{n} attaques", { n: f(p.n) }))
+          : s(p.n, T("monde.visite", "{n} visite", { n: f(p.n) }), T("monde.visites", "{n} visites", { n: f(p.n) })));
         attrs(g, { 'aria-label': t, 'data-b': drap(p.code) + ' ' + t });
         attrs(g.firstChild, { cx: p.x, cy: p.y, r: p.r + .8 });
         attrs(g.lastChild, { cx: p.x, cy: p.y, r: p.r, fill: coul });
@@ -288,7 +299,7 @@
         instantanes: brut ? passe().map(function (x) { return { t: x.genere_le, pays: liste(x[carte]) }; }).concat([{ t: dernieres.genere_le, pays: l }]) : [],
         quand: $('monde-quand'), zone: svg.closest('.nappe'), maintenant: present() });
     });
-    phrase('monde-note', !brut ? faute('Source indisponible.') : l.length ? '' : att ? 'Aucune attaque géolocalisée.' : 'Aucune visite géolocalisée.');
+    phrase('monde-note', !brut ? faute(T("monde.indispo", "Source indisponible.")) : l.length ? '' : att ? T("monde.aucune_att", "Aucune attaque géolocalisée.") : T("monde.aucune_vis", "Aucune visite géolocalisée."));
   }
   function flecher(e) {
     var pts = Array.from(mondeCalques.points.children), i = pts.indexOf(document.activeElement), j;
@@ -305,6 +316,7 @@
 
   // ---------------------------------------------------------------------------------------------- portes
   var PORTES = {
+    // libellés traduits au rendu par clé construite sur la catégorie : porte.<id>.nom / porte.<id>.aide (liste dans le test)
     host_anomaly: ['👻', 'Adresses fantômes', 'Un nom de site qui n’existe pas ici'],
     aspirateur_ua: ['🌀', 'Aspirateurs', 'Copient des sites entiers à la chaîne'],
     robots: ['🤖', 'Robots curieux', 'Indexent sans demander'],
@@ -324,12 +336,14 @@
         return d;
       },
       function (d, m) {
-        var cat = mot(m.categorie, 40), k = (cat && propre(PORTES, cat)) || ['👾', cat ? cat.replace(/_/g, ' ') : 'Catégorie inconnue', 'Autre tentative notée par le pare-feu'];
+        var cat = mot(m.categorie, 40), connue = cat && propre(PORTES, cat);
+        var k = connue ? [connue[0], T('porte.' + cat + '.nom', connue[1]), T('porte.' + cat + '.aide', connue[2])]
+          : ['👾', cat ? cat.replace(/_/g, ' ') : T("porte.inconnue", "Catégorie inconnue"), T("porte.autre", "Autre tentative notée par le pare-feu")];
         var n = nb(m.n), c = d.children;
         dire(c[0], k[0]); dire(c[1], k[1]); dire(c[2], f(n)); dire(c[3], k[2]);
         c[4].firstChild.style.width = (n ? Math.max(1.5, 100 * n / max) : 0) + '%';
       });
-    phrase('portes-note', !l ? faute('Journal du pare-feu indisponible.') : M.length ? '' : 'Aucune tentative relevée sur 24 h.');
+    phrase('portes-note', !l ? faute(T("waf.indispo", "Journal du pare-feu indisponible.")) : M.length ? '' : T("portes.aucune", "Aucune tentative relevée sur 24 h."));
   }
 
   // ---------------------------------------------------------------------------------------------- heure (égaliseur)
@@ -341,7 +355,7 @@
       ['grille', 'barres', 'g', 'd'].forEach(function (k) { svg.appendChild(heureCalques[k]); });
     }
     montrer(svg, W.length > 0);
-    phrase('heure-vide', W.length ? '' : faute('Journal du pare-feu indisponible.'));
+    phrase('heure-vide', W.length ? '' : faute(T("waf.indispo", "Journal du pare-feu indisponible.")));
     if (!W.length) { dire($('heure-note'), ''); return; }
     var mes = W.filter(function (p) { return nb(p.bloquees) != null; }), max = sommet(W, 'bloquees');
     var tot = mes.reduce(function (a, p) { return a + p.bloquees; }, 0), niveaux = Math.max(1, Math.min(24, Math.ceil(max))), u = 205 / niveaux;
@@ -351,7 +365,7 @@
       function (g, v) {
         var y = 225 - 205 * v / max;
         attrs(g.firstChild, { y1: y, y2: y }); attrs(g.lastChild, { y: y + 4 });
-        dire(g.lastChild, v >= 1000 ? v.toLocaleString('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }) : String(v));
+        dire(g.lastChild, v >= 1000 ? v.toLocaleString(LOCALE(), { notation: 'compact', maximumFractionDigits: 1 }) : String(v));
       });
     accorder(heureCalques.barres, W, function (p, i) { return dec + i; },
       function (p, i) {
@@ -366,15 +380,16 @@
         // à la brique supérieure (une seule requête se voit), la valeur exacte est dans l'infobulle
         attrs(g.firstChild, n == null ? { y2: 222, stroke: 'var(--trait)', 'stroke-dasharray': 'none' }
           : { y2: max ? 225 - Math.ceil(n * niveaux / max - 1e-9) * u : 225, stroke: 'var(--rose)', 'stroke-dasharray': Math.max(.5, u - 2) + ' ' + Math.min(2, u - .5) });
-        attrs(g, { 'data-b': (min ? 'il y a ' + min + ' min' : 'à l’instant') + (vieux ? ' (avant le relevé)' : '') + ' : ' + (n == null ? 'non mesuré' : f(n) + s(n, ' bloquée', ' bloquées')) });
+        attrs(g, { 'data-b': (min ? T("quand.il_y_a_min", "il y a {n} min", { n: min }) : T("quand.instant", "à l’instant")) + (vieux ? ' ' + T("quand.avant_releve_p", "(avant le relevé)") : '') + ' : '
+          + (n == null ? T("non_mesure", "non mesuré") : s(n, T("heure.bloquee", "{n} bloquée", { n: f(n) }), T("heure.bloquees", "{n} bloquées", { n: f(n) }))) });
       });
-    dire(heureCalques.g, vieux ? '1 h avant le relevé' : 'il y a 1 h'); dire(heureCalques.d, vieux ? 'au relevé' : 'maintenant');
-    var note = mes.length ? f(tot) + s(tot, ' bloquée', ' bloquées') + ' · pic ' + f(max) + '/min' : 'non mesurée';
+    dire(heureCalques.g, vieux ? T("heure.1h_avant", "1 h avant le relevé") : T("heure.il_y_a_1h", "il y a 1 h")); dire(heureCalques.d, present());
+    var note = mes.length ? s(tot, T("heure.bloquee", "{n} bloquée", { n: f(tot) }), T("heure.bloquees", "{n} bloquées", { n: f(tot) })) + ' · ' + T("heure.pic", "pic {n}/min", { n: f(max) }) : T("heure.non_mesuree", "non mesurée");
     dire($('heure-note'), note);
-    attrs(svg, { 'aria-label': 'Requêtes bloquées par minute sur la dernière heure : ' + note });
+    attrs(svg, { 'aria-label': T("heure.aria", "Requêtes bloquées par minute sur la dernière heure : {note}", { note: note }) });
     pouls('heure', function (P) {
       P.barres(svg, { cle: 'heure', valeurs: W.map(function (p) { return nb(p.bloquees); }), coul: 'var(--rose)', format: f, barres: heureCalques.barres.children,
-        libelles: function (i) { return vieux ? (59 - dec - i) + ' min avant le relevé' : 'il y a ' + (59 - dec - i) + ' min'; }, quand: $('heure-quand'), zone: svg.parentNode, maintenant: present() });
+        libelles: function (i) { return vieux ? T("quand.min_avant", "{n} min avant le relevé", { n: 59 - dec - i }) : T("quand.il_y_a_min", "il y a {n} min", { n: 59 - dec - i }); }, quand: $('heure-quand'), zone: svg.parentNode, maintenant: present() });
     });
   }
 
@@ -384,23 +399,25 @@
       function () { var d = el('div'); d.appendChild(el('b')); d.appendChild(el('span', 'note')); return d; },
       function (d, k) { dire(d.firstChild, k[0] + ' ' + k[1]); dire(d.lastChild, k[2]); });
   }
+  // traduit au rendu par clé construite : ci.<état> (liste dans le test)
   var CI = { success: ['✅', 'verte'], failure: ['🔴', 'rouge'], cancelled: ['⚪', 'annulée'], in_progress: ['⏳', 'en cours'], queued: ['⏳', 'en attente'], pending: ['⏳', 'en attente'] };
   var OUTILS = { feat: '✨', fix: '🩹', docs: '📚', perf: '⚡', chore: '🧹' };
   function atelier(brut) {
-    var d = objet(brut), ci = mot(d.ci_master, 30), c = ci ? propre(CI, ci) || ['⚪', ci] : ['⚪', '—'], l = liste(d.dernieres);
-    cles('cles', [['🚀', f(d.fusions_7j), 'livraisons en 7 jours'], [c[0], c[1], 'chaîne de tests'], ['💡', f(d.issues_ouvertes), 'idées ouvertes']]);
+    var d = objet(brut), ci = mot(d.ci_master, 30), c0 = ci && propre(CI, ci), c = c0 ? [c0[0], T('ci.' + ci, c0[1])] : ci ? ['⚪', ci] : ['⚪', '—'], l = liste(d.dernieres);
+    cles('cles', [['🚀', f(d.fusions_7j), T("atelier.livraisons", "livraisons en 7 jours")], [c[0], c[1], T("atelier.tests", "chaîne de tests")], ['💡', f(d.issues_ouvertes), T("atelier.idees", "idées ouvertes")]]);
     accorder($('term'), (l || []).slice(0, 5), function (p, i) { return nb(p.num) == null ? 'sans numéro ' + i : p.num; },
       function () { var x = el('div'), e = el('span'); e.setAttribute('aria-hidden', 'true'); [e, el('span', 'n'), el('span')].forEach(function (k) { x.appendChild(k); }); return x; },
       function (x, p) {
-        var t = (mot(p.titre, 160) || 'sans titre').replace(/\s*\((ref|closes) [^)]*\)/g, ''), m = /^(\w+)(\([^)]*\))?!?:\s*/.exec(t);
+        var t = (mot(p.titre, 160) || T("atelier.sans_titre", "sans titre")).replace(/\s*\((ref|closes) [^)]*\)/g, ''), m = /^(\w+)(\([^)]*\))?!?:\s*/.exec(t);
         dire(x.children[0], (m && propre(OUTILS, m[1])) || '🔧');
         dire(x.children[1], nb(p.num) == null ? '—' : '#' + p.num);
         dire(x.children[2], m && t.slice(m[0].length) ? t.slice(m[0].length) : t);
       });
-    phrase('term-note', brut == null ? faute('GitHub injoignable pour le moment.') : l && l.length ? '' : 'Aucune livraison récente à montrer.');
+    phrase('term-note', brut == null ? faute(T("atelier.github", "GitHub injoignable pour le moment.")) : l && l.length ? '' : T("atelier.aucune", "Aucune livraison récente à montrer."));
   }
 
   // ---------------------------------------------------------------------------------------------- histoire
+  // titres traduits au rendu : bande.<id> (liste dans le test) ; b[0] reste la clé du relevé
   var BANDES = [['visites', '👋 visites', 'var(--cyan)', 0], ['attaques', '👾 attaques', 'var(--rose)', 118], ['bans', '⛔ bans', 'var(--ambre)', 236]];
   var histoCalques = null, defile = false;
   function mesures(H, k) { return H.filter(function (x) { return nb(x[k]) != null; }); }
@@ -414,14 +431,15 @@
   function histoire(brut, prod, genere) {
     var svg = $('histo'), H = (liste(brut) || []).slice(-400), dep = objet(prod).depuis, hd = objet(prod).historique_depuis;
     var notes = [];
-    if (jourTs(dep) != null) notes.push('en production depuis le ' + dateJour(dep, { day: 'numeric', month: 'long', year: 'numeric' }));
-    if (jourTs(hd) != null && hd !== dep) notes.push('historique depuis le ' + dateJour(hd, { day: 'numeric', month: 'long', year: 'numeric' }));
+    if (jourTs(dep) != null) notes.push(T("histo.prod", "en production depuis le {d}", { d: dateJour(dep, { day: 'numeric', month: 'long', year: 'numeric' }) }));
+    if (jourTs(hd) != null && hd !== dep) notes.push(T("histo.depuis", "historique depuis le {d}", { d: dateJour(hd, { day: 'numeric', month: 'long', year: 'numeric' }) }));
     dire($('histo-note'), notes.join(' · '));
     var ref = genere ? genere.getTime() : Date.now(), jours = jourTs(dep) == null ? null : Math.round((ref - jourTs(dep)) / L_JOUR);
     var som = function (k) { var v = mesures(H, k); return v.length ? v.reduce(function (a, x) { return a + x[k]; }, 0) : null; };
-    cles('cumuls', [['🎂', f(jours), s(nb(jours), 'jour debout', 'jours debout')], ['👋', f(som('visites')), 'visites mesurées'], ['👾', f(som('attaques')), 'attaques mesurées'], ['⛔', f(som('bans')), 'bans posés']]);
+    cles('cumuls', [['🎂', f(jours), s(nb(jours), T("histo.jour_debout", "jour debout"), T("histo.jours_debout", "jours debout"))], ['👋', f(som('visites')), T("histo.visites", "visites mesurées")],
+      ['👾', f(som('attaques')), T("histo.attaques", "attaques mesurées")], ['⛔', f(som('bans')), T("histo.bans", "bans posés")]]);
     montrer($('frise'), H.length > 0);
-    phrase('histo-vide', H.length ? '' : faute('Historique indisponible.'));
+    phrase('histo-vide', H.length ? '' : faute(T("histo.indispo", "Historique indisponible.")));
     if (!H.length) return;
     if (!histoCalques) {
       histoCalques = { jours: sv('g', {}), titres: sv('g', {}), g: sv('text', { x: 50, y: 366, 'font-size': 12 }), d: sv('text', { x: 1090, y: 366, 'text-anchor': 'end', 'font-size': 12 }) };
@@ -435,24 +453,25 @@
     BANDES.forEach(function (b) { maxi[b[0]] = sommet(H, b[0]); });
     accorder(histoCalques.titres, BANDES, function (b) { return b[0]; },
       function (b) { return sv('text', { x: 50, y: b[3] + 16, 'font-size': 13, 'font-weight': 600 }); },
-      function (t, b) { dire(t, b[1] + ' par jour · ' + (mesures(H, b[0]).length ? 'pic ' + f(maxi[b[0]]) : 'aucun jour mesuré')); });
+      function (t, b) { dire(t, T('bande.' + b[0], b[1]) + ' ' + T("histo.par_jour", "par jour") + ' · ' + (mesures(H, b[0]).length ? T("histo.pic", "pic {n}", { n: f(maxi[b[0]]) }) : T("histo.aucun_jour", "aucun jour mesuré"))); });
     accorder(histoCalques.jours, H, function (x, i) { return jourTs(x.jour) == null ? 'jour ' + i : x.jour; },
       function () { var g = sv('g', { 'class': 'jour' }); BANDES.forEach(function () { g.appendChild(sv('rect', {})); }); g.appendChild(sv('rect', { y: 0, height: 345, fill: 'transparent' })); return g; },
       function (g, x, i) {
-        var X = 50 + i * larg, q = function (v) { return nb(v) == null ? 'non mesuré' : f(v); };
+        var X = 50 + i * larg, q = function (v) { return nb(v) == null ? T("non_mesure", "non mesuré") : f(v); };
         BANDES.forEach(function (b, j) {
           var v = nb(x[b[0]]), y0 = b[3] + 104, hh = v == null ? 8 : maxi[b[0]] ? 78 * v / maxi[b[0]] : 0;
           attrs(g.children[j], { x: X, y: y0 - hh, width: w, height: hh, rx: v == null ? 0 : Math.min(2, w / 2), fill: v == null ? 'var(--trait)' : b[2] });
         });
         attrs(g.lastChild, { x: X, width: larg });
-        attrs(g, { 'data-b': dateJour(x.jour, { day: 'numeric', month: 'long' }) + (cours && x.jour === cours ? ' (journée en cours)' : '') + ' · visites ' + q(x.visites) + ' · attaques ' + q(x.attaques) + ' · bans ' + q(x.bans) });
+        attrs(g, { 'data-b': dateJour(x.jour, { day: 'numeric', month: 'long' }) + (cours && x.jour === cours ? ' ' + T("histo.en_cours", "(journée en cours)") : '') + ' · '
+          + T("histo.jour_detail", "visites {v} · attaques {a} · bans {b}", { v: q(x.visites), a: q(x.attaques), b: q(x.bans) }) });
       });
     dire(histoCalques.g, dateJour(H[0].jour, bref)); dire(histoCalques.d, dateJour(H[H.length - 1].jour, bref));
-    attrs(svg, { 'aria-label': 'Par jour : ' + BANDES.map(function (b) { return b[0] + ' ' + f(som(b[0])) + (som(b[0]) == null ? ' (non mesuré)' : ''); }).join(', ') });
+    attrs(svg, { 'aria-label': T("histo.aria", "Par jour : {l}", { l: BANDES.map(function (b) { return T('bande.' + b[0], b[1]) + ' ' + f(som(b[0])) + (som(b[0]) == null ? ' ' + T("non_mesure_p", "(non mesuré)") : ''); }).join(', ') }) });
     pouls('histoire', function (P) {
       P.barres(svg, { cle: 'histo', valeurs: H.map(function (x) { return nb(x.attaques); }), coul: 'var(--violet)', format: f, barres: histoCalques.jours.children,
-        libelles: H.map(function (x) { return dateJour(x.jour, { day: 'numeric', month: 'short' }) + ' · attaques'; }), quand: $('histo-quand'), zone: $('frise'),
-        maintenant: cours && H[H.length - 1].jour === cours ? 'aujourd’hui' : 'dernier jour' });
+        libelles: H.map(function (x) { return dateJour(x.jour, { day: 'numeric', month: 'short' }) + ' · ' + T("histo.attaques_court", "attaques"); }), quand: $('histo-quand'), zone: $('frise'),
+        maintenant: cours && H[H.length - 1].jour === cours ? T("quand.aujourdhui", "aujourd’hui") : T("quand.dernier_jour", "dernier jour") });
     });
     if (!defile) { defile = true; $('frise').scrollLeft = $('frise').scrollWidth; }   // une seule fois : ensuite, le visiteur décide
     suivreTitres();
@@ -473,16 +492,16 @@
     return d && !isNaN(d.getTime()) ? d : null;
   }
   // Aucun relevé reçu : on ne sait pas QUELLE source manque, on ne l'accuse pas.
-  function faute(t) { return recu ? t : 'Données indisponibles.'; }
+  function faute(t) { return recu ? t : T("donnees.indispo", "Données indisponibles."); }
   function annoncer(t) { dire($('annonce'), t); }
   function etiquette(g, vieux, age) {
-    var n = $('releve'), quand = g ? g.toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : null;
+    var n = $('releve'), quand = g ? g.toLocaleString(LOCALE(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : null;
     n.classList.toggle('alerte', enEchec || vieux);
-    dire(n, enEchec ? '⚠️ données momentanément indisponibles' + (quand ? ' · dernier relevé du ' + quand : '')
-      : !quand ? 'heure du relevé inconnue'
-      : vieux ? '⚠️ relevé ancien (' + duree(age) + ') · ' + quand : 'relevé du ' + quand);
+    dire(n, enEchec ? '⚠️ ' + T("releve.echec", "données momentanément indisponibles") + (quand ? ' · ' + T("releve.dernier", "dernier relevé du {q}", { q: quand }) : '')
+      : !quand ? T("releve.heure_inconnue", "heure du relevé inconnue")
+      : vieux ? '⚠️ ' + T("releve.ancien", "relevé ancien ({d})", { d: duree(age) }) + ' · ' + quand : T("releve.du", "relevé du {q}", { q: quand }));
   }
-  function duree(sec) { return sec < 7200 ? Math.round(sec / 60) + ' min' : sec < 172800 ? Math.round(sec / 3600) + ' h' : Math.round(sec / 86400) + ' jours'; }
+  function duree(sec) { return sec < 7200 ? Math.round(sec / 60) + ' min' : sec < 172800 ? Math.round(sec / 3600) + ' h' : T("duree.jours", "{n} jours", { n: Math.round(sec / 86400) }); }
   function rendre(brut, maintenant) {
     var e = objet(brut), t = objet(e.tuiles), g = instant(e), age = g ? (maintenant - g.getTime()) / 1000 : 0, vieux = g != null && age > VIEUX_S;
     dernieres = e; perime = vieux || enEchec;
@@ -497,7 +516,7 @@
     essai('histoire', function () { histoire(e.histo, e.production, g); });
     essai('feuille de route', function () { route(e.feuille_de_route); });
     essai('pluie', motsPluie);
-    if (!enEchec) annoncer(vieux ? 'Le relevé affiché est ancien.' : '');
+    if (!enEchec) annoncer(vieux ? T("annonce.ancien", "Le relevé affiché est ancien.") : '');
     rafraichirBulle();
   }
   var encours = false;
@@ -524,10 +543,10 @@
           rendre(dernier, Date.now() + decalage);                   // dernier relevé gardé, vieillit à l'horloge du serveur
         } else {
           rendre({}, Date.now());
-          dire($('h-suite'), 'Le relevé ne répond pas');
-          dire($('h-phrase'), 'Données momentanément indisponibles. Nouvel essai dans quelques secondes.');
+          dire($('h-suite'), T("releve.muet", "Le relevé ne répond pas"));
+          dire($('h-phrase'), T("releve.reessai", "Données momentanément indisponibles. Nouvel essai dans quelques secondes."));
         }
-        annoncer('Données momentanément indisponibles.');
+        annoncer(T("annonce.indispo", "Données momentanément indisponibles."));
       })
       .then(function () { clearTimeout(minuteur); encours = false; dernierEssai = Date.now(); });
   }
@@ -594,7 +613,7 @@
   }
 
   // ---------------------------------------------------------------------------------------------- départ
-  function bouton() { dire($('ambiance'), estJour() ? '🌃 Passer à la nuit' : '☀️ Passer au jour'); }
+  function bouton() { dire($('ambiance'), estJour() ? T("ambiance.nuit", "🌃 Passer à la nuit") : T("ambiance.jour", "☀️ Passer au jour")); }
   function depart() {
     bouton();
     $('ambiance').addEventListener('click', function () {
@@ -609,7 +628,9 @@
     pouls('bouton', function (P) { P.bouton(document.querySelector('.haut'), 'vie'); });
     essai('pluie', lancerPluie);
     essai('animations', pauserHorsEcran);
-    charger();
+    // La langue d'abord (sbx_lang puis navigateur : ce vhost public n'a pas de profil), puis le premier relevé ; sans i18n.js, tout de suite.
+    var I = window.sbxI18n;
+    if (I) I.charger('.', I.detecter()).then(bouton, bouton).then(charger); else charger();
     setInterval(function () { if (!document.hidden) charger(); }, PERIODE);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - dernierEssai > PERIODE) charger(); });
   }

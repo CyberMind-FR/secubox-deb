@@ -20,6 +20,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SecuBox — YT-SAS</title>
+<!-- Traduction (#4377) : copie de /shared/i18n.js livrée dans le LXC avec la page (/i18n.js), catalogue /i18n/<langue>.json. -->
+<script src="i18n.js"></script>
 <style>
 :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
   --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -71,27 +73,27 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
 <div class="cadre">
  <main class="app">
   <header class="tete">
-    <div class="marque"><h1>🎞️ YT-SAS</h1><small id="sub">Colle un lien, on récupère la vidéo — puis tu la regardes ici</small></div>
-    <div class="droite"><button class="btn" id="btnRefresh" type="button">↻ Rafraîchir</button></div>
+    <div class="marque"><h1>🎞️ YT-SAS</h1><small id="sub" data-i18n="pub.sous_titre">Colle un lien, on récupère la vidéo — puis tu la regardes ici</small></div>
+    <div class="droite"><button class="btn" id="btnRefresh" type="button" data-i18n="pub.rafraichir">↻ Rafraîchir</button></div>
   </header>
 
   <div class="tuiles">
-    <div class="tuile cy" title="Vidéos en cours de récupération"><span class="v" id="statPending">—</span><span class="l">⏳ En cours</span></div>
-    <div class="tuile ok" title="Vidéos récupérées, prêtes à être lues"><span class="v" id="statReady">—</span><span class="l">▶ Prêtes</span></div>
+    <div class="tuile cy" title="Vidéos en cours de récupération" data-i18n-attr="title:pub.en_cours.aide"><span class="v" id="statPending">—</span><span class="l" data-i18n="pub.en_cours">⏳ En cours</span></div>
+    <div class="tuile ok" title="Vidéos récupérées, prêtes à être lues" data-i18n-attr="title:pub.pretes.aide"><span class="v" id="statReady">—</span><span class="l" data-i18n="pub.pretes">▶ Prêtes</span></div>
   </div>
 
   <section class="pan">
-    <h3>➕ Récupérer une vidéo</h3>
+    <h3 data-i18n="pub.recuperer_titre">➕ Récupérer une vidéo</h3>
     <div class="ajout">
-      <input type="text" id="urlInput" name="url" placeholder="https://www.youtube.com/watch?v=… (tout site supporté)" autocomplete="off" inputmode="url" aria-label="Lien de la vidéo">
-      <button class="btn prim" id="btnAdd" type="button">➕ Récupérer</button>
+      <input type="text" id="urlInput" name="url" placeholder="https://www.youtube.com/watch?v=… (tout site supporté)" autocomplete="off" inputmode="url" aria-label="Lien de la vidéo" data-i18n-attr="placeholder:pub.lien.ph;aria-label:pub.lien">
+      <button class="btn prim" id="btnAdd" type="button" data-i18n="pub.recuperer">➕ Récupérer</button>
     </div>
-    <label class="note"><input type="checkbox" id="viaTor"> 🧅 via Tor (anonyme, plus lent)</label>
+    <label class="note"><input type="checkbox" id="viaTor"> <span data-i18n="pub.tor">🧅 via Tor (anonyme, plus lent)</span></label>
   </section>
 
   <section class="pan">
-    <h3>📚 Vidéos</h3>
-    <div id="list"><p class="note">Chargement…</p></div>
+    <h3 data-i18n="pub.videos">📚 Vidéos</h3>
+    <div id="list"><p class="note" data-i18n="pub.chargement">Chargement…</p></div>
   </section>
  </main>
 </div>
@@ -102,6 +104,9 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
 (function () {
   'use strict';
   var API = '/api/v1/ytsas';
+  // Traduction (bêta 3, #4377) : français dans la page ; ce vhost public n'a pas de profil, la langue vient de sbx_lang puis du navigateur.
+  var I = window.sbxI18n;
+  function T(k, fr, v) { return I ? I.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, function (m, x) { return v && x in v ? v[x] : m; }); }
   var openPlayers = Object.create(null); // id -> bool (lecteur intégré ouvert)
 
   // progression : fraction 0..1 ou pourcentage 0..100 — normalisée en %.
@@ -133,7 +138,7 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
     t.appendChild(document.createTextNode('⚠ ' + msg));
     var x = el('button', null, '✕');
     x.type = 'button';
-    x.setAttribute('aria-label', 'Fermer');
+    x.setAttribute('aria-label', T("pub.fermer", "Fermer"));
     x.addEventListener('click', function () { t.hidden = true; });
     t.appendChild(x);
     t.className = 'toast erreur';
@@ -185,28 +190,28 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
     haut.appendChild(titre);
 
     var actions = el('div', 'actions');
-    if (errored) actions.appendChild(pastille('erreur', '⚠ erreur'));
-    else if (!complete) actions.appendChild(pastille('cours', '⏳ en cours' + (pct != null ? ' ' + pct + '%' : '')));
-    else if (hasMirror) actions.appendChild(pastille('miroir', '◎ miroir'));
-    else actions.appendChild(pastille('pret', '▶ prêt'));
+    if (errored) actions.appendChild(pastille('erreur', T("pub.p.erreur", "⚠ erreur")));
+    else if (!complete) actions.appendChild(pastille('cours', T("pub.p.cours", "⏳ en cours") + (pct != null ? ' ' + pct + '%' : '')));
+    else if (hasMirror) actions.appendChild(pastille('miroir', T("pub.p.miroir", "◎ miroir")));
+    else actions.appendChild(pastille('pret', T("pub.p.pret", "▶ prêt")));
 
-    if (complete && !errored) actions.appendChild(actionBtn('toggle-play', playerOpen ? '⏹ Fermer' : '▶ Lire', 'Lire'));
+    if (complete && !errored) actions.appendChild(actionBtn('toggle-play', playerOpen ? T("pub.b.fermer", "⏹ Fermer") : T("pub.b.lire", "▶ Lire"), T("pub.lire", "Lire")));
     // « Conserver » (miroir PeerTube/Lyrion) : sans danger ; ni retrait ni purge ici, cette page n'efface rien.
     if (complete && !errored && !hasMirror && r.job_status !== 'conserving') {
-      actions.appendChild(actionBtn('conserve', '💾 Conserver', 'Conserver (miroir PeerTube/Lyrion)'));
+      actions.appendChild(actionBtn('conserve', T("pub.b.conserver", "💾 Conserver"), T("pub.conserver.aide", "Conserver (miroir PeerTube/Lyrion)")));
     }
     haut.appendChild(actions);
     item.appendChild(haut);
 
     if (errored) {
-      item.appendChild(el('div', 'meta ko', '⚠ échec de récupération'));
+      item.appendChild(el('div', 'meta ko', T("pub.echec", "⚠ échec de récupération")));
     } else if (!complete) {
       var barre = el('div', 'barre');
       var rempli = el('i');
       rempli.style.width = (pct == null ? 0 : pct) + '%';
       barre.appendChild(rempli);
       item.appendChild(barre);
-      item.appendChild(el('div', 'meta', '⏳ récupération ' + (pct == null ? '…' : pct + '%')));
+      item.appendChild(el('div', 'meta', T("pub.recuperation", "⏳ récupération {p}", { p: pct == null ? '…' : pct + '%' })));
     }
 
     if (playerOpen) {
@@ -237,7 +242,7 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
     cont.textContent = '';
 
     if (!rows.length) {
-      cont.appendChild(el('p', 'note', 'Rien pour l\'instant — colle un lien ci-dessus.'));
+      cont.appendChild(el('p', 'note', T("pub.vide", "Rien pour l'instant — colle un lien ci-dessus.")));
       document.getElementById('statPending').textContent = '0';
       document.getElementById('statReady').textContent = '0';
       return;
@@ -259,7 +264,7 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
     }).catch(function (e) {
       var cont = document.getElementById('list');
       cont.textContent = '';
-      cont.appendChild(el('p', 'note', 'Erreur de chargement.'));
+      cont.appendChild(el('p', 'note', T("pub.erreur_chargement", "Erreur de chargement.")));
       document.getElementById('statPending').textContent = '—';
       document.getElementById('statReady').textContent = '—';
       console.error(e);
@@ -281,9 +286,9 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
     }
     if (action === 'conserve') {
       api(API + '/conserve/' + encodeURIComponent(id), { method: 'POST' }).then(function () {
-        toast('💾 Conservation en cours…');
+        toast(T("pub.conservation", "💾 Conservation en cours…"));
         refreshList();
-      }).catch(function (e) { errorToast('Conserver : ' + e.message); });
+      }).catch(function (e) { errorToast(T("pub.conserver_err", "Conserver : {m}", { m: e.message })); });
       return;
     }
   }
@@ -292,20 +297,20 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
     var input = document.getElementById('urlInput');
     var btn = document.getElementById('btnAdd');
     var val = input.value.trim();
-    if (!val) { errorToast('Lien requis'); return; }
+    if (!val) { errorToast(T("pub.lien_requis", "Lien requis")); return; }
     btn.disabled = true;
     var torBox = document.getElementById('viaTor');
     api(API + '/add', { method: 'POST', body: JSON.stringify({ url: val, tor: !!(torBox && torBox.checked) }) })
       .then(function (meta) {
         input.value = '';
         if (meta && meta.playlist) {
-          toast('🎞️ Playlist : ' + (meta.count || 0) + ' vidéo(s) ajoutée(s)');
+          toast(T("pub.playlist", "🎞️ Playlist : {n} vidéo(s) ajoutée(s)", { n: meta.count || 0 }));
         } else {
-          toast('➕ Ajouté : ' + (meta.title || meta.id || 'ok'));
+          toast(T("pub.ajoute", "➕ Ajouté : {t}", { t: meta.title || meta.id || 'ok' }));
         }
         refreshList();
       })
-      .catch(function (e) { errorToast('Échec de la récupération : ' + e.message); })
+      .catch(function (e) { errorToast(T("pub.echec_recup", "Échec de la récupération : {m}", { m: e.message })); })
       .finally(function () { btn.disabled = false; });
   }
 
@@ -316,7 +321,8 @@ body{background:radial-gradient(1200px 520px at 85% -10%,rgba(59,130,246,.2),tra
   });
   document.getElementById('list').addEventListener('click', onListClick);
 
-  refreshList();
+  // La langue d'abord (avant le premier rendu de la liste) ; sans i18n.js, tout de suite en français.
+  (I ? I.charger('.', I.detecter()).catch(function () { return null; }) : Promise.resolve()).then(refreshList);
   // Actualisation 15 s, onglet visible, hors saisie en cours et sans lecteur ouvert (un rendu relancerait la vidéo).
   setInterval(function () {
     var a = document.activeElement;

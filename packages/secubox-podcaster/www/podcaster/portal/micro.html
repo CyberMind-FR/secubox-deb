@@ -16,7 +16,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Podcaster — vue micro</title>
+<title data-i18n="micro.titre_page">Podcaster — vue micro</title>
 <link href="/cdn/fonts/css/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <!-- BARRE DE SLICES partagée (#1352). Le vhost podcaster.gk2 a pour racine ce
      dossier `portal/` et ne sert PAS /shared/ (il n'est pas packagé) : on
@@ -24,6 +24,8 @@
      relatif. Copie identique à secubox-sbxui/www/slicebar.* (source de vérité).-->
 <link rel="stylesheet" href="slicebar.css">
 <script src="slicebar.js"></script>
+<!-- Traduction (#4377) : copie de /shared/i18n.js, même dossier, même raison que slicebar. -->
+<script src="i18n.js"></script>
 <style>
   /* PALETTE LOCALE. La feuille partagée /shared/hybrid-skin.css n'est PAS
      servie par ce vhost : nginx rendait index.html à sa place, le navigateur
@@ -162,30 +164,30 @@
        bibliothèque, si. Le reste est identique pour que le geste soit le même
        d'une carte à l'autre — c'est tout l'intérêt d'un gabarit commun. -->
   <div class="cmd">
-    <button id="rafr" type="button" title="Rafraîchir la bibliothèque" aria-label="Rafraîchir">⟳</button>
-    <button id="prev" type="button" title="Épisode précédent" aria-label="Épisode précédent">⏮</button>
-    <button id="pp" class="gros" type="button" title="Lecture / pause" aria-label="Lecture ou pause">▶</button>
-    <button id="next" type="button" title="Épisode suivant" aria-label="Épisode suivant">⏭</button>
-    <button id="fav" type="button" title="Marquer comme favori" aria-pressed="false" aria-label="Favori">♥</button>
-    <button id="muet" type="button" title="Couper le son" aria-label="Couper le son">🔊</button>
+    <button id="rafr" type="button" title="Rafraîchir la bibliothèque" aria-label="Rafraîchir" data-i18n-attr="title:micro.rafr.aide;aria-label:micro.rafr">⟳</button>
+    <button id="prev" type="button" title="Épisode précédent" aria-label="Épisode précédent" data-i18n-attr="title:micro.prev;aria-label:micro.prev">⏮</button>
+    <button id="pp" class="gros" type="button" title="Lecture / pause" aria-label="Lecture ou pause" data-i18n-attr="title:micro.pp.aide;aria-label:micro.pp">▶</button>
+    <button id="next" type="button" title="Épisode suivant" aria-label="Épisode suivant" data-i18n-attr="title:micro.next;aria-label:micro.next">⏭</button>
+    <button id="fav" type="button" title="Marquer comme favori" aria-pressed="false" aria-label="Favori" data-i18n-attr="title:micro.fav.aide;aria-label:micro.fav">♥</button>
+    <button id="muet" type="button" title="Couper le son" aria-label="Couper le son" data-i18n-attr="title:micro.muet;aria-label:micro.muet">🔊</button>
     <input id="vol" class="vol" type="range" min="0" max="1" step="0.05" value="1"
-           title="Volume" aria-label="Volume">
-    <button id="detach" type="button" title="Détacher — continue en surfant" aria-label="Détacher">⧉</button>
+           title="Volume" aria-label="Volume" data-i18n-attr="title:micro.vol;aria-label:micro.vol">
+    <button id="detach" type="button" title="Détacher — continue en surfant" aria-label="Détacher" data-i18n-attr="title:micro.detach.aide;aria-label:micro.detach">⧉</button>
   </div>
 
   <div class="np">
     <div class="vign" id="vign">🎙️<img id="pochette" alt=""></div>
-    <div class="txt"><b id="titre">Bibliothèque</b><div class="src" id="src">—</div>
+    <div class="txt"><b id="titre" data-i18n="micro.biblio">Bibliothèque</b><div class="src" id="src">—</div>
       <div class="det" id="det" hidden><span class="dt" id="date"></span><span class="rg" id="rang"></span></div></div>
   </div>
 
   <div class="prog" id="prog"><i id="barre"></i></div>
 
-  <div class="suite" id="suite"><div class="tt">⏭ à suivre</div><span class="vide">lecture de la bibliothèque…</span></div>
+  <div class="suite" id="suite"><div class="tt" data-i18n="micro.a_suivre">⏭ à suivre</div><span class="vide" data-i18n="micro.lecture">lecture de la bibliothèque…</span></div>
 
   <div class="bas">
     <span class="t" id="temps">0:00</span>
-    <a href="/" id="biblio" target="_top">📚 bibliothèque</a>
+    <a href="/" id="biblio" target="_top" data-i18n="micro.biblio_lien">📚 bibliothèque</a>
   </div>
 </div>
 
@@ -212,6 +214,11 @@
   });
 
   const API = '/api/v1/podcaster';
+  // Traduction (bêta 3, #4377) : français dans la page ; catalogue i18n/ à côté (vhost public : sbx_lang puis navigateur,
+  // sous le hub : profil). Titres et noms de flux restent tels quels.
+  const I = window.sbxI18n, SOUS_HUB = location.pathname.indexOf('/podcaster/portal') === 0;
+  const T = (k, fr, v) => I ? I.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m);
+  const LOCALE = () => (I && I.langue()) || 'fr-FR';
   // eps = liste PARCOURUE (filtrée par le slicer) ; allEps = bibliothèque
   // complète ; playEp = épisode réellement chargé dans <audio> (découplé du
   // parcours, pour que la barre média du Hall dise ce qui JOUE, pas ce qu'on
@@ -231,7 +238,7 @@
     const d = new Date(ts * 1000); if (isNaN(d.getTime())) return '';
     const opt = d.getFullYear() === AN ? { day: 'numeric', month: 'short' }
                                        : { day: 'numeric', month: 'short', year: '2-digit' };
-    return d.toLocaleDateString('fr-FR', opt).replace('.', '');
+    return d.toLocaleDateString(LOCALE(), opt).replace('.', '');
   }
 
   async function charge() {
@@ -264,12 +271,12 @@
   }
   function rendVue() {
     if (!eps.length) {
-      el('titre').textContent = (filtre && filtre.kind === 'fav')  ? 'Aucun favori'
-                              : (filtre && filtre.kind === 'feed') ? 'Aucun épisode dans ce flux'
-                                                                   : 'Bibliothèque vide';
+      el('titre').textContent = (filtre && filtre.kind === 'fav')  ? T("micro.aucun_fav", "Aucun favori")
+                              : (filtre && filtre.kind === 'feed') ? T("micro.aucun_flux", "Aucun épisode dans ce flux")
+                                                                   : T("micro.vide", "Bibliothèque vide");
       el('src').textContent = ''; el('det').hidden = true;
       ['pp', 'prev', 'next'].forEach(i => el(i).disabled = true);
-      el('suite').innerHTML = '<div class="tt">⏭ à suivre</div><span class="vide">—</span>';
+      el('suite').innerHTML = '<div class="tt">' + esc(T("micro.a_suivre", "⏭ à suivre")) + '</div><span class="vide">—</span>';
       annonceHaut();
       return;
     }
@@ -283,7 +290,7 @@
     const feeds = Object.keys(feedsList || {})
       .map(nom => ({ nom: nom, n: feedsList[nom] || 0 }))
       .sort((a, b) => b.n - a.n).slice(0, 6);
-    const defs = [{ label: '🆕 Récents', kind: 'all' }, { label: '⭐ Favoris', kind: 'fav' }]
+    const defs = [{ label: T("micro.recents", "🆕 Récents"), kind: 'all' }, { label: T("micro.favoris", "⭐ Favoris"), kind: 'fav' }]
       .concat(feeds.map(fd => ({
         label: '📻 ' + (fd.nom.length > 26 ? fd.nom.slice(0, 25) + '…' : fd.nom),
         kind: 'feed', val: fd.nom
@@ -340,9 +347,9 @@
   function montreSuite() {
     const box = el('suite');
     const a_venir = eps.slice(idx + 1, idx + 4);
-    let html = '<div class="tt">⏭ à suivre</div>';
+    let html = '<div class="tt">' + esc(T("micro.a_suivre", "⏭ à suivre")) + '</div>';
     if (!a_venir.length) {
-      html += '<span class="vide">fin de la bibliothèque</span>';
+      html += '<span class="vide">' + esc(T("micro.fin", "fin de la bibliothèque")) + '</span>';
     } else {
       html += a_venir.map((e, i) =>
         '<button type="button" data-i="' + (idx + 1 + i) + '" title="' + esc(e.title || '') + '">'
@@ -457,7 +464,7 @@
         // barre média montre CE podcast — distincte selon l'épisode. URL absolue
         // (origine podcaster) car c'est le Hall qui l'affichera.
         vignette: (e && e.feed_id) ? (location.origin + API + '/feeds/' + encodeURIComponent(e.feed_id) + '/cover') : '',
-        titre: e.title || 'Bibliothèque', sous: e.feed || '',
+        titre: e.title || T("micro.biblio", "Bibliothèque"), sous: e.feed || '',
         joue: !son.paused, t: son.currentTime || 0, d: son.duration || 0,
         fin: !!fin
       }, '*');
@@ -635,22 +642,25 @@
     }catch(e){}
   })();
 
-  charge();
+  // La langue d'abord (avant le premier rendu) ; sans i18n.js, tout de suite en français.
+  const MOD = location.pathname.replace(/\/[^\/]*$/, '').replace(/^\//, '') || '.';   // podcaster/portal sous le hub, « . » sur le vhost public
+  (I ? (SOUS_HUB ? I.charger(MOD) : I.charger(MOD, I.detecter())).catch(() => null) : Promise.resolve()).then(charge);
 </script>
 
 <!-- Aide reverse-design (#1360) — inline (cross-origin). -->
 <script>
 (function(){
+  var T = function (k, fr) { return window.sbxI18n ? window.sbxI18n.T(k, fr) : fr; };   // traduction (#4377)
   function post(m){ if(window.parent!==window){ try{window.parent.postMessage(m,'*'); }catch(e){} } }
   var root=document.querySelector('.mp'); if(!root) return;
   if(getComputedStyle(root).position==='static') root.style.position='relative';
   var on=false,tmr=null,nodes=[];
   function ZONES(){ return [
-    {el:document.querySelector('.cmd'),  label:'Commandes — lecture, précédent/suivant, favori, volume, détacher'},
-    {el:document.querySelector('.np'),   label:'En cours — pochette, titre, source de l’épisode'},
-    {el:document.getElementById('prog'), label:'Progression — cliquable pour se déplacer'},
-    {el:document.getElementById('suite'),label:'À suivre — la file d’épisodes de la bibliothèque'},
-    {el:document.querySelector('.bas'),  label:'Bas — temps écoulé + accès à la bibliothèque'}
+    {el:document.querySelector('.cmd'),  label:T("micro.aide.cmd","Commandes — lecture, précédent/suivant, favori, volume, détacher")},
+    {el:document.querySelector('.np'),   label:T("micro.aide.np","En cours — pochette, titre, source de l’épisode")},
+    {el:document.getElementById('prog'), label:T("micro.aide.prog","Progression — cliquable pour se déplacer")},
+    {el:document.getElementById('suite'),label:T("micro.aide.suite","À suivre — la file d’épisodes de la bibliothèque")},
+    {el:document.querySelector('.bas'),  label:T("micro.aide.bas","Bas — temps écoulé + accès à la bibliothèque")}
   ]; }
   function clear(){ nodes.forEach(function(n){n.remove();}); nodes=[]; }
   function draw(){ clear(); var rr=root.getBoundingClientRect(), Z=ZONES();

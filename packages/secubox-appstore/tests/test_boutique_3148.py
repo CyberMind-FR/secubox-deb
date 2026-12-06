@@ -18,7 +18,8 @@ BESOINS = json.loads((WWW / "boutique-besoins.json").read_text(encoding="utf-8")
 
 def test_page_autonome_sans_dialogue_natif_ni_innerhtml():
     assert "SPDX-License-Identifier: LicenseRef-CMSD-1.0" in SRC
-    assert not re.findall(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC)
+    # liste close : dernier-releve.js et la copie locale de i18n.js (#4377, identique à /shared/i18n.js, test_i18n_lot_f3_4377.py)
+    assert re.findall(r"<script[^>]+src=\"([^\"]+)\"", SRC) == ["/shared/dernier-releve.js", "i18n.js"]
     for interdit in ("confirm(", "alert(", "prompt(", "innerHTML", "onclick=", "insertAdjacentHTML", "http://", "https://"):
         assert interdit not in SRC
     assert "lorem" not in SRC.lower()
