@@ -17,7 +17,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pare-feu — vue micro</title>
+<title data-i18n="micro.titre_page">Pare-feu — vue micro</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/shared/hybrid-skin.css">
@@ -98,25 +98,29 @@
 
 <div class="mw">
   <div class="tete" id="tete">
-    <span class="ic">🛡️</span><b>Pare-feu</b>
-    <span class="etat"><i class="led"></i><span id="etat">en veille</span></span>
+    <span class="ic">🛡️</span><b data-i18n="micro.nom">Pare-feu</b>
+    <span class="etat"><i class="led"></i><span id="etat" data-i18n="micro.etat.veille">en veille</span></span>
   </div>
 
-  <div class="drapeaux" id="origines"><span class="vide">origines en lecture…</span></div>
+  <div class="drapeaux" id="origines"><span class="vide" data-i18n="micro.origines.lecture">origines en lecture…</span></div>
 
   <div class="grille">
-    <div class="m"><span class="n" id="m-bans">—</span><span class="l">🚫 bannis</span></div>
-    <div class="m"><span class="n" id="m-jour">—</span><span class="l">🛡️ ce jour</span></div>
-    <div class="m"><span class="n" id="m-surf">—</span><span class="l">🛰️ surfaces</span></div>
-    <div class="m"><span class="n" id="m-det">—</span><span class="l">🧠 détections</span></div>
+    <div class="m"><span class="n" id="m-bans">—</span><span class="l" data-i18n="micro.m.bans">🚫 bannis</span></div>
+    <div class="m"><span class="n" id="m-jour">—</span><span class="l" data-i18n="micro.m.jour">🛡️ ce jour</span></div>
+    <div class="m"><span class="n" id="m-surf">—</span><span class="l" data-i18n="micro.m.surf">🛰️ surfaces</span></div>
+    <div class="m"><span class="n" id="m-det">—</span><span class="l" data-i18n="micro.m.det">🧠 détections</span></div>
   </div>
 
-  <div class="recent" id="recent"><span class="vide">dernières tentatives…</span></div>
+  <div class="recent" id="recent"><span class="vide" data-i18n="micro.recent.lecture">dernières tentatives…</span></div>
 
-  <a class="lien" href="/" target="_top">📊 Tableau de bord</a>
+  <a class="lien" href="/" target="_top" data-i18n="micro.lien">📊 Tableau de bord</a>
 </div>
 
+<script src="/shared/i18n.js"></script>
 <script>
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+
   // Le Hall dit le thème par MESSAGE plutôt que de recharger le cadre (#1243) :
   // recharger couperait le son et remettrait le lecteur au début. On applique
   // sans rien recharger. Deux valeurs acceptées, comme pour le paramètre.
@@ -149,7 +153,7 @@
   });
 
   const API = '/api/v1/waf';
-  const nb = n => (Number(n) || 0).toLocaleString('fr-FR');
+  const nb = n => (Number(n) || 0).toLocaleString(LOCALE());
 
   // Code ISO → drapeau. Un code inconnu rend le globe plutôt qu'une paire de
   // caractères exotiques que personne ne reconnaît.
@@ -181,7 +185,11 @@
     xss: 'script injecté', traversal: 'remontée de chemin', bruteforce: 'force brute'
   };
   const emoji = c => EMOJI[c] || EMOJI[String(c).split(':')[0]] || '⚠️';
-  const libelle = c => LIBELLE[c] || LIBELLE[String(c).split(':')[0]] || String(c || 'anomalie');
+  // #4332 : libellé traduit par identifiant connu (clé construite micro.cat.<id>) ; un id inconnu reste brut.
+  const libelle = c => {
+    const k = LIBELLE[c] ? c : String(c).split(':')[0];
+    return LIBELLE[k] ? T("micro.cat." + k, LIBELLE[k]) : String(c || T("micro.anomalie", "anomalie"));
+  };
 
   // Delai COURT et humain. « il y a 3 min » tient dans la ligne ; une date
   // complete la ferait deborder et n'apprendrait rien de plus a cette taille.
@@ -189,10 +197,10 @@
     const t = Date.parse(iso);
     if (!t) return '';
     const s = Math.max(0, (Date.now() - t) / 1000);
-    if (s < 45) return "à l'instant";
-    if (s < 3600) return 'il y a ' + Math.round(s / 60) + ' min';
-    if (s < 86400) return 'il y a ' + Math.round(s / 3600) + ' h';
-    return 'il y a ' + Math.round(s / 86400) + ' j';
+    if (s < 45) return T("micro.delai.instant", "à l'instant");
+    if (s < 3600) return T("micro.delai.min", "il y a {n} min", { n: Math.round(s / 60) });
+    if (s < 86400) return T("micro.delai.h", "il y a {n} h", { n: Math.round(s / 3600) });
+    return T("micro.delai.j", "il y a {n} j", { n: Math.round(s / 86400) });
   }
 
   // « local » est notre propre sonde interne : la montrer comme une tentative
@@ -206,7 +214,7 @@
   function rendRecent(alertes) {
     const box = document.getElementById('recent');
     const l = (alertes || []).filter(dehors).slice(0, 3);
-    if (!l.length) { box.innerHTML = '<span class="vide">rien depuis dehors</span>'; return; }
+    if (!l.length) { box.innerHTML = '<span class="vide">' + esc(T("micro.recent.rien", "rien depuis dehors")) + '</span>'; return; }
     box.innerHTML = l.map(a => {
       const ban = a.action === 'banned';
       return '<span class="rl' + (ban ? ' ban' : '') + '">'
@@ -234,19 +242,19 @@
       // On ne prétend rien : un tiret, jamais un zéro. « 0 banni » sans avoir
       // pu demander rassurerait à tort.
       tete.classList.add('ko');
-      set('etat', 'injoignable');
+      set('etat', T("micro.etat.injoignable", "injoignable"));
       ['m-bans', 'm-jour', 'm-surf', 'm-det'].forEach(i => set(i, '—'));
       document.getElementById('recent').innerHTML = '<span class="vide">—</span>';
       return;
     }
     tete.classList.remove('ko');
-    set('etat', 'en veille');
+    set('etat', T("micro.etat.veille", "en veille"));
 
     const pays = Object.keys(stats.pays || {}).filter(p => p && p !== 'LAN' && p !== '??').slice(0, 3);
     const org = document.getElementById('origines');
     org.innerHTML = pays.length
       ? pays.map(drapeau).join(' ')
-      : '<span class="vide">pas encore d\'origine</span>';
+      : '<span class="vide">' + esc(T("micro.origines.aucune", "pas encore d'origine")) + '</span>';
 
     const detections = (detec && detec.detections) || [];
     set('m-bans', bans ? nb(bans.total) : '—');
@@ -257,7 +265,10 @@
     rendRecent(alertes && alertes.alerts);
   }
 
-  majour();
+  (async () => {
+    await window.sbxI18n?.charger("waf");
+    majour();
+  })();
   // Une posture bouge en dizaines de minutes : interroger plus souvent
   // afficherait le même chiffre en chargeant la box.
   setInterval(majour, 60000);

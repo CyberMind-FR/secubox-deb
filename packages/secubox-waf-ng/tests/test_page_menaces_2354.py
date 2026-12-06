@@ -25,7 +25,8 @@ def test_mode_demo_annonce():
 
 
 def test_aucun_script_externe():
-    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src\s*=", SRC, re.I)
+    # #4332 : traduction (/shared/i18n.js, même origine)
+    assert not re.search(r"<script(?![^>]*(?:dernier-releve|/shared/i18n)\.js)[^>]+src\s*=", SRC, re.I)
     assert not re.search(r"https?://", re.sub(r"<!--.*?-->", "", SRC, flags=re.S))
 
 

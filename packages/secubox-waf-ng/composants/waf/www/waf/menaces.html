@@ -16,9 +16,10 @@
   Hauteur : la page poste sa hauteur au cadre parent (postMessage sbxWafVue), sans hauteur minimale imposée.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — les menaces</title>
+<title data-i18n="menaces.titre">SBXWAF — les menaces</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -93,36 +94,38 @@
   <div class="tete">
     <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg><span><b>SBXWAF</b><small>Web Application Firewall</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="menaces.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>🛡️ Menaces</h2><div class="sous">Ce que le pare-feu a vu, écarté ou banni : événements récents, gravité, catégories, sites visés, origine.</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="menaces.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="menaces.session.connexion">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="menaces.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2>🛡️ <span data-i18n="menaces.h2">Menaces</span></h2><div class="sous" data-i18n="menaces.sous">Ce que le pare-feu a vu, écarté ou banni : événements récents, gravité, catégories, sites visés, origine.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille gA">
-    <div class="pan"><h3>Événements de sécurité <i id="evNote">alertes et bannissements, du plus récent au plus ancien</i></h3><div class="scroll"><table><thead><tr><th>Âge</th><th class="p">Pays</th><th>IP source</th><th>Catégorie</th><th>Gravité</th><th>Statut</th></tr></thead><tbody id="events"></tbody></table></div></div>
+    <div class="pan"><h3><span data-i18n="menaces.ev.titre">Événements de sécurité</span> <i id="evNote" data-i18n="menaces.ev.sous">alertes et bannissements, du plus récent au plus ancien</i></h3><div class="scroll"><table><thead><tr><th data-i18n="menaces.col.age">Âge</th><th class="p" data-i18n="menaces.col.pays">Pays</th><th data-i18n="menaces.col.ip">IP source</th><th data-i18n="menaces.col.categorie">Catégorie</th><th data-i18n="menaces.col.gravite">Gravité</th><th data-i18n="menaces.col.statut">Statut</th></tr></thead><tbody id="events"></tbody></table></div></div>
     <div class="pile">
-      <div class="pan"><h3>Répartition par gravité <i>aujourd’hui</i></h3><div class="repart"><div id="donutG"></div><div class="leg" id="legG"></div></div></div>
-      <div class="pan"><h3>Répartition par catégorie <i>aujourd’hui</i></h3><div class="repart"><div id="donutC"></div><div class="leg" id="legC"></div></div></div>
+      <div class="pan"><h3><span data-i18n="menaces.repart.gravite">Répartition par gravité</span> <i data-i18n="menaces.aujourdhui">aujourd’hui</i></h3><div class="repart"><div id="donutG"></div><div class="leg" id="legG"></div></div></div>
+      <div class="pan"><h3><span data-i18n="menaces.repart.categorie">Répartition par catégorie</span> <i data-i18n="menaces.aujourdhui">aujourd’hui</i></h3><div class="repart"><div id="donutC"></div><div class="leg" id="legC"></div></div></div>
     </div>
   </div>
   <div class="grille gB">
-    <div class="pan"><h3>Origine des attaques <i>pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde sec" id="monde" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des menaces"></svg><div class="pays" id="pays"></div></div><div class="note" id="geoNote"></div></div>
-    <div class="pan"><h3>Sites les plus attaqués <i>événements</i></h3><div id="sites"></div></div>
+    <div class="pan"><h3><span data-i18n="menaces.origine.titre">Origine des attaques</span> <i data-i18n="menaces.origine.sous">pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde sec" id="monde" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des menaces" data-i18n-attr="aria-label:menaces.origine.carte"></svg><div class="pays" id="pays"></div></div><div class="note" id="geoNote"></div></div>
+    <div class="pan"><h3><span data-i18n="menaces.sites.titre">Sites les plus attaqués</span> <i data-i18n="menaces.sites.sous">événements</i></h3><div id="sites"></div></div>
   </div>
   <div class="grille gC">
-    <div class="pan"><h3>🧠 Détections comportementales <i>celles qui ne tiennent pas dans un fichier de motifs</i></h3><div class="dets" id="dets"></div></div>
-    <div class="pan"><h3>📁 Catégories de protection <i id="catNote"></i></h3><div class="cats" id="cats"></div></div>
+    <div class="pan"><h3>🧠 <span data-i18n="menaces.dets.titre">Détections comportementales</span> <i data-i18n="menaces.dets.sous">celles qui ne tiennent pas dans un fichier de motifs</i></h3><div class="dets" id="dets"></div></div>
+    <div class="pan"><h3>📁 <span data-i18n="menaces.cats.titre">Catégories de protection</span> <i id="catNote"></i></h3><div class="cats" id="cats"></div></div>
   </div>
   <div class="grille gB">
-    <div class="pan"><h3>🐘 Analyse des requêtes PHP <i id="phpNote">signaux des 24 dernières heures, en détection seule</i></h3><div class="cats" id="phpFam"></div><div class="note" id="phpEtat"></div></div>
-    <div class="pan"><h3>Règles et sites touchés <i>24 h</i></h3><div id="phpRegles"></div><div id="phpVhosts" style="margin-top:8px"></div></div>
+    <div class="pan"><h3>🐘 <span data-i18n="menaces.php.titre">Analyse des requêtes PHP</span> <i id="phpNote" data-i18n="menaces.php.sous">signaux des 24 dernières heures, en détection seule</i></h3><div class="cats" id="phpFam"></div><div class="note" id="phpEtat"></div></div>
+    <div class="pan"><h3><span data-i18n="menaces.php.regles">Règles et sites touchés</span> <i>24 h</i></h3><div id="phpRegles"></div><div id="phpVhosts" style="margin-top:8px"></div></div>
   </div>
-  <div class="note">Page en lecture seule · aucun blocage sur un seul signal · chaque décision est écrite dans le journal d’audit.</div>
+  <div class="note" data-i18n="menaces.pied">Page en lecture seule · aucun blocage sur un seul signal · chaque décision est écrite dans le journal d’audit.</div>
 </div></div>
 <script>
 (function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -130,7 +133,7 @@
   function fmt(n){return Math.round(num(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
   function N(v){return has(v)?fmt(v):'—';}
   // Texte d’état de la carte « Analyse PHP » (#3273) : relevé à jour, périmé (tâche de fond arrêtée), inconnu.
-  function etatPhp(ph){if(!ph)return 'Session requise.';if(!ph.familles)return 'Relevé indisponible : état inconnu.';var q=ph.calcule_a?new Date(ph.calcule_a*1000).toLocaleString('fr-FR',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'}):'à une heure inconnue';return ph.etat==='perime'?'Relevé périmé : la tâche de fond ne l’a pas recalculé depuis plus de 10 minutes (dernier calcul '+q+'). Signaux seulement : aucune requête n’est bloquée sur cette analyse.':'Signaux seulement : aucune requête n’est bloquée sur cette analyse. Relevé calculé '+q+'.';}
+  function etatPhp(ph){if(!ph)return T("menaces.session_requise", "Session requise.");if(!ph.familles)return T("menaces.php.indispo", "Relevé indisponible : état inconnu.");var q=ph.calcule_a?new Date(ph.calcule_a*1000).toLocaleString(LOCALE(),{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'}):T("menaces.php.heure_inconnue", "à une heure inconnue");return ph.etat==='perime'?T("menaces.php.perime", "Relevé périmé : la tâche de fond ne l’a pas recalculé depuis plus de 10 minutes (dernier calcul {q}). Signaux seulement : aucune requête n’est bloquée sur cette analyse.", {q: q}):T("menaces.php.ok", "Signaux seulement : aucune requête n’est bloquée sur cette analyse. Relevé calculé {q}.", {q: q});}
   var q=new URLSearchParams(location.search);
   if(q.get('embed')) document.body.classList.add('emb');
   // Mesures vivantes (#3945) : composant partagé, relevés réels seulement ; absent, la page reste fixe.
@@ -173,12 +176,12 @@
     if(Array.isArray(x)) return x.map(function(o){if(Array.isArray(o)) return [String(o[0]),num(o[1])];for(var i=0;i<cles.length;i++){if(o[cles[i]]!=null) return [String(o[cles[i]]),num(o.count!=null?o.count:o.threats)];}return null;}).filter(Boolean);
     return Object.keys(x).map(function(k){var v=x[k];return [k,num(typeof v==='object'&&v?v.count:v)];});
   }
-  var GRAV={critical:['Critique','#ff4d5e'],high:['Haute','#ff7a45'],medium:['Moyenne','#ff9f1c'],low:['Faible','#ffd23f'],info:['Info','#6f84a8'],audit:['Audit','#6f84a8']};
+  function gravites(){return {critical:[T("menaces.grav.critical", "Critique"),'#ff4d5e'],high:[T("menaces.grav.high", "Haute"),'#ff7a45'],medium:[T("menaces.grav.medium", "Moyenne"),'#ff9f1c'],low:[T("menaces.grav.low", "Faible"),'#ffd23f'],info:[T("menaces.grav.info", "Info"),'#6f84a8'],audit:[T("menaces.grav.audit", "Audit"),'#6f84a8']};}
   var RANG=['critical','high','medium','low','info','audit'];
   function ago(ts){
     if(!ts) return '—';var t=new Date(ts).getTime();if(!isFinite(t)) return String(ts).slice(11,19)||'—';
     var s=Math.floor((Date.now()-t)/1000);if(s<0) s=0;
-    if(s<60) return s+' s';if(s<3600) return Math.floor(s/60)+' min';if(s<86400) return Math.floor(s/3600)+' h';return Math.floor(s/86400)+' j';
+    if(s<60) return T("menaces.age.s", "{n} s", {n: s});if(s<3600) return T("menaces.age.min", "{n} min", {n: Math.floor(s/60)});if(s<86400) return T("menaces.age.h", "{n} h", {n: Math.floor(s/3600)});return T("menaces.age.j", "{n} j", {n: Math.floor(s/86400)});
   }
   // Événements : alertes agrégées + bannissements, comme l'onglet d'origine. Pas d'action ici.
   function evenements(al,bans){
@@ -189,18 +192,19 @@
     (bans||[]).forEach(function(b){
       ev.push({type:'ban',ip:b.value||b.ip||'—',country:b.country,cat:b.scenario||b.reason||'—',sev:'critical',ts:b.created_at,n:1,duree:b.duration});});
     ev.sort(function(x,y){return (new Date(y.ts).getTime()||0)-(new Date(x.ts).getTime()||0);});
+    var GRAV=gravites();
     el('events').innerHTML=ev.length?ev.slice(0,15).map(function(e){
       var g=GRAV[e.sev]||[e.sev||'—','#6f84a8'],ban=e.type==='ban';
-      return '<tr><td title="'+esc(e.ts)+'">'+esc(ago(e.ts))+'</td><td class="p">'+drapeau(String(e.country||'').toUpperCase())+' '+esc(e.country||'')+'</td><td><span class="fl">'+drapeau(String(e.country||'').toUpperCase())+'</span> '+esc(e.ip)+(e.n>1?' <span class="x">×'+fmt(e.n)+'</span>':'')+'</td><td class="cl" title="'+esc(e.cat)+'">'+esc(e.cat)+'</td><td><span class="risque" style="background:'+g[1]+'33;color:'+g[1]+'">'+esc(g[0])+'</span></td><td class="act '+(ban?'b':'o')+'">'+(ban?'Banni':'Alerte')+(e.duree?' <span class="x">'+esc(e.duree)+'</span>':'')+'</td></tr>';}).join(''):'<tr><td colspan="6" class="vide" style="white-space:normal">'+((al||bans)?'Aucun événement de sécurité.':'Ouvre une session pour voir les événements.')+'</td></tr>';
+      return '<tr><td title="'+esc(e.ts)+'">'+esc(ago(e.ts))+'</td><td class="p">'+drapeau(String(e.country||'').toUpperCase())+' '+esc(e.country||'')+'</td><td><span class="fl">'+drapeau(String(e.country||'').toUpperCase())+'</span> '+esc(e.ip)+(e.n>1?' <span class="x">×'+fmt(e.n)+'</span>':'')+'</td><td class="cl" title="'+esc(e.cat)+'">'+esc(e.cat)+'</td><td><span class="risque" style="background:'+g[1]+'33;color:'+g[1]+'">'+esc(g[0])+'</span></td><td class="act '+(ban?'b':'o')+'">'+(ban?T("menaces.ev.banni", "Banni"):T("menaces.ev.alerte", "Alerte"))+(e.duree?' <span class="x">'+esc(e.duree)+'</span>':'')+'</td></tr>';}).join(''):'<tr><td colspan="6" class="vide" style="white-space:normal">'+((al||bans)?T("menaces.ev.vide", "Aucun événement de sécurité."):T("menaces.ev.session", "Ouvre une session pour voir les événements."))+'</td></tr>';
     return ev;
   }
   function rend(d){
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||d.stats||d.status||d.alerts||d.bans);
     var s=d.stats,st=d.status,a=el('actif');
     a.className='actif';
-    if(st&&st.enabled!=null){a.textContent=st.enabled?'ACTIF'+(has(st.total_rules)?' · '+fmt(st.total_rules)+' RÈGLES EN SERVICE':''):'WAF DÉSACTIVÉ';a.classList.toggle('hors',!st.enabled);}
-    else if(s){a.textContent='ACTIF';}
-    else{a.textContent='ÉTAT INCONNU';a.classList.add('inc');}
+    if(st&&st.enabled!=null){a.textContent=st.enabled?T("menaces.actif", "ACTIF")+(has(st.total_rules)?T("menaces.actif.regles", " · {n} RÈGLES EN SERVICE", {n: fmt(st.total_rules)}):''):T("menaces.desactive", "WAF DÉSACTIVÉ");a.classList.toggle('hors',!st.enabled);}
+    else if(s){a.textContent=T("menaces.actif", "ACTIF");}
+    else{a.textContent=T("menaces.inconnu", "ÉTAT INCONNU");a.classList.add('inc');}
     var ev=evenements(d.alerts,d.bans);
     var sev=s&&s.by_severity||null,men=sev?num(sev.critical)+num(sev.high)+num(sev.medium):null;
     var bl=s?(has(s.blocked_24h)?s.blocked_24h:null):null;
@@ -210,27 +214,27 @@
     var nsite=s?(has(s.vhosts_count)?s.vhosts_count:(tv&&tv.length?tv.length:null)):null;
     var ips=d.alerts?Object.keys(d.alerts.reduce(function(o,x){o[x.client_ip||x.value||'']=1;return o;},{})).filter(Boolean).length:null;
     el('tuiles').innerHTML=
-      tuile(IC.men,N(men),'Menaces détectées','gravité moyenne et plus','Événements de gravité moyenne, haute ou critique (compteur du jour, source : journal du WAF). Les robots (gravité info) n’y sont pas comptés.')
-     +tuile(IC.ban,N(bl),'Requêtes bloquées','24 h','Menaces dont l’action est un ban ou un blocage, sur 24 h (source : journal du WAF). Une requête bloquée compte une fois.')
-     +tuile(IC.ban,N(nbans),'Bannissements actifs','adresses écartées','Adresses actuellement bannies par le pare-feu (liste des bans en cours).')
-     +tuile(IC.cat,cl?fmt(cl.filter(function(k){return cats[k].enabled!==false;}).length)+' / '+fmt(cl.length):'—','Catégories actives',cl?'sur '+fmt(cl.length)+' configurées':'','Catégories de règles activées / configurées. Une catégorie désactivée ne protège plus.')
-     +tuile(IC.site,N(nsite),'Sites visés','vhosts avec événements','Nombre de sites (vhosts) ayant produit des événements aujourd’hui.')
+      tuile(IC.men,N(men),T("menaces.tuile.men", "Menaces détectées"),T("menaces.tuile.men.s", "gravité moyenne et plus"),T("menaces.tuile.men.def", "Événements de gravité moyenne, haute ou critique (compteur du jour, source : journal du WAF). Les robots (gravité info) n’y sont pas comptés."))
+     +tuile(IC.ban,N(bl),T("menaces.tuile.bloquees", "Requêtes bloquées"),'24 h',T("menaces.tuile.bloquees.def", "Menaces dont l’action est un ban ou un blocage, sur 24 h (source : journal du WAF). Une requête bloquée compte une fois."))
+     +tuile(IC.ban,N(nbans),T("menaces.tuile.bans", "Bannissements actifs"),T("menaces.tuile.bans.s", "adresses écartées"),T("menaces.tuile.bans.def", "Adresses actuellement bannies par le pare-feu (liste des bans en cours)."))
+     +tuile(IC.cat,cl?fmt(cl.filter(function(k){return cats[k].enabled!==false;}).length)+' / '+fmt(cl.length):'—',T("menaces.tuile.cats", "Catégories actives"),cl?T("menaces.tuile.cats.s", "sur {n} configurées", {n: fmt(cl.length)}):'',T("menaces.tuile.cats.def", "Catégories de règles activées / configurées. Une catégorie désactivée ne protège plus."))
+     +tuile(IC.site,N(nsite),T("menaces.tuile.sites", "Sites visés"),T("menaces.tuile.sites.s", "vhosts avec événements"),T("menaces.tuile.sites.def", "Nombre de sites (vhosts) ayant produit des événements aujourd’hui."))
     // ordre voulu : la 5e tuile « adresses distinctes » complète la rangée
-    el('tuiles').insertAdjacentHTML('beforeend',tuile(IC.ip,N(ips),'Adresses distinctes','dans les derniers événements','Adresses sources différentes parmi les alertes récentes affichées (jusqu’à 20 agrégats).'));
+    el('tuiles').insertAdjacentHTML('beforeend',tuile(IC.ip,N(ips),T("menaces.tuile.ips", "Adresses distinctes"),T("menaces.tuile.ips.s", "dans les derniers événements"),T("menaces.tuile.ips.def", "Adresses sources différentes parmi les alertes récentes affichées (jusqu’à 20 agrégats).")));
     // Gravité
     var gl=sev?Object.keys(sev).map(function(k){return [k.toLowerCase(),num(sev[k])];}).filter(function(x){return x[1]>0;}).sort(function(x,y){return RANG.indexOf(x[0])-RANG.indexOf(y[0]);}):[],gt=gl.reduce(function(t,c){return t+c[1];},0);
-    if(gt>0){var it=gl.map(function(c){var g=GRAV[c[0]]||[c[0],'#888'];return [c[0],c[1],g[1],g[0]];});el('donutG').innerHTML=anneau(it,0,'alertes');el('legG').innerHTML=legende(it,gt);}
-    else{el('donutG').innerHTML=anneauVide();el('legG').innerHTML='<div class="vide" style="display:block">'+(s?'Aucune alerte aujourd’hui.':'Session requise.')+'</div>';}
+    if(gt>0){var GRAV=gravites(),it=gl.map(function(c){var g=GRAV[c[0]]||[c[0],'#888'];return [c[0],c[1],g[1],g[0]];});el('donutG').innerHTML=anneau(it,0,T("menaces.anneau.alertes", "alertes"));el('legG').innerHTML=legende(it,gt);}
+    else{el('donutG').innerHTML=anneauVide();el('legG').innerHTML='<div class="vide" style="display:block">'+(s?T("menaces.grav.vide", "Aucune alerte aujourd’hui."):T("menaces.session_requise", "Session requise."))+'</div>';}
     // Catégories d'attaque
     var bc=s&&s.by_category||null,cc=bc?Object.keys(bc).map(function(k){return [k,num(bc[k])];}).filter(function(x){return x[1]>0;}).sort(function(x,y){return y[1]-x[1];}):[],ct=cc.reduce(function(t,c){return t+c[1];},0);
-    if(ct>0){var top=cc.slice(0,6),rest=ct-top.reduce(function(t,c){return t+c[1];},0);if(rest>0)top.push(['autres',rest]);
-      var ic=top.map(function(c,i){return [c[0],c[1],PAL[i%7]];});el('donutC').innerHTML=anneau(ic,0,'événements');el('legC').innerHTML=legende(ic,ct);}
-    else{el('donutC').innerHTML=anneauVide();el('legC').innerHTML='<div class="vide" style="display:block">'+(s?'Aucune catégorie enregistrée.':'Session requise.')+'</div>';}
+    if(ct>0){var top=cc.slice(0,6),rest=ct-top.reduce(function(t,c){return t+c[1];},0);if(rest>0)top.push([T("menaces.autres", "autres"),rest]);
+      var ic=top.map(function(c,i){return [c[0],c[1],PAL[i%7]];});el('donutC').innerHTML=anneau(ic,0,T("menaces.anneau.evenements", "événements"));el('legC').innerHTML=legende(ic,ct);}
+    else{el('donutC').innerHTML=anneauVide();el('legC').innerHTML='<div class="vide" style="display:block">'+(s?T("menaces.cat.vide", "Aucune catégorie enregistrée."):T("menaces.session_requise", "Session requise."))+'</div>';}
     // Origine
     var pays=s?(paires(s.pays||s.top_countries,['country','code'])||[]).map(function(p){return {code:String(p[0]).toUpperCase(),n:p[1]};}).sort(function(x,y){return y.n-x.n;}):[];
     el('monde').innerHTML=monde(pays);
-    el('pays').innerHTML=pays.length?pays.slice(0,8).map(function(p){return '<div><span>'+drapeau(p.code)+' '+esc(p.code)+'</span><b>'+fmt(p.n)+'</b></div>';}).join(''):'<div class="vide">'+(s?'Pas de géolocalisation.':'Session requise.')+'</div>';
-    el('geoNote').textContent=pays.length?'Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle.':'';
+    el('pays').innerHTML=pays.length?pays.slice(0,8).map(function(p){return '<div><span>'+drapeau(p.code)+' '+esc(p.code)+'</span><b>'+fmt(p.n)+'</b></div>';}).join(''):'<div class="vide">'+(s?T("menaces.geo.vide", "Pas de géolocalisation."):T("menaces.session_requise", "Session requise."))+'</div>';
+    el('geoNote').textContent=pays.length?T("menaces.geo.note", "Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle."):'';
     var lu=Date.now()/1000;
     VIE=function(P){
       var svg=el('monde'),pan=svg.closest('.pan'),L={},rangs=el('pays').querySelectorAll('b');
@@ -242,25 +246,25 @@
     vivre();
     // Sites
     tv=tv?tv.sort(function(x,y){return y[1]-x[1];}):null;var tmax=tv&&tv.length?tv[0][1]||1:1,ttot=tv?tv.reduce(function(t,v){return t+v[1];},0):0;
-    el('sites').innerHTML=tv&&tv.length?tv.slice(0,7).map(function(v,i){return '<div class="ligne"><span class="n" title="'+esc(v[0])+'">'+esc(v[0])+'</span><span>'+fmt(v[1])+' <small class="x">'+(ttot?Math.round(100*v[1]/ttot):0)+'%</small></span><div class="barre"><i style="width:'+Math.max(4,100*v[1]/tmax)+'%;background:'+PAL[i%7]+'"></i></div></div>';}).join(''):'<div class="vide">'+(s?'Aucun site visé.':'Session requise.')+'</div>';
+    el('sites').innerHTML=tv&&tv.length?tv.slice(0,7).map(function(v,i){return '<div class="ligne"><span class="n" title="'+esc(v[0])+'">'+esc(v[0])+'</span><span>'+fmt(v[1])+' <small class="x">'+(ttot?Math.round(100*v[1]/ttot):0)+'%</small></span><div class="barre"><i style="width:'+Math.max(4,100*v[1]/tmax)+'%;background:'+PAL[i%7]+'"></i></div></div>';}).join(''):'<div class="vide">'+(s?T("menaces.sites.vide", "Aucun site visé."):T("menaces.session_requise", "Session requise."))+'</div>';
     // Détections
     var dl=d.detections&&d.detections.detections||null;
     el('dets').innerHTML=dl&&dl.length?dl.map(function(x){var cs=x.classes||[];
-      return '<div class="det'+(x.actif?' on':'')+'"><b>'+esc(x.emoji||'')+' '+esc(x.nom)+'</b><span class="et">'+(x.actif?'ON':'inactif')+'</span><div class="r">'+esc(x.resume||'')+'</div><div>'+cs.slice(0,6).map(function(c){return '<span class="puce">'+esc(c)+'</span>';}).join('')+(cs.length>6?'<span class="x">+'+(cs.length-6)+'</span>':'')+'</div>'+(x.detail?'<div class="d">'+esc(x.detail)+'</div>':'')+'</div>';}).join(''):'<div class="vide">'+(dl?'Aucune détection déclarée.':'Session requise.')+'</div>';
+      return '<div class="det'+(x.actif?' on':'')+'"><b>'+esc(x.emoji||'')+' '+esc(x.nom)+'</b><span class="et">'+(x.actif?'ON':T("menaces.dets.inactif", "inactif"))+'</span><div class="r">'+esc(x.resume||'')+'</div><div>'+cs.slice(0,6).map(function(c){return '<span class="puce">'+esc(c)+'</span>';}).join('')+(cs.length>6?'<span class="x">+'+(cs.length-6)+'</span>':'')+'</div>'+(x.detail?'<div class="d">'+esc(x.detail)+'</div>':'')+'</div>';}).join(''):'<div class="vide">'+(dl?T("menaces.dets.vide", "Aucune détection déclarée."):T("menaces.session_requise", "Session requise."))+'</div>';
     // Analyse PHP (#3273) : relevé de fond de l’API ; absent = inconnu
-    var ph=d.php||null,FAM=[['php2shell','PHP2Shell','Envois multipart piégés (webshell déguisée en image) et variantes.'],['roundcube','Roundcube','Abus du webmail : CVE connues, injection de paramètres.'],['nextcloud','Nextcloud','Abus de WebDAV, de la fédération et des sessions.'],['php_requete','Entrée PHP','Requêtes qui exploitent la lecture des variables par PHP.'],['outil','Outils d’attaque','Lignes déjà signalées dont l’outil est reconnu (comptées aussi dans leur famille).']];
-    el('phpFam').innerHTML=FAM.map(function(f){var v=ph&&ph.familles?ph.familles[f[0]]:null;return '<div class="cat" title="'+esc(f[2])+'"><div style="min-width:0"><span style="display:block">'+esc(f[1])+'</span><small>'+(has(v)?(ph.etat==='perime'?'périmé':'24 h'):'inconnu')+'</small></div><em class="'+(has(v)&&v>0?'off':'on')+'" style="font-style:normal">'+N(v)+'</em></div>';}).join('');
+    var ph=d.php||null,FAM=[['php2shell','PHP2Shell',T("menaces.fam.php2shell", "Envois multipart piégés (webshell déguisée en image) et variantes.")],['roundcube','Roundcube',T("menaces.fam.roundcube", "Abus du webmail : CVE connues, injection de paramètres.")],['nextcloud','Nextcloud',T("menaces.fam.nextcloud", "Abus de WebDAV, de la fédération et des sessions.")],['php_requete',T("menaces.fam.php_requete.nom", "Entrée PHP"),T("menaces.fam.php_requete", "Requêtes qui exploitent la lecture des variables par PHP.")],['outil',T("menaces.fam.outil.nom", "Outils d’attaque"),T("menaces.fam.outil", "Lignes déjà signalées dont l’outil est reconnu (comptées aussi dans leur famille).")]];
+    el('phpFam').innerHTML=FAM.map(function(f){var v=ph&&ph.familles?ph.familles[f[0]]:null;return '<div class="cat" title="'+esc(f[2])+'"><div style="min-width:0"><span style="display:block">'+esc(f[1])+'</span><small>'+(has(v)?(ph.etat==='perime'?T("menaces.php.etat.perime", "périmé"):'24 h'):T("menaces.php.etat.inconnu", "inconnu"))+'</small></div><em class="'+(has(v)&&v>0?'off':'on')+'" style="font-style:normal">'+N(v)+'</em></div>';}).join('');
     el('phpEtat').textContent=etatPhp(ph);
     function plusGros(o,n){return o?Object.keys(o).map(function(k){return [k,num(o[k])];}).sort(function(x,y){return y[1]-x[1];}).slice(0,n):null;}
     function lignesPhp(t,vide){var m=t&&t.length?t[0][1]||1:1;return t&&t.length?t.map(function(c,i){return '<div class="ligne"><span class="n" title="'+esc(c[0])+'">'+esc(c[0])+'</span><span>'+fmt(c[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*c[1]/m)+'%;background:'+PAL[i%7]+'"></i></div></div>';}).join(''):'<div class="vide">'+vide+'</div>';}
     var tr=plusGros(ph&&ph.regles,5),tvh=plusGros(ph&&ph.vhosts,5);
-    el('phpRegles').innerHTML=lignesPhp(tr,ph&&ph.familles?'Aucune règle déclenchée sur 24 h.':'Inconnu.');
-    el('phpVhosts').innerHTML=lignesPhp(tvh,ph&&ph.familles?'Aucun site touché sur 24 h.':'');
+    el('phpRegles').innerHTML=lignesPhp(tr,ph&&ph.familles?T("menaces.php.regles.vide", "Aucune règle déclenchée sur 24 h."):T("menaces.php.inconnu", "Inconnu."));
+    el('phpVhosts').innerHTML=lignesPhp(tvh,ph&&ph.familles?T("menaces.php.sites.vide", "Aucun site touché sur 24 h."):'');
     // Catégories de protection (lecture)
     var cs2=cl?cl.map(function(k){return [k,cats[k]];}).sort(function(x,y){return num(y[1].rules_count)-num(x[1].rules_count);}):null;
-    el('catNote').textContent=cs2?'état en lecture seule':'';
-    el('cats').innerHTML=cs2&&cs2.length?cs2.map(function(c){var on=c[1].enabled!==false;return '<div class="cat" title="'+esc(c[0])+'"><div style="min-width:0"><span style="display:block">'+esc(c[1].name||c[0])+'</span><small>'+(has(c[1].rules_count)?fmt(c[1].rules_count)+' règles':'— règles')+'</small></div><em class="'+(on?'on':'off')+'" style="font-style:normal">'+(on?'ON':'OFF')+'</em></div>';}).join(''):'<div class="vide">'+(cs2?'Aucune catégorie configurée.':'Session requise.')+'</div>';
-    el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    el('catNote').textContent=cs2?T("menaces.cats.note", "état en lecture seule"):'';
+    el('cats').innerHTML=cs2&&cs2.length?cs2.map(function(c){var on=c[1].enabled!==false;return '<div class="cat" title="'+esc(c[0])+'"><div style="min-width:0"><span style="display:block">'+esc(c[1].name||c[0])+'</span><small>'+(has(c[1].rules_count)?T("menaces.cats.regles", "{n} règles", {n: fmt(c[1].rules_count)}):T("menaces.cats.regles", "{n} règles", {n: '—'}))+'</small></div><em class="'+(on?'on':'off')+'" style="font-style:normal">'+(on?'ON':'OFF')+'</em></div>';}).join(''):'<div class="vide">'+(cs2?T("menaces.cats.vide", "Aucune catégorie configurée."):T("menaces.session_requise", "Session requise."))+'</div>';
+    el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
     hauteur();
   }
   var T0=Date.now()-60000;
@@ -281,11 +285,9 @@
     detections:{detections:[{emoji:'🧭',nom:'Hôtes non routés',actif:true,resume:'Un nom d’hôte que la box ne sert pas est une sonde.',classes:['host-anomaly','unrouted'],detail:'Juge le comportement : nom demandé absent des vhosts.'},
       {emoji:'🤖',nom:'Anti-robots',actif:true,resume:'Un robot qui s’annonce est identifié, pas banni sur ce seul signal.',classes:['robots','crawler','scanner'],detail:'Reconnaissance par signature publique.'},
       {emoji:'🕳️',nom:'Leurres de service',actif:true,resume:'Une connexion à un service inexistant n’a aucune raison légitime.',classes:['honeypot','ssh','smtp'],detail:'Contacts comptés par service.'}]}};
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
   // encadrée par la page /waf/ : on lui dit sa hauteur pour qu'elle n'ait pas de défilement interne
   function hauteur(){if(window.parent!==window){try{var c=document.querySelector('.cadre');window.parent.postMessage({sbxWafVue:Math.ceil(c.getBoundingClientRect().height),onglet:'menaces'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
-  if(q.get('demo')){rend(DEMO);return;}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function jget(u){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
     return fetch(u,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});}
@@ -295,8 +297,13 @@
       rend({stats:r[0],status:r[1],alerts:r[2]&&r[2].alerts||null,bans:r[3]&&r[3].bans||null,banTotal:r[3]&&r[3].total,categories:r[4],detections:r[5],php:r[6]});
     });
   }
-  el('rafraichir').addEventListener('click',charge);
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible') charge();});
-  charge();setInterval(function(){if(document.visibilityState==='visible') charge();},30000);
+  (async function(){
+    await window.sbxI18n?.charger("waf");
+    el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    if(q.get('demo')){rend(DEMO);return;}
+    el('rafraichir').addEventListener('click',charge);
+    document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible') charge();});
+    charge();setInterval(function(){if(document.visibilityState==='visible') charge();},30000);
+  })();
 })();
 </script>

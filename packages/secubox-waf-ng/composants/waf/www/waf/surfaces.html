@@ -11,9 +11,10 @@
   `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — surfaces de reconnaissance</title>
+<title data-i18n="surfaces.titre_page">SBXWAF — surfaces de reconnaissance</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -63,28 +64,31 @@
 </style>
 <div class="cadre" id="cadre"><div class="app">
   <div class="tete">
-    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg><span><b>SBXWAF</b><small>Surfaces de reconnaissance</small></span></span>
+    <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg><span><b>SBXWAF</b><small data-i18n="surfaces.sous_marque">Surfaces de reconnaissance</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="surfaces.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Surfaces</h2><div class="sous">Ce qui est sondé : services visés, comptes tentés, leurres touchés, origines et noms que la box ne sert pas.</div></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="surfaces.session">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="surfaces.se_connecter">Se connecter</a></div>
+  <div class="demo" id="demo" hidden data-i18n="surfaces.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="surfaces.h2">Surfaces</h2><div class="sous" data-i18n="surfaces.sous">Ce qui est sondé : services visés, comptes tentés, leurres touchés, origines et noms que la box ne sert pas.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan"><h3>Surfaces les plus sondées <i>sbxwaf voit le HTTP ; authwatch le reste</i></h3><div id="surfaces"></div><div class="moteurs" id="moteurs"></div></div>
-    <div class="pan"><h3>Pays d’origine <i>pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde" id="monde" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des requêtes"></svg><div class="pays" id="pays"></div></div><div class="note" id="geoNote"></div></div>
+    <div class="pan"><h3><span data-i18n="surfaces.h3_surfaces">Surfaces les plus sondées</span> <i data-i18n="surfaces.h3_surfaces_i">sbxwaf voit le HTTP ; authwatch le reste</i></h3><div id="surfaces"></div><div class="moteurs" id="moteurs"></div></div>
+    <div class="pan"><h3><span data-i18n="surfaces.h3_pays">Pays d’origine</span> <i data-i18n="surfaces.h3_pays_i">pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde" id="monde" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des requêtes" data-i18n-attr="aria-label:surfaces.carte_aria"></svg><div class="pays" id="pays"></div></div><div class="note" id="geoNote"></div></div>
   </div>
   <div class="grille g3">
-    <div class="pan"><h3>Comptes visés <i>SSH, SMTP, IMAP</i></h3><div id="comptes"></div><div class="note">Un compte tenté depuis des centaines de sources n’est pas un utilisateur qui se trompe : s’il n’existe pas sur la box, c’est du ciblage.</div></div>
-    <div class="pan"><h3>Leurres touchés <i>services inexistants</i></h3><div id="leurres"></div><div class="note">Ces ports n’offrent rien : toute connexion y est un balayage, et vaut un bannissement dès le premier contact.</div></div>
-    <div class="pan"><h3>Requêtes non servies <i id="nsNote"></i></h3><div id="nonservis"></div><div class="note">Ces noms reçoivent un 421 : aucun vhost ne leur répond. La liste désigne aussi les vhosts qui manquent.</div></div>
+    <div class="pan"><h3><span data-i18n="surfaces.h3_comptes">Comptes visés</span> <i>SSH, SMTP, IMAP</i></h3><div id="comptes"></div><div class="note" data-i18n="surfaces.note_comptes">Un compte tenté depuis des centaines de sources n’est pas un utilisateur qui se trompe : s’il n’existe pas sur la box, c’est du ciblage.</div></div>
+    <div class="pan"><h3><span data-i18n="surfaces.h3_leurres">Leurres touchés</span> <i data-i18n="surfaces.h3_leurres_i">services inexistants</i></h3><div id="leurres"></div><div class="note" data-i18n="surfaces.note_leurres">Ces ports n’offrent rien : toute connexion y est un balayage, et vaut un bannissement dès le premier contact.</div></div>
+    <div class="pan"><h3><span data-i18n="surfaces.h3_nonservis">Requêtes non servies</span> <i id="nsNote"></i></h3><div id="nonservis"></div><div class="note" data-i18n="surfaces.note_nonservis">Ces noms reçoivent un 421 : aucun vhost ne leur répond. La liste désigne aussi les vhosts qui manquent.</div></div>
   </div>
-  <div class="note">Aucun blocage sur un seul signal · actions réversibles · chaque décision est écrite dans le journal d’audit.</div>
+  <div class="note" data-i18n="surfaces.note_pied">Aucun blocage sur un seul signal · actions réversibles · chaque décision est écrite dans le journal d’audit.</div>
 </div></div>
 <script>
-(function(){
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+(async function(){
   "use strict";
+  await window.sbxI18n?.charger("waf");
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -104,7 +108,7 @@
     pays:ic('#29b6f6','<circle cx="12" cy="12" r="9" fill="rgba(41,182,246,.14)"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
     ns:ic('#ff9f1c','<rect x="5" y="3" width="14" height="18" rx="2" fill="rgba(255,159,28,.14)"/><path d="M9 9l6 6M15 9l-6 6"/>')
   };
-  var SURF={http:['HTTP','sbxwaf, devant les services'],ssh:['SSH','échecs d’authentification'],smtp:['SMTP','SASL refusé sur postfix'],imap:['IMAP','connexions dovecot'],leurre:['Leurres','services inexistants'],autre:['Autre','type non classé']};
+  var SURF={http:['HTTP',T("surfaces.surf.http", "sbxwaf, devant les services")],ssh:['SSH',T("surfaces.surf.ssh", "échecs d’authentification")],smtp:['SMTP',T("surfaces.surf.smtp", "SASL refusé sur postfix")],imap:['IMAP',T("surfaces.surf.imap", "connexions dovecot")],leurre:[T("surfaces.surf.leurre_nom", "Leurres"),T("surfaces.surf.leurre", "services inexistants")],autre:[T("surfaces.surf.autre_nom", "Autre"),T("surfaces.surf.autre", "type non classé")]};
   function tuile(i,v,l,s,def){return '<div class="tuile" title="'+esc(def)+'"><div class="haut">'+i+'<div><div class="l">'+esc(l)+'</div><div class="v">'+v+'</div></div></div>'+(s?'<div class="s">'+esc(s)+'</div>':'')+'</div>';}
   var TERRE="0120|0120|031,8,5,9,67|028,7,3,16,10,2,1,1,23,2,27|019,2,2,1,2,1,1,6,3,16,29,1,11,3,23|019,2,3,1,1,5,1,2,7,12,25,1,8,13,1,1,5,1,12|06,4,12,4,2,1,1,7,5,9,17,2,12,2,1,28,7|14,1,34,3,8,15,19,2,34|06,27,1,4,5,3,7,2,9,3,1,51,1|05,24,5,2,8,2,16,4,1,45,1,1,1,3,2|08,1,5,15,5,3,1,1,19,1,3,1,1,2,2,39,6,1,6|016,15,3,6,18,1,5,1,2,38,7,2,6|017,16,1,7,16,1,1,49,4,1,7|019,19,21,49,12|019,19,21,11,1,1,1,4,1,28,1,1,12|019,18,20,1,1,3,1,6,4,3,1,28,2,1,12|019,16,22,3,5,3,2,7,1,22,1,2,17|019,16,22,3,4,1,2,1,1,8,1,23,1,1,3,1,13|020,14,24,5,9,28,4,2,14|021,12,24,8,2,2,3,29,2,1,16|023,5,4,1,23,15,1,4,1,24,19|024,4,27,22,3,20,20|025,2,6,1,21,17,1,7,3,7,1,7,22|025,3,2,1,5,1,18,17,2,5,5,4,3,4,1,1,23|027,4,23,19,1,4,6,3,4,5,4,1,19|030,2,22,22,9,2,6,3,24|031,1,3,3,1,1,15,22,8,2,8,1,24|034,6,16,21,24,1,18|034,9,14,1,4,14,16,1,5,2,20|034,9,20,12,18,2,1,3,21|033,12,18,11,20,1,2,2,1,1,3,1,15|033,14,17,9,21,1,10,3,12|033,15,16,9,23,2,8,3,11|034,14,16,9,47|035,12,17,10,2,1,26,2,2,1,12|035,12,17,10,2,1,26,2,2,1,12|037,10,17,8,3,1,24,9,11|037,9,19,7,2,2,22,12,10|036,8,21,6,27,13,9|036,8,21,6,27,13,9|036,7,23,4,29,12,9|036,6,24,1,32,1,6,4,10|035,6,66,3,8,1,1|035,4,79,1,1|036,2,79,1,2|035,3,78,1,3|035,2,83|035,2,83|0120|0120|0120|0120|0120|0120|0120|0120|0120|0120|0120|0120";
   var CENTRE={AD:[42.5,1.5],AE:[24,54],AL:[41,20],AM:[40,45],AR:[-34,-64],AT:[47.5,14.5],AU:[-25,134],AZ:[40.3,47.7],BA:[44,18],BD:[24,90],BE:[50.6,4.6],BG:[42.7,25.5],BR:[-10,-52],BY:[53.7,28],CA:[58,-100],CH:[46.8,8.2],CL:[-35,-71],CN:[35,103],CO:[4,-72],CZ:[49.8,15.5],DE:[51,10],DK:[56,10],DZ:[28,2],EC:[-1.5,-78],EE:[58.6,25.5],EG:[26,30],ES:[40,-4],FI:[64,26],FR:[46.5,2.5],GB:[54,-2],GE:[42,43.5],GR:[39,22],HK:[22.3,114.2],HR:[45.1,15.2],HU:[47,19.5],ID:[-2,118],IE:[53,-8],IL:[31,35],IN:[22,79],IQ:[33,44],IR:[32,53],IS:[65,-18],IT:[42.8,12.5],JP:[36,138],KE:[0,38],KG:[41.5,74.5],KR:[36.5,128],KZ:[48,68],LT:[55.3,23.8],LU:[49.8,6.1],LV:[56.9,24.6],MA:[32,-6],MD:[47,28.5],MX:[23,-102],MY:[4,102],NG:[9,8],NL:[52.2,5.5],NO:[62,10],NZ:[-41,174],PE:[-10,-76],PH:[13,122],PK:[30,70],PL:[52,19.4],PT:[39.5,-8],RO:[46,25],RS:[44,21],RU:[60,90],SA:[24,45],SE:[62,15],SG:[1.35,103.8],SI:[46.1,14.8],SK:[48.7,19.5],TH:[15,101],TN:[34,9],TR:[39,35],TW:[23.7,121],UA:[49,32],US:[39,-98],UZ:[41,64],VE:[7,-66],VN:[16,106],ZA:[-29,24]};
@@ -128,12 +132,12 @@
   }
   // authwatch masque le compte visé (#3924) : « abc… » = compte réel tronqué, « … » seul = nom inconnu,
   // peut-être un mot de passe tapé à la place du nom : jamais dévoilé, seulement nommé (#4296).
-  function compteLu(k){return k==='…'?'nom inconnu (masqué)':k;}
+  function compteLu(k){return k==='…'?T("surfaces.nom_inconnu", "nom inconnu (masqué)"):k;}
   function peuDeTentatives(p){var t=(p||[]).reduce(function(a,x){return a+x[1];},0);
-    return t>0&&t<10?fmt(t)+(t>1?' tentatives':' tentative')+' sur la période : SSH et messagerie ne sont pas ouverts au public, l’essentiel passe par le web.':'';}
+    return t>0&&t<10?(t>1?T("surfaces.peu_tentatives_n", "{n} tentatives sur la période : SSH et messagerie ne sont pas ouverts au public, l’essentiel passe par le web.",{n:fmt(t)}):T("surfaces.peu_tentatives_1", "{n} tentative sur la période : SSH et messagerie ne sont pas ouverts au public, l’essentiel passe par le web.",{n:fmt(t)})):'';}
   function liste(cible,p,ent,couleur,vide,code){
     var e=el(cible);
-    if(!p){e.innerHTML='<div class="vide">Session requise.</div>';return;}
+    if(!p){e.innerHTML='<div class="vide">'+esc(T("surfaces.session_requise", "Session requise."))+'</div>';return;}
     if(!p.length){e.innerHTML='<div class="vide">'+esc(vide)+'</div>';return;}
     var m=p[0][1];
     e.innerHTML='<div class="ligne ent"><span style="text-align:left">'+esc(ent[0])+'</span><span>'+esc(ent[1])+'</span><span></span></div>'
@@ -142,7 +146,7 @@
   function rend(d){
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||d.stats);
     var s=d.stats,a=el('actif');
-    a.textContent=s?'ACTIF':'HORS LIGNE';a.classList.toggle('hors',!s);
+    a.textContent=s?T("surfaces.actif", "ACTIF"):T("surfaces.hors_ligne", "HORS LIGNE");a.classList.toggle('hors',!s);
     var N=function(v){return v==null?'—':fmt(v);};
     var pt=s&&s.par_type?paires(s.par_type,0,0):null,po=s&&s.par_origine||null;
     var cpt=s?paires(s.comptes_vises):null,leu=s?paires(s.leurres_touches):null,ns=s?paires(s.noms_non_routes):null;
@@ -151,23 +155,23 @@
     var nsTot=s&&s.noms_non_routes_total!=null?num(s.noms_non_routes_total):(ns?ns.reduce(function(t,x){return t+x[1];},0):null);
     var nsDist=s&&s.noms_non_routes_distincts!=null?num(s.noms_non_routes_distincts):(ns?ns.length:null);
     el('tuiles').innerHTML=
-      tuile(IC.surf,N(pt&&pt.length),'Surfaces sondées',pt&&pt.length?pt.slice(0,4).map(function(x){return x[0];}).join(', '):'','Types de trafic ayant produit des événements (http, ssh, smtp, imap, leurres…).')
-     +tuile(IC.cpt,N(cpt&&cpt.length),'Comptes visés',cptN!=null?fmt(cptN)+' tentatives':'','Comptes distincts tentés en SSH, SMTP ou IMAP (relevé par authwatch).')
-     +tuile(IC.leu,N(leu&&leu.length),'Leurres touchés',leuN!=null?fmt(leuN)+' contacts':'','Services inexistants contactés : tout contact est un balayage.')
-     +tuile(IC.pays,N(pays&&pays.length),'Pays d’origine',pays&&pays.length?'déduits de l’adresse':'','Pays distincts déduits de l’adresse source, sur l’ensemble du journal de menaces.')
-     +tuile(IC.ns,N(nsTot),'Requêtes non servies',nsDist!=null?fmt(nsDist)+' noms distincts':'','Noms demandés auxquels aucun vhost ne répond (421).');
+      tuile(IC.surf,N(pt&&pt.length),T("surfaces.t_surfaces", "Surfaces sondées"),pt&&pt.length?pt.slice(0,4).map(function(x){return x[0];}).join(', '):'',T("surfaces.t_surfaces_def", "Types de trafic ayant produit des événements (http, ssh, smtp, imap, leurres…)."))
+     +tuile(IC.cpt,N(cpt&&cpt.length),T("surfaces.t_comptes", "Comptes visés"),cptN!=null?T("surfaces.n_tentatives", "{n} tentatives",{n:fmt(cptN)}):'',T("surfaces.t_comptes_def", "Comptes distincts tentés en SSH, SMTP ou IMAP (relevé par authwatch)."))
+     +tuile(IC.leu,N(leu&&leu.length),T("surfaces.t_leurres", "Leurres touchés"),leuN!=null?T("surfaces.n_contacts", "{n} contacts",{n:fmt(leuN)}):'',T("surfaces.t_leurres_def", "Services inexistants contactés : tout contact est un balayage."))
+     +tuile(IC.pays,N(pays&&pays.length),T("surfaces.t_pays", "Pays d’origine"),pays&&pays.length?T("surfaces.t_pays_s", "déduits de l’adresse"):'',T("surfaces.t_pays_def", "Pays distincts déduits de l’adresse source, sur l’ensemble du journal de menaces."))
+     +tuile(IC.ns,N(nsTot),T("surfaces.t_nonservis", "Requêtes non servies"),nsDist!=null?T("surfaces.n_noms_distincts", "{n} noms distincts",{n:fmt(nsDist)}):'',T("surfaces.t_nonservis_def", "Noms demandés auxquels aucun vhost ne répond (421)."));
     // surfaces
-    if(!pt) el('surfaces').innerHTML='<div class="vide">Session requise.</div>';
-    else if(!pt.length) el('surfaces').innerHTML='<div class="vide">Aucun événement classé pour l’instant : authwatch ne lit que ce qui survient après son démarrage.</div>';
+    if(!pt) el('surfaces').innerHTML='<div class="vide">'+esc(T("surfaces.session_requise", "Session requise."))+'</div>';
+    else if(!pt.length) el('surfaces').innerHTML='<div class="vide">'+esc(T("surfaces.aucun_evenement", "Aucun événement classé pour l’instant : authwatch ne lit que ce qui survient après son démarrage."))+'</div>';
     else{var tot=pt.reduce(function(t,x){return t+x[1];},0)||1,m=pt[0][1];
       el('surfaces').innerHTML=pt.map(function(x,i){var inf=SURF[x[0]]||[x[0].toUpperCase(),''];
         return '<div class="surf"><div class="n">'+esc(inf[0])+'<em>'+esc(inf[1])+'</em></div><span><b>'+fmt(x[1])+'</b> · '+(x[1]*100<tot?'< 1':Math.round(100*x[1]/tot))+' %</span><div class="barre"><i style="width:'+Math.max(4,100*x[1]/m)+'%;background:'+PAL[i%7]+'"></i></div></div>';}).join('');}
     var w=po?num(po.waf):0,au=po?num(po.authwatch):0;
-    el('moteurs').innerHTML=(w||au)?'<span>Moteurs</span><span>sbxwaf <b>'+fmt(w)+'</b></span><span>authwatch <b>'+fmt(au)+'</b></span>':'';
+    el('moteurs').innerHTML=(w||au)?'<span>'+esc(T("surfaces.moteurs", "Moteurs"))+'</span><span>sbxwaf <b>'+fmt(w)+'</b></span><span>authwatch <b>'+fmt(au)+'</b></span>':'';
     // pays
     el('monde').innerHTML=monde((pays||[]).map(function(p){return {code:p[0],n:p[1]};}));
-    el('pays').innerHTML=pays&&pays.length?pays.slice(0,8).map(function(p){return '<div><span>'+drapeau(p[0])+' '+esc(p[0])+'</span><b>'+fmt(p[1])+'</b></div>';}).join(''):'<div class="vide">'+(pays?'Aucune géolocalisation.':'Session requise.')+'</div>';
-    el('geoNote').textContent=pays&&pays.length?'Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle.':'';
+    el('pays').innerHTML=pays&&pays.length?pays.slice(0,8).map(function(p){return '<div><span>'+drapeau(p[0])+' '+esc(p[0])+'</span><b>'+fmt(p[1])+'</b></div>';}).join(''):'<div class="vide">'+esc(pays?T("surfaces.aucune_geoloc", "Aucune géolocalisation."):T("surfaces.session_requise", "Session requise."))+'</div>';
+    el('geoNote').textContent=pays&&pays.length?T("surfaces.geo_note", "Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle."):'';
     var pp=(pays||[]).map(function(p){return {code:p[0],n:p[1]};}),lu=Date.now()/1000;
     VIE=function(P){
       var svg=el('monde'),pan=svg.closest('.pan'),L={},rangs=el('pays').querySelectorAll('b');
@@ -177,11 +181,11 @@
       P.carte(svg,{cle:'monde',coul:'#ff2d6f',centres:CENTRE,format:fmt,liste:L,instantanes:!pp.length?[]:d.demo?[r]:P.memoire('waf-pays',r),quand:pan.querySelector('h3'),zone:pan});
     };
     vivre();
-    liste('comptes',cpt,['Compte','Tentatives'],'var(--rouge)','Aucune tentative d’authentification enregistrée pour l’instant.',true);
+    liste('comptes',cpt,[T("surfaces.col_compte", "Compte"),T("surfaces.col_tentatives", "Tentatives")],'var(--rouge)',T("surfaces.aucune_tentative", "Aucune tentative d’authentification enregistrée pour l’instant."),true);
     var peu=peuDeTentatives(cpt);if(peu)el('comptes').insertAdjacentHTML('afterbegin','<div class="vide">'+esc(peu)+'</div>');
-    liste('leurres',leu,['Service','Contacts'],'var(--violet)','Aucun leurre touché pour l’instant.',true);
-    liste('nonservis',ns,['Nom demandé','Requêtes'],'var(--orange)','Aucun nom non servi.',true);
-    el('nsNote').textContent=nsDist?fmt(nsDist)+' noms · '+fmt(nsTot)+' requêtes':'';
+    liste('leurres',leu,[T("surfaces.col_service", "Service"),T("surfaces.col_contacts", "Contacts")],'var(--violet)',T("surfaces.aucun_leurre", "Aucun leurre touché pour l’instant."),true);
+    liste('nonservis',ns,[T("surfaces.col_nom", "Nom demandé"),T("surfaces.col_requetes", "Requêtes")],'var(--orange)',T("surfaces.aucun_nom", "Aucun nom non servi."),true);
+    el('nsNote').textContent=nsDist?T("surfaces.ns_note", "{noms} noms · {req} requêtes",{noms:fmt(nsDist),req:fmt(nsTot)}):'';
     hauteur();
   }
   var DEMO={demo:true,stats:{
@@ -191,7 +195,7 @@
     pays:{US:2224,DE:532,GB:421,CN:398,NL:310,FR:287,SG:198,RU:142,BR:96,IN:88,JP:61,CA:44},
     noms_non_routes:{'wp-admin.secubox.in':4120,'mail.old.secubox.in':1830,'phpmyadmin.gk2.secubox.in':1240,'vpn.secubox.in':760,'git.secubox.in':410,'cpanel.secubox.in':220},
     noms_non_routes_total:8580,noms_non_routes_distincts:6}};
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   // hauteur annoncée à la page /waf/ qui encadre : pas de défilement interne
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxWafVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'surfaces'},location.origin);}catch(e){}}}
   window.addEventListener('load',hauteur);window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(el('cadre'));

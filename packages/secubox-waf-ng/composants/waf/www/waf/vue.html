@@ -12,9 +12,10 @@
   Chaque tuile porte sa définition en infobulle. `?demo=1` : données de DÉMONSTRATION, annoncées par un bandeau.
 -->
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — le pare-feu applicatif de SecuBox</title>
+<title data-i18n="vue.titre_page">SBXWAF — le pare-feu applicatif de SecuBox</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
@@ -99,33 +100,35 @@
   <div class="tete">
     <span class="marque"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5v-6z" fill="rgba(59,130,246,.16)"/><path d="M8.5 12l2.4 2.4 4.6-4.8"/></svg><span><b>SBXWAF</b><small>Web Application Firewall</small></span></span>
     <span class="actif" id="actif">…</span>
-    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div>
+    <div class="droite"><span id="heure"></span><button type="button" id="rafraichir" data-i18n="vue.rafraichir">⟳ Rafraîchir</button></div>
   </div>
-  <div class="demo" id="session" hidden style="background:var(--cyan)">Aucune mesure : session requise. <a href="/login.html" target="_top" style="color:#001">Se connecter</a></div>
+  <div class="demo" id="session" hidden style="background:var(--cyan)"><span data-i18n="vue.session_requise">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" style="color:#001" data-i18n="vue.se_connecter">Se connecter</a></div>
   <div class="ancienNote" id="ancienNote" role="status"></div>
-  <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
-  <div><h2>Vue d’ensemble</h2><div class="sous">Protection en temps réel de vos services web, API et applications.</div></div>
+  <div class="demo" id="demo" hidden data-i18n="vue.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle</div>
+  <div><h2 data-i18n="vue.titre">Vue d’ensemble</h2><div class="sous" data-i18n="vue.sous_titre">Protection en temps réel de vos services web, API et applications.</div></div>
   <div class="tuiles" id="tuiles"></div>
   <div class="grille g1">
-    <div class="pan sec"><h3>Carte des attaques <i>pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde" id="monde" viewBox="0 0 120 60" role="img" aria-label="Carte des pays d'origine des menaces"></svg><div class="pays" id="pays"></div></div><div class="legT" id="legT" role="group" aria-label="Types de menace : appuyer pour mettre un type en avant"></div><div class="note" id="geoNote"></div><div class="tip" id="tip" role="tooltip" hidden></div></div>
-    <div class="pan"><h3>Évolution des événements <i id="courbePas">par jour</i></h3><div id="courbe"></div><div class="legende" id="legCourbe"></div><h4 class="long">Sur la durée <i id="longPas">par jour, jusqu’à 1 an</i></h4><div id="courbeLongue"></div><div class="legende" id="legLongue"></div></div>
+    <div class="pan sec"><h3><span data-i18n="vue.carte.titre">Carte des attaques</span> <i data-i18n="vue.carte.note">pays déduit de l’adresse</i></h3><div class="carte"><svg class="monde" id="monde" viewBox="0 0 120 60" role="img" data-i18n-attr="aria-label:vue.carte.aria" aria-label="Carte des pays d'origine des menaces"></svg><div class="pays" id="pays"></div></div><div class="legT" id="legT" role="group" data-i18n-attr="aria-label:vue.types.aria" aria-label="Types de menace : appuyer pour mettre un type en avant"></div><div class="note" id="geoNote"></div><div class="tip" id="tip" role="tooltip" hidden></div></div>
+    <div class="pan"><h3><span data-i18n="vue.courbe.titre">Évolution des événements</span> <i id="courbePas" data-i18n="vue.courbe.pas_jour">par jour</i></h3><div id="courbe"></div><div class="legende" id="legCourbe"></div><h4 class="long"><span data-i18n="vue.long.titre">Sur la durée</span> <i id="longPas" data-i18n="vue.long.pas_defaut">par jour, jusqu’à 1 an</i></h4><div id="courbeLongue"></div><div class="legende" id="legLongue"></div></div>
   </div>
   <div class="grille g3">
-    <div class="pan"><h3>Répartition par catégorie d’attaque <i>aujourd’hui</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="cats"></div></div></div>
-    <div class="pan sec"><h3>Trafic par type <i>aujourd’hui</i></h3><div id="types"></div></div>
-    <div class="pan sec"><h3>Sites les plus visés <i>événements</i></h3><div id="sites"></div></div>
+    <div class="pan"><h3><span data-i18n="vue.repart.titre">Répartition par catégorie d’attaque</span> <i data-i18n="vue.aujourdhui">aujourd’hui</i></h3><div class="repart"><div class="donut" id="donut"><span id="donutC"></span></div><div class="leg" id="cats"></div></div></div>
+    <div class="pan sec"><h3><span data-i18n="vue.trafic.titre">Trafic par type</span> <i data-i18n="vue.aujourdhui">aujourd’hui</i></h3><div id="types"></div></div>
+    <div class="pan sec"><h3><span data-i18n="vue.sites.titre">Sites les plus visés</span> <i data-i18n="vue.sites.note">événements</i></h3><div id="sites"></div></div>
   </div>
-  <div class="pan"><h3>Derniers événements détectés <i id="evNote"></i></h3><div class="scroll"><table><thead><tr><th>Heure</th><th>IP source</th><th>Pays</th><th>Événement</th><th>Cible</th><th>Gravité</th><th>Action</th></tr></thead><tbody id="events"></tbody></table></div></div>
+  <div class="pan"><h3><span data-i18n="vue.ev.titre">Derniers événements détectés</span> <i id="evNote"></i></h3><div class="scroll"><table><thead><tr><th data-i18n="vue.col.heure">Heure</th><th data-i18n="vue.col.ip">IP source</th><th data-i18n="vue.col.pays">Pays</th><th data-i18n="vue.col.evenement">Événement</th><th data-i18n="vue.col.cible">Cible</th><th data-i18n="vue.col.gravite">Gravité</th><th data-i18n="vue.col.action">Action</th></tr></thead><tbody id="events"></tbody></table></div></div>
   <div class="grille g4 sec">
-    <div class="pan"><h3>Acteurs persistants <i>top 10, sur la rétention des journaux</i></h3><div id="persist"></div></div>
-    <div class="pan"><h3>Empreintes de campagnes <i>attaques au même mode opératoire</i></h3><div id="camps"></div></div>
-    <div class="pan"><h3>Ce qui protège</h3><div id="prot"></div></div>
+    <div class="pan"><h3><span data-i18n="vue.persist.titre">Acteurs persistants</span> <i data-i18n="vue.persist.note">top 10, sur la rétention des journaux</i></h3><div id="persist"></div></div>
+    <div class="pan"><h3><span data-i18n="vue.camps.titre">Empreintes de campagnes</span> <i data-i18n="vue.camps.note">attaques au même mode opératoire</i></h3><div id="camps"></div></div>
+    <div class="pan"><h3 data-i18n="vue.prot.titre">Ce qui protège</h3><div id="prot"></div></div>
   </div>
-  <div class="note">Aucun blocage sur un seul signal · actions réversibles · chaque décision est écrite dans le journal d’audit.</div>
+  <div class="note" data-i18n="vue.pied">Aucun blocage sur un seul signal · actions réversibles · chaque décision est écrite dans le journal d’audit.</div>
 </div></div>
 <script>
-(function(){
+(async function(){
   "use strict";
+  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
   var el=function(i){return document.getElementById(i);};
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function num(x){x=Number(x);return isFinite(x)?x:0;}
@@ -164,6 +167,8 @@
     {id:'brute',nom:'Brute force / accès',coul:'#a78bfa',forme:'hexa',re:/brute|auth|login|cred|passw|access|accès|unauthor|ssh|smtp/i},
     {id:'scan',nom:'Scanners / reconnaissance',coul:'#29b6f6',forme:'triangle',re:/scan|fuzz|recon|probe|nikto|nmap|anomal|suspic|unrouted|absent|host_/i},
     {id:'autre',nom:'Autre type',coul:'#9fb3d6',forme:'anneau',re:/./}];
+  // #4332 : nom affiché traduit par identifiant de famille (clé construite vue.type.<id>), TYPES garde le nom français.
+  function nomT(t){return T("vue.type."+t.id,t.nom);}
   var TYPE_PAR_ID={};TYPES.forEach(function(t){TYPE_PAR_ID[t.id]=t;});
   function famille(cat){var c=String(cat==null?'':cat).trim();if(!c)return null;for(var i=0;i<TYPES.length;i++)if(TYPES[i].re.test(c))return TYPES[i].id;return 'autre';}
   function noeud(nom,at,parent){var n=document.createElementNS(NS,nom);for(var k in at)n.setAttribute(k,at[k]);if(parent)parent.appendChild(n);return n;}
@@ -199,16 +204,16 @@
   function pastilleStr(t){var sv=pastille(t);return sv.outerHTML;}
   // Trafic par surface (http, smtp, ssh…) : seules les surfaces qui SONT un type de menace reprennent sa couleur (leurres, autre) ; les protocoles restent neutres.
   var TRAFIC_TYPE={leurre:'leurre',autre:'autre'};
-  function nomType(id){return id&&TYPE_PAR_ID[id]?TYPE_PAR_ID[id].nom:'type inconnu';}
+  function nomType(id){return id&&TYPE_PAR_ID[id]?nomT(TYPE_PAR_ID[id]):T("vue.type_inconnu", "type inconnu");}
   function resume(p){var rep=etat.cx.par[p.code]||{},tt=0,l=[];TYPES.forEach(function(t){tt+=rep[t.id]||0;});
     TYPES.forEach(function(t){if(rep[t.id])l.push([t,rep[t.id]]);});l.sort(function(x,y){return y[1]-x[1];});return {l:l,tt:tt};}
-  function aria(p){var r=resume(p);return p.code+' : '+fmt(p.n)+' événements'+(r.tt?' ; '+r.l.map(function(x){return x[0].nom+' '+x[1];}).join(', '):' ; type inconnu');}
+  function aria(p){var r=resume(p);return T("vue.aria.pays", "{code} : {n} événements ; {detail}", {code:p.code,n:fmt(p.n),detail:r.tt?r.l.map(function(x){return nomT(x[0])+' '+x[1];}).join(', '):T("vue.type_inconnu", "type inconnu")});}
   function infobulle(p,ev){
     var t=el('tip'),r=resume(p);t.textContent='';
-    var h=document.createElement('b');h.textContent=drapeau(p.code)+' '+p.code+' · '+fmt(p.n)+' événements';t.appendChild(h);
-    if(!r.tt){var d=document.createElement('div');d.textContent='Type inconnu : aucune alerte récente de ce pays.';t.appendChild(d);}
-    else{r.l.forEach(function(x){var d=document.createElement('div');d.appendChild(pastille(x[0]));var s=document.createElement('span');s.textContent=x[0].nom;d.appendChild(s);var e=document.createElement('em');e.textContent=x[1]+' ('+Math.round(100*x[1]/r.tt)+' %)';d.appendChild(e);t.appendChild(d);});
-      var z=document.createElement('div');z.style.color='var(--faible)';z.textContent='sur '+r.tt+' alertes récentes';t.appendChild(z);}
+    var h=document.createElement('b');h.textContent=T("vue.bulle.titre", "{drapeau} {code} · {n} événements", {drapeau:drapeau(p.code),code:p.code,n:fmt(p.n)});t.appendChild(h);
+    if(!r.tt){var d=document.createElement('div');d.textContent=T("vue.bulle.inconnu", "Type inconnu : aucune alerte récente de ce pays.");t.appendChild(d);}
+    else{r.l.forEach(function(x){var d=document.createElement('div');d.appendChild(pastille(x[0]));var s=document.createElement('span');s.textContent=nomT(x[0]);d.appendChild(s);var e=document.createElement('em');e.textContent=x[1]+' ('+Math.round(100*x[1]/r.tt)+' %)';d.appendChild(e);t.appendChild(d);});
+      var z=document.createElement('div');z.style.color='var(--faible)';z.textContent=T("vue.bulle.sur", "sur {n} alertes récentes", {n:r.tt});t.appendChild(z);}
     t.hidden=false;var b=ev.target.getBoundingClientRect(),w=t.offsetWidth,x=Math.min(Math.max(4,b.left+b.width/2-w/2),window.innerWidth-w-4),y=b.bottom+6;
     if(y+t.offsetHeight>window.innerHeight)y=Math.max(4,b.top-t.offsetHeight-6);t.style.left=x+'px';t.style.top=y+'px';}
   function cacheBulle(){el('tip').hidden=true;}
@@ -235,27 +240,27 @@
   }
   function liste(pays){
     var box=el('pays');box.textContent='';
-    if(!pays.length){var v=document.createElement('div');v.className='vide';v.textContent='Session requise.';box.appendChild(v);return;}
+    if(!pays.length){var v=document.createElement('div');v.className='vide';v.textContent=T("vue.session_requise_court", "Session requise.");box.appendChild(v);return;}
     pays.slice(0,8).forEach(function(p){var rep=etat.cx.par[p.code],dom=dominant(rep),t=dom&&TYPE_PAR_ID[dom],row=document.createElement('div');
       row.className='lg'+(etat.foc&&!(rep&&rep[etat.foc])?' att':'');row.setAttribute('data-pays',p.code);row.setAttribute('data-dom',dom||'');
-      row.title=p.code+' : '+(t?'type dominant, '+t.nom:'type inconnu (aucune alerte récente)');
+      row.title=T("vue.pays.titre", "{code} : {detail}", {code:p.code,detail:t?T("vue.pays.dominant", "type dominant, {type}", {type:nomT(t)}):T("vue.pays.inconnu", "type inconnu (aucune alerte récente)")});
       row.appendChild(pastille(t||{forme:'anneau',coul:'#6f84a8'}));
       var s=document.createElement('span');s.textContent=drapeau(p.code)+' '+p.code;row.appendChild(s);
       var b=document.createElement('b');b.textContent=fmt(p.n);row.appendChild(b);box.appendChild(row);});}
   function legende(){
     var box=el('legT');box.textContent='';var cx=etat.cx,pres=TYPES.filter(function(t){return cx.tot[t.id];});
-    if(!pres.length){var v=document.createElement('span');v.className='aucun';v.textContent='Types : — (aucune alerte récente lue)';box.appendChild(v);return;}
+    if(!pres.length){var v=document.createElement('span');v.className='aucun';v.textContent=T("vue.types.aucun", "Types : — (aucune alerte récente lue)");box.appendChild(v);return;}
     pres.sort(function(a,b){return cx.tot[b.id]-cx.tot[a.id];});
     pres.forEach(function(t){var bt=document.createElement('button');bt.type='button';bt.setAttribute('data-type',t.id);bt.setAttribute('aria-pressed',etat.foc===t.id?'true':'false');
-      bt.title='Mettre « '+t.nom+' » en avant sur la carte (appuyer de nouveau pour annuler)';
-      bt.appendChild(pastille(t));var s=document.createElement('span');s.textContent=t.nom;bt.appendChild(s);var b=document.createElement('b');b.textContent=fmt(cx.tot[t.id]);bt.appendChild(b);
+      bt.title=T("vue.types.focus", "Mettre « {type} » en avant sur la carte (appuyer de nouveau pour annuler)", {type:nomT(t)});
+      bt.appendChild(pastille(t));var s=document.createElement('span');s.textContent=nomT(t);bt.appendChild(s);var b=document.createElement('b');b.textContent=fmt(cx.tot[t.id]);bt.appendChild(b);
       bt.addEventListener('click',function(){etat.foc=etat.foc===t.id?null:t.id;if(etat.d)rend(etat.d);else carte();});box.appendChild(bt);});}
   function carte(){monde(etat.pays);liste(etat.pays);legende();vivre();}
   function courbe(j){
-    var n=j.length;if(n<2) return '<div class="vide">Pas encore assez de jours mesurés.</div>';
-    var W=520,H=170,L=38,R=8,T=8,B=20,max=Math.max.apply(null,j.map(function(d){return Math.max(num(d.total),d.debit==null?0:num(d.debit));}).concat([1]));
+    var n=j.length;if(n<2) return '<div class="vide">'+esc(T("vue.courbe.peu", "Pas encore assez de jours mesurés."))+'</div>';
+    var W=520,H=170,L=38,R=8,HT=8,B=20,max=Math.max.apply(null,j.map(function(d){return Math.max(num(d.total),d.debit==null?0:num(d.debit));}).concat([1]));
     var pas=[10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000,25000,50000,100000,200000,250000,500000,1000000].filter(function(u){return u*3>=max;})[0]||Math.ceil(max/3),haut=pas*3;
-    var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return T+(H-T-B)*(1-num(v)/haut);};
+    var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return HT+(H-HT-B)*(1-num(v)/haut);};
     function ch(cle){var d='';j.forEach(function(p,i){var X=x(i),Y=y(p[cle]);if(!i)d='M'+X+','+Y;else{var cx=(x(i-1)+X)/2;d+=' C'+cx+','+y(j[i-1][cle])+' '+cx+','+Y+' '+X+','+Y;}});return d;}
     var g='';for(var k=0;k<=3;k++){var v=pas*k,Y=y(v);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(v)+'</text>';}
     var st=Math.max(1,Math.ceil(n/6)),xs='';j.forEach(function(p,i){if(i%st===0||i===n-1)xs+='<text x="'+x(i)+'" y="'+(H-5)+'" text-anchor="'+(i===n-1?'end':i?'middle':'start')+'">'+esc(p.lib||String(p.jour).slice(5))+'</text>';});
@@ -263,9 +268,9 @@
     var om='',pts=[];j.forEach(function(p,i){if(p.debit!=null)pts.push([x(i),y(p.debit)]);else if(pts.length){om+=aire(pts);pts=[];}});if(pts.length)om+=aire(pts);
     // #4353 : tranches sans relevé de débit = ombre hachurée « non mesuré » sur toute la hauteur (jamais une valeur inventée).
     if(j.some(function(p){return p.debit!=null;})){var dm=(W-L-R)/(n-1)/2,nm='<defs><pattern id="nonMesure" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9fb3d6" stroke-opacity=".22" stroke-width="2"/></pattern></defs>';
-      j.forEach(function(p,i){if(p.debit==null){var x0=i&&j[i-1].debit!=null?x(i-1):Math.max(L,x(i)-dm),x1=i<n-1&&j[i+1].debit!=null?x(i+1):Math.min(W-R,x(i)+dm);nm+='<rect x="'+x0+'" y="'+T+'" width="'+(x1-x0)+'" height="'+(y(0)-T)+'" fill="url(#nonMesure)"><title>'+esc(p.lib||p.jour)+' : débit non mesuré (aucun relevé)</title></rect>';}});om=nm+om;}
+      j.forEach(function(p,i){if(p.debit==null){var x0=i&&j[i-1].debit!=null?x(i-1):Math.max(L,x(i)-dm),x1=i<n-1&&j[i+1].debit!=null?x(i+1):Math.min(W-R,x(i)+dm);nm+='<rect x="'+x0+'" y="'+HT+'" width="'+(x1-x0)+'" height="'+(y(0)-HT)+'" fill="url(#nonMesure)"><title>'+esc(T("vue.courbe.bulle", "{jour} : {texte}", {jour:p.lib||p.jour,texte:T("vue.courbe.non_mesure", "débit non mesuré (aucun relevé)")}))+'</title></rect>';}});om=nm+om;}
     function aire(q){if(q.length<2)return '';var b=y(0),d='M'+q[0][0]+','+b;q.forEach(function(p){d+=' L'+p[0]+','+p[1];});return '<path d="'+d+' L'+q[q.length-1][0]+','+b+' Z" fill="#9fb3d6" fill-opacity=".16" stroke="#9fb3d6" stroke-opacity=".35" stroke-width="1"/>';}
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Événements par tranche">'+g+om+xs+'<path d="'+ch('total')+'" fill="none" stroke="#29b6f6" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('menaces')+'" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('bloc')+'" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("vue.courbe.aria", "Événements par tranche"))+'">'+g+om+xs+'<path d="'+ch('total')+'" fill="none" stroke="#29b6f6" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('menaces')+'" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/><path d="'+ch('bloc')+'" fill="none" stroke="#ff4d5e" stroke-width="1.8" stroke-linecap="round"/></svg>';
   }
   // #4355 : second graphique, archive journalière longue durée (SSD). Mêmes courbes superposées et même ombre de débit ;
   // un jour sans fiche (total null) ou sans débit couvert (≥ 90 % du jour) = hachures « non mesuré », courbes interrompues.
@@ -273,10 +278,10 @@
   function courbeLongue(A){
     var j=A.map(function(f){var sv=f.severites||{},m=f.total!=null;return {jour:f.jour,total:m?num(f.total):null,menaces:m?num(sv.critical)+num(sv.high)+num(sv.medium):null,bloc:m?num(sv.critical)+num(sv.high):null,
       debit:f.debit!=null&&num(f.debit_couverture)>=COUV_MIN?num(f.debit):null,couv:f.debit_couverture,brut:f.debit,partiel:!!f.partiel};});
-    var n=j.length;if(n<2) return '<div class="vide">'+(n?'Archive amorcée : 1 jour clos, la courbe viendra avec le suivant.':'Archive journalière pas encore écrite (premier jour clos attendu).')+'</div>';
-    var W=520,H=110,L=38,R=8,T=6,B=18,max=Math.max.apply(null,j.map(function(d){return Math.max(num(d.total),d.debit==null?0:num(d.debit));}).concat([1]));
+    var n=j.length;if(n<2) return '<div class="vide">'+esc(n?T("vue.archive.un_jour", "Archive amorcée : 1 jour clos, la courbe viendra avec le suivant."):T("vue.archive.vide", "Archive journalière pas encore écrite (premier jour clos attendu)."))+'</div>';
+    var W=520,H=110,L=38,R=8,HT=6,B=18,max=Math.max.apply(null,j.map(function(d){return Math.max(num(d.total),d.debit==null?0:num(d.debit));}).concat([1]));
     var pas=[10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000,25000,50000,100000,200000,250000,500000,1000000,2000000,5000000,10000000].filter(function(u){return u*2>=max;})[0]||Math.ceil(max/2),haut=pas*2;
-    var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return T+(H-T-B)*(1-num(v)/haut);},dm=(W-L-R)/(n-1)/2;
+    var x=function(i){return L+i*(W-L-R)/(n-1);},y=function(v){return HT+(H-HT-B)*(1-num(v)/haut);},dm=(W-L-R)/(n-1)/2;
     function ch(cle){var d='',lev=true;j.forEach(function(p,i){if(p[cle]==null){lev=true;return;}d+=(lev?' M':' L')+x(i).toFixed(1)+','+y(p[cle]).toFixed(1);lev=false;});return d||'M0,0';}
     var g='';for(var k=0;k<=2;k++){var v=pas*k,Y=y(v);g+='<line class="gr" x1="'+L+'" y1="'+Y+'" x2="'+(W-R)+'" y2="'+Y+'"/><text x="'+(L-5)+'" y="'+(Y+3)+'" text-anchor="end">'+fmt(v)+'</text>';}
     var st=Math.max(1,Math.ceil(n/6)),xs='';j.forEach(function(p,i){if(i%st===0||i===n-1)xs+='<text x="'+x(i)+'" y="'+(H-4)+'" text-anchor="'+(i===n-1?'end':i?'middle':'start')+'">'+esc(String(p.jour).slice(8,10)+'/'+String(p.jour).slice(5,7)+(n>60?'/'+String(p.jour).slice(2,4):''))+'</text>';});
@@ -284,29 +289,29 @@
     var om='',pts=[];j.forEach(function(p,i){if(p.debit!=null)pts.push([x(i),y(p.debit)]);else if(pts.length){om+=aire(pts);pts=[];}});if(pts.length)om+=aire(pts);
     var nm='<defs><pattern id="nonMesureLong" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9fb3d6" stroke-opacity=".22" stroke-width="2"/></pattern></defs>';
     j.forEach(function(p,i){if(p.total==null||p.debit==null){var x0=Math.max(L,x(i)-dm),x1=Math.min(W-R,x(i)+dm),lib=String(p.jour).split('-').reverse().join('/');
-      var pq=p.total==null?'aucune donnée archivée':(p.brut!=null?'débit partiel ('+Math.round(num(p.couv)*100)+' % du jour couvert, '+fmt(p.brut)+' requêtes relevées)':'débit non mesuré (aucun relevé)');
-      nm+='<rect x="'+x0.toFixed(1)+'" y="'+T+'" width="'+(x1-x0).toFixed(1)+'" height="'+(y(0)-T).toFixed(1)+'" fill="url(#nonMesureLong)"><title>'+esc(lib)+' : '+esc(pq)+'</title></rect>';}});
-    var pts2='';j.forEach(function(p,i){if(p.total!=null)pts2+='<rect x="'+(x(i)-dm).toFixed(1)+'" y="'+T+'" width="'+(2*dm).toFixed(1)+'" height="'+(y(0)-T).toFixed(1)+'" fill="transparent"><title>'+esc(String(p.jour).split('-').reverse().join('/'))+(p.partiel?' (journal partiel)':'')+' : '+fmt(p.total)+' événements, '+fmt(p.menaces)+' menaces, '+fmt(p.bloc)+' bloquées'+(p.debit!=null?', '+fmt(p.debit)+' requêtes analysées':'')+'</title></rect>';});
-    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Événements par jour, archive longue durée">'+g+nm+om+xs+'<path d="'+ch('total')+'" fill="none" stroke="#29b6f6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="'+ch('menaces')+'" fill="none" stroke="#a78bfa" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="'+ch('bloc')+'" fill="none" stroke="#ff4d5e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'+pts2+'</svg>';
+      var pq=p.total==null?T("vue.archive.aucune", "aucune donnée archivée"):(p.brut!=null?T("vue.archive.partiel", "débit partiel ({pc} % du jour couvert, {n} requêtes relevées)", {pc:Math.round(num(p.couv)*100),n:fmt(p.brut)}):T("vue.courbe.non_mesure", "débit non mesuré (aucun relevé)"));
+      nm+='<rect x="'+x0.toFixed(1)+'" y="'+HT+'" width="'+(x1-x0).toFixed(1)+'" height="'+(y(0)-HT).toFixed(1)+'" fill="url(#nonMesureLong)"><title>'+esc(T("vue.courbe.bulle", "{jour} : {texte}", {jour:lib,texte:pq}))+'</title></rect>';}});
+    var pts2='';j.forEach(function(p,i){if(p.total!=null)pts2+='<rect x="'+(x(i)-dm).toFixed(1)+'" y="'+HT+'" width="'+(2*dm).toFixed(1)+'" height="'+(y(0)-HT).toFixed(1)+'" fill="transparent"><title>'+esc(T("vue.archive.bulle", "{jour}{partiel} : {total} événements, {menaces} menaces, {bloc} bloquées{debit}", {jour:String(p.jour).split('-').reverse().join('/'),partiel:p.partiel?T("vue.archive.journal_partiel", " (journal partiel)"):'',total:fmt(p.total),menaces:fmt(p.menaces),bloc:fmt(p.bloc),debit:p.debit!=null?T("vue.archive.debit", ", {n} requêtes analysées", {n:fmt(p.debit)}):''}))+'</title></rect>';});
+    return '<svg class="courbe" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(T("vue.archive.aria", "Événements par jour, archive longue durée"))+'">'+g+nm+om+xs+'<path d="'+ch('total')+'" fill="none" stroke="#29b6f6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="'+ch('menaces')+'" fill="none" stroke="#a78bfa" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="'+ch('bloc')+'" fill="none" stroke="#ff4d5e" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>'+pts2+'</svg>';
   }
   function longue(ar){
     var A=ar&&Array.isArray(ar.jours)?ar.jours:null;
-    el('courbeLongue').innerHTML=A?courbeLongue(A):'<div class="vide">Archive longue durée indisponible (session requise ou API ancienne).</div>';
-    el('longPas').textContent=A&&A.length?'par jour · '+fmt(A.length)+' jour'+(A.length>1?'s':'')+' depuis le '+String(ar.premier||A[0].jour).split('-').reverse().join('/')+' (jusqu’à 1 an)':'par jour, jusqu’à 1 an';
-    el('legLongue').innerHTML=A&&A.length>1?'<span><i style="background:#29b6f6"></i>Événements</span><span><i style="background:#a78bfa"></i>Menaces</span><span><i style="background:#ff4d5e"></i>Bloquées</span><span><i style="background:#9fb3d6;opacity:.5"></i>Requêtes analysées (ombre)</span><span><i style="background:repeating-linear-gradient(45deg,#9fb3d6 0 2px,transparent 2px 5px);opacity:.6"></i>Non mesuré</span>':'';
+    el('courbeLongue').innerHTML=A?courbeLongue(A):'<div class="vide">'+esc(T("vue.archive.indispo", "Archive longue durée indisponible (session requise ou API ancienne)."))+'</div>';
+    el('longPas').textContent=A&&A.length?(A.length>1?T("vue.long.pas_plusieurs", "par jour · {n} jours depuis le {date} (jusqu’à 1 an)", {n:fmt(A.length),date:String(ar.premier||A[0].jour).split('-').reverse().join('/')}):T("vue.long.pas_un", "par jour · {n} jour depuis le {date} (jusqu’à 1 an)", {n:fmt(A.length),date:String(ar.premier||A[0].jour).split('-').reverse().join('/')})):T("vue.long.pas_defaut", "par jour, jusqu’à 1 an");
+    el('legLongue').innerHTML=A&&A.length>1?'<span><i style="background:#29b6f6"></i>'+esc(T("vue.leg.evenements", "Événements"))+'</span><span><i style="background:#a78bfa"></i>'+esc(T("vue.leg.menaces", "Menaces"))+'</span><span><i style="background:#ff4d5e"></i>'+esc(T("vue.leg.bloquees", "Bloquées"))+'</span><span><i style="background:#9fb3d6;opacity:.5"></i>'+esc(T("vue.leg.ombre", "Requêtes analysées (ombre)"))+'</span><span><i style="background:repeating-linear-gradient(45deg,#9fb3d6 0 2px,transparent 2px 5px);opacity:.6"></i>'+esc(T("vue.leg.non_mesure", "Non mesuré"))+'</span>':'';
   }
   var GRAV={critical:['Critique','#ff4d5e',250],high:['Haute','#ff4d5e',200],medium:['Moyenne','#ff9f1c',120],low:['Faible','#ffd23f',60],info:['Info','#6f84a8',10],audit:['Audit','#6f84a8',10]};
   var ACT={robot:['Robot','v'],banned:['Banni','b'],blocked:['Bloqué','b'],block:['Bloqué','b'],warning:['Alerte','o'],log:['Capturé','o'],captured:['Capturé','o'],limited:['Limité','o']};
   function evenements(al){
-    el('evNote').textContent=al?'':'session requise';
-    el('events').innerHTML=al&&al.length?al.slice(0,8).map(function(a){var fa=famille(a.category),g=GRAV[a.severity]||[a.severity||'—','#6f84a8',0],ac=ACT[a.action]||[a.action||'—','o'],h=String(a.timestamp||'').slice(11,19);
-      return '<tr'+(fa&&att(fa)?' class="att"':'')+'><td>'+esc(h)+'</td><td>'+esc(a.client_ip)+'</td><td>'+drapeau(a.country)+' '+esc(a.country)+'</td><td>'+(fa?pastilleStr(TYPE_PAR_ID[fa])+' ':'')+esc(a.category)+'</td><td title="'+esc((a.host||'')+(a.path||''))+'">'+esc((a.host||'')+(a.path||''))+'</td><td><span class="risque" style="background:'+g[1]+'33;color:'+g[1]+'">'+esc(g[0])+'</span></td><td class="act '+ac[1]+'">'+esc(ac[0])+'</td></tr>';}).join(''):'<tr><td colspan="7" class="vide">'+(al?'Aucun événement.':'Ouvre une session pour voir les événements.')+'</td></tr>';
+    el('evNote').textContent=al?'':T("vue.ev.session", "session requise");
+    el('events').innerHTML=al&&al.length?al.slice(0,8).map(function(a){var fa=famille(a.category),g=GRAV[a.severity]||[a.severity||'—','#6f84a8',0],ac=ACT[a.action]||[a.action||'—','o'],h=String(a.timestamp||'').slice(11,19),gl=GRAV[a.severity]?T("vue.grav."+a.severity,g[0]):g[0],acl=ACT[a.action]?T("vue.act."+a.action,ac[0]):ac[0];
+      return '<tr'+(fa&&att(fa)?' class="att"':'')+'><td>'+esc(h)+'</td><td>'+esc(a.client_ip)+'</td><td>'+drapeau(a.country)+' '+esc(a.country)+'</td><td>'+(fa?pastilleStr(TYPE_PAR_ID[fa])+' ':'')+esc(a.category)+'</td><td title="'+esc((a.host||'')+(a.path||''))+'">'+esc((a.host||'')+(a.path||''))+'</td><td><span class="risque" style="background:'+g[1]+'33;color:'+g[1]+'">'+esc(gl)+'</span></td><td class="act '+ac[1]+'">'+esc(acl)+'</td></tr>';}).join(''):'<tr><td colspan="7" class="vide">'+esc(al?T("vue.ev.aucun", "Aucun événement."):T("vue.ev.ouvre_session", "Ouvre une session pour voir les événements."))+'</td></tr>';
   }
   function rend(d){
     etat.d=d;
     el('demo').hidden=!d.demo;el('session').hidden=!!(d.demo||d.stats||d.status);
     var s=d.stats,st=d.status,a=el('actif');
-    a.textContent=st?(st.enabled?'ACTIF · '+fmt(st.total_rules)+' RÈGLES EN SERVICE':'WAF DÉSACTIVÉ'):(s?'ACTIF':'HORS LIGNE');a.classList.toggle('hors',!(st?st.enabled:s));
+    a.textContent=st?(st.enabled?T("vue.actif.regles", "ACTIF · {n} RÈGLES EN SERVICE", {n:fmt(st.total_rules)}):T("vue.actif.desactive", "WAF DÉSACTIVÉ")):(s?T("vue.actif.actif", "ACTIF"):T("vue.actif.hors_ligne", "HORS LIGNE"));a.classList.toggle('hors',!(st?st.enabled:s));
     var sev=s&&s.by_severity||{},men=s?num(sev.critical)+num(sev.high)+num(sev.medium):null;
     var jr=(d.history&&d.history.jours)||{},dates=Object.keys(jr).sort().slice(-14);
     var J=dates.map(function(k){var v=jr[k],sv=v.severites||{};return {jour:k,total:num(v.total),menaces:num(sv.critical)+num(sv.high)+num(sv.medium),bloc:num(sv.critical)+num(sv.high)};});
@@ -314,21 +319,21 @@
     var FE=d.history&&Array.isArray(d.history.fenetres)?d.history.fenetres:null;
     if(FE&&FE.length){var i0=0;while(i0<FE.length-2&&!FE[i0].total&&FE[i0].debit==null)i0++;J=FE.slice(i0).map(function(f){var sv=f.severites||{},q=new Date(f.fin*1000),z=function(v){return (v<10?'0':'')+v;};
       return {jour:q.toISOString().slice(0,10),lib:z(q.getDate())+'/'+z(q.getMonth()+1)+' '+z(q.getHours())+'h',total:num(f.total),menaces:num(sv.critical)+num(sv.high)+num(sv.medium),bloc:num(sv.critical)+num(sv.high),debit:f.debit==null?null:num(f.debit)};});}
-    el('courbePas').textContent=FE&&FE.length?'par 24 h glissantes':'par jour';
+    el('courbePas').textContent=FE&&FE.length?T("vue.courbe.pas_24h", "par 24 h glissantes"):T("vue.courbe.pas_jour", "par jour");
     var N=function(v){return v==null?'—':fmt(v);},rob=s&&s.by_category?num(s.by_category.robots):null,pt=s&&s.par_type||null;
     var surf=pt?Object.keys(pt).filter(function(k){return num(pt[k])>0;}):null;
     el('tuiles').innerHTML=
-      tuile(IC.req,N(s&&s.par_origine&&s.par_origine.waf),'Menaces vues (web)','depuis la rotation du journal','Lignes du journal des menaces venues du WAF web (par_origine.waf), depuis la rotation nocturne du journal (≈ 00:43). Ce ne sont pas toutes les requêtes analysées : seules celles qui ont produit un événement (#4204).',spark(J.map(function(x){return x.total;}),'#3b82f6'))
-     +tuile(IC.bloc,N(s&&s.blocked_24h),'Menaces retenues (24 h)','24 h','Lignes du journal du WAF hors observations (action detect), robots connus et leurres compris, sur 24 h glissantes (source : journal des menaces du WAF, waf/stats). Ce n’est pas un nombre de requêtes bloquées.',spark(J.map(function(x){return x.bloc;}),'#ff4d5e'))
-     +tuile(IC.men,N(men),'Menaces détectées','gravité moyenne et plus · aujourd’hui','Événements de gravité moyenne, haute ou critique, aujourd’hui. Les robots (gravité info) n’y sont pas comptés.',spark(J.map(function(x){return x.menaces;}),'#a78bfa'))
-     +tuile(IC.rob,N(rob),'Robots connus','aujourd’hui','Requêtes de robots reconnus (catégorie « robots »). Contexte, pas verdict.','')
-     +tuile(IC.surf,surf?fmt(surf.length):'—','Surfaces observées',surf?surf.join(', '):'','Types de trafic ayant produit des événements aujourd’hui (http, smtp, ssh, leurres…).','');
+      tuile(IC.req,N(s&&s.par_origine&&s.par_origine.waf),T("vue.tuile.web.l", "Menaces vues (web)"),T("vue.tuile.web.s", "depuis la rotation du journal"),T("vue.tuile.web.def", "Lignes du journal des menaces venues du WAF web (par_origine.waf), depuis la rotation nocturne du journal (≈ 00:43). Ce ne sont pas toutes les requêtes analysées : seules celles qui ont produit un événement (#4204)."),spark(J.map(function(x){return x.total;}),'#3b82f6'))
+     +tuile(IC.bloc,N(s&&s.blocked_24h),T("vue.tuile.bloc.l", "Menaces retenues (24 h)"),T("vue.tuile.bloc.s", "24 h"),T("vue.tuile.bloc.def", "Lignes du journal du WAF hors observations (action detect), robots connus et leurres compris, sur 24 h glissantes (source : journal des menaces du WAF, waf/stats). Ce n’est pas un nombre de requêtes bloquées."),spark(J.map(function(x){return x.bloc;}),'#ff4d5e'))
+     +tuile(IC.men,N(men),T("vue.tuile.men.l", "Menaces détectées"),T("vue.tuile.men.s", "gravité moyenne et plus · aujourd’hui"),T("vue.tuile.men.def", "Événements de gravité moyenne, haute ou critique, aujourd’hui. Les robots (gravité info) n’y sont pas comptés."),spark(J.map(function(x){return x.menaces;}),'#a78bfa'))
+     +tuile(IC.rob,N(rob),T("vue.tuile.rob.l", "Robots connus"),T("vue.tuile.rob.s", "aujourd’hui"),T("vue.tuile.rob.def", "Requêtes de robots reconnus (catégorie « robots »). Contexte, pas verdict."),'')
+     +tuile(IC.surf,surf?fmt(surf.length):'—',T("vue.tuile.surf.l", "Surfaces observées"),surf?surf.join(', '):'',T("vue.tuile.surf.def", "Types de trafic ayant produit des événements aujourd’hui (http, smtp, ssh, leurres…)."),'');
     var pays=s&&s.top_countries||[];pays=pays.map(function(p){return {code:String(p.country||'').toUpperCase(),n:p.count};});
     etat.cx=croise(d.alerts);
     var repli=!pays.length;
     if(repli&&d.alerts){var cc={};d.alerts.forEach(function(a){var c=String(a.country||'').toUpperCase();if(/^[A-Z]{2}$/.test(c))cc[c]=(cc[c]||0)+1;});pays=Object.keys(cc).map(function(c){return {code:c,n:cc[c]};}).sort(function(x,y){return y.n-x.n;}).slice(0,25);}
     etat.pays=pays;if(etat.foc&&!etat.cx.tot[etat.foc])etat.foc=null;
-    var lu=d.lu||Date.now()/1000,jourDit=function(j){return 'le '+new Date(j+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});};
+    var lu=d.lu||Date.now()/1000,jourDit=function(j){return T("vue.jour_le", "le {date}", {date:new Date(j+'T12:00:00').toLocaleDateString(LOCALE(),{day:'numeric',month:'short'})});};
     VIE=function(P){
       var svg=el('monde'),pan=svg.closest('.pan'),L={};
       [].forEach.call(el('pays').querySelectorAll('[data-pays]'),function(r){L[r.getAttribute('data-pays')]=r.querySelector('b');});
@@ -338,37 +343,37 @@
       // Mini-séries par jour : le compteur affiché n'en est pas un point (jour ou 24 h), seule la date porte la valeur.
       [['total','#3b82f6'],['bloc','#ff4d5e'],['menaces','#a78bfa']].forEach(function(x,i){
         var t=el('tuiles').children[i],b=t&&t.querySelectorAll('svg.sp rect');if(!b||!b.length)return;
-        P.compteur(t.querySelector('.v'),{cle:x[0],total:true,valeurs:J.map(function(j){return j[x[0]];}),libelles:J.map(function(j){return j.lib?'24 h jusqu’au '+j.lib:jourDit(j.jour);}),format:fmt,coul:x[1],barres:b,quand:t,zone:t,maintenant:jourDit(J[J.length-1].jour)});
+        P.compteur(t.querySelector('.v'),{cle:x[0],total:true,valeurs:J.map(function(j){return j[x[0]];}),libelles:J.map(function(j){return j.lib?T("vue.jusqu_au", "24 h jusqu’au {lib}", {lib:j.lib}):jourDit(j.jour);}),format:fmt,coul:x[1],barres:b,quand:t,zone:t,maintenant:jourDit(J[J.length-1].jour)});
       });
     };
     carte();
-    el('geoNote').textContent=pays.length?'Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle. Taille = événements du pays ; secteurs et couleur = type de menace, calculés sur les '+(etat.cx.n?fmt(etat.cx.n):'—')+' alertes récentes lues (500 au plus), pas sur tout le compteur.'+(d.demo?' Répartition fictive (démonstration).':''):'';
-    el('courbe').innerHTML=J.length?courbe(J):'<div class="vide">Historique indisponible (session requise).</div>';
+    el('geoNote').textContent=pays.length?T("vue.geo.note", "Cercle au centre du pays déduit de l’adresse (base GeoLite2 locale) : un VPN, un relais ou un nuage fausse l’origine réelle. Taille = événements du pays ; secteurs et couleur = type de menace, calculés sur les {n} alertes récentes lues (500 au plus), pas sur tout le compteur.", {n:etat.cx.n?fmt(etat.cx.n):'—'})+(d.demo?T("vue.geo.demo", " Répartition fictive (démonstration)."):''):'';
+    el('courbe').innerHTML=J.length?courbe(J):'<div class="vide">'+esc(T("vue.courbe.indispo", "Historique indisponible (session requise)."))+'</div>';
     longue(d.archive);
-    el('legCourbe').innerHTML=J.length?'<span><i style="background:#29b6f6"></i>Événements</span><span><i style="background:#a78bfa"></i>Menaces</span><span><i style="background:#ff4d5e"></i>Bloquées (haute et critique)</span>'+(J.some(function(x){return x.debit!=null;})?'<span><i style="background:#9fb3d6;opacity:.5"></i>Requêtes analysées (ombre)</span><span><i style="background:repeating-linear-gradient(45deg,#9fb3d6 0 2px,transparent 2px 5px);opacity:.6"></i>Non mesuré</span>':''):'';
+    el('legCourbe').innerHTML=J.length?'<span><i style="background:#29b6f6"></i>'+esc(T("vue.leg.evenements", "Événements"))+'</span><span><i style="background:#a78bfa"></i>'+esc(T("vue.leg.menaces", "Menaces"))+'</span><span><i style="background:#ff4d5e"></i>'+esc(T("vue.leg.bloquees_hc", "Bloquées (haute et critique)"))+'</span>'+(J.some(function(x){return x.debit!=null;})?'<span><i style="background:#9fb3d6;opacity:.5"></i>'+esc(T("vue.leg.ombre", "Requêtes analysées (ombre)"))+'</span><span><i style="background:repeating-linear-gradient(45deg,#9fb3d6 0 2px,transparent 2px 5px);opacity:.6"></i>'+esc(T("vue.leg.non_mesure", "Non mesuré"))+'</span>':''):'';
     var bc=s&&s.by_category||{},fam={},tot=0;
     Object.keys(bc).filter(function(k){return k!=='robots';}).forEach(function(k){var f=famille(k),v=num(bc[k]);if(f&&v>0){fam[f]=(fam[f]||0)+v;tot+=v;}});
     var fl=TYPES.filter(function(t){return fam[t.id];}).sort(function(x,y){return fam[y.id]-fam[x.id];}),cats=el('cats');cats.textContent='';
     if(s&&tot>0){var acc=0,seg=fl.map(function(t){var p=100*fam[t.id]/tot,b0=acc;acc+=p;return (att(t.id)?hexa(t.coul,.22):t.coul)+' '+b0+'% '+acc+'%';});
-      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').textContent='';var dv=document.createElement('div'),db=document.createElement('b');db.textContent=fmt(tot);dv.appendChild(db);dv.appendChild(document.createTextNode('menaces'));el('donutC').appendChild(dv);
-      fl.forEach(function(t){var r=document.createElement('div');if(att(t.id))r.className='att';r.setAttribute('data-type',t.id);r.appendChild(pastille(t));var sp=document.createElement('span');sp.textContent=t.nom;sp.title=t.nom;r.appendChild(sp);var bb=document.createElement('b');bb.textContent=Math.round(100*fam[t.id]/tot)+'%';r.appendChild(bb);cats.appendChild(r);});}
-    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';var vi=document.createElement('div');vi.className='vide';vi.textContent=s?'Aucune menace hors robots.':'Session requise.';cats.appendChild(vi);}
+      el('donut').style.background='conic-gradient('+seg.join(',')+')';el('donutC').textContent='';var dv=document.createElement('div'),db=document.createElement('b');db.textContent=fmt(tot);dv.appendChild(db);dv.appendChild(document.createTextNode(T("vue.donut.menaces", "menaces")));el('donutC').appendChild(dv);
+      fl.forEach(function(t){var r=document.createElement('div');if(att(t.id))r.className='att';r.setAttribute('data-type',t.id);r.appendChild(pastille(t));var sp=document.createElement('span');sp.textContent=nomT(t);sp.title=nomT(t);r.appendChild(sp);var bb=document.createElement('b');bb.textContent=Math.round(100*fam[t.id]/tot)+'%';r.appendChild(bb);cats.appendChild(r);});}
+    else{el('donut').style.background='rgba(159,179,214,.16)';el('donutC').textContent='—';var vi=document.createElement('div');vi.className='vide';vi.textContent=s?T("vue.repart.aucune", "Aucune menace hors robots."):T("vue.session_requise_court", "Session requise.");cats.appendChild(vi);}
     var tp=pt?Object.keys(pt).map(function(k){return [k,num(pt[k])];}).filter(function(x){return x[1]>0;}).sort(function(x,y){return y[1]-x[1];}):null,tm=tp&&tp.length?tp[0][1]:1;
     var bx=el('types');bx.textContent='';
     if(tp&&tp.length){tp.forEach(function(t){var fid=TRAFIC_TYPE[t[0]]||null,ty=fid&&TYPE_PAR_ID[fid],r=document.createElement('div');r.className='ligne'+(fid&&att(fid)?' att':'');if(fid)r.setAttribute('data-type',fid);
-        var n=document.createElement('span');n.className='n';n.style.textAlign='left';if(ty)n.appendChild(pastille(ty));n.appendChild(document.createTextNode((ty?' ':'')+t[0].toUpperCase()));n.title=ty?'Type de menace associé : '+ty.nom:'Surface neutre (protocole), sans type de menace propre';r.appendChild(n);
+        var n=document.createElement('span');n.className='n';n.style.textAlign='left';if(ty)n.appendChild(pastille(ty));n.appendChild(document.createTextNode((ty?' ':'')+t[0].toUpperCase()));n.title=ty?T("vue.trafic.associe", "Type de menace associé : {type}", {type:nomT(ty)}):T("vue.trafic.neutre", "Surface neutre (protocole), sans type de menace propre");r.appendChild(n);
         var v=document.createElement('span');v.textContent=fmt(t[1]);r.appendChild(v);var ba=document.createElement('div');ba.className='barre';var i=document.createElement('i');i.style.width=Math.max(4,100*t[1]/tm)+'%';i.style.background=ty?ty.coul:'#6f84a8';ba.appendChild(i);r.appendChild(ba);bx.appendChild(r);});}
-    else{var vv=document.createElement('div');vv.className='vide';vv.textContent='Session requise.';bx.appendChild(vv);}
+    else{var vv=document.createElement('div');vv.className='vide';vv.textContent=T("vue.session_requise_court", "Session requise.");bx.appendChild(vv);}
     var tv=s&&s.top_vhosts||[];
-    el('sites').innerHTML=tv.length?tv.slice(0,7).map(function(v){return '<div class="site"><i></i><span class="n" title="'+esc(v.vhost)+'">'+esc(v.vhost)+'</span><b>'+fmt(v.count)+'</b></div>';}).join(''):'<div class="vide">Session requise.</div>';
+    el('sites').innerHTML=tv.length?tv.slice(0,7).map(function(v){return '<div class="site"><i></i><span class="n" title="'+esc(v.vhost)+'">'+esc(v.vhost)+'</span><b>'+fmt(v.count)+'</b></div>';}).join(''):'<div class="vide">'+esc(T("vue.session_requise_court", "Session requise."))+'</div>';
     evenements(d.alerts);
     var ti=d.history&&d.history.top_ips,pl=ti?Object.keys(ti).filter(function(k){return k!=='local';}).map(function(k){return [k,num(ti[k])];}).sort(function(x,y){return y[1]-x[1];}).slice(0,10):null,pm=pl&&pl.length?pl[0][1]:1;
-    el('persist').innerHTML=pl&&pl.length?'<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">IP / empreinte</span><span>Événements</span><span></span></div>'+pl.map(function(p){return '<div class="ligne"><span class="n">'+esc(p[0])+'</span><span>'+fmt(p[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*p[1]/pm)+'%;background:var(--rouge)"></i></div></div>';}).join(''):'<div class="vide">Session requise.</div>';
+    el('persist').innerHTML=pl&&pl.length?'<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">'+esc(T("vue.persist.col_ip", "IP / empreinte"))+'</span><span>'+esc(T("vue.leg.evenements", "Événements"))+'</span><span></span></div>'+pl.map(function(p){return '<div class="ligne"><span class="n">'+esc(p[0])+'</span><span>'+fmt(p[1])+'</span><div class="barre"><i style="width:'+Math.max(4,100*p[1]/pm)+'%;background:var(--rouge)"></i></div></div>';}).join(''):'<div class="vide">'+esc(T("vue.session_requise_court", "Session requise."))+'</div>';
     var cp=d.campaigns&&d.campaigns.campagnes;
-    el('camps').innerHTML=cp&&cp.length?'<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">Empreinte · outil</span><span>Sondes</span><span></span></div>'+cp.slice(0,10).map(function(c){return '<div class="ligne"><span class="n" title="'+esc(c.signature)+'"><code>'+esc(String(c.signature).slice(0,8))+'</code> '+esc(c.outil||'')+'</span><span>'+fmt(c.sondes)+'</span><span></span></div>';}).join(''):'<div class="vide">'+(cp?'Aucune campagne corrélée.':'Session requise.')+'</div>';
-    var P=[];if(st){P.push(['Règles WAF ('+fmt(st.total_rules)+' chargées)',st.enabled?1:0]);P.push(['Bannissement automatique',st.autoban_enabled?1:0]);}
+    el('camps').innerHTML=cp&&cp.length?'<div class="ligne" style="color:var(--faible);font-size:.68rem"><span style="text-align:left">'+esc(T("vue.camps.col_empreinte", "Empreinte · outil"))+'</span><span>'+esc(T("vue.camps.col_sondes", "Sondes"))+'</span><span></span></div>'+cp.slice(0,10).map(function(c){return '<div class="ligne"><span class="n" title="'+esc(c.signature)+'"><code>'+esc(String(c.signature).slice(0,8))+'</code> '+esc(c.outil||'')+'</span><span>'+fmt(c.sondes)+'</span><span></span></div>';}).join(''):'<div class="vide">'+esc(cp?T("vue.camps.aucune", "Aucune campagne corrélée."):T("vue.session_requise_court", "Session requise."))+'</div>';
+    var P=[];if(st){P.push([T("vue.prot.regles", "Règles WAF ({n} chargées)", {n:fmt(st.total_rules)}),st.enabled?1:0]);P.push([T("vue.prot.autoban", "Bannissement automatique"),st.autoban_enabled?1:0]);}
     (d.detections&&d.detections.detections||[]).forEach(function(x){P.push([x.nom,x.actif===true?1:x.actif===false?0:null]);});
-    el('prot').innerHTML=P.length?P.map(function(p){return '<div class="prot"><span>'+(p[1]===1?'✅':p[1]===0?'⛔':'❔')+'</span><span>'+esc(p[0])+'</span><span class="'+(p[1]===1?'on':p[1]===0?'off':'inc')+'">'+(p[1]===1?'ON':p[1]===0?'OFF':'?')+'</span></div>';}).join(''):'<div class="vide">Session requise.</div>';
+    el('prot').innerHTML=P.length?P.map(function(p){return '<div class="prot"><span>'+(p[1]===1?'✅':p[1]===0?'⛔':'❔')+'</span><span>'+esc(p[0])+'</span><span class="'+(p[1]===1?'on':p[1]===0?'off':'inc')+'">'+(p[1]===1?'ON':p[1]===0?'OFF':'?')+'</span></div>';}).join(''):'<div class="vide">'+esc(T("vue.session_requise_court", "Session requise."))+'</div>';
   }
   var DEMO_MIX={US:{'sql.injection':14,'scan-ports':9,'xss':6,'http.suspicious':4,robots:3},DE:{'scan-ports':8,'brute-force ssh':5,'sql.injection':2},GB:{xss:6,'path traversal':4,'http.suspicious':2},CN:{'sql.injection':9,'brute-force ssh':7,'honeypot leurre':4,'scan-ports':3},NL:{robots:8,'scan-ports':2},FR:{'honeypot leurre':6,'path traversal':2},SG:{'rce command':5,xss:3},RU:{'brute-force ssh':6}};
   var DEMO_AL=[];Object.keys(DEMO_MIX).forEach(function(c){Object.keys(DEMO_MIX[c]).forEach(function(k){for(var i=0;i<DEMO_MIX[c][k];i++)DEMO_AL.push({timestamp:'2026-10-10T14:2'+(i%10)+':00',client_ip:'203.0.113.'+(1+DEMO_AL.length%250),country:c,category:k,host:'app.gk2',path:'/',severity:'medium',action:'warning'});});});
@@ -384,7 +389,8 @@
   DEMO.archive=(function(){var o=[],t0=Date.UTC(2026,5,13);for(var i=0;i<120;i++){var dj=new Date(t0+i*864e5).toISOString().slice(0,10),v=900+Math.round(600*Math.sin(i/9)+i*6);
     o.push(i>=50&&i<53?{jour:dj,total:null,debit:null,absent:true}:{jour:dj,total:v,severites:{critical:Math.round(v*.03),high:Math.round(v*.08),medium:Math.round(v*.2)},debit:i<20?null:v*4,debit_couverture:i<20?0:1,partiel:i===0});}
     return {jours:o,premier:o[0].jour};})();
-  el('heure').textContent=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  await window.sbxI18n?.charger("waf");
+  el('heure').textContent=new Date().toLocaleString(LOCALE(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
   if(q.get('demo')){rend(DEMO);return;}
   var CLE_ANCIEN='sbx-waf-vue-dernier',ANCIEN=null;
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
@@ -395,7 +401,7 @@
     Promise.all([jget(b+'stats'),jget(b+'status'),jget(b+'alerts?limit=500'),jget(b+'campaigns'),jget(b+'history'),jget(b+'detections'),jget(b+'history/archive?jours=365')]).then(function(r){
       var d={lu:Date.now()/1000,stats:r[0],status:r[1],alerts:r[2]&&r[2].alerts||null,campaigns:r[3],history:r[4],detections:r[5],archive:r[6]};
       // Une lecture tout en échec (API qui redémarre) ne remplace pas un dernier relevé affiché : on le garde, flouté.
-      if(!d.stats&&!d.status&&ANCIEN){el('ancienNote').textContent='API du WAF injoignable : dernier relevé connu ('+ANCIEN+'), nouvel essai en cours…';return;}
+      if(!d.stats&&!d.status&&ANCIEN){el('ancienNote').textContent=T("vue.ancien.injoignable", "API du WAF injoignable : dernier relevé connu ({heure}), nouvel essai en cours…", {heure:ANCIEN});return;}
       document.querySelector('.cadre').classList.remove('ancien');ANCIEN=null;
       rend(d);
       if(d.stats||d.status){try{localStorage.setItem(CLE_ANCIEN,JSON.stringify(d));}catch(e){}}
@@ -407,8 +413,8 @@
   el('rafraichir').addEventListener('click',charge);
   // #4192 : dernier relevé réussi de CE navigateur (moins de 24 h), montré flouté et daté pendant le premier chargement.
   try{var c=JSON.parse(localStorage.getItem(CLE_ANCIEN)||'null');
-    if(c&&c.lu&&Date.now()/1000-c.lu<86400){ANCIEN=new Date(c.lu*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-      document.querySelector('.cadre').classList.add('ancien');el('ancienNote').textContent='Dernier relevé connu ('+ANCIEN+') : actualisation en cours…';rend(c);}}catch(e){}
+    if(c&&c.lu&&Date.now()/1000-c.lu<86400){ANCIEN=new Date(c.lu*1000).toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});
+      document.querySelector('.cadre').classList.add('ancien');el('ancienNote').textContent=T("vue.ancien.note", "Dernier relevé connu ({heure}) : actualisation en cours…", {heure:ANCIEN});rend(c);}}catch(e){}
   charge();setInterval(charge,60000);
 })();
 </script>

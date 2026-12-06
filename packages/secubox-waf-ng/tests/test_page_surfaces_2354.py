@@ -27,7 +27,8 @@ def test_api_stats_seulement():
 
 
 def test_aucune_ressource_externe():
-    assert not re.search(r"<script(?![^>]*dernier-releve\.js)[^>]+src=", SRC, re.I)
+    # #4332 : traduction, /shared/i18n.js (local) admis en plus de dernier-releve.js
+    assert not re.search(r"<script(?![^>]*(?:dernier-releve\.js|/shared/i18n\.js))[^>]+src=", SRC, re.I)
     assert not re.search(r"(?:src|href)=[\"']https?://", SRC, re.I)
 
 
