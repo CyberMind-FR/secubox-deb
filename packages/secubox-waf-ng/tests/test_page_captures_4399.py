@@ -32,3 +32,9 @@ def test_cles_dans_les_catalogues():
 def test_liste_masque_les_sources():
     liste = PAGE[PAGE.index("function liste()"):PAGE.index("function ligne(")]
     assert "masque(s.src)" in liste and liste.count("s.src") == 1
+
+
+def test_confirmation_dans_les_deux_sens():
+    g = PAGE[PAGE.index("function geste("):PAGE.index("function statut(")]
+    assert "if(!confirm(q))return;" in g and "captures.sw.conf.redir.off" in g and "captures.sw.conf.collecte.off" in g
+    assert "if(actif&&!confirm" not in g

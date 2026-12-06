@@ -1911,5 +1911,7 @@
   "captures.sw.conf.redir": "Enable the WAN port 23 redirect to the sas?",
   "captures.sw.conf.collecte": "Enable payload collection (egress to the Internet, outside the sas)?",
   "captures.sw.refuse": "Refused: {m}",
-  "captures.sw.injoignable": "API unreachable."
+  "captures.sw.injoignable": "API unreachable.",
+  "captures.sw.conf.redir.off": "Turn off the port 23 redirect? Bots will fall back to the decoy.",
+  "captures.sw.conf.collecte.off": "Turn off payload collection?"
 }

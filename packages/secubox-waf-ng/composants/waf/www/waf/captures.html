@@ -121,7 +121,10 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
   function inter(id,on,prouve){var b=el(id);b.setAttribute('aria-checked',String(!!on));b.textContent=on?T("captures.sw.on","activé"):T("captures.sw.off","coupé");
     b.disabled=!on&&!prouve;b.title=b.disabled?T("captures.redir.refus","activation impossible : isolement non prouvé"):'';}
   function geste(route,actif){
-    if(actif&&!confirm(route==='redirection'?T("captures.sw.conf.redir","Activer la redirection du port 23 du WAN vers le sas ?"):T("captures.sw.conf.collecte","Activer la collecte des charges (sortie vers Internet, hors du sas) ?")))return;
+    // Confirmation dans les deux sens (décision du propriétaire du 06/12) : activer comme couper.
+    var q=actif?(route==='redirection'?T("captures.sw.conf.redir","Activer la redirection du port 23 du WAN vers le sas ?"):T("captures.sw.conf.collecte","Activer la collecte des charges (sortie vers Internet, hors du sas) ?"))
+      :(route==='redirection'?T("captures.sw.conf.redir.off","Couper la redirection du port 23 ? Les robots retomberont sur le leurre."):T("captures.sw.conf.collecte.off","Couper la collecte des charges ?"));
+    if(!confirm(q))return;
     var h={'Accept':'application/json','Content-Type':'application/json','X-SBX-Geste':'1'},t=jeton();if(t)h.Authorization='Bearer '+t;
     fetch(API+route,{method:'POST',headers:h,credentials:'same-origin',body:JSON.stringify({actif:actif})}).then(function(r){
       return r.json().catch(function(){return {};}).then(function(j){if(!r.ok)erreur(T("captures.sw.refuse","Refusé : {m}",{m:(j&&j.detail)||r.status}));else erreur('');charger();});})
