@@ -211,7 +211,8 @@ def test_revendication_refusee_depuis_le_maillage(configuree):
 def test_reponses_uniformes_quel_que_soit_le_compte(configuree, lan, mdp):
     reponses = {(r.status_code, r.text) for r in (
         _login(configuree, n, mdp, lan) for n in ("inconnu", "boite", "usager", "coupe", "chef", "console"))}
-    assert reponses == {(401, '{"detail":"Identifiants incorrects"}')}
+    assert reponses == {(401, '{"detail":"Identifiants incorrects","code":"auth.identifiants_incorrects",'
+                                 '"message":"Identifiants incorrects"}')}   # #4402 : code + message ajoutés, uniformes
 
 
 @pytest.mark.parametrize("mdp", ["", "faux", "secubox", "une phrase longue et choisie"])
@@ -241,7 +242,7 @@ def test_mot_de_passe_demesure_refuse_sans_argon2(configuree, monkeypatch):
     from secubox_core import user_store
     monkeypatch.setattr(user_store, "_HASHER", None)
     r = _login(configuree, "chef", "x" * 5000, "1")
-    assert r.status_code == 401 and r.json() == {"detail": "Identifiants incorrects"}
+    assert r.status_code == 401 and r.json()["detail"] == "Identifiants incorrects"
 
 
 def test_porte_saturee_503_quel_que_soit_le_compte(configuree, monkeypatch):
@@ -255,7 +256,8 @@ def test_porte_saturee_503_quel_que_soit_le_compte(configuree, monkeypatch):
     monkeypatch.setattr(porte_argon2.PORTE, "passage", pleine)
     rs = [_login(configuree, n, "x", "1") for n in ("inconnu", "boite", "chef", "console")]
     assert {(r.status_code, r.text, r.headers["retry-after"]) for r in rs} == {
-        (503, '{"detail":"Trop de connexions en cours, réessayez dans un instant"}', "5")}
+        (503, '{"detail":"Trop de connexions en cours, réessayez dans un instant","code":"auth.trop_de_connexions",'
+              '"message":"Trop de connexions en cours, réessayez dans un instant"}', "5")}
 
 
 def _ajoute(tmp_path, *comptes):

@@ -142,6 +142,29 @@ def _refus_moteur(_request, exc):
                         headers={"Retry-After": "5"} if occupe else None)
 
 
+# ── Messages traduits (bêta 3, lot G2a, #4402) : `detail` INCHANGÉ (pages et ctl le comparent) ; le gestionnaire commun
+# ajoute `code` (clé stable) et `message` (langue : profil, X-SBX-Lang, Accept-Language, repli fr-FR).
+from secubox_core.i18n import installer_i18n as _installer_i18n  # noqa: E402
+
+DETAILS_AUTH = {
+    "Token Bearer manquant": "auth.bearer_manquant",
+    "Token hors scope": "auth.hors_scope",
+    "Session sans profil de langue": "auth.langue_sans_profil",
+    "Langue non prise en charge": "auth.langue_non_prise",
+    "Profil momentanément indisponible": "auth.profil_indisponible",
+    "délégation indisponible sur cette box": "auth.delegation_indisponible",
+    "Compte désactivé": "auth.compte_desactive",
+    "Code invalide": "auth.code_invalide",
+    "Déjà enrôlé": "auth.deja_enrole",
+    "Enrôlement expiré": "auth.enrolement_expire",
+    "Mot de passe trop long": "auth.mdp_trop_long",
+    "Jeton déjà utilisé ou expiré": "auth.jeton_utilise",
+    "Ancien mot de passe requis": "auth.ancien_mdp_requis",
+    "Ancien mot de passe incorrect": "auth.ancien_mdp_incorrect",
+    "Jeton invalide": "auth.jeton_invalide_court",
+}
+_installer_i18n(app, Path(__file__).resolve().parent / "i18n", details=DETAILS_AUTH)
+
 _pending      = PendingStore(_TOTP_PENDING_FILE, ttl_seconds=900)
 _users_engine = _users_engine_mod.Engine(users_path=_USERS_FILE)
 

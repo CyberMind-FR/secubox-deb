@@ -1,0 +1,17 @@
+{
+ "auth.ancien_mdp_incorrect": "Password attuale errata",
+ "auth.ancien_mdp_requis": "Password attuale richiesta",
+ "auth.bearer_manquant": "Token Bearer mancante",
+ "auth.code_invalide": "Codice non valido",
+ "auth.compte_desactive": "Account disattivato",
+ "auth.deja_enrole": "Già registrato",
+ "auth.delegation_indisponible": "Delega non disponibile su questo box",
+ "auth.enrolement_expire": "Registrazione scaduta",
+ "auth.hors_scope": "Token fuori ambito",
+ "auth.jeton_invalide_court": "Token non valido",
+ "auth.jeton_utilise": "Token già usato o scaduto",
+ "auth.langue_non_prise": "Lingua non supportata",
+ "auth.langue_sans_profil": "Sessione senza profilo di lingua",
+ "auth.mdp_trop_long": "Password troppo lunga",
+ "auth.profil_indisponible": "Profilo temporaneamente non disponibile"
+}
