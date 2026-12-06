@@ -68,7 +68,17 @@ func Resoudre(ctx context.Context, hote string) (netip.Addr, error) {
 			return netip.Addr{}, ErrAdresse
 		}
 	}
-	return ips[0].Unmap(), nil
+	return Choisir(ips), nil
+}
+
+// Choisir : IPv4 d'abord (sur gk2, aucune route IPv6 sortante : « no route to host »), sinon la première.
+func Choisir(ips []netip.Addr) netip.Addr {
+	for _, a := range ips {
+		if a.Unmap().Is4() {
+			return a.Unmap()
+		}
+	}
+	return ips[0].Unmap()
 }
 
 // Recolter : un GET ou un RRQ, borné à 20 Mo et 30 s.
