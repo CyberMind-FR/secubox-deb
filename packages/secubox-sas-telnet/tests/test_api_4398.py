@@ -175,3 +175,17 @@ def test_dernier_echec_4428(env):
     assert env.get("/echantillons").json()["dernier_echec"]["resultat"] == "echec : route"
     h.write_text(h.read_text() + '{"t":"c","url":"http://x/3","resultat":"collectee"}\n')
     assert env.get("/echantillons").json()["dernier_echec"] is None
+
+
+def test_origine_et_essai_4428(env):
+    main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
+    ech = main.ECHANTILLONS
+    a, b = "a" * 64, "b" * 64
+    (ech / "index.json").write_text(json.dumps({"echantillons": {a: {"sha256": a, "derniere": "2"}, b: {"sha256": b, "derniere": "1"}}}))
+    (ech / "historique.jsonl").write_text(
+        json.dumps({"sha256": a, "url": "http://deb/README", "session": "essai-administrateur", "resultat": "collectee"}) + "\n" +
+        json.dumps({"sha256": b, "url": "http://1.2.3.4/bins.sh", "session": "20261206T100000Z-000000000001", "resultat": "collectee"}) + "\n")
+    r = env.get("/echantillons").json()
+    f = {e["sha256"]: e for e in r["echantillons"]}
+    assert f[a]["test"] is True and f[b]["test"] is False and r["reels"] == 1
+    assert f[b]["origines"] == [{"url": "http://1.2.3.4/bins.sh", "session": "20261206T100000Z-000000000001"}]
