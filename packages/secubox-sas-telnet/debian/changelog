@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.5.1-1~trixie1) trixie; urgency=medium
+
+  * tmpfiles des gestes vide en 0.5.0 (dossiers absents, API en échec de démarrage) : rétabli et testé (ref #4399).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:41:25 +0100
+
 secubox-sas-telnet (0.5.0-1~trixie1) trixie; urgency=medium
 
   * Gestes de la webui : POST /redirection et /collecte (require_jwt, X-SBX-Geste), déposés puis appliqués par root (ctl geste, unité par chemin), activation refusée sans preuve, audit (ref #4399).
