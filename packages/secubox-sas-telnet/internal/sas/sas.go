@@ -34,7 +34,7 @@ const MaxJournal = 256 * 1024
 type Serveur struct {
 	Conf    conf.Config
 	Capture string     // dossier des sessions ; vide = pas d'écriture (tests)
-	Sonde   netip.Addr // adresse de l'hôte : ses connexions ne sont jamais journalisées
+	Sonde   netip.Addr // adresse de l'hôte (informative : une connexion muette ne laisse aucun fichier)
 	Maint   func() time.Time
 	Ouvrir  func(nom string) (io.WriteCloser, error)
 	Pause   func(time.Duration)
@@ -149,6 +149,39 @@ func (s *Serveur) purger(d string) {
 	}
 }
 
+// paresseux garde les écritures en mémoire tant que la session n'a rien envoyé.
+type paresseux struct {
+	ouvrir func() io.WriteCloser
+	f      io.WriteCloser
+	tampon []byte
+}
+
+func (p *paresseux) activer() {
+	if p.f != nil {
+		return
+	}
+	p.f = p.ouvrir()
+	_, _ = p.f.Write(p.tampon)
+	p.tampon = nil
+}
+
+func (p *paresseux) Write(b []byte) (int, error) {
+	if p.f != nil {
+		return p.f.Write(b)
+	}
+	if len(p.tampon) < 64*1024 {
+		p.tampon = append(p.tampon, b...)
+	}
+	return len(b), nil
+}
+
+func (p *paresseux) Close() error {
+	if p.f != nil {
+		return p.f.Close()
+	}
+	return nil
+}
+
 type rien struct{}
 
 func (rien) Write(b []byte) (int, error) { return len(b), nil }
@@ -165,22 +198,24 @@ func (s *Serveur) Servir(c net.Conn) {
 	debut := s.Maint()
 	fin := debut.Add(s.Conf.DureeMax)
 	_ = c.SetDeadline(fin)
-	if src == s.Sonde {
-		_, _ = c.Write([]byte("\r\nlogin: "))
-		return
-	}
 	if !s.prendre(src) {
 		return // plafond : fermeture sans un octet
 	}
 	defer s.rendre(src)
 
 	id := debut.UTC().Format("20060102T150405Z") + "-" + identifiant()
-	var w io.WriteCloser = rien{}
-	if s.Capture != "" {
-		if f, err := s.Ouvrir(id + ".jsonl"); err == nil {
-			w = f
+	// Fichier ouvert PARESSEUSEMENT, à la première ligne reçue : une connexion muette (sonde de l'hôte, balayage)
+	// ne laisse aucun fichier.
+	w := &paresseux{ouvrir: func() io.WriteCloser {
+		if s.Capture == "" {
+			return rien{}
 		}
-	}
+		f, err := s.Ouvrir(id + ".jsonl")
+		if err != nil {
+			return rien{}
+		}
+		return f
+	}}
 	defer w.Close()
 	j := journal.Nouveau(w, id, MaxJournal)
 	j.Maint = s.Maint
@@ -196,6 +231,9 @@ func (s *Serveur) Servir(c net.Conn) {
 		}
 		_ = c.SetReadDeadline(d)
 		ligne, err := l.Ligne()
+		if err == nil || ligne != "" {
+			w.activer()
+		}
 		if err != nil {
 			if ne, ok := err.(net.Error); ok && ne.Timeout() {
 				motif = "delai"

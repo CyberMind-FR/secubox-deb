@@ -57,18 +57,25 @@ case "${1:-}" in
     case "${2:-}" in arret|observation|actif) _changer mode "\"$2\"" ;; *) echo "mode arret|observation|actif" >&2; exit 2 ;; esac ;;
   redirection)
     case "${2:-}" in on) _changer redirection_wan true ;; off) _changer redirection_wan false ;; *) echo "redirection on|off" >&2; exit 2 ;; esac
-    [[ "${2:-}" == off ]] && /usr/sbin/secubox-sas-telnet-prep --retrait ;;
+    if [[ "${2:-}" == off ]]; then /usr/sbin/secubox-sas-telnet-prep --retrait; fi
+    exit 0 ;;
   retour)
     [[ -f "$CONF.precedent" ]] || { echo "aucune configuration précédente" >&2; exit 1; }
-    /usr/sbin/sbx-sas-hote --verifier "$CONF.precedent"
-    cp -p "$CONF" "$CONF.ombre"; mv -f "$CONF.precedent" "$CONF"; mv -f "$CONF.ombre" "$CONF.precedent"
+    if ! /usr/sbin/sbx-sas-hote --verifier "$CONF.precedent"; then
+        _audit retour refuse precedent; echo "refusé : configuration précédente invalide" >&2; exit 1
+    fi
+    tmp=$(mktemp "$CONF.retour.XXXXXX")
+    cp -p "$CONF.precedent" "$tmp"
+    cp -p "$CONF" "$CONF.precedent.nouveau"
+    mv -f "$tmp" "$CONF"
+    mv -f "$CONF.precedent.nouveau" "$CONF.precedent"
     _audit retour applique precedent; echo "configuration précédente rétablie" ;;
   preuve-isolement)
     pid=$(lxc-info -n sas-telnet -P "$LXCP" -pH)
     [[ "$pid" =~ ^[0-9]+$ ]] || { echo "conteneur arrêté" >&2; exit 1; }
     ns() { nsenter -t "$pid" -n -- "$@"; }
     echo "== interfaces et routes du conteneur"
-    ns ip -br addr; ns ip route; ns ip -6 route 2>&1 | sed 's/^/ip -6 route : /'
+    ns ip -br addr; ns ip route; { ns ip -6 route 2>&1 || true; } | sed 's/^/ip -6 route : /'
     echo "== essais de sortie (root de l'hôte dans l'espace réseau du conteneur)"
     rc=0
     _essai "ping hôte 10.231.23.1" ns ping -c1 -W2 10.231.23.1 || rc=1

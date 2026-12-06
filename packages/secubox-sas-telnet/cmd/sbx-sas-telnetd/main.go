@@ -28,12 +28,13 @@ func main() {
 	spar := flag.Int("sessions-par-source", 2, "sessions simultanées par source")
 	duree := flag.Int("duree-max", 300, "durée maximale d'une session (s)")
 	inact := flag.Int("inactivite", 60, "inactivité maximale (s)")
+	cmax := flag.Int("commandes-max", 500, "commandes par session")
 	flag.Parse()
 
 	// Les bornes passent par l'analyseur de configuration : une valeur hors bornes garde le défaut sûr.
 	texte := "decor = \"" + *decor + "\"\n" +
 		"sessions_max = " + itoa(*smax) + "\nsessions_par_source = " + itoa(*spar) + "\n" +
-		"duree_max_s = " + itoa(*duree) + "\ninactivite_s = " + itoa(*inact) + "\n"
+		"duree_max_s = " + itoa(*duree) + "\ninactivite_s = " + itoa(*inact) + "\ncommandes_max = " + itoa(*cmax) + "\n"
 	c, av := conf.Analyser(texte)
 	for _, a := range av {
 		log.Printf("sbx-sas-telnetd: %s", a)

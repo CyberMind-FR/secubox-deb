@@ -24,11 +24,21 @@ type paquet struct {
 }
 
 // importsInterdits : rien de ce qui part dans le conteneur ne doit pouvoir sortir ni exécuter.
-var importsInterdits = []string{"os/exec", "net/http", "net/rpc", "net/smtp", "plugin", "net/http/httptrace"}
+var importsInterdits = []string{"os/exec", "net/http", "net/rpc", "net/smtp", "plugin", "net/http/httptrace",
+	"golang.org/x/sys/unix", "net/mail", "net/textproto"}
+
+// importsInterditsDepot : refusés dans le code DU DÉPÔT (la bibliothèque standard s'en sert légitimement).
+var importsInterditsDepot = []string{"unsafe", "reflect", "golang.org/x/sys/unix"}
+
+// syscallPermis : seuls identifiants du paquet syscall autorisés dans le code du dépôt.
+var syscallPermis = map[string]bool{"Statfs": true, "Statfs_t": true, "O_NOFOLLOW": true}
 
 // appelsInterdits : sélecteurs refusés dans le code du dépôt compilé dans le binaire du conteneur.
 var appelsInterdits = []string{"Dial", "DialTCP", "DialUDP", "DialIP", "DialUnix", "DialTimeout", "DialContext",
-	"StartProcess", "ForkExec", "Exec", "Syscall", "RawSyscall", "Command", "LookupHost", "LookupIP", "ResolveTCPAddr"}
+	"StartProcess", "ForkExec", "Exec", "Syscall", "RawSyscall", "Command", "LookupHost", "LookupIP", "ResolveTCPAddr",
+	"Socket", "Connect", "Sendto", "Sendmsg", "WriteTo", "WriteToUDP", "WriteToIP", "WriteMsgUDP", "ListenPacket",
+	"ListenUDP", "ListenIP", "ListenUnixgram", "Resolver", "LookupAddr", "LookupCNAME", "LookupMX", "LookupNS",
+	"LookupTXT", "LookupSRV", "LookupPort", "ResolveUDPAddr", "ResolveIPAddr", "FileConn", "FilePacketConn"}
 
 func deps(t *testing.T) []paquet {
 	out, err := exec.Command("go", "list", "-deps", "-json", "../../cmd/sbx-sas-telnetd").Output()
@@ -65,13 +75,30 @@ func TestAucunAppelSortantNiExecution(t *testing.T) {
 		}
 		for _, f := range p.GoFiles {
 			fs := token.NewFileSet()
-			a, err := parser.ParseFile(fs, filepath.Join(p.Dir, f), nil, 0)
+			a, err := parser.ParseFile(fs, filepath.Join(p.Dir, f), nil, parser.ParseComments)
 			if err != nil {
 				t.Fatal(err)
 			}
 			n++
+			for _, im := range a.Imports {
+				for _, i := range importsInterditsDepot {
+					if strings.Trim(im.Path.Value, "\"") == i {
+						t.Errorf("%s : import interdit %s", f, i)
+					}
+				}
+			}
+			for _, cg := range a.Comments {
+				for _, c := range cg.List {
+					if strings.HasPrefix(c.Text, "//go:linkname") || strings.HasPrefix(c.Text, "//go:cgo") {
+						t.Errorf("%s : directive interdite %s", f, c.Text)
+					}
+				}
+			}
 			ast.Inspect(a, func(x ast.Node) bool {
 				if s, ok := x.(*ast.SelectorExpr); ok {
+					if id, ok := s.X.(*ast.Ident); ok && id.Name == "syscall" && !syscallPermis[s.Sel.Name] {
+						t.Errorf("%s : syscall.%s hors liste blanche", f, s.Sel.Name)
+					}
 					for _, i := range appelsInterdits {
 						if s.Sel.Name == i {
 							t.Errorf("%s : appel interdit %s (%s)", p.ImportPath, i, fs.Position(s.Pos()))

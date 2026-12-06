@@ -35,8 +35,8 @@ esac
 # Valeurs VALIDÉES par l'analyseur Go (bornes, énumérations, nom d'interface) : jamais lues du TOML par le shell.
 vals=$(/usr/sbin/sbx-sas-hote --valeurs-lxc --conf "$CONF")
 val() { printf '%s\n' "$vals" | sed -n "s/^$1=\([A-Za-z0-9._-]*\)$/\1/p"; }
-DECOR=$(val DECOR); SMAX=$(val SMAX); SPAR=$(val SPAR); DUREE=$(val DUREE); INACT=$(val INACT); WAN=$(val WAN)
-for v in "$DECOR" "$SMAX" "$SPAR" "$DUREE" "$INACT" "$WAN"; do [ -n "$v" ] || { echo "valeur manquante" >&2; exit 1; }; done
+DECOR=$(val DECOR); SMAX=$(val SMAX); SPAR=$(val SPAR); DUREE=$(val DUREE); INACT=$(val INACT); CMAX=$(val CMAX); WAN=$(val WAN)
+for v in "$DECOR" "$SMAX" "$SPAR" "$DUREE" "$INACT" "$CMAX" "$WAN"; do [ -n "$v" ] || { echo "valeur manquante" >&2; exit 1; }; done
 
 # 1. Pare-feu d'abord : le conteneur ne démarre jamais sans ses drop.
 tmp=$(mktemp)
@@ -47,6 +47,8 @@ nft -f "$tmp"
 
 # 2. Pont sans IPv6, sans passerelle pour le conteneur.
 ip link show br-sas >/dev/null 2>&1 || ip link add br-sas type bridge
+# Un pont préexistant ne doit porter AUCUN autre port (conteneur arrêté à ce stade).
+if [ -n "$(ip -br link show master br-sas 2>/dev/null)" ]; then echo "br-sas porte déjà des ports : refus" >&2; exit 1; fi
 sysctl -qw net.ipv6.conf.br-sas.disable_ipv6=1
 ip addr replace 10.231.23.1/30 dev br-sas
 ip link set br-sas up
@@ -71,5 +73,5 @@ rmdir /var/lib/secubox-sas-telnet/capture/lost+found 2>/dev/null || true
 
 # 4. Configuration LXC régénérée (lxcpath sous /run : rien ne survit à un redémarrage).
 install -d -m 0755 "$LXCP" "$LXCP/sas-telnet"
-sed -e "s/@DECOR@/$DECOR/" -e "s/@SMAX@/$SMAX/" -e "s/@SPAR@/$SPAR/" -e "s/@DUREE@/$DUREE/" -e "s/@INACT@/$INACT/" \
+sed -e "s/@DECOR@/$DECOR/" -e "s/@SMAX@/$SMAX/" -e "s/@SPAR@/$SPAR/" -e "s/@DUREE@/$DUREE/" -e "s/@INACT@/$INACT/" -e "s/@CMAX@/$CMAX/" \
     "$PARTAGE/lxc.conf.in" > "$LXCP/sas-telnet/config"

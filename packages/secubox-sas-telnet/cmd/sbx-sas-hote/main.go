@@ -164,9 +164,13 @@ func main() {
 	valeurs := flag.Bool("valeurs-lxc", false, "imprime les valeurs VALIDÉES pour le modèle LXC et nft, et sort")
 	flag.Parse()
 	if *valeurs {
-		c, _, _ := conf.Lire(*cheminConf)
-		fmt.Printf("DECOR=%s\nSMAX=%d\nSPAR=%d\nDUREE=%d\nINACT=%d\nWAN=%s\n", c.Decor, c.SessionsMax,
-			c.SessionsParSource, int(c.DureeMax.Seconds()), int(c.Inactivite.Seconds()), c.InterfaceWAN)
+		c, av, err := conf.Lire(*cheminConf)
+		if err != nil || len(av) > 0 {
+			fmt.Fprintln(os.Stderr, "configuration refusée :", err, av)
+			os.Exit(1)
+		}
+		fmt.Printf("DECOR=%s\nSMAX=%d\nSPAR=%d\nDUREE=%d\nINACT=%d\nCMAX=%d\nWAN=%s\n", c.Decor, c.SessionsMax,
+			c.SessionsParSource, int(c.DureeMax.Seconds()), int(c.Inactivite.Seconds()), c.CommandesMax, c.InterfaceWAN)
 		return
 	}
 	if *verifier != "" {

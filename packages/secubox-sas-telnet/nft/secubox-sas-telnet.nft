@@ -58,7 +58,8 @@ table inet secubox_sas_telnet {
 
 	chain sortie {
 		type filter hook output priority -200; policy accept;
-		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 ct direction original accept comment "sonde de l'hote"
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 ct direction original meta skuid "secubox-sas-telnet" accept comment "sonde de l'hote"
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 ct direction original meta skuid 0 accept comment "essai de l'administrateur (journalise)"
 		oifname "br-sas" counter drop
 	}
 }
