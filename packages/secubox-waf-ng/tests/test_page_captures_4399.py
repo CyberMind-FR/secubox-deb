@@ -61,3 +61,16 @@ def test_reperes_emoji_accessibles_4459():
     assert 'id="legende"' in h and 'id="decors"' in h
     statiques = re.findall(r'<span aria-hidden="true">[^<]+</span> <span data-i18n=', h)
     assert len(statiques) >= 4
+
+
+def test_groupes_par_signature_et_rejeu_4473():
+    for f in ("function grouper(", "function teteGroupe(", "function corpsGroupe(", "function filtres(", "function histo(",
+              "function decodeEcho(", "function resumeRegles(", "PAGE_MAX=100", "captures.grp.sans_script", "captures.grp.boucle",
+              "@media (max-width:600px)", "sessions?limite=2000", "navigator.clipboard.writeText(ETAT.script)"):
+        assert f in PAGE, f
+    # l'échantillon d'echo n'est jamais interprété : texte seulement, binaire rendu en points
+    dec = PAGE[PAGE.index("function decodeEcho("):PAGE.index("function normaliser(")]
+    assert "textContent" not in dec and "'·'" in dec
+    # rapport SOC téléchargé avec le jeton, empreinte validée
+    soc = PAGE[PAGE.index("function rapportSoc("):PAGE.index("function chargerAnalyse(")]
+    assert "if(!/^[0-9a-f]{64}$/.test(sha||''))return;" in soc and "Authorization" in soc

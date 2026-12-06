@@ -135,14 +135,21 @@ def sessions(limite: int = 200):
     url_sha = _index_collecte().get("url_sha") or {}
     if not isinstance(url_sha, dict):
         url_sha = {}
-    for s in (_rapport().get("sessions") or [])[:limite]:
-        if isinstance(s, dict):
-            s = dict(s)
-            s["commandes"] = len(s.get("commandes") or [])
-            s["echantillons"] = sorted({url_sha[i.get("valeur")] for i in (s.get("ioc") or [])
-                                        if isinstance(i, dict) and i.get("valeur") in url_sha})
-            out.append(s)
-    return {"sessions": out}
+    asn, pays = _lecteur_asn(), _lecteur_pays()
+    try:
+        for s in (_rapport().get("sessions") or [])[:limite]:
+            if isinstance(s, dict):
+                s = dict(s)
+                s["commandes"] = len(s.get("commandes") or [])
+                s["echantillons"] = sorted({url_sha[i.get("valeur")] for i in (s.get("ioc") or [])
+                                            if isinstance(i, dict) and i.get("valeur") in url_sha})
+                s.update(_geo(asn, pays, s.get("src")))  # #4473 : AS et pays par session, bases locales seulement
+                out.append(s)
+    finally:
+        for lec in (asn, pays):
+            if lec is not None:
+                lec.close()
+    return {"total": len(out), "sessions": out}
 
 
 @app.get("/sessions/{ident}", dependencies=[Depends(require_jwt)])
@@ -178,6 +185,36 @@ def _lecteur_asn():
         return maxminddb.open_database(str(ASN_MMDB))
     except Exception:  # noqa: BLE001 — base absente ou illisible : pas d'AS
         return None
+
+
+PAYS_MMDB = Path("/var/lib/GeoIP/GeoLite2-Country.mmdb")
+
+
+def _lecteur_pays():
+    try:
+        import maxminddb  # noqa: PLC0415 — dépendance facultative (Recommends)
+        return maxminddb.open_database(str(PAYS_MMDB))
+    except Exception:  # noqa: BLE001 — base absente ou illisible : pas de pays
+        return None
+
+
+def _geo(asn, pays, src) -> dict:
+    """{asn, as_nom, pays} d'une source, None quand la base locale manque ou ne sait pas : jamais estimé."""
+    out = {"asn": None, "as_nom": None, "pays": None}
+    if not isinstance(src, str):
+        return out
+    try:
+        a = asn.get(src) if asn is not None else None
+        c = pays.get(src) if pays is not None else None
+    except ValueError:
+        return out
+    if isinstance(a, dict) and isinstance(a.get("autonomous_system_number"), int):
+        out["asn"] = a["autonomous_system_number"]
+        out["as_nom"] = str(a.get("autonomous_system_organization") or "")[:60] or None
+    iso = ((c or {}).get("country") or {}).get("iso_code") if isinstance(c, dict) else None
+    if isinstance(iso, str) and len(iso) == 2 and iso.isalpha():
+        out["pays"] = iso.upper()
+    return out
 
 
 @app.get("/signatures", dependencies=[Depends(require_jwt)])

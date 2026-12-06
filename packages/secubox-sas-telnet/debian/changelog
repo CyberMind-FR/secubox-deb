@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.6.9-1~trixie1) trixie; urgency=medium
+
+  * API /sessions : AS, nom d'AS et pays par session (bases GeoLite locales, None sinon), total exact (ref #4473).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 11:12:02 +0100
+
 secubox-sas-telnet (0.6.8-1~trixie1) trixie; urgency=medium
 
   * Ban total sur malware livré : sbx-sas-bannir-malware (root, minuterie 5 min) applique le plan de sbx-sas-analyse ; source de session par wafctl ban 30d et threat_intel, hôte du chargeur par threat_intel seul (collecteur épargné) ; audit avec l'EVID, journal secubox-sas-malware, proposition threatmesh en observation ; prime sur le banzaï (ref #4466).
