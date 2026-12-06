@@ -2,48 +2,63 @@
 # SPDX-License-Identifier: LicenseRef-CMSD-1.0
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
 #
-# secubox-geoipupdate-fetch — refresh /var/lib/GeoIP/GeoLite2-ASN.mmdb
+# secubox-geoipupdate-fetch — rafraîchit /var/lib/GeoIP/GeoLite2-ASN.mmdb ET GeoLite2-Country.mmdb
 #
-# Two paths (#194):
-#   1. If /etc/secubox/secrets/maxmind.conf exists AND `geoipupdate` is
-#      installed, use the MaxMind GeoLite2 download (operator has a key).
-#   2. Otherwise fall back to DB-IP free ASN lite, no signup required.
-#      Format is MaxMind-compatible — the visitor_origin aggregator reads
-#      it with `maxminddb.open_database` transparently.
+# Deux voies (#194, #4501) :
+#   1. /etc/secubox/secrets/maxmind.conf présent ET `geoipupdate` installé : téléchargement MaxMind
+#      (les éditions sont celles du fichier de l'opérateur).
+#   2. Sinon : bases « lite » gratuites de DB-IP (CC-BY 4.0), au format MaxMind, sans inscription :
+#      dbip-asn-lite → GeoLite2-ASN.mmdb, dbip-country-lite → GeoLite2-Country.mmdb.
+#      Mois courant, sinon mois précédent. Écriture atomique (fichier .new puis mv) et taille
+#      minimale contrôlée : une base tronquée ne remplace jamais la précédente.
 #
-# Invoked by secubox-geoipupdate.service (weekly timer).
+# Lecteurs : sbxwaf (--geoip-country, --geoip-asn), API WAF, nac, metrics, live.
+# Invoqué par secubox-geoipupdate.service (minuterie hebdomadaire).
 set -euo pipefail
 
-MMDB_DEST="/var/lib/GeoIP/GeoLite2-ASN.mmdb"
+DEST_DIR="/var/lib/GeoIP"
 MAXMIND_CONF="/etc/secubox/secrets/maxmind.conf"
 DBIP_URL_BASE="https://download.db-ip.com/free"
+TAILLE_MIN=1000000   # octets : une base lite fait plusieurs Mo
 
 log() { echo "[geoipupdate-fetch] $*"; }
 err() { echo "[geoipupdate-fetch] ERROR: $*" >&2; }
 
-install -d -m 755 /var/lib/GeoIP
+install -d -m 755 "$DEST_DIR"
 
 if [ -f "$MAXMIND_CONF" ] && command -v geoipupdate >/dev/null 2>&1; then
-    log "MaxMind license + geoipupdate present — using MaxMind path"
-    exec geoipupdate -f "$MAXMIND_CONF" -d /var/lib/GeoIP
+    log "licence MaxMind + geoipupdate présents — voie MaxMind"
+    exec geoipupdate -f "$MAXMIND_CONF" -d "$DEST_DIR"
 fi
 
-log "no MaxMind license (or geoipupdate missing) — falling back to DB-IP free"
+log "pas de licence MaxMind (ou geoipupdate absent) — repli DB-IP lite"
 MONTH=$(date +%Y-%m)
-URL="${DBIP_URL_BASE}/dbip-asn-lite-${MONTH}.mmdb.gz"
-TMP=$(mktemp)
-TMP_GZ="${TMP}.gz"
-trap 'rm -f "$TMP" "$TMP_GZ"' EXIT
+LAST_MONTH=$(date -d "${MONTH}-01 -1 day" +%Y-%m)
+TMPD=$(mktemp -d)
+trap 'rm -rf "$TMPD"' EXIT
 
-log "GET $URL"
-if ! curl -fsSL -o "$TMP_GZ" "$URL"; then
-    err "DB-IP download failed; trying previous month as fallback"
-    LAST_MONTH=$(date -d "${MONTH}-01 -1 day" +%Y-%m 2>/dev/null || date -v-1m +%Y-%m)
-    URL="${DBIP_URL_BASE}/dbip-asn-lite-${LAST_MONTH}.mmdb.gz"
-    log "GET $URL"
-    curl -fsSL -o "$TMP_GZ" "$URL"
-fi
+# recuperer <edition dbip> <fichier destination>
+recuperer() {
+    local edition="$1" dest="$2" mois url
+    for mois in "$MONTH" "$LAST_MONTH"; do
+        url="${DBIP_URL_BASE}/dbip-${edition}-lite-${mois}.mmdb.gz"
+        log "GET $url"
+        if curl -fsSL -o "$TMPD/$edition.mmdb.gz" "$url" && gunzip -f "$TMPD/$edition.mmdb.gz"; then
+            if [ "$(stat -c %s "$TMPD/$edition.mmdb")" -lt "$TAILLE_MIN" ]; then
+                err "$edition $mois : fichier trop petit, ignoré"
+                continue
+            fi
+            install -m 644 -o secubox -g secubox "$TMPD/$edition.mmdb" "$dest.new"
+            mv -f "$dest.new" "$dest"
+            log "installé $dest ($(stat -c %s "$dest") octets, DB-IP $mois)"
+            return 0
+        fi
+        err "$edition $mois : téléchargement impossible"
+    done
+    return 1
+}
 
-gunzip -f "$TMP_GZ"   # writes $TMP
-install -m 644 -o secubox -g secubox "$TMP" "$MMDB_DEST"
-log "installed $MMDB_DEST ($(stat -c %s "$MMDB_DEST") bytes)"
+rc=0
+recuperer asn "$DEST_DIR/GeoLite2-ASN.mmdb" || rc=1
+recuperer country "$DEST_DIR/GeoLite2-Country.mmdb" || rc=1
+exit $rc

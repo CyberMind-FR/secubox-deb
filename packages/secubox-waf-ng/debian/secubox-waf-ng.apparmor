@@ -115,6 +115,8 @@
   # est déjà couverte par /etc/secubox/waf/**. Refusés, le journal perdrait le
   # réseau en silence (classe « inconnu » partout).
   /var/lib/GeoIP/GeoLite2-ASN.mmdb              r,
+  # Base pays tenue à jour par secubox-geoipupdate (#4501), lue par --geoip-country.
+  /var/lib/GeoIP/GeoLite2-Country.mmdb          r,
   /usr/share/secubox/waf/reseaux-classes.toml   r,
 
   # ── Fichiers publics par défaut (#4157) ─────────────────────────────────
