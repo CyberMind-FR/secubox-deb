@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Échantillons du collecteur (#4428) : jamais exécutables, ni setuid, ni périphériques, quel que soit le lecteur.
+[Unit]
+Description=SecuBox sas telnet — dossier des échantillons (noexec, nosuid, nodev)
+RequiresMountsFor=/data/secubox/sas
+
+[Mount]
+What=/data/secubox/sas/echantillons
+Where=/data/secubox/sas/echantillons
+Type=none
+Options=bind,noexec,nosuid,nodev
+
+[Install]
+WantedBy=multi-user.target

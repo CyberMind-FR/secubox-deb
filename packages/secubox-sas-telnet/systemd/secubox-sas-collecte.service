@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Collecteur des charges des robots (#4428), HORS du sas : un passage par minuterie. Rejoue un GET ou un RRQ TFTP
+# vers une adresse publique (vérifiée après résolution et au connect), range en zip AES-256, n'exécute jamais rien.
+# Sondes à chaque passage : une seule adresse privée joignable et rien n'est collecté (audit).
+[Unit]
+Description=SecuBox sas telnet — collecte des charges (zip chiffré, hors du sas)
+Requires=data-secubox-sas-echantillons.mount
+After=data-secubox-sas-echantillons.mount network-online.target
+
+[Service]
+Type=oneshot
+User=secubox-sas-collecte
+Group=secubox-sas-telnet
+SupplementaryGroups=secubox
+AppArmorProfile=secubox-sas-collecte
+ExecStart=/usr/sbin/sbx-sas-collecte
+TimeoutStartSec=15min
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ReadWritePaths=/data/secubox/sas/echantillons /var/log/secubox/audit.log
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# Les plages privées sont refusées par le noyau (eBPF), en plus de nft et de la garde logicielle ; le résolveur
+# local reste joignable (nft le borne au port 53).
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7
+IPAddressAllow=127.0.0.1/32
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount
+UMask=0027
+MemoryMax=96M
+CPUQuota=25%
+NoExecPaths=/data

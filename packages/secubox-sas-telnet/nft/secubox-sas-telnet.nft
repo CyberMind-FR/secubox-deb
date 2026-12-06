@@ -64,4 +64,23 @@ table inet secubox_sas_telnet {
 		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 meta skuid 0 limit rate 10/minute log prefix "sas-telnet root: " accept comment "essai de l'administrateur (journalise)"
 		oifname "br-sas" counter drop
 	}
+	# Collecteur des charges (#4428) : HORS du sas, sous son propre uid. Résolveur local (53) seul en boucle ; jamais
+	# d'adresse privée, de boucle, lien-local ou de maillage ; sortie limitée à 80/443/8080 et TFTP 69 (le transfert
+	# TFTP suit en « related » grâce à l'assistant de suivi). Tout le reste : rejeté et compté.
+	ct helper tftp-collecte {
+		type "tftp" protocol udp
+		l3proto inet
+	}
+
+	chain collecte {
+		type filter hook output priority 0; policy accept;
+		meta skuid != "secubox-sas-collecte" accept
+		oifname "lo" ip daddr 127.0.0.1 meta l4proto { tcp, udp } th dport 53 accept comment "resolveur local seulement"
+		ct state established,related accept
+		ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.168.0.0/16, 198.18.0.0/15, 224.0.0.0/3 } counter drop comment "collecte : jamais d'adresse privee"
+		ip6 daddr { ::/127, ::ffff:0:0/96, 64:ff9b::/96, 2002::/16, fc00::/7, fe80::/10, ff00::/8 } counter drop comment "collecte : jamais d'adresse privee (v6)"
+		tcp dport { 80, 443, 8080 } ct state new accept
+		udp dport 69 ct state new ct helper set "tftp-collecte" accept
+		counter drop comment "collecte : rien d'autre"
+	}
 }

@@ -30,7 +30,8 @@ def test_table_inet_et_drops_finaux():
 
 
 def test_pas_de_related_ni_accept_large():
-    for r in _regles(NFT):
+    # Chaînes du sas seulement : celle du collecteur (#4428), hors du sas et sous son uid, est vérifiée à part.
+    for r in _regles(NFT.split("ct helper tftp-collecte")[0]):
         assert "related" not in r, r
         if r.endswith("accept") or " accept " in r:
             assert "10.231.23.2" in r, f"accept sans cible précise : {r}"
@@ -73,3 +74,13 @@ def test_service_hote_non_root():
     assert "CapabilityBoundingSet=CAP_NET_ADMIN" in SERVICE
     assert "AppArmorProfile=secubox-sas-telnet" in SERVICE
     assert "UMask=0027" in SERVICE
+
+
+def test_collecteur_borne_4428():
+    c = NFT.split("chain collecte")[1]
+    regles = [x.strip() for x in c.splitlines() if x.strip() and not x.strip().startswith("#")]
+    assert regles[2] == 'meta skuid != "secubox-sas-collecte" accept'
+    assert regles[-3].startswith("counter drop")
+    for plage in ("10.0.0.0/8", "127.0.0.0/8", "192.168.0.0/16", "169.254.0.0/16", "fe80::/10", "fc00::/7"):
+        assert plage in c
+    assert "tcp dport { 80, 443, 8080 } ct state new accept" in c and "udp dport 69 ct state new" in c

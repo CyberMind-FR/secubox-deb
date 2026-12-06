@@ -12,6 +12,9 @@ mode = "observation"
 # SEULEMENT si l'isolement a été prouvé il y a moins de 2 h (secubox-sas-telnetctl preuve-isolement, minuterie
 # horaire) ; une preuve en échec la coupe. Retour arrière : secubox-sas-telnetctl redirection off.
 redirection_wan = true
+# Collecte des charges par sbx-sas-collecte, HORS du sas (#4428) : décision du propriétaire du 06/12, active par
+# défaut, gardée par les sondes du collecteur (adresses privées, de boucle, lien-local refusées). false = coupée.
+collecte = true
 interface_wan = "eth2"
 # Seul « simule » existe (arrière-plan réel : hors POC).
 arriere_plan = "simule"

@@ -21,6 +21,19 @@ case "$1" in
         echo 'root:1323000:2000' >> "$_f"
       fi
     done
+    # Collecteur des charges (#4428) : uid propre (la règle nft de sortie le vise), lit l'analyse par le groupe du sas.
+    id -u secubox-sas-collecte >/dev/null 2>&1 || \
+      adduser --system --ingroup secubox-sas-telnet --no-create-home --home /nonexistent \
+        --shell /usr/sbin/nologin secubox-sas-collecte >/dev/null
+    adduser secubox-sas-collecte secubox >/dev/null 2>&1 || true
+    install -d -m 0755 /data/secubox
+    install -d -m 0750 -o root -g secubox-sas-telnet /data/secubox/sas
+    install -d -m 2750 -o secubox-sas-collecte -g secubox-sas-telnet /data/secubox/sas/echantillons
+    # Décision du propriétaire (06/12) : collecte active par défaut. Ajoutée SEULEMENT si la clé manque : une valeur
+    # posée par l'administrateur n'est jamais réécrite.
+    if ! grep -qE '^[[:space:]]*collecte[[:space:]]*=' /etc/secubox/sas-telnet.toml; then
+      printf '\n# Ajouté par le paquet (#4428, décision du 06/12) ; false = collecte coupée.\ncollecte = true\n' >> /etc/secubox/sas-telnet.toml
+    fi
     chown root:secubox-sas-telnet /etc/secubox/sas-telnet.toml
     chmod 0640 /etc/secubox/sas-telnet.toml
     install -d -m 0755 /var/lib/secubox-sas-telnet
@@ -28,6 +41,7 @@ case "$1" in
     install -d -m 0750 -o secubox-sas-telnet -g secubox-sas-telnet /var/log/secubox/sas-telnet
     if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
       apparmor_parser -r /etc/apparmor.d/secubox-sas-telnet || echo "secubox-sas-telnet : profil AppArmor non chargé" >&2
+      apparmor_parser -r /etc/apparmor.d/secubox-sas-collecte || echo "secubox-sas-telnet : profil du collecteur non chargé" >&2
     fi
     for _u in secubox-sas-telnet-lxc.service secubox-sas-telnet.service secubox-sas-telnet-api.service; do
       if deb-systemd-helper --quiet was-enabled "$_u"; then
@@ -48,6 +62,8 @@ case "$1" in
       done
       systemctl start secubox-sas-telnet-preuve.service || echo "secubox-sas-telnet : preuve d'isolement en échec, redirection coupée (audit.log)" >&2
       systemctl enable --now secubox-sas-telnet-preuve.timer >/dev/null 2>&1 || true
+      systemctl enable --now data-secubox-sas-echantillons.mount >/dev/null 2>&1 || echo "secubox-sas-telnet : montage noexec des échantillons absent, collecte impossible" >&2
+      systemctl enable --now secubox-sas-collecte.timer >/dev/null 2>&1 || true
       systemctl enable secubox-sas-telnet-api.service >/dev/null 2>&1 || true
       systemctl restart secubox-sas-telnet-api.service || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
