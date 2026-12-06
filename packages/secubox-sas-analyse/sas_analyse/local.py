@@ -3,7 +3,7 @@
 # Source-Disclosed License — All rights reserved except as expressly granted.
 # See LICENCE-CMSD-1.0.md for terms.
 """Analyse LOCALE : rien ne sort de la box. Le contenu est passé en mémoire (stdin de clamscan et de file, données
-de yara) : jamais écrit sur disque, jamais exécuté."""
+de yara) : jamais exécuté. Seul clamscan recopie stdin dans $TMPDIR, tmpfs privé noexec de l'unité (mémoire)."""
 from __future__ import annotations
 
 import glob

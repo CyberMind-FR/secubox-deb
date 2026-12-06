@@ -56,7 +56,7 @@ def lire(donnees: bytes) -> tuple[str, bytes]:
     try:
         zf = zipfile.ZipFile(io.BytesIO(donnees))
         infos = zf.infolist()
-    except (zipfile.BadZipFile, OSError) as e:
+    except (zipfile.BadZipFile, OSError, struct.error, ValueError) as e:
         raise ZipInvalide(f"zip illisible : {e}") from e
     if len(infos) != 1:
         raise ZipInvalide("une seule entrée attendue")
@@ -65,12 +65,17 @@ def lire(donnees: bytes) -> tuple[str, bytes]:
         raise ZipInvalide("entrée non chiffrée AES")
     if zi.file_size > CLAIR_MAX or zi.compress_size > ZIP_MAX:
         raise ZipInvalide("entrée trop grosse")
-    ver, force, methode = _extra_ae(zi.extra)
+    try:
+        ver, force, methode = _extra_ae(zi.extra)
+    except struct.error as e:
+        raise ZipInvalide("champ AES tronqué") from e
     if force not in (1, 2, 3) or methode not in (0, 8):
         raise ZipInvalide("paramètres AES non pris en charge")
     off = zi.header_offset
     if donnees[off:off + 4] != b"PK\x03\x04":
         raise ZipInvalide("en-tête local absent")
+    if off + 30 > len(donnees):
+        raise ZipInvalide("en-tête local tronqué")
     ln, le = struct.unpack_from("<HH", donnees, off + 26)
     debut = off + 30 + ln + le
     brut = donnees[debut:debut + zi.compress_size]

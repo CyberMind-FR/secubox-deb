@@ -254,21 +254,35 @@ def traiter_demandes(conf: dict, cab: str | None) -> None:
     for p in sorted(dossier.glob("*.json")):
         sha = p.stem
         d = lire_json(p, {}, 4096) or {}
-        p.unlink(missing_ok=True)
         if not SHA.fullmatch(sha) or d.get("sha256") != sha:
+            p.unlink(missing_ok=True)
             continue
         if not conf["partage_echantillons"] or cab is None:
-            auditer("sas_partage_refuse", sha256=sha, utilisateur=d.get("utilisateur"),
-                    raison="reglage coupe" if not conf["partage_echantillons"] else "cle abuse.ch absente")
+            try:
+                auditer("sas_partage_refuse", sha256=sha, utilisateur=d.get("utilisateur"),
+                        raison="reglage coupe" if not conf["partage_echantillons"] else "cle abuse.ch absente")
+            except OSError:
+                continue  # demande gardée : retraitée quand l'audit sera possible
+            p.unlink(missing_ok=True)
             continue
+        p.unlink(missing_ok=True)
         try:
             clair = lire_echantillon(sha)
         except (OSError, zipae.ZipInvalide) as e:
-            auditer("sas_partage_refuse", sha256=sha, utilisateur=d.get("utilisateur"), raison=str(e)[:80])
+            try:
+                auditer("sas_partage_refuse", sha256=sha, utilisateur=d.get("utilisateur"), raison=str(e)[:80])
+            except OSError:
+                pass  # déjà journalisé par auditer ; la demande est retirée (échantillon illisible)
             continue
-        auditer("sas_partage_envoi", sha256=sha, utilisateur=d.get("utilisateur"), destination="malwarebazaar")
+        try:
+            auditer("sas_partage_envoi", sha256=sha, utilisateur=d.get("utilisateur"), destination="malwarebazaar")
+        except OSError:
+            continue  # pas d'envoi non audité
         res = reputation.partager_malwarebazaar(sha, clair, cab)
-        auditer("sas_partage_resultat", sha256=sha, etat=res["etat"], statut=res.get("statut"))
+        try:
+            auditer("sas_partage_resultat", sha256=sha, etat=res["etat"], statut=res.get("statut"))
+        except OSError:
+            log.warning("résultat du partage de %s non audité", sha[:12])
         chemin = ANALYSE / f"{sha}.json"
         r = lire_json(chemin, {}) or {}
         r["partage"] = res | {"t": rfc(maintenant()), "destination": "malwarebazaar"}

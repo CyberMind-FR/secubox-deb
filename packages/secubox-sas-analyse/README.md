@@ -19,7 +19,8 @@ dans `/data/secubox/sas/echantillons/`). **Aucun échantillon n'est jamais exéc
      ~1 Go de mémoire par passage, à réserver aux box qui en ont la place ; sinon « non installé ») ;
    - YARA par `python3-yara` sur les données, règles `/etc/secubox/sas-telnet/yara/*.yar` (jeu maison
      `sbx-mirai.yar`, `sbx-gafgyt.yar` : chaînes en clair ; indice, pas attribution).
-   Rien n'est écrit sur disque : ni fichier extrait, ni tmpfs.
+   Rien n'est écrit sur disque : clamscan recopie seulement stdin dans le tmpfs privé de l'unité (mémoire, noexec,
+   effacé à la fin du passage).
 2. **Réputation par empreinte seulement.** Le sha256 part, jamais le fichier :
    - VirusTotal API v3 `GET /api/v3/files/{sha256}` (détections x/y, libellé suggéré, lien) ;
    - MalwareBazaar `get_info` (signature, tags, première soumission) ;

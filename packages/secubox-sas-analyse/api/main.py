@@ -62,7 +62,10 @@ def _auditer(evenement: str, **champs) -> None:
     e = {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "module": "sas-analyse",
          "evenement": evenement}
     e.update({k: v for k, v in champs.items() if v is not None})
-    fd = os.open(AUDIT, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        fd = os.open(AUDIT, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError as err:
+        raise HTTPException(503, "audit indisponible : geste refusé") from err
     try:
         os.write(fd, (json.dumps(e, ensure_ascii=True) + "\n").encode())
     finally:
@@ -117,6 +120,7 @@ def partage(d: Demande, request: Request, utilisateur=Depends(require_jwt)):
         _auditer("sas_partage_refuse", sha256=d.sha256, utilisateur=nom, raison="partage_echantillons = false")
         raise HTTPException(403, "partage des échantillons désactivé (partage_echantillons = false)")
     if d.confirmation != d.sha256[:12]:
+        _auditer("sas_partage_refuse", sha256=d.sha256, utilisateur=nom, raison="confirmation incorrecte")
         raise HTTPException(400, "confirmation incorrecte")
     if not (ECHANTILLONS / f"{d.sha256}.zip").is_file():
         raise HTTPException(404, "échantillon absent")

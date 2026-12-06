@@ -4,7 +4,7 @@
 # See LICENCE-CMSD-1.0.md for terms.
 #
 # Analyse des échantillons du sas telnet (#4460) : un passage par minuterie. Contenu déchiffré EN MÉMOIRE, passé à
-# clamscan/file par stdin et à YARA en données : jamais écrit, jamais exécuté. Réputation par empreinte seulement.
+# clamscan/file par stdin et à YARA en données ; seul clamscan le recopie dans un tmpfs privé noexec (mémoire). Jamais exécuté. Réputation par empreinte seulement.
 [Unit]
 Description=SecuBox sas telnet — analyse des échantillons (ClamAV, YARA, ELF, réputation par empreinte)
 After=network-online.target data-secubox-sas-echantillons.mount
@@ -36,6 +36,9 @@ ReadWritePaths=/data/secubox/sas/analyse /var/lib/secubox-sas-analyse /var/log/s
 NoExecPaths=/data /var/lib/secubox-sas-analyse
 ProtectHome=yes
 PrivateTmp=yes
+# clamscan recopie stdin dans $TMPDIR avant l'analyse : tmpfs privé EN MÉMOIRE, noexec, effacé à la fin du passage.
+TemporaryFileSystem=/tmp:noexec,nosuid,nodev,size=48M,mode=0700
+Environment=TMPDIR=/tmp
 PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes

@@ -52,6 +52,10 @@ profile secubox-sas-analyse /usr/sbin/sbx-sas-analyse {
   /var/lib/secubox-sas-analyse/demandes/* rw,
   /var/log/secubox/audit.log w,
   deny /data/** x,
+  # Copie de stdin par clamscan : tmpfs privé de l'unité, jamais exécutable.
+  owner /tmp/ r,
+  owner /tmp/** rw,
+  deny /tmp/** x,
 
   @{PROC}/@{pid}/fd/ r,
   @{PROC}/sys/kernel/random/boot_id r,
