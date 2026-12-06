@@ -37,6 +37,8 @@ override_dh_auto_install:
 	printf 'root:x:0:0::/nonexistent:/nonexistent\nsas:x:1000:1000::/nonexistent:/nonexistent\n' > $(ROOTFS)/etc/passwd
 	printf 'root:x:0:\nsas:x:1000:\n' > $(ROOTFS)/etc/group
 	chmod 0644 $(ROOTFS)/etc/passwd $(ROOTFS)/etc/group
+	# Le rootfs n'est en lecture seule QUE par la propriété : rien d'inscriptible par « autres ».
+	test -z "$$(find $(ROOTFS) -perm -o+w ! -type l)"
 	install -D -m 0644 nft/secubox-sas-telnet.nft $(R)/usr/share/secubox-sas-telnet/secubox-sas-telnet.nft
 	install -D -m 0644 lxc/config.in $(R)/usr/share/secubox-sas-telnet/lxc.conf.in
 	install -D -m 0644 lxc/seccomp $(R)/usr/share/secubox-sas-telnet/seccomp
@@ -44,6 +46,12 @@ override_dh_auto_install:
 	install -D -m 0644 apparmor/secubox-sas-telnet $(R)/etc/apparmor.d/secubox-sas-telnet
 	install -D -m 0644 systemd/secubox-sas-telnet-lxc.service $(R)/lib/systemd/system/secubox-sas-telnet-lxc.service
 	install -D -m 0644 systemd/secubox-sas-telnet.service $(R)/lib/systemd/system/secubox-sas-telnet.service
+	install -D -m 0644 systemd/secubox-sas-telnet-preuve.service $(R)/lib/systemd/system/secubox-sas-telnet-preuve.service
+	install -D -m 0644 systemd/secubox-sas-telnet-preuve.timer $(R)/lib/systemd/system/secubox-sas-telnet-preuve.timer
+	install -D -m 0644 systemd/secubox-sas-telnet-api.service $(R)/lib/systemd/system/secubox-sas-telnet-api.service
+	install -d $(R)/usr/lib/secubox/sas-telnet/api
+	install -m 0644 api/*.py $(R)/usr/lib/secubox/sas-telnet/api/
+	install -D -m 0644 nginx/sas-telnet.conf $(R)/etc/nginx/secubox-routes.d/sas-telnet.conf
 
 override_dh_fixperms:
 	dh_fixperms -X etc/secubox/sas-telnet.toml

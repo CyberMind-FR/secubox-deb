@@ -14,6 +14,8 @@
 #   - redirection du WAN : IPv4 publique, absente des bannis recopiés, port présent dans `actif` (élément expirant,
 #     reposé par sbx-sas-hote seulement si la sonde et la copie des bannis réussissent). Vide = leurre d'authwatch.
 # Priorités : -200 en filtre (avant toute autre table), -120 en NAT (avant dstnat). Un drop est final.
+# En sortie (output), -200 est AUSSI la priorité du suivi de connexion : l'état ct n'y est pas encore connu, d'où des
+# règles sans `ct` dans la chaîne `sortie` (constaté sur gk2 : la sonde de l'hôte était jetée).
 table inet secubox_sas_telnet { }
 delete table inet secubox_sas_telnet
 
@@ -58,8 +60,8 @@ table inet secubox_sas_telnet {
 
 	chain sortie {
 		type filter hook output priority -200; policy accept;
-		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 ct direction original meta skuid "secubox-sas-telnet" accept comment "sonde de l'hote"
-		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 ct direction original meta skuid 0 accept comment "essai de l'administrateur (journalise)"
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 meta skuid "secubox-sas-telnet" accept comment "sonde de l'hote"
+		oifname "br-sas" meta nfproto ipv4 ip daddr 10.231.23.2 tcp dport 2323 meta skuid 0 limit rate 10/minute log prefix "sas-telnet root: " accept comment "essai de l'administrateur (journalise)"
 		oifname "br-sas" counter drop
 	}
 }

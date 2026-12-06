@@ -58,3 +58,12 @@ func TestPlage(t *testing.T) {
 		t.Fatalf("%v", p)
 	}
 }
+
+func TestCompteurDrops(t *testing.T) {
+	j := `{"nftables":[{"rule":{"chain":"entree","expr":[{"match":{}},{"counter":{"packets":3,"bytes":1}},{"drop":null}]}},
+	{"rule":{"chain":"transit","expr":[{"counter":{"packets":5,"bytes":1}},{"accept":null}]}},
+	{"rule":{"chain":"sortie","expr":[{"counter":{"packets":4,"bytes":1}},{"drop":null}]}}]}`
+	if n := CompteurDrops([]byte(j)); n != 7 {
+		t.Fatalf("%d", n)
+	}
+}

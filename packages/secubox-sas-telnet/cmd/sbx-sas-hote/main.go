@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/netip"
@@ -25,8 +26,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
+	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/analyse"
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/conf"
 	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/nftsas"
 )
@@ -49,6 +52,7 @@ type Etat struct {
 	RedirectionActive   bool   `json:"redirection_active"`
 	SondeOK             bool   `json:"sonde_ok"`
 	Bannis              int    `json:"bannis_recopies"`
+	SortiesBloquees     int64  `json:"sorties_bloquees"`
 	Erreur              string `json:"erreur,omitempty"`
 }
 
@@ -115,6 +119,15 @@ func ecrireEtat(chemin string, e Etat) {
 	_ = os.Remove(f.Name())
 }
 
+// bloquees : paquets jetés par les drop du sas (tout ce que le conteneur a tenté et tout accès direct refusé).
+func bloquees(ctx context.Context) int64 {
+	out, err := nft(ctx, "", "-j", "list", "table", "inet", "secubox_sas_telnet")
+	if err != nil {
+		return -1
+	}
+	return nftsas.CompteurDrops(out)
+}
+
 func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
 	c, av, err := conf.Lire(cheminConf)
 	for _, a := range av {
@@ -122,35 +135,194 @@ func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
 	}
 	e := Etat{T: time.Now().UTC().Format(time.RFC3339), Mode: c.Mode}
 	if err != nil {
-		e.Erreur = "configuration illisible : " + err.Error()
+		log.Printf("sbx-sas-hote: configuration illisible : %v", err)
+		e.Erreur = "configuration illisible"
 	}
 	e.RedirectionDemandee = err == nil && c.Mode != conf.ModeArret && c.RedirectionWAN
 	e.SondeOK = sonde(cible)
+	e.SortiesBloquees = bloquees(ctx)
 	couper := func(motif string) Etat {
 		if motif != "" && e.Erreur == "" {
 			e.Erreur = motif
 		}
 		if _, err := nft(ctx, nftsas.ScriptCoupe(), "-f", "-"); err != nil {
-			e.Erreur += " ; " + err.Error()
+			log.Printf("sbx-sas-hote: coupure : %v", err)
+			e.Erreur += " ; coupure impossible"
 		}
 		return e
 	}
 	if !e.RedirectionDemandee {
 		return couper("")
 	}
+	if !preuveFraiche() {
+		return couper("isolement non prouvé depuis moins de 2 h : redirection retirée")
+	}
 	if !e.SondeOK {
 		return couper("sas injoignable : redirection retirée")
 	}
 	b, err := bannis(ctx)
 	if err != nil {
-		return couper("copie des bannis impossible : " + err.Error())
+		log.Printf("sbx-sas-hote: copie des bannis : %v", err)
+		return couper("copie des bannis impossible : redirection retirée")
 	}
 	e.Bannis = len(b)
 	if _, err := nft(ctx, nftsas.ScriptRenouvelle(b, port, 90*time.Second), "-f", "-"); err != nil {
-		return couper(err.Error())
+		log.Printf("sbx-sas-hote: renouvellement : %v", err)
+		return couper("renouvellement nft impossible : redirection retirée")
 	}
 	e.RedirectionActive = true
 	return e
+}
+
+// ecrireJSON : écriture atomique 0640.
+func ecrireJSON(chemin string, v any) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	f, err := os.CreateTemp(filepath.Dir(chemin), ".tmp-*")
+	if err != nil {
+		return
+	}
+	_, err = f.Write(append(b, '\n'))
+	f.Close()
+	if err == nil && os.Chmod(f.Name(), 0o640) == nil && os.Rename(f.Name(), chemin) == nil {
+		return
+	}
+	_ = os.Remove(f.Name())
+}
+
+// analyser : rapport des captures + fins de session à transmettre à authwatch.
+//
+// FIN DE SESSION (relecture I5). Une ligne n'est écrite que pour une session TERMINÉE dont l'adresse a été vue
+// par le NOYAU dans la redirection (ensemble vus4) : l'adresse écrite par le conteneur n'est jamais crue seule.
+// La ligne ne porte que des champs de l'hôte : horodatage, adresse validée, motif fixe.
+var lecteur analyse.Lecteur
+
+func lireSansLien(chemin string) ([]byte, error) {
+	f, err := os.OpenFile(chemin, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(io.LimitReader(f, 1<<20))
+}
+
+// CheminPreuve : écrit par root (secubox-sas-telnetctl preuve-isolement), dossier root 0755.
+const CheminPreuve = "/var/lib/secubox-sas-telnet/preuve.json"
+
+// preuveFraiche : la redirection n'est permise que si l'isolement a été PROUVÉ il y a moins de 2 h (décision du
+// propriétaire du 06/12 : actif par défaut, mais seulement après des sondes réussies ; la sonde horaire coupe).
+func preuveFraiche() bool {
+	b, err := lireSansLien(CheminPreuve)
+	if err != nil {
+		return false
+	}
+	var p struct {
+		T      string `json:"t"`
+		Prouve bool   `json:"prouve"`
+		Fuites int    `json:"fuites"`
+		Essais int    `json:"essais"`
+	}
+	if json.Unmarshal(b, &p) != nil || !p.Prouve || p.Fuites != 0 || p.Essais < 6 {
+		return false
+	}
+	t, err := time.Parse(time.RFC3339, p.T)
+	return err == nil && time.Since(t) < 2*time.Hour && time.Since(t) > -5*time.Minute
+}
+
+// Resume : compteurs compacts pour /status (l'API ne relit pas le rapport complet à chaque appel).
+type Resume struct {
+	T           string         `json:"t"`
+	Sessions24h int            `json:"sessions_24h"`
+	Acceptees   int            `json:"connexions_acceptees_24h"`
+	Campagnes   int            `json:"campagnes"`
+	Familles    map[string]int `json:"familles_24h"`
+	Indicateurs int            `json:"indicateurs_proposes"`
+}
+
+func analyser(ctx context.Context, captures, dossier, fins string) {
+	ss := lecteur.Dossier(captures)
+	var vus []netip.Prefix
+	if out, err := nft(ctx, "", "-j", "list", "set", "inet", "secubox_sas_telnet", "vus4"); err == nil {
+		vus, _ = nftsas.Elements(out)
+	}
+	confirme := func(src string) bool {
+		a, err := netip.ParseAddr(src)
+		if err != nil {
+			return false
+		}
+		for _, p := range vus {
+			if p.Contains(a) {
+				return true
+			}
+		}
+		return false
+	}
+	r := analyse.Construire(ss, confirme)
+	ecrireJSON(filepath.Join(dossier, "analyse.json"), r)
+	res := Resume{T: time.Now().UTC().Format(time.RFC3339), Campagnes: len(r.Campagnes), Familles: map[string]int{}}
+	seuil := time.Now().UTC().Add(-24 * time.Hour).Format(time.RFC3339)
+	for _, s := range r.Sessions {
+		if s.Debut < seuil {
+			continue
+		}
+		res.Sessions24h++
+		if s.Accepte {
+			res.Acceptees++
+		}
+		for _, f := range s.Famille {
+			nom := strings.TrimPrefix(strings.SplitN(f, " (", 2)[0], "ressemble à ")
+			res.Familles[nom]++
+		}
+	}
+	for _, i := range r.Indicateurs {
+		if i.Etat == "propose" {
+			res.Indicateurs++
+		}
+	}
+	ecrireJSON(filepath.Join(dossier, "resume.json"), res)
+	if len(vus) == 0 {
+		return
+	}
+	notees := map[string]bool{}
+	cheminNotees := filepath.Join(dossier, "fins-notees.json")
+	if b, err := lireSansLien(cheminNotees); err == nil && len(b) < 1<<20 {
+		var l []string
+		if json.Unmarshal(b, &l) == nil {
+			for _, x := range l {
+				notees[x] = true
+			}
+		}
+	}
+	f, err := os.OpenFile(fins, os.O_WRONLY|os.O_APPEND|os.O_CREATE|syscall.O_NOFOLLOW, 0o640)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	for _, s := range ss {
+		a, err := netip.ParseAddr(s.Src)
+		if err != nil || !s.Terminee || notees[s.ID] || !a.Is4() || !a.IsGlobalUnicast() || a.IsPrivate() {
+			continue
+		}
+		vu := false
+		for _, p := range vus {
+			vu = vu || p.Contains(a)
+		}
+		if !vu {
+			continue
+		}
+		fmt.Fprintf(f, "%s sas-telnet fin de session source=%s\n", time.Now().UTC().Format(time.RFC3339), a)
+		notees[s.ID] = true
+	}
+	// Ne garder que les sessions encore présentes : la liste reste bornée par le dossier lui-même.
+	var l []string
+	for _, s := range ss {
+		if notees[s.ID] {
+			l = append(l, s.ID)
+		}
+	}
+	ecrireJSON(cheminNotees, l)
 }
 
 func main() {
@@ -160,6 +332,9 @@ func main() {
 	etat := flag.String("etat", "/run/secubox-sas-telnet/etat.json", "fichier d'état")
 	intervalle := flag.Duration("intervalle", 20*time.Second, "battement")
 	unefois := flag.Bool("une-fois", false, "un seul battement")
+	captures := flag.String("captures", "/var/lib/secubox-sas-telnet/capture/sessions", "captures du conteneur")
+	dossier := flag.String("dossier", "/var/lib/secubox-sas-telnet/hote", "rapports de l'hôte")
+	fins := flag.String("fins", "/var/log/secubox/sas-telnet/fins.log", "fins de session pour authwatch")
 	verifier := flag.String("verifier", "", "vérifie un fichier de configuration et sort (0 = valide)")
 	valeurs := flag.Bool("valeurs-lxc", false, "imprime les valeurs VALIDÉES pour le modèle LXC et nft, et sort")
 	flag.Parse()
@@ -188,6 +363,7 @@ func main() {
 	for {
 		e := battement(ctx, *cheminConf, *cible, *port)
 		ecrireEtat(*etat, e)
+		analyser(ctx, *captures, *dossier, *fins)
 		if r := fmt.Sprintf("%v/%v/%s", e.RedirectionActive, e.SondeOK, e.Erreur); r != prec {
 			log.Printf("sbx-sas-hote: mode=%s redirection demandée=%v active=%v sonde=%v bannis=%d %s",
 				e.Mode, e.RedirectionDemandee, e.RedirectionActive, e.SondeOK, e.Bannis, e.Erreur)

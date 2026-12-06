@@ -71,6 +71,9 @@ chown "$UID_SAS:$gid" "$MNT"
 chmod 2750 "$MNT"
 rmdir /var/lib/secubox-sas-telnet/capture/lost+found 2>/dev/null || true
 
+# Une preuve d'isolement vaut pour UNE instance : la nouvelle sera prouvée (ExecStartPost) avant toute redirection.
+rm -f /var/lib/secubox-sas-telnet/preuve.json
+
 # 4. Configuration LXC régénérée (lxcpath sous /run : rien ne survit à un redémarrage).
 install -d -m 0755 "$LXCP" "$LXCP/sas-telnet"
 sed -e "s/@DECOR@/$DECOR/" -e "s/@SMAX@/$SMAX/" -e "s/@SPAR@/$SPAR/" -e "s/@DUREE@/$DUREE/" -e "s/@INACT@/$INACT/" -e "s/@CMAX@/$CMAX/" \

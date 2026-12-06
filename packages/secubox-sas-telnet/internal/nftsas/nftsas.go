@@ -203,3 +203,42 @@ func Fusionner(ps []netip.Prefix) []netip.Prefix {
 	sort.Slice(out, func(i, j int) bool { return out[i].Addr().Less(out[j].Addr()) })
 	return out
 }
+
+// CompteurDrops additionne les compteurs des règles `drop` de la table du sas.
+func CompteurDrops(sortie []byte) int64 {
+	var d struct {
+		Nftables []struct {
+			Rule *struct {
+				Expr []map[string]json.RawMessage `json:"expr"`
+			} `json:"rule"`
+		} `json:"nftables"`
+	}
+	if json.Unmarshal(sortie, &d) != nil {
+		return -1
+	}
+	var n int64
+	for _, o := range d.Nftables {
+		if o.Rule == nil {
+			continue
+		}
+		var paquets int64
+		drop := false
+		for _, e := range o.Rule.Expr {
+			if c, ok := e["counter"]; ok {
+				var v struct {
+					Packets int64 `json:"packets"`
+				}
+				if json.Unmarshal(c, &v) == nil {
+					paquets = v.Packets
+				}
+			}
+			if _, ok := e["drop"]; ok {
+				drop = true
+			}
+		}
+		if drop {
+			n += paquets
+		}
+	}
+	return n
+}

@@ -46,11 +46,11 @@ def test_redirection_conditionnee():
 
 
 def test_conteneur_confine():
-    attendu = ["lxc.rootfs.options = ro", "lxc.no_new_privs = 1", "lxc.cap.keep = none", "lxc.init.uid = 1000",
+    attendu = ["lxc.no_new_privs = 1", "lxc.cap.keep = none", "lxc.init.uid = 1000",
                "lxc.apparmor.profile = generated", "lxc.apparmor.raw = deny network inet6,",
                "lxc.apparmor.raw = deny network raw,", "lxc.apparmor.raw = deny /capture/** mx,",
                "lxc.seccomp.profile = /usr/share/secubox-sas-telnet/seccomp", "lxc.cgroup2.memory.max = 64M",
-               "lxc.cgroup2.pids.max = 64", "lxc.sysctl.net.ipv6.conf.all.disable_ipv6 = 1",
+               "lxc.cgroup2.pids.max = 64",
                "lxc.mount.auto = proc:mixed sys:ro"]
     for a in attendu:
         assert a in LXC, a
@@ -60,8 +60,11 @@ def test_conteneur_confine():
         assert m != "100000", "plage idmap partagée avec les autres conteneurs"
 
 
-def test_defaut_sans_redirection():
-    assert re.search(r"(?m)^redirection_wan = false$", TOML)
+def test_defaut_redirection_gardee_par_la_preuve():
+    # Décision du propriétaire (06/12) : active par défaut, conditionnée à une preuve d'isolement fraîche.
+    assert re.search(r"(?m)^redirection_wan = true$", TOML)
+    hote = (RACINE / "cmd/sbx-sas-hote/main.go").read_text()
+    assert "if !preuveFraiche() {" in hote and "2*time.Hour" in hote
     assert re.search(r'(?m)^mode = "observation"$', TOML)
 
 

@@ -8,8 +8,10 @@
 
 # arret | observation | actif. observation : capture, IoC PROPOSÉS seulement, aucun ban nouveau.
 mode = "observation"
-# Redirection du port 23 du WAN vers le sas. DÉSACTIVÉE par défaut : décision du propriétaire.
-redirection_wan = false
+# Redirection du port 23 du WAN vers le sas. ACTIVE par défaut (décision du propriétaire du 06/12), mais posée
+# SEULEMENT si l'isolement a été prouvé il y a moins de 2 h (secubox-sas-telnetctl preuve-isolement, minuterie
+# horaire) ; une preuve en échec la coupe. Retour arrière : secubox-sas-telnetctl redirection off.
+redirection_wan = true
 interface_wan = "eth2"
 # Seul « simule » existe (arrière-plan réel : hors POC).
 arriere_plan = "simule"

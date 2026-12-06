@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 
 Package: secubox-sas-telnet
 Architecture: any
-Depends: ${misc:Depends}, lxc, nftables, iproute2, e2fsprogs, util-linux, apparmor, adduser, bind9-dnsutils, iputils-ping
+Depends: ${misc:Depends}, lxc, nftables, iproute2, e2fsprogs, util-linux, apparmor, adduser, bind9-dnsutils, iputils-ping, python3, python3-fastapi, python3-uvicorn, secubox-core (>= 1.6.0)
 Description: SecuBox sas telnet — capture des robots telnet dans un conteneur sans sortie
  Faux telnet BusyBox SIMULÉ (aucune commande exécutée, aucun binaire récupéré) confiné dans un conteneur LXC
  non privilégié « sas » : rootfs en lecture seule réduit à un binaire Go statique, aucune sortie réseau (nft,

@@ -15,6 +15,8 @@ Wants=network-online.target
 Type=simple
 ExecStartPre=/usr/sbin/secubox-sas-telnet-prep
 ExecStart=/usr/bin/lxc-start -F -n sas-telnet -P /run/secubox-sas-telnet-lxc -o /run/secubox-sas-telnet-lxc/lxc.log -l WARN
+# Chaque instance est prouvée : prep a effacé l'ancienne preuve, celle-ci est relancée dès le démarrage.
+ExecStartPost=/bin/systemctl --no-block start secubox-sas-telnet-preuve.service
 ExecStop=/usr/bin/lxc-stop -n sas-telnet -P /run/secubox-sas-telnet-lxc -t 10
 # Arrêt, plantage compris : la redirection s'éteint (le port 23 revient au leurre). Les drop du sas restent.
 ExecStopPost=/usr/sbin/secubox-sas-telnet-prep --retrait
