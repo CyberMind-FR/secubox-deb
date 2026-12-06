@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Profil ENFORCE du tireur de la remontée (#4489, unité secubox-sas-remontee, AppArmorProfile=). Lit son code, sa
+# configuration et sa clé remise par systemd ; écrit SEULEMENT sous /data/secubox/sas/sites ; réseau TCP (le maillage,
+# borné par IPAddressAllow de l'unité). Aucun exécutable hors python3, rien d'exécutable sur /data, secrets refusés.
+#include <tunables/global>
+
+profile secubox-sas-remontee {
+  #include <abstractions/base>
+  #include <abstractions/python>
+  #include <abstractions/nameservice>
+  #include <abstractions/openssl>
+
+  /usr/bin/python3* rix,
+  /usr/lib/secubox/sas-telnet/ r,
+  /usr/lib/secubox/sas-telnet/** r,
+  deny /usr/lib/secubox/sas-telnet/** w,
+  /usr/lib/python3/dist-packages/** mr,
+  /usr/lib/python3.*/** r,
+  /usr/local/lib/python3*/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/secubox/ r,
+  /etc/secubox/secubox.conf r,
+  /etc/secubox/auth.toml r,
+  /etc/secubox/sas-remontee.toml r,
+  deny /etc/secubox/secrets/** rwklx,
+  deny /etc/secubox-comptes-service-prive/** rwklx,
+  /run/credentials/secubox-sas-remontee.service/ r,
+  /run/credentials/secubox-sas-remontee.service/* r,
+  /data/secubox/sas/sites/ r,
+  /data/secubox/sas/sites/** rw,
+  deny /data/** x,
+  @{PROC}/@{pid}/fd/ r,
+  @{PROC}/sys/kernel/random/boot_id r,
+  /sys/devices/system/cpu/** r,
+  network inet stream,
+  network unix stream,
+}

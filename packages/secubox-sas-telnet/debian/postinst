@@ -60,6 +60,8 @@ case "$1" in
       if command -v nginx >/dev/null 2>&1 && ! nginx -t >/dev/null 2>&1; then
         rm -f /etc/nginx/secubox-mesh.d/sas-telnet.conf
         echo "secubox-sas-telnet : routes maillées refusées par nginx -t, retirées" >&2
+      elif [ -d /run/systemd/system ]; then
+        systemctl reload nginx >/dev/null 2>&1 || true
       fi
     fi
     install -d -m 0755 /var/lib/secubox-sas-telnet
@@ -68,6 +70,7 @@ case "$1" in
     if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
       apparmor_parser -r /etc/apparmor.d/secubox-sas-telnet || echo "secubox-sas-telnet : profil AppArmor non chargé" >&2
       apparmor_parser -r /etc/apparmor.d/secubox-sas-collecte || echo "secubox-sas-telnet : profil du collecteur non chargé" >&2
+      apparmor_parser -r /etc/apparmor.d/secubox-sas-remontee || echo "secubox-sas-telnet : profil de la remontée non chargé" >&2
     fi
     for _u in secubox-sas-telnet-lxc.service secubox-sas-telnet.service secubox-sas-telnet-api.service; do
       if deb-systemd-helper --quiet was-enabled "$_u"; then

@@ -29,6 +29,7 @@ import os
 import re
 import socket
 import sys
+import tempfile
 import time
 import tomllib
 import urllib.error
@@ -153,9 +154,10 @@ def _json(b: bytes) -> dict:
 
 
 def ecrire_atomique(p: Path, donnees: bytes, mode: int = 0o640) -> None:
-    tmp = p.with_name(f".{p.name}.{os.getpid()}.tmp")
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, mode)
+    fd, nom = tempfile.mkstemp(prefix=f".{p.name}.", suffix=".tmp", dir=p.parent)
+    tmp = Path(nom)
     try:
+        os.fchmod(fd, mode)
         with os.fdopen(fd, "wb") as f:
             f.write(donnees)
             f.flush()
@@ -209,13 +211,15 @@ def passer_site(site: dict, cle: bytes, racine: Path | None = None, ouvrir=None)
         bilan.update(sessions=len(sessions), nouvelles_sessions=nouvelles)
 
         ech = _json(tirer(site, cle, "/remontee/echantillons", LISTE_MAX, ouvrir))
-        fiches = {k: v for k, v in (ech.get("echantillons") or {}).items() if SHA256.fullmatch(str(k)) and isinstance(v, dict)}
+        brut = ech.get("echantillons")
+        fiches = {k: v for k, v in (brut.items() if isinstance(brut, dict) else [])
+                  if SHA256.fullmatch(str(k)) and isinstance(v, dict) and v.get("sha256") == k}
         n = 0
         for sha in sorted(fiches, key=lambda k: str(fiches[k].get("derniere") or ""), reverse=True):
             p = d / "echantillons" / f"{sha}.zip"
             if p.exists() or n >= NOUVEAUX_ZIPS_PAR_PASSAGE:
                 continue
-            if _taille(d / "echantillons") >= QUOTA_SITE:
+            if _taille(d / "echantillons") + ZIP_MAX > QUOTA_SITE:
                 log.warning("site %s : quota de %d octets atteint, charges suivantes non tirées", site["nom"], QUOTA_SITE)
                 break
             z = tirer(site, cle, f"/remontee/echantillon/{sha}", ZIP_MAX, ouvrir)
@@ -251,7 +255,11 @@ def main() -> int:
         return 1
     rc = 0
     for site in conf["sites"]:
-        b = passer_site(site, cle)
+        try:
+            b = passer_site(site, cle)
+        except Exception:  # noqa: BLE001 — un site ne bloque jamais le tirage des autres ; journalisé
+            log.exception("remontée du site %s : échec inattendu", site["nom"])
+            b = {"ok": False}
         log.info("site %s : %s", site["nom"], json.dumps(b, ensure_ascii=False))
         rc |= 0 if b["ok"] else 2
     return rc

@@ -15,11 +15,14 @@ ConditionPathExists=/etc/secubox-comptes-service-prive/sas-lecture/sas-lecture.p
 Type=oneshot
 User=secubox-sas-telnet
 Group=secubox-sas-telnet
+AppArmorProfile=secubox-sas-remontee
 WorkingDirectory=/usr/lib/secubox/sas-telnet
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1
 LoadCredential=cle:/etc/secubox-comptes-service-prive/sas-lecture/sas-lecture.pem
 ExecStart=/usr/bin/python3 -m api.remontee
+# Un site injoignable est inscrit dans son etat.json (vue Captures, /status) : l unité ne passe pas en échec pour lui.
+SuccessExitStatus=2
 TimeoutStartSec=15min
 Nice=10
 NoNewPrivileges=yes

@@ -139,6 +139,20 @@ def zips() -> dict[str, Path]:
     return out
 
 
+def _fiche_site(fiche: dict, site: str) -> dict:
+    """Champs repris d'une fiche venue d'un site (hostile si le site l'est) : liste fermée, bornée."""
+    urls = [u for u in (fiche.get("urls") or []) if isinstance(u, str) and len(u) < 2048][:16] \
+        if isinstance(fiche.get("urls"), list) else []
+    out = {"urls": urls, "site": site}
+    for k in ("type", "derniere", "premiere"):
+        if isinstance(fiche.get(k), str):
+            out[k] = fiche[k][:64]
+    for k in ("taille", "nombre"):
+        if isinstance(fiche.get(k), int):
+            out[k] = fiche[k]
+    return out
+
+
 def index_sites() -> dict[str, dict]:
     """Fiches des charges remontées (#4489), chacune marquée de son site ; la première vue l'emporte."""
     out: dict[str, dict] = {}
@@ -147,7 +161,7 @@ def index_sites() -> dict[str, dict]:
         if isinstance(ix, dict):
             for sha, fiche in ix.items():
                 if isinstance(fiche, dict) and SHA.fullmatch(str(sha)) and sha not in out:
-                    out[sha] = dict(fiche, site=s.name)
+                    out[sha] = _fiche_site(fiche, s.name)
     return out
 
 
