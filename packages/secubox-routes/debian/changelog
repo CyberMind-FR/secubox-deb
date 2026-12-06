@@ -1,3 +1,9 @@
+secubox-routes (1.5.4-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot E5 : composant netdiag traduit en en-US, de-DE, es-ES, it-IT, en-GB (ref #4370).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 04:32:35 +0100
+
 secubox-routes (1.5.3-1~trixie1) trixie; urgency=medium
 
   * i18n : page traduite en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) (ref #4336).
