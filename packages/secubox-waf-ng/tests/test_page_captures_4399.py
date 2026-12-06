@@ -12,7 +12,7 @@ INDEX = (WWW / "index.html").read_text(encoding="utf-8")
 
 def test_jamais_innerhtml_ni_geste():
     assert "innerHTML" not in PAGE and "insertAdjacentHTML" not in PAGE and "outerHTML" not in PAGE
-    assert "method:'POST'" not in PAGE and "method:\"POST\"" not in PAGE
+    assert PAGE.count("method:'POST'") == 1 and "X-SBX-Geste" in PAGE and "confirm(" in PAGE
     assert "/api/v1/sas-telnet/" in PAGE
 
 

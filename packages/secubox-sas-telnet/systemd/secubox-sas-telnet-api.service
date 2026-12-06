@@ -44,7 +44,7 @@ LockPersonality=yes
 SystemCallArchitectures=native
 CapabilityBoundingSet=
 UMask=0027
-ReadWritePaths=/run/secubox
+ReadWritePaths=/run/secubox /run/secubox-sas-telnet-geste
 
 [Install]
 WantedBy=multi-user.target

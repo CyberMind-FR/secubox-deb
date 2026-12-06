@@ -6,11 +6,11 @@
 set -e
 case "$1" in
   remove|upgrade|deconfigure)
-    systemctl stop secubox-sas-collecte.timer secubox-sas-collecte.service secubox-sas-telnet-preuve.timer secubox-sas-telnet-api.service secubox-sas-telnet.service secubox-sas-telnet-lxc.service >/dev/null 2>&1 || true
+    systemctl stop secubox-sas-telnet-geste.path secubox-sas-collecte.timer secubox-sas-collecte.service secubox-sas-telnet-preuve.timer secubox-sas-telnet-api.service secubox-sas-telnet.service secubox-sas-telnet-lxc.service >/dev/null 2>&1 || true
     ;;
 esac
 if [ "$1" = "remove" ]; then
-    systemctl disable secubox-sas-collecte.timer data-secubox-sas-echantillons.mount secubox-sas-telnet-preuve.timer secubox-sas-telnet-api.service secubox-sas-telnet.service secubox-sas-telnet-lxc.service >/dev/null 2>&1 || true
+    systemctl disable secubox-sas-telnet-geste.path secubox-sas-collecte.timer data-secubox-sas-echantillons.mount secubox-sas-telnet-preuve.timer secubox-sas-telnet-api.service secubox-sas-telnet.service secubox-sas-telnet-lxc.service >/dev/null 2>&1 || true
 fi
 #DEBHELPER#
 exit 0

@@ -353,7 +353,6 @@
   "captures.redir.active": "Aktiv",
   "captures.redir.attente": "Angefordert, Nachweis ausstehend",
   "captures.redir.inactive": "Inaktiv",
-  "captures.redir.s": "vom Administrator gesetzt (secubox-sas-telnetctl), nie von hier",
   "captures.rejeu.debut": "Verbindung",
   "captures.rejeu.detourne": "→ protokolliert, simuliert: kein Byte hinaus ({v})",
   "captures.rejeu.fin": "Sitzungsende ({m})",
@@ -1902,5 +1901,15 @@
   "cartes.manque.rotation": "Rotationsdetektor",
   "cartes.base.base_asn": "Betreiberdatenbank",
   "cartes.base.base_pays": "Länderdatenbank",
-  "cartes.titre": "{famille}: {cible}"
+  "cartes.titre": "{famille}: {cible}",
+  "captures.sw.redir": "Umleitung Port 23",
+  "captures.sw.collecte": "Sammlung der Nutzlasten",
+  "captures.redir.s2": "Schalter unten; jede Änderung wird protokolliert",
+  "captures.redir.refus": "Aktivierung unmöglich: Isolation nicht nachgewiesen",
+  "captures.sw.on": "an",
+  "captures.sw.off": "aus",
+  "captures.sw.conf.redir": "Umleitung von WAN-Port 23 in die Schleuse aktivieren?",
+  "captures.sw.conf.collecte": "Sammlung der Nutzlasten aktivieren (Ausgang ins Internet, außerhalb der Schleuse)?",
+  "captures.sw.refuse": "Abgelehnt: {m}",
+  "captures.sw.injoignable": "API nicht erreichbar."
 }

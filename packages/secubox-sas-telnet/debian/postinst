@@ -64,6 +64,8 @@ case "$1" in
       systemctl enable --now secubox-sas-telnet-preuve.timer >/dev/null 2>&1 || true
       systemctl enable --now data-secubox-sas-echantillons.mount >/dev/null 2>&1 || echo "secubox-sas-telnet : montage noexec des échantillons absent, collecte impossible" >&2
       systemctl enable --now secubox-sas-collecte.timer >/dev/null 2>&1 || true
+      systemd-tmpfiles --create /usr/lib/tmpfiles.d/secubox-sas-telnet.conf || true
+      systemctl enable --now secubox-sas-telnet-geste.path >/dev/null 2>&1 || true
       systemctl enable secubox-sas-telnet-api.service >/dev/null 2>&1 || true
       systemctl restart secubox-sas-telnet-api.service || true
       if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
