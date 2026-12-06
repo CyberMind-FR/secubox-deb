@@ -146,6 +146,7 @@
             <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="trafic" data-tab="recon" data-i18n="index.onglet.recon" hidden>Surfaces</button>
             <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="decoys" data-i18n="index.onglet.decoys" hidden>Leurres</button>
             <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="deception" data-i18n="index.onglet.deception" hidden>Tromperie</button>
+            <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="captures" data-i18n="index.onglet.captures" hidden>Captures</button>
             <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="filtresia" data-i18n="index.onglet.filtresia" hidden>Filtres IA</button>
             <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="modes" data-i18n="index.onglet.modes" hidden>Modes</button>
             <button class="waf-tab" type="button" role="tab" aria-controls="wafPanneau" aria-selected="false" tabindex="-1" data-famille="defense" data-tab="config" data-i18n="index.onglet.config" hidden>Configuration</button>
@@ -416,7 +417,7 @@
         $('rafraichir').addEventListener('click', () => { charger(); rechargerCadre(); });
 
         // ----- Onglets : pages autonomes encadrées (même origine) -----
-        const WAF_PAGES = { sites: 'sites', overview: 'menaces', attackers: 'attaquants', visits: 'visites', recon: 'surfaces', history: 'historique', campaigns: 'campagnes', decoys: 'leurres', deception: 'deception', filtresia: 'filtres-ia', modes: 'modes' };
+        const WAF_PAGES = { sites: 'sites', overview: 'menaces', attackers: 'attaquants', visits: 'visites', recon: 'surfaces', history: 'historique', campaigns: 'campagnes', decoys: 'leurres', deception: 'deception', captures: 'captures', filtresia: 'filtres-ia', modes: 'modes' };
         const ONGLETS = ['vue', 'config'].concat(Object.keys(WAF_PAGES));
         const DERNIER = {};   // #4362 : dernier onglet ouvert dans chaque famille
         // #4362 : une phrase par onglet, ce que montre la vue et d'où viennent les données (vérifié dans le code des pages et de l'API).
@@ -431,6 +432,7 @@
             recon: "Ce qui est sondé : surfaces visées, comptes essayés, leurres touchés, pays d'origine et noms non servis (sbxwaf voit le HTTP, authwatch le reste).",
             decoys: "Mémoire des leurres de service : robots attrapés, identifiants essayés (en clair, aucun compte réel derrière un leurre) et rejeux.",
             deception: "Tromperie adaptative : sources détournées vers des leurres ; détourner, lever ou noter un faux positif, chaque geste étant audité.",
+            captures: "Sas telnet : sessions des robots rejouées, script reconstitué, sorties tentées (consignées, jamais sorties), isolement prouvé ; lecture seule.",
             filtresia: "Filtres proposés par l'IA : ce qu'ils touchent et leur radar, recalculés toutes les 5 minutes ; un filtre se retire d'ici.",
             modes: "Mode de chaque catégorie de protection, leurres de service, sites PHP et bibliothèque de motifs figés (OWASP CRS, Nuclei).",
             config: "Événements de sécurité récents, catégories de protection à activer ou désactiver, et détections comportementales du moteur."
@@ -488,7 +490,7 @@
         // son cadre (jamais le document) : sa hauteur ne dépend pas de celle de l'iframe, une borne plus haute ne la fait pas grandir.
         const HAUTEUR_MAX = { campagnes: 16000 };
         HAUTEUR_MAX.sites = 16000;   // #3963 : liste puis dossier, empilés sur un téléphone
-        HAUTEUR_MAX.attaquants = HAUTEUR_MAX.leurres = 16000;   // #3969 : frise, classement puis détail, empilés sur un téléphone
+        HAUTEUR_MAX.attaquants = HAUTEUR_MAX.leurres = HAUTEUR_MAX.captures = 16000;   // #3969 : frise, classement puis détail, empilés sur un téléphone
         window.addEventListener('message', (e) => {
             if (e.origin !== location.origin || !e.data) return;
             const px = (h, onglet) => Math.min(Object.prototype.hasOwnProperty.call(HAUTEUR_MAX, onglet) ? HAUTEUR_MAX[onglet] : 4000, Math.max(300, +h + 4)) + 'px';

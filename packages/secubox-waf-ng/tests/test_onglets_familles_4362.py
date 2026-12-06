@@ -16,7 +16,7 @@ FAMILLES = {
     "synthese": ["vue", "sites"],
     "menaces": ["overview", "attackers", "campaigns", "history"],
     "trafic": ["visits", "recon"],
-    "defense": ["decoys", "deception", "filtresia", "modes", "config"],
+    "defense": ["decoys", "deception", "captures", "filtresia", "modes", "config"],
 }
 
 
