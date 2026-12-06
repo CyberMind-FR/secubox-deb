@@ -41,7 +41,7 @@ Une information absente reste absente (« inconnu »), jamais devinée.
 | `/etc/secubox/secrets/sas-virustotal.key` | VirusTotal (clé API d'un compte VirusTotal) |
 | `/etc/secubox/secrets/abuse-ch.key` | Auth-Key abuse.ch (MalwareBazaar et URLhaus, compte sur auth.abuse.ch) |
 
-Fichiers `0600 root:root`. Remises par systemd au seul passage (`LoadCredential`) ; créés vides s'ils manquent (tmpfiles) ; l'API et la vue ne
+Fichiers `0600 root:root`. Remises par systemd au seul passage (`LoadCredential`) ; créés vides par le postinst s'ils manquent ; l'API et la vue ne
 les lisent jamais. Sans clé : service « non configuré ». Prise en compte au passage suivant.
 
 ## Conditions d'utilisation (relevées le 2026-12-06)

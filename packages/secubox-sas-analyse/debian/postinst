@@ -23,8 +23,14 @@ case "$1" in
     install -d -m 0750 -o secubox-sas-analyse -g secubox-sas-analyse /var/lib/secubox-sas-analyse/demandes
     chown root:secubox-sas-analyse /etc/secubox/sas-analyse.toml
     chmod 0640 /etc/secubox/sas-analyse.toml
-    # Emplacements des clés, vides s'ils manquent (jamais lus ni réécrits ici).
-    systemd-tmpfiles --create /usr/lib/tmpfiles.d/secubox-sas-analyse.conf || true
+    # Emplacements des clés, créés VIDES seulement s'ils manquent (jamais lus ni réécrits ici) : systemd refuse
+    # LoadCredential sur un fichier absent. Pas de tmpfiles : /etc/secubox (secubox) → secrets (root) est une
+    # « unsafe path transition » qu'il refuse (rc 73).
+    if [ -d /etc/secubox/secrets ]; then
+      for _k in sas-virustotal.key abuse-ch.key; do
+        [ -e "/etc/secubox/secrets/$_k" ] || install -m 0600 -o root -g root /dev/null "/etc/secubox/secrets/$_k"
+      done
+    fi
     if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
       apparmor_parser -r /etc/apparmor.d/secubox-sas-analyse || echo "secubox-sas-analyse : profil AppArmor non chargé" >&2
       apparmor_parser -r /etc/apparmor.d/secubox-sas-analyse-api || echo "secubox-sas-analyse : profil de l'API non chargé" >&2

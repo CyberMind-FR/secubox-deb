@@ -23,7 +23,6 @@ override_dh_auto_install:
 	install -D -m 0644 systemd/secubox-sas-analyse.service $(R)/lib/systemd/system/secubox-sas-analyse.service
 	install -D -m 0644 systemd/secubox-sas-analyse.timer $(R)/lib/systemd/system/secubox-sas-analyse.timer
 	install -D -m 0644 systemd/secubox-sas-analyse-api.service $(R)/lib/systemd/system/secubox-sas-analyse-api.service
-	install -D -m 0644 systemd/secubox-sas-analyse.tmpfiles $(R)/usr/lib/tmpfiles.d/secubox-sas-analyse.conf
 	install -D -m 0644 nginx/sas-analyse.conf $(R)/etc/nginx/secubox-routes.d/sas-analyse.conf
 
 override_dh_fixperms:
