@@ -27,9 +27,9 @@
 {% endblock %}
 {% block content %}
 <article class="h-entry billet billet-full communique">
-  <div class="stamp">Communiqué officiel</div>
+  <div class="stamp">{{ t("comm.officiel", "Communiqué officiel") }}</div>
   <h1 class="p-name">{{ billet.title }}</h1>
-  <p class="kicker">CYBERMIND · SECUBOX-DEB · <b>SOUVERAINETÉ PAR CONSTRUCTION</b></p>
+  <p class="kicker">CYBERMIND · SECUBOX-DEB · <b>{{ t("comm.souverainete", "SOUVERAINETÉ PAR CONSTRUCTION") }}</b></p>
 
   <div class="e-content comm-body">{{ billet.body_html|safe }}</div>
 
@@ -37,7 +37,7 @@
   <div class="gallery" data-lightbox>
     {% for m in billet.media %}
     <a class="gallery-item" href="/media/{{ m.filename }}" data-full="/media/{{ m.filename }}"
-       data-alt="{{ m.alt }}" aria-label="Agrandir l'image">
+       data-alt="{{ m.alt }}" aria-label="{{ t("commun.agrandir_image", "Agrandir l'image") }}">
       <img src="/media/{{ m.thumb }}" alt="{{ m.alt }}" loading="lazy"
            width="{{ m.width }}" height="{{ m.height }}">
     </a>
@@ -50,18 +50,18 @@
   {% if billet.embed_html %}
     {% if billet.embed_snapshot_url %}
     <div class="frame comm-embed"{% if billet.embed_is_video %} data-media-url="{{ billet.embed_url }}"{% endif %}>
-      <span class="frame-legend">TRANSMISSION · CANAL PUBLIC</span>
+      <span class="frame-legend">{{ t("comm.transmission", "TRANSMISSION · CANAL PUBLIC") }}</span>
       <button type="button" class="comm-vignette-btn" data-load-embed
-              aria-label="Charger la transmission en direct">
+              aria-label="{{ t("comm.charger.aria", "Charger la transmission en direct") }}">
         <img class="comm-vignette" src="{{ billet.embed_snapshot_url }}"
-             alt="Aperçu de la transmission — cliquer pour charger" loading="lazy">
-        <span class="comm-play">▶ CHARGER LA TRANSMISSION</span>
+             alt="{{ t("comm.apercu", "Aperçu de la transmission — cliquer pour charger") }}" loading="lazy">
+        <span class="comm-play">▶ {{ t("comm.charger", "CHARGER LA TRANSMISSION") }}</span>
       </button>
       <template class="comm-embed-html">{{ billet.embed_html|safe }}</template>
     </div>
     {% else %}
     <div class="frame comm-embed"{% if billet.embed_is_video %} data-media-url="{{ billet.embed_url }}"{% endif %}>
-      <span class="frame-legend">TRANSMISSION · CANAL PUBLIC</span>
+      <span class="frame-legend">{{ t("comm.transmission", "TRANSMISSION · CANAL PUBLIC") }}</span>
       {{ billet.embed_html|safe }}
     </div>
     {% endif %}
@@ -70,22 +70,22 @@
        est offert pour les sources YouTube. billets.js relaie au Hall. #}
     {% if billet.embed_is_video and billet.embed_url %}
     <figcaption class="sbx-mediaobj-bar" data-media-url="{{ billet.embed_url }}">
-      <span class="mo-id" title="Relayé à travers la box — pisteurs coupés">🛰️ relayé</span>
+      <span class="mo-id" title="{{ t("commun.relaye.aide", "Relayé à travers la box — pisteurs coupés") }}">🛰️ {{ t("commun.relaye", "relayé") }}</span>
       <a class="mo-act mo-voir" href="{{ billet.embed_url }}" data-voir data-titre="{{ billet.title }}"
-         title="Voir en grand dans le lecteur du Hall (souverain)">▢ voir</a>
+         title="{{ t("commun.voir.aide", "Voir en grand dans le lecteur du Hall (souverain)") }}">▢ {{ t("commun.voir", "voir") }}</a>
       <a class="mo-act mo-diff" href="{{ billet.embed_url }}" data-diff data-titre="{{ billet.title }}"
-         title="Diffuser au parc (📡 direct)">📡 diffuser</a>
+         title="{{ t("commun.diffuser.aide", "Diffuser au parc (📡 direct)") }}">📡 {{ t("commun.diffuser", "diffuser") }}</a>
     </figcaption>
     {% endif %}
   {% endif %}
 
   <div class="slogans">
-    <p><strong>AUTH</strong> — l'identité ne se délègue pas.</p>
-    <p><strong>WALL</strong> — la défense agit hors du chemin.</p>
-    <p><strong>BOOT</strong> — la confiance commence au démarrage.</p>
-    <p><strong>MIND</strong> — l'appareil observe, l'humain décide.</p>
-    <p><strong>ROOT</strong> — le socle est disclosed, jamais dilué.</p>
-    <p><strong>MESH</strong> — chaque nœud tient la ligne.</p>
+    <p><strong>AUTH</strong> — {{ t("comm.slogan.auth", "l'identité ne se délègue pas.") }}</p>
+    <p><strong>WALL</strong> — {{ t("comm.slogan.wall", "la défense agit hors du chemin.") }}</p>
+    <p><strong>BOOT</strong> — {{ t("comm.slogan.boot", "la confiance commence au démarrage.") }}</p>
+    <p><strong>MIND</strong> — {{ t("comm.slogan.mind", "l'appareil observe, l'humain décide.") }}</p>
+    <p><strong>ROOT</strong> — {{ t("comm.slogan.root", "le socle est disclosed, jamais dilué.") }}</p>
+    <p><strong>MESH</strong> — {{ t("comm.slogan.mesh", "chaque nœud tient la ligne.") }}</p>
   </div>
 
   <footer class="comm-footer">
@@ -93,7 +93,7 @@
     {% if billet.published_at %}<span>{{ billet.published_at[:19]|replace('T',' ') }} UTC</span>{% endif %}
   </footer>
   <footer class="billet-meta">
-    <a class="u-url" href="/b/{{ billet.slug }}">permalien</a>
+    <a class="u-url" href="/b/{{ billet.slug }}">{{ t("commun.permalien", "permalien") }}</a>
   </footer>
 </article>
 {% if reactions %}{% include "_reactions.html" %}{% endif %}
@@ -103,27 +103,27 @@
 {% endif %}
 
 <section id="comments" class="comments">
-  <h2>Commentaires</h2>
-  {% if flash == 'pending' %}<p class="note">Merci — votre commentaire est en attente de modération.</p>{% endif %}
-  {% if flash == 'ok' %}<p class="note">Commentaire publié.</p>{% endif %}
-  {% if flash == 'rate' %}<p class="note err">Trop de commentaires — réessayez plus tard.</p>{% endif %}
+  <h2>{{ t("comm.commentaires", "Commentaires") }}</h2>
+  {% if flash == 'pending' %}<p class="note">{{ t("comm.flash.attente", "Merci — votre commentaire est en attente de modération.") }}</p>{% endif %}
+  {% if flash == 'ok' %}<p class="note">{{ t("comm.flash.ok", "Commentaire publié.") }}</p>{% endif %}
+  {% if flash == 'rate' %}<p class="note err">{{ t("comm.flash.trop", "Trop de commentaires — réessayez plus tard.") }}</p>{% endif %}
   {% for c in comments %}
   <article class="comment">
     <p class="c-meta"><strong>{{ c.author_name }}</strong>
       <time datetime="{{ c.created_at }}">{{ c.created_at[:10] }}</time></p>
     <p class="c-body">{{ c.body_html|safe }}</p>
   </article>
-  {% else %}<p class="empty">Aucun commentaire pour l'instant.</p>{% endfor %}
+  {% else %}<p class="empty">{{ t("comm.vide", "Aucun commentaire pour l'instant.") }}</p>{% endfor %}
 
   <form method="post" action="/b/{{ billet.slug }}/comment" class="comment-form">
     <input type="hidden" name="csrf" value="{{ pcsrf }}">
     <input type="hidden" name="ts_token" value="{{ ts_token }}">
-    <p class="hp"><label>Laissez ce champ vide
+    <p class="hp"><label>{{ t("commun.champ_vide", "Laissez ce champ vide") }}
       <input name="website" tabindex="-1" autocomplete="off"></label></p>
-    <label>Nom<input name="author_name" required minlength="2" maxlength="40"></label>
-    <label>Email (optionnel, jamais affiché)<input name="author_email" type="email" maxlength="254"></label>
-    <label>Commentaire<textarea name="body" rows="4" required minlength="2" maxlength="2000"></textarea></label>
-    <button type="submit">Envoyer</button>
+    <label>{{ t("comm.nom", "Nom") }}<input name="author_name" required minlength="2" maxlength="40"></label>
+    <label>{{ t("comm.email", "Email (optionnel, jamais affiché)") }}<input name="author_email" type="email" maxlength="254"></label>
+    <label>{{ t("comm.commentaire", "Commentaire") }}<textarea name="body" rows="4" required minlength="2" maxlength="2000"></textarea></label>
+    <button type="submit">{{ t("comm.envoyer", "Envoyer") }}</button>
   </form>
 </section>
 {% endblock %}

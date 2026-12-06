@@ -13,7 +13,7 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Billets — vue micro</title>
+<title>Billets — {{ t("micro.titre", "vue micro") }}</title>
 <link rel="stylesheet" href="/static/micro.css">
 <script>
 // Encarté par le Hall v2 (#2996) : {sbx:'carte'} → la marque se range (micro.css), la Card la porte déjà.
@@ -22,7 +22,7 @@ addEventListener('message',function(ev){var d=ev&&ev.data; if(d&&d.sbx==='carte'
 
 <div class="mw">
   <div class="tete"><span class="ic">🎟️</span><b>Billets</b>
-    <span class="n">{{ total }} publié{{ 's' if total > 1 else '' }}</span></div>
+    <span class="n">{{ t("micro.publies", "{n} publiés", n=total) if total > 1 else t("micro.publie", "{n} publié", n=total) }}</span></div>
 
   {% if dernier %}
     <a class="dernier" id="une" href="{{ dernier.permalink }}" target="_top">
@@ -35,7 +35,7 @@ addEventListener('message',function(ev){var d=ev&&ev.data; if(d&&d.sbx==='carte'
 
     {% if suivants %}
       <div class="suite">
-        <div class="tt">⏭ à suivre</div>
+        <div class="tt">⏭ {{ t("micro.suivre", "à suivre") }}</div>
         {% for b in suivants %}
           <a href="{{ b.permalink }}" target="_top" title="{{ b.title }}">
             <span class="nm">{{ b.title }}</span><span class="dt">{{ b.quand }}</span></a>
@@ -43,14 +43,14 @@ addEventListener('message',function(ev){var d=ev&&ev.data; if(d&&d.sbx==='carte'
       </div>
     {% endif %}
   {% else %}
-    <div class="vide">Aucun billet publié pour l'instant.</div>
+    <div class="vide">{{ t("micro.vide", "Aucun billet publié pour l'instant.") }}</div>
   {% endif %}
 
   {# Les billets voyagent par un ATTRIBUT : la politique du service interdit
      les blocs de script en ligne, et un attribut n'est jamais un script. #}
   <span id="rot" data-billets="{{ rotation }}" hidden></span>
 
-  <a class="pied" href="/" target="_top">🎟️ tous les billets</a>
+  <a class="pied" href="/" target="_top">🎟️ {{ t("micro.tous", "tous les billets") }}</a>
 </div>
 
 <script src="/static/micro.js" defer></script>

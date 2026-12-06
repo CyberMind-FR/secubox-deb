@@ -21,27 +21,27 @@
 <article class="card" data-k="{{ 'communique' if b.style=='communique' else ('billet' if b.embed_is_video else 'article') }}"
          data-cat="{{ b.cat }}" data-id="{{ b.slug }}" data-prov="{{ prov }}"{% if b.expire_dans is not none %} data-ttl="{{ b.expire_dans }}"{% endif %}{% if b.embed_is_video and eu %} data-embed="{{ eu }}"{% endif %}{% if poster %} data-img="{{ poster }}"{% endif %} tabindex="0">
   <div class="screen" data-play>
-    {% if prov %}<span class="provider {{ prov }}">{{ 'PeerTube · souverain' if is_pt else 'YouTube' }}</span>{% endif %}
+    {% if prov %}<span class="provider {{ prov }}">{{ t("commun.peertube_souverain", "PeerTube · souverain") if is_pt else 'YouTube' }}</span>{% endif %}
     {% if dia %}{% set lien = false %}{% include "_diaporama.html" %}
     {% elif poster %}<div class="poster" style="background-image:url('{{ poster }}')"></div>{% else %}<div class="poster ph"></div>{% endif %}
     {% if is_pt %}<div class="frame"></div><div class="film"><div class="bars"></div><div class="scan"></div></div>{% endif %}
     {% if not dia %}<div class="glyph"><div class="play-badge">{{ '▶' if b.embed_is_video else '✎' }}</div></div>{% endif %}
-    {% if is_pt %}<div class="tc"></div><div class="resume">↺ reprise à <span class="rt"></span></div>
-    <div class="mute">🔇 muet — clic pour le son</div>
+    {% if is_pt %}<div class="tc"></div><div class="resume">↺ {{ t("fil.reprise", "reprise à") }} <span class="rt"></span></div>
+    <div class="mute">🔇 {{ t("fil.muet", "muet — clic pour le son") }}</div>
     <div class="bar"><div class="seen"></div><div class="played"></div></div>{% endif %}
   </div>
   <div class="body">
     <div class="kicker">
       <span class="chip"><span class="d"></span>{{ b.cat }}</span>
-      <span class="ic" title="{{ 'communiqué' if b.style=='communique' else ('vidéo' if b.embed_is_video else 'billet') }}">{{ '📡' if b.style=='communique' else ('🎬' if b.embed_is_video else '📝') }}</span>
+      <span class="ic" title="{{ t("commun.type.communique", "communiqué") if b.style=='communique' else (t("commun.type.video", "vidéo") if b.embed_is_video else t("commun.type.billet", "billet")) }}">{{ '📡' if b.style=='communique' else ('🎬' if b.embed_is_video else '📝') }}</span>
       {% if b.published_at %}<span class="date">{{ b.published_at[:10] }}</span>{% endif %}
     </div>
-    <h3 class="title"><a href="/b/{{ b.slug }}">{{ b.title or (b.summary[:64] ~ '…' if b.summary else 'Billet') }}</a></h3>
+    <h3 class="title"><a href="/b/{{ b.slug }}">{{ b.title or (b.summary[:64] ~ '…' if b.summary else t("commun.billet", "Billet")) }}</a></h3>
     {% if b.summary %}<p class="dek">{{ b.summary }}</p>{% endif %}
     <div class="foot">
-      <button class="act like" type="button" data-like aria-label="Réagir">♥ <span class="n">·</span></button>
-      <button class="act cmt" type="button" data-comment aria-label="Commenter">💬 <span class="n" title="commentaires, réponses du BBS comprises">{{ b.nb_commentaires or '' }}</span></button>
-      <a class="act spread open" href="/b/{{ b.slug }}" data-open>ouvrir ↗</a>
+      <button class="act like" type="button" data-like aria-label="{{ t("fil.reagir", "Réagir") }}">♥ <span class="n">·</span></button>
+      <button class="act cmt" type="button" data-comment aria-label="{{ t("fil.commenter", "Commenter") }}">💬 <span class="n" title="{{ t("fil.nb_commentaires", "commentaires, réponses du BBS comprises") }}">{{ b.nb_commentaires or '' }}</span></button>
+      <a class="act spread open" href="/b/{{ b.slug }}" data-open>{{ t("fil.ouvrir", "ouvrir") }} ↗</a>
     </div>
   </div>
 </article>

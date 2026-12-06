@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from . import repo
+from . import i18n_pages
 from .routes.admin import register_admin
 from .routes.public import _samesite
 from .routes.jwt_admin import register_jwt_admin
@@ -364,6 +365,7 @@ def create_app(conn: aiosqlite.Connection | None = None, *, secret: str | None =
     from .services import ssrf as _ssrf
     app.state.resolver = _ssrf._default_resolver
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    i18n_pages.installer(templates)   # pages traduites côté serveur (#4412) : t(), lang_html()
     if STATIC_DIR.is_dir():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
     # User-uploaded media (re-encoded, EXIF-stripped in services.media). In prod
@@ -411,6 +413,9 @@ def create_app(conn: aiosqlite.Connection | None = None, *, secret: str | None =
         # Calculée à chaque réponse, pas au chargement : la liste des Halls du
         # parc (#1672) change quand un nœud est relayé.
         resp.headers.setdefault("Content-Security-Policy", _csp(_frame_src()))
+        # Page traduite selon la langue de la requête (#4412) : un cache intermédiaire ne doit pas servir la variante d'un autre.
+        if resp.headers.get("content-type", "").startswith("text/html"):
+            resp.headers["Vary"] = ", ".join(x for x in (resp.headers.get("Vary"), "Accept-Language, X-SBX-Lang, Cookie") if x)
         return resp
 
     @app.get("/healthz")

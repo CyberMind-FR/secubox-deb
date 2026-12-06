@@ -5,11 +5,11 @@
   position, interactions en bulles-chat des deux côtés, catégories auto. Page
   autonome (le fil est sa propre scène). Cartes = _immersif_items.html.
 -->
-<html lang="fr" data-theme="dark">
+<html lang="{{ lang_html() }}" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ site_title }} · Fil immersif</title>
+<title>{{ site_title }} · {{ t("commun.fil_immersif", "Fil immersif") }}</title>
 <link rel="stylesheet" href="/cdn/fonts/css/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="/static/immersif.css?v=im20">
 <link rel="stylesheet" href="/static/diaporama.css?v=dz2">
@@ -19,36 +19,36 @@
 <header class="mast">
   <a class="brand" href="/">
     <span class="seal">B</span>
-    <span><span class="site-title">{{ site_title|upper }}</span><span class="sub">Fil immersif · {{ tagline }}</span></span>
+    <span><span class="site-title">{{ site_title|upper }}</span><span class="sub">{{ t("commun.fil_immersif", "Fil immersif") }} · {{ tagline }}</span></span>
   </a>
-  <div class="status"><span class="dot"></span>en direct</div>
+  <div class="status"><span class="dot"></span>{{ t("commun.en_direct", "en direct") }}</div>
 </header>
 
-<nav class="legend" id="legend" aria-label="Catégories"></nav>
+<nav class="legend" id="legend" aria-label="{{ t("fil.categories", "Catégories") }}"></nav>
 <svg class="link-svg" id="links" aria-hidden="true"></svg>
 
 <main class="stage">
-  <aside class="lane lane-l" aria-label="Interactions des autres">
-    <div class="lane-head"><span class="k"></span>les autres</div>
+  <aside class="lane lane-l" aria-label="{{ t("fil.interactions_autres", "Interactions des autres") }}">
+    <div class="lane-head"><span class="k"></span>{{ t("fil.les_autres", "les autres") }}</div>
     <div class="bubbles" id="laneL"></div>
-    <div class="lane-empty" id="emptyL">survolez un billet<br>pour voir qui réagit</div>
+    <div class="lane-empty" id="emptyL">{{ t("fil.survol1", "survolez un billet") }}<br>{{ t("fil.survol2", "pour voir qui réagit") }}</div>
   </aside>
 
-  <section class="col" id="col" aria-label="Fil des billets">
+  <section class="col" id="col" aria-label="{{ t("fil.fil_billets", "Fil des billets") }}">
     <div id="fil-billets" data-depuis="{{ depuis }}"{% if active_tag %} data-tag="{{ active_tag }}"{% endif %}>{% include "_immersif_items.html" %}</div>
-    {% if not billets %}<p class="empty">Aucun billet pour le moment.</p>{% endif %}
+    {% if not billets %}<p class="empty">{{ t("fil.aucun", "Aucun billet pour le moment.") }}</p>{% endif %}
     {% if next_cursor %}
     <nav class="pager" id="fil-pager" data-cursor="{{ next_cursor }}"{% if active_tag %} data-tag="{{ active_tag }}"{% endif %}>
-      <a rel="next" href="/?cursor={{ next_cursor }}{% if active_tag %}&amp;tag={{ active_tag }}{% endif %}">Billets plus anciens →</a>
+      <a rel="next" href="/?cursor={{ next_cursor }}{% if active_tag %}&amp;tag={{ active_tag }}{% endif %}">{{ t("fil.plus_anciens", "Billets plus anciens") }} →</a>
     </nav>
     {% endif %}
-    <div class="loading" id="loader" hidden><span class="sp"></span>plus de billets…</div>
+    <div class="loading" id="loader" hidden><span class="sp"></span>{{ t("fil.plus", "plus de billets…") }}</div>
   </section>
 
-  <aside class="lane lane-r" aria-label="Activité récente">
-    <div class="lane-head"><span class="k"></span>le plus récent</div>
+  <aside class="lane lane-r" aria-label="{{ t("fil.activite", "Activité récente") }}">
+    <div class="lane-head"><span class="k"></span>{{ t("fil.recent", "le plus récent") }}</div>
     <div class="bubbles" id="laneR"></div>
-    <div class="lane-empty" id="emptyR">votre écho<br>et les derniers gestes</div>
+    <div class="lane-empty" id="emptyR">{{ t("fil.echo1", "votre écho") }}<br>{{ t("fil.echo2", "et les derniers gestes") }}</div>
   </aside>
 </main>
 
