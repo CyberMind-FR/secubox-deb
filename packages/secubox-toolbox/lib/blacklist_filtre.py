@@ -70,8 +70,11 @@ def filtrer(lignes, famille: str, excl) -> tuple[list[str], list[str]]:
             refus.append(f"skip-{m} {n}")
         else:
             gardees.append(n)
-    out = [n.with_prefixlen if n.prefixlen != n.max_prefixlen else str(n.network_address)
-           for n in ipaddress.collapse_addresses(gardees)]
+    # Fusion des voisins, puis redécoupage : aucune plage plus large que PREFIXE_MIN ne sort, même par fusion.
+    nets = []
+    for n in ipaddress.collapse_addresses(gardees):
+        nets.extend(n.subnets(new_prefix=PREFIXE_MIN[version]) if n.prefixlen < PREFIXE_MIN[version] else [n])
+    out = [n.with_prefixlen if n.prefixlen != n.max_prefixlen else str(n.network_address) for n in nets]
     return out, refus
 
 
