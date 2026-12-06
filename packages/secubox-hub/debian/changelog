@@ -1,3 +1,9 @@
+secubox-hub (1.13.22-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot F1 : pages d'erreur (error.html, wrong-domain.html, unknown-module.html) en français source et traduites en en-US, de-DE, es-ES, it-IT (en-GB en surcharge) par /shared/i18n.js et le catalogue commun /shared/i18n/ ; lignes de diagnostic sans innerHTML (ref #4374).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:42:40 +0100
+
 secubox-hub (1.13.21-1~trixie1) trixie; urgency=medium
 
   * i18n bêta 3, lot D3 : accueil, espace, aperçu, santé, SOC et appareil traduits (en-US, de-DE, es-ES, it-IT complets, en-GB en surcharge) ; composants partagés etat-module.js et health-banner.js par le catalogue /shared/i18n/ ; dates et nombres dans la langue active (ref #4361).

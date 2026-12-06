@@ -32,6 +32,7 @@ global.document = {getElementById: (id) => id === 'login-form' ? formulaire : nu
 global.showMsg = (t, c) => { message = c + ':' + t; };
 global.finalizeToken = (t) => { jeton = t; };
 global._sbxRedirect = () => '/';
+global.T = (k, fr) => fr;   // traduction (#4374) : repli français
 let _username;
 let attentes = 0;
 global.setTimeout = (f) => { if (++attentes <= 8) f(); };

@@ -6,11 +6,12 @@
   See LICENCE-CMSD-1.0.md for terms.
 -->
 
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wrong Domain - SecuBox</title>
+    <title data-i18n="domaine.titre_page">Mauvais domaine - SecuBox</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/design-tokens.css">
     <link rel="stylesheet" href="/shared/crt-light.css">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
@@ -121,7 +122,7 @@
 </head>
 <body class="crt-light">
     <div class="error-container">
-        <div class="error-ascii">
+        <div class="error-ascii" aria-hidden="true">
     ╔═══════════════════════════════════════════════════╗
     ║                                                   ║
     ║   ╦ ╦╦═╗╔═╗╔╗╔╔═╗  ╔╦╗╔═╗╔╦╗╔═╗╦╔╗╔             ║
@@ -138,32 +139,28 @@
         </div>
 
         <div class="error-icon">🚧</div>
-        <h1 class="error-title">Wrong Domain</h1>
-        <p class="error-message">
-            You're trying to access SecuBox admin from an unauthorized domain.
-        </p>
+        <h1 class="error-title" data-i18n="domaine.titre">Mauvais domaine</h1>
+        <p class="error-message" data-i18n="domaine.message">Vous tentez d'ouvrir l'administration SecuBox depuis un domaine non autorisé.</p>
 
         <div class="domain-box">
-            <div class="label">You tried</div>
-            <div class="you-tried" id="wrong-domain">unknown</div>
+            <div class="label" data-i18n="domaine.essaye">Adresse demandée</div>
+            <div class="you-tried" id="wrong-domain">inconnu</div>
             <div class="arrow">↓</div>
-            <div class="label">Correct admin URL</div>
+            <div class="label" data-i18n="domaine.correcte">Adresse d'administration correcte</div>
             <div class="correct">admin.gk2.secubox.in</div>
         </div>
 
-        <a href="https://admin.gk2.secubox.in/" class="btn-redirect">
-            Go to Admin Portal →
-        </a>
+        <a href="https://admin.gk2.secubox.in/" class="btn-redirect" data-i18n="domaine.bouton">Aller à l'administration →</a>
 
-        <p class="info-text">
-            For security reasons, SecuBox admin is only accessible via the official domain.<br>
-            All other domains are protected and will show this page.
-        </p>
+        <p class="info-text"><span data-i18n="domaine.info1">Par sécurité, l'administration SecuBox n'est joignable que par son domaine officiel.</span><br>
+            <span data-i18n="domaine.info2">Tout autre domaine est protégé et affiche cette page.</span></p>
     </div>
 
     <script>
     (function() {
         document.getElementById('wrong-domain').textContent = window.location.hostname;
+        // Traduction (#4374) : catalogue commun /shared/i18n/ ; sans i18n.js, la page reste en français.
+        if (window.sbxI18n) window.sbxI18n.charger('shared');
     })();
     </script>
 </body>

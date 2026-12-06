@@ -1,5 +1,7 @@
 {
   "espace.apercu": "Overview",
   "releve.frais": "Fresh data available",
-  "nav.recherche.vide": "No results found."
+  "nav.recherche.vide": "No results found.",
+  "erreur.504.message": "The upstream server didn't respond in time. Probably solving hard maths problems.",
+  "domaine.message": "You are trying to open the SecuBox administration from an unauthorised domain."
 }

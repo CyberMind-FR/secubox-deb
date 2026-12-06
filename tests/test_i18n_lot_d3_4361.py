@@ -49,9 +49,7 @@ CONSTRUITES = {
 # pages exclues : aucune ne charge de script de /shared/ (autonomes, servies hors du contexte d'une page d'administration)
 EXCLUES = [
     "portal/login.html",            # simple relais vers /login.html (secubox-portal), aucun texte durable, aucun /shared/
-    "shared/error.html",            # error_page nginx : page autonome (anglais), servie pour n'importe quelle URL en échec
-    "shared/unknown-module.html",   # @fallback nginx : idem
-    "shared/wrong-domain.html",     # vhost par défaut (mauvais domaine) : idem, et www/shared/i18n/ est le catalogue de la barre latérale
+    # shared/error.html, unknown-module.html, wrong-domain.html : traduites depuis le lot F1 (#4374, tests/test_i18n_lot_f1_4374.py)
 ]
 
 # ── Partie composants partagés (www/shared/*.js) : à compléter par le second agent du lot D3 ─────────────────────────────

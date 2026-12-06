@@ -1,3 +1,4 @@
 {
-  "col.org": "Organisation"
+  "col.org": "Organisation",
+  "connexion.echec_2fa": "Unable to start 2FA set-up"
 }
