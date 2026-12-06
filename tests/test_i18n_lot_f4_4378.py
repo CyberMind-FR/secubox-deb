@@ -76,7 +76,14 @@ def test_catalogues_complets_et_coherents(module):
 def test_page_charge_le_mecanisme_commun(module):
     page = LOT[module][1][0].read_text(encoding="utf-8")
     assert '<script src="/shared/i18n.js"></script>' in page
-    assert f'charger("{module}")' in page
+    assert re.search(r'charger\(\s*"%s"' % re.escape(module), page)
+
+
+def test_site_vide_public_passe_la_langue_sans_profil():
+    """#4430 : vhost public, langue explicite (detecter), donc jamais d'appel à /api/v1/auth/langue ni d'envoi du jeton."""
+    page = LOT["metablogizer/vide"][1][0].read_text(encoding="utf-8")
+    assert 'charger("metablogizer/vide", window.sbxI18n.detecter())' in page
+    assert not re.search(r'charger\(\s*"metablogizer/vide"\s*\)', page)
 
 
 def test_completude_globale_sans_manque():

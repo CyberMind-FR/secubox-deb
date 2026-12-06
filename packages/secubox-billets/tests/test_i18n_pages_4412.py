@@ -154,3 +154,18 @@ async def test_fil_public_en_allemand(client, conn):
 async def test_entete_x_sbx_lang(client):
     r = await client.get("/", headers={"X-SBX-Lang": "es-ES", "Accept-Language": "de-DE"})
     assert "Hilo inmersivo" in r.text
+
+
+def test_repli_de_langue_journalise_4430(caplog, monkeypatch):
+    """#4430 : une panne de langue_requete replie sur fr-FR ET le trace (jamais silencieux)."""
+    import logging
+
+    m = i18n_pages
+
+    def panne(_r):
+        raise RuntimeError("profil illisible")
+
+    monkeypatch.setattr(m, "langue_requete", panne)
+    with caplog.at_level(logging.WARNING, logger="secubox.billets.i18n"):
+        assert m.langue(SimpleNamespace(state=SimpleNamespace())) == "fr-FR"
+    assert "profil illisible" in caplog.text

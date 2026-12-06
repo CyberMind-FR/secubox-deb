@@ -1,3 +1,9 @@
+secubox-billets (0.16.3-1~trixie1) trixie; urgency=medium
+
+  * i18n lot F10 : correctif de relecture sécurité (ref #4430).
+
+ -- CyberMind <devel@cybermind.fr>  Sun, 06 Dec 2026 07:07:36 +0100
+
 secubox-billets (0.16.2-1~trixie1) trixie; urgency=medium
 
   * i18n (lot F8, bêta 3) : pages Jinja (fil public, billet, communiqué, vue micro, administration) traduites

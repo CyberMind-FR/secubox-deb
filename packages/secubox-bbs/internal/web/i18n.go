@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
+	"log"
 	"net/http"
 	"regexp"
 	"sort"
@@ -46,7 +47,9 @@ func catalogue(l string) map[string]string {
 	lire := func(x string) map[string]string {
 		m := map[string]string{}
 		if b, err := catalogues.ReadFile("i18n/" + x + ".json"); err == nil {
-			_ = json.Unmarshal(b, &m)
+			if err := json.Unmarshal(b, &m); err != nil {
+				log.Printf("i18n : catalogue %s illisible, repli français : %v", x, err) // jamais silencieux (#4430)
+			}
 		}
 		return m
 	}

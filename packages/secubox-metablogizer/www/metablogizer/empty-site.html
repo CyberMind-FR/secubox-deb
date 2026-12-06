@@ -91,7 +91,8 @@ a.action:focus-visible { outline: 2px solid var(--texte); outline-offset: 2px; }
 document.getElementById('hote').textContent = location.hostname;
 // Traduction (bêta 3, #4378) : /shared/i18n.js et le catalogue sont servis en lecture seule par le vhost du site vide
 // (api/main.py) ; sans eux, la page reste en français. Ni l'hôte ni index.html ne sont traduits.
-if (window.sbxI18n) window.sbxI18n.charger("metablogizer/vide").catch(function () {});
+// Langue explicite : aucun appel au profil (/api/v1/auth/langue) sur ce vhost public (#4430).
+if (window.sbxI18n) window.sbxI18n.charger("metablogizer/vide", window.sbxI18n.detecter()).catch(function () {});
 </script>
 </body>
 </html>
