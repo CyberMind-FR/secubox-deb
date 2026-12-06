@@ -1,3 +1,9 @@
+secubox-metanews (0.6.14-1~trixie1) trixie; urgency=medium
+
+  * static/i18n.js recopié de /shared/i18n.js (lot G1) : fetch/XHR de même origine portent X-SBX-Lang (ref #4382).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:57:22 +0100
+
 secubox-metanews (0.6.13-1~trixie1) trixie; urgency=medium
 
   * Traduction : i18n.js embarqué et servi en /static/i18n.js — /shared/ n'est ouvert qu'au LAN sur
