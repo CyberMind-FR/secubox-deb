@@ -724,5 +724,16 @@
   "v.sit": "Situations to decide ",
   "v.actif.t": "Engines whose state is known and active, out of those whose state is read",
   "v.crb": "Incoming and outgoing throughput over 1 h",
-  "v.monde": "Attack flows towards the box and visits served by the box"
+  "v.monde": "Attack flows towards the box and visits served by the box",
+  "campagnes.prem.action": "Action",
+  "campagnes.prem.aucune": "No attempt in the log: campaign established by the detector.",
+  "campagnes.prem.categorie": "Category",
+  "campagnes.prem.cible": "Target",
+  "campagnes.prem.date": "Date",
+  "campagnes.prem.hors_retention": "First attempts beyond retention: the population was already active when the kept logs begin (7 days).",
+  "campagnes.prem.indisponible": "First attempts not recorded.",
+  "campagnes.prem.requete": "Request",
+  "campagnes.prem.reseau": "Network",
+  "campagnes.prem.titre": "First attempts",
+  "campagnes.prem.titre_n": "First attempts ({n})"
 }

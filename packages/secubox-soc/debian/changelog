@@ -1,3 +1,10 @@
+secubox-soc (1.26.2-1~trixie1) trixie; urgency=medium
+
+  * cartes-campagnes.js : copie identique de celle du WAF (repli « Premières tentatives », ref #4388), textes
+    ajoutés au catalogue du SOC (en-US, de-DE, es-ES, it-IT).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 06:03:39 +0100
+
 secubox-soc (1.26.1-1~trixie1) trixie; urgency=medium
 
   * i18n : pages traduites en en-US, de-DE, es-ES, it-IT (en-GB en surcharge), dates et

@@ -724,5 +724,16 @@
   "v.sit": "Situaciones por decidir ",
   "v.actif.t": "Motores cuyo estado es conocido y activo, sobre los que tienen el estado leído",
   "v.crb": "Caudales entrante y saliente en 1 h",
-  "v.monde": "Flujos de ataques hacia la box y de visitas servidas por la box"
+  "v.monde": "Flujos de ataques hacia la box y de visitas servidas por la box",
+  "campagnes.prem.action": "Acción",
+  "campagnes.prem.aucune": "Ningún intento en el registro: campaña establecida por el detector.",
+  "campagnes.prem.categorie": "Categoría",
+  "campagnes.prem.cible": "Objetivo",
+  "campagnes.prem.date": "Fecha",
+  "campagnes.prem.hors_retention": "Primeros intentos fuera de la retención: la población ya estaba activa al inicio de los registros conservados (7 días).",
+  "campagnes.prem.indisponible": "Primeros intentos no registrados.",
+  "campagnes.prem.requete": "Petición",
+  "campagnes.prem.reseau": "Red",
+  "campagnes.prem.titre": "Primeros intentos",
+  "campagnes.prem.titre_n": "Primeros intentos ({n})"
 }
