@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-CMSD-1.0
 // Aide reverse-design de la carte /micro du BBS (externalisée : CSP script-src 'self', #1238-suite).
+// Textes traduits par le serveur (#4413) : attribut data-sbx-textes de la page (JSON échappé par html/template) ;
+// absent ou illisible : le français. Défini à l'identique dans chaque script qui en a besoin.
+var TX = TX || (function () { try { var e = document.querySelector('[data-sbx-textes]'); return JSON.parse((e && e.getAttribute('data-sbx-textes')) || '{}') || {}; } catch (x) { return {}; } })();
+function tx(k, fr) { return typeof TX[k] === 'string' && TX[k] ? TX[k] : fr; }
+
 (function(){
   function post(m){ if(window.parent!==window){ try{window.parent.postMessage(m,'*'); }catch(e){} } }
   var root=document.querySelector('.mw,.mp,.wrap,.micro,.card,main')||document.body;
@@ -7,11 +12,11 @@
   var on=false,tmr=null,nodes=[];
   function zones(){ var out=[],seen=[];
     function add(sel,label){ var e=root.querySelector(sel); if(e&&seen.indexOf(e)<0){seen.push(e);out.push({el:e,label:label});} }
-    add('.h,.head,header,.tete,.clh','En-tête — le service et son état');
-    add('.kpis','Indicateurs clés');
-    add('form,.msg,.compose,.saisie','Saisie — écrire / coller');
-    add('.slice.actif,.slices,.stage,.vue,.np,.list,.mlist,.top,.feed,.threads,.fils,.suite,#chat','Contenu vivant');
-    add('#slbar,.sbx-bar,.dots,.footbar,.pied,.bas','Barre du bas');
+    add('.h,.head,header,.tete,.clh',tx('js.aide-entete', 'En-tête — le service et son état'));
+    add('.kpis',tx('js.aide-kpis', 'Indicateurs clés'));
+    add('form,.msg,.compose,.saisie',tx('js.aide-saisie', 'Saisie — écrire / coller'));
+    add('.slice.actif,.slices,.stage,.vue,.np,.list,.mlist,.top,.feed,.threads,.fils,.suite,#chat',tx('js.aide-contenu', 'Contenu vivant'));
+    add('#slbar,.sbx-bar,.dots,.footbar,.pied,.bas',tx('js.aide-barre', 'Barre du bas'));
     return out; }
   function clear(){ nodes.forEach(function(n){n.remove();}); nodes=[]; }
   function draw(){ clear(); var rr=root.getBoundingClientRect(), Z=zones();

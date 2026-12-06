@@ -16,6 +16,11 @@
 // chaînage hall>bbs>radio casse leur frame-ancestors et déclenche des 401
 // (cookies SameSite non transmis en iframe cross-site) — l'auth imbriquée
 // relève du coffre avatar, différé.
+// Textes traduits par le serveur (#4413) : attribut data-sbx-textes de la page (JSON échappé par html/template) ;
+// absent ou illisible : le français. Défini à l'identique dans chaque script qui en a besoin.
+var TX = TX || (function () { try { var e = document.querySelector('[data-sbx-textes]'); return JSON.parse((e && e.getAttribute('data-sbx-textes')) || '{}') || {}; } catch (x) { return {}; } })();
+function tx(k, fr) { return typeof TX[k] === 'string' && TX[k] ? TX[k] : fr; }
+
 (function () {
   try {
     var r = document.documentElement;
@@ -287,7 +292,7 @@
   if (cartrack) {
     if (cardots) carCards().forEach(function (card, j) {
       var b = document.createElement("button");
-      b.type = "button"; b.setAttribute("aria-label", "Aller au dossier " + (j + 1));
+      b.type = "button"; b.setAttribute("aria-label", tx("js.aller-dossier", "Aller au dossier {n}").replace("{n}", String(j + 1)));
       b.addEventListener("click", function () { carHold(); card.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); });
       cardots.appendChild(b);
     });

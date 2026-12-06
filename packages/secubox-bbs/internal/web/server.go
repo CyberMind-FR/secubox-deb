@@ -143,6 +143,7 @@ type Server struct {
 	auth  *store.Auth
 	opt   Options
 	tpl   map[string]*template.Template
+	tplL  map[string]map[string]*template.Template // jeux par langue (#4413)
 	mux   *http.ServeMux
 	bil   *billets.Client
 	ytsas *connectors.ClientYtsas
@@ -253,133 +254,147 @@ func New(st *store.Store, yt *connectors.YouTube, opt Options) (*Server, error) 
 			}
 			return fmt.Sprintf(" sub%d", n)
 		}}
-	pages := map[string]*template.Template{}
-	for _, nom := range []string{"index", "thread", "login"} {
-		t, err := template.New("layout.html").Funcs(fn).
-			ParseFS(assets, "templates/layout.html", "templates/"+nom+".html")
-		if err != nil {
-			return nil, fmt.Errorf("gabarit %s : %w", nom, err)
+	// Un jeu de gabarits PAR LANGUE (#4413) : `tr` est lié à la langue à la compilation, la page est donc
+	// traduite côté serveur, sans script ajouté ni CSP touchée. Le français (source) reste le jeu `s.tpl`.
+	construire := func(fn template.FuncMap) (map[string]*template.Template, error) {
+		pages := map[string]*template.Template{}
+		for _, nom := range []string{"index", "thread", "login"} {
+			t, err := template.New("layout.html").Funcs(fn).
+				ParseFS(assets, "templates/layout.html", "templates/"+nom+".html")
+			if err != nil {
+				return nil, fmt.Errorf("gabarit %s : %w", nom, err)
+			}
+			pages[nom] = t
 		}
-		pages[nom] = t
+		// #1056 stage 1 : l'accueil « rédaction » est un gabarit AUTONOME (define
+		// "newsroom"), sans "layout" ni bbs.css. On le compile à part — les autres
+		// pages gardent la coquille à trois colonnes intacte.
+		if t, err := template.New("newsroom.html").Funcs(fn).
+			ParseFS(assets, "templates/newsroom.html", "templates/dock.html"); err == nil {
+			pages["newsroom"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit newsroom : %w", err)
+		}
+		// #1114 : le fil dans le skin newsroom. Un JEU réunissant newsroom.html (blocs
+		// partagés avmast/avrubriques/avacces), thread.html (le corps réutilisé) et
+		// fil.html (la coquille newsroom du fil). Aucune collision de « corps » : seul
+		// thread.html le définit dans ce jeu.
+		if t, err := template.New("fil.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/thread.html", "templates/fil.html"); err == nil {
+			pages["fil"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit fil : %w", err)
+		}
+		// #1114 : /compte dans le skin newsroom. Coquille GÉNÉRIQUE (pagenr) réunissant
+		// newsroom.html (blocs partagés avmast/avrubriques/avacces/avrail), compte.html
+		// (le corps réutilisé) et coquillenr.html. layout.html fournit le partial
+		// "vignette". Aucune collision de « corps » : seul compte.html le définit ici.
+		if t, err := template.New("compte.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/compte.html"); err == nil {
+			pages["compte"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit compte : %w", err)
+		}
+		// #1114 : /mp dans le skin newsroom (define "mpnr"), rail gauche = liste des
+		// conversations. layout.html fournit "vignette" (avatars) ; mp.html fournit
+		// le corps. Jeu distinct de "compte" : chacun n'a qu'un seul "corps".
+		if t, err := template.New("mp.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/mp.html"); err == nil {
+			pages["mp"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit mp : %w", err)
+		}
+		// /mp/annuaire dans le skin newsroom : coquille GÉNÉRIQUE (pagenr) comme
+		// /compte — la recherche de membres a besoin de la pleine largeur (elle vit
+		// « sur sa propre page », pas dans la colonne des conversations). Le masthead
+		// newsroom remplace l'ancienne navbar de layout.html.
+		if t, err := template.New("annuaire.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/annuaire.html"); err == nil {
+			pages["annuaire"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit annuaire : %w", err)
+		}
+		// /p/{id}/edit (#1091) dans le skin newsroom : coquille GÉNÉRIQUE (pagenr),
+		// masthead cohérent avec le reste. edition.html charge lui-même editeur.js.
+		if t, err := template.New("edition.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/edition.html"); err == nil {
+			pages["edition"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit edition : %w", err)
+		}
+		// Balayage newsroom (#1114 suite) : simple/mastodon/nouveau/sysop rejoignent
+		// la coquille GÉNÉRIQUE (pagenr) — même masthead médaillon, même navbar
+		// partagée que compte/annuaire/edition. Chacun ne définit que "corps" dans
+		// ce jeu, donc aucune collision.
+		if t, err := template.New("simple.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/simple.html"); err == nil {
+			pages["simple"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit simple : %w", err)
+		}
+		if t, err := template.New("mastodon.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/mastodon.html"); err == nil {
+			pages["mastodon"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit mastodon : %w", err)
+		}
+		if t, err := template.New("nouveau.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/nouveau.html"); err == nil {
+			pages["nouveau"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit nouveau : %w", err)
+		}
+		if t, err := template.New("sysop.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/sysop.html"); err == nil {
+			pages["sysop"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit sysop : %w", err)
+		}
+		// Médiathèque : le podcaster en arborescence (#1056). Le corps reste son
+		// propre `{{define "mediatheque"}}` (rendu via rendMediatheque/ExecuteTemplate
+		// direct, pas "pagenr") ; layout/newsroom/coquillenr rejoignent le jeu
+		// UNIQUEMENT pour que avmast/avrubriques/avacces (et `vignette`) résolvent
+		// depuis son propre gabarit (masthead médaillon + navbar partagée, #1114).
+		if t, err := template.New("mediatheque.html").Funcs(fn).
+			ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/mediatheque.html"); err == nil {
+			pages["mediatheque"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit mediatheque : %w", err)
+		}
+		// Carte /micro (#1265), gabarit autonome : la carte n'a ni entête de site
+		// ni navigation — elle EST la cardlet.
+		if t, err := template.New("micro.html").Funcs(fn).
+			ParseFS(assets, "templates/micro.html"); err == nil {
+			pages["micro"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit micro : %w", err)
+		}
+		// Lecteur détaché (#1056), gabarit autonome pour la fenêtre pop-out.
+		if t, err := template.New("player.html").Funcs(fn).
+			ParseFS(assets, "templates/player.html"); err == nil {
+			pages["player"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit player : %w", err)
+		}
+		// Article collaboratif (#1056 stage 3), gabarit autonome (éditeur à plusieurs mains).
+		if t, err := template.New("article.html").Funcs(fn).
+			ParseFS(assets, "templates/article.html"); err == nil {
+			pages["article"] = t
+		} else {
+			return nil, fmt.Errorf("gabarit article : %w", err)
+		}
+		return pages, nil
 	}
-	// #1056 stage 1 : l'accueil « rédaction » est un gabarit AUTONOME (define
-	// "newsroom"), sans "layout" ni bbs.css. On le compile à part — les autres
-	// pages gardent la coquille à trois colonnes intacte.
-	if t, err := template.New("newsroom.html").Funcs(fn).
-		ParseFS(assets, "templates/newsroom.html", "templates/dock.html"); err == nil {
-		pages["newsroom"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit newsroom : %w", err)
+	tplL := map[string]map[string]*template.Template{}
+	for _, l := range languesBBS {
+		jeu, err := construire(fonctionsLangue(fn, l))
+		if err != nil {
+			return nil, err
+		}
+		tplL[l] = jeu
 	}
-	// #1114 : le fil dans le skin newsroom. Un JEU réunissant newsroom.html (blocs
-	// partagés avmast/avrubriques/avacces), thread.html (le corps réutilisé) et
-	// fil.html (la coquille newsroom du fil). Aucune collision de « corps » : seul
-	// thread.html le définit dans ce jeu.
-	if t, err := template.New("fil.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/thread.html", "templates/fil.html"); err == nil {
-		pages["fil"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit fil : %w", err)
-	}
-	// #1114 : /compte dans le skin newsroom. Coquille GÉNÉRIQUE (pagenr) réunissant
-	// newsroom.html (blocs partagés avmast/avrubriques/avacces/avrail), compte.html
-	// (le corps réutilisé) et coquillenr.html. layout.html fournit le partial
-	// "vignette". Aucune collision de « corps » : seul compte.html le définit ici.
-	if t, err := template.New("compte.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/compte.html"); err == nil {
-		pages["compte"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit compte : %w", err)
-	}
-	// #1114 : /mp dans le skin newsroom (define "mpnr"), rail gauche = liste des
-	// conversations. layout.html fournit "vignette" (avatars) ; mp.html fournit
-	// le corps. Jeu distinct de "compte" : chacun n'a qu'un seul "corps".
-	if t, err := template.New("mp.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/mp.html"); err == nil {
-		pages["mp"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit mp : %w", err)
-	}
-	// /mp/annuaire dans le skin newsroom : coquille GÉNÉRIQUE (pagenr) comme
-	// /compte — la recherche de membres a besoin de la pleine largeur (elle vit
-	// « sur sa propre page », pas dans la colonne des conversations). Le masthead
-	// newsroom remplace l'ancienne navbar de layout.html.
-	if t, err := template.New("annuaire.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/annuaire.html"); err == nil {
-		pages["annuaire"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit annuaire : %w", err)
-	}
-	// /p/{id}/edit (#1091) dans le skin newsroom : coquille GÉNÉRIQUE (pagenr),
-	// masthead cohérent avec le reste. edition.html charge lui-même editeur.js.
-	if t, err := template.New("edition.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/edition.html"); err == nil {
-		pages["edition"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit edition : %w", err)
-	}
-	// Balayage newsroom (#1114 suite) : simple/mastodon/nouveau/sysop rejoignent
-	// la coquille GÉNÉRIQUE (pagenr) — même masthead médaillon, même navbar
-	// partagée que compte/annuaire/edition. Chacun ne définit que "corps" dans
-	// ce jeu, donc aucune collision.
-	if t, err := template.New("simple.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/simple.html"); err == nil {
-		pages["simple"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit simple : %w", err)
-	}
-	if t, err := template.New("mastodon.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/mastodon.html"); err == nil {
-		pages["mastodon"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit mastodon : %w", err)
-	}
-	if t, err := template.New("nouveau.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/nouveau.html"); err == nil {
-		pages["nouveau"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit nouveau : %w", err)
-	}
-	if t, err := template.New("sysop.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/sysop.html"); err == nil {
-		pages["sysop"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit sysop : %w", err)
-	}
-	// Médiathèque : le podcaster en arborescence (#1056). Le corps reste son
-	// propre `{{define "mediatheque"}}` (rendu via rendMediatheque/ExecuteTemplate
-	// direct, pas "pagenr") ; layout/newsroom/coquillenr rejoignent le jeu
-	// UNIQUEMENT pour que avmast/avrubriques/avacces (et `vignette`) résolvent
-	// depuis son propre gabarit (masthead médaillon + navbar partagée, #1114).
-	if t, err := template.New("mediatheque.html").Funcs(fn).
-		ParseFS(assets, "templates/layout.html", "templates/newsroom.html", "templates/dock.html", "templates/coquillenr.html", "templates/mediatheque.html"); err == nil {
-		pages["mediatheque"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit mediatheque : %w", err)
-	}
-	// Carte /micro (#1265), gabarit autonome : la carte n'a ni entête de site
-	// ni navigation — elle EST la cardlet.
-	if t, err := template.New("micro.html").Funcs(fn).
-		ParseFS(assets, "templates/micro.html"); err == nil {
-		pages["micro"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit micro : %w", err)
-	}
-	// Lecteur détaché (#1056), gabarit autonome pour la fenêtre pop-out.
-	if t, err := template.New("player.html").Funcs(fn).
-		ParseFS(assets, "templates/player.html"); err == nil {
-		pages["player"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit player : %w", err)
-	}
-	// Article collaboratif (#1056 stage 3), gabarit autonome (éditeur à plusieurs mains).
-	if t, err := template.New("article.html").Funcs(fn).
-		ParseFS(assets, "templates/article.html"); err == nil {
-		pages["article"] = t
-	} else {
-		return nil, fmt.Errorf("gabarit article : %w", err)
-	}
-	s := &Server{st: st, auth: auth, opt: opt, tpl: pages, mux: http.NewServeMux(), youtube: yt, pres: nouvellePresence()}
+	pages := tplL[langueSource]
+	s := &Server{st: st, auth: auth, opt: opt, tpl: pages, tplL: tplL, mux: http.NewServeMux(), youtube: yt, pres: nouvellePresence()}
 	// L'empreinte de cache (?v=) couvre les TROIS feuilles/scripts servis : le
 	// WAF de la board efface Cache-Control/ETag (voir layout.html), donc une
 	// feuille changée sans empreinte neuve resterait invisible au navigateur.

@@ -6,7 +6,7 @@
   newsroom.{css,js} (lecteur audio réel + écoute en continu). CSP stricte :
   data-* + délégation, aucun style/onclick en ligne.
 -->
-{{define "mediatheque"}}<!doctype html><html lang="fr"><head>
+{{define "mediatheque"}}<!doctype html><html lang="{{langue}}" data-sbx-textes="{{textesJS}}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Titre}} — {{.Site}}</title>
 <meta name="sbx-no-health-banner">
@@ -20,38 +20,38 @@
     {{template "avrubriques" .}}
     {{template "avacces" .}}
     <div class="pnl">
-      <h3>Types</h3>
+      <h3>{{tr "bbs.types" "Types"}}</h3>
       <div class="types">
-        <button class="type on" type="button" data-act="filt" data-f="all">✦ tout</button>
-        <button class="type" type="button" data-act="filt" data-f="podcast">🎧 podcasts</button>
-        <button class="type" type="button" data-act="filt" data-f="audiobook">📖 livres audio</button>
-        <button class="type" type="button" data-act="filt" data-f="serie">🎬 séries</button>
+        <button class="type on" type="button" data-act="filt" data-f="all">{{tr "bbs.tout" "✦ tout"}}</button>
+        <button class="type" type="button" data-act="filt" data-f="podcast">{{tr "bbs.podcasts" "🎧 podcasts"}}</button>
+        <button class="type" type="button" data-act="filt" data-f="audiobook">{{tr "bbs.livres-audio" "📖 livres audio"}}</button>
+        <button class="type" type="button" data-act="filt" data-f="serie">{{tr "bbs.series" "🎬 séries"}}</button>
       </div>
     </div>
     <div class="pnl">
-      <h3>Flux <span class="n">{{len .Medias}}</span></h3>
+      <h3>{{tr "bbs.flux" "Flux"}} <span class="n">{{len .Medias}}</span></h3>
       {{range .Medias}}<a class="rub" href="#f{{.ID}}"><span class="g">{{.Glyphe}}</span><span class="nm">{{.Titre}}</span><span class="ct">{{len .Episodes}}</span></a>{{end}}
     </div>
   </aside>
 
   <main class="feed">
     {{if .News}}{{template "avunealune" .}}{{end}}
-    <div class="feedhead"><h2 class="serif">Médiathèque</h2><span class="sub">flux du podcaster · écoute en continu</span></div>
+    <div class="feedhead"><h2 class="serif">{{tr "bbs.mediatheque" "Médiathèque"}}</h2><span class="sub">{{tr "bbs.flux-du-podcaster-ecoute-en" "flux du podcaster · écoute en continu"}}</span></div>
     {{range $f := .Medias}}
     <section class="podfeed" id="f{{$f.ID}}" data-k="{{$f.Type}}">
       <div class="pfhead">
         <div class="pfcover"><span class="pfglyph">{{$f.Glyphe}}</span><img class="pfimg" src="{{$f.Vignette}}" alt="" loading="lazy"></div>
         <div class="pfmeta">
-          <span class="tag {{$f.Type}}">{{$f.Glyphe}} {{if eq $f.Type "audiobook"}}livre audio{{else if eq $f.Type "serie"}}série{{else}}podcast{{end}}</span>
+          <span class="tag {{$f.Type}}">{{$f.Glyphe}} {{if eq $f.Type "audiobook"}}{{tr "bbs.livre-audio" "livre audio"}}{{else if eq $f.Type "serie"}}{{tr "bbs.serie" "série"}}{{else}}{{tr "bbs.podcast" "podcast"}}{{end}}</span>
           <h3>{{$f.Titre}}</h3>
-          <span class="sub">{{len $f.Episodes}} épisode(s){{if eq $f.Type "audiobook"}} · chapitres 1→{{len $f.Episodes}}{{else}} · récent d'abord{{end}}</span>
+          <span class="sub">{{len $f.Episodes}} {{tr "bbs.episode-s" "épisode(s)"}}{{if eq $f.Type "audiobook"}} {{tr "bbs.chapitres-1" "· chapitres 1→"}}{{len $f.Episodes}}{{else}} {{tr "bbs.recent-d-abord" "· récent d'abord"}}{{end}}</span>
         </div>
-        <button class="btn primary" type="button" data-act="playfeed" aria-label="Tout écouter">▶ Tout écouter</button>
+        <button class="btn primary" type="button" data-act="playfeed" aria-label="{{tr "bbs.tout-ecouter" "Tout écouter"}}">{{tr "bbs.tout-ecouter-2" "▶ Tout écouter"}}</button>
       </div>
       <ol class="eplist">
         {{range $f.Episodes}}
         <li class="ep">
-          <button class="play sm" type="button" data-act="play" data-media="{{.Media}}" data-feed="{{$f.ID}}" data-title="{{.Titre}}" data-sub="{{$f.Titre}}" aria-label="Écouter">▶</button>
+          <button class="play sm" type="button" data-act="play" data-media="{{.Media}}" data-feed="{{$f.ID}}" data-title="{{.Titre}}" data-sub="{{$f.Titre}}" aria-label="{{tr "bbs.ecouter" "Écouter"}}">▶</button>
           <span class="epnum">{{.Numero}}</span>
           <span class="eptitle">{{.Titre}}</span>
           {{if .Duree}}<span class="epdur">{{.Duree}}</span>{{end}}
@@ -60,14 +60,14 @@
       </ol>
     </section>
     {{else}}
-    <div class="pnl empty">Aucun média téléchargé pour l'instant.</div>
+    <div class="pnl empty">{{tr "bbs.aucun-media-telecharge-pour-l" "Aucun média téléchargé pour l'instant."}}</div>
     {{end}}
   </main>
 
   <aside class="rail rr">
     <div class="pnl">
-      <h3>Écoute</h3>
-      <div class="teaser"><b>En continu.</b> Lance « Tout écouter » d'un flux, ou un épisode : la lecture enchaîne automatiquement le suivant. Un livre audio se lit du chapitre 1 au dernier ; un podcast, du plus récent au plus ancien.</div>
+      <h3>{{tr "bbs.ecoute" "Écoute"}}</h3>
+      <div class="teaser"><b>{{tr "bbs.en-continu" "En continu."}}</b> {{tr "bbs.lance-tout-ecouter-d-un" "Lance « Tout écouter » d'un flux, ou un épisode : la lecture enchaîne automatiquement le suivant. Un livre audio se lit du chapitre 1 au dernier ; un podcast, du plus récent au plus ancien."}}</div>
     </div>
   </aside>
 </div>

@@ -16,6 +16,11 @@
 // clé (av-theme) et le même basculement, dans son PROPRE bloc — la bascule du
 // rail ci-dessous sort tôt quand il n'y a pas de rail, ce qui aurait sauté le
 // thème s'il avait vécu là.
+// Textes traduits par le serveur (#4413) : attribut data-sbx-textes de la page (JSON échappé par html/template) ;
+// absent ou illisible : le français. Défini à l'identique dans chaque script qui en a besoin.
+var TX = TX || (function () { try { var e = document.querySelector('[data-sbx-textes]'); return JSON.parse((e && e.getAttribute('data-sbx-textes')) || '{}') || {}; } catch (x) { return {}; } })();
+function tx(k, fr) { return typeof TX[k] === 'string' && TX[k] ? TX[k] : fr; }
+
 (function () {
   var r = document.documentElement;
   try { var sv = localStorage.getItem('av-theme'); if (sv) r.setAttribute('data-theme', sv); } catch (e) {}
@@ -72,7 +77,7 @@
           // capture (ytsas add+conserve). Retour visuel discret ; l'objet
           // montrera la source montée aux vues suivantes (re-résolution).
           parent.postMessage({ sbx: 'souverain', url: mo.getAttribute('data-souverain') || '', titre: titre }, '*');
-          mo.textContent = '⤓ rapatriement…'; mo.setAttribute('aria-disabled', 'true');
+          mo.textContent = tx('js.rapatriement', '⤓ rapatriement…'); mo.setAttribute('aria-disabled', 'true');
         } else {
           parent.postMessage({
             sbx: mo.hasAttribute('data-voir') ? 'voir' : 'diffuser',
@@ -241,9 +246,9 @@
             if (j.ok) poser(zone, j.url);
             // L'ERREUR EST DITE, pas avalee : un envoi refuse en silence donne
             // l'impression que le bouton ne marche pas.
-            else alert('Envoi refusé : ' + (j.error || 'raison inconnue'));
+            else alert(tx('js.envoi-refuse', 'Envoi refusé : ') + (j.error || tx('js.raison-inconnue', 'raison inconnue')));
           })
-          .catch(function (e) { alert('Envoi impossible : ' + e.message); })
+          .catch(function (e) { alert(tx('js.envoi-impossible', 'Envoi impossible : ') + e.message); })
           .finally(function () {
             bouton.disabled = false;
             bouton.textContent = libelle;
@@ -285,9 +290,9 @@
       }).then(function (r) { return r.json(); })
         .then(function (j) {
           if (j.ok) poser(zone, j.url);
-          else alert('Image collée refusée : ' + (j.error || 'raison inconnue'));
+          else alert(tx('js.image-refusee', 'Image collée refusée : ') + (j.error || tx('js.raison-inconnue', 'raison inconnue')));
         })
-        .catch(function (err) { alert('Collage impossible : ' + err.message); });
+        .catch(function (err) { alert(tx('js.collage-impossible', 'Collage impossible : ') + err.message); });
     });
 
     // ── NOTE VOCALE ET NOTE VIDEO ───────────────────────────────────────────
@@ -328,8 +333,8 @@
       b.addEventListener('click', function () {
         if (rec && rec.state === 'recording') { rec.stop(); return; }
         if (!navigator.mediaDevices || !window.MediaRecorder) {
-          alert("Ce navigateur ne sait pas enregistrer. Le trombone reste "
-              + "disponible pour envoyer un fichier deja enregistre.");
+          alert(tx('js.sans-enregistreur', "Ce navigateur ne sait pas enregistrer. Le trombone reste "
+              + "disponible pour envoyer un fichier deja enregistre."));
           return;
         }
         var type = choisi();
@@ -356,9 +361,9 @@
               }).then(function (r) { return r.json(); })
                 .then(function (j) {
                   if (j.ok) poser(zone, j.url);
-                  else alert('Envoi refusé : ' + (j.error || 'raison inconnue'));
+                  else alert(tx('js.envoi-refuse', 'Envoi refusé : ') + (j.error || tx('js.raison-inconnue', 'raison inconnue')));
                 })
-                .catch(function (e) { alert('Envoi impossible : ' + e.message); })
+                .catch(function (e) { alert(tx('js.envoi-impossible', 'Envoi impossible : ') + e.message); })
                 .finally(function () { b.disabled = false; b.textContent = icone; });
             };
             rec.start();
@@ -373,8 +378,8 @@
           .catch(function () {
             // ON DIT OU AUTORISER, pas « erreur ». Le refus de permission est le
             // cas de loin le plus frequent, et le seul sur lequel on peut agir.
-            alert("Micro ou caméra refusé. Autorisez l'accès à ce site dans les "
-                + "réglages du navigateur, puis réessayez.");
+            alert(tx('js.micro-refuse', "Micro ou caméra refusé. Autorisez l'accès à ce site dans les "
+                + "réglages du navigateur, puis réessayez."));
           });
       });
     });
@@ -495,15 +500,15 @@
     tiroir.id = 'tiroir';
     tiroir.setAttribute('role', 'dialog');
     tiroir.setAttribute('aria-modal', 'true');
-    tiroir.setAttribute('aria-label', 'Menu');
+    tiroir.setAttribute('aria-label', tx('js.menu', 'Menu'));
     var tete = document.createElement('div');
     tete.className = 'tiroir-tete';
     var titre = document.createElement('b');
-    titre.textContent = 'Menu';
+    titre.textContent = tx('js.menu', 'Menu');
     var fermer = document.createElement('button');
     fermer.type = 'button';
     fermer.className = 'ibtn';
-    fermer.setAttribute('aria-label', 'Fermer le menu');
+    fermer.setAttribute('aria-label', tx('js.fermer-menu', 'Fermer le menu'));
     fermer.textContent = '✕';
     tete.appendChild(titre);
     tete.appendChild(fermer);

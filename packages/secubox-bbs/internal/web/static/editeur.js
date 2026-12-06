@@ -18,6 +18,11 @@
 // qu'un editeur nomme « body » ; la messagerie interne en a un second, nomme
 // « corps », et il serait reste sans barre d'outils, ou pire aurait pilote la
 // zone de l'autre editeur si les deux avaient cohabite.
+// Textes traduits par le serveur (#4413) : attribut data-sbx-textes de la page (JSON échappé par html/template) ;
+// absent ou illisible : le français. Défini à l'identique dans chaque script qui en a besoin.
+var TX = TX || (function () { try { var e = document.querySelector('[data-sbx-textes]'); return JSON.parse((e && e.getAttribute('data-sbx-textes')) || '{}') || {}; } catch (x) { return {}; } })();
+function tx(k, fr) { return typeof TX[k] === 'string' && TX[k] ? TX[k] : fr; }
+
 (function () {
   function cable(zone) {
     var tools = zone.querySelector('.tools');
@@ -48,7 +53,7 @@
       else if (b.dataset.lien) {
         // Le schema est verifie A NOUVEAU cote serveur : ce controle-ci n'est
         // qu'une politesse envers celui qui tape, jamais une garde.
-        var u = prompt('Adresse du lien (http, https ou mailto)');
+        var u = prompt(tx('js.adresse-lien', 'Adresse du lien (http, https ou mailto)'));
         if (!u) return;
         var d = area.selectionStart, f = area.selectionEnd;
         var sel = area.value.slice(d, f) || 'texte';

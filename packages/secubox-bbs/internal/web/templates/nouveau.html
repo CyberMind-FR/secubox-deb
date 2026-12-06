@@ -7,61 +7,60 @@
 
 {{define "corps"}}
 <div class="s621f16f">
-<div class="ph"><div><h1 class="serif">{{if .SourceURL}}Déposer une source{{else}}Ouvrir un fil{{end}}</h1>
-<p>Le premier message part sur le disque en Markdown ; la base ne fait que l'indexer.</p></div></div>
+<div class="ph"><div><h1 class="serif">{{if .SourceURL}}{{tr "bbs.deposer-une-source" "Déposer une source"}}{{else}}{{tr "bbs.ouvrir-un-fil" "Ouvrir un fil"}}{{end}}</h1>
+<p>{{tr "bbs.le-premier-message-part-sur" "Le premier message part sur le disque en Markdown ; la base ne fait que l'indexer."}}</p></div></div>
 {{if .Err}}<div class="note sa2d3b14"><b>{{.Err}}</b></div>{{end}}
 <form method="post" action="/nouveau">
 <input type="hidden" name="csrf" value="{{.V.CSRF}}">
 {{if .SourceURL}}
 <input type="hidden" name="src" value="{{.SourceURL}}">
-<div class="note"><b>{{.SrcType.Glyphe}} Source · {{.SrcType.Label}}</b><br>
+<div class="note"><b>{{tr "bbs.v1-source-v2" "{v1} Source · {v2}" "v1" .SrcType.Glyphe "v2" .SrcType.Label}}</b><br>
 <span class="mono">{{.SourceURL}}</span><br>
-Ajoutez un titre et votre regard — le lien ouvre la discussion. Le dossier reste <b>local</b> (privé) jusqu'à publication.</div>
+{{tr "bbs.ajoutez-un-titre-et-votre" "Ajoutez un titre et votre regard — le lien ouvre la discussion. Le dossier reste"}} <b>{{tr "bbs.local" "local"}}</b> {{tr "bbs.prive-jusqu-a-publication" "(privé) jusqu'à publication."}}</div>
 {{end}}
 <div class="card pad stack s42a6ced">
-  <label class="s3fb7839">Salon
+  <label class="s3fb7839">{{tr "bbs.salon" "Salon"}}
     <select name="categorie" class="sa9ef1c9">
       {{range .Cats}}<option value="{{.ID}}">{{.Title}}</option>{{end}}
     </select></label>
-  <label class="s3fb7839">Titre
+  <label class="s3fb7839">{{tr "bbs.titre" "Titre"}}
     <input name="title" required autofocus maxlength="200"
       class="sa9ef1c9"></label>
 </div>
 <div class="editor">
   <div class="tools" id="tools">
-    <button class="tool" type="button" data-w="**" title="Gras"><b>B</b></button>
-    <button class="tool" type="button" data-w="*" title="Italique"><i>I</i></button>
-    <button class="tool" type="button" data-p="## " title="Titre">H2</button>
-    <button class="tool" type="button" data-p="- " title="Liste">☰</button>
-    <button class="tool" type="button" data-p="&gt; " title="Citation">❝</button>
-    <button class="tool mono" type="button" data-w="`" title="Code">&lt;/&gt;</button>
+    <button class="tool" type="button" data-w="**" title="{{tr "bbs.gras" "Gras"}}"><b>B</b></button>
+    <button class="tool" type="button" data-w="*" title="{{tr "bbs.italique" "Italique"}}"><i>I</i></button>
+    <button class="tool" type="button" data-p="## " title="{{tr "bbs.titre" "Titre"}}">H2</button>
+    <button class="tool" type="button" data-p="- " title="{{tr "bbs.liste" "Liste"}}">☰</button>
+    <button class="tool" type="button" data-p="&gt; " title="{{tr "bbs.citation" "Citation"}}">❝</button>
+    <button class="tool mono" type="button" data-w="`" title="{{tr "bbs.code" "Code"}}">{{tr "bbs.x" "</>"}}</button>
     <span class="sep"></span>
-    <button class="tool" type="button" data-lien="1" title="Lien">⛓</button>
-            <button class="tool joindre" type="button" title="Joindre une image, un son, une vidéo"
+    <button class="tool" type="button" data-lien="1" title="{{tr "bbs.lien" "Lien"}}">⛓</button>
+            <button class="tool joindre" type="button" title="{{tr "bbs.joindre-une-image-un-son" "Joindre une image, un son, une vidéo"}}"
                     data-csrf="{{.V.CSRF}}">📎</button>
             <input type="file" class="s-invisible" accept="image/*,audio/*,video/*">
             <button class="tool enregistrer" type="button" data-mode="audio"
-                    title="Note vocale : enregistrer, puis renvoyer pour joindre"
+                    title="{{tr "bbs.note-vocale-enregistrer-puis-renvoyer" "Note vocale : enregistrer, puis renvoyer pour joindre"}}"
                     data-csrf="{{.V.CSRF}}">🎙</button>
             <button class="tool enregistrer" type="button" data-mode="video"
-                    title="Note vidéo : enregistrer, puis renvoyer pour joindre"
+                    title="{{tr "bbs.note-video-enregistrer-puis-renvoyer" "Note vidéo : enregistrer, puis renvoyer pour joindre"}}"
                     data-csrf="{{.V.CSRF}}">🎥</button>
   </div>
   <textarea class="area se78b7e7" name="body" rows="9" required
    
-    placeholder="Écrivez le premier message…"></textarea>
+    placeholder="{{tr "bbs.ecrivez-le-premier-message" "Écrivez le premier message…"}}"></textarea>
   <div class="foot">
-    <span class="sdf3b93c">Visibilité&nbsp;:</span>
-    <label class="btn sm"><input type="radio" name="visibility" value="local" checked> Local</label>
-    <label class="btn sm"><input type="radio" name="visibility" value="public"> Public</label>
-    <div class="sca6fc03"><button class="btn primary" type="submit">Ouvrir le fil</button></div>
+    <span class="sdf3b93c">{{tr "bbs.visibilite" "Visibilité :"}}</span>
+    <label class="btn sm"><input type="radio" name="visibility" value="local" checked> {{tr "bbs.local-2" "Local"}}</label>
+    <label class="btn sm"><input type="radio" name="visibility" value="public"> {{tr "bbs.public-2" "Public"}}</label>
+    <div class="sca6fc03"><button class="btn primary" type="submit">{{tr "bbs.ouvrir-le-fil" "Ouvrir le fil"}}</button></div>
   </div>
 </div>
 </form>
 <div class="note v sc53ea1d">
-  <b>Public veut dire lisible depuis internet.</b>
-  Un fil local reste dans la maison : il n'est ni listé, ni accessible par son
-  adresse. Seul un fil public peut ensuite devenir un billet.
+  <b>{{tr "bbs.public-veut-dire-lisible-depuis" "Public veut dire lisible depuis internet."}}</b>
+  {{tr "bbs.un-fil-local-reste-dans" "Un fil local reste dans la maison : il n'est ni listé, ni accessible par son adresse. Seul un fil public peut ensuite devenir un billet."}}
 </div>
 </div>
 <script src="/static/editeur.js?v={{.VCSS}}" defer></script>

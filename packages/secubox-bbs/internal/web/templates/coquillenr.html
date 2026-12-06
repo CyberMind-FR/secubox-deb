@@ -9,7 +9,7 @@
   {{template "corps"}} (défini par compte.html, etc.). bbs.css fournit les
   classes du corps, newsroom.css est chargée APRÈS et l'emporte sur la coquille.
 -->
-{{define "pagenr"}}<!doctype html><html lang="fr"><head>
+{{define "pagenr"}}<!doctype html><html lang="{{langue}}" data-sbx-textes="{{textesJS}}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{if .Titre}}{{.Titre}} — {{end}}{{.Site}}</title>
 <meta name="sbx-no-health-banner">
@@ -36,7 +36,7 @@
      mais le rail GAUCHE porte la liste des conversations (le « menu » du module,
      jadis dans la colonne de layout.html) au lieu des rubriques. Le corps
      (mp.html) est reutilise tel quel ; il charge lui-meme editeur.js. */}}
-{{define "mpnr"}}<!doctype html><html lang="fr"><head>
+{{define "mpnr"}}<!doctype html><html lang="{{langue}}" data-sbx-textes="{{textesJS}}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{if .Titre}}{{.Titre}} — {{end}}{{.Site}}</title>
 <meta name="sbx-no-health-banner">
@@ -47,11 +47,11 @@
 <div class="wrap">
   <aside class="rail">
     <div class="pnl">
-      <h3>Messages <span class="n">{{len .Convs}}</span></h3>
+      <h3>{{tr "bbs.messages" "Messages"}} <span class="n">{{len .Convs}}</span></h3>
       {{range .Convs}}<a class="rub conv{{if eq .Handle $.Avec.Handle}} on{{end}}" href="/mp/{{.Handle}}"{{if eq .Handle $.Avec.Handle}} aria-current="page"{{end}}>{{template "vignette" (vignette .Avatar .Handle)}}<span class="nm">{{.Nom}}{{if .Dernier}}<small class="ap">{{.Dernier}}</small>{{end}}</span>{{if .NonLus}}<span class="ct">{{.NonLus}}</span>{{end}}</a>
-      {{else}}<div class="teaser">Aucune conversation. Écrivez à un membre depuis l'annuaire.</div>{{end}}
-      {{if .Carnet}}<h3>Carnet</h3>{{range .Carnet}}<a class="rub conv{{if eq .Handle $.Avec.Handle}} on{{end}}" href="/mp/{{.Handle}}"{{if eq .Handle $.Avec.Handle}} aria-current="page"{{end}}>{{template "vignette" (vignette .Avatar .Handle)}}<span class="nm">{{.Display}}{{if .Note}}<small class="ap">{{.Note}}</small>{{end}}</span></a>{{end}}{{end}}
-      <a class="rub" href="/mp/annuaire"><span class="g">🔍</span><span class="nm">Annuaire des membres</span></a>
+      {{else}}<div class="teaser">{{tr "bbs.aucune-conversation-ecrivez-a-un" "Aucune conversation. Écrivez à un membre depuis l'annuaire."}}</div>{{end}}
+      {{if .Carnet}}<h3>{{tr "bbs.carnet" "Carnet"}}</h3>{{range .Carnet}}<a class="rub conv{{if eq .Handle $.Avec.Handle}} on{{end}}" href="/mp/{{.Handle}}"{{if eq .Handle $.Avec.Handle}} aria-current="page"{{end}}>{{template "vignette" (vignette .Avatar .Handle)}}<span class="nm">{{.Display}}{{if .Note}}<small class="ap">{{.Note}}</small>{{end}}</span></a>{{end}}{{end}}
+      <a class="rub" href="/mp/annuaire"><span class="g">🔍</span><span class="nm">{{tr "bbs.annuaire-des-membres" "Annuaire des membres"}}</span></a>
     </div>
     {{template "avacces" .}}
   </aside>

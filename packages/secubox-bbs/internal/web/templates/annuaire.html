@@ -10,9 +10,9 @@
 {{if .Msg}}<div class="note m s42a6ced"><b>{{.Msg}}</b></div>{{end}}
 
 <form class="annuaire-recherche" method="get" action="/mp/annuaire">
-  <input name="q" value="{{.Q}}" placeholder="Pseudonyme ou nom…"
-         aria-label="Chercher un membre" autofocus>
-  <button class="btn primary" type="submit">Chercher</button>
+  <input name="q" value="{{.Q}}" placeholder="{{tr "bbs.pseudonyme-ou-nom" "Pseudonyme ou nom…"}}"
+         aria-label="{{tr "bbs.chercher-un-membre" "Chercher un membre"}}" autofocus>
+  <button class="btn primary" type="submit">{{tr "bbs.chercher" "Chercher"}}</button>
 </form>
 
 {{if .Annuaire}}
@@ -26,16 +26,16 @@
       {{if .Note}}<span class="d">— {{.Note}}</span>{{end}}
     </div>
     <div class="annuaire-actions">
-      <a class="btn sm" href="/mp/{{.Handle}}">✉ Écrire</a>
+      <a class="btn sm" href="/mp/{{.Handle}}">{{tr "bbs.ecrire" "✉ Écrire"}}</a>
       <form method="post" action="/mp/carnet" class="s6b8b63d">
         <input type="hidden" name="csrf" value="{{$.V.CSRF}}">
         <input type="hidden" name="qui" value="{{.Handle}}">
         <input type="hidden" name="retour" value="/mp/annuaire?q={{$.Q}}">
         {{if .AuCarnet}}
           <input type="hidden" name="action" value="retirer">
-          <button class="btn sm" type="submit" title="Retirer du carnet">★ Au carnet</button>
+          <button class="btn sm" type="submit" title="{{tr "bbs.retirer-du-carnet" "Retirer du carnet"}}">{{tr "bbs.au-carnet" "★ Au carnet"}}</button>
         {{else}}
-          <button class="btn sm" type="submit" title="Ajouter au carnet">☆ Ajouter</button>
+          <button class="btn sm" type="submit" title="{{tr "bbs.ajouter-au-carnet" "Ajouter au carnet"}}">{{tr "bbs.ajouter" "☆ Ajouter"}}</button>
         {{end}}
       </form>
     </div>
@@ -44,15 +44,13 @@
 </div>
 {{else}}
 <div class="card pad sb0455c2">
-  {{if .Q}}Aucun membre ne correspond à « {{.Q}} ».
-  {{else}}Aucun autre membre pour l'instant.{{end}}
+  {{if .Q}}{{tr "bbs.aucun-membre-ne-correspond-a" "Aucun membre ne correspond à « {v1} »." "v1" .Q}}
+  {{else}}{{tr "bbs.aucun-autre-membre-pour-l" "Aucun autre membre pour l'instant."}}{{end}}
 </div>
 {{end}}
 
 <div class="note v s92c18f6">
-  <b>Le carnet est un raccourci, pas une relation.</b>
-  Y mettre quelqu'un ne l'en informe pas et ne l'oblige à rien — c'est votre
-  carnet d'adresses, il ne regarde que vous. Les contacts enregistrés
-  apparaissent en tête de la colonne des conversations.
+  <b>{{tr "bbs.le-carnet-est-un-raccourci" "Le carnet est un raccourci, pas une relation."}}</b>
+  {{tr "bbs.y-mettre-quelqu-un-ne" "Y mettre quelqu'un ne l'en informe pas et ne l'oblige à rien — c'est votre carnet d'adresses, il ne regarde que vous. Les contacts enregistrés apparaissent en tête de la colonne des conversations."}}
 </div>
 {{end}}

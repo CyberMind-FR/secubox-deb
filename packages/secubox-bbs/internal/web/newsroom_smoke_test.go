@@ -16,6 +16,7 @@ import (
 // des données réalistes (fil, podcast, vidéo, billet) avant tout déploiement.
 func TestNewsroomExecute(t *testing.T) {
 	fn := template.FuncMap{
+		"tr": trFR, "langue": langueFR, "textesJS": func() string { return "{}" }, // gabarits traduits (#4413) : français
 		"rendu": Render, "lien": LienApercu, "date": humain, "taille": octets, "glypheSalon": func(string, int) string { return "◆" },
 		"vignette": func(a int64, i string) map[string]any { return map[string]any{"A": a, "I": i} },
 		"decalage": func(n int) string { return "" }, "urlembed": func(s string) string { return s }, "vignetteVideo": func(string) string { return "" }, "objetMediaURL": func(string) string { return "" },
@@ -71,6 +72,7 @@ func TestNewsroomExecute(t *testing.T) {
 // coquillenr.html + mediatheque.html), pas mediatheque.html seul.
 func TestMediathequeExecute(t *testing.T) {
 	fn := template.FuncMap{
+		"tr": trFR, "langue": langueFR, "textesJS": func() string { return "{}" }, // gabarits traduits (#4413) : français
 		"rendu": Render, "lien": LienApercu, "date": humain, "taille": octets, "glypheSalon": func(string, int) string { return "◆" },
 		"vignette": func(a int64, i string) map[string]any { return map[string]any{"A": a, "I": i} },
 		"decalage": func(n int) string { return "" }, "urlembed": func(s string) string { return s }, "vignetteVideo": func(string) string { return "" }, "objetMediaURL": func(string) string { return "" },
@@ -130,6 +132,7 @@ func TestMediathequeExecute(t *testing.T) {
 
 func TestArticleExecute(t *testing.T) {
 	fn := template.FuncMap{
+		"tr": trFR, "langue": langueFR, "textesJS": func() string { return "{}" }, // gabarits traduits (#4413) : français
 		"rendu": Render, "lien": LienApercu, "date": humain, "taille": octets, "glypheSalon": func(string, int) string { return "◆" },
 		"vignette":   func(a int64, i string) map[string]any { return map[string]any{"A": a, "I": i} },
 		"decalage":   func(n int) string { return "" },
@@ -173,6 +176,7 @@ func TestArticleExecute(t *testing.T) {
 
 func TestPlayerExecute(t *testing.T) {
 	fn := template.FuncMap{
+		"tr": trFR, "langue": langueFR, "textesJS": func() string { return "{}" }, // gabarits traduits (#4413) : français
 		"rendu": Render, "lien": LienApercu, "date": humain, "taille": octets, "glypheSalon": func(string, int) string { return "◆" },
 		"vignette": func(a int64, i string) map[string]any { return map[string]any{"A": a, "I": i} },
 		"decalage": func(n int) string { return "" }, "urlembed": func(s string) string { return s }, "vignetteVideo": func(string) string { return "" }, "objetMediaURL": func(string) string { return "" },
@@ -210,6 +214,7 @@ func TestPlayerExecute(t *testing.T) {
 // et la médiathèque (contenu de vitrine) porte « public » (#1131z).
 func TestNewsroomTamponsTroisEtats(t *testing.T) {
 	fn := template.FuncMap{
+		"tr": trFR, "langue": langueFR, "textesJS": func() string { return "{}" }, // gabarits traduits (#4413) : français
 		"rendu": Render, "lien": LienApercu, "date": humain, "taille": octets, "glypheSalon": func(string, int) string { return "◆" },
 		"vignette": func(a int64, i string) map[string]any { return map[string]any{"A": a, "I": i} },
 		"decalage": func(n int) string { return "" }, "urlembed": func(s string) string { return s }, "vignetteVideo": func(string) string { return "" }, "objetMediaURL": func(string) string { return "" },
@@ -258,6 +263,7 @@ func TestNewsroomTamponsTroisEtats(t *testing.T) {
 // vidéo jointe) porte la miniature relayée de son URL — pas le glyphe de repli.
 func TestCarrouselVignetteDuMediaIntegre(t *testing.T) {
 	fn := template.FuncMap{
+		"tr": trFR, "langue": langueFR, "textesJS": func() string { return "{}" }, // gabarits traduits (#4413) : français
 		"rendu": Render, "lien": LienApercu, "date": humain, "taille": octets, "glypheSalon": func(string, int) string { return "◆" },
 		"vignette": func(a int64, i string) map[string]any { return map[string]any{"A": a, "I": i} },
 		"decalage": func(n int) string { return "" }, "urlembed": func(s string) string { return s },
