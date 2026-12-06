@@ -1,3 +1,12 @@
+secubox-sas-analyse (0.1.9-1~trixie1) trixie; urgency=medium
+
+  * zip de regroupement multi-architectures par campagne (ou par chargeur sans campagne) :
+    <arch>/<sha256> + MANIFESTE.json (architecture, sha256, taille, URL masquée, collecte, EVID, verdict), AES
+    « infected », reconstruit si l'ensemble change, écriture atomique, rien sous deux architectures ;
+    GET /regroupements/<nom>.zip (require_jwt) ; zip unitaires inchangés (ref #4481).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 14:18:21 +0100
+
 secubox-sas-analyse (0.1.8-1~trixie1) trixie; urgency=medium
 
   * Chaîne de preuve (maillon 3 : preuves[] avec h3, chaîne complète ou incomplète, jamais réparée) et suivi des campagnes campagnes.json, états observée/analysée/confirmée/protégée/dormante/archivée ; GET /campagnes (ref #4463).

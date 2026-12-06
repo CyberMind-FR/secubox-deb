@@ -38,6 +38,8 @@ profile secubox-sas-analyse-api {
   /data/secubox/sas/echantillons/ r,
   /data/secubox/sas/analyse/ r,
   /data/secubox/sas/analyse/* r,
+  /data/secubox/sas/analyse/regroupements/ r,
+  /data/secubox/sas/analyse/regroupements/*.zip r,
   /var/lib/secubox-sas-analyse/demandes/ r,
   /var/lib/secubox-sas-analyse/demandes/* rw,
   /var/log/secubox/audit.log w,
