@@ -166,7 +166,7 @@ const CATS=()=>[["une",T("cat.une","À la une")],["general",T("cat.general","Gé
   ["economie",T("cat.economie","Éco")],["science",T("cat.science","Science")]];
 function el(h){const d=document.createElement("div");d.innerHTML=h;return d.firstElementChild}
 function tabs(){const t=document.getElementById("tabs");t.innerHTML="";
-  for(const[k,lbl]of CATS()){const b=el(`<button class="tab${k===cat?" on":""}">${lbl}</button>`);
+  for(const[k,lbl]of CATS()){const b=el(`<button class="tab${k===cat?" on":""}">${esc(lbl)}</button>`);
     b.onclick=()=>{cat=k;tabs();charger()};t.appendChild(b)}}
 function ilya(ts){if(!ts)return"";const s=Math.max(1,Math.floor(Date.now()/1000-ts));
   if(s<3600)return T("ilya.min","il y a {n} min",{n:Math.floor(s/60)});if(s<86400)return T("ilya.h","il y a {n} h",{n:Math.floor(s/3600)});
