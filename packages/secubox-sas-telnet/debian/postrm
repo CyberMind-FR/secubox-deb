@@ -10,5 +10,8 @@ if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
     ip link del br-sas 2>/dev/null || true
     apparmor_parser -R /etc/apparmor.d/secubox-sas-telnet 2>/dev/null || true
 fi
+if [ "$1" = "purge" ]; then
+    for _f in /etc/subuid /etc/subgid; do [ -f "$_f" ] && sed -i '/^root:1323000:2000$/d' "$_f"; done
+fi
 #DEBHELPER#
 exit 0
