@@ -1732,5 +1732,18 @@
   "x.tentatives": "Versuche",
   "x.total": "gesamt {n}",
   "x.voir_plus": "{n} weitere anzeigen",
-  "x.vu_motif": "Was gesehen wurde, nach Muster"
+  "x.vu_motif": "Was gesehen wurde, nach Muster",
+  "captures.p.echantillons": "Proben",
+  "captures.ech.avertissement": "Schadhafte Datei, AES-256-verschlüsseltes Zip (Passwort „infected“): nur auf einem Analyse-Arbeitsplatz öffnen.",
+  "captures.col.sha": "sha256",
+  "captures.col.type": "Typ",
+  "captures.col.taille": "Größe",
+  "captures.col.vu": "Gesehen",
+  "captures.col.zip": "Zip",
+  "captures.ech.confirmer": "Schadhafte Datei, verschlüsseltes Zip (Passwort „infected“). Herunterladen?",
+  "captures.collecte.active": "Sammlung aktiv · Proben {b}/{n} blockiert",
+  "captures.collecte.coupee": "Sammlung aus: {r}",
+  "captures.ech.zip": "verschlüsseltes Zip",
+  "captures.ech.aucun": "Keine Probe gesammelt.",
+  "captures.n_echantillons": "{n} Probe(n)"
 }

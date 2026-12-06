@@ -87,6 +87,9 @@
     <section class="pan"><h2><span data-i18n="captures.p.indicateurs">Indicateurs proposés</span> <i data-i18n="captures.observation">observation : rien n'est appliqué</i></h2>
       <table><thead><tr><th data-i18n="captures.col.genre">Genre</th><th data-i18n="captures.col.valeur">Valeur</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.etat">État</th></tr></thead><tbody id="indic"></tbody></table></section>
   </div>
+  <section class="pan"><h2><span data-i18n="captures.p.echantillons">Échantillons</span> <i id="collecteEtat"></i></h2>
+    <p class="note" data-i18n="captures.ech.avertissement">Fichier malveillant, zip chiffré AES-256 (mot de passe « infected ») : ne jamais l'ouvrir hors d'un poste d'analyse.</p>
+    <table><thead><tr><th data-i18n="captures.col.sha">sha256</th><th data-i18n="captures.col.type">Type</th><th data-i18n="captures.col.taille">Taille</th><th data-i18n="captures.col.vu">Vu</th><th data-i18n="captures.col.zip">Zip</th></tr></thead><tbody id="ech"></tbody></table></section>
   <section class="pan"><h2 data-i18n="captures.p.campagnes">Campagnes</h2><div id="campagnes"></div></section>
 </div>
 
@@ -143,7 +146,7 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
       var b=cree('button');b.type='button';b.setAttribute('aria-pressed',String(s.id===ETAT.sel));
       var etat=s.terminee?T("captures.etat.terminee","terminée"):T("captures.etat.encours","en cours");
       add(b,cree('span','mono',masque(s.src)+' · '+etat),
-        cree('small',null,date(s.debut)+' · '+T("captures.n_commandes","{n} commandes",{n:nb(s.commandes)})+' · '+familleTxt(s.famille)));
+        cree('small',null,date(s.debut)+' · '+T("captures.n_commandes","{n} commandes",{n:nb(s.commandes)})+' · '+familleTxt(s.famille)+((s.echantillons||[]).length?' · '+T("captures.n_echantillons","{n} échantillon(s)",{n:nb(s.echantillons.length)}):'')));
       b.addEventListener('click',function(){ETAT.sel=ETAT.vu=s.id;liste();rejeu(s.id);});
       add(box,b);});
   }
@@ -182,16 +185,26 @@ const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.doc
     var ETATS={propose:T("captures.ind.propose","proposé"),ecarte:T("captures.ind.ecarte","écarté")};
     l.slice(0,100).forEach(function(i){add(tb,add(cree('tr'),cree('td',null,i.genre),cree('td','mono',i.valeur||'—'),cree('td',null,nb(i.sources)),cree('td',null,(ETATS[i.etat]||i.etat)+(i.raison?' ('+i.raison+')':''))));});
     if(!l.length){var c=cree('td','vide',T("captures.ind.aucun","Aucun indicateur (2 sources confirmées au moins)."));c.colSpan=4;add(tb,add(cree('tr'),c));}}
+  function telecharger(sha){var h={},t=jeton();if(t)h.Authorization='Bearer '+t;
+    if(!confirm(T("captures.ech.confirmer","Fichier malveillant, zip chiffré (mot de passe « infected »). Télécharger ?")))return;
+    fetch(API+'echantillons/'+sha+'.zip',{headers:h,credentials:'same-origin'}).then(function(r){return r.ok?r.blob():null;}).then(function(b){if(!b)return;
+      var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=sha+'.zip';document.body.appendChild(a);a.click();a.remove();});}
+  function echantillons(d,s){var tb=vide(el('ech')),l=(d&&d.echantillons)||[],c=s&&s.collecte;
+    el('collecteEtat').textContent=c?(c.active?T("captures.collecte.active","collecte active · sondes {b}/{n} bloquées",{b:nb(c.sondes_bloquees),n:nb(c.sondes)}):T("captures.collecte.coupee","collecte coupée : {r}",{r:c.raison||'—'})):'';
+    l.slice(0,100).forEach(function(e){if(!/^[0-9a-f]{64}$/.test(e.sha256||''))return;var b=cree('button',null,T("captures.ech.zip","zip chiffré"));b.type='button';
+      b.addEventListener('click',function(){telecharger(e.sha256);});
+      add(tb,add(cree('tr'),cree('td','mono',e.sha256),cree('td',null,e.type||'—'),cree('td',null,nb(e.taille)),cree('td',null,date(e.derniere)+' · '+nb(e.nombre)),add(cree('td'),b)));});
+    if(!l.length){var x=cree('td','vide',T("captures.ech.aucun","Aucun échantillon collecté."));x.colSpan=5;add(tb,add(cree('tr'),x));}}
   function campagnes(){var box=vide(el('campagnes'));
     if(!ETAT.campagnes.length){add(box,cree('p','vide',T("captures.camp.aucune","Aucune campagne.")));return;}
     ETAT.campagnes.slice(0,50).forEach(function(c){add(box,cree('p','mono',c.id+' · '+familleTxt(c.famille)+' · '+T("captures.camp.ligne","{s} sessions, {n} sources, {p} → {d}",{s:nb(c.sessions),n:nb(c.sources),p:date(c.premiere),d:date(c.derniere)})));});}
 
   function charger(){
-    Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=200'),jget('campagnes'),jget('indicateurs')]).then(function(r){
+    Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=200'),jget('campagnes'),jget('indicateurs'),jget('echantillons')]).then(function(r){
       statut(r[0]);arriere(r[1]);
       ETAT.sessions=(r[2]&&r[2].sessions)||[];ETAT.campagnes=(r[3]&&r[3].campagnes)||[];
       if(!ETAT.sel&&ETAT.sessions.length)ETAT.sel=ETAT.sessions[0].id;
-      liste();campagnes();indicateurs(r[4]);var cur=ETAT.sessions.find(function(s){return s.id===ETAT.sel;});
+      liste();campagnes();indicateurs(r[4]);echantillons(r[5],r[0]);var cur=ETAT.sessions.find(function(s){return s.id===ETAT.sel;});
       if(ETAT.sel&&(ETAT.sel!==ETAT.vu||!cur||!cur.terminee)){ETAT.vu=ETAT.sel;rejeu(ETAT.sel);}hauteur();});
   }
   if(/[?&]embed=1/.test(location.search))document.body.className='emb';
