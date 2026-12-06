@@ -1732,5 +1732,19 @@
   "x.tentatives": "Tentativi",
   "x.total": "totale {n}",
   "x.voir_plus": "Vedi altri {n}",
-  "x.vu_motif": "Ciò che è stato visto, per schema"
+  "x.vu_motif": "Ciò che è stato visto, per schema",
+  "captures.p.echantillons": "Campioni",
+  "captures.ech.avertissement": "File malevolo, zip cifrato AES-256 (password «infected»): non aprirlo mai fuori da una postazione di analisi.",
+  "captures.col.sha": "sha256",
+  "captures.col.type": "Tipo",
+  "captures.col.taille": "Dimensione",
+  "captures.col.vu": "Visto",
+  "captures.col.zip": "Zip",
+  "captures.ech.confirmer": "File malevolo, zip cifrato (password «infected»). Scaricare?",
+  "captures.collecte.active": "raccolta attiva · sonde {b}/{n} bloccate",
+  "captures.collecte.coupee": "raccolta disattivata: {r}",
+  "captures.ech.zip": "zip cifrato",
+  "captures.ech.aucun": "Nessun campione raccolto.",
+  "captures.n_echantillons": "{n} campione/i",
+  "captures.rejeu.choisir": "Scegliere una sessione"
 }

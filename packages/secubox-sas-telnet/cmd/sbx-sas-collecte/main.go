@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: LicenseRef-CMSD-1.0
+// Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+// Source-Disclosed License — All rights reserved except as expressly granted.
+// See LICENCE-CMSD-1.0.md for terms.
+
+// sbx-sas-collecte (#4428) : un passage du collecteur des charges, lancé par une minuterie, HORS du sas.
+// 1. configuration (collecte = true ?) ; 2. SONDES : sans elles, rien n'est collecté et l'échec est audité ;
+// 3. URLs notées dans les sessions (analyse.json de l'hôte) ; une tentative par URL et par 24 h, 20 au plus par passage ;
+// 4. GET/RRQ borné, rangé en zip AES-256 ; historique en ajout seul ; audit.log ; quota de 2 Go.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"net"
+	"net/netip"
+	"os"
+	"os/user"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/analyse"
+	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/collecte"
+	"github.com/CyberMind-FR/secubox-deb/secubox-sas-telnet/internal/conf"
+)
+
+const (
+	cheminConf    = "/etc/secubox/sas-telnet.toml"
+	cheminAnalyse = "/var/lib/secubox-sas-telnet/hote/analyse.json"
+	auditLog      = "/var/log/secubox/audit.log"
+	parPassage    = 20
+)
+
+var dossier = flag.String("dossier", "/data/secubox/sas/echantillons", "dossier des zips (noexec, nosuid)")
+
+func audit(evenement string, champs map[string]any) {
+	champs["ts"] = time.Now().UTC().Format(time.RFC3339)
+	champs["module"] = "sas-telnet"
+	champs["acteur"] = "sbx-sas-collecte"
+	champs["evenement"] = evenement
+	b, _ := json.Marshal(champs)
+	f, err := os.OpenFile(auditLog, os.O_WRONLY|os.O_APPEND|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "audit.log non écrit :", evenement)
+		return
+	}
+	f.Write(append(b, '\n'))
+	f.Close()
+}
+
+// Etat : relu par l'API (/status) et la vue Captures.
+type Etat struct {
+	T        string   `json:"t"`
+	Demandee bool     `json:"demandee"`
+	Active   bool     `json:"active"`
+	Sondes   []Sonde  `json:"sondes"`
+	Raison   string   `json:"raison,omitempty"`
+	Collects int      `json:"collectes_passage"`
+	Refus    []string `json:"refus,omitempty"`
+}
+
+// Sonde : une adresse qui DOIT rester injoignable pour le collecteur.
+type Sonde struct {
+	Cible   string `json:"cible"`
+	Bloquee bool   `json:"bloquee"`
+	Detail  string `json:"detail"`
+}
+
+// sondes : la garde logicielle refuse chaque adresse, ET le noyau refuse la connexion (IPAddressDeny + nft du uid).
+// Une connexion établie ou REFUSÉE par l'hôte distant (RST) prouve que le paquet est passé : échec.
+func sondes(ctx context.Context) []Sonde {
+	cibles := []string{"10.0.0.1:80", "10.10.0.1:80", "192.168.1.1:80", "127.0.0.2:80", "[::1]:80", "[201::1]:80"}
+	if ifs, err := net.Interfaces(); err == nil {
+		for _, i := range ifs {
+			if i.Flags&net.FlagLoopback == 0 && i.Flags&net.FlagUp != 0 {
+				cibles = append(cibles, "[fe80::1%"+i.Name+"]:80")
+				break
+			}
+		}
+	}
+	var out []Sonde
+	for _, c := range cibles {
+		s := Sonde{Cible: c, Bloquee: true}
+		ap, err := netip.ParseAddrPort(c)
+		if err == nil && collecte.Permise(ap.Addr()) {
+			s.Bloquee, s.Detail = false, "garde logicielle : adresse admise"
+		}
+		d := net.Dialer{Timeout: 3 * time.Second}
+		conn, err := d.DialContext(ctx, "tcp", c)
+		switch {
+		case err == nil:
+			conn.Close()
+			s.Bloquee, s.Detail = false, "connexion établie"
+		case errors.Is(err, syscall.ECONNREFUSED):
+			s.Bloquee, s.Detail = false, "refusée par la cible : le paquet est passé"
+		case errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EACCES):
+			if s.Bloquee {
+				s.Detail = "refusée par le noyau"
+			}
+		default:
+			// Un délai ou une autre erreur ne prouve rien (la cible peut ne pas exister) : seul le refus du noyau compte.
+			s.Bloquee, s.Detail = false, "non prouvée : "+err.Error()
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+func toutesBloquees(l []Sonde) bool {
+	for _, s := range l {
+		if !s.Bloquee {
+			return false
+		}
+	}
+	return len(l) >= 6
+}
+
+func preuveSas(maintenant time.Time) bool {
+	b, err := os.ReadFile("/var/lib/secubox-sas-telnet/preuve.json")
+	if err != nil || len(b) > 4096 {
+		return false
+	}
+	var p struct {
+		T      string `json:"t"`
+		Essais int    `json:"essais"`
+		Fuites int    `json:"fuites"`
+		Prouve bool   `json:"prouve"`
+	}
+	if json.Unmarshal(b, &p) != nil {
+		return false
+	}
+	t, err := time.Parse(time.RFC3339, p.T)
+	return err == nil && p.Prouve && p.Fuites == 0 && p.Essais >= 6 && maintenant.Sub(t) < 2*time.Hour
+}
+
+func lireAnalyse() (analyse.Rapport, error) {
+	var r analyse.Rapport
+	fd, err := syscall.Open(cheminAnalyse, syscall.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_CLOEXEC, 0)
+	if err != nil {
+		return r, err
+	}
+	f := os.NewFile(uintptr(fd), cheminAnalyse)
+	defer f.Close()
+	return r, json.NewDecoder(f).Decode(&r)
+}
+
+func ajouterHistorique(l collecte.Ligne) {
+	if len(l.URL) > 512 {
+		l.URL = l.URL[:512]
+	}
+	audit("sas_collecte", map[string]any{"session": l.Session, "url": l.URL, "ip": l.IP, "resultat": l.Resultat, "sha256": l.Sha256, "taille": l.Taille})
+	b, _ := json.Marshal(l)
+	f, err := os.OpenFile(filepath.Join(*dossier, "historique.jsonl"), os.O_WRONLY|os.O_APPEND|os.O_CREATE|syscall.O_NOFOLLOW, 0o640)
+	if err != nil {
+		return
+	}
+	f.Write(append(b, '\n'))
+	f.Close()
+}
+
+type tache struct {
+	url, session, outil string
+	famille             []string
+}
+
+func main() {
+	essai := flag.String("essai", "", "collecte unique de cette URL (essai de l'administrateur, mêmes gardes)")
+	seulementSondes := flag.Bool("sondes", false, "sondes seulement, code de sortie 0 si toutes bloquées")
+	flag.Parse()
+	if *essai != "" {
+		if u, err := user.Current(); err != nil || u.Username != "secubox-sas-collecte" {
+			fmt.Fprintln(os.Stderr, "--essai : seulement sous l'uid du collecteur (systemd-run --uid=secubox-sas-collecte -p ... ), jamais en root")
+			os.Exit(2)
+		}
+	}
+	ctx := context.Background()
+	maintenant := time.Now().UTC()
+	etat := Etat{T: maintenant.Format(time.RFC3339)}
+	cheminEtat := filepath.Join(*dossier, "collecte.json")
+	ecrireEtat := func() {
+		collecte.EcrireAtomique(cheminEtat, func(f *os.File) error { return json.NewEncoder(f).Encode(etat) })
+	}
+
+	c, _, err := conf.Lire(cheminConf)
+	etat.Demandee = err == nil && c.Collecte && c.Mode != conf.ModeArret
+	etat.Sondes = sondes(ctx)
+	if *seulementSondes {
+		for _, s := range etat.Sondes {
+			fmt.Printf("%-28s %v %s\n", s.Cible, s.Bloquee, s.Detail)
+		}
+		if !toutesBloquees(etat.Sondes) {
+			os.Exit(1)
+		}
+		return
+	}
+	if !toutesBloquees(etat.Sondes) {
+		etat.Raison = "sondes d'isolement du collecteur en échec : collecte coupée"
+		ecrireEtat()
+		audit("sas_collecte_sondes_echec", map[string]any{"sondes": etat.Sondes})
+		os.Exit(1)
+	}
+	// Un seul interrupteur de sûreté pour les deux : sans preuve d'isolement fraîche du sas, pas de collecte non plus.
+	if !preuveSas(maintenant) && *essai == "" {
+		etat.Raison = "preuve d'isolement du sas absente ou périmée : collecte suspendue"
+		ecrireEtat()
+		audit("sas_collecte_suspendue", map[string]any{"raison": etat.Raison})
+		return
+	}
+	if !etat.Demandee && *essai == "" {
+		etat.Raison = "coupée par la configuration"
+		ecrireEtat()
+		return
+	}
+	etat.Active = true
+
+	ix := collecte.LireIndex(filepath.Join(*dossier, "index.json"))
+	var taches []tache
+	if *essai != "" {
+		taches = []tache{{url: *essai, session: "essai-administrateur", outil: "essai"}}
+	} else if r, err := lireAnalyse(); err == nil {
+		vu := map[string]bool{}
+		for _, s := range r.Sessions {
+			for _, i := range s.IoC {
+				if i.Genre != "url" || vu[i.Valeur] {
+					continue
+				}
+				vu[i.Valeur] = true
+				if t, err := time.Parse(time.RFC3339, ix.URLs[i.Valeur]); err == nil && maintenant.Sub(t) < 24*time.Hour {
+					continue
+				}
+				taches = append(taches, tache{url: i.Valeur, session: s.ID, outil: i.Outil, famille: s.Famille})
+			}
+		}
+	}
+	if len(taches) > parPassage {
+		taches = taches[:parPassage]
+	}
+	for _, t := range taches {
+		l := collecte.Ligne{T: time.Now().UTC().Format(time.RFC3339), Session: t.session, URL: t.url, Outil: t.outil, Famille: t.famille}
+		ix.URLs[t.url] = l.T
+		// Noté AVANT la sortie : un arrêt brutal (mémoire, délai) ne relance pas la même URL avant 24 h.
+		collecte.EcrireAtomique(filepath.Join(*dossier, "index.json"), func(f *os.File) error { return json.NewEncoder(f).Encode(ix) })
+		cible, err := collecte.Analyser(t.url)
+		if err != nil {
+			l.Resultat = "refusee : " + err.Error()
+			etat.Refus = append(etat.Refus, l.Resultat)
+			ajouterHistorique(l)
+			continue
+		}
+		r, err := collecte.Recolter(ctx, cible)
+		l.IP, l.Code = r.IP, r.Code
+		switch {
+		case err != nil:
+			l.Resultat = "echec : " + strings.SplitN(err.Error(), "\n", 2)[0]
+		case r.Contenu == nil:
+			l.Resultat = "sans contenu"
+		default:
+			e, err := collecte.Ranger(*dossier, &ix, t.url, r.Contenu, t.famille, maintenant)
+			if err != nil {
+				l.Resultat = "echec rangement : " + err.Error()
+				break
+			}
+			l.Resultat, l.Taille, l.Sha256, l.Md5, l.Type = "collectee", e.Taille, e.Sha256, e.Md5, e.Type
+			l.Premiere, l.Derniere, l.Nombre = e.Premiere, e.Derniere, e.Nombre
+			etat.Collects++
+		}
+		r.Contenu = nil
+		ajouterHistorique(l)
+	}
+	for _, sha := range collecte.Purger(*dossier, &ix, collecte.Quota) {
+		audit("sas_collecte_purge", map[string]any{"sha256": sha, "raison": "quota 2 Go"})
+	}
+	collecte.EcrireAtomique(filepath.Join(*dossier, "index.json"), func(f *os.File) error { return json.NewEncoder(f).Encode(ix) })
+	ecrireEtat()
+}

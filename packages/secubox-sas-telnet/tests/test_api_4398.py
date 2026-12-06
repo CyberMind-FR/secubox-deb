@@ -37,6 +37,9 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "ETAT", tmp_path / "etat.json")
     monkeypatch.setattr(main, "HOTE", hote)
     monkeypatch.setattr(main, "SESSIONS", sess)
+    ech = tmp_path / "ech"
+    ech.mkdir()
+    monkeypatch.setattr(main, "ECHANTILLONS", ech)
     main.app.dependency_overrides.clear()
     yield TestClient(main.app)
     main.app.dependency_overrides.clear()
@@ -46,7 +49,7 @@ def test_gardes(env, monkeypatch):
     # Hors mode tableau de bord (qui ouvre la seule lecture SANS adresse, /status, au LAN : voulu).
     import secubox_core.auth as auth
     monkeypatch.setattr(auth, "mode_tableau_de_bord_actif", lambda: False)
-    for route in ("/status", "/arriere-plans", "/sessions", "/campagnes", "/indicateurs",
+    for route in ("/status", "/arriere-plans", "/sessions", "/campagnes", "/indicateurs", "/echantillons", "/echantillons/" + "a" * 64 + ".zip",
                   "/sessions/20261206T100000Z-000000000001"):
         assert env.get(route).status_code in (401, 403), route
     assert env.get("/health").status_code == 200
@@ -62,7 +65,7 @@ def test_status_sans_adresse(env):
     r = env.get("/status").json()
     assert r["sessions_24h"] == 1 and r["sorties_reelles"] == 0 and r["familles_24h"] == {"Mirai": 1}
     assert "203.0.113.5" not in json.dumps(r)
-    assert r["redirection_active"] is False and r["collecte"] is False
+    assert r["redirection_active"] is False and r["collecte"]["active"] is False
     ap = env.get("/arriere-plans").json()["arriere_plans"]
     assert [a["id"] for a in ap if a["verrouille"]] == ["reel", "hybride"]
 
@@ -74,3 +77,25 @@ def test_sessions_jwt(env):
     assert len(r["evenements"]) == 1
     assert env.get("/sessions/20261206T100000Z-000000000002").status_code == 404  # lien symbolique refusé
     assert env.get("/sessions/..%2F..%2Fetc%2Fpasswd").status_code in (400, 404)
+
+
+def test_echantillons_4428(env, tmp_path):
+    """Collecteur (#4428) : fiches et zip sous require_jwt, empreinte validée, lien symbolique refusé."""
+    main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
+    main.app.dependency_overrides[require_lecture] = lambda: {"sub": "admin"}
+    ech = main.ECHANTILLONS
+    sha = "b" * 64
+    (ech / "index.json").write_text(json.dumps({"url_sha": {"http://192.0.2.1/x": sha},
+                                                "echantillons": {sha: {"sha256": sha, "derniere": "2026-12-06T00:00:00Z"}}}))
+    (ech / f"{sha}.zip").write_bytes(b"PK\x03\x04zip")
+    os.symlink("/etc/passwd", ech / ("c" * 64 + ".zip"))
+    (ech / "collecte.json").write_text(json.dumps({"demandee": True, "active": True, "sondes": [{"bloquee": True}] * 7}))
+    assert env.get("/status").json()["collecte"] == {"demandee": True, "active": True, "raison": None, "maj": None,
+                                                     "sondes": 7, "sondes_bloquees": 7}
+    assert env.get("/echantillons").json()["echantillons"][0]["sha256"] == sha
+    r = env.get(f"/echantillons/{sha}.zip")
+    assert r.status_code == 200 and r.content == b"PK\x03\x04zip"
+    assert r.headers["content-type"] == "application/zip" and "attachment" in r.headers["content-disposition"]
+    assert env.get("/echantillons/" + "c" * 64 + ".zip").status_code == 404
+    assert env.get("/echantillons/..%2fetc.zip").status_code in (400, 404)
+    assert env.get("/echantillons/" + "B" * 64 + ".zip").status_code == 400

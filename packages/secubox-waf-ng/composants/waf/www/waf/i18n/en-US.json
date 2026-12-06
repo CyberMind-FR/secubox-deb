@@ -1732,5 +1732,19 @@
   "x.tentatives": "Attempts",
   "x.total": "total {n}",
   "x.voir_plus": "Show {n} more",
-  "x.vu_motif": "What was seen, by pattern"
+  "x.vu_motif": "What was seen, by pattern",
+  "captures.p.echantillons": "Samples",
+  "captures.ech.avertissement": "Malicious file, AES-256 encrypted zip (password “infected”): never open it outside an analysis workstation.",
+  "captures.col.sha": "sha256",
+  "captures.col.type": "Type",
+  "captures.col.taille": "Size",
+  "captures.col.vu": "Seen",
+  "captures.col.zip": "Zip",
+  "captures.ech.confirmer": "Malicious file, encrypted zip (password “infected”). Download?",
+  "captures.collecte.active": "collection active · probes {b}/{n} blocked",
+  "captures.collecte.coupee": "collection off: {r}",
+  "captures.ech.zip": "encrypted zip",
+  "captures.ech.aucun": "No sample collected.",
+  "captures.n_echantillons": "{n} sample(s)",
+  "captures.rejeu.choisir": "Choose a session"
 }

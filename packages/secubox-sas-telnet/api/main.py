@@ -23,6 +23,7 @@ import stat
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 
 from secubox_core.auth import require_jwt, require_lecture
 
@@ -33,6 +34,8 @@ HOTE = Path("/var/lib/secubox-sas-telnet/hote")
 PREUVE = Path("/var/lib/secubox-sas-telnet/preuve.json")
 SESSIONS = Path("/var/lib/secubox-sas-telnet/capture/sessions")
 MAX_FICHIER = 512 * 1024
+ECHANTILLONS = Path("/data/secubox/sas/echantillons")
+SHA256 = re.compile(r"^[0-9a-f]{64}$")
 ID_SESSION = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$")
 
 
@@ -87,8 +90,28 @@ def status():
         "indicateurs_proposes": int(res.get("indicateurs_proposes") or 0),
         "familles_24h": {str(k): int(v) for k, v in familles.items() if isinstance(v, int)},
         "preuve_isolement": preuve,
-        "collecte": False,
+        "collecte": _etat_collecte(),
     }
+
+
+def _etat_collecte() -> dict:
+    """État du dernier passage du collecteur (#4428) : sans les cibles des sondes au-delà de leur résultat."""
+    e = _json(ECHANTILLONS / "collecte.json", {}, 64 * 1024)
+    sondes = e.get("sondes") if isinstance(e.get("sondes"), list) else []
+    bloquees = sum(1 for s in sondes if isinstance(s, dict) and s.get("bloquee") is True)
+    return {
+        "demandee": bool(e.get("demandee")),
+        "active": bool(e.get("active")),
+        "raison": e.get("raison") or None,
+        "maj": e.get("t"),
+        "sondes": len(sondes),
+        "sondes_bloquees": bloquees,
+    }
+
+
+def _index_collecte() -> dict:
+    ix = _json(ECHANTILLONS / "index.json", {}, 16 * 1024 * 1024)
+    return ix if isinstance(ix, dict) else {}
 
 
 @app.get("/arriere-plans", dependencies=[Depends(require_lecture)])
@@ -105,10 +128,15 @@ def arriere_plans():
 def sessions(limite: int = 200):
     limite = max(1, min(limite, 2000))
     out = []
+    url_sha = _index_collecte().get("url_sha") or {}
+    if not isinstance(url_sha, dict):
+        url_sha = {}
     for s in (_rapport().get("sessions") or [])[:limite]:
         if isinstance(s, dict):
             s = dict(s)
             s["commandes"] = len(s.get("commandes") or [])
+            s["echantillons"] = sorted({url_sha[i.get("valeur")] for i in (s.get("ioc") or [])
+                                        if isinstance(i, dict) and i.get("valeur") in url_sha})
             out.append(s)
     return {"sessions": out}
 
@@ -144,3 +172,42 @@ def campagnes():
 @app.get("/indicateurs", dependencies=[Depends(require_jwt)])
 def indicateurs():
     return {"observation": True, "indicateurs": _rapport().get("indicateurs") or []}
+
+
+@app.get("/echantillons", dependencies=[Depends(require_jwt)])
+def echantillons(limite: int = 200):
+    """Charges collectées (#4428), par empreinte, la plus récente d'abord. Aucun contenu, seulement les fiches."""
+    limite = max(1, min(limite, 2000))
+    ix = _index_collecte().get("echantillons") or {}
+    fiches = [e for e in ix.values() if isinstance(e, dict) and SHA256.fullmatch(str(e.get("sha256") or ""))]
+    fiches.sort(key=lambda e: str(e.get("derniere") or ""), reverse=True)
+    return {"mot_de_passe_zip": "infected", "echantillons": fiches[:limite]}
+
+
+@app.get("/echantillons/{sha}.zip", dependencies=[Depends(require_jwt)])
+def echantillon_zip(sha: str):
+    """Zip AES-256 (mot de passe « infected ») : fichier malveillant, jamais servi par nginx, téléchargement d'administrateur."""
+    if not SHA256.fullmatch(sha):
+        raise HTTPException(status_code=400, detail="empreinte invalide")
+    try:
+        fd = os.open(ECHANTILLONS / f"{sha}.zip", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except OSError:
+        raise HTTPException(status_code=404, detail="échantillon inconnu") from None
+    f = os.fdopen(fd, "rb")
+    st = os.fstat(f.fileno())
+    if not stat.S_ISREG(st.st_mode) or st.st_size > 64 * 1024 * 1024:
+        f.close()
+        raise HTTPException(status_code=404, detail="échantillon inconnu")
+
+    def lire():
+        with f:
+            while bloc := f.read(256 * 1024):
+                yield bloc
+
+    return StreamingResponse(lire(), media_type="application/zip", headers={
+        "Content-Disposition": f'attachment; filename="{sha}.zip"',
+        "Content-Length": str(st.st_size),
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+        "X-Avertissement": "fichier malveillant, zip chiffre (mot de passe infected)",
+    })

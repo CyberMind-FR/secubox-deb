@@ -85,5 +85,19 @@
   "vue.geo.note": "Circle at the centre of the country inferred from the address (local GeoLite2 database): a VPN, relay or cloud skews the real origin. Size = events from the country; sectors and colour = threat type, computed over the {n} recent alerts read (500 at most), not over the whole counter.",
   "vue.leg.ombre": "Analysed requests (shaded)",
   "vue.tuile.rob.def": "Requests from recognised robots (“robots” category). Context, not a verdict.",
-  "vue.tuile.web.def": "Lines of the threat log coming from the web WAF (par_origine.waf), since the nightly log rotation (≈ 00:43). These are not all analysed requests: only those that produced an event (#4204)."
+  "vue.tuile.web.def": "Lines of the threat log coming from the web WAF (par_origine.waf), since the nightly log rotation (≈ 00:43). These are not all analysed requests: only those that produced an event (#4204).",
+  "captures.p.echantillons": "Samples",
+  "captures.ech.avertissement": "Malicious file, AES-256 encrypted zip (password “infected”): never open it outside an analysis workstation.",
+  "captures.col.sha": "sha256",
+  "captures.col.type": "Type",
+  "captures.col.taille": "Size",
+  "captures.col.vu": "Seen",
+  "captures.col.zip": "Zip",
+  "captures.ech.confirmer": "Malicious file, encrypted zip (password “infected”). Download?",
+  "captures.collecte.active": "collection active · probes {b}/{n} blocked",
+  "captures.collecte.coupee": "collection off: {r}",
+  "captures.ech.zip": "encrypted zip",
+  "captures.ech.aucun": "No sample collected.",
+  "captures.n_echantillons": "{n} sample(s)",
+  "captures.rejeu.choisir": "Choose a session"
 }

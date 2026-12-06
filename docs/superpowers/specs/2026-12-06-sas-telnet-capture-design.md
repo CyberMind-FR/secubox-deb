@@ -199,3 +199,19 @@ intégrés ci-dessus. Restent à vérifier sur la box : chaîne forward réelle 
   détecter le simulé et partir ; on capte alors moins, jamais plus de risque.
 - Aucun binaire n'est récupéré (voulu) : la famille se déduit des commandes, pas de l'échantillon.
 - `VALIDATION sur vrais robots : NON TESTÉE` tant qu'une session réelle n'a pas été capturée sur gk2.
+
+## Livrable 6 : collecteur des charges (#4428)
+
+Décision du propriétaire du 06/12 : la collecte est active par défaut (`collecte = true`), gardée par des sondes.
+Le postinst n'ajoute la clé que si elle manque.
+
+- `sbx-sas-collecte` tourne hors du sas. Une minuterie le lance toutes les 5 minutes, sous l'utilisateur `secubox-sas-collecte`, avec AppArmor enforce sans aucun droit d'exécution.
+- Il lit les URL des sessions dans `analyse.json`, puis rejoue un GET HTTP(S) sur les ports 80, 443 ou 8080, ou un RRQ TFTP sur le port 69. Une redirection n'est suivie que vers le même hôte, le même schéma et le même port.
+- Une adresse privée, de boucle, lien-local, de maillage, de documentation ou de multidiffusion est refusée trois fois : par la garde logicielle sur l'adresse résolue, par le dialer au moment du connect, puis par le noyau (`IPAddressDeny` et la chaîne nft `collecte` propre à l'uid).
+- Plafonds : 20 Mo, 30 s, une tentative par URL et par 24 h, 20 par passage.
+- Le résultat est rangé dans `/data/secubox/sas/echantillons/<sha256>.zip`, en WinZip AES-256 (AE-2), mot de passe `infected`. Le brut reste en mémoire et n'est jamais écrit. Le dossier est un montage lié noexec, nosuid, nodev.
+- `historique.jsonl` (en ajout seul) et `index.json` tiennent les premières et dernières vues ainsi que les comptes. Chaque tentative est aussi écrite dans `audit.log`. Au-delà du quota de 2 Go, les zips les plus anciens sont purgés.
+- À chaque passage, 7 sondes de connexion vers 10.x, 192.168.x, 127.x, ::1 et fe80:: doivent toutes échouer côté noyau, et la preuve d'isolement du sas doit avoir moins de 2 h. Sinon, rien n'est collecté et l'échec est audité.
+- Le robot voit toujours la réponse simulée : le collecteur agit après coup, jamais pendant la session.
+- API : `/echantillons` et `/echantillons/<sha256>.zip` sous `require_jwt`. nginx ne sert jamais le dossier.
+- Retour arrière : `secubox-sas-telnetctl` ne gère pas encore cette clé. Il faut mettre `collecte = false` dans `/etc/secubox/sas-telnet.toml`, ou lancer `systemctl disable --now secubox-sas-collecte.timer`.

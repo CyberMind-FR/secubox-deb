@@ -1732,5 +1732,19 @@
   "x.tentatives": "Intentos",
   "x.total": "total {n}",
   "x.voir_plus": "Ver {n} más",
-  "x.vu_motif": "Lo que se ha visto, por patrón"
+  "x.vu_motif": "Lo que se ha visto, por patrón",
+  "captures.p.echantillons": "Muestras",
+  "captures.ech.avertissement": "Archivo malicioso, zip cifrado AES-256 (contraseña «infected»): no abrirlo nunca fuera de un puesto de análisis.",
+  "captures.col.sha": "sha256",
+  "captures.col.type": "Tipo",
+  "captures.col.taille": "Tamaño",
+  "captures.col.vu": "Visto",
+  "captures.col.zip": "Zip",
+  "captures.ech.confirmer": "Archivo malicioso, zip cifrado (contraseña «infected»). ¿Descargar?",
+  "captures.collecte.active": "recolección activa · sondas {b}/{n} bloqueadas",
+  "captures.collecte.coupee": "recolección desactivada: {r}",
+  "captures.ech.zip": "zip cifrado",
+  "captures.ech.aucun": "Ninguna muestra recogida.",
+  "captures.n_echantillons": "{n} muestra(s)",
+  "captures.rejeu.choisir": "Elegir una sesión"
 }

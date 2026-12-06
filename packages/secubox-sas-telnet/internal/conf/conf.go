@@ -37,6 +37,8 @@ type Config struct {
 	DureeMax          time.Duration
 	Inactivite        time.Duration
 	CommandesMax      int
+	// Collecte : le collecteur hors du sas rejoue les téléchargements notés (#4428). Gardé par ses sondes.
+	Collecte bool
 }
 
 // Defaut : la valeur sûre. Redirection du WAN COUPÉE : seule une décision du propriétaire l'allume.
@@ -113,6 +115,12 @@ func Analyser(texte string) (Config, []string) {
 		case "mode":
 			if v == ModeArret || v == ModeObservation || v == ModeActif {
 				c.Mode = v
+			} else {
+				mauvais()
+			}
+		case "collecte":
+			if v == "true" || v == "false" {
+				c.Collecte = v == "true"
 			} else {
 				mauvais()
 			}

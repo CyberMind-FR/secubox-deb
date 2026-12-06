@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# Collecteur des charges (#4428) : lit l'analyse et la preuve, écrit ses zips ; n'exécute RIEN (aucun « x »).
+#include <tunables/global>
+
+profile secubox-sas-collecte /usr/sbin/sbx-sas-collecte {
+  #include <abstractions/base>
+  #include <abstractions/nameservice>
+
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+
+  /usr/sbin/sbx-sas-collecte mr,
+  /etc/secubox/sas-telnet.toml r,
+  /var/lib/secubox-sas-telnet/preuve.json r,
+  /var/lib/secubox-sas-telnet/hote/analyse.json r,
+  /data/secubox/sas/echantillons/ r,
+  /data/secubox/sas/echantillons/*.zip rw,
+  /data/secubox/sas/echantillons/index.json rw,
+  /data/secubox/sas/echantillons/collecte.json rw,
+  /data/secubox/sas/echantillons/historique.jsonl rw,
+  /data/secubox/sas/echantillons/.tmp-* rw,
+  /var/log/secubox/audit.log w,
+  @{PROC}/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  deny /** x,
+}

@@ -23,12 +23,18 @@ ROOTFS = $(R)/usr/lib/secubox-sas-telnet/rootfs
 override_dh_auto_build:
 	go build -trimpath -ldflags=-s -o sbx-sas-telnetd ./cmd/sbx-sas-telnetd
 	go build -trimpath -ldflags=-s -o sbx-sas-hote ./cmd/sbx-sas-hote
+	go build -trimpath -ldflags=-s -o sbx-sas-collecte ./cmd/sbx-sas-collecte
 
 override_dh_auto_test:
 	GOARCH= go test ./...
 
 override_dh_auto_install:
 	install -D -m 0755 sbx-sas-hote $(R)/usr/sbin/sbx-sas-hote
+	install -D -m 0755 sbx-sas-collecte $(R)/usr/sbin/sbx-sas-collecte
+	install -D -m 0644 apparmor/secubox-sas-collecte $(R)/etc/apparmor.d/secubox-sas-collecte
+	install -D -m 0644 systemd/secubox-sas-collecte.service $(R)/lib/systemd/system/secubox-sas-collecte.service
+	install -D -m 0644 systemd/secubox-sas-collecte.timer $(R)/lib/systemd/system/secubox-sas-collecte.timer
+	install -D -m 0644 systemd/data-secubox-sas-echantillons.mount $(R)/lib/systemd/system/data-secubox-sas-echantillons.mount
 	install -D -m 0755 sbin/secubox-sas-telnet-prep $(R)/usr/sbin/secubox-sas-telnet-prep
 	install -D -m 0755 sbin/secubox-sas-telnetctl $(R)/usr/sbin/secubox-sas-telnetctl
 	# rootfs du conteneur : le binaire, un /etc/passwd minimal, les points de montage. Rien d'autre.
@@ -64,5 +70,5 @@ override_dh_installsystemd:
 	dh_installsystemd --no-enable --no-start
 
 override_dh_clean:
-	dh_clean sbx-sas-telnetd sbx-sas-hote
+	dh_clean sbx-sas-telnetd sbx-sas-hote sbx-sas-collecte
 	rm -rf _gocache _gopath
