@@ -48,14 +48,14 @@ def test_demande_du_sas(tmp_path, texte, voulu):
 
 def test_sas_non_installe_et_conf_illisible(tmp_path):
     conf, binaire = _conf(tmp_path, "mode = = cassé")
-    assert SAS.etat(conf, str(tmp_path / "absent")) == {"installe": False, "lisible": True, "voulu": False, "mode": None}
+    assert SAS.etat(conf, str(tmp_path / "absent")) == {"installe": False, "lisible": True, "voulu": False, "mode": None, "ports": []}
     assert SAS.etat(conf, binaire)["voulu"] is None
     assert SAS.etat(str(tmp_path / "absente.toml"), binaire)["lisible"] is False
 
 
 # ── redirection TCP 23 ──────────────────────────────────────────────────────
 def test_absente_creee_une_fois_relue_journalisee(tmp_path):
-    svc, f, journal = _pret(tmp_path, [ok(REELLES), DMZ_OFF, ok(REELLES), ok({"id": 9}), ok(REELLES + [NOTRE]), DMZ_OFF])
+    svc, f, journal = _pret(tmp_path, [ok(REELLES), DMZ_OFF, ok({"id": 9}), ok(REELLES + [NOTRE]), DMZ_OFF])
     r = svc.appliquer_sas23(IP, ON)
     w = _ecritures(f)
     assert len(w) == 1 and w[0][0] == "POST" and w[0][1].endswith("fw/redir/") and json.loads(w[0][3]) == VOULU
@@ -80,8 +80,8 @@ def test_couvert_par_la_dmz_rien_n_est_ecrit_et_c_est_dit(tmp_path):
                                       _regle(3, 20, 30, 20, proto="tcp_udp", lan_ip="192.168.1.50")])
 def test_regle_manuelle_en_conflit_jamais_ecrasee(tmp_path, manuelle):
     svc, f, journal = _pret(tmp_path, [ok(REELLES + [manuelle]), DMZ_BOX])
-    with pytest.raises(c.ErreurFreebox, match="Conflit"):
-        svc.appliquer_sas23(IP, ON)
+    r = svc.appliquer_sas23(IP, ON)
+    assert r["etat"] == "conflit" and r["conflits"] == [23] and "Conflit" in r["message"]
     assert not _ecritures(f) and journal[0]["geste"] == "conflit"
 
 
@@ -93,13 +93,13 @@ def test_regle_manuelle_identique_laissee(tmp_path):
 
 def test_udp_23_n_est_pas_un_conflit(tmp_path):
     udp = _regle(3, 23, 23, 23, proto="udp", lan_ip="192.168.1.50")
-    svc, f, _ = _pret(tmp_path, [ok([udp]), DMZ_OFF, ok([udp]), ok({"id": 9}), ok([udp, NOTRE]), DMZ_OFF])
+    svc, f, _ = _pret(tmp_path, [ok([udp]), DMZ_OFF, ok({"id": 9}), ok([udp, NOTRE]), DMZ_OFF])
     assert svc.appliquer_sas23(IP, ON)["geste"] == "creee"
 
 
 def test_notre_regle_deviee_est_corrigee(tmp_path):
     vieille = _regle(9, 23, 23, 23, proto="tcp", lan_ip="192.168.1.99", comment=VOULU["comment"])
-    svc, f, _ = _pret(tmp_path, [ok([vieille]), DMZ_OFF, ok([vieille]), ok({}), ok([NOTRE]), DMZ_OFF])
+    svc, f, _ = _pret(tmp_path, [ok([vieille]), DMZ_OFF, ok({}), ok([NOTRE]), DMZ_OFF])
     r = svc.appliquer_sas23(IP, ON)
     w = _ecritures(f)
     assert r["geste"] == "corrigee" and len(w) == 1 and w[0][0] == "PUT" and w[0][1].endswith("fw/redir/9")
@@ -107,7 +107,7 @@ def test_notre_regle_deviee_est_corrigee(tmp_path):
 
 def test_sas_coupe_notre_regle_retiree_jamais_celle_des_autres(tmp_path):
     manuelle = _regle(3, 23, 23, 23, proto="tcp", lan_ip="192.168.1.50")
-    svc, f, journal = _pret(tmp_path, [ok([manuelle, NOTRE]), DMZ_OFF, ok([manuelle, NOTRE]), ok({}), ok([manuelle]), DMZ_OFF])
+    svc, f, journal = _pret(tmp_path, [ok([manuelle, NOTRE]), DMZ_OFF, ok({}), ok([manuelle]), DMZ_OFF])
     r = svc.appliquer_sas23(IP, OFF)
     w = _ecritures(f)
     assert r["geste"] == "retiree" and len(w) == 1 and w[0][0] == "DELETE" and w[0][1].endswith("fw/redir/9")
@@ -264,3 +264,59 @@ def test_autoconfig_conflit_jamais_affiche_conforme(tmp_path):
 def test_unites_isolent_les_dossiers_du_sas():
     for u in ("secubox-freebox.service", "secubox-freebox-maillage.service", "secubox-freebox-dns-relais.service"):
         assert "InaccessiblePaths=-/run/secubox-sas-telnet -/var/lib/secubox-sas-telnet -/data/secubox/sas" in (RACINE / "systemd" / u).read_text()
+
+
+# ── banzaï (#4447) : 23, 2323, 23231 depuis le TOML du sas ───────────────────────
+BANZAI = {"installe": True, "lisible": True, "voulu": True, "mode": "banzai", "ports": [23, 2323, 23231]}
+
+
+def _notre(id_, port):
+    return _regle(id_, port, port, port, proto="tcp", comment="SecuBox : sas telnet (port %d)" % port)
+
+
+@pytest.mark.parametrize("texte,ports", [('mode = "banzai"\nredirection_wan = true\n', [23, 2323, 23231]),
+                                         ('mode = "banzai"\nredirection_wan = true\nports_banzai = [23, 2323]\n', [23, 2323]),
+                                         ('mode = "banzai"\nredirection_wan = true\nports_banzai = [22, 80, 2323]\n', [2323]),
+                                         ('mode = "banzai"\nredirection_wan = true\nports_banzai = [22]\n', [23]),
+                                         ('mode = "observation"\nredirection_wan = true\nports_banzai = [2323]\n', [23]),
+                                         ('mode = "banzai"\nredirection_wan = false\n', [])])
+def test_ports_lus_dans_le_toml(tmp_path, texte, ports):
+    conf, binaire = _conf(tmp_path, texte)
+    assert SAS.etat(conf, binaire)["ports"] == ports
+
+
+def test_banzai_pose_les_trois_ports_meme_port_vers_la_box(tmp_path):
+    apres = REELLES + [_notre(9, 23), _notre(10, 2323), _notre(11, 23231)]
+    svc, f, journal = _pret(tmp_path, [ok(REELLES), DMZ_OFF, ok({"id": 9}), ok({"id": 10}), ok({"id": 11}), ok(apres), DMZ_OFF])
+    r = svc.appliquer_sas23(IP, BANZAI)
+    corps = [json.loads(w[3]) for w in _ecritures(f)]
+    assert [(x["wan_port_start"], x["lan_port"], x["lan_ip"], x["ip_proto"]) for x in corps] == [(p, p, IP, "tcp") for p in (23, 2323, 23231)]
+    assert r["change"] is True and r["etat"] == "conforme" and [j["port"] for j in journal] == [23, 2323, 23231]
+
+
+def test_banzai_idempotent(tmp_path):
+    svc, f, _ = _pret(tmp_path, [ok([_notre(9, 23), _notre(10, 2323), _notre(11, 23231)]), DMZ_OFF])
+    assert svc.appliquer_sas23(IP, BANZAI)["change"] is False and not _ecritures(f)
+
+
+def test_banzai_conflit_sur_un_port_les_autres_poses(tmp_path):
+    manuelle = _regle(3, 2323, 2323, 22, proto="tcp", lan_ip="192.168.1.50", comment="NAS")
+    apres = [manuelle, _notre(9, 23), _notre(11, 23231)]
+    svc, f, journal = _pret(tmp_path, [ok([manuelle]), DMZ_OFF, ok({"id": 9}), ok({"id": 11}), ok(apres), DMZ_OFF])
+    r = svc.appliquer_sas23(IP, BANZAI)
+    w = _ecritures(f)
+    assert [json.loads(x[3])["wan_port_start"] for x in w] == [23, 23231] and all(x[0] == "POST" for x in w)
+    assert r["conflits"] == [2323] and r["etat"] == "conflit" and journal[0]["geste"] == "conflit"
+
+
+def test_fin_du_banzai_retire_les_ports_en_trop_seulement(tmp_path):
+    avant = [_notre(9, 23), _notre(10, 2323), _notre(11, 23231)]
+    svc, f, _ = _pret(tmp_path, [ok(avant), DMZ_OFF, ok({}), ok({}), ok([_notre(9, 23)]), DMZ_OFF])
+    r = svc.appliquer_sas23(IP, ON)
+    assert [(x[0], x[1].rsplit("/", 1)[-1]) for x in _ecritures(f)] == [("DELETE", "10"), ("DELETE", "11")] and r["etat"] == "conforme"
+
+
+def test_port_hors_bornes_jamais_pose(tmp_path):
+    svc, f, _ = _pret(tmp_path, [ok([]), DMZ_OFF, ok({"id": 9}), ok([_notre(9, 23)]), DMZ_OFF])
+    svc.appliquer_sas23(IP, {**BANZAI, "ports": [22, 23]})
+    assert [json.loads(x[3])["wan_port_start"] for x in _ecritures(f)] == [23]

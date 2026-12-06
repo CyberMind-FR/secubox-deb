@@ -1,3 +1,10 @@
+secubox-freebox (0.11.0-1~trixie1) trixie; urgency=medium
+
+  * Sas en mode banzaï : redirections TCP 2323 et 23231 en plus du 23, lues dans ports_banzai du TOML
+    du sas, même port vers la box, idempotentes ; un conflit sur un port n'empêche pas les autres (ref #4447).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 07:54:29 +0100
+
 secubox-freebox (0.10.0-1~trixie1) trixie; urgency=medium
 
   * Redirection TCP 23 du sas telnet par l'autoconfig et le minuteur (suit la demande du sas,

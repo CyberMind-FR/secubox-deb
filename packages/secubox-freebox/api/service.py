@@ -32,8 +32,10 @@ CHEMINS_EXCEPTIONS_IPV6 = ("fw/ipv6/", "fw/ipv6/redir/", "fw/pinhole/")
 COMMENTAIRE_MAILLAGE = "SecuBox maillage distant (wg-mesh)"
 PREFIXE_REDIR = "SecuBox : "                 # seules les redirections portant ce préfixe peuvent être retirées depuis SecuBox (#4209)
 PORTS_DMZ = (80, 443)                        # vont à la DMZ (box de production) : jamais redirigés ailleurs
-COMMENTAIRE_SAS = PREFIXE_REDIR + "sas telnet (port 23)"   # la seule règle TCP 23 que SecuBox pose, corrige ou retire (#4439)
+COMMENTAIRE_SAS_PORT = PREFIXE_REDIR + "sas telnet (port %d)"   # les seules règles du sas que SecuBox pose, corrige ou retire (#4439)
+COMMENTAIRE_SAS = COMMENTAIRE_SAS_PORT % 23
 PORT_SAS = 23
+PORTS_SAS_PERMIS = (23, 2323, 23231)          # mêmes bornes que le sas (#4428, #4447)
 RESEAUX_RFC1918 = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 
 
@@ -336,7 +338,7 @@ class Freebox:
         if sas and sas.get("installe"):      # #4439 : seulement si secubox-sas-telnet est installé
             a = self.etat_sas23(ip_box, sas)
             ok = a["etat"] in ("conforme", "conforme_manuelle", "couvert_par_dmz", "inconnu", "conflit")
-            items.append({"id": "sas_telnet", "titre": "Sas telnet (TCP 23)", "sensible": False,
+            items.append({"id": "sas_telnet", "titre": "Sas telnet (TCP %s)" % ", ".join(str(p) for p in a["ports_voulus"] or [PORT_SAS]), "sensible": False,
                           "actuel": {"etat": a["etat"]}, "cible": {"etat": a["etat"] if ok else "conforme"},
                           "pourquoi": "Le sas telnet capture les robots qui sondent le port 23 : la Freebox doit lui transmettre ce port "
                                       "(redirection TCP 23 vers la box, posée et retirée par SecuBox avec le sas).",
@@ -773,13 +775,14 @@ class Freebox:
             raise C.ErreurFreebox("La Freebox n'a pas retiré la redirection.")
         return {"change": True, "geste": "retiree", "id": ident}
 
-    # ── sas telnet (#4439) : redirection TCP 23 → box, suit la demande du sas ─────────────────────────────────
-    # Seule la règle portant COMMENTAIRE_SAS est à SecuBox. Une règle tierce qui couvre déjà TCP 23 est un choix du propriétaire :
-    # signalée en conflit, jamais modifiée ni retirée. DMZ vers la box : le port 23 y passe déjà, rien n'est écrit.
+    # ── sas telnet (#4439, #4447) : une redirection TCP par port du sas (23 ; 2323 et 23231 en banzaï), même port, vers la box ─────
+    # Seules les règles portant COMMENTAIRE_SAS_PORT % port sont à SecuBox. Une règle tierce qui couvre déjà un de ces ports est un
+    # choix du propriétaire : conflit signalé, jamais modifiée ni retirée ; les autres ports sont traités quand même. DMZ vers la box :
+    # ces ports y passent déjà, rien n'est écrit.
     @staticmethod
-    def _sas_voulue(ip_box):
-        return {"enabled": True, "comment": COMMENTAIRE_SAS, "lan_port": PORT_SAS, "wan_port_start": PORT_SAS,
-                "wan_port_end": PORT_SAS, "lan_ip": ip_box, "ip_proto": "tcp", "src_ip": "0.0.0.0"}
+    def _sas_voulue(ip_box, port=PORT_SAS):
+        return {"enabled": True, "comment": COMMENTAIRE_SAS_PORT % port, "lan_port": port, "wan_port_start": port,
+                "wan_port_end": port, "lan_ip": ip_box, "ip_proto": "tcp", "src_ip": "0.0.0.0"}
 
     @staticmethod
     def _ip_lan_valide(ip_box):
@@ -791,76 +794,96 @@ class Freebox:
             raise ValueError("l'adresse de la box doit être une adresse privée du réseau local")
         return str(ip)
 
-    def _analyse_sas23(self, regles, dmz, ip_box, sas):
-        voulu = self._sas_voulue(ip_box)
-        regles = [r for r in regles or [] if isinstance(r, dict)]
-        a_nous = self._par_id([r for r in regles if r.get("comment") == COMMENTAIRE_SAS])
-        autres = [r for r in regles if r.get("comment") != COMMENTAIRE_SAS and r.get("enabled", True)
-                  and self._proto_croise(r.get("ip_proto"), "tcp") and self._couvre(r, PORT_SAS)]
-        dmz_box = bool(dmz.get("enabled")) and dmz.get("ip") == ip_box
-        base = {"voulue": voulu, "regles": N.redirections(a_nous), "autres": N.redirections(autres), "dmz": dmz,
-                "dmz_vers_box": dmz_box, "sas": sas, "ip_box": ip_box}
-        demande = (sas or {}).get("voulu")
-        if demande is None:
-            return {**base, "etat": "inconnu", "message": "Demande du sas illisible (/etc/secubox/sas-telnet.toml) : rien n'est changé."}
+    def _analyse_port_sas(self, regles, dmz_box, ip_box, port, demande):
+        voulu = self._sas_voulue(ip_box, port)
+        a_nous = self._par_id([r for r in regles if r.get("comment") == voulu["comment"]])
+        autres = [r for r in regles if r.get("comment") != voulu["comment"] and r.get("enabled", True)
+                  and self._proto_croise(r.get("ip_proto"), "tcp") and self._couvre(r, port)]
+        base = {"port": port, "voulue": voulu, "regles": N.redirections(a_nous), "autres": N.redirections(autres),
+                "ids": [r.get("id") for r in a_nous]}
         if not demande:
             if a_nous:
-                return {**base, "etat": "a_retirer", "message": "Sas coupé : la redirection TCP 23 posée par SecuBox sera retirée."}
-            return {**base, "etat": "conforme", "message": "Sas coupé : aucune redirection TCP 23 posée par SecuBox."}
+                return {**base, "etat": "a_retirer", "message": "TCP %d : la redirection posée par SecuBox sera retirée (sas coupé ou port abandonné)." % port}
+            return {**base, "etat": "conforme", "message": "TCP %d : aucune redirection posée par SecuBox." % port}
         if any(self._redir_conforme(r, voulu, commentaire=False) for r in autres):
-            return {**base, "etat": "conforme_manuelle", "message": "Une redirection posée à la main envoie déjà TCP 23 à la box : laissée telle quelle."}
+            return {**base, "etat": "conforme_manuelle", "message": "TCP %d : une redirection posée à la main l'envoie déjà à la box, laissée telle quelle." % port}
         if autres:
             occ = autres[0]
-            return {**base, "etat": "conflit", "message": "Conflit : TCP 23 est déjà redirigé vers %s (règle n° %s, posée hors SecuBox). "
-                    "SecuBox ne l'écrase pas : retirez-la dans Freebox OS si le sas doit recevoir ce port." % (occ.get("lan_ip") or "?", occ.get("id"))}
+            return {**base, "etat": "conflit", "message": "Conflit : TCP %d est déjà redirigé vers %s (règle n° %s, posée hors SecuBox). SecuBox ne "
+                    "l'écrase pas : retirez-la dans Freebox OS si le sas doit recevoir ce port." % (port, occ.get("lan_ip") or "?", occ.get("id"))}
         if a_nous:
             if self._redir_conforme(a_nous[0], voulu):
-                return {**base, "etat": "conforme", "message": "Redirection TCP 23 → %s:23 posée par SecuBox." % ip_box}
-            return {**base, "etat": "a_corriger", "message": "La redirection TCP 23 posée par SecuBox ne vise plus %s:23 : elle sera corrigée." % ip_box}
+                return {**base, "etat": "conforme", "message": "TCP %d → %s:%d posée par SecuBox." % (port, ip_box, port)}
+            return {**base, "etat": "a_corriger", "message": "TCP %d : la redirection posée par SecuBox ne vise plus %s:%d, elle sera corrigée." % (port, ip_box, port)}
         if dmz_box:
-            return {**base, "etat": "couvert_par_dmz", "message": "La DMZ de la Freebox envoie déjà tout le trafic IPv4 entrant (TCP 23 compris) "
-                    "à la box : aucune redirection n'est nécessaire. Si aucun SYN port 23 n'arrive sur l'interface WAN, le filtrage est en "
-                    "amont (pare-feu de la Freebox ou blocage du port par l'opérateur)."}
-        return {**base, "etat": "absente", "message": "Aucune redirection TCP 23 : la Freebox ne transmet pas le port 23 au sas."}
+            return {**base, "etat": "couvert_par_dmz", "message": "TCP %d : la DMZ l'envoie déjà à la box." % port}
+        return {**base, "etat": "absente", "message": "TCP %d : aucune redirection, la Freebox ne le transmet pas au sas." % port}
+
+    def _analyse_sas23(self, regles, dmz, ip_box, sas):
+        regles = [r for r in regles or [] if isinstance(r, dict)]
+        dmz_box = bool(dmz.get("enabled")) and dmz.get("ip") == ip_box
+        demande = (sas or {}).get("voulu")
+        voulus = [p for p in (sas or {}).get("ports") or ([PORT_SAS] if demande else []) if p in PORTS_SAS_PERMIS]
+        base = {"dmz": dmz, "dmz_vers_box": dmz_box, "sas": sas, "ip_box": ip_box, "ports_voulus": voulus}
+        if demande is None:
+            return {**base, "etat": "inconnu", "ports": [], "regles": [], "autres": [],
+                    "message": "Demande du sas illisible (/etc/secubox/sas-telnet.toml) : rien n'est changé."}
+        a_nous = {p for p in PORTS_SAS_PERMIS if any(r.get("comment") == COMMENTAIRE_SAS_PORT % p for r in regles)}
+        ports = [self._analyse_port_sas(regles, dmz_box, ip_box, p, demande and p in voulus) for p in sorted(set(voulus) | a_nous)]
+        etats = [x["etat"] for x in ports]
+        etat = next((e for e in ("conflit", "absente", "a_corriger", "a_retirer") if e in etats), None) \
+            or ("couvert_par_dmz" if "couvert_par_dmz" in etats else ("conforme_manuelle" if "conforme_manuelle" in etats else "conforme"))
+        msg = " ".join(x["message"] for x in ports) or "Sas coupé : aucune redirection posée par SecuBox."
+        if dmz_box and demande:
+            msg += (" La DMZ de la Freebox envoie déjà tout le trafic IPv4 entrant à la box : sans SYN sur ces ports à l'interface WAN, "
+                    "le filtrage est en amont (pare-feu de la Freebox ou blocage par l'opérateur).")
+        return {**base, "etat": etat, "ports": ports, "message": msg,
+                "regles": [r for x in ports for r in x["regles"]], "autres": [r for x in ports for r in x["autres"]]}
 
     def etat_sas23(self, ip_box, sas):
-        """Lecture seule : la redirection TCP 23 suit-elle la demande du sas ?"""
+        """Lecture seule : les redirections du sas suivent-elles sa demande ?"""
         ip_box = self._ip_lan_valide(ip_box)
         return self._analyse_sas23(self.client.lire("fw/redir/") or [], self._lire_dmz(), ip_box, sas)
 
     def appliquer_sas23(self, ip_box, sas):
-        """Idempotent : lit, n'écrit que l'écart (création, correction ou retrait de la SEULE règle « SecuBox : sas telnet »), relit, journalise.
-        Conflit avec une règle tierce : refus journalisé, rien d'écrit. Demande illisible : rien d'écrit."""
+        """Idempotent : lit, n'écrit que les écarts (création, correction ou retrait des SEULES règles « SecuBox : sas telnet (port N) »),
+        relit, journalise. Port en conflit avec une règle tierce : rien d'écrit pour lui (journalisé), les autres ports sont traités."""
         ip_box = self._ip_lan_valide(ip_box)
         self._exiger_settings()
         a = self.etat_sas23(ip_box, sas)
-        if a["etat"] == "conflit":
-            self.journal({"action": "sas23_redirection", "geste": "conflit", "autres": a["autres"]})
-            raise C.ErreurFreebox(a["message"])
-        if a["etat"] not in ("absente", "a_corriger", "a_retirer"):
-            return {"change": False, "geste": "inchangee", "etat": a["etat"], "message": a["message"]}
-        voulu = a["voulue"]
-        regles = [r for r in (self.client.lire("fw/redir/") or []) if isinstance(r, dict) and r.get("comment") == COMMENTAIRE_SAS]
-        regles = self._par_id(regles)
-        if a["etat"] != "absente" and not regles:
-            raise C.ErreurFreebox("La règle SecuBox du port 23 a changé entre deux lectures : rien n'a été écrit, relancez.")
-        if a["etat"] == "absente":
-            self.client.ecrire("POST", "fw/redir/", voulu)
-            geste = "creee"
-        elif a["etat"] == "a_corriger":
-            self.client.ecrire("PUT", "fw/redir/%d" % int(regles[0]["id"]), voulu)
-            geste = "corrigee"
-        else:
-            for r in regles:
-                self.client.ecrire("DELETE", "fw/redir/%d" % int(r["id"]))
-            geste = "retiree"
+        gestes, conflits = [], [x for x in a["ports"] if x["etat"] == "conflit"]
+        if conflits:
+            self.journal({"action": "sas23_redirection", "geste": "conflit", "autres": [r for x in conflits for r in x["autres"]]})
+        for x in a["ports"]:
+            if x["etat"] not in ("absente", "a_corriger", "a_retirer"):
+                continue
+            if x["etat"] != "absente" and not x["ids"]:
+                raise C.ErreurFreebox("La règle SecuBox du port %d a changé entre deux lectures : rien n'a été écrit, relancez." % x["port"])
+            if x["etat"] == "absente":
+                self.client.ecrire("POST", "fw/redir/", x["voulue"])
+                gestes.append((x, "creee"))
+            elif x["etat"] == "a_corriger":
+                self.client.ecrire("PUT", "fw/redir/%d" % int(x["ids"][0]), x["voulue"])
+                gestes.append((x, "corrigee"))
+            else:
+                for i in x["ids"]:
+                    self.client.ecrire("DELETE", "fw/redir/%d" % int(i))
+                gestes.append((x, "retiree"))
+        if not gestes:
+            return {"change": False, "geste": "inchangee", "etat": a["etat"], "message": a["message"],
+                    "conflits": [x["port"] for x in conflits]}
         self._cache.clear()
         apres = self.etat_sas23(ip_box, sas)
-        self.journal({"action": "sas23_redirection", "geste": geste, "avant": a["regles"], "apres": apres["regles"],
-                      "voulu": voulu if geste != "retiree" else None, "demande_sas": (sas or {}).get("voulu")})
-        if apres["etat"] not in ("conforme", "couvert_par_dmz"):
-            raise C.ErreurFreebox("La Freebox n'a pas pris en compte la redirection TCP 23 du sas (%s)." % apres["etat"])
-        return {"change": True, "geste": geste, "etat": apres["etat"], "message": apres["message"]}
+        par_port = {x["port"]: x for x in apres["ports"]}
+        for x, geste in gestes:
+            self.journal({"action": "sas23_redirection", "geste": geste, "port": x["port"], "avant": x["regles"],
+                          "apres": (par_port.get(x["port"]) or {}).get("regles", []),
+                          "voulu": x["voulue"] if geste != "retiree" else None, "demande_sas": (sas or {}).get("voulu")})
+        ratees = [x["port"] for x, _ in gestes if (par_port.get(x["port"]) or {"etat": "conforme"})["etat"] not in ("conforme", "couvert_par_dmz")]
+        if ratees:
+            raise C.ErreurFreebox("La Freebox n'a pas pris en compte la redirection du sas (TCP %s)." % ", ".join(map(str, ratees)))
+        return {"change": True, "geste": ",".join("%s:%d" % (g, x["port"]) for x, g in gestes) if len(gestes) > 1 else gestes[0][1],
+                "etat": apres["etat"], "message": apres["message"], "conflits": [x["port"] for x in conflits]}
 
     # ── DMZ (#4439) : lecture, et réglage vers la box seulement, sur décision explicite du propriétaire ──────────
     def etat_dmz(self, ip_box):
