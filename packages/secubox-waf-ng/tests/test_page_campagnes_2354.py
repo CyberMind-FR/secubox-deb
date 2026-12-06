@@ -22,8 +22,8 @@ def test_hauteur_auto_et_demo():
 
 def test_aucun_script_externe():
     # #3919 : scripts de la même page, en chemin relatif (repères, cartes partagés, profil #4005), rien d'autre
-    assert re.findall(r"<script[^>]+src=\"([^\"]*)\"", SRC, re.I) == ["/shared/dernier-releve.js", "reperes.js", "cartes-campagnes.js", "profil-populations.js", "rapport-menaces.js"]
-    assert len(re.findall(r"<script[^>]+src=", SRC, re.I)) == 5   # + rapport-menaces.js (#4006), + dernier-releve.js (#4194)
+    assert re.findall(r"<script[^>]+src=\"([^\"]*)\"", SRC, re.I) == ["/shared/dernier-releve.js", "reperes.js", "cartes-campagnes.js", "profil-populations.js", "rapport-menaces.js", "/shared/i18n.js"]
+    assert len(re.findall(r"<script[^>]+src=", SRC, re.I)) == 6   # + rapport-menaces.js (#4006), + dernier-releve.js (#4194), + i18n.js (#4387)
     assert not re.search(r"<link[^>]+href=\"https?:", SRC, re.I)
 
 

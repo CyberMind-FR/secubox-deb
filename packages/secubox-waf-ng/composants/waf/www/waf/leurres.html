@@ -19,7 +19,7 @@
 <meta charset="utf-8">
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — leurres</title>
+<title data-i18n="leurres.titre_page">SBXWAF — leurres</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#8296b8;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#a5e0a9;--corail:#ffb199;--ambre:#ffa726;--rouge:#ff4d5e;--violet:#a78bfa}
@@ -112,77 +112,83 @@
 <body>
 <div class="cadre" id="cadre">
   <div class="tete">
-    <div><b>Leurres</b><br><small>Mémoire des attaquants · faux services ouverts sur Internet</small></div>
+    <div><b data-i18n="leurres.titre">Leurres</b><br><small data-i18n="leurres.sous">Mémoire des attaquants · faux services ouverts sur Internet</small></div>
     <div class="droite" id="releve">—</div>
   </div>
-  <div class="bandeau demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — aucune mesure réelle, gestes inertes</div>
-  <div class="bandeau" id="session" hidden>Session d'administrateur requise. <a href="/login.html" target="_top">Se connecter</a></div>
+  <div class="bandeau demo" id="demo" hidden data-i18n="leurres.demo">DONNÉES DE DÉMONSTRATION — aucune mesure réelle, gestes inertes</div>
+  <div class="bandeau" id="session" hidden><span data-i18n="leurres.session">Session d'administrateur requise.</span> <a href="/login.html" target="_top" data-i18n="leurres.connecter">Se connecter</a></div>
   <div class="bandeau err" id="erreur" hidden role="alert"></div>
 
   <div class="tuiles">
-    <div class="tuile"><div class="l">Attaquants en mémoire</div><div class="v" id="tA">—</div><div class="s" id="tAs">adresses distinctes</div></div>
-    <div class="tuile"><div class="l">Couples tentés</div><div class="v" id="tC">—</div><div class="s">compte / mot de passe distincts</div></div>
-    <div class="tuile chaud"><div class="l">Rejeux repérés</div><div class="v" id="tR">—</div><div class="s">même mot de passe, plusieurs comptes ou adresses</div></div>
-    <div class="tuile"><div class="l">Touches</div><div class="v" id="tT">—</div><div class="s">connexions à un leurre</div></div>
-    <div class="tuile calme"><div class="l">Bans actifs</div><div class="v" id="tB">—</div><div class="s">attaquants de la mémoire encore bannis</div></div>
-    <div class="tuile" id="tPop" title="Population « Balayage des leurres de service » du relevé de fond (onglet Campagnes)"><div class="l">Balayage des leurres, 7 j</div><div class="v" id="tP">—</div><div class="s" id="tPs">adresses, relevé des populations</div><div id="tPm"></div></div>
+    <div class="tuile"><div class="l" data-i18n="leurres.t.att">Attaquants en mémoire</div><div class="v" id="tA">—</div><div class="s" id="tAs" data-i18n="leurres.t.att.s">adresses distinctes</div></div>
+    <div class="tuile"><div class="l" data-i18n="leurres.t.couples">Couples tentés</div><div class="v" id="tC">—</div><div class="s" data-i18n="leurres.t.couples.s">compte / mot de passe distincts</div></div>
+    <div class="tuile chaud"><div class="l" data-i18n="leurres.t.rejeux">Rejeux repérés</div><div class="v" id="tR">—</div><div class="s" data-i18n="leurres.t.rejeux.s">même mot de passe, plusieurs comptes ou adresses</div></div>
+    <div class="tuile"><div class="l" data-i18n="leurres.t.touches">Touches</div><div class="v" id="tT">—</div><div class="s" data-i18n="leurres.t.touches.s">connexions à un leurre</div></div>
+    <div class="tuile calme"><div class="l" data-i18n="leurres.t.bans">Bans actifs</div><div class="v" id="tB">—</div><div class="s" data-i18n="leurres.t.bans.s">attaquants de la mémoire encore bannis</div></div>
+    <div class="tuile" id="tPop" title="Population « Balayage des leurres de service » du relevé de fond (onglet Campagnes)" data-i18n-attr="title:leurres.t.pop.aide"><div class="l" data-i18n="leurres.t.pop">Balayage des leurres, 7 j</div><div class="v" id="tP">—</div><div class="s" id="tPs" data-i18n="leurres.t.pop.s">adresses, relevé des populations</div><div id="tPm"></div></div>
   </div>
 
   <div class="duo">
-    <section class="pan" aria-labelledby="hPar"><h2 id="hPar">Par leurre <i>touches sur 30 jours · mode réglé dans <a href="/waf/#modes" target="_top">Modes</a></i></h2><div id="leurres"></div></section>
-    <section class="pan" aria-labelledby="hFr"><h2 id="hFr">Frise <i>7 derniers jours · première → dernière visite</i></h2><div class="fr" id="frise"></div><p class="lecture" id="frLecture" aria-live="polite"></p><p class="note" id="frBas"></p></section>
+    <section class="pan" aria-labelledby="hPar"><h2 id="hPar"><span data-i18n="leurres.par.titre">Par leurre</span> <i><span data-i18n="leurres.par.note">touches sur 30 jours · mode réglé dans</span> <a href="/waf/#modes" target="_top" data-i18n="leurres.lien.modes">Modes</a></i></h2><div id="leurres"></div></section>
+    <section class="pan" aria-labelledby="hFr"><h2 id="hFr"><span data-i18n="leurres.frise.titre">Frise</span> <i data-i18n="leurres.frise.note">7 derniers jours · première → dernière visite</i></h2><div class="fr" id="frise"></div><p class="lecture" id="frLecture" aria-live="polite"></p><p class="note" id="frBas"></p></section>
   </div>
 
-  <section class="pan" aria-labelledby="hAtt"><h2 id="hAtt">Attaquants mémorisés <i id="nbAff"></i></h2>
+  <section class="pan" aria-labelledby="hAtt"><h2 id="hAtt"><span data-i18n="leurres.att.titre">Attaquants mémorisés</span> <i id="nbAff"></i></h2>
     <div class="filtres">
-      <input id="fq" type="search" placeholder="adresse, compte, mot de passe, client" aria-label="Filtrer : adresse, compte, mot de passe, client">
-      <select id="fp" aria-label="Profil"><option value="">tous profils</option><option value="force-brute">force brute</option><option value="sondeur">sondeur</option><option value="balayeur">balayeur</option></select>
+      <input id="fq" type="search" placeholder="adresse, compte, mot de passe, client" aria-label="Filtrer : adresse, compte, mot de passe, client" data-i18n-attr="placeholder:leurres.filtre.ph;aria-label:leurres.filtre.aria">
+      <select id="fp" aria-label="Profil" data-i18n-attr="aria-label:leurres.col.profil"><option value="" data-i18n="leurres.profil.tous">tous profils</option><option value="force-brute" data-i18n="leurres.profil.force-brute">force brute</option><option value="sondeur" data-i18n="leurres.profil.sondeur">sondeur</option><option value="balayeur" data-i18n="leurres.profil.balayeur">balayeur</option></select>
     </div>
-    <div class="ld"><div class="lst"><div class="th" aria-hidden="true"><span>Attaquant</span><span>Leurres</span><span>Profil</span><span>Essais</span><span>Visites</span><span>Dernière</span><span>Ban</span></div>
-      <div id="att" class="rangs" role="group" aria-label="Attaquants mémorisés, du plus récent au plus ancien"></div>
+    <div class="ld"><div class="lst"><div class="th" aria-hidden="true"><span data-i18n="leurres.col.attaquant">Attaquant</span><span data-i18n="leurres.col.leurres">Leurres</span><span data-i18n="leurres.col.profil">Profil</span><span data-i18n="leurres.col.essais">Essais</span><span data-i18n="leurres.col.visites">Visites</span><span data-i18n="leurres.col.derniere">Dernière</span><span data-i18n="leurres.col.ban">Ban</span></div>
+      <div id="att" class="rangs" role="group" aria-label="Attaquants mémorisés, du plus récent au plus ancien" data-i18n-attr="aria-label:leurres.att.aria"></div>
       <button type="button" id="plus" hidden></button></div>
-    <div class="pile"><button type="button" id="retour">← Revenir à la liste</button><article class="det" id="detail" tabindex="-1" aria-label="Détail de l’attaquant choisi"></article></div></div>
+    <div class="pile"><button type="button" id="retour" data-i18n="leurres.retour">← Revenir à la liste</button><article class="det" id="detail" tabindex="-1" aria-label="Détail de l’attaquant choisi" data-i18n-attr="aria-label:leurres.detail.aria"></article></div></div>
   </section>
 
-  <section class="pan" aria-labelledby="hDico"><h2 id="hDico">Ce que tentent les robots <i>en clair · 30 jours</i></h2>
+  <section class="pan" aria-labelledby="hDico"><h2 id="hDico"><span data-i18n="leurres.dico.titre">Ce que tentent les robots</span> <i data-i18n="leurres.dico.note">en clair · 30 jours</i></h2>
     <div class="vise">
-      <div><h3>Mots de passe <i class="note">essais</i></h3><div id="dico"></div></div>
-      <div><h3>Comptes <i class="note">essais</i></h3><div id="comptes"></div></div>
-      <div><h3>Rejeux <i class="note">ce qui relie les attaquants</i></h3><div id="rejeux" class="rejeu-l"></div></div>
+      <div><h3><span data-i18n="leurres.dico.mdp">Mots de passe</span> <i class="note" data-i18n="leurres.dico.essais">essais</i></h3><div id="dico"></div></div>
+      <div><h3><span data-i18n="leurres.dico.comptes">Comptes</span> <i class="note" data-i18n="leurres.dico.essais">essais</i></h3><div id="comptes"></div></div>
+      <div><h3><span data-i18n="leurres.rejeux.titre">Rejeux</span> <i class="note" data-i18n="leurres.rejeux.note">ce qui relie les attaquants</i></h3><div id="rejeux" class="rejeu-l"></div></div>
     </div>
-    <div><button type="button" id="export">Exporter le dictionnaire</button></div>
+    <div><button type="button" id="export" data-i18n="leurres.export">Exporter le dictionnaire</button></div>
   </section>
-  <p class="note">Ce que les leurres détournent, site par site et heure par heure : onglet <a href="/waf/#sites" target="_top">Sites</a> (couche « détourné »). La population « Balayage des leurres de service » : onglet <a href="/waf/#campaigns" target="_top">Campagnes</a>.</p>
+  <p class="note"><span data-i18n="leurres.pied.1">Ce que les leurres détournent, site par site et heure par heure : onglet</span> <a href="/waf/#sites" target="_top" data-i18n="leurres.lien.sites">Sites</a> <span data-i18n="leurres.pied.2">(couche « détourné »). La population « Balayage des leurres de service » : onglet</span> <a href="/waf/#campaigns" target="_top" data-i18n="leurres.lien.campagnes">Campagnes</a>.</p>
 </div>
 
+<script src="/shared/i18n.js"></script>
 <script>
-(function(){
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+(async function(){
   'use strict';
+  await window.sbxI18n?.charger("waf");
   var API='/api/v1/waf/leurres/',DEMO=/[?&]demo=1/.test(location.search);
   var LEURRES=[['telnet','Telnet 23','compte + mot de passe, 5 essais'],['rdp','RDP 3389','compte, protocoles'],['vnc','VNC 5900','version du client'],
     ['redis','Redis 6379','AUTH, commandes'],['postgres','Postgres 5432','compte + mot de passe, appli'],['elasticsearch','Elastic 9200','Basic, User-Agent'],
-    ['mongodb','Mongo 27017','pilote, version'],['mysql','MySQL 3306','première trame seulement'],['mssql','MSSQL 1433','première trame seulement']];
-  var PROFIL={'force-brute':'force brute','sondeur':'sondeur','balayeur':'balayeur'};
+    ['mongodb','Mongo 27017','pilote, version'],['mysql','MySQL 3306','première trame seulement'],['mssql','MSSQL 1433','première trame seulement']].map(function(l){return [l[0],l[1],T('leurres.capte.'+l[0],l[2])];});
+  // #4387 : libellés de profil traduits par identifiant (clé construite leurres.profil.<id>).
+  var PROFIL={'force-brute':T("leurres.profil.force-brute","force brute"),'sondeur':T("leurres.profil.sondeur","sondeur"),'balayeur':T("leurres.profil.balayeur","balayeur")};
   var ETAT={liste:[],sel:null,lim:10,fiche:null,ficheIp:null,ouv:false,modes:null};
   var PAS=10,MAXFR=12,J=86400;
   function el(i){return document.getElementById(i);}
   function cree(tag,cls,texte,titre){var e=document.createElement(tag);if(cls)e.className=cls;if(texte!==undefined&&texte!==null)e.textContent=texte;if(titre)e.title=titre;return e;}
   function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
   function vide(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
-  function nb(v){return typeof v==='number'?v.toLocaleString('fr-FR'):'—';}
-  function pl(n,s,p){return nb(n)+' '+(n>1?p:s);}
-  function quand(t){if(!t)return '—';var d=new Date(t*1000);return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
-  function rel(t){if(!t)return '—';var s=Math.max(0,Date.now()/1000-t);return s<90?'à l’instant':s<3600?'il y a '+Math.round(s/60)+' min':s<J?'il y a '+Math.round(s/3600)+' h':'il y a '+Math.round(s/J)+' j';}
-  function duree(s){if(typeof s!=='number')return 'actif';if(s>=J)return Math.round(s/J)+' j';if(s>=3600)return Math.round(s/3600)+' h';return Math.max(1,Math.round(s/60))+' min';}
+  function nb(v){return typeof v==='number'?v.toLocaleString(LOCALE()):'—';}
+  // #4387 : pluriel traduit, clé construite leurres.pl.<nom>.1 / .n.
+  function pl(n,k,s,p){return n>1?T('leurres.pl.'+k+'.n','{n} '+p,{n:nb(n)}):T('leurres.pl.'+k+'.1','{n} '+s,{n:nb(n)});}
+  function quand(t){if(!t)return '—';var d=new Date(t*1000);return d.toLocaleDateString(LOCALE(),{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
+  function rel(t){if(!t)return '—';var s=Math.max(0,Date.now()/1000-t);return s<90?T("leurres.delai.instant","à l’instant"):s<3600?T("leurres.delai.min","il y a {n} min",{n:Math.round(s/60)}):s<J?T("leurres.delai.h","il y a {n} h",{n:Math.round(s/3600)}):T("leurres.delai.j","il y a {n} j",{n:Math.round(s/J)});}
+  function duree(s){if(typeof s!=='number')return T("leurres.duree.actif","actif");if(s>=J)return T("leurres.duree.j","{n} j",{n:Math.round(s/J)});if(s>=3600)return T("leurres.duree.h","{n} h",{n:Math.round(s/3600)});return T("leurres.duree.min","{n} min",{n:Math.max(1,Math.round(s/60))});}
   function masque(ip){if(ip==='local')return 'LAN';var m=/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(ip);if(m)return m[1]+'.'+m[2]+'.•.•';
     return ip.indexOf(':')>=0?ip.split(':').slice(0,2).join(':')+':…':'•••';}
-  function couple(x){return (x.compte||'(sans compte)')+' / '+(x.mot_de_passe===''?'(vide)':x.mot_de_passe);}
+  function couple(x){return (x.compte||T("leurres.sans_compte","(sans compte)"))+' / '+(x.mot_de_passe===''?T("leurres.vide","(vide)"):x.mot_de_passe);}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function entetes(json){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;if(json)h['Content-Type']='application/json';return h;}
   function jget(chemin,discret){if(DEMO)return Promise.resolve(demo(chemin));
     return fetch((chemin.charAt(0)==='/'?'/api/v1/waf':API)+(chemin.charAt(0)==='/'?chemin:chemin),{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){
     if(!discret&&(r.status===401||r.status===403)){el('session').hidden=false;return null;} return r.ok?r.json():null;}).catch(function(){return null;});}
-  function jpost(chemin,corps){if(DEMO)return Promise.resolve({ok:false,statut:0,corps:{detail:{message:'démonstration : geste inerte'}}});
+  function jpost(chemin,corps){if(DEMO)return Promise.resolve({ok:false,statut:0,corps:{detail:{message:T("leurres.demo.inerte","démonstration : geste inerte")}}});
     return fetch(API+chemin,{method:'POST',headers:entetes(true),credentials:'same-origin',body:JSON.stringify(corps)}).then(function(r){
     return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,statut:r.status,corps:j};});}).catch(function(){return {ok:false,statut:0,corps:{}};});}
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxWafVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'leurres'},location.origin);}catch(e){}}}
@@ -190,7 +196,7 @@
   function barres(items,coul,videTxt){
     var box=cree('div'),m=Math.max.apply(null,items.map(function(x){return x[1];}).concat([1]));
     if(!items.length){add(box,cree('p','vide',videTxt||'—'));return box;}
-    items.forEach(function(x){var l=cree('div','lig',null,x[2]||(x[0]+' : '+nb(x[1]))),e=cree('em'),i=cree('i');i.style.width=Math.max(3,100*x[1]/m)+'%';i.style.background=coul;
+    items.forEach(function(x){var l=cree('div','lig',null,x[2]||T("leurres.barre","{x} : {n}",{x:x[0],n:nb(x[1])})),e=cree('em'),i=cree('i');i.style.width=Math.max(3,100*x[1]/m)+'%';i.style.background=coul;
       add(box,add(l,cree('span','mono',x[0]),add(e,i),cree('b',null,nb(x[1]))));});
     return box;
   }
@@ -198,115 +204,115 @@
   function resume(r){
     if(!r)return;
     el('tA').textContent=nb(r.attaquants);el('tC').textContent=nb(r.couples);el('tR').textContent=nb(r.rejeux);el('tT').textContent=nb(r.touches);el('tB').textContent=nb(r.bans_actifs);
-    el('tAs').textContent='adresses distinctes, '+(r.fenetre_jours||30)+' jours';
-    el('releve').textContent=r.premiere?'mémoire depuis le '+quand(r.premiere):'aucune touche en mémoire';
+    el('tAs').textContent=T("leurres.t.att.fenetre","adresses distinctes, {n} jours",{n:r.fenetre_jours||30});
+    el('releve').textContent=r.premiere?T("leurres.releve","mémoire depuis le {d}",{d:quand(r.premiere)}):T("leurres.releve.aucune","aucune touche en mémoire");
     var z=vide(el('leurres')),par=r.par_leurre||{},modes=Object.create(null),m;
     ((ETAT.modes&&ETAT.modes.leurres)||[]).forEach(function(x){if(x&&typeof x.service==='string')modes[x.service]=x.mode;});
     var L=LEURRES.map(function(l){return [l,typeof par[l[0]]==='number'?par[l[0]]:0];}).sort(function(a,b){return b[1]-a[1];});
     m=Math.max.apply(null,L.map(function(x){return x[1];}).concat([1]));
-    L.forEach(function(x){var l=x[0],mo=modes[l[0]],d=cree('div','lig l4',null,l[1]+' : '+nb(x[1])+' touches · capte : '+l[2]),e=cree('em'),i=cree('i');
+    L.forEach(function(x){var l=x[0],mo=modes[l[0]],d=cree('div','lig l4',null,T("leurres.par.ligne","{l} : {n} touches · capte : {c}",{l:l[1],n:nb(x[1]),c:l[2]})),e=cree('em'),i=cree('i');
       i.style.width=(x[1]?Math.max(3,100*x[1]/m):0)+'%';i.style.background='var(--corail)';
-      add(z,add(d,cree('span',null,l[1]),cree('span','md'+(mo==='bannir'?' bannir':''),mo==='bannir'?'bannit':mo==='observer'?'observe':'—',mo?'Mode réglé dans Modes':'Mode illisible'),add(e,i),cree('b',null,nb(x[1]))));});
+      add(z,add(d,cree('span',null,l[1]),cree('span','md'+(mo==='bannir'?' bannir':''),mo==='bannir'?T("leurres.mode.bannit","bannit"):mo==='observer'?T("leurres.mode.observe","observe"):'—',mo?T("leurres.mode.regle","Mode réglé dans Modes"):T("leurres.mode.illisible","Mode illisible")),add(e,i),cree('b',null,nb(x[1]))));});
   }
   // Population « Balayage des leurres de service » (famille acces_distant), relevé de fond refait toutes les 30 min.
   function population(r){
     var p=r&&Array.isArray(r.populations)?r.populations.filter(function(x){return x&&x.id==='famille:acces_distant';})[0]:null,z=vide(el('tPm'));
-    if(!p){el('tP').textContent='—';el('tPs').textContent=r?'aucune population de ce type':'relevé indisponible';return;}
-    el('tP').textContent=nb(p.adresses);el('tPs').textContent='adresses · '+(p.etat==='bannie'?'bannie':p.etat==='observee'?'observée':p.etat==='inactive'?'inactive':'état —');
+    if(!p){el('tP').textContent='—';el('tPs').textContent=r?T("leurres.pop.aucune","aucune population de ce type"):T("leurres.pop.indispo","relevé indisponible");return;}
+    el('tP').textContent=nb(p.adresses);el('tPs').textContent=T("leurres.pop.etat","adresses · {e}",{e:p.etat==='bannie'?T("leurres.pop.bannie","bannie"):p.etat==='observee'?T("leurres.pop.observee","observée"):p.etat==='inactive'?T("leurres.pop.inactive","inactive"):T("leurres.pop.inconnu","état —")});
     var s=(Array.isArray(p.serie)?p.serie:[]).slice(-7),mx=Math.max.apply(null,s.filter(function(v){return typeof v==='number';}).concat([1]));
     if(!s.some(function(v){return typeof v==='number';}))return;
     var g=document.createElementNS('http://www.w3.org/2000/svg','svg');g.setAttribute('viewBox','0 0 76 26');g.setAttribute('preserveAspectRatio','none');g.setAttribute('aria-hidden','true');
     s.forEach(function(v,i){if(typeof v!=='number')return;var h=v>0?Math.max(2,v/mx*25):1,b=document.createElementNS('http://www.w3.org/2000/svg','rect');
       b.setAttribute('x',i*11);b.setAttribute('y',26-h);b.setAttribute('width',9);b.setAttribute('height',h);if(!v)b.setAttribute('class','z');
-      var t=document.createElementNS('http://www.w3.org/2000/svg','title');t.textContent='J-'+(s.length-1-i)+' : '+nb(v)+' tentatives';b.appendChild(t);g.appendChild(b);});
+      var t=document.createElementNS('http://www.w3.org/2000/svg','title');t.textContent=T("leurres.pop.jour","J-{j} : {n} tentatives",{j:s.length-1-i,n:nb(v)});b.appendChild(t);g.appendChild(b);});
     z.appendChild(g);
   }
 
   function frise(){
     var box=vide(el('frise')),fin=Date.now()/1000,deb=fin-7*J,x=function(t){return Math.max(0,Math.min(100,(t-deb)/(fin-deb)*100));};
     el('frLecture').textContent='';
-    var T=ETAT.liste.filter(function(a){return a.derniere&&a.derniere>=deb;}),vus=T.slice(0,MAXFR),avant=ETAT.liste.length-T.length;
-    if(!vus.length){add(box,cree('p','vide',ETAT.liste.length?'Aucune visite sur les 7 derniers jours.':'Aucun attaquant en mémoire.'));}
+    var RF=ETAT.liste.filter(function(a){return a.derniere&&a.derniere>=deb;}),vus=RF.slice(0,MAXFR),avant=ETAT.liste.length-RF.length;
+    if(!vus.length){add(box,cree('p','vide',ETAT.liste.length?T("leurres.frise.aucune","Aucune visite sur les 7 derniers jours."):T("leurres.vide.memoire","Aucun attaquant en mémoire.")));}
     else{
       var ax=cree('div','fr-a'),pa=cree('span','axe');ax.setAttribute('aria-hidden','true');
-      [7,5,3,0].forEach(function(k){var s=cree('span',null,k?'−'+k+' j':'maintenant');s.style.left=((7-k)/7*100)+'%';add(pa,s);});
+      [7,5,3,0].forEach(function(k){var s=cree('span',null,k?T("leurres.frise.j","−{n} j",{n:k}):T("leurres.frise.maintenant","maintenant"));s.style.left=((7-k)/7*100)+'%';add(pa,s);});
       add(box,add(ax,cree('span'),pa));
       vus.forEach(function(a){
         var b=cree('button','fr-r'),n=cree('span','fr-n'),p=cree('span','piste'),z,x1=x(a.premiere||a.derniere),x2=Math.max(x(a.derniere),x1+.6),txt;
         b.type='button';b.setAttribute('data-k',a.ip);b.setAttribute('aria-current',String(a.ip===ETAT.sel));p.setAttribute('aria-hidden','true');
         add(n,cree('b',null,masque(a.ip)),cree('span','md',PROFIL[a.profil]||a.profil));
         for(var k=1;k<7;k++){z=cree('i','gr');z.style.left=(k/7*100)+'%';add(p,z);}
-        txt=masque(a.ip)+' : de '+quand(a.premiere)+(a.premiere&&a.premiere<deb?' (avant la fenêtre)':'')+' à '+quand(a.derniere)+' · '+pl(a.visites,'visite','visites');
+        txt=T("leurres.frise.seg","{ip} : de {de}{avant} à {a} · {v}",{ip:masque(a.ip),de:quand(a.premiere),avant:a.premiere&&a.premiere<deb?T("leurres.frise.avant"," (avant la fenêtre)"):'',a:quand(a.derniere),v:pl(a.visites,'visite','visite','visites')});
         z=cree('i','sg',null,txt);z.style.left=x1+'%';z.style.width=(x2-x1)+'%';z.setAttribute('data-l',txt);add(p,z);
-        z=cree('i','mk',null,'Dernière visite : '+quand(a.derniere));z.style.left=x(a.derniere)+'%';add(p,z);
-        z=cree('i','mt',null,'Maintenant');z.style.left='100%';add(p,z);
-        b.setAttribute('aria-label',masque(a.ip)+', '+(PROFIL[a.profil]||a.profil)+' : '+pl(a.visites,'visite','visites')+', dernière '+rel(a.derniere)+'. Afficher le détail.');
+        z=cree('i','mk',null,T("leurres.frise.derniere","Dernière visite : {d}",{d:quand(a.derniere)}));z.style.left=x(a.derniere)+'%';add(p,z);
+        z=cree('i','mt',null,T("leurres.frise.Maintenant","Maintenant"));z.style.left='100%';add(p,z);
+        b.setAttribute('aria-label',T("leurres.frise.aria","{ip}, {p} : {v}, dernière {r}. Afficher le détail.",{ip:masque(a.ip),p:PROFIL[a.profil]||a.profil,v:pl(a.visites,'visite','visite','visites'),r:rel(a.derniere)}));
         b.addEventListener('click',function(){choisir(a.ip,true);});
         add(box,add(b,n,p));
       });
-      if(T.length>MAXFR) add(box,cree('p','note','+ '+pl(T.length-MAXFR,'attaquant','attaquants')+' dans le classement ci-dessous.'));
+      if(RF.length>MAXFR) add(box,cree('p','note',T("leurres.frise.plus","+ {n} dans le classement ci-dessous.",{n:pl(RF.length-MAXFR,'attaquant','attaquant','attaquants')})));
     }
-    el('frBas').textContent='Une ligne par adresse, de la première à la dernière visite (la barre ne dit pas si les visites étaient continues).'+(avant>0?' '+pl(avant,'attaquant n’a','attaquants n’ont')+' rien fait depuis 7 jours.':'');
+    el('frBas').textContent=T("leurres.frise.bas","Une ligne par adresse, de la première à la dernière visite (la barre ne dit pas si les visites étaient continues).")+(avant>0?' '+pl(avant,'inactif','attaquant n’a rien fait depuis 7 jours.','attaquants n’ont rien fait depuis 7 jours.'):'');
   }
 
   function ligne(a){
     var b=cree('button','cl'+(a.rejeu?' rejeu':'')),ch=cree('span','c-ch'),e=cree('span','c-e');
     b.type='button';b.setAttribute('data-k',a.ip);b.setAttribute('aria-current',String(a.ip===ETAT.sel));
-    var es=cree('span',null,nb(a.nb_essais));es.setAttribute('data-u',a.nb_essais>1?'essais':'essai');
-    var vi=cree('span',null,nb(a.visites));vi.setAttribute('data-u',a.visites>1?'visites':'visite');
+    var es=cree('span',null,nb(a.nb_essais));es.setAttribute('data-u',a.nb_essais>1?T("leurres.u.essais","essais"):T("leurres.u.essai","essai"));
+    var vi=cree('span',null,nb(a.visites));vi.setAttribute('data-u',a.visites>1?T("leurres.u.visites","visites"):T("leurres.u.visite","visite"));
     add(ch,cree('span',null,a.services.join(', ')),cree('span',null,PROFIL[a.profil]||a.profil),es,vi,cree('span',null,rel(a.derniere),quand(a.derniere)));
-    add(e,cree('span','ban'+(a.ban&&a.ban.actif?' on':''),!a.ban?'LAN':a.ban.actif===null?'—':a.ban.actif?'banni '+duree(a.ban.expire_dans):'non banni'));
-    add(b,add(cree('span','c-nom'),cree('b',null,masque(a.ip),a.rejeu?'Rejeu : un mot de passe sur plusieurs comptes':null)),ch,e);
-    b.setAttribute('aria-label',masque(a.ip)+(a.rejeu?', rejeu':'')+', '+a.services.join(', ')+', '+(PROFIL[a.profil]||a.profil)+', '+pl(a.nb_essais,'essai','essais')+', dernière visite '+rel(a.derniere)+'. Afficher le détail.');
+    add(e,cree('span','ban'+(a.ban&&a.ban.actif?' on':''),!a.ban?'LAN':a.ban.actif===null?'—':a.ban.actif?T("leurres.ban.banni","banni {d}",{d:duree(a.ban.expire_dans)}):T("leurres.ban.non","non banni")));
+    add(b,add(cree('span','c-nom'),cree('b',null,masque(a.ip),a.rejeu?T("leurres.rejeu.titre","Rejeu : un mot de passe sur plusieurs comptes"):null)),ch,e);
+    b.setAttribute('aria-label',T("leurres.ligne.aria","{ip}{rejeu}, {s}, {p}, {e}, dernière visite {r}. Afficher le détail.",{ip:masque(a.ip),rejeu:a.rejeu?T("leurres.ligne.rejeu",", rejeu"):'',s:a.services.join(', '),p:PROFIL[a.profil]||a.profil,e:pl(a.nb_essais,'essai','essai','essais'),r:rel(a.derniere)}));
     b.addEventListener('click',function(){choisir(a.ip,false);});
     return b;
   }
   function liste(){
     var box=el('att'),foc=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute('data-k'):null,L=ETAT.liste,reste;
     vide(box);
-    el('nbAff').textContent=L.length?pl(L.length,'adresse','adresses'):'';
-    if(!L.length)add(box,cree('p','vide',ETAT.charge?'Aucun attaquant en mémoire pour ce filtre.':'—'));
+    el('nbAff').textContent=L.length?pl(L.length,'adresse','adresse','adresses'):'';
+    if(!L.length)add(box,cree('p','vide',ETAT.charge?T("leurres.vide.filtre","Aucun attaquant en mémoire pour ce filtre."):'—'));
     L.slice(0,ETAT.lim).forEach(function(a){add(box,ligne(a));});
     reste=L.length-ETAT.lim;el('plus').hidden=reste<=0;
-    if(reste>0)el('plus').textContent='Afficher '+Math.min(PAS,reste)+' de plus ('+pl(reste,'restante','restantes')+')';
+    if(reste>0)el('plus').textContent=T("leurres.plus","Afficher {n} de plus ({r})",{n:Math.min(PAS,reste),r:pl(reste,'restante','restante','restantes')});
     if(foc)[].some.call(box.querySelectorAll('[data-k]'),function(b){if(b.getAttribute('data-k')!==foc)return false;b.focus({preventScroll:true});return true;});
   }
   function geste(ip,chemin,corps,bouton){
     bouton.disabled=true;erreur('');
     jpost(chemin,corps).then(function(r){
-      if(!r.ok){var d=(r.corps&&r.corps.detail)||{};erreur('Geste refusé pour '+ip+' : '+(d.message||d.motif||('erreur '+r.statut)));bouton.disabled=false;return;}
+      if(!r.ok){var d=(r.corps&&r.corps.detail)||{};erreur(T("leurres.geste.refuse","Geste refusé pour {ip} : {m}",{ip:ip,m:d.message||d.motif||T("leurres.geste.erreur","erreur {s}",{s:r.statut})}));bouton.disabled=false;return;}
       charger();
     });
   }
   function detail(){
     var box=el('detail'),a=ETAT.liste.filter(function(x){return x.ip===ETAT.sel;})[0],dedans=box.contains(document.activeElement);
     vide(box);
-    if(!a){add(box,cree('p','vide',ETAT.charge?'Aucun attaquant à détailler.':'Session d’administrateur requise.'));return;}
-    add(box,add(cree('div'),cree('h3',null,a.ip==='local'?'LAN':a.ip),cree('p','ph',(PROFIL[a.profil]||a.profil)+(a.client?' · client '+a.client:''))));
+    if(!a){add(box,cree('p','vide',ETAT.charge?T("leurres.detail.aucun","Aucun attaquant à détailler."):T("leurres.session","Session d'administrateur requise.")));return;}
+    add(box,add(cree('div'),cree('h3',null,a.ip==='local'?'LAN':a.ip),cree('p','ph',(PROFIL[a.profil]||a.profil)+(a.client?T("leurres.detail.client"," · client {c}",{c:a.client}):''))));
     var dl=cree('div','dl');
-    [['Leurres',a.services.join(', ')],['Visites',nb(a.visites)],['Première',a.premiere?rel(a.premiere)+' · '+quand(a.premiere):'—'],['Dernière',rel(a.derniere)+' · '+quand(a.derniere)],
-     ['Ban',!a.ban?'jamais (LAN)':a.ban.actif===null?'— (bannissements illisibles)':a.ban.actif?'actif, reste '+duree(a.ban.expire_dans):'non banni']]
+    [[T("leurres.col.leurres","Leurres"),a.services.join(', ')],[T("leurres.col.visites","Visites"),nb(a.visites)],[T("leurres.detail.premiere","Première"),a.premiere?rel(a.premiere)+' · '+quand(a.premiere):'—'],[T("leurres.col.derniere","Dernière"),rel(a.derniere)+' · '+quand(a.derniere)],
+     [T("leurres.col.ban","Ban"),!a.ban?T("leurres.ban.jamais","jamais (LAN)"):a.ban.actif===null?T("leurres.ban.illisible","— (bannissements illisibles)"):a.ban.actif?T("leurres.ban.reste","actif, reste {d}",{d:duree(a.ban.expire_dans)}):T("leurres.ban.non","non banni")]]
       .forEach(function(x){add(dl,cree('span',null,x[0]),cree('span',null,x[1]));});
     add(box,dl);
     var es=cree('div','ess');
-    if(!a.nb_essais)add(es,cree('span','vide','aucun identifiant tenté'));
+    if(!a.nb_essais)add(es,cree('span','vide',T("leurres.detail.aucun_essai","aucun identifiant tenté")));
     a.essais.forEach(function(x){add(es,cree('span','mono',couple(x)));});
-    if(a.nb_essais>a.essais.length)add(es,cree('span','note','+ '+(a.nb_essais-a.essais.length)+' autres (fiche ci-dessous)'));
-    if(a.rejeu)add(es,cree('span','rj','rejeu : un mot de passe sur plusieurs comptes'));
-    add(box,add(cree('div'),cree('h4',null,'Couples tentés'),es));
-    if(a.ban){var g=cree('div','gestes'),sel=cree('select');sel.setAttribute('aria-label','Durée du ban');
-      [['4h','4 h'],['24h','24 h'],['7d','7 j']].forEach(function(o){var op=cree('option','',o[1]);op.value=o[0];if(o[0]==='24h')op.selected=true;sel.appendChild(op);});
-      var b=cree('button',a.ban.actif===false?'fort':'',a.ban.actif===false?'Bannir':'Prolonger');b.type='button';b.addEventListener('click',function(){geste(a.ip,'ban',{ip:a.ip,duree:sel.value},b);});
+    if(a.nb_essais>a.essais.length)add(es,cree('span','note',T("leurres.detail.autres","+ {n} autres (fiche ci-dessous)",{n:a.nb_essais-a.essais.length})));
+    if(a.rejeu)add(es,cree('span','rj',T("leurres.detail.rejeu","rejeu : un mot de passe sur plusieurs comptes")));
+    add(box,add(cree('div'),cree('h4',null,T("leurres.t.couples","Couples tentés")),es));
+    if(a.ban){var g=cree('div','gestes'),sel=cree('select');sel.setAttribute('aria-label',T("leurres.ban.duree","Durée du ban"));
+      [['4h',T("leurres.duree.h","{n} h",{n:4})],['24h',T("leurres.duree.h","{n} h",{n:24})],['7d',T("leurres.duree.j","{n} j",{n:7})]].forEach(function(o){var op=cree('option','',o[1]);op.value=o[0];if(o[0]==='24h')op.selected=true;sel.appendChild(op);});
+      var b=cree('button',a.ban.actif===false?'fort':'',a.ban.actif===false?T("leurres.geste.bannir","Bannir"):T("leurres.geste.prolonger","Prolonger"));b.type='button';b.addEventListener('click',function(){geste(a.ip,'ban',{ip:a.ip,duree:sel.value},b);});
       add(g,sel,b);
       if(a.ban.actif){var l=cree('button','','Lever');l.type='button';l.addEventListener('click',function(){geste(a.ip,'unban',{ip:a.ip},l);});add(g,l);}
       add(box,g);}
     var d=cree('details');d.open=ETAT.ouv;
-    add(d,cree('summary',null,'Toutes les visites ('+nb(a.visites)+')'));
+    add(d,cree('summary',null,T("leurres.detail.toutes","Toutes les visites ({n})",{n:nb(a.visites)})));
     var z=cree('div','vis');add(d,z);
-    function remplir(f){vide(z);if(!f||!f.visites||!f.visites.length){add(z,cree('span','vide','Fiche indisponible.'));return;}
-      f.visites.forEach(function(v){add(z,cree('span',null,quand(v.ts)),cree('span','mono',v.service+' · '+(PROFIL[v.profil]||v.profil)+(v.action==='banned'?' · banni':'')+(v.client?' · '+v.client:'')+(v.essais&&v.essais.length?' — '+v.essais.map(couple).join(', '):'')));});
-      if(f.tronquee)add(z,cree('span','note','Fiche limitée aux 500 dernières visites.'));hauteur();}
-    function lire(){if(ETAT.ficheIp===a.ip&&ETAT.fiche){remplir(ETAT.fiche);return;}add(z,cree('span','note','Lecture de la fiche…'));
+    function remplir(f){vide(z);if(!f||!f.visites||!f.visites.length){add(z,cree('span','vide',T("leurres.fiche.indispo","Fiche indisponible.")));return;}
+      f.visites.forEach(function(v){add(z,cree('span',null,quand(v.ts)),cree('span','mono',v.service+' · '+(PROFIL[v.profil]||v.profil)+(v.action==='banned'?T("leurres.fiche.banni"," · banni"):'')+(v.client?' · '+v.client:'')+(v.essais&&v.essais.length?' — '+v.essais.map(couple).join(', '):'')));});
+      if(f.tronquee)add(z,cree('span','note',T("leurres.fiche.limitee","Fiche limitée aux 500 dernières visites.")));hauteur();}
+    function lire(){if(ETAT.ficheIp===a.ip&&ETAT.fiche){remplir(ETAT.fiche);return;}add(z,cree('span','note',T("leurres.fiche.lecture","Lecture de la fiche…")));
       jget('attaquant/'+encodeURIComponent(a.ip)).then(function(f){ETAT.fiche=f;ETAT.ficheIp=a.ip;if(ETAT.sel===a.ip)remplir(f);});}
     d.addEventListener('toggle',function(){ETAT.ouv=d.open;if(d.open)lire();hauteur();});
     if(d.open)lire();
@@ -331,21 +337,21 @@
   }
   function dictionnaire(d){
     var m=(d&&d.mots_de_passe)||[],c=(d&&d.comptes)||[];
-    add(vide(el('dico')),barres(m.slice(0,10).map(function(x){return [x.mot_de_passe===''?'(vide)':x.mot_de_passe,x.essais,(x.mot_de_passe||'(vide)')+' : '+nb(x.essais)+' essais, '+pl(x.comptes,'compte','comptes')+', '+pl(x.adresses,'adresse','adresses')];}),'var(--corail)',d?'Aucun identifiant tenté pour l’instant.':'—'));
-    add(vide(el('comptes')),barres(c.slice(0,10).map(function(x){return [x.compte,x.essais,x.compte+' : '+nb(x.essais)+' essais, '+pl(x.adresses,'adresse','adresses')];}),'var(--violet)',d?'Aucun compte visé.':'—'));
-    el('export').disabled=!m.length;el('export').textContent='Exporter le dictionnaire'+(d&&d.total_mots_de_passe?' ('+nb(d.total_mots_de_passe)+')':'');
+    add(vide(el('dico')),barres(m.slice(0,10).map(function(x){return [x.mot_de_passe===''?T("leurres.vide","(vide)"):x.mot_de_passe,x.essais,T("leurres.dico.ligne","{x} : {n} essais, {c}, {a}",{x:x.mot_de_passe||T("leurres.vide","(vide)"),n:nb(x.essais),c:pl(x.comptes,'compte','compte','comptes'),a:pl(x.adresses,'adresse','adresse','adresses')})];}),'var(--corail)',d?T("leurres.dico.aucun","Aucun identifiant tenté pour l’instant."):'—'));
+    add(vide(el('comptes')),barres(c.slice(0,10).map(function(x){return [x.compte,x.essais,T("leurres.comptes.ligne","{x} : {n} essais, {a}",{x:x.compte,n:nb(x.essais),a:pl(x.adresses,'adresse','adresse','adresses')})];}),'var(--violet)',d?T("leurres.comptes.aucun","Aucun compte visé."):'—'));
+    el('export').disabled=!m.length;el('export').textContent=T("leurres.export","Exporter le dictionnaire")+(d&&d.total_mots_de_passe?' ('+nb(d.total_mots_de_passe)+')':'');
   }
   function rejeux(r){
     var z=vide(el('rejeux')),tous=[];
     if(r){
-      (r.mot_de_passe_plusieurs_comptes||[]).forEach(function(x){tous.push(['Un mot de passe, plusieurs comptes',x.mot_de_passe+' → '+x.comptes.join(', '),pl(x.adresses,'adresse','adresses')]);});
-      (r.couple_plusieurs_adresses||[]).forEach(function(x){tous.push(['Un même couple, plusieurs adresses',couple(x)+' ← '+x.adresses.length+' adresses',pl(x.blocs,'bloc /24','blocs /24')+' : même outil, même liste']);});
-      (r.client_plusieurs_leurres||[]).forEach(function(x){tous.push(['Un même client, plusieurs leurres',x.client+' → '+x.services.join(', '),pl(x.adresses,'adresse','adresses')]);});
+      (r.mot_de_passe_plusieurs_comptes||[]).forEach(function(x){tous.push([T("leurres.rejeu.mdp","Un mot de passe, plusieurs comptes"),x.mot_de_passe+' → '+x.comptes.join(', '),pl(x.adresses,'adresse','adresse','adresses')]);});
+      (r.couple_plusieurs_adresses||[]).forEach(function(x){tous.push([T("leurres.rejeu.couple","Un même couple, plusieurs adresses"),couple(x)+' ← '+pl(x.adresses.length,'adresse','adresse','adresses'),T("leurres.rejeu.outil","{b} : même outil, même liste",{b:pl(x.blocs,'bloc','bloc /24','blocs /24')})]);});
+      (r.client_plusieurs_leurres||[]).forEach(function(x){tous.push([T("leurres.rejeu.client","Un même client, plusieurs leurres"),x.client+' → '+x.services.join(', '),pl(x.adresses,'adresse','adresse','adresses')]);});
     }
     function carte(x){var d=cree('div');add(d,cree('b',null,x[0]),cree('span','mono',' '+x[1]),cree('small',null,x[2]));return d;}
-    if(!tous.length){add(z,cree('p','vide',r?'Aucun rejeu repéré pour l’instant.':'—'));return;}
+    if(!tous.length){add(z,cree('p','vide',r?T("leurres.rejeu.aucun","Aucun rejeu repéré pour l’instant."):'—'));return;}
     tous.slice(0,4).forEach(function(x){add(z,carte(x));});
-    if(tous.length>4){var d=cree('details');add(d,cree('summary',null,tous.length-4>1?'Les '+(tous.length-4)+' autres rejeux':'L’autre rejeu'));var w=cree('div','rejeu-l');tous.slice(4,60).forEach(function(x){add(w,carte(x));});add(z,add(d,w));}
+    if(tous.length>4){var d=cree('details');add(d,cree('summary',null,tous.length-4>1?T("leurres.rejeu.autres","Les {n} autres rejeux",{n:tous.length-4}):T("leurres.rejeu.autre","L’autre rejeu")));var w=cree('div','rejeu-l');tous.slice(4,60).forEach(function(x){add(w,carte(x));});add(z,add(d,w));}
   }
 
   function charger(){

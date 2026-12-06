@@ -15,7 +15,7 @@
 <meta charset="utf-8">
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — Deception Center</title>
+<title data-i18n="deception.titre_page">SBXWAF — Deception Center</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#8296b8;
     --cyan:#29b6f6;--vert:#a5e0a9;--corail:#ffb199;--ambre:#ffa726;--violet:#c4b5fd}
@@ -79,74 +79,77 @@
 <body>
 <div class="cadre" id="cadre">
   <div class="tete">
-    <div><b>Deception Center</b><br><small>Menaces persistantes ralenties, défiées puis détournées vers des décors · aucun service réel derrière un décor</small></div>
+    <div><b data-i18n="deception.nom">Deception Center</b><br><small data-i18n="deception.sous_titre">Menaces persistantes ralenties, défiées puis détournées vers des décors · aucun service réel derrière un décor</small></div>
     <div class="droite"><span class="pil mode" id="mode">MODE —</span><span class="pil" id="releve">—</span></div>
   </div>
-  <div class="bandeau" id="session" hidden>Session d'administrateur requise. <a href="/login.html" target="_top">Se connecter</a></div>
+  <div class="bandeau" id="session" hidden><span data-i18n="deception.session">Session d'administrateur requise.</span> <a href="/login.html" target="_top" data-i18n="deception.connecter">Se connecter</a></div>
   <div class="bandeau err" id="erreur" hidden role="alert"></div>
   <div class="bandeau" id="info" hidden role="status"></div>
 
   <section class="pan" aria-labelledby="hPar">
-    <h2 id="hPar">Parcours de la menace <i>Internet → friction → propositions → décors → renseignement · LAN, maillage et robots vérifiés jamais détournés</i></h2>
+    <h2 id="hPar"><span data-i18n="deception.h.parcours">Parcours de la menace</span> <i data-i18n="deception.h.parcours_note">Internet → friction → propositions → décors → renseignement · LAN, maillage et robots vérifiés jamais détournés</i></h2>
     <div class="parcours" id="parcours"></div>
   </section>
 
   <div class="tuiles">
-    <div class="tuile"><div class="l">Propositions d'actord</div><div class="v" id="tP">—</div><div class="s" id="tPs">cran TARPIT, candidates</div></div>
-    <div class="tuile"><div class="l">Adresses détournées</div><div class="v" id="tD">—</div><div class="s">servies par un décor ou le théâtre</div></div>
-    <div class="tuile"><div class="l">Décors déclarés</div><div class="v" id="tC">—</div><div class="s" id="tCs">decors.json</div></div>
-    <div class="tuile"><div class="l">Faux positifs signalés</div><div class="v" id="tF">—</div><div class="s">mesure exigée avant le mode appliqué</div></div>
+    <div class="tuile"><div class="l" data-i18n="deception.t.prop">Propositions d'actord</div><div class="v" id="tP">—</div><div class="s" id="tPs" data-i18n="deception.t.prop_s">cran TARPIT, candidates</div></div>
+    <div class="tuile"><div class="l" data-i18n="deception.t.det">Adresses détournées</div><div class="v" id="tD">—</div><div class="s" data-i18n="deception.t.det_s">servies par un décor ou le théâtre</div></div>
+    <div class="tuile"><div class="l" data-i18n="deception.t.dec">Décors déclarés</div><div class="v" id="tC">—</div><div class="s" id="tCs">decors.json</div></div>
+    <div class="tuile"><div class="l" data-i18n="deception.t.fp">Faux positifs signalés</div><div class="v" id="tF">—</div><div class="s" data-i18n="deception.t.fp_s">mesure exigée avant le mode appliqué</div></div>
   </div>
 
   <div class="auto" id="auto" hidden></div>
 
   <div class="duo">
     <section class="pan" aria-labelledby="hProp">
-      <h2 id="hProp">🧠 Propositions d'actord <i id="propNote">—</i></h2>
-      <div class="filtres" role="group" aria-label="Filtrer les propositions">
-        <button type="button" data-f="attente" aria-pressed="true">En attente</button>
-        <button type="button" data-f="detournee" aria-pressed="false">Déjà détournées</button>
-        <button type="button" data-f="toutes" aria-pressed="false">Toutes</button>
+      <h2 id="hProp"><span data-i18n="deception.h.prop">🧠 Propositions d'actord</span> <i id="propNote">—</i></h2>
+      <div class="filtres" role="group" aria-label="Filtrer les propositions" data-i18n-attr="aria-label:deception.filtres.aria">
+        <button type="button" data-f="attente" aria-pressed="true" data-i18n="deception.f.attente">En attente</button>
+        <button type="button" data-f="detournee" aria-pressed="false" data-i18n="deception.f.detournee">Déjà détournées</button>
+        <button type="button" data-f="toutes" aria-pressed="false" data-i18n="deception.f.toutes">Toutes</button>
       </div>
       <div class="tab"><table>
-        <thead><tr><th scope="col">Acteur</th><th scope="col">Adresse</th><th scope="col">Risque</th><th scope="col">Échéance</th><th scope="col">Décision</th></tr></thead>
+        <thead><tr><th scope="col" data-i18n="deception.col.acteur">Acteur</th><th scope="col" data-i18n="deception.col.adresse">Adresse</th><th scope="col" data-i18n="deception.col.risque">Risque</th><th scope="col" data-i18n="deception.col.echeance">Échéance</th><th scope="col" data-i18n="deception.col.decision">Décision</th></tr></thead>
         <tbody id="props"></tbody>
       </table></div>
-      <p class="note">« Détourner » sert à cette adresse un décor (ou le théâtre) au lieu du vrai service, pour la durée choisie. « Faux positif » est compté pour la mesure qui précède tout automatisme.</p>
+      <p class="note" data-i18n="deception.note.props">« Détourner » sert à cette adresse un décor (ou le théâtre) au lieu du vrai service, pour la durée choisie. « Faux positif » est compté pour la mesure qui précède tout automatisme.</p>
     </section>
     <section class="pan" aria-labelledby="hDec">
-      <h2 id="hDec">🧩 Décors <i>imitations statiques, sans donnée réelle</i></h2>
+      <h2 id="hDec"><span data-i18n="deception.h.decors">🧩 Décors</span> <i data-i18n="deception.h.decors_note">imitations statiques, sans donnée réelle</i></h2>
       <div id="decors"></div>
-      <p class="note">Déclaration : <span class="mono">/etc/secubox/waf/decors.json</span>. 📝 WordPress est servi d’office sur tout hôte sans décor pour <span class="mono">wp-login.php</span>, <span class="mono">xmlrpc.php</span>, <span class="mono">wp-admin</span>, <span class="mono">wp-json</span> ; le reste reçoit le théâtre.</p>
+      <p class="note"><span data-i18n="deception.note.decl">Déclaration :</span> <span class="mono">/etc/secubox/waf/decors.json</span>. <span data-i18n="deception.note.wp">📝 WordPress est servi d’office sur tout hôte sans décor pour</span> <span class="mono">wp-login.php</span>, <span class="mono">xmlrpc.php</span>, <span class="mono">wp-admin</span>, <span class="mono">wp-json</span> <span data-i18n="deception.note.reste">; le reste reçoit le théâtre.</span></p>
     </section>
   </div>
 
   <div class="duo">
     <section class="pan" aria-labelledby="hEv">
-      <h2 id="hEv">🕵️ Ce que les détournés ont tenté <i>pages servies, aucun identifiant gardé</i></h2>
+      <h2 id="hEv"><span data-i18n="deception.h.evts">🕵️ Ce que les détournés ont tenté</span> <i data-i18n="deception.h.evts_note">pages servies, aucun identifiant gardé</i></h2>
       <div id="evts"></div>
     </section>
     <section class="pan" aria-labelledby="hDet">
-      <h2 id="hDet">🎭 Détournements en cours <i>actifs d’abord, triés par pages servies</i></h2>
+      <h2 id="hDet"><span data-i18n="deception.h.det">🎭 Détournements en cours</span> <i data-i18n="deception.h.det_note">actifs d’abord, triés par pages servies</i></h2>
       <div id="detournes"></div>
-      <h2 style="margin-top:6px">Pages servies <i>fin du journal</i></h2>
+      <h2 style="margin-top:6px"><span data-i18n="deception.h.pages">Pages servies</span> <i data-i18n="deception.h.pages_note">fin du journal</i></h2>
       <div id="pages"></div>
     </section>
   </div>
 </div>
+<script src="/shared/i18n.js"></script>
 <script>
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
 (function(){
   'use strict';
-  var API='/api/v1/waf/deception',ETAT=null,DUREES=[[3600,'1 h'],[21600,'6 h'],[86400,'24 h'],[604800,'7 j']];
+  var API='/api/v1/waf/deception',ETAT=null,DUREES=function(){return [[3600,T("deception.duree.h","{n} h",{n:1})],[21600,T("deception.duree.h","{n} h",{n:6})],[86400,T("deception.duree.h","{n} h",{n:24})],[604800,T("deception.duree.j","{n} j",{n:7})]];};
   function el(i){return document.getElementById(i);}
   function cree(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined&&x!==null)e.textContent=x;return e;}
   function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
   function vide(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
-  function nb(v){return typeof v==='number'?v.toLocaleString('fr-FR'):'—';}
+  function nb(v){return typeof v==='number'?v.toLocaleString(LOCALE()):'—';}
   function masque(ip){var m=/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(ip||'');if(m)return m[1]+'.'+m[2]+'.•.•';
     return (ip||'').indexOf(':')>=0?ip.split(':').slice(0,2).join(':')+':…':'•••';}
-  function quand(t){if(!t)return '—';var d=new Date(t*1000);return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
-  function heure(s){var d=new Date(s);return isNaN(d)?'—':d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+  function quand(t){if(!t)return '—';var d=new Date(t*1000);return d.toLocaleDateString(LOCALE(),{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
+  function heure(s){var d=new Date(s);return isNaN(d)?'—':d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function entetes(json){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;if(json)h['Content-Type']='application/json';return h;}
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxWafVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'deception'},location.origin);}catch(e){}}}
@@ -155,94 +158,94 @@
   function charger(){
     fetch(API,{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){
       if(r.status===401||r.status===403){el('session').hidden=false;hauteur();return null;}
-      if(!r.ok){erreur('Lecture impossible ('+r.status+').');return null;}return r.json();
-    }).then(function(d){if(d){ETAT=d;erreur('');rendre(d);}}).catch(function(){erreur('API du WAF injoignable.');});
+      if(!r.ok){erreur(T("deception.err.lecture","Lecture impossible ({s}).",{s:r.status}));return null;}return r.json();
+    }).then(function(d){if(d){ETAT=d;erreur('');rendre(d);}}).catch(function(){erreur(T("deception.err.api","API du WAF injoignable."));});
   }
   function geste(chemin,corps,msg){
     return fetch(API+'/'+chemin,{method:'POST',headers:entetes(true),credentials:'same-origin',body:JSON.stringify(corps)}).then(function(r){
       return r.json().catch(function(){return {};}).then(function(j){
-        if(r.ok){info(msg);charger();}else{erreur('Refusé : '+(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail||r.status)));}});
-    }).catch(function(){erreur('Geste non transmis.');});
+        if(r.ok){info(msg);charger();}else{erreur(T("deception.err.refuse","Refusé : {d}",{d:typeof j.detail==='string'?j.detail:JSON.stringify(j.detail||r.status)}));}});
+    }).catch(function(){erreur(T("deception.err.geste","Geste non transmis."));});
   }
   var LIM={props:10,det:8,evts:15},FILTRE='attente';
   document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-f]');if(!b)return;FILTRE=b.getAttribute('data-f');LIM.props=10;
     document.querySelectorAll('[data-f]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});if(ETAT)rendre(ETAT);});
   function ico(page){page=page||'';if(page.indexOf('decor:nextcloud')===0)return '☁️';if(page.indexOf('decor:gitea')===0)return '🍵';if(page.indexOf('decor:wordpress')===0)return '📝';
     if(page.indexOf('decor:')===0)return '🧩';if(/secret|env|config/.test(page))return '🔑';if(/admin|login|panneau/.test(page))return '🚪';return '🎭';}
-  function libelle(page){var m=/^decor:([a-z]+):(.+)$/.exec(page||'');if(m)return (m[1]==='nextcloud'?'Nextcloud':m[1]==='gitea'?'Gitea':m[1]==='wordpress'?'WordPress':m[1])+' · '+m[2];return 'Théâtre · '+(page||'scène');}
-  function reste(fin){var s=fin-Date.now()/1000;if(s<=0)return 'échu';if(s<3600)return Math.round(s/60)+' min';if(s<86400)return Math.round(s/3600)+' h';return Math.round(s/86400)+' j';}
+  function libelle(page){var m=/^decor:([a-z]+):(.+)$/.exec(page||'');if(m)return (m[1]==='nextcloud'?'Nextcloud':m[1]==='gitea'?'Gitea':m[1]==='wordpress'?'WordPress':m[1])+' · '+m[2];return T("deception.theatre","Théâtre")+' · '+(page||T("deception.scene","scène"));}
+  function reste(fin){var s=fin-Date.now()/1000;if(s<=0)return T("deception.reste.echu","échu");if(s<3600)return T("deception.reste.min","{n} min",{n:Math.round(s/60)});if(s<86400)return T("deception.duree.h","{n} h",{n:Math.round(s/3600)});return T("deception.duree.j","{n} j",{n:Math.round(s/86400)});}
   function puce(t,c){return cree('span','puce'+(c?' '+c:''),t);}
-  function plus(boite,cle,total,refaire){if(total<=LIM[cle])return;var b=cree('button','plus','Afficher '+Math.min(total-LIM[cle],20)+' de plus ('+total+' en tout)');b.type='button';
+  function plus(boite,cle,total,refaire){if(total<=LIM[cle])return;var b=cree('button','plus',T("deception.plus","Afficher {n} de plus ({t} en tout)",{n:Math.min(total-LIM[cle],20),t:total}));b.type='button';
     b.addEventListener('click',function(){LIM[cle]+=20;refaire();});boite.appendChild(b);}
-  function source(m){return m?'source '+(m==='absent'?'absente':m==='illisible'?'illisible':'invalide'):null;}
+  function source(m){return m?(m==='absent'?T("deception.source.absent","source absente"):m==='illisible'?T("deception.source.illisible","source illisible"):T("deception.source.invalide","source invalide")):null;}
   function rendre(d){
-    el('mode').textContent='MODE : '+(d.mode==='auto'?'AUTO · actord détourne (≤ '+((d.auto||{}).max_heure||'—')+'/h)':'PROPOSE');
-    el('releve').textContent='relevé '+quand(d.genere_le);
+    el('mode').textContent=d.mode==='auto'?T("deception.mode.auto","MODE : AUTO · actord détourne (≤ {n}/h)",{n:(d.auto||{}).max_heure||'—'}):T("deception.mode.propose","MODE : PROPOSE");
+    el('releve').textContent=T("deception.releve","relevé {q}",{q:quand(d.genere_le)});
     var cr=d.crans||{},fr=(cr.DELAY||0)+(cr.CHALLENGE||0)+(cr.TARPIT||0),props=d.propositions||[],det=d.detournes||[],
         pages=d.pages||{},servies=Object.keys(pages).reduce(function(s,k){return s+pages[k];},0),
         dec=Object.keys(pages).filter(function(k){return k.indexOf('decor:')===0;}).reduce(function(s,k){return s+pages[k];},0);
-    var etapes=[['N2','Friction',fr,'adresses ralenties, défiées, retenues','var(--ambre)'],['N3','Propositions',props.length,'candidates d’actord','var(--ambre)'],
-      ['N3','Détournées',det.length,'adresses en cours','var(--violet)'],['N4','Décors servis',dec,'pages de décor','var(--violet)'],
-      ['N4','Théâtre servi',servies-dec,'scènes génériques','var(--cyan)'],['N5','Bans',cr.DENY||0,'adresses au cran DENY','var(--corail)']];
+    var etapes=[['N2',T("deception.et.friction","Friction"),fr,T("deception.et.friction_s","adresses ralenties, défiées, retenues"),'var(--ambre)'],['N3',T("deception.et.prop","Propositions"),props.length,T("deception.et.prop_s","candidates d’actord"),'var(--ambre)'],
+      ['N3',T("deception.et.det","Détournées"),det.length,T("deception.et.det_s","adresses en cours"),'var(--violet)'],['N4',T("deception.et.dec","Décors servis"),dec,T("deception.et.dec_s","pages de décor"),'var(--violet)'],
+      ['N4',T("deception.et.theatre","Théâtre servi"),servies-dec,T("deception.et.theatre_s","scènes génériques"),'var(--cyan)'],['N5',T("deception.et.bans","Bans"),cr.DENY||0,T("deception.et.bans_s","adresses au cran DENY"),'var(--corail)']];
     var mx=Math.max.apply(null,etapes.map(function(e){return e[2];}).concat([1])),z=vide(el('parcours'));
     etapes.forEach(function(e){var b=cree('div','et'),c=cree('span','c',e[0]+' · '+e[1]),m=cree('em'),i=cree('i');c.style.color=e[4];
       i.style.width=(e[2]?Math.max(3,100*e[2]/mx):0)+'%';i.style.background=e[4];add(z,add(b,c,cree('span','v',nb(e[2])),cree('span','s',e[3]),add(m,i)));});
     var s=d.sources||{};
-    el('tP').textContent=s.propositions?'—':nb(props.length);el('tPs').textContent=source(s.propositions)||'cran TARPIT, candidates';
+    el('tP').textContent=s.propositions?'—':nb(props.length);el('tPs').textContent=source(s.propositions)||T("deception.t.prop_s","cran TARPIT, candidates");
     el('tD').textContent=s.detournes==='illisible'?'—':nb(det.length);
     el('tC').textContent=nb((d.decors||[]).length);el('tCs').textContent=source(s.decors)||'decors.json';
     el('tF').textContent=nb((d.faux_positifs||{}).total);
-    el('propNote').textContent=s.propositions?source(s.propositions)+' — actord ne publie pas encore ses propositions':'relevé '+quand(d.propositions_le)+' · mode '+(d.mode||'—');
+    el('propNote').textContent=s.propositions?T("deception.prop.pas_publie","{s} — actord ne publie pas encore ses propositions",{s:source(s.propositions)}):T("deception.prop.note","relevé {q} · mode {m}",{q:quand(d.propositions_le),m:d.mode||'—'});
     var fp={};((d.faux_positifs||{}).adresses||[]).forEach(function(ip){fp[ip]=1;});
     var detSet={};det.forEach(function(x){detSet[x.ip]=1;});
     var nAtt=props.filter(function(p){return !detSet[p.ip];}).length;
     document.querySelectorAll('[data-f]').forEach(function(b){var f=b.getAttribute('data-f');
-      b.textContent=(f==='attente'?'En attente':f==='detournee'?'Déjà détournées':'Toutes')+' ('+(f==='attente'?nAtt:f==='detournee'?props.length-nAtt:props.length)+')';});
+      b.textContent=(f==='attente'?T("deception.f.attente","En attente"):f==='detournee'?T("deception.f.detournee","Déjà détournées"):T("deception.f.toutes","Toutes"))+' ('+(f==='attente'?nAtt:f==='detournee'?props.length-nAtt:props.length)+')';});
     props=props.filter(function(p){return FILTRE==='toutes'||(FILTRE==='attente'?!detSet[p.ip]:!!detSet[p.ip]);});
     var tb=vide(el('props'));
-    if(!props.length){var tr=cree('tr'),td=cree('td','vide',s.propositions?'—':FILTRE==='attente'?'Aucune proposition en attente'+(d.mode==='auto'?' : le mode auto les a toutes traitées.':'.'):'Aucune proposition.');td.colSpan=5;add(tb,add(tr,td));}
+    if(!props.length){var tr=cree('tr'),td=cree('td','vide',s.propositions?'—':FILTRE==='attente'?(d.mode==='auto'?T("deception.vide.attente_auto","Aucune proposition en attente : le mode auto les a toutes traitées."):T("deception.vide.attente","Aucune proposition en attente.")):T("deception.vide.props","Aucune proposition."));td.colSpan=5;add(tb,add(tr,td));}
     props.slice(0,LIM.props).forEach(function(p){
-      var tr=cree('tr'),g=cree('div','gestes'),sel=cree('select'),bd=cree('button','fort','🎭 Détourner'),bf=cree('button',null,fp[p.ip]?'✓ Signalé':'⚠️ Faux positif');
-      sel.setAttribute('aria-label','Durée du détournement de '+masque(p.ip));
-      DUREES.forEach(function(x){var o=cree('option',null,x[1]);o.value=x[0];if(x[0]===86400)o.selected=true;sel.appendChild(o);});
+      var tr=cree('tr'),g=cree('div','gestes'),sel=cree('select'),bd=cree('button','fort',T("deception.b.detourner","🎭 Détourner")),bf=cree('button',null,fp[p.ip]?T("deception.b.signale","✓ Signalé"):T("deception.b.fp","⚠️ Faux positif"));
+      sel.setAttribute('aria-label',T("deception.duree.aria","Durée du détournement de {ip}",{ip:masque(p.ip)}));
+      DUREES().forEach(function(x){var o=cree('option',null,x[1]);o.value=x[0];if(x[0]===86400)o.selected=true;sel.appendChild(o);});
       bd.type=bf.type='button';bf.disabled=!!fp[p.ip];
-      bd.addEventListener('click',function(){var du=+sel.value;if(!confirm('Détourner '+p.ip+' vers un décor pendant '+sel.options[sel.selectedIndex].text+' ?'))return;
-        geste('detourner',{ip:p.ip,duree_s:du},'Adresse détournée : '+masque(p.ip)+'.');});
-      bf.addEventListener('click',function(){geste('faux-positif',{ip:p.ip},'Faux positif noté : '+masque(p.ip)+'.');});
+      bd.addEventListener('click',function(){var du=+sel.value;if(!confirm(T("deception.conf.detourner","Détourner {ip} vers un décor pendant {d} ?",{ip:p.ip,d:sel.options[sel.selectedIndex].text})))return;
+        geste('detourner',{ip:p.ip,duree_s:du},T("deception.ok.detourne","Adresse détournée : {ip}.",{ip:masque(p.ip)}));});
+      bf.addEventListener('click',function(){geste('faux-positif',{ip:p.ip},T("deception.ok.fp","Faux positif noté : {ip}.",{ip:masque(p.ip)}));});
       var deja=det.some(function(x){return x.ip===p.ip;}),ta=cree('td','mono',p.acteur||'—'),ti=cree('td','mono',masque(p.ip)),tr2=cree('td');
       add(ta,cree('small',null,p.raison||''));
-      if(deja)add(ti,cree('small',null,'🎭 déjà détournée'));
-      add(tr2,puce('risque '+nb(p.risque),p.risque>=70?'r':''),cree('small',null,'confiance '+nb(p.confiance)+' · '+nb(p.hostiles)+' événements hostiles'));
+      if(deja)add(ti,cree('small',null,T("deception.deja","🎭 déjà détournée")));
+      add(tr2,puce(T("deception.risque","risque {n}",{n:nb(p.risque)}),p.risque>=70?'r':''),cree('small',null,T("deception.confiance","confiance {c} · {h} événements hostiles",{c:nb(p.confiance),h:nb(p.hostiles)})));
       add(tb,add(tr,ta,ti,tr2,cree('td',null,quand(p.expire)),add(cree('td'),add(g,sel,bd,bf))));
     });
     if(props.length>LIM.props){var trp=cree('tr'),tdp=cree('td');tdp.colSpan=5;plus(tdp,'props',props.length,function(){rendre(ETAT);});add(tb,add(trp,tdp));}
     var zd=vide(el('decors'));
-    if(!(d.decors||[]).length)add(zd,cree('p','vide',s.decors==='absent'?'Aucun décor déclaré : les détournés reçoivent le théâtre.':'—'));
+    if(!(d.decors||[]).length)add(zd,cree('p','vide',s.decors==='absent'?T("deception.vide.decors","Aucun décor déclaré : les détournés reçoivent le théâtre."):'—'));
     (d.decors||[]).forEach(function(x){var n=Object.keys(pages).filter(function(k){return k.indexOf('decor:'+x.decor+':')===0;}).reduce(function(a,k){return a+pages[k];},0),
       it=cree('div','it'),t=cree('div','t');
-      add(t,cree('b','mono',x.hote),cree('small',null,x.connu?(x.decor==='nextcloud'?'connexion, status.php, DAV refusé':'connexion, version d’API, dépôts vides'):'décor inconnu : le théâtre est servi'));
-      add(zd,add(it,cree('span','ico',x.decor==='nextcloud'?'☁️':x.decor==='gitea'?'🍵':x.decor==='wordpress'?'📝':'🧩'),t,puce(nb(n)+' pages',n?'v':'')));});
+      add(t,cree('b','mono',x.hote),cree('small',null,x.connu?(x.decor==='nextcloud'?T("deception.decor.nextcloud","connexion, status.php, DAV refusé"):T("deception.decor.autre","connexion, version d’API, dépôts vides")):T("deception.decor.inconnu","décor inconnu : le théâtre est servi")));
+      add(zd,add(it,cree('span','ico',x.decor==='nextcloud'?'☁️':x.decor==='gitea'?'🍵':x.decor==='wordpress'?'📝':'🧩'),t,puce(T("deception.pages_n","{n} pages",{n:nb(n)}),n?'v':'')));});
     var ze=vide(el('evts')),ev=d.evenements||[];
-    if(!ev.length)add(ze,cree('p','vide','Aucune page servie à un détourné dans la fin du journal.'));
+    if(!ev.length)add(ze,cree('p','vide',T("deception.vide.evts","Aucune page servie à un détourné dans la fin du journal.")));
     ev.slice(0,LIM.evts).forEach(function(e){var it=cree('div','it'),t=cree('div','t'),b=cree('b',null,libelle(e.page));
-      add(t,b,cree('small','mono',(e.hote||'')+(e.chemin||'')),cree('small',null,'🌐 '+masque(e.ip)+(e.marque_revenue?' · 🔁 une de nos marques est revenue':'')));
+      add(t,b,cree('small','mono',(e.hote||'')+(e.chemin||'')),cree('small',null,'🌐 '+masque(e.ip)+(e.marque_revenue?T("deception.marque"," · 🔁 une de nos marques est revenue"):'')));
       add(ze,add(it,cree('span','ico',e.marque_revenue?'🔁':ico(e.page)),t,cree('span','mono',heure(e.ts))));});
     plus(ze,'evts',ev.length,function(){rendre(ETAT);});
     var za=el('auto'),ae=d.auto_etat||{},ac=d.auto||{};vide(za);za.hidden=d.mode!=='auto';
     if(d.mode==='auto'){var j=cree('span','jauge'),ji=cree('i');ji.style.width=Math.min(100,100*(ae.heure||0)/(ac.max_heure||50))+'%';
-      add(za,cree('span',null,'🤖 Mode auto'),add(cree('span'),cree('b',null,nb(ae.heure||0)+' / '+nb(ac.max_heure)),document.createTextNode(' détournements cette heure')),
-        add(j,ji),cree('span',null,'durée '+Math.round((ac.duree_s||0)/3600)+' h · '+nb(ae.traitees||0)+' propositions traitées · dernier passage '+(ae.dernier?quand(ae.dernier):'—')));}
+      add(za,cree('span',null,T("deception.auto.titre","🤖 Mode auto")),add(cree('span'),cree('b',null,nb(ae.heure||0)+' / '+nb(ac.max_heure)),document.createTextNode(T("deception.auto.heure"," détournements cette heure"))),
+        add(j,ji),cree('span',null,T("deception.auto.etat","durée {d} h · {n} propositions traitées · dernier passage {q}",{d:Math.round((ac.duree_s||0)/3600),n:nb(ae.traitees||0),q:ae.dernier?quand(ae.dernier):'—'})));}
     var zt=vide(el('detournes'));
-    if(!det.length)add(zt,cree('p','vide','Aucune adresse détournée.'));
+    if(!det.length)add(zt,cree('p','vide',T("deception.vide.det","Aucune adresse détournée.")));
     var tri=det.slice().sort(function(a,b){return (b.servies||0)-(a.servies||0)||b.fin-a.fin;}),
         actifs=tri.filter(function(x){return x.servies;}),dormants=tri.filter(function(x){return !x.servies;}),
         vus=actifs.concat(dormants).slice(0,LIM.det),gr=null,etiq=null;
     vus.forEach(function(x){var g=x.servies?'actifs':'dormants';
-      if(g!==etiq){etiq=g;add(zt,cree('p','sep',g==='actifs'?'🎭 Actifs : ont reçu des pages ('+actifs.length+')':'💤 Dormants : rien demandé depuis le détournement ('+dormants.length+')'));gr=add(zt,cree('div','grille'));}
-      var it=cree('div','it'),t=cree('div','t'),b=cree('button',null,'Lever');b.type='button';
-      b.addEventListener('click',function(){if(confirm('Lever le détournement de '+x.ip+' ?'))geste('lever',{ip:x.ip},'Détournement levé : '+masque(x.ip)+'.');});
-      var sp=cree('small');add(sp,puce('⏳ '+reste(x.fin),'a'),puce(nb(x.servies||0)+' pages',x.servies?'v':''),x.auto?puce('🤖 actord','v'):puce('✋ geste'));
-      add(t,cree('b','mono',masque(x.ip)),sp,cree('small',null,(x.motif?'motif : '+x.motif:'motif —')+((x.hotes||[]).length?' · visait '+x.hotes.join(', '):'')));
+      if(g!==etiq){etiq=g;add(zt,cree('p','sep',g==='actifs'?T("deception.sep.actifs","🎭 Actifs : ont reçu des pages ({n})",{n:actifs.length}):T("deception.sep.dormants","💤 Dormants : rien demandé depuis le détournement ({n})",{n:dormants.length})));gr=add(zt,cree('div','grille'));}
+      var it=cree('div','it'),t=cree('div','t'),b=cree('button',null,T("deception.b.lever","Lever"));b.type='button';
+      b.addEventListener('click',function(){if(confirm(T("deception.conf.lever","Lever le détournement de {ip} ?",{ip:x.ip})))geste('lever',{ip:x.ip},T("deception.ok.leve","Détournement levé : {ip}.",{ip:masque(x.ip)}));});
+      var sp=cree('small');add(sp,puce('⏳ '+reste(x.fin),'a'),puce(T("deception.pages_n","{n} pages",{n:nb(x.servies||0)}),x.servies?'v':''),x.auto?puce('🤖 actord','v'):puce(T("deception.geste","✋ geste")));
+      add(t,cree('b','mono',masque(x.ip)),sp,cree('small',null,(x.motif?T("deception.motif","motif : {m}",{m:x.motif}):T("deception.motif_vide","motif —"))+((x.hotes||[]).length?T("deception.visait"," · visait {h}",{h:x.hotes.join(', ')}):'')));
       add(gr,add(it,cree('span','ico',x.servies?'🎭':'💤'),t,b));});
     plus(zt,'det',det.length,function(){rendre(ETAT);});
     var zp=vide(el('pages'));
@@ -250,7 +253,7 @@
     if(!Object.keys(pages).length)add(zp,cree('p','vide','—'));
     hauteur();
   }
-  charger();setInterval(charger,60000);
+  (window.sbxI18n?window.sbxI18n.charger("waf"):Promise.resolve()).catch(function(){}).then(function(){charger();setInterval(charger,60000);});
   window.addEventListener('resize',hauteur);
 })();
 </script>

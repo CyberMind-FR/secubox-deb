@@ -15,9 +15,10 @@
 -->
 <html lang="fr">
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — modes</title>
+<title data-i18n="modes.titre_page">SBXWAF — modes</title>
 <style>
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#a9bcdc;--faible:#8ea2c4;
     --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c}
@@ -121,95 +122,97 @@
 <body>
 <div class="cadre" id="cadre">
   <div class="tete">
-    <div><b>Modes</b><br><small>Ce que le WAF fait quand une règle touche</small></div>
-    <div class="droite"><span id="releve">—</span><button class="btn" id="rafraichir" type="button">Rafraîchir</button></div>
+    <div><b data-i18n="modes.titre">Modes</b><br><small data-i18n="modes.sous_titre">Ce que le WAF fait quand une règle touche</small></div>
+    <div class="droite"><span id="releve">—</span><button class="btn" id="rafraichir" type="button" data-i18n="modes.rafraichir">Rafraîchir</button></div>
   </div>
-  <div class="bandeau demo" id="demo" hidden>Démonstration : données d'exemple, aucune action n'est envoyée.</div>
-  <div class="bandeau" id="session" hidden>Session d'administrateur requise. <a href="/login.html" target="_top" style="color:var(--cyan)">Se connecter</a></div>
+  <div class="bandeau demo" id="demo" hidden data-i18n="modes.demo">Démonstration : données d'exemple, aucune action n'est envoyée.</div>
+  <div class="bandeau" id="session" hidden><span data-i18n="modes.session">Session d'administrateur requise.</span> <a href="/login.html" target="_top" style="color:var(--cyan)" data-i18n="modes.se_connecter">Se connecter</a></div>
   <div class="bandeau err" id="erreur" hidden role="alert"></div>
   <div class="bandeau ok" id="succes" hidden role="status"></div>
 
   <div class="tuiles">
-    <div class="tuile" title="Catégories qui bannissent au premier constat"><div class="l">Blocage immédiat</div><div class="v" id="tB">—</div><div class="s" id="tBs">—</div></div>
-    <div class="tuile" title="Catégories qui bannissent après N touches"><div class="l">Blocage après N touches</div><div class="v" id="tE">—</div><div class="s">escalade</div></div>
-    <div class="tuile" title="Catégories qui journalisent sans bloquer"><div class="l">Détection seule</div><div class="v" id="tD">—</div><div class="s" id="tDs">—</div></div>
-    <div class="tuile" title="Motifs + contrôles structurels des catégories actives"><div class="l">Contrôles chargés</div><div class="v" id="tC">—</div><div class="s" id="tCs">—</div></div>
+    <div class="tuile" title="Catégories qui bannissent au premier constat" data-i18n-attr="title:modes.t.b.d"><div class="l" data-i18n="modes.t.b">Blocage immédiat</div><div class="v" id="tB">—</div><div class="s" id="tBs">—</div></div>
+    <div class="tuile" title="Catégories qui bannissent après N touches" data-i18n-attr="title:modes.t.e.d"><div class="l" data-i18n="modes.t.e">Blocage après N touches</div><div class="v" id="tE">—</div><div class="s" data-i18n="modes.t.e.s">escalade</div></div>
+    <div class="tuile" title="Catégories qui journalisent sans bloquer" data-i18n-attr="title:modes.t.d.d"><div class="l" data-i18n="modes.t.d">Détection seule</div><div class="v" id="tD">—</div><div class="s" id="tDs">—</div></div>
+    <div class="tuile" title="Motifs + contrôles structurels des catégories actives" data-i18n-attr="title:modes.t.c.d"><div class="l" data-i18n="modes.t.c">Contrôles chargés</div><div class="v" id="tC">—</div><div class="s" id="tCs">—</div></div>
   </div>
 
-  <div class="onglets" role="tablist" aria-label="Sections de Modes">
-    <button type="button" role="tab" id="o-categories" data-vue="categories" aria-controls="panCats" aria-selected="true">Catégories <span class="n" id="nCats">—</span></button>
-    <button type="button" role="tab" id="o-leurres" data-vue="leurres" aria-controls="panLeurres" aria-selected="false">Leurres <span class="n" id="nLeurres">—</span></button>
-    <button type="button" role="tab" id="o-php" data-vue="php" aria-controls="panSites" aria-selected="false">Sites PHP <span class="n" id="nSites">—</span></button>
-    <button type="button" role="tab" id="o-bibliotheque" data-vue="bibliotheque" aria-controls="panBib" aria-selected="false">Bibliothèque <span class="n" id="nBib">—</span></button>
+  <div class="onglets" role="tablist" aria-label="Sections de Modes" data-i18n-attr="aria-label:modes.sections">
+    <button type="button" role="tab" id="o-categories" data-vue="categories" aria-controls="panCats" aria-selected="true"><span data-i18n="modes.o.categories">Catégories</span> <span class="n" id="nCats">—</span></button>
+    <button type="button" role="tab" id="o-leurres" data-vue="leurres" aria-controls="panLeurres" aria-selected="false"><span data-i18n="modes.o.leurres">Leurres</span> <span class="n" id="nLeurres">—</span></button>
+    <button type="button" role="tab" id="o-php" data-vue="php" aria-controls="panSites" aria-selected="false"><span data-i18n="modes.o.php">Sites PHP</span> <span class="n" id="nSites">—</span></button>
+    <button type="button" role="tab" id="o-bibliotheque" data-vue="bibliotheque" aria-controls="panBib" aria-selected="false"><span data-i18n="modes.o.bib">Bibliothèque</span> <span class="n" id="nBib">—</span></button>
   </div>
 
   <div class="pan" id="panBib" role="tabpanel" aria-labelledby="o-bibliotheque" hidden>
-    <p class="une">Motifs figés tirés d'OWASP CRS et des modèles Nuclei, rangés par famille. Par défaut, une touche est seulement identifiée (étiquetée) ; bannir est un choix par famille.</p>
+    <p class="une" data-i18n="modes.bib.une">Motifs figés tirés d'OWASP CRS et des modèles Nuclei, rangés par famille. Par défaut, une touche est seulement identifiée (étiquetée) ; bannir est un choix par famille.</p>
     <details class="savoir"><summary>En savoir plus</summary>
-      <p>Identifier seulement (Détection) : la touche est écrite au journal des menaces avec l'étiquette <span class="mono">bib:&lt;famille&gt;:&lt;techno&gt;</span> et l'outil déduit, puis nourrit populations et acteurs ; aucun ban. Après N ou Immédiat : la famille bannit comme une catégorie ordinaire.</p>
-      <p>Chaque motif a été rejoué sur des journaux réels avant livraison : un motif qui touchait une réponse 2xx ou 3xx légitime d'un vrai site a été retiré. Un motif ne s'applique jamais sur un site qui héberge la technologie visée. La bibliothèque ne change que par une mise à jour du paquet, jamais par téléchargement.</p>
-      <p>Appliquer : même voie que l'onglet Catégories (double tampon, validation, relecture, audit).</p>
+      <p><span data-i18n="modes.bib.p1a">Identifier seulement (Détection) : la touche est écrite au journal des menaces avec l'étiquette</span> <span class="mono">bib:&lt;famille&gt;:&lt;techno&gt;</span> <span data-i18n="modes.bib.p1b">et l'outil déduit, puis nourrit populations et acteurs ; aucun ban. Après N ou Immédiat : la famille bannit comme une catégorie ordinaire.</span></p>
+      <p data-i18n="modes.bib.p2">Chaque motif a été rejoué sur des journaux réels avant livraison : un motif qui touchait une réponse 2xx ou 3xx légitime d'un vrai site a été retiré. Un motif ne s'applique jamais sur un site qui héberge la technologie visée. La bibliothèque ne change que par une mise à jour du paquet, jamais par téléchargement.</p>
+      <p data-i18n="modes.bib.p3">Appliquer : même voie que l'onglet Catégories (double tampon, validation, relecture, audit).</p>
     </details>
     <div class="resume" id="bibResume"></div>
     <div class="cartes" id="bib"></div>
   </div>
 
   <div class="pan" id="panCats" role="tabpanel" aria-labelledby="o-categories">
-    <p class="une">Choisissez, catégorie par catégorie, entre noter, bannir après N touches ou bannir tout de suite.</p>
+    <p class="une" data-i18n="modes.cats.une">Choisissez, catégorie par catégorie, entre noter, bannir après N touches ou bannir tout de suite.</p>
     <details class="savoir"><summary>En savoir plus</summary>
-      <p>Immédiat : un motif répond 403 et compte vers le ban ; un contrôle structurel (analysé après relais) pose un <b>ban immédiat, requêtes suivantes bloquées</b>. Après N : ban après N touches dans la période d'escalade globale du WAF. Appliqué à la prochaine relecture de sbxwaf (quelques secondes).</p>
-      <p>Appliquer : écrit en double tampon, validé, puis relu ; retour à l'état précédent si la relecture échoue. Chaque changement va au journal d'audit.</p>
-      <p>Faux positifs estimés : touches venant du LAN ou du maillage (le journal les note « local »), d'adresses privées ou de la liste blanche, sur 7 jours ; les robots vérifiés ne sont pas écrits au journal et ne sont pas comptés.</p>
+      <p><span data-i18n="modes.cats.p1a">Immédiat : un motif répond 403 et compte vers le ban ; un contrôle structurel (analysé après relais) pose un</span> <b data-i18n="modes.cats.p1b">ban immédiat, requêtes suivantes bloquées</b><span data-i18n="modes.cats.p1c">. Après N : ban après N touches dans la période d'escalade globale du WAF. Appliqué à la prochaine relecture de sbxwaf (quelques secondes).</span></p>
+      <p data-i18n="modes.cats.p2">Appliquer : écrit en double tampon, validé, puis relu ; retour à l'état précédent si la relecture échoue. Chaque changement va au journal d'audit.</p>
+      <p data-i18n="modes.cats.p3">Faux positifs estimés : touches venant du LAN ou du maillage (le journal les note « local »), d'adresses privées ou de la liste blanche, sur 7 jours ; les robots vérifiés ne sont pas écrits au journal et ne sont pas comptés.</p>
     </details>
     <div class="outils">
-      <input type="search" id="cherche" placeholder="Rechercher une catégorie" aria-label="Rechercher une catégorie">
-      <label><input type="checkbox" id="avecTouches" checked> Avec touches seulement</label>
+      <input type="search" id="cherche" placeholder="Rechercher une catégorie" aria-label="Rechercher une catégorie" data-i18n-attr="placeholder:modes.cherche;aria-label:modes.cherche">
+      <label><input type="checkbox" id="avecTouches" checked> <span data-i18n="modes.avec_touches">Avec touches seulement</span></label>
     </div>
-    <div class="entete" aria-hidden="true"><span>Catégorie</span><span>Contrôles</span><span>Mode</span><span style="text-align:right">Touches 7 j</span><span style="text-align:right">Faux positifs</span></div>
+    <div class="entete" aria-hidden="true"><span data-i18n="modes.col.cat">Catégorie</span><span data-i18n="modes.col.ctl">Contrôles</span><span data-i18n="modes.col.mode">Mode</span><span style="text-align:right" data-i18n="modes.col.touches">Touches 7 j</span><span style="text-align:right" data-i18n="modes.col.fp">Faux positifs</span></div>
     <div id="cats"></div>
     <div class="masquees" id="masquees" hidden></div>
-    <details id="fixees" hidden><summary id="fixeesTitre">Catégories fixées</summary><div id="catsFixees"></div></details>
+    <details id="fixees" hidden><summary id="fixeesTitre" data-i18n="modes.fixees">Catégories fixées</summary><div id="catsFixees"></div></details>
   </div>
 
   <div class="pan" id="panLeurres" role="tabpanel" aria-labelledby="o-leurres" hidden>
-    <p class="une">Faux services ouverts sur le WAN (sbx-authwatch) : « Bannir » bannit à la fin du dialogue, « Observer » note seulement. Effet immédiat.</p>
-    <h3>Services</h3>
+    <p class="une" data-i18n="modes.leurres.une">Faux services ouverts sur le WAN (sbx-authwatch) : « Bannir » bannit à la fin du dialogue, « Observer » note seulement. Effet immédiat.</p>
+    <h3 data-i18n="modes.leurres.services">Services</h3>
     <div class="cartes" id="leurres"></div>
-    <h3>Messagerie</h3>
-    <p class="une" id="regleMail">Observer par défaut, jamais de mot de passe gardé ; « Bannir » ne vise qu'un compte inexistant. smtp, smtps, imaps et pop3s observent toujours.</p>
+    <h3 data-i18n="modes.leurres.mail">Messagerie</h3>
+    <p class="une" id="regleMail" data-i18n="modes.leurres.regle_mail">Observer par défaut, jamais de mot de passe gardé ; « Bannir » ne vise qu'un compte inexistant. smtp, smtps, imaps et pop3s observent toujours.</p>
     <div class="cartes" id="leurresMail"></div>
     <details class="savoir"><summary>En savoir plus</summary>
-      <p>Bannir : ban à la fin du dialogue (règle actuelle, #3728). Observer : identifiants journalisés, aucun ban. Messagerie (submission, imap, pop3 ; #3924) : un vrai client mal configuré ne doit jamais se faire bannir. Les touches et bans par leurre ne sont pas encore fournis par l'API : voir l'onglet Leurres du WAF.</p>
+      <p data-i18n="modes.leurres.p1">Bannir : ban à la fin du dialogue (règle actuelle, #3728). Observer : identifiants journalisés, aucun ban. Messagerie (submission, imap, pop3 ; #3924) : un vrai client mal configuré ne doit jamais se faire bannir. Les touches et bans par leurre ne sont pas encore fournis par l'API : voir l'onglet Leurres du WAF.</p>
     </details>
   </div>
 
   <div class="pan" id="panSites" role="tabpanel" aria-labelledby="o-php" hidden>
-    <div class="bandeau demo" id="sitesTous" hidden><span id="sitesTousTxt"></span> <button class="btn" id="sitesTousRetirer" type="button">Retirer « tout couvrir »</button></div>
-    <div class="bandeau err" id="sitesSuspendu" hidden><span id="sitesSuspenduTxt"></span> <button class="btn" id="sitesReactiver" type="button">Réactiver la détection</button></div>
+    <div class="bandeau demo" id="sitesTous" hidden><span id="sitesTousTxt"></span> <button class="btn" id="sitesTousRetirer" type="button" data-i18n="modes.php.retirer_tout">Retirer « tout couvrir »</button></div>
+    <div class="bandeau err" id="sitesSuspendu" hidden><span id="sitesSuspenduTxt"></span> <button class="btn" id="sitesReactiver" type="button" data-i18n="modes.php.reactiver">Réactiver la détection</button></div>
     <div class="resume" id="sitesResume">—</div>
     <div class="deux">
-      <div><h3>Détectés par le WAF</h3><div id="sitesDetectes"></div>
-        <div class="btns" style="margin-top:8px"><button class="btn" id="sitesDetecter" type="button">Relancer la détection</button></div></div>
-      <div><h3>Vos exceptions</h3>
-        <div class="ajout"><input type="search" id="siteCherche" list="sitesServis" placeholder="Chercher un site servi…" aria-label="Site servi" autocomplete="off"><datalist id="sitesServis"></datalist>
-          <button class="btn" id="siteForcer" type="button">Forcer les contrôles</button><button class="btn" id="siteExclure" type="button">Exclure</button></div>
+      <div><h3 data-i18n="modes.php.detectes">Détectés par le WAF</h3><div id="sitesDetectes"></div>
+        <div class="btns" style="margin-top:8px"><button class="btn" id="sitesDetecter" type="button" data-i18n="modes.php.detecter">Relancer la détection</button></div></div>
+      <div><h3 data-i18n="modes.php.exceptions">Vos exceptions</h3>
+        <div class="ajout"><input type="search" id="siteCherche" list="sitesServis" placeholder="Chercher un site servi…" aria-label="Site servi" data-i18n-attr="placeholder:modes.php.cherche;aria-label:modes.php.site_servi" autocomplete="off"><datalist id="sitesServis"></datalist>
+          <button class="btn" id="siteForcer" type="button" data-i18n="modes.php.forcer">Forcer les contrôles</button><button class="btn" id="siteExclure" type="button" data-i18n="modes.php.exclure">Exclure</button></div>
         <div id="sitesExceptions"></div></div>
     </div>
     <details class="savoir"><summary>En savoir plus</summary>
-      <p>Le WAF arme seul les contrôles PHP (Roundcube, Nextcloud, PHP) sur les sites servis qui font du PHP : appli PHP d’un module installé, fichier .php servi en 2xx (journal nginx, page d’accueil « attrape-tout » écartée), en-tête X-Powered-By: PHP ou cookie de session PHP du serveur d’origine. Détection toutes les heures (tâche de fond de l’API) ; « contrôlé » = motif écrit, relu à chaud par sbxwaf. Un site détecté reste couvert tant que vous ne l’excluez pas.</p>
-      <p>Motifs livrés, toujours actifs : <span class="mono" id="motifs">—</span></p>
+      <p data-i18n="modes.php.p1">Le WAF arme seul les contrôles PHP (Roundcube, Nextcloud, PHP) sur les sites servis qui font du PHP : appli PHP d’un module installé, fichier .php servi en 2xx (journal nginx, page d’accueil « attrape-tout » écartée), en-tête X-Powered-By: PHP ou cookie de session PHP du serveur d’origine. Détection toutes les heures (tâche de fond de l’API) ; « contrôlé » = motif écrit, relu à chaud par sbxwaf. Un site détecté reste couvert tant que vous ne l’excluez pas.</p>
+      <p><span data-i18n="modes.php.motifs">Motifs livrés, toujours actifs :</span> <span class="mono" id="motifs">—</span></p>
     </details>
   </div>
 
-  <div class="attente" id="attente" hidden role="region" aria-label="Changements en attente">
-    <b id="nAttente">Changements en attente</b>
+  <div class="attente" id="attente" hidden role="region" aria-label="Changements en attente" data-i18n-attr="aria-label:modes.attente">
+    <b id="nAttente" data-i18n="modes.attente">Changements en attente</b>
     <ul id="lAttente"></ul>
-    <div class="btns"><button class="btn prim" id="appliquer" type="button">Appliquer</button><button class="btn" id="annuler" type="button">Annuler</button></div>
+    <div class="btns"><button class="btn prim" id="appliquer" type="button" data-i18n="modes.appliquer">Appliquer</button><button class="btn" id="annuler" type="button" data-i18n="modes.annuler">Annuler</button></div>
   </div>
 </div>
 <script>
 (function(){
   'use strict';
+  var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+  var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
   var API='/api/v1/waf';
   var DEMO=/[?&]demo=1\b/.test(location.search);
   var MODES=[['detect','Détection','d'],['escalate','Après N','e'],['block','Immédiat','b']];
@@ -218,7 +221,7 @@
   function el(i){return document.getElementById(i);}
   function cree(tag,cls,texte){var e=document.createElement(tag);if(cls)e.className=cls;if(texte!==undefined&&texte!==null)e.textContent=texte;return e;}
   function vide(n){while(n.firstChild)n.removeChild(n.firstChild);}
-  function nb(v){return typeof v==='number'?v.toLocaleString('fr-FR'):'—';}
+  function nb(v){return typeof v==='number'?v.toLocaleString(LOCALE()):'—';}
   function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
   function entetes(json){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;if(json)h['Content-Type']='application/json';return h;}
   function jget(c){return fetch(API+c,{headers:entetes(),credentials:'same-origin',cache:'no-store'}).then(function(r){
@@ -227,7 +230,7 @@
     return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,statut:r.status,corps:j};});}).catch(function(){return {ok:false,statut:0,corps:{}};});}
   function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxWafVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'modes'},location.origin);}catch(e){}}}
   function message(id,txt){var e=el(id);e.textContent=txt||'';e.hidden=!txt;hauteur();}
-  function motif(r){var d=r.corps&&r.corps.detail;return (d&&(d.erreur||d.motif))||('code '+r.statut);}
+  function motif(r){var d=r.corps&&r.corps.detail;return (d&&(d.erreur||d.motif))||T("modes.code","code {n}",{n:r.statut});}
 
   function exemple(){
     CATS={source:'demo',categories:{
@@ -268,9 +271,9 @@
     if(!cs){['tB','tE','tD','tC'].forEach(function(i){el(i).textContent='—';});return;}
     var n={block:0,escalate:0,detect:0},st=0,mo=0,dst=0;
     cs.forEach(function(c){n[c.mode]=(n[c.mode]||0)+1;st+=c.structurels||0;mo+=c.motifs||0;if(c.mode==='detect'&&c.structurels)dst++;});
-    el('tB').textContent=nb(n.block);el('tBs').textContent='sur '+cs.length+' catégories';
-    el('tE').textContent=nb(n.escalate);el('tD').textContent=nb(n.detect);el('tDs').textContent='dont '+dst+' structurelles';
-    el('tC').textContent=nb(mo+st);el('tCs').textContent=nb(mo)+' motifs · '+nb(st)+' structurels';
+    el('tB').textContent=nb(n.block);el('tBs').textContent=T("modes.t.b.s","sur {n} catégories",{n:cs.length});
+    el('tE').textContent=nb(n.escalate);el('tD').textContent=nb(n.detect);el('tDs').textContent=T("modes.t.d.s","dont {n} structurelles",{n:dst});
+    el('tC').textContent=nb(mo+st);el('tCs').textContent=T("modes.t.c.s","{m} motifs · {s} structurels",{m:nb(mo),s:nb(st)});
   }
 
   function selecteur(choix,actuel,desactive,surChoix){
@@ -301,24 +304,24 @@
   function statCat(id){return STATS&&STATS.categories?(STATS.categories[id]||{touches:0,faux_positifs_estimes:0}):null;}
   function serie(pj){
     var s=cree('span','serie'),max=Math.max.apply(null,pj.concat([1])),pic=pj.indexOf(Math.max.apply(null,pj));
-    s.setAttribute('role','img');s.setAttribute('aria-label','touches par jour, du plus ancien au plus récent : '+pj.join(', '));
-    s.title='par jour (7 j, échelle propre à la ligne) : '+pj.map(nb).join(' · ')+' — pic '+nb(pj[pic]);
+    s.setAttribute('role','img');s.setAttribute('aria-label',T("modes.serie.aria","touches par jour, du plus ancien au plus récent : {l}",{l:pj.join(', ')}));
+    s.title=T("modes.serie.titre","par jour (7 j, échelle propre à la ligne) : {l} — pic {p}",{l:pj.map(nb).join(' · '),p:nb(pj[pic])});
     pj.forEach(function(v,i){var b=cree('i',v?(i===pic?'pic':''):'zero');b.style.height=(v?Math.max(12,Math.round(100*v/max)):6)+'%';s.appendChild(b);});
     return s;
   }
   function ligneCat(id){
     var c=CATS.categories[id],e=etat(id),sc=statCat(id);
     var r=cree('div','cat'+(ATTENTE[id]?' change':'')+(c.enabled?'':' off'));r.dataset.cat=id;
-    var n=cree('div','nom',c.name||id);n.appendChild(cree('small','',id+(c.enabled?'':' · désactivée')));r.appendChild(n);
-    r.appendChild(cree('div','ctl',c.structurels?(nb(c.motifs)+' + '+nb(c.structurels)+' struct.'):(nb(c.motifs)+' motifs')));
+    var n=cree('div','nom',c.name||id);n.appendChild(cree('small','',id+(c.enabled?'':T("modes.desactivee"," · désactivée"))));r.appendChild(n);
+    r.appendChild(cree('div','ctl',c.structurels?T("modes.ctl.struct","{m} + {s} struct.",{m:nb(c.motifs),s:nb(c.structurels)}):T("modes.ctl.motifs","{m} motifs",{m:nb(c.motifs)})));
     var m=cree('div','mode');
-    if(c.verrouille){var p=cree('span','pill p-gris',(LIB[c.mode]||c.mode)+' · fixé');p.title='Catégorie générée : son mode est fixé';m.appendChild(p);}
+    if(c.verrouille){var p=cree('span','pill p-gris',T("modes.fixe","{mode} · fixé",{mode:LIB[c.mode]||c.mode}));p.title=T("modes.fixe.d","Catégorie générée : son mode est fixé");m.appendChild(p);}
     else{
       m.appendChild(selecteur(MODES,e.mode,!c.enabled,function(v){changer(id,{mode:v});}));
-      if(e.mode==='escalate'){var s=cree('span','seuil');s.appendChild(document.createTextNode('ban après '));
-        var l1=liste([1,2,3,4,5,6,7,8,9,10],e.ban_seuil||3,function(v){changer(id,{ban_seuil:+v});});l1.setAttribute('aria-label','touches avant ban');s.appendChild(l1);
-        s.appendChild(document.createTextNode(' touches, pour '));
-        var l2=liste(['4h','24h','168h'],e.ban_duree||'24h',function(v){changer(id,{ban_duree:v});},function(v){return v==='168h'?'7 j':v.replace('h',' h');});l2.setAttribute('aria-label','durée du ban');s.appendChild(l2);
+      if(e.mode==='escalate'){var s=cree('span','seuil');s.appendChild(document.createTextNode(T("modes.ban_apres","ban après ")));
+        var l1=liste([1,2,3,4,5,6,7,8,9,10],e.ban_seuil||3,function(v){changer(id,{ban_seuil:+v});});l1.setAttribute('aria-label',T("modes.touches_avant_ban","touches avant ban"));s.appendChild(l1);
+        s.appendChild(document.createTextNode(T("modes.touches_pour"," touches, pour ")));
+        var l2=liste(['4h','24h','168h'],e.ban_duree||'24h',function(v){changer(id,{ban_duree:v});},function(v){return v==='168h'?T("modes.7j","7 j"):v.replace('h',' h');});l2.setAttribute('aria-label',T("modes.duree_ban","durée du ban"));s.appendChild(l2);
         m.appendChild(s);}
     }
     r.appendChild(m);
@@ -327,14 +330,14 @@
     t.appendChild(cree('b','',sc?nb(sc.touches):'—'));r.appendChild(t);
     var f=cree('div','fp');
     if(!sc)f.textContent='—';
-    else if(!sc.faux_positifs_estimes)f.appendChild(cree('span','pill p-vert','aucun'));
-    else{var q=cree('span','pill p-orange',nb(sc.faux_positifs_estimes)+' local');q.title=nb(sc.faux_positifs_estimes)+' touches du LAN, du maillage ou de la liste blanche';f.appendChild(q);}
+    else if(!sc.faux_positifs_estimes)f.appendChild(cree('span','pill p-vert',T("modes.fp.aucun","aucun")));
+    else{var q=cree('span','pill p-orange',T("modes.fp.local","{n} local",{n:nb(sc.faux_positifs_estimes)}));q.title=T("modes.fp.local.d","{n} touches du LAN, du maillage ou de la liste blanche",{n:nb(sc.faux_positifs_estimes)});f.appendChild(q);}
     r.appendChild(f);
     return r;
   }
   function rendreCats(){
     var z=el('cats'),zf=el('catsFixees');vide(z);vide(zf);
-    if(!CATS){z.appendChild(cree('div','vide','Catégories indisponibles'));el('fixees').hidden=true;el('masquees').hidden=true;return;}
+    if(!CATS){z.appendChild(cree('div','vide',T("modes.cats.indispo","Catégories indisponibles")));el('fixees').hidden=true;el('masquees').hidden=true;return;}
     var q=el('cherche').value.trim().toLowerCase(),seules=el('avecTouches').checked&&!!(STATS&&STATS.categories);
     function tch(id){var x=statCat(id);return x?x.touches||0:0;}
     var ids=Object.keys(CATS.categories).filter(function(id){var c=CATS.categories[id];return id.indexOf('bib_')!==0&&(!q||(id+' '+(c.name||'')).toLowerCase().indexOf(q)>=0);});
@@ -342,26 +345,26 @@
     var fixes=ids.filter(function(id){return CATS.categories[id].verrouille;}),libres=ids.filter(function(id){return !CATS.categories[id].verrouille;});
     var caches=0,groupes={};
     libres.forEach(function(id){if(seules&&!tch(id)&&!ATTENTE[id]){caches++;return;}var f=famille(id);(groupes[f]=groupes[f]||[]).push(id);});
-    var ordre=FAMILLES.map(function(f){return [f[0],f[1]];}).concat([['autres','Autres']]);
+    var ordre=FAMILLES.map(function(f){return [f[0],T("modes.famille."+f[0],f[1])];}).concat([['autres',T("modes.famille.autres","Autres")]]);
     ordre.sort(function(a,b){function s(k){return (groupes[k]||[]).reduce(function(t,id){return t+tch(id);},0);}return s(b[0])-s(a[0]);});
     ordre.forEach(function(f){var l=groupes[f[0]];if(!l)return;
       var h=cree('div','famille',f[1]);h.dataset.famille=f[0];
-      var tot=l.reduce(function(t,id){return t+tch(id);},0);h.appendChild(cree('i','',l.length+' catégorie'+(l.length>1?'s':'')+(STATS&&STATS.categories?' · '+nb(tot)+' touches':'')));
+      var tot=l.reduce(function(t,id){return t+tch(id);},0);h.appendChild(cree('i','',(l.length>1?T("modes.n_cats","{n} catégories",{n:l.length}):T("modes.n_cat","{n} catégorie",{n:l.length}))+(STATS&&STATS.categories?T("modes.n_touches"," · {n} touches",{n:nb(tot)}):'')));
       z.appendChild(h);l.forEach(function(id){z.appendChild(ligneCat(id));});});
-    if(!z.firstChild)z.appendChild(cree('div','vide',q?'Aucune catégorie ne correspond':'Aucune touche sur 7 jours'));
-    var mq=el('masquees');mq.hidden=!caches;mq.textContent=caches?caches+' catégorie'+(caches>1?'s':'')+' sans touche sur 7 jours masquée'+(caches>1?'s':'')+' : décochez « Avec touches seulement » pour les voir.':'';
+    if(!z.firstChild)z.appendChild(cree('div','vide',q?T("modes.aucune_cat","Aucune catégorie ne correspond"):T("modes.aucune_touche","Aucune touche sur 7 jours")));
+    var mq=el('masquees');mq.hidden=!caches;mq.textContent=caches?(caches>1?T("modes.masquees","{n} catégories sans touche sur 7 jours masquées : décochez « Avec touches seulement » pour les voir.",{n:caches}):T("modes.masquee","{n} catégorie sans touche sur 7 jours masquée : décochez « Avec touches seulement » pour la voir.",{n:caches})):'';
     el('fixees').hidden=!fixes.length;
-    el('fixeesTitre').textContent=fixes.length+' catégorie'+(fixes.length>1?'s':'')+' fixée'+(fixes.length>1?'s':'')+' (générées, mode non réglable) · '+nb(fixes.reduce(function(t,id){return t+tch(id);},0))+' touches';
+    el('fixeesTitre').textContent=T("modes.fixees.titre","{n} fixée(s) (générées, mode non réglable) · {t} touches",{n:fixes.length>1?T("modes.n_cats","{n} catégories",{n:fixes.length}):T("modes.n_cat","{n} catégorie",{n:fixes.length}),t:nb(fixes.reduce(function(t,id){return t+tch(id);},0))});
     fixes.forEach(function(id){zf.appendChild(ligneCat(id));});
   }
   function rendreAttente(){
     var ids=Object.keys(ATTENTE),l=el('lAttente');vide(l);
     el('attente').hidden=!ids.length;
-    el('nAttente').textContent=ids.length+' changement'+(ids.length>1?'s':'')+' en attente';
+    el('nAttente').textContent=ids.length>1?T("modes.n_attente","{n} changements en attente",{n:ids.length}):T("modes.n_attente1","{n} changement en attente",{n:ids.length});
     ids.forEach(function(id){var c=CATS.categories[id],a=ATTENTE[id];if(!c)return;
       var t=(c.name||id)+' : '+(LIB[c.mode]||c.mode)+' → '+(LIB[a.mode]||a.mode);
-      if(a.mode==='escalate')t+=' ('+a.ban_seuil+' touches, ban '+(a.ban_duree==='168h'?'7 j':String(a.ban_duree).replace('h',' h'))+')';
-      if(a.mode==='block'&&c.structurels)t+=' — ban immédiat, requêtes suivantes bloquées';
+      if(a.mode==='escalate')t+=T("modes.attente.esc"," ({n} touches, ban {d})",{n:a.ban_seuil,d:a.ban_duree==='168h'?T("modes.7j","7 j"):String(a.ban_duree).replace('h',' h')});
+      if(a.mode==='block'&&c.structurels)t+=T("modes.attente.block"," — ban immédiat, requêtes suivantes bloquées");
       l.appendChild(cree('li','',t));});
   }
 
@@ -370,17 +373,17 @@
     if(!LEURRES){z.appendChild(cree('div','vide','—'));return;}
     var zm=el('leurresMail');vide(zm);
     LEURRES.leurres.forEach(function(x){var d=cree('div','carte'+(x.mode==='bannir'?' bannir':''));d.dataset.service=x.service;
-      var h=cree('div','h');h.appendChild(cree('b','',x.service));h.appendChild(cree('span','mono','port '+String(x.port)));d.appendChild(h);
-      var g=selecteur([['observer','Observer','d'],['bannir','Bannir','b']],x.mode,!!x.fixe,function(m){if(m!==x.mode)ecrireLeurre(x.service,m);});
-      g.setAttribute('aria-label','Mode du leurre '+x.service);d.appendChild(g);
-      if(typeof x.touches_7j==='number'||typeof x.bans_7j==='number')d.appendChild(cree('span','mono',nb(x.touches_7j)+' touches · '+nb(x.bans_7j)+' bans (7 j)'));
-      if(x.fixe)d.appendChild(cree('span','pill p-gris','observe toujours'));
+      var h=cree('div','h');h.appendChild(cree('b','',x.service));h.appendChild(cree('span','mono',T("modes.port","port {p}",{p:String(x.port)})));d.appendChild(h);
+      var g=selecteur([['observer',T("modes.observer","Observer"),'d'],['bannir',T("modes.bannir","Bannir"),'b']],x.mode,!!x.fixe,function(m){if(m!==x.mode)ecrireLeurre(x.service,m);});
+      g.setAttribute('aria-label',T("modes.leurre.aria","Mode du leurre {s}",{s:x.service}));d.appendChild(g);
+      if(typeof x.touches_7j==='number'||typeof x.bans_7j==='number')d.appendChild(cree('span','mono',T("modes.leurre.stats","{t} touches · {b} bans (7 j)",{t:nb(x.touches_7j),b:nb(x.bans_7j)})));
+      if(x.fixe)d.appendChild(cree('span','pill p-gris',T("modes.observe_toujours","observe toujours")));
       (MAIL.test(x.service)?zm:z).appendChild(d);});
   }
 
   var MAIL=/^(submission|imap|pop3|smtp|smtps|imaps|pop3s)$/;
   var TYPES={appli:'appli connue',fichier:'fichier .php',entete:'en-tête'};
-  function date(v){if(!v)return '—';var d=new Date(v);return isNaN(d)?'—':d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+  function date(v){if(!v)return '—';var d=new Date(v);return isNaN(d)?'—':d.toLocaleString(LOCALE(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
   function noms(l){return (l||[]).map(function(x){return x.hote;});}
   function bouton(txt,fn){var b=cree('button','btn mini',txt);b.type='button';b.addEventListener('click',fn);return b;}
   function rendreSites(){
@@ -388,66 +391,66 @@
     el('motifs').textContent=SITES&&SITES.motifs_livres&&SITES.motifs_livres.length?SITES.motifs_livres.join('  '):'—';
     el('sitesTous').hidden=!(SITES&&SITES.tout_couvrir_herite);
     el('sitesSuspendu').hidden=!(SITES&&SITES.suspendu);
-    el('sitesSuspenduTxt').textContent='Détection suspendue depuis le retour arrière du '+date(SITES&&SITES.suspendu_le)+' : l’ancien réglage s’applique, la liste ci-dessous n’est pas armée.';
-    if(!SITES){r.textContent='Sites PHP indisponibles';return;}
+    el('sitesSuspenduTxt').textContent=T("modes.php.suspendu","Détection suspendue depuis le retour arrière du {d} : l’ancien réglage s’applique, la liste ci-dessous n’est pas armée.",{d:date(SITES&&SITES.suspendu_le)});
+    if(!SITES){r.textContent=T("modes.php.indispo","Sites PHP indisponibles");return;}
     var actifs=SITES.detectes.filter(function(s){return !s.exclu;}).length;
     function chiffre(n,t){var s=cree('span');s.appendChild(cree('b','',nb(n)));s.appendChild(document.createTextNode(' '+t));r.appendChild(s);}
-    chiffre(actifs,'site'+(actifs>1?'s':'')+' PHP détecté'+(actifs>1?'s':''));
-    chiffre(SITES.forcer.length+SITES.exclure.length,'exception'+(SITES.forcer.length+SITES.exclure.length>1?'s':''));
-    chiffre(SITES.autres,'autre'+(SITES.autres>1?'s':'')+' site'+(SITES.autres>1?'s':'')+' servi'+(SITES.autres>1?'s':'')+' : non PHP, contrôles inutiles');
-    r.appendChild(cree('span','',SITES.routes_lisibles?'détection : '+date(SITES.derniere_detection):'routes illisibles : rien n’est retiré'));
-    el('sitesTousTxt').textContent='Ancien réglage « tout couvrir » encore actif : les contrôles PHP s’appliquent aussi aux '+nb(SITES.autres)+' sites non PHP.';
-    if(!SITES.detectes.length)d.appendChild(cree('div','vide','Aucun site PHP détecté pour l’instant'));
+    chiffre(actifs,actifs>1?T("modes.php.n_detectes","sites PHP détectés"):T("modes.php.n_detecte","site PHP détecté"));
+    chiffre(SITES.forcer.length+SITES.exclure.length,SITES.forcer.length+SITES.exclure.length>1?T("modes.php.n_exceptions","exceptions"):T("modes.php.n_exception","exception"));
+    chiffre(SITES.autres,SITES.autres>1?T("modes.php.n_autres","autres sites servis : non PHP, contrôles inutiles"):T("modes.php.n_autre","autre site servi : non PHP, contrôles inutiles"));
+    r.appendChild(cree('span','',SITES.routes_lisibles?T("modes.php.detection","détection : {d}",{d:date(SITES.derniere_detection)}):T("modes.php.routes_ko","routes illisibles : rien n’est retiré")));
+    el('sitesTousTxt').textContent=T("modes.php.tout","Ancien réglage « tout couvrir » encore actif : les contrôles PHP s’appliquent aussi aux {n} sites non PHP.",{n:nb(SITES.autres)});
+    if(!SITES.detectes.length)d.appendChild(cree('div','vide',T("modes.php.aucun","Aucun site PHP détecté pour l’instant")));
     SITES.detectes.forEach(function(s){var l=cree('div','site');l.appendChild(cree('span','nom',s.hote));
-      l.appendChild(cree('span','pill p-gris',TYPES[s.type]||s.type||'?'));
+      l.appendChild(cree('span','pill p-gris',TYPES[s.type]?T("modes.type."+s.type,TYPES[s.type]):s.type||'?'));
       var a=cree('span','act');
-      if(s.exclu){a.appendChild(cree('span','pill p-orange','exclu, sans contrôle'));a.appendChild(bouton('Réarmer',function(){exceptions(null,noms(SITES.exclure).filter(function(h){return h!==s.hote;}),'Contrôles PHP réarmés sur '+s.hote+'.');}));}
-      else{a.appendChild(cree('span','pill p-cyan','contrôlé'));
-        if(s.couvert==='service'||s.couvert==='motif'){var p=cree('span','pill p-gris','non excluable');p.title=s.couvert==='service'?'service déclaré PHP':'motif livré';a.appendChild(p);}
-        else a.appendChild(bouton('Exclure',function(){exceptions(null,noms(SITES.exclure).concat([s.hote]),s.hote+' exclu des contrôles PHP.');}));}
+      if(s.exclu){a.appendChild(cree('span','pill p-orange',T("modes.php.exclu_sans","exclu, sans contrôle")));a.appendChild(bouton(T("modes.php.rearmer","Réarmer"),function(){exceptions(null,noms(SITES.exclure).filter(function(h){return h!==s.hote;}),T("modes.php.rearme_ok","Contrôles PHP réarmés sur {h}.",{h:s.hote}));}));}
+      else{a.appendChild(cree('span','pill p-cyan',T("modes.php.controle","contrôlé")));
+        if(s.couvert==='service'||s.couvert==='motif'){var p=cree('span','pill p-gris',T("modes.php.non_excluable","non excluable"));p.title=s.couvert==='service'?T("modes.php.service_php","service déclaré PHP"):T("modes.php.motif_livre","motif livré");a.appendChild(p);}
+        else a.appendChild(bouton(T("modes.php.exclure","Exclure"),function(){exceptions(null,noms(SITES.exclure).concat([s.hote]),T("modes.php.exclu_ok","{h} exclu des contrôles PHP.",{h:s.hote}));}));}
       l.appendChild(a);
-      var pv=cree('span','preuve');pv.appendChild(document.createTextNode('preuve : '));pv.appendChild(cree('span','mono',s.preuve||'—'));
-      pv.appendChild(document.createTextNode(' · vu le '+date(s.derniere)+(s.premiere&&s.premiere!==s.derniere?' (depuis le '+date(s.premiere)+')':'')));l.appendChild(pv);
+      var pv=cree('span','preuve');pv.appendChild(document.createTextNode(T("modes.php.preuve","preuve : ")));pv.appendChild(cree('span','mono',s.preuve||'—'));
+      pv.appendChild(document.createTextNode(T("modes.php.vu_le"," · vu le {d}",{d:date(s.derniere)})+(s.premiere&&s.premiere!==s.derniere?T("modes.php.depuis"," (depuis le {d})",{d:date(s.premiere)}):'')));l.appendChild(pv);
       d.appendChild(l);});
     var ex=SITES.forcer.map(function(e){return [e,'forcer'];}).concat(SITES.exclure.map(function(e){return [e,'exclure'];}));
-    if(!ex.length)x.appendChild(cree('div','vide','Aucune exception'));
+    if(!ex.length)x.appendChild(cree('div','vide',T("modes.php.aucune_exception","Aucune exception")));
     ex.forEach(function(p){var e=p[0],l=cree('div','site');l.appendChild(cree('span','nom',e.hote));
-      l.appendChild(cree('span',p[1]==='forcer'?'pill p-cyan':'pill p-orange',p[1]==='forcer'?'forcé':'exclu'));
-      if(!e.servi)l.appendChild(cree('span','pill p-gris','non servi'));
-      var a=cree('span','act');a.appendChild(bouton('Retirer',function(){
-        if(p[1]==='forcer')exceptions(noms(SITES.forcer).filter(function(h){return h!==e.hote;}),null,'Exception retirée : '+e.hote+'.');
-        else exceptions(null,noms(SITES.exclure).filter(function(h){return h!==e.hote;}),'Exception retirée : '+e.hote+'.');}));l.appendChild(a);
-      l.appendChild(cree('span','preuve',(e.par==='migration'?'repris de l’ancien réglage':'posé par '+(e.par||'?'))+' le '+date(e.le)));x.appendChild(l);});
+      l.appendChild(cree('span',p[1]==='forcer'?'pill p-cyan':'pill p-orange',p[1]==='forcer'?T("modes.php.force","forcé"):T("modes.php.exclu","exclu")));
+      if(!e.servi)l.appendChild(cree('span','pill p-gris',T("modes.php.non_servi","non servi")));
+      var a=cree('span','act');a.appendChild(bouton(T("modes.php.retirer","Retirer"),function(){
+        if(p[1]==='forcer')exceptions(noms(SITES.forcer).filter(function(h){return h!==e.hote;}),null,T("modes.php.retiree","Exception retirée : {h}.",{h:e.hote}));
+        else exceptions(null,noms(SITES.exclure).filter(function(h){return h!==e.hote;}),T("modes.php.retiree","Exception retirée : {h}.",{h:e.hote}));}));l.appendChild(a);
+      l.appendChild(cree('span','preuve',(e.par==='migration'?T("modes.php.repris","repris de l’ancien réglage"):T("modes.php.pose_par","posé par {p}",{p:e.par||'?'}))+T("modes.php.le"," le {d}",{d:date(e.le)})));x.appendChild(l);});
     (SITES.servis||[]).forEach(function(h){var o=cree('option');o.value=h;dl.appendChild(o);});
   }
 
   // #4020 : bibliothèque par famille ; le choix de mode passe par ATTENTE et « Appliquer » (/categories/modes).
   function rendreBib(){
     var z=el('bib'),rz=el('bibResume');vide(z);vide(rz);
-    if(!BIB||!BIB.familles){z.appendChild(cree('div','vide','Bibliothèque indisponible'));return;}
+    if(!BIB||!BIB.familles){z.appendChild(cree('div','vide',T("modes.bib.indispo","Bibliothèque indisponible")));return;}
     var src=BIB.sources||{},fams=Object.keys(BIB.familles);
     function chiffre(n,t){var s=cree('span');s.appendChild(cree('b','',nb(n)));s.appendChild(document.createTextNode(' '+t));rz.appendChild(s);}
-    chiffre(BIB.total_regles!==undefined?BIB.total_regles:fams.reduce(function(t,f){return t+BIB.familles[f].regles;},0),'règles');
-    chiffre(fams.length,'familles');
-    if(BIB.rejeu&&BIB.rejeu.requetes)chiffre(BIB.rejeu.requetes,'requêtes rejouées');
+    chiffre(BIB.total_regles!==undefined?BIB.total_regles:fams.reduce(function(t,f){return t+BIB.familles[f].regles;},0),T("modes.bib.regles","règles"));
+    chiffre(fams.length,T("modes.bib.familles","familles"));
+    if(BIB.rejeu&&BIB.rejeu.requetes)chiffre(BIB.rejeu.requetes,T("modes.bib.rejouees","requêtes rejouées"));
     rz.appendChild(cree('span','mono','CRS '+(src['owasp-crs']||'?')+' · Nuclei '+(src['nuclei-templates']||'?')));
     fams.sort(function(a,b){function t(f){var x=BIB.familles[f].touches_7j;return x?x.touches||0:0;}return t(b)-t(a)||(a<b?-1:1);});
     fams.forEach(function(f){
       var d=BIB.familles[f],id=d.categorie,c=CATS&&CATS.categories[id],e=c?etat(id):{mode:d.mode};
       var k=cree('div','carte'+(e.mode&&e.mode!=='detect'?' bannir':'')+(ATTENTE[id]?' change':''));k.dataset.cat=id;
       var h=cree('div','h');h.appendChild(cree('b','',f.replace(/_/g,' ')));
-      h.appendChild(cree('span','pill '+(e.mode&&e.mode!=='detect'?'p-orange':'p-gris'),e.mode&&e.mode!=='detect'?'Bannir':'Identifier seulement'));k.appendChild(h);
-      k.appendChild(cree('small','',nb(d.regles)+' règles ('+nb(d.regex)+' regex · '+nb(d.chemins_exacts)+' chemins exacts) · '+nb(d.rejetees_rejeu)+' rejetées au rejeu'));
+      h.appendChild(cree('span','pill '+(e.mode&&e.mode!=='detect'?'p-orange':'p-gris'),e.mode&&e.mode!=='detect'?T("modes.bannir","Bannir"):T("modes.bib.identifier","Identifier seulement")));k.appendChild(h);
+      k.appendChild(cree('small','',T("modes.bib.detail","{r} règles ({x} regex · {c} chemins exacts) · {j} rejetées au rejeu",{r:nb(d.regles),x:nb(d.regex),c:nb(d.chemins_exacts),j:nb(d.rejetees_rejeu)})));
       var t=cree('div','tch'),x=d.touches_7j;
       if(x&&Array.isArray(x.par_jour)&&x.par_jour.length===7)t.appendChild(serie(x.par_jour));
-      t.appendChild(cree('b','',x?nb(x.touches):'—'));t.appendChild(document.createTextNode(' touches 7 j · '+nb(d.touches_rejouees)+' rejouées'));k.appendChild(t);
+      t.appendChild(cree('b','',x?nb(x.touches):'—'));t.appendChild(document.createTextNode(T("modes.bib.touches"," touches 7 j · {n} rejouées",{n:nb(d.touches_rejouees)})));k.appendChild(t);
       if(x&&x.technos){var tk=Object.keys(x.technos);if(tk.length)k.appendChild(cree('small','mono',tk.map(function(n){return n+' '+nb(x.technos[n]);}).join(' · ')));}
-      if(!c){k.appendChild(cree('small','','Pas encore dans les règles de la box (mise à jour du paquet attendue).'));z.appendChild(k);return;}
+      if(!c){k.appendChild(cree('small','',T("modes.bib.absente","Pas encore dans les règles de la box (mise à jour du paquet attendue).")));z.appendChild(k);return;}
       k.appendChild(selecteur(MODES,e.mode,!c.enabled,function(v){changer(id,{mode:v});}));
-      if(e.mode==='escalate'){var s=cree('span','seuil');s.appendChild(document.createTextNode('ban après '));
-        var l1=liste([1,2,3,4,5,6,7,8,9,10],e.ban_seuil||3,function(v){changer(id,{ban_seuil:+v});});l1.setAttribute('aria-label','touches avant ban');s.appendChild(l1);
-        s.appendChild(document.createTextNode(' touches, pour '));
-        var l2=liste(['4h','24h','168h'],e.ban_duree||'24h',function(v){changer(id,{ban_duree:v});},function(v){return v==='168h'?'7 j':v.replace('h',' h');});l2.setAttribute('aria-label','durée du ban');s.appendChild(l2);
+      if(e.mode==='escalate'){var s=cree('span','seuil');s.appendChild(document.createTextNode(T("modes.ban_apres","ban après ")));
+        var l1=liste([1,2,3,4,5,6,7,8,9,10],e.ban_seuil||3,function(v){changer(id,{ban_seuil:+v});});l1.setAttribute('aria-label',T("modes.touches_avant_ban","touches avant ban"));s.appendChild(l1);
+        s.appendChild(document.createTextNode(T("modes.touches_pour"," touches, pour ")));
+        var l2=liste(['4h','24h','168h'],e.ban_duree||'24h',function(v){changer(id,{ban_duree:v});},function(v){return v==='168h'?T("modes.7j","7 j"):v.replace('h',' h');});l2.setAttribute('aria-label',T("modes.duree_ban","durée du ban"));s.appendChild(l2);
         k.appendChild(s);}
       z.appendChild(k);
     });
@@ -480,57 +483,63 @@
   montrer(vueDemandee,false);
 
   function charger(){
-    if(DEMO){exemple();el('releve').textContent='démonstration';rendre();return;}
+    if(DEMO){exemple();el('releve').textContent=T("modes.demonstration","démonstration");rendre();return;}
     Promise.all([jget('/categories'),jget('/categories/stats7j'),jget('/leurres-service/modes'),jget('/php-sites'),jget('/bibliotheque')]).then(function(r){
       CATS=r[0]&&r[0].categories?r[0]:null;STATS=r[1];LEURRES=r[2]&&r[2].leurres?r[2]:null;SITES=r[3]&&r[3].detectes?r[3]:null;BIB=r[4]&&r[4].familles?r[4]:null;
       Object.keys(ATTENTE).forEach(function(id){if(!CATS||!CATS.categories[id])delete ATTENTE[id];});
-      el('releve').textContent=(CATS&&CATS.source==='paquet'?'règles du paquet (état de la box indisponible) · ':'')+(STATS&&STATS.etat?'touches 7 j : '+STATS.etat+' · ':'')+'relevé '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+      el('releve').textContent=(CATS&&CATS.source==='paquet'?T("modes.releve.paquet","règles du paquet (état de la box indisponible) · "):'')+(STATS&&STATS.etat?T("modes.releve.etat","touches 7 j : {e} · ",{e:STATS.etat}):'')+T("modes.releve","relevé {h}",{h:new Date().toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'})});
       rendre();});
   }
 
   function appliquer(){
     var ch=Object.keys(ATTENTE).map(function(id){var a=ATTENTE[id],o={categorie:id,mode:a.mode};if(a.mode==='escalate'){o.ban_seuil=a.ban_seuil;o.ban_duree=a.ban_duree;}return o;});
     if(!ch.length)return;
-    if(DEMO){message('succes','Démonstration : action inerte.');return;}
+    if(DEMO){message('succes',T("modes.demo_inerte","Démonstration : action inerte."));return;}
     el('appliquer').disabled=true;
     jpost('/categories/modes',{changements:ch}).then(function(r){el('appliquer').disabled=false;
-      if(r.ok){ATTENTE={};message('erreur','');message('succes',ch.length+' changement(s) appliqué(s).');charger();}
-      else message('erreur','Changement refusé : '+motif(r));});
+      if(r.ok){ATTENTE={};message('erreur','');message('succes',T("modes.applique","{n} changement(s) appliqué(s).",{n:ch.length}));charger();}
+      else message('erreur',T("modes.refuse","Changement refusé : {m}",{m:motif(r)}));});
   }
   function ecrireLeurre(service,mode){
-    if(DEMO){LEURRES.leurres.forEach(function(x){if(x.service===service)x.mode=mode;});rendre();message('succes','Démonstration : action inerte.');return;}
+    if(DEMO){LEURRES.leurres.forEach(function(x){if(x.service===service)x.mode=mode;});rendre();message('succes',T("modes.demo_inerte","Démonstration : action inerte."));return;}
     var modes={};LEURRES.leurres.forEach(function(x){if(!x.fixe)modes[x.service]=x.service===service?mode:x.mode;});
     jpost('/leurres-service/modes',{modes:modes}).then(function(r){
-      if(r.ok){LEURRES=r.corps;message('succes','Leurre '+service+' : '+mode+'.');rendre();}else message('erreur','Changement refusé : '+motif(r));});
+      if(r.ok){LEURRES=r.corps;message('succes',T("modes.leurre.ok","Leurre {s} : {m}.",{s:service,m:mode}));rendre();}else message('erreur',T("modes.refuse","Changement refusé : {m}",{m:motif(r)}));});
   }
   function poster(chemin,corps,ok){
-    if(DEMO){message('succes','Démonstration : action inerte.');return;}
+    if(DEMO){message('succes',T("modes.demo_inerte","Démonstration : action inerte."));return;}
     jpost(chemin,corps).then(function(r){
       if(r.ok&&r.corps&&r.corps.detectes){SITES=r.corps;message('erreur','');message('succes',typeof ok==='function'?ok(r.corps):ok);rendre();}
-      else message('erreur','Refusé : '+motif(r));});
+      else message('erreur',T("modes.refuse_court","Refusé : {m}",{m:motif(r)}));});
   }
   function exceptions(forcer,exclure,ok){var c={};if(forcer)c.forcer=forcer;if(exclure)c.exclure=exclure;poster('/php-sites',c,ok);}
   function siteChoisi(){var h=el('siteCherche').value.trim().toLowerCase();
-    if(!SITES||(SITES.servis||[]).indexOf(h)<0){message('erreur','Choisissez un site servi dans la liste.');return null;}return h;}
+    if(!SITES||(SITES.servis||[]).indexOf(h)<0){message('erreur',T("modes.php.choisir","Choisissez un site servi dans la liste."));return null;}return h;}
   if(DEMO)el('demo').hidden=false;
   el('appliquer').addEventListener('click',appliquer);
   el('annuler').addEventListener('click',function(){ATTENTE={};rendre();});
   el('siteForcer').addEventListener('click',function(){var h=siteChoisi();if(!h)return;
-    exceptions(noms(SITES.forcer).concat([h]),noms(SITES.exclure).filter(function(x){return x!==h;}),'Contrôles PHP forcés sur '+h+'.');});
+    exceptions(noms(SITES.forcer).concat([h]),noms(SITES.exclure).filter(function(x){return x!==h;}),T("modes.php.force_ok","Contrôles PHP forcés sur {h}.",{h:h}));});
   el('siteExclure').addEventListener('click',function(){var h=siteChoisi();if(!h)return;
-    exceptions(noms(SITES.forcer).filter(function(x){return x!==h;}),noms(SITES.exclure).concat([h]),h+' exclu des contrôles PHP.');});
-  el('sitesReactiver').addEventListener('click',function(){poster('/php-sites',{reactiver:true},'Détection réactivée : les sites PHP détectés et forcés sont de nouveau contrôlés.');});
-  el('sitesTousRetirer').addEventListener('click',function(){poster('/php-sites',{retirer_tout_couvrir:true},'« Tout couvrir » retiré : seuls les sites PHP détectés et forcés restent contrôlés.');});
+    exceptions(noms(SITES.forcer).filter(function(x){return x!==h;}),noms(SITES.exclure).concat([h]),T("modes.php.exclu_ok","{h} exclu des contrôles PHP.",{h:h}));});
+  el('sitesReactiver').addEventListener('click',function(){poster('/php-sites',{reactiver:true},T("modes.php.reactive_ok","Détection réactivée : les sites PHP détectés et forcés sont de nouveau contrôlés."));});
+  el('sitesTousRetirer').addEventListener('click',function(){poster('/php-sites',{retirer_tout_couvrir:true},T("modes.php.tout_retire","« Tout couvrir » retiré : seuls les sites PHP détectés et forcés restent contrôlés."));});
   el('sitesDetecter').addEventListener('click',function(){var b=el('sitesDetecter');b.disabled=true;
-    if(DEMO){b.disabled=false;message('succes','Démonstration : action inerte.');return;}
+    if(DEMO){b.disabled=false;message('succes',T("modes.demo_inerte","Démonstration : action inerte."));return;}
     jpost('/php-sites/detecter',{}).then(function(r){b.disabled=false;
-      if(r.ok&&r.corps&&r.corps.detectes){SITES=r.corps;var n=(r.corps.nouveaux||[]).length;message('succes',n?n+' nouveau(x) site(s) PHP : '+r.corps.nouveaux.join(', '):'Détection faite, aucun nouveau site PHP.');rendre();}
-      else message('erreur','Détection refusée : '+motif(r));});});
+      if(r.ok&&r.corps&&r.corps.detectes){SITES=r.corps;var n=(r.corps.nouveaux||[]).length;message('succes',n?T("modes.php.nouveaux","{n} nouveau(x) site(s) PHP : {l}",{n:n,l:r.corps.nouveaux.join(', ')}):T("modes.php.rien_neuf","Détection faite, aucun nouveau site PHP."));rendre();}
+      else message('erreur',T("modes.php.detection_ko","Détection refusée : {m}",{m:motif(r)}));});});
   el('cherche').addEventListener('input',function(){rendreCats();hauteur();});
   el('avecTouches').addEventListener('change',function(){rendreCats();hauteur();});
   el('rafraichir').addEventListener('click',charger);
   if(window.ResizeObserver)new ResizeObserver(hauteur).observe(el('cadre'));
-  charger();
+  // #4387 : libellés fixes traduits une fois le catalogue « waf » chargé, puis premier rendu.
+  function traduire(){
+    MODES=[['detect',T("modes.mode.detect","Détection"),'d'],['escalate',T("modes.mode.escalate","Après N"),'e'],['block',T("modes.mode.block","Immédiat"),'b']];
+    LIB={detect:T("modes.lib.detect","détection"),escalate:T("modes.lib.escalate","après N touches"),block:T("modes.lib.block","immédiat")};
+    TYPES={appli:T("modes.type.appli","appli connue"),fichier:T("modes.type.fichier","fichier .php"),entete:T("modes.type.entete","en-tête")};
+  }
+  (window.sbxI18n?window.sbxI18n.charger("waf"):Promise.resolve()).catch(function(){}).then(function(){traduire();charger();});
 })();
 </script>
 </body>

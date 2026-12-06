@@ -1,3 +1,12 @@
+secubox-waf-ng (1.76.8-1~trixie1) trixie; urgency=medium
+
+  * Bêta 3 i18n, lot E7 (ref #4387) : pages Attaquants, Campagnes, Tromperie, Filtres IA, Historique,
+    Leurres, Modes et Sites traduites par le catalogue waf/i18n (en-US, en-GB, de-DE, es-ES, it-IT) ;
+    le français reste la source. Sites reprend à l'identique le tronc traduit de /soc/situations.html.
+    Scripts annexes (.js) non traduits. Aucune route d'API changée.
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 14:00:00 +0100
+
 secubox-waf-ng (1.76.7-1~trixie1) trixie; urgency=medium
 
   * Bêta 3 i18n, lot E6 (ref #4372) : console /waf/ (familles d'onglets, onglets, aides) et pages Vue,

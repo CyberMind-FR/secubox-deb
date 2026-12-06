@@ -13,9 +13,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script src="/shared/i18n.js"></script>
 <script src="/shared/dernier-releve.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SBXWAF — sites</title>
+<title data-i18n="sites.titre_page">SBXWAF — sites</title>
 <style>
   /* ── style commun (dossiers) ── */
   :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;
@@ -83,13 +84,13 @@
 <body>
 <div class="cadre" id="cadre"><main class="app">
   <header class="tete"><h1><span id="titre"></span><small id="sousTitre"></small></h1>
-    <div class="droite"><span id="maj">—</span><button type="button" id="rafraichir">⟳ Rafraîchir</button></div></header>
-  <div class="bandeau demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — aucune mesure réelle, aucun appel</div>
-  <div class="bandeau" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" target="_top">Se connecter</a></div>
+    <div class="droite"><span id="maj">—</span><button type="button" id="rafraichir" data-i18n="rafraichir">⟳ Rafraîchir</button></div></header>
+  <div class="bandeau demo" id="demo" hidden data-i18n="x.demo">DONNÉES DE DÉMONSTRATION — aucune mesure réelle, aucun appel</div>
+  <div class="bandeau" id="session" hidden><span data-i18n="session.info">Aucune mesure : session requise.</span> <a href="/login.html" target="_top" data-i18n="se_connecter">Se connecter</a></div>
   <div id="alertes" aria-live="polite"></div>
-  <section class="chiffres" id="chiffres" aria-label="Chiffres clés"></section>
-  <div class="cols"><nav class="liste" id="liste" aria-label="Dossiers, du plus urgent au plus calme"></nav>
-    <div><button type="button" id="retour" hidden>← Liste</button><article class="dossier" id="dossier" tabindex="-1" aria-live="off"></article></div></div>
+  <section class="chiffres" id="chiffres" aria-label="Chiffres clés" data-i18n-attr="aria-label:x.chiffres_cles"></section>
+  <div class="cols"><nav class="liste" id="liste" aria-label="Dossiers, du plus urgent au plus calme" data-i18n-attr="aria-label:x.dossiers"></nav>
+    <div><button type="button" id="retour" hidden data-i18n="x.retour">← Liste</button><article class="dossier" id="dossier" tabindex="-1" aria-live="off"></article></div></div>
   <p class="note" id="bas"></p>
 </main></div>
 <script>
@@ -98,6 +99,9 @@
 var Q=new URLSearchParams(location.search),DEMO=!!Q.get('demo'),EMB=!!Q.get('embed');
 if(EMB)document.body.classList.add('emb');
 var NS='http://www.w3.org/2000/svg',$=function(i){return document.getElementById(i);};
+var T=function(k,fr,v){return window.sbxI18n?window.sbxI18n.T(k,fr,v):String(fr).replace(/\{(\w+)\}/g,function(m,x){return v&&x in v?v[x]:m;});};
+var LOCALE=function(){return (window.sbxI18n&&window.sbxI18n.langue())||document.documentElement.lang||'fr-FR';};
+var PRET=(window.sbxI18n?window.sbxI18n.charger("soc"):Promise.resolve()).catch(function(){});
 function h(tag,cls,txt,title){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(title)e.title=title;return e;}
 function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i]!=null)p.appendChild(arguments[i]);return p;}
 function vide(e){e.textContent='';return e;}
@@ -110,13 +114,13 @@ function pl(n,s,p){return nb(n)+' '+(Math.abs(n)<2?s:p);}
 function court(n){return n>=1e6?String(Math.round(n/1e5)/10).replace('.',',')+'M':n>=1e4?Math.round(n/1e3)+'k':nb(n);}
 function tab(v){return Array.isArray(v)?v:[];}
 // Heures de Paris, comme les phrases du serveur, quel que soit le fuseau du poste ; les deux « 2 h » du retour à l'heure d'hiver se distinguent.
-var TZ='Europe/Paris',FH=new Intl.DateTimeFormat('fr-FR',{timeZone:TZ,hour:'numeric',hourCycle:'h23'}),FJ=new Intl.DateTimeFormat('fr-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+var TZ='Europe/Paris',FH=new Intl.DateTimeFormat(LOCALE(),{timeZone:TZ,hour:'numeric',hourCycle:'h23'}),FJ=new Intl.DateTimeFormat('fr-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
 function heure(ts){return parseInt(FH.format(new Date(ts*1000)),10);}
 function jour(ts){return FJ.format(new Date(ts*1000));}
-function hh(ts){var h=heure(ts);return h+'\u00a0h'+(heure(ts+3600)===h?' (été)':heure(ts-3600)===h?' (hiver)':'');}
-function quand(ts){var d=new Date(ts*1000),m=d.toLocaleTimeString('fr-FR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
-  return jour(ts)===jour(Date.now()/1000)?m:d.toLocaleDateString('fr-FR',{timeZone:TZ,weekday:'short'})+' '+m;}
-function age(s){return s<90?'à l’instant':s<5400?'il y a '+Math.round(s/60)+' min':'il y a '+Math.round(s/3600)+' h';}
+function hh(ts){var h=heure(ts);return h+'\u00a0h'+(heure(ts+3600)===h?T("x.ete"," (été)"):heure(ts-3600)===h?T("x.hiver"," (hiver)"):'');}
+function quand(ts){var d=new Date(ts*1000),m=d.toLocaleTimeString(LOCALE(),{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+  return jour(ts)===jour(Date.now()/1000)?m:d.toLocaleDateString(LOCALE(),{timeZone:TZ,weekday:'short'})+' '+m;}
+function age(s){return s<90?T("age.instant","à l’instant"):s<5400?T("age.min","il y a {n} min",{n:Math.round(s/60)}):T("age.h","il y a {n} h",{n:Math.round(s/3600)});}
 function genre(c){return c==='r'||c==='o'||c==='v'?c:'';}
 function lienSur(u){return typeof u==='string'&&/^\/(?!\/)[A-Za-z0-9\/._\-#:?=&]*$/.test(u)?u:null;}
 var TEINTES={arrete:'--rouge',refuse:'--bleu',detourne:'--violet',passe:'--orange',hostiles:'--cyan',recues:'--doux'};
@@ -142,14 +146,14 @@ function couleurItem(x){var e=tab(x.etiquettes)[0];return e&&e[1]==='r'?'var(--r
 function rendListe(){
   var L=ETAT.liste?tab(ETAT.liste.items):[],box=$('liste'),foc=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute('data-id'):null,y=box.scrollTop;
   vide(box);
-  if(!L.length)add(box,h('p','vide',ETAT.liste?ETAT.liste.videTexte:REFUS?'Aucune mesure : session requise.':'Chargement…'));
+  if(!L.length)add(box,h('p','vide',ETAT.liste?ETAT.liste.videTexte:REFUS?T("session.info","Aucune mesure : session requise."):T("chargement","Chargement…")));
   L.slice(0,LIM).forEach(function(x){
     var s=mesurees(x.serie).length?x.serie:mesurees(x.serie_jours).length?x.serie_jours:null,b=h('button','item '+genre((tab(x.etiquettes)[0]||[])[1]));
     b.type='button';b.setAttribute('data-id',x.id);b.setAttribute('aria-current',String(x.id===ETAT.choisi));
-    add(b,h('b',null,x.titre),h('small',null,x.sous_titre),s?mini(s,'mini',couleurItem(x)):h('span','sans','—','Pas de série mesurée'));
+    add(b,h('b',null,x.titre),h('small',null,x.sous_titre),s?mini(s,'mini',couleurItem(x)):h('span','sans','—',T("x.pas_serie","Pas de série mesurée")));
     b.addEventListener('click',function(){choisir(x.id,true);});add(box,b);
   });
-  if(L.length>LIM){var p=h('button','plus','Voir '+pl(Math.min(40,L.length-LIM),'dossier','dossiers')+' de plus');p.type='button';p.addEventListener('click',function(){LIM+=40;rendListe();annoncer();});add(box,p);}
+  if(L.length>LIM){var p=h('button','plus',T("x.voir_plus","Voir {n} de plus",{n:pl(Math.min(40,L.length-LIM),T("x.dossier","dossier"),T("x.dossiers_n","dossiers"))}));p.type='button';p.addEventListener('click',function(){LIM+=40;rendListe();annoncer();});add(box,p);}
   if(ETAT.liste&&ETAT.liste.pied)add(box,ETAT.liste.pied());
   box.scrollTop=y;
   if(foc)[].slice.call(box.querySelectorAll('[data-id]')).some(function(b){if(b.getAttribute('data-id')!==foc)return false;b.focus({preventScroll:true});return true;});
@@ -178,27 +182,27 @@ function barres(lignes,unite){
 }
 // Histogramme empilé. Heure non mesurée : rien (et c'est dit) ; zéro mesuré : trait de base. Une échelle, graduations réelles.
 function graphe(x){
-  var jours=!x.couches&&mesurees(x.serie_jours).length>0,C=jours?[{cle:'hostiles',nom:'Tentatives',serie:x.serie_jours}]:tab(x.couches).filter(function(c){return tab(c.serie).length;});
-  var box=h('div'),n=C.length?C[0].serie.length:0,T=[],i;
-  add(box,h('h3',null,jours?'Sept derniers jours, jour par jour':'Les 24 dernières heures'));
-  for(i=0;i<n;i++)T.push(C.some(function(c){return !nombre(c.serie[i]);})?null:C.reduce(function(a,c){return a+c.serie[i];},0));
-  if(!mesurees(T).length){add(box,h('p','vide','— pas mesuré'+(x.serie_note?' : '+x.serie_note:'')));return box;}
-  var W=Math.max(240,Math.floor($('dossier').clientWidth*(($('cadre').clientWidth>=1080)?.56:1)-32)),H=230,G=44,B=24,m=Math.max.apply(null,mesurees(T).concat([4])),p=Math.pow(10,Math.floor(Math.log10(m))),pas=[p/2,p,2*p,5*p].filter(function(q){return q>=1&&m/q<=4;})[0]||p,haut=Math.ceil(m/pas)*pas,larg=(W-G)/n;
+  var jours=!x.couches&&mesurees(x.serie_jours).length>0,C=jours?[{cle:'hostiles',nom:T("x.tentatives","Tentatives"),serie:x.serie_jours}]:tab(x.couches).filter(function(c){return tab(c.serie).length;});
+  var box=h('div'),n=C.length?C[0].serie.length:0,TS=[],i;
+  add(box,h('h3',null,jours?T("x.sept_jours","Sept derniers jours, jour par jour"):T("x.24h","Les 24 dernières heures")));
+  for(i=0;i<n;i++)TS.push(C.some(function(c){return !nombre(c.serie[i]);})?null:C.reduce(function(a,c){return a+c.serie[i];},0));
+  if(!mesurees(TS).length){add(box,h('p','vide',T("x.pas_mesure","— pas mesuré")+(x.serie_note?' : '+x.serie_note:'')));return box;}
+  var W=Math.max(240,Math.floor($('dossier').clientWidth*(($('cadre').clientWidth>=1080)?.56:1)-32)),H=230,G=44,B=24,m=Math.max.apply(null,mesurees(TS).concat([4])),p=Math.pow(10,Math.floor(Math.log10(m))),pas=[p/2,p,2*p,5*p].filter(function(q){return q>=1&&m/q<=4;})[0]||p,haut=Math.ceil(m/pas)*pas,larg=(W-G)/n;
   function Y(v){return H-B-v/haut*(H-B-10);}
   function debut(k){return x.debut?x.debut+k*(x.pas||3600):null;}
   // Jours du RELEVÉ (celui d'avant minuit finit hier) ; midi UTC évite tout glissement de fuseau ou de changement d'heure.
   var finJ=nombre(x.jours_fin)?x.jours_fin:Date.now()/1000,finN=Date.parse(jour(finJ)+'T12:00:00Z'),ceJour=jour(finJ)===jour(Date.now()/1000);
-  function nomCol(k){if(jours){if(k===n-1&&ceJour)return 'aujourd’hui (en cours)';return new Date(finN-(n-1-k)*864e5).toLocaleDateString('fr-FR',{timeZone:'UTC',weekday:'long',day:'numeric'})+(k===n-1?' (relevé partiel)':'');}
-    return debut(k)?hh(debut(k))+(k===n-1?' (en cours)':''):'heure '+(k+1);}
-  function dit(k){return nomCol(k)+' : '+(T[k]===null?'pas mesuré':C.length===1?mes(T[k]):'total '+mes(T[k])+' — '+C.map(function(c){return c.nom.toLowerCase()+' '+mes(c.serie[k]);}).join(', '))+(tab(x.partielles).indexOf(k)>=0&&!jours&&k!==n-1?' (heure mesurée en partie)':'');}
-  var pic=0;T.forEach(function(v,k){if(nombre(v)&&(T[pic]===null||v>T[pic]))pic=k;});
-  var manque=T.filter(function(v){return v===null;}).length,resume='Pic : '+mes(T[pic])+' ('+nomCol(pic)+')'+(manque?' · '+pl(manque,jours?'jour non mesuré':'heure non mesurée',jours?'jours non mesurés':'heures non mesurées'):'');
-  var g=sv('svg',{'class':'graphe',viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img',tabindex:'0','aria-label':(jours?'Par jour. ':'Par heure. ')+resume});
+  function nomCol(k){if(jours){if(k===n-1&&ceJour)return T("x.auj","aujourd’hui (en cours)");return new Date(finN-(n-1-k)*864e5).toLocaleDateString(LOCALE(),{timeZone:'UTC',weekday:'long',day:'numeric'})+(k===n-1?T("x.releve_partiel"," (relevé partiel)"):'');}
+    return debut(k)?hh(debut(k))+(k===n-1?T("x.en_cours"," (en cours)"):''):T("x.heure_n","heure {n}",{n:k+1});}
+  function dit(k){return nomCol(k)+' : '+(TS[k]===null?T("x.pas_mesure2","pas mesuré"):C.length===1?mes(TS[k]):T("x.total","total {n}",{n:mes(TS[k])})+' — '+C.map(function(c){return c.nom.toLowerCase()+' '+mes(c.serie[k]);}).join(', '))+(tab(x.partielles).indexOf(k)>=0&&!jours&&k!==n-1?T("x.heure_partie"," (heure mesurée en partie)"):'');}
+  var pic=0;TS.forEach(function(v,k){if(nombre(v)&&(TS[pic]===null||v>TS[pic]))pic=k;});
+  var manque=TS.filter(function(v){return v===null;}).length,resume=T("x.pic","Pic : {n} ({c})",{n:mes(TS[pic]),c:nomCol(pic)})+(manque?' · '+pl(manque,jours?T("x.jour_nm","jour non mesuré"):T("x.heure_nm","heure non mesurée"),jours?T("x.jours_nm","jours non mesurés"):T("x.heures_nm","heures non mesurées")):'');
+  var g=sv('svg',{'class':'graphe',viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img',tabindex:'0','aria-label':(jours?T("x.par_jour","Par jour. "):T("x.par_heure","Par heure. "))+resume});
   g.style.maxWidth='100%';
   for(var v=0;v<=haut+1e-9;v+=pas){sv('line',{x1:G,x2:W,y1:Y(v),y2:Y(v),stroke:'var(--trait)'},g);sv('text',{x:G-7,y:Y(v)+4,'text-anchor':'end'},g).textContent=court(v);}
   var lec=h('p','lecture',resume);lec.setAttribute('aria-live','polite');
   var cols=[],frais=ETAT.vu!==x.id;
-  T.forEach(function(t,k){
+  TS.forEach(function(t,k){
     var bas=0,bx=G+k*larg+larg*.12,bw=larg*.76;
     if(t!==null){
       if(!t)sv('rect',{x:bx,y:H-B-1.5,width:bw,height:1.5,fill:'var(--doux)','fill-opacity':.6},g);
@@ -225,7 +229,7 @@ function graphe(x){
 function rendDossier(){
   var x=ETAT.dossier,box=$('dossier');
   $('retour').hidden=!ETAT.choisi;
-  if(!x){vide(box);add(box,h('p','vide',ETAT.choisi?'Chargement…':'—'));return;}
+  if(!x){vide(box);add(box,h('p','vide',ETAT.choisi?T("chargement","Chargement…"):'—'));return;}
   if(x.erreur){vide(box);add(box,h('p','vide',x.erreur));return;}
   var cle=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute('data-cle'):null;
   vide(box);
@@ -233,12 +237,12 @@ function rendDossier(){
   add(box,add(h('div'),et,h('h2',null,x.titre),h('p','phrase',x.phrase)));
   var pile=h('div','pile');
   if(tab(x.chaine).length)add(pile,add(h('div'),h('h3',null,x.chaineTitre||TEXTES.chaine),barres(x.chaine)));
-  if(tab(x.categories).length)add(pile,add(h('div'),h('h3',null,'Ce qui a été vu, par motif'),barres(x.categories.map(function(c){return {nom:c.nom,n:c.n,def:c.nom+' : '+mes(c.n)+', dont '+mes(c.arrete)+' non servies'};}))));
+  if(tab(x.categories).length)add(pile,add(h('div'),h('h3',null,T("x.vu_motif","Ce qui a été vu, par motif")),barres(x.categories.map(function(c){return {nom:c.nom,n:c.n,def:T("x.cat.def","{nom} : {n}, dont {a} non servies",{nom:c.nom,n:mes(c.n),a:mes(c.arrete)})};}))));
   var o=x.origine||{},ol=tab(o.lignes).filter(function(l){return l.n>0;}).slice(0,6);
-  add(pile,add(h('div'),h('h3',null,'D’où ça vient'+(o.unite?' ('+(o.unite==='%'?'part des adresses':o.unite)+')':'')),ol.length?barres(ol.map(function(l){return {nom:l.nom,n:l.n};}),o.unite):h('p','note','— pas mesuré')));
-  var f=h('div');add(f,h('h3',null,'Ce qui s’est passé, avec sa preuve'));
+  add(pile,add(h('div'),h('h3',null,T("x.origine","D’où ça vient")+(o.unite?' ('+(o.unite==='%'?T("x.part_adresses","part des adresses"):o.unite)+')':'')),ol.length?barres(ol.map(function(l){return {nom:l.nom,n:l.n};}),o.unite):h('p','note',T("x.pas_mesure","— pas mesuré"))));
+  var f=h('div');add(f,h('h3',null,T("x.faits","Ce qui s’est passé, avec sa preuve")));
   var ul=h('ol','faits');tab(x.faits).forEach(function(k){var t=h('time',null,nombre(k.ts)?quand(k.ts):'—');if(nombre(k.ts))t.dateTime=new Date(k.ts*1000).toISOString();add(ul,add(h('li'),t,h('span',null,k.texte),h('em',null,k.preuve)));});
-  add(f,tab(x.faits).length?ul:h('p','note','Aucun fait daté sur la fenêtre.'));
+  add(f,tab(x.faits).length?ul:h('p','note',T("x.aucun_fait","Aucun fait daté sur la fenêtre.")));
   add(box,add(h('div','duo'),add(h('div','pile'),graphe(x),f),pile));
   var ge=x.geste||{},u=lienSur(ge.href);
   if(u){var a=h('a','bouton '+genre(ge.genre),ge.libelle);a.href=u;a.target='_top';a.id='geste';a.setAttribute('data-cle','geste');add(box,add(h('div','geste'),h('p',null,ge.note),a));}
@@ -252,7 +256,7 @@ function rendChiffres(l){
 function alerte(texte,cls){add($('alertes'),h('div','bandeau '+(cls||'att'),texte));}
 function pose(liste){                                                // {items, chiffres, alertes, videTexte, genere_le, age_s, pied}
   ETAT.liste=liste;vide($('alertes'));tab(liste.alertes).forEach(function(t){alerte(t);});
-  $('maj').textContent=nombre(liste.genere_le)?'relevé de '+quand(liste.genere_le)+(nombre(liste.age_s)?' ('+age(liste.age_s)+')':''):'—';
+  $('maj').textContent=nombre(liste.genere_le)?T("x.releve_de","relevé de {q}",{q:quand(liste.genere_le)})+(nombre(liste.age_s)?' ('+age(liste.age_s)+')':''):'—';
   rendChiffres(liste.chiffres);
   var ids=liste.items.map(function(x){return x.id;}),gardes=tab(liste.autres);
   if(ETAT.choisi===null||(ids.indexOf(ETAT.choisi)<0&&gardes.indexOf(ETAT.choisi)<0)){ETAT.choisi=ids.length?ids[0]:null;ETAT.dossier=null;}
@@ -270,10 +274,10 @@ var OCCUPE=false;
 function tour(){
   if(OCCUPE)return;OCCUPE=true;REFUS=false;
   (DEMO?Promise.resolve({statut:200,corps:DEMO_LISTE()}):lire(TEXTES.url)).then(function(r){
-    if(r.statut!==200||!r.corps||typeof r.corps!=='object')return refuse(REFUS?'Aucune mesure : session requise.':r.statut===404?TEXTES.absente:TEXTES.muette);
+    if(r.statut!==200||!r.corps||typeof r.corps!=='object')return refuse(REFUS?T("session.info","Aucune mesure : session requise."):r.statut===404?TEXTES.absente:TEXTES.muette);
     $('session').hidden=true;
     return pose(LISTE(r.corps));
-  }).catch(function(e){console.error(e);refuse('Relevé illisible.');}).then(function(){OCCUPE=false;});
+  }).catch(function(e){console.error(e);refuse(T("x.illisible","Relevé illisible."));}).then(function(){OCCUPE=false;});
 }
 function annoncer(){
   if(window.parent===window)return;
@@ -290,41 +294,44 @@ function demarrer(){
 }
 // ── fin du tronc commun ──
 
+// #4387 : le tronc commun (identique à /soc/situations.html) charge « soc » ; la page enchaîne sur son propre catalogue « waf »,
+// qui porte aussi les clés du tronc (x.*, age.*…). Charger après PRET évite que les deux chargements se croisent.
+PRET=PRET.then(function(){return window.sbxI18n?window.sbxI18n.charger("waf"):null;}).catch(function(){});
 var TEXTES={titre:'Les sites, vus du mur',sousTitre:'SBXWAF · du plus urgent au plus calme',onglet:'sites',url:'/api/v1/waf/dossiers/sites',chaine:'Le mur, en 24 h',
   chiffres:['Sites protégés','Le mur a tenu','Sites sous attaque','Vues, laissées passer'],absente:'Cette version du WAF ne tient pas encore de relevé par site.',muette:'WAF injoignable : aucune mesure.',
   bas:'Lecture seule. Relevé de 24 heures glissantes tenu en tâche de fond ; une heure non mesurée ne s’affiche pas, un trait de base est un zéro mesuré.'};
 var DEMO_D=null;
 function CHARGER(id){
-  if(DEMO){var d=DEMO_D.filter(function(x){return x.id===id;})[0];return Promise.resolve(d||{id:id,erreur:'Dossier de démonstration absent.'});}
+  if(DEMO){var d=DEMO_D.filter(function(x){return x.id===id;})[0];return Promise.resolve(d||{id:id,erreur:T("sites.demo_absent","Dossier de démonstration absent.")});}
   return lire('/api/v1/waf/dossiers/sites/'+encodeURIComponent(id)).then(function(r){
     if(r.statut===200&&r.corps&&r.corps.disponible)return r.corps;
-    return {id:id,erreur:REFUS?'Session requise.':r.statut===404?'Ce site n’est plus dans le relevé.':'Dossier indisponible : WAF injoignable.'};
+    return {id:id,erreur:REFUS?T("sites.session","Session requise."):r.statut===404?T("sites.plus_releve","Ce site n’est plus dans le relevé."):T("sites.indispo","Dossier indisponible : WAF injoignable.")};
   });
 }
 function LISTE(c){
   var k=c.chiffres||{},s=k.series||{},al=[];
-  if(c.disponible===false)return {items:[],alertes:[],chiffres:TEXTES.chiffres.map(function(n){return {nom:n,v:'—'};}),videTexte:'Premier relevé en cours : rien n’est encore mesuré.'};
-  if(c.routes==='illisible')al.push('Table des sites illisible : les requêtes nouvelles vont dans « Noms inconnus ».');
-  if(c.journal==='illisible')al.push('Journal des menaces illisible : le relevé ne progresse plus.');
-  if(c.rattrapage)al.push('Lecture du journal en retard : les chiffres sont suspendus.');
-  if(c.perime)al.push('Relevé figé ('+age(c.age_s)+') : la tâche de fond du WAF ne répond plus.');
-  if(c.sauts_24h>0)al.push('Journal trop gros : '+pl(c.sauts_24h,'passage a été sauté','passages ont été sautés')+', les comptes de ces heures sont des minimums.');
-  if(nombre(c.heures_mesurees)&&c.heures_mesurees<24)al.push('Mesure complète sur '+pl(c.heures_mesurees,'heure','heures')+' sur 24'+(nombre(c.couverture_depuis)?', depuis '+quand(c.couverture_depuis):'')+'.');
-  if(c.hors_plafond>0)al.push('Trop de sites distincts : '+pl(c.hors_plafond,'événement non compté','événements non comptés')+' par site.');
+  if(c.disponible===false)return {items:[],alertes:[],chiffres:TEXTES.chiffres.map(function(n){return {nom:n,v:'—'};}),videTexte:T("sites.premier","Premier relevé en cours : rien n’est encore mesuré.")};
+  if(c.routes==='illisible')al.push(T("sites.al.routes","Table des sites illisible : les requêtes nouvelles vont dans « Noms inconnus »."));
+  if(c.journal==='illisible')al.push(T("sites.al.journal","Journal des menaces illisible : le relevé ne progresse plus."));
+  if(c.rattrapage)al.push(T("sites.al.rattrapage","Lecture du journal en retard : les chiffres sont suspendus."));
+  if(c.perime)al.push(T("sites.al.perime","Relevé figé ({age}) : la tâche de fond du WAF ne répond plus.",{age:age(c.age_s)}));
+  if(c.sauts_24h>0)al.push(T("sites.al.sauts","Journal trop gros : {n}, les comptes de ces heures sont des minimums.",{n:pl(c.sauts_24h,T("sites.passage_saute","passage a été sauté"),T("sites.passages_sautes","passages ont été sautés"))}));
+  if(nombre(c.heures_mesurees)&&c.heures_mesurees<24)al.push(T("sites.al.couverture","Mesure complète sur {n} sur 24{depuis}.",{n:pl(c.heures_mesurees,T("sites.heure","heure"),T("sites.heures","heures")),depuis:nombre(c.couverture_depuis)?T("sites.depuis",", depuis {q}",{q:quand(c.couverture_depuis)}):''}));
+  if(c.hors_plafond>0)al.push(T("sites.al.plafond","Trop de sites distincts : {n} par site.",{n:pl(c.hors_plafond,T("sites.evt_non_compte","événement non compté"),T("sites.evts_non_comptes","événements non comptés"))}));
   var premier=Q.get('site');
   if(premier&&ETAT.choisi===null&&(tab(c.sites).some(function(x){return x.id===premier;})||tab(c.calmes).indexOf(premier)>=0))ETAT.choisi=premier;
-  return {items:tab(c.sites),autres:tab(c.calmes),alertes:al,genere_le:c.genere_le,age_s:c.age_s,videTexte:'Aucun site visé sur les heures mesurées.',
+  return {items:tab(c.sites),autres:tab(c.calmes),alertes:al,genere_le:c.genere_le,age_s:c.age_s,videTexte:T("sites.aucun","Aucun site visé sur les heures mesurées."),
     pied:c.calmes_total>0?function(){return calmes(tab(c.calmes),c.calmes_total);}:null,
-    chiffres:[{nom:TEXTES.chiffres[0],v:mes(k.sites_proteges),sous:nombre(c.calmes_total)?pl(c.calmes_total,'sans événement','sans événement'):null,def:'Noms de la table de routes du moteur.'},
-      {nom:TEXTES.chiffres[1],v:pc(k.tenu_pct),sous:nombre(k.hostiles)?mes(k.ecartees)+' sur '+mes(k.hostiles):null,serie:s.ecartees,couleur:'var(--vert)',def:'Part des requêtes hostiles arrêtées, refusées ou détournées en 24 h, sur les sites servis. Arrondie vers le bas.'},
-      {nom:TEXTES.chiffres[2],v:mes(k.sous_attaque),def:'Au moins 30 requêtes hostiles depuis le début de l’heure précédente (60 à 120 minutes), et trois fois le rythme habituel du site à durée égale. Inconnu si ces heures sont mal mesurées.'},
-      {nom:TEXTES.chiffres[3],v:mes(k.passees),serie:s.passees,couleur:'var(--orange)',def:'Requêtes reconnues par une règle en détection seule, puis servies.'}]};
+    chiffres:[{nom:TEXTES.chiffres[0],v:mes(k.sites_proteges),sous:nombre(c.calmes_total)?pl(c.calmes_total,T("sites.sans_evt","sans événement"),T("sites.sans_evts","sans événement")):null,def:T("sites.c.proteges.d","Noms de la table de routes du moteur.")},
+      {nom:TEXTES.chiffres[1],v:pc(k.tenu_pct),sous:nombre(k.hostiles)?T("sites.sur","{a} sur {b}",{a:mes(k.ecartees),b:mes(k.hostiles)}):null,serie:s.ecartees,couleur:'var(--vert)',def:T("sites.c.tenu.d","Part des requêtes hostiles arrêtées, refusées ou détournées en 24 h, sur les sites servis. Arrondie vers le bas.")},
+      {nom:TEXTES.chiffres[2],v:mes(k.sous_attaque),def:T("sites.c.attaque.d","Au moins 30 requêtes hostiles depuis le début de l’heure précédente (60 à 120 minutes), et trois fois le rythme habituel du site à durée égale. Inconnu si ces heures sont mal mesurées.")},
+      {nom:TEXTES.chiffres[3],v:mes(k.passees),serie:s.passees,couleur:'var(--orange)',def:T("sites.c.passees.d","Requêtes reconnues par une règle en détection seule, puis servies.")}]};
 }
 var CALMES_OUVERT=false;
 function calmes(l,total){
-  if(!l.length)return h('p','note',pl(total,'site sans événement','sites sans événement')+' (noms réservés à l’administrateur)');
+  if(!l.length)return h('p','note',T("sites.calmes.reserve","{n} (noms réservés à l’administrateur)",{n:pl(total,T("sites.site_calme","site sans événement"),T("sites.sites_calmes","sites sans événement"))}));
   var d=h('details','calmes'),u=h('ul');d.open=CALMES_OUVERT;d.addEventListener('toggle',function(){CALMES_OUVERT=d.open;annoncer();});
-  add(d,h('summary',null,pl(nombre(total)?total:l.length,'site sans événement','sites sans événement')));
+  add(d,h('summary',null,pl(nombre(total)?total:l.length,T("sites.site_calme","site sans événement"),T("sites.sites_calmes","sites sans événement"))));
   l.forEach(function(n){var b=h('button',null,n);b.type='button';b.setAttribute('data-id',n);b.setAttribute('aria-current',String(n===ETAT.choisi));b.addEventListener('click',function(){choisir(n,true);});add(u,add(h('li'),b));});
   return add(d,u);
 }
@@ -354,7 +361,13 @@ function DEMO_LISTE(){
   return {disponible:true,genere_le:t,age_s:5,heures_mesurees:24,couverture_depuis:deb,sites:DEMO_D,calmes:['photos.exemple.test','notes.exemple.test'],calmes_total:2,
     chiffres:{sites_proteges:5,hostiles:n,ecartees:n-p,passees:p,tenu_pct:Math.floor(1000*(n-p)/n)/10,sous_attaque:1,series:{ecartees:ec,passees:e[3].serie}}};
 }
-demarrer();
+function traduire(){
+  TEXTES.titre=T("sites.titre","Les sites, vus du mur");TEXTES.sousTitre=T("sites.sous_titre","SBXWAF · du plus urgent au plus calme");TEXTES.chaine=T("sites.chaine","Le mur, en 24 h");
+  TEXTES.chiffres=[T("sites.c.proteges","Sites protégés"),T("sites.c.tenu","Le mur a tenu"),T("sites.c.attaque","Sites sous attaque"),T("sites.c.passees","Vues, laissées passer")];
+  TEXTES.absente=T("sites.absente","Cette version du WAF ne tient pas encore de relevé par site.");TEXTES.muette=T("sites.muette","WAF injoignable : aucune mesure.");
+  TEXTES.bas=T("sites.bas","Lecture seule. Relevé de 24 heures glissantes tenu en tâche de fond ; une heure non mesurée ne s’affiche pas, un trait de base est un zéro mesuré.");
+}
+PRET.then(function(){traduire();demarrer();});
 </script>
 </body>
 </html>
