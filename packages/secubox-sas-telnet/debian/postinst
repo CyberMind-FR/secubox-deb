@@ -14,8 +14,12 @@ case "$1" in
     # Plage d'identifiants du conteneur (idmap 1323000+2000) déléguée à root : lxc la pose par newuidmap, qui
     # refuse toute plage absente de /etc/subuid et /etc/subgid. Plage propre, hors 100000 des autres conteneurs.
     for _f in /etc/subuid /etc/subgid; do
-      touch "$_f"
-      grep -qx 'root:1323000:2000' "$_f" || echo 'root:1323000:2000' >> "$_f"
+      [ -e "$_f" ] || install -m 0644 /dev/null "$_f"
+      if ! grep -q '^root:1323000:' "$_f"; then
+        # Fichier sans saut de ligne final : ne jamais coller la plage au bout de la dernière ligne.
+        if [ -s "$_f" ] && [ -n "$(tail -c1 "$_f")" ]; then echo >> "$_f"; fi
+        echo 'root:1323000:2000' >> "$_f"
+      fi
     done
     chown root:secubox-sas-telnet /etc/secubox/sas-telnet.toml
     chmod 0640 /etc/secubox/sas-telnet.toml
