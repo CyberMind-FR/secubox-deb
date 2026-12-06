@@ -52,13 +52,15 @@ def raisons_malveillant(r: dict) -> list[str]:
     """Raisons techniques tirées d'un résultat d'analyse <sha256>.json ; vide = rien de prouvé."""
     out = []
     loc = r.get("local") if isinstance(r.get("local"), dict) else {}
-    y = loc.get("yara") if isinstance(loc.get("yara"), dict) else {}
-    if y.get("etat") == "detecte":
-        noms = [str(m.get("regle"))[:60] for m in (y.get("regles") or []) if isinstance(m, dict)][:3]
-        out.append("yara:" + ",".join(noms))
-    c = loc.get("clamav") if isinstance(loc.get("clamav"), dict) else {}
-    if c.get("etat") == "detecte":
-        out.append("clamav:" + str(c.get("signature") or "")[:80])
+    dec = loc.get("decompresse") if isinstance(loc.get("decompresse"), dict) else {}
+    for bloc, suffixe in ((loc, ""), (dec, "dec")):  # #4468 : le binaire décompressé compte aussi (yaradec, clamavdec)
+        y = bloc.get("yara") if isinstance(bloc.get("yara"), dict) else {}
+        if y.get("etat") == "detecte":
+            noms = [str(m.get("regle"))[:60] for m in (y.get("regles") or []) if isinstance(m, dict)][:3]
+            out.append("yara" + suffixe + ":" + ",".join(noms))
+        c = bloc.get("clamav") if isinstance(bloc.get("clamav"), dict) else {}
+        if c.get("etat") == "detecte":
+            out.append("clamav" + suffixe + ":" + str(c.get("signature") or "")[:80])
     f = r.get("famille") if isinstance(r.get("famille"), dict) else {}
     if f.get("statut") == "confirmee":
         out.append("famille:" + str(f.get("nom") or "")[:40])

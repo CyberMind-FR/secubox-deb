@@ -54,3 +54,8 @@ def test_sha_invalide_ignore():
 def test_nom_de_domaine_resolu_jamais_banni_comme_chargeur():
     p = bans.plan([ligne(url="http://deb.debian.org/x")], {SHA: DET}, HOTE)
     assert [(e["ip"], e["role"]) for e in p] == [("9.9.9.9", "source")]
+
+
+def test_detection_sur_le_decompresse_4468():
+    r = {"local": {"yara": {"etat": "aucune"}, "decompresse": {"yara": {"etat": "detecte", "regles": [{"regle": "sbx_mozi_configuration"}]}}}}
+    assert bans.raisons_malveillant(r) == ["yaradec:sbx_mozi_configuration"]
