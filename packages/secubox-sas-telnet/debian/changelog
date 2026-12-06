@@ -1,3 +1,9 @@
+secubox-sas-telnet (0.6.10-1~trixie1) trixie; urgency=medium
+
+  * Collecteur : User-Agent du client vu en session (BusyBox wget → Wget, curl → curl/7.x), noté dans l'historique avec l'architecture du décor ; une collecte par URL et par architecture, au plus une fois par 24 h, sha256 jamais dupliqué (ref #4475).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 11:25:30 +0100
+
 secubox-sas-telnet (0.6.9-1~trixie1) trixie; urgency=medium
 
   * API /sessions : AS, nom d'AS et pays par session (bases GeoLite locales, None sinon), total exact (ref #4473).

@@ -39,6 +39,9 @@ type Resultat struct {
 }
 
 // controle : vérifie l'adresse RÉELLE au moment du connect (après résolution, à chaque tentative et redirection).
+// controleConnexion : garde de chaque connexion ; remplacée seulement par les tests.
+var controleConnexion = controle
+
 func controle(_ string, adresse string, _ syscall.RawConn) error {
 	ap, err := netip.ParseAddrPort(adresse)
 	if err != nil || !Permise(ap.Addr()) {
@@ -131,7 +134,7 @@ func lireBorne(r io.Reader) ([]byte, error) {
 }
 
 func httpGet(ctx context.Context, ip netip.Addr, c Cible) (Resultat, error) {
-	dialer := &net.Dialer{Timeout: 10 * time.Second, Control: controle}
+	dialer := &net.Dialer{Timeout: 10 * time.Second, Control: controleConnexion}
 	cible := net.JoinHostPort(ip.String(), strconv.Itoa(c.Port))
 	tr := &http.Transport{
 		// Épinglé : on se connecte à l'adresse vérifiée, jamais à une nouvelle résolution du nom.
@@ -151,7 +154,7 @@ func httpGet(ctx context.Context, ip netip.Addr, c Cible) (Resultat, error) {
 	if err != nil {
 		return Resultat{}, err
 	}
-	req.Header.Set("User-Agent", "Wget")
+	req.Header.Set("User-Agent", AgentPour(c.Agent))
 	rep, err := cl.Do(req)
 	if err != nil {
 		return Resultat{IP: ip.String()}, err
@@ -163,6 +166,17 @@ func httpGet(ctx context.Context, ip netip.Addr, c Cible) (Resultat, error) {
 	}
 	r.Contenu, err = lireBorne(rep.Body)
 	return r, err
+}
+
+// AgentPour : User-Agent du client que le robot a lancé dans la session (#4475). BusyBox wget envoie « Wget »
+// tel quel ; curl s'annonce « curl/7.x ». Toute autre valeur retombe sur « Wget » (cas le plus courant des chargeurs).
+func AgentPour(outil string) string {
+	switch outil {
+	case "curl":
+		return "curl/7.88.1"
+	default:
+		return "Wget"
+	}
 }
 
 func portDe(schema, p string) int {
