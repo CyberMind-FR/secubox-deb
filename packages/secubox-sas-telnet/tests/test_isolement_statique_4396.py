@@ -39,7 +39,7 @@ def test_pas_de_related_ni_accept_large():
 
 def test_redirection_conditionnee():
     r = next(x for x in _regles(NFT) if "dnat ip to" in x)
-    for c in ('iifname "@WAN@"', "ip saddr != @bannis4", "tcp dport @actif", "fib daddr type local", "192.168.0.0/16",
+    for c in ('iifname "@WAN@"', "tcp dport @actif", "fib daddr type local", "192.168.0.0/16",
               "10.0.0.0/8", "add @vus4", "meta nfproto ipv4"):
         assert c in r, c
     assert "priority -120" in NFT
@@ -84,3 +84,8 @@ def test_collecteur_borne_4428():
     for plage in ("10.0.0.0/8", "127.0.0.0/8", "192.168.0.0/16", "169.254.0.0/16", "fe80::/10", "fc00::/7"):
         assert plage in c
     assert "tcp dport { 80, 443, 8080 } ct state new accept" in c and "udp dport 69 ct state new" in c
+
+
+def test_bannis_rediriges_port_23_seulement_4428():
+    r = next(x for x in _regles(NFT) if "dnat ip to" in x)
+    assert "@bannis4" not in r and "tcp dport @actif" in r

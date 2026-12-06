@@ -26,6 +26,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -84,6 +85,22 @@ func sonde(cible string) bool {
 	b := make([]byte, 32)
 	n, _ := c.Read(b)
 	return bytes.Contains(b[:n], []byte("login"))
+}
+
+// derniersBannis : copie du dernier relevé, pour marquer « deja_banni » (#4428).
+var derniersBannis atomic.Pointer[[]netip.Prefix]
+
+func estBanni(a netip.Addr) bool {
+	l := derniersBannis.Load()
+	if l == nil {
+		return false
+	}
+	for _, p := range *l {
+		if p.Contains(a) {
+			return true
+		}
+	}
+	return false
 }
 
 func bannis(ctx context.Context) ([]netip.Prefix, error) {
@@ -161,6 +178,9 @@ func battement(ctx context.Context, cheminConf, cible string, port int) Etat {
 		return couper("sas injoignable : redirection retirée")
 	}
 	b, err := bannis(ctx)
+	if err == nil {
+		derniersBannis.Store(&b)
+	}
 	if err != nil {
 		log.Printf("sbx-sas-hote: copie des bannis : %v", err)
 		return couper("copie des bannis impossible : redirection retirée")
@@ -260,6 +280,11 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 		return false
 	}
 	r := analyse.Construire(ss, confirme)
+	for i := range r.Sessions {
+		if a, err := netip.ParseAddr(r.Sessions[i].Src); err == nil && estBanni(a) {
+			r.Sessions[i].DejaBanni = true
+		}
+	}
 	ecrireJSON(filepath.Join(dossier, "analyse.json"), r)
 	res := Resume{T: time.Now().UTC().Format(time.RFC3339), Campagnes: len(r.Campagnes), Familles: map[string]int{}}
 	seuil := time.Now().UTC().Add(-24 * time.Hour).Format(time.RFC3339)
@@ -309,8 +334,8 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 		for _, p := range vus {
 			vu = vu || p.Contains(a)
 		}
-		if !vu {
-			continue
+		if !vu || estBanni(a) {
+			continue // déjà banni ailleurs : pas de nouveau ban (#4428)
 		}
 		fmt.Fprintf(f, "%s sas-telnet fin de session source=%s\n", time.Now().UTC().Format(time.RFC3339), a)
 		notees[s.ID] = true
