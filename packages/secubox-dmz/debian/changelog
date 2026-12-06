@@ -1,0 +1,9 @@
+secubox-dmz (0.1.0-1~trixie1) trixie; urgency=medium
+
+  * Nouveau paquet : une box en DMZ d'un routeur reprend ses redirections, protégées (ref #4484).
+    Web 80/443 par HAProxy (certificat Let's Encrypt par nom, à la demande si le DNS public pointe ici) puis sbxwaf ;
+    ports HTTP dédiés par HAProxy et sbxwaf ; courrier par DNAT nftables (interface WAN, fib local, débit, bans) ;
+    garde publique (seuls les noms servis hors LAN et maillage) ; postfix limité à la boucle locale ;
+    /etc/secubox/dmz-redirections.toml, audit.log. Démarre inactif, en observation.
+
+ -- Gerald KERMA <devel@cybermind.fr>  Sun, 06 Dec 2026 15:30:00 +0100

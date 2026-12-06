@@ -54,6 +54,7 @@ hors-arbre:
   - secubox-profil-complet
   - secubox-sas-telnet        # POC capture des robots telnet, installation à la demande (#4393)
   - secubox-sas-analyse       # analyse des échantillons du sas telnet, installation à la demande (#4460)
+  - secubox-dmz               # box en DMZ d un routeur : redirections reprises et protégées, à la demande (#4484)
 
 
 # ═══ RACINES ═══════════════════════════════════════════════════════════════

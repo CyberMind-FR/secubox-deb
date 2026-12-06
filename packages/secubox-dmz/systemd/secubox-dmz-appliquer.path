@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# secubox-dmz (#4484) : toute modification du réglage (page de suivi #4482, opérateur) est appliquée.
+[Unit]
+Description=SecuBox DMZ — surveille dmz-redirections.toml
+
+[Path]
+PathChanged=/etc/secubox/dmz-redirections.toml
+Unit=secubox-dmz-appliquer.service
+
+[Install]
+WantedBy=multi-user.target

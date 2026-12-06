@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# secubox-dmz (#4484) — redirections reprises du routeur quand la box est mise en DMZ.
+# Appliqué par `secubox-dmzctl appliquer` (déclenché à chaque modification de ce fichier) ; chaque geste est
+# écrit dans /var/log/secubox/audit.log. Une entrée [[redirection]] par redirection (page de suivi : #4482).
+# Rien n'est posé tant que general.actif = false.
+
+[general]
+actif = false
+interface_wan = "eth2"
+# observation : débits dépassés comptés et notés (set observes4), rien coupé ni banni. protection : ban + coupure.
+mode = "observation"
+# Adresse du routeur dont la box est la DMZ : jamais de confiance (s'il masquait sa DMZ, tout Internet viendrait
+# d'elle). Vide = aucune règle de passerelle.
+passerelle = "10.6.2.1"
+# Vide = IP publique détectée (resolver1.opendns.com), relevée au plus une fois par heure.
+ip_publique = ""
+debit_courrier_minute = 30   # nouvelles connexions de courrier par source et par minute
+debit_web_minute = 600       # nouvelles connexions 80/443/ports HTTP par source et par minute
+duree_ban = "1h"
+postfix_local = true         # postfix de l'hôte limité à la boucle locale (inet_interfaces = loopback-only)
+
+[certificats]
+# Nom inconnu refusé par la garde publique : examiné, puis servi (certificat Let's Encrypt dédié, vhost, WAF)
+# seulement si son DNS public A pointe vers l'IP publique de la box (et sans AAAA ailleurs).
+a_la_demande = true
+suffixes_autorises = []      # vide = tout nom qui pointe ici ; sinon, ex. ["kerma.eu"]
+emissions_max_jour = 5       # bien en deçà des limites de Let's Encrypt
+emissions_max_semaine = 20
+sonde_publique = true        # vérifier que le défi HTTP-01 revient bien ici avant de solliciter Let's Encrypt
+
+[[redirection]]
+id = "web-lgm2"
+type = "web"
+description = "80/443 vers LGM2 (certificat auto-signé CN=LGM2-W.lan)"
+destination = "10.6.2.41"
+port_destination = 443
+tls_amont = true
+verifier_certificat = false  # amont auto-signé : déclaré pour CETTE route seulement (#4239)
+domaines = ["lgm.kerma.eu"]
+actif = true
+
+[[redirection]]
+id = "web-8080"
+type = "http_port"
+description = "page web HTML de 10.6.2.30"
+port = 8080
+destination = "10.6.2.30"
+port_destination = 8080
+actif = true
+
+[[redirection]]
+id = "courrier-lgm2"
+type = "dnat"
+description = "courrier de LGM2 (SMTP, SMTPS, IMAPS, POP3S, ManageSieve)"
+ports = [25, 465, 993, 995, 4190]
+destination = "10.6.2.41"
+actif = true

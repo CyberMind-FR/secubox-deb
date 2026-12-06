@@ -1055,8 +1055,37 @@ print(len(hotes))
 PY
 }
 
+# GARDE PUBLIQUE DE LA DMZ (#4484). Une box mise en DMZ d'un routeur recoit TOUT Internet sur 80/443 : depuis une
+# source NON privee, seuls les noms declares par secubox-dmzctl (hotes-dmz.lst, un nom par ligne) passent ; tout le
+# reste (administration, Hall, nom par IP, nom inconnu) recoit 403 avant tout routage. Le LAN, le maillage (10.10.0.x)
+# et la boucle locale gardent leur chemin. Le Host est capture : un nom refuse se lit dans le journal de HAProxy, c'est
+# la source des demandes de certificat a la demande (secubox-dmzctl domaines). Le defi ACME passe toujours (http-in).
+HOTES_DMZ="$CONFIG_DIR/hotes-dmz.lst"
+PASSERELLES_DMZ="$CONFIG_DIR/passerelles-dmz.lst"   # adresse(s) du routeur, une par ligne (#4484)
+_lignes_garde_dmz() {   # _lignes_garde_dmz <exception ACME, ex. « !is_acme_challenge » ou vide>
+    printf '    # Garde publique de la DMZ (#4484) : hors LAN et maillage, seuls les noms de %s.\n' "$HOTES_DMZ"
+    printf '    acl dmz_src_privee src 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8 ::1 fc00::/7 fe80::/10\n'
+    printf '    acl hote_dmz req.hdr(host),field(1,:),lower -m str -f %s\n' "$HOTES_DMZ"
+    printf '    http-request capture req.hdr(host),lower len 96\n'
+    if [ -s "$PASSERELLES_DMZ" ]; then
+        # Un routeur qui MASQUE sa DMZ ferait venir tout Internet de son adresse, privee : elle n'est pas de confiance.
+        printf '    acl dmz_passerelle src -f %s\n' "$PASSERELLES_DMZ"
+        printf '    http-request deny deny_status 403 if !dmz_src_privee !hote_dmz%s or dmz_passerelle !hote_dmz%s\n' "$1" "$1"
+    else
+        printf '    http-request deny deny_status 403 if !dmz_src_privee !hote_dmz%s\n' "$1"
+    fi
+}
+
 cmd_generate() {
     log "Generating HAProxy configuration..."
+
+    # #4484 : garde publique de la DMZ (fichier ecrit par secubox-dmzctl ; absent = aucune ligne de plus).
+    local _garde_dmz_http="" _garde_dmz_https=""
+    if [ -f "$HOTES_DMZ" ]; then
+        # Saut de ligne EN TETE : sans fichier, la cfg reste identique a l'octet pres.
+        _garde_dmz_http=$'\n'"$(_lignes_garde_dmz ' !is_acme_challenge')"
+        _garde_dmz_https=$'\n'"$(_lignes_garde_dmz '')"
+    fi
 
     # #4244 : hotes amont exclus de l'administration par adresse IP / nom local.
     mkdir -p "$CONFIG_DIR"
@@ -1208,7 +1237,7 @@ ${effacer_verdicts}
     # réussie l'aurait supprimé en silence. C'est la raison pour laquelle la
     # garde anti-dérive refusait de régénérer — elle protégeait exactement ça.
     acl is_acme_challenge path_beg /.well-known/acme-challenge/
-    use_backend acme_challenge if is_acme_challenge
+    use_backend acme_challenge if is_acme_challenge${_garde_dmz_http}
 
 EOF
 
@@ -1324,7 +1353,7 @@ ${effacer_verdicts}
     # cookies Secure sur une connexion en clair.
     http-request set-header X-Forwarded-Proto https
     # Nom .onion hors de Tor : refuse, comme sur http-in (#3112).
-    http-request deny deny_status 404 if { req.hdr(host),field(1,:) -m end -i .onion } !{ src 127.0.0.0/8 ::1 }
+    http-request deny deny_status 404 if { req.hdr(host),field(1,:) -m end -i .onion } !{ src 127.0.0.0/8 ::1 }${_garde_dmz_https}
 EOF
 
     if webui_regex=$(_fetch_webui_regex); then

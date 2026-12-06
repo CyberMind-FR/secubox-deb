@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# secubox-dmz (#4484) : noms à la demande (DNS public → certificat Let's Encrypt dédié → vhost → WAF). Oneshot ROOT
+# (certbot, haproxyctl) : exception § 10 de RULES-CODE. Le renouvellement reste à certbot.timer et au crochet
+# deploy de secubox-haproxy (cert sync).
+[Unit]
+Description=SecuBox DMZ — certificats à la demande des noms reçus
+After=network-online.target haproxy.service
+ConditionPathExists=/etc/secubox/dmz-redirections.toml
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/secubox-dmzctl domaines
+UMask=0022
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/nftables.d /etc/haproxy /etc/secubox /etc/letsencrypt /var/lib/letsencrypt /var/log/letsencrypt /usr/share/secubox/www /var/lib/secubox-dmz /var/log/secubox /data/haproxy /run /etc/postfix -/var/lib/secubox-pilotage-pages
+LockPersonality=yes
+RestrictSUIDSGID=yes
+TimeoutStartSec=15min
