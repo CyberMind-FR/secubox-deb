@@ -17,9 +17,18 @@ override_dh_auto_install:
 	install -D -m 0644 systemd/secubox-dmz-domaines.service $(R)/lib/systemd/system/secubox-dmz-domaines.service
 	install -D -m 0644 systemd/secubox-dmz-domaines.timer $(R)/lib/systemd/system/secubox-dmz-domaines.timer
 	install -d -m 0750 $(R)/var/lib/secubox-dmz
+	# Page de suivi (#4482) : API sur socket, page Aurora, menu, route nginx, profil AppArmor, sudoers à argv exact.
+	install -d $(R)/usr/lib/secubox/dmz/api
+	install -m 0644 api/*.py $(R)/usr/lib/secubox/dmz/api/
+	install -D -m 0644 systemd/secubox-dmz-api.service $(R)/lib/systemd/system/secubox-dmz-api.service
+	install -D -m 0644 www/dmz/index.html $(R)/usr/share/secubox/www/dmz/index.html
+	install -D -m 0644 menu.d/470-dmz.json $(R)/usr/share/secubox/menu.d/470-dmz.json
+	install -D -m 0644 nginx/dmz.conf $(R)/etc/nginx/secubox-routes.d/dmz.conf
+	install -D -m 0644 apparmor/secubox-dmz-api $(R)/etc/apparmor.d/secubox-dmz-api
+	install -D -m 0440 sudoers.d/secubox-dmz $(R)/etc/sudoers.d/secubox-dmz
 
 override_dh_fixperms:
-	dh_fixperms -X usr/share/secubox-dmz/dmz-redirections.toml
+	dh_fixperms -X usr/share/secubox-dmz/dmz-redirections.toml -X etc/sudoers.d/secubox-dmz
 
 override_dh_installsystemd:
 	dh_installsystemd --no-enable --no-start

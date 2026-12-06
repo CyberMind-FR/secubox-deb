@@ -1,18 +1,45 @@
 #!/bin/sh
 # SPDX-License-Identifier: LicenseRef-CMSD-1.0
 # Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
-# secubox-dmz (#4484). Le réglage n'est posé que s'il manque (jamais écrasé) ; il arrive INACTIF (actif = false).
+# secubox-dmz (#4484, #4482). Le réglage n'est JAMAIS créé ni réécrit par le paquet : une box sans
+# /etc/secubox/dmz-redirections.toml reste inerte (aucune règle, aucun certificat), le modèle reste dans
+# /usr/share/secubox-dmz/. L'installation ne réapplique RIEN : seule une modification du réglage déclenche
+# secubox-dmz-appliquer (unité .path).
 set -e
 case "$1" in
 configure)
-    if [ ! -e /etc/secubox/dmz-redirections.toml ]; then
-        install -D -m 0640 -o root -g root /usr/share/secubox-dmz/dmz-redirections.toml /etc/secubox/dmz-redirections.toml
-    fi
+    getent group secubox >/dev/null || addgroup --system secubox >/dev/null
+    id -u secubox-dmz >/dev/null 2>&1 || \
+      adduser --system --ingroup secubox --no-create-home --home /nonexistent \
+        --shell /usr/sbin/nologin secubox-dmz >/dev/null
     install -d -m 0750 -o root -g root /var/lib/secubox-dmz
-    systemctl daemon-reload >/dev/null 2>&1 || true
-    systemctl enable --now secubox-dmz-appliquer.path secubox-dmz-domaines.timer >/dev/null 2>&1 || true
-    # Une montée de version réapplique le réglage (rien n'est posé tant que actif = false), sans bloquer dpkg.
-    systemctl start --no-block secubox-dmz-appliquer.service >/dev/null 2>&1 || true
+    # Jamais de sudoers cassé laissé en place.
+    if [ -f /etc/sudoers.d/secubox-dmz ]; then
+        visudo -cf /etc/sudoers.d/secubox-dmz >/dev/null 2>&1 || {
+            rm -f /etc/sudoers.d/secubox-dmz
+            echo "secubox-dmz : sudoers refusé par visudo et retiré : la page est en lecture seule vide" >&2
+        }
+    fi
+    PROFIL=1
+    if [ -d /run/systemd/system ] && [ -d /sys/kernel/security/apparmor ]; then
+        if command -v apparmor_parser >/dev/null 2>&1 && apparmor_parser -r /etc/apparmor.d/secubox-dmz-api; then
+            :
+        else
+            PROFIL=0
+            echo "secubox-dmz : profil AppArmor secubox-dmz-api non chargé : API non démarrée" >&2
+        fi
+    fi
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        systemctl enable --now secubox-dmz-appliquer.path secubox-dmz-domaines.timer >/dev/null 2>&1 || true
+        systemctl enable secubox-dmz-api.service >/dev/null 2>&1 || true
+        if [ "$PROFIL" = 1 ]; then
+            systemctl restart secubox-dmz-api.service || echo "secubox-dmz : API non démarrée" >&2
+        fi
+        if command -v nginx >/dev/null 2>&1 && nginx -t >/dev/null 2>&1; then
+            systemctl reload nginx >/dev/null 2>&1 || true
+        fi
+    fi
     ;;
 esac
 #DEBHELPER#

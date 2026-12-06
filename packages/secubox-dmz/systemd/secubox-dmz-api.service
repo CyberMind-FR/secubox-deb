@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+#
+# API de la page de suivi de la DMZ (#4482). Utilisateur dédié, sans capacité ; la seule surface privilégiée est
+# secubox-dmzctl (root), par sudo -n à argv exact (/etc/sudoers.d/secubox-dmz) : releve, modifier <acteur>,
+# revenir <acteur>. Exception § 10 écrite dans .claude/RULES-CODE.md, figée par tests/test_page_4482.py.
+[Unit]
+Description=SecuBox DMZ — API de la page de suivi des redirections
+After=network.target secubox-core.service
+
+[Service]
+Type=simple
+User=secubox-dmz
+Group=secubox
+UMask=0027
+WorkingDirectory=/usr/lib/secubox/dmz
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+AppArmorProfile=secubox-dmz-api
+ExecStartPre=+/bin/rm -f /run/secubox/dmz.sock
+ExecStart=/usr/bin/python3 -m uvicorn api.main:app --uds /run/secubox/dmz.sock --workers 1 --log-level warning
+# uvicorn force la socket en 0666 après le bind : 660, groupe secubox (#2026). « + » : hors profil.
+ExecStartPost=+/bin/sh -c 'for i in $(seq 1 1200); do [ -S /run/secubox/dmz.sock ] && break; sleep 0.1; done; chmod 660 /run/secubox/dmz.sock'
+TimeoutStartSec=180
+Restart=on-failure
+RestartSec=5
+MemoryMax=128M
+KillMode=process
+# NoNewPrivileges=no requis : sudo -> secubox-dmzctl. AUCUNE option seccomp (ProtectKernelTunables, LockPersonality,
+# RestrictSUIDSGID, RestrictAddressFamilies, SystemCallFilter…) : chacune impose NoNewPrivileges et sudo refuserait
+# (constaté sur netmodes, ad-guard-auto, voicestudio). Confinement : profil AppArmor enforce + ces chemins.
+NoNewPrivileges=no
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+# Le ctl root lancé par sudo hérite de cet espace de montage : réglage (remplacement atomique dans /etc/secubox),
+# état et versions précédentes, audit, verrou /run/secubox-dmz.lock.
+ReadWritePaths=/run /var/lib/secubox-dmz /etc/secubox /var/log/secubox
+StateDirectory=secubox-dmz-api
+StateDirectoryMode=0750
+
+[Install]
+WantedBy=multi-user.target

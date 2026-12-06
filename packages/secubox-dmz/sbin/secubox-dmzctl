@@ -20,12 +20,16 @@ future page de suivi, #4482). Trois sortes :
 Garde publique : HAProxy refuse (403), depuis une source non privée ou depuis la passerelle, tout nom qui n'est pas
 un nom DMZ servi (hotes-dmz.lst, lu par haproxyctl generate). Administration et SSH ne sont jamais ouverts côté WAN.
 
-Verbes : verifier | appliquer | domaines | etat | retirer. Chaque geste est écrit dans /var/log/secubox/audit.log.
+Verbes : verifier | appliquer | domaines | etat | retirer | releve | modifier <acteur> | revenir <acteur>.
+Chaque geste est écrit dans /var/log/secubox/audit.log. `releve` (lecture seule) et `modifier`/`revenir` (double tampon
+du réglage) servent la page de suivi (#4482), appelés par sudo depuis l'API secubox-dmz.
 """
 from __future__ import annotations
 
 import fcntl
+import hashlib
 import ipaddress
+import socket
 import json
 import os
 import re
@@ -75,6 +79,10 @@ DUREE_RE = re.compile(r"^([1-9][0-9]{0,4})([smhd])$")
 # Ports jamais repris : SSH, DNS, API/WAF/agrégateur, jonction et WireGuard du maillage, HAProxy (stats).
 PORTS_RESERVES = {22, 53, 7331, 8085, 8404, 8443, 8798, 8799, 8880, 9080, 51820, 51821, 51822, 51825}
 PRIVES = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10")
+PRECEDENTS = _p("/var/lib/secubox-dmz/precedents")
+OMBRE = _p("/var/lib/secubox-dmz/ombre.toml")
+JOURNAL_MENACES = _p("/var/log/secubox/waf/waf-threats.log")
+ACTEUR_RE = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
 RETENTE_REFUS_S = 6 * 3600   # un nom refusé (DNS, plafond, sonde) n'est réexaminé qu'après ce délai
 
 
@@ -670,6 +678,10 @@ def cmd_appliquer() -> int:
     reglage = charger_reglage()
     etat = etat_lire()
     if not reglage["actif"]:
+        if not etat.get("applique") and not etat.get("routes_posees"):
+            # Rien n'a jamais été posé (ou déjà retiré) : aucune régénération de HAProxy, aucun geste (#4482).
+            log("general.actif = false : rien n'est posé")
+            return 0
         log("general.actif = false : retrait de ce qui serait posé")
         return cmd_retirer(reglage, etat)
     if "ip_publique" in reglage["jamais_bannis"]:
@@ -913,18 +925,348 @@ def cmd_etat() -> int:
     return 0
 
 
+# ───────────────────────────── relevé de la page de suivi (#4482) ─────────────────────────────
+# LECTURE SEULE : aucune règle, aucun appel réseau sortant (l'IP publique est lue dans l'état, jamais redemandée).
+
+def nft_detail() -> dict:
+    """Compteurs par (chaîne, commentaire) et taille des ensembles de la table de la DMZ ; {} si la table est absente."""
+    sortie = lancer(["nft", "-j", "list", "table", "inet", TABLE], timeout=30, check=False).stdout or ""
+    regles: dict = {}
+    ensembles: dict = {}
+    try:
+        objets = json.loads(sortie).get("nftables", []) if sortie.strip() else []
+    except ValueError:
+        objets = []
+    for obj in objets:
+        if "set" in obj:
+            st = obj["set"]
+            ensembles[st.get("name", "")] = len(st.get("elem", []) or [])
+        regle = obj.get("rule")
+        if not regle or not str(regle.get("comment", "")).startswith("dmz:"):
+            continue
+        for ex in regle.get("expr", []):
+            if isinstance(ex, dict) and "counter" in ex:
+                cle = f'{regle.get("chain", "")}|{regle["comment"]}'
+                c = regles.setdefault(cle, {"paquets": 0, "octets": 0})
+                c["paquets"] += ex["counter"].get("packets", 0)
+                c["octets"] += ex["counter"].get("bytes", 0)
+    return {"present": bool(objets), "regles": regles, "ensembles": ensembles}
+
+
+def joignable(ip: str, port: int, delai: float = 2.0) -> bool | None:
+    if R:
+        v = os.environ.get("SBX_DMZ_JOIGNABLE", "")
+        return None if not v else v == "1"
+    try:
+        with socket.create_connection((ip, port), timeout=delai):
+            return True
+    except OSError:
+        return False
+
+
+def sondes(reglage: dict) -> dict:
+    """Destination joignable (connexion TCP depuis la box, 2 s) pour chaque redirection active."""
+    out = {}
+    for r in reglage["redirections"]:
+        if not r["actif"]:
+            continue
+        if r["type"] == "dnat":
+            out[r["id"]] = {str(p): joignable(r["destination"], p) for p in r["ports"]}
+        else:
+            p = r["port_destination"]
+            out[r["id"]] = {str(p): joignable(r["destination"], p)}
+    return out
+
+
+def certificat_fin(nom: str) -> str | None:
+    pem = CERTS_DIR / f"{nom}.pem"
+    if not nom_valide(nom) or not pem.is_file():
+        return None
+    try:
+        sortie = lancer(["openssl", "x509", "-noout", "-enddate", "-in", str(pem)], timeout=20, check=False).stdout
+    except OSError:
+        return None
+    m = re.search(r"notAfter=(.+)", sortie or "")
+    if not m:
+        return None
+    try:
+        return datetime.strptime(m.group(1).strip(), "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc).isoformat()
+    except ValueError:
+        return None
+
+
+def menaces(hotes: set[str], maxi: int = 4 * 1024 * 1024) -> dict:
+    """Journal des menaces (sbxwaf et AuthWatch), dernières 24 h : par heure et par action, pour les noms de la
+    DMZ (WAF) et pour AuthWatch (toute la box). Jamais l'adresse du client dans la sortie."""
+    out = {"waf": {"heures": [0] * 24, "actions": {}, "par_hote": {}},
+           "authwatch": {"heures": [0] * 24, "actions": {}}, "evenements": [], "lisible": False}
+    try:
+        with open(JOURNAL_MENACES, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            taille = f.tell()
+            f.seek(max(0, taille - maxi))
+            brut = f.read()
+        out["lisible"] = True
+    except OSError:
+        return out
+    fin = maintenant()
+    for ligne in brut.decode("utf-8", "replace").splitlines():
+        try:
+            d = json.loads(ligne)
+            t = datetime.fromisoformat(str(d.get("timestamp", "")))
+        except ValueError:
+            continue
+        if not isinstance(d, dict) or t.tzinfo is None:
+            continue
+        age_h = int((fin - t).total_seconds() // 3600)
+        if age_h < 0 or age_h > 23:
+            continue
+        action = str(d.get("action", ""))[:20]
+        hote = str(d.get("host", ""))[:253]
+        if d.get("tool") == "authwatch":
+            bloc, sorte = out["authwatch"], "AuthWatch"
+        elif hote in hotes:
+            bloc, sorte = out["waf"], "WAF"
+            bloc["par_hote"].setdefault(hote, {})
+            bloc["par_hote"][hote][action] = bloc["par_hote"][hote].get(action, 0) + 1
+        else:
+            continue
+        bloc["heures"][23 - age_h] += 1
+        bloc["actions"][action] = bloc["actions"].get(action, 0) + 1
+        out["evenements"].append({"ts": t.astimezone(timezone.utc).isoformat(timespec="seconds"), "sorte": sorte,
+                                  "action": action, "hote": hote, "categorie": str(d.get("category", ""))[:60],
+                                  "methode": str(d.get("method", ""))[:10], "chemin": str(d.get("path", ""))[:120]})
+    out["evenements"] = out["evenements"][-40:]
+    return out
+
+
+def audit_dmz(maxi: int = 2 * 1024 * 1024) -> list[dict]:
+    try:
+        with open(AUDIT, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - maxi))
+            brut = f.read()
+    except OSError:
+        return []
+    out = []
+    for ligne in brut.decode("utf-8", "replace").splitlines():
+        if '"dmz' not in ligne:
+            continue
+        try:
+            d = json.loads(ligne)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and d.get("module") == MODULE:
+            out.append({k: d[k] for k in ("ts", "evenement", "nom", "motif", "mode", "geste", "acteur", "verbe", "id")
+                        if k in d and isinstance(d[k], (str, int, bool))})
+    return out[-30:]
+
+
+def cmd_releve() -> int:
+    try:
+        reglage = charger_reglage()
+        erreur = ""
+    except Erreur as e:
+        reglage, erreur = None, str(e)
+    present = CONF.exists()
+    try:
+        etat = etat_lire()
+    except Erreur:
+        etat = {"domaines": {}, "emissions": []}
+    hotes = set(noms_servis(etat))
+    if reglage:
+        web = entree_web(reglage)
+        if web:
+            hotes |= set(web["domaines"])
+        hotes |= {cle_route_port(r) for r in reglage["redirections"] if r["type"] == "http_port"}
+    certs = {nom: {"etat": d.get("etat"), "source": d.get("source"), "motif": str(d.get("motif", ""))[:300],
+                   "depuis": d.get("depuis"), "fin": certificat_fin(nom) if d.get("etat") == "servi" else None}
+             for nom, d in sorted(etat["domaines"].items())}
+    ip_pub = (etat.get("ip_publique") or {}).get("ip") if isinstance(etat.get("ip_publique"), dict) else None
+    print(json.dumps({
+        "ts": horodatage(), "reglage_present": present, "reglage_valide": reglage is not None,
+        "erreur": erreur if present else "", "actif": bool(reglage and reglage["actif"]),
+        "mode": reglage["mode"] if reglage else None,
+        "general": {k: reglage[k] for k in ("interface_wan", "passerelle", "debit_courrier_minute", "debit_web_minute",
+                                             "duree_ban")} if reglage else {},
+        "redirections": reglage["redirections"] if reglage else [],
+        "certificats_reglage": reglage["certificats"] if reglage else {},
+        "jamais_bannis": exclusions_resolues(reglage, etat) if reglage else [],
+        "ip_publique": ip_pub, "applique": etat.get("applique"),
+        "emissions_7j": len([x for x in etat["emissions"] if time.time() - x < 7 * 86400]),
+        "domaines": certs, "nft": nft_detail(),
+        "sondes": sondes(reglage) if reglage and reglage["actif"] else {},
+        "menaces": menaces(hotes), "audit": audit_dmz(),
+        "precedents": len(list(PRECEDENTS.glob("*.toml"))) if PRECEDENTS.is_dir() else 0,
+    }, ensure_ascii=False, sort_keys=True))
+    return 0
+
+
+# ──────────────────── modification du réglage : double tampon + retour arrière (#4482) ────────────────────
+# Le réglage est modifié en TEXTE (commentaires gardés) dans une ombre, validé en entier par charger_reglage, l'ancien
+# gardé dans precedents/, puis remplacé atomiquement ; secubox-dmz-appliquer.path applique. Rien sans réglage existant.
+
+def _blocs(lignes: list[str]) -> list[tuple[str, int, int]]:
+    """(en-tête, début, fin exclue) de chaque table du fichier, dans l'ordre."""
+    entetes = [(i, l.strip()) for i, l in enumerate(lignes) if re.match(r"^\s*\[", l)]
+    out = []
+    for k, (i, h) in enumerate(entetes):
+        fin = entetes[k + 1][0] if k + 1 < len(entetes) else len(lignes)
+        out.append((h, i, fin))
+    return out
+
+
+def _cle_dans(lignes: list[str], debut: int, fin: int, cle: str) -> int | None:
+    for i in range(debut + 1, fin):
+        if re.match(rf"^\s*{re.escape(cle)}\s*=", lignes[i]):
+            return i
+    return None
+
+
+def _bloc_redirection(lignes: list[str], rid: str) -> tuple[int, int]:
+    for h, d, f in _blocs(lignes):
+        if h != "[[redirection]]":
+            continue
+        i = _cle_dans(lignes, d, f, "id")
+        if i is not None and re.match(rf'^\s*id\s*=\s*"{re.escape(rid)}"\s*(#.*)?$', lignes[i]):
+            return d, f
+    raise Erreur(f"redirection « {rid} » absente du réglage")
+
+
+def _poser_cle(lignes: list[str], debut: int, fin: int, cle: str, valeur: str) -> None:
+    i = _cle_dans(lignes, debut, fin, cle)
+    if i is None:
+        lignes.insert(debut + 1, f"{cle} = {valeur}")
+    else:
+        lignes[i] = f"{cle} = {valeur}"
+
+
+def _toml_chaine(v: str) -> str:
+    return json.dumps(v, ensure_ascii=False)
+
+
+def appliquer_geste(texte: str, geste: dict) -> str:
+    """Texte du réglage après le geste. Lève Erreur si le geste est invalide ; la validation complète suit."""
+    lignes = texte.splitlines()
+    nature = geste.get("geste")
+    if nature in ("activer", "couper"):
+        rid = str(geste.get("id", ""))
+        if not ID_RE.fullmatch(rid):
+            raise Erreur("id de redirection invalide")
+        d, f = _bloc_redirection(lignes, rid)
+        _poser_cle(lignes, d, f, "actif", "true" if nature == "activer" else "false")
+    elif nature == "mode":
+        mode = geste.get("mode")
+        if mode not in ("observation", "protection"):
+            raise Erreur("mode : « observation » ou « protection »")
+        bloc = next(((d, f) for h, d, f in _blocs(lignes) if h == "[general]"), None)
+        if bloc is None:
+            raise Erreur("[general] absent du réglage")
+        _poser_cle(lignes, bloc[0], bloc[1], "mode", _toml_chaine(mode))
+    elif nature == "ajouter":
+        rid, sorte = str(geste.get("id", "")), geste.get("type")
+        if not ID_RE.fullmatch(rid):
+            raise Erreur("id : minuscules, chiffres et tirets (40 au plus)")
+        if sorte not in ("http_port", "dnat"):
+            raise Erreur("type ajoutable depuis la page : http_port ou dnat (l'entrée web se règle dans le fichier)")
+        desc = re.sub(r"[\x00-\x1f\x7f]", " ", str(geste.get("description", "")))[:200]
+        bloc = ["", "[[redirection]]", f"id = {_toml_chaine(rid)}", f"type = {_toml_chaine(sorte)}",
+                f"description = {_toml_chaine(desc)}", f"destination = {_toml_chaine(_ipv4(geste.get('destination', ''), 'destination'))}"]
+        if sorte == "http_port":
+            port = _port(geste.get("port"), "port")
+            bloc += [f"port = {port}", f"port_destination = {_port(geste.get('port_destination', port), 'port_destination', False)}"]
+        else:
+            ports = geste.get("ports")
+            if not isinstance(ports, list) or not 1 <= len(ports) <= 16:
+                raise Erreur("ports : 1 à 16 ports")
+            bloc.append("ports = [" + ", ".join(str(_port(p, "ports")) for p in ports) + "]")
+        # Une redirection ajoutée depuis la page arrive COUPÉE : l'administrateur l'active après relecture.
+        bloc.append("actif = false")
+        lignes += bloc
+    else:
+        raise Erreur("geste inconnu : ajouter, activer, couper ou mode")
+    return "\n".join(lignes) + "\n"
+
+
+def _empreinte(texte: str) -> str:
+    return hashlib.sha256(texte.encode("utf-8")).hexdigest()[:16]
+
+
+def _remplacer_reglage(nouveau: str, acteur: str, evenement: str, **champs) -> None:
+    """Ombre → validation complète → copie de l'ancien → remplacement atomique → audit."""
+    ancien = CONF.read_text(encoding="utf-8")
+    if nouveau == ancien:
+        raise Erreur("aucun changement")
+    ecrire_atomique(OMBRE, nouveau, 0o600)
+    try:
+        charger_reglage(OMBRE)
+    finally:
+        OMBRE.unlink(missing_ok=True)
+    PRECEDENTS.mkdir(parents=True, exist_ok=True)
+    os.chmod(PRECEDENTS, 0o700)
+    copie = PRECEDENTS / f"{maintenant().strftime('%Y%m%dT%H%M%S%fZ')}.toml"
+    ecrire_atomique(copie, ancien, 0o600)
+    for vieux in sorted(PRECEDENTS.glob("*.toml"))[:-10]:
+        vieux.unlink(missing_ok=True)
+    ecrire_atomique(CONF, nouveau, 0o640)
+    audit(evenement, acteur=acteur, avant=_empreinte(ancien), apres=_empreinte(nouveau), **champs)
+
+
+def _acteur(argv: list[str]) -> str:
+    acteur = argv[2] if len(argv) == 3 else ""
+    if not ACTEUR_RE.fullmatch(acteur):
+        raise Erreur("acteur invalide")
+    return acteur
+
+
+def cmd_modifier(argv: list[str]) -> int:
+    acteur = _acteur(argv)
+    if not CONF.exists():
+        raise Erreur("aucun réglage DMZ sur cette box : rien n'est modifiable depuis la page")
+    brut = sys.stdin.read(16384)
+    try:
+        geste = json.loads(brut)
+    except ValueError as e:
+        raise Erreur("geste : JSON attendu") from e
+    if not isinstance(geste, dict):
+        raise Erreur("geste : objet attendu")
+    nouveau = appliquer_geste(CONF.read_text(encoding="utf-8"), geste)
+    _remplacer_reglage(nouveau, acteur, "dmz_modifie", geste=str(geste.get("geste")),
+                       id=str(geste.get("id", ""))[:40], mode=str(geste.get("mode", ""))[:12])
+    log(f"réglage modifié ({geste.get('geste')}) par {acteur} ; application par secubox-dmz-appliquer.path")
+    print(json.dumps({"ok": True}))
+    return 0
+
+
+def cmd_revenir(argv: list[str]) -> int:
+    acteur = _acteur(argv)
+    if not CONF.exists():
+        raise Erreur("aucun réglage DMZ sur cette box")
+    copies = sorted(PRECEDENTS.glob("*.toml")) if PRECEDENTS.is_dir() else []
+    if not copies:
+        raise Erreur("aucune version précédente gardée")
+    dernier = copies[-1]
+    texte = dernier.read_text(encoding="utf-8")
+    _remplacer_reglage(texte, acteur, "dmz_retour", depuis=dernier.name)
+    # La copie restaurée est consommée : un second retour remonte d'un cran, le réglage remplacé reste gardé.
+    dernier.unlink(missing_ok=True)
+    print(json.dumps({"ok": True}))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     verbe = argv[1] if len(argv) > 1 else ""
     verbes = {"verifier": cmd_verifier, "appliquer": cmd_appliquer, "domaines": cmd_domaines,
-              "etat": cmd_etat, "retirer": cmd_retirer}
+              "etat": cmd_etat, "retirer": cmd_retirer, "releve": cmd_releve,
+              "modifier": lambda: cmd_modifier(argv), "revenir": lambda: cmd_revenir(argv)}
     if verbe not in verbes:
         print(__doc__)
         return 2
-    if os.geteuid() != 0 and not R and verbe not in ("verifier", "etat"):
+    if os.geteuid() != 0 and not R and verbe not in ("verifier", "etat", "releve"):
         print(f"[{MODULE}] ERREUR : à lancer en root", file=sys.stderr)
         return 1
     try:
-        if verbe in ("verifier", "etat"):
+        if verbe in ("verifier", "etat", "releve"):
             return verbes[verbe]()
         VERROU.parent.mkdir(parents=True, exist_ok=True)
         with open(VERROU, "a+") as v:

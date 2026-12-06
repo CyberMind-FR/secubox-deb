@@ -1,0 +1,11 @@
+{
+  "id": "dmz",
+  "name": "DMZ — redirections",
+  "icon": "🛡️",
+  "path": "/dmz/",
+  "api": "/api/v1/dmz/",
+  "category": "wall",
+  "order": 470,
+  "description": "Redirections reprises du routeur : état, protections, certificats, événements",
+  "theme": "reseau"
+}

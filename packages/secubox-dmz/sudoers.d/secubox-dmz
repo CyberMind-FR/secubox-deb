@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: LicenseRef-CMSD-1.0
+# Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+# Source-Disclosed License — All rights reserved except as expressly granted.
+# See LICENCE-CMSD-1.0.md for terms.
+# secubox-dmz (#4482) — l'API (utilisateur secubox-dmz) n'appelle QUE ces argv. Le ctl revalide l'acteur
+# (^[A-Za-z0-9._@-]{1,64}$, un seul argument) et le geste (JSON sur l'entrée standard, liste blanche, réglage entier
+# revalidé avant le remplacement). appliquer, domaines et retirer ne sont PAS accordés.
+secubox-dmz ALL=(root) NOPASSWD: /usr/sbin/secubox-dmzctl releve, /usr/sbin/secubox-dmzctl modifier *, /usr/sbin/secubox-dmzctl revenir *

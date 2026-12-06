@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+
+  SecuBox — DMZ : redirections reprises du routeur, protégées (#4482, maquette approuvée en principe le 2026-12-06).
+  DONNÉES RÉELLES UNIQUEMENT : GET /api/v1/dmz/releve (require_lecture), relevé du ctl toutes les 60 s (compteurs
+  nftables, sondes TCP des destinations, certificats, journal des menaces du WAF et d'AuthWatch, audit.log).
+  Gestes (administrateur réel, require_jwt, confirmés dans la page) : POST /api/v1/dmz/modifier
+  {geste: ajouter|activer|couper|mode} et POST /api/v1/dmz/revenir. Le ctl modifie le réglage par double tampon et
+  audite ; secubox-dmz-appliquer applique. Aucune adresse de client affichée. Mesure absente = « — », jamais 0.
+-->
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecuBox — DMZ, redirections protégées</title>
+<style>
+  :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
+    --cyan:#29b6f6;--bleu:#3b82f6;--vert:#2ecc71;--rouge:#ff4d5e;--orange:#ff9f1c;--violet:#a78bfa;--jaune:#ffd23f}
+  *{box-sizing:border-box} [hidden]{display:none!important}
+  html,body{margin:0;min-height:0}
+  body{background:radial-gradient(900px 520px at 100% 0%,rgba(59,130,246,.2),transparent 70%),radial-gradient(700px 480px at 0% 100%,rgba(41,182,246,.10),transparent 70%),var(--fond);
+    color:var(--texte);font-family:"IBM Plex Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
+  body.emb{background:transparent;scrollbar-width:none} body.emb::-webkit-scrollbar{display:none} body.sm #sidebar{display:none}
+  body:not(.sm) .page{margin-left:220px;padding-top:48px}
+  @media (max-width:900px){body:not(.sm) .page{margin-left:0}}
+  .mono{font-family:ui-monospace,"JetBrains Mono",Menlo,monospace}
+  .cadre{container-type:inline-size;container-name:a;padding:10px}
+  .app{border:1px solid var(--trait2);border-radius:16px;background:linear-gradient(160deg,rgba(15,32,64,.92),rgba(7,15,32,.96));
+    box-shadow:0 0 28px rgba(41,182,246,.08);padding:14px;display:grid;gap:10px;min-width:0}
+  .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+  .marque b{display:block;font-size:1.35rem;font-weight:800} .marque small{color:var(--cyan);font-size:.78rem}
+  .chaine{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;color:var(--doux);font-size:.85rem;width:100%}
+  .chaine .n{border:1px solid var(--trait);border-radius:8px;padding:2px 8px;background:rgba(10,22,46,.6)}
+  .chaine .n.moi{border-color:var(--cyan);color:var(--texte);font-weight:700}
+  .droite{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--doux);font-size:.8rem}
+  .pas{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:700;border:1px solid currentColor;white-space:nowrap}
+  .p-vert{color:var(--vert);background:rgba(46,204,113,.12)} .p-orange{color:var(--orange);background:rgba(255,159,28,.12)}
+  .p-rouge{color:var(--rouge);background:rgba(255,77,94,.12)} .p-cyan{color:var(--cyan);background:rgba(41,182,246,.12)}
+  .p-gris{color:var(--doux);background:rgba(159,179,214,.1)}
+  button{font:inherit;min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--trait2);background:rgba(18,40,78,.7);color:var(--texte);cursor:pointer}
+  button:hover{border-color:var(--cyan)} button:focus-visible,input:focus-visible,select:focus-visible,tr:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  button.prim{background:var(--bleu);border-color:var(--bleu);font-weight:700} button.dang{color:#ffb3ba;border-color:rgba(255,77,94,.5);background:rgba(255,77,94,.1)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .bandeau{border-radius:10px;padding:8px 14px;font-size:.85rem;border:1px solid var(--cyan);background:rgba(41,182,246,.12)}
+  .bandeau.demo,.bandeau.perime{border-color:var(--orange);background:rgba(255,159,28,.12)} .bandeau.err{border-color:var(--rouge);background:rgba(255,77,94,.12)}
+  .tuiles{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @container a (min-width:700px){.tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @container a (min-width:1100px){.tuiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+  .tuile{border:1px solid var(--trait);border-radius:12px;padding:10px 12px;background:linear-gradient(160deg,rgba(18,40,78,.7),rgba(8,18,38,.7));min-width:0}
+  .tuile .l{color:var(--doux);font-size:.78rem} .tuile .v{font-size:1.45rem;font-weight:700} .tuile .s{color:var(--faible);font-size:.74rem}
+  .spark{display:block;width:100%;height:26px;margin:2px 0}
+  .grille{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+  @container a (min-width:900px){.grille.deux{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)} .grille.paire{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+  .pan{border:1px solid var(--trait);border-radius:12px;padding:12px 14px;background:rgba(10,22,46,.6);min-width:0;display:grid;gap:8px;align-content:start}
+  .pan h3{margin:0;font-size:.95rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px} .pan h3 i{font-style:normal;font-weight:500;color:var(--faible);font-size:.74rem;margin-left:auto}
+  .defil{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:720px;font-size:.88rem}
+  th{text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--faible);padding:6px 8px;font-weight:600}
+  td{padding:8px;border-top:1px solid rgba(86,150,255,.12);vertical-align:top}
+  tbody tr{cursor:pointer} tbody tr:hover{background:rgba(41,182,246,.07)} tbody tr.sel{background:rgba(41,182,246,.14)}
+  .sous{display:block;color:var(--faible);font-size:.76rem}
+  .couche{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(6,13,27,.55);font-size:.88rem}
+  .couche span:last-child{font-weight:700;text-align:right}
+  .c-vert{color:var(--vert)} .c-orange{color:var(--orange)} .c-rouge{color:var(--rouge)} .c-cyan{color:var(--cyan)} .c-doux{color:var(--doux)}
+  .note{color:var(--doux);font-size:.82rem}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .conf{border:1px solid var(--orange);border-radius:10px;padding:10px;background:rgba(255,159,28,.08);display:grid;gap:8px}
+  .ev{display:grid;grid-template-columns:96px 92px minmax(0,1fr);gap:10px;padding:6px 0;border-top:1px solid rgba(86,150,255,.12);font-size:.86rem}
+  .ev span:last-child{overflow-wrap:anywhere}
+  form.ajout{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
+  label{display:grid;gap:4px;font-size:.82rem;color:var(--doux)}
+  input,select{font:inherit;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--trait2);background:rgba(6,13,27,.7);color:var(--texte);min-width:0}
+  .vide{color:var(--faible);font-style:italic;padding:8px 0}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<body>
+<nav class="sidebar" id="sidebar"></nav>
+<div class="page">
+<div class="cadre" id="cadre">
+<div class="app">
+  <div class="tete">
+    <div class="marque"><b>Redirections protégées</b><small id="sousTitre">DMZ du routeur · Protection</small></div>
+    <div class="droite">
+      <span class="pas p-gris" id="pEtat" title="État du réglage /etc/secubox/dmz-redirections.toml">—</span>
+      <span class="pas p-gris" id="pMode" title="observation : dépassements comptés, rien coupé ni banni ; protection : bans et coupures">—</span>
+      <span id="heure" title="Âge du dernier relevé du contrôleur (toutes les 60 s)">—</span>
+      <button id="bRafraichir" type="button">Rafraîchir</button>
+      <button id="bAjouter" class="prim" type="button" hidden>Ajouter une redirection</button>
+    </div>
+    <div class="chaine" id="chaine" aria-label="Chemin du trafic entrant"></div>
+  </div>
+  <div class="bandeau demo" id="bDemo" hidden>Démonstration : données fictives (adresses de documentation), aucun geste envoyé.</div>
+  <div class="bandeau" id="bSession" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+  <div class="bandeau" id="bRestreint" hidden>Lecture restreinte : agrégats seulement (destinations, événements et gestes réservés aux administrateurs).</div>
+  <div class="bandeau perime" id="bPerime" hidden>DONNÉES PÉRIMÉES — relevé de plus de 5 minutes : API ou contrôleur arrêté ?</div>
+  <div class="bandeau err" id="bErreur" hidden></div>
+  <div class="bandeau" id="bVide" hidden>Aucune redirection déclarée sur cette box : pas de réglage DMZ (/etc/secubox/dmz-redirections.toml absent). Rien n'est posé : aucune règle, aucun certificat.</div>
+
+  <div class="tuiles" id="tuiles"></div>
+
+  <form class="pan ajout" id="fAjout" hidden autocomplete="off">
+    <label>Identifiant<input id="aId" required pattern="[a-z0-9][a-z0-9-]{0,39}" placeholder="ssh-nas" title="minuscules, chiffres et tirets"></label>
+    <label>Protection<select id="aType"><option value="dnat">Transfert : pare-feu, débit, bans (DNAT)</option><option value="http_port">Web sur un port dédié : HAProxy + WAF</option></select></label>
+    <label id="lPorts">Port(s) externe(s)<input id="aPorts" required placeholder="2222 ou 25,465" inputmode="numeric"></label>
+    <label>Destination (machine du site)<input id="aDest" required placeholder="10.0.0.10" inputmode="decimal"></label>
+    <label id="lPortDest" hidden>Port de destination<input id="aPortDest" placeholder="identique" inputmode="numeric"></label>
+    <label>Description<input id="aDesc" maxlength="200"></label>
+    <div class="actions"><button class="prim" type="submit">Vérifier puis ajouter</button><button type="button" id="aAnnuler">Annuler</button></div>
+    <div class="note" style="grid-column:1/-1">La redirection ajoutée arrive <b>coupée</b> : le réglage entier est revalidé par le contrôleur, l'ancien gardé (retour arrière), le geste écrit dans audit.log. Activez-la ensuite depuis son panneau.</div>
+  </form>
+  <div class="conf" id="confirmation" hidden role="dialog" aria-live="polite">
+    <div id="confTexte"></div>
+    <div class="actions"><button class="prim" id="confOui" type="button">Confirmer</button><button id="confNon" type="button">Annuler</button></div>
+  </div>
+
+  <div class="grille deux">
+    <section class="pan">
+      <h3>Redirections <i id="mFichier">/etc/secubox/dmz-redirections.toml · appliqué par le contrôleur · chaque geste dans audit.log</i></h3>
+      <div class="defil"><table>
+        <thead><tr><th>Port externe</th><th>Destination</th><th>Protection</th><th title="DNAT : nouvelles connexions comptées par nftables depuis la dernière application ; web : événements du WAF sur 24 h">Trafic</th><th title="Connexions coupées (bans, débit) depuis la dernière application ; en observation : dépassements seulement comptés">Coupés</th><th title="Connexion TCP depuis la box, toutes les 60 s">Destination joignable</th><th>Active</th></tr></thead>
+        <tbody id="tRedir"></tbody>
+      </table></div>
+    </section>
+    <aside class="pan" id="panSel">
+      <h3>Redirection choisie</h3>
+      <div class="mono" id="selTitre" style="font-size:1.05rem;font-weight:700">—</div>
+      <div id="selCouches" style="display:grid;gap:6px"></div>
+      <div class="note" id="selNote"></div>
+      <div class="actions" id="selActions"></div>
+    </aside>
+  </div>
+
+  <div class="grille paire">
+    <section class="pan">
+      <h3>Certificats <i id="mCerts">—</i></h3>
+      <div id="lCerts" style="display:grid;gap:6px"></div>
+      <div class="note" id="nCerts"></div>
+    </section>
+    <section class="pan">
+      <h3>Protections de la box</h3>
+      <div id="lGardes" style="display:grid;gap:6px"></div>
+      <div class="actions" id="gActions"></div>
+    </section>
+  </div>
+
+  <section class="pan">
+    <h3>Derniers événements <i>WAF et AuthWatch (24 h), gestes de la DMZ (audit.log) · adresses des clients jamais affichées</i></h3>
+    <div id="lEv"></div>
+  </section>
+</div>
+</div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var Q=new URLSearchParams(location.search),DEMO=Q.has('demo'),EMB=Q.has('embed'),API='/api/v1/dmz/';
+  if(EMB)document.body.classList.add('emb');
+  if(EMB||DEMO)document.body.classList.add('sm');
+  else{var lk=document.createElement('link');lk.rel='stylesheet';lk.href='/shared/sidebar-light.css';document.head.appendChild(lk);
+    var sb=document.createElement('script');sb.src='/shared/sidebar.js';document.body.appendChild(sb);}
+  var ETAT={d:null,sel:null,saisie:false,attente:null};
+  function el(i){return document.getElementById(i);}
+  function h(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=String(txt);return e;}
+  function add(p){for(var i=1;i<arguments.length;i++)if(arguments[i]!=null)p.appendChild(arguments[i]);return p;}
+  function vide(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
+  function nb(v){return typeof v==='number'&&isFinite(v)?v.toLocaleString('fr-FR'):'—';}
+  function somme(a){if(!a)return null;var s=null;a.forEach(function(x){if(typeof x==='number')s=(s||0)+x;});return s;}
+  function date(t){if(!t)return '—';var d=new Date(typeof t==='number'?t*1000:t);if(isNaN(d))return '—';
+    return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+  function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
+  function entetes(json){var x={'Accept':'application/json'},t=jeton();if(t)x.Authorization='Bearer '+t;if(json)x['Content-Type']='application/json';return x;}
+  function hauteur(){if(window.parent!==window){try{parent.postMessage({sbxVue:Math.ceil(el('cadre').getBoundingClientRect().bottom+scrollY),onglet:'dmz'},location.origin);}catch(e){}}}
+  function erreur(m){el('bErreur').textContent=m||'';el('bErreur').hidden=!m;hauteur();}
+
+  // Mini-série : barres d'une heure, case absente = rien (jamais 0 inventé) ; pic en infobulle.
+  function spark(vals,couleur){
+    var ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');s.setAttribute('class','spark');s.setAttribute('viewBox','0 0 240 26');s.setAttribute('preserveAspectRatio','none');s.setAttribute('aria-hidden','true');
+    var m=0,n=0;(vals||[]).forEach(function(v){if(typeof v==='number'){n++;if(v>m)m=v;}});
+    if(!n)return null;
+    (vals||[]).forEach(function(v,i){if(typeof v!=='number')return;var hh=m?Math.max(1.5,v/m*24):1.5,r=document.createElementNS(ns,'rect');
+      r.setAttribute('x',i*10+1);r.setAttribute('width',8);r.setAttribute('y',26-hh);r.setAttribute('height',hh);r.setAttribute('rx',1.5);
+      r.setAttribute('fill',couleur);r.setAttribute('fill-opacity',i===vals.length-1?'1':'.55');s.appendChild(r);});
+    return s;}
+  function tuile(l,v,sous,def,serie,couleur){var t=h('div','tuile');t.title=def;add(t,h('div','l',l),h('div','v',v),serie?spark(serie,couleur):null,h('div','s',sous));return t;}
+  function pas(id,texte,cls,titre){var p=el(id);p.textContent=texte;p.className='pas '+cls;if(titre)p.title=titre;}
+
+  function reg(d,cle){var r=(d.nft&&d.nft.regles)||{};return r[cle]?r[cle].paquets:null;}
+  function plus(a,b){return a==null&&b==null?null:(a||0)+(b||0);}
+  function hotesDe(r,d){if(r.type==='web'){var n={};(r.domaines||[]).forEach(function(x){n[x]=1;});Object.keys(d.domaines||{}).forEach(function(x){if(d.domaines[x].etat==='servi')n[x]=1;});return Object.keys(n);}
+    if(r.type==='http_port')return ['dmz-'+r.id+'.secubox.invalid'];return [];}
+  function wafDe(r,d){var ph=((d.menaces||{}).waf||{}).par_hote,hs=hotesDe(r,d);if(!ph||!(d.menaces||{}).lisible)return null;
+    var s=0;hs.forEach(function(x){var a=ph[x]||{};Object.keys(a).forEach(function(k){s+=a[k];});});return s;}
+  function portsDe(r){return r.type==='web'?'80, 443':r.type==='http_port'?String(r.port):(r.ports||[]).join(', ');}
+  function sondeDe(r,d){var s=(d.sondes||{})[r.id];if(!r.actif)return ['coupée','c-doux'];if(!s)return ['—','c-doux'];
+    var k=Object.keys(s),ok=k.filter(function(p){return s[p]===true;}),ko=k.filter(function(p){return s[p]===false;});
+    if(!ok.length&&!ko.length)return ['—','c-doux'];if(!ko.length)return ['Oui','c-vert'];
+    return [ok.length?'Partiel : '+ko.join(', ')+' ne répond pas':'Ne répond pas','c-rouge'];}
+
+  function rendre(){
+    var R=ETAT.d,d=R&&R.releve;erreur('');
+    el('bRestreint').hidden=!(R&&R.restreint);
+    el('bPerime').hidden=!(R&&typeof R.age_s==='number'&&R.age_s>300);
+    el('heure').textContent=R&&typeof R.age_s==='number'?'relevé il y a '+R.age_s+' s':'—';
+    var admin=R&&!R.restreint&&!DEMO;
+    if(!d){vide(el('tuiles'));['Connexions DMZ 24 h','Coupés 24 h','Adresses bannies','WAF 24 h','AuthWatch 24 h','Certificats'].forEach(function(l){el('tuiles').appendChild(tuile(l,'—','','Aucune mesure'));});hauteur();return;}
+    var present=d.reglage_present!==false;
+    el('bVide').hidden=present&&(d.redirections||[]).length>0;
+    if(!present)el('bVide').textContent="Aucune redirection déclarée sur cette box : pas de réglage DMZ (/etc/secubox/dmz-redirections.toml absent). Rien n'est posé : aucune règle, aucun certificat.";
+    else if(!(d.redirections||[]).length)el('bVide').textContent='Aucune redirection déclarée dans le réglage.';
+    if(present&&d.reglage_valide===false)erreur('Réglage refusé par le contrôleur : '+(d.erreur||'?')+' — rien n\'a été appliqué.');
+    pas('pEtat',!present?'Aucun réglage DMZ':d.actif?(d.applique?'DMZ active':'DMZ active · jamais appliquée'):'DMZ inactive',!present?'p-gris':d.actif?'p-vert':'p-gris',d.applique?'Dernière application : '+date(d.applique):'');
+    pas('pMode',d.mode==='protection'?'Protection':d.mode==='observation'?'Observation':'—',d.mode==='protection'?'p-vert':d.mode==='observation'?'p-orange':'p-gris');
+    el('bAjouter').hidden=!(admin&&present&&d.reglage_valide);
+    // Chaîne Internet → routeur → box → cibles
+    var ch=vide(el('chaine')),g=d.general||{},cibles={};(d.redirections||[]).forEach(function(r){if(r.destination)cibles[r.destination]=1;});
+    var nn=[['Internet'],['Freebox'+(d.ip_publique?' · '+d.ip_publique:'')],['routeur'+(g.passerelle?' '+g.passerelle:'')],[location.hostname.replace(/^admin\./,'')||'cette box','moi'],[Object.keys(cibles).length?Object.keys(cibles).length+' machine(s) du site':'aucune cible']];
+    nn.forEach(function(x,i){if(i)ch.appendChild(h('span',null,'→'));ch.appendChild(h('span','n'+(x[1]?' '+x[1]:''),x[0]));});
+    // Tuiles
+    var S=R.series||{},m=d.menaces||{},ens=(d.nft&&d.nft.ensembles)||{},dom=d.domaines||{},servis=0,refus=0;
+    Object.keys(dom).forEach(function(k){if(dom[k].etat==='servi')servis++;else if(dom[k].etat==='refuse')refus++;});
+    var t=vide(el('tuiles')),lis=m.lisible;
+    add(t,
+      tuile('Connexions DMZ 24 h',nb(somme(S.connexions_dnat)),S.echantillons>1?'transferts (DNAT), échantillons toutes les 5 min':'série en constitution',"Nouvelles connexions redirigées par DNAT (règle nat prerouting), par heure, mesurées par l'API depuis "+date(S.premier)+'. Le web passe par HAProxy et le WAF : voir la tuile WAF.',S.connexions_dnat,'#29b6f6'),
+      tuile('Coupés 24 h',nb(somme(S.coupes)),d.mode==='observation'?'observation : dépassements comptés':'bans, débit, passerelle','Connexions écartées par les règles de la DMZ (bans, limitation, passerelle), par heure.',S.coupes,'#ff9f1c'),
+      tuile('Adresses bannies',nb(ens.bans4),'observées : '+nb(ens.observes4),"Taille actuelle de l'ensemble bans4 de la DMZ (durée "+(g.duree_ban?g.duree_ban+' s':'—')+') ; observes4 = dépassements notés en observation.',S.bans,'#ff4d5e'),
+      tuile('WAF 24 h',lis?nb(somme((m.waf||{}).heures)):'—',lis?actionsTxt((m.waf||{}).actions):'journal illisible',"Lignes du journal des menaces de sbxwaf pour les noms et ports web de la DMZ, dernières 24 h.",lis?(m.waf||{}).heures:null,'#ffd23f'),
+      tuile('AuthWatch 24 h',lis?nb(somme((m.authwatch||{}).heures)):'—',lis?actionsTxt((m.authwatch||{}).actions):'journal illisible',"Événements d'AuthWatch sur cette box (toutes sources), 24 h. Le courrier redirigé s'authentifie sur la machine de destination : invisible ici.",lis?(m.authwatch||{}).heures:null,'#a78bfa'),
+      tuile('Certificats',servis+' servi'+(servis>1?'s':''),refus+' nom(s) refusé(s) · '+nb(d.emissions_7j)+' émission(s) 7 j','Noms servis (certificat Let\'s Encrypt dédié) et noms reçus refusés (DNS ailleurs).',null));
+    // Tableau
+    var tb=vide(el('tRedir')),L=d.redirections||[];
+    if(!L.length){var c=h('td','vide',present?'Aucune redirection.':'Aucune redirection déclarée.');c.colSpan=7;add(tb,add(h('tr'),c));}
+    if(ETAT.sel&&!L.some(function(r){return r.id===ETAT.sel;}))ETAT.sel=null;
+    if(!ETAT.sel&&L.length)ETAT.sel=L[0].id;
+    L.forEach(function(r){
+      var tr=h('tr',r.id===ETAT.sel?'sel':null);tr.tabIndex=0;tr.setAttribute('aria-selected',String(r.id===ETAT.sel));
+      var web=r.type!=='dnat',trafic=web?wafDe(r,d):reg(d,'prerouting|dmz:'+r.id),
+        coupes=web?plus(reg(d,'input|dmz:web:ban'),reg(d,'input|dmz:web:debit')):plus(reg(d,'forward|dmz:'+r.id+':ban'),reg(d,'forward|dmz:'+r.id+':debit')),so=sondeDe(r,d);
+      add(tr,add(h('td'),h('span','mono',portsDe(r)),h('span','sous','TCP · '+r.id)),
+        add(h('td'),h('span','mono',r.destination?r.destination+(r.port_destination?':'+r.port_destination:''):'—'),h('span','sous',r.description||'')),
+        add(h('td'),h('span','pas '+(web?'p-cyan':'p-orange'),r.type==='web'?'TLS 1.3 + WAF':r.type==='http_port'?'HAProxy + WAF':'Pare-feu + débit')),
+        add(h('td','mono',nb(trafic)),h('span','sous',web?'événements WAF 24 h':'connexions')),
+        add(h('td','mono',nb(coupes)),h('span','sous',web?'commun aux ports web':'')),
+        h('td',so[1],so[0]),h('td',r.actif?'c-vert':'c-doux',r.actif?'Oui':'Coupée'));
+      function choisir(){ETAT.sel=r.id;rendre();}
+      tr.addEventListener('click',choisir);tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();choisir();}});
+      tb.appendChild(tr);});
+    selection(d,admin);certificats(d);gardes(d,admin);evenements(d);hauteur();
+  }
+  function actionsTxt(a){if(!a)return '—';var k=Object.keys(a);if(!k.length)return 'aucun';var N={banned:'bannis',detect:'détectés',warning:'avertis',block:'bloqués',ia:'robots IA'};
+    return k.sort(function(x,y){return a[y]-a[x];}).slice(0,3).map(function(x){return a[x]+' '+(N[x]||x);}).join(' · ');}
+
+  function couche(nom,etat,cls){return add(h('div','couche'),h('span',null,nom),h('span',cls,etat));}
+  function selection(d,admin){
+    var r=(d.redirections||[]).find(function(x){return x.id===ETAT.sel;}),C=vide(el('selCouches')),A=vide(el('selActions'));
+    if(!r){el('selTitre').textContent='—';el('selNote').textContent='';return;}
+    el('selTitre').textContent=portsDe(r)+' → '+(r.destination||'—')+(r.port_destination?':'+r.port_destination:'');
+    var prot=d.mode==='protection',g=d.general||{},web=r.type!=='dnat',jb=(d.jamais_bannis||[]).length;
+    var ban=web?reg(d,'input|dmz:web:ban'):reg(d,'forward|dmz:'+r.id+':ban'),deb=web?reg(d,'input|dmz:web:debit'):reg(d,'forward|dmz:'+r.id+':debit');
+    add(C,couche('Bans de la DMZ',prot?'Actifs · '+nb(ban)+' coupés':'Observation : aucun ban',prot?'c-vert':'c-orange'),
+      couche('Limitation de débit',(web?g.debit_web_minute:g.debit_courrier_minute)?(web?g.debit_web_minute:g.debit_courrier_minute)+' nouvelles connexions/min/adresse · '+nb(deb)+(prot?' coupés':' notés'):'—',prot?'c-vert':'c-orange'),
+      couche('Jamais bannis (routeurs, LAN, maillage)',jb?jb+' réseau(x) exclus en tête':'—',jb?'c-vert':'c-doux'));
+    if(r.type==='web'){var hs=hotesDe(r,d),ok=hs.filter(function(n){return (d.domaines[n]||{}).etat==='servi';});
+      add(C,couche('TLS 1.3 (HAProxy)',ok.length?ok.length+' nom(s) servi(s)':'aucun nom servi',ok.length?'c-vert':'c-orange'),
+        couche('Amont',r.tls_amont?(r.verifier_certificat?'HTTPS, certificat vérifié':'HTTPS, certificat non vérifié (déclaré)'):'HTTP',r.tls_amont&&r.verifier_certificat?'c-vert':'c-orange'));}
+    if(web)add(C,couche('WAF sbxwaf',nb(wafDe(r,d))+' événement(s) 24 h','c-cyan'));
+    else add(C,couche('Inspection WAF','Non applicable (flux chiffré transmis tel quel)','c-doux'),couche('AuthWatch','Non applicable : authentification sur la destination','c-doux'));
+    var so=sondeDe(r,d);add(C,couche('Destination joignable',so[0],so[1]));
+    el('selNote').textContent=web?'Le trafic est déchiffré par HAProxy sur la box, inspecté par le WAF puis transmis à la machine interne.':'Le trafic est redirigé (DNAT) tel quel vers la machine interne, restreint à l\'interface WAN : la protection repose sur le pare-feu, le débit et les bans.';
+    if(admin&&d.reglage_valide){var b=h('button',r.actif?'dang':'prim',r.actif?'Couper':'Activer');b.type='button';
+      b.addEventListener('click',function(){confirmer((r.actif?'Couper':'Activer')+' la redirection « '+r.id+' » ('+portsDe(r)+' → '+r.destination+') ? Le réglage est remplacé (version précédente gardée) puis appliqué.',{geste:r.actif?'couper':'activer',id:r.id});});
+      A.appendChild(b);}
+  }
+  function certificats(d){
+    var L=vide(el('lCerts')),dom=d.domaines||{},k=Object.keys(dom),cr=d.certificats_reglage||{};
+    el('mCerts').textContent=k.length+' nom(s) connu(s)';
+    if(!k.length)L.appendChild(h('div','vide','Aucun nom servi ni reçu.'));
+    k.forEach(function(n){var x=dom[n],ok=x.etat==='servi',j=null;
+      if(ok&&x.fin){j=Math.round((new Date(x.fin)-Date.now())/86400000);}
+      var c=add(h('div','couche'),add(h('span'),h('span','mono',n),h('span','sous',ok?(x.fin?'expire le '+date(x.fin)+' ('+j+' j)':'expiration illisible'):(x.motif||x.etat||''))),
+        h('span',ok?(j!=null&&j<15?'c-orange':'c-vert'):x.etat==='refuse'?'c-rouge':'c-orange',ok?'Servi':x.etat==='refuse'?'Refusé':'Candidat'));
+      L.appendChild(c);});
+    el('nCerts').textContent=cr.a_la_demande===undefined?'':(cr.a_la_demande?'Nom inconnu reçu : certificat demandé seulement si son DNS public pointe vers l\'IP publique de la box · plafond '+cr.emissions_max_jour+' / jour, '+cr.emissions_max_semaine+' / semaine':'Certificats à la demande désactivés : seuls les noms déclarés.');
+  }
+  function gardes(d,admin){
+    var L=vide(el('lGardes')),A=vide(el('gActions')),ens=(d.nft&&d.nft.ensembles)||{},m=d.menaces||{},jb=d.jamais_bannis||[];
+    add(L,couche('Mode de la DMZ',d.mode==='protection'?'Protection : bans et coupures':d.mode==='observation'?'Observation : rien coupé':'—',d.mode==='protection'?'c-vert':'c-orange'),
+      couche('Règles posées (table inet secubox_dmz)',d.nft&&d.nft.present?'Présentes':'Absentes',d.nft&&d.nft.present?'c-vert':'c-doux'),
+      couche('Adresses bannies / observées',nb(ens.bans4)+' / '+nb(ens.observes4),'c-cyan'),
+      couche('Coupés depuis la passerelle',nb(reg(d,'input|dmz:passerelle')),'c-cyan'),
+      couche('AuthWatch (24 h, toute la box)',m.lisible?actionsTxt((m.authwatch||{}).actions):'—','c-cyan'),
+      couche('Jamais bannis ni limités',jb.length?jb.join(', '):'—',jb.length?'c-vert':'c-doux'),
+      couche('Administration et SSH côté Internet','Fermés (garde publique de HAProxy)','c-vert'));
+    if(admin&&d.reglage_valide){var vers=d.mode==='protection'?'observation':'protection',b=h('button',vers==='protection'?'prim':null,'Passer en '+vers);b.type='button';
+      b.addEventListener('click',function(){confirmer('Passer la DMZ en '+vers+' ? '+(vers==='protection'?'Les dépassements de débit seront bannis et coupés.':'Plus aucun ban ni coupure : les dépassements seront seulement comptés.'),{geste:'mode',mode:vers});});
+      A.appendChild(b);
+      if(d.precedents>0){var rv=h('button',null,'Revenir à la version précédente ('+d.precedents+' gardée'+(d.precedents>1?'s':'')+')');rv.type='button';
+        rv.addEventListener('click',function(){confirmer('Revenir à la version précédente du réglage ? La version actuelle est gardée à son tour.',null,'revenir');});A.appendChild(rv);}}
+  }
+  function evenements(d){
+    var L=vide(el('lEv')),E=[];
+    (((d.menaces||{}).evenements)||[]).forEach(function(e){E.push({ts:e.ts,k:e.sorte,cls:e.action==='banned'||e.action==='block'?'c-rouge':'c-orange',
+      t:(e.action||'')+' · '+(e.categorie||'')+(e.hote&&e.sorte==='WAF'?' · '+e.hote+(e.chemin?' '+e.methode+' '+e.chemin:''):(e.hote?' · '+e.hote:''))});});
+    ((d.audit)||[]).forEach(function(a){var N={dmz_applique:'Réglage appliqué',dmz_retire:'Redirections retirées',dmz_refus:'Geste refusé',dmz_modifie:'Réglage modifié',dmz_retour:'Retour à la version précédente',dmz_nom_candidat:'Nom reçu (candidat)',dmz_nom_servi:'Nom servi',dmz_nom_refuse:'Nom refusé'};
+      E.push({ts:a.ts,k:'DMZ',cls:a.evenement==='dmz_refus'||a.evenement==='dmz_nom_refuse'?'c-orange':'c-vert',
+        t:(N[a.evenement]||a.evenement)+[a.nom,a.geste,a.id,a.mode,a.acteur?'par '+a.acteur:null,a.motif].filter(Boolean).map(function(x){return ' · '+x;}).join('')});});
+    E.sort(function(a,b){return String(b.ts).localeCompare(String(a.ts));});
+    if(!E.length)L.appendChild(h('div','vide','Aucun événement.'));
+    E.slice(0,30).forEach(function(e){add(L,add(h('div','ev'),h('span','mono c-doux',date(e.ts)),h('span',e.cls,e.k),h('span',null,e.t)));});
+  }
+
+  // Gestes : confirmation dans la page, jamais de boîte de dialogue du navigateur.
+  function confirmer(texte,corps,route){if(DEMO){erreur('Démonstration : aucun geste envoyé.');return;}
+    ETAT.attente={corps:corps,route:route||'modifier'};el('confTexte').textContent=texte;el('confirmation').hidden=false;el('confOui').focus();hauteur();}
+  el('confNon').addEventListener('click',function(){ETAT.attente=null;el('confirmation').hidden=true;hauteur();});
+  el('confOui').addEventListener('click',function(){var a=ETAT.attente;if(!a)return;ETAT.attente=null;el('confirmation').hidden=true;
+    fetch(API+a.route,{method:'POST',headers:entetes(true),credentials:'same-origin',cache:'no-store',body:a.corps?JSON.stringify(a.corps):'{}'})
+      .then(function(r){return r.json().catch(function(){return {};}).then(function(j){
+        if(!r.ok){erreur('Refusé : '+(typeof j.detail==='string'?j.detail:r.status));return;}
+        el('fAjout').hidden=true;ETAT.saisie=false;erreur('');el('bErreur').hidden=true;
+        setTimeout(charger,4000);});})
+      .catch(function(){erreur('API injoignable : geste non envoyé.');});});
+  el('bAjouter').addEventListener('click',function(){el('fAjout').hidden=false;ETAT.saisie=true;el('aId').focus();hauteur();});
+  el('aAnnuler').addEventListener('click',function(){el('fAjout').hidden=true;ETAT.saisie=false;hauteur();});
+  el('aType').addEventListener('change',function(){el('lPortDest').hidden=this.value!=='http_port';});
+  el('fAjout').addEventListener('submit',function(e){e.preventDefault();
+    var ports=el('aPorts').value.split(/[ ,;]+/).filter(Boolean).map(Number),type=el('aType').value;
+    if(!ports.length||ports.some(function(p){return !(p>=1&&p<=65535&&Math.floor(p)===p);})){erreur('Port(s) externe(s) invalide(s).');return;}
+    var c={geste:'ajouter',id:el('aId').value.trim(),type:type,destination:el('aDest').value.trim(),description:el('aDesc').value.trim()};
+    if(type==='http_port'){if(ports.length!==1){erreur('Un seul port pour une redirection web.');return;}c.port=ports[0];var pd=Number(el('aPortDest').value||ports[0]);c.port_destination=pd;}
+    else c.ports=ports;
+    confirmer('Ajouter « '+c.id+' » : '+ports.join(', ')+' → '+c.destination+(c.port_destination?':'+c.port_destination:'')+' ('+(type==='dnat'?'transfert':'web + WAF')+') ? Elle arrive coupée.',c);});
+  el('bRafraichir').addEventListener('click',function(){charger();});
+
+  function demo(){var t=Math.floor(Date.now()/1000),hs=[];for(var i=0;i<24;i++)hs.push(i%5===0?null:(i*7)%13);
+    return {age_s:12,restreint:false,series:{connexions_dnat:hs,coupes:hs.map(function(v){return v==null?null:v%3;}),bans:hs.map(function(v){return v==null?null:v%4;}),echantillons:200,premier:t-86400},
+      releve:{ts:new Date().toISOString(),reglage_present:true,reglage_valide:true,actif:true,mode:'protection',applique:new Date().toISOString(),ip_publique:'203.0.113.10',emissions_7j:1,precedents:2,
+        general:{passerelle:'192.0.2.1',debit_web_minute:600,debit_courrier_minute:30,duree_ban:3600},
+        redirections:[{id:'web-site',type:'web',actif:true,destination:'192.0.2.41',port_destination:443,tls_amont:true,verifier_certificat:false,domaines:['site.example'],description:'site du client'},
+          {id:'courrier',type:'dnat',actif:true,destination:'192.0.2.41',ports:[25,465,993],description:'courrier'}],
+        domaines:{'site.example':{etat:'servi',fin:new Date(Date.now()+60*86400000).toISOString()},'autre.example':{etat:'refuse',motif:'DNS public ailleurs'}},
+        certificats_reglage:{a_la_demande:true,emissions_max_jour:5,emissions_max_semaine:20},jamais_bannis:['192.0.2.0/24','198.51.100.1'],
+        nft:{present:true,regles:{'prerouting|dmz:courrier':{paquets:120},'forward|dmz:courrier:ban':{paquets:4},'forward|dmz:courrier:debit':{paquets:2},'input|dmz:web:ban':{paquets:9},'input|dmz:web:debit':{paquets:1},'input|dmz:passerelle':{paquets:0}},ensembles:{bans4:3,observes4:0}},
+        sondes:{'web-site':{'443':true},'courrier':{'25':true,'465':true,'993':false}},
+        menaces:{lisible:true,waf:{heures:hs,actions:{detect:5,banned:2},par_hote:{'site.example':{detect:5,banned:2}}},authwatch:{heures:hs,actions:{banned:3}},
+          evenements:[{ts:new Date().toISOString(),sorte:'WAF',action:'banned',hote:'site.example',categorie:'waf_fingerprint',methode:'GET',chemin:'/wp-login.php'}]},
+        audit:[{ts:new Date(Date.now()-3600000).toISOString(),evenement:'dmz_applique',mode:'protection'}]}};}
+
+  function charger(){
+    if(ETAT.saisie||ETAT.attente)return;
+    if(DEMO){el('bDemo').hidden=false;ETAT.d=demo();rendre();return;}
+    fetch(API+'releve',{headers:entetes(false),credentials:'same-origin',cache:'no-store'}).then(function(r){
+      if(r.status===401||r.status===403){el('bSession').hidden=false;ETAT.d=null;rendre();return;}
+      el('bSession').hidden=true;
+      if(r.status===503){ETAT.d=null;rendre();erreur('Premier relevé en cours : réessayer dans une minute.');return;}
+      if(!r.ok){ETAT.d=null;rendre();erreur('API de la DMZ indisponible ('+r.status+').');return;}
+      return r.json().then(function(j){ETAT.d=j;rendre();});
+    }).catch(function(){ETAT.d=null;rendre();erreur('API de la DMZ injoignable.');});
+  }
+  window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(document.body);
+  charger();setInterval(function(){if(!document.hidden)charger();},30000);
+})();
+</script>
+</body>
+</html>
