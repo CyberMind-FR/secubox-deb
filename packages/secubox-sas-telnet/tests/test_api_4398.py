@@ -26,7 +26,10 @@ def env(tmp_path, monkeypatch):
     rapport = {"sessions": [{"id": "20261206T100000Z-000000000001", "debut": "2999-01-01T00:00:00Z", "src": "203.0.113.5",
                              "accepte": True, "commandes": ["enable", "<script>alert(1)</script>"],
                              "famille": ["ressemble à Mirai (motif x)"]}],
-               "campagnes": [{"id": "abc"}], "indicateurs": [{"genre": "url", "valeur": "http://192.0.2.1/x"}]}
+               "campagnes": [{"id": "abc"}],
+               "signatures": [{"empreinte": "0123456789abcdef", "famille": "inconnue", "justification": [], "marqueurs": ["FDPTOP"],
+                               "sessions": 2, "sources": ["203.0.113.5", "198.51.100.7"], "reseaux_24": 2}],
+               "indicateurs": [{"genre": "url", "valeur": "http://192.0.2.1/x"}]}
     (hote / "analyse.json").write_text(json.dumps(rapport))
     (hote / "resume.json").write_text(json.dumps({"sessions_24h": 1, "connexions_acceptees_24h": 1, "campagnes": 1,
                                                   "familles_24h": {"Mirai": 1}}))
@@ -49,7 +52,7 @@ def test_gardes(env, monkeypatch):
     # Hors mode tableau de bord (qui ouvre la seule lecture SANS adresse, /status, au LAN : voulu).
     import secubox_core.auth as auth
     monkeypatch.setattr(auth, "mode_tableau_de_bord_actif", lambda: False)
-    for route in ("/status", "/arriere-plans", "/sessions", "/campagnes", "/indicateurs", "/echantillons", "/echantillons/" + "a" * 64 + ".zip",
+    for route in ("/status", "/arriere-plans", "/sessions", "/campagnes", "/indicateurs", "/signatures", "/echantillons", "/echantillons/" + "a" * 64 + ".zip",
                   "/sessions/20261206T100000Z-000000000001"):
         assert env.get(route).status_code in (401, 403), route
     assert env.get("/health").status_code == 200
@@ -189,3 +192,13 @@ def test_origine_et_essai_4428(env):
     f = {e["sha256"]: e for e in r["echantillons"]}
     assert f[a]["test"] is True and f[b]["test"] is False and r["reels"] == 1
     assert f[b]["origines"] == [{"url": "http://1.2.3.4/bins.sh", "session": "20261206T100000Z-000000000001"}]
+
+
+def test_signatures_jwt_sans_liste_d_adresses(env, monkeypatch):
+    """#4457 : la table rend le NOMBRE de sources, jamais leur liste ; AS nul sans base locale (jamais estimé)."""
+    main.app.dependency_overrides[require_jwt] = lambda: {"sub": "admin"}
+    monkeypatch.setattr(main, "_lecteur_asn", lambda: None)
+    r = env.get("/signatures").json()
+    s = r["signatures"][0]
+    assert r["observation"] is True and s["sources"] == 2 and s["as"] is None and s["reseaux_24"] == 2
+    assert "203.0.113.5" not in json.dumps(r)

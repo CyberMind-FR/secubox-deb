@@ -120,5 +120,19 @@
   "captures.col.origine": "Origin",
   "captures.ech.essai": "administrator test",
   "captures.ech.test": "test",
-  "captures.ech.reels": "{n} real, tests excluded"
+  "captures.ech.reels": "{n} real, tests excluded",
+  "captures.p.signatures": "Signatures",
+  "captures.sig.note": "Fingerprint of the script's shape (addresses, paths, escaped bytes and random names masked; credentials left out). A family is shown only when a known marker justifies it.",
+  "captures.col.empreinte": "Fingerprint",
+  "captures.col.famille": "Family (justification)",
+  "captures.col.marqueurs": "Markers",
+  "captures.col.sessions": "Sessions",
+  "captures.col.reseaux": "/24",
+  "captures.col.as": "AS",
+  "captures.col.chargeurs": "Loaders",
+  "captures.col.periode": "Period",
+  "captures.sig.inconnue": "unknown",
+  "captures.sig.aucune": "No signature.",
+  "captures.sig.session": "signature {s}",
+  "captures.sig.rattache": "loader of signature {s}"
 }

@@ -1923,5 +1923,19 @@
   "captures.col.origine": "Origine",
   "captures.ech.essai": "prova dell'amministratore",
   "captures.ech.test": "prova",
-  "captures.ech.reels": "{n} reale/i, prove escluse"
+  "captures.ech.reels": "{n} reale/i, prove escluse",
+  "captures.p.signatures": "Firme",
+  "captures.sig.note": "Impronta della forma dello script (indirizzi, percorsi, byte con escape e nomi casuali mascherati; credenziali escluse). Una famiglia è mostrata solo se un marcatore noto la giustifica.",
+  "captures.col.empreinte": "Impronta",
+  "captures.col.famille": "Famiglia (giustificazione)",
+  "captures.col.marqueurs": "Marcatori",
+  "captures.col.sessions": "Sessioni",
+  "captures.col.reseaux": "/24",
+  "captures.col.as": "AS",
+  "captures.col.chargeurs": "Loader",
+  "captures.col.periode": "Periodo",
+  "captures.sig.inconnue": "sconosciuta",
+  "captures.sig.aucune": "Nessuna firma.",
+  "captures.sig.session": "firma {s}",
+  "captures.sig.rattache": "loader della firma {s}"
 }
