@@ -95,3 +95,10 @@ func TestTypeDe(t *testing.T) {
 		t.Fatal("types")
 	}
 }
+
+func TestChoisirIPv4DAbord(t *testing.T) {
+	l := []netip.Addr{netip.MustParseAddr("2a04:4e42::644"), netip.MustParseAddr("151.101.2.132")}
+	if Choisir(l).String() != "151.101.2.132" {
+		t.Fatal("IPv4 attendue")
+	}
+}
