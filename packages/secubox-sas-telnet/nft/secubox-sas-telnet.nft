@@ -41,7 +41,7 @@ table inet secubox_sas_telnet {
 
 	chain redirection {
 		type nat hook prerouting priority -120; policy accept;
-		iifname "@WAN@" meta nfproto ipv4 ip saddr != { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } fib daddr type local tcp dport @actif add @vus4 { ip saddr } counter dnat ip to 10.231.23.2:2323 comment "sas telnet (#4396), bannis compris pour le seul port 23 (#4428)"
+		iifname "@WAN@" meta nfproto ipv4 ip saddr != { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3 } fib daddr type local tcp dport @actif add @vus4 { ip saddr } counter dnat ip to 10.231.23.2:2323 comment "sas telnet (#4396), bannis compris, ports telnet du set actif seulement (#4428)"
 	}
 
 	chain entree {

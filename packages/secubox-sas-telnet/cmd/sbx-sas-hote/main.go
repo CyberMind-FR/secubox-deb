@@ -339,8 +339,12 @@ func analyser(ctx context.Context, captures, dossier, fins string) {
 		for _, p := range vus {
 			vu = vu || p.Contains(a)
 		}
-		if !vu || estBanni(a) || banzai {
+		if !vu || estBanni(a) {
 			continue // déjà banni ailleurs : pas de nouveau ban (#4428)
+		}
+		if banzai {
+			notees[s.ID] = true // notée sans ban : un retour en observation ne la bannit pas après coup
+			continue
 		}
 		fmt.Fprintf(f, "%s sas-telnet fin de session source=%s\n", time.Now().UTC().Format(time.RFC3339), a)
 		notees[s.ID] = true

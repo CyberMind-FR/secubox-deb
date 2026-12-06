@@ -56,8 +56,18 @@ sys.exit(0 if ok else 1)
 PY
 }
 
-_relancer_sas() { # le décor et l'acceptation sont des options du conteneur : nouvelle instance, nouvelle preuve
-    systemctl restart secubox-sas-telnet-lxc.service || { echo "conteneur non relancé" >&2; return 1; }
+_mode_courant() { sed -n 's/^mode[[:space:]]*=[[:space:]]*"\{0,1\}\([a-z]*\)"\{0,1\}.*/\1/p' "$CONF" | head -1; }
+
+# Le décor et l'acceptation sont des options du conteneur : nouvelle instance, nouvelle preuve. Redirection retirée
+# AVANT (aucun port ajouté vers l'ancienne instance), relance sans attendre (la preuve suit en ExecStartPost).
+# Échec de la relance : configuration précédente rétablie, audité, code non nul.
+_relancer_sas() {
+    /usr/sbin/secubox-sas-telnet-prep --retrait || true
+    if ! systemctl restart --no-block secubox-sas-telnet-lxc.service; then
+        cp -p "$CONF.precedent" "$CONF"; _audit mode echec_relance "$(_mode_courant)"
+        echo "conteneur non relancé : configuration précédente rétablie" >&2; return 1
+    fi
+    echo "sas relancé : nouvelle preuve d'isolement en cours, redirection rétablie après elle"
 }
 
 _bascule() { # $1 redirection|collecte|banzai, $2 on|off
@@ -66,7 +76,9 @@ _bascule() { # $1 redirection|collecte|banzai, $2 on|off
           on)
             if ! _preuve_ok; then _audit mode refuse "banzai (isolement non prouve)"; echo "refusé : isolement non prouvé" >&2; return 3; fi
             _changer mode '"banzai"' && _relancer_sas ;;
-          off) _changer mode '"observation"' && _relancer_sas ;;
+          off)
+            [[ $(_mode_courant) == banzai ]] || { echo "pas en banzaï : rien à faire"; return 0; }
+            _changer mode '"observation"' && _relancer_sas ;;
           *) echo "banzai on|off" >&2; return 2 ;;
         esac
         return
@@ -162,12 +174,18 @@ PY
     if ! /usr/sbin/sbx-sas-hote --verifier "$CONF.precedent"; then
         _audit retour refuse precedent; echo "refusé : configuration précédente invalide" >&2; exit 1
     fi
+    m_avant=$(_mode_courant)
+    m_apres=$(sed -n 's/^mode[[:space:]]*=[[:space:]]*"\{0,1\}\([a-z]*\)"\{0,1\}.*/\1/p' "$CONF.precedent" | head -1)
+    if [[ $m_apres == banzai && $m_avant != banzai ]] && ! _preuve_ok; then
+        _audit retour refuse "banzai (isolement non prouve)"; echo "refusé : isolement non prouvé" >&2; exit 3
+    fi
     tmp=$(mktemp "$CONF.retour.XXXXXX")
     cp -p "$CONF.precedent" "$tmp"
     cp -p "$CONF" "$CONF.precedent.nouveau"
     mv -f "$tmp" "$CONF"
     mv -f "$CONF.precedent.nouveau" "$CONF.precedent"
-    _audit retour applique precedent; echo "configuration précédente rétablie" ;;
+    _audit retour applique precedent; echo "configuration précédente rétablie"
+    if [[ $m_avant == banzai || $m_apres == banzai ]] && [[ $m_avant != "$m_apres" ]]; then _relancer_sas || exit 1; fi ;;
   preuve-isolement)
     # Le conteneur vient peut-être de démarrer : jusqu'à 30 s pour RUNNING.
     for _i in $(seq 1 30); do
