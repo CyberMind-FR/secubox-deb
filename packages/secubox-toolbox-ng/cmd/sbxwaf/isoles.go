@@ -242,7 +242,7 @@ func (l *ListeIsoles) Trace(ip, host string) {
 	l.logf("sbxwaf: isolé-servi ip=%s host=%q", ip, host)
 }
 
-// Même texte que packages/secubox-garde/www/garde/isole.html, plus l'heure et le motif (échappés).
+// Même texte que packages/secubox-garde/www/garde/isole.html (et ses variantes .<langue>.html), plus l'heure et le motif (échappés).
 const isoleStyle = `
   body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e9edf5;color:#1b2333;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;box-sizing:border-box}
   main{max-width:34rem;background:#f4f6fb;border-radius:14px;padding:28px 24px;display:grid;gap:12px;text-align:center;box-shadow:0 2px 18px rgba(0,0,0,.08)}
@@ -257,18 +257,79 @@ var isoleCSP = func() string {
 		"'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 }()
 
+// textesIsole : la page dans une langue (#4414, bêta 3). Textes identiques à
+// packages/secubox-garde/www/garde/isole.<langue>.html (lot F2, #4376) : un test les recoupe.
+type textesIsole struct {
+	Lang, Titre, H1, P1, P2, Appareil, Depuis, FormatDate, Motif string
+}
+
+// isoleTextes : fr-FR (source) puis les langues de la bêta 3. en-GB = en-US (rien ne diffère).
+var isoleTextes = map[string]textesIsole{
+	"fr-FR": {"fr", "Appareil isolé", "Cet appareil est isolé",
+		"Il a contacté un serveur de pirates connu, ou montré plusieurs signes d'infection.",
+		"Le propriétaire de la box a été prévenu. Seuls l'heure, les mises à jour et la box restent joignables.",
+		"Appareil : ", "Isolé depuis le ", "02/01/2006 à 15:04", "Motif : "},
+	"en-US": {"en", "Device isolated", "This device is isolated",
+		"It contacted a known attacker server, or showed several signs of infection.",
+		"The owner of the box has been notified. Only time, updates and the box itself remain reachable.",
+		"Device: ", "Isolated since ", "2006-01-02 15:04", "Reason: "},
+	"de-DE": {"de", "Gerät isoliert", "Dieses Gerät ist isoliert",
+		"Es hat einen bekannten Angreifer-Server kontaktiert oder mehrere Anzeichen einer Infektion gezeigt.",
+		"Der Besitzer der Box wurde benachrichtigt. Nur Uhrzeit, Updates und die Box selbst bleiben erreichbar.",
+		"Gerät: ", "Isoliert seit ", "02.01.2006 15:04", "Grund: "},
+	"es-ES": {"es", "Dispositivo aislado", "Este dispositivo está aislado",
+		"Ha contactado con un servidor de atacantes conocido o ha mostrado varios signos de infección.",
+		"Se ha avisado al propietario de la caja. Solo la hora, las actualizaciones y la propia caja siguen accesibles.",
+		"Dispositivo: ", "Aislado desde el ", "02/01/2006 15:04", "Motivo: "},
+	"it-IT": {"it", "Dispositivo isolato", "Questo dispositivo è isolato",
+		"Ha contattato un server di attaccanti noto o ha mostrato diversi segni di infezione.",
+		"Il proprietario del box è stato avvisato. Restano raggiungibili solo l'ora, gli aggiornamenti e il box stesso.",
+		"Dispositivo: ", "Isolato dal ", "02/01/2006 15:04", "Motivo: "},
+}
+
+// langueIsole : première langue connue d'Accept-Language (ordre de l'en-tête, poids q=0 écarté), sinon fr-FR.
+// Seule une clé de isoleTextes peut sortir : l'en-tête ne choisit qu'entre des textes fixes.
+func langueIsole(al string) string {
+	for _, part := range strings.Split(al, ",") {
+		champs := strings.Split(part, ";")
+		tag := strings.ToLower(strings.TrimSpace(champs[0]))
+		refus := false
+		for _, c := range champs[1:] {
+			if v := strings.ReplaceAll(strings.TrimSpace(c), " ", ""); v == "q=0" || v == "q=0.0" || v == "q=0.00" || v == "q=0.000" {
+				refus = true
+			}
+		}
+		if refus || len(tag) < 2 {
+			continue
+		}
+		switch tag[:2] {
+		case "fr":
+			return "fr-FR"
+		case "en":
+			return "en-US" // en-GB : mêmes textes que en-US
+		case "de":
+			return "de-DE"
+		case "es":
+			return "es-ES"
+		case "it":
+			return "it-IT"
+		}
+	}
+	return "fr-FR"
+}
+
 const isolePage = `<!DOCTYPE html>
-<html lang="fr">
+<html lang="{{LANG}}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Appareil isolé</title>
+<title>{{TITRE}}</title>
 <style>` + isoleStyle + `</style>
 <body>
 <main>
-  <h1>Cet appareil est isolé</h1>
-  <p>Il a contacté un serveur de pirates connu, ou montré plusieurs signes d'infection.</p>
-  <p>Le propriétaire de la box a été prévenu. Seuls l'heure, les mises à jour et la box restent joignables.</p>
+  <h1>{{H1}}</h1>
+  <p>{{P1}}</p>
+  <p>{{P2}}</p>
   <p><small>{{NOM}}{{DEPUIS}}{{MOTIF}}</small></p>
   <small>SecuBox</small>
 </main>
@@ -276,25 +337,32 @@ const isolePage = `<!DOCTYPE html>
 </html>
 `
 
-// writeIsole sert la page d'explication (200, jamais mise en cache) ; toutes les valeurs sont échappées.
-func writeIsole(w http.ResponseWriter, e isoleEntree) {
+// writeIsole sert la page d'explication (200, jamais mise en cache) dans la langue du navigateur ; toutes les
+// valeurs venues de Garde sont échappées, les textes fixes le sont aussi (apostrophes).
+func writeIsole(w http.ResponseWriter, e isoleEntree, acceptLanguage string) {
+	tx := isoleTextes[langueIsole(acceptLanguage)]
 	var nom, depuis, motif string
 	if s := strings.TrimSpace(e.Nom); s != "" {
-		nom = "Appareil : " + html.EscapeString(s) + ". "
+		nom = html.EscapeString(tx.Appareil) + html.EscapeString(s) + ". "
 	}
 	if e.Depuis > 0 {
-		depuis = "Isolé depuis le " + time.Unix(e.Depuis, 0).Local().Format("02/01/2006 à 15:04") + ". "
+		depuis = html.EscapeString(tx.Depuis) + time.Unix(e.Depuis, 0).Local().Format(tx.FormatDate) + ". "
 	}
 	if s := strings.TrimSpace(e.Motif); s != "" {
-		motif = "Motif : " + html.EscapeString(s) + "."
+		motif = html.EscapeString(tx.Motif) + html.EscapeString(s) + "."
 	}
-	page := strings.NewReplacer("{{NOM}}", nom, "{{DEPUIS}}", depuis, "{{MOTIF}}", motif).Replace(isolePage)
+	// Un seul passage de remplacement : une valeur insérée n'est jamais relue comme marque.
+	page := strings.NewReplacer("{{LANG}}", tx.Lang, "{{TITRE}}", html.EscapeString(tx.Titre), "{{H1}}", html.EscapeString(tx.H1),
+		"{{P1}}", html.EscapeString(tx.P1), "{{P2}}", html.EscapeString(tx.P2),
+		"{{NOM}}", nom, "{{DEPUIS}}", depuis, "{{MOTIF}}", motif).Replace(isolePage)
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-store")
 	h.Set("Content-Security-Policy", isoleCSP)
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Vary", "Accept-Language")
+	h.Set("Content-Language", langueIsole(acceptLanguage))
 	w.WriteHeader(http.StatusOK)
 	_, _ = io.WriteString(w, page)
 }
