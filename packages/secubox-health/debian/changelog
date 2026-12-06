@@ -1,3 +1,10 @@
+secubox-health (1.5.6-1~trixie1) trixie; urgency=medium
+
+  * i18n bêta 3, lot E3 : page watchdog traduite en en-US, de-DE, es-ES, it-IT
+    (en-GB en surcharge), catalogues installés (ref #4369).
+
+ -- Gérald Kerma <devel@cybermind.fr>  Sun, 06 Dec 2026 05:36:28 +0100
+
 secubox-health (1.5.5-1~trixie1) trixie; urgency=medium
 
   * module-prober : états par systemctl list-units (un appel) au lieu de show (un GetAll par unité côté PID 1) (ref #4292).

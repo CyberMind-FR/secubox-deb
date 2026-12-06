@@ -13,7 +13,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Exposition</title>
+    <title data-i18n="titre">SecuBox — Exposition</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -90,76 +91,76 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
-                <div><h1>Exposition</h1><small>Tor, DNS, maillage et portée des vhosts</small></div>
+                <div><h1 data-i18n="h1">Exposition</h1><small data-i18n="sous_titre">Tor, DNS, maillage et portée des vhosts</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn prim" id="ouvrirEm" type="button">+ Émanciper un service</button><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn prim" id="ouvrirEm" type="button" data-i18n="btn.emanciper_service">+ Émanciper un service</button><button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.lien">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile cy" title="Ports TCP en écoute sur ce nœud (commande ss), un seul par numéro de port."><span class="l">Services à l’écoute</span><span class="v" id="tTotal">—</span><span class="s">ports TCP</span></div>
-            <div class="tuile att" title="Ports en écoute sur toutes les interfaces. Ce n’est pas une preuve d’accessibilité depuis l’extérieur : le pare-feu (nftables, politique DROP) et le frontal décident de la portée réelle."><span class="l">Sur toutes les interfaces</span><span class="v" id="tExt">—</span><span class="s">écoute 0.0.0.0 ou ::</span></div>
-            <div class="tuile vi" title="Services cachés Tor (dossiers lisibles par l’API). Si l’API ne peut pas lire le dossier Tor, la liste reste vide."><span class="l">Services cachés Tor</span><span class="v" id="tTor">—</span><span class="s">adresses .onion</span></div>
-            <div class="tuile ok" title="Hôtes nginx qui portent un certificat SSL (fichiers de sites-enabled)."><span class="l">Backends SSL</span><span class="v" id="tSsl">—</span><span class="s">sites avec certificat</span></div>
-            <div class="tuile cy" title="Services émancipés : exposés par Tor, DNS ou maillage depuis cette page."><span class="l">Services émancipés</span><span class="v" id="tEm">—</span><span class="s">dans la configuration</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile cy" title="Ports TCP en écoute sur ce nœud (commande ss), un seul par numéro de port." data-i18n-attr="title:tuile.total.t"><span class="l" data-i18n="tuile.total">Services à l’écoute</span><span class="v" id="tTotal">—</span><span class="s" data-i18n="tuile.total.s">ports TCP</span></div>
+            <div class="tuile att" title="Ports en écoute sur toutes les interfaces. Ce n’est pas une preuve d’accessibilité depuis l’extérieur : le pare-feu (nftables, politique DROP) et le frontal décident de la portée réelle." data-i18n-attr="title:tuile.ext.t"><span class="l" data-i18n="tuile.ext">Sur toutes les interfaces</span><span class="v" id="tExt">—</span><span class="s" data-i18n="tuile.ext.s">écoute 0.0.0.0 ou ::</span></div>
+            <div class="tuile vi" title="Services cachés Tor (dossiers lisibles par l’API). Si l’API ne peut pas lire le dossier Tor, la liste reste vide." data-i18n-attr="title:tuile.tor.t"><span class="l" data-i18n="tuile.tor">Services cachés Tor</span><span class="v" id="tTor">—</span><span class="s" data-i18n="tuile.tor.s">adresses .onion</span></div>
+            <div class="tuile ok" title="Hôtes nginx qui portent un certificat SSL (fichiers de sites-enabled)." data-i18n-attr="title:tuile.ssl.t"><span class="l" data-i18n="tuile.ssl">Backends SSL</span><span class="v" id="tSsl">—</span><span class="s" data-i18n="tuile.ssl.s">sites avec certificat</span></div>
+            <div class="tuile cy" title="Services émancipés : exposés par Tor, DNS ou maillage depuis cette page." data-i18n-attr="title:tuile.em.t"><span class="l" data-i18n="tuile.em">Services émancipés</span><span class="v" id="tEm">—</span><span class="s" data-i18n="tuile.em.s">dans la configuration</span></div>
         </section>
 
         <section class="grille">
-            <div class="pan large" id="pEm"><h3>Services émancipés <i id="nEm"></i></h3>
+            <div class="pan large" id="pEm"><h3><span data-i18n="pan.em">Services émancipés</span> <i id="nEm"></i></h3>
                 <div id="rEm" class="retour" hidden></div>
                 <form class="saisie" id="fEm" hidden>
-                    <label>Nom du service<input name="service" placeholder="monapp" required></label>
-                    <label>Port local<input name="port" type="number" min="1" max="65535" placeholder="8080" required></label>
-                    <label>Domaine (facultatif)<input name="domain" placeholder="monapp.example.com"></label>
-                    <div class="cases plein" role="group" aria-label="Modes d’exposition">
-                        <label><input type="checkbox" name="tor"> Service caché Tor</label>
-                        <label><input type="checkbox" name="dns"> Enregistrement DNS</label>
-                        <label><input type="checkbox" name="mesh"> Maillage</label>
+                    <label><span data-i18n="f.nom_service">Nom du service</span><input name="service" placeholder="monapp" required></label>
+                    <label><span data-i18n="f.port_local">Port local</span><input name="port" type="number" min="1" max="65535" placeholder="8080" required></label>
+                    <label><span data-i18n="f.domaine">Domaine (facultatif)</span><input name="domain" placeholder="monapp.example.com"></label>
+                    <div class="cases plein" role="group" aria-label="Modes d’exposition" data-i18n-attr="aria-label:f.modes">
+                        <label><input type="checkbox" name="tor"> <span data-i18n="f.tor">Service caché Tor</span></label>
+                        <label><input type="checkbox" name="dns"> <span data-i18n="f.dns">Enregistrement DNS</span></label>
+                        <label><input type="checkbox" name="mesh"> <span data-i18n="f.maillage">Maillage</span></label>
                     </div>
                     <div class="conf" id="cEm" hidden></div>
-                    <div class="bout"><button class="btn prim" type="submit">Émanciper</button><button class="btn" type="button" data-ferme="fEm">Annuler</button></div>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="btn.emanciper">Émanciper</button><button class="btn" type="button" data-ferme="fEm" data-i18n="btn.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Port</th><th>Domaine</th><th>Modes</th><th>Onion</th><th>Actions</th></tr></thead><tbody id="bEm"></tbody></table></div>
-                <p class="note">Révoquer retire le service de la configuration et, s’il avait un service caché Tor, le supprime. Le DNS et le maillage sont déclaratifs : l’exposition publique se termine côté frontal (HAProxy, sbxwaf), jamais en contournant le WAF.</p>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.port">Port</th><th data-i18n="col.domaine">Domaine</th><th data-i18n="col.modes">Modes</th><th>Onion</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bEm"></tbody></table></div>
+                <p class="note" data-i18n="note.em">Révoquer retire le service de la configuration et, s’il avait un service caché Tor, le supprime. Le DNS et le maillage sont déclaratifs : l’exposition publique se termine côté frontal (HAProxy, sbxwaf), jamais en contournant le WAF.</p>
             </div>
 
-            <div class="pan"><h3>Services cachés Tor <i id="nTor"></i><button class="btn prim sm" id="ouvrirTor" type="button">+ Ajouter</button></h3>
+            <div class="pan"><h3><span data-i18n="pan.tor">Services cachés Tor</span> <i id="nTor"></i><button class="btn prim sm" id="ouvrirTor" type="button" data-i18n="btn.ajouter">+ Ajouter</button></h3>
                 <div id="rTor" class="retour" hidden></div>
                 <form class="saisie" id="fTor" hidden>
-                    <label>Nom du service<input name="service" placeholder="monservice" required></label>
-                    <label>Port local (frontal onion-in, inspecté par le WAF)<input name="local_port" type="number" min="1" max="65535" value="9180" readonly required></label>
-                    <label>Port onion<input name="onion_port" type="number" min="1" max="65535" value="80" required></label>
+                    <label><span data-i18n="f.nom_service">Nom du service</span><input name="service" placeholder="monservice" required></label>
+                    <label><span data-i18n="f.port_local_tor">Port local (frontal onion-in, inspecté par le WAF)</span><input name="local_port" type="number" min="1" max="65535" value="9180" readonly required></label>
+                    <label><span data-i18n="f.port_onion">Port onion</span><input name="onion_port" type="number" min="1" max="65535" value="80" required></label>
                     <div class="conf" id="cTor" hidden></div>
-                    <div class="bout"><button class="btn prim" type="submit">Créer</button><button class="btn" type="button" data-ferme="fTor">Annuler</button></div>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="btn.creer">Créer</button><button class="btn" type="button" data-ferme="fTor" data-i18n="btn.annuler">Annuler</button></div>
                 </form>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Adresse onion</th><th>Port</th><th>Actions</th></tr></thead><tbody id="bTor"></tbody></table></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.onion">Adresse onion</th><th data-i18n="col.port">Port</th><th data-i18n="col.actions">Actions</th></tr></thead><tbody id="bTor"></tbody></table></div>
             </div>
 
-            <div class="pan"><h3>Services à l’écoute <i id="nScan"></i></h3>
-                <div class="tab"><table><thead><tr><th>Service</th><th>Port</th><th>Adresse</th><th>Écoute</th><th>Processus</th></tr></thead><tbody id="bScan"></tbody></table></div>
-                <p class="note">« Toutes interfaces » : l’écoute n’est pas limitée à une adresse. La portée réelle dépend du pare-feu et du frontal.</p>
+            <div class="pan"><h3><span data-i18n="pan.scan">Services à l’écoute</span> <i id="nScan"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.service">Service</th><th data-i18n="col.port">Port</th><th data-i18n="col.adresse">Adresse</th><th data-i18n="col.ecoute">Écoute</th><th data-i18n="col.processus">Processus</th></tr></thead><tbody id="bScan"></tbody></table></div>
+                <p class="note" data-i18n="note.scan">« Toutes interfaces » : l’écoute n’est pas limitée à une adresse. La portée réelle dépend du pare-feu et du frontal.</p>
             </div>
 
-            <div class="pan"><h3>Backends SSL <i id="nSsl"></i></h3>
-                <div class="tab"><table><thead><tr><th>Site</th><th>Domaine</th><th>Backend</th></tr></thead><tbody id="bSsl"></tbody></table></div>
+            <div class="pan"><h3><span data-i18n="pan.ssl">Backends SSL</span> <i id="nSsl"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.site">Site</th><th data-i18n="col.domaine">Domaine</th><th>Backend</th></tr></thead><tbody id="bSsl"></tbody></table></div>
             </div>
 
-            <div class="pan"><h3>Exposition par vhost</h3>
+            <div class="pan"><h3 data-i18n="pan.exp">Exposition par vhost</h3>
                 <div id="rExp" class="retour" hidden></div>
                 <form class="saisie fixe" id="fExp">
-                    <label>Vhost<input name="vhost" id="expVhost" placeholder="zigbee.gk2.secubox.in" autocomplete="off" required></label>
-                    <label>Portée<select name="reach"><option value="localhost">localhost</option><option value="lan" selected>LAN</option><option value="wan">WAN</option></select></label>
-                    <div class="cases plein" role="group" aria-label="Canaux supplémentaires">
-                        <label><input type="checkbox" name="mesh"> Maillage</label>
+                    <label><span>Vhost</span><input name="vhost" id="expVhost" placeholder="zigbee.gk2.secubox.in" autocomplete="off" required></label>
+                    <label><span data-i18n="f.portee">Portée</span><select name="reach"><option value="localhost">localhost</option><option value="lan" selected>LAN</option><option value="wan">WAN</option></select></label>
+                    <div class="cases plein" role="group" aria-label="Canaux supplémentaires" data-i18n-attr="aria-label:f.canaux">
+                        <label><input type="checkbox" name="mesh"> <span data-i18n="f.maillage">Maillage</span></label>
                         <label><input type="checkbox" name="tor"> Tor</label>
                     </div>
                     <div class="conf" id="cExp" hidden></div>
-                    <div class="bout"><button class="btn prim" type="submit">Appliquer</button></div>
+                    <div class="bout"><button class="btn prim" type="submit" data-i18n="btn.appliquer">Appliquer</button></div>
                 </form>
-                <p class="note">La portée est écrite dans un extrait nginx validé (nginx -t) puis rechargé ; en cas d’échec elle est annulée. Tor est refusé pour les domaines exclus (épinglage de certificat, contournement MITM).</p>
+                <p class="note" data-i18n="note.exp">La portée est écrite dans un extrait nginx validé (nginx -t) puis rechargé ; en cas d’échec elle est annulée. Tor est refusé pour les domaines exclus (épinglage de certificat, contournement MITM).</p>
             </div>
         </section>
     </div></div></main>
@@ -167,6 +168,8 @@
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         // Le module est monté sous /api/v1/exposure ; l'interrupteur par vhost est la route applicative
@@ -199,12 +202,12 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
             const d = res.data && res.data.detail;
             if (typeof d === 'string') return d;
             if (Array.isArray(d)) return d.map(x => (x && x.msg) ? x.msg : String(x)).join(' ; ');
-            if (res.statut === 401 || res.statut === 403) return 'session requise ou droits insuffisants (HTTP ' + res.statut + ')';
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            if (res.statut === 401 || res.statut === 403) return T("err.droits", "session requise ou droits insuffisants (HTTP {code})", { code: res.statut });
+            return res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "Serveur injoignable");
         }
         function pastille(classe, texte, titre) { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; }
 
@@ -232,7 +235,7 @@
             SESSION_OK = !refus;
             STATUT = val(0); SCAN = val(1); TOR = val(2); EMANC = val(3);
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire l’état de l’exposition (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("err.lecture", "Impossible de lire l’état de l’exposition (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -243,16 +246,16 @@
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
             const aucune = !STATUT && !SCAN && !TOR && !EMANC;
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (aucune) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif'; etat.textContent = DEMO ? 'DÉMONSTRATION' : 'EN LIGNE'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (aucune) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else { etat.className = 'actif'; etat.textContent = DEMO ? T("etat.demo", "DÉMONSTRATION") : T("etat.en_ligne", "EN LIGNE"); }
             $('tTotal').textContent = STATUT && STATUT.services ? nombre(STATUT.services.total) : (SCAN ? String(liste(SCAN).length) : '—');
             $('tExt').textContent = STATUT && STATUT.services ? nombre(STATUT.services.external) : '—';
             $('tTor').textContent = STATUT && STATUT.tor ? nombre(STATUT.tor.count) : (TOR ? String(liste(TOR).length) : '—');
             $('tSsl').textContent = STATUT && STATUT.ssl ? nombre(STATUT.ssl.count) : '—';
             $('tEm').textContent = EMANC ? String(liste(EMANC).length) : '—';
             rendreScan(); rendreTor(); rendreEmanc(); rendreSsl();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
@@ -262,8 +265,8 @@
             const g = el('div', 'grp'); cell.appendChild(g);
             if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === cle) {
                 g.appendChild(el('span', 'note', libelle + ' ?'));
-                g.appendChild(btn('Confirmer', 'danger', () => { CONFIRM = null; fn(); }));
-                g.appendChild(btn('Annuler', '', () => { CONFIRM = null; rendre(); }));
+                g.appendChild(btn(T("btn.confirmer", "Confirmer"), 'danger', () => { CONFIRM = null; fn(); }));
+                g.appendChild(btn(T("btn.annuler", "Annuler"), '', () => { CONFIRM = null; rendre(); }));
             } else {
                 g.appendChild(btn(libelle, 'danger', () => { CONFIRM = { genre, cle }; rendre(); }));
             }
@@ -272,14 +275,14 @@
         function rendreScan() {
             const tb = $('bScan'); tb.replaceChildren();
             const l = liste(SCAN);
-            $('nScan').textContent = l.length ? l.length + ' port' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { vide(tb, 5, SESSION_OK ? (SCAN ? 'Aucun service détecté' : '—') : '—'); return; }
+            $('nScan').textContent = l.length ? (l.length > 1 ? T("n.ports.n", "{n} ports", { n: l.length }) : T("n.ports.1", "{n} port", { n: l.length })) : '';
+            if (!l.length) { vide(tb, 5, SESSION_OK ? (SCAN ? T("vide.scan", "Aucun service détecté") : '—') : '—'); return; }
             l.forEach(s => {
                 const tr = el('tr');
                 const nom = el('td'); nom.appendChild(el('strong', '', tiret(s.name))); tr.appendChild(nom);
                 tr.appendChild(el('td', '', tiret(s.port)));
                 tr.appendChild(el('td', 'mono', tiret(s.address)));
-                const e = el('td'); e.appendChild(s.external ? pastille('att', 'TOUTES INTERFACES', 'Écoute sur toutes les adresses') : pastille('ok', 'ADRESSE PRÉCISE', 'Écoute limitée à une adresse')); tr.appendChild(e);
+                const e = el('td'); e.appendChild(s.external ? pastille('att', T("pill.toutes", "TOUTES INTERFACES"), T("pill.toutes.t", "Écoute sur toutes les adresses")) : pastille('ok', T("pill.precise", "ADRESSE PRÉCISE"), T("pill.precise.t", "Écoute limitée à une adresse"))); tr.appendChild(e);
                 tr.appendChild(el('td', 'mono', tiret(s.process)));
                 tb.appendChild(tr);
             });
@@ -288,8 +291,8 @@
         function rendreSsl() {
             const tb = $('bSsl'); tb.replaceChildren();
             const l = STATUT && STATUT.ssl && Array.isArray(STATUT.ssl.backends) ? STATUT.ssl.backends : [];
-            $('nSsl').textContent = l.length ? l.length + ' site' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { vide(tb, 3, SESSION_OK ? (STATUT ? 'Aucun backend SSL' : '—') : '—'); return; }
+            $('nSsl').textContent = l.length ? (l.length > 1 ? T("n.sites.n", "{n} sites", { n: l.length }) : T("n.sites.1", "{n} site", { n: l.length })) : '';
+            if (!l.length) { vide(tb, 3, SESSION_OK ? (STATUT ? T("vide.ssl", "Aucun backend SSL") : '—') : '—'); return; }
             l.forEach(b => {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(b.service))); tr.appendChild(el('td', 'mono', tiret(b.domain))); tr.appendChild(el('td', '', tiret(b.backend)));
@@ -300,15 +303,15 @@
         function rendreTor() {
             const tb = $('bTor'); tb.replaceChildren();
             const l = liste(TOR);
-            $('nTor').textContent = l.length ? l.length + ' service' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { vide(tb, 4, SESSION_OK ? (TOR ? 'Aucun service caché' : '—') : '—'); return; }
+            $('nTor').textContent = l.length ? (l.length > 1 ? T("n.services.n", "{n} services", { n: l.length }) : T("n.services.1", "{n} service", { n: l.length })) : '';
+            if (!l.length) { vide(tb, 4, SESSION_OK ? (TOR ? T("vide.tor", "Aucun service caché") : '—') : '—'); return; }
             l.forEach(s => {
                 const tr = el('tr');
                 const nom = el('td'); nom.appendChild(el('strong', '', tiret(s.service))); tr.appendChild(nom);
                 tr.appendChild(el('td', 'mono', tiret(s.onion)));
                 tr.appendChild(el('td', '', tiret(s.port)));
                 const act = el('td', 'act');
-                confirmation(act, 'tor', s.service, 'Retirer', () => retirerTor(s.service));
+                confirmation(act, 'tor', s.service, T("btn.retirer", "Retirer"), () => retirerTor(s.service));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
@@ -316,8 +319,8 @@
         function rendreEmanc() {
             const tb = $('bEm'); tb.replaceChildren();
             const l = liste(EMANC);
-            $('nEm').textContent = l.length ? l.length + ' service' + (l.length > 1 ? 's' : '') : '';
-            if (!l.length) { vide(tb, 6, SESSION_OK ? (EMANC ? 'Aucun service émancipé' : '—') : '—'); return; }
+            $('nEm').textContent = l.length ? (l.length > 1 ? T("n.services.n", "{n} services", { n: l.length }) : T("n.services.1", "{n} service", { n: l.length })) : '';
+            if (!l.length) { vide(tb, 6, SESSION_OK ? (EMANC ? T("vide.em", "Aucun service émancipé") : '—') : '—'); return; }
             l.forEach(s => {
                 const tr = el('tr');
                 const nom = el('td'); nom.appendChild(el('strong', '', tiret(s.name))); tr.appendChild(nom);
@@ -327,12 +330,12 @@
                 const m = el('td');
                 if (s.tor || (s.onion && s.tor === undefined)) m.appendChild(pastille('vi', 'TOR'));
                 if (s.dns) m.appendChild(pastille('cy', 'DNS'));
-                if (s.mesh) m.appendChild(pastille('ok', 'MAILLAGE'));
+                if (s.mesh) m.appendChild(pastille('ok', T("pill.maillage", "MAILLAGE")));
                 if (!m.childNodes.length) m.textContent = '—';
                 tr.appendChild(m);
                 tr.appendChild(el('td', 'mono', tiret(s.onion)));
                 const act = el('td', 'act');
-                confirmation(act, 'em', s.name, 'Révoquer', () => revoquer(s.name));
+                confirmation(act, 'em', s.name, T("btn.revoquer", "Révoquer"), () => revoquer(s.name));
                 tr.appendChild(act); tb.appendChild(tr);
             });
         }
@@ -340,13 +343,13 @@
         // ----- Actions (mêmes appels que l'ancienne page) -----
         async function retirerTor(nom) {
             const r = await ecrire(API + '/tor/remove', { service: nom });
-            if (r.ok && r.data && r.data.success) { retour('rTor', true, 'Service caché ' + nom + ' retiré.'); toast('Service caché retiré'); charger(); }
-            else { retour('rTor', false, 'Retrait impossible : ' + detail(r)); rendre(); }
+            if (r.ok && r.data && r.data.success) { retour('rTor', true, T("ok.tor_retire", "Service caché {nom} retiré.", { nom })); toast(T("toast.tor_retire", "Service caché retiré")); charger(); }
+            else { retour('rTor', false, T("ko.retrait", "Retrait impossible : {d}", { d: detail(r) })); rendre(); }
         }
         async function revoquer(nom) {
             const r = await ecrire(API + '/revoke', { service: nom, tor: true, dns: true, mesh: true });
-            if (r.ok && r.data && r.data.success) { retour('rEm', true, 'Service ' + nom + ' révoqué.'); toast('Service révoqué'); charger(); }
-            else { retour('rEm', false, 'Révocation impossible : ' + detail(r)); rendre(); }
+            if (r.ok && r.data && r.data.success) { retour('rEm', true, T("ok.revoque", "Service {nom} révoqué.", { nom })); toast(T("toast.revoque", "Service révoqué")); charger(); }
+            else { retour('rEm', false, T("ko.revocation", "Révocation impossible : {d}", { d: detail(r) })); rendre(); }
         }
 
         // Confirmation intégrée d'un formulaire : texte récapitulatif, Confirmer / Annuler dans la page.
@@ -354,8 +357,8 @@
             const z = $(zone); z.replaceChildren(); z.hidden = false;
             CONFIRM = { zone };
             z.appendChild(el('span', '', texte));
-            z.appendChild(btn('Confirmer', 'danger', () => { fermerConf(zone); fn(); }));
-            z.appendChild(btn('Annuler', '', () => fermerConf(zone)));
+            z.appendChild(btn(T("btn.confirmer", "Confirmer"), 'danger', () => { fermerConf(zone); fn(); }));
+            z.appendChild(btn(T("btn.annuler", "Annuler"), '', () => fermerConf(zone)));
             annoncer();
         }
         function fermerConf(zone) { const z = $(zone); z.hidden = true; z.replaceChildren(); if (CONFIRM && CONFIRM.zone === zone) CONFIRM = null; annoncer(); }
@@ -363,39 +366,39 @@
         $('fEm').addEventListener('submit', ev => {
             ev.preventDefault(); const f = ev.target;
             const corps = { service: f.service.value, port: parseInt(f.port.value, 10), domain: f.domain.value || null, tor: f.tor.checked, dns: f.dns.checked, mesh: f.mesh.checked };
-            const modes = [corps.tor && 'Tor', corps.dns && 'DNS', corps.mesh && 'maillage'].filter(Boolean);
-            demander('cEm', 'Émanciper « ' + corps.service + ' » (port ' + corps.port + ') par ' + (modes.length ? modes.join(', ') : 'aucun mode') + ' ? Le service devient joignable par ces canaux.', async () => {
+            const modes = [corps.tor && 'Tor', corps.dns && 'DNS', corps.mesh && T("mode.maillage", "maillage")].filter(Boolean);
+            demander('cEm', T("conf.em", "Émanciper « {s} » (port {p}) par {modes} ? Le service devient joignable par ces canaux.", { s: corps.service, p: corps.port, modes: modes.length ? modes.join(', ') : T("mode.aucun", "aucun mode") }), async () => {
                 const r = await ecrire(API + '/emancipate', corps);
                 if (r.ok && r.data && r.data.success) {
                     const o = r.data.output || {}; const avert = ['tor_error', 'mesh_error', 'public_error'].filter(k => o[k]).map(k => o[k]);
                     f.reset(); f.hidden = true;
-                    retour('rEm', true, 'Service émancipé.' + (o.onion ? ' Onion : ' + o.onion + '.' : '') + (avert.length ? ' Avertissement : ' + avert.join(' ; ') : ''));
-                    toast('Service émancipé'); charger();
-                } else retour('rEm', false, 'Émancipation impossible : ' + detail(r));
+                    retour('rEm', true, T("ok.em", "Service émancipé.") + (o.onion ? ' ' + T("ok.em.onion", "Onion : {o}.", { o: o.onion }) : '') + (avert.length ? ' ' + T("ok.em.avert", "Avertissement : {a}", { a: avert.join(' ; ') }) : ''));
+                    toast(T("ok.em", "Service émancipé.")); charger();
+                } else retour('rEm', false, T("ko.em", "Émancipation impossible : {d}", { d: detail(r) }));
             });
         });
         $('fTor').addEventListener('submit', ev => {
             ev.preventDefault(); const f = ev.target;
             const corps = { service: f.service.value, local_port: parseInt(f.local_port.value, 10), onion_port: parseInt(f.onion_port.value, 10) };
-            demander('cTor', 'Créer le service caché Tor « ' + corps.service + ' » (port local ' + corps.local_port + ' vers port onion ' + corps.onion_port + ') ? Une adresse .onion sera publiée.', async () => {
+            demander('cTor', T("conf.tor", "Créer le service caché Tor « {s} » (port local {l} vers port onion {o}) ? Une adresse .onion sera publiée.", { s: corps.service, l: corps.local_port, o: corps.onion_port }), async () => {
                 const r = await ecrire(API + '/tor/add', corps);
                 if (r.ok && r.data && r.data.success) {
                     f.reset(); f.hidden = true;
-                    retour('rTor', true, r.data.onion ? 'Créé : ' + r.data.onion : 'Service caché créé (adresse onion en attente).');
-                    toast('Service caché créé'); charger();
-                } else retour('rTor', false, 'Création impossible : ' + detail(r));
+                    retour('rTor', true, r.data.onion ? T("ok.tor_cree", "Créé : {o}", { o: r.data.onion }) : T("ok.tor_attente", "Service caché créé (adresse onion en attente)."));
+                    toast(T("toast.tor_cree", "Service caché créé")); charger();
+                } else retour('rTor', false, T("ko.creation", "Création impossible : {d}", { d: detail(r) }));
             });
         });
         const VHOST_RE = /^[A-Za-z0-9._-]+$/;
         $('fExp').addEventListener('submit', ev => {
             ev.preventDefault(); const f = ev.target; const vhost = f.vhost.value.trim();
-            if (!vhost || vhost.length > 253 || vhost.indexOf('..') >= 0 || !VHOST_RE.test(vhost)) { retour('rExp', false, 'Nom de vhost invalide (lettres, chiffres, point, tiret, souligné).'); return; }
+            if (!vhost || vhost.length > 253 || vhost.indexOf('..') >= 0 || !VHOST_RE.test(vhost)) { retour('rExp', false, T("ko.vhost", "Nom de vhost invalide (lettres, chiffres, point, tiret, souligné).")); return; }
             const corps = { reach: f.reach.value, mesh: f.mesh.checked, tor: f.tor.checked };
-            const plus = [corps.mesh && 'maillage', corps.tor && 'Tor'].filter(Boolean);
-            demander('cExp', 'Appliquer à « ' + vhost + ' » la portée ' + corps.reach.toUpperCase() + (plus.length ? ' avec ' + plus.join(' et ') : '') + ' ? ' + (corps.reach === 'wan' ? 'Le vhost devient public (toujours derrière le WAF). ' : '') + 'Un changement est écrit dans le journal d’audit.', async () => {
+            const plus = [corps.mesh && T("mode.maillage", "maillage"), corps.tor && 'Tor'].filter(Boolean);
+            demander('cExp', T("conf.exp", "Appliquer à « {v} » la portée {r} ?", { v: vhost, r: corps.reach.toUpperCase() + (plus.length ? ' + ' + plus.join(' + ') : '') }) + ' ' + (corps.reach === 'wan' ? T("conf.exp.wan", "Le vhost devient public (toujours derrière le WAF).") + ' ' : '') + T("conf.exp.audit", "Un changement est écrit dans le journal d’audit."), async () => {
                 const r = await ecrire(EXP_API + encodeURIComponent(vhost), corps);
-                if (r.ok && r.data) retour('rExp', true, 'Appliqué à ' + tiret(r.data.vhost) + ' : portée ' + tiret(r.data.reach) + ', maillage ' + (r.data.mesh ? 'oui' : 'non') + ', Tor ' + (r.data.tor ? 'oui' : 'non') + '.');
-                else retour('rExp', false, 'Erreur ' + (r.statut || '') + ' : ' + detail(r));
+                if (r.ok && r.data) retour('rExp', true, T("ok.exp", "Appliqué à {v} : portée {r}, maillage {m}, Tor {t}.", { v: tiret(r.data.vhost), r: tiret(r.data.reach), m: r.data.mesh ? T("oui", "oui") : T("non", "non"), t: r.data.tor ? T("oui", "oui") : T("non", "non") }));
+                else retour('rExp', false, T("ko.exp", "Erreur {code} : {d}", { code: r.statut || '', d: detail(r) }));
             });
         });
 
@@ -412,7 +415,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("exposure").catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation pendant une saisie ou une confirmation ouverte, ni onglet masqué.
         setInterval(() => {
             if (document.hidden || DEMO || CONFIRM || !$('fEm').hidden || !$('fTor').hidden || $('expVhost').value) return;

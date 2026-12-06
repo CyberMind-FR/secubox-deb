@@ -16,7 +16,6 @@
      (/shared/sbxui → secubox-sbxui). Chargée avant le script inline. -->
 <link rel="stylesheet" href="/shared/sbxui/slicebar.css">
 <script src="/shared/sbxui/slicebar.js"></script>
-<script src="/shared/i18n.js"></script>
 <style>
   :root{ --fond:#ffffff; --texte:#131722; --muted:#5b6478; --faint:#8a93a6; --border:#e2e6f0;
          --border-soft:#eef1f7; --cyan:#0784a8; --up:#0f9d54; --gold:#b7810a; --violet:#6b46c9;
@@ -112,39 +111,39 @@
 
 <div class="mw">
   <div class="head">
-    <div class="h"><span class="ic">🛰️</span><b>DevWatch</b><span class="live"><span class="dot"></span><span data-i18n="micro.direct">direct</span></span></div>
+    <div class="h"><span class="ic">🛰️</span><b>DevWatch</b><span class="live"><span class="dot"></span>direct</span></div>
     <div class="repo" id="repo">…</div>
   </div>
 
   <div class="stage" id="stage">
     <!-- 0 · POULS -->
     <section class="slice" data-s="0">
-      <div class="slice-t" data-i18n="micro.pouls">🫀 Pouls</div>
+      <div class="slice-t">🫀 Pouls</div>
       <div class="hero"><span class="v num" id="today">—</span>
-        <div class="meta"><span class="l" data-i18n="micro.commits_auj">commits aujourd'hui</span><span class="t" id="trend"></span></div></div>
+        <div class="meta"><span class="l">commits aujourd'hui</span><span class="t" id="trend"></span></div></div>
     </section>
     <!-- 1 · EFFORT -->
     <section class="slice" data-s="1" hidden>
-      <div class="slice-t"><span data-i18n="micro.effort">⏱️ Effort cumulé</span> <span style="color:var(--faint)" data-i18n="micro.estimation">· estimation</span></div>
+      <div class="slice-t">⏱️ Effort cumulé <span style="color:var(--faint)">· estimation</span></div>
       <div class="duo">
-        <div class="card2"><div class="e">⏱️</div><div class="n num" id="hours">—</div><div class="g" data-i18n="micro.temps">temps cumulé</div></div>
+        <div class="card2"><div class="e">⏱️</div><div class="n num" id="hours">—</div><div class="g">temps cumulé</div></div>
         <div class="card2"><div class="e">🌱</div><div class="n num" id="co2">—</div><div class="g">CO₂e</div></div>
       </div>
     </section>
     <!-- 2 · VERSIONS -->
     <section class="slice" data-s="2" hidden>
-      <div class="slice-t" data-i18n="micro.versions">🏷️ Versions</div>
-      <div class="rel-big"><span class="tag" id="rel">—</span><span class="l" data-i18n="micro.derniere_release">dernière release</span></div>
-      <div class="mevo" id="mevo" title="Évolution des versions" data-i18n-attr="title:micro.evo"></div>
+      <div class="slice-t">🏷️ Versions</div>
+      <div class="rel-big"><span class="tag" id="rel">—</span><span class="l">dernière release</span></div>
+      <div class="mevo" id="mevo" title="Évolution des versions"></div>
     </section>
     <!-- 3 · MODULES -->
     <section class="slice" data-s="3" hidden>
-      <div class="slice-t" data-i18n="micro.modules">🧩 Modules · dernières révisions</div>
+      <div class="slice-t">🧩 Modules · dernières révisions</div>
       <div class="mlist" id="mmods"></div>
     </section>
     <!-- 4 · CAMPAGNE -->
     <section class="slice" data-s="4" hidden>
-      <div class="slice-t" data-i18n="micro.campagne">💛 Campagne perpétuelle</div>
+      <div class="slice-t">💛 Campagne perpétuelle</div>
       <div class="loop"><div class="ring" id="ring"><i>💶</i></div>
         <div class="txt"><b id="pct">—</b><small id="fund"></small></div></div>
       <div class="commit" id="commit" hidden><span class="sha" id="csha"></span><span class="msg" id="cmsg"></span></div>
@@ -152,27 +151,25 @@
   </div>
 
   <div class="footbar">
-    <div id="slb" role="tablist" aria-label="Tranches" data-i18n-attr="aria-label:micro.tranches"></div>
-    <button class="pied" id="pied" type="button"><span class="grow" data-i18n="micro.suivi">le suivi complet</span><span id="quota"></span> ↗</button>
+    <div id="slb" role="tablist" aria-label="Tranches"></div>
+    <button class="pied" id="pied" type="button"><span class="grow">le suivi complet</span><span id="quota"></span> ↗</button>
   </div>
 </div>
 
 <script>
 (function(){
   "use strict";
-  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
-  const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || "fr-FR";
-  var API='/api/v1/devwatch', nf={ format: function(v){ return new Intl.NumberFormat(LOCALE()).format(v); } };
+  var API='/api/v1/devwatch', nf=new Intl.NumberFormat('fr-FR');
   var el=function(id){return document.getElementById(id);};
   function n(v){ return (v==null||isNaN(v))?'—':nf.format(Math.round(v)); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];}); }
 
   function render(s){
-    if(!s || s.warming){ el('repo').textContent=(s&&s.repo&&s.repo.full)||T("micro.prechauffage", "préchauffage…"); return; }
+    if(!s || s.warming){ el('repo').textContent=(s&&s.repo&&s.repo.full)||'préchauffage…'; return; }
     el('repo').textContent=(s.repo&&s.repo.full)||'';
     var cad=s.cadence||{}, ar=cad.arrows||{}, e=s.emancipation||{}, f=s.fund||{}, r=s.latest_release, lc=(s.latest_commits||[])[0];
     el('today').textContent = cad.today!=null?cad.today:'—';
-    if(ar.weekly){ var w=ar.weekly; el('trend').textContent=(w.dir==='up'?'↗ +':w.dir==='down'?'↘ ':'→ ')+T("micro.pct7", "{p} % / 7 j", {p: w.pct||0}); }
+    if(ar.weekly){ var w=ar.weekly; el('trend').textContent=(w.dir==='up'?'↗ +':w.dir==='down'?'↘ ':'→ ')+(w.pct||0)+' % / 7 j'; }
     el('hours').textContent=n((e.time||{}).hours)+' h';
     el('rel').textContent=esc(r?r.tag:'—');
     el('co2').textContent=((e.carbon||{}).co2_t!=null?nf.format(e.carbon.co2_t):'—')+' t';
@@ -180,8 +177,8 @@
     var pct=Math.max(0,Math.min(100,f.pct||0));
     el('ring').style.setProperty('--p', Math.max(2,pct));
     el('pct').textContent=n(pct)+' %'; el('pct').style.color=f.seeking?'var(--gold)':'';
-    el('fund').textContent=T("micro.fund", "campagne · {r} € / {d} €", {r: n(f.sponsor_recu), d: n(f.depenses_cumulees)})+(f.seeking?T("micro.sponsor", " · sponsor ?"):'');
-    var m=s.meta||{}; el('quota').textContent = m.rate_left!=null?T("micro.quota", "quota {n}", {n: m.rate_left}):'';
+    el('fund').textContent='campagne · '+n(f.sponsor_recu)+' € / '+n(f.depenses_cumulees)+' €'+(f.seeking?' · sponsor ?':'');
+    var m=s.meta||{}; el('quota').textContent = m.rate_left!=null?('quota '+m.rate_left):'';
     // évolution des versions (mini-barres)
     var ev=(s.evolutions||[]).slice(-9);
     el('mevo').innerHTML = ev.map(function(x){
@@ -201,22 +198,19 @@
   // au survol), le clic qui fige, la preview au survol et la persistance. On lui
   // donne les libellés des tranches et on n'affiche que la tranche courante.
   var slices=[].slice.call(document.querySelectorAll('.slice'));
-  function demarrer(){
   function montre(i){ i=(i%slices.length+slices.length)%slices.length;
     slices.forEach(function(sl,k){ sl.hidden = k!==i; }); }
   var labels=slices.map(function(sl,i){ var t=sl.querySelector('.slice-t');
-    return { label: t ? t.textContent.trim() : T("micro.tranche", "Tranche {n}", {n: i+1}) }; });
+    return { label: t ? t.textContent.trim() : ('Tranche '+(i+1)) }; });
   if(window.SBXSliceBar){
     SBXSliceBar(el('slb'), { autoMs:5200, slices:labels, onShow:function(i){ montre(i); } });
   } else { montre(0); }
-  }
 
   function charge(){
     fetch(API+'/summary',{headers:{'Accept':'application/json'}})
       .then(function(r){return r.ok?r.json():null;}).then(function(s){ if(s) render(s); }).catch(function(){});
   }
-  // Catalogue chargé avant les libellés des tranches et le premier rendu.
-  Promise.resolve(window.sbxI18n && window.sbxI18n.charger("devwatch")).catch(function(){}).then(function(){ demarrer(); charge(); setInterval(charge, 120000); });
+  charge(); setInterval(charge, 120000);
 
   el('pied').addEventListener('click', function(){
     if(parent!==window){ try{ parent.postMessage({sbx:'ouvre', id:'devwatch'}, '*'); return; }catch(e){} }
@@ -236,7 +230,6 @@
   if(getComputedStyle(mw).position==='static') mw.style.position='relative';
   var pop=document.createElement('div'); pop.className='dwpop'; mw.appendChild(pop);
   function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
   function at(r){ var mr=mw.getBoundingClientRect();
     var top=r.top-mr.top-pop.offsetHeight-6; if(top<4) top=r.bottom-mr.top+6;
     var left=r.left-mr.left; if(left+pop.offsetWidth>mr.width-4) left=mr.width-4-pop.offsetWidth; if(left<4) left=4;
@@ -247,12 +240,12 @@
     var row=e.target.closest&&e.target.closest('.mlist-row');
     if(row){ var b=row.querySelector('b'),i=row.querySelector('i'),s=row.querySelector('s');
       show('<b>'+esc(b?b.textContent:'')+'</b> '+esc(i?i.textContent:'')
-        +'<span class="adv">'+esc(T("micro.pop.module", "Module — dernière révision"))+(s&&s.textContent?(' · '+esc(s.textContent)):'')
-        +esc(T("micro.pop.module2", ". La version bouge à chaque publication ; suivez la cadence dans « Pouls »."))+'</span>', row.getBoundingClientRect()); return; }
+        +'<span class="adv">Module — dernière révision'+(s&&s.textContent?(' · '+esc(s.textContent)):'')
+        +'. La version bouge à chaque publication ; suivez la cadence dans « Pouls ».</span>', row.getBoundingClientRect()); return; }
     var com=e.target.closest&&e.target.closest('.commit');
     if(com){ var sha=com.querySelector('.sha'),msg=com.querySelector('.msg');
       show('<b>'+esc(sha?sha.textContent:'')+'</b><span class="adv">'+esc(msg?msg.textContent:'')
-        +esc(T("micro.pop.commit", " — dernier commit du dépôt. « Le suivi complet » ouvre DevWatch en grand."))+'</span>', com.getBoundingClientRect()); return; }
+        +' — dernier commit du dépôt. « Le suivi complet » ouvre DevWatch en grand.</span>', com.getBoundingClientRect()); return; }
   });
   document.addEventListener('mouseout',function(e){ if(e.target.closest&&(e.target.closest('.mlist-row')||e.target.closest('.commit'))) hide(); });
 })();

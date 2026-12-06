@@ -16,6 +16,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Serveur TURN/STUN</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -100,103 +101,105 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.4"/><circle cx="19" cy="6" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M7.2 11l9.6-4M7.2 13l9.6 4"/></svg>
-                <div><h1>Serveur TURN/STUN</h1><small>coturn : traversée de NAT pour WebRTC (relais média et découverte d’adresse)</small></div>
+                <div><h1 data-i18n="titre">Serveur TURN/STUN</h1><small data-i18n="sous_titre">coturn : traversée de NAT pour WebRTC (relais média et découverte d’adresse)</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button><button class="btn prim" id="versCred" type="button">Générer des identifiants</button></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button><button class="btn prim" id="versCred" type="button" data-i18n="btn.gen_ident">Générer des identifiants</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" data-i18n="session.lien">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div class="conf" id="conf" role="alertdialog" aria-live="assertive" hidden>
             <span class="q" id="confTexte"></span>
-            <button class="btn danger" id="confOui" type="button">Confirmer</button><button class="btn" id="confNon" type="button">Annuler</button>
+            <button class="btn danger" id="confOui" type="button" data-i18n="btn.confirmer">Confirmer</button><button class="btn" id="confNon" type="button" data-i18n="btn.annuler">Annuler</button>
         </div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cSvc" title="Le service coturn tourne-t-il (systemctl is-active coturn) ?"><span class="l">Service coturn</span><span class="v petit" id="tSvc">—</span><span class="s" id="sSvc">systemd</span></div>
-            <div class="tuile cy" title="Sockets réseau ouverts par turnserver (lecture de ss -tunp), pas des allocations TURN : un client peut en ouvrir plusieurs."><span class="l">Sessions actives</span><span class="v" id="tSess">—</span><span class="s">sockets turnserver</span></div>
-            <div class="tuile ok" title="Utilisateurs TURN à identifiants durables enregistrés dans la base du module."><span class="l">Utilisateurs</span><span class="v" id="tUsers">—</span><span class="s">comptes enregistrés</span></div>
-            <div class="tuile" title="Ports d’écoute lus dans turnserver.conf : UDP/TCP (STUN, TURN) puis TLS (TURNS)."><span class="l">Ports</span><span class="v petit mono" id="tPorts">—</span><span class="s">UDP/TCP · TLS</span></div>
-            <div class="tuile jn" title="Sockets UDP de turnserver, d’après ss."><span class="l">Connexions UDP</span><span class="v" id="tUdp">—</span><span class="s">sockets</span></div>
-            <div class="tuile vi" title="Sockets TCP de turnserver, d’après ss."><span class="l">Connexions TCP</span><span class="v" id="tTcp">—</span><span class="s">sockets</span></div>
-            <div class="tuile cy" title="Allocations de relais créées, comptées sur les 1000 dernières lignes du journal coturn seulement : un chiffre partiel, pas un cumul depuis le démarrage."><span class="l">Allocations</span><span class="v" id="tAlloc">—</span><span class="s">1000 dernières lignes du journal</span></div>
-            <div class="tuile" id="cAuth" title="Authentifications refusées, comptées sur les 1000 dernières lignes du journal coturn seulement. Une série élevée peut signaler un secret périmé côté client ou un balayage."><span class="l">Échecs d’authentification</span><span class="v" id="tAuth">—</span><span class="s">1000 dernières lignes du journal</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile" id="cSvc" title="Le service coturn tourne-t-il (systemctl is-active coturn) ?" data-i18n-attr="title:tuile.svc.t"><span class="l" data-i18n="tuile.svc">Service coturn</span><span class="v petit" id="tSvc">—</span><span class="s" id="sSvc">systemd</span></div>
+            <div class="tuile cy" title="Sockets réseau ouverts par turnserver (lecture de ss -tunp), pas des allocations TURN : un client peut en ouvrir plusieurs." data-i18n-attr="title:tuile.sess.t"><span class="l" data-i18n="tuile.sess">Sessions actives</span><span class="v" id="tSess">—</span><span class="s" data-i18n="tuile.sess.s">sockets turnserver</span></div>
+            <div class="tuile ok" title="Utilisateurs TURN à identifiants durables enregistrés dans la base du module." data-i18n-attr="title:tuile.users.t"><span class="l" data-i18n="onglet.users">Utilisateurs</span><span class="v" id="tUsers">—</span><span class="s" data-i18n="tuile.users.s">comptes enregistrés</span></div>
+            <div class="tuile" title="Ports d’écoute lus dans turnserver.conf : UDP/TCP (STUN, TURN) puis TLS (TURNS)." data-i18n-attr="title:tuile.ports.t"><span class="l">Ports</span><span class="v petit mono" id="tPorts">—</span><span class="s">UDP/TCP · TLS</span></div>
+            <div class="tuile jn" title="Sockets UDP de turnserver, d’après ss." data-i18n-attr="title:tuile.udp.t"><span class="l" data-i18n="tuile.udp">Connexions UDP</span><span class="v" id="tUdp">—</span><span class="s">sockets</span></div>
+            <div class="tuile vi" title="Sockets TCP de turnserver, d’après ss." data-i18n-attr="title:tuile.tcp.t"><span class="l" data-i18n="tuile.tcp">Connexions TCP</span><span class="v" id="tTcp">—</span><span class="s">sockets</span></div>
+            <div class="tuile cy" title="Allocations de relais créées, comptées sur les 1000 dernières lignes du journal coturn seulement : un chiffre partiel, pas un cumul depuis le démarrage." data-i18n-attr="title:tuile.alloc.t"><span class="l">Allocations</span><span class="v" id="tAlloc">—</span><span class="s" data-i18n="tuile.journal1000">1000 dernières lignes du journal</span></div>
+            <div class="tuile" id="cAuth" title="Authentifications refusées, comptées sur les 1000 dernières lignes du journal coturn seulement. Une série élevée peut signaler un secret périmé côté client ou un balayage." data-i18n-attr="title:tuile.auth.t"><span class="l" data-i18n="tuile.auth">Échecs d’authentification</span><span class="v" id="tAuth">—</span><span class="s" data-i18n="tuile.journal1000">1000 dernières lignes du journal</span></div>
         </section>
 
-        <div class="onglets" role="tablist" aria-label="Sections TURN">
-            <button type="button" role="tab" id="o-tableau" data-t="tableau" aria-selected="true" aria-controls="t-tableau">Tableau de bord</button>
-            <button type="button" role="tab" id="o-sessions" data-t="sessions" aria-selected="false" aria-controls="t-sessions">Sessions</button>
-            <button type="button" role="tab" id="o-users" data-t="users" aria-selected="false" aria-controls="t-users">Utilisateurs</button>
-            <button type="button" role="tab" id="o-config" data-t="config" aria-selected="false" aria-controls="t-config">Configuration</button>
+        <div class="onglets" role="tablist" aria-label="Sections TURN" data-i18n-attr="aria-label:sections">
+            <button type="button" role="tab" id="o-tableau" data-t="tableau" aria-selected="true" aria-controls="t-tableau" data-i18n="onglet.tableau">Tableau de bord</button>
+            <button type="button" role="tab" id="o-sessions" data-t="sessions" aria-selected="false" aria-controls="t-sessions" data-i18n="onglet.sessions">Sessions</button>
+            <button type="button" role="tab" id="o-users" data-t="users" aria-selected="false" aria-controls="t-users" data-i18n="onglet.users">Utilisateurs</button>
+            <button type="button" role="tab" id="o-config" data-t="config" aria-selected="false" aria-controls="t-config" data-i18n="onglet.config">Configuration</button>
         </div>
 
         <section id="t-tableau" role="tabpanel" aria-labelledby="o-tableau" class="grille">
-            <div class="pan"><h3>Contrôle du service <i>coturn</i></h3>
+            <div class="pan"><h3><span data-i18n="pan.controle">Contrôle du service</span> <i>coturn</i></h3>
                 <div id="rSvc" class="retour" hidden></div>
                 <div class="btns">
-                    <button class="btn vert" id="bStart" type="button">Démarrer</button>
-                    <button class="btn danger" id="bStop" type="button">Arrêter</button>
-                    <button class="btn" id="bRestart" type="button">Redémarrer</button>
+                    <button class="btn vert" id="bStart" type="button" data-i18n="btn.demarrer">Démarrer</button>
+                    <button class="btn danger" id="bStop" type="button" data-i18n="btn.arreter">Arrêter</button>
+                    <button class="btn" id="bRestart" type="button" data-i18n="btn.redemarrer">Redémarrer</button>
                 </div>
-                <dl class="kv"><dt>État</dt><dd id="iEtat">—</dd><dt>Activé au boot</dt><dd id="iEnabled">—</dd><dt>PID</dt><dd class="mono" id="iPid">—</dd><dt>Démarré depuis</dt><dd id="iUp">—</dd><dt>Domaine (realm)</dt><dd class="mono" id="iRealm">—</dd><dt>Ports relais</dt><dd class="mono" id="iRelais">—</dd></dl>
-                <p class="note">Redémarrer coupe les relais en cours : les appels WebRTC passant par ce serveur se reconnectent.</p></div>
-            <div class="pan"><h3>Identifiants temporaires <i>pour tester WebRTC</i></h3>
+                <dl class="kv"><dt data-i18n="kv.etat">État</dt><dd id="iEtat">—</dd><dt data-i18n="kv.boot">Activé au boot</dt><dd id="iEnabled">—</dd><dt>PID</dt><dd class="mono" id="iPid">—</dd><dt data-i18n="kv.depuis">Démarré depuis</dt><dd id="iUp">—</dd><dt data-i18n="kv.realm">Domaine (realm)</dt><dd class="mono" id="iRealm">—</dd><dt data-i18n="kv.relais">Ports relais</dt><dd class="mono" id="iRelais">—</dd></dl>
+                <p class="note" data-i18n="note.redemarrer">Redémarrer coupe les relais en cours : les appels WebRTC passant par ce serveur se reconnectent.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.cred">Identifiants temporaires</span> <i data-i18n="pan.cred.i">pour tester WebRTC</i></h3>
                 <div id="rCred" class="retour" hidden></div>
                 <form class="saisie" id="fCred">
-                    <label>Nom de base<input id="credUser" value="webrtc" autocomplete="off"></label>
-                    <label>Durée de vie (secondes)<input id="credTtl" type="number" value="86400" min="60" max="604800"></label>
-                    <button class="btn prim" type="submit">Générer</button>
+                    <label><span data-i18n="f.base">Nom de base</span><input id="credUser" value="webrtc" autocomplete="off"></label>
+                    <label><span data-i18n="f.ttl">Durée de vie (secondes)</span><input id="credTtl" type="number" value="86400" min="60" max="604800"></label>
+                    <button class="btn prim" type="submit" data-i18n="btn.generer">Générer</button>
                 </form>
-                <dl class="kv" id="credRes" hidden style="margin-top:10px"><dt>Utilisateur</dt><dd class="mono" id="cUser">—</dd><dt>Mot de passe</dt><dd class="mono" id="cPass">—</dd><dt>Durée</dt><dd id="cTtl">—</dd><dt>Expire</dt><dd id="cExp">—</dd><dt>URL TURN</dt><dd class="mono" id="cTurn">—</dd><dt>URL STUN</dt><dd class="mono" id="cStun">—</dd></dl>
-                <div class="btns" style="margin:10px 0 0"><button class="btn" id="copieIce" type="button" hidden>Copier la configuration ICE</button></div>
-                <p class="note">Le mot de passe est dérivé du secret partagé par HMAC et expire avec l’identifiant ; le secret partagé lui-même n’est jamais affiché.</p></div>
-            <div class="pan large"><h3>Points d’accès <i>à communiquer aux clients WebRTC</i></h3>
+                <dl class="kv" id="credRes" hidden style="margin-top:10px"><dt data-i18n="col.user">Utilisateur</dt><dd class="mono" id="cUser">—</dd><dt data-i18n="f.pass">Mot de passe</dt><dd class="mono" id="cPass">—</dd><dt data-i18n="kv.duree">Durée</dt><dd id="cTtl">—</dd><dt data-i18n="kv.expire">Expire</dt><dd id="cExp">—</dd><dt>URL TURN</dt><dd class="mono" id="cTurn">—</dd><dt>URL STUN</dt><dd class="mono" id="cStun">—</dd></dl>
+                <div class="btns" style="margin:10px 0 0"><button class="btn" id="copieIce" type="button" hidden data-i18n="btn.copie_ice">Copier la configuration ICE</button></div>
+                <p class="note" data-i18n="note.cred">Le mot de passe est dérivé du secret partagé par HMAC et expire avec l’identifiant ; le secret partagé lui-même n’est jamais affiché.</p></div>
+            <div class="pan large"><h3><span data-i18n="pan.ep">Points d’accès</span> <i data-i18n="pan.ep.i">à communiquer aux clients WebRTC</i></h3>
                 <div id="rEp" class="retour" hidden></div>
                 <div id="lEp"></div></div>
         </section>
 
         <section id="t-sessions" role="tabpanel" aria-labelledby="o-sessions" hidden>
-            <div class="pan"><h3>Sessions actives <i>lecture seule</i><button class="btn sm" id="sessRaf" type="button">Actualiser</button></h3>
-                <div class="outils"><label>Filtrer<input id="fSess" type="search" autocomplete="off" placeholder="adresse, protocole, état"></label></div>
-                <div class="tab"><table><thead><tr><th>IP client</th><th>Port</th><th>Protocole</th><th>Adresse locale</th><th>État</th></tr></thead><tbody id="bSess"></tbody></table></div>
-                <p class="note">Sockets de turnserver relevés par ss ; les clients derrière un même NAT partagent une adresse.</p></div>
+            <div class="pan"><h3><span data-i18n="tuile.sess">Sessions actives</span> <i data-i18n="lecture_seule">lecture seule</i><button class="btn sm" id="sessRaf" type="button" data-i18n="btn.actualiser_court">Actualiser</button></h3>
+                <div class="outils"><label><span data-i18n="filtrer">Filtrer</span><input id="fSess" type="search" autocomplete="off" placeholder="adresse, protocole, état" data-i18n-attr="placeholder:filtrer.p"></label></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.ip">IP client</th><th>Port</th><th data-i18n="col.proto">Protocole</th><th data-i18n="col.local">Adresse locale</th><th data-i18n="kv.etat">État</th></tr></thead><tbody id="bSess"></tbody></table></div>
+                <p class="note" data-i18n="note.sessions">Sockets de turnserver relevés par ss ; les clients derrière un même NAT partagent une adresse.</p></div>
         </section>
 
         <section id="t-users" role="tabpanel" aria-labelledby="o-users" class="grille" hidden>
-            <div class="pan large"><h3>Utilisateurs TURN <i>identifiants durables</i></h3>
+            <div class="pan large"><h3><span data-i18n="pan.users">Utilisateurs TURN</span> <i data-i18n="pan.users.i">identifiants durables</i></h3>
                 <div id="rUser" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Utilisateur</th><th>Créé</th><th></th></tr></thead><tbody id="bUsers"></tbody></table></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.user">Utilisateur</th><th data-i18n="col.cree">Créé</th><th></th></tr></thead><tbody id="bUsers"></tbody></table></div>
                 <form class="saisie" id="fUser" style="margin-top:10px">
-                    <label>Nom d’utilisateur<input id="nUser" autocomplete="off" placeholder="webrtc-client"></label>
-                    <label>Mot de passe<input id="nPass" type="password" autocomplete="new-password"></label>
-                    <button class="btn prim" type="submit">Ajouter</button>
+                    <label><span data-i18n="f.user">Nom d’utilisateur</span><input id="nUser" autocomplete="off" placeholder="webrtc-client"></label>
+                    <label><span data-i18n="f.pass">Mot de passe</span><input id="nPass" type="password" autocomplete="new-password"></label>
+                    <button class="btn prim" type="submit" data-i18n="btn.ajouter">Ajouter</button>
                 </form></div>
-            <div class="pan large"><h3>Domaine et secret partagé</h3>
+            <div class="pan large"><h3 data-i18n="pan.realm">Domaine et secret partagé</h3>
                 <div id="rRealm" class="retour" hidden></div>
                 <form class="saisie" id="fRealm">
-                    <label>Domaine (realm)<input id="realm" autocomplete="off" placeholder="turn.example.org"></label>
-                    <button class="btn" id="genSecret" type="button">Renouveler le secret partagé</button>
-                    <button class="btn prim" type="submit">Enregistrer</button>
+                    <label><span data-i18n="kv.realm">Domaine (realm)</span><input id="realm" autocomplete="off" placeholder="turn.example.org"></label>
+                    <button class="btn" id="genSecret" type="button" data-i18n="btn.renouveler">Renouveler le secret partagé</button>
+                    <button class="btn prim" type="submit" data-i18n="btn.enregistrer">Enregistrer</button>
                 </form>
-                <p class="note">Le secret reste masqué, y compris juste après sa génération. Il est généré et gardé côté serveur (jamais saisi ni affiché) ; le renouveler invalide tous les identifiants temporaires déjà émis et relance coturn aussitôt.</p></div>
+                <p class="note" data-i18n="note.realm">Le secret reste masqué, y compris juste après sa génération. Il est généré et gardé côté serveur (jamais saisi ni affiché) ; le renouveler invalide tous les identifiants temporaires déjà émis et relance coturn aussitôt.</p></div>
         </section>
 
         <section id="t-config" role="tabpanel" aria-labelledby="o-config" class="grille" hidden>
-            <div class="pan large"><h3>turnserver.conf <i>secrets masqués</i></h3>
+            <div class="pan large"><h3>turnserver.conf <i data-i18n="pan.conf.i">secrets masqués</i></h3>
                 <div id="rConf" class="retour" hidden></div>
-                <div class="btns"><button class="btn" id="confRecharger" type="button">Recharger</button><button class="btn prim" id="confRegen" type="button">Régénérer la configuration</button></div>
-                <textarea class="editeur" id="editeur" readonly spellcheck="false" aria-label="Contenu de turnserver.conf (lecture seule)" placeholder="Chargement de la configuration…"></textarea>
-                <p class="note">Configuration générée par SecuBox (lecture seule) : le secret partagé s’affiche « ••••••••(masqué) ». « Régénérer » réécrit la configuration à partir du domaine et du secret courants, relance coturn et revient à la précédente s’il ne repart pas.</p></div>
-            <div class="pan large"><h3>Journaux du serveur <i>lecture seule</i></h3>
-                <div class="outils"><label>Lignes<select id="logLines"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select></label><button class="btn" id="logRaf" type="button">Actualiser</button></div>
-                <pre class="journal" id="journal">Actualiser pour lire le journal.</pre></div>
+                <div class="btns"><button class="btn" id="confRecharger" type="button" data-i18n="btn.recharger">Recharger</button><button class="btn prim" id="confRegen" type="button" data-i18n="btn.regenerer">Régénérer la configuration</button></div>
+                <textarea class="editeur" id="editeur" readonly spellcheck="false" aria-label="Contenu de turnserver.conf (lecture seule)" placeholder="Chargement de la configuration…" data-i18n-attr="aria-label:editeur.a;placeholder:editeur.p"></textarea>
+                <p class="note" data-i18n="note.conf">Configuration générée par SecuBox (lecture seule) : le secret partagé s’affiche « ••••••••(masqué) ». « Régénérer » réécrit la configuration à partir du domaine et du secret courants, relance coturn et revient à la précédente s’il ne repart pas.</p></div>
+            <div class="pan large"><h3><span data-i18n="pan.logs">Journaux du serveur</span> <i data-i18n="lecture_seule">lecture seule</i></h3>
+                <div class="outils"><label><span data-i18n="lignes">Lignes</span><select id="logLines"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select></label><button class="btn" id="logRaf" type="button" data-i18n="btn.actualiser_court">Actualiser</button></div>
+                <pre class="journal" id="journal" data-i18n="journal.invite">Actualiser pour lire le journal.</pre></div>
         </section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
 
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/turn';
@@ -233,11 +236,11 @@
         }
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
-        function detail(res) { return res.demo ? 'Démonstration : action inerte.' : (res.data && (res.data.error || res.data.detail)) ? String(res.data.error || res.data.detail) : (res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable'); }
+        function detail(res) { return res.demo ? T("msg.demo", "Démonstration : action inerte.") : (res.data && (res.data.error || res.data.detail)) ? String(res.data.error || res.data.detail) : (res.statut ? 'HTTP ' + res.statut : T("msg.injoignable", "Serveur injoignable")); }
         // L'API répond 200 avec { success:false, error } en cas d'échec métier.
         function reussi(res) { return res.ok && !(res.data && res.data.success === false) && !(res.data && res.data.error); }
-        const date = ts => (typeof ts === 'number' && ts > 0) ? new Date(ts * 1000).toLocaleString('fr-FR') : '—';
-        function duree(s) { if (typeof s !== 'number') return '—'; const j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (j ? j + ' j ' : '') + (h ? h + ' h ' : '') + m + ' min'; }
+        const date = ts => (typeof ts === 'number' && ts > 0) ? new Date(ts * 1000).toLocaleString(LOCALE()) : '—';
+        function duree(s) { if (typeof s !== 'number') return '—'; const j = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (j ? j + ' ' + T("u.j", "j") + ' ' : '') + (h ? h + ' h ' : '') + m + ' min'; }
 
         function demoData() {
             STATUT = { service: { active: true, enabled: true, pid: 1234, uptime_seconds: 93784 }, realm: 'turn.example.org', listening_port: '3478', tls_port: '5349', min_port: '49152', max_port: '65535', config_exists: true, users_count: 2 };
@@ -267,14 +270,14 @@
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
             $('erreur').hidden = !INJOIGNABLE;
-            if (INJOIGNABLE) $('erreur').textContent = 'Impossible de lire l’état du serveur TURN (API arrêtée ou injoignable).';
+            if (INJOIGNABLE) $('erreur').textContent = T("err.lecture", "Impossible de lire l’état du serveur TURN (API arrêtée ou injoignable).");
             const s = STATUT, svc = s && s.service, actif = !!(svc && svc.active);
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else { etat.className = 'actif' + (actif ? '' : ' hors'); etat.textContent = actif ? 'EN MARCHE' : 'ARRÊTÉ'; }
-            $('tSvc').textContent = s ? (actif ? 'EN MARCHE' : 'ARRÊTÉ') : '—'; $('cSvc').className = 'tuile ' + (s ? (actif ? 'ok' : 'hors') : '');
-            $('sSvc').textContent = s && svc ? (svc.enabled ? 'activé au démarrage' : 'non activé au démarrage') : 'systemd';
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors", "HORS LIGNE"); }
+            else { etat.className = 'actif' + (actif ? '' : ' hors'); etat.textContent = actif ? T("etat.marche", "EN MARCHE") : T("etat.arrete", "ARRÊTÉ"); }
+            $('tSvc').textContent = s ? (actif ? T("etat.marche", "EN MARCHE") : T("etat.arrete", "ARRÊTÉ")) : '—'; $('cSvc').className = 'tuile ' + (s ? (actif ? 'ok' : 'hors') : '');
+            $('sSvc').textContent = s && svc ? (svc.enabled ? T("svc.active", "activé au démarrage") : T("svc.non_active", "non activé au démarrage")) : 'systemd';
             $('tUsers').textContent = s ? nombre(s.users_count) : '—';
             $('tPorts').textContent = s ? tiret(s.listening_port) + ' · ' + tiret(s.tls_port) : '—';
             const st = STATS;
@@ -285,8 +288,8 @@
             $('tAuth').textContent = st ? nombre(st.auth_failures) : '—';
             $('cAuth').className = 'tuile ' + (st && st.auth_failures > 0 ? 'att' : '');
             // Contrôle
-            $('iEtat').textContent = s ? (actif ? 'actif' : 'inactif') : '—';
-            $('iEnabled').textContent = s && svc ? (svc.enabled ? 'oui' : 'non') : '—';
+            $('iEtat').textContent = s ? (actif ? T("svc.actif", "actif") : T("svc.inactif", "inactif")) : '—';
+            $('iEnabled').textContent = s && svc ? (svc.enabled ? T("oui", "oui") : T("non", "non")) : '—';
             $('iPid').textContent = tiret(svc && svc.pid);
             $('iUp').textContent = svc && typeof svc.uptime_seconds === 'number' ? duree(svc.uptime_seconds) : '—';
             $('iRealm').textContent = tiret(s && s.realm);
@@ -294,19 +297,19 @@
             for (const b of ['bStart', 'bStop', 'bRestart']) $(b).disabled = !s;
             if (s && !$('realm').matches(':focus') && !$('realm').dataset.salie) $('realm').value = s.realm || '';
             rendreAcces(); rendreSessions(); rendreUsers();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("releve", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
 
         function rendreAcces() {
             const l = $('lEp'); l.replaceChildren();
             const eps = ACCES && ACCES.endpoints;
-            if (!eps || !eps.length) { l.appendChild(el('div', 'vide', ACCES ? 'Aucun point d’accès configuré' : '—')); return; }
+            if (!eps || !eps.length) { l.appendChild(el('div', 'vide', ACCES ? T("vide.ep", "Aucun point d’accès configuré") : '—')); return; }
             for (const e of eps) {
                 const ligne = el('div', 'ep');
                 ligne.appendChild(el('div', 'n', tiret(e.name)));
                 ligne.appendChild(el('div', 'u mono', tiret(e.url)));
-                ligne.appendChild(bouton('Copier', '', () => copier(String(e.url), 'rEp')));
+                ligne.appendChild(bouton(T("btn.copier", "Copier"), '', () => copier(String(e.url), 'rEp')));
                 l.appendChild(ligne);
             }
         }
@@ -316,7 +319,7 @@
             const vide = txt => { const tr = el('tr'), td = el('td', 'vide', txt); td.colSpan = 5; tr.appendChild(td); b.appendChild(tr); };
             if (!liste) { vide('—'); return; }
             const rows = liste.filter(x => !f || [x.client_ip, x.client_port, x.protocol, x.local_addr, x.state].join(' ').toLowerCase().includes(f));
-            if (!rows.length) { vide(liste.length ? 'Aucune session ne correspond au filtre' : 'Aucune session active'); return; }
+            if (!rows.length) { vide(liste.length ? T("vide.filtre", "Aucune session ne correspond au filtre") : T("vide.sessions", "Aucune session active")); return; }
             for (const x of rows) {
                 const tr = el('tr');
                 tr.appendChild(el('td', 'mono', tiret(x.client_ip))); tr.appendChild(el('td', '', tiret(x.client_port)));
@@ -330,20 +333,20 @@
             const liste = USERS && USERS.users;
             const vide = txt => { const tr = el('tr'), td = el('td', 'vide', txt); td.colSpan = 3; tr.appendChild(td); b.appendChild(tr); };
             if (!liste) { vide('—'); return; }
-            if (!liste.length) { vide('Aucun utilisateur configuré'); return; }
+            if (!liste.length) { vide(T("vide.users", "Aucun utilisateur configuré")); return; }
             for (const u of liste) {
                 const tr = el('tr');
                 tr.appendChild(el('td', '', tiret(u.username))); tr.appendChild(el('td', '', date(u.created)));
                 const a = el('td', 'act');
-                a.appendChild(bouton('Supprimer', 'danger', () => demander('Supprimer l’utilisateur ' + u.username + ' ? Ses identifiants cesseront de fonctionner.', () => supprimer(u.username))));
+                a.appendChild(bouton(T("btn.supprimer", "Supprimer"), 'danger', () => demander(T("conf.suppr", "Supprimer l’utilisateur {nom} ? Ses identifiants cesseront de fonctionner.", { nom: u.username }), () => supprimer(u.username))));
                 tr.appendChild(a); b.appendChild(tr);
             }
         }
         function bouton(txt, cls, fn) { const b = el('button', 'btn sm ' + (cls || ''), txt); b.type = 'button'; b.addEventListener('click', fn); return b; }
 
         async function copier(texte, zone) {
-            try { await navigator.clipboard.writeText(texte); toast('Copié dans le presse-papiers'); }
-            catch (e) { retour(zone, false, 'Copie impossible depuis ce navigateur : sélectionner le texte à la main.'); }
+            try { await navigator.clipboard.writeText(texte); toast(T("msg.copie", "Copié dans le presse-papiers")); }
+            catch (e) { retour(zone, false, T("msg.copie_ko", "Copie impossible depuis ce navigateur : sélectionner le texte à la main.")); }
         }
 
         // ----- Confirmation intégrée (jamais de dialogue natif) -----
@@ -356,44 +359,44 @@
         // ----- Service (mêmes appels : POST /start, /stop, /restart) -----
         async function service(action, libelle) {
             const r = await ecrire('POST', '/' + action);
-            retour('rSvc', reussi(r), reussi(r) ? 'Service ' + libelle + '.' : 'Échec : ' + detail(r));
+            retour('rSvc', reussi(r), reussi(r) ? libelle : T("msg.echec", "Échec : {d}", { d: detail(r) }));
             if (!DEMO) setTimeout(charger, 1000);
         }
-        $('bStart').addEventListener('click', () => service('start', 'démarré'));
-        $('bStop').addEventListener('click', () => demander('Arrêter coturn ? Les relais en cours sont coupés.', () => service('stop', 'arrêté')));
-        $('bRestart').addEventListener('click', () => demander('Redémarrer coturn ? Les relais en cours sont coupés.', () => service('restart', 'redémarré')));
+        $('bStart').addEventListener('click', () => service('start', T("msg.svc.start", "Service démarré.")));
+        $('bStop').addEventListener('click', () => demander(T("conf.stop", "Arrêter coturn ? Les relais en cours sont coupés."), () => service('stop', T("msg.svc.stop", "Service arrêté."))));
+        $('bRestart').addEventListener('click', () => demander(T("conf.restart", "Redémarrer coturn ? Les relais en cours sont coupés."), () => service('restart', T("msg.svc.restart", "Service redémarré."))));
 
         // ----- Utilisateurs -----
         $('fUser').addEventListener('submit', async ev => {
             ev.preventDefault();
             const username = $('nUser').value.trim(), password = $('nPass').value;
-            if (!username || !password) { retour('rUser', false, 'Nom d’utilisateur et mot de passe requis.'); return; }
+            if (!username || !password) { retour('rUser', false, T("msg.user_requis", "Nom d’utilisateur et mot de passe requis.")); return; }
             const r = await ecrire('POST', '/users', { username, password });
             if (reussi(r)) { $('nUser').value = ''; $('nPass').value = ''; }
-            retour('rUser', reussi(r), reussi(r) ? 'Utilisateur ajouté.' : 'Échec : ' + detail(r));
+            retour('rUser', reussi(r), reussi(r) ? T("msg.user_ajoute", "Utilisateur ajouté.") : T("msg.echec", "Échec : {d}", { d: detail(r) }));
             if (!DEMO) charger();
         });
         async function supprimer(nom) {
             const r = await ecrire('DELETE', '/users/' + encodeURIComponent(nom));
-            retour('rUser', reussi(r), reussi(r) ? 'Utilisateur supprimé.' : 'Échec : ' + detail(r));
+            retour('rUser', reussi(r), reussi(r) ? T("msg.user_supprime", "Utilisateur supprimé.") : T("msg.echec", "Échec : {d}", { d: detail(r) }));
             if (!DEMO) charger();
         }
 
         // ----- Domaine et secret -----
         $('realm').addEventListener('input', () => { $('realm').dataset.salie = '1'; });
         // Le secret est généré et gardé côté serveur (#3060) : le renouveler l'applique aussitôt.
-        $('genSecret').addEventListener('click', () => demander('Renouveler le secret partagé ? Tous les identifiants temporaires déjà émis cesseront de fonctionner ; coturn est relancé.', async () => {
+        $('genSecret').addEventListener('click', () => demander(T("conf.secret", "Renouveler le secret partagé ? Tous les identifiants temporaires déjà émis cesseront de fonctionner ; coturn est relancé."), async () => {
             const r = await ecrire('POST', '/generate_secret');
-            retour('rRealm', reussi(r), reussi(r) ? (r.data.message || 'Secret renouvelé et appliqué.') : 'Échec : ' + detail(r));
+            retour('rRealm', reussi(r), reussi(r) ? (r.data.message || T("msg.secret_ok", "Secret renouvelé et appliqué.")) : T("msg.echec", "Échec : {d}", { d: detail(r) }));
             if (!DEMO) charger();
         }));
         $('fRealm').addEventListener('submit', async ev => {
             ev.preventDefault();
             const realm = $('realm').value.trim();
-            if (!realm) { retour('rRealm', false, 'Le domaine est requis.'); return; }
+            if (!realm) { retour('rRealm', false, T("msg.realm_requis", "Le domaine est requis.")); return; }
             const r = await ecrire('POST', '/realm', { realm });
             if (reussi(r)) delete $('realm').dataset.salie;
-            retour('rRealm', reussi(r), reussi(r) ? (r.data.message || 'Domaine appliqué.') : 'Échec : ' + detail(r));
+            retour('rRealm', reussi(r), reussi(r) ? (r.data.message || T("msg.realm_ok", "Domaine appliqué.")) : T("msg.echec", "Échec : {d}", { d: detail(r) }));
             if (!DEMO) charger();
         });
 
@@ -408,7 +411,7 @@
                         turn_urls: ['turn:turn.example.org:3478', 'turn:turn.example.org:3478?transport=tcp', 'turns:turn.example.org:5349'], stun_urls: ['stun:turn.example.org:3478'] } };
             } else res = await ecrire('POST', '/credentials', { username, ttl });
             const d = res.data;
-            if (!res.ok || !d || d.error || !d.password) { $('credRes').hidden = true; $('copieIce').hidden = true; ICE = null; retour('rCred', false, 'Échec : ' + detail(res)); return; }
+            if (!res.ok || !d || d.error || !d.password) { $('credRes').hidden = true; $('copieIce').hidden = true; ICE = null; retour('rCred', false, T("msg.echec", "Échec : {d}", { d: detail(res) })); return; }
             $('rCred').hidden = true;
             $('cUser').textContent = tiret(d.username); $('cPass').textContent = tiret(d.password); $('cTtl').textContent = tiret(d.ttl) + ' s';
             $('cExp').textContent = date(d.expires); $('cTurn').textContent = (d.turn_urls || []).join('\n') || '—'; $('cStun').textContent = (d.stun_urls || []).join('\n') || '—';
@@ -435,17 +438,17 @@
         async function chargerConf() {
             if (DEMO) { $('editeur').value = masquer('# Configuration de démonstration\nlistening-port=3478\ntls-listening-port=5349\nrealm=turn.example.org\nuse-auth-secret\nstatic-auth-secret=demo-sans-valeur\nno-cli\nfingerprint\n'); CONF_CHARGEE = true; return; }
             const r = await lire('/config');
-            if (r.statut === 401 || r.statut === 403) { $('editeur').value = ''; retour('rConf', false, 'Session requise.'); return; }
-            if (!r.ok || !r.data) { retour('rConf', false, 'Lecture impossible : ' + detail(r)); return; }
+            if (r.statut === 401 || r.statut === 403) { $('editeur').value = ''; retour('rConf', false, T("msg.session", "Session requise.")); return; }
+            if (!r.ok || !r.data) { retour('rConf', false, T("msg.lecture_ko", "Lecture impossible : {d}", { d: detail(r) })); return; }
             $('editeur').value = masquer(r.data.content || ''); CONF_CHARGEE = true; $('rConf').hidden = true;
             if (r.data.error) retour('rConf', false, String(r.data.error));
         }
         $('confRecharger').addEventListener('click', chargerConf);
         // Configuration générée (#3060) : pas d'édition à la main, une régénération par le ctl root.
         $('confRegen').addEventListener('click', () => {
-            demander('Régénérer turnserver.conf ? coturn est relancé ; si la nouvelle configuration ne démarre pas, la précédente est rétablie.', async () => {
+            demander(T("conf.regen", "Régénérer turnserver.conf ? coturn est relancé ; si la nouvelle configuration ne démarre pas, la précédente est rétablie."), async () => {
                 const r = await ecrire('POST', '/generer');
-                retour('rConf', reussi(r), reussi(r) ? 'Configuration régénérée et appliquée.' : 'Échec : ' + detail(r));
+                retour('rConf', reussi(r), reussi(r) ? T("msg.regen_ok", "Configuration régénérée et appliquée.") : T("msg.echec", "Échec : {d}", { d: detail(r) }));
                 if (!DEMO) { charger(); chargerConf(); }
             });
         });
@@ -455,8 +458,8 @@
             const lines = $('logLines').value, box = $('journal');
             if (DEMO) { box.textContent = '2026-10-14 09:12:03 turnserver: allocation created (démonstration)\n2026-10-14 09:12:41 turnserver: session 1 refreshed (démonstration)'; annoncer(); return; }
             const r = await lire('/logs?lines=' + encodeURIComponent(lines));
-            if (r.ok && r.data) box.textContent = (r.data.lines || []).join('\n') || 'Aucun journal disponible.';
-            else box.textContent = (r.statut === 401 || r.statut === 403) ? '—  (session requise)' : 'Lecture impossible : ' + detail(r);
+            if (r.ok && r.data) box.textContent = (r.data.lines || []).join('\n') || T("vide.journal", "Aucun journal disponible.");
+            else box.textContent = (r.statut === 401 || r.statut === 403) ? T("journal.session", "—  (session requise)") : T("msg.lecture_ko", "Lecture impossible : {d}", { d: detail(r) });
             annoncer();
         }
         $('logRaf').addEventListener('click', journaux);
@@ -486,7 +489,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (async () => { await window.sbxI18n?.charger("turn"); charger(); })();
         // Pas d'actualisation onglet masqué, ni pendant une confirmation ou une saisie.
         setInterval(() => {
             const a = document.activeElement;

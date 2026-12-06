@@ -17,7 +17,7 @@ LANGUES_COMPLETES = ("en-US", "de-DE", "es-ES", "it-IT")
 VAR = re.compile(r"\{(\w+)\}")
 CARDLETS = ["peertube", "ytflux", "quick", "actor", "dpi", "voicestudio-admin", "coffre", "surf", "surfviewer", "cumul",
             "radar", "metablog", "lyrion", "zigbee", "freeboxtv", "quifrappe", "ipv6guard", "activite", "voicestudio",
-            "comptes", "ephemeride"]  # ephemeride : lot E1 (#4371), après sa refonte (#4356)
+            "comptes"]
 # module d'URL -> (dossier, pages)
 LOT = {
     "hall/cardlets": ("www/hall/cardlets", [f"{c}.html" for c in CARDLETS]),
@@ -58,17 +58,10 @@ CONSTRUITES = {
            for x in ("protege", "sans_ipv6", "a_verifier", "ouvert_partiellement", "expose")]
         + [f"metablog.tri.{x}" for x in ("recents", "illustres", "az", "sans_apercu")]
         + [f"surfviewer.{x}" for x in ("fav", "diff", "hist", "global")]
-        # valeurs françaises de l'API secubox-ephemeride (astro.py, fournisseurs.py), clé construite sur leur forme simplifiée
-        + [f"ephemeride.v.{x}" for x in ("printemps", "ete", "automne", "hiver",
-                                         "nouvelle_lune", "premier_croissant", "premier_quartier", "gibbeuse_croissante",
-                                         "pleine_lune", "gibbeuse_decroissante", "dernier_quartier", "dernier_croissant",
-                                         "ciel_degage", "peu_nuageux", "couvert", "brouillard", "bruine", "pluie", "neige",
-                                         "averses", "averses_de_neige", "orage", "conditions_variables",
-                                         "bon", "correct", "moyen", "mediocre", "mauvais", "tres_mauvais")]
     ),
 }
-# ephemeride.html : traduite au lot E1 (#4371) ; plus aucune carte exclue.
-EXCLUES = []
+# ephemeride.html : refonte en cours par un autre lot (#4356), traduite ensuite.
+EXCLUES = ["www/hall/cardlets/ephemeride.html"]
 
 
 def _completude():

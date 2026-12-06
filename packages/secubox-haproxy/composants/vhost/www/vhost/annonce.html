@@ -16,7 +16,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SecuBox — Annonce publique</title>
+    <title data-i18n="an.titre">SecuBox — Annonce publique</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -94,80 +95,82 @@
     <nav class="sidebar" id="sidebar"></nav>
     <main class="principal"><div class="cadre"><div class="app">
         <header class="tete">
-            <div class="marque"><h1>Annonce publique</h1><small>robots.txt · security.txt · humans.txt servis par le WAF</small></div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
-            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+            <div class="marque"><h1 data-i18n="onglet.annonce">Annonce publique</h1><small data-i18n="an.sous_titre">robots.txt · security.txt · humans.txt servis par le WAF</small></div>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
+            <div class="droite"><span id="maj">—</span><button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, rien n’est enregistré</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="an.demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, rien n’est enregistré</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.lien">Se connecter</a></div>
         <div class="alerte" id="erreur" role="alert" hidden></div>
         <div class="alerte" id="invalide" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile" id="cIa" title="Réglage global des robots d’IA (entraînement, collecte, assistants) dans robots.txt."><span class="l">Robots d’IA</span><span class="v" id="tIa">—</span><span class="s">réglage global</span></div>
-            <div class="tuile" id="cMoteurs" title="Réglage global des moteurs de recherche et autres robots dans robots.txt."><span class="l">Moteurs de recherche</span><span class="v" id="tMoteurs">—</span><span class="s">réglage global</span></div>
-            <div class="tuile cy" title="Contacts publiés dans /.well-known/security.txt. Aucun contact : security.txt n’est pas servi."><span class="l">Contact sécurité</span><span class="v" id="tContact">—</span><span class="s" id="sContact">security.txt</span></div>
-            <div class="tuile cy" title="Sites qui ont leur propre réglage (IA ou moteurs)."><span class="l">Exceptions</span><span class="v" id="tExc">—</span><span class="s">sites</span></div>
-            <div class="tuile cy" id="cVues" title="Passages de robots d’IA tracés sur 7 jours (au plus un par heure, adresse, robot et site). Tracés même admis, jamais bannis. Mini-série : un trait par jour, le plus ancien à gauche."><span class="l">IA vues (7 j)</span><span class="v" id="tVues">—</span><svg class="mini" id="gVues" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-            <div class="tuile" id="cCont" title="Robots qui ont lu robots.txt puis demandé un chemin qu’il leur interdit, sur 7 jours (une ligne par adresse et règle sur 24 h). Observation seule, jamais un ban."><span class="l">Contournements (7 j)</span><span class="v" id="tCont">—</span><svg class="mini" id="gCont" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile" id="cIa" title="Réglage global des robots d’IA (entraînement, collecte, assistants) dans robots.txt." data-i18n-attr="title:an.tuile.ia.t"><span class="l" data-i18n="an.ia">Robots d’IA</span><span class="v" id="tIa">—</span><span class="s" data-i18n="an.reglage_global">réglage global</span></div>
+            <div class="tuile" id="cMoteurs" title="Réglage global des moteurs de recherche et autres robots dans robots.txt." data-i18n-attr="title:an.tuile.moteurs.t"><span class="l" data-i18n="an.moteurs">Moteurs de recherche</span><span class="v" id="tMoteurs">—</span><span class="s" data-i18n="an.reglage_global">réglage global</span></div>
+            <div class="tuile cy" title="Contacts publiés dans /.well-known/security.txt. Aucun contact : security.txt n’est pas servi." data-i18n-attr="title:an.tuile.contact.t"><span class="l" data-i18n="an.contact">Contact sécurité</span><span class="v" id="tContact">—</span><span class="s" id="sContact">security.txt</span></div>
+            <div class="tuile cy" title="Sites qui ont leur propre réglage (IA ou moteurs)." data-i18n-attr="title:an.tuile.exc.t"><span class="l" data-i18n="an.exceptions">Exceptions</span><span class="v" id="tExc">—</span><span class="s" data-i18n="an.sites">sites</span></div>
+            <div class="tuile cy" id="cVues" title="Passages de robots d’IA tracés sur 7 jours (au plus un par heure, adresse, robot et site). Tracés même admis, jamais bannis. Mini-série : un trait par jour, le plus ancien à gauche." data-i18n-attr="title:an.tuile.vues.t"><span class="l" data-i18n="an.tuile.vues">IA vues (7 j)</span><span class="v" id="tVues">—</span><svg class="mini" id="gVues" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+            <div class="tuile" id="cCont" title="Robots qui ont lu robots.txt puis demandé un chemin qu’il leur interdit, sur 7 jours (une ligne par adresse et règle sur 24 h). Observation seule, jamais un ban." data-i18n-attr="title:an.tuile.cont.t"><span class="l" data-i18n="an.tuile.cont">Contournements (7 j)</span><span class="v" id="tCont">—</span><svg class="mini" id="gCont" viewBox="0 0 70 22" preserveAspectRatio="none" aria-hidden="true"></svg></div>
         </section>
 
         <div class="grille">
             <form class="pan" id="fReglages" autocomplete="off">
-                <h3>Réglages globaux <i>pour tous les sites sans exception</i></h3>
-                <fieldset><legend>Robots d’IA</legend>
-                    <div class="choix"><label><input type="radio" name="ia" value="refuser"> Refusés</label><label><input type="radio" name="ia" value="admettre"> Admis</label></div>
-                    <p class="expl">Refusés : robots.txt demande aux robots d’IA connus de ne rien collecter. Admis : rien ne leur est interdit. Dans les deux cas, leur passage reste tracé.</p></fieldset>
-                <fieldset><legend>Moteurs de recherche</legend>
-                    <div class="choix"><label><input type="radio" name="moteurs" value="admettre"> Admis</label><label><input type="radio" name="moteurs" value="refuser"> Refusés</label></div>
-                    <p class="expl">Admis : indexation permise hors des chemins d’API. Refusés : « Disallow: / » pour tous les robots.</p></fieldset>
-                <label class="champ">Contact sécurité (un par ligne : adresse e-mail, https:// ou tel:)
+                <h3><span data-i18n="an.reglages">Réglages globaux</span> <i data-i18n="an.reglages.s">pour tous les sites sans exception</i></h3>
+                <fieldset><legend data-i18n="an.ia">Robots d’IA</legend>
+                    <div class="choix"><label><input type="radio" name="ia" value="refuser"> <span data-i18n="an.refuses">Refusés</span></label><label><input type="radio" name="ia" value="admettre"> <span data-i18n="an.admis">Admis</span></label></div>
+                    <p class="expl" data-i18n="an.expl.ia">Refusés : robots.txt demande aux robots d’IA connus de ne rien collecter. Admis : rien ne leur est interdit. Dans les deux cas, leur passage reste tracé.</p></fieldset>
+                <fieldset><legend data-i18n="an.moteurs">Moteurs de recherche</legend>
+                    <div class="choix"><label><input type="radio" name="moteurs" value="admettre"> <span data-i18n="an.admis">Admis</span></label><label><input type="radio" name="moteurs" value="refuser"> <span data-i18n="an.refuses">Refusés</span></label></div>
+                    <p class="expl" data-i18n="an.expl.moteurs">Admis : indexation permise hors des chemins d’API. Refusés : « Disallow: / » pour tous les robots.</p></fieldset>
+                <label class="champ"><span data-i18n="an.f.contact">Contact sécurité (un par ligne : adresse e-mail, https:// ou tel:)</span>
                     <textarea id="contact" rows="2" placeholder="securite@exemple.fr" spellcheck="false"></textarea></label>
-                <p class="expl" style="margin-top:-6px">Vide : pas de security.txt (aucun contact n’est inventé). Une adresse e-mail devient « mailto: ».</p>
-                <label class="champ">Langues préférées (security.txt)<input id="langues" type="text" placeholder="fr, en" spellcheck="false"></label>
-                <label class="champ">Politique de fouille de textes et de données (facultatif, https://)<input id="politique" type="text" placeholder="https://exemple.fr/conditions-ia" spellcheck="false"></label>
-                <p class="expl" style="margin-top:-6px">Publiée dans tdmrep.json (« tdm-policy ») quand les IA sont refusées. Vide : champ absent.</p>
-                <label class="champ">humans.txt : texte libre<textarea id="humains" rows="4" maxlength="2000" placeholder="Équipe : …&#10;Contact : …"></textarea></label>
+                <p class="expl" style="margin-top:-6px" data-i18n="an.expl.contact">Vide : pas de security.txt (aucun contact n’est inventé). Une adresse e-mail devient « mailto: ».</p>
+                <label class="champ"><span data-i18n="an.f.langues">Langues préférées (security.txt)</span><input id="langues" type="text" placeholder="fr, en" spellcheck="false"></label>
+                <label class="champ"><span data-i18n="an.f.politique">Politique de fouille de textes et de données (facultatif, https://)</span><input id="politique" type="text" placeholder="https://exemple.fr/conditions-ia" spellcheck="false"></label>
+                <p class="expl" style="margin-top:-6px" data-i18n="an.expl.politique">Publiée dans tdmrep.json (« tdm-policy ») quand les IA sont refusées. Vide : champ absent.</p>
+                <label class="champ"><span data-i18n="an.f.humains">humans.txt : texte libre</span><textarea id="humains" rows="4" maxlength="2000" placeholder="Équipe : …&#10;Contact : …" data-i18n-attr="placeholder:an.f.humains.p"></textarea></label>
             </form>
 
             <div class="pan">
-                <h3>Exceptions par site <i id="nExc"></i><button class="btn" id="ajout" type="button">+ Ajouter un site</button></h3>
-                <div class="tab"><table><thead><tr><th>Site (vhost)</th><th>Robots d’IA</th><th>Moteurs</th><th></th></tr></thead><tbody id="bExc"></tbody></table></div>
+                <h3><span data-i18n="an.exc">Exceptions par site</span> <i id="nExc"></i><button class="btn" id="ajout" type="button" data-i18n="an.ajout">+ Ajouter un site</button></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="an.col.site">Site (vhost)</th><th data-i18n="an.ia">Robots d’IA</th><th data-i18n="an.col.moteurs">Moteurs</th><th></th></tr></thead><tbody id="bExc"></tbody></table></div>
                 <datalist id="lVhosts"></datalist>
-                <p class="expl">« Global » suit le réglage du dessus. Le nom doit être celui du site, exactement (ex. blog.exemple.fr).</p>
+                <p class="expl" data-i18n="an.expl.exc">« Global » suit le réglage du dessus. Le nom doit être celui du site, exactement (ex. blog.exemple.fr).</p>
             </div>
 
             <div class="pan large">
-                <h3>Aperçu en direct <i id="apercuNote">texte exact que le WAF servira</i></h3>
-                <div class="ligne" style="margin-bottom:8px"><label class="champ" style="margin:0;grid-auto-flow:column;align-items:center">Site<select id="hote"></select></label></div>
-                <div class="fichiers" role="tablist" aria-label="Fichier">
+                <h3><span data-i18n="an.apercu">Aperçu en direct</span> <i id="apercuNote" data-i18n="an.apercu.s">texte exact que le WAF servira</i></h3>
+                <div class="ligne" style="margin-bottom:8px"><label class="champ" style="margin:0;grid-auto-flow:column;align-items:center"><span data-i18n="col.site">Site</span><select id="hote"></select></label></div>
+                <div class="fichiers" role="tablist" aria-label="Fichier" data-i18n-attr="aria-label:an.fichier">
                     <button type="button" role="tab" data-f="robots.txt" aria-selected="true">robots.txt</button>
                     <button type="button" role="tab" data-f="security.txt" aria-selected="false">security.txt</button>
                     <button type="button" role="tab" data-f="humans.txt" aria-selected="false">humans.txt</button>
                     <button type="button" role="tab" data-f="tdmrep.json" aria-selected="false">tdmrep.json</button>
                 </div>
                 <pre id="apercu" tabindex="0">—</pre>
-                <p class="expl">Servi seulement quand le site ne sert pas son propre fichier (réponse 404 du site). Un fichier propre au site reste prioritaire.</p>
-                <p class="expl" id="declarations">Ce sont des déclarations : robots.txt est suivi volontairement par les robots ; Content-Signal (dans robots.txt) et TDMRep (tdmrep.json et l’en-tête « tdm-reservation: 1 » sur les pages, IA refusées seulement) expriment une réserve juridique (fouille de textes et de données, art. 4 de la directive UE 2019/790). La preuve reste le traçage des robots d’IA et la détection des contournements ci-dessous.</p>
+                <p class="expl" data-i18n="an.expl.servi">Servi seulement quand le site ne sert pas son propre fichier (réponse 404 du site). Un fichier propre au site reste prioritaire.</p>
+                <p class="expl" id="declarations" data-i18n="an.declarations">Ce sont des déclarations : robots.txt est suivi volontairement par les robots ; Content-Signal (dans robots.txt) et TDMRep (tdmrep.json et l’en-tête « tdm-reservation: 1 » sur les pages, IA refusées seulement) expriment une réserve juridique (fouille de textes et de données, art. 4 de la directive UE 2019/790). La preuve reste le traçage des robots d’IA et la détection des contournements ci-dessous.</p>
             </div>
 
             <div class="pan large">
-                <h3>Preuves <i>7 derniers jours, relevé du WAF</i></h3>
+                <h3><span data-i18n="an.preuves">Preuves</span> <i data-i18n="an.preuves.s">7 derniers jours, relevé du WAF</i></h3>
                 <div class="preuve">
-                    <span>Robots d’IA vus : <b id="pVues">—</b> · contournements de robots.txt : <b id="pCont">—</b> <span id="pGenere" class="expl"></span></span>
-                    <span><a href="/waf/sites.html" target="_top">Voir le détail par site (WAF) →</a></span>
+                    <span><span data-i18n="an.p.vues">Robots d’IA vus :</span> <b id="pVues">—</b> · <span data-i18n="an.p.cont">contournements de robots.txt :</span> <b id="pCont">—</b> <span id="pGenere" class="expl"></span></span>
+                    <span><a href="/waf/sites.html" target="_top" data-i18n="an.p.lien">Voir le détail par site (WAF) →</a></span>
                 </div>
             </div>
         </div>
 
         <div id="conf" class="conf" role="alertdialog" aria-labelledby="confTitre" hidden></div>
         <div id="retour" class="retour" role="status" hidden></div>
-        <div class="barre-actions"><span class="etat" id="modifie">Aucune modification.</span>
-            <button class="btn" id="annuler" type="button" disabled>Annuler les modifications</button>
-            <button class="btn prim" id="enregistrer" type="button" disabled>Enregistrer…</button></div>
+        <div class="barre-actions"><span class="etat" id="modifie" data-i18n="an.aucune_modif">Aucune modification.</span>
+            <button class="btn" id="annuler" type="button" disabled data-i18n="an.annuler_modifs">Annuler les modifications</button>
+            <button class="btn prim" id="enregistrer" type="button" disabled data-i18n="an.enregistrer">Enregistrer…</button></div>
     </div></div></main>
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/waf';
@@ -206,7 +209,7 @@
                 try { VUE = await lire(API + '/publics'); SESSION_OK = true; $('erreur').hidden = true; }
                 catch (e) {
                     VUE = null; SESSION_OK = !(e.statut === 401 || e.statut === 403);
-                    $('erreur').hidden = !SESSION_OK; $('erreur').textContent = 'Impossible de lire les réglages de l’annonce publique (API du WAF arrêtée ou injoignable).';
+                    $('erreur').hidden = !SESSION_OK; $('erreur').textContent = T("an.err.lecture", "Impossible de lire les réglages de l’annonce publique (API du WAF arrêtée ou injoignable).");
                 }
                 try { const v = await lire('/api/v1/vhost/vhosts'); vhosts = (v.vhosts || []).map(x => x.domain).filter(Boolean); } catch (e) { vhosts = []; }
             }
@@ -233,30 +236,31 @@
             serie.forEach((v, i) => { const h = Math.max(v ? 2 : 0, 20 * v / max), r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
                 r.setAttribute('x', (i * l + 1).toFixed(1)); r.setAttribute('width', (l - 2).toFixed(1)); r.setAttribute('y', (22 - h).toFixed(1)); r.setAttribute('height', h.toFixed(1));
                 r.setAttribute('fill', couleur); r.setAttribute('fill-opacity', i === serie.length - 1 ? '1' : '.55'); svg.appendChild(r); });
-            svg.parentNode.title = svg.parentNode.title.split(' Pic')[0] + ' Pic : ' + max + ' en un jour.';
+            const tuile = svg.parentNode; if (!tuile.dataset.base) tuile.dataset.base = tuile.title;
+            tuile.title = tuile.dataset.base + ' ' + T("an.pic", "Pic : {n} en un jour.", { n: max });
         }
         function rendre() {
             $('session').hidden = SESSION_OK;
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!VUE) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (!VUE.valide) { etat.className = 'actif att'; etat.textContent = 'FICHIER INVALIDE'; }
-            else { etat.className = 'actif'; etat.textContent = VUE.present ? 'RÉGLÉ' : 'PAR DÉFAUT'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!VUE) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (!VUE.valide) { etat.className = 'actif att'; etat.textContent = T("an.etat.invalide", "FICHIER INVALIDE"); }
+            else { etat.className = 'actif'; etat.textContent = VUE.present ? T("an.etat.regle", "RÉGLÉ") : T("an.etat.defaut", "PAR DÉFAUT"); }
             $('invalide').hidden = !(VUE && !VUE.valide);
-            if (VUE && !VUE.valide) $('invalide').textContent = 'publics.toml est invalide (' + (VUE.erreur || 'erreur inconnue') + ') : le WAF garde son réglage précédent. Enregistrer ici le remplace par un fichier valide.';
+            if (VUE && !VUE.valide) $('invalide').textContent = T("an.invalide", "publics.toml est invalide ({e}) : le WAF garde son réglage précédent. Enregistrer ici le remplace par un fichier valide.", { e: VUE.erreur || T("an.erreur_inconnue", "erreur inconnue") });
             const r = ENREG, c = VUE && VUE.compteurs;
-            $('tIa').textContent = r ? (r.ia === 'refuser' ? 'Refusés' : 'Admis') : '—'; $('cIa').className = 'tuile ' + (r ? (r.ia === 'refuser' ? 'ok' : 'att') : '');
-            $('tMoteurs').textContent = r ? (r.moteurs === 'admettre' ? 'Admis' : 'Refusés') : '—'; $('cMoteurs').className = 'tuile ' + (r ? (r.moteurs === 'admettre' ? 'cy' : 'att') : '');
-            $('tContact').textContent = r ? (r.contact.length || 'aucun') : '—'; $('sContact').textContent = r ? (r.contact.length ? 'security.txt servi' : 'security.txt non servi') : 'security.txt';
+            $('tIa').textContent = r ? (r.ia === 'refuser' ? T("an.refuses", "Refusés") : T("an.admis", "Admis")) : '—'; $('cIa').className = 'tuile ' + (r ? (r.ia === 'refuser' ? 'ok' : 'att') : '');
+            $('tMoteurs').textContent = r ? (r.moteurs === 'admettre' ? T("an.admis", "Admis") : T("an.refuses", "Refusés")) : '—'; $('cMoteurs').className = 'tuile ' + (r ? (r.moteurs === 'admettre' ? 'cy' : 'att') : '');
+            $('tContact').textContent = r ? (r.contact.length || T("an.aucun", "aucun")) : '—'; $('sContact').textContent = r ? (r.contact.length ? T("an.sec_servi", "security.txt servi") : T("an.sec_non_servi", "security.txt non servi")) : 'security.txt';
             $('tExc').textContent = r ? Object.keys(r.vhosts).length : '—';
             $('tVues').textContent = nb(c && c.ia_vues_7j); $('tCont').textContent = nb(c && c.contournements_7j);
             $('cCont').className = 'tuile ' + (c && c.contournements_7j ? 'att' : (c && c.contournements_7j === 0 ? 'ok' : ''));
             mini($('gVues'), c && c.ia_vues_7j !== null ? c.ia_par_jour : null, 'var(--cyan)');
             mini($('gCont'), c && c.contournements_7j !== null ? c.contournements_par_jour : null, 'var(--orange)');
             $('pVues').textContent = nb(c && c.ia_vues_7j); $('pCont').textContent = nb(c && c.contournements_7j);
-            $('pGenere').textContent = c && c.genere_le ? '(relevé du ' + new Date(c.genere_le).toLocaleString('fr-FR') + ')' : (c && c.etat ? '(' + c.etat + ')' : '');
+            $('pGenere').textContent = c && c.genere_le ? T("an.genere", "(relevé du {d})", { d: new Date(c.genere_le).toLocaleString(LOCALE()) }) : (c && c.etat ? '(' + c.etat + ')' : '');
             rendreFormulaire(); rendreExceptions(); rendreEtat(); rendreConfirmation();
-            $('maj').textContent = 'Relevé ' + new Date().toLocaleTimeString('fr-FR');
+            $('maj').textContent = T("maj", "Relevé {h}", { h: new Date().toLocaleTimeString(LOCALE()) });
             annoncer();
         }
         function rendreFormulaire() {
@@ -272,24 +276,24 @@
         }
         function selectChoix(valeur, global, fn) {
             const s = el('select');
-            [['', 'Global'], ['refuser', 'Refusés'], ['admettre', 'Admis']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; s.appendChild(o); });
+            [['', T("an.global", "Global")], ['refuser', T("an.refuses", "Refusés")], ['admettre', T("an.admis", "Admis")]].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; s.appendChild(o); });
             s.value = valeur || ''; s.setAttribute('aria-label', global); s.disabled = !FORM;
             s.addEventListener('change', () => fn(s.value)); return s;
         }
         function rendreExceptions() {
             const b = $('bExc'); b.replaceChildren();
             const noms = FORM ? Object.keys(FORM.vhosts) : [];
-            $('nExc').textContent = FORM ? noms.length + ' site(s)' : ''; $('ajout').disabled = !FORM;
-            if (!noms.length) { const tr = el('tr'), td = el('td', 'vide', FORM ? 'Aucune exception : tous les sites suivent le réglage global.' : '—'); td.colSpan = 4; tr.appendChild(td); b.appendChild(tr); return; }
+            $('nExc').textContent = FORM ? T("an.n_sites", "{n} site(s)", { n: noms.length }) : ''; $('ajout').disabled = !FORM;
+            if (!noms.length) { const tr = el('tr'), td = el('td', 'vide', FORM ? T("an.vide.exc", "Aucune exception : tous les sites suivent le réglage global.") : '—'); td.colSpan = 4; tr.appendChild(td); b.appendChild(tr); return; }
             noms.forEach(nom => {
                 const e = FORM.vhosts[nom], tr = el('tr');
-                const nomIn = el('input'); nomIn.type = 'text'; nomIn.value = nom; nomIn.setAttribute('list', 'lVhosts'); nomIn.setAttribute('aria-label', 'Nom du site'); nomIn.spellcheck = false;
+                const nomIn = el('input'); nomIn.type = 'text'; nomIn.value = nom; nomIn.setAttribute('list', 'lVhosts'); nomIn.setAttribute('aria-label', T("an.nom_site", "Nom du site")); nomIn.spellcheck = false;
                 nomIn.addEventListener('change', () => { const n = nomIn.value.trim().toLowerCase(); if (!n || n === nom) return;
                     const neuf = {}; Object.keys(FORM.vhosts).forEach(k => { neuf[k === nom ? n : k] = FORM.vhosts[k]; }); FORM.vhosts = neuf; changement(true); });
                 const td1 = el('td'); td1.appendChild(nomIn); tr.appendChild(td1);
-                const td2 = el('td'); td2.appendChild(selectChoix(e.ia, 'Robots d’IA pour ' + nom, v => { if (v) e.ia = v; else delete e.ia; changement(true); })); tr.appendChild(td2);
-                const td3 = el('td'); td3.appendChild(selectChoix(e.moteurs, 'Moteurs pour ' + nom, v => { if (v) e.moteurs = v; else delete e.moteurs; changement(true); })); tr.appendChild(td3);
-                const sup = el('button', 'btn danger', 'Retirer'); sup.type = 'button'; sup.addEventListener('click', () => { delete FORM.vhosts[nom]; changement(true); });
+                const td2 = el('td'); td2.appendChild(selectChoix(e.ia, T("an.ia_pour", "Robots d’IA pour {s}", { s: nom }), v => { if (v) e.ia = v; else delete e.ia; changement(true); })); tr.appendChild(td2);
+                const td3 = el('td'); td3.appendChild(selectChoix(e.moteurs, T("an.moteurs_pour", "Moteurs pour {s}", { s: nom }), v => { if (v) e.moteurs = v; else delete e.moteurs; changement(true); })); tr.appendChild(td3);
+                const sup = el('button', 'btn danger', T("btn.retirer", "Retirer")); sup.type = 'button'; sup.addEventListener('click', () => { delete FORM.vhosts[nom]; changement(true); });
                 const td4 = el('td'); td4.appendChild(sup); tr.appendChild(td4);
                 b.appendChild(tr);
             });
@@ -301,7 +305,7 @@
         }
         function rendreEtat() {
             const m = modifie();
-            $('modifie').textContent = !FORM ? '—' : (m ? 'Modifications non enregistrées.' : 'Aucune modification.');
+            $('modifie').textContent = !FORM ? '—' : (m ? T("an.modifs", "Modifications non enregistrées.") : T("an.aucune_modif", "Aucune modification."));
             $('enregistrer').disabled = !m || CONFIRM; $('annuler').disabled = !m || CONFIRM;
         }
 
@@ -331,14 +335,14 @@
             if (DEMO) { APERCU = { demo: true }; montrerApercu(); return; }
             const q = new URLSearchParams({ hote: $('hote').value || 'site.exemple', reglages: JSON.stringify(normaliser(FORM)) });
             try { const d = await lire(API + '/publics/apercu?' + q); APERCU = d.fichiers; APERCU.erreur = null; }
-            catch (e) { APERCU = { erreur: (e.data && e.data.detail && e.data.detail.erreur) || ('aperçu indisponible (HTTP ' + (e.statut || '—') + ')') }; }
+            catch (e) { APERCU = { erreur: (e.data && e.data.detail && e.data.detail.erreur) || T("an.apercu_ko", "aperçu indisponible (HTTP {code})", { code: e.statut || '—' }) }; }
             montrerApercu();
         }
         function montrerApercu() {
             const p = $('apercu');
             if (!APERCU) p.textContent = '—';
-            else if (APERCU.erreur) p.textContent = 'Réglage refusé : ' + APERCU.erreur;
-            else { const t = APERCU.demo ? apercuDemo(FICHIER) : APERCU[FICHIER]; p.textContent = t === null || t === undefined ? (FICHIER === 'security.txt' ? '(non servi : aucun contact sécurité)' : FICHIER === 'tdmrep.json' ? '(non servi : robots d’IA admis pour ce site, aucune réserve)' : '—') : t; }
+            else if (APERCU.erreur) p.textContent = T("an.refuse", "Réglage refusé : {e}", { e: APERCU.erreur });
+            else { const t = APERCU.demo ? apercuDemo(FICHIER) : APERCU[FICHIER]; p.textContent = t === null || t === undefined ? (FICHIER === 'security.txt' ? T("an.ns.security", "(non servi : aucun contact sécurité)") : FICHIER === 'tdmrep.json' ? T("an.ns.tdm", "(non servi : robots d’IA admis pour ce site, aucune réserve)") : '—') : t; }
             annoncer();
         }
         $('hote').addEventListener('change', demanderApercu);
@@ -353,14 +357,14 @@
             const z = $('conf'); z.replaceChildren();
             if (!CONFIRM || !FORM) { z.hidden = true; return; }
             z.hidden = false;
-            const t = el('strong', '', 'Enregistrer l’annonce publique ?'); t.id = 'confTitre'; z.appendChild(t);
+            const t = el('strong', '', T("an.conf.titre", "Enregistrer l’annonce publique ?")); t.id = 'confTitre'; z.appendChild(t);
             const ul = el('ul'), n = normaliser(FORM);
-            ul.appendChild(el('li', '', 'Robots d’IA : ' + (n.ia === 'refuser' ? 'refusés' : 'admis') + ' · moteurs : ' + (n.moteurs === 'admettre' ? 'admis' : 'refusés')));
-            ul.appendChild(el('li', '', n.contact.length ? 'security.txt servi, contact(s) : ' + n.contact.join(', ') : 'security.txt non servi (aucun contact)'));
-            ul.appendChild(el('li', '', Object.keys(n.vhosts).length + ' exception(s) par site'));
+            ul.appendChild(el('li', '', T("an.conf.robots", "Robots d’IA : {ia} · moteurs : {mo}", { ia: n.ia === 'refuser' ? T("an.min.refuses", "refusés") : T("an.min.admis", "admis"), mo: n.moteurs === 'admettre' ? T("an.min.admis", "admis") : T("an.min.refuses", "refusés") })));
+            ul.appendChild(el('li', '', n.contact.length ? T("an.conf.contacts", "security.txt servi, contact(s) : {c}", { c: n.contact.join(', ') }) : T("an.conf.sans_contact", "security.txt non servi (aucun contact)")));
+            ul.appendChild(el('li', '', T("an.conf.exc", "{n} exception(s) par site", { n: Object.keys(n.vhosts).length })));
             z.appendChild(ul);
-            z.appendChild(el('p', '', 'Le WAF relit le fichier à chaud : effet en quelques secondes, sans redémarrage. Chaque enregistrement est écrit au journal d’audit ; l’ancien fichier est gardé en copie.'));
-            const bout = el('div', 'bout'), ok = el('button', 'btn prim', 'Confirmer'), ko = el('button', 'btn', 'Annuler');
+            z.appendChild(el('p', '', T("an.conf.texte", "Le WAF relit le fichier à chaud : effet en quelques secondes, sans redémarrage. Chaque enregistrement est écrit au journal d’audit ; l’ancien fichier est gardé en copie.")));
+            const bout = el('div', 'bout'), ok = el('button', 'btn prim', T("btn.confirmer", "Confirmer")), ko = el('button', 'btn', T("btn.annuler", "Annuler"));
             ok.type = ko.type = 'button';
             ok.addEventListener('click', () => { CONFIRM = false; rendreConfirmation(); enregistrer(); });
             ko.addEventListener('click', () => { CONFIRM = false; rendreConfirmation(); rendreEtat(); annoncer(); });
@@ -369,16 +373,16 @@
         }
         $('enregistrer').addEventListener('click', () => { if (!modifie()) return; CONFIRM = true; retourMasque(); rendreConfirmation(); rendreEtat(); annoncer(); });
         async function enregistrer() {
-            if (DEMO) { retour(false, 'Démonstration : rien n’est enregistré (action inerte).'); rendreEtat(); return; }
+            if (DEMO) { retour(false, T("an.demo.inerte", "Démonstration : rien n’est enregistré (action inerte).")); rendreEtat(); return; }
             const corps = normaliser(FORM);
             try {
                 const r = await fetch(API + '/publics', { method: 'POST', credentials: 'same-origin', headers: entetes({ 'Content-Type': 'application/json' }), body: JSON.stringify(corps) });
                 let d = null; try { d = await r.json(); } catch (e) { /* corps vide */ }
-                if (!r.ok) { const det = d && d.detail; retour(false, 'Refusé : ' + ((det && (det.erreur || det.motif)) || (typeof det === 'string' ? det : 'HTTP ' + r.status))); rendreEtat(); return; }
+                if (!r.ok) { const det = d && d.detail; retour(false, T("an.refuse_court", "Refusé : {e}", { e: (det && (det.erreur || det.motif)) || (typeof det === 'string' ? det : 'HTTP ' + r.status) })); rendreEtat(); return; }
                 VUE = d; ENREG = copie(d.reglages); FORM = copie(ENREG);
-                retour(true, 'Annonce publique enregistrée : le WAF l’applique dans quelques secondes.');
+                retour(true, T("an.ok", "Annonce publique enregistrée : le WAF l’applique dans quelques secondes."));
                 rendre(); demanderApercu();
-            } catch (e) { retour(false, 'Serveur injoignable : rien n’a été enregistré.'); rendreEtat(); }
+            } catch (e) { retour(false, T("an.injoignable", "Serveur injoignable : rien n’a été enregistré.")); rendreEtat(); }
         }
 
         // ---------- hauteur annoncée à l'hôte (iframes) ----------
@@ -389,7 +393,7 @@
         addEventListener('resize', annoncer);
         $('rafraichir').addEventListener('click', charger);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("vhost").catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation onglet masqué, en démonstration, pendant une confirmation, une saisie ou des modifications en cours.
         setInterval(() => {
             const a = document.activeElement, saisie = a && ['INPUT', 'SELECT', 'TEXTAREA'].includes(a.tagName);

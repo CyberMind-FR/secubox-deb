@@ -13,6 +13,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SecuBox — Watchdog</title>
+    <script src="/shared/i18n.js"></script>
     <link rel="stylesheet" href="/shared/sidebar-light.css">
     <style>
         :root{--fond:#060d1b;--trait:rgba(86,150,255,.22);--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--faible:#6f84a8;
@@ -85,55 +86,57 @@
         <header class="tete">
             <div class="marque">
                 <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#29b6f6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v5.5c0 4.6 3.2 8.2 8 9.5 4.8-1.3 8-4.9 8-9.5V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
-                <div><h1>Watchdog</h1><small>Surveillance des services et conteneurs, avec relance automatique</small></div>
+                <div><h1>Watchdog</h1><small data-i18n="sous_titre">Surveillance des services et conteneurs, avec relance automatique</small></div>
             </div>
-            <span class="actif neutre" id="etat" aria-live="polite">Chargement…</span>
+            <span class="actif neutre" id="etat" aria-live="polite" data-i18n="chargement">Chargement…</span>
             <div class="droite"><span id="maj">—</span>
-                <button class="btn prim" id="verifier" type="button" title="Lance une vérification immédiate (POST /check)">▶ Lancer une vérification</button>
-                <button class="btn" id="rafraichir" type="button">⟳ Actualiser</button></div>
+                <button class="btn prim" id="verifier" type="button" title="Lance une vérification immédiate (POST /check)" data-i18n-attr="title:btn.verifier.t" data-i18n="btn.verifier">▶ Lancer une vérification</button>
+                <button class="btn" id="rafraichir" type="button" data-i18n="btn.actualiser">⟳ Actualiser</button></div>
         </header>
-        <div class="demo" id="demo" hidden>DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
-        <div class="info" id="session" hidden>Aucune mesure : session requise. <a href="/login.html" style="color:var(--cyan)">Se connecter</a></div>
+        <div class="demo" id="demo" hidden data-i18n="demo">DONNÉES DE DÉMONSTRATION — maquette, aucune mesure réelle, actions inertes</div>
+        <div class="info" id="session" hidden><span data-i18n="session">Aucune mesure : session requise.</span> <a href="/login.html" style="color:var(--cyan)" data-i18n="session.lien">Se connecter</a></div>
         <div id="erreur" role="alert" hidden></div>
         <div id="rGlobal" class="retour" hidden></div>
 
-        <section class="tuiles" aria-label="Indicateurs">
-            <div class="tuile ok" id="cConteneurs" title="Conteneurs LXC surveillés dont l’état est « running », sur le total surveillé."><span class="l">Conteneurs OK</span><span class="v" id="tConteneurs">—</span><span class="s">en marche / surveillés</span></div>
-            <div class="tuile ok" id="cServices" title="Services surveillés dont le processus est présent (pgrep), sur le total surveillé."><span class="l">Services OK</span><span class="v" id="tServices">—</span><span class="s">en marche / surveillés</span></div>
-            <div class="tuile ok" id="cPoints" title="Points d’accès HTTP surveillés ayant répondu 200, sur le total surveillé."><span class="l">Points d’accès OK</span><span class="v" id="tPoints">—</span><span class="s">répondent / surveillés</span></div>
-            <div class="tuile ok" id="cProblemes" title="Conteneurs, services et points d’accès actuellement en défaut."><span class="l">Problèmes</span><span class="v" id="tProblemes">—</span><span class="s">éléments en défaut</span></div>
-            <div class="tuile cy" id="cSurv" title="Surveillance périodique du démon et relance automatique, d’après la configuration (GET /config)."><span class="l">Surveillance</span><span class="v" id="tSurv">—</span><span class="s" id="sSurv">intervalle</span></div>
-            <div class="tuile cy" title="Événements enregistrés dans l’historique durant les dernières 24 h (comptés dans les 500 plus récents)."><span class="l">Événements 24 h</span><span class="v" id="tEvt">—</span><span class="s">historique du démon</span></div>
+        <section class="tuiles" aria-label="Indicateurs" data-i18n-attr="aria-label:indicateurs">
+            <div class="tuile ok" id="cConteneurs" title="Conteneurs LXC surveillés dont l’état est « running », sur le total surveillé." data-i18n-attr="title:tuile.cont.t"><span class="l" data-i18n="tuile.cont">Conteneurs OK</span><span class="v" id="tConteneurs">—</span><span class="s" data-i18n="tuile.en_marche">en marche / surveillés</span></div>
+            <div class="tuile ok" id="cServices" title="Services surveillés dont le processus est présent (pgrep), sur le total surveillé." data-i18n-attr="title:tuile.serv.t"><span class="l" data-i18n="tuile.serv">Services OK</span><span class="v" id="tServices">—</span><span class="s" data-i18n="tuile.en_marche">en marche / surveillés</span></div>
+            <div class="tuile ok" id="cPoints" title="Points d’accès HTTP surveillés ayant répondu 200, sur le total surveillé." data-i18n-attr="title:tuile.pts.t"><span class="l" data-i18n="tuile.pts">Points d’accès OK</span><span class="v" id="tPoints">—</span><span class="s" data-i18n="tuile.pts.s">répondent / surveillés</span></div>
+            <div class="tuile ok" id="cProblemes" title="Conteneurs, services et points d’accès actuellement en défaut." data-i18n-attr="title:tuile.pb.t"><span class="l" data-i18n="tuile.pb">Problèmes</span><span class="v" id="tProblemes">—</span><span class="s" data-i18n="tuile.pb.s">éléments en défaut</span></div>
+            <div class="tuile cy" id="cSurv" title="Surveillance périodique du démon et relance automatique, d’après la configuration (GET /config)." data-i18n-attr="title:tuile.surv.t"><span class="l" data-i18n="surveillance">Surveillance</span><span class="v" id="tSurv">—</span><span class="s" id="sSurv" data-i18n="intervalle_min">intervalle</span></div>
+            <div class="tuile cy" title="Événements enregistrés dans l’historique durant les dernières 24 h (comptés dans les 500 plus récents)." data-i18n-attr="title:tuile.evt.t"><span class="l" data-i18n="tuile.evt">Événements 24 h</span><span class="v" id="tEvt">—</span><span class="s" data-i18n="tuile.evt.s">historique du démon</span></div>
         </section>
 
         <section class="grille trois">
-            <div class="pan"><h3>Conteneurs <i id="nCont"></i></h3>
+            <div class="pan"><h3><span data-i18n="pan.cont">Conteneurs</span> <i id="nCont"></i></h3>
                 <div id="rCont" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>État</th><th>PID</th><th>Action</th></tr></thead><tbody id="bCont"></tbody></table></div></div>
-            <div class="pan"><h3>Services <i id="nServ"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.etat">État</th><th>PID</th><th data-i18n="col.action">Action</th></tr></thead><tbody id="bCont"></tbody></table></div></div>
+            <div class="pan"><h3><span>Services</span> <i id="nServ"></i></h3>
                 <div id="rServ" class="retour" hidden></div>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>État</th><th>PID</th><th>Action</th></tr></thead><tbody id="bServ"></tbody></table></div></div>
-            <div class="pan"><h3>Points d’accès <i id="nPts"></i></h3>
-                <div class="tab"><table><thead><tr><th>Nom</th><th>Adresse</th><th>Code</th><th>État</th></tr></thead><tbody id="bPts"></tbody></table></div></div>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.etat">État</th><th>PID</th><th data-i18n="col.action">Action</th></tr></thead><tbody id="bServ"></tbody></table></div></div>
+            <div class="pan"><h3><span data-i18n="pan.pts">Points d’accès</span> <i id="nPts"></i></h3>
+                <div class="tab"><table><thead><tr><th data-i18n="col.nom">Nom</th><th data-i18n="col.adresse">Adresse</th><th>Code</th><th data-i18n="col.etat">État</th></tr></thead><tbody id="bPts"></tbody></table></div></div>
         </section>
 
         <section class="grille deux">
-            <div class="pan"><h3>Événements récents <i id="nEvt"></i></h3>
+            <div class="pan"><h3><span data-i18n="pan.evt">Événements récents</span> <i id="nEvt"></i></h3>
                 <div class="journal" id="evts"></div>
-                <p class="note">Historique du démon (relances tentées, réussies ou échouées) ; l’API ne fournit pas de durée ni de latence.</p></div>
-            <div class="pan"><h3>Journal <i id="nLog"></i><button class="btn danger sm" id="viderLogs" type="button">Vider le journal</button></h3>
+                <p class="note" data-i18n="note.evt">Historique du démon (relances tentées, réussies ou échouées) ; l’API ne fournit pas de durée ni de latence.</p></div>
+            <div class="pan"><h3><span data-i18n="pan.log">Journal</span> <i id="nLog"></i><button class="btn danger sm" id="viderLogs" type="button" data-i18n="btn.vider">Vider le journal</button></h3>
                 <div id="confLogs" class="confpan" hidden></div>
                 <div id="rLogs" class="retour" hidden></div>
                 <div class="journal" id="logs"></div></div>
         </section>
 
-        <section class="pan"><h3>Réglages de surveillance <i>lecture seule</i></h3>
-            <dl class="kv"><dt>Surveillance</dt><dd id="kAct">—</dd><dt>Intervalle</dt><dd id="kInt">—</dd><dt>Relance automatique</dt><dd id="kAuto">—</dd><dt>Délai entre alertes</dt><dd id="kCool">—</dd></dl>
-            <p class="note">Les réglages se lisent ici ; cette page ne les modifie pas (comme l’ancienne). Les webhooks d’alerte ne sont pas affichés.</p></section>
+        <section class="pan"><h3><span data-i18n="pan.reglages">Réglages de surveillance</span> <i data-i18n="lecture_seule">lecture seule</i></h3>
+            <dl class="kv"><dt data-i18n="surveillance">Surveillance</dt><dd id="kAct">—</dd><dt data-i18n="kv.intervalle">Intervalle</dt><dd id="kInt">—</dd><dt data-i18n="kv.auto">Relance automatique</dt><dd id="kAuto">—</dd><dt data-i18n="kv.cool">Délai entre alertes</dt><dd id="kCool">—</dd></dl>
+            <p class="note" data-i18n="note.reglages">Les réglages se lisent ici ; cette page ne les modifie pas (comme l’ancienne). Les webhooks d’alerte ne sont pas affichés.</p></section>
     </div></div></main>
     <div class="toast" id="toast" role="status"></div>
     <script src="/shared/sidebar.js"></script>
     <script>
+        const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+        const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
         const Q = new URLSearchParams(location.search), DEMO = !!Q.get('demo');
         if (Q.get('embed')) document.body.classList.add('emb');
         const API = '/api/v1/watchdog';
@@ -166,11 +169,11 @@
         function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); }
         function retour(id, ok, msg) { const r = $(id); r.hidden = false; r.className = 'retour ' + (ok ? 'ok' : 'ko'); r.textContent = msg; annoncer(); }
         function detail(res) {
-            if (res.demo) return 'Démonstration : action inerte.';
-            if (res.statut === 401 || res.statut === 403) return 'session requise (HTTP ' + res.statut + ')';
+            if (res.demo) return T("demo.inerte", "Démonstration : action inerte.");
+            if (res.statut === 401 || res.statut === 403) return T("err.session", "session requise (HTTP {code})", { code: res.statut });
             if (res.data && res.data.detail) return String(res.data.detail);
             if (res.data && res.data.error) return String(res.data.error);
-            return res.statut ? 'HTTP ' + res.statut : 'Serveur injoignable';
+            return res.statut ? 'HTTP ' + res.statut : T("err.injoignable", "Serveur injoignable");
         }
 
         function quand(ts) {
@@ -178,11 +181,12 @@
             const d = typeof ts === 'number' ? new Date(ts < 1e12 ? ts * 1000 : ts) : new Date(ts);
             if (isNaN(d)) return '—';
             const s = Math.round((Date.now() - d.getTime()) / 1000);
-            if (s >= 0 && s < 90) return 'il y a ' + s + ' s';
-            if (s >= 0 && s < 5400) return 'il y a ' + Math.round(s / 60) + ' min';
-            return d.toLocaleString('fr-FR');
+            if (s >= 0 && s < 90) return T("il_y_a_s", "il y a {n} s", { n: s });
+            if (s >= 0 && s < 5400) return T("il_y_a_min", "il y a {n} min", { n: Math.round(s / 60) });
+            return d.toLocaleString(LOCALE());
         }
         const pastille = (classe, texte, titre) => { const p = el('span', 'pill ' + classe, texte); if (titre) p.title = titre; return p; };
+        // Libellé construit sur l'identifiant de l'API : clé « evt.<type> ».
         const EVT = { container_down: ['hors', 'Conteneur arrêté'], container_up: ['ok', 'Conteneur reparti'], service_down: ['hors', 'Service arrêté'], service_up: ['ok', 'Service reparti'],
                       endpoint_down: ['hors', 'Point d’accès en défaut'], endpoint_up: ['ok', 'Point d’accès rétabli'], recovery_attempted: ['att', 'Relance tentée'],
                       recovery_success: ['ok', 'Relance réussie'], recovery_failed: ['hors', 'Relance échouée'] };
@@ -212,7 +216,7 @@
             STATUT = val(0); CONF = val(1); HIST = val(2); LOGS = val(3);
             if (!tous) MAJ = new Date();
             $('erreur').hidden = !(tous && !refus);
-            if (tous && !refus) $('erreur').textContent = 'Impossible de lire le Watchdog (service arrêté ou injoignable).';
+            if (tous && !refus) $('erreur').textContent = T("err.lecture", "Impossible de lire le Watchdog (service arrêté ou injoignable).");
             rendre();
         }
 
@@ -222,18 +226,18 @@
         function rendre() {
             $('demo').hidden = !DEMO;
             $('session').hidden = SESSION_OK;
-            $('maj').textContent = MAJ ? 'Mis à jour ' + MAJ.toLocaleTimeString('fr-FR') : '—';
+            $('maj').textContent = MAJ ? T("maj", "Mis à jour {h}", { h: MAJ.toLocaleTimeString(LOCALE()) }) : '—';
             const s = STATUT, c = CONF;
             const conts = s && Array.isArray(s.containers) ? s.containers : null, servs = s && Array.isArray(s.services) ? s.services : null, pts = s && Array.isArray(s.endpoints) ? s.endpoints : null;
             // Pastille d'état : la santé globale vient de /status.health (l'ancienne page lisait enabled/running, absents de cette réponse).
             const etat = $('etat');
-            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = 'SESSION REQUISE'; }
-            else if (!s) { etat.className = 'actif hors'; etat.textContent = 'HORS LIGNE'; }
-            else if (c && c.enabled === false) { etat.className = 'actif att'; etat.textContent = 'SURVEILLANCE DÉSACTIVÉE'; }
-            else if (s.health === 'healthy') { etat.className = 'actif'; etat.textContent = 'SAIN'; }
-            else if (s.health === 'degraded') { etat.className = 'actif att'; etat.textContent = 'DÉGRADÉ'; }
-            else if (s.health === 'critical') { etat.className = 'actif hors'; etat.textContent = 'CRITIQUE'; }
-            else { etat.className = 'actif neutre'; etat.textContent = 'INCONNU'; }
+            if (!SESSION_OK) { etat.className = 'actif neutre'; etat.textContent = T("etat.session", "SESSION REQUISE"); }
+            else if (!s) { etat.className = 'actif hors'; etat.textContent = T("etat.hors_ligne", "HORS LIGNE"); }
+            else if (c && c.enabled === false) { etat.className = 'actif att'; etat.textContent = T("etat.desactivee", "SURVEILLANCE DÉSACTIVÉE"); }
+            else if (s.health === 'healthy') { etat.className = 'actif'; etat.textContent = T("etat.sain", "SAIN"); }
+            else if (s.health === 'degraded') { etat.className = 'actif att'; etat.textContent = T("etat.degrade", "DÉGRADÉ"); }
+            else if (s.health === 'critical') { etat.className = 'actif hors'; etat.textContent = T("etat.critique", "CRITIQUE"); }
+            else { etat.className = 'actif neutre'; etat.textContent = T("etat.inconnu", "INCONNU"); }
             // Tuiles
             const ok = (a, f) => a.filter(f).length;
             const cOk = conts ? ok(conts, enMarche) : null, sOk = servs ? ok(servs, enMarche) : null, pOk = pts ? ok(pts, e => e.healthy) : null;
@@ -242,19 +246,19 @@
             tuile('tPoints', 'cPoints', pts ? pOk + '/' + pts.length : '—', pts && pOk < pts.length ? 'att' : 'ok');
             const pb = conts && servs && pts ? (conts.length - cOk) + (servs.length - sOk) + (pts.length - pOk) : null;
             tuile('tProblemes', 'cProblemes', pb === null ? '—' : String(pb), pb ? 'hors' : 'ok');
-            $('tSurv').textContent = c ? (c.enabled === false ? 'Arrêtée' : 'Active') : '—';
-            $('sSurv').textContent = c && c.interval != null ? 'toutes les ' + c.interval + ' s' + (c.auto_recovery ? ', relance auto' : '') : 'intervalle';
+            $('tSurv').textContent = c ? (c.enabled === false ? T("surv.arretee", "Arrêtée") : T("surv.active", "Active")) : '—';
+            $('sSurv').textContent = c && c.interval != null ? T("surv.toutes", "toutes les {n} s", { n: c.interval }) + (c.auto_recovery ? T("surv.auto", ", relance auto") : '') : T("intervalle_min", "intervalle");
             const evts = HIST && Array.isArray(HIST.events) ? HIST.events : null;
             const coupe = Date.now() - 24 * 3600 * 1000;
             $('tEvt').textContent = evts ? String(evts.filter(e => { const d = new Date(e.timestamp); return !isNaN(d) && d.getTime() > coupe; }).length) : '—';
             // Réglages
-            $('kAct').textContent = c ? (c.enabled === false ? 'Désactivée' : 'Activée') : '—';
+            $('kAct').textContent = c ? (c.enabled === false ? T("kv.desactivee", "Désactivée") : T("kv.activee", "Activée")) : '—';
             $('kInt').textContent = c && c.interval != null ? c.interval + ' s' : '—';
-            $('kAuto').textContent = c && c.auto_recovery != null ? (c.auto_recovery ? 'Oui' : 'Non') : '—';
+            $('kAuto').textContent = c && c.auto_recovery != null ? (c.auto_recovery ? T("oui", "Oui") : T("non", "Non")) : '—';
             $('kCool').textContent = c && c.alert_cooldown != null ? c.alert_cooldown + ' s' : '—';
             // Tableaux
-            rendreEtats('bCont', 'nCont', conts, 'conteneur', 'Aucun conteneur surveillé');
-            rendreEtats('bServ', 'nServ', servs, 'service', 'Aucun service surveillé');
+            rendreEtats('bCont', 'nCont', conts, 'conteneur', T("vide.cont", "Aucun conteneur surveillé"));
+            rendreEtats('bServ', 'nServ', servs, 'service', T("vide.serv", "Aucun service surveillé"));
             rendrePoints(pts);
             rendreEvts(evts);
             rendreLogs(LOGS);
@@ -264,25 +268,25 @@
 
         function rendreEtats(idCorps, idN, liste, genre, vide) {
             const b = $(idCorps); b.textContent = '';
-            $(idN).textContent = liste ? liste.length + ' surveillé(s)' : '';
+            $(idN).textContent = liste ? T("n.surveilles", "{n} surveillé(s)", { n: liste.length }) : '';
             if (!liste) { const tr = el('tr'), td = el('td', 'vide', '—'); td.colSpan = 4; tr.appendChild(td); b.appendChild(tr); return; }
             if (!liste.length) { const tr = el('tr'), td = el('td', 'vide', vide); td.colSpan = 4; tr.appendChild(td); b.appendChild(tr); return; }
             liste.forEach(x => {
                 const tr = el('tr');
                 const tn = el('td', null, x.name);
-                if (x.critical) { tn.appendChild(document.createTextNode(' ')); tn.appendChild(pastille('att', 'CRITIQUE', 'Un défaut critique rend la santé globale « critique ».')); }
+                if (x.critical) { tn.appendChild(document.createTextNode(' ')); tn.appendChild(pastille('att', T("etat.critique", "CRITIQUE"), T("pill.critique.t", "Un défaut critique rend la santé globale « critique »."))); }
                 tr.appendChild(tn);
-                const te = el('td'); te.appendChild(enMarche(x) ? pastille('ok', 'EN MARCHE') : pastille('hors', 'ARRÊTÉ')); tr.appendChild(te);
+                const te = el('td'); te.appendChild(enMarche(x) ? pastille('ok', T("pill.en_marche", "EN MARCHE")) : pastille('hors', T("pill.arrete", "ARRÊTÉ"))); tr.appendChild(te);
                 tr.appendChild(el('td', 'mono', enMarche(x) && x.pid ? x.pid : '—'));
                 const ta = el('td', 'act');
                 if (CONFIRM && CONFIRM.genre === genre && CONFIRM.cle === x.name) {
-                    const bloc = el('div', 'conf'); bloc.appendChild(el('span', null, 'Redémarrer ' + x.name + ' ?'));
-                    const oui = el('button', 'btn danger sm', 'Confirmer'); oui.type = 'button'; oui.addEventListener('click', () => redemarrer(genre, x.name));
-                    const non = el('button', 'btn sm', 'Annuler'); non.type = 'button'; non.addEventListener('click', () => { CONFIRM = null; rendre(); });
+                    const bloc = el('div', 'conf'); bloc.appendChild(el('span', null, T("conf.redemarrer", "Redémarrer {nom} ?", { nom: x.name })));
+                    const oui = el('button', 'btn danger sm', T("btn.confirmer", "Confirmer")); oui.type = 'button'; oui.addEventListener('click', () => redemarrer(genre, x.name));
+                    const non = el('button', 'btn sm', T("btn.annuler", "Annuler")); non.type = 'button'; non.addEventListener('click', () => { CONFIRM = null; rendre(); });
                     bloc.appendChild(oui); bloc.appendChild(non); ta.appendChild(bloc);
                 } else {
-                    const r = el('button', 'btn danger sm', 'Redémarrer'); r.type = 'button'; r.disabled = OCCUPE;
-                    r.title = genre === 'conteneur' ? 'Arrête puis relance le conteneur (POST /container/restart).' : 'Redémarre le service (POST /service/restart).';
+                    const r = el('button', 'btn danger sm', T("btn.redemarrer", "Redémarrer")); r.type = 'button'; r.disabled = OCCUPE;
+                    r.title = genre === 'conteneur' ? T("redem.cont.t", "Arrête puis relance le conteneur (POST /container/restart).") : T("redem.serv.t", "Redémarre le service (POST /service/restart).");
                     r.addEventListener('click', () => { CONFIRM = { genre, cle: x.name }; rendre(); });
                     ta.appendChild(r);
                 }
@@ -292,26 +296,26 @@
 
         function rendrePoints(pts) {
             const b = $('bPts'); b.textContent = '';
-            $('nPts').textContent = pts ? pts.length + ' surveillé(s)' : '';
-            if (!pts || !pts.length) { const tr = el('tr'), td = el('td', 'vide', pts ? 'Aucun point d’accès surveillé' : '—'); td.colSpan = 4; tr.appendChild(td); b.appendChild(tr); return; }
+            $('nPts').textContent = pts ? T("n.surveilles", "{n} surveillé(s)", { n: pts.length }) : '';
+            if (!pts || !pts.length) { const tr = el('tr'), td = el('td', 'vide', pts ? T("vide.pts", "Aucun point d’accès surveillé") : '—'); td.colSpan = 4; tr.appendChild(td); b.appendChild(tr); return; }
             pts.forEach(e => {
                 const tr = el('tr');
                 tr.appendChild(el('td', null, e.name));
                 tr.appendChild(el('td', 'mono adr', tiret(e.host) + tiret(e.path === undefined ? '' : e.path)));
                 tr.appendChild(el('td', 'mono', e.code ? e.code : '—'));   // 0 = injoignable (aucun code reçu)
-                const te = el('td'); te.appendChild(e.healthy ? pastille('ok', 'OK') : pastille('hors', e.code ? 'EN DÉFAUT' : 'INJOIGNABLE')); tr.appendChild(te);
+                const te = el('td'); te.appendChild(e.healthy ? pastille('ok', 'OK') : pastille('hors', e.code ? T("pill.defaut", "EN DÉFAUT") : T("pill.injoignable", "INJOIGNABLE"))); tr.appendChild(te);
                 b.appendChild(tr);
             });
         }
 
         function rendreEvts(evts) {
             const z = $('evts'); z.textContent = '';
-            $('nEvt').textContent = evts ? evts.length + ' au total' : '';
-            if (!evts || !evts.length) { z.appendChild(el('div', 'vide', evts ? 'Aucun événement enregistré' : '—')); return; }
+            $('nEvt').textContent = evts ? T("n.total", "{n} au total", { n: evts.length }) : '';
+            if (!evts || !evts.length) { z.appendChild(el('div', 'vide', evts ? T("vide.evt", "Aucun événement enregistré") : '—')); return; }
             evts.slice(0, 15).forEach(e => {
                 const l = el('div', 'ligne');
                 l.appendChild(el('span', 't', quand(e.timestamp)));
-                const m = EVT[e.type] || ['', tiret(e.type)];
+                const m = EVT[e.type] ? [EVT[e.type][0], T('evt.' + e.type, EVT[e.type][1])] : ['', tiret(e.type)];
                 l.appendChild(pastille(m[0], m[1]));
                 const err = e.details && e.details.error ? ' — ' + e.details.error : '';
                 l.appendChild(el('span', 'm', tiret(e.target) + err));
@@ -322,9 +326,9 @@
         function rendreLogs(d) {
             const z = $('logs'); z.textContent = '';
             const lignes = d && Array.isArray(d.lines) ? d.lines.filter(x => x && x.trim()) : null;   // un fichier vide renvoie une ligne vide
-            $('nLog').textContent = lignes ? lignes.length + ' ligne(s)' : '';
+            $('nLog').textContent = lignes ? T("n.lignes", "{n} ligne(s)", { n: lignes.length }) : '';
             $('viderLogs').disabled = !lignes;
-            if (!lignes || !lignes.length) { z.appendChild(el('div', 'vide', lignes ? 'Journal vide' : '—')); return; }
+            if (!lignes || !lignes.length) { z.appendChild(el('div', 'vide', lignes ? T("vide.log", "Journal vide") : '—')); return; }
             lignes.slice().reverse().forEach(txt => {
                 const l = el('div', 'ligne'), m = /^\[([^\]]*)\]\s*\[([A-Z]+)\]\s*(.*)$/.exec(txt);
                 if (m) {
@@ -339,9 +343,9 @@
         function rendreConfLogs() {
             const z = $('confLogs'); z.textContent = ''; z.hidden = !CONFIRM_LOGS;
             if (!CONFIRM_LOGS) return;
-            z.appendChild(el('span', null, 'Vider tout le journal du Watchdog (irréversible) ?'));
-            const oui = el('button', 'btn danger sm', 'Confirmer'); oui.type = 'button'; oui.id = 'okLogs'; oui.addEventListener('click', viderLogs);
-            const non = el('button', 'btn sm', 'Annuler'); non.type = 'button'; non.addEventListener('click', () => { CONFIRM_LOGS = false; rendre(); });
+            z.appendChild(el('span', null, T("conf.vider", "Vider tout le journal du Watchdog (irréversible) ?")));
+            const oui = el('button', 'btn danger sm', T("btn.confirmer", "Confirmer")); oui.type = 'button'; oui.id = 'okLogs'; oui.addEventListener('click', viderLogs);
+            const non = el('button', 'btn sm', T("btn.annuler", "Annuler")); non.type = 'button'; non.addEventListener('click', () => { CONFIRM_LOGS = false; rendre(); });
             z.appendChild(oui); z.appendChild(non);
         }
 
@@ -349,25 +353,25 @@
         async function redemarrer(genre, nom) {
             const route = genre === 'conteneur' ? '/container/restart' : '/service/restart', zone = genre === 'conteneur' ? 'rCont' : 'rServ';
             CONFIRM = null; OCCUPE = true; rendre();
-            retour(zone, true, 'Redémarrage de ' + nom + ' en cours…');
+            retour(zone, true, T("redem.cours", "Redémarrage de {nom} en cours…", { nom }));
             const r = await ecrire('POST', route, { name: nom });
             OCCUPE = false;
-            if (r.ok && r.data && r.data.success) retour(zone, true, (genre === 'conteneur' ? 'Conteneur ' : 'Service ') + nom + ' redémarré.');
-            else retour(zone, false, 'Redémarrage impossible : ' + ((r.data && r.data.error) || detail(r)));
+            if (r.ok && r.data && r.data.success) retour(zone, true, genre === 'conteneur' ? T("redem.ok.cont", "Conteneur {nom} redémarré.", { nom }) : T("redem.ok.serv", "Service {nom} redémarré.", { nom }));
+            else retour(zone, false, T("redem.ko", "Redémarrage impossible : {e}", { e: (r.data && r.data.error) || detail(r) }));
             charger();
         }
         async function lancerVerification() {
             const r = await ecrire('POST', '/check');
             if (r.ok && r.data && r.data.success) {
                 const n = (r.data.issues || []).length;
-                retour('rGlobal', n === 0, n ? n + ' problème(s) : ' + r.data.issues.join(' ; ') : 'Vérification terminée : tout est sain.');
-            } else retour('rGlobal', false, 'Vérification impossible : ' + detail(r));
+                retour('rGlobal', n === 0, n ? T("verif.pb", "{n} problème(s) : {l}", { n, l: r.data.issues.join(' ; ') }) : T("verif.ok", "Vérification terminée : tout est sain."));
+            } else retour('rGlobal', false, T("verif.ko", "Vérification impossible : {e}", { e: detail(r) }));
             charger();
         }
         async function viderLogs() {
             CONFIRM_LOGS = false;
             const r = await ecrire('POST', '/logs/clear');
-            if (r.ok) retour('rLogs', true, 'Journal vidé.'); else retour('rLogs', false, 'Échec : ' + detail(r));
+            if (r.ok) retour('rLogs', true, T("log.vide_ok", "Journal vidé.")); else retour('rLogs', false, T("log.ko", "Échec : {e}", { e: detail(r) }));
             charger();
         }
         $('verifier').addEventListener('click', lancerVerification);
@@ -381,7 +385,7 @@
         if (window.ResizeObserver) new ResizeObserver(annoncer).observe(document.body);
         addEventListener('resize', annoncer);
 
-        charger();
+        (window.sbxI18n ? window.sbxI18n.charger("watchdog").catch(() => {}) : Promise.resolve()).then(charger);
         // Pas d'actualisation onglet masqué, ni pendant une confirmation ou une action en cours.
         setInterval(() => { if (document.hidden || DEMO || CONFIRM || CONFIRM_LOGS || OCCUPE) return; charger(); }, 30000);
     </script>
