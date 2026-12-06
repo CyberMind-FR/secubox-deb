@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<!--
+  SPDX-License-Identifier: LicenseRef-CMSD-1.0
+  Copyright (c) 2026 CyberMind — Gérald Kerma <devel@cybermind.fr>
+  Source-Disclosed License — All rights reserved except as expressly granted.
+  See LICENCE-CMSD-1.0.md for terms.
+
+  SecuBox — « SBXWAF », Captures du sas telnet (#4399, épopée #4393, maquette approuvée le 2026-12-06).
+  DONNÉES RÉELLES UNIQUEMENT, LECTURE SEULE : GET /api/v1/sas-telnet/{status,arriere-plans} (require_lecture) et
+  GET /api/v1/sas-telnet/{sessions,sessions/<id>,campagnes,indicateurs} (require_jwt). AUCUN geste ici : la redirection
+  du port 23 se règle par `secubox-sas-telnetctl` (administrateur, audité), jamais depuis cette page.
+  TOUT texte venu d'une session (compte, mot de passe, commande, réponse simulée, URL) est choisi par un robot :
+  posé en textContent, jamais en HTML. Adresses masquées dans la liste ; en clair dans le seul rejeu (session d'administrateur).
+  Une mesure absente s'affiche « — », jamais 0.
+-->
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="captures.titre_page">SBXWAF — captures du sas telnet</title>
+<style>
+  :root{--fond:#060d1b;--trait2:rgba(86,150,255,.38);--texte:#eaf1ff;--doux:#9fb3d6;--cyan:#29b6f6;--vert:#a5e0a9;--corail:#ffb199;--ambre:#ffa726;--rouge:#ff4d5e}
+  *{box-sizing:border-box} [hidden]{display:none!important}
+  html,body{margin:0;min-height:0}
+  body{background:radial-gradient(900px 520px at 50% 0%,rgba(41,182,246,.13),transparent 70%),var(--fond);color:var(--texte);
+       font-family:"IBM Plex Sans","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
+  body.emb{scrollbar-width:none} body.emb::-webkit-scrollbar{display:none}
+  .cadre{container-type:inline-size;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+  .tete b{font-size:1.3rem;font-weight:800} .tete small{color:var(--doux);font-size:.85rem}
+  .tete .droite{margin-left:auto;color:var(--doux);font-size:.85rem}
+  .bandeau{border-radius:10px;padding:8px 14px;font-size:.85rem;border:1px solid var(--cyan);background:rgba(41,182,246,.12)}
+  .bandeau.err{border-color:var(--corail);background:rgba(255,138,101,.12)}
+  .tuiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  .tuile{border:1px solid var(--trait2);border-radius:14px;padding:11px 14px;background:rgba(12,24,48,.7);min-width:0}
+  .tuile .l{color:var(--doux);font-size:.85rem} .tuile .v{font-size:1.5rem;font-weight:800;line-height:1.15} .tuile .s{color:var(--doux);font-size:.85rem}
+  .tuile.calme{border-color:rgba(102,187,106,.4);background:rgba(12,40,24,.5)} .tuile.calme .v{color:var(--vert)}
+  .tuile.chaud{border-color:rgba(255,138,101,.45);background:rgba(48,20,12,.5)} .tuile.chaud .v{color:var(--corail)}
+  .grille{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+  @container (max-width:760px){.grille{grid-template-columns:minmax(0,1fr)}}
+  .pan{border:1px solid var(--trait2);border-radius:14px;padding:13px 15px;background:rgba(12,24,48,.7);min-width:0;display:grid;gap:9px;align-content:start}
+  .pan h2{margin:0;font-size:.98rem;display:flex;gap:2px 10px;align-items:baseline;flex-wrap:wrap} .pan h2 i{font-style:normal;font-weight:400;color:var(--doux);font-size:.85rem}
+  button{font:inherit;color:var(--texte);min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--trait2);background:transparent;cursor:pointer;font-size:.85rem;text-align:left}
+  button:hover{border-color:var(--cyan)} button[aria-pressed="true"]{border-color:var(--cyan);background:rgba(41,182,246,.14)}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+  .note,.vide{color:var(--doux);font-size:.85rem;margin:0}
+  .liste{display:grid;gap:6px;max-height:520px;overflow:auto}
+  .liste button{display:grid;gap:2px;width:100%} .liste small{color:var(--doux)}
+  .term{background:#020611;border:1px solid var(--trait2);border-radius:10px;padding:10px;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.82rem;max-height:420px;overflow:auto}
+  .term div{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:8px} .term span{white-space:pre-wrap;overflow-wrap:anywhere}
+  .term .t{color:var(--doux)} .term .c{color:#5eead4} .term .r{color:var(--doux)} .term .p{color:var(--ambre)} .term .f{color:var(--corail)} .term .o{color:var(--vert)}
+  table{width:100%;border-collapse:collapse;font-size:.85rem} th,td{text-align:left;padding:5px 6px;border-bottom:1px solid rgba(86,150,255,.18);vertical-align:top}
+  th{color:var(--doux);font-weight:600} td{overflow-wrap:anywhere}
+  ol{margin:0;padding-left:1.4em;font-size:.88rem} .pastille{display:inline-block;border-radius:999px;padding:1px 8px;font-size:.78rem;border:1px solid var(--trait2)}
+  .pastille.ok{border-color:rgba(102,187,106,.5);color:var(--vert)} .pastille.ver{color:var(--doux)}
+</style>
+<body>
+<div class="cadre" id="cadre">
+  <div class="tete">
+    <b data-i18n="captures.titre">Sas telnet — interception des robots</b>
+    <small data-i18n="captures.sous_titre">Pseudo-telnet réactif · aucun binaire exécuté · toute sortie consignée puis simulée</small>
+    <span class="droite" id="maj">—</span>
+  </div>
+  <div class="bandeau err" id="session" hidden data-i18n="captures.session">Session d'administrateur requise pour lire les sessions capturées.</div>
+  <div class="bandeau err" id="erreur" hidden></div>
+
+  <div class="tuiles">
+    <div class="tuile" id="tMode"><div class="l" data-i18n="captures.t.mode">Mode</div><div class="v" id="vMode">—</div><div class="s" data-i18n="captures.t.mode.s">ban à la fin de session</div></div>
+    <div class="tuile" id="tRedir"><div class="l" data-i18n="captures.t.redir">Redirection port 23 (WAN)</div><div class="v" id="vRedir">—</div><div class="s" id="sRedir">—</div></div>
+    <div class="tuile" id="tPreuve"><div class="l" data-i18n="captures.t.preuve">Isolement prouvé</div><div class="v" id="vPreuve">—</div><div class="s" id="sPreuve">—</div></div>
+    <div class="tuile" id="tSorties"><div class="l" data-i18n="captures.t.sorties">Sorties réelles</div><div class="v" id="vSorties">—</div><div class="s" id="sSorties">—</div></div>
+    <div class="tuile"><div class="l" data-i18n="captures.t.sessions">Sessions 24 h</div><div class="v" id="vSessions">—</div><div class="s" id="sSessions">—</div></div>
+  </div>
+
+  <div class="grille">
+    <section class="pan"><h2><span data-i18n="captures.p.sessions">Sessions</span> <i id="nSessions"></i></h2><div class="liste" id="liste"></div></section>
+    <section class="pan"><h2><span data-i18n="captures.p.rejeu">Rejeu</span> <i id="rejeuTitre"></i></h2><p class="note" id="rejeuInfo"></p><div class="term" id="term"></div></section>
+  </div>
+  <div class="grille">
+    <section class="pan"><h2 data-i18n="captures.p.script">Script d'infection reconstitué</h2><ol id="script"></ol><p class="note" id="famille"></p></section>
+    <section class="pan"><h2 data-i18n="captures.p.sorties">Sorties tentées — consignées et simulées</h2>
+      <table><thead><tr><th data-i18n="captures.col.outil">Outil</th><th data-i18n="captures.col.cible">Cible</th><th data-i18n="captures.col.reponse">Réponse du sas</th></tr></thead><tbody id="ioc"></tbody></table></section>
+  </div>
+  <div class="grille">
+    <section class="pan"><h2 data-i18n="captures.p.arriere">Arrière-plan</h2><div id="arriere"></div>
+      <p class="note" data-i18n="captures.arriere.note">Réel et hybride : LXC jetable avec son décor, verrouillés hors POC — décision du propriétaire.</p></section>
+    <section class="pan"><h2><span data-i18n="captures.p.indicateurs">Indicateurs proposés</span> <i data-i18n="captures.observation">observation : rien n'est appliqué</i></h2>
+      <table><thead><tr><th data-i18n="captures.col.genre">Genre</th><th data-i18n="captures.col.valeur">Valeur</th><th data-i18n="captures.col.sources">Sources</th><th data-i18n="captures.col.etat">État</th></tr></thead><tbody id="indic"></tbody></table></section>
+  </div>
+  <section class="pan"><h2 data-i18n="captures.p.campagnes">Campagnes</h2><div id="campagnes"></div></section>
+</div>
+
+<script src="/shared/i18n.js"></script>
+<script>
+const T = (k, fr, v) => (window.sbxI18n ? window.sbxI18n.T(k, fr, v) : fr.replace(/\{(\w+)\}/g, (m, x) => v && x in v ? v[x] : m));
+const LOCALE = () => (window.sbxI18n && window.sbxI18n.langue()) || document.documentElement.lang || 'fr-FR';
+(async function(){
+  'use strict';
+  await window.sbxI18n?.charger("waf");
+  var API='/api/v1/sas-telnet/',ETAT={sel:null,sessions:[],campagnes:[]};
+  function el(i){return document.getElementById(i);}
+  function cree(tag,cls,texte){var e=document.createElement(tag);if(cls)e.className=cls;if(texte!==undefined&&texte!==null)e.textContent=String(texte);return e;}
+  function add(p){for(var i=1;i<arguments.length;i++){if(arguments[i]!=null)p.appendChild(arguments[i]);}return p;}
+  function vide(n){while(n.firstChild)n.removeChild(n.firstChild);return n;}
+  function nb(v){return typeof v==='number'?v.toLocaleString(LOCALE()):'—';}
+  function date(t){if(!t)return '—';var d=new Date(t);if(isNaN(d))return '—';return d.toLocaleDateString(LOCALE(),{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString(LOCALE(),{hour:'2-digit',minute:'2-digit'});}
+  function masque(ip){var m=/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(ip||'');if(m)return m[1]+'.'+m[2]+'.•.•';return (ip||'').indexOf(':')>=0?ip.split(':').slice(0,2).join(':')+':…':'•••';}
+  function jeton(){try{return localStorage.getItem('sbx_token')||'';}catch(e){return '';}}
+  function jget(chemin){var h={'Accept':'application/json'},t=jeton();if(t)h.Authorization='Bearer '+t;
+    return fetch(API+chemin,{headers:h,credentials:'same-origin',cache:'no-store'}).then(function(r){
+      if(r.status===401||r.status===403){el('session').hidden=false;return null;}return r.ok?r.json():null;}).catch(function(){return null;});}
+  function hauteur(){if(window.parent!==window){try{window.parent.postMessage({sbxWafVue:Math.ceil(el('cadre').getBoundingClientRect().height),onglet:'captures'},location.origin);}catch(e){}}}
+  function erreur(msg){var e=el('erreur');e.textContent=msg||'';e.hidden=!msg;hauteur();}
+  function familleTxt(f){return f&&f.length?T("captures.ressemble","ressemble à {f}",{f:f.join(', ')}):T("captures.inconnue","famille inconnue");}
+  var MODES={arret:T("captures.mode.arret","Arrêt"),observation:T("captures.mode.observation","Observation"),actif:T("captures.mode.actif","Actif")};
+
+  function statut(s){
+    if(!s){erreur(T("captures.err.status","Statut du sas illisible (service secubox-sas-telnet-api ?)."));return;}
+    el('vMode').textContent=MODES[s.mode]||s.mode||'—';
+    var ra=s.redirection_active,rd=s.redirection_demandee;
+    el('vRedir').textContent=ra?T("captures.redir.active","Active"):rd?T("captures.redir.attente","Demandée, en attente de preuve"):T("captures.redir.inactive","Inactive");
+    el('sRedir').textContent=T("captures.redir.s","réglée par l'administrateur (secubox-sas-telnetctl), jamais d'ici");
+    el('tRedir').className='tuile'+(rd&&!ra?' chaud':'');
+    var p=s.preuve_isolement;
+    if(p&&typeof p.essais==='number'){var bloques=p.essais-(p.fuites||0);
+      el('vPreuve').textContent=T("captures.preuve.v","{b} / {n} sondes bloquées",{b:nb(bloques),n:nb(p.essais)});
+      el('sPreuve').textContent=(p.prouve?T("captures.preuve.ok","prouvé"):T("captures.preuve.ko","NON prouvé"))+' · '+date(p.t);
+      el('tPreuve').className='tuile '+(p.prouve?'calme':'chaud');}
+    else{el('vPreuve').textContent='—';el('sPreuve').textContent=T("captures.preuve.absente","aucune preuve : redirection refusée");el('tPreuve').className='tuile chaud';}
+    el('vSorties').textContent=nb(s.sorties_reelles);
+    el('tSorties').className='tuile '+(s.sorties_reelles===0?'calme':s.sorties_reelles>0?'chaud':'');
+    el('sSorties').textContent=T("captures.sorties.s","paquets bloqués par nft : {n}",{n:nb(s.sorties_bloquees)});
+    el('vSessions').textContent=nb(s.sessions_24h);
+    el('sSessions').textContent=T("captures.sessions.s","{a} connexions acceptées · {c} campagnes",{a:nb(s.connexions_acceptees_24h),c:nb(s.campagnes)});
+    el('maj').textContent=T("captures.maj","relevé {d}",{d:date(s.maj)});
+    erreur(s.erreur?T("captures.err.hote","Sas : {e}",{e:s.erreur}):'');
+  }
+
+  function liste(){
+    var box=vide(el('liste'));el('nSessions').textContent=nb(ETAT.sessions.length);
+    if(!ETAT.sessions.length){add(box,cree('p','vide',T("captures.aucune","Aucune session capturée.")));return;}
+    ETAT.sessions.forEach(function(s){
+      var b=cree('button');b.type='button';b.setAttribute('aria-pressed',String(s.id===ETAT.sel));
+      var etat=s.terminee?T("captures.etat.terminee","terminée"):T("captures.etat.encours","en cours");
+      add(b,cree('span','mono',masque(s.src)+' · '+etat),
+        cree('small',null,date(s.debut)+' · '+T("captures.n_commandes","{n} commandes",{n:nb(s.commandes)})+' · '+familleTxt(s.famille)));
+      b.addEventListener('click',function(){ETAT.sel=s.id;liste();rejeu(s.id);});
+      add(box,b);});
+  }
+
+  function ligne(term,t,cls,txt){add(term,add(cree('div'),cree('span','t',t),cree('span',cls,txt)));}
+  function rejeu(id){
+    jget('sessions/'+encodeURIComponent(id)).then(function(d){
+      var term=vide(el('term'));vide(el('ioc'));vide(el('script'));el('famille').textContent='';
+      if(!d){ligne(term,'','f',T("captures.rejeu.illisible","Session illisible."));hauteur();return;}
+      var r=d.resume||{},ev=d.evenements||[],t0=ev.length?Date.parse(ev[0].t):NaN;
+      el('rejeuTitre').textContent='— '+(r.src||'');
+      var essais=(r.essais||[]).map(function(e){return e.utilisateur+' / '+e.mot_de_passe;});
+      el('rejeuInfo').textContent=T("captures.rejeu.info","identifiants essayés : {c} · décor : {d} (simulé)",{c:essais.join(', ')||'—',d:r.decor||'—'});
+      ev.forEach(function(e){var dt=Date.parse(e.t),o=isNaN(dt)||isNaN(t0)?'':((dt-t0)/1000).toFixed(1);
+        if(e.type==='login'){ligne(term,o,'','login: '+(e.utilisateur||''));ligne(term,'','p','Password: '+(e.mot_de_passe||''));}
+        else if(e.type==='commande'){ligne(term,o,'c','# '+(e.commande||''));if(e.reponse)ligne(term,'','r',e.reponse);
+          (e.ioc||[]).forEach(function(i){ligne(term,'','o',T("captures.rejeu.detourne","→ consigné, simulé : aucun octet sorti ({v})",{v:i.valeur}));});}
+        else if(e.type==='fin')ligne(term,o,'f',T("captures.rejeu.fin","fin de session ({m})",{m:e.motif||'—'}));
+        else if(e.type==='tronque')ligne(term,o,'f',T("captures.rejeu.tronque","capture tronquée (plafond atteint)"));
+        else if(e.type==='debut')ligne(term,o,'r',T("captures.rejeu.debut","connexion"));});
+      var tb=el('ioc');(r.ioc||[]).forEach(function(i){add(tb,add(cree('tr'),cree('td','mono',i.outil||i.genre),cree('td','mono',i.valeur+(i.port?':'+i.port:'')),
+        cree('td',null,T("captures.ioc.simule","simulé · 0 octet sorti"))));});
+      if(!(r.ioc||[]).length)add(tb,add(cree('tr'),(function(){var c=cree('td','vide',T("captures.ioc.aucune","Aucune sortie tentée."));c.colSpan=3;return c;})()));
+      var camp=ETAT.campagnes.find(function(c){return c.id===r.campagne;}),etapes=camp&&camp.script&&camp.script.length?camp.script:(r.commandes||[]);
+      etapes.slice(0,40).forEach(function(x){add(el('script'),cree('li','mono',x));});
+      if(!etapes.length)add(el('script'),cree('li','vide',T("captures.script.vide","Aucune commande.")));
+      el('famille').textContent=T("captures.famille","Famille supposée : {f}",{f:familleTxt(r.famille)})+(camp?' · '+T("captures.campagne","campagne {id} : {n} sessions",{id:camp.id,n:nb(camp.sessions)}):'');
+      hauteur();});
+  }
+
+  function arriere(d){var box=vide(el('arriere'));
+    ((d&&d.arriere_plans)||[]).forEach(function(a){var nom={simule:T("captures.ap.simule","Simulé (BusyBox émulé)"),reel:T("captures.ap.reel","Réel (LXC jetable)"),hybride:T("captures.ap.hybride","Hybride")}[a.id]||a.id;
+      add(box,add(cree('p',null),cree('span',null,nom+' '),cree('span','pastille '+(a.actif?'ok':'ver'),a.actif?T("captures.ap.actif","actif"):T("captures.ap.verrouille","verrouillé"))));});}
+  function indicateurs(d){var tb=vide(el('indic')),l=(d&&d.indicateurs)||[];
+    var ETATS={propose:T("captures.ind.propose","proposé"),ecarte:T("captures.ind.ecarte","écarté")};
+    l.slice(0,100).forEach(function(i){add(tb,add(cree('tr'),cree('td',null,i.genre),cree('td','mono',i.valeur),cree('td',null,nb(i.sources)),cree('td',null,(ETATS[i.etat]||i.etat)+(i.raison?' ('+i.raison+')':''))));});
+    if(!l.length){var c=cree('td','vide',T("captures.ind.aucun","Aucun indicateur (2 sources confirmées au moins)."));c.colSpan=4;add(tb,add(cree('tr'),c));}}
+  function campagnes(){var box=vide(el('campagnes'));
+    if(!ETAT.campagnes.length){add(box,cree('p','vide',T("captures.camp.aucune","Aucune campagne.")));return;}
+    ETAT.campagnes.slice(0,50).forEach(function(c){add(box,cree('p','mono',c.id+' · '+familleTxt(c.famille)+' · '+T("captures.camp.ligne","{s} sessions, {n} sources, {p} → {d}",{s:nb(c.sessions),n:nb(c.sources),p:date(c.premiere),d:date(c.derniere)})));});}
+
+  function charger(){
+    Promise.all([jget('status'),jget('arriere-plans'),jget('sessions?limite=200'),jget('campagnes'),jget('indicateurs')]).then(function(r){
+      statut(r[0]);arriere(r[1]);
+      ETAT.sessions=(r[2]&&r[2].sessions)||[];ETAT.campagnes=(r[3]&&r[3].campagnes)||[];
+      if(!ETAT.sel&&ETAT.sessions.length)ETAT.sel=ETAT.sessions[0].id;
+      liste();campagnes();indicateurs(r[4]);if(ETAT.sel)rejeu(ETAT.sel);hauteur();});
+  }
+  if(/[?&]embed=1/.test(location.search))document.body.className='emb';
+  window.addEventListener('resize',hauteur);if(window.ResizeObserver)new ResizeObserver(hauteur).observe(el('cadre'));
+  charger();setInterval(function(){if(!document.hidden)charger();},60000);
+})();
+</script>
+</body>
+</html>

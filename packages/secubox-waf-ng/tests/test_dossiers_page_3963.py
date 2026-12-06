@@ -49,7 +49,7 @@ def test_tronc_et_style_identiques_dans_le_soc():
 
 def test_premier_onglet_et_aucun_onglet_retire():
     onglets = re.findall(r'data-tab="([a-z]+)"', INDEX)
-    assert onglets == ["vue", "sites", "overview", "attackers", "campaigns", "history", "visits", "recon", "decoys", "deception", "filtresia", "modes", "config"]   # #4362 : rangés par famille
+    assert onglets == ["vue", "sites", "overview", "attackers", "campaigns", "history", "visits", "recon", "decoys", "deception", "captures", "filtresia", "modes", "config"]   # #4362 : rangés par famille
     assert "sites: 'sites'" in INDEX and 'switchTab("vue")' in INDEX and "'hashchange'" in INDEX
 
 
